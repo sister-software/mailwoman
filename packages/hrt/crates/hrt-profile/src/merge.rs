@@ -18,8 +18,8 @@ use geos::{BufferParams, Geom as _, Geometry, JoinStyle};
 use hrt_e::Value;
 use hrt_render::commands::{encode_geometry, VectorGeometry};
 use hrt_render::geom::{
-	build_geometry, cluster_overlapping_boxes, is_ccw, java_round, ring_signed_area, Geom, GeometryType, Line,
-	Polygon, Seq, Xy,
+	build_geometry, cluster_overlapping_boxes, is_ccw, java_round, ring_signed_area, Geom, GeometryType, Line, Polygon,
+	Seq, Xy,
 };
 use hrt_render::snap::{from_geos, reverse, snap_and_fix_polygon, to_geos, union_polygons_integer, SnapCounts};
 

@@ -183,9 +183,7 @@ impl Geom {
 				Some(polygon) => Geom::Polygon(polygon),
 				None => Geom::Polygon(Polygon::default()),
 			},
-			Geom::MultiPolygon(polygons) => {
-				Geom::MultiPolygon(polygons.iter().filter_map(prune_polygon).collect())
-			}
+			Geom::MultiPolygon(polygons) => Geom::MultiPolygon(polygons.iter().filter_map(prune_polygon).collect()),
 			_ => self.scaled(scale),
 		}
 	}
