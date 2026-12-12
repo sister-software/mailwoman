@@ -14,7 +14,6 @@
 		"index.d.ts",
 		"binding.cpp",
 		"LICENSE.sentencepiece",
-		"build.sh",
 		"!test/**"
 	],
 	"type": "module",

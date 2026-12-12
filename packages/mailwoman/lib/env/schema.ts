@@ -203,4 +203,12 @@ export const PrivateMailwomanEnvSchema = z.object({
 				"A token with Transform Rules edit on the zone the response-header tool writes to, such as sister.software " +
 				"for the public font host's resource policy.",
 		}),
+	AWS_TILE_BUILD_ACCESS_KEY_ID: z.string().optional().meta({
+		title: "AWS tile-build access key ID",
+		description: "IAM access key ID for the `mailwoman-tile-build` role that launches EC2 `hrt` tile-build hosts.",
+	}),
+	AWS_TILE_BUILD_SECRET_ACCESS_KEY: z.string().optional().meta({
+		title: "AWS tile-build secret access key",
+		description: "IAM secret access key paired with `AWS_TILE_BUILD_ACCESS_KEY_ID`.",
+	}),
 })

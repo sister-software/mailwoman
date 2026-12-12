@@ -8,6 +8,7 @@ import { localeTablesCheck } from "#repo-health/checks/locale/tables"
 import { noRootScriptsCheck } from "#repo-health/checks/no-root-scripts"
 import { nodeModulesReacharoundCheck } from "#repo-health/checks/node-modules-reacharound"
 import { runtimeFlagsCheck } from "#repo-health/checks/runtime-flags"
+import { noShellScriptsCheck } from "#repo-health/checks/shell-scripts"
 import { stylesheetCheck } from "#repo-health/checks/stylesheet-check"
 import { collectRepoContext } from "#repo-health/index"
 
@@ -42,6 +43,27 @@ describe("the root scripts/ directory", () => {
 		const diagnostics = await noRootScriptsCheck.run(planted)
 
 		expect(diagnostics.map((d) => d.file)).toContain("scripts/stray.ts")
+	})
+})
+
+describe("tracked shell scripts", () => {
+	test("reports zero tracked .sh, .bash, or .zsh files on the current tree", async () => {
+		const context = await collectRepoContext()
+
+		await expect(noShellScriptsCheck.run(context)).resolves.toEqual([])
+	})
+
+	test("reports a planted tracked shell script", async () => {
+		const context = await collectRepoContext()
+
+		const planted = {
+			...context,
+			trackedFiles: [...context.trackedFiles, "packages/hrt/aws/stray.sh", "packages/core/helper.bash"],
+		}
+
+		const diagnostics = await noShellScriptsCheck.run(planted)
+
+		expect(diagnostics.map((d) => d.file)).toEqual(["packages/hrt/aws/stray.sh", "packages/core/helper.bash"])
 	})
 })
 

@@ -47,6 +47,7 @@ import { publishedBundlesCheck } from "#repo-health/checks/published-bundles"
 import { rightsChainCheck } from "#repo-health/checks/rights-chain"
 import { roleSuffixesCheck } from "#repo-health/checks/role-suffixes"
 import { runtimeFlagsCheck } from "#repo-health/checks/runtime-flags"
+import { noShellScriptsCheck } from "#repo-health/checks/shell-scripts"
 import { sideEffectsCheck } from "#repo-health/checks/side-effects"
 import { spdxHeaderCheck } from "#repo-health/checks/spdx-header"
 import { stalePathLiteralsCheck } from "#repo-health/checks/stale-path-literals"
@@ -94,6 +95,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	testLayoutCheck,
 	nodeModulesReacharoundCheck,
 	noRootScriptsCheck,
+	noShellScriptsCheck,
 	manifestTargetsCheck,
 	tsconfigReferencesCheck,
 	workspaceExportsCheck,
