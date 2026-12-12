@@ -31,6 +31,10 @@ export interface ResolvedPlaceProps {
 	 * Called on a plain primary click on a WOF id or ancestor link so the map queries that feature in place.
 	 */
 	onOpenTarget?: (target: WOFLinkTarget) => void
+	/**
+	 * Optional diagnostic strip rendered when retrieval falls back to a coarser tier.
+	 */
+	fallbackNote?: ReactNode
 }
 
 function wofPermalink(name: string, wofID: number): string {
@@ -41,7 +45,7 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-export function ResolvedPlace({ place, ancestors, onOpenTarget }: ResolvedPlaceProps): ReactNode {
+export function ResolvedPlace({ place, ancestors, onOpenTarget, fallbackNote }: ResolvedPlaceProps): ReactNode {
 	const openWOF = (
 		event: MouseEvent<HTMLAnchorElement>,
 		target: { id: number; name: string; placetype: string | null }
@@ -123,6 +127,7 @@ export function ResolvedPlace({ place, ancestors, onOpenTarget }: ResolvedPlaceP
 				<dt>score</dt>
 				<dd>{place.score == null ? "unscored" : place.score.toFixed(3)}</dd>
 			</dl>
+			{fallbackNote ?? null}
 		</div>
 	)
 }

@@ -5,6 +5,8 @@ import { BackboneState } from "@mailwoman/corpus/source-register"
 import { describe, expect, it } from "vitest"
 
 import {
+	buildJurisdictionSummary,
+	classifyParserFamiliarity,
 	type ExposureReport,
 	jurisdictionFeatures,
 	jurisdictionProperties,
@@ -51,6 +53,9 @@ describe("jurisdictionProperties", () => {
 		const france = properties.get("FR")!
 
 		expect(france.draws).toBe(75)
+		expect(france.street_draws).toBe(75)
+		expect(france.postcode_draws).toBe(75)
+		expect(france.parser_familiarity).toBe("thin")
 		expect(france.draw_share).toBe(0.75)
 		expect(france.shape_forms).toBe(3)
 		expect(france["postcode_first_share"]).toBe(0.8)
@@ -63,6 +68,47 @@ describe("jurisdictionProperties", () => {
 		expect(france.support_target_rank).toBe(6)
 		expect(france.rooftop_layer).toBe(true)
 		expect(france.street_layer).toBe(true)
+		expect(france.data_blocker).toBe("none")
+	})
+
+	it("classifies familiar, thin, and unfamiliar parser states from street draws and shape forms", () => {
+		expect(
+			classifyParserFamiliarity({
+				admitted: true,
+				draws: 737_868,
+				streetDraws: 507_146,
+				shapeForms: 11,
+				targetRank: 3,
+				boardPassed: 17,
+			})
+		).toBe("familiar")
+
+		expect(
+			classifyParserFamiliarity({
+				admitted: true,
+				draws: 946_915,
+				streetDraws: 223,
+				shapeForms: 5,
+				targetRank: 0,
+				boardPassed: 7,
+			})
+		).toBe("thin")
+
+		expect(
+			classifyParserFamiliarity({
+				admitted: false,
+				draws: 22_296,
+				streetDraws: 0,
+				shapeForms: 1,
+				targetRank: 0,
+				boardPassed: 0,
+			})
+		).toBe("unfamiliar")
+
+		const summary = buildJurisdictionSummary(properties)
+
+		expect(summary["FR"]?.parser_familiarity).toBe("thin")
+		expect(summary["GF"]?.parser_familiarity).toBe("unfamiliar")
 	})
 
 	it("omits a share it has no rows for, rather than writing a zero", () => {

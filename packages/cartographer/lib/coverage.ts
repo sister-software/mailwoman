@@ -2,45 +2,67 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Address-coverage overlays rendered from `mailwoman coverage build`.
+ * Address-coverage overlays rendered from `mailwoman coverage build`.
  *
- *   Zooms 0–3 draw Natural Earth countries and zooms 4–7 draw states and provinces.
- *   Zooms 8–12 step through H3 resolutions 7, 8, and 9 on one precision-tier fog scale.
- *   Tiles are served from `coverage-v7.pmtiles`.
+ * The ceiling archive (`coverage-ceiling-v8`, `maxzoom: 9`) holds `admin_0`, `admin_1`,
+ * and disjoint `GHS_SMOD >= 12` `res 7` settlement cells.
+ * The fine archive (`coverage-fine-v8`, `maxzoom: 12`) holds occupied rooftop and street cells.
+ *
+ * Color encodes the permissive retrieval ceiling beneath the parser-familiarity hatch.
  */
 
-import type { FillLayerSpecification, VectorSourceSpecification } from "@maplibre/maplibre-gl-style-spec"
+import type {
+	ExpressionSpecification,
+	FillLayerSpecification,
+	LineLayerSpecification,
+	VectorSourceSpecification,
+} from "@maplibre/maplibre-gl-style-spec"
 
 import type { JurisdictionLegend } from "#jurisdictions"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
- * MapLibre source ID for the v7 coverage tiles.
- * Keep it aligned with the archive and layer specs.
+ * MapLibre source ID for the v8 retrieval-ceiling tiles (`z0–9`).
  */
-export const CoverageTileSetID = TileSetSourceID("coverage-v7")
+export const CoverageCeilingTileSetID = TileSetSourceID("coverage-ceiling-v8")
 
 /**
- * Source-layer name stored in the coverage archive.
+ * MapLibre source ID for the v8 fine rooftop and street H3 tiles (`z8–12`).
  */
-export const COVERAGE_SOURCE_LAYER = "coverage"
+export const CoverageFineTileSetID = TileSetSourceID("coverage-fine-v8")
 
 /**
- * Near-black indigo used to mark unknown or unsurveyed areas.
+ * Source-layer name stored in the ceiling archive.
  */
-export const COVERAGE_FOG_COLOR = "#663399" // Rebecca Purple
+export const COVERAGE_CEILING_SOURCE_LAYER = "coverage_ceiling"
 
 /**
- * Maximum opacity for an uncovered cell.
+ * Source-layer name stored in the fine-cell archive.
  */
-export const COVERAGE_MAX_FOG_OPACITY = 0.9
+export const COVERAGE_FINE_SOURCE_LAYER = "coverage_fine"
 
 /**
- * IDs for the optimistic and observed-coverage layers.
+ * Colorblind-safe, luminance-monotonic retrieval ceiling palette designed over `#efede8` ground.
+ */
+export const CoveragePalette = {
+	rooftop: "#0d9488",
+	street: "#2b6cb0",
+	postcode: "#b45309",
+	admin: "#663399",
+} as const
+
+/**
+ * IDs for the diagnostic (retrieval ceiling + parser hatch) and retrieval-only layers.
  */
 export const CoverageLayerID = {
-	optimistic: "coverage-opt-fog",
-	honest: "coverage-honest-fog",
+	diagnosticAdminFill: "coverage-diag-admin-fill",
+	diagnosticAdminBorders: "coverage-diag-admin-borders",
+	diagnosticCeilingCells: "coverage-diag-ceiling-cells",
+	diagnosticFineCells: "coverage-diag-fine-cells",
+	retrievalAdminFill: "coverage-ret-admin-fill",
+	retrievalAdminBorders: "coverage-ret-admin-borders",
+	retrievalCeilingCells: "coverage-ret-ceiling-cells",
+	retrievalFineCells: "coverage-ret-fine-cells",
 } as const
 
 /**
@@ -50,59 +72,160 @@ export function createCoverageSource(url: string): VectorSourceSpecification {
 	return { type: "vector", url }
 }
 
-function fogFill(id: string, fogProperty: "fog" | "fog_opt"): FillLayerSpecification {
+const ADMIN_FILTER: ExpressionSpecification = ["in", ["get", "kind"], ["literal", ["country", "region"]]]
+const CELL_FILTER: ExpressionSpecification = ["==", ["get", "kind"], "cell"]
+
+const TIER_FILL_COLOR: ExpressionSpecification = [
+	"match",
+	["get", "tier"],
+	"rooftop",
+	CoveragePalette.rooftop,
+	"street",
+	CoveragePalette.street,
+	"postcode",
+	CoveragePalette.postcode,
+	"admin",
+	CoveragePalette.admin,
+	CoveragePalette.admin,
+]
+
+const ADMIN_BASE_OPACITY: ExpressionSpecification = [
+	"match",
+	["get", "tier"],
+	"rooftop",
+	0.16,
+	"street",
+	0.32,
+	"postcode",
+	0.46,
+	"admin",
+	0.64,
+	0,
+]
+
+const CEILING_CELL_BASE_OPACITY: ExpressionSpecification = [
+	"match",
+	["get", "tier"],
+	"postcode",
+	["+", 0.26, ["*", 0.28, ["coalesce", ["to-number", ["get", "sal"]], 0.5]]],
+	"admin",
+	["+", 0.3, ["*", 0.44, ["coalesce", ["to-number", ["get", "sal"]], 0.5]]],
+	0,
+]
+
+const FINE_CELL_BASE_OPACITY: ExpressionSpecification = ["match", ["get", "tier"], "rooftop", 0.2, "street", 0.36, 0]
+
+function adminFillLayer(id: string): FillLayerSpecification {
 	return {
 		id,
 		type: "fill",
-		source: CoverageTileSetID,
-		"source-layer": COVERAGE_SOURCE_LAYER,
-		// Keep coverage overlays hidden until selected.
+		source: CoverageCeilingTileSetID,
+		"source-layer": COVERAGE_CEILING_SOURCE_LAYER,
+		filter: ADMIN_FILTER,
 		layout: { visibility: "none" },
 		paint: {
-			"fill-color": COVERAGE_FOG_COLOR,
-			// Rows without coverage values render as clear.
-			"fill-opacity": ["*", ["coalesce", ["to-number", ["get", fogProperty]], 0], COVERAGE_MAX_FOG_OPACITY],
-			// Draw crisp boundaries on administrative polygons at z0–7 while keeping local H3 cells borderless.
-			"fill-outline-color": [
-				"case",
-				["in", ["get", "kind"], ["literal", ["country", "region"]]],
-				"rgba(40, 20, 60, 0.38)",
-				"rgba(0, 0, 0, 0)",
-			],
+			"fill-color": TIER_FILL_COLOR,
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.2, ADMIN_BASE_OPACITY, 8.2, 0],
+		},
+	}
+}
+
+function adminBordersLayer(id: string): LineLayerSpecification {
+	return {
+		id,
+		type: "line",
+		source: CoverageCeilingTileSetID,
+		"source-layer": COVERAGE_CEILING_SOURCE_LAYER,
+		filter: ADMIN_FILTER,
+		layout: { visibility: "none" },
+		paint: {
+			"line-color": "rgba(40, 20, 60, 0.30)",
+			"line-width": 0.75,
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 7.2, 1, 8.2, 0],
+		},
+	}
+}
+
+function ceilingCellsLayer(id: string): FillLayerSpecification {
+	return {
+		id,
+		type: "fill",
+		source: CoverageCeilingTileSetID,
+		"source-layer": COVERAGE_CEILING_SOURCE_LAYER,
+		filter: CELL_FILTER,
+		layout: { visibility: "none" },
+		paint: {
+			"fill-color": TIER_FILL_COLOR,
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, CEILING_CELL_BASE_OPACITY],
+		},
+	}
+}
+
+function fineCellsLayer(id: string): FillLayerSpecification {
+	return {
+		id,
+		type: "fill",
+		source: CoverageFineTileSetID,
+		"source-layer": COVERAGE_FINE_SOURCE_LAYER,
+		filter: CELL_FILTER,
+		layout: { visibility: "none" },
+		paint: {
+			"fill-color": TIER_FILL_COLOR,
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, FINE_CELL_BASE_OPACITY],
 		},
 	}
 }
 
 /**
- * Swatch legends for the two coverage fog readings, keyed by layer ID.
+ * Retrieval-ceiling swatches shared by the diagnostic and retrieval-only modes.
+ */
+export const COVERAGE_RETRIEVAL_ENTRIES = [
+	{ color: "rgba(13, 148, 136, 0.45)", label: "Rooftop points (≤10 m)" },
+	{ color: "rgba(43, 108, 176, 0.55)", label: "Street network / interpolation" },
+	{ color: "rgba(180, 83, 9, 0.62)", label: "Postcode centroid only" },
+	{ color: "rgba(102, 51, 153, 0.74)", label: "Admin gazetteer only" },
+] as const
+
+/**
+ * Legends for the diagnostic and retrieval-only coverage views.
  */
 export const CoverageLegends: Record<string, JurisdictionLegend> = {
-	[CoverageLayerID.honest]: {
-		title: "Coverage · measured (purple = gap)",
-		entries: [
-			{ color: "rgba(102, 51, 153, 0.05)", label: "Rooftop points (0–25% fog)" },
-			{ color: "rgba(102, 51, 153, 0.40)", label: "Street network only (35–55% fog)" },
-			{ color: "rgba(102, 51, 153, 0.68)", label: "Postcode only (75% fog)" },
-			{ color: "rgba(102, 51, 153, 0.90)", label: "Admin only / uncovered (100% fog)" },
-		],
-		note: "Countries z0–3, regions z4–7, H3 cells z8–12. Hover for tier share and counts.",
+	diagnostic: {
+		title: "Permissive serving ceiling",
+		entries: [...COVERAGE_RETRIEVAL_ENTRIES],
+		note: "Countries z0–3, regions z4–8, GHSL settlements & H3 cells z8–12. Hosted Earth may also match OSM streets under ODbL.",
 	},
-	[CoverageLayerID.optimistic]: {
-		title: "Coverage · optimistic (purple = gap)",
-		entries: [
-			{ color: "rgba(102, 51, 153, 0.02)", label: "Rooftop points (clear)" },
-			{ color: "rgba(102, 51, 153, 0.18)", label: "Street network only (faint fog)" },
-			{ color: "rgba(102, 51, 153, 0.51)", label: "Postcode only (medium fog)" },
-			{ color: "rgba(102, 51, 153, 0.90)", label: "Admin only / uncovered (dark fog)" },
-		],
-		note: "Squares residual fog so partial tiers stay lighter zoomed out. Hover for details.",
+	retrieval: {
+		title: "Permissive serving ceiling (retrieval only)",
+		entries: [...COVERAGE_RETRIEVAL_ENTRIES],
+		note: "Parser familiarity pattern hidden. Hover any region or cell for tier shares, POIs, and data blockers.",
 	},
 }
 
 /**
- * The two hidden fog layers, added beneath place labels by the demo.
+ * Layers from the ceiling archive (`admin_0`, `admin_1`, and disjoint `GHS_SMOD >= 12` cells).
  */
-export const CoverageLayers: FillLayerSpecification[] = [
-	fogFill(CoverageLayerID.optimistic, "fog_opt"),
-	fogFill(CoverageLayerID.honest, "fog"),
+export const CoverageCeilingLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
+	adminFillLayer(CoverageLayerID.diagnosticAdminFill),
+	ceilingCellsLayer(CoverageLayerID.diagnosticCeilingCells),
+	adminBordersLayer(CoverageLayerID.diagnosticAdminBorders),
+	adminFillLayer(CoverageLayerID.retrievalAdminFill),
+	ceilingCellsLayer(CoverageLayerID.retrievalCeilingCells),
+	adminBordersLayer(CoverageLayerID.retrievalAdminBorders),
+]
+
+/**
+ * Fine-cell archive layers (`res 7` `z8–9`, `res 8` `z10–11`, `res 9` `z12` occupied rooftop/street cells).
+ */
+export const CoverageFineLayers: FillLayerSpecification[] = [
+	fineCellsLayer(CoverageLayerID.diagnosticFineCells),
+	fineCellsLayer(CoverageLayerID.retrievalFineCells),
+]
+
+/**
+ * All coverage style layers across both v8 archives.
+ */
+export const CoverageLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
+	...CoverageCeilingLayers,
+	...CoverageFineLayers,
 ]

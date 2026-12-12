@@ -24,7 +24,13 @@ import {
 	UnderseaLabelLayers,
 	UnderseaTileSetID,
 } from "@mailwoman/cartographer/base/undersea"
-import { CoverageLayers, CoverageTileSetID, createCoverageSource } from "@mailwoman/cartographer/coverage"
+import {
+	CoverageCeilingLayers,
+	CoverageCeilingTileSetID,
+	CoverageFineLayers,
+	CoverageFineTileSetID,
+	createCoverageSource,
+} from "@mailwoman/cartographer/coverage"
 import {
 	gazetteerOverlayLayers,
 	gazetteerPostcodeLayers,
@@ -211,10 +217,16 @@ export function useEarthOverlays(config: EarthConfig): {
 	const overlays = useMemo<OverlaySpec[]>(() => {
 		const specs: Array<{ id: string; source: OverlaySpec["source"]; layers: OverlaySpec["layers"]; label: string }> = [
 			{
-				id: CoverageTileSetID,
-				source: createCoverageSource(new URL(`${CoverageTileSetID}.json`, config.tileWorkerURL).href),
-				layers: CoverageLayers,
-				label: "Coverage",
+				id: CoverageCeilingTileSetID,
+				source: createCoverageSource(new URL(`${CoverageCeilingTileSetID}.json`, config.tileWorkerURL).href),
+				layers: CoverageCeilingLayers,
+				label: "Coverage ceiling",
+			},
+			{
+				id: CoverageFineTileSetID,
+				source: createCoverageSource(new URL(`${CoverageFineTileSetID}.json`, config.tileWorkerURL).href),
+				layers: CoverageFineLayers,
+				label: "Coverage fine",
 			},
 			{
 				id: JurisdictionTileSetID,
