@@ -296,14 +296,14 @@ const FULL_PREFIX_LENGTH = 8
 const SHORT_CODE_PREFIX_RESOLUTIONS = [20, 1, 1 / 20] as const
 
 /**
- * Address-tree component tags that represent a locality-grade place.
+ * Primary city-level address-tree component tags that short plus codes shorten against.
  */
-const LOCALITY_REFERENCE_TAGS: ReadonlySet<string> = new Set([
-	"locality",
-	"dependent_locality",
-	"municipality",
-	"district",
-])
+const PRIMARY_LOCALITY_REFERENCE_TAGS: ReadonlySet<string> = new Set(["locality", "municipality"])
+
+/**
+ * Fallback sub-locality component tags used only when no primary locality node resolved.
+ */
+const FALLBACK_LOCALITY_REFERENCE_TAGS: ReadonlySet<string> = new Set(["dependent_locality", "district"])
 
 /**
  * Returns the prefix grid cell width in degrees for a validated short plus code.
@@ -473,11 +473,15 @@ async function resolveShortCodeReference(
 	// A blended result can come from a ZIP-lookalike postcode ('Managua 11001' answered Floral Park NY).
 	// A coarse admin centroid (such as Ulaanbaatar ~2 degrees off) can also shift the reference.
 	// Both recover into the wrong degree cell with exact fractional coordinates.
-	// The resolved locality node is the direct reference the code was shortened against.
-	const localityNode = firstNodeWhere(
-		resolved.roots,
-		(n) => LOCALITY_REFERENCE_TAGS.has(n.tag) && n.lat != null && n.lon != null
-	)
+	// The resolved primary locality node (`locality` or `municipality`) is the direct reference.
+	// This lookup selects it ahead of an earlier sub-locality span so an out-of-lineage district namesake
+	// (such as "Sukhbaatar District" matching Sühbaatar aimag 200 km north) cannot shift recovery.
+	const localityNode =
+		firstNodeWhere(
+			resolved.roots,
+			(n) => PRIMARY_LOCALITY_REFERENCE_TAGS.has(n.tag) && n.lat != null && n.lon != null
+		) ??
+		firstNodeWhere(resolved.roots, (n) => FALLBACK_LOCALITY_REFERENCE_TAGS.has(n.tag) && n.lat != null && n.lon != null)
 
 	if (localityNode) {
 		return { lat: localityNode.lat!, lon: localityNode.lon! }
