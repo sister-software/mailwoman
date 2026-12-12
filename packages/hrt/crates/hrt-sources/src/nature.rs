@@ -492,6 +492,12 @@ fn build_bbox_array(boxes: &[[f64; 4]]) -> ArrayRef {
 	Arc::new(StructArray::new(bbox_fields(), cols, None))
 }
 
+/// Maximum rows per Arrow `RecordBatch` when writing GeoParquet nature extracts.
+const PARQUET_BATCH_ROWS: usize = 65_536;
+/// Maximum accumulated WKB bytes per Arrow `RecordBatch` before flushing early.
+/// Keeps Arrow `BinaryArray` offsets well below `i32::MAX` (2 GiB) on dense 36k×36k ESA WorldCover tiles.
+const PARQUET_BATCH_MAX_WKB_BYTES: usize = 256 << 20;
+
 /// Writes detected treetops to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
 pub fn write_treetops_parquet(path: &Path, treetops: &[Treetop]) -> io::Result<()> {
 	let schema = Arc::new(Schema::new(vec![
@@ -501,71 +507,118 @@ pub fn write_treetops_parquet(path: &Path, treetops: &[Treetop]) -> io::Result<(
 		Field::new("bbox", DataType::Struct(bbox_fields()), false),
 	]));
 
-	let mut geom = BinaryBuilder::with_capacity(treetops.len(), treetops.len() * 21);
-	let mut height = Float64Builder::with_capacity(treetops.len());
-	let mut crown = Float64Builder::with_capacity(treetops.len());
-	let mut boxes = Vec::with_capacity(treetops.len());
-	for tree in treetops {
-		geom.append_value(encode_wkb_point(tree.lon, tree.lat));
-		height.append_value(tree.height);
-		crown.append_value(tree.crown_diameter);
-		boxes.push([tree.lon, tree.lat, tree.lon, tree.lat]);
-	}
-
-	let batch = RecordBatch::try_new(
-		schema.clone(),
-		vec![
-			Arc::new(geom.finish()),
-			Arc::new(height.finish()),
-			Arc::new(crown.finish()),
-			build_bbox_array(&boxes),
-		],
-	)
-	.map_err(io::Error::other)?;
-
 	let props = WriterProperties::builder()
 		.set_compression(Compression::ZSTD(Default::default()))
 		.build();
 	let file = File::create(path)?;
-	let mut writer = ArrowWriter::try_new(file, schema, Some(props)).map_err(io::Error::other)?;
-	writer.write(&batch).map_err(io::Error::other)?;
+	let mut writer = ArrowWriter::try_new(file, schema.clone(), Some(props)).map_err(io::Error::other)?;
+
+	if treetops.is_empty() {
+		let batch = RecordBatch::new_empty(schema);
+		writer.write(&batch).map_err(io::Error::other)?;
+	} else {
+		for chunk in treetops.chunks(PARQUET_BATCH_ROWS) {
+			let mut geom = BinaryBuilder::with_capacity(chunk.len(), chunk.len() * 21);
+			let mut height = Float64Builder::with_capacity(chunk.len());
+			let mut crown = Float64Builder::with_capacity(chunk.len());
+			let mut boxes = Vec::with_capacity(chunk.len());
+			for tree in chunk {
+				geom.append_value(encode_wkb_point(tree.lon, tree.lat));
+				height.append_value(tree.height);
+				crown.append_value(tree.crown_diameter);
+				boxes.push([tree.lon, tree.lat, tree.lon, tree.lat]);
+			}
+			let batch = RecordBatch::try_new(
+				schema.clone(),
+				vec![
+					Arc::new(geom.finish()),
+					Arc::new(height.finish()),
+					Arc::new(crown.finish()),
+					build_bbox_array(&boxes),
+				],
+			)
+			.map_err(io::Error::other)?;
+			writer.write(&batch).map_err(io::Error::other)?;
+		}
+	}
 	writer.close().map_err(io::Error::other)?;
 	Ok(())
 }
 
 /// Writes polygonized ESA WorldCover patches to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
+///
+/// Streams patches in bounded Arrow `RecordBatch` chunks so dense 36k×36k tiles with several million polygons never
+/// overflow `BinaryArray`'s 32-bit byte-offset limit.
 pub fn write_worldcover_parquet(path: &Path, patches: &[LandcoverPatch]) -> io::Result<()> {
+	write_worldcover_parquet_batched(path, patches, PARQUET_BATCH_ROWS, PARQUET_BATCH_MAX_WKB_BYTES)
+}
+
+fn write_worldcover_parquet_batched(
+	path: &Path,
+	patches: &[LandcoverPatch],
+	max_rows: usize,
+	max_wkb_bytes: usize,
+) -> io::Result<()> {
 	let schema = Arc::new(Schema::new(vec![
 		Field::new("geometry", DataType::Binary, false),
 		Field::new("class", DataType::Utf8, false),
 		Field::new("bbox", DataType::Struct(bbox_fields()), false),
 	]));
 
-	let mut geom = BinaryBuilder::with_capacity(patches.len(), patches.len() * 256);
-	let mut class = StringBuilder::with_capacity(patches.len(), patches.len() * 10);
-	let mut boxes = Vec::with_capacity(patches.len());
-	for patch in patches {
-		geom.append_value(encode_wkb_polygon(&patch.rings));
-		class.append_value(patch.class);
-		boxes.push(patch.bbox);
-	}
-
-	let batch = RecordBatch::try_new(
-		schema.clone(),
-		vec![
-			Arc::new(geom.finish()),
-			Arc::new(class.finish()),
-			build_bbox_array(&boxes),
-		],
-	)
-	.map_err(io::Error::other)?;
-
 	let props = WriterProperties::builder()
 		.set_compression(Compression::ZSTD(Default::default()))
 		.build();
 	let file = File::create(path)?;
-	let mut writer = ArrowWriter::try_new(file, schema, Some(props)).map_err(io::Error::other)?;
-	writer.write(&batch).map_err(io::Error::other)?;
+	let mut writer = ArrowWriter::try_new(file, schema.clone(), Some(props)).map_err(io::Error::other)?;
+
+	if patches.is_empty() {
+		let batch = RecordBatch::new_empty(schema);
+		writer.write(&batch).map_err(io::Error::other)?;
+		writer.close().map_err(io::Error::other)?;
+		return Ok(());
+	}
+
+	let cap = patches.len().min(max_rows);
+	let mut geom = BinaryBuilder::with_capacity(cap, cap.saturating_mul(256).min(max_wkb_bytes));
+	let mut class = StringBuilder::with_capacity(cap, cap.saturating_mul(10));
+	let mut boxes = Vec::with_capacity(cap);
+	let mut wkb_bytes = 0usize;
+
+	let flush = |writer: &mut ArrowWriter<File>,
+	             geom: &mut BinaryBuilder,
+	             class: &mut StringBuilder,
+	             boxes: &mut Vec<[f64; 4]>,
+	             wkb_bytes: &mut usize|
+	 -> io::Result<()> {
+		if boxes.is_empty() {
+			return Ok(());
+		}
+		let batch = RecordBatch::try_new(
+			schema.clone(),
+			vec![
+				Arc::new(geom.finish()),
+				Arc::new(class.finish()),
+				build_bbox_array(boxes),
+			],
+		)
+		.map_err(io::Error::other)?;
+		writer.write(&batch).map_err(io::Error::other)?;
+		boxes.clear();
+		*wkb_bytes = 0;
+		Ok(())
+	};
+
+	for patch in patches {
+		let wkb = encode_wkb_polygon(&patch.rings);
+		if !boxes.is_empty() && (boxes.len() >= max_rows || wkb_bytes.saturating_add(wkb.len()) > max_wkb_bytes) {
+			flush(&mut writer, &mut geom, &mut class, &mut boxes, &mut wkb_bytes)?;
+		}
+		wkb_bytes = wkb_bytes.saturating_add(wkb.len());
+		geom.append_value(&wkb);
+		class.append_value(patch.class);
+		boxes.push(patch.bbox);
+	}
+	flush(&mut writer, &mut geom, &mut class, &mut boxes, &mut wkb_bytes)?;
 	writer.close().map_err(io::Error::other)?;
 	Ok(())
 }
@@ -666,5 +719,17 @@ mod tests {
 		let read_back = std::sync::Mutex::new(Vec::new());
 		overture::read(&parquet, None, |rec| read_back.lock().unwrap().push(rec)).unwrap();
 		assert_eq!(read_back.into_inner().unwrap().len(), 2);
+
+		let multi_batch = dir.path().join("worldcover-multi-batch.parquet");
+		write_worldcover_parquet_batched(&multi_batch, &patches, 1, 1).unwrap();
+		let multi_read = std::sync::Mutex::new(Vec::new());
+		overture::read(&multi_batch, None, |rec| multi_read.lock().unwrap().push(rec)).unwrap();
+		assert_eq!(multi_read.into_inner().unwrap().len(), 2);
+
+		let empty = dir.path().join("worldcover-empty.parquet");
+		write_worldcover_parquet(&empty, &[]).unwrap();
+		let empty_read = std::sync::Mutex::new(Vec::new());
+		overture::read(&empty, None, |rec| empty_read.lock().unwrap().push(rec)).unwrap();
+		assert_eq!(empty_read.into_inner().unwrap().len(), 0);
 	}
 }
