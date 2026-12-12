@@ -73,11 +73,11 @@ export const spec = {
 		interp: { type: "boolean", default: true, description: "Include interpolation street segments" },
 		"fine-res": h3("fine resolution", 9),
 		"halo-res": h3("fine halo parent resolution", 7),
-		rollup: { type: "string", default: "7,5", description: "Rollup resolutions" },
+		rollup: { type: "string", default: "8,7", description: "Rollup resolutions" },
 		"domain-res": h3("domain resolution", 6),
 		saturation: { type: "number", default: 25, description: "Point saturation" },
 		"sat-seg": { type: "number", default: 8, description: "Segment saturation" },
-		"interp-weight": unit("interpolation weight", 0.4),
+		"interp-weight": unit("interpolation weight", 0.65),
 		"optimistic-gamma": { type: "number", default: 2, description: "Fog exponent" },
 		postcode: { type: "boolean", default: true, description: "Add global uncovered-civilization holes" },
 		candidate: {
@@ -90,7 +90,7 @@ export const spec = {
 			default: wofDatabasePath("admin-global-priority.db").toString(),
 			description: "Admin database whose importance build supplies settlement salience",
 		},
-		"postcode-ceiling": unit("postcode ceiling", 0.85),
+		"postcode-ceiling": unit("postcode ceiling", 0.25),
 		"salience-floor": unit("salience floor", 0.15),
 		"max-zoom": {
 			type: "number",
@@ -101,7 +101,7 @@ export const spec = {
 		hrt: { type: "string", description: "Path to hrt binary" },
 		out: {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "coverage-v6.pmtiles")),
+			default: resolvePath(dataRootPath("coverage", "coverage-v7.pmtiles")),
 			description: "Output PMTiles",
 		},
 	},
@@ -159,8 +159,9 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 			<Box flexDirection="column">
 				<Text>
 					<Text color="green">✓</Text> {done.features.toLocaleString()} features · {done.tiles.toLocaleString()} tiles (
-					{done.pointDBs} rooftop DBs, {done.streetDBs} street DBs, {done.fineOccupiedCells.toLocaleString()} occupied
-					cells, {done.holeCells.toLocaleString()} holes) · {ByteFormatter.formatIEC(done.pmtilesBytes)}
+					{done.admin0Polygons} countries, {done.admin1Polygons} regions, {done.pointDBs} rooftop DBs, {done.streetDBs}{" "}
+					street DBs, {done.fineOccupiedCells.toLocaleString()} occupied cells, {done.holeCells.toLocaleString()} holes)
+					· {ByteFormatter.formatIEC(done.pmtilesBytes)}
 				</Text>
 				<Text dimColor>{done.out}</Text>
 			</Box>

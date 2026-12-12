@@ -100,6 +100,8 @@ export interface CoverageBuildResult {
 	out: string
 	pointDBs: number
 	streetDBs: number
+	admin0Polygons: number
+	admin1Polygons: number
 	fineOccupiedCells: number
 	fineEmittedCells: number
 	postcodeCells: number
@@ -113,6 +115,8 @@ interface HRTCoverageJSON {
 	out: string
 	point_dbs: number
 	street_dbs: number
+	admin0_polygons: number
+	admin1_polygons: number
 	fine_occupied_cells: number
 	fine_emitted_cells: number
 	postcode_cells: number
@@ -210,6 +214,8 @@ export async function buildCoverageTiles(
 		out: parsed.out,
 		pointDBs: parsed.point_dbs,
 		streetDBs: parsed.street_dbs,
+		admin0Polygons: parsed.admin0_polygons,
+		admin1Polygons: parsed.admin1_polygons,
 		fineOccupiedCells: parsed.fine_occupied_cells,
 		fineEmittedCells: parsed.fine_emitted_cells,
 		postcodeCells: parsed.postcode_cells,

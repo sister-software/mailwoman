@@ -2,22 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Address-coverage overlays rendered from the `mailwoman coverage build` H3 tile set.
+ *   Address-coverage overlays rendered from `mailwoman coverage build`.
  *
- *   Each cell supplies optimistic (`fog_opt`) and observed-coverage (`fog`) values.
- *   The demo exposes both as default-off layers.
- *   Tiles are served from `coverage-v6.pmtiles`.
+ *   Zooms 0–3 draw Natural Earth countries and zooms 4–7 draw states and provinces.
+ *   Zooms 8–12 step through H3 resolutions 7, 8, and 9 on one precision-tier fog scale.
+ *   Tiles are served from `coverage-v7.pmtiles`.
  */
 
 import type { FillLayerSpecification, VectorSourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 
+import type { JurisdictionLegend } from "#jurisdictions"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
- * MapLibre source ID for the v6 coverage tiles.
+ * MapLibre source ID for the v7 coverage tiles.
  * Keep it aligned with the archive and layer specs.
  */
-export const CoverageTileSetID = TileSetSourceID("coverage-v6")
+export const CoverageTileSetID = TileSetSourceID("coverage-v7")
 
 /**
  * Source-layer name stored in the coverage archive.
@@ -61,8 +62,41 @@ function fogFill(id: string, fogProperty: "fog" | "fog_opt"): FillLayerSpecifica
 			"fill-color": COVERAGE_FOG_COLOR,
 			// Rows without coverage values render as clear.
 			"fill-opacity": ["*", ["coalesce", ["to-number", ["get", fogProperty]], 0], COVERAGE_MAX_FOG_OPACITY],
+			// Draw crisp boundaries on administrative polygons at z0–7 while keeping local H3 cells borderless.
+			"fill-outline-color": [
+				"case",
+				["in", ["get", "kind"], ["literal", ["country", "region"]]],
+				"rgba(40, 20, 60, 0.38)",
+				"rgba(0, 0, 0, 0)",
+			],
 		},
 	}
+}
+
+/**
+ * Swatch legends for the two coverage fog readings, keyed by layer ID.
+ */
+export const CoverageLegends: Record<string, JurisdictionLegend> = {
+	[CoverageLayerID.honest]: {
+		title: "Coverage · measured (purple = gap)",
+		entries: [
+			{ color: "rgba(102, 51, 153, 0.05)", label: "Rooftop points (0–25% fog)" },
+			{ color: "rgba(102, 51, 153, 0.40)", label: "Street network only (35–55% fog)" },
+			{ color: "rgba(102, 51, 153, 0.68)", label: "Postcode only (75% fog)" },
+			{ color: "rgba(102, 51, 153, 0.90)", label: "Admin only / uncovered (100% fog)" },
+		],
+		note: "Countries z0–3, regions z4–7, H3 cells z8–12. Hover for tier share and counts.",
+	},
+	[CoverageLayerID.optimistic]: {
+		title: "Coverage · optimistic (purple = gap)",
+		entries: [
+			{ color: "rgba(102, 51, 153, 0.02)", label: "Rooftop points (clear)" },
+			{ color: "rgba(102, 51, 153, 0.18)", label: "Street network only (faint fog)" },
+			{ color: "rgba(102, 51, 153, 0.51)", label: "Postcode only (medium fog)" },
+			{ color: "rgba(102, 51, 153, 0.90)", label: "Admin only / uncovered (dark fog)" },
+		],
+		note: "Squares residual fog so partial tiers stay lighter zoomed out. Hover for details.",
+	},
 }
 
 /**
