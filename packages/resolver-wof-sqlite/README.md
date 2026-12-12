@@ -287,6 +287,13 @@ Address-point lookups across Node, Earth, and `mailwoman-gazetteer` share one as
 
 See [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
+## Spatial extent, polygon store, populations, and POI rollups
+
+- **Polygon sidecar (`@mailwoman/resolver-wof-sqlite/polygon-store`):** `WOFPolygonStore` caches parsed GeoJSON geometries and spherical areas from `wof-polygons*.db`, provides `containsPoint(id, lon, lat)` and `readManifest()`, and exports `resolveDefaultPolygonsDatabasePath()` to auto-discover `$MAILWOMAN_DATA_ROOT/db/wof/wof-polygons.db` or the newest `wof-polygons-*.db`.
+- **Bounding-box place intersection (`@mailwoman/resolver-wof-sqlite/extent`):** `placesIntersecting(db, bounds, opts)` queries `place_bbox` (with antimeridian splitting and point-query support), clips polygons through an optional `WOFPolygonStore`, computes `boxCoverageShare` and `placeShareInBox`, classifies `relation` (`"contains"`, `"within"`, `"overlaps"`), and marks `containment: "polygon" | "bbox"`.
+- **Canonical population lookup (`@mailwoman/resolver-wof-sqlite/population`):** `resolvePlacePopulations(db, wofIDs)` and `resolveCountryPopulations(db, countryCodes)` return canonical Who's On First populations with `PopulationStatus` (`"resolved"` or `"absent"`), vintage provenance, and any conflicting alternate source records.
+- **POI rollup schema (`@mailwoman/resolver-wof-sqlite/poi`):** `POIRollupDatabase`, `createPOIRollupTables`, `createPOIRollupIndexes`, and `poiRollupsDatabasePath()` define the sealed `poi-rollups.db` sidecar read by `mailwoman/poi/aggregate`.
+
 ## Concurrency model
 
 This package opens a single `node:sqlite` connection per `WOFSQLitePlaceLookup` instance. SQLite is single-writer / multiple-reader, and the Kysely wrapper around the connection serializes all queries through a mutex. For high-concurrency HTTP servers, instantiate one resolver per request handler or per pool slot — sharing a single instance across concurrent requests is safe (queries queue) but won't parallelize across cores.

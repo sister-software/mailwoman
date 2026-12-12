@@ -149,6 +149,8 @@ const sidebars: SidebarsConfig = {
 					items: [
 						"guides/batch-geocode",
 						"guides/reverse-geocode",
+						"guides/find-places-in-bbox",
+						"guides/aggregate-pois",
 						"guides/review-geocode-evidence",
 						"guides/operate-data",
 						"guides/bring-your-own-address-data",

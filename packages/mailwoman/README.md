@@ -192,6 +192,47 @@ The distinction is a fact about a country's **administrative** geography rather 
 
 Membership is earned by a full-panel measurement, never by a shape that looks tight. See [`@mailwoman/codex`](../codex) for the tier table and what each member measured.
 
+## Points of interest and spatial queries
+
+Beyond single-address parsing and geocoding, `mailwoman` exposes bounding-box place lookup, POI search, and epistemic POI spatial aggregation:
+
+```sh
+# List Who's On First places intersecting a bounding box (use = for negative longitudes)
+mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
+
+# Search venues in or near an anchor place
+mailwoman poi "Chinese restaurants in London"
+
+# Build the sealed poi-rollups.db sidecar for city, region, and country rankings
+mailwoman gazetteer build poi rollups
+```
+
+Programmatically, `mailwoman/poi/aggregate` ranks cities, regions, or countries from `poi-rollups.db` and `admin-global-priority.db` with explicit observed lower bounds, peer category share, transcontinental provenance, and abductive coverage diagnostics:
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const result = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		limit: 10,
+	},
+	{ rollupsDB, adminDB }
+)
+```
+
+For full walkthroughs, see [Rank and compare points of interest](https://mailwoman.post/docs/guides/aggregate-pois), [Find administrative places inside a bounding box](https://mailwoman.post/docs/guides/find-places-in-bbox), and [Use the Mailwoman MCP server](https://mailwoman.post/docs/guides/use-mcp).
+
 ## Architecture
 
 Mailwoman's runtime pipeline is a staged coordinator:

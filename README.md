@@ -167,22 +167,24 @@ The [browser demo](https://mailwoman.post/demo) covers the same locales. Full
 receipts live in the [scope declaration](./docs/engineering/SCOPE.mdx) and the [eval
 reports](./docs/records/evals/).
 
-## Points of interest, for agents
+## Points of interest and spatial queries, for agents
 
-Not every query is an address. "coffee near Honolulu" is a category search. Mailwoman
-distinguishes it from an address, splits the category from the location constraint, and
-resolves it against `poi.db`, a sealed spatial layer built from Overture Places (US, Canada,
-Mexico, France). Categories without a permissively licensed source, such as fire hydrants and
-post boxes, abstain intentionally instead of returning an empty result that looks like an
-answer. You can build that layer yourself from your own OSM extract.
+Not every query is an address. "Chinese restaurants in London" is an area search, and "which European countries have the most Chinese restaurants per capita?" is a comparative spatial aggregation. Mailwoman resolves individual venue searches against `poi.db` (a sealed Overture Places spatial layer) and answers city, region, and country rankings against `poi-rollups.db` (built beside `poi.db` with `mailwoman gazetteer build poi rollups`). Categories without a permissively licensed source, such as fire hydrants and post boxes, abstain intentionally instead of returning an empty result that looks like an answer.
 
-`@mailwoman/mcp` exposes the whole toolset through an MCP server over stdio for any
-MCP-compatible agent: parse, geocode, POI search, and an OverpassQL export. Both features ship
-on npm as of `mailwoman` 7.2.1.
+[`@mailwoman/mcp`](./packages/mcp) exposes seven read-only default tools over stdio for Codex CLI, Claude Code, and other MCP clients: `mailwoman_parse`, `mailwoman_geocode`, `mailwoman_places_in_bbox`, `mailwoman_poi_search`, `mailwoman_poi_aggregate`, `mailwoman_overpass_export`, and `mailwoman_layer_manifest`. `mailwoman_poi_aggregate` reports observed lower-bound counts on a `source_present` basis, canonical Who's On First population denominators, peer category share (`chinese_restaurant / restaurant`), explicit transcontinental membership metadata, and structured abductive hypotheses (`fact`, `deduction`, `estimate`, `hypothesis`) whenever uneven coverage or taxonomy granularity may distort rankings.
 
 ```sh
+# Search individual venues in or near a place
 mailwoman poi "gas station near Springfield, IL" --db poi.db
+
+# List administrative places intersecting a WGS-84 bounding box
+mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
+
+# Build the sealed poi-rollups.db sidecar for multi-city and multi-country rankings
+mailwoman gazetteer build poi rollups
 ```
+
+See the [MCP setup guide](https://mailwoman.post/docs/guides/use-mcp), the [POI ranking and aggregation guide](https://mailwoman.post/docs/guides/aggregate-pois), and the [bounding-box places guide](https://mailwoman.post/docs/guides/find-places-in-bbox).
 
 ## Beyond parse + geocode
 
