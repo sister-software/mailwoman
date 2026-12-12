@@ -33,6 +33,7 @@ import { Crosswalks } from "../scene/Crosswalks.tsx"
 import { Trees3D } from "../scene/Trees3D.tsx"
 import { VectorBuildings } from "../scene/VectorBuildings.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
+import { CoverageInspector } from "./CoverageInspector.tsx"
 import { JurisdictionInspector } from "./JurisdictionInspector.tsx"
 import { DebugControl } from "./MapDebug.tsx"
 
@@ -119,6 +120,7 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean }> 
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />
 			<CameraPermalink />
+			<CoverageInspector map={map} />
 			<JurisdictionInspector map={map} />
 			{devMode ? <DebugControl map={map} /> : null}
 		</>

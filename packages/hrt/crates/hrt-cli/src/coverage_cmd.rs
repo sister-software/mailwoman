@@ -1,13 +1,21 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-//! `hrt coverage`: builds the global H3 "fog of war" address-coverage PMTiles v3 archive directly from SQLite serving
-//! catalogs without DuckDB, intermediate NDJSON, or `tippecanoe`.
+//! `hrt coverage`: builds the global multi-scale "fog of war" address-coverage PMTiles v3 archive directly from SQLite
+//! serving catalogs and Natural Earth administrative boundaries without DuckDB, intermediate NDJSON, or `tippecanoe`.
 //!
 //! Reads every rooftop address layer (`addresses/index.json`, `address-points/address-points-*.db`,
 //! `ban/address-points-fr.db`), every permissive street-network layer (`streets/index.json` and
-//! `interpolation/interpolation-*.db`), global postcodes from `candidate.db`, and settlement salience from
-//! `admin-global-priority-importance-*.db`.
+//! `interpolation/interpolation-*.db`), global postcodes from `candidate.db`, settlement salience from
+//! `admin-global-priority-importance-*.db`, and Natural Earth `admin_0` / `admin_1` polygons.
+//!
+//! Uses one unified precision-tier coverage ruler across every zoom band:
+//! - `z = 0..3`: Natural Earth `admin_0` country polygons scored by salience-weighted mean coverage.
+//! - `z = 4..7`: Natural Earth `admin_1` state/province polygons (plus `admin_0` fallbacks for territories without
+//!   `admin_1` subdivisions) scored by salience-weighted mean coverage.
+//! - `z = 8..9`: H3 `res 7` (`~1.2 km`) occupied cells + disjoint salient settlement cells.
+//! - `z = 10..11`: H3 `res 8` (`~460 m`) occupied cells (single-step 7x transition from `res 7`).
+//! - `z = 12+`: H3 `res 9` (`~174 m`) occupied cells (single-step 7x transition from `res 8`, no empty farmland halos).
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -42,7 +50,7 @@ impl CellCounts {
 	}
 }
 
-/// Rollup accumulator for coarser H3 resolutions.
+/// Occupied-cell rollup accumulator for coarser H3 resolutions (`res 8`, `res 7`, `res 6`).
 #[derive(Clone, Copy, Debug, Default)]
 struct RollupAccum {
 	pt: u64,
@@ -88,6 +96,8 @@ pub struct CoverageOptions {
 	pub candidate_db: Option<PathBuf>,
 	pub importance_db: Option<PathBuf>,
 	pub geonames_postal: Option<PathBuf>,
+	pub admin0_geojson: Option<PathBuf>,
+	pub admin1_geojson: Option<PathBuf>,
 	pub fine_res: u8,
 	pub halo_res: u8,
 	pub rollup: Vec<u8>,
@@ -115,16 +125,18 @@ impl Default for CoverageOptions {
 			candidate_db: None,
 			importance_db: None,
 			geonames_postal: None,
+			admin0_geojson: None,
+			admin1_geojson: None,
 			fine_res: 9,
 			halo_res: 7,
-			rollup: vec![7, 5],
+			rollup: vec![8, 7],
 			domain_res: 6,
 			max_zoom: 12,
 			saturation: 25.0,
 			sat_seg: 8.0,
-			interp_weight: 0.4,
+			interp_weight: 0.65,
 			optimistic_gamma: 2.0,
-			postcode_ceiling: 0.85,
+			postcode_ceiling: 0.25,
 			salience_floor: 0.15,
 			include_streets: true,
 			include_interp: true,
@@ -139,6 +151,8 @@ impl Default for CoverageOptions {
 pub struct CoverageReport {
 	pub point_dbs: usize,
 	pub street_dbs: usize,
+	pub admin0_polygons: usize,
+	pub admin1_polygons: usize,
 	pub fine_occupied_cells: usize,
 	pub fine_emitted_cells: usize,
 	pub postcode_cells: usize,
@@ -148,43 +162,208 @@ pub struct CoverageReport {
 	pub bytes: u64,
 }
 
+/// Axis-aligned bounding box in `(lon, lat)` degrees.
+#[derive(Clone, Copy, Debug)]
+struct BBox {
+	min_lon: f64,
+	min_lat: f64,
+	max_lon: f64,
+	max_lat: f64,
+}
+
+impl BBox {
+	fn empty() -> Self {
+		Self {
+			min_lon: f64::INFINITY,
+			min_lat: f64::INFINITY,
+			max_lon: f64::NEG_INFINITY,
+			max_lat: f64::NEG_INFINITY,
+		}
+	}
+
+	fn include(&mut self, lon: f64, lat: f64) {
+		if lon < self.min_lon {
+			self.min_lon = lon;
+		}
+		if lon > self.max_lon {
+			self.max_lon = lon;
+		}
+		if lat < self.min_lat {
+			self.min_lat = lat;
+		}
+		if lat > self.max_lat {
+			self.max_lat = lat;
+		}
+	}
+
+	fn contains(&self, lon: f64, lat: f64) -> bool {
+		lon >= self.min_lon && lon <= self.max_lon && lat >= self.min_lat && lat <= self.max_lat
+	}
+}
+
+/// One polygon ring in `(lon, lat)` degrees with its precomputed bounding box for fast point-in-polygon rejection.
+#[derive(Clone, Debug)]
+struct DegRing {
+	bbox: BBox,
+	pts: Vec<[f64; 2]>,
+}
+
+/// One polygon (shell + holes) in `(lon, lat)` degrees.
+#[derive(Clone, Debug)]
+struct DegPolygon {
+	bbox: BBox,
+	shell: DegRing,
+	holes: Vec<DegRing>,
+}
+
+/// One Natural Earth administrative polygon with both degree geometry (for PIP) and projected Mercator geometry (for
+/// tile rendering).
+#[derive(Clone, Debug)]
+struct AdminPolygon {
+	name: String,
+	iso2: String,
+	bbox: BBox,
+	parts: Vec<DegPolygon>,
+	geom: Geom,
+}
+
+/// Fast 1° x 1° grid index over Natural Earth polygons for parallel point-in-polygon lookup.
+struct PolygonGrid {
+	buckets: Vec<Vec<usize>>,
+}
+
+impl PolygonGrid {
+	fn build(polys: &[AdminPolygon]) -> Self {
+		let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); 360 * 180];
+		for (idx, poly) in polys.iter().enumerate() {
+			if !poly.bbox.min_lon.is_finite() {
+				continue;
+			}
+			let x0 = ((poly.bbox.min_lon.floor() as i32) + 180).clamp(0, 359) as usize;
+			let x1 = ((poly.bbox.max_lon.floor() as i32) + 180).clamp(0, 359) as usize;
+			let y0 = ((poly.bbox.min_lat.floor() as i32) + 90).clamp(0, 179) as usize;
+			let y1 = ((poly.bbox.max_lat.floor() as i32) + 90).clamp(0, 179) as usize;
+			for y in y0..=y1 {
+				let row = y * 360;
+				for x in x0..=x1 {
+					buckets[row + x].push(idx);
+				}
+			}
+		}
+		Self { buckets }
+	}
+
+	fn locate(&self, polys: &[AdminPolygon], lon: f64, lat: f64) -> Option<usize> {
+		let x = ((lon.floor() as i32) + 180).clamp(0, 359) as usize;
+		let y = ((lat.floor() as i32) + 90).clamp(0, 179) as usize;
+		let candidates = &self.buckets[y * 360 + x];
+		for &idx in candidates {
+			let poly = &polys[idx];
+			if !poly.bbox.contains(lon, lat) {
+				continue;
+			}
+			if point_in_admin_polygon(poly, lon, lat) {
+				return Some(idx);
+			}
+		}
+		None
+	}
+}
+
+fn point_in_ring(ring: &DegRing, lon: f64, lat: f64) -> bool {
+	if !ring.bbox.contains(lon, lat) || ring.pts.len() < 3 {
+		return false;
+	}
+	let mut inside = false;
+	let n = ring.pts.len();
+	let mut j = n - 1;
+	for i in 0..n {
+		let [xi, yi] = ring.pts[i];
+		let [xj, yj] = ring.pts[j];
+		if ((yi > lat) != (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) {
+			inside = !inside;
+		}
+		j = i;
+	}
+	inside
+}
+
+fn point_in_admin_polygon(poly: &AdminPolygon, lon: f64, lat: f64) -> bool {
+	for part in &poly.parts {
+		if !part.bbox.contains(lon, lat) {
+			continue;
+		}
+		if point_in_ring(&part.shell, lon, lat) && !part.holes.iter().any(|hole| point_in_ring(hole, lon, lat)) {
+			return true;
+		}
+	}
+	false
+}
+
+/// Aggregated salience-weighted precision metrics for one administrative polygon.
+#[derive(Clone, Copy, Debug, Default)]
+struct AdminAccum {
+	sal_weight: f64,
+	sal_cov: f64,
+	rooftop_weight: f64,
+	street_weight: f64,
+	postcode_weight: f64,
+	data_cells: u64,
+	data_cov: f64,
+	pt: u64,
+	seg: u64,
+	pc: u64,
+}
+
+impl AdminAccum {
+	fn merge(&mut self, other: AdminAccum) {
+		self.sal_weight += other.sal_weight;
+		self.sal_cov += other.sal_cov;
+		self.rooftop_weight += other.rooftop_weight;
+		self.street_weight += other.street_weight;
+		self.postcode_weight += other.postcode_weight;
+		self.data_cells += other.data_cells;
+		self.data_cov += other.data_cov;
+		self.pt += other.pt;
+		self.seg += other.seg;
+		self.pc += other.pc;
+	}
+}
+
+/// Unified precision-tier coverage score `cov in [0, 1]` and tier label.
+///
+/// Every zoom level (`admin_0`, `admin_1`, `res 7`, `res 8`, `res 9`) uses this monotonic ladder:
+/// - Rooftop (`pt > 0`): `0.75..=1.00` (clears 75% to 100% of fog).
+/// - Street / interpolation only (`pt == 0 && seg > 0`): `0.45..=interp_weight` (light purple haze).
+/// - Postcode only (`pt == 0 && seg == 0 && has_pc`): `postcode_ceiling` (default `0.25`, medium purple).
+/// - Admin-only / uncovered (`pt == 0 && seg == 0 && !has_pc`): `0.0` (dark purple).
+fn unified_cell_coverage(
+	pt: u64,
+	seg: u64,
+	has_pc: bool,
+	ln_sat_pt: f64,
+	ln_sat_seg: f64,
+	interp_weight: f64,
+	postcode_ceiling: f64,
+) -> (f64, &'static str) {
+	if pt > 0 {
+		let density = ((1.0 + pt as f64).ln() / ln_sat_pt).min(1.0);
+		(0.75 + 0.25 * density, "rooftop")
+	} else if seg > 0 {
+		let street_floor = 0.45f64.min(interp_weight);
+		let street_span = (interp_weight - street_floor).max(0.0);
+		let density = ((1.0 + seg as f64).ln() / ln_sat_seg).min(1.0);
+		(street_floor + street_span * density, "street")
+	} else if has_pc {
+		(postcode_ceiling.clamp(0.0, 1.0), "postcode")
+	} else {
+		(0.0, "admin")
+	}
+}
+
 fn to_resolution(res: u8) -> io::Result<Resolution> {
 	Resolution::try_from(res)
 		.map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid H3 resolution {res}")))
-}
-
-fn res_onset_zoom(res: u8) -> u8 {
-	match res {
-		0..=5 => 0,
-		6 => 5,
-		7 => 7,
-		8 => 9,
-		9 => 10,
-		10 => 12,
-		_ => 14,
-	}
-}
-
-fn build_bands(all_res: &[u8], max_zoom: u8) -> HashMap<u8, (u8, u8)> {
-	let mut asc = all_res.to_vec();
-	asc.sort_unstable();
-	asc.dedup();
-	let mut bands = HashMap::new();
-	for (i, &res) in asc.iter().enumerate() {
-		if i + 1 == asc.len() {
-			bands.insert(res, (max_zoom, max_zoom));
-		} else {
-			let lo = if i == 0 { 0 } else { res_onset_zoom(res) };
-			let next_res = asc[i + 1];
-			let hi = if i + 2 == asc.len() {
-				max_zoom.saturating_sub(1)
-			} else {
-				res_onset_zoom(next_res).min(max_zoom).saturating_sub(1)
-			};
-			bands.insert(res, (lo.min(hi), hi));
-		}
-	}
-	bands
 }
 
 fn open_ro(path: &Path) -> io::Result<Connection> {
@@ -266,11 +445,165 @@ fn parse_first_coord_pair(text: &str) -> Option<(f64, f64)> {
 	Some((lat, lon))
 }
 
+fn parse_deg_and_world_ring(value: &JsonValue) -> Option<(DegRing, Vec<[f64; 2]>)> {
+	let array = value.as_array()?;
+	let mut deg_pts: Vec<[f64; 2]> = Vec::with_capacity(array.len());
+	let mut world_pts: Vec<[f64; 2]> = Vec::with_capacity(array.len() + 1);
+	let mut bbox = BBox::empty();
+	for item in array {
+		let pair = item.as_array()?;
+		let lon = pair.first()?.as_f64()?;
+		let lat = pair.get(1)?.as_f64()?;
+		if !lon.is_finite() || !lat.is_finite() {
+			continue;
+		}
+		bbox.include(lon, lat);
+		deg_pts.push([lon, lat]);
+		world_pts.push([world_x(lon), world_y(lat)]);
+	}
+	if deg_pts.len() < 3 {
+		return None;
+	}
+	if let (Some(&first), Some(&last)) = (world_pts.first(), world_pts.last()) {
+		if first != last {
+			world_pts.push(first);
+		}
+	}
+	Some((DegRing { bbox, pts: deg_pts }, world_pts))
+}
+
+fn parse_deg_and_world_polygon(value: &JsonValue) -> Option<(DegPolygon, Polygon)> {
+	let rings = value.as_array()?;
+	let (shell_deg, shell_world) = parse_deg_and_world_ring(rings.first()?)?;
+	let poly_bbox = shell_deg.bbox;
+	let mut holes_deg = Vec::new();
+	let mut holes_world = Vec::new();
+	for hole_val in rings.iter().skip(1) {
+		if let Some((hd, hw)) = parse_deg_and_world_ring(hole_val) {
+			holes_deg.push(hd);
+			holes_world.push(hw);
+		}
+	}
+	Some((
+		DegPolygon {
+			bbox: poly_bbox,
+			shell: shell_deg,
+			holes: holes_deg,
+		},
+		Polygon {
+			shell: shell_world,
+			holes: holes_world,
+		},
+	))
+}
+
+fn extract_str_prop(props: &serde_json::Map<String, JsonValue>, keys: &[&str]) -> String {
+	for &key in keys {
+		if let Some(val) = props.get(key).and_then(JsonValue::as_str) {
+			let trimmed = val.trim();
+			if !trimmed.is_empty() && trimmed != "-99" {
+				return trimmed.to_owned();
+			}
+		}
+	}
+	String::new()
+}
+
+fn load_admin_polygons(path: &Path, is_admin1: bool) -> io::Result<Vec<AdminPolygon>> {
+	let file = fs::File::open(path).map_err(|error| io::Error::other(format!("{}: {error}", path.display())))?;
+	let root: JsonValue = serde_json::from_reader(BufReader::new(file))
+		.map_err(|error| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {error}", path.display())))?;
+	let features = root.get("features").and_then(JsonValue::as_array).ok_or_else(|| {
+		io::Error::new(
+			io::ErrorKind::InvalidData,
+			format!("{}: missing features", path.display()),
+		)
+	})?;
+
+	let mut out = Vec::with_capacity(features.len());
+	for feature in features {
+		let Some(props) = feature.get("properties").and_then(JsonValue::as_object) else {
+			continue;
+		};
+		let iso2 = if is_admin1 {
+			extract_str_prop(props, &["iso_a2", "ISO_A2_EH", "ISO_A2"])
+		} else {
+			extract_str_prop(props, &["ISO_A2_EH", "ISO_A2", "iso_a2"])
+		};
+		if iso2.eq_ignore_ascii_case("AQ") {
+			continue;
+		}
+		let name = if is_admin1 {
+			let region = extract_str_prop(props, &["name", "name_en", "NAME"]);
+			let admin = extract_str_prop(props, &["admin", "ADMIN"]);
+			if !region.is_empty() && !admin.is_empty() && region != admin {
+				format!("{region}, {admin}")
+			} else if !region.is_empty() {
+				region
+			} else {
+				admin
+			}
+		} else {
+			extract_str_prop(props, &["NAME", "NAME_LONG", "ADMIN", "name"])
+		};
+		let Some(geometry) = feature.get("geometry") else {
+			continue;
+		};
+		let Some(kind) = geometry.get("type").and_then(JsonValue::as_str) else {
+			continue;
+		};
+		let Some(coords) = geometry.get("coordinates") else {
+			continue;
+		};
+		let (parts, geom) = match kind {
+			"Polygon" => {
+				let Some((dp, wp)) = parse_deg_and_world_polygon(coords) else {
+					continue;
+				};
+				(vec![dp], Geom::Polygon(wp))
+			}
+			"MultiPolygon" => {
+				let Some(arr) = coords.as_array() else {
+					continue;
+				};
+				let mut dps = Vec::with_capacity(arr.len());
+				let mut wps = Vec::with_capacity(arr.len());
+				for item in arr {
+					if let Some((dp, wp)) = parse_deg_and_world_polygon(item) {
+						dps.push(dp);
+						wps.push(wp);
+					}
+				}
+				if dps.is_empty() {
+					continue;
+				}
+				(dps, Geom::MultiPolygon(wps))
+			}
+			_ => continue,
+		};
+		let mut bbox = BBox::empty();
+		for part in &parts {
+			bbox.include(part.bbox.min_lon, part.bbox.min_lat);
+			bbox.include(part.bbox.max_lon, part.bbox.max_lat);
+		}
+		out.push(AdminPolygon {
+			name,
+			iso2: iso2.to_ascii_uppercase(),
+			bbox,
+			parts,
+			geom,
+		});
+	}
+	Ok(out)
+}
+
 struct DiscoveredSources {
 	point_sources: Vec<PointSource>,
 	street_sources: Vec<StreetSource>,
 	candidate_db: Option<PathBuf>,
 	importance_db: Option<PathBuf>,
+	admin0_geojson: Option<PathBuf>,
+	admin1_geojson: Option<PathBuf>,
 }
 
 fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
@@ -297,6 +630,8 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 
 	let mut candidate_db = opts.candidate_db.clone();
 	let mut importance_db = opts.importance_db.clone();
+	let mut admin0_geojson = opts.admin0_geojson.clone();
+	let mut admin1_geojson = opts.admin1_geojson.clone();
 
 	if let Some(root) = &opts.data_root {
 		let db_root = root.join("db");
@@ -458,6 +793,21 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 				importance_db = candidates.pop();
 			}
 		}
+
+		// 7. Natural Earth public-domain admin_0 and admin_1 boundaries.
+		let ne_dir = root.join("natural-earth").join("v5.1.2");
+		if admin0_geojson.is_none() {
+			let p = ne_dir.join("ne_10m_admin_0_map_units.geojson");
+			if p.is_file() {
+				admin0_geojson = Some(p);
+			}
+		}
+		if admin1_geojson.is_none() {
+			let p = ne_dir.join("ne_10m_admin_1_states_provinces.geojson");
+			if p.is_file() {
+				admin1_geojson = Some(p);
+			}
+		}
 	}
 
 	Ok(DiscoveredSources {
@@ -465,17 +815,19 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 		street_sources,
 		candidate_db,
 		importance_db,
+		admin0_geojson,
+		admin1_geojson,
 	})
 }
 
-fn scan_point_source(source: &PointSource, res: Resolution) -> io::Result<HashMap<u64, CellCounts>> {
-	let (path, sql) = match source {
+fn scan_point_source(src: &PointSource, res: Resolution) -> io::Result<HashMap<u64, CellCounts>> {
+	let (path, sql) = match src {
 		PointSource::UnifiedAddress(p) => (
-			p,
+			p.as_path(),
 			"SELECT lat, lon FROM address WHERE lat IS NOT NULL AND lon IS NOT NULL",
 		),
 		PointSource::AddressPoint(p) => (
-			p,
+			p.as_path(),
 			"SELECT lat, lon FROM address_point WHERE lat IS NOT NULL AND lon IS NOT NULL",
 		),
 	};
@@ -500,18 +852,21 @@ fn scan_point_source(source: &PointSource, res: Resolution) -> io::Result<HashMa
 	Ok(local)
 }
 
-fn scan_street_source(source: &StreetSource, res: Resolution) -> io::Result<HashMap<u64, CellCounts>> {
+fn scan_street_source(src: &StreetSource, res: Resolution) -> io::Result<HashMap<u64, CellCounts>> {
 	let mut local: HashMap<u64, CellCounts> = HashMap::new();
-	match source {
+	match src {
 		StreetSource::StreetTable(path) => {
 			let conn = open_ro(path)?;
-			for sql in [
-				"SELECT latitude, longitude FROM street WHERE latitude IS NOT NULL AND longitude IS NOT NULL",
-				"SELECT latitude, longitude FROM street_crossing WHERE latitude IS NOT NULL AND longitude IS NOT NULL",
-			] {
-				let Ok(mut stmt) = conn.prepare(sql) else {
+			for table in ["street", "street_crossing"] {
+				if !table_exists(&conn, table) {
 					continue;
-				};
+				}
+				let sql = format!(
+					"SELECT latitude, longitude FROM {table} WHERE latitude IS NOT NULL AND longitude IS NOT NULL"
+				);
+				let mut stmt = conn
+					.prepare(&sql)
+					.map_err(|error| io::Error::other(format!("{}: {error}", path.display())))?;
 				let mut rows = stmt
 					.query([])
 					.map_err(|error| io::Error::other(format!("{}: {error}", path.display())))?;
@@ -529,9 +884,12 @@ fn scan_street_source(source: &StreetSource, res: Resolution) -> io::Result<Hash
 		}
 		StreetSource::Interpolation(path) => {
 			let conn = open_ro(path)?;
-			let Ok(mut stmt) = conn.prepare("SELECT geometry FROM street_segment WHERE geometry IS NOT NULL") else {
+			if !table_exists(&conn, "street_segment") {
 				return Ok(local);
-			};
+			}
+			let mut stmt = conn
+				.prepare("SELECT geometry FROM street_segment WHERE geometry IS NOT NULL")
+				.map_err(|error| io::Error::other(format!("{}: {error}", path.display())))?;
 			let mut rows = stmt
 				.query([])
 				.map_err(|error| io::Error::other(format!("{}: {error}", path.display())))?;
@@ -600,11 +958,14 @@ fn load_halo_domain_cells(
 	Ok(spread)
 }
 
-fn load_salience_cells(
+/// Loads WOF settlement salience at both `domain_res` (`res 6`, for fast admin polygon aggregation) and `local_res`
+/// (`res 7`, for local zoom `z = 8..12` uncovered/postcode-only settlements).
+fn load_salience_maps(
 	importance_db: &Path,
 	domain_res: Resolution,
+	local_res: Resolution,
 	salience_floor: f64,
-) -> io::Result<HashMap<u64, f64>> {
+) -> io::Result<(HashMap<u64, f64>, HashMap<u64, f64>)> {
 	let conn = open_ro(importance_db)?;
 	let sql = "SELECT s.latitude, s.longitude, imp.importance FROM spr s JOIN place_importance imp ON imp.id = s.id WHERE s.placetype IN ('locality','localadmin','borough','neighbourhood','macrohood','microhood') AND s.is_current = 1 AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL AND imp.importance >= ?1";
 	let mut stmt = conn
@@ -613,7 +974,8 @@ fn load_salience_cells(
 	let mut rows = stmt
 		.query([salience_floor])
 		.map_err(|error| io::Error::other(format!("{}: {error}", importance_db.display())))?;
-	let mut sal: HashMap<u64, f64> = HashMap::new();
+	let mut domain_sal: HashMap<u64, f64> = HashMap::new();
+	let mut local_sal: HashMap<u64, f64> = HashMap::new();
 	while let Some(row) = rows
 		.next()
 		.map_err(|error| io::Error::other(format!("{}: {error}", importance_db.display())))?
@@ -621,22 +983,54 @@ fn load_salience_cells(
 		let lat: f64 = row.get(0).unwrap_or(f64::NAN);
 		let lon: f64 = row.get(1).unwrap_or(f64::NAN);
 		let importance: f64 = row.get(2).unwrap_or(0.0);
-		if let Some(cell) = lat_lon_to_cell(lat, lon, domain_res) {
-			let s = importance.clamp(0.0, 1.0).sqrt();
-			for neighbor in cell.grid_disk::<Vec<_>>(1) {
-				let entry = sal.entry(u64::from(neighbor)).or_insert(0.0);
-				if s > *entry {
-					*entry = s;
+		let s = importance.clamp(0.0, 1.0).sqrt();
+		if let Some(dcell) = lat_lon_to_cell(lat, lon, domain_res) {
+			for neighbor in dcell.grid_disk::<Vec<_>>(1) {
+				let key = u64::from(neighbor);
+				let weight = if neighbor == dcell { s } else { s * 0.55 };
+				domain_sal
+					.entry(key)
+					.and_modify(|prev| {
+						if weight > *prev {
+							*prev = weight;
+						}
+					})
+					.or_insert(weight);
+			}
+		}
+		if let Some(lcell) = lat_lon_to_cell(lat, lon, local_res) {
+			if importance >= 0.45 {
+				for neighbor in lcell.grid_disk::<Vec<_>>(1) {
+					let key = u64::from(neighbor);
+					let weight = if neighbor == lcell { s } else { s * 0.65 };
+					local_sal
+						.entry(key)
+						.and_modify(|prev| {
+							if weight > *prev {
+								*prev = weight;
+							}
+						})
+						.or_insert(weight);
 				}
+			} else {
+				let key = u64::from(lcell);
+				local_sal
+					.entry(key)
+					.and_modify(|prev| {
+						if s > *prev {
+							*prev = s;
+						}
+					})
+					.or_insert(s);
 			}
 		}
 	}
-	Ok(sal)
+	Ok((domain_sal, local_sal))
 }
 
-fn coverage_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
+fn hex_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
 	[ZoomSettings {
-		buffer_pixels: 4.0,
+		buffer_pixels: 0.5,
 		min_pixel_size: 0.0,
 		pixel_tolerance: 0.0,
 		label_grid_pixel_size: 0.0,
@@ -644,8 +1038,18 @@ fn coverage_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
 	}; MAX_ZOOM as usize + 1]
 }
 
-fn round3(value: f64) -> f64 {
-	(value * 1000.0).round() / 1000.0
+fn admin_zooms() -> [ZoomSettings; MAX_ZOOM as usize + 1] {
+	[ZoomSettings {
+		buffer_pixels: 4.0,
+		min_pixel_size: 0.0,
+		pixel_tolerance: 0.5,
+		label_grid_pixel_size: 0.0,
+		label_grid_limit: 0,
+	}; MAX_ZOOM as usize + 1]
+}
+
+fn round3(v: f64) -> f64 {
+	(v.clamp(0.0, 1.0) * 1000.0).round() / 1000.0
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -654,7 +1058,8 @@ fn make_hex_emitted(
 	min_zoom: u8,
 	max_zoom: u8,
 	fog: f64,
-	optimistic_gamma: f64,
+	gamma: f64,
+	tier: &'static str,
 	pt: u64,
 	seg: u64,
 	pc: u64,
@@ -663,9 +1068,8 @@ fn make_hex_emitted(
 ) -> Emitted {
 	let geometry = h3_cell_to_geom(cell);
 	let source_size = geometry.area().abs().sqrt();
-	let fog = fog.clamp(0.0, 1.0);
-	let fog_r = round3(fog);
-	let fog_opt_r = round3(fog.powf(optimistic_gamma));
+	let f = round3(fog);
+	let f_opt = round3(fog.clamp(0.0, 1.0).powf(gamma));
 	Emitted {
 		feature: Feature {
 			layer: 0,
@@ -680,13 +1084,23 @@ fn make_hex_emitted(
 		},
 		attributes: vec![
 			Attribute {
+				key: "kind".to_owned(),
+				value: Value::String("cell".to_owned()),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "tier".to_owned(),
+				value: Value::String(tier.to_owned()),
+				min_zoom: 0,
+			},
+			Attribute {
 				key: "fog".to_owned(),
-				value: Value::Double(fog_r),
+				value: Value::Double(f),
 				min_zoom: 0,
 			},
 			Attribute {
 				key: "fog_opt".to_owned(),
-				value: Value::Double(fog_opt_r),
+				value: Value::Double(f_opt),
 				min_zoom: 0,
 			},
 			Attribute {
@@ -713,28 +1127,155 @@ fn make_hex_emitted(
 	}
 }
 
-/// Builds the global H3 address-coverage PMTiles v3 archive.
+fn dominant_admin_tier(acc: &AdminAccum) -> (&'static str, i64, i64, i64) {
+	if acc.sal_weight > 0.0 {
+		let r = acc.rooftop_weight / acc.sal_weight;
+		let s = acc.street_weight / acc.sal_weight;
+		let p = acc.postcode_weight / acc.sal_weight;
+		let tier = if r >= 0.50 {
+			"rooftop"
+		} else if r + s >= 0.50 {
+			"street"
+		} else if r + s + p >= 0.25 {
+			"postcode"
+		} else {
+			"admin"
+		};
+		return (
+			tier,
+			(r * 100.0).round() as i64,
+			(s * 100.0).round() as i64,
+			(p * 100.0).round() as i64,
+		);
+	}
+	if acc.pt > 0 {
+		("rooftop", 100, 0, 0)
+	} else if acc.seg > 0 {
+		("street", 0, 100, 0)
+	} else if acc.pc > 0 {
+		("postcode", 0, 0, 100)
+	} else {
+		("admin", 0, 0, 0)
+	}
+}
+
+fn make_admin_emitted(
+	poly: &AdminPolygon,
+	acc: &AdminAccum,
+	kind: &'static str,
+	min_zoom: u8,
+	max_zoom: u8,
+	gamma: f64,
+	zooms: [ZoomSettings; MAX_ZOOM as usize + 1],
+) -> Option<Emitted> {
+	let mean_cov = if acc.sal_weight > 0.0 {
+		acc.sal_cov / acc.sal_weight
+	} else if acc.data_cells > 0 {
+		acc.data_cov / acc.data_cells as f64
+	} else {
+		// Uninhabited territory with neither WOF settlements nor address data: keep clear.
+		return None;
+	};
+	let geometry = poly.geom.clone();
+	let source_size = geometry.area().abs().sqrt();
+	let fog = (1.0 - mean_cov).clamp(0.0, 1.0);
+	let f = round3(fog);
+	let f_opt = round3(fog.powf(gamma));
+	let (tier, rooftop_pct, street_pct, postcode_pct) = dominant_admin_tier(acc);
+	Some(Emitted {
+		feature: Feature {
+			layer: 0,
+			id: 0,
+			geometry,
+			min_zoom,
+			max_zoom,
+			sort_key: 0,
+			zooms,
+			has_label_grid: false,
+			source_size,
+		},
+		attributes: vec![
+			Attribute {
+				key: "kind".to_owned(),
+				value: Value::String(kind.to_owned()),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "name".to_owned(),
+				value: Value::String(poly.name.clone()),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "iso2".to_owned(),
+				value: Value::String(poly.iso2.clone()),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "tier".to_owned(),
+				value: Value::String(tier.to_owned()),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "fog".to_owned(),
+				value: Value::Double(f),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "fog_opt".to_owned(),
+				value: Value::Double(f_opt),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "pt".to_owned(),
+				value: Value::Int(acc.pt as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "seg".to_owned(),
+				value: Value::Int(acc.seg as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "pc".to_owned(),
+				value: Value::Int(acc.pc as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "rooftop_pct".to_owned(),
+				value: Value::Int(rooftop_pct),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "street_pct".to_owned(),
+				value: Value::Int(street_pct),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "postcode_pct".to_owned(),
+				value: Value::Int(postcode_pct),
+				min_zoom: 0,
+			},
+		],
+	})
+}
+
+/// Builds the global multi-scale address-coverage PMTiles v3 archive.
 pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageReport> {
 	let fine_res = to_resolution(opts.fine_res)?;
-	let halo_res = to_resolution(opts.halo_res)?;
+	let res8 = to_resolution(8)?;
+	let res7 = to_resolution(7)?;
 	let domain_res = to_resolution(opts.domain_res)?;
-	let rollup_res: Vec<Resolution> = opts
-		.rollup
-		.iter()
-		.map(|&r| to_resolution(r))
-		.collect::<io::Result<_>>()?;
-	let mut all_res = vec![opts.fine_res];
-	all_res.extend_from_slice(&opts.rollup);
-	let bands = build_bands(&all_res, opts.max_zoom);
 
 	let DiscoveredSources {
 		point_sources,
 		street_sources,
 		candidate_db,
 		importance_db,
+		admin0_geojson,
+		admin1_geojson,
 	} = discover_sources(opts)?;
 	eprintln!(
-		"coverage sources: {} rooftop DB(s), {} street/interp DB(s), candidate={}, importance={}",
+		"coverage sources: {} rooftop DB(s), {} street/interp DB(s), candidate={}, importance={}, admin0={}, admin1={}",
 		point_sources.len(),
 		street_sources.len(),
 		candidate_db
@@ -743,9 +1284,15 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		importance_db
 			.as_ref()
 			.map_or("none".to_owned(), |p| p.display().to_string()),
+		admin0_geojson
+			.as_ref()
+			.map_or("none".to_owned(), |p| p.display().to_string()),
+		admin1_geojson
+			.as_ref()
+			.map_or("none".to_owned(), |p| p.display().to_string()),
 	);
 
-	// 1. Scan all rooftop and street databases in parallel into fine H3 cells.
+	// 1. Scan all rooftop and street databases in parallel into fine H3 cells (res 9).
 	let t_scan = Instant::now();
 	let point_maps: Vec<HashMap<u64, CellCounts>> = point_sources
 		.par_iter()
@@ -769,61 +1316,274 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		t_scan.elapsed()
 	);
 
-	// 2. Collect unique halo parents (for fine-res neighborhood expansion) and domain-res parents (to exclude from coarse holes).
-	let mut halo_parents: HashSet<CellIndex> = HashSet::new();
-	let mut fine_domain_parents: HashSet<u64> = HashSet::new();
-	for &raw in fine_counts.keys() {
-		let cell = CellIndex::try_from(raw).expect("valid H3 cell");
-		if let Some(parent) = cell.parent(halo_res) {
-			halo_parents.insert(parent);
-		}
-		if let Some(domain_parent) = cell.parent(domain_res) {
-			fine_domain_parents.insert(u64::from(domain_parent));
-		}
-	}
-	let halo_parents_vec: Vec<CellIndex> = halo_parents.into_iter().collect();
-
-	// 3. Load global postcode + salience holes (cells outside fine_domain_parents).
-	let mut hole_cells: Vec<(CellIndex, f64)> = Vec::new();
+	// 2. Load global postcode halo cells and WOF settlement salience maps.
+	let mut pc_cells: HashSet<u64> = HashSet::new();
+	let mut domain_sal: HashMap<u64, f64> = HashMap::new();
+	let mut local_sal: HashMap<u64, f64> = HashMap::new();
 	let mut halo_cell_count = 0usize;
 	if opts.include_postcode_holes {
+		let t_sal = Instant::now();
+		pc_cells = load_halo_domain_cells(candidate_db.as_deref(), opts.geonames_postal.as_deref(), domain_res)?;
+		halo_cell_count = pc_cells.len();
 		if let Some(imp_path) = importance_db.as_deref() {
-			let t_holes = Instant::now();
-			let pc_cells =
-				load_halo_domain_cells(candidate_db.as_deref(), opts.geonames_postal.as_deref(), domain_res)?;
-			halo_cell_count = pc_cells.len();
-			let sal_cells = load_salience_cells(imp_path, domain_res, opts.salience_floor)?;
-			for (raw, salience) in sal_cells {
-				if fine_domain_parents.contains(&raw) {
-					continue;
-				}
-				let cov = if pc_cells.contains(&raw) {
-					opts.postcode_ceiling
-				} else {
-					0.0
+			let (ds, ls) = load_salience_maps(imp_path, domain_res, res7, opts.salience_floor)?;
+			domain_sal = ds;
+			local_sal = ls;
+		}
+		eprintln!(
+			"loaded {} halo cells, {} res-6 and {} res-7 salience cells in {:.2?}",
+			halo_cell_count,
+			domain_sal.len(),
+			local_sal.len(),
+			t_sal.elapsed()
+		);
+	}
+
+	// 3. Roll up occupied fine cells into res 8, res 7, and domain res 6 (occupied-only averages, zero farmland halo).
+	let t_rollup = Instant::now();
+	let ln_sat_pt = (1.0 + opts.saturation).ln();
+	let ln_sat_seg = (1.0 + opts.sat_seg).ln();
+	let fine_vec: Vec<(u64, CellCounts)> = fine_counts.into_iter().collect();
+
+	let mut res8_map: HashMap<u64, RollupAccum> = HashMap::new();
+	let mut res7_map: HashMap<u64, RollupAccum> = HashMap::new();
+	let mut domain_map: HashMap<u64, RollupAccum> = HashMap::new();
+	type RollupTriple = (
+		HashMap<u64, RollupAccum>,
+		HashMap<u64, RollupAccum>,
+		HashMap<u64, RollupAccum>,
+	);
+	let chunk_rollups: Vec<RollupTriple> = fine_vec
+		.par_chunks(65_536)
+		.map(|chunk| {
+			let mut l8: HashMap<u64, RollupAccum> = HashMap::new();
+			let mut l7: HashMap<u64, RollupAccum> = HashMap::new();
+			let mut l6: HashMap<u64, RollupAccum> = HashMap::new();
+			for &(raw, counts) in chunk {
+				let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+				let (cov, _) = unified_cell_coverage(
+					u64::from(counts.pt),
+					u64::from(counts.seg),
+					false,
+					ln_sat_pt,
+					ln_sat_seg,
+					opts.interp_weight,
+					opts.postcode_ceiling,
+				);
+				let add_entry = |map: &mut HashMap<u64, RollupAccum>, target: CellIndex| {
+					let entry = map.entry(u64::from(target)).or_default();
+					entry.pt += u64::from(counts.pt);
+					entry.seg += u64::from(counts.seg);
+					entry.cov_sum += cov;
+					entry.cells += 1;
 				};
-				let fog = salience * (1.0 - cov);
-				if fog > 0.05 {
-					if let Ok(cell) = CellIndex::try_from(raw) {
-						hole_cells.push((cell, fog));
+				if opts.fine_res > 8 {
+					if let Some(p8) = cell.parent(res8) {
+						add_entry(&mut l8, p8);
 					}
 				}
+				if opts.fine_res > 7 {
+					if let Some(p7) = cell.parent(res7) {
+						add_entry(&mut l7, p7);
+					}
+				}
+				if let Some(p6) = cell.parent(domain_res) {
+					add_entry(&mut l6, p6);
+				}
 			}
-			eprintln!(
-				"computed {} uncovered-civilization holes ({} halo cells) in {:.2?}",
-				hole_cells.len(),
-				halo_cell_count,
-				t_holes.elapsed()
+			(l8, l7, l6)
+		})
+		.collect();
+	for (l8, l7, l6) in chunk_rollups {
+		for (k, v) in l8 {
+			res8_map.entry(k).or_default().add(v);
+		}
+		for (k, v) in l7 {
+			res7_map.entry(k).or_default().add(v);
+		}
+		for (k, v) in l6 {
+			domain_map.entry(k).or_default().add(v);
+		}
+	}
+	eprintln!(
+		"rolled up {} res-8, {} res-7, {} res-6 occupied cells in {:.2?}",
+		res8_map.len(),
+		res7_map.len(),
+		domain_map.len(),
+		t_rollup.elapsed()
+	);
+
+	// 4. Load Natural Earth admin_0 and admin_1 polygons and score them on the exact same unified res-6 scale.
+	let t_admin = Instant::now();
+	let admin0_polys: Vec<AdminPolygon> = match admin0_geojson.as_deref() {
+		Some(path) => load_admin_polygons(path, false)?,
+		None => Vec::new(),
+	};
+	let mut admin1_polys: Vec<AdminPolygon> = match admin1_geojson.as_deref() {
+		Some(path) => load_admin_polygons(path, true)?,
+		None => Vec::new(),
+	};
+	if !admin0_polys.is_empty() && !admin1_polys.is_empty() {
+		let admin1_isos: HashSet<&str> = admin1_polys.iter().map(|p| p.iso2.as_str()).collect();
+		let fallbacks: Vec<AdminPolygon> = admin0_polys
+			.iter()
+			.filter(|p| !p.iso2.is_empty() && !admin1_isos.contains(p.iso2.as_str()))
+			.cloned()
+			.collect();
+		admin1_polys.extend(fallbacks);
+	}
+	let has_admin_layers = !admin0_polys.is_empty() && !admin1_polys.is_empty();
+
+	let mut admin0_emitted: Vec<Emitted> = Vec::new();
+	let mut admin1_emitted: Vec<Emitted> = Vec::new();
+	if has_admin_layers {
+		let grid0 = PolygonGrid::build(&admin0_polys);
+		let grid1 = PolygonGrid::build(&admin1_polys);
+
+		// Collect every res-6 cell that has either settlement salience or fine address/street data.
+		let mut domain_keys: HashSet<u64> = HashSet::with_capacity(domain_sal.len() + domain_map.len());
+		domain_keys.extend(domain_sal.keys().copied());
+		domain_keys.extend(domain_map.keys().copied());
+		let domain_keys_vec: Vec<u64> = domain_keys.into_iter().collect();
+
+		let (acc0, acc1) = domain_keys_vec
+			.par_chunks(8192)
+			.map(|chunk| {
+				let mut local0 = vec![AdminAccum::default(); admin0_polys.len()];
+				let mut local1 = vec![AdminAccum::default(); admin1_polys.len()];
+				for &raw in chunk {
+					let Ok(cell) = CellIndex::try_from(raw) else {
+						continue;
+					};
+					let ll = LatLng::from(cell);
+					let lon = ll.lng();
+					let lat = ll.lat();
+					let sal = domain_sal.get(&raw).copied().unwrap_or(0.0);
+					let has_pc = pc_cells.contains(&raw);
+					let (cov, tier, pt, seg) = if let Some(d) = domain_map.get(&raw) {
+						let mean_cov = d.cov_sum / f64::from(d.cells.max(1));
+						let tier = if d.pt > 0 { "rooftop" } else { "street" };
+						(mean_cov, tier, d.pt, d.seg)
+					} else if has_pc {
+						(opts.postcode_ceiling.clamp(0.0, 1.0), "postcode", 0, 0)
+					} else {
+						(0.0, "admin", 0, 0)
+					};
+					let apply = |acc: &mut AdminAccum| {
+						if sal > 0.0 {
+							acc.sal_weight += sal;
+							acc.sal_cov += sal * cov;
+							match tier {
+								"rooftop" => acc.rooftop_weight += sal,
+								"street" => acc.street_weight += sal,
+								"postcode" => acc.postcode_weight += sal,
+								_ => {}
+							}
+						}
+						if pt > 0 || seg > 0 {
+							acc.data_cells += 1;
+							acc.data_cov += cov;
+						}
+						acc.pt += pt;
+						acc.seg += seg;
+						if has_pc {
+							acc.pc += 1;
+						}
+					};
+					if let Some(i0) = grid0.locate(&admin0_polys, lon, lat) {
+						apply(&mut local0[i0]);
+					}
+					if let Some(i1) = grid1.locate(&admin1_polys, lon, lat) {
+						apply(&mut local1[i1]);
+					}
+				}
+				(local0, local1)
+			})
+			.reduce(
+				|| {
+					(
+						vec![AdminAccum::default(); admin0_polys.len()],
+						vec![AdminAccum::default(); admin1_polys.len()],
+					)
+				},
+				|(mut a0, mut a1), (b0, b1)| {
+					for (dst, src) in a0.iter_mut().zip(b0) {
+						dst.merge(src);
+					}
+					for (dst, src) in a1.iter_mut().zip(b1) {
+						dst.merge(src);
+					}
+					(a0, a1)
+				},
 			);
+
+		let azooms = admin_zooms();
+		for (poly, acc) in admin0_polys.iter().zip(acc0.iter()) {
+			if let Some(em) = make_admin_emitted(
+				poly,
+				acc,
+				"country",
+				0,
+				3.min(opts.max_zoom),
+				opts.optimistic_gamma,
+				azooms,
+			) {
+				admin0_emitted.push(em);
+			}
+		}
+		if opts.max_zoom >= 4 {
+			for (poly, acc) in admin1_polys.iter().zip(acc1.iter()) {
+				if let Some(em) = make_admin_emitted(
+					poly,
+					acc,
+					"region",
+					4,
+					7.min(opts.max_zoom),
+					opts.optimistic_gamma,
+					azooms,
+				) {
+					admin1_emitted.push(em);
+				}
+			}
+		}
+		eprintln!(
+			"scored {} country (z0-3) and {} region (z4-7) polygons across {} domain cells in {:.2?}",
+			admin0_emitted.len(),
+			admin1_emitted.len(),
+			domain_keys_vec.len(),
+			t_admin.elapsed()
+		);
+	}
+
+	// 5. Build disjoint res-7 uncovered/postcode-only settlement cells (only where res7_map has no fine data).
+	let mut hole_cells: Vec<(CellIndex, f64, &'static str, u64)> = Vec::new();
+	for (raw, sal) in local_sal {
+		if res7_map.contains_key(&raw) {
+			continue;
+		}
+		let Ok(cell) = CellIndex::try_from(raw) else {
+			continue;
+		};
+		let has_pc = cell
+			.parent(domain_res)
+			.is_some_and(|p6| pc_cells.contains(&u64::from(p6)));
+		let (cov, tier) = if has_pc {
+			(opts.postcode_ceiling.clamp(0.0, 1.0), "postcode")
+		} else {
+			(0.0, "admin")
+		};
+		let fog = sal * (1.0 - cov);
+		if fog > 0.05 {
+			hole_cells.push((cell, fog, tier, u64::from(has_pc)));
 		}
 	}
 
 	let metadata = serde_json::json!({
 		"name": "Mailwoman address coverage",
-		"description": "Mailwoman global H3 address coverage",
-		"attribution": "© Sister Software · National address & road registers / Who's On First / GeoNames / Overture",
+		"description": "Mailwoman global multi-scale address coverage (admin boundaries z0-7, H3 hexes z8-12)",
+		"attribution": "© Sister Software · Natural Earth v5.1.2 / National address & road registers / Who's On First / GeoNames / Overture",
 		"format": "pbf",
-		"version": "2",
+		"version": "3",
 		"vector_layers": [{
 			"id": "coverage",
 			"description": "",
@@ -832,116 +1592,76 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 			"fields": {
 				"fog": "Number",
 				"fog_opt": "Number",
+				"iso2": "String",
+				"kind": "String",
+				"name": "String",
 				"pc": "Number",
+				"postcode_pct": "Number",
 				"pt": "Number",
 				"res": "Number",
+				"rooftop_pct": "Number",
 				"seg": "Number",
+				"street_pct": "Number",
+				"tier": "String",
 			}
 		}]
 	})
 	.to_string();
 
-	let zooms = coverage_zooms();
-	let ln_sat_pt = (1.0 + opts.saturation).ln();
-	let ln_sat_seg = (1.0 + opts.sat_seg).ln();
-	let fine_band = *bands.get(&opts.fine_res).unwrap_or(&(opts.max_zoom, opts.max_zoom));
-	let fine_emitted_counter = Mutex::new(0usize);
+	let hzooms = hex_zooms();
 	let total_features_counter = Mutex::new(0usize);
+	let fine_emitted_count = fine_vec.len();
+	let admin0_count = admin0_emitted.len();
+	let admin1_count = admin1_emitted.len();
+	let hole_count = hole_cells.len();
+
+	// Zoom bands for H3 cells: single-step transitions (res 7 -> res 8 -> res 9) starting at z8 when admin polygons
+	// cover z0-7, or z0 when running standalone without Natural Earth polygons.
+	let res7_min_z = if has_admin_layers { 8 } else { 0 };
+	let res7_max_z = 9.min(opts.max_zoom);
+	let res8_min_z = 10;
+	let res8_max_z = 11.min(opts.max_zoom);
+	let res9_min_z = opts.max_zoom.min(12);
+
+	let res7_entries: Vec<(u64, RollupAccum)> = res7_map.into_iter().collect();
+	let res8_entries: Vec<(u64, RollupAccum)> = res8_map.into_iter().collect();
 
 	let report = build_from_emitted(
 		|emit| {
-			// Stream Stage 1 fine cells in parallel by halo parent while accumulating coarser rollups.
-			let rollup_maps: Vec<Mutex<HashMap<u64, RollupAccum>>> =
-				rollup_res.iter().map(|_| Mutex::new(HashMap::new())).collect();
+			// Emit admin_0 (z0-3) and admin_1 (z4-7) polygons.
+			if !admin0_emitted.is_empty() {
+				*total_features_counter.lock().unwrap() += admin0_emitted.len();
+				emit(&admin0_emitted);
+			}
+			if !admin1_emitted.is_empty() {
+				*total_features_counter.lock().unwrap() += admin1_emitted.len();
+				admin1_emitted.par_chunks(256).for_each(|chunk| {
+					emit(chunk);
+				});
+			}
 
-			halo_parents_vec.par_chunks(128).for_each(|chunk| {
-				let mut batch: Vec<Emitted> = Vec::with_capacity(2048);
-				let mut local_rollups: Vec<HashMap<u64, RollupAccum>> =
-					rollup_res.iter().map(|_| HashMap::new()).collect();
-				let mut local_fine = 0usize;
-
-				for &parent in chunk {
-					for cell in parent.children(fine_res) {
-						let counts = fine_counts.get(&u64::from(cell)).copied().unwrap_or_default();
-						let pt_cov = if counts.pt > 0 {
-							((1.0 + f64::from(counts.pt)).ln() / ln_sat_pt).min(1.0)
-						} else {
-							0.0
-						};
-						let seg_cov = if counts.seg > 0 {
-							((1.0 + f64::from(counts.seg)).ln() / ln_sat_seg).min(1.0)
-						} else {
-							0.0
-						};
-						let cov = (pt_cov + opts.interp_weight * seg_cov).min(1.0);
-						let fog = 1.0 - cov;
-						batch.push(make_hex_emitted(
-							cell,
-							fine_band.0,
-							fine_band.1,
-							fog,
-							opts.optimistic_gamma,
-							u64::from(counts.pt),
-							u64::from(counts.seg),
-							0,
-							opts.fine_res,
-							zooms,
-						));
-						local_fine += 1;
-						for (idx, &r) in rollup_res.iter().enumerate() {
-							if let Some(rp) = cell.parent(r) {
-								let acc = local_rollups[idx].entry(u64::from(rp)).or_default();
-								acc.pt += u64::from(counts.pt);
-								acc.seg += u64::from(counts.seg);
-								acc.cov_sum += cov;
-								acc.cells += 1;
-							}
-						}
-						if batch.len() >= 2048 {
-							emit(&batch);
-							batch.clear();
-						}
-					}
-				}
-				if !batch.is_empty() {
-					emit(&batch);
-				}
-				*fine_emitted_counter.lock().unwrap() += local_fine;
-				*total_features_counter.lock().unwrap() += local_fine;
-				for (idx, map) in local_rollups.into_iter().enumerate() {
-					let mut global = rollup_maps[idx].lock().unwrap();
-					for (k, v) in map {
-						global.entry(k).or_default().add(v);
-					}
-				}
-			});
-
-			// Emit Stage 1 rollups (res 7, res 5).
-			for (idx, &res_num) in opts.rollup.iter().enumerate() {
-				let band = *bands.get(&res_num).unwrap_or(&(0, opts.max_zoom));
-				let entries: Vec<(u64, RollupAccum)> = rollup_maps[idx].lock().unwrap().drain().collect();
-				*total_features_counter.lock().unwrap() += entries.len();
-				entries.par_chunks(2048).for_each(|chunk| {
+			// Emit res-7 occupied cells (z8-9).
+			if res7_min_z <= res7_max_z && !res7_entries.is_empty() {
+				*total_features_counter.lock().unwrap() += res7_entries.len();
+				res7_entries.par_chunks(2048).for_each(|chunk| {
 					let batch: Vec<Emitted> = chunk
 						.iter()
 						.map(|&(raw, acc)| {
 							let cell = CellIndex::try_from(raw).expect("valid H3 cell");
-							let mean_cov = if acc.cells > 0 {
-								acc.cov_sum / f64::from(acc.cells)
-							} else {
-								0.0
-							};
+							let mean_cov = acc.cov_sum / f64::from(acc.cells.max(1));
+							let tier = if acc.pt > 0 { "rooftop" } else { "street" };
 							make_hex_emitted(
 								cell,
-								band.0,
-								band.1,
+								res7_min_z,
+								res7_max_z,
 								1.0 - mean_cov,
 								opts.optimistic_gamma,
+								tier,
 								acc.pt,
 								acc.seg,
 								0,
-								res_num,
-								zooms,
+								7,
+								hzooms,
 							)
 						})
 						.collect();
@@ -949,65 +1669,95 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				});
 			}
 
-			// Emit Stage 2 uncovered-civilization holes (domain_res + res-4 low-zoom rollup).
-			if !hole_cells.is_empty() {
-				let pc_onset = res_onset_zoom(opts.domain_res).min(opts.max_zoom);
+			// Emit disjoint res-7 uncovered/postcode-only settlement cells across z8..max_zoom.
+			if res7_min_z <= opts.max_zoom && !hole_cells.is_empty() {
 				*total_features_counter.lock().unwrap() += hole_cells.len();
 				hole_cells.par_chunks(2048).for_each(|chunk| {
 					let batch: Vec<Emitted> = chunk
 						.iter()
-						.map(|&(cell, fog)| {
+						.map(|&(cell, fog, tier, pc)| {
 							make_hex_emitted(
 								cell,
-								pc_onset,
+								res7_min_z,
 								opts.max_zoom,
 								fog,
 								opts.optimistic_gamma,
+								tier,
 								0,
 								0,
-								0,
-								opts.domain_res,
-								zooms,
+								pc,
+								7,
+								hzooms,
 							)
 						})
 						.collect();
 					emit(&batch);
 				});
+			}
 
-				if pc_onset > 0 {
-					let res4 = Resolution::Four;
-					let mut r4: HashMap<u64, (f64, u32)> = HashMap::new();
-					for &(cell, fog) in &hole_cells {
-						if let Some(p) = cell.parent(res4) {
-							let entry = r4.entry(u64::from(p)).or_insert((0.0, 0));
-							entry.0 += fog;
-							entry.1 += 1;
-						}
-					}
-					let r4_entries: Vec<(u64, (f64, u32))> = r4.into_iter().collect();
-					*total_features_counter.lock().unwrap() += r4_entries.len();
-					r4_entries.par_chunks(1024).for_each(|chunk| {
-						let batch: Vec<Emitted> = chunk
-							.iter()
-							.map(|&(raw, (fog_sum, cnt))| {
-								let cell = CellIndex::try_from(raw).expect("valid H3 cell");
-								make_hex_emitted(
-									cell,
-									0,
-									pc_onset - 1,
-									fog_sum / f64::from(cnt),
-									opts.optimistic_gamma,
-									0,
-									0,
-									0,
-									4,
-									zooms,
-								)
-							})
-							.collect();
-						emit(&batch);
-					});
-				}
+			// Emit res-8 occupied cells (z10-11).
+			if res8_min_z <= res8_max_z && !res8_entries.is_empty() {
+				*total_features_counter.lock().unwrap() += res8_entries.len();
+				res8_entries.par_chunks(2048).for_each(|chunk| {
+					let batch: Vec<Emitted> = chunk
+						.iter()
+						.map(|&(raw, acc)| {
+							let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+							let mean_cov = acc.cov_sum / f64::from(acc.cells.max(1));
+							let tier = if acc.pt > 0 { "rooftop" } else { "street" };
+							make_hex_emitted(
+								cell,
+								res8_min_z,
+								res8_max_z,
+								1.0 - mean_cov,
+								opts.optimistic_gamma,
+								tier,
+								acc.pt,
+								acc.seg,
+								0,
+								8,
+								hzooms,
+							)
+						})
+						.collect();
+					emit(&batch);
+				});
+			}
+
+			// Emit res-9 occupied cells (z12, overzoomed above 12) with zero empty-farmland halo bloat.
+			if !fine_vec.is_empty() {
+				*total_features_counter.lock().unwrap() += fine_vec.len();
+				fine_vec.par_chunks(4096).for_each(|chunk| {
+					let batch: Vec<Emitted> = chunk
+						.iter()
+						.map(|&(raw, counts)| {
+							let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+							let (cov, tier) = unified_cell_coverage(
+								u64::from(counts.pt),
+								u64::from(counts.seg),
+								false,
+								ln_sat_pt,
+								ln_sat_seg,
+								opts.interp_weight,
+								opts.postcode_ceiling,
+							);
+							make_hex_emitted(
+								cell,
+								res9_min_z,
+								opts.max_zoom,
+								1.0 - cov,
+								opts.optimistic_gamma,
+								tier,
+								u64::from(counts.pt),
+								u64::from(counts.seg),
+								0,
+								opts.fine_res,
+								hzooms,
+							)
+						})
+						.collect();
+					emit(&batch);
+				});
 			}
 
 			Ok(())
@@ -1022,15 +1772,16 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 	)?;
 
 	let bytes = fs::metadata(&opts.output)?.len();
-	let fine_emitted_cells = fine_emitted_counter.into_inner().unwrap();
 	let features = total_features_counter.into_inner().unwrap();
 	Ok(CoverageReport {
 		point_dbs: point_sources.len(),
 		street_dbs: street_sources.len(),
-		fine_occupied_cells: fine_counts.len(),
-		fine_emitted_cells,
+		admin0_polygons: admin0_count,
+		admin1_polygons: admin1_count,
+		fine_occupied_cells: fine_emitted_count,
+		fine_emitted_cells: fine_emitted_count,
 		postcode_cells: halo_cell_count,
-		hole_cells: hole_cells.len(),
+		hole_cells: hole_count,
 		features,
 		tiles: report.tiles,
 		bytes,
@@ -1041,7 +1792,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 pub fn run(args: &[String]) -> ExitCode {
 	if args.is_empty() {
 		eprintln!(
-			"usage: hrt coverage <output.pmtiles> [data-root=<dir>] [address-db=<path>] [street-db=<path>] [candidate=<path>] [importance=<path>] [geonames-postal=<path>] [fine-res=9] [halo-res=7] [rollup=7,5] [domain-res=6] [max-zoom=12] [saturation=25] [sat-seg=8] [interp-weight=0.4] [optimistic-gamma=2] [postcode-ceiling=0.85] [salience-floor=0.15] [no-streets] [no-interp] [no-postcode] [bounds=<w,s,e,n>]"
+			"usage: hrt coverage <output.pmtiles> [data-root=<dir>] [address-db=<path>] [street-db=<path>] [candidate=<path>] [importance=<path>] [geonames-postal=<path>] [admin0=<path>] [admin1=<path>] [fine-res=9] [halo-res=7] [rollup=8,7] [domain-res=6] [max-zoom=12] [saturation=25] [sat-seg=8] [interp-weight=0.65] [optimistic-gamma=2] [postcode-ceiling=0.25] [salience-floor=0.15] [no-streets] [no-interp] [no-postcode] [bounds=<w,s,e,n>]"
 		);
 		return ExitCode::from(2);
 	}
@@ -1062,12 +1813,14 @@ pub fn run(args: &[String]) -> ExitCode {
 			opts.importance_db = Some(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("geonames-postal=") {
 			opts.geonames_postal = Some(PathBuf::from(v));
+		} else if let Some(v) = arg.strip_prefix("admin0=") {
+			opts.admin0_geojson = Some(PathBuf::from(v));
+		} else if let Some(v) = arg.strip_prefix("admin1=") {
+			opts.admin1_geojson = Some(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("fine-res=") {
 			opts.fine_res = v.parse().unwrap_or(opts.fine_res);
 		} else if let Some(v) = arg.strip_prefix("halo-res=") {
 			opts.halo_res = v.parse().unwrap_or(opts.halo_res);
-		} else if let Some(v) = arg.strip_prefix("rollup=") {
-			opts.rollup = v.split(',').filter_map(|s| s.parse::<u8>().ok()).collect();
 		} else if let Some(v) = arg.strip_prefix("domain-res=") {
 			opts.domain_res = v.parse().unwrap_or(opts.domain_res);
 		} else if let Some(v) = arg.strip_prefix("max-zoom=") {
@@ -1084,6 +1837,8 @@ pub fn run(args: &[String]) -> ExitCode {
 			opts.postcode_ceiling = v.parse().unwrap_or(opts.postcode_ceiling);
 		} else if let Some(v) = arg.strip_prefix("salience-floor=") {
 			opts.salience_floor = v.parse().unwrap_or(opts.salience_floor);
+		} else if let Some(v) = arg.strip_prefix("rollup=") {
+			opts.rollup = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
 		} else if arg == "no-streets" {
 			opts.include_streets = false;
 		} else if arg == "no-interp" {
@@ -1091,7 +1846,10 @@ pub fn run(args: &[String]) -> ExitCode {
 		} else if arg == "no-postcode" {
 			opts.include_postcode_holes = false;
 		} else if let Some(v) = arg.strip_prefix("bounds=") {
-			opts.bounds = crate::parse_bounds(v);
+			let parts: Vec<f64> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+			if parts.len() == 4 {
+				opts.bounds = Some([parts[0], parts[1], parts[2], parts[3]]);
+			}
 		} else {
 			eprintln!("unknown option for hrt coverage: {arg}");
 			return ExitCode::from(2);
@@ -1105,6 +1863,8 @@ pub fn run(args: &[String]) -> ExitCode {
 				"out": opts.output.display().to_string(),
 				"point_dbs": report.point_dbs,
 				"street_dbs": report.street_dbs,
+				"admin0_polygons": report.admin0_polygons,
+				"admin1_polygons": report.admin1_polygons,
 				"fine_occupied_cells": report.fine_occupied_cells,
 				"fine_emitted_cells": report.fine_emitted_cells,
 				"postcode_cells": report.postcode_cells,
@@ -1138,7 +1898,6 @@ mod tests {
 
 	#[test]
 	fn splits_antimeridian_h3_cell_without_wrapping() {
-		// Near 180° in the Aleutian / Fiji band.
 		let ll = LatLng::new(51.9, 179.99).unwrap();
 		let cell = ll.to_cell(Resolution::Five);
 		let geom = h3_cell_to_geom(cell);
@@ -1149,91 +1908,125 @@ mod tests {
 					let xs: Vec<f64> = poly.shell.iter().map(|p| p[0]).collect();
 					let span = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
 						- xs.iter().copied().fold(f64::INFINITY, f64::min);
-					assert!(span < 0.2, "split ring should not span globe: span={span}");
+					assert!(
+						span < 0.2,
+						"antimeridian split polygon should not span the globe: {span}"
+					);
 				}
 			}
-			Geom::Polygon(poly) => {
-				let xs: Vec<f64> = poly.shell.iter().map(|p| p[0]).collect();
-				let span = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-					- xs.iter().copied().fold(f64::INFINITY, f64::min);
-				assert!(span < 0.2, "non-crossing ring should not span globe: span={span}");
-			}
-			other => panic!("expected Polygon or MultiPolygon, got {other:?}"),
+			other => panic!("expected split MultiPolygon at antimeridian, got {other:?}"),
 		}
 	}
 
 	#[test]
-	fn builds_coverage_pmtiles_from_rooftop_street_candidate_and_importance_dbs() {
+	fn unified_coverage_ladder_is_strictly_monotonic() {
+		let ln_pt = (1.0 + 25.0f64).ln();
+		let ln_seg = (1.0 + 8.0f64).ln();
+		let (admin_cov, admin_tier) = unified_cell_coverage(0, 0, false, ln_pt, ln_seg, 0.65, 0.25);
+		let (pc_cov, pc_tier) = unified_cell_coverage(0, 0, true, ln_pt, ln_seg, 0.65, 0.25);
+		let (seg_cov, seg_tier) = unified_cell_coverage(0, 4, true, ln_pt, ln_seg, 0.65, 0.25);
+		let (pt_cov, pt_tier) = unified_cell_coverage(5, 0, true, ln_pt, ln_seg, 0.65, 0.25);
+		assert_eq!(admin_tier, "admin");
+		assert_eq!(pc_tier, "postcode");
+		assert_eq!(seg_tier, "street");
+		assert_eq!(pt_tier, "rooftop");
+		assert!(admin_cov < pc_cov);
+		assert!(pc_cov < seg_cov);
+		assert!(seg_cov < pt_cov);
+	}
+
+	#[test]
+	fn builds_coverage_pmtiles_with_admin_boundaries_and_local_hexes() {
 		let dir = tempfile::tempdir().unwrap();
-		let addr_db = dir.path().join("detail.db");
-		let street_db = dir.path().join("streets.db");
-		let cand_db = dir.path().join("candidate.db");
-		let imp_db = dir.path().join("importance.db");
-		let out = dir.path().join("coverage.pmtiles");
+		let ap_path = dir.path().join("address-points-pl.db");
+		let st_path = dir.path().join("streets-gb.db");
+		let cand_path = dir.path().join("candidate.db");
+		let imp_path = dir.path().join("importance.db");
+		let admin0_path = dir.path().join("admin0.geojson");
+		let admin1_path = dir.path().join("admin1.geojson");
+		let out_path = dir.path().join("coverage.pmtiles");
 
 		{
-			let c = Connection::open(&addr_db).unwrap();
-			c.execute_batch(
-				"CREATE TABLE address (address_id INTEGER PRIMARY KEY, lat REAL, lon REAL);
-				 INSERT INTO address VALUES (1, 59.9139, 10.7522), (2, 59.9140, 10.7523);",
+			let conn = Connection::open(&ap_path).unwrap();
+			conn.execute_batch(
+				"CREATE TABLE address_point (lat REAL, lon REAL);
+				 INSERT INTO address_point VALUES (52.23, 21.01), (52.2301, 21.0101), (52.2302, 21.0102);",
 			)
 			.unwrap();
 		}
 		{
-			let c = Connection::open(&street_db).unwrap();
-			c.execute_batch(
-				"CREATE TABLE street (id INTEGER PRIMARY KEY, latitude REAL, longitude REAL);
-				 CREATE TABLE street_crossing (id INTEGER PRIMARY KEY, latitude REAL, longitude REAL);
-				 INSERT INTO street VALUES (1, 51.5074, -0.1278);
-				 INSERT INTO street_crossing VALUES (1, 51.5075, -0.1279);",
+			let conn = Connection::open(&st_path).unwrap();
+			conn.execute_batch(
+				"CREATE TABLE street (latitude REAL, longitude REAL);
+				 INSERT INTO street VALUES (51.50, -0.12), (51.501, -0.121);",
 			)
 			.unwrap();
 		}
 		{
-			let c = Connection::open(&cand_db).unwrap();
-			c.execute_batch(
+			let conn = Connection::open(&cand_path).unwrap();
+			conn.execute_batch(
 				"CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT);
 				 CREATE TABLE candidate (placetype_id INTEGER, is_primary INTEGER, latitude REAL, longitude REAL);
 				 INSERT INTO placetype_codes VALUES (1, 'postalcode');
-				 INSERT INTO candidate VALUES (1, 1, 48.8566, 2.3522);",
+				 INSERT INTO candidate VALUES (1, 1, 52.52, 13.40);",
 			)
 			.unwrap();
 		}
 		{
-			let c = Connection::open(&imp_db).unwrap();
-			c.execute_batch(
+			let conn = Connection::open(&imp_path).unwrap();
+			conn.execute_batch(
 				"CREATE TABLE spr (id INTEGER PRIMARY KEY, placetype TEXT, is_current INTEGER, latitude REAL, longitude REAL);
 				 CREATE TABLE place_importance (id INTEGER PRIMARY KEY, importance REAL);
-				 INSERT INTO spr VALUES (1, 'locality', 1, -1.2921, 36.8219), (2, 'locality', 1, 59.9139, 10.7522);
-				 INSERT INTO place_importance VALUES (1, 0.9), (2, 0.9);",
+				 INSERT INTO spr VALUES (1, 'locality', 1, 52.23, 21.01), (2, 'locality', 1, 52.52, 13.40), (3, 'locality', 1, 51.50, -0.12);
+				 INSERT INTO place_importance VALUES (1, 0.8), (2, 0.9), (3, 0.9);",
 			)
 			.unwrap();
 		}
+		let poly_geojson = |name: &str, iso: &str, w: f64, s: f64, e: f64, n: f64| {
+			serde_json::json!({
+				"type": "Feature",
+				"properties": { "NAME": name, "name": name, "admin": name, "ISO_A2_EH": iso, "iso_a2": iso },
+				"geometry": {
+					"type": "Polygon",
+					"coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]
+				}
+			})
+		};
+		let fc = serde_json::json!({
+			"type": "FeatureCollection",
+			"features": [
+				poly_geojson("Poland", "PL", 19.0, 51.0, 23.0, 54.0),
+				poly_geojson("Germany", "DE", 11.0, 51.0, 15.0, 54.0),
+				poly_geojson("United Kingdom", "GB", -2.0, 50.0, 2.0, 53.0)
+			]
+		});
+		fs::write(&admin0_path, fc.to_string()).unwrap();
+		fs::write(&admin1_path, fc.to_string()).unwrap();
 
 		let opts = CoverageOptions {
-			output: out.clone(),
-			extra_address_dbs: vec![addr_db],
-			extra_street_dbs: vec![street_db],
-			candidate_db: Some(cand_db),
-			importance_db: Some(imp_db),
-			fine_res: 7,
-			halo_res: 6,
-			rollup: vec![5],
-			domain_res: 6,
-			max_zoom: 8,
+			output: out_path.clone(),
+			extra_address_dbs: vec![ap_path],
+			extra_street_dbs: vec![st_path],
+			candidate_db: Some(cand_path),
+			importance_db: Some(imp_path),
+			admin0_geojson: Some(admin0_path),
+			admin1_geojson: Some(admin1_path),
+			max_zoom: 10,
 			..CoverageOptions::default()
 		};
 		let report = build(&opts, dir.path()).unwrap();
 		assert_eq!(report.point_dbs, 1);
 		assert_eq!(report.street_dbs, 1);
-		assert_eq!(report.fine_occupied_cells, 2);
-		assert!(report.hole_cells > 0);
+		assert_eq!(report.admin0_polygons, 3);
+		assert_eq!(report.admin1_polygons, 3);
+		assert!(report.fine_occupied_cells >= 2);
+		assert!(report.hole_cells >= 1);
 		assert!(report.tiles > 0);
 
-		let reader = Reader::open(&out).unwrap();
-		let meta: JsonValue = serde_json::from_slice(&reader.metadata().unwrap()).unwrap();
-		assert_eq!(meta["vector_layers"][0]["id"], "coverage");
-		assert_eq!(meta["vector_layers"][0]["fields"]["fog"], "Number");
-		assert_eq!(meta["vector_layers"][0]["fields"]["fog_opt"], "Number");
+		let reader = Reader::open(&out_path).unwrap();
+		let meta = String::from_utf8(reader.metadata().unwrap()).unwrap();
+		assert!(meta.contains("\"id\":\"coverage\""));
+		assert!(meta.contains("\"tier\":\"String\""));
+		assert!(meta.contains("\"kind\":\"String\""));
 	}
 }

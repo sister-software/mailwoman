@@ -13,9 +13,9 @@ A demo-map overlay that answers **"where do we need data"** at a glance — cove
 1. **US rooftop fine map** — shades each US area by address-point density (street/block detail). It reveals the "looks covered until you zoom in, then the gaps go gray" holes.
 2. **Global "work to do" holes** (`fog = salience·(1 − coverage)`) — populated places worldwide that we **can't geocode yet** show as gray-fog holes, [weighted by importance](../../records/engineering/WIKIPEDIA_IMPORTANCE.mdx) (big uncovered cities are darkest). Postcode/rooftop coverage **clears** the hole, so the holes land where civilization exists but our data doesn't — Africa, the Middle East, C/S Asia, South America, and gaps like UK/Ireland (Royal Mail isn't in open GeoNames).
 
-- **Live:** `https://tiles.mailwoman.post/coverage-v6.json` (XYZ vector tiles via the tile worker).
-- **In the demo:** the **Layers** panel (top-right) has two **default-off** toggle groups — _Coverage · optimistic_ and _Coverage · measured_. The user picks one.
-- **Coverage today:** Built directly by `hrt coverage` from every local rooftop address layer (`/mnt/mw/db/addresses/index.json`, `db/address-points/address-points-*.db`, and `db/ban/address-points-fr.db`), every permissive street-network table (`db/streets/index.json`, `13` countries) plus interpolation segments (`db/interpolation/`), global postcodes from `candidate.db`, and WOF settlement salience from `admin-global-priority-importance-<admin md5>.db`. Antimeridian hexes (Alaska, Fiji, Russia, Chatham Islands) split natively across ±180° in `hrt coverage`.
+- **Live:** `https://tiles.mailwoman.post/coverage-v7.json` (XYZ vector tiles via the tile worker).
+- **In the demo:** the **Layers** panel (top-right) has two **default-off** toggle groups — _Coverage · optimistic_ and _Coverage · measured_ — paired with a legend and hover card in `CoverageInspector`. The user picks one.
+- **Coverage today:** Built directly by `hrt coverage` from every local rooftop address layer (`/mnt/mw/db/addresses/index.json`, `db/address-points/address-points-*.db`, and `db/ban/address-points-fr.db`), every permissive street-network table (`db/streets/index.json`, `13` countries) plus interpolation segments (`db/interpolation/`), global postcodes from `candidate.db`, WOF settlement salience from `admin-global-priority-importance-<admin md5>.db`, and public-domain Natural Earth v5.1.2 `admin_0` and `admin_1` boundaries. Every zoom level uses one unified monotonic precision-tier coverage ruler (`rooftop 0.75–1.00`, `street 0.45–0.65`, `postcode 0.25`, `admin 0.00`). Zooms `0–3` render countries, zooms `4–7` render states and provinces scored by salience-weighted mean coverage, and zooms `8–12` step singly through H3 `res 7` (`z8–9`), `res 8` (`z10–11`), and `res 9` (`z12+`) without empty-farmland halos. Antimeridian hexes (Alaska, Fiji, Russia, Chatham Islands) split natively across ±180° in `hrt coverage`.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ It is an **H3 hexbin** tileset. Each cell stores **two baked fog values** in `[0
 
 The demo's two fill layers (`coverage-opt-fog`, `coverage-honest-fog`) just point `fill-opacity` at one prop or the other — **no rebake needed to switch readings**. Each H3 resolution is baked in its own non-overlapping zoom band. The finest is baked at a single tile-max zoom and MapLibre **overzooms** above it (hexes are identical geometry at every zoom).
 
-**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archive lives at `mailwoman-tiles/tiles/coverage-v6.pmtiles` and the `tile-worker/` Cloudflare Worker serves it as `tiles.mailwoman.post/coverage-v6/{z}/{x}/{y}.mvt` (exactly like `basemap-v4`). Don't serve the archive through the `pmtiles://` protocol; `524f78a8` removed that path.
+**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archive lives at `mailwoman-tiles/tiles/coverage-v7.pmtiles` and the `tile-worker/` Cloudflare Worker serves it as `tiles.mailwoman.post/coverage-v7/{z}/{x}/{y}.mvt` (exactly like `basemap-v4`). Don't serve the archive through the `pmtiles://` protocol; `524f78a8` removed that path.
 
 The **global holes layer** runs inside `hrt coverage` after the fine rooftop and street scan and skips any domain cell already covered by the fine layer, using the same `coverage` source-layer + `fog`/`fog_opt` properties. It emits res-domain hexes at `[onset…max]` + a res-4 low-zoom rollup.
 
@@ -39,7 +39,7 @@ The **global holes layer** runs inside `hrt coverage` after the fine rooftop and
 | `packages/mailwoman/tools/coverage/core.ts`                | TypeScript wrapper invoking `hrt coverage` and parsing its JSON summary.                                                                                             |
 | `packages/mailwoman/cli/commands/coverage/build.tsx`       | `mailwoman coverage build` — thin Ink wrapper over `tools/coverage/core.ts`.                                                                                         |
 | `packages/mailwoman/cli/commands/tiles/publish.tsx`        | `mailwoman tiles publish` — rclone upload of a PMTiles archive to an R2 bucket (multipart).                                                                          |
-| `packages/cartographer/lib/coverage.ts`                    | `CoverageTileSetID` (= `"coverage-v6"`), the two fog fill layers, fog color/opacity, `createCoverageSource`.                                                         |
+| `packages/cartographer/lib/coverage.ts`                    | `CoverageTileSetID` (= `"coverage-v7"`), the two fog fill layers with admin outlines, legends, fog color/opacity, `createCoverageSource`.                            |
 | `packages/cartographer/lib/jurisdictions.ts`               | `JurisdictionTileSetID` (= `"jurisdictions-v2"`), the five jurisdiction fill layers (including `Tested to` support targets), legends, and outline.                   |
 | `packages/mailwoman/cli/commands/gazetteer/importance.tsx` | `mailwoman gazetteer importance` — builds `place_importance` (Wikipedia importance + population fallback), the holes-layer salience source.                          |
 | `packages/earth/lib/runtime/use/map-surface.ts`            | Map wiring — registers the coverage and jurisdiction sources as deferred overlays mounted on demand.                                                                 |
@@ -62,7 +62,7 @@ Step 1 finds that file from `--admin` by the admin md5 and stops, printing both 
 
 ```sh
 node packages/mailwoman/out/cli/main.js coverage build \
-  --out $MAILWOMAN_DATA_ROOT/coverage/coverage-v6.pmtiles
+  --out $MAILWOMAN_DATA_ROOT/coverage/coverage-v7.pmtiles
 ```
 
 **2. Publish to the tile-worker bucket** (`mailwoman-tiles`):
@@ -74,12 +74,12 @@ RCLONE_S3_ACCESS_KEY_ID="$RCLONE_S3_PUBLIC_ACCESS_KEY_ID" \
 RCLONE_S3_SECRET_ACCESS_KEY="$RCLONE_S3_PUBLIC_SECRET_ACCESS_KEY" \
 RCLONE_S3_ENDPOINT="$RCLONE_S3_PUBLIC_ENDPOINT" \
 RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_REGION=auto \
-node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-v6.pmtiles --tileset coverage-v6
+node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-v7.pmtiles --tileset coverage-v7
 ```
 
-**3. Verify:** `curl -s -o /dev/null -w '%{http_code}' https://tiles.mailwoman.post/coverage-v6.json` → `200`.
+**3. Verify:** `curl -s -o /dev/null -w '%{http_code}' https://tiles.mailwoman.post/coverage-v7.json` → `200`.
 
-**Re-versioning:** the object is at a versioned path (`coverage-v6`). To ship a fresh bake, bump `CoverageTileSetID` in `packages/cartographer/lib/coverage.ts` to `coverage-v7`, upload to `tiles/coverage-v7.pmtiles`, and the demo follows automatically. (Versioning avoids R2 cache-staleness. `basemap-v4` follows the same pattern.)
+**Re-versioning:** the object is at a versioned path (`coverage-v7`). To ship a fresh bake, bump `CoverageTileSetID` in `packages/cartographer/lib/coverage.ts` to `coverage-v8`, upload to `tiles/coverage-v8.pmtiles`, and the demo follows automatically. (Versioning avoids R2 cache-staleness. `basemap-v4` follows the same pattern.)
 
 ### Credential and upload gotchas
 
