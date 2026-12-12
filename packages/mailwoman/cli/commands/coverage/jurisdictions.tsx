@@ -49,15 +49,20 @@ export const spec = {
 		},
 		"max-zoom": {
 			type: "number",
-			default: 7,
+			default: 8,
 			validate: (value) => Number.isInteger(value) && value >= 0 && value <= MAX_TILE_ZOOM,
 			description: "Max zoom",
 		},
 		hrt: { type: "string", description: "Path to hrt binary" },
 		out: {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "jurisdictions-v2.pmtiles")),
+			default: resolvePath(dataRootPath("coverage", "jurisdictions-v3.pmtiles")),
 			description: "Output PMTiles",
+		},
+		"summary-out": {
+			type: "string",
+			default: resolvePath(repoRootPath("packages", "earth", "lib", "panels", "jurisdictions-summary.json")),
+			description: "Output client fallback summary JSON",
 		},
 	},
 } as const satisfies CommandSpec
@@ -93,6 +98,7 @@ const CoverageJurisdictions: CommandComponent<typeof spec> = ({ options }) => {
 			dataRoot: options.dataRoot,
 			hrt: options.hrt,
 			out: options.out,
+			summaryOut: options.summaryOut,
 			maxZoom: options.maxZoom,
 		})
 	})

@@ -6,6 +6,8 @@
  *   No code here loads or resolves.
  */
 
+import { CoverageCeilingTileSetID, CoverageFineTileSetID, CoverageLayerID } from "@mailwoman/cartographer/coverage"
+import { JurisdictionLayerID, JurisdictionTileSetID } from "@mailwoman/cartographer/jurisdictions"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { About } from "@mailwoman/react/common/About"
 import type { GeocoderPanels, PlaceTarget } from "@mailwoman/react/map"
@@ -14,7 +16,7 @@ import { ResultPanel } from "@mailwoman/react/map/geocoder/ResultPanel"
 import { FailureDiagnostic } from "@mailwoman/react/pipeline/FailureDiagnostic"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { GeocoderRuntimeHandle } from "#runtime/use/geocoder-runtime"
 
@@ -24,6 +26,7 @@ import { Compare } from "./Compare.tsx"
 import { CalibrationToggle, DevModeToggle, GeoBiasButton, GeoBiasNotice } from "./Controls.tsx"
 import { DebugDrawer } from "./DebugDrawer.tsx"
 import { EarthFooter } from "./EarthFooter.tsx"
+import { FallbackDiagnostic } from "./FallbackDiagnostic.tsx"
 import { LayerToggleControl } from "./LayerToggleControl/LayerToggleControl.tsx"
 import { MapControls } from "./MapControls.tsx"
 import { MemoryPanel } from "./MemoryPanel.tsx"
@@ -70,6 +73,7 @@ interface EarthResultViewProps {
 	openTarget: (target: PlaceTarget) => void
 	lookupWikidataID: (place: ResolvedPlaceView) => Promise<string | null>
 	lookupAncestors: (sprID: number) => Promise<ReadonlyArray<PlaceHierarchyStep>>
+	onShowCoverageMap: () => void
 }
 
 const EMPTY_ANCESTORS: ReadonlyArray<PlaceHierarchyStep> = []
@@ -90,6 +94,7 @@ function EarthResultView({
 	openTarget,
 	lookupWikidataID,
 	lookupAncestors,
+	onShowCoverageMap,
 }: EarthResultViewProps) {
 	const [loaded, setLoaded] = useState<{ id: number; items: ReadonlyArray<PlaceHierarchyStep> } | null>(null)
 	const sprID = selectedCandidate && !selectedCandidate.tier && selectedCandidate.id > 0 ? selectedCandidate.id : 0
@@ -112,6 +117,18 @@ function EarthResultView({
 
 	const ancestors = sprID > 0 && loaded?.id === sprID ? loaded.items : EMPTY_ANCESTORS
 
+	const renderFallback = useCallback(
+		(place: ResolvedPlaceView, parseResult: ParseResult) => (
+			<FallbackDiagnostic
+				place={place}
+				result={parseResult}
+				ancestors={ancestors}
+				onShowCoverageMap={onShowCoverageMap}
+			/>
+		),
+		[ancestors, onShowCoverageMap]
+	)
+
 	return (
 		<>
 			<PlaceSummary
@@ -129,6 +146,7 @@ function EarthResultView({
 				onOpenTarget={openTarget}
 				extras={renderResultExtras}
 				failure={renderFailureDiagnostic}
+				fallbackDiagnostic={renderFallback}
 			/>
 		</>
 	)
@@ -154,6 +172,19 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 
 	const [calibrateConfidence, setCalibrateConfidence] = useState(false)
 	const [devMode, setDevMode] = useState(debugDefault)
+	const [diagnosticRequest, setDiagnosticRequest] = useState(0)
+
+	const showCoverageMap = useCallback(() => {
+		activateOverlay?.(CoverageCeilingTileSetID, [
+			CoverageLayerID.diagnosticAdminFill,
+			CoverageLayerID.diagnosticAdminBorders,
+			CoverageLayerID.diagnosticCeilingCells,
+		])
+
+		activateOverlay?.(CoverageFineTileSetID, [CoverageLayerID.diagnosticFineCells])
+		activateOverlay?.(JurisdictionTileSetID, [JurisdictionLayerID.parserHit, JurisdictionLayerID.parserHatch])
+		setDiagnosticRequest((n) => n + 1)
+	}, [activateOverlay])
 
 	const selectedVersion = runtime.selectedVersion ?? null
 	const selectedRelease: ReleaseInfo | undefined = releases.find((r) => r.version === selectedVersion)
@@ -226,6 +257,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 						openTarget={openTarget}
 						lookupWikidataID={lookupWikidataID}
 						lookupAncestors={lookupAncestors}
+						onShowCoverageMap={showCoverageMap}
 					/>
 				)
 			},
@@ -235,7 +267,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			// The jurisdiction legend and hover card always mount.
 			// The feature inspector is developer tooling, shown under the same
 			// condition as the decode-path drawer.
-			mapControls: <MapControls devMode={devMode} runtimeReady={runtimeReady} />,
+			mapControls: <MapControls devMode={devMode} runtimeReady={runtimeReady} diagnosticRequest={diagnosticRequest} />,
 			layers: ({ map }) => (
 				<LayerToggleControl map={map} deferredOverlays={runtime.overlays} onActivateOverlay={activateOverlay} />
 			),
@@ -273,6 +305,8 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			lookupWikidataID,
 			lookupAncestors,
 			activateOverlay,
+			showCoverageMap,
+			diagnosticRequest,
 			runtime.overlays,
 			runtimeReady,
 		]

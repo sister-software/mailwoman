@@ -90,6 +90,10 @@ export const spec = {
 			default: wofDatabasePath("admin-global-priority.db").toString(),
 			description: "Admin database whose importance build supplies settlement salience",
 		},
+		ghsl: {
+			type: "string",
+			description: "Optional path to GHSL GHS_SMOD 1 km GeoTIFF",
+		},
 		"postcode-ceiling": unit("postcode ceiling", 0.25),
 		"salience-floor": unit("salience floor", 0.15),
 		"max-zoom": {
@@ -99,10 +103,15 @@ export const spec = {
 			description: "Max zoom",
 		},
 		hrt: { type: "string", description: "Path to hrt binary" },
+		"ceiling-out": {
+			type: "string",
+			default: resolvePath(dataRootPath("coverage", "coverage-ceiling-v8.pmtiles")),
+			description: "Output ceiling PMTiles (z0-9 admin + GHSL settlements)",
+		},
 		out: {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "coverage-v7.pmtiles")),
-			description: "Output PMTiles",
+			default: resolvePath(dataRootPath("coverage", "coverage-fine-v8.pmtiles")),
+			description: "Output fine-cell PMTiles (z8-12 rooftop + street H3)",
 		},
 	},
 } as const satisfies CommandSpec
@@ -140,9 +149,11 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 				includePostcodeHoles: options.postcode,
 				candidateDB: options.postcode ? options.candidate : null,
 				importanceDB: importance?.path ?? null,
+				ghslSMOD: options.ghsl ?? null,
 				postcodeCeiling: options.postcodeCeiling,
 				salienceFloor: options.salienceFloor,
 				tileMaxZoom: options.maxZoom,
+				ceilingOut: options.ceilingOut,
 				out: options.out,
 				hrt: options.hrt,
 			},
@@ -158,11 +169,14 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 		return (
 			<Box flexDirection="column">
 				<Text>
-					<Text color="green">✓</Text> {done.features.toLocaleString()} features · {done.tiles.toLocaleString()} tiles (
-					{done.admin0Polygons} countries, {done.admin1Polygons} regions, {done.pointDBs} rooftop DBs, {done.streetDBs}{" "}
+					<Text color="green">✓</Text>{" "}
+					{done.ceilingOut
+						? `ceiling ${done.ceilingFeatures.toLocaleString()} features · ${done.ceilingTiles.toLocaleString()} tiles · ${ByteFormatter.formatIEC(done.ceilingBytes)} | fine ${done.features.toLocaleString()} features · ${done.tiles.toLocaleString()} tiles · ${ByteFormatter.formatIEC(done.pmtilesBytes)}`
+						: `${done.features.toLocaleString()} features · ${done.tiles.toLocaleString()} tiles · ${ByteFormatter.formatIEC(done.pmtilesBytes)}`}{" "}
+					({done.admin0Polygons} countries, {done.admin1Polygons} regions, {done.pointDBs} rooftop DBs, {done.streetDBs}{" "}
 					street DBs, {done.fineOccupiedCells.toLocaleString()} occupied cells, {done.holeCells.toLocaleString()} holes)
-					· {ByteFormatter.formatIEC(done.pmtilesBytes)}
 				</Text>
+				{done.ceilingOut ? <Text dimColor>{done.ceilingOut}</Text> : null}
 				<Text dimColor>{done.out}</Text>
 			</Box>
 		)

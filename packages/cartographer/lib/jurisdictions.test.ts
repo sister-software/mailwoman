@@ -18,7 +18,7 @@ describe("the jurisdiction layers", () => {
 		const style = {
 			version: 8 as const,
 			sources: {
-				[JurisdictionTileSetID]: createJurisdictionSource("https://tiles.mailwoman.post/jurisdictions-v2.json"),
+				[JurisdictionTileSetID]: createJurisdictionSource("https://tiles.mailwoman.post/jurisdictions-v3.json"),
 			},
 			layers: JurisdictionLayers,
 		}
@@ -26,11 +26,14 @@ describe("the jurisdiction layers", () => {
 		expect(validateStyleMin(style)).toEqual([])
 	})
 
-	test("give every fill a legend", () => {
-		const fills = JurisdictionLayers.filter((layer) => layer.type === "fill").map((layer) => layer.id)
+	test("give every visible fill a legend", () => {
+		const fills = JurisdictionLayers.filter(
+			(layer) => layer.type === "fill" && layer.id !== JurisdictionLayerID.parserHit
+		).map((layer) => layer.id)
 
 		expect(fills.toSorted()).toEqual(Object.keys(JurisdictionLegends).toSorted())
 		expect(fills).not.toContain(JurisdictionLayerID.outline)
+		expect(fills).not.toContain(JurisdictionLayerID.parserHit)
 	})
 
 	test("color neighboring address-system ids differently", () => {

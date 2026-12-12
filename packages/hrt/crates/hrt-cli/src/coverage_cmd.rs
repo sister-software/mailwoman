@@ -11,9 +11,10 @@
 //!
 //! Uses one unified precision-tier coverage ruler across every zoom band:
 //! - `z = 0..3`: Natural Earth `admin_0` country polygons scored by salience-weighted mean coverage.
-//! - `z = 4..7`: Natural Earth `admin_1` state/province polygons (plus `admin_0` fallbacks for territories without
-//!   `admin_1` subdivisions) scored by salience-weighted mean coverage.
-//! - `z = 8..9`: H3 `res 7` (`~1.2 km`) occupied cells + disjoint salient settlement cells.
+//! - `z = 4..8`: Natural Earth `admin_1` state/province polygons (plus `admin_0` fallbacks for territories without
+//!   `admin_1` subdivisions) scored by salience-weighted mean coverage, overlapping `z = 8` for smooth crossfade.
+//! - `z = 8..9`: H3 `res 7` (`~1.2 km`) occupied cells (`coverage_fine`) + disjoint `GHS_SMOD >= 12` uncovered/postcode
+//!   settlement cells (`coverage_ceiling`, overzoomed above `z = 9`).
 //! - `z = 10..11`: H3 `res 8` (`~460 m`) occupied cells (single-step 7x transition from `res 7`).
 //! - `z = 12+`: H3 `res 9` (`~174 m`) occupied cells (single-step 7x transition from `res 8`, no empty farmland halos).
 
@@ -90,11 +91,13 @@ enum StreetSource {
 #[derive(Clone, Debug)]
 pub struct CoverageOptions {
 	pub output: PathBuf,
+	pub ceiling_output: Option<PathBuf>,
 	pub data_root: Option<PathBuf>,
 	pub extra_address_dbs: Vec<PathBuf>,
 	pub extra_street_dbs: Vec<PathBuf>,
 	pub candidate_db: Option<PathBuf>,
 	pub importance_db: Option<PathBuf>,
+	pub ghsl_smod: Option<PathBuf>,
 	pub geonames_postal: Option<PathBuf>,
 	pub admin0_geojson: Option<PathBuf>,
 	pub admin1_geojson: Option<PathBuf>,
@@ -119,11 +122,13 @@ impl Default for CoverageOptions {
 	fn default() -> Self {
 		Self {
 			output: PathBuf::new(),
+			ceiling_output: None,
 			data_root: None,
 			extra_address_dbs: Vec::new(),
 			extra_street_dbs: Vec::new(),
 			candidate_db: None,
 			importance_db: None,
+			ghsl_smod: None,
 			geonames_postal: None,
 			admin0_geojson: None,
 			admin1_geojson: None,
@@ -160,6 +165,9 @@ pub struct CoverageReport {
 	pub features: usize,
 	pub tiles: u64,
 	pub bytes: u64,
+	pub ceiling_features: usize,
+	pub ceiling_tiles: u64,
+	pub ceiling_bytes: u64,
 }
 
 /// Axis-aligned bounding box in `(lon, lat)` degrees.
@@ -333,22 +341,21 @@ impl AdminAccum {
 /// Unified precision-tier coverage score `cov in [0, 1]` and tier label.
 ///
 /// Every zoom level (`admin_0`, `admin_1`, `res 7`, `res 8`, `res 9`) uses this monotonic ladder:
-/// - Rooftop (`pt > 0`): `0.75..=1.00` (clears 75% to 100% of fog).
-/// - Street / interpolation only (`pt == 0 && seg > 0`): `0.45..=interp_weight` (light purple haze).
-/// - Postcode only (`pt == 0 && seg == 0 && has_pc`): `postcode_ceiling` (default `0.25`, medium purple).
-/// - Admin-only / uncovered (`pt == 0 && seg == 0 && !has_pc`): `0.0` (dark purple).
+/// - Rooftop (`pt > 0`): `1.0` (uniform rooftop tier with zero count-dependent fog penalty).
+/// - Street / interpolation only (`pt == 0 && seg > 0`): `0.45..=interp_weight`.
+/// - Postcode only (`pt == 0 && seg == 0 && has_pc`): `postcode_ceiling` (default `0.25`).
+/// - Admin-only / uncovered (`pt == 0 && seg == 0 && !has_pc`): `0.0`.
 fn unified_cell_coverage(
 	pt: u64,
 	seg: u64,
 	has_pc: bool,
-	ln_sat_pt: f64,
+	_ln_sat_pt: f64,
 	ln_sat_seg: f64,
 	interp_weight: f64,
 	postcode_ceiling: f64,
 ) -> (f64, &'static str) {
 	if pt > 0 {
-		let density = ((1.0 + pt as f64).ln() / ln_sat_pt).min(1.0);
-		(0.75 + 0.25 * density, "rooftop")
+		(1.0, "rooftop")
 	} else if seg > 0 {
 		let street_floor = 0.45f64.min(interp_weight);
 		let street_span = (interp_weight - street_floor).max(0.0);
@@ -602,6 +609,7 @@ struct DiscoveredSources {
 	street_sources: Vec<StreetSource>,
 	candidate_db: Option<PathBuf>,
 	importance_db: Option<PathBuf>,
+	ghsl_smod: Option<PathBuf>,
 	admin0_geojson: Option<PathBuf>,
 	admin1_geojson: Option<PathBuf>,
 }
@@ -630,6 +638,7 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 
 	let mut candidate_db = opts.candidate_db.clone();
 	let mut importance_db = opts.importance_db.clone();
+	let mut ghsl_smod = opts.ghsl_smod.clone();
 	let mut admin0_geojson = opts.admin0_geojson.clone();
 	let mut admin1_geojson = opts.admin1_geojson.clone();
 
@@ -808,6 +817,17 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 				admin1_geojson = Some(p);
 			}
 		}
+
+		// 8. EU JRC GHSL GHS_SMOD 1 km global settlement grid (CC-BY 4.0).
+		if ghsl_smod.is_none() {
+			let p = root
+				.join("ghsl")
+				.join("GHS_SMOD_E2020_GLOBE_R2023A_54009_1000_V1_0")
+				.join("GHS_SMOD_E2020_GLOBE_R2023A_54009_1000_V1_0.tif");
+			if p.is_file() {
+				ghsl_smod = Some(p);
+			}
+		}
 	}
 
 	Ok(DiscoveredSources {
@@ -815,6 +835,7 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 		street_sources,
 		candidate_db,
 		importance_db,
+		ghsl_smod,
 		admin0_geojson,
 		admin1_geojson,
 	})
@@ -949,23 +970,21 @@ fn load_halo_domain_cells(
 			}
 		}
 	}
-	let mut spread: HashSet<u64> = HashSet::with_capacity(raw_cells.len() * 3);
+	let mut direct: HashSet<u64> = HashSet::with_capacity(raw_cells.len());
 	for cell in raw_cells {
-		for neighbor in cell.grid_disk::<Vec<_>>(1) {
-			spread.insert(u64::from(neighbor));
-		}
+		direct.insert(u64::from(cell));
 	}
-	Ok(spread)
+	Ok(direct)
 }
 
 /// Loads WOF settlement salience at both `domain_res` (`res 6`, for fast admin polygon aggregation) and `local_res`
-/// (`res 7`, for local zoom `z = 8..12` uncovered/postcode-only settlements).
+/// (`res 7`, for local zoom `z = 8..12` uncovered/postcode-only settlements) when `GHS_SMOD` is unavailable.
 fn load_salience_maps(
 	importance_db: &Path,
 	domain_res: Resolution,
 	local_res: Resolution,
 	salience_floor: f64,
-) -> io::Result<(HashMap<u64, f64>, HashMap<u64, f64>)> {
+) -> io::Result<crate::ghsl::SalienceMaps> {
 	let conn = open_ro(importance_db)?;
 	let sql = "SELECT s.latitude, s.longitude, imp.importance FROM spr s JOIN place_importance imp ON imp.id = s.id WHERE s.placetype IN ('locality','localadmin','borough','neighbourhood','macrohood','microhood') AND s.is_current = 1 AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL AND imp.importance >= ?1";
 	let mut stmt = conn
@@ -975,7 +994,7 @@ fn load_salience_maps(
 		.query([salience_floor])
 		.map_err(|error| io::Error::other(format!("{}: {error}", importance_db.display())))?;
 	let mut domain_sal: HashMap<u64, f64> = HashMap::new();
-	let mut local_sal: HashMap<u64, f64> = HashMap::new();
+	let mut local_sal: HashMap<u64, (f64, u8)> = HashMap::new();
 	while let Some(row) = rows
 		.next()
 		.map_err(|error| io::Error::other(format!("{}: {error}", importance_db.display())))?
@@ -1006,22 +1025,22 @@ fn load_salience_maps(
 					local_sal
 						.entry(key)
 						.and_modify(|prev| {
-							if weight > *prev {
-								*prev = weight;
+							if weight > prev.0 {
+								*prev = (weight, 0);
 							}
 						})
-						.or_insert(weight);
+						.or_insert((weight, 0));
 				}
 			} else {
 				let key = u64::from(lcell);
 				local_sal
 					.entry(key)
 					.and_modify(|prev| {
-						if s > *prev {
-							*prev = s;
+						if s > prev.0 {
+							*prev = (s, 0);
 						}
 					})
-					.or_insert(s);
+					.or_insert((s, 0));
 			}
 		}
 	}
@@ -1064,12 +1083,70 @@ fn make_hex_emitted(
 	seg: u64,
 	pc: u64,
 	res: u8,
+	sal: f64,
+	smod: u8,
 	zooms: [ZoomSettings; MAX_ZOOM as usize + 1],
 ) -> Emitted {
 	let geometry = h3_cell_to_geom(cell);
 	let source_size = geometry.area().abs().sqrt();
 	let f = round3(fog);
 	let f_opt = round3(fog.clamp(0.0, 1.0).powf(gamma));
+	let mut attributes = vec![
+		Attribute {
+			key: "kind".to_owned(),
+			value: Value::String("cell".to_owned()),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "tier".to_owned(),
+			value: Value::String(tier.to_owned()),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "fog".to_owned(),
+			value: Value::Double(f),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "fog_opt".to_owned(),
+			value: Value::Double(f_opt),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "pt".to_owned(),
+			value: Value::Int(pt as i64),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "seg".to_owned(),
+			value: Value::Int(seg as i64),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "pc".to_owned(),
+			value: Value::Int(pc as i64),
+			min_zoom: 0,
+		},
+		Attribute {
+			key: "res".to_owned(),
+			value: Value::Int(i64::from(res)),
+			min_zoom: 0,
+		},
+	];
+	if sal > 0.0 {
+		attributes.push(Attribute {
+			key: "sal".to_owned(),
+			value: Value::Double(round3(sal)),
+			min_zoom: 0,
+		});
+	}
+	if smod > 0 {
+		attributes.push(Attribute {
+			key: "smod".to_owned(),
+			value: Value::Int(i64::from(smod)),
+			min_zoom: 0,
+		});
+	}
 	Emitted {
 		feature: Feature {
 			layer: 0,
@@ -1082,48 +1159,7 @@ fn make_hex_emitted(
 			has_label_grid: false,
 			source_size,
 		},
-		attributes: vec![
-			Attribute {
-				key: "kind".to_owned(),
-				value: Value::String("cell".to_owned()),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "tier".to_owned(),
-				value: Value::String(tier.to_owned()),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "fog".to_owned(),
-				value: Value::Double(f),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "fog_opt".to_owned(),
-				value: Value::Double(f_opt),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "pt".to_owned(),
-				value: Value::Int(pt as i64),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "seg".to_owned(),
-				value: Value::Int(seg as i64),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "pc".to_owned(),
-				value: Value::Int(pc as i64),
-				min_zoom: 0,
-			},
-			Attribute {
-				key: "res".to_owned(),
-				value: Value::Int(i64::from(res)),
-				min_zoom: 0,
-			},
-		],
+		attributes,
 	}
 }
 
@@ -1271,14 +1307,18 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		street_sources,
 		candidate_db,
 		importance_db,
+		ghsl_smod,
 		admin0_geojson,
 		admin1_geojson,
 	} = discover_sources(opts)?;
 	eprintln!(
-		"coverage sources: {} rooftop DB(s), {} street/interp DB(s), candidate={}, importance={}, admin0={}, admin1={}",
+		"coverage sources: {} rooftop DB(s), {} street/interp DB(s), candidate={}, ghsl={}, importance={}, admin0={}, admin1={}",
 		point_sources.len(),
 		street_sources.len(),
 		candidate_db
+			.as_ref()
+			.map_or("none".to_owned(), |p| p.display().to_string()),
+		ghsl_smod
 			.as_ref()
 			.map_or("none".to_owned(), |p| p.display().to_string()),
 		importance_db
@@ -1316,16 +1356,20 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		t_scan.elapsed()
 	);
 
-	// 2. Load global postcode halo cells and WOF settlement salience maps.
+	// 2. Load global postal-domain cells and GHSL GHS_SMOD (or fallback WOF) settlement salience maps.
 	let mut pc_cells: HashSet<u64> = HashSet::new();
 	let mut domain_sal: HashMap<u64, f64> = HashMap::new();
-	let mut local_sal: HashMap<u64, f64> = HashMap::new();
+	let mut local_sal: HashMap<u64, (f64, u8)> = HashMap::new();
 	let mut halo_cell_count = 0usize;
 	if opts.include_postcode_holes {
 		let t_sal = Instant::now();
 		pc_cells = load_halo_domain_cells(candidate_db.as_deref(), opts.geonames_postal.as_deref(), domain_res)?;
 		halo_cell_count = pc_cells.len();
-		if let Some(imp_path) = importance_db.as_deref() {
+		if let Some(ghsl_path) = ghsl_smod.as_deref() {
+			let (ds, ls) = crate::ghsl::load_ghs_smod_maps(ghsl_path, domain_res, res7)?;
+			domain_sal = ds;
+			local_sal = ls;
+		} else if let Some(imp_path) = importance_db.as_deref() {
 			let (ds, ls) = load_salience_maps(imp_path, domain_res, res7, opts.salience_floor)?;
 			domain_sal = ds;
 			local_sal = ls;
@@ -1538,7 +1582,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 					acc,
 					"region",
 					4,
-					7.min(opts.max_zoom),
+					8.min(opts.max_zoom),
 					opts.optimistic_gamma,
 					azooms,
 				) {
@@ -1547,7 +1591,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 			}
 		}
 		eprintln!(
-			"scored {} country (z0-3) and {} region (z4-7) polygons across {} domain cells in {:.2?}",
+			"scored {} country (z0-3) and {} region (z4-8) polygons across {} domain cells in {:.2?}",
 			admin0_emitted.len(),
 			admin1_emitted.len(),
 			domain_keys_vec.len(),
@@ -1556,8 +1600,8 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 	}
 
 	// 5. Build disjoint res-7 uncovered/postcode-only settlement cells (only where res7_map has no fine data).
-	let mut hole_cells: Vec<(CellIndex, f64, &'static str, u64)> = Vec::new();
-	for (raw, sal) in local_sal {
+	let mut hole_cells: Vec<(CellIndex, f64, &'static str, u64, f64, u8)> = Vec::new();
+	for (&raw, &(sal, smod)) in &local_sal {
 		if res7_map.contains_key(&raw) {
 			continue;
 		}
@@ -1574,49 +1618,18 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		};
 		let fog = sal * (1.0 - cov);
 		if fog > 0.05 {
-			hole_cells.push((cell, fog, tier, u64::from(has_pc)));
+			hole_cells.push((cell, fog, tier, u64::from(has_pc), sal, smod));
 		}
 	}
 
-	let metadata = serde_json::json!({
-		"name": "Mailwoman address coverage",
-		"description": "Mailwoman global multi-scale address coverage (admin boundaries z0-7, H3 hexes z8-12)",
-		"attribution": "© Sister Software · Natural Earth v5.1.2 / National address & road registers / Who's On First / GeoNames / Overture",
-		"format": "pbf",
-		"version": "3",
-		"vector_layers": [{
-			"id": "coverage",
-			"description": "",
-			"minzoom": 0,
-			"maxzoom": opts.max_zoom,
-			"fields": {
-				"fog": "Number",
-				"fog_opt": "Number",
-				"iso2": "String",
-				"kind": "String",
-				"name": "String",
-				"pc": "Number",
-				"postcode_pct": "Number",
-				"pt": "Number",
-				"res": "Number",
-				"rooftop_pct": "Number",
-				"seg": "Number",
-				"street_pct": "Number",
-				"tier": "String",
-			}
-		}]
-	})
-	.to_string();
-
 	let hzooms = hex_zooms();
-	let total_features_counter = Mutex::new(0usize);
 	let fine_emitted_count = fine_vec.len();
 	let admin0_count = admin0_emitted.len();
 	let admin1_count = admin1_emitted.len();
 	let hole_count = hole_cells.len();
 
 	// Zoom bands for H3 cells: single-step transitions (res 7 -> res 8 -> res 9) starting at z8 when admin polygons
-	// cover z0-7, or z0 when running standalone without Natural Earth polygons.
+	// cover z0-8, or z0 when running standalone without Natural Earth polygons.
 	let res7_min_z = if has_admin_layers { 8 } else { 0 };
 	let res7_max_z = 9.min(opts.max_zoom);
 	let res8_min_z = 10;
@@ -1626,9 +1639,260 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 	let res7_entries: Vec<(u64, RollupAccum)> = res7_map.into_iter().collect();
 	let res8_entries: Vec<(u64, RollupAccum)> = res8_map.into_iter().collect();
 
+	let common_fields = serde_json::json!({
+		"fog": "Number",
+		"fog_opt": "Number",
+		"iso2": "String",
+		"kind": "String",
+		"name": "String",
+		"pc": "Number",
+		"postcode_pct": "Number",
+		"pt": "Number",
+		"res": "Number",
+		"rooftop_pct": "Number",
+		"sal": "Number",
+		"seg": "Number",
+		"smod": "Number",
+		"street_pct": "Number",
+		"tier": "String",
+	});
+
+	if let Some(ceiling_out) = &opts.ceiling_output {
+		let ceiling_max_zoom = 9.min(opts.max_zoom);
+		let ceiling_metadata = serde_json::json!({
+			"name": "Mailwoman address coverage ceiling",
+			"description": "Mailwoman permissive retrieval precision ceiling (admin boundaries z0-8, GHSL GHS_SMOD settlement cells z8-9)",
+			"attribution": "© Sister Software · Natural Earth v5.1.2 / EU JRC GHSL GHS_SMOD R2023A / National address & road registers / Who's On First / GeoNames",
+			"format": "pbf",
+			"version": "3",
+			"vector_layers": [{
+				"id": "coverage_ceiling",
+				"description": "",
+				"minzoom": 0,
+				"maxzoom": ceiling_max_zoom,
+				"fields": common_fields,
+			}]
+		})
+		.to_string();
+
+		let ceiling_scratch = scratch.join("ceiling");
+		fs::create_dir_all(&ceiling_scratch)?;
+		let ceiling_counter = Mutex::new(0usize);
+		let ceiling_report = build_from_emitted(
+			|emit| {
+				if !admin0_emitted.is_empty() {
+					*ceiling_counter.lock().unwrap() += admin0_emitted.len();
+					emit(&admin0_emitted);
+				}
+				if !admin1_emitted.is_empty() {
+					*ceiling_counter.lock().unwrap() += admin1_emitted.len();
+					admin1_emitted.par_chunks(256).for_each(|chunk| {
+						emit(chunk);
+					});
+				}
+				if res7_min_z <= ceiling_max_zoom && !hole_cells.is_empty() {
+					*ceiling_counter.lock().unwrap() += hole_cells.len();
+					hole_cells.par_chunks(2048).for_each(|chunk| {
+						let batch: Vec<Emitted> = chunk
+							.iter()
+							.map(|&(cell, fog, tier, pc, sal, smod)| {
+								make_hex_emitted(
+									cell,
+									res7_min_z,
+									ceiling_max_zoom,
+									fog,
+									opts.optimistic_gamma,
+									tier,
+									0,
+									0,
+									pc,
+									7,
+									sal,
+									smod,
+									hzooms,
+								)
+							})
+							.collect();
+						emit(&batch);
+					});
+				}
+				Ok(())
+			},
+			opts.bounds,
+			ceiling_out,
+			&ceiling_scratch,
+			&["coverage_ceiling"],
+			ceiling_max_zoom,
+			&ceiling_metadata,
+			PipelineOptions::default(),
+		)?;
+
+		let fine_metadata = serde_json::json!({
+			"name": "Mailwoman address coverage fine cells",
+			"description": "Mailwoman permissive rooftop and street H3 cells (res 7 z8-9, res 8 z10-11, res 9 z12)",
+			"attribution": "© Sister Software · National address & road registers / TIGER / BAN / OS Open Roads",
+			"format": "pbf",
+			"version": "3",
+			"vector_layers": [{
+				"id": "coverage_fine",
+				"description": "",
+				"minzoom": res7_min_z,
+				"maxzoom": opts.max_zoom,
+				"fields": common_fields,
+			}]
+		})
+		.to_string();
+
+		let fine_scratch = scratch.join("fine");
+		fs::create_dir_all(&fine_scratch)?;
+		let fine_counter = Mutex::new(0usize);
+		let fine_report = build_from_emitted(
+			|emit| {
+				if res7_min_z <= res7_max_z && !res7_entries.is_empty() {
+					*fine_counter.lock().unwrap() += res7_entries.len();
+					res7_entries.par_chunks(2048).for_each(|chunk| {
+						let batch: Vec<Emitted> = chunk
+							.iter()
+							.map(|&(raw, acc)| {
+								let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+								let mean_cov = acc.cov_sum / f64::from(acc.cells.max(1));
+								let tier = if acc.pt > 0 { "rooftop" } else { "street" };
+								let (sal, smod) = local_sal.get(&raw).copied().unwrap_or((0.0, 0));
+								make_hex_emitted(
+									cell,
+									res7_min_z,
+									res7_max_z,
+									1.0 - mean_cov,
+									opts.optimistic_gamma,
+									tier,
+									acc.pt,
+									acc.seg,
+									0,
+									7,
+									sal,
+									smod,
+									hzooms,
+								)
+							})
+							.collect();
+						emit(&batch);
+					});
+				}
+				if res8_min_z <= res8_max_z && !res8_entries.is_empty() {
+					*fine_counter.lock().unwrap() += res8_entries.len();
+					res8_entries.par_chunks(2048).for_each(|chunk| {
+						let batch: Vec<Emitted> = chunk
+							.iter()
+							.map(|&(raw, acc)| {
+								let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+								let mean_cov = acc.cov_sum / f64::from(acc.cells.max(1));
+								let tier = if acc.pt > 0 { "rooftop" } else { "street" };
+								make_hex_emitted(
+									cell,
+									res8_min_z,
+									res8_max_z,
+									1.0 - mean_cov,
+									opts.optimistic_gamma,
+									tier,
+									acc.pt,
+									acc.seg,
+									0,
+									8,
+									0.0,
+									0,
+									hzooms,
+								)
+							})
+							.collect();
+						emit(&batch);
+					});
+				}
+				if !fine_vec.is_empty() {
+					*fine_counter.lock().unwrap() += fine_vec.len();
+					fine_vec.par_chunks(4096).for_each(|chunk| {
+						let batch: Vec<Emitted> = chunk
+							.iter()
+							.map(|&(raw, counts)| {
+								let cell = CellIndex::try_from(raw).expect("valid H3 cell");
+								let (cov, tier) = unified_cell_coverage(
+									u64::from(counts.pt),
+									u64::from(counts.seg),
+									false,
+									ln_sat_pt,
+									ln_sat_seg,
+									opts.interp_weight,
+									opts.postcode_ceiling,
+								);
+								make_hex_emitted(
+									cell,
+									res9_min_z,
+									opts.max_zoom,
+									1.0 - cov,
+									opts.optimistic_gamma,
+									tier,
+									u64::from(counts.pt),
+									u64::from(counts.seg),
+									0,
+									opts.fine_res,
+									0.0,
+									0,
+									hzooms,
+								)
+							})
+							.collect();
+						emit(&batch);
+					});
+				}
+				Ok(())
+			},
+			opts.bounds,
+			&opts.output,
+			&fine_scratch,
+			&["coverage_fine"],
+			opts.max_zoom,
+			&fine_metadata,
+			PipelineOptions::default(),
+		)?;
+
+		let bytes = fs::metadata(&opts.output)?.len();
+		let ceiling_bytes = fs::metadata(ceiling_out)?.len();
+		return Ok(CoverageReport {
+			point_dbs: point_sources.len(),
+			street_dbs: street_sources.len(),
+			admin0_polygons: admin0_count,
+			admin1_polygons: admin1_count,
+			fine_occupied_cells: fine_emitted_count,
+			fine_emitted_cells: fine_emitted_count,
+			postcode_cells: halo_cell_count,
+			hole_cells: hole_count,
+			features: fine_counter.into_inner().unwrap(),
+			tiles: fine_report.tiles,
+			bytes,
+			ceiling_features: ceiling_counter.into_inner().unwrap(),
+			ceiling_tiles: ceiling_report.tiles,
+			ceiling_bytes,
+		});
+	}
+
+	let metadata = serde_json::json!({
+		"name": "Mailwoman address coverage",
+		"description": "Mailwoman global multi-scale address coverage (admin boundaries z0-8, H3 hexes z8-12)",
+		"attribution": "© Sister Software · Natural Earth v5.1.2 / EU JRC GHSL GHS_SMOD R2023A / National address & road registers / Who's On First / GeoNames / Overture",
+		"format": "pbf",
+		"version": "3",
+		"vector_layers": [{
+			"id": "coverage",
+			"description": "",
+			"minzoom": 0,
+			"maxzoom": opts.max_zoom,
+			"fields": common_fields,
+		}]
+	})
+	.to_string();
+
+	let total_features_counter = Mutex::new(0usize);
 	let report = build_from_emitted(
 		|emit| {
-			// Emit admin_0 (z0-3) and admin_1 (z4-7) polygons.
 			if !admin0_emitted.is_empty() {
 				*total_features_counter.lock().unwrap() += admin0_emitted.len();
 				emit(&admin0_emitted);
@@ -1640,7 +1904,6 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				});
 			}
 
-			// Emit res-7 occupied cells (z8-9).
 			if res7_min_z <= res7_max_z && !res7_entries.is_empty() {
 				*total_features_counter.lock().unwrap() += res7_entries.len();
 				res7_entries.par_chunks(2048).for_each(|chunk| {
@@ -1650,6 +1913,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 							let cell = CellIndex::try_from(raw).expect("valid H3 cell");
 							let mean_cov = acc.cov_sum / f64::from(acc.cells.max(1));
 							let tier = if acc.pt > 0 { "rooftop" } else { "street" };
+							let (sal, smod) = local_sal.get(&raw).copied().unwrap_or((0.0, 0));
 							make_hex_emitted(
 								cell,
 								res7_min_z,
@@ -1661,6 +1925,8 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 								acc.seg,
 								0,
 								7,
+								sal,
+								smod,
 								hzooms,
 							)
 						})
@@ -1669,13 +1935,12 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				});
 			}
 
-			// Emit disjoint res-7 uncovered/postcode-only settlement cells across z8..max_zoom.
 			if res7_min_z <= opts.max_zoom && !hole_cells.is_empty() {
 				*total_features_counter.lock().unwrap() += hole_cells.len();
 				hole_cells.par_chunks(2048).for_each(|chunk| {
 					let batch: Vec<Emitted> = chunk
 						.iter()
-						.map(|&(cell, fog, tier, pc)| {
+						.map(|&(cell, fog, tier, pc, sal, smod)| {
 							make_hex_emitted(
 								cell,
 								res7_min_z,
@@ -1687,6 +1952,8 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 								0,
 								pc,
 								7,
+								sal,
+								smod,
 								hzooms,
 							)
 						})
@@ -1695,7 +1962,6 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				});
 			}
 
-			// Emit res-8 occupied cells (z10-11).
 			if res8_min_z <= res8_max_z && !res8_entries.is_empty() {
 				*total_features_counter.lock().unwrap() += res8_entries.len();
 				res8_entries.par_chunks(2048).for_each(|chunk| {
@@ -1716,6 +1982,8 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 								acc.seg,
 								0,
 								8,
+								0.0,
+								0,
 								hzooms,
 							)
 						})
@@ -1724,7 +1992,6 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				});
 			}
 
-			// Emit res-9 occupied cells (z12, overzoomed above 12) with zero empty-farmland halo bloat.
 			if !fine_vec.is_empty() {
 				*total_features_counter.lock().unwrap() += fine_vec.len();
 				fine_vec.par_chunks(4096).for_each(|chunk| {
@@ -1752,6 +2019,8 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 								u64::from(counts.seg),
 								0,
 								opts.fine_res,
+								0.0,
+								0,
 								hzooms,
 							)
 						})
@@ -1785,6 +2054,9 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		features,
 		tiles: report.tiles,
 		bytes,
+		ceiling_features: 0,
+		ceiling_tiles: 0,
+		ceiling_bytes: 0,
 	})
 }
 
@@ -1792,7 +2064,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 pub fn run(args: &[String]) -> ExitCode {
 	if args.is_empty() {
 		eprintln!(
-			"usage: hrt coverage <output.pmtiles> [data-root=<dir>] [address-db=<path>] [street-db=<path>] [candidate=<path>] [importance=<path>] [geonames-postal=<path>] [admin0=<path>] [admin1=<path>] [fine-res=9] [halo-res=7] [rollup=8,7] [domain-res=6] [max-zoom=12] [saturation=25] [sat-seg=8] [interp-weight=0.65] [optimistic-gamma=2] [postcode-ceiling=0.25] [salience-floor=0.15] [no-streets] [no-interp] [no-postcode] [bounds=<w,s,e,n>]"
+			"usage: hrt coverage <output.pmtiles> [ceiling-out=<path>] [data-root=<dir>] [address-db=<path>] [street-db=<path>] [candidate=<path>] [ghsl=<path>] [importance=<path>] [geonames-postal=<path>] [admin0=<path>] [admin1=<path>] [fine-res=9] [halo-res=7] [rollup=8,7] [domain-res=6] [max-zoom=12] [saturation=25] [sat-seg=8] [interp-weight=0.65] [optimistic-gamma=2] [postcode-ceiling=0.25] [salience-floor=0.15] [no-streets] [no-interp] [no-postcode] [bounds=<w,s,e,n>]"
 		);
 		return ExitCode::from(2);
 	}
@@ -1801,7 +2073,9 @@ pub fn run(args: &[String]) -> ExitCode {
 		..CoverageOptions::default()
 	};
 	for arg in &args[1..] {
-		if let Some(v) = arg.strip_prefix("data-root=") {
+		if let Some(v) = arg.strip_prefix("ceiling-out=") {
+			opts.ceiling_output = Some(PathBuf::from(v));
+		} else if let Some(v) = arg.strip_prefix("data-root=") {
 			opts.data_root = Some(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("address-db=") {
 			opts.extra_address_dbs.push(PathBuf::from(v));
@@ -1809,6 +2083,8 @@ pub fn run(args: &[String]) -> ExitCode {
 			opts.extra_street_dbs.push(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("candidate=") {
 			opts.candidate_db = Some(PathBuf::from(v));
+		} else if let Some(v) = arg.strip_prefix("ghsl=") {
+			opts.ghsl_smod = Some(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("importance=") {
 			opts.importance_db = Some(PathBuf::from(v));
 		} else if let Some(v) = arg.strip_prefix("geonames-postal=") {
@@ -1861,6 +2137,7 @@ pub fn run(args: &[String]) -> ExitCode {
 		Ok(report) => {
 			let summary = serde_json::json!({
 				"out": opts.output.display().to_string(),
+				"ceiling_out": opts.ceiling_output.as_ref().map(|p| p.display().to_string()),
 				"point_dbs": report.point_dbs,
 				"street_dbs": report.street_dbs,
 				"admin0_polygons": report.admin0_polygons,
@@ -1872,16 +2149,34 @@ pub fn run(args: &[String]) -> ExitCode {
 				"features": report.features,
 				"tiles": report.tiles,
 				"bytes": report.bytes,
+				"ceiling_features": report.ceiling_features,
+				"ceiling_tiles": report.ceiling_tiles,
+				"ceiling_bytes": report.ceiling_bytes,
 			});
 			println!("{summary}");
-			eprintln!(
-				"built {} ({} features, {} tiles, {} bytes) in {:.2?}",
-				opts.output.display(),
-				report.features,
-				report.tiles,
-				report.bytes,
-				started.elapsed()
-			);
+			if let Some(ceiling_out) = &opts.ceiling_output {
+				eprintln!(
+					"built {} ({} features, {} tiles, {} bytes) and {} ({} features, {} tiles, {} bytes) in {:.2?}",
+					ceiling_out.display(),
+					report.ceiling_features,
+					report.ceiling_tiles,
+					report.ceiling_bytes,
+					opts.output.display(),
+					report.features,
+					report.tiles,
+					report.bytes,
+					started.elapsed()
+				);
+			} else {
+				eprintln!(
+					"built {} ({} features, {} tiles, {} bytes) in {:.2?}",
+					opts.output.display(),
+					report.features,
+					report.tiles,
+					report.bytes,
+					started.elapsed()
+				);
+			}
 			ExitCode::SUCCESS
 		}
 		Err(error) => {
@@ -2028,5 +2323,28 @@ mod tests {
 		assert!(meta.contains("\"id\":\"coverage\""));
 		assert!(meta.contains("\"tier\":\"String\""));
 		assert!(meta.contains("\"kind\":\"String\""));
+		assert!(meta.contains("\"sal\":\"Number\""));
+		assert!(meta.contains("\"smod\":\"Number\""));
+
+		// Verify split v8 ceiling + fine archives.
+		let ceiling_path = dir.path().join("coverage-ceiling-v8.pmtiles");
+		let fine_path = dir.path().join("coverage-fine-v8.pmtiles");
+		let split_opts = CoverageOptions {
+			output: fine_path.clone(),
+			ceiling_output: Some(ceiling_path.clone()),
+			..opts
+		};
+		let split_report = build(&split_opts, dir.path()).unwrap();
+		assert!(split_report.ceiling_features > 0);
+		assert!(split_report.ceiling_tiles > 0);
+		assert!(split_report.ceiling_bytes > 0);
+		assert!(split_report.features > 0);
+		assert!(split_report.tiles > 0);
+
+		let ceiling_meta = String::from_utf8(Reader::open(&ceiling_path).unwrap().metadata().unwrap()).unwrap();
+		assert!(ceiling_meta.contains("\"id\":\"coverage_ceiling\""));
+		assert!(ceiling_meta.contains("\"maxzoom\":9"));
+		let fine_meta = String::from_utf8(Reader::open(&fine_path).unwrap().metadata().unwrap()).unwrap();
+		assert!(fine_meta.contains("\"id\":\"coverage_fine\""));
 	}
 }

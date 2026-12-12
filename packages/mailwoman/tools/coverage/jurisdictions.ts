@@ -29,6 +29,12 @@ import { Globerator } from "spliterator/node/fs"
 
 import { readAdmittedCountries, readBoardCoverage } from "#tools/coverage/census"
 import { resolveHRTBinary } from "#tools/coverage/core"
+import {
+	type CountryDataBlocker,
+	type DataBlocker,
+	type PostcodeGrain,
+	readDiagnosticCatalogSignals,
+} from "#tools/coverage/diagnostics"
 import { deepestSupportTargets } from "#tools/coverage/groupings"
 import {
 	mapUnitJurisdiction,
@@ -85,6 +91,32 @@ export interface ExposureReport {
 }
 
 /**
+ * Discrete parser-familiarity band derived from street-grammar draws and support targets.
+ */
+export type ParserFamiliarity = "familiar" | "thin" | "unfamiliar"
+
+/**
+ * Compact per-country diagnostic entry written to `jurisdictions-summary.json`.
+ */
+export interface JurisdictionSummaryEntry {
+	name: string
+	parser_familiarity: ParserFamiliarity
+	draws: number
+	street_draws: number
+	shape_forms: number
+	rooftop_layer: boolean
+	street_layer: boolean
+	postcode_grain: PostcodeGrain
+	poi_count: number
+	landmark_count: number
+	data_blocker: DataBlocker
+	data_blocker_note?: string
+	has_locale_fst: boolean
+	local_script_share?: number
+	support_target?: string
+}
+
+/**
  * The properties one jurisdiction feature holds.
  *
  * A measure with no reading is omitted rather than written as zero, because a vector
@@ -98,6 +130,18 @@ export interface JurisdictionProperties {
 	 * Rows the training run drew from the jurisdiction.
 	 */
 	draws: number
+	/**
+	 * Realized draws exhibiting street and house-number grammar (`house-number-precedes-street`).
+	 */
+	street_draws: number
+	/**
+	 * Realized draws exhibiting postcode-and-locality grammar (`postcode-precedes-locality`).
+	 */
+	postcode_draws: number
+	/**
+	 * Discrete parser familiarity band separating street-trained locales from admin-only draws.
+	 */
+	parser_familiarity: ParserFamiliarity
 	/**
 	 * The jurisdiction's draws over all the run's draws.
 	 */
@@ -133,6 +177,26 @@ export interface JurisdictionProperties {
 	 * Whether a permissive road-network street table is published for this jurisdiction.
 	 */
 	street_layer: boolean
+	/**
+	 * Spatial granularity of the country's postcode catalog (`unit`, `sub-district`, `area`, or `none`).
+	 */
+	postcode_grain: PostcodeGrain
+	/**
+	 * Permissive Overture POI count in `poi-rollups.db`.
+	 */
+	poi_count: number
+	/**
+	 * Wikidata landmark count in `landmarks.db`.
+	 */
+	landmark_count: number
+	/**
+	 * Classification of why no permissive rooftop register is loaded (`none` when rooftop exists).
+	 */
+	data_blocker: DataBlocker
+	/**
+	 * Whether a per-locale FST prior ships for this country.
+	 */
+	has_locale_fst: boolean
 }
 
 /**
@@ -157,6 +221,12 @@ export interface JurisdictionInputs {
 	supportTargets?: ReadonlyMap<string, SupportDepth>
 	rooftopCountries?: ReadonlySet<string>
 	streetCountries?: ReadonlySet<string>
+	postcodeGrain?: ReadonlyMap<string, PostcodeGrain>
+	poiCounts?: ReadonlyMap<string, number>
+	landmarkCounts?: ReadonlyMap<string, number>
+	localeFSTCountries?: ReadonlySet<string>
+	localScriptShare?: ReadonlyMap<string, number>
+	dataBlockers?: ReadonlyMap<string, CountryDataBlocker>
 }
 
 interface CatalogIndexJSON {
@@ -246,6 +316,50 @@ function share(numerator: number, other: number): number | null {
 }
 
 /**
+ * Minimum street-grammar draws that qualify an admitted country as `familiar`.
+ */
+const FAMILIAR_STREET_DRAWS_MIN = 10_000
+
+/**
+ * Minimum distinct address-shape forms paired with a verified locality+ support
+ * target that qualify a country as `familiar`.
+ */
+const FAMILIAR_VERIFIED_SHAPES_MIN = 6
+
+/**
+ * Maximum shape forms for a country to remain in the `unfamiliar` (admin-only) band.
+ */
+const UNFAMILIAR_SHAPES_MAX = 2
+
+/**
+ * Classifies parser familiarity for one jurisdiction from its street-grammar exposure,
+ * admission state, shape-form diversity, and support target.
+ */
+export function classifyParserFamiliarity(input: {
+	admitted: boolean
+	draws: number
+	streetDraws: number
+	shapeForms: number
+	targetRank: number
+	boardPassed: number
+}): ParserFamiliarity {
+	if (!input.admitted || input.draws === 0 || input.shapeForms <= UNFAMILIAR_SHAPES_MAX) {
+		return "unfamiliar"
+	}
+
+	if (
+		input.streetDraws >= FAMILIAR_STREET_DRAWS_MIN ||
+		(input.targetRank >= SUPPORT_TARGET_RANK.locality &&
+			input.shapeForms >= FAMILIAR_VERIFIED_SHAPES_MIN &&
+			input.boardPassed > 0)
+	) {
+		return "familiar"
+	}
+
+	return "thin"
+}
+
+/**
  * Builds the properties of every jurisdiction the register enumerates, keyed by ISO alpha-2 code.
  */
 export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, JurisdictionProperties> {
@@ -269,6 +383,12 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 	const targets = inputs.supportTargets ?? deepestSupportTargets()
 	const rooftopCountries = inputs.rooftopCountries ?? new Set<string>()
 	const streetCountries = inputs.streetCountries ?? new Set<string>()
+	const postcodeGrain = inputs.postcodeGrain ?? new Map<string, PostcodeGrain>()
+	const poiCounts = inputs.poiCounts ?? new Map<string, number>()
+	const landmarkCounts = inputs.landmarkCounts ?? new Map<string, number>()
+	const localeFSTCountries = inputs.localeFSTCountries ?? new Set<string>()
+	const localScriptShare = inputs.localScriptShare ?? new Map<string, number>()
+	const dataBlockers = inputs.dataBlockers ?? new Map<string, CountryDataBlocker>()
 
 	const result = new Map<string, JurisdictionProperties>()
 
@@ -279,40 +399,75 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 		const sources = inputs.sources.get(code)
 		const board = inputs.board.get(code)
 		const targetDepth = targets.get(code) ?? null
+		const targetRank = targetDepth ? SUPPORT_TARGET_RANK[targetDepth] : 0
 
 		const forms = SHAPE_PHENOMENA.flatMap((phenomenon) =>
 			Object.entries(exposure?.phenomena[phenomenon]?.realized_draws ?? {}).filter(([, count]) => count > 0)
 		)
 
+		const postcode = exposure?.phenomena["postcode-precedes-locality"]?.realized_draws
+		const postcodeDraws = (postcode?.["before"] ?? 0) + (postcode?.["after"] ?? 0)
+		const houseNumber = exposure?.phenomena["house-number-precedes-street"]?.realized_draws
+		const streetDraws = (houseNumber?.["before"] ?? 0) + (houseNumber?.["after"] ?? 0)
+		const admitted = inputs.admitted.has(code)
+
+		const parserFamiliarity = classifyParserFamiliarity({
+			admitted,
+			draws,
+			streetDraws,
+			shapeForms: forms.length,
+			targetRank,
+			boardPassed: board?.passed ?? 0,
+		})
+
+		const blockerInfo = dataBlockers.get(code)
+		const hasRooftop = rooftopCountries.has(code)
+
 		const properties: JurisdictionProperties = {
 			iso2: code,
 			name: jurisdiction.name,
 			draws,
+			street_draws: streetDraws,
+			postcode_draws: postcodeDraws,
+			parser_familiarity: parserFamiliarity,
 			draw_share: totalDraws > 0 ? draws / totalDraws : 0,
-			admitted: inputs.admitted.has(code),
+			admitted,
 			shape_forms: forms.length,
 			sources: sources?.total ?? 0,
 			eligible_sources: sources?.eligible ?? 0,
 			backbone: jurisdiction.backboneState,
 			board_rows: board?.rows ?? 0,
 			board_checking_rows: board?.passed ?? 0,
-			support_target_rank: targetDepth ? SUPPORT_TARGET_RANK[targetDepth] : 0,
-			rooftop_layer: rooftopCountries.has(code),
+			support_target_rank: targetRank,
+			rooftop_layer: hasRooftop,
 			street_layer: streetCountries.has(code),
+			postcode_grain: postcodeGrain.get(code) ?? "none",
+			poi_count: poiCounts.get(code) ?? 0,
+			landmark_count: landmarkCounts.get(code) ?? 0,
+			data_blocker: blockerInfo?.blocker ?? (hasRooftop ? "none" : "no_open_register"),
+			has_locale_fst: localeFSTCountries.has(code),
+		}
+
+		if (blockerInfo?.note) {
+			properties["data_blocker_note"] = blockerInfo.note
+		}
+
+		const scriptShare = localScriptShare.get(code)
+
+		if (typeof scriptShare === "number") {
+			properties["local_script_share"] = scriptShare
 		}
 
 		if (targetDepth) {
 			properties["support_target"] = targetDepth
 		}
 
-		const postcode = exposure?.phenomena["postcode-precedes-locality"]?.realized_draws
 		const postcodeFirst = share(postcode?.["before"] ?? 0, postcode?.["after"] ?? 0)
 
 		if (postcodeFirst !== null) {
 			properties["postcode_first_share"] = postcodeFirst
 		}
 
-		const houseNumber = exposure?.phenomena["house-number-precedes-street"]?.realized_draws
 		const houseNumberFirst = share(houseNumber?.["before"] ?? 0, houseNumber?.["after"] ?? 0)
 
 		if (houseNumberFirst !== null) {
@@ -331,6 +486,48 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 	}
 
 	return result
+}
+
+/**
+ * Projects full jurisdiction properties into the compact summary map bundled for client fallback diagnosis.
+ */
+export function buildJurisdictionSummary(
+	properties: ReadonlyMap<string, JurisdictionProperties>
+): Record<string, JurisdictionSummaryEntry> {
+	const summary: Record<string, JurisdictionSummaryEntry> = {}
+
+	for (const [iso2, entry] of [...properties.entries()].toSorted(([a], [b]) => a.localeCompare(b))) {
+		const row: JurisdictionSummaryEntry = {
+			name: entry.name,
+			parser_familiarity: entry.parser_familiarity,
+			draws: entry.draws,
+			street_draws: entry.street_draws,
+			shape_forms: entry.shape_forms,
+			rooftop_layer: entry.rooftop_layer,
+			street_layer: entry.street_layer,
+			postcode_grain: entry.postcode_grain,
+			poi_count: entry.poi_count,
+			landmark_count: entry.landmark_count,
+			data_blocker: entry.data_blocker,
+			has_locale_fst: entry.has_locale_fst,
+		}
+
+		if (typeof entry["data_blocker_note"] === "string" && entry["data_blocker_note"]) {
+			row.data_blocker_note = entry["data_blocker_note"]
+		}
+
+		if (typeof entry["local_script_share"] === "number") {
+			row.local_script_share = entry["local_script_share"]
+		}
+
+		if (typeof entry["support_target"] === "string" && entry["support_target"]) {
+			row.support_target = entry["support_target"]
+		}
+
+		summary[iso2] = row
+	}
+
+	return summary
 }
 
 /**
@@ -399,6 +596,10 @@ export interface JurisdictionTileOptions {
 	 */
 	hrt?: string
 	out: PathBuilderLike
+	/**
+	 * Optional output path for the compact per-country diagnostic summary JSON.
+	 */
+	summaryOut?: PathBuilderLike
 	maxZoom: number
 }
 
@@ -432,6 +633,10 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 		? await readPublishedLayerCountries(options.dataRoot)
 		: { rooftopCountries: new Set<string>(), streetCountries: new Set<string>() }
 
+	const diagnostics = options.dataRoot
+		? await readDiagnosticCatalogSignals(options.dataRoot, register, layers.rooftopCountries)
+		: null
+
 	const properties = jurisdictionProperties({
 		exposure,
 		jurisdictions: register.jurisdictions,
@@ -442,6 +647,16 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 		supportTargets: deepestSupportTargets(),
 		rooftopCountries: layers.rooftopCountries,
 		streetCountries: layers.streetCountries,
+		...(diagnostics
+			? {
+					postcodeGrain: diagnostics.postcodeGrain,
+					poiCounts: diagnostics.poiCounts,
+					landmarkCounts: diagnostics.landmarkCounts,
+					localeFSTCountries: diagnostics.localeFSTCountries,
+					localScriptShare: diagnostics.localScriptShare,
+					dataBlockers: diagnostics.dataBlockers,
+				}
+			: {}),
 	})
 
 	const joined = jurisdictionFeatures(options.units, properties)
@@ -449,6 +664,11 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 
 	await makeDirectories(dirname(options.out))
 	await writeLocalJSONFile(createFeatureCollection(joined.features), geojsonPath)
+
+	if (options.summaryOut) {
+		await makeDirectories(dirname(options.summaryOut))
+		await writeLocalJSONFile(buildJurisdictionSummary(properties), options.summaryOut)
+	}
 
 	const hrtBin = await resolveHRTBinary(options.hrt)
 

@@ -16,12 +16,20 @@
 }
 
 .card {
-	max-width: 320px;
+	max-width: 340px;
 }
 
 .card h3 {
 	margin: 0 0 4px;
 	font-size: 1em;
+}
+
+.card h4 {
+	margin: 8px 0 3px;
+	padding-top: 6px;
+	border-top: 1px solid var(--ss-color-emphasis-300);
+	font-size: 0.92em;
+	color: var(--ss-color-content-secondary);
 }
 
 .card dl {
@@ -47,12 +55,24 @@
 .legend {
 	bottom: 32px;
 	left: 10px;
-	max-width: 260px;
+	max-width: 280px;
 }
 
 .legend h3 {
 	margin: 0 0 6px;
 	font-size: 1em;
+}
+
+.legendSection {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px solid var(--ss-color-emphasis-300);
+}
+
+.legendSection h4 {
+	margin: 0 0 4px;
+	font-size: 0.92em;
+	color: var(--ss-color-content-secondary);
 }
 
 .legend ul {
@@ -74,9 +94,70 @@
 	height: 14px;
 	flex: none;
 	border-radius: var(--ss-radius-global);
+	border: 1px solid rgba(28, 18, 44, 0.22);
+}
+
+.swatchStipple {
+	background-color: #efede8;
+	background-image: radial-gradient(rgba(28, 18, 44, 0.52) 1.4px, transparent 1.4px);
+	background-size: 5px 5px;
+}
+
+.swatchHatch {
+	background-color: #efede8;
+	background-image: repeating-linear-gradient(
+		-45deg,
+		rgba(24, 14, 38, 0.56) 0,
+		rgba(24, 14, 38, 0.56) 1.5px,
+		transparent 1.5px,
+		transparent 4.5px
+	);
+}
+
+.viewportFooter {
+	margin: 7px 0 0;
+	padding-top: 6px;
+	border-top: 1px solid var(--ss-color-emphasis-300);
+	font-weight: 600;
 }
 
 .note {
 	margin: 6px 0 0;
 	color: var(--ss-color-content-secondary);
+}
+
+.fallbackStrip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 10px;
+	margin-top: 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--ss-color-emphasis-300);
+	border-radius: var(--ss-radius-global);
+	background: var(--ss-color-emphasis-100);
+	font-size: var(--mw-font-size-caption);
+	color: var(--ss-color-content);
+}
+
+.fallbackText {
+	flex: 1 1 180px;
+	line-height: 1.35;
+}
+
+.fallbackButton {
+	padding: 3px 8px;
+	border: 1px solid var(--ss-color-emphasis-400);
+	border-radius: var(--ss-radius-global);
+	background: var(--ss-color-surface);
+	color: var(--ss-color-content);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.fallbackButton:hover {
+	background: var(--ss-color-emphasis-200);
 }

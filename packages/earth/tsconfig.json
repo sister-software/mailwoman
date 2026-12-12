@@ -6,9 +6,10 @@
 		"emitDeclarationOnly": false,
 		"rewriteRelativeImportExtensions": true,
 		"erasableSyntaxOnly": true,
+		"resolveJsonModule": true,
 		"types": ["vite/client", "vite-plugin-pwa/client"]
 	},
-	"include": ["./lib/**/*"],
+	"include": ["./lib/**/*", "./lib/panels/jurisdictions-summary.json"],
 	"exclude": [
 		"./out/**/*",
 		"./dist/**/*",
