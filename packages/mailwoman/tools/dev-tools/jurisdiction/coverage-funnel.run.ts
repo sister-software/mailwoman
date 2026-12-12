@@ -14,7 +14,7 @@
  */
 
 import { POSTAL_REGIMES } from "@mailwoman/codex/country/postal-regimes"
-import { SUPPORT_PROMISES } from "@mailwoman/codex/support"
+import { SUPPORT_TARGETS } from "@mailwoman/codex/support"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
@@ -130,7 +130,7 @@ const mixture = mixtureAuditPresent ? await readMixtureAudit(mixtureAuditPath, c
 
 const funnel = await readCoverageFunnel({
 	coverage: report.countries,
-	promisedCountries: [...new Set(SUPPORT_PROMISES.map((promise) => promise.country))],
+	targetedCountries: [...new Set(SUPPORT_TARGETS.map((target) => target.country))],
 	requiredCountries: releaseSpec.requirements.flatMap((requirement) =>
 		requirement.kind === "country" ? [requirement.country] : []
 	),

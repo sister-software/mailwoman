@@ -2,7 +2,7 @@
 title: Data and locales
 description: Geographic data bundles, parser models, and how to check your installation.
 role: reference
-source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/promises.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
 verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
 ---
 
@@ -38,7 +38,7 @@ Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `
 
 ## Supported countries and languages
 
-The [support reference](./support.mdx) lists what Mailwoman guarantees: each country, the language and script of the typed text, and the deepest component inside the guarantee. The list ships in `@mailwoman/codex/support`. The [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) keeps the dated evidence each country group recorded.
+The [support reference](./support.mdx) lists Mailwoman's support targets: each country, the language and script of the typed text, and the deepest component tested as a target. The list ships in `@mailwoman/codex/support`. The [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) keeps the dated evidence each country group recorded.
 
 See [coverage by jurisdiction](./coverage.mdx) for data holdings and [benchmarks](/evidence/benchmarks) for measured results.
 

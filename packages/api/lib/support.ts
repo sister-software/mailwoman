@@ -2,58 +2,57 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Matches a query to the support promise it falls inside, so a response can tell the caller
- *   whether Mailwoman guarantees the result and to what depth.
+ * Matches a query to the support target it falls inside, so a response can tell the caller
+ * which tested resolution depth Mailwoman maintains for that country and script.
  *
- *   A query falls inside a promise when its country is the promise's country
- *   and its letters are written in the promise's input script, with letters of
- *   the promise's embedded name scripts also accepted.
- *   The repository check `support-promises` selects each promise's gauntlet evidence with the same test.
+ * A query falls inside a target when its country matches the target's country
+ * and its letters are written in the target's input script or embedded name scripts.
+ * The repository check `support-targets` selects each target's gauntlet evidence with the same test.
  */
 
-import { type SupportPromise, supportPromisesFor, SUPPORT_DEPTHS } from "@mailwoman/codex/support"
+import { type SupportTarget, supportTargetsFor, SUPPORT_DEPTHS } from "@mailwoman/codex/support"
 import { isScriptCode, isWrittenInScript } from "@mailwoman/registry/iso15924/codes"
 import type { BCP47 } from "@mailwoman/registry/types"
 import { z } from "zod"
 
 /**
- * The script subtag of a promise's input tag, or `null` when the tag states none.
+ * The script subtag of a target's input tag, or `null` when the tag states none.
  *
- * The `support-promises` check holds every input tag canonical with an explicit
+ * The `support-targets` check holds every input tag canonical with an explicit
  * script subtag, so this reads the subtag directly.
- * That keeps the 8,276-row language table out of a bundle that reads promises.
+ * That keeps the 8,276-row language table out of a bundle that reads support targets.
  */
-export function promiseInputScript(promise: SupportPromise): BCP47.ScriptCode | null {
-	return promise.input.split("-").find(isScriptCode) ?? null
+export function targetInputScript(target: SupportTarget): BCP47.ScriptCode | null {
+	return target.input.split("-").find(isScriptCode) ?? null
 }
 
 /**
- * Whether `text` is written the way a promise covers: in its input script,
+ * Whether `text` is written the way a support target covers: in its input script,
  * with its embedded name scripts accepted.
  */
-export function textFitsPromise(text: string, promise: SupportPromise): boolean {
-	const script = promiseInputScript(promise)
+export function textFitsTarget(text: string, target: SupportTarget): boolean {
+	const script = targetInputScript(target)
 
 	if (!script) return false
 
-	return isWrittenInScript(text, script, promise.embeddedNameScripts as readonly BCP47.ScriptCode[])
+	return isWrittenInScript(text, script, target.embeddedNameScripts as readonly BCP47.ScriptCode[])
 }
 
 /**
- * The promise a query in `country` falls inside, or `null` when none covers it.
+ * The support target a query in `country` falls inside, or `null` when none covers it.
  *
- * A `null` country, such as a geocode that resolved no country, falls inside no promise.
+ * A `null` country, such as a geocode that resolved no country, falls inside no target.
  */
-export function supportPromiseFor(text: string, country: string | null): SupportPromise | null {
+export function supportTargetFor(text: string, country: string | null): SupportTarget | null {
 	if (!country) return null
 
-	return supportPromisesFor(country.toUpperCase()).find((promise) => textFitsPromise(text, promise)) ?? null
+	return supportTargetsFor(country.toUpperCase()).find((target) => textFitsTarget(text, target)) ?? null
 }
 
 /**
- * The support promise a response reports: the country, input and depth Mailwoman guarantees for the query.
+ * The support target a response reports: the country, input, and tested depth for the query.
  */
-export const SupportPromiseSchema = z
+export const SupportTargetSchema = z
 	.object({
 		country: z.string(),
 		input: z.string(),
@@ -61,25 +60,25 @@ export const SupportPromiseSchema = z
 		depth: z.enum(SUPPORT_DEPTHS),
 	})
 	.meta({
-		id: "SupportPromise",
+		id: "SupportTarget",
 		description:
-			"The support promise the query falls inside. Inside `depth`, a wrong or missing result is a bug; below it, components may come back unresolved.",
+			"The support target the query falls inside. Inside `depth`, Mailwoman tests resolution and treats misses as bugs; below it, deeper components may return unresolved. Informational only, subject to the license disclaimer rather than a warranty or SLA.",
 	})
 
-export type ReportedSupportPromise = z.infer<typeof SupportPromiseSchema>
+export type ReportedSupportTarget = z.infer<typeof SupportTargetSchema>
 
 /**
- * The support field a geocode response holds for a query in `country`: the matched promise, or `null`.
+ * The support field a geocode response holds for `country`: the matched support target, or `null`.
  */
-export function reportSupport(text: string, country: string | null): ReportedSupportPromise | null {
-	const promise = supportPromiseFor(text, country)
+export function reportSupport(text: string, country: string | null): ReportedSupportTarget | null {
+	const target = supportTargetFor(text, country)
 
-	if (!promise) return null
+	if (!target) return null
 
 	return {
-		country: promise.country,
-		input: promise.input,
-		embeddedNameScripts: [...promise.embeddedNameScripts],
-		depth: promise.depth,
+		country: target.country,
+		input: target.input,
+		embeddedNameScripts: [...target.embeddedNameScripts],
+		depth: target.depth,
 	}
 }

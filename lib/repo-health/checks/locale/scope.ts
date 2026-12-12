@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { SUPPORT_PROMISES } from "@mailwoman/codex/support"
+import { SUPPORT_TARGETS } from "@mailwoman/codex/support"
 import { readReleaseConfig, shippingLocales } from "@mailwoman/core/repo/release-config"
 import { readScopeConfig } from "@mailwoman/core/repo/scope-config"
 
@@ -18,19 +18,19 @@ export interface ShippingScope {
 	 */
 	shipping: ReadonlySet<string>
 	/**
-	 * Countries that hold a support promise.
+	 * Countries that hold a support target.
 	 */
-	promised: ReadonlySet<string>
+	targeted: ReadonlySet<string>
 	/**
-	 * `scope.config.json`'s `unpromisedShippingLocales`: country to reason.
+	 * `scope.config.json`'s `untargetedShippingLocales`: country to reason.
 	 */
-	unpromised: Readonly<Record<string, string>>
+	untargeted: Readonly<Record<string, string>>
 }
 
 /**
- * Compares the shipping countries with the promises and the stated reasons.
+ * Compares the shipping countries with the support targets and the stated reasons.
  *
- * Every shipping country holds a promise or a non-empty reason, and no reason outlives its cause.
+ * Every shipping country holds a support target or a non-empty reason, and no reason outlives its cause.
  */
 export function compareShippingScope(scope: ShippingScope): Diagnostic[] {
 	const diagnostics: Diagnostic[] = []
@@ -40,24 +40,24 @@ export function compareShippingScope(scope: ShippingScope): Diagnostic[] {
 	}
 
 	for (const country of [...scope.shipping].toSorted()) {
-		if (scope.promised.has(country) || scope.unpromised[country]) continue
+		if (scope.targeted.has(country) || scope.untargeted[country]) continue
 
 		error(
-			`${country} ships a weights package, holds no support promise, and has no entry in unpromisedShippingLocales saying why`
+			`${country} ships a weights package, holds no support target, and has no entry in untargetedShippingLocales saying why`
 		)
 	}
 
-	for (const [country, reason] of Object.entries(scope.unpromised)) {
+	for (const [country, reason] of Object.entries(scope.untargeted)) {
 		if (country.startsWith("$")) continue
 
 		if (!reason) {
 			error(
-				`unpromisedShippingLocales lists ${country} with an empty reason; an entry is a debt with a reason someone can read, not an exemption`
+				`untargetedShippingLocales lists ${country} with an empty reason; an entry is a debt with a reason someone can read, not an exemption`
 			)
-		} else if (scope.promised.has(country)) {
-			error(`unpromisedShippingLocales still lists ${country}, which now holds a support promise; remove the entry`)
+		} else if (scope.targeted.has(country)) {
+			error(`untargetedShippingLocales still lists ${country}, which now holds a support target; remove the entry`)
 		} else if (!scope.shipping.has(country)) {
-			error(`unpromisedShippingLocales lists ${country}, which no longer ships a weights package; remove the entry`)
+			error(`untargetedShippingLocales lists ${country}, which no longer ships a weights package; remove the entry`)
 		}
 	}
 
@@ -65,13 +65,13 @@ export function compareShippingScope(scope: ShippingScope): Diagnostic[] {
 }
 
 /**
- * Checks that every shipping locale's country holds a support promise
+ * Checks that every shipping locale's country holds a support target
  * or a stated reason in `scope.config.json`.
  */
 export const localeScopeCheck: RepoCheck = {
 	id: "locale-scope",
 	description:
-		"Every shipping locale's country holds a support promise or a stated reason in scope.config.json, and no reason is stale.",
+		"Every shipping locale's country holds a support target or a stated reason in scope.config.json, and no reason is stale.",
 	async run(context) {
 		const scope = await readScopeConfig(context.repoRoot)
 
@@ -83,8 +83,8 @@ export const localeScopeCheck: RepoCheck = {
 
 		return compareShippingScope({
 			shipping,
-			promised: new Set(SUPPORT_PROMISES.map((promise) => promise.country)),
-			unpromised: scope.unpromisedShippingLocales ?? {},
+			targeted: new Set(SUPPORT_TARGETS.map((target) => target.country)),
+			untargeted: scope.untargetedShippingLocales ?? {},
 		})
 	},
 }

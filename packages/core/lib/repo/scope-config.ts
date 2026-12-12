@@ -5,13 +5,13 @@
  *   Reads `scope.config.json`.
  *
  *   It lists the training config behind each shipped model and each shipping
- *   country that holds no support promise.
- *   The customer-facing claim is the promise list in `@mailwoman/codex/support`.
+ *   country that holds no support target.
+ *   The customer-facing declaration is the support target list in `@mailwoman/codex/support`.
  *
  *   Release requirements are registered in `packages/mailwoman/tools/eval-harness/release/specs/`.
  *
- *   The `repo-health` `locale-scope` check fails when a shipping country is
- *   neither promised nor listed here.
+ *   The `repo-health` `locale-scope` check fails when a shipping country has
+ *   neither a support target nor an entry here.
  */
 
 import type { PathBuilderLike } from "path-ts"
@@ -29,9 +29,9 @@ import { repoRootPathBuilder } from "#paths"
  */
 export interface ScopeConfig {
 	/**
-	 * Maps each shipping locale's country that holds no support promise to the reason.
+	 * Maps each shipping locale's country that holds no support target to the reason.
 	 */
-	unpromisedShippingLocales: Record<string, string>
+	untargetedShippingLocales: Record<string, string>
 	/**
 	 * Maps each weights-family ID to the training config that produced its shipped model.
 	 */

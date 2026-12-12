@@ -30,7 +30,7 @@ import { licenseRegisterCheck } from "#repo-health/checks/license-register"
 import { groupingCoverageCheck } from "#repo-health/checks/locale/grouping-coverage"
 import { layoutCitationsCheck } from "#repo-health/checks/locale/layout-citations"
 import { localeScopeCheck } from "#repo-health/checks/locale/scope"
-import { supportPromisesCheck } from "#repo-health/checks/locale/support-promises"
+import { supportTargetsCheck } from "#repo-health/checks/locale/support-targets"
 import { localeTablesCheck } from "#repo-health/checks/locale/tables"
 import { manifestTargetsCheck } from "#repo-health/checks/manifest-targets"
 import { moduleCohesionCheck } from "#repo-health/checks/module/cohesion"
@@ -82,7 +82,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	licenseRegisterCheck,
 	localeTablesCheck,
 	localeScopeCheck,
-	supportPromisesCheck,
+	supportTargetsCheck,
 	layoutCitationsCheck,
 	groupingCoverageCheck,
 	weightsFamilyCheck,

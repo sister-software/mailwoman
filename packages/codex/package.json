@@ -19,8 +19,8 @@
 		"!**/*.test.tsx",
 		"lib/us/street-suffix.json",
 		"out/us/street-suffix.json",
-		"lib/support/promises.json",
-		"out/support/promises.json"
+		"lib/support/targets.json",
+		"out/support/targets.json"
 	],
 	"type": "module",
 	"sideEffects": false,

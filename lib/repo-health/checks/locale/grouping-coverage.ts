@@ -4,7 +4,7 @@
 /**
  *   The `grouping-coverage` check: each member of each country grouping, and
  *   whether it holds a cited layout, training rows in its own address form,
- *   held-out evaluation coverage, gauntlet board rows and a support promise.
+ *   held-out evaluation coverage, gauntlet board rows and a support target.
  *
  *   The check reads `groupingCoverage` in `mailwoman/tools/coverage`, the function the coverage
  *   page (`docs/articles/reference/coverage.mdx`) is generated from, so the page and the check agree.
@@ -65,7 +65,7 @@ function memberLine(member: GroupingMemberCoverage): string {
 		`address-form rows ${member.cells.addressFormRows ? sum((h) => h.addressFormRows).toLocaleString() : "MISSING"}`,
 		`held out ${member.cells.heldOut ? `${sum((h) => h.heldOutAddresses.confirmation)} confirmation / ${sum((h) => h.heldOutAddresses.development)} development` : "MISSING"}`,
 		`board ${member.cells.board ? `${sum((h) => h.boardPassedRows)}/${sum((h) => h.boardRows)}` : "MISSING"}`,
-		`promise ${member.cells.promise ? member.holdings.map((h) => h.promise).join("+") : "MISSING"}`,
+		`support target ${member.cells.supportTarget ? member.holdings.map((h) => h.supportTarget).join("+") : "MISSING"}`,
 	]
 
 	return `${member.code}${via}: ${cells.join(", ")}`
@@ -88,7 +88,7 @@ function gapLines(grouping: GroupingCoverage): string[] {
 export const groupingCoverageCheck: RepoCheck = {
 	id: "grouping-coverage",
 	description:
-		"Every member of a G7, G20, IMF-advanced, OECD or EU tier holds a cited layout, address-form training rows, held-out evaluation coverage, board rows and a support promise, and a tier's missing cells never rise above its debt.",
+		"Every member of a G7, G20, IMF-advanced, OECD or EU tier holds a cited layout, address-form training rows, held-out evaluation coverage, board rows and a support target, and a tier's missing cells never rise above its debt.",
 	async run(context) {
 		const requirementsFile = relative(context.repoRoot, GROUPING_REQUIREMENTS_PATH)
 

@@ -8,7 +8,7 @@
  *
  * Each entry keeps verified primary citations from `LAYOUT_CITATIONS` and
  * `UPU_PAS_LAYOUT_RECORDS` alongside archived UPU S42 SAFD records (`S42_LAYOUT_RECORDS`).
- * Active rendering tables and support promises stay unchanged.
+ * Active rendering tables and support targets stay unchanged.
  */
 
 import { addr, numberFirstStreet, numberLastStreet, SLOTS } from "#address/layout"

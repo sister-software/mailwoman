@@ -1,20 +1,20 @@
 ---
 title: Supported languages and countries
-description: Find the most detailed result Mailwoman guarantees for a country, language and writing system.
+description: Find the deepest component Mailwoman tests as a support target for each country, language, and writing system.
 role: reference
-source-of-truth: packages/codex/lib/support/promises.json
+source-of-truth: packages/codex/lib/support/targets.json
 ---
 
 import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
 
 # Supported languages and countries
 
-The headings below show the most detailed result Mailwoman guarantees for each country and input language. A wrong parse or a missed result at that level is a bug. Below that level, Mailwoman leaves components unresolved rather than guessing.
+The headings below show the deepest component Mailwoman tests as a support target for each country and input language. Inside a target's depth, Mailwoman treats a wrong parse or missed result as an engineering bug. Below that depth, Mailwoman leaves components unresolved rather than guessing. These entries state engineering test targets rather than a warranty or service-level agreement, and remain subject to the license's as-is disclaimer.
 
-For example, Japanese text can identify a US city: `ニューヨーク` resolves to New York City. A street name in katakana, such as `ブロードウェイ`, can remain unresolved. English input in Latin script for the same country is covered down to an address point.
+For example, Japanese text can identify a US city: `ニューヨーク` resolves to New York City. A street name in katakana, such as `ブロードウェイ`, can remain unresolved. English input in Latin script for the same country is tested down to an address point.
 
 <SupportMatrix />
 
 ## The `support` field
 
-`POST /v1/geocode` and each geocoded row from `POST /v1/batch` return the matching `support` entry for the resolved country and input script. A `null` value means no entry covers that combination. The result can still be correct. `POST /v1/parse` returns parsed components without resolving a country, so its response omits `support`.
+`POST /v1/geocode` and each geocoded row from `POST /v1/batch` return the matching `support` entry for the resolved country and input script. A `null` value means no support target covers that combination. The result can still be correct. `POST /v1/parse` returns parsed components without resolving a country, so its response omits `support`.

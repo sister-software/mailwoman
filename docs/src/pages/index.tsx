@@ -185,7 +185,8 @@ function Coverage(): ReactNode {
 				Coverage by country
 			</Heading>
 			<p className={styles.sectionLead}>
-				Each row shows the deepest result Mailwoman guarantees for that country, input language, and script.
+				Each row shows the deepest result Mailwoman tests as a support target for that country, input language, and
+				script.
 			</p>
 			<CoverageTable />
 		</section>

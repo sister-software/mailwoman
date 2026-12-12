@@ -10,7 +10,7 @@ import { z } from "zod"
 import { MAX_ADDRESS_LENGTH } from "#input-limits"
 import { GeocoderUnavailableErrorSchema } from "#operations/errors"
 import { GeocodingTag } from "#operations/tags"
-import { SupportPromiseSchema } from "#support"
+import { SupportTargetSchema } from "#support"
 
 /**
  * The request body of {@link GeocodeBatchOperation}.
@@ -42,22 +42,22 @@ export const BatchRowErrorSchema = z
 export type BatchRowError = z.infer<typeof BatchRowErrorSchema>
 
 /**
- * One geocoded batch row, with the support promise its query falls inside.
+ * One geocoded batch row, with the support target its query falls inside.
  *
  * By default, `POST /v1/batch` excludes OpenStreetMap rooftop rows and strips
  * OpenStreetMap corroboration to prevent bulk extraction.
  */
 export const BatchGeocodeResultSchema = GeocodeResultSchema.extend({
 	/**
-	 * The support promise the row's query falls inside, or null when no promise covers it.
+	 * The support target the row's query falls inside, or null when no target covers it.
 	 */
-	support: Ref(SupportPromiseSchema).nullable(),
+	support: Ref(SupportTargetSchema).nullable(),
 	/**
 	 * Third-party attribution attached when an explicit non-default deployment
 	 * serves an attribution-required row.
 	 */
 	attribution: Ref(DataAttributionSchema).optional(),
-}).meta({ id: "BatchGeocodeResult", description: "One geocoded batch row, with the support promise it falls inside." })
+}).meta({ id: "BatchGeocodeResult", description: "One geocoded batch row, with the support target it falls inside." })
 
 /**
  * One batch row: a geocode result or the row's error.

@@ -9,14 +9,14 @@
  *   Each column reads its owner: the cited layout from `layoutCitationForCountry` in codex, the address-form
  *   rows and the board rows from {@linkcode censusCoverage}, held-out evaluation coverage from the manifests of
  *   the collections the newest release specification's development and confirmation roles score
- *   (`readRoleCollections`), and the support promise from `SUPPORT_PROMISES`.
+ *   (`readRoleCollections`), and the support target from `SUPPORT_TARGETS`.
  *   The tiers' requirements and their debt are the data in `grouping-requirements.json`.
  */
 
 import { layoutCitationForCountry } from "@mailwoman/codex/address/layouts"
 import { POSTAL_REGIMES } from "@mailwoman/codex/country/postal-regimes"
 import { countriesOfGrouping } from "@mailwoman/codex/country/sets"
-import { SUPPORT_DEPTHS, SUPPORT_PROMISES, type SupportDepth } from "@mailwoman/codex/support"
+import { SUPPORT_DEPTHS, SUPPORT_TARGETS, type SupportDepth } from "@mailwoman/codex/support"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { GROUPING_IDS, type GroupingID } from "@mailwoman/registry/artifacts/groupings/groupings"
@@ -49,9 +49,9 @@ export const GroupingCoverageColumn = {
 	 */
 	Board: "board",
 	/**
-	 * `promises.json` holds a support promise.
+	 * `targets.json` holds a support target.
 	 */
-	Promise: "promise",
+	SupportTarget: "supportTarget",
 } as const
 
 export type GroupingCoverageColumn = (typeof GroupingCoverageColumn)[keyof typeof GroupingCoverageColumn]
@@ -121,16 +121,16 @@ export async function readGroupingRequirements(): Promise<GroupingRequirements> 
 }
 
 /**
- * The deepest support promise per country, across every input language and script.
+ * The deepest support target per country, across every input language and script.
  */
-export function deepestSupportPromises(): Map<string, SupportDepth> {
+export function deepestSupportTargets(): Map<string, SupportDepth> {
 	const deepest = new Map<string, SupportDepth>()
 
-	for (const promise of SUPPORT_PROMISES) {
-		const earlier = deepest.get(promise.country)
+	for (const target of SUPPORT_TARGETS) {
+		const earlier = deepest.get(target.country)
 
-		if (!earlier || SUPPORT_DEPTHS.indexOf(promise.depth) < SUPPORT_DEPTHS.indexOf(earlier)) {
-			deepest.set(promise.country, promise.depth)
+		if (!earlier || SUPPORT_DEPTHS.indexOf(target.depth) < SUPPORT_DEPTHS.indexOf(earlier)) {
+			deepest.set(target.country, target.depth)
 		}
 	}
 
@@ -150,7 +150,7 @@ export interface JurisdictionHoldings {
 	heldOutAddresses: Record<EvaluationRole, number>
 	boardRows: number
 	boardPassedRows: number
-	promise: SupportDepth | null
+	supportTarget: SupportDepth | null
 }
 
 /**
@@ -213,7 +213,7 @@ export function jurisdictionHoldings(
 	code: string,
 	measured: ReadonlyMap<string, CountryCoverage>,
 	heldOut: RoleCollections,
-	promises: ReadonlyMap<string, SupportDepth>
+	targets: ReadonlyMap<string, SupportDepth>
 ): JurisdictionHoldings {
 	const coverage = measured.get(code) ?? null
 	const heldOutAddresses: Record<EvaluationRole, number> = { development: 0, confirmation: 0 }
@@ -222,7 +222,7 @@ export function jurisdictionHoldings(
 		heldOutAddresses[collection.role] += collection.addressRows[code] ?? 0
 	}
 
-	const promise = promises.get(code) ?? null
+	const supportTarget = targets.get(code) ?? null
 
 	return {
 		code,
@@ -231,13 +231,13 @@ export function jurisdictionHoldings(
 			addressFormRows: (coverage?.addressFormRows ?? 0) > 0,
 			heldOut: heldOutAddresses.development + heldOutAddresses.confirmation > 0,
 			board: (coverage?.boardRows ?? 0) > 0,
-			promise: promise != null,
+			supportTarget: supportTarget != null,
 		},
 		addressFormRows: coverage?.addressFormRows ?? 0,
 		heldOutAddresses,
 		boardRows: coverage?.boardRows ?? 0,
 		boardPassedRows: coverage?.boardPassedRows ?? 0,
-		promise,
+		supportTarget,
 	}
 }
 
@@ -247,7 +247,7 @@ export function jurisdictionHoldings(
 export function groupingCoverage(inputs: GroupingCoverageInputs): GroupingCoverage[] {
 	const { report, heldOut, requirements, at } = inputs
 	const measured = new Map(report.countries.map((country) => [country.country, country]))
-	const promises = deepestSupportPromises()
+	const targets = deepestSupportTargets()
 	const tiers = new Map(requirements.tiers.map((tier) => [tier.grouping, tier]))
 
 	return GROUPING_IDS.map((id): GroupingCoverage => {
@@ -269,7 +269,7 @@ export function groupingCoverage(inputs: GroupingCoverageInputs): GroupingCovera
 					? [code]
 					: (requirements.memberJurisdictions[code]?.jurisdictions ?? [])
 
-			const holdings = readAs.map((jurisdiction) => jurisdictionHoldings(jurisdiction, measured, heldOut, promises))
+			const holdings = readAs.map((jurisdiction) => jurisdictionHoldings(jurisdiction, measured, heldOut, targets))
 
 			const cells = holdings.length
 				? (Object.fromEntries(

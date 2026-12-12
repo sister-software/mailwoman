@@ -14,43 +14,43 @@ const messages = (scope: Parameters<typeof compareShippingScope>[0]): string[] =
 	compareShippingScope(scope).map((diagnostic) => diagnostic.message)
 
 describe("compareShippingScope", () => {
-	it("passes when every shipping country holds a promise", () => {
-		expect(messages({ shipping: new Set(["US", "FR"]), promised: new Set(["US", "FR"]), unpromised: {} })).toEqual([])
+	it("passes when every shipping country holds a support target", () => {
+		expect(messages({ shipping: new Set(["US", "FR"]), targeted: new Set(["US", "FR"]), untargeted: {} })).toEqual([])
 	})
 
-	it("reports a shipping country with neither a promise nor a reason", () => {
-		expect(messages({ shipping: new Set(["US", "CN"]), promised: new Set(["US"]), unpromised: {} })).toEqual([
-			"CN ships a weights package, holds no support promise, and has no entry in unpromisedShippingLocales saying why",
+	it("reports a shipping country with neither a support target nor a reason", () => {
+		expect(messages({ shipping: new Set(["US", "CN"]), targeted: new Set(["US"]), untargeted: {} })).toEqual([
+			"CN ships a weights package, holds no support target, and has no entry in untargetedShippingLocales saying why",
 		])
 	})
 
-	it("admits a shipping country without a promise when a reason is stated", () => {
+	it("admits a shipping country without a support target when a reason is stated", () => {
 		expect(
-			messages({ shipping: new Set(["US", "CN"]), promised: new Set(["US"]), unpromised: { CN: "no open source" } })
+			messages({ shipping: new Set(["US", "CN"]), targeted: new Set(["US"]), untargeted: { CN: "no open source" } })
 		).toEqual([])
 	})
 
-	it("reports a reason whose country now holds a promise", () => {
-		expect(messages({ shipping: new Set(["GB"]), promised: new Set(["GB"]), unpromised: { GB: "stale" } })).toEqual([
-			"unpromisedShippingLocales still lists GB, which now holds a support promise; remove the entry",
+	it("reports a reason whose country now holds a support target", () => {
+		expect(messages({ shipping: new Set(["GB"]), targeted: new Set(["GB"]), untargeted: { GB: "stale" } })).toEqual([
+			"untargetedShippingLocales still lists GB, which now holds a support target; remove the entry",
 		])
 	})
 
 	it("reports a reason whose country stopped shipping", () => {
-		expect(messages({ shipping: new Set(), promised: new Set(), unpromised: { NZ: "stale" } })).toEqual([
-			"unpromisedShippingLocales lists NZ, which no longer ships a weights package; remove the entry",
+		expect(messages({ shipping: new Set(), targeted: new Set(), untargeted: { NZ: "stale" } })).toEqual([
+			"untargetedShippingLocales lists NZ, which no longer ships a weights package; remove the entry",
 		])
 	})
 })
 
 describe("localeScopeCheck", () => {
 	/**
-	 * A tree that ships one locale in `ZZ`, a code no support promise can hold,
-	 * with `unpromised` as the reasons its scope config states.
+	 * A tree that ships one locale in `ZZ`, a code no support target can hold,
+	 * with `untargeted` as the reasons its scope config states.
 	 */
-	const scopeTree = (unpromised: Record<string, string>) => ({
+	const scopeTree = (untargeted: Record<string, string>) => ({
 		"release.config.json": { version: "1.0.0", locales: ["en-zz"] },
-		"scope.config.json": { unpromisedShippingLocales: unpromised },
+		"scope.config.json": { untargetedShippingLocales: untargeted },
 	})
 
 	it("reports a shipping country the scope config gives no reason for", async () => {
