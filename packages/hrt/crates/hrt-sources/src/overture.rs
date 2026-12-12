@@ -359,6 +359,8 @@ fn read_batch(
 		};
 		let parsed = parse_wkb(wkb)
 			.map_err(|error| io::Error::other(format!("{} row {row}: {}", opened.path.display(), error.0)))?;
+		let geometry = lon_lat_to_world(&parsed);
+		drop(parsed);
 		let mut tags = Vec::with_capacity(opened.hive.len() + tag_columns.len());
 		tags.extend(opened.hive.iter().cloned());
 		for (name, column) in &tag_columns {
@@ -382,7 +384,7 @@ fn read_batch(
 			id: first_id + row as i64,
 			layer: opened.layer.clone(),
 			tags: Tags(tags),
-			geometry: lon_lat_to_world(&parsed),
+			geometry,
 		});
 	}
 	Ok(())
@@ -448,7 +450,7 @@ pub fn read(root: &Path, bounds: Option<[f64; 4]>, each: impl Fn(Record) + Sync)
 				ParquetRecordBatchReaderBuilder::new_with_metadata(File::open(&opened.path)?, opened.metadata.clone())
 					.with_row_groups(vec![unit.row_group])
 					.with_projection(mask)
-					.with_batch_size(8192)
+					.with_batch_size(512)
 					.build()
 					.map_err(parquet_error)?;
 			let mut first_id = unit.first_id;
