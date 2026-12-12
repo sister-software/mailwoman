@@ -419,7 +419,9 @@ fn process_extra_source(
 					record.geometry,
 					&empty_nodes,
 				);
-				emitter.emit(&profile.process(&feature));
+				let emitted = profile.process(&feature);
+				drop(feature);
+				emitter.emit(&emitted);
 				progress.tick();
 			})?;
 		}

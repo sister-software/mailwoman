@@ -437,7 +437,11 @@ const SINGLE_THREAD_SOLVER: Solver = Solver {
 	multithreading: None,
 };
 
-fn overlay_shapes_safe(geometries: &[&Geom], min_area_grid: usize) -> Result<Geom, ()> {
+/// Maximum vertex count for GEOS fallback inside [`snap_polygon_integer`], avoiding multi-minute `buffer(0)` stalls
+/// and multi-gigabyte C++ heap growth on million-vertex WorldCover tiles.
+const MAX_GEOS_FALLBACK_POINTS: usize = 100_000;
+
+fn overlay_shapes_safe(geometries: &[&Geom], fill_rule: FillRule, min_area_grid: usize) -> Result<Geom, ()> {
 	let total_points: usize = geometries.iter().map(|geom| geom.num_points()).sum();
 	if total_points < 4 {
 		return Ok(Geom::empty());
@@ -449,7 +453,7 @@ fn overlay_shapes_safe(geometries: &[&Geom], min_area_grid: usize) -> Result<Geo
 		}
 		shapes_to_geom(overlay.overlay_with_min_area_and_solver(
 			OverlayRule::Subject,
-			FillRule::Positive,
+			fill_rule,
 			min_area_grid,
 			SINGLE_THREAD_SOLVER,
 		))
@@ -462,12 +466,20 @@ fn overlay_shapes_safe(geometries: &[&Geom], min_area_grid: usize) -> Result<Geo
 /// Resolves self-touching tile borders, degenerate spikes, and touching holes in one integer pass and returns valid
 /// polygons with clockwise shells and counter-clockwise holes (y pointing up), matching [`snap_and_fix_polygon`].
 /// Uses `FillRule::Positive` so holes pushed outside a shell by simplification are dropped rather than turned into
-/// inverted contours, and falls back to GEOS [`snap_and_fix_polygon`] if `i_overlay` panics on a degenerate tile.
+/// inverted contours, retrying with `FillRule::EvenOdd` and then GEOS [`snap_and_fix_polygon`] (for bounded-size
+/// tiles) if `i_overlay` panics on a degenerate tile.
 pub fn snap_polygon_integer(geom: &Geom, counts: &mut SnapCounts) -> Result<Geom, SnapError> {
-	match overlay_shapes_safe(&[geom], 0) {
-		Ok(snapped) => Ok(snapped),
-		Err(()) => snap_and_fix_polygon(geom, counts),
+	if let Ok(snapped) = overlay_shapes_safe(&[geom], FillRule::Positive, 0) {
+		return Ok(snapped);
 	}
+	if let Ok(snapped) = overlay_shapes_safe(&[geom], FillRule::EvenOdd, 0) {
+		return Ok(snapped);
+	}
+	if geom.num_points() <= MAX_GEOS_FALLBACK_POINTS {
+		return snap_and_fix_polygon(geom, counts);
+	}
+	let naive = transform(geom, &|seq: &Seq, _outer: bool| transform_ring(round_ring(seq)));
+	Ok(fix_orientation(&naive))
 }
 
 /// Unions tile-pixel polygons on the 4096-unit integer grid, dropping rings smaller than `min_area_px`
@@ -481,8 +493,15 @@ pub fn union_polygons_integer(geometries: &[Geom], min_area_px: f64) -> Geom {
 		0
 	};
 	let refs: Vec<&Geom> = geometries.iter().collect();
-	if let Ok(unioned) = overlay_shapes_safe(&refs, min_area_grid) {
+	if let Ok(unioned) = overlay_shapes_safe(&refs, FillRule::Positive, min_area_grid) {
 		return unioned;
+	}
+	if let Ok(unioned) = overlay_shapes_safe(&refs, FillRule::EvenOdd, min_area_grid) {
+		return unioned;
+	}
+	let total_points: usize = geometries.iter().map(Geom::num_points).sum();
+	if total_points > MAX_GEOS_FALLBACK_POINTS {
+		return build_geometry(geometries.to_vec());
 	}
 	let geos_fallback = || -> geos::GResult<Geom> {
 		let converted: Vec<Geometry> = geometries.iter().map(to_geos).collect::<geos::GResult<_>>()?;
