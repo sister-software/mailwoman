@@ -748,3 +748,150 @@ pub fn build_scoped_from_stream(
 	std::fs::rename(&tmp_path, output)?;
 	Ok(report)
 }
+
+/// Minimal pass-through profile for builders that emit [`Emitted`] features directly (such as `hrt coverage` and
+/// `hrt geojson`).
+struct DirectProfile {
+	layers: Vec<&'static str>,
+	max_zoom: u8,
+	metadata: String,
+}
+
+impl Profile for DirectProfile {
+	fn layers(&self) -> &[&'static str] {
+		&self.layers
+	}
+
+	fn max_zoom(&self) -> u8 {
+		self.max_zoom
+	}
+
+	fn process(&self, _source: &hrt_osm::SourceFeature<'_>) -> Vec<Emitted> {
+		Vec::new()
+	}
+
+	fn metadata(&self) -> String {
+		self.metadata.clone()
+	}
+}
+
+/// Builds a PMTiles v3 archive atomically from a parallel producer of [`Emitted`] features, reusing the Hilbert sorter
+/// and parallel tile encoder without OpenStreetMap pass 1/pass 2 overhead.
+#[allow(clippy::too_many_arguments)]
+pub fn build_from_emitted(
+	feed: impl FnOnce(&(dyn Fn(&[Emitted]) + Sync)) -> io::Result<()>,
+	bounds: Option<[f64; 4]>,
+	output: &Path,
+	scratch: &Path,
+	layer_names: &[&'static str],
+	max_zoom: u8,
+	metadata_json: &str,
+	pipeline_options: PipelineOptions,
+) -> io::Result<BuildReport> {
+	let profile = DirectProfile {
+		layers: layer_names.to_vec(),
+		max_zoom,
+		metadata: metadata_json.to_owned(),
+	};
+	let progress = Progress::start();
+	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
+	let threads = rayon::current_num_threads();
+	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
+	let render_counts = Mutex::new(RenderCounts::default());
+	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
+	let config = render_config(max_zoom, bounds);
+	let emitter = Emitter {
+		writers: &writers,
+		threads,
+		config,
+		scope: None,
+		render_counts: &render_counts,
+		failure: &failure,
+	};
+
+	progress.stage("render features", "features");
+	let on_emitted = |emitted: &[Emitted]| {
+		emitter.emit(emitted);
+		progress.add(emitted.len() as u64);
+	};
+	feed(&on_emitted)?;
+
+	progress.stage("sort: flushing chunks", "");
+	for writer in writers {
+		writer.into_inner().unwrap().finish()?;
+	}
+	if let Some(error) = failure.into_inner().unwrap() {
+		return Err(error);
+	}
+
+	let mut report = BuildReport {
+		pass2: None,
+		render: render_counts.into_inner().unwrap(),
+		records: sorter.records(),
+		..BuildReport::default()
+	};
+	let mut options = WriterOptions {
+		zoom_range: Some((0, max_zoom)),
+		..WriterOptions::default()
+	};
+	if let Some(bounds) = bounds {
+		options.bounds = bounds;
+	}
+	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
+	let window = (threads * 1024) as u64;
+	let times = ZoomTimes::new();
+	progress.stage("merge and encode", "tiles");
+	let mut tiles = Tiles::new(sorter.merge()?);
+	type Encoded = (u64, io::Result<Option<Vec<u8>>>);
+	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
+	rayon::in_place_scope(|scope_pool| -> io::Result<()> {
+		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
+		let (mut handed_out, mut written) = (0u64, 0u64);
+		let mut exhausted = false;
+		loop {
+			while !exhausted && handed_out - written < window {
+				let Some(tile) = tiles.next() else {
+					exhausted = true;
+					break;
+				};
+				let tile = tile?;
+				let (sequence, sender, times, profile_ref, gzip_level) =
+					(handed_out, sender.clone(), &times, &profile, pipeline_options.gzip_level);
+				handed_out += 1;
+				scope_pool.spawn(move |_| {
+					let body = encode(&tile.entries, profile_ref, times)
+						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
+					let _ = sender.send((sequence, (tile.tile_id, body)));
+				});
+			}
+			if written == handed_out {
+				break;
+			}
+			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
+			pending.insert(sequence, encoded);
+			while let Some((tile_id, body)) = pending.remove(&written) {
+				if let Some(body) = body? {
+					archive.add_tile(tile_id, &body)?;
+					report.tiles += 1;
+				}
+				written += 1;
+				progress.add(1);
+			}
+		}
+		Ok(())
+	})?;
+
+	let parent = output.parent().unwrap_or_else(|| Path::new("."));
+	std::fs::create_dir_all(parent)?;
+	let tmp_path = parent.join(format!(
+		".{}.build-{}.tmp",
+		output.file_name().and_then(|s| s.to_str()).unwrap_or("tile"),
+		std::process::id()
+	));
+	let mut out = BufWriter::new(File::create(&tmp_path)?);
+	report.archive = Some(archive.finish(metadata_json.as_bytes(), &mut out)?);
+	out.flush()?;
+	drop(out);
+	std::fs::rename(&tmp_path, output)?;
+	Ok(report)
+}

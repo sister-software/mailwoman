@@ -69,7 +69,9 @@ mod building_tiles;
 mod cells;
 mod clock;
 mod commercial_cmd;
+mod coverage_cmd;
 mod extract_cmd;
+mod geojson_cmd;
 mod inspect;
 mod merge_probe;
 mod nature_profile;
@@ -181,6 +183,12 @@ fn usage() -> ExitCode {
 		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>] [coarse=12,13|13|12|none]"
 	);
 	eprintln!("       hrt overlay <export dir> <output.pmtiles> [max-zoom=<zoom>] [bounds=<w,s,e,n>] [postcodes-only]");
+	eprintln!(
+		"       hrt coverage <output.pmtiles> [data-root=<dir>] [fine-res=9] [halo-res=7] [rollup=7,5] [domain-res=6] [max-zoom=12] [no-streets] [no-interp] [no-postcode]"
+	);
+	eprintln!(
+		"       hrt geojson <input.geojson> <output.pmtiles> layer=<name> [max-zoom=<z>] [name=<title>] [attribution=<text>]"
+	);
 	eprintln!("       hrt pgf-probe <pgf-encoding.zip> <names.txt> <out.tsv>");
 	eprintln!("       hrt render-dump <input.osm.pbf>");
 	eprintln!("       hrt clock <a.pmtiles> <b.pmtiles> [max details]");
@@ -200,6 +208,8 @@ fn usage() -> ExitCode {
 fn main() -> ExitCode {
 	let args: Vec<String> = std::env::args().skip(1).collect();
 	match args.first().map(String::as_str) {
+		Some("coverage") if args.len() >= 2 => coverage_cmd::run(&args[1..]),
+		Some("geojson") if args.len() >= 3 => geojson_cmd::run(&args[1..]),
 		Some("extract") if args.len() >= 3 => extract_cmd::run(&args[1..]),
 		Some("render-test") if args.len() == 3 => build(&args[1], None, &[], &args[2], &parity_profile::ParityProfile),
 		Some("merge-probe") if args.len() == 6 => {
