@@ -70,15 +70,19 @@ export interface CoverageBuildOptions {
 	 */
 	candidateDB?: string | null
 	/**
-	 * Optional explicit path to `admin-global-priority-importance-*.db` supplying settlement salience.
+	 * Optional path to `admin-global-priority-importance-*.db` for fallback salience.
 	 */
 	importanceDB?: string | null
+	/**
+	 * Optional explicit path to the EU JRC GHSL `GHS_SMOD` GeoTIFF supplying global 1 km settlement classes.
+	 */
+	ghslSMOD?: string | null
 	/**
 	 * Coverage a postcode cell contributes (<= 1) toward clearing a salience hole.
 	 */
 	postcodeCeiling: number
 	/**
-	 * Minimum place importance (in [0, 1]) flagged as settled in the global holes layer.
+	 * Minimum place importance (in [0, 1]) flagged as settled in the fallback holes layer.
 	 */
 	salienceFloor: number
 	/**
@@ -87,6 +91,10 @@ export interface CoverageBuildOptions {
 	 */
 	tileMaxZoom: number
 	out: string
+	/**
+	 * Optional split ceiling PMTiles path (`maxzoom: 9`, admin polygons + disjoint GHSL settlement cells).
+	 */
+	ceilingOut?: string | null
 	/**
 	 * Explicit path to the `hrt` binary, defaulting to `<repo>/target/release/hrt`
 	 * when built or `hrt` on PATH.
@@ -98,6 +106,7 @@ export type CoverageProgress = (stage: string, message: string) => void
 
 export interface CoverageBuildResult {
 	out: string
+	ceilingOut: string | null
 	pointDBs: number
 	streetDBs: number
 	admin0Polygons: number
@@ -109,10 +118,14 @@ export interface CoverageBuildResult {
 	features: number
 	tiles: number
 	pmtilesBytes: number
+	ceilingFeatures: number
+	ceilingTiles: number
+	ceilingBytes: number
 }
 
 interface HRTCoverageJSON {
 	out: string
+	ceiling_out?: string | null
 	point_dbs: number
 	street_dbs: number
 	admin0_polygons: number
@@ -124,6 +137,9 @@ interface HRTCoverageJSON {
 	features: number
 	tiles: number
 	bytes: number
+	ceiling_features?: number
+	ceiling_tiles?: number
+	ceiling_bytes?: number
 }
 
 /**
@@ -151,6 +167,10 @@ export async function buildCoverageTiles(
 
 	await makeDirectories(dirname(opts.out))
 
+	if (opts.ceilingOut) {
+		await makeDirectories(dirname(opts.ceilingOut))
+	}
+
 	const args = [
 		"coverage",
 		opts.out,
@@ -166,6 +186,10 @@ export async function buildCoverageTiles(
 		`postcode-ceiling=${opts.postcodeCeiling}`,
 		`salience-floor=${opts.salienceFloor}`,
 	]
+
+	if (opts.ceilingOut) {
+		args.push(`ceiling-out=${opts.ceilingOut}`)
+	}
 
 	if (opts.rollup.length) {
 		args.push(`rollup=${opts.rollup.join(",")}`)
@@ -187,11 +211,15 @@ export async function buildCoverageTiles(
 		args.push(`candidate=${opts.candidateDB}`)
 	}
 
+	if (opts.ghslSMOD) {
+		args.push(`ghsl=${opts.ghslSMOD}`)
+	}
+
 	if (opts.importanceDB) {
 		args.push(`importance=${opts.importanceDB}`)
 	}
 
-	onProgress("hrt", `${hrtBin} coverage → ${opts.out}`)
+	onProgress("hrt", opts.ceilingOut ? `${hrtBin} coverage → ${opts.ceilingOut} + ${opts.out}` : `${hrtBin} coverage → ${opts.out}`)
 
 	const run = await runProcess(hrtBin, args, { reject: false })
 
@@ -212,6 +240,7 @@ export async function buildCoverageTiles(
 
 	return {
 		out: parsed.out,
+		ceilingOut: parsed.ceiling_out ?? null,
 		pointDBs: parsed.point_dbs,
 		streetDBs: parsed.street_dbs,
 		admin0Polygons: parsed.admin0_polygons,
@@ -223,5 +252,8 @@ export async function buildCoverageTiles(
 		features: parsed.features,
 		tiles: parsed.tiles,
 		pmtilesBytes: parsed.bytes,
+		ceilingFeatures: parsed.ceiling_features ?? 0,
+		ceilingTiles: parsed.ceiling_tiles ?? 0,
+		ceilingBytes: parsed.ceiling_bytes ?? 0,
 	}
 }

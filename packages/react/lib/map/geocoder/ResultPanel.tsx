@@ -37,6 +37,10 @@ export interface ResultPanelProps {
 	 * Host-injected no-resolve diagnostic, rendered when no place resolved.
 	 */
 	failure?: (result: ParseResult) => ReactNode
+	/**
+	 * Host-injected fallback diagnostic rendered inside `ResolvedPlace` on coarser hits.
+	 */
+	fallbackDiagnostic?: (place: ResolvedPlaceView, result: ParseResult) => ReactNode
 }
 
 /**
@@ -51,6 +55,7 @@ export function ResultPanel({
 	onOpenTarget,
 	extras,
 	failure,
+	fallbackDiagnostic,
 }: ResultPanelProps): ReactNode {
 	return (
 		<div className="mw-result">
@@ -78,7 +83,12 @@ export function ResultPanel({
 
 			{selectedCandidate ? (
 				<>
-					<ResolvedPlace place={selectedCandidate} ancestors={ancestors} onOpenTarget={onOpenTarget} />
+					<ResolvedPlace
+						place={selectedCandidate}
+						ancestors={ancestors}
+						onOpenTarget={onOpenTarget}
+						fallbackNote={fallbackDiagnostic?.(selectedCandidate, result)}
+					/>
 					{result.candidates.length > 1 ? (
 						<CandidatePicker
 							candidates={result.candidates}

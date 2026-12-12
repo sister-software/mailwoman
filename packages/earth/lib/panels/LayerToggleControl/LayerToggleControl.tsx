@@ -31,9 +31,9 @@ interface ToggleState extends LayerToggleDeclaration {
 	layerIDs: string[]
 	visible: boolean
 	/**
-	 * Overlay ID when this switch belongs to an unmounted deferred overlay `<Source>`.
+	 * Unmounted deferred overlay `<Source>` IDs mapped to the layer IDs this switch owns in each overlay.
 	 */
-	deferredOverlayID?: string
+	deferredOverlays?: Map<string, string[]>
 }
 
 interface GroupState {
@@ -149,11 +149,14 @@ function readGroups(
 				...toggle,
 				layerIDs: [],
 				visible: false,
-				deferredOverlayID: overlay.id,
 			}
 
 			state.layerIDs.push(layer.id)
-			state.deferredOverlayID ??= overlay.id
+			state.deferredOverlays ??= new Map<string, string[]>()
+			const owned = state.deferredOverlays.get(overlay.id) ?? []
+
+			owned.push(layer.id)
+			state.deferredOverlays.set(overlay.id, owned)
 			toggles.set(toggle.key, state)
 		}
 	}
@@ -221,8 +224,23 @@ function applyToggle(
 		}
 	}
 
-	if (toggle.deferredOverlayID) {
-		onActivateOverlay?.(toggle.deferredOverlayID, toggle.layerIDs)
+	if (toggle.deferredOverlays?.size) {
+		const deferredLayerSet = new Set<string>()
+
+		for (const [overlayID, layerIDs] of toggle.deferredOverlays) {
+			onActivateOverlay?.(overlayID, layerIDs)
+
+			for (const id of layerIDs) {
+				deferredLayerSet.add(id)
+			}
+		}
+
+		const mountedLayerIDs = toggle.layerIDs.filter((id) => !deferredLayerSet.has(id))
+
+		if (mountedLayerIDs.length) {
+			setVisibility(map, mountedLayerIDs, true)
+		}
+
 		setVisibility(map, toggle.replaces ?? [], false)
 
 		return

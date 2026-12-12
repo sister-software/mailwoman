@@ -2,17 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `<MapControls>` — the map controls injected into the geocoder via `GeocoderPanels.mapControls`
- *   (rendered as `<MapCanvas>` children, inside the react-map-gl `<Map>` context):
- *   the {@link JurisdictionInspector}'s legend and hover card, and in developer mode
- *   the bottom-right feature-inspector {@link DebugControl}.
- *   Both are fed the underlying maplibre map handle.
+ * Map controls injected into the geocoder via `GeocoderPanels.mapControls`.
  *
- *   `?no-3d` leaves out the deck.gl scene, so the geocoder's browser tests run without the 3D overlay.
+ * Mounts {@link CoverageDiagnosticInspector} and, in developer mode, {@link DebugControl}.
  *
- *   The layer control isn't here.
- *   It reaches the chrome's top column through `GeocoderPanels.layers`, where the layout
- *   puts it under the example chips. a MapLibre corner control cannot sit in that column.
+ * `?no-3d` omits the deck.gl scene so browser tests run without the 3D overlay.
+ * The layer panel mounts through `GeocoderPanels.layers` in the top column instead.
  */
 
 import { UnderseaTileSetID } from "@mailwoman/cartographer/base/undersea"
@@ -33,8 +28,7 @@ import { Crosswalks } from "../scene/Crosswalks.tsx"
 import { Trees3D } from "../scene/Trees3D.tsx"
 import { VectorBuildings } from "../scene/VectorBuildings.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
-import { CoverageInspector } from "./CoverageInspector.tsx"
-import { JurisdictionInspector } from "./JurisdictionInspector.tsx"
+import { CoverageDiagnosticInspector } from "./CoverageDiagnosticInspector.tsx"
 import { DebugControl } from "./MapDebug.tsx"
 
 /**
@@ -53,7 +47,11 @@ const Scene3D = lazy(async () => {
  * Mounts the jurisdiction legend and hover card on the surrounding `<Map>`,
  * and the feature-inspector control in developer mode.
  */
-export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean }> = ({ devMode, runtimeReady }) => {
+export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; diagnosticRequest?: number }> = ({
+	devMode,
+	runtimeReady,
+	diagnosticRequest = 0,
+}) => {
 	// The controls need the raw maplibre map handle.
 	// `useMap().current` is set once the map instance exists.
 	// Track it in state so the controls re-render (and run their effects) when the map becomes ready.
@@ -120,8 +118,7 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean }> 
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />
 			<CameraPermalink />
-			<CoverageInspector map={map} />
-			<JurisdictionInspector map={map} />
+			<CoverageDiagnosticInspector map={map} diagnosticRequest={diagnosticRequest} />
 			{devMode ? <DebugControl map={map} /> : null}
 		</>
 	)
