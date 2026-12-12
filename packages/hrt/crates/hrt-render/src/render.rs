@@ -9,7 +9,9 @@ use crate::commands::{encode_fill, encode_geometry, VectorGeometry};
 use crate::geom::{Geom, GeometryType, Xy};
 use crate::groups::{extract_groups, reassemble_lines, reassemble_points, reassemble_polygons};
 use crate::simplify::douglas_peucker;
-use crate::snap::{fix_polygon, reverse, snap_and_fix_polygon, snap_polygon_integer, SnapCounts};
+use crate::snap::{
+	fix_polygon, reverse, snap_and_fix_polygon, snap_polygon_integer, SnapCounts, MAX_GEOS_FALLBACK_POINTS,
+};
 use crate::tiled::{slice_into_tiles, slice_points, TileExtents, Tiled};
 
 /// The highest zoom Planetiler renders.
@@ -264,9 +266,14 @@ impl<'a> Renderer<'a> {
 		let sliced = match slice_into_tiles(&extract_groups(geom, min_size), buffer, area, zoom, extents) {
 			Ok(sliced) => sliced,
 			Err(_) => {
-				let retried = fix_polygon(geom).ok().and_then(|fixed| {
-					slice_into_tiles(&extract_groups(&fixed, min_size), buffer, area, zoom, extents).ok()
-				});
+				let allow_geos = !self.config.integer_polygon_snap || geom.num_points() <= MAX_GEOS_FALLBACK_POINTS;
+				let retried = if allow_geos {
+					fix_polygon(geom).ok().and_then(|fixed| {
+						slice_into_tiles(&extract_groups(&fixed, min_size), buffer, area, zoom, extents).ok()
+					})
+				} else {
+					None
+				};
 				match retried {
 					Some(sliced) => sliced,
 					None => {
