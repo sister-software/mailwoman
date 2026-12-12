@@ -284,7 +284,9 @@ impl<'a> Renderer<'a> {
 		for (&(x, y), groups) in &sliced.tiles {
 			let (geom, scale) = if polygon {
 				let snapped = if self.config.integer_polygon_snap {
-					reassemble_polygons(groups).ok().map(|geom| snap_polygon_integer(&geom))
+					reassemble_polygons(groups)
+						.ok()
+						.and_then(|geom| snap_polygon_integer(&geom, &mut self.counts.snap).ok())
 				} else {
 					reassemble_polygons(groups)
 						.ok()

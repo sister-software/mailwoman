@@ -52,9 +52,9 @@ jobs:
 
       - name: Build release hrt binary
         run: |
-          cargo build --release --locked -p hrt-cli --bin hrt
+          cargo build --profile hrt --locked -p hrt-cli --bin hrt
           mkdir -p dist-hrt
-          cp target/release/hrt "dist-hrt/${{ matrix.binary_name }}"
+          cp target/hrt/hrt "dist-hrt/${{ matrix.binary_name }}"
           chmod +x "dist-hrt/${{ matrix.binary_name }}"
           (cd dist-hrt && sha256sum "${{ matrix.binary_name }}" > "${{ matrix.binary_name }}.sha256")
           ls -lh dist-hrt

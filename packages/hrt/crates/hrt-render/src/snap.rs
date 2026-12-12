@@ -11,11 +11,14 @@
 //! invalid, then reduced to the grid with GEOS's precision reducer, which keeps the result valid. GEOS ports the JTS
 //! classes Planetiler calls for these steps.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
 use geos::{CoordSeq, Geom as _, Geometry, GeometryTypes, MakeValidMethod, MakeValidParams, Precision};
 use i_float::int::point::IntPoint;
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay::{Overlay, ShapeType};
 use i_overlay::core::overlay_rule::OverlayRule;
+use i_overlay::core::solver::{Precision as OverlayPrecision, Solver, Strategy};
 
 use crate::geom::{build_geometry, is_ccw, java_round, ring_signed_area, Geom, Line, Polygon, Seq};
 
@@ -428,42 +431,73 @@ fn shapes_to_geom(shapes: Vec<Vec<Vec<IntPoint>>>) -> Geom {
 	}
 }
 
+const SINGLE_THREAD_SOLVER: Solver = Solver {
+	strategy: Strategy::Auto,
+	precision: OverlayPrecision::Auto,
+	multithreading: None,
+};
+
+fn overlay_shapes_safe(geometries: &[&Geom], min_area_grid: usize) -> Result<Geom, ()> {
+	let total_points: usize = geometries.iter().map(|geom| geom.num_points()).sum();
+	if total_points < 4 {
+		return Ok(Geom::empty());
+	}
+	catch_unwind(AssertUnwindSafe(|| {
+		let mut overlay = Overlay::new(total_points);
+		for geom in geometries {
+			add_geom_to_overlay(&mut overlay, geom);
+		}
+		shapes_to_geom(overlay.overlay_with_min_area_and_solver(
+			OverlayRule::Subject,
+			FillRule::Positive,
+			min_area_grid,
+			SINGLE_THREAD_SOLVER,
+		))
+	}))
+	.map_err(|_| ())
+}
+
 /// Snaps a tile's polygon, in tile pixels, to the 4096-unit integer grid using a pure-Rust integer sweep-line overlay.
 ///
 /// Resolves self-touching tile borders, degenerate spikes, and touching holes in one integer pass and returns valid
 /// polygons with clockwise shells and counter-clockwise holes (y pointing up), matching [`snap_and_fix_polygon`].
-pub fn snap_polygon_integer(geom: &Geom) -> Geom {
-	let total_points = geom.num_points();
-	if total_points < 4 {
-		return Geom::empty();
+/// Uses `FillRule::Positive` so holes pushed outside a shell by simplification are dropped rather than turned into
+/// inverted contours, and falls back to GEOS [`snap_and_fix_polygon`] if `i_overlay` panics on a degenerate tile.
+pub fn snap_polygon_integer(geom: &Geom, counts: &mut SnapCounts) -> Result<Geom, SnapError> {
+	match overlay_shapes_safe(&[geom], 0) {
+		Ok(snapped) => Ok(snapped),
+		Err(()) => snap_and_fix_polygon(geom, counts),
 	}
-	let mut overlay = Overlay::new(total_points);
-	add_geom_to_overlay(&mut overlay, geom);
-	shapes_to_geom(overlay.overlay(OverlayRule::Subject, FillRule::NonZero))
 }
 
 /// Unions tile-pixel polygons on the 4096-unit integer grid, dropping rings smaller than `min_area_px`
 /// square pixels, and returns valid polygons with clockwise shells and counter-clockwise holes (y pointing up).
+///
+/// Falls back to GEOS `unary_union` and [`snap_and_fix_polygon`] if `i_overlay` panics on a degenerate cluster.
 pub fn union_polygons_integer(geometries: &[Geom], min_area_px: f64) -> Geom {
-	let total_points: usize = geometries.iter().map(Geom::num_points).sum();
-	if total_points < 4 {
-		return Geom::empty();
-	}
-	let mut overlay = Overlay::new(total_points);
-	for geom in geometries {
-		add_geom_to_overlay(&mut overlay, geom);
-	}
 	let min_area_grid = if min_area_px > 0.0 {
 		(min_area_px * TILE_SCALE * TILE_SCALE).floor() as usize
 	} else {
 		0
 	};
-	shapes_to_geom(overlay.overlay_with_min_area_and_solver(
-		OverlayRule::Subject,
-		FillRule::NonZero,
-		min_area_grid,
-		Default::default(),
-	))
+	let refs: Vec<&Geom> = geometries.iter().collect();
+	if let Ok(unioned) = overlay_shapes_safe(&refs, min_area_grid) {
+		return unioned;
+	}
+	let geos_fallback = || -> geos::GResult<Geom> {
+		let converted: Vec<Geometry> = geometries.iter().map(to_geos).collect::<geos::GResult<_>>()?;
+		let collection = Geometry::create_geometry_collection(converted)?;
+		let union = match collection.unary_union() {
+			Ok(union) => union,
+			Err(_) => collection.make_valid()?.unary_union()?,
+		};
+		from_geos(&union)
+	};
+	let mut counts = SnapCounts::default();
+	match geos_fallback() {
+		Ok(merged) => snap_and_fix_polygon(&merged, &mut counts).unwrap_or(merged),
+		Err(_) => build_geometry(geometries.to_vec()),
+	}
 }
 
 #[cfg(test)]
@@ -503,11 +537,12 @@ mod tests {
 
 	#[test]
 	fn integer_snap_fixes_orientation_holes_and_self_intersections() {
+		let mut counts = SnapCounts::default();
 		let poly_with_hole = Geom::Polygon(Polygon {
 			shell: vec![[0.01, 0.01], [20.02, 0.01], [20.02, 20.03], [0.01, 20.03], [0.01, 0.01]],
 			holes: vec![vec![[5.0, 5.0], [5.0, 15.0], [15.0, 15.0], [15.0, 5.0], [5.0, 5.0]]],
 		});
-		let Geom::Polygon(snapped) = snap_polygon_integer(&poly_with_hole) else {
+		let Geom::Polygon(snapped) = snap_polygon_integer(&poly_with_hole, &mut counts).unwrap() else {
 			panic!("expected a polygon");
 		};
 		assert!(!is_ccw(&snapped.shell));
@@ -519,8 +554,22 @@ mod tests {
 			shell: vec![[0.0, 0.0], [10.0, 10.0], [10.0, 0.0], [0.0, 10.0], [0.0, 0.0]],
 			holes: vec![],
 		});
-		let fixed = snap_polygon_integer(&bow_tie);
+		let fixed = snap_polygon_integer(&bow_tie, &mut counts).unwrap();
 		assert!(!fixed.is_empty());
 		assert!(is_valid(&fixed).unwrap());
+
+		// A hole shifted outside its shell by simplification must be dropped rather than panicking ShapeBinder.
+		let stray_hole = Geom::Polygon(Polygon {
+			shell: vec![[0.0, 0.0], [0.0, 20.0], [20.0, 20.0], [20.0, 0.0], [0.0, 0.0]],
+			holes: vec![
+				vec![[5.0, 5.0], [15.0, 5.0], [15.0, 15.0], [5.0, 15.0], [5.0, 5.0]],
+				vec![[30.0, 5.0], [40.0, 5.0], [40.0, 15.0], [30.0, 15.0], [30.0, 5.0]],
+			],
+		});
+		let Geom::Polygon(cleaned) = snap_polygon_integer(&stray_hole, &mut counts).unwrap() else {
+			panic!("expected single polygon with stray outside hole dropped");
+		};
+		assert_eq!(cleaned.holes.len(), 1);
+		assert!((Geom::Polygon(cleaned).area() - 300.0).abs() < 1.0);
 	}
 }
