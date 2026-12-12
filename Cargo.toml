@@ -61,3 +61,12 @@ opt-level = 3
 lto = false
 codegen-units = 16
 panic = "unwind"
+
+# The profile `hrt` cloud and release binaries are built with: speed (`opt-level = 3`) and unwinding panics so
+# per-tile geometry fallbacks can recover from third-party overlay panics instead of aborting a planet build.
+[profile.hrt]
+inherits = "release"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
