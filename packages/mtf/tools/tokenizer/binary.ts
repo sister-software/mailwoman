@@ -11,8 +11,9 @@
  *   A binary also builds without an addon toolchain, a per-platform artifact or ABI matching against Node.
  *   Cargo builds it on first use under the `tools` profile.
  *
- *   `spm_train` is built from the google/sentencepiece tag the runtime and the Python wheel were
- *   built from, with the CMake recipe of `packages/sentencepiece-wasm/build.sh` minus emscripten.
+ *   `spm_train` is built from the google/sentencepiece tag that the runtime uses.
+ *   It follows `sentencepiece-wasm.run.ts` without Emscripten.
+ *
  *   The checkout and build live under the cache root, outside the repository.
  */
 

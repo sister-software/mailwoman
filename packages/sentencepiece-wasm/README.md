@@ -84,11 +84,10 @@ dedicated SentencePiece checkout because the script checks out its pinned tag.
 Then run from the repository root:
 
 ```sh
-bash packages/sentencepiece-wasm/build.sh
+node packages/mailwoman/tools/dev-tools/build/sentencepiece-wasm.run.ts
 ```
 
-`SENTENCEPIECE_SRC` overrides the checkout location. Its default is
-`$HOME/tools/sentencepiece`. The script regenerates `sentencepiece.mjs` and
+`--src <dir>` overrides the checkout location (default `$MAILWOMAN_CACHE_ROOT/sentencepiece`). The tool regenerates `sentencepiece.mjs` and
 `sentencepiece.wasm` from [`binding.cpp`](binding.cpp). Keep the declaration
 file and the training tokenizer compatible with any binding or version change.
 The upstream license is preserved in [`LICENSE.sentencepiece`](LICENSE.sentencepiece).

@@ -8,7 +8,7 @@
 		"erasableSyntaxOnly": true
 	},
 	"include": ["./lib/**/*"],
-	"exclude": ["./out/**/*", "./**/*.test.ts", "./test/**/*", "./scripts/**/*"],
+	"exclude": ["./out/**/*", "./**/*.test.ts", "./test/**/*"],
 	"references": [
 		{
 			"path": "../core"
