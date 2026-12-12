@@ -18,7 +18,7 @@
 		{ "country": "PL", "input": "pl-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "PT", "input": "pt-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "SE", "input": "sv-Latn", "embeddedNameScripts": [], "depth": "locality" },
-		{ "country": "NO", "input": "nb-Latn", "embeddedNameScripts": [], "depth": "locality" },
+		{ "country": "NO", "input": "nb-Latn", "embeddedNameScripts": [], "depth": "address-point" },
 		{ "country": "UY", "input": "es-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "JP", "input": "ja-Jpan", "embeddedNameScripts": [], "depth": "postcode" }
 	]
