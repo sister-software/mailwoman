@@ -255,6 +255,13 @@ impl Builder {
 		self
 	}
 
+	/// Sets the minimum size at every zoom, including the rendering maximum zoom.
+	pub fn set_min_pixel_size_at_all_zooms(&mut self, pixels: f64) -> &mut Self {
+		self.min_pixel_size = pixels;
+		self.min_pixel_size_at_max_zoom = pixels;
+		self
+	}
+
 	/// `setMinPixelSizeOverrides(ZoomFunction.maxZoom(max_zoom, pixels))`: below the render maximum zoom, zooms at or
 	/// under `max_zoom` use `pixels` and the others keep [`Builder::set_min_pixel_size`]'s value.
 	pub fn set_min_pixel_size_overrides(&mut self, max_zoom: u8, pixels: f64) -> &mut Self {

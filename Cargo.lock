@@ -1197,6 +1197,8 @@ version = "0.1.0"
 dependencies = [
  "geo-types",
  "geos",
+ "i_float",
+ "i_overlay",
  "robust",
  "rstar",
 ]

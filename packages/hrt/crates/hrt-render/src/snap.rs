@@ -12,8 +12,12 @@
 //! classes Planetiler calls for these steps.
 
 use geos::{CoordSeq, Geom as _, Geometry, GeometryTypes, MakeValidMethod, MakeValidParams, Precision};
+use i_float::int::point::IntPoint;
+use i_overlay::core::fill_rule::FillRule;
+use i_overlay::core::overlay::{Overlay, ShapeType};
+use i_overlay::core::overlay_rule::OverlayRule;
 
-use crate::geom::{build_geometry, is_ccw, java_round, Geom, Line, Polygon, Seq};
+use crate::geom::{build_geometry, is_ccw, java_round, ring_signed_area, Geom, Line, Polygon, Seq};
 
 /// The grid scale of a tile: 4096 units over 256 pixels.
 const TILE_SCALE: f64 = 4096.0 / 256.0;
@@ -344,6 +348,124 @@ pub fn snap_and_fix_polygon(geom: &Geom, counts: &mut SnapCounts) -> Result<Geom
 	repair().map_err(|second| SnapError(format!("{error}; {second}")))
 }
 
+fn push_ring_to_overlay(overlay: &mut Overlay, seq: &Seq, want_cw: bool) {
+	if seq.len() < 4 {
+		return;
+	}
+	let points = if seq.first() == seq.last() {
+		&seq[..seq.len() - 1]
+	} else {
+		&seq[..]
+	};
+	if points.len() < 3 {
+		return;
+	}
+	let is_cw = ring_signed_area(seq) > 0.0;
+	let to_int = |&[x, y]: &crate::geom::Xy| IntPoint {
+		x: java_round(x * TILE_SCALE) as i32,
+		y: java_round(y * TILE_SCALE) as i32,
+	};
+	if is_cw == want_cw {
+		overlay.add_path_iter(points.iter().map(to_int), ShapeType::Subject);
+	} else {
+		overlay.add_path_iter(points.iter().rev().map(to_int), ShapeType::Subject);
+	}
+}
+
+fn add_geom_to_overlay(overlay: &mut Overlay, geom: &Geom) {
+	match geom {
+		Geom::Polygon(polygon) => {
+			push_ring_to_overlay(overlay, &polygon.shell, true);
+			for hole in &polygon.holes {
+				push_ring_to_overlay(overlay, hole, false);
+			}
+		}
+		Geom::MultiPolygon(polygons) => {
+			for polygon in polygons {
+				push_ring_to_overlay(overlay, &polygon.shell, true);
+				for hole in &polygon.holes {
+					push_ring_to_overlay(overlay, hole, false);
+				}
+			}
+		}
+		Geom::Collection(parts) => {
+			for part in parts {
+				add_geom_to_overlay(overlay, part);
+			}
+		}
+		_ => {}
+	}
+}
+
+fn shapes_to_geom(shapes: Vec<Vec<Vec<IntPoint>>>) -> Geom {
+	let to_seq = |contour: &[IntPoint]| -> Option<Seq> {
+		if contour.len() < 3 {
+			return None;
+		}
+		let mut seq = Vec::with_capacity(contour.len() + 1);
+		for pt in contour {
+			seq.push([f64::from(pt.x) / TILE_SCALE, f64::from(pt.y) / TILE_SCALE]);
+		}
+		seq.push(seq[0]);
+		Some(seq)
+	};
+
+	let mut polygons = Vec::with_capacity(shapes.len());
+	for shape in shapes {
+		let Some((outer, inner)) = shape.split_first() else {
+			continue;
+		};
+		let Some(shell) = to_seq(outer) else {
+			continue;
+		};
+		let holes = inner.iter().filter_map(|ring| to_seq(ring)).collect();
+		polygons.push(Polygon { shell, holes });
+	}
+	match polygons.len() {
+		0 => Geom::empty(),
+		1 => Geom::Polygon(polygons.pop().unwrap()),
+		_ => Geom::MultiPolygon(polygons),
+	}
+}
+
+/// Snaps a tile's polygon, in tile pixels, to the 4096-unit integer grid using a pure-Rust integer sweep-line overlay.
+///
+/// Resolves self-touching tile borders, degenerate spikes, and touching holes in one integer pass and returns valid
+/// polygons with clockwise shells and counter-clockwise holes (y pointing up), matching [`snap_and_fix_polygon`].
+pub fn snap_polygon_integer(geom: &Geom) -> Geom {
+	let total_points = geom.num_points();
+	if total_points < 4 {
+		return Geom::empty();
+	}
+	let mut overlay = Overlay::new(total_points);
+	add_geom_to_overlay(&mut overlay, geom);
+	shapes_to_geom(overlay.overlay(OverlayRule::Subject, FillRule::NonZero))
+}
+
+/// Unions tile-pixel polygons on the 4096-unit integer grid, dropping rings smaller than `min_area_px`
+/// square pixels, and returns valid polygons with clockwise shells and counter-clockwise holes (y pointing up).
+pub fn union_polygons_integer(geometries: &[Geom], min_area_px: f64) -> Geom {
+	let total_points: usize = geometries.iter().map(Geom::num_points).sum();
+	if total_points < 4 {
+		return Geom::empty();
+	}
+	let mut overlay = Overlay::new(total_points);
+	for geom in geometries {
+		add_geom_to_overlay(&mut overlay, geom);
+	}
+	let min_area_grid = if min_area_px > 0.0 {
+		(min_area_px * TILE_SCALE * TILE_SCALE).floor() as usize
+	} else {
+		0
+	};
+	shapes_to_geom(overlay.overlay_with_min_area_and_solver(
+		OverlayRule::Subject,
+		FillRule::NonZero,
+		min_area_grid,
+		Default::default(),
+	))
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -376,6 +498,29 @@ mod tests {
 		let fixed = snap_and_fix_polygon(&bow_tie, &mut counts).unwrap();
 		assert_eq!(counts.reduced, 1);
 		assert_eq!(counts.fix_input, 1);
+		assert!(is_valid(&fixed).unwrap());
+	}
+
+	#[test]
+	fn integer_snap_fixes_orientation_holes_and_self_intersections() {
+		let poly_with_hole = Geom::Polygon(Polygon {
+			shell: vec![[0.01, 0.01], [20.02, 0.01], [20.02, 20.03], [0.01, 20.03], [0.01, 0.01]],
+			holes: vec![vec![[5.0, 5.0], [5.0, 15.0], [15.0, 15.0], [15.0, 5.0], [5.0, 5.0]]],
+		});
+		let Geom::Polygon(snapped) = snap_polygon_integer(&poly_with_hole) else {
+			panic!("expected a polygon");
+		};
+		assert!(!is_ccw(&snapped.shell));
+		assert_eq!(snapped.holes.len(), 1);
+		assert!(is_ccw(&snapped.holes[0]));
+		assert!(is_valid(&Geom::Polygon(snapped)).unwrap());
+
+		let bow_tie = Geom::Polygon(Polygon {
+			shell: vec![[0.0, 0.0], [10.0, 10.0], [10.0, 0.0], [0.0, 10.0], [0.0, 0.0]],
+			holes: vec![],
+		});
+		let fixed = snap_polygon_integer(&bow_tie);
+		assert!(!fixed.is_empty());
 		assert!(is_valid(&fixed).unwrap());
 	}
 }

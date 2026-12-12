@@ -32,8 +32,9 @@
 //!   `<out-dir>/commercial-areas.parquet`, and writes enriched building footprints with graph-colored
 //!   `commercial_tint` into `<out-dir>/theme=buildings/`.
 //! - `hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<daylight.gpkg>] [ne=<gpkg>]
-//!   [osm=<input.osm.pbf>] [bounds=<west,south,east,north>]` builds a standalone `nature.pmtiles` archive holding
-//!   `landcover` (z0–z15) and `trees` (z15), updated independently from human-development basemap layers.
+//!   [osm=<input.osm.pbf>] [layer=<name>[,<name>]] [max-zoom=<zoom>] [bounds=<west,south,east,north>]
+//!   [chunk-mb=<n>] [gzip-level=<0..9>]` builds a standalone `nature.pmtiles` archive holding `landcover` (z0–z15) and
+//!   `trees` (z15), updated independently from human-development basemap layers.
 //! - `hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]`
 //!   detects individual tree crown peaks from a 1 m canopy-height GeoTIFF into `pm:treetops` GeoParquet.
 //! - `hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>] [min-pixels=<n>]
@@ -170,7 +171,7 @@ fn usage() -> ExitCode {
 		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
 	eprintln!(
-		"       hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [bounds=<w,s,e,n>]"
+		"       hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [layer=<name>[,<name>]] [max-zoom=<zoom>] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
 	eprintln!(
 		"       hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]"
@@ -352,12 +353,51 @@ fn main() -> ExitCode {
 			let mut bounds = None;
 			let mut osm = "-".to_owned();
 			let mut extra = Vec::new();
+			let mut profile = nature_profile::NatureProfile::default();
+			let mut pipeline_options = pipeline::PipelineOptions::default();
 			for option in &args[2..] {
 				if let Some(text) = option.strip_prefix("bounds=") {
 					match parse_bounds(text) {
 						Some(parsed) => bounds = Some(parsed),
 						None => {
 							eprintln!("bounds must be west,south,east,north degrees, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("max-zoom=") {
+					match text.parse::<u8>() {
+						Ok(zoom) if zoom <= basemap_profile::MAX_ZOOM => profile.max_zoom = zoom,
+						_ => {
+							eprintln!("max-zoom must be 0 to {}, but was {text}", basemap_profile::MAX_ZOOM);
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(names) = option.strip_prefix("layer=") {
+					profile.include_landcover = false;
+					profile.include_trees = false;
+					for name in names.split(',') {
+						match name {
+							"landcover" => profile.include_landcover = true,
+							"trees" => profile.include_trees = true,
+							_ => {
+								eprintln!("nature layers are landcover, trees, but was {name}");
+								return ExitCode::FAILURE;
+							}
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("chunk-mb=") {
+					match text.parse::<usize>() {
+						Ok(mb) if mb >= 1 => pipeline_options.sort_chunk_bytes = mb << 20,
+						_ => {
+							eprintln!("chunk-mb must be an integer >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("gzip-level=") {
+					match text.parse::<u32>() {
+						Ok(level) if level <= 9 => pipeline_options.gzip_level = level,
+						_ => {
+							eprintln!("gzip-level must be an integer 0 to 9, but was {text}");
 							return ExitCode::FAILURE;
 						}
 					}
@@ -391,7 +431,7 @@ fn main() -> ExitCode {
 					return usage();
 				}
 			}
-			build(&osm, bounds, &extra, &args[1], &nature_profile::NatureProfile)
+			build_with_options(&osm, bounds, &extra, &args[1], &profile, pipeline_options)
 		}
 		Some("nature-extract") if args.len() >= 4 => {
 			let mode = args[1].as_str();

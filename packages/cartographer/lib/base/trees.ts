@@ -3,7 +3,7 @@
 
 import type { LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanNatureTileSetID } from "#base/theme"
+import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanNatureTileSetID, MailwomanTreesTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -20,7 +20,7 @@ export const TreePalette = {
 const TreeLayerID = LayerID.bind(null, MailwomanBaseTileSetID)
 
 /**
- * High-resolution landcover polygons (ESA WorldCover 10 m, zooms 8 to 15).
+ * High-resolution landcover polygons (ESA WorldCover 10 m, zooms 8 to 13, overzoomed through z22).
  *
  * Reads the `landcover` source layer of a standalone `nature.pmtiles` archive
  * or a basemap built with `worldcover=`.
@@ -64,7 +64,7 @@ export const NatureLandcoverLayer: LayerSpecification = {
 }
 
 /**
- * Trees from the `trees` source layer of a standalone `nature.pmtiles` archive or basemap build.
+ * Trees from a standalone `trees.pmtiles`, a combined `nature.pmtiles`, or a basemap build.
  *
  * Each tree is a trunk and a crown polygon with `min_height` and `height` in meters.
  * The tiles show them at z15, and the map overzooms them above that.
@@ -75,7 +75,7 @@ export const TreeLayers: LayerSpecification[] = [
 	{
 		id: TreeLayerID("tree-trunks"),
 		type: "fill-extrusion",
-		source: MailwomanNatureTileSetID,
+		source: MailwomanTreesTileSetID,
 		"source-layer": "trees",
 		minzoom: 16,
 		filter: ["==", ["get", "kind"], "trunk"],
@@ -89,7 +89,7 @@ export const TreeLayers: LayerSpecification[] = [
 	{
 		id: TreeLayerID("tree-crowns"),
 		type: "fill-extrusion",
-		source: MailwomanNatureTileSetID,
+		source: MailwomanTreesTileSetID,
 		"source-layer": "trees",
 		minzoom: 15,
 		filter: ["==", ["get", "kind"], "crown"],

@@ -18,9 +18,10 @@ use geos::{BufferParams, Geom as _, Geometry, JoinStyle};
 use hrt_e::Value;
 use hrt_render::commands::{encode_geometry, VectorGeometry};
 use hrt_render::geom::{
-	build_geometry, is_ccw, java_round, ring_signed_area, Geom, GeometryType, Line, Polygon, Seq, Xy,
+	build_geometry, cluster_overlapping_boxes, is_ccw, java_round, ring_signed_area, Geom, GeometryType, Line, Polygon,
+	Seq, Xy,
 };
-use hrt_render::snap::{from_geos, reverse, snap_and_fix_polygon, to_geos, SnapCounts};
+use hrt_render::snap::{from_geos, reverse, snap_and_fix_polygon, to_geos, union_polygons_integer, SnapCounts};
 
 use crate::line_merger::{merge_lines, LineMergerSettings};
 use crate::TileFeature;
@@ -627,6 +628,48 @@ pub fn merge_nearby_polygons(
 	result
 }
 
+/// Unions touching or overlapping same-attribute polygons on the integer tile grid without GEOS proximity buffering,
+/// dropping outer polygons and holes whose area does not exceed `min_area` square pixels.
+///
+/// Polygons whose bounding boxes are disjoint from all other polygons in the same attribute group pass straight
+/// through without entering the sweep-line overlay.
+pub fn merge_touching_polygons(features: Vec<TileFeature>, min_area: f64, min_hole_area: f64) -> Vec<TileFeature> {
+	let mut result = Vec::new();
+	let groups = group_by_attributes(features, GeometryType::Polygon, &mut result);
+	for group in groups {
+		let first = &group[0];
+		let geometries: Vec<Geom> = group.iter().map(|feature| decode(&feature.geometry)).collect();
+		let mut polygons: Vec<Polygon> = Vec::new();
+		if geometries.len() == 1 {
+			extract_polygons(&geometries[0], &mut polygons, min_area, min_hole_area);
+		} else {
+			for cluster in cluster_overlapping_boxes(&geometries) {
+				if cluster.len() == 1 {
+					extract_polygons(&geometries[cluster[0]], &mut polygons, min_area, min_hole_area);
+				} else {
+					let subset: Vec<Geom> = cluster.into_iter().map(|index| geometries[index].clone()).collect();
+					let unioned = union_polygons_integer(&subset, min_area);
+					if !unioned.is_empty() {
+						extract_polygons(&reverse(&unioned), &mut polygons, min_area, min_hole_area);
+					}
+				}
+			}
+		}
+		if polygons.is_empty() {
+			continue;
+		}
+		let polygons = sort_by_hilbert(polygons, |polygon| Geom::Polygon(polygon.clone()));
+		let geom = if polygons.len() == 1 {
+			Geom::Polygon(polygons.into_iter().next().unwrap())
+		} else {
+			Geom::MultiPolygon(polygons)
+		};
+		let id = if group.len() > 1 { merged_id(first.id) } else { first.id };
+		result.push(with_geometry(first, id, &geom));
+	}
+	result
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -758,5 +801,33 @@ mod tests {
 		let apart = merge_nearby_polygons(vec![square(10.0), square(30.25)], 1.0, 1.0, 0.5, 0.0625, &mut counts);
 		assert_eq!(apart.len(), 1);
 		assert!(matches!(decode(&apart[0].geometry), Geom::MultiPolygon(ref parts) if parts.len() == 2));
+	}
+
+	#[test]
+	fn touching_polygons_union_while_disjoint_polygons_pass_through() {
+		// MVT polygon features arrive from the renderer with CCW shells (y pointing up, i.e. CW in screen space).
+		let square = |x0: f64| TileFeature {
+			id: 15,
+			geometry: encode_geometry(
+				&Geom::Polygon(Polygon {
+					shell: vec![[x0, 10.0], [x0 + 20.0, 10.0], [x0 + 20.0, 30.0], [x0, 30.0], [x0, 10.0]],
+					holes: vec![],
+				}),
+				0,
+			),
+			attributes: vec![("kind".into(), Value::String("forest".into()))],
+		};
+		let merged = merge_touching_polygons(vec![square(10.0), square(30.0), square(80.0)], 1.0, 1.0);
+		assert_eq!(merged.len(), 1);
+		assert_eq!(merged[0].id, 10);
+		let Geom::MultiPolygon(parts) = decode(&merged[0].geometry) else {
+			panic!("expected multipolygon with unioned pair plus disjoint square");
+		};
+		assert_eq!(parts.len(), 2);
+		assert!(parts.iter().all(|p| is_ccw(&p.shell)));
+		let mut areas: Vec<f64> = parts.iter().map(|p| ring_signed_area(&p.shell).abs()).collect();
+		areas.sort_by(f64::total_cmp);
+		assert!((areas[0] - 400.0).abs() < 1.0);
+		assert!((areas[1] - 800.0).abs() < 1.0);
 	}
 }

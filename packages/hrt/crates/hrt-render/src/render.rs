@@ -9,7 +9,7 @@ use crate::commands::{encode_fill, encode_geometry, VectorGeometry};
 use crate::geom::{Geom, GeometryType, Xy};
 use crate::groups::{extract_groups, reassemble_lines, reassemble_points, reassemble_polygons};
 use crate::simplify::douglas_peucker;
-use crate::snap::{fix_polygon, reverse, snap_and_fix_polygon, SnapCounts};
+use crate::snap::{fix_polygon, reverse, snap_and_fix_polygon, snap_polygon_integer, SnapCounts};
 use crate::tiled::{slice_into_tiles, slice_points, TileExtents, Tiled};
 
 /// The highest zoom Planetiler renders.
@@ -77,6 +77,9 @@ pub struct RenderConfig {
 	pub max_zoom: u8,
 	/// The build's bounds in world coordinates, `[min x, min y, max x, max y]`; tiles outside them are not emitted.
 	pub world_bounds: [f64; 4],
+	/// When true, snaps clipped polygons to the 4096-unit integer grid via the pure-Rust sweep-line overlay instead
+	/// of GEOS `buffer(0)` + `set_precision`.
+	pub integer_polygon_snap: bool,
 }
 
 impl RenderConfig {
@@ -85,6 +88,7 @@ impl RenderConfig {
 		RenderConfig {
 			max_zoom,
 			world_bounds: [0.0, 0.0, 1.0, 1.0],
+			integer_polygon_snap: false,
 		}
 	}
 
@@ -156,10 +160,16 @@ impl<'a> Renderer<'a> {
 		} else {
 			-1.0
 		};
+		let poly_envelope_area = if geometry.is_polygonal() {
+			geometry.envelope().map(|[x0, y0, x1, y1]| (x1 - x0) * (y1 - y0))
+		} else {
+			None
+		};
 		for zoom in (feature.min_zoom..=feature.max_zoom).rev() {
 			let scale = f64::from(1u32 << zoom);
 			let settings = feature.zooms[zoom as usize];
 			let min_size = settings.min_pixel_size;
+			let mut min_world_area = 0.0;
 			if min_size > 0.0 {
 				if geometry.is_puntal() {
 					let source_pixels = feature.source_size * f64::from(256u32 << zoom);
@@ -168,9 +178,22 @@ impl<'a> Renderer<'a> {
 					}
 				} else if simple_line_length >= 0.0 && simple_line_length * scale * 256.0 < min_size {
 					continue;
+				} else if let Some(env_area) = poly_envelope_area {
+					let min_tile_area = (min_size / 256.0) * (min_size / 256.0);
+					min_world_area = (min_tile_area / (scale * scale)) * (1.0 - 1e-9);
+					if env_area < min_world_area {
+						continue;
+					}
 				}
 			}
-			let mut geom = geometry.scaled(scale);
+			let mut geom = if min_world_area > 0.0 {
+				geometry.scaled_pruning_rings(scale, min_world_area)
+			} else {
+				geometry.scaled(scale)
+			};
+			if geom.is_empty() {
+				continue;
+			}
 			if !geom.is_puntal() {
 				geom = douglas_peucker(&geom, settings.pixel_tolerance / 256.0);
 			}
@@ -260,9 +283,13 @@ impl<'a> Renderer<'a> {
 		let polygon = feature.geometry_type() == GeometryType::Polygon;
 		for (&(x, y), groups) in &sliced.tiles {
 			let (geom, scale) = if polygon {
-				let snapped = reassemble_polygons(groups)
-					.ok()
-					.and_then(|geom| snap_and_fix_polygon(&geom, &mut self.counts.snap).ok());
+				let snapped = if self.config.integer_polygon_snap {
+					reassemble_polygons(groups).ok().map(|geom| snap_polygon_integer(&geom))
+				} else {
+					reassemble_polygons(groups)
+						.ok()
+						.and_then(|geom| snap_and_fix_polygon(&geom, &mut self.counts.snap).ok())
+				};
 				match snapped {
 					Some(geom) => (reverse(&geom), 0),
 					None => {

@@ -225,6 +225,7 @@ pub fn render_config(max_zoom: u8, bounds: Option<[f64; 4]>) -> RenderConfig {
 		Some([west, south, east, north]) => RenderConfig {
 			max_zoom,
 			world_bounds: [world_x(west), world_y(north), world_x(east), world_y(south)],
+			integer_polygon_snap: false,
 		},
 	}
 }
@@ -282,13 +283,17 @@ impl TileScope {
 	}
 }
 
+struct ThreadWriter<'s> {
+	writer: hrt_sort::ChunkWriter<'s>,
+	counts: RenderCounts,
+}
+
 /// Renders a profile's features into the per-thread sort writers.
 struct Emitter<'a, 's> {
-	writers: &'a [Mutex<hrt_sort::ChunkWriter<'s>>],
+	writers: &'a [Mutex<ThreadWriter<'s>>],
 	threads: usize,
 	config: RenderConfig,
 	scope: Option<TileScope>,
-	render_counts: &'a Mutex<RenderCounts>,
 	failure: &'a Mutex<Option<io::Error>>,
 }
 
@@ -298,7 +303,8 @@ impl Emitter<'_, '_> {
 			return;
 		}
 		let slot = rayon::current_thread_index().map_or(self.threads, |index| index.min(self.threads));
-		let mut writer = self.writers[slot].lock().unwrap();
+		let mut guard = self.writers[slot].lock().unwrap();
+		let ThreadWriter { writer, counts } = &mut *guard;
 		let mut bytes = Vec::new();
 		for emitted in emitted {
 			if let Some(scope) = self.scope {
@@ -348,8 +354,7 @@ impl Emitter<'_, '_> {
 			} else {
 				renderer.render(&emitted.feature);
 			}
-			let counts = renderer.counts;
-			self.render_counts.lock().unwrap().add(&counts);
+			counts.add(&renderer.counts);
 		}
 	}
 }
@@ -477,7 +482,7 @@ pub fn build_with_observer_and_options(
 	on_osm_feature: &(impl Fn(&hrt_osm::SourceFeature<'_>) + Sync),
 ) -> io::Result<BuildReport> {
 	let progress = Progress::start();
-	let state = match input {
+	let mut state = match input {
 		Some(input) => {
 			progress.stage("pass 1: relations and node locations", "");
 			Some(pass1(input, |relation| profile.keep_relation(relation))?)
@@ -488,28 +493,34 @@ pub fn build_with_observer_and_options(
 	// and deletes finished ZSTD-1 chunk files progressively during merge.
 	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
 	let threads = rayon::current_num_threads();
-	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
-	let render_counts = Mutex::new(RenderCounts::default());
+	let writers: Vec<Mutex<ThreadWriter<'_>>> = (0..=threads)
+		.map(|_| {
+			Mutex::new(ThreadWriter {
+				writer: sorter.writer(),
+				counts: RenderCounts::default(),
+			})
+		})
+		.collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
 	let bounds = match (bounds, input) {
 		(Some(bounds), _) => Some(bounds),
 		(None, Some(input)) => input_bounds(input)?,
 		(None, None) => None,
 	};
-	let config = render_config(profile.max_zoom(), bounds);
+	let mut config = render_config(profile.max_zoom(), bounds);
+	config.integer_polygon_snap = profile.use_integer_polygon_snap();
 	let emitter = Emitter {
 		writers: &writers,
 		threads,
 		config,
 		scope: None,
-		render_counts: &render_counts,
 		failure: &failure,
 	};
 
 	let mut pass2_counts = None;
-	if let (Some(input), Some(state)) = (input, &state) {
+	if let (Some(input), Some(state)) = (input, state.take()) {
 		progress.stage("pass 2: OSM features", "features");
-		let counts = pass2(input, state, |source| {
+		let counts = pass2(input, &state, |source| {
 			let _working = progress.working(match source.kind {
 				hrt_osm::ElementKind::Node => Work::Node(source.id),
 				hrt_osm::ElementKind::Way => Work::Way(source.id),
@@ -521,6 +532,9 @@ pub fn build_with_observer_and_options(
 			progress.tick();
 		})?;
 		pass2_counts = Some(counts);
+		// Drop the planet node-location store before reading extra sources (such as Overture or ESA WorldCover)
+		// and before sorting and encoding tiles.
+		drop(state);
 	}
 	for source in extra_sources {
 		let unit = if source.format == SourceFormat::GeoParquet {
@@ -532,8 +546,11 @@ pub fn build_with_observer_and_options(
 		process_extra_source(source, bounds, profile, &emitter, &progress)?;
 	}
 	progress.stage("sort: flushing chunks", "");
-	for writer in writers {
-		writer.into_inner().unwrap().finish()?;
+	let mut render_counts = RenderCounts::default();
+	for slot in writers {
+		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		render_counts.add(&counts);
+		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
@@ -541,7 +558,7 @@ pub fn build_with_observer_and_options(
 
 	let mut report = BuildReport {
 		pass2: pass2_counts,
-		render: render_counts.into_inner().unwrap(),
+		render: render_counts,
 		records: sorter.records(),
 		..BuildReport::default()
 	};
@@ -648,16 +665,22 @@ pub fn build_scoped_from_stream(
 	let progress = Progress::start();
 	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
 	let threads = rayon::current_num_threads();
-	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
-	let render_counts = Mutex::new(RenderCounts::default());
+	let writers: Vec<Mutex<ThreadWriter<'_>>> = (0..=threads)
+		.map(|_| {
+			Mutex::new(ThreadWriter {
+				writer: sorter.writer(),
+				counts: RenderCounts::default(),
+			})
+		})
+		.collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
-	let config = render_config(profile.max_zoom(), bounds);
+	let mut config = render_config(profile.max_zoom(), bounds);
+	config.integer_polygon_snap = profile.use_integer_polygon_snap();
 	let emitter = Emitter {
 		writers: &writers,
 		threads,
 		config,
 		scope: Some(scope),
-		render_counts: &render_counts,
 		failure: &failure,
 	};
 
@@ -669,8 +692,11 @@ pub fn build_scoped_from_stream(
 	for source in extra_sources {
 		process_extra_source(source, bounds, profile, &emitter, &progress)?;
 	}
-	for writer in writers {
-		writer.into_inner().unwrap().finish()?;
+	let mut render_counts = RenderCounts::default();
+	for slot in writers {
+		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		render_counts.add(&counts);
+		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
@@ -678,7 +704,7 @@ pub fn build_scoped_from_stream(
 
 	let mut report = BuildReport {
 		pass2: None,
-		render: render_counts.into_inner().unwrap(),
+		render: render_counts,
 		records: sorter.records(),
 		..BuildReport::default()
 	};
@@ -796,8 +822,14 @@ pub fn build_from_emitted(
 	let progress = Progress::start();
 	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
 	let threads = rayon::current_num_threads();
-	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
-	let render_counts = Mutex::new(RenderCounts::default());
+	let writers: Vec<Mutex<ThreadWriter<'_>>> = (0..=threads)
+		.map(|_| {
+			Mutex::new(ThreadWriter {
+				writer: sorter.writer(),
+				counts: RenderCounts::default(),
+			})
+		})
+		.collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
 	let config = render_config(max_zoom, bounds);
 	let emitter = Emitter {
@@ -805,7 +837,6 @@ pub fn build_from_emitted(
 		threads,
 		config,
 		scope: None,
-		render_counts: &render_counts,
 		failure: &failure,
 	};
 
@@ -817,8 +848,11 @@ pub fn build_from_emitted(
 	feed(&on_emitted)?;
 
 	progress.stage("sort: flushing chunks", "");
-	for writer in writers {
-		writer.into_inner().unwrap().finish()?;
+	let mut render_counts = RenderCounts::default();
+	for slot in writers {
+		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		render_counts.add(&counts);
+		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
@@ -826,7 +860,7 @@ pub fn build_from_emitted(
 
 	let mut report = BuildReport {
 		pass2: None,
-		render: render_counts.into_inner().unwrap(),
+		render: render_counts,
 		records: sorter.records(),
 		..BuildReport::default()
 	};

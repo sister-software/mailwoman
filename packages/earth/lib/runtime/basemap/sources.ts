@@ -73,6 +73,11 @@ export interface BasemapSources {
 	 * asks for, when the tile worker serves its TileJSON.
 	 */
 	nature: OverlaySource | null
+	/**
+	 * The separate z15 trees tile set that `?trees=` or `config.splitTilesets.treesTileJSONURL`
+	 * asks for, when the tile worker serves its TileJSON.
+	 */
+	trees: OverlaySource | null
 }
 
 /**
@@ -108,7 +113,7 @@ function basemapTileJSONURL(config: EarthConfig): URL {
 	return name ? new URL(`${name}.json`, config.tileWorkerURL) : config.basemapTileJSONURL
 }
 
-type SplitLayerParam = "streets" | "buildings" | "districts" | "nature"
+type SplitLayerParam = "streets" | "buildings" | "districts" | "nature" | "trees"
 
 function configuredSplitURL(config: EarthConfig, parameter: SplitLayerParam): string | null {
 	const split = config.splitTilesets
@@ -124,6 +129,8 @@ function configuredSplitURL(config: EarthConfig, parameter: SplitLayerParam): st
 			return split.districtsTileJSONURL?.href ?? null
 		case "nature":
 			return split.natureTileJSONURL?.href ?? null
+		case "trees":
+			return split.treesTileJSONURL?.href ?? null
 	}
 }
 
@@ -197,12 +204,14 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 		const buildingsURL = optionalTilesetURL(config, "buildings", useConfiguredDefaults)
 		const districtsURL = optionalTilesetURL(config, "districts", useConfiguredDefaults)
 		const natureURL = optionalTilesetURL(config, "nature", useConfiguredDefaults)
+		const treesURL = optionalTilesetURL(config, "trees", useConfiguredDefaults)
 
-		const [streetsLayers, buildingsLayers, districtsLayers, natureLayers] = await Promise.all([
+		const [streetsLayers, buildingsLayers, districtsLayers, natureLayers, treesLayers] = await Promise.all([
 			probeOptional(streetsURL),
 			probeOptional(buildingsURL),
 			probeOptional(districtsURL),
 			probeOptional(natureURL),
+			probeOptional(treesURL),
 		])
 
 		return {
@@ -210,6 +219,7 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 			buildings: buildingsURL && buildingsLayers.size ? { url: buildingsURL, layers: buildingsLayers } : null,
 			districts: districtsURL && districtsLayers.size ? { url: districtsURL, layers: districtsLayers } : null,
 			nature: natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null,
+			trees: treesURL && treesLayers.size ? { url: treesURL, layers: treesLayers } : null,
 		}
 	}
 

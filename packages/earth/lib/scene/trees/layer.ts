@@ -13,7 +13,11 @@
  *   and Globe projections and writes exact depth into the shared depth buffer.
  */
 
-import { MailwomanBaseTileSetID, MailwomanNatureTileSetID } from "@mailwoman/cartographer/base/theme"
+import {
+	MailwomanBaseTileSetID,
+	MailwomanNatureTileSetID,
+	MailwomanTreesTileSetID,
+} from "@mailwoman/cartographer/base/theme"
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
@@ -487,25 +491,22 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	#resolveSourceID(map: MapLibreMap): string | null {
-		if (map.getSource(MailwomanNatureTileSetID)) return MailwomanNatureTileSetID
-
-		if (map.getSource(MailwomanBaseTileSetID)) return MailwomanBaseTileSetID
+		for (const id of [MailwomanTreesTileSetID, MailwomanNatureTileSetID, MailwomanBaseTileSetID]) {
+			if (map.getSource(id)) return id
+		}
 
 		return null
 	}
 
 	#hideExtrudedTreeLayers(map: MapLibreMap): void {
 		for (const layer of TreeLayers) {
-			if (!map.getLayer(layer.id)) continue
-			const current = map.getLayoutProperty(layer.id, "visibility")
+			if (!map.getLayer(layer.id) || map.getLayoutProperty(layer.id, "visibility") === "none") continue
 
-			if (current !== "none") {
-				if (!this.#hiddenTreeLayers.has(layer.id)) {
-					this.#hiddenTreeLayers.set(layer.id, "visible")
-				}
-
-				map.setLayoutProperty(layer.id, "visibility", "none")
+			if (!this.#hiddenTreeLayers.has(layer.id)) {
+				this.#hiddenTreeLayers.set(layer.id, "visible")
 			}
+
+			map.setLayoutProperty(layer.id, "visibility", "none")
 		}
 	}
 

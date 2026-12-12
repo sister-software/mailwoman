@@ -150,6 +150,7 @@ describe("readBasemapSources", () => {
 				streetsTileJSONURL: new URL("https://tiles.mailwoman.post/streets-2026-12.json"),
 				buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/buildings-2026-12.json"),
 				natureTileJSONURL: new URL("https://tiles.mailwoman.post/nature-2026-12.json"),
+				treesTileJSONURL: new URL("https://tiles.mailwoman.post/trees-2026-12.json"),
 				buildings3dTileset: "buildings3d-2026-12",
 			},
 		} as EarthConfig
@@ -169,6 +170,10 @@ describe("readBasemapSources", () => {
 
 				if (url === "https://tiles.mailwoman.post/manhattan-buildings.json") {
 					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "buildings" }] }), { status: 200 }))
+				}
+
+				if (url === "https://tiles.mailwoman.post/trees-2026-12.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "trees" }] }), { status: 200 }))
 				}
 
 				return Promise.resolve(new Response("not found", { status: 404 }))
@@ -191,6 +196,11 @@ describe("readBasemapSources", () => {
 
 		// An absent optional archive falls back without failing the style load.
 		expect(sources.nature).toBeNull()
+
+		expect(sources.trees).toEqual({
+			url: "https://tiles.mailwoman.post/trees-2026-12.json",
+			layers: new Set(["trees"]),
+		})
 	})
 
 	test("suppresses configured splitTilesets defaults when ?basemap= selects a custom basemap", async () => {

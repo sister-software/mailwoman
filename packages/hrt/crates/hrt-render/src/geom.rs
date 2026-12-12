@@ -152,6 +152,42 @@ impl Geom {
 		}
 	}
 
+	/// Returns the geometry scaled by `scale`, omitting polygon rings whose world bounding-box area is strictly below
+	/// `min_world_area`.
+	///
+	/// Douglas-Peucker keeps a subset of the ring's vertices, so any simplified ring stays within the original
+	/// bounding box and has area bounded by that box. Skipping sub-threshold polygons and holes before scaling and
+	/// simplification avoids allocating and simplifying rings that `extract_groups` would immediately drop.
+	pub fn scaled_pruning_rings(&self, scale: f64, min_world_area: f64) -> Geom {
+		if min_world_area <= 0.0 {
+			return self.scaled(scale);
+		}
+		let seq = |seq: &Seq| seq.iter().map(|&[x, y]| [x * scale, y * scale]).collect::<Seq>();
+		let prune_polygon = |polygon: &Polygon| -> Option<Polygon> {
+			if ring_bbox_area(&polygon.shell) < min_world_area {
+				return None;
+			}
+			let holes = polygon
+				.holes
+				.iter()
+				.filter(|hole| ring_bbox_area(hole) >= min_world_area)
+				.map(seq)
+				.collect();
+			Some(Polygon {
+				shell: seq(&polygon.shell),
+				holes,
+			})
+		};
+		match self {
+			Geom::Polygon(p) => match prune_polygon(p) {
+				Some(polygon) => Geom::Polygon(polygon),
+				None => Geom::Polygon(Polygon::default()),
+			},
+			Geom::MultiPolygon(polygons) => Geom::MultiPolygon(polygons.iter().filter_map(prune_polygon).collect()),
+			_ => self.scaled(scale),
+		}
+	}
+
 	/// Returns `[min_x, min_y, max_x, max_y]` over every coordinate, as JTS's `getEnvelopeInternal` computes it, or
 	/// `None` for an empty geometry. A polygon's holes lie inside its shell, so the shell alone bounds it.
 	pub fn envelope(&self) -> Option<[f64; 4]> {
@@ -233,6 +269,22 @@ pub fn line_length(seq: &[Xy]) -> f64 {
 	seq.windows(2)
 		.map(|pair| crate::java_math::hypot(pair[1][0] - pair[0][0], pair[1][1] - pair[0][1]))
 		.sum()
+}
+
+/// Returns the axis-aligned bounding-box area of a ring, or `0.0` for fewer than four vertices.
+pub fn ring_bbox_area(ring: &[Xy]) -> f64 {
+	if ring.len() < 4 {
+		return 0.0;
+	}
+	let (mut min_x, mut min_y, mut max_x, mut max_y) =
+		(f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+	for &[x, y] in ring {
+		min_x = min_x.min(x);
+		min_y = min_y.min(y);
+		max_x = max_x.max(x);
+		max_y = max_y.max(y);
+	}
+	(max_x - min_x) * (max_y - min_y)
 }
 
 /// Returns JTS's `Area.ofRingSigned`, positive for a ring that runs clockwise with y pointing up.
@@ -417,6 +469,53 @@ impl From<&geo_types::Geometry> for Geom {
 	}
 }
 
+/// Clusters geometry indices whose axis-aligned bounding boxes touch or overlap.
+///
+/// Empty geometries (those with no envelope) form singleton clusters so callers can still inspect or skip them without
+/// losing indices.
+pub fn cluster_overlapping_boxes(geometries: &[Geom]) -> Vec<Vec<usize>> {
+	let count = geometries.len();
+	let mut sweep: Vec<(usize, [f64; 4])> = geometries
+		.iter()
+		.enumerate()
+		.filter_map(|(index, geom)| geom.envelope().map(|bounds| (index, bounds)))
+		.collect();
+	sweep.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
+	let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); count];
+	for (pos, &(i, [_, min_y, max_x, max_y])) in sweep.iter().enumerate() {
+		for &(j, [other_min_x, other_min_y, _, other_max_y]) in &sweep[pos + 1..] {
+			if other_min_x > max_x {
+				break;
+			}
+			if other_min_y <= max_y && other_max_y >= min_y {
+				adjacency[i].push(j);
+				adjacency[j].push(i);
+			}
+		}
+	}
+	let mut visited = vec![false; count];
+	let mut clusters = Vec::new();
+	for start in 0..count {
+		if visited[start] {
+			continue;
+		}
+		visited[start] = true;
+		let mut cluster = vec![start];
+		let mut stack = vec![start];
+		while let Some(node) = stack.pop() {
+			for &next in &adjacency[node] {
+				if !visited[next] {
+					visited[next] = true;
+					cluster.push(next);
+					stack.push(next);
+				}
+			}
+		}
+		clusters.push(cluster);
+	}
+	clusters
+}
+
 /// Rounds half toward positive infinity, as Java's `Math.round` does.
 ///
 /// Java returns a `long`, which has no negative zero, so the result is normalized to positive zero.
@@ -455,5 +554,28 @@ mod tests {
 		assert!(matches!(built, Geom::MultiLineString(ref lines) if lines.len() == 2 && lines[0].ring));
 		let mixed = build_geometry(vec![Geom::LineString(ring.clone()), Geom::LinearRing(ring)]);
 		assert!(matches!(mixed, Geom::Collection(_)));
+	}
+
+	#[test]
+	fn overlapping_boxes_cluster_while_disjoint_and_empty_stay_separate() {
+		let rect = |x0: f64, y0: f64, x1: f64, y1: f64| {
+			Geom::Polygon(Polygon {
+				shell: vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]],
+				holes: vec![],
+			})
+		};
+		let geometries = vec![
+			rect(0.0, 0.0, 10.0, 10.0),
+			rect(10.0, 5.0, 20.0, 15.0),
+			rect(50.0, 50.0, 60.0, 60.0),
+			rect(18.0, 12.0, 25.0, 20.0),
+			Geom::empty(),
+		];
+		let mut clusters = cluster_overlapping_boxes(&geometries);
+		for cluster in &mut clusters {
+			cluster.sort_unstable();
+		}
+		clusters.sort();
+		assert_eq!(clusters, vec![vec![0, 1, 3], vec![2], vec![4]]);
 	}
 }
