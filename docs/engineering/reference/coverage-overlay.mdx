@@ -13,9 +13,9 @@ A demo-map overlay that answers **"where do we need data"** at a glance — cove
 1. **US rooftop fine map** — shades each US area by address-point density (street/block detail). It reveals the "looks covered until you zoom in, then the gaps go gray" holes.
 2. **Global "work to do" holes** (`fog = salience·(1 − coverage)`) — populated places worldwide that we **can't geocode yet** show as gray-fog holes, [weighted by importance](../../records/engineering/WIKIPEDIA_IMPORTANCE.mdx) (big uncovered cities are darkest). Postcode/rooftop coverage **clears** the hole, so the holes land where civilization exists but our data doesn't — Africa, the Middle East, C/S Asia, South America, and gaps like UK/Ireland (Royal Mail isn't in open GeoNames).
 
-- **Live:** `https://tiles.mailwoman.post/coverage-v5.json` (XYZ vector tiles via the tile worker).
-- **In the demo:** the **Layers** panel (top-right) has two **default-off** toggle groups — _Coverage · optimistic fog_ and _Coverage · measured fog_. The user picks one.
-- **Coverage today:** US rooftop = 48 states + DC + VI (Overture) + HI (OpenAddresses) + NH (street-level), **AK excluded** (antimeridian). Global postcode coverage = GeoNames `allCountries` postal (121 countries) clearing the holes. The civilization backdrop is WOF settlement places weighted by `place_importance`.
+- **Live:** `https://tiles.mailwoman.post/coverage-v6.json` (XYZ vector tiles via the tile worker).
+- **In the demo:** the **Layers** panel (top-right) has two **default-off** toggle groups — _Coverage · optimistic_ and _Coverage · measured_. The user picks one.
+- **Coverage today:** Built directly by `hrt coverage` from every local rooftop address layer (`/mnt/mw/db/addresses/index.json`, `db/address-points/address-points-*.db`, and `db/ban/address-points-fr.db`), every permissive street-network table (`db/streets/index.json`, `13` countries) plus interpolation segments (`db/interpolation/`), global postcodes from `candidate.db`, and WOF settlement salience from `admin-global-priority-importance-<admin md5>.db`. Antimeridian hexes (Alaska, Fiji, Russia, Chatham Islands) split natively across ±180° in `hrt coverage`.
 
 ## Architecture
 
@@ -26,22 +26,24 @@ It is an **H3 hexbin** tileset. Each cell stores **two baked fog values** in `[0
 
 The demo's two fill layers (`coverage-opt-fog`, `coverage-honest-fog`) just point `fill-opacity` at one prop or the other — **no rebake needed to switch readings**. Each H3 resolution is baked in its own non-overlapping zoom band. The finest is baked at a single tile-max zoom and MapLibre **overzooms** above it (hexes are identical geometry at every zoom).
 
-**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archive lives at `mailwoman-tiles/tiles/coverage-v5.pmtiles` and the `tile-worker/` Cloudflare Worker serves it as `tiles.mailwoman.post/coverage-v5/{z}/{x}/{y}.mvt` (exactly like `basemap-v4`). Don't serve the archive through the `pmtiles://` protocol; `524f78a8` removed that path.
+**The tile worker serves XYZ. Client-side PMTiles isn't the serving path.** The `.pmtiles` archive lives at `mailwoman-tiles/tiles/coverage-v6.pmtiles` and the `tile-worker/` Cloudflare Worker serves it as `tiles.mailwoman.post/coverage-v6/{z}/{x}/{y}.mvt` (exactly like `basemap-v4`). Don't serve the archive through the `pmtiles://` protocol; `524f78a8` removed that path.
 
-The **global holes layer** is decoupled from the US rooftop pipeline (its own DuckDB stage, US-excluded) but uses the same `coverage` source-layer + `fog`/`fog_opt` props, so the demo's two fill layers render it with zero wiring changes. It emits res-domain hexes at `[onset…max]` + a res-4 low-zoom rollup. The US tiers are untouched.
+The **global holes layer** runs inside `hrt coverage` after the fine rooftop and street scan and skips any domain cell already covered by the fine layer, using the same `coverage` source-layer + `fog`/`fog_opt` properties. It emits res-domain hexes at `[onset…max]` + a res-4 low-zoom rollup.
 
 ## Code map
 
-| File                                                     | Role                                                                                                                                                        |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mailwoman/coverage/core.ts`                             | The build pipeline (React-free): DuckDB H3 aggregation → NDJSON → `tippecanoe` → PMTiles. The fog model lives here.                                         |
-| `mailwoman/commands/coverage/build.tsx`                  | `mailwoman coverage build` — thin Ink wrapper over `coverage/core.ts`.                                                                                      |
-| `mailwoman/commands/tiles/publish.tsx`                   | `mailwoman tiles publish` — rclone upload of a PMTiles to an R2 bucket (multipart).                                                                         |
-| `cartographer/coverage/index.ts`                         | `CoverageTileSetID` (= `"coverage-v5"`), the two fog fill layers, fog color/opacity, `createCoverageSource`.                                                |
-| `mailwoman/commands/gazetteer/importance.tsx`            | `mailwoman gazetteer importance` — builds `place_importance` (Wikipedia importance + population fallback), the holes-layer salience source.                 |
-| `earth/runtime/use/geocoder-runtime.ts`                  | Map wiring — registers the coverage source + adds the default-off layers on map load. `docs/src/pages/demo/` is an `EarthRedirect` and contains none of it. |
-| `earth/panels/LayerToggleControl/LayerToggleControl.tsx` | The toggle-group patterns (`coverage-opt`, `coverage-honest`).                                                                                              |
-| `mailwoman/commands/situs/address-points.tsx`            | `mailwoman situs address-points` — per-state situs address-point DB builder. `--oa-csv` mode reads OpenAddresses for states Overture omits (HI).            |
+| File                                                       | Role                                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/hrt/crates/hrt-cli/src/coverage_cmd.rs`          | Rust `hrt coverage` builder: parallel `rusqlite` scan of rooftop, street, interpolation, `candidate.db` postcode, and salience DBs → `h3o` aggregation → PMTiles v3. |
+| `packages/hrt/crates/hrt-cli/src/geojson_cmd.rs`           | Rust `hrt geojson` tiler: tiles GeoJSON `FeatureCollection` archives (including `jurisdictions-v2`) directly to PMTiles v3 without `tippecanoe`.                     |
+| `packages/mailwoman/tools/coverage/core.ts`                | TypeScript wrapper invoking `hrt coverage` and parsing its JSON summary.                                                                                             |
+| `packages/mailwoman/cli/commands/coverage/build.tsx`       | `mailwoman coverage build` — thin Ink wrapper over `tools/coverage/core.ts`.                                                                                         |
+| `packages/mailwoman/cli/commands/tiles/publish.tsx`        | `mailwoman tiles publish` — rclone upload of a PMTiles archive to an R2 bucket (multipart).                                                                          |
+| `packages/cartographer/lib/coverage.ts`                    | `CoverageTileSetID` (= `"coverage-v6"`), the two fog fill layers, fog color/opacity, `createCoverageSource`.                                                         |
+| `packages/cartographer/lib/jurisdictions.ts`               | `JurisdictionTileSetID` (= `"jurisdictions-v2"`), the five jurisdiction fill layers (including `Tested to` support targets), legends, and outline.                   |
+| `packages/mailwoman/cli/commands/gazetteer/importance.tsx` | `mailwoman gazetteer importance` — builds `place_importance` (Wikipedia importance + population fallback), the holes-layer salience source.                          |
+| `packages/earth/lib/runtime/use/map-surface.ts`            | Map wiring — registers the coverage and jurisdiction sources as deferred overlays mounted on demand.                                                                 |
+| `packages/earth/lib/panels/JurisdictionInspector.tsx`      | Legend and hover card for jurisdiction fills, showing support-target depth, published layers, draws, sources, board rows, and address system.                        |
 
 Source data (not in git): the per-state US rooftop databases `$MAILWOMAN_DATA_ROOT/db/address-points/address-points-us-<st>.db` (124.9M points counted before Hawaii's 348K were built, and 125,276,536 in the 2026-09-21 census the [rights inventory](./artifact-rights-inventory.mdx) records) + `…/interpolation/interpolation-us-<st>.db` (TIGER segments); the global postcode signal `…/geonames/allCountries-postal.txt` (GeoNames postal, 121 countries); and the civilization backdrop `…/wof/admin-global-priority-importance-<admin md5>.db` (WOF `spr` + `place_importance`, built by `mailwoman gazetteer importance --admin`).
 
@@ -56,13 +58,11 @@ mailwoman gazetteer importance --admin $MAILWOMAN_DATA_ROOT/db/wof/admin-global-
 
 Step 1 finds that file from `--admin` by the admin md5 and stops, printing both paths, when it's missing or was built from another admin DB.
 
-**1. Build the tileset** (maintainer-only — needs the local address-point databases + `tippecanoe` on PATH + the `@duckdb/node-api` dev dep):
+**1. Build the tileset** (requires `target/release/hrt` via `cargo build --release -p hrt-cli` and the local SQLite catalogs under `$MAILWOMAN_DATA_ROOT/db/`):
 
 ```sh
-mailwoman coverage build --states all --exclude-states AK \
-  --out $MAILWOMAN_DATA_ROOT/coverage/coverage-global-v5.pmtiles
-# ~10–15 min; archive ≈ 1 GiB. The global holes layer is on by default (--no-postcode to skip it).
-# --keep-ndjson to re-tile without re-aggregating.
+node packages/mailwoman/out/cli/main.js coverage build \
+  --out $MAILWOMAN_DATA_ROOT/coverage/coverage-v6.pmtiles
 ```
 
 **2. Publish to the tile-worker bucket** (`mailwoman-tiles`):
@@ -74,12 +74,12 @@ RCLONE_S3_ACCESS_KEY_ID="$RCLONE_S3_PUBLIC_ACCESS_KEY_ID" \
 RCLONE_S3_SECRET_ACCESS_KEY="$RCLONE_S3_PUBLIC_SECRET_ACCESS_KEY" \
 RCLONE_S3_ENDPOINT="$RCLONE_S3_PUBLIC_ENDPOINT" \
 RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_REGION=auto \
-mailwoman tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-global-v5.pmtiles --tileset coverage-v5
+node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/coverage-v6.pmtiles --tileset coverage-v6
 ```
 
-**3. Verify:** `curl -s -o /dev/null -w '%{http_code}' https://tiles.mailwoman.post/coverage-v5.json` → `200`.
+**3. Verify:** `curl -s -o /dev/null -w '%{http_code}' https://tiles.mailwoman.post/coverage-v6.json` → `200`.
 
-**Re-versioning:** the object is at a versioned path (`coverage-v5`). To ship a fresh bake, bump `CoverageTileSetID` in `cartographer/coverage/index.ts` to `coverage-v6`, upload to `tiles/coverage-v6.pmtiles`, and the demo follows automatically. (Versioning avoids R2 cache-staleness. `basemap-v4` follows the same pattern.)
+**Re-versioning:** the object is at a versioned path (`coverage-v6`). To ship a fresh bake, bump `CoverageTileSetID` in `packages/cartographer/lib/coverage.ts` to `coverage-v7`, upload to `tiles/coverage-v7.pmtiles`, and the demo follows automatically. (Versioning avoids R2 cache-staleness. `basemap-v4` follows the same pattern.)
 
 ### Credential and upload gotchas
 
@@ -137,7 +137,7 @@ The salience is `sqrt(importance)` — lifts modest uncovered towns to a visible
 
 ## The jurisdiction layer
 
-`mailwoman coverage jurisdictions` builds a second tile set, `jurisdictions-v1`: one Natural Earth
+`mailwoman coverage jurisdictions` builds a second tile set, `jurisdictions-v2`, through `hrt geojson`: one Natural Earth
 v5.1.2 map unit per jurisdiction, 281 units carrying the register's 250 jurisdictions. Natural Earth
 is public domain, so its polygons can be published. The map-units file gives the French overseas
 departments, the US Minor Outlying Islands and Taiwan polygons of their own. The countries file
@@ -147,18 +147,21 @@ Each feature records what a training run drew from the jurisdiction (`draws`, `d
 address-shape forms among those rows (`shape_forms`, `postcode_first_share`,
 `house_number_first_share`), the register's sources and the ones eligible for a corpus (`sources`,
 `eligible_sources`, `backbone`), its address system (`address_system`, `address_system_key`,
-`address_system_draws`), admission (`admitted`) and board rows (`board_rows`, `board_checking_rows`).
+`address_system_draws`), admission (`admitted`), support-target depth (`support_target`,
+`support_target_rank`), published permissive layer presence (`rooftop_layer`, `street_layer`), and
+board rows (`board_rows`, `board_checking_rows`).
 A share with no rows behind it is omitted from the feature rather than written as zero.
 
-The draws come from a run's realized-draws exposure report, `exposure-realized-from-0.json` in the
-run's checkpoint directory. That report records the rows the trainer drew. Copy it under the data root as
-`exposure/exposure-realized-<run>.json` and pass `--exposure`. Admission reads the config that
-`scope.config.json` registers for `en-us` unless `--config` names another.
+The draws come from a run's realized-draws exposure report (`mailwoman.exposure/v1`). For Rust trainer
+runs that write `exposure-realized-from-0.rows.json` (`mailwoman.realized-rows/v1`), convert the stream
+with `node packages/mailwoman/tools/training/exposure/realized.run.ts <rows.json> --json <report.json>`
+and pass `--exposure`. Admission reads the config that `scope.config.json` registers for `en-us` unless
+`--config` names another.
 
 ```sh
-node packages/mailwoman/cli/main.ts coverage jurisdictions
+node packages/mailwoman/out/cli/main.js coverage jurisdictions
 # The same PUBLIC key mapping as the H3 layer above:
-node packages/mailwoman/cli/main.ts tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/jurisdictions-v1.pmtiles --tileset jurisdictions-v1
+node packages/mailwoman/out/cli/main.js tiles publish --file $MAILWOMAN_DATA_ROOT/coverage/jurisdictions-v2.pmtiles --tileset jurisdictions-v2
 ```
 
 Earth registers the layer from `@mailwoman/cartographer/jurisdictions`, with one toggle per measure

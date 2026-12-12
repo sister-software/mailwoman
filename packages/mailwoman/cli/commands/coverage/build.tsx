@@ -2,36 +2,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Implements `mailwoman coverage build`, which builds the demo map's address-coverage
- *   H3 hexbin PMTiles from the per-state address-point and interpolation databases.
+ *   Implements `mailwoman coverage build`, which builds Earth's global H3
+ *   address-coverage PMTiles archive through `hrt coverage` over the serving rooftop,
+ *   street, interpolation, postcode, and salience SQLite databases.
  *
- *   `coverage-core.ts` implements the pipeline.
- *   `mailwoman tiles publish` uploads the result.
- *
- *   The command requires the local databases, `tippecanoe` on the path
- *   and the `@duckdb/node-api` development dependency.
+ *   `mailwoman tiles publish` uploads the result to `mailwoman-tiles`.
  */
 
-import { extractDelimited } from "@mailwoman/core/scripting/arguments"
-
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import {
-	addressPointDatabasePath,
-	interpolationDatabasePath,
-	wofDatabasePath,
-} from "@mailwoman/resolver-wof-sqlite/paths"
+import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { Box, Text } from "ink"
 import { resolvePath } from "path-ts"
 
 import {
+	type CommandComponent,
 	type CommandSpec,
 	CommandTaskResult,
-	type CommandComponent,
 	splitNumberList,
 	StageLine,
-	useStageProgress,
 	useCommandTask,
+	useStageProgress,
 } from "#cli-kit"
 
 /**
@@ -40,9 +31,9 @@ import {
 const MAX_H3_RESOLUTION = 15
 
 /**
- * The maximum zoom level that Tippecanoe supports.
+ * The highest tile zoom that `hrt` renders.
  */
-const MAX_TILE_ZOOM = 22
+const MAX_TILE_ZOOM = 16
 
 const h3 = (description: string, defaultValue: number) =>
 	({
@@ -71,33 +62,28 @@ const unit = (description: string, defaultValue: number) =>
  */
 export const spec = {
 	name: "build",
-	description: "Build address-coverage PMTiles.",
+	description: "Build global H3 address-coverage PMTiles via hrt.",
 	options: {
-		states: { type: "string", default: "all", description: "State slugs" },
-		"exclude-states": { type: "string", default: "AK", description: "Excluded states" },
 		"data-root": {
 			type: "string",
-			default: addressPointDatabasePath.toString(),
-			description: "Address-point root",
+			default: resolvePath(dataRootPath()),
+			description: "Mailwoman data root holding db/",
 		},
-		interp: { type: "boolean", default: true, description: "Blend interpolation" },
-		"interp-root": {
-			type: "string",
-			default: interpolationDatabasePath.toString(),
-			description: "Interpolation root",
-		},
+		streets: { type: "boolean", default: true, description: "Include permissive street-network tables" },
+		interp: { type: "boolean", default: true, description: "Include interpolation street segments" },
 		"fine-res": h3("fine resolution", 9),
+		"halo-res": h3("fine halo parent resolution", 7),
 		rollup: { type: "string", default: "7,5", description: "Rollup resolutions" },
 		"domain-res": h3("domain resolution", 6),
 		saturation: { type: "number", default: 25, description: "Point saturation" },
 		"sat-seg": { type: "number", default: 8, description: "Segment saturation" },
 		"interp-weight": unit("interpolation weight", 0.4),
 		"optimistic-gamma": { type: "number", default: 2, description: "Fog exponent" },
-		postcode: { type: "boolean", default: true, description: "Add global holes" },
-		"geonames-postal": {
+		postcode: { type: "boolean", default: true, description: "Add global uncovered-civilization holes" },
+		candidate: {
 			type: "string",
-			default: resolvePath(dataRootPath("geonames", "allCountries-postal.txt")),
-			description: "GeoNames postal file",
+			default: wofDatabasePath("candidate.db").toString(),
+			description: "Candidate database supplying global postcodes",
 		},
 		admin: {
 			type: "string",
@@ -106,29 +92,23 @@ export const spec = {
 		},
 		"postcode-ceiling": unit("postcode ceiling", 0.85),
 		"salience-floor": unit("salience floor", 0.15),
-		"postcode-exclude": { type: "string", default: "US", description: "Excluded postcode countries" },
 		"max-zoom": {
 			type: "number",
 			default: 12,
 			validate: (value) => Number.isInteger(value) && value >= 0 && value <= MAX_TILE_ZOOM,
 			description: "Max zoom",
 		},
+		hrt: { type: "string", description: "Path to hrt binary" },
 		out: {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "coverage-us.pmtiles")),
+			default: resolvePath(dataRootPath("coverage", "coverage-v6.pmtiles")),
 			description: "Output PMTiles",
-		},
-		"keep-ndjson": { type: "boolean", default: false, description: "Keep NDJSON" },
-		threads: {
-			type: "number",
-			validate: (value) => Number.isInteger(value) && value > 0,
-			description: "Worker threads",
 		},
 	},
 } as const satisfies CommandSpec
 
 /**
- * Builds the coverage tiles and renders progress and a summary.
+ * Builds the coverage tiles through `hrt coverage` and renders a summary.
  */
 const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 	const progress = useStageProgress()
@@ -136,8 +116,6 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const { buildCoverageTiles } = await import("#tools/coverage/core")
 
-		// The holes layer reads `place_importance` from the importance build stamped with the admin's md5.
-		// A missing or mismatched build refuses here, giving both paths.
 		const importance = options.postcode
 			? await (await import("@mailwoman/resolver-wof-sqlite/schema/importance-source")).resolveImportanceForAdmin(
 					options.admin
@@ -148,26 +126,25 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 
 		return buildCoverageTiles(
 			{
-				states: options.states,
-				excludeStates: extractDelimited(options.excludeStates),
 				dataRoot: options.dataRoot,
-				interpRoot: options.interp ? options.interpRoot : null,
 				fineRes: options.fineRes,
+				haloRes: options.haloRes,
 				rollup,
 				domainRes: options.domainRes,
 				saturation: options.saturation,
 				satSeg: options.satSeg,
 				interpWeight: options.interpWeight,
 				optimisticGamma: options.optimisticGamma,
-				geonamesPostalFile: options.postcode ? options.geonamesPostal : null,
-				wofDB: importance?.path ?? null,
+				includeStreets: options.streets,
+				includeInterp: options.interp,
+				includePostcodeHoles: options.postcode,
+				candidateDB: options.postcode ? options.candidate : null,
+				importanceDB: importance?.path ?? null,
 				postcodeCeiling: options.postcodeCeiling,
 				salienceFloor: options.salienceFloor,
-				postcodeExcludeCountries: extractDelimited(options.postcodeExclude),
 				tileMaxZoom: options.maxZoom,
 				out: options.out,
-				keepNdjson: options.keepNdjson,
-				threads: options.threads,
+				hrt: options.hrt,
 			},
 			progress.report
 		)
@@ -181,9 +158,9 @@ const CoverageBuild: CommandComponent<typeof spec> = ({ options }) => {
 		return (
 			<Box flexDirection="column">
 				<Text>
-					<Text color="green">✓</Text> {done.features.toLocaleString()} features · {done.domainCells.toLocaleString()}{" "}
-					cells ({done.withPoints.toLocaleString()} with points, {done.streetOnly.toLocaleString()} street-only,{" "}
-					{done.postcodeCells.toLocaleString()} postcode) · {ByteFormatter.formatIEC(done.pmtilesBytes)}
+					<Text color="green">✓</Text> {done.features.toLocaleString()} features · {done.tiles.toLocaleString()} tiles (
+					{done.pointDBs} rooftop DBs, {done.streetDBs} street DBs, {done.fineOccupiedCells.toLocaleString()} occupied
+					cells, {done.holeCells.toLocaleString()} holes) · {ByteFormatter.formatIEC(done.pmtilesBytes)}
 				</Text>
 				<Text dimColor>{done.out}</Text>
 			</Box>

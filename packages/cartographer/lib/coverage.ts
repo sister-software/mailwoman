@@ -6,7 +6,7 @@
  *
  *   Each cell supplies optimistic (`fog_opt`) and observed-coverage (`fog`) values.
  *   The demo exposes both as default-off layers.
- *   Tiles are served from `coverage-v5.pmtiles`.
+ *   Tiles are served from `coverage-v6.pmtiles`.
  */
 
 import type { FillLayerSpecification, VectorSourceSpecification } from "@maplibre/maplibre-gl-style-spec"
@@ -14,10 +14,10 @@ import type { FillLayerSpecification, VectorSourceSpecification } from "@maplibr
 import { TileSetSourceID } from "#styles/sources"
 
 /**
- * MapLibre source ID for the v5 coverage tiles.
+ * MapLibre source ID for the v6 coverage tiles.
  * Keep it aligned with the archive and layer specs.
  */
-export const CoverageTileSetID = TileSetSourceID("coverage-v5")
+export const CoverageTileSetID = TileSetSourceID("coverage-v6")
 
 /**
  * Source-layer name stored in the coverage archive.

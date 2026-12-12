@@ -20,6 +20,7 @@ import styles from "./jurisdiction-inspector.module.css"
  * The jurisdiction fills, in the order the inspector looks for a visible one.
  */
 const FILL_IDS = [
+	JurisdictionLayerID.supportTarget,
 	JurisdictionLayerID.draws,
 	JurisdictionLayerID.sources,
 	JurisdictionLayerID.addressSystem,
@@ -64,6 +65,8 @@ const CARD_HEIGHT = 360
 function JurisdictionCard({ hover }: { hover: Hover }): ReactNode {
 	const p = hover.properties
 	const system = typeof p["address_system"] === "number" ? p["address_system"] : null
+	const target = typeof p["support_target"] === "string" && p["support_target"] ? p["support_target"] : null
+	const layers = [...(p["rooftop_layer"] ? ["rooftop"] : []), ...(p["street_layer"] ? ["streets"] : [])]
 
 	return (
 		<div
@@ -78,6 +81,10 @@ function JurisdictionCard({ hover }: { hover: Hover }): ReactNode {
 				{String(p["name"])} ({String(p["iso2"])})
 			</h3>
 			<dl>
+				<dt>Tested to</dt>
+				<dd>{target ?? "not targeted"}</dd>
+				<dt>Published layers</dt>
+				<dd>{layers.length ? layers.join(", ") : "admin / postcode"}</dd>
 				<dt>Training rows drawn</dt>
 				<dd>
 					{count(p["draws"])} ({percent(p["draw_share"])} of the run)
