@@ -235,7 +235,7 @@ export function interpolationFileURL(relativePath: string): string {
  * Every model release shares it.
  * Update it after uploading a rebuilt gazetteer.
  */
-export const ADMIN_GAZETTEER_VERSION = "2026-12-06a"
+export const ADMIN_GAZETTEER_VERSION = "2026-12-11a"
 
 /**
  * Version of the Who's On First boundary file, built by `mailwoman gazetteer build polygons`.

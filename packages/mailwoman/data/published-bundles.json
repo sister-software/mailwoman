@@ -1,5 +1,5 @@
 {
-	"measuredAt": "2026-12-06T11:02:15Z",
+	"measuredAt": "2026-12-12T06:47:45Z",
 	"bucket": "https://public.mailwoman.post/mailwoman/",
 	"bundles": [
 		{
@@ -13,10 +13,10 @@
 			},
 			"artifacts": [
 				{
-					"remotePath": "gazetteer/2026-12-06a/candidate.db",
+					"remotePath": "gazetteer/2026-12-11a/candidate.db",
 					"size": {
 						"status": "measured",
-						"contentLength": 4654505984
+						"contentLength": 5107081216
 					},
 					"manifest": {
 						"status": "measured",
