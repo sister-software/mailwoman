@@ -4,10 +4,10 @@
 /**
  *   The home page's coverage table: one row per supported country, read from `@mailwoman/codex/support`.
  *
- *   Edit `packages/codex/lib/support/promises.json` rather than this component.
+ *   Edit `packages/codex/lib/support/targets.json` rather than this component.
  */
 
-import { SUPPORT_DEPTHS, SUPPORT_PROMISES, type SupportDepth, type SupportPromise } from "@mailwoman/codex/support"
+import { SUPPORT_DEPTHS, SUPPORT_TARGETS, type SupportDepth, type SupportTarget } from "@mailwoman/codex/support"
 import type { ReactNode } from "react"
 
 import styles from "./styles.module.css"
@@ -34,21 +34,21 @@ function describeInput(tag: string): string {
 }
 
 /**
- * The promises grouped by country, in the order of each country's deepest promise, then by country name.
+ * Support targets grouped by country, ordered by deepest target then country name.
  */
-function countryRows(): Array<{ country: string; name: string; promises: SupportPromise[] }> {
-	const byCountry = new Map<string, SupportPromise[]>()
+function countryRows(): Array<{ country: string; name: string; targets: SupportTarget[] }> {
+	const byCountry = new Map<string, SupportTarget[]>()
 
-	for (const promise of SUPPORT_PROMISES) {
-		byCountry.set(promise.country, [...(byCountry.get(promise.country) ?? []), promise])
+	for (const target of SUPPORT_TARGETS) {
+		byCountry.set(target.country, [...(byCountry.get(target.country) ?? []), target])
 	}
 
-	const deepest = (promises: readonly SupportPromise[]): number =>
-		Math.min(...promises.map((promise) => SUPPORT_DEPTHS.indexOf(promise.depth)))
+	const deepest = (targets: readonly SupportTarget[]): number =>
+		Math.min(...targets.map((target) => SUPPORT_DEPTHS.indexOf(target.depth)))
 
 	return [...byCountry.entries()]
-		.map(([country, promises]) => ({ country, name: regions.of(country) ?? country, promises }))
-		.toSorted((left, right) => deepest(left.promises) - deepest(right.promises) || left.name.localeCompare(right.name))
+		.map(([country, targets]) => ({ country, name: regions.of(country) ?? country, targets }))
+		.toSorted((left, right) => deepest(left.targets) - deepest(right.targets) || left.name.localeCompare(right.name))
 }
 
 export const CoverageTable = (): ReactNode => (
@@ -58,22 +58,22 @@ export const CoverageTable = (): ReactNode => (
 				<tr>
 					<th scope="col">Country</th>
 					<th scope="col">Typed in</th>
-					<th scope="col">Guaranteed to</th>
+					<th scope="col">Tested to</th>
 				</tr>
 			</thead>
 			<tbody>
 				{countryRows().map((row) =>
-					row.promises.map((promise, index) => (
-						<tr key={`${row.country}-${promise.input}`}>
+					row.targets.map((target, index) => (
+						<tr key={`${row.country}-${target.input}`}>
 							{index === 0 ? (
-								<th scope="row" rowSpan={row.promises.length}>
+								<th scope="row" rowSpan={row.targets.length}>
 									{row.name}
 								</th>
 							) : null}
-							<td>{describeInput(promise.input)}</td>
+							<td>{describeInput(target.input)}</td>
 							<td>
-								<span className={promise.depth === "address-point" ? styles.tierFine : styles.tier}>
-									{DEPTH_LABELS[promise.depth]}
+								<span className={target.depth === "address-point" ? styles.tierFine : styles.tier}>
+									{DEPTH_LABELS[target.depth]}
 								</span>
 							</td>
 						</tr>
@@ -82,8 +82,9 @@ export const CoverageTable = (): ReactNode => (
 			</tbody>
 		</table>
 		<p className={styles.fine}>
-			Inside the guaranteed depth, a wrong or missing result is a bug we fix. Below it, deeper components can come back
-			unresolved, and other countries and scripts may still parse without a guarantee.
+			Inside the tested depth, Mailwoman treats wrong or missing results as engineering bugs. Below it, deeper
+			components may return unresolved, and other countries and scripts may still parse outside these support targets.
+			This table states engineering test scope rather than a warranty or service-level agreement.
 		</p>
 	</div>
 )

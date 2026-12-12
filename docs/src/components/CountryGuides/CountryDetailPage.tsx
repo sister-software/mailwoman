@@ -138,16 +138,16 @@ export default function CountryDetailPage({ country, postcodePatterns }: Country
 					<AddressInteractiveTools key={country.code} country={country} postcodePatterns={postcodePatterns} />
 					<section className={styles.section}>
 						<h2>What Mailwoman can look up</h2>
-						{country.supportPromises.length ? (
+						{country.supportTargets.length ? (
 							<ul>
-								{country.supportPromises.map((row) => (
+								{country.supportTargets.map((row) => (
 									<li key={row.input}>
 										{row.inputLabel}: {row.depthLabel.toLowerCase()}.
 									</li>
 								))}
 							</ul>
 						) : (
-							<p>Mailwoman does not guarantee a lookup depth for addresses in {country.name}.</p>
+							<p>Mailwoman does not declare a tested lookup depth for addresses in {country.name}.</p>
 						)}
 						<Link to="/docs/reference/support">Compare supported countries and languages</Link>
 					</section>

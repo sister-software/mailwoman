@@ -2,25 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The `support-promises` check: every support promise in `@mailwoman/codex/support`
- *   is stated in registered codes and has a passing gauntlet case behind it.
+ * The `support-targets` check: every support target in `@mailwoman/codex/support` is
+ * stated in registered codes and has a passing gauntlet case behind it.
  *
- *   A promise's evidence is every gauntlet case in its country whose letters are
- *   all written in the promise's input script.
- *   A promise without a passing case would tell customers something no check can
- *   show to be false, so the check refuses it.
+ * A target's evidence is every gauntlet case in its country whose letters are
+ * all written in the target's input script.
+ * A target without a passing case would tell customers something no check can falsify,
+ * so the check refuses it.
  *
- *   A failing case inside a promise is a bug the promise makes visible,
- *   so the check reports each one as a warning against that promise.
+ * A failing case inside a target is an engineering bug the target makes visible,
+ * so the check reports each one as a warning against that target.
  *
- *   A promise whose country has no country requirement in the current release specification
- *   could regress without failing a release, so the check reports it as a warning too.
- *   A release threshold is a measured decision registered in a new specification version,
- *   so the check reports the gap rather than writing a threshold.
+ * A target whose country has no country requirement in the current release specification
+ * could regress without failing a release, so the check reports it as a warning too.
+ * A release threshold is a measured decision registered in a new specification version,
+ * so the check reports the gap rather than writing a threshold.
  */
 
-import { textFitsPromise } from "@mailwoman/api/support"
-import { type SupportDepth, type SupportPromise, SUPPORT_DEPTHS, SUPPORT_PROMISES } from "@mailwoman/codex/support"
+import { textFitsTarget } from "@mailwoman/api/support"
+import { type SupportDepth, type SupportTarget, SUPPORT_DEPTHS, SUPPORT_TARGETS } from "@mailwoman/codex/support"
 import { impliedScript, parseLanguageTag } from "@mailwoman/registry/bcp47/tag"
 import { parseCountryCodeAlpha2 } from "@mailwoman/registry/iso3166/alpha2"
 import { parseScriptCode } from "@mailwoman/registry/iso15924/codes"
@@ -32,15 +32,15 @@ import { readReleaseSpec } from "mailwoman/tools/eval-harness/release/requiremen
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 
-const DECLARATION = "packages/codex/lib/support/promises.json"
+const DECLARATION = "packages/codex/lib/support/targets.json"
 
 /**
- * Maximum tolerance in meters that counts as rooftop/address-point evidence for a support promise.
+ * Maximum tolerance in meters that counts as rooftop/address-point evidence for a support target.
  */
 const ROOFTOP_EVIDENCE_MAX_TOLERANCE_M = 500
 
 /**
- * Whether one passing gauntlet row exercises the promise's declared depth.
+ * Whether one passing gauntlet row exercises the target's declared depth.
  */
 function caseExercisesDepth(row: SeedCase, depth: SupportDepth): boolean {
 	const hasCoord = typeof row.expectLat === "number" && typeof row.expectLon === "number"
@@ -75,40 +75,40 @@ function caseExercisesDepth(row: SeedCase, depth: SupportDepth): boolean {
  */
 const LISTED_FAILURES = 5
 
-function label(promise: SupportPromise): string {
-	return `${promise.country} × ${promise.input}`
+function label(target: SupportTarget): string {
+	return `${target.country} × ${target.input}`
 }
 
 /**
- * The script a promise's input tag fixes, or the reason the tag can't fix one.
+ * The script a target's input tag fixes, or the reason the tag can't fix one.
  */
-function promiseScript(promise: SupportPromise): { script: BCP47.ScriptCode } | { problem: string } {
-	const parsed = parseLanguageTag(promise.input)
+function targetScript(target: SupportTarget): { script: BCP47.ScriptCode } | { problem: string } {
+	const parsed = parseLanguageTag(target.input)
 
 	if (!parsed.ok) {
 		return {
-			problem: `input ${promise.input} is refused by the registry (${parsed.reason}${parsed.part ? `: ${parsed.part}` : ""})`,
+			problem: `input ${target.input} is refused by the registry (${parsed.reason}${parsed.part ? `: ${parsed.part}` : ""})`,
 		}
 	}
 
-	if (parsed.value.tag !== promise.input) {
-		return { problem: `input ${promise.input} isn't canonical; write ${parsed.value.tag}` }
+	if (parsed.value.tag !== target.input) {
+		return { problem: `input ${target.input} isn't canonical; write ${parsed.value.tag}` }
 	}
 
 	const script = parsed.value.script ? impliedScript(parsed.value) : null
 
-	if (!script) return { problem: `input ${promise.input} has no script subtag; a promise states the script it covers` }
+	if (!script) return { problem: `input ${target.input} has no script subtag; a target states the script it covers` }
 
 	return { script }
 }
 
 /**
- * Checks each support promise's codes and evidence.
+ * Checks each support target's codes and evidence.
  */
-export const supportPromisesCheck: RepoCheck = {
-	id: "support-promises",
+export const supportTargetsCheck: RepoCheck = {
+	id: "support-targets",
 	description:
-		"Every support promise is stated in registered codes and has a passing gauntlet case in its country and input script.",
+		"Every support target is stated in registered codes and has a passing gauntlet case in its country and input script.",
 	async run() {
 		const diagnostics: Diagnostic[] = []
 		const cases = await loadRegressionCases()
@@ -125,8 +125,8 @@ export const supportPromisesCheck: RepoCheck = {
 			diagnostics.push({ severity: DiagnosticSeverity.Error, message, file: DECLARATION, line: null, details: null })
 		}
 
-		for (const promise of SUPPORT_PROMISES) {
-			const key = label(promise)
+		for (const target of SUPPORT_TARGETS) {
+			const key = label(target)
 
 			if (seen.has(key)) {
 				error(`${key} is declared twice`)
@@ -134,13 +134,13 @@ export const supportPromisesCheck: RepoCheck = {
 
 			seen.add(key)
 
-			const country = parseCountryCodeAlpha2(promise.country)
+			const country = parseCountryCodeAlpha2(target.country)
 
 			if (!country.ok) {
-				error(`${key}: country ${promise.country} is refused by the registry (${country.reason})`)
+				error(`${key}: country ${target.country} is refused by the registry (${country.reason})`)
 			}
 
-			for (const embedded of promise.embeddedNameScripts) {
+			for (const embedded of target.embeddedNameScripts) {
 				const parsed = parseScriptCode(embedded)
 
 				if (!parsed.ok) {
@@ -148,11 +148,11 @@ export const supportPromisesCheck: RepoCheck = {
 				}
 			}
 
-			if (!(SUPPORT_DEPTHS as readonly string[]).includes(promise.depth)) {
-				error(`${key}: depth ${promise.depth} is none of ${SUPPORT_DEPTHS.join(", ")}`)
+			if (!(SUPPORT_DEPTHS as readonly string[]).includes(target.depth)) {
+				error(`${key}: depth ${target.depth} is none of ${SUPPORT_DEPTHS.join(", ")}`)
 			}
 
-			const resolved = promiseScript(promise)
+			const resolved = targetScript(target)
 
 			if ("problem" in resolved) {
 				error(`${key}: ${resolved.problem}`)
@@ -160,12 +160,12 @@ export const supportPromisesCheck: RepoCheck = {
 				continue
 			}
 
-			if (!required.has(promise.country)) {
-				unguarded.add(promise.country)
+			if (!required.has(target.country)) {
+				unguarded.add(target.country)
 			}
 
 			const evidence = cases.filter(
-				(row) => row.country.toUpperCase() === promise.country && textFitsPromise(row.input, promise)
+				(row) => row.country.toUpperCase() === target.country && textFitsTarget(row.input, target)
 			)
 
 			const passing = evidence.filter((row) => row.status === "pass")
@@ -173,16 +173,16 @@ export const supportPromisesCheck: RepoCheck = {
 
 			if (!passing.length) {
 				error(
-					`${key}: no passing gauntlet case is in ${promise.country} and written in ${resolved.script} ` +
+					`${key}: no passing gauntlet case is in ${target.country} and written in ${resolved.script} ` +
 						`(${evidence.length} cases match, ${failing.length} of them failing); add one under ` +
-						`packages/mailwoman/tools/eval-harness/gauntlet/cases/${promise.country.toLowerCase()}/ or withdraw the promise`
+						`packages/mailwoman/tools/eval-harness/gauntlet/cases/${target.country.toLowerCase()}/ or withdraw the target`
 				)
-			} else if (!passing.some((row) => caseExercisesDepth(row, promise.depth))) {
+			} else if (!passing.some((row) => caseExercisesDepth(row, target.depth))) {
 				diagnostics.push({
 					severity: DiagnosticSeverity.Warning,
 					message:
-						`${key}: ${passing.length} passing gauntlet case(s) exist, but none exercise declared depth "${promise.depth}" ` +
-						"(e.g. postcode, street, or rooftop/coordinate resolution); add a depth-matching case or lower the promised depth",
+						`${key}: ${passing.length} passing gauntlet case(s) exist, but none exercise declared depth "${target.depth}" ` +
+						"(e.g. postcode, street, or rooftop/coordinate resolution); add a depth-matching case or lower the target depth",
 					file: DECLARATION,
 					line: null,
 					details: null,
@@ -195,7 +195,7 @@ export const supportPromisesCheck: RepoCheck = {
 
 				diagnostics.push({
 					severity: DiagnosticSeverity.Warning,
-					message: `${key}: ${failing.length} of ${evidence.length} gauntlet cases inside the promise fail, each an open bug against it: ${listed.join(", ")}${rest}`,
+					message: `${key}: ${failing.length} of ${evidence.length} gauntlet cases inside the support target fail, each an open bug against it: ${listed.join(", ")}${rest}`,
 					file: DECLARATION,
 					line: null,
 					details: null,
@@ -207,7 +207,7 @@ export const supportPromisesCheck: RepoCheck = {
 			diagnostics.push({
 				severity: DiagnosticSeverity.Warning,
 				message:
-					`${unguarded.size} promised countries have no country requirement in release specification ${spec.specVersion}, ` +
+					`${unguarded.size} targeted countries have no country requirement in release specification ${spec.specVersion}, ` +
 					`so a release can regress them without failing: ${[...unguarded].toSorted().join(", ")}. ` +
 					"Register a measured minimum for each in the next specification version.",
 				file: DECLARATION,

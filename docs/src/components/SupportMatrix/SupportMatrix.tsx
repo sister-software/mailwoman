@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { SUPPORT_DEPTHS, SUPPORT_PROMISES, type SupportDepth } from "@mailwoman/codex/support"
+import { SUPPORT_DEPTHS, SUPPORT_TARGETS, type SupportDepth } from "@mailwoman/codex/support"
 import React from "react"
 
 const DEPTH_LABELS: Record<SupportDepth, string> = {
@@ -24,7 +24,7 @@ export default function SupportMatrix(): React.ReactElement {
 			{SUPPORT_DEPTHS.map((depth) => {
 				const inputs = new Map<string, string[]>()
 
-				for (const row of SUPPORT_PROMISES.filter((entry) => entry.depth === depth)) {
+				for (const row of SUPPORT_TARGETS.filter((entry) => entry.depth === depth)) {
 					const [language, script] = row.input.split("-")
 					const label = language && script ? `${locales.of(language)} in ${scripts.of(script)} script` : row.input
 					const otherScripts = row.embeddedNameScripts.map((id) => scripts.of(id) ?? id)
@@ -51,7 +51,7 @@ export default function SupportMatrix(): React.ReactElement {
 					</section>
 				)
 			})}
-			{SUPPORT_PROMISES.every((row) => row.embeddedNameScripts.length === 0) && (
+			{SUPPORT_TARGETS.every((row) => row.embeddedNameScripts.length === 0) && (
 				<p>None of these entries covers names written in an additional script.</p>
 			)}
 		</>

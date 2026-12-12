@@ -62,7 +62,7 @@ export interface CountryPostcodeSummary {
 }
 
 /**
- * One support promise row from `@mailwoman/codex/support` for a country.
+ * One support target row from `@mailwoman/codex/support` for a country.
  */
 export interface CountrySupportSummary {
 	readonly input: string
@@ -109,7 +109,7 @@ export interface CountryGuide extends Omit<CountryGuideSummary, "hasEditorial" |
 	readonly postcode: CountryPostcodeSummary | null
 	readonly citation: CountryCitationSummary
 	readonly latinCitation: CountryCitationSummary | null
-	readonly supportPromises: readonly CountrySupportSummary[]
+	readonly supportTargets: readonly CountrySupportSummary[]
 	readonly sampleComponents: Readonly<Partial<Record<ComponentTag, string>>>
 	readonly sampleSource: { readonly label: string; readonly url: string }
 	readonly editorialSections: readonly CountryEditorialSection[]

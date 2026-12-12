@@ -17,7 +17,7 @@ import {
 	lineJoinForCountry,
 } from "@mailwoman/codex/address/layouts"
 import { COUNTRY_REFERENCE, OFFICIAL_LANGUAGES, countryFlag } from "@mailwoman/codex/country"
-import { SUPPORT_PROMISES, type SupportDepth } from "@mailwoman/codex/support"
+import { SUPPORT_TARGETS, type SupportDepth } from "@mailwoman/codex/support"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
@@ -161,7 +161,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 		.filter((name) => /^[a-z]{2}$/.test(name))
 		.map((name) => name.toUpperCase())
 
-	const selectedCodes = [...new Set([...codexCountryCodes, ...SUPPORT_PROMISES.map((row) => row.country)])].toSorted(
+	const selectedCodes = [...new Set([...codexCountryCodes, ...SUPPORT_TARGETS.map((row) => row.country)])].toSorted(
 		(left, right) => countryName(left).localeCompare(countryName(right))
 	)
 
@@ -195,7 +195,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 			hasDistinctLatin,
 		}
 
-		const supportPromises = SUPPORT_PROMISES.filter((row) => row.country === code).map((row) => ({
+		const supportTargets = SUPPORT_TARGETS.filter((row) => row.country === code).map((row) => ({
 			input: row.input,
 			inputLabel: describeInputTag(row.input),
 			depthLabel: DEPTH_LABELS[row.depth],
@@ -205,7 +205,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 			...shared,
 			hasEditorial: Boolean(editorial?.sections.length),
 			hasPostcodeFormat: postcodeSource != null,
-			hasSupport: supportPromises.length > 0,
+			hasSupport: supportTargets.length > 0,
 		})
 
 		const reference = COUNTRY_REFERENCE[code]
@@ -227,7 +227,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 			postcode: postcodeSource ? { pattern: postcodeSource.pattern, prefix: postcodeSource.prefix ?? null } : null,
 			citation: source,
 			latinCitation: latinCitation && latinCitation.url !== citation.url ? serializeCitation(latinCitation) : null,
-			supportPromises,
+			supportTargets,
 			editorialSections: editorial?.sections ?? [],
 			relatedResearch: editorial?.relatedResearch ?? [],
 		})

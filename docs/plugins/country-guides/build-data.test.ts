@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { layoutCitationForCountry } from "@mailwoman/codex/address/layouts"
-import { SUPPORT_PROMISES } from "@mailwoman/codex/support"
+import { SUPPORT_TARGETS } from "@mailwoman/codex/support"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "@mailwoman/postcode/country-formats/data"
 import { describe, expect, test } from "vitest"
@@ -13,11 +13,11 @@ import { INSTITUTION_SAMPLES, sampleForCountryGuide } from "./postal-guide-sampl
 const DOCS_ROOT = resolvePackagePath("@mailwoman/docs").toString()
 
 describe("buildCountryGuides", () => {
-	test("builds cited country guides for all codex and support-promise jurisdictions", async () => {
+	test("builds cited country guides for all codex and support-target jurisdictions", async () => {
 		const output = await buildCountryGuides(DOCS_ROOT)
 
 		expect(output.countries.map((guide) => guide.code)).toEqual(
-			expect.arrayContaining(SUPPORT_PROMISES.map((row) => row.country))
+			expect.arrayContaining(SUPPORT_TARGETS.map((row) => row.country))
 		)
 
 		expect(output.summaries).toHaveLength(output.countries.length)

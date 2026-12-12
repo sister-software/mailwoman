@@ -2,34 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The support promises: each country and input language Mailwoman tells
- *   customers it handles, and how deep.
+ * The support targets: each country, input language, and script Mailwoman tests and treats
+ * misses on as bugs, subject to the license's as-is disclaimer rather than a warranty or SLA.
  *
- *   The rows live in `./support/promises.json`, so the docs site and non-TypeScript
- *   readers see the same declaration.
- *   Inside a promise's depth, a wrong parse, a miss or a missing corpus is a bug.
+ * The rows live in `./support/targets.json`, so the docs site and non-TypeScript
+ * readers see the same declaration.
+ * Inside a target's depth, a wrong parse, a miss, or a missing corpus is an engineering bug.
  *
- *   Below that depth, the result must be an explicit unresolved component rather than a guess.
+ * Below that depth, the result leaves deeper components unresolved rather than guessing.
  *
- *   A promise's evidence is every gauntlet case in its country whose letters are all in its input script.
- *   The repository check `support-promises` validates every code against
- *   `@mailwoman/registry`, refuses a promise whose evidence holds no passing case,
- *   and reports each failing case as an open bug against it.
+ * A target's evidence is every gauntlet case in its country whose letters are all in its input script.
+ * The repository check `support-targets` validates every code against `@mailwoman/registry`,
+ * refuses a target whose evidence holds no passing case, and reports each failing case as an open bug.
  */
 
-import declaration from "./support/promises.json" with { type: "json" }
+import declaration from "./support/targets.json" with { type: "json" }
 
 /**
- * The components a promise can guarantee, from the deepest to the shallowest.
+ * The components a support target can cover, from the deepest to the shallowest.
  */
 export const SUPPORT_DEPTHS = ["address-point", "street", "postcode", "locality", "region", "country"] as const
 
 export type SupportDepth = (typeof SUPPORT_DEPTHS)[number]
 
 /**
- * One support promise.
+ * One support target.
  */
-export interface SupportPromise {
+export interface SupportTarget {
 	/**
 	 * The ISO 3166-1 alpha-2 country the address is in, such as `US`.
 	 */
@@ -44,19 +43,19 @@ export interface SupportPromise {
 	 */
 	embeddedNameScripts: readonly string[]
 	/**
-	 * The deepest component the promise guarantees.
+	 * The deepest component covered by the support target.
 	 */
 	depth: SupportDepth
 }
 
 /**
- * Every support promise, in declaration order.
+ * Every support target, in declaration order.
  */
-export const SUPPORT_PROMISES = declaration.promises as readonly SupportPromise[]
+export const SUPPORT_TARGETS = declaration.targets as readonly SupportTarget[]
 
 /**
- * The promises for addresses in one country.
+ * The support targets for addresses in one country.
  */
-export function supportPromisesFor(country: string): SupportPromise[] {
-	return SUPPORT_PROMISES.filter((promise) => promise.country === country)
+export function supportTargetsFor(country: string): SupportTarget[] {
+	return SUPPORT_TARGETS.filter((target) => target.country === country)
 }

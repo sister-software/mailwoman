@@ -128,7 +128,7 @@ async function funnel(overrides: Partial<Parameters<typeof readCoverageFunnel>[0
 	return readCoverageFunnel({
 		coverage: [US_COVERAGE, KE_COVERAGE],
 		register: testRegister(),
-		promisedCountries: ["US", "KE"],
+		targetedCountries: ["US", "KE"],
 		requiredCountries: ["US"],
 		releaseSpecVersion: "test",
 		...overrides,
@@ -269,7 +269,7 @@ describe("readCoverageFunnel", () => {
 		const report = await funnel()
 		const kenya = opportunityCandidates(report, ["C"]).find((entry) => entry.iso2 === "KE")
 
-		// KE is admitted by the training config and has no corpus row: the config promises a locale it cannot deliver.
+		// KE is admitted by the training config and has no corpus row: the config admits a locale it cannot teach.
 		expect(kenya?.admitted).toBe(true)
 		expect(kenya?.licensed).toBe(false)
 		expect(opportunityCandidates(report, ["C"]).find((entry) => entry.iso2 === "AQ")?.admitted).toBe(false)

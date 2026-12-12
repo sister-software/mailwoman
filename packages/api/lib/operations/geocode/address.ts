@@ -16,7 +16,7 @@ import { z } from "zod"
 import { MAX_ADDRESS_LENGTH, MAX_BIAS_POINTS } from "#input-limits"
 import { GeocoderUnavailableErrorSchema } from "#operations/errors"
 import { GeocodingTag } from "#operations/tags"
-import { SupportPromiseSchema } from "#support"
+import { SupportTargetSchema } from "#support"
 
 /**
  * A point the resolver prefers candidates near, such as the center of the map a person is looking at.
@@ -133,13 +133,13 @@ export const GeocodeResponseSchema = GeocodeResultSchema.extend({
 	 */
 	tree: Ref(AddressTreeSchema).nullable(),
 	/**
-	 * The support promise the query falls inside, matched on the resolved country and the query's script.
+	 * The support target the query falls inside, matched on the resolved country and the query's script.
 	 *
-	 * It is null when no promise covers the query, such as a country Mailwoman makes
-	 * no promise for or text in a script no promise names.
-	 * A null value places the result outside every guarantee, and the result may still be right.
+	 * It is null when no target covers the query, such as a country Mailwoman lists
+	 * no target for or text in a script no target names.
+	 * A null value places the result outside tested support targets, and the result may still be right.
 	 */
-	support: Ref(SupportPromiseSchema).nullable(),
+	support: Ref(SupportTargetSchema).nullable(),
 	/**
 	 * Third-party attribution attached when the coordinate or its corroboration uses
 	 * an attribution-required source, such as OpenStreetMap.

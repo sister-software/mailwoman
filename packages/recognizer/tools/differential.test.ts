@@ -76,15 +76,15 @@ describe("the structure family's invariants on fresh generated inputs", () => {
 	})
 })
 
-describe("the support promises", () => {
-	it("promise no input script that the structure family classifies as Zzzz", async () => {
-		const promises = await readLocalJSONFile<{
-			promises: Array<{ input: string; embeddedNameScripts: string[] }>
-		}>(workspacePath("codex", "lib", "support", "promises.json").toString())
+describe("the support targets", () => {
+	it("declare no input script that the structure family classifies as Zzzz", async () => {
+		const declaration = await readLocalJSONFile<{
+			targets: Array<{ input: string; embeddedNameScripts: string[] }>
+		}>(workspacePath("codex", "lib", "support", "targets.json").toString())
 
 		const unclassified: string[] = []
 
-		for (const { input, embeddedNameScripts } of promises.promises) {
+		for (const { input, embeddedNameScripts } of declaration.targets) {
 			const subtags = input.split("-")
 			const codes = [subtags.find((subtag) => /^[A-Z][a-z]{3}$/u.test(subtag)), ...embeddedNameScripts]
 

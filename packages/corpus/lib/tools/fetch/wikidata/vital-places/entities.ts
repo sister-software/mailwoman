@@ -124,7 +124,7 @@ const WIKIDATA_API_RETRY_BASE_DELAY_MS = 5000
 /**
  * The languages whose labels and aliases are kept when a caller passes none.
  *
- * Covers every language declared in `SUPPORT_PROMISES` (`en`, `fr`, `es`, `de`, `it`,
+ * Covers every language declared in `SUPPORT_TARGETS` (`en`, `fr`, `es`, `de`, `it`,
  * `nl`, `pl`, `pt`, `sv`, `nb`, `ja`) alongside `ru`, `zh`, `ar`, and `he`.
  */
 export const DEFAULT_LANGUAGES: readonly string[] = [
