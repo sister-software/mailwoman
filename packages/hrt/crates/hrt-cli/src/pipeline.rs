@@ -822,8 +822,14 @@ pub fn build_from_emitted(
 	let progress = Progress::start();
 	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
 	let threads = rayon::current_num_threads();
-	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
-	let render_counts = Mutex::new(RenderCounts::default());
+	let writers: Vec<Mutex<ThreadWriter<'_>>> = (0..=threads)
+		.map(|_| {
+			Mutex::new(ThreadWriter {
+				writer: sorter.writer(),
+				counts: RenderCounts::default(),
+			})
+		})
+		.collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
 	let config = render_config(max_zoom, bounds);
 	let emitter = Emitter {
@@ -831,7 +837,6 @@ pub fn build_from_emitted(
 		threads,
 		config,
 		scope: None,
-		render_counts: &render_counts,
 		failure: &failure,
 	};
 
@@ -843,8 +848,11 @@ pub fn build_from_emitted(
 	feed(&on_emitted)?;
 
 	progress.stage("sort: flushing chunks", "");
-	for writer in writers {
-		writer.into_inner().unwrap().finish()?;
+	let mut render_counts = RenderCounts::default();
+	for slot in writers {
+		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		render_counts.add(&counts);
+		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
@@ -852,7 +860,7 @@ pub fn build_from_emitted(
 
 	let mut report = BuildReport {
 		pass2: None,
-		render: render_counts.into_inner().unwrap(),
+		render: render_counts,
 		records: sorter.records(),
 		..BuildReport::default()
 	};
