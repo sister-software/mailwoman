@@ -26,7 +26,7 @@ export interface NativeAddonChannelInput {
 }
 
 /**
- * Raw output buffers returned by `NativeNeuralEngine.inferSync` and `inferAsync`.
+ * Raw output buffers returned by `inferSync` and `inferAsync`.
  */
 export interface NativeAddonInferOutput {
 	logits: Float32Array
