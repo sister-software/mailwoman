@@ -91,9 +91,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        env:
+          # Windows NTFS rejects colons in `packages/dictionaries/data/internal/dictionaries/whosonfirst/*/name:*`
+          # during index read. Sparse checkout skips writing those fixtures to disk.
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.protectNTFS
+          GIT_CONFIG_VALUE_0: "false"
         with:
           ref: ${{ inputs.ref || github.sha }}
-          # Windows NTFS rejects colons in `packages/dictionaries/data/internal/dictionaries/whosonfirst/*/name:*`.
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
