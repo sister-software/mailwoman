@@ -17,6 +17,7 @@
 		"lib/**/*.tsx",
 		"tools/**/*.ts",
 		"wasm/*.wasm",
+		"native/*.node",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
@@ -56,6 +57,12 @@
 			"browser": "./out/onnx/runner/browser.js",
 			"node": "./lib/onnx/runner.ts",
 			"default": "./out/onnx/runner.js"
+		},
+		"#native-runner": {
+			"types": "./out/native/runner.d.ts",
+			"browser": "./out/native/runner/browser.js",
+			"node": "./lib/native/runner.ts",
+			"default": "./out/native/runner.js"
 		},
 		"#classifier/loader": {
 			"types": "./out/classifier/loader.d.ts",
@@ -99,6 +106,12 @@
 			"browser": "./out/onnx/runner/browser.js",
 			"node": "./lib/onnx/runner.ts",
 			"default": "./out/onnx/runner.js"
+		},
+		"./native/runner": {
+			"types": "./out/native/runner.d.ts",
+			"browser": "./out/native/runner/browser.js",
+			"node": "./lib/native/runner.ts",
+			"default": "./out/native/runner.js"
 		},
 		"./wasm/source": {
 			"types": "./out/wasm/source.d.ts",

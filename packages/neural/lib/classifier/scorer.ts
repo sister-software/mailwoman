@@ -21,6 +21,7 @@ import { type ConventionsSetting, declaredClassifierConfig, type ModelCardToggle
 import { parseSemiCRFTransitions } from "#decode/semi-markov"
 import { MailwomanTokenizer } from "#input/tokenizer"
 import type { AddressSystemTable } from "#labels/address-system"
+import { NativeNeuralRunner, readByteStemModelBytes } from "#native-runner"
 import { ONNXRunner } from "#onnx-runner"
 import { inferRequiredChannelsFromInputs } from "#onnx/feeds"
 import { resolveWeights, type ResolvedWeights } from "#weights"
@@ -598,10 +599,9 @@ async function loadScorerRuntime(opts: CreateScorerOpts) {
 
 	const [tokenizer, runner] = await Promise.all([
 		byteStem ? undefined : MailwomanTokenizer.loadFromFile(opts.tokenizerPath!),
-		ONNXRunner.create(opts.modelPath, {
-			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
-			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
-		}),
+		byteStem
+			? createScorerByteStemRunner(opts.modelPath, byteStem.maxLength)
+			: ONNXRunner.create(opts.modelPath, dynamicSequenceLength ? { fixedSeqLen: null } : {}),
 	])
 
 	const decodeMode = decoder?.mode ?? (byteStem && semiCRFGrammar ? ("semi-crf" as const) : undefined)
@@ -615,4 +615,23 @@ async function loadScorerRuntime(opts: CreateScorerOpts) {
 	}
 
 	return { byteStem, labels, decoderOptions, outcomes, tokenizer, runner }
+}
+
+async function createScorerByteStemRunner(
+	modelPath: PathBuilderLike,
+	maxSequenceLength: number
+): Promise<NativeNeuralRunner | ONNXRunner> {
+	const { bytes, nativeCompatible } = await readByteStemModelBytes(modelPath)
+
+	if (nativeCompatible) {
+		return NativeNeuralRunner.fromBytes(bytes, {
+			fixedSeqLen: null,
+			maxSequenceLength,
+		})
+	}
+
+	return ONNXRunner.fromBytes(bytes, {
+		fixedSeqLen: null,
+		maxSequenceLength,
+	})
 }

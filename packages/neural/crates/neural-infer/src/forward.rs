@@ -396,7 +396,10 @@ fn run_block(
         e,
         &mut scratch.h_norm,
     );
-    add_inplace_f32(&mut scratch.h[..seq_len * e], &scratch.h_norm[..seq_len * e]);
+    add_inplace_f32(
+        &mut scratch.h[..seq_len * e],
+        &scratch.h_norm[..seq_len * e],
+    );
 
     // 5. Pre-FFN LayerNorm.
     layer_norm_rows(
@@ -436,7 +439,10 @@ fn run_block(
         e,
         &mut scratch.h_norm,
     );
-    add_inplace_f32(&mut scratch.h[..seq_len * e], &scratch.h_norm[..seq_len * e]);
+    add_inplace_f32(
+        &mut scratch.h[..seq_len * e],
+        &scratch.h_norm[..seq_len * e],
+    );
 }
 
 /// Computes layer-2 soft grammar posterior (`grammar_logits` and `grammar_probs`) and pre-quantizes `p_g`.
@@ -671,8 +677,8 @@ pub fn forward(
     // 7. Pooled heads (reading `final_ln(h)` BEFORE `locale_film` modifies `h`).
     let has_locale = cfg.has_flag(flags::LOCALE_HEAD);
     let want_locale_logits = has_locale && (output_mask & output_mask::LOCALE) != 0;
-    let want_addr_sys =
-        cfg.has_flag(flags::ADDRESS_SYSTEM_HEAD) && (output_mask & output_mask::ADDRESS_SYSTEM) != 0;
+    let want_addr_sys = cfg.has_flag(flags::ADDRESS_SYSTEM_HEAD)
+        && (output_mask & output_mask::ADDRESS_SYSTEM) != 0;
     let want_outcome =
         cfg.has_flag(flags::OUTCOME_HEAD) && (output_mask & output_mask::OUTCOME) != 0;
     let has_outcome_attn = want_outcome && cfg.has_flag(flags::OUTCOME_ATTN_POOL);

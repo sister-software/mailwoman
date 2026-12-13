@@ -11,7 +11,7 @@
 
 import type { NeuralRunner } from "#classifier"
 import { BYTE_PAD_ID } from "#input/byte-units"
-import { MWN1_CHANNEL_NAMES, MWN1Flag } from "#mwn1/format"
+import { buildMWN1InputNames, MWN1_CHANNEL_NAMES, mwn1OutputWidth } from "#mwn1/format"
 import {
 	decodeInferOutput,
 	DEFAULT_MAX_SEQ_LEN,
@@ -19,13 +19,13 @@ import {
 	type InferByteStemFunction,
 	type InferChannel,
 	type InferFunction,
-	type InferRunOpts,
 	type OutputTensor,
 } from "#onnx/feeds"
 import { NO_OUTCOME_HINT } from "#outcome/table"
 import {
 	copyUnsharedBytes,
 	NEURAL_WASM_ABI_VERSION,
+	neuralOutputMaskFromOpts,
 	neuralWASM,
 	NeuralWASMConfigField,
 	NeuralWASMOutputMask,
@@ -121,41 +121,8 @@ export async function fetchBytes(url: string, fetchImpl: typeof fetch = fetch): 
 	return new Uint8Array(await res.arrayBuffer())
 }
 
-function buildInputNames(flags: number, channelDims: readonly number[]): readonly string[] {
-	const names: string[] = ["byte_ids", "attention_mask"]
-
-	for (let i = 0; i < MWN1_CHANNEL_NAMES.length; i++) {
-		if ((channelDims[i] ?? 0) > 0) {
-			const prefix = MWN1_CHANNEL_NAMES[i]!
-			names.push(`${prefix}_features`, `${prefix}_confidence`)
-		}
-	}
-
-	if ((flags & MWN1Flag.LocaleHint) !== 0) {
-		names.push("locale_hint")
-	}
-
-	if ((flags & MWN1Flag.OutcomeHint) !== 0) {
-		names.push("outcome_hint")
-	}
-
-	return Object.freeze(names)
-}
-
 function isModule(value: CompiledNeuralWASMModule | Uint8Array<ArrayBuffer>): value is CompiledNeuralWASMModule {
 	return !(value instanceof Uint8Array)
-}
-
-function outputMaskFromOpts(runOpts?: InferRunOpts): number {
-	if (!runOpts) return NeuralWASMOutputMask.All
-
-	return (
-		NeuralWASMOutputMask.Locale +
-		(runOpts.includeAddressSystemLogits !== false ? NeuralWASMOutputMask.AddressSystem : 0) +
-		(runOpts.includeOutcomeLogits !== false ? NeuralWASMOutputMask.Outcome : 0) +
-		(runOpts.includeGrammarLogits !== false ? NeuralWASMOutputMask.Grammar : 0) +
-		(runOpts.includeSpanScores !== false ? NeuralWASMOutputMask.Span : 0)
-	)
 }
 
 /**
@@ -206,6 +173,15 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 	 */
 	get inputNames(): readonly string[] | null {
 		return this.#state?.inputNames ?? null
+	}
+
+	/**
+	 * Returns the trailing dimension of a graph output tensor, loading the WASM instance if needed.
+	 */
+	async outputWidth(name: string): Promise<number | null> {
+		const state = await this.#ensureLoaded()
+
+		return mwn1OutputWidth(state, name)
 	}
 
 	async #resolveModule(): Promise<CompiledNeuralWASMModule> {
@@ -264,7 +240,7 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 
 				const state: LoadedWASMState = {
 					exports,
-					inputNames: buildInputNames(flags, channelDims),
+					inputNames: buildMWN1InputNames(flags, channelDims),
 					flags,
 					maxSeqLen: exports.mw_config_u32(NeuralWASMConfigField.MaxSeqLen),
 					byteWindow: exports.mw_config_u32(NeuralWASMConfigField.ByteWindow),
@@ -440,7 +416,7 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 
 			const localeHint = evidence?.localeHint ?? NO_LOCALE_HINT
 			const outcomeHint = evidence?.outcomeHint ?? NO_OUTCOME_HINT
-			const outputMask = outputMaskFromOpts(runOpts)
+			const outputMask = neuralOutputMaskFromOpts(runOpts)
 
 			if (exports.mw_infer(tensorSeqLen, channelMask, localeHint, outcomeHint, outputMask) !== 0) {
 				throw new Error(`neural-infer WASM forward failed: ${readWASMError(exports)}`)

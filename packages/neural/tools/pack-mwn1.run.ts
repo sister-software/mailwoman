@@ -17,7 +17,7 @@ import { writeLocalFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { resolvePath } from "path-ts"
 
-import { convertONNXToMWN1 } from "#tools/mwn1/convert"
+import { convertONNXToMWN1 } from "#mwn1/convert"
 import { convertSafetensorsToMWN1 } from "#tools/mwn1/safetensors"
 
 const { values } = parseArguments({

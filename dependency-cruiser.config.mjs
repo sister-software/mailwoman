@@ -51,8 +51,9 @@ const LOADED_WITHOUT_AN_IMPORT = [
 	// The `browser` condition's target for a subpath whose `node` condition resolves elsewhere.
 	// This cruise declares `conditionNames: ["node", "import", "default"]`, so the browser
 	// half is a real entry point that nothing in the Node graph can reach.
-	// `@mailwoman/neural`'s `./onnx-runner` is the case.
+	// `@mailwoman/neural`'s `./onnx-runner` and `./native/runner` are the cases.
 	"(^|/)lib/onnx/runner/browser[.]ts$",
+	"(^|/)lib/native/runner/browser[.]ts$",
 ]
 
 /**

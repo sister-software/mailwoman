@@ -7,6 +7,8 @@
  * Declares the required `WebAssembly` members directly for Node type checking.
  */
 
+import type { InferRunOpts } from "#onnx/feeds"
+
 /**
  * C-ABI version checked against `neural_infer::ABI_VERSION` at module instantiation.
  */
@@ -106,6 +108,21 @@ const SIMD128_PROBE = new Uint8Array([
  */
 export function preferredNeuralWASMVariant(): "simd" | "scalar" {
 	return neuralWASM.validate(SIMD128_PROBE) ? "simd" : "scalar"
+}
+
+/**
+ * Builds the `neural-infer` output-selection bitmask from per-call runner options.
+ */
+export function neuralOutputMaskFromOpts(runOpts?: InferRunOpts): number {
+	if (!runOpts) return NeuralWASMOutputMask.All
+
+	return (
+		NeuralWASMOutputMask.Locale +
+		(runOpts.includeAddressSystemLogits !== false ? NeuralWASMOutputMask.AddressSystem : 0) +
+		(runOpts.includeOutcomeLogits !== false ? NeuralWASMOutputMask.Outcome : 0) +
+		(runOpts.includeGrammarLogits !== false ? NeuralWASMOutputMask.Grammar : 0) +
+		(runOpts.includeSpanScores !== false ? NeuralWASMOutputMask.Span : 0)
+	)
 }
 
 /**

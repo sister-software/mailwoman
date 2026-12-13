@@ -48,7 +48,7 @@ import { type Browser, chromium } from "playwright"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { resolveWeights, type ResolvedWeights } from "#index"
-import { convertONNXToMWN1 } from "#tools/mwn1/convert"
+import { convertONNXToMWN1 } from "#mwn1/convert"
 import { readEncoderFromModelCard, readFormatFromModelCard } from "#weights/channels"
 
 /**

@@ -18,6 +18,34 @@ pub const fn is_simd128() -> bool {
     cfg!(all(target_arch = "wasm32", target_feature = "simd128"))
 }
 
+/// Returns the active SIMD backend identifier for diagnostics.
+pub fn backend_name() -> &'static str {
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    {
+        "wasm-simd128"
+    }
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+    {
+        "wasm-scalar"
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::backend_name()
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::backend_name()
+    }
+    #[cfg(not(any(
+        target_arch = "wasm32",
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
+    {
+        "native-scalar"
+    }
+}
+
 /// Exact integer dot product `sum_k a[k] * b[k]` for centered `i16` activations and symmetric `i8` weights.
 #[inline]
 pub fn dot_i16_i8(a: &[i16], b: &[i8]) -> i32 {
@@ -26,7 +54,19 @@ pub fn dot_i16_i8(a: &[i16], b: &[i8]) -> i32 {
     {
         unsafe { dot_i16_i8_simd(a, b) }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::dot_i16_i8(a, b)
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::dot_i16_i8(a, b)
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         let mut acc = 0i32;
         for (&x, &w) in a.iter().zip(b.iter()) {
@@ -83,7 +123,19 @@ pub fn dot_i16_i8_x4(a: &[i16], b0: &[i8], b1: &[i8], b2: &[i8], b3: &[i8]) -> [
     {
         unsafe { dot_i16_i8_x4_simd(a, b0, b1, b2, b3) }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::dot_i16_i8_x4(a, b0, b1, b2, b3)
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::dot_i16_i8_x4(a, b0, b1, b2, b3)
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         let mut s0 = 0i32;
         let mut s1 = 0i32;
@@ -103,13 +155,7 @@ pub fn dot_i16_i8_x4(a: &[i16], b0: &[i8], b1: &[i8], b2: &[i8], b3: &[i8]) -> [
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 #[target_feature(enable = "simd128")]
 #[inline]
-unsafe fn dot_i16_i8_x4_simd(
-    a: &[i16],
-    b0: &[i8],
-    b1: &[i8],
-    b2: &[i8],
-    b3: &[i8],
-) -> [i32; 4] {
+unsafe fn dot_i16_i8_x4_simd(a: &[i16], b0: &[i8], b1: &[i8], b2: &[i8], b3: &[i8]) -> [i32; 4] {
     let n = a.len();
     let a_ptr = a.as_ptr();
     let p0 = b0.as_ptr();
@@ -202,7 +248,39 @@ pub fn linear_qint8_prequant(
         }
     }
 
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::linear_qint8_prequant(
+            a_centered,
+            w,
+            bias,
+            combined_scale,
+            rows,
+            in_dim,
+            out_dim,
+            dst,
+        );
+    }
+
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::linear_qint8_prequant(
+            a_centered,
+            w,
+            bias,
+            combined_scale,
+            rows,
+            in_dim,
+            out_dim,
+            dst,
+        );
+    }
+
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         for m in 0..rows {
             let a_row = &a_centered[m * in_dim..(m + 1) * in_dim];
@@ -301,24 +379,72 @@ unsafe fn linear_qint8_prequant_simd(
                 while k + 16 <= in_dim {
                     let b = v128_load(wn.add(k).cast::<v128>());
                     let w_lo = i16x8_extend_low_i8x16(b);
-                    acc0 = i32x4_add(acc0, i32x4_dot_i16x8(v128_load(a0.add(k).cast::<v128>()), w_lo));
-                    acc1 = i32x4_add(acc1, i32x4_dot_i16x8(v128_load(a1.add(k).cast::<v128>()), w_lo));
-                    acc2 = i32x4_add(acc2, i32x4_dot_i16x8(v128_load(a2.add(k).cast::<v128>()), w_lo));
-                    acc3 = i32x4_add(acc3, i32x4_dot_i16x8(v128_load(a3.add(k).cast::<v128>()), w_lo));
-                    acc4 = i32x4_add(acc4, i32x4_dot_i16x8(v128_load(a4.add(k).cast::<v128>()), w_lo));
-                    acc5 = i32x4_add(acc5, i32x4_dot_i16x8(v128_load(a5.add(k).cast::<v128>()), w_lo));
-                    acc6 = i32x4_add(acc6, i32x4_dot_i16x8(v128_load(a6.add(k).cast::<v128>()), w_lo));
-                    acc7 = i32x4_add(acc7, i32x4_dot_i16x8(v128_load(a7.add(k).cast::<v128>()), w_lo));
+                    acc0 = i32x4_add(
+                        acc0,
+                        i32x4_dot_i16x8(v128_load(a0.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc1 = i32x4_add(
+                        acc1,
+                        i32x4_dot_i16x8(v128_load(a1.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc2 = i32x4_add(
+                        acc2,
+                        i32x4_dot_i16x8(v128_load(a2.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc3 = i32x4_add(
+                        acc3,
+                        i32x4_dot_i16x8(v128_load(a3.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc4 = i32x4_add(
+                        acc4,
+                        i32x4_dot_i16x8(v128_load(a4.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc5 = i32x4_add(
+                        acc5,
+                        i32x4_dot_i16x8(v128_load(a5.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc6 = i32x4_add(
+                        acc6,
+                        i32x4_dot_i16x8(v128_load(a6.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc7 = i32x4_add(
+                        acc7,
+                        i32x4_dot_i16x8(v128_load(a7.add(k).cast::<v128>()), w_lo),
+                    );
 
                     let w_hi = i16x8_extend_high_i8x16(b);
-                    acc0 = i32x4_add(acc0, i32x4_dot_i16x8(v128_load(a0.add(k + 8).cast::<v128>()), w_hi));
-                    acc1 = i32x4_add(acc1, i32x4_dot_i16x8(v128_load(a1.add(k + 8).cast::<v128>()), w_hi));
-                    acc2 = i32x4_add(acc2, i32x4_dot_i16x8(v128_load(a2.add(k + 8).cast::<v128>()), w_hi));
-                    acc3 = i32x4_add(acc3, i32x4_dot_i16x8(v128_load(a3.add(k + 8).cast::<v128>()), w_hi));
-                    acc4 = i32x4_add(acc4, i32x4_dot_i16x8(v128_load(a4.add(k + 8).cast::<v128>()), w_hi));
-                    acc5 = i32x4_add(acc5, i32x4_dot_i16x8(v128_load(a5.add(k + 8).cast::<v128>()), w_hi));
-                    acc6 = i32x4_add(acc6, i32x4_dot_i16x8(v128_load(a6.add(k + 8).cast::<v128>()), w_hi));
-                    acc7 = i32x4_add(acc7, i32x4_dot_i16x8(v128_load(a7.add(k + 8).cast::<v128>()), w_hi));
+                    acc0 = i32x4_add(
+                        acc0,
+                        i32x4_dot_i16x8(v128_load(a0.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc1 = i32x4_add(
+                        acc1,
+                        i32x4_dot_i16x8(v128_load(a1.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc2 = i32x4_add(
+                        acc2,
+                        i32x4_dot_i16x8(v128_load(a2.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc3 = i32x4_add(
+                        acc3,
+                        i32x4_dot_i16x8(v128_load(a3.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc4 = i32x4_add(
+                        acc4,
+                        i32x4_dot_i16x8(v128_load(a4.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc5 = i32x4_add(
+                        acc5,
+                        i32x4_dot_i16x8(v128_load(a5.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc6 = i32x4_add(
+                        acc6,
+                        i32x4_dot_i16x8(v128_load(a6.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc7 = i32x4_add(
+                        acc7,
+                        i32x4_dot_i16x8(v128_load(a7.add(k + 8).cast::<v128>()), w_hi),
+                    );
 
                     k += 16;
                 }
@@ -381,14 +507,38 @@ unsafe fn linear_qint8_prequant_simd(
                     let b = v128_load(wn.add(k).cast::<v128>());
                     let w_lo = i16x8_extend_low_i8x16(b);
                     let w_hi = i16x8_extend_high_i8x16(b);
-                    acc0 = i32x4_add(acc0, i32x4_dot_i16x8(v128_load(a0.add(k).cast::<v128>()), w_lo));
-                    acc0 = i32x4_add(acc0, i32x4_dot_i16x8(v128_load(a0.add(k + 8).cast::<v128>()), w_hi));
-                    acc1 = i32x4_add(acc1, i32x4_dot_i16x8(v128_load(a1.add(k).cast::<v128>()), w_lo));
-                    acc1 = i32x4_add(acc1, i32x4_dot_i16x8(v128_load(a1.add(k + 8).cast::<v128>()), w_hi));
-                    acc2 = i32x4_add(acc2, i32x4_dot_i16x8(v128_load(a2.add(k).cast::<v128>()), w_lo));
-                    acc2 = i32x4_add(acc2, i32x4_dot_i16x8(v128_load(a2.add(k + 8).cast::<v128>()), w_hi));
-                    acc3 = i32x4_add(acc3, i32x4_dot_i16x8(v128_load(a3.add(k).cast::<v128>()), w_lo));
-                    acc3 = i32x4_add(acc3, i32x4_dot_i16x8(v128_load(a3.add(k + 8).cast::<v128>()), w_hi));
+                    acc0 = i32x4_add(
+                        acc0,
+                        i32x4_dot_i16x8(v128_load(a0.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc0 = i32x4_add(
+                        acc0,
+                        i32x4_dot_i16x8(v128_load(a0.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc1 = i32x4_add(
+                        acc1,
+                        i32x4_dot_i16x8(v128_load(a1.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc1 = i32x4_add(
+                        acc1,
+                        i32x4_dot_i16x8(v128_load(a1.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc2 = i32x4_add(
+                        acc2,
+                        i32x4_dot_i16x8(v128_load(a2.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc2 = i32x4_add(
+                        acc2,
+                        i32x4_dot_i16x8(v128_load(a2.add(k + 8).cast::<v128>()), w_hi),
+                    );
+                    acc3 = i32x4_add(
+                        acc3,
+                        i32x4_dot_i16x8(v128_load(a3.add(k).cast::<v128>()), w_lo),
+                    );
+                    acc3 = i32x4_add(
+                        acc3,
+                        i32x4_dot_i16x8(v128_load(a3.add(k + 8).cast::<v128>()), w_hi),
+                    );
                     k += 16;
                 }
                 let mut s0 = hsum_i32x4(acc0);
@@ -502,13 +652,16 @@ unsafe fn linear_qint8_prequant_simd(
                 if n < n_end {
                     let wn = core::slice::from_raw_parts(w_base.add(n * in_dim), in_dim);
                     let bn = *b_base.add(n);
-                    *d0.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a0, in_dim), wn) as f32)
+                    *d0.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a0, in_dim), wn)
+                        as f32)
                         * combined_scale
                         + bn;
-                    *d1.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a1, in_dim), wn) as f32)
+                    *d1.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a1, in_dim), wn)
+                        as f32)
                         * combined_scale
                         + bn;
-                    *d2.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a2, in_dim), wn) as f32)
+                    *d2.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a2, in_dim), wn)
+                        as f32)
                         * combined_scale
                         + bn;
                 }
@@ -578,10 +731,12 @@ unsafe fn linear_qint8_prequant_simd(
                 if n < n_end {
                     let wn = core::slice::from_raw_parts(w_base.add(n * in_dim), in_dim);
                     let bn = *b_base.add(n);
-                    *d0.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a0, in_dim), wn) as f32)
+                    *d0.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a0, in_dim), wn)
+                        as f32)
                         * combined_scale
                         + bn;
-                    *d1.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a1, in_dim), wn) as f32)
+                    *d1.add(n) = (dot_i16_i8_simd(core::slice::from_raw_parts(a1, in_dim), wn)
+                        as f32)
                         * combined_scale
                         + bn;
                 }
@@ -652,7 +807,21 @@ pub fn vec_mat_qint8_prequant(
         }
     }
 
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::vec_mat_qint8_prequant(v_centered, w, combined_scale, g_len, cols, dst);
+    }
+
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::vec_mat_qint8_prequant(v_centered, w, combined_scale, g_len, cols, dst);
+    }
+
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         // Accumulate in f32 across G (G is 10, exact for integer products <= 255*128*10 = 326,400 < 2^24).
         let v0 = f32::from(v_centered[0]);
@@ -761,7 +930,19 @@ pub fn add_inplace_f32(dst: &mut [f32], src: &[f32]) {
             }
         }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::add_inplace_f32(dst, src);
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::add_inplace_f32(dst, src);
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         for (d, &s) in dst.iter_mut().zip(src.iter()) {
             *d += s;
@@ -777,7 +958,19 @@ pub fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
     {
         unsafe { dot_f32_simd(a, b) }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::dot_f32(a, b)
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::dot_f32(a, b)
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         let mut acc = 0.0f32;
         for (&x, &y) in a.iter().zip(b.iter()) {
@@ -840,7 +1033,19 @@ pub fn axpy_f32(dst: &mut [f32], src: &[f32], alpha: f32) {
             }
         }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::axpy_f32(dst, src, alpha);
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::axpy_f32(dst, src, alpha);
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         for (d, &s) in dst.iter_mut().zip(src.iter()) {
             *d += alpha * s;
