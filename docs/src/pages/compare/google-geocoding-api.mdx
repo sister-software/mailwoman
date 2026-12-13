@@ -1,14 +1,65 @@
 ---
-title: Mailwoman vs Google Geocoding API
-description: Compare a local parser and geocoder with Google's managed geocoding service.
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Google Geocoding API and Places
+description: Compare self-hosted Mailwoman with Google Maps Platform Geocoding API and Places Autocomplete on cost, 30-day storage limits, privacy, and standalone parsing.
 ---
 
-# Mailwoman vs Google Geocoding API
+import "../evidence/evidence-tables.css"
 
-Google's [Geocoding API](https://developers.google.com/maps/documentation/geocoding/overview) finds coordinates without requiring you to install or maintain geographic data. Your application sends addresses to Google and pays [usage-based rates](https://developers.google.com/maps/billing-and-pricing/pricing).
+# Mailwoman vs Google Geocoding API and Places
 
-Mailwoman can label an address in your application without sending it to a service. To find coordinates locally, you install and maintain the relevant databases. The [software license](/pricing) has no per-address fee. Infrastructure and data are separate costs.
+Google's [Geocoding API](https://developers.google.com/maps/documentation/geocoding/overview) and [Places API](https://developers.google.com/maps/documentation/places/web-service/op-overview) deliver strong global coverage with zero data infrastructure to manage. They're a fast way to ship an early prototype when you already render Google Maps and can send every user address to Google.
 
-**Result storage:** Google's [non-EEA terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) and [EEA terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) generally limit coordinate caching to 30 days, with exceptions for specified, isolated end-user features. Check the terms that apply to your account and use. With self-hosted Mailwoman, storage and redistribution depend on the [installed data's licenses](/product/data-and-licensing).
+Teams evaluate Mailwoman when three constraints catch up with production workloads: per-request billing at scale, Google's 30-day coordinate storage restriction, and the inability to parse, audit, or override addresses inside their own application. Mailwoman runs locally in Node.js, browsers, or edge Workers with no per-address fee (`Free` under AGPL-3.0-only or `$250/month` flat commercial license).
 
-Google was not tested in the [geocoder comparison](/evidence/comparisons). To compare accuracy, test both services on the same addresses with independently known coordinates.
+## Side-by-side comparison
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs Google Geocoding API comparison" tabIndex="0">
+
+| Dimension               | Mailwoman                                                                                                                    | Google Geocoding API & Places                                                                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where queries run**   | Inside your Node.js service, browser tab (WebAssembly), CLI, or Cloudflare Worker. Raw address text never leaves your stack. | Google's managed cloud endpoints. Every lookup and keystroke transmits user input to Google.                                                                                                                                                               |
+| **Price model**         | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license at any volume. Infrastructure is separate. | Banded pay-as-you-go ([pricing](https://developers.google.com/maps/billing-and-pricing/pricing)): 10,000 free Geocoding Essentials calls/month, then `$5.00/1K` up to 100K, `$4.00/1K` up to 500K, `$3.00/1K` up to 1M.                                    |
+| **Result storage**      | Governed by the open data bundles you install. Permanent coordinate storage is allowed with zero ODbL in permissive mode.    | [Non-EEA](https://cloud.google.com/maps-platform/terms/maps-service-terms) and [EEA](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) terms limit coordinate caching to 30 consecutive calendar days, with narrow end-user exceptions. |
+| **Basemap freedom**     | Render results on MapLibre, Leaflet, Protomaps, Apple Maps, or no map at all.                                                | Service terms restrict displaying Google Maps Platform content alongside non-Google maps.                                                                                                                                                                  |
+| **Standalone parsing**  | Included. Structured component spans (`house_number`, `street`, `unit`, `locality`, `postcode`) with zero database needed.   | No standalone parser. Google parses addresses only as part of a billed API call.                                                                                                                                                                           |
+| **Autocomplete**        | Unified multi-layer autocomplete (`.anct` tries, places, postcodes, streets, intersections, addresses, landmarks, POIs).     | Places Autocomplete (per-request or session-token billing across Google's POI and address graph).                                                                                                                                                          |
+| **Audit and overrides** | Full provenance (`epistemic_status`, source release, concordance) plus local BYOD CSV/SQLite layers and overrides.           | Proprietary black box. You cannot inspect source lineage or inject custom private address tables.                                                                                                                                                          |
+
+</div>
+
+## Why teams switch from Google to Mailwoman
+
+### 1. Stop paying repeatedly to geocode stable addresses
+
+Logistics hubs, property portals, CRM enrichment jobs, and utilities repeatedly re-process the same physical addresses across daily pipelines. Under Google's 30-day temporary caching rule, you cannot build a permanent geocoded address table from Geocoding API responses. With self-hosted Mailwoman over permissive national registers (such as US NAD, France BAN, Australia G-NAF, and NZ LINZ), you geocode once, store the coordinates permanently in your database, and re-run batch jobs without meter anxiety.
+
+### 2. Predictable flat economics at high volume
+
+At Google's published Geocoding Essentials list rates (read 2026-10-22), `100,000` monthly requests cost `$450/month`, `500,000` cost `$2,050/month`, and `1,000,000` cost `$3,550/month` before Places Autocomplete session charges. Mailwoman's commercial license stays `$250/month` (`$200/month` billed annually) whether you process ten thousand or ten million addresses on your own hardware. Use the [monthly cost calculator](/pricing) to model your exact volume.
+
+### 3. Parse and validate forms with zero network round-trips
+
+Mailwoman's neural parser runs directly in Node.js or in a visitor's browser tab via WebAssembly without downloading a geographic database. You can split free-form checkout inputs into structured fields, flag missing house numbers or invalid country postcode shapes, and format postal labels before a single server request happens.
+
+### 4. Auditable provenance and private data sovereignty
+
+Every Mailwoman result reports which source supplied the coordinate, its resolution depth (rooftop, street, or locality), and optional cross-source corroboration. Healthcare, government, insurance, and internal enterprise systems can keep sensitive addresses completely inside their VPC or browser session and ingest proprietary facility tables via local BYOD layers.
+
+## When to choose each
+
+- **Choose Google Geocoding API / Places** when you need global commercial business-POI coverage (hours, reviews, phone numbers, storefront metadata), already render Google Maps, and want zero data-hosting responsibility at low-to-moderate query volume.
+- **Choose Mailwoman** when you need permanent coordinate storage, flat predictable licensing at scale, privacy-preserving local or browser-side parsing, open basemap freedom (MapLibre/Protomaps), or auditable national-register provenance.
+
+## Benchmark note and side-by-side test
+
+Google was not measured in the [December 2026 five-engine comparison](/evidence/comparisons) because its terms prohibit benchmarking and storing responses for shared test corpora. To compare accuracy on your own traffic, evaluate both engines against an independent ground-truth address sample:
+
+```bash
+npx mailwoman parse "350 5th Ave, New York, NY 10118"
+```
+
+- [Estimate your monthly savings](/pricing)
+- [Try Mailwoman live on Earth](https://earth.mailwoman.post/)
+- [Review data sources and permissive licensing](/product/data-and-licensing)
+- [Install Mailwoman and run locally](/docs/start)
