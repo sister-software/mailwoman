@@ -222,6 +222,13 @@ pub fn process_osm(
 			feature
 				.set_attr("kind_detail", input.tag("building:part"))
 				.set_attr(MIN_HEIGHT_KEY, min_height);
+		} else {
+			if input.tag("building") == Some("bridge") {
+				feature.set_attr("kind_detail", "bridge");
+			}
+			if min_height.is_some() {
+				feature.set_attr(MIN_HEIGHT_KEY, min_height);
+			}
 		}
 	}
 
@@ -430,7 +437,7 @@ pub fn process_overture(
 		.set_zoom_range(if part { 13 } else { 11 }, 15)
 		.set_min_pixel_size(0.0)
 		.set_min_pixel_size_overrides(12, 1.0);
-	if part {
+	if part || min_height.is_some() {
 		feature.set_attr(MIN_HEIGHT_KEY, min_height);
 	}
 	features.extend(collector.finish());
