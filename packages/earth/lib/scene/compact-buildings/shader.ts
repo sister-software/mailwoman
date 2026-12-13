@@ -104,9 +104,9 @@ void main() {
 	// High-key hemispheric daylight: warm sunlit key, cool lavender-blue sky shadow,
 	// gentle warm street bounce vs sky reflection, and a tight curb contact shadow.
 	float sunDot = abs(dot(normal, normalize(vec2(-0.6, -0.8))));
-	vec3 keyLight = mix(vec3(0.85, 0.875, 0.935), vec3(1.01, 1.00, 0.985), sunDot);
+	vec3 keyLight = mix(vec3(0.82, 0.848, 0.918), vec3(1.015, 1.005, 0.985), sunDot);
 	vec3 bounce = mix(vec3(1.01, 0.995, 0.975), vec3(0.985, 0.995, 1.015), smoothstep(0.0, 40.0, altM));
-	vec3 contactAO = mix(vec3(0.91, 0.92, 0.945), vec3(1.0), smoothstep(0.0, 3.5, altM));
+	vec3 contactAO = mix(vec3(0.90, 0.912, 0.94), vec3(1.0), smoothstep(0.0, 3.5, altM));
 	v_light = keyLight * bounce * contactAO;
 	// Along the wall run rather than the edge, so a vertex part way along a facade does not break its bays.
 	v_wall = vec2(a_run.y * 0.1 + a_corner.x * meters, a_corner.y * max(0.0, top - base));
@@ -229,7 +229,6 @@ vec3 computeWallColor() {
 	vec2 cellsPerPixel = fwidth(cell);
 	float detail = 1.0 - smoothstep(0.25, 0.6, max(cellsPerPixel.x, cellsPerPixel.y));
 	float average = hasWindows && !party ? float(bayWindowWidth) / float(bayWindowWidth + bayPier) * 0.6 : 0.0;
-	float window = mix(average, glassAmount, detail);
 
 	vec3 wall = mix(v_base_color, v_color, u_material_mix);
 	// Trim: a band at each floor line when the style draws accent lines, and a cornice along the top of a wall with a
@@ -243,8 +242,25 @@ vec3 computeWallColor() {
 	vec3 glass = resolved ? v_glass : vec3(0.635, 0.678, 0.722);
 	float windowWeight = mix(average * 0.45, glassAmount, detail) * u_window_mix;
 	vec3 surface = mix(wall, glass, windowWeight);
-	vec3 lit = min(surface * v_light, vec3(1.0));
+
+	// Screen-space antialiased edge shading along rooflines, vertical wall corners, and sidewalk bases
+	// so pale flat-roofed stone blocks retain crisp architectural volume without harsh dark outlines.
 	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
+	float edgeRange = smoothstep(2200.0, 320.0, horizDistM);
+	vec2 wallPx = max(fwidth(v_wall), vec2(0.04));
+	float distTop = max(0.0, v_wall_height - v_wall.y);
+	float eaveBand = max(0.24, wallPx.y * 1.25);
+	float eaveLine = (1.0 - smoothstep(eaveBand * 0.35, eaveBand, distTop)) * smoothstep(0.8, 2.0, v_wall_height);
+	float eaveShade = (1.0 - smoothstep(0.0, max(0.95, wallPx.y * 3.0), distTop)) * smoothstep(2.0, 5.0, v_wall_height);
+	float distCorner = min(v_wall.x, max(0.0, v_run_length - v_wall.x));
+	float cornerBand = max(0.20, wallPx.x * 1.15);
+	float cornerLine = (1.0 - smoothstep(cornerBand * 0.35, cornerBand, distCorner)) * smoothstep(1.5, 3.5, v_run_length);
+	float baseBand = max(0.22, wallPx.y * 1.15);
+	float baseLine = (1.0 - smoothstep(baseBand * 0.35, baseBand, max(0.0, v_wall.y))) * smoothstep(0.8, 2.0, v_wall_height);
+	float crease = max(max(eaveLine * 0.78, cornerLine * 0.62), max(baseLine * 0.52, eaveShade * 0.28)) * edgeRange;
+	vec3 edgeTint = mix(vec3(1.0), vec3(0.76, 0.785, 0.84), crease);
+
+	vec3 lit = min(surface * v_light * edgeTint, vec3(1.0));
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
 	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
 	return mix(lit, vec3(0.935, 0.932, 0.922), atmo);
