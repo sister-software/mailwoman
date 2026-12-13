@@ -114,7 +114,7 @@ jobs:
         shell: bash
         run: |
           corepack enable
-          yarn install --immutable
+          yarn install --immutable --mode=skip-build
 
       # Toolchain version matches root `rust-toolchain.toml`.
       - name: Setup Rust
