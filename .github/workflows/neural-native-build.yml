@@ -152,7 +152,7 @@ jobs:
           if [ "${USE_ZIGBUILD}" = "true" ]; then
             ARGS+=(--zigbuild)
           fi
-          node packages/neural/tools/native-addon.run.ts "${ARGS[@]}"
+          yarn workspace @mailwoman/neural build:native "${ARGS[@]}"
           mkdir -p dist-neural-native
           cp "packages/neural/native/${ARTIFACT_NAME}" "dist-neural-native/${ARTIFACT_NAME}"
           ls -lh "dist-neural-native/${ARTIFACT_NAME}"
