@@ -192,4 +192,31 @@ describe("resolvePlaceTarget", () => {
 			expect(await lookupPlaceAncestors(id, failIfOpened)).toEqual([])
 		}
 	})
+
+	test("falls back to target coordinates when readWOF lacks a boundary polygon for a known WOF id", async () => {
+		const place = await resolvePlaceTarget(
+			"Cascade Locks, Oregon",
+			{
+				name: "Cascade Locks",
+				placetype: "locality",
+				lngLat: [-121.8895, 45.6704],
+				wofID: 101_716_023,
+			},
+			{
+				getGazetteer: async () => null,
+				readWOF: async () => {
+					throw new Error("wof:101716023 has no polygon in the boundary file")
+				},
+				underseaFeaturesURL: new URL("https://example.invalid/undersea.json"),
+			}
+		)
+
+		expect(place).toMatchObject({
+			id: 101_716_023,
+			name: "Cascade Locks",
+			placetype: "locality",
+			lat: 45.6704,
+			lon: -121.8895,
+		})
+	})
 })

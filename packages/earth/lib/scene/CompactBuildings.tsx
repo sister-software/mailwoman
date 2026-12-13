@@ -29,9 +29,11 @@ import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#
 import type { CityModelsLayer } from "#scene/city-models/layer"
 
 import {
+	BUILDING_TEXTURES_LAYER_ID,
 	COMPACT_BUILDINGS_LAYER_ID,
 	COMPACT_BUILDINGS_MIN_ZOOM,
 	CompactBuildingsLayer,
+	createBuildingTexturesToggleLayer,
 } from "./compact-buildings/layer.ts"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
@@ -114,6 +116,59 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 	const cityModelsRef = useRef<CityModelsLayer | null>(null)
 	const cityArmedRef = useRef(false)
 
+	// Register the lightweight building-textures toggle layer and clamp stock
+	// fill-extrusion layers as soon as the map loads so flat initial views never smear
+	// perspective towers over the map before the first 3D camera dwell.
+	useEffect(() => {
+		if (!map || !tileset) return
+
+		const toggleLayer = createBuildingTexturesToggleLayer()
+		const handedOff: Array<[id: string, range: [number, number]]> = []
+
+		const mountToggle = () => {
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
+
+			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+				map.addLayer(toggleLayer, findFirstSymbolLayer(map))
+			}
+
+			for (const styleLayer of style.layers) {
+				if (
+					"source-layer" in styleLayer &&
+					styleLayer["source-layer"] === "buildings" &&
+					styleLayer.type !== "symbol" &&
+					styleLayer.type !== "fill" &&
+					!handedOff.some(([id]) => id === styleLayer.id)
+				) {
+					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
+					map.setLayerZoomRange(styleLayer.id, range[0], Math.min(range[1], COMPACT_BUILDINGS_MIN_ZOOM))
+					handedOff.push([styleLayer.id, range])
+				}
+			}
+		}
+
+		mountToggle()
+		map.on("style.load", mountToggle)
+		map.on("styledata", mountToggle)
+		map.on("load", mountToggle)
+
+		return () => {
+			map.off("style.load", mountToggle)
+			map.off("styledata", mountToggle)
+			map.off("load", mountToggle)
+
+			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+				map.removeLayer(BUILDING_TEXTURES_LAYER_ID)
+			}
+
+			for (const [id, [minzoom, maxzoom]] of handedOff.filter(([layerID]) => map.getLayer(layerID))) {
+				map.setLayerZoomRange(id, minzoom, maxzoom)
+			}
+		}
+	}, [map, tileset])
+
 	useEffect(() => {
 		if (!map || !tileset || !buildingsDwell.everArmed) return
 
@@ -131,15 +186,15 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			if (!style?.layers?.length) return
 
-			// The extruded footprints would draw the same buildings twice where the compact
-			// layer draws, so they stop at its lowest zoom and keep the zooms below it,
-			// as the page without compact buildings shows them.
-			// Address labels stay.
+			// Hide extruded 3D footprints and outlines where compact buildings draw, while keeping
+			// the flat 2D `buildings` fill layer active underneath so small footprints remain
+			// visible during coarse tiers and flat top-down views without popping in at z13.8.
 			for (const styleLayer of style.layers) {
 				if (
 					"source-layer" in styleLayer &&
 					styleLayer["source-layer"] === "buildings" &&
-					styleLayer.type !== "symbol"
+					styleLayer.type !== "symbol" &&
+					styleLayer.type !== "fill"
 				) {
 					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
 					map.setLayerZoomRange(styleLayer.id, range[0], Math.min(range[1], COMPACT_BUILDINGS_MIN_ZOOM))

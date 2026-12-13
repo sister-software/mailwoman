@@ -6,15 +6,8 @@
  */
 
 import { IGN_DITHER_GLSL } from "../dither.ts"
+import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { TREE_FOLIAGE_PALETTE } from "./archetypes.ts"
-
-const PROJECTION_UNIFORMS = [
-	"u_projection_matrix",
-	"u_projection_tile_mercator_coords",
-	"u_projection_clipping_plane",
-	"u_projection_transition",
-	"u_projection_fallback_matrix",
-] as const
 
 const TREE_UNIFORMS = [
 	...PROJECTION_UNIFORMS,
@@ -157,40 +150,15 @@ void main() {
 /**
  * Linked WebGL2 tree shader program and cached uniform and attribute locations.
  */
-interface TreeProgram {
-	readonly program: WebGLProgram
-	readonly uniforms: Map<string, WebGLUniformLocation | null>
-	readonly attributes: Map<string, number>
-}
-
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-	const shader = gl.createShader(type)!
-	gl.shaderSource(shader, source)
-	gl.compileShader(shader)
-
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(`tree shader failed to compile: ${gl.getShaderInfoLog(shader)}`)
-	}
-
-	return shader
-}
-
 /**
  * Compiles and links a WebGL2 program for instanced trees with MapLibre's projection prelude.
  */
-export function linkTreeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): TreeProgram {
-	const program = gl.createProgram()!
-	gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vertex))
-	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragment))
-	gl.linkProgram(program)
-
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		throw new Error(`tree shader failed to link: ${gl.getProgramInfoLog(program)}`)
-	}
-
-	return {
-		program,
-		uniforms: new Map(TREE_UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])),
-		attributes: new Map(TREE_ATTRIBUTES.map((name) => [name, gl.getAttribLocation(program, name)])),
-	}
+export function linkTreeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): SceneProgram {
+	return linkSceneProgram(gl, {
+		label: "tree",
+		vertex,
+		fragment,
+		uniformNames: TREE_UNIFORMS,
+		attributeNames: TREE_ATTRIBUTES,
+	})
 }

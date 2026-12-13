@@ -482,11 +482,23 @@ export function GeocoderControls({
 	}, [map, sheetDetents])
 
 	// A click on the map opens the place card for what it landed on and pins that point.
+	// A second map click while a pin is already placed dismisses that pin instead of moving it.
 	// The search field stays untouched until the visitor activates Search in the place card.
 	const [pick, setPick] = useState<MapPick | null>(null)
 
+	const closeCard = useCallback(() => {
+		setPick(null)
+		geocode.pin(null)
+	}, [geocode])
+
 	const onMapPick = useCallback(
 		(picked: MapPick) => {
+			if (pick != null || geocode.pinned != null) {
+				closeCard()
+
+				return
+			}
+
 			const [lon, lat] = picked.lngLat
 
 			geocode.pin({
@@ -503,13 +515,8 @@ export function GeocoderControls({
 
 			setPick(picked)
 		},
-		[geocode]
+		[geocode, pick, closeCard]
 	)
-
-	const closeCard = useCallback(() => {
-		setPick(null)
-		geocode.pin(null)
-	}, [geocode])
 
 	// Escape dismisses the result and the place card only while no side sheet is open.
 	// `MapSheet` also listens for Escape on the document, so one keystroke would otherwise close both.

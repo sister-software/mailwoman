@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { describe, expect, test } from "vitest"
 
-import { hexRGB } from "#scene/meshes"
 import {
 	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
@@ -15,8 +15,8 @@ import {
 	resolveTileBuildingColorsAndGroups,
 } from "#scene/vector-buildings/occlusion"
 
-const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexRGB)
-const BASE_RGB = hexRGB(GuideMapPalette.building)
+const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexToLinearRGB)
+const BASE_RGB = hexToLinearRGB(GuideMapPalette.building)
 
 describe("resolveTileBuildingColorsAndGroups", () => {
 	test("promotes an untagged building nestled between commercial neighbors without adjacent collisions", () => {

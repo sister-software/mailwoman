@@ -208,11 +208,12 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		...base,
 		id: InfrastructureLayerID("infrastructure-kerbs"),
 		type: "line",
-		minzoom: 17,
+		minzoom: 18,
 		filter: ["all", isLine, kindIs("barrier"), detailIn("kerb")],
 		paint: {
 			"line-color": InfrastructurePalette.kerb,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 17, 0.5, 20, 1.5],
+			"line-opacity": 0.35,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 18, 0.5, 20, 1],
 		},
 	},
 	{
@@ -313,13 +314,18 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		},
 	},
 	{
-		// Zebra crossings: the crossing ways of the road network, striped across their direction above bike lanes.
+		// Zebra crossings: marked crossing ways of the road network, striped across their direction above bike lanes.
 		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("crosswalks"),
 		type: "line",
 		minzoom: 16.5,
-		filter: ["==", ["get", "kind_detail"], "crossing"],
+		filter: [
+			"all",
+			["==", ["get", "kind_detail"], "crossing"],
+			["!=", ["get", "crossing"], "unmarked"],
+			["!=", ["get", "crossing_markings"], "no"],
+		],
 		layout: { "line-cap": "butt" },
 		paint: {
 			"line-color": InfrastructurePalette.crosswalk,
@@ -391,11 +397,13 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		...base,
 		id: InfrastructureLayerID("infrastructure-street-marks"),
 		type: "circle",
-		minzoom: 16,
+		minzoom: 18,
+		// Restrict 2D point marks to emergency utilities so kerbs, crossing nodes, bollards,
+		// barriers, and 3D-modeled lamps and signals never clutter streets with unclassified dots.
 		filter: [
 			"all",
 			isPoint,
-			["in", ["get", "kind"], ["literal", ["emergency", "barrier", "water", "man_made", "highway", "power"]]],
+			["in", ["get", "kind_detail"], ["literal", ["fire_hydrant", "defibrillator", "water_tank", "suction_point"]]],
 		],
 		paint: {
 			"circle-color": [
@@ -405,21 +413,11 @@ export const InfrastructureLayers: LayerSpecification[] = [
 				InfrastructurePalette.hydrant,
 				["water_tank", "suction_point"],
 				InfrastructurePalette.cistern,
-				"defibrillator",
 				InfrastructurePalette.defibrillator,
-				["water_tower", "storage_tank", "pumping_station"],
-				InfrastructurePalette.waterNetwork,
-				["traffic_signals", "stop", "give_way", "speed_camera", "traffic_mirror"],
-				InfrastructurePalette.signal,
-				"street_lamp",
-				InfrastructurePalette.streetLamp,
-				["pole", "utility_pole", "manhole"],
-				InfrastructurePalette.power,
-				InfrastructurePalette.wall,
 			],
-			"circle-radius": ["interpolate", ["linear"], ["zoom"], 16, 1.5, 19, 3.5],
+			"circle-radius": ["interpolate", ["linear"], ["zoom"], 18, 2, 20, 3.5],
 			"circle-stroke-color": "#ffffff",
-			"circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 16, 0.5, 19, 1],
+			"circle-stroke-width": 1,
 		},
 	},
 ]

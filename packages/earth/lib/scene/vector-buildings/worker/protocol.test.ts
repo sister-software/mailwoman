@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { describe, expect, test } from "vitest"
 
 import { mercatorWorld } from "#scene/mercator-world"
-import { hexRGB } from "#scene/meshes"
 import { BUILDING_VERTEX_BYTES } from "#scene/vector-buildings/packed-mesh"
 import type { TileStageBucket } from "#scene/vector-buildings/stage"
 import { extrudePackedTileRequest, packBucketForWorker } from "#scene/vector-buildings/worker/protocol"
 
-const BASE_RGB = hexRGB(GuideMapPalette.building)
+const BASE_RGB = hexToLinearRGB(GuideMapPalette.building)
 
 describe("worker-protocol", () => {
 	test("packs and extrudes a tile bucket with identical 16-byte vertices, Uint16 indices, and z15 prisms", () => {

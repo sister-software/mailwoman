@@ -16,9 +16,12 @@
 import {
 	MailwomanBaseTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type {
 	CustomLayerInterface,
 	CustomRenderMethodInput,
@@ -28,17 +31,23 @@ import type {
 } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
-import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
-	classifyTreeInstance,
-	TREE_ARCHETYPE_COUNT,
 	TREE_FOLIAGE_PALETTE,
 	TREE_VERTEX_STRIDE,
 	type TreeArchetypePair,
 	type TreeDetailGeometry,
 } from "./archetypes.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
+import {
+	type StagedTree,
+	stageMissingTreeTiles,
+	tileNumericKey,
+	TREE_TILE_EXTENT,
+	TREE_TILE_SCALE,
+	TREE_TILE_ZOOM,
+} from "./stage.ts"
 
 type TreeProgram = ReturnType<typeof linkTreeProgram>
 
@@ -47,20 +56,8 @@ type TreeProgram = ReturnType<typeof linkTreeProgram>
  */
 export const INSTANCED_TREES_LAYER_ID = "instanced-trees"
 
-/**
- * The vector tile zoom that supplies `trees` points.
- */
-const TREE_TILE_ZOOM = 15
-
-/**
- * Tile coordinate extent expected by MapLibre's 3D tile projection.
- */
-const TREE_TILE_EXTENT = 8192
-
-const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
 const MID_ZOOM_TREE_CULL_ZOOM = 14.8
 const MID_ZOOM_TREE_RADIUS_METERS = 1500
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
@@ -128,22 +125,9 @@ interface ResidentTreeTile {
 	bytes: number
 	unitMeters: number
 	lastDrawn: number
-}
-
-interface StagedTree {
-	lx: number
-	ly: number
-	crown: number
-	height: number
-	yaw: number
-	paletteIndex: number
-	shadeJitter: number
-	lean: number
-	priority: number
-}
-
-function tileNumericKey(x: number, y: number): number {
-	return x * TREE_TILE_SCALE + y
+	builtAtRev: number
+	hasRoadMask: boolean
+	hasForestData: boolean
 }
 
 const PALETTE_UNIFORM_DATA = new Float32Array(TREE_FOLIAGE_PALETTE.flatMap(([r, g, b]) => [r, g, b]))
@@ -361,7 +345,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const zoom = map.getZoom()
 		const center = map.getCenter()
 		const [centerMX, centerMY] = mercatorWorld(center.lng, center.lat)
-		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180))
+		const metersPerMercator = mercatorMetersPerWorldUnit(center.lat)
 		const maxTreeDistMerc = zoom < MID_ZOOM_TREE_CULL_ZOOM ? MID_ZOOM_TREE_RADIUS_METERS / metersPerMercator : Infinity
 
 		const seen = new Set<string>()
@@ -393,11 +377,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const map = this.#map
 
 		if (!map) return
-		const sourceID = this.#resolveSourceID(map)
 
-		if (!sourceID || event.sourceId !== sourceID) return
+		const watched =
+			event.sourceId === MailwomanTreesTileSetID ||
+			event.sourceId === MailwomanNatureTileSetID ||
+			event.sourceId === MailwomanStreetsTileSetID ||
+			event.sourceId === MailwomanBaseTileSetID
 
-		if (event.isSourceLoaded) {
+		if (!watched) return
+
+		if (event.isSourceLoaded || event.tile != null) {
 			this.#sourceRevision++
 			this.#scheduleSync()
 		}
@@ -454,7 +443,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			this.#activeSourceID = sourceID
 		}
 
-		if (!sourceID || map.getZoom() < TREE_MIN_ZOOM || !map.isSourceLoaded(sourceID)) return
+		if (map.getZoom() < TREE_MIN_ZOOM) return
 
 		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
@@ -462,87 +451,48 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		for (const [x, y] of visible) {
 			const key = tileNumericKey(x, y)
+			const existing = this.#tiles.get(key)
 
-			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
+			if (existing) {
+				if (existing.builtAtRev < rev && (!existing.hasRoadMask || !existing.hasForestData)) {
+					missing.set(key, [x, y])
+				}
+
+				continue
+			}
+
+			if (this.#emptyAtRev.get(key) !== rev) {
 				missing.set(key, [x, y])
 			}
 		}
 
 		if (!missing.size) return
 
-		const features = map.querySourceFeatures(sourceID, {
-			sourceLayer: "trees",
-			filter: ["==", ["get", "kind"], "tree"],
-		})
-
-		const perTileBuckets = new Map<number, { seen: Set<number>; archetypes: StagedTree[][] }>()
-
-		for (const feature of features) {
-			if (feature.geometry.type !== "Point") continue
-			const [lon, lat] = feature.geometry.coordinates as [number, number]
-			const [mx, my] = mercatorWorld(lon, lat)
-			const tx = Math.floor(mx * TREE_TILE_SCALE)
-			const ty = Math.floor(my * TREE_TILE_SCALE)
-			const key = tileNumericKey(tx, ty)
-
-			if (!missing.has(key)) continue
-
-			const height = Number(feature.properties["height"])
-			const crown = Number(feature.properties["crown_diameter"])
-
-			if (!(height > 0 && crown > 0)) continue
-
-			const lx = (mx * TREE_TILE_SCALE - tx) * TREE_TILE_EXTENT
-			const ly = (my * TREE_TILE_SCALE - ty) * TREE_TILE_EXTENT
-			const dedupKey = Math.round(lx) * TREE_TILE_EXTENT + Math.round(ly)
-
-			let bucket = perTileBuckets.get(key)
-
-			if (!bucket) {
-				bucket = {
-					seen: new Set<number>(),
-					archetypes: Array.from({ length: TREE_ARCHETYPE_COUNT }, () => []),
-				}
-
-				perTileBuckets.set(key, bucket)
-			}
-
-			if (bucket.seen.has(dedupKey)) continue
-			bucket.seen.add(dedupKey)
-
-			const conifer = feature.properties["leaf_type"] === "needleleaved"
-			const cls = classifyTreeInstance(lon, lat, height, crown, conifer)
-			// Priority sorts dominant canopy emergents first with small jitter so prefix thinning stays organic.
-			const jitter = ((dedupKey * 2_654_435_761) >>> 24) / 255
-			const priority = height + crown * 0.6 + jitter * 1.8
-			const lean = ((cls.shadeJitter - 1) / 0.09) * 0.035
-
-			bucket.archetypes[cls.archetype]!.push({
-				lx,
-				ly,
-				crown,
-				height,
-				yaw: cls.yawRadians,
-				paletteIndex: cls.paletteIndex,
-				shadeJitter: cls.shadeJitter,
-				lean,
-				priority,
-			})
-		}
+		const { buckets } = stageMissingTreeTiles(map, sourceID, missing)
 
 		let uploaded = false
 
 		for (const [key, [x, y]] of missing) {
-			const bucket = perTileBuckets.get(key)
+			const bucket = buckets.get(key)
+			const previous = this.#tiles.get(key)
 
 			if (!bucket || !bucket.seen.size) {
-				this.#emptyAtRev.set(key, rev)
+				if (previous) {
+					previous.builtAtRev = rev
+				} else {
+					this.#emptyAtRev.set(key, rev)
+				}
 
 				continue
 			}
 
+			if (previous) {
+				this.#releaseTile(gl, previous)
+				this.#tiles.delete(key)
+			}
+
 			this.#emptyAtRev.delete(key)
-			this.#uploadTile(gl, key, x, y, bucket.archetypes)
+			this.#uploadTile(gl, key, x, y, bucket.archetypes, rev, bucket.hasRoadMask, bucket.hasForestData)
 			uploaded = true
 		}
 
@@ -552,7 +502,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 	}
 
-	#uploadTile(gl: WebGL2RenderingContext, key: number, x: number, y: number, archetypes: StagedTree[][]): void {
+	#uploadTile(
+		gl: WebGL2RenderingContext,
+		key: number,
+		x: number,
+		y: number,
+		archetypes: StagedTree[][],
+		builtAtRev: number,
+		hasRoadMask: boolean,
+		hasForestData: boolean
+	): void {
 		const batches: TileArchetypeBatch[] = []
 		let treeCount = 0
 		let bytes = 0
@@ -611,8 +570,11 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			batches,
 			treeCount,
 			bytes,
-			unitMeters: tileUnitMeters(y, TREE_TILE_ZOOM, TREE_TILE_EXTENT),
+			unitMeters: tileUnitMeters(TREE_TILE_ZOOM, y, TREE_TILE_EXTENT),
 			lastDrawn: this.#frame,
+			builtAtRev,
+			hasRoadMask,
+			hasForestData,
 		})
 
 		this.stats.tilesResident = this.#tiles.size

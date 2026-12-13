@@ -143,11 +143,22 @@ export const BUILDING_MODELED_STATE = "modeled"
 const isModeled: ExpressionSpecification = ["boolean", ["feature-state", BUILDING_MODELED_STATE], false]
 
 /**
+ * Filter excluding underground structures and heightless subterranean train-station concourses
+ * so multi-block transit mezzanines do not paint across city streets above ground.
+ */
+export const NON_UNDERGROUND_BUILDING_FILTER: ExpressionSpecification = [
+	"all",
+	["!=", ["get", "is_underground"], true],
+	["!", ["all", ["==", ["get", "class"], "train_station"], ["!", ["has", "height"]]]],
+]
+
+/**
  * Layer definitions for building data.
  */
 export const BuildingLayers: LayerSpecification[] = [
 	createBuildingFillStyleLayer({
 		id: BuildingLayerID("buildings-extruded"),
+		filter: NON_UNDERGROUND_BUILDING_FILTER,
 
 		// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
 		paint: {
@@ -163,6 +174,7 @@ export const BuildingLayers: LayerSpecification[] = [
 		source: MailwomanBuildingsTileSetID,
 		"source-layer": "buildings",
 		minzoom: 14,
+		filter: NON_UNDERGROUND_BUILDING_FILTER,
 		paint: {
 			"line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 18, 1],
 			"line-color": BUILDING_EDGE,

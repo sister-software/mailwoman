@@ -16,7 +16,11 @@ const LANE_WIDTH_METERS = 3.25
  * converts meters to pixels everywhere.
  * At 40° the drawn width is within 25% of the ground width from the equator to 55°.
  */
-const REFERENCE_LATITUDE = 40
+export const REFERENCE_LATITUDE = 40
+
+const MIN_EXPLICIT_WIDTH_METERS = 2
+const MAX_EXPLICIT_WIDTH_METERS = 60
+const MAX_PLAUSIBLE_LANES = 12
 
 const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
@@ -222,6 +226,54 @@ export function carriagewayMetersExpression(): ExpressionSpecification {
 	]
 
 	return groundWidth(classFallback)
+}
+
+/**
+ * Evaluates a road feature's carriageway width in meters using {@link carriagewayMetersExpression}
+ * precedence: explicit `width`, else `lanes * LANE_WIDTH_METERS`, else the road class default.
+ *
+ * Returns `0` for non-carriageway features such as `rail`, `ferry`, or `aerialway`.
+ */
+export function roadCarriagewayWidthMeters(properties: Readonly<Record<string, unknown>>): number {
+	const kind = String(properties["kind"] ?? "")
+
+	if (kind !== "highway" && kind !== "major_road" && kind !== "minor_road" && kind !== "path" && kind !== "other") {
+		return 0
+	}
+
+	const explicitWidth = Number(properties["width"])
+
+	if (
+		Number.isFinite(explicitWidth) &&
+		explicitWidth >= MIN_EXPLICIT_WIDTH_METERS &&
+		explicitWidth <= MAX_EXPLICIT_WIDTH_METERS
+	) {
+		return explicitWidth
+	}
+
+	const lanes = Number(properties["lanes"])
+
+	if (Number.isFinite(lanes) && lanes >= 1 && lanes <= MAX_PLAUSIBLE_LANES) {
+		return Math.max(MIN_EXPLICIT_WIDTH_METERS, lanes * LANE_WIDTH_METERS)
+	}
+
+	const detail = String(properties["kind_detail"] ?? "")
+
+	if (kind === "highway") return CLASS_WIDTH_METERS.highway
+
+	if (kind === "major_road") {
+		if (detail === "trunk" || detail === "primary") return 12
+
+		if (detail === "secondary") return 10
+
+		return 8
+	}
+
+	if (kind === "minor_road") {
+		return detail === "service" ? 4 : 6
+	}
+
+	return kind === "path" ? 2.5 : 4
 }
 
 /**

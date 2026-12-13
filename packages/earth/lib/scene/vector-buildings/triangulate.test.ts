@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 import { describe, expect, test } from "vitest"
 
-import { hexRGB } from "#scene/meshes"
 import {
 	BUILDING_VERTEX_BYTES,
 	createPackedBuildingMesh,
@@ -193,11 +193,11 @@ describe("appendExtrudedPolygon", () => {
 
 describe("resolveBuildingColors", () => {
 	test("follows facade, roof, commercial_tint, district, and base fallback precedence", () => {
-		expect(resolveBuildingColors({}).wall).toEqual(hexRGB(GuideMapPalette.building))
-		expect(resolveBuildingColors({ district: 3 }).wall).toEqual(hexRGB(GuideMapPalette.buildingDistricts[3]!))
+		expect(resolveBuildingColors({}).wall).toEqual(hexToLinearRGB(GuideMapPalette.building))
+		expect(resolveBuildingColors({ district: 3 }).wall).toEqual(hexToLinearRGB(GuideMapPalette.buildingDistricts[3]!))
 
 		expect(resolveBuildingColors({ district: 3, commercial_tint: 2 }).wall).toEqual(
-			hexRGB(GuideMapPalette.buildingCommercial[2]!)
+			hexToLinearRGB(GuideMapPalette.buildingCommercial[2]!)
 		)
 
 		const tower = resolveBuildingColors({ facade_color: "#8085A2", roof_color: "#DEDCDB", commercial_tint: 2 })

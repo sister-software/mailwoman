@@ -64,7 +64,7 @@ export function ResolvedPlaceLayers({
 				/>
 			))}
 			<ResultOverlay outline={spec.outline} id={outlineID} color={markerColor} />
-			{applyCamera ? <ResultCamera target={spec.camera} animate={animateCamera} /> : null}
+			<ResultCamera target={spec.camera} animate={animateCamera} enabled={applyCamera} />
 		</>
 	)
 }

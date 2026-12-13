@@ -13,6 +13,16 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * Cubic Hermite smoothstep across `[edge0, edge1]`, clamped to `0` before `edge0` and `1` past `edge1`.
+ */
+export function smoothstep(edge0: number, edge1: number, x: number): number {
+	if (edge1 === edge0) return x >= edge1 ? 1 : 0
+	const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
+
+	return t * t * (3 - 2 * t)
+}
+
+/**
  *   Python-parity numeric helpers.
  *
  *   These exist because the gazetteer pipeline was ported from Python

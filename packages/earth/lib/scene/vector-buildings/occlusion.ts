@@ -7,11 +7,12 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
+import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
+import { smoothstep } from "@mailwoman/core/math/numeric"
 
-import { hexRGB } from "../meshes.ts"
-
-const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexRGB)
-const DISTRICT_RGBS = GuideMapPalette.buildingDistricts.map(hexRGB)
+const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexToLinearRGB)
+const DISTRICT_RGBS = GuideMapPalette.buildingDistricts.map(hexToLinearRGB)
 
 /**
  * Maximum ground distance in meters for two footprints to be considered adjacent in a city block.
@@ -227,30 +228,18 @@ interface GroundableBuildingPart {
 	readonly topM: number
 }
 
-function smoothstep01(value: number, edge0: number, edge1: number): number {
-	const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
-
-	return t * t * (3 - 2 * t)
-}
-
-/**
- * Returns the two-stage accordion expansion factor in `[0, 1]` for a camera pitch in degrees.
- *
- * Below 8° buildings remain compacted into low architectural relief shorter than street trees.
- * Between 8° and 22° they rise gently, and by 40° they reach full real-world height.
- */
 export function pitchAccordionFactor(pitchDegrees: number): number {
 	if (pitchDegrees <= PITCH_FLAT_END_DEG) return 0
 
 	if (pitchDegrees >= PITCH_FULL_DEG) return 1
 
 	if (pitchDegrees <= PITCH_STAGE_ONE_END_DEG) {
-		return PITCH_STAGE_ONE_WEIGHT * smoothstep01(pitchDegrees, PITCH_FLAT_END_DEG, PITCH_STAGE_ONE_END_DEG)
+		return PITCH_STAGE_ONE_WEIGHT * smoothstep(PITCH_FLAT_END_DEG, PITCH_STAGE_ONE_END_DEG, pitchDegrees)
 	}
 
 	return (
 		PITCH_STAGE_ONE_WEIGHT +
-		(1 - PITCH_STAGE_ONE_WEIGHT) * smoothstep01(pitchDegrees, PITCH_STAGE_ONE_END_DEG, PITCH_FULL_DEG)
+		(1 - PITCH_STAGE_ONE_WEIGHT) * smoothstep(PITCH_STAGE_ONE_END_DEG, PITCH_FULL_DEG, pitchDegrees)
 	)
 }
 
@@ -261,11 +250,11 @@ export function pitchAccordionFactor(pitchDegrees: number): number {
  * Pitched views (`10°..30°`) require higher zoom (`startZoom..endZoom`) as buildings rise.
  */
 export function pitchLabelOpacity(zoom: number, pitchDegrees: number, startZoom: number, endZoom: number): number {
-	const buildingPresence = smoothstep01(pitchDegrees, PITCH_LABEL_START_DEG, PITCH_LABEL_FULL_DEG)
+	const buildingPresence = smoothstep(PITCH_LABEL_START_DEG, PITCH_LABEL_FULL_DEG, pitchDegrees)
 
 	if (buildingPresence <= 0) return 1
 
-	const pitchedOpacity = smoothstep01(zoom, startZoom, endZoom)
+	const pitchedOpacity = smoothstep(startZoom, endZoom, zoom)
 
 	return 1 - buildingPresence * (1 - pitchedOpacity)
 }
@@ -442,20 +431,9 @@ export function groundUnsupportedBuildingParts(parts: readonly GroundableBuildin
 	}
 }
 
-function hashString(text: string): number {
-	let h = 2_166_136_261
-
-	for (let i = 0; i < text.length; i++) {
-		h ^= text.codePointAt(i) ?? 0
-		h = Math.imul(h, 16_777_619)
-	}
-
-	return h >>> 0
-}
-
 function deterministicPaletteIndex(minX: number, minY: number, paletteLen: number, featureKey?: string | null): number {
 	if (featureKey) {
-		return hashString(featureKey) % paletteLen
+		return hashFNV1a(featureKey) % paletteLen
 	}
 
 	const hash = Math.abs(Math.imul(Math.round(minX * 17), 374_761_393) ^ Math.imul(Math.round(minY * 17), 668_265_263))
@@ -601,7 +579,7 @@ function buildAssemblyLayout(candidates: readonly BlockColorCandidate[], unitMet
 		}
 
 		const rawHash = stableKey
-			? hashString(stableKey)
+			? hashFNV1a(stableKey)
 			: Math.abs(Math.imul(Math.round(minX * 17), 374_761_393) ^ Math.imul(Math.round(minY * 17), 668_265_263))
 
 		const groupID = (rawHash % MAX_PACKED_GROUP_ID) + 1
@@ -1021,7 +999,7 @@ export function findSightlineOccluderAssembly(query: SightlineOccluderQuery): Si
 	let alpha = 1
 
 	if (bestLensIdx >= 0) {
-		const lensStrength = 1 - smoothstep01(bestLensDistM, LENS_FULL_DISSOLVE_METERS, LENS_ASSEMBLY_MARGIN_METERS)
+		const lensStrength = 1 - smoothstep(LENS_FULL_DISSOLVE_METERS, LENS_ASSEMBLY_MARGIN_METERS, bestLensDistM)
 		const lensAlpha = 1 - lensStrength * (1 - LENS_OCCLUDER_MIN_ALPHA)
 
 		if (lensAlpha < alpha) {
@@ -1038,7 +1016,7 @@ export function findSightlineOccluderAssembly(query: SightlineOccluderQuery): Si
 		)
 
 		const entryDistM = bestRayTEnter * rayLenM
-		const nearCamera = 1 - smoothstep01(entryDistM, SIGHTLINE_NEAR_METERS, SIGHTLINE_FAR_METERS)
+		const nearCamera = 1 - smoothstep(SIGHTLINE_NEAR_METERS, SIGHTLINE_FAR_METERS, entryDistM)
 		const rayAlpha = 1 - sightlineWeight * nearCamera * (1 - OCCLUDER_MIN_ALPHA)
 
 		if (rayAlpha < alpha) {

@@ -21,16 +21,16 @@ describe("appendCrosswalkBars", () => {
 			indices
 		)
 
-		// 14 m crossing trims 2.94 m from each end -> 8.12 m span -> floor((8.12 + 0.44) / 0.88) = 9 bars.
-		expect(bars).toBe(9)
+		// 14 m crossing trims 2.24 m (16%) from each end -> 9.52 m span -> floor((9.52 + 0.44) / 0.88) = 11 bars.
+		expect(bars).toBe(11)
 		expect(vertices).toHaveLength(bars * 4 * CROSSWALK_VERTEX_FLOATS)
 		expect(indices).toHaveLength(bars * 6)
 
-		// First and last bar stay inside the 2.94 m curb trim (>= 29.4 tile units).
+		// First and last bar stay inside the 2.24 m curb trim (>= 22.4 tile units).
 		const minX = Math.min(...vertices.filter((_, idx) => idx % CROSSWALK_VERTEX_FLOATS === 0))
 		const maxX = Math.max(...vertices.filter((_, idx) => idx % CROSSWALK_VERTEX_FLOATS === 0))
-		expect(minX).toBeGreaterThanOrEqual(29.39)
-		expect(maxX).toBeLessThanOrEqual(110.61)
+		expect(minX).toBeGreaterThanOrEqual(22.39)
+		expect(maxX).toBeLessThanOrEqual(117.61)
 
 		// Crosswalk width spans 2.4 m (+/- 12 tile units around Y = 0).
 		const minY = Math.min(...vertices.filter((_, idx) => idx % CROSSWALK_VERTEX_FLOATS === 1))

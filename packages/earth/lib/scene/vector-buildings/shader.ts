@@ -7,14 +7,7 @@
  */
 
 import { IGN_DITHER_GLSL } from "../dither.ts"
-
-const PROJECTION_UNIFORMS = [
-	"u_projection_matrix",
-	"u_projection_tile_mercator_coords",
-	"u_projection_clipping_plane",
-	"u_projection_transition",
-	"u_projection_fallback_matrix",
-] as const
+import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 
 const BUILDING_UNIFORMS = [
 	...PROJECTION_UNIFORMS,
@@ -129,23 +122,7 @@ void main() {
 /**
  * Compiled WebGL2 building shader program with cached uniform and attribute locations.
  */
-export interface BuildingProgram {
-	readonly program: WebGLProgram
-	readonly uniforms: Map<string, WebGLUniformLocation | null>
-	readonly attributes: Map<string, number>
-}
-
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-	const shader = gl.createShader(type)!
-	gl.shaderSource(shader, source)
-	gl.compileShader(shader)
-
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(`vector building shader failed to compile: ${gl.getShaderInfoLog(shader)}`)
-	}
-
-	return shader
-}
+export type BuildingProgram = SceneProgram
 
 function linkProgramVariant(
 	gl: WebGL2RenderingContext,
@@ -154,20 +131,14 @@ function linkProgramVariant(
 	fragmentSource: string
 ): BuildingProgram {
 	const prelude = `#version 300 es\n${vertexPrelude}\n${define}\n`
-	const program = gl.createProgram()!
-	gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, prelude + BUILDING_VERTEX_SHADER))
-	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource))
-	gl.linkProgram(program)
 
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		throw new Error(`vector building shader failed to link: ${gl.getProgramInfoLog(program)}`)
-	}
-
-	return {
-		program,
-		uniforms: new Map(BUILDING_UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])),
-		attributes: new Map(BUILDING_ATTRIBUTES.map((name) => [name, gl.getAttribLocation(program, name)])),
-	}
+	return linkSceneProgram(gl, {
+		label: "vector building",
+		vertex: prelude + BUILDING_VERTEX_SHADER,
+		fragment: fragmentSource,
+		uniformNames: BUILDING_UNIFORMS,
+		attributeNames: BUILDING_ATTRIBUTES,
+	})
 }
 
 /**

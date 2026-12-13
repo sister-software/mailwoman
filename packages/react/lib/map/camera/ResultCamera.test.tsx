@@ -244,4 +244,27 @@ describe("applyCameraTarget", () => {
 
 		expect(calls).toEqual([["jumpTo", { center: [-73.9857, 40.7484], zoom: 17 }]])
 	})
+
+	test("skips zooming out when target bounds are already comfortably inside the viewport", () => {
+		const calls: Array<[method: string, ...args: unknown[]]> = []
+
+		const camera: CameraMap = {
+			getCenter: () => ({ lng: -74, lat: 40.7 }),
+			getZoom: () => 13,
+			getBounds: () => ({
+				getWest: () => -74.2,
+				getSouth: () => 40.5,
+				getEast: () => -73.8,
+				getNorth: () => 40.9,
+			}),
+			jumpTo: (options) => calls.push(["jumpTo", options]),
+			flyTo: (options) => calls.push(["flyTo", options]),
+			easeTo: (options) => calls.push(["easeTo", options]),
+			fitBounds: (bounds, options) => calls.push(["fitBounds", bounds, options]),
+		}
+
+		applyCameraTarget(camera, BOUNDS_TARGET)
+
+		expect(calls).toHaveLength(0)
+	})
 })

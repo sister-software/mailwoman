@@ -16,7 +16,7 @@ const VERTEX_FLOATS = TREE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
 describe("tree archetypes", () => {
 	const archetypes = buildTreeArchetypes()
 
-	test("builds six archetypes with paired low- and high-detail smooth-shaded geometry", () => {
+	test("builds eight archetypes with paired low- and high-detail smooth-shaded geometry", () => {
 		expect(archetypes).toHaveLength(TREE_ARCHETYPE_COUNT)
 
 		for (let i = 0; i < archetypes.length; i++) {
@@ -25,7 +25,7 @@ describe("tree archetypes", () => {
 			expect(pair.low.triangleCount).toBeGreaterThanOrEqual(20)
 			expect(pair.low.triangleCount).toBeLessThanOrEqual(45)
 			expect(pair.high.triangleCount).toBeGreaterThan(pair.low.triangleCount)
-			expect(pair.high.triangleCount).toBeLessThanOrEqual(190)
+			expect(pair.high.triangleCount).toBeLessThanOrEqual(220)
 			expect(pair.low.vertices.length % VERTEX_FLOATS).toBe(0)
 			expect(pair.high.vertices.length % VERTEX_FLOATS).toBe(0)
 		}
@@ -73,29 +73,29 @@ describe("tree archetypes", () => {
 		for (let i = 0; i < 60; i++) {
 			const lon = -73.97 + i * 0.00017
 			const lat = 40.66 + (i % 7) * 0.00013
-			const evergreen = classifyTreeInstance(lon, lat, 14, 6, true)
-			expect([4, 5]).toContain(evergreen.archetype)
-			expect(evergreen.paletteIndex).toBeGreaterThanOrEqual(4)
+			const evergreen = classifyTreeInstance(lon, lat, 14, 6, "needleleaved")
+			expect([6, 7]).toContain(evergreen.archetype)
+			expect(evergreen.paletteIndex).toBeGreaterThanOrEqual(6)
 			expect(evergreen.paletteIndex).toBeLessThan(TREE_FOLIAGE_PALETTE.length)
 			coniferSeen.add(evergreen.archetype)
 
 			// Tall untagged canopy trees at New York latitude (40.66° N) stay strictly broadleaf.
-			const brooklynCanopy = classifyTreeInstance(lon, lat, 22, 9, false)
-			expect([0, 1, 2, 3]).toContain(brooklynCanopy.archetype)
+			const brooklynCanopy = classifyTreeInstance(lon, lat, 22, 9, null)
+			expect([0, 1, 2, 3, 4]).toContain(brooklynCanopy.archetype)
 			expect(brooklynCanopy.paletteIndex).toBeGreaterThanOrEqual(0)
-			expect(brooklynCanopy.paletteIndex).toBeLessThan(4)
+			expect(brooklynCanopy.paletteIndex).toBeLessThan(5)
 			broadleafSeen.add(brooklynCanopy.archetype)
 
 			// Untagged boreal forest (60° N) receives a conifer majority.
-			const boreal = classifyTreeInstance(lon, 60.2 + (i % 7) * 0.001, 18, 6, false)
+			const boreal = classifyTreeInstance(lon, 60.2 + (i % 7) * 0.001, 18, 6, null)
 
-			if (boreal.archetype >= 4) {
+			if (boreal.archetype >= 6) {
 				borealConifers++
 			}
 		}
 
 		expect(coniferSeen.size).toBe(2)
-		expect(broadleafSeen.size).toBe(4)
+		expect(broadleafSeen.size).toBeGreaterThanOrEqual(4)
 		expect(borealConifers).toBeGreaterThan(25)
 	})
 })

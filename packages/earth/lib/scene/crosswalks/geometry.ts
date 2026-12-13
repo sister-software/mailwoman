@@ -8,6 +8,8 @@
  *   smoothly scales stripes without changing stripe count or spilling onto sidewalks.
  */
 
+import { clamp } from "@mailwoman/core/math/numeric"
+
 /**
  * Tile coordinate extent matching MapLibre's 3D tile projection.
  */
@@ -42,24 +44,11 @@ const BAR_PITCH_METERS = BAR_LENGTH_METERS + BAR_GAP_METERS
  * Base curb trim in meters applied to each end of a crossing polyline
  * so bars stay within the asphalt carriageway.
  *
- * OSM crossing ways extend from sidewalk centerline to sidewalk centerline behind each curb.
+ * Short split crossing segments trim proportionally (`<= 14%` per end) so they keep visible bars.
  */
-const MIN_CURB_TRIM_METERS = 1.85
-
-/**
- * Maximum curb trim in meters applied to each end of a wide-avenue crossing polyline.
- */
-const MAX_CURB_TRIM_METERS = 3.6
-
-/**
- * Fraction of total crossing length trimmed from each end on wider streets
- * where sidewalks sit farther behind the curb.
- */
-const CURB_TRIM_RATIO = 0.21
-
-/**
- * Minimum painted crosswalk span retained on short crossings before curb trimming shrinks proportionally.
- */
+const MIN_CURB_TRIM_METERS = 1.2
+const MAX_CURB_TRIM_METERS = 3
+const CURB_TRIM_RATIO = 0.16
 const MIN_PAINTED_SPAN_METERS = 2.2
 
 /**
@@ -94,7 +83,7 @@ function samplePolyline(
 			const [ax, ay] = points[i]!
 			const [bx, by] = points[i + 1]!
 			const segM = endM - startM
-			const t = segM > MIN_SEGMENT_UNITS ? Math.max(0, Math.min(1, (targetMeters - startM) / segM)) : 0
+			const t = segM > MIN_SEGMENT_UNITS ? clamp((targetMeters - startM) / segM, 0, 1) : 0
 			const dx = bx - ax
 			const dy = by - ay
 			const len = Math.hypot(dx, dy)

@@ -8,9 +8,6 @@
 
 import type { DataDrivenPropertyValueSpecification, Map as MapLibreMap } from "maplibre-gl"
 
-import { MIN_DRAW_OPACITY } from "../dither.ts"
-import { pitchLabelOpacity } from "./occlusion.ts"
-
 /**
  * Maximum MapLibre zoom passed to `setLayerZoomRange` when hiding a faded-out symbol layer
  * so zero-opacity labels release collision boxes without altering user visibility toggles.
@@ -18,27 +15,31 @@ import { pitchLabelOpacity } from "./occlusion.ts"
 const MAPLIBRE_MAX_ZOOM = 24
 
 /**
- * Opacity quantization step for pitch-driven symbol fade updates during continuous camera motion.
+ * Camera pitch threshold in degrees above which dense street-level POI and house-number
+ * layers defer until close street zoom so pitched 3D skylines stay uncluttered.
  */
-const LABEL_OPACITY_STEP = 16
+const PITCH_DECLUTTER_DEG = 22
+
+/**
+ * Duration in milliseconds for MapLibre's smooth opacity transition when toggling pitched label visibility.
+ */
+const LABEL_FADE_TRANSITION_MS = 220
 
 interface PitchLabelSpec {
 	readonly id: string
-	readonly startZoom: number
-	readonly endZoom: number
+	readonly minPitchedZoom: number
 	readonly hasIcon: boolean
 }
 
 /**
- * Symbol layers whose zoom floor rises as camera pitch lifts buildings into 3D.
+ * Dense street-level symbol layers that defer while the camera is pitched back over 3D buildings.
  *
- * Parks and transit landmarks stay visible at neighborhood overview zoom while commercial
- * venue badges and house numbers defer until street-block close-up zoom.
+ * Major landmarks (`pois_landmarks`) stay at full opacity across all zooms so icons
+ * and labels never turn translucent across `z16..17`.
  */
 const PITCH_LABEL_SPECS: readonly PitchLabelSpec[] = [
-	{ id: "pois_landmarks", startZoom: 16, endZoom: 16.6, hasIcon: true },
-	{ id: "pois", startZoom: 18.2, endZoom: 18.8, hasIcon: true },
-	{ id: "address_label", startZoom: 18.5, endZoom: 19.1, hasIcon: false },
+	{ id: "pois", minPitchedZoom: 17.5, hasIcon: true },
+	{ id: "address_label", minPitchedZoom: 18, hasIcon: false },
 ]
 
 interface PitchLabelBaseline {
@@ -128,8 +129,9 @@ export function syncPitchLabels(map: MapLibreMap, layerID: string, state: Buildi
 	}
 
 	const pitch = buildingsHidden ? 0 : map.getPitch()
-	const zoomBucket = Math.round(zoom * LABEL_OPACITY_STEP)
-	const pitchBucket = Math.round(pitch)
+	const pitched = pitch >= PITCH_DECLUTTER_DEG
+	const zoomBucket = Math.round(zoom * 4)
+	const pitchBucket = pitched ? 1 : 0
 
 	if (
 		state.pitchLabels.size &&
@@ -173,9 +175,8 @@ export function syncPitchLabels(map: MapLibreMap, layerID: string, state: Buildi
 				state.pitchLabels.set(spec.id, baseline)
 			}
 
-			const rawOpacity = pitchLabelOpacity(zoom, pitch, spec.startZoom, spec.endZoom)
-			const quantized = Math.round(rawOpacity * LABEL_OPACITY_STEP) / LABEL_OPACITY_STEP
-			const active = quantized > MIN_DRAW_OPACITY
+			const active = !pitched || zoom >= spec.minPitchedZoom
+			const targetOpacity = active ? 1 : 0
 
 			if (active !== baseline.lastActive) {
 				map.setLayerZoomRange(
@@ -187,14 +188,16 @@ export function syncPitchLabels(map: MapLibreMap, layerID: string, state: Buildi
 				baseline.lastActive = active
 			}
 
-			if (quantized !== baseline.lastOpacity) {
-				map.setPaintProperty(spec.id, "text-opacity", quantized)
+			if (targetOpacity !== baseline.lastOpacity) {
+				map.setPaintProperty(spec.id, "text-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
+				map.setPaintProperty(spec.id, "text-opacity", targetOpacity)
 
 				if (spec.hasIcon) {
-					map.setPaintProperty(spec.id, "icon-opacity", quantized)
+					map.setPaintProperty(spec.id, "icon-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
+					map.setPaintProperty(spec.id, "icon-opacity", targetOpacity)
 				}
 
-				baseline.lastOpacity = quantized
+				baseline.lastOpacity = targetOpacity
 			}
 		}
 

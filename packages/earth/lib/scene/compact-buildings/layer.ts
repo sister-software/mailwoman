@@ -8,6 +8,8 @@
  * Positions go through MapLibre's projectTileFor3D shader function to follow globe and Mercator projections.
  */
 
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { clamp } from "@mailwoman/core/math/numeric"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
@@ -18,7 +20,8 @@ import {
 	restoreBuildingStyleOverlays,
 	syncPitchLabels,
 } from "../vector-buildings/pitch-labels.ts"
-import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, unitMeters, WALL_STRIDE } from "./decode.ts"
+import { selectSceneGPUBudgetBytes } from "../webgl.ts"
+import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, WALL_STRIDE } from "./decode.ts"
 import {
 	type CompactProgramSet,
 	type CompactShaderProgram,
@@ -47,12 +50,34 @@ const MIN_ZOOM = COMPACT_BUILDINGS_MIN_ZOOM
 /**
  * Zoom at which extruded buildings reach full height.
  */
-const BUILDING_POP_END_ZOOM = 12
+const BUILDING_POP_END_ZOOM = 12.4
 
 /**
  * Zoom at which extruded buildings reach full screen-door opacity.
  */
-const BUILDING_FADE_END_ZOOM = 12.4
+const BUILDING_FADE_END_ZOOM = 12.6
+
+/**
+ * Minimum zoom at which compact buildings render during flat top-down views (`pitch <= 8°`).
+ *
+ * Below this zoom, flat views display crisp 2D building fills without sub-pixel dither aliasing.
+ */
+const FLAT_VIEW_MIN_ZOOM = 12.2
+
+/**
+ * Fade-in duration in milliseconds for newly uploaded compact building tiles.
+ */
+const TILE_FADE_IN_MS = 220
+
+/**
+ * Fade-in duration in milliseconds for procedural building facade textures after a tile uploads.
+ */
+const TEXTURE_FADE_IN_MS = 420
+
+/**
+ * Transition duration in milliseconds when toggling the building textures layer switch.
+ */
+const TEXTURE_TOGGLE_MS = 280
 
 /**
  * GPU memory budgets before off-screen tiles evict LRU.
@@ -63,12 +88,12 @@ const DESKTOP_GPU_BUDGET_BYTES = 128 * 1024 * 1024
 /**
  * Minimum camera altitude in meters above which foreground tiles use the discard-free opaque shader.
  */
-const LENS_OPAQUE_MIN_ALTITUDE_METERS = 20
+const LENS_OPAQUE_MIN_ALTITUDE_METERS = 450
 
 /**
- * Minimum horizontal camera distance in meters for a low-altitude tile to skip near-lens discard.
+ * Minimum horizontal camera distance in meters for a tile to skip near-lens discard.
  */
-const LENS_OPAQUE_MIN_DIST_METERS = 18
+const LENS_OPAQUE_MIN_DIST_METERS = 22
 
 /**
  * Minimum pitch expansion factor before near-lens clearance dithering activates.
@@ -111,12 +136,6 @@ const FRAME_TIMES_KEPT = 600
  */
 const MAX_TIMER_QUERIES = 4
 
-function selectGPUBudgetBytes(): number {
-	const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false
-
-	return coarse ? MOBILE_GPU_BUDGET_BYTES : DESKTOP_GPU_BUDGET_BYTES
-}
-
 /**
  * Statistics the layer publishes on `globalThis.__mailwomanBuildings3d` for measurement.
  */
@@ -154,6 +173,7 @@ interface ResidentTile {
 	readonly roofIndexCount: number
 	readonly bytes: number
 	readonly buildings: number
+	readonly uploadedAtMs: number
 	lastDrawn: number
 	readonly unitMeters: number
 }
@@ -162,6 +182,30 @@ interface ResidentTile {
  * The layer's id in the map style.
  */
 export const COMPACT_BUILDINGS_LAYER_ID = "compact-buildings"
+
+/**
+ * Style layer id of the companion toggle layer controlling procedural building facade textures.
+ */
+export const BUILDING_TEXTURES_LAYER_ID = "building-textures"
+
+/**
+ * Creates the lightweight custom toggle layer whose MapLibre visibility property controls
+ * whether {@link CompactBuildingsLayer} renders procedural facade textures.
+ */
+export function createBuildingTexturesToggleLayer(): CustomLayerInterface {
+	return {
+		id: BUILDING_TEXTURES_LAYER_ID,
+		type: "custom",
+		renderingMode: "2d",
+		render: () => {},
+	}
+}
+
+function easeOutCubic(t: number): number {
+	const inv = 1 - clamp(t, 0, 1)
+
+	return 1 - inv * inv * inv
+}
 
 export class CompactBuildingsLayer implements CustomLayerInterface {
 	readonly id = COMPACT_BUILDINGS_LAYER_ID
@@ -180,13 +224,13 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#tileURL: (z: number, x: number, y: number) => string
-	#gpuBudgetBytes = selectGPUBudgetBytes()
+	#gpuBudgetBytes = selectSceneGPUBudgetBytes(MOBILE_GPU_BUDGET_BYTES, DESKTOP_GPU_BUDGET_BYTES)
 	#styleOverlay = createBuildingStyleOverlayState()
 	#hidden = new Float32Array(MAX_HIDDEN_AREAS * 4)
 	#hiddenCount = 0
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
-	#variant = ""
+	#programsByVariant = new Map<string, CompactProgramSet>()
 	#programs: CompactProgramSet | null = null
 	#cornerBuffer: WebGLBuffer | null = null
 	#tiles = new Map<string, ResidentTile>()
@@ -197,6 +241,9 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#fetching = true
 	#frame = 0
 	#created = performance.now()
+	#texturesTarget = true
+	#texturesFrom = 1
+	#texturesTransitionAtMs = 0
 	#timer: { extension: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; queries: WebGLQuery[] } | null = null
 
 	/**
@@ -251,29 +298,30 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#deletePrograms(gl: WebGL2RenderingContext): void {
-		if (!this.#programs) return
+		for (const set of this.#programsByVariant.values()) {
+			gl.deleteProgram(set.wall.program)
+			gl.deleteProgram(set.wallOpaque.program)
+			gl.deleteProgram(set.roof.program)
+			gl.deleteProgram(set.roofOpaque.program)
+		}
 
-		gl.deleteProgram(this.#programs.wall.program)
-		gl.deleteProgram(this.#programs.wallOpaque.program)
-		gl.deleteProgram(this.#programs.roof.program)
-		gl.deleteProgram(this.#programs.roofOpaque.program)
+		this.#programsByVariant.clear()
 		this.#programs = null
 	}
 
-	#ensurePrograms(gl: WebGL2RenderingContext, shaderData: CustomRenderMethodInput["shaderData"]): void {
-		if (this.#variant === shaderData.variantName && this.#programs) return
+	#ensurePrograms(gl: WebGL2RenderingContext, shaderData: CustomRenderMethodInput["shaderData"]): CompactProgramSet {
+		let set = this.#programsByVariant.get(shaderData.variantName)
 
-		this.#deletePrograms(gl)
-		this.#programs = linkCompactPrograms(gl, shaderData.vertexShaderPrelude, shaderData.define)
-		this.#variant = shaderData.variantName
-
-		for (const tile of this.#tiles.values()) {
-			this.#release(gl, tile)
-			this.#tiles.delete(tile.key)
-			this.#residentKeys.delete(tile.key)
+		if (!set) {
+			// Pinned attribute locations let globe and Mercator program variants share every resident
+			// VAO without discarding uploaded tiles across the globe-to-Mercator zoom transition.
+			set = linkCompactPrograms(gl, shaderData.vertexShaderPrelude, shaderData.define)
+			this.#programsByVariant.set(shaderData.variantName, set)
 		}
 
-		this.#syncZoomStats()
+		this.#programs = set
+
+		return set
 	}
 
 	#coveringTiles(zoom: number): CoveringTileCoord[] {
@@ -419,6 +467,11 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			gl.vertexAttribDivisor(location, 1)
 		}
 
+		const wallBaseColor = attribute(walls, "a_base_color")
+		gl.enableVertexAttribArray(wallBaseColor)
+		gl.vertexAttribPointer(wallBaseColor, 4, gl.UNSIGNED_BYTE, true, WALL_STRIDE, 36)
+		gl.vertexAttribDivisor(wallBaseColor, 1)
+
 		const roofVAO = gl.createVertexArray()!
 		gl.bindVertexArray(roofVAO)
 		buffer(gl.ARRAY_BUFFER, decoded.roofVertices)
@@ -426,6 +479,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		const zAttr = attribute(roofs, "a_z")
 		const zBiasAttr = attribute(roofs, "a_z_bias")
 		const roofColor = attribute(roofs, "a_color")
+		const roofBaseColor = attribute(roofs, "a_base_color")
 		gl.enableVertexAttribArray(position)
 		gl.vertexAttribPointer(position, 2, gl.SHORT, false, ROOF_STRIDE, 0)
 		gl.enableVertexAttribArray(zAttr)
@@ -434,6 +488,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.vertexAttribPointer(zBiasAttr, 1, gl.SHORT, false, ROOF_STRIDE, 6)
 		gl.enableVertexAttribArray(roofColor)
 		gl.vertexAttribPointer(roofColor, 4, gl.UNSIGNED_BYTE, true, ROOF_STRIDE, 8)
+		gl.enableVertexAttribArray(roofBaseColor)
+		gl.vertexAttribPointer(roofBaseColor, 4, gl.UNSIGNED_BYTE, true, ROOF_STRIDE, 12)
 		buffer(gl.ELEMENT_ARRAY_BUFFER, decoded.roofIndices)
 		gl.bindVertexArray(null)
 
@@ -451,8 +507,9 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			roofIndexCount: decoded.roofIndices.length,
 			bytes,
 			buildings: decoded.buildings,
+			uploadedAtMs: performance.now(),
 			lastDrawn: this.#frame,
-			unitMeters: unitMeters(y, z),
+			unitMeters: tileUnitMeters(z, y, TILE_EXTENT),
 		})
 
 		this.#residentKeys.add(key)
@@ -515,6 +572,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			readonly heightScale: number
 			readonly pitchExpand: number
 			readonly opacity: number
+			readonly textureMix: number
 			readonly camM: readonly [number, number, number]
 			readonly horizonDistM: number
 		}
@@ -533,8 +591,56 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_height_scale"), params.heightScale)
 		gl.uniform1f(uniform("u_pitch_expand"), params.pitchExpand)
 		gl.uniform1f(uniform("u_opacity"), params.opacity)
+		gl.uniform1f(uniform("u_texture_mix"), params.textureMix)
 		gl.uniform3f(uniform("u_camera_m"), params.camM[0], params.camM[1], params.camM[2])
 		gl.uniform1f(uniform("u_horizon_dist_m"), params.horizonDistM)
+	}
+
+	#readGlobalTextureMix(map: MapLibreMap, nowMs: number): { readonly mix: number; readonly animating: boolean } {
+		let enabled = true
+
+		try {
+			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
+				enabled = map.getLayoutProperty(BUILDING_TEXTURES_LAYER_ID, "visibility") !== "none"
+			}
+		} catch {
+			// Default to textures enabled when the companion toggle layer is absent.
+		}
+
+		const targetValue = enabled ? 1 : 0
+
+		if (enabled !== this.#texturesTarget) {
+			const elapsed = nowMs - this.#texturesTransitionAtMs
+
+			const current =
+				this.#texturesTransitionAtMs > 0
+					? this.#texturesFrom +
+						((this.#texturesTarget ? 1 : 0) - this.#texturesFrom) * easeOutCubic(elapsed / TEXTURE_TOGGLE_MS)
+					: this.#texturesTarget
+						? 1
+						: 0
+
+			this.#texturesFrom = current
+			this.#texturesTarget = enabled
+			this.#texturesTransitionAtMs = nowMs
+		}
+
+		if (this.#texturesTransitionAtMs === 0) {
+			return { mix: targetValue, animating: false }
+		}
+
+		const progress = (nowMs - this.#texturesTransitionAtMs) / TEXTURE_TOGGLE_MS
+
+		if (progress >= 1) {
+			this.#texturesTransitionAtMs = 0
+
+			return { mix: targetValue, animating: false }
+		}
+
+		return {
+			mix: this.#texturesFrom + (targetValue - this.#texturesFrom) * easeOutCubic(progress),
+			animating: true,
+		}
 	}
 
 	/**
@@ -600,19 +706,21 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		syncPitchLabels(map, this.id, this.#styleOverlay)
 
 		const zoom = map.getZoom()
-		const zoomOpacity = zoomFadeOpacity(zoom, MIN_ZOOM, BUILDING_FADE_END_ZOOM)
+		const pitch = map.getPitch()
+		const pitchExpand = pitchAccordionFactor(pitch)
+		const effectiveMinZoom = pitchExpand < MIN_LENS_PITCH_EXPAND ? FLAT_VIEW_MIN_ZOOM : MIN_ZOOM
+		const zoomOpacity = zoomFadeOpacity(zoom, effectiveMinZoom, BUILDING_FADE_END_ZOOM)
 
-		if (zoom < MIN_ZOOM || zoomOpacity < MIN_DRAW_OPACITY) return
+		if (zoom < effectiveMinZoom || zoomOpacity < MIN_DRAW_OPACITY) return
 
 		this.#frame++
-		this.#ensurePrograms(gl, args.shaderData)
-		const programs = this.#programs!
+		const programs = this.#ensurePrograms(gl, args.shaderData)
 		const covering = this.#coveringTiles(zoom)
 
 		if (!covering.length) return
 
 		const cam = cameraMercatorPosition(map, args.fov)
-		const horizonDistM = compactHorizonDistanceMeters(zoom)
+		const horizonDistM = compactHorizonDistanceMeters(zoom, pitch)
 
 		const { draw, missing } = selectCompactBuildingTiles({
 			mapZoom: zoom,
@@ -638,13 +746,13 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.disable(gl.CULL_FACE)
 		gl.disable(gl.BLEND)
 
-		const rawHeightScale = Math.max(0, Math.min(1, (zoom - MIN_ZOOM) / (BUILDING_POP_END_ZOOM - MIN_ZOOM)))
-		const heightScale = rawHeightScale * rawHeightScale * (3 - 2 * rawHeightScale)
-		const pitchExpand = pitchAccordionFactor(map.getPitch())
-		const solidOpacity = zoomOpacity >= FULL_OPACITY_THRESHOLD
+		const heightScale = zoomFadeOpacity(zoom, MIN_ZOOM, BUILDING_POP_END_ZOOM)
 		const horizonFadeStart = horizonDistM * HORIZON_FADE_START_RATIO
+		const nowMs = performance.now()
+		const globalTextures = this.#readGlobalTextureMix(map, nowMs)
 
 		let drew = false
+		let animatingFade = globalTextures.animating
 
 		for (const selected of draw) {
 			const tile = this.#tiles.get(selected.key)
@@ -672,6 +780,16 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 				cam.altitudeMeters,
 			]
 
+			const tileAgeMs = Math.max(0, nowMs - tile.uploadedAtMs)
+			const tileFade = tileAgeMs >= TILE_FADE_IN_MS ? 1 : easeOutCubic(tileAgeMs / TILE_FADE_IN_MS)
+			const textureFade = tileAgeMs >= TEXTURE_FADE_IN_MS ? 1 : easeOutCubic(tileAgeMs / TEXTURE_FADE_IN_MS)
+
+			if (tileFade < 1 || (globalTextures.mix > 0 && textureFade < 1)) {
+				animatingFade = true
+			}
+
+			const tileOpacity = zoomOpacity * tileFade
+			const solidOpacity = tileOpacity >= FULL_OPACITY_THRESHOLD
 			const needsHorizonFade = horizonDistM > 0 && selected.maxDistM >= horizonFadeStart
 
 			const needsLensFade =
@@ -687,16 +805,21 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 				unitMeters: tile.unitMeters,
 				heightScale,
 				pitchExpand,
-				opacity: zoomOpacity,
+				opacity: tileOpacity,
+				textureMix: globalTextures.mix * textureFade,
 				camM,
 				horizonDistM,
 			}
 
+			// Offset walls slightly back in depth so coplanar roof decks and overlapping party walls never z-fight.
+			gl.enable(gl.POLYGON_OFFSET_FILL)
+			gl.polygonOffset(1, 1)
 			gl.useProgram(walls.program)
 			this.#bindTileUniforms(gl, walls, projection, uniformParams)
 			gl.bindVertexArray(tile.wallVAO)
 			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.wallCount)
 
+			gl.disable(gl.POLYGON_OFFSET_FILL)
 			gl.useProgram(roofs.program)
 			this.#bindTileUniforms(gl, roofs, projection, uniformParams)
 			gl.bindVertexArray(tile.roofVAO)
@@ -718,6 +841,10 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 		for (const item of this.#fetching ? missing : []) {
 			this.#request(item.z, item.x, item.y)
+		}
+
+		if (animatingFade) {
+			map.triggerRepaint()
 		}
 
 		this.#evict(gl)

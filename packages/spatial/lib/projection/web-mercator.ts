@@ -21,6 +21,37 @@ export const WEB_MERCATOR_EPSG = 3857
  */
 export const WEB_MERCATOR_HALF_CIRCUMFERENCE_METERS = 20_037_508.342789244
 
+/**
+ * Full WGS84 equatorial circumference in meters (`2 * pi * 6_378_137`), the width of EPSG:3857.
+ *
+ * @public
+ */
+export const WEB_MERCATOR_CIRCUMFERENCE_METERS = WEB_MERCATOR_HALF_CIRCUMFERENCE_METERS * 2
+
+const MIN_MERCATOR_COS_LAT = 1e-4
+
+/**
+ * Ground meters spanned by the full `[0, 1]` Web Mercator world axis at `latitudeDeg`.
+ *
+ * @public
+ */
+export function mercatorMetersPerWorldUnit(latitudeDeg: number): number {
+	const cosLat = Math.max(MIN_MERCATOR_COS_LAT, Math.cos((latitudeDeg * Math.PI) / 180))
+
+	return WEB_MERCATOR_CIRCUMFERENCE_METERS * cosLat
+}
+
+/**
+ * Ground meters spanned by the full `[0, 1]` Web Mercator world axis at unit coordinate `mercatorY`.
+ *
+ * @public
+ */
+export function mercatorMetersPerUnitAtY(mercatorY: number): number {
+	const latRad = Math.atan(Math.sinh(Math.PI * (1 - 2 * mercatorY)))
+
+	return WEB_MERCATOR_CIRCUMFERENCE_METERS * Math.max(MIN_MERCATOR_COS_LAT, Math.cos(latRad))
+}
+
 const MAX_UNIT_COORD = 0.999999999999
 
 function clampMercatorLatitude(latitude: number): number {

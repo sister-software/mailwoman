@@ -99,10 +99,11 @@ export const DistrictLabelLayer: SymbolLayerSpecification = {
 		"text-padding": 6,
 	},
 	paint: {
-		"text-color": GuideMapPalette.districtLabel,
-		"text-halo-color": GuideMapPalette.districtLabelHalo,
-		"text-halo-width": 1.6,
-		"text-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.85, 14, 0.95],
+		"text-color": "#4d463e",
+		"text-halo-color": "#ffffff",
+		"text-halo-width": 2,
+		"text-halo-blur": 0.25,
+		"text-opacity": 1,
 	},
 }
 

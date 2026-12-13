@@ -1,0 +1,251 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   Stages OSM `trees` points and procedural forest canopy trees into per-z15-tile
+ *   archetype buckets with road-carriageway exclusion and inland-water avoidance.
+ */
+
+import {
+	MailwomanBaseTileSetID,
+	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
+} from "@mailwoman/cartographer/base/theme"
+import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
+import type { Map as MapLibreMap } from "maplibre-gl"
+
+import { mercatorWorld } from "../mercator-world.ts"
+import { classifyTreeInstance, TREE_ARCHETYPE_COUNT, type TreeLeafType } from "./archetypes.ts"
+import { indexPolygons, scatterForestTreesForTile } from "./forest-scatter.ts"
+import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "./road-mask.ts"
+
+/**
+ * The vector tile zoom that supplies `trees` points and per-tile instanced batches.
+ */
+export const TREE_TILE_ZOOM = 15
+
+/**
+ * Tile coordinate extent expected by MapLibre's 3D tile projection.
+ */
+export const TREE_TILE_EXTENT = 8192
+
+/**
+ * Number of z15 tiles per world axis (`2 ** TREE_TILE_ZOOM`).
+ */
+export const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
+
+export interface StagedTree {
+	lx: number
+	ly: number
+	crown: number
+	height: number
+	yaw: number
+	paletteIndex: number
+	shadeJitter: number
+	lean: number
+	priority: number
+}
+
+export interface StagedTileBucket {
+	readonly seen: Set<number>
+	readonly coords: Array<[number, number]>
+	readonly archetypes: StagedTree[][]
+	hasRoadMask: boolean
+	hasForestData: boolean
+}
+
+export interface StagedTilesResult {
+	readonly buckets: Map<number, StagedTileBucket>
+}
+
+export function tileNumericKey(x: number, y: number): number {
+	return x * TREE_TILE_SCALE + y
+}
+
+/**
+ * Queries loaded vector sources and stages all OSM and procedural forest trees for `missing` tiles.
+ */
+export function stageMissingTreeTiles(
+	map: MapLibreMap,
+	treeSourceID: string | null,
+	missing: ReadonlyMap<number, readonly [number, number]>
+): StagedTilesResult {
+	const streetsSource = map.getSource(MailwomanStreetsTileSetID)
+		? MailwomanStreetsTileSetID
+		: map.getSource(MailwomanBaseTileSetID)
+			? MailwomanBaseTileSetID
+			: null
+
+	const roadFeatures = streetsSource ? map.querySourceFeatures(streetsSource, { sourceLayer: "roads" }) : []
+	const roadMask = buildRoadCarriagewayMask(roadFeatures, map.getCenter().lat)
+
+	const natureForests = map.getSource(MailwomanNatureTileSetID)
+		? map.querySourceFeatures(MailwomanNatureTileSetID, {
+				sourceLayer: "landcover",
+				filter: ["==", ["get", "kind"], "forest"],
+			})
+		: []
+
+	const landuseForests = streetsSource
+		? map.querySourceFeatures(streetsSource, {
+				sourceLayer: "landuse",
+				filter: ["in", ["get", "kind"], ["literal", ["forest", "wood"]]],
+			})
+		: []
+
+	const forestPolygons = indexPolygons([...natureForests, ...landuseForests])
+
+	const waterFeatures = map.getSource(MailwomanBaseTileSetID)
+		? map.querySourceFeatures(MailwomanBaseTileSetID, { sourceLayer: "water" })
+		: []
+
+	const waterPolygons = indexPolygons(waterFeatures)
+
+	const features = treeSourceID
+		? map.querySourceFeatures(treeSourceID, {
+				sourceLayer: "trees",
+				filter: ["==", ["get", "kind"], "tree"],
+			})
+		: []
+
+	const buckets = new Map<number, StagedTileBucket>()
+
+	const ensureBucket = (key: number): StagedTileBucket => {
+		let bucket = buckets.get(key)
+
+		if (!bucket) {
+			bucket = {
+				seen: new Set<number>(),
+				coords: [],
+				archetypes: Array.from({ length: TREE_ARCHETYPE_COUNT }, () => []),
+				hasRoadMask: false,
+				hasForestData: false,
+			}
+
+			buckets.set(key, bucket)
+		}
+
+		return bucket
+	}
+
+	const stageTree = (input: {
+		readonly key: number
+		readonly tx: number
+		readonly ty: number
+		readonly lon: number
+		readonly lat: number
+		readonly height: number
+		readonly crown: number
+		readonly leafType: TreeLeafType
+		readonly recordCoord: boolean
+	}) => {
+		const { key, tx, ty, lon, lat, height, crown, leafType, recordCoord } = input
+		const [mx, my] = mercatorWorld(lon, lat)
+		const lx = (mx * TREE_TILE_SCALE - tx) * TREE_TILE_EXTENT
+		const ly = (my * TREE_TILE_SCALE - ty) * TREE_TILE_EXTENT
+		const dedupKey = Math.round(lx) * TREE_TILE_EXTENT + Math.round(ly)
+		const bucket = ensureBucket(key)
+
+		if (bucket.seen.has(dedupKey)) return
+		bucket.seen.add(dedupKey)
+
+		if (recordCoord) {
+			bucket.coords.push([lon, lat])
+		}
+
+		const cls = classifyTreeInstance(lon, lat, height, crown, leafType)
+		const finalHeight = height * cls.heightScale
+		const finalCrown = crown * cls.crownScale
+		const jitter = ((dedupKey * 2_654_435_761) >>> 24) / 255
+		const priority = finalHeight + finalCrown * 0.6 + jitter * 1.8
+		const lean = ((cls.shadeJitter - 1) / 0.09) * 0.035
+
+		bucket.archetypes[cls.archetype]!.push({
+			lx,
+			ly,
+			crown: finalCrown,
+			height: finalHeight,
+			yaw: cls.yawRadians,
+			paletteIndex: cls.paletteIndex,
+			shadeJitter: cls.shadeJitter,
+			lean,
+			priority,
+		})
+	}
+
+	for (const feature of features) {
+		if (feature.geometry.type !== "Point") continue
+		const [lon, lat] = feature.geometry.coordinates as [number, number]
+		const [mx, my] = mercatorWorld(lon, lat)
+		const tx = Math.floor(mx * TREE_TILE_SCALE)
+		const ty = Math.floor(my * TREE_TILE_SCALE)
+		const key = tileNumericKey(tx, ty)
+
+		if (!missing.has(key)) continue
+
+		if (isPointOnRoadCarriageway(roadMask, lon, lat)) continue
+
+		const height = Number(feature.properties["height"])
+		const crown = Number(feature.properties["crown_diameter"])
+
+		if (!(height > 0 && crown > 0)) continue
+
+		const rawLeaf = feature.properties["leaf_type"]
+
+		const leafType: TreeLeafType =
+			rawLeaf === "needleleaved" ? "needleleaved" : rawLeaf === "broadleaved" ? "broadleaved" : null
+
+		stageTree({ key, tx, ty, lon, lat, height, crown, leafType, recordCoord: true })
+	}
+
+	for (const [key, [tx, ty]] of missing) {
+		const [west, south, east, north] = tileBoundsWGS84(TREE_TILE_ZOOM, tx, ty)
+
+		const tileHasRoads = roadMask.segments.some(
+			(seg) => seg.maxX >= west && seg.minX <= east && seg.maxY >= south && seg.minY <= north
+		)
+
+		const tileHasForest = forestPolygons.some(
+			(poly) =>
+				poly.bounds.maxLon >= west &&
+				poly.bounds.minLon <= east &&
+				poly.bounds.maxLat >= south &&
+				poly.bounds.minLat <= north
+		)
+
+		const existingCoords = buckets.get(key)?.coords ?? []
+
+		const scattered = scatterForestTreesForTile({
+			tx,
+			ty,
+			zoom: TREE_TILE_ZOOM,
+			forestPolygons,
+			waterPolygons,
+			roadMask,
+			existingTrees: existingCoords,
+		})
+
+		for (const tree of scattered) {
+			stageTree({
+				key,
+				tx,
+				ty,
+				lon: tree.lon,
+				lat: tree.lat,
+				height: tree.height,
+				crown: tree.crown,
+				leafType: null,
+				recordCoord: false,
+			})
+		}
+
+		const bucket = buckets.get(key)
+
+		if (bucket) {
+			bucket.hasRoadMask = tileHasRoads
+			bucket.hasForestData = tileHasForest
+		}
+	}
+
+	return { buckets }
+}

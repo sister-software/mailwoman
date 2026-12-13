@@ -9,10 +9,9 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
-
-import { tileUnitMeters } from "../mercator-world.ts"
-import { hexRGB } from "../meshes.ts"
 
 /**
  * The first four bytes of a decompressed tile.
@@ -84,10 +83,11 @@ export const TILE_ZOOM = 14
  * - `u8` the glass's red, green and blue and the storey height in meters.
  * - `u8` the trim's red, green and blue and the style flags.
  * - `u8` the bay rhythm's window, pier and corner widths in meters and the category.
+ * - `u8` flat-mode base red, green, blue and `255` (the untextured commercial/district color).
  *
  * The style bytes are `0xFF` for a building the build resolved no style for.
  */
-export const WALL_STRIDE = 36
+export const WALL_STRIDE = 40
 
 /**
  * What a wall edge faces, from bits 0 and 1 of its edge flags.
@@ -179,26 +179,117 @@ export function wallRuns(xs: ArrayLike<number>, ys: ArrayLike<number>): { length
 }
 
 /**
- * Bytes per roof vertex: `i16` x, y; `u16` z in decimeters and `i16` deterministic per-assembly
- * millimeter bias to prevent coplanar roof z-fighting; `u8` red, green, blue and shade.
+ * Bytes per roof vertex: `i16` x, y; `u16` z in decimeters and `i16` deterministic
+ * per-record millimeter bias to prevent coplanar roof z-fighting; `u8` textured red, green,
+ * blue and shade; `u8` flat-pitch commercial/district red, green, blue and `255`.
  */
-export const ROOF_STRIDE = 12
+export const ROOF_STRIDE = 16
 
 /**
- * Maximum magnitude in millimeters of the deterministic per-assembly roof altitude bias.
+ * Maximum magnitude in millimeters of the deterministic per-record roof altitude bias.
  */
 const ROOF_BIAS_RANGE_MM = 18
 
 /**
- * Deterministic signed millimeter offset in `[-ROOF_BIAS_RANGE_MM, +ROOF_BIAS_RANGE_MM]`
- * derived from an assembly's 8-byte id so sibling parts share one offset while touching
- * neighbors of equal height separate in the depth buffer without z-fighting.
+ * Minimum exterior bounding-box span in meters above which a heightless, zero-floor
+ * low-solidity footprint is treated as an underground transit concourse and omitted.
  */
-function assemblyRoofBiasMm(id: number): number {
-	const hash = Math.imul((id | 0) ^ Math.trunc(id / 0x1_00_00_00_00), 2_654_435_761) >>> 0
+const HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS = 240
+
+/**
+ * Maximum area-to-bbox solidity ratio for a heightless mega-footprint to be skipped as a concourse.
+ */
+const HEIGHTLESS_CONCOURSE_MAX_SOLIDITY = 0.45
+
+/**
+ * Span in meters above which a heightless, zero-floor footprint is always skipped regardless of solidity.
+ */
+const HEIGHTLESS_MEGA_SPAN_METERS = 350
+
+/**
+ * Deterministic signed millimeter offset in `[-ROOF_BIAS_RANGE_MM, +ROOF_BIAS_RANGE_MM]`
+ * derived from an assembly's 8-byte id and record index so sibling `building_part`s
+ * at equal heights separate in the depth buffer without z-fighting.
+ */
+const MIN_EXTERIOR_VERTICES = 3
+
+function recordRoofBiasMm(id: number, recordIndex: number): number {
+	const seed = (id | 0) ^ Math.trunc(id / 0x1_00_00_00_00) ^ Math.imul(recordIndex + 1, 0x9e_37_79_b1)
+	const hash = Math.imul(seed, 2_654_435_761) >>> 0
 	const span = ROOF_BIAS_RANGE_MM * 2 + 1
 
 	return (hash % span) - ROOF_BIAS_RANGE_MM
+}
+
+function isHeightlessConcourse(
+	height: number,
+	floors: number,
+	xs: Int16Array,
+	ys: Int16Array,
+	exteriorCount: number,
+	metersPerUnit: number
+): boolean {
+	if (height !== UNKNOWN_HEIGHT || floors !== 0 || exteriorCount < MIN_EXTERIOR_VERTICES) return false
+
+	let minX = Infinity
+	let maxX = -Infinity
+	let minY = Infinity
+	let maxY = -Infinity
+	let twiceArea = 0
+
+	for (let i = 0; i < exteriorCount; i++) {
+		const x = xs[i]!
+		const y = ys[i]!
+		const next = (i + 1) % exteriorCount
+
+		minX = Math.min(minX, x)
+		maxX = Math.max(maxX, x)
+		minY = Math.min(minY, y)
+		maxY = Math.max(maxY, y)
+		twiceArea += x * ys[next]! - xs[next]! * y
+	}
+
+	const widthM = (maxX - minX) * metersPerUnit
+	const heightM = (maxY - minY) * metersPerUnit
+	const maxSpanM = Math.max(widthM, heightM)
+
+	if (maxSpanM > HEIGHTLESS_MEGA_SPAN_METERS) return true
+
+	if (maxSpanM < HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS) return false
+
+	const bboxArea = Math.max(1, (maxX - minX) * (maxY - minY))
+	const solidity = (Math.abs(twiceArea) * 0.5) / bboxArea
+
+	return solidity < HEIGHTLESS_CONCOURSE_MAX_SOLIDITY
+}
+
+function resolveRecordColors(
+	district: number,
+	building: number,
+	wallTag: number,
+	roofTag: number,
+	style: Uint8Array
+): {
+	readonly baseColor: RGB
+	readonly flatRoofColor: RGB
+	readonly wallColor: RGB
+	readonly roofColor: RGB
+	readonly wallStyle: Uint8Array
+} {
+	const districtColor =
+		district !== UNKNOWN_DISTRICT && (district & COMMERCIAL_TINT_BIT) !== 0
+			? COMMERCIAL_COLORS[district & 0x7f]
+			: DISTRICT_COLORS[district]
+
+	const baseColor = districtColor ?? BASE_COLOR
+	const flatRoofColor = districtColor ?? COMMERCIAL_COLORS[building % COMMERCIAL_COLORS.length] ?? BASE_COLOR
+	const taggedRoof = taggedColor(roofTag)
+	const wallColor = blockColor(style[0]!) ?? taggedColor(wallTag) ?? taggedRoof ?? baseColor
+	const roofColor = taggedRoof ?? blockColor(style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
+	const glassColor = blockColor(style[3]!) ?? DEFAULT_GLASS
+	const trimColor = blockColor(style[1]!) ?? wallColor
+
+	return { baseColor, flatRoofColor, wallColor, roofColor, wallStyle: wallStyleBytes(style, glassColor, trimColor) }
 }
 
 /**
@@ -242,18 +333,9 @@ function scaledToLengthOne([x, y, z]: readonly [number, number, number]): [numbe
 	return [x / length, y / length, z / length]
 }
 
-/**
- * Converts an sRGB hex color to a triple of bytes, 0 to 255.
- */
-export function byteRGB(hex: string): RGB {
-	const [red, green, blue] = hexRGB(hex)
-
-	return [Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255)]
-}
-
-const BASE_COLOR = byteRGB(GuideMapPalette.building)
-const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(byteRGB)
-const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(byteRGB)
+const BASE_COLOR = hexToByteRGB(GuideMapPalette.building)
+const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(hexToByteRGB)
+const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(hexToByteRGB)
 const COMMERCIAL_TINT_BIT = 0x80
 const UNKNOWN_DISTRICT = 0xff
 
@@ -310,13 +392,6 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
 }
 
 /**
- * Meters per tile unit at the latitude of row `tileY` at `zoom` (defaults to z14).
- */
-export function unitMeters(tileY: number, zoom = TILE_ZOOM): number {
-	return tileUnitMeters(tileY, zoom, TILE_EXTENT)
-}
-
-/**
  * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14).
  *
  * @throws When the body doesn't start with `MWB2` or ends inside a record.
@@ -328,7 +403,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 	if (magic !== MAGIC) throw new Error(`a compact building tile starts with ${MAGIC}, not ${magic}`)
 
 	const count = view.getUint32(4, true)
-	const metersPerUnit = unitMeters(tileY, zoom)
+	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
@@ -362,7 +437,15 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		}
 	}
 
-	const writeRoofVertex = (x: number, y: number, z: number, biasMm: number, color: RGB, shade: number) => {
+	const writeRoofVertex = (
+		x: number,
+		y: number,
+		z: number,
+		biasMm: number,
+		color: RGB,
+		shade: number,
+		flatColor: RGB
+	) => {
 		const at = roofVertexCount * ROOF_STRIDE
 		roof.setInt16(at, x, true)
 		roof.setInt16(at + 2, y, true)
@@ -372,16 +455,21 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		roof.setUint8(at + 9, color[1])
 		roof.setUint8(at + 10, color[2])
 		roof.setUint8(at + 11, shade)
+		roof.setUint8(at + 12, flatColor[0])
+		roof.setUint8(at + 13, flatColor[1])
+		roof.setUint8(at + 14, flatColor[2])
+		roof.setUint8(at + 15, 255)
 
 		roofVertexCount++
 	}
 
 	let at = 8
+	let emittedBuildings = 0
 
 	for (let building = 0; building < count; building++) {
 		// The record opens with the building assembly's 8-byte GERS id.
 		const assemblyID = view.getFloat64(at, true)
-		const roofBiasMm = assemblyRoofBiasMm(assemblyID)
+		const roofBiasMm = recordRoofBiasMm(assemblyID, building)
 		at += 8
 		const height = view.getUint16(at, true)
 		const eave = view.getUint16(at + 2, true)
@@ -433,22 +521,22 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			triangles[index] = view.getUint16(at, true)
 		}
 
+		if (isHeightlessConcourse(height, floors, xs, ys, exterior, metersPerUnit)) {
+			continue
+		}
+
+		emittedBuildings++
+
 		const top = height === UNKNOWN_HEIGHT ? base + UNKNOWN_HEIGHT_DECIMETERS : height
 		const wallTop = eave === UNKNOWN_HEIGHT ? top : eave
 
-		const districtColor =
-			district !== UNKNOWN_DISTRICT && (district & COMMERCIAL_TINT_BIT) !== 0
-				? COMMERCIAL_COLORS[district & 0x7f]
-				: DISTRICT_COLORS[district]
-
-		// A resolved style already matched any tagged color to its nearest block, as Arnis does.
-		const wallColor =
-			blockColor(style[0]!) ?? taggedColor(wallTag) ?? taggedColor(roofTag) ?? districtColor ?? BASE_COLOR
-
-		const roofColor = blockColor(style[7]!) ?? taggedColor(roofTag) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
-		const glassColor = blockColor(style[3]!) ?? DEFAULT_GLASS
-		const trimColor = blockColor(style[1]!) ?? wallColor
-		const wallStyle = wallStyleBytes(style, glassColor, trimColor)
+		const { baseColor, flatRoofColor, wallColor, roofColor, wallStyle } = resolveRecordColors(
+			district,
+			building,
+			wallTag,
+			roofTag,
+			style
+		)
 
 		growWalls(vertexCount)
 		let ringStart = 0
@@ -476,6 +564,10 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 				walls.setUint8(offset + 20, ring === 0 ? edgeFlags[edge]! : FacadeClass.Open)
 				walls.setUint8(offset + 21, buildingFlags)
 				new Uint8Array(walls.buffer).set(wallStyle, offset + WALL_STYLE_OFFSET)
+				walls.setUint8(offset + 36, baseColor[0])
+				walls.setUint8(offset + 37, baseColor[1])
+				walls.setUint8(offset + 38, baseColor[2])
+				walls.setUint8(offset + 39, 255)
 
 				wallCount++
 			}
@@ -489,7 +581,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			const first = roofVertexCount
 
 			for (let vertex = 0; vertex < vertexCount; vertex++) {
-				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, 255)
+				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, 255, flatRoofColor)
 			}
 
 			for (const index of triangles) {
@@ -521,7 +613,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 
 				for (const index of corners) {
 					indices[indexCount++] = roofVertexCount
-					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofBiasMm, roofColor, shade)
+					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofBiasMm, roofColor, shade, flatRoofColor)
 				}
 			}
 		}
@@ -537,6 +629,6 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		roofVertices: roof.buffer.slice(0, roofVertexCount * ROOF_STRIDE),
 		roofVertexCount,
 		roofIndices: indices.slice(0, indexCount),
-		buildings: count,
+		buildings: emittedBuildings,
 	}
 }

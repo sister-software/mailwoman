@@ -40,6 +40,8 @@ export function pointToTileFraction(zoom: number, longitude: number, latitude: n
 	return [zoom, x, y]
 }
 
+const WEB_MERCATOR_CIRCUMFERENCE_METERS = 2 * Math.PI * 6_378_137
+
 /**
  * Get the tile for a point at a specified zoom level
  */
@@ -47,4 +49,32 @@ export function pointToTile(zoom: number, longitude: number, latitude: number): 
 	const [, x, y] = pointToTileFraction(zoom, longitude, latitude)
 
 	return [zoom, Math.floor(x), Math.floor(y)]
+}
+
+/**
+ * Geographic WGS84 bounding box `[west, south, east, north]` in degrees for tile `(zoom, x, y)`.
+ */
+export function tileBoundsWGS84(
+	zoom: number,
+	x: number,
+	y: number
+): [west: number, south: number, east: number, north: number] {
+	const scale = 2 ** zoom
+	const west = (x / scale) * 360 - 180
+	const east = ((x + 1) / scale) * 360 - 180
+	const north = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / scale))) * 180) / Math.PI
+	const south = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / scale))) * 180) / Math.PI
+
+	return [west, south, east, north]
+}
+
+/**
+ * Ground meters per vector-tile coordinate unit at slippy-tile row `tileY`, zoom `zoom`, and tile `extent`.
+ */
+export function tileUnitMeters(zoom: number, tileY: number, extent = 8192): number {
+	const scale = 2 ** zoom
+	const n = Math.PI - (2 * Math.PI * (tileY + 0.5)) / scale
+	const latitude = Math.atan(Math.sinh(n))
+
+	return (WEB_MERCATOR_CIRCUMFERENCE_METERS * Math.cos(latitude)) / scale / extent
 }

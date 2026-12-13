@@ -170,12 +170,61 @@ export async function resolvePlaceTarget(
 ): Promise<ResolvedPlaceView | null> {
 	// Tier 1a: direct Who's On First or Overture id.
 	if (target.wofID != null && Number.isSafeInteger(target.wofID) && target.wofID > 0) {
-		const place = await deps.readWOF(target.wofID)
-		const named = target.name ? { ...place, name: target.name } : place
+		try {
+			const place = await deps.readWOF(target.wofID)
 
-		recordWikidataID(named, target.wikidataID)
+			const named: ResolvedPlaceView = {
+				...place,
+				...(target.name ? { name: target.name } : {}),
+				...(target.placetype ? { placetype: target.placetype } : {}),
+			}
 
-		return named
+			recordWikidataID(named, target.wikidataID)
+
+			return named
+		} catch (error) {
+			// A small or point-only WOF place may lack a boundary polygon.
+			// Fall back to the target's coordinates or a matching gazetteer candidate row
+			// so autocomplete and ancestor clicks still place the feature on the map.
+			if (target.lngLat) {
+				const [lon, lat] = target.lngLat
+
+				const bbox = target.bbox
+					? { minLon: target.bbox[0], minLat: target.bbox[1], maxLon: target.bbox[2], maxLat: target.bbox[3] }
+					: null
+
+				const fallback: ResolvedPlaceView = {
+					id: target.wofID,
+					name: target.name ?? input.trim(),
+					placetype: target.placetype ?? "place",
+					lat,
+					lon,
+					score: 1,
+					bbox,
+					tier: null,
+					uncertaintyM: null,
+				}
+
+				recordWikidataID(fallback, target.wikidataID)
+
+				return fallback
+			}
+
+			const key = nameKeyOf(target.name ?? input)
+			const gazetteer = key ? await deps.getGazetteer().catch(() => null) : null
+			const rows = key && gazetteer ? await placesNamed(gazetteer, key).catch(() => []) : []
+			const exact = rows.find((row) => row.sprID === target.wofID && row.latitude != null && row.longitude != null)
+
+			if (exact) {
+				const place = rowToPlaceView(exact)
+
+				recordWikidataID(place, target.wikidataID)
+
+				return place
+			}
+
+			throw error
+		}
 	}
 
 	// Tier 1b: direct GEBCO undersea feature id.

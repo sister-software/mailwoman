@@ -11,10 +11,14 @@
  */
 
 import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
+import { compactHorizonDistanceMeters } from "../compact-buildings/tiers.ts"
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
-import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
+import { selectSceneGPUBudgetBytes } from "../webgl.ts"
 import { type BuildingOcclusionPrism, findSightlineOccluderAssembly, pitchAccordionFactor } from "./occlusion.ts"
 import { BUILDING_VERTEX_BYTES } from "./packed-mesh.ts"
 import {
@@ -84,34 +88,6 @@ const LENS_OPAQUE_MIN_ALTITUDE_METERS = 20
  * Fraction of `horizonDistM` at which horizon screen-door fade begins.
  */
 const HORIZON_FADE_START_RATIO = 0.72
-
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
-
-function selectBuildingGPUBudgetBytes(): number {
-	const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false
-
-	return coarse ? MOBILE_BUILDING_GPU_BUDGET_BYTES : DESKTOP_BUILDING_GPU_BUDGET_BYTES
-}
-
-const HORIZON_CULL_MAX_ZOOM = 15.2
-const HORIZON_FAR_MAX_ZOOM = 13.5
-const HORIZON_MID_MAX_ZOOM = 14.6
-const HORIZON_FAR_DISTANCE_METERS = 6000
-const HORIZON_MID_DISTANCE_METERS = 4500
-const HORIZON_NEAR_DISTANCE_METERS = 3800
-
-/**
- * Horizontal draw-distance horizon in meters for pitched mid-zoom building views, or `0` at street zoom.
- */
-function buildingHorizonDistanceMeters(zoom: number): number {
-	if (zoom > HORIZON_CULL_MAX_ZOOM) return 0
-
-	if (zoom <= HORIZON_FAR_MAX_ZOOM) return HORIZON_FAR_DISTANCE_METERS
-
-	if (zoom <= HORIZON_MID_MAX_ZOOM) return HORIZON_MID_DISTANCE_METERS
-
-	return HORIZON_NEAR_DISTANCE_METERS
-}
 
 const VERTEX_STRIDE = BUILDING_VERTEX_BYTES
 
@@ -202,7 +178,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#variant = ""
 	#program: BuildingProgram | null = null
 	#opaqueProgram: BuildingProgram | null = null
-	#gpuBudgetBytes = selectBuildingGPUBudgetBytes()
+	#gpuBudgetBytes = selectSceneGPUBudgetBytes(MOBILE_BUILDING_GPU_BUDGET_BYTES, DESKTOP_BUILDING_GPU_BUDGET_BYTES)
 	#tiles = new Map<number, ResidentBuildingTile>()
 	#emptyAtRev = new Map<number, number>()
 	#pendingBuckets = new Map<
@@ -353,9 +329,9 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		if (zoom < BUILDING_MIN_ZOOM) return []
 
-		const horizonDistM = buildingHorizonDistanceMeters(zoom)
+		const horizonDistM = compactHorizonDistanceMeters(zoom, map.getPitch())
 		const center = map.getCenter()
-		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180))
+		const metersPerMercator = mercatorMetersPerWorldUnit(center.lat)
 		const cam = horizonDistM > 0 ? cameraMercatorPosition(map, map.getVerticalFieldOfView()) : null
 
 		const seen = new Set<string>()
@@ -580,7 +556,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				if (this.#inFlightKeys.size >= MAX_WORKER_IN_FLIGHT) break
 				this.#pendingBuckets.delete(key)
 
-				const unitMeters = tileUnitMeters(entry.y, entry.z, BUILDING_TILE_EXTENT)
+				const unitMeters = tileUnitMeters(entry.z, entry.y, BUILDING_TILE_EXTENT)
 				const packed = packBucketForWorker(key, entry.x, entry.y, entry.z, epoch, unitMeters, entry.bucket)
 
 				if (!packed) {
@@ -627,7 +603,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			indexGLType: ready.usesUint16Indices ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
 			buildingCount: ready.buildingCount,
 			bytes,
-			unitMeters: tileUnitMeters(y, zoom, BUILDING_TILE_EXTENT),
+			unitMeters: tileUnitMeters(zoom, y, BUILDING_TILE_EXTENT),
 			prisms: ready.prisms,
 			lastDrawn: this.#frame,
 		})
@@ -789,7 +765,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const cam = cameraMercatorPosition(this.#map, args.fov)
 		const center = this.#map.getCenter()
 		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
-		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.cos((center.lat * Math.PI) / 180)
+		const metersPerMercator = mercatorMetersPerWorldUnit(center.lat)
 
 		const pitch = this.#map.getPitch()
 		const pitchExpand = pitchAccordionFactor(pitch)
@@ -837,7 +813,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 		}
 
-		const horizonDistM = buildingHorizonDistanceMeters(zoom)
+		const horizonDistM = compactHorizonDistanceMeters(zoom, pitch)
 		const opaqueProgram = this.#opaqueProgram!
 
 		const canUseOpaqueProgram =
