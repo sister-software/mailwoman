@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The databases the gazetteer Worker reads, as services on one `async-init` registry per isolate.
+ * Per-request service registries backed by an isolate-level pure-data cache.
  *
- *   Each database opens on the first request that needs it, and every later
- *   request in the isolate reads the same one.
- *   An open that fails is forgotten, so the next request tries again.
- *
- *   The Worker never disposes the registry.
- *   The platform ends an isolate without notice, and each database is read-only.
+ * Each request builds its own `ServiceRegistry` bound to its own `env` R2 bindings
+ * so no in-flight `Promise` or `R2Bucket` reference ever crosses requests in `workerd`.
+ * Resolved byte chunks, object sizes, decoded `.anct` tries, manifests, static metadata,
+ * and idle `wa-sqlite` handles live in the isolate cache for warm reuse.
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
@@ -19,7 +17,7 @@ import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/reso
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
-import { createToken, ServiceRegistry, ServiceState, type ServiceToken } from "async-init"
+import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 import {
 	ADMIN_GAZETTEER_VERSION,
@@ -32,11 +30,22 @@ import {
 	WOF_POLYGONS_VERSION,
 } from "mailwoman/browser-runtime/resources"
 
-import { R2AddressPointReader } from "#address-points"
+import { createR2AddressPointCache, type R2AddressPointCache, R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"
-import { RangePOILookup } from "#poi"
-import { openR2Database, R2ObjectAbsentError, type R2Database, type R2DatabaseStats } from "#r2-database"
-import { DEFAULT_STREET_INDEX_KEY, R2StreetTableReader } from "#streets"
+import { type POIMetadataCache, RangePOILookup } from "#poi"
+import {
+	openR2Database,
+	R2DatabaseCache,
+	R2ObjectAbsentError,
+	type R2Database,
+	type R2DatabaseStats,
+} from "#r2-database"
+import {
+	createR2StreetTableCache,
+	DEFAULT_STREET_INDEX_KEY,
+	type R2StreetTableCache,
+	R2StreetTableReader,
+} from "#streets"
 
 /**
  * Per-key request budget, matching Cloudflare's Workers Rate Limiting binding (`[[ratelimits]]`).
@@ -150,6 +159,38 @@ export function autocompleteIndexPrefix(): string {
 }
 
 /**
+ * Pure-data isolate cache shared across request-scoped service registries.
+ */
+interface GazetteerIsolateCache {
+	readonly candidateDatabase: R2DatabaseCache
+	readonly polygonsDatabase: R2DatabaseCache
+	readonly wikidataLandmarksDatabase: R2DatabaseCache
+	readonly osmLandmarksDatabase: R2DatabaseCache
+	readonly osmStreetDatabase: R2DatabaseCache
+	readonly osmPOIDatabase: R2DatabaseCache
+	ancestrieManifest?: AutocompleteIndexManifest | null
+	readonly ancestriePartitions: Map<string, Ancestrie>
+	readonly streetTables: R2StreetTableCache
+	readonly addressPoints: R2AddressPointCache
+	readonly poiMetadata: POIMetadataCache
+}
+
+function createGazetteerIsolateCache(): GazetteerIsolateCache {
+	return {
+		candidateDatabase: new R2DatabaseCache(candidateDatabaseKey()),
+		polygonsDatabase: new R2DatabaseCache(polygonsDatabaseKey(), SECONDARY_DATABASE_CACHE),
+		wikidataLandmarksDatabase: new R2DatabaseCache(LANDMARK_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
+		osmLandmarksDatabase: new R2DatabaseCache(OSM_PLACES_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
+		osmStreetDatabase: new R2DatabaseCache(OSM_STREET_TABLE_KEY, SECONDARY_DATABASE_CACHE),
+		osmPOIDatabase: new R2DatabaseCache(OSM_POI_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
+		ancestriePartitions: new Map(),
+		streetTables: createR2StreetTableCache(),
+		addressPoints: createR2AddressPointCache(),
+		poiMetadata: {},
+	}
+}
+
+/**
  * The tokens of the Worker's services.
  */
 export const GazetteerServices = {
@@ -187,14 +228,11 @@ export async function resolveOptionalService<T>(scope: ServiceRegistry, token: S
 	}
 }
 
-/**
- * Defines the Worker's services on a new registry, reading each database from `env`'s buckets.
- */
-export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
+function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCache): ServiceRegistry {
 	const scope = new ServiceRegistry()
 
 	scope.define(GazetteerServices.candidateDatabase, {
-		build: () => openR2Database(env.PUBLIC_BUCKET, candidateDatabaseKey()),
+		build: () => openR2Database(env.PUBLIC_BUCKET, candidateDatabaseKey(), { cache: cache.candidateDatabase }),
 	})
 
 	scope.define(GazetteerServices.candidateLookup, {
@@ -205,22 +243,50 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 	scope.define(GazetteerServices.ancestrieIndex, {
 		build: async () => {
 			const prefix = autocompleteIndexPrefix()
-			const manifestObject = await env.PUBLIC_BUCKET.get(`${prefix}/index.json`)
+			let manifest = cache.ancestrieManifest
 
-			if (!manifestObject) return null
+			if (manifest === undefined) {
+				const manifestObject = await env.PUBLIC_BUCKET.get(`${prefix}/index.json`)
 
-			const manifest = (await manifestObject.json()) as AutocompleteIndexManifest
+				manifest = manifestObject ? ((await manifestObject.json()) as AutocompleteIndexManifest) : null
+				cache.ancestrieManifest = manifest
+			}
+
+			if (!manifest) return null
+
+			const resolvedManifest = manifest
 
 			return new PlaceAutocompleteIndex(
-				async () => manifest,
+				async () => resolvedManifest,
 				async (partition) => {
+					const cached = cache.ancestriePartitions.get(partition)
+
+					if (cached) {
+						cache.ancestriePartitions.delete(partition)
+						cache.ancestriePartitions.set(partition, cached)
+
+						return cached
+					}
+
 					const object = await env.PUBLIC_BUCKET.get(`${prefix}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`)
 
 					if (!object) {
 						throw new R2ObjectAbsentError(`${prefix}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`)
 					}
 
-					return Ancestrie.from(new Uint8Array(await object.arrayBuffer()))
+					const decoded = Ancestrie.from(new Uint8Array(await object.arrayBuffer()))
+
+					cache.ancestriePartitions.set(partition, decoded)
+
+					if (cache.ancestriePartitions.size > AUTOCOMPLETE_PARTITION_LRU_LIMIT) {
+						const oldest = cache.ancestriePartitions.keys().next().value
+
+						if (typeof oldest === "string") {
+							cache.ancestriePartitions.delete(oldest)
+						}
+					}
+
+					return decoded
 				},
 				{ maxPartitions: AUTOCOMPLETE_PARTITION_LRU_LIMIT }
 			)
@@ -238,7 +304,10 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 	scope.define(GazetteerServices.polygonLookup, {
 		build: async () => {
 			const lookup = makeRangePolygonLookup(
-				await openR2Database(env.PUBLIC_BUCKET, polygonsDatabaseKey(), SECONDARY_DATABASE_CACHE)
+				await openR2Database(env.PUBLIC_BUCKET, polygonsDatabaseKey(), {
+					...SECONDARY_DATABASE_CACHE,
+					cache: cache.polygonsDatabase,
+				})
 			)
 
 			return {
@@ -250,7 +319,10 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 	scope.define(LandmarkLookupServices[LandmarkSource.Wikidata], {
 		build: async () =>
 			new RangeLandmarkLookup(
-				await openR2Database(env.PUBLIC_BUCKET, LANDMARK_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
+				await openR2Database(env.PUBLIC_BUCKET, LANDMARK_DATABASE_KEY, {
+					...SECONDARY_DATABASE_CACHE,
+					cache: cache.wikidataLandmarksDatabase,
+				}),
 				LANDMARK_ROW_LIMIT
 			),
 	})
@@ -258,7 +330,10 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 	scope.define(LandmarkLookupServices[LandmarkSource.OpenStreetMap], {
 		build: async () =>
 			new RangeLandmarkLookup(
-				await openR2Database(env.OSM_PLACES_BUCKET, OSM_PLACES_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
+				await openR2Database(env.OSM_PLACES_BUCKET, OSM_PLACES_DATABASE_KEY, {
+					...SECONDARY_DATABASE_CACHE,
+					cache: cache.osmLandmarksDatabase,
+				}),
 				LANDMARK_ROW_LIMIT
 			),
 	})
@@ -269,6 +344,7 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 				osmBucket: env.OSM_PLACES_BUCKET,
 				osmRelease: OSM_RELEASE,
 				databaseOptions: SECONDARY_DATABASE_CACHE,
+				cache: cache.addressPoints,
 			}),
 	})
 
@@ -278,45 +354,57 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 				indexKey: STREET_INDEX_KEY,
 				databaseOptions: SECONDARY_DATABASE_CACHE,
 				maxOpenTables: PERMISSIVE_STREET_TABLE_LIMIT,
+				cache: cache.streetTables,
 			}),
 	})
 
 	scope.define(GazetteerServices.osmStreetTable, {
 		build: async () =>
-			new RangeStreetTable(await openR2Database(env.OSM_PLACES_BUCKET, OSM_STREET_TABLE_KEY, SECONDARY_DATABASE_CACHE)),
+			new RangeStreetTable(
+				await openR2Database(env.OSM_PLACES_BUCKET, OSM_STREET_TABLE_KEY, {
+					...SECONDARY_DATABASE_CACHE,
+					cache: cache.osmStreetDatabase,
+				})
+			),
 	})
 
 	scope.define(GazetteerServices.osmPOILookup, {
 		build: async () =>
-			new RangePOILookup(await openR2Database(env.OSM_PLACES_BUCKET, OSM_POI_DATABASE_KEY, SECONDARY_DATABASE_CACHE)),
+			new RangePOILookup(
+				await openR2Database(env.OSM_PLACES_BUCKET, OSM_POI_DATABASE_KEY, {
+					...SECONDARY_DATABASE_CACHE,
+					cache: cache.osmPOIDatabase,
+				}),
+				cache.poiMetadata
+			),
 	})
 
 	return scope
 }
 
-let isolateScope: ServiceRegistry | null = null
+/**
+ * Defines the Worker's services on a new isolated registry, reading each database from `env`'s buckets.
+ */
+export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
+	return buildGazetteerScope(env, createGazetteerIsolateCache())
+}
+
+const isolateCache = createGazetteerIsolateCache()
 
 /**
- * The isolate's registry, created from the first request's bindings.
+ * Creates a request-scoped service registry backed by the isolate's pure-data cache.
  *
- * Every request in an isolate has the same bindings, so the registry keeps the first request's `env`.
+ * Every request binds its own `env` R2 buckets so concurrent or aborted requests
+ * never share in-flight I/O promises.
+ * Warm requests still reuse cached chunks, decoded tries, manifests, and idle SQLite handles.
  */
 export function gazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
-	return (isolateScope ??= createGazetteerScope(env))
+	return buildGazetteerScope(env, isolateCache)
 }
 
 /**
  * The read counters of the candidate database, or `null` before a request has opened it.
- *
- * A database whose open is still in flight is awaited.
  */
 export async function readCandidateDatabaseStats(): Promise<R2DatabaseStats | null> {
-	const scope = isolateScope
-	const database = scope?.graph().find((service) => service.token === GazetteerServices.candidateDatabase)
-
-	if (!scope || !database) return null
-
-	if (database.state !== ServiceState.Ready && database.state !== ServiceState.Resolving) return null
-
-	return (await scope.resolve(GazetteerServices.candidateDatabase)).stats()
+	return isolateCache.candidateDatabase.isOpened ? isolateCache.candidateDatabase.stats() : null
 }

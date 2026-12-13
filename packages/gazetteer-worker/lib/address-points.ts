@@ -41,7 +41,7 @@ import {
 	usesDesignatedRegisterPrecedence,
 } from "mailwoman/geocode/options/source-order"
 
-import { openR2Database, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
+import { openR2Database, R2DatabaseCache, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
 
 /**
  * One address-point lookup request sent to the gazetteer Worker over RPC.
@@ -73,6 +73,27 @@ export type AddressPointWorkerHit = AddressPointHit & {
 }
 
 /**
+ * Pure-data isolate cache for address-layer indexes, manifests, and R2 database byte caches.
+ *
+ * Holds only resolved values and idle handles so no `R2Bucket` or in-flight `Promise` crosses requests.
+ */
+export interface R2AddressPointCache {
+	index?: CountryLayerIndex | null
+	readonly manifests: Map<string, AddressLayerManifestLike | null>
+	readonly databases: Map<string, R2DatabaseCache>
+}
+
+/**
+ * Allocates an empty pure-data isolate cache for {@linkcode R2AddressPointReader}.
+ */
+export function createR2AddressPointCache(): R2AddressPointCache {
+	return {
+		manifests: new Map(),
+		databases: new Map(),
+	}
+}
+
+/**
  * Options for {@linkcode R2AddressPointReader}.
  */
 export interface R2AddressPointReaderOptions {
@@ -100,6 +121,7 @@ export interface R2AddressPointReaderOptions {
 	defaultSourceOrder?: SourceOrder
 	databaseOptions?: R2DatabaseOptions
 	maxOpenRegions?: number
+	cache?: R2AddressPointCache
 }
 
 /**
@@ -203,6 +225,7 @@ export class R2AddressPointReader {
 	readonly #defaultSourceOrder: SourceOrder
 	readonly #databaseOptions: R2DatabaseOptions
 	readonly #maxOpenRegions: number
+	readonly #cache: R2AddressPointCache
 	#indexPromise?: Promise<CountryLayerIndex | null>
 	readonly #manifests = new Map<string, Promise<AddressLayerManifestLike | null>>()
 	readonly #regions = new Map<string, Promise<AddressKeyPointLookup | null>>()
@@ -215,18 +238,33 @@ export class R2AddressPointReader {
 		this.#defaultSourceOrder = options.defaultSourceOrder ?? SOURCE_ORDER.RegistersFirst
 		this.#databaseOptions = options.databaseOptions ?? { maxChunks: 64 }
 		this.#maxOpenRegions = options.maxOpenRegions ?? DEFAULT_MAX_OPEN_REGIONS
+		this.#cache = options.cache ?? createR2AddressPointCache()
 	}
 
 	async #readIndex(): Promise<CountryLayerIndex | null> {
+		if (this.#cache.index !== undefined) return this.#cache.index
+
 		this.#indexPromise ??= (async () => {
 			try {
 				const object = await this.#bucket.get(this.#indexKey)
 
-				if (!object) return null
+				if (!object) {
+					this.#cache.index = null
 
-				return parseCountryLayerIndex(await object.json())
+					return null
+				}
+
+				const parsed = parseCountryLayerIndex(await object.json())
+
+				this.#cache.index = parsed
+
+				return parsed
 			} catch (error) {
-				if (error instanceof R2ObjectAbsentError) return null
+				if (error instanceof R2ObjectAbsentError) {
+					this.#cache.index = null
+
+					return null
+				}
 
 				this.#indexPromise = undefined
 				throw error
@@ -262,6 +300,10 @@ export class R2AddressPointReader {
 			cacheKey = `osm:${cc}:${this.#osmRelease}`
 		}
 
+		if (this.#cache.manifests.has(cacheKey)) {
+			return this.#cache.manifests.get(cacheKey)!
+		}
+
 		const cached = this.#manifests.get(cacheKey)
 
 		if (cached) return cached
@@ -269,9 +311,17 @@ export class R2AddressPointReader {
 		const loaded = (async () => {
 			const object = await bucket.get(manifestKey)
 
-			if (!object) return null
+			if (!object) {
+				this.#cache.manifests.set(cacheKey, null)
 
-			return parseAddressLayerManifest(await object.json())
+				return null
+			}
+
+			const parsed = parseAddressLayerManifest(await object.json())
+
+			this.#cache.manifests.set(cacheKey, parsed)
+
+			return parsed
 		})().catch((error: unknown) => {
 			this.#manifests.delete(cacheKey)
 			throw error
@@ -280,6 +330,34 @@ export class R2AddressPointReader {
 		this.#manifests.set(cacheKey, loaded)
 
 		return loaded
+	}
+
+	#getDatabaseCache(cacheKey: string, objectKey: string): R2DatabaseCache {
+		const existing = this.#cache.databases.get(cacheKey)
+
+		if (existing) {
+			this.#cache.databases.delete(cacheKey)
+			this.#cache.databases.set(cacheKey, existing)
+
+			return existing
+		}
+
+		const created = new R2DatabaseCache(objectKey, this.#databaseOptions)
+
+		this.#cache.databases.set(cacheKey, created)
+
+		const maxCachedDatabases = this.#maxOpenRegions * 2
+
+		if (this.#cache.databases.size > maxCachedDatabases) {
+			const oldest = this.#cache.databases.entries().next().value
+
+			if (oldest) {
+				this.#cache.databases.delete(oldest[0])
+				oldest[1].clear()
+			}
+		}
+
+		return created
 	}
 
 	async #openRegion(
@@ -308,12 +386,17 @@ export class R2AddressPointReader {
 
 		const opened = (async () => {
 			try {
-				const lookupDB = await openR2Database(bucket, toObjectKey(region.lookup.path), this.#databaseOptions)
+				const lookupKey = toObjectKey(region.lookup.path)
+				const lookupCache = this.#getDatabaseCache(`${source}:lookup:${lookupKey}`, lookupKey)
+				const lookupDB = await openR2Database(bucket, lookupKey, { ...this.#databaseOptions, cache: lookupCache })
 
 				const detail = region.detail?.path
 					? async () => {
 							try {
-								return await openR2Database(bucket, toObjectKey(region.detail!.path), this.#databaseOptions)
+								const detailKey = toObjectKey(region.detail!.path)
+								const detailCache = this.#getDatabaseCache(`${source}:detail:${detailKey}`, detailKey)
+
+								return await openR2Database(bucket, detailKey, { ...this.#databaseOptions, cache: detailCache })
 							} catch (error) {
 								if (error instanceof R2ObjectAbsentError) return null
 

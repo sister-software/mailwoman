@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   A read-only SQLite database whose pages are R2 range reads, implementing the browser
- *   resolver's `RangeDatabase` so `WOFCandidateTableLookup` runs on it unchanged.
+ * A read-only SQLite database whose pages are R2 range reads, implementing the browser
+ * resolver's `RangeDatabase` so `WOFCandidateTableLookup` runs on it unchanged.
  *
- *   The browser reader answers SQLite's synchronous page reads with synchronous XHR
- *   in a Web Worker, and a Cloudflare Worker has no synchronous XHR.
- *   The JSPI build of wa-sqlite lets the VFS's `jRead` await an R2 read instead.
+ * The browser reader answers SQLite's synchronous page reads with synchronous XHR in
+ * a Web Worker, and a Cloudflare Worker has no synchronous XHR.
+ * The JSPI build of wa-sqlite lets the VFS's `jRead` await an R2 read instead.
+ *
+ * Isolate-level state holds only pure data (object size, byte chunks, counters,
+ * and idle SQLite handles with no bound `R2Bucket`).
+ * Every `R2Bucket` call runs inside the active request's own I/O context so overlapping
+ * or aborted requests never collide in `workerd`.
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
@@ -31,6 +36,14 @@ const FILE_NAME = "candidate.db"
  * matching the browser range worker's statement cache ceiling.
  */
 const STATEMENT_CACHE_LIMIT = 64
+
+/**
+ * Maximum idle `wa-sqlite` connections retained per cached R2 object.
+ *
+ * The pool keeps at most two idle handles per object so prepared-statement reuse holds
+ * across sequential and overlapping requests while isolate WASM RAM stays below 128 MiB.
+ */
+const DEFAULT_MAX_IDLE_CONNECTIONS = 2
 
 /**
  * Raised by {@link openR2Database} when the target R2 bucket doesn't hold `key`.
@@ -69,6 +82,16 @@ export interface R2DatabaseOptions {
 	 * @defaultValue {@link STATEMENT_CACHE_LIMIT} (64)
 	 */
 	maxStatements?: number
+	/**
+	 * Maximum idle `wa-sqlite` handles kept in the shared cache between requests.
+	 *
+	 * @defaultValue {@link DEFAULT_MAX_IDLE_CONNECTIONS} (2)
+	 */
+	maxIdleConnections?: number
+	/**
+	 * Optional isolate-level pure-data cache shared across request-scoped handles.
+	 */
+	cache?: R2DatabaseCache
 }
 
 /**
@@ -108,59 +131,144 @@ export interface R2Database extends RangeDatabase {
 	stats(): R2DatabaseStats
 }
 
-/**
- * The object being read and the chunks read from it, least recently used first.
- */
-interface RemoteObject {
-	bucket: R2Bucket
-	key: string
-	size: number
-	chunkSize: number
-	maxChunks: number
-	chunks: Map<number, Uint8Array>
-	stats: {
-		bytes: number
-		requests: number
-	}
-}
-
 interface CachedStatement {
 	stmt: number
 	columns: string[]
 }
 
-async function readChunk(object: RemoteObject, index: number): Promise<Uint8Array> {
-	const cached = object.chunks.get(index)
+interface PooledSQLiteConnection {
+	sqlite3: ReturnType<typeof SQLite.Factory>
+	db: number
+	vfs: R2VFS
+	statements: Map<string, CachedStatement>
+}
+
+interface R2DatabaseCacheState {
+	readonly key: string
+	readonly chunkSize: number
+	readonly maxChunks: number
+	readonly statementLimit: number
+	readonly maxIdleConnections: number
+	size: number | null
+	readonly chunks: Map<number, Uint8Array>
+	readonly stats: {
+		bytes: number
+		requests: number
+		statementHits: number
+		statementMisses: number
+	}
+	readonly idle: PooledSQLiteConnection[]
+	lastCachedStatements: number
+}
+
+/**
+ * Pure-data isolate cache for one R2 SQLite object.
+ *
+ * It stores object byte size, LRU chunk bytes, counters, and idle SQLite handles
+ * with no active `R2Bucket` reference or in-flight `Promise`.
+ */
+export class R2DatabaseCache {
+	readonly state: R2DatabaseCacheState
+
+	constructor(
+		key: string,
+		{
+			chunkSize = 65_536,
+			maxChunks = 256,
+			maxStatements = STATEMENT_CACHE_LIMIT,
+			maxIdleConnections = DEFAULT_MAX_IDLE_CONNECTIONS,
+		}: Omit<R2DatabaseOptions, "cache"> = {}
+	) {
+		this.state = {
+			key,
+			chunkSize,
+			maxChunks,
+			statementLimit: Math.max(0, Math.trunc(maxStatements)),
+			maxIdleConnections: Math.max(0, Math.trunc(maxIdleConnections)),
+			size: null,
+			chunks: new Map(),
+			stats: { bytes: 0, requests: 0, statementHits: 0, statementMisses: 0 },
+			idle: [],
+			lastCachedStatements: 0,
+		}
+	}
+
+	/**
+	 * Whether at least one request has confirmed this object's byte length in R2.
+	 */
+	get isOpened(): boolean {
+		return this.state.size !== null
+	}
+
+	/**
+	 * Current aggregate read and statement-cache counters for this cached object.
+	 */
+	stats(): R2DatabaseStats {
+		const { stats, chunks, idle, lastCachedStatements } = this.state
+
+		return {
+			bytes: stats.bytes,
+			requests: stats.requests,
+			cachedChunks: chunks.size,
+			cachedStatements: idle[0]?.statements.size ?? lastCachedStatements,
+			statementHits: stats.statementHits,
+			statementMisses: stats.statementMisses,
+		}
+	}
+
+	/**
+	 * Releases all idle SQLite handles and cached chunks when this cache entry is evicted.
+	 */
+	clear(): void {
+		const drained = this.state.idle.splice(0, this.state.idle.length)
+
+		for (const conn of drained) {
+			void closePooledConnection(conn)
+		}
+
+		this.state.chunks.clear()
+		this.state.lastCachedStatements = 0
+	}
+}
+
+async function readChunk(state: R2DatabaseCacheState, bucket: R2Bucket, index: number): Promise<Uint8Array> {
+	const cached = state.chunks.get(index)
 
 	if (cached) {
-		object.chunks.delete(index)
-		object.chunks.set(index, cached)
+		state.chunks.delete(index)
+		state.chunks.set(index, cached)
 
 		return cached
 	}
 
-	const offset = index * object.chunkSize
-	const length = Math.min(object.chunkSize, object.size - offset)
-	const body = await object.bucket.get(object.key, { range: { offset, length } })
+	const size = state.size
 
-	if (!body) throw new Error(`R2 object ${object.key} disappeared while open`)
+	if (size === null) {
+		throw new Error(`R2 object ${state.key} size has not been initialized`)
+	}
+
+	const offset = index * state.chunkSize
+	const length = Math.min(state.chunkSize, size - offset)
+	const body = await bucket.get(state.key, { range: { offset, length } })
+
+	if (!body) throw new Error(`R2 object ${state.key} disappeared while open`)
 
 	const chunk = new Uint8Array(await body.arrayBuffer())
 
 	if (chunk.byteLength !== length) {
-		throw new Error(`R2 range ${offset}+${length} of ${object.key} returned ${chunk.byteLength} bytes`)
+		throw new Error(`R2 range ${offset}+${length} of ${state.key} returned ${chunk.byteLength} bytes`)
 	}
 
-	object.stats.bytes += chunk.byteLength
+	state.stats.bytes += chunk.byteLength
 
-	object.stats.requests++
-	object.chunks.set(index, chunk)
+	state.stats.requests++
+	state.chunks.set(index, chunk)
 
-	if (object.chunks.size > object.maxChunks) {
-		const oldest = object.chunks.keys().next().value
+	if (state.chunks.size > state.maxChunks) {
+		const oldest = state.chunks.keys().next().value
 
 		if (typeof oldest === "number") {
-			object.chunks.delete(oldest)
+			state.chunks.delete(oldest)
 		}
 	}
 
@@ -168,17 +276,31 @@ async function readChunk(object: RemoteObject, index: number): Promise<Uint8Arra
 }
 
 /**
- * A read-only VFS over one R2 object.
- *
- * Every method but `jRead` answers from the object's size.
- * The VFS reads that size when it opens the object.
+ * A read-only VFS over one R2 object whose `R2Bucket` binding is supplied per checkout
+ * so an idle handle never retains a previous request's I/O context.
  */
 class R2VFS extends FacadeVFS {
-	readonly #object: RemoteObject
+	readonly #state: R2DatabaseCacheState
+	#bucket: R2Bucket | null = null
+	#hadIOError = false
 
-	constructor(module: object, object: RemoteObject) {
+	constructor(module: object, state: R2DatabaseCacheState) {
 		super("r2", module)
-		this.#object = object
+		this.#state = state
+	}
+
+	bindBucket(bucket: R2Bucket): void {
+		this.#bucket = bucket
+		this.#hadIOError = false
+	}
+
+	releaseBucket(): boolean {
+		const hadIOError = this.#hadIOError
+
+		this.#bucket = null
+		this.#hadIOError = false
+
+		return hadIOError
 	}
 
 	override jOpen(filename: string | null, _pFile: number, _flags: number, pOutFlags: DataView): number {
@@ -190,19 +312,33 @@ class R2VFS extends FacadeVFS {
 	}
 
 	override async jRead(_pFile: number, pData: Uint8Array, iOffset: number): Promise<number> {
-		const object = this.#object
-		const available = Math.max(0, Math.min(pData.byteLength, object.size - iOffset))
+		const state = this.#state
+		const bucket = this.#bucket
+		const size = state.size ?? 0
+
+		if (!bucket) {
+			this.#hadIOError = true
+
+			throw new Error(`R2VFS read attempted without an active request bucket for ${state.key}`)
+		}
+
+		const available = Math.max(0, Math.min(pData.byteLength, size - iOffset))
 		let written = 0
 
-		while (written < available) {
-			const position = iOffset + written
-			const index = Math.floor(position / object.chunkSize)
-			const within = position - index * object.chunkSize
-			const chunk = await readChunk(object, index)
-			const take = Math.min(available - written, chunk.byteLength - within)
+		try {
+			while (written < available) {
+				const position = iOffset + written
+				const index = Math.floor(position / state.chunkSize)
+				const within = position - index * state.chunkSize
+				const chunk = await readChunk(state, bucket, index)
+				const take = Math.min(available - written, chunk.byteLength - within)
 
-			pData.set(chunk.subarray(within, within + take), written)
-			written += take
+				pData.set(chunk.subarray(within, within + take), written)
+				written += take
+			}
+		} catch (error) {
+			this.#hadIOError = true
+			throw error
 		}
 
 		if (written < pData.byteLength) {
@@ -215,7 +351,7 @@ class R2VFS extends FacadeVFS {
 	}
 
 	override jFileSize(_pFile: number, pSize64: DataView): number {
-		pSize64.setBigInt64(0, BigInt(this.#object.size), true)
+		pSize64.setBigInt64(0, BigInt(this.#state.size ?? 0), true)
 
 		return VFS.SQLITE_OK
 	}
@@ -231,32 +367,7 @@ class R2VFS extends FacadeVFS {
 	}
 }
 
-/**
- * Opens the SQLite database stored at `key` in `bucket` for range reads.
- *
- * Queries run one after another, because SQLite's single connection holds one
- * statement's suspended read at a time.
- * Single-statement SQL strings reuse compiled statement handles from a bounded LRU cache.
- */
-export async function openR2Database(
-	bucket: R2Bucket,
-	key: string,
-	{ chunkSize = 65_536, maxChunks = 256, maxStatements = STATEMENT_CACHE_LIMIT }: R2DatabaseOptions = {}
-): Promise<R2Database> {
-	const head = await bucket.head(key)
-
-	if (!head) throw new R2ObjectAbsentError(key)
-
-	const object: RemoteObject = {
-		bucket,
-		key,
-		size: head.size,
-		chunkSize,
-		maxChunks,
-		chunks: new Map(),
-		stats: { bytes: 0, requests: 0 },
-	}
-
+async function openPooledConnection(state: R2DatabaseCacheState, bucket: R2Bucket): Promise<PooledSQLiteConnection> {
 	const module = await SQLiteESMFactory({
 		// Without `locateFile` the loader resolves its binary against `import.meta.url`, which a bundle leaves invalid.
 		locateFile: (path: string) => path,
@@ -269,139 +380,217 @@ export async function openR2Database(
 	})
 
 	const sqlite3 = SQLite.Factory(module)
+	const vfs = new R2VFS(module, state)
 
-	sqlite3.vfs_register(new R2VFS(module, object), false)
+	vfs.bindBucket(bucket)
+	sqlite3.vfs_register(vfs, false)
 
 	const db = await sqlite3.open_v2(FILE_NAME, SQLite.SQLITE_OPEN_READONLY, "r2")
-	const statements = new Map<string, CachedStatement>()
-	const statementLimit = Math.max(0, Math.trunc(maxStatements))
-	let statementHits = 0
-	let statementMisses = 0
-	let queue: Promise<unknown> = Promise.resolve()
 
-	async function executeStatement<Row>(entry: CachedStatement, parameters: readonly SQLValue[]): Promise<Row[]> {
-		const rows: Row[] = []
+	return {
+		sqlite3,
+		db,
+		vfs,
+		statements: new Map(),
+	}
+}
 
+async function closePooledConnection(conn: PooledSQLiteConnection): Promise<void> {
+	conn.vfs.releaseBucket()
+
+	for (const entry of conn.statements.values()) {
 		try {
-			if (parameters.length) {
-				sqlite3.bind_collection(entry.stmt, [...parameters])
-			}
-
-			while ((await sqlite3.step(entry.stmt)) === SQLite.SQLITE_ROW) {
-				const values = sqlite3.row(entry.stmt)
-
-				rows.push(Object.fromEntries(entry.columns.map((column, index) => [column, values[index]])) as Row)
-			}
-
-			return rows
-		} finally {
-			try {
-				await sqlite3.reset(entry.stmt)
-			} catch {
-				// `sqlite3_reset` repeats the last `sqlite3_step` error code after resetting the statement.
-			}
-
-			sqlite3.clear_bindings(entry.stmt)
+			await conn.sqlite3.finalize(entry.stmt)
+		} catch {
+			// Ignore teardown errors on discarded connections.
 		}
 	}
 
-	async function run<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
-		const cached = statements.get(sql)
+	conn.statements.clear()
 
-		if (cached) {
-			statements.delete(sql)
-			statements.set(sql, cached)
+	try {
+		await conn.sqlite3.close(conn.db)
+	} catch {
+		// Ignore teardown errors on discarded connections.
+	}
+}
 
-			statementHits++
+async function executeStatement<Row>(
+	sqlite3: ReturnType<typeof SQLite.Factory>,
+	entry: CachedStatement,
+	parameters: readonly SQLValue[]
+): Promise<Row[]> {
+	const rows: Row[] = []
 
-			return executeStatement<Row>(cached, parameters)
+	try {
+		if (parameters.length) {
+			sqlite3.bind_collection(entry.stmt, [...parameters])
 		}
 
-		const compiled: number[] = []
+		while ((await sqlite3.step(entry.stmt)) === SQLite.SQLITE_ROW) {
+			const values = sqlite3.row(entry.stmt)
+
+			rows.push(Object.fromEntries(entry.columns.map((column, index) => [column, values[index]])) as Row)
+		}
+
+		return rows
+	} finally {
+		try {
+			await sqlite3.reset(entry.stmt)
+		} catch {
+			// `sqlite3_reset` repeats the last `sqlite3_step` error code after resetting the statement.
+		}
+
+		sqlite3.clear_bindings(entry.stmt)
+	}
+}
+
+async function runOnConnection<Row>(
+	conn: PooledSQLiteConnection,
+	state: R2DatabaseCacheState,
+	sql: string,
+	parameters: readonly SQLValue[]
+): Promise<Row[]> {
+	const { sqlite3, db, statements } = conn
+	const cached = statements.get(sql)
+
+	if (cached) {
+		statements.delete(sql)
+		statements.set(sql, cached)
+
+		state.stats.statementHits++
+
+		return executeStatement<Row>(sqlite3, cached, parameters)
+	}
+
+	const compiled: number[] = []
+
+	try {
+		for await (const stmt of sqlite3.statements(db, sql, {
+			unscoped: true,
+			flags: SQLite.SQLITE_PREPARE_PERSISTENT,
+		})) {
+			compiled.push(stmt)
+		}
+	} catch (error) {
+		for (const stmt of compiled) {
+			await sqlite3.finalize(stmt)
+		}
+
+		throw error
+	}
+
+	if (!compiled.length) return []
+
+	if (compiled.length === 1) {
+		const entry: CachedStatement = { stmt: compiled[0]!, columns: sqlite3.column_names(compiled[0]!) }
+
+		state.stats.statementMisses++
+
+		if (state.statementLimit === 0) {
+			try {
+				return await executeStatement<Row>(sqlite3, entry, parameters)
+			} finally {
+				await sqlite3.finalize(entry.stmt)
+			}
+		}
+
+		while (statements.size >= state.statementLimit) {
+			const oldest = statements.entries().next().value
+
+			if (!oldest) break
+
+			statements.delete(oldest[0])
+			await sqlite3.finalize(oldest[1].stmt)
+		}
+
+		statements.set(sql, entry)
+
+		return executeStatement<Row>(sqlite3, entry, parameters)
+	}
+
+	// Multi-statement SQL bypasses the single-statement cache and finalizes every handle on exit.
+	state.stats.statementMisses++
+	const rows: Row[] = []
+
+	try {
+		for (const stmt of compiled) {
+			const entry: CachedStatement = { stmt, columns: sqlite3.column_names(stmt) }
+
+			rows.push(...(await executeStatement<Row>(sqlite3, entry, parameters)))
+		}
+
+		return rows
+	} finally {
+		for (const stmt of compiled) {
+			await sqlite3.finalize(stmt)
+		}
+	}
+}
+
+/**
+ * Opens a request-scoped SQLite handle over the object stored at `key` in `bucket`.
+ *
+ * When `options.cache` is supplied, byte chunks, object size, counters, and idle SQLite handles
+ * are shared across requests while every R2 `head`/`get` executes strictly on `bucket`.
+ * Within one request handle, concurrent `query()` calls serialize onto one checked-out connection.
+ *
+ * Concurrent requests check out separate connections and never await one another's I/O.
+ */
+export async function openR2Database(
+	bucket: R2Bucket,
+	key: string,
+	options: R2DatabaseOptions = {}
+): Promise<R2Database> {
+	const cache = options.cache ?? new R2DatabaseCache(key, options)
+	const { state } = cache
+
+	if (state.size === null) {
+		const head = await bucket.head(key)
+
+		if (!head) throw new R2ObjectAbsentError(key)
+
+		state.size = head.size
+	}
+
+	let queue: Promise<unknown> = Promise.resolve()
+
+	async function runWithCheckout<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
+		const pooled = state.idle.pop()
+		const conn = pooled ?? (await openPooledConnection(state, bucket))
+
+		if (pooled) {
+			conn.vfs.bindBucket(bucket)
+		}
 
 		try {
-			for await (const stmt of sqlite3.statements(db, sql, {
-				unscoped: true,
-				flags: SQLite.SQLITE_PREPARE_PERSISTENT,
-			})) {
-				compiled.push(stmt)
-			}
-		} catch (error) {
-			for (const stmt of compiled) {
-				await sqlite3.finalize(stmt)
-			}
-
-			throw error
-		}
-
-		if (!compiled.length) return []
-
-		if (compiled.length === 1) {
-			const entry: CachedStatement = { stmt: compiled[0]!, columns: sqlite3.column_names(compiled[0]!) }
-
-			statementMisses++
-
-			if (statementLimit === 0) {
-				try {
-					return await executeStatement<Row>(entry, parameters)
-				} finally {
-					await sqlite3.finalize(entry.stmt)
-				}
-			}
-
-			while (statements.size >= statementLimit) {
-				const oldest = statements.entries().next().value
-
-				if (!oldest) break
-
-				statements.delete(oldest[0])
-				await sqlite3.finalize(oldest[1].stmt)
-			}
-
-			statements.set(sql, entry)
-
-			return executeStatement<Row>(entry, parameters)
-		}
-
-		// Multi-statement SQL bypasses the single-statement cache and finalizes every handle on exit.
-		statementMisses++
-		const rows: Row[] = []
-
-		try {
-			for (const stmt of compiled) {
-				const entry: CachedStatement = { stmt, columns: sqlite3.column_names(stmt) }
-
-				rows.push(...(await executeStatement<Row>(entry, parameters)))
-			}
-
-			return rows
+			return await runOnConnection<Row>(conn, state, sql, parameters)
 		} finally {
-			for (const stmt of compiled) {
-				await sqlite3.finalize(stmt)
+			const hadIOError = conn.vfs.releaseBucket()
+
+			state.lastCachedStatements = conn.statements.size
+
+			if (hadIOError || state.idle.length >= state.maxIdleConnections) {
+				await closePooledConnection(conn)
+			} else {
+				state.idle.push(conn)
 			}
 		}
 	}
 
 	return {
 		query<Row = Record<string, SQLValue>>(sql: string, parameters: readonly SQLValue[] = []): Promise<Row[]> {
-			const next = queue.then(() => run<Row>(sql, parameters))
+			const next = queue.then(() => runWithCheckout<Row>(sql, parameters))
 
 			queue = next.catch(() => undefined)
 
 			return next
 		},
 		async bytesRead() {
-			return object.stats.bytes
+			return state.stats.bytes
 		},
 		stats() {
-			return {
-				bytes: object.stats.bytes,
-				requests: object.stats.requests,
-				cachedChunks: object.chunks.size,
-				cachedStatements: statements.size,
-				statementHits,
-				statementMisses,
-			}
+			return cache.stats()
 		},
 	}
 }

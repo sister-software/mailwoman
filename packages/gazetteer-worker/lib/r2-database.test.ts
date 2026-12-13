@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { R2Bucket } from "@cloudflare/workers-types"
 import { env } from "cloudflare:workers"
 import { beforeAll, describe, expect, test } from "vitest"
 
-import { openR2Database, R2ObjectAbsentError } from "#r2-database"
+import { openR2Database, R2DatabaseCache, R2ObjectAbsentError } from "#r2-database"
 
 const KEY = "fixture/candidate.db"
 
@@ -113,5 +114,58 @@ describe("openR2Database", () => {
 
 	test("refuses a key the bucket does not hold with R2ObjectAbsentError", async () => {
 		await expect(openR2Database(env.PUBLIC_BUCKET, "absent/candidate.db")).rejects.toBeInstanceOf(R2ObjectAbsentError)
+	})
+
+	test("shares pure-data R2DatabaseCache chunks across requests without reusing a closed request's bucket", async () => {
+		const cache = new R2DatabaseCache(KEY, { chunkSize: 4096 })
+
+		const wrapBucket = (isOpen: () => boolean): R2Bucket =>
+			new Proxy(env.PUBLIC_BUCKET, {
+				get(target, prop, receiver) {
+					if (prop === "head") {
+						return (key: string) => {
+							if (!isOpen()) throw new Error("Cannot perform I/O on behalf of a different request.")
+
+							return target.head(key)
+						}
+					}
+
+					if (prop === "get") {
+						return (key: string, opts?: Parameters<R2Bucket["get"]>[1]) => {
+							if (!isOpen()) throw new Error("Cannot perform I/O on behalf of a different request.")
+
+							return target.get(key, opts)
+						}
+					}
+
+					const value = Reflect.get(target, prop, receiver)
+
+					return typeof value === "function" ? value.bind(target) : value
+				},
+			})
+
+		let req1Open = true
+		const bucket1 = wrapBucket(() => req1Open)
+		const db1 = await openR2Database(bucket1, KEY, { chunkSize: 4096, cache })
+
+		await expect(db1.query<{ code: string }>("SELECT code FROM country_codes")).resolves.toEqual([{ code: "US" }])
+		req1Open = false
+
+		const requestsAfterReq1 = cache.stats().requests
+
+		let req2Open = true
+		const bucket2 = wrapBucket(() => req2Open)
+		const db2 = await openR2Database(bucket2, KEY, { chunkSize: 4096, cache })
+
+		// Cached chunks answer with zero additional R2 requests, and uncached padding reads use bucket2.
+		await expect(db2.query<{ code: string }>("SELECT code FROM country_codes")).resolves.toEqual([{ code: "US" }])
+		expect(cache.stats().requests).toBe(requestsAfterReq1)
+
+		await expect(db2.query<{ id: number }>("SELECT id FROM padding WHERE id = ?", [1999])).resolves.toEqual([
+			{ id: 1999 },
+		])
+
+		expect(cache.stats().requests).toBeGreaterThan(requestsAfterReq1)
+		req2Open = false
 	})
 })

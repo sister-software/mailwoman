@@ -475,6 +475,9 @@ export async function runWorkerAutocomplete(
 		...(typeof options.zoom === "number" ? { zoom: options.zoom } : {}),
 		...(options.country ? { country: options.country } : {}),
 		refuseODbL,
+		onAdapterError: (adapter, error) => {
+			console.error(`Autocomplete secondary adapter "${adapter}" failed`, error)
+		},
 	})
 
 	return {

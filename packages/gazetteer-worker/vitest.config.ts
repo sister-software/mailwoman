@@ -29,7 +29,9 @@ import {
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { STREET_TABLE_DDL } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { latLngToCell } from "@sister.software/h3"
 import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import { defineConfig } from "vitest/config"
 
@@ -149,10 +151,12 @@ const OSM_STREET_FIXTURE_SQL = `
 	INSERT INTO street_crossing_place VALUES (101, 85786019), (102, 101811727), (103, 85978479);
 `
 
+const poiH3Cell = (lat: number, lon: number): number => shortCellToInt(latLngToCell(lat, lon, 9))
+
 const OSM_POI_FIXTURE_SQL = `
 	PRAGMA page_size = 4096;
 	CREATE TABLE poi_category_codes (id INTEGER PRIMARY KEY, category TEXT UNIQUE);
-	INSERT INTO poi_category_codes VALUES (1, 'hotel'), (2, 'cafe');
+	INSERT INTO poi_category_codes VALUES (1, 'hotel'), (2, 'cafe'), (3, 'park');
 	CREATE TABLE poi (
 		h3_cell INTEGER NOT NULL,
 		category_id INTEGER NOT NULL,
@@ -170,9 +174,11 @@ const OSM_POI_FIXTURE_SQL = `
 		PRIMARY KEY (h3_cell, category_id, neg_rank, rowid_key)
 	) WITHOUT ROWID;
 	INSERT INTO poi VALUES
-		(556614073712639, 1, -1.0, 1, 'Hôtel Wemperhardt', 'hotel wemperhardt', NULL, 50.14937, 6.05557, 'LU', 0.95, NULL, 'Op der Haart'),
-		(617700169958293503, 2, -0.9, 2, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 37.776, -122.423, 'US', 0.92, NULL, 'Linden Street'),
-		(617700169958293504, 2, -0.8, 3, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 35.677, 139.801, 'JP', 0.90, NULL, 'Hirano');
+		(${poiH3Cell(50.14937, 6.05557)}, 1, -1.0, 1, 'Hôtel Wemperhardt', 'hotel wemperhardt', NULL, 50.14937, 6.05557, 'LU', 0.95, NULL, 'Op der Haart'),
+		(${poiH3Cell(37.776, -122.423)}, 2, -0.9, 2, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 37.776, -122.423, 'US', 0.92, NULL, 'Linden Street'),
+		(${poiH3Cell(35.677, 139.801)}, 2, -0.8, 3, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 35.677, 139.801, 'JP', 0.90, NULL, 'Hirano'),
+		(${poiH3Cell(51.438, -0.178)}, 2, -0.95, 4, 'Prospect Park Cafe', 'prospect park cafe', NULL, 51.438, -0.178, 'GB', 0.94, NULL, 'Tooting Bec Road'),
+		(${poiH3Cell(40.6602, -73.969)}, 3, -0.99, 5, 'Prospect Park', 'prospect park', 'Q1351477', 40.6602, -73.969, 'US', 0.99, NULL, NULL);
 	CREATE INDEX poi_name_key ON poi (name_key);
 `
 

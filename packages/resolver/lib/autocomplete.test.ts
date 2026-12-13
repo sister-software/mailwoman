@@ -207,4 +207,112 @@ describe("routeAutocomplete", () => {
 		expect(result.suggestions[0]?.label).toBe("Eiffel Tower, FR")
 		expect(poisSpy).not.toHaveBeenCalled()
 	})
+
+	it("probes POIs only with near and local zoom, isolates secondary adapter failures, and propagates primary places errors", async () => {
+		const poisSpy = vi.fn(async () => ({ suggestions: [], usesOSM: false }))
+		const onAdapterError = vi.fn()
+
+		const adapters: AutocompleteRouterAdapters = {
+			places: async (): Promise<UnifiedAutocompleteSuggestion[]> => [
+				{
+					id: 85_971_363,
+					value: "Springfield",
+					label: "Springfield, US",
+					kind: "place",
+					placetype: "locality",
+					country: "US",
+					lat: 37.21,
+					lon: -93.29,
+					score: 5.2,
+				},
+			],
+			landmarks: async () => {
+				throw new Error("landmarks unavailable")
+			},
+			pois: poisSpy,
+			streets: async () => {
+				throw new Error("streets unavailable")
+			},
+		}
+
+		// Without `near` or at low zoom (< 11), `pois` is skipped.
+		// Secondary failures degrade to `places`.
+		const globalResult = await routeAutocomplete("spring", adapters, { onAdapterError })
+
+		expect(globalResult.suggestions).toHaveLength(1)
+		expect(globalResult.suggestions[0]?.value).toBe("Springfield")
+		expect(poisSpy).not.toHaveBeenCalled()
+		expect(onAdapterError).toHaveBeenCalledWith("landmarks", expect.any(Error))
+
+		const zoomedOut = await routeAutocomplete("spring", adapters, {
+			near: { lat: 37.21, lon: -93.29 },
+			zoom: 5,
+			onAdapterError,
+		})
+
+		expect(zoomedOut.suggestions).toHaveLength(1)
+		expect(poisSpy).not.toHaveBeenCalled()
+
+		// At local zoom (>= 11) with `near`, `pois` runs.
+		// Even if `pois` and `streets` reject, `places` succeeds.
+		poisSpy.mockRejectedValueOnce(new Error("poi unavailable"))
+
+		const localResult = await routeAutocomplete("spring", adapters, {
+			near: { lat: 37.21, lon: -93.29 },
+			zoom: 13,
+			onAdapterError,
+		})
+
+		expect(poisSpy).toHaveBeenCalledTimes(1)
+		expect(localResult.suggestions).toHaveLength(1)
+		expect(onAdapterError).toHaveBeenCalledWith("pois", expect.any(Error))
+		expect(onAdapterError).toHaveBeenCalledWith("streets", expect.any(Error))
+
+		// Primary `places` errors still propagate instead of silently returning empty results.
+		await expect(
+			routeAutocomplete("spring", {
+				places: async () => {
+					throw new Error("candidate.db unreadable")
+				},
+			})
+		).rejects.toThrow(/candidate\.db unreadable/)
+	})
+
+	it("degrades to street completions on address queries when the address-point adapter fails", async () => {
+		const onAdapterError = vi.fn()
+
+		const result = await routeAutocomplete(
+			"1600 Penn",
+			{
+				places: async () => [],
+				addresses: async () => {
+					throw new Error("address layer unavailable")
+				},
+				streets: async () => ({
+					suggestions: [
+						{
+							id: 10,
+							value: "Pennsylvania Ave",
+							label: "Pennsylvania Ave, US",
+							kind: "street",
+							placetype: "street",
+							country: "US",
+							lat: 38.8977,
+							lon: -77.0365,
+							score: 5.5,
+							source: "openstreetmap",
+							fromOSM: true,
+						},
+					],
+					usesOSM: true,
+				}),
+			},
+			{ onAdapterError }
+		)
+
+		expect(result.shape).toBe("address")
+		expect(result.suggestions).toHaveLength(1)
+		expect(result.suggestions[0]?.value).toBe("1600 Pennsylvania Ave")
+		expect(onAdapterError).toHaveBeenCalledWith("addresses", expect.any(Error))
+	})
 })
