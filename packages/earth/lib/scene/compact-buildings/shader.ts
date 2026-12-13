@@ -100,14 +100,18 @@ void main() {
 
 	vec2 along = a_edge.zw - a_edge.xy;
 	float meters = length(along) * u_unit_meters;
-	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6));
-	// High-key chromatic daylight: warm sunlit key, cool periwinkle-lavender shadow,
-	// gentle warm street bounce vs sky reflection, and a tight curb contact shadow.
-	float sunDot = abs(dot(normal, normalize(vec2(-0.6, -0.8))));
-	vec3 keyLight = mix(vec3(0.71, 0.76, 0.92), vec3(1.045, 1.015, 0.96), sunDot);
-	vec3 bounce = mix(vec3(1.015, 0.995, 0.97), vec3(0.985, 0.995, 1.015), smoothstep(0.0, 40.0, altM));
-	vec3 contactAO = mix(vec3(0.88, 0.90, 0.94), vec3(1.0), smoothstep(0.0, 3.5, altM));
-	v_light = keyLight * bounce * contactAO;
+	float normalSign = a_base_color.a < 0.5 ? -1.0 : 1.0;
+	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6)) * normalSign;
+	// Signed wrap-diffuse sunlight from the north-west matching the tree layer's 3D sun vector,
+	// paired with cool periwinkle sky fill and a soft volumetric curb-to-cornice vertical gradient.
+	vec3 sunDir = normalize(vec3(-0.45, -0.55, 0.70));
+	float nDotL = dot(vec3(normal, 0.0), sunDir);
+	float wrapDiffuse = clamp((nDotL + 0.52) / 1.23, 0.0, 1.0);
+	vec3 keyLight = mix(vec3(0.64, 0.70, 0.89), vec3(1.06, 1.025, 0.96), wrapDiffuse);
+	float wallSpan = max(1.0, top - base);
+	float groundAO = smoothstep(0.0, min(6.5, wallSpan * 0.45), altM - base);
+	vec3 verticalGrad = mix(vec3(0.84, 0.865, 0.925), vec3(1.025, 1.015, 1.0), groundAO * 0.75 + a_corner.y * 0.25);
+	v_light = keyLight * verticalGrad;
 	// Along the wall run rather than the edge, so a vertex part way along a facade does not break its bays.
 	v_wall = vec2(a_run.y * 0.1 + a_corner.x * meters, a_corner.y * max(0.0, top - base));
 	v_run_length = a_run.x * 0.1;
@@ -353,7 +357,7 @@ void main() {
 	float roofTexWeight = u_material_mix * pitchWeight;
 	vec3 gentleFlatLight = mix(vec3(1.02), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
 	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
-	vec3 roofLight = mix(vec3(0.74, 0.79, 0.94), vec3(1.04, 1.02, 0.97), a_color.a);
+	vec3 roofLight = mix(vec3(0.66, 0.72, 0.91), vec3(1.07, 1.04, 0.98), a_color.a);
 	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));
 	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
@@ -402,6 +406,66 @@ void main() {
 	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
+// Projects wall and roof geometry south-east onto the ground plane along the NW sun ray.
+const SHARED_SHADOW_SHIFT_GLSL = `
+vec2 shadowShift(float altM, float unitMeters) {
+	float softAlt = altM / (1.0 + altM / 34.0);
+	return (vec2(0.36, 0.44) * softAlt) / max(unitMeters, 1e-4);
+}`
+
+const WALL_SHADOW_VERTEX_SHADER = `
+${SHARED_VERTEX_GLSL}
+${SHARED_SHADOW_SHIFT_GLSL}
+in vec2 a_corner;
+in vec4 a_edge;
+in vec2 a_height;
+uniform float u_unit_meters;
+out vec2 v_world_xy_m;
+
+void main() {
+	vec2 basePos = mix(a_edge.xy, a_edge.zw, a_corner.x);
+	float base = accordionAltitude(a_height.x * 0.1);
+	float top = accordionAltitude(a_height.y * 0.1);
+	float castAlt = mix(base, top, a_corner.y);
+	vec2 shadowPos = basePos + shadowShift(castAlt, u_unit_meters);
+	gl_Position = hidden(a_edge.xy) ? ${CULLED} : projectTileFor3D(shadowPos, 0.04);
+	v_world_xy_m = shadowPos * u_unit_meters;
+}`
+
+const ROOF_SHADOW_VERTEX_SHADER = `
+${SHARED_VERTEX_GLSL}
+${SHARED_SHADOW_SHIFT_GLSL}
+in vec2 a_position;
+in float a_z;
+uniform float u_unit_meters;
+out vec2 v_world_xy_m;
+
+void main() {
+	float castAlt = accordionAltitude(a_z * 0.1);
+	vec2 shadowPos = a_position + shadowShift(castAlt, u_unit_meters);
+	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(shadowPos, 0.04);
+	v_world_xy_m = shadowPos * u_unit_meters;
+}`
+
+const SHADOW_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+uniform vec3 u_camera_m;
+uniform float u_horizon_dist_m;
+uniform float u_shadow_alpha;
+in vec2 v_world_xy_m;
+out vec4 fragColor;
+
+void main() {
+	float horizDistM = length(v_world_xy_m - u_camera_m.xy);
+	float horizonFade = 1.0;
+	if (u_horizon_dist_m > 1.0) {
+		horizonFade = smoothstep(u_horizon_dist_m, u_horizon_dist_m * ${HORIZON_FADE_START_RATIO}, horizDistM);
+	}
+	float alpha = u_shadow_alpha * horizonFade;
+	if (alpha <= 0.004) discard;
+	fragColor = vec4(0.22, 0.28, 0.48, alpha);
+}`
+
 const SHARED_UNIFORMS = [
 	"u_unit_meters",
 	"u_height_scale",
@@ -409,6 +473,7 @@ const SHARED_UNIFORMS = [
 	"u_opacity",
 	"u_material_mix",
 	"u_window_mix",
+	"u_shadow_alpha",
 	"u_camera_m",
 	"u_horizon_dist_m",
 	"u_hidden",
@@ -429,7 +494,9 @@ const WALL_ATTRIBUTES = [
 	"a_base_color",
 ] as const
 
+const WALL_SHADOW_ATTRIBUTES = ["a_corner", "a_edge", "a_height"] as const
 const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color", "a_base_color"] as const
+const ROOF_SHADOW_ATTRIBUTES = ["a_position", "a_z"] as const
 
 /**
  * Compiled WebGL2 program with cached uniform and pinned attribute locations.
@@ -437,13 +504,15 @@ const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color", "a_base_col
 export type CompactShaderProgram = SceneProgram
 
 /**
- * Dithered and discard-free opaque wall and roof programs for one projection variant.
+ * Dithered, opaque, and ground-shadow wall and roof programs for one projection variant.
  */
 export interface CompactProgramSet {
 	readonly wall: CompactShaderProgram
 	readonly wallOpaque: CompactShaderProgram
 	readonly roof: CompactShaderProgram
 	readonly roofOpaque: CompactShaderProgram
+	readonly wallShadow: CompactShaderProgram
+	readonly roofShadow: CompactShaderProgram
 }
 
 function link(
@@ -464,7 +533,7 @@ function link(
 }
 
 /**
- * Compiles and links the dithered and opaque wall and roof programs for one shader prelude.
+ * Compiles and links the dithered, opaque, and ground-shadow wall and roof programs for one shader prelude.
  */
 export function linkCompactPrograms(
 	gl: WebGL2RenderingContext,
@@ -478,5 +547,19 @@ export function linkCompactPrograms(
 		wallOpaque: link(gl, prelude + WALL_VERTEX_SHADER, WALL_OPAQUE_FRAGMENT_SHADER, WALL_ATTRIBUTES, SHARED_UNIFORMS),
 		roof: link(gl, prelude + ROOF_VERTEX_SHADER, ROOF_FRAGMENT_SHADER, ROOF_ATTRIBUTES, SHARED_UNIFORMS),
 		roofOpaque: link(gl, prelude + ROOF_VERTEX_SHADER, ROOF_OPAQUE_FRAGMENT_SHADER, ROOF_ATTRIBUTES, SHARED_UNIFORMS),
+		wallShadow: link(
+			gl,
+			prelude + WALL_SHADOW_VERTEX_SHADER,
+			SHADOW_FRAGMENT_SHADER,
+			WALL_SHADOW_ATTRIBUTES,
+			SHARED_UNIFORMS
+		),
+		roofShadow: link(
+			gl,
+			prelude + ROOF_SHADOW_VERTEX_SHADER,
+			SHADOW_FRAGMENT_SHADER,
+			ROOF_SHADOW_ATTRIBUTES,
+			SHARED_UNIFORMS
+		),
 	}
 }

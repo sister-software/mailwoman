@@ -398,3 +398,32 @@ test("omits heightless multi-block underground concourse footprints", () => {
 	expect(decoded.buildings).toBe(0)
 	expect(decoded.wallCount).toBe(0)
 })
+
+test("encodes consistent outward wall normal sign for opposite exterior windings and courtyard holes", () => {
+	const reversed = [...square].toReversed()
+
+	const hole: Array<[number, number]> = [
+		[120, 110],
+		[180, 110],
+		[180, 140],
+		[120, 140],
+	]
+
+	const cwTile = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, rings: [square, hole], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const ccwTile = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, rings: [reversed], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const cwWalls = new DataView(cwTile.walls)
+	const ccwWalls = new DataView(ccwTile.walls)
+
+	// Exterior ring in tile-XY CW keeps +1 (255); reversed exterior flips to -1 (0); same-winding hole flips to -1 (0).
+	expect(cwWalls.getUint8(39)).toBe(255)
+	expect(cwWalls.getUint8(4 * WALL_STRIDE + 39)).toBe(0)
+	expect(ccwWalls.getUint8(39)).toBe(0)
+})
