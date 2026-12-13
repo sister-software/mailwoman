@@ -34,15 +34,18 @@ export const COARSE_COVERING_SPLIT_ZOOM = 13.5
 
 const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
-const HORIZON_CULL_MAX_ZOOM = 15.2
-const HORIZON_FAR_MAX_ZOOM = 13.5
-const HORIZON_MID_MAX_ZOOM = 14.6
-const HORIZON_FAR_DISTANCE_METERS = 6000
-const HORIZON_MID_DISTANCE_METERS = 4500
-const HORIZON_NEAR_DISTANCE_METERS = 3800
+const HORIZON_CULL_MAX_ZOOM = 16
+const HORIZON_FLAT_END_PITCH = 8
+const HORIZON_FULL_PITCH = 28
+const HORIZON_BASE_ZOOM = 13
+const HORIZON_EXPAND_START_ZOOM = 14.5
+const HORIZON_FAR_DISTANCE_METERS = 6500
+const HORIZON_MID_DISTANCE_METERS = 4800
+const HORIZON_OUTER_DISTANCE_METERS = 14_000
+const HORIZON_FLAT_DISTANCE_METERS = 40_000
 
 const SKYLINE_ONLY_MAX_ZOOM = 12.6
-const MID_ONLY_MAX_ZOOM = 13.8
+const MID_ONLY_MAX_ZOOM = 13.4
 const STREET_DETAIL_ZOOM = 15.5
 
 const MID_RING_Z13_MAX_METERS = 1500
@@ -102,17 +105,35 @@ export function compactTileKey(z: number, x: number, y: number): string {
 	return `${z}/${x}/${y}`
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+	if (edge1 <= edge0) return x >= edge1 ? 1 : 0
+	const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
+
+	return t * t * (3 - 2 * t)
+}
+
 /**
- * Horizontal draw-distance horizon in meters for pitched mid-zoom building views, or `0` at street zoom.
+ * Continuous, pitch-aware horizontal draw-distance horizon in meters for pitched mid-zoom
+ * building views, or `0` for flat top-down views (`pitch <= 8°`) and street zooms (`zoom >= 16`).
+ *
+ * The horizon expands smoothly across `z14.5..16.0` to push the fog ring past the visible
+ * frustum before culling disables, eliminating discrete zoom cutoffs and sudden fog snaps.
  */
-export function compactHorizonDistanceMeters(zoom: number): number {
-	if (zoom > HORIZON_CULL_MAX_ZOOM) return 0
+export function compactHorizonDistanceMeters(zoom: number, pitch = 45): number {
+	if (pitch <= HORIZON_FLAT_END_PITCH || zoom >= HORIZON_CULL_MAX_ZOOM) return 0
 
-	if (zoom <= HORIZON_FAR_MAX_ZOOM) return HORIZON_FAR_DISTANCE_METERS
+	const pitchedBase =
+		zoom <= HORIZON_EXPAND_START_ZOOM
+			? HORIZON_FAR_DISTANCE_METERS +
+				(HORIZON_MID_DISTANCE_METERS - HORIZON_FAR_DISTANCE_METERS) *
+					smoothstep(HORIZON_BASE_ZOOM, HORIZON_EXPAND_START_ZOOM, zoom)
+			: HORIZON_MID_DISTANCE_METERS +
+				(HORIZON_OUTER_DISTANCE_METERS - HORIZON_MID_DISTANCE_METERS) *
+					smoothstep(HORIZON_EXPAND_START_ZOOM, HORIZON_CULL_MAX_ZOOM, zoom)
 
-	if (zoom <= HORIZON_MID_MAX_ZOOM) return HORIZON_MID_DISTANCE_METERS
+	const pitchWeight = smoothstep(HORIZON_FLAT_END_PITCH, HORIZON_FULL_PITCH, pitch)
 
-	return HORIZON_NEAR_DISTANCE_METERS
+	return HORIZON_FLAT_DISTANCE_METERS + (pitchedBase - HORIZON_FLAT_DISTANCE_METERS) * pitchWeight
 }
 
 /**
@@ -321,16 +342,29 @@ export function selectCompactBuildingTiles(input: CompactTierSelectionInput): Co
 			return false
 		}
 
+		const children = childNodesOf(node)
+		const drawnBefore = draw.length
 		let childDrew = false
+		let allChildrenReady = true
 
-		for (const child of childNodesOf(node)) {
+		for (const child of children) {
 			if (visit(child)) {
 				childDrew = true
+			} else {
+				const childKey = compactTileKey(child.z, child.x, child.y)
+				const [cMin] = tileDistanceRangeMeters(child.z, child.x, child.y, child.wrap, camX, camY)
+				const cCulled = horizonDistM > 0 && cMin > horizonDistM
+
+				if (!cCulled && !emptyKeys.has(childKey)) {
+					allChildrenReady = false
+				}
 			}
 		}
 
-		// Draw the resident coarse ancestor as a placeholder while foreground children upload.
-		if (!childDrew && residentKeys.has(key)) {
+		// Keep the resident coarse ancestor drawn until every in-horizon non-empty child is ready
+		// so partial uploads never blank out the remaining quadrants.
+		if (!allChildrenReady && residentKeys.has(key)) {
+			draw.length = drawnBefore
 			draw.push({ z: node.z, x: node.x, y: node.y, wrap: node.wrap, key, minDistM, maxDistM })
 
 			return true

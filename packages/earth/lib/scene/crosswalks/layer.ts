@@ -180,18 +180,6 @@ function linkCrosswalkProgram(gl: WebGL2RenderingContext, vertexPrelude: string,
 	}
 }
 
-function polylineLengthDeg(line: ReadonlyArray<readonly number[]>): number {
-	let len = 0
-
-	for (let i = 1; i < line.length; i++) {
-		const a = line[i - 1]!
-		const b = line[i]!
-		len += Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)
-	}
-
-	return len
-}
-
 function canonicalSegmentKey(first: readonly number[], last: readonly number[]): string {
 	const a = `${Math.round(first[0]! * DEDUPE_COORD_SCALE)},${Math.round(first[1]! * DEDUPE_COORD_SCALE)}`
 	const b = `${Math.round(last[0]! * DEDUPE_COORD_SCALE)},${Math.round(last[1]! * DEDUPE_COORD_SCALE)}`
@@ -385,7 +373,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#onSourceData = (event: MapSourceDataEvent): void => {
 		if (event.sourceId !== MailwomanStreetsTileSetID && event.sourceId !== MailwomanBaseTileSetID) return
 
-		if (event.isSourceLoaded) {
+		if (event.isSourceLoaded || event.tile != null) {
 			this.#sourceRevision++
 			this.#scheduleSync()
 		}
@@ -434,7 +422,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 
 		const roadsSource = this.#roadsSource(map)
 
-		if (map.getZoom() < CROSSWALK_MIN_ZOOM || !roadsSource || !map.isSourceLoaded(roadsSource)) {
+		if (map.getZoom() < CROSSWALK_MIN_ZOOM || !roadsSource) {
 			return
 		}
 
@@ -456,21 +444,19 @@ export class CrosswalksLayer implements CustomLayerInterface {
 
 		const features = map.querySourceFeatures(roadsSource, {
 			sourceLayer: "roads",
-			filter: ["==", ["get", "kind_detail"], "crossing"],
+			filter: [
+				"all",
+				["==", ["get", "kind_detail"], "crossing"],
+				["!=", ["get", "crossing"], "unmarked"],
+				["!=", ["get", "crossing_markings"], "no"],
+			],
 		})
 
 		const staged = new Map<number, StagedCrosswalkTile>()
 
-		// A crossing near a z15 tile boundary can appear in two tiles: full in one
-		// and clipped at the tile buffer in the neighbor.
-		// Keep only the longest copy per feature id so clipped stubs never duplicate bars
-		// or shift their centered offsets.
-		const bestByID = new Map<
-			string,
-			{ readonly lines: ReadonlyArray<ReadonlyArray<readonly number[]>>; readonly length: number }
-		>()
-
-		const anonymousLines: Array<ReadonlyArray<readonly number[]>> = []
+		// Merged crossing MultiLineStrings can share quantized feature IDs across distinct
+		// intersections, so collect individual polylines and deduplicate by geometry per tile.
+		const allLines: Array<ReadonlyArray<readonly number[]>> = []
 
 		for (const feature of features) {
 			if (feature.properties["is_tunnel"]) continue
@@ -482,30 +468,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			const lines: ReadonlyArray<ReadonlyArray<readonly number[]>> =
 				geom.type === "LineString" ? [geom.coordinates] : geom.coordinates
 
-			if (feature.id != null) {
-				const fid = String(feature.id)
-				let totalLen = 0
-
-				for (const line of lines) {
-					totalLen += polylineLengthDeg(line)
-				}
-
-				const prev = bestByID.get(fid)
-
-				if (!prev || totalLen > prev.length) {
-					bestByID.set(fid, { lines, length: totalLen })
-				}
-			} else {
-				for (const line of lines) {
-					anonymousLines.push(line)
-				}
-			}
-		}
-
-		const allLines: Array<ReadonlyArray<readonly number[]>> = [...anonymousLines]
-
-		for (const entry of bestByID.values()) {
-			for (const line of entry.lines) {
+			for (const line of lines) {
 				allLines.push(line)
 			}
 		}

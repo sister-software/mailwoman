@@ -147,6 +147,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				match:
 					/^(?:buildings|buildings-extruded|basemap-buildings-outline|compact-buildings|vector-buildings|city-models)$/,
 			},
+			{ key: "building-textures", label: "Building textures", match: /^building-textures$/ },
 			{ key: "trees", label: "Trees", match: /^(?:tree-(?:trunks|crowns)|instanced-trees)$/ },
 		],
 	},

@@ -91,7 +91,7 @@ export const TreeLayers: LayerSpecification[] = [
 		type: "fill-extrusion",
 		source: MailwomanTreesTileSetID,
 		"source-layer": "trees",
-		minzoom: 15,
+		minzoom: 13.5,
 		filter: ["==", ["get", "kind"], "crown"],
 		paint: {
 			"fill-extrusion-color": [

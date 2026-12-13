@@ -53,9 +53,10 @@ bool hidden(vec2 position) {
 }
 
 float accordionAltitude(float baseAltM) {
+	// Keep the flat-pitch log curve strictly monotonic (no hard cap) so tall towers and spires never collapse to equal Z.
 	float flatAltM = baseAltM <= 0.001
 		? 0.0
-		: min(6.2, 1.8 + log2(1.0 + baseAltM * 0.12) * 0.82);
+		: 1.8 + log2(1.0 + baseAltM * 0.12) * 0.72;
 	return mix(flatAltM, baseAltM, u_pitch_expand) * u_height_scale;
 }`
 
@@ -70,8 +71,10 @@ in vec4 a_flags;
 in vec4 a_glass;
 in vec4 a_trim;
 in vec4 a_bays;
+in vec4 a_base_color;
 uniform float u_unit_meters;
 out vec3 v_color;
+out vec3 v_base_color;
 out vec2 v_wall;
 out vec3 v_world_m;
 out float v_shade;
@@ -110,6 +113,7 @@ void main() {
 	// A resolved style gives the storey height in meters; 255 means the build resolved none.
 	v_floor_height = a_glass.w < 255.0 ? max(a_glass.w, 2.0) : (floors > 0.0 ? max(0.1, rawTop - rawBase) / floors : 3.2);
 	v_color = a_color.rgb;
+	v_base_color = a_base_color.rgb;
 	v_glass = a_glass.rgb / 255.0;
 	v_trim = vec4(a_trim.rgb / 255.0, a_trim.w);
 	v_bays = a_bays;
@@ -233,7 +237,8 @@ vec3 computeWallColor() {
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
 	wall = mix(wall, v_trim.rgb, trim * detail);
 	vec3 glass = resolved ? v_glass : vec3(0.62);
-	return mix(wall, glass, window) * v_shade;
+	vec3 textured = mix(wall, glass, window);
+	return mix(v_base_color, textured, u_texture_mix) * v_shade;
 }`
 
 const WALL_FRAGMENT_SHADER = `#version 300 es
@@ -242,7 +247,9 @@ uniform vec3 u_camera_m;
 uniform float u_pitch_expand;
 uniform float u_opacity;
 uniform float u_horizon_dist_m;
+uniform float u_texture_mix;
 in vec3 v_color;
+in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
 in float v_shade;
@@ -275,7 +282,9 @@ void main() {
 // Discard-free wall shader so Vulkan/Metal/D3D hardware Early-Z depth rejection stays active on solid foreground tiles.
 const WALL_OPAQUE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
+uniform float u_texture_mix;
 in vec3 v_color;
+in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
 in float v_shade;
@@ -299,15 +308,22 @@ in vec2 a_position;
 in float a_z;
 in float a_z_bias;
 in vec4 a_color;
+in vec4 a_base_color;
 uniform float u_unit_meters;
+uniform float u_texture_mix;
 out vec3 v_color;
 out vec3 v_world_m;
 
 void main() {
-	float baseAltM = a_z * 0.1 + a_z_bias * 0.001;
-	float altM = accordionAltitude(baseAltM);
+	float baseAltM = a_z * 0.1;
+	// Apply the per-record bias after accordion scaling so flat-pitch compression never erases roof separation.
+	float altM = accordionAltitude(baseAltM) + a_z_bias * 0.001;
 	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(a_position, altM);
-	v_color = a_color.rgb * a_color.a;
+	// Flat top-down views and texture-off mode show the warm commercial/district building color on rooftops.
+	float roofTexWeight = u_texture_mix * smoothstep(0.0, 0.25, u_pitch_expand);
+	vec3 flatRoof = min(a_base_color.rgb * 1.02, vec3(1.0));
+	vec3 texturedRoof = a_color.rgb * a_color.a;
+	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
 }`
 
@@ -359,6 +375,7 @@ const SHARED_UNIFORMS = [
 	"u_height_scale",
 	"u_pitch_expand",
 	"u_opacity",
+	"u_texture_mix",
 	"u_camera_m",
 	"u_horizon_dist_m",
 	"u_hidden",
@@ -376,9 +393,10 @@ const WALL_ATTRIBUTES = [
 	"a_glass",
 	"a_trim",
 	"a_bays",
+	"a_base_color",
 ] as const
 
-const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color"] as const
+const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color", "a_base_color"] as const
 
 /**
  * Compiled WebGL2 program with cached uniform and pinned attribute locations.

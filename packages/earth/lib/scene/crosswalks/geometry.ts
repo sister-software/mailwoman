@@ -42,24 +42,11 @@ const BAR_PITCH_METERS = BAR_LENGTH_METERS + BAR_GAP_METERS
  * Base curb trim in meters applied to each end of a crossing polyline
  * so bars stay within the asphalt carriageway.
  *
- * OSM crossing ways extend from sidewalk centerline to sidewalk centerline behind each curb.
+ * Short split crossing segments trim proportionally (`<= 14%` per end) so they keep visible bars.
  */
-const MIN_CURB_TRIM_METERS = 1.85
-
-/**
- * Maximum curb trim in meters applied to each end of a wide-avenue crossing polyline.
- */
-const MAX_CURB_TRIM_METERS = 3.6
-
-/**
- * Fraction of total crossing length trimmed from each end on wider streets
- * where sidewalks sit farther behind the curb.
- */
-const CURB_TRIM_RATIO = 0.21
-
-/**
- * Minimum painted crosswalk span retained on short crossings before curb trimming shrinks proportionally.
- */
+const MIN_CURB_TRIM_METERS = 1.2
+const MAX_CURB_TRIM_METERS = 3
+const CURB_TRIM_RATIO = 0.16
 const MIN_PAINTED_SPAN_METERS = 2.2
 
 /**

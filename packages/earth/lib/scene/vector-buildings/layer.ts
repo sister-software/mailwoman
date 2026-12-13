@@ -13,6 +13,7 @@
 import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
+import { compactHorizonDistanceMeters } from "../compact-buildings/tiers.ts"
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import { type BuildingOcclusionPrism, findSightlineOccluderAssembly, pitchAccordionFactor } from "./occlusion.ts"
@@ -91,26 +92,6 @@ function selectBuildingGPUBudgetBytes(): number {
 	const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false
 
 	return coarse ? MOBILE_BUILDING_GPU_BUDGET_BYTES : DESKTOP_BUILDING_GPU_BUDGET_BYTES
-}
-
-const HORIZON_CULL_MAX_ZOOM = 15.2
-const HORIZON_FAR_MAX_ZOOM = 13.5
-const HORIZON_MID_MAX_ZOOM = 14.6
-const HORIZON_FAR_DISTANCE_METERS = 6000
-const HORIZON_MID_DISTANCE_METERS = 4500
-const HORIZON_NEAR_DISTANCE_METERS = 3800
-
-/**
- * Horizontal draw-distance horizon in meters for pitched mid-zoom building views, or `0` at street zoom.
- */
-function buildingHorizonDistanceMeters(zoom: number): number {
-	if (zoom > HORIZON_CULL_MAX_ZOOM) return 0
-
-	if (zoom <= HORIZON_FAR_MAX_ZOOM) return HORIZON_FAR_DISTANCE_METERS
-
-	if (zoom <= HORIZON_MID_MAX_ZOOM) return HORIZON_MID_DISTANCE_METERS
-
-	return HORIZON_NEAR_DISTANCE_METERS
 }
 
 const VERTEX_STRIDE = BUILDING_VERTEX_BYTES
@@ -353,7 +334,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		if (zoom < BUILDING_MIN_ZOOM) return []
 
-		const horizonDistM = buildingHorizonDistanceMeters(zoom)
+		const horizonDistM = compactHorizonDistanceMeters(zoom, map.getPitch())
 		const center = map.getCenter()
 		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180))
 		const cam = horizonDistM > 0 ? cameraMercatorPosition(map, map.getVerticalFieldOfView()) : null
@@ -837,7 +818,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 		}
 
-		const horizonDistM = buildingHorizonDistanceMeters(zoom)
+		const horizonDistM = compactHorizonDistanceMeters(zoom, pitch)
 		const opaqueProgram = this.#opaqueProgram!
 
 		const canUseOpaqueProgram =

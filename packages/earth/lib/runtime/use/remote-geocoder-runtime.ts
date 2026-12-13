@@ -203,15 +203,19 @@ export function useRemoteGeocoderRuntime(
 
 	const ensureGazetteer = useCallback((): Promise<Gazetteer> => pageScope().resolve(GazetteerService), [pageScope])
 
-	// A `wof:` query reads the containment chain from the browser gazetteer, opened on the first such query.
-	// The hosted runtime loads no polygon file, so the reader states that the id cannot be placed.
+	// A `wof:` query reads the containment chain from the browser gazetteer and fetches
+	// its boundary geometry from the hosted gazetteer Worker, seeding `polygonCache`
+	// so the overlay draws immediately without a second fetch or camera move.
 	const readWOF = useCallback(
 		async (id: number): Promise<ResolvedPlaceView> => {
 			const gazetteer = await ensureGazetteer()
+			const resolved = await readWOFPlace(gazetteer, id, geometryLookup)
 
-			return (await readWOFPlace(gazetteer, id, null)).place
+			setPolygonCache((prev) => putBoundedLRU(prev, id, resolved.geometry, POLYGON_CACHE_LIMIT))
+
+			return resolved.place
 		},
-		[ensureGazetteer]
+		[ensureGazetteer, geometryLookup]
 	)
 
 	const getGazetteer = useCallback(() => ensureGazetteer().catch(() => null), [ensureGazetteer])

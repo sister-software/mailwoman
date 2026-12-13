@@ -176,4 +176,21 @@ describe("compact-buildings distance tier selection", () => {
 		expect(selection.draw.map((t) => t.key)).toEqual([parentKey])
 		expect(selection.missing.map((t) => t.key)).toEqual([compactTileKey(DETAIL_TILE_ZOOM, cx14, cy14)])
 	})
+
+	test("disables horizon fog at flat pitch and avoids step discontinuities across zoom", () => {
+		expect(compactHorizonDistanceMeters(11, 0)).toBe(0)
+		expect(compactHorizonDistanceMeters(13.5, 5)).toBe(0)
+		expect(compactHorizonDistanceMeters(16, 45)).toBe(0)
+
+		// Verify smooth continuity across former step thresholds (13.5, 14.6, 15.2).
+		expect(Math.abs(compactHorizonDistanceMeters(13.51, 45) - compactHorizonDistanceMeters(13.49, 45))).toBeLessThan(50)
+
+		expect(Math.abs(compactHorizonDistanceMeters(14.61, 45) - compactHorizonDistanceMeters(14.59, 45))).toBeLessThan(
+			120
+		)
+
+		expect(Math.abs(compactHorizonDistanceMeters(15.21, 45) - compactHorizonDistanceMeters(15.19, 45))).toBeLessThan(
+			350
+		)
+	})
 })

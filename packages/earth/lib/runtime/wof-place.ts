@@ -33,7 +33,11 @@ export interface WOFPlace {
  * A read either reader cannot complete throws its own error, so an unreadable
  * id never reads as an absent one.
  */
-export async function readWOFPlace(gazetteer: Gazetteer, id: number, polygons: PolygonDB | null): Promise<WOFPlace> {
+export async function readWOFPlace(
+	gazetteer: Gazetteer,
+	id: number,
+	polygons: Pick<PolygonDB, "get"> | null
+): Promise<WOFPlace> {
 	const [known, geometry] = await Promise.all([
 		placeByID(gazetteer, id),
 		isSyntheticPostcodeID(id) ? null : (polygons?.get(id) ?? null),

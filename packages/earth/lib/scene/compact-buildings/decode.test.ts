@@ -323,3 +323,37 @@ test("unitMeters and decodeBuildingTile scale wall runs accurately at coarse z12
 	expect(biasMm).toBeLessThanOrEqual(18)
 	expect(roofZ13.getInt16(ROOF_STRIDE + 6, true)).toBe(biasMm)
 })
+
+test("sibling parts sharing an assembly id receive distinct roof depth biases", () => {
+	const decoded = decodeBuildingTile(
+		tile(
+			record({ height: 200, eave: 200, rings: [square], triangles: [0, 1, 2, 0, 2, 3] }),
+			record({ height: 200, eave: 200, rings: [square], triangles: [0, 1, 2, 0, 2, 3] })
+		),
+		6000
+	)
+
+	const roof = new DataView(decoded.roofVertices)
+	const bias0 = roof.getInt16(6, true)
+	const bias1 = roof.getInt16(4 * ROOF_STRIDE + 6, true)
+
+	expect(bias0).not.toBe(bias1)
+})
+
+test("omits un-heighted multi-block underground concourse footprints", () => {
+	// 1800 tile units at z14 Manhattan (~400 m) with unknown height and zero floors.
+	const concourse: Array<[number, number]> = [
+		[0, 0],
+		[1800, 0],
+		[1800, 200],
+		[0, 200],
+	]
+
+	const decoded = decodeBuildingTile(
+		tile(record({ height: 0xff_ff, eave: 0xff_ff, floors: 0, rings: [concourse], triangles: [0, 1, 2, 0, 2, 3] })),
+		6160
+	)
+
+	expect(decoded.buildings).toBe(0)
+	expect(decoded.wallCount).toBe(0)
+})

@@ -45,14 +45,8 @@ import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
 import { byteRGB } from "./compact-buildings/decode.ts"
-import {
-	directionHeading,
-	type SceneMesh,
-	StreetProp,
-	streetPropMeshes,
-	tokyoSkytreeMesh,
-	tokyoTowerMesh,
-} from "./meshes.ts"
+import { type SceneMesh, StreetProp, streetPropMeshes, tokyoSkytreeMesh, tokyoTowerMesh } from "./meshes.ts"
+import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
 
 /**
  * A street-furniture point from the `infrastructure` source layer.
@@ -66,7 +60,9 @@ interface PropInstance {
 	heading: number
 }
 
-const STREET_PROPS = new Set<unknown>(Object.values(StreetProp))
+// Exclude `sign` (`stop`, `give_way`, `speed_camera`) because OSM maps stop/give_way nodes
+// on road centerlines where a standing 3D red panel intrudes into traffic lanes.
+const STREET_PROPS = new Set<unknown>(Object.values(StreetProp).filter((prop) => prop !== StreetProp.Sign))
 
 /**
  * The zoom below which the overlay clears its street props.
@@ -463,6 +459,9 @@ function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boo
 
 	if (!map.getSource(source)) return false
 
+	const roadFeatures = map.querySourceFeatures(source, { sourceLayer: "roads" })
+	const roadIndex = buildRoadSegmentIndex(roadFeatures, map.getCenter().lat)
+
 	for (const feature of map.querySourceFeatures(source, {
 		sourceLayer: "infrastructure",
 		filter: ["has", "prop"],
@@ -479,7 +478,7 @@ function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boo
 		cache.set(key, {
 			position: [lon, lat],
 			prop: prop as StreetProp,
-			heading: directionHeading(feature.properties["direction"]) ?? 0,
+			heading: inferPropHeading(prop as StreetProp, lon, lat, feature.properties["direction"], roadIndex),
 		})
 
 		added = true

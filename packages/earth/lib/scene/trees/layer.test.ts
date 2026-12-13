@@ -5,6 +5,9 @@ import { describe, expect, test } from "vitest"
 
 import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
 import { tileUnitMeters } from "#scene/mercator-world"
+import { buildTreeArchetypes, classifyTreeInstance, TREE_ARCHETYPE_COUNT } from "#scene/trees/archetypes"
+import { indexPolygons, scatterForestTreesForTile } from "#scene/trees/forest-scatter"
+import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "#scene/trees/road-mask"
 
 describe("treeRenderState", () => {
 	test("hides trees below TREE_MIN_ZOOM", () => {
@@ -49,5 +52,94 @@ describe("tileUnitMeters", () => {
 		const meters = tileUnitMeters(12_326, 15)
 		expect(meters).toBeGreaterThan(0.11)
 		expect(meters).toBeLessThan(0.116)
+	})
+})
+
+describe("tree species classification, road masking, and forest scatter", () => {
+	test("builds all 8 archetypes and never turns explicitly broadleaved trees into conifers at 51.5°N", () => {
+		expect(buildTreeArchetypes()).toHaveLength(TREE_ARCHETYPE_COUNT)
+
+		for (let i = 0; i < 40; i++) {
+			const cls = classifyTreeInstance(-0.106 + i * 0.0003, 51.528 + i * 0.0002, 8, 5, "broadleaved")
+			// Conifer archetypes are indices 6 and 7.
+			expect(cls.archetype).toBeLessThan(6)
+		}
+	})
+
+	test("masks out tree trunks inside a primary road carriageway while keeping sidewalk trees", () => {
+		const mask = buildRoadCarriagewayMask(
+			[
+				{
+					geometry: {
+						type: "LineString",
+						coordinates: [
+							[-0.1066, 51.5284],
+							[-0.1064, 51.5289],
+						],
+					},
+					properties: { kind: "major_road", kind_detail: "primary" },
+				},
+			],
+			51.5286
+		)
+
+		// Directly on the centerline -> masked out.
+		expect(isPointOnRoadCarriageway(mask, -0.1065, 51.52865)).toBe(true)
+		// 12 m off to the side on a sidewalk/courtyard -> kept.
+		expect(isPointOnRoadCarriageway(mask, -0.1063, 51.52865)).toBe(false)
+	})
+
+	test("scatters deterministic forest trees inside forest polygons while excluding water and roads", () => {
+		// Tile z15/9651/12326 covers Prospect Park (~[-73.9709, 40.6556]..[-73.9600, 40.6639]).
+		const forests = indexPolygons([
+			{
+				geometry: {
+					type: "Polygon",
+					coordinates: [
+						[
+							[-73.97, 40.656],
+							[-73.961, 40.656],
+							[-73.961, 40.663],
+							[-73.97, 40.663],
+							[-73.97, 40.656],
+						],
+					],
+				},
+			},
+		])
+
+		const water = indexPolygons([
+			{
+				geometry: {
+					type: "Polygon",
+					coordinates: [
+						[
+							[-73.966, 40.658],
+							[-73.964, 40.658],
+							[-73.964, 40.66],
+							[-73.966, 40.66],
+							[-73.966, 40.658],
+						],
+					],
+				},
+			},
+		])
+
+		const scattered = scatterForestTreesForTile({
+			tx: 9651,
+			ty: 12_326,
+			zoom: 15,
+			forestPolygons: forests,
+			waterPolygons: water,
+			roadMask: buildRoadCarriagewayMask([], 40.66),
+			existingTrees: [],
+		})
+
+		expect(scattered.length).toBeGreaterThan(200)
+
+		for (const tree of scattered) {
+			const insideWater = tree.lon > -73.966 && tree.lon < -73.964 && tree.lat > 40.658 && tree.lat < 40.66
+			expect(insideWater).toBe(false)
+		}
 	})
 })

@@ -44,9 +44,11 @@ const TreeArchetypeID = {
 	BroadleafOak: 0,
 	BroadleafElm: 1,
 	BroadleafSpreading: 2,
-	BroadleafMound: 3,
-	ConiferSpruce: 4,
-	ConiferCypress: 5,
+	BroadleafBirch: 3,
+	BroadleafPoplar: 4,
+	TropicalPalm: 5,
+	ConiferSpruce: 6,
+	ConiferCypress: 7,
 } as const
 
 type TreeArchetypeID = (typeof TreeArchetypeID)[keyof typeof TreeArchetypeID]
@@ -54,7 +56,12 @@ type TreeArchetypeID = (typeof TreeArchetypeID)[keyof typeof TreeArchetypeID]
 /**
  * Number of distinct tree silhouette archetypes built by {@link buildTreeArchetypes}.
  */
-export const TREE_ARCHETYPE_COUNT = 6
+export const TREE_ARCHETYPE_COUNT = 8
+
+/**
+ * Tri-state OSM `leaf_type` value preserved so explicit `broadleaved` trees never turn into conifers.
+ */
+export type TreeLeafType = "needleleaved" | "broadleaved" | null
 
 /**
  * Interleaved float count per static tree mesh vertex: position (3), normal (3), color + surface mask (4).
@@ -69,21 +76,35 @@ export const TREE_VERTEX_STRIDE = TREE_VERTEX_FLOATS * Float32Array.BYTES_PER_EL
 type Vec3 = readonly [number, number, number]
 
 /**
- * Six botanical foliage tones derived from {@link TreePalette} for per-tree canopy variety.
+ * Eight botanical foliage tones derived from {@link TreePalette} for per-species canopy variety.
  *
- * Entries 0..3 cover matte temperate/tropical broadleaf greens and entries 4..5 cover evergreen conifers.
+ * Entries 0..4 cover temperate deciduous tones (oak, elm, sunlit maple/linden, bright birch, olive/poplar),
+ * entry 5 covers warm palm frond green, and entries 6..7 cover deep evergreen conifers.
  */
 export const TREE_FOLIAGE_PALETTE: ReadonlyArray<Vec3> = [
 	hexRGB(TreePalette.crown),
-	hexRGB("#83bc64"),
-	hexRGB("#99cc76"),
-	hexRGB("#79b05d"),
+	hexRGB("#73b058"),
+	hexRGB("#9ecf74"),
+	hexRGB("#a9d17b"),
+	hexRGB("#6ca055"),
+	hexRGB("#7cb85a"),
 	hexRGB(TreePalette.needleCrown),
-	hexRGB("#5c8f52"),
+	hexRGB("#4c7d47"),
 ]
 
 const TRUNK_RGB = hexRGB(TreePalette.trunk)
+const BIRCH_TRUNK_RGB = hexRGB("#d6cfc2")
 const SHADOW_RGB = hexRGB("#303d2c")
+
+/**
+ * Maximum absolute latitude below which warm/subtropical zones include palm trees.
+ */
+const SUBTROPICAL_MAX_LATITUDE = 32
+
+/**
+ * Fraction of untagged trees in warm tropical/subtropical latitudes rendered as palms.
+ */
+const TROPICAL_PALM_SHARE = 0.28
 
 /**
  * Height-to-crown ratio above which an explicit needle-leaved tree picks the narrow cypress spire.
@@ -173,7 +194,7 @@ class TreeMeshBuilder {
 	/**
 	 * Adds a smooth-shaded tapered trunk cylinder from `z0` to `z1` without end caps.
 	 */
-	trunk(sides: number, rBottom: number, rTop: number, z0: number, z1: number): void {
+	trunk(sides: number, rBottom: number, rTop: number, z0: number, z1: number, barkRGB: Vec3 = TRUNK_RGB): void {
 		const base = this.#vertices.length / TREE_VERTEX_FLOATS
 		const slopeZ = (rBottom - rTop) / Math.max(z1 - z0, 1e-4)
 
@@ -187,14 +208,14 @@ class TreeMeshBuilder {
 			this.#pushVertex(
 				[rBottom * cos, rBottom * sin, z0],
 				normal,
-				[TRUNK_RGB[0] * 0.78, TRUNK_RGB[1] * 0.78, TRUNK_RGB[2] * 0.78],
+				[barkRGB[0] * 0.78, barkRGB[1] * 0.78, barkRGB[2] * 0.78],
 				0
 			)
 
 			this.#pushVertex(
 				[rTop * cos, rTop * sin, z1],
 				normal,
-				[TRUNK_RGB[0] * 0.96, TRUNK_RGB[1] * 0.96, TRUNK_RGB[2] * 0.96],
+				[barkRGB[0] * 0.96, barkRGB[1] * 0.96, barkRGB[2] * 0.96],
 				0
 			)
 		}
@@ -393,20 +414,82 @@ function buildBroadleafSpreading(): TreeArchetypePair {
 	return { id: TreeArchetypeID.BroadleafSpreading, low: low.build(), high: high.build() }
 }
 
-function buildBroadleafMound(): TreeArchetypePair {
+function buildBroadleafBirch(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
-	high.groundShadow(0.54, 8)
-	high.trunk(6, 0.06, 0.04, 0, 0.34)
-	// Soft layered mound for weeping trees, birches, and lush park understory.
-	high.smoothLobe({ cx: 0, cy: 0, cz: 0.53, rx: 0.49, ry: 0.46, rz: 0.28, segments: 8, rings: 4, shade: 0.96 })
-	high.smoothLobe({ cx: 0.05, cy: -0.04, cz: 0.78, rx: 0.34, ry: 0.32, rz: 0.22, segments: 8, rings: 3, shade: 1.04 })
+	high.groundShadow(0.46, 8)
+	// Slender silvery-white birch trunk with an airy two-tier oval crown.
+	high.trunk(6, 0.052, 0.032, 0, 0.46, BIRCH_TRUNK_RGB)
+	high.smoothLobe({ cx: -0.06, cy: 0.04, cz: 0.56, rx: 0.34, ry: 0.32, rz: 0.24, segments: 8, rings: 4, shade: 0.96 })
+	high.smoothLobe({ cx: 0.05, cy: -0.04, cz: 0.79, rx: 0.27, ry: 0.26, rz: 0.21, segments: 8, rings: 3, shade: 1.05 })
 
 	const low = new TreeMeshBuilder()
-	low.groundShadow(0.52, 6)
-	low.trunk(4, 0.058, 0.04, 0, 0.32)
-	low.smoothLobe({ cx: 0, cy: 0, cz: 0.62, rx: 0.48, rz: 0.38, segments: 6, rings: 3, shade: 0.98 })
+	low.groundShadow(0.44, 6)
+	low.trunk(4, 0.05, 0.03, 0, 0.44, BIRCH_TRUNK_RGB)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.68, rx: 0.36, rz: 0.32, segments: 6, rings: 3, shade: 1.02 })
 
-	return { id: TreeArchetypeID.BroadleafMound, low: low.build(), high: high.build() }
+	return { id: TreeArchetypeID.BroadleafBirch, low: low.build(), high: high.build() }
+}
+
+function buildBroadleafPoplar(): TreeArchetypePair {
+	const high = new TreeMeshBuilder()
+	high.groundShadow(0.36, 8)
+	high.trunk(6, 0.055, 0.035, 0, 0.28)
+	// Tall columnar poplar silhouette distinct from wide oaks and elms.
+	high.smoothLobe({ cx: 0, cy: 0, cz: 0.48, rx: 0.28, ry: 0.28, rz: 0.26, segments: 8, rings: 4, shade: 0.95 })
+	high.smoothLobe({ cx: 0, cy: 0, cz: 0.74, rx: 0.23, ry: 0.23, rz: 0.26, segments: 8, rings: 4, shade: 1.03 })
+
+	const low = new TreeMeshBuilder()
+	low.groundShadow(0.34, 6)
+	low.trunk(4, 0.05, 0.032, 0, 0.26)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.62, rx: 0.26, rz: 0.38, segments: 6, rings: 3, shade: 0.99 })
+
+	return { id: TreeArchetypeID.BroadleafPoplar, low: low.build(), high: high.build() }
+}
+
+const PALM_FROND_COUNT = 5
+const DEFAULT_SIZE_EPSILON = 0.05
+
+const TEMPERATE_BROADLEAF_TABLE: ReadonlyArray<readonly [TreeArchetypeID, number]> = [
+	[TreeArchetypeID.BroadleafOak, 0],
+	[TreeArchetypeID.BroadleafOak, 1],
+	[TreeArchetypeID.BroadleafOak, 1],
+	[TreeArchetypeID.BroadleafElm, 1],
+	[TreeArchetypeID.BroadleafElm, 2],
+	[TreeArchetypeID.BroadleafSpreading, 2],
+	[TreeArchetypeID.BroadleafSpreading, 2],
+	[TreeArchetypeID.BroadleafBirch, 3],
+	[TreeArchetypeID.BroadleafBirch, 3],
+	[TreeArchetypeID.BroadleafPoplar, 4],
+]
+
+function buildTropicalPalm(): TreeArchetypePair {
+	const high = new TreeMeshBuilder()
+	high.groundShadow(0.48, 8)
+	// Tall slender trunk topped by an umbrella cluster of radiating palm fronds.
+	high.trunk(6, 0.052, 0.032, 0, 0.84)
+
+	for (let i = 0; i < PALM_FROND_COUNT; i++) {
+		const angle = (i / PALM_FROND_COUNT) * Math.PI * 2
+
+		high.smoothLobe({
+			cx: Math.cos(angle) * 0.24,
+			cy: Math.sin(angle) * 0.24,
+			cz: 0.88,
+			rx: 0.26,
+			ry: 0.16,
+			rz: 0.1,
+			segments: 6,
+			rings: 3,
+			shade: 0.96 + (i % 2) * 0.07,
+		})
+	}
+
+	const low = new TreeMeshBuilder()
+	low.groundShadow(0.46, 6)
+	low.trunk(4, 0.05, 0.03, 0, 0.82)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.87, rx: 0.46, rz: 0.13, segments: 6, rings: 3, shade: 1.02 })
+
+	return { id: TreeArchetypeID.TropicalPalm, low: low.build(), high: high.build() }
 }
 
 function buildConiferSpruce(): TreeArchetypePair {
@@ -429,25 +512,27 @@ function buildConiferCypress(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
 	high.groundShadow(0.36, 8)
 	high.trunk(6, 0.058, 0.036, 0, 0.24)
-	high.smoothLobe({ cx: 0, cy: 0, cz: 0.58, rx: 0.3, rz: 0.42, segments: 8, rings: 4, shade: 0.98 })
+	high.smoothLobe({ cx: 0, cy: 0, cz: 0.58, rx: 0.24, rz: 0.42, segments: 8, rings: 4, shade: 0.98 })
 
 	const low = new TreeMeshBuilder()
 	low.groundShadow(0.34, 6)
 	low.trunk(4, 0.052, 0.035, 0, 0.22)
-	low.smoothCone(6, 0.16, 1, 0.3, 0.1, 0.98)
+	low.smoothCone(6, 0.16, 1, 0.26, 0.1, 0.98)
 
 	return { id: TreeArchetypeID.ConiferCypress, low: low.build(), high: high.build() }
 }
 
 /**
- * Builds the ordered array of six dual-detail tree archetypes (broadleafs 0..3, conifers 4..5).
+ * Builds the ordered array of eight dual-detail tree archetypes (broadleafs 0..4, palm 5, conifers 6..7).
  */
 export function buildTreeArchetypes(): readonly TreeArchetypePair[] {
 	return [
 		buildBroadleafOak(),
 		buildBroadleafElm(),
 		buildBroadleafSpreading(),
-		buildBroadleafMound(),
+		buildBroadleafBirch(),
+		buildBroadleafPoplar(),
+		buildTropicalPalm(),
 		buildConiferSpruce(),
 		buildConiferCypress(),
 	]
@@ -467,22 +552,25 @@ function hashTreePosition(longitude: number, latitude: number): number {
 }
 
 /**
- * Deterministically assigns an archetype and botanical palette index to one tree.
+ * Deterministically assigns an archetype, natural scale adjustment, and botanical palette index to one tree.
  *
- * Uses explicit `leaf_type` when tagged, and latitude climate bands when untagged so temperate
- * broadleaf parks (such as Brooklyn or Tokyo) stay broadleaf rather than spawning boreal conifers.
+ * Preserves explicit `leafType` (`"needleleaved"` vs `"broadleaved"`) and uses latitude climate bands
+ * when untagged so boreal forests skew coniferous, warm subtropical zones include palms,
+ * and temperate streets/parks show diverse deciduous silhouettes rather than identical clones.
  */
 export function classifyTreeInstance(
 	longitude: number,
 	latitude: number,
 	height: number,
 	crownDiameter: number,
-	conifer: boolean
+	leafType: TreeLeafType
 ): {
 	readonly archetype: TreeArchetypeID
 	readonly paletteIndex: number
 	readonly yawRadians: number
 	readonly shadeJitter: number
+	readonly heightScale: number
+	readonly crownScale: number
 } {
 	const hash = hashTreePosition(longitude, latitude)
 	const aspect = height / Math.max(crownDiameter, 0.5)
@@ -492,21 +580,29 @@ export function classifyTreeInstance(
 	const u2 = ((hash >>> 16) & 0xff) / 255
 	const u3 = ((hash >>> 24) & 0xff) / 255
 
+	const explicitConifer = leafType === "needleleaved"
+	const untagged = leafType === null
+
 	const climateConifer =
-		!conifer &&
+		untagged &&
 		((absLat >= BOREAL_MIN_LATITUDE && u0 < BOREAL_CONIFER_SHARE) ||
 			(absLat >= MIXED_FOREST_MIN_LATITUDE && absLat < BOREAL_MIN_LATITUDE && u0 < MIXED_FOREST_CONIFER_SHARE))
+
+	const climatePalm = untagged && absLat < SUBTROPICAL_MAX_LATITUDE && u0 < TROPICAL_PALM_SHARE
 
 	let archetype: TreeArchetypeID
 	let paletteIndex: number
 
-	if (conifer || climateConifer) {
+	if (explicitConifer || climateConifer) {
 		archetype =
-			aspect > CONIFER_CYPRESS_ASPECT || u0 < CONIFER_CYPRESS_SHARE
+			aspect > CONIFER_CYPRESS_ASPECT || u1 < CONIFER_CYPRESS_SHARE
 				? TreeArchetypeID.ConiferCypress
 				: TreeArchetypeID.ConiferSpruce
 
-		paletteIndex = u1 < CONIFER_BRIGHT_PALETTE_SHARE ? 4 : 5
+		paletteIndex = u1 < CONIFER_BRIGHT_PALETTE_SHARE ? 6 : 7
+	} else if (climatePalm) {
+		archetype = TreeArchetypeID.TropicalPalm
+		paletteIndex = 5
 	} else if (crownDiameter >= SPREADING_MIN_CROWN && u0 < SPREADING_BIAS_SHARE) {
 		archetype = TreeArchetypeID.BroadleafSpreading
 		paletteIndex = Math.floor(u1 * 4)
@@ -514,24 +610,25 @@ export function classifyTreeInstance(
 		archetype = TreeArchetypeID.BroadleafElm
 		paletteIndex = Math.floor(u1 * 4)
 	} else {
-		const broadleafRoll = hash % 4
-
-		archetype =
-			broadleafRoll === 0
-				? TreeArchetypeID.BroadleafOak
-				: broadleafRoll === 1
-					? TreeArchetypeID.BroadleafElm
-					: broadleafRoll === 2
-						? TreeArchetypeID.BroadleafSpreading
-						: TreeArchetypeID.BroadleafMound
-
-		paletteIndex = Math.floor(u1 * 4)
+		const [pickedArchetype, pickedPalette] = TEMPERATE_BROADLEAF_TABLE[hash % TEMPERATE_BROADLEAF_TABLE.length]!
+		archetype = pickedArchetype
+		paletteIndex = pickedPalette
 	}
+
+	// OSM trees without explicit height/crown tags all arrive at exact 8 m × 5 m defaults.
+	// Vary their scale deterministically so avenues and parks have organic canopy diversity.
+	const isDefaultSize =
+		Math.abs(height - 8) < DEFAULT_SIZE_EPSILON && Math.abs(crownDiameter - 5) < DEFAULT_SIZE_EPSILON
+
+	const heightScale = isDefaultSize ? 0.76 + u1 * 0.56 : 1
+	const crownScale = isDefaultSize ? 0.78 + u2 * 0.5 : 1
 
 	return {
 		archetype,
 		paletteIndex,
 		yawRadians: u2 * Math.PI * 2,
-		shadeJitter: 0.92 + u3 * 0.16,
+		shadeJitter: 0.91 + u3 * 0.18,
+		heightScale,
+		crownScale,
 	}
 }
