@@ -5,33 +5,22 @@
  *   MapLibre's mercator world, the 0..1 square the custom layers' projection matrices take.
  */
 
-import { toMercator } from "@mailwoman/spatial/coordinate/formats"
+import { ConversionFactor } from "@mailwoman/spatial/distance"
+import {
+	lonLatToWebMercator,
+	mercatorMetersPerWorldUnit,
+	WEB_MERCATOR_CIRCUMFERENCE_METERS,
+} from "@mailwoman/spatial/projection/web-mercator"
 import type { Map as MapLibreMap } from "maplibre-gl"
-
-/**
- * The circumference of MapLibre's mercator sphere at the equator, in meters.
- */
-export const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6_378_137
 
 /**
  * A longitude and latitude in MapLibre's mercator world: x east from 0 at the antimeridian,
  * y south from 0 at the top of the square, both reaching 1.
  */
 export function mercatorWorld(longitude: number, latitude: number): [number, number] {
-	const meters = toMercator(latitude, longitude)
+	const [x, y] = lonLatToWebMercator(longitude, latitude)
 
-	return [0.5 + meters.x / EARTH_CIRCUMFERENCE, 0.5 - meters.y / EARTH_CIRCUMFERENCE]
-}
-
-/**
- * Ground meters per tile coordinate unit at slippy-tile row `tileY`, zoom `zoom`, and tile extent `extent`.
- */
-export function tileUnitMeters(tileY: number, zoom: number, extent = 8192): number {
-	const scale = 2 ** zoom
-	const n = Math.PI - (2 * Math.PI * (tileY + 0.5)) / scale
-	const latitude = Math.atan(Math.sinh(n))
-
-	return (EARTH_CIRCUMFERENCE * Math.cos(latitude)) / scale / extent
+	return [0.5 + x / WEB_MERCATOR_CIRCUMFERENCE_METERS, 0.5 - y / WEB_MERCATOR_CIRCUMFERENCE_METERS]
 }
 
 const PAVEMENT_SYMBOL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor", "roads_oneway", "roads_shields"])
@@ -132,17 +121,16 @@ export function cameraMercatorPosition(
 ): { readonly x: number; readonly y: number; readonly altitudeMeters: number } {
 	const center = map.getCenter()
 	const [tx, ty] = mercatorWorld(center.lng, center.lat)
-	const latRad = (center.lat * Math.PI) / 180
-	const cosLat = Math.max(Math.cos(latRad), 1e-4)
+	const metersPerWorldUnit = mercatorMetersPerWorldUnit(center.lat)
 	const worldPixels = 512 * 2 ** map.getZoom()
-	const metersPerPixel = (EARTH_CIRCUMFERENCE * cosLat) / worldPixels
+	const metersPerPixel = metersPerWorldUnit / worldPixels
 	const height = map.getCanvas().clientHeight || 800
 	const cameraToCenterPx = (0.5 * height) / Math.tan(Math.max(fovRadians, 0.05) * 0.5)
 	const distanceMeters = cameraToCenterPx * metersPerPixel
-	const pitchRad = (map.getPitch() * Math.PI) / 180
-	const bearingRad = (map.getBearing() * Math.PI) / 180
+	const pitchRad = map.getPitch() * ConversionFactor.DegreesToRadians
+	const bearingRad = map.getBearing() * ConversionFactor.DegreesToRadians
 	const horizontalMeters = distanceMeters * Math.sin(pitchRad)
-	const metersToMercator = 1 / (EARTH_CIRCUMFERENCE * cosLat)
+	const metersToMercator = 1 / metersPerWorldUnit
 
 	return {
 		x: tx - Math.sin(bearingRad) * horizontalMeters * metersToMercator,

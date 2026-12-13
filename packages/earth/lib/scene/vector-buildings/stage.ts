@@ -7,6 +7,7 @@
  */
 
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
+import { arealPolygons } from "@mailwoman/spatial/geometries/polygon"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
 import { electedPlateauTilesets, type PlateauTileset, plateauTilesetsInView } from "@mailwoman/structures/jp/plateau"
@@ -100,9 +101,9 @@ function parseBuildingFeature(
 	feature: QueriedSourceFeature,
 	checkModeledState: boolean
 ): ParsedBuildingFeature | null {
-	const geom = feature.geometry
+	const polygons = arealPolygons(feature.geometry)
 
-	if (geom.type !== "Polygon" && geom.type !== "MultiPolygon") return null
+	if (!polygons) return null
 
 	if (checkModeledState && feature.id != null) {
 		const state = map.getFeatureState({ source: sourceID, sourceLayer: "buildings", id: feature.id }) as Record<
@@ -120,9 +121,6 @@ function parseBuildingFeature(
 	const rawTopM = Number.isFinite(heightRaw) && heightRaw > 0 ? heightRaw : baseM + DEFAULT_BUILDING_HEIGHT
 
 	if (rawTopM <= baseM + MIN_EXTRUDED_HEIGHT_METERS) return null
-
-	const polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<readonly number[]>>> =
-		geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates
 
 	const { wall, roof } = resolveBuildingColors(props)
 	const facadeRaw = typeof props["facade_color"] === "string" ? props["facade_color"].trim() : ""
@@ -356,12 +354,9 @@ export function collectMissingBuildingBuckets(
 			continue
 		}
 
-		const geom = feature.geometry
+		const polygons = arealPolygons(feature.geometry)
 
-		if (geom.type !== "Polygon" && geom.type !== "MultiPolygon") continue
-
-		const polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<readonly number[]>>> =
-			geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates
+		if (!polygons) continue
 
 		// Reject features whose polygons fall entirely inside already-resident tiles
 		// before calling `getFeatureState` and color parsing.

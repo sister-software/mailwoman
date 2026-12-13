@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest"
 
-import { parseTileCoordParams, pointToTile, pointToTileFraction } from "#tiles/coords"
+import { parseTileCoordParams, pointToTile, pointToTileFraction, tileBoundsWGS84, tileUnitMeters } from "#tiles/coords"
 
 // Web Mercator slippy-map math: at zoom z there are z2 = 2^z tiles per axis. The X fraction is z2·(lon/360 + 0.5), wrapped into [0, z2). The Y fraction is z2·(0.5 − ln((1+sin)/(1−sin))/(4π)), which sends lat = 0 to the vertical center and the ±85.0511° clip latitudes to 0 and z2.
 const MERCATOR_CLIP_LAT = 85.05112877980659
@@ -110,6 +110,16 @@ test("parseTileCoordParams: returns null when a component is missing or non-nume
 	expect(parseTileCoordParams({ z: "12", x: "655" })).toBeNull() // y absent → NaN filtered out
 	expect(parseTileCoordParams({ z: "12", x: "abc", y: "1583" })).toBeNull()
 	expect(parseTileCoordParams({})).toBeNull()
+})
+
+test("tileBoundsWGS84 and tileUnitMeters match slippy-tile geometry", () => {
+	const [west, south, east, north] = tileBoundsWGS84(1, 0, 0)
+	expect(west).toBeCloseTo(-180, 6)
+	expect(east).toBeCloseTo(0, 6)
+	expect(south).toBeCloseTo(0, 6)
+	expect(north).toBeCloseTo(MERCATOR_CLIP_LAT, 4)
+
+	expect(tileUnitMeters(15, 12_326, 8192)).toBeCloseTo(0.113, 3)
 })
 
 // #endregion

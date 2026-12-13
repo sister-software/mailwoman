@@ -7,6 +7,9 @@ import {
 	lonLatToQuadkey,
 	lonLatToUnitMercator,
 	lonLatToWebMercator,
+	mercatorMetersPerUnitAtY,
+	mercatorMetersPerWorldUnit,
+	WEB_MERCATOR_CIRCUMFERENCE_METERS,
 	webMercatorToLonLat,
 } from "#projection/web-mercator"
 
@@ -36,5 +39,13 @@ describe("Web Mercator projection", () => {
 
 	test("computes zoom-9 Bing quadkeys", () => {
 		expect(lonLatToQuadkey(-73.969, 40.663, 9)).toBe("032010110")
+	})
+
+	test("computes ground meters per Web Mercator world unit by latitude and Mercator y", () => {
+		expect(mercatorMetersPerWorldUnit(0)).toBeCloseTo(WEB_MERCATOR_CIRCUMFERENCE_METERS, 3)
+		expect(mercatorMetersPerWorldUnit(60)).toBeCloseTo(WEB_MERCATOR_CIRCUMFERENCE_METERS * 0.5, 2)
+
+		const [, nycY] = lonLatToUnitMercator(-74, 40.71)
+		expect(mercatorMetersPerUnitAtY(nycY)).toBeCloseTo(mercatorMetersPerWorldUnit(40.71), 1)
 	})
 })

@@ -100,6 +100,73 @@ export const METRES_PER_DEGREE = 111_320
  */
 export const M2_PER_KM2 = 1_000_000
 
+const MIN_LOCAL_COS_LAT = 0.05
+
+/**
+ * Local equirectangular ground scale in meters per degree at `latitudeDeg`.
+ *
+ * Clamps `cos(lat)` away from zero so polar coordinates never divide by zero.
+ *
+ * @category Position
+ */
+export function metersPerDegreeAt(latitudeDeg: number): {
+	readonly cosLat: number
+	readonly metersPerDegLat: number
+	readonly metersPerDegLon: number
+} {
+	const cosLat = Math.max(MIN_LOCAL_COS_LAT, Math.cos(latitudeDeg * ConversionFactor.DegreesToRadians))
+
+	return {
+		cosLat,
+		metersPerDegLat: METRES_PER_DEGREE,
+		metersPerDegLon: METRES_PER_DEGREE * cosLat,
+	}
+}
+
+/**
+ * Clockwise compass azimuth in degrees `[0, 360)` for a planar vector where `+x` is east and `+y` is north.
+ *
+ * @category Position
+ */
+export function planarBearingDeg(dx: number, dy: number): number {
+	const deg = Math.atan2(dx, dy) * ConversionFactor.RadiansToDegrees
+
+	return (deg + 360) % 360
+}
+
+/**
+ * Projection of planar point `(px, py)` onto line segment `(ax, ay) -> (bx, by)`.
+ *
+ * Returns the clamped closest point `(nearX, nearY)`, interpolation factor `t` in `[0, 1]`,
+ * and squared distance `distSq` in the input's planar units.
+ *
+ * @category Position
+ */
+export function projectPointToSegment(
+	px: number,
+	py: number,
+	ax: number,
+	ay: number,
+	bx: number,
+	by: number
+): {
+	readonly nearX: number
+	readonly nearY: number
+	readonly t: number
+	readonly distSq: number
+} {
+	const vx = bx - ax
+	const vy = by - ay
+	const lengthSquared = vx * vx + vy * vy
+	const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lengthSquared))
+	const nearX = ax + t * vx
+	const nearY = ay + t * vy
+	const dx = nearX - px
+	const dy = nearY - py
+
+	return { nearX, nearY, t, distSq: dx * dx + dy * dy }
+}
+
 /**
  * Meters from a point to a line segment, with longitude scaled for the latitude
  * so the two axes are comparable.

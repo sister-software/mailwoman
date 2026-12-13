@@ -21,6 +21,8 @@
 
 import { TilesRenderer } from "3d-tiles-renderer"
 import { GLTFExtensionsPlugin } from "3d-tiles-renderer/plugins"
+import { boundsIntersect } from "@mailwoman/spatial/bbox"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type { CityTileset } from "@mailwoman/structures/city-tilesets"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 import { Matrix4, PerspectiveCamera, Scene, WebGLRenderer } from "three"
@@ -31,7 +33,7 @@ import dracoWrapperURL from "three/examples/jsm/libs/draco/draco_wasm_wrapper.js
 import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
-import { EARTH_CIRCUMFERENCE, mercatorWorld } from "../mercator-world.ts"
+import { mercatorWorld } from "../mercator-world.ts"
 import { type CityFrame, cityFrame, createCityModelMaterial, styleCityModel } from "./style.ts"
 
 /**
@@ -68,7 +70,7 @@ interface ActiveCity {
  */
 function ecefToMercatorMatrix({ origin, east, north, up, longitude, latitude }: CityFrame): Matrix4 {
 	const [x, y] = mercatorWorld(longitude, latitude)
-	const k = 1 / (EARTH_CIRCUMFERENCE * Math.cos((latitude * Math.PI) / 180))
+	const k = 1 / mercatorMetersPerWorldUnit(latitude)
 
 	// Rows: east, north (negated, since mercator y grows south) and up, each scaled to mercator units.
 	const rotation = new Matrix4().set(
@@ -103,7 +105,10 @@ function inView(map: MapLibreMap, [west, south, east, north]: CityTileset["bound
 	const bounds = map.getBounds()
 
 	return (
-		west <= bounds.getEast() && east >= bounds.getWest() && south <= bounds.getNorth() && north >= bounds.getSouth()
+		boundsIntersect(
+			{ minLon: west, maxLon: east, minLat: south, maxLat: north },
+			{ minLon: bounds.getWest(), maxLon: bounds.getEast(), minLat: bounds.getSouth(), maxLat: bounds.getNorth() }
+		) != null
 	)
 }
 

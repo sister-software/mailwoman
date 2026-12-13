@@ -9,10 +9,9 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
-
-import { tileUnitMeters } from "../mercator-world.ts"
-import { hexRGB } from "../meshes.ts"
 
 /**
  * The first four bytes of a decompressed tile.
@@ -192,20 +191,20 @@ export const ROOF_STRIDE = 16
 const ROOF_BIAS_RANGE_MM = 18
 
 /**
- * Minimum exterior bounding-box span in meters above which an un-heighted, zero-floor
+ * Minimum exterior bounding-box span in meters above which a heightless, zero-floor
  * low-solidity footprint is treated as an underground transit concourse and omitted.
  */
-const UNHEIGHTED_CONCOURSE_MIN_SPAN_METERS = 240
+const HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS = 240
 
 /**
- * Maximum area-to-bbox solidity ratio for an un-heighted mega-footprint to be skipped as a concourse.
+ * Maximum area-to-bbox solidity ratio for a heightless mega-footprint to be skipped as a concourse.
  */
-const UNHEIGHTED_CONCOURSE_MAX_SOLIDITY = 0.45
+const HEIGHTLESS_CONCOURSE_MAX_SOLIDITY = 0.45
 
 /**
- * Span in meters above which an un-heighted, zero-floor footprint is always skipped regardless of solidity.
+ * Span in meters above which a heightless, zero-floor footprint is always skipped regardless of solidity.
  */
-const UNHEIGHTED_MEGA_SPAN_METERS = 350
+const HEIGHTLESS_MEGA_SPAN_METERS = 350
 
 /**
  * Deterministic signed millimeter offset in `[-ROOF_BIAS_RANGE_MM, +ROOF_BIAS_RANGE_MM]`
@@ -222,7 +221,7 @@ function recordRoofBiasMm(id: number, recordIndex: number): number {
 	return (hash % span) - ROOF_BIAS_RANGE_MM
 }
 
-function isUnheightedConcourse(
+function isHeightlessConcourse(
 	height: number,
 	floors: number,
 	xs: Int16Array,
@@ -254,14 +253,14 @@ function isUnheightedConcourse(
 	const heightM = (maxY - minY) * metersPerUnit
 	const maxSpanM = Math.max(widthM, heightM)
 
-	if (maxSpanM > UNHEIGHTED_MEGA_SPAN_METERS) return true
+	if (maxSpanM > HEIGHTLESS_MEGA_SPAN_METERS) return true
 
-	if (maxSpanM < UNHEIGHTED_CONCOURSE_MIN_SPAN_METERS) return false
+	if (maxSpanM < HEIGHTLESS_CONCOURSE_MIN_SPAN_METERS) return false
 
 	const bboxArea = Math.max(1, (maxX - minX) * (maxY - minY))
 	const solidity = (Math.abs(twiceArea) * 0.5) / bboxArea
 
-	return solidity < UNHEIGHTED_CONCOURSE_MAX_SOLIDITY
+	return solidity < HEIGHTLESS_CONCOURSE_MAX_SOLIDITY
 }
 
 function resolveRecordColors(
@@ -334,18 +333,9 @@ function scaledToLengthOne([x, y, z]: readonly [number, number, number]): [numbe
 	return [x / length, y / length, z / length]
 }
 
-/**
- * Converts an sRGB hex color to a triple of bytes, 0 to 255.
- */
-export function byteRGB(hex: string): RGB {
-	const [red, green, blue] = hexRGB(hex)
-
-	return [Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255)]
-}
-
-const BASE_COLOR = byteRGB(GuideMapPalette.building)
-const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(byteRGB)
-const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(byteRGB)
+const BASE_COLOR = hexToByteRGB(GuideMapPalette.building)
+const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(hexToByteRGB)
+const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(hexToByteRGB)
 const COMMERCIAL_TINT_BIT = 0x80
 const UNKNOWN_DISTRICT = 0xff
 
@@ -402,13 +392,6 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
 }
 
 /**
- * Meters per tile unit at the latitude of row `tileY` at `zoom` (defaults to z14).
- */
-export function unitMeters(tileY: number, zoom = TILE_ZOOM): number {
-	return tileUnitMeters(tileY, zoom, TILE_EXTENT)
-}
-
-/**
  * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14).
  *
  * @throws When the body doesn't start with `MWB2` or ends inside a record.
@@ -420,7 +403,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 	if (magic !== MAGIC) throw new Error(`a compact building tile starts with ${MAGIC}, not ${magic}`)
 
 	const count = view.getUint32(4, true)
-	const metersPerUnit = unitMeters(tileY, zoom)
+	const metersPerUnit = tileUnitMeters(zoom, tileY, TILE_EXTENT)
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
@@ -538,7 +521,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			triangles[index] = view.getUint16(at, true)
 		}
 
-		if (isUnheightedConcourse(height, floors, xs, ys, exterior, metersPerUnit)) {
+		if (isHeightlessConcourse(height, floors, xs, ys, exterior, metersPerUnit)) {
 			continue
 		}
 

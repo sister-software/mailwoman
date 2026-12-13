@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { clamp, pyFixed, pyFloat, pyRound, pySum } from "#math/numeric"
+import { clamp, pyFixed, pyFloat, pyRound, pySum, smoothstep } from "#math/numeric"
 
 describe("pySum", () => {
 	// The expectations are CPython 3.12's `sum()` of the same lists.
@@ -20,6 +20,18 @@ describe("clamp", () => {
 		expect(clamp(-1, 0, 10)).toBe(0)
 		expect(clamp(11, 0, 10)).toBe(10)
 		expect(clamp(0, 0, 0)).toBe(0)
+	})
+})
+
+describe("smoothstep", () => {
+	it("interpolates smoothly across [edge0, edge1] and clamps outside", () => {
+		expect(smoothstep(10, 20, 5)).toBe(0)
+		expect(smoothstep(10, 20, 10)).toBe(0)
+		expect(smoothstep(10, 20, 15)).toBeCloseTo(0.5, 6)
+		expect(smoothstep(10, 20, 20)).toBe(1)
+		expect(smoothstep(10, 20, 25)).toBe(1)
+		expect(smoothstep(5, 5, 4)).toBe(0)
+		expect(smoothstep(5, 5, 5)).toBe(1)
 	})
 })
 

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { hexToLinearRGB, type LinearRGB } from "@mailwoman/cartographer/styles/color"
+
 /**
  * A triangle mesh in meters, with z up, in the attribute layout deck.gl's `SimpleMeshLayer` reads.
  *
@@ -16,7 +18,7 @@ export interface SceneMesh {
 	indices: { value: Uint32Array; size: 1 }
 }
 
-type RGB = readonly [number, number, number]
+type RGB = LinearRGB
 
 /**
  * Accumulates flat-shaded triangles, each with its own three vertices so its normal is the face normal.
@@ -135,24 +137,15 @@ export function regularRing(sides: number, radius: number, rotation = 0): Array<
 }
 
 /**
- * Converts an sRGB hex color to the linear 0–1 triple a mesh's `colors` attribute holds.
- */
-export function hexRGB(hex: string): RGB {
-	const value = Number.parseInt(hex.slice(1), 16)
-
-	return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255]
-}
-
-/**
  * Tokyo Tower: a tapering square lattice tower, 333 m, in international orange with white bands.
  *
  * The lattice is drawn as solid tapering walls.
  * The main deck spans 145–150 m and the top deck 223–250 m.
  */
 export function tokyoTowerMesh(): SceneMesh {
-	const orange = hexRGB("#f2551d")
-	const white = hexRGB("#f4f1ea")
-	const deck = hexRGB("#c9ced3")
+	const orange = hexToLinearRGB("#f2551d")
+	const white = hexToLinearRGB("#f4f1ea")
+	const deck = hexToLinearRGB("#c9ced3")
 
 	const square = (half: number, cx = 0, cy = 0): Array<[number, number]> =>
 		regularRing(4, half * Math.SQRT2, Math.PI / 4).map(([x, y]) => [x + cx, y + cy])
@@ -212,8 +205,8 @@ export function tokyoTowerMesh(): SceneMesh {
  * The antenna mast runs from 495 m.
  */
 export function tokyoSkytreeMesh(): SceneMesh {
-	const steel = hexRGB("#dfe7ee")
-	const glass = hexRGB("#8fa5b8")
+	const steel = hexToLinearRGB("#dfe7ee")
+	const glass = hexToLinearRGB("#8fa5b8")
 	const sides = 24
 	// Circumradius of a triangle with 68 m sides.
 	const triangle = 68 / Math.sqrt(3)
@@ -333,10 +326,9 @@ function post(builder: MeshBuilder, z0: number, z1: number, radius: number, colo
  * The meshes are drawn at real size, so an instance needs a position and a heading but no scale.
  */
 export function streetPropMeshes(): Record<StreetProp, SceneMesh> {
-	const c = Object.fromEntries(Object.entries(StreetPropPalette).map(([key, hex]) => [key, hexRGB(hex)])) as Record<
-		keyof typeof StreetPropPalette,
-		RGB
-	>
+	const c = Object.fromEntries(
+		Object.entries(StreetPropPalette).map(([key, hex]) => [key, hexToLinearRGB(hex)])
+	) as Record<keyof typeof StreetPropPalette, RGB>
 
 	const bench = new MeshBuilder()
 	box(bench, [-0.8, -0.2, 0.4], [0.8, 0.2, 0.45], c.wood)

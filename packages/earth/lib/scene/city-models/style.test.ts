@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 
 import { cityFrame, createCityModelMaterial, districtIndex, styleCityModel } from "#scene/city-models/style"
-import { byteRGB } from "#scene/compact-buildings/decode"
 
 describe("districtIndex", () => {
 	it("spreads over all sixteen palette entries and gives points in one 128 m cell one index", () => {
@@ -93,7 +93,7 @@ describe("styleCityModel", () => {
 			0, 30, 0, 30, 5, 0,
 		])
 
-		const centerColor = byteRGB(GuideMapPalette.buildingDistricts[districtIndex(139.7671, 35.6812)]!)
+		const centerColor = hexToByteRGB(GuideMapPalette.buildingDistricts[districtIndex(139.7671, 35.6812)]!)
 
 		expect([...geometry.getAttribute("a_district").array].slice(6)).toEqual([...centerColor])
 	})

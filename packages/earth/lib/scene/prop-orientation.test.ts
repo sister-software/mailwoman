@@ -9,21 +9,18 @@ import { buildRoadSegmentIndex, inferPropHeading } from "#scene/prop-orientation
 describe("inferPropHeading", () => {
 	test("orients lamps and benches toward the nearest road segment when direction is absent", () => {
 		// North-south street along lon = -0.1065, lat = 51.528..51.529.
-		const index = buildRoadSegmentIndex(
-			[
-				{
-					geometry: {
-						type: "LineString",
-						coordinates: [
-							[-0.1065, 51.528],
-							[-0.1065, 51.529],
-						],
-					},
-					properties: { kind: "major_road" },
+		const index = buildRoadSegmentIndex([
+			{
+				geometry: {
+					type: "LineString",
+					coordinates: [
+						[-0.1065, 51.528],
+						[-0.1065, 51.529],
+					],
 				},
-			],
-			51.5285
-		)
+				properties: { kind: "major_road" },
+			},
+		])
 
 		// Lamp on the west curb (-0.1066) should extend its arm eastward (~90°) over the road.
 		const westLamp = inferPropHeading(StreetProp.Lamp, -0.1066, 51.5285, undefined, index)
@@ -39,21 +36,18 @@ describe("inferPropHeading", () => {
 	})
 
 	test("honors explicit numeric and forward/backward OSM direction tags", () => {
-		const index = buildRoadSegmentIndex(
-			[
-				{
-					geometry: {
-						type: "LineString",
-						coordinates: [
-							[-74.01, 40.71],
-							[-74.009, 40.71],
-						],
-					},
-					properties: { kind: "minor_road" },
+		const index = buildRoadSegmentIndex([
+			{
+				geometry: {
+					type: "LineString",
+					coordinates: [
+						[-74.01, 40.71],
+						[-74.009, 40.71],
+					],
 				},
-			],
-			40.71
-		)
+				properties: { kind: "minor_road" },
+			},
+		])
 
 		expect(inferPropHeading(StreetProp.Lamp, -74.0095, 40.71005, "215", index)).toBe(215)
 		expect(inferPropHeading(StreetProp.Signal, -74.0095, 40.71005, "forward", index)).toBeCloseTo(90, 0)

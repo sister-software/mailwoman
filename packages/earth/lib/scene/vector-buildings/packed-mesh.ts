@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { clamp } from "@mailwoman/core/math/numeric"
+
 /**
  *   Compact 16-byte interleaved vertex buffer and adaptive `Uint16`/`Uint32` index
  *   buffer builder for extruded WebGL2 vector buildings.
@@ -61,13 +63,7 @@ export interface FinalizedBuildingMesh {
 }
 
 function clampInt(value: number, min: number, max: number): number {
-	const rounded = Math.round(value)
-
-	if (rounded < min) return min
-
-	if (rounded > max) return max
-
-	return rounded
+	return clamp(Math.round(value), min, max)
 }
 
 /**

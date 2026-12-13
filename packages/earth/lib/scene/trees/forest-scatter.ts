@@ -10,10 +10,18 @@
  *   render as full 3D forests globally without requiring global canopy-height tiles.
  */
 
-import { isPointOnRoadCarriageway, type RoadCarriagewayMask } from "./road-mask.ts"
+import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
+import { latLonBoundsContain, type LatLonBounds } from "@mailwoman/spatial/bbox"
+import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
+import {
+	arealPolygons,
+	pointInPolygon,
+	type ParsedGeometry,
+	type PolygonRings,
+} from "@mailwoman/spatial/geometries/polygon"
+import { ringsBoundingBox } from "@mailwoman/spatial/geometries/ring-blob"
 
-const EARTH_RADIUS_METERS = 6_371_008.8
-const DEG_TO_RAD = Math.PI / 180
+import { isPointOnRoadCarriageway, type RoadCarriagewayMask } from "./road-mask.ts"
 
 /**
  * Average spacing in meters between jittered procedural forest canopy trees.
@@ -30,15 +38,11 @@ const MAX_SCATTERED_TREES_PER_TILE = 1350
  */
 const OSM_TREE_CLEARANCE_METERS = 6
 
-type Ring = ReadonlyArray<readonly number[]>
+const MIN_RING_VERTICES = 3
 
 interface IndexedPolygon {
-	readonly exterior: Ring
-	readonly holes: readonly Ring[]
-	readonly minX: number
-	readonly maxX: number
-	readonly minY: number
-	readonly maxY: number
+	readonly rings: PolygonRings
+	readonly bounds: LatLonBounds
 }
 
 /**
@@ -51,98 +55,28 @@ export interface ScatteredForestTree {
 	readonly crown: number
 }
 
-const MIN_RING_VERTICES = 3
-
-function ringBounds(ring: Ring): [number, number, number, number] {
-	let minX = Infinity
-	let maxX = -Infinity
-	let minY = Infinity
-	let maxY = -Infinity
-
-	for (const pt of ring) {
-		const x = pt[0]!
-		const y = pt[1]!
-		minX = Math.min(minX, x)
-		maxX = Math.max(maxX, x)
-		minY = Math.min(minY, y)
-		maxY = Math.max(maxY, y)
-	}
-
-	return [minX, maxX, minY, maxY]
-}
-
-function pointInRing(lon: number, lat: number, ring: Ring): boolean {
-	let inside = false
-
-	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-		const xi = ring[i]![0]!
-		const yi = ring[i]![1]!
-		const xj = ring[j]![0]!
-		const yj = ring[j]![1]!
-
-		if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
-			inside = !inside
-		}
-	}
-
-	return inside
-}
-
-function pointInPolygon(lon: number, lat: number, poly: IndexedPolygon): boolean {
-	if (lon < poly.minX || lon > poly.maxX || lat < poly.minY || lat > poly.maxY) return false
-
-	if (!pointInRing(lon, lat, poly.exterior)) return false
-
-	for (const hole of poly.holes) {
-		if (pointInRing(lon, lat, hole)) return false
-	}
-
-	return true
+function indexedPolygonContains(lon: number, lat: number, poly: IndexedPolygon): boolean {
+	return latLonBoundsContain(poly.bounds, lat, lon) && pointInPolygon(lon, lat, poly.rings)
 }
 
 /**
  * Extracts bounded `Polygon` / `MultiPolygon` rings from GeoJSON vector-tile features.
  */
-export function indexPolygons(
-	features: ReadonlyArray<{ readonly geometry: { readonly type: string; readonly coordinates?: unknown } }>
-): IndexedPolygon[] {
+export function indexPolygons(features: ReadonlyArray<{ readonly geometry: ParsedGeometry }>): IndexedPolygon[] {
 	const out: IndexedPolygon[] = []
 
 	for (const feature of features) {
-		const geom = feature.geometry
+		const polygons = arealPolygons(feature.geometry)
 
-		if (geom.type === "Polygon") {
-			const rings = geom.coordinates as readonly Ring[]
+		if (!polygons) continue
 
+		for (const rings of polygons) {
 			if (!rings.length || rings[0]!.length < MIN_RING_VERTICES) continue
-			const [minX, maxX, minY, maxY] = ringBounds(rings[0]!)
-			out.push({ exterior: rings[0]!, holes: rings.slice(1), minX, maxX, minY, maxY })
-		} else if (geom.type === "MultiPolygon") {
-			const polys = geom.coordinates as ReadonlyArray<readonly Ring[]>
-
-			for (const rings of polys) {
-				if (!rings.length || rings[0]!.length < MIN_RING_VERTICES) continue
-				const [minX, maxX, minY, maxY] = ringBounds(rings[0]!)
-				out.push({ exterior: rings[0]!, holes: rings.slice(1), minX, maxX, minY, maxY })
-			}
+			out.push({ rings, bounds: ringsBoundingBox([rings]) })
 		}
 	}
 
 	return out
-}
-
-function tileBoundsWGS84(
-	tx: number,
-	ty: number,
-	zoom: number
-): [west: number, south: number, east: number, north: number] {
-	const scale = 2 ** zoom
-	const west = (tx / scale) * 360 - 180
-	const east = ((tx + 1) / scale) * 360 - 180
-	const north = (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / scale))) * 180) / Math.PI
-	const south = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (ty + 1)) / scale))) * 180) / Math.PI
-
-	return [west, south, east, north]
 }
 
 function hashGridCell(tx: number, ty: number, gx: number, gy: number): number {
@@ -171,21 +105,20 @@ export function scatterForestTreesForTile(params: {
 
 	if (!forestPolygons.length) return []
 
-	const [west, south, east, north] = tileBoundsWGS84(tx, ty, zoom)
+	const [west, south, east, north] = tileBoundsWGS84(zoom, tx, ty)
 
 	// Narrow polygon lists to those whose bounding box intersects this z15 tile.
 	const tileForests = forestPolygons.filter(
-		(p) => p.maxX >= west && p.minX <= east && p.maxY >= south && p.minY <= north
+		(p) => p.bounds.maxLon >= west && p.bounds.minLon <= east && p.bounds.maxLat >= south && p.bounds.minLat <= north
 	)
 
 	if (!tileForests.length) return []
 
-	const tileWater = waterPolygons.filter((p) => p.maxX >= west && p.minX <= east && p.maxY >= south && p.minY <= north)
+	const tileWater = waterPolygons.filter(
+		(p) => p.bounds.maxLon >= west && p.bounds.minLon <= east && p.bounds.maxLat >= south && p.bounds.minLat <= north
+	)
 
-	const midLat = (south + north) * 0.5
-	const cosLat = Math.max(0.05, Math.cos(midLat * DEG_TO_RAD))
-	const metersPerDegLat = EARTH_RADIUS_METERS * DEG_TO_RAD
-	const metersPerDegLon = metersPerDegLat * cosLat
+	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt((south + north) * 0.5)
 	const tileWidthM = (east - west) * metersPerDegLon
 	const tileHeightM = (north - south) * metersPerDegLat
 
@@ -208,7 +141,7 @@ export function scatterForestTreesForTile(params: {
 			let inForest = false
 
 			for (const poly of tileForests) {
-				if (pointInPolygon(lon, lat, poly)) {
+				if (indexedPolygonContains(lon, lat, poly)) {
 					inForest = true
 
 					break
@@ -220,7 +153,7 @@ export function scatterForestTreesForTile(params: {
 			let inWater = false
 
 			for (const poly of tileWater) {
-				if (pointInPolygon(lon, lat, poly)) {
+				if (indexedPolygonContains(lon, lat, poly)) {
 					inWater = true
 
 					break

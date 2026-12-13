@@ -8,6 +8,8 @@
  *   smoothly scales stripes without changing stripe count or spilling onto sidewalks.
  */
 
+import { clamp } from "@mailwoman/core/math/numeric"
+
 /**
  * Tile coordinate extent matching MapLibre's 3D tile projection.
  */
@@ -81,7 +83,7 @@ function samplePolyline(
 			const [ax, ay] = points[i]!
 			const [bx, by] = points[i + 1]!
 			const segM = endM - startM
-			const t = segM > MIN_SEGMENT_UNITS ? Math.max(0, Math.min(1, (targetMeters - startM) / segM)) : 0
+			const t = segM > MIN_SEGMENT_UNITS ? clamp((targetMeters - startM) / segM, 0, 1) : 0
 			const dx = bx - ax
 			const dy = by - ay
 			const len = Math.hypot(dx, dy)

@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 import { expect, test } from "vitest"
 
 import {
-	byteRGB,
 	decodeBuildingTile,
 	ROOF_STRIDE,
-	unitMeters,
+	TILE_EXTENT,
+	TILE_ZOOM,
 	WALL_STRIDE,
 	wallRuns,
 } from "#scene/compact-buildings/decode"
@@ -226,7 +228,7 @@ test("each wall carries its edge flags, the building flags and its straight run'
 	)
 
 	const walls = new DataView(decoded.walls)
-	const unit = unitMeters(6000)
+	const unit = tileUnitMeters(TILE_ZOOM, 6000, TILE_EXTENT)
 	const decimeters = (units: number) => Math.round(units * unit * 10)
 
 	expect([0, 1, 2, 3, 4].map((wall) => walls.getUint8(wall * WALL_STRIDE + 20))).toEqual([3, 1, 0b100, 0, 2])
@@ -277,8 +279,8 @@ test("a ring that starts part way along a wall joins its last run to its first",
 })
 
 test("a tile unit near the equator is about 0.3 m and shrinks toward the poles", () => {
-	expect(unitMeters(8191)).toBeCloseTo(0.2986, 3)
-	expect(unitMeters(2000)).toBeLessThan(unitMeters(6000))
+	expect(tileUnitMeters(TILE_ZOOM, 8191, TILE_EXTENT)).toBeCloseTo(0.2986, 3)
+	expect(tileUnitMeters(TILE_ZOOM, 2000, TILE_EXTENT)).toBeLessThan(tileUnitMeters(TILE_ZOOM, 6000, TILE_EXTENT))
 })
 
 test("a commercial tint bit in the district byte selects the warm commercial building palette", () => {
@@ -290,13 +292,13 @@ test("a commercial tint bit in the district byte selects the warm commercial bui
 	const walls = new DataView(decoded.walls)
 
 	expect([walls.getUint8(12), walls.getUint8(13), walls.getUint8(14)]).toEqual(
-		byteRGB(GuideMapPalette.buildingCommercial[2]!)
+		hexToByteRGB(GuideMapPalette.buildingCommercial[2]!)
 	)
 })
 
-test("unitMeters and decodeBuildingTile scale wall runs accurately at coarse z12 and z13 zooms", () => {
-	expect(unitMeters(3000, 13)).toBeCloseTo(unitMeters(6000, 14) * 2, 2)
-	expect(unitMeters(1500, 12)).toBeCloseTo(unitMeters(6000, 14) * 4, 2)
+test("tileUnitMeters and decodeBuildingTile scale wall runs accurately at coarse z12 and z13 zooms", () => {
+	expect(tileUnitMeters(13, 3000, TILE_EXTENT)).toBeCloseTo(tileUnitMeters(14, 6000, TILE_EXTENT) * 2, 2)
+	expect(tileUnitMeters(12, 1500, TILE_EXTENT)).toBeCloseTo(tileUnitMeters(14, 6000, TILE_EXTENT) * 4, 2)
 
 	const z14 = decodeBuildingTile(
 		tile(record({ height: 120, eave: 120, rings: [square], triangles: [0, 1, 2] })),
@@ -340,7 +342,7 @@ test("sibling parts sharing an assembly id receive distinct roof depth biases", 
 	expect(bias0).not.toBe(bias1)
 })
 
-test("omits un-heighted multi-block underground concourse footprints", () => {
+test("omits heightless multi-block underground concourse footprints", () => {
 	// 1800 tile units at z14 Manhattan (~400 m) with unknown height and zero floors.
 	const concourse: Array<[number, number]> = [
 		[0, 0],

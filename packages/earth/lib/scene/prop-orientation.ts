@@ -10,11 +10,14 @@
  *   signals cross traffic instead of pointing uniformly due north.
  */
 
-import { directionHeading, StreetProp } from "./meshes.ts"
+import {
+	extractGeoSegments,
+	findNearestGeoSegment,
+	type GeoSegment,
+	type LinearFeatureLike,
+} from "@mailwoman/spatial/geometries/segments"
 
-const EARTH_RADIUS_METERS = 6_371_008.8
-const DEG_TO_RAD = Math.PI / 180
-const RAD_TO_DEG = 180 / Math.PI
+import { directionHeading, StreetProp } from "./meshes.ts"
 
 /**
  * Maximum ground distance in meters from a prop to a road/footway centerline for heading snapping.
@@ -22,155 +25,24 @@ const RAD_TO_DEG = 180 / Math.PI
 const MAX_SNAP_DISTANCE_METERS = 28
 
 /**
- * Minimum squared segment length in square meters below which a road segment is ignored.
+ * Distance multiplier penalizing footways when orienting lamps and traffic signals near a road.
  */
-const MIN_ROAD_SEGMENT_LEN_SQ = 1e-4
-
-const ON_CENTERLINE_METERS = 0.75
+const FOOTWAY_PENALTY_MULTIPLIER = 1.8
 
 /**
- * One indexed road or path segment in local-meter-friendly WGS84 coordinates.
- */
-export interface RoadSegment {
-	readonly ax: number
-	readonly ay: number
-	readonly bx: number
-	readonly by: number
-	readonly isPath: boolean
-}
-
-/**
- * Spatial grid indexing loaded road/path segments for fast nearest-segment lookups.
+ * Indexed road and path segments for street-prop orientation lookups.
  */
 export interface RoadSegmentIndex {
-	readonly segments: readonly RoadSegment[]
-	readonly cosLat: number
+	readonly segments: readonly GeoSegment<boolean>[]
 }
 
 /**
- * Builds a lightweight road segment list from GeoJSON `LineString` / `MultiLineString` road features.
+ * Builds a road/path segment index from GeoJSON `LineString` / `MultiLineString` road features.
  */
-export function buildRoadSegmentIndex(
-	features: ReadonlyArray<{
-		readonly geometry: { readonly type: string; readonly coordinates?: unknown }
-		readonly properties?: Readonly<Record<string, unknown>>
-	}>,
-	centerLat: number
-): RoadSegmentIndex {
-	const segments: RoadSegment[] = []
-
-	for (const feature of features) {
-		const geom = feature.geometry
-
-		if (geom.type !== "LineString" && geom.type !== "MultiLineString") continue
-
-		const kind = String(feature.properties?.["kind"] ?? "")
-		const isPath = kind === "path"
-
-		const lines =
-			geom.type === "LineString"
-				? [geom.coordinates as ReadonlyArray<readonly number[]>]
-				: (geom.coordinates as ReadonlyArray<ReadonlyArray<readonly number[]>>)
-
-		for (const line of lines) {
-			for (let i = 1; i < line.length; i++) {
-				const a = line[i - 1]!
-				const b = line[i]!
-
-				if (a.length < 2 || b.length < 2) continue
-
-				segments.push({
-					ax: a[0]!,
-					ay: a[1]!,
-					bx: b[0]!,
-					by: b[1]!,
-					isPath,
-				})
-			}
-		}
-	}
-
+export function buildRoadSegmentIndex(features: readonly LinearFeatureLike[]): RoadSegmentIndex {
 	return {
-		segments,
-		cosLat: Math.max(0.05, Math.cos(centerLat * DEG_TO_RAD)),
+		segments: extractGeoSegments(features, (feature) => String(feature.properties?.["kind"] ?? "") === "path"),
 	}
-}
-
-interface NearestRoadHit {
-	readonly distMeters: number
-	readonly roadBearingDeg: number
-	readonly towardRoadDeg: number
-}
-
-function bearingDeg(dxMeters: number, dyMeters: number): number {
-	// Return clockwise compass azimuth in degrees (+y is north, +x is east).
-	const deg = Math.atan2(dxMeters, dyMeters) * RAD_TO_DEG
-
-	return (deg + 360) % 360
-}
-
-function findNearestRoad(
-	index: RoadSegmentIndex,
-	lon: number,
-	lat: number,
-	preferPaths: boolean
-): NearestRoadHit | null {
-	const metersPerDegLat = EARTH_RADIUS_METERS * DEG_TO_RAD
-	const metersPerDegLon = metersPerDegLat * index.cosLat
-	const maxDegLat = MAX_SNAP_DISTANCE_METERS / metersPerDegLat
-	const maxDegLon = MAX_SNAP_DISTANCE_METERS / metersPerDegLon
-
-	let bestDistSq = MAX_SNAP_DISTANCE_METERS * MAX_SNAP_DISTANCE_METERS
-	let bestScore = Infinity
-	let bestHit: NearestRoadHit | null = null
-
-	for (const seg of index.segments) {
-		const minX = seg.ax < seg.bx ? seg.ax : seg.bx
-		const maxX = seg.ax > seg.bx ? seg.ax : seg.bx
-
-		if (lon < minX - maxDegLon || lon > maxX + maxDegLon) continue
-
-		const minY = seg.ay < seg.by ? seg.ay : seg.by
-		const maxY = seg.ay > seg.by ? seg.ay : seg.by
-
-		if (lat < minY - maxDegLat || lat > maxY + maxDegLat) continue
-
-		const axM = (seg.ax - lon) * metersPerDegLon
-		const ayM = (seg.ay - lat) * metersPerDegLat
-		const bxM = (seg.bx - lon) * metersPerDegLon
-		const byM = (seg.by - lat) * metersPerDegLat
-
-		const dx = bxM - axM
-		const dy = byM - ayM
-		const lenSq = dx * dx + dy * dy
-
-		if (lenSq < MIN_ROAD_SEGMENT_LEN_SQ) continue
-
-		const t = Math.max(0, Math.min(1, -(axM * dx + ayM * dy) / lenSq))
-		const nearX = axM + dx * t
-		const nearY = ayM + dy * t
-		const distSq = nearX * nearX + nearY * nearY
-
-		if (distSq > bestDistSq) continue
-
-		// Lamps and traffic signals prefer motorized roads over adjacent footpaths when both are close.
-		const penalty = !preferPaths && seg.isPath ? 1.8 : 1
-		const score = distSq * penalty * penalty
-
-		if (score < bestScore) {
-			bestScore = score
-			bestDistSq = Math.max(distSq, bestDistSq)
-
-			const distMeters = Math.sqrt(distSq)
-			const roadBearingDeg = bearingDeg(dx, dy)
-
-			const towardRoadDeg = distMeters > ON_CENTERLINE_METERS ? bearingDeg(nearX, nearY) : (roadBearingDeg + 90) % 360
-
-			bestHit = { distMeters, roadBearingDeg, towardRoadDeg }
-		}
-	}
-
-	return bestHit
 }
 
 /**
@@ -189,7 +61,10 @@ export function inferPropHeading(
 	if (explicit != null) return explicit
 
 	const preferPaths = prop === StreetProp.Bench
-	const hit = findNearestRoad(roadIndex, lon, lat, preferPaths)
+
+	const hit = findNearestGeoSegment(roadIndex.segments, lon, lat, MAX_SNAP_DISTANCE_METERS, (segment) =>
+		!preferPaths && segment.data ? FOOTWAY_PENALTY_MULTIPLIER : 1
+	)
 
 	if (!hit) {
 		// Deterministic varied fallback when no road geometry lies within 28 m (such as inside a wide plaza).
@@ -200,13 +75,13 @@ export function inferPropHeading(
 
 	const rawDir = typeof directionValue === "string" ? directionValue.trim().toLowerCase() : ""
 
-	if (rawDir === "forward") return hit.roadBearingDeg
+	if (rawDir === "forward") return hit.segmentBearingDeg
 
-	if (rawDir === "backward") return (hit.roadBearingDeg + 180) % 360
+	if (rawDir === "backward") return (hit.segmentBearingDeg + 180) % 360
 
 	if (prop === StreetProp.Lamp || prop === StreetProp.Signal || prop === StreetProp.Bench) {
-		return hit.towardRoadDeg
+		return hit.towardSegmentDeg
 	}
 
-	return hit.roadBearingDeg
+	return hit.segmentBearingDeg
 }

@@ -44,3 +44,24 @@ export interface MultiLineStringLiteral extends GeoObjectLiteral {
 	 */
 	coordinates: LineStringPath[]
 }
+
+/**
+ * A polyline as loose coordinate pairs read from decoded vector tiles or parsed JSON.
+ */
+export type PolylineCoords = ReadonlyArray<readonly number[]>
+
+/**
+ * Extracts polylines from a GeoJSON `LineString` or `MultiLineString` geometry,
+ * lifting a bare `LineString` to `[coordinates]` and returning `null` otherwise.
+ */
+export function linearPolylines(
+	geometry: { readonly type: string; readonly coordinates?: unknown } | null
+): readonly PolylineCoords[] | null {
+	if (!geometry) return null
+
+	if (geometry.type === "LineString") return [geometry.coordinates as PolylineCoords]
+
+	if (geometry.type === "MultiLineString") return geometry.coordinates as readonly PolylineCoords[]
+
+	return null
+}

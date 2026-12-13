@@ -8,6 +8,9 @@
  * Culls tiles past the pitched horizon and degrades to `z14` when coarse tiers are absent.
  */
 
+import { smoothstep } from "@mailwoman/core/math/numeric"
+import { mercatorMetersPerUnitAtY } from "@mailwoman/spatial/projection/web-mercator"
+
 import { TILE_ZOOM } from "./decode.ts"
 
 /**
@@ -31,8 +34,6 @@ export const DETAIL_TILE_ZOOM = TILE_ZOOM
  * Zoom below which `coveringTiles` queries the `z12` grid directly instead of subdividing `z14`.
  */
 export const COARSE_COVERING_SPLIT_ZOOM = 13.5
-
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 const HORIZON_CULL_MAX_ZOOM = 16
 const HORIZON_FLAT_END_PITCH = 8
@@ -105,13 +106,6 @@ export function compactTileKey(z: number, x: number, y: number): string {
 	return `${z}/${x}/${y}`
 }
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
-	if (edge1 <= edge0) return x >= edge1 ? 1 : 0
-	const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-
-	return t * t * (3 - 2 * t)
-}
-
 /**
  * Continuous, pitch-aware horizontal draw-distance horizon in meters for pitched mid-zoom
  * building views, or `0` for flat top-down views (`pitch <= 8°`) and street zooms (`zoom >= 16`).
@@ -136,15 +130,6 @@ export function compactHorizonDistanceMeters(zoom: number, pitch = 45): number {
 	return HORIZON_FLAT_DISTANCE_METERS + (pitchedBase - HORIZON_FLAT_DISTANCE_METERS) * pitchWeight
 }
 
-/**
- * Approximate ground meters per Mercator world unit at Mercator `y`.
- */
-function mercatorMetersPerWorldUnit(mercatorY: number): number {
-	const latRad = Math.atan(Math.sinh(Math.PI * (1 - 2 * mercatorY)))
-
-	return EARTH_CIRCUMFERENCE_METERS * Math.max(0.05, Math.cos(latRad))
-}
-
 function tileDistanceRangeMeters(
 	z: number,
 	x: number,
@@ -164,7 +149,7 @@ function tileDistanceRangeMeters(
 	const farX = Math.abs(camX - x0) > Math.abs(camX - x1) ? x0 : x1
 	const farY = Math.abs(camY - y0) > Math.abs(camY - y1) ? y0 : y1
 
-	const metersPerWorld = mercatorMetersPerWorldUnit(camY)
+	const metersPerWorld = mercatorMetersPerUnitAtY(camY)
 
 	return [
 		Math.hypot(camX - clampedX, camY - clampedY) * metersPerWorld,

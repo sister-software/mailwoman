@@ -14,8 +14,7 @@
  */
 
 import { TreePalette } from "@mailwoman/cartographer/base/trees"
-
-import { hexRGB } from "../meshes.ts"
+import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 
 /**
  * Indexed geometry for one tree detail tier.
@@ -82,19 +81,19 @@ type Vec3 = readonly [number, number, number]
  * entry 5 covers warm palm frond green, and entries 6..7 cover deep evergreen conifers.
  */
 export const TREE_FOLIAGE_PALETTE: ReadonlyArray<Vec3> = [
-	hexRGB(TreePalette.crown),
-	hexRGB("#73b058"),
-	hexRGB("#9ecf74"),
-	hexRGB("#a9d17b"),
-	hexRGB("#6ca055"),
-	hexRGB("#7cb85a"),
-	hexRGB(TreePalette.needleCrown),
-	hexRGB("#4c7d47"),
+	hexToLinearRGB(TreePalette.crown),
+	hexToLinearRGB("#73b058"),
+	hexToLinearRGB("#9ecf74"),
+	hexToLinearRGB("#a9d17b"),
+	hexToLinearRGB("#6ca055"),
+	hexToLinearRGB("#7cb85a"),
+	hexToLinearRGB(TreePalette.needleCrown),
+	hexToLinearRGB("#4c7d47"),
 ]
 
-const TRUNK_RGB = hexRGB(TreePalette.trunk)
-const BIRCH_TRUNK_RGB = hexRGB("#d6cfc2")
-const SHADOW_RGB = hexRGB("#303d2c")
+const TRUNK_RGB = hexToLinearRGB(TreePalette.trunk)
+const BIRCH_TRUNK_RGB = hexToLinearRGB("#d6cfc2")
+const SHADOW_RGB = hexToLinearRGB("#303d2c")
 
 /**
  * Maximum absolute latitude below which warm/subtropical zones include palm trees.

@@ -11,9 +11,10 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { ConversionFactor, METRES_PER_DEGREE } from "@mailwoman/spatial/distance"
 import { BufferAttribute, DoubleSide, GLSL3, Matrix4, Mesh, type Object3D, ShaderMaterial, Vector3 } from "three"
 
-import { byteRGB } from "../compact-buildings/decode.ts"
 import { IGN_DITHER_GLSL } from "../dither.ts"
 
 /**
@@ -33,7 +34,11 @@ const MASK_64 = (1n << 64n) - 1n
  * and the compact buildings around it share district colors.
  */
 export function districtIndex(longitude: number, latitude: number): number {
-	const cellX = BigInt(Math.floor((longitude * 111_320 * Math.cos((latitude * Math.PI) / 180)) / DISTRICT_CELL_METERS))
+	const cellX = BigInt(
+		Math.floor(
+			(longitude * METRES_PER_DEGREE * Math.cos(latitude * ConversionFactor.DegreesToRadians)) / DISTRICT_CELL_METERS
+		)
+	)
 
 	const cellY = BigInt(Math.floor((latitude * 110_540) / DISTRICT_CELL_METERS))
 	let hash = ((cellX * 0x9e_37_79_b9_7f_4a_7c_15n) & MASK_64) ^ ((cellY * 0xc2_b2_ae_3d_27_d4_eb_4fn) & MASK_64)
@@ -46,7 +51,7 @@ export function districtIndex(longitude: number, latitude: number): number {
 	return Number(hash & (DISTRICT_COUNT - 1n))
 }
 
-const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(byteRGB)
+const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(hexToByteRGB)
 
 /**
  * A city's local frame: east, north and up unit vectors at its center, and the center in ECEF meters.
@@ -67,8 +72,8 @@ const WGS84_E2 = 6.69437999014e-3
  * The east-north-up frame at a point on the WGS84 ellipsoid.
  */
 export function cityFrame(longitude: number, latitude: number, height = 0): CityFrame {
-	const lambda = (longitude * Math.PI) / 180
-	const phi = (latitude * Math.PI) / 180
+	const lambda = longitude * ConversionFactor.DegreesToRadians
+	const phi = latitude * ConversionFactor.DegreesToRadians
 	const radius = WGS84_A / Math.sqrt(1 - WGS84_E2 * Math.sin(phi) ** 2)
 
 	return {
@@ -153,7 +158,7 @@ export function styleCityModel(model: Object3D, frame: CityFrame, material: Shad
 			}
 		}
 
-		const metersPerDegreeLongitude = 111_320 * Math.cos((frame.latitude * Math.PI) / 180)
+		const metersPerDegreeLongitude = METRES_PER_DEGREE * Math.cos(frame.latitude * ConversionFactor.DegreesToRadians)
 		const colors = new Map<number, readonly [number, number, number]>()
 
 		for (const [feature, extent] of extents) {

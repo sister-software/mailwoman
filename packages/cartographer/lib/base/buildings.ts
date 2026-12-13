@@ -143,7 +143,7 @@ export const BUILDING_MODELED_STATE = "modeled"
 const isModeled: ExpressionSpecification = ["boolean", ["feature-state", BUILDING_MODELED_STATE], false]
 
 /**
- * Filter excluding underground structures and un-heighted subterranean train-station concourses
+ * Filter excluding underground structures and heightless subterranean train-station concourses
  * so multi-block transit mezzanines do not paint across city streets above ground.
  */
 export const NON_UNDERGROUND_BUILDING_FILTER: ExpressionSpecification = [

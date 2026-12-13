@@ -20,6 +20,8 @@ import {
 	MailwomanTreesTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 import type {
 	CustomLayerInterface,
 	CustomRenderMethodInput,
@@ -29,7 +31,7 @@ import type {
 } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
-import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
 	TREE_FOLIAGE_PALETTE,
@@ -56,7 +58,6 @@ export const INSTANCED_TREES_LAYER_ID = "instanced-trees"
 
 const MID_ZOOM_TREE_CULL_ZOOM = 14.8
 const MID_ZOOM_TREE_RADIUS_METERS = 1500
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
@@ -344,7 +345,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const zoom = map.getZoom()
 		const center = map.getCenter()
 		const [centerMX, centerMY] = mercatorWorld(center.lng, center.lat)
-		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180))
+		const metersPerMercator = mercatorMetersPerWorldUnit(center.lat)
 		const maxTreeDistMerc = zoom < MID_ZOOM_TREE_CULL_ZOOM ? MID_ZOOM_TREE_RADIUS_METERS / metersPerMercator : Infinity
 
 		const seen = new Set<string>()
@@ -569,7 +570,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			batches,
 			treeCount,
 			bytes,
-			unitMeters: tileUnitMeters(y, TREE_TILE_ZOOM, TREE_TILE_EXTENT),
+			unitMeters: tileUnitMeters(TREE_TILE_ZOOM, y, TREE_TILE_EXTENT),
 			lastDrawn: this.#frame,
 			builtAtRev,
 			hasRoadMask,

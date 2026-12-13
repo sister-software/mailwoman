@@ -8,6 +8,7 @@
  */
 
 import { IGN_DITHER_GLSL } from "../dither.ts"
+import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { FacadeClass } from "./decode.ts"
 
 /**
@@ -362,14 +363,6 @@ void main() {
 	fragColor = vec4(v_color, 1.0);
 }`
 
-const PROJECTION_UNIFORMS = [
-	"u_projection_matrix",
-	"u_projection_tile_mercator_coords",
-	"u_projection_clipping_plane",
-	"u_projection_transition",
-	"u_projection_fallback_matrix",
-] as const
-
 const SHARED_UNIFORMS = [
 	"u_unit_meters",
 	"u_height_scale",
@@ -401,11 +394,7 @@ const ROOF_ATTRIBUTES = ["a_position", "a_z", "a_z_bias", "a_color", "a_base_col
 /**
  * Compiled WebGL2 program with cached uniform and pinned attribute locations.
  */
-export interface CompactShaderProgram {
-	readonly program: WebGLProgram
-	readonly uniforms: Map<string, WebGLUniformLocation | null>
-	readonly attributes: Map<string, number>
-}
+export type CompactShaderProgram = SceneProgram
 
 /**
  * Dithered and discard-free opaque wall and roof programs for one projection variant.
@@ -417,19 +406,6 @@ export interface CompactProgramSet {
 	readonly roofOpaque: CompactShaderProgram
 }
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-	const shader = gl.createShader(type)!
-
-	gl.shaderSource(shader, source)
-	gl.compileShader(shader)
-
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(`building shader failed to compile: ${gl.getShaderInfoLog(shader)}`)
-	}
-
-	return shader
-}
-
 function link(
 	gl: WebGL2RenderingContext,
 	vertex: string,
@@ -437,28 +413,14 @@ function link(
 	attributes: readonly string[],
 	uniforms: readonly string[]
 ): CompactShaderProgram {
-	const program = gl.createProgram()!
-
-	// Pin attribute locations so dithered and opaque program variants share the same VAOs.
-	for (const [location, name] of attributes.entries()) {
-		gl.bindAttribLocation(program, location, name)
-	}
-
-	gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertex))
-	gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment))
-	gl.linkProgram(program)
-
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		throw new Error(`building shader failed to link: ${gl.getProgramInfoLog(program)}`)
-	}
-
-	return {
-		program,
-		uniforms: new Map(
-			[...PROJECTION_UNIFORMS, ...uniforms].map((name) => [name, gl.getUniformLocation(program, name)])
-		),
-		attributes: new Map(attributes.map((name, location) => [name, location])),
-	}
+	return linkSceneProgram(gl, {
+		label: "building",
+		vertex,
+		fragment,
+		attributeNames: attributes,
+		uniformNames: [...PROJECTION_UNIFORMS, ...uniforms],
+		pinAttributes: true,
+	})
 }
 
 /**

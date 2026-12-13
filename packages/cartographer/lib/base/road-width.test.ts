@@ -10,7 +10,7 @@ import {
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers } from "#base/layers"
-import { pixelsPerMeter, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
+import { pixelsPerMeter, roadCarriagewayWidthMeters, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
 
 /**
  * The style specification's definition of `line-width` and `line-gap-width`:
@@ -154,5 +154,14 @@ describe("road body width", () => {
 			const after = widthAt(id, "line-width", WIDTH_BUCKET_MIN_ZOOM + 0.01, properties)
 			expect(Math.abs(after - before)).toBeLessThan(0.15)
 		}
+	})
+
+	test("roadCarriagewayWidthMeters follows explicit width, lanes, and class defaults", () => {
+		expect(roadCarriagewayWidthMeters({ kind: "major_road", width: 21, lanes: 2 })).toBe(21)
+		expect(roadCarriagewayWidthMeters({ kind: "major_road", lanes: 4 })).toBe(13)
+		expect(roadCarriagewayWidthMeters({ kind: "major_road", kind_detail: "primary" })).toBe(12)
+		expect(roadCarriagewayWidthMeters({ kind: "minor_road" })).toBe(6)
+		expect(roadCarriagewayWidthMeters({ kind: "minor_road", kind_detail: "service" })).toBe(4)
+		expect(roadCarriagewayWidthMeters({ kind: "rail" })).toBe(0)
 	})
 })

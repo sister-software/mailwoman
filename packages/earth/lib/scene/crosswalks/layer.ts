@@ -10,6 +10,8 @@
  */
 
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
 import type {
 	CustomLayerInterface,
 	CustomRenderMethodInput,
@@ -19,7 +21,8 @@ import type {
 } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
-import { isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
+import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { appendCrosswalkBars, CROSSWALK_TILE_EXTENT, CROSSWALK_VERTEX_FLOATS } from "./geometry.ts"
 
 /**
@@ -64,14 +67,6 @@ const CROSSWALK_GPU_BUDGET_BYTES = 8 * 1024 * 1024
 
 const VERTEX_STRIDE = CROSSWALK_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
-const PROJECTION_UNIFORMS = [
-	"u_projection_matrix",
-	"u_projection_tile_mercator_coords",
-	"u_projection_clipping_plane",
-	"u_projection_transition",
-	"u_projection_fallback_matrix",
-] as const
-
 const CROSSWALK_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity"] as const
 const CROSSWALK_ATTRIBUTES = ["a_pos", "a_uv"] as const
 
@@ -105,11 +100,7 @@ void main() {
 }
 `
 
-interface CrosswalkProgram {
-	readonly program: WebGLProgram
-	readonly uniforms: Map<string, WebGLUniformLocation | null>
-	readonly attributes: Map<string, number>
-}
+type CrosswalkProgram = SceneProgram
 
 interface CrosswalksStats {
 	tilesResident: number
@@ -150,34 +141,16 @@ function tileKey(x: number, y: number): number {
 	return x * 65_536 + y
 }
 
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-	const shader = gl.createShader(type)!
-	gl.shaderSource(shader, source)
-	gl.compileShader(shader)
-
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(`crosswalks shader failed to compile: ${gl.getShaderInfoLog(shader)}`)
-	}
-
-	return shader
-}
-
 function linkCrosswalkProgram(gl: WebGL2RenderingContext, vertexPrelude: string, define: string): CrosswalkProgram {
 	const prelude = `#version 300 es\n${vertexPrelude}\n${define}\n`
-	const program = gl.createProgram()!
-	gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, prelude + CROSSWALK_VERTEX_SHADER))
-	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, CROSSWALK_FRAGMENT_SHADER))
-	gl.linkProgram(program)
 
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		throw new Error(`crosswalks shader failed to link: ${gl.getProgramInfoLog(program)}`)
-	}
-
-	return {
-		program,
-		uniforms: new Map(CROSSWALK_UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])),
-		attributes: new Map(CROSSWALK_ATTRIBUTES.map((name) => [name, gl.getAttribLocation(program, name)])),
-	}
+	return linkSceneProgram(gl, {
+		label: "crosswalks",
+		vertex: prelude + CROSSWALK_VERTEX_SHADER,
+		fragment: CROSSWALK_FRAGMENT_SHADER,
+		uniformNames: CROSSWALK_UNIFORMS,
+		attributeNames: CROSSWALK_ATTRIBUTES,
+	})
 }
 
 function canonicalSegmentKey(first: readonly number[], last: readonly number[]): string {
@@ -461,12 +434,9 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		for (const feature of features) {
 			if (feature.properties["is_tunnel"]) continue
 
-			const geom = feature.geometry
+			const lines = linearPolylines(feature.geometry)
 
-			if (geom.type !== "LineString" && geom.type !== "MultiLineString") continue
-
-			const lines: ReadonlyArray<ReadonlyArray<readonly number[]>> =
-				geom.type === "LineString" ? [geom.coordinates] : geom.coordinates
+			if (!lines) continue
 
 			for (const line of lines) {
 				allLines.push(line)
@@ -506,7 +476,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 				tilePoints.push([(pmx * scale - tx) * CROSSWALK_TILE_EXTENT, (pmy * scale - ty) * CROSSWALK_TILE_EXTENT])
 			}
 
-			const unitMeters = tileUnitMeters(ty, CROSSWALK_TILE_ZOOM, CROSSWALK_TILE_EXTENT)
+			const unitMeters = tileUnitMeters(CROSSWALK_TILE_ZOOM, ty, CROSSWALK_TILE_EXTENT)
 			const emitted = appendCrosswalkBars(tilePoints, unitMeters, bucket.vertices, bucket.indices)
 
 			if (emitted > 0) {

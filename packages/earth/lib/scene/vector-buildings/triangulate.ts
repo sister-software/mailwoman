@@ -7,9 +7,10 @@
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
+import { hexToLinearRGB, type LinearRGB } from "@mailwoman/cartographer/styles/color"
+import { planarSegmentDistanceSquared } from "@mailwoman/spatial/distance"
 
 import { mercatorWorld } from "../mercator-world.ts"
-import { hexRGB } from "../meshes.ts"
 import {
 	appendPackedRoofVertex,
 	appendPackedTriangle,
@@ -34,9 +35,9 @@ const CONVEX_FAN_MAX_VERTICES = 16
  */
 const TILE_EDGE_EPSILON = 0.25
 
-const BASE_BUILDING_RGB = hexRGB(GuideMapPalette.building)
-const DISTRICT_BUILDING_RGBS = GuideMapPalette.buildingDistricts.map(hexRGB)
-const COMMERCIAL_BUILDING_RGBS = GuideMapPalette.buildingCommercial.map(hexRGB)
+const BASE_BUILDING_RGB = hexToLinearRGB(GuideMapPalette.building)
+const DISTRICT_BUILDING_RGBS = GuideMapPalette.buildingDistricts.map(hexToLinearRGB)
+const COMMERCIAL_BUILDING_RGBS = GuideMapPalette.buildingCommercial.map(hexToLinearRGB)
 const TAGGED_COLOR_MIX = 0.5
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
 const COORD_EPSILON = 1e-9
@@ -44,12 +45,10 @@ const COLLINEAR_EPSILON = 1e-10
 const MIN_RING_VERTICES = 3
 const MIN_SIMPLIFY_VERTICES = 4
 
-type LinearRGB = readonly [number, number, number]
-
 type Point2 = readonly [number, number]
 
 function mixTowardBase(hex: string): LinearRGB {
-	const rgb = hexRGB(hex)
+	const rgb = hexToLinearRGB(hex)
 
 	return [
 		BASE_BUILDING_RGB[0] + (rgb[0] - BASE_BUILDING_RGB[0]) * TAGGED_COLOR_MIX,
@@ -535,22 +534,6 @@ function triangulatePolygon(coords: readonly number[], holeStarts: readonly numb
 	return triangles
 }
 
-function pointSegmentDistSq(p: Point2, a: Point2, b: Point2): number {
-	const dx = b[0] - a[0]
-	const dy = b[1] - a[1]
-	const lenSq = dx * dx + dy * dy
-
-	if (lenSq <= COORD_EPSILON) {
-		return (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2
-	}
-
-	const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq))
-	const px = a[0] + t * dx
-	const py = a[1] + t * dy
-
-	return (p[0] - px) ** 2 + (p[1] - py) ** 2
-}
-
 /**
  * Simplifies a closed 2D ring in tile units using iterative Douglas-Peucker
  * while preserving at least 3 vertices.
@@ -580,7 +563,8 @@ function simplifyClosedRing(points: readonly Point2[], toleranceUnits: number): 
 		let maxIdx = -1
 
 		for (let i = start + 1; i < end; i++) {
-			const dSq = pointSegmentDistSq(points[i]!, a, b)
+			const pt = points[i]!
+			const dSq = planarSegmentDistanceSquared(pt[0], pt[1], a[0], a[1], b[0], b[1])
 
 			if (dSq > maxDistSq) {
 				maxDistSq = dSq

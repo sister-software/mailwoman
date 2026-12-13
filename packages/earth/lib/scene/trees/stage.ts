@@ -11,6 +11,7 @@ import {
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 } from "@mailwoman/cartographer/base/theme"
+import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
 import { mercatorWorld } from "../mercator-world.ts"
@@ -198,17 +199,18 @@ export function stageMissingTreeTiles(
 	}
 
 	for (const [key, [tx, ty]] of missing) {
-		const west = (tx / TREE_TILE_SCALE) * 360 - 180
-		const east = ((tx + 1) / TREE_TILE_SCALE) * 360 - 180
-		const north = (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / TREE_TILE_SCALE))) * 180) / Math.PI
-		const south = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (ty + 1)) / TREE_TILE_SCALE))) * 180) / Math.PI
+		const [west, south, east, north] = tileBoundsWGS84(TREE_TILE_ZOOM, tx, ty)
 
 		const tileHasRoads = roadMask.segments.some(
 			(seg) => seg.maxX >= west && seg.minX <= east && seg.maxY >= south && seg.minY <= north
 		)
 
 		const tileHasForest = forestPolygons.some(
-			(poly) => poly.maxX >= west && poly.minX <= east && poly.maxY >= south && poly.minY <= north
+			(poly) =>
+				poly.bounds.maxLon >= west &&
+				poly.bounds.minLon <= east &&
+				poly.bounds.maxLat >= south &&
+				poly.bounds.minLat <= north
 		)
 
 		const existingCoords = buckets.get(key)?.coords ?? []

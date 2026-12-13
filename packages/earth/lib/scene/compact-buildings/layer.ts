@@ -8,6 +8,8 @@
  * Positions go through MapLibre's projectTileFor3D shader function to follow globe and Mercator projections.
  */
 
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { clamp } from "@mailwoman/core/math/numeric"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
@@ -18,7 +20,8 @@ import {
 	restoreBuildingStyleOverlays,
 	syncPitchLabels,
 } from "../vector-buildings/pitch-labels.ts"
-import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, unitMeters, WALL_STRIDE } from "./decode.ts"
+import { selectSceneGPUBudgetBytes } from "../webgl.ts"
+import { decodeBuildingTile, ROOF_STRIDE, TILE_EXTENT, WALL_STRIDE } from "./decode.ts"
 import {
 	type CompactProgramSet,
 	type CompactShaderProgram,
@@ -133,12 +136,6 @@ const FRAME_TIMES_KEPT = 600
  */
 const MAX_TIMER_QUERIES = 4
 
-function selectGPUBudgetBytes(): number {
-	const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false
-
-	return coarse ? MOBILE_GPU_BUDGET_BYTES : DESKTOP_GPU_BUDGET_BYTES
-}
-
 /**
  * Statistics the layer publishes on `globalThis.__mailwomanBuildings3d` for measurement.
  */
@@ -205,8 +202,7 @@ export function createBuildingTexturesToggleLayer(): CustomLayerInterface {
 }
 
 function easeOutCubic(t: number): number {
-	const clamped = Math.max(0, Math.min(1, t))
-	const inv = 1 - clamped
+	const inv = 1 - clamp(t, 0, 1)
 
 	return 1 - inv * inv * inv
 }
@@ -228,7 +224,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#tileURL: (z: number, x: number, y: number) => string
-	#gpuBudgetBytes = selectGPUBudgetBytes()
+	#gpuBudgetBytes = selectSceneGPUBudgetBytes(MOBILE_GPU_BUDGET_BYTES, DESKTOP_GPU_BUDGET_BYTES)
 	#styleOverlay = createBuildingStyleOverlayState()
 	#hidden = new Float32Array(MAX_HIDDEN_AREAS * 4)
 	#hiddenCount = 0
@@ -513,7 +509,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			buildings: decoded.buildings,
 			uploadedAtMs: performance.now(),
 			lastDrawn: this.#frame,
-			unitMeters: unitMeters(y, z),
+			unitMeters: tileUnitMeters(z, y, TILE_EXTENT),
 		})
 
 		this.#residentKeys.add(key)
@@ -750,8 +746,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.disable(gl.CULL_FACE)
 		gl.disable(gl.BLEND)
 
-		const rawHeightScale = Math.max(0, Math.min(1, (zoom - MIN_ZOOM) / (BUILDING_POP_END_ZOOM - MIN_ZOOM)))
-		const heightScale = rawHeightScale * rawHeightScale * (3 - 2 * rawHeightScale)
+		const heightScale = zoomFadeOpacity(zoom, MIN_ZOOM, BUILDING_POP_END_ZOOM)
 		const horizonFadeStart = horizonDistM * HORIZON_FADE_START_RATIO
 		const nowMs = performance.now()
 		const globalTextures = this.#readGlobalTextureMix(map, nowMs)

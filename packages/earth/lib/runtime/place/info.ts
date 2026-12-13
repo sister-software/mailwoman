@@ -18,6 +18,7 @@ import {
 	PLACE_SUMMARY_ROUTE,
 	type PlaceSummaryResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/place-info"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 const MAX_SUMMARY_MEMORY = 16
 const MAX_HIGHLIGHTS_MEMORY = 8
@@ -64,7 +65,7 @@ function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number): vo
  */
 export function regionForCoordinates(lon: number, lat: number): HighlightsRegion {
 	for (const box of REGION_BOUNDS) {
-		if (lon >= box.minLon && lon <= box.maxLon && lat >= box.minLat && lat <= box.maxLat) {
+		if (latLonBoundsContain(box, lat, lon)) {
 			return box.region
 		}
 	}

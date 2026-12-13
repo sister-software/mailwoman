@@ -19,6 +19,8 @@ import {
 	MailwomanBuildingsTileSetID,
 	MailwomanStreetsTileSetID,
 } from "@mailwoman/cartographer/base/theme"
+import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
 import { electedPlateauTilesets, plateauTilesetsInView, type PlateauTileset } from "@mailwoman/structures/jp/plateau"
@@ -44,7 +46,6 @@ import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
-import { byteRGB } from "./compact-buildings/decode.ts"
 import { type SceneMesh, StreetProp, streetPropMeshes, tokyoSkytreeMesh, tokyoTowerMesh } from "./meshes.ts"
 import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
 
@@ -110,11 +111,15 @@ function nearView(map: MapInstance, [longitude, latitude]: readonly [number, num
 	const lonMargin = (bounds.getEast() - bounds.getWest()) / 2
 	const latMargin = (bounds.getNorth() - bounds.getSouth()) / 2
 
-	return (
-		longitude >= bounds.getWest() - lonMargin &&
-		longitude <= bounds.getEast() + lonMargin &&
-		latitude >= bounds.getSouth() - latMargin &&
-		latitude <= bounds.getNorth() + latMargin
+	return latLonBoundsContain(
+		{
+			minLon: bounds.getWest() - lonMargin,
+			maxLon: bounds.getEast() + lonMargin,
+			minLat: bounds.getSouth() - latMargin,
+			maxLat: bounds.getNorth() + latMargin,
+		},
+		latitude,
+		longitude
 	)
 }
 
@@ -335,7 +340,7 @@ function cityModelsToKeep(map: MapInstance, kept: Set<string>, joining: boolean)
 }
 
 function containsPoint({ bounds: [west, south, east, north] }: PlateauTileset, [lng, lat]: number[]): boolean {
-	return lng! >= west && lng! <= east && lat! >= south && lat! <= north
+	return latLonBoundsContain({ minLon: west, maxLon: east, minLat: south, maxLat: north }, lat!, lng!)
 }
 
 /**
@@ -460,7 +465,7 @@ function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boo
 	if (!map.getSource(source)) return false
 
 	const roadFeatures = map.querySourceFeatures(source, { sourceLayer: "roads" })
-	const roadIndex = buildRoadSegmentIndex(roadFeatures, map.getCenter().lat)
+	const roadIndex = buildRoadSegmentIndex(roadFeatures)
 
 	for (const feature of map.querySourceFeatures(source, {
 		sourceLayer: "infrastructure",
@@ -702,7 +707,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 										getPosition: (d: Landmark) => d.anchor,
 										// deck.gl's yaw turns counterclockwise seen from above, and a landmark's yaw turns clockwise.
 										getOrientation: (d: Landmark) => [0, -d.yaw, 0],
-										getColor: byteRGB(landmark.color ?? "#ffffff"),
+										getColor: hexToByteRGB(landmark.color ?? "#ffffff"),
 										coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
 										material: landmarkMaterial,
 									}),

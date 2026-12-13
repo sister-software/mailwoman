@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { smoothstep } from "@mailwoman/core/math/numeric"
+
 /**
  *   Screen-door (dithered) transparency helpers for opaque depth-writing WebGL2 passes.
  *
@@ -62,9 +64,8 @@ void screenDoorCrossfade(float opacity, bool invert) {
  */
 export function zoomFadeOpacity(zoom: number, startZoom: number, endZoom: number): number {
 	if (endZoom <= startZoom) return zoom >= endZoom ? 1 : 0
-	const t = Math.min(Math.max((zoom - startZoom) / (endZoom - startZoom), 0), 1)
 
-	return t * t * (3 - 2 * t)
+	return smoothstep(startZoom, endZoom, zoom)
 }
 
 /**

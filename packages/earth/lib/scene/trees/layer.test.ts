@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { describe, expect, test } from "vitest"
 
 import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
-import { tileUnitMeters } from "#scene/mercator-world"
 import { buildTreeArchetypes, classifyTreeInstance, TREE_ARCHETYPE_COUNT } from "#scene/trees/archetypes"
 import { indexPolygons, scatterForestTreesForTile } from "#scene/trees/forest-scatter"
 import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "#scene/trees/road-mask"
@@ -49,7 +49,7 @@ describe("treeRenderState", () => {
 describe("tileUnitMeters", () => {
 	test("computes ~0.113 m per z15 tile unit at Prospect Park latitude", () => {
 		// Prospect Park (40.66° N) lies in z15 tile row y = 12326.
-		const meters = tileUnitMeters(12_326, 15)
+		const meters = tileUnitMeters(15, 12_326)
 		expect(meters).toBeGreaterThan(0.11)
 		expect(meters).toBeLessThan(0.116)
 	})
