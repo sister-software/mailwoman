@@ -10,14 +10,14 @@
  */
 
 import type { NeuralRunner } from "#classifier"
+import { BYTE_PAD_ID } from "#input/byte-units"
 import { MWN1_CHANNEL_NAMES, MWN1Flag } from "#mwn1/format"
 import {
 	decodeInferOutput,
 	DEFAULT_MAX_SEQ_LEN,
 	NO_LOCALE_HINT,
-	packByteStemFeed,
-	packSoftChannelFeeds,
 	type InferByteStemFunction,
+	type InferChannel,
 	type InferFunction,
 	type InferRunOpts,
 	type OutputTensor,
@@ -352,63 +352,89 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 
 			const seqCap = Math.min(this.maxSequenceLength, state.maxSeqLen)
 
-			const { byteIDs, attentionMask, seqLen, tensorSeqLen } = packByteStemFeed(
-				units,
-				this.fixedSeqLen,
-				byteWindow,
-				seqCap
-			)
+			const seqLen =
+				this.fixedSeqLen != null ? Math.min(units.length, this.fixedSeqLen) : Math.min(units.length, seqCap)
+
+			const tensorSeqLen = this.fixedSeqLen ?? Math.max(1, seqLen)
 
 			// Stage `byte_ids` and `attention_mask` directly into pre-allocated linear memory.
 			const bytePtr = exports.mw_byte_ids_ptr()
 			const maskPtr = exports.mw_attn_mask_ptr()
 			const byteDst = new Uint16Array(exports.memory.buffer, bytePtr, tensorSeqLen * byteWindow)
-			const byteSrc = byteIDs.data
 
-			for (let i = 0; i < byteDst.length; i++) {
-				byteDst[i] = Number(byteSrc[i]!)
+			byteDst.fill(BYTE_PAD_ID)
+
+			for (let u = 0; u < seqLen; u++) {
+				const bytes = units[u]!.bytes
+				const width = Math.min(bytes.length, byteWindow)
+				const base = u * byteWindow
+
+				for (let b = 0; b < width; b++) {
+					byteDst[base + b] = bytes[b]!
+				}
 			}
 
 			const maskDst = new Uint8Array(exports.memory.buffer, maskPtr, tensorSeqLen)
-			const maskSrc = attentionMask.data
 
-			for (let i = 0; i < tensorSeqLen; i++) {
-				maskDst[i] = maskSrc[i] === 0n ? 0 : 1
+			maskDst.fill(1, 0, seqLen)
+
+			if (seqLen < tensorSeqLen) {
+				maskDst.fill(0, seqLen)
 			}
 
-			// Stage only active soft channels.
-			// Omitted channels stay bit-0 in `channelMask`.
-			let channelMask = 0
-			const packed = packSoftChannelFeeds(state.inputNames, tensorSeqLen, seqLen, anchor, gazetteer, country, evidence)
-
-			const suppliedFlags = [
-				anchor != null,
-				gazetteer != null,
-				country != null,
-				evidence?.streetType != null,
-				evidence?.localitySurface != null,
-				evidence?.codeUnit != null,
-				evidence?.route != null,
+			// Stage only active soft channels directly into linear memory.
+			// Omitted or all-zero-confidence channels stay bit-0 in `channelMask`.
+			const suppliedChannels: ReadonlyArray<InferChannel | null | undefined> = [
+				anchor,
+				gazetteer,
+				country,
+				evidence?.streetType,
+				evidence?.localitySurface,
+				evidence?.codeUnit,
+				evidence?.route,
 			]
 
-			const feedByName = new Map(packed)
+			let channelMask = 0
 
 			for (let c = 0; c < MWN1_CHANNEL_NAMES.length; c++) {
 				const dim = state.channelDims[c] ?? 0
+				const ch = suppliedChannels[c]
 
-				if (dim === 0 || !suppliedFlags[c]) continue
+				if (dim === 0 || ch == null) continue
 
-				const prefix = MWN1_CHANNEL_NAMES[c]!
-				const feat = feedByName.get(`${prefix}_features`)
-				const conf = feedByName.get(`${prefix}_confidence`)
+				let hasActive = false
 
-				if (!feat || !conf) continue
+				for (let i = 0; i < seqLen; i++) {
+					if ((ch.confidence[i] ?? 0) !== 0) {
+						hasActive = true
+
+						break
+					}
+				}
+
+				if (!hasActive) continue
 
 				const fPtr = exports.mw_channel_features_ptr(c)
 				const cPtr = exports.mw_channel_confidence_ptr(c)
+				const featDst = new Float32Array(exports.memory.buffer, fPtr, tensorSeqLen * dim)
+				const confDst = new Float32Array(exports.memory.buffer, cPtr, tensorSeqLen)
 
-				new Float32Array(exports.memory.buffer, fPtr, tensorSeqLen * dim).set(feat.data)
-				new Float32Array(exports.memory.buffer, cPtr, tensorSeqLen).set(conf.data)
+				featDst.fill(0)
+				confDst.fill(0)
+
+				for (let i = 0; i < seqLen; i++) {
+					confDst[i] = ch.confidence[i] ?? 0
+					const row = ch.features[i]
+
+					if (row) {
+						const base = i * dim
+
+						for (let d = 0; d < dim; d++) {
+							featDst[base + d] = row[d] ?? 0
+						}
+					}
+				}
+
 				channelMask |= 1 << c
 			}
 
