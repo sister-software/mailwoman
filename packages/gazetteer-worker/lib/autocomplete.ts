@@ -5,10 +5,11 @@
  * Ranked prefix autocomplete over `.anct` v2/v3 partitions and `candidate.db`.
  *
  * It consults the optional `.anct` fast path first for prominent places worldwide.
- * It then merges or falls back to `CandidateDatabaseAutocomplete` without `LIMIT 200` truncation.
+ * It opens `candidate.db` lazily only when `.anct` doesn't fill the requested limit.
  */
 
 import {
+	type CandidateAutocompleteMetadataCache,
 	CandidateDatabaseAutocomplete,
 	type CandidateAutocompleteQueryOptions,
 } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
@@ -28,6 +29,14 @@ export interface CandidateAutocompleteLookupOptions {
 	 * Optional partitioned `.anct` fast-path index cached in isolate memory.
 	 */
 	ancestrieIndex?: PlaceAutocompleteIndex | null
+	/**
+	 * Optional pure-data isolate cache for static `candidate.db` dictionaries and schema flags.
+	 */
+	metadataCache?: CandidateAutocompleteMetadataCache
+	/**
+	 * Maximum parallel `candidate_ancestor` queries issued per batch on R2 fallback.
+	 */
+	ancestorParallelism?: number
 }
 
 /**
@@ -43,12 +52,39 @@ export function clampAutocompleteLimit(limit: number | undefined): number {
  * Answers ranked, parent-disambiguated prefix autocomplete queries from `.anct` and `candidate.db`.
  */
 export class CandidateAutocompleteLookup {
-	readonly #candidate: CandidateDatabaseAutocomplete
+	readonly #openDatabase: () => Promise<RangeDatabase>
 	readonly #ancestrieIndex: PlaceAutocompleteIndex | null
+	readonly #metadataCache: CandidateAutocompleteMetadataCache | undefined
+	readonly #ancestorParallelism: number | undefined
+	#candidatePromise: Promise<CandidateDatabaseAutocomplete> | null = null
 
-	constructor(database: RangeDatabase, options: CandidateAutocompleteLookupOptions = {}) {
-		this.#candidate = new CandidateDatabaseAutocomplete(database)
+	constructor(
+		database: RangeDatabase | (() => Promise<RangeDatabase>),
+		options: CandidateAutocompleteLookupOptions = {}
+	) {
+		this.#openDatabase = typeof database === "function" ? database : () => Promise.resolve(database)
 		this.#ancestrieIndex = options.ancestrieIndex ?? null
+		this.#metadataCache = options.metadataCache
+		this.#ancestorParallelism = options.ancestorParallelism
+	}
+
+	#getCandidate(): Promise<CandidateDatabaseAutocomplete> {
+		this.#candidatePromise ??= this.#openDatabase()
+			.then(
+				(database) =>
+					new CandidateDatabaseAutocomplete(database, {
+						...(this.#metadataCache ? { metadataCache: this.#metadataCache } : {}),
+						...(typeof this.#ancestorParallelism === "number"
+							? { ancestorParallelism: this.#ancestorParallelism }
+							: {}),
+					})
+			)
+			.catch((error: unknown) => {
+				this.#candidatePromise = null
+				throw error
+			})
+
+		return this.#candidatePromise
 	}
 
 	async suggest(
@@ -102,12 +138,13 @@ export class CandidateAutocompleteLookup {
 						}
 					})
 				}
-			} catch {
-				// Fall through to `candidate.db` when the `.anct` partition is absent or unreadable.
+			} catch (error) {
+				console.error("Autocomplete .anct partition failed, falling back to candidate.db", error)
 			}
 		}
 
-		const matches = await this.#candidate.suggest(trimmed, { ...options, limit: cappedLimit })
+		const candidate = await this.#getCandidate()
+		const matches = await candidate.suggest(trimmed, { ...options, limit: cappedLimit })
 
 		return matches.map((match) => ({
 			id: match.id,

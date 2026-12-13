@@ -168,4 +168,59 @@ describe("openR2Database", () => {
 		expect(cache.stats().requests).toBeGreaterThan(requestsAfterReq1)
 		req2Open = false
 	})
+
+	test("runs up to maxConcurrency queries in parallel and coalesces duplicate in-flight chunk reads within one request", async () => {
+		const cache = new R2DatabaseCache(KEY, { chunkSize: 4096, maxIdleConnections: 4 })
+		let activeGets = 0
+		let peakGets = 0
+		const requestedOffsets: number[] = []
+
+		const delayedBucket: R2Bucket = new Proxy(env.PUBLIC_BUCKET, {
+			get(target, prop, receiver) {
+				if (prop === "get") {
+					return async (key: string, opts?: Parameters<R2Bucket["get"]>[1]) => {
+						const range = opts && "range" in opts ? opts.range : undefined
+						const offset = range && typeof range === "object" && "offset" in range ? Number(range.offset) : -1
+
+						requestedOffsets.push(offset)
+
+						activeGets++
+						peakGets = Math.max(peakGets, activeGets)
+
+						try {
+							await new Promise<void>((resolve) => {
+								setTimeout(resolve, 25)
+							})
+
+							return await target.get(key, opts)
+						} finally {
+							activeGets--
+						}
+					}
+				}
+
+				const value = Reflect.get(target, prop, receiver)
+
+				return typeof value === "function" ? value.bind(target) : value
+			},
+		})
+
+		const database = await openR2Database(delayedBucket, KEY, {
+			chunkSize: 4096,
+			cache,
+			maxConcurrency: 4,
+			maxIdleConnections: 4,
+		})
+
+		const ids = [1, 500, 1200, 1999]
+
+		const results = await Promise.all(
+			ids.map((id) => database.query<{ id: number }>("SELECT id FROM padding WHERE id = ?", [id]))
+		)
+
+		expect(results.map((rows) => rows[0]?.id)).toEqual(ids)
+		expect(peakGets).toBeGreaterThan(1)
+		// Each cold chunk offset should be fetched at most once across the 4 parallel queries.
+		expect(new Set(requestedOffsets).size).toBe(requestedOffsets.length)
+	})
 })

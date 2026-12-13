@@ -89,6 +89,15 @@ export interface R2DatabaseOptions {
 	 */
 	maxIdleConnections?: number
 	/**
+	 * Maximum queries one request handle executes in parallel across checked-out SQLite connections.
+	 *
+	 * Defaults to `1` so parallel queries inside one request serialize onto one handle.
+	 * Pass `4` for multi-seek lookups such as `candidate_ancestor` fan-out.
+	 *
+	 * @defaultValue `1`
+	 */
+	maxConcurrency?: number
+	/**
 	 * Optional isolate-level pure-data cache shared across request-scoped handles.
 	 */
 	cache?: R2DatabaseCache
@@ -231,7 +240,12 @@ export class R2DatabaseCache {
 	}
 }
 
-async function readChunk(state: R2DatabaseCacheState, bucket: R2Bucket, index: number): Promise<Uint8Array> {
+async function readChunk(
+	state: R2DatabaseCacheState,
+	bucket: R2Bucket,
+	index: number,
+	inFlight: Map<number, Promise<Uint8Array>> | null
+): Promise<Uint8Array> {
 	const cached = state.chunks.get(index)
 
 	if (cached) {
@@ -241,38 +255,56 @@ async function readChunk(state: R2DatabaseCacheState, bucket: R2Bucket, index: n
 		return cached
 	}
 
-	const size = state.size
+	const existing = inFlight?.get(index)
 
-	if (size === null) {
-		throw new Error(`R2 object ${state.key} size has not been initialized`)
+	if (existing) return existing
+
+	const load = (async (): Promise<Uint8Array> => {
+		const size = state.size
+
+		if (size === null) {
+			throw new Error(`R2 object ${state.key} size has not been initialized`)
+		}
+
+		const offset = index * state.chunkSize
+		const length = Math.min(state.chunkSize, size - offset)
+		const body = await bucket.get(state.key, { range: { offset, length } })
+
+		if (!body) throw new Error(`R2 object ${state.key} disappeared while open`)
+
+		const chunk = new Uint8Array(await body.arrayBuffer())
+
+		if (chunk.byteLength !== length) {
+			throw new Error(`R2 range ${offset}+${length} of ${state.key} returned ${chunk.byteLength} bytes`)
+		}
+
+		state.stats.bytes += chunk.byteLength
+
+		state.stats.requests++
+		state.chunks.set(index, chunk)
+
+		if (state.chunks.size > state.maxChunks) {
+			const oldest = state.chunks.keys().next().value
+
+			if (typeof oldest === "number") {
+				state.chunks.delete(oldest)
+			}
+		}
+
+		return chunk
+	})()
+
+	if (inFlight) {
+		inFlight.set(index, load)
 	}
 
-	const offset = index * state.chunkSize
-	const length = Math.min(state.chunkSize, size - offset)
-	const body = await bucket.get(state.key, { range: { offset, length } })
-
-	if (!body) throw new Error(`R2 object ${state.key} disappeared while open`)
-
-	const chunk = new Uint8Array(await body.arrayBuffer())
-
-	if (chunk.byteLength !== length) {
-		throw new Error(`R2 range ${offset}+${length} of ${state.key} returned ${chunk.byteLength} bytes`)
-	}
-
-	state.stats.bytes += chunk.byteLength
-
-	state.stats.requests++
-	state.chunks.set(index, chunk)
-
-	if (state.chunks.size > state.maxChunks) {
-		const oldest = state.chunks.keys().next().value
-
-		if (typeof oldest === "number") {
-			state.chunks.delete(oldest)
+	try {
+		return await load
+	} finally {
+		if (inFlight?.get(index) === load) {
+			inFlight.delete(index)
 		}
 	}
-
-	return chunk
 }
 
 /**
@@ -282,6 +314,7 @@ async function readChunk(state: R2DatabaseCacheState, bucket: R2Bucket, index: n
 class R2VFS extends FacadeVFS {
 	readonly #state: R2DatabaseCacheState
 	#bucket: R2Bucket | null = null
+	#inFlight: Map<number, Promise<Uint8Array>> | null = null
 	#hadIOError = false
 
 	constructor(module: object, state: R2DatabaseCacheState) {
@@ -289,8 +322,9 @@ class R2VFS extends FacadeVFS {
 		this.#state = state
 	}
 
-	bindBucket(bucket: R2Bucket): void {
+	bindBucket(bucket: R2Bucket, inFlight: Map<number, Promise<Uint8Array>>): void {
 		this.#bucket = bucket
+		this.#inFlight = inFlight
 		this.#hadIOError = false
 	}
 
@@ -298,6 +332,7 @@ class R2VFS extends FacadeVFS {
 		const hadIOError = this.#hadIOError
 
 		this.#bucket = null
+		this.#inFlight = null
 		this.#hadIOError = false
 
 		return hadIOError
@@ -330,7 +365,7 @@ class R2VFS extends FacadeVFS {
 				const position = iOffset + written
 				const index = Math.floor(position / state.chunkSize)
 				const within = position - index * state.chunkSize
-				const chunk = await readChunk(state, bucket, index)
+				const chunk = await readChunk(state, bucket, index, this.#inFlight)
 				const take = Math.min(available - written, chunk.byteLength - within)
 
 				pData.set(chunk.subarray(within, within + take), written)
@@ -367,7 +402,11 @@ class R2VFS extends FacadeVFS {
 	}
 }
 
-async function openPooledConnection(state: R2DatabaseCacheState, bucket: R2Bucket): Promise<PooledSQLiteConnection> {
+async function openPooledConnection(
+	state: R2DatabaseCacheState,
+	bucket: R2Bucket,
+	inFlight: Map<number, Promise<Uint8Array>>
+): Promise<PooledSQLiteConnection> {
 	const module = await SQLiteESMFactory({
 		// Without `locateFile` the loader resolves its binary against `import.meta.url`, which a bundle leaves invalid.
 		locateFile: (path: string) => path,
@@ -382,7 +421,7 @@ async function openPooledConnection(state: R2DatabaseCacheState, bucket: R2Bucke
 	const sqlite3 = SQLite.Factory(module)
 	const vfs = new R2VFS(module, state)
 
-	vfs.bindBucket(bucket)
+	vfs.bindBucket(bucket, inFlight)
 	sqlite3.vfs_register(vfs, false)
 
 	const db = await sqlite3.open_v2(FILE_NAME, SQLite.SQLITE_OPEN_READONLY, "r2")
@@ -533,7 +572,8 @@ async function runOnConnection<Row>(
  *
  * When `options.cache` is supplied, byte chunks, object size, counters, and idle SQLite handles
  * are shared across requests while every R2 `head`/`get` executes strictly on `bucket`.
- * Within one request handle, concurrent `query()` calls serialize onto one checked-out connection.
+ * Within one request handle, up to `maxConcurrency` (default `1`) `query()` calls execute in
+ * parallel across checked-out connections sharing per-request in-flight chunk coalescing.
  *
  * Concurrent requests check out separate connections and never await one another's I/O.
  */
@@ -553,38 +593,66 @@ export async function openR2Database(
 		state.size = head.size
 	}
 
-	let queue: Promise<unknown> = Promise.resolve()
+	const concurrency = Math.max(1, Math.trunc(options.maxConcurrency ?? 1))
+	const inFlightChunks = new Map<number, Promise<Uint8Array>>()
+	let activeQueries = 0
+	const waiters: Array<() => void> = []
 
-	async function runWithCheckout<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
-		const pooled = state.idle.pop()
-		const conn = pooled ?? (await openPooledConnection(state, bucket))
+	function acquireSlot(): Promise<void> {
+		if (activeQueries < concurrency) {
+			activeQueries++
 
-		if (pooled) {
-			conn.vfs.bindBucket(bucket)
+			return Promise.resolve()
 		}
 
+		return new Promise<void>((resolve) => {
+			waiters.push(resolve)
+		})
+	}
+
+	function releaseSlot(): void {
+		const nextWaiter = waiters.shift()
+
+		if (nextWaiter) {
+			// Transfer the slot directly to the queued waiter so no intervening caller can exceed `concurrency`.
+			nextWaiter()
+		} else {
+			activeQueries--
+		}
+	}
+
+	async function runWithCheckout<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
+		await acquireSlot()
+
 		try {
-			return await runOnConnection<Row>(conn, state, sql, parameters)
-		} finally {
-			const hadIOError = conn.vfs.releaseBucket()
+			const pooled = state.idle.pop()
+			const conn = pooled ?? (await openPooledConnection(state, bucket, inFlightChunks))
 
-			state.lastCachedStatements = conn.statements.size
-
-			if (hadIOError || state.idle.length >= state.maxIdleConnections) {
-				await closePooledConnection(conn)
-			} else {
-				state.idle.push(conn)
+			if (pooled) {
+				conn.vfs.bindBucket(bucket, inFlightChunks)
 			}
+
+			try {
+				return await runOnConnection<Row>(conn, state, sql, parameters)
+			} finally {
+				const hadIOError = conn.vfs.releaseBucket()
+
+				state.lastCachedStatements = conn.statements.size
+
+				if (hadIOError || state.idle.length >= state.maxIdleConnections) {
+					await closePooledConnection(conn)
+				} else {
+					state.idle.push(conn)
+				}
+			}
+		} finally {
+			releaseSlot()
 		}
 	}
 
 	return {
 		query<Row = Record<string, SQLValue>>(sql: string, parameters: readonly SQLValue[] = []): Promise<Row[]> {
-			const next = queue.then(() => runWithCheckout<Row>(sql, parameters))
-
-			queue = next.catch(() => undefined)
-
-			return next
+			return runWithCheckout<Row>(sql, parameters)
 		},
 		async bytesRead() {
 			return state.stats.bytes

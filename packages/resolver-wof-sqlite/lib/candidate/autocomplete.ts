@@ -102,11 +102,40 @@ interface CandidateMeta {
 	hasNameRoleColumn: boolean
 }
 
+/**
+ * Pure-data cache holding static `candidate.db` lookup dictionaries and schema flags
+ * across request-scoped {@linkcode CandidateDatabaseAutocomplete} instances.
+ */
+export interface CandidateAutocompleteMetadataCache {
+	meta?: CandidateMeta
+}
+
+/**
+ * Options for {@linkcode CandidateDatabaseAutocomplete}.
+ */
+export interface CandidateDatabaseAutocompleteOptions {
+	/**
+	 * Optional isolate-level cache so repeated requests skip probing static code tables and schema flags.
+	 */
+	metadataCache?: CandidateAutocompleteMetadataCache
+	/**
+	 * Maximum concurrent `candidate_ancestor` queries issued in parallel per batch.
+	 *
+	 * Local native SQLite keeps `1` (single `IN (...)` query).
+	 * Byte-range R2 readers pass `4` so scattered `spr_id` chunks fetch concurrently.
+	 *
+	 * @defaultValue `1`
+	 */
+	ancestorParallelism?: number
+}
+
 const DEFAULT_LIMIT = 8
 const DIRECT_PREFIX_SCAN_LIMIT = 200
 const DEL1_PROMINENT_KEY_LIMIT = 2400
 const IN_CHUNK_SIZE = 400
 const TYPO_KEY_LIMIT = 40
+const TYPO_EXACT_SKIP_FLOOR = 3
+const ANCESTOR_FIRST_BATCH_BUFFER = 2
 const PREFIX_TABLE_MAX_KEY_LENGTH = 4
 const PROMINENT_PREFIX_MIN_RANK = 4
 const CO_LOCATED_LOCALADMIN_MAX_KM = 5
@@ -181,8 +210,12 @@ function formatDisambiguatedLabel(options: {
  */
 export class CandidateDatabaseAutocomplete {
 	readonly #runner: CandidateAutocompleteRunner
+	readonly #metadataCache: CandidateAutocompleteMetadataCache
+	readonly #ancestorParallelism: number
 
 	readonly #meta = memoizeResettable(async (): Promise<CandidateMeta> => {
+		if (this.#metadataCache.meta) return this.#metadataCache.meta
+
 		const [countriesRows, placetypesRows, tablesRows, columnRows] = await Promise.all([
 			this.#runner.query<{ id: number; code: string }>("SELECT id, code FROM country_codes"),
 			this.#runner.query<{ id: number; placetype: string }>("SELECT id, placetype FROM placetype_codes"),
@@ -207,7 +240,7 @@ export class CandidateDatabaseAutocomplete {
 			}
 		}
 
-		return {
+		const meta: CandidateMeta = {
 			countries,
 			placetypes,
 			postcodePlacetypeID,
@@ -216,10 +249,16 @@ export class CandidateDatabaseAutocomplete {
 			hasAncestorTable: tables.has("candidate_ancestor"),
 			hasNameRoleColumn: columns.has("name_role") && columns.has("name_kind"),
 		}
+
+		this.#metadataCache.meta = meta
+
+		return meta
 	})
 
-	constructor(runner: CandidateAutocompleteRunner) {
+	constructor(runner: CandidateAutocompleteRunner, options: CandidateDatabaseAutocompleteOptions = {}) {
 		this.#runner = runner
+		this.#metadataCache = options.metadataCache ?? {}
+		this.#ancestorParallelism = Math.max(1, Math.trunc(options.ancestorParallelism ?? 1))
 	}
 
 	async suggest(query: string, options: CandidateAutocompleteQueryOptions = {}): Promise<CandidateAutocompleteMatch[]> {
@@ -262,8 +301,11 @@ export class CandidateDatabaseAutocomplete {
 			[key]
 		)
 
+		const exactIDs = new Set<number>()
+
 		for (const row of exactRows) {
 			if (isReadableAlias(row, key)) {
+				exactIDs.add(Number(row.spr_id))
 				collected.push({ row, isTypoFallback: false })
 			}
 		}
@@ -278,9 +320,12 @@ export class CandidateDatabaseAutocomplete {
 				[key, `${key}\uFFFD`, DEL1_PROMINENT_KEY_LIMIT]
 			)
 
-			if (prominentKeys.length) {
-				const uniqueKeys = [...new Set(prominentKeys.map((entry) => entry.name_key))]
+			// Step 2 already fetched exact `name_key = key` rows, so skip re-querying `key` here.
+			const uniqueKeys = [...new Set(prominentKeys.map((entry) => entry.name_key))].filter(
+				(candidateKey) => candidateKey !== key
+			)
 
+			if (uniqueKeys.length) {
 				for (let i = 0; i < uniqueKeys.length; i += IN_CHUNK_SIZE) {
 					const chunk = uniqueKeys.slice(i, i + IN_CHUNK_SIZE)
 					const placeholders = chunk.map(() => "?").join(", ")
@@ -326,7 +371,14 @@ export class CandidateDatabaseAutocomplete {
 			}
 		}
 
-		if (!options.onlyPostcodes && meta.hasDel1Table && bestPrefixRank < PROMINENT_PREFIX_MIN_RANK) {
+		const skipTypoForExactMatches = exactIDs.size >= Math.min(limit, TYPO_EXACT_SKIP_FLOOR)
+
+		if (
+			!options.onlyPostcodes &&
+			meta.hasDel1Table &&
+			bestPrefixRank < PROMINENT_PREFIX_MIN_RANK &&
+			!skipTypoForExactMatches
+		) {
 			const deletes = del1Keys(key)
 
 			if (deletes.length) {
@@ -456,18 +508,45 @@ export class CandidateDatabaseAutocomplete {
 			}
 		}
 
-		const ranked = [...bestByID.values()]
-			.toSorted((a, b) => b.score - a.score || a.row.name_key.localeCompare(b.row.name_key))
-			.slice(0, Math.max(options.limit * 3, 24))
-
-		const ancestorsByID = await this.#loadAncestors(
-			ranked.map((item) => Number(item.row.spr_id)),
-			meta
+		const sorted = [...bestByID.values()].toSorted(
+			(a, b) => b.score - a.score || a.row.name_key.localeCompare(b.row.name_key)
 		)
 
-		// Deduplicate rows that render to the exact same `(name, parentLabel, country, placetype)`
-		// (e.g. undisambiguated same-name rows when ancestors are absent) as well as co-located
-		// `localadmin` / `county` twins sitting at the same coordinates as an already-emitted locality.
+		// Suppress co-located `localadmin` twins within 5 km of a higher-ranked locality
+		// with the same name and country before loading `candidate_ancestor` rows.
+		const poolLimit = Math.max(options.limit * 3, 24)
+		const ranked: typeof sorted = []
+
+		for (const item of sorted) {
+			const name = String(item.row.name ?? "")
+			const country = meta.countries.get(Number(item.row.country_id)) ?? ""
+			const placetype = meta.placetypes.get(Number(item.row.placetype_id)) ?? ""
+
+			if (
+				placetype === "localadmin" &&
+				ranked.some(
+					(prev) =>
+						String(prev.row.name ?? "").toLowerCase() === name.toLowerCase() &&
+						(meta.countries.get(Number(prev.row.country_id)) ?? "") === country &&
+						(meta.placetypes.get(Number(prev.row.placetype_id)) ?? "") === "locality" &&
+						haversine(
+							Number(item.row.latitude),
+							Number(item.row.longitude),
+							Number(prev.row.latitude),
+							Number(prev.row.longitude)
+						) < CO_LOCATED_LOCALADMIN_MAX_KM
+				)
+			) {
+				continue
+			}
+
+			ranked.push(item)
+
+			if (ranked.length >= poolLimit) break
+		}
+
+		// Fetch `candidate_ancestor` rows in two incremental batches so common queries
+		// without duplicate render keys only seek `limit + 2` IDs instead of all 24.
 		const deduped: Array<{
 			item: (typeof ranked)[number]
 			sprID: number
@@ -478,40 +557,34 @@ export class CandidateDatabaseAutocomplete {
 		}> = []
 
 		const seenRenderKeys = new Set<string>()
+		const firstBatchEnd = Math.min(ranked.length, options.limit + ANCESTOR_FIRST_BATCH_BUFFER)
 
-		for (const item of ranked) {
-			const sprID = Number(item.row.spr_id)
-			const name = String(item.row.name ?? "")
-			const country = meta.countries.get(Number(item.row.country_id)) ?? ""
-			const placetype = meta.placetypes.get(Number(item.row.placetype_id)) ?? ""
-			const parentLabel = this.#parentLabelFor(ancestorsByID.get(sprID) ?? [], name, placetype, country, meta)
-			const renderKey = `${name.toLowerCase()}\u0000${parentLabel.toLowerCase()}\u0000${country}\u0000${placetype}`
+		const batches: Array<typeof ranked> =
+			firstBatchEnd < ranked.length ? [ranked.slice(0, firstBatchEnd), ranked.slice(firstBatchEnd)] : [ranked]
 
-			if (seenRenderKeys.has(renderKey)) continue
-
-			// Suppress a co-located `localadmin` twin within 5 km of an already-emitted locality with the same name.
-			if (
-				placetype === "localadmin" &&
-				deduped.some(
-					(prev) =>
-						prev.name.toLowerCase() === name.toLowerCase() &&
-						prev.country === country &&
-						prev.placetype === "locality" &&
-						haversine(
-							Number(item.row.latitude),
-							Number(item.row.longitude),
-							Number(prev.item.row.latitude),
-							Number(prev.item.row.longitude)
-						) < CO_LOCATED_LOCALADMIN_MAX_KM
-				)
-			) {
-				continue
-			}
-
-			seenRenderKeys.add(renderKey)
-			deduped.push({ item, sprID, name, country, placetype, parentLabel })
-
+		for (const batch of batches) {
 			if (deduped.length >= options.limit) break
+
+			const ancestorsByID = await this.#loadAncestors(
+				batch.map((item) => Number(item.row.spr_id)),
+				meta
+			)
+
+			for (const item of batch) {
+				const sprID = Number(item.row.spr_id)
+				const name = String(item.row.name ?? "")
+				const country = meta.countries.get(Number(item.row.country_id)) ?? ""
+				const placetype = meta.placetypes.get(Number(item.row.placetype_id)) ?? ""
+				const parentLabel = this.#parentLabelFor(ancestorsByID.get(sprID) ?? [], name, placetype, country, meta)
+				const renderKey = `${name.toLowerCase()}\u0000${parentLabel.toLowerCase()}\u0000${country}\u0000${placetype}`
+
+				if (seenRenderKeys.has(renderKey)) continue
+
+				seenRenderKeys.add(renderKey)
+				deduped.push({ item, sprID, name, country, placetype, parentLabel })
+
+				if (deduped.length >= options.limit) break
+			}
 		}
 
 		// Detect name+country collisions among the winning results (such as New York locality, region, county)
@@ -634,12 +707,31 @@ export class CandidateDatabaseAutocomplete {
 
 		if (!meta.hasAncestorTable || !sprIDs.length) return byID
 
-		const placeholders = sprIDs.map(() => "?").join(", ")
+		const fetchGroup = async (group: readonly number[]): Promise<AncestorRow[]> => {
+			const placeholders = group.map(() => "?").join(", ")
 
-		const rows = await this.#runner.query<AncestorRow>(
-			`SELECT spr_id, parent_name, parent_placetype_id FROM candidate_ancestor WHERE spr_id IN (${placeholders}) AND is_primary = 1 ORDER BY spr_id, depth ASC`,
-			sprIDs
-		)
+			return this.#runner.query<AncestorRow>(
+				`SELECT spr_id, parent_name, parent_placetype_id FROM candidate_ancestor WHERE spr_id IN (${placeholders}) AND is_primary = 1 ORDER BY spr_id, depth ASC`,
+				group
+			)
+		}
+
+		let rows: AncestorRow[]
+
+		if (this.#ancestorParallelism > 1 && sprIDs.length > 1) {
+			const laneCount = Math.min(this.#ancestorParallelism, sprIDs.length)
+			const groups: number[][] = Array.from({ length: laneCount }, () => [])
+
+			for (const [index, id] of sprIDs.entries()) {
+				groups[index % laneCount]!.push(id)
+			}
+
+			const results = await Promise.all(groups.map((group) => fetchGroup(group)))
+
+			rows = results.flat()
+		} else {
+			rows = await fetchGroup(sprIDs)
+		}
 
 		for (const row of rows) {
 			const id = Number(row.spr_id)
