@@ -4,7 +4,13 @@
 import { describe, expect, it } from "vitest"
 
 import { multiPolygon, regularPolygonRing, squarePolygon } from "#geometries/shapes"
-import { asAreaGeometry, fitAreaGeometry, isAreaGeometry, simplifyAreaGeometry } from "#geometries/simplify"
+import {
+	asAreaGeometry,
+	fitAreaGeometry,
+	isAreaGeometry,
+	simplifyAreaGeometry,
+	simplifyPlanarRing,
+} from "#geometries/simplify"
 
 const square: [number, number][] = [
 	[0, 0],
@@ -118,5 +124,28 @@ describe("asAreaGeometry and fitAreaGeometry", () => {
 		expect(trimmed.bytes).toBeLessThanOrEqual(1000)
 		expect(trimmed.geometry.type).toBe("MultiPolygon")
 		expect((trimmed.geometry as { coordinates: number[][][][] }).coordinates[0]![0]).toContainEqual([8, 8])
+	})
+})
+
+describe("simplifyPlanarRing", () => {
+	it("drops collinear intermediate points and falls back to the input when tolerance collapses the ring", () => {
+		const ring: ReadonlyArray<readonly [number, number]> = [
+			[0, 0],
+			[5, 0.05],
+			[10, 0],
+			[10, 10],
+			[5, 9.95],
+			[0, 10],
+		]
+
+		expect(simplifyPlanarRing(ring, 0.5)).toEqual([
+			[0, 0],
+			[10, 0],
+			[10, 10],
+			[0, 10],
+		])
+
+		expect(simplifyPlanarRing(ring, 100)).toEqual(ring)
+		expect(simplifyPlanarRing(ring, 0)).toEqual(ring)
 	})
 })

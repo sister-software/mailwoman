@@ -20,6 +20,8 @@ import {
 } from "@mailwoman/resolver-wof-wasm/remote/place-info"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
+import { setBoundedLRU } from "#runtime/bounded-lru"
+
 const MAX_SUMMARY_MEMORY = 16
 const MAX_HIGHLIGHTS_MEMORY = 8
 const HIGHLIGHTS_TTL_MS = 15 * 60 * 1000
@@ -45,20 +47,6 @@ const REGION_BOUNDS: ReadonlyArray<{
 
 const summaryMemory = new Map<string, PlaceSummaryResponse | null>()
 const highlightsMemory = new Map<string, { value: HighlightsResponse; expiresAt: number }>()
-
-function setBounded<K, V>(cache: Map<K, V>, key: K, value: V, limit: number): void {
-	if (cache.has(key)) {
-		cache.delete(key)
-	} else if (cache.size >= limit) {
-		const oldest = cache.keys().next().value
-
-		if (oldest !== undefined) {
-			cache.delete(oldest)
-		}
-	}
-
-	cache.set(key, value)
-}
 
 /**
  * Maps a viewport center `[lon, lat]` to the closest regional news bucket.
@@ -165,7 +153,7 @@ export async function fetchEarthPlaceSummary(
 		if (response.ok) {
 			const summary = (await response.json()) as PlaceSummaryResponse
 
-			setBounded(summaryMemory, key, summary, MAX_SUMMARY_MEMORY)
+			setBoundedLRU(summaryMemory, key, summary, MAX_SUMMARY_MEMORY)
 
 			return summary
 		}
@@ -173,7 +161,7 @@ export async function fetchEarthPlaceSummary(
 		if (response.status === HTTP_NOT_FOUND) {
 			const fallback = await fetchWikipediaSummaryFallback({ qid, title }, signal)
 
-			setBounded(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
+			setBoundedLRU(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
 
 			return fallback
 		}
@@ -183,7 +171,7 @@ export async function fetchEarthPlaceSummary(
 		try {
 			const fallback = await fetchWikipediaSummaryFallback({ qid, title }, signal)
 
-			setBounded(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
+			setBoundedLRU(summaryMemory, key, fallback, MAX_SUMMARY_MEMORY)
 
 			return fallback
 		} catch {
@@ -262,7 +250,7 @@ export async function fetchEarthHighlights(
 			// A cached response from an earlier Worker may contain regional headlines for a place query.
 			if (place && feed.scope !== "country") return null
 
-			setBounded(
+			setBoundedLRU(
 				highlightsMemory,
 				key,
 				{ value: feed, expiresAt: Date.now() + HIGHLIGHTS_TTL_MS },
@@ -276,7 +264,7 @@ export async function fetchEarthHighlights(
 			const fallback = await fetchWikinewsFallback(signal)
 
 			if (fallback) {
-				setBounded(
+				setBoundedLRU(
 					highlightsMemory,
 					key,
 					{ value: fallback, expiresAt: Date.now() + HIGHLIGHTS_TTL_MS },
@@ -293,7 +281,7 @@ export async function fetchEarthHighlights(
 			const fallback = await fetchWikinewsFallback(signal)
 
 			if (fallback) {
-				setBounded(
+				setBoundedLRU(
 					highlightsMemory,
 					key,
 					{ value: fallback, expiresAt: Date.now() + HIGHLIGHTS_TTL_MS },

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Sutherland-Hodgman polygon clipping against an axis-aligned WGS-84 bounding box
- *   and spherical intersection-area computation over clipped rings.
+ * Sutherland-Hodgman polygon clipping against an axis-aligned rectangle or WGS-84 bounding box,
+ * and spherical intersection-area computation over clipped rings.
  */
 
 import { splitBoundsAtAntimeridian, type LatLonBounds } from "#bbox"
@@ -13,6 +13,18 @@ import { ringSignedAreaM2 } from "#geometries/ring-blob"
 type Vertex = readonly [number, number]
 
 const MINIMUM_CLIPPED_VERTICES = 3
+
+/**
+ * Axis-aligned 2D rectangle used for planar Sutherland-Hodgman ring clipping.
+ *
+ * @public
+ */
+export interface PlanarBounds {
+	readonly minX: number
+	readonly minY: number
+	readonly maxX: number
+	readonly maxY: number
+}
 
 /**
  * Clips an open vertex list against one half-plane of an axis-aligned rectangle.
@@ -69,107 +81,119 @@ function intersectHorizontal(a: Vertex, b: Vertex, lat: number): Vertex {
 }
 
 /**
+ * Clips a 2D polygon ring to an axis-aligned rectangle with Sutherland-Hodgman half-plane clipping.
+ *
+ * Accepts an open vertex list or a closed linear ring (`first === last`) and returns an open list.
+ * Returns an empty array when the clipped polygon has fewer than three vertices.
+ *
+ * @public
+ */
+export function clipRingToBox(
+	ring: ReadonlyArray<readonly number[]>,
+	bounds: PlanarBounds
+): Array<readonly [number, number]> {
+	if (ring.length < MINIMUM_CLIPPED_VERTICES) return []
+
+	let ringMinX = Infinity
+	let ringMaxX = -Infinity
+	let ringMinY = Infinity
+	let ringMaxY = -Infinity
+
+	for (const point of ring) {
+		const x = point[0]!
+		const y = point[1]!
+
+		ringMinX = Math.min(ringMinX, x)
+		ringMaxX = Math.max(ringMaxX, x)
+		ringMinY = Math.min(ringMinY, y)
+		ringMaxY = Math.max(ringMaxY, y)
+	}
+
+	// Fast reject when the ring's bounding box is disjoint from `bounds`.
+	if (ringMaxX <= bounds.minX || ringMinX >= bounds.maxX || ringMaxY <= bounds.minY || ringMinY >= bounds.maxY) {
+		return []
+	}
+
+	const first = ring[0]!
+	const last = ring.at(-1)!
+	const isClosed = first[0] === last[0] && first[1] === last[1]
+	const openCount = isClosed ? ring.length - 1 : ring.length
+
+	if (openCount < MINIMUM_CLIPPED_VERTICES) return []
+
+	// Fast path when every vertex already lies inside `bounds` (no clipping needed).
+	if (ringMinX >= bounds.minX && ringMaxX <= bounds.maxX && ringMinY >= bounds.minY && ringMaxY <= bounds.maxY) {
+		const copy: Array<readonly [number, number]> = new Array(openCount)
+
+		for (let index = 0; index < openCount; index++) {
+			const point = ring[index]!
+
+			copy[index] = [point[0]!, point[1]!]
+		}
+
+		return copy
+	}
+
+	let vertices: readonly Vertex[] = (isClosed ? ring.slice(0, -1) : ring) as readonly Vertex[]
+
+	if (ringMinX < bounds.minX) {
+		vertices = clipEdge(
+			vertices,
+			(p) => p[0] >= bounds.minX,
+			(a, b) => intersectVertical(a, b, bounds.minX)
+		)
+
+		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return []
+	}
+
+	if (ringMaxX > bounds.maxX) {
+		vertices = clipEdge(
+			vertices,
+			(p) => p[0] <= bounds.maxX,
+			(a, b) => intersectVertical(a, b, bounds.maxX)
+		)
+
+		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return []
+	}
+
+	if (ringMinY < bounds.minY) {
+		vertices = clipEdge(
+			vertices,
+			(p) => p[1] >= bounds.minY,
+			(a, b) => intersectHorizontal(a, b, bounds.minY)
+		)
+
+		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return []
+	}
+
+	if (ringMaxY > bounds.maxY) {
+		vertices = clipEdge(
+			vertices,
+			(p) => p[1] <= bounds.maxY,
+			(a, b) => intersectHorizontal(a, b, bounds.maxY)
+		)
+
+		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return []
+	}
+
+	return [...vertices]
+}
+
+/**
  * Clips one GeoJSON linear ring to a non-wrapping {@linkcode LatLonBounds} rectangle.
  *
  * Returns a closed linear ring (`first === last`, at least 4 positions) or `null`
  * when the clipped polygon has fewer than three vertices.
  */
 function clipSingleRing(ring: ReadonlyArray<readonly number[]>, bounds: LatLonBounds): number[][] | null {
-	if (ring.length < MINIMUM_CLIPPED_VERTICES) return null
+	const vertices = clipRingToBox(ring, {
+		minX: bounds.minLon,
+		minY: bounds.minLat,
+		maxX: bounds.maxLon,
+		maxY: bounds.maxLat,
+	})
 
-	let ringMinLon = Infinity
-	let ringMaxLon = -Infinity
-	let ringMinLat = Infinity
-	let ringMaxLat = -Infinity
-
-	for (const point of ring) {
-		const lon = point[0]!
-		const lat = point[1]!
-
-		ringMinLon = Math.min(ringMinLon, lon)
-		ringMaxLon = Math.max(ringMaxLon, lon)
-		ringMinLat = Math.min(ringMinLat, lat)
-		ringMaxLat = Math.max(ringMaxLat, lat)
-	}
-
-	// Fast reject when the ring's bounding box is disjoint from `bounds`.
-	if (
-		ringMaxLon <= bounds.minLon ||
-		ringMinLon >= bounds.maxLon ||
-		ringMaxLat <= bounds.minLat ||
-		ringMinLat >= bounds.maxLat
-	) {
-		return null
-	}
-
-	// Fast path when every vertex already lies inside `bounds` (no clipping needed).
-	if (
-		ringMinLon >= bounds.minLon &&
-		ringMaxLon <= bounds.maxLon &&
-		ringMinLat >= bounds.minLat &&
-		ringMaxLat <= bounds.maxLat
-	) {
-		const first = ring[0]!
-		const last = ring.at(-1)!
-		const copy: number[][] = new Array(ring.length)
-
-		for (let index = 0; index < ring.length; index++) {
-			const point = ring[index]!
-
-			copy[index] = [point[0]!, point[1]!]
-		}
-
-		if (first[0] !== last[0] || first[1] !== last[1]) {
-			copy.push([first[0]!, first[1]!])
-		}
-
-		return copy
-	}
-
-	const first = ring[0]!
-	const last = ring.at(-1)!
-	const isClosed = first[0] === last[0] && first[1] === last[1]
-	let vertices: readonly Vertex[] = (isClosed ? ring.slice(0, -1) : ring) as readonly Vertex[]
-
-	if (ringMinLon < bounds.minLon) {
-		vertices = clipEdge(
-			vertices,
-			(p) => p[0] >= bounds.minLon,
-			(a, b) => intersectVertical(a, b, bounds.minLon)
-		)
-
-		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return null
-	}
-
-	if (ringMaxLon > bounds.maxLon) {
-		vertices = clipEdge(
-			vertices,
-			(p) => p[0] <= bounds.maxLon,
-			(a, b) => intersectVertical(a, b, bounds.maxLon)
-		)
-
-		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return null
-	}
-
-	if (ringMinLat < bounds.minLat) {
-		vertices = clipEdge(
-			vertices,
-			(p) => p[1] >= bounds.minLat,
-			(a, b) => intersectHorizontal(a, b, bounds.minLat)
-		)
-
-		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return null
-	}
-
-	if (ringMaxLat > bounds.maxLat) {
-		vertices = clipEdge(
-			vertices,
-			(p) => p[1] <= bounds.maxLat,
-			(a, b) => intersectHorizontal(a, b, bounds.maxLat)
-		)
-
-		if (vertices.length < MINIMUM_CLIPPED_VERTICES) return null
-	}
+	if (vertices.length < MINIMUM_CLIPPED_VERTICES) return null
 
 	const closed: number[][] = new Array(vertices.length + 1)
 

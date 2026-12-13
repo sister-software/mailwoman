@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest"
 
 import { boundsAreaM2, boundsIntersect, MEAN_EARTH_RADIUS_M, splitBoundsAtAntimeridian } from "#bbox"
-import { boundsIntersectionAreaM2, clipRingsToBounds } from "#geometries/clip"
+import { boundsIntersectionAreaM2, clipRingsToBounds, clipRingToBox } from "#geometries/clip"
 import type { ParsedGeometry } from "#geometries/polygon"
 import { polygonAreaM2 } from "#geometries/ring-blob"
 
@@ -174,5 +174,52 @@ describe("clipRingsToBounds and boundsIntersectionAreaM2", () => {
 			boundsAreaM2({ minLat: -18, maxLat: -17, minLon: -180, maxLon: -179 })
 
 		expect(Math.abs(actual - expected) / expected).toBeLessThan(0.001)
+	})
+
+	test("clipRingToBox clips open and closed planar rings to a rectangle and drops disjoint shapes", () => {
+		const box = { minX: 0, minY: 0, maxX: 10, maxY: 10 }
+
+		const straddling = [
+			[-2, 2],
+			[4, 2],
+			[4, 8],
+			[-2, 8],
+		]
+
+		expect(clipRingToBox(straddling, box)).toEqual([
+			[0, 2],
+			[4, 2],
+			[4, 8],
+			[0, 8],
+		])
+
+		expect(
+			clipRingToBox(
+				[
+					[2, 2],
+					[6, 2],
+					[6, 6],
+					[2, 6],
+					[2, 2],
+				],
+				box
+			)
+		).toEqual([
+			[2, 2],
+			[6, 2],
+			[6, 6],
+			[2, 6],
+		])
+
+		expect(
+			clipRingToBox(
+				[
+					[20, 20],
+					[25, 20],
+					[25, 25],
+				],
+				box
+			)
+		).toEqual([])
 	})
 })

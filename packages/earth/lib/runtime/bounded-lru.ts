@@ -2,26 +2,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Pure immutable LRU insert helper for React state maps such as Earth's polygon geometry cache.
+ * Bounded LRU map insert helpers for Earth's in-memory caches and React state maps.
  */
+
+/**
+ * Inserts or refreshes `key` at the most-recently-used position in `cache`
+ * and evicts the oldest entries past `maxEntries`.
+ */
+export function setBoundedLRU<K, V>(cache: Map<K, V>, key: K, value: V, maxEntries: number): void {
+	const limit = Math.max(1, Math.floor(maxEntries))
+
+	cache.delete(key)
+	cache.set(key, value)
+
+	while (cache.size > limit) {
+		const oldest = cache.keys().next().value
+
+		if (oldest === undefined) break
+		cache.delete(oldest)
+	}
+}
 
 /**
  * Returns a copy of `prev` with `key` moved to most-recently-used position
  * and oldest entries evicted past `maxEntries`.
  */
 export function putBoundedLRU<K, V>(prev: ReadonlyMap<K, V>, key: K, value: V, maxEntries: number): Map<K, V> {
-	const limit = Math.max(1, Math.floor(maxEntries))
 	const next = new Map(prev)
 
-	next.delete(key)
-	next.set(key, value)
-
-	while (next.size > limit) {
-		const oldest = next.keys().next().value
-
-		if (oldest === undefined) break
-		next.delete(oldest)
-	}
+	setBoundedLRU(next, key, value, maxEntries)
 
 	return next
 }
