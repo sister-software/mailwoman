@@ -6,7 +6,8 @@ import { describe, expect, test } from "vitest"
 
 import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
 import { buildTreeArchetypes, classifyTreeInstance, TREE_ARCHETYPE_COUNT } from "#scene/trees/archetypes"
-import { indexPolygons, scatterForestTreesForTile } from "#scene/trees/forest-scatter"
+import { scatterForestTreesForTile } from "#scene/trees/forest-scatter"
+import { indexPolygons } from "#scene/trees/polygon-mask"
 import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "#scene/trees/road-mask"
 
 describe("treeRenderState", () => {
@@ -23,8 +24,8 @@ describe("treeRenderState", () => {
 	test("thins density and draws only low detail at overview zoom z14.5", () => {
 		const state = treeRenderState(14.5)
 		expect(state.visible).toBe(true)
-		expect(state.density).toBeGreaterThan(0.25)
-		expect(state.density).toBeLessThan(0.5)
+		expect(state.density).toBeGreaterThan(0.55)
+		expect(state.density).toBeLessThan(0.8)
 		expect(state.globalOpacity).toBe(1)
 		expect(state.lowWeight).toBe(1)
 		expect(state.highWeight).toBe(0)
@@ -89,7 +90,49 @@ describe("tree species classification, road masking, and forest scatter", () => 
 		expect(isPointOnRoadCarriageway(mask, -0.1063, 51.52865)).toBe(false)
 	})
 
-	test("scatters deterministic forest trees inside forest polygons while excluding water and roads", () => {
+	test("masks tunnel roads and surface rail while keeping underground subway parks clear", () => {
+		const mask = buildRoadCarriagewayMask(
+			[
+				{
+					geometry: {
+						type: "LineString",
+						coordinates: [
+							[-73.99, 40.72],
+							[-73.98, 40.72],
+						],
+					},
+					properties: { kind: "major_road", kind_detail: "primary", is_tunnel: true },
+				},
+				{
+					geometry: {
+						type: "LineString",
+						coordinates: [
+							[-73.99, 40.73],
+							[-73.98, 40.73],
+						],
+					},
+					properties: { kind: "rail", is_tunnel: true },
+				},
+				{
+					geometry: {
+						type: "LineString",
+						coordinates: [
+							[-73.99, 40.74],
+							[-73.98, 40.74],
+						],
+					},
+					properties: { kind: "rail", is_tunnel: false },
+				},
+			],
+			40.73
+		)
+
+		expect(isPointOnRoadCarriageway(mask, -73.985, 40.72)).toBe(true)
+		expect(isPointOnRoadCarriageway(mask, -73.985, 40.73)).toBe(false)
+		expect(isPointOnRoadCarriageway(mask, -73.985, 40.74)).toBe(true)
+	})
+
+	test("scatters deterministic forest trees inside forest polygons while excluding water, buildings, and roads", () => {
 		// Tile z15/9651/12326 covers Prospect Park (~[-73.9709, 40.6556]..[-73.9600, 40.6639]).
 		const forests = indexPolygons([
 			{
@@ -125,21 +168,41 @@ describe("tree species classification, road masking, and forest scatter", () => 
 			},
 		])
 
+		const buildings = indexPolygons([
+			{
+				geometry: {
+					type: "Polygon",
+					coordinates: [
+						[
+							[-73.969, 40.6605],
+							[-73.9675, 40.6605],
+							[-73.9675, 40.662],
+							[-73.969, 40.662],
+							[-73.969, 40.6605],
+						],
+					],
+				},
+			},
+		])
+
 		const scattered = scatterForestTreesForTile({
 			tx: 9651,
 			ty: 12_326,
 			zoom: 15,
 			forestPolygons: forests,
 			waterPolygons: water,
+			buildingPolygons: buildings,
 			roadMask: buildRoadCarriagewayMask([], 40.66),
 			existingTrees: [],
 		})
 
-		expect(scattered.length).toBeGreaterThan(200)
+		expect(scattered.length).toBeGreaterThan(800)
 
 		for (const tree of scattered) {
 			const insideWater = tree.lon > -73.966 && tree.lon < -73.964 && tree.lat > 40.658 && tree.lat < 40.66
+			const insideBuilding = tree.lon > -73.969 && tree.lon < -73.9675 && tree.lat > 40.6605 && tree.lat < 40.662
 			expect(insideWater).toBe(false)
+			expect(insideBuilding).toBe(false)
 		}
 	})
 })

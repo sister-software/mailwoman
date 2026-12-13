@@ -75,15 +75,18 @@ void main() {
 	float crownM = a_inst_pos_scale.z;
 	float heightM = a_inst_pos_scale.w;
 	bool isTrunk = !isShadow && a_color.a < 0.5;
+	// Inflate thinned overview crowns inversely with sqrt(density) so canopies stay coalesced across mid-zooms.
+	float canopyCrownM = crownM * clamp(inversesqrt(max(u_density, 0.35)), 1.0, 1.38);
 	// Collapse trunks to zero height and radius at flat pitch while lowering canopies intact toward the ground.
 	float trunkRadial = isTrunk ? smoothstep(0.0, 0.15, u_trunk_scale) : 1.0;
 	float canopyZ = max(0.04, a_position.z - 0.28 * (1.0 - u_trunk_scale));
 	float altM = isShadow ? 0.08 : (isTrunk ? a_position.z * heightM * u_trunk_scale : canopyZ * heightM);
 	// Slight deterministic trunk lean keeps dense groves from reading as rigid verticals when pitched.
 	vec2 leanDir = vec2(cos(yaw * 2.3), sin(yaw * 2.3));
+	float horizontalScaleM = isTrunk ? crownM * trunkRadial : canopyCrownM;
 	vec2 worldOffsetM = isShadow
-		? rotatedXY * crownM
-		: rotatedXY * (crownM * trunkRadial) + leanDir * (a_inst_style.w * altM * u_trunk_scale);
+		? rotatedXY * canopyCrownM
+		: rotatedXY * horizontalScaleM + leanDir * (a_inst_style.w * altM * u_trunk_scale);
 	// Tile y increases southward while local tree y points north.
 	vec2 tilePos = a_inst_pos_scale.xy + vec2(worldOffsetM.x, -worldOffsetM.y) * u_units_per_meter;
 

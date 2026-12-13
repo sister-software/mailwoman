@@ -59,7 +59,7 @@ export const NatureLandcoverLayer: LayerSpecification = {
 			GuideMapPalette.glacier,
 			GuideMapPalette.barren,
 		],
-		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 12, 0.6, 15, 0.45],
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 12, 0.62, 15, 0.66],
 	},
 }
 

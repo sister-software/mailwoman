@@ -30,10 +30,15 @@ export const FULL_OPACITY_THRESHOLD = 0.999
 export const TREE_MIN_ZOOM = 13.5
 
 /**
- * Midpoint zoom where canopy density switches from the overview ramp (18%..45%)
- * to the street ramp (45%..100%).
+ * Midpoint zoom where canopy density switches from the overview ramp (42%..72%)
+ * to the street ramp (72%..100%).
  */
 const DENSITY_MID_ZOOM = 14.8
+
+/**
+ * Zoom at which instanced trees reach 100% density.
+ */
+const DENSITY_FULL_ZOOM = 15.6
 
 /**
  * GLSL ES 3.00 snippet defining Interleaved Gradient Noise screen-door discard
@@ -98,12 +103,12 @@ interface TreeRenderState {
 }
 
 /**
- * Computes zoom-driven density, global fade-in opacity, and complementary low/high detail weights.
+ * Computes zoom-driven density, fade-in opacity, and complementary low/high detail weights.
  *
  * - Below z13.5: hidden (ESA WorldCover landcover polygons render canopy cover).
- * - z13.5..14.3: tallest 18%..36% canopy emergents dissolve in via IGN screen-door dithering.
- * - z14.3..16: density ramps smoothly to 100% as understory trees materialize by importance rank.
- * - z15.6..16.4: low-detail crowns (~16 tris) cross-fade into multi-lobe high-detail crowns (~55 tris).
+ * - z13.5..14.8: canopy density ramps from 42% to 72% with zoom-compensated crown width.
+ * - z14.8..15.6: density ramps smoothly to 100% as understory trees materialize by rank.
+ * - z15.6..16.4: low-detail crowns (~16 tris) cross-fade into high-detail crowns (~55 tris).
  */
 export function treeRenderState(zoom: number): TreeRenderState {
 	if (zoom < TREE_MIN_ZOOM) {
@@ -114,8 +119,8 @@ export function treeRenderState(zoom: number): TreeRenderState {
 
 	const density =
 		zoom <= DENSITY_MID_ZOOM
-			? 0.18 + 0.27 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
-			: 0.45 + 0.55 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, 16)
+			? 0.42 + 0.3 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
+			: 0.72 + 0.28 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, DENSITY_FULL_ZOOM)
 
 	const detail = computeDetailCrossfade(zoom, 15.6, 16.4)
 
