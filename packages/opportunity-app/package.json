@@ -40,7 +40,7 @@
 		"@mailwoman/react": "workspace:*",
 		"@mailwoman/route-scenarios": "workspace:*",
 		"@mailwoman/universe": "workspace:*",
-		"maplibre-gl": "^6.21.0",
+		"maplibre-gl": "^6.22.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"react-map-gl": "^8.1.3",

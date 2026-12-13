@@ -2901,83 +2901,83 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/vitest-plugin@npm:^1.11.1":
-  version: 1.11.1
-  resolution: "@cloudflare/vitest-plugin@npm:1.11.1"
+"@cloudflare/vitest-plugin@npm:^1.11.2":
+  version: 1.11.2
+  resolution: "@cloudflare/vitest-plugin@npm:1.11.2"
   dependencies:
     cjs-module-lexer: "npm:1.2.3"
     esbuild: "npm:0.28.2"
-    miniflare: "npm:5.20261207.1"
+    miniflare: "npm:5.20261208.0"
     zod: "npm:4.6.6"
   peerDependencies:
     vitest: ^4.1.0 || ^5.0.0
-  checksum: 10/219113c997ac523f67be121e92861fa930dc985f4cb69276cf6a1f42ed47b8d9ad4bb9ef57801d5827fbc5d09aabe365309b1f8f7ad87d4683967dd2f14f60c1
+  checksum: 10/ec2cc4ceacb02209339d69464490933aed82cd5a971782f7adf25f818e4d9e8c31f833ffe78097a88ef8c85e96b62e2f0cff027fe67ebc993e4f69edc1e3abfd
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-64@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261207.1"
+"@cloudflare/workerd-darwin-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-darwin-64@npm:1.20261208.1"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-darwin-arm64@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261207.1"
+"@cloudflare/workerd-darwin-arm64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-darwin-arm64@npm:1.20261208.1"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-64@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "@cloudflare/workerd-linux-64@npm:1.20261207.1"
+"@cloudflare/workerd-linux-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-linux-64@npm:1.20261208.1"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-linux-arm64@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261207.1"
+"@cloudflare/workerd-linux-arm64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-linux-arm64@npm:1.20261208.1"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@cloudflare/workerd-windows-64@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "@cloudflare/workerd-windows-64@npm:1.20261207.1"
+"@cloudflare/workerd-windows-64@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "@cloudflare/workerd-windows-64@npm:1.20261208.1"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-types@npm:5.20261207.1":
-  version: 5.20261207.1
-  resolution: "@cloudflare/workers-types@npm:5.20261207.1"
-  checksum: 10/a6ea2f3303e0390ccaebd190ab4cf34a0fae793651f534fe14d3558e27353bf2bc4f44e840fd5da78ffeeee1b896e2200792ac608a9beb52dcbc335e5e1807f1
-  languageName: node
-  linkType: hard
-
-"@cloudflare/workers-types@npm:^5.20261208.1":
+"@cloudflare/workers-types@npm:5.20261208.1":
   version: 5.20261208.1
   resolution: "@cloudflare/workers-types@npm:5.20261208.1"
   checksum: 10/94a5921a09ad86680f9006728ca0f605cbc584fee7e739c5e82f0a4fbe986259bda2feea35eb296659d2b2f35d116f7c378cb473bda63741f06854d076a091d6
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-utils@npm:0.63.0":
-  version: 0.63.0
-  resolution: "@cloudflare/workers-utils@npm:0.63.0"
+"@cloudflare/workers-types@npm:^5.20261209.1":
+  version: 5.20261209.1
+  resolution: "@cloudflare/workers-types@npm:5.20261209.1"
+  checksum: 10/afdae302613fea34290d68c017550ec845a51c3c07d23cda56c430edef6d4558449edde6a2c5bd9229a76fdb03ff54d375f9b01020e98efaed2f02fc43aea1e8
+  languageName: node
+  linkType: hard
+
+"@cloudflare/workers-utils@npm:0.64.0":
+  version: 0.64.0
+  resolution: "@cloudflare/workers-utils@npm:0.64.0"
   dependencies:
     "@cspotcode/source-map-support": "npm:0.8.1"
     chalk: "npm:5.3.0"
     dotenv: "npm:16.3.1"
-    undici: "npm:7.30.2"
+    undici: "npm:8.13.1"
   peerDependencies:
     vitest: ^4.1.0 || ^5.0.0
   peerDependenciesMeta:
     vitest:
       optional: true
-  checksum: 10/2961eda0b8d0ca9cdd41a13db3d97781dd1596921ad9f73903d05bb9f66858d5a6b1bb89f71dace99c654cdbe8c23339ba8203399f88ebe019377aa14023f036
+  checksum: 10/9bda0317efe98c0658f22f6f53abb4c44427cb925e3e82d365ce05ee8b4984699586ae1bf41035ddffb41377f1d6a42e0821ad644d6cec7a9ba534d75c6dcb92
   languageName: node
   linkType: hard
 
@@ -4886,16 +4886,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/swagger@npm:^9.9.6":
-  version: 9.9.6
-  resolution: "@fastify/swagger@npm:9.9.6"
+"@fastify/swagger@npm:^9.10.0":
+  version: 9.10.0
+  resolution: "@fastify/swagger@npm:9.10.0"
   dependencies:
     fastify-plugin: "npm:^6.0.0"
     json-schema-resolver: "npm:^3.0.0"
     openapi-types: "npm:^12.1.3"
     rfdc: "npm:^1.3.1"
     yaml: "npm:^2.4.2"
-  checksum: 10/e2f3241c5a15ef7ac084dfa8615a02bebaa9aad7debb47b3d0358b1d9023883cb7c3a7ab28a1eedbb87ef7481daa716f3638a16710813eeff7aff309e44951b9
+  checksum: 10/c9a43a4f9bb0968da7c6ed3b1478c5d91ab203b4a67919a923fa03b18005ed222cc56dfe5bea6682594950872cd0bc9bd87cdd9344b6ccae15f1ea363708b494
   languageName: node
   linkType: hard
 
@@ -6672,7 +6672,7 @@ __metadata:
     "@mailwoman/normalize": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
   languageName: unknown
   linkType: soft
 
@@ -6704,14 +6704,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/api-worker@workspace:packages/api-worker"
   dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261208.1"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     hono: "npm:^4.13.24"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -6742,7 +6742,7 @@ __metadata:
     path-ts: "npm:^2.5.0"
     react: "npm:^19.3.1"
     spliterator: "npm:^11.0.0"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
     zod: "npm:^4.6.7"
   bin:
     astrogeology: ./out/cli.js
@@ -6802,7 +6802,7 @@ __metadata:
   dependencies:
     "@modelcontextprotocol/sdk": "npm:^1.32.2"
     "@playwright/mcp": "npm:0.0.86"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     playwright: "npm:^1.65.2"
     playwright-extra: "npm:4.3.6"
     puppeteer-extra-plugin-stealth: "npm:2.11.2"
@@ -6819,7 +6819,7 @@ __metadata:
     "@protomaps/basemaps": "npm:^5.7.2"
     "@types/d3-scale-chromatic": "npm:^3.1.0"
     d3-scale-chromatic: "npm:^3.1.1"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft
@@ -6917,7 +6917,7 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     adm-zip: "npm:^0.6.1"
     apache-arrow: "npm:^21.2.0"
     dependency-cruiser: "npm:^18.9.1"
@@ -6927,7 +6927,7 @@ __metadata:
     path-ts: "npm:^2.5.0"
     read-excel-file: "npm:^9.3.25"
     spliterator: "npm:^11.0.0"
-    write-excel-file: "npm:^4.1.10"
+    write-excel-file: "npm:^4.1.12"
     yaml: "npm:^2.9.1"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -6975,10 +6975,10 @@ __metadata:
     "@sister.software/docusaurus-theme": "npm:^15.0.0"
     "@sister.software/fonts": "npm:^15.0.0"
     "@sister.software/theme": "npm:^15.0.0"
-    "@storybook/addon-docs": "npm:^11.0.3"
-    "@storybook/react-vite": "npm:^11.0.3"
+    "@storybook/addon-docs": "npm:^11.0.4"
+    "@storybook/react-vite": "npm:^11.0.4"
     "@tanstack/react-table": "npm:9.3.1"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     "@types/react-is": "npm:^19"
@@ -6993,7 +6993,7 @@ __metadata:
     htmlparser2: "npm:^12.0.0"
     js-yaml: "npm:^5.6.0"
     mailwoman: "workspace:*"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.2"
     prism-react-renderer: "npm:^2.4.1"
@@ -7003,7 +7003,7 @@ __metadata:
     react-map-gl: "npm:^8.1.3"
     recharts: "npm:^3.11.3"
     spliterator: "npm:^11.0.0"
-    storybook: "npm:^11.0.3"
+    storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unist: "npm:^0.0.1"
     unist-util-visit: "npm:^5.2.0"
@@ -7061,7 +7061,7 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6.3.1"
     async-init: "npm:^2.0.0"
     mailwoman: "workspace:*"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
@@ -7075,7 +7075,7 @@ __metadata:
     workbox-routing: "npm:^7.4.1"
     workbox-strategies: "npm:^7.4.1"
     workbox-window: "npm:^7.4.1"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -7083,7 +7083,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/engine-worker@workspace:packages/engine-worker"
   dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261208.1"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/gazetteer-worker": "workspace:*"
@@ -7098,7 +7098,7 @@ __metadata:
     mailwoman: "workspace:*"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -7118,7 +7118,7 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@protomaps/basemaps": "npm:^5.7.2"
     "@sister.software/h3": "npm:^1.1.0"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.2"
     spliterator: "npm:^11.0.0"
@@ -7137,7 +7137,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/fastify@workspace:packages/fastify"
   dependencies:
-    "@fastify/swagger": "npm:^9.9.6"
+    "@fastify/swagger": "npm:^9.10.0"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/core": "workspace:^"
     "@mailwoman/neural": "workspace:*"
@@ -7172,7 +7172,7 @@ __metadata:
     read-excel-file: "npm:^9.3.25"
     spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
-    write-excel-file: "npm:^4.1.10"
+    write-excel-file: "npm:^4.1.12"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -7195,8 +7195,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/gazetteer-worker@workspace:packages/gazetteer-worker"
   dependencies:
-    "@cloudflare/vitest-plugin": "npm:^1.11.1"
-    "@cloudflare/workers-types": "npm:^5.20261208.1"
+    "@cloudflare/vitest-plugin": "npm:^1.11.2"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
     "@journeyapps/wa-sqlite": "npm:2.0.11"
     "@mailwoman/ancestrie": "workspace:*"
     "@mailwoman/core": "workspace:*"
@@ -7210,7 +7210,7 @@ __metadata:
     mailwoman: "workspace:*"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -7262,7 +7262,7 @@ __metadata:
     "@mailwoman/record": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/tiger": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     path-ts: "npm:^2.5.0"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -7339,8 +7339,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/license-worker@workspace:packages/license-worker"
   dependencies:
-    "@cloudflare/vitest-plugin": "npm:^1.11.1"
-    "@cloudflare/workers-types": "npm:^5.20261208.1"
+    "@cloudflare/vitest-plugin": "npm:^1.11.2"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
     "@hono/zod-openapi": "npm:^1.6.4"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
@@ -7356,7 +7356,7 @@ __metadata:
     stripe: "npm:^23.3.0"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -7398,7 +7398,7 @@ __metadata:
   resolution: "@mailwoman/match@workspace:packages/match"
   dependencies:
     "@mailwoman/spatial": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     fastest-levenshtein: "npm:^1.0.16"
   languageName: unknown
   linkType: soft
@@ -7430,7 +7430,7 @@ __metadata:
   resolution: "@mailwoman/mtf@workspace:packages/mtf"
   dependencies:
     "@mailwoman/core": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     onnxruntime-node: "npm:^1.31.1"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
@@ -7685,7 +7685,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
@@ -7782,7 +7782,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
@@ -7790,7 +7790,7 @@ __metadata:
     vite-plugin-pwa: "npm:^2.0.0"
     workbox-precaching: "npm:^7.4.1"
     workbox-window: "npm:^7.4.1"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -7810,7 +7810,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/postcode@workspace:packages/postcode"
   dependencies:
-    "@cloudflare/vitest-plugin": "npm:^1.11.1"
+    "@cloudflare/vitest-plugin": "npm:^1.11.2"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
@@ -7820,7 +7820,7 @@ __metadata:
     spliterator: "npm:^11.0.0"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -7836,8 +7836,8 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     "@sister.software/fonts": "npm:^15.0.0"
     "@sister.software/theme": "npm:^15.0.0"
-    "@storybook/addon-docs": "npm:^11.0.3"
-    "@storybook/react-vite": "npm:^11.0.3"
+    "@storybook/addon-docs": "npm:^11.0.4"
+    "@storybook/react-vite": "npm:^11.0.4"
     "@styleframe/core": "npm:^3.8.1"
     "@styleframe/license": "npm:^2.0.2"
     "@styleframe/loader": "npm:^3.0.5"
@@ -7848,13 +7848,13 @@ __metadata:
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
     "@vitest/browser-playwright": "npm:5.1.2"
-    maplibre-gl: "npm:^6.21.0"
+    maplibre-gl: "npm:^6.22.0"
     oxfmt: "npm:0.82.0"
     playwright: "npm:^1.65.2"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
-    storybook: "npm:^11.0.3"
+    storybook: "npm:^11.0.4"
     styleframe: "npm:^3.9.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.2"
@@ -7876,17 +7876,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/recognizer@workspace:packages/recognizer"
   dependencies:
-    "@cloudflare/vitest-plugin": "npm:^1.11.1"
+    "@cloudflare/vitest-plugin": "npm:^1.11.2"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/registry": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     "@vitest/browser-playwright": "npm:5.1.2"
     esbuild: "npm:0.28.2"
     oxfmt: "npm:0.82.0"
     playwright: "npm:^1.65.2"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -7897,7 +7897,7 @@ __metadata:
     "@mailwoman/annotations": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
@@ -7907,7 +7907,7 @@ __metadata:
   resolution: "@mailwoman/registry@workspace:packages/registry"
   dependencies:
     "@mailwoman/core": "workspace:*"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     esbuild: "npm:0.28.2"
     path-ts: "npm:^2.5.0"
   languageName: unknown
@@ -8070,13 +8070,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/tile-worker@workspace:packages/tile-worker"
   dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261208.1"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
     "@mailwoman/api-worker": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/core": "workspace:*"
     hono: "npm:^4.13.24"
     pmtiles: "npm:^4.5.0"
-    wrangler: "npm:^4.172.1"
+    wrangler: "npm:^4.173.0"
   languageName: unknown
   linkType: soft
 
@@ -8151,13 +8151,13 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@modelcontextprotocol/sdk": "npm:^1.32.2"
     "@ocular-d/typos-bin": "npm:^1.53.0"
-    "@oxlint/plugins": "npm:1.96.0"
+    "@oxlint/plugins": "npm:1.97.0"
     "@playwright/test": "npm:^1.65.2"
     "@release-it-plugins/workspaces": "npm:^6.0.0"
     "@sister.software/oxfmt-config": "npm:^15.0.0"
     "@sister.software/oxlint-config": "npm:^15.0.0"
     "@sister.software/tsconfig": "npm:^15.0.0"
-    "@types/node": "npm:^26.6.11"
+    "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.3"
     "@types/regenerate": "npm:^1.4.3"
     "@types/semver": "npm:^7.8.0"
@@ -8173,7 +8173,7 @@ __metadata:
     mailwoman: "workspace:*"
     npm-run-all: "npm:^4.1.5"
     oxfmt: "npm:0.82.0"
-    oxlint: "npm:1.96.0"
+    oxlint: "npm:1.97.0"
     oxlint-tsgolint: "npm:7.0.2009"
     path-ts: "npm:^2.5.0"
     release-it: "npm:^19.2.4"
@@ -9898,143 +9898,143 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxlint/binding-android-arm-eabi@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-android-arm-eabi@npm:1.96.0"
+"@oxlint/binding-android-arm-eabi@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-android-arm-eabi@npm:1.97.0"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-android-arm64@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-android-arm64@npm:1.96.0"
+"@oxlint/binding-android-arm64@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-android-arm64@npm:1.97.0"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-darwin-arm64@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-darwin-arm64@npm:1.96.0"
+"@oxlint/binding-darwin-arm64@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-darwin-arm64@npm:1.97.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-darwin-x64@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-darwin-x64@npm:1.96.0"
+"@oxlint/binding-darwin-x64@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-darwin-x64@npm:1.97.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-freebsd-x64@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-freebsd-x64@npm:1.96.0"
+"@oxlint/binding-freebsd-x64@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-freebsd-x64@npm:1.97.0"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm-gnueabihf@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-arm-gnueabihf@npm:1.96.0"
+"@oxlint/binding-linux-arm-gnueabihf@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-arm-gnueabihf@npm:1.97.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm-musleabihf@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-arm-musleabihf@npm:1.96.0"
+"@oxlint/binding-linux-arm-musleabihf@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-arm-musleabihf@npm:1.97.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm64-gnu@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-arm64-gnu@npm:1.96.0"
+"@oxlint/binding-linux-arm64-gnu@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-arm64-gnu@npm:1.97.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm64-musl@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-arm64-musl@npm:1.96.0"
+"@oxlint/binding-linux-arm64-musl@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-arm64-musl@npm:1.97.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-ppc64-gnu@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-ppc64-gnu@npm:1.96.0"
+"@oxlint/binding-linux-ppc64-gnu@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-ppc64-gnu@npm:1.97.0"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-riscv64-gnu@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-riscv64-gnu@npm:1.96.0"
+"@oxlint/binding-linux-riscv64-gnu@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-riscv64-gnu@npm:1.97.0"
   conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-riscv64-musl@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-riscv64-musl@npm:1.96.0"
+"@oxlint/binding-linux-riscv64-musl@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-riscv64-musl@npm:1.97.0"
   conditions: os=linux & cpu=riscv64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-s390x-gnu@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-s390x-gnu@npm:1.96.0"
+"@oxlint/binding-linux-s390x-gnu@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-s390x-gnu@npm:1.97.0"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-x64-gnu@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-x64-gnu@npm:1.96.0"
+"@oxlint/binding-linux-x64-gnu@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-x64-gnu@npm:1.97.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-x64-musl@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-linux-x64-musl@npm:1.96.0"
+"@oxlint/binding-linux-x64-musl@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-linux-x64-musl@npm:1.97.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-openharmony-arm64@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-openharmony-arm64@npm:1.96.0"
+"@oxlint/binding-openharmony-arm64@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-openharmony-arm64@npm:1.97.0"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-arm64-msvc@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-win32-arm64-msvc@npm:1.96.0"
+"@oxlint/binding-win32-arm64-msvc@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-win32-arm64-msvc@npm:1.97.0"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-ia32-msvc@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-win32-ia32-msvc@npm:1.96.0"
+"@oxlint/binding-win32-ia32-msvc@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-win32-ia32-msvc@npm:1.97.0"
   conditions: os=win32 & cpu=ia32
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-x64-msvc@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/binding-win32-x64-msvc@npm:1.96.0"
+"@oxlint/binding-win32-x64-msvc@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/binding-win32-x64-msvc@npm:1.97.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxlint/plugins@npm:1.96.0":
-  version: 1.96.0
-  resolution: "@oxlint/plugins@npm:1.96.0"
-  checksum: 10/4a762cff70bb7a4b4376c98a44d5683d59d9694c4030c2096d366f5abc2fc0afb292539659006a08f03989652dd92eb51db98cc7f28b4ed8c4b06e0064bfb045
+"@oxlint/plugins@npm:1.97.0":
+  version: 1.97.0
+  resolution: "@oxlint/plugins@npm:1.97.0"
+  checksum: 10/30f439faa3c9148a22b70f10878e7703fc6fc23eae5b6de2e91c182a2345de5ddd6f0fdfd898d03e0da873f9148a816e7c5d0492a85c08a19bb1e86978f5080c
   languageName: node
   linkType: hard
 
@@ -11475,9 +11475,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/addon-docs@npm:^11.0.3":
-  version: 11.0.3
-  resolution: "@storybook/addon-docs@npm:11.0.3"
+"@storybook/addon-docs@npm:^11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/addon-docs@npm:11.0.4"
   dependencies:
     "@mdx-js/react": "npm:^3.0.0"
     "@storybook/icons": "npm:^2.0.2"
@@ -11486,21 +11486,21 @@ __metadata:
     unplugin: "npm:^2.3.5"
   peerDependencies:
     "@types/react": ^18.0.0 || ^19.0.0
-    storybook: ^11.0.3
+    storybook: ^11.0.4
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/f272e077c87e7b22d5c1f3b3eba5a10ed1ba17fe2812787194009654a8af1e93cbfd9fba643943fcd3d86494aa27d62c8ae535e1ae8088f79be201cf0caa231e
+  checksum: 10/f71da1997cdfb52d8a1388de4ba6a0b441bbc5993c1e6e65a428bcb83e6dc343a91d5943584d4532180048eef34440f1bf7ce712231f1ff5cf59254f7ed7ef27
   languageName: node
   linkType: hard
 
-"@storybook/builder-vite@npm:11.0.3":
-  version: 11.0.3
-  resolution: "@storybook/builder-vite@npm:11.0.3"
+"@storybook/builder-vite@npm:11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/builder-vite@npm:11.0.4"
   peerDependencies:
-    storybook: ^11.0.3
+    storybook: ^11.0.4
     vite: ^6.3.0 || ^7.0.0 || ^8.0.0
-  checksum: 10/4ed2e971db23d0237afdc08f031a0943272091b00f6689bf1bf8f206f943029e7acab4cf682d7d926a498c8bf8cd20d6a4f01e8004a84bf8f8a3abc0871a6b10
+  checksum: 10/572c907a64518d4ffd5a3f82530e82aee03e36e7e2029aedc75621511fddb3383c2460c592e8b43e68cb43abc426405d37f3e16060acac9fbe5497136f5e2073
   languageName: node
   linkType: hard
 
@@ -11521,19 +11521,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react-vite@npm:^11.0.3":
-  version: 11.0.3
-  resolution: "@storybook/react-vite@npm:11.0.3"
+"@storybook/react-vite@npm:^11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/react-vite@npm:11.0.4"
   dependencies:
-    "@storybook/builder-vite": "npm:11.0.3"
-    "@storybook/react": "npm:11.0.3"
+    "@storybook/builder-vite": "npm:11.0.4"
+    "@storybook/react": "npm:11.0.4"
   peerDependencies:
     "@joshwooding/vite-plugin-react-docgen-typescript": ^0.7.0
     react: ^18.0.0 || ^19.0.0
     react-docgen: ^8.0.2
     react-docgen-typescript: ^2.2.2
     react-dom: ^18.0.0 || ^19.0.0
-    storybook: ^11.0.3
+    storybook: ^11.0.4
     typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
     vite: ^6.3.0 || ^7.0.0 || ^8.0.0
   peerDependenciesMeta:
@@ -11543,13 +11543,13 @@ __metadata:
       optional: true
     react-docgen-typescript:
       optional: true
-  checksum: 10/c1000056d0cf31ce9506332f1db6f77378155079d426569ec2e63da66c0fba54e83e01eeb7e71fc411cbe32c5fb041c2f29f91894a6aa5f226db16c2f288ec92
+  checksum: 10/794b8ba5a42e082d089a568e8d1dec1a1b81342c1d1061859f97d8bd40381ad7fe4a1414f60c68a5806140062b4578e5f9e17b23c55ac353af10569853772396
   languageName: node
   linkType: hard
 
-"@storybook/react@npm:11.0.3":
-  version: 11.0.3
-  resolution: "@storybook/react@npm:11.0.3"
+"@storybook/react@npm:11.0.4":
+  version: 11.0.4
+  resolution: "@storybook/react@npm:11.0.4"
   peerDependencies:
     "@types/react": ^18.0.0 || ^19.0.0
     "@types/react-dom": ^18.0.0 || ^19.0.0
@@ -11557,7 +11557,7 @@ __metadata:
     react-docgen: ^8.0.2
     react-docgen-typescript: ^2.2.2
     react-dom: ^18.0.0 || ^19.0.0
-    storybook: ^11.0.3
+    storybook: ^11.0.4
     typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
   peerDependenciesMeta:
     "@types/react":
@@ -11568,7 +11568,7 @@ __metadata:
       optional: true
     react-docgen-typescript:
       optional: true
-  checksum: 10/5065b8d87c338eba2c1f78c91de517f30c648845d2fa8e1e4c42c5e50e2bb06c675cdd128efffd9e1305fefe05220e9b579b7ddc9324bb4f907669b29b292beb
+  checksum: 10/60d9d62d3d9e77149db2f5aa7077fb6ac6da8cd111b3f593cff472726075842b9b30c55c4e91cca8c636fae6228bf0e15358ba3f53b3061bb7b70a4a5426305d
   languageName: node
   linkType: hard
 
@@ -13124,12 +13124,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^26.6.11":
-  version: 26.6.11
-  resolution: "@types/node@npm:26.6.11"
+"@types/node@npm:^26.6.12":
+  version: 26.6.12
+  resolution: "@types/node@npm:26.6.12"
   dependencies:
     undici-types: "npm:~8.9.0"
-  checksum: 10/684887f6f6d1fec32605d9707a11614ededc482b270708d7da0aad6ef2a8641d3aad52c060178450373f88d770743cd43f0d43f9d977da6813b020639e800f58
+  checksum: 10/118a36a9f5d69ca8b2d4e7ced7ea3c79d283f6be064da4775235c7bc0917cb44257be1d4e75811da494a7434e52a7c687a0c1513b01ddd4197385e2ce1f40fe2
   languageName: node
   linkType: hard
 
@@ -22901,9 +22901,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"maplibre-gl@npm:^6.21.0":
-  version: 6.21.0
-  resolution: "maplibre-gl@npm:6.21.0"
+"maplibre-gl@npm:^6.22.0":
+  version: 6.22.0
+  resolution: "maplibre-gl@npm:6.22.0"
   dependencies:
     "@mapbox/point-geometry": "npm:^1.1.0"
     "@mapbox/tiny-sdf": "npm:^2.3.0"
@@ -22924,7 +22924,7 @@ __metadata:
     quickselect: "npm:^3.0.0"
     tinyqueue: "npm:^3.0.0"
     zustand: "npm:^5.1.0"
-  checksum: 10/81ff5d890ba8b77a9554ecbad3c0f1db5135f49a7cd58af4d98a518d9e0ec0e42970894da669fa8f140dfe730d655a0d3ece7c9baeb0d2f72f150b780814ec0c
+  checksum: 10/d3442c7640bf0e033cddd3ba9446904c9462f581e81ebfe823036e9a328cdacf923240069108fec6e6dcda3e221e047cd2d5b813c95134035427f9a4985b502a
   languageName: node
   linkType: hard
 
@@ -24011,16 +24011,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"miniflare@npm:5.20261207.1":
-  version: 5.20261207.1
-  resolution: "miniflare@npm:5.20261207.1"
+"miniflare@npm:5.20261208.0":
+  version: 5.20261208.0
+  resolution: "miniflare@npm:5.20261208.0"
   dependencies:
-    "@cloudflare/workers-types": "npm:5.20261207.1"
+    "@cloudflare/workers-types": "npm:5.20261208.1"
     "@cspotcode/source-map-support": "npm:0.8.1"
     "@types/ws": "npm:8.5.10"
     sharp: "npm:0.35.5"
-    undici: "npm:7.30.2"
-    workerd: "npm:1.20261207.1"
+    undici: "npm:8.13.1"
+    workerd: "npm:1.20261208.1"
     ws: "npm:8.23.1"
     youch: "npm:4.1.0-beta.10"
     zod: "npm:4.6.6"
@@ -24029,7 +24029,7 @@ __metadata:
   peerDependenciesMeta:
     kerberos:
       optional: true
-  checksum: 10/b91d89ce9ba5a57572e41c381536713be823c96a8453d7b60002ac0f1ba8dbbe40a1d044ad3c60d9f14b74f7c27f9749b12152747dcb2a0f9b9eaa01a1dbecd3
+  checksum: 10/b9c0b66179fe1b8daaed7832eefbe562e7228d29c9611ba081d56112e36be6fe374cbc7374bfc30961789f2ab10dfd80c5cb8d6b7c97e14ff040c1c68bdcbf4a
   languageName: node
   linkType: hard
 
@@ -25198,29 +25198,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxlint@npm:1.96.0":
-  version: 1.96.0
-  resolution: "oxlint@npm:1.96.0"
+"oxlint@npm:1.97.0":
+  version: 1.97.0
+  resolution: "oxlint@npm:1.97.0"
   dependencies:
-    "@oxlint/binding-android-arm-eabi": "npm:1.96.0"
-    "@oxlint/binding-android-arm64": "npm:1.96.0"
-    "@oxlint/binding-darwin-arm64": "npm:1.96.0"
-    "@oxlint/binding-darwin-x64": "npm:1.96.0"
-    "@oxlint/binding-freebsd-x64": "npm:1.96.0"
-    "@oxlint/binding-linux-arm-gnueabihf": "npm:1.96.0"
-    "@oxlint/binding-linux-arm-musleabihf": "npm:1.96.0"
-    "@oxlint/binding-linux-arm64-gnu": "npm:1.96.0"
-    "@oxlint/binding-linux-arm64-musl": "npm:1.96.0"
-    "@oxlint/binding-linux-ppc64-gnu": "npm:1.96.0"
-    "@oxlint/binding-linux-riscv64-gnu": "npm:1.96.0"
-    "@oxlint/binding-linux-riscv64-musl": "npm:1.96.0"
-    "@oxlint/binding-linux-s390x-gnu": "npm:1.96.0"
-    "@oxlint/binding-linux-x64-gnu": "npm:1.96.0"
-    "@oxlint/binding-linux-x64-musl": "npm:1.96.0"
-    "@oxlint/binding-openharmony-arm64": "npm:1.96.0"
-    "@oxlint/binding-win32-arm64-msvc": "npm:1.96.0"
-    "@oxlint/binding-win32-ia32-msvc": "npm:1.96.0"
-    "@oxlint/binding-win32-x64-msvc": "npm:1.96.0"
+    "@oxlint/binding-android-arm-eabi": "npm:1.97.0"
+    "@oxlint/binding-android-arm64": "npm:1.97.0"
+    "@oxlint/binding-darwin-arm64": "npm:1.97.0"
+    "@oxlint/binding-darwin-x64": "npm:1.97.0"
+    "@oxlint/binding-freebsd-x64": "npm:1.97.0"
+    "@oxlint/binding-linux-arm-gnueabihf": "npm:1.97.0"
+    "@oxlint/binding-linux-arm-musleabihf": "npm:1.97.0"
+    "@oxlint/binding-linux-arm64-gnu": "npm:1.97.0"
+    "@oxlint/binding-linux-arm64-musl": "npm:1.97.0"
+    "@oxlint/binding-linux-ppc64-gnu": "npm:1.97.0"
+    "@oxlint/binding-linux-riscv64-gnu": "npm:1.97.0"
+    "@oxlint/binding-linux-riscv64-musl": "npm:1.97.0"
+    "@oxlint/binding-linux-s390x-gnu": "npm:1.97.0"
+    "@oxlint/binding-linux-x64-gnu": "npm:1.97.0"
+    "@oxlint/binding-linux-x64-musl": "npm:1.97.0"
+    "@oxlint/binding-openharmony-arm64": "npm:1.97.0"
+    "@oxlint/binding-win32-arm64-msvc": "npm:1.97.0"
+    "@oxlint/binding-win32-ia32-msvc": "npm:1.97.0"
+    "@oxlint/binding-win32-x64-msvc": "npm:1.97.0"
   peerDependencies:
     oxlint-tsgolint: ">=7.0.2008"
     vite-plus: "*"
@@ -25270,7 +25270,7 @@ __metadata:
       optional: true
   bin:
     oxlint: bin/oxlint
-  checksum: 10/f902f1e4b183e6fe952cbd756688012c85a795d965de8d3ad5b7478270a980273b36d546ac4e57ef825f8f824373fe8b1a80bd5ebfcab4ce3fcc5d514f5cf52a
+  checksum: 10/772bc48354bb5e2ba4a069b0363f6bf3280f52e0a6687e0dfc594517608092e527a227375b2527bdc8b9d5b1b5cc7f48270bb0992ee3f090d5f34401b3ef4c08
   languageName: node
   linkType: hard
 
@@ -29754,9 +29754,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"storybook@npm:^11.0.3":
-  version: 11.0.3
-  resolution: "storybook@npm:11.0.3"
+"storybook@npm:^11.0.4":
+  version: 11.0.4
+  resolution: "storybook@npm:11.0.4"
   dependencies:
     "@storybook/global": "npm:^5.0.0"
     "@storybook/icons": "npm:^2.0.2"
@@ -29773,7 +29773,7 @@ __metadata:
       optional: true
   bin:
     storybook: ./dist/bin/dispatcher.js
-  checksum: 10/09883b117f604f9cc4ef3b831177279dec14d2260fa94c1e2603d71d4803d021d7063bd55de79351a14daafbf361bcb3117ef3dac8b5f1766527efcfedb1c19b
+  checksum: 10/8d3a1993babdb24967489a2df99b74dc144b47d263ae5c593877764a406c027adfc13bb3492d9156a3cb08d07ec4e2d66330c786aaf782c0265204700ae5b14f
   languageName: node
   linkType: hard
 
@@ -32417,15 +32417,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"workerd@npm:1.20261207.1":
-  version: 1.20261207.1
-  resolution: "workerd@npm:1.20261207.1"
+"workerd@npm:1.20261208.1":
+  version: 1.20261208.1
+  resolution: "workerd@npm:1.20261208.1"
   dependencies:
-    "@cloudflare/workerd-darwin-64": "npm:1.20261207.1"
-    "@cloudflare/workerd-darwin-arm64": "npm:1.20261207.1"
-    "@cloudflare/workerd-linux-64": "npm:1.20261207.1"
-    "@cloudflare/workerd-linux-arm64": "npm:1.20261207.1"
-    "@cloudflare/workerd-windows-64": "npm:1.20261207.1"
+    "@cloudflare/workerd-darwin-64": "npm:1.20261208.1"
+    "@cloudflare/workerd-darwin-arm64": "npm:1.20261208.1"
+    "@cloudflare/workerd-linux-64": "npm:1.20261208.1"
+    "@cloudflare/workerd-linux-arm64": "npm:1.20261208.1"
+    "@cloudflare/workerd-windows-64": "npm:1.20261208.1"
   dependenciesMeta:
     "@cloudflare/workerd-darwin-64":
       optional: true
@@ -32439,29 +32439,29 @@ __metadata:
       optional: true
   bin:
     workerd: bin/workerd
-  checksum: 10/0034c8e9bfc65e7ef45da2e3e48844f6933a4418579629af77e9743f7b9558897a76ba030857e093969009902b180f171b869ad5e852e4f34e9df0f0d53b1e0d
+  checksum: 10/7183f94876923f1088bebb5b81bb0712baab38e4a8476fdbc7b47c42ec2391daaf6e3b9406dcec7909a1c306655d850779b348153a8e11566b30bb95915dc733
   languageName: node
   linkType: hard
 
-"wrangler@npm:^4.172.1":
-  version: 4.172.1
-  resolution: "wrangler@npm:4.172.1"
+"wrangler@npm:^4.173.0":
+  version: 4.173.0
+  resolution: "wrangler@npm:4.173.0"
   dependencies:
     "@cloudflare/kv-asset-handler": "npm:0.5.1"
     "@cloudflare/unenv-preset": "npm:2.16.2"
-    "@cloudflare/workers-types": "npm:5.20261207.1"
-    "@cloudflare/workers-utils": "npm:0.63.0"
+    "@cloudflare/workers-types": "npm:5.20261208.1"
+    "@cloudflare/workers-utils": "npm:0.64.0"
     "@cspotcode/source-map-support": "npm:0.8.1"
     "@types/yargs": "npm:17.0.24"
     cloudflare: "npm:5.2.0"
     devtools-protocol: "npm:0.0.1182435"
     esbuild: "npm:0.28.2"
     fsevents: "npm:2.3.3"
-    miniflare: "npm:5.20261207.1"
+    miniflare: "npm:5.20261208.0"
     path-to-regexp: "npm:6.3.0"
-    undici: "npm:7.30.2"
+    undici: "npm:8.13.1"
     unenv: "npm:2.0.0-rc.24"
-    workerd: "npm:1.20261207.1"
+    workerd: "npm:1.20261208.1"
   dependenciesMeta:
     fsevents:
       optional: true
@@ -32469,7 +32469,7 @@ __metadata:
     cf-wrangler: bin/cf-wrangler.js
     wrangler: bin/wrangler.js
     wrangler2: bin/wrangler.js
-  checksum: 10/855e9ad381ab4f707a083a0e1a009965ff49149a960d1ba1ffe299b50ee9c91ad8e089b25ddc3e68fdd0702a81f334455251a683dcee72dfa911bba717d95941
+  checksum: 10/644ad6cd19797a40e7bb2097e565ebb13431ba1063906423b10f9be4fb0e667bd8d4905d740c19164b7067e6ec7cc6bd4aac2debbbfb1837cebcb35b02198451
   languageName: node
   linkType: hard
 
@@ -32523,13 +32523,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"write-excel-file@npm:^4.1.10":
-  version: 4.1.10
-  resolution: "write-excel-file@npm:4.1.10"
+"write-excel-file@npm:^4.1.12":
+  version: 4.1.12
+  resolution: "write-excel-file@npm:4.1.12"
   dependencies:
     archiver-node: "npm:^8.0.9"
     fflate: "npm:^0.8.4"
-  checksum: 10/6055db2c175b12f1ecd31ea4771205dea0dd86d80aff4c065836eff61ef38d6b6bcaede7f60ae4a065444b6b26e26465eeb5be8d4ece56c8d08e72c4c2f88567
+  checksum: 10/52e00cfbf2f07c8e4a11a3a664b3305c65f545a0bb73af95b5b45d9e7d1d2cc2b70bf925ad03bd0ce6949d9d0ba40fc21bac5a1f16f61a91255bdcde485eafbf
   languageName: node
   linkType: hard
 
