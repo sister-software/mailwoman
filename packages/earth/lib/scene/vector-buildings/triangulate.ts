@@ -8,7 +8,8 @@
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import { hexToLinearRGB, type LinearRGB } from "@mailwoman/cartographer/styles/color"
-import { planarSegmentDistanceSquared } from "@mailwoman/spatial/distance"
+import { clipRingToBox, type PlanarBounds } from "@mailwoman/spatial/geometries/clip"
+import { simplifyPlanarRing } from "@mailwoman/spatial/geometries/simplify"
 
 import { mercatorWorld } from "../mercator-world.ts"
 import {
@@ -43,7 +44,6 @@ const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
 const COORD_EPSILON = 1e-9
 const COLLINEAR_EPSILON = 1e-10
 const MIN_RING_VERTICES = 3
-const MIN_SIMPLIFY_VERTICES = 4
 
 type Point2 = readonly [number, number]
 
@@ -117,116 +117,14 @@ function signedArea2Points(points: readonly Point2[]): number {
 	return sum
 }
 
-function clipPolygonHalfPlane(
-	points: readonly Point2[],
-	inside: (p: Point2) => boolean,
-	intersect: (a: Point2, b: Point2) => Point2
-): Point2[] {
-	if (!points.length) return []
-
-	const output: Point2[] = []
-	let prev = points.at(-1)!
-	let prevInside = inside(prev)
-
-	for (const curr of points) {
-		const currInside = inside(curr)
-
-		if (currInside) {
-			if (!prevInside) {
-				output.push(intersect(prev, curr))
-			}
-
-			output.push(curr)
-		} else if (prevInside) {
-			output.push(intersect(prev, curr))
-		}
-
-		prev = curr
-		prevInside = currInside
-	}
-
-	return output
-}
-
-interface TileClipBounds {
-	readonly minX: number
-	readonly minY: number
-	readonly maxX: number
-	readonly maxY: number
-}
-
-const DEFAULT_TILE_CLIP_BOUNDS: TileClipBounds = {
+const DEFAULT_TILE_CLIP_BOUNDS: PlanarBounds = {
 	minX: 0,
 	minY: 0,
 	maxX: BUILDING_TILE_EXTENT,
 	maxY: BUILDING_TILE_EXTENT,
 }
 
-function clipRingToBounds(points: readonly Point2[], bounds: TileClipBounds): Point2[] {
-	let minX = Infinity
-	let minY = Infinity
-	let maxX = -Infinity
-	let maxY = -Infinity
-
-	for (const [x, y] of points) {
-		minX = Math.min(minX, x)
-		minY = Math.min(minY, y)
-		maxX = Math.max(maxX, x)
-		maxY = Math.max(maxY, y)
-	}
-
-	if (maxX <= bounds.minX || minX >= bounds.maxX || maxY <= bounds.minY || minY >= bounds.maxY) {
-		return []
-	}
-
-	if (minX >= bounds.minX && maxX <= bounds.maxX && minY >= bounds.minY && maxY <= bounds.maxY) {
-		return [...points]
-	}
-
-	let clipped = clipPolygonHalfPlane(
-		points,
-		(p) => p[0] >= bounds.minX,
-		(a, b) => {
-			const t = (bounds.minX - a[0]) / (b[0] - a[0])
-
-			return [bounds.minX, a[1] + t * (b[1] - a[1])]
-		}
-	)
-
-	clipped = clipPolygonHalfPlane(
-		clipped,
-		(p) => p[0] <= bounds.maxX,
-		(a, b) => {
-			const t = (bounds.maxX - a[0]) / (b[0] - a[0])
-
-			return [bounds.maxX, a[1] + t * (b[1] - a[1])]
-		}
-	)
-
-	clipped = clipPolygonHalfPlane(
-		clipped,
-		(p) => p[1] >= bounds.minY,
-		(a, b) => {
-			const t = (bounds.minY - a[1]) / (b[1] - a[1])
-
-			return [a[0] + t * (b[0] - a[0]), bounds.minY]
-		}
-	)
-
-	clipped = clipPolygonHalfPlane(
-		clipped,
-		(p) => p[1] <= bounds.maxY,
-		(a, b) => {
-			const t = (bounds.maxY - a[1]) / (b[1] - a[1])
-
-			return [a[0] + t * (b[0] - a[0]), bounds.maxY]
-		}
-	)
-
-	return clipped
-}
-
-function isTileClipBoundaryEdge(x0: number, y0: number, x1: number, y1: number, bounds: TileClipBounds): boolean {
+function isTileClipBoundaryEdge(x0: number, y0: number, x1: number, y1: number, bounds: PlanarBounds): boolean {
 	return (
 		(Math.abs(x0 - bounds.minX) <= TILE_EDGE_EPSILON && Math.abs(x1 - bounds.minX) <= TILE_EDGE_EPSILON) ||
 		(Math.abs(x0 - bounds.maxX) <= TILE_EDGE_EPSILON && Math.abs(x1 - bounds.maxX) <= TILE_EDGE_EPSILON) ||
@@ -535,61 +433,6 @@ function triangulatePolygon(coords: readonly number[], holeStarts: readonly numb
 }
 
 /**
- * Simplifies a closed 2D ring in tile units using iterative Douglas-Peucker
- * while preserving at least 3 vertices.
- */
-function simplifyClosedRing(points: readonly Point2[], toleranceUnits: number): Point2[] {
-	const n = points.length
-
-	if (n <= MIN_SIMPLIFY_VERTICES || toleranceUnits <= 0) return [...points]
-
-	const tolSq = toleranceUnits * toleranceUnits
-	const keep = new Uint8Array(n)
-	keep[0] = 1
-	const half = Math.floor(n / 2)
-	keep[half] = 1
-
-	const stack: number[] = [0, half, half, n]
-
-	while (stack.length >= 2) {
-		const end = stack.pop()!
-		const start = stack.pop()!
-
-		if (end - start <= 1) continue
-
-		const a = points[start]!
-		const b = points[end % n]!
-		let maxDistSq = -1
-		let maxIdx = -1
-
-		for (let i = start + 1; i < end; i++) {
-			const pt = points[i]!
-			const dSq = planarSegmentDistanceSquared(pt[0], pt[1], a[0], a[1], b[0], b[1])
-
-			if (dSq > maxDistSq) {
-				maxDistSq = dSq
-				maxIdx = i
-			}
-		}
-
-		if (maxIdx >= 0 && maxDistSq > tolSq) {
-			keep[maxIdx] = 1
-			stack.push(start, maxIdx, maxIdx, end)
-		}
-	}
-
-	const out: Point2[] = []
-
-	for (let i = 0; i < n; i++) {
-		if (keep[i]) {
-			out.push(points[i]!)
-		}
-	}
-
-	return out.length >= MIN_RING_VERTICES ? out : [...points]
-}
-
-/**
  * Geometry parameters for extruding one building polygon into interleaved vertex and index arrays.
  */
 interface ExtrudedPolygonInput {
@@ -601,7 +444,7 @@ interface ExtrudedPolygonInput {
 	readonly topM: number
 	readonly wallRGB: readonly [number, number, number]
 	readonly roofRGB: readonly [number, number, number]
-	readonly clipBounds?: TileClipBounds
+	readonly clipBounds?: PlanarBounds
 	readonly groupID?: number
 	/**
 	 * Optional Douglas-Peucker simplification tolerance in tile units for mid-zoom simplification.
@@ -661,8 +504,8 @@ export function appendExtrudedPolygon(mesh: PackedBuildingMesh, input: ExtrudedP
 			rawPoints.push([(mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT])
 		}
 
-		const simplified = simplifyUnits > 0 ? simplifyClosedRing(rawPoints, simplifyUnits) : rawPoints
-		const clipped = clipRingToBounds(simplified, clipBounds)
+		const simplified = simplifyUnits > 0 ? simplifyPlanarRing(rawPoints, simplifyUnits) : rawPoints
+		const clipped = clipRingToBox(simplified, clipBounds)
 
 		if (clipped.length < MIN_RING_VERTICES) {
 			if (r === 0) return

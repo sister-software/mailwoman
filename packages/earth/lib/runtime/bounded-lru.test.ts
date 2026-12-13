@@ -3,10 +3,10 @@
 
 import { describe, expect, test } from "vitest"
 
-import { putBoundedLRU } from "#runtime/bounded-lru"
+import { putBoundedLRU, setBoundedLRU } from "#runtime/bounded-lru"
 
-describe("putBoundedLRU", () => {
-	test("caps map size and evicts the oldest entry first", () => {
+describe("bounded LRU helpers", () => {
+	test("putBoundedLRU returns an updated copy and evicts the oldest entry first", () => {
 		let cache = new Map<number, string>()
 
 		cache = putBoundedLRU(cache, 1, "a", 3)
@@ -20,6 +20,20 @@ describe("putBoundedLRU", () => {
 			[3, "c"],
 			[1, "a2"],
 			[4, "d"],
+		])
+	})
+
+	test("setBoundedLRU mutates a cache in place and evicts past maxEntries", () => {
+		const cache = new Map<string, number>()
+
+		setBoundedLRU(cache, "a", 1, 2)
+		setBoundedLRU(cache, "b", 2, 2)
+		setBoundedLRU(cache, "a", 10, 2)
+		setBoundedLRU(cache, "c", 3, 2)
+
+		expect([...cache.entries()]).toEqual([
+			["a", 10],
+			["c", 3],
 		])
 	})
 })

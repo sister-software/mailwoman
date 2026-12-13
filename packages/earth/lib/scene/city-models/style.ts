@@ -13,6 +13,7 @@
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
 import { ConversionFactor, METRES_PER_DEGREE } from "@mailwoman/spatial/distance"
+import { localENUFrame } from "@mailwoman/spatial/projection/ecef"
 import { BufferAttribute, DoubleSide, GLSL3, Matrix4, Mesh, type Object3D, ShaderMaterial, Vector3 } from "three"
 
 import { IGN_DITHER_GLSL } from "../dither.ts"
@@ -65,28 +66,19 @@ export interface CityFrame {
 	latitude: number
 }
 
-const WGS84_A = 6_378_137
-const WGS84_E2 = 6.69437999014e-3
-
 /**
  * The east-north-up frame at a point on the WGS84 ellipsoid.
  */
 export function cityFrame(longitude: number, latitude: number, height = 0): CityFrame {
-	const lambda = longitude * ConversionFactor.DegreesToRadians
-	const phi = latitude * ConversionFactor.DegreesToRadians
-	const radius = WGS84_A / Math.sqrt(1 - WGS84_E2 * Math.sin(phi) ** 2)
+	const frame = localENUFrame(longitude, latitude, height)
 
 	return {
-		origin: new Vector3(
-			(radius + height) * Math.cos(phi) * Math.cos(lambda),
-			(radius + height) * Math.cos(phi) * Math.sin(lambda),
-			(radius * (1 - WGS84_E2) + height) * Math.sin(phi)
-		),
-		east: new Vector3(-Math.sin(lambda), Math.cos(lambda), 0),
-		north: new Vector3(-Math.sin(phi) * Math.cos(lambda), -Math.sin(phi) * Math.sin(lambda), Math.cos(phi)),
-		up: new Vector3(Math.cos(phi) * Math.cos(lambda), Math.cos(phi) * Math.sin(lambda), Math.sin(phi)),
-		longitude,
-		latitude,
+		origin: new Vector3(...frame.origin),
+		east: new Vector3(...frame.east),
+		north: new Vector3(...frame.north),
+		up: new Vector3(...frame.up),
+		longitude: frame.longitude,
+		latitude: frame.latitude,
 	}
 }
 

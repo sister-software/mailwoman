@@ -8,6 +8,7 @@
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
+import { planarSegmentDistanceSquared } from "#distance"
 import type { ParsedGeometry } from "#geometries/polygon"
 import { polygonAreaM2 } from "#geometries/ring-blob"
 import { roundCoordinate } from "#geometries/rounding"
@@ -22,6 +23,11 @@ type Ring = Position[]
 export type AreaGeometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] }
 
 /**
+ * The fewest distinct vertices a planar polygon ring requires.
+ */
+const MIN_OPEN_RING_VERTICES = 3
+
+/**
  * The fewest positions a closed ring can hold.
  */
 const MIN_RING_POSITIONS = 4
@@ -31,29 +37,27 @@ const MIN_RING_POSITIONS = 4
  */
 const COLLAPSED_RING_POSITIONS = 8
 
-const squaredDistanceToSegment = ([x, y]: Position, [ax, ay]: Position, [bx, by]: Position): number => {
-	const dx = bx - ax
-	const dy = by - ay
-	const length = dx * dx + dy * dy
-	const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length))
-
-	return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2
-}
-
 /**
- * Lists a ring's kept positions, with an explicit stack so a ring of a million
- * positions cannot overflow the call stack.
+ * Marks kept vertices of an open closed-loop vertex list using iterative Douglas-Peucker,
+ * with an explicit stack so a ring of a million positions cannot overflow the call stack.
  */
-function simplifyRing(ring: Ring, tolerance: number): Ring {
-	const keep = new Uint8Array(ring.length)
-	const last = ring.length - 1
+function markKeptRingVertices(
+	ring: ReadonlyArray<readonly [number, number, ...number[]]>,
+	openCount: number,
+	tolerance: number
+): Uint8Array {
+	const keep = new Uint8Array(openCount)
+	const origin = ring[0]!
 
-	// A closed ring's end points coincide, so the farthest position from the start also anchors the split.
+	// A closed ring's end points coincide, so the farthest position from the start anchors the split.
 	let anchor = 0
 	let farthest = -1
 
-	for (let i = 1; i < last; i++) {
-		const distance = squaredDistanceToSegment(ring[i]!, ring[0]!, ring[0]!)
+	for (let i = 1; i < openCount; i++) {
+		const pt = ring[i]!
+		const dx = pt[0] - origin[0]
+		const dy = pt[1] - origin[1]
+		const distance = dx * dx + dy * dy
 
 		if (distance > farthest) {
 			farthest = distance
@@ -61,22 +65,26 @@ function simplifyRing(ring: Ring, tolerance: number): Ring {
 		}
 	}
 
-	keep[0] = keep[last] = keep[anchor] = 1
+	keep[0] = 1
+	keep[anchor] = 1
 
-	const stack: Array<[number, number]> = [
-		[0, anchor],
-		[anchor, last],
-	]
-
+	const stack: number[] = [0, anchor, anchor, openCount]
 	const squaredTolerance = tolerance * tolerance
 
-	while (stack.length) {
-		const [start, end] = stack.pop()!
+	while (stack.length >= 2) {
+		const end = stack.pop()!
+		const start = stack.pop()!
+
+		if (end - start <= 1) continue
+
+		const a = ring[start]!
+		const b = ring[end % openCount]!
 		let worst = -1
 		let worstDistance = squaredTolerance
 
 		for (let i = start + 1; i < end; i++) {
-			const distance = squaredDistanceToSegment(ring[i]!, ring[start]!, ring[end]!)
+			const pt = ring[i]!
+			const distance = planarSegmentDistanceSquared(pt[0], pt[1], a[0], a[1], b[0], b[1])
 
 			if (distance > worstDistance) {
 				worst = i
@@ -86,11 +94,56 @@ function simplifyRing(ring: Ring, tolerance: number): Ring {
 
 		if (worst !== -1) {
 			keep[worst] = 1
-			stack.push([start, worst], [worst, end])
+			stack.push(start, worst, worst, end)
 		}
 	}
 
-	return ring.filter((_, i) => keep[i] === 1)
+	return keep
+}
+
+/**
+ * Simplifies an open 2D vertex list representing a closed polygon ring with iterative Douglas-Peucker,
+ * returning the original vertices when simplification would collapse the ring below three vertices.
+ *
+ * @public
+ */
+export function simplifyPlanarRing(
+	points: ReadonlyArray<readonly [number, number]>,
+	tolerance: number
+): Array<readonly [number, number]> {
+	const count = points.length
+
+	if (count <= MIN_RING_POSITIONS || tolerance <= 0) return [...points]
+
+	const keep = markKeptRingVertices(points, count, tolerance)
+	const kept: Array<readonly [number, number]> = []
+
+	for (let i = 0; i < count; i++) {
+		if (keep[i] === 1) {
+			kept.push(points[i]!)
+		}
+	}
+
+	return kept.length >= MIN_OPEN_RING_VERTICES ? kept : [...points]
+}
+
+/**
+ * Lists a closed GeoJSON ring's kept positions.
+ */
+function simplifyRing(ring: Ring, tolerance: number): Ring {
+	const openCount = ring.length - 1
+	const keep = markKeptRingVertices(ring, openCount, tolerance)
+	const kept: Ring = []
+
+	for (let i = 0; i < openCount; i++) {
+		if (keep[i] === 1) {
+			kept.push(ring[i]!)
+		}
+	}
+
+	kept.push(ring[openCount]!)
+
+	return kept
 }
 
 /**
