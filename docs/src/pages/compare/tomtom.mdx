@@ -20,9 +20,9 @@ Teams evaluate Mailwoman when they need to store geocoded coordinates in their o
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Where queries run**  | Local inside your Node.js service, browser tab (WebAssembly), CLI, or Cloudflare Worker.                         | TomTom's managed cloud endpoints.                                                                                                 |
 | **Price model**        | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license with zero per-request charges. | Free monthly allowance, then pay-as-you-go per 1,000 requests (~`$2.50/1K` range on Search/Places tiers) or enterprise contracts. |
-| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                   | Permanent storage and building derivative databases are prohibited; caching is limited to HTTP response header durations.         |
-| **Rate limits**        | Bounded only by your own compute; scale horizontally with read-only SQLite files.                                | Self-serve plans enforce QPS limits (commonly `5` QPS on entry tiers), requiring enterprise upgrades for higher throughput.       |
-| **Standalone parsing** | Included. Neural sequence labeler extracts structured components and spans in Node.js or browsers with no index. | Not offered separately; parsing happens inside remote Search/Autocomplete calls.                                                  |
+| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                   | Permanent storage and building derivative databases are prohibited. Cache retention is limited to HTTP response header durations. |
+| **Rate limits**        | Bounded only by your own compute. Scale horizontally with read-only SQLite files.                                | Self-serve plans enforce QPS limits (commonly `5` QPS on entry tiers), requiring enterprise upgrades for higher throughput.       |
+| **Standalone parsing** | Included. Neural sequence labeler extracts structured components and spans in Node.js or browsers with no index. | Not offered separately. TomTom parses text inside remote Search/Autocomplete calls.                                               |
 | **Autocomplete**       | Deterministic multi-layer router over `.anct` tries, places, postcodes, streets, intersections, addresses, POIs. | Dedicated entity-aware Autocomplete API designed to feed subsequent Search API requests.                                          |
 | **Basemap display**    | Open—use MapLibre, Leaflet, Protomaps, or headless pipelines.                                                    | Generally permits third-party basemaps alongside TomTom Search results under TomTom's terms.                                      |
 
@@ -32,7 +32,7 @@ Teams evaluate Mailwoman when they need to store geocoded coordinates in their o
 
 ### 1. Store and reuse geocoded coordinates permanently
 
-TomTom's terms prohibit warehousing coordinates from Search or Geocoding calls into your own database; temporary caching must expire with the HTTP response headers. That turns static address tables—warehouses, real-estate listings, customer directories—into recurring API bills. Mailwoman runs on open national registers and optional OSM SQLite bundles so you can persist coordinates permanently and re-index your own databases freely.
+TomTom's terms prohibit warehousing coordinates from Search or Geocoding calls into your own database. Temporary caching must expire with the HTTP response headers. That turns static address tables—warehouses, real-estate listings, customer directories—into recurring API bills. Mailwoman runs on open national registers and optional OSM SQLite bundles so you can persist coordinates permanently and re-index your own databases freely.
 
 ### 2. No two-step autocomplete-plus-search billing surprises
 

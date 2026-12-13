@@ -20,11 +20,11 @@ The difference is architectural. OpenCage is a hosted HTTP service metered by da
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Where queries run**  | Local in Node.js, browser WebAssembly, CLI, or your own server. Zero third-party data transfer.                         | Hosted HTTP API (`api.opencagedata.com`) and domain-keyed Geosearch frontend (`oc_gs_*`).                   |
 | **Price model**        | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license at any volume.                        | Free trial (`2,500` req/day), tiered monthly plans based on daily averages, or one-time bulk packages.      |
-| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                          | Permanent storage and caching permitted forever; open data attribution required on public display.          |
+| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                          | Permanent storage and caching permitted forever. Open data attribution required on public display.          |
 | **Data sources**       | Permissive national registers (US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT, TW, and more) plus optional OSM.  | Open-data aggregation centered on OpenStreetMap, Nominatim, and open gazetteers (ODbL attribution applies). |
-| **Standalone parsing** | Included. Neural sequence labeler returns component spans and normalized offsets without a geographic lookup.           | Not offered as a standalone local parser; address components are returned from hosted geocoding responses.  |
+| **Standalone parsing** | Included. Neural sequence labeler returns component spans and normalized offsets without a geographic lookup.           | Not offered as a standalone local parser. Address components are returned from hosted geocoding responses.  |
 | **Autocomplete**       | Built-in multi-layer autocomplete (`@mailwoman/react`, `.anct` tries, places, postcodes, streets, intersections, POIs). | Geosearch JS plugin built on Algolia Autocomplete backed by OpenCage's hosted search API.                   |
-| **Custom local data**  | Ingest proprietary CSV/SQLite BYOD registers and regional overrides directly alongside open bundles.                    | Hosted dataset only; cannot query private internal address tables.                                          |
+| **Custom local data**  | Ingest proprietary CSV/SQLite BYOD registers and regional overrides directly alongside open bundles.                    | Hosted dataset only. Cannot query private internal address tables.                                          |
 
 </div>
 
@@ -36,7 +36,7 @@ OpenCage emphasizes privacy and doesn't sell customer data, yet every forward ge
 
 ### 2. Permissive national registers without mandatory ODbL
 
-OpenCage's results derive heavily from OpenStreetMap, which means public display carries OpenStreetMap attribution and downstream derivatives must navigate ODbL boundaries. Mailwoman ships a strict permissive mode (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`) that excludes OpenStreetMap entirely while still reaching `96.40%` `≤ 1 km` across `26` national-register countries (`n = 9,065`)—and lets you opt into the `+OSM` SQLite overlay whenever you want it.
+OpenCage's results derive heavily from OpenStreetMap. Public display therefore requires OpenStreetMap attribution, and downstream derivatives must navigate ODbL boundaries. Mailwoman ships a strict permissive mode (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`) that excludes OpenStreetMap entirely while still reaching `96.40%` `≤ 1 km` across `26` national-register countries (`n = 9,065`)—and lets you opt into the `+OSM` SQLite overlay whenever you want it.
 
 ### 3. Parse, validate, and deduplicate without spending API calls
 

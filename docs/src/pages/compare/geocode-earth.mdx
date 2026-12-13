@@ -16,15 +16,15 @@ Because Geocode Earth runs Pelias under the hood, teams compare it with Mailwoma
 
 <div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs Geocode Earth comparison" tabIndex="0">
 
-| Dimension               | Mailwoman                                                                                                               | Geocode Earth                                                                                                                                                 |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Deployment**          | Self-hosted in Node.js, browser WebAssembly, CLI, or Cloudflare Workers. Zero external API dependency.                  | Managed SaaS API operated by the Pelias maintainers.                                                                                                          |
-| **Price model**         | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license with no request caps.                 | Flat monthly request plans (Lite `$100/mo` for 150K req, Basic `$200/mo` for 400K req, Advanced `$500/mo` for 2M req, plus custom high-volume plans).         |
-| **Throughput ceilings** | Bounded only by your own hardware (`15.92 qps` single-process sequential, horizontally scalable with read-only SQLite). | Plan rate limits (`10` to `20` requests/second on standard plans).                                                                                            |
-| **Result storage**      | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                          | Permanent storage permitted under open data attribution; no basemap lock-in.                                                                                  |
-| **Address parser**      | Standalone neural sequence labeler (Node.js native addon + browser/edge WASM) with calibrated abstention.               | Pelias query parser (`libpostal` + rule-based analyzer inside the hosted service); no standalone browser parser.                                              |
-| **Data licensing**      | Permissive national registers with optional OpenStreetMap (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike` supported).       | Combines Who's On First, OpenAddresses, GeoNames, and OpenStreetMap (ODbL applies to OSM-derived results).                                                    |
-| **Measured accuracy**   | `95.58%` Tier A1 `≤ 1 km` (`+OSM`), `96.33%` with unknown venues, `92.50%` non-address abstention (`v12.5.0`).          | Hosted service wasn't measured directly; underlying full-planet Pelias scored `70.58%` Tier A1 `≤ 1 km`, `60.67%` on unknown venues, and `33.75%` abstention. |
+| Dimension               | Mailwoman                                                                                                               | Geocode Earth                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Deployment**          | Self-hosted in Node.js, browser WebAssembly, CLI, or Cloudflare Workers. Zero external API dependency.                  | Managed SaaS API operated by the Pelias maintainers.                                                                                                  |
+| **Price model**         | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license with no request caps.                 | Flat monthly request plans (Lite `$100/mo` for 150K req, Basic `$200/mo` for 400K req, Advanced `$500/mo` for 2M req, plus custom high-volume plans). |
+| **Throughput ceilings** | Bounded only by your own hardware (`15.92 qps` single-process sequential, horizontally scalable with read-only SQLite). | Plan rate limits (`10` to `20` requests/second on standard plans).                                                                                    |
+| **Result storage**      | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                          | Permanent storage permitted under open data attribution. No basemap lock-in.                                                                          |
+| **Address parser**      | Standalone neural sequence labeler (Node.js native addon + browser/edge WASM) with calibrated abstention.               | Pelias query parser (`libpostal` + rule-based analyzer inside the hosted service). No standalone browser parser.                                      |
+| **Data licensing**      | Permissive national registers with optional OpenStreetMap (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike` supported).       | Combines Who's On First, OpenAddresses, GeoNames, and OpenStreetMap (ODbL applies to OSM-derived results).                                            |
+| **Measured accuracy**   | `95.58%` Tier A1 `≤ 1 km` (`+OSM`), `96.33%` with unknown venues, `92.50%` non-address abstention (`v12.5.0`).          | Hosted service wasn't measured directly. Full-planet Pelias scored `70.58%` Tier A1 `≤ 1 km`, `60.67%` on unknown venues, and `33.75%` abstention.    |
 
 </div>
 
@@ -32,7 +32,7 @@ Because Geocode Earth runs Pelias under the hood, teams compare it with Mailwoma
 
 ### 1. Own the neural parser and its model updates
 
-Geocode Earth abstracts away the operational burden of running Elasticsearch for Pelias, which is valuable when you want an instant open-data API. However, when a specific address format fails—an unknown business name prefixed to a street, a CJK hierarchy like Japan or Taiwan, or a non-address string that shouldn't return a coordinate—you depend on the hosted Pelias pipeline. Mailwoman's neural sequence labeler handles noisy venues (`96.33%` vs `60.67%` for full-planet Pelias at `≤ 1 km`), abstains on non-addresses (`92.50%` vs `33.75%`), and resolves Japan (`95.11%` vs `10.43%`) and Taiwan (`95.00%` vs `26.75%`) out of the box.
+Geocode Earth abstracts away the operational burden of running Elasticsearch for Pelias. That convenience helps when you want an instant open-data API. However, when a specific address format fails—an unknown business name prefixed to a street, a CJK hierarchy like Japan or Taiwan, or a non-address string that shouldn't return a coordinate—you depend on the hosted Pelias pipeline. Mailwoman's neural sequence labeler handles noisy venues (`96.33%` vs `60.67%` for full-planet Pelias at `≤ 1 km`), abstains on non-addresses (`92.50%` vs `33.75%`), and resolves Japan (`95.11%` vs `10.43%`) and Taiwan (`95.00%` vs `26.75%`) out of the box.
 
 ### 2. No monthly quota tiers or rate-limit ceilings
 
@@ -53,7 +53,7 @@ Mailwoman parses, normalizes, and formats addresses inside the browser with zero
 
 ## Inspect the full-planet Pelias comparison
 
-Geocode Earth's hosted endpoint wasn't benchmarked directly; our [December 2026 comparison](/evidence/comparisons) evaluated a full-planet six-container Pelias stack (`763.7M` documents) built from the same upstream importers across `32,000` hintless queries in `249` countries.
+Geocode Earth's hosted endpoint wasn't benchmarked directly. Our [December 2026 comparison](/evidence/comparisons) evaluated a full-planet six-container Pelias stack (`763.7M` documents) built from the same upstream importers across `32,000` hintless queries in `249` countries.
 
 - [Read the full Mailwoman vs Pelias and libpostal comparison](/compare/pelias-and-libpostal)
 - [Explore the 32,000-query benchmark tables](/evidence/comparisons)
