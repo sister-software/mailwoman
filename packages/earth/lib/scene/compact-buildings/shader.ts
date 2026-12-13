@@ -78,7 +78,7 @@ out vec3 v_color;
 out vec3 v_base_color;
 out vec2 v_wall;
 out vec3 v_world_m;
-out float v_shade;
+out vec3 v_light;
 flat out float v_floor_height;
 flat out float v_wall_height;
 flat out float v_run_length;
@@ -101,10 +101,13 @@ void main() {
 	vec2 along = a_edge.zw - a_edge.xy;
 	float meters = length(along) * u_unit_meters;
 	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6));
-	// Light from the north-west plus gentle ground-level ambient darkening.
-	float sun = 0.72 + 0.28 * abs(dot(normal, normalize(vec2(-0.6, -0.8))));
-	float groundAO = mix(0.88, 1.0, smoothstep(0.0, 24.0, altM));
-	v_shade = sun * groundAO;
+	// High-key hemispheric daylight: warm sunlit key, cool lavender-blue sky shadow,
+	// gentle warm street bounce vs sky reflection, and a tight curb contact shadow.
+	float sunDot = abs(dot(normal, normalize(vec2(-0.6, -0.8))));
+	vec3 keyLight = mix(vec3(0.85, 0.875, 0.935), vec3(1.01, 1.00, 0.985), sunDot);
+	vec3 bounce = mix(vec3(1.01, 0.995, 0.975), vec3(0.985, 0.995, 1.015), smoothstep(0.0, 40.0, altM));
+	vec3 contactAO = mix(vec3(0.91, 0.92, 0.945), vec3(1.0), smoothstep(0.0, 3.5, altM));
+	v_light = keyLight * bounce * contactAO;
 	// Along the wall run rather than the edge, so a vertex part way along a facade does not break its bays.
 	v_wall = vec2(a_run.y * 0.1 + a_corner.x * meters, a_corner.y * max(0.0, top - base));
 	v_run_length = a_run.x * 0.1;
@@ -228,7 +231,7 @@ vec3 computeWallColor() {
 	float average = hasWindows && !party ? float(bayWindowWidth) / float(bayWindowWidth + bayPier) * 0.6 : 0.0;
 	float window = mix(average, glassAmount, detail);
 
-	vec3 wall = v_color;
+	vec3 wall = mix(v_base_color, v_color, u_material_mix);
 	// Trim: a band at each floor line when the style draws accent lines, and a cornice along the top of a wall with a
 	// parapet or an accent roof line.
 	float trim = 0.0;
@@ -236,10 +239,15 @@ vec3 computeWallColor() {
 	if (floorLines && !groundStorey && row == 0) trim = 1.0;
 	if ((parapet || roofLine) && v_wall.y > v_wall_height - 0.6) trim = 1.0;
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
-	wall = mix(wall, v_trim.rgb, trim * detail);
-	vec3 glass = resolved ? v_glass : vec3(0.62);
-	vec3 textured = mix(wall, glass, window);
-	return mix(v_base_color, textured, u_texture_mix) * v_shade;
+	wall = mix(wall, v_trim.rgb, trim * detail * u_window_mix);
+	vec3 glass = resolved ? v_glass : vec3(0.635, 0.678, 0.722);
+	float windowWeight = mix(average * 0.45, glassAmount, detail) * u_window_mix;
+	vec3 surface = mix(wall, glass, windowWeight);
+	vec3 lit = min(surface * v_light, vec3(1.0));
+	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
+	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
+	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	return mix(lit, vec3(0.935, 0.932, 0.922), atmo);
 }`
 
 const WALL_FRAGMENT_SHADER = `#version 300 es
@@ -248,12 +256,13 @@ uniform vec3 u_camera_m;
 uniform float u_pitch_expand;
 uniform float u_opacity;
 uniform float u_horizon_dist_m;
-uniform float u_texture_mix;
+uniform float u_material_mix;
+uniform float u_window_mix;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
-in float v_shade;
+in vec3 v_light;
 flat in float v_floor_height;
 flat in float v_wall_height;
 flat in float v_run_length;
@@ -283,12 +292,15 @@ void main() {
 // Discard-free wall shader so Vulkan/Metal/D3D hardware Early-Z depth rejection stays active on solid foreground tiles.
 const WALL_OPAQUE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
-uniform float u_texture_mix;
+uniform vec3 u_camera_m;
+uniform float u_horizon_dist_m;
+uniform float u_material_mix;
+uniform float u_window_mix;
 in vec3 v_color;
 in vec3 v_base_color;
 in vec2 v_wall;
 in vec3 v_world_m;
-in float v_shade;
+in vec3 v_light;
 flat in float v_floor_height;
 flat in float v_wall_height;
 flat in float v_run_length;
@@ -311,7 +323,7 @@ in float a_z_bias;
 in vec4 a_color;
 in vec4 a_base_color;
 uniform float u_unit_meters;
-uniform float u_texture_mix;
+uniform float u_material_mix;
 out vec3 v_color;
 out vec3 v_world_m;
 
@@ -321,9 +333,12 @@ void main() {
 	float altM = accordionAltitude(baseAltM) + a_z_bias * 0.001;
 	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(a_position, altM);
 	// Flat top-down views and texture-off mode show the warm commercial/district building color on rooftops.
-	float roofTexWeight = u_texture_mix * smoothstep(0.0, 0.25, u_pitch_expand);
-	vec3 flatRoof = min(a_base_color.rgb * 1.02, vec3(1.0));
-	vec3 texturedRoof = a_color.rgb * a_color.a;
+	float pitchWeight = smoothstep(0.0, 0.25, u_pitch_expand);
+	float roofTexWeight = u_material_mix * pitchWeight;
+	vec3 gentleFlatLight = mix(vec3(1.02), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
+	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
+	vec3 roofLight = mix(vec3(0.83, 0.86, 0.935), vec3(1.01, 1.00, 0.985), a_color.a);
+	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));
 	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
 }`
@@ -342,25 +357,33 @@ ${IGN_DITHER_GLSL}
 void main() {
 	vec3 delta = v_world_m - u_camera_m;
 	float camDistM = length(delta);
+	float horizDistM = length(delta.xy);
 	float lensWeight = smoothstep(0.0, 0.22, u_pitch_expand);
 	float camFade = mix(1.0, smoothstep(4.0, 14.0, camDistM), lensWeight);
 	float horizonFade = 1.0;
 	if (u_horizon_dist_m > 1.0) {
-		horizonFade = smoothstep(u_horizon_dist_m, u_horizon_dist_m * ${HORIZON_FADE_START_RATIO}, length(delta.xy));
+		horizonFade = smoothstep(u_horizon_dist_m, u_horizon_dist_m * ${HORIZON_FADE_START_RATIO}, horizDistM);
 	}
 	screenDoorDiscard(u_opacity * camFade * horizonFade);
-	fragColor = vec4(v_color, 1.0);
+	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
+	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
 // Discard-free roof shader for solid foreground tiles.
 const ROOF_OPAQUE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
+uniform vec3 u_camera_m;
+uniform float u_horizon_dist_m;
 in vec3 v_color;
 in vec3 v_world_m;
 out vec4 fragColor;
 
 void main() {
-	fragColor = vec4(v_color, 1.0);
+	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
+	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
+	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
 const SHARED_UNIFORMS = [
@@ -368,7 +391,8 @@ const SHARED_UNIFORMS = [
 	"u_height_scale",
 	"u_pitch_expand",
 	"u_opacity",
-	"u_texture_mix",
+	"u_material_mix",
+	"u_window_mix",
 	"u_camera_m",
 	"u_horizon_dist_m",
 	"u_hidden",
