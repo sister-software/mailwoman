@@ -10,7 +10,10 @@ use crate::format::{
 use crate::math::{dynamic_quantize_centered_i16, gelu_inplace, layer_norm_rows, softmax_inplace};
 use crate::output_mask;
 use crate::scratch::Scratchpad;
-use crate::simd::{axpy_f32, dot_f32, dot_i16_i8, linear_qint8_prequant, vec_mat_qint8_prequant};
+use crate::simd::{
+    add_inplace_f32, axpy_f32, dot_f32, dot_i16_i8, dot_i16_i8_x4, linear_qint8_prequant,
+    vec_mat_qint8_prequant,
+};
 
 /// Index helper matching ONNX `Gather` negative-index wraparound (`-1` selects the last row).
 #[inline]
@@ -32,10 +35,7 @@ fn masked_mean_pool(src: &[f32], attn_mask: &[u8], seq_len: usize, dim: usize, d
     for t in 0..seq_len {
         if attn_mask[t] != 0 {
             count += 1.0;
-            let row = &src[t * dim..(t + 1) * dim];
-            for j in 0..dim {
-                dst[j] += row[j];
-            }
+            add_inplace_f32(&mut dst[..dim], &src[t * dim..(t + 1) * dim]);
         }
     }
     let denom = count.max(1.0);
@@ -90,14 +90,48 @@ fn run_byte_stem(model: &ParsedModel, buf: &[u8], scratch: &mut Scratchpad, seq_
 
             // Evaluate conv only at non-padding byte positions because padding positions
             // are unconditionally masked to `-1e4` before max pooling.
+            let ke = k * e;
             for (p, &raw_byte) in unit_bytes.iter().enumerate() {
                 if raw_byte == pad_id {
                     continue;
                 }
                 let p_isize = p as isize;
-                for o in 0..out_ch {
+                let mut o = 0usize;
+                while o + 4 <= out_ch {
+                    let mut acc = [0i32; 4];
+                    let o0 = o * ke;
+                    let o1 = (o + 1) * ke;
+                    let o2 = (o + 2) * ke;
+                    let o3 = (o + 3) * ke;
+                    for dk in 0..k {
+                        let src_p = p_isize + dk as isize - half;
+                        if src_p >= 0 && (src_p as usize) < w {
+                            let sp = src_p as usize;
+                            let dk_off = dk * e;
+                            let [d0, d1, d2, d3] = dot_i16_i8_x4(
+                                &scratch.byte_emb_i16[sp * e..(sp + 1) * e],
+                                &conv_w[o0 + dk_off..o0 + dk_off + e],
+                                &conv_w[o1 + dk_off..o1 + dk_off + e],
+                                &conv_w[o2 + dk_off..o2 + dk_off + e],
+                                &conv_w[o3 + dk_off..o3 + dk_off + e],
+                            );
+                            acc[0] += d0;
+                            acc[1] += d1;
+                            acc[2] += d2;
+                            acc[3] += d3;
+                        }
+                    }
+                    for j in 0..4 {
+                        let val = ((acc[j] as f32) * combined_scale + conv_b[o + j]).max(0.0);
+                        if val > out_slice[o + j] {
+                            out_slice[o + j] = val;
+                        }
+                    }
+                    o += 4;
+                }
+                while o < out_ch {
                     let mut acc = 0i32;
-                    let o_base = o * k * e;
+                    let o_base = o * ke;
                     for dk in 0..k {
                         let src_p = p_isize + dk as isize - half;
                         if src_p >= 0 && (src_p as usize) < w {
@@ -112,6 +146,7 @@ fn run_byte_stem(model: &ParsedModel, buf: &[u8], scratch: &mut Scratchpad, seq_
                     if val > out_slice[o] {
                         out_slice[o] = val;
                     }
+                    o += 1;
                 }
             }
 
@@ -152,6 +187,15 @@ fn inject_channels(
         let Some(ch) = &model.channels[c] else {
             continue;
         };
+        let mut active_count = 0usize;
+        for &conf in &scratch.channel_confidence[c][..seq_len] {
+            if conf != 0.0 {
+                active_count += 1;
+            }
+        }
+        if active_count == 0 {
+            continue;
+        }
         let dim = model.config.channel_dims[c];
         let total = seq_len * dim;
 
@@ -169,6 +213,22 @@ fn inject_channels(
             dynamic_quantize_centered_i16(&scratch.channel_features[c][..total], &mut scratch.q_i16)
         };
 
+        // Compact active rows in place so `linear_qint8_prequant` skips zero-confidence tokens
+        // while keeping the exact full-sequence quantization scale.
+        if active_count < seq_len {
+            let mut dst_row = 0usize;
+            for t in 0..seq_len {
+                if scratch.channel_confidence[c][t] != 0.0 {
+                    if dst_row != t {
+                        scratch
+                            .q_i16
+                            .copy_within(t * dim..(t + 1) * dim, dst_row * dim);
+                    }
+                    dst_row += 1;
+                }
+            }
+        }
+
         let proj_w = slice_i8(buf, &ch.proj_w);
         let proj_b = slice_f32(buf, &ch.proj_b);
         let cue = slice_f32(buf, &ch.cue);
@@ -177,22 +237,24 @@ fn inject_channels(
             proj_w,
             proj_b,
             x_scale * ch.proj_w.scale,
-            seq_len,
+            active_count,
             dim,
             h_dim,
             &mut scratch.aux_buf,
         );
 
         let confs = &scratch.channel_confidence[c][..seq_len];
+        let mut active_idx = 0usize;
         for (t, &conf) in confs.iter().enumerate() {
             if conf == 0.0 {
                 continue;
             }
             let h_row = &mut scratch.h[t * h_dim..(t + 1) * h_dim];
-            let p_row = &scratch.aux_buf[t * h_dim..(t + 1) * h_dim];
+            let p_row = &scratch.aux_buf[active_idx * h_dim..(active_idx + 1) * h_dim];
             for j in 0..h_dim {
                 h_row[j] += conf * (p_row[j] + cue[j]);
             }
+            active_idx += 1;
         }
     }
 }
@@ -334,9 +396,7 @@ fn run_block(
         e,
         &mut scratch.h_norm,
     );
-    for i in 0..seq_len * e {
-        scratch.h[i] += scratch.h_norm[i];
-    }
+    add_inplace_f32(&mut scratch.h[..seq_len * e], &scratch.h_norm[..seq_len * e]);
 
     // 5. Pre-FFN LayerNorm.
     layer_norm_rows(
@@ -376,9 +436,7 @@ fn run_block(
         e,
         &mut scratch.h_norm,
     );
-    for i in 0..seq_len * e {
-        scratch.h[i] += scratch.h_norm[i];
-    }
+    add_inplace_f32(&mut scratch.h[..seq_len * e], &scratch.h_norm[..seq_len * e]);
 }
 
 /// Computes layer-2 soft grammar posterior (`grammar_logits` and `grammar_probs`) and pre-quantizes `p_g`.
@@ -495,9 +553,8 @@ fn run_smear_adapter(
             *x = 0.0;
         }
         for (k, &hk) in h_row.iter().enumerate() {
-            let w_row = &scratch.smear_w[k * r..(k + 1) * r];
-            for j in 0..r {
-                d_row[j] += hk * w_row[j];
+            if hk != 0.0 {
+                axpy_f32(d_row, &scratch.smear_w[k * r..(k + 1) * r], hk);
             }
         }
     }

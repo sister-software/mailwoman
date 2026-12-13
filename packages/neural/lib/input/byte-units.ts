@@ -17,7 +17,7 @@
  *
  * Values `0..=255` represent raw UTF-8 bytes, giving a 257-entry byte vocabulary.
  */
-const BYTE_PAD_ID = 256
+export const BYTE_PAD_ID = 256
 
 /**
  * Default byte window width per unit (`data.byte_window`).
