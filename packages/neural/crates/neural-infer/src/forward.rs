@@ -8,6 +8,7 @@ use crate::format::{
     flags, slice_f32, slice_i32, slice_i8, slice_u8, BlockTensors, ParsedModel, NUM_CHANNELS,
 };
 use crate::math::{dynamic_quantize_centered_i16, gelu_inplace, layer_norm_rows, softmax_inplace};
+use crate::output_mask;
 use crate::scratch::Scratchpad;
 use crate::simd::{axpy_f32, dot_f32, dot_i16_i8, linear_qint8_prequant, vec_mat_qint8_prequant};
 
@@ -526,6 +527,7 @@ fn run_smear_adapter(
 }
 
 /// Runs the complete `v9.3` / `v12.2.0` byte-stem forward pass into `scratch` outputs.
+#[allow(clippy::too_many_arguments)]
 pub fn forward(
     model: &ParsedModel,
     buf: &[u8],
@@ -534,6 +536,7 @@ pub fn forward(
     channel_mask: u32,
     locale_hint: i32,
     outcome_hint: i32,
+    output_mask: u32,
 ) -> Result<(), String> {
     let cfg = &model.config;
     if seq_len == 0 || seq_len > cfg.max_seq_len {
@@ -610,10 +613,13 @@ pub fn forward(
 
     // 7. Pooled heads (reading `final_ln(h)` BEFORE `locale_film` modifies `h`).
     let has_locale = cfg.has_flag(flags::LOCALE_HEAD);
-    let has_addr_sys = cfg.has_flag(flags::ADDRESS_SYSTEM_HEAD);
-    let has_outcome = cfg.has_flag(flags::OUTCOME_HEAD);
-    let has_outcome_attn = has_outcome && cfg.has_flag(flags::OUTCOME_ATTN_POOL);
-    let need_mean = has_locale || has_addr_sys || (has_outcome && !has_outcome_attn);
+    let want_locale_logits = has_locale && (output_mask & output_mask::LOCALE) != 0;
+    let want_addr_sys =
+        cfg.has_flag(flags::ADDRESS_SYSTEM_HEAD) && (output_mask & output_mask::ADDRESS_SYSTEM) != 0;
+    let want_outcome =
+        cfg.has_flag(flags::OUTCOME_HEAD) && (output_mask & output_mask::OUTCOME) != 0;
+    let has_outcome_attn = want_outcome && cfg.has_flag(flags::OUTCOME_ATTN_POOL);
+    let need_mean = has_locale || want_addr_sys || (want_outcome && !has_outcome_attn);
 
     let mut pooled_scale = 0.0f32;
     if need_mean {
@@ -628,7 +634,7 @@ pub fn forward(
             dynamic_quantize_centered_i16(&scratch.pooled[..e], &mut scratch.pooled_q_i16);
     }
 
-    if has_addr_sys {
+    if want_addr_sys {
         let w = model.address_system_w.as_ref().unwrap();
         let b = model.address_system_b.as_ref().unwrap();
         linear_qint8_prequant(
@@ -643,7 +649,7 @@ pub fn forward(
         );
     }
 
-    if has_outcome {
+    if want_outcome {
         let oh_w = model.outcome_head_w.as_ref().unwrap();
         let oh_b = model.outcome_head_b.as_ref().unwrap();
         if has_outcome_attn {
@@ -705,18 +711,20 @@ pub fn forward(
     }
 
     if has_locale {
-        let lh_w = model.locale_head_w.as_ref().unwrap();
-        let lh_b = model.locale_head_b.as_ref().unwrap();
-        linear_qint8_prequant(
-            &scratch.pooled_q_i16,
-            slice_i8(buf, lh_w),
-            slice_f32(buf, lh_b),
-            pooled_scale * lh_w.scale,
-            1,
-            e,
-            cfg.num_locales,
-            &mut scratch.locale_logits,
-        );
+        if want_locale_logits {
+            let lh_w = model.locale_head_w.as_ref().unwrap();
+            let lh_b = model.locale_head_b.as_ref().unwrap();
+            linear_qint8_prequant(
+                &scratch.pooled_q_i16,
+                slice_i8(buf, lh_w),
+                slice_f32(buf, lh_b),
+                pooled_scale * lh_w.scale,
+                1,
+                e,
+                cfg.num_locales,
+                &mut scratch.locale_logits,
+            );
+        }
 
         let lf_w = model.locale_film_w.as_ref().unwrap();
         let lf_b = model.locale_film_b.as_ref().unwrap();
@@ -754,7 +762,7 @@ pub fn forward(
     );
 
     // 9. Semi-Markov span scorer: `type_out(tanh(start_proj(h)[i] + end_proj(h)[i + l]))`.
-    if cfg.has_flag(flags::SPAN_SCORER) {
+    if cfg.has_flag(flags::SPAN_SCORER) && (output_mask & output_mask::SPAN) != 0 {
         let d = cfg.span_dim;
         let max_span = cfg.max_span;
         let types = cfg.span_types;

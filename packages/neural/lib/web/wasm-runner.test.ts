@@ -298,6 +298,30 @@ describe("WebNeuralWASMRunner", () => {
 		expect(simdOut.numLabels).toBe(5)
 		expect(simdOut.maxSpan).toBe(3)
 
+		// A mask excluding span, address-system, and grammar heads keeps BIO, locale, and outcome logits bit-identical.
+		const viterbiOut = await simdRunner.inferByteStem(
+			units,
+			8,
+			null,
+			null,
+			country,
+			{ route, localeHint: 1, outcomeHint: 0 },
+			{
+				includeSpanScores: false,
+				includeAddressSystemLogits: false,
+				includeOutcomeLogits: true,
+				includeGrammarLogits: false,
+			}
+		)
+
+		expect(viterbiOut.logits).toEqual(simdOut.logits)
+		expect(viterbiOut.localeLogits).toEqual(simdOut.localeLogits)
+		expect(viterbiOut.outcomeLogits).toEqual(simdOut.outcomeLogits)
+		expect(viterbiOut.spanScores).toBeNull()
+		expect(viterbiOut.maxSpan).toBeNull()
+		expect(viterbiOut.addressSystemLogits).toBeNull()
+		expect(viterbiOut.grammarLogits).toBeNull()
+
 		await simdRunner.release()
 		await scalarRunner.release()
 		await expect(simdRunner.inferByteStem(units, 8)).rejects.toThrow(/released/u)

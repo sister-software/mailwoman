@@ -121,3 +121,23 @@ describe.each([
 it("returns a null explanation for empty input", async () => {
 	expect((await new NeuralAddressClassifier({ tokenizer, runner }).traceParse("")).explanation).toBeNull()
 })
+
+it("omits span scores on default Viterbi parse and requests them on traceParse", async () => {
+	const seenOpts: Array<{ includeSpanScores?: boolean; includeAddressSystemLogits?: boolean } | undefined> = []
+
+	const spyRunner: NeuralRunner = {
+		async infer(ids, a, g, c, e, runOpts) {
+			seenOpts.push(runOpts)
+
+			return runner.infer(ids, a, g, c, e, runOpts)
+		},
+	}
+
+	const classifier = new NeuralAddressClassifier({ tokenizer, runner: spyRunner })
+
+	await classifier.parse(ADDRESSES[0]!)
+	await classifier.traceParse(ADDRESSES[0]!)
+
+	expect(seenOpts[0]).toMatchObject({ includeSpanScores: false, includeAddressSystemLogits: false })
+	expect(seenOpts[1]).toMatchObject({ includeSpanScores: true, includeAddressSystemLogits: false })
+})

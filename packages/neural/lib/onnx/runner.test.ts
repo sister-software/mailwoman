@@ -64,4 +64,23 @@ describe("ONNXRunner over a split release", () => {
 
 		await expect(split.infer(tokenIDs)).rejects.toThrow(/inputs_embeds/)
 	})
+
+	test("produces identical logits when optional heads are excluded via runOpts", async () => {
+		const unsplit = await ONNXRunner.fromBytes(new Uint8Array(await readLocalBuffer(fixture("model.onnx"))), {
+			fixedSeqLen: 16,
+		})
+
+		const full = await unsplit.infer(tokenIDs)
+
+		const masked = await unsplit.infer(tokenIDs, null, null, null, undefined, {
+			includeSpanScores: false,
+			includeAddressSystemLogits: false,
+			includeOutcomeLogits: false,
+			includeGrammarLogits: false,
+		})
+
+		expect(masked.logits).toEqual(full.logits)
+		expect(masked.spanScores).toBeNull()
+		expect(masked.addressSystemLogits).toBeNull()
+	})
 })
