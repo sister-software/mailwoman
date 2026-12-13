@@ -50,13 +50,19 @@ export interface HighKeyToneOptions {
 	 * Cool blue-slate OKLab shift added to dark low-chroma neutrals (such as charcoal slate or dark glass).
 	 */
 	readonly coolNeutralShift?: number
+	/**
+	 * Warm cream OKLab shift added to light low-chroma neutrals (such as pale concrete or grey stone walls).
+	 */
+	readonly warmNeutralShift?: number
 }
 
 const SRGB_LINEAR_THRESHOLD = 0.04045
 const LINEAR_SRGB_THRESHOLD = 0.0031308
 const GAMUT_CLAMP_ITERATIONS = 10
 const NEUTRAL_CHROMA_CEILING = 0.035
-const NEUTRAL_LIGHTNESS_CEILING = 0.65
+const NEUTRAL_LIGHTNESS_CEILING = 0.82
+const WARM_NEUTRAL_LIGHTNESS_FLOOR = 0.35
+const WARM_NEUTRAL_LIGHTNESS_SPAN = 0.55
 const MIN_CHROMA_EPSILON = 1e-5
 
 /**
@@ -169,8 +175,16 @@ export function remapHighKeyByteRGB(rgb: ByteRGB, options: HighKeyToneOptions): 
 		const neutrality = clamp(1 - chroma / NEUTRAL_CHROMA_CEILING, 0, 1)
 		const darkness = clamp(1 - L / NEUTRAL_LIGHTNESS_CEILING, 0, 1)
 		const shift = options.coolNeutralShift * neutrality * darkness
-		outA -= shift * 0.25
+		outA -= shift * 0.16
 		outB -= shift
+	}
+
+	if (options.warmNeutralShift && options.warmNeutralShift > 0) {
+		const neutrality = clamp(1 - chroma / NEUTRAL_CHROMA_CEILING, 0, 1)
+		const brightness = clamp((L - WARM_NEUTRAL_LIGHTNESS_FLOOR) / WARM_NEUTRAL_LIGHTNESS_SPAN, 0, 1)
+		const shift = options.warmNeutralShift * neutrality * brightness
+		outA += shift * 0.28
+		outB += shift
 	}
 
 	return oklabToByteRGB([liftedL, outA, outB])

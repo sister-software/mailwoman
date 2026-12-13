@@ -239,6 +239,51 @@ const HEIGHTLESS_MEGA_SPAN_METERS = 350
  */
 const MIN_EXTERIOR_VERTICES = 3
 
+function ringNormalOutwardByte(xs: Int16Array, ys: Int16Array, isExterior: boolean): number {
+	let twiceArea = 0
+
+	for (let i = 0; i < xs.length; i++) {
+		const next = (i + 1) % xs.length
+		twiceArea += xs[i]! * ys[next]! - xs[next]! * ys[i]!
+	}
+
+	// In tile XY (+x east, +y south), positive twiceArea means `(along.y, -along.x)` points outward.
+	// Courtyard holes face inward into the court, so their wall normal takes the opposite sign.
+	return (isExterior ? twiceArea >= 0 : twiceArea < 0) ? 255 : 0
+}
+
+function roofFaceShadeByte(
+	corners: readonly [number, number, number],
+	xs: Int16Array,
+	ys: Int16Array,
+	zOf: (index: number) => number,
+	metersPerUnit: number
+): number {
+	const points = corners.map(
+		(index) => [xs[index]! * metersPerUnit, ys[index]! * metersPerUnit, zOf(index) / 10] as const
+	)
+
+	const u = [0, 1, 2].map((axis) => points[1]![axis]! - points[0]![axis]!)
+	const v = [0, 1, 2].map((axis) => points[2]![axis]! - points[0]![axis]!)
+
+	const rawNormal = scaledToLengthOne([
+		u[1]! * v[2]! - u[2]! * v[1]!,
+		u[2]! * v[0]! - u[0]! * v[2]!,
+		u[0]! * v[1]! - u[1]! * v[0]!,
+	])
+
+	// Orient every roof face upward so directional daylight separates sunlit and shaded slopes.
+	const sign = rawNormal[2] < 0 ? -1 : 1
+
+	const lit = clamp(
+		(rawNormal[0] * ROOF_LIGHT[0] + rawNormal[1] * ROOF_LIGHT[1] + rawNormal[2] * ROOF_LIGHT[2]) * sign,
+		0,
+		1
+	)
+
+	return Math.round(255 * lit)
+}
+
 function recordRoofBiasMm(id: number, recordIndex: number): number {
 	const seed = (id | 0) ^ Math.trunc(id / 0x1_00_00_00_00) ^ Math.imul(recordIndex + 1, 0x9e_37_79_b1)
 	const hash = Math.imul(seed, 2_654_435_761) >>> 0
@@ -339,12 +384,12 @@ const UNTAGGED_ROOF_SHADE = 0.93
 /**
  * Encoded overhead skylight factor (`0..255`) for horizontal flat roofs in `a_color.a`.
  */
-const FLAT_ROOF_LIGHT_BYTE = 224
+const FLAT_ROOF_LIGHT_BYTE = 216
 
 /**
- * The direction light comes from in tile space (x east, y south, z up), for shading pitched roof faces.
+ * The direction light comes from in tile space (x east, y south, z up), matching the tree shader's NW sun.
  */
-const ROOF_LIGHT = scaledToLengthOne([-0.4, -0.6, 0.7])
+const ROOF_LIGHT = scaledToLengthOne([-0.45, -0.55, 0.7])
 
 export interface DecodedBuildingTile {
 	/**
@@ -584,7 +629,10 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		let ringStart = 0
 
 		for (const [ring, size] of ringSizes.entries()) {
-			const runs = wallRuns(xs.subarray(ringStart, ringStart + size), ys.subarray(ringStart, ringStart + size))
+			const ringXs = xs.subarray(ringStart, ringStart + size)
+			const ringYs = ys.subarray(ringStart, ringStart + size)
+			const normalOutwardByte = ringNormalOutwardByte(ringXs, ringYs, ring === 0)
+			const runs = wallRuns(ringXs, ringYs)
 
 			for (let edge = 0; edge < size; edge++) {
 				const from = ringStart + edge
@@ -609,7 +657,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 				walls.setUint8(offset + 36, baseColor[0])
 				walls.setUint8(offset + 37, baseColor[1])
 				walls.setUint8(offset + 38, baseColor[2])
-				walls.setUint8(offset + 39, 255)
+				walls.setUint8(offset + 39, normalOutwardByte)
 
 				wallCount++
 			}
@@ -635,31 +683,13 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			const z = (index: number) => (index >= vertexCount ? roofZ[index - vertexCount]! : wallTop)
 
 			for (let triangle = 0; triangle < triangleCount; triangle++) {
-				const corners = [triangles[triangle * 3]!, triangles[triangle * 3 + 1]!, triangles[triangle * 3 + 2]!]
+				const corners: readonly [number, number, number] = [
+					triangles[triangle * 3]!,
+					triangles[triangle * 3 + 1]!,
+					triangles[triangle * 3 + 2]!,
+				]
 
-				const points = corners.map(
-					(index) => [xs[index]! * metersPerUnit, ys[index]! * metersPerUnit, z(index) / 10] as const
-				)
-
-				const u = [0, 1, 2].map((axis) => points[1]![axis]! - points[0]![axis]!)
-				const v = [0, 1, 2].map((axis) => points[2]![axis]! - points[0]![axis]!)
-
-				const rawNormal = scaledToLengthOne([
-					u[1]! * v[2]! - u[2]! * v[1]!,
-					u[2]! * v[0]! - u[0]! * v[2]!,
-					u[0]! * v[1]! - u[1]! * v[0]!,
-				])
-
-				// Orient every roof face upward so directional daylight separates sunlit and shaded slopes.
-				const sign = rawNormal[2] < 0 ? -1 : 1
-
-				const lit = clamp(
-					(rawNormal[0] * ROOF_LIGHT[0] + rawNormal[1] * ROOF_LIGHT[1] + rawNormal[2] * ROOF_LIGHT[2]) * sign,
-					0,
-					1
-				)
-
-				const shade = Math.round(255 * lit)
+				const shade = roofFaceShadeByte(corners, xs, ys, z, metersPerUnit)
 
 				for (const index of corners) {
 					indices[indexCount++] = roofVertexCount

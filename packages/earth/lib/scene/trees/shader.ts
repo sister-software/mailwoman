@@ -138,12 +138,13 @@ void main() {
 	if (v_is_shadow > 0.5) discard;
 	screenDoorCrossfade(v_opacity, u_detail_invert != 0);
 	vec3 n = normalize(v_normal);
-	// Soft matte wrap-diffuse sunlight from north-west plus sky-to-ground hemisphere bounce.
+	// Warm NW sunlight and cool periwinkle-sky hemisphere fill shared with the compact building layer.
 	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
 	float wrapDiffuse = max((dot(n, sunDir) + 0.35) / 1.35, 0.0);
 	float hemi = 0.5 + 0.5 * n.z;
-	float lighting = 0.48 + 0.22 * hemi + 0.38 * wrapDiffuse;
-	fragColor = vec4(min(v_base_color * lighting, vec3(1.0)), 1.0);
+	vec3 skyFill = mix(vec3(0.45, 0.50, 0.62), vec3(0.72, 0.76, 0.79), hemi);
+	vec3 sunKey = vec3(0.42, 0.40, 0.30) * wrapDiffuse;
+	fragColor = vec4(min(v_base_color * (skyFill + sunKey), vec3(1.0)), 1.0);
 }
 `
 

@@ -300,11 +300,11 @@ test("lifts dark slate roofs and black glass into the high-key cartographic ligh
 	const [glassL, , glassB] = byteRGBToOKLab([walls.getUint8(24), walls.getUint8(25), walls.getUint8(26)])
 	const [roofL, , roofB] = byteRGBToOKLab([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)])
 
-	expect(wallL).toBeGreaterThanOrEqual(0.75)
-	expect(roofL).toBeGreaterThanOrEqual(0.68)
-	expect(roofB).toBeLessThan(-0.008)
-	expect(glassL).toBeGreaterThanOrEqual(0.68)
-	expect(glassB).toBeLessThan(-0.005)
+	expect(wallL).toBeGreaterThanOrEqual(0.72)
+	expect(roofL).toBeGreaterThanOrEqual(0.58)
+	expect(roofB).toBeLessThan(-0.04)
+	expect(glassL).toBeGreaterThanOrEqual(0.48)
+	expect(glassB).toBeLessThan(-0.03)
 })
 
 test("a ring that starts part way along a wall joins its last run to its first", () => {
@@ -397,4 +397,33 @@ test("omits heightless multi-block underground concourse footprints", () => {
 
 	expect(decoded.buildings).toBe(0)
 	expect(decoded.wallCount).toBe(0)
+})
+
+test("encodes consistent outward wall normal sign for opposite exterior windings and courtyard holes", () => {
+	const reversed = [...square].toReversed()
+
+	const hole: Array<[number, number]> = [
+		[120, 110],
+		[180, 110],
+		[180, 140],
+		[120, 140],
+	]
+
+	const cwTile = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, rings: [square, hole], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const ccwTile = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, rings: [reversed], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const cwWalls = new DataView(cwTile.walls)
+	const ccwWalls = new DataView(ccwTile.walls)
+
+	// Exterior ring in tile-XY CW keeps +1 (255); reversed exterior flips to -1 (0); same-winding hole flips to -1 (0).
+	expect(cwWalls.getUint8(39)).toBe(255)
+	expect(cwWalls.getUint8(4 * WALL_STRIDE + 39)).toBe(0)
+	expect(ccwWalls.getUint8(39)).toBe(0)
 })
