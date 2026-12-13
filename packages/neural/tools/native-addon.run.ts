@@ -18,12 +18,12 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { makeDirectories, replaceFileAtomically } from "@mailwoman/core/fs/writers"
-import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
+import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { architecture, platformName } from "@mailwoman/core/utils/system"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { resolvePath } from "path-ts"
+import { dirname, join } from "path-ts"
 
 import { detectLinuxLibc, nativeAddonFilenames, type LinuxLibc } from "#native/addon"
 
@@ -134,17 +134,29 @@ if (baseTarget) {
 	libraryName = hostLibrary
 }
 
-// oxlint-disable-next-line sister-software/no-process-globals -- build tool reads Cargo's home directory
-const homeDir = process.env["HOME"] ?? process.env["USERPROFILE"] ?? ""
-// oxlint-disable-next-line sister-software/no-process-globals -- build tool reads Cargo's home directory
-const cargoHome = process.env["CARGO_HOME"] ?? (homeDir ? resolvePath(homeDir, ".cargo") : "")
+// Normalize Windows backslashes so `path-ts` preserves drive prefixes such as `D:/...`.
+const neuralDir = dirname(resolveModulePath("@mailwoman/neural/package.json").replaceAll("\\", "/"))
+const repoRoot = dirname(dirname(neuralDir))
 
-const targetDir = repoRootPath("target", "neural-infer-node-dist")
+// oxlint-disable-next-line sister-software/no-process-globals -- build tool reads Cargo's home directory
+const homeDir = (process.env["HOME"] ?? process.env["USERPROFILE"] ?? "").replaceAll("\\", "/")
+// oxlint-disable-next-line sister-software/no-process-globals -- build tool reads Cargo's home directory
+const cargoHome = (process.env["CARGO_HOME"] ?? (homeDir ? join(homeDir, ".cargo") : "")).replaceAll("\\", "/")
 
-const rustflags = [`--remap-path-prefix=${repoRootPath()}=/mailwoman`]
+const targetDir = join(repoRoot, "target", "neural-infer-node-dist")
+
+const rustflags = [`--remap-path-prefix=${repoRoot}=/mailwoman`]
+
+if (platformName() === "win32") {
+	rustflags.push(`--remap-path-prefix=${repoRoot.replaceAll("/", "\\")}=/mailwoman`)
+}
 
 if (cargoHome) {
 	rustflags.push(`--remap-path-prefix=${cargoHome}=/cargo`)
+
+	if (platformName() === "win32") {
+		rustflags.push(`--remap-path-prefix=${cargoHome.replaceAll("/", "\\")}=/cargo`)
+	}
 }
 
 rustflags.push("-Cdebuginfo=0")
@@ -168,22 +180,20 @@ const cargoArgs = [
 	"neural-infer-node",
 	...(rawTarget ? ["--target", rawTarget] : []),
 	"--target-dir",
-	targetDir.toString(),
+	targetDir,
 	"--config",
 	`${configKey}=${stringifyJSON(rustflags)}`,
 ]
 
-await runFile("cargo", cargoArgs, { cwd: workspacePath("neural") })
+await runFile("cargo", cargoArgs, { cwd: neuralDir })
 
-const builtPath = baseTarget
-	? resolvePath(targetDir, baseTarget, "node", libraryName)
-	: resolvePath(targetDir, "node", libraryName)
+const builtPath = baseTarget ? join(targetDir, baseTarget, "node", libraryName) : join(targetDir, "node", libraryName)
 
 const builtBytes = await readLocalBuffer(builtPath)
 const digest = sha256Hex(builtBytes)
 const artifactName = nativeAddonFilenames(targetPlatform, targetArch, targetLibc)[0]!
-const outputDir = values["out-dir"] ? resolvePath(values["out-dir"]) : workspacePath("neural", "native")
-const targetPath = resolvePath(outputDir, artifactName)
+const outputDir = values["out-dir"] ? values["out-dir"].replaceAll("\\", "/") : join(neuralDir, "native")
+const targetPath = join(outputDir, artifactName)
 
 if (values.check) {
 	const committed = await readLocalBuffer(targetPath).catch(() => null)

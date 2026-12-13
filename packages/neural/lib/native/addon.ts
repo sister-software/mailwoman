@@ -11,10 +11,9 @@
  */
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { tryResolvePackageDirectory } from "@mailwoman/core/module/resolvers"
-import { repoRootPath } from "@mailwoman/core/paths"
+import { tryResolveModulePath } from "@mailwoman/core/module/resolvers"
 import { architecture, platformName } from "@mailwoman/core/utils/system"
-import { resolvePath } from "path-ts"
+import { dirname, join } from "path-ts"
 
 /**
  * One active soft-feed channel marshaled across N-API.
@@ -138,34 +137,39 @@ export function nativeAddonFilenames(
 
 let cachedAddonPromise: Promise<NativeNeuralAddon | null> | null = null
 
+function resolveNeuralPackageDirectory(): string | null {
+	const manifestPath = tryResolveModulePath("@mailwoman/neural/package.json")
+
+	if (!manifestPath) return null
+
+	// Normalize Windows backslashes so `path-ts` preserves drive prefixes such as `D:/...`.
+	return dirname(manifestPath.replaceAll("\\", "/"))
+}
+
 async function resolveAddonBinaryPaths(): Promise<string[]> {
 	const hostPlatform = platformName()
 	const hostArch = architecture()
 	const linuxLibc = hostPlatform === "linux" ? detectLinuxLibc() : null
-	const packageDir = tryResolvePackageDirectory("@mailwoman/neural")
+	const packageDir = resolveNeuralPackageDirectory()
 	const candidates: string[] = []
 
 	if (packageDir) {
 		for (const fileName of nativeAddonFilenames(hostPlatform, hostArch, linuxLibc)) {
-			const shippedCandidate = resolvePath(packageDir, "native", fileName)
+			const shippedCandidate = join(packageDir, "native", fileName)
 
 			if (await pathExists(shippedCandidate)) {
 				candidates.push(shippedCandidate)
 			}
 		}
-	}
 
-	const libraryName = TARGET_LIBRARY_NAMES[hostPlatform]
+		const libraryName = TARGET_LIBRARY_NAMES[hostPlatform]
 
-	if (libraryName) {
-		try {
-			const devCandidate = repoRootPath("target", "node", libraryName)
+		if (libraryName) {
+			const devCandidate = join(dirname(dirname(packageDir)), "target", "node", libraryName)
 
 			if (await pathExists(devCandidate)) {
 				candidates.push(devCandidate)
 			}
-		} catch {
-			// Outside a repository checkout, only shipped package binaries apply.
 		}
 	}
 
