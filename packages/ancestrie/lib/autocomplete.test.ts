@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest"
 import { autocomplete } from "#autocomplete"
 import { AncestrieBuilder } from "#builder"
 import { Ancestrie } from "#reader"
-import type { AncestrieEntry } from "#types"
+import type { AncestrieEntry, AncestrieReaderLike } from "#types"
 
 function seal(entries: readonly AncestrieEntry[]): Ancestrie {
 	const builder = new AncestrieBuilder()
@@ -244,5 +244,42 @@ describe("New-York-style fixture: same surface, different entries, chains attach
 		expect(nyTrie.contains(10, 11)).toBe(true)
 		expect(nyTrie.contains(11, 10)).toBe(false)
 		expect(nyTrie.descendantsOf(10)).toEqual([21, 11])
+	})
+
+	it("uses continuationsWithPrefix on the partial-token state and falls back to continuations when omitted", () => {
+		let rootFullScans = 0
+		let prefixScans = 0
+
+		const withPrefix: AncestrieReaderLike = {
+			walk: (tokens) => CITIES.walk(tokens),
+			continuations: (stateID) => {
+				if (stateID === 0) {
+					rootFullScans++
+				}
+
+				return CITIES.continuations(stateID)
+			},
+			continuationsWithPrefix: (stateID, prefix) => {
+				prefixScans++
+
+				return CITIES.continuationsWithPrefix(stateID, prefix)
+			},
+			entriesAt: (stateID, limit) => CITIES.entriesAt(stateID, limit),
+			ancestorsOf: (id) => CITIES.ancestorsOf(id),
+		}
+
+		const withoutPrefix: AncestrieReaderLike = {
+			walk: (tokens) => CITIES.walk(tokens),
+			continuations: (stateID) => CITIES.continuations(stateID),
+			entriesAt: (stateID, limit) => CITIES.entriesAt(stateID, limit),
+			ancestorsOf: (id) => CITIES.ancestorsOf(id),
+		}
+
+		const fastResult = autocomplete(withPrefix, ["chic"])
+		const fallbackResult = autocomplete(withoutPrefix, ["chic"])
+
+		expect(prefixScans).toBe(1)
+		expect(rootFullScans).toBe(0)
+		expect(fastResult).toEqual(fallbackResult)
 	})
 })

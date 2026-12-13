@@ -263,6 +263,62 @@ describe("edge cases", () => {
 		expect(trie.entryCount).toBe(4)
 		expect(trie.walk(["nyc"])).toMatchObject({ accepted: true })
 	})
+
+	it("continuationsWithPrefix matches continuations().filter(startsWith) across ASCII, UTF-16, and boundary prefixes", () => {
+		const builder = new AncestrieBuilder()
+
+		const tokens = [
+			"a",
+			"albany",
+			"s",
+			"san",
+			"santa",
+			"santiago",
+			"sao",
+			"springfield",
+			"são",
+			"s\uFFFF",
+			"s\uFFFFa",
+			"東京",
+			"東京都",
+			"𐐷a",
+			"𐐷b",
+		]
+
+		for (const [idx, token] of tokens.entries()) {
+			builder.add({ tokens: [token], id: idx + 1, parentIDs: [], rank: (idx + 1) * 0.1 })
+		}
+
+		const trie = Ancestrie.from(builder.seal())
+		const all = trie.continuations(0)
+
+		const prefixes = [
+			"",
+			"0",
+			"a",
+			"al",
+			"b",
+			"s",
+			"sa",
+			"san",
+			"sant",
+			"spr",
+			"sã",
+			"s\uFFFF",
+			"t",
+			"z",
+			"東",
+			"東京",
+			"𐐷",
+		]
+
+		for (const prefix of prefixes) {
+			expect(trie.continuationsWithPrefix(0, prefix)).toEqual(all.filter((c) => c.token.startsWith(prefix)))
+		}
+
+		expect(trie.continuationsWithPrefix(-1, "s")).toEqual([])
+		expect(trie.continuationsWithPrefix(trie.stateCount, "s")).toEqual([])
+	})
 })
 
 describe("validation", () => {

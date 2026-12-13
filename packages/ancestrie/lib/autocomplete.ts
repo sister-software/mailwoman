@@ -215,9 +215,11 @@ export function autocomplete<TPayload = Uint8Array | JSONValue>(
 
 	if (typeof prefixState === "number") {
 		// The exact edge is skipped because the complete-token seeding above already covered that state.
-		const matchingContinuations = trie
-			.continuations(prefixState)
-			.filter((cont) => cont.token !== partial && cont.token.startsWith(partial))
+		const prefixEdges = trie.continuationsWithPrefix
+			? trie.continuationsWithPrefix(prefixState, partial)
+			: trie.continuations(prefixState).filter((cont) => cont.token.startsWith(partial))
+
+		const matchingContinuations = prefixEdges.filter((cont) => cont.token !== partial)
 
 		const hasSubtreeRanks = matchingContinuations.some((cont) => typeof cont.maxSubtreeRank === "number")
 

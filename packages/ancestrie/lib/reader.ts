@@ -212,6 +212,56 @@ export class Ancestrie implements AncestrieReaderLike {
 	}
 
 	/**
+	 * Returns the outgoing edges of `stateID` whose token starts with `prefix`, in sorted order.
+	 *
+	 * Binary-searches the lower bound in O(log deg) and decodes only matching edges.
+	 */
+	continuationsWithPrefix(stateID: number, prefix: string): AncestrieContinuation[] {
+		if (stateID < 0 || stateID >= this.header.stateCount) return []
+
+		if (!prefix.length) return this.continuations(stateID)
+		const statePos = this.stateOffset(stateID)
+		const edgeStart = this.view.getUint32(statePos, true)
+		const edgeCount = this.view.getUint32(statePos + 4, true)
+
+		if (edgeCount === 0) return []
+		let lo = 0
+		let hi = edgeCount
+
+		while (lo < hi) {
+			const mid = (lo + hi) >>> 1
+			const edgePos = this.sections.edgeTable + (edgeStart + mid) * EDGE_ENTRY_SIZE
+			const candidate = this.strings[this.view.getUint32(edgePos, true)]!
+
+			if (candidate < prefix) {
+				lo = mid + 1
+			} else {
+				hi = mid
+			}
+		}
+
+		const result: AncestrieContinuation[] = []
+
+		for (let i = lo; i < edgeCount; i++) {
+			const edgePos = this.sections.edgeTable + (edgeStart + i) * EDGE_ENTRY_SIZE
+			const token = this.strings[this.view.getUint32(edgePos, true)]!
+
+			if (!token.startsWith(prefix)) break
+			const targetState = this.view.getUint32(edgePos + 4, true)
+			const maxSubtreeRank = this.maxSubtreeRank(targetState)
+
+			result.push({
+				token,
+				targetState,
+				entryCount: this.entryRefCountOf(targetState),
+				...(typeof maxSubtreeRank === "number" ? { maxSubtreeRank } : {}),
+			})
+		}
+
+		return result
+	}
+
+	/**
 	 * Decode one entry by id, or `undefined` when the id identifies no entry.
 	 */
 	getEntry(id: number): AncestrieRecord | null {
