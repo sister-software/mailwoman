@@ -38,9 +38,10 @@ export interface NativeAddonInferOutput {
 }
 
 /**
- * Instance surface of `NativeNeuralEngine` exported by `crates/neural-infer-node`.
+ * Engine metadata returned by `createEngine` from `crates/neural-infer-node`.
  */
-export interface NativeNeuralEngineInstance {
+export interface NativeEngineMeta {
+	readonly handle: number
 	readonly backend: string
 	readonly flags: number
 	readonly hiddenSize: number
@@ -56,8 +57,16 @@ export interface NativeNeuralEngineInstance {
 	readonly spanTypes: number
 	readonly channelDims: readonly number[]
 	readonly scratchBytes: number
+}
 
+/**
+ * Exports of the `neural-infer-node` native addon.
+ */
+export interface NativeNeuralAddon {
+	createEngine(modelBytes: Buffer): NativeEngineMeta
+	releaseEngine(handle: number): boolean
 	inferSync(
+		handle: number,
 		byteIDs: Uint16Array,
 		attnMask: Uint8Array,
 		seqLen: number,
@@ -66,8 +75,8 @@ export interface NativeNeuralEngineInstance {
 		outcomeHint: number,
 		outputMask: number
 	): NativeAddonInferOutput
-
 	inferAsync(
+		handle: number,
 		byteIDs: Uint16Array,
 		attnMask: Uint8Array,
 		seqLen: number,
@@ -76,13 +85,6 @@ export interface NativeNeuralEngineInstance {
 		outcomeHint: number,
 		outputMask: number
 	): Promise<NativeAddonInferOutput>
-}
-
-/**
- * Exports of the `neural-infer-node` native addon.
- */
-export interface NativeNeuralAddon {
-	NativeNeuralEngine: new (modelBytes: Buffer) => NativeNeuralEngineInstance
 }
 
 const TARGET_LIBRARY_NAMES: Partial<Record<string, string>> = {

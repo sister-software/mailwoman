@@ -24,12 +24,7 @@ import {
 	mwn1OutputWidth,
 	type MWN1HeaderSummary,
 } from "#mwn1/format"
-import {
-	tryLoadNativeNeuralAddon,
-	type NativeAddonChannelInput,
-	type NativeNeuralAddon,
-	type NativeNeuralEngineInstance,
-} from "#native/addon"
+import { tryLoadNativeNeuralAddon, type NativeAddonChannelInput, type NativeNeuralAddon } from "#native/addon"
 import {
 	decodeInferOutput,
 	DEFAULT_MAX_SEQ_LEN,
@@ -85,7 +80,8 @@ export interface NativeNeuralRunnerDiagnostics {
 type LoadedState =
 	| {
 			readonly kind: "native"
-			readonly engine: NativeNeuralEngineInstance
+			readonly addon: NativeNeuralAddon
+			readonly handle: number
 			readonly inputNames: readonly string[]
 			readonly summary: MWN1HeaderSummary
 			readonly maxSeqLen: number
@@ -202,35 +198,36 @@ export class NativeNeuralRunner implements NeuralRunner {
 		}
 
 		const nodeBuf = Buffer.from(resolved.bytes.buffer, resolved.bytes.byteOffset, resolved.bytes.byteLength)
-		const engine = new addon.NativeNeuralEngine(nodeBuf)
-		const channelDims = engine.channelDims
+		const meta = addon.createEngine(nodeBuf)
+		const channelDims = meta.channelDims
 
 		const summary: MWN1HeaderSummary = {
-			flags: engine.flags,
-			numLabels: engine.numLabels,
-			numLocales: engine.numLocales,
-			numAddressSystems: engine.numAddressSystems,
-			numOutcomes: engine.numOutcomes,
-			numGrammarFamilies: engine.numGrammarFamilies,
-			spanTypes: engine.spanTypes,
+			flags: meta.flags,
+			numLabels: meta.numLabels,
+			numLocales: meta.numLocales,
+			numAddressSystems: meta.numAddressSystems,
+			numOutcomes: meta.numOutcomes,
+			numGrammarFamilies: meta.numGrammarFamilies,
+			spanTypes: meta.spanTypes,
 			channelDims,
 		}
 
 		this.diagnostics = {
-			backend: engine.backend,
+			backend: meta.backend,
 			modelBytes: resolved.bytes.byteLength,
-			scratchBytes: engine.scratchBytes,
+			scratchBytes: meta.scratchBytes,
 			convertedFromONNX: resolved.convertedFromONNX,
 		}
 
 		return {
 			kind: "native",
-			engine,
-			inputNames: buildMWN1InputNames(engine.flags, channelDims),
+			addon,
+			handle: meta.handle,
+			inputNames: buildMWN1InputNames(meta.flags, channelDims),
 			summary,
-			maxSeqLen: engine.maxSeqLen,
-			byteWindow: engine.byteWindow,
-			maxSpan: engine.maxSpan,
+			maxSeqLen: meta.maxSeqLen,
+			byteWindow: meta.byteWindow,
+			maxSpan: meta.maxSpan,
 		}
 	})
 
@@ -364,7 +361,8 @@ export class NativeNeuralRunner implements NeuralRunner {
 		const outcomeHint = evidence?.outcomeHint ?? NO_OUTCOME_HINT
 		const outputMask = neuralOutputMaskFromOpts(runOpts)
 
-		const raw = await state.engine.inferAsync(
+		const raw = await state.addon.inferAsync(
+			state.handle,
 			byteIDs,
 			attnMask,
 			tensorSeqLen,
@@ -440,12 +438,14 @@ export class NativeNeuralRunner implements NeuralRunner {
 	}
 
 	/**
-	 * Releases any loaded WASM fallback instance and clears diagnostics.
+	 * Releases the native engine handle or WASM fallback instance and clears diagnostics.
 	 */
 	async release(): Promise<void> {
 		const state = this.diagnostics ? await this.#loadState().catch(() => null) : null
 
-		if (state?.kind === "wasm-fallback") {
+		if (state?.kind === "native") {
+			state.addon.releaseEngine(state.handle)
+		} else if (state?.kind === "wasm-fallback") {
 			await state.runner.release()
 		}
 

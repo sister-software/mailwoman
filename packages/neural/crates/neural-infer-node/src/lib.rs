@@ -3,12 +3,13 @@
 
 //! Native Node `napi-rs` addon over `neural-infer` `MWN1` byte-stem inference.
 //!
-//! Shares one immutable 16-byte-aligned `ParsedModel` across libuv worker threads and pools
-//! per-call `Scratchpad` instances so concurrent parses execute in parallel without blocking
-//! the Node event loop.
+//! Shares one immutable 16-byte-aligned `ParsedModel` per handle across libuv worker threads
+//! and pools per-call `Scratchpad` instances so concurrent parses execute in parallel without
+//! blocking the Node event loop.
 
+use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use napi::bindgen_prelude::{AsyncTask, Buffer, Float32Array, Uint16Array, Uint8Array};
 use napi::{Env, Error, Result, Status, Task};
@@ -98,6 +99,50 @@ impl ScratchPool {
             .unwrap_or_else(|e| e.into_inner())
             .push(scratch);
     }
+}
+
+#[derive(Default)]
+struct EngineRegistry {
+    next_id: u32,
+    engines: HashMap<u32, Arc<ScratchPool>>,
+}
+
+static REGISTRY: LazyLock<Mutex<EngineRegistry>> =
+    LazyLock::new(|| Mutex::new(EngineRegistry::default()));
+
+fn lookup_pool(handle: u32) -> Result<Arc<ScratchPool>> {
+    REGISTRY
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .engines
+        .get(&handle)
+        .cloned()
+        .ok_or_else(|| {
+            Error::new(
+                Status::InvalidArg,
+                format!("invalid or released engine handle {handle}"),
+            )
+        })
+}
+
+#[napi(object)]
+pub struct NativeEngineMeta {
+    pub handle: u32,
+    pub backend: String,
+    pub flags: u32,
+    pub hidden_size: u32,
+    pub num_layers: u32,
+    pub max_seq_len: u32,
+    pub byte_window: u32,
+    pub num_labels: u32,
+    pub num_locales: u32,
+    pub num_address_systems: u32,
+    pub num_outcomes: u32,
+    pub num_grammar_families: u32,
+    pub max_span: u32,
+    pub span_types: u32,
+    pub channel_dims: Vec<u32>,
+    pub scratch_bytes: u32,
 }
 
 #[napi(object)]
@@ -332,170 +377,116 @@ impl Task for InferTask {
     }
 }
 
-/// Native `MWN1` byte-stem inference engine with pooled per-thread scratchpads.
-#[napi]
-pub struct NativeNeuralEngine {
-    pool: Arc<ScratchPool>,
+/// Parses `MWN1` weights into an immutable engine stored under an integer handle.
+#[napi(catch_unwind)]
+pub fn create_engine(model_bytes: Buffer) -> Result<NativeEngineMeta> {
+    let engine = Arc::new(LoadedEngine::from_bytes(&model_bytes)?);
+    let cfg = &engine.model.config;
+    let meta = NativeEngineMeta {
+        handle: 0,
+        backend: backend_name().to_string(),
+        flags: cfg.flags,
+        hidden_size: cfg.hidden_size as u32,
+        num_layers: cfg.num_layers as u32,
+        max_seq_len: cfg.max_seq_len as u32,
+        byte_window: cfg.byte_window as u32,
+        num_labels: cfg.num_labels as u32,
+        num_locales: cfg.num_locales as u32,
+        num_address_systems: cfg.num_address_systems as u32,
+        num_outcomes: cfg.num_outcomes as u32,
+        num_grammar_families: cfg.num_grammar_families as u32,
+        max_span: cfg.max_span as u32,
+        span_types: cfg.span_types as u32,
+        channel_dims: cfg.channel_dims.iter().map(|&d| d as u32).collect(),
+        scratch_bytes: engine.scratch_bytes as u32,
+    };
+    let pool = Arc::new(ScratchPool::new(engine));
+    let mut reg = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
+    reg.next_id = reg.next_id.wrapping_add(1);
+    if reg.next_id == 0 {
+        reg.next_id = 1;
+    }
+    let handle = reg.next_id;
+    reg.engines.insert(handle, pool);
+    Ok(NativeEngineMeta { handle, ..meta })
 }
 
-#[napi]
-impl NativeNeuralEngine {
-    #[napi(constructor, catch_unwind)]
-    pub fn new(model_bytes: Buffer) -> Result<Self> {
-        let engine = Arc::new(LoadedEngine::from_bytes(&model_bytes)?);
-        let pool = Arc::new(ScratchPool::new(engine));
-        Ok(Self { pool })
-    }
+/// Releases an engine handle so its model weights and pooled scratchpads drop immediately.
+#[napi(catch_unwind)]
+pub fn release_engine(handle: u32) -> bool {
+    REGISTRY
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .engines
+        .remove(&handle)
+        .is_some()
+}
 
-    #[napi(getter, catch_unwind)]
-    pub fn backend(&self) -> String {
-        backend_name().to_string()
-    }
+/// Runs one forward pass synchronously on the calling thread.
+#[napi(catch_unwind)]
+#[allow(clippy::too_many_arguments)]
+pub fn infer_sync(
+    handle: u32,
+    byte_ids: Uint16Array,
+    attn_mask: Uint8Array,
+    seq_len: u32,
+    channels: Vec<NativeChannelInput>,
+    locale_hint: i32,
+    outcome_hint: i32,
+    out_mask: u32,
+) -> Result<NativeInferOutput> {
+    let pool = lookup_pool(handle)?;
+    let ch_refs: Vec<(usize, &[f32], &[f32])> = channels
+        .iter()
+        .map(|c| (c.index as usize, c.features.as_ref(), c.confidence.as_ref()))
+        .collect();
+    let mut scratch = pool.acquire();
+    let res = run_forward(
+        &pool.engine,
+        &mut scratch,
+        byte_ids.as_ref(),
+        attn_mask.as_ref(),
+        seq_len as usize,
+        &ch_refs,
+        locale_hint,
+        outcome_hint,
+        out_mask,
+    );
+    pool.release(scratch);
+    res.map(into_js_output)
+        .map_err(|e| Error::new(Status::GenericFailure, e))
+}
 
-    #[napi(getter, catch_unwind)]
-    pub fn flags(&self) -> u32 {
-        self.pool.engine.model.config.flags
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn hidden_size(&self) -> u32 {
-        self.pool.engine.model.config.hidden_size as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_layers(&self) -> u32 {
-        self.pool.engine.model.config.num_layers as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn max_seq_len(&self) -> u32 {
-        self.pool.engine.model.config.max_seq_len as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn byte_window(&self) -> u32 {
-        self.pool.engine.model.config.byte_window as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn byte_pad_id(&self) -> u32 {
-        self.pool.engine.model.config.byte_pad_id
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_labels(&self) -> u32 {
-        self.pool.engine.model.config.num_labels as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_locales(&self) -> u32 {
-        self.pool.engine.model.config.num_locales as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_address_systems(&self) -> u32 {
-        self.pool.engine.model.config.num_address_systems as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_outcomes(&self) -> u32 {
-        self.pool.engine.model.config.num_outcomes as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn num_grammar_families(&self) -> u32 {
-        self.pool.engine.model.config.num_grammar_families as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn max_span(&self) -> u32 {
-        self.pool.engine.model.config.max_span as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn span_types(&self) -> u32 {
-        self.pool.engine.model.config.span_types as u32
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn channel_dims(&self) -> Vec<u32> {
-        self.pool
-            .engine
-            .model
-            .config
-            .channel_dims
-            .iter()
-            .map(|&d| d as u32)
-            .collect()
-    }
-
-    #[napi(getter, catch_unwind)]
-    pub fn scratch_bytes(&self) -> u32 {
-        self.pool.engine.scratch_bytes as u32
-    }
-
-    #[napi(catch_unwind)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn infer_sync(
-        &self,
-        byte_ids: Uint16Array,
-        attn_mask: Uint8Array,
-        seq_len: u32,
-        channels: Vec<NativeChannelInput>,
-        locale_hint: i32,
-        outcome_hint: i32,
-        out_mask: u32,
-    ) -> Result<NativeInferOutput> {
-        let ch_refs: Vec<(usize, &[f32], &[f32])> = channels
-            .iter()
-            .map(|c| (c.index as usize, c.features.as_ref(), c.confidence.as_ref()))
-            .collect();
-        let mut scratch = self.pool.acquire();
-        let res = run_forward(
-            &self.pool.engine,
-            &mut scratch,
-            byte_ids.as_ref(),
-            attn_mask.as_ref(),
-            seq_len as usize,
-            &ch_refs,
-            locale_hint,
-            outcome_hint,
-            out_mask,
-        );
-        self.pool.release(scratch);
-        res.map(into_js_output)
-            .map_err(|e| Error::new(Status::GenericFailure, e))
-    }
-
-    #[napi(catch_unwind)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn infer_async(
-        &self,
-        byte_ids: Uint16Array,
-        attn_mask: Uint8Array,
-        seq_len: u32,
-        channels: Vec<NativeChannelInput>,
-        locale_hint: i32,
-        outcome_hint: i32,
-        out_mask: u32,
-    ) -> AsyncTask<InferTask> {
-        let owned_channels = channels
-            .into_iter()
-            .map(|c| OwnedChannel {
-                index: c.index as usize,
-                features: c.features.as_ref().to_vec(),
-                confidence: c.confidence.as_ref().to_vec(),
-            })
-            .collect();
-        AsyncTask::new(InferTask {
-            pool: Arc::clone(&self.pool),
-            byte_ids: byte_ids.as_ref().to_vec(),
-            attn_mask: attn_mask.as_ref().to_vec(),
-            seq_len: seq_len as usize,
-            channels: owned_channels,
-            locale_hint,
-            outcome_hint,
-            out_mask,
+/// Runs one forward pass asynchronously on the libuv worker threadpool.
+#[napi(catch_unwind)]
+#[allow(clippy::too_many_arguments)]
+pub fn infer_async(
+    handle: u32,
+    byte_ids: Uint16Array,
+    attn_mask: Uint8Array,
+    seq_len: u32,
+    channels: Vec<NativeChannelInput>,
+    locale_hint: i32,
+    outcome_hint: i32,
+    out_mask: u32,
+) -> Result<AsyncTask<InferTask>> {
+    let pool = lookup_pool(handle)?;
+    let owned_channels = channels
+        .into_iter()
+        .map(|c| OwnedChannel {
+            index: c.index as usize,
+            features: c.features.as_ref().to_vec(),
+            confidence: c.confidence.as_ref().to_vec(),
         })
-    }
+        .collect();
+    Ok(AsyncTask::new(InferTask {
+        pool,
+        byte_ids: byte_ids.as_ref().to_vec(),
+        attn_mask: attn_mask.as_ref().to_vec(),
+        seq_len: seq_len as usize,
+        channels: owned_channels,
+        locale_hint,
+        outcome_hint,
+        out_mask,
+    }))
 }
