@@ -46,6 +46,11 @@ const IS_LITTLE_ENDIAN = new Uint16Array(new Uint8Array([1, 0]).buffer)[0] === 1
 const LEGACY_LINEAR_SCAN_LIMIT = 16
 
 /**
+ * Number of distinct first-UTF-8-byte values indexed by the root jump table.
+ */
+const ROOT_BYTE_BUCKET_COUNT = 256
+
+/**
  * Reads an FST binary in the format `serializeFST` writes, versions 1 through
  * {@link FST_FORMAT_VERSION}, without decoding it into objects or allocating eager hash tables.
  */
@@ -79,6 +84,15 @@ export class BinaryFSTMatcher {
 	 * Always `null` for sorted v7 binaries.
 	 */
 	readonly #legacySortedEdges: Map<number, Uint32Array> | null
+	/**
+	 * First-UTF-8-byte bucket offsets over sorted root edges (`length = 257`), or `null`.
+	 *
+	 * Empty-string edges occupy `[0, #rootBuckets[0])`.
+	 * Non-empty edges with lead byte `b` occupy `[#rootBuckets[b], #rootBuckets[b + 1])`.
+	 */
+	readonly #rootBuckets: Uint32Array | null
+	readonly #rootEdgeStart: number
+	readonly #rootEdgeCount: number
 	#scratch = new Uint8Array(256)
 	#placeCount: number | null = null
 
@@ -146,6 +160,17 @@ export class BinaryFSTMatcher {
 
 		this.#sparseParentTableStart = isSlim ? sparseParentTableOffset(this.#idTableStart, idCount) : 0
 		this.#legacySortedEdges = this.#hasSortedEdges ? null : new Map()
+
+		if (this.#hasSortedEdges && stateCount > 0) {
+			const root = this.#stateEntry(0)
+			this.#rootEdgeStart = root.edgeStart
+			this.#rootEdgeCount = root.edgeCount
+			this.#rootBuckets = this.#buildRootBuckets(root.edgeStart, root.edgeCount)
+		} else {
+			this.#rootEdgeStart = 0
+			this.#rootEdgeCount = 0
+			this.#rootBuckets = null
+		}
 	}
 
 	/**
@@ -316,11 +341,60 @@ export class BinaryFSTMatcher {
 		return order
 	}
 
+	#edgeFirstByte(edgeIndex: number): number {
+		const entry = this.#edgeTableStart + edgeIndex * EDGE_ENTRY_SIZE
+		const stringIndex = this.#view.getUint32(entry, true)
+		const start = this.#stringDataStart + this.#stringOffsets[stringIndex]!
+		const end = this.#stringDataStart + this.#stringOffsets[stringIndex + 1]!
+
+		return end === start ? -1 : this.#bytes[start]!
+	}
+
+	#buildRootBuckets(edgeStart: number, edgeCount: number): Uint32Array {
+		const buckets = new Uint32Array(ROOT_BYTE_BUCKET_COUNT + 1)
+
+		if (edgeCount === 0) return buckets
+
+		let prev = 0
+
+		for (let byte = 0; byte < ROOT_BYTE_BUCKET_COUNT; byte++) {
+			let lo = prev
+			let hi = edgeCount
+
+			while (lo < hi) {
+				const mid = (lo + hi) >>> 1
+
+				if (this.#edgeFirstByte(edgeStart + mid) < byte) {
+					lo = mid + 1
+				} else {
+					hi = mid
+				}
+			}
+
+			buckets[byte] = lo
+			prev = lo
+		}
+
+		buckets[ROOT_BYTE_BUCKET_COUNT] = edgeCount
+
+		return buckets
+	}
+
 	/**
 	 * Returns the state the edge labeled `token` leads to from `stateID`, or 0 when there's no such edge.
 	 */
 	#target(stateID: number, token: string): number {
-		const { edgeStart, edgeCount } = this.#stateEntry(stateID)
+		let edgeStart: number
+		let edgeCount: number
+
+		if (stateID === 0 && this.#rootBuckets !== null) {
+			edgeStart = this.#rootEdgeStart
+			edgeCount = this.#rootEdgeCount
+		} else {
+			const entry = this.#stateTableStart + stateID * this.#stateEntrySize
+			edgeStart = this.#view.getUint32(entry, true)
+			edgeCount = this.#isWide ? this.#view.getUint32(entry + 8, true) : this.#view.getUint16(entry + 8, true)
+		}
 
 		if (edgeCount === 0) return 0
 
@@ -333,8 +407,22 @@ export class BinaryFSTMatcher {
 		const { written } = this.#encoder.encodeInto(token, this.#scratch)
 
 		if (this.#hasSortedEdges) {
-			let lo = 0
-			let hi = edgeCount - 1
+			let lo: number
+			let hi: number
+
+			if (stateID === 0 && this.#rootBuckets !== null) {
+				if (written === 0) {
+					lo = 0
+					hi = this.#rootBuckets[0]! - 1
+				} else {
+					const firstByte = this.#scratch[0]!
+					lo = this.#rootBuckets[firstByte]!
+					hi = this.#rootBuckets[firstByte + 1]! - 1
+				}
+			} else {
+				lo = 0
+				hi = edgeCount - 1
+			}
 
 			while (lo <= hi) {
 				const mid = (lo + hi) >>> 1
