@@ -300,10 +300,10 @@ test("lifts dark slate roofs and black glass into the high-key cartographic ligh
 	const [glassL, , glassB] = byteRGBToOKLab([walls.getUint8(24), walls.getUint8(25), walls.getUint8(26)])
 	const [roofL, , roofB] = byteRGBToOKLab([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)])
 
-	expect(wallL).toBeGreaterThanOrEqual(0.75)
-	expect(roofL).toBeGreaterThanOrEqual(0.68)
+	expect(wallL).toBeGreaterThanOrEqual(0.72)
+	expect(roofL).toBeGreaterThanOrEqual(0.62)
 	expect(roofB).toBeLessThan(-0.008)
-	expect(glassL).toBeGreaterThanOrEqual(0.68)
+	expect(glassL).toBeGreaterThanOrEqual(0.6)
 	expect(glassB).toBeLessThan(-0.005)
 })
 

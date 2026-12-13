@@ -239,7 +239,7 @@ vec3 computeWallColor() {
 	if ((parapet || roofLine) && v_wall.y > v_wall_height - 0.6) trim = 1.0;
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
 	wall = mix(wall, v_trim.rgb, trim * detail * u_window_mix);
-	vec3 glass = resolved ? v_glass : vec3(0.635, 0.678, 0.722);
+	vec3 glass = resolved ? v_glass : vec3(0.55, 0.60, 0.66);
 	float windowWeight = mix(average * 0.45, glassAmount, detail) * u_window_mix;
 	vec3 surface = mix(wall, glass, windowWeight);
 
@@ -262,7 +262,7 @@ vec3 computeWallColor() {
 
 	vec3 lit = min(surface * v_light * edgeTint, vec3(1.0));
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
 	return mix(lit, vec3(0.935, 0.932, 0.922), atmo);
 }`
 
@@ -382,7 +382,7 @@ void main() {
 	}
 	screenDoorDiscard(u_opacity * camFade * horizonFade);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
 	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
@@ -398,7 +398,7 @@ out vec4 fragColor;
 void main() {
 	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(450.0, atmoEnd, horizDistM) * 0.34;
+	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
 	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
