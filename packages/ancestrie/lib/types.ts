@@ -183,6 +183,13 @@ export interface AutocompleteResult<TPayload = Uint8Array | JSONValue> {
 export interface AncestrieReaderLike<TPayload = Uint8Array | JSONValue> {
 	walk(tokens: readonly string[]): AncestrieMatch | null
 	continuations(stateID: number): AncestrieContinuation[]
+	/**
+	 * Optional prefix-filtered outgoing edges of `stateID` in token-sorted order.
+	 *
+	 * Readers backed by sorted edge tables implement this with binary search to avoid
+	 * decoding unrelated edges on high-fanout states such as the root.
+	 */
+	continuationsWithPrefix?(stateID: number, prefix: string): AncestrieContinuation[]
 	entriesAt(stateID: number, limit?: number): AncestrieRecord<TPayload>[]
 	ancestorsOf(id: number): number[]
 }
