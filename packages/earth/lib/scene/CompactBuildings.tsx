@@ -23,6 +23,7 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { beginThreeDPhase, useMemoryProfile } from "#memory/profile"
+import { pageSearchParam } from "#routes"
 import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import type { CityModelsLayer } from "#scene/city-models/layer"
@@ -101,13 +102,14 @@ function guardUntilIdle(map: MapLibreMap): () => void {
 export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): null {
 	const { current: mapRef } = useMap()
 	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
+	const cityModelsEnabled = pageSearchParam("plateau") !== null
 	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
 	const profile = useMemoryProfile()
 	const budget = profile?.threeD ? profile.budget : null
 	const map = tileset && budget ? (mapRef?.getMap() ?? null) : null
 
 	const buildingsDwell = useCameraDwell(map, COMPACT_BUILDINGS_DWELL, runtimeReady)
-	const cityDwell = useCameraDwell(map, CITY_MODELS_DWELL, runtimeReady)
+	const cityDwell = useCameraDwell(cityModelsEnabled ? map : null, CITY_MODELS_DWELL, runtimeReady)
 	const buildingsRef = useRef<CompactBuildingsLayer | null>(null)
 	const cityModelsRef = useRef<CityModelsLayer | null>(null)
 	const cityArmedRef = useRef(false)
@@ -176,7 +178,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 	}, [map, tileset, buildingsDwell.everArmed])
 
 	useEffect(() => {
-		if (!map || !budget || !buildingsDwell.everArmed || !cityDwell.everArmed) return
+		if (!map || !budget || !cityModelsEnabled || !buildingsDwell.everArmed || !cityDwell.everArmed) return
 
 		let removed = false
 		let endPhase: (() => void) | null = null
@@ -210,7 +212,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				map.removeLayer(CITY_MODELS_LAYER_ID)
 			}
 		}
-	}, [map, budget, buildingsDwell.everArmed, cityDwell.everArmed])
+	}, [map, budget, cityModelsEnabled, buildingsDwell.everArmed, cityDwell.everArmed])
 
 	// Once mounted, compact MWB2 tiles stream continuously during pans (capped by MAX_REQUESTS).
 	// Heavy 3D Tiles city models still wait for camera dwell.
