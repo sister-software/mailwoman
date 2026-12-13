@@ -93,18 +93,65 @@ const TARGET_LIBRARY_NAMES: Partial<Record<string, string>> = {
 	win32: "neural_infer_node.dll",
 }
 
+/**
+ * Linux C library ABI variants for prebuilt native addons.
+ */
+export type LinuxLibc = "gnu" | "musl"
+
+/**
+ * Detects whether the current Linux Node runtime links against glibc or musl.
+ *
+ * Defaults to `"gnu"` when Node's diagnostic report header is unavailable.
+ */
+export function detectLinuxLibc(): LinuxLibc {
+	// oxlint-disable-next-line sister-software/no-process-globals -- `process.report.getReport()` exposes the runtime glibc version on Linux without reading `/lib`.
+	const report = process.report?.getReport() as { header?: { glibcVersionRuntime?: string } } | undefined
+
+	if (!report?.header) return "gnu"
+
+	return report.header.glibcVersionRuntime ? "gnu" : "musl"
+}
+
+/**
+ * Returns the ordered candidate filenames in `packages/neural/native/` for a host triple.
+ *
+ * Linux glibc hosts check the `-gnu` artifact first and fall back to an unsuffixed binary.
+ * Linux musl hosts check only the `-musl` artifact so glibc binaries never load across ABIs.
+ */
+export function nativeAddonFilenames(
+	hostPlatform: string,
+	hostArch: string,
+	linuxLibc: LinuxLibc | null = null
+): readonly string[] {
+	if (hostPlatform === "linux") {
+		const libc = linuxLibc ?? "gnu"
+
+		if (libc === "musl") {
+			return [`neural-infer-node.linux-${hostArch}-musl.node`]
+		}
+
+		return [`neural-infer-node.linux-${hostArch}-gnu.node`, `neural-infer-node.linux-${hostArch}.node`]
+	}
+
+	return [`neural-infer-node.${hostPlatform}-${hostArch}.node`]
+}
+
 let cachedAddonPromise: Promise<NativeNeuralAddon | null> | null = null
 
-async function resolveAddonBinaryPath(): Promise<string | null> {
+async function resolveAddonBinaryPaths(): Promise<string[]> {
 	const hostPlatform = platformName()
 	const hostArch = architecture()
+	const linuxLibc = hostPlatform === "linux" ? detectLinuxLibc() : null
 	const packageDir = tryResolvePackageDirectory("@mailwoman/neural")
+	const candidates: string[] = []
 
 	if (packageDir) {
-		const shippedCandidate = resolvePath(packageDir, "native", `neural-infer-node.${hostPlatform}-${hostArch}.node`)
+		for (const fileName of nativeAddonFilenames(hostPlatform, hostArch, linuxLibc)) {
+			const shippedCandidate = resolvePath(packageDir, "native", fileName)
 
-		if (await pathExists(shippedCandidate)) {
-			return shippedCandidate
+			if (await pathExists(shippedCandidate)) {
+				candidates.push(shippedCandidate)
+			}
 		}
 	}
 
@@ -115,33 +162,39 @@ async function resolveAddonBinaryPath(): Promise<string | null> {
 			const devCandidate = repoRootPath("target", "node", libraryName)
 
 			if (await pathExists(devCandidate)) {
-				return devCandidate
+				candidates.push(devCandidate)
 			}
 		} catch {
-			// Outside a repository checkout, only the shipped package binary applies.
+			// Outside a repository checkout, only shipped package binaries apply.
 		}
 	}
 
-	return null
+	return candidates
 }
 
 /**
  * Loads the `neural-infer-node` native addon once per process.
  *
- * Returns `null` when no binary for the current platform and architecture is available.
+ * Returns `null` when no compatible binary loads for this platform, architecture, and libc.
  */
 export function tryLoadNativeNeuralAddon(): Promise<NativeNeuralAddon | null> {
 	cachedAddonPromise ??= (async () => {
-		const binaryPath = await resolveAddonBinaryPath()
+		const binaryPaths = await resolveAddonBinaryPaths()
 
-		if (!binaryPath) return null
+		for (const binaryPath of binaryPaths) {
+			const mod = { exports: {} as NativeNeuralAddon }
 
-		const mod = { exports: {} as NativeNeuralAddon }
+			try {
+				// oxlint-disable-next-line sister-software/no-process-globals -- `process.dlopen` loads the platform addon binary directly.
+				process.dlopen(mod, binaryPath)
 
-		// oxlint-disable-next-line sister-software/no-process-globals -- `process.dlopen` loads the platform addon binary directly.
-		process.dlopen(mod, binaryPath)
+				return mod.exports
+			} catch {
+				// An incompatible host ABI (such as an older glibc) falls through to the next candidate or WASM fallback.
+			}
+		}
 
-		return mod.exports
+		return null
 	})()
 
 	return cachedAddonPromise

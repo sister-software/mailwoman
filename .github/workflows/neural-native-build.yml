@@ -1,0 +1,307 @@
+# SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+# Builds `packages/neural/crates/neural-infer-node` across all supported desktop and server
+# targets and optionally opens a pull request committing the prebuilt `.node` binaries into
+# `packages/neural/native/`.
+name: Build neural native addons
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or SHA to build (defaults to triggering ref)"
+        required: false
+        type: string
+      open_pr:
+        description: "Open a pull request committing the built `.node` binaries into packages/neural/native/"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  # CI doesn't need GPU downloads from onnxruntime-node postinstall.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+concurrency:
+  group: neural-native-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build native addon (${{ matrix.target_name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target_name: linux-x64-gnu
+            rust_target: x86_64-unknown-linux-gnu
+            cargo_target: x86_64-unknown-linux-gnu.2.28
+            zigbuild: "true"
+            artifact_name: neural-infer-node.linux-x64-gnu.node
+            run_host_tests: "true"
+            abi_check: glibc
+          - runner: ubuntu-latest
+            target_name: linux-x64-musl
+            rust_target: x86_64-unknown-linux-musl
+            cargo_target: x86_64-unknown-linux-musl
+            zigbuild: "true"
+            artifact_name: neural-infer-node.linux-x64-musl.node
+            run_host_tests: "false"
+            abi_check: musl
+          - runner: ubuntu-24.04-arm
+            target_name: linux-arm64-gnu
+            rust_target: aarch64-unknown-linux-gnu
+            cargo_target: aarch64-unknown-linux-gnu.2.28
+            zigbuild: "true"
+            artifact_name: neural-infer-node.linux-arm64-gnu.node
+            run_host_tests: "true"
+            abi_check: glibc
+          - runner: ubuntu-24.04-arm
+            target_name: linux-arm64-musl
+            rust_target: aarch64-unknown-linux-musl
+            cargo_target: aarch64-unknown-linux-musl
+            zigbuild: "true"
+            artifact_name: neural-infer-node.linux-arm64-musl.node
+            run_host_tests: "false"
+            abi_check: musl
+          - runner: macos-latest
+            target_name: darwin-arm64
+            rust_target: aarch64-apple-darwin
+            cargo_target: aarch64-apple-darwin
+            zigbuild: "false"
+            artifact_name: neural-infer-node.darwin-arm64.node
+            run_host_tests: "true"
+            abi_check: none
+          - runner: windows-latest
+            target_name: win32-x64
+            rust_target: x86_64-pc-windows-msvc
+            cargo_target: x86_64-pc-windows-msvc
+            zigbuild: "false"
+            artifact_name: neural-infer-node.win32-x64.node
+            run_host_tests: "true"
+            abi_check: none
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack and install dependencies
+        shell: bash
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      # Toolchain version matches root `rust-toolchain.toml`.
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: neural-native-${{ matrix.target_name }}
+
+      - name: Setup uv for cargo-zigbuild
+        if: matrix.zigbuild == 'true'
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install cargo-zigbuild and ziglang
+        if: matrix.zigbuild == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VENV="${RUNNER_TEMP}/zigbuild-venv"
+          uv venv "${VENV}"
+          uv pip install --python "${VENV}/bin/python" cargo-zigbuild ziglang
+          cat <<EOF > "${VENV}/bin/zig"
+          #!/bin/sh
+          exec "${VENV}/bin/python" -m ziglang "\$@"
+          EOF
+          chmod +x "${VENV}/bin/zig"
+          echo "${VENV}/bin" >> "${GITHUB_PATH}"
+          "${VENV}/bin/zig" version
+          "${VENV}/bin/cargo-zigbuild" --version
+
+      - name: Build native addon
+        shell: bash
+        env:
+          CARGO_TARGET: ${{ matrix.cargo_target }}
+          USE_ZIGBUILD: ${{ matrix.zigbuild }}
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
+        run: |
+          set -euo pipefail
+          ARGS=(--target "${CARGO_TARGET}")
+          if [ "${USE_ZIGBUILD}" = "true" ]; then
+            ARGS+=(--zigbuild)
+          fi
+          node packages/neural/tools/native-addon.run.ts "${ARGS[@]}"
+          mkdir -p dist-neural-native
+          cp "packages/neural/native/${ARTIFACT_NAME}" "dist-neural-native/${ARTIFACT_NAME}"
+          ls -lh "dist-neural-native/${ARTIFACT_NAME}"
+
+      - name: Verify Linux glibc symbol ceiling (<= 2.28)
+        if: matrix.abi_check == 'glibc'
+        shell: bash
+        env:
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
+        run: |
+          set -euo pipefail
+          VERSIONS=$(readelf --version-info "dist-neural-native/${ARTIFACT_NAME}" | grep -oE 'GLIBC_[0-9]+\.[0-9]+(\.[0-9]+)?' | sort -uV || true)
+          echo "Referenced glibc symbol versions:"
+          echo "${VERSIONS}"
+          node -e '
+            const versions = (process.argv[1] || "").split(/\s+/).filter(Boolean);
+            for (const v of versions) {
+              const [, major, minor] = /^GLIBC_(\d+)\.(\d+)/.exec(v) || [];
+              if (Number(major) > 2 || (Number(major) === 2 && Number(minor) > 28)) {
+                console.error("Exceeded glibc 2.28 ceiling:", v);
+                process.exit(1);
+              }
+            }
+          ' "${VERSIONS}"
+
+      - name: Smoke-test musl addon in Alpine Node 24
+        if: matrix.abi_check == 'musl'
+        shell: bash
+        env:
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
+        run: |
+          set -euo pipefail
+          readelf -d "dist-neural-native/${ARTIFACT_NAME}" | grep NEEDED || true
+          docker run --rm \
+            -e "ARTIFACT_NAME=${ARTIFACT_NAME}" \
+            -v "${PWD}/dist-neural-native:/dist:ro" \
+            node:24-alpine \
+            node -e '
+              const m = { exports: {} };
+              process.dlopen(m, "/dist/" + process.env.ARTIFACT_NAME);
+              const keys = Object.keys(m.exports).sort();
+              console.log("Alpine musl addon exports:", keys);
+              for (const expected of ["createEngine", "inferAsync", "inferSync", "releaseEngine"]) {
+                if (typeof m.exports[expected] !== "function") {
+                  throw new Error("Missing export: " + expected);
+                }
+              }
+            '
+
+      - name: Run native kernel and runner tests on host target
+        if: matrix.run_host_tests == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p neural-infer --locked
+          yarn vitest run packages/neural/lib/native/addon.test.ts packages/neural/lib/native/runner.test.ts
+
+      - name: Upload built addon artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: neural-native-${{ matrix.target_name }}
+          path: dist-neural-native/${{ matrix.artifact_name }}
+          retention-days: 30
+
+  package:
+    name: Package native addons
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Download built addons
+        uses: actions/download-artifact@v8
+        with:
+          pattern: neural-native-*
+          path: packages/neural/native
+          merge-multiple: true
+
+      - name: Summarize built addons
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f packages/neural/native/neural-infer-node.linux-x64.node packages/neural/native/neural-infer-node.linux-arm64.node
+          ls -lh packages/neural/native/*.node
+          sha256sum packages/neural/native/*.node | tee dist-checksums.txt
+          {
+            echo "## Built neural native addons"
+            echo ""
+            echo '```text'
+            ls -lh packages/neural/native/*.node
+            echo ""
+            cat dist-checksums.txt
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload combined addon bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: neural-native-addons
+          path: |
+            packages/neural/native/*.node
+            dist-checksums.txt
+          retention-days: 30
+
+      - name: Open pull request with built addons
+        if: inputs.open_pr == true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          git add -A packages/neural/native
+          if git diff --cached --quiet; then
+            echo "Built addons match committed files; skipping pull request."
+            exit 0
+          fi
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          BRANCH="chore/neural-native-prebuilds-${SHORT_SHA}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${BRANCH}"
+          git commit -m "chore(neural): update prebuilt native addons for ${SHORT_SHA}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          BODY=$(cat <<EOF
+          Automated multi-platform rebuild of \`packages/neural/crates/neural-infer-node\` from \`${SHORT_SHA}\` (workflow run ${GITHUB_RUN_ID}).
+
+          \`\`\`text
+          $(cat dist-checksums.txt)
+          \`\`\`
+          EOF
+          )
+          PR_URL=$(gh pr create --base main --head "${BRANCH}" \
+            --title "chore(neural): update prebuilt native addons (${SHORT_SHA})" \
+            --body "${BODY}")
+          echo "Opened pull request: ${PR_URL}"
+          if [ "${HAS_RELEASE_PR_TOKEN}" != "true" ]; then
+            gh workflow run test.yml --ref "${BRANCH}"
+          fi
+          {
+            echo ""
+            echo "Pull request: ${PR_URL}"
+          } >> "${GITHUB_STEP_SUMMARY}"
