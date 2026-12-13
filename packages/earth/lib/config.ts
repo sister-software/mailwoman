@@ -95,7 +95,15 @@ export interface EarthConfig {
 export const PRODUCTION_CONFIG: EarthConfig = {
 	dataOriginURL: new URL("https://public.mailwoman.post/"),
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
-	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet.v4.json"),
+	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-geography.json"),
+	splitTilesets: {
+		streetsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-streets.json"),
+		buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-buildings.json"),
+		districtsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-districts.json"),
+		natureTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-nature.json"),
+		treesTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-trees.json"),
+		buildings3dTileset: "planet-2026-12-buildings3d",
+	},
 	sqliteRuntimeBaseURL: "/sqlite",
 	geocoderAPIURL: new URL("https://api.mailwoman.post/"),
 	landmarkAPIURL: new URL("https://places.mailwoman.post/"),
