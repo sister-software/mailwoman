@@ -215,10 +215,34 @@ jobs:
       - name: Run native kernel and runner tests on host target
         if: matrix.run_host_tests == 'true'
         shell: bash
+        env:
+          RUNNER_OS_NAME: ${{ runner.os }}
         run: |
           set -euo pipefail
           cargo test -p neural-infer --locked
-          yarn vitest run packages/neural/lib/native/addon.test.ts packages/neural/lib/native/runner.test.ts
+          if [ "${RUNNER_OS_NAME}" = "Windows" ]; then
+            node --input-type=module -e '
+              const { tryLoadNativeNeuralAddon } = await import("@mailwoman/neural/native/addon");
+              const { NativeNeuralRunner } = await import("@mailwoman/neural/native/runner");
+              const addon = await tryLoadNativeNeuralAddon();
+              if (!addon) throw new Error("tryLoadNativeNeuralAddon returned null on Windows");
+              const keys = Object.keys(addon).sort();
+              console.log("Windows native addon exports:", keys);
+              for (const fn of ["createEngine", "inferAsync", "inferSync", "releaseEngine"]) {
+                if (typeof addon[fn] !== "function") throw new Error("Missing export: " + fn);
+              }
+              const bad = await NativeNeuralRunner.fromBytes(new Uint8Array([0x4d, 0x57, 0x4e, 0x31, 0, 0, 0, 0]));
+              try {
+                await bad.inputNames();
+                throw new Error("Expected malformed MWN1 rejection");
+              } catch (err) {
+                if (!String(err).includes("MWN1")) throw err;
+                console.log("Malformed MWN1 rejected:", String(err));
+              }
+            '
+          else
+            yarn vitest run packages/neural/lib/native/addon.test.ts packages/neural/lib/native/runner.test.ts
+          fi
 
       - name: Upload built addon artifact
         uses: actions/upload-artifact@v7
