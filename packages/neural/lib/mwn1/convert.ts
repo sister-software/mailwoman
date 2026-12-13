@@ -116,6 +116,44 @@ interface ONNXTensor {
 }
 
 const utf8Decoder = new TextDecoder()
+const QUANTIZED_BYTE_STEM_MARKER = new TextEncoder().encode("byte_stem.byte_embeddings.weight_quantized")
+
+/**
+ * Returns `true` when `onnxBytes` holds the quantized byte-stem weight initializer.
+ *
+ * Separates shipped int8 byte-stem graphs from fp32 training checkpoints.
+ */
+export function isQuantizedByteStemONNX(onnxBytes: Uint8Array): boolean {
+	const needleLen = QUANTIZED_BYTE_STEM_MARKER.byteLength
+	const limit = onnxBytes.byteLength - needleLen
+
+	if (limit < 0) return false
+
+	const first = QUANTIZED_BYTE_STEM_MARKER[0]!
+	let pos = 0
+
+	while (pos <= limit) {
+		const idx = onnxBytes.indexOf(first, pos)
+
+		if (idx === -1 || idx > limit) return false
+
+		let matched = true
+
+		for (let j = 1; j < needleLen; j++) {
+			if (onnxBytes[idx + j] !== QUANTIZED_BYTE_STEM_MARKER[j]) {
+				matched = false
+
+				break
+			}
+		}
+
+		if (matched) return true
+
+		pos = idx + 1
+	}
+
+	return false
+}
 
 function decodePackedVarints(slice: Uint8Array): bigint[] {
 	const out: bigint[] = []

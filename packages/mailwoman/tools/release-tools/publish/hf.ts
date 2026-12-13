@@ -21,7 +21,7 @@ import {
 	parseGazetteerLexicon,
 	serializeGazetteerLexiconBinary,
 } from "@mailwoman/neural/channels/gazetteer-inference"
-import { convertONNXToMWN1 } from "@mailwoman/neural/tools/mwn1/convert"
+import { convertONNXToMWN1 } from "@mailwoman/neural/mwn1/convert"
 import {
 	aggregateCompactPostcodeEntries,
 	type PostcodeBinaryEntry,

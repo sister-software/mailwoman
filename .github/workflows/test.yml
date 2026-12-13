@@ -348,9 +348,10 @@ jobs:
           cargo test -p mtf-core --features edit --test model_edit --locked
           cargo test -p mtf-tools --locked
 
-      - name: Test the Deflate64 inflater crate
+      - name: Test the Deflate64 inflater and neural inference crates
         run: |
           cargo test -p deflate64-wasm --locked
+          cargo test -p neural-infer --locked
 
       - name: Test the recognizer grammar, compiler and WebAssembly adapter crates
         run: |

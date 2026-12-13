@@ -15,6 +15,7 @@ import { parseSemiCRFTransitions, type SemiCRFTransitions } from "#decode/semi-m
 import { parseCharVocabulary } from "#input/char-encoder"
 import { MailwomanTokenizer } from "#input/tokenizer"
 import { assertAddressSystemWidth } from "#labels/address-system"
+import { NativeNeuralRunner, readByteStemModelBytes } from "#native-runner"
 import { DEFAULT_INTRA_OP_THREADS, ONNXRunner } from "#onnx-runner"
 import { peekPairIndexHeader, PairIndexLookup } from "#pair/index/resolver"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
@@ -319,6 +320,40 @@ async function loadOptionalSemiCRFGrammar(
 	}
 }
 
+async function createByteStemOrONNXRunner(
+	modelPath: PathBuilderLike,
+	maxSequenceLength: number,
+	opts: { executionProviders?: string[]; intraOpNumThreads?: number },
+	envThreads: number | undefined
+): Promise<NativeNeuralRunner | ONNXRunner> {
+	const wantsNonCPU = (opts.executionProviders ?? []).some((provider) => provider !== "cpu")
+
+	if (!wantsNonCPU) {
+		const { bytes, nativeCompatible } = await readByteStemModelBytes(modelPath)
+
+		if (nativeCompatible) {
+			return NativeNeuralRunner.fromBytes(bytes, {
+				fixedSeqLen: null,
+				maxSequenceLength,
+			})
+		}
+
+		return ONNXRunner.fromBytes(bytes, {
+			executionProviders: opts.executionProviders,
+			fixedSeqLen: null,
+			maxSequenceLength,
+			intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
+		})
+	}
+
+	return ONNXRunner.create(modelPath, {
+		executionProviders: opts.executionProviders,
+		fixedSeqLen: null,
+		maxSequenceLength,
+		intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
+	})
+}
+
 async function loadModelRuntime(
 	resolved: ResolvedWeights,
 	opts: { executionProviders?: string[]; intraOpNumThreads?: number },
@@ -353,12 +388,13 @@ async function loadModelRuntime(
 
 	const [tokenizer, runner] = await Promise.all([
 		charEncoder || byteStem ? undefined : MailwomanTokenizer.loadFromFile(resolved.tokenizerPath),
-		ONNXRunner.create(resolved.modelPath, {
-			executionProviders: opts.executionProviders,
-			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
-			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
-			intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
-		}),
+		byteStem
+			? createByteStemOrONNXRunner(resolved.modelPath, byteStem.maxLength, opts, envThreads)
+			: ONNXRunner.create(resolved.modelPath, {
+					executionProviders: opts.executionProviders,
+					...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
+					intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
+				}),
 	])
 
 	return { charEncoder, byteStem, tokenizer, runner, decoder }

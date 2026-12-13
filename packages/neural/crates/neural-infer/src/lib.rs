@@ -11,6 +11,10 @@ pub mod forward;
 pub mod math;
 pub mod scratch;
 pub mod simd;
+#[cfg(target_arch = "aarch64")]
+mod simd_neon;
+#[cfg(target_arch = "x86_64")]
+mod simd_x86;
 
 use std::cell::RefCell;
 
@@ -478,49 +482,53 @@ mod tests {
 
     #[test]
     fn simd_helpers_and_tiled_gemm_match_scalar_reference() {
-        let in_dim = 37usize;
-        let out_dim = 35usize;
-        let w: Vec<i8> = (0..out_dim * in_dim)
-            .map(|i| ((i * 31 + 7) % 251) as i32 - 125)
-            .map(|v| v as i8)
-            .collect();
-        let bias: Vec<f32> = (0..out_dim).map(|n| (n as f32 - 17.0) * 0.05).collect();
-        let scale = 0.0025f32;
-
-        for rows in 1..=11usize {
-            let a: Vec<i16> = (0..rows * in_dim)
-                .map(|i| ((i * 19 + 3) % 509) as i32 - 254)
-                .map(|v| v as i16)
+        for &in_dim in &[37usize, 67usize, 256usize] {
+            let out_dim = 35usize;
+            let w: Vec<i8> = (0..out_dim * in_dim)
+                .map(|i| ((i * 31 + 7) % 251) as i32 - 125)
+                .map(|v| v as i8)
                 .collect();
-            let mut got = vec![0.0f32; rows * out_dim];
-            linear_qint8_prequant(&a, &w, &bias, scale, rows, in_dim, out_dim, &mut got);
+            let bias: Vec<f32> = (0..out_dim).map(|n| (n as f32 - 17.0) * 0.05).collect();
+            let scale = 0.0025f32;
 
-            for m in 0..rows {
-                for n in 0..out_dim {
-                    let s = dot_i16_i8(
-                        &a[m * in_dim..(m + 1) * in_dim],
-                        &w[n * in_dim..(n + 1) * in_dim],
-                    );
-                    let expected = (s as f32) * scale + bias[n];
-                    assert!(
-                        (got[m * out_dim + n] - expected).abs() < 1e-5,
-                        "rows={rows} m={m} n={n}: got {}, expected {expected}",
-                        got[m * out_dim + n]
-                    );
+            for rows in 1..=17usize {
+                let a: Vec<i16> = (0..rows * in_dim)
+                    .map(|i| ((i * 19 + 3) % 509) as i32 - 254)
+                    .map(|v| v as i16)
+                    .collect();
+                let mut got = vec![0.0f32; rows * out_dim];
+                linear_qint8_prequant(&a, &w, &bias, scale, rows, in_dim, out_dim, &mut got);
+
+                for m in 0..rows {
+                    for n in 0..out_dim {
+                        let mut s = 0i32;
+                        for k in 0..in_dim {
+                            s += i32::from(a[m * in_dim + k]) * i32::from(w[n * in_dim + k]);
+                        }
+                        let expected = (s as f32) * scale + bias[n];
+                        assert!(
+                            (got[m * out_dim + n] - expected).abs() < 1e-4,
+                            "in_dim={in_dim} rows={rows} m={m} n={n}: got {}, expected {expected}",
+                            got[m * out_dim + n]
+                        );
+                    }
                 }
             }
-        }
 
-        let a_vec: Vec<i16> = (0..in_dim).map(|i| (i as i16) * 3 - 40).collect();
-        let got4 = dot_i16_i8_x4(
-            &a_vec,
-            &w[0..in_dim],
-            &w[in_dim..2 * in_dim],
-            &w[2 * in_dim..3 * in_dim],
-            &w[3 * in_dim..4 * in_dim],
-        );
-        for j in 0..4 {
-            assert_eq!(got4[j], dot_i16_i8(&a_vec, &w[j * in_dim..(j + 1) * in_dim]));
+            let a_vec: Vec<i16> = (0..in_dim).map(|i| ((i * 7) % 400) as i16 - 200).collect();
+            let got4 = dot_i16_i8_x4(
+                &a_vec,
+                &w[0..in_dim],
+                &w[in_dim..2 * in_dim],
+                &w[2 * in_dim..3 * in_dim],
+                &w[3 * in_dim..4 * in_dim],
+            );
+            for j in 0..4 {
+                assert_eq!(
+                    got4[j],
+                    dot_i16_i8(&a_vec, &w[j * in_dim..(j + 1) * in_dim])
+                );
+            }
         }
 
         let g_len = 10usize;
@@ -539,10 +547,29 @@ mod tests {
             assert!((vm_out[j] - (sum as f32) * 0.01).abs() < 1e-5);
         }
 
-        let mut dst = vec![1.0f32, -2.0, 3.5, 4.25, -5.0];
-        let src = vec![0.5f32, 2.0, -1.5, 0.75, 10.0];
+        let mut dst = vec![1.0f32, -2.0, 3.5, 4.25, -5.0, 0.25, 1.75, -0.5, 9.0];
+        let src = vec![0.5f32, 2.0, -1.5, 0.75, 10.0, -0.25, 0.25, 1.5, -3.0];
         add_inplace_f32(&mut dst, &src);
-        assert_eq!(dst, vec![1.5, 0.0, 2.0, 5.0, 5.0]);
+        assert_eq!(dst, vec![1.5, 0.0, 2.0, 5.0, 5.0, 0.0, 2.0, 1.0, 6.0]);
+
+        let mut xs: Vec<f32> = (-20..=20).map(|i| i as f32 * 0.35).collect();
+        let expected_gelu: Vec<f32> = xs
+            .iter()
+            .map(|&v| v * 0.5 * (math::erf_f32(v * core::f32::consts::FRAC_1_SQRT_2) + 1.0))
+            .collect();
+        gelu_inplace(&mut xs);
+        for (got, exp) in xs.iter().zip(expected_gelu.iter()) {
+            assert!((got - exp).abs() < 1e-5, "gelu got {got}, expected {exp}");
+        }
+
+        let q_src: Vec<f32> = (0..37).map(|i| (i as f32 - 15.0) * 0.43).collect();
+        let mut q_out = vec![0i16; q_src.len()];
+        let q_scale = dynamic_quantize_centered_i16(&q_src, &mut q_out);
+        assert!(q_scale > 0.0);
+        for (&v, &q) in q_src.iter().zip(q_out.iter()) {
+            let recon = f32::from(q) * q_scale;
+            assert!((recon - v).abs() <= q_scale + 1e-5);
+        }
     }
 
     #[test]

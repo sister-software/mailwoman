@@ -397,3 +397,68 @@ function roundTiesEven(x: number): number {
 export function typedArrayBytes(arr: Float32Array | Int32Array | Int8Array | Uint8Array): Uint8Array {
 	return new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)
 }
+
+/**
+ * Metadata fields needed to derive graph input names and output widths from a loaded `MWN1` header.
+ */
+export interface MWN1HeaderSummary {
+	readonly flags: number
+	readonly numLabels: number
+	readonly numLocales: number
+	readonly numAddressSystems: number
+	readonly numOutcomes: number
+	readonly numGrammarFamilies: number
+	readonly spanTypes: number
+	readonly channelDims: readonly number[]
+}
+
+/**
+ * Derives the declared graph input names from an `MWN1` header's flags and channel widths.
+ */
+export function buildMWN1InputNames(flags: number, channelDims: readonly number[]): readonly string[] {
+	const names: string[] = ["byte_ids", "attention_mask"]
+
+	for (let i = 0; i < MWN1_CHANNEL_NAMES.length; i++) {
+		if ((channelDims[i] ?? 0) > 0) {
+			const prefix = MWN1_CHANNEL_NAMES[i]!
+			names.push(`${prefix}_features`, `${prefix}_confidence`)
+		}
+	}
+
+	if ((flags & MWN1Flag.LocaleHint) !== 0) {
+		names.push("locale_hint")
+	}
+
+	if ((flags & MWN1Flag.OutcomeHint) !== 0) {
+		names.push("outcome_hint")
+	}
+
+	return Object.freeze(names)
+}
+
+/**
+ * Returns the trailing dimension of an output tensor for a loaded `MWN1` header,
+ * or `null` when that head isn't present.
+ */
+export function mwn1OutputWidth(summary: MWN1HeaderSummary, name: string): number | null {
+	switch (name) {
+		case "logits":
+			return summary.numLabels > 0 ? summary.numLabels : null
+		case "locale_logits":
+			return (summary.flags & MWN1Flag.LocaleHead) !== 0 && summary.numLocales > 0 ? summary.numLocales : null
+		case "address_system_logits":
+			return (summary.flags & MWN1Flag.AddressSystemHead) !== 0 && summary.numAddressSystems > 0
+				? summary.numAddressSystems
+				: null
+		case "outcome_logits":
+			return (summary.flags & MWN1Flag.OutcomeHead) !== 0 && summary.numOutcomes > 0 ? summary.numOutcomes : null
+		case "grammar_logits":
+			return (summary.flags & MWN1Flag.GrammarSmear) !== 0 && summary.numGrammarFamilies > 0
+				? summary.numGrammarFamilies
+				: null
+		case "span_scores":
+			return (summary.flags & MWN1Flag.SpanScorer) !== 0 && summary.spanTypes > 0 ? summary.spanTypes : null
+		default:
+			return null
+	}
+}

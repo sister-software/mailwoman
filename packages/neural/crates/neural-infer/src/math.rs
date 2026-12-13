@@ -35,7 +35,19 @@ pub fn gelu_inplace(xs: &mut [f32]) {
             gelu_inplace_simd(xs);
         }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::gelu_inplace(xs);
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::gelu_inplace(xs);
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         let inv_sqrt2 = core::f32::consts::FRAC_1_SQRT_2;
         for x in xs.iter_mut() {
@@ -81,10 +93,7 @@ unsafe fn gelu_inplace_simd(xs: &mut [f32]) {
         let z = f32x4_pmax(min_z, f32x4_neg(f32x4_mul(ax, ax)));
 
         let kf = f32x4_nearest(f32x4_mul(z, log2e));
-        let r = f32x4_sub(
-            f32x4_sub(z, f32x4_mul(kf, ln2_hi)),
-            f32x4_mul(kf, ln2_lo),
-        );
+        let r = f32x4_sub(f32x4_sub(z, f32x4_mul(kf, ln2_hi)), f32x4_mul(kf, ln2_lo));
         let exp_r = f32x4_add(
             one,
             f32x4_mul(
@@ -95,7 +104,10 @@ unsafe fn gelu_inplace_simd(xs: &mut [f32]) {
                         r,
                         f32x4_add(
                             c2,
-                            f32x4_mul(r, f32x4_add(c3, f32x4_mul(r, f32x4_add(c4, f32x4_mul(r, c5))))),
+                            f32x4_mul(
+                                r,
+                                f32x4_add(c3, f32x4_mul(r, f32x4_add(c4, f32x4_mul(r, c5)))),
+                            ),
                         ),
                     ),
                 ),
@@ -112,7 +124,13 @@ unsafe fn gelu_inplace_simd(xs: &mut [f32]) {
                 a1,
                 f32x4_mul(
                     t,
-                    f32x4_add(a2, f32x4_mul(t, f32x4_add(a3, f32x4_mul(t, f32x4_add(a4, f32x4_mul(t, a5)))))),
+                    f32x4_add(
+                        a2,
+                        f32x4_mul(
+                            t,
+                            f32x4_add(a3, f32x4_mul(t, f32x4_add(a4, f32x4_mul(t, a5)))),
+                        ),
+                    ),
                 ),
             ),
         );
@@ -147,7 +165,19 @@ pub fn layer_norm_rows(
             layer_norm_rows_simd(src, dst, rows, dim, gamma, beta, eps);
         }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::layer_norm_rows(src, dst, rows, dim, gamma, beta, eps);
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::layer_norm_rows(src, dst, rows, dim, gamma, beta, eps);
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         for r in 0..rows {
             let base = r * dim;
@@ -282,7 +312,19 @@ pub fn dynamic_quantize_centered_i16(src: &[f32], out_centered: &mut [i16]) -> f
     {
         unsafe { dynamic_quantize_centered_i16_simd(src, out_centered) }
     }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(target_arch = "x86_64")]
+    {
+        crate::simd_x86::dynamic_quantize_centered_i16(src, out_centered)
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        crate::simd_neon::dynamic_quantize_centered_i16(src, out_centered)
+    }
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "simd128"),
+        target_arch = "x86_64",
+        target_arch = "aarch64"
+    )))]
     {
         let mut rmin = 0.0f32;
         let mut rmax = 0.0f32;

@@ -44,11 +44,19 @@ export async function bundleAliases(isServer: boolean): Promise<Record<string, s
 		// which webpack cannot bundle.
 		// The page is browser-only.
 		// The server bundle only has to build, so it takes the browser runner.
-		const browserRunner = await resolvePackageFile("@mailwoman/neural", "onnx/runner/browser")
+		const [browserRunner, nativeBrowserRunner] = await Promise.all([
+			resolvePackageFile("@mailwoman/neural", "onnx/runner/browser"),
+			resolvePackageFile("@mailwoman/neural", "native/runner/browser"),
+		])
 
 		if (browserRunner) {
 			alias["@mailwoman/neural/onnx-runner"] = browserRunner
 			alias["#onnx-runner"] = browserRunner
+		}
+
+		if (nativeBrowserRunner) {
+			alias["@mailwoman/neural/native/runner"] = nativeBrowserRunner
+			alias["#native-runner"] = nativeBrowserRunner
 		}
 	}
 

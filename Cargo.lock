@@ -1731,6 +1731,16 @@ name = "neural-infer"
 version = "0.1.0"
 
 [[package]]
+name = "neural-infer-node"
+version = "0.1.0"
+dependencies = [
+ "napi",
+ "napi-build",
+ "napi-derive",
+ "neural-infer",
+]
+
+[[package]]
 name = "nix"
 version = "0.31.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
