@@ -187,16 +187,22 @@ const cargoArgs = [
 
 await runFile("cargo", cargoArgs, { cwd: neuralDir })
 
+function toFileURL(normalizedPath: string): URL {
+	const prefixed = normalizedPath.startsWith("/") ? normalizedPath : `/${normalizedPath}`
+
+	return new URL(`file://${encodeURI(prefixed)}`)
+}
+
 const builtPath = baseTarget ? join(targetDir, baseTarget, "node", libraryName) : join(targetDir, "node", libraryName)
 
-const builtBytes = await readLocalBuffer(builtPath)
+const builtBytes = await readLocalBuffer(toFileURL(builtPath))
 const digest = sha256Hex(builtBytes)
 const artifactName = nativeAddonFilenames(targetPlatform, targetArch, targetLibc)[0]!
 const outputDir = values["out-dir"] ? values["out-dir"].replaceAll("\\", "/") : join(neuralDir, "native")
 const targetPath = join(outputDir, artifactName)
 
 if (values.check) {
-	const committed = await readLocalBuffer(targetPath).catch(() => null)
+	const committed = await readLocalBuffer(toFileURL(targetPath)).catch(() => null)
 
 	if (committed && committed.equals(builtBytes)) {
 		console.log(`native/${artifactName} matches build: ${digest} (${builtBytes.length} bytes)`)
