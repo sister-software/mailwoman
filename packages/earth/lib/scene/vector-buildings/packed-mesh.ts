@@ -201,7 +201,7 @@ export function appendPackedWallQuad(mesh: PackedBuildingMesh, quad: PackedWallQ
 }
 
 /**
- * Appends one upward-facing roof vertex with normal `(0, 0, 1)` and returns its vertex index.
+ * Appends one horizontal cap vertex with normal `(0, 0, nzSign)` and returns its vertex index.
  */
 export function appendPackedRoofVertex(
 	mesh: PackedBuildingMesh,
@@ -209,7 +209,8 @@ export function appendPackedRoofVertex(
 	y: number,
 	topM: number,
 	rgb: readonly [number, number, number],
-	groupID: number
+	groupID: number,
+	nzSign: 1 | -1 = 1
 ): number {
 	ensureVertexCapacity(mesh, 1)
 
@@ -224,7 +225,7 @@ export function appendPackedRoofVertex(
 
 	mesh.vertexInt8[bOff + 8] = 0
 	mesh.vertexInt8[bOff + 9] = 0
-	mesh.vertexInt8[bOff + 10] = NORMAL_BYTE_SCALE
+	mesh.vertexInt8[bOff + 10] = nzSign * NORMAL_BYTE_SCALE
 	mesh.vertexInt8[bOff + 11] = 0
 
 	mesh.vertexUint8[bOff + 12] = clampInt(rgb[0] * COLOR_BYTE_SCALE, 0, COLOR_BYTE_SCALE)

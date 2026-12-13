@@ -2,19 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `<Crosswalks>` mounts {@link CrosswalksLayer} in the style's crosswalk slot
- *   so pedestrian crossings render as fixed world-meter zebra stripes above asphalt
- *   and bike lanes and beneath street labels, buildings, and trees.
+ * `<Crosswalks>` mounts surface and bridge crosswalk and lane-divider WebGL2 layers.
+ *
+ * Surface passes draw before bridge layers so overpasses occlude lower markings.
  */
 
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
-import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID, VECTOR_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
+import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
+import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 /**
- * Mounts the WebGL2 world-meter crosswalk layer on the surrounding `<Map>`.
+ * Mounts the WebGL2 world-meter crosswalk and lane divider layers on the surrounding `<Map>`.
  */
 export function Crosswalks(): null {
 	const { current: mapRef } = useMap()
@@ -23,15 +24,23 @@ export function Crosswalks(): null {
 	useEffect(() => {
 		if (!map) return
 
-		const layer = new CrosswalksLayer()
+		const entries = [
+			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID },
+			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID },
+			{ layer: new LaneDividersLayer("bridge"), beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge` },
+			{ layer: new CrosswalksLayer("bridge"), beforeStyleID: `${STYLE_CROSSWALKS_LAYER_ID}--bridge` },
+		] as const
 
 		const mount = () => {
-			if (map.getLayer(VECTOR_CROSSWALKS_LAYER_ID)) return
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return
-			const beforeID = map.getLayer(STYLE_CROSSWALKS_LAYER_ID) ? STYLE_CROSSWALKS_LAYER_ID : findFirstSymbolLayer(map)
-			map.addLayer(layer, beforeID)
+
+			for (const { layer, beforeStyleID } of entries) {
+				if (map.getLayer(layer.id)) continue
+				const beforeID = map.getLayer(beforeStyleID) ? beforeStyleID : findFirstSymbolLayer(map)
+				map.addLayer(layer, beforeID)
+			}
 		}
 
 		mount()
@@ -46,8 +55,10 @@ export function Crosswalks(): null {
 			map.off("load", mount)
 			map.off("idle", mount)
 
-			if (map.getLayer(VECTOR_CROSSWALKS_LAYER_ID)) {
-				map.removeLayer(VECTOR_CROSSWALKS_LAYER_ID)
+			for (const { layer } of entries) {
+				if (map.getLayer(layer.id)) {
+					map.removeLayer(layer.id)
+				}
 			}
 		}
 	}, [map])

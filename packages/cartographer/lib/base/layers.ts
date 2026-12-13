@@ -6,10 +6,16 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
 
 import { buildingColor, BuildingLayers, NON_UNDERGROUND_BUILDING_FILTER } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
-import { InfrastructureLayers } from "#base/infrastructure"
+import { NonRoadInfrastructureLayers, RoadMarkingLayers } from "#base/infrastructure"
 import { OneWayArrowLayer, toGuideMapLabels } from "#base/labels"
 import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
-import { expandGroundWidthLayers, legacyFilterToExpression, metersToPixelsCurve } from "#base/road-width"
+import {
+	ASPHALT_END_ZOOM,
+	ASPHALT_START_ZOOM,
+	expandGroundWidthLayers,
+	legacyFilterToExpression,
+	metersToPixelsCurve,
+} from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
 import {
 	GuideMapPalette,
@@ -20,6 +26,7 @@ import {
 	MailwomanStreetsTileSetID,
 } from "#base/theme"
 import { NatureLandcoverLayer, TreeLayers } from "#base/trees"
+import { MAP_FONT_MEDIUM } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -56,16 +63,6 @@ const isPrefecturalRoad: ExpressionSpecification = [
 	// Unnumbered `tertiary` roads are municipal and draw as white streets.
 	["all", ["==", ["get", "kind_detail"], "tertiary"], ["has", "ref"]],
 ]
-
-/**
- * Zoom at which guide-map road fills begin shifting into paved asphalt slate.
- */
-const ASPHALT_START_ZOOM = 16.5
-
-/**
- * Zoom at which roads, sidewalk aprons, lane markings, and pavement labels complete the asphalt shift.
- */
-const ASPHALT_END_ZOOM = 17
 
 const PAVEMENT_LABEL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor", "roads_oneway", "roads_shields"])
 
@@ -176,18 +173,43 @@ const MINOR_SIDEWALK_CASING_IDS = new Set([
 ])
 
 /**
- * Edges of non-paved paths and tunnels left hidden.
+ * Edges of tunnels and surface freeways left hidden.
  */
 const HIDDEN_CASING_LAYER_IDS = new Set([
-	"roads_bridges_other_casing",
 	"roads_tunnels_minor_casing",
 	"roads_tunnels_other_casing",
 	"roads_tunnels_major_casing",
 	"roads_highway_casing_late",
-	"roads_bridges_highway_casing",
 	"roads_link_casing",
-	"roads_bridges_link_casing",
 ])
+
+/**
+ * Bridge casings given architectural concrete parapet edges and soft blurred drop shadows.
+ */
+const BRIDGE_PARAPET_CASING_IDS = new Set([
+	"roads_bridges_highway_casing",
+	"roads_bridges_link_casing",
+	"roads_bridges_other_casing",
+])
+
+const BRIDGE_PARAPET_COLOR = "#d4d0c7"
+const BRIDGE_PEDESTRIAN_DECK_COLOR = "#f2efe8"
+
+/**
+ * Urban and managed ground uses kept in `landuse_park` while omitting large cadastral reserves
+ * and natural landcover (`national_park`, `nature_reserve`, `protected_area`, `forest`, `wood`,
+ * `scrub`, `grassland`, `glacier`) that `NatureLandcoverLayer` renders continuously from WorldCover.
+ */
+const URBAN_PARK_LANDUSE_KINDS = [
+	"park",
+	"cemetery",
+	"golf_course",
+	"grass",
+	"sand",
+	"military",
+	"naval_base",
+	"airfield",
+]
 
 /**
  * Footpaths and narrow lanes.
@@ -196,8 +218,7 @@ const HIDDEN_CASING_LAYER_IDS = new Set([
  */
 const PATH_LAYER_IDS = new Set(["roads_other", "roads_bridges_other", "roads_tunnels_other"])
 
-// Road crossing lines fade out before the zebra crosswalk layer fades in at z16.5
-// so solid lines never sit underneath zebra bars.
+// Pedestrian crossing lines fade out before the zebra crosswalk layer appears at ASPHALT_START_ZOOM.
 // Separately mapped sidewalks remain softly visible as pale paving.
 const pathOpacity: ExpressionSpecification = [
 	"interpolate",
@@ -207,11 +228,36 @@ const pathOpacity: ExpressionSpecification = [
 	0,
 	15,
 	1,
-	16.2,
+	15.5,
 	1,
 	ASPHALT_START_ZOOM,
 	["case", ["==", ["get", "kind_detail"], "crossing"], 0, 1],
 ]
+
+function bridgeShadowLayers(casing: LayerSpecification): LayerSpecification[] {
+	if (casing.type !== "line") return []
+
+	const gapWidth = casing.paint?.["line-gap-width"]
+
+	if (gapWidth == null) return []
+
+	const shadowBase: LayerSpecification = {
+		...casing,
+		id: `${casing.id}--shadow`,
+		minzoom: Math.max(casing.minzoom ?? 0, 15),
+		layout: { ...casing.layout, "line-cap": "butt", "line-join": "round" },
+		paint: {
+			"line-color": "rgba(32, 38, 46, 0.34)",
+			"line-width": gapWidth,
+			"line-blur": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 16, 4.5, 19, 8.5],
+			"line-translate": [3, 4],
+			"line-translate-anchor": "map",
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.75, 0.78, 17, 0.86],
+		},
+	}
+
+	return expandGroundWidthLayers(shadowBase)
+}
 
 /**
  * Rewrites the Protomaps layers whose Japanese treatment needs more than one flavor color.
@@ -268,10 +314,30 @@ const CommercialAreaLayer: LayerSpecification = {
 }
 
 function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
-	if (source.id === "landuse_park") return [CommercialAreaLayer, source, NatureLandcoverLayer, GuideMapLanduseLayer]
+	if (source.id === "landcover" && source.type === "fill") {
+		return [
+			{
+				...source,
+				paint: {
+					...source.paint,
+					"fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 1, 7.5, 0.85, 8.5, 0],
+				},
+			},
+		]
+	}
+
+	if (source.id === "landuse_park" && source.type === "fill") {
+		const urbanParkLayer: LayerSpecification = {
+			...source,
+			filter: ["in", ["get", "kind"], ["literal", URBAN_PARK_LANDUSE_KINDS]],
+		}
+
+		return [CommercialAreaLayer, urbanParkLayer, NatureLandcoverLayer, GuideMapLanduseLayer]
+	}
 
 	// The Protomaps footprint fill reads footprints from the buildings source and uses the
 	// warm commercial building palette when a footprint includes `commercial_tint`.
+	// Elevated skybridges (`min_height > 0`) are excluded so streets remain visible beneath them.
 	if (source.id === "buildings" && source.type === "fill") {
 		const fallbackFill = source.paint?.["fill-color"]
 
@@ -284,7 +350,12 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 			{
 				...source,
 				source: MailwomanBuildingsTileSetID,
-				filter: ["all", ...existingFilter, NON_UNDERGROUND_BUILDING_FILTER],
+				filter: [
+					"all",
+					...existingFilter,
+					NON_UNDERGROUND_BUILDING_FILTER,
+					["==", ["coalesce", ["get", "min_height"], 0], 0],
+				],
 				paint: {
 					...source.paint,
 					"fill-color": ["case", ["has", "commercial_tint"], buildingColor, defaultColor],
@@ -325,7 +396,7 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 		}
 
 		if (MAJOR_CASING_LAYER_IDS.has(source.id)) {
-			return expandGroundWidthLayers({
+			const casings = expandGroundWidthLayers({
 				...rounded,
 				layout: { ...rounded.layout, "line-cap": "butt" as const },
 				paint: {
@@ -334,10 +405,12 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 					"line-width": sidewalkApronWidth,
 				},
 			})
+
+			return source.id.startsWith("roads_bridges_") ? [...bridgeShadowLayers(rounded), ...casings] : casings
 		}
 
 		if (MINOR_SIDEWALK_CASING_IDS.has(source.id)) {
-			return expandGroundWidthLayers({
+			const casings = expandGroundWidthLayers({
 				...rounded,
 				layout: { ...rounded.layout, "line-cap": "butt" as const },
 				paint: {
@@ -347,6 +420,45 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 					"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 1],
 				},
 			})
+
+			return source.id.startsWith("roads_bridges_") ? [...bridgeShadowLayers(rounded), ...casings] : casings
+		}
+
+		if (BRIDGE_PARAPET_CASING_IDS.has(source.id)) {
+			const isPedestrianBridge = source.id === "roads_bridges_other_casing"
+
+			const parapet = expandGroundWidthLayers({
+				...rounded,
+				layout: { ...rounded.layout, "line-cap": "butt" as const },
+				paint: {
+					...rounded.paint,
+					"line-color": BRIDGE_PARAPET_COLOR,
+					"line-width": metersToPixelsCurve(isPedestrianBridge ? 0.7 : 0.85, {
+						rampFromZoom: isPedestrianBridge ? 14 : 13,
+						rampFromPixels: 1.1,
+					}),
+					...(isPedestrianBridge ? { "line-opacity": pathOpacity } : {}),
+				},
+			})
+
+			return [...bridgeShadowLayers(rounded), ...parapet]
+		}
+
+		if (source.id === "roads_bridges_other") {
+			const { "line-dasharray": _omittedDash, ...restPaint } = rounded.paint ?? {}
+
+			return [
+				{
+					...rounded,
+					layout: { ...rounded.layout, "line-cap": "butt" as const },
+					paint: {
+						...restPaint,
+						"line-color": BRIDGE_PEDESTRIAN_DECK_COLOR,
+						"line-width": metersToPixelsCurve(4.5, { rampFromZoom: 14, rampFromPixels: 2.2 }),
+						"line-opacity": pathOpacity,
+					},
+				},
+			]
 		}
 
 		if (PATH_LAYER_IDS.has(source.id)) {
@@ -471,7 +583,7 @@ const earthFillColor: ExpressionSpecification = [
 	["zoom"],
 	5,
 	GuideMapPalette.lawn,
-	7,
+	8.5,
 	GuideMapPalette.ground,
 ]
 
@@ -539,7 +651,8 @@ function withOceanLayers(layer: LayerSpecification): LayerSpecification[] {
 }
 
 /**
- * Ferry routes: a dashed line over the water, from the `ferry` kind the build writes into `roads` from z11.
+ * Ferry routes: a subtle solid guide line over water paired with {@link FerryDashesLayer}
+ * symbol dashes so fractional zooms never trigger `line-dasharray` crossfade jumps.
  */
 const FerryLayer: LayerSpecification = {
 	id: LayerID(MailwomanBaseTileSetID, "ferry"),
@@ -550,18 +663,81 @@ const FerryLayer: LayerSpecification = {
 	filter: ["==", ["get", "kind"], "ferry"],
 	paint: {
 		"line-color": GuideMapPalette.ferry,
-		"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 16, 2],
-		"line-dasharray": [3, 2],
-		"line-opacity": 0.8,
+		"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 16, 1.75],
+		"line-opacity": 0.28,
 	},
 }
 
+/**
+ * Evenly spaced line-placed ferry dashes drawn above water without zoom-crossfaded dash flicker.
+ */
+const FerryDashesLayer: LayerSpecification = {
+	id: LayerID(MailwomanBaseTileSetID, "ferry-dashes"),
+	type: "symbol",
+	source: MailwomanBaseTileSetID,
+	"source-layer": "roads",
+	minzoom: 11,
+	filter: ["==", ["get", "kind"], "ferry"],
+	layout: {
+		"symbol-placement": "line",
+		"symbol-spacing": 18,
+		"text-field": "—",
+		"text-font": [MAP_FONT_MEDIUM],
+		"text-size": ["interpolate", ["linear"], ["zoom"], 11, 8, 16, 11],
+		"text-keep-upright": false,
+		"text-rotation-alignment": "map",
+		"text-allow-overlap": true,
+		"text-ignore-placement": true,
+	},
+	paint: {
+		"text-color": GuideMapPalette.ferry,
+		"text-opacity": 0.82,
+	},
+}
+
+function withBridgePartition(layer: LayerSpecification, isBridge: boolean): LayerSpecification {
+	if (!("filter" in layer)) return layer
+
+	const bridgeClause: ExpressionSpecification = isBridge ? ["has", "is_bridge"] : ["!", ["has", "is_bridge"]]
+	const existing = layer.filter ? [legacyFilterToExpression(layer.filter)] : []
+
+	return {
+		...layer,
+		id: isBridge ? `${layer.id}--bridge` : layer.id,
+		filter: ["all", ...existing, bridgeClause] as ExpressionSpecification,
+	}
+}
+
 // Drop Protomaps' built-in `roads_oneway` sprite layer so it never duplicates Mailwoman's `OneWayArrowLayer`.
-const pavementLabelLayers = labelLayers.filter(
-	(layer) => PAVEMENT_LABEL_LAYER_IDS.has(layer.id) && layer.id !== "roads_oneway"
-)
+const pavementLabelLayers = labelLayers
+	.filter((layer) => PAVEMENT_LABEL_LAYER_IDS.has(layer.id) && layer.id !== "roads_oneway")
+	.flatMap(toGuideMapLabels)
 
 const overlayLabelLayers = labelLayers.filter((layer) => !PAVEMENT_LABEL_LAYER_IDS.has(layer.id))
+
+const surfaceRoadPavementLayers: LayerSpecification[] = [
+	...RoadMarkingLayers.map((layer) => withBridgePartition(layer, false)),
+	withBridgePartition(OneWayArrowLayer, false),
+	...pavementLabelLayers.map((layer) => withBridgePartition(layer, false)),
+]
+
+const bridgeRoadPavementLayers: LayerSpecification[] = [
+	...RoadMarkingLayers.map((layer) => withBridgePartition(layer, true)),
+	withBridgePartition(OneWayArrowLayer, true),
+	...pavementLabelLayers.map((layer) => withBridgePartition(layer, true)),
+]
+
+const baseGeometryWithOcean = nonLabelLayers.flatMap(withOceanLayers)
+const firstBridgeIndex = baseGeometryWithOcean.findIndex((layer) => layer.id.startsWith("roads_bridges_"))
+
+const orderedBaseGeometry: LayerSpecification[] =
+	firstBridgeIndex !== -1
+		? [
+				...baseGeometryWithOcean.slice(0, firstBridgeIndex),
+				...surfaceRoadPavementLayers,
+				...baseGeometryWithOcean.slice(firstBridgeIndex),
+			]
+		: [...baseGeometryWithOcean, ...surfaceRoadPavementLayers]
 
 /**
  * Source layers that move to the separate streets tileset when the basemap splits into
@@ -587,7 +763,7 @@ function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
 }
 
 const rawBaseLayers: LayerSpecification[] = [
-	...nonLabelLayers.flatMap(withOceanLayers),
+	...orderedBaseGeometry,
 	{
 		id: LayerID(MailwomanBaseTileSetID, "water-outline"),
 		type: "line",
@@ -599,11 +775,11 @@ const rawBaseLayers: LayerSpecification[] = [
 			"line-width": 1,
 		},
 	},
-	...InfrastructureLayers,
-	OneWayArrowLayer,
-	...pavementLabelLayers.flatMap(toGuideMapLabels),
+	...NonRoadInfrastructureLayers,
+	...bridgeRoadPavementLayers,
 	...BuildingLayers,
 	...TreeLayers,
+	FerryDashesLayer,
 	...OceanIsobathLabelLayers,
 	DistrictLabelLayer,
 	...overlayLabelLayers.flatMap(toGuideMapLabels),

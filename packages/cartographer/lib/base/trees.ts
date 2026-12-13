@@ -33,7 +33,7 @@ export const NatureLandcoverLayer: LayerSpecification = {
 	type: "fill",
 	source: MailwomanNatureTileSetID,
 	"source-layer": "landcover",
-	minzoom: 8,
+	minzoom: 7.5,
 	filter: [
 		"in",
 		["get", "kind"],
@@ -59,7 +59,7 @@ export const NatureLandcoverLayer: LayerSpecification = {
 			GuideMapPalette.glacier,
 			GuideMapPalette.barren,
 		],
-		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 12, 0.6, 15, 0.45],
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.5, 0.58, 12, 0.62, 15, 0.66],
 	},
 }
 

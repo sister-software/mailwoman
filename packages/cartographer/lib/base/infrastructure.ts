@@ -3,7 +3,12 @@
 
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { carriagewayMetersExpression, metersToPixelsCurve } from "#base/road-width"
+import {
+	ASPHALT_END_ZOOM,
+	ASPHALT_START_ZOOM,
+	carriagewayMetersExpression,
+	metersToPixelsCurve,
+} from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
 
@@ -91,9 +96,9 @@ const bikeTrackColor: ExpressionSpecification = [
 	"interpolate-lab",
 	["linear"],
 	["zoom"],
-	16.5,
+	ASPHALT_START_ZOOM,
 	InfrastructurePalette.bikeLane,
-	17,
+	ASPHALT_END_ZOOM,
 	GuideMapPalette.asphaltBikeLane,
 ]
 
@@ -120,14 +125,14 @@ const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.
 	"source-layer": "roads",
 	id: InfrastructureLayerID(`bike-lanes-buffer${bucket.suffix}`),
 	type: "line",
-	minzoom: 16.5,
+	minzoom: ASPHALT_START_ZOOM,
 	filter: bikeBucketFilter("track", bucket),
 	layout: { "line-cap": "butt", "line-join": "round" },
 	paint: {
 		"line-color": GuideMapPalette.asphaltBikeLaneEdge,
 		"line-width": metersToPixelsCurve(0.16, { floorPixels: 0.8 }),
 		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 1.58)),
-		"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 0.92],
+		"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.92],
 	},
 }))
 
@@ -141,7 +146,7 @@ const BIKE_PAINTED_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.
 	layout: { "line-cap": "round", "line-join": "round" },
 	paint: {
 		"line-color": bikeTrackColor,
-		"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0.7, 17, 0.5],
+		"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.7, ASPHALT_END_ZOOM, 0.5],
 		"line-width": metersToPixelsCurve(0.9, { rampFromZoom: 15, rampFromPixels: 0.75 }),
 		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 0.6), {
 			rampFromZoom: 15,
@@ -151,12 +156,133 @@ const BIKE_PAINTED_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.
 }))
 
 /**
- * Layers for the `infrastructure` source layer of the mailwoman/basemaps build.
- *
- * Areas draw under buildings, lines above them at street zoom, and point marks last
- * so a hydrant on a sidewalk stays visible.
+ * Road-surface markings split into surface and bridge passes so overpasses hide lower lines.
  */
-export const InfrastructureLayers: LayerSpecification[] = [
+export const RoadMarkingLayers: LayerSpecification[] = [
+	{
+		// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway), centered on their own geometry.
+		source: MailwomanStreetsTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("bike-greenways"),
+		type: "line",
+		minzoom: 14,
+		filter: [
+			"all",
+			["==", ["get", "kind"], "path"],
+			["==", ["get", "kind_detail"], "cycleway"],
+			["!=", ["coalesce", ["get", "cycleway"], ""], "crossing"],
+			["!", ["has", "is_tunnel"]],
+		],
+		layout: { "line-cap": "round", "line-join": "round" },
+		paint: {
+			"line-color": [
+				"interpolate-lab",
+				["linear"],
+				["zoom"],
+				ASPHALT_START_ZOOM,
+				InfrastructurePalette.bikeLane,
+				ASPHALT_END_ZOOM,
+				GuideMapPalette.asphaltBikeLane,
+			],
+			"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
+		},
+	},
+	// Physically separated bike tracks (`cycleway == "track"`) along streets, drawn beneath crosswalks.
+	...BIKE_TRACK_LAYERS,
+	// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
+	...BIKE_TRACK_BUFFER_LAYERS,
+	// Standard painted on-street bike lanes (`cycleway == "lane"`), styled more subtly than separated tracks.
+	// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
+	...BIKE_PAINTED_LANE_LAYERS,
+	{
+		// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
+		source: MailwomanStreetsTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("lane-dividers-center"),
+		type: "line",
+		minzoom: ASPHALT_START_ZOOM,
+		filter: [
+			"all",
+			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
+			["!", ["has", "is_tunnel"]],
+		],
+		paint: {
+			"line-color": GuideMapPalette.asphaltLaneMarking,
+			"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
+			"line-dasharray": [4, 4],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 1],
+		},
+	},
+	{
+		// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
+		source: MailwomanStreetsTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("lane-dividers-right"),
+		type: "line",
+		minzoom: ASPHALT_START_ZOOM,
+		filter: [
+			"all",
+			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
+			["!", ["has", "is_tunnel"]],
+		],
+		paint: {
+			"line-color": GuideMapPalette.asphaltLaneMarking,
+			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+			"line-offset": metersToPixelsCurve(3.25),
+			"line-dasharray": [4, 4],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.9],
+		},
+	},
+	{
+		// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
+		source: MailwomanStreetsTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("lane-dividers-left"),
+		type: "line",
+		minzoom: ASPHALT_START_ZOOM,
+		filter: [
+			"all",
+			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
+			["!", ["has", "is_tunnel"]],
+		],
+		paint: {
+			"line-color": GuideMapPalette.asphaltLaneMarking,
+			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+			"line-offset": metersToPixelsCurve(-3.25),
+			"line-dasharray": [4, 4],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.9],
+		},
+	},
+	{
+		// Zebra crossings: marked crossing ways of the road network, striped across their direction above bike lanes.
+		source: MailwomanStreetsTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("crosswalks"),
+		type: "line",
+		minzoom: ASPHALT_START_ZOOM,
+		filter: [
+			"all",
+			["==", ["get", "kind_detail"], "crossing"],
+			["!=", ["get", "crossing"], "unmarked"],
+			["!=", ["get", "crossing_markings"], "no"],
+		],
+		layout: { "line-cap": "butt" },
+		paint: {
+			"line-color": InfrastructurePalette.crosswalk,
+			"line-width": metersToPixelsCurve(2.6, { rampFromZoom: ASPHALT_START_ZOOM, rampFromPixels: 3.2 }),
+			"line-dasharray": [0.3, 0.25],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.96],
+		},
+	},
+]
+
+/**
+ * Non-road infrastructure layers (structures, walls, hedges, utilities, emergency marks).
+ */
+export const NonRoadInfrastructureLayers: LayerSpecification[] = [
 	{
 		...base,
 		id: InfrastructureLayerID("infrastructure-areas"),
@@ -214,124 +340,6 @@ export const InfrastructureLayers: LayerSpecification[] = [
 			"line-color": InfrastructurePalette.kerb,
 			"line-opacity": 0.35,
 			"line-width": ["interpolate", ["linear"], ["zoom"], 18, 0.5, 20, 1],
-		},
-	},
-	{
-		// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway), centered on their own geometry.
-		source: MailwomanStreetsTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("bike-greenways"),
-		type: "line",
-		minzoom: 14,
-		filter: [
-			"all",
-			["==", ["get", "kind"], "path"],
-			["==", ["get", "kind_detail"], "cycleway"],
-			["!=", ["coalesce", ["get", "cycleway"], ""], "crossing"],
-			["!", ["has", "is_tunnel"]],
-		],
-		layout: { "line-cap": "round", "line-join": "round" },
-		paint: {
-			"line-color": [
-				"interpolate-lab",
-				["linear"],
-				["zoom"],
-				16.5,
-				InfrastructurePalette.bikeLane,
-				17,
-				GuideMapPalette.asphaltBikeLane,
-			],
-			"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
-		},
-	},
-	// Physically separated bike tracks (`cycleway == "track"`) along streets, drawn beneath crosswalks.
-	...BIKE_TRACK_LAYERS,
-	// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
-	...BIKE_TRACK_BUFFER_LAYERS,
-	// Standard painted on-street bike lanes (`cycleway == "lane"`), styled more subtly than separated tracks.
-	// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
-	...BIKE_PAINTED_LANE_LAYERS,
-	{
-		// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
-		source: MailwomanStreetsTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("lane-dividers-center"),
-		type: "line",
-		minzoom: 16.5,
-		filter: [
-			"all",
-			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
-			["!", ["has", "is_tunnel"]],
-		],
-		paint: {
-			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
-			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 1],
-		},
-	},
-	{
-		// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
-		source: MailwomanStreetsTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("lane-dividers-right"),
-		type: "line",
-		minzoom: 16.6,
-		filter: [
-			"all",
-			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-			["!", ["has", "is_tunnel"]],
-		],
-		paint: {
-			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
-			"line-offset": metersToPixelsCurve(3.25),
-			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17, 0.9],
-		},
-	},
-	{
-		// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
-		source: MailwomanStreetsTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("lane-dividers-left"),
-		type: "line",
-		minzoom: 16.6,
-		filter: [
-			"all",
-			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-			[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-			["!", ["has", "is_tunnel"]],
-		],
-		paint: {
-			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
-			"line-offset": metersToPixelsCurve(-3.25),
-			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17, 0.9],
-		},
-	},
-	{
-		// Zebra crossings: marked crossing ways of the road network, striped across their direction above bike lanes.
-		source: MailwomanStreetsTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("crosswalks"),
-		type: "line",
-		minzoom: 16.5,
-		filter: [
-			"all",
-			["==", ["get", "kind_detail"], "crossing"],
-			["!=", ["get", "crossing"], "unmarked"],
-			["!=", ["get", "crossing_markings"], "no"],
-		],
-		layout: { "line-cap": "butt" },
-		paint: {
-			"line-color": InfrastructurePalette.crosswalk,
-			"line-width": metersToPixelsCurve(2.6, { rampFromZoom: 16.5, rampFromPixels: 3.2 }),
-			"line-dasharray": [0.3, 0.25],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 0.96],
 		},
 	},
 	{

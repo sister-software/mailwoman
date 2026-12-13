@@ -98,7 +98,11 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{ key: "districts", label: "Districts & wards", match: /^districts_(?:boundary|label)$/ },
 			{ key: "pois", label: "Points of interest", match: /^pois(?:_landmarks|_street_furniture)?$/ },
 			{ key: "house-numbers", label: "House numbers", match: /^address_label$/ },
-			{ key: "road-names", label: "Road names & shields", match: /^roads_(?:labels_(?:minor|major)|shields)$/ },
+			{
+				key: "road-names",
+				label: "Road names & shields",
+				match: /^roads_(?:labels_(?:minor|major)|shields)(?:--bridge)?$/,
+			},
 			{
 				key: "water-names",
 				label: "Water & island names",
@@ -121,14 +125,14 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		toggles: [
 			{ key: "roads", label: "Roads", match: /^roads_(?:tunnels|bridges|minor|major|highway|link|other)/ },
 			{ key: "railways", label: "Railways", match: /^roads_rail/ },
-			{ key: "ferries", label: "Ferries", match: /^ferry$/ },
+			{ key: "ferries", label: "Ferries", match: /^ferry(?:-dashes)?$/ },
 			{ key: "airports", label: "Airports", match: /^(?:roads_(?:runway|taxiway)|landuse_(?:runway|aerodrome))$/ },
-			{ key: "one-way", label: "One-way arrows", match: /^(?:roads_oneway|oneway-arrows)$/ },
+			{ key: "one-way", label: "One-way arrows", match: /^(?:roads_oneway|oneway-arrows(?:--bridge)?)$/ },
 			{
 				key: "street-detail",
 				label: "Street detail",
 				match:
-					/^(?:crosswalks|vector-crosswalks|bike-(?:greenways|lanes(?:-buffer|-painted)?(?:--[a-z]+)?)|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+					/^(?:(?:crosswalks|vector-crosswalks|vector-lane-dividers|bike-(?:greenways|lanes(?:-buffer|-painted)?(?:--[a-z]+)?)|lane-dividers-(?:center|left|right))(?:--bridge)?|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
 			},
 			{
 				key: "utilities",

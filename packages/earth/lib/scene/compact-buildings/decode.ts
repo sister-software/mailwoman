@@ -550,6 +550,29 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 		roofVertexCount++
 	}
 
+	const emitFlatCap = (cap: {
+		readonly xs: Int16Array
+		readonly ys: Int16Array
+		readonly vertexCount: number
+		readonly triangles: Uint16Array
+		readonly zDm: number
+		readonly biasMm: number
+		readonly color: RGB
+		readonly shade: number
+		readonly flatColor: RGB
+	}) => {
+		growRoof(cap.vertexCount, cap.triangles.length)
+		const first = roofVertexCount
+
+		for (let vertex = 0; vertex < cap.vertexCount; vertex++) {
+			writeRoofVertex(cap.xs[vertex]!, cap.ys[vertex]!, cap.zDm, cap.biasMm, cap.color, cap.shade, cap.flatColor)
+		}
+
+		for (const index of cap.triangles) {
+			indices[indexCount++] = first + index
+		}
+	}
+
 	let at = 8
 	let emittedBuildings = 0
 
@@ -667,15 +690,31 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 
 		if (roofCount === 0) {
 			// A flat roof shares its footprint vertices across triangles.
-			growRoof(vertexCount, triangles.length)
-			const first = roofVertexCount
+			emitFlatCap({
+				xs,
+				ys,
+				vertexCount,
+				triangles,
+				zDm: wallTop,
+				biasMm: roofBiasMm,
+				color: roofColor,
+				shade: FLAT_ROOF_LIGHT_BYTE,
+				flatColor: flatRoofColor,
+			})
 
-			for (let vertex = 0; vertex < vertexCount; vertex++) {
-				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, FLAT_ROOF_LIGHT_BYTE, flatRoofColor)
-			}
-
-			for (const index of triangles) {
-				indices[indexCount++] = first + index
+			// Elevated skybridges and cantilevered parts emit an underside soffit cap at `base`.
+			if (base > 0) {
+				emitFlatCap({
+					xs,
+					ys,
+					vertexCount,
+					triangles,
+					zDm: base,
+					biasMm: -roofBiasMm,
+					color: wallColor,
+					shade: 173,
+					flatColor: baseColor,
+				})
 			}
 		} else {
 			// A shaped roof's faces each take their own vertices, so each face is shaded by its own slope.
