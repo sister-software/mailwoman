@@ -216,6 +216,11 @@ const sidebars: SidebarsConfig = {
 			items: [
 				{ type: "link", label: "Geocoder comparisons", href: "/compare" },
 				{ type: "link", label: "Google Geocoding API", href: "/compare/google-geocoding-api" },
+				{ type: "link", label: "Geocode Earth", href: "/compare/geocode-earth" },
+				{ type: "link", label: "OpenCage", href: "/compare/opencage" },
+				{ type: "link", label: "TomTom", href: "/compare/tomtom" },
+				{ type: "link", label: "Azure Maps", href: "/compare/azure-maps" },
+				{ type: "link", label: "LocationIQ", href: "/compare/locationiq" },
 				{ type: "link", label: "Nominatim", href: "/compare/nominatim" },
 				{ type: "link", label: "Pelias and libpostal", href: "/compare/pelias-and-libpostal" },
 				{ type: "link", label: "Photon", href: "/compare/photon" },

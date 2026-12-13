@@ -1,0 +1,65 @@
+---
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs LocationIQ
+description: Compare self-hosted Mailwoman with LocationIQ (hosted Nominatim) on drop-in Nominatim compatibility, permanent caching, national registers, and flat pricing.
+---
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs LocationIQ
+
+[LocationIQ](https://locationiq.com/) provides a commercially hosted, Nominatim-compatible geocoding and [Autocomplete API](https://docs.locationiq.com/docs/autocomplete) backed by OpenStreetMap and OpenAddresses. It removes the `1` request/second cap and autocomplete ban of the public OSMF Nominatim server, making it a common first step for apps outgrowing public Nominatim.
+
+Because LocationIQ wraps Nominatim-style search over hosted OpenStreetMap infrastructure, teams compare it with Mailwoman when they hit daily quota ceilings, subscription-tied caching rules, or Nominatim's parsing limits on messy addresses. Mailwoman ships its own drop-in `@mailwoman/nominatim` compatibility server that runs locally on read-only SQLite files (`< 800 MiB` RAM), adds permissive national address registers, and removes per-day quotas and caching expiry rules.
+
+## Side-by-side comparison
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs LocationIQ comparison" tabIndex="0">
+
+| Dimension                 | Mailwoman                                                                                                                   | LocationIQ                                                                                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where queries run**     | Local inside your Node.js app, browser tab (WebAssembly), CLI, or `@mailwoman/nominatim` HTTP server.                       | Managed SaaS API (`us1.locationiq.com` / `eu1.locationiq.com`).                                                                                                             |
+| **Price model**           | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license at any volume.                            | Free tier (`5,000` req/day at `2` req/s with required branding); paid plans scale from `~$45–$49/month` to `$950+/month` by daily cap.                                      |
+| **Result caching**        | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                              | Free tier caps response caching at `48` hours. Paid caching is permitted while your subscription remains active.                                                            |
+| **Nominatim clients**     | Drop-in `@mailwoman/nominatim` server (`/search`, `/reverse`, `/lookup`, `/status`) running on your own host.               | Hosted Nominatim-compatible API endpoints; swap base URL and attach an API key.                                                                                             |
+| **Data sources**          | Permissive national registers (US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT, TW, and more) plus optional OSM.      | OpenStreetMap, OpenAddresses, and open datasets (ODbL attribution applies; free tier also requires _"Search by LocationIQ.com"_).                                           |
+| **Standalone parsing**    | Included. Neural sequence labeler parses raw strings into structured fields in Node.js or browsers with zero database.      | No standalone local parser; relies on remote geocoding responses.                                                                                                           |
+| **Measured OSM baseline** | Paired `2,000`-query subsample (`v12.5.0`): `97.16%` national registers, `93.75%` unknown venues, `90.00%` secondary units. | LocationIQ's hosted service wasn't tested directly; planet Nominatim `5.3.0` scored `61.99%` national registers and `0.00%` (`0/80`) on unknown venues and secondary units. |
+
+</div>
+
+## Why teams choose Mailwoman over LocationIQ
+
+### 1. Keep your Nominatim client without paying per daily quota
+
+If your codebase already talks to Nominatim or LocationIQ's Nominatim-compatible endpoints, `@mailwoman/nominatim` serves `/search`, `/reverse`, `/lookup`, and `/status` directly from your own infrastructure. You keep your existing client integration while dropping daily request caps, `429` surge ceilings, and external network round-trips.
+
+### 2. Permanent coordinate storage with zero subscription lock-in
+
+LocationIQ limits free-tier caching to 48 hours and ties paid caching rights to an active subscription. With Mailwoman over permissive national registers, coordinates you resolve stay permanently in your database regardless of subscription state, and permissive mode requires zero OpenStreetMap ODbL obligations.
+
+### 3. Neural parsing that survives noisy real-world inputs
+
+Nominatim-based pipelines struggle when users include an unknown business name (`"Joe's Coffee, 350 5th Ave, New York"`) or an apartment/suite number (`"Apt 4B"`). On the preregistered `2,000`-query five-engine paired subsample (`v12.5.0`), planet Nominatim `5.3.0` scored `0/80` (`0.00%`) on both unknown-venue and secondary-unit perturbations, whereas `mailwoman-plus-osm` scored `93.75%` and `90.00%` at `≤ 1 km`.
+
+### 4. One runtime for autocomplete, batch geocoding, and form parsing
+
+Instead of spending daily request credits on every keystroke of an autocomplete box and every row of a nightly ETL batch, Mailwoman runs unified multi-layer autocomplete, offline batch geocoding, and browser-side form parsing under one flat `$250/month` commercial license (or free AGPL).
+
+## When to choose each
+
+- **Choose LocationIQ** when you want a zero-infrastructure hosted Nominatim-compatible endpoint for low-to-moderate traffic (`≤ 30K` requests/day) and don't need permanent post-subscription storage or standalone local parsing.
+- **Choose Mailwoman** when you want self-hosted Nominatim compatibility with zero daily caps, permanent coordinate ownership, permissive zero-ODbL national registers, higher accuracy on messy real-world addresses, or browser-side parsing.
+
+## Drop in `@mailwoman/nominatim` locally
+
+LocationIQ's hosted endpoint wasn't measured directly in the [December 2026 comparison](/evidence/comparisons); see the [Mailwoman vs Nominatim comparison](/compare/nominatim) for the paired `2,000`-query benchmark against full-planet Nominatim `5.3.0`.
+
+```bash
+npx mailwoman-nominatim --port 8080
+```
+
+- [Read the Nominatim client migration guide](/docs/guides/use-a-compatible-http-client)
+- [Try live geocoding and autocomplete on Earth](https://earth.mailwoman.post/)
+- [Compare monthly costs on the pricing page](/pricing)
+- [Install Mailwoman locally](/docs/start)

@@ -1,0 +1,65 @@
+---
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Azure Maps Search and Autocomplete
+description: Compare self-hosted Mailwoman with Azure Maps Search and Geocode Autocomplete on result storage, basemap independence, pricing transparency, and local parsing.
+---
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs Azure Maps Search and Autocomplete
+
+Microsoft's [Azure Maps Search API](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP) provides managed forward geocoding and Geocode Autocomplete integrated into Azure IAM, billing, and Gen2 transaction tiers. For teams standardized on Azure that display results exclusively on Azure Maps basemaps and never store coordinates, it fits existing cloud procurement.
+
+Teams evaluate Mailwoman when three contractual and architectural limits surface: Microsoft's prohibition on building a persistent coordinate database, the requirement to render Azure Maps results on Azure Maps basemaps, and opaque enterprise pricing past the `5,000` free monthly transactions. Mailwoman runs anywhere—Azure, AWS, on-premises, Cloudflare Workers, or the browser—with permanent coordinate storage under open data licenses and a flat `$250/month` commercial license (or free AGPL).
+
+## Side-by-side comparison
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs Azure Maps comparison" tabIndex="0">
+
+| Dimension              | Mailwoman                                                                                                        | Azure Maps Search & Geocode Autocomplete                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Where queries run**  | In your Node.js process, browser tab (WebAssembly), CLI, or any cloud/VPC. Zero external vendor calls required.  | Microsoft Azure managed cloud endpoints.                                                                                                                                                                                 |
+| **Price model**        | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license at any volume.                 | Gen2 pay-as-you-go transactions ([pricing](https://azure.microsoft.com/en-us/pricing/details/azure-maps/)): 5,000 free/month, then tiered volume or contact sales. Ten Autocomplete calls count as 1 Search transaction. |
+| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                   | Microsoft permits caching only to reduce latency. Persistent coordinate databases and multi-user cache reuse to avoid API calls are prohibited.                                                                          |
+| **Basemap lock-in**    | None. Render on MapLibre, Leaflet, Protomaps, Azure Maps, or run headless without any map.                       | Standard Microsoft Product Terms require Azure Maps search results and layers to be displayed over an Azure Maps basemap.                                                                                                |
+| **Standalone parsing** | Included. Extracts `house_number`, `street`, `unit`, `locality`, `region`, and `postcode` spans offline.         | No standalone local parser; parsing runs inside remote Search/Geocode calls.                                                                                                                                             |
+| **Autocomplete**       | Unified multi-layer autocomplete over `.anct` tries, places, postcodes, streets, intersections, addresses, POIs. | Geocode Autocomplete endpoint (`2026-01-01` preview/GA API) billed at 10 calls per Search transaction.                                                                                                                   |
+| **Cloud portability**  | Identical npm packages and read-only SQLite bundles across Azure, AWS, GCP, edge Workers, and air-gapped hosts.  | Tied to Azure subscriptions, Azure Maps accounts, and Microsoft Product Terms.                                                                                                                                           |
+
+</div>
+
+## Why teams choose Mailwoman over Azure Maps
+
+### 1. Persist geocoded addresses in your own database
+
+Microsoft's Product Terms permit caching Azure Maps responses strictly for short-term latency reduction and forbid persisting geocoded coordinates into a standalone database to replace live calls. Any analytics warehouse, logistics roster, CRM, or spatial index that stores latitude and longitude beside customer records hits that contractual wall. With Mailwoman over permissive national registers, you store coordinates permanently and query them freely.
+
+### 2. Render on any basemap—or run completely headless
+
+Azure Maps ties search results to Azure Maps basemaps. Mailwoman returns open coordinates, Who's On First hierarchies, and GeoJSON boundaries that you can display on MapLibre GL, Protomaps, Leaflet, or consume in backend ETL and fraud-detection pipelines with no map UI at all.
+
+### 3. Transparent flat pricing without sales negotiations
+
+Azure Maps publishes a `5,000`-request free monthly allowance and directs higher-volume search pricing to volume tiers or sales quotes (read 2026-10-21). Mailwoman publishes one flat commercial price: `$250/month` (`$2,400/year`) per company for unlimited local requests, or free under AGPL-3.0-only.
+
+### 4. Parse, validate, and normalize addresses locally
+
+Mailwoman parses raw address strings in Node.js and the browser without network calls or a geographic database. You can clean form entries, catch malformed postcodes, and resolve full-planet addresses from `< 800 MiB` RAM right inside an Azure Container App or VM—keeping PII inside your tenant with zero outbound calls.
+
+## When to choose each
+
+- **Choose Azure Maps** when your organization is already standardized on Azure Maps basemaps, traffic, and routing, stays within Azure's display and non-storage terms, and prefers a Microsoft-managed cloud endpoint.
+- **Choose Mailwoman** when you need to store coordinates permanently in your database, render on open basemaps (MapLibre/Protomaps), run headless batch jobs or browser-side parsing, or keep transparent flat licensing across clouds.
+
+## Compare on your own addresses
+
+Azure Maps was not measured in the [December 2026 five-engine benchmark](/evidence/comparisons). Run Mailwoman locally on a sample of your real addresses to inspect parsed components, provenance, and coordinates side by side:
+
+```bash
+npx mailwoman parse "One Microsoft Way, Redmond, WA 98052"
+```
+
+- [Compare flat licensing on the pricing page](/pricing)
+- [Try live geocoding and autocomplete on Earth](https://earth.mailwoman.post/)
+- [Review data sources and permissive licensing](/product/data-and-licensing)
+- [Install Mailwoman locally](/docs/start)
