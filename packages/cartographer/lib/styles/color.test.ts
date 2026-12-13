@@ -51,5 +51,17 @@ describe("hex color parsing and OKLab high-key tonal remapping", () => {
 		expect(brickL).toBeLessThanOrEqual(0.86)
 		// Warm red brick retains positive OKLab a.
 		expect(brickA).toBeGreaterThan(0.02)
+
+		const warmStone = remapHighKeyByteRGB([160, 160, 160], {
+			minL: 0.6,
+			maxL: 0.92,
+			chromaScale: 1.32,
+			maxChroma: 0.135,
+			warmNeutralShift: 0.022,
+		})
+
+		const warmStoneLab = byteRGBToOKLab(warmStone)
+		// Warm neutral shift moves pale neutral stone positive along OKLab b (creamward).
+		expect(warmStoneLab[2]).toBeGreaterThan(0.01)
 	})
 })

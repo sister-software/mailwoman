@@ -101,12 +101,12 @@ void main() {
 	vec2 along = a_edge.zw - a_edge.xy;
 	float meters = length(along) * u_unit_meters;
 	vec2 normal = normalize(vec2(along.y, -along.x) + vec2(1e-6));
-	// High-key hemispheric daylight: warm sunlit key, cool lavender-blue sky shadow,
+	// High-key chromatic daylight: warm sunlit key, cool periwinkle-lavender shadow,
 	// gentle warm street bounce vs sky reflection, and a tight curb contact shadow.
 	float sunDot = abs(dot(normal, normalize(vec2(-0.6, -0.8))));
-	vec3 keyLight = mix(vec3(0.82, 0.848, 0.918), vec3(1.015, 1.005, 0.985), sunDot);
-	vec3 bounce = mix(vec3(1.01, 0.995, 0.975), vec3(0.985, 0.995, 1.015), smoothstep(0.0, 40.0, altM));
-	vec3 contactAO = mix(vec3(0.90, 0.912, 0.94), vec3(1.0), smoothstep(0.0, 3.5, altM));
+	vec3 keyLight = mix(vec3(0.71, 0.76, 0.92), vec3(1.045, 1.015, 0.96), sunDot);
+	vec3 bounce = mix(vec3(1.015, 0.995, 0.97), vec3(0.985, 0.995, 1.015), smoothstep(0.0, 40.0, altM));
+	vec3 contactAO = mix(vec3(0.88, 0.90, 0.94), vec3(1.0), smoothstep(0.0, 3.5, altM));
 	v_light = keyLight * bounce * contactAO;
 	// Along the wall run rather than the edge, so a vertex part way along a facade does not break its bays.
 	v_wall = vec2(a_run.y * 0.1 + a_corner.x * meters, a_corner.y * max(0.0, top - base));
@@ -239,7 +239,7 @@ vec3 computeWallColor() {
 	if ((parapet || roofLine) && v_wall.y > v_wall_height - 0.6) trim = 1.0;
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
 	wall = mix(wall, v_trim.rgb, trim * detail * u_window_mix);
-	vec3 glass = resolved ? v_glass : vec3(0.55, 0.60, 0.66);
+	vec3 glass = resolved ? v_glass : vec3(0.36, 0.45, 0.60);
 	float windowWeight = mix(average * 0.45, glassAmount, detail) * u_window_mix;
 	vec3 surface = mix(wall, glass, windowWeight);
 
@@ -258,11 +258,11 @@ vec3 computeWallColor() {
 	float baseBand = max(0.22, wallPx.y * 1.15);
 	float baseLine = (1.0 - smoothstep(baseBand * 0.35, baseBand, max(0.0, v_wall.y))) * smoothstep(0.8, 2.0, v_wall_height);
 	float crease = max(max(eaveLine * 0.78, cornerLine * 0.62), max(baseLine * 0.52, eaveShade * 0.28)) * edgeRange;
-	vec3 edgeTint = mix(vec3(1.0), vec3(0.76, 0.785, 0.84), crease);
+	vec3 edgeTint = mix(vec3(1.0), vec3(0.64, 0.70, 0.86), crease);
 
 	vec3 lit = min(surface * v_light * edgeTint, vec3(1.0));
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
+	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
 	return mix(lit, vec3(0.935, 0.932, 0.922), atmo);
 }`
 
@@ -353,7 +353,7 @@ void main() {
 	float roofTexWeight = u_material_mix * pitchWeight;
 	vec3 gentleFlatLight = mix(vec3(1.02), mix(vec3(0.92, 0.935, 0.97), vec3(1.01, 1.005, 0.99), a_color.a), pitchWeight);
 	vec3 flatRoof = min(a_base_color.rgb * gentleFlatLight, vec3(1.0));
-	vec3 roofLight = mix(vec3(0.83, 0.86, 0.935), vec3(1.01, 1.00, 0.985), a_color.a);
+	vec3 roofLight = mix(vec3(0.74, 0.79, 0.94), vec3(1.04, 1.02, 0.97), a_color.a);
 	vec3 texturedRoof = min(a_color.rgb * roofLight, vec3(1.0));
 	v_color = mix(flatRoof, texturedRoof, roofTexWeight);
 	v_world_m = vec3(a_position * u_unit_meters, altM);
@@ -382,7 +382,7 @@ void main() {
 	}
 	screenDoorDiscard(u_opacity * camFade * horizonFade);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
+	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
 	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 
@@ -398,7 +398,7 @@ out vec4 fragColor;
 void main() {
 	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(800.0, atmoEnd, horizDistM) * 0.20;
+	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
 	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
 }`
 

@@ -301,10 +301,10 @@ test("lifts dark slate roofs and black glass into the high-key cartographic ligh
 	const [roofL, , roofB] = byteRGBToOKLab([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)])
 
 	expect(wallL).toBeGreaterThanOrEqual(0.72)
-	expect(roofL).toBeGreaterThanOrEqual(0.62)
-	expect(roofB).toBeLessThan(-0.008)
-	expect(glassL).toBeGreaterThanOrEqual(0.6)
-	expect(glassB).toBeLessThan(-0.005)
+	expect(roofL).toBeGreaterThanOrEqual(0.58)
+	expect(roofB).toBeLessThan(-0.04)
+	expect(glassL).toBeGreaterThanOrEqual(0.48)
+	expect(glassB).toBeLessThan(-0.03)
 })
 
 test("a ring that starts part way along a wall joins its last run to its first", () => {
