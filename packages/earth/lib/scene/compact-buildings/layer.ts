@@ -9,7 +9,7 @@
  */
 
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
-import { clamp } from "@mailwoman/core/math/numeric"
+import { clamp, smoothstep } from "@mailwoman/core/math/numeric"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
@@ -78,6 +78,19 @@ const TEXTURE_FADE_IN_MS = 420
  * Transition duration in milliseconds when toggling the building textures layer switch.
  */
 const TEXTURE_TOGGLE_MS = 280
+
+/**
+ * Zoom range over which stylized wall and roof materials emerge from the monochrome pastel base.
+ */
+const MATERIAL_MIX_MIN_ZOOM = 14.2
+const MATERIAL_MIX_MAX_ZOOM = 16.8
+const MATERIAL_MIX_BASE_WEIGHT = 0.12
+
+/**
+ * Zoom range over which procedural windows and architectural trim emerge at street level.
+ */
+const WINDOW_MIX_MIN_ZOOM = 15.8
+const WINDOW_MIX_MAX_ZOOM = 17.6
 
 /**
  * GPU memory budgets before off-screen tiles evict LRU.
@@ -572,7 +585,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			readonly heightScale: number
 			readonly pitchExpand: number
 			readonly opacity: number
-			readonly textureMix: number
+			readonly materialMix: number
+			readonly windowMix: number
 			readonly camM: readonly [number, number, number]
 			readonly horizonDistM: number
 		}
@@ -591,7 +605,8 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_height_scale"), params.heightScale)
 		gl.uniform1f(uniform("u_pitch_expand"), params.pitchExpand)
 		gl.uniform1f(uniform("u_opacity"), params.opacity)
-		gl.uniform1f(uniform("u_texture_mix"), params.textureMix)
+		gl.uniform1f(uniform("u_material_mix"), params.materialMix)
+		gl.uniform1f(uniform("u_window_mix"), params.windowMix)
 		gl.uniform3f(uniform("u_camera_m"), params.camM[0], params.camM[1], params.camM[2])
 		gl.uniform1f(uniform("u_horizon_dist_m"), params.horizonDistM)
 	}
@@ -747,6 +762,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		gl.disable(gl.BLEND)
 
 		const heightScale = zoomFadeOpacity(zoom, MIN_ZOOM, BUILDING_POP_END_ZOOM)
+
+		const zoomMaterialMix =
+			MATERIAL_MIX_BASE_WEIGHT +
+			(1 - MATERIAL_MIX_BASE_WEIGHT) * smoothstep(MATERIAL_MIX_MIN_ZOOM, MATERIAL_MIX_MAX_ZOOM, zoom)
+
+		const zoomWindowMix = smoothstep(WINDOW_MIX_MIN_ZOOM, WINDOW_MIX_MAX_ZOOM, zoom)
 		const horizonFadeStart = horizonDistM * HORIZON_FADE_START_RATIO
 		const nowMs = performance.now()
 		const globalTextures = this.#readGlobalTextureMix(map, nowMs)
@@ -801,12 +822,15 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			const walls = useOpaque ? programs.wallOpaque : programs.wall
 			const roofs = useOpaque ? programs.roofOpaque : programs.roof
 
+			const textureScale = globalTextures.mix * textureFade
+
 			const uniformParams = {
 				unitMeters: tile.unitMeters,
 				heightScale,
 				pitchExpand,
 				opacity: tileOpacity,
-				textureMix: globalTextures.mix * textureFade,
+				materialMix: zoomMaterialMix * textureScale,
+				windowMix: zoomWindowMix * textureScale,
 				camM,
 				horizonDistM,
 			}

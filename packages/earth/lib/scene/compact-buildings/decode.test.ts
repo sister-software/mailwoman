@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { BUILDING_MATERIAL_TONES } from "@mailwoman/cartographer/base/buildings"
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
-import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { byteRGBToOKLab, hexToByteRGB, remapHighKeyByteRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 import { expect, test } from "vitest"
@@ -256,16 +257,54 @@ test("a resolved style colors the walls from the block palette and carries the w
 	const walls = new DataView(decoded.walls)
 	const palette = blockPalette.blocks
 
-	// The resolved wall block wins over the tagged red.
-	expect([walls.getUint8(12), walls.getUint8(13), walls.getUint8(14)]).toEqual(palette[0]!.rgb)
+	// The resolved wall block wins over the tagged red, lifted into each role's high-key OKLab envelope.
+	expect([walls.getUint8(12), walls.getUint8(13), walls.getUint8(14)]).toEqual(
+		remapHighKeyByteRGB(palette[0]!.rgb as [number, number, number], BUILDING_MATERIAL_TONES.wall)
+	)
+
 	expect([walls.getUint8(22), walls.getUint8(23)]).toEqual([6, 1])
-	expect([walls.getUint8(24), walls.getUint8(25), walls.getUint8(26)]).toEqual(palette[3]!.rgb)
+
+	expect([walls.getUint8(24), walls.getUint8(25), walls.getUint8(26)]).toEqual(
+		remapHighKeyByteRGB(palette[3]!.rgb as [number, number, number], BUILDING_MATERIAL_TONES.glass)
+	)
+
 	expect(walls.getUint8(27)).toBe(4)
-	expect([walls.getUint8(28), walls.getUint8(29), walls.getUint8(30)]).toEqual(palette[1]!.rgb)
+
+	expect([walls.getUint8(28), walls.getUint8(29), walls.getUint8(30)]).toEqual(
+		remapHighKeyByteRGB(palette[1]!.rgb as [number, number, number], BUILDING_MATERIAL_TONES.trim)
+	)
+
 	expect(walls.getUint8(31)).toBe(0b11)
 	expect([walls.getUint8(32), walls.getUint8(33), walls.getUint8(34), walls.getUint8(35)]).toEqual([2, 1, 1, 4])
 	const roof = new DataView(decoded.roofVertices)
-	expect([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)]).toEqual(palette[7]!.rgb)
+
+	expect([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)]).toEqual(
+		remapHighKeyByteRGB(palette[7]!.rgb as [number, number, number], BUILDING_MATERIAL_TONES.roof)
+	)
+})
+
+test("lifts dark slate roofs and black glass into the high-key cartographic lightness budget", () => {
+	const slateIndex = blockPalette.blocks.findIndex((b) => b.block === "deepslate_tiles")
+	const blackGlassIndex = blockPalette.blocks.findIndex((b) => b.block === "black_stained_glass")
+	const brickIndex = blockPalette.blocks.findIndex((b) => b.block === "brick")
+	const style = [brickIndex, brickIndex, 0xff, blackGlassIndex, 0xff, 0xff, 0xff, slateIndex, 0, 0, 0, 2, 1, 1, 3, 1]
+
+	const decoded = decodeBuildingTile(
+		tile(record({ height: 120, eave: 120, style, rings: [square], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const walls = new DataView(decoded.walls)
+	const roof = new DataView(decoded.roofVertices)
+	const [wallL] = byteRGBToOKLab([walls.getUint8(12), walls.getUint8(13), walls.getUint8(14)])
+	const [glassL, , glassB] = byteRGBToOKLab([walls.getUint8(24), walls.getUint8(25), walls.getUint8(26)])
+	const [roofL, , roofB] = byteRGBToOKLab([roof.getUint8(8), roof.getUint8(9), roof.getUint8(10)])
+
+	expect(wallL).toBeGreaterThanOrEqual(0.75)
+	expect(roofL).toBeGreaterThanOrEqual(0.68)
+	expect(roofB).toBeLessThan(-0.008)
+	expect(glassL).toBeGreaterThanOrEqual(0.68)
+	expect(glassB).toBeLessThan(-0.005)
 })
 
 test("a ring that starts part way along a wall joins its last run to its first", () => {

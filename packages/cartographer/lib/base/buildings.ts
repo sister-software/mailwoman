@@ -8,6 +8,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 
 import { GuideMapPalette, MailwomanBuildingsTileSetID } from "#base/theme"
+import type { HighKeyToneOptions } from "#styles/color"
 import { LayerID } from "#styles/layers"
 
 const BuildingLayerID = LayerID.bind(null, "buildings")
@@ -208,3 +209,40 @@ function createBuildingFillStyleLayer(fillStyleSpec: BuildingFillStyleSpec): Lay
 
 	return baseStyle
 }
+
+/**
+ * Per-surface OKLab high-key tonal envelopes keeping procedural buildings above the label
+ * lightness band (`L < 0.55`) and harmonized with the pastel guide-map ground (`#efede7`).
+ */
+export const BUILDING_MATERIAL_TONES = {
+	wall: {
+		minL: 0.7,
+		maxL: 0.91,
+		chromaScale: 0.68,
+		maxChroma: 0.075,
+		gamma: 1.05,
+	},
+	roof: {
+		minL: 0.66,
+		maxL: 0.84,
+		chromaScale: 0.6,
+		maxChroma: 0.072,
+		gamma: 0.95,
+		coolNeutralShift: 0.028,
+	},
+	glass: {
+		minL: 0.66,
+		maxL: 0.8,
+		chromaScale: 0.5,
+		maxChroma: 0.042,
+		gamma: 0.9,
+		coolNeutralShift: 0.026,
+	},
+	trim: {
+		minL: 0.76,
+		maxL: 0.92,
+		chromaScale: 0.5,
+		maxChroma: 0.055,
+		gamma: 0.95,
+	},
+} as const satisfies Record<"wall" | "roof" | "glass" | "trim", HighKeyToneOptions>

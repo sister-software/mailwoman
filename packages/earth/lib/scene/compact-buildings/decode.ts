@@ -8,9 +8,11 @@
  *   and documents its record layout.
  */
 
+import { BUILDING_MATERIAL_TONES } from "@mailwoman/cartographer/base/buildings"
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
-import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { hexToByteRGB, type HighKeyToneOptions, remapHighKeyByteRGB } from "@mailwoman/cartographer/styles/color"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { clamp } from "@mailwoman/core/math/numeric"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 
 /**
@@ -30,15 +32,39 @@ const STYLE_BYTES = 16
 const UNRESOLVED = 0xff
 
 /**
- * The sRGB color of each block, indexed by the palette byte a record's style stores.
+ * Raw sRGB color of each block, indexed by the palette byte a record's style stores.
  */
-const BLOCK_COLORS: readonly RGB[] = blockPalette.blocks.map(({ rgb }): RGB => [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0])
+const RAW_BLOCK_COLORS: readonly RGB[] = blockPalette.blocks.map(({ rgb }): RGB => [
+	rgb[0] ?? 0,
+	rgb[1] ?? 0,
+	rgb[2] ?? 0,
+])
 
 /**
- * The palette color of a style byte, or `null` for an unresolved byte.
+ * High-key cartographic block palettes remapped once per surface role so raw dark materials
+ * (slate, asphalt, dark brick, black glass) stay within the map's pastel value hierarchy.
  */
-function blockColor(index: number): RGB | null {
-	return index === UNRESOLVED ? null : (BLOCK_COLORS[index] ?? null)
+const WALL_BLOCK_COLORS: readonly RGB[] = RAW_BLOCK_COLORS.map((rgb) =>
+	remapHighKeyByteRGB(rgb, BUILDING_MATERIAL_TONES.wall)
+)
+
+const ROOF_BLOCK_COLORS: readonly RGB[] = RAW_BLOCK_COLORS.map((rgb) =>
+	remapHighKeyByteRGB(rgb, BUILDING_MATERIAL_TONES.roof)
+)
+
+const GLASS_BLOCK_COLORS: readonly RGB[] = RAW_BLOCK_COLORS.map((rgb) =>
+	remapHighKeyByteRGB(rgb, BUILDING_MATERIAL_TONES.glass)
+)
+
+const TRIM_BLOCK_COLORS: readonly RGB[] = RAW_BLOCK_COLORS.map((rgb) =>
+	remapHighKeyByteRGB(rgb, BUILDING_MATERIAL_TONES.trim)
+)
+
+/**
+ * Palette color of a style byte for one surface table, or `null` for an unresolved byte.
+ */
+function blockColor(table: readonly RGB[], index: number): RGB | null {
+	return index === UNRESOLVED ? null : (table[index] ?? null)
 }
 
 /**
@@ -283,11 +309,19 @@ function resolveRecordColors(
 
 	const baseColor = districtColor ?? BASE_COLOR
 	const flatRoofColor = districtColor ?? COMMERCIAL_COLORS[building % COMMERCIAL_COLORS.length] ?? BASE_COLOR
-	const taggedRoof = taggedColor(roofTag)
-	const wallColor = blockColor(style[0]!) ?? taggedColor(wallTag) ?? taggedRoof ?? baseColor
-	const roofColor = taggedRoof ?? blockColor(style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
-	const glassColor = blockColor(style[3]!) ?? DEFAULT_GLASS
-	const trimColor = blockColor(style[1]!) ?? wallColor
+	const taggedRoof = taggedColor(roofTag, BUILDING_MATERIAL_TONES.roof)
+
+	const wallColor =
+		blockColor(WALL_BLOCK_COLORS, style[0]!) ??
+		taggedColor(wallTag, BUILDING_MATERIAL_TONES.wall) ??
+		taggedColor(roofTag, BUILDING_MATERIAL_TONES.wall) ??
+		baseColor
+
+	const roofColor =
+		taggedRoof ?? blockColor(ROOF_BLOCK_COLORS, style[7]!) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
+
+	const glassColor = blockColor(GLASS_BLOCK_COLORS, style[3]!) ?? DEFAULT_GLASS
+	const trimColor = blockColor(TRIM_BLOCK_COLORS, style[1]!) ?? wallColor
 
 	return { baseColor, flatRoofColor, wallColor, roofColor, wallStyle: wallStyleBytes(style, glassColor, trimColor) }
 }
@@ -301,6 +335,11 @@ const TAGGED_COLOR_WEIGHT = 0.5
  * How much darker than its walls an untagged roof is drawn, so a roof reads apart from the walls below it.
  */
 const UNTAGGED_ROOF_SHADE = 0.93
+
+/**
+ * Encoded overhead skylight factor (`0..255`) for horizontal flat roofs in `a_color.a`.
+ */
+const FLAT_ROOF_LIGHT_BYTE = 224
 
 /**
  * The direction light comes from in tile space (x east, y south, z up), for shading pitched roof faces.
@@ -340,9 +379,9 @@ const COMMERCIAL_TINT_BIT = 0x80
 const UNKNOWN_DISTRICT = 0xff
 
 /**
- * The glass of a building the build resolved no style for: the warm gray the window grid drew before styles.
+ * Default sky-tinted window color for buildings whose style specifies no glass block.
  */
-const DEFAULT_GLASS: RGB = [158, 158, 158]
+const DEFAULT_GLASS: RGB = remapHighKeyByteRGB([118, 130, 144], BUILDING_MATERIAL_TONES.glass)
 
 /**
  * Where a wall instance's style bytes start.
@@ -370,18 +409,21 @@ function wallStyleBytes(style: Uint8Array, glass: RGB, trim: RGB): Uint8Array {
 }
 
 /**
- * A tagged color (bit 31 set) mixed toward the base building color, or `null` when the bit is clear.
+ * A tagged color (bit 31 set) mixed toward the base building color and lifted into the
+ * target surface role's high-key OKLab envelope, or `null` when the bit is clear.
  */
-function taggedColor(packed: number): RGB | null {
+function taggedColor(packed: number, tone: HighKeyToneOptions): RGB | null {
 	if (!(packed & 0x80_00_00_00)) return null
 
 	const mix = (base: number, tagged: number) => Math.round(base + (tagged - base) * TAGGED_COLOR_WEIGHT)
 
-	return [
+	const blended: RGB = [
 		mix(BASE_COLOR[0], (packed >> 16) & 0xff),
 		mix(BASE_COLOR[1], (packed >> 8) & 0xff),
 		mix(BASE_COLOR[2], packed & 0xff),
 	]
+
+	return remapHighKeyByteRGB(blended, tone)
 }
 
 /**
@@ -581,7 +623,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 			const first = roofVertexCount
 
 			for (let vertex = 0; vertex < vertexCount; vertex++) {
-				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, 255, flatRoofColor)
+				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, FLAT_ROOF_LIGHT_BYTE, flatRoofColor)
 			}
 
 			for (const index of triangles) {
@@ -602,14 +644,22 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TIL
 				const u = [0, 1, 2].map((axis) => points[1]![axis]! - points[0]![axis]!)
 				const v = [0, 1, 2].map((axis) => points[2]![axis]! - points[0]![axis]!)
 
-				const normal = scaledToLengthOne([
+				const rawNormal = scaledToLengthOne([
 					u[1]! * v[2]! - u[2]! * v[1]!,
 					u[2]! * v[0]! - u[0]! * v[2]!,
 					u[0]! * v[1]! - u[1]! * v[0]!,
 				])
 
-				const lit = Math.abs(normal[0] * ROOF_LIGHT[0] + normal[1] * ROOF_LIGHT[1] + normal[2] * ROOF_LIGHT[2])
-				const shade = Math.round(255 * (0.62 + 0.38 * lit))
+				// Orient every roof face upward so directional daylight separates sunlit and shaded slopes.
+				const sign = rawNormal[2] < 0 ? -1 : 1
+
+				const lit = clamp(
+					(rawNormal[0] * ROOF_LIGHT[0] + rawNormal[1] * ROOF_LIGHT[1] + rawNormal[2] * ROOF_LIGHT[2]) * sign,
+					0,
+					1
+				)
+
+				const shade = Math.round(255 * lit)
 
 				for (const index of corners) {
 					indices[indexCount++] = roofVertexCount
