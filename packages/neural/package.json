@@ -133,6 +133,9 @@
 	"publishConfig": {
 		"access": "public"
 	},
+	"scripts": {
+		"build:native": "node tools/native-addon.run.ts"
+	},
 	"dependencies": {
 		"@mailwoman/ancestrie": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
