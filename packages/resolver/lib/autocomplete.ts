@@ -105,6 +105,11 @@ export interface AutocompleteRouterOptions {
 	 * When true, OpenStreetMap adapters are skipped (honoring `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`).
 	 */
 	refuseODbL?: boolean
+	/**
+	 * Optional callback invoked when a secondary adapter (`landmarks`, `pois`, `streets`, or `addresses`)
+	 * fails and degrades to empty suggestions so callers can log the error.
+	 */
+	onAdapterError?: (adapter: string, error: unknown) => void
 }
 
 /**
@@ -199,6 +204,23 @@ const ZOOM_WORLD_MAX = 4
 const ZOOM_REGION_MAX = 8
 const ZOOM_METRO_MAX = 12
 const ZOOM_LOCAL_STREET_MIN = 11
+const ZOOM_LOCAL_POI_MIN = 11
+
+const EMPTY_ADAPTER_RESULT: AdapterSuggestionsResult = { suggestions: [], usesOSM: false }
+
+async function runOptionalAdapter(
+	name: string,
+	task: () => Promise<AdapterSuggestionsResult>,
+	onError?: (adapter: string, error: unknown) => void
+): Promise<AdapterSuggestionsResult> {
+	try {
+		return await task()
+	} catch (error) {
+		onError?.(name, error)
+
+		return EMPTY_ADAPTER_RESULT
+	}
+}
 
 // Separators for intersection queries: `&`, `@`, ` / `, or `and`, `et`, `und`, `cnr`, `corner of`.
 // The pattern accepts an empty right-hand prefix such as `"Astor Ct &"`.
@@ -480,7 +502,7 @@ async function runAddressRoute(
 ): Promise<UnifiedAutocompleteSuggestion[]> {
 	const scope = await resolvePlaceHintScope(classified.placeHint, adapters, options)
 
-	const [addressResult, streetResult] = await Promise.all([
+	const [addressSettled, streetSettled] = await Promise.allSettled([
 		adapters.addresses
 			? adapters.addresses({
 					houseNumber: classified.houseNumber,
@@ -492,7 +514,7 @@ async function runAddressRoute(
 					limit,
 					refuseODbL,
 				})
-			: Promise.resolve({ suggestions: [], usesOSM: false }),
+			: Promise.resolve(EMPTY_ADAPTER_RESULT),
 		adapters.streets
 			? adapters.streets({
 					prefix: classified.streetPrefix,
@@ -502,8 +524,30 @@ async function runAddressRoute(
 					limit,
 					refuseODbL,
 				})
-			: Promise.resolve({ suggestions: [], usesOSM: false }),
+			: Promise.resolve(EMPTY_ADAPTER_RESULT),
 	])
+
+	const addressRejected = addressSettled.status === "rejected"
+	const streetRejected = streetSettled.status === "rejected"
+
+	if (addressRejected && (!adapters.streets || streetRejected)) {
+		throw addressSettled.reason
+	}
+
+	if (streetRejected && !adapters.addresses) {
+		throw streetSettled.reason
+	}
+
+	if (addressRejected) {
+		options.onAdapterError?.("addresses", addressSettled.reason)
+	}
+
+	if (streetRejected) {
+		options.onAdapterError?.("streets", streetSettled.reason)
+	}
+
+	const addressResult = addressSettled.status === "fulfilled" ? addressSettled.value : EMPTY_ADAPTER_RESULT
+	const streetResult = streetSettled.status === "fulfilled" ? streetSettled.value : EMPTY_ADAPTER_RESULT
 
 	const combined: UnifiedAutocompleteSuggestion[] = [...addressResult.suggestions]
 
@@ -556,15 +600,20 @@ async function runCommaRoute(
 
 	const streetResult =
 		adapters.streets && (rightPlaceIDs.length || primaryRight)
-			? await adapters.streets({
-					prefix: classified.left,
-					...(rightPlaceIDs.length ? { places: rightPlaceIDs } : {}),
-					...(primaryRight ? { near: { lat: primaryRight.lat, lon: primaryRight.lon } } : {}),
-					...(primaryRight?.country ? { country: primaryRight.country } : {}),
-					limit,
-					refuseODbL,
-				})
-			: { suggestions: [], usesOSM: false }
+			? await runOptionalAdapter(
+					"streets",
+					() =>
+						adapters.streets!({
+							prefix: classified.left,
+							...(rightPlaceIDs.length ? { places: rightPlaceIDs } : {}),
+							...(primaryRight ? { near: { lat: primaryRight.lat, lon: primaryRight.lon } } : {}),
+							...(primaryRight?.country ? { country: primaryRight.country } : {}),
+							limit,
+							refuseODbL,
+						}),
+					options.onAdapterError
+				)
+			: EMPTY_ADAPTER_RESULT
 
 	const combined: UnifiedAutocompleteSuggestion[] = []
 	const rightLower = classified.right.toLowerCase()
@@ -631,6 +680,12 @@ async function runGeneralRoute(
 				options.zoom >= ZOOM_LOCAL_STREET_MIN &&
 				Boolean(options.near || options.viewportPlaces?.length)))
 
+	const probePOIs =
+		Boolean(adapters.pois) &&
+		!refuseODbL &&
+		Boolean(options.near) &&
+		(typeof options.zoom !== "number" || options.zoom >= ZOOM_LOCAL_POI_MIN)
+
 	const [placeHits, landmarkResult, poiResult, streetResult] = await Promise.all([
 		adapters.places({
 			text: classified.text,
@@ -640,32 +695,47 @@ async function runGeneralRoute(
 			...(options.country ? { country: options.country } : {}),
 		}),
 		adapters.landmarks
-			? adapters.landmarks({
-					prefix: classified.text,
-					...(options.near ? { near: options.near } : {}),
-					...(options.country ? { country: options.country } : {}),
-					limit: Math.min(4, limit),
-					refuseODbL,
-				})
-			: Promise.resolve({ suggestions: [], usesOSM: false }),
-		adapters.pois && !refuseODbL
-			? adapters.pois({
-					prefix: classified.text,
-					...(options.near ? { near: options.near } : {}),
-					...(options.country ? { country: options.country } : {}),
-					limit: Math.min(3, limit),
-				})
-			: Promise.resolve({ suggestions: [], usesOSM: false }),
+			? runOptionalAdapter(
+					"landmarks",
+					() =>
+						adapters.landmarks!({
+							prefix: classified.text,
+							...(options.near ? { near: options.near } : {}),
+							...(options.country ? { country: options.country } : {}),
+							limit: Math.min(4, limit),
+							refuseODbL,
+						}),
+					options.onAdapterError
+				)
+			: Promise.resolve(EMPTY_ADAPTER_RESULT),
+		probePOIs && adapters.pois
+			? runOptionalAdapter(
+					"pois",
+					() =>
+						adapters.pois!({
+							prefix: classified.text,
+							...(options.near ? { near: options.near } : {}),
+							...(options.country ? { country: options.country } : {}),
+							limit: Math.min(3, limit),
+						}),
+					options.onAdapterError
+				)
+			: Promise.resolve(EMPTY_ADAPTER_RESULT),
 		probeStreets && adapters.streets
-			? adapters.streets({
-					prefix: classified.text,
-					...(options.viewportPlaces?.length ? { places: options.viewportPlaces } : {}),
-					...(options.near ? { near: options.near } : {}),
-					...(options.country ? { country: options.country } : {}),
-					limit: Math.min(4, limit),
-					refuseODbL,
-				})
-			: Promise.resolve({ suggestions: [], usesOSM: false }),
+			? runOptionalAdapter(
+					"streets",
+					() =>
+						adapters.streets!({
+							prefix: classified.text,
+							...(options.viewportPlaces?.length ? { places: options.viewportPlaces } : {}),
+							...(options.near ? { near: options.near } : {}),
+							...(options.country ? { country: options.country } : {}),
+							limit: Math.min(4, limit),
+							refuseODbL,
+						}),
+					options.onAdapterError
+				)
+			: Promise.resolve(EMPTY_ADAPTER_RESULT),
 	])
 
 	return [...placeHits, ...landmarkResult.suggestions, ...poiResult.suggestions, ...streetResult.suggestions]

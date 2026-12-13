@@ -4,17 +4,21 @@
 /**
  *   Bounded name lookup over `poi-osm.db` through byte-range reads.
  *
- *   Probes the `poi_name_key` secondary index with normalized keys, optionally scoping
- *   by country, radial distance, or a Who's On First boundary polygon.
+ *   Exact lookups probe `poi_name_key` with normalized keys, optionally scoping by country,
+ *   radial distance, or a Who's On First boundary polygon.
+ *   Autocomplete prefix lookups scan only the local H3 res-8 disk along the clustered `h3_cell`
+ *   primary key so R2 chunk reads stay bounded and reusable across consecutive keystrokes.
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { POIRouteHit, POIRouteQuery } from "@mailwoman/resolver-wof-wasm/remote/poi"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { arealPolygons, pointInMultiPolygon } from "@mailwoman/spatial/geometries/polygon"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
+import { gridDisk, type H3Cell, latLngToCell } from "@sister.software/h3"
 
 /**
  * Default number of POI hits returned when `limit` is omitted.
@@ -32,9 +36,39 @@ export const POI_MAX_LIMIT = 50
 const POI_SCAN_LIMIT = 200
 
 /**
- * Minimum normalized prefix length required before querying the POI name index.
+ * Minimum normalized prefix length required before scanning local POI rows.
  */
 const POI_PREFIX_MIN_LENGTH = 3
+
+/**
+ * H3 parent resolution used for clustered prefix scans over res-9 `poi.h3_cell` rows.
+ *
+ * One res-8 cell covers ~0.74 km² (7 contiguous res-9 children in the clustered B-tree).
+ */
+const POI_PREFIX_H3_PARENT_RESOLUTION = 8
+
+/**
+ * H3 k-ring radius at res 8 for local POI prefix scans (7 cells, ~5.16 km², ~1.3 km radius).
+ */
+const POI_PREFIX_H3_RING_RADIUS = 1
+
+/**
+ * Below this requested radius, only the origin res-8 cell (ring 0) is scanned.
+ */
+const POI_PREFIX_SMALL_RADIUS_M = 500
+
+/**
+ * Maximum matching rows read from the local clustered H3 prefix scan before distance sorting.
+ */
+const POI_PREFIX_ROW_LIMIT = 40
+
+/**
+ * Pure-data isolate cache for static `poi-osm.db` schema metadata.
+ */
+export interface POIMetadataCache {
+	categories?: Map<number, string>
+	hasStreet?: boolean
+}
 
 interface POIRow {
 	name: string | null
@@ -49,27 +83,56 @@ interface POIRow {
 }
 
 /**
- * Reads `poi-osm.db` over R2 byte ranges using exact `name_key` probes.
+ * Computes the inclusive short-cell integer range `[lo, hi]` covering every
+ * finer-resolution H3 descendant of `parentCell` at `parentResolution`.
+ *
+ * Short H3 cells store the 7-bit base cell followed by fifteen 3-bit digits with
+ * unused trailing digits set to `7` (`0b111`).
+ * All res-9 children of a res-8 parent therefore occupy one contiguous B-tree span.
+ */
+function h3ParentShortCellRange(parentCell: H3Cell, parentResolution: number): [number, number] {
+	const shift = BigInt((15 - parentResolution) * 3)
+	const mask = (1n << shift) - 1n
+	const parentShort = BigInt(shortCellToInt(parentCell))
+
+	return [Number(parentShort & ~mask), Number(parentShort | mask)]
+}
+
+/**
+ * Reads `poi-osm.db` over R2 byte ranges using exact `name_key` probes and local clustered H3 prefix scans.
  */
 export class RangePOILookup {
 	readonly #database: RangeDatabase
+	readonly #metadataCache: POIMetadataCache
 
 	readonly #categories = memoizeResettable(async (): Promise<Map<number, string>> => {
+		if (this.#metadataCache.categories) return this.#metadataCache.categories
+
 		const rows = await this.#database.query<{ id: number; category: string }>(
 			"SELECT id, category FROM poi_category_codes"
 		)
 
-		return new Map(rows.map((row) => [Number(row.id), String(row.category)]))
+		const categories = new Map(rows.map((row) => [Number(row.id), String(row.category)]))
+
+		this.#metadataCache.categories = categories
+
+		return categories
 	})
 
 	readonly #hasStreet = memoizeResettable(async (): Promise<boolean> => {
-		const rows = await this.#database.query<{ name: string }>("SELECT name FROM pragma_table_info('poi')")
+		if (typeof this.#metadataCache.hasStreet === "boolean") return this.#metadataCache.hasStreet
 
-		return rows.some((row) => row.name === "street")
+		const rows = await this.#database.query<{ name: string }>("SELECT name FROM pragma_table_info('poi')")
+		const hasStreet = rows.some((row) => row.name === "street")
+
+		this.#metadataCache.hasStreet = hasStreet
+
+		return hasStreet
 	})
 
-	constructor(database: RangeDatabase) {
+	constructor(database: RangeDatabase, metadataCache: POIMetadataCache = {}) {
 		this.#database = database
+		this.#metadataCache = metadataCache
 	}
 
 	async find(query: POIRouteQuery & { placeGeometry?: AreaGeometry | null }): Promise<POIRouteHit[]> {
@@ -132,7 +195,11 @@ export class RangePOILookup {
 	}
 
 	/**
-	 * Bounded prefix lookup over `poi_name_key` for autocomplete (`"Eiffel"` -> Eiffel Tower).
+	 * Bounded local prefix lookup along the clustered `h3_cell` primary key.
+	 *
+	 * Requires a `near` point so autocomplete never scans the unclustered global
+	 * `poi_name_key` secondary index over R2.
+	 * Global prominent landmarks are answered by `landmarks.db`.
 	 */
 	async findPrefixes(query: {
 		prefix: string
@@ -140,6 +207,8 @@ export class RangePOILookup {
 		country?: string
 		limit?: number
 	}): Promise<POIRouteHit[]> {
+		if (!query.near) return []
+
 		const nameKey = normalizeLocalityForKey(query.prefix.trim())
 
 		if (!nameKey || nameKey.length < POI_PREFIX_MIN_LENGTH) return []
@@ -148,15 +217,39 @@ export class RangePOILookup {
 		const country = query.country?.trim() ? query.country.trim().toUpperCase() : null
 		const [categories, hasStreet] = await Promise.all([this.#categories(), this.#hasStreet()])
 
+		const origin = latLngToCell(query.near.lat, query.near.lon, POI_PREFIX_H3_PARENT_RESOLUTION)
+
+		const ringRadius =
+			typeof query.near.radiusM === "number" && query.near.radiusM <= POI_PREFIX_SMALL_RADIUS_M
+				? 0
+				: POI_PREFIX_H3_RING_RADIUS
+
+		const ranges = gridDisk(origin, ringRadius)
+			.map((cell) => h3ParentShortCellRange(cell, POI_PREFIX_H3_PARENT_RESOLUTION))
+			.toSorted((a, b) => a[0] - b[0])
+
+		const valuesClause = ranges.map(() => "(?, ?)").join(", ")
+
 		const columns = hasStreet
-			? "name, category_id, brand_wikidata, latitude, longitude, country, confidence, neg_rank, street"
-			: "name, category_id, brand_wikidata, latitude, longitude, country, confidence, neg_rank"
+			? "p.name, p.category_id, p.brand_wikidata, p.latitude, p.longitude, p.country, p.confidence, p.neg_rank, p.street"
+			: "p.name, p.category_id, p.brand_wikidata, p.latitude, p.longitude, p.country, p.confidence, p.neg_rank"
 
+		// Unary `+p.name_key` forces SQLite to seek along the clustered `h3_cell` primary key
+		// rather than hopping randomly through the non-covering `poi_name_key` secondary index.
 		const sql = country
-			? `SELECT ${columns} FROM poi WHERE name_key >= ? AND name_key < ? AND country = ? LIMIT ?`
-			: `SELECT ${columns} FROM poi WHERE name_key >= ? AND name_key < ? LIMIT ?`
+			? `WITH ranges(lo, hi) AS (VALUES ${valuesClause}) ` +
+				`SELECT ${columns} FROM ranges JOIN poi p ON p.h3_cell BETWEEN ranges.lo AND ranges.hi ` +
+				`WHERE +p.name_key >= ? AND +p.name_key < ? AND p.country = ? LIMIT ?`
+			: `WITH ranges(lo, hi) AS (VALUES ${valuesClause}) ` +
+				`SELECT ${columns} FROM ranges JOIN poi p ON p.h3_cell BETWEEN ranges.lo AND ranges.hi ` +
+				`WHERE +p.name_key >= ? AND +p.name_key < ? LIMIT ?`
 
-		const parameters = country ? [nameKey, `${nameKey}\uFFFD`, country, 60] : [nameKey, `${nameKey}\uFFFD`, 60]
+		const rangeParams = ranges.flatMap(([lo, hi]) => [lo, hi])
+
+		const parameters = country
+			? [...rangeParams, nameKey, `${nameKey}\uFFFD`, country, POI_PREFIX_ROW_LIMIT]
+			: [...rangeParams, nameKey, `${nameKey}\uFFFD`, POI_PREFIX_ROW_LIMIT]
+
 		const rows = await this.#database.query<POIRow>(sql, parameters)
 
 		const hits: Array<{ hit: POIRouteHit; negRank: number }> = []
@@ -166,9 +259,9 @@ export class RangePOILookup {
 
 			const lat = Number(row.latitude)
 			const lon = Number(row.longitude)
-			const distanceM = query.near ? haversine(query.near.lat, query.near.lon, lat, lon, "meters") : null
+			const distanceM = haversine(query.near.lat, query.near.lon, lat, lon, "meters")
 
-			if (query.near?.radiusM && distanceM !== null && distanceM > query.near.radiusM) continue
+			if (query.near.radiusM && distanceM > query.near.radiusM) continue
 
 			hits.push({
 				negRank: Number(row.neg_rank),
@@ -186,9 +279,7 @@ export class RangePOILookup {
 			})
 		}
 
-		const sorted = query.near
-			? hits.toSorted((a, b) => (a.hit.distanceM ?? Infinity) - (b.hit.distanceM ?? Infinity))
-			: hits.toSorted((a, b) => a.negRank - b.negRank)
+		const sorted = hits.toSorted((a, b) => (a.hit.distanceM ?? Infinity) - (b.hit.distanceM ?? Infinity))
 
 		return sorted.slice(0, limit).map(({ hit }) => hit)
 	}

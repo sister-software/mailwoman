@@ -44,7 +44,7 @@ import {
 	usesDesignatedRegisterPrecedence,
 } from "mailwoman/geocode/options/source-order"
 
-import { openR2Database, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
+import { openR2Database, R2DatabaseCache, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
 
 /**
  * The credit OpenStreetMap requires beside its answers.
@@ -81,12 +81,34 @@ export interface StreetRegisterResult<Hit> {
 }
 
 /**
+ * Pure-data isolate cache for permissive street indexes, manifests, and R2 database byte caches.
+ *
+ * Holds only resolved values and idle handles so no `R2Bucket` or in-flight `Promise` crosses requests.
+ */
+export interface R2StreetTableCache {
+	index?: StreetIndex | null
+	readonly manifests: Map<string, StreetLayerManifest | null>
+	readonly databases: Map<string, R2DatabaseCache>
+}
+
+/**
+ * Allocates an empty pure-data isolate cache for {@linkcode R2StreetTableReader}.
+ */
+export function createR2StreetTableCache(): R2StreetTableCache {
+	return {
+		manifests: new Map(),
+		databases: new Map(),
+	}
+}
+
+/**
  * Options for {@linkcode R2StreetTableReader}.
  */
 export interface R2StreetTableReaderOptions {
 	indexKey?: string
 	databaseOptions?: R2DatabaseOptions
 	maxOpenTables?: number
+	cache?: R2StreetTableCache
 }
 
 function streetObjectKey(relativePath: string): string {
@@ -108,6 +130,7 @@ export class R2StreetTableReader {
 	readonly #indexKey: string
 	readonly #databaseOptions: R2DatabaseOptions
 	readonly #maxOpenTables: number
+	readonly #cache: R2StreetTableCache
 	#indexPromise?: Promise<StreetIndex | null>
 	readonly #manifests = new Map<string, Promise<StreetLayerManifest | null>>()
 	readonly #tables = new Map<string, Promise<RangeStreetTable | null>>()
@@ -117,6 +140,7 @@ export class R2StreetTableReader {
 		this.#indexKey = options.indexKey ?? DEFAULT_STREET_INDEX_KEY
 		this.#databaseOptions = options.databaseOptions ?? { maxChunks: 64 }
 		this.#maxOpenTables = options.maxOpenTables ?? DEFAULT_MAX_OPEN_TABLES
+		this.#cache = options.cache ?? createR2StreetTableCache()
 	}
 
 	/**
@@ -127,11 +151,17 @@ export class R2StreetTableReader {
 	}
 
 	async #readIndex(): Promise<StreetIndex | null> {
+		if (this.#cache.index !== undefined) return this.#cache.index
+
 		this.#indexPromise ??= (async () => {
 			try {
 				const object = await this.#bucket.get(this.#indexKey)
 
-				if (!object) return null
+				if (!object) {
+					this.#cache.index = null
+
+					return null
+				}
 
 				const parsed = parseStreetIndex(await object.json())
 
@@ -139,9 +169,15 @@ export class R2StreetTableReader {
 					throw new Error(`Invalid permissive street index JSON at ${this.#indexKey}`)
 				}
 
+				this.#cache.index = parsed
+
 				return parsed
 			} catch (error) {
-				if (error instanceof R2ObjectAbsentError) return null
+				if (error instanceof R2ObjectAbsentError) {
+					this.#cache.index = null
+
+					return null
+				}
 
 				this.#indexPromise = undefined
 				throw error
@@ -153,6 +189,11 @@ export class R2StreetTableReader {
 
 	async #readManifest(country: string, entry: StreetIndexEntry): Promise<StreetLayerManifest | null> {
 		const cacheKey = `${country}:${entry.version}`
+
+		if (this.#cache.manifests.has(cacheKey)) {
+			return this.#cache.manifests.get(cacheKey)!
+		}
+
 		const cached = this.#manifests.get(cacheKey)
 
 		if (cached) return cached
@@ -163,7 +204,11 @@ export class R2StreetTableReader {
 			try {
 				const object = await this.#bucket.get(manifestKey)
 
-				if (!object) return null
+				if (!object) {
+					this.#cache.manifests.set(cacheKey, null)
+
+					return null
+				}
 
 				const parsed = parseStreetLayerManifest(await object.json())
 
@@ -171,9 +216,15 @@ export class R2StreetTableReader {
 					throw new Error(`Invalid permissive street manifest JSON at ${manifestKey}`)
 				}
 
+				this.#cache.manifests.set(cacheKey, parsed)
+
 				return parsed
 			} catch (error) {
-				if (error instanceof R2ObjectAbsentError) return null
+				if (error instanceof R2ObjectAbsentError) {
+					this.#cache.manifests.set(cacheKey, null)
+
+					return null
+				}
 
 				throw error
 			}
@@ -185,6 +236,32 @@ export class R2StreetTableReader {
 		this.#manifests.set(cacheKey, loaded)
 
 		return loaded
+	}
+
+	#getDatabaseCache(objectKey: string): R2DatabaseCache {
+		const existing = this.#cache.databases.get(objectKey)
+
+		if (existing) {
+			this.#cache.databases.delete(objectKey)
+			this.#cache.databases.set(objectKey, existing)
+
+			return existing
+		}
+
+		const created = new R2DatabaseCache(objectKey, this.#databaseOptions)
+
+		this.#cache.databases.set(objectKey, created)
+
+		if (this.#cache.databases.size > this.#maxOpenTables) {
+			const oldest = this.#cache.databases.entries().next().value
+
+			if (oldest) {
+				this.#cache.databases.delete(oldest[0])
+				oldest[1].clear()
+			}
+		}
+
+		return created
 	}
 
 	async #openTable(relativePath: string, capabilities?: readonly string[]): Promise<RangeStreetTable | null> {
@@ -200,7 +277,8 @@ export class R2StreetTableReader {
 
 		const opened = (async () => {
 			try {
-				const database = await openR2Database(this.#bucket, objectKey, this.#databaseOptions)
+				const dbCache = this.#getDatabaseCache(objectKey)
+				const database = await openR2Database(this.#bucket, objectKey, { ...this.#databaseOptions, cache: dbCache })
 
 				return new RangeStreetTable(database, capabilities ? { capabilities } : {})
 			} catch (error) {

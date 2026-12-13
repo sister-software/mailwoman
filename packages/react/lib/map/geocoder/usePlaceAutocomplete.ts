@@ -46,7 +46,7 @@ export interface UsePlaceAutocompleteOptions {
 	/**
 	 * Debounce window in milliseconds before dispatching a request.
 	 *
-	 * @defaultValue `80`
+	 * @defaultValue `180`
 	 */
 	debounceMs?: number
 }
@@ -127,7 +127,7 @@ export function usePlaceAutocomplete({
 	getBias,
 	onSelectSuggestion,
 	minChars = 1,
-	debounceMs = 80,
+	debounceMs = 180,
 }: UsePlaceAutocompleteOptions): UsePlaceAutocomplete {
 	const [fetched, setFetched] = useState<{ query: string; suggestions: Suggestion[] } | null>(null)
 
