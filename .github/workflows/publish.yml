@@ -3,8 +3,9 @@
 # The ruleset on `main` requires every change to arrive through a PR with a green `test` check,
 # so the release splits at the merge.
 #
-# 1. mode=prepare bumps every manifest on a `release/v<version>` branch, opens the release PR and
-#    enables auto-merge. The PR merges when `test` passes.
+# 1. mode=prepare rebuilds the six native `.node` addons on GitHub-hosted runners, bumps every
+#    manifest on a `release/v<version>` branch, opens the release PR and enables auto-merge.
+#    The PR merges when `test` passes.
 # 2. mode=publish runs after the merge. It fetches and audits the release artifacts before
 #    tagging the merged commit, creating the GitHub release and publishing every workspace. Every step
 #    tolerates work that already happened, so re-dispatching this mode recovers a partial failure.
@@ -54,8 +55,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Phase 1 bumps versions on a release branch and opens an auto-merging PR.
+  # Phase 1a rebuilds and verifies the six platform `.node` addons on GitHub-hosted runners so
+  # `prepare` commits fresh binaries into the release PR whenever `packages/neural/crates/` changed.
+  build-native-addons:
+    if: ${{ inputs.mode == 'prepare' }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/neural-native-build.yml
+    with:
+      ref: main
+      open_pr: false
+
+  # Phase 1b bumps versions on a release branch, materializes the freshly built native addons, and
+  # opens an auto-merging PR.
   prepare:
+    needs: build-native-addons
     if: ${{ inputs.mode == 'prepare' }}
     runs-on:
       - self-hosted
@@ -124,6 +140,15 @@ jobs:
           yarn mwops release write-rights-files
           yarn oxfmt 'packages/neural-weights-*/PROVENANCE.json'
 
+      - name: Clear existing native addons before materializing fresh builds
+        run: rm -f packages/neural/native/*.node
+
+      - name: Materialize freshly built native addons
+        uses: actions/download-artifact@v8
+        with:
+          name: neural-native-addons
+          path: packages/neural/native
+
       - name: "Dry run: show the bump and stop"
         if: ${{ inputs.dry_run }}
         run: | # shell
@@ -151,6 +176,7 @@ jobs:
           # a release commit that silently includes an unexpected file is how drift hides.
           git add package.json '*/package.json' release.config.json publiccode.yml \
             packages/mailwoman/man/mailwoman.1 docs/articles/reference/cli.mdx \
+            'packages/neural/native/*.node' \
             'packages/neural-weights-*/PROVENANCE.json' 'packages/neural-weights-*/LICENSE.md'
           UNEXPECTED=$(git status --porcelain --untracked-files=no | grep -v '^[AMDR]' || true)
           if [ -n "${UNEXPECTED}" ]; then

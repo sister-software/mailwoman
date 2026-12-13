@@ -17,7 +17,12 @@
 		"lib/**/*.tsx",
 		"tools/**/*.ts",
 		"wasm/*.wasm",
-		"native/*.node",
+		"native/neural-infer-node.darwin-arm64.node",
+		"native/neural-infer-node.linux-arm64-gnu.node",
+		"native/neural-infer-node.linux-arm64-musl.node",
+		"native/neural-infer-node.linux-x64-gnu.node",
+		"native/neural-infer-node.linux-x64-musl.node",
+		"native/neural-infer-node.win32-x64.node",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],

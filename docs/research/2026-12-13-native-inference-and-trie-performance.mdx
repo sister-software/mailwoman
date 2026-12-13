@@ -1,0 +1,178 @@
+---
+slug: native-inference-and-trie-performance
+title: "4.5x to 6.8x higher concurrent throughput: replacing ONNX Runtime with our own Rust SIMD kernel"
+description: "We profiled Mailwoman 12.6.0 end to end, lowered browser WASM latency by 31%, sped up trie autocomplete up to 13.6x, and shipped a six-target native N-API addon as the default Node byte-stem runtime."
+authors: [teffen]
+tags: [architecture, neural, runtime, infrastructure, methodology]
+date: 2026-12-13
+---
+
+This performance arc started with two architectural questions: could we speed up Mailwoman by ordering our gazetteer and postcode tries by query frequency, and could we parse addresses faster by using each country's formatting conventions to decide parse order?
+
+A baseline profile of Mailwoman 12.6.0 (`v9.4.0`) before editing any code flipped both assumptions. Ninety-three percent of a Node parse sat inside the neural forward pass, and 91.7% of our WebAssembly forward pass sat inside quantized matrix multiplications. The measured profile instead drove five concrete changes: browser WASM latency dropped by 31.2%, `Ancestrie` prefix autocomplete sped up by up to 13.6x, FST emission prior latency dropped by 28.7%, sparse SMEAR routing was rejected on evidence, and our own Rust SIMD kernel (`neural-infer-node`) replaced ONNX Runtime as the default Node byte-stem runtime for 4.54x to 6.8x higher concurrent throughput at 2.4x lower memory.
+
+{/* truncate */}
+
+## Measure first: where 12.6.0 spent its time
+
+Before touching a single file, we benchmarked the staged `12.6.0` (`v9.4.0-bytestem-global-v094-s42`) model across 24 stratified queries (271 byte-stem units spanning short fragments, standard US/GB/FR/DE/IN addresses, long venue strings, and CJK addresses) on an AMD Ryzen 9 8945HS running Node 26.2.0 and Cargo 1.99.1.
+
+The stage breakdown immediately answered the trie-ordering and parse-direction questions:
+
+| Stage                                             | Mean (ms) | Share of non-neural | Share of Node parse (4.155 ms) |
+| ------------------------------------------------- | --------: | ------------------: | -----------------------------: |
+| `ONNXRunner` (`intraOpNumThreads = 2`, 6 outputs) |     3.869 |                   — |                          93.1% |
+| `prior_fst` (`BinaryFSTMatcher`, `fst-en-us.bin`) |     0.075 |               26.2% |                           1.8% |
+| `viterbi` (`decodeViterbi`, 49 labels)            |     0.038 |               13.3% |                           0.9% |
+| `prior_pairIndex` (`PIX1`, `pair-index-us.bin`)   |     0.037 |               12.9% |                           0.9% |
+| `ch_localitySurface` (`PSM1`, 392,653 entries)    |     0.031 |               10.8% |                           0.7% |
+| Other 8 non-neural stages combined                |     0.105 |               36.8% |                           2.5% |
+| **Total non-neural pipeline**                     | **0.286** |          **100.0%** |                       **6.9%** |
+
+Every non-neural stage combined took 0.286 ms per address. A frequency-ordered trie would break the lexicographic edge sort that `BinaryFSTMatcher` and `Ancestrie` rely on for `O(log deg)` binary search, while saving fractions of a millisecond at best. Country-guided right-to-left parsing didn't fit either: the byte-stem encoder is an 8-layer bidirectional Transformer that attends across every position in parallel, so there's no left-to-right token decode loop to reorder.
+
+Inside our browser and edge WebAssembly kernel (`neural-infer-simd.wasm`, 13.178 ms mean at baseline), the internal sub-phase profile was even more lopsided:
+
+| `neural-infer-simd.wasm` sub-phase                                   | Mean (ms) | Share of WASM forward |
+| -------------------------------------------------------------------- | --------: | --------------------: |
+| `4_ffn_8_layers` (`ff0` + GELU + `ff3`)                              |     7.660 |                 57.3% |
+| `3_attn_8_layers` (QKV + multi-head attention + out proj)            |     4.589 |                 34.4% |
+| `0_byte_stem` (multi-scale byte CNN + projection)                    |     0.305 |                  2.3% |
+| `5_grammar_smear` (layer-2 head + layers 4–7 FiLM/LoRA)              |     0.259 |                  1.9% |
+| `8_span_scorer` (semi-Markov span head)                              |     0.256 |                  1.9% |
+| `6_pooled_heads_film` (`address_system`, `outcome`, `locale` + FiLM) |     0.215 |                  1.6% |
+| `7_classifier`, `2_input_ln_hints`, `1_inject_channels`              |     0.074 |                  0.6% |
+
+Together, the 8 Transformer blocks' quantized matrix multiplications accounted for 91.7% (12.249 ms) of WASM runtime. Meanwhile, two targeted non-neural hot spots stood out in the data: `BinaryFSTMatcher` took 26.2% of non-neural parse time, and `Ancestrie` prefix autocomplete on the 22,067-entry `s` partition took 0.82 ms to 4.11 ms per keystroke because it materialized all 9,123 root outgoing edges before filtering by prefix.
+
+## Browser WASM latency down 31.2%
+
+We addressed the neural forward pass in two steps: skipping work the default decoder never reads, and rewriting the `wasm32-simd128` matrix multiplication and staging paths.
+
+### Output masking during Viterbi decode
+
+Default non-trace Viterbi decoding reads `logits` and applies `locale_film`, while leaving `span_scores`, `address_system_logits`, `grammar_logits`, and unconfigured `outcome_logits` unused. We bumped the `neural-infer` WASM ABI from version 1 to version 2 with an `output_mask` bitfield and passed an explicit fetch list in `ONNXRunner`. On our 3-pass alternating benchmark over 24 queries, `ONNXRunner` (`intraOpNumThreads = 2`) dropped from 3.891 ms to 3.759 ms (-3.4%), and `WebNeuralWASMRunner` dropped by 0.234 ms on long queries while keeping BIO logits bit-identical (`0.000e+0` max diff). Semi-CRF decode and trace calls still request `span_scores`.
+
+### Outer-column register blocking without XMM spills
+
+Inspection of `linear_qint8_prequant_simd` explained why the 8 Transformer blocks spent 12.25 ms in WASM. The old loop streamed each full `512 × 1536` int8 weight matrix (786 KiB) once per 4-row tile and once per remainder row. For an 11-token query (`4 + 4 + 1 + 1 + 1`), the kernel read the same 786 KiB matrix from memory five separate times.
+
+We flipped the loop order to block outer over output columns (`N_BLOCK = 32` when `in_dim` is at most 512, `16` otherwise) and specialized `8x1`, `4x1`, `3x2`, `2x2`, and `1x4` microkernels tuned to stay inside 16 SIMD registers with zero XMM spills. Each weight block now loads once across all active sequence rows. Alongside GEMM, we vectorized SMEAR LoRA blending (`vec_mat_qint8_prequant`), GELU, LayerNorm, dynamic int16 quantization, 4-channel byte-CNN convolutions, and residual additions with `wasm32-simd128`.
+
+We also observed that 67.9% (114 of 168) of soft-channel query pairs in the 24-query panel were all zero. `inject_channels` now skips zero-confidence channels and compacts active rows while preserving the exact full-sequence quantization scale, and `WebNeuralWASMRunner` stages byte units, masks, and active channels directly into linear memory without intermediate `BigInt64Array` or `Float32Array` allocations.
+
+The combined WASM changes lowered full-panel mean latency in Node from 13.178 ms to 9.072 ms (-31.2%, and -25.3% head-to-head in alternating A/B/A/B passes). In headless Chromium 159 (`browser-slo.integration.test.ts`), warm WASM inference p50 dropped from 7.9 ms to 6.2 ms and p95 dropped from 8.4 ms to 6.4 ms, with 271 of 271 BIO argmax agreement against ONNX Runtime and a compressed WASM binary size of 37.5 KiB (101 KiB raw).
+
+## Faster tries without changing a byte on disk
+
+Both trie improvements preserved the existing binary formats (`Ancestrie` and `FST\0` v7) so no stored index artifacts needed rebuilding.
+
+### Binary-searched prefix ranges in `Ancestrie`
+
+Autocomplete expands partial tokens like `"spr"` against the current trie state. Previously, `autocomplete` called `continuations(stateID)` to decode every outgoing edge string on that state and filtered afterward. On the `s` partition of `locality-surface-lexicon-v7.json` (22,067 entries, 9,123 root edges), that decoded all 9,123 edges on every keystroke.
+
+Because `Ancestrie` stores outgoing edges sorted by UTF-16 token order, we added `continuationsWithPrefix(stateID, prefix)` to binary-search the lower bound in `O(log deg)` and decode only the contiguous matching range:
+
+| Query (`s` partition) | Before mean (ms) | After mean (ms) | Speedup | Edges decoded |
+| --------------------- | ---------------: | --------------: | ------: | ------------: |
+| `["spr"]`             |            0.801 |           0.059 |   13.6x |  9,123 to 111 |
+| `["spring"]`          |            0.923 |           0.072 |   12.8x |   9,123 to 53 |
+| `["san"]`             |            0.967 |           0.192 |    5.0x |  9,123 to 350 |
+| `["sh"]`              |            0.872 |           0.212 |    4.1x |  9,123 to 539 |
+| `["san", "f"]`        |            0.073 |           0.022 |    3.3x |     277 to 22 |
+
+All 9 benchmark queries returned 100% identical suggestion lists.
+
+### First-UTF-8-byte root jump table in `BinaryFSTMatcher`
+
+In `packages/neural-weights-en-us/fst-en-us.bin` (25.4 MB, 165,097 states, 54,136 root edges), every token lookup began with a 16-step binary search across the root state's 54,136 edges and allocated a small state-entry object on each hop.
+
+We added an in-memory 256-entry first-UTF-8-byte bucket table (`Uint32Array(257)`, 1,028 bytes of RAM, built in 0.212 ms when opening a sorted v7 binary) and read `edgeStart` and `edgeCount` inline in `#target`. Across 313 query tokens, structural root binary-search comparisons dropped from 16.00 to 5.50 per token (-65.6%). Over 14,400 calls per arm in alternating A/B/A/B passes, `buildFSTEmissionPriors` mean latency dropped from 0.0813 ms to 0.0580 ms (-28.7%, 1.40x) and p95 dropped from 0.1687 ms to 0.0991 ms (-41.3%), with 100% identical priors.
+
+## The optimization we killed: sparse SMEAR routing
+
+Before moving on to Node, we tested one more tempting idea: in layers 4–7, Mailwoman blends 10 grammar-family LoRA experts weighted by the layer-2 grammar posterior `p_g`. If `p_g` is sharp, could we route only the top-1 or top-2 families and skip the other 8?
+
+We ran an offline probe over 231 multi-country gauntlet queries across 144 countries (1,212 byte units). The measurement killed the idea on both speed and accuracy:
+
+- **Speed:** After vectorizing `vec_mat_qint8_prequant`, blending all 10 families across 6 SMEAR layers (`737,280` int8 multiply-adds) cost under 0.1 ms per query, smaller than run-to-run variance on the host (dense 12.23 ms vs top-2 12.58 ms vs top-1 12.70 ms under concurrent load).
+- **Accuracy:** Dropping the tail of `p_g` still flipped parses even when top-1 confidence was at least 0.90.
+
+| Config            |      Sparse rate |  Token BIO agreement | Exact Viterbi agreement |
+| ----------------- | ---------------: | -------------------: | ----------------------: |
+| `top1_all_renorm` | 231/231 (100.0%) | 1,171/1,212 (96.62%) |        213/231 (92.21%) |
+| `top1_p>=0.90`    |   99/231 (42.9%) | 1,211/1,212 (99.92%) |        228/231 (98.70%) |
+| `top2_p>=0.90`    |   99/231 (42.9%) | 1,211/1,212 (99.92%) |        230/231 (99.57%) |
+
+Concrete flipped examples made the failure mode unmistakable:
+
+- `Antigua Guatemala` (`p1 = 0.951`, `p1 + p2 = 0.973`): dense 10-family tagged `B-locality I-locality`. Both `top1_p>=0.90` and `top2_p>=0.90` flipped it to `B-locality I-country`.
+- `House 4, Street 25, F-7/2, Islamabad` (`p1 = 0.914`): dense 10-family tagged `House 4` as `O O` before the street span, while `top1_p>=0.90` flipped `4` to `B-house_number`.
+
+Because dense 10-family SMEAR costs under 0.1 ms and avoids those multi-country parse regressions, we kept dense SMEAR untouched.
+
+## Native Rust SIMD on Node with `neural-infer-node`
+
+With the browser kernel tuned, the biggest remaining Node bottleneck wasn't single-query latency. It was concurrency, cold start, and memory.
+
+`onnxruntime-node` ships a native runtime over 30 MiB and serializes concurrent `session.run()` calls on a single `InferenceSession`. Under `Promise.all` concurrency on one Node process, `ort_t2` throughput stays flat around 260–283 queries per second while p50 latency climbs linearly with queue depth (3.7 ms at concurrency 1 to 58.6 ms at concurrency 16). To scale ORT across cores, Node applications must run multiple `worker_threads`, and each worker duplicates the session's weights and working memory (`949 MiB` RSS for 8 workers at 528 qps).
+
+### Why native auto-vectorization wasn't enough
+
+Our first native Rust prototype compiled the scalar `neural-infer` loop with `-C target-cpu=native` over `napi-rs`. It ran at 12.287 ms per query, _slower_ than `wasm32-simd128` (9.888 ms), because LLVM didn't auto-vectorize the `i16 × i8` inner dot products into `vpmaddwd`.
+
+Explicit SIMD backends inside `packages/neural/crates/neural-infer` changed the picture:
+
+- **x86_64 runtime CPU dispatch (`simd_x86.rs`):** One binary detects host features via `is_x86_feature_detected!` and dispatches across **AVX-512 VNNI** (`_mm512_dpwssd_epi32` with `8x2`, `4x2`, and `1x4` microkernels), **AVX-512BW**, **AVX2**, and scalar fallback.
+- **AArch64 NEON (`simd_neon.rs`):** Explicit `vmlal_s16` and `vmlal_high_s16` kernels for Apple Silicon and AWS Graviton / Linux ARM64.
+- **Zero-lock concurrent N-API addon (`neural-infer-node`):** Exposes handle-based `#[napi(catch_unwind)]` functions (`createEngine`, `releaseEngine`, `inferSync`, `inferAsync`) that share one immutable 16-byte-aligned `ParsedModel` across libuv worker threads while pooling per-call `Scratchpad` buffers.
+
+### Benchmark results against `onnxruntime-node`
+
+On our Ryzen 9 8945HS (`UV_THREADPOOL_SIZE = 8`, `v9.4.0`, one shared engine instance), the native spike measured linear concurrency scaling up to the threadpool width:
+
+| Concurrency (`Promise.all`) |              `ort_t2` |              `ort_t8` |        `nat_avx2_async` |     `nat_avx512_async` |
+| --------------------------- | --------------------: | --------------------: | ----------------------: | ---------------------: |
+| `C = 1`                     |  271 qps (p50 3.7 ms) |  323 qps (p50 3.1 ms) |    215 qps (p50 4.6 ms) |   232 qps (p50 4.3 ms) |
+| `C = 2`                     |  283 qps (p50 6.9 ms) |  327 qps (p50 6.0 ms) |    430 qps (p50 4.3 ms) |   456 qps (p50 4.1 ms) |
+| `C = 4`                     | 268 qps (p50 14.7 ms) | 324 qps (p50 11.9 ms) |    744 qps (p50 4.9 ms) |   792 qps (p50 4.7 ms) |
+| `C = 8`                     | 260 qps (p50 29.7 ms) | 332 qps (p50 23.3 ms) |  1,433 qps (p50 4.9 ms) | 1,677 qps (p50 4.3 ms) |
+| `C = 16`                    | 270 qps (p50 58.6 ms) | 306 qps (p50 50.8 ms) | 1,453 qps (p50 10.3 ms) | 1,846 qps (p50 7.8 ms) |
+
+In the shipped production `NativeNeuralRunner` (`native_vnni_async` over a stratified 8-query mix including long and CJK addresses), `C = 16` concurrency reached **1,208.4 qps** (13.2 ms per 16-query batch) compared to **266.1 qps** (60.1 ms per batch) for `ort_t2`, a **4.54x** throughput gain with 100% BIO argmax parity against `ONNXRunner` (`313/313` in the 24-query parity check, `0.000e+0` diff between AVX2 and AVX-512).
+
+Cold startup and memory moved in the same direction (isolated Node processes loading `v9.4.0` through first parse of `350 5th Ave, New York, NY 10118`):
+
+| Runtime                       | Binary size |        Load (ms) | First infer (ms) | Cold total (ms) |  RSS delta |
+| ----------------------------- | ----------: | ---------------: | ---------------: | --------------: | ---------: |
+| `ort_t2` (`onnxruntime-node`) |     >30 MiB |             18.3 |            138.3 |           156.6 | +105.8 MiB |
+| `wasm_simd` (post-rewrite)    |     101 KiB | 52.5 (incl. 1st) |        7.9 (2nd) |            52.5 |  +54.9 MiB |
+| `native-avx2`                 |     651 KiB |             32.2 |              5.0 |            37.2 |  +44.1 MiB |
+| `native-avx512`               |     651 KiB |             25.5 |              4.6 |            30.1 |  +43.9 MiB |
+
+There's one explicit tradeoff: single-query sequential latency on an idle box is about 1 ms slower on one native core (4.92 ms sync / 5.25 ms async in the spike, 5.88 ms on the stratified production mix) than `ort_t2` using two threads (3.96–4.01 ms) or `ort_t8` using eight threads (3.25 ms). For real Node services handling concurrent requests, devoting one core per request without a session lock wins dramatically at `C >= 2` while using a fraction of the memory.
+
+`NativeNeuralRunner` is now the default Node runtime for quantized byte-stem models in `loadClassifierFromWeights` and `createScorer`. It reads `model.mwn1` directly when present, converts shipped quantized byte-stem `model.onnx` weights in memory otherwise, falls back to `WebNeuralWASMRunner` if no prebuilt `.node` matches the host, and leaves fp32 checkpoints, CJK `char` graphs, and explicit non-CPU ONNX providers on `ONNXRunner`.
+
+## Six platforms bundled inside `@mailwoman/neural`
+
+Tools like `esbuild` publish separate optional per-platform npm packages because their binaries are 10 MiB each and users install them across dozens of targets. Our stripped `neural-infer-node` `.node` binaries are 495–651 KiB each, and `@mailwoman/neural` sits beside a 21.9 MiB model package. All six binaries sit directly inside `packages/neural/native/` at 3.43 MB uncompressed (~922 KiB compressed), avoiding extra npm package sprawl, optional-dependency lockfile drift, and offline mirror friction.
+
+| Artifact                                  |      Size | Verification on GitHub-hosted runner                                                |
+| ----------------------------------------- | --------: | ----------------------------------------------------------------------------------- |
+| `neural-infer-node.linux-x64-gnu.node`    | 666,208 B | `GLIBC` ceiling `<= 2.28` via `cargo-zigbuild`, `cargo test` 5/5, Vitest 8/8        |
+| `neural-infer-node.linux-x64-musl.node`   | 663,504 B | `-Ctarget-feature=-crt-static`, `process.dlopen` + export check in `node:24-alpine` |
+| `neural-infer-node.linux-arm64-gnu.node`  | 510,672 B | `GLIBC` ceiling `<= 2.28`, real ARM64 NEON `cargo test` 5/5, Vitest 8/8             |
+| `neural-infer-node.linux-arm64-musl.node` | 508,160 B | `process.dlopen` + export check in `node:24-alpine` ARM64                           |
+| `neural-infer-node.darwin-arm64.node`     | 505,920 B | Apple Silicon NEON `cargo test` 5/5, Vitest 8/8                                     |
+| `neural-infer-node.win32-x64.node`        | 572,928 B | MSVC `cargo test` 5/5, direct Node ESM addon load and error-handling check          |
+
+On Linux, `packages/neural/lib/native/addon.ts` distinguishes `glibc` from `musl` without scanning `/lib` by reading `process.report.getReport().header.glibcVersionRuntime`. Alpine (`musl`) hosts load only `-musl` binaries and never attempt to `dlopen` a glibc artifact.
+
+Our GitHub-hosted builds on real `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest` runners caught three bugs before any user hit them:
+
+1. **CodeQL and `#[napi]` class macros:** CodeQL's Rust analyzer flagged pointer-validity warnings inside `napi-derive`'s generated class-struct glue. We replaced the struct export with plain `#[napi(catch_unwind)]` functions over integer engine handles, which cleared CodeQL and simplified resource cleanup.
+2. **Windows drive paths in `path-ts`:** `path-ts`'s `resolvePath` assumes POSIX roots. On Windows, it stripped `D:` prefixes and doubled paths inside `readLocalBuffer`. Both the runtime loader and build tool now normalize backslashes from `resolveModulePath("@mailwoman/neural/package.json")`, compose paths with `dirname` and `join`, and pass `file:` URLs to `readLocalBuffer` so Windows drive prefixes stay intact.
+3. **Windows NTFS checkout constraints:** Three tracked Who's On First fixture files contain colons (`:`) in their filenames. The build workflow skips `/packages/dictionaries/data/` via sparse checkout with `core.protectNTFS=false` and bypasses unrelated dev-tool postinstall hooks via `yarn install --immutable --mode=skip-build`, so the Windows leg builds and tests from scratch.
+
+Finally, `.github/workflows/neural-native-build.yml` is now a reusable workflow called automatically during `publish.yml` (`mode=prepare`), and `packages/neural/package.json` lists all six `.node` binaries literally in `"files"`. Every release rebuilds and verifies all six targets before opening the release PR, and `verify-tarball.ts` refuses to publish `@mailwoman/neural` if any of the six platform binaries is missing.
