@@ -284,4 +284,22 @@ describe("BinaryFSTMatcher", () => {
 		const legacyMatcher = new BinaryFSTMatcher(bytes)
 		expectMatcherParity(deserializeFST(bytes), legacyMatcher, ["absent", "tok00", "tok99"])
 	})
+
+	test("root first-byte jump table handles empty, ASCII, multi-byte UTF-8, and absent buckets", () => {
+		const tokens = ["", "0", "90210", "a", "alpha", "s", "são", "z", "köln", "東京", "서울", "𐐷"]
+		const nodes: FSTNode[] = [{ edges: new Map(), places: [] }]
+
+		for (const token of tokens) {
+			nodes[0]!.edges.set(token, nodes.length)
+			nodes.push({ edges: new Map(), places: [] })
+		}
+
+		const bytes = serializeFST(FSTMatcher.fromNodes(nodes))
+		const binary = new BinaryFSTMatcher(bytes)
+		const reference = deserializeFST(bytes)
+
+		for (const token of [...tokens, "1", "b", "m", "sao", "zz", "大阪", "!", "\u0000"]) {
+			expect(binary.walk([token])).toEqual(reference.walk([token]))
+		}
+	})
 })
