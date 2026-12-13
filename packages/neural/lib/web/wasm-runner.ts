@@ -19,6 +19,7 @@ import {
 	packSoftChannelFeeds,
 	type InferByteStemFunction,
 	type InferFunction,
+	type InferRunOpts,
 	type OutputTensor,
 } from "#onnx/feeds"
 import { NO_OUTCOME_HINT } from "#outcome/table"
@@ -27,6 +28,7 @@ import {
 	NEURAL_WASM_ABI_VERSION,
 	neuralWASM,
 	NeuralWASMConfigField,
+	NeuralWASMOutputMask,
 	type CompiledNeuralWASMModule,
 	type NeuralWASMExports,
 } from "#wasm/abi"
@@ -142,6 +144,18 @@ function buildInputNames(flags: number, channelDims: readonly number[]): readonl
 
 function isModule(value: CompiledNeuralWASMModule | Uint8Array<ArrayBuffer>): value is CompiledNeuralWASMModule {
 	return !(value instanceof Uint8Array)
+}
+
+function outputMaskFromOpts(runOpts?: InferRunOpts): number {
+	if (!runOpts) return NeuralWASMOutputMask.All
+
+	return (
+		NeuralWASMOutputMask.Locale +
+		(runOpts.includeAddressSystemLogits !== false ? NeuralWASMOutputMask.AddressSystem : 0) +
+		(runOpts.includeOutcomeLogits !== false ? NeuralWASMOutputMask.Outcome : 0) +
+		(runOpts.includeGrammarLogits !== false ? NeuralWASMOutputMask.Grammar : 0) +
+		(runOpts.includeSpanScores !== false ? NeuralWASMOutputMask.Span : 0)
+	)
 }
 
 /**
@@ -327,7 +341,7 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 	/**
 	 * Runs one unified byte-stem forward pass in the pre-allocated WASM scratchpad.
 	 */
-	inferByteStem: InferByteStemFunction = (units, byteWindow, anchor, gazetteer, country, evidence) =>
+	inferByteStem: InferByteStemFunction = (units, byteWindow, anchor, gazetteer, country, evidence, runOpts) =>
 		this.#inflight(async () => {
 			const state = await this.#ensureLoaded()
 			const { exports } = state
@@ -400,8 +414,9 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 
 			const localeHint = evidence?.localeHint ?? NO_LOCALE_HINT
 			const outcomeHint = evidence?.outcomeHint ?? NO_OUTCOME_HINT
+			const outputMask = outputMaskFromOpts(runOpts)
 
-			if (exports.mw_infer(tensorSeqLen, channelMask, localeHint, outcomeHint) !== 0) {
+			if (exports.mw_infer(tensorSeqLen, channelMask, localeHint, outcomeHint, outputMask) !== 0) {
 				throw new Error(`neural-infer WASM forward failed: ${readWASMError(exports)}`)
 			}
 
@@ -421,33 +436,35 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 			const localePtr = exports.mw_locale_logits_ptr()
 
 			const localeLogits =
-				localePtr && state.numLocales > 0 ? readTensor(localePtr, state.numLocales, [1, state.numLocales]) : undefined
+				(outputMask & NeuralWASMOutputMask.Locale) !== 0 && localePtr && state.numLocales > 0
+					? readTensor(localePtr, state.numLocales, [1, state.numLocales])
+					: undefined
 
 			const addrSysPtr = exports.mw_address_system_logits_ptr()
 
 			const addressSystemLogits =
-				addrSysPtr && state.numAddressSystems > 0
+				(outputMask & NeuralWASMOutputMask.AddressSystem) !== 0 && addrSysPtr && state.numAddressSystems > 0
 					? readTensor(addrSysPtr, state.numAddressSystems, [1, state.numAddressSystems])
 					: undefined
 
 			const outcomePtr = exports.mw_outcome_logits_ptr()
 
 			const outcomeLogits =
-				outcomePtr && state.numOutcomes > 0
+				(outputMask & NeuralWASMOutputMask.Outcome) !== 0 && outcomePtr && state.numOutcomes > 0
 					? readTensor(outcomePtr, state.numOutcomes, [1, state.numOutcomes])
 					: undefined
 
 			const grammarPtr = exports.mw_grammar_logits_ptr()
 
 			const grammarLogits =
-				grammarPtr && state.numGrammarFamilies > 0
+				(outputMask & NeuralWASMOutputMask.Grammar) !== 0 && grammarPtr && state.numGrammarFamilies > 0
 					? readTensor(grammarPtr, state.numGrammarFamilies, [1, state.numGrammarFamilies])
 					: undefined
 
 			const spanPtr = exports.mw_span_scores_ptr()
 
 			const spanScores =
-				spanPtr && state.maxSpan > 0 && state.spanTypes > 0
+				(outputMask & NeuralWASMOutputMask.Span) !== 0 && spanPtr && state.maxSpan > 0 && state.spanTypes > 0
 					? readTensor(spanPtr, tensorSeqLen * state.maxSpan * state.spanTypes, [
 							1,
 							tensorSeqLen,

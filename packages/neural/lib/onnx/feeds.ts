@@ -59,6 +59,19 @@ export interface InferEvidenceChannels {
 }
 
 /**
+ * Optional per-call output selection flags passed to `infer` and `inferByteStem`.
+ *
+ * Every flag defaults to `true`, so direct runner callers receive all exported heads
+ * unless they explicitly opt out of heads their decoder doesn't consume.
+ */
+export interface InferRunOpts {
+	includeSpanScores?: boolean
+	includeAddressSystemLogits?: boolean
+	includeOutcomeLogits?: boolean
+	includeGrammarLogits?: boolean
+}
+
+/**
  * The shared `infer()` signature implemented by `ONNXRunner.infer`, `WebNeuralWASMRunner.infer`
  * and the classifier's `NeuralRunner` interface.
  */
@@ -67,7 +80,8 @@ export type InferFunction = (
 	anchor?: InferChannel | null,
 	gazetteer?: InferChannel | null,
 	country?: InferChannel | null,
-	evidence?: InferEvidenceChannels
+	evidence?: InferEvidenceChannels,
+	runOpts?: InferRunOpts
 ) => Promise<InferResult>
 
 /**
@@ -88,7 +102,8 @@ export type InferByteStemFunction = (
 	anchor?: InferChannel | null,
 	gazetteer?: InferChannel | null,
 	country?: InferChannel | null,
-	evidence?: InferEvidenceChannels
+	evidence?: InferEvidenceChannels,
+	runOpts?: InferRunOpts
 ) => Promise<InferResult>
 
 /**

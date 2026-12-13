@@ -70,7 +70,7 @@ import { encodeCharUnits } from "#input/char-encoder"
 import type { TokenizedPiece } from "#input/tokenizer"
 import { LOCALE_COUNTRIES, STAGE2_BIO_LABELS } from "#labels"
 import { confidentLocaleCountry, localeHintID, resolveSystemVerdict } from "#labels/address-system"
-import type { InferByteStemFunction, InferCharsFunction, InferFunction } from "#onnx/feeds"
+import type { InferByteStemFunction, InferCharsFunction, InferFunction, InferRunOpts } from "#onnx/feeds"
 import { outcomeDistribution as headDistribution, outcomeHintID } from "#outcome/table"
 import type { PlacetypeCensusLike } from "#placetype/census"
 import { buildPlacetypePairPriors, type PlacetypePairProbeTrace } from "#placetype/pair-prior"
@@ -543,6 +543,15 @@ export class NeuralAddressClassifier {
 			outcomeHint: this.cfg.outcomes ? outcomeHintID(this.cfg.outcomes, opts?.outcomeHint) : undefined,
 		})
 
+		const wantSpanScores = trace || (this.decodeMode === "semi-crf" && Boolean(this.cfg.semiCRFGrammar))
+
+		const runOpts: InferRunOpts = {
+			includeSpanScores: wantSpanScores,
+			includeAddressSystemLogits: false,
+			includeOutcomeLogits: Boolean(this.cfg.outcomes),
+			includeGrammarLogits: false,
+		}
+
 		const { logits, localeLogits, spanScores, outcomeLogits } = encoded.charIDs
 			? await this.cfg.runner.inferChars!(encoded.charIDs, encoded.attentionMask!)
 			: encoded.byteUnits
@@ -552,9 +561,10 @@ export class NeuralAddressClassifier {
 						soft.anchor,
 						soft.gazetteer,
 						soft.country,
-						evidenceArg
+						evidenceArg,
+						runOpts
 					)
-				: await this.cfg.runner.infer(encoded.ids, soft.anchor, soft.gazetteer, soft.country, evidenceArg)
+				: await this.cfg.runner.infer(encoded.ids, soft.anchor, soft.gazetteer, soft.country, evidenceArg, runOpts)
 
 		this.assertEmissionWidth(logits)
 

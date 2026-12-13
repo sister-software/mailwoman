@@ -18,7 +18,21 @@ use crate::format::{ParsedModel, NUM_CHANNELS};
 use crate::scratch::Scratchpad;
 
 /// C-ABI version checked by `@mailwoman/neural/web/wasm-runner`.
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
+
+/// Output selection bitflags passed to `mw_infer`.
+///
+/// BIO `logits` are always computed. Omitting unused heads skips their projections
+/// while preserving bit-identical `logits` (`locale_film` still runs whenever
+/// `LOCALE_HEAD` is present).
+pub mod output_mask {
+    pub const LOCALE: u32 = 1 << 0;
+    pub const ADDRESS_SYSTEM: u32 = 1 << 1;
+    pub const OUTCOME: u32 = 1 << 2;
+    pub const GRAMMAR: u32 = 1 << 3;
+    pub const SPAN: u32 = 1 << 4;
+    pub const ALL: u32 = LOCALE | ADDRESS_SYSTEM | OUTCOME | GRAMMAR | SPAN;
+}
 
 /// Error codes returned by `mw_error_code`.
 pub mod error_code {
@@ -273,12 +287,15 @@ pub extern "C" fn mw_channel_confidence_ptr(channel: u32) -> *mut f32 {
 }
 
 /// Runs one forward pass over the staged inputs. Returns `0` on success or `-1` on error.
+///
+/// `output_mask` uses [`output_mask`] bits to select optional heads to evaluate.
 #[no_mangle]
 pub extern "C" fn mw_infer(
     seq_len: u32,
     channel_mask: u32,
     locale_hint: i32,
     outcome_hint: i32,
+    output_mask: u32,
 ) -> i32 {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
@@ -293,6 +310,7 @@ pub extern "C" fn mw_infer(
             channel_mask,
             locale_hint,
             outcome_hint,
+            output_mask,
         );
         match result {
             Ok(()) => {

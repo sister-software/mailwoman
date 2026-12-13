@@ -10,7 +10,19 @@
 /**
  * C-ABI version checked against `neural_infer::ABI_VERSION` at module instantiation.
  */
-export const NEURAL_WASM_ABI_VERSION = 1
+export const NEURAL_WASM_ABI_VERSION = 2
+
+/**
+ * Output selection bitflags passed to `mw_infer`, matching `neural_infer::output_mask`.
+ */
+export const NeuralWASMOutputMask = {
+	Locale: 1 << 0,
+	AddressSystem: 1 << 1,
+	Outcome: 1 << 2,
+	Grammar: 1 << 3,
+	Span: 1 << 4,
+	All: (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4),
+} as const
 
 /**
  * Config field indices passed to `mw_config_u32`.
@@ -58,7 +70,7 @@ export interface NeuralWASMExports {
 	mw_attn_mask_ptr(): number
 	mw_channel_features_ptr(channel: number): number
 	mw_channel_confidence_ptr(channel: number): number
-	mw_infer(seqLen: number, channelMask: number, localeHint: number, outcomeHint: number): number
+	mw_infer(seqLen: number, channelMask: number, localeHint: number, outcomeHint: number, outputMask: number): number
 	mw_logits_ptr(): number
 	mw_locale_logits_ptr(): number
 	mw_address_system_logits_ptr(): number

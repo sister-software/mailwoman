@@ -19,6 +19,7 @@ import {
 	type InferByteStemFunction,
 	type InferCharsFunction,
 	type InferFunction,
+	type InferRunOpts,
 	type OutputTensor,
 } from "#onnx/feeds"
 
@@ -109,6 +110,34 @@ export const DEFAULT_INTRA_OP_THREADS = 2
 
 function outputTensor(tensor: ort.Tensor): OutputTensor {
 	return { data: tensor.data as Float32Array, dims: tensor.dims }
+}
+
+/**
+ * Selects the graph output names to request from ONNX Runtime, or `null` to run every output.
+ */
+function selectOutputFetches(outputNames: readonly string[], runOpts?: InferRunOpts): string[] | null {
+	if (!runOpts) return null
+
+	const skipSpan = runOpts.includeSpanScores === false
+	const skipAddrSys = runOpts.includeAddressSystemLogits === false
+	const skipOutcome = runOpts.includeOutcomeLogits === false
+	const skipGrammar = runOpts.includeGrammarLogits === false
+
+	if (!skipSpan && !skipAddrSys && !skipOutcome && !skipGrammar) return null
+
+	const fetches = outputNames.filter((name) => {
+		if (skipSpan && name === "span_scores") return false
+
+		if (skipAddrSys && name === "address_system_logits") return false
+
+		if (skipOutcome && name === "outcome_logits") return false
+
+		if (skipGrammar && name === "grammar_logits") return false
+
+		return true
+	})
+
+	return fetches.length === outputNames.length ? null : fetches
 }
 
 /**
@@ -219,7 +248,7 @@ export class ONNXRunner {
 	 * A soft-feature channel is fed only when the graph declares it.
 	 * A declared channel that the caller omits is zero-filled.
 	 */
-	infer: InferFunction = async (tokenIDs, anchor, gazetteer, country, evidence) => {
+	infer: InferFunction = async (tokenIDs, anchor, gazetteer, country, evidence, runOpts) => {
 		const session = await this.ensureSession()
 
 		const { inputIDs, attentionMask, seqLen, tensorSeqLen } = packTokenFeed(
@@ -262,7 +291,8 @@ export class ONNXRunner {
 			feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
 		}
 
-		const output = await session.run(feeds)
+		const fetches = selectOutputFetches(session.outputNames, runOpts)
+		const output = fetches ? await session.run(feeds, fetches) : await session.run(feeds)
 
 		return decodeInferOutput(
 			{
@@ -281,7 +311,7 @@ export class ONNXRunner {
 	 * Runs a unified v9 byte-stem graph (`byte_ids: Int64[1, S, byteWindow]`) alongside
 	 * any declared soft-feature channels and hint inputs.
 	 */
-	inferByteStem: InferByteStemFunction = async (units, byteWindow, anchor, gazetteer, country, evidence) => {
+	inferByteStem: InferByteStemFunction = async (units, byteWindow, anchor, gazetteer, country, evidence, runOpts) => {
 		const session = await this.ensureSession()
 
 		const { byteIDs, attentionMask, seqLen, tensorSeqLen } = packByteStemFeed(
@@ -314,7 +344,8 @@ export class ONNXRunner {
 			feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
 		}
 
-		const output = await session.run(feeds)
+		const fetches = selectOutputFetches(session.outputNames, runOpts)
+		const output = fetches ? await session.run(feeds, fetches) : await session.run(feeds)
 
 		return decodeInferOutput(
 			{
