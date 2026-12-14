@@ -16,7 +16,15 @@ import {
 	layoutPrintsPostcodeBeforeLocality,
 	lineJoinForCountry,
 } from "@mailwoman/codex/address/layouts"
-import { COUNTRY_REFERENCE, OFFICIAL_LANGUAGES, countryFlag } from "@mailwoman/codex/country"
+import {
+	Alpha3ToCountryRecord,
+	COUNTRY_ABBREVIATIONS,
+	COUNTRY_REFERENCE,
+	COUNTRY_SURFACE_FORMS,
+	CountryISO2,
+	OFFICIAL_LANGUAGES,
+	countryFlag,
+} from "@mailwoman/codex/country"
 import { SUPPORT_TARGETS, type SupportDepth } from "@mailwoman/codex/support"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isFileSync } from "@mailwoman/core/fs/readers/stat"
@@ -65,6 +73,24 @@ interface ParsedEditorial {
 	summary?: string
 	relatedResearch: readonly CountryRelatedPost[]
 	sections: readonly CountryEditorialSection[]
+}
+
+const ALPHA2_TO_ALPHA3 = new Map<string, string[]>()
+
+for (const [alpha3, name] of Object.entries(Alpha3ToCountryRecord)) {
+	const alpha2 = CountryISO2[name]
+
+	if (alpha2) {
+		ALPHA2_TO_ALPHA3.set(alpha2, [...(ALPHA2_TO_ALPHA3.get(alpha2) ?? []), alpha3])
+	}
+}
+
+function searchTermsForCountry(code: string, name: string): readonly string[] {
+	const surface = (COUNTRY_SURFACE_FORMS as Partial<Record<string, readonly string[]>>)[code] ?? []
+	const abbreviations = (COUNTRY_ABBREVIATIONS as Partial<Record<string, readonly string[]>>)[code] ?? []
+	const alpha3 = ALPHA2_TO_ALPHA3.get(code) ?? []
+
+	return [...new Set([code, name, ...alpha3, ...surface, ...abbreviations])]
 }
 
 function countryName(code: string): string {
@@ -203,6 +229,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 
 		summaries.push({
 			...shared,
+			searchTerms: searchTermsForCountry(code, shared.name),
 			hasEditorial: Boolean(editorial?.sections.length),
 			hasPostcodeFormat: postcodeSource != null,
 			hasSupport: supportTargets.length > 0,

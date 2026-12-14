@@ -86,6 +86,7 @@ export interface CountryGuideSummary {
 	readonly name: string
 	readonly flag: string
 	readonly summary: string
+	readonly searchTerms: readonly string[]
 	readonly hasEditorial: boolean
 	readonly hasDistinctLatin: boolean
 	readonly hasSupport: boolean
@@ -95,7 +96,10 @@ export interface CountryGuideSummary {
 /**
  * Full build-time payload for one `/addresses/<cc>` country page.
  */
-export interface CountryGuide extends Omit<CountryGuideSummary, "hasEditorial" | "hasSupport" | "hasPostcodeFormat"> {
+export interface CountryGuide extends Omit<
+	CountryGuideSummary,
+	"hasEditorial" | "hasSupport" | "hasPostcodeFormat" | "searchTerms"
+> {
 	readonly largestFirst: boolean | null
 	readonly houseNumberBeforeStreet: boolean | null
 	readonly postcodeBeforeLocality: boolean | null

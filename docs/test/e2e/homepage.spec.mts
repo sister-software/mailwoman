@@ -42,7 +42,7 @@ for (const width of [1440, 997, 390]) {
 	})
 }
 
-test("coverage section switches modes, focuses countries, and handles offline tiles without errors", async ({
+test("coverage section switches modes and region presets, omits the table, and handles offline tiles", async ({
 	page,
 }) => {
 	const pageErrors: Error[] = []
@@ -54,25 +54,26 @@ test("coverage section switches modes, focuses countries, and handles offline ti
 	await page.emulateMedia({ reducedMotion: "reduce" })
 	await page.goto("/")
 
-	const heading = page.getByRole("heading", { name: "Coverage by country" })
+	const heading = page.getByRole("heading", { name: "Will it work on your addresses?" })
 	await heading.scrollIntoViewIfNeeded()
 	await expect(heading).toBeVisible()
 
-	const supportButton = page.getByRole("button", { name: "Support targets" })
-	const ceilingButton = page.getByRole("button", { name: "Geocoding ceiling" })
-	const familiarityButton = page.getByRole("button", { name: "Parser familiarity" })
+	const osmButton = page.getByRole("button", { name: "With OpenStreetMap" })
+	const openDataButton = page.getByRole("button", { name: "Open data only" })
+	const parsingButton = page.getByRole("button", { name: "Address parsing" })
 
-	await expect(supportButton).toHaveAttribute("aria-pressed", "true")
-	await ceilingButton.click()
-	await expect(ceilingButton).toHaveAttribute("aria-pressed", "true")
-	await familiarityButton.click()
-	await expect(familiarityButton).toHaveAttribute("aria-pressed", "true")
-	await supportButton.click()
+	await expect(osmButton).toHaveAttribute("aria-pressed", "true")
+	await openDataButton.click()
+	await expect(openDataButton).toHaveAttribute("aria-pressed", "true")
+	await parsingButton.click()
+	await expect(parsingButton).toHaveAttribute("aria-pressed", "true")
+	await osmButton.click()
 
-	const franceRow = page.getByRole("button", { name: /France/ })
-	await franceRow.click()
-	await expect(franceRow).toHaveAttribute("aria-pressed", "true")
-	await expect(page.getByText(/Focused coverage map on France/)).toBeAttached()
+	const europeButton = page.getByRole("button", { name: "Europe" })
+	await europeButton.click()
+	await expect(europeButton).toHaveAttribute("aria-pressed", "true")
+
+	await expect(page.locator("table")).toHaveCount(0)
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 	expect(pageErrors).toEqual([])
 })

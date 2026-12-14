@@ -1,0 +1,41 @@
+---
+title: Batch geocoding
+description: Geocode millions of CSV or database address rows locally with resolution tiers, source provenance, and zero per-address API fees.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Bulk processing"
+	title="Geocode millions of rows without an API bill"
+	lead="Resolve address files against local read-only SQLite databases on your own machine or build runner. Keep every coordinate permanently, inspect which dataset matched each row, and never hit a rate limit."
+	actions={[
+		{ label: "Geocode a file tutorial", to: "/docs/tutorials/geocode-a-file", primary: true },
+		{ label: "Calculate your savings", to: "/pricing#monthly-cost-calculator" },
+	]}
+	stats={[
+		{ label: "Per-row fee", value: "$0", detail: "No metered billing at 100K, 10M, or 100M rows." },
+		{ label: "Coordinate storage", value: "Permanent", detail: "No 30-day cache expiry or map-display lock-in." },
+		{
+			label: "Audit trail",
+			value: "Per-row tier",
+			detail: "Records whether each coordinate is rooftop, street, postcode, or city.",
+		},
+	]}
+/>
+
+## Know the precision behind every coordinate
+
+Hosted APIs can return a city center when a street fails to match, silently placing thousands of customers on top of city hall. Mailwoman attaches the resolution tier and dataset provenance to every resolved row so downstream analytics and routing never confuse a rooftop hit with a city fallback.
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## Built for real ETL and data-warehouse pipelines
+
+- **Reproducible runs:** Pin read-only SQLite data files so rerunning a pipeline produces identical coordinates.
+- **No network bottleneck:** Throughput scales with your CPU cores and local disk instead of external HTTP rate limits.
+- **Inspect edge cases:** Keep unmatched or coarse rows flagged for review ([review geocode evidence](/docs/guides/review-geocode-evidence)) or enrich coordinates you already hold ([annotate results](/docs/guides/annotate-results)).
+- **Clear data rights:** Install permissive national registers, OpenStreetMap layers, or both depending on your retention and redistribution rules ([data sources and licensing](/product/data-and-licensing)).

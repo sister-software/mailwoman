@@ -28,7 +28,12 @@ export default function HeroMap({
 }): ReactNode {
 	const mapRef = useRef<MapRef>(null)
 	const { colorMode } = useColorMode()
-	const mapStyle = useMemo(() => createDocsBasemapStyle({ lang: stop.lang, colorMode }), [stop.lang, colorMode])
+
+	const mapStyle = useMemo(
+		() => createDocsBasemapStyle({ lang: stop.lang, colorMode, variant: "guide" }),
+		[stop.lang, colorMode]
+	)
+
 	const [longitude, latitude] = stop.coordinates
 
 	useEffect(() => {

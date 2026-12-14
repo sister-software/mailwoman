@@ -1,0 +1,106 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.hero {
+	margin: 0 0 2.25rem;
+	padding: clamp(1.5rem, 3vw, 2.5rem);
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 12px;
+	background: var(--ss-color-background-surface);
+}
+
+.breadcrumb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	margin-bottom: 0.9rem;
+	font-size: 0.85rem;
+	font-weight: var(--ss-font-weight-medium);
+	color: var(--ss-color-content-secondary);
+}
+
+.breadcrumb a {
+	color: var(--ss-link-color);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.eyebrow {
+	display: inline-block;
+	padding: 0.14rem 0.5rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: var(--ss-radius-tag);
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+	font-size: 0.78rem;
+	font-weight: var(--ss-font-weight-semibold);
+}
+
+.title {
+	margin: 0 0 0.75rem;
+	font-size: clamp(1.9rem, 3.4vw, 2.65rem);
+	line-height: 1.12;
+	letter-spacing: -0.025em;
+	color: var(--ss-color-content);
+}
+
+.lead {
+	max-width: 46rem;
+	margin: 0;
+	font-size: 1.08rem;
+	line-height: 1.6;
+	color: var(--ss-color-content-secondary);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	margin-top: 1.4rem;
+}
+
+.actionButton:global(.button) {
+	padding: 0.55rem 1.05rem;
+	border-radius: var(--ss-radius-global);
+	font-weight: var(--ss-font-weight-semibold);
+	text-decoration: none;
+}
+
+.stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+	gap: 0.9rem;
+	margin-top: 1.6rem;
+}
+
+.statCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.95rem 1.05rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
+}
+
+.statLabel {
+	font-size: 0.75rem;
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--ss-color-content-secondary);
+}
+
+.statValue {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 1.25rem;
+	font-weight: var(--ss-font-weight-bold);
+	color: var(--ss-color-content);
+}
+
+.statDetail {
+	font-size: 0.85rem;
+	line-height: 1.45;
+	color: var(--ss-color-content-secondary);
+}

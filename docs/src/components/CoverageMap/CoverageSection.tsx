@@ -3,11 +3,10 @@
 
 import Link from "@docusaurus/Link"
 import clsx from "clsx"
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { useMediaQuery } from "../../hooks/media-query.ts"
-import { CoverageTable } from "../CoverageTable/CoverageTable.tsx"
-import { COVERAGE_MODES, type CoverageMode } from "./modes.ts"
+import { COVERAGE_MODES, REGION_PRESETS, type CoverageMode } from "./modes.ts"
 
 import styles from "./styles.module.css"
 
@@ -15,15 +14,20 @@ const COVERAGE_MAP_MEDIA_QUERY = "(min-width: 768px)"
 
 const CoverageMap = lazy(() => import("#components/CoverageMap/CoverageMap"))
 
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
-
 /**
- * Pairs the lazy-loaded interactive Earth coverage map with the complete SSR support-target table.
+ * Interactive homepage global coverage map with OpenStreetMap-first framing and region presets.
  */
 export function CoverageSection(): ReactNode {
 	const containerRef = useRef<HTMLDivElement | null>(null)
-	const [mode, setMode] = useState<CoverageMode>("support")
-	const [selectedCountry, setSelectedCountry] = useState<string | null>(null)
+	const [mode, setMode] = useState<CoverageMode>("osm")
+	const [presetID, setPresetID] = useState<string>(REGION_PRESETS[0]!.id)
+
+	const [viewportTarget, setViewportTarget] = useState(() => ({
+		longitude: REGION_PRESETS[0]!.longitude,
+		latitude: REGION_PRESETS[0]!.latitude,
+		zoom: REGION_PRESETS[0]!.zoom,
+	}))
+
 	const [inView, setInView] = useState(false)
 	const [mobileMapRequested, setMobileMapRequested] = useState(false)
 	const isWideViewport = useMediaQuery(COVERAGE_MAP_MEDIA_QUERY)
@@ -53,25 +57,23 @@ export function CoverageSection(): ReactNode {
 		return () => observer.disconnect()
 	}, [])
 
-	const shouldMountMap = inView && (isWideViewport || mobileMapRequested)
-	const activeMode = COVERAGE_MODES.find((entry) => entry.id === mode) ?? COVERAGE_MODES[0]
+	const handleSelectPreset = useCallback((id: string) => {
+		const preset = REGION_PRESETS.find((entry) => entry.id === id)
 
-	const handleTableSelect = (iso2: string) => {
-		setSelectedCountry(iso2)
-
-		if (!isWideViewport && !mobileMapRequested) {
-			setMobileMapRequested(true)
+		if (!preset) {
+			return
 		}
 
-		containerRef.current?.scrollIntoView({
-			behavior: reducedMotion ? "instant" : "smooth",
-			block: "nearest",
-		})
-	}
+		setPresetID(preset.id)
+		setViewportTarget({ longitude: preset.longitude, latitude: preset.latitude, zoom: preset.zoom })
+	}, [])
 
-	const statusAnnouncement = selectedCountry
-		? `Focused coverage map on ${regionNames.of(selectedCountry) ?? selectedCountry} (${selectedCountry}).`
-		: ""
+	const handleResetPreset = useCallback(() => {
+		setPresetID(REGION_PRESETS[0]!.id)
+	}, [])
+
+	const shouldMountMap = inView && (isWideViewport || mobileMapRequested)
+	const activeMode = COVERAGE_MODES.find((entry) => entry.id === mode) ?? COVERAGE_MODES[0]
 
 	return (
 		<div ref={containerRef} className={styles.sectionWrap}>
@@ -94,11 +96,23 @@ export function CoverageSection(): ReactNode {
 						)
 					})}
 				</div>
-				<div className={styles.links}>
-					<Link to="/docs/reference/coverage">All 259 jurisdictions</Link>
-					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
-						Open full map in Earth ↗
-					</a>
+
+				<div className={styles.regionGroup} role="group" aria-label="Jump to region">
+					{REGION_PRESETS.map((preset) => {
+						const active = preset.id === presetID
+
+						return (
+							<button
+								key={preset.id}
+								type="button"
+								className={clsx(styles.regionButton, active && styles.regionButtonActive)}
+								aria-pressed={active}
+								onClick={() => handleSelectPreset(preset.id)}
+							>
+								{preset.label}
+							</button>
+						)
+					})}
 				</div>
 			</div>
 
@@ -114,9 +128,9 @@ export function CoverageSection(): ReactNode {
 						>
 							<CoverageMap
 								mode={mode}
-								selectedCountry={selectedCountry}
+								viewportTarget={viewportTarget}
 								reducedMotion={reducedMotion}
-								onSelectCountry={setSelectedCountry}
+								onResetPreset={handleResetPreset}
 							/>
 						</Suspense>
 					) : (
@@ -138,11 +152,19 @@ export function CoverageSection(): ReactNode {
 				</div>
 			)}
 
-			<p className={styles.srOnly} aria-live="polite">
-				{statusAnnouncement}
-			</p>
-
-			<CoverageTable selectedCountry={selectedCountry} onSelectCountry={handleTableSelect} />
+			<div className={styles.captionBar}>
+				<p className={styles.captionText}>
+					Address parsing runs locally for any country with no map database. Lookup precision depends on the local
+					OpenStreetMap and national register layers you load.
+				</p>
+				<div className={styles.links}>
+					<Link to="/docs/reference/coverage">All 259 jurisdictions</Link>
+					<Link to="/docs/reference/support">Tested support targets</Link>
+					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
+						Open full map in Earth ↗
+					</a>
+				</div>
+			</div>
 		</div>
 	)
 }

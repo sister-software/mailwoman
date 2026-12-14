@@ -1,0 +1,45 @@
+---
+title: Compatible HTTP APIs
+description: Connect existing Nominatim, Photon, or libpostal REST clients to Mailwoman by changing one base URL.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Drop-in migration"
+	title="Swap the geocoder behind your existing HTTP client"
+	lead="Already calling Nominatim, Photon, or libpostal REST across microservices? Point your existing clients at Mailwoman's compatibility servers by changing one base URL instead of rewriting every caller."
+	actions={[
+		{ label: "Client migration guide", to: "/docs/guides/use-a-compatible-http-client", primary: true },
+		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
+	]}
+	stats={[
+		{
+			label: "Nominatim",
+			value: "@mailwoman/nominatim",
+			detail: "Serves /search, /reverse, /lookup, and /status routes.",
+		},
+		{
+			label: "Photon",
+			value: "@mailwoman/photon",
+			detail: "Serves Photon-compatible /api and /reverse GeoJSON endpoints.",
+		},
+		{
+			label: "libpostal",
+			value: "@mailwoman/libpostal",
+			detail: "Parses addresses over HTTP without native C bindings.",
+		},
+	]}
+/>
+
+## Compatible packages at a glance
+
+| Current client                                  | Mailwoman package      | Endpoints and data requirements                                                       |
+| ----------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| [Nominatim](/compare/nominatim)                 | `@mailwoman/nominatim` | Search, reverse, lookup, and status routes backed by local SQLite geographic bundles. |
+| [Photon](/compare/photon)                       | `@mailwoman/photon`    | Photon GeoJSON search and reverse routes without running an OpenSearch JVM cluster.   |
+| [libpostal REST](/compare/pelias-and-libpostal) | `@mailwoman/libpostal` | Pure parsing routes with the embedded neural model and no geographic database needed. |
+
+## Migrate safely with shadow comparisons
+
+Response rankings, OpenStreetMap identifiers, and optional metadata fields can differ from legacy engines. Start by replaying a sample of production requests against the compatibility endpoint and comparing the fields your application consumes before switching traffic over ([client migration guide](/docs/guides/use-a-compatible-http-client)).

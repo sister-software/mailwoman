@@ -9,7 +9,7 @@
 .calculator {
 	border: 1px solid var(--ss-color-rule);
 	border-radius: 8px;
-	overflow: hidden;
+	overflow: clip;
 	background: var(--ss-color-background-raised);
 	box-shadow: var(--ss-shadow-utility);
 }
@@ -214,7 +214,8 @@
 	display: table;
 	width: 100%;
 	margin: 0;
-	border-collapse: collapse;
+	border-collapse: separate;
+	border-spacing: 0;
 }
 
 .table th,
@@ -243,6 +244,15 @@
 /* Infima paints every th as a header cell; the row labels here are body text. */
 .table tbody th {
 	background: none;
+}
+
+.stickyFooter th,
+.stickyFooter td {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	border-top: 2px solid color-mix(in srgb, var(--ss-color-content-inverse) 20%, transparent);
+	box-shadow: 0 -8px 12px -6px rgb(0 0 0 / 0.22);
 }
 
 .ours th,

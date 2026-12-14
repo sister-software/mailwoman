@@ -17,6 +17,7 @@ import type {
 	LineLayerSpecification,
 	VectorSourceSpecification,
 } from "@maplibre/maplibre-gl-style-spec"
+import { interpolateYlGnBu } from "d3-scale-chromatic"
 
 import type { JurisdictionLegend } from "#jurisdictions"
 import { TileSetSourceID } from "#styles/sources"
@@ -49,6 +50,28 @@ export const CoveragePalette = {
 	street: "#2b6cb0",
 	postcode: "#b45309",
 	admin: "#663399",
+} as const
+
+/**
+ * Sequential `d3-scale-chromatic` coverage ramp sampled for light and dark maps.
+ *
+ * Higher precision maps to deeper indigo-blue in light mode and bright mint-teal in dark mode.
+ */
+export const CoverageSequentialRamp = {
+	light: {
+		rooftop: interpolateYlGnBu(0.86),
+		street: interpolateYlGnBu(0.6),
+		postcode: interpolateYlGnBu(0.36),
+		admin: interpolateYlGnBu(0.16),
+		neutral: "#dfe4ee",
+	},
+	dark: {
+		rooftop: interpolateYlGnBu(0.2),
+		street: interpolateYlGnBu(0.45),
+		postcode: interpolateYlGnBu(0.68),
+		admin: interpolateYlGnBu(0.86),
+		neutral: "#252b40",
+	},
 } as const
 
 /**

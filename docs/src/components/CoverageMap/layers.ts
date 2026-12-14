@@ -6,7 +6,7 @@ import {
 	COVERAGE_FINE_SOURCE_LAYER,
 	CoverageCeilingTileSetID,
 	CoverageFineTileSetID,
-	CoveragePalette,
+	CoverageSequentialRamp,
 	createCoverageSource,
 } from "@mailwoman/cartographer/coverage"
 import {
@@ -14,17 +14,11 @@ import {
 	JURISDICTION_SOURCE_LAYER,
 	JurisdictionTileSetID,
 } from "@mailwoman/cartographer/jurisdictions"
-import {
-	SUPPORT_DEPTHS,
-	SUPPORT_TARGETS,
-	supportTargetsFor,
-	type SupportDepth,
-	type SupportTarget,
-} from "@mailwoman/codex/support"
+import { supportTargetsFor, type SupportTarget } from "@mailwoman/codex/support"
 import type { OverlaySpec } from "@mailwoman/react/map"
 import type { ExpressionSpecification, FillLayerSpecification, LineLayerSpecification } from "maplibre-gl"
 
-import type { CoverageMode } from "./modes.ts"
+import { REGION_PRESETS, type CoverageMode } from "./modes.ts"
 
 export interface CameraTarget {
 	longitude: number
@@ -36,10 +30,15 @@ export interface CameraTarget {
  * Default global camera framing for the homepage coverage map.
  */
 export const WORLD_VIEW: CameraTarget = {
-	longitude: 12,
-	latitude: 22,
-	zoom: 1.35,
+	longitude: REGION_PRESETS[0]!.longitude,
+	latitude: REGION_PRESETS[0]!.latitude,
+	zoom: REGION_PRESETS[0]!.zoom,
 }
+
+/**
+ * Regional admin-1 coverage tiles appear once the user zooms into a continent or country.
+ */
+const REGIONAL_CEILING_MIN_ZOOM = 4
 
 /**
  * Fine H3 rooftop and street tiles mount only once the user zooms into a city or metro region.
@@ -53,11 +52,18 @@ const CEILING_URL = `${TILE_HOST}/coverage-ceiling-v8.json`
 const FINE_URL = `${TILE_HOST}/coverage-fine-v8.json`
 
 /**
+ * Hosted OpenStreetMap rooftop layers served beside the 26 permissive national registers.
+ *
+ * country-branch: mirrors the 5 hosted OSM rooftop bundles (`de, gb, id, pk, vn`).
+ */
+const HOSTED_OSM_ROOFTOP_ISO2 = ["DE", "GB", "ID", "PK", "VN"] as const
+
+/**
  * Style layer IDs managed by the homepage coverage map.
  */
 export const COVERAGE_MAP_LAYER_ID = {
-	supportFill: "mw-home-support-fill",
-	familiarityFill: "mw-home-familiarity-fill",
+	osmCountryFill: "mw-home-osm-country-fill",
+	parsingFill: "mw-home-parsing-fill",
 	jurisdictionBorder: "mw-home-jurisdiction-border",
 	selectedOutline: "mw-home-selected-outline",
 	ceilingAdminFill: "mw-home-ceiling-admin-fill",
@@ -65,38 +71,6 @@ export const COVERAGE_MAP_LAYER_ID = {
 	ceilingCellsFill: "mw-home-ceiling-cells-fill",
 	fineCellsFill: "mw-home-fine-cells-fill",
 } as const
-
-/**
- * Mainland framing for clicking a row in the homepage support-target table.
- *
- * Keeps multi-territory countries framed on their primary mainland instead of distant islands.
- * country-branch: geographic camera framing per supported country for table-to-map focus.
- */
-export const FOCUS_VIEWPORTS: Readonly<Record<string, CameraTarget>> = {
-	AT: { longitude: 13.3, latitude: 47.6, zoom: 5.5 },
-	AU: { longitude: 134, latitude: -25.5, zoom: 3.1 },
-	BE: { longitude: 4.5, latitude: 50.6, zoom: 6.4 },
-	BR: { longitude: -51.9, latitude: -14.2, zoom: 3.1 },
-	CA: { longitude: -96.8, latitude: 56.1, zoom: 2.6 },
-	CH: { longitude: 8.2, latitude: 46.8, zoom: 6.4 },
-	DE: { longitude: 10.4, latitude: 51.2, zoom: 4.9 },
-	ES: { longitude: -3.7, latitude: 40.3, zoom: 4.9 },
-	FR: { longitude: 2.3, latitude: 46.6, zoom: 4.7 },
-	GB: { longitude: -2.4, latitude: 54.4, zoom: 4.9 },
-	IN: { longitude: 79, latitude: 22, zoom: 3.7 },
-	IT: { longitude: 12.6, latitude: 42.5, zoom: 4.9 },
-	JP: { longitude: 138.2, latitude: 36.5, zoom: 4.5 },
-	MX: { longitude: -102.5, latitude: 23.6, zoom: 4 },
-	NL: { longitude: 5.3, latitude: 52.2, zoom: 6.3 },
-	NO: { longitude: 10.5, latitude: 64, zoom: 3.8 },
-	NZ: { longitude: 172.8, latitude: -41.4, zoom: 4.4 },
-	PL: { longitude: 19.1, latitude: 52, zoom: 5 },
-	PT: { longitude: -8.2, latitude: 39.6, zoom: 5.6 },
-	SE: { longitude: 16, latitude: 62.2, zoom: 3.9 },
-	US: { longitude: -97.5, latitude: 39.2, zoom: 3.2 },
-	UY: { longitude: -55.8, latitude: -32.7, zoom: 5.6 },
-	ZA: { longitude: 24.5, latitude: -29, zoom: 4.4 },
-}
 
 export interface CoverageLegendEntry {
 	color: string
@@ -113,145 +87,77 @@ export interface FeatureInspection {
 	name: string
 	iso2: string | null
 	supportTargets: readonly SupportTarget[]
-	ceilingTier: string | null
+	lookupLevel: string | null
 	parserFamiliarity: string | null
 	rooftopPct: number | null
 	streetPct: number | null
 	postcodePct: number | null
+	hasPermissiveRooftop: boolean
+	hasOSMRooftop: boolean
 	draws: number | null
 	dataBlockerNote: string | null
 }
 
-const SUPPORT_PALETTE = {
+const BORDER_COLORS = {
 	light: {
-		"address-point": "#0f766e",
-		street: "#2146c7",
-		postcode: "#c2410c",
-		locality: "#7e22ce",
-		region: "#6d28d9",
-		country: "#64748b",
-		untargeted: "#d8dee9",
-		border: "rgba(22, 25, 34, 0.22)",
-		selectedBorder: "#161922",
+		subtle: "rgba(24, 30, 44, 0.22)",
+		selected: "#161922",
 	},
 	dark: {
-		"address-point": "#2dd4bf",
-		street: "#8ca8ff",
-		postcode: "#fb923c",
-		locality: "#c084fc",
-		region: "#a78bfa",
-		country: "#94a3b8",
-		untargeted: "#292f46",
-		border: "rgba(240, 242, 248, 0.22)",
-		selectedBorder: "#ffffff",
+		subtle: "rgba(235, 240, 252, 0.22)",
+		selected: "#ffffff",
 	},
 } as const
 
-const CEILING_PALETTE = {
-	light: {
-		rooftop: CoveragePalette.rooftop,
-		street: CoveragePalette.street,
-		postcode: CoveragePalette.postcode,
-		admin: CoveragePalette.admin,
-		border: "rgba(40, 20, 60, 0.28)",
-	},
-	dark: {
-		rooftop: "#2dd4bf",
-		street: "#60a5fa",
-		postcode: "#fbbf24",
-		admin: "#a78bfa",
-		border: "rgba(255, 255, 255, 0.22)",
-	},
-} as const
+function buildOSMLookupFillExpression(colorMode: "light" | "dark"): ExpressionSpecification {
+	const ramp = CoverageSequentialRamp[colorMode]
 
-const FAMILIARITY_PALETTE = {
-	light: {
-		familiar: "#0f766e",
-		thin: "#c2410c",
-		unfamiliar: "#7e22ce",
-		none: "#d8dee9",
-	},
-	dark: {
-		familiar: "#2dd4bf",
-		thin: "#fb923c",
-		unfamiliar: "#c084fc",
-		none: "#292f46",
-	},
-} as const
-
-/**
- * Computes the deepest tested support target for each ISO-2 country directly from `SUPPORT_TARGETS`.
- */
-export function buildSupportTargetDepthMap(): ReadonlyMap<string, SupportDepth> {
-	const deepest = new Map<string, SupportDepth>()
-
-	for (const target of SUPPORT_TARGETS) {
-		const existing = deepest.get(target.country)
-
-		if (!existing || SUPPORT_DEPTHS.indexOf(target.depth) < SUPPORT_DEPTHS.indexOf(existing)) {
-			deepest.set(target.country, target.depth)
-		}
-	}
-
-	return deepest
+	return [
+		"case",
+		["any", ["==", ["get", "rooftop_layer"], true], ["in", ["get", "iso2"], ["literal", [...HOSTED_OSM_ROOFTOP_ISO2]]]],
+		ramp.rooftop,
+		["any", ["==", ["get", "street_layer"], true], [">", ["coalesce", ["get", "draws"], 0], 0]],
+		ramp.street,
+		ramp.admin,
+	]
 }
 
-function buildSupportTargetFillExpression(colorMode: "light" | "dark"): ExpressionSpecification | string {
-	const palette = SUPPORT_PALETTE[colorMode]
-	const entries = [...buildSupportTargetDepthMap().entries()]
-	const first = entries[0]
-
-	if (!first) {
-		return palette.untargeted
-	}
-
-	const rest = entries.slice(1).flatMap(([iso2, depth]) => [iso2, palette[depth]])
-
-	return ["match", ["get", "iso2"], first[0], palette[first[1]], ...rest, palette.untargeted]
-}
-
-function buildSupportTargetOpacityExpression(): ExpressionSpecification {
-	const deepest = buildSupportTargetDepthMap()
-	const codes = [...deepest.keys()]
-
-	return ["case", ["in", ["get", "iso2"], ["literal", codes]], 0.78, 0.35] as ExpressionSpecification
-}
-
-function buildFamiliarityFillExpression(colorMode: "light" | "dark"): ExpressionSpecification {
-	const palette = FAMILIARITY_PALETTE[colorMode]
+function buildParsingFillExpression(colorMode: "light" | "dark"): ExpressionSpecification {
+	const ramp = CoverageSequentialRamp[colorMode]
 
 	return [
 		"match",
 		["get", "parser_familiarity"],
 		"familiar",
-		palette.familiar,
+		ramp.rooftop,
 		"thin",
-		palette.thin,
+		ramp.street,
 		"unfamiliar",
-		palette.unfamiliar,
-		palette.none,
-	] as ExpressionSpecification
+		ramp.postcode,
+		ramp.neutral,
+	]
 }
 
 function buildCeilingTierFillExpression(colorMode: "light" | "dark"): ExpressionSpecification {
-	const palette = CEILING_PALETTE[colorMode]
+	const ramp = CoverageSequentialRamp[colorMode]
 
 	return [
 		"match",
 		["get", "tier"],
 		"rooftop",
-		palette.rooftop,
+		ramp.rooftop,
 		"street",
-		palette.street,
+		ramp.street,
 		"postcode",
-		palette.postcode,
+		ramp.postcode,
 		"admin",
-		palette.admin,
-		palette.admin,
-	] as ExpressionSpecification
+		ramp.admin,
+		ramp.admin,
+	]
 }
 
 const ADMIN_FILTER: ExpressionSpecification = ["in", ["get", "kind"], ["literal", ["country", "region"]]]
+const REGION_ONLY_FILTER: ExpressionSpecification = ["==", ["get", "kind"], "region"]
 const CELL_FILTER: ExpressionSpecification = ["==", ["get", "kind"], "cell"]
 
 export interface BuildOverlaysOptions {
@@ -265,46 +171,45 @@ export interface BuildOverlaysOptions {
  * Builds the declarative `<OverlayLayers>` specs for the active coverage mode, theme, and zoom.
  */
 export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }: BuildOverlaysOptions): OverlaySpec[] {
-	const supportColors = SUPPORT_PALETTE[colorMode]
-	const ceilingColors = CEILING_PALETTE[colorMode]
-	const showJurisdictions = mode === "support" || mode === "familiarity" || selectedCountry != null
-	const showCeiling = mode === "ceiling"
-	const showFineCells = mode === "ceiling" && zoom >= FINE_CELLS_MIN_ZOOM
+	const borders = BORDER_COLORS[colorMode]
+	const showJurisdictions = mode === "osm" || mode === "parsing" || selectedCountry != null
+	const showCeiling = mode === "permissive" || (mode === "osm" && zoom >= REGIONAL_CEILING_MIN_ZOOM)
+	const showFineCells = (mode === "permissive" || mode === "osm") && zoom >= FINE_CELLS_MIN_ZOOM
 
 	const jurisdictionLayers: Array<FillLayerSpecification | LineLayerSpecification> = []
 
-	if (mode === "support") {
+	if (mode === "osm") {
 		jurisdictionLayers.push({
-			id: COVERAGE_MAP_LAYER_ID.supportFill,
+			id: COVERAGE_MAP_LAYER_ID.osmCountryFill,
 			type: "fill",
 			source: JurisdictionTileSetID,
 			"source-layer": JURISDICTION_SOURCE_LAYER,
 			paint: {
-				"fill-color": buildSupportTargetFillExpression(colorMode),
-				"fill-opacity": buildSupportTargetOpacityExpression(),
+				"fill-color": buildOSMLookupFillExpression(colorMode),
+				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 3.8, 0.78, 4.4, 0.28],
 			},
 		})
-	} else if (mode === "familiarity") {
+	} else if (mode === "parsing") {
 		jurisdictionLayers.push({
-			id: COVERAGE_MAP_LAYER_ID.familiarityFill,
+			id: COVERAGE_MAP_LAYER_ID.parsingFill,
 			type: "fill",
 			source: JurisdictionTileSetID,
 			"source-layer": JURISDICTION_SOURCE_LAYER,
 			paint: {
-				"fill-color": buildFamiliarityFillExpression(colorMode),
-				"fill-opacity": 0.72,
+				"fill-color": buildParsingFillExpression(colorMode),
+				"fill-opacity": 0.78,
 			},
 		})
 	}
 
-	if (mode === "support" || mode === "familiarity") {
+	if (mode === "osm" || mode === "parsing") {
 		jurisdictionLayers.push({
 			id: COVERAGE_MAP_LAYER_ID.jurisdictionBorder,
 			type: "line",
 			source: JurisdictionTileSetID,
 			"source-layer": JURISDICTION_SOURCE_LAYER,
 			paint: {
-				"line-color": supportColors.border,
+				"line-color": borders.subtle,
 				"line-width": 0.75,
 			},
 		})
@@ -318,13 +223,14 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			"source-layer": JURISDICTION_SOURCE_LAYER,
 			filter: ["==", ["get", "iso2"], selectedCountry],
 			paint: {
-				"line-color": supportColors.selectedBorder,
+				"line-color": borders.selected,
 				"line-width": 2.25,
 			},
 		})
 	}
 
 	const ceilingFill = buildCeilingTierFillExpression(colorMode)
+	const adminFilter = mode === "osm" ? REGION_ONLY_FILTER : ADMIN_FILTER
 
 	const ceilingLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
 		{
@@ -332,18 +238,13 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			type: "fill",
 			source: CoverageCeilingTileSetID,
 			"source-layer": COVERAGE_CEILING_SOURCE_LAYER,
-			filter: ADMIN_FILTER,
+			filter: adminFilter,
 			paint: {
 				"fill-color": ceilingFill,
-				"fill-opacity": [
-					"interpolate",
-					["linear"],
-					["zoom"],
-					7.2,
-					["match", ["get", "tier"], "rooftop", 0.56, "street", 0.52, "postcode", 0.56, "admin", 0.44, 0],
-					8.2,
-					0,
-				],
+				"fill-opacity":
+					mode === "osm"
+						? ["interpolate", ["linear"], ["zoom"], 4, 0.15, 4.5, 0.56, 7.2, 0.56, 8.2, 0]
+						: ["interpolate", ["linear"], ["zoom"], 7.2, 0.74, 8.2, 0],
 			},
 		},
 		{
@@ -354,7 +255,7 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			filter: CELL_FILTER,
 			paint: {
 				"fill-color": ceilingFill,
-				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, 0.58],
+				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, 0.68],
 			},
 		},
 		{
@@ -362,9 +263,9 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			type: "line",
 			source: CoverageCeilingTileSetID,
 			"source-layer": COVERAGE_CEILING_SOURCE_LAYER,
-			filter: ADMIN_FILTER,
+			filter: adminFilter,
 			paint: {
-				"line-color": ceilingColors.border,
+				"line-color": borders.subtle,
 				"line-width": 0.75,
 				"line-opacity": ["interpolate", ["linear"], ["zoom"], 7.2, 1, 8.2, 0],
 			},
@@ -380,7 +281,7 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
 			filter: CELL_FILTER,
 			paint: {
 				"fill-color": ceilingFill,
-				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, 0.54],
+				"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.3, 0.72],
 			},
 		},
 	]
@@ -411,73 +312,73 @@ export function buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }
  * Returns the layer IDs that respond to hover and click queries in the active mode.
  */
 export function getInteractiveLayerIDs(mode: CoverageMode, zoom: number): string[] {
-	if (mode === "support") {
-		return [COVERAGE_MAP_LAYER_ID.supportFill]
+	if (mode === "parsing") {
+		return [COVERAGE_MAP_LAYER_ID.parsingFill]
 	}
 
-	if (mode === "familiarity") {
-		return [COVERAGE_MAP_LAYER_ID.familiarityFill]
+	if (mode === "osm") {
+		const ids: string[] = [COVERAGE_MAP_LAYER_ID.osmCountryFill]
+
+		if (zoom >= REGIONAL_CEILING_MIN_ZOOM) {
+			ids.unshift(COVERAGE_MAP_LAYER_ID.ceilingAdminFill, COVERAGE_MAP_LAYER_ID.ceilingCellsFill)
+		}
+
+		if (zoom >= FINE_CELLS_MIN_ZOOM) {
+			ids.unshift(COVERAGE_MAP_LAYER_ID.fineCellsFill)
+		}
+
+		return ids
 	}
 
 	const ids: string[] = [COVERAGE_MAP_LAYER_ID.ceilingAdminFill, COVERAGE_MAP_LAYER_ID.ceilingCellsFill]
 
 	if (zoom >= FINE_CELLS_MIN_ZOOM) {
-		ids.push(COVERAGE_MAP_LAYER_ID.fineCellsFill)
+		ids.unshift(COVERAGE_MAP_LAYER_ID.fineCellsFill)
 	}
 
 	return ids
 }
 
 /**
- * Returns the legend entries matching the exact paint colors for the active mode and theme.
+ * Returns plain-English legend entries derived from the exact `d3-scale-chromatic` paint ramp.
  */
 export function getCoverageLegend(mode: CoverageMode, colorMode: "light" | "dark"): CoverageLegend {
-	if (mode === "support") {
-		const palette = SUPPORT_PALETTE[colorMode]
+	const ramp = CoverageSequentialRamp[colorMode]
 
+	if (mode === "osm") {
 		return {
-			title: "Tested support targets",
+			title: "Address lookup with OpenStreetMap",
 			entries: [
-				{ color: palette["address-point"], label: "Rooftop" },
-				{ color: palette.street, label: "Street" },
-				{ color: palette.postcode, label: "Postcode" },
-				{ color: palette.locality, label: "City or town" },
-				{ color: palette.untargeted, label: "Outside support targets" },
+				{ color: ramp.rooftop, label: "Exact building" },
+				{ color: ramp.street, label: "Street level" },
+				{ color: ramp.admin, label: "City & region" },
 			],
-			note: "Driven by the same support-target register as the table below. Click any country to inspect.",
+			note: "Mailwoman parses addresses worldwide. Hover any country to inspect parsing and lookup precision.",
 		}
 	}
 
-	if (mode === "ceiling") {
-		const palette = CEILING_PALETTE[colorMode]
-
+	if (mode === "permissive") {
 		return {
-			title: "Permissive geocoding ceiling",
+			title: "Open data only (no OpenStreetMap)",
 			entries: [
-				{ color: palette.rooftop, label: "Rooftop points" },
-				{ color: palette.street, label: "Street network" },
-				{ color: palette.postcode, label: "Postcode centroid" },
-				{ color: palette.admin, label: "Admin gazetteer" },
+				{ color: ramp.rooftop, label: "Exact building" },
+				{ color: ramp.street, label: "Street level" },
+				{ color: ramp.postcode, label: "Postal area" },
+				{ color: ramp.admin, label: "City & region" },
 			],
-			note: "Countries z0–3, regions z4–8, settlement & H3 cells z8+. Click a region to inspect.",
+			note: "Strict zero-ODbL public datasets only. Zoom in to inspect regional and neighborhood detail.",
 		}
 	}
-
-	const palette = FAMILIARITY_PALETTE[colorMode]
 
 	return {
-		title: "Parser familiarity",
+		title: "Address parsing coverage",
 		entries: [
-			{ color: palette.familiar, label: "Familiar" },
-			{ color: palette.thin, label: "Thin exposure" },
-			{ color: palette.unfamiliar, label: "Unfamiliar" },
+			{ color: ramp.rooftop, label: "High accuracy" },
+			{ color: ramp.street, label: "Supported" },
+			{ color: ramp.postcode, label: "General fallback" },
 		],
-		note: "Summarizes training rows and address-shape coverage across 250 mapped jurisdictions.",
+		note: "The embedded neural parser runs everywhere with no map database required.",
 	}
-}
-
-export function getCountryViewport(iso2: string): CameraTarget {
-	return FOCUS_VIEWPORTS[iso2.toUpperCase()] ?? WORLD_VIEW
 }
 
 function readString(properties: Record<string, unknown>, key: string): string | null {
@@ -492,12 +393,26 @@ function readNumber(properties: Record<string, unknown>, key: string): number | 
 	return typeof value === "number" && Number.isFinite(value) ? value : null
 }
 
+function readBoolean(properties: Record<string, unknown>, key: string): boolean {
+	return properties[key] === true
+}
+
 const regionDisplayNames = new Intl.DisplayNames(["en"], { type: "region" })
 
+const LOOKUP_TIER_LABELS: Readonly<Record<string, string>> = {
+	rooftop: "Exact building",
+	street: "Street level",
+	postcode: "Postal area",
+	admin: "City & region",
+}
+
 /**
- * Normalizes rendered tile properties and support targets into a structured inspector summary.
+ * Normalizes rendered tile properties into plain-English customer inspection fields.
  */
-export function inspectRenderedFeature(properties: Record<string, unknown>): FeatureInspection | null {
+export function inspectRenderedFeature(
+	properties: Record<string, unknown>,
+	mode: CoverageMode
+): FeatureInspection | null {
 	const rawISO = readString(properties, "iso2")
 	const iso2 = rawISO ? rawISO.toUpperCase() : null
 	const name = readString(properties, "name") ?? (iso2 ? (regionDisplayNames.of(iso2) ?? iso2) : null)
@@ -506,36 +421,36 @@ export function inspectRenderedFeature(properties: Record<string, unknown>): Fea
 		return null
 	}
 
+	const hasPermissiveRooftop = readBoolean(properties, "rooftop_layer")
+
+	const hasOSMRooftop = iso2 != null && (HOSTED_OSM_ROOFTOP_ISO2 as readonly string[]).includes(iso2)
+	const rawTier = readString(properties, "tier")
+	const draws = readNumber(properties, "draws")
+
+	let lookupLevel: string | null = rawTier ? (LOOKUP_TIER_LABELS[rawTier] ?? rawTier) : null
+
+	if (!lookupLevel && mode === "osm") {
+		if (hasPermissiveRooftop || hasOSMRooftop) {
+			lookupLevel = "Exact building"
+		} else if (readBoolean(properties, "street_layer") || (draws != null && draws > 0)) {
+			lookupLevel = "Street level"
+		} else {
+			lookupLevel = "City & region"
+		}
+	}
+
 	return {
 		name,
 		iso2,
 		supportTargets: iso2 ? supportTargetsFor(iso2) : [],
-		ceilingTier: readString(properties, "tier"),
+		lookupLevel,
 		parserFamiliarity: readString(properties, "parser_familiarity"),
 		rooftopPct: readNumber(properties, "rooftop_pct"),
 		streetPct: readNumber(properties, "street_pct"),
 		postcodePct: readNumber(properties, "postcode_pct"),
-		draws: readNumber(properties, "draws"),
+		hasPermissiveRooftop,
+		hasOSMRooftop,
+		draws,
 		dataBlockerNote: readString(properties, "data_blocker_note"),
-	}
-}
-
-/**
- * Builds an inspector summary directly from a support-target ISO-2 code (used when selecting a table row).
- */
-export function inspectCountryCode(iso2: string): FeatureInspection {
-	const code = iso2.toUpperCase()
-
-	return {
-		name: regionDisplayNames.of(code) ?? code,
-		iso2: code,
-		supportTargets: supportTargetsFor(code),
-		ceilingTier: null,
-		parserFamiliarity: null,
-		rooftopPct: null,
-		streetPct: null,
-		postcodePct: null,
-		draws: null,
-		dataBlockerNote: null,
 	}
 }

@@ -1,0 +1,49 @@
+---
+title: Duplicate address matching
+description: Normalize messy address records, block candidate pairs, and score matches while preserving apartment numbers and unit distinctions.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Record matching"
+	title="Find duplicate addresses without merging the wrong apartments"
+	lead="Raw string comparisons miss '350 5th Ave Ste 4B' vs '350 Fifth Avenue #4B' while naive fuzzy matching collapses Apartment 4A and Apartment 4B together. Mailwoman normalizes, blocks, and scores on structured address components."
+	actions={[
+		{ label: "Record matching guide", to: "/docs/guides/match-records", primary: true },
+		{ label: "Normalization guide", to: "/docs/guides/normalize-input" },
+	]}
+	stats={[
+		{
+			label: "Unit safety",
+			value: "Component-aware",
+			detail: "Preserves unit numbers and roles so neighbors do not collide.",
+		},
+		{
+			label: "Original text",
+			value: "Preserved",
+			detail: "Normalization keeps the source string and character offset map.",
+		},
+		{
+			label: "Scale",
+			value: "Blocked pairs",
+			detail: "Groups by shared postcode, street, or city before scoring pairs.",
+		},
+	]}
+/>
+
+## Why structured matching beats fuzzy string distance
+
+Two addresses for the same office can look completely different as raw strings, while two different tenants in the same building differ by one character:
+
+| Record A                                    | Record B                                 | Outcome                                                                 |
+| ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | High component agreement on house number, street, unit, city, postcode. |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Distinct `unit` components keep the two households separate.            |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Retains address roles so billing and shipping records stay auditable.   |
+
+## Calibrate thresholds on your own records
+
+1. **Normalize without data loss:** Clean casing, abbreviations, and punctuation while keeping the original column ([normalize input](/docs/guides/normalize-input)).
+2. **Block before scoring:** Group candidate pairs by normalized postcode, street, or locality so millions of records match in minutes instead of quadratic time.
+3. **Review the gray zone:** Set separate auto-merge and manual-review thresholds measured on your own labeled pairs ([match records](/docs/guides/match-records)).

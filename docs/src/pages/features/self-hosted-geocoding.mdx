@@ -1,0 +1,35 @@
+---
+title: Self-hosted geocoding
+description: Run global address parsing and geocoding inside your own VPC, server, or air-gapped network in under 1 GB of RAM.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Private infrastructure"
+	title="Keep every customer address inside your own network"
+	lead="Run full-planet parsing and geocoding on a single lightweight container over read-only SQLite files. No third-party subprocessors, no 128 GB PostgreSQL clusters, and no days-long index builds."
+	actions={[
+		{ label: "Run a local server", to: "/docs/tutorials/run-a-server", primary: true },
+		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
+	]}
+	stats={[
+		{ label: "Full-planet RAM", value: "< 1 GB", detail: "Fits on an entry VM or standard app container." },
+		{ label: "Time to first query", value: "~5 min", detail: "Download prebuilt SQLite bundles and start querying." },
+		{
+			label: "Deployment",
+			value: "Anywhere",
+			detail: "Node.js library, HTTP server, CLI, browser, or air-gapped VPC.",
+		},
+	]}
+/>
+
+## Pick the topology that matches your security boundary
+
+- **In-process library:** Import `mailwoman` directly in Node.js or TypeScript with zero extra services to operate ([first parse tutorial](/docs/start)).
+- **Browser client:** Serve immutable model and WebAssembly assets from your own origin so unsubmitted form input never leaves the tab ([browser address parsing](/features/browser-address-parsing)).
+- **Internal HTTP service:** Run one stateless container mounted against read-only SQLite files inside your VPC or sovereign cloud ([run a server](/docs/tutorials/run-a-server), [sovereign in-country deployment](/docs/guides/sovereign-in-country)).
+
+## Simple operations with zero database administration
+
+Because Mailwoman queries immutable SQLite artifacts rather than maintaining a live PostgreSQL or Elasticsearch cluster, deployments stay stateless. Verify installed files with `mailwoman data status` and `mailwoman doctor`, scale horizontally by mounting the same read-only volume, and keep full control over logs, retention, and [dataset licenses](/product/data-and-licensing).

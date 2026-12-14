@@ -167,42 +167,47 @@ function Coverage(): ReactNode {
 	return (
 		<section className={clsx("container", styles.section)}>
 			<Heading as="h2" className={styles.sectionHeading}>
-				Coverage by country
+				Will it work on your addresses?
 			</Heading>
 			<p className={styles.sectionLead}>
-				Explore global parser and geocoding coverage on the map, or select a country below to inspect its tested support
-				targets.
+				Mailwoman parses addresses anywhere in the world with no database required. Lookup precision depends on local
+				map data—OpenStreetMap is included by default, with optional zero-ODbL national registers.
 			</p>
 			<CoverageSection />
 		</section>
 	)
 }
 
-const SOLUTIONS: readonly { to: string; title: string; body: string }[] = [
+const FEATURE_WORKFLOWS: readonly { to: string; title: string; body: string }[] = [
 	{
-		to: "/solutions#inspect-an-address-entered-in-a-form",
-		title: "Inspect an address from a form",
-		body: "Show which components the published parser read from the entered text.",
+		to: "/features/form-address-parsing",
+		title: "Parse form entries",
+		body: "Extract units, streets, cities, and postcodes from pasted single-line addresses.",
 	},
 	{
-		to: "/solutions#prepare-irregular-records-for-review",
-		title: "Review irregular records",
-		body: "Normalize input and route incomplete parses to a review queue.",
+		to: "/features/browser-address-parsing",
+		title: "Parse in the browser",
+		body: "Run the WebAssembly parser inside the user's tab with zero API calls or keys.",
 	},
 	{
-		to: "/solutions#check-a-parsed-record-against-your-intake-policy",
-		title: "Check an intake policy",
-		body: "Apply explicit component and ZIP Code shape rules to parsed records.",
+		to: "/features/address-validation",
+		title: "Validate address intake",
+		body: "Check required components and country postcode patterns against your rules.",
 	},
 	{
-		to: "/solutions#compare-candidate-duplicate-addresses",
-		title: "Compare candidate duplicates",
-		body: "Block and score address pairs, then inspect uncertain matches.",
+		to: "/features/record-deduplication",
+		title: "Match duplicate records",
+		body: "Normalize, block, and score address pairs without merging different apartments.",
 	},
 	{
-		to: "/solutions#add-fields-to-a-coordinate-you-already-have",
-		title: "Annotate a supplied coordinate",
-		body: "Format a coordinate and country code your application already has.",
+		to: "/features/batch-geocoding",
+		title: "Geocode files in bulk",
+		body: "Resolve millions of rows locally with per-row precision tiers and no metered fees.",
+	},
+	{
+		to: "/features/compatible-http-apis",
+		title: "Swap compatible HTTP APIs",
+		body: "Point existing Nominatim, Photon, and libpostal clients at a local Mailwoman server.",
 	},
 ]
 
@@ -210,10 +215,10 @@ function SolutionFinder(): ReactNode {
 	return (
 		<section className={clsx("container", styles.section, styles.solutionSection)}>
 			<Heading as="h2" className={styles.sectionHeading}>
-				Address workflows
+				Address features
 			</Heading>
 			<div className={styles.solutions}>
-				{SOLUTIONS.map((solution) => (
+				{FEATURE_WORKFLOWS.map((solution) => (
 					<Link key={solution.to} to={solution.to} className={styles.solution}>
 						<strong>{solution.title}</strong>
 						<span>{solution.body}</span>

@@ -241,6 +241,8 @@ export const PricingCalculator = ({
 							</td>
 						</tr>
 					))}
+				</tbody>
+				<tfoot className={styles.stickyFooter} aria-live="polite">
 					<tr className={styles.ours}>
 						<th scope="row">
 							<span className={styles.provider}>Mailwoman</span>
@@ -259,7 +261,7 @@ export const PricingCalculator = ({
 							</span>
 						</td>
 					</tr>
-				</tbody>
+				</tfoot>
 			</table>
 
 			{headlineRow != null && (

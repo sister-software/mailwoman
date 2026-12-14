@@ -230,10 +230,20 @@ const config: Config = {
 	plugins: [
 		[
 			// `/docs` is `routeBasePath`, not a page, so a reader who trims the path to `/docs` gets a 404.
-			// This sends it to the new first-parse tutorial.
+			// Legacy `/solutions/*` routes moved to dedicated `/features/*` pages.
 			"@docusaurus/plugin-client-redirects",
 			{
-				redirects: [{ from: "/docs", to: "/docs/start" }],
+				redirects: [
+					{ from: "/docs", to: "/docs/start" },
+					{ from: "/solutions", to: "/features" },
+					{ from: "/solutions/form-address-parsing", to: "/features/form-address-parsing" },
+					{ from: "/solutions/browser-address-parsing", to: "/features/browser-address-parsing" },
+					{ from: "/solutions/address-validation", to: "/features/address-validation" },
+					{ from: "/solutions/record-deduplication", to: "/features/record-deduplication" },
+					{ from: "/solutions/batch-geocoding", to: "/features/batch-geocoding" },
+					{ from: "/solutions/private-self-hosted-geocoding", to: "/features/self-hosted-geocoding" },
+					{ from: "/solutions/drop-in-api-migration", to: "/features/compatible-http-apis" },
+				],
 			},
 		],
 		"./plugins/runtime-assets/plugin.ts",

@@ -3,7 +3,6 @@
 
 import "#shared/maplibre/worker/index"
 import { useColorMode } from "@docusaurus/theme-common"
-import type { SupportDepth } from "@mailwoman/codex/support"
 import { MapControlButton, MapControlGroup, MapControlStack, OverlayLayers } from "@mailwoman/react/map"
 import clsx from "clsx"
 import type { MapLayerMouseEvent } from "maplibre-gl"
@@ -15,63 +14,83 @@ import { createDocsBasemapStyle, firstSymbolLayerID } from "../../shared/maplibr
 import "../../shared/maplibre/minimal.module.css"
 import {
 	buildCoverageOverlays,
-	getCountryViewport,
 	getCoverageLegend,
 	getInteractiveLayerIDs,
-	inspectCountryCode,
 	inspectRenderedFeature,
 	WORLD_VIEW,
+	type CameraTarget,
 	type FeatureInspection,
 } from "./layers.ts"
 import type { CoverageMode } from "./modes.ts"
 
 import styles from "./styles.module.css"
 
-const DEPTH_LABELS: Record<SupportDepth, string> = {
-	"address-point": "Rooftop",
-	street: "Street",
-	postcode: "Postcode",
-	locality: "City or town",
-	region: "Region",
-	country: "Country",
+const PARSER_LABELS: Readonly<Record<string, string>> = {
+	familiar: "High parsing accuracy",
+	thin: "Supported parsing",
+	unfamiliar: "General model parsing",
 }
 
-const CEILING_LABELS: Record<string, string> = {
-	rooftop: "Rooftop points",
-	street: "Street network",
-	postcode: "Postcode centroid",
-	admin: "Admin gazetteer",
-}
+function summarizeInspection(inspection: FeatureInspection, mode: CoverageMode): string {
+	const parts: string[] = []
 
-const FAMILIARITY_LABELS: Record<string, string> = {
-	familiar: "Familiar",
-	thin: "Thin exposure",
-	unfamiliar: "Unfamiliar",
+	if (mode === "osm") {
+		if (inspection.hasPermissiveRooftop) {
+			parts.push("Exact building lookup via national address register")
+		} else if (inspection.hasOSMRooftop) {
+			parts.push("Exact building lookup via OpenStreetMap")
+		} else if (inspection.lookupLevel === "Street level") {
+			parts.push("Street-level lookup via OpenStreetMap")
+		} else if (inspection.lookupLevel) {
+			parts.push(`${inspection.lookupLevel} lookup`)
+		}
+	} else if (mode === "permissive") {
+		if (inspection.rooftopPct != null && inspection.rooftopPct > 0) {
+			parts.push(`${Math.round(inspection.rooftopPct)}% exact building coverage`)
+		} else if (inspection.streetPct != null && inspection.streetPct > 0) {
+			parts.push(`${Math.round(inspection.streetPct)}% street coverage`)
+		} else if (inspection.postcodePct != null && inspection.postcodePct > 0) {
+			parts.push(`${Math.round(inspection.postcodePct)}% postal area coverage`)
+		} else if (inspection.lookupLevel) {
+			parts.push(`${inspection.lookupLevel} in open-data-only mode`)
+		}
+	}
+
+	if (inspection.parserFamiliarity) {
+		parts.push(PARSER_LABELS[inspection.parserFamiliarity] ?? inspection.parserFamiliarity)
+	} else {
+		parts.push("Global address parser works with no map database")
+	}
+
+	return parts.join(" · ")
 }
 
 export interface CoverageMapProps {
 	mode: CoverageMode
-	selectedCountry: string | null
+	viewportTarget: CameraTarget
 	reducedMotion: boolean
-	onSelectCountry: (iso2: string | null) => void
+	onResetPreset: () => void
 }
 
 export default function CoverageMap({
 	mode,
-	selectedCountry,
+	viewportTarget,
 	reducedMotion,
-	onSelectCountry,
+	onResetPreset,
 }: CoverageMapProps): ReactNode {
 	const mapRef = useRef<MapRef>(null)
 	const hoverFrameRef = useRef<number | null>(null)
+	const hasMountedCameraRef = useRef(false)
 	const { colorMode } = useColorMode()
 	const [zoom, setZoom] = useState(WORLD_VIEW.zoom)
 	const [ready, setReady] = useState(false)
 	const [unavailable, setUnavailable] = useState(false)
+	const [selectedCountry, setSelectedCountry] = useState<string | null>(null)
 	const [hovered, setHovered] = useState<FeatureInspection | null>(null)
 	const [lockedInspection, setLockedInspection] = useState<FeatureInspection | null>(null)
 
-	const mapStyle = useMemo(() => createDocsBasemapStyle({ lang: "en", colorMode }), [colorMode])
+	const mapStyle = useMemo(() => createDocsBasemapStyle({ lang: "en", colorMode, variant: "choropleth" }), [colorMode])
+
 	const beforeID = useMemo(() => firstSymbolLayerID(mapStyle), [mapStyle])
 
 	const overlays = useMemo(
@@ -90,9 +109,11 @@ export default function CoverageMap({
 		}
 	}, [])
 
-	// Fly or jump to a country selected from the coverage table below.
+	// Animate to region presets when the user clicks a preset chip.
 	useEffect(() => {
-		if (!selectedCountry) {
+		if (!hasMountedCameraRef.current) {
+			hasMountedCameraRef.current = true
+
 			return
 		}
 
@@ -102,15 +123,17 @@ export default function CoverageMap({
 			return
 		}
 
-		const target = getCountryViewport(selectedCountry)
-		const camera = { center: [target.longitude, target.latitude] as [number, number], zoom: target.zoom }
+		const camera = {
+			center: [viewportTarget.longitude, viewportTarget.latitude] as [number, number],
+			zoom: viewportTarget.zoom,
+		}
 
 		if (reducedMotion) {
 			map.jumpTo(camera)
 		} else {
-			map.flyTo({ ...camera, duration: 900 })
+			map.flyTo({ ...camera, duration: 850 })
 		}
-	}, [selectedCountry, reducedMotion])
+	}, [viewportTarget, reducedMotion])
 
 	const queryInspection = useCallback(
 		(point: MapLayerMouseEvent["point"]): FeatureInspection | null => {
@@ -133,9 +156,9 @@ export default function CoverageMap({
 				return null
 			}
 
-			return inspectRenderedFeature(top.properties)
+			return inspectRenderedFeature(top.properties, mode)
 		},
-		[interactiveLayerIDs]
+		[interactiveLayerIDs, mode]
 	)
 
 	const handleMouseMove = useCallback(
@@ -161,15 +184,15 @@ export default function CoverageMap({
 
 			if (!next) {
 				setLockedInspection(null)
-				onSelectCountry(null)
+				setSelectedCountry(null)
 
 				return
 			}
 
 			setLockedInspection(next)
-			onSelectCountry(next.iso2)
+			setSelectedCountry(next.iso2)
 		},
-		[onSelectCountry, queryInspection]
+		[queryInspection]
 	)
 
 	const handleZoom = useCallback(
@@ -193,7 +216,8 @@ export default function CoverageMap({
 
 	const handleReset = useCallback(() => {
 		setLockedInspection(null)
-		onSelectCountry(null)
+		setSelectedCountry(null)
+		onResetPreset()
 		const map = mapRef.current
 
 		if (!map) {
@@ -207,24 +231,16 @@ export default function CoverageMap({
 		} else {
 			map.flyTo({ ...camera, duration: 700 })
 		}
-	}, [onSelectCountry, reducedMotion])
+	}, [onResetPreset, reducedMotion])
 
-	const selectedInspection = useMemo(() => {
-		if (!selectedCountry) {
-			return null
-		}
-
-		return lockedInspection?.iso2 === selectedCountry ? lockedInspection : inspectCountryCode(selectedCountry)
-	}, [lockedInspection, selectedCountry])
-
-	const activeInspection = hovered ?? selectedInspection
+	const activeInspection = hovered ?? lockedInspection
 
 	if (unavailable) {
 		return (
 			<div className={styles.fallbackNotice} role="status">
 				<p>
-					The interactive coverage map is unavailable in this browser environment. Browse the complete support-target
-					table below or open{" "}
+					The interactive coverage map is unavailable in this browser environment. Browse{" "}
+					<a href="/docs/reference/coverage">all 259 jurisdictions</a> or open{" "}
 					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
 						Earth
 					</a>
@@ -297,38 +313,21 @@ export default function CoverageMap({
 				{activeInspection ? (
 					<div className={styles.inspectorContent}>
 						<div className={styles.inspectorTitleRow}>
-							<strong className={styles.inspectorName}>{activeInspection.name}</strong>
 							{activeInspection.iso2 && <span className={styles.isoBadge}>{activeInspection.iso2}</span>}
-							{activeInspection.ceilingTier && (
-								<span className={styles.metricPill}>
-									{CEILING_LABELS[activeInspection.ceilingTier] ?? activeInspection.ceilingTier}
-								</span>
-							)}
-							{activeInspection.parserFamiliarity && (
-								<span className={styles.metricPill}>
-									Parser: {FAMILIARITY_LABELS[activeInspection.parserFamiliarity] ?? activeInspection.parserFamiliarity}
-								</span>
+							<strong className={styles.inspectorName}>{activeInspection.name}</strong>
+							{activeInspection.lookupLevel && (
+								<span className={styles.metricPill}>{activeInspection.lookupLevel}</span>
 							)}
 						</div>
-						<div className={styles.inspectorDetailRow}>
-							{activeInspection.supportTargets.length ? (
-								<span>
-									Tested to{" "}
-									{activeInspection.supportTargets
-										.map((target) => `${DEPTH_LABELS[target.depth]} (${target.input})`)
-										.join(", ")}
-								</span>
-							) : (
-								<span>Outside registered support targets; still parses with the global model.</span>
-							)}
-							{activeInspection.draws != null && activeInspection.draws > 0 && (
-								<span> · {activeInspection.draws.toLocaleString("en-US")} training draws</span>
-							)}
-							{activeInspection.dataBlockerNote && <span> · {activeInspection.dataBlockerNote}</span>}
-						</div>
+						<p className={styles.inspectorDetailRow}>{summarizeInspection(activeInspection, mode)}</p>
 					</div>
 				) : (
-					<p className={styles.inspectorHint}>{legend.note}</p>
+					<div className={styles.inspectorContent}>
+						<div className={styles.inspectorTitleRow}>
+							<strong className={styles.inspectorName}>{legend.title}</strong>
+						</div>
+						<p className={styles.inspectorHint}>{legend.note}</p>
+					</div>
 				)}
 				{selectedCountry && (
 					<button type="button" className={styles.clearSelection} onClick={handleReset}>

@@ -26,7 +26,7 @@ describe("createSidebarMegaMenu", () => {
 				"/product/capabilities#what-the-autocomplete-check-established",
 				"/product/capabilities#postal-address-formatting",
 				"/product/capabilities#coordinate-enrichment",
-				"/solutions/batch-geocoding",
+				"/features/batch-geocoding",
 			])
 		)
 

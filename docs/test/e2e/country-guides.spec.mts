@@ -27,6 +27,19 @@ test("the same country has different lookup depths for different input scripts",
 	await expect(point).not.toContainText("ja-Jpan")
 })
 
+test("searching for USA matches the United States guide", async ({ page }) => {
+	await page.route("https://tiles.mailwoman.post/**", (route) => route.abort())
+	await page.route("https://public.mailwoman.post/**", (route) => route.abort())
+
+	await page.goto("/addresses")
+	await page.getByRole("searchbox").fill("USA")
+	const usLink = page.getByRole("link", { name: /United States.*US/ })
+	await expect(usLink).toBeVisible()
+	await expect(page.getByRole("link", { name: /Japan.*JP/ })).toHaveCount(0)
+	await usLink.click()
+	await expect(page.getByRole("heading", { name: "United States address format" })).toBeVisible()
+})
+
 test("the postcode filter identifies missing formats", async ({ page }) => {
 	await page.goto("/addresses")
 	await page.getByRole("button", { name: "No postcode format recorded" }).click()

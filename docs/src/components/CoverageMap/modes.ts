@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-export type CoverageMode = "support" | "ceiling" | "familiarity"
+export type CoverageMode = "osm" | "permissive" | "parsing"
 
 export interface CoverageModeDefinition {
 	id: CoverageMode
@@ -16,18 +16,36 @@ export interface CoverageModeDefinition {
  */
 export const COVERAGE_MODES: readonly CoverageModeDefinition[] = [
 	{
-		id: "support",
-		label: "Support targets",
-		description: "Deepest lookup depth verified by automated gauntlet tests per country.",
+		id: "osm",
+		label: "With OpenStreetMap",
+		description: "Expected address lookup precision with OpenStreetMap enabled alongside national registers.",
 	},
 	{
-		id: "ceiling",
-		label: "Geocoding ceiling",
-		description: "Best retrieval tier available from permissive datasets. Zoom in for regional and H3 cell detail.",
+		id: "permissive",
+		label: "Open data only",
+		description: "Strict non-ODbL lookup precision from public national address registers and postal datasets.",
 	},
 	{
-		id: "familiarity",
-		label: "Parser familiarity",
-		description: "Training exposure and address-shape familiarity across 250 mapped jurisdictions.",
+		id: "parsing",
+		label: "Address parsing",
+		description: "Neural parser familiarity worldwide. Parsing works anywhere with no geographic database.",
 	},
+] as const
+
+export interface RegionPreset {
+	id: string
+	label: string
+	longitude: number
+	latitude: number
+	zoom: number
+}
+
+/**
+ * Quick-focus presets so visitors can inspect world coverage or jump straight to regional detail.
+ */
+export const REGION_PRESETS: readonly RegionPreset[] = [
+	{ id: "world", label: "World", longitude: 10, latitude: 24, zoom: 1.75 },
+	{ id: "na", label: "North America", longitude: -96, latitude: 40, zoom: 3.3 },
+	{ id: "eu", label: "Europe", longitude: 11, latitude: 50, zoom: 4.1 },
+	{ id: "apac", label: "Asia-Pacific", longitude: 122, latitude: 18, zoom: 3.1 },
 ] as const

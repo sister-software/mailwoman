@@ -1,6 +1,248 @@
 /* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
+.mapWorkspace {
+	position: relative;
+	width: 100%;
+	height: calc(100svh - var(--ss-navbar-full-height, var(--ifm-navbar-height)));
+	min-height: 540px;
+	overflow: hidden;
+	background: var(--ss-color-background-surface);
+}
+
+.mapLayer,
+.mapCanvasWrap {
+	position: absolute;
+	inset: 0;
+}
+
+.mapFallback {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: 2rem;
+	color: var(--ss-color-content-secondary);
+	font-size: 0.9375rem;
+}
+
+.mapControls {
+	top: 1rem;
+	right: 1rem;
+}
+
+.mapLegend {
+	position: absolute;
+	right: 1rem;
+	bottom: 2.75rem;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem 0.9rem;
+	padding: 0.45rem 0.75rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	font-size: 0.8125rem;
+	font-weight: var(--ss-font-weight-medium);
+	color: var(--ss-color-content);
+}
+
+.mapLegendItem {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.mapSwatch {
+	width: 0.72rem;
+	height: 0.72rem;
+	border-radius: 3px;
+	border: 1px solid rgb(0 0 0 / 0.16);
+}
+
+:global([data-theme="dark"]) .mapSwatch {
+	border-color: rgb(255 255 255 / 0.24);
+}
+
+.mapHoverPill {
+	position: absolute;
+	left: calc(min(23.5rem, 92vw) + 2rem);
+	bottom: 1rem;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.85rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	font-size: 0.875rem;
+	color: var(--ss-color-content);
+	pointer-events: none;
+}
+
+.mapHoverHint {
+	font-size: 0.8125rem;
+	color: var(--ss-color-content-secondary);
+}
+
+.mapPanel {
+	position: absolute;
+	top: 1rem;
+	left: 1rem;
+	bottom: 1rem;
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	width: min(23.5rem, calc(100% - 2rem));
+	border: 1px solid var(--ss-color-edge);
+	border-radius: 10px;
+	box-shadow: var(--mw-material-glass-shadow);
+	overflow: hidden;
+}
+
+.panelHeader {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	padding: 1rem 1rem 0.75rem;
+	border-bottom: 1px solid var(--ss-color-rule);
+	flex-shrink: 0;
+}
+
+.panelTitle {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: var(--ss-font-weight-bold);
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	color: var(--ss-color-content);
+}
+
+.panelLead {
+	margin: 0;
+	font-size: 0.85rem;
+	line-height: 1.45;
+	color: var(--ss-color-content-secondary);
+}
+
+.panelSearch {
+	width: 100%;
+	padding: 0.55rem 0.75rem;
+	font: inherit;
+	font-size: 0.9rem;
+	color: var(--ss-color-content);
+	background: var(--ss-color-background-raised);
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-global);
+}
+
+.panelSearch:focus-visible {
+	border-color: var(--ss-color-focus-ring);
+}
+
+.panelFilters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.panelCount {
+	margin: 0;
+	font-size: 0.8rem;
+	color: var(--ss-color-content-secondary);
+}
+
+.panelList {
+	margin: 0;
+	padding: 0.35rem;
+	list-style: none;
+	overflow-y: auto;
+	flex: 1 1 auto;
+}
+
+.panelRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.55rem 0.65rem;
+	border-radius: 6px;
+	color: var(--ss-color-content);
+	text-decoration: none;
+	transition: background-color 120ms ease;
+}
+
+.panelRow:hover,
+.panelRow:focus-visible,
+.panelRowActive {
+	background: var(--ss-color-hover-overlay);
+	color: var(--ss-color-content);
+	text-decoration: none;
+}
+
+.panelRowMain {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-width: 0;
+}
+
+.panelRowName {
+	font-size: 0.9rem;
+	font-weight: var(--ss-font-weight-semibold);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.panelRow:hover .panelRowName,
+.panelRowActive .panelRowName {
+	color: var(--ss-link-color);
+}
+
+.panelRowMeta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+	.mapWorkspace {
+		display: flex;
+		flex-direction: column;
+		height: auto;
+		min-height: 0;
+		overflow: visible;
+	}
+
+	.mapLayer {
+		position: relative;
+		height: 320px;
+	}
+
+	.mapPanel {
+		position: relative;
+		top: auto;
+		left: auto;
+		bottom: auto;
+		width: 100%;
+		border-radius: 0;
+		border-inline: 0;
+		max-height: none;
+	}
+
+	.mapHoverPill {
+		left: 0.75rem;
+		bottom: 0.75rem;
+	}
+
+	.mapLegend {
+		display: none;
+	}
+}
+
 .page {
 	padding-block: clamp(1.75rem, 4vw, 3rem) 4rem;
 }

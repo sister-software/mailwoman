@@ -1,0 +1,40 @@
+---
+title: Browser address parsing
+description: Parse and structure customer addresses directly inside the browser tab with WebAssembly, zero API keys, and zero server round trips.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Client-side runtime"
+	title="Zero-latency address parsing inside the browser tab"
+	lead="Ship the neural parser, lexicons, and WebAssembly SIMD kernel straight from your own origin. Give users instant form feedback as they type without transmitting unsubmitted PII to a third-party geocoding API."
+	actions={[
+		{ label: "Browser setup guide", to: "/docs/guides/parse-in-browser", primary: true },
+		{ label: "Add place autocomplete", to: "/docs/guides/add-autocomplete" },
+	]}
+	stats={[
+		{
+			label: "Network calls",
+			value: "0 per keystroke",
+			detail: "Once static assets cache in the browser, parsing runs offline.",
+		},
+		{ label: "API keys", value: "None", detail: "No client-side tokens to lock down, rotate, or get scraped." },
+		{ label: "Runtime", value: "WASM SIMD", detail: "Rust wasm32-simd128 inference kernel runs inside a Web Worker." },
+	]}
+/>
+
+## Why parse on the client
+
+Hosted autocomplete and parsing APIs bill by session or keystroke, add network jitter to every form edit, and require shipping an API key into public JavaScript bundles. Mailwoman runs locally in a Web Worker using immutable static assets served from your own CDN.
+
+1. **Instant checkout UX:** Split a pasted single-line address into street, apartment, city, and postcode immediately without waiting on an HTTP round trip.
+2. **Privacy by default:** Draft addresses never leave the user's browser until the user submits your form.
+3. **Zero meter surprise:** Traffic spikes on landing pages and sign-up flows cost static CDN bandwidth instead of per-keystroke API overages.
+
+## Progressive architecture: parse locally, geocode when needed
+
+Most forms need structured fields on every keystroke and coordinates only after submission. Run the parser inside the browser to validate and format fields immediately, then resolve coordinates on your own backend with [self-hosted geocoding](/features/self-hosted-geocoding) when the record is saved.
+
+- **Bundle setup:** [Parse in the browser](/docs/guides/parse-in-browser) covers asset staging, Web Worker initialization, and cache headers.
+- **Place suggestions:** [Add autocomplete](/docs/guides/add-autocomplete) adds local place-name typeahead alongside the parser.

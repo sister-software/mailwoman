@@ -1,0 +1,52 @@
+---
+title: Address intake validation
+description: Catch missing house numbers, malformed postcodes, and incomplete addresses at intake using country-aware rules.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Data quality"
+	title="Catch broken addresses before they hit your database"
+	lead="Stop paying for failed shipments, bounced billing forms, and manual cleanup. Validate required components and country-specific postcode patterns against your own intake rules locally."
+	actions={[
+		{ label: "Validation guide", to: "/docs/guides/validate-records", primary: true },
+		{ label: "Browse country formats", to: "/addresses" },
+	]}
+	stats={[
+		{
+			label: "Country formats",
+			value: "50 guides",
+			detail: "Postcode patterns and cited national postal layouts built in.",
+		},
+		{
+			label: "Rule engine",
+			value: "Your policy",
+			detail: "Accept complete entries, flag warnings, or route edge cases to review.",
+		},
+		{
+			label: "Per-check cost",
+			value: "$0",
+			detail: "Validate every form edit and CSV upload locally without API bills.",
+		},
+	]}
+/>
+
+## Country-aware rules for real postal formats
+
+A five-digit string like `10118` is a valid ZIP Code in the United States, a valid postcode in Germany, and a valid postcode in France. Mailwoman pairs the selected or inferred country with `@mailwoman/postcode` rules and structured parse output so your intake policy checks the actual components you care about.
+
+| Intake failure                   | How Mailwoman catches it                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| Absent house number or unit      | Inspects parsed `house_number` and `unit` spans and flags incomplete street lines.  |
+| Wrong postcode shape for country | Checks the parsed `postcode` against the country's national postal format table.    |
+| PO Box entered in courier field  | Detects `po_box` query kind so your checkout prompts for a physical street address. |
+| Swapped city and state fields    | Labels components from the full string instead of trusting raw HTML input boxes.    |
+
+## Clear boundary between structure and postal delivery
+
+Intake validation confirms that an entry contains the fields your application requires and matches national postcode syntax. Physical building existence and carrier delivery status require separate checks against a rooftop dataset or postal carrier API.
+
+- **Implement rules:** [Validate records](/docs/guides/validate-records) shows how to enforce required fields and route uncertain entries.
+- **Review exceptions:** [Review parse results](/docs/guides/review-parse-results) explains how to triage incomplete records without dropping customer data.
+- **Measure on your data:** [Evaluate your addresses](/docs/guides/evaluate-your-addresses) tests your policy against your own labeled intake records.

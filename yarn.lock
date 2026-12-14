@@ -6970,7 +6970,6 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@mdx-js/react": "npm:^3.1.1"
     "@playwright/test": "npm:^1.65.2"
-    "@protomaps/basemaps": "npm:^5.7.2"
     "@sister.software/docusaurus-theme": "npm:^15.1.1"
     "@sister.software/fonts": "npm:^15.1.1"
     "@storybook/addon-docs": "npm:^11.0.3"

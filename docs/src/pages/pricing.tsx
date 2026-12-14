@@ -17,10 +17,9 @@ import clsx from "clsx"
 import type { ReactNode } from "react"
 
 import { PricingCalculator } from "../components/PricingCalculator/PricingCalculator.tsx"
+import { ScheduleCallButton } from "../components/ScheduleCall/ScheduleCallButton.tsx"
 
 import styles from "./pricing.module.css"
-
-const SALES_MAILTO = "mailto:hello@sister.software?subject=Mailwoman%20licensing"
 
 interface TierLink {
 	label: string
@@ -33,7 +32,7 @@ interface TierProps {
 	basis: string
 	audience: string
 	points: readonly string[]
-	cta: TierLink
+	cta: TierLink | { kind: "schedule"; label?: string }
 	featured?: boolean
 }
 
@@ -68,9 +67,16 @@ const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps
 				<li key={point}>{point}</li>
 			))}
 		</ul>
-		<Link className={clsx("button", featured ? "button--primary" : "button--secondary", styles.tierCTA)} to={cta.to}>
-			{cta.label}
-		</Link>
+		{"kind" in cta ? (
+			<ScheduleCallButton
+				label={cta.label}
+				className={clsx("button", featured ? "button--primary" : "button--secondary", styles.tierCTA)}
+			/>
+		) : (
+			<Link className={clsx("button", featured ? "button--primary" : "button--secondary", styles.tierCTA)} to={cta.to}>
+				{cta.label}
+			</Link>
+		)}
 	</article>
 )
 
@@ -148,7 +154,7 @@ export default function Pricing(): ReactNode {
 							"Custom models and acceptance tests by agreement",
 							"Named support contacts and agreed response times",
 						]}
-						cta={{ label: "Contact licensing", to: SALES_MAILTO }}
+						cta={{ kind: "schedule", label: "Schedule Call" }}
 					/>
 				</section>
 

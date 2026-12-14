@@ -60,19 +60,19 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Address validation",
-					href: "/solutions/address-validation",
+					href: "/features/address-validation",
 					customProps: { description: "Check required fields and postcode shapes against your intake rules." },
 				},
 				{
 					type: "link",
 					label: "Duplicate matching",
-					href: "/solutions/record-deduplication",
+					href: "/features/record-deduplication",
 					customProps: { description: "Group candidate duplicates and score address pairs for review." },
 				},
 				{
 					type: "link",
 					label: "Batch geocoding",
-					href: "/solutions/batch-geocoding",
+					href: "/features/batch-geocoding",
 					customProps: { description: "Process address files with local data, without a per-address license fee." },
 				},
 			],
@@ -84,19 +84,19 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Browser parsing",
-					href: "/solutions/browser-address-parsing",
+					href: "/features/browser-address-parsing",
 					customProps: { description: "Parse addresses in the browser without sending entries to a server." },
 				},
 				{
 					type: "link",
 					label: "Self-hosted geocoding",
-					href: "/solutions/private-self-hosted-geocoding",
+					href: "/features/self-hosted-geocoding",
 					customProps: { description: "Keep address queries and geographic data on your own infrastructure." },
 				},
 				{
 					type: "link",
 					label: "Compatible HTTP APIs",
-					href: "/solutions/drop-in-api-migration",
+					href: "/features/compatible-http-apis",
 					customProps: { description: "Connect existing Nominatim, Photon, and libpostal clients." },
 				},
 				{

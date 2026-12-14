@@ -1,0 +1,43 @@
+---
+title: Features
+description: Parse free-form addresses, validate intake forms, match duplicate records, geocode files, and run drop-in HTTP servers on your own infrastructure.
+hide_table_of_contents: true
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Capabilities"
+	title="Address infrastructure you run yourself"
+	lead="Parse messy customer input in milliseconds, clean and match address databases without sending data to a third party, and geocode locally at flat cost."
+	actions={[
+		{ label: "Run your first parse", to: "/docs/start", primary: true },
+		{ label: "Compare pricing", to: "/pricing" },
+		{ label: "Explore coverage", to: "/docs/reference/coverage" },
+	]}
+	stats={[
+		{ label: "Runtime footprint", value: "< 1 GB RAM", detail: "Full-planet geocoder over read-only SQLite files." },
+		{ label: "Per-address fees", value: "$0", detail: "Free under AGPL or one flat commercial license." },
+		{
+			label: "Global parsing",
+			value: "215+ regions",
+			detail: "Neural parser ships directly inside npm install mailwoman.",
+		},
+	]}
+/>
+
+## Address parsing and forms
+
+- **[Form address parsing](/features/form-address-parsing)** — Turn a single pasted line like `Apt 4B 350 5th Ave New York NY 10118` into structured house numbers, units, streets, cities, and postcodes with exact character spans.
+- **[Browser address parsing](/features/browser-address-parsing)** — Run the neural parser and WebAssembly kernel inside the user's tab with zero network round trips and zero API keys exposed in client code.
+
+## Data quality and matching
+
+- **[Address intake validation](/features/address-validation)** — Enforce required components and country-specific postcode patterns before dirty entries reach your database or shipping carrier.
+- **[Duplicate address matching](/features/record-deduplication)** — Normalize noisy records, block candidate pairs, and score matches while preserving apartment numbers and unit roles.
+
+## Local geocoding and deployment
+
+- **[Batch geocoding](/features/batch-geocoding)** — Geocode millions of CSV or database rows locally with provenance stamps showing whether each coordinate came from a building register, street, or city.
+- **[Self-hosted geocoding](/features/self-hosted-geocoding)** — Keep customer PII, logs, and coordinates strictly inside your own VPC, laptop, or air-gapped network.
+- **[Compatible HTTP APIs](/features/compatible-http-apis)** — Point existing Nominatim, Photon, or libpostal REST clients at Mailwoman by swapping one base URL.
