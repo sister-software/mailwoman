@@ -12,129 +12,14 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 import { get_country_name, get_multiline_name } from "@protomaps/basemaps"
 
+import { POILabelLayers } from "#base/poi-labels"
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
-const STREET_FURNITURE_MIN_ZOOM = 19.5
-
 const MULTILINE_NAME = get_multiline_name("en", undefined, MAP_FONT_REGULAR) as ExpressionSpecification
 const COUNTRY_NAME = get_country_name("en") as ExpressionSpecification
-
-const STANDARD_POI_KINDS = [
-	"beach",
-	"forest",
-	"marina",
-	"park",
-	"peak",
-	"zoo",
-	"garden",
-	"bench",
-	"aerodrome",
-	"station",
-	"bus_stop",
-	"ferry_terminal",
-	"stadium",
-	"university",
-	"library",
-	"school",
-	"animal",
-	"toilets",
-	"drinking_water",
-	"post_office",
-	"building",
-	"townhall",
-	"restaurant",
-	"fast_food",
-	"cafe",
-	"bar",
-	"supermarket",
-	"convenience",
-	"books",
-	"beauty",
-	"electronics",
-	"clothes",
-	"attraction",
-	"museum",
-	"theatre",
-	"artwork",
-]
-
-const MICRO_STREET_FURNITURE_KINDS = [
-	"bench",
-	"waste_basket",
-	"recycling",
-	"bicycle_parking",
-	"drinking_water",
-	"bollard",
-	"post_box",
-	"vending_machine",
-	"toilets",
-	"atm",
-	"telephone",
-	"charging_station",
-]
-
-const LANDMARK_POI_KINDS = [
-	"aerodrome",
-	"station",
-	"ferry_terminal",
-	"park",
-	"national_park",
-	"nature_reserve",
-	"protected_area",
-	"aboriginal_lands",
-	"indigenous_land",
-	"water",
-	"garden",
-	"beach",
-	"forest",
-	"marina",
-	"peak",
-	"zoo",
-	"stadium",
-	"university",
-	"college",
-	"hospital",
-	"museum",
-	"gallery",
-	"arts_centre",
-	"theatre",
-	"cinema",
-	"attraction",
-	"castle",
-	"monument",
-	"cathedral",
-	"townhall",
-	"courthouse",
-	"library",
-]
-
-const CULTURAL_LANDMARK_KINDS = [
-	"attraction",
-	"museum",
-	"gallery",
-	"arts_centre",
-	"theatre",
-	"cinema",
-	"castle",
-	"monument",
-	"artwork",
-]
-
-const CIVIC_LANDMARK_KINDS = [
-	"stadium",
-	"university",
-	"college",
-	"hospital",
-	"library",
-	"school",
-	"post_office",
-	"townhall",
-	"courthouse",
-	"cathedral",
-]
 
 const EVEN_MULTI_LANE_EXPRESSION: ExpressionSpecification = [
 	"all",
@@ -202,7 +87,19 @@ const minorStreetLabelLayer: SymbolLayerSpecification = {
 	source: MailwomanBaseTileSetID,
 	"source-layer": "roads",
 	minzoom: 15,
-	filter: ["in", ["get", "kind"], ["literal", ["minor_road", "other", "path"]]],
+	filter: [
+		"any",
+		["in", ["get", "kind"], ["literal", ["minor_road", "other"]]],
+		[
+			"all",
+			["==", ["get", "kind"], "path"],
+			[
+				"in",
+				["coalesce", ["get", "kind_detail"], ""],
+				["literal", ["sidewalk", "pedestrian", "steps", "cycleway", "corridor"]],
+			],
+		],
+	],
 	layout: {
 		"symbol-sort-key": ["get", "min_zoom"],
 		"symbol-placement": "line",
@@ -329,122 +226,6 @@ export const PavementLabelLayers: LayerSpecification[] = [
 	majorStreetLabelLayer,
 ]
 
-const poiIconImage: ExpressionSpecification = [
-	"coalesce",
-	[
-		"image",
-		[
-			"match",
-			["get", "kind"],
-			"station",
-			"train_station",
-			"national_park",
-			"park",
-			"nature_reserve",
-			"park",
-			"protected_area",
-			"park",
-			"gallery",
-			"museum",
-			"arts_centre",
-			"theatre",
-			"cinema",
-			"theatre",
-			"college",
-			"school",
-			"university",
-			"school",
-			"hospital",
-			"pharmacy",
-			"townhall",
-			"library",
-			"courthouse",
-			"library",
-			"castle",
-			"museum",
-			"monument",
-			"museum",
-			"cathedral",
-			"library",
-			["get", "kind"],
-		],
-	],
-	["image", "townspot"],
-]
-
-const landmarkIconImage: ExpressionSpecification = [
-	"case",
-	["in", ["get", "kind"], ["literal", ["water", "aboriginal_lands", "indigenous_land"]]],
-	"",
-	poiIconImage,
-]
-
-const landmarkTextField: ExpressionSpecification = [
-	"case",
-	["all", ["==", ["get", "kind"], "aerodrome"], ["has", "iata"]],
-	["concat", ["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]], " (", ["get", "iata"], ")"],
-	["all", ["==", ["get", "kind"], "peak"], ["has", "elevation"]],
-	[
-		"concat",
-		["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
-		"\n",
-		["to-string", ["round", ["to-number", ["get", "elevation"]]]],
-		" m",
-	],
-	["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
-]
-
-const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
-const isLandmark: ExpressionSpecification = ["in", ["get", "kind"], ["literal", LANDMARK_POI_KINDS]]
-const isStandardPOI: ExpressionSpecification = ["in", ["get", "kind"], ["literal", STANDARD_POI_KINDS]]
-const poiMinZoomFilter: ExpressionSpecification = [">=", ["zoom"], ["coalesce", ["get", "min_zoom"], 15]]
-const poiSortKey: ExpressionSpecification = ["coalesce", ["get", "min_zoom"], 16]
-const poiTextSize: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 15, 11, 17, 12.5, 19, 14.5]
-
-const landmarkTextColor: ExpressionSpecification = [
-	"case",
-	["==", ["get", "kind"], "peak"],
-	"#6b4c3b",
-	["==", ["get", "kind"], "water"],
-	"#17538a",
-	["in", ["get", "kind"], ["literal", ["aboriginal_lands", "indigenous_land"]]],
-	"#6d5462",
-	[
-		"in",
-		["get", "kind"],
-		[
-			"literal",
-			["beach", "forest", "marina", "park", "national_park", "nature_reserve", "protected_area", "zoo", "garden"],
-		],
-	],
-	"#2f5c20",
-	["in", ["get", "kind"], ["literal", ["aerodrome", "station", "ferry_terminal"]]],
-	GuideMapPalette.stationName,
-	["in", ["get", "kind"], ["literal", CULTURAL_LANDMARK_KINDS]],
-	"#7a2e29",
-	["in", ["get", "kind"], ["literal", CIVIC_LANDMARK_KINDS]],
-	"#2c2a27",
-	"#2c2a27",
-]
-
-const poiTextColor: ExpressionSpecification = [
-	"case",
-	["in", ["get", "kind"], ["literal", ["restaurant", "cafe", "bar", "pub", "bakery", "fast_food"]]],
-	"#6e3c1b",
-	["in", ["get", "kind"], ["literal", ["park", "garden", "playground", "pitch"]]],
-	"#2f5c20",
-	["in", ["get", "kind"], ["literal", ["bus_stop", "station", "tram_stop", "subway"]]],
-	GuideMapPalette.stationName,
-	"#2c2a27",
-]
-
-const poiCrispHaloPaint = {
-	"text-color": poiTextColor,
-	"text-halo-color": "#ffffff",
-	"text-halo-width": 2.25,
-	"text-halo-blur": 0.25,
-} as const
-
 const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
 
 /**
@@ -473,17 +254,100 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 		},
 	},
 	{
+		id: "roads_labels_trails",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: 12.5,
+		filter: [
+			"all",
+			["==", ["get", "kind"], "path"],
+			[
+				"!",
+				["in", ["coalesce", ["get", "kind_detail"], ""], ["literal", ["sidewalk", "crossing", "corridor", "pier"]]],
+			],
+			["any", ["has", "name:en"], ["has", "name"], ["has", "route_name"], ["has", "route_ref"]],
+		],
+		layout: {
+			"symbol-placement": "line",
+			"symbol-spacing": 180,
+			"symbol-sort-key": ["coalesce", ["get", "min_zoom"], 13],
+			"text-font": [MAP_FONT_MEDIUM],
+			"text-field": [
+				"coalesce",
+				["get", "name:en"],
+				["get", "name"],
+				["get", "route_name"],
+				["concat", "Trail #", ["get", "route_ref"]],
+			],
+			"text-max-angle": 85,
+			"text-padding": 2,
+			"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 14, 12, 16, 13.5],
+			"text-letter-spacing": 0.04,
+		},
+		paint: {
+			"text-color": "#5a4230",
+			"text-halo-color": "rgba(255, 253, 248, 0.94)",
+			"text-halo-width": 2.2,
+			"text-halo-blur": 0.25,
+		},
+	},
+	{
+		id: "roads_labels_ferry",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: 10,
+		filter: ["all", ["==", ["get", "kind"], "ferry"], ["any", ["has", "name:en"], ["has", "name"]]],
+		layout: {
+			"symbol-placement": "line",
+			"symbol-spacing": 320,
+			"text-font": [MAP_FONT_ITALIC],
+			"text-field": MULTILINE_NAME,
+			"text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5, 14, 12.5],
+			"text-letter-spacing": 0.08,
+		},
+		paint: {
+			"text-color": "#1a568a",
+			"text-halo-color": "rgba(255, 255, 255, 0.9)",
+			"text-halo-width": 1.8,
+			"text-halo-blur": 0.25,
+		},
+	},
+	{
+		id: "earth_labels_cliff",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "earth",
+		minzoom: 12.5,
+		filter: ["all", ["==", ["get", "kind"], "cliff"], ["any", ["has", "name:en"], ["has", "name"]]],
+		layout: {
+			"symbol-placement": "line",
+			"symbol-spacing": 280,
+			"text-font": [MAP_FONT_ITALIC],
+			"text-field": MULTILINE_NAME,
+			"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 15, 12.5],
+			"text-letter-spacing": 0.08,
+		},
+		paint: {
+			"text-color": "#5d5247",
+			"text-halo-color": "rgba(255, 255, 255, 0.9)",
+			"text-halo-width": 1.8,
+			"text-halo-blur": 0.25,
+		},
+	},
+	{
 		id: "water_waterway_label",
 		type: "symbol",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "water",
-		minzoom: 12,
-		filter: ["in", ["get", "kind"], ["literal", ["river", "stream"]]],
+		minzoom: 9,
+		filter: ["in", ["get", "kind"], ["literal", ["river", "canal", "stream"]]],
 		layout: {
 			"symbol-placement": "line",
 			"text-font": [MAP_FONT_ITALIC],
 			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 12, 11.5, 15, 13.5, 18, 15],
+			"text-size": ["interpolate", ["linear"], ["zoom"], 9, 10.5, 12, 11.5, 15, 13.5, 18, 15],
 			"text-letter-spacing": 0.2,
 		},
 		paint: {
@@ -521,9 +385,22 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 		"source-layer": "earth",
 		filter: ["==", ["get", "kind"], "island"],
 		layout: {
+			"symbol-sort-key": ["-", 10, ["coalesce", ["get", "area_rank"], 5]],
 			"text-font": [MAP_FONT_ITALIC],
 			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 5, 13, 8, 17, 10, 21, 13, 18],
+			"text-size": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				4,
+				["step", ["coalesce", ["get", "area_rank"], 5], 11, 8, 13, 10, 15],
+				8,
+				["step", ["coalesce", ["get", "area_rank"], 5], 12, 6, 14.5, 8, 17, 10, 19.5],
+				10,
+				["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15.5, 7, 18.5, 9, 21],
+				13,
+				["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15, 7, 18],
+			],
 			"text-letter-spacing": 0.08,
 			"text-max-width": 8,
 			"text-transform": "none",
@@ -555,77 +432,7 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 			"text-halo-blur": 0.3,
 		},
 	},
-	{
-		id: "pois_street_furniture",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		minzoom: STREET_FURNITURE_MIN_ZOOM,
-		filter: ["all", isStandardPOI, poiMinZoomFilter, isMicroFurniture],
-		layout: {
-			"icon-image": poiIconImage,
-			"icon-size": 0.78,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-justify": "auto",
-			"text-field": MULTILINE_NAME,
-			"text-size": poiTextSize,
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"symbol-sort-key": poiSortKey,
-		},
-		paint: poiCrispHaloPaint,
-	},
-	{
-		id: "pois",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		filter: ["all", isStandardPOI, poiMinZoomFilter, ["!", isMicroFurniture], ["!", isLandmark]],
-		layout: {
-			"icon-image": poiIconImage,
-			"icon-padding": 14,
-			"text-padding": 8,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-justify": "auto",
-			"text-field": MULTILINE_NAME,
-			"text-size": poiTextSize,
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"symbol-sort-key": poiSortKey,
-		},
-		paint: poiCrispHaloPaint,
-	},
-	{
-		id: "pois_landmarks",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		filter: ["all", isLandmark, poiMinZoomFilter, ["any", ["has", "name"], ["has", "pgf:name"]]],
-		layout: {
-			"icon-image": landmarkIconImage,
-			"icon-padding": 6,
-			"text-field": landmarkTextField,
-			"text-padding": 5,
-			"text-justify": "auto",
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"text-font": [
-				"case",
-				["==", ["get", "kind"], "water"],
-				["literal", [MAP_FONT_ITALIC]],
-				["literal", [MAP_FONT_MEDIUM]],
-			],
-			"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12.5, 10, 13.5, 12, 14.5, 15, 15.5, 19, 16.5],
-			"symbol-sort-key": poiSortKey,
-		},
-		paint: {
-			...poiCrispHaloPaint,
-			"text-color": landmarkTextColor,
-		},
-	},
+	...POILabelLayers,
 	{
 		id: "places_subplace",
 		type: "symbol",
@@ -657,7 +464,13 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 		filter: ["==", ["get", "kind"], "region"],
 		layout: {
 			"symbol-sort-key": ["get", "sort_key"],
-			"text-field": ["step", ["zoom"], ["coalesce", ["get", "ref:en"], ["get", "ref"]], 6, MULTILINE_NAME],
+			"text-field": [
+				"step",
+				["zoom"],
+				["coalesce", ["get", "ref:en"], ["get", "ref"], MULTILINE_NAME],
+				6,
+				MULTILINE_NAME,
+			],
 			"text-font": [MAP_FONT_MEDIUM],
 			"text-letter-spacing": 0.14,
 			"text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 6, 16, 9, 20],

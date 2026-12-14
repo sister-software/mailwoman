@@ -8,7 +8,11 @@ import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 const subNationalBoundaryFilter: ExpressionSpecification = [
 	"any",
 	[">", ["coalesce", ["get", "kind_detail"], 0], 2],
-	["in", ["get", "kind"], ["literal", ["indigenous_land", "aboriginal_lands", "national_park", "protected_area"]]],
+	[
+		"in",
+		["get", "kind"],
+		["literal", ["indigenous_land", "aboriginal_lands", "national_park", "protected_area", "nature_reserve"]],
+	],
 ]
 
 const boundaryBandColor: ExpressionSpecification = [
@@ -16,7 +20,7 @@ const boundaryBandColor: ExpressionSpecification = [
 	["get", "kind"],
 	["indigenous_land", "aboriginal_lands"],
 	"#7d6370",
-	["national_park", "protected_area"],
+	["national_park", "protected_area", "nature_reserve"],
 	"#4d7c49",
 	"county",
 	"rgba(0, 0, 0, 0)",
@@ -28,7 +32,7 @@ const boundaryLineColor: ExpressionSpecification = [
 	["get", "kind"],
 	["indigenous_land", "aboriginal_lands"],
 	"#7a5f6d",
-	["national_park", "protected_area"],
+	["national_park", "protected_area", "nature_reserve"],
 	"#4c7a48",
 	"county",
 	"#8a857e",

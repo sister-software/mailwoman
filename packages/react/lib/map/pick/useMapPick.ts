@@ -17,19 +17,36 @@ import type { MapGeoJSONFeature, MapInstance, MapLayerMouseEvent } from "react-m
 import type { LngLat } from "#map/overlays/place-render"
 
 /**
- * Decorative symbol layers (one-way arrows and route shields) that don't name a clickable place.
+ * Decorative symbol layers (arrows, route shields, and ferry dashes) that aren't clickable.
  */
-const NON_PICK_SYMBOL_LAYER = /oneway|roads_shields/
+const NON_PICK_SYMBOL_LAYER = /oneway|roads_shields|ferry-dashes/
 
 /**
  * Properties that may contain a label's text, in trust order.
  *
  * `displayName` comes from the undersea label layer.
  * English keys precede `name` to match the English basemap style.
- *
- * Protomaps renders `coalesce(name:en, name)` while `name` stores the local spelling.
  */
-const NAME_KEYS = ["displayName", "name:en", "name_en", "name"] as const
+const NAME_KEYS = ["displayName", "name:en", "name_en", "name", "route_name"] as const
+
+const TRAIL_PADDING_PX = 6
+
+const SAC_SCALE_LABELS: Record<string, string> = {
+	hiking: "Hiking (T1)",
+	mountain_hiking: "Mountain hiking (T2)",
+	demanding_mountain_hiking: "Demanding mountain (T3)",
+	alpine_hiking: "Alpine (T4)",
+	demanding_alpine_hiking: "Demanding alpine (T5)",
+	difficult_alpine_hiking: "Difficult alpine (T6)",
+}
+
+/**
+ * Structured metadata extracted from a clicked feature (trail route, difficulty, or elevation).
+ */
+export interface MapPickDetail {
+	readonly label: string
+	readonly value: string
+}
 
 /**
  * Properties that say what kind of feature this is, in trust order: Protomaps writes `kind_detail`
@@ -97,6 +114,10 @@ export interface MapPick {
 	 * Feature bounding box `[minLon, minLat, maxLon, maxLat]` when the tile stores one, or `null`.
 	 */
 	bbox?: readonly [number, number, number, number] | null
+	/**
+	 * Structured trail, route, or topographic metadata stored on the tile feature.
+	 */
+	details?: readonly MapPickDetail[]
 }
 
 /**
@@ -228,6 +249,26 @@ function featureAt(
 
 	if (named) return { feature: named, name: nameOf(named) }
 
+	// Backcountry trail lines are 1–3 px wide.
+	// Expand the hit test slightly so hikers can click them easily.
+	const trailBox: [[number, number], [number, number]] = [
+		[point.x - TRAIL_PADDING_PX, point.y - TRAIL_PADDING_PX],
+		[point.x + TRAIL_PADDING_PX, point.y + TRAIL_PADDING_PX],
+	]
+
+	const nearbyTrail = map
+		.queryRenderedFeatures(trailBox)
+		.find(
+			(feature) =>
+				feature.layer.id === "roads_trails" &&
+				(nameOf(feature) !== null ||
+					feature.properties?.route_ref != null ||
+					feature.properties?.sac_scale != null ||
+					feature.properties?.surface != null)
+		)
+
+	if (nearbyTrail) return { feature: nearbyTrail, name: nameOf(nearbyTrail) }
+
 	const polygon = features.find((feature) => feature.geometry.type.endsWith("Polygon"))
 
 	if (!polygon) return null
@@ -284,17 +325,86 @@ function bboxOf(feature: MapGeoJSONFeature): readonly [number, number, number, n
 	return null
 }
 
-function identityOf(feature: MapGeoJSONFeature): Pick<MapPick, "wikidataID" | "wofID" | "underseaID" | "bbox"> {
+function readNonEmptyString(properties: Record<string, unknown> | undefined, key: string): string | null {
+	const value = properties?.[key]
+
+	return typeof value === "string" && value.trim() ? value.trim() : null
+}
+
+function formatTagWord(raw: string): string {
+	return raw.replaceAll("_", " ")
+}
+
+function detailsOf(feature: MapGeoJSONFeature, primaryName: string | null): readonly MapPickDetail[] | undefined {
+	const props = feature.properties
+
+	if (!props) return undefined
+
+	const details: MapPickDetail[] = []
+
+	const elevation =
+		typeof props.elevation === "number"
+			? props.elevation
+			: typeof props.elevation === "string" && Number.isFinite(Number(props.elevation))
+				? Number(props.elevation)
+				: null
+
+	if (elevation != null && Number.isFinite(elevation)) {
+		details.push({ label: "Elevation", value: `${Math.round(elevation).toLocaleString("en")} m` })
+	}
+
+	const routeName = readNonEmptyString(props, "route_name")
+	const routeRef = readNonEmptyString(props, "route_ref")
+
+	if (routeName && routeName !== primaryName) {
+		details.push({ label: "Route", value: routeRef ? `${routeName} (#${routeRef})` : routeName })
+	} else if (routeRef) {
+		details.push({ label: "Route", value: `#${routeRef}` })
+	}
+
+	const sacScale = readNonEmptyString(props, "sac_scale")
+
+	if (sacScale) {
+		details.push({ label: "Difficulty", value: SAC_SCALE_LABELS[sacScale] ?? formatTagWord(sacScale) })
+	}
+
+	const pisteDifficulty = readNonEmptyString(props, "piste_difficulty")
+
+	if (pisteDifficulty) {
+		details.push({ label: "Difficulty", value: formatTagWord(pisteDifficulty) })
+	}
+
+	const surface = readNonEmptyString(props, "surface")
+
+	if (surface) {
+		details.push({ label: "Surface", value: formatTagWord(surface) })
+	}
+
+	const visibility = readNonEmptyString(props, "trail_visibility")
+
+	if (visibility) {
+		details.push({ label: "Visibility", value: formatTagWord(visibility) })
+	}
+
+	return details.length ? details : undefined
+}
+
+function identityOf(
+	feature: MapGeoJSONFeature,
+	primaryName: string | null
+): Pick<MapPick, "wikidataID" | "wofID" | "underseaID" | "bbox" | "details"> {
 	const wikidataID = wikidataIDOf(feature)
 	const wofID = wofIDOf(feature)
 	const underseaID = underseaIDOf(feature)
 	const bbox = bboxOf(feature)
+	const details = detailsOf(feature, primaryName)
 
 	return {
 		...(wikidataID ? { wikidataID } : {}),
 		...(wofID ? { wofID } : {}),
 		...(underseaID ? { underseaID } : {}),
 		...(bbox ? { bbox } : {}),
+		...(details ? { details } : {}),
 	}
 }
 
@@ -306,12 +416,14 @@ function pickAt(map: MapInstance, event: MapLayerMouseEvent, layers: string[]): 
 	const label = labelAt(map, event.point, layers)
 
 	if (label) {
+		const labelName = nameOf(label)
+
 		return {
 			kind: "label",
-			name: nameOf(label),
+			name: labelName,
 			placetype: kindOf(label),
 			lngLat: pointOf(label, clicked),
-			...identityOf(label),
+			...identityOf(label, labelName),
 		}
 	}
 
@@ -323,7 +435,7 @@ function pickAt(map: MapInstance, event: MapLayerMouseEvent, layers: string[]): 
 			name: found.name,
 			placetype: kindOf(found.feature),
 			lngLat: clicked,
-			...identityOf(found.feature),
+			...identityOf(found.feature, found.name),
 		}
 	}
 

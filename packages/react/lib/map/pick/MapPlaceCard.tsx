@@ -56,6 +56,16 @@ export function MapPlaceCard({ pick, onSearch, onClose, className }: MapPlaceCar
 					{pick.placetype ? <span className="mw-map-card__kind">{pick.placetype}</span> : null}
 					{pick.name ? <code className="mw-map-card__coords">{coordinates}</code> : null}
 				</p>
+				{pick.details?.length ? (
+					<dl className="mw-map-card__details" aria-label="Feature details">
+						{pick.details.map((detail) => (
+							<div key={`${detail.label}:${detail.value}`} className="mw-map-card__detail">
+								<dt className="mw-map-card__detail-label">{detail.label}</dt>
+								<dd className="mw-map-card__detail-value">{detail.value}</dd>
+							</div>
+						))}
+					</dl>
+				) : null}
 			</div>
 
 			<div className="mw-map-card__actions">

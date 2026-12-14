@@ -114,7 +114,7 @@ const CommercialAreaLayer: LayerSpecification = {
 }
 
 /**
- * Natural surface fills for braided gravel bars, volcanic scree, exposed rock, and mudflats.
+ * Natural surface fills for shingle, scree, bare rock, playas, quarries, and snowfields.
  */
 const NaturalSurfaceLanduseLayer: LayerSpecification = {
 	id: "landuse_natural_surface",
@@ -122,22 +122,58 @@ const NaturalSurfaceLanduseLayer: LayerSpecification = {
 	source: MailwomanBaseTileSetID,
 	"source-layer": "landuse",
 	minzoom: 9,
-	filter: ["in", ["get", "kind"], ["literal", ["shingle", "shoal", "scree", "bare_rock", "mud", "glacier"]]],
+	filter: [
+		"in",
+		["get", "kind"],
+		["literal", ["shingle", "scree", "bare_rock", "glacier", "playa", "quarry", "winter_sports"]],
+	],
 	paint: {
 		"fill-color": [
 			"match",
 			["get", "kind"],
 			"glacier",
 			GuideMapPalette.glacier,
-			["shingle", "shoal"],
+			"winter_sports",
+			"#edf2f7",
+			"playa",
+			"#f0ece0",
+			"shingle",
 			"#dbd6ca",
 			["scree", "bare_rock"],
 			"#dfd9cc",
-			"mud",
-			"#d3cec2",
+			"quarry",
+			"#dcd6c8",
 			GuideMapPalette.barren,
 		],
-		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.45, 12, 0.78, 15, 0.85],
+		"fill-opacity": [
+			"interpolate",
+			["linear"],
+			["zoom"],
+			9,
+			["match", ["get", "kind"], "winter_sports", 0.3, 0.45],
+			12,
+			["match", ["get", "kind"], "winter_sports", 0.45, 0.78],
+			15,
+			["match", ["get", "kind"], "winter_sports", 0.5, 0.85],
+		],
+	},
+}
+
+/**
+ * Topographic cliff rims and escarpments drawn from the `earth` source layer.
+ */
+export const EarthCliffLayer: LayerSpecification = {
+	id: "earth_cliffs",
+	type: "line",
+	source: MailwomanBaseTileSetID,
+	"source-layer": "earth",
+	minzoom: 12,
+	filter: ["==", ["get", "kind"], "cliff"],
+	paint: {
+		"line-color": "#8b8175",
+		"line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 15, 1.5],
+		"line-dasharray": [4, 2],
+		"line-opacity": 0.78,
 	},
 }
 
@@ -213,7 +249,7 @@ export const BelowOceanLanduseLayers: LayerSpecification[] = [
 				["==", ["get", "kind"], "sand"],
 				GuideMapPalette.sand,
 				["in", ["get", "kind"], ["literal", ["military", "naval_base", "airfield"]]],
-				GuideMapPalette.lawn,
+				GuideMapPalette.railwayLand,
 				GuideMapPalette.ground,
 			],
 		},
@@ -289,14 +325,26 @@ export const AirportLanduseLayer: LayerSpecification = {
 	type: "fill",
 	source: MailwomanBaseTileSetID,
 	"source-layer": "landuse",
-	filter: ["in", ["get", "kind"], ["literal", ["runway", "taxiway"]]],
+	filter: ["in", ["get", "kind"], ["literal", ["runway", "taxiway", "apron", "helipad"]]],
 	paint: { "fill-color": GuideMapPalette.railwayLand },
 }
 
 /**
- * Pedestrian plazas, dams, and piers drawn above the ocean and inland water fills.
+ * Coastal tidal flats, pedestrian plazas, dams, and piers drawn above the ocean and inland water fills.
  */
 export const AboveOceanLanduseLayers: LayerSpecification[] = [
+	{
+		id: "landuse_tidal_flat",
+		type: "fill",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "landuse",
+		minzoom: 10,
+		filter: ["in", ["get", "kind"], ["literal", ["shoal", "mud"]]],
+		paint: {
+			"fill-color": ["match", ["get", "kind"], "shoal", "#d7d4c8", "#cdc8bc"],
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.35, 13, 0.62, 15, 0.72],
+		},
+	},
 	{
 		id: "landuse_pedestrian",
 		type: "fill",

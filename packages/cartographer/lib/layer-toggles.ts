@@ -101,7 +101,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "road-names",
 				label: "Road names & shields",
-				match: /^roads_(?:labels_(?:minor|major)|shields)(?:--bridge)?$/,
+				match: /^roads_(?:labels_(?:minor|major|trails)|shields)(?:--bridge)?$/,
 			},
 			{
 				key: "water-names",
@@ -123,9 +123,13 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		key: "transport",
 		label: "Roads & transit",
 		toggles: [
-			{ key: "roads", label: "Roads", match: /^roads_(?:tunnels|bridges|minor|major|highway|link|other)/ },
-			{ key: "railways", label: "Railways", match: /^roads_rail/ },
-			{ key: "ferries", label: "Ferries", match: /^ferry(?:-dashes)?$/ },
+			{
+				key: "roads",
+				label: "Roads",
+				match: /^roads_(?:tunnels|bridges_(?!rail)|minor|major|highway|link|other|trails|piste|aerialway)/,
+			},
+			{ key: "railways", label: "Railways", match: /^roads_(?:rail|bridges_rail)/ },
+			{ key: "ferries", label: "Ferries", match: /^(?:ferry(?:-dashes)?|roads_labels_ferry)$/ },
 			{ key: "airports", label: "Airports", match: /^(?:roads_(?:runway|taxiway)|landuse_(?:runway|aerodrome))$/ },
 			{ key: "one-way", label: "One-way arrows", match: /^(?:roads_oneway|oneway-arrows(?:--bridge)?)$/ },
 			{
@@ -168,11 +172,15 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "land-use",
 				label: "Land use & parks",
 				match:
-					/^(?:landcover(?:_nature_detail)?|landuse_(?:commercial_area|park|natural_surface|guide_map|urban_green|hospital|industrial|school|beach|zoo|pedestrian|pier)|roads_pier)$/,
+					/^(?:landcover(?:_nature_detail)?|landuse_(?:commercial_area|park|natural_surface|tidal_flat|guide_map|urban_green|hospital|industrial|school|beach|zoo|pedestrian|pier)|roads_pier)$/,
 			},
-			{ key: "inland-water", label: "Rivers & lakes", match: /^(?:water|water_stream|water_river|water-outline)$/ },
+			{
+				key: "inland-water",
+				label: "Rivers & lakes",
+				match: /^(?:water|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline)$/,
+			},
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
-			{ key: "relief", label: "Relief shading", match: /^hills(?:-slope)?$/ },
+			{ key: "relief", label: "Relief shading", match: /^(?:hills(?:-slope)?|earth_(?:cliffs|labels_cliff))$/ },
 			{ key: "grid", label: "Latitude & longitude grid", match: /^mw-graticule-line$/ },
 		],
 	},

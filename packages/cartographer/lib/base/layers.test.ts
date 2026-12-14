@@ -21,8 +21,8 @@ describe("BaseLayers ocean order", () => {
 
 		expect(oceanFill).toBeGreaterThan(-1)
 		expect(BaseLayers.filter((layer) => layer.id.startsWith("landuse_")).length).toBeGreaterThan(0)
-		// Piers and pedestrian plazas stand over the water, so Protomaps draws them above it.
-		const overWater = new Set(["landuse_pier", "landuse_pedestrian"])
+		// Tidal flats, piers, and pedestrian plazas stand over the water, so they draw above it.
+		const overWater = new Set(["landuse_tidal_flat", "landuse_pier", "landuse_pedestrian"])
 
 		for (const layer of BaseLayers.filter((entry) => entry.id.startsWith("landuse_") && !overWater.has(entry.id))) {
 			expect(landuse).toContain(BaseLayers.indexOf(layer))
