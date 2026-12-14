@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The pricing page.
+ * The pricing page.
  *
- *   Three tiers, a calculator that sets the published metered rates beside the flat license,
- *   what each tier includes, and what we do and don't commit to.
- *   Every figure comes from the shop constants or `rates.ts`.
+ * Three tiers, an interactive calculator pulled directly below the cards so visitors can compare
+ * metered API bills right away, a plan feature table, enterprise guides, and license terms.
+ * Every figure comes from the shop constants or `rates.ts`.
  */
 
 import Link from "@docusaurus/Link"
@@ -33,12 +33,29 @@ interface TierProps {
 	basis: string
 	audience: string
 	points: readonly string[]
-	guides?: readonly TierLink[]
 	cta: TierLink
 	featured?: boolean
 }
 
-const Tier = ({ name, price, basis, audience, points, guides, cta, featured }: TierProps): ReactNode => (
+const ENTERPRISE_GUIDES: readonly (TierLink & { summary: string })[] = [
+	{
+		label: "Fiber MDU planning pack",
+		to: "/docs/guides/fiber-mdu-planning-pack",
+		summary: "Unit-level address parsing and serviceability modeling for telecom rollouts.",
+	},
+	{
+		label: "Custom regional training runbook",
+		to: "/docs/guides/custom-regional-training-runbook",
+		summary: "Fine-tune models on private regional address corpora with acceptance gates.",
+	},
+	{
+		label: "Sovereign in-country deployment",
+		to: "/docs/guides/sovereign-in-country",
+		summary: "Run full-planet or single-country stacks inside air-gapped or national VPCs.",
+	},
+]
+
+const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps): ReactNode => (
 	<article className={clsx(styles.tier, "mw-glass-surface", featured && styles.tierFeatured)}>
 		<Heading as="h2" className={styles.tierName}>
 			{name}
@@ -51,18 +68,6 @@ const Tier = ({ name, price, basis, audience, points, guides, cta, featured }: T
 				<li key={point}>{point}</li>
 			))}
 		</ul>
-		{guides?.length ? (
-			<div className={styles.tierGuides}>
-				<p className={styles.tierGuidesHeading}>Enterprise guides</p>
-				<ul className={styles.tierGuideList}>
-					{guides.map((guide) => (
-						<li key={guide.to}>
-							<Link to={guide.to}>{guide.label}</Link>
-						</li>
-					))}
-				</ul>
-			</div>
-		) : null}
 		<Link className={clsx("button", featured ? "button--primary" : "button--secondary", styles.tierCTA)} to={cta.to}>
 			{cta.label}
 		</Link>
@@ -84,14 +89,24 @@ export default function Pricing(): ReactNode {
 			description={`Free under the AGPL, or ${PRICE_MONTHLY} a month for a commercial license. No per-address fees at any volume.`}
 		>
 			<header className={styles.hero}>
-				<div className="container">
-					<Heading as="h1" className={styles.heroTitle}>
-						Pricing
-					</Heading>
-					<p className={styles.heroLead}>
-						Self-host Mailwoman under the AGPL or a commercial license. Neither has a per-address fee. Hosting and data
-						costs are separate.
-					</p>
+				<div className={clsx("container", styles.heroInner)}>
+					<div>
+						<Heading as="h1" className={styles.heroTitle}>
+							Flat licensing. Zero per-address fees.
+						</Heading>
+						<p className={styles.heroLead}>
+							Self-host Mailwoman under the AGPL or a flat {PRICE_MONTHLY}/month commercial license. Run ten thousand or
+							ten million lookups on your own infrastructure without API meter creep.
+						</p>
+					</div>
+					<div className={styles.heroActions}>
+						<a className={clsx("button button--primary", styles.heroButton)} href="#monthly-cost-calculator">
+							Compare your API bill ↓
+						</a>
+						<Link className={clsx("button button--secondary", styles.heroButton)} to="/compare">
+							Compare geocoders →
+						</Link>
+					</div>
 				</div>
 			</header>
 
@@ -133,23 +148,25 @@ export default function Pricing(): ReactNode {
 							"Custom models and acceptance tests by agreement",
 							"Named support contacts and agreed response times",
 						]}
-						guides={[
-							{ label: "Fiber MDU planning pack", to: "/docs/guides/fiber-mdu-planning-pack" },
-							{ label: "Custom regional training runbook", to: "/docs/guides/custom-regional-training-runbook" },
-							{ label: "Sovereign in-country deployment", to: "/docs/guides/sovereign-in-country" },
-						]}
 						cta={{ label: "Contact licensing", to: SALES_MAILTO }}
 					/>
 				</section>
 
-				<section className={clsx("container", styles.section)}>
-					<Heading as="h2" className={styles.sectionTitle}>
-						Monthly cost calculator
-					</Heading>
-					<p className={styles.sectionLead}>
-						Compare hosted API list prices with the monthly Mailwoman license. The Mailwoman estimate excludes hosting
-						and data.
-					</p>
+				<section className={clsx("container", styles.calculatorSection)}>
+					<div className={styles.sectionHeader}>
+						<div>
+							<Heading as="h2" id="monthly-cost-calculator" className={styles.sectionTitle}>
+								Monthly API cost comparison
+							</Heading>
+							<p className={styles.sectionLead}>
+								Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman&apos;s
+								flat {PRICE_MONTHLY}/month commercial license. Hosting and data costs are separate.
+							</p>
+						</div>
+						<Link className={styles.sectionLink} to="/compare">
+							Read all 9 geocoder comparisons →
+						</Link>
+					</div>
 					<PricingCalculator />
 				</section>
 
@@ -185,6 +202,20 @@ export default function Pricing(): ReactNode {
 						</table>
 					</div>
 					<p className={styles.fine}>All prices are in US dollars and exclude VAT and sales taxes.</p>
+				</section>
+
+				<section className={clsx("container", styles.section)}>
+					<Heading as="h2" className={styles.sectionTitle}>
+						Enterprise deployment guides
+					</Heading>
+					<div className={styles.guideGrid}>
+						{ENTERPRISE_GUIDES.map((guide) => (
+							<Link key={guide.to} to={guide.to} className={styles.guideCard}>
+								<strong>{guide.label}</strong>
+								<span>{guide.summary}</span>
+							</Link>
+						))}
+					</div>
 				</section>
 
 				<section className={clsx("container", styles.section, styles.terms)}>

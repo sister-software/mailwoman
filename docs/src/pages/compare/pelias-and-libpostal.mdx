@@ -1,90 +1,315 @@
 ---
+hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Pelias and libpostal
 description: Compare Mailwoman with full-planet Pelias and C libpostal on 32,000-query accuracy, 794 MiB SQLite RAM vs 75.33 GiB Elasticsearch, browser parsing, and drop-in libpostal REST.
 ---
 
-import "../evidence/evidence-tables.css"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	MetricBars,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
 
-# Mailwoman vs Pelias and libpostal
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Mailwoman vs Pelias and libpostal"
+	subtitle="Pelias pairs Elasticsearch with C libpostal across six containers—great when you already operate Elasticsearch infrastructure. Mailwoman replaces that cluster with read-only SQLite files and an embedded neural parser using 95× less RAM while raising global rooftop accuracy by +25 percentage points."
+	actions={[
+		{ label: "Inspect benchmark charts ↓", to: "#benchmarks", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "libpostal migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ value: "95× less", label: "Warm planet RAM", detail: "794.54 MiB SQLite vs. 75.33 GiB Pelias ES" },
+		{ value: "+25.0 pp", label: "Global rooftop accuracy", detail: "95.58% vs. 70.58% at ≤ 1 km (n = 10,465)" },
+		{ value: "92.5%", label: "Junk-input abstention", detail: "vs. 33.75% for Pelias (stops bad pins)" },
+		{ value: "1 process", label: "Single runtime stack", detail: "vs. 6 Pelias containers + C libpostal build" },
+	]}
+/>
 
-[Pelias](https://github.com/pelias/pelias) is a modular open-source geocoder that imports Who's On First, OpenAddresses, OpenStreetMap, GeoNames, and Valhalla polylines into Elasticsearch, paired with C [libpostal](https://github.com/openvenues/libpostal) for address parsing. Teams run it in production when they already operate an Elasticsearch cluster and dedicated geospatial infrastructure staff.
+<CompareNav
+	currentSlug="pelias-and-libpostal"
+	sections={[
+		{ id: "verdict", label: "When to choose" },
+		{ id: "benchmarks", label: "Benchmark charts" },
+		{ id: "matrix", label: "Architecture matrix" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Drop-in REST" },
+	]}
+/>
 
-Mailwoman replaces that six-container Elasticsearch stack with immutable SQLite bundles and an embedded neural sequence labeler that runs in Node.js (native addon or WebAssembly) and directly in browsers. On the December 2026 `32,000`-query full-planet benchmark (`v12.5.0`), Mailwoman used `~95x` less warm RAM than full-planet Pelias (`794.54 MiB` vs `75.33 GiB`) while outperforming Pelias by `+25.00 pp` on rooftop accuracy at `≤ 1 km` (`95.58%` vs `70.58%`).
+## Quick verdict {/* #verdict */}
 
-## Side-by-side comparison
+<VerdictSplit
+	competitorName="Pelias and libpostal"
+	mailwomanPoints={[
+		"You want full-planet self-hosting under 1 GB RAM without running or tuning an Elasticsearch cluster.",
+		"You need markedly higher rooftop accuracy (+25.0 pp globally, +33.1 pp at ≤ 100 m) and international CJK coverage.",
+		"You want calibrated abstention (92.50% vs. 33.75%) so non-address strings stop turning into wrong map pins.",
+		"You need browser WASM or Node.js address parsing without compiling C libpostal or shipping a ~2 GB model.",
+		"You require a strict permissive zero-ODbL data mode or built-in Plus Code, H3, and geohash resolution.",
+	]}
+	competitorPoints={[
+		"You already operate Elasticsearch at scale and have staff managing Pelias's modular importers.",
+		"You require MIT-licensed server code (check C libpostal's license separately).",
+		"You rely on Pelias's custom importer ecosystem or 95+ qps multi-worker Elasticsearch query concurrency.",
+		"You prefer managed Pelias hosting without self-hosting—see Mailwoman vs Geocode Earth.",
+	]}
+/>
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs Pelias and libpostal comparison" tabIndex="0">
+## Measured full-planet accuracy & footprint {/* #benchmarks */}
 
-| Dimension                   | Mailwoman (`v12.5.0`)                                                                                            | Full-planet Pelias + `libpostal`                                                                                                                                                            |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Container architecture**  | Single Node.js process + read-only SQLite files (or browser WASM for parsing).                                   | Six containers: Elasticsearch, `pip-service`, `interpolation`, `libpostal`, `placeholder`, and `api` ([requirements](https://github.com/pelias/documentation/blob/master/requirements.md)). |
-| **Measured warm RAM**       | **744.27 MiB** (permissive) / **794.54 MiB** (`+OSM`).                                                           | `75.33 GiB` warm container RAM on an AWS `r7i.4xlarge` (`763.7M` ES docs).                                                                                                                  |
-| **Measured disk footprint** | `4.65 GB` candidate DB + `479 MB` weights + `9.8 GB` POI/landmarks + chosen national registers (`+37.5 GB` OSM). | `437 GiB` (`237 GiB` ES index, `68 GiB` WOF, `56 GiB` interpolation, `47 GiB` OA, `5.6 GiB` placeholder).                                                                                   |
-| **Local p50 latency**       | **8.32 ms** (`+OSM`) / **8.71 ms** (permissive) across `32,000` sequential queries.                              | `13.04 ms` warm sequential (`500` queries), `42.01 ms` p50 at `8` workers (`95.73 qps`).                                                                                                    |
-| **Standalone parser**       | Neural parser in npm (Node.js native addon, browser WASM, CLI, and `@mailwoman/libpostal` HTTP server).          | Native C `libpostal` library (~2 GB model download, native C build toolchain, cannot run in browsers).                                                                                      |
-| **Data licensing**          | Strict permissive mode (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`) or optional `+OSM` overlay.                  | Inherits the license of every importer you index (OSM introduces ODbL 1.0).                                                                                                                 |
-| **Software license**        | AGPL-3.0-only or `$250/month` (`$2,400/year`) commercial license.                                                | [MIT](https://github.com/pelias/pelias) (check `libpostal` separately).                                                                                                                     |
+Every figure below comes from the [December 2026 Option 2 benchmark](/evidence/comparisons) (`v12.5.0`, `32,000` identical bare, hintless top-1 queries across `249` countries) comparing Mailwoman against a six-container full-planet Pelias stack (`763,714,835` Elasticsearch documents) on AWS `r7i.4xlarge`.
 
-</div>
+<MetricBars
+	competitorName="Pelias planet"
+	mailwomanLabel="Mailwoman (+OSM)"
+	competitorLabel="Pelias planet (763.7M)"
+	items={[
+		{
+			label: "Global rooftops within 100 m",
+			scope: "n = 10,465 rooftops across 31 countries · Mailwoman leads on 30/31 countries (0 losses)",
+			mailwomanValue: 90.3,
+			mailwomanDisplay: "90.30%",
+			competitorValue: 57.22,
+			competitorDisplay: "57.22%",
+			delta: "+33.1 pp",
+			secondaryNote: "Mailwoman permissive-only (zero OSM): 81.58%.",
+		},
+		{
+			label: "Global rooftops within 1 km",
+			scope: "n = 10,465 rooftops across 31 countries · Mailwoman leads on 28/31 countries (0 losses)",
+			mailwomanValue: 95.58,
+			mailwomanDisplay: "95.58%",
+			competitorValue: 70.58,
+			competitorDisplay: "70.58%",
+			delta: "+25.0 pp",
+			secondaryNote:
+				"Largest country gaps: Japan (95.1% vs 10.4%), Taiwan (95.0% vs 26.8%), Vietnam (83.0% vs 36.5%), Brazil (95.3% vs 54.7%).",
+		},
+		{
+			label: "Addresses with a storefront or venue prefix",
+			scope: "n = 1,200 paired addresses with an unknown venue added (≤ 1 km)",
+			mailwomanValue: 96.33,
+			mailwomanDisplay: "96.33%",
+			competitorValue: 60.67,
+			competitorDisplay: "60.67%",
+			delta: "+35.7 pp",
+			secondaryNote: "With apartment/suite unit added (n = 1,200): Mailwoman 90.17% vs. Pelias 69.83% (+20.3 pp).",
+		},
+		{
+			label: "Civic landmarks & POIs",
+			scope: "n = 5,000 civic POIs across 222 countries (≤ 1 km)",
+			mailwomanValue: 79.32,
+			mailwomanDisplay: "79.32%",
+			competitorValue: 37.18,
+			competitorDisplay: "37.18%",
+			delta: "+42.1 pp",
+		},
+		{
+			label: "Non-address junk abstention",
+			scope: "n = 400 non-address strings (gibberish, names, SKUs, notes)",
+			mailwomanValue: 92.5,
+			mailwomanDisplay: "92.50%",
+			competitorValue: 33.75,
+			competitorDisplay: "33.75%",
+			delta: "+58.8 pp",
+			secondaryNote: "Pelias returned a best-guess coordinate on 66.25% of non-address inputs.",
+		},
+		{
+			label: "Plus Codes, H3, geohash & coordinates",
+			scope: "n = 150 spatial codes and coordinate inputs (within tolerance)",
+			mailwomanValue: 100,
+			mailwomanDisplay: "100.0%",
+			competitorValue: 0,
+			competitorDisplay: "0.0%",
+			delta: "+100.0 pp",
+		},
+		{
+			label: "Warm full-planet RAM (lower is better)",
+			scope: "Measured resident memory serving the full planet",
+			mailwomanValue: 0.79,
+			mailwomanDisplay: "0.79 GiB",
+			competitorValue: 75.33,
+			competitorDisplay: "75.33 GiB",
+			delta: "95× less RAM",
+			maxValue: 76,
+			secondaryNote: "Mailwoman permissive-only: 744.27 MiB (0.73 GiB). Pelias disk footprint: 437 GiB.",
+		},
+	]}
+	footnote="See the full December 2026 Option 2 report at /evidence/comparisons for Wilson 95% CIs, Holm-Bonferroni p-values, and all 31 per-country rows."
+/>
 
-## Measured full-planet accuracy (`v12.5.0`, `32,000` queries across `249` countries)
+<AddressDiff
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	mailwomanOutcome="96.3% on unknown venues"
+	mailwomanMeta="Isolates the unknown storefront and suite span inside a single Node or browser WASM process before resolving the street address in 8.32 ms p50."
+	competitorOutcome="60.7% on unknown venues"
+	competitorMeta="Drops 11.0 pp when an unknown venue is prepended (71.7% → 60.7% across 1,200 paired addresses) and requires running a native C libpostal container alongside Elasticsearch."
+/>
 
-Every number below comes from the [December 2026 Option 2 benchmark](/evidence/comparisons) comparing `mailwoman-permissive`, `mailwoman-plus-osm`, and a full-planet six-container Pelias stack (`763,714,835` Elasticsearch documents) on identical bare, hintless top-1 queries:
+## Architecture & feature matrix {/* #matrix */}
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs Pelias 32,000-query accuracy" tabIndex="0">
+<ComparisonMatrix
+	competitorName="Full-planet Pelias + libpostal"
+	caption="Mailwoman vs full-planet Pelias and libpostal architecture comparison"
+	groups={[
+		{
+			title: "Infrastructure & performance",
+			rows: [
+				{
+					dimension: "Deployment stack",
+					mailwoman: {
+						value: "Single process + SQLite",
+						detail: "Node.js native addon or WASM over read-only SQLite files. Also parses directly in browsers.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "6 containers + Elasticsearch",
+						detail: "Elasticsearch, pip-service, interpolation, libpostal, placeholder, and api containers.",
+						tone: "caution",
+					},
+				},
+				{
+					dimension: "Measured warm RAM",
+					mailwoman: {
+						value: "744–795 MiB",
+						detail: "744.27 MiB permissive-only, 794.54 MiB with +OSM planet overlay.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "75.33 GiB",
+						detail: "Measured warm container RAM on AWS r7i.4xlarge with 763.7M ES docs.",
+						tone: "caution",
+					},
+				},
+				{
+					dimension: "Disk footprint",
+					mailwoman: {
+						value: "4.65 GB base (+layers)",
+						detail: "4.65 GB candidate DB + 479 MB weights + 9.8 GB POI/landmarks + chosen registers (+37.5 GB OSM).",
+						tone: "positive",
+					},
+					competitor: {
+						value: "437 GiB",
+						detail: "237 GiB ES index, 68 GiB WOF, 56 GiB interpolation, 47 GiB OA, 5.6 GiB placeholder.",
+						tone: "caution",
+					},
+				},
+				{
+					dimension: "Local latency & QPS",
+					mailwoman: {
+						value: "8.32 ms p50 sequential",
+						detail: "8.71 ms permissive across 32,000 queries; scales horizontally by copying SQLite files.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "13.0 ms seq / 95.7 qps (8w)",
+						detail: "13.04 ms warm sequential (500 queries); 42.01 ms p50 at 8 concurrent ES workers.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing & licensing",
+			rows: [
+				{
+					dimension: "Standalone parser",
+					mailwoman: {
+						value: "npm + browser WASM + REST",
+						detail: "Prebuilt native binaries, browser WASM fallback, CLI, and drop-in @mailwoman/libpostal server.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "Native C library only",
+						detail: "Requires C build toolchain and ~2 GB model download; cannot run in browsers.",
+						tone: "caution",
+					},
+				},
+				{
+					dimension: "Data licensing",
+					mailwoman: {
+						value: "Zero-ODbL mode supported",
+						detail: "Strict permissive mode via MAILWOMAN_REFUSE_OBLIGATIONS=share-alike, or optional +OSM.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "Per-importer obligations",
+						detail: "Inherits the license of every importer indexed; OpenStreetMap introduces ODbL 1.0.",
+						tone: "neutral",
+					},
+				},
+				{
+					dimension: "Software license",
+					mailwoman: {
+						value: "AGPL-3.0 or $250/mo flat",
+						detail: "$2,400/year annual commercial license for proprietary software.",
+						tone: "neutral",
+					},
+					competitor: {
+						value: "MIT (Pelias)",
+						detail: "MIT for Pelias services; verify C libpostal licensing separately.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
 
-| Benchmark tier (`n`)                                      | Metric     | `mailwoman-permissive` | `mailwoman-plus-osm` | `pelias-planet` (`763.7M`) | `mw+osm` vs Pelias |
-| --------------------------------------------------------- | ---------- | ---------------------: | -------------------: | -------------------------: | -----------------: |
-| **Tier A1:** All rooftops (`10,465`, `31` countries)      | `≤ 100 m`  |                 81.58% |           **90.30%** |                     57.22% |          +33.08 pp |
-| **Tier A1:** All rooftops (`10,465`, `31` countries)      | `≤ 1 km`   |                 88.81% |           **95.58%** |                     70.58% |          +25.00 pp |
-| **Tier A1:** `shared_national_register` (`9,065`)         | `≤ 1 km`   |                 96.40% |           **96.55%** |                     71.57% |          +24.98 pp |
-| **Tier A1:** `independent_or_osm_only` (`1,400`)          | `≤ 1 km`   |                 39.64% |           **89.29%** |                     64.14% |          +25.15 pp |
-| **Tier A2:** `plus_unknown_venue` (`1,200`)               | `≤ 1 km`   |                 89.92% |           **96.33%** |                     60.67% |          +35.66 pp |
-| **Tier A2:** `plus_secondary_unit` (`1,200`)              | `≤ 1 km`   |                 83.67% |           **90.17%** |                     69.83% |          +20.34 pp |
-| **Tier B1:** Settlements (`6,776`, `248` countries)       | `≤ 5 km`   |                 90.75% |           **92.90%** |                     79.49% |          +13.41 pp |
-| **Tier B2:** Civic POIs (`5,000`, `222` countries)        | `≤ 1 km`   |                 78.66% |           **79.32%** |                     37.18% |          +42.14 pp |
-| **Tier B3a:** Multilingual addresses (`750`, `26` ctries) | `≤ 1 km`   |                 27.20% |           **42.93%** |                     21.87% |          +21.06 pp |
-| **Tier B3b:** Multilingual places (`750`, `55` ctries)    | `≤ 5 km`   |                 94.27% |           **94.40%** |                     50.13% |          +44.27 pp |
-| **Tier C1:** Gauntlet (`1,159`, `229` countries)          | Within tol |                 90.16% |           **91.54%** |                     72.56% |          +18.98 pp |
-| **Tier C2:** Pelias acceptance (`500`, OSM-derived)       | `≤ 1 km`   |                 60.20% |           **66.20%** |                     58.00% |           +8.20 pp |
-| **Tier D1:** Non-address abstention (`400`)               | Abstained  |             **92.75%** |               92.50% |                     33.75% |          +58.75 pp |
-| **Tier D2:** Plus Codes / H3 / geohash / coords (`150`)   | Within tol |            **100.00%** |          **100.00%** |                      0.00% |         +100.00 pp |
+## Why teams choose Mailwoman over Pelias and libpostal {/* #why-switch */}
 
-</div>
+<ReasonGrid
+	reasons={[
+		{
+			title: "Cut full-planet RAM by ~95× and retire Elasticsearch",
+			body: "Full-planet Pelias required 75.33 GiB of warm RAM and 437 GiB of disk across six containers in our December 2026 build. Mailwoman serves the planet in 794.54 MiB peak RAM from immutable SQLite files, fitting comfortably on one modest VM or container.",
+		},
+		{
+			title: "Stop hallucinating pins on non-address strings",
+			body: "When given gibberish, person names, SKUs, or notes, Pelias still returned a best-guess place 66.25% of the time (33.75% abstention on Tier D1, n = 400). Mailwoman's calibrated decoder abstains 92.50%–92.75% of the time instead of dropping bad pins.",
+		},
+		{
+			title: "Parse in browsers and Node without compiling C libpostal",
+			body: "Native C libpostal adds C toolchains and a ~2 GB model to Docker images, Apple Silicon laptops, and Windows CI, and cannot run in browsers. Mailwoman installs via npm with prebuilt binaries, browser WASM, and a drop-in @mailwoman/libpostal HTTP server.",
+		},
+		{
+			title: "Built-in spatial codes alongside street addresses",
+			body: "Mailwoman resolves 150/150 (100.0%) Plus Codes, H3 cells, geohashes, and coordinate strings on Tier D2 alongside street addresses, whereas Pelias scored 0/150 (0.0%).",
+		},
+	]}
+/>
 
-Across all `31` powered rooftop countries on Tier A1, `mailwoman-plus-osm` led `pelias-planet` on `28/31` countries at `≤ 1 km` (`p_holm < 0.05`, `0` losses) and `30/31` countries at `≤ 100 m` (`0` losses), with the largest gaps on Japan (`95.11%` vs `10.43%`), Taiwan (`95.00%` vs `26.75%`), Vietnam (`83.00%` vs `36.50%`), Brazil (`95.33%` vs `54.67%`), and Finland (`97.60%` vs `57.60%`).
+## Drop in `@mailwoman/libpostal` or test locally {/* #try-it */}
 
-## Why teams choose Mailwoman over Pelias and libpostal
+Review upstream [Pelias requirements](https://github.com/pelias/documentation/blob/master/requirements.md) or launch Mailwoman's drop-in `libpostal` HTTP server against your existing client:
 
-### 1. Lower full-planet RAM by ~95x and retire Elasticsearch
-
-Full-planet Pelias required `75.33 GiB` of warm RAM and `437 GiB` of disk across six containers (`r7i.4xlarge` class infrastructure) in our December 2026 benchmark build. Mailwoman runs the same planet in `794.54 MiB` peak RAM from read-only SQLite files—fitting comfortably on a modest single VM, container, or edge Worker with zero Elasticsearch cluster management.
-
-### 2. Stop hallucinating coordinates on non-address text
-
-When fed non-address strings (gibberish, names, SKUs, notes), Pelias still returned a best-guess place `66.25%` of the time (`33.75%` abstention on Tier D1, `n = 400`). Mailwoman's calibrated decoder abstains `92.50%`–`92.75%` of the time (`370/400` and `371/400`) instead of silently dropping bad pins on a map.
-
-### 3. Parse addresses in browsers and Node.js without compiling C `libpostal`
-
-Native C `libpostal` requires compiling a C build toolchain and shipping a ~2 GB model inside Docker images, Apple Silicon laptops, and Windows CI, and it can't run in browsers. Mailwoman installs via npm with prebuilt native binaries and a WebAssembly fallback that runs directly in browser tabs, plus `@mailwoman/libpostal` for drop-in `libpostal` REST clients.
-
-### 4. Built-in Plus Codes, H3, geohash, and coordinate recognition
-
-Mailwoman resolves `150/150` (`100.00%`) spatial codes and coordinates on Tier D2 alongside street addresses, whereas Pelias scored `0/150` (`0.00%`).
-
-## When to choose each
-
-- **Choose Pelias and libpostal** when you already run Elasticsearch at scale, need MIT-licensed server code, rely on Pelias's custom importer ecosystem or `95+ qps` multi-worker Elasticsearch query concurrency (`42.01 ms` p50 at 8 workers), or prefer managed hosting via [Geocode Earth](/compare/geocode-earth).
-- **Choose Mailwoman** when you want `< 1 GB` full-planet self-hosting without Elasticsearch, dramatically higher rooftop and international accuracy (`+25.00 pp` Tier A1 `≤ 1 km`), reliable non-address abstention (`92.50%`), browser/Node parsing without C `libpostal`, or permissive zero-ODbL operation.
-
-## Drop in `@mailwoman/libpostal` or test locally
-
-```bash
-npx mailwoman-libpostal --port 8080
-```
-
-- [Read the libpostal REST migration guide](/docs/guides/use-a-compatible-http-client)
-- [Compare with hosted Geocode Earth](/compare/geocode-earth)
-- [Inspect the full 32,000-query benchmark and per-country tables](/evidence/comparisons)
-- [Install Mailwoman locally](/docs/start)
+<CompareCTA
+	heading="Test Mailwoman as a drop-in libpostal REST server"
+	lead="Point existing libpostal REST clients at localhost:8080 with zero C compilation or 2 GB model downloads."
+	command={`npx mailwoman-libpostal --port 8080`}
+	links={[
+		{ label: "libpostal REST migration guide", to: "/docs/guides/use-a-compatible-http-client" },
+		{ label: "Compare with hosted Geocode Earth", to: "/compare/geocode-earth" },
+		{ label: "Full 32,000-query benchmark tables", to: "/evidence/comparisons" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

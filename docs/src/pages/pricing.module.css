@@ -2,42 +2,63 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * Pricing page styles. The hero sits on the rail like the home page; the tiers are windows-without-chrome, raised on
- * the brand's hard shadow, and the commercial tier carries the selected edge.
+ * Pricing page styles. A compact rail hero lets the three balanced tier cards and the interactive
+ * API cost calculator appear much higher on the page.
  */
 
 .hero {
-	padding: 4.5rem 0 7rem;
+	padding: 2.75rem 0 5rem;
 	background: var(--ss-color-rail);
 	color: var(--ss-color-content);
 }
 
+.heroInner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1.5rem 2rem;
+}
+
 .heroTitle {
-	font-size: 3rem;
+	font-size: 2.65rem;
 	letter-spacing: -0.025em;
-	margin-bottom: 1rem;
+	margin-bottom: 0.6rem;
 }
 
 .heroLead {
-	max-width: 42rem;
-	font-size: 1.2rem;
+	max-width: 44rem;
+	font-size: 1.1rem;
 	line-height: 1.5;
 	margin: 0;
+}
+
+.heroActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+}
+
+.heroButton:global(.button) {
+	padding: var(--ss-spacing-2) var(--ss-spacing-4);
+	border-radius: var(--ss-radius-tag);
+	font-weight: var(--ss-font-weight-bold);
+	text-decoration: none;
 }
 
 /* The tier cards rise out of the hero band. */
 .tiers {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	gap: 1.5rem;
-	margin-top: -4.5rem;
+	gap: 1.25rem;
+	margin-top: -3.25rem;
 	align-items: stretch;
 }
 
 .tier {
 	display: flex;
 	flex-direction: column;
-	padding: 1.75rem;
+	padding: 1.4rem 1.5rem;
 	border: 1px solid var(--ss-color-edge);
 	border-radius: calc(var(--ss-radius-tag) * 2);
 	box-shadow: var(--ss-shadow-utility);
@@ -49,43 +70,45 @@
 }
 
 .tierName {
-	margin: 0 0 1rem;
-	font-size: 1.5rem;
+	margin: 0 0 0.65rem;
+	font-size: 1.35rem;
 }
 
 .tierPrice {
 	margin: 0;
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 2.75rem;
+	font-size: 2.4rem;
 	line-height: 1;
 	font-weight: var(--ifm-font-weight-bold);
 	color: var(--ifm-heading-color);
 }
 
 .tierBasis {
-	margin: 0.5rem 0 0;
-	min-height: 2.6em;
-	font-size: 0.9rem;
+	margin: 0.45rem 0 0;
+	min-height: 2.4em;
+	font-size: 0.875rem;
 	color: var(--ifm-color-emphasis-700);
 }
 
 .tierAudience {
-	margin: 1rem 0;
-	padding-top: 1rem;
+	margin: 0.8rem 0;
+	padding-top: 0.8rem;
 	border-top: 1px solid var(--ss-color-rule);
+	font-size: 0.95rem;
 	font-weight: var(--ifm-font-weight-semibold);
 }
 
 .tierPoints {
-	margin: 0 0 1.5rem;
+	margin: 0 0 1.15rem;
 	padding: 0;
 	list-style: none;
+	font-size: 0.93rem;
 }
 
 .tierPoints li {
 	position: relative;
-	padding-left: 1.5rem;
-	margin-bottom: 0.4rem;
+	padding-left: 1.4rem;
+	margin-bottom: 0.35rem;
 }
 
 .tierPoints li::before {
@@ -94,32 +117,6 @@
 	left: 0;
 	color: var(--ss-color-selected);
 	font-weight: var(--ifm-font-weight-bold);
-}
-
-.tierGuides {
-	margin: 0 0 1.5rem;
-	padding-top: 1rem;
-	border-top: 1px solid var(--ss-color-rule);
-}
-
-.tierGuidesHeading {
-	margin: 0 0 0.5rem;
-	font-size: 0.85rem;
-	font-weight: var(--ifm-font-weight-semibold);
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
-}
-
-.tierGuideList {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	font-size: 0.9rem;
-}
-
-.tierGuideList li {
-	margin-bottom: 0.35rem;
 }
 
 .tierCTA {
@@ -134,20 +131,40 @@
 	text-decoration: none;
 }
 
+.calculatorSection {
+	padding-top: 2.75rem;
+	scroll-margin-top: calc(var(--ss-navbar-full-height, var(--ifm-navbar-height)) + 1.5rem);
+}
+
 .section {
-	padding-top: 5rem;
+	padding-top: 3.5rem;
+}
+
+.sectionHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem 1.5rem;
+	margin-bottom: 1.25rem;
 }
 
 .sectionTitle {
 	font-size: 1.75rem;
-	margin-bottom: 0.5rem;
+	margin-bottom: 0.4rem;
+	scroll-margin-top: calc(var(--ss-navbar-full-height, var(--ifm-navbar-height)) + 1.5rem);
 }
 
 .sectionLead {
-	max-width: 40rem;
-	font-size: 1.1rem;
-	margin-bottom: 1.5rem;
+	max-width: 44rem;
+	font-size: 1.05rem;
+	margin-bottom: 0;
 	color: var(--ifm-color-emphasis-800);
+}
+
+.sectionLink {
+	font-weight: var(--ifm-font-weight-semibold);
+	white-space: nowrap;
 }
 
 .tableWrap {
@@ -205,6 +222,40 @@
 	color: var(--ifm-color-emphasis-700);
 }
 
+.guideGrid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+	margin-top: 1rem;
+}
+
+.guideCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 1.1rem 1.25rem;
+	border: 1px solid var(--ss-color-edge);
+	background: var(--ss-color-background-raised);
+	box-shadow: var(--ss-shadow-utility);
+	color: var(--ss-color-content);
+	text-decoration: none;
+}
+
+.guideCard:hover {
+	border-color: var(--ss-color-selected);
+	text-decoration: none;
+}
+
+.guideCard strong {
+	color: var(--ss-link-color);
+	font-size: 1rem;
+}
+
+.guideCard span {
+	font-size: 0.88rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
 .terms {
 	padding-bottom: 3rem;
 }
@@ -215,14 +266,16 @@
 
 @media (max-width: 996px) {
 	.heroTitle {
-		font-size: 2.25rem;
+		font-size: 2.1rem;
 	}
 
-	.tiers {
+	.tiers,
+	.guideGrid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	.calculatorSection,
 	.section {
-		padding-top: 3.5rem;
+		padding-top: 2.5rem;
 	}
 }

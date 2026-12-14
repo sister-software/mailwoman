@@ -1,65 +1,245 @@
 ---
+hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs OpenCage
 description: Compare self-hosted Mailwoman with OpenCage Geocoding API and Geosearch on local privacy, standalone parsing, national registers, and flat-rate licensing.
 ---
 
-import "../evidence/evidence-tables.css"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
 
-# Mailwoman vs OpenCage
+<CompareHero
+	category="hosted"
+	competitorName="OpenCage"
+	title="Mailwoman vs OpenCage"
+	subtitle="OpenCage shares Mailwoman's commitment to permanent coordinate storage without lock-in, delivered as a hosted open-data API. Mailwoman moves execution inside your own Node.js app, browser tab, or VPC—eliminating third-party PII transfer, separating permissive national registers from OSM ODbL, and adding a standalone neural parser."
+	actions={[
+		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+	]}
+	stats={[
+		{ value: "0 PII", label: "Leaves your stack", detail: "Runs in your VPC, Node.js service, or browser tab" },
+		{
+			value: "Zero ODbL",
+			label: "Permissive mode option",
+			detail: "96.40% ≤ 1 km across 26 national-register countries",
+		},
+		{ value: "$250/mo", label: "Flat unlimited volume", detail: "vs. OpenCage $500/mo Medium and $1,000/mo Large" },
+		{ value: "Built-in", label: "Offline neural parser", detail: "Split, validate & deduplicate with zero API calls" },
+	]}
+/>
 
-[OpenCage](https://opencagedata.com/) provides a hosted open-data geocoding API and a frontend [Geosearch autocomplete plugin](https://opencagedata.com/geosearch) backed by OpenStreetMap and open datasets. Like Mailwoman, OpenCage rejects restrictive caching lock-in: you can store geocoded coordinates permanently and keep them even after cancelling a subscription.
+<CompareNav
+	currentSlug="opencage"
+	sections={[
+		{ id: "verdict", label: "When to choose" },
+		{ id: "matrix", label: "Side-by-side matrix" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
 
-The difference is architectural. OpenCage is a hosted HTTP service metered by daily request quotas and powered primarily by OpenStreetMap (carrying ODbL attribution requirements). Mailwoman runs directly inside your Node.js app, browser tab, or server—keeping customer addresses completely local, separating permissive national registers from optional OpenStreetMap data, and adding a standalone neural address parser.
+## Quick verdict {/* #verdict */}
 
-## Side-by-side comparison
+<VerdictSplit
+	competitorName="OpenCage"
+	mailwomanPoints={[
+		"Customer addresses cannot cross the public internet to a third-party SaaS API (healthcare, fintech, public sector).",
+		"You want strict zero-ODbL permissive national address registers or private internal CSV/SQLite BYOD layers.",
+		"You need offline browser/Node parsing, checkout validation, or warehouse deduplication without burning API calls.",
+		"Your monthly traffic passes 900K requests (where OpenCage moves to $500–$1,000+/month) or runs large recurring batch jobs.",
+	]}
+	competitorPoints={[
+		"You want a zero-infrastructure hosted open-data API with permanent storage rights and soft daily limits.",
+		"Your traffic fits comfortably inside X-Small ($50/mo, 10K/day) or Small ($125/mo, 30K/day).",
+		"Sending queries to an external SaaS API and displaying OpenStreetMap attribution fits your legal posture.",
+	]}
+/>
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman vs OpenCage comparison" tabIndex="0">
+## Side-by-side comparison {/* #matrix */}
 
-| Dimension              | Mailwoman                                                                                                               | OpenCage                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Where queries run**  | Local in Node.js, browser WebAssembly, CLI, or your own server. Zero third-party data transfer.                         | Hosted HTTP API (`api.opencagedata.com`) and domain-keyed Geosearch frontend (`oc_gs_*`).                   |
-| **Price model**        | Free under AGPL-3.0-only, or `$250/month` (`$2,400/year`) flat commercial license at any volume.                        | Free trial (`2,500` req/day), tiered monthly plans based on daily averages, or one-time bulk packages.      |
-| **Result storage**     | Permanent storage permitted under installed open data licenses (zero ODbL in permissive mode).                          | Permanent storage and caching permitted forever. Open data attribution required on public display.          |
-| **Data sources**       | Permissive national registers (US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT, TW, and more) plus optional OSM.  | Open-data aggregation centered on OpenStreetMap, Nominatim, and open gazetteers (ODbL attribution applies). |
-| **Standalone parsing** | Included. Neural sequence labeler returns component spans and normalized offsets without a geographic lookup.           | Not offered as a standalone local parser. Address components are returned from hosted geocoding responses.  |
-| **Autocomplete**       | Built-in multi-layer autocomplete (`@mailwoman/react`, `.anct` tries, places, postcodes, streets, intersections, POIs). | Geosearch JS plugin built on Algolia Autocomplete backed by OpenCage's hosted search API.                   |
-| **Custom local data**  | Ingest proprietary CSV/SQLite BYOD registers and regional overrides directly alongside open bundles.                    | Hosted dataset only. Cannot query private internal address tables.                                          |
+<ComparisonMatrix
+	competitorName="OpenCage"
+	caption="Mailwoman vs OpenCage comparison"
+	groups={[
+		{
+			title: "Cost & throughput",
+			rows: [
+				{
+					dimension: "Price model",
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "$2,400/year annual commercial license for unlimited local volume.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "$50–$1,000/mo daily plans",
+						detail:
+							"Free trial (2.5K/day), XS $50 (10K/day), S $125 (30K/day), M $500 (125K/day), L $1,000 (300K/day).",
+						tone: "neutral",
+					},
+				},
+				{
+					dimension: "Spiky batch jobs",
+					mailwoman: {
+						value: "✓ Zero extra API fees",
+						detail: "Re-geocode 5M warehouse rows on your own hardware without upgrading tiers or buying bulk packs.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "Soft limits / bulk packs",
+						detail: "Polite soft daily limits; sustained volume requires higher tiers or one-time bulk packages.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Data, privacy & storage rights",
+			rows: [
+				{
+					dimension: "Where queries run",
+					mailwoman: {
+						value: "Local (Node, browser, VPC)",
+						detail: "Zero third-party data transfer; runs air-gapped or client-side in WebAssembly.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "Hosted HTTP API",
+						detail: "Queries travel over the internet to api.opencagedata.com and Geosearch.",
+						tone: "neutral",
+					},
+				},
+				{
+					dimension: "Coordinate storage",
+					mailwoman: {
+						value: "✓ Permanent storage allowed",
+						detail: "Under installed open data licenses, with zero ODbL in permissive mode.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "✓ Permanent storage allowed",
+						detail: "Cache and store forever with open data attribution on public display.",
+						tone: "positive",
+					},
+				},
+				{
+					dimension: "Data sources & BYOD",
+					mailwoman: {
+						value: "National registers + BYOD + OSM",
+						detail: "Permissive US NAD, France BAN, AU G-NAF, NZ LINZ, JP MLIT, TW, private CSV/SQLite, optional OSM.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "OSM & open gazetteers",
+						detail: "Aggregates OSM/Nominatim and open datasets (ODbL attribution applies); no private tables.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing & autocomplete",
+			rows: [
+				{
+					dimension: "Standalone parsing",
+					mailwoman: {
+						value: "✓ Built-in, zero database",
+						detail: "Neural sequence labeler returns component spans and offsets in Node or browsers.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "✕ Remote responses only",
+						detail: "Address components come back only from hosted geocoding calls.",
+						tone: "caution",
+					},
+				},
+				{
+					dimension: "Autocomplete",
+					mailwoman: {
+						value: "Local unified multi-layer",
+						detail: "@mailwoman/react over .anct tries, places, postcodes, streets, addresses, and POIs.",
+						tone: "positive",
+					},
+					competitor: {
+						value: "Geosearch JS plugin",
+						detail: "Algolia Autocomplete frontend backed by OpenCage's hosted search API.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
 
-</div>
+## Interactive cost comparison {/* #cost */}
 
-## Why teams choose Mailwoman over OpenCage
+Compare [OpenCage's published monthly plans](https://opencagedata.com/pricing) (modeled on a 30-day month) against Mailwoman's flat commercial license:
 
-### 1. Zero PII leaves your infrastructure
+<PricingCalculator providerIDs={["opencage"]} compact />
 
-OpenCage emphasizes privacy and doesn't sell customer data, yet every forward geocode, reverse lookup, and Geosearch keystroke still crosses the public internet to an external SaaS API. For regulated industries (healthcare, fintech, insurance, public sector) or batch deduplication over customer CRMs, running Mailwoman inside your own VPC or directly in the browser eliminates third-party address transfer altogether.
+<AddressDiff
+	input="10 Downing Street, Westminster, London SW1A 2AA"
+	competitorName="OpenCage"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Downing Street" },
+		{ tag: "suburb", text: "Westminster" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "SW1A 2AA" },
+	]}
+	mailwomanOutcome="Parsed & resolved inside your stack"
+	mailwomanMeta="Parses in milliseconds with zero network call and resolves locally from read-only SQLite—with optional zero-ODbL mode and private BYOD address layers."
+	competitorOutcome="Permanent storage · Remote HTTP call"
+	competitorMeta="Permits permanent storage under open-data attribution, but transmits every query and autocomplete keystroke to OpenCage's hosted API without a standalone local parser."
+	competitorTone="neutral"
+/>
 
-### 2. Permissive national registers without mandatory ODbL
+## Why teams choose Mailwoman over OpenCage {/* #why-switch */}
 
-OpenCage's results derive heavily from OpenStreetMap. Public display therefore requires OpenStreetMap attribution, and downstream derivatives must navigate ODbL boundaries. Mailwoman ships a strict permissive mode (`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`) that excludes OpenStreetMap entirely while still reaching `96.40%` `≤ 1 km` across `26` national-register countries (`n = 9,065`)—and lets you opt into the `+OSM` SQLite overlay whenever you want it.
+<ReasonGrid
+	reasons={[
+		{
+			title: "Zero PII leaves your infrastructure",
+			body: "OpenCage does not sell customer data, yet every geocode and Geosearch keystroke still crosses the public internet to an external SaaS endpoint. Running Mailwoman inside your VPC or directly in the browser eliminates third-party address transfer altogether.",
+		},
+		{
+			title: "Permissive national registers without mandatory ODbL",
+			body: "OpenCage derives heavily from OpenStreetMap, requiring OSM attribution and ODbL care. Mailwoman ships a strict permissive mode (MAILWOMAN_REFUSE_OBLIGATIONS=share-alike) that reaches 96.40% ≤ 1 km across 26 national-register countries (n = 9,065) with zero ODbL.",
+		},
+		{
+			title: "Parse, validate, and deduplicate without API calls",
+			body: "Split raw checkout text into structured fields, validate postcode shapes before submission, or deduplicate CRM rows in a data warehouse locally in milliseconds—without spending daily API quota.",
+		},
+		{
+			title: "Flat economics for spiky batch jobs and autocomplete",
+			body: "Once sustained growth crosses 30,000 requests/day (~900K/month), OpenCage moves to $500–$1,000/month. Mailwoman runs the full planet in under 800 MiB RAM under one flat $250/month license (or free AGPL).",
+		},
+	]}
+/>
 
-### 3. Parse, validate, and deduplicate without spending API calls
-
-If your product needs to split raw checkout text into `house_number`, `street`, `unit`, `locality`, and `postcode`, catch malformed postcodes before submission, or match duplicate address records in a data warehouse, Mailwoman handles the entire parse-and-clean workflow locally in milliseconds with zero HTTP calls.
-
-### 4. Flat licensing for spiky batch jobs and high-volume autocomplete
-
-OpenCage handles short spikes politely with soft limits, but sustained growth moves you up daily-average subscription tiers or requires separate one-time bulk packages. Mailwoman runs on read-only SQLite files (`< 800 MiB` RAM for the planet) under one flat `$250/month` commercial license (or free AGPL), so re-geocoding a 5-million-row warehouse costs zero extra API fees.
-
-## When to choose each
-
-- **Choose OpenCage** when you want a zero-infrastructure hosted open-data API with permanent caching rights, clear one-time batch pricing for a small project, or a drop-in hosted Geosearch widget without managing data files.
-- **Choose Mailwoman** when customer addresses must stay inside your process or VPC, when you need standalone parsing and form validation in Node.js or the browser, when you need zero-ODbL permissive national registers, or when high batch and autocomplete volume outgrows daily-quota plans.
-
-## Compare on your own addresses
+## Test locally {/* #try-it */}
 
 OpenCage was not measured in the [December 2026 five-engine benchmark](/evidence/comparisons). Run Mailwoman locally on a representative sample of your own addresses to compare accuracy, latency, and provenance directly:
 
-```bash
-npx mailwoman geocode "10 Rue de Rivoli, 75004 Paris, France"
-```
-
-- [Try live geocoding and autocomplete on Earth](https://earth.mailwoman.post/)
-- [Review permissive data sources and licensing](/product/data-and-licensing)
-- [Compare flat licensing against metered plans](/pricing)
-- [Get started locally](/docs/start)
+<CompareCTA
+	heading="Run a local parse in seconds"
+	lead="Test structured parsing, normalization, and provenance locally with zero API key or outbound request."
+	command={`npx mailwoman parse "10 Downing Street, London SW1A 2AA"`}
+	links={[
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },
+		{ label: "32,000-query five-engine benchmark", to: "/evidence/comparisons" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

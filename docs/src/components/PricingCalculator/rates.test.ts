@@ -5,7 +5,10 @@ import { describe, expect, test } from "vitest"
 
 import { monthlyCost, oldestReading, ProviderRates, type ProviderRate } from "./rates.ts"
 
-const google = ProviderRates.find((rate) => rate.provider === "Google Maps Platform")!
+const google = ProviderRates.find((rate) => rate.id === "google-geocoding-api")!
+const geocodeEarth = ProviderRates.find((rate) => rate.id === "geocode-earth")!
+const openCage = ProviderRates.find((rate) => rate.id === "opencage")!
+const locationIQ = ProviderRates.find((rate) => rate.id === "locationiq")!
 
 describe("monthlyCost", () => {
 	test("bills nothing inside the free allowance", () => {
@@ -26,6 +29,22 @@ describe("monthlyCost", () => {
 		const flat: ProviderRate = { ...google, freePerMonth: 0, bands: [{ upTo: Infinity, perThousand: 0.5 }] }
 
 		expect(monthlyCost(flat, 2_000_000)).toBe(1000)
+	})
+
+	test("selects the lowest monthly tier that covers volume", () => {
+		expect(monthlyCost(geocodeEarth, 100_000)).toBe(100)
+		expect(monthlyCost(geocodeEarth, 400_000)).toBe(200)
+		expect(monthlyCost(geocodeEarth, 1_000_000)).toBe(500)
+		expect(monthlyCost(geocodeEarth, 2_500_000)).toBeNull()
+
+		expect(monthlyCost(openCage, 300_000)).toBe(50)
+		expect(monthlyCost(openCage, 1_000_000)).toBe(500)
+		expect(monthlyCost(openCage, 10_000_000)).toBeNull()
+
+		expect(monthlyCost(locationIQ, 150_000)).toBe(0)
+		expect(monthlyCost(locationIQ, 500_000)).toBe(100)
+		expect(monthlyCost(locationIQ, 1_000_000)).toBe(200)
+		expect(monthlyCost(locationIQ, 2_000_000)).toBeNull()
 	})
 
 	test("returns null for a quote", () => {

@@ -2,14 +2,18 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * The pricing calculator. A key-colored panel holding the controls over a plain table; the Mailwoman row is the one
- * on the selected color so the constant reads as the answer.
+ * The pricing calculator: volume presets and slider over a visual bar-assisted rate table,
+ * with a live savings strip and Mailwoman pinned in the selected color so the flat rate stands out.
  */
 
 .calculator {
 	border: 1px solid var(--ss-color-edge);
 	background: var(--ss-color-background-raised);
 	box-shadow: var(--ss-shadow-utility);
+}
+
+.calculatorCompact {
+	margin-block: 1.5rem;
 }
 
 .controls {
@@ -22,8 +26,52 @@
 	border-bottom: 1px solid var(--ss-color-edge);
 }
 
+.controlsHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.65rem 1rem;
+}
+
 .label {
 	font-weight: var(--ifm-font-weight-bold);
+}
+
+.presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.presetButton {
+	padding: 0.2rem 0.55rem;
+	border: 1px solid var(--ss-color-key-edge);
+	border-radius: var(--ss-radius-tag);
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.8rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	cursor: pointer;
+}
+
+.presetButton:hover {
+	background: var(--ss-color-key-hover);
+}
+
+.presetButtonActive {
+	background: var(--ss-color-selected);
+	border-color: var(--ss-color-selected);
+	color: var(--ss-color-white, #fff);
+}
+
+[data-theme="dark"] .presetButtonActive {
+	color: var(--mw-color-navy);
+}
+
+.presetButton:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: 2px;
 }
 
 .number {
@@ -90,6 +138,29 @@
 	outline-offset: var(--ss-spacing-1);
 }
 
+.summaryBanner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.4rem 1.5rem;
+	padding: 0.85rem 1.5rem;
+	background: var(--ss-color-background-surface);
+	border-bottom: 1px solid var(--ss-color-edge);
+}
+
+.summaryLabel {
+	font-size: 0.9rem;
+	color: var(--ifm-color-emphasis-800);
+}
+
+.summaryFigure {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 1.05rem;
+	color: var(--ss-color-selected);
+	font-variant-numeric: tabular-nums;
+}
+
 .sourceMarker {
 	margin-inline-start: var(--ss-spacing-1);
 	font-weight: var(--ss-font-weight-bold);
@@ -149,7 +220,7 @@
 	border-bottom: 1px solid var(--ss-color-rule);
 	padding: 0.75rem 1.5rem;
 	text-align: left;
-	vertical-align: top;
+	vertical-align: middle;
 	font-weight: inherit;
 }
 
@@ -177,15 +248,69 @@
 	color: inherit;
 }
 
+.providerRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.4rem 0.75rem;
+}
+
 .provider {
-	display: block;
+	display: inline-block;
 	font-weight: var(--ifm-font-weight-semibold);
+}
+
+.compareLink {
+	font-size: 0.8rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.compareLink:hover {
+	text-decoration: underline;
 }
 
 .product {
 	display: block;
+	margin-top: 0.15rem;
 	font-size: 0.85rem;
 	color: var(--ifm-color-emphasis-700);
+}
+
+.barCol {
+	width: 26%;
+	min-width: 8rem;
+}
+
+.barTrack {
+	width: 100%;
+	height: 0.55rem;
+	background: var(--ss-color-key);
+	border: 1px solid var(--ss-color-rule);
+	overflow: hidden;
+}
+
+.ours .barTrack {
+	background: color-mix(in srgb, currentColor 22%, transparent);
+	border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.barFill {
+	height: 100%;
+	background: var(--ifm-color-emphasis-600);
+	transition: width 180ms ease-out;
+}
+
+.barFillOurs {
+	height: 100%;
+	background: currentColor;
+	transition: width 180ms ease-out;
+}
+
+.quoteDash {
+	font-size: 0.8rem;
+	color: var(--ifm-color-emphasis-600);
 }
 
 .amount {
@@ -197,8 +322,37 @@
 }
 
 .price {
-	display: inline-block;
+	display: block;
 	transform-origin: right center;
+}
+
+.quoteText {
+	display: block;
+	font-size: 0.95rem;
+}
+
+.deltaTag,
+.deltaTagMuted,
+.deltaTagOurs {
+	display: block;
+	margin-top: 0.15rem;
+	font-family: var(--ifm-font-family-base);
+	font-size: 0.75rem;
+	font-weight: var(--ifm-font-weight-semibold);
+}
+
+.deltaTag {
+	color: var(--ss-color-selected);
+}
+
+.deltaTagMuted {
+	color: var(--ifm-color-emphasis-600);
+	font-weight: normal;
+}
+
+.deltaTagOurs {
+	color: inherit;
+	opacity: 0.9;
 }
 
 .pricePulse {
@@ -212,13 +366,18 @@
 	}
 
 	40% {
-		transform: scale(1.16);
+		transform: scale(1.12);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.pricePulse {
 		animation: none;
+	}
+
+	.barFill,
+	.barFillOurs {
+		transition: none;
 	}
 }
 
@@ -248,8 +407,15 @@
 	color: var(--ifm-color-emphasis-700);
 }
 
+@media (max-width: 720px) {
+	.barCol {
+		display: none;
+	}
+}
+
 @media (max-width: 600px) {
 	.controls,
+	.summaryBanner,
 	.table th,
 	.table td,
 	.sources,

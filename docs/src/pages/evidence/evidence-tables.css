@@ -15,16 +15,22 @@
 .evidence-table table {
 	display: table;
 	width: 100%;
-	min-width: 48rem;
+	min-width: 44rem;
 	margin-bottom: 0;
-	table-layout: fixed;
+	table-layout: auto;
 }
 
 .evidence-table--wide table {
-	min-width: 72rem;
+	min-width: 58rem;
 }
 
 .evidence-table th,
 .evidence-table td {
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
+	vertical-align: top;
+}
+
+.evidence-table td:not(:first-child),
+.evidence-table th:not(:first-child) {
+	font-variant-numeric: tabular-nums;
 }

@@ -5,49 +5,103 @@ title: Geocoder comparisons
 description: Compare Mailwoman with Google Maps, Geocode Earth, OpenCage, TomTom, Azure Maps, LocationIQ, Nominatim, Pelias, and Photon on pricing, result storage, deployment, and accuracy.
 ---
 
-import "../evidence/evidence-tables.css"
+import { CompareCTA, CompareHub, CompareHero, MetricBars } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
 
-# Compare Mailwoman with other geocoders
+<CompareHero
+	category="self-hosted"
+	competitorName="Overview"
+	title="Compare Mailwoman with other geocoders"
+	subtitle="Mailwoman parses free-form addresses and resolves coordinates inside your own Node.js process, browser tab, or server. Pick a provider below to compare storage rights, monthly bills, memory footprint, and full-planet accuracy."
+	actions={[
+		{ label: "Calculate API savings ↓", to: "#cost-comparison", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Full 32K benchmark →", to: "/evidence/comparisons", variant: "secondary" },
+	]}
+	stats={[
+		{ value: "$250/mo", label: "Flat commercial license", detail: "Or Free under AGPL-3.0-only at any volume" },
+		{ value: "< 800 MiB", label: "Full-planet warm RAM", detail: "95× less RAM than Pelias; 160× less than Nominatim" },
+		{ value: "95.58%", label: "Global rooftop accuracy", detail: "≤ 1 km across 10,465 queries in 31 countries" },
+		{ value: "92.50%", label: "Junk-input abstention", detail: "Stops hallucinating pins on non-address text" },
+	]}
+/>
 
-Mailwoman parses free-form addresses and resolves coordinates inside your own process, browser tab, or server. You install the npm packages, pick permissive national registers or optional OpenStreetMap SQLite bundles, and run at any volume with zero per-request fees (`Free` under AGPL-3.0-only or `$250/month` flat commercial license).
+## Choose a geocoder to compare {/* #providers */}
 
-Choose a competitor below to compare data rights, result storage, autocomplete behavior, infrastructure cost, and measured full-planet accuracy.
+Filter by deployment model or jump straight into a side-by-side guide. Each page pairs an immediate "when to choose" verdict with a structured feature matrix and either an interactive cost calculator or measured full-planet benchmark charts.
 
-## Hosted commercial APIs
+<CompareHub />
 
-Hosted geocoding APIs remove local data management, but they route every customer address through a third-party service and meter usage by request or tier. Several also restrict coordinate storage or basemap choice.
+## Self-hosted accuracy & footprint at a glance {/* #self-hosted-summary */}
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Hosted commercial geocoder comparisons" tabIndex="0">
+Every self-hosted figure below comes from the [December 2026 Option 2 global benchmark](/evidence/comparisons) (`v12.5.0`, identical bare, hintless top-1 queries). Full confidence intervals, Holm-Bonferroni p-values, and all 31 per-country breakdowns live in the [benchmark appendix](/evidence/comparisons).
 
-| Provider                                                   | Price model                                               | Result storage terms                                                           | Key difference from Mailwoman                                                                                                            |
-| ---------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [Google Geocoding & Places](/compare/google-geocoding-api) | Banded pay-as-you-go (`$5/1K` Essentials after 10K free)  | Temporary coordinate caching up to 30 days, with narrow end-user exceptions    | Mailwoman keeps addresses local, lets you store coordinates under open data licenses, and eliminates per-request fees.                   |
-| [Geocode Earth](/compare/geocode-earth)                    | Flat monthly request tiers (`$100` to `$500+/month`)      | Permanent storage permitted under open data attribution                        | Runs hosted Pelias. Mailwoman adds a local neural parser, browser/edge execution, permissive zero-ODbL mode, and higher Pelias accuracy. |
-| [OpenCage](/compare/opencage)                              | Daily-quota subscriptions and one-time plans              | Permanent storage permitted with open data attribution                         | Routes queries to a hosted API backed mainly by OSM. Mailwoman runs locally in Node.js or browsers with permissive national registers.   |
-| [TomTom](/compare/tomtom)                                  | Free quota then pay-as-you-go per 1,000 requests          | Permanent storage prohibited. Cache retention follows HTTP headers             | Mailwoman allows permanent storage under installed open licenses, runs offline, and removes QPS and per-transaction caps.                |
-| [Azure Maps](/compare/azure-maps)                          | Pay-as-you-go transactions (5K free/month)                | Latency-only caching. Persistent databases and third-party basemaps restricted | Mailwoman runs on any cloud or device, persists coordinates without lock-in, and renders on any basemap.                                 |
-| [LocationIQ](/compare/locationiq)                          | Free tier (5K/day) and daily-quota subscriptions (`$45+`) | Free tier capped at 48 hours. Paid caching tied to active subscription         | Hosted Nominatim over OSM. Mailwoman runs locally with `@mailwoman/nominatim` compatibility, zero quota caps, and a standalone parser.   |
+<MetricBars
+	competitorName="Pelias & Photon"
+	mailwomanLabel="Mailwoman (+OSM)"
+	competitorLabel="Next best self-hosted"
+	items={[
+		{
+			label: "Global rooftop accuracy (≤ 1 km)",
+			scope: "n = 10,465 rooftops across 31 countries · vs. Photon 1.3.0 (73.28%) and Pelias (70.58%)",
+			mailwomanValue: 95.58,
+			mailwomanDisplay: "95.58%",
+			competitorValue: 73.28,
+			competitorDisplay: "73.28%",
+			delta: "+22.3 pp",
+			secondaryNote:
+				"Mailwoman permissive-only (zero OpenStreetMap data): 88.81% overall, 96.40% on 26 national-register countries.",
+		},
+		{
+			label: "Messy addresses with a storefront prefix",
+			scope: "n = 1,200 paired addresses with an unknown venue added · vs. Pelias (60.67%) and Photon (26.33%)",
+			mailwomanValue: 96.33,
+			mailwomanDisplay: "96.33%",
+			competitorValue: 60.67,
+			competitorDisplay: "60.67%",
+			delta: "+35.7 pp",
+			secondaryNote: "On the 2,000-query five-engine paired subsample, planet Nominatim 5.3.0 scored 0.00% (0/80).",
+		},
+		{
+			label: "Non-address junk abstention",
+			scope: "n = 400 gibberish, names, SKUs, and notes · vs. Photon (37.25%) and Pelias (33.75%)",
+			mailwomanValue: 92.5,
+			mailwomanDisplay: "92.50%",
+			competitorValue: 37.25,
+			competitorDisplay: "37.25%",
+			delta: "+55.3 pp",
+			secondaryNote: "Mailwoman permissive-only abstained on 92.75% (371/400).",
+		},
+		{
+			label: "Full-planet warm RAM (lower is better)",
+			scope: "Measured planet runtime · Mailwoman 794.54 MiB vs. Photon 2,798 MB (Pelias: 75,330 MiB)",
+			mailwomanValue: 0.79,
+			mailwomanDisplay: "0.79 GB",
+			competitorValue: 2.8,
+			competitorDisplay: "2.80 GB",
+			delta: "3.5× less RAM",
+			maxValue: 3.0,
+			secondaryNote:
+				"Compared to full-planet Pelias (75.33 GiB), Mailwoman uses ~95× less RAM; Nominatim docs recommend 128 GB+.",
+		},
+	]}
+	footnote="Source: December 2026 Option 2 benchmark (v12.5.0). Hosted commercial APIs (Google, Azure, TomTom, OpenCage, Geocode Earth, LocationIQ) were not benchmarked directly."
+/>
 
-</div>
+## Compare monthly API costs {/* #cost-comparison */}
 
-## Self-hosted open-source engines
+Move the slider or pick a monthly lookup preset to see how flat commercial licensing compares with published hosted geocoding list rates.
 
-Self-hosted engines keep traffic inside your network, but their operational footprint, parsing accuracy on messy real-world inputs, and licensing boundaries vary dramatically.
+<PricingCalculator />
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Self-hosted open-source geocoder comparisons" tabIndex="0">
-
-| Engine                                                | Runtime and index stack                              | Measured full-planet footprint                                   | Measured Tier A1 (`≤ 1 km`) / abstention (`v12.5.0`)                                 |
-| ----------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **Mailwoman (`+OSM` / permissive)**                   | Node.js, native/WASM inference, read-only SQLite     | `794.54 MiB` / `744.27 MiB` RAM, `4.65 GB` candidate DB + layers | **95.58%** (`+OSM`), **88.81%** (permissive) / **92.50%** abstention                 |
-| [Nominatim](/compare/nominatim)                       | PostgreSQL + OSM import                              | `128 GB+` RAM, `1 TB+` disk (official full-planet sizing)        | `61.99%` on national-register subsample (`n = 563`) / `60.00%` abstention (`n = 50`) |
-| [Pelias and libpostal](/compare/pelias-and-libpostal) | 6 containers (Elasticsearch, C `libpostal`, Node.js) | `75.33 GiB` warm RAM, `437 GiB` disk (`763.7M` ES docs)          | `70.58%` (`n = 10,465`) / `33.75%` abstention (`n = 400`)                            |
-| [Photon](/compare/photon)                             | Java + OpenSearch over OSM planet                    | `2.798 GB` RAM, `89 GB` disk                                     | `73.28%` (`n = 10,465`) / `37.25%` abstention (`n = 400`)                            |
-
-</div>
-
-## Inspect the evidence or try Mailwoman directly
-
-- [Try live worldwide geocoding and autocomplete on Earth](https://earth.mailwoman.post/)
-- [Read the December 2026 32,000-query five-engine benchmark](/evidence/comparisons)
-- [Estimate monthly savings with the pricing calculator](/pricing)
-- [Parse your first address locally in five minutes](/docs/start)
+<CompareCTA
+	heading="Test Mailwoman on your own addresses in five minutes"
+	lead="Install the npm package to parse free-form addresses locally with zero API key, or try worldwide geocoding and autocomplete live in the browser."
+	command={`npx mailwoman parse "Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"`}
+	links={[
+		{ label: "Read the full 32,000-query benchmark appendix", to: "/evidence/comparisons" },
+		{ label: "Review pricing and license terms", to: "/pricing" },
+		{ label: "Inspect data sources and permissive mode", to: "/product/data-and-licensing" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

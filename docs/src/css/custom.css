@@ -25,6 +25,11 @@
 	max-inline-size: 70ch;
 }
 
+.mw-comparison-overview main article h2[id],
+.mw-comparison-overview main article section[id] {
+	scroll-margin-top: calc(var(--ss-navbar-full-height, var(--ifm-navbar-height)) + 4.5rem);
+}
+
 /* The navbar's glass sits on a pseudo-element so its blur does not limit the dropdown's backdrop. */
 .navbar.navbar {
 	background: transparent;
