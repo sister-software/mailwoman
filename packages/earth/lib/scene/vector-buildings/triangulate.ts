@@ -596,4 +596,23 @@ export function appendExtrudedPolygon(mesh: PackedBuildingMesh, input: ExtrudedP
 			roofBaseIdx + roofTris[i + 1]!
 		)
 	}
+
+	// Emit a downward-facing underside soffit for elevated skybridges and cantilevered parts.
+	if (baseM > 0) {
+		const soffitBaseIdx = mesh.vertexCount
+		const soffitRGB: readonly [number, number, number] = [wallRGB[0] * 0.78, wallRGB[1] * 0.78, wallRGB[2] * 0.78]
+
+		for (let v = 0; v < totalVerts; v++) {
+			appendPackedRoofVertex(mesh, coords[v * 2]!, coords[v * 2 + 1]!, baseM, soffitRGB, groupID, -1)
+		}
+
+		for (let i = 0; i < roofTris.length; i += 3) {
+			appendPackedTriangle(
+				mesh,
+				soffitBaseIdx + roofTris[i]!,
+				soffitBaseIdx + roofTris[i + 1]!,
+				soffitBaseIdx + roofTris[i + 2]!
+			)
+		}
+	}
 }

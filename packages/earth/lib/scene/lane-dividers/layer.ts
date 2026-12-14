@@ -1,0 +1,635 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Custom WebGL2 layer rendering road lane dividers as fixed world-meter ribbons.
+ *
+ * Replaces MapLibre's zoom-crossfaded `line-dasharray` lane dividers with analytical
+ * `fwidth`-antialiased dashes and solid double-yellow centerlines locked to ground meters.
+ */
+
+import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
+import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
+import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
+import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
+import type {
+	CustomLayerInterface,
+	CustomRenderMethodInput,
+	DataDrivenPropertyValueSpecification,
+	Map as MapLibreMap,
+	MapSourceDataEvent,
+} from "maplibre-gl"
+
+import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
+import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
+import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
+import {
+	appendLaneDividerRibbons,
+	LANE_DIVIDER_TILE_EXTENT,
+	LANE_DIVIDER_VERTEX_FLOATS,
+	laneDividerSpecs,
+} from "./geometry.ts"
+
+/**
+ * Layer ID of the surface WebGL2 lane divider pass.
+ */
+export const VECTOR_LANE_DIVIDERS_LAYER_ID = "vector-lane-dividers"
+
+/**
+ * Style layer IDs superseded by the surface WebGL2 lane divider pass.
+ */
+export const STYLE_LANE_DIVIDER_CENTER_ID = `${MailwomanBaseTileSetID}/lane-dividers-center`
+
+const STYLE_LANE_DIVIDER_BASES = [
+	`${MailwomanBaseTileSetID}/lane-dividers-center`,
+	`${MailwomanBaseTileSetID}/lane-dividers-left`,
+	`${MailwomanBaseTileSetID}/lane-dividers-right`,
+] as const
+
+const LANE_DIVIDER_TILE_ZOOM = 15
+const LANE_DIVIDER_MAX_OPACITY = 0.92
+const LANE_DIVIDER_GPU_BUDGET_BYTES = 12 * 1024 * 1024
+const DEDUPE_COORD_SCALE = 1e6
+const VERTEX_STRIDE = LANE_DIVIDER_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
+
+const LANE_UNIFORMS = [...PROJECTION_UNIFORMS, "u_opacity"] as const
+const LANE_ATTRIBUTES = ["a_pos", "a_uv", "a_style"] as const
+
+const LANE_VERTEX_SHADER = `
+in vec2 a_pos;
+in vec2 a_uv;
+in vec4 a_style;
+
+out vec2 v_uv;
+out vec4 v_style;
+
+void main() {
+	gl_Position = projectTileFor3D(a_pos, 0.0);
+	v_uv = a_uv;
+	v_style = a_style;
+}
+`
+
+const LANE_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+uniform float u_opacity;
+
+in vec2 v_uv;
+in vec4 v_style;
+out vec4 fragColor;
+
+void main() {
+	float fwY = max(fwidth(v_uv.y), 0.0005);
+	float edgeY = smoothstep(1.0 + fwY, 1.0 - fwY, abs(v_uv.y));
+	float dashAlpha = 1.0;
+	if (v_style.w > 0.5) {
+		float cycle = v_style.w;
+		float dashLen = 3.0;
+		float phase = mod(v_uv.x, cycle);
+		float fwX = max(fwidth(v_uv.x), 0.01);
+		float startEdge = smoothstep(-fwX, fwX, phase) + smoothstep(cycle - fwX, cycle + fwX, phase);
+		float endEdge = 1.0 - smoothstep(dashLen - fwX, dashLen + fwX, phase);
+		dashAlpha = clamp(min(startEdge, endEdge), 0.0, 1.0);
+	}
+	float alpha = u_opacity * edgeY * dashAlpha;
+	if (alpha <= 0.004) discard;
+	fragColor = vec4(v_style.rgb * alpha, alpha);
+}
+`
+
+interface ResidentLaneTile {
+	key: number
+	x: number
+	y: number
+	vbo: WebGLBuffer
+	ibo: WebGLBuffer
+	vao: WebGLVertexArrayObject
+	indexCount: number
+	bytes: number
+	lastDrawn: number
+}
+
+interface StagedLaneTile {
+	seen: Set<string>
+	vertices: number[]
+	indices: number[]
+}
+
+function tileKey(x: number, y: number): number {
+	return x * 65_536 + y
+}
+
+function linkLaneDividerProgram(gl: WebGL2RenderingContext, vertexPrelude: string, define: string): SceneProgram {
+	const prelude = `#version 300 es\n${vertexPrelude}\n${define}\n`
+
+	return linkSceneProgram(gl, {
+		label: "lane-dividers",
+		vertex: prelude + LANE_VERTEX_SHADER,
+		fragment: LANE_FRAGMENT_SHADER,
+		uniformNames: LANE_UNIFORMS,
+		attributeNames: LANE_ATTRIBUTES,
+	})
+}
+
+function canonicalRoadKey(first: readonly number[], last: readonly number[], lanes: number): string {
+	const a = `${Math.round(first[0]! * DEDUPE_COORD_SCALE)},${Math.round(first[1]! * DEDUPE_COORD_SCALE)}`
+	const b = `${Math.round(last[0]! * DEDUPE_COORD_SCALE)},${Math.round(last[1]! * DEDUPE_COORD_SCALE)}`
+
+	return a <= b ? `${a}:${b}:${lanes}` : `${b}:${a}:${lanes}`
+}
+
+/**
+ * Custom WebGL2 MapLibre layer rendering world-meter solid and dashed lane dividers.
+ */
+export class LaneDividersLayer implements CustomLayerInterface {
+	readonly id: string
+	readonly type = "custom" as const
+	readonly renderingMode = "3d" as const
+
+	readonly #pass: "surface" | "bridge"
+	readonly #mutedLayerIDs: readonly string[]
+	#map: MapLibreMap | null = null
+	#gl: WebGL2RenderingContext | null = null
+	#program: SceneProgram | null = null
+	#variant = ""
+	#tiles = new Map<number, ResidentLaneTile>()
+	#emptyAtRev = new Map<number, number>()
+	#sourceRevision = 0
+	#settledRevision = -1
+	#savedOpacities = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
+	#syncFrame = 0
+	#frame = 0
+	#gpuBytes = 0
+	#mainMatrix = new Float32Array(16)
+	#fallbackMatrix = new Float32Array(16)
+
+	constructor(pass: "surface" | "bridge" = "surface") {
+		this.#pass = pass
+		this.id = pass === "bridge" ? `${VECTOR_LANE_DIVIDERS_LAYER_ID}--bridge` : VECTOR_LANE_DIVIDERS_LAYER_ID
+		this.#mutedLayerIDs = STYLE_LANE_DIVIDER_BASES.map((baseID) => (pass === "bridge" ? `${baseID}--bridge` : baseID))
+	}
+
+	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
+		if (!(gl instanceof WebGL2RenderingContext)) return
+
+		this.#map = map
+		this.#gl = gl
+		map.on("sourcedata", this.#onSourceData)
+		map.on("styledata", this.#onStyleData)
+		map.on("moveend", this.#onMoveEnd)
+		map.on("idle", this.#onIdle)
+
+		if (map.getStyle()?.layers?.length) {
+			this.#muteStyleLayers(map)
+			this.#scheduleSync()
+		}
+	}
+
+	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
+		map.off("sourcedata", this.#onSourceData)
+		map.off("styledata", this.#onStyleData)
+		map.off("moveend", this.#onMoveEnd)
+		map.off("idle", this.#onIdle)
+
+		if (this.#syncFrame) {
+			cancelAnimationFrame(this.#syncFrame)
+			this.#syncFrame = 0
+		}
+
+		if (map.isStyleLoaded()) {
+			for (const [layerID, opacity] of this.#savedOpacities) {
+				if (map.getLayer(layerID)) {
+					map.setPaintProperty(layerID, "line-opacity", opacity ?? 1)
+				}
+			}
+		}
+
+		this.#savedOpacities.clear()
+
+		if (gl instanceof WebGL2RenderingContext) {
+			this.#clearTiles(gl)
+
+			if (this.#program) {
+				gl.deleteProgram(this.#program.program)
+				this.#program = null
+			}
+		}
+
+		this.#map = null
+		this.#gl = null
+	}
+
+	#createTileVAO(
+		gl: WebGL2RenderingContext,
+		program: SceneProgram,
+		vbo: WebGLBuffer,
+		ibo: WebGLBuffer
+	): WebGLVertexArrayObject {
+		const vao = gl.createVertexArray()!
+		gl.bindVertexArray(vao)
+		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+
+		const pos = program.attributes.get("a_pos") ?? -1
+		const uv = program.attributes.get("a_uv") ?? -1
+		const style = program.attributes.get("a_style") ?? -1
+
+		if (pos >= 0) {
+			gl.enableVertexAttribArray(pos)
+			gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, VERTEX_STRIDE, 0)
+		}
+
+		if (uv >= 0) {
+			gl.enableVertexAttribArray(uv)
+			gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, VERTEX_STRIDE, 8)
+		}
+
+		if (style >= 0) {
+			gl.enableVertexAttribArray(style)
+			gl.vertexAttribPointer(style, 4, gl.FLOAT, false, VERTEX_STRIDE, 16)
+		}
+
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
+		gl.bindVertexArray(null)
+
+		return vao
+	}
+
+	#ensureProgram(gl: WebGL2RenderingContext, shaderData: CustomRenderMethodInput["shaderData"]): void {
+		if (this.#variant === shaderData.variantName && this.#program) return
+
+		if (this.#program) {
+			gl.deleteProgram(this.#program.program)
+		}
+
+		const program = linkLaneDividerProgram(gl, shaderData.vertexShaderPrelude, shaderData.define)
+		this.#program = program
+		this.#variant = shaderData.variantName
+
+		for (const tile of this.#tiles.values()) {
+			gl.deleteVertexArray(tile.vao)
+			tile.vao = this.#createTileVAO(gl, program, tile.vbo, tile.ibo)
+		}
+	}
+
+	#muteStyleLayers(map: MapLibreMap): void {
+		for (const layerID of this.#mutedLayerIDs) {
+			if (!map.getLayer(layerID)) continue
+
+			const current = map.getPaintProperty(layerID, "line-opacity") as
+				| DataDrivenPropertyValueSpecification<number>
+				| undefined
+
+			if (current === 0) continue
+
+			if (!this.#savedOpacities.has(layerID)) {
+				this.#savedOpacities.set(layerID, current)
+			}
+
+			map.setPaintProperty(layerID, "line-opacity", 0)
+		}
+	}
+
+	#visibleTiles(): Array<[number, number, number]> {
+		const map = this.#map
+
+		if (!map || map.getZoom() < ASPHALT_START_ZOOM) return []
+
+		const seen = new Set<string>()
+		const tiles: Array<[number, number, number]> = []
+
+		for (const id of map.coveringTiles({
+			tileSize: 256,
+			minzoom: LANE_DIVIDER_TILE_ZOOM,
+			maxzoom: LANE_DIVIDER_TILE_ZOOM,
+		})) {
+			const { x, y, z } = id.canonical
+
+			if (z !== LANE_DIVIDER_TILE_ZOOM) continue
+			const key = `${x}/${y}/${id.wrap}`
+
+			if (seen.has(key)) continue
+			seen.add(key)
+			tiles.push([x, y, id.wrap])
+		}
+
+		return tiles
+	}
+
+	#roadsSource(map: MapLibreMap): string | null {
+		if (map.getSource(MailwomanStreetsTileSetID)) return MailwomanStreetsTileSetID
+
+		if (map.getSource(MailwomanBaseTileSetID)) return MailwomanBaseTileSetID
+
+		return null
+	}
+
+	#onSourceData = (event: MapSourceDataEvent): void => {
+		if (event.sourceId !== MailwomanStreetsTileSetID && event.sourceId !== MailwomanBaseTileSetID) return
+
+		if (event.isSourceLoaded || event.tile != null) {
+			this.#sourceRevision++
+			this.#scheduleSync()
+		}
+	}
+
+	#onStyleData = (): void => {
+		if (this.#map) {
+			this.#muteStyleLayers(this.#map)
+		}
+	}
+
+	#onMoveEnd = (): void => {
+		this.#scheduleSync()
+	}
+
+	#onIdle = (): void => {
+		if (this.#settledRevision !== this.#sourceRevision) {
+			this.#sourceRevision++
+			this.#settledRevision = this.#sourceRevision
+			this.#scheduleSync()
+		}
+	}
+
+	#scheduleSync(): void {
+		if (this.#syncFrame) return
+
+		this.#syncFrame = requestAnimationFrame(() => {
+			this.#syncFrame = 0
+			this.#syncMissingTiles()
+		})
+	}
+
+	#syncMissingTiles(): void {
+		const map = this.#map
+		const gl = this.#gl
+
+		if (!map || !gl || !map.getLayer(this.id)) return
+
+		this.#muteStyleLayers(map)
+
+		try {
+			if (map.getLayoutProperty(this.id, "visibility") === "none") return
+		} catch {
+			// Continue when layer layout lookup is unavailable during teardown.
+		}
+
+		const roadsSource = this.#roadsSource(map)
+
+		if (map.getZoom() < ASPHALT_START_ZOOM || !roadsSource) return
+
+		const rev = this.#sourceRevision
+		const visible = this.#visibleTiles()
+		const missing = new Map<number, [number, number]>()
+
+		for (const [x, y] of visible) {
+			const key = tileKey(x, y)
+
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
+				missing.set(key, [x, y])
+			}
+		}
+
+		if (!missing.size) return
+
+		const staged = this.#stageMissing(map, roadsSource, missing)
+		let uploaded = false
+
+		for (const [key, [tx, ty]] of missing) {
+			const bucket = staged.get(key)
+
+			if (!bucket || !bucket.indices.length) {
+				this.#emptyAtRev.set(key, rev)
+
+				continue
+			}
+
+			this.#emptyAtRev.delete(key)
+			this.#uploadTile(gl, key, tx, ty, bucket)
+			uploaded = true
+		}
+
+		if (uploaded) {
+			map.triggerRepaint()
+		}
+	}
+
+	#stageMissing(
+		map: MapLibreMap,
+		roadsSource: string,
+		missing: ReadonlyMap<number, readonly [number, number]>
+	): Map<number, StagedLaneTile> {
+		const wantBridge = this.#pass === "bridge"
+		const scale = 2 ** LANE_DIVIDER_TILE_ZOOM
+
+		const features = map.querySourceFeatures(roadsSource, {
+			sourceLayer: "roads",
+			filter: [
+				"all",
+				["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
+				[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
+				["!", ["has", "is_tunnel"]],
+				wantBridge ? ["has", "is_bridge"] : ["!", ["has", "is_bridge"]],
+			],
+		})
+
+		const staged = new Map<number, StagedLaneTile>()
+
+		for (const feature of features) {
+			const lanes = Number(feature.properties["lanes"])
+			const kind = String(feature.properties["kind"] ?? "")
+			const oneway = feature.properties["oneway"]
+			const isOneway = oneway === "yes" || oneway === "-1" || oneway === true
+			const specs = laneDividerSpecs(lanes, isOneway, kind)
+
+			if (!specs.length) continue
+
+			const lines = linearPolylines(feature.geometry)
+
+			if (!lines) continue
+
+			for (const line of lines) {
+				if (line.length < 2) continue
+
+				const first = line[0]!
+				const last = line.at(-1)!
+				const [mx, my] = mercatorWorld((first[0]! + last[0]!) * 0.5, (first[1]! + last[1]!) * 0.5)
+				const tx = Math.floor(mx * scale)
+				const ty = Math.floor(my * scale)
+				const key = tileKey(tx, ty)
+
+				if (!missing.has(key)) continue
+
+				let bucket = staged.get(key)
+
+				if (!bucket) {
+					bucket = { seen: new Set<string>(), vertices: [], indices: [] }
+					staged.set(key, bucket)
+				}
+
+				const segKey = canonicalRoadKey(first, last, lanes)
+
+				if (bucket.seen.has(segKey)) continue
+				bucket.seen.add(segKey)
+
+				const tilePoints: Array<readonly [number, number]> = []
+
+				for (const coord of line) {
+					const [pmx, pmy] = mercatorWorld(coord[0]!, coord[1]!)
+
+					tilePoints.push([
+						(pmx * scale - tx) * LANE_DIVIDER_TILE_EXTENT,
+						(pmy * scale - ty) * LANE_DIVIDER_TILE_EXTENT,
+					])
+				}
+
+				const unitMeters = tileUnitMeters(LANE_DIVIDER_TILE_ZOOM, ty, LANE_DIVIDER_TILE_EXTENT)
+				appendLaneDividerRibbons(tilePoints, unitMeters, specs, bucket.vertices, bucket.indices)
+			}
+		}
+
+		return staged
+	}
+
+	#uploadTile(gl: WebGL2RenderingContext, key: number, x: number, y: number, bucket: StagedLaneTile): void {
+		const vertices = new Float32Array(bucket.vertices)
+		const indices = new Uint32Array(bucket.indices)
+
+		const vbo = gl.createBuffer()!
+		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+		gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
+
+		const ibo = gl.createBuffer()!
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW)
+
+		const vao = this.#program ? this.#createTileVAO(gl, this.#program, vbo, ibo) : gl.createVertexArray()!
+		const bytes = vertices.byteLength + indices.byteLength
+
+		this.#tiles.set(key, {
+			key,
+			x,
+			y,
+			vbo,
+			ibo,
+			vao,
+			indexCount: indices.length,
+			bytes,
+			lastDrawn: this.#frame,
+		})
+
+		this.#gpuBytes += bytes
+	}
+
+	#releaseTile(gl: WebGL2RenderingContext, tile: ResidentLaneTile): void {
+		gl.deleteVertexArray(tile.vao)
+		gl.deleteBuffer(tile.vbo)
+		gl.deleteBuffer(tile.ibo)
+		this.#gpuBytes -= tile.bytes
+	}
+
+	#clearTiles(gl: WebGL2RenderingContext): void {
+		for (const tile of this.#tiles.values()) {
+			this.#releaseTile(gl, tile)
+		}
+
+		this.#tiles.clear()
+		this.#gpuBytes = 0
+	}
+
+	#evict(gl: WebGL2RenderingContext): void {
+		if (this.#gpuBytes <= LANE_DIVIDER_GPU_BUDGET_BYTES) return
+
+		const candidates = [...this.#tiles.values()]
+			.filter((tile) => tile.lastDrawn !== this.#frame)
+			.toSorted((a, b) => a.lastDrawn - b.lastDrawn)
+
+		for (const tile of candidates) {
+			if (this.#gpuBytes <= LANE_DIVIDER_GPU_BUDGET_BYTES) break
+			this.#releaseTile(gl, tile)
+			this.#tiles.delete(tile.key)
+		}
+	}
+
+	render(gl: WebGL2RenderingContext | WebGLRenderingContext, args: CustomRenderMethodInput): void {
+		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
+
+		const zoom = this.#map.getZoom()
+		const opacity = zoomFadeOpacity(zoom, ASPHALT_START_ZOOM, ASPHALT_END_ZOOM) * LANE_DIVIDER_MAX_OPACITY
+
+		if (zoom < ASPHALT_START_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+
+		if (this.#map.isStyleLoaded()) {
+			this.#muteStyleLayers(this.#map)
+		}
+
+		this.#frame++
+		const hadProgram = this.#program !== null
+		this.#ensureProgram(gl, args.shaderData)
+		const program = this.#program!
+
+		if (!hadProgram && this.#tiles.size) {
+			for (const tile of this.#tiles.values()) {
+				gl.deleteVertexArray(tile.vao)
+				tile.vao = this.#createTileVAO(gl, program, tile.vbo, tile.ibo)
+			}
+		}
+
+		const visible = this.#visibleTiles()
+
+		if (!visible.length) return
+
+		const rev = this.#sourceRevision
+
+		for (const [x, y] of visible) {
+			const key = tileKey(x, y)
+
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
+				this.#scheduleSync()
+
+				break
+			}
+		}
+
+		gl.useProgram(program.program)
+		gl.disable(gl.DEPTH_TEST)
+		gl.depthMask(false)
+		gl.disable(gl.CULL_FACE)
+		gl.enable(gl.BLEND)
+		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+
+		const uniform = (name: string) => program.uniforms.get(name) ?? null
+		gl.uniform1f(uniform("u_opacity"), opacity)
+
+		for (const [x, y, wrap] of visible) {
+			const tile = this.#tiles.get(tileKey(x, y))
+
+			if (!tile) continue
+
+			tile.lastDrawn = this.#frame
+
+			const data = args.getProjectionData({
+				tileID: { wrap, canonical: { x, y, z: LANE_DIVIDER_TILE_ZOOM } },
+				applyGlobeMatrix: true,
+			})
+
+			if (isTileBehindGlobeHorizon(x, y, LANE_DIVIDER_TILE_ZOOM, data.clippingPlane, data.projectionTransition)) {
+				continue
+			}
+
+			this.#mainMatrix.set(data.mainMatrix)
+			this.#fallbackMatrix.set(data.fallbackMatrix)
+			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
+			gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
+			gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
+			gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
+			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, this.#fallbackMatrix)
+
+			gl.bindVertexArray(tile.vao)
+			gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0)
+		}
+
+		gl.bindVertexArray(null)
+		this.#evict(gl)
+	}
+}

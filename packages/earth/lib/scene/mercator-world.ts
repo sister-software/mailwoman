@@ -89,14 +89,13 @@ export function isTileBehindGlobeHorizon(
  * and trees occlude pavement markings while POI icons and place labels still draw above them.
  */
 export function findFirstSymbolLayer(map: MapLibreMap): string | undefined {
-	return map
-		.getStyle()
-		.layers.find(
-			(styleLayer) =>
-				styleLayer.type === "symbol" &&
-				!PAVEMENT_SYMBOL_LAYER_IDS.has(styleLayer.id) &&
-				!styleLayer.id.endsWith("oneway-arrows")
-		)?.id
+	return map.getStyle().layers.find((styleLayer) => {
+		if (styleLayer.type !== "symbol") return false
+
+		const normalizedID = styleLayer.id.replace(/--bridge$/, "")
+
+		return !PAVEMENT_SYMBOL_LAYER_IDS.has(normalizedID) && !normalizedID.endsWith("oneway-arrows")
+	})?.id
 }
 
 /**

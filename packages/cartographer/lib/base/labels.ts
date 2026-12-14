@@ -8,13 +8,11 @@
 
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { legacyFilterToExpression } from "#base/road-width"
+import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM, legacyFilterToExpression } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
-import { MAP_FONT_MEDIUM } from "#styles/fonts"
+import { MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
-const ASPHALT_START_ZOOM = 16.5
-const ASPHALT_LABEL_UPPERCASE_ZOOM = 17
 const STREET_FURNITURE_MIN_ZOOM = 19.5
 
 const MICRO_STREET_FURNITURE_KINDS = [
@@ -37,6 +35,9 @@ const LANDMARK_POI_KINDS = [
 	"station",
 	"ferry_terminal",
 	"park",
+	"national_park",
+	"nature_reserve",
+	"protected_area",
 	"garden",
 	"beach",
 	"forest",
@@ -94,12 +95,12 @@ export const OneWayArrowLayer: LayerSpecification = {
 	type: "symbol",
 	source: MailwomanBaseTileSetID,
 	"source-layer": "roads",
-	minzoom: 16,
-	filter: ["all", ["==", ["get", "oneway"], "yes"], ["!=", ["get", "kind"], "path"]],
+	minzoom: ASPHALT_START_ZOOM,
+	filter: ["all", ["in", ["get", "oneway"], ["literal", ["yes", "-1"]]], ["!=", ["get", "kind"], "path"]],
 	layout: {
 		"symbol-placement": "line",
 		"symbol-spacing": 110,
-		"text-field": "→",
+		"text-field": ["case", ["==", ["get", "oneway"], "-1"], "←", "→"],
 		"text-font": [MAP_FONT_MEDIUM],
 		"text-size": ["interpolate", ["linear"], ["zoom"], 16, 13, 18, 16, 20, 18],
 		"text-keep-upright": false,
@@ -110,18 +111,18 @@ export const OneWayArrowLayer: LayerSpecification = {
 			"interpolate",
 			["linear"],
 			["zoom"],
-			16.65,
+			ASPHALT_START_ZOOM,
 			GuideMapPalette.oneway,
-			16.82,
+			ASPHALT_END_ZOOM,
 			GuideMapPalette.asphaltOneway,
 		],
 		"text-halo-color": [
 			"interpolate",
 			["linear"],
 			["zoom"],
-			16.65,
+			ASPHALT_START_ZOOM,
 			"rgba(255, 255, 255, 0.85)",
-			16.82,
+			ASPHALT_END_ZOOM,
 			"rgba(32, 38, 44, 0.72)",
 		],
 		"text-halo-width": 1,
@@ -142,6 +143,12 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 					["get", "kind"],
 					"station",
 					"train_station",
+					"national_park",
+					"park",
+					"nature_reserve",
+					"park",
+					"protected_area",
+					"park",
 					"gallery",
 					"museum",
 					"arts_centre",
@@ -178,7 +185,25 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 
 		const landmarkTextColor: ExpressionSpecification = [
 			"case",
-			["in", ["get", "kind"], ["literal", ["beach", "forest", "marina", "park", "peak", "zoo", "garden"]]],
+			[
+				"in",
+				["get", "kind"],
+				[
+					"literal",
+					[
+						"beach",
+						"forest",
+						"marina",
+						"park",
+						"national_park",
+						"nature_reserve",
+						"protected_area",
+						"peak",
+						"zoo",
+						"garden",
+					],
+				],
+			],
 			"#2f5c20",
 			["in", ["get", "kind"], ["literal", ["aerodrome", "station", "ferry_terminal"]]],
 			GuideMapPalette.stationName,
@@ -250,7 +275,7 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 					"icon-padding": 6,
 					"text-padding": 4,
 					"text-font": [MAP_FONT_MEDIUM],
-					"text-size": ["interpolate", ["linear"], ["zoom"], 14, 11.5, 17, 13, 19, 15],
+					"text-size": ["interpolate", ["linear"], ["zoom"], 9, 11.5, 12, 12.5, 15, 13.5, 19, 15],
 					"symbol-sort-key": sortKey,
 				},
 				paint: {
@@ -268,12 +293,37 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 	if (layer.id === "water_label_ocean" && layer.type === "symbol") {
 		return {
 			...layer,
+			layout: {
+				...layer.layout,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 2, 12, 6, 14.5, 10, 17],
+				"text-letter-spacing": 0.16,
+			},
 			paint: {
 				...layer.paint,
 				"text-color": "#f4fbff",
 				"text-halo-color": "rgba(14, 58, 112, 0.78)",
 				"text-halo-width": 1.5,
 				"text-halo-blur": 0.5,
+			},
+		}
+	}
+
+	if (layer.id === "earth_label_islands" && layer.type === "symbol") {
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 5, 11, 8, 14, 10, 17, 13, 15],
+				"text-letter-spacing": 0.14,
+				"text-transform": "uppercase",
+			},
+			paint: {
+				...layer.paint,
+				"text-color": "#3d463e",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 2.2,
+				"text-halo-blur": 0.35,
 			},
 		}
 	}
@@ -318,13 +368,29 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 				...layer.layout,
 				"text-font": [MAP_FONT_MEDIUM],
 				"text-size": streetTextSize,
-				"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 17.2, 0.12],
-				"text-transform": ["step", ["zoom"], "none", ASPHALT_LABEL_UPPERCASE_ZOOM, "uppercase"],
+				"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
+				"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
 			},
 			paint: {
 				...layer.paint,
-				"text-color": ["interpolate", ["linear"], ["zoom"], 16.65, baseTextColor, 16.82, pavementColor],
-				"text-halo-color": ["interpolate", ["linear"], ["zoom"], 16.65, baseHaloColor, 16.82, pavementHalo],
+				"text-color": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					ASPHALT_START_ZOOM,
+					baseTextColor,
+					ASPHALT_END_ZOOM,
+					pavementColor,
+				],
+				"text-halo-color": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					ASPHALT_START_ZOOM,
+					baseHaloColor,
+					ASPHALT_END_ZOOM,
+					pavementHalo,
+				],
 				"text-halo-width": 1.85,
 				"text-halo-blur": 0.25,
 			},
@@ -343,6 +409,38 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 				...layer.paint,
 				"text-halo-color": "#ffffff",
 				"text-halo-width": 1.5,
+				"text-halo-blur": 0.25,
+			},
+		}
+	}
+
+	if (layer.id === "places_locality" && layer.type === "symbol") {
+		const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
+
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-font": ["case", [">=", popRank, 7], ["literal", [MAP_FONT_MEDIUM]], ["literal", [MAP_FONT_REGULAR]]],
+				"text-size": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					4,
+					["step", popRank, 10, 12, 13, 13, 15],
+					8,
+					["step", popRank, 11, 6, 12.5, 7, 14, 10, 16.5, 12, 18.5],
+					10,
+					["step", popRank, 11.5, 6, 13.5, 7, 15.5, 9, 18, 11, 20.5],
+					14,
+					["step", popRank, 12.5, 6, 14.5, 7, 17, 9, 20, 11, 22],
+				],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": ["step", popRank, "#474c50", 6, "#2d3236", 7, "#1f2326"],
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.2,
 				"text-halo-blur": 0.25,
 			},
 		}

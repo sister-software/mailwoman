@@ -36,6 +36,16 @@ const WORLD_PIXELS_AT_ZOOM_0 = 512
 const MAX_WIDTH_ZOOM = 24
 
 /**
+ * Zoom at which guide-map road fills begin shifting into paved asphalt slate.
+ */
+export const ASPHALT_START_ZOOM = 15.75
+
+/**
+ * Zoom at which roads, sidewalks, lane markings, crosswalks, and labels finish shifting.
+ */
+export const ASPHALT_END_ZOOM = 16
+
+/**
  * Zoom at which vector tiles include per-road `width` and `lanes` tags
  * and width-bucket layer splits activate.
  *

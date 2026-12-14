@@ -9,6 +9,7 @@
  *   source active, so stripe counts stay invariant across every fractional zoom level.
  */
 
+import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
@@ -38,12 +39,12 @@ export const STYLE_CROSSWALKS_LAYER_ID = `${MailwomanBaseTileSetID}/crosswalks`
 /**
  * Map zoom at which crosswalk bars begin fading in alongside the asphalt transition.
  */
-const CROSSWALK_MIN_ZOOM = 16.5
+const CROSSWALK_MIN_ZOOM = ASPHALT_START_ZOOM
 
 /**
  * Map zoom at which crosswalk bars reach full opacity.
  */
-const CROSSWALK_FADE_END_ZOOM = 17
+const CROSSWALK_FADE_END_ZOOM = ASPHALT_END_ZOOM
 
 /**
  * Maximum opacity of the white zebra crosswalk paint.
@@ -164,7 +165,7 @@ function canonicalSegmentKey(first: readonly number[], last: readonly number[]):
  * Custom WebGL2 MapLibre layer that draws pedestrian crosswalks as fixed world-meter zebra bars.
  */
 export class CrosswalksLayer implements CustomLayerInterface {
-	readonly id = VECTOR_CROSSWALKS_LAYER_ID
+	readonly id: string
 	readonly type = "custom" as const
 	readonly renderingMode = "3d" as const
 
@@ -177,6 +178,8 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		opacity: 0,
 	}
 
+	readonly #pass: "surface" | "bridge"
+	readonly #styleLayerID: string
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
 	#program: CrosswalkProgram | null = null
@@ -192,12 +195,21 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
 
+	constructor(pass: "surface" | "bridge" = "surface") {
+		this.#pass = pass
+		this.id = pass === "bridge" ? `${VECTOR_CROSSWALKS_LAYER_ID}--bridge` : VECTOR_CROSSWALKS_LAYER_ID
+		this.#styleLayerID = pass === "bridge" ? `${STYLE_CROSSWALKS_LAYER_ID}--bridge` : STYLE_CROSSWALKS_LAYER_ID
+	}
+
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
 		if (!(gl instanceof WebGL2RenderingContext)) return
 
 		this.#map = map
 		this.#gl = gl
-		globalThis.__mailwomanCrosswalks = this.stats
+
+		if (this.#pass === "surface") {
+			globalThis.__mailwomanCrosswalks = this.stats
+		}
 
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
@@ -221,8 +233,8 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 		}
 
-		if (this.#styleMuted && map.isStyleLoaded() && map.getLayer(STYLE_CROSSWALKS_LAYER_ID)) {
-			map.setPaintProperty(STYLE_CROSSWALKS_LAYER_ID, "line-opacity", this.#savedStyleOpacity ?? 1)
+		if (this.#styleMuted && map.isStyleLoaded() && map.getLayer(this.#styleLayerID)) {
+			map.setPaintProperty(this.#styleLayerID, "line-opacity", this.#savedStyleOpacity ?? 1)
 		}
 
 		this.#styleMuted = false
@@ -292,9 +304,9 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	}
 
 	#muteStyleCrosswalks(map: MapLibreMap): void {
-		if (!map.getLayer(STYLE_CROSSWALKS_LAYER_ID)) return
+		if (!map.getLayer(this.#styleLayerID)) return
 
-		const current = map.getPaintProperty(STYLE_CROSSWALKS_LAYER_ID, "line-opacity") as
+		const current = map.getPaintProperty(this.#styleLayerID, "line-opacity") as
 			| DataDrivenPropertyValueSpecification<number>
 			| undefined
 
@@ -305,7 +317,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			}
 
 			// Zero opacity skips MapLibre's dashed line rendering while keeping the `roads` tile source active.
-			map.setPaintProperty(STYLE_CROSSWALKS_LAYER_ID, "line-opacity", 0)
+			map.setPaintProperty(this.#styleLayerID, "line-opacity", 0)
 		}
 	}
 
@@ -431,8 +443,12 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		// intersections, so collect individual polylines and deduplicate by geometry per tile.
 		const allLines: Array<ReadonlyArray<readonly number[]>> = []
 
+		const wantBridge = this.#pass === "bridge"
+
 		for (const feature of features) {
 			if (feature.properties["is_tunnel"]) continue
+
+			if (Boolean(feature.properties["is_bridge"]) !== wantBridge) continue
 
 			const lines = linearPolylines(feature.geometry)
 
