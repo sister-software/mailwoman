@@ -13,6 +13,7 @@ import {
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
+	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
@@ -124,7 +125,9 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 	return useMemo<MapCanvasStyle | null>(() => {
 		if (sources === null) return null
 
-		const { baseURL, baseLayers, overlay, postcodes, streets, buildings, districts, nature, trees } = sources
+		const { baseURL, baseLayers, overlay, postcodes, streets, buildings, districts, nature, trees, landTexture } =
+			sources
+
 		const commercialURL = buildings?.layers.has("landuse") ? buildings.url : null
 
 		const optionalSourceLayers = new Map<string, ReadonlySet<string>>()
@@ -164,6 +167,9 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(districts ? { [MailwomanDistrictsTileSetID]: { type: "vector", url: districts.url } as const } : {}),
 				...(nature ? { [MailwomanNatureTileSetID]: { type: "vector", url: nature.url } as const } : {}),
 				...(trees ? { [MailwomanTreesTileSetID]: { type: "vector", url: trees.url } as const } : {}),
+				...(landTexture
+					? { [MailwomanLandTextureTileSetID]: { type: "raster", url: landTexture, tileSize: 256 } as const }
+					: {}),
 				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
 			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.

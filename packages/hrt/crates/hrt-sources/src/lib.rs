@@ -8,10 +8,12 @@
 //! Planetiler's `SimpleFeature` converts its longitude and latitude.
 
 pub mod canopy;
+pub mod color;
 pub mod geopackage;
 pub mod geotiff;
 pub mod http_cache;
 pub mod java_text;
+pub mod land_texture;
 pub mod nature;
 pub mod overture;
 pub mod shapefile_zip;

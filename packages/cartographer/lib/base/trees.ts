@@ -1,10 +1,44 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
+import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanNatureTileSetID, MailwomanTreesTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
+
+/**
+ * Default opacity ramp for `NatureLandcoverLayer` when no biome raster (`land-texture.v1`) is active.
+ */
+export const NATURE_LANDCOVER_DEFAULT_OPACITY: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	7.5,
+	0,
+	8.5,
+	0.58,
+	12,
+	0.62,
+	15,
+	0.66,
+]
+
+/**
+ * Cross-fade opacity ramp for `NatureLandcoverLayer` when `LandTextureLayer` covers z0–z11.5.
+ *
+ * Keeps `layout.visibility: "visible"` so high-zoom tree staging always receives `landcover` polygons.
+ */
+export const NATURE_LANDCOVER_CROSSFADE_OPACITY: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	11.5,
+	0,
+	13.2,
+	0.62,
+	15,
+	0.66,
+]
 
 /**
  * Colors of extruded trees.
@@ -59,7 +93,7 @@ export const NatureLandcoverLayer: LayerSpecification = {
 			GuideMapPalette.glacier,
 			GuideMapPalette.barren,
 		],
-		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 7.5, 0, 8.5, 0.58, 12, 0.62, 15, 0.66],
+		"fill-opacity": NATURE_LANDCOVER_DEFAULT_OPACITY,
 	},
 }
 

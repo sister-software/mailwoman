@@ -26,10 +26,12 @@ import {
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
+	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "#base/theme"
+import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NatureLandcoverLayer } from "#base/trees"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
 	LayerSpecificationList,
@@ -157,9 +159,25 @@ export class StyleSpecificationComposer {
 	 * An omitted split source falls back to its combined parent tileset or the basemap.
 	 */
 	public get layers(): LayerSpecificationListItem[] {
-		const layers = Array.from(this.layersList)
+		const hasLandTexture = MailwomanLandTextureTileSetID in this.sources
 		const hasStreets = MailwomanStreetsTileSetID in this.sources
 		const hasNature = MailwomanNatureTileSetID in this.sources
+
+		const layers = Array.from(this.layersList)
+			.filter((layer) => hasLandTexture || !("source" in layer) || layer.source !== MailwomanLandTextureTileSetID)
+			.map((layer) => {
+				if (hasLandTexture && layer.id === NatureLandcoverLayer.id && layer.type === "fill") {
+					return {
+						...layer,
+						paint: {
+							...layer.paint,
+							"fill-opacity": NATURE_LANDCOVER_CROSSFADE_OPACITY,
+						},
+					}
+				}
+
+				return layer
+			})
 
 		const fallbackSources = [
 			MailwomanStreetsTileSetID,

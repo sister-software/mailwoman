@@ -75,6 +75,7 @@ mod extract_cmd;
 mod geojson_cmd;
 mod ghsl;
 mod inspect;
+mod land_texture;
 mod merge_probe;
 mod nature_profile;
 mod osm_style_store;
@@ -1262,6 +1263,7 @@ fn main() -> ExitCode {
 			}
 		}
 		Some("inspect") if args.len() >= 2 => inspect::run(&args[1..]),
+		Some("land-texture") if args.len() >= 3 => land_texture::run(&args[1..]),
 		Some("titrate") if args.len() >= 2 => titrate::run(&args[1..]),
 		Some("clock") if args.len() == 3 || args.len() == 4 => {
 			let max_details = args.get(3).and_then(|text| text.parse().ok()).unwrap_or(20);

@@ -17,6 +17,11 @@
  */
 
 import {
+	NATURE_LANDCOVER_CROSSFADE_OPACITY,
+	NATURE_LANDCOVER_DEFAULT_OPACITY,
+	NatureLandcoverLayer,
+} from "@mailwoman/cartographer/base/trees"
+import {
 	LAYER_TOGGLE_GROUPS,
 	type LayerToggleDeclaration,
 	resolveLayerToggle,
@@ -198,6 +203,20 @@ function setVisibility(map: MapInstance, layerIDs: readonly string[], visible: b
 	}
 }
 
+function syncBiomeTextureCrossfade(map: MapInstance, biomeTextureVisible: boolean): void {
+	if (!map.getLayer(NatureLandcoverLayer.id)) return
+
+	try {
+		map.setPaintProperty(
+			NatureLandcoverLayer.id,
+			"fill-opacity",
+			biomeTextureVisible ? NATURE_LANDCOVER_CROSSFADE_OPACITY : NATURE_LANDCOVER_DEFAULT_OPACITY
+		)
+	} catch {
+		// Layer may be absent while style reloads.
+	}
+}
+
 /**
  * Shows or hides one switch, with the exclusive set and the replaced basemap layers that follow from it.
  */
@@ -212,6 +231,10 @@ function applyToggle(
 	if (!visible) {
 		setVisibility(map, toggle.layerIDs, false)
 		setVisibility(map, toggle.replaces ?? [], true)
+
+		if (toggle.key === "biome-texture") {
+			syncBiomeTextureCrossfade(map, false)
+		}
 
 		return
 	}
@@ -251,6 +274,10 @@ function applyToggle(
 	setVisibility(map, toggle.layerIDs, false)
 	setVisibility(map, shownByDefault.length ? shownByDefault : toggle.layerIDs, true)
 	setVisibility(map, toggle.replaces ?? [], false)
+
+	if (toggle.key === "biome-texture") {
+		syncBiomeTextureCrossfade(map, true)
+	}
 }
 
 interface GroupCheckboxProps {

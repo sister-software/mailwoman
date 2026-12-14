@@ -31,6 +31,14 @@ describe("BaseLayers ocean order", () => {
 		expect(indexOf("boundaries_band")).toBeLessThan(oceanFill)
 		expect(BaseLayers.findIndex((layer) => layer.id === "boundaries")).toBeLessThan(oceanFill)
 
+		expect(BaseLayers.findIndex((layer) => layer.id === "land_texture")).toBeGreaterThan(
+			BaseLayers.findIndex((layer) => layer.id === "earth")
+		)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "land_texture")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")
+		)
+
 		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")).toBeLessThan(
 			BaseLayers.findIndex((layer) => layer.id === "landuse_commercial_area")
 		)
@@ -127,7 +135,7 @@ describe("BaseLayers ocean order", () => {
 				id,
 				id.includes("hillshade") || id.includes("terrain")
 					? { type: "raster-dem", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
-					: id.includes("ocean")
+					: id.includes("ocean") || id.includes("land-texture")
 						? { type: "raster", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
 						: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}.mvt"] },
 			])

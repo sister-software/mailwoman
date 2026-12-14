@@ -49,6 +49,14 @@ export const MailwomanNatureTileSetID = TileSetSourceID("mailwoman-nature")
 export const MailwomanTreesTileSetID = TileSetSourceID("mailwoman-trees")
 
 /**
+ * Identifier for the unified z0–z11 WebP biome raster (`land-texture.v1.pmtiles`).
+ *
+ * When omitted from a style's sources, `StyleSpecificationComposer` drops `LandTextureLayer`
+ * and keeps `NatureLandcoverLayer` fading in from z7.5.
+ */
+export const MailwomanLandTextureTileSetID = TileSetSourceID("mailwoman-land-texture")
+
+/**
  * Identifier for the source the `districts` layers (sub-municipal wards and neighborhoods) read:
  * a separate Overture divisions tileset, or the basemap's own `districts` layer.
  *

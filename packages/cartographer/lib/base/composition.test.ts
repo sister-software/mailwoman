@@ -10,10 +10,12 @@ import {
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
+	MailwomanLandTextureTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
 } from "#base/theme"
+import { NATURE_LANDCOVER_CROSSFADE_OPACITY, NATURE_LANDCOVER_DEFAULT_OPACITY } from "#base/trees"
 
 test("createLightSpec: an override shadows the matching default key", () => {
 	const spec = createLightSpec({ intensity: 0.5 })
@@ -287,4 +289,36 @@ test("Composer: two instances from the shared BaseLayers have independent layer 
 
 	expect(a.layers.map((layer) => layer.id)).toContain("mw-only-in-a")
 	expect(b.layers.map((layer) => layer.id)).toEqual(baseIDs)
+})
+
+test("Composer: land-texture raster drops when absent and cross-fades NatureLandcoverLayer when mounted", () => {
+	const base: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/planet.json" }
+
+	const landTexture: SourceSpecification = {
+		type: "raster",
+		url: "https://tiles.mailwoman.post/land-texture.v1.json",
+		tileSize: 256,
+	}
+
+	const withoutTexture = new StyleSpecificationComposer({ sources: { [MailwomanBaseTileSetID]: base } }).toJSON()
+	expect(withoutTexture.layers.some((layer) => layer.id === "land_texture")).toBe(false)
+
+	const defaultNature = withoutTexture.layers.find((layer) => layer.id === "landcover_nature_detail")
+
+	expect(defaultNature?.type === "fill" ? defaultNature.paint?.["fill-opacity"] : null).toEqual(
+		NATURE_LANDCOVER_DEFAULT_OPACITY
+	)
+
+	const withTexture = new StyleSpecificationComposer({
+		sources: { [MailwomanBaseTileSetID]: base, [MailwomanLandTextureTileSetID]: landTexture },
+	}).toJSON()
+
+	const rasterLayer = withTexture.layers.find((layer) => layer.id === "land_texture")
+	expect(rasterLayer?.type).toBe("raster")
+
+	const crossfadeNature = withTexture.layers.find((layer) => layer.id === "landcover_nature_detail")
+
+	expect(crossfadeNature?.type === "fill" ? crossfadeNature.paint?.["fill-opacity"] : null).toEqual(
+		NATURE_LANDCOVER_CROSSFADE_OPACITY
+	)
 })
