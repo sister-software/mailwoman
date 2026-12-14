@@ -104,4 +104,29 @@ describe("tree archetypes", () => {
 		expect(broadleafSeen.size).toBeGreaterThanOrEqual(4)
 		expect(borealConifers).toBeGreaterThan(25)
 	})
+
+	test("preserves CHM-measured 8 m x 5 m dimensions and lowers Maui palm share inside forest polygons", () => {
+		const chmMeasured = classifyTreeInstance(-73.968, 40.663, 8, 5, null, false, true)
+		expect(chmMeasured.heightScale).toBe(1)
+		expect(chmMeasured.crownScale).toBe(1)
+
+		let forestPalms = 0
+		let streetPalms = 0
+
+		for (let i = 0; i < 200; i++) {
+			const lon = -156.25 + (i % 20) * 0.0011
+			const lat = 20.82 + Math.floor(i / 20) * 0.0013
+
+			if (classifyTreeInstance(lon, lat, 16, 7, null, true, true).archetype === 5) {
+				forestPalms++
+			}
+
+			if (classifyTreeInstance(lon, lat, 16, 7, null, false, true).archetype === 5) {
+				streetPalms++
+			}
+		}
+
+		expect(forestPalms).toBeLessThan(streetPalms)
+		expect(forestPalms).toBeLessThan(24)
+	})
 })

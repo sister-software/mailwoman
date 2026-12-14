@@ -228,4 +228,58 @@ describe("tree species classification, road masking, and forest scatter", () => 
 			expect(insideBuilding).toBe(false)
 		}
 	})
+
+	test("suppresses procedural forest scatter inside CHM coverage polygons while keeping uncovered halves", () => {
+		const forests = indexPolygons([
+			{
+				geometry: {
+					type: "Polygon",
+					coordinates: [
+						[
+							[-73.97, 40.656],
+							[-73.961, 40.656],
+							[-73.961, 40.663],
+							[-73.97, 40.663],
+							[-73.97, 40.656],
+						],
+					],
+				},
+			},
+		])
+
+		// Cover the western half (lon <= -73.9655) with a CHM footprint that has zero explicit trees (e.g., Long Meadow).
+		const chmCoverage = indexPolygons([
+			{
+				geometry: {
+					type: "Polygon",
+					coordinates: [
+						[
+							[-73.971, 40.655],
+							[-73.9655, 40.655],
+							[-73.9655, 40.664],
+							[-73.971, 40.664],
+							[-73.971, 40.655],
+						],
+					],
+				},
+			},
+		])
+
+		const scattered = scatterForestTreesForTile({
+			tx: 9651,
+			ty: 12_326,
+			zoom: 15,
+			forestPolygons: forests,
+			waterPolygons: [],
+			chmCoveragePolygons: chmCoverage,
+			roadMask: buildRoadCarriagewayMask([], 40.66),
+			existingTrees: [],
+		})
+
+		expect(scattered.length).toBeGreaterThan(200)
+
+		for (const tree of scattered) {
+			expect(tree.lon).toBeGreaterThanOrEqual(-73.9655)
+		}
+	})
 })

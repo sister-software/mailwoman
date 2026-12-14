@@ -15,7 +15,9 @@ hrt-osm = { path = "../hrt-osm" }
 parquet = { version = "60", default-features = false, features = ["arrow", "snap", "zstd", "simdutf8"] }
 rayon = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = "1"
 shapefile = { version = "0.6", features = ["geo-types"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

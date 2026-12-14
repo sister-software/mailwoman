@@ -172,10 +172,13 @@ fn usage() -> ExitCode {
 		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
 	eprintln!(
-		"       hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [layer=<name>[,<name>]] [max-zoom=<zoom>] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
+		"       hrt nature <output.pmtiles> [treetops=<path>] [chm-coverage=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [layer=<name>[,<name>]] [max-zoom=<zoom>] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
 	eprintln!(
-		"       hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]"
+		"       hrt nature-extract canopy <chm.tif> <treetops.parquet> [coverage=<chm_coverage.parquet>] [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]"
+	);
+	eprintln!(
+		"       hrt nature-extract canopy-region <w,s,e,n> <output-dir> [cache=<dir>] [min-height=<m>] [min-spacing=<m>]"
 	);
 	eprintln!(
 		"       hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>] [min-pixels=<n>] [simplify=<px>]"
@@ -408,6 +411,13 @@ fn main() -> ExitCode {
 						path: path.into(),
 						format: pipeline::SourceFormat::GeoParquet,
 					});
+				} else if let Some(path) = option.strip_prefix("chm-coverage=") {
+					profile.has_chm_coverage = true;
+					extra.push(pipeline::ExtraSource {
+						name: "chm_coverage".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
 				} else if let Some(path) = option.strip_prefix("worldcover=") {
 					extra.push(pipeline::ExtraSource {
 						name: "worldcover".into(),
@@ -436,13 +446,13 @@ fn main() -> ExitCode {
 		}
 		Some("nature-extract") if args.len() >= 4 => {
 			let mode = args[1].as_str();
-			let input_tif = PathBuf::from(&args[2]);
-			let output_parquet = PathBuf::from(&args[3]);
 			let mut bounds = None;
 			let mut min_height: u8 = 3;
 			let mut min_spacing: f64 = 4.0;
 			let mut min_pixels: usize = 4;
 			let mut simplify: f64 = 0.6;
+			let mut coverage_out: Option<PathBuf> = None;
+			let mut cache_dir: Option<PathBuf> = None;
 			for option in &args[4..] {
 				if let Some(text) = option.strip_prefix("bounds=") {
 					match parse_bounds(text) {
@@ -484,37 +494,115 @@ fn main() -> ExitCode {
 							return ExitCode::FAILURE;
 						}
 					}
+				} else if let Some(path) = option.strip_prefix("coverage=") {
+					coverage_out = Some(PathBuf::from(path));
+				} else if let Some(path) = option.strip_prefix("cache=") {
+					cache_dir = Some(PathBuf::from(path));
 				} else {
 					return usage();
 				}
 			}
 			let started = Instant::now();
-			let window = match hrt_sources::geotiff::read_window(&input_tif, bounds) {
-				Ok(win) => win,
-				Err(error) => {
-					eprintln!("could not read {}: {error}", input_tif.display());
-					return ExitCode::FAILURE;
-				}
-			};
 			match mode {
 				"canopy" => {
-					let treetops = hrt_sources::nature::extract_treetops(&window, min_height, min_spacing);
-					if let Err(error) = hrt_sources::nature::write_treetops_parquet(&output_parquet, &treetops) {
+					let input_tif = PathBuf::from(&args[2]);
+					let output_parquet = PathBuf::from(&args[3]);
+					let extracted =
+						match hrt_sources::canopy::extract_treetops_streaming(&input_tif, bounds, min_height, min_spacing) {
+							Ok(res) => res,
+							Err(error) => {
+								eprintln!("could not extract canopy from {}: {error}", input_tif.display());
+								return ExitCode::FAILURE;
+							}
+						};
+					if let Err(error) = hrt_sources::canopy::write_treetops_parquet(&output_parquet, &extracted.treetops) {
 						eprintln!("could not write {}: {error}", output_parquet.display());
 						return ExitCode::FAILURE;
 					}
+					if let Some(cov_path) = coverage_out {
+						let footprints = extracted
+							.covered
+							.map(|bbox| {
+								vec![hrt_sources::canopy::ChmCoverageFootprint {
+									quadkey: input_tif
+										.file_stem()
+										.and_then(|s| s.to_str())
+										.unwrap_or("chm")
+										.to_owned(),
+									bbox,
+								}]
+							})
+							.unwrap_or_default();
+						if let Err(error) = hrt_sources::canopy::write_coverage_parquet(&cov_path, &footprints) {
+							eprintln!("could not write {}: {error}", cov_path.display());
+							return ExitCode::FAILURE;
+						}
+					}
 					eprintln!(
 						"extracted {} treetops from {}x{} window ({:.2} m/px) into {} in {:.2?}",
-						treetops.len(),
-						window.width,
-						window.height,
-						window.meters_per_pixel(),
+						extracted.treetops.len(),
+						extracted.width,
+						extracted.height,
+						extracted.meters_per_pixel,
 						output_parquet.display(),
 						started.elapsed()
 					);
 					ExitCode::SUCCESS
 				}
+				"canopy-region" => {
+					let Some(region_bounds) = parse_bounds(&args[2]) else {
+						eprintln!("bounds must be west,south,east,north degrees, but was {}", args[2]);
+						return ExitCode::FAILURE;
+					};
+					let output_dir = PathBuf::from(&args[3]);
+					if let Err(error) = std::fs::create_dir_all(&output_dir) {
+						eprintln!("could not create {}: {error}", output_dir.display());
+						return ExitCode::FAILURE;
+					}
+					let cache = cache_dir.unwrap_or_else(|| output_dir.join("chm-cache"));
+					let summary = match hrt_sources::canopy::fetch_and_extract_chm_region(
+						region_bounds,
+						&cache,
+						min_height,
+						min_spacing,
+					) {
+						Ok(summary) => summary,
+						Err(error) => {
+							eprintln!("canopy-region failed: {error}");
+							return ExitCode::FAILURE;
+						}
+					};
+					let treetops_path = output_dir.join("treetops.parquet");
+					let coverage_path = output_dir.join("chm_coverage.parquet");
+					if let Err(error) = hrt_sources::canopy::write_treetops_parquet(&treetops_path, &summary.treetops) {
+						eprintln!("could not write {}: {error}", treetops_path.display());
+						return ExitCode::FAILURE;
+					}
+					if let Err(error) = hrt_sources::canopy::write_coverage_parquet(&coverage_path, &summary.footprints) {
+						eprintln!("could not write {}: {error}", coverage_path.display());
+						return ExitCode::FAILURE;
+					}
+					eprintln!(
+						"extracted {} treetops across {} quadkeys ({:?}) into {} and {} in {:.2?}",
+						summary.treetops.len(),
+						summary.quadkeys.len(),
+						summary.quadkeys,
+						treetops_path.display(),
+						coverage_path.display(),
+						started.elapsed()
+					);
+					ExitCode::SUCCESS
+				}
 				"worldcover" => {
+					let input_tif = PathBuf::from(&args[2]);
+					let output_parquet = PathBuf::from(&args[3]);
+					let window = match hrt_sources::geotiff::read_window(&input_tif, bounds) {
+						Ok(win) => win,
+						Err(error) => {
+							eprintln!("could not read {}: {error}", input_tif.display());
+							return ExitCode::FAILURE;
+						}
+					};
 					let patches = hrt_sources::nature::extract_worldcover(&window, min_pixels, simplify);
 					if let Err(error) = hrt_sources::nature::write_worldcover_parquet(&output_parquet, &patches) {
 						eprintln!("could not write {}: {error}", output_parquet.display());
@@ -721,6 +809,12 @@ fn main() -> ExitCode {
 						path: path.into(),
 						format: pipeline::SourceFormat::GeoParquet,
 					});
+				} else if let Some(path) = option.strip_prefix("chm-coverage=") {
+					extra.push(pipeline::ExtraSource {
+						name: "chm_coverage".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
 				} else if let Some(path) = option.strip_prefix("osm-land=") {
 					extra.push(pipeline::ExtraSource {
 						name: "osm_land".into(),
@@ -761,6 +855,7 @@ fn main() -> ExitCode {
 			profile.raw = raw;
 			profile.fonts = fonts;
 			profile.footprints = footprints;
+			profile.has_chm_coverage = extra.iter().any(|s| s.name == "chm_coverage");
 			if let Some(path) = clip_path {
 				match hrt_profile::clip::Clip::from_geojson_file(0, basemap_profile::MAX_ZOOM, clip_buffer, &path) {
 					Ok(clip) => profile.clip = Some(clip),
@@ -1016,6 +1111,12 @@ fn main() -> ExitCode {
 						path: path.into(),
 						format: pipeline::SourceFormat::GeoParquet,
 					});
+				} else if let Some(path) = option.strip_prefix("chm-coverage=") {
+					extra.push(pipeline::ExtraSource {
+						name: "chm_coverage".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
 				} else if let Some(path) = option.strip_prefix("osm-land=") {
 					extra.push(pipeline::ExtraSource {
 						name: "osm_land".into(),
@@ -1057,6 +1158,7 @@ fn main() -> ExitCode {
 			profile.raw = raw;
 			profile.fonts = fonts;
 			profile.footprints = footprints;
+			profile.has_chm_coverage = extra.iter().any(|s| s.name == "chm_coverage");
 			if let Some(wikidata) = wikidata {
 				profile.wikidata = wikidata;
 			}

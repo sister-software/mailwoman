@@ -59,6 +59,8 @@ pub struct BasemapProfile {
 	pub wof: WofLookup,
 	/// Per-layer, per-placetype `wof:id` join coverage counters.
 	pub wof_stats: WofJoinStats,
+	/// True when CHM coverage footprint polygons were supplied alongside treetops.
+	pub has_chm_coverage: bool,
 	pub merge_counts: Mutex<SnapCounts>,
 }
 
@@ -81,6 +83,7 @@ impl BasemapProfile {
 			footprints: buildings::Footprints::Osm,
 			wof: WofLookup::default(),
 			wof_stats: WofJoinStats::default(),
+			has_chm_coverage: false,
 			merge_counts: Mutex::new(SnapCounts::default()),
 		})
 	}
@@ -134,6 +137,7 @@ impl Profile for BasemapProfile {
 			match source.source {
 				"osm" => trees::process_osm(&self.input(source), layer, &mut out, config),
 				"treetops" => trees::process_treetop(&self.input(source), layer, &mut out, config),
+				"chm_coverage" => trees::process_chm_coverage(&self.input(source), layer, &mut out, config),
 				_ => {}
 			}
 		}
@@ -217,10 +221,23 @@ impl Profile for BasemapProfile {
 	}
 
 	fn post_process_tile(&self, z: u8, x: u32, y: u32, layers: TileLayers) -> TileLayers {
-		match &self.clip {
+		let layers = match &self.clip {
 			Some(clip) => clip.post_process_tile(z, x, y, layers),
 			None => layers,
+		};
+		if self.raw {
+			return layers;
 		}
+		layers
+			.into_iter()
+			.map(|(name, features)| {
+				if name == trees::LAYER_NAME {
+					(name, trees::post_process_tile(z, y, features))
+				} else {
+					(name, features)
+				}
+			})
+			.collect()
 	}
 
 	fn post_process(&self, layer: &str, zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
@@ -236,7 +253,6 @@ impl Profile for BasemapProfile {
 			landuse::LAYER_NAME => landuse::post_process(zoom, features, &mut counts),
 			boundaries::LAYER_NAME => boundaries::post_process(zoom, features, &mut counts),
 			buildings::LAYER_NAME => buildings::post_process(zoom, features, &mut counts),
-			trees::LAYER_NAME => trees::post_process(zoom, features),
 			_ => features,
 		};
 		// Most calls add nothing, and skipping the lock for them keeps the encoding threads from queuing on it.
@@ -274,8 +290,13 @@ impl Profile for BasemapProfile {
 				)
 			})
 			.collect();
+		let chm_flag = if self.has_chm_coverage {
+			r#","chm_coverage":true"#
+		} else {
+			""
+		};
 		format!(
-			r#"{{"name":"hrt basemap","format":"pbf","vector_layers":[{}]{fonts}}}"#,
+			r#"{{"name":"hrt basemap","format":"pbf","vector_layers":[{}]{fonts}{chm_flag}}}"#,
 			layers.join(",")
 		)
 	}

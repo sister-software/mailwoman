@@ -44,6 +44,8 @@ export const TREE_TILE_EXTENT = 8192
 export const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
 
 const EXPLICIT_TREE_BUILDING_CLEARANCE_METERS = 0.5
+const CHM_TREE_BUILDING_CLEARANCE_METERS = 1.8
+const CHM_TREE_PAVED_CLEARANCE_METERS = 0.5
 const EXPLICIT_TREE_ROAD_CLEARANCE_METERS = 0.6
 
 const PAVED_LANDUSE_KINDS = [
@@ -80,6 +82,7 @@ export interface StagedTileBucket {
 
 export interface StagedTilesResult {
 	readonly buckets: Map<number, StagedTileBucket>
+	readonly sawChmCoverage: boolean
 }
 
 interface TreeSourceContext {
@@ -88,13 +91,27 @@ interface TreeSourceContext {
 	readonly waterPolygons: readonly IndexedPolygon[]
 	readonly buildingPolygons: readonly IndexedPolygon[]
 	readonly pavedPolygons: readonly IndexedPolygon[]
+	readonly chmCoveragePolygons: readonly IndexedPolygon[]
+}
+
+/**
+ * Checks whether the active `trees` source advertises `chm_coverage` in TileJSON metadata.
+ */
+export function sourceAdvertisesChmCoverage(map: MapLibreMap, treeSourceID: string | null): boolean {
+	if (!treeSourceID) return false
+
+	const source = map.getSource(treeSourceID) as
+		| { chm_coverage?: boolean; _tileJSON?: { chm_coverage?: boolean } }
+		| undefined
+
+	return Boolean(source?.chm_coverage || source?._tileJSON?.chm_coverage)
 }
 
 export function tileNumericKey(x: number, y: number): number {
 	return x * TREE_TILE_SCALE + y
 }
 
-function queryTreeSourceContext(map: MapLibreMap): TreeSourceContext {
+function queryTreeSourceContext(map: MapLibreMap, treeSourceID: string | null): TreeSourceContext {
 	const streetsSource = map.getSource(MailwomanStreetsTileSetID)
 		? MailwomanStreetsTileSetID
 		: map.getSource(MailwomanBaseTileSetID)
@@ -142,12 +159,20 @@ function queryTreeSourceContext(map: MapLibreMap): TreeSourceContext {
 			})
 		: []
 
+	const chmCoverageFeatures = treeSourceID
+		? map.querySourceFeatures(treeSourceID, {
+				sourceLayer: "trees",
+				filter: ["==", ["get", "kind"], "chm_coverage"],
+			})
+		: []
+
 	return {
 		roadMask,
 		forestPolygons: indexPolygons([...natureForests, ...landuseForests]),
 		waterPolygons: indexPolygons(waterFeatures),
 		buildingPolygons: indexPolygons(buildingFeatures),
 		pavedPolygons: indexPolygons(pavedFeatures),
+		chmCoveragePolygons: indexPolygons(chmCoverageFeatures),
 	}
 }
 
@@ -164,9 +189,10 @@ function addStagedTree(
 		readonly leafType: TreeLeafType
 		readonly recordCoord: boolean
 		readonly isForest: boolean
+		readonly preserveMeasuredSize?: boolean
 	}
 ): void {
-	const { key, tx, ty, lon, lat, height, crown, leafType, recordCoord, isForest } = input
+	const { key, tx, ty, lon, lat, height, crown, leafType, recordCoord, isForest, preserveMeasuredSize = false } = input
 	const [mx, my] = mercatorWorld(lon, lat)
 	const lx = (mx * TREE_TILE_SCALE - tx) * TREE_TILE_EXTENT
 	const ly = (my * TREE_TILE_SCALE - ty) * TREE_TILE_EXTENT
@@ -191,7 +217,7 @@ function addStagedTree(
 		bucket.coords.push([lon, lat])
 	}
 
-	const cls = classifyTreeInstance(lon, lat, height, crown, leafType, isForest)
+	const cls = classifyTreeInstance(lon, lat, height, crown, leafType, isForest, preserveMeasuredSize)
 	const finalHeight = height * cls.heightScale
 	const finalCrown = crown * cls.crownScale
 	const jitter = ((dedupKey * 2_654_435_761) >>> 24) / 255
@@ -219,7 +245,7 @@ export function stageMissingTreeTiles(
 	treeSourceID: string | null,
 	missing: ReadonlyMap<number, readonly [number, number]>
 ): StagedTilesResult {
-	const context = queryTreeSourceContext(map)
+	const context = queryTreeSourceContext(map, treeSourceID)
 
 	const features = treeSourceID
 		? map.querySourceFeatures(treeSourceID, {
@@ -231,6 +257,9 @@ export function stageMissingTreeTiles(
 	const buckets = new Map<number, StagedTileBucket>()
 	const tileWaterGrids = new Map<number, TilePolygonGrid>()
 	const tileBuildingGrids = new Map<number, TilePolygonGrid>()
+	const tileChmBuildingGrids = new Map<number, TilePolygonGrid>()
+	const tilePavedGrids = new Map<number, TilePolygonGrid>()
+	const tileForestGrids = new Map<number, TilePolygonGrid>()
 
 	for (const [key, [tx, ty]] of missing) {
 		const bounds = tileBoundsWGS84(TREE_TILE_ZOOM, tx, ty)
@@ -240,6 +269,15 @@ export function stageMissingTreeTiles(
 			key,
 			buildTilePolygonGrid(context.buildingPolygons, bounds, EXPLICIT_TREE_BUILDING_CLEARANCE_METERS)
 		)
+
+		tileChmBuildingGrids.set(
+			key,
+			buildTilePolygonGrid(context.buildingPolygons, bounds, CHM_TREE_BUILDING_CLEARANCE_METERS)
+		)
+
+		tilePavedGrids.set(key, buildTilePolygonGrid(context.pavedPolygons, bounds, CHM_TREE_PAVED_CLEARANCE_METERS))
+
+		tileForestGrids.set(key, buildTilePolygonGrid(context.forestPolygons, bounds))
 	}
 
 	for (const feature of features) {
@@ -256,7 +294,15 @@ export function stageMissingTreeTiles(
 
 		if (queryTilePolygonGrid(tileWaterGrids.get(key)!, lon, lat)) continue
 
-		if (queryTilePolygonGrid(tileBuildingGrids.get(key)!, lon, lat, EXPLICIT_TREE_BUILDING_CLEARANCE_METERS)) continue
+		const isChm = feature.properties["source"] === "chm"
+
+		if (isChm) {
+			if (queryTilePolygonGrid(tileChmBuildingGrids.get(key)!, lon, lat, CHM_TREE_BUILDING_CLEARANCE_METERS)) continue
+
+			if (queryTilePolygonGrid(tilePavedGrids.get(key)!, lon, lat, CHM_TREE_PAVED_CLEARANCE_METERS)) continue
+		} else if (queryTilePolygonGrid(tileBuildingGrids.get(key)!, lon, lat, EXPLICIT_TREE_BUILDING_CLEARANCE_METERS)) {
+			continue
+		}
 
 		const height = Number(feature.properties["height"])
 		const crown = Number(feature.properties["crown_diameter"])
@@ -268,6 +314,8 @@ export function stageMissingTreeTiles(
 		const leafType: TreeLeafType =
 			rawLeaf === "needleleaved" ? "needleleaved" : rawLeaf === "broadleaved" ? "broadleaved" : null
 
+		const isForest = isChm && queryTilePolygonGrid(tileForestGrids.get(key)!, lon, lat)
+
 		addStagedTree(buckets, {
 			key,
 			tx,
@@ -278,7 +326,8 @@ export function stageMissingTreeTiles(
 			crown,
 			leafType,
 			recordCoord: true,
-			isForest: false,
+			isForest,
+			preserveMeasuredSize: isChm,
 		})
 	}
 
@@ -293,6 +342,7 @@ export function stageMissingTreeTiles(
 			waterPolygons: context.waterPolygons,
 			buildingPolygons: context.buildingPolygons,
 			pavedPolygons: context.pavedPolygons,
+			chmCoveragePolygons: context.chmCoveragePolygons,
 			roadMask: context.roadMask,
 			existingTrees: existingCoords,
 		})
@@ -313,5 +363,8 @@ export function stageMissingTreeTiles(
 		}
 	}
 
-	return { buckets }
+	return {
+		buckets,
+		sawChmCoverage: context.chmCoveragePolygons.length > 0,
+	}
 }
