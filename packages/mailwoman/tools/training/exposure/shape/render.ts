@@ -365,7 +365,7 @@ export function renderShapeFrequenciesMDX(dataset: ShapeFrequenciesDataset, opti
 
 	const comparison =
 		second && second.corpusRows != null && corpus && corpus.trainRows > 0 && training.consumedRows > 0
-			? ` At rank 2, \`${second.shape}\` accounts for ${formatTableShare(second.trainingRows, training.consumedRows)} of training presentations and ${formatTableShare(second.corpusRows, corpus.trainRows)} of corpus rows.`
+			? ` At rank 2, \`${second.shape.replaceAll(" -> ", " → ")}\` represents ${formatTableShare(second.trainingRows, training.consumedRows)} of training presentations and ${formatTableShare(second.corpusRows, corpus.trainRows)} of corpus rows.`
 			: ""
 
 	return `---
@@ -381,9 +381,9 @@ import AddressShapeTable from "@site/src/components/AddressShapeTable/AddressSha
 
 # Address shape frequencies
 
-${topShown ? `The **${topShown} most frequent training shapes** account for **${formatTableShare(topTrainingSum, training.consumedRows)} of training presentations**${corpus && topCorpusSum != null ? ` and **${formatTableShare(topCorpusSum, corpus.trainRows)} of corpus train rows**` : ""}.${comparison}` : "No training shapes were recorded."}
+${topShown ? `Mailwoman's published model trains across **${training.distinctShapes.toLocaleString("en-US")} distinct address shapes** spanning **${training.distinctCountries.toLocaleString("en-US")} countries**. The **${topShown} most common shapes** account for **${formatTableShare(topTrainingSum, training.consumedRows)} of training presentations**${corpus && topCorpusSum != null ? ` and **${formatTableShare(topCorpusSum, corpus.trainRows)} of corpus train rows**` : ""}.${comparison}` : "No training shapes were recorded."}
 
-An **ordered shape** lists an address's component labels from left to right. For example, \`postcode -> locality\` and \`locality -> postcode\` are different shapes. Training counts repeated or augmented presentations. Corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
+An **ordered shape** lists an address's component labels from left to right—for example, \`postcode → locality\` and \`locality → postcode\` are separate shapes. Training counts repeated or augmented presentations; corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
 
 ## Global top ${topShown} ordered shapes
 

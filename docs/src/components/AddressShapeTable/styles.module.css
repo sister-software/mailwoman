@@ -2,23 +2,42 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 .wrapper {
-	--mw-chart-training: #2264a5;
-	--mw-chart-corpus: #a54704;
+	--mw-chart-training: var(--mw-chart-mailwoman, #2146c7);
+	--mw-chart-corpus: var(--mw-chart-nominatim, #c2410c);
 	min-width: 0;
 }
-:global([data-theme="dark"]) .wrapper {
-	--mw-chart-training: #80bbff;
-	--mw-chart-corpus: #ffb070;
-}
+
 .figure {
-	margin: 1rem 0 1.5rem;
+	margin: 1.25rem 0 1.75rem;
+	padding: 1.15rem 1.25rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
 }
-.figure figcaption p,
-.counts caption {
+
+.figure figcaption strong {
+	display: block;
+	font-size: 1rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content);
+}
+
+.figure figcaption p {
 	font-size: 0.9rem;
+	line-height: 1.55;
+	color: var(--ss-color-content-secondary);
 	text-align: start;
-	margin: 0.3rem 0 0.75rem;
+	margin: 0.3rem 0 0.85rem;
 }
+
+.counts caption {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--ss-color-content-secondary);
+	text-align: start;
+	margin: 0 0 0.75rem;
+}
+
 .legend,
 .legend span,
 .controls,
@@ -26,107 +45,240 @@
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 0.5rem 1rem;
+	gap: 0.65rem 1.1rem;
 }
+
+.legend {
+	margin-bottom: 0.5rem;
+	font-size: 0.85rem;
+	font-weight: var(--ss-font-weight-medium);
+	color: var(--ss-color-content);
+}
+
 .legend span {
-	gap: 0.4rem;
+	gap: 0.45rem;
 }
+
 .trainingKey,
 .corpusKey {
 	width: 1.75rem;
+	display: inline-block;
 }
-.trainingKey,
-.training {
+
+.trainingKey {
 	border-top: 3px solid var(--mw-chart-training);
 }
-.corpusKey,
-.corpus {
+
+.corpusKey {
 	border-top: 3px dashed var(--mw-chart-corpus);
 }
+
 .plot {
-	height: clamp(13rem, 38vw, 18rem);
-	font-size: 0.8rem;
+	height: clamp(14rem, 36vw, 19rem);
+	font-size: 0.8125rem;
 }
+
+.controls {
+	margin-bottom: 1rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-surface);
+	align-items: flex-end;
+}
+
 .field {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
-	gap: 0.25rem;
+	gap: 0.3rem;
 	max-width: 100%;
-	font-weight: 600;
-	font-size: 0.9rem;
+	font-weight: var(--ss-font-weight-semibold);
+	font-size: 0.8125rem;
+	color: var(--ss-color-content);
 }
+
 .field select,
 .field input,
 .footer button {
 	width: fit-content;
 	max-width: 100%;
-	padding: 0.3rem 0.6rem;
-	border: 1px solid var(--ifm-color-emphasis-500);
-	border-radius: var(--ifm-global-radius);
-	background: var(--ifm-background-color);
-	color: inherit;
+	padding: 0.42rem 0.7rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-global);
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
 	font: inherit;
+	font-size: 0.875rem;
+	font-weight: var(--ss-font-weight-normal);
 }
+
+.footer button {
+	font-weight: var(--ss-font-weight-medium);
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease;
+}
+
+.footer button:hover:not(:disabled) {
+	background: var(--ss-color-background-surface);
+	border-color: var(--ss-color-selected);
+}
+
+.footer button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
 .tableScroll {
 	overflow-x: auto;
 }
+
 .counts {
 	width: 100%;
 	display: table;
 	font-size: 0.9rem;
 	margin: 0;
 }
+
 .counts td,
 .counts th {
-	padding: 0.45rem 0.55rem;
+	padding: 0.75rem 0.7rem;
 	text-align: start;
 	vertical-align: top;
 }
+
 .shapeCell {
-	min-width: 9rem;
-	max-width: 22rem;
-	font-weight: normal;
+	min-width: 12rem;
+	max-width: 28rem;
+	font-weight: var(--ss-font-weight-normal);
 }
-.shapeCell code {
-	overflow-wrap: anywhere;
-	white-space: normal;
+
+.rankTag {
+	display: inline-block;
+	margin-bottom: 0.35rem;
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.75rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
-.shapeCell small {
-	display: block;
+
+.shapeTokens {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.3rem;
 }
+
+.shapeChip {
+	display: inline-block;
+	padding: 0.14rem 0.45rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: var(--ss-radius-tag);
+	background: var(--ss-color-background-surface);
+	color: var(--ss-color-content);
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.78rem;
+	line-height: 1.35;
+	white-space: nowrap;
+}
+
+.shapeArrow {
+	font-size: 0.78rem;
+	color: var(--ss-color-content-secondary);
+	user-select: none;
+}
+
 .numeric {
 	font-variant-numeric: tabular-nums;
-	min-width: 5rem;
+	min-width: 7.5rem;
 }
-.numeric small {
+
+.share {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.shareValue {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.9rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content);
+}
+
+.rowMeta {
 	display: block;
+	margin-top: 0.25rem;
+	font-size: 0.78rem;
+	color: var(--ss-color-content-secondary);
 }
+
+.gapValue {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.88rem;
+	font-weight: var(--ss-font-weight-medium);
+	color: var(--ss-color-content);
+}
+
 .track {
 	display: block;
 	width: 100%;
-	height: 4px;
-	margin: 0.2rem 0;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--ss-color-background-surface);
+	overflow: hidden;
 }
+
 .track i {
 	display: block;
+	height: 100%;
+	border-radius: 3px;
+	transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+.training {
+	background: var(--mw-chart-training);
+}
+
+.corpus {
+	background: var(--mw-chart-corpus);
+}
+
 .sortButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
 	padding: 0;
 	border: 0;
 	background: none;
 	color: inherit;
 	font: inherit;
+	font-weight: var(--ss-font-weight-semibold);
 	cursor: pointer;
 }
+
+.sortButton:hover {
+	color: var(--ss-link-color);
+}
+
 .footer {
 	justify-content: space-between;
-	margin-top: 0.5rem;
+	margin-top: 0.75rem;
 	font-size: 0.85rem;
+	color: var(--ss-color-content-secondary);
 }
+
+@media (prefers-reduced-motion: reduce) {
+	.track i,
+	.footer button {
+		transition: none;
+	}
+}
+
 @media (forced-colors: active) {
-	.wrapper,
-	:global([data-theme="dark"]) .wrapper {
+	.wrapper {
 		--mw-chart-training: CanvasText;
 		--mw-chart-corpus: CanvasText;
 	}

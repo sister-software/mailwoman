@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import rawDataset from "@site/static/data/address-shape-frequencies.json"
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 
+import { useAnimateOnceInView } from "../../hooks/in-view.ts"
 import {
 	cumulativeShares,
 	decodeCountryShapes,
@@ -36,6 +37,25 @@ type Presence = "all" | "training" | "training-only" | "corpus-only"
 
 function formatCount(count: number | null | undefined) {
 	return count == null ? "Unavailable" : count.toLocaleString("en-US")
+}
+
+function ShapeSequence({ shape }: { shape: string }) {
+	const parts = shape.split(/\s*(?:->|→)\s*/).filter((part) => part.length > 0)
+
+	return (
+		<span className={styles.shapeTokens}>
+			{parts.map((part, index) => (
+				<Fragment key={`${part}-${index}`}>
+					{index > 0 && (
+						<span className={styles.shapeArrow} aria-hidden="true">
+							→
+						</span>
+					)}
+					<code className={styles.shapeChip}>{part.replaceAll("_", " ")}</code>
+				</Fragment>
+			))}
+		</span>
+	)
 }
 
 function globalCounts(): ShapeCounts[] {
@@ -81,6 +101,7 @@ export default function AddressShapeTable({ global = false }: { global?: boolean
 	const [sort, setSort] = useState<SortKey>("trainingRows")
 	const [descending, setDescending] = useState(true)
 	const [page, setPage] = useState(0)
+	const { ref: tableRef, hasEntered } = useAnimateOnceInView(650)
 	const country = dataset.countries.find((entry) => entry.code === code)
 	const place = global ? "All countries" : (country?.name ?? "No country")
 	const trainingRows = global ? dataset.training.consumedRows : (country?.trainingRows ?? 0)
@@ -202,7 +223,7 @@ export default function AddressShapeTable({ global = false }: { global?: boolean
 					</select>
 				</label>
 			</div>
-			<div className={styles.tableScroll}>
+			<div ref={tableRef} className={styles.tableScroll}>
 				<table className={styles.counts}>
 					<caption>
 						{place}: {formatCount(trainingRows)} training presentations; {formatCount(corpusRows)} corpus rows. Bars
@@ -220,8 +241,8 @@ export default function AddressShapeTable({ global = false }: { global?: boolean
 						{filtered.slice(offset, offset + PAGE_SIZE).map((row) => (
 							<tr key={row.shape}>
 								<th scope="row" className={styles.shapeCell}>
-									{row.rank != null && <small>Rank {row.rank}</small>}
-									<code>{row.shape}</code>
+									{row.rank != null && <span className={styles.rankTag}>#{row.rank}</span>}
+									<ShapeSequence shape={row.shape} />
 								</th>
 								{(["training", "corpus"] as const).map((stage) => (
 									<td key={stage} className={styles.numeric}>
@@ -230,14 +251,17 @@ export default function AddressShapeTable({ global = false }: { global?: boolean
 											value={row[stage]}
 											maximum={data.maximum}
 											available={row[`${stage}Rows`] != null}
+											revealed={hasEntered}
 										/>
-										<small>
+										<small className={styles.rowMeta}>
 											{formatCount(row[`${stage}Rows`])} rows
 											{global && <> · {formatCount(row[`${stage}Countries`])} countries</>}
 										</small>
 									</td>
 								))}
-								<td className={styles.numeric}>{displayGap(row.gap)}</td>
+								<td className={styles.numeric}>
+									<span className={styles.gapValue}>{displayGap(row.gap)}</span>
+								</td>
 							</tr>
 						))}
 						{!filtered.length && (

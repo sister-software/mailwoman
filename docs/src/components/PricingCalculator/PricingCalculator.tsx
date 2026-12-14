@@ -12,6 +12,7 @@ import { PRICE_MONTHLY, shopPlan } from "@mailwoman/license/product/plans"
 import clsx from "clsx"
 import { useId, useState, type ReactNode } from "react"
 
+import { useAnimateOnceInView } from "../../hooks/in-view.ts"
 import { monthlyCost, oldestReading, ProviderRates } from "./rates.ts"
 
 import styles from "./styles.module.css"
@@ -71,6 +72,7 @@ export const PricingCalculator = ({
 	// The handle retains its raw position because distinct positions can round to the same request count.
 	const [rangeStep, setRangeStep] = useState(() => Math.min(STEPS, Math.max(0, toStep(defaultRequests))))
 	const [pulseCount, setPulseCount] = useState(0)
+	const { ref: tableRef, hasEntered } = useAnimateOnceInView(650)
 	const inputID = useId()
 	const rangeID = useId()
 	const sourcesID = useId()
@@ -111,13 +113,13 @@ export const PricingCalculator = ({
 	}
 
 	const barWidth = (cost: number) => {
-		if (maxCost <= 0 || cost <= 0) return "0%"
+		if (!hasEntered || maxCost <= 0 || cost <= 0) return "0%"
 
 		return `${Math.max(4, Math.round((cost / maxCost) * 100))}%`
 	}
 
 	return (
-		<div className={clsx(styles.calculator, compact && styles.calculatorCompact)}>
+		<div ref={tableRef} className={clsx(styles.calculator, compact && styles.calculatorCompact)}>
 			<div className={styles.controls}>
 				<div className={styles.controlsHeader}>
 					<label htmlFor={inputID} className={styles.label}>

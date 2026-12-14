@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * Site-wide typography, color contrast, dark-mode adaptation, and high-contrast overrides.
+ * Site-wide typography, color contrast, dark-mode adaptation, hover states, and high-contrast overrides.
  *
  * Replaces the Sister Software company fonts (Go, Go Musubi, Archivo, M PLUS U, OpenMoji,
  * Pixelify Sans) with system UI font stacks while retaining Fira Code for monospace.
- * Aligns sizing, weights, leading, focus indicators, and light/dark/high-contrast pairs
- * with WCAG AA (targeting >= 7:1 for small text) and Apple HIG guidance.
+ * Aligns hierarchy, weights, spacing, hover feedback, chart series colors, and light/dark/high-contrast
+ * pairs with WCAG AA and Apple Human Interface Guidelines.
  */
 
 /* #region Font families and type tokens */
@@ -39,27 +39,39 @@
 	--ss-font-family-mono: var(--font-mono);
 	--ss-font-family-monospace: var(--font-mono);
 
-	/* Respect the user's browser text-size preference (supports 200%+ scaling). */
+	/* Respect browser text-size preferences (supports 200%+ scaling). */
 	--ss-font-size-base: 100%;
-	--ss-font-size-h1: clamp(2rem, 1.5rem + 2vw, 2.75rem);
-	--ss-font-size-h2: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
-	--ss-font-size-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem);
+	--ss-font-size-h1: clamp(1.875rem, 1.5rem + 1.4vw, 2.5rem);
+	--ss-font-size-h2: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem);
+	--ss-font-size-h3: 1.1875rem;
 	--ss-font-size-h4: 1.0625rem;
 	--ss-font-size-h5: 0.9375rem;
 	--ss-font-size-h6: 0.875rem;
 	--ss-font-size-code: 0.875em;
 
-	/* Avoid light weights (< 400); restore true 600 Semibold for system sans faces. */
+	/* Avoid light weights (< 400); reserve 700 for display titles and 600 for controls and section headings. */
 	--ss-font-weight-light: 400;
 	--ss-font-weight-normal: 400;
+	--ss-font-weight-medium: 500;
 	--ss-font-weight-semibold: 600;
 	--ss-font-weight-bold: 700;
 	--ss-font-weight-base: var(--ss-font-weight-normal);
-	--ss-font-weight-heading: var(--ss-font-weight-bold);
+	--ss-font-weight-heading: var(--ss-font-weight-semibold);
 
-	--ss-line-height-base: 1.6;
-	--ss-line-height-heading: 1.2;
-	--ss-layout-measure: 68ch;
+	--ss-line-height-base: 1.65;
+	--ss-line-height-heading: 1.22;
+	--ss-layout-measure: 65ch;
+
+	/* Soften retro 0px corners and slab shadows into calm, consistent surface elevation. */
+	--ss-radius-global: 6px;
+	--ss-radius-tag: 4px;
+	--ifm-global-radius: var(--ss-radius-global);
+	--ifm-button-border-radius: var(--ss-radius-global);
+	--ifm-code-border-radius: var(--ss-radius-tag);
+	--ifm-badge-border-radius: var(--ss-radius-tag);
+	--ifm-card-border-radius: 8px;
+	--ifm-button-font-weight: var(--ss-font-weight-semibold);
+	--ifm-table-head-font-weight: var(--ss-font-weight-semibold);
 
 	/* Lift code-block syntax comments and pink tokens above 6:1 on #272823. */
 	--ss-syntax-comment: #a8b2bc;
@@ -68,57 +80,129 @@
 
 /* #endregion */
 
-/* #region Light and dark semantic contrast tokens */
+/* #region Light and dark semantic contrast and chart tokens */
 
 :root,
 html[data-theme="light"] {
-	--ss-color-content: #1c1f26;
-	--ss-color-content-secondary: #464b57;
+	--mw-color-blue: #2146c7;
+	--ss-color-background: #f8f9fc;
+	--ss-color-background-surface: #eef1f8;
+	--ss-color-background-raised: #ffffff;
+	--ss-color-rail: #edf1fb;
+	--ss-color-key: #e6ecfb;
+	--ss-color-key-hover: #dbe3f8;
+	--ss-color-utility: #ffffff;
+	--ss-color-rule: #d5dce9;
+	--ss-color-edge: #b4bfd4;
+	--ss-color-table-head: #eef1f8;
+
+	--ss-color-content: #161922;
+	--ss-color-content-secondary: #484f60;
 	--ss-color-content-inverse: #ffffff;
-	--ss-color-emphasis-800: #313640;
+	--ss-color-hover-overlay: rgb(33 70 199 / 0.08);
+	--ss-color-emphasis-800: #2e3442;
 	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #585d6b;
-	--ss-color-primary-dark: #1500cc;
-	--ss-color-secondary: var(--ss-color-key);
-	--ss-color-secondary-dark: #d4daff;
-	--ss-color-secondary-darker: #c2caff;
-	--ss-color-secondary-darkest: #aeb8f5;
+	--ss-color-emphasis-600: #575f73;
+
+	--ss-color-primary: #2146c7;
+	--ss-color-primary-dark: #1736a3;
+	--ss-color-primary-darker: #122c8a;
+	--ss-color-primary-darkest: #0d216b;
+	--ss-color-primary-light: #355ad6;
+	--ss-color-primary-lighter: #5273e0;
+	--ss-color-primary-lightest: #829ceb;
+	--ss-color-selected: #2146c7;
+	--ss-color-key-edge: #2146c7;
+	--ss-color-focus-ring: #2146c7;
+	--ss-link-color: #2146c7;
+	--ss-link-hover-color: #1736a3;
+
+	--ss-color-secondary: #e6ecfb;
+	--ss-color-secondary-dark: #d4dff8;
+	--ss-color-secondary-darker: #c2d1f4;
+	--ss-color-secondary-darkest: #a8bdef;
 	--ss-color-warning-contrast-foreground: #5e460c;
 	--ss-color-danger-contrast-foreground: #8c172b;
 
+	--ss-shadow-tile: 0 2px 10px rgb(22 25 34 / 0.09);
+	--ss-shadow-tile-pressed: 0 1px 3px rgb(22 25 34 / 0.1);
+	--ss-shadow-utility: 0 1px 3px rgb(22 25 34 / 0.08), 0 1px 2px rgb(22 25 34 / 0.04);
+	--ss-shadow-utility-pressed: 0 1px 2px rgb(22 25 34 / 0.06);
+	--ss-shadow-primary: 0 1px 3px rgb(33 70 199 / 0.22);
+	--ss-shadow-window: 0 4px 16px rgb(22 25 34 / 0.08);
+	--ss-shadow-pane: 0 6px 20px rgb(22 25 34 / 0.1);
+
 	--ifm-menu-color-active: var(--ss-link-color);
 	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
+
+	/* Distinct, colorblind-safe categorical chart palette (>= 4.6:1 on light ground). */
+	--mw-chart-mailwoman: #2146c7;
+	--mw-chart-nominatim: #c2410c;
+	--mw-chart-pelias: #0f766e;
+	--mw-chart-photon: #7e22ce;
+	--mw-chart-competitor: #b45309;
+	--mw-inline-code-bg: rgb(22 25 34 / 0.06);
 }
 
 html[data-theme="dark"] {
-	--mw-color-link-night: #a6a2ff;
-	--ss-color-content: #eff0f6;
-	--ss-color-content-secondary: #b7bac9;
+	--mw-color-link-night: #8ca8ff;
+	--ss-color-background: #11131f;
+	--ss-color-background-surface: #191c2b;
+	--ss-color-background-raised: #212538;
+	--ss-color-rail: #191c2b;
+	--ss-color-key: #272b40;
+	--ss-color-key-hover: #323752;
+	--ss-color-utility: #24283c;
+	--ss-color-rule: #343a52;
+	--ss-color-edge: #4e5675;
+	--ss-color-table-head: #222944;
+
+	--ss-color-content: #f0f2f8;
+	--ss-color-content-secondary: #b4bacd;
 	--ss-color-content-inverse: var(--mw-color-navy);
-	--ss-color-emphasis-800: #e6e7ef;
+	--ss-color-hover-overlay: rgb(140 168 255 / 0.12);
+	--ss-color-emphasis-800: #e2e5f0;
 	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #a5a8ba;
+	--ss-color-emphasis-600: #a2a9bf;
 	--ss-color-warning-contrast-foreground: #fdf8ee;
 	--ss-color-danger-contrast-foreground: #fef0f1;
 
 	--ss-color-primary: var(--mw-color-link-night);
-	--ss-color-primary-dark: #948ff5;
-	--ss-color-primary-darker: #8680eb;
-	--ss-color-primary-darkest: #736dd9;
-	--ss-color-primary-light: #b8b5ff;
-	--ss-color-primary-lighter: #cbc9ff;
-	--ss-color-primary-lightest: #dfdeff;
-	--ss-color-secondary: var(--ss-color-key);
-	--ss-color-secondary-dark: var(--ss-color-key-hover);
-	--ss-color-secondary-darker: #3e4054;
-	--ss-color-secondary-darkest: #4b4d63;
+	/* Dark interactive fills brighten on hover rather than dimming. */
+	--ss-color-primary-dark: #a8bfff;
+	--ss-color-primary-darker: #bacdff;
+	--ss-color-primary-darkest: #cddbff;
+	--ss-color-primary-light: #a8bfff;
+	--ss-color-primary-lighter: #c0d1ff;
+	--ss-color-primary-lightest: #d8e3ff;
+	--ss-color-secondary: #272b40;
+	--ss-color-secondary-dark: #333854;
+	--ss-color-secondary-darker: #3e4466;
+	--ss-color-secondary-darkest: #4b527a;
 	--ss-color-selected: var(--mw-color-link-night);
 	--ss-color-key-edge: var(--mw-color-link-night);
+	--ss-color-focus-ring: #b8cbff;
 	--ss-link-color: var(--ss-color-primary);
-	--ss-link-hover-color: var(--ss-color-primary-light);
+	--ss-link-hover-color: #b4c8ff;
+
+	--ss-shadow-tile: 0 2px 12px rgb(0 0 0 / 0.36);
+	--ss-shadow-tile-pressed: 0 1px 4px rgb(0 0 0 / 0.32);
+	--ss-shadow-utility: 0 1px 4px rgb(0 0 0 / 0.32);
+	--ss-shadow-utility-pressed: 0 1px 2px rgb(0 0 0 / 0.28);
+	--ss-shadow-primary: 0 2px 8px rgb(0 0 0 / 0.35);
+	--ss-shadow-window: 0 8px 24px rgb(0 0 0 / 0.45);
+	--ss-shadow-pane: 0 8px 28px rgb(0 0 0 / 0.48);
 
 	--ifm-menu-color-active: var(--ss-link-color);
 	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
+
+	/* Distinct, colorblind-safe categorical chart palette (>= 6.9:1 on dark ground). */
+	--mw-chart-mailwoman: #8ca8ff;
+	--mw-chart-nominatim: #fb923c;
+	--mw-chart-pelias: #2dd4bf;
+	--mw-chart-photon: #c084fc;
+	--mw-chart-competitor: #fbbf24;
+	--mw-inline-code-bg: rgb(240 242 248 / 0.1);
 }
 
 /* Increase Contrast: respect system preference in both light and dark appearances. */
@@ -130,45 +214,47 @@ html[data-theme="dark"] {
 		--ss-color-background-surface: #f2f4fc;
 		--ss-color-background-raised: #ffffff;
 		--ss-color-content: #000000;
-		--ss-color-content-secondary: #262a33;
-		--ss-color-emphasis-800: #14171f;
-		--ss-color-emphasis-700: #262a33;
-		--ss-color-emphasis-600: #363b47;
-		--ss-color-primary: #1100b8;
-		--ss-color-primary-dark: #0c008a;
-		--ss-color-selected: #1100b8;
-		--ss-link-color: #1100b8;
-		--ss-color-edge: #1c1f26;
-		--ss-color-rule: #464b57;
+		--ss-color-content-secondary: #222630;
+		--ss-color-emphasis-800: #11141c;
+		--ss-color-emphasis-700: #222630;
+		--ss-color-emphasis-600: #333846;
+		--ss-color-primary: #1432a6;
+		--ss-color-primary-dark: #0c227a;
+		--ss-color-selected: #1432a6;
+		--ss-link-color: #1432a6;
+		--ss-link-hover-color: #0c227a;
+		--ss-color-edge: #161922;
+		--ss-color-rule: #484f60;
 	}
 
 	html[data-theme="dark"] {
 		--mw-glass-opacity: 100%;
 		--ss-color-background: #000000;
-		--ss-color-background-surface: #0d0e18;
-		--ss-color-background-raised: #161826;
-		--ss-color-key: #1f2133;
-		--ss-color-utility: #1f2133;
+		--ss-color-background-surface: #0d0f1a;
+		--ss-color-background-raised: #161929;
+		--ss-color-key: #1f2438;
+		--ss-color-utility: #1f2438;
 		--ss-color-content: #ffffff;
-		--ss-color-content-secondary: #e2e4ec;
+		--ss-color-content-secondary: #e2e5f0;
 		--ss-color-content-inverse: #00093a;
-		--ss-color-emphasis-800: #f2f3f8;
-		--ss-color-emphasis-700: #e2e4ec;
-		--ss-color-emphasis-600: #cfd2df;
-		--mw-color-link-night: #c2beff;
-		--ss-color-primary: #c2beff;
-		--ss-color-primary-dark: #afaaff;
-		--ss-color-selected: #c2beff;
-		--ss-link-color: #c2beff;
-		--ss-color-focus-ring: #dad7ff;
-		--ss-color-edge: #c2c5d4;
-		--ss-color-rule: #8b90a6;
+		--ss-color-emphasis-800: #f2f4fa;
+		--ss-color-emphasis-700: #e2e5f0;
+		--ss-color-emphasis-600: #cfd4e4;
+		--mw-color-link-night: #b8ccff;
+		--ss-color-primary: #b8ccff;
+		--ss-color-primary-dark: #d2dfff;
+		--ss-color-selected: #b8ccff;
+		--ss-link-color: #b8ccff;
+		--ss-link-hover-color: #d8e3ff;
+		--ss-color-focus-ring: #dce6ff;
+		--ss-color-edge: #c2c8dc;
+		--ss-color-rule: #8b93ad;
 	}
 }
 
 /* #endregion */
 
-/* #region Document typography and focus */
+/* #region Document typography, hierarchy, focus, and hover states */
 
 html {
 	font-optical-sizing: auto;
@@ -182,20 +268,10 @@ html {
 	outline-offset: 2px;
 }
 
-/* Keep input placeholders legible in both light and dark modes instead of relying on browser opacity defaults. */
+/* Keep input placeholders legible in both light and dark modes instead of browser opacity defaults. */
 ::placeholder {
 	color: var(--ss-color-content-secondary);
 	opacity: 1;
-}
-
-/* Adapt Infima secondary buttons to both light and dark themes instead of holding light mint in dark mode. */
-.button.button--secondary {
-	color: var(--ss-color-content);
-	border-color: var(--ss-color-edge);
-}
-
-.button.button--secondary:hover {
-	color: var(--ss-color-content);
 }
 
 h1,
@@ -205,23 +281,26 @@ h4,
 h5,
 h6 {
 	font-family: var(--ss-font-family-heading);
+	color: var(--ss-color-content);
 	text-wrap: balance;
 }
 
 h1 {
-	letter-spacing: -0.02em;
+	font-weight: var(--ss-font-weight-bold);
+	letter-spacing: -0.025em;
 	line-height: 1.15;
 }
 
 h2 {
-	letter-spacing: -0.015em;
-	line-height: 1.22;
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: -0.018em;
+	line-height: 1.25;
 }
 
 h3 {
 	font-weight: var(--ss-font-weight-semibold);
 	letter-spacing: -0.01em;
-	line-height: 1.28;
+	line-height: 1.3;
 }
 
 h4,
@@ -236,6 +315,83 @@ article p,
 	text-wrap: pretty;
 }
 
+a {
+	transition:
+		color 120ms ease,
+		background-color 120ms ease,
+		border-color 120ms ease;
+}
+
+.markdown a:not(.hash-link) {
+	color: var(--ss-link-color);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
+
+.markdown a:not(.hash-link):hover {
+	color: var(--ss-link-hover-color);
+	text-decoration-thickness: 2px;
+}
+
+/* Inline code: subtle surface pill instead of harsh bordered boxes that break prose rhythm. */
+:not(pre) > code,
+.markdown :not(pre) > code {
+	border: 0;
+	border-radius: var(--ss-radius-tag);
+	background: var(--mw-inline-code-bg);
+	padding: 0.14em 0.38em;
+	font-size: var(--ss-font-size-code);
+}
+
+/* Soften glossary hover-term indicators so they do not visually collide with hyperlinks or bold text. */
+.glossary-term-wrapper a {
+	color: inherit;
+	text-decoration: none;
+	border-bottom: 1px dotted var(--ss-color-edge);
+}
+
+.glossary-term-wrapper a:hover {
+	color: var(--ss-link-color);
+	border-bottom-color: var(--ss-link-color);
+	text-decoration: none;
+}
+
+/* Buttons: HIG semibold weight, clean hover feedback in both themes, gentle press state. */
+.button {
+	font-weight: var(--ss-font-weight-semibold);
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease,
+		box-shadow 120ms ease;
+}
+
+.button.button--primary {
+	background: var(--ss-color-primary);
+	border-color: var(--ss-color-primary);
+	color: var(--ss-color-content-inverse);
+}
+
+.button.button--primary:hover {
+	background: var(--ss-color-primary-dark);
+	border-color: var(--ss-color-primary-dark);
+	color: var(--ss-color-content-inverse);
+	text-decoration: none;
+}
+
+.button.button--secondary {
+	background: var(--ss-color-secondary);
+	border-color: var(--ss-color-edge);
+	color: var(--ss-color-content);
+}
+
+.button.button--secondary:hover {
+	background: var(--ss-color-secondary-dark);
+	border-color: var(--ss-color-selected);
+	color: var(--ss-color-content);
+	text-decoration: none;
+}
+
 table th,
 table td {
 	font-variant-numeric: tabular-nums;
@@ -243,25 +399,178 @@ table td {
 
 /* #endregion */
 
-/* #region Docusaurus classic theme typography alignment (rem-based, >= 12px) */
+/* #region Docusaurus classic theme typography, hover, and table alignment */
 
 .navbar__title {
-	font: 700 1.25rem / 1.2 var(--ss-font-family-display);
+	font: 600 1.2rem / 1.2 var(--ss-font-family-display);
 	letter-spacing: -0.015em;
 	color: var(--ss-color-content);
 }
 
+.navbar__brand:hover .navbar__title {
+	color: var(--ss-link-color);
+	text-decoration: none;
+}
+
+/* Fix light-mode utility buttons where upstream --ss-color-utility === --ss-color-key-hover (#fff). */
+.navbar__item--github,
+.navbar__item--contact,
+.navbar__search-button,
+.navbar .ss-navbar-color-mode button {
+	border-radius: var(--ss-radius-global);
+	font-weight: var(--ss-font-weight-medium);
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		color 120ms ease,
+		box-shadow 120ms ease;
+}
+
+.navbar__item--github:hover,
+.navbar__item--contact:hover,
+.navbar__search-button:hover,
+.navbar .ss-navbar-color-mode button:hover {
+	background: var(--ss-color-background-surface);
+	border-color: var(--ss-color-selected);
+	color: var(--ss-color-content);
+	text-decoration: none;
+}
+
+html[data-theme="dark"] .navbar__item--github:hover,
+html[data-theme="dark"] .navbar__item--contact:hover,
+html[data-theme="dark"] .navbar__search-button:hover,
+html[data-theme="dark"] .navbar .ss-navbar-color-mode button:hover {
+	background: var(--ss-color-key-hover);
+	border-color: var(--ss-color-selected);
+}
+
+.navbar__item.navbar__cta {
+	border-radius: var(--ss-radius-global);
+	font-weight: var(--ss-font-weight-semibold);
+}
+
+.navbar__item.navbar__cta:hover,
+.navbar-sidebar .menu__link.navbar__cta:hover {
+	background: var(--ss-color-primary-dark);
+	border-color: var(--ss-color-primary-dark);
+	color: var(--ss-color-content-inverse);
+}
+
+.navbar__item--github:active,
+.navbar__item--contact:active,
+.navbar__search-button:active,
+.navbar__item.navbar__cta:active,
+.navbar .ss-navbar-color-mode button:active,
+.pagination-nav__link:active {
+	box-shadow: var(--ss-shadow-utility-pressed);
+	transform: translateY(1px);
+}
+
+.ss-navbar-categories .navbar__item.navbar__link {
+	font-size: 0.9375rem;
+	font-weight: var(--ss-font-weight-medium);
+	border-radius: 6px 6px 0 0;
+}
+
+.ss-navbar-categories .navbar__item.navbar__link:hover {
+	background: var(--ss-color-hover-overlay);
+	color: var(--ss-link-color);
+}
+
+.ss-navbar-categories .navbar__item.navbar__link--active {
+	font-weight: var(--ss-font-weight-semibold);
+}
+
+/* Sidebar: calm hierarchy with clear hover and current-page distinction. */
+.theme-doc-sidebar-menu .menu__link {
+	border-radius: var(--ss-radius-tag);
+	padding: 6px var(--ss-spacing-2) 6px 12px;
+	font-size: 0.9375rem;
+	line-height: 1.4;
+}
+
+.theme-doc-sidebar-menu .menu__list .menu__link {
+	font-size: 0.875rem;
+	padding-block: 5px;
+}
+
+.theme-doc-sidebar-menu .menu__link:hover {
+	background: var(--ss-color-hover-overlay);
+	color: var(--ss-link-color);
+	text-decoration: none;
+}
+
+.theme-doc-sidebar-menu .menu__link--active:not(.menu__link--sublist),
+.theme-doc-sidebar-menu .menu__list .menu__link--active:not(.menu__link--sublist),
+.theme-doc-sidebar-menu .menu__link--active:not(.menu__link--sublist):hover {
+	background: var(--ss-color-hover-overlay);
+	color: var(--ss-link-color);
+	font-weight: var(--ss-font-weight-semibold);
+	text-decoration: none;
+}
+
+/* Article headings and rhythm */
 .theme-doc-markdown h1 {
 	font-size: var(--ss-font-size-h1);
+	font-weight: var(--ss-font-weight-bold);
 	line-height: 1.15;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.025em;
+	margin-bottom: 1rem;
+}
+
+.markdown > h2 {
+	margin-top: 2.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.markdown > h3 {
+	margin-top: 1.75rem;
+	margin-bottom: 0.5rem;
+}
+
+/* Tables: remove heavy shadows and boxy grid clutter. */
+.markdown table {
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	box-shadow: none;
+	border-collapse: separate;
+	border-spacing: 0;
+	overflow: hidden;
+}
+
+.markdown table th,
+.markdown table td {
+	border: 0;
+	border-bottom: 1px solid var(--ss-color-rule);
+	padding: 0.6rem 0.85rem;
+}
+
+.markdown table thead tr {
+	background: var(--ss-color-table-head);
+}
+
+.markdown table thead th {
+	font-size: 0.8125rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content);
+	border-bottom: 1px solid var(--ss-color-edge);
+}
+
+.markdown table tbody tr:last-child td,
+.markdown table tbody tr:last-child th {
+	border-bottom: 0;
+}
+
+.markdown table tbody tr:hover {
+	background: var(--ss-color-hover-overlay);
 }
 
 article[itemprop="blogPost"] header h1,
 article[itemprop="blogPost"] header h2 {
-	font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+	font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.35rem);
+	font-weight: var(--ss-font-weight-bold);
 	line-height: 1.15;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.025em;
 }
 
 article[itemprop="blogPost"] header time {
@@ -269,8 +578,15 @@ article[itemprop="blogPost"] header time {
 	color: var(--ss-color-content-secondary);
 }
 
-/* Code blocks: rem-based sizing and >= 12px chrome labels. */
+/* Code blocks: rem-based sizing, clean framing, >= 12px chrome labels. */
+.theme-code-block.ss-code {
+	border: 1px solid var(--ss-color-edge);
+	border-radius: 8px;
+	box-shadow: var(--ss-shadow-utility);
+}
+
 .ss-code-lang {
+	border-radius: var(--ss-radius-tag);
 	font: 600 0.75rem / 1.4 var(--ss-font-family-monospace);
 }
 
@@ -279,12 +595,21 @@ article[itemprop="blogPost"] header time {
 }
 
 .ss-code-copy {
+	border-radius: var(--ss-radius-tag);
 	font: 500 0.75rem / 1.2 var(--ss-font-family-monospace);
 	min-height: 1.75rem;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.theme-admonition {
+	border-radius: 8px;
+	box-shadow: none;
 }
 
 .theme-admonition [class*="admonitionHeading"] {
-	font: 700 0.8125rem / 1.35 var(--ss-font-family-monospace);
+	font: 600 0.8125rem / 1.35 var(--ss-font-family-monospace);
 	letter-spacing: 0.04em;
 }
 
@@ -293,6 +618,17 @@ article[itemprop="blogPost"] header time {
 .blog-wrapper aside [class*="sidebarItemLink"] {
 	font-size: 0.875rem;
 	line-height: 1.45;
+}
+
+.table-of-contents__link:hover {
+	color: var(--ss-link-color);
+	text-decoration: none;
+}
+
+.table-of-contents__link--active {
+	color: var(--ss-link-color);
+	font-weight: var(--ss-font-weight-semibold);
+	text-decoration: none;
 }
 
 .theme-doc-toc-desktop::before,
@@ -312,7 +648,11 @@ article[itemprop="blogPost"] header time {
 }
 
 .blog-wrapper aside [class*="yearGroupHeading"] {
-	font: 700 0.875rem / 1.3 var(--ss-font-family-monospace);
+	font: 600 0.875rem / 1.3 var(--ss-font-family-monospace);
+}
+
+.ss-megamenu-grid {
+	border-radius: 0 0 8px 8px;
 }
 
 .ss-megamenu-heading h2 {
@@ -328,10 +668,46 @@ article[itemprop="blogPost"] header time {
 	color: var(--ss-color-content-secondary);
 }
 
-/* Keep prose links underlined even inside custom theme surfaces. */
-.markdown a:not(.hash-link) {
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.16em;
+.ss-megamenu-link:hover {
+	color: var(--ss-link-hover-color);
+}
+
+.pagination-nav__link {
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
+	border: 1px solid var(--ss-color-rule);
+	box-shadow: var(--ss-shadow-utility);
+}
+
+.pagination-nav__link:hover {
+	background: var(--ss-color-background-surface);
+	border-color: var(--ss-color-selected);
+}
+
+.pagination-nav__link:hover .pagination-nav__label {
+	color: var(--ss-link-color);
+	text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	a,
+	.button,
+	.navbar__item--github,
+	.navbar__item--contact,
+	.navbar__search-button,
+	.navbar .ss-navbar-color-mode button,
+	.ss-code-copy {
+		transition: none;
+	}
+
+	.navbar__item--github:active,
+	.navbar__item--contact:active,
+	.navbar__search-button:active,
+	.navbar__item.navbar__cta:active,
+	.navbar .ss-navbar-color-mode button:active,
+	.pagination-nav__link:active {
+		transform: none;
+	}
 }
 
 /* #endregion */

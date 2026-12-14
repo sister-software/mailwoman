@@ -77,7 +77,7 @@
 }
 
 .glossary-term-wrapper a {
-	border-bottom-color: var(--ss-color-emphasis-500);
+	border-bottom-color: var(--ss-color-edge);
 }
 
 .ss-megamenu-panel .ss-megamenu-heading {
@@ -196,20 +196,23 @@
 .navbar-sidebar .menu__link.navbar__cta {
 	background: var(--ss-color-primary);
 	border: var(--ss-border-width-global) solid var(--ss-color-primary);
+	border-radius: var(--ss-radius-global);
 	box-shadow: var(--ss-shadow-primary);
 	color: var(--ss-color-content-inverse);
+	font-weight: var(--ss-font-weight-semibold);
 	text-decoration: none;
 }
 
 .navbar__item.navbar__cta:hover,
 .navbar-sidebar .menu__link.navbar__cta:hover {
 	background: var(--ss-color-primary-dark);
+	border-color: var(--ss-color-primary-dark);
 	color: var(--ss-color-content-inverse);
 }
 
 .navbar__item.navbar__cta:active {
-	box-shadow: none;
-	transform: translate(-4px, 6px);
+	box-shadow: var(--ss-shadow-utility-pressed);
+	transform: translateY(1px);
 }
 
 /* The navbar search control (src/theme/SearchBar.tsx): a utility key beside GitHub and the color-mode toggle. */
@@ -225,16 +228,18 @@
 	box-shadow: var(--ss-shadow-utility);
 	color: var(--ss-color-content);
 	font: inherit;
+	font-weight: var(--ss-font-weight-medium);
 	cursor: pointer;
 }
 
 .navbar__search-button:hover {
-	background: var(--ss-color-key-hover);
+	background: var(--ss-color-background-surface);
+	border-color: var(--ss-color-selected);
 }
 
 .navbar__search-button:active {
 	box-shadow: var(--ss-shadow-utility-pressed);
-	transform: translate(-4px, 6px);
+	transform: translateY(1px);
 }
 
 .navbar__search-button:focus-visible {

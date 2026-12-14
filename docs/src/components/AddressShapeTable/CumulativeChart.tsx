@@ -52,7 +52,7 @@ export default function CumulativeChart({
 						title={`Cumulative share by training rank for ${place}`}
 						margin={{ top: 10, left: 0, right: 12, bottom: 18 }}
 					>
-						<CartesianGrid vertical={false} stroke="var(--ifm-color-emphasis-300)" />
+						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
 							dataKey="rank"
 							interval="preserveStartEnd"
@@ -71,7 +71,12 @@ export default function CumulativeChart({
 							itemSorter={(entry) => (entry.dataKey === "training" ? 0 : 1)}
 							formatter={(value) => displayPercent(Number(value))}
 							labelFormatter={(rank) => `Rank ${rank}`}
-							contentStyle={{ background: "var(--ifm-background-color)" }}
+							contentStyle={{
+								background: "var(--ss-color-background-raised)",
+								border: "1px solid var(--ss-color-edge)",
+								borderRadius: "6px",
+								color: "var(--ss-color-content)",
+							}}
 						/>
 						<Line
 							type="linear"

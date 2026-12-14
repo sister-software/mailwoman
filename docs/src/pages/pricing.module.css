@@ -42,7 +42,7 @@
 .heroButton:global(.button) {
 	padding: var(--ss-spacing-2) var(--ss-spacing-4);
 	border-radius: var(--ss-radius-tag);
-	font-weight: var(--ss-font-weight-bold);
+	font-weight: var(--ss-font-weight-semibold);
 	text-decoration: none;
 }
 
@@ -127,7 +127,7 @@
 .tierCTA:global(.button) {
 	padding: var(--ss-spacing-3) var(--ss-spacing-4);
 	border-radius: var(--ss-radius-tag);
-	font-weight: var(--ss-font-weight-bold);
+	font-weight: var(--ss-font-weight-semibold);
 	text-decoration: none;
 }
 

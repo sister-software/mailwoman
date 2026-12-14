@@ -4,17 +4,39 @@
 /**
  * Recharts data visualizations for geocoder comparison pages.
  *
- * Plots accuracy, memory, setup time, and latency with competitor bars before Mailwoman.
+ * Plots accuracy, memory, setup time, and latency with distinct categorical colors
+ * and one-shot scroll-into-view bar animations.
  */
 
 import clsx from "clsx"
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+
+import { useAnimateOnceInView } from "../../hooks/in-view.ts"
 
 import styles from "./styles.module.css"
 
-const COMPETITOR_COLOR = "var(--ifm-color-emphasis-500)"
-const MAILWOMAN_COLOR = "var(--ss-color-selected)"
+const COMPETITOR_COLOR = "var(--mw-chart-competitor)"
+const MAILWOMAN_COLOR = "var(--mw-chart-mailwoman)"
+const NOMINATIM_COLOR = "var(--mw-chart-nominatim)"
+const PELIAS_COLOR = "var(--mw-chart-pelias)"
+const PHOTON_COLOR = "var(--mw-chart-photon)"
+
+const BAR_ANIMATION_MS = 650
+
+function engineBarColor(entry: MetricChartDatum): string {
+	if (entry.isMailwoman) return MAILWOMAN_COLOR
+
+	const lower = entry.engine.toLowerCase()
+
+	if (lower.includes("nominatim")) return NOMINATIM_COLOR
+
+	if (lower.includes("pelias")) return PELIAS_COLOR
+
+	if (lower.includes("photon")) return PHOTON_COLOR
+
+	return COMPETITOR_COLOR
+}
 
 // ── Accuracy grouped bar chart ───────────────────────────────────────────
 
@@ -35,7 +57,13 @@ export interface AccuracyChartProps {
  * Grouped horizontal bar chart comparing competitor accuracy against Mailwoman.
  */
 export function AccuracyChart({ title, subtitle, competitorName, data }: AccuracyChartProps): ReactNode {
-	const chartData = data.map((row) => ({ ...row }))
+	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
+
+	const chartData = useMemo(
+		() => data.map((row) => (hasEntered ? { ...row } : { scenario: row.scenario, competitor: 0, mailwoman: 0 })),
+		[data, hasEntered]
+	)
+
 	const height = Math.max(240, data.length * 64 + 44)
 
 	return (
@@ -54,7 +82,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 					Mailwoman
 				</span>
 			</div>
-			<div className={styles.chartPlot} style={{ height }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
@@ -86,6 +114,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							contentStyle={{
 								background: "var(--ss-color-background-raised)",
 								border: "1px solid var(--ss-color-edge)",
+								borderRadius: "6px",
 								color: "var(--ss-color-content)",
 							}}
 						/>
@@ -93,32 +122,40 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							dataKey="competitor"
 							name={competitorName}
 							fill={COMPETITOR_COLOR}
-							radius={[0, 2, 2, 0]}
-							isAnimationActive={false}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
 						>
-							<LabelList
-								dataKey="competitor"
-								position="right"
-								formatter={(value) => `${Math.round(Number(value))}%`}
-								fill="currentColor"
-								fontSize={12}
-							/>
+							{hasEntered && (
+								<LabelList
+									dataKey="competitor"
+									position="right"
+									formatter={(value) => `${Math.round(Number(value))}%`}
+									fill="currentColor"
+									fontSize={12}
+								/>
+							)}
 						</Bar>
 						<Bar
 							dataKey="mailwoman"
 							name="Mailwoman"
 							fill={MAILWOMAN_COLOR}
-							radius={[0, 2, 2, 0]}
-							isAnimationActive={false}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
 						>
-							<LabelList
-								dataKey="mailwoman"
-								position="right"
-								formatter={(value) => `${Math.round(Number(value))}%`}
-								fill={MAILWOMAN_COLOR}
-								fontSize={12}
-								fontWeight={700}
-							/>
+							{hasEntered && (
+								<LabelList
+									dataKey="mailwoman"
+									position="right"
+									formatter={(value) => `${Math.round(Number(value))}%`}
+									fill={MAILWOMAN_COLOR}
+									fontSize={12}
+									fontWeight={600}
+								/>
+							)}
 						</Bar>
 					</BarChart>
 				</ResponsiveContainer>
@@ -150,7 +187,13 @@ export interface ComparisonBarChartProps {
  * placing competitors above Mailwoman so the smallest bar lands last as the punchline.
  */
 export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: ComparisonBarChartProps): ReactNode {
-	const chartData = data.map((row) => ({ ...row }))
+	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
+
+	const chartData = useMemo(
+		() => data.map((row) => (hasEntered ? { ...row } : { ...row, value: 0 })),
+		[data, hasEntered]
+	)
+
 	const maxVal = domainMax ?? Math.max(...data.map((row) => row.value))
 	const height = Math.max(150, data.length * 48 + 44)
 
@@ -160,7 +203,7 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 				<strong className={styles.chartTitle}>{title}</strong>
 				{subtitle != null && <p className={styles.chartSubtitle}>{subtitle}</p>}
 			</figcaption>
-			<div className={styles.chartPlot} style={{ height }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
@@ -187,14 +230,23 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 							contentStyle={{
 								background: "var(--ss-color-background-raised)",
 								border: "1px solid var(--ss-color-edge)",
+								borderRadius: "6px",
 								color: "var(--ss-color-content)",
 							}}
 						/>
-						<Bar dataKey="value" radius={[0, 2, 2, 0]} isAnimationActive={false}>
+						<Bar
+							dataKey="value"
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
+						>
 							{chartData.map((entry) => (
-								<Cell key={entry.engine} fill={entry.isMailwoman ? MAILWOMAN_COLOR : COMPETITOR_COLOR} />
+								<Cell key={entry.engine} fill={engineBarColor(entry)} />
 							))}
-							<LabelList dataKey="label" position="right" fill="currentColor" fontSize={12} fontWeight={600} />
+							{hasEntered && (
+								<LabelList dataKey="label" position="right" fill="currentColor" fontSize={12} fontWeight={600} />
+							)}
 						</Bar>
 					</BarChart>
 				</ResponsiveContainer>
@@ -375,7 +427,15 @@ const ALL_ENGINES_ACCURACY: readonly AllEnginesAccuracyDatum[] = [
  * Four-engine grouped accuracy chart for the `/compare/self-hosted` overview page.
  */
 export function AllSelfHostedAccuracyChart(): ReactNode {
-	const chartData = ALL_ENGINES_ACCURACY.map((row) => ({ ...row }))
+	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
+
+	const chartData = useMemo(
+		() =>
+			ALL_ENGINES_ACCURACY.map((row) =>
+				hasEntered ? { ...row } : { scenario: row.scenario, nominatim: 0, pelias: 0, photon: 0, mailwoman: 0 }
+			),
+		[hasEntered]
+	)
 
 	return (
 		<figure className={styles.chartFigure}>
@@ -403,15 +463,15 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 					Mailwoman
 				</span>
 			</div>
-			<div className={styles.chartPlot} style={{ height: 340 }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height: 340 }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
 						layout="vertical"
 						accessibilityLayer
-						barGap={2}
+						barGap={3}
 						barCategoryGap="20%"
-						margin={{ top: 8, right: 44, left: 8, bottom: 8 }}
+						margin={{ top: 8, right: 48, left: 8, bottom: 8 }}
 					>
 						<CartesianGrid horizontal={false} stroke="var(--ss-color-rule)" />
 						<XAxis
@@ -435,21 +495,56 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							contentStyle={{
 								background: "var(--ss-color-background-raised)",
 								border: "1px solid var(--ss-color-edge)",
+								borderRadius: "6px",
 								color: "var(--ss-color-content)",
 							}}
 						/>
-						<Bar dataKey="nominatim" name="Nominatim" fill="var(--ifm-color-emphasis-400)" isAnimationActive={false} />
-						<Bar dataKey="pelias" name="Pelias" fill="var(--ifm-color-emphasis-500)" isAnimationActive={false} />
-						<Bar dataKey="photon" name="Photon" fill="var(--ifm-color-emphasis-600)" isAnimationActive={false} />
-						<Bar dataKey="mailwoman" name="Mailwoman" fill={MAILWOMAN_COLOR} isAnimationActive={false}>
-							<LabelList
-								dataKey="mailwoman"
-								position="right"
-								formatter={(value) => `${Math.round(Number(value))}%`}
-								fill={MAILWOMAN_COLOR}
-								fontSize={12}
-								fontWeight={700}
-							/>
+						<Bar
+							dataKey="nominatim"
+							name="Nominatim"
+							fill={NOMINATIM_COLOR}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
+						/>
+						<Bar
+							dataKey="pelias"
+							name="Pelias"
+							fill={PELIAS_COLOR}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
+						/>
+						<Bar
+							dataKey="photon"
+							name="Photon"
+							fill={PHOTON_COLOR}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
+						/>
+						<Bar
+							dataKey="mailwoman"
+							name="Mailwoman"
+							fill={MAILWOMAN_COLOR}
+							radius={[0, 3, 3, 0]}
+							isAnimationActive={isAnimating}
+							animationDuration={BAR_ANIMATION_MS}
+							animationEasing="ease-out"
+						>
+							{hasEntered && (
+								<LabelList
+									dataKey="mailwoman"
+									position="right"
+									formatter={(value) => `${Math.round(Number(value))}%`}
+									fill={MAILWOMAN_COLOR}
+									fontSize={12}
+									fontWeight={600}
+								/>
+							)}
 						</Bar>
 					</BarChart>
 				</ResponsiveContainer>

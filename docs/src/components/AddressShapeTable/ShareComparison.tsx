@@ -10,19 +10,21 @@ export default function ShareComparison({
 	maximum,
 	stage,
 	available,
+	revealed = true,
 }: {
 	value: number | null
 	maximum: number
 	stage: "training" | "corpus"
 	available: boolean
+	revealed?: boolean
 }) {
+	const width = revealed && value != null && maximum > 0 ? `${Math.max(2, (100 * value) / maximum)}%` : "0%"
+
 	return (
 		<div className={styles.share}>
-			{displayPercent(value, available)}
+			<span className={styles.shareValue}>{displayPercent(value, available)}</span>
 			<span className={styles.track} aria-hidden="true">
-				{value != null && maximum > 0 && (
-					<i className={styles[stage]} style={{ width: `${(100 * value) / maximum}%` }} />
-				)}
+				{value != null && maximum > 0 && <i className={styles[stage]} style={{ width }} />}
 			</span>
 		</div>
 	)

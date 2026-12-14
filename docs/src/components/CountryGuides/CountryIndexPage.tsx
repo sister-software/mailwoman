@@ -15,6 +15,14 @@ import styles from "./styles.module.css"
 
 type FilterKey = "all" | "editorial" | "supported" | "dual-script" | "no-postcode-format"
 
+const FILTERS: readonly { key: FilterKey; label: string }[] = [
+	{ key: "all", label: "All" },
+	{ key: "editorial", label: "Detailed guides" },
+	{ key: "supported", label: "Supported inputs" },
+	{ key: "dual-script", label: "Different Latin layout" },
+	{ key: "no-postcode-format", label: "No postcode format recorded" },
+]
+
 export interface CountryIndexPageProps {
 	countries: readonly CountryGuideSummary[]
 }
@@ -22,6 +30,28 @@ export interface CountryIndexPageProps {
 export default function CountryIndexPage({ countries }: CountryIndexPageProps): React.JSX.Element {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState<FilterKey>("all")
+
+	const stats = useMemo(() => {
+		let editorial = 0
+		let supported = 0
+		let dualScript = 0
+
+		for (const country of countries) {
+			if (country.hasEditorial) {
+				editorial += 1
+			}
+
+			if (country.hasSupport) {
+				supported += 1
+			}
+
+			if (country.hasDistinctLatin) {
+				dualScript += 1
+			}
+		}
+
+		return { total: countries.length, editorial, supported, dualScript }
+	}, [countries])
 
 	const filtered = useMemo(() => {
 		const normalized = query.trim().toLowerCase()
@@ -55,29 +85,40 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 					<header className={styles.hero}>
 						<h1 className={styles.heroTitle}>Address formats by country</h1>
 						<p className={styles.lead}>
-							Find out how to write a local address, where the postcode goes, and what Mailwoman can look up.
+							Practical formatting rules, postcode patterns, and interactive address builders grounded in national
+							postal standards.
 						</p>
+						<dl className={styles.summaryStrip}>
+							<div>
+								<dt>Country guides</dt>
+								<dd>{stats.total}</dd>
+							</div>
+							<div>
+								<dt>Tested lookup targets</dt>
+								<dd>{stats.supported}</dd>
+							</div>
+							<div>
+								<dt>Detailed editorial guides</dt>
+								<dd>{stats.editorial}</dd>
+							</div>
+							<div>
+								<dt>Dual-script layouts</dt>
+								<dd>{stats.dualScript}</dd>
+							</div>
+						</dl>
 					</header>
 
-					<div className={styles.controls}>
+					<section className={styles.toolbar} aria-label="Search and filter address guides">
 						<input
 							type="search"
 							aria-label="Filter countries by name, code, or convention"
 							className={styles.searchInput}
-							placeholder="Search by country name or code"
+							placeholder="Search by country name, ISO code, or convention…"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 						/>
 						<div className={styles.filterGroup} role="group" aria-label="Filter country guides">
-							{(
-								[
-									["all", "All"],
-									["editorial", "Detailed guides"],
-									["supported", "Supported inputs"],
-									["dual-script", "Different Latin layout"],
-									["no-postcode-format", "No postcode format recorded"],
-								] as const
-							).map(([key, label]) => (
+							{FILTERS.map(({ key, label }) => (
 								<button
 									key={key}
 									type="button"
@@ -91,27 +132,33 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 								</button>
 							))}
 						</div>
-					</div>
+					</section>
 
 					<p className={styles.countLine} role="status">
 						{filtered.length
-							? `${filtered.length} ${filtered.length === 1 ? "guide" : "guides"}`
-							: "No guides match. Try another search or filter."}
+							? `Showing ${filtered.length} of ${countries.length} ${countries.length === 1 ? "guide" : "guides"}`
+							: "No guides match your filter. Try clearing the search or choosing another category."}
 					</p>
 
 					<div className={styles.grid}>
 						{filtered.map((country) => (
 							<Link key={country.code} className={styles.cardLink} to={`/addresses/${country.slug}`}>
 								<div className={styles.cardHeader}>
-									<strong className={styles.cardTitle}>
+									<span className={styles.cardTitle}>
 										<span className={styles.flag} aria-hidden="true">
 											{country.flag}
 										</span>
-										{country.name}
-									</strong>
+										<span className={styles.cardName}>{country.name}</span>
+									</span>
 									<span className={styles.isoCode}>{country.code}</span>
 								</div>
 								<p className={styles.cardCopy}>{country.summary}</p>
+								<div className={styles.cardMeta} aria-hidden="true">
+									{country.hasSupport && <span className={styles.badgePrimary}>Tested lookup</span>}
+									{country.hasEditorial && <span className={styles.badge}>Detailed guide</span>}
+									{country.hasDistinctLatin && <span className={styles.badge}>Dual script</span>}
+									{!country.hasPostcodeFormat && <span className={styles.badge}>No postcode</span>}
+								</div>
 							</Link>
 						))}
 					</div>

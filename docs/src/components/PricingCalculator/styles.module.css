@@ -7,7 +7,9 @@
  */
 
 .calculator {
-	border: 1px solid var(--ss-color-edge);
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	overflow: hidden;
 	background: var(--ss-color-background-raised);
 	box-shadow: var(--ss-shadow-utility);
 }
@@ -299,14 +301,16 @@
 
 .barFill {
 	height: 100%;
-	background: var(--ifm-color-emphasis-600);
-	transition: width 180ms ease-out;
+	background: var(--mw-chart-competitor);
+	border-radius: 2px;
+	transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .barFillOurs {
 	height: 100%;
 	background: currentColor;
-	transition: width 180ms ease-out;
+	border-radius: 2px;
+	transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .quoteDash {
