@@ -68,8 +68,11 @@ const { values } = parseArguments({
 		"chm-jobs": { type: "string" },
 		"osm-staging-prefix": { type: "string" },
 		"ssm-prefix": { type: "string" },
+		"subnet-id": { type: "string" },
 		commercial: { type: "boolean", default: true },
+		"no-commercial": { type: "boolean", default: false },
 		worldcover: { type: "boolean", default: true },
+		"no-worldcover": { type: "boolean", default: false },
 		spot: { type: "boolean", default: false },
 		"dry-run": { type: "boolean", default: false },
 	},
@@ -151,8 +154,8 @@ function buildConfigFromFlags(): CloudTileBuildConfig {
 			typeof values["ssm-prefix"] === "string" && values["ssm-prefix"].length
 				? values["ssm-prefix"]
 				: DEFAULT_PLANET_BUILD_CONFIG.ssmPrefix,
-		enableCommercial: Boolean(values.commercial),
-		enableWorldCover: Boolean(values.worldcover),
+		enableCommercial: Boolean(values.commercial) && !values["no-commercial"],
+		enableWorldCover: Boolean(values.worldcover) && !values["no-worldcover"],
 		osmStagingPrefix: typeof values["osm-staging-prefix"] === "string" ? values["osm-staging-prefix"] : undefined,
 		worldCoverJobs,
 		chmSmodMinClass,
@@ -263,6 +266,9 @@ async function launchCloudBuild(): Promise<void> {
 
 	await writeLocalBuffer(gzipped, userDataPath)
 
+	const subnetID =
+		typeof values["subnet-id"] === "string" && values["subnet-id"].length ? values["subnet-id"] : DEFAULT_SUBNET_ID
+
 	const launchArgs = [
 		"ec2",
 		"run-instances",
@@ -281,7 +287,7 @@ async function launchCloudBuild(): Promise<void> {
 		"--security-group-ids",
 		DEFAULT_SECURITY_GROUP_ID,
 		"--subnet-id",
-		DEFAULT_SUBNET_ID,
+		subnetID,
 		"--block-device-mappings",
 		"DeviceName=/dev/sda1,Ebs={VolumeSize=40,VolumeType=gp3,Encrypted=true,DeleteOnTermination=true}",
 		"--user-data",
