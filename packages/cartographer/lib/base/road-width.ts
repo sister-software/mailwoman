@@ -420,59 +420,6 @@ export function metersToPixelsCurve(
 	return ["interpolate", ["exponential", 2], ["zoom"], ...stops] as ExpressionSpecification
 }
 
-/**
- * Converts a legacy MapLibre filter (such as Protomaps' `["!has", "is_bridge"]`
- * or `["==", "kind", "major_road"]`) into expression syntax so it can be combined
- * with expression clauses inside `["all", ...]`.
- */
-export function legacyFilterToExpression(filter: FilterSpecification): ExpressionSpecification {
-	if (!Array.isArray(filter) || !filter.length) return filter as ExpressionSpecification
-
-	const [op, ...args] = filter as [string, ...unknown[]]
-
-	if (op === "all" || op === "any") {
-		return [
-			op,
-			...args.map((child) => legacyFilterToExpression(child as FilterSpecification)),
-		] as ExpressionSpecification
-	}
-
-	if (op === "none") {
-		return [
-			"!",
-			["any", ...args.map((child) => legacyFilterToExpression(child as FilterSpecification))],
-		] as ExpressionSpecification
-	}
-
-	if (op === "has") {
-		return ["has", args[0]] as ExpressionSpecification
-	}
-
-	if (op === "!has") {
-		return ["!", ["has", args[0]]] as ExpressionSpecification
-	}
-
-	const key = args[0]
-
-	if (typeof key === "string") {
-		const getKey: ExpressionSpecification = key === "$type" ? ["geometry-type"] : ["get", key]
-
-		if (op === "==" || op === "!=" || op === "<" || op === "<=" || op === ">" || op === ">=") {
-			return [op, getKey, args[1]] as ExpressionSpecification
-		}
-
-		if (op === "in") {
-			return ["in", getKey, ["literal", args.slice(1)]] as ExpressionSpecification
-		}
-
-		if (op === "!in") {
-			return ["!", ["in", getKey, ["literal", args.slice(1)]]] as ExpressionSpecification
-		}
-	}
-
-	return filter as ExpressionSpecification
-}
-
 function combineBucketFilter(
 	existingFilter: FilterSpecification | undefined,
 	metersExpr: ExpressionSpecification,
@@ -481,7 +428,7 @@ function combineBucketFilter(
 	const clauses: ExpressionSpecification[] = []
 
 	if (existingFilter) {
-		clauses.push(legacyFilterToExpression(existingFilter))
+		clauses.push(existingFilter as ExpressionSpecification)
 	}
 
 	if (bucket.minMeters != null) {
@@ -554,7 +501,7 @@ export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T):
 
 	if (hasOverview) {
 		const overviewMaxZoom = Math.min(layerMaxZoom, WIDTH_BUCKET_MIN_ZOOM)
-		const overviewFilter = layer.filter ? (legacyFilterToExpression(layer.filter) as FilterSpecification) : undefined
+		const overviewFilter = layer.filter
 
 		expanded.push({
 			...layer,

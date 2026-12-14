@@ -248,3 +248,25 @@ export const BUILDING_MATERIAL_TONES = {
 		warmNeutralShift: 0.015,
 	},
 } as const satisfies Record<"wall" | "roof" | "glass" | "trim", HighKeyToneOptions>
+
+/**
+ * Ground-level 2D building footprint fill drawn beneath roads and 3D building extrusions.
+ *
+ * Elevated skybridges (`min_height > 0`) are excluded so streets remain visible beneath them.
+ */
+export const BuildingFootprintLayer: LayerSpecification = {
+	id: "buildings",
+	type: "fill",
+	source: MailwomanBuildingsTileSetID,
+	"source-layer": "buildings",
+	filter: [
+		"all",
+		["in", ["get", "kind"], ["literal", ["building", "building_part"]]],
+		NON_UNDERGROUND_BUILDING_FILTER,
+		["==", ["coalesce", ["get", "min_height"], 0], 0],
+	],
+	paint: {
+		"fill-color": ["case", ["has", "commercial_tint"], buildingColor, GuideMapPalette.building],
+		"fill-opacity": 0.5,
+	},
+}
