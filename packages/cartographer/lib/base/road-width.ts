@@ -332,6 +332,55 @@ export function roadCarriagewayWidthMeters(properties: Readonly<Record<string, u
 	return kind === "path" ? 2.5 : 4
 }
 
+function matchBucketMeters(buckets: readonly RoadWidthBucket[], rawMeters: number): number {
+	for (const bucket of buckets) {
+		if (bucket.minMeters != null && rawMeters < bucket.minMeters) continue
+
+		if (bucket.maxMeters != null && rawMeters >= bucket.maxMeters) continue
+
+		return bucket.meters
+	}
+
+	return buckets.at(-1)?.meters ?? rawMeters
+}
+
+/**
+ * Evaluates a road feature's effective rendered carriageway width in meters, taking the
+ * wider of {@link roadCarriagewayWidthMeters} and its rendered width-bucket floor.
+ *
+ * Keeps tree road-masking aligned with the painted asphalt on narrow links and streets
+ * whose bucket floor (for example 6.5 m for a 1-lane link) exceeds `lanes * 3.25 m`.
+ */
+export function renderedRoadWidthMeters(properties: Readonly<Record<string, unknown>>): number {
+	const rawWidth = roadCarriagewayWidthMeters(properties)
+
+	if (rawWidth <= 0) return 0
+
+	const kind = String(properties["kind"] ?? "")
+	const detail = String(properties["kind_detail"] ?? "")
+	const isLink = Boolean(properties["is_link"]) || detail.endsWith("_link")
+
+	if (isLink) {
+		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.link, rawWidth))
+	}
+
+	if (kind === "highway") {
+		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.highway, rawWidth))
+	}
+
+	if (kind === "major_road") {
+		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.major, rawWidth))
+	}
+
+	if (kind === "minor_road") {
+		const buckets = detail === "service" ? SERVICE_WIDTH_BUCKETS : ROAD_WIDTH_BUCKETS.minor
+
+		return Math.max(rawWidth, matchBucketMeters(buckets, rawWidth))
+	}
+
+	return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.other, rawWidth))
+}
+
 /**
  * Converts a ground-meter width or offset value into an exponential base-2
  * pixel curve through `MAX_WIDTH_ZOOM` (z24) so street markings, sidewalks,

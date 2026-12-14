@@ -10,7 +10,13 @@ import {
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers } from "#base/layers"
-import { pixelsPerMeter, roadCarriagewayWidthMeters, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
+import {
+	pixelsPerMeter,
+	renderedRoadWidthMeters,
+	roadCarriagewayWidthMeters,
+	roadClassOf,
+	WIDTH_BUCKET_MIN_ZOOM,
+} from "#base/road-width"
 
 /**
  * The style specification's definition of `line-width` and `line-gap-width`:
@@ -166,5 +172,15 @@ describe("road body width", () => {
 		expect(roadCarriagewayWidthMeters({ kind: "minor_road" })).toBe(6)
 		expect(roadCarriagewayWidthMeters({ kind: "minor_road", kind_detail: "service" })).toBe(4)
 		expect(roadCarriagewayWidthMeters({ kind: "rail" })).toBe(0)
+	})
+
+	test("renderedRoadWidthMeters respects width-bucket floors for narrow links and streets", () => {
+		expect(renderedRoadWidthMeters({ kind: "major_road", kind_detail: "secondary_link", lanes: 1 })).toBe(6.5)
+		expect(renderedRoadWidthMeters({ kind: "major_road", is_link: true, lanes: 1 })).toBe(6.5)
+		expect(renderedRoadWidthMeters({ kind: "minor_road", lanes: 1 })).toBe(6)
+		expect(renderedRoadWidthMeters({ kind: "major_road", lanes: 2 })).toBe(8)
+		expect(renderedRoadWidthMeters({ kind: "major_road", width: 21, lanes: 2 })).toBe(21)
+		expect(renderedRoadWidthMeters({ kind: "path" })).toBe(2.5)
+		expect(renderedRoadWidthMeters({ kind: "rail" })).toBe(0)
 	})
 })

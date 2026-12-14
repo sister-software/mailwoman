@@ -90,6 +90,29 @@ describe("tree species classification, road masking, and forest scatter", () => 
 		expect(isPointOnRoadCarriageway(mask, -0.1063, 51.52865)).toBe(false)
 	})
 
+	test("masks forest trees beside a 1-lane secondary_link using its rendered 6.5 m bucket plus curb margin", () => {
+		const mask = buildRoadCarriagewayMask(
+			[
+				{
+					geometry: {
+						type: "LineString",
+						coordinates: [
+							[-73.97, 40.6745],
+							[-73.97, 40.675],
+						],
+					},
+					properties: { kind: "major_road", kind_detail: "secondary_link", is_link: true, lanes: 1 },
+				},
+			],
+			40.6748
+		)
+
+		// 4.1 m east of centerline at 40.67° N is inside the 6.5 m bucket plus curb and clearance.
+		expect(isPointOnRoadCarriageway(mask, -73.97 + 4.85e-5, 40.67475, 1.6)).toBe(true)
+		// 9 m east of centerline is clear of the link and curb.
+		expect(isPointOnRoadCarriageway(mask, -73.97 + 1.065e-4, 40.67475, 1.6)).toBe(false)
+	})
+
 	test("masks tunnel roads and surface rail while keeping underground subway parks clear", () => {
 		const mask = buildRoadCarriagewayMask(
 			[

@@ -252,12 +252,12 @@ function bridgeShadowLayers(casing: LayerSpecification): LayerSpecification[] {
 		minzoom: Math.max(casing.minzoom ?? 0, 15),
 		layout: { ...casing.layout, "line-cap": "butt", "line-join": "round" },
 		paint: {
-			"line-color": "rgba(32, 38, 46, 0.34)",
+			"line-color": "rgba(28, 36, 46, 0.44)",
 			"line-width": gapWidth,
 			"line-blur": ["interpolate", ["linear"], ["zoom"], 15, 2.5, 16, 4.5, 19, 8.5],
-			"line-translate": [3, 4],
+			"line-translate": [4, 5],
 			"line-translate-anchor": "map",
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.75, 0.78, 17, 0.86],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.75, 0.82, 17, 0.9],
 		},
 	}
 
@@ -432,9 +432,11 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 		}
 
 		if (MAJOR_CASING_LAYER_IDS.has(source.id)) {
+			const isBridge = source.id.startsWith("roads_bridges_")
+
 			const casings = expandGroundWidthLayers({
 				...rounded,
-				layout: { ...rounded.layout, "line-cap": "butt" as const },
+				layout: { ...rounded.layout, "line-cap": isBridge ? ("square" as const) : ("butt" as const) },
 				paint: {
 					...rounded.paint,
 					"line-color": majorRoadEdge(rounded.paint?.["line-color"]),
@@ -442,13 +444,15 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 				},
 			})
 
-			return source.id.startsWith("roads_bridges_") ? [...bridgeShadowLayers(rounded), ...casings] : casings
+			return isBridge ? [...bridgeShadowLayers(rounded), ...casings] : casings
 		}
 
 		if (MINOR_SIDEWALK_CASING_IDS.has(source.id)) {
+			const isBridge = source.id.startsWith("roads_bridges_")
+
 			const casings = expandGroundWidthLayers({
 				...rounded,
-				layout: { ...rounded.layout, "line-cap": "butt" as const },
+				layout: { ...rounded.layout, "line-cap": isBridge ? ("square" as const) : ("butt" as const) },
 				paint: {
 					...rounded.paint,
 					"line-color": GuideMapPalette.asphaltSidewalk,
@@ -457,7 +461,7 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 				},
 			})
 
-			return source.id.startsWith("roads_bridges_") ? [...bridgeShadowLayers(rounded), ...casings] : casings
+			return isBridge ? [...bridgeShadowLayers(rounded), ...casings] : casings
 		}
 
 		if (BRIDGE_PARAPET_CASING_IDS.has(source.id)) {
@@ -465,7 +469,7 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 
 			const parapet = expandGroundWidthLayers({
 				...rounded,
-				layout: { ...rounded.layout, "line-cap": "butt" as const },
+				layout: { ...rounded.layout, "line-cap": "square" as const },
 				paint: {
 					...rounded.paint,
 					"line-color": BRIDGE_PARAPET_COLOR,

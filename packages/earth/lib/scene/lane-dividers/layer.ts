@@ -85,7 +85,7 @@ void main() {
 	float dashAlpha = 1.0;
 	if (v_style.w > 0.5) {
 		float cycle = v_style.w;
-		float dashLen = 3.0;
+		float dashLen = 2.0;
 		float phase = mod(v_uv.x, cycle);
 		float fwX = max(fwidth(v_uv.x), 0.01);
 		float startEdge = smoothstep(-fwX, fwX, phase) + smoothstep(cycle - fwX, cycle + fwX, phase);

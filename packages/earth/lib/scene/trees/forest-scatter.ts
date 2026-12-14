@@ -24,17 +24,17 @@ import { filterRoadMaskForBounds, isPointOnRoadCarriageway, type RoadCarriageway
 /**
  * Average spacing in meters between jittered procedural forest canopy trees.
  */
-const FOREST_CELL_METERS = 15.5
+const FOREST_CELL_METERS = 17
 
 /**
- * Upper bound on scatter grid cells per tile axis (covers equatorial z15 tiles at 15.5 m spacing).
+ * Upper bound on scatter grid cells per tile axis (covers equatorial z15 tiles at 17 m spacing).
  */
-const MAX_GRID_CELLS_PER_AXIS = 80
+const MAX_GRID_CELLS_PER_AXIS = 76
 
 /**
  * Maximum procedural forest trees emitted per z15 tile to keep GPU memory and draw time bounded.
  */
-const MAX_SCATTERED_TREES_PER_TILE = 3600
+const MAX_SCATTERED_TREES_PER_TILE = 4200
 
 /**
  * Minimum separation in meters between a scattered forest tree and an already-present OSM tree.
@@ -265,9 +265,9 @@ function sampleScatteredCells(input: {
 
 		const uSize = ((h >>> 16) & 0xff) / 255
 		const uCrown = ((h >>> 24) & 0xff) / 255
-		// Woodland trees use generous overlapping crowns (14–21 m) so groves coalesce into a continuous canopy.
-		const height = 13 + uSize * 13
-		const crown = 14 + uCrown * 7
+		// Crowns span 19–28 m on a 17 m grid so groves coalesce into a continuous canopy.
+		const height = 14 + uSize * 12
+		const crown = 19 + uCrown * 9
 
 		out.push({ lon, lat, height, crown })
 	}

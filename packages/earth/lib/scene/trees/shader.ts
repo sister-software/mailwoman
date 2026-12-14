@@ -143,10 +143,10 @@ void main() {
 	vec3 n = normalize(v_normal);
 	// Warm NW sunlight and cool periwinkle-sky hemisphere fill shared with the compact building layer.
 	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
-	float wrapDiffuse = max((dot(n, sunDir) + 0.35) / 1.35, 0.0);
+	float wrapDiffuse = max((dot(n, sunDir) + 0.5) / 1.5, 0.0);
 	float hemi = 0.5 + 0.5 * n.z;
-	vec3 skyFill = mix(vec3(0.45, 0.50, 0.62), vec3(0.72, 0.76, 0.79), hemi);
-	vec3 sunKey = vec3(0.42, 0.40, 0.30) * wrapDiffuse;
+	vec3 skyFill = mix(vec3(0.54, 0.60, 0.66), vec3(0.76, 0.80, 0.82), hemi);
+	vec3 sunKey = vec3(0.38, 0.36, 0.28) * wrapDiffuse;
 	fragColor = vec4(min(v_base_color * (skyFill + sunKey), vec3(1.0)), 1.0);
 }
 `
