@@ -36,8 +36,9 @@ export const DistrictBoundaryLayer: LineLayerSpecification = {
 }
 
 /**
- * Interior labels for sub-municipal urban districts (`borough`, `locality`, `localadmin`,
- * `macrohood`, `neighborhood`, `microhood`) emitted by `hrt-profile::layers::districts`.
+ * Interior labels for sub-municipal districts from `hrt-profile::layers::districts`.
+ *
+ * Excludes `kind = "locality"` so cities and towns never duplicate `places_locality`.
  */
 export const DistrictLabelLayer: SymbolLayerSpecification = {
 	id: "districts_label",
@@ -45,63 +46,36 @@ export const DistrictLabelLayer: SymbolLayerSpecification = {
 	source: MailwomanDistrictsTileSetID,
 	"source-layer": "districts",
 	minzoom: 10,
-	filter: ["==", ["get", "label"], true],
+	filter: ["all", ["==", ["get", "label"], true], ["!=", ["get", "kind"], "locality"]],
 	layout: {
 		"text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
 		"text-font": [
 			"match",
 			["get", "kind"],
-			["borough", "locality", "localadmin"],
+			["borough", "localadmin", "macrohood"],
 			["literal", [MAP_FONT_MEDIUM]],
 			["literal", [MAP_FONT_REGULAR]],
 		],
+		"text-transform": ["match", ["get", "kind"], ["borough", "localadmin", "macrohood"], "uppercase", "none"],
 		"text-size": [
 			"interpolate",
 			["linear"],
 			["zoom"],
 			10,
-			["match", ["get", "kind"], ["borough", "locality", "localadmin"], 11, "macrohood", 10, 9.5],
+			["match", ["get", "kind"], ["borough", "localadmin"], 12.5, "macrohood", 11.5, 10.5],
 			13,
-			[
-				"match",
-				["get", "kind"],
-				["borough", "locality", "localadmin"],
-				13,
-				"macrohood",
-				11.5,
-				"neighborhood",
-				10.5,
-				9.5,
-			],
+			["match", ["get", "kind"], ["borough", "localadmin"], 14.5, "macrohood", 13, "neighborhood", 12, 11],
 			15,
-			[
-				"match",
-				["get", "kind"],
-				["borough", "locality", "localadmin"],
-				14,
-				"macrohood",
-				12.5,
-				"neighborhood",
-				11.5,
-				10.5,
-			],
+			["match", ["get", "kind"], ["borough", "localadmin"], 16, "macrohood", 14, "neighborhood", 13, 11.5],
 		],
-		"text-letter-spacing": [
-			"match",
-			["get", "kind"],
-			["borough", "locality", "localadmin"],
-			0.08,
-			"macrohood",
-			0.05,
-			0.02,
-		],
+		"text-letter-spacing": ["match", ["get", "kind"], ["borough", "localadmin"], 0.1, "macrohood", 0.07, 0.03],
 		"text-max-width": 8,
 		"text-padding": 6,
 	},
 	paint: {
-		"text-color": "#4d463e",
-		"text-halo-color": "#ffffff",
-		"text-halo-width": 2,
+		"text-color": "#6b5563",
+		"text-halo-color": "rgba(255, 255, 255, 0.9)",
+		"text-halo-width": 2.1,
 		"text-halo-blur": 0.25,
 		"text-opacity": 1,
 	},

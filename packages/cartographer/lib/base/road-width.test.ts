@@ -121,10 +121,13 @@ describe("road body width", () => {
 		}
 	})
 
-	test("the width never falls below the Protomaps curve at low zoom", () => {
-		// Protomaps draws a highway 1.6 px wide at z12.
-		// An 11 m carriageway is 0.8 px there.
-		expect(widthAt("roads_highway", "line-width", 12, { kind: "highway" })).toBeCloseTo(1.6, 2)
+	test("highways and major routes maintain legible regional widths at z10–z12", () => {
+		expect(widthAt("roads_highway", "line-width", 12, { kind: "highway" })).toBeCloseTo(4, 2)
+
+		expect(widthAt("roads_major", "line-width", 10, { kind: "major_road", kind_detail: "secondary" })).toBeCloseTo(
+			1.85,
+			2
+		)
 	})
 
 	test("every road fill and casing layer except rail and piers takes a ground width", () => {

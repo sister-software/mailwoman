@@ -10,7 +10,7 @@ import type { ExpressionSpecification, LayerSpecification } from "@maplibre/mapl
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM, legacyFilterToExpression } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
-import { MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
+import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
 const STREET_FURNITURE_MIN_ZOOM = 19.5
@@ -38,6 +38,9 @@ const LANDMARK_POI_KINDS = [
 	"national_park",
 	"nature_reserve",
 	"protected_area",
+	"aboriginal_lands",
+	"indigenous_land",
+	"water",
 	"garden",
 	"beach",
 	"forest",
@@ -177,6 +180,28 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 			["image", "townspot"],
 		]
 
+		const landmarkIconImage: ExpressionSpecification = [
+			"case",
+			["in", ["get", "kind"], ["literal", ["water", "aboriginal_lands", "indigenous_land"]]],
+			"",
+			iconImage,
+		]
+
+		const landmarkTextField: ExpressionSpecification = [
+			"case",
+			["all", ["==", ["get", "kind"], "aerodrome"], ["has", "iata"]],
+			["concat", ["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]], " (", ["get", "iata"], ")"],
+			["all", ["==", ["get", "kind"], "peak"], ["has", "elevation"]],
+			[
+				"concat",
+				["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
+				"\n",
+				["to-string", ["round", ["to-number", ["get", "elevation"]]]],
+				" m",
+			],
+			["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
+		]
+
 		const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
 		const isLandmark: ExpressionSpecification = ["in", ["get", "kind"], ["literal", LANDMARK_POI_KINDS]]
 		const minZoomFilter: ExpressionSpecification = [">=", ["zoom"], ["coalesce", ["get", "min_zoom"], 15]]
@@ -185,23 +210,18 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 
 		const landmarkTextColor: ExpressionSpecification = [
 			"case",
+			["==", ["get", "kind"], "peak"],
+			"#6b4c3b",
+			["==", ["get", "kind"], "water"],
+			"#17538a",
+			["in", ["get", "kind"], ["literal", ["aboriginal_lands", "indigenous_land"]]],
+			"#6d5462",
 			[
 				"in",
 				["get", "kind"],
 				[
 					"literal",
-					[
-						"beach",
-						"forest",
-						"marina",
-						"park",
-						"national_park",
-						"nature_reserve",
-						"protected_area",
-						"peak",
-						"zoo",
-						"garden",
-					],
+					["beach", "forest", "marina", "park", "national_park", "nature_reserve", "protected_area", "zoo", "garden"],
 				],
 			],
 			"#2f5c20",
@@ -271,11 +291,17 @@ export function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[
 				filter: ["all", isLandmark, minZoomFilter, ["any", ["has", "name"], ["has", "pgf:name"]]],
 				layout: {
 					...layer.layout,
-					"icon-image": iconImage,
+					"icon-image": landmarkIconImage,
 					"icon-padding": 6,
-					"text-padding": 4,
-					"text-font": [MAP_FONT_MEDIUM],
-					"text-size": ["interpolate", ["linear"], ["zoom"], 9, 11.5, 12, 12.5, 15, 13.5, 19, 15],
+					"text-field": landmarkTextField,
+					"text-padding": 5,
+					"text-font": [
+						"case",
+						["==", ["get", "kind"], "water"],
+						["literal", [MAP_FONT_ITALIC]],
+						["literal", [MAP_FONT_MEDIUM]],
+					],
+					"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12.5, 10, 13.5, 12, 14.5, 15, 15.5, 19, 16.5],
 					"symbol-sort-key": sortKey,
 				},
 				paint: {
@@ -308,21 +334,58 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 		}
 	}
 
+	if (layer.id === "water_waterway_label" && layer.type === "symbol") {
+		return {
+			...layer,
+			minzoom: 12,
+			layout: {
+				...layer.layout,
+				"text-font": [MAP_FONT_ITALIC],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 12, 11.5, 15, 13.5, 18, 15],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": "#1a568a",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.3,
+			},
+		}
+	}
+
+	if (layer.id === "water_label_lakes" && layer.type === "symbol") {
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-font": [MAP_FONT_ITALIC],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 5, 11.5, 9, 13, 12, 14.5, 15, 16],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": "#17538a",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.3,
+			},
+		}
+	}
+
 	if (layer.id === "earth_label_islands" && layer.type === "symbol") {
 		return {
 			...layer,
 			layout: {
 				...layer.layout,
-				"text-font": [MAP_FONT_MEDIUM],
-				"text-size": ["interpolate", ["linear"], ["zoom"], 5, 11, 8, 14, 10, 17, 13, 15],
-				"text-letter-spacing": 0.14,
-				"text-transform": "uppercase",
+				"text-font": [MAP_FONT_ITALIC],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 5, 13, 8, 17, 10, 21, 13, 18],
+				"text-letter-spacing": 0.08,
+				"text-transform": "none",
 			},
 			paint: {
 				...layer.paint,
-				"text-color": "#3d463e",
-				"text-halo-color": "rgba(255, 255, 255, 0.88)",
-				"text-halo-width": 2.2,
+				"text-color": "#343e37",
+				"text-halo-color": "rgba(255, 255, 255, 0.9)",
+				"text-halo-width": 2.4,
 				"text-halo-blur": 0.35,
 			},
 		}
@@ -403,13 +466,66 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 			layout: {
 				...layer.layout,
 				"text-font": [MAP_FONT_MEDIUM],
-				"text-size": ["interpolate", ["linear"], ["zoom"], 10, 9.5, 16, 11],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 8, 10.5, 10, 11.5, 14, 12.5, 18, 13.5],
+				"symbol-spacing": 260,
 			},
 			paint: {
 				...layer.paint,
+				"text-color": "#1f2428",
 				"text-halo-color": "#ffffff",
-				"text-halo-width": 1.5,
-				"text-halo-blur": 0.25,
+				"text-halo-width": 2,
+				"text-halo-blur": 0.2,
+			},
+		}
+	}
+
+	if (layer.id === "places_country" && layer.type === "symbol") {
+		const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
+
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-letter-spacing": 0.12,
+				"text-size": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					2,
+					["step", popRank, 10, 10, 14],
+					5,
+					["step", popRank, 13, 8, 19],
+					8,
+					["step", popRank, 15, 7, 23],
+				],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": "#24282c",
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.3,
+				"text-halo-blur": 0.3,
+			},
+		}
+	}
+
+	if (layer.id === "places_region" && layer.type === "symbol") {
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-letter-spacing": 0.14,
+				"text-transform": "uppercase",
+				"text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 6, 16, 9, 20],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": "#4a4f54",
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.2,
+				"text-halo-blur": 0.3,
 			},
 		}
 	}
@@ -421,26 +537,26 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 			...layer,
 			layout: {
 				...layer.layout,
-				"text-font": ["case", [">=", popRank, 7], ["literal", [MAP_FONT_MEDIUM]], ["literal", [MAP_FONT_REGULAR]]],
+				"text-font": ["case", [">=", popRank, 6], ["literal", [MAP_FONT_MEDIUM]], ["literal", [MAP_FONT_REGULAR]]],
 				"text-size": [
 					"interpolate",
 					["linear"],
 					["zoom"],
 					4,
-					["step", popRank, 10, 12, 13, 13, 15],
+					["step", popRank, 11, 10, 13.5, 12, 16, 13, 19],
 					8,
-					["step", popRank, 11, 6, 12.5, 7, 14, 10, 16.5, 12, 18.5],
+					["step", popRank, 12, 5, 13.5, 6, 15, 7, 17.5, 9, 20, 11, 23],
 					10,
-					["step", popRank, 11.5, 6, 13.5, 7, 15.5, 9, 18, 11, 20.5],
+					["step", popRank, 13, 5, 14.5, 6, 16.5, 7, 19.5, 9, 22, 11, 25],
 					14,
-					["step", popRank, 12.5, 6, 14.5, 7, 17, 9, 20, 11, 22],
+					["step", popRank, 14, 5, 16, 6, 18, 7, 21, 9, 24, 11, 26],
 				],
 			},
 			paint: {
 				...layer.paint,
-				"text-color": ["step", popRank, "#474c50", 6, "#2d3236", 7, "#1f2326"],
+				"text-color": ["step", popRank, "#3c4247", 6, "#262b30", 7, "#171a1d"],
 				"text-halo-color": "#ffffff",
-				"text-halo-width": 2.2,
+				"text-halo-width": 2.4,
 				"text-halo-blur": 0.25,
 			},
 		}
@@ -451,13 +567,18 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 			...layer,
 			layout: {
 				...layer.layout,
-				...(layer.id === "places_subplace" ? { "text-font": [MAP_FONT_MEDIUM] } : {}),
+				...(layer.id === "places_subplace"
+					? {
+							"text-font": [MAP_FONT_MEDIUM],
+							"text-size": ["interpolate", ["linear"], ["zoom"], 11, 11.5, 14, 15.5, 18, 22],
+						}
+					: {}),
 			},
 			paint: {
 				...layer.paint,
 				...(layer.id === "places_subplace" ? { "text-color": "#45423d" } : {}),
 				"text-halo-color": "#ffffff",
-				"text-halo-width": 2,
+				"text-halo-width": 2.2,
 				"text-halo-blur": 0.25,
 			},
 		}
