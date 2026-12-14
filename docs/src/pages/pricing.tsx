@@ -46,7 +46,7 @@ const ENTERPRISE_GUIDES: readonly (TierLink & { summary: string })[] = [
 	{
 		label: "Custom regional training runbook",
 		to: "/docs/guides/custom-regional-training-runbook",
-		summary: "Fine-tune models on private regional address corpora with acceptance gates.",
+		summary: "Fine-tune models on private regional address corpora with acceptance checks.",
 	},
 	{
 		label: "Sovereign in-country deployment",
