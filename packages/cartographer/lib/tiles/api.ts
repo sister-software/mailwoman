@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { APIClient, pluckResponseData } from "@mailwoman/core/api"
-import type { VectorSourceSpecification } from "maplibre-gl"
+import type { VectorSourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 import type { TileSetSourceID, TileSetSourceRecord } from "#styles/sources"
 import type { TileJSON } from "#tiles/schema"

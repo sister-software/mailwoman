@@ -167,7 +167,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			},
 			{ key: "inland-water", label: "Rivers & lakes", match: /^(?:water|water_stream|water_river|water-outline)$/ },
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
-			{ key: "relief", label: "Relief shading", match: /^hills$/ },
+			{ key: "relief", label: "Relief shading", match: /^hills(?:-slope)?$/ },
 			{ key: "grid", label: "Latitude & longitude grid", match: /^mw-graticule-line$/ },
 		],
 	},

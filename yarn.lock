@@ -6819,7 +6819,6 @@ __metadata:
     "@protomaps/basemaps": "npm:^5.7.2"
     "@types/d3-scale-chromatic": "npm:^3.1.0"
     d3-scale-chromatic: "npm:^3.1.1"
-    maplibre-gl: "npm:^6.21.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft

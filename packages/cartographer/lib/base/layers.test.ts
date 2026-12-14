@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, test } from "vitest"
 
-import { BaseLayers, HillsLayerID } from "#base/layers"
+import { BaseLayers, HillsLayerID, HillsSlopeLayerID } from "#base/layers"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
@@ -63,12 +63,14 @@ describe("BaseLayers ocean order", () => {
 		expect(BaseLayers.some((layer) => layer.id.endsWith("ocean-floor"))).toBe(false)
 
 		const hills = BaseLayers.findIndex((layer) => layer.id === HillsLayerID)
+		const hillsSlope = BaseLayers.findIndex((layer) => layer.id === HillsSlopeLayerID)
 		const earth = BaseLayers.findIndex((layer) => layer.id === "earth")
 		const oceanFill = indexOf("ocean-fill")
 		const roads = BaseLayers.findIndex((layer) => layer.id === "roads_major")
 
 		expect(hills).toBeGreaterThan(earth)
-		expect(hills).toBeLessThan(oceanFill)
+		expect(hillsSlope).toBe(hills + 1)
+		expect(hillsSlope).toBeLessThan(oceanFill)
 		expect(hills).toBeLessThan(roads)
 	})
 

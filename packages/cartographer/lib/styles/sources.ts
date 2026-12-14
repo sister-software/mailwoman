@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { SourceSpecification } from "maplibre-gl"
+import type { SourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 import type { Tagged } from "type-fest"
 
 // #region Type Definitions

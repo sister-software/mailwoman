@@ -25,6 +25,7 @@ import { loadUnderseaAsset } from "#runtime/undersea"
 import { AdaptiveBackground } from "../scene/AdaptiveBackground.tsx"
 import { CompactBuildings } from "../scene/CompactBuildings.tsx"
 import { Crosswalks } from "../scene/Crosswalks.tsx"
+import { Terrain3D } from "../scene/Terrain3D.tsx"
 import { Trees3D } from "../scene/Trees3D.tsx"
 import { VectorBuildings } from "../scene/VectorBuildings.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
@@ -61,7 +62,8 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 	// The deck.gl scene waits for the crash guard's reading.
 	// A load that follows one which ended during a heavy phase leaves it out.
 	const profile = useMemoryProfile()
-	const scene3D = pageSearchParam("no-3d") === null && profile?.threeD ? profile : null
+	const disable3D = pageSearchParam("no-3d") !== null
+	const scene3D = !disable3D && profile?.threeD ? profile : null
 
 	// The Developer sheet's memory readout counts this map's tiles.
 	useEffect(() => (map ? registerMemoryMap(map) : undefined), [map])
@@ -106,6 +108,7 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 	return (
 		<>
 			<AdaptiveBackground />
+			{!disable3D ? <Terrain3D /> : null}
 			{scene3D ? (
 				<>
 					<Crosswalks />

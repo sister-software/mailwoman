@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 import { layers } from "@protomaps/basemaps"
-import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
 
 import { buildingColor, BuildingLayers, NON_UNDERGROUND_BUILDING_FILTER } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
@@ -30,9 +30,14 @@ import { MAP_FONT_MEDIUM } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
 /**
- * Layer id for the hillshade raster, referenced by style definitions that draw terrain beneath the base map.
+ * Layer id for the primary multidirectional hillshade raster under the base map.
  */
 export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
+
+/**
+ * Layer id for the slope-weighted secondary relief accent layer paired with {@link HillsLayerID}.
+ */
+export const HillsSlopeLayerID = LayerID(HillshadeTileSetID, "hills-slope")
 
 /**
  * Splits `layers()` into non-label and label groups.
@@ -590,7 +595,10 @@ const earthFillColor: ExpressionSpecification = [
 const subNationalBoundaryLayers = nonLabelLayers.filter((layer) => SUB_NATIONAL_BOUNDARY_LAYER_IDS.has(layer.id))
 
 /**
- * Regional terrain hillshade drawn over land fills and beneath the ocean fill.
+ * Swiss-style multidirectional terrain hillshade drawn over land fills and beneath the ocean fill.
+ *
+ * Every illumination source sits at `altitude = 30°` (`sin(30°) = 0.5`) so flat plains receive
+ * zero washout while mountain slopes receive warm NW sunlit highlights and cool alpine-slate shadows.
  *
  * Terrarium tiles encode 1-arc-minute ETOPO1 bathymetry through z10.
  * From z11 onward, Tilezen Joerd zeroes every ocean pixel.
@@ -602,14 +610,59 @@ const HillsLayer: LayerSpecification = {
 	id: HillsLayerID,
 	type: "hillshade",
 	source: HillshadeTileSetID,
-	minzoom: 7,
-	// Street maps shade terrain at regional zoom and leave the city ground flat.
-	maxzoom: 13,
+	minzoom: 3,
+	maxzoom: 16.5,
 	paint: {
-		"hillshade-exaggeration": 0.15,
-		"hillshade-accent-color": "#8a908c",
-		"hillshade-shadow-color": "#5c625e",
-		"hillshade-highlight-color": "#ffffff",
+		"hillshade-method": "multidirectional",
+		"hillshade-illumination-anchor": "map",
+		"hillshade-illumination-direction": [315, 270, 20],
+		"hillshade-illumination-altitude": [30, 30, 30],
+		"hillshade-highlight-color": [
+			"rgba(255, 252, 238, 0.62)",
+			"rgba(252, 248, 236, 0.45)",
+			"rgba(244, 248, 252, 0.35)",
+		],
+		"hillshade-shadow-color": ["rgba(48, 68, 86, 0.46)", "rgba(62, 78, 92, 0.34)", "rgba(72, 86, 98, 0.28)"],
+		"hillshade-exaggeration": [
+			"interpolate",
+			["linear"],
+			["zoom"],
+			3,
+			0.28,
+			6,
+			0.38,
+			9,
+			0.44,
+			12.5,
+			0.46,
+			14.5,
+			0.28,
+			16,
+			0,
+		],
+	},
+}
+
+/**
+ * Slope-weighted secondary relief pass using MapLibre's `combined` shader.
+ *
+ * `combined` scales shading by `atan(length(deriv))` so flat plains stay untouched.
+ * Steep craters, cirques, and canyons gain crisp isotropic definition.
+ */
+const HillsSlopeLayer: LayerSpecification = {
+	id: HillsSlopeLayerID,
+	type: "hillshade",
+	source: HillshadeTileSetID,
+	minzoom: 6,
+	maxzoom: 16,
+	paint: {
+		"hillshade-method": "combined",
+		"hillshade-illumination-anchor": "map",
+		"hillshade-illumination-direction": 315,
+		"hillshade-illumination-altitude": 35,
+		"hillshade-highlight-color": "rgba(255, 252, 242, 0.26)",
+		"hillshade-shadow-color": "rgba(52, 68, 84, 0.28)",
+		"hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6, 0.18, 10, 0.26, 13, 0.3, 15, 0.14, 16, 0],
 	},
 }
 
@@ -641,6 +694,7 @@ function withOceanLayers(layer: LayerSpecification): LayerSpecification[] {
 	// polygon the river covers the glow along their shared edge.
 	return [
 		HillsLayer,
+		HillsSlopeLayer,
 		DistrictBoundaryLayer,
 		...subNationalBoundaryLayers,
 		...OceanLayers,
