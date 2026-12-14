@@ -8155,7 +8155,7 @@ __metadata:
     "@playwright/test": "npm:^1.65.2"
     "@release-it-plugins/workspaces": "npm:^6.0.0"
     "@sister.software/oxfmt-config": "npm:^15.0.0"
-    "@sister.software/oxlint-config": "npm:^15.0.0"
+    "@sister.software/oxlint-config": "npm:^15.1.0"
     "@sister.software/tsconfig": "npm:^15.0.0"
     "@types/node": "npm:^26.6.11"
     "@types/react": "npm:^19.3.3"
@@ -11324,16 +11324,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sister.software/oxlint-config@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "@sister.software/oxlint-config@npm:15.0.0"
+"@sister.software/oxlint-config@npm:^15.1.0":
+  version: 15.1.0
+  resolution: "@sister.software/oxlint-config@npm:15.1.0"
   peerDependencies:
     oxlint: ">=1.75.0 <2"
     oxlint-tsgolint: ">=7.0.2003 <8"
   peerDependenciesMeta:
     oxlint-tsgolint:
       optional: true
-  checksum: 10/3d109044b933a00b4fb070480a3d532e9170960ca3c707d4c0302ca8e1ea94993a8c326340ec90a8daa69a95fecc5b21e376714893f745660a2544124f27316c
+  checksum: 10/4c459452cd91b7b781dcf9cc5e792de8f1e7e94a25e73a1a5931d5420775080d6b7b3a17c58131241a0ab7df53bd6c16712bcf18059e50ea5176a2c0d87f3789
   languageName: node
   linkType: hard
 
@@ -22853,6 +22853,7 @@ __metadata:
     "@mailwoman/variant-aliases": "workspace:*"
     "@mailwoman/zoning": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
+    "@sister.software/oxlint-config": "npm:^15.1.0"
     async-init: "npm:^2.0.0"
     c12: "npm:4.0.0-rc.4"
     chalk: "npm:^6.0.1"

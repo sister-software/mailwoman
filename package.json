@@ -142,7 +142,7 @@
 		"@playwright/test": "^1.65.2",
 		"@release-it-plugins/workspaces": "^6.0.0",
 		"@sister.software/oxfmt-config": "^15.0.0",
-		"@sister.software/oxlint-config": "^15.0.0",
+		"@sister.software/oxlint-config": "^15.1.0",
 		"@sister.software/tsconfig": "^15.0.0",
 		"@types/node": "^26.6.11",
 		"@types/react": "^19.3.3",

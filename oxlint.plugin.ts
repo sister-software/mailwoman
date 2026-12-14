@@ -11,7 +11,6 @@ import type { AstNode } from "@sister.software/oxlint-config/plugin-types"
 
 import { reflowRule } from "./config/oxlint/comment-reflow/rule.ts"
 import { serialImportsRule } from "./config/oxlint/serial-imports/rule.ts"
-import { spdxHeaderRule } from "./config/oxlint/spdx-header/rule.ts"
 import { HELPER_HOMES, type HelperHome } from "./oxlint.helper-homes.ts"
 
 /**
@@ -1036,7 +1035,6 @@ const mailwomanPlugin: Plugin = {
 		...localRules,
 		"comment-reflow": reflowRule,
 		"no-serial-dynamic-imports": serialImportsRule,
-		"spdx-header": spdxHeaderRule,
 	},
 }
 
