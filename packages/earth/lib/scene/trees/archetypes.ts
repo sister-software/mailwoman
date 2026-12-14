@@ -25,6 +25,9 @@ export interface TreeDetailGeometry {
 	readonly vertices: Float32Array
 	readonly indices: Uint16Array
 	readonly triangleCount: number
+	readonly shadowIndexCount: number
+	readonly bodyIndexOffset: number
+	readonly bodyIndexCount: number
 }
 
 /**
@@ -93,7 +96,7 @@ export const TREE_FOLIAGE_PALETTE: ReadonlyArray<Vec3> = [
 
 const TRUNK_RGB = hexToLinearRGB(TreePalette.trunk)
 const BIRCH_TRUNK_RGB = hexToLinearRGB("#d6cfc2")
-const SHADOW_RGB = hexToLinearRGB("#303d2c")
+const SHADOW_RGB = hexToLinearRGB("#4a5c3c")
 
 /**
  * Maximum absolute latitude below which warm/subtropical zones include palm trees.
@@ -101,9 +104,14 @@ const SHADOW_RGB = hexToLinearRGB("#303d2c")
 const SUBTROPICAL_MAX_LATITUDE = 32
 
 /**
- * Fraction of untagged trees in warm tropical/subtropical latitudes rendered as palms.
+ * Fraction of untagged urban street trees in warm tropical/subtropical latitudes rendered as palms.
  */
-const TROPICAL_PALM_SHARE = 0.28
+const TROPICAL_PALM_SHARE = 0.22
+
+/**
+ * Fraction of procedurally scattered woodland trees in tropical/subtropical latitudes rendered as palms.
+ */
+const FOREST_TROPICAL_PALM_SHARE = 0.06
 
 /**
  * Height-to-crown ratio above which an explicit needle-leaved tree picks the narrow cypress spire.
@@ -165,7 +173,7 @@ const ELM_BIAS_SHARE = 0.55
 /**
  * Maximum screen-door shadow opacity at the center of each tree's directional ground contact shadow.
  */
-const GROUND_SHADOW_CENTER_OPACITY = 0.34
+const GROUND_SHADOW_CENTER_OPACITY = 0.2
 
 interface SmoothLobeSpec {
 	readonly cx: number
@@ -181,7 +189,8 @@ interface SmoothLobeSpec {
 
 class TreeMeshBuilder {
 	#vertices: number[] = []
-	#indices: number[] = []
+	#shadowIndices: number[] = []
+	#bodyIndices: number[] = []
 
 	#pushVertex(p: Vec3, n: Vec3, color: Vec3, mask: number): number {
 		const index = this.#vertices.length / TREE_VERTEX_FLOATS
@@ -225,7 +234,7 @@ class TreeMeshBuilder {
 			const t0 = b0 + 1
 			const b1 = base + next * 2
 			const t1 = b1 + 1
-			this.#indices.push(b0, b1, t1, b0, t1, t0)
+			this.#bodyIndices.push(b0, b1, t1, b0, t1, t0)
 		}
 	}
 
@@ -273,7 +282,7 @@ class TreeMeshBuilder {
 		// Bottom cap fan.
 		for (let s = 0; s < segments; s++) {
 			const next = (s + 1) % segments
-			this.#indices.push(bottomIdx, ringStart + next, ringStart + s)
+			this.#bodyIndices.push(bottomIdx, ringStart + next, ringStart + s)
 		}
 
 		// Middle bands.
@@ -283,7 +292,7 @@ class TreeMeshBuilder {
 
 			for (let s = 0; s < segments; s++) {
 				const next = (s + 1) % segments
-				this.#indices.push(rowA + s, rowA + next, rowB + next, rowA + s, rowB + next, rowB + s)
+				this.#bodyIndices.push(rowA + s, rowA + next, rowB + next, rowA + s, rowB + next, rowB + s)
 			}
 		}
 
@@ -292,7 +301,7 @@ class TreeMeshBuilder {
 
 		for (let s = 0; s < segments; s++) {
 			const next = (s + 1) % segments
-			this.#indices.push(topIdx, lastRow + s, lastRow + next)
+			this.#bodyIndices.push(topIdx, lastRow + s, lastRow + next)
 		}
 	}
 
@@ -325,8 +334,8 @@ class TreeMeshBuilder {
 
 		for (let i = 0; i < sides; i++) {
 			const next = (i + 1) % sides
-			this.#indices.push(topIdx, ringStart + i, ringStart + next)
-			this.#indices.push(bottomIdx, ringStart + next, ringStart + i)
+			this.#bodyIndices.push(topIdx, ringStart + i, ringStart + next)
+			this.#bodyIndices.push(bottomIdx, ringStart + next, ringStart + i)
 		}
 	}
 
@@ -350,15 +359,24 @@ class TreeMeshBuilder {
 
 		for (let i = 0; i < sides; i++) {
 			const next = (i + 1) % sides
-			this.#indices.push(centerIdx, ringStart + i, ringStart + next)
+			this.#shadowIndices.push(centerIdx, ringStart + i, ringStart + next)
 		}
 	}
 
 	build(): TreeDetailGeometry {
+		const shadowIndexCount = this.#shadowIndices.length
+		const bodyIndexCount = this.#bodyIndices.length
+		const indices = new Uint16Array(shadowIndexCount + bodyIndexCount)
+		indices.set(this.#shadowIndices, 0)
+		indices.set(this.#bodyIndices, shadowIndexCount)
+
 		return {
 			vertices: new Float32Array(this.#vertices),
-			indices: new Uint16Array(this.#indices),
-			triangleCount: this.#indices.length / 3,
+			indices,
+			triangleCount: indices.length / 3,
+			shadowIndexCount,
+			bodyIndexOffset: shadowIndexCount,
+			bodyIndexCount,
 		}
 	}
 }
@@ -366,16 +384,16 @@ class TreeMeshBuilder {
 function buildBroadleafOak(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
 	high.groundShadow(0.56, 8)
-	high.trunk(6, 0.08, 0.052, 0, 0.45)
+	high.trunk(6, 0.08, 0.052, 0, 0.42)
 	// Three asymmetric smooth overlapping lobes form a plush deciduous oak canopy.
-	high.smoothLobe({ cx: -0.14, cy: 0.06, cz: 0.62, rx: 0.35, ry: 0.33, rz: 0.26, segments: 8, rings: 4, shade: 0.96 })
-	high.smoothLobe({ cx: 0.16, cy: -0.08, cz: 0.66, rx: 0.33, ry: 0.31, rz: 0.25, segments: 8, rings: 4, shade: 0.99 })
-	high.smoothLobe({ cx: 0.01, cy: 0.02, cz: 0.78, rx: 0.32, ry: 0.3, rz: 0.22, segments: 8, rings: 3, shade: 1.04 })
+	high.smoothLobe({ cx: -0.14, cy: 0.06, cz: 0.57, rx: 0.39, ry: 0.37, rz: 0.28, segments: 8, rings: 4, shade: 0.96 })
+	high.smoothLobe({ cx: 0.16, cy: -0.08, cz: 0.61, rx: 0.37, ry: 0.35, rz: 0.27, segments: 8, rings: 4, shade: 0.99 })
+	high.smoothLobe({ cx: 0.01, cy: 0.02, cz: 0.76, rx: 0.35, ry: 0.33, rz: 0.24, segments: 8, rings: 3, shade: 1.04 })
 
 	const low = new TreeMeshBuilder()
 	low.groundShadow(0.54, 6)
-	low.trunk(4, 0.075, 0.052, 0, 0.42)
-	low.smoothLobe({ cx: 0, cy: 0, cz: 0.67, rx: 0.49, rz: 0.33, segments: 6, rings: 3, shade: 1 })
+	low.trunk(4, 0.075, 0.052, 0, 0.38)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.64, rx: 0.53, rz: 0.36, segments: 6, rings: 3, shade: 1 })
 
 	return { id: TreeArchetypeID.BroadleafOak, low: low.build(), high: high.build() }
 }
@@ -383,15 +401,15 @@ function buildBroadleafOak(): TreeArchetypePair {
 function buildBroadleafElm(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
 	high.groundShadow(0.52, 8)
-	high.trunk(6, 0.065, 0.042, 0, 0.54)
-	// Tall vase-shaped urban elm with a high rounded dome and side puff.
-	high.smoothLobe({ cx: 0, cy: 0, cz: 0.73, rx: 0.45, ry: 0.43, rz: 0.27, segments: 8, rings: 4, shade: 0.99 })
-	high.smoothLobe({ cx: 0.12, cy: 0.08, cz: 0.81, rx: 0.28, rz: 0.19, segments: 7, rings: 3, shade: 1.04 })
+	high.trunk(6, 0.065, 0.042, 0, 0.48)
+	// Tall vase-shaped urban elm with a full rounded dome and side puff.
+	high.smoothLobe({ cx: 0, cy: 0, cz: 0.68, rx: 0.48, ry: 0.46, rz: 0.3, segments: 8, rings: 4, shade: 0.99 })
+	high.smoothLobe({ cx: 0.12, cy: 0.08, cz: 0.79, rx: 0.31, rz: 0.21, segments: 7, rings: 3, shade: 1.04 })
 
 	const low = new TreeMeshBuilder()
 	low.groundShadow(0.5, 6)
-	low.trunk(4, 0.062, 0.042, 0, 0.52)
-	low.smoothLobe({ cx: 0, cy: 0, cz: 0.74, rx: 0.46, rz: 0.26, segments: 6, rings: 3, shade: 1 })
+	low.trunk(4, 0.062, 0.042, 0, 0.46)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.7, rx: 0.5, rz: 0.3, segments: 6, rings: 3, shade: 1 })
 
 	return { id: TreeArchetypeID.BroadleafElm, low: low.build(), high: high.build() }
 }
@@ -399,16 +417,16 @@ function buildBroadleafElm(): TreeArchetypePair {
 function buildBroadleafSpreading(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
 	high.groundShadow(0.62, 8)
-	high.trunk(6, 0.09, 0.058, 0, 0.4)
+	high.trunk(6, 0.09, 0.058, 0, 0.36)
 	// Wide, low-slung spreading canopy for mature park shade trees.
-	high.smoothLobe({ cx: -0.2, cy: -0.05, cz: 0.58, rx: 0.36, ry: 0.34, rz: 0.23, segments: 8, rings: 4, shade: 0.95 })
-	high.smoothLobe({ cx: 0.18, cy: 0.1, cz: 0.62, rx: 0.36, ry: 0.34, rz: 0.23, segments: 8, rings: 4, shade: 1 })
-	high.smoothLobe({ cx: 0.02, cy: -0.09, cz: 0.74, rx: 0.34, ry: 0.32, rz: 0.22, segments: 8, rings: 3, shade: 1.04 })
+	high.smoothLobe({ cx: -0.2, cy: -0.05, cz: 0.54, rx: 0.4, ry: 0.38, rz: 0.26, segments: 8, rings: 4, shade: 0.95 })
+	high.smoothLobe({ cx: 0.18, cy: 0.1, cz: 0.58, rx: 0.4, ry: 0.38, rz: 0.26, segments: 8, rings: 4, shade: 1 })
+	high.smoothLobe({ cx: 0.02, cy: -0.09, cz: 0.73, rx: 0.37, ry: 0.35, rz: 0.24, segments: 8, rings: 3, shade: 1.04 })
 
 	const low = new TreeMeshBuilder()
 	low.groundShadow(0.6, 6)
-	low.trunk(4, 0.085, 0.058, 0, 0.38)
-	low.smoothLobe({ cx: 0, cy: 0, cz: 0.64, rx: 0.54, rz: 0.32, segments: 6, rings: 3, shade: 1 })
+	low.trunk(4, 0.085, 0.058, 0, 0.34)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.62, rx: 0.58, rz: 0.35, segments: 6, rings: 3, shade: 1 })
 
 	return { id: TreeArchetypeID.BroadleafSpreading, low: low.build(), high: high.build() }
 }
@@ -417,14 +435,14 @@ function buildBroadleafBirch(): TreeArchetypePair {
 	const high = new TreeMeshBuilder()
 	high.groundShadow(0.46, 8)
 	// Slender silvery-white birch trunk with an airy two-tier oval crown.
-	high.trunk(6, 0.052, 0.032, 0, 0.46, BIRCH_TRUNK_RGB)
-	high.smoothLobe({ cx: -0.06, cy: 0.04, cz: 0.56, rx: 0.34, ry: 0.32, rz: 0.24, segments: 8, rings: 4, shade: 0.96 })
-	high.smoothLobe({ cx: 0.05, cy: -0.04, cz: 0.79, rx: 0.27, ry: 0.26, rz: 0.21, segments: 8, rings: 3, shade: 1.05 })
+	high.trunk(6, 0.052, 0.032, 0, 0.42, BIRCH_TRUNK_RGB)
+	high.smoothLobe({ cx: -0.06, cy: 0.04, cz: 0.53, rx: 0.37, ry: 0.35, rz: 0.26, segments: 8, rings: 4, shade: 0.96 })
+	high.smoothLobe({ cx: 0.05, cy: -0.04, cz: 0.77, rx: 0.3, ry: 0.29, rz: 0.23, segments: 8, rings: 3, shade: 1.05 })
 
 	const low = new TreeMeshBuilder()
 	low.groundShadow(0.44, 6)
-	low.trunk(4, 0.05, 0.03, 0, 0.44, BIRCH_TRUNK_RGB)
-	low.smoothLobe({ cx: 0, cy: 0, cz: 0.68, rx: 0.36, rz: 0.32, segments: 6, rings: 3, shade: 1.02 })
+	low.trunk(4, 0.05, 0.03, 0, 0.4, BIRCH_TRUNK_RGB)
+	low.smoothLobe({ cx: 0, cy: 0, cz: 0.65, rx: 0.4, rz: 0.35, segments: 6, rings: 3, shade: 1.02 })
 
 	return { id: TreeArchetypeID.BroadleafBirch, low: low.build(), high: high.build() }
 }
@@ -562,7 +580,8 @@ export function classifyTreeInstance(
 	latitude: number,
 	height: number,
 	crownDiameter: number,
-	leafType: TreeLeafType
+	leafType: TreeLeafType,
+	isForest = false
 ): {
 	readonly archetype: TreeArchetypeID
 	readonly paletteIndex: number
@@ -587,7 +606,8 @@ export function classifyTreeInstance(
 		((absLat >= BOREAL_MIN_LATITUDE && u0 < BOREAL_CONIFER_SHARE) ||
 			(absLat >= MIXED_FOREST_MIN_LATITUDE && absLat < BOREAL_MIN_LATITUDE && u0 < MIXED_FOREST_CONIFER_SHARE))
 
-	const climatePalm = untagged && absLat < SUBTROPICAL_MAX_LATITUDE && u0 < TROPICAL_PALM_SHARE
+	const palmShare = isForest ? FOREST_TROPICAL_PALM_SHARE : TROPICAL_PALM_SHARE
+	const climatePalm = untagged && absLat < SUBTROPICAL_MAX_LATITUDE && u0 < palmShare
 
 	let archetype: TreeArchetypeID
 	let paletteIndex: number
@@ -614,13 +634,13 @@ export function classifyTreeInstance(
 		paletteIndex = pickedPalette
 	}
 
-	// OSM trees without explicit height/crown tags all arrive at exact 8 m × 5 m defaults.
-	// Vary their scale deterministically so avenues and parks have organic canopy diversity.
+	// OSM trees without explicit height/crown tags arrive at exact 8 m × 5 m defaults.
+	// Scale them into mature street-canopy dimensions (8.4–13.2 m tall, 5.6–8.4 m crown).
 	const isDefaultSize =
-		Math.abs(height - 8) < DEFAULT_SIZE_EPSILON && Math.abs(crownDiameter - 5) < DEFAULT_SIZE_EPSILON
+		!isForest && Math.abs(height - 8) < DEFAULT_SIZE_EPSILON && Math.abs(crownDiameter - 5) < DEFAULT_SIZE_EPSILON
 
-	const heightScale = isDefaultSize ? 0.76 + u1 * 0.56 : 1
-	const crownScale = isDefaultSize ? 0.78 + u2 * 0.5 : 1
+	const heightScale = isDefaultSize ? 1.05 + u1 * 0.6 : 1
+	const crownScale = isDefaultSize ? 1.12 + u2 * 0.56 : 1
 
 	return {
 		archetype,

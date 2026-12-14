@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Motorized road carriageway exclusion mask for 3D instanced trees.
+ * Road, path, surface-rail, and aeroway exclusion mask for 3D instanced trees.
  *
- *   Computes each loaded road segment's rendered asphalt half-width at the tile's latitude
- *   so mislocated OSM street-tree nodes and scattered forest trees never stand inside road lanes.
+ * Computes each corridor's half-width at the tile's latitude so trees stay clear of roads.
  */
 
 import { REFERENCE_LATITUDE, roadCarriagewayWidthMeters } from "@mailwoman/cartographer/base/road-width"
@@ -13,22 +12,45 @@ import { ConversionFactor, metersPerDegreeAt, planarSegmentDistanceSquared } fro
 import { extractGeoSegments, type GeoSegment, type LinearFeatureLike } from "@mailwoman/spatial/geometries/segments"
 
 const REFERENCE_COS_LAT = Math.cos(REFERENCE_LATITUDE * ConversionFactor.DegreesToRadians)
-const TRUNK_CLEARANCE_METERS = 0.6
-const MOTORIZED_ROAD_KINDS = new Set(["highway", "major_road", "minor_road"])
+const DEFAULT_TRUNK_CLEARANCE_METERS = 0.6
+const SURFACE_RAIL_WIDTH_METERS = 4.5
+const RUNWAY_WIDTH_METERS = 45
+const TAXIWAY_WIDTH_METERS = 23
+const DEFAULT_AEROWAY_WIDTH_METERS = 15
 
 /**
- * Indexed motorized road segments used to reject tree trunks falling inside road asphalt.
+ * Indexed corridor segments storing each segment's rendered half-width in meters.
  */
 export interface RoadCarriagewayMask {
 	readonly segments: readonly GeoSegment<number>[]
 	readonly metersPerDegLat: number
 	readonly metersPerDegLon: number
-	readonly maxPadDegLat: number
-	readonly maxPadDegLon: number
+	readonly maxHalfWidthMeters: number
+}
+
+function corridorWidthMeters(props: Readonly<Record<string, unknown>>): number {
+	const kind = String(props["kind"] ?? "")
+
+	if (kind === "rail") {
+		// Underground subways run beneath parks and mustn't carve treeless strips on the surface.
+		return props["is_tunnel"] ? 0 : SURFACE_RAIL_WIDTH_METERS
+	}
+
+	if (kind === "aeroway") {
+		const detail = String(props["kind_detail"] ?? "")
+
+		if (detail === "runway") return RUNWAY_WIDTH_METERS
+
+		if (detail === "taxiway") return TAXIWAY_WIDTH_METERS
+
+		return DEFAULT_AEROWAY_WIDTH_METERS
+	}
+
+	return roadCarriagewayWidthMeters(props)
 }
 
 /**
- * Builds a road carriageway mask from loaded GeoJSON `roads` vector-tile features.
+ * Builds a corridor exclusion mask from loaded GeoJSON `roads` vector-tile features.
  */
 export function buildRoadCarriagewayMask(
 	features: readonly LinearFeatureLike[],
@@ -36,51 +58,81 @@ export function buildRoadCarriagewayMask(
 ): RoadCarriagewayMask {
 	const { cosLat, metersPerDegLat, metersPerDegLon } = metersPerDegreeAt(centerLat)
 	const latScale = cosLat / REFERENCE_COS_LAT
-	let maxHalfWidthM = 0
+	let maxHalfWidthMeters = 0
 
 	const segments = extractGeoSegments(features, (feature) => {
 		const props = feature.properties ?? {}
-
-		if (props["is_tunnel"]) return null
-
-		if (!MOTORIZED_ROAD_KINDS.has(String(props["kind"] ?? ""))) return null
-
-		const fullWidthM = roadCarriagewayWidthMeters(props)
+		const fullWidthM = corridorWidthMeters(props)
 
 		if (fullWidthM <= 0) return null
 
-		const halfWidthM = fullWidthM * 0.5 * latScale + TRUNK_CLEARANCE_METERS
-		maxHalfWidthM = Math.max(maxHalfWidthM, halfWidthM)
+		const halfWidthM = fullWidthM * 0.5 * latScale
+		maxHalfWidthMeters = Math.max(maxHalfWidthMeters, halfWidthM)
 
-		return halfWidthM * halfWidthM
+		return halfWidthM
 	})
 
 	return {
 		segments,
 		metersPerDegLat,
 		metersPerDegLon,
-		maxPadDegLat: maxHalfWidthM / metersPerDegLat,
-		maxPadDegLon: maxHalfWidthM / metersPerDegLon,
+		maxHalfWidthMeters,
 	}
 }
 
 /**
- * Returns true when `(lon, lat)` falls inside any rendered motorized road carriageway in `mask`.
+ * Narrows a global road mask to segments intersecting `bounds` plus `clearanceMeters`.
  */
-export function isPointOnRoadCarriageway(mask: RoadCarriagewayMask, lon: number, lat: number): boolean {
+export function filterRoadMaskForBounds(
+	mask: RoadCarriagewayMask,
+	bounds: readonly [number, number, number, number],
+	clearanceMeters = DEFAULT_TRUNK_CLEARANCE_METERS
+): RoadCarriagewayMask {
+	if (!mask.segments.length) return mask
+
+	const [west, south, east, north] = bounds
+	const padLon = (mask.maxHalfWidthMeters + clearanceMeters) / mask.metersPerDegLon
+	const padLat = (mask.maxHalfWidthMeters + clearanceMeters) / mask.metersPerDegLat
+
+	const segments = mask.segments.filter(
+		(seg) =>
+			seg.maxX + padLon >= west && seg.minX - padLon <= east && seg.maxY + padLat >= south && seg.minY - padLat <= north
+	)
+
+	return {
+		segments,
+		metersPerDegLat: mask.metersPerDegLat,
+		metersPerDegLon: mask.metersPerDegLon,
+		maxHalfWidthMeters: mask.maxHalfWidthMeters,
+	}
+}
+
+/**
+ * Returns true when `(lon, lat)` falls within `clearanceMeters` of any rendered corridor in `mask`.
+ */
+export function isPointOnRoadCarriageway(
+	mask: RoadCarriagewayMask,
+	lon: number,
+	lat: number,
+	clearanceMeters = DEFAULT_TRUNK_CLEARANCE_METERS
+): boolean {
 	if (!mask.segments.length) return false
 
-	const { metersPerDegLon, metersPerDegLat, maxPadDegLon, maxPadDegLat } = mask
+	const { metersPerDegLon, metersPerDegLat } = mask
+	const maxPadLon = (mask.maxHalfWidthMeters + clearanceMeters) / metersPerDegLon
+	const maxPadLat = (mask.maxHalfWidthMeters + clearanceMeters) / metersPerDegLat
 
 	for (const seg of mask.segments) {
 		if (
-			lon < seg.minX - maxPadDegLon ||
-			lon > seg.maxX + maxPadDegLon ||
-			lat < seg.minY - maxPadDegLat ||
-			lat > seg.maxY + maxPadDegLat
+			lon < seg.minX - maxPadLon ||
+			lon > seg.maxX + maxPadLon ||
+			lat < seg.minY - maxPadLat ||
+			lat > seg.maxY + maxPadLat
 		) {
 			continue
 		}
+
+		const thresholdM = seg.data + clearanceMeters
 
 		const distSq = planarSegmentDistanceSquared(
 			0,
@@ -91,7 +143,7 @@ export function isPointOnRoadCarriageway(mask: RoadCarriagewayMask, lon: number,
 			(seg.by - lat) * metersPerDegLat
 		)
 
-		if (distSq <= seg.data) return true
+		if (distSq <= thresholdM * thresholdM) return true
 	}
 
 	return false
