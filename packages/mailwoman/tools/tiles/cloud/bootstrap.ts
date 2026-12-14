@@ -440,7 +440,7 @@ export const CLOUD_BOOTSTRAP_LINES: readonly string[] = [
 	'		"$HRT" canopy-plan "$SMOD_TIF" "$WORK/chm-quadkeys.txt" "${PLAN_ARGS[@]}"',
 	'		CHM_WORKERS="${CHM_JOBS:-$(( RAYON_NUM_THREADS / 2 ))}"',
 	"		(( CHM_WORKERS < 2 )) && CHM_WORKERS=2",
-	"		(( CHM_WORKERS > 16 )) && CHM_WORKERS=16",
+	"		(( CHM_WORKERS > 32 )) && CHM_WORKERS=32",
 	'		"$HRT" nature-extract canopy-region "$WORK/chm-quadkeys.txt" "$WORK/chm-out" cache="$WORK/chm-cache" jobs="$CHM_WORKERS" delete-tifs "${BOUNDS_ARG[@]}"',
 	'		TREES_ARGS+=(treetops="$WORK/chm-out/treetops" chm-coverage="$WORK/chm-out/chm_coverage.parquet")',
 	'	elif [[ -n "$TREETOPS_KEY" ]]; then',

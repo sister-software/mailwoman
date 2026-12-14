@@ -27,7 +27,7 @@ use crate::geotiff::{
 	for_each_strip_band, lon_lat_to_3857, parse_header, read_f32_window, read_window, Crs, FloatRasterWindow,
 	RasterWindow,
 };
-use crate::http_cache::{fetch_optional_to_cache, fetch_to_cache};
+use crate::http_cache::fetch_optional_to_cache;
 
 /// Standard raster tile dimension in pixels (`256×256`).
 pub const TILE_SIZE: usize = 256;
@@ -143,18 +143,26 @@ struct WorldCoverMosaic {
 impl WorldCoverMosaic {
 	fn load(bounds: [f64; 4], local_dir: Option<&Path>, cache_dir: &Path) -> io::Result<Self> {
 		let padded = expand_bounds(bounds, 0.08);
-		let lat_start = (padded[1].floor() as i32).div_euclid(3) * 3;
-		let lat_end = (padded[3].floor() as i32).div_euclid(3) * 3;
-		let lon_start = (padded[0].floor() as i32).div_euclid(3) * 3;
-		let lon_end = (padded[2].floor() as i32).div_euclid(3) * 3;
+		let lat_start = ((padded[1].floor() as i32).div_euclid(3) * 3).clamp(-90, 87);
+		let lat_end = ((padded[3].floor() as i32).div_euclid(3) * 3).clamp(-90, 87);
+		let lon_start = ((padded[0].floor() as i32).div_euclid(3) * 3).clamp(-180, 177);
+		let lon_end = ((padded[2].floor() as i32).div_euclid(3) * 3).clamp(-180, 177);
 
 		let wc_cache = cache_dir.join("worldcover");
-		let mut windows = Vec::new();
-
+		let mut coords = Vec::new();
 		let mut lat = lat_start;
 		while lat <= lat_end {
 			let mut lon = lon_start;
 			while lon <= lon_end {
+				coords.push((lat, lon));
+				lon += 3;
+			}
+			lat += 3;
+		}
+
+		let loaded: Vec<Option<RasterWindow>> = coords
+			.into_par_iter()
+			.map(|(lat, lon)| -> io::Result<Option<RasterWindow>> {
 				let ns = if lat >= 0 { 'N' } else { 'S' };
 				let ew = if lon >= 0 { 'E' } else { 'W' };
 				let name = format!(
@@ -181,13 +189,14 @@ impl WorldCoverMosaic {
 				if let Some(path) = tile_path {
 					let win = read_window(&path, Some(padded))?;
 					if win.width > 0 && win.height > 0 {
-						windows.push(win);
+						return Ok(Some(win));
 					}
 				}
-				lon += 3;
-			}
-			lat += 3;
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let windows = loaded.into_iter().flatten().collect();
 		Ok(WorldCoverMosaic { windows })
 	}
 
@@ -215,16 +224,22 @@ struct DemMosaic {
 impl DemMosaic {
 	fn load(bounds: [f64; 4], cache_dir: &Path) -> io::Result<Self> {
 		let padded = expand_bounds(bounds, 0.08);
-		let lat_start = padded[1].floor() as i32;
-		let lat_end = padded[3].floor() as i32;
-		let lon_start = padded[0].floor() as i32;
-		let lon_end = padded[2].floor() as i32;
+		let lat_start = (padded[1].floor() as i32).clamp(-90, 89);
+		let lat_end = (padded[3].floor() as i32).clamp(-90, 89);
+		let lon_start = (padded[0].floor() as i32).clamp(-180, 179);
+		let lon_end = (padded[2].floor() as i32).clamp(-180, 179);
 
 		let dem_cache = cache_dir.join("dem");
-		let mut windows = Vec::new();
-
+		let mut coords = Vec::new();
 		for lat in lat_start..=lat_end {
 			for lon in lon_start..=lon_end {
+				coords.push((lat, lon));
+			}
+		}
+
+		let loaded: Vec<Option<FloatRasterWindow>> = coords
+			.into_par_iter()
+			.map(|(lat, lon)| -> io::Result<Option<FloatRasterWindow>> {
 				let ns = if lat >= 0 { 'N' } else { 'S' };
 				let ew = if lon >= 0 { 'E' } else { 'W' };
 				let stem = format!(
@@ -237,11 +252,14 @@ impl DemMosaic {
 				if let Some(path) = fetch_optional_to_cache(&url, &dest)? {
 					let win = read_f32_window(&path, Some(padded))?;
 					if win.width > 0 && win.height > 0 {
-						windows.push(win);
+						return Ok(Some(win));
 					}
 				}
-			}
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let windows = loaded.into_iter().flatten().collect();
 		Ok(DemMosaic { windows })
 	}
 
@@ -431,23 +449,35 @@ impl BmngMosaic {
 		let padded = expand_bounds(bounds, 0.25);
 		let (tx0, ty0, tx1, ty1) = bounds_to_tile_range(padded, 8);
 		let bmng_cache = cache_dir.join("bmng");
-		let mut tiles = HashMap::new();
-
+		let mut coords = Vec::new();
 		for ty in ty0..=ty1 {
 			for tx in tx0..=tx1 {
+				coords.push((tx, ty));
+			}
+		}
+
+		type BmngTileEntry = ((u32, u32), Vec<u8>);
+		let loaded: Vec<Option<BmngTileEntry>> = coords
+			.into_par_iter()
+			.map(|(tx, ty)| -> io::Result<Option<BmngTileEntry>> {
 				let url = format!("{GIBS_BMNG_Z8_BASE}/{ty}/{tx}.jpg");
 				let dest = bmng_cache.join(format!("8_{tx}_{ty}.jpg"));
-				let path = fetch_to_cache(&url, &dest)?;
+				let Some(path) = fetch_optional_to_cache(&url, &dest)? else {
+					return Ok(None);
+				};
 				let raw = fs::read(&path)?;
 				let mut decoder = JpegDecoder::new(raw.as_slice());
 				let pixels = decoder.decode().map_err(|err| {
 					io::Error::new(io::ErrorKind::InvalidData, format!("BMNG JPEG decode failed: {err:?}"))
 				})?;
 				if pixels.len() == TILE_SIZE * TILE_SIZE * 3 {
-					tiles.insert((tx, ty), pixels);
+					return Ok(Some(((tx, ty), pixels)));
 				}
-			}
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let tiles = loaded.into_iter().flatten().collect();
 		Ok(BmngMosaic { tiles })
 	}
 
