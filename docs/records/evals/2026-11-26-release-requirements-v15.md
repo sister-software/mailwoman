@@ -9,8 +9,8 @@ owner: evaluation
 
 Status: **unregistered, read once as a diagnostic**. `release/current-spec.ts` still names v13.
 `packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v15.json` is v13 with its version, its
-rationale and its two identities changed. Its confirmation role is therefore v13's three collections, which v13's
-own read on 2026-11-19 retired (the v14 record, section 2). The v8.11.0 read below is a diagnostic, and the next
+rationale and its two identities changed. Its confirmation role is therefore v13's three collections. v13's
+own read on 2026-11-19 retired those collections (the v14 record, section 2). The v8.11.0 read below is a diagnostic, and the next
 release-directed specification takes v14's unread confirmation role instead.
 
 ## 1. What changes from v13

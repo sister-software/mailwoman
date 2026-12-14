@@ -58,7 +58,7 @@ Training uses the Rust encoder while serving continues to use the TypeScript pai
 holds it, and a model without the outcome hint or head reads no table and gets `IGNORE_INDEX` on every row.
 `outcome_readings.json` maps each corpus source to the identity top level its recipe renders, and refuses a
 row whose source it doesn't map. A corpus's mask file, written by
-`packages/mailwoman/tools/training/outcomes/masks.run.ts` and named by `data.outcome_masks_path`, lists the
+`packages/mailwoman/tools/training/outcomes/masks.run.ts` at `data.outcome_masks_path`, lists the
 `geonames-features` ids whose GeoNames class maps to no reading and the single-span surfaces that rows of two
 readings share. A single-postcode row, a row of a source whose reading is `unknown`, and a row either list
 names are masked.
@@ -120,7 +120,7 @@ still fixes every row. A resumed run re-draws skipped batches and reads the same
 run's `RunPositions` table. Under a cursor, a spread group's row order is seeded by the run seed, the file and the
 group, the same order in every epoch. The table counts the rows the run has read from each group's order, and each
 epoch starts the order at that count, wrapping at the group's end. The epochs of a run then read each group in turn,
-and a run whose draws of a source equal its rows reads nearly every row once. An epoch seeded alone reads a fresh
+and a run whose draws of a source equal its rows reads nearly every row once. An epoch seeded without a cursor reads a fresh
 random part of each group instead, and over `E` such epochs about `(1 − 1/E)^E` of the rows are never read.
 
 The table counts the rows each epoch read. An epoch's row limit counts emitted rows, augmented copies
@@ -138,13 +138,13 @@ label order keep the training stream's distribution, and the rows they read diff
 
 ### A reps target counts emitted rows
 
-`source_reps` derives each target's weight from the run's samples, which count emitted rows. The emit step keeps each
+`source_reps` derives each target's weight from the run's samples. Those samples count emitted rows. The emit step keeps each
 drawn row and adds augmented copies of some, and every emitted row counts toward the epoch's row limit. A source in
 `augment_exclude_sources` emits one row per draw and an augmented source more, so in v8.14.0 `wof-admin` emitted 0.82
 of the rows its target derived (2,277,277 of 2,780,333) and `usgov-usgs-structures` 1.44. The epoch-mixture audit
-measures that ratio per source as `distortion_vs_draw_share`. `data.source_emit_factors` gives it to the derivation,
-which reads a target `r` with factor `f` as `r / f` draws per row (`derive_source_weights` in `source_reps.rs`, which
-the trainer and, through `mtf-node`, the host audits call). `tools/training/draw/emit-factors.run.ts` writes the block
+measures that ratio per source as `distortion_vs_draw_share`. `data.source_emit_factors` supplies that ratio to
+`derive_source_weights` in `source_reps.rs`. That function reads a target `r` with factor `f` as `r / f` draws per row,
+and both the trainer and the host audits (through `mtf-node`) call it. `tools/training/draw/emit-factors.run.ts` writes the block
 from an audit and gives a source the audit's epoch emitted fewer than 2,000 rows of no factor. The draw report
 compares two configs in emitted rows, both under the current config's factors.
 

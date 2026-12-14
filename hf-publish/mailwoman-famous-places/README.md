@@ -55,7 +55,7 @@ This dataset is the Parquet export of `packages/mailwoman/tools/eval-harness/fam
 
 ## Provenance and Rights
 
-Every entity, multilingual label (`rdfs:label`), country code (`P297`), and coordinate (`P625`) was queried from the [Wikidata Query Service](https://query.wikidata.org/), whose structured data is dedicated to the public domain under **CC0 1.0 Universal**. Common English country names for the `en-country` surface form come from Mailwoman's ISO 3166-1 country surface table. No OpenStreetMap, GeoNames, or proprietary address data enters this dataset.
+Every entity, multilingual label (`rdfs:label`), country code (`P297`), and coordinate (`P625`) was queried from the [Wikidata Query Service](https://query.wikidata.org/). Wikidata dedicates its structured data to the public domain under **CC0 1.0 Universal**. Common English country names for the `en-country` surface form come from Mailwoman's ISO 3166-1 country surface table. No OpenStreetMap, GeoNames, or proprietary address data enters this dataset.
 
 ## Usage
 

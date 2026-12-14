@@ -15,6 +15,6 @@ For example, Rafing is the village in the postal guide’s `3741 PULKAU` address
 
 ## Place names and street names
 
-`Str.` abbreviates `Straße`. Other street types include `Gasse`, `Weg` and `Platz`. Keep umlauts and `ß` where supplied. Vienna appears as `Wien` in German. Other countries also use four-digit postcodes, so the digits alone do not identify Austria.
+`Str.` abbreviates `Straße`. Other street types include `Gasse`, `Weg` and `Platz`. Keep umlauts and `ß` where supplied. Vienna appears as `Wien` in German. Other countries also use four-digit postcodes, so those four digits without a country or place name do not identify Austria.
 
 Austria’s public address register is the `Adressregister`.

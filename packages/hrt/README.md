@@ -682,11 +682,11 @@ commit, pass 2 element counts, and exact row, file, and byte totals by kind and 
   or `int_name`.
 - `kind=poi`: `element_type`, `element_id`, `country`, `name`, `category`, `primary_tag`, `wikidata`, `brand_wikidata`,
   `lat`, `lon`, `h3_res9`, `addr_housenumber`, `addr_street`, `addr_postcode`, `addr_city`, `tags_json`. Applies the
-  telecom and station tag rules from `packages/osm/sdk/extract/poi.ts` first, followed by primary POI classes and named
-  secondary classes.
+  telecom and station tag rules from `packages/osm/sdk/extract/poi.ts` first, followed by primary POI classes and
+  secondary classes that have a `name` tag.
 - `kind=place`: `element_type`, `element_id`, `country`, `place`, `admin_level`, `boundary`, `name`, `wikidata`,
   `population`, `lat`, `lon`, `bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`, `h3_res9`, `tags_json`. Matches `place=*`
-  elements and `boundary=administrative` polygons or named features.
+  elements and `boundary=administrative` polygons or features with a `name` tag.
 - `kind=feature`: `collection`, `element_type`, `element_id`, `geometry_kind`, `country`, `name`, `kind_tag`, `lat`,
   `lon`, `bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`, `h3_res9`, `tags_json`. Rule-table collections for `power`, `telecom`,
   `pipeline`, `railway`, and `aeroway`.

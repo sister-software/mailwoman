@@ -9,7 +9,7 @@ owner: evaluation
 
 Status: **registered**. `packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v17.json`
 is v16 with a new confirmation role and the scorer revision of #3518. `release/current-spec.ts` names v17, and its
-candidate is v8.13.0 seed 42, which read the confirmation role on 2026-11-26 and passed (section 4).
+candidate is v8.13.0 seed 42. That candidate read the confirmation role on 2026-11-26 and passed (section 4).
 `scratchpad/2026/11/26/derive-spec-v17.ts` writes it from v16, and every requirement, threshold, inference rule and
 statistic is v16's.
 

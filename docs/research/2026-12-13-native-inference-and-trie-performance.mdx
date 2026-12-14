@@ -171,7 +171,7 @@ On Linux, `packages/neural/lib/native/addon.ts` distinguishes `glibc` from `musl
 
 Our GitHub-hosted builds on real `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest` runners caught three bugs before any user hit them:
 
-1. **CodeQL and `#[napi]` class macros:** CodeQL's Rust analyzer flagged pointer-validity warnings inside `napi-derive`'s generated class-struct glue. We replaced the struct export with plain `#[napi(catch_unwind)]` functions over integer engine handles, which cleared CodeQL and simplified resource cleanup.
+1. **CodeQL and `#[napi]` class macros:** CodeQL's Rust analyzer flagged pointer-validity warnings inside `napi-derive`'s generated class-struct glue. We replaced the struct export with plain `#[napi(catch_unwind)]` functions over integer engine handles. That change cleared CodeQL and simplified resource cleanup.
 2. **Windows drive paths in `path-ts`:** `path-ts`'s `resolvePath` assumes POSIX roots. On Windows, it stripped `D:` prefixes and doubled paths inside `readLocalBuffer`. Both the runtime loader and build tool now normalize backslashes from `resolveModulePath("@mailwoman/neural/package.json")`, compose paths with `dirname` and `join`, and pass `file:` URLs to `readLocalBuffer` so Windows drive prefixes stay intact.
 3. **Windows NTFS checkout constraints:** Three tracked Who's On First fixture files contain colons (`:`) in their filenames. The build workflow skips `/packages/dictionaries/data/` via sparse checkout with `core.protectNTFS=false` and bypasses unrelated dev-tool postinstall hooks via `yarn install --immutable --mode=skip-build`, so the Windows leg builds and tests from scratch.
 

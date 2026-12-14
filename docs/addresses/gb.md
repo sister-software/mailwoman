@@ -5,7 +5,7 @@ relatedResearch:
     to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
-## Post towns and named buildings
+## Post towns and building names
 
 A property can have a name without a street number, and some rural addresses have no street name. Keep the village or suburb above the post town if supplied. Royal Mail treats the county as optional when the post town and postcode are present.
 

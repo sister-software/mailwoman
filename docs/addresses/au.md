@@ -10,6 +10,6 @@ For a rural address, keep the lot number or Rural Mail Bag (`RMB`) designation i
 
 ## The last line
 
-Use the postal abbreviation for the state or territory: `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT` or `NT`. In `KALGOORLIE WA 6430`, the middle part means Western Australia. The postcode alone cannot distinguish an Australian address from a four-digit code in New Zealand or Europe.
+Use the postal abbreviation for the state or territory: `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT` or `NT`. In `KALGOORLIE WA 6430`, the middle part means Western Australia. A four-digit postcode without the state abbreviation or country cannot distinguish an Australian address from one in New Zealand or Europe.
 
 Australia publishes street address locations in the Geocoded National Address File (G-NAF).
