@@ -10,6 +10,7 @@ import {
 	BathymetryContoursTileSetID,
 	BathymetryTileSetID,
 	HillshadeTileSetID,
+	TerrainTileSetID,
 } from "@mailwoman/cartographer/base/terrain"
 import { expect, type Page } from "@playwright/test"
 import { TextSpliterator } from "spliterator"
@@ -188,7 +189,7 @@ export class GeocoderFixture {
 
 				return sources.every((id) => map.isSourceLoaded(id))
 			},
-			[HillshadeTileSetID, BathymetryTileSetID, BathymetryContoursTileSetID] as string[],
+			[HillshadeTileSetID, TerrainTileSetID, BathymetryTileSetID, BathymetryContoursTileSetID] as string[],
 			{ timeout, polling: 100 }
 		)
 	}

@@ -104,6 +104,14 @@ export const BathymetryTileSetID = TileSetSourceID("bathymetry")
 export const BathymetryContoursTileSetID = TileSetSourceID("bathymetry-contours")
 
 /**
- * Identifier for the terrain tileset.
+ * Identifier for the hillshade DEM tileset.
  */
 export const HillshadeTileSetID = TileSetSourceID("hillshade")
+
+/**
+ * Identifier for the 3D terrain mesh DEM tileset.
+ *
+ * Separate from {@link HillshadeTileSetID} so MapLibre avoids shared-source contention.
+ * Both sources share the same edge-cached Terrarium tile URL.
+ */
+export const TerrainTileSetID = TileSetSourceID("terrain")

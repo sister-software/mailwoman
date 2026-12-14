@@ -1,8 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { LayerSpecification, SourceSpecification } from "@maplibre/maplibre-gl-style-spec"
-import type { LightSpecification, SkySpecification, StyleSpecification, TerrainSpecification } from "maplibre-gl"
+import type {
+	LayerSpecification,
+	LightSpecification,
+	SkySpecification,
+	SourceSpecification,
+	StyleSpecification,
+	TerrainSpecification,
+} from "@maplibre/maplibre-gl-style-spec"
 
 import { BaseLayers } from "#base/layers"
 import { createLandUnderlaySource, LandUnderlayTileSetID } from "#base/ocean"
@@ -13,6 +19,7 @@ import {
 	createBathymetrySource,
 	createTerrainDEMSource,
 	HillshadeTileSetID,
+	TerrainTileSetID,
 } from "#base/terrain"
 import {
 	MailwomanBaseTileSetID,
@@ -120,8 +127,12 @@ export class StyleSpecificationComposer {
 
 		this.sources = {
 			...spec.sources,
-			// [TerrainTileSetID]: createTerrainDEMSource(),
-			...(hillshadeSource ? { [HillshadeTileSetID]: hillshadeSource } : {}),
+			...(hillshadeSource
+				? {
+						[HillshadeTileSetID]: hillshadeSource,
+						[TerrainTileSetID]: hillshadeSource,
+					}
+				: {}),
 			// The default base layers include the ocean layers.
 			// Those layers read the bathymetry and land-underlay sources.
 			...(spec.baseLayers
