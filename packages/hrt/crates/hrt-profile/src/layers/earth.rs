@@ -54,10 +54,11 @@ pub fn process_ne(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, co
 	features.extend(collector.finish());
 }
 
-/// `Earth.processOsm`: cliffs drawn as lines, and island names placed at each island's innermost point.
+/// `Earth.processOsm`: cliffs drawn as lines (including closed caldera/mesa rims), and island, archipelago, and islet
+/// names placed at each polygon's innermost point or point coordinate.
 pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
 	let mut collector = Collector::new(input, config);
-	if input.can_be_line() && !input.can_be_polygon() && input.tag("natural") == Some("cliff") {
+	if input.can_be_line() && input.tag("natural") == Some("cliff") {
 		let min_zoom = 12;
 		let feature = collector
 			.line(layer)
@@ -68,25 +69,58 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 			.set_min_zoom(min_zoom);
 		set_osm_names(feature, input, 0);
 	}
-	if input.can_be_polygon() && input.tag("place") == Some("island") {
-		let area = input
-			.source
-			.world_geometry()
-			.ok()
-			.and_then(|world| Geom::from(&world).envelope())
-			.map_or(0.0, |[min_x, min_y, max_x, max_y]| (max_x - min_x) * (max_y - min_y));
-		let area_rank = island_area_rank(area);
-		let feature = collector
-			.innermost_point(layer, 0.1)
-			.set_id(feature_id(input.source))
-			.set_attr("kind", "island")
-			.set_attr("area_rank", area_rank)
-			.set_sort_key(10 - area_rank)
-			.set_min_pixel_size(20.0)
-			.set_min_zoom(6);
-		set_osm_names(feature, input, 0);
+	if let Some(place) = input
+		.tag("place")
+		.filter(|p| matches!(*p, "island" | "archipelago" | "islet"))
+	{
+		if input.has_tag("name") {
+			if input.can_be_polygon() {
+				let area = input
+					.source
+					.world_geometry()
+					.ok()
+					.and_then(|world| Geom::from(&world).envelope())
+					.map_or(0.0, |[min_x, min_y, max_x, max_y]| (max_x - min_x) * (max_y - min_y));
+				let area_rank = island_area_rank(area);
+				let mut min_zoom = island_min_zoom(area_rank);
+				if place == "archipelago" {
+					min_zoom = min_zoom.min(6);
+				}
+				let feature = collector
+					.innermost_point(layer, 0.1)
+					.set_id(feature_id(input.source))
+					.set_attr("kind", "island")
+					.set_attr("kind_detail", place)
+					.set_attr("area_rank", area_rank)
+					.set_sort_key(10 - area_rank)
+					.set_min_pixel_size(20.0)
+					.set_min_zoom(min_zoom);
+				set_osm_names(feature, input, 0);
+			} else if input.is_point() {
+				let (area_rank, min_zoom) = match place {
+					"archipelago" => (7, 6),
+					"islet" => (2, 12),
+					_ => (4, 10),
+				};
+				let feature = collector
+					.point(layer)
+					.set_id(feature_id(input.source))
+					.set_attr("kind", "island")
+					.set_attr("kind_detail", place)
+					.set_attr("area_rank", area_rank)
+					.set_sort_key(10 - area_rank)
+					.set_min_zoom(min_zoom);
+				set_osm_names(feature, input, 0);
+			}
+		}
 	}
 	features.extend(collector.finish());
+}
+
+/// Maps an island's logarithmic `area_rank` (1..=10) to its starting tile zoom so major islands label globally while
+/// minor islets wait for local zooms.
+fn island_min_zoom(area_rank: i32) -> i32 {
+	(13 - area_rank).clamp(3, 12)
 }
 
 /// Logarithmic area rank (1..=10) from an island's Web Mercator world bounding area so large islands sort and style
@@ -118,6 +152,7 @@ pub fn post_process(features: Vec<TileFeature>, counts: &mut SnapCounts) -> Vec<
 
 #[cfg(test)]
 mod tests {
+	use hrt_e::Value as Attr;
 	use hrt_osm::{ElementKind, Geometry, NodeStore, SourceFeature, Tags};
 	use hrt_render::Geom;
 
@@ -159,6 +194,48 @@ mod tests {
 			(x - 0.2).hypot(y - 0.2) < 0.06,
 			"innermost point ({x}, {y}) should lie near the square's center (0.2, 0.2)"
 		);
-		assert_eq!(out[0].feature.min_zoom, 6);
+		assert_eq!(out[0].feature.min_zoom, 3);
+	}
+
+	#[test]
+	fn closed_way_cliffs_and_archipelago_islet_points_emit() {
+		let nodes = NodeStore::default();
+		let ring = geo::LineString::from(vec![(0.2, 0.3), (0.201, 0.3), (0.201, 0.301), (0.2, 0.301), (0.2, 0.3)]);
+		let cliff_tags = Tags(vec![
+			("natural".into(), "cliff".into()),
+			("name".into(), "Crater Rim".into()),
+		]);
+		let cliff_source = SourceFeature::fixed(
+			8,
+			ElementKind::Way,
+			("osm", ""),
+			&cliff_tags,
+			Geometry::LineString(ring),
+			&nodes,
+		);
+		let mut cliff_out = Vec::new();
+		process_osm(&Input::new(&cliff_source), 0, &mut cliff_out, CollectorConfig::new(15));
+		assert_eq!(cliff_out.len(), 1);
+		assert_eq!(cliff_out[0].feature.min_zoom, 12);
+
+		let arch_tags = Tags(vec![
+			("place".into(), "archipelago".into()),
+			("name".into(), "Hawaiian Islands".into()),
+		]);
+		let arch_source = SourceFeature::fixed(
+			9,
+			ElementKind::Node,
+			("osm", ""),
+			&arch_tags,
+			Geometry::Point(geo::Point::new(0.06, 0.44)),
+			&nodes,
+		);
+		let mut arch_out = Vec::new();
+		process_osm(&Input::new(&arch_source), 0, &mut arch_out, CollectorConfig::new(15));
+		assert_eq!(arch_out.len(), 1);
+		assert_eq!(arch_out[0].feature.min_zoom, 6);
+		assert!(arch_out[0]
+			.attributes_at(6)
+			.contains(&("area_rank".to_owned(), Attr::Int(7))));
 	}
 }

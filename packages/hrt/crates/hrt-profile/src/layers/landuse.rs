@@ -87,8 +87,6 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
 		)
 	};
 	Index::new(vec![
-		// Rice paddies are farmland tagged with their crop; Japanese maps draw them with their own symbol.
-		rule(vec![with(&["landuse", "farmland", "paddy"]), with(&["crop", "rice"])], kind("paddy")),
 		rule(vec![with(&["landuse", "vineyard", "plant_nursery"])], kind_from("landuse")),
 		// Sports grounds; large parks around stadiums are often tagged sports_centre rather than park.
 		rule(vec![with(&["leisure", "sports_centre", "stadium", "track"])], kind_from("leisure")),
@@ -98,11 +96,16 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(
 			vec![with(&[
-				"landuse\nrecreation_ground\nindustrial\nrailway\ncemetery\ncommercial\ngrass\nfarmland\nresidential\nmilitary\nvillage_green\nallotments\nforest\nmeadow\ngrass",
+				"landuse\nrecreation_ground\nindustrial\nrailway\ncemetery\ncommercial\ngrass\nfarmland\nresidential\nmilitary\nvillage_green\nallotments\nforest\nmeadow\nquarry\nwinter_sports",
 			])],
 			kind_from("landuse"),
 		),
-		rule(vec![with(&["aeroway\naerodrome\nrunway"])], kind_from("aeroway")),
+		// Rice paddies are farmland tagged with their crop; place after the general landuse rule so crop=rice wins.
+		rule(
+			vec![with(&["landuse", "farmland", "paddy"]), with(&["crop", "rice"])],
+			kind("paddy"),
+		),
+		rule(vec![with(&["aeroway\naerodrome\nrunway\napron\nhelipad"])], kind_from("aeroway")),
 		rule(
 			vec![with(&["leisure\npark\ngarden\ngolf_course\ndog_park\nplayground\npitch\nnature_reserve"])],
 			kind_from("leisure"),
@@ -276,8 +279,7 @@ mod tests {
 	fn kinds_follow_the_rule_table() {
 		let cases: [(&[(&str, &str)], &str); 15] = [
 			(&[("aeroway", "aerodrome"), ("landuse", "industrial")], "aerodrome"),
-			// The last matching rule wins, so the general landuse rule overrides the paddy rule for farmland, as in Java.
-			(&[("landuse", "farmland"), ("crop", "rice")], "farmland"),
+			(&[("landuse", "farmland"), ("crop", "rice")], "paddy"),
 			(&[("landuse", "paddy"), ("crop", "rice")], "paddy"),
 			(&[("landuse", "military")], "military"),
 			(&[("landuse", "military"), ("military", "naval_base")], "naval_base"),

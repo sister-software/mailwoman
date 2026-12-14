@@ -127,21 +127,47 @@ static NON_HIGHWAYS: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(
 			vec![with(&[
-				"railway\nfunicular\nlight_rail\nminiature\nmonorail\nnarrow_gauge\npreserved\nsubway\ntram",
+				"railway\nfunicular\nlight_rail\nmonorail\nnarrow_gauge\nsubway\ntram",
 			])],
-			vec![("minZoom", i(14))],
+			vec![("minZoom", i(12))],
 		),
+		rule(vec![with(&["railway\nminiature\npreserved"])], vec![("minZoom", i(14))]),
 		rule(vec![with(&["railway", "disused"])], vec![("minZoom", i(15))]),
 		rule(
 			vec![with(&["railway"]), with(&["service\nyard\nsiding\ncrossover"])],
 			vec![("minZoom", i(13))],
 		),
 		rule(
-			vec![with(&["aerialway", "cable_car"])],
+			vec![with(&["aerialway", "cable_car", "gondola"])],
 			vec![
 				("kind", s("aerialway")),
-				("kindDetail", s("cable_car")),
+				("kindDetail", from_tag("aerialway")),
 				("minZoom", i(11)),
+			],
+		),
+		rule(
+			vec![with(&[
+				"aerialway",
+				"chair_lift",
+				"mixed_lift",
+				"drag_lift",
+				"t-bar",
+				"j-bar",
+				"platter",
+				"rope_tow",
+			])],
+			vec![
+				("kind", s("aerialway")),
+				("kindDetail", from_tag("aerialway")),
+				("minZoom", i(12)),
+			],
+		),
+		rule(
+			vec![with(&["piste:type", "downhill", "nordic", "sled"])],
+			vec![
+				("kind", s("piste")),
+				("kindDetail", from_tag("piste:type")),
+				("minZoom", i(12)),
 			],
 		),
 		rule(
@@ -150,7 +176,7 @@ static NON_HIGHWAYS: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(
 			vec![with(&["route", "ferry"])],
-			vec![("kind", s("ferry")), ("minZoom", i(11))],
+			vec![("kind", s("ferry")), ("minZoom", i(8))],
 		),
 		rule(
 			vec![with(&["aeroway", "taxiway"])],
@@ -222,7 +248,7 @@ static HIGHWAY_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 			],
 			zoom_uses(Some(14), None, None),
 		),
-		rule(vec![with(&["pm:kind", "ferry"])], zoom_uses(Some(11), None, None)),
+		rule(vec![with(&["pm:kind", "ferry"])], zoom_uses(Some(8), None, None)),
 		rule(vec![with(&["pm:kind", "rail"])], zoom_uses(Some(11), None, None)),
 		rule(
 			vec![
@@ -235,9 +261,12 @@ static HIGHWAY_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 					"narrow_gauge",
 					"subway",
 					"tram",
-					"unknown",
 				]),
 			],
+			zoom_uses(Some(12), None, None),
+		),
+		rule(
+			vec![with(&["pm:kind", "rail"]), with(&["pm:kindDetail", "unknown"])],
 			zoom_uses(Some(14), None, None),
 		),
 		// The fork's United States freeway grading, kept in its rule table as the Java layer keeps it.
@@ -259,9 +288,32 @@ static HIGHWAY_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 	])
 });
 
-/// `Roads.preprocessOsmRelation`: road route relations are kept for their network and ref.
+/// `Roads.preprocessOsmRelation`: road, hiking, foot, cycling, and MTB route relations are kept for their network,
+/// ref, and route names.
 pub fn keep_relation(relation: &Relation) -> bool {
-	relation.tags.get("type") == Some("route") && relation.tags.get("route") == Some("road")
+	relation.tags.get("type") == Some("route")
+		&& matches!(
+			relation.tags.get("route"),
+			Some("road" | "hiking" | "foot" | "bicycle" | "mtb")
+		)
+}
+
+struct TrailRoute {
+	priority: u8,
+	network: Option<String>,
+	reference: Option<String>,
+	name: Option<String>,
+}
+
+fn trail_route_priority(network: Option<&str>, has_ref: bool, has_name: bool) -> u8 {
+	let net = match network {
+		Some("iwn" | "icn") => 100,
+		Some("nwn" | "ncn") => 80,
+		Some("rwn" | "rcn") => 60,
+		Some("lwn" | "lcn") => 40,
+		_ => 20,
+	};
+	net + u8::from(has_ref) * 10 + u8::from(has_name) * 5
 }
 
 /// The fork's `parseLanes`: a one- or two-digit lane count from 1 to 16.
@@ -373,19 +425,39 @@ fn process_highways(
 	let locale = locale_for(code.as_deref());
 
 	let mut relation_shields = Vec::new();
-	let memberships: Vec<(Option<String>, Option<String>)> = input
+	let mut best_trail_route: Option<TrailRoute> = None;
+	let road_memberships: Vec<(Option<String>, Option<String>)> = input
 		.source
 		.relations
 		.iter()
 		.filter(|member| member.parent_path.is_empty() && keep_relation(member.relation))
-		.map(|member| {
-			(
-				member.relation.tags.get("network").map(str::to_owned),
-				member.relation.tags.get("ref").map(str::to_owned),
-			)
+		.filter_map(|member| {
+			let route_kind = member.relation.tags.get("route");
+			if route_kind == Some("road") {
+				Some((
+					member.relation.tags.get("network").map(str::to_owned),
+					member.relation.tags.get("ref").map(str::to_owned),
+				))
+			} else {
+				let network = member.relation.tags.get("network").map(str::to_owned);
+				let reference = member.relation.tags.get("ref").map(str::to_owned);
+				let name = member.relation.tags.get("name").map(str::to_owned);
+				if reference.is_some() || name.is_some() {
+					let priority = trail_route_priority(network.as_deref(), reference.is_some(), name.is_some());
+					if best_trail_route.as_ref().is_none_or(|cur| priority > cur.priority) {
+						best_trail_route = Some(TrailRoute {
+							priority,
+							network,
+							reference,
+							name,
+						});
+					}
+				}
+				None
+			}
 		})
 		.collect();
-	for (network, reference) in memberships {
+	for (network, reference) in road_memberships {
 		if let Some(network) = network {
 			let network = locale.normalize_network(&network);
 			input.set_tag(&format!("_r_network_{network}"), Some("yes".into()));
@@ -407,11 +479,18 @@ fn process_highways(
 	let zoom_matches = HIGHWAY_ZOOMS.matches(input);
 	let mut min_zoom = get_integer(input, &zoom_matches, "pm:minzoom", Some(99)).unwrap_or(99);
 	let min_zoom_shield = get_integer(input, &zoom_matches, "pm:minzoomShield", Some(99)).unwrap_or(99);
-	let min_zoom_names = get_integer(input, &zoom_matches, "pm:minzoomName", Some(99)).unwrap_or(99);
+	let mut min_zoom_names = get_integer(input, &zoom_matches, "pm:minzoomName", Some(99)).unwrap_or(99);
 	// The computed tags are visible to the zoom rules only, as on Java's SourceFeatureWithComputedTags.
 	input.set_tag("pm:kind", None);
 	input.set_tag("pm:kindDetail", None);
 	input.set_tag("pm:highway", None);
+	let is_backcountry_trail = kind == "path"
+		&& !matches!(kind_detail.as_str(), "sidewalk" | "crossing" | "corridor")
+		&& (input.has_tag("name") || best_trail_route.is_some());
+	if is_backcountry_trail {
+		min_zoom = min_zoom.min(12);
+		min_zoom_names = min_zoom_names.min(12);
+	}
 	if input.has_tag_in("access", &["private", "no"]) {
 		min_zoom = min_zoom.max(15);
 	}
@@ -515,8 +594,18 @@ fn process_highways(
 	feature.set_attr_with_min_zoom("change_lanes", input.tag("change:lanes"), 15);
 	feature.set_attr_with_min_zoom("lane_markings", input.tag("lane_markings"), 15);
 	feature.set_attr_with_min_zoom("width", meters(input.tag("width")), 15);
-	feature.set_attr_with_min_zoom("surface", input.tag("surface"), 15);
+	feature.set_attr_with_min_zoom("surface", input.tag("surface"), if kind == "path" { 12 } else { 15 });
 	feature.set_attr_with_min_zoom("sidewalk", sidewalk_sides(input), 15);
+	if kind == "path" {
+		feature.set_attr_with_min_zoom("sac_scale", input.tag("sac_scale"), 12);
+		feature.set_attr_with_min_zoom("trail_visibility", input.tag("trail_visibility"), 12);
+		feature.set_attr_with_min_zoom("tracktype", input.tag("tracktype"), 12);
+		if let Some(route) = best_trail_route {
+			feature.set_attr_with_min_zoom("route_network", route.network, 12);
+			feature.set_attr_with_min_zoom("route_ref", route.reference, 12);
+			feature.set_attr_with_min_zoom("route_name", route.name, 12);
+		}
+	}
 	if input.tag("footway") == Some("crossing") || input.tag("highway") == Some("crossing") {
 		feature.set_attr_with_min_zoom("crossing", input.tag("crossing"), 15);
 		feature.set_attr_with_min_zoom("crossing_markings", input.tag("crossing:markings"), 15);
@@ -576,11 +665,14 @@ fn process_non_highways(input: &Input<'_>, layer: u32, features: &mut Vec<Emitte
 		feature.set_attr_with_min_zoom("is_tunnel", true, 12);
 	}
 	feature.set_attr_with_min_zoom("layer", parse_int_or_null(input.tag("layer")), 15);
+	if kind == "piste" {
+		feature.set_attr("piste_difficulty", input.tag("piste:difficulty"));
+	}
 	if kind_detail == "pier" {
 		feature.set_min_pixel_size(2.0);
 	}
 	feature.set_sort_key(min_zoom);
-	set_osm_names(feature, input, 12);
+	set_osm_names(feature, input, if kind == "ferry" { 10 } else { 12 });
 	features.extend(collector.finish());
 }
 
@@ -922,5 +1014,67 @@ mod tests {
 		assert_eq!(attr(&bridge[0], "lanes_forward"), Some(Attr::Int(2)));
 		assert_eq!(attr(&bridge[0], "turn_lanes_forward"), text("left|through"));
 		assert_eq!(attr(&bridge[0], "cycleway_right"), text("track"));
+	}
+
+	#[test]
+	fn hiking_relations_and_aerialways_promote_cleanly() {
+		use hrt_osm::coords::{world_x, world_y};
+
+		let nodes = NodeStore::default();
+		let rel_tags = Tags(
+			[
+				("type", "route"),
+				("route", "hiking"),
+				("network", "rwn"),
+				("ref", "216"),
+				("name", "Loowit Trail"),
+			]
+			.into_iter()
+			.map(|(k, v)| (k.to_owned(), v.to_owned()))
+			.collect(),
+		);
+		let relation = Relation {
+			id: 100,
+			tags: rel_tags,
+			members: Vec::new(),
+		};
+		assert!(keep_relation(&relation));
+
+		let way_tags = Tags(
+			[
+				("highway", "path"),
+				("name", "Monitor Ridge Climbing Route"),
+				("sac_scale", "mountain_hiking"),
+				("surface", "scree"),
+			]
+			.into_iter()
+			.map(|(k, v)| (k.to_owned(), v.to_owned()))
+			.collect(),
+		);
+		let geometry = Geometry::LineString(hrt_osm::LineString::from(vec![
+			(world_x(-122.2), world_y(46.18)),
+			(world_x(-122.19), world_y(46.19)),
+		]));
+		let mut source = SourceFeature::fixed(77, ElementKind::Way, ("osm", ""), &way_tags, geometry, &nodes);
+		source.relations = vec![RelationMember {
+			role: "",
+			relation: &relation,
+			parent_path: Vec::new(),
+		}];
+		let mut input = Input::new(&source);
+		let mut out = Vec::new();
+		process_osm(&mut input, 0, None, &mut out, CollectorConfig::new(15));
+		assert_eq!(out.len(), 1);
+		assert_eq!(out[0].feature.min_zoom, 12);
+		assert_eq!(attr(&out[0], "route_ref"), text("216"));
+		assert_eq!(attr(&out[0], "route_name"), text("Loowit Trail"));
+		assert_eq!(attr(&out[0], "sac_scale"), text("mountain_hiking"));
+		assert_eq!(attr(&out[0], "surface"), text("scree"));
+
+		let gondola = process([0.0, 0.0, 0.01, 0.01], &[("aerialway", "gondola")], &[], None);
+		assert_eq!(gondola.len(), 1);
+		assert_eq!(attr(&gondola[0], "kind"), text("aerialway"));
+		assert_eq!(attr(&gondola[0], "kind_detail"), text("gondola"));
+		assert_eq!(gondola[0].feature.min_zoom, 11);
 	}
 }

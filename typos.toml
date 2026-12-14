@@ -114,8 +114,8 @@ extend-ignore-re = [
 	'''viewport-centre''',
 	# The buffer join-style constants of JTS (`BufferParameters.JOIN_MITRE`) and the geos crate (`JoinStyle::Mitre`).
 	'''\bJOIN_MITRE\b|JoinStyle::Mitre\b''',
-	# OpenStreetMap tag values matched verbatim (`shop=garden_centre`, `leisure=fitness_centre`, `leisure=sports_centre`, `amenity=arts_centre`, `amenity=theatre`).
-	'''\b(?:adult_gaming|arts|fitness|garden|sports)_centre\b''',
+	# OpenStreetMap tag values matched verbatim (`shop=garden_centre`, `leisure=fitness_centre`, `leisure=sports_centre`, `amenity=arts_centre`, `amenity=theatre`, `information=visitor_centre`).
+	'''\b(?:adult_gaming|arts|fitness|garden|sports|visitor)_centre\b''',
 	'''\bamenity[=:]theatre\b''',
 	'''Licence Ouverte''',
 	'''Open (?:Government |Data )?Licence''',
