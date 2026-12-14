@@ -9,6 +9,7 @@
 //! The Overture land source of the Java layer is not ported here.
 
 use hrt_render::snap::SnapCounts;
+use hrt_render::Geom;
 
 use crate::merge::merge_nearby_polygons;
 use crate::names::set_osm_names;
@@ -68,15 +69,46 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 		set_osm_names(feature, input, 0);
 	}
 	if input.can_be_polygon() && input.tag("place") == Some("island") {
+		let area = input
+			.source
+			.world_geometry()
+			.ok()
+			.and_then(|world| Geom::from(&world).envelope())
+			.map_or(0.0, |[min_x, min_y, max_x, max_y]| (max_x - min_x) * (max_y - min_y));
+		let area_rank = island_area_rank(area);
 		let feature = collector
 			.innermost_point(layer, 0.1)
 			.set_id(feature_id(input.source))
 			.set_attr("kind", "island")
+			.set_attr("area_rank", area_rank)
+			.set_sort_key(10 - area_rank)
 			.set_min_pixel_size(20.0)
 			.set_min_zoom(6);
 		set_osm_names(feature, input, 0);
 	}
 	features.extend(collector.finish());
+}
+
+/// Logarithmic area rank (1..=10) from an island's Web Mercator world bounding area so large islands sort and style
+/// above minor islets.
+fn island_area_rank(world_area: f64) -> i32 {
+	if world_area <= 0.0 {
+		return 1;
+	}
+	let sq_meters = world_area / super::world_area_for_square_meters(1.0);
+	let sq_km = sq_meters / 1_000_000.0;
+	match sq_km {
+		a if a >= 50_000.0 => 10,
+		a if a >= 10_000.0 => 9,
+		a if a >= 2_500.0 => 8,
+		a if a >= 500.0 => 7,
+		a if a >= 100.0 => 6,
+		a if a >= 25.0 => 5,
+		a if a >= 5.0 => 4,
+		a if a >= 1.0 => 3,
+		a if a >= 0.1 => 2,
+		_ => 1,
+	}
 }
 
 /// `Earth.postProcess`: land polygons closer than half a pixel merge, and pieces under one square pixel drop.

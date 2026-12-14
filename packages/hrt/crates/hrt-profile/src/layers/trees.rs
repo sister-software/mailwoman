@@ -14,7 +14,7 @@ use hrt_render::commands::VectorGeometry;
 use hrt_render::geom::{java_round, Geom, GeometryType, Xy};
 use hrt_render::java_math;
 
-use crate::parse::{meters, parse_double_or_null};
+use crate::parse::{meters, parse_double_or_null, parse_int_or_null};
 use crate::{Collector, CollectorConfig, Emitted, Input, TileFeature};
 
 pub const LAYER_NAME: &str = "trees";
@@ -148,9 +148,20 @@ fn emit_tree(
 	}
 }
 
+/// Returns true when OSM tags place a tree indoors, underground, covered, or below ground level.
+fn is_subsurface_or_indoor_tree(input: &Input<'_>) -> bool {
+	if input.tag("indoor") == Some("yes") || input.tag("covered") == Some("yes") {
+		return true;
+	}
+	if input.has_tag_in("location", &["underground", "indoor"]) {
+		return true;
+	}
+	parse_int_or_null(input.tag("layer")).is_some_and(|layer| layer < 0)
+}
+
 /// `Trees.processOsm`: `natural=tree` points and `natural=tree_row` lines.
 pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
-	if !input.has_tag_in("natural", &["tree", "tree_row"]) {
+	if !input.has_tag_in("natural", &["tree", "tree_row"]) || is_subsurface_or_indoor_tree(input) {
 		return;
 	}
 	let height = positive(meters(input.tag("height")), DEFAULT_HEIGHT_METERS);
@@ -384,5 +395,32 @@ mod tests {
 		assert_eq!(deduped[0].id, 1);
 		assert_eq!(deduped[1].id, 3);
 		assert!(deduped[1].attributes.iter().all(|(k, _)| k != CANOPY_MARKER));
+	}
+
+	#[test]
+	fn skips_indoor_underground_covered_and_negative_layer_osm_trees() {
+		let nodes = hrt_osm::NodeStore::default();
+		for extra in [
+			("indoor", "yes"),
+			("location", "underground"),
+			("covered", "yes"),
+			("layer", "-1"),
+		] {
+			let tags = hrt_osm::Tags(vec![
+				("natural".into(), "tree".into()),
+				(extra.0.into(), extra.1.into()),
+			]);
+			let source = hrt_osm::SourceFeature::fixed(
+				10,
+				hrt_osm::ElementKind::Node,
+				("osm", ""),
+				&tags,
+				hrt_osm::Geometry::Point(geo::Point::new(0.3, 0.3)),
+				&nodes,
+			);
+			let mut out = Vec::new();
+			process_osm(&Input::new(&source), 0, &mut out, CollectorConfig::new(15));
+			assert!(out.is_empty(), "expected tag {extra:?} to be skipped");
+		}
 	}
 }

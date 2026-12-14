@@ -125,8 +125,8 @@ pub fn process_worldcover(input: &Input<'_>, layer: u32, features: &mut Vec<Emit
 		.set_attr("kind", mapped_kind)
 		.set_zoom_range(8, 15)
 		.set_sort_key(key)
-		.set_min_pixel_size_at_all_zooms(3.0)
-		.set_pixel_tolerance_at_all_zooms(0.75);
+		.set_min_pixel_size_at_all_zooms(1.0)
+		.set_pixel_tolerance_at_all_zooms(0.5);
 	features.extend(collector.finish());
 }
 

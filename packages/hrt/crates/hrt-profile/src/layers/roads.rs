@@ -20,7 +20,7 @@ use crate::expr::{from_tag, get_integer, get_string, rule, with, Index, Value};
 use crate::locales::{locale_for, order_shields, Shield};
 use crate::merge::{decode, merge_line_strings};
 use crate::names::set_osm_names;
-use crate::parse::meters;
+use crate::parse::{meters, parse_int_or_null};
 use crate::smoothing::smooth_world_line;
 use crate::{feature_id, Collector, CollectorConfig, Emitted, Input, TileFeature};
 
@@ -477,9 +477,17 @@ fn process_highways(
 	}
 	if input.has_tag("bridge") && input.tag("bridge") != Some("no") {
 		feature.set_attr_with_min_zoom("is_bridge", true, 12);
+		feature.set_attr_with_min_zoom(
+			"bridge",
+			input.tag("bridge").filter(|value| *value != "yes" && *value != "no"),
+			15,
+		);
 	} else if input.has_tag("tunnel") && input.tag("tunnel") != Some("no") {
 		feature.set_attr_with_min_zoom("is_tunnel", true, 12);
 	}
+	feature.set_attr_with_min_zoom("layer", parse_int_or_null(input.tag("layer")), 15);
+	feature.set_attr_with_min_zoom("cutting", input.tag("cutting").filter(|v| *v != "no"), 15);
+	feature.set_attr_with_min_zoom("embankment", input.tag("embankment").filter(|v| *v != "no"), 15);
 	for key in ["cycleway", "cycleway:both", "cycleway:left", "cycleway:right"] {
 		if let Some(cycleway) = input.tag(key) {
 			if cycleway != "no" && cycleway != "separate" {
@@ -488,7 +496,24 @@ fn process_highways(
 			}
 		}
 	}
+	feature.set_attr_with_min_zoom(
+		"cycleway_left",
+		input.tag("cycleway:left").filter(|v| *v != "no" && *v != "separate"),
+		15,
+	);
+	feature.set_attr_with_min_zoom(
+		"cycleway_right",
+		input.tag("cycleway:right").filter(|v| *v != "no" && *v != "separate"),
+		15,
+	);
 	feature.set_attr_with_min_zoom("lanes", parse_lanes(input.tag("lanes")), 15);
+	feature.set_attr_with_min_zoom("lanes_forward", parse_lanes(input.tag("lanes:forward")), 15);
+	feature.set_attr_with_min_zoom("lanes_backward", parse_lanes(input.tag("lanes:backward")), 15);
+	feature.set_attr_with_min_zoom("turn_lanes", input.tag("turn:lanes"), 15);
+	feature.set_attr_with_min_zoom("turn_lanes_forward", input.tag("turn:lanes:forward"), 15);
+	feature.set_attr_with_min_zoom("turn_lanes_backward", input.tag("turn:lanes:backward"), 15);
+	feature.set_attr_with_min_zoom("change_lanes", input.tag("change:lanes"), 15);
+	feature.set_attr_with_min_zoom("lane_markings", input.tag("lane_markings"), 15);
 	feature.set_attr_with_min_zoom("width", meters(input.tag("width")), 15);
 	feature.set_attr_with_min_zoom("surface", input.tag("surface"), 15);
 	feature.set_attr_with_min_zoom("sidewalk", sidewalk_sides(input), 15);
@@ -550,6 +575,7 @@ fn process_non_highways(input: &Input<'_>, layer: u32, features: &mut Vec<Emitte
 	} else if input.has_tag("tunnel") && input.tag("tunnel") != Some("no") {
 		feature.set_attr_with_min_zoom("is_tunnel", true, 12);
 	}
+	feature.set_attr_with_min_zoom("layer", parse_int_or_null(input.tag("layer")), 15);
 	if kind_detail == "pier" {
 		feature.set_min_pixel_size(2.0);
 	}
@@ -875,5 +901,26 @@ mod tests {
 		assert_eq!(attr(&out[0], "sidewalk"), text("left"));
 		assert_eq!(attr(&out[0], "lanes"), None);
 		assert_eq!(attr(&out[0], "width"), Some(Attr::Double(7.0)));
+
+		let bridge = process(
+			[0.0, 0.0, 1.0, 1.0],
+			&[
+				("highway", "primary"),
+				("bridge", "viaduct"),
+				("layer", "1"),
+				("lanes", "4"),
+				("lanes:forward", "2"),
+				("lanes:backward", "2"),
+				("turn:lanes:forward", "left|through"),
+				("cycleway:right", "track"),
+			],
+			&[],
+			None,
+		);
+		assert_eq!(attr(&bridge[0], "bridge"), text("viaduct"));
+		assert_eq!(attr(&bridge[0], "layer"), Some(Attr::Int(1)));
+		assert_eq!(attr(&bridge[0], "lanes_forward"), Some(Attr::Int(2)));
+		assert_eq!(attr(&bridge[0], "turn_lanes_forward"), text("left|through"));
+		assert_eq!(attr(&bridge[0], "cycleway_right"), text("track"));
 	}
 }

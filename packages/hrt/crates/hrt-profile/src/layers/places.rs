@@ -105,11 +105,11 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(
 			vec![place(&["city"]), without(&["population"])],
-			uses(&[("pm:populationFallback", i(5_000))]),
+			uses(&[("pm:populationFallback", i(25_000))]),
 		),
 		rule(
 			vec![place(&["town"]), without(&["population"])],
-			uses(&[("pm:populationFallback", i(10_000))]),
+			uses(&[("pm:populationFallback", i(5_000))]),
 		),
 		// Neighborhood-scale places.
 		rule(

@@ -308,10 +308,7 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 		rule(vec![pm_kind(&["hospital"])], min_zoom(12)),
 		rule(vec![pm_kind(&["national_park"])], min_zoom(11)),
 		// Large international airports earlier.
-		rule(
-			vec![pm_kind(&["aerodrome"]), pm_kind(&["aerodrome"]), with(&["iata"])],
-			min_zoom(11),
-		),
+		rule(vec![pm_kind(&["aerodrome"]), with(&["iata"])], min_zoom(9)),
 		// Some unimportant point kinds much later.
 		rule(vec![pm_kind(&["bus_stop"])], min_zoom(17)),
 		rule(
@@ -678,7 +675,7 @@ pub fn process_osm(
 				// The area grading resets the airport dispensation, so it is applied again here.
 				if kind == "aerodrome" {
 					if input.has_tag("iata") {
-						zoom = (zoom - 2).max(10);
+						zoom = (zoom - 2).max(9);
 					} else {
 						zoom = zoom.max(12);
 					}
@@ -695,6 +692,17 @@ pub fn process_osm(
 						zoom += 2;
 					} else if length > 30 {
 						zoom += 1;
+					}
+				}
+			} else if kind == "peak" {
+				// Promote prominent alpine and volcanic summits into regional overview zooms.
+				if let Some(ele) = parse_elevation(input.tag("ele")) {
+					if ele >= 2_500 {
+						zoom = zoom.min(9);
+					} else if ele >= 1_500 {
+						zoom = zoom.min(10);
+					} else if ele >= 800 {
+						zoom = zoom.min(11);
 					}
 				}
 			}
@@ -750,5 +758,34 @@ mod tests {
 		let db = QrankDb(HashMap::from([(42, 9_000)]));
 		assert_eq!(db.get("Q42;Q7"), 9_000);
 		assert_eq!(db.get("bad"), 0);
+	}
+
+	#[test]
+	fn promotes_iata_aerodromes_and_high_peaks_to_regional_zooms() {
+		let nodes = hrt_osm::NodeStore::default();
+		let qrank = QrankDb::default();
+		let run = |tags: &[(&str, &str)]| {
+			let tags = hrt_osm::Tags(tags.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect());
+			let source = hrt_osm::SourceFeature::fixed(
+				1,
+				hrt_osm::ElementKind::Node,
+				("osm", ""),
+				&tags,
+				hrt_osm::Geometry::Point(geo::Point::new(0.066, 0.44)),
+				&nodes,
+			);
+			let mut input = Input::new(&source);
+			let mut out = Vec::new();
+			process_osm(&mut input, 0, &qrank, &mut out, CollectorConfig::new(15));
+			out
+		};
+
+		let airport = run(&[("aeroway", "aerodrome"), ("iata", "OGG"), ("name", "Kahului Airport")]);
+		assert_eq!(airport.len(), 1);
+		assert_eq!(airport[0].feature.min_zoom, 9);
+
+		let peak = run(&[("natural", "peak"), ("ele", "3055"), ("name", "Haleakalā")]);
+		assert_eq!(peak.len(), 1);
+		assert_eq!(peak[0].feature.min_zoom, 9);
 	}
 }
