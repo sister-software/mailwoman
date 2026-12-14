@@ -62,9 +62,15 @@ describe("cloud tile build configuration", () => {
 	})
 
 	test("parses and deduplicates layers and checks PBF requirements", () => {
-		expect(parseCloudTileLayers("buildings3d, nature, trees, buildings3d")).toEqual(["buildings3d", "nature", "trees"])
+		expect(parseCloudTileLayers("buildings3d, nature, trees, land-texture, buildings3d")).toEqual([
+			"buildings3d",
+			"nature",
+			"trees",
+			"land-texture",
+		])
+
 		expect(() => parseCloudTileLayers("unknown")).toThrow(/unknown cloud tile layer/u)
-		expect(buildNeedsPBF(["districts", "buildings", "nature"])).toBe(false)
+		expect(buildNeedsPBF(["districts", "buildings", "nature", "land-texture"])).toBe(false)
 		expect(buildNeedsPBF(["trees"])).toBe(true)
 		expect(buildNeedsPBF(["buildings3d"])).toBe(true)
 	})

@@ -25,6 +25,7 @@ export const CLOUD_TILE_LAYERS = [
 	"buildings3d",
 	"nature",
 	"trees",
+	"land-texture",
 ] as const
 
 export type CloudTileLayer = (typeof CLOUD_TILE_LAYERS)[number]
@@ -137,6 +138,18 @@ export interface CloudTileBuildConfig {
 	 * Optional R2 key for canopy treetops GeoParquet.
 	 */
 	treetopsKey?: string
+	/**
+	 * Minimum `GHS_SMOD` settlement class (`11..30`) for Option A2 streaming CHM extraction.
+	 */
+	chmSmodMinClass?: number
+	/**
+	 * Optional R2 key for a cached `GHS_SMOD` GeoTIFF used by `hrt canopy-plan`.
+	 */
+	chmSmodKey?: string
+	/**
+	 * Concurrent streaming CHM quadkey workers (`1..32`).
+	 */
+	chmJobs?: number
 	/**
 	 * Tile gzip compression level (`0..9`).
 	 */
@@ -321,6 +334,9 @@ export function renderCloudInitUserData(config: CloudTileBuildConfig): { raw: st
 		["WORLDCOVER_JOBS", config.worldCoverJobs != null ? String(config.worldCoverJobs) : ""],
 		["WORLDCOVER_KEY", config.worldCoverKey ?? ""],
 		["TREETOPS_KEY", config.treetopsKey ?? ""],
+		["CHM_SMOD_MIN_CLASS", config.chmSmodMinClass != null ? String(config.chmSmodMinClass) : ""],
+		["CHM_SMOD_KEY", config.chmSmodKey ?? ""],
+		["CHM_JOBS", config.chmJobs != null ? String(config.chmJobs) : ""],
 		["GZIP_LEVEL", String(config.gzipLevel)],
 		["MAX_HOURS", String(config.maxHours)],
 		["BUCKET", config.bucket],

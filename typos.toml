@@ -119,6 +119,7 @@ extend-ignore-re = [
 	'''\bamenity[=:]theatre\b''',
 	'''Licence Ouverte''',
 	'''Open (?:Government |Data )?Licence''',
+	'''Airbus Defence and Space''',
 	'''Norwegian Licence for Open Government Data''',
 	'''Singapore Open Data Licence''',
 	'''Nationaal Wegenbestand''',

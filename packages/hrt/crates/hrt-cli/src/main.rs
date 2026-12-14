@@ -67,6 +67,7 @@
 
 mod basemap_profile;
 mod building_tiles;
+mod canopy_plan;
 mod cells;
 mod clock;
 mod commercial_cmd;
@@ -179,7 +180,10 @@ fn usage() -> ExitCode {
 		"       hrt nature-extract canopy <chm.tif> <treetops.parquet> [coverage=<chm_coverage.parquet>] [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]"
 	);
 	eprintln!(
-		"       hrt nature-extract canopy-region <w,s,e,n> <output-dir> [cache=<dir>] [min-height=<m>] [min-spacing=<m>]"
+		"       hrt nature-extract canopy-region <w,s,e,n|quadkeys.txt> <output-dir> [cache=<dir>] [min-height=<m>] [min-spacing=<m>] [jobs=<n>] [delete-tifs]"
+	);
+	eprintln!(
+		"       hrt canopy-plan <smod.tif> <output-quadkeys.txt> [cache=<dir>] [min-smod=<11..30>] [bounds=<w,s,e,n>] [extra-bbox=<w,s,e,n>]"
 	);
 	eprintln!(
 		"       hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>] [min-pixels=<n>] [simplify=<px>]"
@@ -454,6 +458,8 @@ fn main() -> ExitCode {
 			let mut simplify: f64 = 0.6;
 			let mut coverage_out: Option<PathBuf> = None;
 			let mut cache_dir: Option<PathBuf> = None;
+			let mut jobs: usize = 1;
+			let mut delete_tifs = false;
 			for option in &args[4..] {
 				if let Some(text) = option.strip_prefix("bounds=") {
 					match parse_bounds(text) {
@@ -499,6 +505,16 @@ fn main() -> ExitCode {
 					coverage_out = Some(PathBuf::from(path));
 				} else if let Some(path) = option.strip_prefix("cache=") {
 					cache_dir = Some(PathBuf::from(path));
+				} else if let Some(text) = option.strip_prefix("jobs=") {
+					match text.parse::<usize>() {
+						Ok(v) if v >= 1 => jobs = v,
+						_ => {
+							eprintln!("jobs must be an integer >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if option == "delete-tifs" {
+					delete_tifs = true;
 				} else {
 					return usage();
 				}
@@ -557,48 +573,81 @@ fn main() -> ExitCode {
 					ExitCode::SUCCESS
 				}
 				"canopy-region" => {
-					let Some(region_bounds) = parse_bounds(&args[2]) else {
-						eprintln!("bounds must be west,south,east,north degrees, but was {}", args[2]);
-						return ExitCode::FAILURE;
-					};
 					let output_dir = PathBuf::from(&args[3]);
 					if let Err(error) = std::fs::create_dir_all(&output_dir) {
 						eprintln!("could not create {}: {error}", output_dir.display());
 						return ExitCode::FAILURE;
 					}
 					let cache = cache_dir.unwrap_or_else(|| output_dir.join("chm-cache"));
-					let summary = match hrt_sources::canopy::fetch_and_extract_chm_region(
-						region_bounds,
-						&cache,
-						min_height,
-						min_spacing,
-					) {
-						Ok(summary) => summary,
-						Err(error) => {
-							eprintln!("canopy-region failed: {error}");
-							return ExitCode::FAILURE;
-						}
+					let (quadkeys, clip_bounds) = if let Some(region_bounds) = parse_bounds(&args[2]) {
+						let index_path = match hrt_sources::http_cache::fetch_to_cache(
+							&format!("{}/tiles.geojson", hrt_sources::canopy::META_CHM_S3_BASE_URL),
+							&cache.join("tiles.geojson"),
+						) {
+							Ok(p) => p,
+							Err(error) => {
+								eprintln!("failed fetching Meta/WRI tiles.geojson: {error}");
+								return ExitCode::FAILURE;
+							}
+						};
+						let available = match hrt_sources::canopy::parse_meta_chm_tiles_index(&index_path) {
+							Ok(set) => set,
+							Err(error) => {
+								eprintln!("failed parsing tiles.geojson: {error}");
+								return ExitCode::FAILURE;
+							}
+						};
+						let matched: Vec<String> = hrt_sources::canopy::bing_z9_quadkeys_for_bounds(region_bounds)
+							.into_iter()
+							.filter(|qk| available.contains(qk))
+							.collect();
+						(matched, Some(region_bounds))
+					} else {
+						let qk_path = PathBuf::from(&args[2]);
+						let text = match std::fs::read_to_string(&qk_path) {
+							Ok(t) => t,
+							Err(error) => {
+								eprintln!("could not read quadkeys file {}: {error}", qk_path.display());
+								return ExitCode::FAILURE;
+							}
+						};
+						let list: Vec<String> = text
+							.lines()
+							.map(str::trim)
+							.filter(|line| !line.is_empty() && !line.starts_with('#'))
+							.map(str::to_owned)
+							.collect();
+						(list, bounds)
 					};
-					let treetops_path = output_dir.join("treetops.parquet");
-					let coverage_path = output_dir.join("chm_coverage.parquet");
-					if let Err(error) = hrt_sources::canopy::write_treetops_parquet(&treetops_path, &summary.treetops) {
-						eprintln!("could not write {}: {error}", treetops_path.display());
-						return ExitCode::FAILURE;
-					}
-					if let Err(error) = hrt_sources::canopy::write_coverage_parquet(&coverage_path, &summary.footprints)
-					{
-						eprintln!("could not write {}: {error}", coverage_path.display());
-						return ExitCode::FAILURE;
-					}
+
+					let opts = hrt_sources::canopy::StreamChmOptions {
+						clip_bounds,
+						min_height,
+						min_spacing_m: min_spacing,
+						jobs,
+						delete_tifs,
+					};
+					let summary =
+						match hrt_sources::canopy::stream_extract_chm_quadkeys(&quadkeys, &output_dir, &cache, &opts) {
+							Ok(summary) => summary,
+							Err(error) => {
+								eprintln!("canopy-region failed: {error}");
+								return ExitCode::FAILURE;
+							}
+						};
 					eprintln!(
-						"extracted {} treetops across {} quadkeys ({:?}) into {} and {} in {:.2?}",
-						summary.treetops.len(),
-						summary.quadkeys.len(),
-						summary.quadkeys,
-						treetops_path.display(),
-						coverage_path.display(),
+						"streamed {} treetops across {} quadkeys (extracted={}, resumed={}) into {} and {} in {:.2?}",
+						summary.total_treetops,
+						summary.quadkeys_total,
+						summary.quadkeys_extracted,
+						summary.quadkeys_skipped_existing,
+						summary.treetops_dir.display(),
+						summary.coverage_path.display(),
 						started.elapsed()
 					);
+					if let Some(rss_kib) = peak_rss_kib() {
+						eprintln!("peak rss: {rss_kib} KiB");
+					}
 					ExitCode::SUCCESS
 				}
 				"worldcover" => {
@@ -1263,6 +1312,7 @@ fn main() -> ExitCode {
 			}
 		}
 		Some("inspect") if args.len() >= 2 => inspect::run(&args[1..]),
+		Some("canopy-plan") if args.len() >= 3 => canopy_plan::run(&args[1..]),
 		Some("land-texture") if args.len() >= 3 => land_texture::run(&args[1..]),
 		Some("titrate") if args.len() >= 2 => titrate::run(&args[1..]),
 		Some("clock") if args.len() == 3 || args.len() == 4 => {

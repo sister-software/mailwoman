@@ -63,6 +63,9 @@ const { values } = parseArguments({
 		"binary-path": { type: "string" },
 		"max-hours": { type: "string" },
 		"worldcover-jobs": { type: "string" },
+		"chm-smod-min-class": { type: "string" },
+		"chm-smod-key": { type: "string" },
+		"chm-jobs": { type: "string" },
 		"osm-staging-prefix": { type: "string" },
 		"ssm-prefix": { type: "string" },
 		commercial: { type: "boolean", default: true },
@@ -125,6 +128,11 @@ function buildConfigFromFlags(): CloudTileBuildConfig {
 
 	const worldCoverJobs = typeof values["worldcover-jobs"] === "string" ? Number(values["worldcover-jobs"]) : undefined
 
+	const chmSmodMinClass =
+		typeof values["chm-smod-min-class"] === "string" ? Number(values["chm-smod-min-class"]) : undefined
+
+	const chmJobs = typeof values["chm-jobs"] === "string" ? Number(values["chm-jobs"]) : undefined
+
 	return {
 		...DEFAULT_PLANET_BUILD_CONFIG,
 		area: typeof values.area === "string" && values.area.length ? values.area : DEFAULT_PLANET_BUILD_CONFIG.area,
@@ -147,6 +155,9 @@ function buildConfigFromFlags(): CloudTileBuildConfig {
 		enableWorldCover: Boolean(values.worldcover),
 		osmStagingPrefix: typeof values["osm-staging-prefix"] === "string" ? values["osm-staging-prefix"] : undefined,
 		worldCoverJobs,
+		chmSmodMinClass,
+		chmSmodKey: typeof values["chm-smod-key"] === "string" ? values["chm-smod-key"] : undefined,
+		chmJobs,
 		maxHours,
 	}
 }

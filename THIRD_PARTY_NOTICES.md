@@ -214,6 +214,39 @@ based on constrained CMIP6 projections_, _Scientific Data_ 10, 724
 Arnis (Apache-2.0). `hrt-facade` samples the grid per building to select climate-appropriate roofs
 and wall materials.
 
+### Meta & World Resources Institute Global Canopy Height Maps (1 m) — CC BY 4.0
+
+Individual treetop positions and canopy heights in `trees.pmtiles` and forest density modulation in
+`land-texture.v1.pmtiles` derive from the
+[Meta and World Resources Institute (WRI) High Resolution Canopy Height Maps](https://registry.opendata.aws/dataforgood-fb-forests/)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+> Meta and World Resources Institute (WRI) - 2024. High Resolution Canopy Height Maps (CHM). Source
+> imagery for CHM © 2016 Maxar. Treetops derived by Mailwoman.
+
+### ESA WorldCover 10 m 2021 v200 — CC BY 4.0
+
+Vector landcover polygons (`nature.pmtiles`) and `z0–z11` biome albedo tiles (`land-texture.v1.pmtiles`)
+derive from [ESA WorldCover 10 m 2021 v200](https://esa-worldcover.org/en/data-access) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+> © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+> WorldCover consortium.
+
+### Copernicus DEM GLO-30 — Copernicus Open License
+
+Slope-driven bare-rock albedo tinting in `land-texture.v1.pmtiles` reads
+[Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/):
+
+> © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the
+> European Union and ESA; all rights reserved.
+
+### NASA Blue Marble Next Generation — U.S. Public Domain
+
+Low-frequency regional chromaticity priors in `land-texture.v1.pmtiles` read `z8` tiles from
+[NASA Earth Observatory Blue Marble Next Generation](https://earthobservatory.nasa.gov/features/BlueMarble)
+via NASA GIBS WMTS (U.S. Public Domain).
+
 ### MapLibre GL JS — BSD-3-Clause
 
 The documentation site renders maps with
