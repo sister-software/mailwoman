@@ -268,6 +268,37 @@ function bridgeShadowLayers(casing: LayerSpecification): LayerSpecification[] {
  * Rewrites the Protomaps layers whose Japanese treatment needs more than one flavor color.
  */
 /**
+ * Distinct natural mineral and alluvial surfaces (alluvial gravel bars, scree, bare rock,
+ * mudflats, and alpine glaciers) drawn above `NatureLandcoverLayer` and beneath hillshade.
+ */
+const NaturalSurfaceLayer: LayerSpecification = {
+	id: "landuse_natural_surface",
+	type: "fill",
+	source: MailwomanStreetsTileSetID,
+	"source-layer": "landuse",
+	minzoom: 9,
+	filter: ["in", ["get", "kind"], ["literal", ["shingle", "shoal", "scree", "bare_rock", "mud", "glacier"]]],
+	paint: {
+		"fill-color": [
+			"match",
+			["get", "kind"],
+			["shingle", "shoal"],
+			"#d7d2c8",
+			"scree",
+			"#dedbd3",
+			"bare_rock",
+			"#d6d5d0",
+			"mud",
+			"#cfc8ba",
+			"glacier",
+			"#f1f6fb",
+			"#e2dfd7",
+		],
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.55, 12, 0.82],
+	},
+}
+
+/**
  * Land-use kinds the Protomaps styles leave undrawn: sports grounds, gardens and rice paddies.
  *
  * Drawn directly above the park fill, so a pitch or track inside a park sits on top of it.
@@ -337,7 +368,7 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 			filter: ["in", ["get", "kind"], ["literal", URBAN_PARK_LANDUSE_KINDS]],
 		}
 
-		return [CommercialAreaLayer, urbanParkLayer, NatureLandcoverLayer, GuideMapLanduseLayer]
+		return [CommercialAreaLayer, urbanParkLayer, NatureLandcoverLayer, NaturalSurfaceLayer, GuideMapLanduseLayer]
 	}
 
 	// The Protomaps footprint fill reads footprints from the buildings source and uses the
@@ -530,23 +561,80 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 
 	const layer = source
 
+	if (layer.id === "water_river" || layer.id === "water_stream") {
+		return [
+			{
+				...layer,
+				paint: {
+					...layer.paint,
+					"line-opacity": ["case", ["==", ["get", "intermittent"], true], 0.52, 1],
+				},
+			},
+		]
+	}
+
 	if (layer.id === "boundaries") {
-		// A municipal boundary is a translucent red band under a dark dash-dot line.
+		// Regional, park, reserve, and indigenous territory perimeters get restrained bands
+		// while county boundaries stay quiet hairlines so wilderness mountains remain clear.
+		const boundaryBandColor: ExpressionSpecification = [
+			"match",
+			["get", "kind"],
+			["indigenous_land", "aboriginal_lands"],
+			"#7d6370",
+			["national_park", "protected_area"],
+			"#4d7c49",
+			"county",
+			"rgba(0, 0, 0, 0)",
+			GuideMapPalette.boundaryBand,
+		]
+
+		const boundaryLineColor: ExpressionSpecification = [
+			"match",
+			["get", "kind"],
+			["indigenous_land", "aboriginal_lands"],
+			"#7a5f6d",
+			["national_park", "protected_area"],
+			"#4c7a48",
+			"county",
+			"#8a857e",
+			GuideMapPalette.boundaryLine,
+		]
+
+		const boundaryFilter: ExpressionSpecification = [
+			"any",
+			[">", ["coalesce", ["get", "kind_detail"], 0], 2],
+			["in", ["get", "kind"], ["literal", ["indigenous_land", "aboriginal_lands", "national_park", "protected_area"]]],
+		]
+
 		return [
 			{
 				...layer,
 				id: "boundaries_band",
+				filter: boundaryFilter,
 				paint: {
-					"line-color": GuideMapPalette.boundaryBand,
-					"line-opacity": 0.35,
-					"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0, 11, 3, 15, 5, 18, 8],
+					"line-color": boundaryBandColor,
+					"line-opacity": 0.18,
+					"line-blur": 2,
+					"line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 4, 15, 6],
 				},
 			},
 			{
 				...layer,
+				filter: boundaryFilter,
 				paint: {
-					"line-color": GuideMapPalette.boundaryLine,
-					"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 16, 1.5],
+					"line-color": boundaryLineColor,
+					"line-opacity": ["match", ["get", "kind"], "county", 0.45, 0.85],
+					"line-width": [
+						"interpolate",
+						["linear"],
+						["zoom"],
+						5,
+						["match", ["get", "kind"], "county", 0.4, 0.6],
+						12,
+						["match", ["get", "kind"], "county", 0.75, 1.2],
+						16,
+						1.5,
+					],
 					"line-dasharray": [6, 2, 1.5, 2],
 				},
 			},

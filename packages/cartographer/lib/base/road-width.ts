@@ -186,13 +186,58 @@ function evaluateCurve(curve: unknown, zoom: number): number {
 }
 
 /**
- * Camera-only road body width curve for a fixed ground-meter width, keeping the wider
- * of the Protomaps curve and the ground width at every integer zoom stop.
+ * Minimum regional pixel widths for highways and major routes so state highways
+ * (such as WA-504 or Maui's Hana Highway) remain legible across z8–z13 mountain views.
+ */
+const REGIONAL_WIDTH_FLOORS: Partial<Record<RoadClass, ReadonlyArray<readonly [zoom: number, px: number]>>> = {
+	highway: [
+		[7, 1.1],
+		[8, 1.5],
+		[9, 2],
+		[10, 2.7],
+		[11, 3.3],
+		[12, 4],
+		[13, 4.6],
+	],
+	major: [
+		[8, 0.85],
+		[9, 1.25],
+		[10, 1.85],
+		[11, 2.4],
+		[12, 3.1],
+		[13, 3.8],
+	],
+}
+
+function regionalWidthFloor(roadClass: RoadClass, zoom: number): number {
+	const stops = REGIONAL_WIDTH_FLOORS[roadClass]
+
+	if (!stops || zoom < stops[0]![0]) return 0
+
+	const last = stops.at(-1)!
+
+	if (zoom >= last[0]) return last[1]
+
+	for (let i = 1; i < stops.length; i++) {
+		const [z0, v0] = stops[i - 1]!
+		const [z1, v1] = stops[i]!
+
+		if (zoom <= z1) {
+			return v0 + ((zoom - z0) / (z1 - z0)) * (v1 - v0)
+		}
+	}
+
+	return 0
+}
+
+/**
+ * Camera-only road body width curve for a fixed ground-meter width.
  *
- * Because every stop output is a literal number, MapLibre evaluates the width once
- * per frame at the exact camera zoom across all overscaled tiles.
+ * Keeps the widest of Protomaps' curve, the regional route floor, and the ground width.
+ * Literal outputs let MapLibre evaluate once per frame across all overscaled tiles.
  */
 function roadBodyWidthForMeters(
+	roadClass: RoadClass,
 	protomapsCurve: unknown,
 	meters: number,
 	overviewMeters?: number
@@ -209,9 +254,10 @@ function roadBodyWidthForMeters(
 
 	for (const zoom of [...zooms].toSorted((a, b) => a - b)) {
 		const protomaps = Number(evaluateCurve(protomapsCurve, zoom).toFixed(3))
+		const regional = Number(regionalWidthFloor(roadClass, zoom).toFixed(3))
 		const effectiveMeters = overviewMeters != null && zoom <= WIDTH_BUCKET_MIN_ZOOM ? overviewMeters : meters
 		const groundPx = Number((effectiveMeters * pixelsPerMeter(zoom)).toFixed(3))
-		output.push(zoom, Math.max(protomaps, groundPx))
+		output.push(zoom, Math.max(protomaps, regional, groundPx))
 	}
 
 	return ["interpolate", ["exponential", 2], ["zoom"], ...output] as ExpressionSpecification
@@ -429,9 +475,9 @@ export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T):
 		const paint = { ...layer.paint }
 
 		if (gap != null) {
-			paint["line-gap-width"] = roadBodyWidthForMeters(gap, meters, overviewMeters)
+			paint["line-gap-width"] = roadBodyWidthForMeters(roadClass, gap, meters, overviewMeters)
 		} else if (width != null) {
-			paint["line-width"] = roadBodyWidthForMeters(width, meters, overviewMeters)
+			paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, overviewMeters)
 		}
 
 		return paint as NonNullable<T["paint"]>
