@@ -61,11 +61,12 @@ impl QrankDb {
 }
 
 /// The zooms a kind reaches by QRank: the first `(zoom, minimum rank)` grade the rank meets.
-const QRANK_GRADING: [(&str, &[(i32, i64)]); 6] = [
+const QRANK_GRADING: [(&str, &[(i32, i64)]); 7] = [
 	("station", &[(10, 50_000), (12, 20_000), (13, 10_000)]),
 	("aerodrome", &[(10, 50_000), (12, 20_000), (13, 5_000), (14, 2_500)]),
 	("park", &[(11, 20_000), (12, 10_000), (13, 5_000), (14, 2_500)]),
 	("peak", &[(11, 20_000), (12, 10_000), (13, 5_000), (14, 2_500)]),
+	("volcano", &[(10, 20_000), (11, 10_000), (12, 5_000), (13, 2_500)]),
 	("attraction", &[(12, 40_000), (13, 20_000), (14, 10_000)]),
 	("university", &[(12, 40_000), (13, 20_000), (14, 10_000)]),
 ];
@@ -124,59 +125,110 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 			vec![],
 			vec![("pm:kind", s("pm:undefined")), ("pm:kindDetail", s("pm:undefined"))],
 		),
-		// An initial set of tags the layer keeps.
+		// Curated boundary, natural, waterway, highway, railway, aeroway, and man_made kinds.
+		// Explicit allowlists prevent non-POI nodes (natural=tree, natural=water,
+		// highway=crossing, highway=street_lamp, railway=switch) from flooding z15 tiles.
 		rule(
-			vec![or(vec![
-				with(&["aeroway", "aerodrome"]),
-				with(&["amenity"]),
-				with(&["attraction"]),
-				with(&["boundary", "national_park", "protected_area", "aboriginal_lands"]),
-				with(&["craft"]),
-				with(&["highway", "bus_stop"]),
-				with(&["historic"]),
-				with(&[
-					"landuse",
-					"cemetery",
-					"recreation_ground",
-					"winter_sports",
-					"quarry",
-					"park",
-					"forest",
-					"military",
-					"village_green",
-					"allotments",
-				]),
-				with(&["leisure"]),
-				with(&["natural", "beach", "peak"]),
-				with(&["railway", "station"]),
-				with(&["shop"]),
-				and(vec![with(&["tourism"]), without(&["historic", "district"])]),
+			vec![with(&[
+				"boundary",
+				"national_park",
+				"protected_area",
+				"aboriginal_lands",
 			])],
-			kind(s("other")),
+			kind(from_tag("boundary")),
 		),
-		// Boundary is the most generic, so it comes early; later rules keep nature_reserve over protected_area.
-		from("boundary"),
 		rule(
 			vec![with(&["historic"]), without(&["historic", "yes"])],
 			kind(from_tag("historic")),
 		),
+		rule(
+			vec![with(&[
+				"landuse",
+				"cemetery",
+				"recreation_ground",
+				"winter_sports",
+				"quarry",
+				"park",
+				"forest",
+				"military",
+				"village_green",
+				"allotments",
+			])],
+			kind(from_tag("landuse")),
+		),
+		rule(
+			vec![with(&["aeroway", "aerodrome", "heliport", "terminal"])],
+			kind(from_tag("aeroway")),
+		),
+		rule(
+			vec![with(&["highway", "bus_stop", "trailhead"])],
+			kind(from_tag("highway")),
+		),
+		rule(
+			vec![with(&["railway", "station", "halt", "tram_stop", "subway_entrance"])],
+			kind(from_tag("railway")),
+		),
+		rule(vec![with(&["aerialway", "station"])], kind(s("aerialway_station"))),
+		rule(
+			vec![with(&["man_made", "lighthouse", "bridge"])],
+			kind(from_tag("man_made")),
+		),
+		rule(
+			vec![with(&["waterway", "waterfall", "dam", "rapids"])],
+			kind(from_tag("waterway")),
+		),
+		rule(vec![with(&["mountain_pass", "yes"])], kind(s("saddle"))),
+		rule(
+			vec![with(&[
+				"natural",
+				"beach",
+				"peak",
+				"volcano",
+				"saddle",
+				"glacier",
+				"waterfall",
+				"hot_spring",
+				"geyser",
+				"spring",
+				"cave_entrance",
+				"arch",
+				"crater",
+				"cliff",
+				"mountain_range",
+				"ridge",
+				"valley",
+				"canyon",
+				"gorge",
+				"cape",
+				"peninsula",
+			])],
+			kind(from_tag("natural")),
+		),
 	];
-	for tag in [
-		"tourism",
-		"shop",
-		"highway",
-		"railway",
-		"natural",
-		"leisure",
-		"landuse",
-		"aeroway",
-		"craft",
-		"attraction",
-		"amenity",
-	] {
+	// General POI keys whose tag values represent named points of interest.
+	for tag in ["tourism", "shop", "leisure", "craft", "attraction", "amenity"] {
 		rules.push(from(tag));
 	}
 	rules.extend([
+		rule(
+			vec![with(&["tourism"]), with(&["historic", "district"])],
+			kind(s("district")),
+		),
+		rule(
+			vec![with(&["tourism", "information"]), with(&["information"])],
+			vec![("pm:kindDetail", from_tag("information"))],
+		),
+		rule(
+			vec![with(&["tourism", "information"]), with(&["information", "trailhead"])],
+			kind(s("trailhead")),
+		),
+		rule(
+			vec![
+				with(&["tourism", "information"]),
+				with(&["information", "visitor_centre", "visitor_center"]),
+			],
+			kind(s("visitor_centre")),
+		),
 		// National forests.
 		rule(
 			vec![or(vec![
@@ -248,9 +300,25 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 			],
 			kind(s("national_park")),
 		),
-		// Remaining kinds.
-		rule(vec![with(&["natural", "peak"])], kind(from_tag("natural"))),
-		rule(vec![with(&["highway", "bus_stop"])], kind(from_tag("highway"))),
+		// Remaining kinds (natural landforms override generic tourism/amenity fallbacks when dual-tagged).
+		rule(
+			vec![with(&[
+				"natural",
+				"peak",
+				"volcano",
+				"saddle",
+				"waterfall",
+				"glacier",
+				"hot_spring",
+				"geyser",
+				"mountain_range",
+			])],
+			kind(from_tag("natural")),
+		),
+		rule(
+			vec![with(&["highway", "bus_stop", "trailhead"])],
+			kind(from_tag("highway")),
+		),
 		rule(
 			vec![with(&["tourism", "attraction", "camp_site", "hotel"])],
 			kind(from_tag("tourism")),
@@ -297,6 +365,16 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 				pm_kind(&["cemetery"]),
 				pm_kind(&["park"]),
 				pm_kind(&["grocery", "supermarket"]),
+				pm_kind(&[
+					"tram_stop",
+					"halt",
+					"subway_entrance",
+					"ruins",
+					"archaeological_site",
+					"memorial",
+					"fort",
+					"palace",
+				]),
 			])],
 			min_zoom(14),
 		),
@@ -306,11 +384,58 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 				pm_kind(&["library", "post_office", "townhall"]),
 				pm_kind(&["golf_course", "marina", "stadium"]),
 				pm_kind(&["peak"]),
+				pm_kind(&[
+					"castle",
+					"monument",
+					"museum",
+					"place_of_worship",
+					"theme_park",
+					"aquarium",
+					"water_park",
+					"hot_spring",
+					"geyser",
+					"crater",
+					"arch",
+					"cave_entrance",
+					"dam",
+					"bridge",
+				]),
 			])],
 			min_zoom(13),
 		),
-		rule(vec![pm_kind(&["hospital"])], min_zoom(12)),
-		rule(vec![pm_kind(&["national_park", "indigenous_land"])], min_zoom(11)),
+		rule(
+			vec![or(vec![
+				pm_kind(&["hospital"]),
+				pm_kind(&[
+					"volcano",
+					"saddle",
+					"waterfall",
+					"lighthouse",
+					"station",
+					"ferry_terminal",
+					"bus_station",
+					"heliport",
+					"terminal",
+					"aerialway_station",
+					"trailhead",
+					"visitor_centre",
+					"ranger_station",
+					"camp_site",
+					"alpine_hut",
+					"wilderness_hut",
+					"viewpoint",
+				]),
+			])],
+			min_zoom(12),
+		),
+		rule(
+			vec![or(vec![
+				pm_kind(&["national_park", "indigenous_land"]),
+				pm_kind(&["glacier", "cape", "peninsula", "canyon", "gorge", "valley", "ridge"]),
+			])],
+			min_zoom(11),
+		),
+		rule(vec![pm_kind(&["mountain_range"])], min_zoom(8)),
 		// Large international airports earlier.
 		rule(vec![pm_kind(&["aerodrome"]), with(&["iata"])], min_zoom(9)),
 		// Some unimportant point kinds much later.
@@ -344,7 +469,7 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 					"amusement_ride",
 					"maze",
 				]),
-				pm_kind(&["memorial", "district"]),
+				pm_kind(&["district"]),
 				pm_kind(&["pitch", "playground", "slipway"]),
 				pm_kind(&[
 					"scuba_diving",
@@ -369,7 +494,6 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 					"gift",
 					"golf",
 					"greengrocer",
-					"grocery",
 					"hairdresser",
 					"hifi",
 					"jewelry",
@@ -626,6 +750,18 @@ fn parse_elevation(elevation: Option<&str>) -> Option<i32> {
 	i32::try_from(java_round(parsed) as i64).ok()
 }
 
+/// LineString landforms and structures that emit a midpoint label in `pois` when named.
+const NAMED_LINE_POI_KINDS: [&str; 8] = [
+	"ridge",
+	"valley",
+	"canyon",
+	"gorge",
+	"mountain_range",
+	"waterfall",
+	"dam",
+	"bridge",
+];
+
 /// `Pois.processOsm`.
 pub fn process_osm(
 	input: &mut Input<'_>,
@@ -634,8 +770,10 @@ pub fn process_osm(
 	features: &mut Vec<Emitted>,
 	config: CollectorConfig,
 ) {
-	let named_polygon = input.can_be_polygon() && input.has_tag("name");
-	if !input.is_point() && !named_polygon {
+	let has_name = input.has_tag("name") || input.has_tag("bridge:name");
+	let named_polygon = input.can_be_polygon() && has_name;
+	let named_line = input.can_be_line() && !input.can_be_polygon() && has_name;
+	if !input.is_point() && !named_polygon && !named_line {
 		return;
 	}
 	let kind_matches = OSM_KINDS.matches(input);
@@ -644,79 +782,112 @@ pub fn process_osm(
 	if kind == "pm:undefined" {
 		return;
 	}
+	if named_line && !NAMED_LINE_POI_KINDS.contains(&kind.as_str()) {
+		return;
+	}
+	// Drop unnamed summits, saddles, dams, and bridges so they cannot evict named landmarks from the label grid.
+	if matches!(kind.as_str(), "peak" | "volcano" | "saddle" | "dam" | "bridge") && !has_name {
+		return;
+	}
 
 	let rank = input.tag("wikidata").map_or(0, |wikidata| qrank.get(wikidata));
-	let min_zoom = match qrank_zoom(&kind, rank) {
-		Some(zoom) => zoom,
-		None => {
-			// The fork's computeExtraTags: way area in units of 70 square meters at the equator, and height.
-			let (way_area, height) = if named_polygon {
-				let area = input
-					.source
-					.world_geometry()
-					.ok()
-					.and_then(|world| Geom::from(&world).envelope())
-					.map_or(0.0, |[min_x, min_y, max_x, max_y]| (max_x - min_x) * (max_y - min_y));
-				let height = parse_double_or_null(input.tag("height")).unwrap_or(0.0);
-				(area / super::world_area_for_square_meters(70.0), height)
-			} else {
-				(0.0, 0.0)
-			};
-			input.set_tag("pm:kind", Some(kind.clone()));
-			input.set_tag("pm:wayarea", Some(computed_double_tag(way_area)));
-			input.set_tag("pm:height", Some(computed_double_tag(height)));
-			let zooms = if named_polygon {
-				&NAMED_POLYGON_ZOOMS
-			} else {
-				&POINT_ZOOMS
-			};
-			let zoom_matches = zooms.matches(input);
-			let mut zoom = get_integer(input, &zoom_matches, "pm:minzoom", Some(99)).unwrap_or(99);
-			for key in ["pm:kind", "pm:wayarea", "pm:height"] {
-				input.set_tag(key, None);
-			}
-			if named_polygon {
-				// The area grading resets the airport dispensation, so it is applied again here.
-				if kind == "aerodrome" {
-					if input.has_tag("iata") {
-						zoom = (zoom - 2).max(9);
-					} else {
-						zoom = zoom.max(12);
-					}
-				}
-				let name = input.tag("name").unwrap_or("");
-				// Wilderness areas within US national forests and parks come later.
-				if kind == "nature_reserve" && name.contains("Wilderness") {
-					zoom += 1;
-				}
-				// Very long names show only at later zooms.
-				if zoom < 14 {
-					let length = name.encode_utf16().count();
-					if length > 45 {
-						zoom += 2;
-					} else if length > 30 {
-						zoom += 1;
-					}
-				}
-			} else if kind == "peak" {
-				// Promote prominent alpine and volcanic summits into regional overview zooms.
-				if let Some(ele) = parse_elevation(input.tag("ele")) {
-					if ele >= 2_500 {
-						zoom = zoom.min(9);
-					} else if ele >= 1_500 {
-						zoom = zoom.min(10);
-					} else if ele >= 800 {
-						zoom = zoom.min(11);
-					}
-				}
-			}
-			zoom
-		}
+	let qrank_min = qrank_zoom(&kind, rank);
+
+	// The fork's computeExtraTags: way area in units of 70 square meters at the equator, and height.
+	let (way_area, height) = if named_polygon {
+		let area = input
+			.source
+			.world_geometry()
+			.ok()
+			.and_then(|world| Geom::from(&world).envelope())
+			.map_or(0.0, |[min_x, min_y, max_x, max_y]| (max_x - min_x) * (max_y - min_y));
+		let height = parse_double_or_null(input.tag("height")).unwrap_or(0.0);
+		(area / super::world_area_for_square_meters(70.0), height)
+	} else {
+		(0.0, 0.0)
 	};
-	let input = &*input;
+	input.set_tag("pm:kind", Some(kind.clone()));
+	input.set_tag("pm:wayarea", Some(computed_double_tag(way_area)));
+	input.set_tag("pm:height", Some(computed_double_tag(height)));
+	let zooms = if named_polygon {
+		&NAMED_POLYGON_ZOOMS
+	} else {
+		&POINT_ZOOMS
+	};
+	let zoom_matches = zooms.matches(input);
+	let mut rule_zoom = get_integer(input, &zoom_matches, "pm:minzoom", Some(99)).unwrap_or(99);
+	for key in ["pm:kind", "pm:wayarea", "pm:height"] {
+		input.set_tag(key, None);
+	}
+	if named_polygon {
+		// The area grading resets the airport dispensation, so it is applied again here.
+		if kind == "aerodrome" {
+			if input.has_tag("iata") {
+				rule_zoom = (rule_zoom - 2).max(9);
+			} else {
+				rule_zoom = rule_zoom.max(12);
+			}
+		}
+		let name = input.tag("name").unwrap_or("");
+		// Wilderness areas within US national forests and parks come later.
+		if kind == "nature_reserve" && name.contains("Wilderness") {
+			rule_zoom += 1;
+		}
+		// Very long names show only at later zooms.
+		if rule_zoom < 14 {
+			let length = name.encode_utf16().count();
+			if length > 45 {
+				rule_zoom += 2;
+			} else if length > 30 {
+				rule_zoom += 1;
+			}
+		}
+	} else if kind == "volcano" {
+		// Promote major stratovolcanoes (Mount St. Helens, Mount Adams, Mount Rainier, Mount Fuji) into overview zooms.
+		if let Some(ele) = parse_elevation(input.tag("ele")) {
+			if ele >= 2_500 {
+				rule_zoom = rule_zoom.min(8);
+			} else if ele >= 1_500 {
+				rule_zoom = rule_zoom.min(9);
+			} else if ele >= 800 {
+				rule_zoom = rule_zoom.min(10);
+			}
+		}
+	} else if kind == "peak" {
+		// Promote prominent alpine summits into regional overview zooms.
+		if let Some(ele) = parse_elevation(input.tag("ele")) {
+			if ele >= 2_500 {
+				rule_zoom = rule_zoom.min(9);
+			} else if ele >= 1_500 {
+				rule_zoom = rule_zoom.min(10);
+			} else if ele >= 800 {
+				rule_zoom = rule_zoom.min(11);
+			}
+		}
+	} else if kind == "saddle" {
+		if let Some(ele) = parse_elevation(input.tag("ele")) {
+			if ele >= 2_000 {
+				rule_zoom = rule_zoom.min(11);
+			}
+		}
+	}
+	// Take the earlier of QRank and elevation/IATA/area promotion so famous peaks and airports are never demoted.
+	let min_zoom = qrank_min.map_or(rule_zoom, |qz| qz.min(rule_zoom));
+
+	let fallback_bridge_name = if !input.has_tag("name") {
+		input.tag("bridge:name").map(str::to_owned)
+	} else {
+		None
+	};
+	if let Some(ref bridge_name) = fallback_bridge_name {
+		input.set_tag("name", Some(bridge_name.clone()));
+	}
+
 	let mut collector = Collector::new(input, config);
 	let feature = if named_polygon {
 		collector.point_on_surface(layer)
+	} else if named_line {
+		collector.centroid(layer)
 	} else {
 		collector.point(layer)
 	};
@@ -737,6 +908,10 @@ pub fn process_osm(
 		.set_sort_key(min_zoom * 1000)
 		.set_point_label_grid_size_and_limit(14, 8.0, 1);
 	features.extend(collector.finish());
+
+	if fallback_bridge_name.is_some() {
+		input.set_tag("name", None);
+	}
 }
 
 #[cfg(test)]
@@ -829,5 +1004,69 @@ mod tests {
 			.attributes_at(10)
 			.contains(&("kind".to_owned(), hrt_e::Value::String("indigenous_land".into()))));
 		assert!(out[0].feature.min_zoom <= 8);
+	}
+
+	#[test]
+	fn promotes_volcanoes_preserves_qrank_peak_elevation_and_filters_noise() {
+		let nodes = hrt_osm::NodeStore::default();
+		// High QRank on Mount Rainier (Q194057) and Mount St. Helens (Q4675) must not demote elevation promotion.
+		let qrank = QrankDb(HashMap::from([(194_057, 15_000), (4_675, 25_000)]));
+		let run = |tags: &[(&str, &str)]| {
+			let tags = hrt_osm::Tags(tags.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect());
+			let source = hrt_osm::SourceFeature::fixed(
+				7,
+				hrt_osm::ElementKind::Node,
+				("osm", ""),
+				&tags,
+				hrt_osm::Geometry::Point(geo::Point::new(0.16, 0.35)),
+				&nodes,
+			);
+			let mut input = Input::new(&source);
+			let mut out = Vec::new();
+			process_osm(&mut input, 0, &qrank, &mut out, CollectorConfig::new(15));
+			out
+		};
+
+		let msh = run(&[
+			("natural", "volcano"),
+			("ele", "2549"),
+			("name", "Mount St. Helens"),
+			("wikidata", "Q4675"),
+		]);
+		assert_eq!(msh.len(), 1);
+		assert_eq!(msh[0].feature.min_zoom, 8);
+		assert!(msh[0]
+			.attributes_at(10)
+			.contains(&("kind".to_owned(), hrt_e::Value::String("volcano".into()))));
+
+		let rainier = run(&[
+			("natural", "peak"),
+			("ele", "4392"),
+			("name", "Mount Rainier"),
+			("wikidata", "Q194057"),
+		]);
+		assert_eq!(rainier.len(), 1);
+		assert_eq!(rainier[0].feature.min_zoom, 9);
+
+		// Unnamed peaks and non-POI street furniture/trees must not enter pois.
+		assert!(run(&[("natural", "peak"), ("ele", "2497")]).is_empty());
+		assert!(run(&[("natural", "tree")]).is_empty());
+		assert!(run(&[("highway", "street_lamp")]).is_empty());
+
+		// Trailheads and waterfalls promote into park zooms.
+		let th = run(&[
+			("tourism", "information"),
+			("information", "trailhead"),
+			("name", "Monitor Ridge Trailhead"),
+		]);
+		assert_eq!(th.len(), 1);
+		assert_eq!(th[0].feature.min_zoom, 12);
+		assert!(th[0]
+			.attributes_at(12)
+			.contains(&("kind".to_owned(), hrt_e::Value::String("trailhead".into()))));
+
+		let wf = run(&[("waterway", "waterfall"), ("name", "Multnomah Falls")]);
+		assert_eq!(wf.len(), 1);
+		assert_eq!(wf[0].feature.min_zoom, 12);
 	}
 }

@@ -70,6 +70,10 @@ static OSM_INDEX: LazyLock<Index> = LazyLock::new(|| {
 			vec![("kind", s("canal")), ("minZoom", Value::Int(9))],
 		),
 		rule(
+			vec![with(&["waterway", "weir", "rapids"])],
+			vec![("kind", from_tag("waterway")), ("minZoom", Value::Int(13))],
+		),
+		rule(
 			vec![with(&["amenity", "swimming_pool"])],
 			vec![("kind", s("swimming_pool"))],
 		),
@@ -363,7 +367,11 @@ pub fn process_osm(
 				break;
 			}
 		}
-		let name_min_zoom = explicit_min_zoom.unwrap_or(name_min_zoom);
+		let name_min_zoom = if matches!(kind.as_str(), "bay" | "fjord" | "strait") {
+			name_min_zoom.min(explicit_min_zoom.unwrap_or(15))
+		} else {
+			explicit_min_zoom.unwrap_or(name_min_zoom)
+		};
 		let feature = collector
 			.point_on_surface(layer)
 			.set_attr("kind", kind.as_str())
@@ -514,6 +522,26 @@ mod tests {
 			label.feature.min_zoom <= 12,
 			"expected Castle Lake label at <= z12, got {}",
 			label.feature.min_zoom
+		);
+
+		// A large bay polygon (~2,000 km²) should promote well below the old z10 floor.
+		let bay_side = (super::super::world_area_for_square_meters(2_000_000_000.0)).sqrt();
+		let bay_poly = Geometry::Polygon(geo::Polygon::new(
+			geo::LineString::from(vec![
+				(0.16, 0.35),
+				(0.16 + bay_side, 0.35),
+				(0.16 + bay_side, 0.35 + bay_side),
+				(0.16, 0.35 + bay_side),
+				(0.16, 0.35),
+			]),
+			vec![],
+		));
+		let bay = process(bay_poly, &[("natural", "bay"), ("name", "San Francisco Bay")]);
+		assert_eq!(bay.len(), 1);
+		assert!(
+			bay[0].feature.min_zoom <= 8,
+			"expected large bay label at <= z8, got {}",
+			bay[0].feature.min_zoom
 		);
 	}
 }

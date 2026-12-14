@@ -96,8 +96,8 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(vec![place(&["country"])], uses(&[("pm:kind", s("country"))])),
 		rule(
-			vec![place(&["state", "province"]), with(&[REGION_COUNTRIES])],
-			uses(&[("pm:kind", s("region"))]),
+			vec![place(&["state", "province", "region"])],
+			uses(&[("pm:kind", s("region")), ("pm:kindDetail", from_tag("place"))]),
 		),
 		rule(
 			vec![place(&["city", "town"])],
@@ -125,10 +125,10 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 	// Smaller places detailed in OSM.
 	rules.extend(locality_with_fallback("village", true, 2_000));
 	rules.extend(locality_with_fallback("locality", false, 1_000));
-	rules.extend(locality_with_fallback("hamlet", false, 200));
-	rules.extend(locality_with_fallback("isolated_dwelling", false, 100));
-	rules.extend(locality_with_fallback("farm", false, 50));
-	rules.extend(locality_with_fallback("allotments", false, 1_000));
+	rules.extend(locality_with_fallback("hamlet", true, 200));
+	rules.extend(locality_with_fallback("isolated_dwelling", true, 100));
+	rules.extend(locality_with_fallback("farm", true, 50));
+	rules.extend(locality_with_fallback("allotments", true, 1_000));
 	Index::new(rules)
 });
 
@@ -156,7 +156,7 @@ static ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(
 			vec![kind("region")],
-			uses(&[("pm:minzoom", i(8)), ("pm:maxzoom", i(11))]),
+			uses(&[("pm:kindRank", i(2)), ("pm:minzoom", i(8)), ("pm:maxzoom", i(11))]),
 		),
 		rule(
 			vec![kind("region"), with(&[REGION_COUNTRIES])],
@@ -475,5 +475,42 @@ mod tests {
 		let attrs = out[0].attributes_at(14);
 		assert!(attrs.contains(&("wof:id".to_owned(), Attr::Int(101_750_367))));
 		assert_eq!(stats.snapshot(), vec![("places", "city".to_string(), 1, 0)]);
+	}
+
+	#[test]
+	fn emits_states_and_provinces_globally_without_six_country_gate() {
+		use hrt_e::Value as Attr;
+		use hrt_osm::{ElementKind, Geometry, NodeStore, SourceFeature, Tags};
+
+		let nodes = NodeStore::default();
+		let tags = Tags(
+			[("name", "Hokkaido"), ("place", "province"), ("population", "5200000")]
+				.into_iter()
+				.map(|(k, v)| (k.to_string(), v.to_string()))
+				.collect(),
+		);
+		let source = SourceFeature::fixed(
+			55,
+			ElementKind::Node,
+			("osm", ""),
+			&tags,
+			Geometry::Point(geo::Point::new(0.89, 0.36)),
+			&nodes,
+		);
+		let mut input = Input::new(&source);
+		let mut out = Vec::new();
+		process_osm(
+			&mut input,
+			0,
+			None,
+			&WikidataConfigs::default(),
+			None,
+			&mut out,
+			CollectorConfig::new(15),
+		);
+		assert_eq!(out.len(), 1);
+		assert!(out[0]
+			.attributes_at(9)
+			.contains(&("kind".to_owned(), Attr::String("region".into()))));
 	}
 }

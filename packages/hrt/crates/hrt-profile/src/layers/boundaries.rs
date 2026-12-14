@@ -77,13 +77,18 @@ fn special_boundary_from_tags(tags: &hrt_osm::Tags) -> Option<SpecialBoundaryRec
 		}),
 		Some("national_park") => Some(SpecialBoundaryRecord {
 			kind: "national_park",
-			min_zoom: 8,
+			min_zoom: 6,
 			sort_rank: 284,
 		}),
 		Some("protected_area") if is_major_protected_area(tags) => Some(SpecialBoundaryRecord {
 			kind: "protected_area",
-			min_zoom: 8,
+			min_zoom: 6,
 			sort_rank: 283,
+		}),
+		_ if tags.get("leisure") == Some("nature_reserve") => Some(SpecialBoundaryRecord {
+			kind: "nature_reserve",
+			min_zoom: 9,
+			sort_rank: 282,
 		}),
 		_ => None,
 	}
@@ -515,6 +520,6 @@ mod tests {
 		assert!(mon_out[0]
 			.attributes_at(10)
 			.contains(&("kind".to_owned(), Attr::String("protected_area".into()))));
-		assert_eq!(mon_out[0].feature.min_zoom, 8);
+		assert_eq!(mon_out[0].feature.min_zoom, 6);
 	}
 }
