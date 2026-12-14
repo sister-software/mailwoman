@@ -8,6 +8,7 @@
  */
 
 import { SUPPORT_DEPTHS, SUPPORT_TARGETS, type SupportDepth, type SupportTarget } from "@mailwoman/codex/support"
+import clsx from "clsx"
 import type { ReactNode } from "react"
 
 import styles from "./styles.module.css"
@@ -51,7 +52,12 @@ function countryRows(): Array<{ country: string; name: string; targets: SupportT
 		.toSorted((left, right) => deepest(left.targets) - deepest(right.targets) || left.name.localeCompare(right.name))
 }
 
-export const CoverageTable = (): ReactNode => (
+export interface CoverageTableProps {
+	selectedCountry?: string | null
+	onSelectCountry?: (iso2: string) => void
+}
+
+export const CoverageTable = ({ selectedCountry, onSelectCountry }: CoverageTableProps = {}): ReactNode => (
 	<div className={styles.wrap}>
 		<table className={styles.table}>
 			<thead>
@@ -62,12 +68,26 @@ export const CoverageTable = (): ReactNode => (
 				</tr>
 			</thead>
 			<tbody>
-				{countryRows().map((row) =>
-					row.targets.map((target, index) => (
-						<tr key={`${row.country}-${target.input}`}>
+				{countryRows().map((row) => {
+					const isSelected = selectedCountry === row.country
+
+					return row.targets.map((target, index) => (
+						<tr key={`${row.country}-${target.input}`} className={clsx(isSelected && styles.rowSelected)}>
 							{index === 0 ? (
 								<th scope="row" rowSpan={row.targets.length}>
-									{row.name}
+									{onSelectCountry ? (
+										<button
+											type="button"
+											className={clsx(styles.countryButton, isSelected && styles.countryButtonSelected)}
+											aria-pressed={isSelected}
+											onClick={() => onSelectCountry(row.country)}
+										>
+											<span>{row.name}</span>
+											<span className={styles.countryCode}>{row.country}</span>
+										</button>
+									) : (
+										row.name
+									)}
 								</th>
 							) : null}
 							<td>{describeInput(target.input)}</td>
@@ -78,7 +98,7 @@ export const CoverageTable = (): ReactNode => (
 							</td>
 						</tr>
 					))
-				)}
+				})}
 			</tbody>
 		</table>
 		<p className={styles.fine}>

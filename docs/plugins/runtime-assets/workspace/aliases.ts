@@ -18,8 +18,11 @@ const ROOT_PACKAGES = [
 const FILE_SUBPATHS: ReadonlyArray<readonly [packageName: string, subpath: string]> = [
 	["@mailwoman/react", "map"],
 	["@mailwoman/cartographer", "base"],
+	["@mailwoman/cartographer", "styles/assets"],
+	["@mailwoman/cartographer", "styles/fonts"],
 	["@mailwoman/cartographer", "styles"],
 	["@mailwoman/cartographer", "coverage"],
+	["@mailwoman/cartographer", "jurisdictions"],
 	...["decoder", "tokenization", "types", "resources", "pipeline", "values/objects"].map(
 		(subpath) => ["@mailwoman/core", subpath] as const
 	),

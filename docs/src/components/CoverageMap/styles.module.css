@@ -1,0 +1,298 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.sectionWrap {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1.25rem;
+}
+
+.modeGroup {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding: 0.25rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-surface);
+}
+
+.modeButton {
+	appearance: none;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--ss-color-content-secondary);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: var(--ss-font-weight-medium);
+	padding: 0.4rem 0.8rem;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease,
+		border-color 120ms ease;
+}
+
+.modeButton:hover {
+	color: var(--ss-color-content);
+	background: var(--ss-color-hover-overlay);
+}
+
+.modeButtonActive {
+	background: var(--ss-color-background-raised);
+	border-color: var(--ss-color-edge);
+	color: var(--ss-color-content);
+	font-weight: var(--ss-font-weight-semibold);
+	box-shadow: var(--ss-shadow-utility);
+}
+
+.modeButtonActive:hover {
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.25rem;
+	font-size: 0.9rem;
+	font-weight: var(--ss-font-weight-medium);
+}
+
+.links a {
+	color: var(--ss-link-color);
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.links a:hover {
+	color: var(--ss-link-hover-color);
+}
+
+.mapCard {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: clamp(440px, 46vw, 560px);
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 10px;
+	overflow: hidden;
+	background: var(--ss-color-background-surface);
+}
+
+.canvasShell {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	opacity: 0.92;
+	transition: opacity 220ms ease;
+}
+
+.canvasReady {
+	opacity: 1;
+}
+
+.mapViewport {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.placeholder {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.65rem;
+	padding: 1.5rem;
+	text-align: center;
+	color: var(--ss-color-content-secondary);
+	font-size: 0.9375rem;
+}
+
+.controls {
+	top: 0.75rem;
+	right: 0.75rem;
+}
+
+.legendCard {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 2;
+	max-width: calc(100% - 4.75rem);
+	padding: 0.45rem 0.75rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+}
+
+.legendEntries {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.9rem;
+	font-size: 0.8125rem;
+	font-weight: var(--ss-font-weight-medium);
+	color: var(--ss-color-content);
+}
+
+.legendItem {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	white-space: nowrap;
+}
+
+.swatch {
+	width: 0.7rem;
+	height: 0.7rem;
+	border-radius: 3px;
+	border: 1px solid rgb(0 0 0 / 0.16);
+	flex-shrink: 0;
+}
+
+:global([data-theme="dark"]) .swatch {
+	border-color: rgb(255 255 255 / 0.24);
+}
+
+.inspectorBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	min-height: 3.75rem;
+	padding: 0.65rem 1rem;
+	border-top: 1px solid var(--ss-color-rule);
+	background: var(--ss-color-background-raised);
+}
+
+.inspectorContent {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	min-width: 0;
+}
+
+.inspectorTitleRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.inspectorName {
+	font-size: 0.9375rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content);
+}
+
+.isoBadge,
+.metricPill {
+	display: inline-block;
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.75rem;
+	font-weight: var(--ss-font-weight-semibold);
+	padding: 0.1rem 0.4rem;
+	border-radius: var(--ss-radius-tag);
+	border: 1px solid var(--ss-color-rule);
+	background: var(--ss-color-background-surface);
+	color: var(--ss-color-content-secondary);
+}
+
+.inspectorDetailRow,
+.inspectorHint {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--ss-color-content-secondary);
+}
+
+.clearSelection {
+	appearance: none;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: 6px;
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: var(--ss-font-weight-medium);
+	padding: 0.3rem 0.65rem;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.clearSelection:hover {
+	background: var(--ss-color-background-surface);
+	border-color: var(--ss-color-selected);
+}
+
+.fallbackNotice {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: 1.5rem;
+	text-align: center;
+	color: var(--ss-color-content-secondary);
+}
+
+.fallbackNotice p {
+	margin: 0;
+	max-width: 40rem;
+}
+
+.mobileOptIn {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-surface);
+}
+
+.mobileOptIn p {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--ss-color-content-secondary);
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+	.mapCard {
+		height: 420px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.canvasShell,
+	.modeButton {
+		transition: none;
+	}
+}

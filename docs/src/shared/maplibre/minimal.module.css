@@ -1,0 +1,133 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/**
+ * Minimal MapLibre container, canvas, cursor, marker, and compact attribution rules.
+ *
+ * Imported only by lazy map chunks so the 70 KB `maplibre-gl.css` stays out of the site-wide
+ * stylesheet.
+ */
+
+:global(.maplibregl-map) {
+	position: relative;
+	overflow: hidden;
+	font: 12px / 20px var(--ifm-font-family-base);
+}
+
+:global(.maplibregl-canvas) {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+:global(.maplibregl-canvas-container.maplibregl-interactive) {
+	cursor: grab;
+	user-select: none;
+}
+
+:global(.maplibregl-canvas-container.maplibregl-interactive:active) {
+	cursor: grabbing;
+}
+
+:global(.maplibregl-marker) {
+	position: absolute;
+	top: 0;
+	left: 0;
+	will-change: transform;
+	transition: opacity 0.2s;
+}
+
+:global(.maplibregl-ctrl-bottom-right) {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
+:global(.maplibregl-ctrl-bottom-right .maplibregl-ctrl) {
+	clear: both;
+	float: right;
+	margin: 0 10px 10px 0;
+	pointer-events: auto;
+	transform: translate(0);
+}
+
+:global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
+	margin: 0;
+	padding: 0 5px;
+	background-color: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+	position: relative;
+	box-sizing: content-box;
+	min-height: 20px;
+	margin: 10px;
+	padding: 2px 24px 2px 0;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 12px;
+	background-color: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show) {
+	padding: 2px 28px 2px 8px;
+	visibility: visible;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner) {
+	display: none;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner) {
+	display: block;
+}
+
+:global(.maplibregl-ctrl-attrib-button) {
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: none;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 0;
+	border-radius: 12px;
+	background-color: transparent;
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E %3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E %3C/svg%3E");
+	outline: none;
+	cursor: pointer;
+}
+
+:global([data-theme="dark"] .maplibregl-ctrl-attrib-button) {
+	filter: invert(1);
+}
+
+:global(.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button) {
+	appearance: none;
+	list-style: none;
+}
+
+:global(.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button::-webkit-details-marker) {
+	display: none;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button) {
+	display: block;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button) {
+	background-color: rgb(0 0 0 / 0.05);
+}
+
+:global(.maplibregl-ctrl-attrib a) {
+	color: var(--ss-link-color);
+	text-decoration: underline;
+}
+
+:global(.maplibregl-ctrl-attrib a:hover) {
+	color: inherit;
+	text-decoration: underline;
+}

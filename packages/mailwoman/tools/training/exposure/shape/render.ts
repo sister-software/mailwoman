@@ -383,7 +383,7 @@ import AddressShapeTable from "@site/src/components/AddressShapeTable/AddressSha
 
 ${topShown ? `Mailwoman's published model trains across **${training.distinctShapes.toLocaleString("en-US")} distinct address shapes** spanning **${training.distinctCountries.toLocaleString("en-US")} countries**. The **${topShown} most common shapes** account for **${formatTableShare(topTrainingSum, training.consumedRows)} of training presentations**${corpus && topCorpusSum != null ? ` and **${formatTableShare(topCorpusSum, corpus.trainRows)} of corpus train rows**` : ""}.${comparison}` : "No training shapes were recorded."}
 
-An **ordered shape** lists an address's component labels from left to right—for example, \`postcode → locality\` and \`locality → postcode\` are separate shapes. Training counts repeated or augmented presentations; corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
+An **ordered shape** lists an address's component labels from left to right—for example, \`postcode → locality\` and \`locality → postcode\` are separate shapes. Training counts repeated or augmented presentations. Corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
 
 ## Global top ${topShown} ordered shapes
 

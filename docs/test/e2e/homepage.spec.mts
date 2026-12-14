@@ -41,3 +41,52 @@ for (const width of [1440, 997, 390]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 	})
 }
+
+test("coverage section switches modes, focuses countries, and handles offline tiles without errors", async ({
+	page,
+}) => {
+	const pageErrors: Error[] = []
+	page.on("pageerror", (error) => pageErrors.push(error))
+	await page.route("https://tiles.mailwoman.post/**", (route) => route.abort())
+	await page.route("https://public.mailwoman.post/**", (route) => route.abort())
+
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.emulateMedia({ reducedMotion: "reduce" })
+	await page.goto("/")
+
+	const heading = page.getByRole("heading", { name: "Coverage by country" })
+	await heading.scrollIntoViewIfNeeded()
+	await expect(heading).toBeVisible()
+
+	const supportButton = page.getByRole("button", { name: "Support targets" })
+	const ceilingButton = page.getByRole("button", { name: "Geocoding ceiling" })
+	const familiarityButton = page.getByRole("button", { name: "Parser familiarity" })
+
+	await expect(supportButton).toHaveAttribute("aria-pressed", "true")
+	await ceilingButton.click()
+	await expect(ceilingButton).toHaveAttribute("aria-pressed", "true")
+	await familiarityButton.click()
+	await expect(familiarityButton).toHaveAttribute("aria-pressed", "true")
+	await supportButton.click()
+
+	const franceRow = page.getByRole("button", { name: /France/ })
+	await franceRow.click()
+	await expect(franceRow).toHaveAttribute("aria-pressed", "true")
+	await expect(page.getByText(/Focused coverage map on France/)).toBeAttached()
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+	expect(pageErrors).toEqual([])
+})
+
+test("coverage section offers opt-in map loading on narrow mobile viewports", async ({ page }) => {
+	await page.route("https://tiles.mailwoman.post/**", (route) => route.abort())
+	await page.route("https://public.mailwoman.post/**", (route) => route.abort())
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await page.emulateMedia({ reducedMotion: "reduce" })
+	await page.goto("/")
+
+	const optIn = page.getByRole("button", { name: "Load interactive map" })
+	await optIn.scrollIntoViewIfNeeded()
+	await expect(optIn).toBeVisible()
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

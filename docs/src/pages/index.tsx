@@ -9,9 +9,10 @@ import Layout from "@theme/Layout"
 import clsx from "clsx"
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 
-import { CoverageTable } from "../components/CoverageTable/CoverageTable.tsx"
+import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
 import { TourStops } from "../components/HeroMap/tour.ts"
 import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
+import { useMediaQuery } from "../hooks/media-query.ts"
 import { useSiteConfig } from "../hooks/site.ts"
 import { useCodeSnippet } from "../hooks/snippet.ts"
 
@@ -25,22 +26,6 @@ import styles from "./index.module.css"
 const HERO_MAP_MEDIA_QUERY = "(min-width: 997px)"
 
 const HeroMap = lazy(() => import("#components/HeroMap/HeroMap"))
-
-const useMediaQuery = (mediaQuery: string) => {
-	const [matches, setMatches] = useState(false)
-
-	useEffect(() => {
-		const query = globalThis.matchMedia(mediaQuery)
-		const update = () => setMatches(query.matches)
-
-		update()
-		query.addEventListener("change", update)
-
-		return () => query.removeEventListener("change", update)
-	}, [mediaQuery])
-
-	return matches
-}
 
 function HomepageHeader(): ReactNode {
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
@@ -185,10 +170,10 @@ function Coverage(): ReactNode {
 				Coverage by country
 			</Heading>
 			<p className={styles.sectionLead}>
-				Each row shows the deepest result Mailwoman tests as a support target for that country, input language, and
-				script.
+				Explore global parser and geocoding coverage on the map, or select a country below to inspect its tested support
+				targets.
 			</p>
-			<CoverageTable />
+			<CoverageSection />
 		</section>
 	)
 }
