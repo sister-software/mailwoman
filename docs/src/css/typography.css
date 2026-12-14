@@ -1,0 +1,337 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/**
+ * Site-wide typography, color contrast, dark-mode adaptation, and high-contrast overrides.
+ *
+ * Replaces the Sister Software company fonts (Go, Go Musubi, Archivo, M PLUS U, OpenMoji,
+ * Pixelify Sans) with system UI font stacks while retaining Fira Code for monospace.
+ * Aligns sizing, weights, leading, focus indicators, and light/dark/high-contrast pairs
+ * with WCAG AA (targeting >= 7:1 for small text) and Apple HIG guidance.
+ */
+
+/* #region Font families and type tokens */
+
+:root {
+	--font-sans:
+		"SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-display:
+		"SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-mono:
+		"Fira Code Web", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+		"Courier New", monospace;
+
+	/* Remap all Sister Software generic and role stacks onto the three site stacks. */
+	--ss-generic-sans-serif: var(--font-sans);
+	--ss-generic-body: var(--font-sans);
+	--ss-generic-heading: var(--font-display);
+	--ss-generic-display: var(--font-display);
+	--ss-generic-monospace: var(--font-mono);
+	--ss-generic-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+
+	--ss-font-family-sans-serif: var(--font-sans);
+	--ss-font-family-reading: var(--font-sans);
+	--ss-font-family-base: var(--font-sans);
+	--ss-font-family-display: var(--font-display);
+	--ss-font-family-heading: var(--font-display);
+	--ss-font-family-smallcaps: var(--font-sans);
+	--ss-font-family-system: var(--font-sans);
+	--ss-font-family-mono: var(--font-mono);
+	--ss-font-family-monospace: var(--font-mono);
+
+	/* Respect the user's browser text-size preference (supports 200%+ scaling). */
+	--ss-font-size-base: 100%;
+	--ss-font-size-h1: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+	--ss-font-size-h2: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+	--ss-font-size-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem);
+	--ss-font-size-h4: 1.0625rem;
+	--ss-font-size-h5: 0.9375rem;
+	--ss-font-size-h6: 0.875rem;
+	--ss-font-size-code: 0.875em;
+
+	/* Avoid light weights (< 400); restore true 600 Semibold for system sans faces. */
+	--ss-font-weight-light: 400;
+	--ss-font-weight-normal: 400;
+	--ss-font-weight-semibold: 600;
+	--ss-font-weight-bold: 700;
+	--ss-font-weight-base: var(--ss-font-weight-normal);
+	--ss-font-weight-heading: var(--ss-font-weight-bold);
+
+	--ss-line-height-base: 1.6;
+	--ss-line-height-heading: 1.2;
+	--ss-layout-measure: 68ch;
+
+	/* Lift code-block syntax comments and pink tokens above 6:1 on #272823. */
+	--ss-syntax-comment: #a8b2bc;
+	--ss-syntax-pink: #ff7aa6;
+}
+
+/* #endregion */
+
+/* #region Light and dark semantic contrast tokens */
+
+:root,
+html[data-theme="light"] {
+	--ss-color-content: #1c1f26;
+	--ss-color-content-secondary: #464b57;
+	--ss-color-content-inverse: #ffffff;
+	--ss-color-emphasis-800: #313640;
+	--ss-color-emphasis-700: var(--ss-color-content-secondary);
+	--ss-color-emphasis-600: #585d6b;
+	--ss-color-primary-dark: #1500cc;
+	--ss-color-secondary: var(--ss-color-key);
+	--ss-color-secondary-dark: #d4daff;
+	--ss-color-secondary-darker: #c2caff;
+	--ss-color-secondary-darkest: #aeb8f5;
+	--ss-color-warning-contrast-foreground: #5e460c;
+	--ss-color-danger-contrast-foreground: #8c172b;
+
+	--ifm-menu-color-active: var(--ss-link-color);
+	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
+}
+
+html[data-theme="dark"] {
+	--mw-color-link-night: #a6a2ff;
+	--ss-color-content: #eff0f6;
+	--ss-color-content-secondary: #b7bac9;
+	--ss-color-content-inverse: var(--mw-color-navy);
+	--ss-color-emphasis-800: #e6e7ef;
+	--ss-color-emphasis-700: var(--ss-color-content-secondary);
+	--ss-color-emphasis-600: #a5a8ba;
+	--ss-color-warning-contrast-foreground: #fdf8ee;
+	--ss-color-danger-contrast-foreground: #fef0f1;
+
+	--ss-color-primary: var(--mw-color-link-night);
+	--ss-color-primary-dark: #948ff5;
+	--ss-color-primary-darker: #8680eb;
+	--ss-color-primary-darkest: #736dd9;
+	--ss-color-primary-light: #b8b5ff;
+	--ss-color-primary-lighter: #cbc9ff;
+	--ss-color-primary-lightest: #dfdeff;
+	--ss-color-secondary: var(--ss-color-key);
+	--ss-color-secondary-dark: var(--ss-color-key-hover);
+	--ss-color-secondary-darker: #3e4054;
+	--ss-color-secondary-darkest: #4b4d63;
+	--ss-color-selected: var(--mw-color-link-night);
+	--ss-color-key-edge: var(--mw-color-link-night);
+	--ss-link-color: var(--ss-color-primary);
+	--ss-link-hover-color: var(--ss-color-primary-light);
+
+	--ifm-menu-color-active: var(--ss-link-color);
+	--ifm-menu-color-background-active: var(--ss-color-hover-overlay);
+}
+
+/* Increase Contrast: respect system preference in both light and dark appearances. */
+@media (prefers-contrast: more) {
+	:root,
+	html[data-theme="light"] {
+		--mw-glass-opacity: 100%;
+		--ss-color-background: #ffffff;
+		--ss-color-background-surface: #f2f4fc;
+		--ss-color-background-raised: #ffffff;
+		--ss-color-content: #000000;
+		--ss-color-content-secondary: #262a33;
+		--ss-color-emphasis-800: #14171f;
+		--ss-color-emphasis-700: #262a33;
+		--ss-color-emphasis-600: #363b47;
+		--ss-color-primary: #1100b8;
+		--ss-color-primary-dark: #0c008a;
+		--ss-color-selected: #1100b8;
+		--ss-link-color: #1100b8;
+		--ss-color-edge: #1c1f26;
+		--ss-color-rule: #464b57;
+	}
+
+	html[data-theme="dark"] {
+		--mw-glass-opacity: 100%;
+		--ss-color-background: #000000;
+		--ss-color-background-surface: #0d0e18;
+		--ss-color-background-raised: #161826;
+		--ss-color-key: #1f2133;
+		--ss-color-utility: #1f2133;
+		--ss-color-content: #ffffff;
+		--ss-color-content-secondary: #e2e4ec;
+		--ss-color-content-inverse: #00093a;
+		--ss-color-emphasis-800: #f2f3f8;
+		--ss-color-emphasis-700: #e2e4ec;
+		--ss-color-emphasis-600: #cfd2df;
+		--mw-color-link-night: #c2beff;
+		--ss-color-primary: #c2beff;
+		--ss-color-primary-dark: #afaaff;
+		--ss-color-selected: #c2beff;
+		--ss-link-color: #c2beff;
+		--ss-color-focus-ring: #dad7ff;
+		--ss-color-edge: #c2c5d4;
+		--ss-color-rule: #8b90a6;
+	}
+}
+
+/* #endregion */
+
+/* #region Document typography and focus */
+
+html {
+	font-optical-sizing: auto;
+	font-kerning: normal;
+	-webkit-text-size-adjust: 100%;
+}
+
+/* Use the adaptive focus ring token so keyboard focus stays high-contrast in dark mode. */
+:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: 2px;
+}
+
+/* Keep input placeholders legible in both light and dark modes instead of relying on browser opacity defaults. */
+::placeholder {
+	color: var(--ss-color-content-secondary);
+	opacity: 1;
+}
+
+/* Adapt Infima secondary buttons to both light and dark themes instead of holding light mint in dark mode. */
+.button.button--secondary {
+	color: var(--ss-color-content);
+	border-color: var(--ss-color-edge);
+}
+
+.button.button--secondary:hover {
+	color: var(--ss-color-content);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--ss-font-family-heading);
+	text-wrap: balance;
+}
+
+h1 {
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+}
+
+h2 {
+	letter-spacing: -0.015em;
+	line-height: 1.22;
+}
+
+h3 {
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: -0.01em;
+	line-height: 1.28;
+}
+
+h4,
+h5,
+h6 {
+	font-weight: var(--ss-font-weight-semibold);
+	line-height: 1.35;
+}
+
+article p,
+.markdown p {
+	text-wrap: pretty;
+}
+
+table th,
+table td {
+	font-variant-numeric: tabular-nums;
+}
+
+/* #endregion */
+
+/* #region Docusaurus classic theme typography alignment (rem-based, >= 12px) */
+
+.navbar__title {
+	font: 700 1.25rem / 1.2 var(--ss-font-family-display);
+	letter-spacing: -0.015em;
+	color: var(--ss-color-content);
+}
+
+.theme-doc-markdown h1 {
+	font-size: var(--ss-font-size-h1);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+
+article[itemprop="blogPost"] header h1,
+article[itemprop="blogPost"] header h2 {
+	font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+
+article[itemprop="blogPost"] header time {
+	font: 500 0.8125rem / 1.4 var(--ss-font-family-monospace);
+	color: var(--ss-color-content-secondary);
+}
+
+/* Code blocks: rem-based sizing and >= 12px chrome labels. */
+.ss-code-lang {
+	font: 600 0.75rem / 1.4 var(--ss-font-family-monospace);
+}
+
+.ss-code pre {
+	font: 400 0.875rem / 1.6 var(--ss-font-family-monospace);
+}
+
+.ss-code-copy {
+	font: 500 0.75rem / 1.2 var(--ss-font-family-monospace);
+	min-height: 1.75rem;
+}
+
+.theme-admonition [class*="admonitionHeading"] {
+	font: 700 0.8125rem / 1.35 var(--ss-font-family-monospace);
+	letter-spacing: 0.04em;
+}
+
+/* Sidebar, TOC, and metadata section labels previously relied on Go Smallcaps. */
+.theme-doc-toc-desktop .table-of-contents,
+.blog-wrapper aside [class*="sidebarItemLink"] {
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.theme-doc-toc-desktop::before,
+.theme-doc-sidebar-item-category-level-1
+	> .menu__list-item-collapsible:not(:has(.menu__caret))
+	> .menu__link:not(.menu__link--sublist-caret),
+.blog-wrapper aside [class*="sidebarItemTitle"],
+.ss-session dt,
+.type-label-caps {
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: var(--ss-font-weight-semibold);
+	line-height: 1.35;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--ss-color-content-secondary);
+}
+
+.blog-wrapper aside [class*="yearGroupHeading"] {
+	font: 700 0.875rem / 1.3 var(--ss-font-family-monospace);
+}
+
+.ss-megamenu-heading h2 {
+	font-family: var(--font-display);
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: -0.015em;
+}
+
+.ss-megamenu-eyebrow,
+.ss-megamenu-mobile-heading {
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: 0.05em;
+	color: var(--ss-color-content-secondary);
+}
+
+/* Keep prose links underlined even inside custom theme surfaces. */
+.markdown a:not(.hash-link) {
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.16em;
+}
+
+/* #endregion */

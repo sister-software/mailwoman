@@ -243,7 +243,7 @@
 	content: "→";
 	position: absolute;
 	left: 0;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	font-weight: var(--ifm-font-weight-bold);
 }
 
@@ -325,16 +325,21 @@
 }
 
 .tonePositive {
-	background: color-mix(in srgb, var(--ss-color-selected) 16%, transparent);
+	background: color-mix(in srgb, var(--ss-color-selected) 12%, transparent);
 	color: var(--ss-color-selected);
 }
 
-.toneCaution {
-	background: color-mix(in srgb, #c2410c 14%, transparent);
-	color: #9a3412;
+:global([data-theme="dark"]) .tonePositive {
+	background: color-mix(in srgb, var(--ss-color-selected) 16%, transparent);
+	color: #c2bfff;
 }
 
-[data-theme="dark"] .toneCaution {
+.toneCaution {
+	background: color-mix(in srgb, #c2410c 12%, transparent);
+	color: #8a2d0d;
+}
+
+:global([data-theme="dark"]) .toneCaution {
 	background: color-mix(in srgb, #fb923c 18%, transparent);
 	color: #fdba74;
 }
@@ -514,7 +519,7 @@
 
 .fitNo {
 	font-size: 0.9rem;
-	color: var(--ifm-color-emphasis-500);
+	color: var(--ss-color-content-secondary);
 }
 
 /* ── Concrete messy-address diff card ─────────────────────────────────── */
@@ -601,7 +606,7 @@
 
 .chipTag {
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.72rem;
+	font-size: 0.75rem;
 	color: var(--ss-color-selected);
 	font-weight: var(--ifm-font-weight-bold);
 }
@@ -789,17 +794,17 @@
 }
 
 .hubCategory {
-	font-size: 0.72rem;
+	font-size: 0.75rem;
 	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.06em;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	color: var(--ss-color-content-secondary);
 }
 
 .hubBadge {
 	padding: 0.14rem 0.45rem;
 	border-radius: var(--ss-radius-tag);
-	font-size: 0.72rem;
+	font-size: 0.75rem;
 	font-weight: var(--ifm-font-weight-bold);
 }
 
@@ -819,8 +824,8 @@
 
 .hubMetricLabel {
 	display: block;
-	font-size: 0.74rem;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.75rem;
+	color: var(--ss-color-content-secondary);
 }
 
 .hubMetricValues {
@@ -932,10 +937,10 @@
 		content: attr(data-label);
 		display: block;
 		margin-bottom: 0.2rem;
-		font-size: 0.72rem;
+		font-size: 0.75rem;
 		font-weight: var(--ifm-font-weight-bold);
-		letter-spacing: 0.06em;
+		letter-spacing: 0.05em;
 		text-transform: uppercase;
-		color: var(--ifm-color-emphasis-700);
+		color: var(--ss-color-content-secondary);
 	}
 }

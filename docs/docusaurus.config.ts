@@ -6,7 +6,6 @@ import remarkPluginNPM2Yarn from "@docusaurus/remark-plugin-npm2yarn"
 import type { Config } from "@docusaurus/types"
 import { gitSync } from "@mailwoman/core/repo/git"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { FontFamilies } from "@sister.software/theme"
 import { themes as prismThemes } from "prism-react-renderer"
 
 import type { CodeSnippetPluginOptions } from "#plugins/code-snippet/plugin"
@@ -56,6 +55,34 @@ const buildTimeDisplay = (() => {
 // Docusaurus loads this file as CommonJS through jiti, so `__dirname` is the docs workspace.
 const sidebarMegaMenu = createSidebarMegaMenu(__dirname)
 
+/**
+ * Monospace stack shared with Mermaid diagrams, matching `--font-mono` in `src/css/typography.css`.
+ */
+const MONO_FONT_FAMILY =
+	'"Fira Code Web", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
+
+/**
+ * WCAG AA contrast lifts for Okaidia tokens on `#272823`.
+ *
+ * Stock Okaidia sets `#f92672` (3.92:1, below AA), `#8292a2` (4.66:1), and `#ae81ff` (5.22:1).
+ * These three shade adjustments bring every code token above 6:1 while preserving the Okaidia palette.
+ */
+const PRISM_CONTRAST_OVERRIDES: Record<string, string> = {
+	"#f92672": "#ff7aa6",
+	"#8292a2": "#a8b2bc",
+	"#ae81ff": "#c29dff",
+}
+
+const prismCodeTheme = {
+	...prismThemes.okaidia,
+	plain: { ...prismThemes.okaidia.plain, backgroundColor: "#272823" },
+	styles: prismThemes.okaidia.styles.map((entry) => {
+		const replacement = entry.style.color ? PRISM_CONTRAST_OVERRIDES[entry.style.color.toLowerCase()] : undefined
+
+		return replacement ? { ...entry, style: { ...entry.style, color: replacement } } : entry
+	}),
+}
+
 const config: Config = {
 	customFields: {
 		buildCommit: gitHash,
@@ -77,7 +104,7 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
-				// The page faces (`@sister.software/fonts`) load from here with CORS.
+				// Fira Code (`@sister.software/fonts/FiraCode/faces.css`) loads from here with CORS.
 				href: "https://public.sister.software",
 				crossorigin: "anonymous",
 			},
@@ -86,8 +113,7 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
-				// Map label glyphs (SDF ranges) still load from here.
-				// The page faces come from @sister.software/fonts.
+				// Map label glyphs (SDF ranges) load from here.
 				href: "https://public.mailwoman.post",
 			},
 		},
@@ -234,12 +260,10 @@ const config: Config = {
 		],
 	],
 
-	// The Sister Software brand: fonts, the Infima bridge, the classic-theme restyle, footer and code blocks.
-	// Its tokens come from @mailwoman/react, with Mailwoman's blue product theme merged in.
-	// Pixelify Sans (`googleFonts`) is used only by the theme's desktop-window components.
-	// This site omits those components.
+	// Wrap `@sister.software/docusaurus-theme` to load only Fira Code instead of the company font suite.
+	// `@mailwoman/react` supplies base tokens, and `src/css/` applies typography and contrast overrides.
 	themes: [
-		["@sister.software/docusaurus-theme", { tokens: "@mailwoman/react/tokens.css", googleFonts: false }],
+		["./plugins/theme/plugin.ts", { tokens: "@mailwoman/react/tokens.css", googleFonts: false }],
 		"@docusaurus/theme-mermaid",
 	],
 
@@ -331,9 +355,9 @@ const config: Config = {
 		mermaid: {
 			theme: { light: "base", dark: "base" },
 			options: {
-				fontFamily: FontFamilies.mono,
+				fontFamily: MONO_FONT_FAMILY,
 				flowchart: { htmlLabels: false, curve: "basis", padding: 18 },
-				themeVariables: { primaryColor: "#ffffff", lineColor: "#373d40" },
+				themeVariables: { primaryColor: "#ffffff", lineColor: "#1c1f26" },
 			},
 		},
 		navbar: {
@@ -472,11 +496,8 @@ const config: Config = {
 			copyright: `© ${new Date().getFullYear()} Teffen Ellis. Sister Software is a DBA of Nirrius LLC.`,
 		},
 		prism: {
-			// The brand's framed dark code block in both themes (okaidia on --ss-color-code-bg).
-			theme: {
-				...prismThemes.okaidia,
-				plain: { ...prismThemes.okaidia.plain, backgroundColor: "#272823" },
-			},
+			// The framed dark code block in both themes (contrast-adjusted Okaidia on `--ss-color-code-bg`).
+			theme: prismCodeTheme,
 		},
 	} satisfies Preset.ThemeConfig,
 }

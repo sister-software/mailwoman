@@ -60,7 +60,7 @@
 	border: 1px solid var(--ifm-color-emphasis-300);
 	border-radius: var(--ss-radius-tag);
 	background: transparent;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	cursor: pointer;
 	transition:
 		background 0.15s,
@@ -76,12 +76,11 @@
 .tagToggle[aria-pressed="true"] {
 	background: var(--ifm-color-primary);
 	border-color: var(--ifm-color-primary);
-	color: var(--ifm-color-primary-contrast-background, #fff);
+	color: var(--ss-color-content-inverse);
 }
 
 .tagCount {
 	font-size: 0.75rem;
-	opacity: 0.75;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -104,7 +103,7 @@
 .noResults {
 	text-align: center;
 	padding: 3rem 1rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .categorySection {
@@ -126,7 +125,7 @@
 .categoryCount {
 	font-size: 0.95rem;
 	font-weight: normal;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -171,7 +170,7 @@
 
 .abbreviation {
 	font-size: 0.9rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	font-weight: normal;
 }
 
@@ -184,7 +183,7 @@
 .aliases {
 	margin-top: 0.6rem;
 	font-size: 0.85rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	font-style: italic;
 }
 
@@ -208,7 +207,7 @@
 .backlinkList {
 	margin-top: 0.85rem;
 	font-size: 0.85rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .backlinkList a {
@@ -250,7 +249,7 @@
 	margin-top: 3rem;
 	padding-top: 1.5rem;
 	border-top: 1px solid var(--ifm-color-emphasis-200);
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 [data-theme="dark"] .termItem,

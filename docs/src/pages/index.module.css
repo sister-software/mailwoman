@@ -130,13 +130,13 @@
 	flex-shrink: 0;
 	white-space: nowrap;
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.7rem;
+	font-size: 0.75rem;
 	font-weight: var(--ss-font-weight-semibold);
-	letter-spacing: 0.06em;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
 	padding: 0.1rem 0.4rem;
 	border: 1px solid var(--ss-color-edge);
-	color: var(--ifm-color-emphasis-800);
+	color: var(--ss-color-content-secondary);
 }
 
 .heroTransform {
@@ -169,7 +169,7 @@
 }
 
 .heroArrow {
-	opacity: 0.6;
+	color: var(--ss-color-content-secondary);
 }
 
 .heroOut {

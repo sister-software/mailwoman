@@ -34,15 +34,7 @@ const TrainingPage: React.FC = () => {
 					</p>
 				</header>
 				<BrowserOnly fallback={<p>Loading training charts…</p>}>{() => <TrainingCharts />}</BrowserOnly>
-				<footer
-					style={{
-						marginTop: "2rem",
-						padding: "1rem 0",
-						opacity: 0.4,
-						fontSize: "0.75rem",
-						textAlign: "center",
-					}}
-				>
+				<footer className={styles.buildFooter}>
 					Build {buildCommit} · {buildTimeDisplay}
 				</footer>
 			</main>

@@ -46,7 +46,8 @@
 :global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
 	margin: 0;
 	padding: 0 5px;
-	background-color: hsla(0, 0%, 100%, 0.5);
+	background-color: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
 }
 
 :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
@@ -107,8 +108,8 @@
 }
 
 :global(.maplibregl-ctrl-attrib a) {
-	color: rgba(0, 0, 0, 0.75);
-	text-decoration: none;
+	color: var(--ss-link-color);
+	text-decoration: underline;
 }
 
 :global(.maplibregl-ctrl-attrib a:hover) {

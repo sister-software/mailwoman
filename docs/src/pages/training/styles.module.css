@@ -31,6 +31,14 @@
 	max-width: 640px;
 }
 
+.buildFooter {
+	margin-top: 2rem;
+	padding: 1rem 0;
+	font-size: 0.8125rem;
+	color: var(--ss-color-content-secondary);
+	text-align: center;
+}
+
 @media screen and (max-width: 996px) {
 	.trainingRoot {
 		padding: 1.5rem 1rem;

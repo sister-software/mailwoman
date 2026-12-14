@@ -44,10 +44,10 @@
 }
 
 .controlLabel {
-	font-size: 0.72rem;
+	font-size: 0.75rem;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .select {
@@ -78,19 +78,19 @@
 	font-size: 0.76rem;
 	cursor: pointer;
 	user-select: none;
-	padding: 0.2rem 0.5rem;
+	padding: 0.25rem 0.55rem;
 	border-radius: var(--ss-radius-global);
 	border: 1px solid var(--ifm-color-emphasis-400);
-	background: var(--ifm-button-background-color);
+	background: var(--ss-color-background-raised);
 	transition:
 		background 0.15s,
 		border-color 0.15s;
 	white-space: nowrap;
-	color: var(--ifm-color-primary-contrast-foreground);
+	color: var(--ss-color-content);
 }
 
 .metricChip:hover {
-	border-color: var(--ifm-color-emphasis-600);
+	border-color: var(--ss-color-selected);
 }
 
 .metricChip input {
@@ -99,9 +99,9 @@
 }
 
 .metricChipChecked {
-	background: var(--ifm-color-primary-lighter);
-	border-color: var(--ifm-color-primary);
-	color: var(--ifm-color-primary-contrast-foreground);
+	background: var(--ss-color-primary);
+	border-color: var(--ss-color-primary);
+	color: var(--ss-color-content-inverse);
 }
 
 /* #endregion */
@@ -114,7 +114,7 @@
 	gap: 0.5rem;
 	margin-bottom: 0.75rem;
 	font-size: 0.76rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .pollDot {
@@ -148,15 +148,17 @@
 .status {
 	text-align: center;
 	padding: 2rem 1rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .error {
 	text-align: center;
-	padding: 2rem 1rem;
-	color: var(--ifm-color-danger);
+	padding: 1.5rem 1rem;
+	color: var(--ss-color-danger-contrast-foreground);
+	background: var(--ss-color-danger-contrast-background);
+	border: 1px solid var(--ss-color-danger-contrast-foreground);
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.82rem;
+	font-size: 0.85rem;
 }
 
 /* #endregion */
@@ -200,7 +202,7 @@
 }
 
 .tooltipMetric {
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 	margin-bottom: 0.15rem;
 }
 
@@ -212,7 +214,7 @@
 
 .tooltipLabel {
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.72rem;
+	font-size: 0.75rem;
 }
 
 .tooltipValue {
@@ -229,8 +231,8 @@
 	flex-wrap: wrap;
 	gap: 0.4rem 1.25rem;
 	margin-top: 0.5rem;
-	font-size: 0.74rem;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.75rem;
+	color: var(--ss-color-content-secondary);
 }
 
 .legendItem {

@@ -399,7 +399,13 @@ const SVGChart: React.FC<SVGChartProps> = ({ series, containerRef, onHover, scal
 	if (!allPoints.length) {
 		return (
 			<svg viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} className={styles.chartSVG}>
-				<text x={SVG_WIDTH / 2} y={SVG_HEIGHT / 2} textAnchor="middle" fill="#9ca3af" fontSize="14">
+				<text
+					x={SVG_WIDTH / 2}
+					y={SVG_HEIGHT / 2}
+					textAnchor="middle"
+					fill="var(--ss-color-content-secondary)"
+					fontSize="14"
+				>
 					No data points
 				</text>
 			</svg>
@@ -419,10 +425,16 @@ const SVGChart: React.FC<SVGChartProps> = ({ series, containerRef, onHover, scal
 						x2={SVG_WIDTH - SVG_PAD.right}
 						y1={yScale(v)}
 						y2={yScale(v)}
-						stroke="#e5e7eb"
+						stroke="var(--ss-color-rule)"
 						strokeWidth={1}
 					/>
-					<text x={SVG_PAD.left - 6} y={yScale(v) + 4} textAnchor="end" fontSize={11} fill="#6b7280">
+					<text
+						x={SVG_PAD.left - 6}
+						y={yScale(v) + 4}
+						textAnchor="end"
+						fontSize={12}
+						fill="var(--ss-color-content-secondary)"
+					>
 						{formatValue(v)}
 					</text>
 				</g>
@@ -436,22 +448,33 @@ const SVGChart: React.FC<SVGChartProps> = ({ series, containerRef, onHover, scal
 						x2={xScale(v)}
 						y1={SVG_PAD.top}
 						y2={SVG_HEIGHT - SVG_PAD.bottom}
-						stroke="#f3f4f6"
+						stroke="var(--ss-color-rule)"
 						strokeWidth={1}
 					/>
-					<text x={xScale(v)} y={SVG_HEIGHT - SVG_PAD.bottom + 18} textAnchor="middle" fontSize={11} fill="#6b7280">
+					<text
+						x={xScale(v)}
+						y={SVG_HEIGHT - SVG_PAD.bottom + 18}
+						textAnchor="middle"
+						fontSize={12}
+						fill="var(--ss-color-content-secondary)"
+					>
 						{v}
 					</text>
 				</g>
 			))}
 
 			{/* Y-axis label */}
-			<text transform={`translate(14, ${SVG_HEIGHT / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fill="#374151">
+			<text
+				transform={`translate(14, ${SVG_HEIGHT / 2}) rotate(-90)`}
+				textAnchor="middle"
+				fontSize={12}
+				fill="var(--ss-color-content)"
+			>
 				{isLog ? "value (log scale)" : "value"}
 			</text>
 
 			{/* X-axis label */}
-			<text x={SVG_WIDTH / 2} y={SVG_HEIGHT - 4} textAnchor="middle" fontSize={12} fill="#374151">
+			<text x={SVG_WIDTH / 2} y={SVG_HEIGHT - 4} textAnchor="middle" fontSize={12} fill="var(--ss-color-content)">
 				training step
 			</text>
 
@@ -477,7 +500,7 @@ const SVGChart: React.FC<SVGChartProps> = ({ series, containerRef, onHover, scal
 								cy={yScale(p.value)}
 								r={2.5}
 								fill={s.color}
-								stroke="#fff"
+								stroke="var(--ifm-background-color)"
 								strokeWidth={0.5}
 							/>
 						))}

@@ -163,6 +163,7 @@
 
 .sourceMarker {
 	margin-inline-start: var(--ss-spacing-1);
+	font-size: 0.75rem;
 	font-weight: var(--ss-font-weight-bold);
 	text-decoration: none;
 }
@@ -310,7 +311,7 @@
 
 .quoteDash {
 	font-size: 0.8rem;
-	color: var(--ifm-color-emphasis-600);
+	color: var(--ss-color-content-secondary);
 }
 
 .amount {
