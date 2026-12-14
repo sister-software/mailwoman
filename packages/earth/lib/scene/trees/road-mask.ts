@@ -7,12 +7,13 @@
  * Computes each corridor's half-width at the tile's latitude so trees stay clear of roads.
  */
 
-import { REFERENCE_LATITUDE, roadCarriagewayWidthMeters } from "@mailwoman/cartographer/base/road-width"
+import { REFERENCE_LATITUDE, renderedRoadWidthMeters } from "@mailwoman/cartographer/base/road-width"
 import { ConversionFactor, metersPerDegreeAt, planarSegmentDistanceSquared } from "@mailwoman/spatial/distance"
 import { extractGeoSegments, type GeoSegment, type LinearFeatureLike } from "@mailwoman/spatial/geometries/segments"
 
 const REFERENCE_COS_LAT = Math.cos(REFERENCE_LATITUDE * ConversionFactor.DegreesToRadians)
 const DEFAULT_TRUNK_CLEARANCE_METERS = 0.6
+const MOTOR_ROAD_CURB_MARGIN_METERS = 1
 const SURFACE_RAIL_WIDTH_METERS = 4.5
 const RUNWAY_WIDTH_METERS = 45
 const TAXIWAY_WIDTH_METERS = 23
@@ -46,7 +47,15 @@ function corridorWidthMeters(props: Readonly<Record<string, unknown>>): number {
 		return DEFAULT_AEROWAY_WIDTH_METERS
 	}
 
-	return roadCarriagewayWidthMeters(props)
+	const renderedWidth = renderedRoadWidthMeters(props)
+
+	if (renderedWidth <= 0) return 0
+
+	if (kind === "highway" || kind === "major_road" || kind === "minor_road") {
+		return renderedWidth + MOTOR_ROAD_CURB_MARGIN_METERS * 2
+	}
+
+	return renderedWidth
 }
 
 /**

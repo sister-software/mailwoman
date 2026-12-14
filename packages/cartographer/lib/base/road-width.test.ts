@@ -10,7 +10,7 @@ import {
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers } from "#base/layers"
-import { pixelsPerMeter, roadCarriagewayWidthMeters, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
+import { pixelsPerMeter, renderedRoadWidthMeters, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
 
 /**
  * The style specification's definition of `line-width` and `line-gap-width`:
@@ -159,12 +159,17 @@ describe("road body width", () => {
 		}
 	})
 
-	test("roadCarriagewayWidthMeters follows explicit width, lanes, and class defaults", () => {
-		expect(roadCarriagewayWidthMeters({ kind: "major_road", width: 21, lanes: 2 })).toBe(21)
-		expect(roadCarriagewayWidthMeters({ kind: "major_road", lanes: 4 })).toBe(13)
-		expect(roadCarriagewayWidthMeters({ kind: "major_road", kind_detail: "primary" })).toBe(12)
-		expect(roadCarriagewayWidthMeters({ kind: "minor_road" })).toBe(6)
-		expect(roadCarriagewayWidthMeters({ kind: "minor_road", kind_detail: "service" })).toBe(4)
-		expect(roadCarriagewayWidthMeters({ kind: "rail" })).toBe(0)
+	test("renderedRoadWidthMeters respects explicit width, lanes, class defaults, and bucket floors", () => {
+		expect(renderedRoadWidthMeters({ kind: "major_road", width: 21, lanes: 2 })).toBe(21)
+		expect(renderedRoadWidthMeters({ kind: "major_road", lanes: 4 })).toBe(13)
+		expect(renderedRoadWidthMeters({ kind: "major_road", kind_detail: "primary" })).toBe(13)
+		expect(renderedRoadWidthMeters({ kind: "major_road", kind_detail: "secondary_link", lanes: 1 })).toBe(6.5)
+		expect(renderedRoadWidthMeters({ kind: "major_road", is_link: true, lanes: 1 })).toBe(6.5)
+		expect(renderedRoadWidthMeters({ kind: "minor_road" })).toBe(6)
+		expect(renderedRoadWidthMeters({ kind: "minor_road", lanes: 1 })).toBe(6)
+		expect(renderedRoadWidthMeters({ kind: "minor_road", kind_detail: "service" })).toBe(4)
+		expect(renderedRoadWidthMeters({ kind: "major_road", lanes: 2 })).toBe(8)
+		expect(renderedRoadWidthMeters({ kind: "path" })).toBe(2.5)
+		expect(renderedRoadWidthMeters({ kind: "rail" })).toBe(0)
 	})
 })

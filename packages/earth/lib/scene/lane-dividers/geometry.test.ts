@@ -13,11 +13,11 @@ describe("lane divider ribbons", () => {
 
 		const oneWay2 = laneDividerSpecs(2, true, "major_road")
 		expect(oneWay2).toHaveLength(1)
-		expect(oneWay2[0]!.dashCycleMeters).toBe(12)
+		expect(oneWay2[0]!.dashCycleMeters).toBe(6)
 
 		const highway4 = laneDividerSpecs(4, false, "highway")
 		expect(highway4).toHaveLength(3)
-		expect(highway4.every((spec) => spec.dashCycleMeters === 12)).toBe(true)
+		expect(highway4.every((spec) => spec.dashCycleMeters === 6)).toBe(true)
 	})
 
 	test("emits trimmed world-meter ribbons with monotonically increasing distance", () => {

@@ -90,8 +90,17 @@ const CIVIC_LANDMARK_KINDS = [
 	"cathedral",
 ]
 
+const EVEN_MULTI_LANE_EXPRESSION: ExpressionSpecification = [
+	"all",
+	[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
+	["==", ["%", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2], 0],
+]
+
 /**
  * One-way directional arrows drawn along non-path streets in the direction of travel.
+ *
+ * Even-lane one-way roads have a dashed white lane divider on the carriageway centerline,
+ * so their arrows offset sideways into an adjacent lane rather than overlapping the stripe.
  */
 export const OneWayArrowLayer: LayerSpecification = {
 	id: LayerID(MailwomanBaseTileSetID, "oneway-arrows"),
@@ -106,6 +115,15 @@ export const OneWayArrowLayer: LayerSpecification = {
 		"text-field": ["case", ["==", ["get", "oneway"], "-1"], "←", "→"],
 		"text-font": [MAP_FONT_MEDIUM],
 		"text-size": ["interpolate", ["linear"], ["zoom"], 16, 13, 18, 16, 20, 18],
+		"text-offset": [
+			"step",
+			["zoom"],
+			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.28]], ["literal", [0, 0]]],
+			17.5,
+			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.55]], ["literal", [0, 0]]],
+			19,
+			["case", EVEN_MULTI_LANE_EXPRESSION, ["literal", [0, 0.95]], ["literal", [0, 0]]],
+		],
 		"text-keep-upright": false,
 		"text-rotation-alignment": "map",
 	},

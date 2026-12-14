@@ -58,12 +58,12 @@ type TreeProgram = ReturnType<typeof linkTreeProgram>
 export const INSTANCED_TREES_LAYER_ID = "instanced-trees"
 
 const MID_ZOOM_TREE_CULL_ZOOM = 14.8
-const MID_ZOOM_TREE_RADIUS_METERS = 1500
+const MID_ZOOM_TREE_RADIUS_METERS = 4200
 
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
  */
-const TREE_GPU_BUDGET_BYTES = 16 * 1024 * 1024
+const TREE_GPU_BUDGET_BYTES = 24 * 1024 * 1024
 
 /**
  * Floats per packed tree instance: tile x/y, crown diameter, height, yaw, palette index, shade, and lean.
