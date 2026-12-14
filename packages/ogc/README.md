@@ -215,11 +215,11 @@ Each feature's properties are:
   `building_number`, `venue`, `po_box`, `dependent_locality`, `locality`, `subregion`, `region`, `postcode`,
   `country_code`) present on the match. Absent components are omitted.
 - `positions`: ranked address-point candidate coordinates, present only when `include_positions=true` is requested.
-- `altitude_bounds_m`: vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid for 3D volumetric tiers such as `spatial-id` (whose GeoJSON Point geometry carries 3D `[lon, lat, altitude_m]` coordinates). Absent on 2D matches.
+- `altitude_bounds_m`: vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid for 3D volumetric tiers such as `spatial-id` (whose GeoJSON Point geometry stores 3D `[lon, lat, altitude_m]` coordinates). Absent on 2D matches.
 
 ### 3D Tiles 2.0 voxel-to-tile hook
 
-When `/search` resolves a `spatial-id` voxel, the feature carries 3D GeoJSON coordinates `[lon, lat, altitude_m]` and `properties.altitude_bounds_m`. Downstream 3D Tiles 2.0 consumers (`@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can pass the Spatial ID string to `decodeSpatialID`, `spatialIDParent`, and `spatialIDChildren` in `@mailwoman/spatial/spatial-id` to derive a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minAltitudeM, maxAltitudeM]`) and traverse the 8-voxel octree hierarchy.
+When `/search` resolves a `spatial-id` voxel, the feature includes 3D GeoJSON coordinates `[lon, lat, altitude_m]` and `properties.altitude_bounds_m`. Downstream 3D Tiles 2.0 consumers (`@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can pass the Spatial ID string to `decodeSpatialID`, `spatialIDParent`, and `spatialIDChildren` in `@mailwoman/spatial/spatial-id` to derive a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minAltitudeM, maxAltitudeM]`) and traverse the 8-voxel octree hierarchy.
 
 ## OGC Building Block bundle
 

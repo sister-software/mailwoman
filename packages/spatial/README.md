@@ -44,7 +44,7 @@ const loc = parseCoordinateString("37.7749° N, 122.4194° W")
 
 Consumers building 3D Tiles 2.0 implicit octree tilesets (including `@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can map a Spatial ID directly to a 3D Tiles bounding region and implicit tile coordinate:
 
-- `decodeSpatialID(code).bbox` supplies the horizontal WGS 84 `[west, south, east, north]` degrees and `altitudeBoundsM` supplies the vertical `[minHeight, maxHeight]` in meters above the geoid, which converts directly to a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minHeight, maxHeight]`).
+- `decodeSpatialID(code).bbox` supplies the horizontal WGS 84 `[west, south, east, north]` degrees and `altitudeBoundsM` supplies the vertical `[minHeight, maxHeight]` in meters above the geoid. Those bounds convert to a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minHeight, maxHeight]`).
 - `spatialIDParent` and `spatialIDChildren` walk the exact 8-voxel octree hierarchy (`(z, f, x, y)` to `(z + 1, 2f + df, 2x + dx, 2y + dy)`), matching implicit octree tile subdivision without re-projecting coordinates.
 
 ## Related

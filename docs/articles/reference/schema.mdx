@@ -140,7 +140,7 @@ The result also has nullable convenience fields for `locality`, `region`, `postc
 | ----------------- | ----------------------------------------------------- |
 | `address_point`   | Matched address-point row.                            |
 | `interpolated`    | Number interpolated from a register row.              |
-| `intersection`    | Matched crossing of two named streets.                |
+| `intersection`    | Matched crossing of two streets.                      |
 | `street`          | Street-level result.                                  |
 | `postcode`        | Postcode-level result.                                |
 | `admin`           | Administrative place result.                          |
@@ -182,7 +182,7 @@ With `corroborateSources: true` under `registers-first`, Mailwoman probes OpenSt
 | `primary`               | object           | The winning endpoint: `{ source, epistemic_status, lat, lon }`.                                             |
 | `secondary`             | object or `null` | The corroborating or disagreeing second source endpoint, or `null` for `register_only` and `observed_only`. |
 
-Whenever OpenStreetMap supplies the winning coordinate, `coordinate_source.source` carries an `openstreetmap:<cc>` (or `openstreetmap:planet`) stamp. Whenever OpenStreetMap corroborates a permissive coordinate, `corroboration.secondary.source.source` carries that stamp, so downstream attribution and API policy hooks detect every OpenStreetMap-touched response.
+Whenever OpenStreetMap supplies the winning coordinate, `coordinate_source.source` stores an `openstreetmap:<cc>` (or `openstreetmap:planet`) stamp. Whenever OpenStreetMap corroborates a permissive coordinate, `corroboration.secondary.source.source` stores that stamp, so downstream attribution and API policy hooks detect every OpenStreetMap-touched response.
 
 ## Example: inspect the published vocabulary
 

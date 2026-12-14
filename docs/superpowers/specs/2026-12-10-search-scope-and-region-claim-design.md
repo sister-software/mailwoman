@@ -38,7 +38,7 @@ When `evaluatedArea` is `0`, `plausibleFraction` is `null` rather than `0` or `1
 
 `RegionClaim` lives in `@mailwoman/evidence` (`packages/evidence/lib/region-claim.ts`, exported from `@mailwoman/evidence`) so `@mailwoman/evidence` remains a zero-data leaf package usable by `packages/mailwoman`, `packages/resolver-wof-sqlite`, `packages/dossier`, and `packages/mcp`.
 
-Each `RegionClaim` carries:
+Each `RegionClaim` contains:
 
 - `unit`: `"km2" | "places"` so single-region geometry claims and multi-place aggregation domains ([#3851](https://github.com/sister-software/mailwoman/issues/3851)) share one audited invariant check.
 - `domain` and `domainBasis`: identifier and explanation of `constraint_domain`.
