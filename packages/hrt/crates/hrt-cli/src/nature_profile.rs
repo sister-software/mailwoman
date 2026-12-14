@@ -7,7 +7,7 @@
 
 use hrt_osm::SourceFeature;
 use hrt_profile::layers::{landcover, trees};
-use hrt_profile::{CollectorConfig, Emitted, Input, Profile, TileFeature};
+use hrt_profile::{CollectorConfig, Emitted, Input, Profile, TileFeature, TileLayers};
 use hrt_render::snap::SnapCounts;
 
 use crate::basemap_profile::MAX_ZOOM;
@@ -21,6 +21,7 @@ pub struct NatureProfile {
 	pub max_zoom: u8,
 	pub include_landcover: bool,
 	pub include_trees: bool,
+	pub has_chm_coverage: bool,
 }
 
 impl Default for NatureProfile {
@@ -29,6 +30,7 @@ impl Default for NatureProfile {
 			max_zoom: MAX_ZOOM,
 			include_landcover: true,
 			include_trees: true,
+			has_chm_coverage: false,
 		}
 	}
 }
@@ -61,10 +63,24 @@ impl Profile for NatureProfile {
 			"ne" if self.include_landcover => landcover::process_ne(&input, 0, &mut out, config),
 			"worldcover" if self.include_landcover => landcover::process_worldcover(&input, 0, &mut out, config),
 			"treetops" if self.include_trees => trees::process_treetop(&input, trees_layer, &mut out, config),
+			"chm_coverage" if self.include_trees => trees::process_chm_coverage(&input, trees_layer, &mut out, config),
 			"osm" if self.include_trees => trees::process_osm(&input, trees_layer, &mut out, config),
 			_ => {}
 		}
 		out
+	}
+
+	fn post_process_tile(&self, z: u8, _x: u32, y: u32, layers: TileLayers) -> TileLayers {
+		layers
+			.into_iter()
+			.map(|(name, features)| {
+				if name == trees::LAYER_NAME {
+					(name, trees::post_process_tile(z, y, features))
+				} else {
+					(name, features)
+				}
+			})
+			.collect()
 	}
 
 	fn post_process(&self, layer: &str, zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
@@ -72,7 +88,6 @@ impl Profile for NatureProfile {
 		match layer {
 			landcover::LAYER_NAME if zoom >= 8 => hrt_profile::merge::merge_touching_polygons(features, 1.0, 1.0),
 			landcover::LAYER_NAME => landcover::post_process(features, &mut counts),
-			trees::LAYER_NAME => trees::post_process(zoom, features),
 			_ => features,
 		}
 	}
@@ -81,10 +96,21 @@ impl Profile for NatureProfile {
 		let layers: Vec<String> = self
 			.layers()
 			.iter()
-			.map(|layer| format!(r#"{{"id":"{layer}","fields":{{}}}}"#))
+			.map(|layer| {
+				if *layer == trees::LAYER_NAME && self.has_chm_coverage {
+					r#"{"id":"trees","fields":{"kind":"String","source":"String","height":"Number","crown_diameter":"Number"}}"#.to_owned()
+				} else {
+					format!(r#"{{"id":"{layer}","fields":{{}}}}"#)
+				}
+			})
 			.collect();
+		let chm_flag = if self.has_chm_coverage {
+			r#","chm_coverage":true"#
+		} else {
+			""
+		};
 		format!(
-			r#"{{"name":"hrt nature","format":"pbf","vector_layers":[{}]}}"#,
+			r#"{{"name":"hrt nature","format":"pbf","vector_layers":[{}]{chm_flag}}}"#,
 			layers.join(",")
 		)
 	}

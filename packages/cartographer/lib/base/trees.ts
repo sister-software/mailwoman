@@ -73,7 +73,7 @@ export const TreePointsAnchorLayer: LayerSpecification = {
 	source: MailwomanTreesTileSetID,
 	"source-layer": "trees",
 	minzoom: 13.5,
-	filter: ["==", ["get", "kind"], "tree"],
+	filter: ["in", ["get", "kind"], ["literal", ["tree", "chm_coverage"]]],
 	paint: {
 		"circle-radius": 1,
 		"circle-opacity": 0,

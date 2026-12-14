@@ -20,7 +20,7 @@ use i_overlay::core::overlay::{ContourDirection, IntOverlayOptions, Overlay, Sha
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::core::solver::{Precision as OverlayPrecision, Solver, Strategy};
 
-use crate::geom::{build_geometry, is_ccw, java_round, Geom, Line, Polygon, Seq};
+use crate::geom::{build_geometry, is_ccw, java_round, ring_signed_area, Geom, Line, Polygon, Seq};
 
 /// The grid scale of a tile: 4096 units over 256 pixels.
 const TILE_SCALE: f64 = 4096.0 / 256.0;
@@ -363,7 +363,10 @@ fn push_ring_to_overlay(overlay: &mut Overlay<i32>, seq: &Seq, want_ccw: bool) {
 	if points.len() < 3 {
 		return;
 	}
-	let ring_is_ccw = is_ccw(seq);
+	// Use global shoelace signed area instead of single-vertex `is_ccw`: a 1-pixel simplification
+	// pinch at the highest-y vertex flips `is_ccw` and would invert a giant shell under FillRule::Positive.
+	let area = ring_signed_area(seq);
+	let ring_is_ccw = if area != 0.0 { area < 0.0 } else { is_ccw(seq) };
 	let to_int = |&[x, y]: &crate::geom::Xy| IntPoint {
 		x: java_round(x * TILE_SCALE) as i32,
 		y: java_round(y * TILE_SCALE) as i32,
@@ -492,7 +495,8 @@ pub fn repair_polygon_integer(geom: &Geom) -> Option<Geom> {
 		if points.len() < 3 {
 			return;
 		}
-		let ring_is_ccw = is_ccw(seq);
+		let area = ring_signed_area(seq);
+		let ring_is_ccw = if area != 0.0 { area < 0.0 } else { is_ccw(seq) };
 		let to_int = |&[x, y]: &crate::geom::Xy| IntPoint {
 			x: java_round((x - origin_x) * grid_scale) as i32,
 			y: java_round((y - origin_y) * grid_scale) as i32,
@@ -727,6 +731,27 @@ mod tests {
 		let resolved = snap_polygon_integer(&pinched, &mut counts).unwrap();
 		assert!(!resolved.is_empty());
 		assert!(is_valid(&resolved).unwrap());
+
+		// A large shell with a tiny self-crossing pinch at its highest-y vertex must keep its
+		// global orientation instead of inverting and disappearing under FillRule::Positive.
+		let pinched_peak = Geom::Polygon(Polygon {
+			shell: vec![
+				[0.0, 0.0],
+				[100.0, 0.0],
+				[100.0, 99.0],
+				[52.0, 99.0],
+				[50.0, 101.0],
+				[48.0, 98.0],
+				[51.0, 98.0],
+				[49.0, 100.0],
+				[0.0, 99.0],
+				[0.0, 0.0],
+			],
+			holes: vec![],
+		});
+		let kept = snap_polygon_integer(&pinched_peak, &mut counts).unwrap();
+		assert!(kept.area() > 9000.0, "pinched shell vanished: area={}", kept.area());
+		assert!(is_valid(&kept).unwrap());
 	}
 
 	#[test]

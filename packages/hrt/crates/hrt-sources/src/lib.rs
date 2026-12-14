@@ -7,8 +7,10 @@
 //! whole input as Planetiler numbers them, with geometry converted to Web Mercator world coordinates the way
 //! Planetiler's `SimpleFeature` converts its longitude and latitude.
 
+pub mod canopy;
 pub mod geopackage;
 pub mod geotiff;
+pub mod http_cache;
 pub mod java_text;
 pub mod nature;
 pub mod overture;

@@ -3,10 +3,12 @@
 
 // Ported from the basemaps fork's layers/Trees.java (BSD-3-Clause, Protomaps).
 
-//! The `trees` layer at zoom 15: for each OpenStreetMap tree, each tree placed every 7 meters along a tree row, and
-//! each canopy-raster treetop (`pm:treetops` GeoParquet), a point a renderer places a model at, plus a trunk octagon
-//! and a crown octagon for extrusion styles.
+//! The `trees` layer at zooms 13–15: OpenStreetMap `natural=tree` / `tree_row` points (plus trunk and crown octagons
+//! at z15 for non-WebGL2 extrusion fallback), point-only Meta/WRI 1 m canopy-height treetops (`pm:treetops` GeoParquet)
+//! emitted as a thinned dominant-canopy tier at z14 (`<= 2,000`/tile) and full tier at z15 (`<= 5,000`/tile), and
+//! exact `kind = "chm_coverage"` mask polygons at z13–z15 so clients suppress procedural scatter inside CHM footprints.
 
+use std::collections::HashMap;
 use std::f64::consts::PI;
 
 use hrt_e::Value;
@@ -19,13 +21,18 @@ use crate::{Collector, CollectorConfig, Emitted, Input, TileFeature};
 
 pub const LAYER_NAME: &str = "trees";
 
-/// Internal marker stripped during [`post_process`] so canopy-raster treetops yield to nearby OpenStreetMap trees
+/// Internal marker stripped during [`post_process_tile`] so canopy-raster treetops yield to nearby OpenStreetMap trees
 /// without affecting OpenStreetMap-only builds.
 const CANOPY_MARKER: &str = "_canopy";
 /// Minimum height in meters for a canopy-raster treetop.
 const MIN_CANOPY_HEIGHT_METERS: f64 = 2.0;
-/// Tile units (~3 m at zoom 15 at mid-latitudes) within which an OpenStreetMap tree suppresses a canopy treetop.
-const OSM_DEDUP_RADIUS_TILE_UNITS: i64 = 13;
+/// Ground distance in meters within which an OpenStreetMap tree suppresses a canopy-raster treetop.
+const OSM_DEDUP_RADIUS_METERS: f64 = 3.0;
+/// Maximum total tree points kept per tile at zoom 14 (dominant canopy tier).
+pub const MAX_Z14_TREES_PER_TILE: usize = 2_000;
+/// Maximum total tree points kept per tile at zoom 15 (keeping all OpenStreetMap trees first).
+pub const MAX_Z15_TREES_PER_TILE: usize = 5_000;
+const TILE_EXTENT: f64 = 4096.0;
 
 /// The height of a tree without a `height` tag: a typical Japanese street tree.
 const DEFAULT_HEIGHT_METERS: f64 = 8.0;
@@ -118,11 +125,17 @@ fn emit_tree(
 		.set_attr("height", round(height))
 		.set_attr("crown_base", round(crown_base))
 		.set_attr("crown_diameter", round(crown_radius * 2.0))
-		.set_attr("leaf_type", leaf_type)
-		.set_zoom_range(15, 15);
+		.set_attr("leaf_type", leaf_type);
 	if canopy {
-		point.set_attr(CANOPY_MARKER, true);
+		// Canopy-raster treetops emit point-only MVT features at z14 (dominant tier) and z15 (full tier),
+		// skipping extruded octagons to avoid 5–7x tile bloat and CPU earcut.
+		point
+			.set_attr("source", "chm")
+			.set_attr(CANOPY_MARKER, true)
+			.set_zoom_range(14, 15);
+		return;
 	}
+	point.set_zoom_range(15, 15);
 
 	let trunk = collector.geometry(layer, octagon(center, TRUNK_RADIUS_METERS * meters_to_world));
 	trunk
@@ -131,9 +144,6 @@ fn emit_tree(
 		.set_attr("min_height", 0)
 		.set_zoom_range(15, 15)
 		.set_min_pixel_size(0.0);
-	if canopy {
-		trunk.set_attr(CANOPY_MARKER, true);
-	}
 
 	let crown_poly = collector.geometry(layer, octagon(center, crown_radius * meters_to_world));
 	crown_poly
@@ -143,9 +153,6 @@ fn emit_tree(
 		.set_attr("leaf_type", leaf_type)
 		.set_zoom_range(15, 15)
 		.set_min_pixel_size(0.0);
-	if canopy {
-		crown_poly.set_attr(CANOPY_MARKER, true);
-	}
 }
 
 /// Returns true when OSM tags place a tree indoors, underground, covered, or below ground level.
@@ -193,7 +200,7 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 }
 
 /// Canopy-raster treetop ingestion (`pm:treetops` GeoParquet): reads `geometry` (Point), `height` (meters), optional
-/// `crown_diameter` (or `diameter_crown`, defaulting to `clamp(height * 0.6, 3.0, 12.0)`), and optional `leaf_type`.
+/// `crown_diameter` (or `diameter_crown`, defaulting to `clamp(height * 0.55, 3.0, 18.0)`), and optional `leaf_type`.
 pub fn process_treetop(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
 	if !input.is_point() {
 		return;
@@ -203,7 +210,7 @@ pub fn process_treetop(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted
 	else {
 		return;
 	};
-	let default_crown = (height * 0.6).clamp(3.0, 12.0);
+	let default_crown = (height * 0.55).clamp(3.0, 18.0);
 	let crown = positive(
 		parse_double_or_null(input.tag("crown_diameter").or_else(|| input.tag("diameter_crown"))),
 		default_crown,
@@ -222,6 +229,23 @@ pub fn process_treetop(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted
 		leaf_type,
 		true,
 	);
+	features.extend(collector.finish());
+}
+
+/// Emits exact clipped CHM coverage mask polygons (`kind = "chm_coverage"`) across zooms 13–15 so the client
+/// suppresses procedural forest scatter inside CHM-covered footprints (including 0-tree clearings like meadows).
+pub fn process_chm_coverage(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
+	if !input.can_be_polygon() {
+		return;
+	}
+	let mut collector = Collector::new(input, config);
+	collector
+		.polygon(layer)
+		.set_attr("kind", "chm_coverage")
+		.set_attr("source", "chm")
+		.set_zoom_range(13, 15)
+		.set_min_pixel_size_at_all_zooms(0.0)
+		.set_buffer_pixels(0.0);
 	features.extend(collector.finish());
 }
 
@@ -269,47 +293,128 @@ fn is_canopy_feature(feature: &TileFeature) -> bool {
 	feature.attributes.iter().any(|(key, _)| key == CANOPY_MARKER)
 }
 
-/// Drops canopy-raster treetops that overlap an OpenStreetMap tree within ~3 m at zoom 15, and strips the internal
-/// `_canopy` marker. Returns `features` untouched when no canopy-raster features are present.
-pub fn post_process(zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
-	if zoom != 15 || !features.iter().any(is_canopy_feature) {
+fn is_kind(feature: &TileFeature, expected: &str) -> bool {
+	feature
+		.attributes
+		.iter()
+		.any(|(key, val)| key == "kind" && matches!(val, Value::String(s) if s == expected))
+}
+
+fn numeric_attr(feature: &TileFeature, name: &str) -> f64 {
+	feature
+		.attributes
+		.iter()
+		.find_map(|(key, val)| {
+			if key != name {
+				return None;
+			}
+			match val {
+				Value::Double(v) => Some(*v),
+				Value::Float(v) => Some(f64::from(*v)),
+				Value::Int(v) => Some(*v as f64),
+				_ => None,
+			}
+		})
+		.unwrap_or(0.0)
+}
+
+fn canopy_prominence(feature: &TileFeature) -> f64 {
+	numeric_attr(feature, "height") + numeric_attr(feature, "crown_diameter") * 0.5
+}
+
+/// Converts a ground distance in meters into 4096-extent tile units for tile `(zoom, tile_y)`.
+fn dedup_radius_tile_units(zoom: u8, tile_y: u32, meters: f64) -> i64 {
+	let world_y = (f64::from(tile_y) + 0.5) / f64::from(1u32 << zoom);
+	let cos_lat = latitude(world_y).cos().max(0.05);
+	let tile_meters = (EQUATOR_METERS * cos_lat) / f64::from(1u32 << zoom);
+	((meters / tile_meters) * TILE_EXTENT).ceil().max(1.0) as i64
+}
+
+/// Deduplicates canopy-raster treetops within latitude-adjusted [`OSM_DEDUP_RADIUS_METERS`] (~3 m) of OpenStreetMap
+/// trees using a spatial grid index, enforces the per-tile CHM feature cap (`2,000` at z14, `5,000` at z15, keeping
+/// all OSM trees first and tallest/widest canopy crowns next), and strips the internal `_canopy` marker while
+/// preserving `source = "chm"`.
+pub fn post_process_tile(zoom: u8, tile_y: u32, features: Vec<TileFeature>) -> Vec<TileFeature> {
+	if !matches!(zoom, 14 | 15) || !features.iter().any(is_canopy_feature) {
 		return features;
 	}
-	let osm_centers: Vec<(i64, i64)> = features
-		.iter()
-		.filter(|feature| {
-			!is_canopy_feature(feature)
-				&& feature
-					.attributes
-					.iter()
-					.any(|(key, val)| key == "kind" && *val == Value::String("tree".into()))
-		})
-		.filter_map(|feature| geometry_center(&feature.geometry))
-		.collect();
 
-	let radius_sq = OSM_DEDUP_RADIUS_TILE_UNITS * OSM_DEDUP_RADIUS_TILE_UNITS;
-	features
+	let radius_units = dedup_radius_tile_units(zoom, tile_y, OSM_DEDUP_RADIUS_METERS);
+	let radius_sq = radius_units * radius_units;
+	let cell = radius_units.max(1);
+
+	let mut osm_grid: HashMap<(i64, i64), Vec<(i64, i64)>> = HashMap::new();
+	let mut osm_tree_points = 0usize;
+	let mut preserved = Vec::with_capacity(features.len());
+	let mut canopy_candidates = Vec::new();
+
+	for feature in features {
+		if is_canopy_feature(&feature) {
+			canopy_candidates.push(feature);
+			continue;
+		}
+		if is_kind(&feature, "tree") {
+			osm_tree_points += 1;
+			if let Some((ox, oy)) = geometry_center(&feature.geometry) {
+				osm_grid
+					.entry((ox.div_euclid(cell), oy.div_euclid(cell)))
+					.or_default()
+					.push((ox, oy));
+			}
+		}
+		preserved.push(feature);
+	}
+
+	let mut kept_canopy: Vec<TileFeature> = canopy_candidates
 		.into_iter()
 		.filter_map(|mut feature| {
-			if !is_canopy_feature(&feature) {
-				return Some(feature);
-			}
-			if !osm_centers.is_empty() {
+			if !osm_grid.is_empty() {
 				if let Some((cx, cy)) = geometry_center(&feature.geometry) {
-					let overlaps_osm = osm_centers.iter().any(|&(ox, oy)| {
-						let dx = cx - ox;
-						let dy = cy - oy;
-						dx * dx + dy * dy <= radius_sq
-					});
-					if overlaps_osm {
-						return None;
+					let gx = cx.div_euclid(cell);
+					let gy = cy.div_euclid(cell);
+					for dy in -1..=1 {
+						for dx in -1..=1 {
+							if let Some(bucket) = osm_grid.get(&(gx + dx, gy + dy)) {
+								for &(ox, oy) in bucket {
+									let ddx = cx - ox;
+									let ddy = cy - oy;
+									if ddx * ddx + ddy * ddy <= radius_sq {
+										return None;
+									}
+								}
+							}
+						}
 					}
 				}
 			}
 			feature.attributes.retain(|(key, _)| key != CANOPY_MARKER);
 			Some(feature)
 		})
-		.collect()
+		.collect();
+
+	let tile_cap = match zoom {
+		14 => MAX_Z14_TREES_PER_TILE,
+		15 => MAX_Z15_TREES_PER_TILE,
+		_ => usize::MAX,
+	};
+	let canopy_cap = tile_cap.saturating_sub(osm_tree_points);
+	if kept_canopy.len() > canopy_cap {
+		kept_canopy.sort_unstable_by(|a, b| {
+			canopy_prominence(b)
+				.total_cmp(&canopy_prominence(a))
+				.then_with(|| a.id.cmp(&b.id))
+		});
+		kept_canopy.truncate(canopy_cap);
+	}
+
+	preserved.extend(kept_canopy);
+	preserved
+}
+
+/// Fallback layer post-processor when tile row `y` is unavailable (defaults to mid-latitude row).
+pub fn post_process(zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
+	let default_y = 1u32 << zoom.saturating_sub(1);
+	post_process_tile(zoom, default_y, features)
 }
 
 #[cfg(test)]
@@ -335,7 +440,7 @@ mod tests {
 	}
 
 	#[test]
-	fn canopy_treetop_emits_point_trunk_and_crown_and_deduplicates_against_osm() {
+	fn canopy_treetop_emits_point_only_at_z14_z15_and_deduplicates_with_caps() {
 		let nodes = hrt_osm::NodeStore::default();
 		let tags = hrt_osm::Tags(vec![("height".into(), "18.0".into())]);
 		let source = hrt_osm::SourceFeature::fixed(
@@ -348,14 +453,25 @@ mod tests {
 		);
 		let mut out = Vec::new();
 		process_treetop(&Input::new(&source), 0, &mut out, CollectorConfig::new(15));
-		assert_eq!(out.len(), 3);
+		// Point-only MVT output (no trunk/crown octagons).
+		assert_eq!(out.len(), 1);
+		assert_eq!(out[0].feature.min_zoom, 14);
+		assert_eq!(out[0].feature.max_zoom, 15);
+		assert_eq!(
+			out[0]
+				.attributes_at(15)
+				.iter()
+				.find(|(k, _)| k == "source")
+				.map(|(_, v)| v),
+			Some(&Value::String("chm".into()))
+		);
 		assert_eq!(
 			out[0]
 				.attributes_at(15)
 				.iter()
 				.find(|(k, _)| k == "crown_diameter")
 				.map(|(_, v)| v),
-			Some(&Value::Double(10.8))
+			Some(&Value::Double(9.9))
 		);
 
 		let point_geom = |x: i32, y: i32| VectorGeometry {
@@ -378,6 +494,7 @@ mod tests {
 				geometry: point_geom(1005, 1005),
 				attributes: vec![
 					("kind".into(), Value::String("tree".into())),
+					("source".into(), Value::String("chm".into())),
 					(CANOPY_MARKER.into(), Value::Bool(true)),
 				],
 			},
@@ -386,15 +503,59 @@ mod tests {
 				geometry: point_geom(1500, 1500),
 				attributes: vec![
 					("kind".into(), Value::String("tree".into())),
+					("source".into(), Value::String("chm".into())),
 					(CANOPY_MARKER.into(), Value::Bool(true)),
 				],
 			},
 		];
-		let deduped = post_process(15, features);
+		// Prospect Park row y = 12326 at z15 (~40.66 N).
+		let deduped = post_process_tile(15, 12_326, features);
 		assert_eq!(deduped.len(), 2);
 		assert_eq!(deduped[0].id, 1);
 		assert_eq!(deduped[1].id, 3);
 		assert!(deduped[1].attributes.iter().all(|(k, _)| k != CANOPY_MARKER));
+		assert!(deduped[1]
+			.attributes
+			.iter()
+			.any(|(k, v)| k == "source" && *v == Value::String("chm".into())));
+	}
+
+	#[test]
+	fn z14_post_process_caps_chm_trees_keeping_tallest_prominence_first() {
+		let point_geom = |x: i32, y: i32| VectorGeometry {
+			commands: vec![
+				(1 << 3) | 1,
+				hrt_render::commands::zig_zag(x),
+				hrt_render::commands::zig_zag(y),
+			],
+			geom_type: GeometryType::Point,
+			scale: 0,
+		};
+		let mut features = Vec::with_capacity(MAX_Z14_TREES_PER_TILE + 100);
+		for i in 0..(MAX_Z14_TREES_PER_TILE + 100) {
+			features.push(TileFeature {
+				id: i as i64 + 1,
+				geometry: point_geom((i % 4000) as i32, (i / 4000) as i32),
+				attributes: vec![
+					("kind".into(), Value::String("tree".into())),
+					("source".into(), Value::String("chm".into())),
+					("height".into(), Value::Double(5.0 + (i % 30) as f64)),
+					("crown_diameter".into(), Value::Double(6.0)),
+					(CANOPY_MARKER.into(), Value::Bool(true)),
+				],
+			});
+		}
+		let capped = post_process_tile(14, 6163, features);
+		assert_eq!(capped.len(), MAX_Z14_TREES_PER_TILE);
+		// Tallest trees (height 34) survive while shortest trees (height 5) are pruned first.
+		let min_kept = capped
+			.iter()
+			.map(|f| numeric_attr(f, "height"))
+			.fold(f64::INFINITY, f64::min);
+		assert!(
+			min_kept >= 6.0,
+			"expected shortest trees to be pruned, min_kept={min_kept}"
+		);
 	}
 
 	#[test]

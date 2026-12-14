@@ -439,6 +439,7 @@ fn source_stage(name: &str) -> &'static str {
 		"landcover" => "source: Daylight land cover",
 		"worldcover" => "source: ESA WorldCover",
 		"treetops" => "source: canopy treetops",
+		"chm_coverage" => "source: canopy coverage",
 		"overture_buildings" => "source: Overture buildings",
 		"commercial_areas" => "source: commercial areas",
 		"overture_divisions" => "source: Overture divisions",

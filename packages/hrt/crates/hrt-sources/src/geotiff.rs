@@ -69,6 +69,67 @@ pub struct GeoTiffHeader {
 	layout: Layout,
 }
 
+impl GeoTiffHeader {
+	/// Returns the raster's full WGS84 extent `[west, south, east, north]`.
+	pub fn wgs84_bounds(&self) -> [f64; 4] {
+		let max_x = self.origin_x + f64::from(self.width) * self.scale_x;
+		let min_y = self.origin_y - f64::from(self.height) * self.scale_y;
+		match self.crs {
+			Crs::Epsg4326 => [self.origin_x, min_y, max_x, self.origin_y],
+			Crs::Epsg3857 => {
+				let (west, south) = epsg3857_to_lon_lat(self.origin_x, min_y);
+				let (east, north) = epsg3857_to_lon_lat(max_x, self.origin_y);
+				[west, south, east, north]
+			}
+		}
+	}
+
+	/// Maps an optional WGS84 `[west, south, east, north]` bounding box to clamped `[x0, y0, x1, y1)` pixel coordinates.
+	pub fn bounds_to_pixel_rect(&self, bounds: Option<[f64; 4]>) -> (u32, u32, u32, u32) {
+		match bounds {
+			None => (0, 0, self.width, self.height),
+			Some([west, south, east, north]) => {
+				let (min_mx, min_my, max_mx, max_my) = match self.crs {
+					Crs::Epsg4326 => (west, south, east, north),
+					Crs::Epsg3857 => {
+						let (x_w, y_s) = lon_lat_to_3857(west, south);
+						let (x_e, y_n) = lon_lat_to_3857(east, north);
+						(x_w, y_s, x_e, y_n)
+					}
+				};
+				let px0 = ((min_mx - self.origin_x) / self.scale_x + 1e-9).floor() as i64;
+				let px1 = ((max_mx - self.origin_x) / self.scale_x - 1e-9).ceil() as i64;
+				let py0 = ((self.origin_y - max_my) / self.scale_y + 1e-9).floor() as i64;
+				let py1 = ((self.origin_y - min_my) / self.scale_y - 1e-9).ceil() as i64;
+				let x0 = px0.clamp(0, i64::from(self.width)) as u32;
+				let x1 = px1.clamp(0, i64::from(self.width)) as u32;
+				let y0 = py0.clamp(0, i64::from(self.height)) as u32;
+				let y1 = py1.clamp(0, i64::from(self.height)) as u32;
+				(x0, y0, x1, y1)
+			}
+		}
+	}
+
+	/// Approximate ground pixel spacing in meters at the center of pixel rectangle `(x0, y0, x1, y1)`.
+	pub fn meters_per_pixel_at_rect(&self, x0: u32, y0: u32, x1: u32, y1: u32) -> f64 {
+		let cx = (f64::from(x0) + f64::from(x1)) * 0.5;
+		let cy = (f64::from(y0) + f64::from(y1)) * 0.5;
+		let my = self.origin_y - cy * self.scale_y;
+		let center_lat = match self.crs {
+			Crs::Epsg4326 => my,
+			Crs::Epsg3857 => {
+				let mx = self.origin_x + cx * self.scale_x;
+				epsg3857_to_lon_lat(mx, my).1
+			}
+		};
+		let cos_lat = center_lat.to_radians().cos().max(0.01);
+		match self.crs {
+			Crs::Epsg3857 => self.scale_x * cos_lat,
+			Crs::Epsg4326 => self.scale_x * 111_320.0 * cos_lat,
+		}
+	}
+}
+
 /// A decoded rectangular window of uint8 pixels with its georeferencing.
 #[derive(Clone, Debug)]
 pub struct RasterWindow {
@@ -418,7 +479,8 @@ pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader>
 	let origin_x = tie[3] - tie[0] * scale_x;
 	let origin_y = tie[4] + tie[1] * scale_y;
 
-	let mut crs = Crs::Epsg4326;
+	let mut projected_epsg: Option<u64> = None;
+	let mut geographic_epsg: Option<u64> = None;
 	if let Some(gk_entry) = find(34735) {
 		let keys = gk_entry.read_u64s(reader, &e)?;
 		if keys.len() >= 4 {
@@ -431,12 +493,46 @@ pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader>
 				let key_id = keys[base];
 				let tiff_loc = keys[base + 1];
 				let value = keys[base + 3];
-				if key_id == 3072 && tiff_loc == 0 && value == 3857 {
-					crs = Crs::Epsg3857;
+				if tiff_loc != 0 {
+					continue;
+				}
+				match key_id {
+					3072 => projected_epsg = Some(value),
+					2048 => geographic_epsg = Some(value),
+					_ => {}
 				}
 			}
 		}
 	}
+	let crs = match (projected_epsg, geographic_epsg) {
+		(Some(3857), _) => Crs::Epsg3857,
+		(Some(other), _) => {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("unsupported GeoTIFF ProjectedCSTypeGeoKey EPSG:{other}; expected 3857 or geographic 4326"),
+			));
+		}
+		(None, Some(4326)) => Crs::Epsg4326,
+		(None, Some(other)) => {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("unsupported GeoTIFF GeographicTypeGeoKey EPSG:{other}; expected 4326"),
+			));
+		}
+		(None, None) => {
+			// Allow minimal GeoTIFFs without a GeoKeyDirectoryTag only when origin and scale fit WGS84 degrees.
+			if origin_x.abs() <= 360.0 && origin_y.abs() <= 90.0 && scale_x <= 10.0 && scale_y <= 10.0 {
+				Crs::Epsg4326
+			} else {
+				return Err(io::Error::new(
+					io::ErrorKind::InvalidData,
+					format!(
+						"GeoTIFF lacks GeoKeyDirectoryTag CRS and geotransform origin ({origin_x}, {origin_y}) is outside WGS84 degrees"
+					),
+				));
+			}
+		}
+	};
 
 	Ok(GeoTiffHeader {
 		width,
@@ -483,32 +579,19 @@ fn decode_block(raw: &[u8], compression: u16, predictor: u16, row_width: usize, 
 	Ok(pixels)
 }
 
-/// Reads the pixel window intersecting `bounds` (`[west, south, east, north]` WGS84 degrees), or the full raster when
-/// `bounds` is `None`.
-pub fn read_window_from_reader<R: Read + Seek>(reader: &mut R, bounds: Option<[f64; 4]>) -> io::Result<RasterWindow> {
-	let header = parse_header(reader)?;
-	let (x0, y0, x1, y1) = match bounds {
-		None => (0, 0, header.width, header.height),
-		Some([west, south, east, north]) => {
-			let (min_mx, min_my, max_mx, max_my) = match header.crs {
-				Crs::Epsg4326 => (west, south, east, north),
-				Crs::Epsg3857 => {
-					let (x_w, y_s) = lon_lat_to_3857(west, south);
-					let (x_e, y_n) = lon_lat_to_3857(east, north);
-					(x_w, y_s, x_e, y_n)
-				}
-			};
-			let px0 = ((min_mx - header.origin_x) / header.scale_x + 1e-9).floor() as i64;
-			let px1 = ((max_mx - header.origin_x) / header.scale_x - 1e-9).ceil() as i64;
-			let py0 = ((header.origin_y - max_my) / header.scale_y + 1e-9).floor() as i64;
-			let py1 = ((header.origin_y - min_my) / header.scale_y - 1e-9).ceil() as i64;
-			let x0 = px0.clamp(0, i64::from(header.width)) as u32;
-			let x1 = px1.clamp(0, i64::from(header.width)) as u32;
-			let y0 = py0.clamp(0, i64::from(header.height)) as u32;
-			let y1 = py1.clamp(0, i64::from(header.height)) as u32;
-			(x0, y0, x1, y1)
-		}
-	};
+/// Reads an explicit `[x0, y0, x1, y1)` pixel rectangle from a GeoTIFF using a pre-parsed header.
+pub fn read_pixel_rect_from_reader<R: Read + Seek>(
+	reader: &mut R,
+	header: &GeoTiffHeader,
+	x0: u32,
+	y0: u32,
+	x1: u32,
+	y1: u32,
+) -> io::Result<RasterWindow> {
+	let x0 = x0.min(header.width);
+	let x1 = x1.min(header.width);
+	let y0 = y0.min(header.height);
+	let y1 = y1.min(header.height);
 
 	if x0 >= x1 || y0 >= y1 {
 		return Ok(RasterWindow {
@@ -620,6 +703,47 @@ pub fn read_window_from_reader<R: Read + Seek>(reader: &mut R, bounds: Option<[f
 	})
 }
 
+/// Reads the pixel window intersecting `bounds` (`[west, south, east, north]` WGS84 degrees), or the full raster when
+/// `bounds` is `None`.
+pub fn read_window_from_reader<R: Read + Seek>(reader: &mut R, bounds: Option<[f64; 4]>) -> io::Result<RasterWindow> {
+	let header = parse_header(reader)?;
+	let (x0, y0, x1, y1) = header.bounds_to_pixel_rect(bounds);
+	read_pixel_rect_from_reader(reader, &header, x0, y0, x1, y1)
+}
+
+/// Streams horizontal strip bands intersecting `bounds`, padding each read by `halo_rows` above and below so
+/// neighborhood filters and non-maximum suppression stay exact across band borders while bounding peak RAM.
+///
+/// The callback receives `(window, core_y0, core_y1)` where `core_y0..core_y1` are global row indices owned by this
+/// band (so `window.y0 <= core_y0` and `core_y1 <= window.y0 + window.height as u32`).
+pub fn for_each_strip_band<R: Read + Seek, F>(
+	reader: &mut R,
+	bounds: Option<[f64; 4]>,
+	band_rows: u32,
+	halo_rows: u32,
+	mut visit: F,
+) -> io::Result<GeoTiffHeader>
+where
+	F: FnMut(RasterWindow, u32, u32) -> io::Result<()>,
+{
+	let header = parse_header(reader)?;
+	let (x0, y0, x1, y1) = header.bounds_to_pixel_rect(bounds);
+	if x0 >= x1 || y0 >= y1 {
+		return Ok(header);
+	}
+	let step = band_rows.max(1);
+	let mut core_y0 = y0;
+	while core_y0 < y1 {
+		let core_y1 = core_y0.saturating_add(step).min(y1);
+		let read_y0 = core_y0.saturating_sub(halo_rows);
+		let read_y1 = core_y1.saturating_add(halo_rows).min(header.height);
+		let window = read_pixel_rect_from_reader(reader, &header, x0, read_y0, x1, read_y1)?;
+		visit(window, core_y0, core_y1)?;
+		core_y0 = core_y1;
+	}
+	Ok(header)
+}
+
 /// Reads the pixel window intersecting `bounds` from a local GeoTIFF file.
 pub fn read_window(path: &Path, bounds: Option<[f64; 4]>) -> io::Result<RasterWindow> {
 	let mut file = File::open(path)?;
@@ -713,5 +837,81 @@ mod tests {
 		let (lon, lat) = epsg3857_to_lon_lat(mx, my);
 		assert!((lon - -73.968).abs() < 1e-9);
 		assert!((lat - 40.663).abs() < 1e-9);
+	}
+
+	#[test]
+	fn strip_band_streaming_supplies_halo_rows_around_core_slices() {
+		let mut pixels = Vec::new();
+		for y in 0..10u8 {
+			for x in 0..6u8 {
+				pixels.push(y * 10 + x);
+			}
+		}
+		let tiff = build_synthetic_striped_geotiff(6, 10, &pixels);
+		let mut cursor = Cursor::new(tiff);
+		let mut bands = Vec::new();
+		for_each_strip_band(&mut cursor, None, 4, 2, |win, core_y0, core_y1| {
+			bands.push((
+				win.y0,
+				win.height,
+				core_y0,
+				core_y1,
+				win.get(0, (core_y0 - win.y0) as usize),
+			));
+			Ok(())
+		})
+		.unwrap();
+		assert_eq!(bands, vec![(0, 6, 0, 4, 0), (2, 8, 4, 8, 40), (6, 4, 8, 10, 80)]);
+	}
+
+	#[test]
+	fn parse_header_rejects_unrecognized_projected_crs() {
+		let pixels = vec![0u8; 4];
+		let mut out = Vec::new();
+		out.extend_from_slice(b"II");
+		out.extend_from_slice(&42u16.to_le_bytes());
+		out.extend_from_slice(&8u32.to_le_bytes());
+		let num_entries: u16 = 11;
+		let data_start = 8 + 2 + u32::from(num_entries) * 12 + 4;
+		let scale_offset = data_start;
+		let tie_offset = scale_offset + 24;
+		let gk_offset = tie_offset + 48;
+		let strip_offset = gk_offset + 16;
+
+		out.extend_from_slice(&num_entries.to_le_bytes());
+		let mut write_entry = |tag: u16, ty: u16, count: u32, val: u32| {
+			out.extend_from_slice(&tag.to_le_bytes());
+			out.extend_from_slice(&ty.to_le_bytes());
+			out.extend_from_slice(&count.to_le_bytes());
+			out.extend_from_slice(&val.to_le_bytes());
+		};
+		write_entry(256, 4, 1, 2);
+		write_entry(257, 4, 1, 2);
+		write_entry(258, 3, 1, 8);
+		write_entry(259, 3, 1, 1);
+		write_entry(273, 4, 1, strip_offset);
+		write_entry(278, 4, 1, 2);
+		write_entry(279, 4, 1, 4);
+		write_entry(33550, 12, 3, scale_offset);
+		write_entry(33922, 12, 6, tie_offset);
+		write_entry(34735, 3, 8, gk_offset);
+		write_entry(339, 3, 1, 1);
+		out.extend_from_slice(&0u32.to_le_bytes());
+
+		for v in [1.0f64, 1.0, 0.0] {
+			out.extend_from_slice(&v.to_le_bytes());
+		}
+		for v in [0.0f64, 0.0, 0.0, 500_000.0, 4_500_000.0, 0.0] {
+			out.extend_from_slice(&v.to_le_bytes());
+		}
+		// GeoKeyDirectory: version 1, rev 1.0, 1 key: ProjectedCSTypeGeoKey (3072) = EPSG:32618 (UTM 18N).
+		for v in [1u16, 1, 0, 1, 3072, 0, 1, 32618] {
+			out.extend_from_slice(&v.to_le_bytes());
+		}
+		out.extend_from_slice(&pixels);
+
+		let mut cursor = Cursor::new(out);
+		let err = parse_header(&mut cursor).unwrap_err();
+		assert!(err.to_string().contains("32618"), "unexpected error: {err}");
 	}
 }

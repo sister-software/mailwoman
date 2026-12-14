@@ -141,6 +141,7 @@ export function scatterForestTreesForTile(params: {
 	readonly waterPolygons: readonly IndexedPolygon[]
 	readonly buildingPolygons?: readonly IndexedPolygon[]
 	readonly pavedPolygons?: readonly IndexedPolygon[]
+	readonly chmCoveragePolygons?: readonly IndexedPolygon[]
 	readonly roadMask: RoadCarriagewayMask
 	readonly existingTrees: ReadonlyArray<readonly [number, number]>
 }): ScatteredForestTree[] {
@@ -152,6 +153,7 @@ export function scatterForestTreesForTile(params: {
 		waterPolygons,
 		buildingPolygons = [],
 		pavedPolygons = [],
+		chmCoveragePolygons = [],
 		roadMask,
 		existingTrees,
 	} = params
@@ -167,6 +169,7 @@ export function scatterForestTreesForTile(params: {
 	const waterGrid = buildTilePolygonGrid(waterPolygons, bounds, FOREST_WATER_CLEARANCE_METERS)
 	const buildingGrid = buildTilePolygonGrid(buildingPolygons, bounds, FOREST_BUILDING_CLEARANCE_METERS)
 	const pavedGrid = buildTilePolygonGrid(pavedPolygons, bounds, FOREST_PAVED_CLEARANCE_METERS)
+	const chmCoverageGrid = buildTilePolygonGrid(chmCoveragePolygons, bounds)
 	const tileRoadMask = filterRoadMaskForBounds(roadMask, bounds, FOREST_ROAD_CLEARANCE_METERS)
 
 	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt((south + north) * 0.5)
@@ -201,6 +204,7 @@ export function scatterForestTreesForTile(params: {
 		waterGrid,
 		buildingGrid,
 		pavedGrid,
+		chmCoverageGrid,
 		tileRoadMask,
 		existingTrees,
 	})
@@ -222,6 +226,7 @@ function sampleScatteredCells(input: {
 	readonly waterGrid: TilePolygonGrid
 	readonly buildingGrid: TilePolygonGrid
 	readonly pavedGrid: TilePolygonGrid
+	readonly chmCoverageGrid: TilePolygonGrid
 	readonly tileRoadMask: RoadCarriagewayMask
 	readonly existingTrees: ReadonlyArray<readonly [number, number]>
 }): ScatteredForestTree[] {
@@ -241,6 +246,8 @@ function sampleScatteredCells(input: {
 		const lat = input.south + (gy + jy) * input.stepLat
 
 		if (!queryTilePolygonGrid(input.forestGrid, lon, lat)) continue
+
+		if (input.chmCoverageGrid.count > 0 && queryTilePolygonGrid(input.chmCoverageGrid, lon, lat)) continue
 
 		if (queryTilePolygonGrid(input.waterGrid, lon, lat, FOREST_WATER_CLEARANCE_METERS)) continue
 

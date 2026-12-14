@@ -1,0 +1,692 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+//! Meta/WRI 1 m Global Canopy Height Model (CHM) treetop detection, streaming strip-band extraction, height-adaptive
+//! non-maximum suppression, Bing z9 quadkey resolution, and GeoParquet export (`treetops.parquet` +
+//! `chm_coverage.parquet`).
+
+use std::collections::{BTreeSet, HashMap};
+use std::fs::File;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use arrow_array::builder::{BinaryBuilder, Float64Builder, StringBuilder};
+use arrow_array::{ArrayRef, RecordBatch, StructArray};
+use arrow_schema::{DataType, Field, Fields, Schema};
+use parquet::arrow::ArrowWriter;
+use parquet::basic::Compression;
+use parquet::file::properties::WriterProperties;
+
+use crate::geotiff::{for_each_strip_band, parse_header, RasterWindow};
+use crate::http_cache::fetch_to_cache;
+use crate::wkb::{encode_wkb_point, encode_wkb_polygon};
+
+/// Public anonymous S3 root for the Meta/WRI 1 m Global Canopy Height Model (`CC BY 4.0`).
+pub const META_CHM_S3_BASE_URL: &str =
+	"https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float";
+
+/// Upper bound on height-adaptive NMS spacing in meters.
+pub const MAX_ADAPTIVE_SPACING_METERS: f64 = 12.0;
+/// Maximum canopy crown diameter in meters (accommodating mature coalescing forest giants).
+const MAX_CROWN_DIAMETER_METERS: f64 = 18.0;
+/// Maximum rows per Arrow `RecordBatch` when writing GeoParquet treetops.
+const PARQUET_BATCH_ROWS: usize = 65_536;
+/// Target peak working memory per streaming band (1 u8 raw + 1 f32 smoothed = 5 bytes/px).
+const MAX_BAND_WORKING_BYTES: usize = 160 << 20;
+const METERS_PER_DEGREE_LAT: f64 = 111_320.0;
+
+/// One detected individual tree crown peak from a canopy-height raster.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Treetop {
+	pub lon: f64,
+	pub lat: f64,
+	pub height: f64,
+	pub crown_diameter: f64,
+}
+
+/// Result of streaming treetop extraction from a single CHM GeoTIFF.
+#[derive(Clone, Debug)]
+pub struct ExtractedCanopy {
+	pub treetops: Vec<Treetop>,
+	pub covered: Option<[f64; 4]>,
+	pub width: u32,
+	pub height: u32,
+	pub meters_per_pixel: f64,
+}
+
+type GeoNmsGrid = HashMap<(i64, i64), Vec<(f64, f64, f64)>>;
+
+/// Exact WGS84 footprint of a processed CHM raster or clipped region, emitted into `chm_coverage.parquet` so the
+/// client suppresses procedural scatter inside covered areas (including 0-tree clearings).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChmCoverageFootprint {
+	pub quadkey: String,
+	/// `[west, south, east, north]` in WGS84 degrees.
+	pub bbox: [f64; 4],
+}
+
+/// Height-adaptive minimum separation in meters: preserves 4 m urban street-tree spacing while letting 25–40 m
+/// forest crowns separate naturally at 7.5–12 m.
+#[inline]
+pub fn adaptive_spacing_meters(height: f64, base_min_spacing_m: f64) -> f64 {
+	let floor = base_min_spacing_m.clamp(1.0, MAX_ADAPTIVE_SPACING_METERS);
+	(height * 0.30).clamp(floor, MAX_ADAPTIVE_SPACING_METERS)
+}
+
+/// Separable 5-tap Gaussian smoothing (`[1, 4, 6, 4, 1] / 16`, sigma ~ 1.0 px) in `f32` to break flat integer `u8`
+/// canopy plateaus and eliminate NW-corner peak bias.
+fn smooth_canopy_f32(window: &RasterWindow) -> Vec<f32> {
+	let w = window.width;
+	let h = window.height;
+	let len = w * h;
+	let mut horiz = vec![0.0f32; len];
+	let mut out = vec![0.0f32; len];
+
+	let sample = |x: usize, y: usize| -> f32 {
+		let v = window.get(x, y);
+		if v >= 150 {
+			0.0
+		} else {
+			f32::from(v)
+		}
+	};
+
+	for y in 0..h {
+		let row = y * w;
+		for x in 0..w {
+			let xm2 = x.saturating_sub(2);
+			let xm1 = x.saturating_sub(1);
+			let xp1 = (x + 1).min(w - 1);
+			let xp2 = (x + 2).min(w - 1);
+			let s = sample(xm2, y) + 4.0 * sample(xm1, y) + 6.0 * sample(x, y) + 4.0 * sample(xp1, y) + sample(xp2, y);
+			horiz[row + x] = s * (1.0 / 16.0);
+		}
+	}
+
+	for y in 0..h {
+		let ym2 = y.saturating_sub(2) * w;
+		let ym1 = y.saturating_sub(1) * w;
+		let y0 = y * w;
+		let yp1 = (y + 1).min(h - 1) * w;
+		let yp2 = (y + 2).min(h - 1) * w;
+		for x in 0..w {
+			let s = horiz[ym2 + x] + 4.0 * horiz[ym1 + x] + 6.0 * horiz[y0 + x] + 4.0 * horiz[yp1 + x] + horiz[yp2 + x];
+			out[y0 + x] = s * (1.0 / 16.0);
+		}
+	}
+	out
+}
+
+/// Detects local canopy maxima inside a raster window, optionally restricting emitted peaks to global row range
+/// `[core_y0, core_y1)` while using surrounding halo rows for smoothing, local-max tests, and NMS suppression.
+fn extract_treetops_in_core(
+	window: &RasterWindow,
+	min_height: u8,
+	min_spacing_m: f64,
+	core_y0: u32,
+	core_y1: u32,
+) -> Vec<Treetop> {
+	let w = window.width;
+	let h = window.height;
+	if w < 3 || h < 3 {
+		return Vec::new();
+	}
+	let m_per_px = window.meters_per_pixel().max(0.1);
+	let min_height = min_height.max(1);
+	let smoothed = smooth_canopy_f32(window);
+
+	// Step 1: collect all 3x3 smoothed local maxima over valid raw canopy pixels.
+	let mut candidates: Vec<(f32, u8, usize, usize)> = Vec::new();
+	for y in 1..h - 1 {
+		let row = y * w;
+		for x in 1..w - 1 {
+			let raw = window.get(x, y);
+			if raw < min_height || raw >= 150 {
+				continue;
+			}
+			let sv = smoothed[row + x];
+			let mut is_max = true;
+			'nbr: for dy in -1i32..=1 {
+				let nrow = ((y as i32 + dy) as usize) * w;
+				for dx in -1i32..=1 {
+					if dx == 0 && dy == 0 {
+						continue;
+					}
+					let nx = (x as i32 + dx) as usize;
+					let nsv = smoothed[nrow + nx];
+					if nsv > sv {
+						is_max = false;
+						break 'nbr;
+					}
+				}
+			}
+			if is_max {
+				candidates.push((sv, raw, x, y));
+			}
+		}
+	}
+
+	// Taller, more prominent crowns claim space first; deterministic tie-breaking by pixel position.
+	candidates.sort_unstable_by(|a, b| {
+		b.0.total_cmp(&a.0)
+			.then_with(|| b.1.cmp(&a.1))
+			.then_with(|| a.3.cmp(&b.3))
+			.then_with(|| a.2.cmp(&b.2))
+	});
+
+	// Step 2: height-adaptive greedy NMS using a uniform spatial grid sized to the max possible radius.
+	let max_spacing_m = adaptive_spacing_meters(150.0, min_spacing_m);
+	let cell_px = (max_spacing_m / m_per_px).ceil().max(1.0) as usize;
+	let grid_w = w.div_ceil(cell_px);
+	let grid_h = h.div_ceil(cell_px);
+	let mut grid: Vec<Vec<(usize, usize, f64)>> = vec![Vec::new(); grid_w * grid_h];
+
+	let max_crown_px = ((MAX_CROWN_DIAMETER_METERS * 0.5) / m_per_px).ceil() as usize;
+	let mut out = Vec::new();
+
+	for (_, height_u8, x, y) in candidates {
+		let gx = x / cell_px;
+		let gy = y / cell_px;
+		let ny0 = gy.saturating_sub(1);
+		let ny1 = (gy + 1).min(grid_h - 1);
+		let nx0 = gx.saturating_sub(1);
+		let nx1 = (gx + 1).min(grid_w - 1);
+		let mut too_close = false;
+		'check: for ny in ny0..=ny1 {
+			for nx in nx0..=nx1 {
+				for &(ox, oy, spacing_px_sq) in &grid[ny * grid_w + nx] {
+					let dx = x as f64 - ox as f64;
+					let dy = y as f64 - oy as f64;
+					if dx * dx + dy * dy < spacing_px_sq {
+						too_close = true;
+						break 'check;
+					}
+				}
+			}
+		}
+		if too_close {
+			continue;
+		}
+
+		let height = f64::from(height_u8);
+		let spacing_px = (adaptive_spacing_meters(height, min_spacing_m) / m_per_px).max(1.0);
+		grid[gy * grid_w + gx].push((x, y, spacing_px * spacing_px));
+
+		let global_y = window.y0 + y as u32;
+		if global_y < core_y0 || global_y >= core_y1 {
+			continue;
+		}
+
+		let half_threshold = (height * 0.5).max(2.0);
+		let mut radius_sum = 0.0;
+		const DIRS: [(i32, i32, f64); 8] = [
+			(1, 0, 1.0),
+			(-1, 0, 1.0),
+			(0, 1, 1.0),
+			(0, -1, 1.0),
+			(1, 1, std::f64::consts::SQRT_2),
+			(-1, 1, std::f64::consts::SQRT_2),
+			(1, -1, std::f64::consts::SQRT_2),
+			(-1, -1, std::f64::consts::SQRT_2),
+		];
+		for (dx, dy, step_scale) in DIRS {
+			let mut step = 1usize;
+			while step <= max_crown_px {
+				let nx = x as i32 + dx * step as i32;
+				let ny = y as i32 + dy * step as i32;
+				if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
+					break;
+				}
+				let nv = window.get(nx as usize, ny as usize);
+				if nv >= 150 || f64::from(nv) < half_threshold {
+					break;
+				}
+				step += 1;
+			}
+			radius_sum += (step as f64 * step_scale * m_per_px).min(MAX_CROWN_DIAMETER_METERS * 0.5);
+		}
+		let measured_diameter = (radius_sum / DIRS.len() as f64) * 2.0;
+		let allometric_diameter = (height * 0.55).clamp(3.0, MAX_CROWN_DIAMETER_METERS);
+		let crown_diameter = ((measured_diameter + allometric_diameter) * 0.5).clamp(3.0, MAX_CROWN_DIAMETER_METERS);
+
+		let (lon, lat) = window.pixel_center_lon_lat(x, y);
+		out.push(Treetop {
+			lon,
+			lat,
+			height,
+			crown_diameter: (crown_diameter * 10.0).round() / 10.0,
+		});
+	}
+	out
+}
+
+/// Detects individual tree crown peaks from a 1 m canopy-height window using 5x5 Gaussian plateau smoothing and
+/// height-adaptive NMS spacing (`clamp(height * 0.30, min_spacing_m, 12.0)`).
+pub fn extract_treetops(window: &RasterWindow, min_height: u8, min_spacing_m: f64) -> Vec<Treetop> {
+	let y0 = window.y0;
+	let y1 = y0.saturating_add(window.height as u32);
+	extract_treetops_in_core(window, min_height, min_spacing_m, y0, y1)
+}
+
+/// Deduplicates treetops across strip-band or quadkey borders using a uniform geographic spatial grid with
+/// height-adaptive NMS spacing, keeping taller peaks first.
+pub fn dedupe_treetops(mut treetops: Vec<Treetop>, min_spacing_m: f64) -> Vec<Treetop> {
+	if treetops.len() <= 1 {
+		return treetops;
+	}
+	treetops.sort_unstable_by(|a, b| {
+		b.height
+			.total_cmp(&a.height)
+			.then_with(|| b.crown_diameter.total_cmp(&a.crown_diameter))
+			.then_with(|| a.lat.total_cmp(&b.lat))
+			.then_with(|| a.lon.total_cmp(&b.lon))
+	});
+
+	let max_spacing_m = adaptive_spacing_meters(150.0, min_spacing_m);
+	let cell_deg_lat = max_spacing_m / METERS_PER_DEGREE_LAT;
+	// Use a conservative longitude cell size valid up to 80 deg latitude.
+	let mut grid: GeoNmsGrid = HashMap::new();
+	let mut kept = Vec::with_capacity(treetops.len());
+
+	for tree in treetops {
+		let cos_lat = tree.lat.to_radians().cos().max(0.05);
+		let m_per_deg_lon = METERS_PER_DEGREE_LAT * cos_lat;
+		let cell_deg_lon = max_spacing_m / m_per_deg_lon;
+		let gx = (tree.lon / cell_deg_lon).floor() as i64;
+		let gy = (tree.lat / cell_deg_lat).floor() as i64;
+
+		let mut too_close = false;
+		'search: for dy in -1..=1 {
+			for dx in -1..=1 {
+				if let Some(bucket) = grid.get(&(gx + dx, gy + dy)) {
+					for &(ox, oy, spacing_sq) in bucket {
+						let d_lon_m = (tree.lon - ox) * m_per_deg_lon;
+						let d_lat_m = (tree.lat - oy) * METERS_PER_DEGREE_LAT;
+						if d_lon_m * d_lon_m + d_lat_m * d_lat_m < spacing_sq {
+							too_close = true;
+							break 'search;
+						}
+					}
+				}
+			}
+		}
+		if too_close {
+			continue;
+		}
+		let spacing = adaptive_spacing_meters(tree.height, min_spacing_m);
+		grid.entry((gx, gy))
+			.or_default()
+			.push((tree.lon, tree.lat, spacing * spacing));
+		kept.push(tree);
+	}
+	kept
+}
+
+/// Streams a 1 m CHM GeoTIFF in memory-bounded horizontal strip bands (< 256 MB RAM even for 65,536x65,536 Meta
+/// quadkeys), returning deduplicated treetops plus the raster's clipped WGS84 footprint.
+pub fn extract_treetops_streaming(
+	path: &Path,
+	bounds: Option<[f64; 4]>,
+	min_height: u8,
+	min_spacing_m: f64,
+) -> io::Result<ExtractedCanopy> {
+	let mut file = File::open(path)?;
+	let header = parse_header(&mut file)?;
+	let (x0, y0, x1, y1) = header.bounds_to_pixel_rect(bounds);
+	if x0 >= x1 || y0 >= y1 {
+		return Ok(ExtractedCanopy {
+			treetops: Vec::new(),
+			covered: None,
+			width: 0,
+			height: 0,
+			meters_per_pixel: header.meters_per_pixel_at_rect(0, 0, header.width, header.height),
+		});
+	}
+	let win_w = (x1 - x0) as usize;
+	let win_h = y1 - y0;
+	let m_per_px = header.meters_per_pixel_at_rect(x0, y0, x1, y1).max(0.1);
+	let max_spacing_m = adaptive_spacing_meters(150.0, min_spacing_m);
+	let halo_rows = (max_spacing_m / m_per_px).ceil() as u32 + 4;
+	// 5 bytes/px (u8 raw + f32 smoothed); keep each band under MAX_BAND_WORKING_BYTES.
+	let max_rows_for_ram = (MAX_BAND_WORKING_BYTES / (win_w.max(1) * 5)).saturating_sub((halo_rows * 2) as usize);
+	let band_rows = (max_rows_for_ram as u32).clamp(256, 2048);
+
+	let mut raw_trees = Vec::new();
+	for_each_strip_band(&mut file, bounds, band_rows, halo_rows, |window, core_y0, core_y1| {
+		raw_trees.extend(extract_treetops_in_core(
+			&window,
+			min_height,
+			min_spacing_m,
+			core_y0,
+			core_y1,
+		));
+		Ok(())
+	})?;
+
+	let deduped = dedupe_treetops(raw_trees, min_spacing_m);
+	let full = header.wgs84_bounds();
+	let covered = match bounds {
+		Some([w, s, e, n]) => {
+			let cw = full[0].max(w);
+			let cs = full[1].max(s);
+			let ce = full[2].min(e);
+			let cn = full[3].min(n);
+			(cw < ce && cs < cn).then_some([cw, cs, ce, cn])
+		}
+		None => Some(full),
+	};
+	Ok(ExtractedCanopy {
+		treetops: deduped,
+		covered,
+		width: win_w as u32,
+		height: win_h,
+		meters_per_pixel: m_per_px,
+	})
+}
+
+/// Converts a Slippy/Bing tile `(x, y, zoom)` to its Microsoft Bing quadkey string.
+pub fn tile_to_quadkey(x: u32, y: u32, zoom: u8) -> String {
+	let mut key = String::with_capacity(usize::from(zoom));
+	for i in (1..=zoom).rev() {
+		let mask = 1u32 << (i - 1);
+		let mut digit = 0u8;
+		if (x & mask) != 0 {
+			digit += 1;
+		}
+		if (y & mask) != 0 {
+			digit += 2;
+		}
+		key.push(char::from(b'0' + digit));
+	}
+	key
+}
+
+/// Returns all Bing `z9` quadkeys overlapping `[west, south, east, north]` WGS84 degrees.
+pub fn bing_z9_quadkeys_for_bounds(bounds: [f64; 4]) -> Vec<String> {
+	let [west, south, east, north] = bounds;
+	let zoom = 9u8;
+	let n = f64::from(1u32 << zoom);
+	let lon_to_x = |lon: f64| -> i64 { ((lon + 180.0) / 360.0 * n).floor() as i64 };
+	let lat_to_y = |lat: f64| -> i64 {
+		let rad = lat.clamp(-85.051_128_779_806_59, 85.051_128_779_806_59).to_radians();
+		((1.0 - (rad.tan() + 1.0 / rad.cos()).ln() / std::f64::consts::PI) * 0.5 * n).floor() as i64
+	};
+	let max_tile = (1i64 << zoom) - 1;
+	let tx0 = lon_to_x(west).clamp(0, max_tile) as u32;
+	let tx1 = lon_to_x(east - 1e-12).clamp(0, max_tile) as u32;
+	let ty0 = lat_to_y(north).clamp(0, max_tile) as u32;
+	let ty1 = lat_to_y(south + 1e-12).clamp(0, max_tile) as u32;
+
+	let mut out = Vec::new();
+	for ty in ty0..=ty1 {
+		for tx in tx0..=tx1 {
+			out.push(tile_to_quadkey(tx, ty, zoom));
+		}
+	}
+	out
+}
+
+/// Parses the Meta/WRI `tiles.geojson` index into the set of available `z9` quadkey strings.
+pub fn parse_meta_chm_tiles_index(path: &Path) -> io::Result<BTreeSet<String>> {
+	let file = File::open(path)?;
+	let root: serde_json::Value = serde_json::from_reader(io::BufReader::new(file))
+		.map_err(|err| io::Error::new(io::ErrorKind::InvalidData, format!("invalid tiles.geojson: {err}")))?;
+	let features = root
+		.get("features")
+		.and_then(|v| v.as_array())
+		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "tiles.geojson missing features array"))?;
+	let mut quadkeys = BTreeSet::new();
+	for feature in features {
+		if let Some(tile) = feature
+			.get("properties")
+			.and_then(|p| p.get("tile"))
+			.and_then(|t| t.as_str())
+		{
+			quadkeys.insert(tile.to_owned());
+		}
+	}
+	Ok(quadkeys)
+}
+
+/// Summary returned by [`fetch_and_extract_chm_region`].
+#[derive(Clone, Debug)]
+pub struct ChmRegionSummary {
+	pub quadkeys: Vec<String>,
+	pub treetops: Vec<Treetop>,
+	pub footprints: Vec<ChmCoverageFootprint>,
+	pub cached_files: Vec<PathBuf>,
+}
+
+/// Resolves Meta/WRI 1 m CHM quadkeys overlapping `bounds`, downloads missing GeoTIFFs anonymously into `cache_dir`,
+/// streams strip-band treetop extraction, and deduplicates across quadkey borders.
+pub fn fetch_and_extract_chm_region(
+	bounds: [f64; 4],
+	cache_dir: &Path,
+	min_height: u8,
+	min_spacing_m: f64,
+) -> io::Result<ChmRegionSummary> {
+	let index_path = fetch_to_cache(
+		&format!("{META_CHM_S3_BASE_URL}/tiles.geojson"),
+		&cache_dir.join("tiles.geojson"),
+	)?;
+	let available = parse_meta_chm_tiles_index(&index_path)?;
+	let candidates = bing_z9_quadkeys_for_bounds(bounds);
+	let matched: Vec<String> = candidates.into_iter().filter(|qk| available.contains(qk)).collect();
+
+	let mut all_trees = Vec::new();
+	let mut footprints = Vec::new();
+	let mut cached_files = Vec::new();
+
+	for qk in &matched {
+		let tif_url = format!("{META_CHM_S3_BASE_URL}/chm/{qk}.tif");
+		let tif_path = cache_dir.join("chm").join(format!("{qk}.tif"));
+		eprintln!("chm-region: fetching {qk} -> {}", tif_path.display());
+		fetch_to_cache(&tif_url, &tif_path)?;
+		let extracted = extract_treetops_streaming(&tif_path, Some(bounds), min_height, min_spacing_m)?;
+		eprintln!(
+			"chm-region: {qk} ({}x{} px, {:.2} m/px) -> {} treetops",
+			extracted.width,
+			extracted.height,
+			extracted.meters_per_pixel,
+			extracted.treetops.len()
+		);
+		all_trees.extend(extracted.treetops);
+		if let Some(bbox) = extracted.covered {
+			footprints.push(ChmCoverageFootprint {
+				quadkey: qk.clone(),
+				bbox,
+			});
+		}
+		cached_files.push(tif_path);
+	}
+
+	let treetops = dedupe_treetops(all_trees, min_spacing_m);
+	Ok(ChmRegionSummary {
+		quadkeys: matched,
+		treetops,
+		footprints,
+		cached_files,
+	})
+}
+
+fn bbox_fields() -> Fields {
+	Fields::from(vec![
+		Field::new("xmin", DataType::Float64, false),
+		Field::new("ymin", DataType::Float64, false),
+		Field::new("xmax", DataType::Float64, false),
+		Field::new("ymax", DataType::Float64, false),
+	])
+}
+
+fn build_bbox_array(boxes: &[[f64; 4]]) -> ArrayRef {
+	let mut xmin = Float64Builder::with_capacity(boxes.len());
+	let mut ymin = Float64Builder::with_capacity(boxes.len());
+	let mut xmax = Float64Builder::with_capacity(boxes.len());
+	let mut ymax = Float64Builder::with_capacity(boxes.len());
+	for b in boxes {
+		xmin.append_value(b[0]);
+		ymin.append_value(b[1]);
+		xmax.append_value(b[2]);
+		ymax.append_value(b[3]);
+	}
+	let cols: Vec<ArrayRef> = vec![
+		Arc::new(xmin.finish()),
+		Arc::new(ymin.finish()),
+		Arc::new(xmax.finish()),
+		Arc::new(ymax.finish()),
+	];
+	Arc::new(StructArray::new(bbox_fields(), cols, None))
+}
+
+/// Writes detected treetops to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
+pub fn write_treetops_parquet(path: &Path, treetops: &[Treetop]) -> io::Result<()> {
+	let schema = Arc::new(Schema::new(vec![
+		Field::new("geometry", DataType::Binary, false),
+		Field::new("height", DataType::Float64, false),
+		Field::new("crown_diameter", DataType::Float64, false),
+		Field::new("bbox", DataType::Struct(bbox_fields()), false),
+	]));
+
+	let props = WriterProperties::builder()
+		.set_compression(Compression::ZSTD(Default::default()))
+		.build();
+	let file = File::create(path)?;
+	let mut writer = ArrowWriter::try_new(file, schema.clone(), Some(props)).map_err(io::Error::other)?;
+
+	if treetops.is_empty() {
+		let batch = RecordBatch::new_empty(schema);
+		writer.write(&batch).map_err(io::Error::other)?;
+	} else {
+		for chunk in treetops.chunks(PARQUET_BATCH_ROWS) {
+			let mut geom = BinaryBuilder::with_capacity(chunk.len(), chunk.len() * 21);
+			let mut height = Float64Builder::with_capacity(chunk.len());
+			let mut crown = Float64Builder::with_capacity(chunk.len());
+			let mut boxes = Vec::with_capacity(chunk.len());
+			for tree in chunk {
+				geom.append_value(encode_wkb_point(tree.lon, tree.lat));
+				height.append_value(tree.height);
+				crown.append_value(tree.crown_diameter);
+				boxes.push([tree.lon, tree.lat, tree.lon, tree.lat]);
+			}
+			let batch = RecordBatch::try_new(
+				schema.clone(),
+				vec![
+					Arc::new(geom.finish()),
+					Arc::new(height.finish()),
+					Arc::new(crown.finish()),
+					build_bbox_array(&boxes),
+				],
+			)
+			.map_err(io::Error::other)?;
+			writer.write(&batch).map_err(io::Error::other)?;
+		}
+	}
+	writer.close().map_err(io::Error::other)?;
+	Ok(())
+}
+
+/// Writes CHM coverage footprint polygons to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
+pub fn write_coverage_parquet(path: &Path, footprints: &[ChmCoverageFootprint]) -> io::Result<()> {
+	let schema = Arc::new(Schema::new(vec![
+		Field::new("geometry", DataType::Binary, false),
+		Field::new("quadkey", DataType::Utf8, false),
+		Field::new("bbox", DataType::Struct(bbox_fields()), false),
+	]));
+	let props = WriterProperties::builder()
+		.set_compression(Compression::ZSTD(Default::default()))
+		.build();
+	let file = File::create(path)?;
+	let mut writer = ArrowWriter::try_new(file, schema.clone(), Some(props)).map_err(io::Error::other)?;
+
+	if footprints.is_empty() {
+		let batch = RecordBatch::new_empty(schema);
+		writer.write(&batch).map_err(io::Error::other)?;
+		writer.close().map_err(io::Error::other)?;
+		return Ok(());
+	}
+
+	let mut geom = BinaryBuilder::with_capacity(footprints.len(), footprints.len() * 93);
+	let mut quadkey = StringBuilder::with_capacity(footprints.len(), footprints.len() * 10);
+	let mut boxes = Vec::with_capacity(footprints.len());
+	for fp in footprints {
+		let [w, s, e, n] = fp.bbox;
+		let ring = vec![[w, s], [e, s], [e, n], [w, n], [w, s]];
+		geom.append_value(encode_wkb_polygon(&[ring]));
+		quadkey.append_value(&fp.quadkey);
+		boxes.push(fp.bbox);
+	}
+	let batch = RecordBatch::try_new(
+		schema,
+		vec![
+			Arc::new(geom.finish()),
+			Arc::new(quadkey.finish()),
+			build_bbox_array(&boxes),
+		],
+	)
+	.map_err(io::Error::other)?;
+	writer.write(&batch).map_err(io::Error::other)?;
+	writer.close().map_err(io::Error::other)?;
+	Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+	use crate::geotiff::Crs;
+	use crate::overture;
+
+	use super::*;
+
+	#[test]
+	fn gaussian_smoothing_centers_flat_integer_plateau_instead_of_nw_corner() {
+		let w = 21usize;
+		let h = 21usize;
+		let mut pixels = vec![0u8; w * h];
+		// Flat 5x5 plateau of height 22 centered at (10, 10) surrounded by a 16 m skirt.
+		for y in 7..=13 {
+			for x in 7..=13 {
+				pixels[y * w + x] = if (8..=12).contains(&x) && (8..=12).contains(&y) {
+					22
+				} else {
+					16
+				};
+			}
+		}
+		let window = RasterWindow::new(w, h, 0, 0, Crs::Epsg3857, 1.0, 1.0, 0.0, 100.0, pixels);
+		let trees = extract_treetops(&window, 3, 4.0);
+		assert_eq!(trees.len(), 1);
+		let (expected_lon, expected_lat) = window.pixel_center_lon_lat(10, 10);
+		assert!((trees[0].lon - expected_lon).abs() < 1e-7);
+		assert!((trees[0].lat - expected_lat).abs() < 1e-7);
+		assert_eq!(trees[0].height, 22.0);
+	}
+
+	#[test]
+	fn adaptive_spacing_separates_tall_canopy_more_widely_than_street_trees() {
+		assert!((adaptive_spacing_meters(8.0, 4.0) - 4.0).abs() < 1e-9);
+		assert!((adaptive_spacing_meters(30.0, 4.0) - 9.0).abs() < 1e-9);
+		assert!((adaptive_spacing_meters(50.0, 4.0) - 12.0).abs() < 1e-9);
+	}
+
+	#[test]
+	fn bing_z9_quadkey_resolves_prospect_park_and_coverage_parquet_round_trips() {
+		let qks = bing_z9_quadkeys_for_bounds([-73.98, 40.65, -73.95, 40.68]);
+		assert_eq!(qks, vec!["032010110"]);
+
+		let dir = tempfile::tempdir().unwrap();
+		let path = dir.path().join("chm_coverage.parquet");
+		write_coverage_parquet(
+			&path,
+			&[ChmCoverageFootprint {
+				quadkey: "032010110".into(),
+				bbox: [-74.06, 40.62, -73.92, 40.76],
+			}],
+		)
+		.unwrap();
+		let read_back = std::sync::Mutex::new(Vec::new());
+		overture::read(&path, None, |rec| read_back.lock().unwrap().push(rec)).unwrap();
+		let read_back = read_back.into_inner().unwrap();
+		assert_eq!(read_back.len(), 1);
+		assert_eq!(read_back[0].tags.get("quadkey"), Some("032010110"));
+	}
+}

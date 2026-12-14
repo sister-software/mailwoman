@@ -36,6 +36,7 @@ import {
 } from "./archetypes.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
 import {
+	sourceAdvertisesChmCoverage,
 	type StagedTree,
 	stageMissingTreeTiles,
 	tileNumericKey,
@@ -57,7 +58,7 @@ const MID_ZOOM_TREE_RADIUS_METERS = 4200
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
  */
-const TREE_GPU_BUDGET_BYTES = 24 * 1024 * 1024
+const TREE_GPU_BUDGET_BYTES = 16 * 1024 * 1024
 
 /**
  * Floats per packed tree instance: tile x/y, crown diameter, height, yaw, palette index, shade, and lean.
@@ -171,6 +172,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#sourceRevision = 0
 	#settledRevision = -1
 	#activeSourceID: string | null = null
+	#sourceHasChmCoverage = false
 	#frame = 0
 	#syncFrame = 0
 	#mainMatrix = new Float32Array(16)
@@ -479,9 +481,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 			this.#sourceRevision++
 			this.#activeSourceID = sourceID
+			this.#sourceHasChmCoverage = sourceAdvertisesChmCoverage(map, sourceID)
+		} else if (!this.#sourceHasChmCoverage && sourceAdvertisesChmCoverage(map, sourceID)) {
+			this.#sourceHasChmCoverage = true
 		}
 
 		if (map.getZoom() < TREE_MIN_ZOOM) return
+
+		// When the active `trees` source ships CHM coverage polygons, wait for its covering tiles
+		// to settle before staging so procedural scatter never flashes and pops over CHM clearings.
+		if (sourceID && this.#sourceHasChmCoverage && !map.isSourceLoaded(sourceID)) return
 
 		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
@@ -506,7 +515,11 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (!missing.size) return
 
-		const { buckets } = stageMissingTreeTiles(map, sourceID, missing)
+		const { buckets, sawChmCoverage } = stageMissingTreeTiles(map, sourceID, missing)
+
+		if (sawChmCoverage) {
+			this.#sourceHasChmCoverage = true
+		}
 
 		let uploaded = false
 

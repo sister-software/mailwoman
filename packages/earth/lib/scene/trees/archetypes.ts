@@ -581,7 +581,8 @@ export function classifyTreeInstance(
 	height: number,
 	crownDiameter: number,
 	leafType: TreeLeafType,
-	isForest = false
+	isForest = false,
+	preserveMeasuredSize = false
 ): {
 	readonly archetype: TreeArchetypeID
 	readonly paletteIndex: number
@@ -635,9 +636,13 @@ export function classifyTreeInstance(
 	}
 
 	// OSM trees without explicit height/crown tags arrive at exact 8 m × 5 m defaults.
-	// Scale them into mature street-canopy dimensions (8.4–13.2 m tall, 5.6–8.4 m crown).
+	// Scale them into mature street-canopy dimensions (8.4–13.2 m tall, 5.6–8.4 m crown),
+	// while keeping CHM-measured heights and crowns verbatim.
 	const isDefaultSize =
-		!isForest && Math.abs(height - 8) < DEFAULT_SIZE_EPSILON && Math.abs(crownDiameter - 5) < DEFAULT_SIZE_EPSILON
+		!isForest &&
+		!preserveMeasuredSize &&
+		Math.abs(height - 8) < DEFAULT_SIZE_EPSILON &&
+		Math.abs(crownDiameter - 5) < DEFAULT_SIZE_EPSILON
 
 	const heightScale = isDefaultSize ? 1.05 + u1 * 0.6 : 1
 	const crownScale = isDefaultSize ? 1.12 + u2 * 0.56 : 1

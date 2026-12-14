@@ -20,16 +20,9 @@ use parquet::basic::Compression;
 use parquet::file::properties::WriterProperties;
 
 use crate::geotiff::RasterWindow;
-use crate::wkb::{encode_wkb_point, encode_wkb_polygon};
+use crate::wkb::encode_wkb_polygon;
 
-/// One detected individual tree crown peak from a canopy-height raster.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Treetop {
-	pub lon: f64,
-	pub lat: f64,
-	pub height: f64,
-	pub crown_diameter: f64,
-}
+pub use crate::canopy::{extract_treetops, write_treetops_parquet, Treetop};
 
 /// One polygonized landcover patch from an ESA WorldCover raster.
 #[derive(Clone, Debug)]
@@ -38,122 +31,6 @@ pub struct LandcoverPatch {
 	/// Exterior ring followed by any hole rings, each closed in WGS84 `[lon, lat]`.
 	pub rings: Vec<Vec<[f64; 2]>>,
 	pub bbox: [f64; 4],
-}
-
-/// Detects local canopy maxima from a 1 m canopy-height window and enforces `min_spacing_m` between accepted peaks.
-pub fn extract_treetops(window: &RasterWindow, min_height: u8, min_spacing_m: f64) -> Vec<Treetop> {
-	let w = window.width;
-	let h = window.height;
-	if w < 3 || h < 3 {
-		return Vec::new();
-	}
-	let m_per_px = window.meters_per_pixel().max(0.1);
-	let min_height = min_height.max(1);
-
-	// Step 1: collect all 3x3 local maxima (excluding border pixels and invalid nodata >= 150 m).
-	let mut candidates: Vec<(u8, u16, usize, usize)> = Vec::new();
-	for y in 1..h - 1 {
-		for x in 1..w - 1 {
-			let v = window.get(x, y);
-			if v < min_height || v >= 150 {
-				continue;
-			}
-			let mut is_max = true;
-			let mut sum = 0u16;
-			'nbr: for dy in -1i32..=1 {
-				for dx in -1i32..=1 {
-					let nv = window.get((x as i32 + dx) as usize, (y as i32 + dy) as usize);
-					if nv < 150 {
-						sum += u16::from(nv);
-						if nv > v {
-							is_max = false;
-							break 'nbr;
-						}
-					}
-				}
-			}
-			if is_max {
-				candidates.push((v, sum, x, y));
-			}
-		}
-	}
-
-	// Taller, denser canopy peaks claim space first; deterministic tie-breaking by pixel position.
-	candidates.sort_unstable_by(|a, b| {
-		b.0.cmp(&a.0)
-			.then_with(|| b.1.cmp(&a.1))
-			.then_with(|| a.3.cmp(&b.3))
-			.then_with(|| a.2.cmp(&b.2))
-	});
-
-	// Step 2: greedy minimum-spacing suppression via a uniform spatial hash grid.
-	let spacing_px = (min_spacing_m / m_per_px).max(1.0);
-	let spacing_px_sq = spacing_px * spacing_px;
-	let cell_px = spacing_px.ceil() as usize;
-	let grid_w = w.div_ceil(cell_px);
-	let grid_h = h.div_ceil(cell_px);
-	let mut grid: Vec<Vec<(usize, usize)>> = vec![Vec::new(); grid_w * grid_h];
-
-	let max_crown_px = (6.0 / m_per_px).ceil() as usize;
-	let mut out = Vec::new();
-
-	for (height_u8, _, x, y) in candidates {
-		let gx = x / cell_px;
-		let gy = y / cell_px;
-		let mut too_close = false;
-		let ny0 = gy.saturating_sub(1);
-		let ny1 = (gy + 1).min(grid_h - 1);
-		let nx0 = gx.saturating_sub(1);
-		let nx1 = (gx + 1).min(grid_w - 1);
-		'check: for ny in ny0..=ny1 {
-			for nx in nx0..=nx1 {
-				for &(ox, oy) in &grid[ny * grid_w + nx] {
-					let dx = x as f64 - ox as f64;
-					let dy = y as f64 - oy as f64;
-					if dx * dx + dy * dy < spacing_px_sq {
-						too_close = true;
-						break 'check;
-					}
-				}
-			}
-		}
-		if too_close {
-			continue;
-		}
-		grid[gy * grid_w + gx].push((x, y));
-
-		let height = f64::from(height_u8);
-		let half_threshold = (height * 0.5).max(2.0);
-		let mut radius_sum = 0.0;
-		for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
-			let mut step = 1usize;
-			while step <= max_crown_px {
-				let nx = x as i32 + dx * step as i32;
-				let ny = y as i32 + dy * step as i32;
-				if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
-					break;
-				}
-				let nv = window.get(nx as usize, ny as usize);
-				if nv >= 150 || f64::from(nv) < half_threshold {
-					break;
-				}
-				step += 1;
-			}
-			radius_sum += step as f64 * m_per_px;
-		}
-		let measured_diameter = (radius_sum / 4.0) * 2.0;
-		let allometric_diameter = (height * 0.6).clamp(3.0, 12.0);
-		let crown_diameter = ((measured_diameter + allometric_diameter) * 0.5).clamp(3.0, 12.0);
-
-		let (lon, lat) = window.pixel_center_lon_lat(x, y);
-		out.push(Treetop {
-			lon,
-			lat,
-			height,
-			crown_diameter: (crown_diameter * 10.0).round() / 10.0,
-		});
-	}
-	out
 }
 
 /// Maps an ESA WorldCover 10 m pixel value to its canonical `landcover` class, skipping built-up (`50`) and water (`80`).
@@ -497,53 +374,6 @@ const PARQUET_BATCH_ROWS: usize = 65_536;
 /// Maximum accumulated WKB bytes per Arrow `RecordBatch` before flushing early.
 /// Keeps Arrow `BinaryArray` offsets well below `i32::MAX` (2 GiB) on dense 36k×36k ESA WorldCover tiles.
 const PARQUET_BATCH_MAX_WKB_BYTES: usize = 256 << 20;
-
-/// Writes detected treetops to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
-pub fn write_treetops_parquet(path: &Path, treetops: &[Treetop]) -> io::Result<()> {
-	let schema = Arc::new(Schema::new(vec![
-		Field::new("geometry", DataType::Binary, false),
-		Field::new("height", DataType::Float64, false),
-		Field::new("crown_diameter", DataType::Float64, false),
-		Field::new("bbox", DataType::Struct(bbox_fields()), false),
-	]));
-
-	let props = WriterProperties::builder()
-		.set_compression(Compression::ZSTD(Default::default()))
-		.build();
-	let file = File::create(path)?;
-	let mut writer = ArrowWriter::try_new(file, schema.clone(), Some(props)).map_err(io::Error::other)?;
-
-	if treetops.is_empty() {
-		let batch = RecordBatch::new_empty(schema);
-		writer.write(&batch).map_err(io::Error::other)?;
-	} else {
-		for chunk in treetops.chunks(PARQUET_BATCH_ROWS) {
-			let mut geom = BinaryBuilder::with_capacity(chunk.len(), chunk.len() * 21);
-			let mut height = Float64Builder::with_capacity(chunk.len());
-			let mut crown = Float64Builder::with_capacity(chunk.len());
-			let mut boxes = Vec::with_capacity(chunk.len());
-			for tree in chunk {
-				geom.append_value(encode_wkb_point(tree.lon, tree.lat));
-				height.append_value(tree.height);
-				crown.append_value(tree.crown_diameter);
-				boxes.push([tree.lon, tree.lat, tree.lon, tree.lat]);
-			}
-			let batch = RecordBatch::try_new(
-				schema.clone(),
-				vec![
-					Arc::new(geom.finish()),
-					Arc::new(height.finish()),
-					Arc::new(crown.finish()),
-					build_bbox_array(&boxes),
-				],
-			)
-			.map_err(io::Error::other)?;
-			writer.write(&batch).map_err(io::Error::other)?;
-		}
-	}
-	writer.close().map_err(io::Error::other)?;
-	Ok(())
-}
 
 /// Writes polygonized ESA WorldCover patches to a ZSTD-compressed GeoParquet file readable by `hrt-sources::overture::read`.
 ///
