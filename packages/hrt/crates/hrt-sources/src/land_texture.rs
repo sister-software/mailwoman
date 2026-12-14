@@ -456,10 +456,10 @@ impl BmngMosaic {
 		let (fx, fy) = lon_lat_to_tile_f64(lon, lat, 8);
 		let gx = fx * TILE_SIZE as f64 - 0.5;
 		let gy = fy * TILE_SIZE as f64 - 0.5;
-		let ix0 = gx.floor() as i64;
-		let iy0 = gy.floor() as i64;
-		let ux = (gx - ix0 as f64).clamp(0.0, 1.0) as f32;
-		let uy = (gy - iy0 as f64).clamp(0.0, 1.0) as f32;
+		let x0 = gx.floor() as i64;
+		let y0 = gy.floor() as i64;
+		let ux = (gx - x0 as f64).clamp(0.0, 1.0) as f32;
+		let uy = (gy - y0 as f64).clamp(0.0, 1.0) as f32;
 
 		let sample_px = |px: i64, py: i64| -> Option<[f32; 3]> {
 			let max_px = (256i64 * TILE_SIZE as i64) - 1;
@@ -478,10 +478,10 @@ impl BmngMosaic {
 			])
 		};
 
-		let c00 = sample_px(ix0, iy0)?;
-		let c10 = sample_px(ix0 + 1, iy0).unwrap_or(c00);
-		let c01 = sample_px(ix0, iy0 + 1).unwrap_or(c00);
-		let c11 = sample_px(ix0 + 1, iy0 + 1).unwrap_or(c00);
+		let c00 = sample_px(x0, y0)?;
+		let c10 = sample_px(x0 + 1, y0).unwrap_or(c00);
+		let c01 = sample_px(x0, y0 + 1).unwrap_or(c00);
+		let c11 = sample_px(x0 + 1, y0 + 1).unwrap_or(c00);
 
 		let mut lin = [0.0f32; 3];
 		for ch in 0..3 {
@@ -585,7 +585,7 @@ pub fn composite_land_pixel(
 			let bmng_a = bmng.a * scale;
 			let bmng_b = bmng.b * scale;
 
-			// Bare/shrub/grassland absorb the strongest regional biome tint (volcanic ochre, arid sagebrush, ash).
+			// Bare/shrub/grassland absorb the strongest regional biome tint (volcanic ocher, arid sagebrush, ash).
 			let open_w = class_weights[1] + class_weights[2] + class_weights[3] + class_weights[5] + class_weights[9];
 			let veg_w = class_weights[0] + class_weights[7] + class_weights[8];
 			let fixed_w = class_weights[4] + class_weights[6];
