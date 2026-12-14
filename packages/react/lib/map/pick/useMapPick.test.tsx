@@ -241,3 +241,88 @@ test("extracts numeric wof:id from a clicked place label", () => {
 		vi.useRealTimers()
 	}
 })
+
+test("extracts trail route, difficulty, surface, visibility, and volcano elevation metadata", () => {
+	const trail = asGeoJSONFeature({
+		type: "Feature",
+		layer: { id: "roads_trails", type: "line" },
+		properties: {
+			name: "Ptarmigan Trail",
+			kind: "path",
+			kind_detail: "path",
+			route_name: "Monitor Ridge Climbing Route",
+			route_ref: "216H",
+			sac_scale: "demanding_mountain_hiking",
+			surface: "ground",
+			trail_visibility: "good",
+		},
+		geometry: {
+			type: "LineString",
+			coordinates: [
+				[-122.19, 46.16],
+				[-122.19, 46.19],
+			],
+		},
+	})
+
+	const volcano = fakeFeature(
+		"pois_landmarks",
+		{
+			name: "Mount Saint Helens",
+			kind: "volcano",
+			elevation: 2549,
+		},
+		[-122.1944, 46.1912]
+	)
+
+	const { map, fire } = makeFakeMap({
+		layers: [
+			{ id: "roads_trails", type: "line" },
+			{ id: "pois_landmarks", type: "symbol" },
+		],
+		query: (geometry, options) => {
+			if (options?.layers?.includes("pois_landmarks")) {
+				return !Array.isArray(geometry) && (geometry as { x: number }).x === 100 ? [volcano] : []
+			}
+
+			return [trail]
+		},
+	})
+
+	const picks: MapPick[] = []
+
+	vi.useFakeTimers()
+
+	try {
+		renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
+
+		fire("click", { point: { x: 100, y: 100 }, lngLat: { lng: -122.1944, lat: 46.1912 } })
+		vi.advanceTimersByTime(200)
+
+		fire("click", { point: { x: 250, y: 250 }, lngLat: { lng: -122.19, lat: 46.17 } })
+		vi.advanceTimersByTime(200)
+
+		expect(picks[0]).toEqual({
+			kind: "label",
+			name: "Mount Saint Helens",
+			placetype: "volcano",
+			lngLat: [-122.1944, 46.1912],
+			details: [{ label: "Elevation", value: "2,549 m" }],
+		})
+
+		expect(picks[1]).toEqual({
+			kind: "feature",
+			name: "Ptarmigan Trail",
+			placetype: "path",
+			lngLat: [-122.19, 46.17],
+			details: [
+				{ label: "Route", value: "Monitor Ridge Climbing Route (#216H)" },
+				{ label: "Difficulty", value: "Demanding mountain (T3)" },
+				{ label: "Surface", value: "ground" },
+				{ label: "Visibility", value: "good" },
+			],
+		})
+	} finally {
+		vi.useRealTimers()
+	}
+})

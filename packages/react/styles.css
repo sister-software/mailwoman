@@ -2117,6 +2117,30 @@
 		font-family: var(--ss-font-family-monospace);
 	}
 
+	.mw-map-card__details {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem var(--ss-spacing-3);
+		margin: 0.3rem 0 0;
+		font-size: var(--mw-font-size-caption);
+		color: var(--ss-color-content-secondary);
+	}
+
+	.mw-map-card__detail {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.25rem;
+	}
+
+	.mw-map-card__detail-label {
+		font-weight: var(--ss-font-weight-semibold, 600);
+		color: var(--ss-color-content);
+	}
+
+	.mw-map-card__detail-value {
+		margin: 0;
+	}
+
 	.mw-map-card__actions {
 		display: flex;
 		flex: 0 0 auto;

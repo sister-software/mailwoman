@@ -299,7 +299,7 @@ export const NonRoadInfrastructureLayers: LayerSpecification[] = [
 		id: InfrastructureLayerID("infrastructure-embankments"),
 		type: "line",
 		minzoom: 15,
-		filter: ["all", isLine, kindIs("man_made"), detailIn("embankment")],
+		filter: ["all", isLine, kindIs("man_made"), ["!", detailIn("pipeline")]],
 		paint: {
 			"line-color": InfrastructurePalette.embankment,
 			"line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 3],
@@ -347,7 +347,12 @@ export const NonRoadInfrastructureLayers: LayerSpecification[] = [
 		id: InfrastructureLayerID("infrastructure-pipelines"),
 		type: "line",
 		minzoom: 14,
-		filter: ["all", isLine, ["in", ["get", "kind"], ["literal", ["water", "man_made", "telecom"]]]],
+		filter: [
+			"all",
+			isLine,
+			["in", ["get", "kind"], ["literal", ["water", "man_made", "telecom"]]],
+			["any", ["!=", ["get", "kind"], "man_made"], detailIn("pipeline")],
+		],
 		paint: {
 			"line-color": [
 				"match",

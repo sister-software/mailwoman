@@ -13,6 +13,7 @@ import {
 	AirportLanduseLayer,
 	BackgroundLayer,
 	BelowOceanLanduseLayers,
+	EarthCliffLayer,
 	EarthFillLayer,
 	LandcoverOverviewLayer,
 } from "#base/landuse"
@@ -160,6 +161,7 @@ const rawBaseLayers: LayerSpecification[] = [
 	AirportLanduseLayer,
 	HillsLayer,
 	HillsSlopeLayer,
+	EarthCliffLayer,
 	DistrictBoundaryLayer,
 	...SubNationalBoundaryLayers,
 	...OceanLayers,

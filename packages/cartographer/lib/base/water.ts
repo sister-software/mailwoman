@@ -18,11 +18,12 @@ export const InlandWaterFillLayer: LayerSpecification = {
 	filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "kind"], "ocean"]],
 	paint: {
 		"fill-color": GuideMapPalette.water,
+		"fill-opacity": ["case", ["==", ["get", "intermittent"], true], 0.48, 1],
 	},
 }
 
 /**
- * Linear streams and rivers, with intermittent waterways drawn at reduced opacity.
+ * Linear streams, rivers, canals, weirs, and rapids, with intermittent channels drawn dashed.
  */
 export const WaterLineLayers: LayerSpecification[] = [
 	{
@@ -30,12 +31,38 @@ export const WaterLineLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "water",
-		minzoom: 14,
-		filter: ["==", ["get", "kind"], "stream"],
+		minzoom: 13,
+		filter: ["all", ["==", ["get", "kind"], "stream"], ["!=", ["get", "intermittent"], true]],
 		paint: {
 			"line-color": GuideMapPalette.water,
-			"line-width": 0.5,
-			"line-opacity": ["case", ["==", ["get", "intermittent"], true], 0.52, 1],
+			"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 1.1],
+		},
+	},
+	{
+		id: "water_stream_intermittent",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "water",
+		minzoom: 13,
+		filter: ["all", ["==", ["get", "kind"], "stream"], ["==", ["get", "intermittent"], true]],
+		paint: {
+			"line-color": GuideMapPalette.water,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.55, 16, 1],
+			"line-dasharray": [4, 3],
+			"line-opacity": 0.65,
+		},
+	},
+	{
+		id: "water_canal",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "water",
+		minzoom: 9,
+		filter: ["==", ["get", "kind"], "canal"],
+		paint: {
+			"line-color": GuideMapPalette.water,
+			"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, 0.6, 12, 1.4, 18, 9],
+			"line-opacity": ["case", ["==", ["get", "intermittent"], true], 0.55, 1],
 		},
 	},
 	{
@@ -44,11 +71,37 @@ export const WaterLineLayers: LayerSpecification[] = [
 		source: MailwomanBaseTileSetID,
 		"source-layer": "water",
 		minzoom: 9,
-		filter: ["==", ["get", "kind"], "river"],
+		filter: ["all", ["==", ["get", "kind"], "river"], ["!=", ["get", "intermittent"], true]],
 		paint: {
 			"line-color": GuideMapPalette.water,
 			"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, 0, 9.5, 1, 18, 12],
-			"line-opacity": ["case", ["==", ["get", "intermittent"], true], 0.52, 1],
+		},
+	},
+	{
+		id: "water_river_intermittent",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "water",
+		minzoom: 9,
+		filter: ["all", ["==", ["get", "kind"], "river"], ["==", ["get", "intermittent"], true]],
+		paint: {
+			"line-color": GuideMapPalette.water,
+			"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, 0, 9.5, 0.9, 18, 9],
+			"line-dasharray": [5, 3],
+			"line-opacity": 0.62,
+		},
+	},
+	{
+		id: "water_weir_rapids",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "water",
+		minzoom: 13,
+		filter: ["in", ["get", "kind"], ["literal", ["weir", "rapids"]]],
+		paint: {
+			"line-color": ["match", ["get", "kind"], "weir", "#6f8699", "#e6f5fc"],
+			"line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.1, 16, 2],
+			"line-dasharray": [2, 2],
 		},
 	},
 ]
@@ -80,11 +133,11 @@ export const FerryLayer: LayerSpecification = {
 	type: "line",
 	source: MailwomanBaseTileSetID,
 	"source-layer": "roads",
-	minzoom: 11,
+	minzoom: 8,
 	filter: ["==", ["get", "kind"], "ferry"],
 	paint: {
 		"line-color": GuideMapPalette.ferry,
-		"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 16, 1.75],
+		"line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.85, 11, 1, 16, 1.75],
 		"line-opacity": 0.28,
 	},
 }
@@ -97,14 +150,14 @@ export const FerryDashesLayer: LayerSpecification = {
 	type: "symbol",
 	source: MailwomanBaseTileSetID,
 	"source-layer": "roads",
-	minzoom: 11,
+	minzoom: 8,
 	filter: ["==", ["get", "kind"], "ferry"],
 	layout: {
 		"symbol-placement": "line",
 		"symbol-spacing": 18,
 		"text-field": "—",
 		"text-font": [MAP_FONT_MEDIUM],
-		"text-size": ["interpolate", ["linear"], ["zoom"], 11, 8, 16, 11],
+		"text-size": ["interpolate", ["linear"], ["zoom"], 8, 7, 11, 8, 16, 11],
 		"text-keep-upright": false,
 		"text-rotation-alignment": "map",
 		"text-allow-overlap": true,

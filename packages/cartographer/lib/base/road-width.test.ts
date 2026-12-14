@@ -130,12 +130,26 @@ describe("road body width", () => {
 		)
 	})
 
-	test("every road fill and casing layer except rail and piers takes a ground width", () => {
+	test("every road fill and casing layer except rail, trails, aerialways, pistes, and piers takes a ground width", () => {
 		const unclassed = BaseLayers.filter(
 			(layer) => layer.type === "line" && layer.id.startsWith("roads_") && roadClassOf(layer.id) === null
 		).map((layer) => layer.id)
 
-		expect(new Set(unclassed)).toEqual(new Set(["roads_pier", "roads_rail", "roads_rail_hatch", "roads_rail_tunnel"]))
+		expect(new Set(unclassed)).toEqual(
+			new Set([
+				"roads_pier",
+				"roads_rail",
+				"roads_rail_hatch",
+				"roads_rail_tunnel",
+				"roads_bridges_rail",
+				"roads_bridges_rail_hatch",
+				"roads_trails",
+				"roads_trails_casing",
+				"roads_piste",
+				"roads_aerialway",
+				"roads_aerialway_ticks",
+			])
+		)
 	})
 
 	test("width-bucket splits stay inactive below z15 and transition smoothly into z15", () => {
@@ -145,7 +159,7 @@ describe("road body width", () => {
 
 		const splitAt142 = activeAt142.filter((layer) => /--(?:narrow|wide|boulevard|path)$/.test(layer.id))
 		expect(splitAt142).toEqual([])
-		expect(activeAt142.length).toBeLessThanOrEqual(52)
+		expect(activeAt142.length).toBeLessThanOrEqual(62)
 
 		for (const [id, properties] of [
 			["roads_highway", { kind: "highway" }],

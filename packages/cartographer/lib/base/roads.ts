@@ -9,6 +9,7 @@ import type {
 
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM, expandGroundWidthLayers, metersToPixelsCurve } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import { AlpineTransitLayers, BackcountryTrailLayers, isBackcountryTrail } from "#base/trails"
 
 const isPrefecturalRoad: ExpressionSpecification = [
 	"any",
@@ -372,7 +373,14 @@ export const TunnelRoadLayers: LayerSpecification[] = [
 	),
 ]
 
-const surfaceRailFilter: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["!", ["has", "is_tunnel"]]]
+const surfaceRailFilter: ExpressionSpecification = [
+	"all",
+	["==", ["get", "kind"], "rail"],
+	["!", ["has", "is_tunnel"]],
+	["!", ["has", "is_bridge"]],
+]
+
+const bridgeRailFilter: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["has", "is_bridge"]]
 const tunnelRailFilter: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["has", "is_tunnel"]]
 
 /**
@@ -433,6 +441,7 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 			{ minzoom: 12, cap: "butt" }
 		)
 	),
+	...BackcountryTrailLayers,
 	...expandGroundWidthLayers(
 		roadLine(
 			"roads_other",
@@ -442,6 +451,7 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 				["!", ["has", "is_bridge"]],
 				["in", ["get", "kind"], ["literal", ["other", "path"]]],
 				["!=", ["get", "kind_detail"], "pier"],
+				["!", isBackcountryTrail],
 			],
 			{
 				"line-color": pathColor,
@@ -569,6 +579,7 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 		},
 		{ minzoom: 12 }
 	),
+	...AlpineTransitLayers,
 ]
 
 /**
@@ -689,5 +700,24 @@ export const BridgeRoadLayers: LayerSpecification[] = [
 				"line-width": HIGHWAY_WIDTH_CURVE,
 			}
 		)
+	),
+	roadLine(
+		"roads_bridges_rail",
+		bridgeRailFilter,
+		{
+			"line-color": GuideMapPalette.railway,
+			"line-width": railWidth,
+		},
+		{ minzoom: 11 }
+	),
+	roadLine(
+		"roads_bridges_rail_hatch",
+		bridgeRailFilter,
+		{
+			"line-color": "#ffffff",
+			"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 1.6],
+			"line-dasharray": [3, 3],
+		},
+		{ minzoom: 11, maxzoom: RAIL_HATCH_MAXZOOM }
 	),
 ]
