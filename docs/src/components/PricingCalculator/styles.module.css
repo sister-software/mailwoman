@@ -144,8 +144,8 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 0.4rem 1.5rem;
-	padding: 0.85rem 1.5rem;
-	background: var(--ss-color-background-surface);
+	padding: 0.95rem 1.5rem;
+	background: var(--ss-color-key);
 	border-bottom: 1px solid var(--ss-color-edge);
 }
 
@@ -329,30 +329,6 @@
 .quoteText {
 	display: block;
 	font-size: 0.95rem;
-}
-
-.deltaTag,
-.deltaTagMuted,
-.deltaTagOurs {
-	display: block;
-	margin-top: 0.15rem;
-	font-family: var(--ifm-font-family-base);
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-semibold);
-}
-
-.deltaTag {
-	color: var(--ss-color-selected);
-}
-
-.deltaTagMuted {
-	color: var(--ifm-color-emphasis-600);
-	font-weight: normal;
-}
-
-.deltaTagOurs {
-	color: inherit;
-	opacity: 0.9;
 }
 
 .pricePulse {

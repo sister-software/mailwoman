@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs TomTom
-description: Compare self-hosted Mailwoman with TomTom Search and Autocomplete API on permanent coordinate storage, pricing, QPS limits, and local address parsing.
+description: Compare Mailwoman with TomTom Search and Autocomplete API on permanent coordinate storage, pricing, rate limits, and local address parsing.
 ---
 
 import {
@@ -19,161 +19,169 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareHero
 	category="hosted"
 	competitorName="TomTom"
-	title="Mailwoman vs TomTom Search and Autocomplete"
-	subtitle="TomTom combines automotive map data with entity-aware fuzzy search and third-party basemap display—well suited for connected navigation when you never store results. Mailwoman lets you persist coordinates permanently, eliminate QPS bottlenecks and two-step search billing, and parse addresses offline."
+	title="TomTom vs Mailwoman"
+	subtitle="TomTom offers commercial automotive map search with third-party basemap support—great for live navigation when you never store results. Mailwoman lets you save coordinates permanently in your own database, removes entry-tier QPS ceilings, and eliminates two-step search billing."
 	actions={[
 		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
 		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "Permanent", label: "Coordinate storage", detail: "vs. TomTom HTTP-header cache only (no warehousing)" },
 		{
-			value: "No QPS cap",
-			label: "Uncapped batch speed",
-			detail: "vs. entry-tier 5 QPS limits requiring enterprise quotes",
+			label: "Coordinate storage",
+			competitorLabel: "TomTom",
+			competitorValue: "No warehousing",
+			mailwomanValue: "Store forever",
 		},
-		{ value: "$250/mo", label: "Flat at any volume", detail: "Eliminates two-step Autocomplete + Search metering" },
-		{ value: "Built-in", label: "Local neural parser", detail: "Node.js & browser WASM without external API calls" },
+		{
+			label: "Batch speed ceiling",
+			competitorLabel: "TomTom",
+			competitorValue: "5 QPS entry cap",
+			mailwomanValue: "No cap",
+		},
+		{ label: "At 1M lookups/month", competitorLabel: "TomTom", competitorValue: "$694/mo+", mailwomanValue: "$250/mo" },
+		{
+			label: "Standalone parser",
+			competitorLabel: "TomTom",
+			competitorValue: "Not included",
+			mailwomanValue: "Node & browser",
+		},
 	]}
 />
 
 <CompareNav
-	currentSlug="tomtom"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "matrix", label: "Side-by-side matrix" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
-	competitorName="TomTom Search & Autocomplete"
-	mailwomanPoints={[
-		"You need to store geocoded coordinates permanently in your own database (CRM, listings, logistics, analytics).",
-		"You run nightly batch jobs that hit self-serve 5 QPS caps or want to drop two-step Autocomplete + Search metering.",
-		"You need offline or private-VPC execution so customer addresses never leave your infrastructure.",
-		"You want standalone browser and Node.js address parsing alongside flat predictable licensing.",
-	]}
+	competitorName="TomTom"
 	competitorPoints={[
-		"You are building connected-vehicle navigation, EV/traffic routing, or commercial POI search and never persist coordinates.",
-		"Your traffic stays within TomTom's 2,500 daily free non-tile allowance or fits an existing TomTom enterprise contract.",
-		"You want managed automotive map data without hosting SQLite bundles locally.",
+		"You are building connected-car navigation, traffic routing, or commercial POI search and never persist coordinates.",
+		"Your traffic stays inside TomTom's 2,500 daily free allowance or fits an existing enterprise contract.",
+		"You want managed automotive map data without hosting SQLite files locally.",
+	]}
+	mailwomanPoints={[
+		"You need to store geocoded coordinates permanently in your own CRM, listings, logistics, or analytics database.",
+		"You run nightly batch jobs that hit self-serve 5 QPS limits or want to drop two-step Autocomplete + Search metering.",
+		"You need offline or private-VPC execution so customer addresses never leave your network.",
+		"You want standalone browser and Node.js address parsing under one flat license.",
 	]}
 />
 
-## Side-by-side comparison {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="TomTom Search & Autocomplete"
-	caption="Mailwoman vs TomTom Search and Autocomplete comparison"
+	competitorName="TomTom"
+	caption="TomTom vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Cost & throughput",
+			title: "Cost and throughput",
 			rows: [
 				{
-					dimension: "Price model",
+					topic: "Price model",
+					competitor: {
+						value: "2.5K/day free, then metered",
+						detail: "$0.75/1K forward geocoding, ~$2.50/1K Search/Places tiers, or enterprise contracts.",
+						tone: "caution",
+					},
 					mailwoman: {
 						value: "Free (AGPL) or $250/mo flat",
 						detail: "$2,400/year annual commercial license with zero per-request charges.",
 						tone: "positive",
 					},
-					competitor: {
-						value: "2.5K/day free, then metered",
-						detail: "~$0.75/1K forward geocoding, ~$2.50/1K Search/Places tiers, or enterprise contracts.",
-						tone: "caution",
-					},
 				},
 				{
-					dimension: "Rate limits",
-					mailwoman: {
-						value: "✓ Hardware-bounded",
-						detail: "< 9 ms median latency per process; scale linearly across CPU cores with SQLite files.",
-						tone: "positive",
-					},
+					topic: "Rate limits",
 					competitor: {
 						value: "✕ Self-serve QPS caps",
-						detail: "Entry plans commonly cap at 5 QPS; higher batch throughput needs enterprise upgrades.",
+						detail: "Entry plans commonly cap at 5 QPS; faster batch jobs require enterprise upgrades.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Hardware-bounded",
+						detail: "Under 10 ms local lookups per process; scale linearly across CPU cores.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Data & storage rights",
+			title: "Data and display rights",
 			rows: [
 				{
-					dimension: "Coordinate storage",
-					mailwoman: {
-						value: "✓ Permanent storage allowed",
-						detail: "Under installed open data licenses, with zero ODbL in permissive mode.",
-						tone: "positive",
-					},
+					topic: "Coordinate storage",
 					competitor: {
 						value: "✕ No permanent storage",
-						detail: "Warehousing coordinates and derivative databases are prohibited; caching follows HTTP headers.",
+						detail:
+							"Warehousing coordinates and building derivative databases are prohibited; cache expires with HTTP headers.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Store permanently",
+						detail: "Store coordinates forever under installed open licenses, with optional zero-ODbL mode.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Basemap display",
-					mailwoman: {
-						value: "✓ Any basemap or headless",
-						detail: "Use MapLibre, Leaflet, Protomaps, or headless backend pipelines.",
-						tone: "positive",
-					},
+					topic: "Basemap display",
 					competitor: {
 						value: "✓ Third-party maps allowed",
-						detail: "TomTom terms generally permit displaying Search results on third-party basemaps.",
+						detail: "TomTom generally permits displaying Search results on third-party basemaps.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Any basemap or headless",
+						detail: "Render on MapLibre, Leaflet, Protomaps, or run headless backend jobs.",
 						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Runtime & parsing",
+			title: "Runtime and parsing",
 			rows: [
 				{
-					dimension: "Where queries run",
-					mailwoman: {
-						value: "Local (Node, browser, edge)",
-						detail: "Runs in Node.js, browser WASM, CLI, or Cloudflare Workers—including air-gapped networks.",
-						tone: "positive",
-					},
+					topic: "Where queries run",
 					competitor: {
 						value: "TomTom managed cloud",
 						detail: "Every lookup and autocomplete call hits TomTom's remote endpoints.",
 						tone: "neutral",
 					},
-				},
-				{
-					dimension: "Standalone parsing",
 					mailwoman: {
-						value: "✓ Built-in, zero database",
-						detail: "Neural sequence labeler extracts structured components and spans offline.",
+						value: "Local (Node, browser, edge)",
+						detail: "Runs in Node.js, browser WebAssembly, CLI, or air-gapped servers.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Standalone parser",
 					competitor: {
-						value: "✕ Remote Search calls only",
+						value: "✕ Remote calls only",
 						detail: "Not offered as a standalone local parser.",
 						tone: "caution",
 					},
-				},
-				{
-					dimension: "Autocomplete",
 					mailwoman: {
-						value: "Single unified local call",
-						detail: "Deterministic router over .anct tries, places, postcodes, streets, addresses, and POIs.",
+						value: "✓ Built-in, zero database",
+						detail: "Splits raw text into structured components offline.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Autocomplete",
 					competitor: {
 						value: "Two-step Autocomplete + Search",
-						detail: "Entity-aware Autocomplete feeds follow-up Search API requests.",
+						detail: "Autocomplete calls feed follow-up Search API requests.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Single local lookup",
+						detail: "Unified local autocomplete across places, postcodes, streets, addresses, and landmarks.",
+						tone: "positive",
 					},
 				},
 			],
@@ -183,60 +191,59 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare TomTom's forward geocoding list rate (`$0.75/1K` past the `2,500/day` free allowance, while Places/Search tiers list near `$2.50/1K`) against Mailwoman's flat commercial license:
+Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial license (TomTom's Places and Search endpoints bill higher near `$2.50/1K`):
 
 <PricingCalculator providerIDs={["tomtom"]} compact />
 
 <AddressDiff
 	input="De Ruijterkade 154, 1011 AC Amsterdam"
-	competitorName="TomTom Search API"
+	competitorName="TomTom"
 	chips={[
 		{ tag: "street", text: "De Ruijterkade" },
 		{ tag: "house_number", text: "154" },
 		{ tag: "postcode", text: "1011 AC" },
 		{ tag: "locality", text: "Amsterdam" },
 	]}
-	mailwomanOutcome="Store forever · < 9 ms local"
-	mailwomanMeta="Parses locally in Node.js or browser WASM, resolves against open European and global registers with zero QPS cap, and lets you persist coordinates in your database."
 	competitorOutcome="HTTP-header cache only · QPS cap"
-	competitorMeta="Prohibits permanent coordinate warehousing, enforces entry-tier QPS limits on batch workloads, and bills two-step Autocomplete plus Search calls."
+	competitorMeta="Forbids saving coordinates permanently into your own database, enforces entry-tier QPS limits on batches, and meters two-step Autocomplete plus Search calls."
+	mailwomanOutcome="Store forever · < 10 ms local"
+	mailwomanMeta="Parses locally in Node.js or browser WebAssembly, resolves with zero rate limits, and lets you store open coordinates permanently."
 />
 
-## Why teams choose Mailwoman over TomTom {/* #why-switch */}
+## Why teams switch from TomTom {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
 			title: "Store and reuse geocoded coordinates permanently",
-			body: "TomTom's terms forbid warehousing Search or Geocoding coordinates into your own database; caches must expire with HTTP headers. That turns static address rosters—warehouses, real estate, CRM tables—into recurring API bills. Mailwoman lets you store open coordinates permanently.",
+			body: "TomTom's terms forbid warehousing coordinates into your own database, turning static address rosters into recurring API bills. Mailwoman runs on open registers so you geocode once and keep the coordinates.",
 		},
 		{
 			title: "Drop two-step Autocomplete + Search billing",
-			body: "TomTom's Autocomplete endpoint detects partial entities to build a follow-up Search query, generating multiple billable calls per user session. Mailwoman's unified local autocomplete and geocoder run under one flat $250/month license or free AGPL.",
+			body: "TomTom's Autocomplete builds a follow-up Search call, multiplying billable requests on every user session. Mailwoman's unified local autocomplete and geocoder run under one flat $250/month license.",
 		},
 		{
-			title: "Uncapped batch throughput without sales quotes",
-			body: "Self-serve 5 QPS caps turn a 500,000-row nightly batch into an overnight bottleneck or enterprise negotiation. Local Mailwoman processes full-planet queries under 9 ms p50 in 794.54 MiB RAM and scales linearly across CPU cores.",
+			title: "Run large batches without QPS bottlenecks",
+			body: "Self-serve 5 QPS caps turn a 500,000-row nightly batch into an overnight bottleneck or enterprise negotiation. Local Mailwoman resolves under 10 ms per query and scales across CPU cores.",
 		},
 		{
-			title: "Built-in browser and Node.js address parsing",
-			body: "Separate neural parsing from geocoding: normalize, validate, and format international addresses in checkout forms or ETL workers without a single external API request.",
+			title: "Parse and validate forms offline",
+			body: "Normalize, validate, and format international addresses in checkout forms or ETL workers without a single external API request.",
 		},
 	]}
 />
 
-## Test locally {/* #try-it */}
+## Try Mailwoman locally {/* #try-it */}
 
-TomTom was not measured in the [December 2026 five-engine benchmark](/evidence/comparisons). Review [TomTom's Search API docs](https://developer.tomtom.com/search-api/documentation/product-information/introduction) and test Mailwoman locally on your own addresses:
+Review [TomTom's Search API docs](https://developer.tomtom.com/search-api/documentation/product-information/introduction) or test Mailwoman on your own addresses right now:
 
 <CompareCTA
 	heading="Test Mailwoman locally with zero QPS limit"
-	lead="Inspect structured component spans, postal formatting, and local resolution speed on your own address sample."
+	lead="Inspect structured address components, postal formatting, and local speed on your own address sample."
 	command={`npx mailwoman parse "De Ruijterkade 154, 1011 AC Amsterdam"`}
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },
-		{ label: "32,000-query five-engine benchmark", to: "/evidence/comparisons" },
 		{ label: "Install Mailwoman locally", to: "/docs/start" },
 	]}
 />

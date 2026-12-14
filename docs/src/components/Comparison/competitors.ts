@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared catalog of the nine geocoder comparison pages, driving both the `/compare` hub
- * and the sibling competitor switcher rendered at the top of each comparison page.
+ * Shared catalog of the nine geocoder comparison pages rendered on `/compare`.
  */
 
 export type CompetitorCategory = "hosted" | "self-hosted"
@@ -15,8 +14,9 @@ export interface CompetitorEntry {
 	name: string
 	shortName: string
 	category: CompetitorCategory
-	headlineMetric: string
-	headlineLabel: string
+	competitorMetric: string
+	mailwomanMetric: string
+	metricLabel: string
 	priceOrFootprint: string
 	storageBadge: string
 	storageTone: BadgeTone
@@ -24,55 +24,59 @@ export interface CompetitorEntry {
 }
 
 /**
- * The nine geocoder comparison pages rendered on `/compare` and in the sibling switcher bar.
+ * The nine geocoder comparison pages rendered on `/compare`.
  *
- * Each entry summarizes a provider's headline metric, storage posture, and pricing or footprint.
+ * Each entry pairs a competitor's headline constraint with Mailwoman's corresponding figure.
  */
 export const COMPETITORS: readonly CompetitorEntry[] = [
 	{
 		slug: "google-geocoding-api",
-		name: "Google Geocoding API & Places",
+		name: "Google Maps",
 		shortName: "Google Maps",
 		category: "hosted",
-		headlineMetric: "$3,300/mo",
-		headlineLabel: "saved at 1M lookups/mo",
-		priceOrFootprint: "$5/1K after 10K free (banded)",
+		competitorMetric: "$3,550/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M lookups/month",
+		priceOrFootprint: "Metered per 1,000 requests",
 		storageBadge: "30-day cache limit",
 		storageTone: "caution",
-		summary: "Keep addresses local, store coordinates permanently under open licenses, and drop per-request billing.",
+		summary: "Keep addresses local, store coordinates permanently, and replace per-request bills with a flat license.",
 	},
 	{
 		slug: "geocode-earth",
 		name: "Geocode Earth",
 		shortName: "Geocode Earth",
 		category: "hosted",
-		headlineMetric: "+25.0 pp",
-		headlineLabel: "rooftop accuracy vs. Pelias",
-		priceOrFootprint: "$100–$500+/mo request tiers",
-		storageBadge: "Permanent (ODbL)",
+		competitorMetric: "$500/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M lookups/month",
+		priceOrFootprint: "Monthly request tiers",
+		storageBadge: "Permanent (OpenStreetMap)",
 		storageTone: "positive",
-		summary: "Runs hosted Pelias. Mailwoman adds a local neural parser, browser WASM, zero-ODbL mode, and no quotas.",
+		summary: "Runs hosted Pelias. Mailwoman runs locally with no request tiers, no rate caps, and higher accuracy.",
 	},
 	{
 		slug: "opencage",
 		name: "OpenCage",
 		shortName: "OpenCage",
 		category: "hosted",
-		headlineMetric: "0 PII",
-		headlineLabel: "leaves your infrastructure",
-		priceOrFootprint: "$50–$1,000/mo daily plans",
-		storageBadge: "Permanent (ODbL)",
+		competitorMetric: "External API",
+		mailwomanMetric: "Runs locally",
+		metricLabel: "Where customer addresses go",
+		priceOrFootprint: "Daily-average plans",
+		storageBadge: "Permanent (OpenStreetMap)",
 		storageTone: "positive",
-		summary: "Hosted API backed mainly by OSM. Mailwoman runs locally in Node or browsers with permissive registers.",
+		summary: "Keep customer addresses inside your own network with optional zero-ODbL national registers.",
 	},
 	{
 		slug: "tomtom",
-		name: "TomTom Search & Autocomplete",
+		name: "TomTom",
 		shortName: "TomTom",
 		category: "hosted",
-		headlineMetric: "No QPS cap",
-		headlineLabel: "vs. entry-tier rate limits",
-		priceOrFootprint: "2.5K free/day, then $0.75–$2.50/1K",
+		competitorMetric: "No storage",
+		mailwomanMetric: "Store forever",
+		metricLabel: "Coordinate retention",
+		priceOrFootprint: "Metered + rate limits",
 		storageBadge: "No permanent storage",
 		storageTone: "caution",
 		summary: "Store coordinates permanently under open data licenses, run offline, and skip two-step search billing.",
@@ -82,61 +86,65 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		name: "Azure Maps",
 		shortName: "Azure Maps",
 		category: "hosted",
-		headlineMetric: "Any basemap",
-		headlineLabel: "no Azure Maps display lock-in",
-		priceOrFootprint: "5K free/mo, then volume quote",
+		competitorMetric: "Azure maps only",
+		mailwomanMetric: "Any basemap",
+		metricLabel: "Display freedom",
+		priceOrFootprint: "5K free, then sales quote",
 		storageBadge: "Latency cache only",
 		storageTone: "caution",
-		summary: "Run on any cloud or browser, persist geocoded records freely, and pay transparent flat pricing.",
+		summary: "Persist coordinates in your database, render on any basemap, and pay a published flat rate.",
 	},
 	{
 		slug: "locationiq",
 		name: "LocationIQ",
 		shortName: "LocationIQ",
 		category: "hosted",
-		headlineMetric: "Drop-in API",
-		headlineLabel: "via @mailwoman/nominatim",
-		priceOrFootprint: "5K/day free, $100–$950+/mo",
-		storageBadge: "48h free / active sub",
+		competitorMetric: "Daily caps",
+		mailwomanMetric: "Unlimited local",
+		metricLabel: "Request volume",
+		priceOrFootprint: "Daily quota plans",
+		storageBadge: "Active sub required",
 		storageTone: "caution",
-		summary: "Hosted Nominatim over OSM. Mailwoman keeps your client, removes daily caps, and parses messy venues.",
+		summary:
+			"Keep your existing Nominatim client while removing daily limits, caching expiry, and messy-address misses.",
 	},
 	{
 		slug: "nominatim",
 		name: "Nominatim",
 		shortName: "Nominatim",
 		category: "self-hosted",
-		headlineMetric: "< 800 MiB",
-		headlineLabel: "RAM vs. 128 GB+ PostgreSQL",
-		priceOrFootprint: "128 GB+ RAM, 1 TB+ disk (planet)",
-		storageBadge: "ODbL 1.0 only",
+		competitorMetric: "128 GB+ RAM",
+		mailwomanMetric: "< 1 GB RAM",
+		metricLabel: "Full-planet memory",
+		priceOrFootprint: "PostgreSQL · 1 TB+ disk",
+		storageBadge: "OpenStreetMap only",
 		storageTone: "neutral",
-		summary:
-			"Replaces multi-day PostgreSQL planet imports with SQLite bundles and scores 93.8% vs. 0% on messy venues.",
+		summary: "Skip multi-day PostgreSQL planet imports and handle business names and apartment numbers reliably.",
 	},
 	{
 		slug: "pelias-and-libpostal",
 		name: "Pelias and libpostal",
 		shortName: "Pelias + libpostal",
 		category: "self-hosted",
-		headlineMetric: "95× less RAM",
-		headlineLabel: "795 MiB vs. 75.3 GiB warm",
-		priceOrFootprint: "6 containers, 75.3 GiB RAM, 437 GiB",
+		competitorMetric: "75 GB RAM",
+		mailwomanMetric: "< 1 GB RAM",
+		metricLabel: "Full-planet memory",
+		priceOrFootprint: "6 containers · Elasticsearch",
 		storageBadge: "Per-importer terms",
 		storageTone: "neutral",
-		summary:
-			"Retire the 6-container Elasticsearch cluster and C libpostal build while gaining +25 pp rooftop accuracy.",
+		summary: "Replace six containers and an Elasticsearch cluster with one process and stronger global accuracy.",
 	},
 	{
 		slug: "photon",
 		name: "Photon",
 		shortName: "Photon",
 		category: "self-hosted",
-		headlineMetric: "35× faster",
-		headlineLabel: "8.3 ms vs. 290 ms p50 latency",
-		priceOrFootprint: "Java + OpenSearch, 2.8 GB RAM",
-		storageBadge: "ODbL 1.0 only",
+		competitorMetric: "290 ms",
+		mailwomanMetric: "8 ms",
+		metricLabel: "Typical lookup speed",
+		priceOrFootprint: "Java · 2.8 GB RAM",
+		storageBadge: "OpenStreetMap only",
 		storageTone: "neutral",
-		summary: "Beats Photon by +70 pp on addresses with business names and +26 pp on national-register rooftops.",
+		summary: "Answer 35× faster in less memory while handling business names, suites, and non-European addresses.",
 	},
 ]
