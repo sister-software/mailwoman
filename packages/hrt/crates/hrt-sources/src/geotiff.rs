@@ -851,7 +851,13 @@ mod tests {
 		let mut cursor = Cursor::new(tiff);
 		let mut bands = Vec::new();
 		for_each_strip_band(&mut cursor, None, 4, 2, |win, core_y0, core_y1| {
-			bands.push((win.y0, win.height, core_y0, core_y1, win.get(0, (core_y0 - win.y0) as usize)));
+			bands.push((
+				win.y0,
+				win.height,
+				core_y0,
+				core_y1,
+				win.get(0, (core_y0 - win.y0) as usize),
+			));
 			Ok(())
 		})
 		.unwrap();

@@ -507,15 +507,21 @@ fn main() -> ExitCode {
 				"canopy" => {
 					let input_tif = PathBuf::from(&args[2]);
 					let output_parquet = PathBuf::from(&args[3]);
-					let extracted =
-						match hrt_sources::canopy::extract_treetops_streaming(&input_tif, bounds, min_height, min_spacing) {
-							Ok(res) => res,
-							Err(error) => {
-								eprintln!("could not extract canopy from {}: {error}", input_tif.display());
-								return ExitCode::FAILURE;
-							}
-						};
-					if let Err(error) = hrt_sources::canopy::write_treetops_parquet(&output_parquet, &extracted.treetops) {
+					let extracted = match hrt_sources::canopy::extract_treetops_streaming(
+						&input_tif,
+						bounds,
+						min_height,
+						min_spacing,
+					) {
+						Ok(res) => res,
+						Err(error) => {
+							eprintln!("could not extract canopy from {}: {error}", input_tif.display());
+							return ExitCode::FAILURE;
+						}
+					};
+					if let Err(error) =
+						hrt_sources::canopy::write_treetops_parquet(&output_parquet, &extracted.treetops)
+					{
 						eprintln!("could not write {}: {error}", output_parquet.display());
 						return ExitCode::FAILURE;
 					}
@@ -578,7 +584,8 @@ fn main() -> ExitCode {
 						eprintln!("could not write {}: {error}", treetops_path.display());
 						return ExitCode::FAILURE;
 					}
-					if let Err(error) = hrt_sources::canopy::write_coverage_parquet(&coverage_path, &summary.footprints) {
+					if let Err(error) = hrt_sources::canopy::write_coverage_parquet(&coverage_path, &summary.footprints)
+					{
 						eprintln!("could not write {}: {error}", coverage_path.display());
 						return ExitCode::FAILURE;
 					}

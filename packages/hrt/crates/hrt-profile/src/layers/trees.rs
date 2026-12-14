@@ -356,7 +356,10 @@ pub fn post_process_tile(zoom: u8, tile_y: u32, features: Vec<TileFeature>) -> V
 		if is_kind(&feature, "tree") {
 			osm_tree_points += 1;
 			if let Some((ox, oy)) = geometry_center(&feature.geometry) {
-				osm_grid.entry((ox.div_euclid(cell), oy.div_euclid(cell))).or_default().push((ox, oy));
+				osm_grid
+					.entry((ox.div_euclid(cell), oy.div_euclid(cell)))
+					.or_default()
+					.push((ox, oy));
 			}
 		}
 		preserved.push(feature);
@@ -549,7 +552,10 @@ mod tests {
 			.iter()
 			.map(|f| numeric_attr(f, "height"))
 			.fold(f64::INFINITY, f64::min);
-		assert!(min_kept >= 6.0, "expected shortest trees to be pruned, min_kept={min_kept}");
+		assert!(
+			min_kept >= 6.0,
+			"expected shortest trees to be pruned, min_kept={min_kept}"
+		);
 	}
 
 	#[test]

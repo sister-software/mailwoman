@@ -24,9 +24,9 @@ pub fn fetch_to_cache(url: &str, dest: &Path) -> io::Result<PathBuf> {
 		std::process::id()
 	));
 
-	let response = ureq::get(url).call().map_err(|err| {
-		io::Error::other(format!("HTTP GET {url} failed: {err}"))
-	})?;
+	let response = ureq::get(url)
+		.call()
+		.map_err(|err| io::Error::other(format!("HTTP GET {url} failed: {err}")))?;
 
 	let mut reader = response.into_body().into_reader();
 	let result = (|| -> io::Result<()> {

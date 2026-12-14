@@ -23,7 +23,8 @@ use crate::http_cache::fetch_to_cache;
 use crate::wkb::{encode_wkb_point, encode_wkb_polygon};
 
 /// Public anonymous S3 root for the Meta/WRI 1 m Global Canopy Height Model (`CC BY 4.0`).
-pub const META_CHM_S3_BASE_URL: &str = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float";
+pub const META_CHM_S3_BASE_URL: &str =
+	"https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float";
 
 /// Upper bound on height-adaptive NMS spacing in meters.
 pub const MAX_ADAPTIVE_SPACING_METERS: f64 = 12.0;
@@ -98,11 +99,7 @@ fn smooth_canopy_f32(window: &RasterWindow) -> Vec<f32> {
 			let xm1 = x.saturating_sub(1);
 			let xp1 = (x + 1).min(w - 1);
 			let xp2 = (x + 2).min(w - 1);
-			let s = sample(xm2, y)
-				+ 4.0 * sample(xm1, y)
-				+ 6.0 * sample(x, y)
-				+ 4.0 * sample(xp1, y)
-				+ sample(xp2, y);
+			let s = sample(xm2, y) + 4.0 * sample(xm1, y) + 6.0 * sample(x, y) + 4.0 * sample(xp1, y) + sample(xp2, y);
 			horiz[row + x] = s * (1.0 / 16.0);
 		}
 	}
@@ -114,11 +111,7 @@ fn smooth_canopy_f32(window: &RasterWindow) -> Vec<f32> {
 		let yp1 = (y + 1).min(h - 1) * w;
 		let yp2 = (y + 2).min(h - 1) * w;
 		for x in 0..w {
-			let s = horiz[ym2 + x]
-				+ 4.0 * horiz[ym1 + x]
-				+ 6.0 * horiz[y0 + x]
-				+ 4.0 * horiz[yp1 + x]
-				+ horiz[yp2 + x];
+			let s = horiz[ym2 + x] + 4.0 * horiz[ym1 + x] + 6.0 * horiz[y0 + x] + 4.0 * horiz[yp1 + x] + horiz[yp2 + x];
 			out[y0 + x] = s * (1.0 / 16.0);
 		}
 	}
@@ -479,10 +472,7 @@ pub fn fetch_and_extract_chm_region(
 	)?;
 	let available = parse_meta_chm_tiles_index(&index_path)?;
 	let candidates = bing_z9_quadkeys_for_bounds(bounds);
-	let matched: Vec<String> = candidates
-		.into_iter()
-		.filter(|qk| available.contains(qk))
-		.collect();
+	let matched: Vec<String> = candidates.into_iter().filter(|qk| available.contains(qk)).collect();
 
 	let mut all_trees = Vec::new();
 	let mut footprints = Vec::new();
