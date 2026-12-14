@@ -29,6 +29,7 @@ import type { CSSProperties, ReactNode, Ref } from "react"
 import { Map } from "react-map-gl/maplibre"
 import type { MapProps, MapRef, ViewStateChangeEvent } from "react-map-gl/maplibre"
 
+import { KeyboardPanController } from "#map/canvas/KeyboardPanController"
 import type { StarfieldOptions } from "#map/canvas/starfield"
 import { StarfieldLayer } from "#map/canvas/StarfieldLayer"
 
@@ -139,11 +140,14 @@ export function MapCanvas({
 	const [skyCanvas, setSkyCanvas] = useState<HTMLCanvasElement | null>(null)
 	const starfieldOptions = starfield === true ? {} : starfield || null
 
+	const smoothKeyboardEnabled = mapProps?.keyboard !== false
+
 	return (
 		<div className={wrapperClassName} style={style}>
 			{starfieldOptions ? <canvas ref={setSkyCanvas} style={SKY} aria-hidden="true" /> : null}
 			<Map
 				{...mapProps}
+				keyboard={false}
 				ref={mapRef}
 				mapStyle={mapStyle}
 				initialViewState={initialViewState}
@@ -152,6 +156,7 @@ export function MapCanvas({
 				projection={projection}
 				style={starfieldOptions ? FILL_ABOVE_SKY : FILL}
 			>
+				{smoothKeyboardEnabled ? <KeyboardPanController /> : null}
 				{starfieldOptions ? <StarfieldLayer {...starfieldOptions} canvas={skyCanvas} /> : null}
 				{children}
 			</Map>
