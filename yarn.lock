@@ -6972,9 +6972,9 @@ __metadata:
     "@mdx-js/react": "npm:^3.1.1"
     "@playwright/test": "npm:^1.65.2"
     "@protomaps/basemaps": "npm:^5.7.2"
-    "@sister.software/docusaurus-theme": "npm:^15.0.0"
-    "@sister.software/fonts": "npm:^15.0.0"
-    "@sister.software/theme": "npm:^15.0.0"
+    "@sister.software/docusaurus-theme": "npm:^15.1.1"
+    "@sister.software/fonts": "npm:^15.1.1"
+    "@sister.software/theme": "npm:^15.1.1"
     "@storybook/addon-docs": "npm:^11.0.3"
     "@storybook/react-vite": "npm:^11.0.3"
     "@tanstack/react-table": "npm:9.3.1"
@@ -7834,8 +7834,8 @@ __metadata:
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
-    "@sister.software/fonts": "npm:^15.0.0"
-    "@sister.software/theme": "npm:^15.0.0"
+    "@sister.software/fonts": "npm:^15.1.1"
+    "@sister.software/theme": "npm:^15.1.1"
     "@storybook/addon-docs": "npm:^11.0.3"
     "@storybook/react-vite": "npm:^11.0.3"
     "@styleframe/core": "npm:^3.8.1"
@@ -11285,26 +11285,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sister.software/docusaurus-theme@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "@sister.software/docusaurus-theme@npm:15.0.0"
+"@sister.software/docusaurus-theme@npm:^15.1.1":
+  version: 15.1.1
+  resolution: "@sister.software/docusaurus-theme@npm:15.1.1"
   dependencies:
-    "@sister.software/fonts": "npm:^15.0.0"
-    "@sister.software/theme": "npm:^15.0.0"
+    "@sister.software/fonts": "npm:^15.1.1"
+    "@sister.software/theme": "npm:^15.1.1"
     clsx: "npm:^2.1.1"
   peerDependencies:
     "@docusaurus/core": ^3.10.0
     "@docusaurus/theme-classic": ^3.10.0
     "@docusaurus/theme-common": ^3.10.0
     react: ^19.0.0
-  checksum: 10/d393d047bd1bbdce2ee78fc20006ad226fb21b19f0669e3ceee89dbe61bb4a724044fd95a1fa60534306c68ca9d788f24d4c6709cfcedb7a61cb9b4d08730dd9
+  checksum: 10/abbc7d6718dec072cb63316e0e16c3958aee44deaca67f06307e1780df57de625fa40848b944bb487d2366e1620b77fdeb35d899d669060f303d93142b42fd05
   languageName: node
   linkType: hard
 
-"@sister.software/fonts@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "@sister.software/fonts@npm:15.0.0"
-  checksum: 10/bc0413f1d4564522029c64b95ee69f90ef68b436f8e288e7b845fed751a438d42037970c5f730f12b5f371b7d7d207b1d883fc70121c288970bc68e758ff08ab
+"@sister.software/fonts@npm:^15.1.1":
+  version: 15.1.1
+  resolution: "@sister.software/fonts@npm:15.1.1"
+  checksum: 10/fa6ffbe28505436984ddf724e7eabfbcb0bdb7a68eabe67f8423b255dfbc808bcdfb9cd2645ea7eb4d199e8a536e88e386c7685b686184e1b8e8f179fd34c7b1
   languageName: node
   linkType: hard
 
@@ -11337,13 +11337,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sister.software/theme@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "@sister.software/theme@npm:15.0.0"
+"@sister.software/theme@npm:^15.1.1":
+  version: 15.1.1
+  resolution: "@sister.software/theme@npm:15.1.1"
   dependencies:
-    "@sister.software/fonts": "npm:^15.0.0"
-    styleframe: "npm:^3.9.1"
-  checksum: 10/6af5923b360d71c079b6971a80ccc5f71628fcce8d65a620d2315d62354552b4f5042e90a8cd27fe1dfcb11e46bfba6d55838fc7ca204634e5148e97cccf35c3
+    "@sister.software/fonts": "npm:^15.1.1"
+  peerDependencies:
+    styleframe: ^3.9.1
+  peerDependenciesMeta:
+    styleframe:
+      optional: true
+  checksum: 10/f8a6732188094c8d560791df56c6800f9691ecfb3eebdeae403ff1245ced83371c502f5db1dfe21c7d6b1e6f5e038c2d5e7b68786dc18150bc24279ece2768b3
   languageName: node
   linkType: hard
 
@@ -30121,23 +30125,6 @@ __metadata:
   dependencies:
     inline-style-parser: "npm:0.2.7"
   checksum: 10/06b86a5cf435dafac908d19082842983f9052d8cf3682915b1bd9251e3fe9b8065dbd2aef060dc5dfa0fa2ee24d717b587a5205f571513a10f30e3947f9d28ff
-  languageName: node
-  linkType: hard
-
-"styleframe@npm:^3.9.1":
-  version: 3.9.1
-  resolution: "styleframe@npm:3.9.1"
-  dependencies:
-    "@styleframe/cli": "npm:^4.1.2"
-    "@styleframe/license": "npm:^2.0.2"
-  peerDependencies:
-    "@styleframe/core": ^3.6.1
-    "@styleframe/loader": ^3.0.3
-    "@styleframe/plugin": ^3.4.0
-    "@styleframe/transpiler": ^3.4.1
-  bin:
-    styleframe: dist/cli.js
-  checksum: 10/6ec9b67a3582f01801960a1f5f61437e506010990c7a42b30edc3eff39d3820fe552a5c50b1a4399e531f973a5229e275612c1c67450b218d193f28114c8a410
   languageName: node
   linkType: hard
 

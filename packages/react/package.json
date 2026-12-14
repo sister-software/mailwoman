@@ -272,8 +272,8 @@
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
-		"@sister.software/fonts": "^15.0.0",
-		"@sister.software/theme": "^15.0.0",
+		"@sister.software/fonts": "^15.1.1",
+		"@sister.software/theme": "^15.1.1",
 		"@types/geojson": "^7946.0.16"
 	},
 	"devDependencies": {
