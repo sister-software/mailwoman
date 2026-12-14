@@ -402,6 +402,42 @@ pub fn tile_to_quadkey(x: u32, y: u32, zoom: u8) -> String {
 	key
 }
 
+/// Decodes a Microsoft Bing quadkey string back to `(x, y, zoom)`.
+pub fn quadkey_to_tile(quadkey: &str) -> Option<(u32, u32, u8)> {
+	if quadkey.is_empty() || quadkey.len() > 24 {
+		return None;
+	}
+	let mut x = 0u32;
+	let mut y = 0u32;
+	let zoom = quadkey.len() as u8;
+	for (idx, b) in quadkey.bytes().enumerate() {
+		let bit = 1u32 << (quadkey.len() - 1 - idx);
+		match b {
+			b'0' => {}
+			b'1' => x |= bit,
+			b'2' => y |= bit,
+			b'3' => {
+				x |= bit;
+				y |= bit;
+			}
+			_ => return None,
+		}
+	}
+	Some((x, y, zoom))
+}
+
+/// Returns the WGS84 `[west, south, east, north]` bounding box of a Bing quadkey.
+pub fn quadkey_bounds_wgs84(quadkey: &str) -> Option<[f64; 4]> {
+	let (x, y, zoom) = quadkey_to_tile(quadkey)?;
+	let n = f64::from(1u32 << zoom);
+	let west = f64::from(x) / n * 360.0 - 180.0;
+	let east = f64::from(x + 1) / n * 360.0 - 180.0;
+	let tile_y_to_lat = |ty: f64| -> f64 { (std::f64::consts::PI * (1.0 - 2.0 * ty / n)).sinh().atan().to_degrees() };
+	let north = tile_y_to_lat(f64::from(y));
+	let south = tile_y_to_lat(f64::from(y + 1));
+	Some([west, south, east, north])
+}
+
 /// Returns all Bing `z9` quadkeys overlapping `[west, south, east, north]` WGS84 degrees.
 pub fn bing_z9_quadkeys_for_bounds(bounds: [f64; 4]) -> Vec<String> {
 	let [west, south, east, north] = bounds;
@@ -507,6 +543,138 @@ pub fn fetch_and_extract_chm_region(
 		treetops,
 		footprints,
 		cached_files,
+	})
+}
+
+/// Options for memory-bounded, per-quadkey streaming CHM extraction.
+#[derive(Clone, Debug)]
+pub struct StreamChmOptions {
+	/// Optional geographic clip bounds `[west, south, east, north]`.
+	pub clip_bounds: Option<[f64; 4]>,
+	/// Minimum canopy height in meters (`>= 1`).
+	pub min_height: u8,
+	/// Base minimum treetop separation in meters.
+	pub min_spacing_m: f64,
+	/// Number of quadkeys extracted concurrently.
+	pub jobs: usize,
+	/// Delete each downloaded `.tif` right after its Parquet part is written to bound disk usage.
+	pub delete_tifs: bool,
+}
+
+/// Summary returned by [`stream_extract_chm_quadkeys`].
+#[derive(Clone, Debug)]
+pub struct StreamChmSummary {
+	pub quadkeys_total: usize,
+	pub quadkeys_skipped_existing: usize,
+	pub quadkeys_extracted: usize,
+	pub total_treetops: usize,
+	pub treetops_dir: PathBuf,
+	pub coverage_path: PathBuf,
+}
+
+/// Extracts each Meta/WRI 1 m CHM quadkey independently into `output_dir/treetops/qk-<quadkey>.parquet` and writes
+/// `output_dir/chm_coverage.parquet`, bounding peak RSS below 512 MB per worker and supporting crash-safe resume.
+pub fn stream_extract_chm_quadkeys(
+	quadkeys: &[String],
+	output_dir: &Path,
+	cache_dir: &Path,
+	options: &StreamChmOptions,
+) -> io::Result<StreamChmSummary> {
+	use rayon::prelude::*;
+	use std::sync::atomic::{AtomicUsize, Ordering};
+	use std::sync::Mutex;
+
+	let treetops_dir = output_dir.join("treetops");
+	std::fs::create_dir_all(&treetops_dir)?;
+	let chm_cache = cache_dir.join("chm");
+	std::fs::create_dir_all(&chm_cache)?;
+
+	let skipped = AtomicUsize::new(0);
+	let extracted_count = AtomicUsize::new(0);
+	let total_trees = AtomicUsize::new(0);
+	let footprints: Mutex<Vec<ChmCoverageFootprint>> = Mutex::new(Vec::with_capacity(quadkeys.len()));
+
+	let worker = |qk: &String| -> io::Result<()> {
+		let part_path = treetops_dir.join(format!("qk-{qk}.parquet"));
+		if part_path.is_file() && std::fs::metadata(&part_path).map(|m| m.len() > 0).unwrap_or(false) {
+			if let Some(mut bbox) = quadkey_bounds_wgs84(qk) {
+				if let Some([w, s, e, n]) = options.clip_bounds {
+					bbox = [bbox[0].max(w), bbox[1].max(s), bbox[2].min(e), bbox[3].min(n)];
+				}
+				if bbox[0] < bbox[2] && bbox[1] < bbox[3] {
+					footprints.lock().unwrap().push(ChmCoverageFootprint {
+						quadkey: qk.clone(),
+						bbox,
+					});
+				}
+			}
+			skipped.fetch_add(1, Ordering::Relaxed);
+			return Ok(());
+		}
+
+		let tif_url = format!("{META_CHM_S3_BASE_URL}/chm/{qk}.tif");
+		let tif_path = chm_cache.join(format!("{qk}.tif"));
+		fetch_to_cache(&tif_url, &tif_path)?;
+		let extracted = extract_treetops_streaming(
+			&tif_path,
+			options.clip_bounds,
+			options.min_height,
+			options.min_spacing_m,
+		)?;
+
+		let tmp_part = treetops_dir.join(format!(".qk-{qk}.parquet.tmp"));
+		write_treetops_parquet(&tmp_part, &extracted.treetops)?;
+		std::fs::rename(&tmp_part, &part_path)?;
+
+		let n_trees = extracted.treetops.len();
+		total_trees.fetch_add(n_trees, Ordering::Relaxed);
+		let done = extracted_count.fetch_add(1, Ordering::Relaxed) + 1;
+		eprintln!(
+			"chm-stream [{done}/{}]: {qk} ({}x{} px, {:.2} m/px) -> {n_trees} treetops",
+			quadkeys.len(),
+			extracted.width,
+			extracted.height,
+			extracted.meters_per_pixel,
+		);
+		if let Some(bbox) = extracted.covered {
+			footprints.lock().unwrap().push(ChmCoverageFootprint {
+				quadkey: qk.clone(),
+				bbox,
+			});
+		}
+		if options.delete_tifs {
+			let _ = std::fs::remove_file(&tif_path);
+		}
+		Ok(())
+	};
+
+	let jobs = options.jobs.max(1);
+	if jobs == 1 {
+		for qk in quadkeys {
+			worker(qk)?;
+		}
+	} else {
+		let pool = rayon::ThreadPoolBuilder::new()
+			.num_threads(jobs)
+			.build()
+			.map_err(io::Error::other)?;
+		pool.install(|| quadkeys.par_iter().try_for_each(worker))?;
+	}
+
+	let mut fps = footprints.into_inner().unwrap();
+	fps.sort_unstable_by(|a, b| a.quadkey.cmp(&b.quadkey));
+	let coverage_path = output_dir.join("chm_coverage.parquet");
+	let tmp_cov = output_dir.join(".chm_coverage.parquet.tmp");
+	write_coverage_parquet(&tmp_cov, &fps)?;
+	std::fs::rename(&tmp_cov, &coverage_path)?;
+
+	Ok(StreamChmSummary {
+		quadkeys_total: quadkeys.len(),
+		quadkeys_skipped_existing: skipped.load(Ordering::Relaxed),
+		quadkeys_extracted: extracted_count.load(Ordering::Relaxed),
+		total_treetops: total_trees.load(Ordering::Relaxed),
+		treetops_dir,
+		coverage_path,
 	})
 }
 
@@ -672,6 +840,9 @@ mod tests {
 	fn bing_z9_quadkey_resolves_prospect_park_and_coverage_parquet_round_trips() {
 		let qks = bing_z9_quadkeys_for_bounds([-73.98, 40.65, -73.95, 40.68]);
 		assert_eq!(qks, vec!["032010110"]);
+		assert_eq!(quadkey_to_tile("032010110"), Some((150, 192, 9)));
+		let bbox = quadkey_bounds_wgs84("032010110").unwrap();
+		assert!(bbox[0] < -73.98 && bbox[2] > -73.95 && bbox[1] < 40.65 && bbox[3] > 40.68);
 
 		let dir = tempfile::tempdir().unwrap();
 		let path = dir.path().join("chm_coverage.parquet");

@@ -7,7 +7,7 @@
 //! Uses a closed-form inverse Mollweide projection (`R = 6_371_007.181 m`) and decodes all tiles in parallel with
 //! `rayon`, requiring no external GDAL, PROJ, or TIFF crate dependency.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -523,6 +523,92 @@ pub fn load_ghs_smod_maps(path: &Path, domain_res: Resolution, local_res: Resolu
 	}
 
 	Ok((domain_sal, local_sal))
+}
+
+/// Reads a `GHS_SMOD` 1 km GeoTIFF and returns every Bing `z9` quadkey containing at least one pixel with
+/// `class >= min_smod_class` (`12` = low-density rural and up; `11` = very low-density rural and up).
+pub fn read_smod_populated_quadkeys(path: &Path, min_smod_class: i16) -> io::Result<BTreeSet<String>> {
+	let buf = fs::read(path)?;
+	let (le, meta) = parse_tiff_meta(&buf)?;
+	let tiles_across = meta.width.div_ceil(meta.tile_width);
+	let num_tiles = meta.tile_offsets.len().min(meta.tile_byte_counts.len());
+
+	let per_tile: io::Result<Vec<BTreeSet<(u32, u32)>>> = (0..num_tiles)
+		.into_par_iter()
+		.map(|tile_idx| {
+			let off = meta.tile_offsets[tile_idx] as usize;
+			let len = meta.tile_byte_counts[tile_idx] as usize;
+			let mut local = BTreeSet::new();
+			if len == 0 {
+				return Ok(local);
+			}
+			let compressed = buf
+				.get(off..off + len)
+				.ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "TIFF tile slice out of bounds"))?;
+			let mut decoded =
+				Vec::with_capacity(meta.tile_width * meta.tile_height * usize::from(meta.bits_per_sample / 8));
+			if meta.compression == 5 {
+				decode_tiff_lzw(compressed, &mut decoded)?;
+			} else {
+				decoded.extend_from_slice(compressed);
+			}
+
+			let tx = tile_idx % tiles_across;
+			let ty = tile_idx / tiles_across;
+			let x0 = tx * meta.tile_width;
+			let y0 = ty * meta.tile_height;
+			let valid_w = meta.tile_width.min(meta.width.saturating_sub(x0));
+			let valid_h = meta.tile_height.min(meta.height.saturating_sub(y0));
+			let bps = usize::from(meta.bits_per_sample / 8);
+			let n = f64::from(1u32 << 9);
+
+			for py in 0..valid_h {
+				let row_off = py * meta.tile_width * bps;
+				let world_y = meta.origin_y - ((y0 + py) as f64 + 0.5) * meta.scale_y;
+				for px in 0..valid_w {
+					let idx = row_off + px * bps;
+					if idx + bps > decoded.len() {
+						break;
+					}
+					let class = if bps == 2 {
+						let bytes = [decoded[idx], decoded[idx + 1]];
+						if le {
+							i16::from_le_bytes(bytes)
+						} else {
+							i16::from_be_bytes(bytes)
+						}
+					} else {
+						i16::from(decoded[idx])
+					};
+					if class < min_smod_class {
+						continue;
+					}
+					let world_x = meta.origin_x + ((x0 + px) as f64 + 0.5) * meta.scale_x;
+					let Some((lat, lon)) = inverse_mollweide(world_x, world_y) else {
+						continue;
+					};
+					if !(-85.051_128_779_806_59..=85.051_128_779_806_59).contains(&lat) {
+						continue;
+					}
+					let qx = (((lon + 180.0) / 360.0 * n).floor() as i64).clamp(0, 511) as u32;
+					let rad = lat.to_radians();
+					let qy = (((1.0 - (rad.tan() + 1.0 / rad.cos()).ln() / std::f64::consts::PI) * 0.5 * n).floor()
+						as i64)
+						.clamp(0, 511) as u32;
+					local.insert((qx, qy));
+				}
+			}
+			Ok(local)
+		})
+		.collect();
+
+	let mut quadkeys = BTreeSet::new();
+	for set in per_tile? {
+		for (qx, qy) in set {
+			quadkeys.insert(hrt_sources::canopy::tile_to_quadkey(qx, qy, 9));
+		}
+	}
+	Ok(quadkeys)
 }
 
 #[cfg(test)]

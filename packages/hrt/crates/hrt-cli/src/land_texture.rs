@@ -2,16 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 //! CLI entry point for `hrt land-texture`: builds a unified `z0–z11` WebP `land-texture.v1.pmtiles` biome raster.
+//!
+//! Streams `z6` macro-cells in ascending Hilbert `tile_id(6, gx, gy)` order, encoding WebP tiles into per-zoom spill
+//! files that are already globally ordered by `tile_id`, then streams `z0..=z11` into the PMTiles v3 writer with
+//! under 2 GB peak RSS even for full-planet pyramids.
 
+use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::BufWriter;
+use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
 use hrt_core::process::peak_rss_kib;
 use hrt_pmtiles::{tile_id, Compression, TileType, Writer, WriterOptions};
-use hrt_sources::land_texture::{build_land_texture_pyramid, LandTextureConfig, TILE_SIZE};
+use hrt_sources::land_texture::{build_land_texture_streaming, LandTextureConfig, TILE_SIZE};
 use rayon::prelude::*;
 
 fn parse_bounds(text: &str) -> Result<[f64; 4], String> {
@@ -102,25 +107,58 @@ pub fn run(args: &[String]) -> ExitCode {
 		cache_dir,
 	};
 
-	let (tiles, stats) = match build_land_texture_pyramid(&config) {
-		Ok(result) => result,
+	let mut spill_files: BTreeMap<u8, BufWriter<File>> = BTreeMap::new();
+	for z in min_zoom..=max_zoom {
+		match tempfile::tempfile() {
+			Ok(f) => {
+				spill_files.insert(z, BufWriter::new(f));
+			}
+			Err(err) => {
+				eprintln!("failed creating spill file for z{z}: {err}");
+				return ExitCode::FAILURE;
+			}
+		}
+	}
+
+	let mut z_max_sizes: Vec<usize> = Vec::new();
+	let mut all_sizes: Vec<usize> = Vec::new();
+
+	let stats = match build_land_texture_streaming(
+		&config,
+		|gx, gy| tile_id(6, gx, gy),
+		|z, batch| {
+			let mut encoded: Vec<(u64, Vec<u8>)> = batch
+				.into_par_iter()
+				.map(|tile| {
+					let id = tile_id(tile.z, tile.x, tile.y);
+					let encoder = webp::Encoder::from_rgb(&tile.rgb, TILE_SIZE as u32, TILE_SIZE as u32);
+					let bytes = encoder.encode(quality).to_vec();
+					(id, bytes)
+				})
+				.collect();
+			encoded.sort_unstable_by_key(|(id, _)| *id);
+			let writer = spill_files
+				.get_mut(&z)
+				.ok_or_else(|| io::Error::other(format!("missing spill file for zoom {z}")))?;
+			for (id, bytes) in encoded {
+				let len = bytes.len() as u32;
+				writer.write_all(&id.to_le_bytes())?;
+				writer.write_all(&len.to_le_bytes())?;
+				writer.write_all(&bytes)?;
+				all_sizes.push(bytes.len());
+				if z == max_zoom {
+					z_max_sizes.push(bytes.len());
+				}
+			}
+			Ok(())
+		},
+	) {
+		Ok(s) => s,
 		Err(err) => {
 			eprintln!("land-texture synthesis failed: {err}");
 			return ExitCode::FAILURE;
 		}
 	};
-
-	// Encode all tiles to lossy WebP in parallel, then sort by Hilbert PMTiles tile_id.
-	let mut encoded: Vec<(u64, u8, Vec<u8>)> = tiles
-		.into_par_iter()
-		.map(|tile| {
-			let id = tile_id(tile.z, tile.x, tile.y);
-			let encoder = webp::Encoder::from_rgb(&tile.rgb, TILE_SIZE as u32, TILE_SIZE as u32);
-			let bytes = encoder.encode(quality).to_vec();
-			(id, tile.z, bytes)
-		})
-		.collect();
-	encoded.sort_unstable_by_key(|(id, _, _)| *id);
 
 	if let Some(parent) = output.parent() {
 		if let Err(err) = fs::create_dir_all(parent) {
@@ -148,16 +186,53 @@ pub fn run(args: &[String]) -> ExitCode {
 	};
 	let mut writer = Writer::new(options, scratch);
 
-	let mut z_max_sizes: Vec<usize> = Vec::new();
-	let mut all_sizes: Vec<usize> = Vec::with_capacity(encoded.len());
-	for (tile_id, z, bytes) in &encoded {
-		if let Err(err) = writer.add_tile(*tile_id, bytes) {
-			eprintln!("failed adding tile {tile_id}: {err}");
+	let mut prev_id: Option<u64> = None;
+	let mut payload = Vec::new();
+	for (z, mut bw) in spill_files {
+		if let Err(err) = bw.flush() {
+			eprintln!("failed flushing z{z} spill file: {err}");
 			return ExitCode::FAILURE;
 		}
-		all_sizes.push(bytes.len());
-		if *z == max_zoom {
-			z_max_sizes.push(bytes.len());
+		let mut file = match bw.into_inner() {
+			Ok(f) => f,
+			Err(err) => {
+				eprintln!("failed reclaiming z{z} spill file: {err}");
+				return ExitCode::FAILURE;
+			}
+		};
+		if let Err(err) = file.seek(SeekFrom::Start(0)) {
+			eprintln!("failed seeking z{z} spill file: {err}");
+			return ExitCode::FAILURE;
+		}
+		let mut reader = BufReader::new(file);
+		let mut hdr = [0u8; 12];
+		loop {
+			match reader.read_exact(&mut hdr) {
+				Ok(()) => {}
+				Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => break,
+				Err(err) => {
+					eprintln!("failed reading z{z} spill header: {err}");
+					return ExitCode::FAILURE;
+				}
+			}
+			let id = u64::from_le_bytes(hdr[0..8].try_into().unwrap());
+			let len = u32::from_le_bytes(hdr[8..12].try_into().unwrap()) as usize;
+			if let Some(prev) = prev_id {
+				if id <= prev {
+					eprintln!("non-monotonic Hilbert tile_id at z{z}: {id} <= {prev}");
+					return ExitCode::FAILURE;
+				}
+			}
+			prev_id = Some(id);
+			payload.resize(len, 0);
+			if let Err(err) = reader.read_exact(&mut payload) {
+				eprintln!("failed reading z{z} spill payload: {err}");
+				return ExitCode::FAILURE;
+			}
+			if let Err(err) = writer.add_tile(id, &payload) {
+				eprintln!("failed adding tile {id}: {err}");
+				return ExitCode::FAILURE;
+			}
 		}
 	}
 
@@ -223,4 +298,40 @@ pub fn run(args: &[String]) -> ExitCode {
 		eprintln!("peak rss: {rss_kib} KiB");
 	}
 	ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+	use hrt_pmtiles::tile_id;
+
+	#[test]
+	fn z6_hilbert_order_preserves_monotonic_descendant_tile_ids() {
+		let mut cells: Vec<(u32, u32)> = Vec::new();
+		for gy in 0..8u32 {
+			for gx in 0..8u32 {
+				cells.push((gx, gy));
+			}
+		}
+		cells.sort_unstable_by_key(|&(gx, gy)| tile_id(6, gx, gy));
+
+		for target_z in [7u8, 8u8] {
+			let shift = target_z - 6;
+			let mut prev: Option<u64> = None;
+			for &(gx, gy) in &cells {
+				let mut ids = Vec::new();
+				for dy in 0..(1u32 << shift) {
+					for dx in 0..(1u32 << shift) {
+						ids.push(tile_id(target_z, (gx << shift) + dx, (gy << shift) + dy));
+					}
+				}
+				ids.sort_unstable();
+				for id in ids {
+					if let Some(p) = prev {
+						assert!(id > p, "expected monotonic z{target_z} tile_id: {id} <= {p}");
+					}
+					prev = Some(id);
+				}
+			}
+		}
+	}
 }

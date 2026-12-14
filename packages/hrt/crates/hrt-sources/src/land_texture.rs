@@ -27,7 +27,7 @@ use crate::geotiff::{
 	for_each_strip_band, lon_lat_to_3857, parse_header, read_f32_window, read_window, Crs, FloatRasterWindow,
 	RasterWindow,
 };
-use crate::http_cache::{fetch_optional_to_cache, fetch_to_cache};
+use crate::http_cache::fetch_optional_to_cache;
 
 /// Standard raster tile dimension in pixels (`256×256`).
 pub const TILE_SIZE: usize = 256;
@@ -143,18 +143,26 @@ struct WorldCoverMosaic {
 impl WorldCoverMosaic {
 	fn load(bounds: [f64; 4], local_dir: Option<&Path>, cache_dir: &Path) -> io::Result<Self> {
 		let padded = expand_bounds(bounds, 0.08);
-		let lat_start = (padded[1].floor() as i32).div_euclid(3) * 3;
-		let lat_end = (padded[3].floor() as i32).div_euclid(3) * 3;
-		let lon_start = (padded[0].floor() as i32).div_euclid(3) * 3;
-		let lon_end = (padded[2].floor() as i32).div_euclid(3) * 3;
+		let lat_start = ((padded[1].floor() as i32).div_euclid(3) * 3).clamp(-90, 87);
+		let lat_end = ((padded[3].floor() as i32).div_euclid(3) * 3).clamp(-90, 87);
+		let lon_start = ((padded[0].floor() as i32).div_euclid(3) * 3).clamp(-180, 177);
+		let lon_end = ((padded[2].floor() as i32).div_euclid(3) * 3).clamp(-180, 177);
 
 		let wc_cache = cache_dir.join("worldcover");
-		let mut windows = Vec::new();
-
+		let mut coords = Vec::new();
 		let mut lat = lat_start;
 		while lat <= lat_end {
 			let mut lon = lon_start;
 			while lon <= lon_end {
+				coords.push((lat, lon));
+				lon += 3;
+			}
+			lat += 3;
+		}
+
+		let loaded: Vec<Option<RasterWindow>> = coords
+			.into_par_iter()
+			.map(|(lat, lon)| -> io::Result<Option<RasterWindow>> {
 				let ns = if lat >= 0 { 'N' } else { 'S' };
 				let ew = if lon >= 0 { 'E' } else { 'W' };
 				let name = format!(
@@ -181,13 +189,14 @@ impl WorldCoverMosaic {
 				if let Some(path) = tile_path {
 					let win = read_window(&path, Some(padded))?;
 					if win.width > 0 && win.height > 0 {
-						windows.push(win);
+						return Ok(Some(win));
 					}
 				}
-				lon += 3;
-			}
-			lat += 3;
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let windows = loaded.into_iter().flatten().collect();
 		Ok(WorldCoverMosaic { windows })
 	}
 
@@ -215,16 +224,22 @@ struct DemMosaic {
 impl DemMosaic {
 	fn load(bounds: [f64; 4], cache_dir: &Path) -> io::Result<Self> {
 		let padded = expand_bounds(bounds, 0.08);
-		let lat_start = padded[1].floor() as i32;
-		let lat_end = padded[3].floor() as i32;
-		let lon_start = padded[0].floor() as i32;
-		let lon_end = padded[2].floor() as i32;
+		let lat_start = (padded[1].floor() as i32).clamp(-90, 89);
+		let lat_end = (padded[3].floor() as i32).clamp(-90, 89);
+		let lon_start = (padded[0].floor() as i32).clamp(-180, 179);
+		let lon_end = (padded[2].floor() as i32).clamp(-180, 179);
 
 		let dem_cache = cache_dir.join("dem");
-		let mut windows = Vec::new();
-
+		let mut coords = Vec::new();
 		for lat in lat_start..=lat_end {
 			for lon in lon_start..=lon_end {
+				coords.push((lat, lon));
+			}
+		}
+
+		let loaded: Vec<Option<FloatRasterWindow>> = coords
+			.into_par_iter()
+			.map(|(lat, lon)| -> io::Result<Option<FloatRasterWindow>> {
 				let ns = if lat >= 0 { 'N' } else { 'S' };
 				let ew = if lon >= 0 { 'E' } else { 'W' };
 				let stem = format!(
@@ -237,11 +252,14 @@ impl DemMosaic {
 				if let Some(path) = fetch_optional_to_cache(&url, &dest)? {
 					let win = read_f32_window(&path, Some(padded))?;
 					if win.width > 0 && win.height > 0 {
-						windows.push(win);
+						return Ok(Some(win));
 					}
 				}
-			}
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let windows = loaded.into_iter().flatten().collect();
 		Ok(DemMosaic { windows })
 	}
 
@@ -431,23 +449,35 @@ impl BmngMosaic {
 		let padded = expand_bounds(bounds, 0.25);
 		let (tx0, ty0, tx1, ty1) = bounds_to_tile_range(padded, 8);
 		let bmng_cache = cache_dir.join("bmng");
-		let mut tiles = HashMap::new();
-
+		let mut coords = Vec::new();
 		for ty in ty0..=ty1 {
 			for tx in tx0..=tx1 {
+				coords.push((tx, ty));
+			}
+		}
+
+		type BmngTileEntry = ((u32, u32), Vec<u8>);
+		let loaded: Vec<Option<BmngTileEntry>> = coords
+			.into_par_iter()
+			.map(|(tx, ty)| -> io::Result<Option<BmngTileEntry>> {
 				let url = format!("{GIBS_BMNG_Z8_BASE}/{ty}/{tx}.jpg");
 				let dest = bmng_cache.join(format!("8_{tx}_{ty}.jpg"));
-				let path = fetch_to_cache(&url, &dest)?;
+				let Some(path) = fetch_optional_to_cache(&url, &dest)? else {
+					return Ok(None);
+				};
 				let raw = fs::read(&path)?;
 				let mut decoder = JpegDecoder::new(raw.as_slice());
 				let pixels = decoder.decode().map_err(|err| {
 					io::Error::new(io::ErrorKind::InvalidData, format!("BMNG JPEG decode failed: {err:?}"))
 				})?;
 				if pixels.len() == TILE_SIZE * TILE_SIZE * 3 {
-					tiles.insert((tx, ty), pixels);
+					return Ok(Some(((tx, ty), pixels)));
 				}
-			}
-		}
+				Ok(None)
+			})
+			.collect::<io::Result<Vec<_>>>()?;
+
+		let tiles = loaded.into_iter().flatten().collect();
 		Ok(BmngMosaic { tiles })
 	}
 
@@ -916,6 +946,192 @@ pub fn build_land_texture_pyramid(config: &LandTextureConfig) -> io::Result<(Vec
 	};
 
 	Ok((all_tiles, stats))
+}
+
+/// Returns the WGS84 `[west, south, east, north]` bounding box of Web Mercator tile `(z, tx, ty)`.
+pub fn tile_bounds_wgs84(z: u8, tx: u32, ty: u32) -> [f64; 4] {
+	let (west, north) = tile_f64_to_lon_lat(f64::from(tx), f64::from(ty), z);
+	let (east, south) = tile_f64_to_lon_lat(f64::from(tx + 1), f64::from(ty + 1), z);
+	[west, south, east, north]
+}
+
+/// Streams a `min_zoom..=max_zoom` biome albedo tile pyramid in `z6` macro-cells visited in caller-provided order
+/// (such as ascending Hilbert `tile_id(6, gx, gy)` order), keeping working memory under 2 GB even for global `z0–z11`
+/// pyramids.
+///
+/// For each zoom `z` within a `z6` cell, `emit_batch` receives all rendered tiles in that cell at zoom `z` so the
+/// caller can WebP-encode them in parallel and append them to per-zoom spill files.
+pub fn build_land_texture_streaming<F, O>(
+	config: &LandTextureConfig,
+	cell_order: O,
+	mut emit_batch: F,
+) -> io::Result<LandTextureStats>
+where
+	F: FnMut(u8, Vec<RenderedTile>) -> io::Result<()>,
+	O: Fn(u32, u32) -> u64,
+{
+	let (tx0, ty0, tx1, ty1) = bounds_to_tile_range(config.bounds, config.max_zoom);
+	let total_candidates = ((tx1 - tx0 + 1) as usize) * ((ty1 - ty0 + 1) as usize);
+
+	if config.max_zoom <= 6 || total_candidates <= 2_048 {
+		let (all_tiles, stats) = build_land_texture_pyramid(config)?;
+		let mut by_zoom: HashMap<u8, Vec<RenderedTile>> = HashMap::new();
+		for tile in all_tiles {
+			by_zoom.entry(tile.z).or_default().push(tile);
+		}
+		for z in config.min_zoom..=config.max_zoom {
+			if let Some(batch) = by_zoom.remove(&z) {
+				emit_batch(z, batch)?;
+			}
+		}
+		return Ok(stats);
+	}
+
+	let macro_zoom: u8 = 6;
+	let shift = config.max_zoom - macro_zoom;
+	let (gx0, gy0, gx1, gy1) = bounds_to_tile_range(config.bounds, macro_zoom);
+	let mut macro_cells: Vec<(u32, u32)> = Vec::new();
+	for gy in gy0..=gy1 {
+		for gx in gx0..=gx1 {
+			macro_cells.push((gx, gy));
+		}
+	}
+	macro_cells.sort_unstable_by_key(|&(gx, gy)| cell_order(gx, gy));
+
+	let mut z6_tiles: HashMap<(u32, u32), RenderedTile> = HashMap::new();
+	let mut emitted_z_max = 0usize;
+	let mut total_emitted = 0usize;
+	let mut min_l = 1.0f32;
+	let mut max_l = 0.0f32;
+	let total_cells = macro_cells.len();
+
+	for (cell_idx, (gx, gy)) in macro_cells.into_iter().enumerate() {
+		let cell_bounds = tile_bounds_wgs84(macro_zoom, gx, gy);
+		let clipped = [
+			cell_bounds[0].max(config.bounds[0]),
+			cell_bounds[1].max(config.bounds[1]),
+			cell_bounds[2].min(config.bounds[2]),
+			cell_bounds[3].min(config.bounds[3]),
+		];
+		if clipped[0] >= clipped[2] || clipped[1] >= clipped[3] {
+			continue;
+		}
+
+		// Quick ocean-cell skip: if zero ESA WorldCover land tiles overlap this z6 cell, skip DEM & BMNG entirely.
+		let worldcover = WorldCoverMosaic::load(clipped, config.worldcover_dir.as_deref(), &config.cache_dir)?;
+		if worldcover.windows.is_empty() {
+			continue;
+		}
+
+		let canopy = CanopyMosaic::load(clipped, config.canopy_dir.as_deref())?;
+		let dem = DemMosaic::load(clipped, &config.cache_dir)?;
+		let bmng = BmngMosaic::load(clipped, &config.cache_dir)?;
+
+		let cell_tx0 = (gx << shift).max(tx0);
+		let cell_tx1 = (((gx + 1) << shift) - 1).min(tx1);
+		let cell_ty0 = (gy << shift).max(ty0);
+		let cell_ty1 = (((gy + 1) << shift) - 1).min(ty1);
+		if cell_tx0 > cell_tx1 || cell_ty0 > cell_ty1 {
+			continue;
+		}
+
+		let mut coords = Vec::with_capacity(((cell_tx1 - cell_tx0 + 1) * (cell_ty1 - cell_ty0 + 1)) as usize);
+		for ty in cell_ty0..=cell_ty1 {
+			for tx in cell_tx0..=cell_tx1 {
+				coords.push((tx, ty));
+			}
+		}
+
+		let z_max_results: Vec<(RenderedTile, f32, f32)> = coords
+			.into_par_iter()
+			.filter_map(|(tx, ty)| render_z_max_tile(config.max_zoom, tx, ty, &worldcover, &canopy, &dem, &bmng))
+			.collect();
+
+		if z_max_results.is_empty() {
+			continue;
+		}
+
+		emitted_z_max += z_max_results.len();
+		let mut current_level: HashMap<(u32, u32), RenderedTile> = HashMap::with_capacity(z_max_results.len());
+		let mut z_max_batch = Vec::with_capacity(z_max_results.len());
+		for (tile, lo, hi) in z_max_results {
+			if lo < hi {
+				min_l = min_l.min(lo);
+				max_l = max_l.max(hi);
+			}
+			z_max_batch.push(tile.clone());
+			current_level.insert((tile.x, tile.y), tile);
+		}
+
+		total_emitted += z_max_batch.len();
+		emit_batch(config.max_zoom, z_max_batch)?;
+
+		let stop_zoom = config.min_zoom.max(macro_zoom);
+		for z in (stop_zoom..config.max_zoom).rev() {
+			let mut parent_coords: Vec<(u32, u32)> = current_level.keys().map(|&(cx, cy)| (cx / 2, cy / 2)).collect();
+			parent_coords.sort_unstable();
+			parent_coords.dedup();
+
+			let parents: Vec<RenderedTile> = parent_coords
+				.into_par_iter()
+				.map(|(px, py)| downsample_parent_tile(z, px, py, &current_level))
+				.collect();
+
+			let mut next_level = HashMap::with_capacity(parents.len());
+			for tile in &parents {
+				next_level.insert((tile.x, tile.y), tile.clone());
+			}
+			if z >= config.min_zoom {
+				total_emitted += parents.len();
+				emit_batch(z, parents)?;
+			}
+			current_level = next_level;
+		}
+
+		if let Some(root_tile) = current_level.remove(&(gx, gy)) {
+			z6_tiles.insert((gx, gy), root_tile);
+		}
+
+		if (cell_idx + 1) % 64 == 0 || cell_idx + 1 == total_cells {
+			eprintln!(
+				"land-texture: processed cell {}/{total_cells} (6/{gx}/{gy}), z{}_emitted={emitted_z_max}, total_emitted={total_emitted}",
+				cell_idx + 1,
+				config.max_zoom,
+			);
+		}
+	}
+
+	// Finish z5..=min_zoom from the compact z6 mosaic.
+	if config.min_zoom < macro_zoom && !z6_tiles.is_empty() {
+		let mut current_level = z6_tiles;
+		for z in (config.min_zoom..macro_zoom).rev() {
+			let mut parent_coords: Vec<(u32, u32)> = current_level.keys().map(|&(cx, cy)| (cx / 2, cy / 2)).collect();
+			parent_coords.sort_unstable();
+			parent_coords.dedup();
+
+			let parents: Vec<RenderedTile> = parent_coords
+				.into_par_iter()
+				.map(|(px, py)| downsample_parent_tile(z, px, py, &current_level))
+				.collect();
+
+			let mut next_level = HashMap::with_capacity(parents.len());
+			for tile in &parents {
+				next_level.insert((tile.x, tile.y), tile.clone());
+			}
+			total_emitted += parents.len();
+			emit_batch(z, parents)?;
+			current_level = next_level;
+		}
+	}
+
+	Ok(LandTextureStats {
+		total_z_max_candidates: total_candidates,
+		emitted_z_max_tiles: emitted_z_max,
+		skipped_ocean_tiles: total_candidates.saturating_sub(emitted_z_max),
+		total_emitted_tiles: total_emitted,
+		min_oklab_l: if min_l <= max_l { min_l } else { 0.0 },
+		max_oklab_l: if min_l <= max_l { max_l } else { 0.0 },
+	})
 }
 
 /// Ensures OKLab linear-RGB conversion is exercised for external callers that need linear RGB values.
