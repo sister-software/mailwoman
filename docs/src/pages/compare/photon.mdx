@@ -2,16 +2,16 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Photon
-description: Compare Mailwoman with Photon 1.3.0 on 32,000-query accuracy, 8.32 ms vs 289.68 ms p50 latency, 794 MiB vs 2.798 GB RAM, venue robustness, and drop-in Photon compatibility.
+description: Compare Mailwoman with Photon on lookup speed, RAM, setup time, messy-address accuracy, global rooftop coverage, and drop-in Photon compatibility.
 ---
 
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
 import {
 	AddressDiff,
 	CompareCTA,
 	CompareHero,
 	CompareNav,
 	ComparisonMatrix,
-	MetricBars,
 	ReasonGrid,
 	VerdictSplit,
 } from "@site/src/components/Comparison/Comparison.tsx"
@@ -19,129 +19,117 @@ import {
 <CompareHero
 	category="self-hosted"
 	competitorName="Photon"
-	title="Mailwoman vs Photon"
-	subtitle="Photon is a lightweight Java and OpenSearch container over OpenStreetMap that shines in OSM-dense European markets. Mailwoman lowers median local latency by 35×, uses 3.5× less RAM, adds national rooftop registers worldwide, and keeps accuracy at 96.3% when users include business names."
+	title="Photon vs Mailwoman"
+	subtitle="Photon is a single Java and OpenSearch container over OpenStreetMap that works well in well-mapped European countries. Mailwoman answers 35× faster in less memory, adds national address registers around the world, and keeps working when users type business names or apartment numbers."
 	actions={[
-		{ label: "Inspect benchmark charts ↓", to: "#benchmarks", variant: "primary" },
+		{ label: "See speed & accuracy charts ↓", to: "#performance", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Photon migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
+		{ label: "Drop-in Photon guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "35× faster", label: "Median local latency", detail: "8.32 ms p50 vs. 289.68 ms for Photon 1.3.0" },
-		{ value: "+70.0 pp", label: "With storefront prefix", detail: "96.33% vs. 26.33% on unknown venues (n = 1,200)" },
-		{ value: "+22.3 pp", label: "Global rooftop accuracy", detail: "95.58% vs. 73.28% at ≤ 1 km (n = 10,465)" },
-		{ value: "3.5× less", label: "Full-planet RAM", detail: "794.54 MiB SQLite vs. 2.798 GB Java/OpenSearch" },
+		{ label: "Typical lookup speed", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
+		{ label: "Business name + address", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{ label: "Full-planet RAM", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "< 1 GB" },
+		{ label: "Setup time (planet)", competitorLabel: "Photon", competitorValue: "2–4 hrs", mailwomanValue: "~5 min" },
 	]}
 />
 
 <CompareNav
-	currentSlug="photon"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "benchmarks", label: "Benchmark charts" },
-		{ id: "matrix", label: "Architecture matrix" },
+		{ id: "performance", label: "Speed, memory & setup" },
+		{ id: "accuracy", label: "Accuracy" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
-	competitorName="Photon 1.3.0"
-	mailwomanPoints={[
-		"You serve global or national-register markets (US, CA, AU, BR, JP, TW, FR, ES, IT) where OSM rooftop coverage lags.",
-		"Users enter real-world messy addresses with unknown business names (+70.0 pp) or apartments/suites (+39.9 pp).",
-		"You need sub-10 ms local median latency (8.32 ms vs. 289.68 ms) and under 800 MiB full-planet RAM.",
-		"You want calibrated abstention (92.5% vs. 37.3%), standalone browser/Node parsing, or permissive zero-ODbL licensing.",
-		"You want to test drop-in @mailwoman/photon compatibility by swapping one base URL.",
-	]}
+	competitorName="Photon"
 	competitorPoints={[
-		"OpenStreetMap is your intended source and you primarily serve OSM-dense European markets or OSM-only territories like Pakistan.",
+		"You primarily serve OpenStreetMap-dense European markets or OpenStreetMap-only territories like Pakistan.",
 		"You want an Apache-2.0 single Java container backed by Komoot's prebuilt planet downloads.",
-		"You don't need standalone address parsing, non-address abstention, or zero-ODbL separation.",
+		"You do not need standalone address parsing, junk abstention, or zero-ODbL data separation.",
+	]}
+	mailwomanPoints={[
+		"You serve global markets—United States, Canada, Australia, Brazil, Japan, Taiwan, France, Spain, or Italy—where OpenStreetMap rooftops lag.",
+		"Users enter messy addresses with business names or apartment numbers.",
+		"You want sub-10 ms local lookups in under 1 GB RAM without running a JVM.",
+		"You need browser or Node.js parsing, non-address abstention, or permissive zero-ODbL data.",
 	]}
 />
 
-## Measured full-planet accuracy & latency {/* #benchmarks */}
+## Speed, memory, and setup time {/* #performance */}
 
-In the [December 2026 Option 2 benchmark](/evidence/comparisons), Mailwoman `12.5.0` and local full-planet Photon `1.3.0` (`planet-1.0-2026-08-03`) ran on the identical `32,000` bare, hintless top-1 queries. Both Mailwoman's advantages and the two OSM-only benchmark groups where Photon leads are plotted below:
+Photon is lighter than Nominatim or Pelias, but it still unpacks an 89 GB OpenSearch archive inside a Java container and takes nearly 300 ms per local lookup. Mailwoman answers in 8 ms from under a gigabyte of RAM.
 
-<MetricBars
-	competitorName="Photon 1.3.0"
-	mailwomanLabel="Mailwoman (+OSM)"
-	competitorLabel="Photon 1.3.0 (planet)"
-	items={[
+<ComparisonBarChart
+	title="Typical local lookup time (lower is better)"
+	unit="ms"
+	domainMax={310}
+	data={[
 		{
-			label: "Global rooftops within 100 m",
-			scope: "n = 10,465 rooftops across 31 countries",
-			mailwomanValue: 90.3,
-			mailwomanDisplay: "90.30%",
-			competitorValue: 56.9,
-			competitorDisplay: "56.90%",
-			delta: "+33.4 pp",
-			secondaryNote: "Mailwoman permissive-only (zero OSM): 81.58%.",
+			engine: "Photon",
+			value: 290,
+			label: "290 ms",
+			note: "Median local response time across global queries (p95 over 1 second).",
 		},
 		{
-			label: "National-register rooftops (≤ 1 km)",
-			scope: "n = 9,065 rooftops across 26 countries · US 95.3% vs 59.8%, JP 95.1% vs 0.2%, TW 95.0% vs 6.0%",
-			mailwomanValue: 96.55,
-			mailwomanDisplay: "96.55%",
-			competitorValue: 70.13,
-			competitorDisplay: "70.13%",
-			delta: "+26.4 pp",
-			secondaryNote:
-				"Across all 31 rooftop countries, Mailwoman led Photon on 15/31, tied 14/31, and trailed on 2/31 (DE, PK).",
-		},
-		{
-			label: "Addresses with a storefront prefix",
-			scope: "n = 1,200 paired addresses with an unknown business name added (≤ 1 km)",
-			mailwomanValue: 96.33,
-			mailwomanDisplay: "96.33%",
-			competitorValue: 26.33,
-			competitorDisplay: "26.33%",
-			delta: "+70.0 pp",
-			secondaryNote: "With apartment/suite added (n = 1,200): Mailwoman 90.17% vs. Photon 50.25% (+39.9 pp).",
-		},
-		{
-			label: "Non-address junk abstention",
-			scope: "n = 400 non-address strings (gibberish, names, SKUs, notes)",
-			mailwomanValue: 92.5,
-			mailwomanDisplay: "92.50%",
-			competitorValue: 37.25,
-			competitorDisplay: "37.25%",
-			delta: "+55.3 pp",
-		},
-		{
-			label: "OSM-only rooftop countries (where Photon leads)",
-			scope: "n = 1,400 rooftops across DE, GB, ID, PK, VN (≤ 1 km)",
-			mailwomanValue: 89.29,
-			mailwomanDisplay: "89.29%",
-			competitorValue: 93.71,
-			competitorDisplay: "93.71%",
-			delta: "Photon +4.4 pp",
-			deltaTone: "caution",
-			secondaryNote:
-				"Driven by Pakistan society addresses (89.5% vs 66.5%) and Germany (98.5% vs 95.3%). Photon also led OSM-derived Tier C2 (80.4% vs 66.2%, n = 500).",
-		},
-		{
-			label: "Local median latency (lower is better)",
-			scope: "Sequential single-process p50 across 32,000 queries (p95: 373.6 ms vs. 1,007.3 ms)",
-			mailwomanValue: 8.32,
-			mailwomanDisplay: "8.32 ms",
-			competitorValue: 289.68,
-			competitorDisplay: "289.68 ms",
-			delta: "35× faster",
-			maxValue: 300,
-			secondaryNote: "Sequential throughput: 15.92 qps for Mailwoman vs. 2.68 qps for Photon (8.41 qps at 4 workers).",
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 ms",
+			note: "About 35× faster median response time in a single Node.js process.",
+			isMailwoman: true,
 		},
 	]}
-	footnote="Full 31-country tables, Wilson 95% CIs, and Holm-Bonferroni p-values live at /evidence/comparisons."
 />
+
+<ComparisonBarChart
+	title="Time from fresh server to first planet query (lower is better)"
+	unit="hrs"
+	domainMax={4.5}
+	data={[
+		{
+			engine: "Photon",
+			value: 3,
+			label: "2–4 hours",
+			note: "Download and unpack an 89 GB prebuilt OpenSearch planet archive and start the JVM.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.1,
+			label: "~5 minutes",
+			note: "Install from npm, download read-only SQLite bundles, and start querying.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## Real-world accuracy {/* #accuracy */}
+
+Photon relies strictly on OpenStreetMap. In countries where official national registers hold far more rooftops—such as the United States, Canada, Brazil, Australia, Japan, and Taiwan—Mailwoman leads by wide margins, and stays accurate when users type business names or apartment numbers.
+
+<AccuracyChart
+	title="Accuracy on identical global queries (higher is better)"
+	competitorName="Photon"
+	data={[
+		{ scenario: "Global rooftops (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "National-register rooftops", competitor: 70, mailwoman: 97 },
+		{ scenario: "Business name + address", competitor: 26, mailwoman: 96 },
+		{ scenario: "Apartments & suites", competitor: 50, mailwoman: 90 },
+		{ scenario: "Civic landmarks", competitor: 48, mailwoman: 79 },
+		{ scenario: "Non-address junk", competitor: 37, mailwoman: 93 },
+		{ scenario: "OpenStreetMap-only markets", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop source. See the [full benchmark appendix](/evidence/comparisons) for all country breakdowns.
 
 <AddressDiff
 	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
-	competitorName="Photon 1.3.0"
+	competitorName="Photon"
 	chips={[
 		{ tag: "venue", text: "Corner Bakery" },
 		{ tag: "house_number", text: "350" },
@@ -151,157 +139,156 @@ In the [December 2026 Option 2 benchmark](/evidence/comparisons), Mailwoman `12.
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	mailwomanOutcome="96.3% on unknown venues · 8.3 ms"
-	mailwomanMeta="Isolates the unknown storefront and unit spans in Node or browser WASM before lookup, losing just 1.75 pp from canonical accuracy (98.08% → 96.33%)."
-	competitorOutcome="26.3% on unknown venues · 290 ms"
-	competitorMeta="Adding an unknown business prefix drops Photon 1.3.0 by 48.92 pp (75.25% → 26.33% across 1,200 paired addresses); adding a secondary unit drops it to 50.25%."
+	competitorOutcome="26% with business names · 290 ms"
+	competitorMeta="Adding an unknown business prefix drops Photon from 75% down to 26%; adding an apartment number drops it to 50%."
+	mailwomanOutcome="96% with business names · 8 ms"
+	mailwomanMeta="Separates the storefront and unit locally before lookup, keeping accuracy high with sub-10 ms response times."
 />
 
-## Architecture & feature matrix {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="Photon 1.3.0 (planet)"
-	caption="Mailwoman vs Photon 1.3.0 comparison"
+	competitorName="Photon"
+	caption="Photon vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Runtime & performance",
+			title: "Runtime and speed",
 			rows: [
 				{
-					dimension: "Runtime stack",
-					mailwoman: {
-						value: "Node.js + read-only SQLite",
-						detail: "Native addon or browser WASM; no JVM heap tuning.",
-						tone: "positive",
-					},
+					topic: "Runtime stack",
 					competitor: {
 						value: "Java + OpenSearch",
-						detail: "Single JVM container over a prebuilt OSM planet index.",
+						detail: "Single JVM container over an 89 GB prebuilt OpenStreetMap index.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js + read-only SQLite",
+						detail: "Native addon or browser WebAssembly with no JVM heap to tune.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Measured RAM & disk",
-					mailwoman: {
-						value: "744–795 MiB RAM",
-						detail: "4.65 GB candidate DB + chosen layers (+37.5 GB optional OSM).",
-						tone: "positive",
-					},
+					topic: "Full-planet RAM",
 					competitor: {
-						value: "2.798 GB RAM / 89 GB disk",
-						detail: "About 3.5× more RAM than Mailwoman for the full planet.",
+						value: "2.8 GB RAM",
+						detail: "Too large for entry 1–2 GB VMs or edge workers.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "About 3.5× less memory for the entire planet.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Measured local latency",
-					mailwoman: {
-						value: "8.32 ms p50 / 373.6 ms p95",
-						detail: "15.92 qps single-process sequential across 32,000 queries.",
-						tone: "positive",
-					},
+					topic: "Typical lookup speed",
 					competitor: {
-						value: "289.7 ms p50 / 1,007 ms p95",
-						detail: "2.68 qps sequential; 8.41 qps at 4 workers.",
+						value: "290 ms local",
+						detail: "Over 1 second at p95.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "8 ms local",
+						detail: "About 35× faster median response time.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Data, parsing & licensing",
+			title: "Data, parsing, and migration",
 			rows: [
 				{
-					dimension: "Data sources",
-					mailwoman: {
-						value: "National registers + optional OSM",
-						detail: "US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT, Taiwan, plus optional OSM.",
-						tone: "positive",
-					},
+					topic: "Data sources",
 					competitor: {
 						value: "OpenStreetMap only",
-						detail: "Strong in OSM-dense Europe; sparse rooftops in US, CA, BR, JP, TW, and AU.",
+						detail:
+							"Strong in Europe; sparse rooftops in the United States, Canada, Brazil, Japan, Taiwan, and Australia.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "National registers + optional OpenStreetMap",
+						detail: "Official government registers in 26 countries plus optional OpenStreetMap layers.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Data licensing",
-					mailwoman: {
-						value: "Zero-ODbL mode supported",
-						detail: "Strict permissive mode via MAILWOMAN_REFUSE_OBLIGATIONS=share-alike, or optional +OSM.",
-						tone: "positive",
-					},
+					topic: "Data license",
 					competitor: {
-						value: "ODbL 1.0 on all results",
-						detail: "All responses derive from OpenStreetMap.",
+						value: "ODbL 1.0 on every result",
+						detail: "All coordinates come from OpenStreetMap.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Optional zero-ODbL mode",
+						detail: "Ship purely on permissive registers or opt into OpenStreetMap.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Standalone parsing",
-					mailwoman: {
-						value: "✓ Node, CLI & browser WASM",
-						detail: "Extracts structured address components and spans with no database.",
-						tone: "positive",
-					},
+					topic: "Standalone parser",
 					competitor: {
-						value: "✕ Not offered",
-						detail: "Returns matched OSM features rather than labeled input spans.",
+						value: "✕ Not included",
+						detail: "Returns matched places rather than parsed input fields.",
 						tone: "caution",
 					},
-				},
-				{
-					dimension: "Client migration",
 					mailwoman: {
-						value: "@mailwoman/photon",
-						detail: "Serves Photon-compatible /api and /reverse endpoints locally.",
+						value: "✓ Node and browser parser",
+						detail: "Labels street, house number, unit, city, and postcode offline.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Switching existing code",
 					competitor: {
 						value: "Native Photon GeoJSON API",
 						detail: "Apache-2.0 open-source Java server.",
 						tone: "positive",
 					},
+					mailwoman: {
+						value: "Drop-in @mailwoman/photon",
+						detail: "Serves /api and /reverse locally so existing clients switch with one URL change.",
+						tone: "positive",
+					},
 				},
 			],
 		},
 	]}
 />
 
-## Why teams choose Mailwoman over Photon {/* #why-switch */}
+## Why teams switch from Photon {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
-			title: "Higher rooftop accuracy outside OSM-dense Europe",
-			body: "On major markets where OpenStreetMap rooftop coverage is sparse, permissive national registers create wide accuracy gaps at ≤ 1 km: US (95.3% vs. 59.8%), Canada (98.3% vs. 61.5%), Brazil (95.3% vs. 52.4%), Australia (98.0% vs. 72.0%), Japan (95.1% vs. 0.2%), and Taiwan (95.0% vs. 6.0%).",
+			title: "Global rooftop coverage beyond Europe",
+			body: "Where OpenStreetMap rooftops are sparse, national registers make a dramatic difference: United States (95% vs. 60%), Canada (98% vs. 62%), Brazil (95% vs. 52%), Australia (98% vs. 72%), Japan (95% vs. 0%), and Taiwan (95% vs. 6%).",
 		},
 		{
-			title: "70-point advantage on messy real-world inputs",
-			body: "When a customer types a business name in front of an address, Photon collapses by 48.9 pp to 26.33%. An apartment or suite drops Photon to 50.25%. Mailwoman's neural parser strips and labels those spans first, holding 96.33% and 90.17%.",
+			title: "Survive real customer inputs",
+			body: "When someone types a business name in front of a street, Photon drops to 26%. Add an apartment number and it drops to 50%. Mailwoman isolates those fields first and stays above 90%.",
 		},
 		{
-			title: "35× faster local median latency and 3.5× less RAM",
-			body: "Local full-planet Mailwoman answered at 8.32 ms p50 in 794.54 MiB RAM versus Photon's 289.68 ms p50 in 2.798 GB RAM—fitting comfortably alongside your application server without a separate JVM.",
+			title: "35× faster lookups with no JVM",
+			body: "Mailwoman answers in 8 ms from under a gigabyte of RAM, compared to Photon's 290 ms in 2.8 GB—fitting right beside your application server.",
 		},
 		{
-			title: "Calibrated abstention, browser parsing, and zero-ODbL mode",
-			body: "Mailwoman abstains on 92.50% of non-address junk (vs. 37.25% for Photon), parses checkout strings locally in the browser with no database, and supports strict zero-ODbL deployments.",
+			title: "Built-in junk abstention and zero-ODbL mode",
+			body: "Mailwoman refuses non-address junk 93% of the time (compared to 37% for Photon), parses checkout forms in the browser with no database, and supports strict zero-ODbL deployments.",
 		},
 	]}
 />
 
-## Test `@mailwoman/photon` locally {/* #try-it */}
-
-Compare with upstream [Komoot Photon](https://github.com/komoot/photon), or test Mailwoman's drop-in Photon HTTP server against your existing client:
+## Try the drop-in Photon server {/* #try-it */}
 
 <CompareCTA
 	heading="Swap your Photon base URL and test locally"
 	lead="Launch @mailwoman/photon to serve /api and /reverse routes over read-only SQLite files."
 	command={`npx mailwoman-photon --port 8080`}
 	links={[
+		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
 		{ label: "Photon client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },
-		{ label: "Inspect all 31 per-country benchmark rows", to: "/evidence/comparisons" },
-		{ label: "Review data sources and permissive mode", to: "/product/data-and-licensing" },
-		{ label: "Install Mailwoman locally", to: "/docs/start" },
+		{ label: "Data sources and permissive mode", to: "/product/data-and-licensing" },
+		{ label: "Full benchmark methodology", to: "/evidence/comparisons" },
 	]}
 />

@@ -4,7 +4,7 @@
 /**
  * Interactive monthly cost calculator comparing hosted geocoding list rates against Mailwoman.
  *
- * Pass `providerIDs` to scope the table to one provider on a comparison page.
+ * Competitors appear first and Mailwoman appears last, followed by the summary punchline banner.
  */
 
 import Link from "@docusaurus/Link"
@@ -181,37 +181,6 @@ export const PricingCalculator = ({
 				</div>
 			</div>
 
-			{headlineRow != null && (
-				<div className={styles.summaryBanner} aria-live="polite">
-					{typeof headlineRow.monthlySavings === "number" && headlineRow.monthlySavings > 0 ? (
-						<>
-							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month vs. {headlineRow.rate.provider}
-							</span>
-							<strong className={styles.summaryFigure}>
-								Save {dollars.format(headlineRow.monthlySavings)}/mo ({dollars.format(headlineRow.monthlySavings * 12)}
-								/yr)
-							</strong>
-						</>
-					) : headlineRow.cost == null ? (
-						<>
-							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} requires a custom sales quote
-							</span>
-							<strong className={styles.summaryFigure}>Mailwoman stays {PRICE_MONTHLY}/mo flat</strong>
-						</>
-					) : (
-						<>
-							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} lists at{" "}
-								{dollars.format(headlineRow.cost)}/mo
-							</span>
-							<strong className={styles.summaryFigure}>Mailwoman is Free (AGPL) or {PRICE_MONTHLY}/mo flat</strong>
-						</>
-					)}
-				</div>
-			)}
-
 			<table className={styles.table}>
 				<thead>
 					<tr>
@@ -225,26 +194,7 @@ export const PricingCalculator = ({
 					</tr>
 				</thead>
 				<tbody aria-live="polite">
-					<tr className={styles.ours}>
-						<th scope="row">
-							<span className={styles.provider}>Mailwoman</span>
-							<span className={styles.product}>
-								Commercial license, unlimited lookups (excludes hosting &amp; data)
-							</span>
-						</th>
-						<td className={styles.barCol}>
-							<div className={styles.barTrack} aria-hidden="true">
-								<div className={styles.barFillOurs} style={{ width: barWidth(MAILWOMAN_MONTHLY_USD) }} />
-							</div>
-						</td>
-						<td className={styles.amount}>
-							<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
-								{PRICE_MONTHLY}
-							</span>
-							<span className={styles.deltaTagOurs}>Flat at any volume</span>
-						</td>
-					</tr>
-					{rows.map(({ rate, cost, monthlySavings }, index) => (
+					{rows.map(({ rate, cost }, index) => (
 						<tr key={rate.id}>
 							<th scope="row">
 								<span className={styles.providerRow}>
@@ -280,27 +230,66 @@ export const PricingCalculator = ({
 							</td>
 							<td className={styles.amount}>
 								{typeof cost === "number" ? (
-									<>
-										<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
-											{dollars.format(cost)}
-										</span>
-										{typeof monthlySavings === "number" && monthlySavings > 0 ? (
-											<span className={styles.deltaTag}>Save {dollars.format(monthlySavings)}/mo</span>
-										) : cost === 0 ? (
-											<span className={styles.deltaTagMuted}>Inside free quota</span>
-										) : null}
-									</>
+									<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
+										{dollars.format(cost)}
+									</span>
 								) : (
-									<>
-										<span className={styles.quoteText}>Quote on request</span>
-										<span className={styles.deltaTagMuted}>Above published tiers</span>
-									</>
+									<span className={styles.quoteText}>Quote on request</span>
 								)}
 							</td>
 						</tr>
 					))}
+					<tr className={styles.ours}>
+						<th scope="row">
+							<span className={styles.provider}>Mailwoman</span>
+							<span className={styles.product}>
+								Commercial license, unlimited lookups (excludes hosting &amp; data)
+							</span>
+						</th>
+						<td className={styles.barCol}>
+							<div className={styles.barTrack} aria-hidden="true">
+								<div className={styles.barFillOurs} style={{ width: barWidth(MAILWOMAN_MONTHLY_USD) }} />
+							</div>
+						</td>
+						<td className={styles.amount}>
+							<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
+								{PRICE_MONTHLY}
+							</span>
+						</td>
+					</tr>
 				</tbody>
 			</table>
+
+			{headlineRow != null && (
+				<div className={styles.summaryBanner} aria-live="polite">
+					{typeof headlineRow.monthlySavings === "number" && headlineRow.monthlySavings > 0 ? (
+						<>
+							<span className={styles.summaryLabel}>
+								At {count.format(requests)} lookups/month vs. {headlineRow.rate.provider}
+							</span>
+							<strong className={styles.summaryFigure}>
+								Save {dollars.format(headlineRow.monthlySavings)}/mo ({dollars.format(headlineRow.monthlySavings * 12)}
+								/yr)
+							</strong>
+						</>
+					) : headlineRow.cost == null ? (
+						<>
+							<span className={styles.summaryLabel}>
+								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} requires a custom sales quote
+							</span>
+							<strong className={styles.summaryFigure}>Mailwoman stays {PRICE_MONTHLY}/mo</strong>
+						</>
+					) : (
+						<>
+							<span className={styles.summaryLabel}>
+								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} lists at{" "}
+								{dollars.format(headlineRow.cost)}/mo
+							</span>
+							<strong className={styles.summaryFigure}>Mailwoman is Free (AGPL) or {PRICE_MONTHLY}/mo</strong>
+						</>
+					)}
+				</div>
+			)}
 
 			<ul className={styles.sources} aria-label="Pricing sources">
 				{visibleRates.map((rate, index) => (

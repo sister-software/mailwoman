@@ -108,6 +108,80 @@ const sidebars: SidebarsConfig = {
 			],
 		},
 	],
+	compare: [
+		{
+			type: "category",
+			label: "SaaS APIs",
+			items: [
+				{
+					type: "link",
+					label: "Google Maps",
+					href: "/compare/google-geocoding-api",
+					customProps: { description: "Permanent coordinate storage and flat pricing instead of per-request bills." },
+				},
+				{
+					type: "link",
+					label: "Geocode Earth",
+					href: "/compare/geocode-earth",
+					customProps: { description: "Run locally with no monthly quota tiers, no rate caps, and higher accuracy." },
+				},
+				{
+					type: "link",
+					label: "OpenCage",
+					href: "/compare/opencage",
+					customProps: { description: "Keep customer addresses in your own stack with optional zero-ODbL data." },
+				},
+				{
+					type: "link",
+					label: "TomTom",
+					href: "/compare/tomtom",
+					customProps: { description: "Store coordinates permanently and remove self-serve rate limits." },
+				},
+				{
+					type: "link",
+					label: "Azure Maps",
+					href: "/compare/azure-maps",
+					customProps: { description: "Persist coordinates, use any basemap, and skip sales quotes." },
+				},
+				{
+					type: "link",
+					label: "LocationIQ",
+					href: "/compare/locationiq",
+					customProps: { description: "Keep your Nominatim client while dropping daily limits and caching rules." },
+				},
+			],
+		},
+		{
+			type: "category",
+			label: "Self-hosted",
+			items: [
+				{
+					type: "link",
+					label: "All self-hosted engines",
+					href: "/compare/self-hosted",
+					customProps: { description: "Compare memory, cloud fit, setup time, and accuracy side by side." },
+				},
+				{
+					type: "link",
+					label: "Nominatim",
+					href: "/compare/nominatim",
+					customProps: { description: "Sub-gigabyte SQLite instead of a 128 GB PostgreSQL server." },
+				},
+				{
+					type: "link",
+					label: "Pelias and libpostal",
+					href: "/compare/pelias-and-libpostal",
+					customProps: { description: "One process instead of six containers and a 75 GB Elasticsearch cluster." },
+				},
+				{
+					type: "link",
+					label: "Photon",
+					href: "/compare/photon",
+					customProps: { description: "Faster local lookups, less memory, and stronger messy-address accuracy." },
+				},
+			],
+		},
+	],
 	developers: [
 		{
 			type: "category",
@@ -210,22 +284,6 @@ const sidebars: SidebarsConfig = {
 		},
 	],
 	resources: [
-		{
-			type: "category",
-			label: "Compare geocoders",
-			items: [
-				{ type: "link", label: "Geocoder comparisons", href: "/compare" },
-				{ type: "link", label: "Google Geocoding API", href: "/compare/google-geocoding-api" },
-				{ type: "link", label: "Geocode Earth", href: "/compare/geocode-earth" },
-				{ type: "link", label: "OpenCage", href: "/compare/opencage" },
-				{ type: "link", label: "TomTom", href: "/compare/tomtom" },
-				{ type: "link", label: "Azure Maps", href: "/compare/azure-maps" },
-				{ type: "link", label: "LocationIQ", href: "/compare/locationiq" },
-				{ type: "link", label: "Nominatim", href: "/compare/nominatim" },
-				{ type: "link", label: "Pelias and libpostal", href: "/compare/pelias-and-libpostal" },
-				{ type: "link", label: "Photon", href: "/compare/photon" },
-			],
-		},
 		{
 			type: "category",
 			label: "Address guides by country",

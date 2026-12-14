@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Google Geocoding API and Places
-description: Compare self-hosted Mailwoman with Google Maps Platform Geocoding API and Places Autocomplete on cost, 30-day storage limits, privacy, and standalone parsing.
+description: Compare Mailwoman with Google Maps Platform Geocoding API and Places Autocomplete on cost, 30-day storage limits, privacy, and standalone parsing.
 ---
 
 import {
@@ -18,172 +18,187 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 <CompareHero
 	category="hosted"
-	competitorName="Google Geocoding API"
-	title="Mailwoman vs Google Geocoding API and Places"
-	subtitle="Google Maps Platform delivers fast managed geocoding when you already render Google Maps and stay inside its 30-day cache window. Teams switch to Mailwoman to store coordinates permanently, keep customer PII inside their own stack, and replace metered API bills with a flat license."
+	competitorName="Google Maps"
+	title="Google Maps vs Mailwoman"
+	subtitle="Google Maps Platform is a fast way to prototype when you already display Google Maps and can send every user address to Google. Teams switch to Mailwoman to store coordinates permanently, keep customer data inside their own stack, and replace per-request bills with one flat license."
 	actions={[
 		{ label: "Calculate Google savings ↓", to: "#cost", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
 		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "$3,300/mo", label: "Saved at 1M lookups/mo", detail: "$250 flat license vs. $3,550 Google Essentials" },
-		{ value: "Permanent", label: "Coordinate storage", detail: "vs. Google's 30-day temporary cache limit" },
-		{ value: "0 external", label: "Third-party data calls", detail: "Runs in Node.js, browsers (WASM), or your VPC" },
-		{ value: "Any map", label: "Basemap freedom", detail: "MapLibre, Protomaps, Leaflet, or headless ETL" },
+		{
+			label: "At 1M lookups/month",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Coordinate storage",
+			competitorLabel: "Google Maps",
+			competitorValue: "30-day cap",
+			mailwomanValue: "Store forever",
+		},
+		{
+			label: "Where addresses go",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google cloud",
+			mailwomanValue: "Your stack",
+		},
+		{
+			label: "Basemap choice",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google only",
+			mailwomanValue: "Any map",
+		},
 	]}
 />
 
 <CompareNav
-	currentSlug="google-geocoding-api"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "matrix", label: "Side-by-side matrix" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
-	competitorName="Google Geocoding API & Places"
-	mailwomanPoints={[
-		"You need to store geocoded coordinates permanently in your database without violating 30-day cache limits.",
-		"Your monthly volume makes $3–$5 per 1,000 lookups expensive compared to a flat $250/month commercial license (or free AGPL).",
-		"Customer addresses cannot leave your VPC or browser session due to privacy or regulatory requirements.",
-		"You render on MapLibre, Protomaps, Leaflet, or run headless batch jobs without Google Maps.",
-		"You want standalone local address parsing, form validation, and auditable national-register provenance.",
-	]}
+	competitorName="Google Maps"
 	competitorPoints={[
-		"You need global commercial business-POI coverage (opening hours, reviews, phone numbers, storefront metadata).",
-		"You already render Google Maps across your product and comply with Google's display and caching terms.",
-		"You stay near the 10,000 free monthly Essentials calls and want zero local data management.",
+		"You need global business-listing metadata (opening hours, reviews, phone numbers, storefront photos).",
+		"You already render Google Maps across your app and comply with Google's 30-day cache and display rules.",
+		"You stay near the 10,000 free monthly calls and want zero local data hosting.",
+	]}
+	mailwomanPoints={[
+		"You need to store geocoded coordinates permanently in your own database without 30-day expiry rules.",
+		"Your lookup volume makes $3–$5 per 1,000 calls expensive compared to a flat $250/month commercial license (or free AGPL).",
+		"Customer addresses cannot leave your VPC or browser session due to privacy or compliance rules.",
+		"You render on MapLibre, Protomaps, Leaflet, or run headless batch jobs without Google Maps.",
+		"You want standalone local address parsing, form validation, and auditable source provenance.",
 	]}
 />
 
-## Side-by-side comparison {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="Google Geocoding API & Places"
-	caption="Mailwoman vs Google Geocoding API and Places feature comparison"
+	competitorName="Google Maps"
+	caption="Google Maps vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Cost & licensing",
+			title: "Cost",
 			rows: [
 				{
-					dimension: "Price model",
-					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year ($200/mo) billed annually for unlimited local lookups. Hosting is separate.",
-						tone: "positive",
-					},
+					topic: "Price model",
 					competitor: {
 						value: "$5.00/1K after 10K free",
-						detail: "Banded Essentials list rates: $4/1K to 500K, $3/1K to 1M, plus separate Places Autocomplete fees.",
+						detail: "Banded Essentials rates ($4/1K to 500K, $3/1K to 1M) plus separate Places Autocomplete fees.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "$2,400/year ($200/month) billed annually at any volume. Hosting is separate.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "At 1M calls/month",
+					topic: "At 1M calls/month",
+					competitor: {
+						value: "$3,550/month list price",
+						detail: "Before Places Autocomplete session charges.",
+						tone: "caution",
+					},
 					mailwoman: {
 						value: "$250/month license",
 						detail: "Same flat rate at 100K, 1M, or 10M lookups.",
 						tone: "positive",
 					},
-					competitor: {
-						value: "$3,550/month list price",
-						detail: "Before Places Autocomplete session charges (read 2026-10-22).",
-						tone: "caution",
-					},
 				},
 			],
 		},
 		{
-			title: "Data & storage rights",
+			title: "Data and storage rights",
 			rows: [
 				{
-					dimension: "Coordinate storage",
-					mailwoman: {
-						value: "✓ Permanent storage allowed",
-						detail: "Governed by installed open data bundles. Permissive mode has zero ODbL share-alike obligations.",
-						tone: "positive",
-					},
+					topic: "Coordinate storage",
 					competitor: {
 						value: "✕ 30-day cache limit",
-						detail: "Non-EEA and EEA service terms cap temporary coordinate caching at 30 consecutive days.",
+						detail: "Google service terms limit temporary coordinate caching to 30 consecutive days.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Store permanently",
+						detail: "Keep coordinates in your own database under open data licenses, with optional zero-ODbL mode.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Basemap freedom",
-					mailwoman: {
-						value: "✓ Any basemap or headless",
-						detail: "Display results on MapLibre, Leaflet, Protomaps, Apple Maps, or store in backend pipelines.",
-						tone: "positive",
-					},
+					topic: "Basemap freedom",
 					competitor: {
 						value: "✕ Google Maps display rules",
-						detail: "Service terms restrict showing Google Maps Platform content alongside non-Google maps.",
+						detail: "Terms restrict showing Google Maps content alongside non-Google maps.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Any basemap or headless",
+						detail: "Render on MapLibre, Leaflet, Protomaps, Apple Maps, or store in backend ETL pipelines.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Audit & custom data",
-					mailwoman: {
-						value: "✓ Full provenance & BYOD",
-						detail: "Reports epistemic status, source release, and lets you load private CSV/SQLite address tables.",
-						tone: "positive",
-					},
+					topic: "Audit & custom data",
 					competitor: {
 						value: "Proprietary black box",
-						detail: "Cannot inspect source lineage or inject private internal address registers.",
+						detail: "Cannot inspect data lineage or load private internal address tables.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Full provenance & BYOD",
+						detail: "Reports which source supplied every coordinate and lets you add private CSV or SQLite tables.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Runtime & developer experience",
+			title: "Runtime and workflow",
 			rows: [
 				{
-					dimension: "Where queries run",
-					mailwoman: {
-						value: "Local (Node, browser, edge)",
-						detail:
-							"Raw address text stays inside your Node.js service, browser tab (WASM), CLI, or Cloudflare Worker.",
-						tone: "positive",
-					},
+					topic: "Where queries run",
 					competitor: {
 						value: "Google managed cloud",
-						detail: "Every lookup and autocomplete keystroke transmits user input to Google endpoints.",
+						detail: "Every lookup and autocomplete keystroke sends user input to Google.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Local (Node, browser, edge)",
+						detail: "Raw address text never leaves your Node.js service, browser tab, or Cloudflare Worker.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Standalone parsing",
-					mailwoman: {
-						value: "✓ Built-in, zero database",
-						detail: "Extracts house_number, street, unit, locality, and postcode spans directly in Node or browsers.",
-						tone: "positive",
-					},
+					topic: "Standalone parser",
 					competitor: {
 						value: "✕ No standalone parser",
 						detail: "Google parses addresses only inside a remote billed API call.",
 						tone: "caution",
 					},
-				},
-				{
-					dimension: "Autocomplete",
 					mailwoman: {
-						value: "Unified local multi-layer",
-						detail: "Searches .anct tries, places, postcodes, streets, intersections, addresses, landmarks, and POIs.",
+						value: "✓ Built-in, zero database",
+						detail: "Splits street, house number, unit, city, and postcode directly in Node.js or browsers.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Autocomplete",
 					competitor: {
 						value: "Places Autocomplete",
-						detail: "Broad commercial business POI graph with per-request or session-token billing.",
+						detail: "Broad commercial business POI graph billed per request or session.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Local unified autocomplete",
+						detail: "Searches places, postcodes, streets, intersections, addresses, and landmarks locally.",
 						tone: "positive",
 					},
 				},
@@ -194,13 +209,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Adjust your expected monthly lookup volume to compare Google Maps Platform's published Geocoding API Essentials list rates against Mailwoman's flat commercial license.
+Pick your monthly lookup volume to see how Google Maps Platform's published Geocoding API Essentials rates compare against Mailwoman's flat license.
 
 <PricingCalculator providerIDs={["google-geocoding-api"]} compact />
 
 <AddressDiff
 	input="350 5th Ave Apt 4B, New York, NY 10118"
-	competitorName="Google Geocoding API"
+	competitorName="Google Maps"
 	chips={[
 		{ tag: "house_number", text: "350" },
 		{ tag: "street", text: "5th Ave" },
@@ -209,47 +224,46 @@ Adjust your expected monthly lookup volume to compare Google Maps Platform's pub
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	mailwomanOutcome="Parsed locally · Store forever"
-	mailwomanMeta="Parses in browser WASM or Node.js with zero network call, then resolves locally against US NAD so you can persist the coordinate permanently."
 	competitorOutcome="Billed remote call · 30-day cache"
-	competitorMeta="Sends raw user text over the network, meters each lookup (and Places keystroke), and restricts coordinate storage to 30 consecutive calendar days under Google's terms."
+	competitorMeta="Sends raw user text over the network, meters each lookup and autocomplete session, and restricts coordinate storage to 30 consecutive days."
+	mailwomanOutcome="Parsed locally · Store forever"
+	mailwomanMeta="Parses in browser WebAssembly or Node.js with zero network call, then resolves locally against the United States National Address Database so you can store the coordinate permanently."
 />
 
-## Why teams switch from Google to Mailwoman {/* #why-switch */}
+## Why teams switch from Google Maps {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
-			title: "Stop paying repeatedly to geocode stable addresses",
-			body: "Logistics hubs, property portals, CRM enrichment jobs, and utilities re-process the same physical addresses across daily pipelines. Under Google's 30-day cache rule, you cannot keep a permanent geocoded table from Geocoding API responses. With Mailwoman over permissive national registers (US NAD, France BAN, Australia G-NAF, NZ LINZ), you geocode once and store coordinates permanently.",
+			title: "Stop paying repeatedly to geocode the same addresses",
+			body: "Logistics hubs, property portals, CRM pipelines, and utilities re-process the same physical addresses every day. Under Google's 30-day cache rule, you cannot keep a permanent geocoded table. With Mailwoman over open national registers, you geocode once and store coordinates permanently.",
 		},
 		{
-			title: "Predictable flat economics at high volume",
-			body: "At Google's published Geocoding Essentials rates (read 2026-10-22), 100K monthly requests cost $450/month, 500K cost $2,050/month, and 1M cost $3,550/month before Places Autocomplete sessions. Mailwoman's commercial license stays $250/month ($200/month billed annually) at any volume on your own hardware.",
+			title: "Predictable flat economics as traffic grows",
+			body: "At Google's published Essentials list rates, 100K monthly calls cost $450/month, 500K cost $2,050/month, and 1M cost $3,550/month before Places Autocomplete sessions. Mailwoman's commercial license stays $250/month ($200/month billed annually) at any volume.",
 		},
 		{
-			title: "Parse and validate forms with zero network round-trips",
-			body: "Mailwoman's neural parser runs directly in Node.js or a visitor's browser tab via WebAssembly without downloading a geographic database. Split free-form checkout inputs into structured fields, catch missing house numbers or bad postcode shapes, and format labels before any server request fires.",
+			title: "Parse and validate forms with zero network calls",
+			body: "Mailwoman's neural parser runs directly in Node.js or a visitor's browser tab without downloading a geographic database. Split checkout text into fields, flag missing house numbers or bad postcodes, and format labels before any server request fires.",
 		},
 		{
-			title: "Auditable provenance and private data sovereignty",
-			body: "Every Mailwoman result reports which source supplied the coordinate, its resolution depth (rooftop, street, or locality), and optional cross-source corroboration. Healthcare, government, and insurance teams keep sensitive addresses inside their VPC and load private facility tables via local BYOD layers.",
+			title: "Private data sovereignty and source provenance",
+			body: "Every result reports which register supplied the coordinate and how precise the match is. Healthcare, government, and insurance teams keep sensitive addresses inside their VPC and load private facility tables locally.",
 		},
 	]}
 />
 
-## Benchmark note & local test {/* #try-it */}
+## Try Mailwoman locally {/* #try-it */}
 
-Google was not measured in the [December 2026 five-engine benchmark](/evidence/comparisons) because its terms prohibit benchmarking and storing responses for shared test corpora. Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing), [Non-EEA terms](https://cloud.google.com/maps-platform/terms/maps-service-terms), and [EEA terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) directly, and test Mailwoman locally on your own ground-truth address sample:
+Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms), or test Mailwoman on your own addresses right now:
 
 <CompareCTA
 	heading="Run your first local parse in seconds"
-	lead="Inspect structured component spans, normalization, and provenance right from the command line with no API key."
+	lead="Inspect structured address components, normalization, and provenance from the command line with no API key."
 	command={`npx mailwoman parse "350 5th Ave, New York, NY 10118"`}
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Data sources & permissive licensing", to: "/product/data-and-licensing" },
-		{ label: "32,000-query five-engine benchmark", to: "/evidence/comparisons" },
+		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },
 		{ label: "Install Mailwoman locally", to: "/docs/start" },
 	]}
 />

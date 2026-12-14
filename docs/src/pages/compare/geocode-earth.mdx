@@ -2,15 +2,15 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Geocode Earth
-description: Compare self-hosted Mailwoman with Geocode Earth (hosted Pelias) on pricing tiers, parser accuracy, local deployment, and permissive data modes.
+description: Compare Mailwoman with Geocode Earth on monthly request tiers, rate limits, local deployment, accuracy, and permissive data modes.
 ---
 
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
 import {
 	CompareCTA,
 	CompareHero,
 	CompareNav,
 	ComparisonMatrix,
-	MetricBars,
 	ReasonGrid,
 	VerdictSplit,
 } from "@site/src/components/Comparison/Comparison.tsx"
@@ -19,149 +19,162 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareHero
 	category="hosted"
 	competitorName="Geocode Earth"
-	title="Mailwoman vs Geocode Earth"
-	subtitle="Geocode Earth is managed Pelias run by the Pelias maintainers—offering permanent coordinate storage and fair flat tiers with zero ops. Mailwoman runs inside your own application with no monthly request tiers or rate ceilings, zero-ODbL permissive mode, browser parsing, and markedly higher Pelias-baseline accuracy."
+	title="Geocode Earth vs Mailwoman"
+	subtitle="Geocode Earth is managed Pelias with fair open-data storage terms and zero servers to maintain. Mailwoman moves execution inside your own app—removing monthly request tiers and rate limits while delivering stronger accuracy and optional zero-ODbL data."
 	actions={[
 		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Full Pelias benchmark →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
+		{ label: "Pelias deep dive →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "$250/mo", label: "Flat at any volume", detail: "vs. Geocode Earth $500/mo past 400K & custom past 2M" },
-		{ value: "+25.0 pp", label: "vs. full-planet Pelias", detail: "95.58% vs. 70.58% Tier A1 ≤ 1 km (n = 10,465)" },
-		{ value: "No QPS cap", label: "Local SQLite throughput", detail: "vs. 10–20 req/s caps on standard hosted tiers" },
 		{
-			value: "Zero ODbL",
-			label: "Permissive mode option",
-			detail: "96.40% ≤ 1 km across 26 national-register countries",
+			label: "At 1M lookups/month",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "$500/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Throughput ceiling",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "10–20 req/s",
+			mailwomanValue: "No cap",
+		},
+		{
+			label: "Global street accuracy",
+			competitorLabel: "Pelias engine",
+			competitorValue: "71%",
+			mailwomanValue: "96%",
+		},
+		{
+			label: "Data license",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "OpenStreetMap ODbL",
+			mailwomanValue: "Zero-ODbL option",
 		},
 	]}
 />
 
 <CompareNav
-	currentSlug="geocode-earth"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "matrix", label: "Side-by-side matrix" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
-		{ id: "benchmarks", label: "Pelias baseline" },
+		{ id: "accuracy", label: "Underlying engine accuracy" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
 	competitorName="Geocode Earth"
-	mailwomanPoints={[
-		"Your monthly volume exceeds 400K requests (where Geocode Earth moves to $500/mo) or spikes past 10–20 req/s.",
-		"You need customer addresses to stay inside your VPC, edge Worker, or browser tab with zero outbound API calls.",
-		"Your legal team requires strict zero-ODbL permissive data separation alongside private BYOD address tables.",
-		"You need standalone browser/Node parsing and higher accuracy on messy venues, CJK addresses, and junk abstention.",
-	]}
 	competitorPoints={[
-		"You want managed Pelias search and autocomplete today with zero self-hosting or SQLite bundle management.",
-		"Your traffic fits comfortably inside Lite (150K req, $100/mo) or Basic (400K req, $200/mo) at 10 req/s.",
-		"OpenStreetMap ODbL attribution and hosted Pelias behavior already meet your requirements.",
+		"You want managed Pelias search and autocomplete today with zero self-hosting work.",
+		"Your monthly volume fits inside Lite (150K calls, $100/mo) or Basic (400K calls, $200/mo) at 10 req/s.",
+		"OpenStreetMap attribution and hosted Pelias behavior already meet your needs.",
+	]}
+	mailwomanPoints={[
+		"Your traffic exceeds 400K lookups/month (where Geocode Earth moves to $500/mo) or spikes past 10–20 req/s.",
+		"Customer addresses need to stay inside your VPC, edge Worker, or browser tab with zero outbound API calls.",
+		"Your legal team wants strict zero-ODbL permissive data plus private custom address tables.",
+		"You need standalone browser/Node parsing and higher accuracy on messy venues, East Asian addresses, and junk inputs.",
 	]}
 />
 
-## Side-by-side comparison {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="Geocode Earth (hosted Pelias)"
-	caption="Mailwoman vs Geocode Earth comparison"
+	competitorName="Geocode Earth"
+	caption="Geocode Earth vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Cost & throughput",
+			title: "Cost and throughput",
 			rows: [
 				{
-					dimension: "Price model",
-					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year annual commercial license with zero request caps.",
-						tone: "positive",
-					},
+					topic: "Price model",
 					competitor: {
 						value: "$100–$500/mo tiers",
-						detail: "Lite $100 (150K), Basic $200 (400K), Advanced $500 (2M), then custom pricing.",
+						detail: "Lite $100 (150K), Basic $200 (400K), Advanced $500 (2M), then custom quotes.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "$2,400/year annual commercial license with no request caps.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Rate limits",
-					mailwoman: {
-						value: "✓ Bounded only by hardware",
-						detail: "15.92 qps single-process sequential; scales horizontally with read-only SQLite files.",
-						tone: "positive",
-					},
+					topic: "Rate limits",
 					competitor: {
 						value: "10–20 req/second caps",
 						detail: "Standard plans cap throughput at 10 req/s (Lite/Basic) or 20 req/s (Advanced).",
 						tone: "caution",
 					},
+					mailwoman: {
+						value: "✓ Bounded only by hardware",
+						detail: "Scale horizontally with read-only SQLite files and zero artificial QPS ceilings.",
+						tone: "positive",
+					},
 				},
 			],
 		},
 		{
-			title: "Data & storage rights",
+			title: "Data and storage rights",
 			rows: [
 				{
-					dimension: "Coordinate storage",
-					mailwoman: {
-						value: "✓ Permanent storage allowed",
-						detail: "Under installed open data licenses, with zero ODbL in permissive mode.",
-						tone: "positive",
-					},
+					topic: "Coordinate storage",
 					competitor: {
-						value: "✓ Permanent storage allowed",
+						value: "✓ Store permanently",
 						detail: "Open data attribution required; no basemap lock-in.",
 						tone: "positive",
 					},
-				},
-				{
-					dimension: "Data licensing",
 					mailwoman: {
-						value: "Zero-ODbL mode supported",
-						detail: "Separate permissive national registers from optional +OSM overlay, plus private BYOD tables.",
+						value: "✓ Store permanently",
+						detail: "Governed by installed open data bundles, with optional zero-ODbL mode.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Data licensing",
 					competitor: {
-						value: "WOF + OA + GeoNames + OSM",
-						detail: "OpenStreetMap ODbL 1.0 applies to OSM-derived results.",
+						value: "OpenStreetMap ODbL applies",
+						detail: "Combines Who's On First, OpenAddresses, GeoNames, and OpenStreetMap.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Optional zero-ODbL mode",
+						detail:
+							"Separate permissive national registers from optional OpenStreetMap layers, plus private BYOD tables.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Runtime & parsing",
+			title: "Runtime and parsing",
 			rows: [
 				{
-					dimension: "Deployment",
-					mailwoman: {
-						value: "Local (Node, browser, edge)",
-						detail: "Runs in Node.js, browser WASM, CLI, or Cloudflare Workers with < 800 MiB planet RAM.",
-						tone: "positive",
-					},
+					topic: "Deployment",
 					competitor: {
 						value: "Managed SaaS API",
-						detail: "Operated by the core Pelias team; zero local ops.",
+						detail: "Operated by the Pelias maintainers with zero local ops.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Local (Node, browser, edge)",
+						detail: "Runs inside your Node.js service, browser tab, or Cloudflare Worker in under 1 GB RAM.",
 						tone: "positive",
 					},
 				},
 				{
-					dimension: "Standalone parser",
-					mailwoman: {
-						value: "✓ Neural parser + abstention",
-						detail: "Runs locally in Node.js or browsers with calibrated non-address abstention (92.50%).",
-						tone: "positive",
-					},
+					topic: "Standalone parser",
 					competitor: {
 						value: "Hosted Pelias / libpostal",
-						detail: "Runs inside the remote API; no standalone browser or client-side parser.",
+						detail: "Runs only inside the remote API; no standalone browser parser.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Local neural parser",
+						detail: "Parses messy inputs in Node.js or browsers and abstains on non-address junk.",
+						tone: "positive",
 					},
 				},
 			],
@@ -171,83 +184,58 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare [Geocode Earth's published monthly tiers](https://geocode.earth/pricing) against Mailwoman's flat commercial license at your expected volume:
+Compare [Geocode Earth's published monthly plans](https://geocode.earth/pricing) against Mailwoman's flat commercial license:
 
 <PricingCalculator providerIDs={["geocode-earth"]} compact />
 
-## Upstream Pelias accuracy baseline {/* #benchmarks */}
+## Pelias engine accuracy {/* #accuracy */}
 
-Geocode Earth's hosted endpoint wasn't benchmarked directly. Because Geocode Earth runs Pelias, the chart below compares Mailwoman (`v12.5.0`) against our full-planet six-container Pelias build (`763.7M` documents from the same upstream importers) across `32,000` hintless queries in the [December 2026 benchmark](/evidence/comparisons):
+Because Geocode Earth runs Pelias under the hood, here is how full-planet Pelias compares with Mailwoman on identical global queries:
 
-<MetricBars
-	competitorName="Full-planet Pelias"
-	mailwomanLabel="Mailwoman (+OSM)"
-	competitorLabel="Upstream Pelias planet"
-	items={[
-		{
-			label: "Global rooftops (≤ 1 km)",
-			scope: "n = 10,465 rooftops across 31 countries",
-			mailwomanValue: 95.58,
-			mailwomanDisplay: "95.58%",
-			competitorValue: 70.58,
-			competitorDisplay: "70.58%",
-			delta: "+25.0 pp",
-			secondaryNote: "Japan: 95.11% vs. 10.43% · Taiwan: 95.00% vs. 26.75%.",
-		},
-		{
-			label: "Addresses with a storefront prefix",
-			scope: "n = 1,200 paired addresses with an unknown business name added (≤ 1 km)",
-			mailwomanValue: 96.33,
-			mailwomanDisplay: "96.33%",
-			competitorValue: 60.67,
-			competitorDisplay: "60.67%",
-			delta: "+35.7 pp",
-		},
-		{
-			label: "Non-address junk abstention",
-			scope: "n = 400 non-address strings (gibberish, names, SKUs, notes)",
-			mailwomanValue: 92.5,
-			mailwomanDisplay: "92.50%",
-			competitorValue: 33.75,
-			competitorDisplay: "33.75%",
-			delta: "+58.8 pp",
-		},
+<AccuracyChart
+	title="Full-planet Pelias vs Mailwoman accuracy (higher is better)"
+	competitorName="Pelias engine"
+	data={[
+		{ scenario: "Global street addresses", competitor: 71, mailwoman: 96 },
+		{ scenario: "Business name + address", competitor: 61, mailwoman: 96 },
+		{ scenario: "Apartments & suites", competitor: 70, mailwoman: 90 },
+		{ scenario: "Non-address junk", competitor: 34, mailwoman: 93 },
 	]}
-	footnote="Note: Hosted Geocode Earth was not tested directly; figures reflect an upstream full-planet Pelias build."
 />
 
-## Why teams choose Mailwoman over Geocode Earth {/* #why-switch */}
+See [Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal) or the [benchmark appendix](/evidence/comparisons) for full details.
+
+## Why teams switch from Geocode Earth {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
-			title: "Own the neural parser and model behavior",
-			body: "Managed Pelias removes Elasticsearch ops, but when noisy business prefixes, CJK hierarchies (Japan, Taiwan), or non-address strings misbehave, you wait on the hosted pipeline. Mailwoman's neural parser handles messy venues (96.33%) and abstains on non-addresses (92.50%) locally.",
+			title: "Stronger accuracy on messy inputs and East Asia",
+			body: "When an unknown storefront precedes a street, or addresses arrive from Japan or Taiwan, Mailwoman's neural parser keeps accuracy above 95% and refuses non-address junk 93% of the time.",
 		},
 		{
 			title: "No monthly quota tiers or rate-limit ceilings",
-			body: "Once autocomplete or batch enrichment passes 400,000 requests/month, Geocode Earth moves to $500/month at 20 req/s and custom pricing past 2M. Mailwoman runs on read-only SQLite files (< 800 MiB RAM) under one flat $250/month commercial license or free AGPL.",
+			body: "Once autocomplete or batch enrichment crosses 400,000 requests/month, Geocode Earth moves to $500/month at 20 req/s and custom pricing past 2M. Mailwoman handles unlimited volume on your own hardware under one $250/month license.",
 		},
 		{
-			title: "Permissive zero-ODbL mode and private BYOD layers",
-			body: "When your legal team refuses share-alike obligations (ODbL 1.0), Mailwoman's permissive mode excludes OpenStreetMap entirely while reaching 96.40% ≤ 1 km across 26 national-register countries (n = 9,065), and loads internal CSV/SQLite address tables locally.",
+			title: "Optional zero-ODbL mode and private address tables",
+			body: "When your legal team refuses share-alike obligations, Mailwoman runs purely on permissive national registers across 26 countries while letting you load internal CSV or SQLite address tables locally.",
 		},
 		{
-			title: "Browser-side parsing and air-gapped VPC deployment",
-			body: "Mailwoman parses, normalizes, and formats addresses inside the browser with zero network calls and deploys inside sovereign or air-gapped VPCs where outbound requests to a hosted geocoder aren't permitted.",
+			title: "Browser-side parsing and air-gapped VPCs",
+			body: "Parse, validate, and format checkout addresses in the browser with zero network calls, and deploy inside sovereign networks where outbound API traffic isn't allowed.",
 		},
 	]}
 />
 
-## Compare locally {/* #try-it */}
+## Try Mailwoman locally {/* #try-it */}
 
 <CompareCTA
-	heading="Inspect Mailwoman's parser and Pelias benchmark directly"
-	lead="Run Mailwoman from the CLI in seconds or inspect the full 32,000-query comparison against full-planet Pelias."
+	heading="Test Mailwoman on your own addresses"
+	lead="Run Mailwoman from the command line in seconds or inspect the full self-hosted Pelias comparison."
 	command={`npx mailwoman parse "Blue Bottle Coffee, 350 5th Ave, New York, NY 10118"`}
 	links={[
-		{ label: "Full Mailwoman vs Pelias and libpostal guide", to: "/compare/pelias-and-libpostal" },
-		{ label: "32,000-query benchmark appendix", to: "/evidence/comparisons" },
+		{ label: "Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Install Mailwoman locally", to: "/docs/start" },
 	]}

@@ -2,15 +2,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * Styling for the `/compare` hub and all nine competitor comparison pages.
- * Uses Sister Software design tokens so cards, weighted matrices, and bar charts match `/pricing`
- * and the homepage in both light and dark themes.
+ * Styling for `/compare`, `/compare/self-hosted`, and all nine competitor pages.
+ * Uses boxless CSS Grid layouts for comparison matrices and hosting-fit grids, clear
+ * competitor-to-Mailwoman hero cards, and Sister Software color tokens for Recharts.
  */
 
 /* ── Hero ─────────────────────────────────────────────────────────────── */
 
 .hero {
-	margin-bottom: 2rem;
+	margin-bottom: 1.5rem;
 }
 
 .heroRail {
@@ -57,7 +57,6 @@
 }
 
 .heroLead {
-	max-width: 62ch;
 	font-size: 1.08rem;
 	line-height: 1.55;
 	margin: 0 0 1.25rem;
@@ -78,7 +77,7 @@
 
 .statGrid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
 	gap: 0.9rem;
 	margin: -2.6rem 1.25rem 0;
 }
@@ -86,126 +85,104 @@
 .statCard {
 	display: flex;
 	flex-direction: column;
-	gap: 0.2rem;
-	padding: 1rem 1.15rem;
+	gap: 0.55rem;
+	padding: 0.95rem 1.1rem;
 	border: 1px solid var(--ss-color-edge);
-	border-top: 3px solid var(--ss-color-selected);
 	box-shadow: var(--ss-shadow-utility);
-}
-
-.statValue {
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 1.65rem;
-	font-weight: var(--ifm-font-weight-bold);
-	line-height: 1.1;
-	color: var(--ifm-heading-color);
-	font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
-	font-size: 0.88rem;
-	font-weight: var(--ifm-font-weight-semibold);
-	color: var(--ss-color-content);
-}
-
-.statDetail {
-	font-size: 0.8rem;
+	font-size: 0.76rem;
+	font-weight: var(--ifm-font-weight-bold);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 	color: var(--ifm-color-emphasis-700);
 }
 
-/* ── Sticky section sub-navigation + competitor switcher ──────────────── */
-
-.subnavWrap {
-	position: sticky;
-	top: var(--ss-navbar-full-height, var(--ifm-navbar-height));
-	z-index: 10;
-	margin-bottom: 2rem;
-	border: 1px solid var(--ss-color-edge);
-	background: var(--ss-color-background-raised);
-	box-shadow: var(--ss-shadow-utility);
+.statCompareRows {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
 }
 
-.subnav {
+.statRowTheirs,
+.statRowOurs {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.statRowTheirs {
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--ss-color-rule);
+}
+
+.statRowName {
+	font-size: 0.82rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.statRowValTheirs {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 0.92rem;
+	color: var(--ifm-color-emphasis-700);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.statRowNameOurs {
+	font-size: 0.84rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ss-color-selected);
+}
+
+.statRowValOurs {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 1.15rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ifm-heading-color);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* ── Inline section jump links (non-sticky) ───────────────────────────── */
+
+.jumpBar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem 1rem;
-	padding: 0.55rem 1rem;
+	gap: 0.4rem 1.1rem;
+	padding: 0.75rem 0;
+	margin-bottom: 1.75rem;
+	border-bottom: 1px solid var(--ss-color-rule);
 }
 
-.subnavList {
+.jumpLabel {
+	font-size: 0.8rem;
+	font-weight: var(--ifm-font-weight-bold);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.jumpList {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.25rem 0.9rem;
+	gap: 0.3rem 1.1rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.subnavLink {
-	display: inline-block;
-	padding: 0.25rem 0;
-	font-size: 0.88rem;
+.jumpLink {
+	font-size: 0.9rem;
 	font-weight: var(--ifm-font-weight-semibold);
-	color: var(--ss-color-content);
 	text-decoration: none;
 }
 
-.subnavLink:hover {
-	color: var(--ss-link-color);
+.jumpLink:hover {
 	text-decoration: underline;
-}
-
-.switcherToggle {
-	padding: 0.28rem 0.65rem;
-	border: 1px solid var(--ss-color-key-edge);
-	border-radius: var(--ss-radius-tag);
-	background: var(--ss-color-key);
-	color: var(--ss-color-content);
-	font: inherit;
-	font-size: 0.82rem;
-	font-weight: var(--ifm-font-weight-semibold);
-	cursor: pointer;
-}
-
-.switcherToggle:hover {
-	background: var(--ss-color-key-hover);
-}
-
-.switcherDrawer {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.4rem;
-	padding: 0.75rem 1rem;
-	border-top: 1px solid var(--ss-color-rule);
-	background: var(--ss-color-background-surface);
-}
-
-.switcherPill {
-	padding: 0.22rem 0.6rem;
-	border: 1px solid var(--ss-color-edge);
-	border-radius: var(--ss-radius-tag);
-	background: var(--ss-color-background-raised);
-	color: var(--ss-color-content);
-	font-size: 0.82rem;
-	font-weight: var(--ifm-font-weight-semibold);
-	text-decoration: none;
-}
-
-.switcherPill:hover {
-	border-color: var(--ss-color-selected);
-	text-decoration: none;
-}
-
-.switcherPillActive {
-	background: var(--ss-color-selected);
-	border-color: var(--ss-color-selected);
-	color: var(--ss-color-white, #fff);
-}
-
-[data-theme="dark"] .switcherPillActive {
-	color: var(--mw-color-navy);
 }
 
 /* ── Verdict split cards ──────────────────────────────────────────────── */
@@ -214,7 +191,7 @@
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 1.25rem;
-	margin: 1.25rem 0 2.5rem;
+	margin: 0 0 2.5rem;
 }
 
 .verdictCard {
@@ -227,23 +204,6 @@
 .verdictCardOurs {
 	border: 2px solid var(--ss-color-selected);
 	box-shadow: var(--ss-shadow-tile);
-}
-
-.verdictEyebrow,
-.verdictEyebrowMuted {
-	margin: 0 0 0.25rem;
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-}
-
-.verdictEyebrow {
-	color: var(--ss-color-selected);
-}
-
-.verdictEyebrowMuted {
-	color: var(--ifm-color-emphasis-700);
 }
 
 .verdictTitle {
@@ -287,114 +247,64 @@
 	font-weight: var(--ifm-font-weight-bold);
 }
 
-/* ── Weighted comparison matrix ───────────────────────────────────────── */
+/* ── Boxless 3-column CSS Grid comparison matrix ──────────────────────── */
 
-.srOnly {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
+.matrixGrid {
+	margin: 1rem 0 2.75rem;
 }
 
-.matrixWrap {
-	margin: 1.25rem 0 2.5rem;
-	border: 1px solid var(--ss-color-edge);
-	background: var(--ss-color-background-raised);
-	box-shadow: var(--ss-shadow-utility);
-}
-
-.matrix {
-	display: table;
-	width: 100%;
-	margin: 0;
-	border-collapse: collapse;
-}
-
-.colDimension {
-	width: 22%;
-}
-
-.colProduct {
-	width: 39%;
-}
-
-.matrix th,
-.matrix td {
-	border: 0;
+.matrixRow {
+	display: grid;
+	grid-template-columns: minmax(9.5rem, 0.72fr) minmax(0, 1fr) minmax(0, 1fr);
 	border-bottom: 1px solid var(--ss-color-rule);
-	padding: 0.85rem 1.1rem;
-	text-align: left;
-	vertical-align: top;
-	overflow-wrap: break-word;
 }
 
-.matrix tr {
-	background: none;
-	border: 0;
-}
-
-.matrix thead th {
+.matrixHeaderRow {
 	border-bottom: 2px solid var(--ss-color-edge);
-	background: var(--ss-color-background-surface);
-	padding-block: 0.95rem;
+	align-items: end;
 }
 
-.matrixHeadDim {
-	font-size: 0.78rem;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+.matrixHeadBlank,
+.matrixHeadTheirs,
+.matrixHeadOurs {
+	padding: 0.75rem 1rem;
 }
 
 .matrixHeadOurs {
-	border-top: 3px solid var(--ss-color-selected) !important;
-	background: color-mix(in srgb, var(--ss-color-selected) 10%, var(--ss-color-background-raised)) !important;
-}
-
-.matrixHeadTheirs {
-	background: var(--ss-color-background-surface);
+	border-top: 3px solid var(--ss-color-selected);
+	background: color-mix(in srgb, var(--ss-color-selected) 8%, transparent);
 }
 
 .matrixBrand {
-	display: block;
 	font-size: 1rem;
 	font-weight: var(--ifm-font-weight-bold);
 	color: var(--ifm-heading-color);
 }
 
-.matrixSub {
-	display: block;
-	font-size: 0.78rem;
-	font-weight: normal;
-	color: var(--ss-color-selected);
-}
-
-.matrixGroupRow th {
-	padding: 0.55rem 1.1rem;
-	background: var(--ss-color-key) !important;
+.matrixGroupHeading {
+	padding: 1.25rem 0 0.45rem;
 	border-bottom: 1px solid var(--ss-color-edge);
 	font-size: 0.75rem;
 	font-weight: var(--ifm-font-weight-bold);
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-800);
+	color: var(--ifm-color-emphasis-700);
 }
 
-.matrixDim {
-	background: none !important;
+.matrixTopic {
+	padding: 0.9rem 1rem 0.9rem 0;
 	font-size: 0.92rem;
 	font-weight: var(--ifm-font-weight-semibold);
 	color: var(--ifm-heading-color);
 }
 
+.matrixCellTheirs,
 .matrixCellOurs {
-	background: color-mix(in srgb, var(--ss-color-selected) 6%, var(--ss-color-background-raised));
+	padding: 0.9rem 1rem;
 }
 
-.matrixCellTheirs {
-	background: var(--ss-color-background-raised);
+.matrixCellOurs {
+	background: color-mix(in srgb, var(--ss-color-selected) 6%, transparent);
 }
 
 .cellVerdict {
@@ -434,22 +344,33 @@
 	color: var(--ss-color-content);
 }
 
-/* ── Paired benchmark bar charts ──────────────────────────────────────── */
+/* ── Recharts figures (boxless) ───────────────────────────────────────── */
 
-.barsPanel {
+.chartFigure {
 	margin: 1.25rem 0 2.5rem;
-	border: 1px solid var(--ss-color-edge);
-	background: var(--ss-color-background-raised);
-	box-shadow: var(--ss-shadow-utility);
 }
 
-.barsLegend {
+.chartCaption {
+	margin-bottom: 0.65rem;
+}
+
+.chartTitle {
+	display: block;
+	font-size: 1.05rem;
+	color: var(--ifm-heading-color);
+}
+
+.chartSubtitle {
+	margin: 0.2rem 0 0;
+	font-size: 0.9rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.chartLegend {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.6rem 1.5rem;
-	padding: 0.85rem 1.25rem;
-	background: var(--ss-color-key);
-	border-bottom: 1px solid var(--ss-color-edge);
+	gap: 0.5rem 1.25rem;
+	margin-bottom: 0.5rem;
 	font-size: 0.84rem;
 	font-weight: var(--ifm-font-weight-semibold);
 }
@@ -457,11 +378,14 @@
 .legendItem {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 0.4rem;
 }
 
 .swatchOurs,
-.swatchTheirs {
+.swatchTheirs,
+.swatchNom,
+.swatchPelias,
+.swatchPhoton {
 	display: inline-block;
 	width: 0.85rem;
 	height: 0.85rem;
@@ -476,119 +400,121 @@
 	background: var(--ifm-color-emphasis-500);
 }
 
-.barsList {
-	display: flex;
-	flex-direction: column;
+.swatchNom {
+	background: var(--ifm-color-emphasis-400);
 }
 
-.barItem {
-	padding: 1rem 1.25rem;
-	border-bottom: 1px solid var(--ss-color-rule);
-}
-
-.barItem:last-child {
-	border-bottom: 0;
-}
-
-.barHeader {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0.4rem 1rem;
-	margin-bottom: 0.65rem;
-}
-
-.barTitle {
-	display: block;
-	font-size: 0.98rem;
-	color: var(--ifm-heading-color);
-}
-
-.barScope {
-	display: block;
-	font-size: 0.8rem;
-	color: var(--ifm-color-emphasis-700);
-}
-
-.deltaPill {
-	padding: 0.18rem 0.55rem;
-	border-radius: var(--ss-radius-tag);
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.82rem;
-	font-weight: var(--ifm-font-weight-bold);
-	white-space: nowrap;
-}
-
-.barPair {
-	display: flex;
-	flex-direction: column;
-	gap: 0.4rem;
-}
-
-.barRow {
-	display: grid;
-	grid-template-columns: 11.5rem minmax(0, 1fr) 6.5rem;
-	align-items: center;
-	gap: 0.75rem;
-}
-
-.barEngineLabel {
-	font-size: 0.82rem;
-	color: var(--ifm-color-emphasis-800);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.barTrack {
-	height: 0.75rem;
-	background: var(--ss-color-background-surface);
-	border: 1px solid var(--ss-color-rule);
-	overflow: hidden;
-}
-
-.barFillOurs {
-	height: 100%;
-	background: var(--ss-color-selected);
-}
-
-.barFillTheirs {
-	height: 100%;
+.swatchPelias {
 	background: var(--ifm-color-emphasis-500);
 }
 
-.barNumberOurs,
-.barNumberTheirs {
-	text-align: right;
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.9rem;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
+.swatchPhoton {
+	background: var(--ifm-color-emphasis-600);
 }
 
-.barNumberOurs {
+.chartPlot {
+	width: 100%;
+	min-width: 0;
+}
+
+.chartNotes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.75rem 1.5rem;
+	margin: 0.85rem 0 0;
+	padding-top: 0.85rem;
+	border-top: 1px solid var(--ss-color-rule);
+}
+
+.chartNoteRow dt {
+	font-size: 0.84rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ifm-heading-color);
+}
+
+.chartNoteOurs {
+	color: var(--ss-color-selected) !important;
+}
+
+.chartNoteRow dd {
+	margin: 0.15rem 0 0;
+	font-size: 0.84rem;
+	line-height: 1.45;
+	color: var(--ifm-color-emphasis-700);
+}
+
+/* ── Boxless hosting-fit CSS Grid ─────────────────────────────────────── */
+
+.fitGrid,
+.fitGridAll {
+	margin: 1.25rem 0 2.5rem;
+}
+
+.fitRow {
+	display: grid;
+	grid-template-columns: minmax(12rem, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+	border-bottom: 1px solid var(--ss-color-rule);
+	align-items: center;
+}
+
+.fitRowAll {
+	display: grid;
+	grid-template-columns: minmax(12rem, 1.4fr) repeat(4, minmax(0, 0.85fr));
+	border-bottom: 1px solid var(--ss-color-rule);
+	align-items: center;
+}
+
+.fitHead {
+	border-bottom: 2px solid var(--ss-color-edge);
+	font-size: 0.85rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ifm-heading-color);
+}
+
+.fitEnvCol {
+	padding: 0.85rem 1rem 0.85rem 0;
+}
+
+.fitEnvCol strong {
+	display: block;
+	font-size: 0.92rem;
+	color: var(--ifm-heading-color);
+}
+
+.fitEnvCol span {
+	display: block;
+	font-size: 0.82rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.fitCell {
+	padding: 0.85rem 0.85rem;
+}
+
+.fitCellOursHead {
+	border-top: 3px solid var(--ss-color-selected);
+	background: color-mix(in srgb, var(--ss-color-selected) 8%, transparent);
+}
+
+.fitCellOurs {
+	background: color-mix(in srgb, var(--ss-color-selected) 6%, transparent);
+}
+
+.fitYes {
+	font-size: 0.86rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ifm-color-emphasis-800);
+}
+
+.fitYesOurs {
+	font-size: 0.88rem;
 	font-weight: var(--ifm-font-weight-bold);
 	color: var(--ss-color-selected);
 }
 
-.barNumberTheirs {
-	color: var(--ifm-color-emphasis-700);
-}
-
-.barSecondary {
-	margin: 0.5rem 0 0;
-	font-size: 0.8rem;
-	color: var(--ifm-color-emphasis-700);
-}
-
-.barsFootnote {
-	margin: 0;
-	padding: 0.85rem 1.25rem;
-	border-top: 1px solid var(--ss-color-edge);
-	background: var(--ss-color-background-surface);
-	font-size: 0.83rem;
-	color: var(--ifm-color-emphasis-700);
+.fitNo {
+	font-size: 0.9rem;
+	color: var(--ifm-color-emphasis-500);
 }
 
 /* ── Concrete messy-address diff card ─────────────────────────────────── */
@@ -635,7 +561,7 @@
 }
 
 .diffPaneOurs {
-	border-right: 1px solid var(--ss-color-rule);
+	border-left: 1px solid var(--ss-color-rule);
 	background: color-mix(in srgb, var(--ss-color-selected) 5%, var(--ss-color-background-raised));
 }
 
@@ -697,7 +623,7 @@
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 1.15rem;
-	margin: 1.25rem 0 2.5rem;
+	margin: 1rem 0 2.5rem;
 	padding: 0;
 	list-style: none;
 }
@@ -757,7 +683,6 @@
 
 .ctaLead {
 	margin: 0;
-	max-width: 58ch;
 	font-size: 0.95rem;
 	color: var(--ifm-color-emphasis-800);
 }
@@ -782,14 +707,28 @@
 /* ── /compare Hub grid ────────────────────────────────────────────────── */
 
 .hub {
-	margin: 1.5rem 0 2.5rem;
+	margin: 1.25rem 0 2.5rem;
+}
+
+.hubTopBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1.5rem;
+	margin-bottom: 1.25rem;
 }
 
 .hubFilters {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
-	margin-bottom: 1.25rem;
+}
+
+.hubSelfHostedLink {
+	font-size: 0.9rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	white-space: nowrap;
 }
 
 .hubFilterBtn {
@@ -871,26 +810,36 @@
 	color: var(--ifm-heading-color);
 }
 
-.hubMetric {
-	display: flex;
-	align-items: baseline;
-	gap: 0.5rem;
+.hubMetricPair {
 	padding: 0.55rem 0.7rem;
 	margin-bottom: 0.75rem;
 	background: var(--ss-color-background-surface);
 	border-left: 3px solid var(--ss-color-selected);
 }
 
-.hubMetric strong {
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 1.1rem;
-	color: var(--ss-color-selected);
-	white-space: nowrap;
+.hubMetricLabel {
+	display: block;
+	font-size: 0.74rem;
+	color: var(--ifm-color-emphasis-700);
 }
 
-.hubMetric span {
-	font-size: 0.8rem;
-	color: var(--ifm-color-emphasis-800);
+.hubMetricValues {
+	display: flex;
+	align-items: baseline;
+	gap: 0.45rem;
+	margin-top: 0.15rem;
+	font-family: var(--ifm-font-family-monospace);
+	font-variant-numeric: tabular-nums;
+}
+
+.hubMetricTheirs {
+	font-size: 0.88rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.hubMetricOurs {
+	font-size: 1rem;
+	color: var(--ss-color-selected);
 }
 
 .hubCardSummary {
@@ -936,12 +885,12 @@
 	}
 
 	.diffPaneOurs {
-		border-right: 0;
-		border-bottom: 1px solid var(--ss-color-rule);
+		border-left: 0;
+		border-top: 1px solid var(--ss-color-rule);
 	}
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
 	.heroRail {
 		padding: 1.5rem 1.15rem 3.5rem;
 	}
@@ -954,44 +903,35 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.barRow {
-		grid-template-columns: 7.5rem minmax(0, 1fr) 5.25rem;
-		gap: 0.5rem;
-	}
-
-	/* Stack comparison matrix into cards on small screens so it never forces horizontal scroll. */
-	.matrix,
-	.matrix tbody,
-	.matrix tr,
-	.matrix th,
-	.matrix td {
-		display: block;
-		width: 100%;
-	}
-
-	.matrix thead {
+	.matrixHeaderRow,
+	.fitHead {
 		display: none;
 	}
 
-	.matrixRow {
-		border-bottom: 2px solid var(--ss-color-edge);
+	.matrixRow,
+	.fitRow,
+	.fitRowAll {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: 0.5rem;
 	}
 
-	.matrixDim {
-		padding-bottom: 0.35rem;
-		border-bottom: 0;
+	.matrixTopic,
+	.fitEnvCol {
+		padding: 0.45rem 0 0.25rem;
 	}
 
+	.matrixCellTheirs,
 	.matrixCellOurs,
-	.matrixCellTheirs {
-		padding-top: 0.45rem;
+	.fitCell {
+		padding: 0.45rem 0.75rem;
 	}
 
+	.matrixCellTheirs::before,
 	.matrixCellOurs::before,
-	.matrixCellTheirs::before {
+	.fitCell::before {
 		content: attr(data-label);
 		display: block;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.2rem;
 		font-size: 0.72rem;
 		font-weight: var(--ifm-font-weight-bold);
 		letter-spacing: 0.06em;

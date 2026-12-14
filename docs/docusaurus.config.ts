@@ -365,6 +365,16 @@ const config: Config = {
 						linkLabel: "Open Earth",
 					},
 				}),
+				sidebarMegaMenu("compare", {
+					label: "Compare",
+					activeBasePath: "/compare",
+					descriptions: {
+						"SaaS APIs": "Compare flat self-hosted licensing and permanent storage against hosted geocoding APIs.",
+						"Self-hosted":
+							"Compare memory footprint, setup time, hosting options, and accuracy across open-source engines.",
+					},
+					footer: { label: "Compare all geocoders", to: "/compare" },
+				}),
 				sidebarMegaMenu("developers", {
 					label: "Developers",
 				}),

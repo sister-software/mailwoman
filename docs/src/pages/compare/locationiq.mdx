@@ -2,16 +2,16 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs LocationIQ
-description: Compare self-hosted Mailwoman with LocationIQ (hosted Nominatim) on drop-in Nominatim compatibility, permanent caching, national registers, and flat pricing.
+description: Compare Mailwoman with LocationIQ on drop-in Nominatim compatibility, permanent caching, daily limits, national registers, and flat pricing.
 ---
 
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
 import {
 	AddressDiff,
 	CompareCTA,
 	CompareHero,
 	CompareNav,
 	ComparisonMatrix,
-	MetricBars,
 	ReasonGrid,
 	VerdictSplit,
 } from "@site/src/components/Comparison/Comparison.tsx"
@@ -20,158 +20,163 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareHero
 	category="hosted"
 	competitorName="LocationIQ"
-	title="Mailwoman vs LocationIQ"
-	subtitle="LocationIQ hosts Nominatim-compatible APIs over OpenStreetMap, removing the 1 req/s cap of public OSMF Nominatim. Mailwoman gives you the same drop-in Nominatim client compatibility locally in under 800 MiB RAM—eliminating daily quotas, subscription-tied caching rules, and Nominatim's failures on messy addresses."
+	title="LocationIQ vs Mailwoman"
+	subtitle="LocationIQ hosts Nominatim-compatible endpoints over OpenStreetMap, lifting the 1 req/s limit of public Nominatim. Mailwoman gives you the same drop-in Nominatim API locally in under 1 GB RAM—with zero daily caps, permanent storage without subscription lock-in, and stronger messy-address accuracy."
 	actions={[
 		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Nominatim migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
+		{ label: "Drop-in Nominatim guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "Drop-in", label: "@mailwoman/nominatim", detail: "Keep existing /search, /reverse, /lookup clients" },
 		{
-			value: "Permanent",
-			label: "No subscription lock-in",
-			detail: "vs. 48h free cache or active-subscription caching",
+			label: "Result caching",
+			competitorLabel: "LocationIQ",
+			competitorValue: "48h free / active sub",
+			mailwomanValue: "Store forever",
 		},
 		{
-			value: "93.8% vs 0%",
-			label: "Messy venues vs. Nominatim",
-			detail: "75/80 vs. 0/80 on paired unknown-venue benchmark",
+			label: "Daily volume ceiling",
+			competitorLabel: "LocationIQ",
+			competitorValue: "5K–60K/day tiers",
+			mailwomanValue: "No cap",
 		},
 		{
-			value: "No daily cap",
-			label: "Unlimited local bursts",
-			detail: "Zero 429 rate errors on batch or autocomplete spikes",
+			label: "Business name + address",
+			competitorLabel: "Nominatim engine",
+			competitorValue: "0%",
+			mailwomanValue: "94%",
+		},
+		{
+			label: "Client migration",
+			competitorLabel: "LocationIQ",
+			competitorValue: "Swap base URL",
+			mailwomanValue: "Drop-in local",
 		},
 	]}
 />
 
 <CompareNav
-	currentSlug="locationiq"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "matrix", label: "Side-by-side matrix" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
-		{ id: "benchmarks", label: "Nominatim baseline" },
+		{ id: "accuracy", label: "Underlying engine accuracy" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
 	competitorName="LocationIQ"
-	mailwomanPoints={[
-		"You want to keep your existing Nominatim HTTP client while eliminating daily caps, 429 surges, and remote latency.",
-		"You need permanent coordinate storage independent of an active subscription and optional zero-ODbL national registers.",
-		"Real users type business names or apartment numbers that break Nominatim-style parsers.",
-		"Your traffic exceeds 60,000 requests/day (~1.8M/month) or combines autocomplete, ETL batches, and browser parsing.",
-	]}
 	competitorPoints={[
 		"You want a zero-ops hosted Nominatim API with map tiles and routing bundled in one account.",
-		"Your traffic fits inside the 5,000/day free tier (with LocationIQ attribution) or the $100–$200/month Startup plans.",
-		"Subscription-tied caching and OpenStreetMap coverage fit your product requirements.",
+		"Your traffic stays inside the 5,000/day free tier (with LocationIQ branding) or the $100–$200/month plans.",
+		"Subscription-tied caching and OpenStreetMap coverage already fit your product.",
+	]}
+	mailwomanPoints={[
+		"You want to keep your existing Nominatim HTTP client while eliminating daily caps, 429 bursts, and network latency.",
+		"You need permanent coordinate storage independent of an active subscription and optional zero-ODbL national registers.",
+		"Users enter business names or apartment numbers that break Nominatim-style parsers.",
+		"Your volume exceeds 60,000 requests/day or combines autocomplete, ETL batches, and browser parsing.",
 	]}
 />
 
-## Side-by-side comparison {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="LocationIQ (hosted Nominatim)"
-	caption="Mailwoman vs LocationIQ comparison"
+	competitorName="LocationIQ"
+	caption="LocationIQ vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Cost & quotas",
+			title: "Cost and limits",
 			rows: [
 				{
-					dimension: "Price model",
-					mailwoman: {
-						value: "Free (AGPL) or $250/mo flat",
-						detail: "$2,400/year annual commercial license with zero daily request caps.",
-						tone: "positive",
-					},
+					topic: "Price model",
 					competitor: {
 						value: "5K/day free, $100–$950+/mo",
 						detail:
 							"Free tier (5K/day at 2 req/s with required branding); Developer $100 (25K/day), Startup $200 (60K/day), then higher tiers.",
 						tone: "neutral",
 					},
-				},
-				{
-					dimension: "Batch & autocomplete bursts",
 					mailwoman: {
-						value: "✓ Uncapped local throughput",
-						detail: "No daily quota exhaustion or HTTP 429 throttling on spiky ETL jobs.",
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "$2,400/year annual commercial license with zero daily request caps.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Batch & autocomplete bursts",
 					competitor: {
 						value: "Daily caps & QPS limits",
 						detail: "Enforces per-second and per-day ceilings by subscription tier.",
 						tone: "caution",
 					},
+					mailwoman: {
+						value: "✓ Uncapped local throughput",
+						detail: "Zero HTTP 429 throttling on spiky batch jobs or autocomplete bars.",
+						tone: "positive",
+					},
 				},
 			],
 		},
 		{
-			title: "Storage & data rights",
+			title: "Storage and data rights",
 			rows: [
 				{
-					dimension: "Result caching",
-					mailwoman: {
-						value: "✓ Permanent, no lock-in",
-						detail: "Keep coordinates forever under open data licenses—even if you cancel commercial support.",
-						tone: "positive",
-					},
+					topic: "Result caching",
 					competitor: {
 						value: "✕ 48h free / active-sub paid",
 						detail: "Free tier limits caching to 48 hours; paid caching rights remain tied to an active subscription.",
 						tone: "caution",
 					},
-				},
-				{
-					dimension: "Data sources & licensing",
 					mailwoman: {
-						value: "National registers + optional OSM",
-						detail: "US NAD, France BAN, AU G-NAF, NZ LINZ, JP MLIT, TW (zero-ODbL mode supported) + optional OSM.",
+						value: "✓ Permanent, no lock-in",
+						detail: "Keep coordinates forever under open data licenses—even if you cancel commercial support.",
 						tone: "positive",
 					},
+				},
+				{
+					topic: "Data sources & licensing",
 					competitor: {
-						value: "OSM & OpenAddresses",
-						detail: "ODbL attribution applies; free tier also mandates 'Search by LocationIQ.com' branding.",
+						value: "OpenStreetMap & OpenAddresses",
+						detail: "ODbL attribution applies; free tier also requires 'Search by LocationIQ.com' branding.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "National registers + optional OpenStreetMap",
+						detail:
+							"United States, France, Australia, New Zealand, Japan, Taiwan (zero-ODbL mode supported) plus optional OpenStreetMap.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Compatibility & parsing",
+			title: "Compatibility and parsing",
 			rows: [
 				{
-					dimension: "Nominatim clients",
-					mailwoman: {
-						value: "✓ Drop-in local server",
-						detail: "@mailwoman/nominatim serves /search, /reverse, /lookup, and /status on your host.",
-						tone: "positive",
-					},
+					topic: "Nominatim clients",
 					competitor: {
 						value: "✓ Hosted Nominatim API",
-						detail: "Swap base URL to us1/eu1.locationiq.com and attach an API key.",
+						detail: "Swap base URL and attach an API key.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Drop-in local server",
+						detail: "@mailwoman/nominatim serves /search, /reverse, /lookup, and /status on your own host.",
 						tone: "positive",
 					},
 				},
 				{
-					dimension: "Standalone parsing",
-					mailwoman: {
-						value: "✓ Node, CLI & browser WASM",
-						detail: "Neural parser splits messy strings into structured fields with zero geographic database.",
-						tone: "positive",
-					},
+					topic: "Standalone parser",
 					competitor: {
 						value: "✕ Remote geocoder only",
 						detail: "No standalone local or browser address parser.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node and browser parser",
+						detail: "Neural parser splits messy strings into structured fields with no geographic database.",
+						tone: "positive",
 					},
 				},
 			],
@@ -181,48 +186,23 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare [LocationIQ's published daily-quota tiers](https://locationiq.com/pricing) (modeled on a 30-day month) against Mailwoman's flat commercial license:
+Compare [LocationIQ's published daily-quota tiers](https://locationiq.com/pricing) against Mailwoman's flat commercial license:
 
 <PricingCalculator providerIDs={["locationiq"]} compact />
 
-## Upstream Nominatim accuracy baseline {/* #benchmarks */}
+## Nominatim engine accuracy {/* #accuracy */}
 
-LocationIQ's hosted service wasn't benchmarked directly. Because LocationIQ wraps Nominatim-style search over OSM, the bars below show Mailwoman (`v12.5.0`) against full-planet Nominatim `5.3.0` on the preregistered `2,000`-query paired subsample from the [December 2026 benchmark](/evidence/comparisons):
+Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how full-planet Nominatim compares with Mailwoman on identical real-world addresses:
 
-<MetricBars
-	competitorName="Nominatim 5.3.0"
-	mailwomanLabel="Mailwoman (+OSM)"
-	competitorLabel="Upstream Nominatim 5.3.0"
-	items={[
-		{
-			label: "National-register rooftops (≤ 1 km)",
-			scope: "n = 563 paired addresses across 26 countries (p = 7.55e-51)",
-			mailwomanValue: 97.16,
-			mailwomanDisplay: "97.16%",
-			competitorValue: 61.99,
-			competitorDisplay: "61.99%",
-			delta: "+35.2 pp",
-		},
-		{
-			label: "Addresses with a storefront prefix",
-			scope: "n = 80 paired addresses with an unknown business name added (≤ 1 km)",
-			mailwomanValue: 93.75,
-			mailwomanDisplay: "93.75%",
-			competitorValue: 0,
-			competitorDisplay: "0.00% (0/80)",
-			delta: "+93.8 pp",
-		},
-		{
-			label: "Addresses with an apartment or suite",
-			scope: "n = 80 paired addresses with a secondary unit added (≤ 1 km)",
-			mailwomanValue: 90.0,
-			mailwomanDisplay: "90.00%",
-			competitorValue: 0,
-			competitorDisplay: "0.00% (0/80)",
-			delta: "+90.0 pp",
-		},
+<AccuracyChart
+	title="Full-planet Nominatim vs Mailwoman accuracy (higher is better)"
+	competitorName="Nominatim engine"
+	data={[
+		{ scenario: "National-register streets", competitor: 62, mailwoman: 97 },
+		{ scenario: "Business name + address", competitor: 0, mailwoman: 94 },
+		{ scenario: "Apartments & suites", competitor: 0, mailwoman: 90 },
+		{ scenario: "Non-address junk", competitor: 60, mailwoman: 92 },
 	]}
-	footnote="Note: Hosted LocationIQ was not tested directly; figures reflect upstream planet Nominatim 5.3.0."
 />
 
 <AddressDiff
@@ -237,36 +217,36 @@ LocationIQ's hosted service wasn't benchmarked directly. Because LocationIQ wrap
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
+	competitorOutcome="Misses unknown venues & suites"
+	competitorMeta="Adding an unknown business prefix or apartment number drops Nominatim to 0% on both real-world tests."
 	mailwomanOutcome="Parsed & resolved via /search"
-	mailwomanMeta="Your existing Nominatim client hits @mailwoman/nominatim locally while Mailwoman's neural parser strips unknown venues and units before lookup."
-	competitorOutcome="0/80 on unknown venues & units"
-	competitorMeta="Upstream planet Nominatim 5.3.0 dropped to 0/80 on both unknown storefront prefixes and secondary units in the paired 2,000-query benchmark."
+	mailwomanMeta="Your existing Nominatim client hits @mailwoman/nominatim locally while Mailwoman strips unknown venues and units before lookup."
 />
 
-## Why teams choose Mailwoman over LocationIQ {/* #why-switch */}
+## Why teams switch from LocationIQ {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
 			title: "Keep your Nominatim client without daily quotas",
-			body: "@mailwoman/nominatim serves /search, /reverse, /lookup, and /status directly from your own infrastructure. Keep your existing client integration while dropping daily caps, 429 surge ceilings, and external round-trips.",
+			body: "@mailwoman/nominatim serves /search, /reverse, /lookup, and /status directly from your own infrastructure. Keep your existing client while dropping daily caps, 429 bursts, and external round-trips.",
 		},
 		{
 			title: "Permanent coordinate storage with zero subscription lock-in",
-			body: "LocationIQ caps free caching at 48 hours and ties paid caching rights to an active subscription. With Mailwoman over permissive national registers, coordinates stay permanently in your database regardless of subscription status.",
+			body: "LocationIQ caps free caching at 48 hours and ties paid caching rights to an active subscription. With Mailwoman over open national registers, coordinates stay permanently in your database.",
 		},
 		{
-			title: "Neural parsing that survives noisy real-world inputs",
-			body: "On the paired 2,000-query benchmark, planet Nominatim 5.3.0 scored 0/80 on both unknown business prefixes and apartment numbers, whereas Mailwoman scored 93.75% and 90.00% at ≤ 1 km.",
+			title: "Survive real customer inputs",
+			body: "Nominatim pipelines miss addresses with unknown business names or apartment numbers. Mailwoman isolates those fields first and stays above 90% accuracy.",
 		},
 		{
-			title: "One flat runtime for autocomplete, batch ETL, and form parsing",
-			body: "Instead of burning daily credits on every autocomplete keystroke and nightly batch row, run unified multi-layer autocomplete, offline batch geocoding, and browser parsing under one flat $250/month license (or free AGPL).",
+			title: "One flat runtime for autocomplete, batch jobs, and forms",
+			body: "Instead of burning daily credits on every autocomplete keystroke and nightly batch row, run autocomplete, batch geocoding, and browser parsing under one flat $250/month license.",
 		},
 	]}
 />
 
-## Test `@mailwoman/nominatim` locally {/* #try-it */}
+## Try the drop-in Nominatim server {/* #try-it */}
 
 <CompareCTA
 	heading="Swap your LocationIQ base URL to localhost in one command"
@@ -274,7 +254,7 @@ LocationIQ's hosted service wasn't benchmarked directly. Because LocationIQ wrap
 	command={`npx mailwoman-nominatim --port 8080`}
 	links={[
 		{ label: "Nominatim client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },
-		{ label: "Full Mailwoman vs Nominatim guide", to: "/compare/nominatim" },
+		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Install Mailwoman locally", to: "/docs/start" },
 	]}

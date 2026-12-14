@@ -2,16 +2,16 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Nominatim
-description: Compare Mailwoman with self-hosted and OSMF Nominatim on measured 2,000-query accuracy, 128 GB PostgreSQL footprint vs SQLite, ODbL licensing, and drop-in compatibility.
+description: Compare Mailwoman with Nominatim on full-planet RAM, setup time, messy-address accuracy, OpenStreetMap licensing, and drop-in compatibility.
 ---
 
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
 import {
 	AddressDiff,
 	CompareCTA,
 	CompareHero,
 	CompareNav,
 	ComparisonMatrix,
-	MetricBars,
 	ReasonGrid,
 	VerdictSplit,
 } from "@site/src/components/Comparison/Comparison.tsx"
@@ -19,132 +19,121 @@ import {
 <CompareHero
 	category="self-hosted"
 	competitorName="Nominatim"
-	title="Mailwoman vs Nominatim"
-	subtitle="Nominatim is the canonical OpenStreetMap search engine—ideal when you need native OSM object IDs and already run a large PostgreSQL server. Mailwoman replaces the 128 GB+ PostgreSQL import with sub-gigabyte SQLite files, survives messy storefront and apartment inputs, and ships a drop-in Nominatim HTTP server."
+	title="Nominatim vs Mailwoman"
+	subtitle="Nominatim is the standard OpenStreetMap search engine, built on a heavy PostgreSQL database that takes days to import. Mailwoman serves the whole planet in under a gigabyte of RAM, handles messy real-world inputs, and speaks the Nominatim HTTP API."
 	actions={[
-		{ label: "Inspect benchmark charts ↓", to: "#benchmarks", variant: "primary" },
+		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "primary" },
 		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Nominatim migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
+		{ label: "Drop-in migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
-		{ value: "< 800 MiB", label: "Full-planet RAM", detail: "vs. 128 GB+ RAM recommended for planet Nominatim" },
-		{ value: "93.8% vs 0%", label: "With storefront prefix", detail: "75/80 vs. 0/80 on paired unknown-venue queries" },
-		{ value: "+35.2 pp", label: "National-register rooftops", detail: "97.16% vs. 61.99% (n = 563 paired subsample)" },
-		{ value: "Drop-in", label: "@mailwoman/nominatim", detail: "Serves /search, /reverse, /lookup, and /status" },
+		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
+		{
+			label: "Setup time (planet)",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 days",
+			mailwomanValue: "~5 min",
+		},
+		{ label: "Business name + address", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
+		{ label: "Apartments & suites", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
 	]}
 />
 
 <CompareNav
-	currentSlug="nominatim"
 	sections={[
-		{ id: "verdict", label: "When to choose" },
-		{ id: "benchmarks", label: "Benchmark charts" },
-		{ id: "matrix", label: "Architecture matrix" },
+		{ id: "footprint", label: "Memory & setup time" },
+		{ id: "accuracy", label: "Accuracy" },
+		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
 		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
-## Quick verdict {/* #verdict */}
-
 <VerdictSplit
 	competitorName="Nominatim"
-	mailwomanPoints={[
-		"You want full-planet self-hosting under 800 MiB RAM instead of managing a 128 GB+ RAM / 1 TB+ SSD PostgreSQL host.",
-		"Users enter real-world messy addresses with business names, apartments, or missing commas (where Nominatim drops to 0/80).",
-		"You need permissive national address registers (US NAD, France BAN, Australia G-NAF, JP MLIT) with zero ODbL share-alike obligations.",
-		"You want built-in autocomplete and standalone Node.js / browser WASM parsing in one stack.",
-		"You want a low-risk test using @mailwoman/nominatim without rewriting existing HTTP clients.",
-	]}
 	competitorPoints={[
-		"Your downstream code depends on native OpenStreetMap object IDs (osm_type, osm_id) or raw OSM polygon geometries.",
-		"You need minute-by-minute OSM minutely-diff replication and already operate large PostgreSQL infrastructure.",
-		"Your queries are clean OSM-shaped strings and GPLv3+ / ODbL 1.0 licensing fits your stack.",
+		"Your code requires native OpenStreetMap object IDs or raw OpenStreetMap boundary polygons.",
+		"You need minute-by-minute OpenStreetMap updates and already run large PostgreSQL servers.",
+		"Your inputs are clean, standardized address strings and OpenStreetMap ODbL licensing fits your stack.",
+	]}
+	mailwomanPoints={[
+		"You want to self-host the entire planet on a small VM or container instead of a 128 GB PostgreSQL machine.",
+		"Real users type business names, apartment numbers, or missing commas into your address box.",
+		"You want national address registers (United States, France, Australia, New Zealand, Japan, Taiwan) without mandatory ODbL share-alike.",
+		"You need built-in autocomplete, browser parsing, or a quick drop-in test using @mailwoman/nominatim.",
 	]}
 />
 
-## Measured full-planet accuracy (`n = 2,000` paired subsample) {/* #benchmarks */}
+## Memory, cloud fit, and setup time {/* #footprint */}
 
-In the [December 2026 Option 2 benchmark](/evidence/comparisons), Mailwoman `12.5.0` and planet-wide Nominatim `5.3.0` (`nominatim.openstreetmap.org`, Data © OpenStreetMap contributors, ODbL 1.0) ran on the identical preregistered `2,000`-query hintless five-engine paired subsample:
+Self-hosting planet-wide Nominatim means provisioning a dedicated database server and waiting days for the PostgreSQL import to finish. Mailwoman runs from read-only SQLite files in under a gigabyte of RAM—small enough for an entry cloud VM or container.
 
-<MetricBars
-	competitorName="Nominatim 5.3.0"
-	mailwomanLabel="Mailwoman (+OSM)"
-	competitorLabel="Nominatim 5.3.0 planet"
-	items={[
+<ComparisonBarChart
+	title="Full-planet RAM required (lower is better)"
+	unit="GB"
+	domainMax={135}
+	data={[
 		{
-			label: "National-register rooftops (≤ 1 km)",
-			scope: "n = 563 paired addresses across 26 national-register countries (p = 7.55e-51)",
-			mailwomanValue: 97.16,
-			mailwomanDisplay: "97.16%",
-			competitorValue: 61.99,
-			competitorDisplay: "61.99%",
-			delta: "+35.2 pp",
-			secondaryNote: "Mailwoman permissive-only (zero OSM) matched +OSM at 97.16%.",
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "Official full-planet sizing calls for 128 GB+ RAM and 1 TB+ NVMe disk.",
 		},
 		{
-			label: "Addresses with an unknown storefront prefix",
-			scope: "n = 80 paired addresses with a business name prepended (≤ 1 km, p = 5.29e-23)",
-			mailwomanValue: 93.75,
-			mailwomanDisplay: "93.75%",
-			competitorValue: 0,
-			competitorDisplay: "0.00% (0/80)",
-			delta: "+93.8 pp",
-		},
-		{
-			label: "Addresses with an apartment or suite",
-			scope: "n = 80 paired addresses with a secondary unit added (≤ 1 km, p = 4.24e-22)",
-			mailwomanValue: 90.0,
-			mailwomanDisplay: "90.00%",
-			competitorValue: 0,
-			competitorDisplay: "0.00% (0/80)",
-			delta: "+90.0 pp",
-		},
-		{
-			label: "No commas & abbreviated streets",
-			scope: "n = 80 paired informal addresses (≤ 1 km, p = 1.91e-6)",
-			mailwomanValue: 98.75,
-			mailwomanDisplay: "98.75%",
-			competitorValue: 73.75,
-			competitorDisplay: "73.75%",
-			delta: "+25.0 pp",
-		},
-		{
-			label: "Civic landmarks & POIs",
-			scope: "n = 250 civic POIs worldwide (≤ 1 km, p = 3.60e-29)",
-			mailwomanValue: 78.4,
-			mailwomanDisplay: "78.40%",
-			competitorValue: 29.2,
-			competitorDisplay: "29.20%",
-			delta: "+49.2 pp",
-		},
-		{
-			label: "Non-address junk abstention",
-			scope: "n = 50 non-address strings (p = 4.02e-4)",
-			mailwomanValue: 92.0,
-			mailwomanDisplay: "92.00% (46/50)",
-			competitorValue: 60.0,
-			competitorDisplay: "60.00% (30/50)",
-			delta: "+32.0 pp",
-		},
-		{
-			label: "OSM-derived Pelias acceptance set (where Nominatim leads)",
-			scope: "n = 40 OSM-derived queries (≤ 1 km, p = 0.508 — small sample)",
-			mailwomanValue: 75.0,
-			mailwomanDisplay: "30/40 (75%)",
-			competitorValue: 82.5,
-			competitorDisplay: "33/40 (82.5%)",
-			delta: "Nominatim +7.5 pp",
-			deltaTone: "caution",
-			secondaryNote: "Nominatim also edged ahead on the small drop-house-number subset (10/14 vs. 7/14, p = 0.250).",
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "Single Node.js process over read-only SQLite files.",
+			isMailwoman: true,
 		},
 	]}
-	footnote="Full five-engine paired tables, exact confidence intervals, and reproduction scripts live at /evidence/comparisons."
 />
+
+<HostingFitGrid competitor="nominatim" />
+
+<ComparisonBarChart
+	title="Time from fresh server to first planet query (lower is better)"
+	unit="hrs"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ hours",
+			note: "Provision PostgreSQL, tune memory, and run a multi-day OpenStreetMap planet import.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.1,
+			label: "~5 minutes",
+			note: "Install from npm, download prebuilt SQLite bundles, and start serving requests.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## Real-world accuracy {/* #accuracy */}
+
+Nominatim expects clean strings shaped like OpenStreetMap records. Add an unknown business name or an apartment number and Nominatim misses nearly every query. Mailwoman parses those fields first so the lookup still finds the right street and building.
+
+<AccuracyChart
+	title="Accuracy on identical real-world queries (higher is better)"
+	competitorName="Nominatim"
+	data={[
+		{ scenario: "National-register streets", competitor: 62, mailwoman: 97 },
+		{ scenario: "Business name + address", competitor: 0, mailwoman: 94 },
+		{ scenario: "Apartments & suites", competitor: 0, mailwoman: 90 },
+		{ scenario: "No commas or short forms", competitor: 74, mailwoman: 99 },
+		{ scenario: "Civic landmarks", competitor: 29, mailwoman: 78 },
+		{ scenario: "Non-address junk", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a house number is dropped. See the [full benchmark appendix](/evidence/comparisons) for complete tables.
 
 <AddressDiff
 	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
-	competitorName="Nominatim 5.3.0"
+	competitorName="Nominatim"
 	chips={[
 		{ tag: "venue", text: "Joe's Coffee" },
 		{ tag: "house_number", text: "350" },
@@ -154,133 +143,133 @@ In the [December 2026 Option 2 benchmark](/evidence/comparisons), Mailwoman `12.
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	mailwomanOutcome="Isolates venue & unit · Resolves"
-	mailwomanMeta="Neural sequence labeler separates unknown storefront names and apartment numbers before lookup, sustaining 93.75% (unknown venue) and 90.00% (secondary unit) at ≤ 1 km."
-	competitorOutcome="0/80 on unknown venues & units"
-	competitorMeta="Nominatim expects canonical OSM-shaped strings. On the paired benchmark, adding an unknown venue or secondary unit dropped planet Nominatim 5.3.0 to 0.00% (0/80) on both slices."
+	competitorOutcome="Misses unknown venues & suites"
+	competitorMeta="Adding an unknown business name or apartment number breaks Nominatim's query parser, dropping accuracy to 0% on both real-world tests."
+	mailwomanOutcome="Parses venue & unit · Resolves"
+	mailwomanMeta="Separates the unknown storefront and apartment number locally before resolving the building coordinate."
 />
 
-## Architecture & feature matrix {/* #matrix */}
+## How they compare {/* #compare */}
 
 <ComparisonMatrix
-	competitorName="Nominatim 5.3.0"
-	caption="Mailwoman vs Nominatim 5.3.0 comparison"
+	competitorName="Nominatim"
+	caption="Nominatim vs Mailwoman comparison"
 	groups={[
 		{
-			title: "Infrastructure & storage",
+			title: "Infrastructure and setup",
 			rows: [
 				{
-					dimension: "Runtime & database",
+					topic: "Database & runtime",
+					competitor: {
+						value: "PostgreSQL + planet import",
+						detail: "Multi-day OpenStreetMap import, disk tuning, and ongoing database maintenance.",
+						tone: "caution",
+					},
 					mailwoman: {
 						value: "Node.js + read-only SQLite",
-						detail: "No PostgreSQL tuning, osm2pgsql import jobs, or background vacuuming.",
+						detail: "No database server, no import jobs, and no vacuuming.",
 						tone: "positive",
-					},
-					competitor: {
-						value: "PostgreSQL + osm2pgsql",
-						detail: "Multi-day planet import and ongoing database maintenance.",
-						tone: "caution",
 					},
 				},
 				{
-					dimension: "Full-planet footprint",
-					mailwoman: {
-						value: "744–795 MiB RAM",
-						detail: "4.65 GB candidate DB + chosen national registers (+37.5 GB optional OSM overlay).",
-						tone: "positive",
-					},
+					topic: "Full-planet server size",
 					competitor: {
-						value: "128 GB+ RAM / 1 TB+ SSD",
-						detail: "Official Nominatim installation guide recommendation for full planet.",
+						value: "128 GB+ RAM, 1 TB+ SSD",
+						detail: "Requires dedicated database hardware.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "Fits on an entry cloud VM or standard container.",
+						tone: "positive",
 					},
 				},
 			],
 		},
 		{
-			title: "Data & licensing",
+			title: "Data and licensing",
 			rows: [
 				{
-					dimension: "Data sources",
-					mailwoman: {
-						value: "National registers + optional OSM",
-						detail: "US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT, Taiwan, plus optional OSM.",
-						tone: "positive",
-					},
+					topic: "Data sources",
 					competitor: {
-						value: "OpenStreetMap (+ US TIGER)",
-						detail: "Native OSM coverage, object IDs, and exact OSM geometry polygons.",
+						value: "OpenStreetMap (+ United States TIGER)",
+						detail: "Native OpenStreetMap IDs and raw polygon geometry.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "National registers + optional OpenStreetMap",
+						detail:
+							"United States, France, Australia, New Zealand, Japan, Taiwan, and more—plus optional OpenStreetMap.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Data licensing",
-					mailwoman: {
-						value: "Zero-ODbL mode supported",
-						detail: "MAILWOMAN_REFUSE_OBLIGATIONS=share-alike excludes OSM completely; +OSM adds ODbL.",
-						tone: "positive",
-					},
+					topic: "Data license",
 					competitor: {
-						value: "ODbL 1.0 on all results",
-						detail: "Every result derives from OpenStreetMap under ODbL 1.0.",
+						value: "ODbL 1.0 on every result",
+						detail: "All coordinates derive from OpenStreetMap.",
 						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Optional zero-ODbL mode",
+						detail: "Run solely on permissive registers or opt into OpenStreetMap layers.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Software license",
-					mailwoman: {
-						value: "AGPL-3.0 or $250/mo flat",
-						detail: "$2,400/year annual commercial license for proprietary deployments.",
-						tone: "neutral",
-					},
+					topic: "Software license",
 					competitor: {
 						value: "GPLv3+",
-						detail: "Open-source GPLv3+ license.",
+						detail: "Open-source server license.",
 						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 or $250/mo flat",
+						detail: "$2,400/year annual commercial license for proprietary apps.",
+						tone: "neutral",
 					},
 				},
 			],
 		},
 		{
-			title: "Capabilities & migration",
+			title: "Features and migration",
 			rows: [
 				{
-					dimension: "Autocomplete",
-					mailwoman: {
-						value: "✓ Built-in multi-layer",
-						detail: "Unified prefix search over .anct tries, places, postcodes, streets, addresses, and POIs.",
-						tone: "positive",
-					},
+					topic: "Autocomplete",
 					competitor: {
-						value: "✕ Banned on public server",
-						detail:
-							"Prohibited on OSMF public endpoint (1 req/s cap); self-hosted isn't tuned for per-keystroke prefix search.",
+						value: "✕ Not built for keystrokes",
+						detail: "Banned on the public OpenStreetMap server and not tuned for prefix search.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Built-in autocomplete",
+						detail: "Prefix search across places, postcodes, streets, addresses, and landmarks.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Standalone parsing",
-					mailwoman: {
-						value: "✓ Node, CLI & browser WASM",
-						detail: "Neural sequence labeler runs without any geographic database.",
-						tone: "positive",
-					},
+					topic: "Standalone parser",
 					competitor: {
-						value: "✕ Requires PostgreSQL index",
-						detail: "Not offered as a standalone parser.",
+						value: "✕ Requires the database",
+						detail: "Cannot parse address strings without PostgreSQL.",
 						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Runs in Node and browsers",
+						detail: "Extracts structured fields in WebAssembly with no database.",
+						tone: "positive",
 					},
 				},
 				{
-					dimension: "Client migration",
-					mailwoman: {
-						value: "@mailwoman/nominatim",
-						detail: "Drop-in HTTP server implementing /search, /reverse, /lookup, and /status.",
-						tone: "positive",
-					},
+					topic: "Switching existing code",
 					competitor: {
 						value: "Native Nominatim HTTP API",
-						detail: "Returns native osm_type, osm_id, and raw OSM polygons.",
+						detail: "Serves /search, /reverse, /lookup, and /status.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Drop-in @mailwoman/nominatim",
+						detail: "Swap your base URL to test Mailwoman with zero client rewrite.",
 						tone: "positive",
 					},
 				},
@@ -289,41 +278,39 @@ In the [December 2026 Option 2 benchmark](/evidence/comparisons), Mailwoman `12.
 	]}
 />
 
-## Why teams choose Mailwoman over Nominatim {/* #why-switch */}
+## Why teams switch from Nominatim {/* #why-switch */}
 
 <ReasonGrid
 	reasons={[
 		{
-			title: "Sub-gigabyte RAM instead of a 128 GB PostgreSQL server",
-			body: "Official Nominatim planet deployments demand 128 GB+ RAM, 1 TB+ NVMe storage, and ongoing osm2pgsql replication tuning. Mailwoman opens immutable SQLite files in Node.js with under 800 MiB RAM and scales horizontally by copying read-only files.",
+			title: "Replace a 128 GB database with a tiny container",
+			body: "Skip multi-day PostgreSQL imports and expensive NVMe hosts. Mailwoman opens immutable SQLite files in under a gigabyte of RAM and scales horizontally by copying read-only files.",
 		},
 		{
-			title: "Survive real-world user inputs (venues, apartments, abbreviations)",
-			body: "Nominatim expects clean OSM-shaped strings. Adding an unknown storefront name or an apartment number dropped Nominatim 5.3.0 to 0/80 (0.00%) on the paired benchmark. Mailwoman's neural parser isolates venue and unit spans first, sustaining 93.75% and 90.00%.",
+			title: "Stop failing on real customer addresses",
+			body: "When someone pastes a café name or apartment number in front of a street, Nominatim comes back empty. Mailwoman separates venue and unit fields before lookup so messy checkouts still resolve.",
 		},
 		{
-			title: "Permissive national registers without ODbL share-alike",
-			body: "National registers (US NAD, France BAN, Australia G-NAF, NZ LINZ, JP MLIT ISJ, Taiwan) deliver far stronger rooftop completeness than OSM alone (97.16% vs. 61.99% on the 563-query subsample) while letting you operate with zero ODbL obligations.",
+			title: "Stronger rooftop coverage with optional zero-ODbL",
+			body: "Official national registers in the United States, France, Australia, New Zealand, Japan, and Taiwan fill major OpenStreetMap gaps—and let you ship without ODbL share-alike terms when needed.",
 		},
 		{
-			title: "Test drop-in compatibility before rewriting clients",
-			body: "Point existing Nominatim clients at @mailwoman/nominatim to test /search, /reverse, /lookup, and /status on your own traffic before committing to a full switch.",
+			title: "Test without rewriting your client",
+			body: "Start @mailwoman/nominatim locally and point existing /search, /reverse, and /lookup calls at it to compare results on your own traffic.",
 		},
 	]}
 />
 
-## Test `@mailwoman/nominatim` locally {/* #try-it */}
-
-Review the [Nominatim installation guide](https://nominatim.org/release-docs/latest/admin/Installation/) and [OSMF public usage policy](https://operations.osmfoundation.org/policies/nominatim/), or start Mailwoman's compatible server locally:
+## Try the drop-in Nominatim server {/* #try-it */}
 
 <CompareCTA
 	heading="Point your Nominatim client at Mailwoman in one command"
-	lead="Run /search, /reverse, /lookup, and /status locally over read-only SQLite files without PostgreSQL."
+	lead="Serve /search, /reverse, /lookup, and /status locally from read-only SQLite files—no PostgreSQL required."
 	command={`npx mailwoman-nominatim --port 8080`}
 	links={[
+		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
 		{ label: "Nominatim client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },
 		{ label: "Compare with hosted LocationIQ", to: "/compare/locationiq" },
-		{ label: "Complete 32,000-query benchmark report", to: "/evidence/comparisons" },
-		{ label: "Install Mailwoman locally", to: "/docs/start" },
+		{ label: "Full benchmark methodology", to: "/evidence/comparisons" },
 	]}
 />
