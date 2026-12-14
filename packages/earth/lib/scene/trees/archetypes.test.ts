@@ -28,6 +28,12 @@ describe("tree archetypes", () => {
 			expect(pair.high.triangleCount).toBeLessThanOrEqual(220)
 			expect(pair.low.vertices.length % VERTEX_FLOATS).toBe(0)
 			expect(pair.high.vertices.length % VERTEX_FLOATS).toBe(0)
+			expect(pair.low.shadowIndexCount).toBeGreaterThan(0)
+			expect(pair.low.bodyIndexOffset).toBe(pair.low.shadowIndexCount)
+			expect(pair.low.shadowIndexCount + pair.low.bodyIndexCount).toBe(pair.low.indices.length)
+			expect(pair.high.shadowIndexCount).toBeGreaterThan(0)
+			expect(pair.high.bodyIndexOffset).toBe(pair.high.shadowIndexCount)
+			expect(pair.high.shadowIndexCount + pair.high.bodyIndexCount).toBe(pair.high.indices.length)
 		}
 	})
 

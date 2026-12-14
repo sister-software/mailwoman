@@ -87,6 +87,7 @@ const KEPT: [(&str, &[(&str, i32)]); 8] = [
 			("pumping_station", 15),
 			("pipeline", 14),
 			("embankment", 15),
+			("cutting", 15),
 			("manhole", 15),
 			("utility_pole", 15),
 		],
@@ -138,7 +139,11 @@ const WATER_SUBSTANCES: [&str; 4] = ["water", "sewage", "rainwater", "hot_water"
 
 /// Whether a closed way of this kind is still a line, such as a fence around a field.
 fn is_linear(key: &str, value: &str) -> bool {
-	key == "barrier" || matches!(value, "line" | "minor_line" | "tree_row" | "pipeline" | "embankment")
+	key == "barrier"
+		|| matches!(
+			value,
+			"line" | "minor_line" | "tree_row" | "pipeline" | "embankment" | "cutting"
+		)
 }
 
 fn decorate(feature: &mut Builder, input: &Input<'_>, kind: &str, value: &str, min_zoom: i32) {

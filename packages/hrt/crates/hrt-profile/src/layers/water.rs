@@ -76,8 +76,20 @@ static OSM_INDEX: LazyLock<Index> = LazyLock::new(|| {
 		rule(vec![with(&["landuse", "reservoir"])], vec![("kind", s("lake"))]),
 		rule(vec![with(&["landuse", "basin"])], vec![("kind", s("basin"))]),
 		rule(
-			vec![with(&["natural\nfjord\nstrait\nbay"])],
-			vec![("kind", from_tag("natural")), ("keepPolygon", Value::Bool(false))],
+			vec![with(&["natural", "strait"])],
+			vec![
+				("kind", s("strait")),
+				("keepPolygon", Value::Bool(false)),
+				("minZoom", Value::Int(8)),
+			],
+		),
+		rule(
+			vec![with(&["natural\nfjord\nbay"])],
+			vec![
+				("kind", from_tag("natural")),
+				("keepPolygon", Value::Bool(false)),
+				("minZoom", Value::Int(10)),
+			],
 		),
 		rule(vec![with(&["natural", "water"])], vec![("kind", s("water"))]),
 		rule(

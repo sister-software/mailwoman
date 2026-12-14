@@ -122,7 +122,7 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(vec![with(&["landuse", "brownfield"])], kind("industrial")),
 		rule(vec![with(&["landuse", "farmyard", "orchard"])], kind("farmland")),
-		rule(vec![with(&["man_made", "bridge"])], kind("pedestrian")),
+		rule(vec![with(&["man_made", "bridge"])], kind("bridge")),
 		rule(vec![with(&["area:aeroway", "taxiway", "runway"])], kind_from("area:aeroway")),
 		rule(vec![with(&["place", "neighbourhood"])], kind("other")),
 		rule(
@@ -281,7 +281,7 @@ mod tests {
 			(&[("landuse", "military"), ("military", "naval_base")], "naval_base"),
 			(&[("landuse", "brownfield")], "industrial"),
 			(&[("landuse", "orchard")], "farmland"),
-			(&[("man_made", "bridge")], "pedestrian"),
+			(&[("man_made", "bridge")], "bridge"),
 			(&[("area", "yes"), ("highway", "footway")], "pedestrian"),
 			(&[("place", "neighbourhood")], "other"),
 			(&[("boundary", "national_park")], "park"),

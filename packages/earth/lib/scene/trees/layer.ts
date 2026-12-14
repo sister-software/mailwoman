@@ -15,6 +15,7 @@
 
 import {
 	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
 	MailwomanTreesTileSetID,
@@ -98,8 +99,10 @@ const TRUNK_COLLAPSE_FULL_PITCH = 34
 interface UploadedDetailMesh {
 	vbo: WebGLBuffer
 	ibo: WebGLBuffer
-	indexCount: number
-	triangleCount: number
+	shadowIndexCount: number
+	bodyIndexOffsetBytes: number
+	bodyIndexCount: number
+	bodyTriangleCount: number
 }
 
 interface UploadedArchetype {
@@ -125,9 +128,18 @@ interface ResidentTreeTile {
 	bytes: number
 	unitMeters: number
 	lastDrawn: number
-	builtAtRev: number
-	hasRoadMask: boolean
-	hasForestData: boolean
+}
+
+function z15TileOverlaps(rx: number, ry: number, tz: number, tx: number, ty: number): boolean {
+	if (tz <= TREE_TILE_ZOOM) {
+		const shift = TREE_TILE_ZOOM - tz
+
+		return rx >> shift === tx && ry >> shift === ty
+	}
+
+	const shift = tz - TREE_TILE_ZOOM
+
+	return tx >> shift === rx && ty >> shift === ry
 }
 
 const PALETTE_UNIFORM_DATA = new Float32Array(TREE_FOLIAGE_PALETTE.flatMap(([r, g, b]) => [r, g, b]))
@@ -160,6 +172,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#variant = ""
 	#program: TreeProgram | null = null
 	#tiles = new Map<number, ResidentTreeTile>()
+	#dirtyTiles = new Set<number>()
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
@@ -232,7 +245,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
 		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geom.indices, gl.STATIC_DRAW)
 
-		return { vbo, ibo, indexCount: geom.indices.length, triangleCount: geom.triangleCount }
+		return {
+			vbo,
+			ibo,
+			shadowIndexCount: geom.shadowIndexCount,
+			bodyIndexOffsetBytes: geom.bodyIndexOffset * Uint16Array.BYTES_PER_ELEMENT,
+			bodyIndexCount: geom.bodyIndexCount,
+			bodyTriangleCount: geom.bodyIndexCount / 3,
+		}
 	}
 
 	#createBatchVAO(
@@ -382,11 +402,36 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			event.sourceId === MailwomanTreesTileSetID ||
 			event.sourceId === MailwomanNatureTileSetID ||
 			event.sourceId === MailwomanStreetsTileSetID ||
+			event.sourceId === MailwomanBuildingsTileSetID ||
 			event.sourceId === MailwomanBaseTileSetID
 
 		if (!watched) return
 
-		if (event.isSourceLoaded || event.tile != null) {
+		const canonical = event.tile?.tileID?.canonical
+
+		if (canonical) {
+			for (const tile of this.#tiles.values()) {
+				if (z15TileOverlaps(tile.x, tile.y, canonical.z, canonical.x, canonical.y)) {
+					this.#dirtyTiles.add(tile.key)
+				}
+			}
+
+			for (const emptyKey of this.#emptyAtRev.keys()) {
+				const rx = Math.floor(emptyKey / TREE_TILE_SCALE)
+				const ry = emptyKey - rx * TREE_TILE_SCALE
+
+				if (z15TileOverlaps(rx, ry, canonical.z, canonical.x, canonical.y)) {
+					this.#emptyAtRev.delete(emptyKey)
+				}
+			}
+
+			this.#sourceRevision++
+			this.#scheduleSync()
+
+			return
+		}
+
+		if (event.isSourceLoaded) {
 			this.#sourceRevision++
 			this.#scheduleSync()
 		}
@@ -437,6 +482,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (sourceID !== this.#activeSourceID) {
 			this.#clearTiles(gl)
+			this.#dirtyTiles.clear()
 			this.#emptyAtRev.clear()
 
 			this.#sourceRevision++
@@ -454,7 +500,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			const existing = this.#tiles.get(key)
 
 			if (existing) {
-				if (existing.builtAtRev < rev && (!existing.hasRoadMask || !existing.hasForestData)) {
+				if (this.#dirtyTiles.has(key)) {
 					missing.set(key, [x, y])
 				}
 
@@ -475,13 +521,17 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		for (const [key, [x, y]] of missing) {
 			const bucket = buckets.get(key)
 			const previous = this.#tiles.get(key)
+			this.#dirtyTiles.delete(key)
 
 			if (!bucket || !bucket.seen.size) {
 				if (previous) {
-					previous.builtAtRev = rev
-				} else {
-					this.#emptyAtRev.set(key, rev)
+					this.#releaseTile(gl, previous)
+					this.#tiles.delete(key)
+					this.stats.tilesResident = this.#tiles.size
+					uploaded = true
 				}
+
+				this.#emptyAtRev.set(key, rev)
 
 				continue
 			}
@@ -492,7 +542,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			}
 
 			this.#emptyAtRev.delete(key)
-			this.#uploadTile(gl, key, x, y, bucket.archetypes, rev, bucket.hasRoadMask, bucket.hasForestData)
+			this.#uploadTile(gl, key, x, y, bucket.archetypes)
 			uploaded = true
 		}
 
@@ -502,16 +552,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 	}
 
-	#uploadTile(
-		gl: WebGL2RenderingContext,
-		key: number,
-		x: number,
-		y: number,
-		archetypes: StagedTree[][],
-		builtAtRev: number,
-		hasRoadMask: boolean,
-		hasForestData: boolean
-	): void {
+	#uploadTile(gl: WebGL2RenderingContext, key: number, x: number, y: number, archetypes: StagedTree[][]): void {
 		const batches: TileArchetypeBatch[] = []
 		let treeCount = 0
 		let bytes = 0
@@ -572,9 +613,6 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			bytes,
 			unitMeters: tileUnitMeters(TREE_TILE_ZOOM, y, TREE_TILE_EXTENT),
 			lastDrawn: this.#frame,
-			builtAtRev,
-			hasRoadMask,
-			hasForestData,
 		})
 
 		this.stats.tilesResident = this.#tiles.size
@@ -599,6 +637,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 
 		this.#tiles.clear()
+		this.#dirtyTiles.clear()
 		this.stats.tilesResident = 0
 		this.stats.treesResident = 0
 		this.stats.gpuBytes = 0
@@ -759,10 +798,19 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 						gl.uniform1f(uniform("u_detail_opacity"), state.lowWeight)
 						gl.uniform1i(uniform("u_detail_invert"), 0)
 						gl.bindVertexArray(batch.lowVAO)
-						gl.drawElementsInstanced(gl.TRIANGLES, mesh.low.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
 
-						if (!shadowPass) {
-							trianglesDrawn += activeCount * mesh.low.triangleCount
+						if (shadowPass) {
+							gl.drawElementsInstanced(gl.TRIANGLES, mesh.low.shadowIndexCount, gl.UNSIGNED_SHORT, 0, activeCount)
+						} else {
+							gl.drawElementsInstanced(
+								gl.TRIANGLES,
+								mesh.low.bodyIndexCount,
+								gl.UNSIGNED_SHORT,
+								mesh.low.bodyIndexOffsetBytes,
+								activeCount
+							)
+
+							trianglesDrawn += activeCount * mesh.low.bodyTriangleCount
 						}
 					}
 
@@ -770,10 +818,19 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 						gl.uniform1f(uniform("u_detail_opacity"), state.highWeight)
 						gl.uniform1i(uniform("u_detail_invert"), 1)
 						gl.bindVertexArray(batch.highVAO)
-						gl.drawElementsInstanced(gl.TRIANGLES, mesh.high.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
 
-						if (!shadowPass) {
-							trianglesDrawn += activeCount * mesh.high.triangleCount
+						if (shadowPass) {
+							gl.drawElementsInstanced(gl.TRIANGLES, mesh.high.shadowIndexCount, gl.UNSIGNED_SHORT, 0, activeCount)
+						} else {
+							gl.drawElementsInstanced(
+								gl.TRIANGLES,
+								mesh.high.bodyIndexCount,
+								gl.UNSIGNED_SHORT,
+								mesh.high.bodyIndexOffsetBytes,
+								activeCount
+							)
+
+							trianglesDrawn += activeCount * mesh.high.bodyTriangleCount
 						}
 					}
 

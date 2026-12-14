@@ -10,8 +10,9 @@
  * and idle `wa-sqlite` handles live in the isolate cache for warm reuse.
  */
 
-import type { R2Bucket } from "@cloudflare/workers-types"
+import type { R2Bucket, R2ObjectBody } from "@cloudflare/workers-types"
 import { Ancestrie } from "@mailwoman/ancestrie"
+import type { CandidateAutocompleteMetadataCache } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
 import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
 import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
@@ -144,7 +145,33 @@ const LANDMARK_ROW_LIMIT = 100
 // Secondary databases probe clustered keys, so 64 chunks of 64 KiB (4 MiB) keep worst-case
 // isolate RAM below the 128 MiB Workers ceiling (at most 3 permissive street tables = 12 MiB).
 const SECONDARY_DATABASE_CACHE = { maxChunks: 64 }
+const CANDIDATE_DATABASE_CONCURRENCY = 4
 const PERMISSIVE_STREET_TABLE_LIMIT = 3
+const GZIP_MAGIC_BYTE_0 = 0x1f
+const GZIP_MAGIC_BYTE_1 = 0x8b
+
+/**
+ * Decodes an `.anct` partition body, inflating gzip-compressed R2 objects
+ * before passing raw `ANCT` bytes to `Ancestrie.from`.
+ *
+ * `publish-public-bucket.ts` uploads `.anct` files with `Content-Encoding: gzip`,
+ * and Workers' R2 binding returns raw stored bytes rather than auto-decompressing.
+ */
+async function readAncestrieBytes(object: R2ObjectBody): Promise<Uint8Array> {
+	const raw = new Uint8Array(await object.arrayBuffer())
+	const isGzip = raw.byteLength >= 2 && raw[0] === GZIP_MAGIC_BYTE_0 && raw[1] === GZIP_MAGIC_BYTE_1
+
+	if (!isGzip) return raw
+
+	const stream = new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(raw)
+			controller.close()
+		},
+	}).pipeThrough(new DecompressionStream("gzip"))
+
+	return new Uint8Array(await new Response(stream).arrayBuffer())
+}
 
 /**
  * Maximum `.anct` partitions held in isolate memory (<= ~6 MiB inside the 128 MiB Workers ceiling).
@@ -173,11 +200,14 @@ interface GazetteerIsolateCache {
 	readonly streetTables: R2StreetTableCache
 	readonly addressPoints: R2AddressPointCache
 	readonly poiMetadata: POIMetadataCache
+	readonly candidateAutocompleteMeta: CandidateAutocompleteMetadataCache
 }
 
 function createGazetteerIsolateCache(): GazetteerIsolateCache {
 	return {
-		candidateDatabase: new R2DatabaseCache(candidateDatabaseKey()),
+		candidateDatabase: new R2DatabaseCache(candidateDatabaseKey(), {
+			maxIdleConnections: CANDIDATE_DATABASE_CONCURRENCY,
+		}),
 		polygonsDatabase: new R2DatabaseCache(polygonsDatabaseKey(), SECONDARY_DATABASE_CACHE),
 		wikidataLandmarksDatabase: new R2DatabaseCache(LANDMARK_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
 		osmLandmarksDatabase: new R2DatabaseCache(OSM_PLACES_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
@@ -187,6 +217,7 @@ function createGazetteerIsolateCache(): GazetteerIsolateCache {
 		streetTables: createR2StreetTableCache(),
 		addressPoints: createR2AddressPointCache(),
 		poiMetadata: {},
+		candidateAutocompleteMeta: {},
 	}
 }
 
@@ -232,7 +263,11 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 	const scope = new ServiceRegistry()
 
 	scope.define(GazetteerServices.candidateDatabase, {
-		build: () => openR2Database(env.PUBLIC_BUCKET, candidateDatabaseKey(), { cache: cache.candidateDatabase }),
+		build: () =>
+			openR2Database(env.PUBLIC_BUCKET, candidateDatabaseKey(), {
+				cache: cache.candidateDatabase,
+				maxConcurrency: CANDIDATE_DATABASE_CONCURRENCY,
+			}),
 	})
 
 	scope.define(GazetteerServices.candidateLookup, {
@@ -274,7 +309,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 						throw new R2ObjectAbsentError(`${prefix}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`)
 					}
 
-					const decoded = Ancestrie.from(new Uint8Array(await object.arrayBuffer()))
+					const decoded = Ancestrie.from(await readAncestrieBytes(object))
 
 					cache.ancestriePartitions.set(partition, decoded)
 
@@ -295,10 +330,14 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 
 	scope.define(GazetteerServices.candidateAutocomplete, {
 		needs: {
-			database: GazetteerServices.candidateDatabase,
 			ancestrieIndex: GazetteerServices.ancestrieIndex,
 		},
-		build: ({ database, ancestrieIndex }) => new CandidateAutocompleteLookup(database, { ancestrieIndex }),
+		build: ({ ancestrieIndex }) =>
+			new CandidateAutocompleteLookup(() => scope.resolve(GazetteerServices.candidateDatabase), {
+				ancestrieIndex,
+				metadataCache: cache.candidateAutocompleteMeta,
+				ancestorParallelism: CANDIDATE_DATABASE_CONCURRENCY,
+			}),
 	})
 
 	scope.define(GazetteerServices.polygonLookup, {
