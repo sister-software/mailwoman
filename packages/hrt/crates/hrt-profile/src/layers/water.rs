@@ -30,6 +30,10 @@ fn world_area_for_70k_square_meters() -> f64 {
 	super::world_area_for_square_meters(70_000.0)
 }
 
+fn world_area_for_lake_label_threshold() -> f64 {
+	super::world_area_for_square_meters(18_000.0)
+}
+
 fn s(text: &str) -> Value {
 	Value::from(text)
 }
@@ -283,6 +287,8 @@ pub fn process_osm(
 		input.set_tag("name", Some(name));
 	}
 	let input = &*input;
+	let is_intermittent =
+		input.tag("intermittent") == Some("yes") || matches!(input.tag("seasonal"), Some(val) if val != "no");
 	let resolved_wof_id = wof.and_then(|ctx| input.tag("wikidata").and_then(|qid| ctx.lookup.get(qid)));
 	let extra_attr_min_zoom = 14;
 	let mut collector = Collector::new(input, config);
@@ -292,6 +298,7 @@ pub fn process_osm(
 			.polygon(layer)
 			.set_attr("kind", kind.as_str())
 			.set_attr("kind_detail", kind_detail.clone())
+			.set_attr("intermittent", is_intermittent.then_some(true))
 			.set_attr("sort_rank", 200)
 			.set_attr_with_min_zoom("bridge", input.tag("bridge"), extra_attr_min_zoom)
 			.set_attr_with_min_zoom("tunnel", input.tag("tunnel"), extra_attr_min_zoom)
@@ -307,6 +314,7 @@ pub fn process_osm(
 			.line(layer)
 			.set_id(feature_id(input.source))
 			.set_attr("kind", kind.as_str())
+			.set_attr("intermittent", is_intermittent.then_some(true))
 			.set_attr("min_zoom", line_min_zoom + 1)
 			.set_attr_with_min_zoom("layer", parse_int_or_null(input.tag("layer")), extra_attr_min_zoom)
 			.set_attr("sort_rank", 200)
@@ -341,7 +349,13 @@ pub fn process_osm(
 	}
 
 	if input.has_tag("name") && input.can_be_polygon() {
-		let way_area = collector.source_area() / world_area_for_70k_square_meters();
+		let is_named_lake = matches!(kind.as_str(), "water" | "lake") && kind_detail.as_deref() != Some("basin");
+		let area_threshold = if is_named_lake {
+			world_area_for_lake_label_threshold()
+		} else {
+			world_area_for_70k_square_meters()
+		};
+		let way_area = collector.source_area() / area_threshold;
 		let mut name_min_zoom = 15;
 		for zoom in 6..15 {
 			if way_area > 4f64.powf(15.0 - f64::from(zoom)) {
@@ -467,5 +481,39 @@ mod tests {
 		let features = process(point, &[("place", "ocean"), ("name", "a")]);
 		assert_kinds(12, &["ocean"], &features);
 		assert_eq!(features[0].feature.min_zoom, 0);
+	}
+
+	#[test]
+	fn intermittent_waterways_and_named_alpine_lakes_promote_labels() {
+		let line = Geometry::LineString(geo::LineString::from(vec![(0.0, 0.0), (0.01, 0.01)]));
+		let stream = process(line, &[("waterway", "stream"), ("intermittent", "yes")]);
+		assert_eq!(stream.len(), 1);
+		assert!(stream[0]
+			.attributes_at(14)
+			.contains(&("intermittent".to_owned(), Attr::Bool(true))));
+
+		// ~1 km² lake at 46° N (~2.09e6 m² in Web Mercator world units) should emit its label by z12.
+		let side = (super::super::world_area_for_square_meters(2_090_000.0)).sqrt();
+		let lake_poly = Geometry::Polygon(geo::Polygon::new(
+			geo::LineString::from(vec![
+				(0.16, 0.35),
+				(0.16 + side, 0.35),
+				(0.16 + side, 0.35 + side),
+				(0.16, 0.35 + side),
+				(0.16, 0.35),
+			]),
+			vec![],
+		));
+		let lake = process(
+			lake_poly,
+			&[("natural", "water"), ("water", "lake"), ("name", "Castle Lake")],
+		);
+		assert_eq!(lake.len(), 2);
+		let label = &lake[1];
+		assert!(
+			label.feature.min_zoom <= 12,
+			"expected Castle Lake label at <= z12, got {}",
+			label.feature.min_zoom
+		);
 	}
 }

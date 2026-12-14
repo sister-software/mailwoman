@@ -463,6 +463,128 @@ fn overlay_shapes_safe(geometries: &[&Geom], fill_rule: FillRule, min_area_grid:
 	.map_err(|_| ())
 }
 
+/// Repairs a polygonal geometry in arbitrary world or tile coordinates via pure-Rust integer
+/// sweep-line overlay (`i_overlay`) before tile slicing.
+///
+/// Shifts coordinates by the geometry's floored envelope origin and scales to 4096-unit tile
+/// resolution (clamped so `i32` never overflows), avoiding multi-minute GEOS `buffer(0)` stalls
+/// on >100k-vertex WorldCover polygons while recovering from `BadPolygonFill` slicing failures.
+pub fn repair_polygon_integer(geom: &Geom) -> Option<Geom> {
+	let total_points = geom.num_points();
+	if total_points < 4 {
+		return None;
+	}
+	let [min_x, min_y, max_x, max_y] = geom.envelope()?;
+	let origin_x = min_x.floor();
+	let origin_y = min_y.floor();
+	let span = (max_x - origin_x).max(max_y - origin_y).max(1.0);
+	let grid_scale = (250_000_000.0 / span).min(4096.0);
+
+	let push_ring = |overlay: &mut Overlay<i32>, seq: &Seq, want_ccw: bool| {
+		if seq.len() < 4 {
+			return;
+		}
+		let points = if seq.first() == seq.last() {
+			&seq[..seq.len() - 1]
+		} else {
+			&seq[..]
+		};
+		if points.len() < 3 {
+			return;
+		}
+		let ring_is_ccw = is_ccw(seq);
+		let to_int = |&[x, y]: &crate::geom::Xy| IntPoint {
+			x: java_round((x - origin_x) * grid_scale) as i32,
+			y: java_round((y - origin_y) * grid_scale) as i32,
+		};
+		if ring_is_ccw == want_ccw {
+			overlay.add_path_iter(points.iter().map(to_int), ShapeType::Subject);
+		} else {
+			overlay.add_path_iter(points.iter().rev().map(to_int), ShapeType::Subject);
+		}
+	};
+
+	fn push_geom(overlay: &mut Overlay<i32>, geom: &Geom, push_ring: &impl Fn(&mut Overlay<i32>, &Seq, bool)) {
+		match geom {
+			Geom::Polygon(polygon) => {
+				push_ring(overlay, &polygon.shell, true);
+				for hole in &polygon.holes {
+					push_ring(overlay, hole, false);
+				}
+			}
+			Geom::MultiPolygon(polygons) => {
+				for polygon in polygons {
+					push_ring(overlay, &polygon.shell, true);
+					for hole in &polygon.holes {
+						push_ring(overlay, hole, false);
+					}
+				}
+			}
+			Geom::Collection(parts) => {
+				for part in parts {
+					push_geom(overlay, part, push_ring);
+				}
+			}
+			_ => {}
+		}
+	}
+
+	let decode_shapes = |shapes: Vec<Vec<Vec<IntPoint<i32>>>>| -> Geom {
+		let to_seq = |contour: &[IntPoint<i32>]| -> Option<Seq> {
+			if contour.len() < 3 {
+				return None;
+			}
+			let mut seq = Vec::with_capacity(contour.len() + 1);
+			for pt in contour {
+				seq.push([
+					origin_x + f64::from(pt.x) / grid_scale,
+					origin_y + f64::from(pt.y) / grid_scale,
+				]);
+			}
+			seq.push(seq[0]);
+			Some(seq)
+		};
+		let mut polygons = Vec::with_capacity(shapes.len());
+		for shape in shapes {
+			let Some((outer, inner)) = shape.split_first() else {
+				continue;
+			};
+			let Some(shell) = to_seq(outer) else {
+				continue;
+			};
+			let holes = inner.iter().filter_map(|ring| to_seq(ring)).collect();
+			polygons.push(Polygon { shell, holes });
+		}
+		match polygons.len() {
+			0 => Geom::empty(),
+			1 => Geom::Polygon(polygons.pop().unwrap()),
+			_ => Geom::MultiPolygon(polygons),
+		}
+	};
+
+	let options = IntOverlayOptions {
+		preserve_input_collinear: false,
+		output_direction: ContourDirection::Clockwise,
+		preserve_output_collinear: false,
+		min_output_area: 0,
+		ogc: true,
+	};
+
+	for fill_rule in [FillRule::Positive, FillRule::EvenOdd] {
+		let repaired = catch_unwind(AssertUnwindSafe(|| {
+			let mut overlay = Overlay::<i32>::new_custom(total_points, options, SINGLE_THREAD_SOLVER);
+			push_geom(&mut overlay, geom, &push_ring);
+			decode_shapes(overlay.overlay(OverlayRule::Subject, fill_rule))
+		}));
+		if let Ok(result) = repaired {
+			if !result.is_empty() {
+				return Some(result);
+			}
+		}
+	}
+	None
+}
+
 /// Snaps a tile's polygon, in tile pixels, to the 4096-unit integer grid using a pure-Rust integer sweep-line overlay.
 ///
 /// Resolves self-touching tile borders, degenerate spikes, and touching holes in one integer pass and returns valid
@@ -605,5 +727,60 @@ mod tests {
 		let resolved = snap_polygon_integer(&pinched, &mut counts).unwrap();
 		assert!(!resolved.is_empty());
 		assert!(is_valid(&resolved).unwrap());
+	}
+
+	#[test]
+	fn repair_polygon_integer_fixes_tile_space_self_intersection_and_stray_hole() {
+		// Simulate a z13 polygon at tile coordinates around (271, 1807) with a bow-tie self-intersection.
+		let bow_tie = Geom::Polygon(Polygon {
+			shell: vec![
+				[271.1, 1807.1],
+				[272.9, 1808.9],
+				[272.9, 1807.1],
+				[271.1, 1808.9],
+				[271.1, 1807.1],
+			],
+			holes: vec![],
+		});
+		let repaired = repair_polygon_integer(&bow_tie).expect("repaired bow-tie");
+		assert!(!repaired.is_empty());
+		assert!(is_valid(&repaired).unwrap());
+		let [x0, y0, x1, y1] = repaired.envelope().unwrap();
+		assert!(x0 >= 271.09 && x1 <= 272.91);
+		assert!(y0 >= 1807.09 && y1 <= 1808.91);
+
+		// A tile-space polygon with one interior hole and one stray outside hole drops the stray hole.
+		let with_stray_hole = Geom::Polygon(Polygon {
+			shell: vec![
+				[271.1, 1807.1],
+				[271.1, 1808.9],
+				[272.9, 1808.9],
+				[272.9, 1807.1],
+				[271.1, 1807.1],
+			],
+			holes: vec![
+				vec![
+					[271.5, 1807.5],
+					[272.5, 1807.5],
+					[272.5, 1808.5],
+					[271.5, 1808.5],
+					[271.5, 1807.5],
+				],
+				vec![
+					[274.0, 1807.5],
+					[274.5, 1807.5],
+					[274.5, 1808.5],
+					[274.0, 1808.5],
+					[274.0, 1807.5],
+				],
+			],
+		});
+		let Geom::Polygon(cleaned) = repair_polygon_integer(&with_stray_hole).expect("cleaned polygon") else {
+			panic!("expected a single polygon");
+		};
+		assert_eq!(cleaned.holes.len(), 1);
+		let [cx0, cy0, cx1, cy1] = Geom::Polygon(cleaned).envelope().unwrap();
+		assert!((cx0 - 271.1).abs() < 0.01 && (cx1 - 272.9).abs() < 0.01);
+		assert!((cy0 - 1807.1).abs() < 0.01 && (cy1 - 1808.9).abs() < 0.01);
 	}
 }

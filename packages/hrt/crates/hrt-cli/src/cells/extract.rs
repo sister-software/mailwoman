@@ -46,7 +46,7 @@ pub fn extract_cells(
 		pbf_bounds.map(|[west, south, east, north]| [world_x(west), world_y(north), world_x(east), world_y(south)]);
 
 	let state = pass1(input_pbf, |relation| {
-		roads::keep_relation(relation) || boundaries::admin_record(relation).is_some()
+		roads::keep_relation(relation) || boundaries::keep_relation(relation)
 	})?;
 
 	let scratch = tempfile::tempdir_in(cells_dir)?;
