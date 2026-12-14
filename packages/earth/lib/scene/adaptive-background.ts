@@ -6,7 +6,8 @@
  *   coverage so rapid panning over cities reveals warm land cream while open ocean stays blue.
  */
 
-import { GuideMapPalette, MailwomanBaseFlavor } from "@mailwoman/cartographer/base/theme"
+import { OceanPalette } from "@mailwoman/cartographer/base/ocean"
+import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 
 /**
  * Minimum zoom at which the adaptive background replaces the fixed globe ocean fill.
@@ -33,7 +34,7 @@ export interface ViewportSurfaceSample {
  */
 export function chooseAdaptiveBackgroundColor(sample: ViewportSurfaceSample): string {
 	if (sample.zoom < ADAPTIVE_BACKGROUND_MIN_ZOOM) {
-		return MailwomanBaseFlavor.background
+		return OceanPalette.abyss
 	}
 
 	const waterHits = sample.oceanHits + sample.inlandWaterHits
@@ -48,7 +49,7 @@ export function chooseAdaptiveBackgroundColor(sample: ViewportSurfaceSample): st
 	}
 
 	if (sample.oceanHits > sample.inlandWaterHits && sample.zoom < DEEP_OCEAN_MAX_ZOOM) {
-		return MailwomanBaseFlavor.background
+		return OceanPalette.abyss
 	}
 
 	return GuideMapPalette.water

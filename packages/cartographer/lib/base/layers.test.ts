@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest"
 
 import { BaseLayers, HillsLayerID, HillsSlopeLayerID } from "#base/layers"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
+import { resolveLayerToggle } from "#layer-toggles"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
 
@@ -29,6 +30,10 @@ describe("BaseLayers ocean order", () => {
 
 		expect(indexOf("boundaries_band")).toBeLessThan(oceanFill)
 		expect(BaseLayers.findIndex((layer) => layer.id === "boundaries")).toBeLessThan(oceanFill)
+
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")).toBeLessThan(
+			BaseLayers.findIndex((layer) => layer.id === "landuse_commercial_area")
+		)
 
 		expect(BaseLayers.findIndex((layer) => layer.id === "landuse_commercial_area")).toBeLessThan(
 			BaseLayers.findIndex((layer) => layer.id === "landuse_park")
@@ -142,5 +147,29 @@ describe("BaseLayers ocean order", () => {
 		)
 
 		expect(errors).toEqual([])
+	})
+
+	test("declares native tree-points anchor, valid water-outline filter, and drops hidden casings", () => {
+		const treePoints = BaseLayers.find((layer) => layer.id.endsWith("tree-points"))
+		expect(treePoints?.type).toBe("circle")
+		expect(resolveLayerToggle(treePoints!)).toMatchObject({ key: "trees" })
+
+		const waterOutline = BaseLayers.find((layer) => layer.id.endsWith("water-outline"))
+		expect(waterOutline?.type).toBe("line")
+		expect(stringifyJSON(waterOutline?.type === "line" ? waterOutline.filter : null)).toContain('["get","kind"]')
+
+		for (const deadID of [
+			"roads_tunnels_minor_casing",
+			"roads_tunnels_other_casing",
+			"roads_tunnels_major_casing",
+			"roads_highway_casing_late",
+			"roads_link_casing",
+		]) {
+			expect(BaseLayers.some((layer) => layer.id === deadID)).toBe(false)
+		}
+
+		for (const layer of BaseLayers) {
+			expect(resolveLayerToggle(layer)).not.toBeNull()
+		}
 	})
 })

@@ -64,6 +64,23 @@ export const NatureLandcoverLayer: LayerSpecification = {
 }
 
 /**
+ * Zero-opacity circle anchor that keeps `trees` vector tiles fetching when WebGL2
+ * `InstancedTreesLayer` hides extruded `TreeLayers` via `visibility: "none"`.
+ */
+export const TreePointsAnchorLayer: LayerSpecification = {
+	id: TreeLayerID("tree-points"),
+	type: "circle",
+	source: MailwomanTreesTileSetID,
+	"source-layer": "trees",
+	minzoom: 13.5,
+	filter: ["==", ["get", "kind"], "tree"],
+	paint: {
+		"circle-radius": 1,
+		"circle-opacity": 0,
+	},
+}
+
+/**
  * Trees from a standalone `trees.pmtiles`, a combined `nature.pmtiles`, or a basemap build.
  *
  * Each tree is a trunk and a crown polygon with `min_height` and `height` in meters.

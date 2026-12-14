@@ -23,13 +23,7 @@ import {
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
-import type {
-	CustomLayerInterface,
-	CustomRenderMethodInput,
-	DataDrivenPropertyValueSpecification,
-	Map as MapLibreMap,
-	MapSourceDataEvent,
-} from "maplibre-gl"
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
@@ -181,7 +175,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#syncFrame = 0
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
-	#hiddenTreeLayers = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
+	#hiddenTreeLayers = new Map<string, "visible" | "none" | undefined>()
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
@@ -209,9 +203,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		map.off("moveend", this.#onMoveEnd)
 		map.off("idle", this.#onIdle)
 
-		for (const [layerID, opacity] of this.#hiddenTreeLayers) {
+		for (const [layerID, visibility] of this.#hiddenTreeLayers) {
 			if (map.getLayer(layerID)) {
-				map.setPaintProperty(layerID, "fill-extrusion-opacity", opacity)
+				map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
 			}
 		}
 
@@ -342,18 +336,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		for (const layer of TreeLayers) {
 			if (!map.getLayer(layer.id)) continue
 
-			const current = map.getPaintProperty(layer.id, "fill-extrusion-opacity") as
-				| DataDrivenPropertyValueSpecification<number>
-				| undefined
+			const current = map.getLayoutProperty(layer.id, "visibility") as "visible" | "none" | undefined
 
-			if (current === 0) continue
+			if (current === "none") continue
 
 			if (!this.#hiddenTreeLayers.has(layer.id)) {
 				this.#hiddenTreeLayers.set(layer.id, current)
 			}
 
-			// Keep visibility intact so MapLibre continues fetching dedicated `trees` vector tiles.
-			map.setPaintProperty(layer.id, "fill-extrusion-opacity", 0)
+			// Disable extruded tree layers so MapLibre skips earcut while `tree-points` keeps tiles fetching.
+			map.setLayoutProperty(layer.id, "visibility", "none")
 		}
 	}
 
