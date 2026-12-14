@@ -160,6 +160,11 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		label: "Land, water & terrain",
 		toggles: [
 			{
+				key: "biome-texture",
+				label: "Biome texture",
+				match: /^land_texture$/,
+			},
+			{
 				key: "land-use",
 				label: "Land use & parks",
 				match:

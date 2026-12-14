@@ -37,6 +37,10 @@ export interface SplitBasemapConfig {
 	 */
 	treesTileJSONURL?: URL
 	/**
+	 * Optional unified z0–z11 albedo-only WebP biome raster TileJSON (`land-texture.v1.json`).
+	 */
+	landTextureTileJSONURL?: URL
+	/**
 	 * Default compact `MWB2` 3D buildings tileset name on the tile worker, overridden by `?buildings3d=`.
 	 */
 	buildings3dTileset?: string

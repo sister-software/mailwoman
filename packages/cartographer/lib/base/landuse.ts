@@ -4,7 +4,12 @@
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 import { OceanPalette } from "#base/ocean"
-import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanCommercialTileSetID } from "#base/theme"
+import {
+	GuideMapPalette,
+	MailwomanBaseTileSetID,
+	MailwomanCommercialTileSetID,
+	MailwomanLandTextureTileSetID,
+} from "#base/theme"
 import { NatureLandcoverLayer } from "#base/trees"
 
 /**
@@ -167,11 +172,30 @@ const GuideMapLanduseLayer: LayerSpecification = {
 }
 
 /**
+ * Unified z0–z11 albedo-only biome raster (`land-texture.v1.pmtiles`).
+ *
+ * Cross-fades to vector landcover over z11.5–z13.2 beneath hillshade and ocean fills.
+ */
+export const LandTextureLayer: LayerSpecification = {
+	id: "land_texture",
+	type: "raster",
+	source: MailwomanLandTextureTileSetID,
+	minzoom: 0,
+	maxzoom: 14,
+	paint: {
+		"raster-opacity": ["interpolate", ["linear"], ["zoom"], 11.5, 1, 13.2, 0],
+		"raster-resampling": "linear",
+		"raster-fade-duration": 0,
+	},
+}
+
+/**
  * Landcover and urban land-use polygon fills drawn beneath hillshade and ocean fills.
  *
- * `NatureLandcoverLayer` sits below `landuse_commercial_area` and `landuse_park`.
+ * `LandTextureLayer` and `NatureLandcoverLayer` sit below `landuse_commercial_area` and `landuse_park`.
  */
 export const BelowOceanLanduseLayers: LayerSpecification[] = [
+	LandTextureLayer,
 	NatureLandcoverLayer,
 	CommercialAreaLayer,
 	{

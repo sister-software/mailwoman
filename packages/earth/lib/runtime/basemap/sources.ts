@@ -78,6 +78,11 @@ export interface BasemapSources {
 	 * asks for, when the tile worker serves its TileJSON.
 	 */
 	trees: OverlaySource | null
+	/**
+	 * The unified z0–z11 WebP biome raster TileJSON URL requested by `?land-texture=`
+	 * or `config.splitTilesets.landTextureTileJSONURL`, when the tile worker serves it.
+	 */
+	landTexture: string | null
 }
 
 /**
@@ -113,7 +118,7 @@ function basemapTileJSONURL(config: EarthConfig): URL {
 	return name ? new URL(`${name}.json`, config.tileWorkerURL) : config.basemapTileJSONURL
 }
 
-type SplitLayerParam = "streets" | "buildings" | "districts" | "nature" | "trees"
+type SplitLayerParam = "streets" | "buildings" | "districts" | "nature" | "trees" | "land-texture"
 
 function configuredSplitURL(config: EarthConfig, parameter: SplitLayerParam): string | null {
 	const split = config.splitTilesets
@@ -131,6 +136,8 @@ function configuredSplitURL(config: EarthConfig, parameter: SplitLayerParam): st
 			return split.natureTileJSONURL?.href ?? null
 		case "trees":
 			return split.treesTileJSONURL?.href ?? null
+		case "land-texture":
+			return split.landTextureTileJSONURL?.href ?? null
 	}
 }
 
@@ -187,6 +194,25 @@ async function readVectorLayers(
 }
 
 /**
+ * Probes an optional raster TileJSON carrying `tiles` instead of `vector_layers`.
+ */
+async function probeRasterTileJSON(tileJSONURL: string | null): Promise<string | null> {
+	if (!tileJSONURL) return null
+
+	try {
+		const response = await fetch(tileJSONURL)
+
+		if (response.status === HTTP_NOT_FOUND || !response.ok) return null
+
+		const tileJSON = (await response.json()) as { tiles?: unknown; tilejson?: unknown }
+
+		return Array.isArray(tileJSON.tiles) || typeof tileJSON.tilejson === "string" ? tileJSONURL : null
+	} catch {
+		return null
+	}
+}
+
+/**
  * Reads the requested tile set's TileJSON and decides whether it is the basemap or an overlay.
  *
  * An unreadable TileJSON keeps the requested tile set as the basemap.
@@ -205,14 +231,18 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 		const districtsURL = optionalTilesetURL(config, "districts", useConfiguredDefaults)
 		const natureURL = optionalTilesetURL(config, "nature", useConfiguredDefaults)
 		const treesURL = optionalTilesetURL(config, "trees", useConfiguredDefaults)
+		const landTextureURL = optionalTilesetURL(config, "land-texture", useConfiguredDefaults)
 
-		const [streetsLayers, buildingsLayers, districtsLayers, natureLayers, treesLayers] = await Promise.all([
-			probeOptional(streetsURL),
-			probeOptional(buildingsURL),
-			probeOptional(districtsURL),
-			probeOptional(natureURL),
-			probeOptional(treesURL),
-		])
+		const [streetsLayers, buildingsLayers, districtsLayers, natureLayers, treesLayers, landTexture] = await Promise.all(
+			[
+				probeOptional(streetsURL),
+				probeOptional(buildingsURL),
+				probeOptional(districtsURL),
+				probeOptional(natureURL),
+				probeOptional(treesURL),
+				probeRasterTileJSON(landTextureURL),
+			]
+		)
 
 		return {
 			streets: streetsURL && streetsLayers.size ? { url: streetsURL, layers: streetsLayers } : null,
@@ -220,6 +250,7 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 			districts: districtsURL && districtsLayers.size ? { url: districtsURL, layers: districtsLayers } : null,
 			nature: natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null,
 			trees: treesURL && treesLayers.size ? { url: treesURL, layers: treesLayers } : null,
+			landTexture,
 		}
 	}
 

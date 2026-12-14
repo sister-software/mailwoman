@@ -203,6 +203,37 @@ describe("readBasemapSources", () => {
 		})
 	})
 
+	test("probes ?land-texture= raster TileJSON without requiring vector_layers", async () => {
+		vi.stubGlobal("location", { search: "?land-texture=land-texture.v1" })
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url === "https://tiles.mailwoman.post/planet.v4.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "earth" }] }), { status: 200 }))
+				}
+
+				if (url === "https://tiles.mailwoman.post/land-texture.v1.json") {
+					return Promise.resolve(
+						new Response(
+							stringifyJSON({
+								tilejson: "3.0.0",
+								tiles: ["https://tiles.mailwoman.post/land-texture.v1/{z}/{x}/{y}.webp"],
+							}),
+							{ status: 200 }
+						)
+					)
+				}
+
+				return Promise.resolve(new Response("not found", { status: 404 }))
+			})
+		)
+
+		const sources = await readBasemapSources(TEST_CONFIG)
+
+		expect(sources.landTexture).toBe("https://tiles.mailwoman.post/land-texture.v1.json")
+	})
+
 	test("suppresses configured splitTilesets defaults when ?basemap= selects a custom basemap", async () => {
 		const splitConfig = {
 			...TEST_CONFIG,
