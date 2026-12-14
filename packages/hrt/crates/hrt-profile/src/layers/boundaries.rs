@@ -40,6 +40,68 @@ pub fn admin_record(relation: &Relation) -> Option<AdminRecord> {
 	Some(AdminRecord { admin_level, disputed })
 }
 
+/// What the layer keeps of a non-administrative boundary relation (indigenous lands, national parks, protected areas).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SpecialBoundaryRecord {
+	pub kind: &'static str,
+	pub min_zoom: i32,
+	pub sort_rank: i32,
+}
+
+fn is_major_protected_area(tags: &hrt_osm::Tags) -> bool {
+	if let Some(class) = tags.get("protect_class") {
+		if matches!(class, "1" | "1a" | "1b" | "2" | "3" | "4" | "5" | "6") {
+			return true;
+		}
+	}
+	matches!(
+		tags.get("protection_title"),
+		Some(
+			"National Park"
+				| "National Monument"
+				| "National Volcanic Monument"
+				| "National Forest"
+				| "National Wildlife Refuge"
+				| "State Park"
+				| "Wilderness Area"
+		)
+	)
+}
+
+fn special_boundary_from_tags(tags: &hrt_osm::Tags) -> Option<SpecialBoundaryRecord> {
+	match tags.get("boundary") {
+		Some("aboriginal_lands") => Some(SpecialBoundaryRecord {
+			kind: "indigenous_land",
+			min_zoom: 7,
+			sort_rank: 285,
+		}),
+		Some("national_park") => Some(SpecialBoundaryRecord {
+			kind: "national_park",
+			min_zoom: 8,
+			sort_rank: 284,
+		}),
+		Some("protected_area") if is_major_protected_area(tags) => Some(SpecialBoundaryRecord {
+			kind: "protected_area",
+			min_zoom: 8,
+			sort_rank: 283,
+		}),
+		_ => None,
+	}
+}
+
+/// Keeps `type=boundary` and `type=multipolygon` relations for indigenous lands, national parks, and protected areas.
+pub fn special_boundary_record(relation: &Relation) -> Option<SpecialBoundaryRecord> {
+	if !matches!(relation.tags.get("type"), Some("boundary" | "multipolygon")) {
+		return None;
+	}
+	special_boundary_from_tags(&relation.tags)
+}
+
+/// Returns whether the boundaries layer needs this OSM relation indexed during pass 1.
+pub fn keep_relation(relation: &Relation) -> bool {
+	admin_record(relation).is_some() || special_boundary_record(relation).is_some()
+}
+
 /// `Boundaries.getNeString`: a Natural Earth column, else its upper-case spelling, which the GeoPackage keeps for the
 /// admin tables.
 fn ne_string<'a>(input: &'a Input<'_>, key: &str) -> Option<&'a str> {
@@ -137,58 +199,105 @@ pub fn process_osm(
 		.filter(|member| member.parent_path.is_empty())
 		.filter_map(|member| admin_record(member.relation).map(|record| (member.relation, record)))
 		.collect();
-	let Some(min_admin_level) = records.iter().map(|(_, record)| record.admin_level).min() else {
-		return;
-	};
-	let disputed_relation = records.iter().any(|(_, record)| record.disputed);
-	let (kind, theme_min_zoom) = match min_admin_level {
-		// Natural Earth draws country and region lines below zoom 6.
-		2 => ("country", 6),
-		3 | 4 => ("region", 6),
-		5 | 6 => ("county", 8),
-		_ => ("locality", 10),
-	};
-	// Attach `wof:id` only when the boundary way belongs to one unambiguous relation at its
-	// winning admin level; a shared border between two jurisdictions carries neither side's id.
-	let min_level_relations: Vec<&Relation> = records
+
+	if let Some(min_admin_level) = records.iter().map(|(_, record)| record.admin_level).min() {
+		let disputed_relation = records.iter().any(|(_, record)| record.disputed);
+		let (kind, theme_min_zoom) = match min_admin_level {
+			// Natural Earth draws country and region lines below zoom 6.
+			2 => ("country", 6),
+			3 | 4 => ("region", 6),
+			5 | 6 => ("county", 8),
+			_ => ("locality", 10),
+		};
+		// Attach `wof:id` only when the boundary way belongs to one unambiguous relation at its
+		// winning admin level; a shared border between two jurisdictions carries neither side's id.
+		let min_level_relations: Vec<&Relation> = records
+			.iter()
+			.filter(|(_, record)| record.admin_level == min_admin_level)
+			.map(|(relation, _)| *relation)
+			.collect();
+		let resolved_wof_id = if min_level_relations.len() == 1 {
+			wof.and_then(|ctx| {
+				min_level_relations[0]
+					.tags
+					.get("wikidata")
+					.and_then(|qid| ctx.lookup.get(qid))
+			})
+		} else {
+			None
+		};
+		if let Some(ctx) = wof {
+			ctx.record(LAYER_NAME, kind, resolved_wof_id.is_some());
+		}
+		let disputed = disputed_relation
+			|| input.has_tag_in("boundary", &["disputed", "claim"])
+			|| input.tag("disputed") == Some("yes")
+			|| input.has_tag("disputed_by")
+			|| input.has_tag("claimed_by");
+		let sort_rank = 289 - i32::from(disputed);
+		let mut collector = Collector::new(input, config);
+		let feature = collector
+			.line(layer)
+			.set_id(feature_id(input.source))
+			.set_attr("kind", kind)
+			.set_attr("kind_detail", min_admin_level)
+			.set_attr("sort_rank", sort_rank)
+			.set_sort_key(sort_rank)
+			.set_attr("disputed", disputed.then_some(true))
+			.set_min_pixel_size(0.0)
+			.set_min_zoom(theme_min_zoom);
+		if let Some(wof_id) = resolved_wof_id {
+			feature.set_attr("wof:id", wof_id);
+		}
+		features.extend(collector.finish());
+	}
+
+	// Emit non-administrative reservation and reserve perimeters independently so borders shared
+	// with a county or state line still form closed perimeters.
+	let special_records: Vec<(&Relation, SpecialBoundaryRecord)> = input
+		.source
+		.relations
 		.iter()
-		.filter(|(_, record)| record.admin_level == min_admin_level)
-		.map(|(relation, _)| *relation)
+		.filter(|member| member.parent_path.is_empty() && member.role != "inner")
+		.filter_map(|member| special_boundary_record(member.relation).map(|record| (member.relation, record)))
 		.collect();
-	let resolved_wof_id = if min_level_relations.len() == 1 {
-		wof.and_then(|ctx| {
-			min_level_relations[0]
-				.tags
-				.get("wikidata")
-				.and_then(|qid| ctx.lookup.get(qid))
-		})
-	} else {
-		None
-	};
-	if let Some(ctx) = wof {
-		ctx.record(LAYER_NAME, kind, resolved_wof_id.is_some());
+
+	let winning_special = special_records
+		.iter()
+		.max_by_key(|(_, record)| record.sort_rank)
+		.map(|(_, record)| *record)
+		.or_else(|| special_boundary_from_tags(input.source.tags));
+
+	if let Some(special) = winning_special {
+		let matching_relations: Vec<&Relation> = special_records
+			.iter()
+			.filter(|(_, record)| record.kind == special.kind)
+			.map(|(relation, _)| *relation)
+			.collect();
+		let resolved_wof_id = if matching_relations.len() == 1 {
+			wof.and_then(|ctx| {
+				matching_relations[0]
+					.tags
+					.get("wikidata")
+					.and_then(|qid| ctx.lookup.get(qid))
+			})
+		} else {
+			None
+		};
+		let mut collector = Collector::new(input, config);
+		let feature = collector
+			.line(layer)
+			.set_id(feature_id(input.source))
+			.set_attr("kind", special.kind)
+			.set_attr("sort_rank", special.sort_rank)
+			.set_sort_key(special.sort_rank)
+			.set_min_pixel_size(0.0)
+			.set_min_zoom(special.min_zoom);
+		if let Some(wof_id) = resolved_wof_id {
+			feature.set_attr("wof:id", wof_id);
+		}
+		features.extend(collector.finish());
 	}
-	let disputed = disputed_relation
-		|| input.has_tag_in("boundary", &["disputed", "claim"])
-		|| input.tag("disputed") == Some("yes")
-		|| input.has_tag("disputed_by")
-		|| input.has_tag("claimed_by");
-	let sort_rank = 289 - i32::from(disputed);
-	let mut collector = Collector::new(input, config);
-	let feature = collector
-		.line(layer)
-		.set_id(feature_id(input.source))
-		.set_attr("kind", kind)
-		.set_attr("kind_detail", min_admin_level)
-		.set_attr("sort_rank", sort_rank)
-		.set_sort_key(sort_rank)
-		.set_attr("disputed", disputed.then_some(true))
-		.set_min_pixel_size(0.0)
-		.set_min_zoom(theme_min_zoom);
-	if let Some(wof_id) = resolved_wof_id {
-		feature.set_attr("wof:id", wof_id);
-	}
-	features.extend(collector.finish());
 }
 
 /// `Boundaries.postProcess`: lines with equal attributes merge, resimplified at 0.2 pixels below zoom 6 and 0.4 from it.
@@ -332,5 +441,80 @@ mod tests {
 		);
 		assert!(!shared_out[0].attributes_at(10).iter().any(|(k, _)| k == "wof:id"));
 		assert_eq!(stats.snapshot(), vec![("boundaries", "country".to_string(), 1, 1)]);
+	}
+
+	#[test]
+	fn aboriginal_lands_and_protected_areas_emit_perimeters_even_along_county_lines() {
+		use hrt_e::Value as Attr;
+		use hrt_osm::{Geometry, NodeStore, RelationMember, SourceFeature};
+
+		let nodes = NodeStore::default();
+		let line = Geometry::LineString(geo::LineString::from(vec![(0.16, 0.35), (0.17, 0.35)]));
+		let way_tags = Tags::default();
+
+		let county = relation(&[
+			("type", "boundary"),
+			("boundary", "administrative"),
+			("admin_level", "6"),
+		]);
+		let yakama = relation(&[
+			("type", "boundary"),
+			("boundary", "aboriginal_lands"),
+			("name", "Yakama Indian Reservation"),
+		]);
+		let monument = relation(&[
+			("type", "multipolygon"),
+			("boundary", "protected_area"),
+			("protect_class", "3"),
+			("name", "Mount St. Helens National Volcanic Monument"),
+		]);
+
+		assert!(keep_relation(&yakama));
+		assert!(keep_relation(&monument));
+
+		let mut shared_source =
+			SourceFeature::fixed(20, ElementKind::Way, ("osm", ""), &way_tags, line.clone(), &nodes);
+		shared_source.relations = vec![
+			RelationMember {
+				relation: &county,
+				role: "outer",
+				parent_path: vec![],
+			},
+			RelationMember {
+				relation: &yakama,
+				role: "outer",
+				parent_path: vec![],
+			},
+		];
+		let mut out = Vec::new();
+		process_osm(&Input::new(&shared_source), 0, None, &mut out, CollectorConfig::new(15));
+		assert_eq!(out.len(), 2);
+		assert!(out[0]
+			.attributes_at(10)
+			.contains(&("kind".to_owned(), Attr::String("county".into()))));
+		assert!(out[1]
+			.attributes_at(10)
+			.contains(&("kind".to_owned(), Attr::String("indigenous_land".into()))));
+		assert_eq!(out[1].feature.min_zoom, 7);
+
+		let mut monument_source = SourceFeature::fixed(21, ElementKind::Way, ("osm", ""), &way_tags, line, &nodes);
+		monument_source.relations = vec![RelationMember {
+			relation: &monument,
+			role: "outer",
+			parent_path: vec![],
+		}];
+		let mut mon_out = Vec::new();
+		process_osm(
+			&Input::new(&monument_source),
+			0,
+			None,
+			&mut mon_out,
+			CollectorConfig::new(15),
+		);
+		assert_eq!(mon_out.len(), 1);
+		assert!(mon_out[0]
+			.attributes_at(10)
+			.contains(&("kind".to_owned(), Attr::String("protected_area".into()))));
+		assert_eq!(mon_out[0].feature.min_zoom, 8);
 	}
 }

@@ -117,7 +117,7 @@ impl Profile for BasemapProfile {
 
 	fn keep_relation(&self, relation: &Relation) -> bool {
 		(self.layer_id(roads::LAYER_NAME).is_some() && roads::keep_relation(relation))
-			|| (self.layer_id(boundaries::LAYER_NAME).is_some() && boundaries::admin_record(relation).is_some())
+			|| (self.layer_id(boundaries::LAYER_NAME).is_some() && boundaries::keep_relation(relation))
 	}
 
 	fn process(&self, source: &SourceFeature<'_>) -> Vec<Emitted> {

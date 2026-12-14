@@ -130,7 +130,7 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 				with(&["aeroway", "aerodrome"]),
 				with(&["amenity"]),
 				with(&["attraction"]),
-				with(&["boundary", "national_park", "protected_area"]),
+				with(&["boundary", "national_park", "protected_area", "aboriginal_lands"]),
 				with(&["craft"]),
 				with(&["highway", "bus_stop"]),
 				with(&["historic"]),
@@ -196,6 +196,10 @@ static OSM_KINDS: LazyLock<Index> = LazyLock::new(|| {
 			kind(s("forest")),
 		),
 		// National parks.
+		rule(
+			vec![with(&["boundary", "aboriginal_lands"])],
+			kind(s("indigenous_land")),
+		),
 		rule(vec![with(&["boundary", "national_park"])], kind(s("park"))),
 		rule(
 			vec![
@@ -306,7 +310,7 @@ static POINT_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 			min_zoom(13),
 		),
 		rule(vec![pm_kind(&["hospital"])], min_zoom(12)),
-		rule(vec![pm_kind(&["national_park"])], min_zoom(11)),
+		rule(vec![pm_kind(&["national_park", "indigenous_land"])], min_zoom(11)),
 		// Large international airports earlier.
 		rule(vec![pm_kind(&["aerodrome"]), with(&["iata"])], min_zoom(9)),
 		// Some unimportant point kinds much later.
@@ -535,9 +539,9 @@ static NAMED_POLYGON_ZOOMS: LazyLock<Index> = LazyLock::new(|| {
 		],
 		(5000.0, 12),
 	));
-	// National parks.
+	// National parks and indigenous lands.
 	rules.extend(graded(
-		&["national_park"],
+		&["national_park", "indigenous_land"],
 		&[
 			(0.0, 250.0, 17),
 			(250.0, 1000.0, 14),
@@ -787,5 +791,43 @@ mod tests {
 		let peak = run(&[("natural", "peak"), ("ele", "3055"), ("name", "Haleakalā")]);
 		assert_eq!(peak.len(), 1);
 		assert_eq!(peak[0].feature.min_zoom, 9);
+	}
+
+	#[test]
+	fn emits_indigenous_land_centroid_labels_for_aboriginal_lands() {
+		let nodes = hrt_osm::NodeStore::default();
+		let qrank = QrankDb::default();
+		let tags = hrt_osm::Tags(
+			[("boundary", "aboriginal_lands"), ("name", "Yakama Indian Reservation")]
+				.into_iter()
+				.map(|(k, v)| (k.into(), v.into()))
+				.collect(),
+		);
+		let poly = geo::Polygon::new(
+			geo::LineString::from(vec![
+				(0.16, 0.35),
+				(0.165, 0.35),
+				(0.165, 0.355),
+				(0.16, 0.355),
+				(0.16, 0.35),
+			]),
+			vec![],
+		);
+		let source = hrt_osm::SourceFeature::fixed(
+			99,
+			hrt_osm::ElementKind::Relation,
+			("osm", ""),
+			&tags,
+			hrt_osm::Geometry::Polygon(poly),
+			&nodes,
+		);
+		let mut input = Input::new(&source);
+		let mut out = Vec::new();
+		process_osm(&mut input, 0, &qrank, &mut out, CollectorConfig::new(15));
+		assert_eq!(out.len(), 1);
+		assert!(out[0]
+			.attributes_at(10)
+			.contains(&("kind".to_owned(), hrt_e::Value::String("indigenous_land".into()))));
+		assert!(out[0].feature.min_zoom <= 8);
 	}
 }

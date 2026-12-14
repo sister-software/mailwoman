@@ -109,7 +109,9 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
 		),
 		rule(vec![with(&["man_made", "pier"])], kind("pier")),
 		rule(
-			vec![with(&["natural\nbeach\nwood\nglacier\ngrassland\nscrub\nsand\nwetland\nbare_rock"])],
+			vec![with(&[
+				"natural\nbeach\nwood\nglacier\ngrassland\nscrub\nsand\nwetland\nbare_rock\nshingle\nscree\nmud\nshoal",
+			])],
 			kind_from("natural"),
 		),
 		rule(vec![with(&["highway\npedestrian\nfootway"]), with(&["area", "yes"])], kind("pedestrian")),
@@ -313,6 +315,9 @@ mod tests {
 		];
 		for (tags, expected) in cases {
 			assert_eq!(kind_of(tags).as_deref(), Some(expected), "{tags:?}");
+		}
+		for surface in ["shingle", "scree", "mud", "shoal"] {
+			assert_eq!(kind_of(&[("natural", surface)]).as_deref(), Some(surface));
 		}
 		assert_eq!(kind_of(&[("building", "yes")]), None);
 	}

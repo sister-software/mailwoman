@@ -120,14 +120,16 @@ fn linear_ring(seq: Seq) -> Result<Seq, ReassembleError> {
 
 fn reassemble_polygon(group: &[Seq]) -> Result<Polygon, ReassembleError> {
 	let shell = linear_ring(group[0].clone())?;
+	// Drop holes that collapsed to fewer than 4 points when clipped to a tile edge rather than
+	// aborting the entire parent polygon for that tile.
 	let holes = group[1..]
 		.iter()
-		.map(|hole| {
+		.filter_map(|hole| {
 			let mut ring = hole.clone();
 			ring.reverse();
-			linear_ring(ring)
+			linear_ring(ring).ok().filter(|seq| !seq.is_empty())
 		})
-		.collect::<Result<_, _>>()?;
+		.collect();
 	Ok(Polygon { shell, holes })
 }
 
@@ -136,10 +138,37 @@ pub fn reassemble_polygons(groups: &[Vec<Seq>]) -> Result<Geom, ReassembleError>
 	if groups.len() == 1 {
 		return Ok(Geom::Polygon(reassemble_polygon(&groups[0])?));
 	}
-	Ok(Geom::MultiPolygon(
-		groups
-			.iter()
-			.map(|group| reassemble_polygon(group))
-			.collect::<Result<_, _>>()?,
-	))
+	let mut polygons: Vec<Polygon> = groups
+		.iter()
+		.filter_map(|group| reassemble_polygon(group).ok().filter(|poly| !poly.shell.is_empty()))
+		.collect();
+	match polygons.len() {
+		0 => Err(ReassembleError),
+		1 => Ok(Geom::Polygon(polygons.pop().unwrap())),
+		_ => Ok(Geom::MultiPolygon(polygons)),
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn reassemble_polygons_drops_degenerate_clipped_holes_and_slivers() {
+		let shell = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+		let valid_hole = vec![[2.0, 2.0], [2.0, 4.0], [4.0, 4.0], [4.0, 2.0], [2.0, 2.0]];
+		let collapsed_hole = vec![[6.0, 6.0], [7.0, 6.0], [6.0, 6.0]];
+		let open_hole = vec![[8.0, 8.0], [9.0, 8.0], [9.0, 9.0], [8.0, 9.0]];
+
+		let geom = reassemble_polygons(&[vec![shell.clone(), valid_hole, collapsed_hole, open_hole]]).unwrap();
+		let Geom::Polygon(poly) = geom else {
+			panic!("expected a polygon");
+		};
+		assert_eq!(poly.shell, shell);
+		assert_eq!(poly.holes.len(), 1);
+
+		let degenerate_sliver = vec![vec![[0.0, 0.0], [1.0, 0.0], [0.0, 0.0]]];
+		let multi = reassemble_polygons(&[vec![shell], degenerate_sliver]).unwrap();
+		assert!(matches!(multi, Geom::Polygon(_)));
+	}
 }
