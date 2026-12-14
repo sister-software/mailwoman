@@ -290,7 +290,7 @@ export function carriagewayMetersExpression(): ExpressionSpecification {
  *
  * Returns `0` for non-carriageway features such as `rail`, `ferry`, or `aerialway`.
  */
-export function roadCarriagewayWidthMeters(properties: Readonly<Record<string, unknown>>): number {
+function roadCarriagewayWidthMeters(properties: Readonly<Record<string, unknown>>): number {
 	const kind = String(properties["kind"] ?? "")
 
 	if (kind !== "highway" && kind !== "major_road" && kind !== "minor_road" && kind !== "path" && kind !== "other") {
@@ -345,8 +345,8 @@ function matchBucketMeters(buckets: readonly RoadWidthBucket[], rawMeters: numbe
 }
 
 /**
- * Evaluates a road feature's effective rendered carriageway width in meters, taking the
- * wider of {@link roadCarriagewayWidthMeters} and its rendered width-bucket floor.
+ * Evaluates a road feature's effective rendered carriageway width in meters,
+ * taking the wider of its raw carriageway width and its rendered width-bucket floor.
  *
  * Keeps tree road-masking aligned with the painted asphalt on narrow links and streets
  * whose bucket floor (for example 6.5 m for a 1-lane link) exceeds `lanes * 3.25 m`.
