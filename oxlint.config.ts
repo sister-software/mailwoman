@@ -5,6 +5,7 @@
  * @file oxlint configuration for the Mailwoman monorepo.
  */
 
+import { SPDX_FILE_COPYRIGHT_TEXT, SPDX_LICENSE_EXPRESSION } from "@mailwoman/core/repo/spdx-header"
 import { createOxlintConfig, DefaultIgnorePatterns } from "@sister.software/oxlint-config"
 
 import { JSON_PARSE, JSON_STRINGIFY, restrictedPropertiesExcept } from "./config/oxlint/restricted-properties.ts"
@@ -12,10 +13,11 @@ import { JSON_PARSE, JSON_STRINGIFY, restrictedPropertiesExcept } from "./config
 const config = createOxlintConfig({
 	// Mailwoman ships Ink UIs, so the React rules stay on.
 	react: true,
-	// `mailwoman/spdx-header` owns file headers.
-	// The shared header rule looks for a leading JSDoc block, so on an SPDX header
-	// it would insert a second, old-style header.
-	headers: false,
+	copyrightText: SPDX_FILE_COPYRIGHT_TEXT,
+	spdxLicenseIdentifier: SPDX_LICENSE_EXPRESSION,
+	// Vale fixtures assert alerts by line number.
+	// Docs code blocks and snippets render directly to readers.
+	headerExemptPatterns: ["config/vale/fixtures/**", ".cache/code-blocks/**", "docs/**/*.snippet.{ts,mts,tsx}"],
 	restrictProcessGlobals: true,
 	// A number used as a comparison threshold needs a name.
 	// `no-magic-numbers` stays off so that data tables remain unchanged.
@@ -239,7 +241,6 @@ export default {
 				"mailwoman/comment-reflow": "off",
 				"mailwoman/prefer-home": "off",
 				"mailwoman/prefer-spliterator": "off",
-				"mailwoman/spdx-header": "off",
 				"no-restricted-properties": "off",
 				"sister-software/no-process-globals": "off",
 				"sister-software/no-unnamed-threshold": "off",
@@ -366,7 +367,6 @@ export default {
 		"mailwoman/no-sync-fs-in-async": "error",
 		"mailwoman/require-database-schema-argument": "error",
 		"mailwoman/require-disable-reason": "error",
-		"mailwoman/spdx-header": "error",
 		"typescript/no-restricted-imports": [
 			"error",
 			{
