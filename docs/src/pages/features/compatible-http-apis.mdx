@@ -3,43 +3,38 @@ title: Compatible HTTP APIs
 description: Connect existing Nominatim, Photon, or libpostal REST clients to Mailwoman by changing one base URL.
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Drop-in migration"
-	title="Swap the geocoder behind your existing HTTP client"
-	lead="Already calling Nominatim, Photon, or libpostal REST across microservices? Point your existing clients at Mailwoman's compatibility servers by changing one base URL instead of rewriting every caller."
+	eyebrow="Compatible HTTP APIs"
+	title="Retire your Nominatim, Photon, or libpostal cluster without rewriting every microservice"
+	lead="When ten internal services already speak Nominatim, Photon GeoJSON, or libpostal REST, a client rewrite turns an infrastructure upgrade into a two-quarter migration. Point those existing callers at Mailwoman's wire-compatible servers by changing one base URL — and shut down the heavy PostgreSQL, OpenSearch, or C-binding pods."
 	actions={[
-		{ label: "Client migration guide", to: "/docs/guides/use-a-compatible-http-client", primary: true },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Client migration guide", to: "/docs/guides/use-a-compatible-http-client" },
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
-	]}
-	stats={[
-		{
-			label: "Nominatim",
-			value: "@mailwoman/nominatim",
-			detail: "Serves /search, /reverse, /lookup, and /status routes.",
-		},
-		{
-			label: "Photon",
-			value: "@mailwoman/photon",
-			detail: "Serves Photon-compatible /api and /reverse GeoJSON endpoints.",
-		},
-		{
-			label: "libpostal",
-			value: "@mailwoman/libpostal",
-			detail: "Parses addresses over HTTP without native C bindings.",
-		},
 	]}
 />
 
-## Compatible packages at a glance
+## What you drop when you switch one URL
 
-| Current client                                  | Mailwoman package      | Endpoints and data requirements                                                       |
-| ----------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| [Nominatim](/compare/nominatim)                 | `@mailwoman/nominatim` | Search, reverse, lookup, and status routes backed by local SQLite geographic bundles. |
-| [Photon](/compare/photon)                       | `@mailwoman/photon`    | Photon GeoJSON search and reverse routes without running an OpenSearch JVM cluster.   |
-| [libpostal REST](/compare/pelias-and-libpostal) | `@mailwoman/libpostal` | Pure parsing routes with the embedded neural model and no geographic database needed. |
+A planet-wide Nominatim or Pelias cluster costs `$500–$1,000+/month` in dedicated cloud instances plus days of import and vacuuming work. Mailwoman's compatibility adapters move full-planet geocoding onto a `$6–$24/month` container (`< 1 GB` RAM) while fixing the accuracy failures your callers already work around:
 
-## Migrate safely with shadow comparisons
+- **Nominatim callers (`@mailwoman/nominatim`):** Keeps `/search`, `/reverse`, `/lookup`, and `/status` intact while raising accuracy on business-name + address and apartment queries from `0%` on stock Nominatim to `96%` and `90%` on Mailwoman.
+- **Photon callers (`@mailwoman/photon`):** Keeps `/api` and `/reverse` GeoJSON payloads while dropping median query latency from `290 ms` to `8 ms` and retiring the OpenSearch JVM heap.
+- **libpostal REST callers (`@mailwoman/libpostal`):** Keeps `/parser` and `/expand` routes for Python, Go, Java, and Ruby services while shrinking parser memory from `2–4 GB` of native C weights to a `22 MB` global model with `92.75%` non-address abstention.
 
-Response rankings, OpenStreetMap identifiers, and optional metadata fields can differ from legacy engines. Start by replaying a sample of production requests against the compatibility endpoint and comparing the fields your application consumes before switching traffic over ([client migration guide](/docs/guides/use-a-compatible-http-client)).
+## De-risk the switchover with shadow traffic
+
+Different geocoders rank edge cases differently, and internal callers sometimes rely on undocumented optional fields. Replay a representative sample of production requests against the Mailwoman compatibility endpoint alongside your current server, diff the exact fields each service consumes, and flip DNS or environment variables only once your real traffic passes ([client migration guide](/docs/guides/use-a-compatible-http-client)).
+
+<FeatureCTA
+	heading="Shut down legacy geocoder clusters this week"
+	lead="Swap one base URL to move Nominatim, Photon, or libpostal traffic onto a sub-1 GB SQLite runtime at flat cost."
+	links={[
+		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon vs Mailwoman", to: "/compare/photon" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

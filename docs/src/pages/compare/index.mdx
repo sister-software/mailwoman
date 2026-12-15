@@ -10,14 +10,14 @@ import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Compar
 import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
 
 <CompareHero
-	category="self-hosted"
+	category="overview"
 	competitorName="Overview"
 	title="Compare Mailwoman with other geocoders"
 	subtitle="Mailwoman parses messy addresses and finds coordinates inside your own app, browser tab, or server. Pick a provider below to compare monthly bills, coordinate storage rights, memory footprint, and accuracy."
 	actions={[
-		{ label: "Compare monthly bills ↓", to: "#cost-comparison", variant: "primary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare monthly bills ↓", to: "#cost-comparison", variant: "secondary" },
 		{ label: "Self-hosted breakdown →", to: "/compare/self-hosted", variant: "secondary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -56,9 +56,8 @@ Pick a monthly lookup volume to see how metered SaaS geocoding plans compare aga
 <PricingCalculator />
 
 <CompareCTA
-	heading="Test Mailwoman on your own addresses"
-	lead="Install the npm package to parse free-form addresses locally with no API key, or try worldwide geocoding live in Earth."
-	command={`npx mailwoman parse "Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"`}
+	heading="Replace metered geocoding APIs with flat-rate self-hosting"
+	lead="Parse free-form addresses in browser WebAssembly or Node.js, store open coordinates permanently, and keep every customer address inside your network."
 	links={[
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
 		{ label: "Review pricing and license terms", to: "/pricing" },

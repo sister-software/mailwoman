@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Radar vs Mailwoman"
 	subtitle="Radar offers a developer-friendly hosted geofencing and location platform at $0.50/1K geocoding and $2/1K address validation. Teams choose Mailwoman when they want self-hosted execution with zero PII egress, offline browser parsing, and a flat $250/month license that never scales with volume."
 	actions={[
-		{ label: "Calculate Radar savings ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Radar savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -169,6 +168,8 @@ Compare Radar's published Geocoding ($0.50/1K) and Address Validation ($2/1K) li
 <PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
 
 <AddressDiff
+	heading="How does Radar handle European customer addresses?"
+	intro="When a European checkout address runs through a hosted US geocoder, customer PII leaves your VPC on every lookup:"
 	input="Straußstraße 27, 12623 Berlin"
 	competitorName="Radar"
 	chips={[
@@ -206,14 +207,11 @@ Compare Radar's published Geocoding ($0.50/1K) and Address Validation ($2/1K) li
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Radar pricing](https://radar.com/pricing), or run Mailwoman locally with no API key:
+Review [Radar pricing](https://radar.com/pricing).
 
 <CompareCTA
-	heading="Self-host parsing and geocoding in minutes"
-	lead="Run the 22 MB global neural parser directly in Node.js or browser WebAssembly, then add local SQLite layers when you need coordinates."
-	command={`npx mailwoman parse "Straußstraße 27, 12623 Berlin"`}
+	heading="Self-host parsing and geocoding inside your own VPC"
+	lead="Run the 22 MB global neural parser in Node.js or browser WebAssembly, then add local SQLite layers when you need coordinates."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },

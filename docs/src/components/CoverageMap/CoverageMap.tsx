@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Map, type MapRef } from "react-map-gl/maplibre"
 
 import { createDocsBasemapStyle, firstSymbolLayerID } from "../../shared/maplibre/basemap.ts"
+import { CompactAttributionControl } from "../../shared/maplibre/CompactAttributionControl.tsx"
 
 import "../../shared/maplibre/minimal.module.css"
 import {
@@ -263,7 +264,7 @@ export default function CoverageMap({
 					dragRotate={false}
 					pitchWithRotate={false}
 					keyboard
-					attributionControl={{ compact: true }}
+					attributionControl={false}
 					onLoad={() => setReady(true)}
 					onMoveEnd={(event) => setZoom(event.viewState.zoom)}
 					onMouseMove={handleMouseMove}
@@ -278,6 +279,7 @@ export default function CoverageMap({
 					}}
 					style={{ position: "absolute", inset: 0 }}
 				>
+					<CompactAttributionControl />
 					<OverlayLayers overlays={overlays} beforeID={beforeID} />
 				</Map>
 

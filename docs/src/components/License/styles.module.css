@@ -37,11 +37,9 @@
 }
 
 .planName {
-	font-size: 0.8rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.9rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
 
 /* The figure, set in the site mono between the name and the basis — the same treatment the pricing page gives it. */

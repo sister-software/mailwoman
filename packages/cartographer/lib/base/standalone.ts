@@ -137,9 +137,9 @@ export interface NativeBasemapOptions {
 	 */
 	colorMode: "light" | "dark"
 	/**
-	 * Map styling variant: `"choropleth"` for restrained data overlays or `"guide"` for street previews.
+	 * Map styling variant: `"choropleth"`, `"guide"`, or `"street"`.
 	 */
-	variant?: "choropleth" | "guide"
+	variant?: "choropleth" | "guide" | "street"
 }
 
 const NATIVE_PALETTES = {
@@ -180,6 +180,26 @@ export function createNativeBasemapStyle(options: NativeBasemapOptions): StyleSp
 	const sourceID = options.sourceID ?? MailwomanBaseTileSetID
 	const lang = options.lang ?? "en"
 	const variant = options.variant ?? "choropleth"
+
+	if (variant === "street") {
+		const flavor = options.colorMode === "dark" ? MailwomanDarkFlavor : MailwomanBaseFlavor
+
+		return {
+			version: 8,
+			name: `Mailwoman street ${options.colorMode}`,
+			glyphs: PROTOMAPS_GLYPHS_URL,
+			sprite: protomapsSpriteURL(options.colorMode === "dark" ? "dark" : "light"),
+			sources: {
+				[sourceID]: {
+					type: "vector",
+					url: options.tileJSONURL,
+					...(options.attribution ? { attribution: options.attribution } : {}),
+				},
+			},
+			layers: layers(sourceID, flavor, { lang }),
+		}
+	}
+
 	const palette = NATIVE_PALETTES[options.colorMode]
 	const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
 	const countryName = get_country_name(lang) as ExpressionSpecification

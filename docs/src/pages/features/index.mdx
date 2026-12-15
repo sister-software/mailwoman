@@ -1,51 +1,53 @@
 ---
 title: Features
-description: Parse free-form addresses, validate intake forms, match duplicate records, geocode files, and run drop-in HTTP servers on your own infrastructure.
+description: Parse messy addresses in the browser or Node.js, deduplicate warehouses, geocode millions of rows locally, and clear security review—with flat $250/month licensing or free AGPL.
 hide_table_of_contents: true
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
 	eyebrow="Capabilities"
-	title="Address infrastructure you run yourself"
-	lead="Parse messy customer input in milliseconds, clean and match address databases without sending data to a third party, and geocode locally at flat cost."
+	title="Address infrastructure you own—without metered API bills or 128 GB clusters"
+	lead="Run a 22 MB global neural parser and sub-1 GB SQLite geocoder inside your own app, browser tab, or air-gapped VPC. Stop paying per lookup, stop renting coordinates on a 30-day timer, and stop shipping customer PII to third-party mapping vendors."
 	actions={[
-		{ label: "Run your first parse", to: "/docs/start", primary: true },
-		{ label: "Compare pricing", to: "/pricing" },
-		{ label: "Explore coverage", to: "/docs/reference/coverage" },
-	]}
-	stats={[
-		{ label: "Runtime footprint", value: "< 1 GB RAM", detail: "Full-planet geocoder over read-only SQLite files." },
-		{ label: "Per-address fees", value: "$0", detail: "Free under AGPL or one flat commercial license." },
-		{
-			label: "Global parsing",
-			value: "215+ regions",
-			detail: "Neural parser ships directly inside npm install mailwoman.",
-		},
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Compare pricing", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Start free under AGPL", to: "/docs/start" },
 	]}
 />
 
-## Address parsing and forms
+## Checkout, forms, and client-side parsing
 
-- **[Form address parsing](/features/form-address-parsing)** — Turn a single pasted line like `Apt 4B 350 5th Ave New York NY 10118` into structured house numbers, units, streets, cities, and postcodes with exact character spans.
-- **[Browser address parsing](/features/browser-address-parsing)** — Run the neural parser and WebAssembly kernel inside the user's tab with zero network round trips and zero API keys exposed in client code.
-- **[E-commerce checkout and form intake](/features/ecommerce-checkout)** — Accept single-line pasted checkout addresses in the browser, flag PO boxes and delivery notes, and reduce metered validation bills.
+- **[Form address parsing](/features/form-address-parsing)** — Let customers paste one messy line instead of fighting seven rigid text boxes, and extract structured fields with exact character spans.
+- **[Browser address parsing](/features/browser-address-parsing)** — Parse addresses right inside the user's browser tab via WebAssembly with zero API keys, zero network lag, and zero per-keystroke fees.
+- **[E-commerce checkout and form intake](/features/ecommerce-checkout)** — Flag missing apartments, courier-invalid PO boxes, and delivery-note junk before bad orders hit fulfillment.
 
-## Data quality and matching
+## Data quality, warehouses, and bulk jobs
 
-- **[Address intake validation](/features/address-validation)** — Enforce required components and country-specific postcode patterns before dirty entries reach your database or shipping carrier.
-- **[Duplicate address matching](/features/record-deduplication)** — Normalize noisy records, block candidate pairs, and score matches while preserving apartment numbers and unit roles.
-- **[CRM, MDM, and batch enrichment](/features/crm-mdm-enrichment)** — Clean, link, and geocode millions of customer or provider rows inside your own warehouse with permanent storage rights.
+- **[Address intake validation](/features/address-validation)** — Catch broken postcodes and incomplete street lines locally before they waste $10–$41/1K carrier validation credits.
+- **[Duplicate address matching](/features/record-deduplication)** — Link noisy CRM and ERP records without merging different apartments in the same building.
+- **[CRM, MDM, and batch enrichment](/features/crm-mdm-enrichment)** — Clean and geocode millions of warehouse rows inside your VPC with permanent storage and per-row source receipts.
+- **[Batch geocoding](/features/batch-geocoding)** — Geocode massive CSVs and tables on your own hardware at ~8 ms per row with zero rate limits.
 
-## Local geocoding and deployment
+## Private infrastructure and drop-in migration
 
-- **[Batch geocoding](/features/batch-geocoding)** — Geocode millions of CSV or database rows locally with provenance stamps showing whether each coordinate came from a building register, street, or city.
-- **[Self-hosted geocoding](/features/self-hosted-geocoding)** — Keep customer PII, logs, and coordinates strictly inside your own VPC, laptop, or air-gapped network.
-- **[Compatible HTTP APIs](/features/compatible-http-apis)** — Point existing Nominatim, Photon, or libpostal REST clients at Mailwoman by swapping one base URL.
+- **[Self-hosted geocoding](/features/self-hosted-geocoding)** — Serve the whole planet in under 1 GB of RAM from read-only SQLite files instead of administering a 128 GB PostgreSQL or Elasticsearch cluster.
+- **[Compatible HTTP APIs](/features/compatible-http-apis)** — Point existing Nominatim, Photon, or libpostal HTTP clients at Mailwoman by swapping one base URL.
 
-## Enterprise and regulated deployments
+## Regulated and enterprise workflows
 
-- **[Security and data sovereignty](/features/security-and-sovereignty)** — Run offline in `--network none` containers with Ed25519 keys, CycloneDX 1.5 data SBOMs, `MAILWOMAN_REFUSE_OBLIGATIONS`, and ISO 19160-3 register audits.
-- **[Telecom and fiber MDU planning](/features/telecom-fiber-mdu)** — Separate building entrances from rooftops, build point-in-time premise dossiers, and layer FCC BDC, Ofcom, BDUK, and OS AddressBase data locally.
-- **[Custom regional and private models](/features/custom-models)** — Commission private address models tuned to specialized regional conventions, facility names, or legacy ERP formats.
+- **[Security and data sovereignty](/features/security-and-sovereignty)** — Clear infosec review with `--network none` containers, offline Ed25519 keys, CycloneDX 1.5 data SBOMs, and automatic license obligation refusals.
+- **[Telecom and fiber MDU planning](/features/telecom-fiber-mdu)** — Separate street entrances from parcel centroids, stop unit conflicts from ruining build IRR, and layer FCC BDC, Ofcom, BDUK, and private OS AddressBase Core locally.
+- **[Custom regional and private models](/features/custom-models)** — Commission private parsers tuned to specialized regional conventions, facility naming, or noisy legacy ERP formats.
+
+<FeatureCTA
+	heading="Start running address parsing and geocoding locally"
+	lead="Evaluate every licensed national dataset free for 30 days, license commercially at $250/month flat, or deploy under AGPL."
+	links={[
+		{ label: "Compare geocoders", to: "/compare" },
+		{ label: "Monthly cost calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Addresses by country", to: "/addresses" },
+	]}
+/>

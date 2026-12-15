@@ -13,7 +13,7 @@ import clsx from "clsx"
 import { useId, useState, type ReactNode } from "react"
 
 import { useAnimateOnceInView } from "../../hooks/in-view.ts"
-import { monthlyCost, oldestReading, ProviderRates } from "./rates.ts"
+import { monthlyCost, oldestReading, ProviderRates, type ProviderRate } from "./rates.ts"
 
 import styles from "./styles.module.css"
 
@@ -61,6 +61,45 @@ export interface PricingCalculatorProps {
 	 * Hides self-referential compare links when embedded inside a competitor comparison page.
 	 */
 	compact?: boolean
+	/**
+	 * Omits the inline pricing-sources footnote list when the host page renders `PricingSources` separately.
+	 */
+	hideSources?: boolean
+	/**
+	 * Optional anchor ID prefix so `†` links jump to a separately rendered `PricingSources` list.
+	 */
+	sourcesAnchorID?: string
+}
+
+/**
+ * Renders the dated list-rate citations and disclaimer for `PricingCalculator`.
+ */
+export function PricingSources({
+	rates = ProviderRates,
+	anchorID = "pricing-sources",
+}: {
+	rates?: readonly ProviderRate[]
+	anchorID?: string
+}): ReactNode {
+	return (
+		<div className={styles.standaloneSources}>
+			<ul className={styles.sources} aria-label="Pricing sources">
+				{rates.map((rate) => (
+					<li key={rate.id} id={`${anchorID}-${rate.id}`}>
+						<span aria-hidden="true">† </span>
+						<a href={rate.sourceURL} rel="noopener">
+							{rate.provider} · {rate.product}
+						</a>
+						{` — list rate, read ${rate.retrievedOn}.`}
+					</li>
+				))}
+			</ul>
+			<p className={styles.fine}>
+				Estimates use the cited list prices (oldest source: {oldestReading(rates)}). Credits, taxes, and negotiated
+				rates are excluded.
+			</p>
+		</div>
+	)
 }
 
 type CalculatorView = "geocoding" | "validation-storage" | "all"
@@ -75,6 +114,8 @@ export const PricingCalculator = ({
 	providerIDs,
 	defaultRequests = 1_000_000,
 	compact = false,
+	hideSources = false,
+	sourcesAnchorID,
 }: PricingCalculatorProps = {}): ReactNode => {
 	const [requests, setRequests] = useState(defaultRequests)
 	const [view, setView] = useState<CalculatorView>("geocoding")
@@ -84,7 +125,8 @@ export const PricingCalculator = ({
 	const { ref: tableRef, hasEntered } = useAnimateOnceInView(650)
 	const inputID = useId()
 	const rangeID = useId()
-	const sourcesID = useId()
+	const generatedSourcesID = useId()
+	const sourcesID = sourcesAnchorID ?? generatedSourcesID
 
 	const visibleRates =
 		providerIDs != null
@@ -228,7 +270,7 @@ export const PricingCalculator = ({
 					</tr>
 				</thead>
 				<tbody aria-live="polite">
-					{rows.map(({ rate, cost }, index) => (
+					{rows.map(({ rate, cost }) => (
 						<tr key={rate.id}>
 							<th scope="row">
 								<span className={styles.providerRow}>
@@ -244,7 +286,7 @@ export const PricingCalculator = ({
 									{rate.product} · {rate.note}
 									<sup>
 										<a
-											href={`#${sourcesID}-${index}`}
+											href={`#${sourcesID}-${rate.id}`}
 											className={styles.sourceMarker}
 											aria-label={`Pricing source for ${rate.provider}, ${rate.product}`}
 											title={`List rate, read ${rate.retrievedOn}`}
@@ -323,30 +365,36 @@ export const PricingCalculator = ({
 						<>
 							<span className={styles.summaryLabel}>
 								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} lists at{" "}
-								{dollars.format(headlineRow.cost)}/mo
+								{dollars.format(headlineRow.cost)}/mo (with {headlineRow.rate.storageBadge.toLowerCase()})
 							</span>
-							<strong className={styles.summaryFigure}>Mailwoman is Free (AGPL) or {PRICE_MONTHLY}/mo</strong>
+							<strong className={styles.summaryFigure}>
+								Mailwoman is Free (AGPL) or {PRICE_MONTHLY}/mo · permanent storage &amp; local VPC/browser runtime
+							</strong>
 						</>
 					)}
 				</div>
 			)}
 
-			<ul className={styles.sources} aria-label="Pricing sources">
-				{visibleRates.map((rate, index) => (
-					<li key={rate.id} id={`${sourcesID}-${index}`}>
-						<span aria-hidden="true">† </span>
-						<a href={rate.sourceURL} rel="noopener">
-							{rate.provider} · {rate.product}
-						</a>
-						{` — list rate, read ${rate.retrievedOn}.`}
-					</li>
-				))}
-			</ul>
+			{!hideSources && (
+				<>
+					<ul className={styles.sources} aria-label="Pricing sources">
+						{visibleRates.map((rate) => (
+							<li key={rate.id} id={`${sourcesID}-${rate.id}`}>
+								<span aria-hidden="true">† </span>
+								<a href={rate.sourceURL} rel="noopener">
+									{rate.provider} · {rate.product}
+								</a>
+								{` — list rate, read ${rate.retrievedOn}.`}
+							</li>
+						))}
+					</ul>
 
-			<p className={styles.fine}>
-				Estimates use the cited list prices (oldest source: {oldestReading(visibleRates)}). Credits, taxes, and
-				negotiated rates are excluded.
-			</p>
+					<p className={styles.fine}>
+						Estimates use the cited list prices (oldest source: {oldestReading(visibleRates)}). Credits, taxes, and
+						negotiated rates are excluded.
+					</p>
+				</>
+			)}
 		</div>
 	)
 }

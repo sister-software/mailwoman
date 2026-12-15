@@ -22,8 +22,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Smarty, Loqate, Melissa & Lob vs Mailwoman"
 	subtitle="Dedicated postal validators shine when you need USPS CASS/DPV mail-deliverability certification or Royal Mail PAF lookups for physical mailers. Teams switch to Mailwoman when they are paying $10–$41+ per 1,000 calls merely to parse messy intake strings, deduplicate CRMs, or obtain rooftop coordinates."
 	actions={[
-		{ label: "Compare validation costs ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare validation costs ↓", to: "#cost", variant: "secondary" },
 		{ label: "Address validation guide", to: "/features/address-validation", variant: "secondary" },
 	]}
 	stats={[
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Where Mailwoman fits" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -184,6 +183,8 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 />
 
 <AddressDiff
+	heading="How do cloud validation APIs handle delivery notes and noisy input?"
+	intro="Users routinely paste delivery instructions and storefront names straight into address fields. Look at what each approach costs on noisy checkout text:"
 	input="Leave at side door — Joe's Coffee 350 5th Ave Apt 4B NY 10118"
 	competitorName="Cloud Validation API"
 	chips={[
@@ -210,7 +211,7 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 		},
 		{
 			title: "Use Mailwoman as a local pre-filter before CASS/DPV",
-			body: "If you genuinely require USPS DPV mail deliverability on final shipping labels, parse, deduplicate, and reject non-address junk locally with Mailwoman first. Teams often reduce downstream paid validation volume by 50–80%.",
+			body: "If you genuinely require USPS DPV mail deliverability on final shipping labels, parse, deduplicate, and reject non-address junk locally (92.75% non-address abstention) with Mailwoman first so you only pay downstream validators for unique, structurally complete mail-bound addresses.",
 		},
 		{
 			title: "Keep regulated customer addresses inside your VPC",
@@ -223,14 +224,11 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-See [Loqate pricing](https://www.loqate.com/en-us/pricing/) and [Lob pricing](https://www.lob.com/pricing), or inspect Mailwoman's local intake validation:
+See [Loqate pricing](https://www.loqate.com/en-us/pricing/) and [Lob pricing](https://www.lob.com/pricing).
 
 <CompareCTA
 	heading="Validate and structure addresses with zero per-record fees"
 	lead="Run local intake parsing and deduplication across millions of rows before deciding whether a downstream USPS CASS call is even needed."
-	command={`npx mailwoman parse "PO Box 1420, Austin, TX 78767"`}
 	links={[
 		{ label: "Address intake validation", to: "/features/address-validation" },
 		{ label: "Record deduplication", to: "/features/record-deduplication" },

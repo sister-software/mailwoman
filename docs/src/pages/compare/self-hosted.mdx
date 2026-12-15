@@ -18,9 +18,9 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 	title="Choosing a self-hosted geocoder"
 	subtitle="Self-hosting keeps customer addresses inside your own network, but most open-source geocoders demand giant database servers and days of index builds. Mailwoman runs the whole planet in under a gigabyte of RAM and starts in minutes."
 	actions={[
-		{ label: "Memory & cloud fit ↓", to: "#memory", variant: "primary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Memory & cloud fit ↓", to: "#memory", variant: "secondary" },
 		{ label: "Setup time ↓", to: "#setup-time", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
@@ -41,13 +41,12 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 		{ id: "setup-time", label: "Setup time" },
 		{ id: "accuracy", label: "Real-world accuracy" },
 		{ id: "deep-dives", label: "Engine guides" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
-## Memory footprint and where each engine fits {/* #memory */}
+## Memory footprint, cloud compute TCO, and where each engine fits {/* #memory */}
 
-Memory decides where a self-hosted geocoder can run. Nominatim and Pelias are too large for standard app servers, small cloud VMs, or edge workers. Mailwoman reads immutable SQLite files directly, so the entire planet fits inside a cheap container or entry virtual machine—and the address parser runs inside a browser tab.
+Memory decides where a self-hosted geocoder can run—and what it costs every month even when the software is open source. A full-planet Nominatim (`128 GB+` RAM) or Pelias (`75 GB` RAM) cluster runs `$500–$1,000+/month` in cloud instances before engineering time. Mailwoman reads immutable SQLite files directly in under `1 GB` of RAM, so full-planet hosting runs on a `$6–$24/month` container (`~$256–$274/month` all-in with a commercial license, or `$6–$24/month` under AGPL)—and the address parser runs inside a browser tab.
 
 <ComparisonBarChart
 	title="Full-planet RAM required (lower is better)"
@@ -135,12 +134,13 @@ Want the raw tables and per-country numbers? Read the [full benchmark appendix](
 
 - **[Nominatim vs Mailwoman](/compare/nominatim)** — PostgreSQL planet footprint, messy-address handling, and drop-in `@mailwoman/nominatim` compatibility.
 - **[Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — Six-container Elasticsearch stack vs. one SQLite process, plus browser parsing and drop-in `@mailwoman/libpostal`.
+- **[C libpostal vs Mailwoman](/compare/libpostal)** — 2–4 GB native C parser sidecars vs. Mailwoman's 22 MB global byte-stem model in Node.js and WebAssembly.
 - **[Photon vs Mailwoman](/compare/photon)** — Local speed, memory, global national-register coverage, and drop-in `@mailwoman/photon`.
+- **[MapTiler vs Mailwoman](/compare/maptiler)** — Pairing MapTiler or Protomaps vector tiles with Mailwoman's local parser and published flat self-hosted licensing.
 
 <CompareCTA
-	heading="Run your first address locally in five minutes"
-	lead="Parse messy addresses with zero database or launch a local server without provisioning Elasticsearch or PostgreSQL."
-	command={`npx mailwoman parse "Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"`}
+	heading="Deploy full-planet geocoding in under 1 GB of RAM"
+	lead="Skip multi-day PostgreSQL imports and six-container Elasticsearch clusters. Start free under AGPL or license commercially for $250/month flat."
 	links={[
 		{ label: "Compare SaaS geocoding APIs", to: "/compare" },
 		{ label: "Estimate hosting vs. API savings", to: "/pricing#monthly-cost-calculator" },

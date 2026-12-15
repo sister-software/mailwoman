@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Recharts data visualizations for geocoder comparison pages.
- *
- * Plots accuracy, memory, setup time, and latency with distinct categorical colors
- * and one-shot scroll-into-view bar animations.
+ * Recharts vertical column charts for geocoder comparison pages.
  */
 
 import clsx from "clsx"
@@ -23,6 +20,83 @@ const PELIAS_COLOR = "var(--mw-chart-pelias)"
 const PHOTON_COLOR = "var(--mw-chart-photon)"
 
 const BAR_ANIMATION_MS = 650
+const VERTICAL_CHART_HEIGHT = 360
+const SINGLE_METRIC_CHART_HEIGHT = 310
+const MAX_COLUMN_WIDTH = 72
+const MAX_GROUPED_BAR_WIDTH = 36
+const MAX_TICK_LINE_LENGTH = 16
+
+interface TickProps {
+	x?: number | string
+	y?: number | string
+	payload?: { value?: string }
+}
+
+function wrapTickText(text: string, maxLength: number): string[] {
+	const words = text.split(/\s+/)
+	const lines: string[] = []
+	let current = ""
+
+	for (const word of words) {
+		const candidate = current ? `${current} ${word}` : word
+
+		if (candidate.length <= maxLength || !current) {
+			current = candidate
+		} else {
+			lines.push(current)
+			current = word
+		}
+	}
+
+	if (current) {
+		lines.push(current)
+	}
+
+	return lines
+}
+
+interface BarLabelProps {
+	x?: number | string
+	y?: number | string
+	width?: number | string
+	value?: string | number | boolean | null
+}
+
+function renderSingleLineBarLabel({ x = 0, y = 0, width = 0, value }: BarLabelProps) {
+	if (value == null || value === "" || typeof value === "boolean") {
+		return ""
+	}
+
+	return (
+		<text
+			x={Number(x) + Number(width) / 2}
+			y={Number(y) - 10}
+			textAnchor="middle"
+			fill="currentColor"
+			fontSize={12}
+			fontWeight={600}
+		>
+			{String(value)}
+		</text>
+	)
+}
+
+function WrappedXAxisTick({ x = 0, y = 0, payload }: TickProps): ReactNode {
+	const text = payload?.value ?? ""
+	const lines = wrapTickText(text, MAX_TICK_LINE_LENGTH)
+
+	return (
+		<g transform={`translate(${Number(x)},${Number(y)})`}>
+			<text x={0} y={0} dy={14} textAnchor="middle" fill="currentColor" fontSize={12}>
+				{lines.map((line, index) => (
+					<tspan key={line} x={0} dy={index === 0 ? 0 : 15}>
+						{line}
+					</tspan>
+				))}
+			</text>
+		</g>
+	)
+}
 
 function engineBarColor(entry: MetricChartDatum): string {
 	if (entry.isMailwoman) return MAILWOMAN_COLOR
@@ -38,7 +112,7 @@ function engineBarColor(entry: MetricChartDatum): string {
 	return COMPETITOR_COLOR
 }
 
-// ── Accuracy grouped bar chart ───────────────────────────────────────────
+// ── Accuracy grouped vertical column chart ───────────────────────────────
 
 export interface AccuracyDatum {
 	scenario: string
@@ -54,7 +128,7 @@ export interface AccuracyChartProps {
 }
 
 /**
- * Grouped horizontal bar chart comparing competitor accuracy against Mailwoman.
+ * Grouped vertical column chart comparing competitor accuracy against Mailwoman.
  */
 export function AccuracyChart({ title, subtitle, competitorName, data }: AccuracyChartProps): ReactNode {
 	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
@@ -63,8 +137,6 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 		() => data.map((row) => (hasEntered ? { ...row } : { scenario: row.scenario, competitor: 0, mailwoman: 0 })),
 		[data, hasEntered]
 	)
-
-	const height = Math.max(240, data.length * 64 + 44)
 
 	return (
 		<figure className={styles.chartFigure}>
@@ -82,32 +154,32 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 					Mailwoman
 				</span>
 			</div>
-			<div ref={ref} className={styles.chartPlot} style={{ height }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height: VERTICAL_CHART_HEIGHT }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
-						layout="vertical"
 						accessibilityLayer
 						barGap={4}
-						barCategoryGap="24%"
-						margin={{ top: 8, right: 56, left: 8, bottom: 8 }}
+						barCategoryGap="22%"
+						margin={{ top: 26, right: 16, left: 4, bottom: 28 }}
 					>
-						<CartesianGrid horizontal={false} stroke="var(--ss-color-rule)" />
+						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
+							dataKey="scenario"
+							stroke="currentColor"
+							tickLine={false}
+							interval={0}
+							height={54}
+							tick={<WrappedXAxisTick />}
+						/>
+						<YAxis
 							type="number"
 							domain={[0, 100]}
 							ticks={[0, 25, 50, 75, 100]}
 							tickFormatter={(value) => `${value}%`}
 							stroke="currentColor"
 							fontSize={12}
-						/>
-						<YAxis
-							type="category"
-							dataKey="scenario"
-							width={168}
-							stroke="currentColor"
-							fontSize={13}
-							tickLine={false}
+							width={44}
 						/>
 						<Tooltip
 							formatter={(value) => `${Math.round(Number(value))}%`}
@@ -122,7 +194,8 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							dataKey="competitor"
 							name={competitorName}
 							fill={COMPETITOR_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -130,7 +203,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							{hasEntered && (
 								<LabelList
 									dataKey="competitor"
-									position="right"
+									position="top"
 									formatter={(value) => `${Math.round(Number(value))}%`}
 									fill="currentColor"
 									fontSize={12}
@@ -141,7 +214,8 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							dataKey="mailwoman"
 							name="Mailwoman"
 							fill={MAILWOMAN_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -149,7 +223,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							{hasEntered && (
 								<LabelList
 									dataKey="mailwoman"
-									position="right"
+									position="top"
 									formatter={(value) => `${Math.round(Number(value))}%`}
 									fill={MAILWOMAN_COLOR}
 									fontSize={12}
@@ -164,7 +238,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 	)
 }
 
-// ── Single-series comparison bar chart (RAM, setup time, latency) ────────
+// ── Single-series vertical column chart (RAM, setup time, latency) ───────
 
 export interface MetricChartDatum {
 	engine: string
@@ -183,8 +257,8 @@ export interface ComparisonBarChartProps {
 }
 
 /**
- * Single-series horizontal Recharts bar chart for memory, setup time, or latency,
- * placing competitors above Mailwoman so the smallest bar lands last as the punchline.
+ * Single-series vertical Recharts column chart for memory, setup time, or latency,
+ * placing competitors before Mailwoman so the smallest column lands last.
  */
 export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: ComparisonBarChartProps): ReactNode {
 	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
@@ -195,7 +269,6 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 	)
 
 	const maxVal = domainMax ?? Math.max(...data.map((row) => row.value))
-	const height = Math.max(150, data.length * 48 + 44)
 
 	return (
 		<figure className={styles.chartFigure}>
@@ -203,24 +276,31 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 				<strong className={styles.chartTitle}>{title}</strong>
 				{subtitle != null && <p className={styles.chartSubtitle}>{subtitle}</p>}
 			</figcaption>
-			<div ref={ref} className={styles.chartPlot} style={{ height }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height: SINGLE_METRIC_CHART_HEIGHT }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
-						layout="vertical"
 						accessibilityLayer
-						barCategoryGap="28%"
-						margin={{ top: 6, right: 112, left: 8, bottom: 6 }}
+						barCategoryGap="32%"
+						margin={{ top: 34, right: 16, left: 8, bottom: 12 }}
 					>
-						<CartesianGrid horizontal={false} stroke="var(--ss-color-rule)" />
+						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
+							dataKey="engine"
+							stroke="currentColor"
+							tickLine={false}
+							interval={0}
+							height={46}
+							tick={<WrappedXAxisTick />}
+						/>
+						<YAxis
 							type="number"
 							domain={[0, maxVal]}
 							tickFormatter={(value) => `${value} ${unit}`}
 							stroke="currentColor"
 							fontSize={12}
+							width={64}
 						/>
-						<YAxis type="category" dataKey="engine" width={128} stroke="currentColor" fontSize={13} tickLine={false} />
 						<Tooltip
 							formatter={(_value, _name, item) => {
 								const payload = item?.payload as MetricChartDatum | undefined
@@ -236,7 +316,9 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 						/>
 						<Bar
 							dataKey="value"
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_COLUMN_WIDTH}
+							minPointSize={6}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -244,9 +326,7 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 							{chartData.map((entry) => (
 								<Cell key={entry.engine} fill={engineBarColor(entry)} />
 							))}
-							{hasEntered && (
-								<LabelList dataKey="label" position="right" fill="currentColor" fontSize={12} fontWeight={600} />
-							)}
+							{hasEntered && <LabelList dataKey="label" content={renderSingleLineBarLabel} />}
 						</Bar>
 					</BarChart>
 				</ResponsiveContainer>
@@ -406,7 +486,7 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 	)
 }
 
-// ── Multi-engine accuracy chart for /compare/self-hosted ─────────────────
+// ── Multi-engine vertical accuracy chart for /compare/self-hosted ────────
 
 export interface AllEnginesAccuracyDatum {
 	scenario: string
@@ -424,7 +504,7 @@ const ALL_ENGINES_ACCURACY: readonly AllEnginesAccuracyDatum[] = [
 ]
 
 /**
- * Four-engine grouped accuracy chart for the `/compare/self-hosted` overview page.
+ * Four-engine grouped vertical accuracy chart for the `/compare/self-hosted` overview page.
  */
 export function AllSelfHostedAccuracyChart(): ReactNode {
 	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
@@ -463,32 +543,32 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 					Mailwoman
 				</span>
 			</div>
-			<div ref={ref} className={styles.chartPlot} style={{ height: 340 }}>
+			<div ref={ref} className={styles.chartPlot} style={{ height: VERTICAL_CHART_HEIGHT }}>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
-						layout="vertical"
 						accessibilityLayer
-						barGap={3}
+						barGap={4}
 						barCategoryGap="20%"
-						margin={{ top: 8, right: 48, left: 8, bottom: 8 }}
+						margin={{ top: 26, right: 16, left: 4, bottom: 20 }}
 					>
-						<CartesianGrid horizontal={false} stroke="var(--ss-color-rule)" />
+						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
+							dataKey="scenario"
+							stroke="currentColor"
+							tickLine={false}
+							interval={0}
+							height={54}
+							tick={<WrappedXAxisTick />}
+						/>
+						<YAxis
 							type="number"
 							domain={[0, 100]}
 							ticks={[0, 25, 50, 75, 100]}
 							tickFormatter={(value) => `${value}%`}
 							stroke="currentColor"
 							fontSize={12}
-						/>
-						<YAxis
-							type="category"
-							dataKey="scenario"
-							width={168}
-							stroke="currentColor"
-							fontSize={13}
-							tickLine={false}
+							width={44}
 						/>
 						<Tooltip
 							formatter={(value) => `${Math.round(Number(value))}%`}
@@ -503,7 +583,8 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							dataKey="nominatim"
 							name="Nominatim"
 							fill={NOMINATIM_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -512,7 +593,8 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							dataKey="pelias"
 							name="Pelias"
 							fill={PELIAS_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -521,7 +603,8 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							dataKey="photon"
 							name="Photon"
 							fill={PHOTON_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -530,7 +613,8 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							dataKey="mailwoman"
 							name="Mailwoman"
 							fill={MAILWOMAN_COLOR}
-							radius={[0, 3, 3, 0]}
+							radius={[4, 4, 0, 0]}
+							maxBarSize={MAX_GROUPED_BAR_WIDTH}
 							isAnimationActive={isAnimating}
 							animationDuration={BAR_ANIMATION_MS}
 							animationEasing="ease-out"
@@ -538,7 +622,7 @@ export function AllSelfHostedAccuracyChart(): ReactNode {
 							{hasEntered && (
 								<LabelList
 									dataKey="mailwoman"
-									position="right"
+									position="top"
 									formatter={(value) => `${Math.round(Number(value))}%`}
 									fill={MAILWOMAN_COLOR}
 									fontSize={12}

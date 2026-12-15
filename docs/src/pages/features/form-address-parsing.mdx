@@ -3,58 +3,45 @@ title: Form address parsing
 description: Turn single-line checkout and intake entries into structured units, streets, cities, and postcodes in milliseconds.
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
 
 <FeatureHero
-	eyebrow="Parsing"
-	title="Let users paste one line. Store structured fields."
-	lead="Customers paste apartment numbers in front of streets, drop commas, mix business names with addresses, and skip country codes. Mailwoman parses messy form input into labeled components with exact character spans."
+	eyebrow="Form address parsing"
+	title="Stop losing orders to seven-box address forms"
+	lead="Every extra checkout field drops conversion, yet accepting a single free-text address breaks downstream fulfillment when customers paste apartment numbers before streets, omit commas, or type a business name on line one. Mailwoman turns one messy line into labeled street, unit, city, and postcode fields with exact character offsets in milliseconds."
 	actions={[
-		{ label: "Try your first parse", to: "/docs/start", primary: true },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Try your first parse", to: "/docs/start" },
 		{ label: "Run in the browser", to: "/features/browser-address-parsing" },
-	]}
-	stats={[
-		{
-			label: "Setup",
-			value: "npm install",
-			detail: "The pretrained parser ships in the package with no database required.",
-		},
-		{
-			label: "Query kinds",
-			value: "6 classes",
-			detail: "Distinguishes street addresses, PO boxes, intersections, postcodes, and venues.",
-		},
-		{
-			label: "Offset map",
-			value: "Exact spans",
-			detail: "Highlights what the user typed without overwriting their original text.",
-		},
 	]}
 />
 
-## Try single-line address parsing live
+## Test what your customers paste
 
 <ParserPlayground
 	compact
 	heading="Parse messy single-line checkout addresses"
-	lead="Test a storefront, apartment unit, international postcode, PO box, or delivery note right here in WebAssembly."
+	lead="Paste a storefront, apartment unit, international postcode, PO box, or delivery note. The pretrained model ships in npm with no database or external API required."
 />
 
-## What messy checkout input looks like after parsing
+## Why regex splitters silently break fulfillment
 
-Instead of forcing users through seven rigid text boxes or writing brittle regular expressions, accept a natural string and extract every component:
+Regexes pass QA on `123 Main St, Austin, TX 78701` and fail in production on real buyer input. A customer puts `Apt 4B` at the start, leaves out commas, types a storefront in front of the house number, or enters a PO box on a courier-only shipment. The form submits without an error, the warehouse prints a mangled label, and you pay for a failed delivery or a support ticket.
 
-| User input                                 | Extracted fields                                                                                              |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`, `house_number: 350`, `street: 5TH Ave`, `locality: New York`, `region: NY`, `postcode: 10118` |
-| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`, `house_number: 221B`, `street: Baker St`, `locality: London`, `postcode: NW1 6XE`       |
-| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`, `locality: Austin`, `region: TX`, `postcode: 78767` (classified as a PO box query)     |
-| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`, `street: W 34th St`, `locality: Manhattan` (classified as an intersection)                 |
+Mailwoman classifies each input by query kind (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark`, or abstention on non-address text) and extracts every component with exact character spans:
 
-## Keep original text intact while giving live feedback
+| What the customer typed                    | What your database stores                                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`, `house_number: 350`, `street: 5th Ave`, `locality: New York`, `region: NY`, `postcode: 10118`                |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`, `house_number: 221B`, `street: Baker St`, `locality: London`, `postcode: NW1 6XE`                      |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`, `locality: Austin`, `region: TX`, `postcode: 78767` — flagged as a PO box before a courier rejects it |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`, `street: W 34th St`, `locality: Manhattan` — flagged as an intersection rather than a deliverable door    |
 
-Mailwoman returns both the normalized string and an offset map back to the user's raw input. You can underline a missing house number or highlight an unrecognized postcode right inside the form while preserving the exact string the customer typed.
+## Fix typos at intake without overwriting customer intent
+
+Silent auto-correction is dangerous: rewriting a customer's unfamiliar street name into the wrong road in the same city causes worse failures than keeping the raw entry unchanged. Because Mailwoman returns both normalized components and a character offset map back to the raw string, your UI can highlight the exact missing house number or invalid postcode in place and let the customer confirm before paying.
 
 ```ts
 import { createParser } from "mailwoman"
@@ -62,12 +49,22 @@ import { createParser } from "mailwoman"
 const parser = await createParser()
 const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
 
-console.log(result.kind) // "address"
+console.log(result.kind.kind) // "structured_address"
 console.log(result.components)
 ```
 
-## Handle edge cases explicitly
+## Catch the edge cases that generate carrier surcharges
 
-- **PO boxes and parcel lockers:** Route non-physical addresses away from courier fields before checkout ([handle PO boxes](/docs/guides/handle-po-boxes)).
-- **Intersections and landmarks:** Separate street corners and public landmarks from deliverable street numbers ([handle intersections](/docs/guides/handle-intersections), [handle landmarks](/docs/guides/handle-landmark-queries)).
-- **Intake rules:** Pair parsed fields with country postcode checks to catch typos before submission ([address intake validation](/features/address-validation)).
+- **PO boxes and parcel lockers:** Route non-physical addresses away from UPS or FedEx ground lanes before checkout closes ([handle PO boxes](/docs/guides/handle-po-boxes)).
+- **Intersections and landmarks:** Separate street corners and public landmarks from deliverable building numbers ([handle intersections](/docs/guides/handle-intersections), [handle landmarks](/docs/guides/handle-landmark-queries)).
+- **Country postcode checks:** Pair parsed fields with country-specific postcode validation to stop mistyped postcodes before submission ([address intake validation](/features/address-validation), [e-commerce checkout](/features/ecommerce-checkout)).
+
+<FeatureCTA
+	heading="Replace brittle address regexes with a 22 MB global parser"
+	lead="Extract units, house numbers, streets, postcodes, and exact character spans in Node.js or TypeScript with zero external API calls."
+	links={[
+		{ label: "First parse tutorial", to: "/docs/start" },
+		{ label: "E-commerce checkout intake", to: "/features/ecommerce-checkout" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

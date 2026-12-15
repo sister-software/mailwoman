@@ -19,7 +19,7 @@ import type { ReactNode } from "react"
 
 import { COMPETITORS } from "../components/Comparison/competitors.ts"
 import { BuyLicense } from "../components/License/BuyLicense.tsx"
-import { PricingCalculator } from "../components/PricingCalculator/PricingCalculator.tsx"
+import { PricingCalculator, PricingSources } from "../components/PricingCalculator/PricingCalculator.tsx"
 import { ScheduleCallButton } from "../components/ScheduleCall/ScheduleCallButton.tsx"
 
 import styles from "./pricing.module.css"
@@ -89,26 +89,47 @@ const SELF_HOSTED_TCO: readonly {
 	},
 ]
 
-const PRICING_FAQ: readonly { question: string; answer: string }[] = [
+const PRICING_FAQ: readonly { question: string; answer: ReactNode }[] = [
 	{
 		question: "Can our team evaluate Mailwoman internally without triggering AGPL?",
-		answer:
-			"Yes. Running Mailwoman internally for evaluation or internal back-office processing does not expose a network service to external users under AGPL section 13. Run `mailwoman license evaluate` to receive a one-time 30-day key that unlocks every licensed national address dataset.",
+		answer: (
+			<>
+				Yes. Running Mailwoman internally for evaluation or internal back-office processing does not expose a network
+				service to external users under AGPL section 13. Run <code>mailwoman license evaluate</code> to receive a
+				one-time 30-day key that unlocks every licensed national address dataset.
+			</>
+		),
 	},
 	{
 		question: "What does self-hosting actually cost in cloud compute?",
-		answer:
-			"Full-planet SQLite geocoding plus the 22 MB global neural parser runs in under 1 GB of RAM, fitting on a standard $6–$24/month container or entry VM. Because datasets are immutable read-only SQLite files, there is no PostgreSQL or Elasticsearch cluster to size or administer.",
+		answer: (
+			<>
+				Full-planet SQLite geocoding plus the 22 MB global neural parser runs in under 1 GB of RAM, fitting on a
+				standard $6–$24/month container or entry VM. Because datasets are immutable read-only SQLite files, there is no
+				PostgreSQL or Elasticsearch cluster to size or administer.
+			</>
+		),
 	},
 	{
 		question: "What happens to production services if a commercial key expires?",
-		answer:
-			"There is no runtime kill-switch or phone-home requirement. Every installed model and SQLite dataset keeps running offline; an expired key only prevents downloading newly updated licensed bundles until renewed.",
+		answer: (
+			<>
+				There is no runtime kill-switch or phone-home requirement, so a delayed renewal will not take production offline
+				and installed bundles stay readable locally. An expired key blocks downloading newly updated licensed bundles;
+				if you cancel your subscription, commercial license rights end after the 14-day grace period and ongoing use
+				reverts to AGPL-3.0-only.
+			</>
+		),
 	},
 	{
 		question: "Can we run without OpenStreetMap ODbL share-alike obligations?",
-		answer:
-			'Yes. Set `MAILWOMAN_REFUSE_OBLIGATIONS="share-alike"` to block ODbL and CC-BY-SA bundles automatically and operate strictly on the 26 permissive national address registers plus any private address files you bring.',
+		answer: (
+			<>
+				Yes. Set <code>MAILWOMAN_REFUSE_OBLIGATIONS=&quot;share-alike&quot;</code> to block ODbL and CC-BY-SA bundles
+				automatically and operate strictly on the 26 permissive national address registers plus any private address
+				files you bring.
+			</>
+		),
 	},
 ]
 
@@ -183,6 +204,7 @@ export default function Pricing(): ReactNode {
 						audience="For anyone using Mailwoman under the AGPL."
 						points={[
 							"Parser, geocoder, servers, and base model",
+							"Free 30-day evaluation key for every licensed dataset",
 							"Licensed data downloads with an eligible key",
 							"AGPL attribution and source obligations apply",
 						]}
@@ -197,7 +219,7 @@ export default function Pricing(): ReactNode {
 						points={[
 							"Proprietary products and hosted services",
 							"All developers and environments at the licensed company",
-							"Every country overlay and atlas tier",
+							"Every country overlay, atlas tier, and 30-day eval path",
 							"Inference with published pretrained models",
 						]}
 						cta={{ label: "Buy a license", to: "#purchase-a-license" }}
@@ -224,14 +246,15 @@ export default function Pricing(): ReactNode {
 							</Heading>
 							<p className={styles.sectionLead}>
 								Pick a monthly lookup volume to compare published hosted geocoding list prices against Mailwoman&apos;s
-								flat {PRICE_MONTHLY}/month commercial license. Hosting and data costs are separate.
+								flat {PRICE_MONTHLY}/month commercial license. Hosting is separate (typically a $6–$24/month container
+								or VM).
 							</p>
 						</div>
 						<Link className={styles.sectionLink} to="/compare">
 							Read all {COMPETITORS.length} geocoder comparisons →
 						</Link>
 					</div>
-					<PricingCalculator />
+					<PricingCalculator hideSources sourcesAnchorID="pricing-sources" />
 
 					<div className={styles.tcoBox} aria-labelledby="self-hosted-tco-heading">
 						<Heading as="h3" id="self-hosted-tco-heading" className={styles.tcoHeading}>
@@ -320,14 +343,14 @@ export default function Pricing(): ReactNode {
 					<Heading as="h2" id="licensing-faq" className={styles.sectionTitle}>
 						Licensing and self-hosting FAQ
 					</Heading>
-					<dl className={styles.faqGrid}>
+					<div className={styles.faqList}>
 						{PRICING_FAQ.map((item) => (
-							<div key={item.question} className={styles.faqItem}>
-								<dt>{item.question}</dt>
-								<dd>{item.answer}</dd>
-							</div>
+							<details key={item.question} className={styles.faqDetails}>
+								<summary className={styles.faqSummary}>{item.question}</summary>
+								<div className={styles.faqAnswer}>{item.answer}</div>
+							</details>
 						))}
-					</dl>
+					</div>
 				</section>
 
 				<section className={clsx("container", styles.section, styles.terms)}>
@@ -337,8 +360,9 @@ export default function Pricing(): ReactNode {
 					<p>
 						Open-source projects, non-profits, academics, and students can{" "}
 						<Link to="/license#get-a-key-by-declaration-or-evaluation">declare an eligible use</Link> for licensed
-						downloads under the AGPL. A one-time 30-day evaluation is also available. Key expiry stops new licensed
-						downloads; installed files keep working.
+						downloads under the AGPL. A one-time 30-day evaluation is also available. Expired keys have no runtime
+						kill-switch and stop new licensed downloads; cancelling a commercial subscription reverts ongoing use to
+						AGPL-3.0-only after the 14-day grace period.
 					</p>
 					<p>
 						The subscription rate stays fixed while active. The <Link to={TERMS_PATH}>commercial agreement</Link> caps
@@ -350,6 +374,13 @@ export default function Pricing(): ReactNode {
 						Third-party components and reference data retain their{" "}
 						<Link to="/product/data-and-licensing">source licenses</Link>. There is no fixed data refresh schedule.
 					</p>
+				</section>
+
+				<section className={clsx("container", styles.section, styles.sourcesSection)}>
+					<Heading as="h2" id="pricing-sources" className={styles.sectionTitle}>
+						Pricing sources
+					</Heading>
+					<PricingSources anchorID="pricing-sources" />
 				</section>
 			</main>
 		</Layout>

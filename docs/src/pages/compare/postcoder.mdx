@@ -22,8 +22,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Postcoder vs Mailwoman"
 	subtitle="Postcoder (Allies Computing) is a popular UK and Ireland lookup API for teams that want turnkey Royal Mail PAF, Eircode, and UK bank/mobile checks without contracting Royal Mail directly. Teams choose Mailwoman to replace £25–£57/1K credit burn, avoid PAF extraction bans and SAME client reporting, and host their own OS AddressBase Core or open layers locally."
 	actions={[
-		{ label: "Compare Postcoder costs ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare Postcoder costs ↓", to: "#cost", variant: "secondary" },
 		{ label: "BYOD & OS AddressBase guide", to: "/docs/guides/bring-your-own-address-data", variant: "secondary" },
 	]}
 	stats={[
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -191,6 +190,8 @@ Compare Postcoder's published UK PAF monthly credit plans (converted from GBP ex
 <PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
 
 <AddressDiff
+	heading="How does Postcoder handle UK UPRN and dependent-locality lookups?"
+	intro="Compare a single-line London address with a dependent locality (`East Acton`) when you need both parsed components and a UK UPRN or rooftop coordinate:"
 	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
 	competitorName="Postcoder"
 	chips={[
@@ -229,14 +230,11 @@ Compare Postcoder's published UK PAF monthly credit plans (converted from GBP ex
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Postcoder pricing](https://postcoder.com/pricing) and [Postcoder credit costs](https://postcoder.com/docs/credit-costs), or test Mailwoman on UK addresses locally:
+Review [Postcoder pricing](https://postcoder.com/pricing) and [Postcoder credit costs](https://postcoder.com/docs/credit-costs).
 
 <CompareCTA
 	heading="Run UK address parsing and OS AddressBase locally"
 	lead="Parse dependent localities, flats, and postcodes in milliseconds with no credit packs or per-client royalty reporting."
-	command={`npx mailwoman parse "55 Old Oak Common Lane, East Acton, London, W3 7BA"`}
 	links={[
 		{ label: "Bring your own OS AddressBase data", to: "/docs/guides/bring-your-own-address-data" },
 		{ label: "Telecom & UK fiber MDU planning", to: "/features/telecom-fiber-mdu" },

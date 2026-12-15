@@ -1,63 +1,53 @@
 ---
 title: Telecom and fiber MDU planning
-description: Separate building entrances from rooftops, parse apartment units, compose auditable premise dossiers, and layer FCC BDC, Ofcom, BDUK, and OS AddressBase data locally.
+description: Stop sizing fiber builds on wrong parcel centroids, conflicting unit counts, and postcode averages. Separate building entrances from rooftops, audit premise dossiers, and model shared-trench capex locally.
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
-import { ScheduleCallButton } from "@site/src/components/ScheduleCall/ScheduleCallButton"
 
 <FeatureHero
-	eyebrow="Telecom & infrastructure"
-	title="From messy MDU lists to auditable build dossiers"
-	lead="Fiber overbuilders, ISPs, and infrastructure planners lose margin when parcel centroids skew drop-cable estimates or unit discrepancies hide inside spreadsheets. Mailwoman separates entrance coordinates from rooftops, audits every regulatory claim with point-in-time cutoffs, and models shared-trench capex in exact minor currency units."
+	eyebrow="Telecom & broadband"
+	title="Stop approving fiber builds on broken address math"
+	lead="One misread parcel centroid throws off drop-cable estimates across an entire neighborhood. One unflagged unit discrepancy turns a profitable MDU into a capex write-off. Mailwoman gives fiber planners entrance-level placement, auditable premise dossiers, and shared-trench economics built on real regulatory filings."
 	actions={[
-		{ label: "Fiber MDU technical guide", to: "/docs/guides/fiber-mdu-planning-pack", primary: true },
-		{ label: "Bring your own address data", to: "/docs/guides/bring-your-own-address-data" },
-	]}
-	stats={[
-		{
-			label: "Typed placement",
-			value: "5 classes",
-			detail: "Distinguishes entrance, rooftop, parcel, access, and unknown positions.",
-		},
-		{
-			label: "Regulatory layers",
-			value: "US & UK",
-			detail: "Native readers for FCC BDC, Ofcom Connected Nations, BDUK OMR, and EA Flood.",
-		},
-		{
-			label: "UK case study",
-			value: "4.48M rows",
-			detail: "Verified across 33 London boroughs and 13 public datasets in 19.6 seconds.",
-		},
+		{ label: "Schedule Call", kind: "schedule", primary: true },
+		{ label: "Read the technical guide", to: "/docs/guides/fiber-mdu-planning-pack" },
 	]}
 />
 
-## Built for real multi-dwelling unit (MDU) workflows
+## Why standard geocoders break fiber business cases
 
-Standard geocoders return one opaque latitude/longitude and overwrite conflicting unit counts silently. Mailwoman models the full planning pipeline with explicit epistemic boundaries:
+Consumer geocoders are built to drop a pin near a building for a map display. When your capital committee is signing off on underground trenching and MDU installations, a pin in the middle of a four-acre parcel or an unverified unit count costs real money.
 
-- **Unit-preserving parsing and typed coordinate placement:** Parse complex building and apartment strings (`house_number`, `street`, `unit`, `postcode`) and rank candidate coordinates by `placement` (`entrance`, `rooftop`, `parcel`, `access`) with `includePositions` and `positionPreference`. Drop-cable sizing never confuses a parcel center with a street-side building entry.
-- **Auditable point-in-time premise dossiers (`@mailwoman/dossier`):** Project records as of any historical `asOf` date so later filings never leak into backtests. Track `planned`, `completed`, and `occupied` unit counts separately and refuse silent resolution when two public registers disagree.
-- **Regulatory broadband and hazard layers:** Read US FCC Broadband Data Collection filings (`@mailwoman/bdc`, keeping CostQuest Fabric `location_id` strictly opaque without ingesting Fabric geometries), UK Ofcom Connected Nations (`@mailwoman/ofcom`), UK BDUK UPRN-level OMR archives (`@mailwoman/bduk`), and England Environment Agency Flood Map zones (`@mailwoman/flood`).
-- **Authoritative datasets without ODbL commingling:** Mount Ordnance Survey AddressBase Core or private plant tables as isolated `tier: "private"` SQLite layers, or wrap local geocoding with `@mailwoman/geocoder-service/os` to call OS Data Hub only when UK authoritative confirmation is needed.
-- **Opportunity maps and shared-trench economics:** Emit building, district, and route GeoJSON (`@mailwoman/opportunity-map`) and compute exact minor-unit shared-route capex, NPV, and break-even take rates (`@mailwoman/route-scenarios`)—charging every shared underground trench once across selected MDUs.
+- **A parcel center isn't a trench entry point:** Standard APIs return one opaque coordinate. Mailwoman separates street-side `entrance` points from `rooftop`, `parcel`, and `access` positions so your route engineers measure real cable runs instead of guessing from a lot centroid.
+- **Unit-count conflicts shouldn't vanish into averages:** When two public filings disagree on the apartment count for a development, most pipelines overwrite one number with the other. Mailwoman marks the building unresolved and refuses to run build-cost calculations until an engineer reconciles the conflict.
+- **Postcode averages hide unserved buildings:** A postcode can report 100% gigabit availability in aggregate while individual buildings inside that same postcode sit completely unserved. Mailwoman pairs premise-level regulatory files with building coordinates so your sales and build teams spot real white-space opportunities.
 
-## Verified on real London residential developments
+## What our London audit uncovered in 20 seconds
 
-Our reproducible London fixture evaluates three Greater London MDU developments (`28-30 Addiscombe Grove`, `112-132 Cricklewood Lane`, and `130-154, 154a Pentonville Road`) across 13 public sources, scanning all 33 London borough BDUK CSV archives (`4,478,945` rows) against `nsul.db` and `flood.db`.
+We ran Mailwoman against 13 public datasets covering three real Greater London residential developments—scanning 4.48 million UPRN records across all 33 London boroughs alongside Ofcom coverage and Environment Agency flood zones in 19.6 seconds.
 
-The dossier surfaced two findings that aggregate spreadsheets hide:
+Two findings jumped out immediately that ordinary GIS spreadsheets miss:
 
-1. **Unit count disagreements block silent capex sizing:** On `130-154, 154a Pentonville Road`, GLA planning records disagree (`119` vs. `118` planned units). The dossier marks the building `unknown_unit_count` and refuses silent scenario sizing until an engineer resolves the conflict.
-2. **Postcode averages hide UPRN-level unserved gaps:** On `112-132 Cricklewood Lane`, postcode-level Ofcom summaries show 100% gigabit availability on `NW2 2DL`, while BDUK's UPRN release identifies 5 of 77 premises within 50 m as `Gigabit White`.
+1. **A build-blocking unit conflict:** At `130-154, 154a Pentonville Road`, London Development Database records list 119 planned residential units while the GLA referral lists 118. Instead of picking one silently and distorting the IRR model, Mailwoman flags the building as unresolved and stops downstream capex math from running on bad counts.
+2. **Five unserved premises hiding inside a "100% covered" postcode:** At `112-132 Cricklewood Lane`, postcode-level Ofcom summaries show 100% gigabit coverage on `NW2 2DL`, while BDUK's premise-level release reveals 5 of 77 properties within 50 meters are still Gigabit White.
 
-Read the full walkthrough and observed test receipts in [Plan fiber MDU builds with premise dossiers and regulatory data](/docs/guides/fiber-mdu-planning-pack).
+## Model shared trenches once and isolate licensed data
 
-## Scope an enterprise broadband or MDU deployment
+When two MDUs share 400 meters of underground ducting, summing standalone per-building estimates double-counts the trench and kills viable routes. Mailwoman's scenario engine charges shared outside-plant segments once across a selected cluster, computes discounted cash flow and break-even take rates in exact minor currency units, and refuses overlapping portfolio double-counts.
 
-Two packages (`@mailwoman/dossier` and `@mailwoman/bdc`) ship publicly on npm beside `mailwoman`. The private broadband connector and economics workspaces (`@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`, and `@mailwoman/geocoder-service/os`) are licensed under enterprise agreements. Book a scoping call to review your region and datasets.
+If your team holds commercial UK Ordnance Survey AddressBase Core exports, US CostQuest Fabric tables, or proprietary plant inventories, you never have to mix them with OpenStreetMap. Mailwoman isolates private registers inside sealed local SQLite layers—or delegates UK authoritative lookups to your own OS Data Hub key only after handling every other country and filtering junk locally.
 
-<p>
-	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
-</p>
+For package names, TypeScript examples, and the full London and Brooklyn FCC BDC test receipts, see [Plan fiber MDU builds with premise dossiers and regulatory data](/docs/guides/fiber-mdu-planning-pack) and [Build private address layers and integrate Ordnance Survey APIs](/docs/guides/bring-your-own-address-data).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Audit your build footprint on real premise records"
+	lead="Walk through UK OS AddressBase Core integration, US CostQuest Fabric overlays, or shared-trench MDU modeling with our engineering team."
+	links={[
+		{ label: "Fiber MDU planning guide", to: "/docs/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder vs Mailwoman (UK UPRN)", to: "/compare/postcoder" },
+		{ label: "Bring your own address data", to: "/docs/guides/bring-your-own-address-data" },
+	]}
+/>

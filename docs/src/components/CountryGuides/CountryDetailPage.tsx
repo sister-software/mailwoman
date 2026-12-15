@@ -9,17 +9,10 @@ import React from "react"
 
 import type { CountryGuide, PostcodePatternEntry } from "#country-guides-plugin"
 
+import { renderInlineCode } from "../../shared/inline-code.tsx"
 import { AddressInteractiveTools } from "./AddressInteractiveTools.tsx"
 
 import styles from "./styles.module.css"
-
-function renderInlineCode(text: string): React.ReactNode {
-	return text
-		.split(/(`[^`]+`)/g)
-		.map((part, index) =>
-			part.startsWith("`") && part.endsWith("`") ? <code key={index}>{part.slice(1, -1)}</code> : part
-		)
-}
 
 function PostalFacts({ country }: { country: CountryGuide }): React.JSX.Element {
 	const example = country.sampleComponents.postcode
@@ -114,10 +107,6 @@ export default function CountryDetailPage({ country, postcodePatterns }: Country
 			</Head>
 			<main className={`container ${styles.page}`}>
 				<article>
-					<nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-						<Link to="/addresses">Addresses by country</Link> <span aria-hidden="true">/</span>{" "}
-						<span aria-current="page">{country.name}</span>
-					</nav>
 					<div className={styles.guideIntro}>
 						<div className={styles.editorialBlock}>
 							<header className={styles.hero}>

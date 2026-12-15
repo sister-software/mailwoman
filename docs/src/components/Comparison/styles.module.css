@@ -25,29 +25,11 @@
 	max-width: 56rem;
 }
 
-.breadcrumb {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.45rem;
-	margin-bottom: 0.85rem;
-	font-size: 0.85rem;
-	color: var(--ifm-color-emphasis-700);
-}
-
-.breadcrumb a {
-	font-weight: var(--ifm-font-weight-semibold);
-}
-
-.categoryPill {
-	margin-left: 0.35rem;
-	padding: 0.15rem 0.5rem;
-	border: 1px solid var(--ss-color-edge);
-	border-radius: var(--ss-radius-tag);
-	background: var(--ss-color-background-raised);
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-semibold);
-	color: var(--ss-color-content);
+.categoryLabel {
+	margin: 0 0 0.5rem;
+	font-size: 0.9rem;
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-link-color);
 }
 
 .heroTitle {
@@ -94,11 +76,9 @@
 }
 
 .statLabel {
-	font-size: 0.76rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.84rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
 
 .statCompareRows {
@@ -161,11 +141,9 @@
 }
 
 .jumpLabel {
-	font-size: 0.8rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.85rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
 
 .jumpList {
@@ -286,11 +264,9 @@
 .matrixGroupHeading {
 	padding: 1.25rem 0 0.45rem;
 	border-bottom: 1px solid var(--ss-color-edge);
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.875rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
 
 .matrixTopic {
@@ -524,68 +500,88 @@
 	color: var(--ss-color-content-secondary);
 }
 
-/* ── Concrete messy-address diff card ─────────────────────────────────── */
+/* ── Concrete messy-address comparison cards ──────────────────────────── */
 
-.diffCard {
-	margin: 1.5rem 0 2.5rem;
-	border: 1px solid var(--ss-color-edge);
-	background: var(--ss-color-background-raised);
-	box-shadow: var(--ss-shadow-utility);
+.diffSection {
+	margin: 2.25rem 0 2.75rem;
+}
+
+.diffSectionHeading {
+	margin: 0 0 0.45rem;
+	font-size: 1.5rem;
+}
+
+.diffIntro {
+	margin: 0 0 1rem;
+	font-size: 0.98rem;
+	color: var(--ss-color-content-secondary);
 }
 
 .diffInputBar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 1rem;
-	padding: 0.85rem 1.25rem;
-	background: var(--ss-color-key);
-	border-bottom: 1px solid var(--ss-color-edge);
+	gap: 0.5rem 0.9rem;
+	padding: 0.85rem 1.15rem;
+	margin-bottom: 1rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: 8px;
+	background: var(--ss-color-background-surface);
 }
 
 .diffInputLabel {
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.84rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 }
 
 .diffInputText {
-	font-size: 0.95rem;
+	font-size: 0.94rem;
 	background: var(--ss-color-background-raised);
-	padding: 0.25rem 0.55rem;
-	border: 1px solid var(--ss-color-key-edge);
+	padding: 0.25rem 0.6rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-tag);
 }
 
-.diffColumns {
+.diffCards {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.15rem;
 }
 
-.diffPane {
-	padding: 1.15rem 1.25rem;
-}
-
-.diffPaneOurs {
-	border-left: 1px solid var(--ss-color-rule);
-	background: color-mix(in srgb, var(--ss-color-selected) 5%, var(--ss-color-background-raised));
-}
-
-.diffPaneHeader {
+.diffCardItem {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-	margin-bottom: 0.75rem;
+	flex-direction: column;
+	gap: 0.55rem;
+	padding: 1.25rem 1.35rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
+	box-shadow: var(--ss-shadow-utility);
 }
 
-.diffBadge {
-	padding: 0.16rem 0.5rem;
-	border-radius: var(--ss-radius-tag);
-	font-size: 0.8rem;
+.diffCardItemOurs {
+	border: 2px solid var(--ss-color-selected);
+	box-shadow: var(--ss-shadow-tile);
+}
+
+.diffCardBrand {
+	font-size: 0.85rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
+}
+
+.diffCardBrandOurs {
+	font-size: 0.85rem;
 	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ss-color-selected);
+}
+
+.diffOutcomeTitle {
+	margin: 0;
+	font-size: 1.1rem;
+	line-height: 1.3;
+	color: var(--ss-color-content);
 }
 
 .chipRow {
@@ -803,10 +799,8 @@
 }
 
 .hubCategory {
-	font-size: 0.75rem;
-	font-weight: var(--ifm-font-weight-bold);
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
+	font-size: 0.82rem;
+	font-weight: var(--ifm-font-weight-semibold);
 	color: var(--ss-color-content-secondary);
 }
 
@@ -893,14 +887,9 @@
 	}
 
 	.verdictGrid,
-	.diffColumns,
+	.diffCards,
 	.reasonGrid {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.diffPaneOurs {
-		border-left: 0;
-		border-top: 1px solid var(--ss-color-rule);
 	}
 }
 
@@ -946,10 +935,8 @@
 		content: attr(data-label);
 		display: block;
 		margin-bottom: 0.2rem;
-		font-size: 0.75rem;
-		font-weight: var(--ifm-font-weight-bold);
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		font-size: 0.82rem;
+		font-weight: var(--ifm-font-weight-semibold);
 		color: var(--ss-color-content-secondary);
 	}
 }

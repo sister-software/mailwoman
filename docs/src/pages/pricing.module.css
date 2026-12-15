@@ -196,9 +196,9 @@
 .compare thead th {
 	background: none;
 	border-bottom: 2px solid var(--ss-color-edge);
-	font-size: 0.85rem;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	font-size: 0.875rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content);
 }
 
 .compare tbody th {
@@ -320,35 +320,71 @@
 	color: var(--ifm-color-emphasis-800);
 }
 
-.faqGrid {
+.faqList {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 1rem;
-	margin: 1rem 0 0;
+	gap: 0.75rem;
+	max-width: 52rem;
+	margin-top: 1rem;
 }
 
-.faqItem {
-	padding: 1.15rem 1.25rem;
+.faqDetails {
 	border: 1px solid var(--ss-color-edge);
-	border-radius: var(--ss-radius-global, 4px);
+	border-radius: 8px;
 	background: var(--ss-color-background-raised);
+	overflow: hidden;
 }
 
-.faqItem dt {
+.faqSummary {
+	padding: 1rem 1.25rem;
 	font-size: 1rem;
 	font-weight: var(--ifm-font-weight-semibold);
 	color: var(--ss-color-content);
-	margin-bottom: 0.4rem;
+	cursor: pointer;
+	list-style: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
 }
 
-.faqItem dd {
-	margin: 0;
-	font-size: 0.92rem;
-	line-height: 1.55;
-	color: var(--ifm-color-emphasis-800);
+.faqSummary::-webkit-details-marker {
+	display: none;
+}
+
+.faqSummary::after {
+	content: "+";
+	flex-shrink: 0;
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 1.15rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ss-link-color);
+}
+
+.faqDetails[open] .faqSummary::after {
+	content: "−";
+}
+
+.faqSummary:hover {
+	background: var(--ss-color-hover-overlay);
+}
+
+.faqSummary:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.faqAnswer {
+	padding: 0 1.25rem 1.15rem;
+	font-size: 0.95rem;
+	line-height: 1.6;
+	color: var(--ss-color-content-secondary);
 }
 
 .terms {
+	padding-bottom: 1rem;
+}
+
+.sourcesSection {
 	padding-bottom: 3rem;
 }
 
@@ -363,8 +399,7 @@
 
 	.tiers,
 	.guideGrid,
-	.tcoGrid,
-	.faqGrid {
+	.tcoGrid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

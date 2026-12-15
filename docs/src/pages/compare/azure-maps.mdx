@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Azure Maps vs Mailwoman"
 	subtitle="Azure Maps fits teams already standardized on Azure Maps basemaps who never store coordinates. Teams switch to Mailwoman to save geocoded records in their own database, render on any basemap or run headless, and pay transparent flat pricing across any cloud."
 	actions={[
-		{ label: "Compare pricing transparency ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare pricing transparency ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost comparison" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -187,6 +186,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <PricingCalculator providerIDs={["azure-maps"]} compact />
 
 <AddressDiff
+	heading="How does Azure Maps handle permanent storage and non-Azure maps?"
+	intro="Compare what happens when you geocode a US address for a CRM database or a MapLibre canvas instead of an Azure Maps view:"
 	input="One Microsoft Way, Redmond, WA 98052"
 	competitorName="Azure Maps"
 	chips={[
@@ -225,14 +226,11 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review Microsoft's [Azure Maps Search API docs](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP) or test Mailwoman on your own addresses:
+Review Microsoft's [Azure Maps Search API docs](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP).
 
 <CompareCTA
-	heading="Parse and inspect provenance locally"
-	lead="Run Mailwoman on a sample of your real addresses with zero API key or cloud account setup."
-	command={`npx mailwoman parse "One Microsoft Way, Redmond, WA 98052"`}
+	heading="Store geocoded coordinates permanently inside your own tenant"
+	lead="Run Mailwoman inside your Azure Container App, VM, or browser with published flat pricing and no basemap lock-in."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },

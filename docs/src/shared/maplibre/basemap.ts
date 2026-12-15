@@ -12,7 +12,7 @@ export const BASEMAP_SOURCE_ID = "protomaps"
 export interface DocsBasemapOptions {
 	lang: string
 	colorMode: "light" | "dark"
-	variant?: "choropleth" | "guide"
+	variant?: "choropleth" | "guide" | "street"
 }
 
 /**

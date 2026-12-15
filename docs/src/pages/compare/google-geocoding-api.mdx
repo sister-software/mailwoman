@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Google Maps vs Mailwoman"
 	subtitle="Google Maps Platform is a fast way to prototype when you already display Google Maps and can send every user address to Google. Teams switch to Mailwoman to store coordinates permanently, keep customer data inside their own stack, and replace per-request bills with one flat license."
 	actions={[
-		{ label: "Calculate Google savings ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Google savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -216,6 +215,8 @@ Pick your monthly lookup volume to see how Google Maps Platform's published Geoc
 <PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
 
 <AddressDiff
+	heading="How does Google Maps handle stored addresses?"
+	intro="Take a standard US apartment address entering your CRM or checkout flow. Look at the licensing and network boundary difference:"
 	input="350 5th Ave Apt 4B, New York, NY 10118"
 	competitorName="Google Maps"
 	chips={[
@@ -255,14 +256,11 @@ Pick your monthly lookup volume to see how Google Maps Platform's published Geoc
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms), or test Mailwoman on your own addresses right now:
+Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
 
 <CompareCTA
-	heading="Run your first local parse in seconds"
-	lead="Inspect structured address components, normalization, and provenance from the command line with no API key."
-	command={`npx mailwoman parse "350 5th Ave, New York, NY 10118"`}
+	heading="Replace metered Google Maps geocoding bills"
+	lead="Run address parsing and geocoding locally at flat cost with permanent coordinate storage and zero per-call overages."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },

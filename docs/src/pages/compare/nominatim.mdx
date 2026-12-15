@@ -22,8 +22,8 @@ import {
 	title="Nominatim vs Mailwoman"
 	subtitle="Nominatim is the standard OpenStreetMap search engine, built on a heavy PostgreSQL database that takes days to import. Mailwoman serves the whole planet in under a gigabyte of RAM, handles messy real-world inputs, and speaks the Nominatim HTTP API."
 	actions={[
-		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "secondary" },
 		{ label: "Drop-in migration guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
@@ -45,7 +45,6 @@ import {
 		{ id: "accuracy", label: "Accuracy" },
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
@@ -132,6 +131,8 @@ Nominatim expects clean strings shaped like OpenStreetMap records. Add an unknow
 Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a house number is dropped. See the [full benchmark appendix](/evidence/comparisons) for complete tables.
 
 <AddressDiff
+	heading="How does Nominatim handle unknown businesses and apartments?"
+	intro="Prepend an unknown storefront name or include an apartment number, and Nominatim fails to match the building at all:"
 	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
 	competitorName="Nominatim"
 	chips={[
@@ -143,10 +144,10 @@ Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a hous
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	competitorOutcome="Misses unknown venues & suites"
-	competitorMeta="Adding an unknown business name or apartment number breaks Nominatim's query parser, dropping accuracy to 0% on both real-world tests."
-	mailwomanOutcome="Parses venue & unit · Resolves"
-	mailwomanMeta="Separates the unknown storefront and apartment number locally before resolving the building coordinate."
+	competitorOutcome="Returns no match (0% on both tests)"
+	competitorMeta="Nominatim expects clean strings shaped like OpenStreetMap records. When a user pastes an unlisted shop name or apartment number, Nominatim returns empty."
+	mailwomanOutcome="Separates venue and unit, then resolves the rooftop"
+	mailwomanMeta="Mailwoman labels Joe's Coffee as a venue and Apt 4B as a unit before lookup, so the street address still resolves to the exact building."
 />
 
 ## How they compare {/* #compare */}
@@ -301,12 +302,9 @@ Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a hous
 	]}
 />
 
-## Try the drop-in Nominatim server {/* #try-it */}
-
 <CompareCTA
-	heading="Point your Nominatim client at Mailwoman in one command"
-	lead="Serve /search, /reverse, /lookup, and /status locally from read-only SQLite files—no PostgreSQL required."
-	command={`npx mailwoman-nominatim --port 8080`}
+	heading="Retire your 128 GB Nominatim server"
+	lead="Replace multi-day PostgreSQL planet imports with a sub-1 GB SQLite container and flat $250/month commercial licensing—or start free under AGPL."
 	links={[
 		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
 		{ label: "Nominatim client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },

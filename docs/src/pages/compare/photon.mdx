@@ -22,8 +22,8 @@ import {
 	title="Photon vs Mailwoman"
 	subtitle="Photon is a single Java and OpenSearch container over OpenStreetMap that works well in well-mapped European countries. Mailwoman answers 35× faster in less memory, adds national address registers around the world, and keeps working when users type business names or apartment numbers."
 	actions={[
-		{ label: "See speed & accuracy charts ↓", to: "#performance", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "See speed & accuracy charts ↓", to: "#performance", variant: "secondary" },
 		{ label: "Drop-in Photon guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
@@ -40,7 +40,6 @@ import {
 		{ id: "accuracy", label: "Accuracy" },
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
@@ -128,6 +127,8 @@ Photon relies strictly on OpenStreetMap. In countries where official national re
 Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop source. See the [full benchmark appendix](/evidence/comparisons) for all country breakdowns.
 
 <AddressDiff
+	heading="How does Photon handle business names and apartment numbers?"
+	intro="When a customer types a storefront name in front of a street address or includes a suite number, Photon's match rate drops sharply:"
 	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
 	competitorName="Photon"
 	chips={[
@@ -279,12 +280,9 @@ Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop sou
 	]}
 />
 
-## Try the drop-in Photon server {/* #try-it */}
-
 <CompareCTA
-	heading="Swap your Photon base URL and test locally"
-	lead="Launch @mailwoman/photon to serve /api and /reverse routes over read-only SQLite files."
-	command={`npx mailwoman-photon --port 8080`}
+	heading="Replace a 2.8 GB Java cluster with an 8 ms local engine"
+	lead="Keep your existing Photon client while gaining 35× faster lookups and national-register rooftop accuracy under a flat $250/month commercial license."
 	links={[
 		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
 		{ label: "Photon client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },

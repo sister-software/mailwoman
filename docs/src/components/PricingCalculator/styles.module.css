@@ -170,6 +170,15 @@
 	text-decoration: none;
 }
 
+.standaloneSources .sources {
+	padding-inline: 0;
+	padding-top: 0;
+}
+
+.standaloneSources .fine {
+	padding-inline: 0;
+}
+
 .sources {
 	margin: 0;
 	padding: var(--ss-spacing-4) var(--ss-spacing-6) 0;
@@ -229,10 +238,9 @@
 }
 
 .table thead th {
-	font-size: 0.75rem;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--ifm-color-emphasis-700);
+	font-size: 0.84rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content-secondary);
 	background: none;
 }
 

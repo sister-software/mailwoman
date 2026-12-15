@@ -22,9 +22,9 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	title="libpostal vs Mailwoman"
 	subtitle="C libpostal set the open-source standard for address parsing a decade ago, but its ~2 GB memory footprint, C build toolchain, and lack of browser support slow down modern TypeScript and container teams. Mailwoman ships a 22 MB global neural parser via npm, runs in Node.js and browser WebAssembly, and provides a drop-in libpostal HTTP server."
 	actions={[
-		{ label: "Try the browser parser ↓", to: "#try-parser", variant: "primary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Try the browser parser ↓", to: "#try-parser", variant: "secondary" },
 		{ label: "Drop-in REST migration", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 		{ id: "try-parser", label: "Try in browser" },
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Drop-in REST" },
 	]}
 />
 
@@ -150,7 +149,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 					mailwoman: {
 						value: "✓ 92.75% non-address abstention",
 						detail:
-							"Classifies query kind explicitly (`address`, `po_box`, `intersection`, `postcode_only`, `landmark`, `non_address`).",
+							"Classifies query kind explicitly (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark`) and abstains on non-address text.",
 						tone: "positive",
 					},
 				},
@@ -213,6 +212,8 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 />
 
 <AddressDiff
+	heading="How does C libpostal handle delivery notes and non-address text?"
+	intro="When a customer types a delivery instruction into an address box, a parser without an abstention class forces every word into street or city fields:"
 	input="please call before delivery thank you"
 	competitorName="C libpostal"
 	chips={[]}
@@ -239,18 +240,15 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 			body: "Because Mailwoman compiles its inference kernel to WebAssembly SIMD, you can parse and validate single-line checkout input on the client instead of running a backend parsing cluster.",
 		},
 		{
-			title: "Swap existing libpostal REST clients in one line",
-			body: "Run `npx mailwoman-libpostal --port 8080` to serve compatible HTTP endpoints for Python, Go, Java, or Ruby services while retiring your legacy C sidecar.",
+			title: "Swap existing libpostal REST clients in one URL change",
+			body: "Run the `@mailwoman/libpostal` HTTP adapter to serve compatible `/parser` and `/expand` endpoints for Python, Go, Java, or Ruby services while retiring your legacy C sidecar.",
 		},
 	]}
 />
 
-## Try the drop-in libpostal REST server {/* #try-it */}
-
 <CompareCTA
-	heading="Replace your libpostal sidecar in under a minute"
-	lead="Run the drop-in HTTP adapter locally or import Mailwoman directly in Node.js and the browser."
-	command={`npx mailwoman-libpostal --port 8080`}
+	heading="Replace your 2 GB C libpostal sidecar"
+	lead="Ship a 22 MB neural parser in Node.js and browser WebAssembly under a flat $250/month commercial license—or start free under AGPL."
 	links={[
 		{ label: "libpostal REST migration guide", to: "/docs/guides/use-a-compatible-http-client" },
 		{ label: "Compare Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },

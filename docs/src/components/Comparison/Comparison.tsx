@@ -8,11 +8,12 @@
  */
 
 import Link from "@docusaurus/Link"
-import CodeBlock from "@theme/CodeBlock"
+import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
 import { Fragment, useState, type ReactNode } from "react"
 
+import { renderInlineCode } from "../../shared/inline-code.tsx"
 import { ScheduleCallButton } from "../ScheduleCall/ScheduleCallButton.tsx"
 import { COMPETITORS, type BadgeTone, type CompetitorCategory } from "./competitors.ts"
 
@@ -34,7 +35,7 @@ export interface CompareAction {
 }
 
 export interface CompareHeroProps {
-	category: CompetitorCategory
+	category: CompetitorCategory | "overview"
 	competitorName: string
 	title: string
 	subtitle: string
@@ -87,6 +88,8 @@ export interface ParsedChip {
 }
 
 export interface AddressDiffProps {
+	heading?: string
+	intro?: string
 	input: string
 	competitorName: string
 	chips: readonly ParsedChip[]
@@ -109,8 +112,6 @@ export interface ReasonGridProps {
 export interface CompareCTAProps {
 	heading: string
 	lead: string
-	command: string
-	commandLanguage?: string
 	links: readonly { label: string; to: string }[]
 }
 
@@ -119,16 +120,9 @@ export interface CompareCTAProps {
 /**
  * Full-bleed rail hero paired with explicit Competitor → Mailwoman comparison cards.
  */
-export function CompareHero({
-	category,
-	competitorName,
-	title,
-	subtitle,
-	stats,
-	actions,
-}: CompareHeroProps): ReactNode {
+export function CompareHero({ category, title, subtitle, stats, actions }: CompareHeroProps): ReactNode {
 	const resolvedActions: readonly CompareAction[] = actions ?? [
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "primary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
 		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
 	]
 
@@ -136,12 +130,13 @@ export function CompareHero({
 		<header className={styles.hero}>
 			<div className={styles.heroRail}>
 				<div className={styles.heroInner}>
-					<nav className={styles.breadcrumb} aria-label="Comparison breadcrumb">
-						<Link to="/compare">Compare</Link>
-						<span aria-hidden="true">/</span>
-						<span>{competitorName}</span>
-						<span className={styles.categoryPill}>{category === "hosted" ? "SaaS API" : "Self-hosted"}</span>
-					</nav>
+					<p className={styles.categoryLabel}>
+						{category === "overview"
+							? "Geocoder comparisons"
+							: category === "hosted"
+								? "Hosted API comparison"
+								: "Self-hosted comparison"}
+					</p>
 					<Heading as="h1" className={styles.heroTitle}>
 						{title}
 					</Heading>
@@ -151,11 +146,7 @@ export function CompareHero({
 							<Link
 								key={action.label}
 								to={action.to}
-								className={clsx(
-									"button",
-									action.variant === "primary" ? "button--primary" : "button--secondary",
-									styles.heroButton
-								)}
+								className={clsx("button", action.variant === "primary" ? "button--primary" : "button--secondary")}
 							>
 								{action.label}
 							</Link>
@@ -216,7 +207,7 @@ export function VerdictSplit({ competitorName, competitorPoints, mailwomanPoints
 				</Heading>
 				<ul className={styles.verdictListTheirs}>
 					{competitorPoints.map((point) => (
-						<li key={point}>{point}</li>
+						<li key={point}>{renderInlineCode(point)}</li>
 					))}
 				</ul>
 			</section>
@@ -226,7 +217,7 @@ export function VerdictSplit({ competitorName, competitorPoints, mailwomanPoints
 				</Heading>
 				<ul className={styles.verdictListOurs}>
 					{mailwomanPoints.map((point) => (
-						<li key={point}>{point}</li>
+						<li key={point}>{renderInlineCode(point)}</li>
 					))}
 				</ul>
 			</section>
@@ -276,13 +267,17 @@ export function ComparisonMatrix({
 								<span className={clsx(styles.cellVerdict, toneClass(row.competitor.tone ?? "neutral"))}>
 									{row.competitor.value}
 								</span>
-								{row.competitor.detail != null && <span className={styles.cellDetail}>{row.competitor.detail}</span>}
+								{row.competitor.detail != null && (
+									<span className={styles.cellDetail}>{renderInlineCode(row.competitor.detail)}</span>
+								)}
 							</div>
 							<div className={styles.matrixCellOurs} role="cell" data-label={mailwomanLabel}>
 								<span className={clsx(styles.cellVerdict, toneClass(row.mailwoman.tone ?? "positive"))}>
 									{row.mailwoman.value}
 								</span>
-								{row.mailwoman.detail != null && <span className={styles.cellDetail}>{row.mailwoman.detail}</span>}
+								{row.mailwoman.detail != null && (
+									<span className={styles.cellDetail}>{renderInlineCode(row.mailwoman.detail)}</span>
+								)}
 							</div>
 						</div>
 					))}
@@ -293,49 +288,61 @@ export function ComparisonMatrix({
 }
 
 /**
- * Concrete messy-address example placing the competitor on the left and Mailwoman on the right.
+ * Side-by-side comparison cards showing how a competitor and Mailwoman handle a real input.
  */
 export function AddressDiff({
+	heading,
+	intro,
 	input,
 	competitorName,
 	chips,
 	competitorOutcome,
 	competitorMeta,
-	competitorTone = "caution",
 	mailwomanOutcome,
 	mailwomanMeta,
 }: AddressDiffProps): ReactNode {
+	const resolvedHeading = heading ?? `How does ${competitorName} handle messy addresses?`
+
+	const resolvedIntro =
+		intro ?? "Here is what happens when a customer pastes a real-world address into your form or pipeline:"
+
 	return (
-		<div className={styles.diffCard}>
+		<section className={styles.diffSection}>
+			<Heading as="h2" className={styles.diffSectionHeading}>
+				{resolvedHeading}
+			</Heading>
+			<p className={styles.diffIntro}>{renderInlineCode(resolvedIntro)}</p>
 			<div className={styles.diffInputBar}>
 				<span className={styles.diffInputLabel}>Example input</span>
 				<code className={styles.diffInputText}>{input}</code>
 			</div>
-			<div className={styles.diffColumns}>
-				<div className={styles.diffPane}>
-					<div className={styles.diffPaneHeader}>
-						<strong>{competitorName}</strong>
-						<span className={clsx(styles.diffBadge, toneClass(competitorTone))}>{competitorOutcome}</span>
-					</div>
-					<p className={styles.diffMeta}>{competitorMeta}</p>
-				</div>
-				<div className={clsx(styles.diffPane, styles.diffPaneOurs)}>
-					<div className={styles.diffPaneHeader}>
-						<strong>Mailwoman</strong>
-						<span className={clsx(styles.diffBadge, styles.tonePositive)}>{mailwomanOutcome}</span>
-					</div>
-					<div className={styles.chipRow} aria-label="Parsed address components">
-						{chips.map((chip) => (
-							<span key={`${chip.tag}-${chip.text}`} className={styles.chip}>
-								<span className={styles.chipTag}>{chip.tag}</span>
-								<span className={styles.chipText}>{chip.text}</span>
-							</span>
-						))}
-					</div>
-					<p className={styles.diffMeta}>{mailwomanMeta}</p>
-				</div>
+			<div className={styles.diffCards}>
+				<article className={styles.diffCardItem}>
+					<span className={styles.diffCardBrand}>{competitorName}</span>
+					<Heading as="h3" className={styles.diffOutcomeTitle}>
+						{competitorOutcome}
+					</Heading>
+					<p className={styles.diffMeta}>{renderInlineCode(competitorMeta)}</p>
+				</article>
+				<article className={clsx(styles.diffCardItem, styles.diffCardItemOurs)}>
+					<span className={styles.diffCardBrandOurs}>Mailwoman</span>
+					<Heading as="h3" className={styles.diffOutcomeTitle}>
+						{mailwomanOutcome}
+					</Heading>
+					{chips.length > 0 && (
+						<div className={styles.chipRow} aria-label="Parsed address components">
+							{chips.map((chip) => (
+								<span key={`${chip.tag}-${chip.text}`} className={styles.chip}>
+									<span className={styles.chipTag}>{chip.tag}</span>
+									<span className={styles.chipText}>{chip.text}</span>
+								</span>
+							))}
+						</div>
+					)}
+					<p className={styles.diffMeta}>{renderInlineCode(mailwomanMeta)}</p>
+				</article>
 			</div>
-		</div>
+		</section>
 	)
 }
 
@@ -353,7 +360,7 @@ export function ReasonGrid({ reasons }: ReasonGridProps): ReactNode {
 					<Heading as="h3" className={styles.reasonTitle}>
 						{reason.title}
 					</Heading>
-					<p className={styles.reasonBody}>{reason.body}</p>
+					<p className={styles.reasonBody}>{renderInlineCode(reason.body)}</p>
 				</li>
 			))}
 		</ol>
@@ -361,9 +368,9 @@ export function ReasonGrid({ reasons }: ReasonGridProps): ReactNode {
 }
 
 /**
- * Bottom action panel pairing a CLI command with conversion links.
+ * Bottom purchase and evaluation panel with consistent button sizing and conversion links.
  */
-export function CompareCTA({ heading, lead, command, commandLanguage = "bash", links }: CompareCTAProps): ReactNode {
+export function CompareCTA({ heading, lead, links }: CompareCTAProps): ReactNode {
 	return (
 		<section className={styles.ctaBox}>
 			<div className={styles.ctaHeader}>
@@ -374,16 +381,15 @@ export function CompareCTA({ heading, lead, command, commandLanguage = "bash", l
 					<p className={styles.ctaLead}>{lead}</p>
 				</div>
 				<div className={styles.ctaButtons}>
-					<Link className="button button--primary" to="https://earth.mailwoman.post/">
-						Try live on Earth
-					</Link>
-					<Link className="button button--secondary" to="/pricing#monthly-cost-calculator">
-						Calculate savings
+					<Link className="button button--primary" to="/pricing#purchase-a-license">
+						Buy commercial license — {PRICE_MONTHLY}/mo
 					</Link>
 					<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
+					<Link className="button button--secondary" to="/docs/start">
+						Start free under AGPL
+					</Link>
 				</div>
 			</div>
-			<CodeBlock language={commandLanguage}>{command}</CodeBlock>
 			<ul className={styles.ctaLinks}>
 				{links.map((link) => (
 					<li key={link.to}>

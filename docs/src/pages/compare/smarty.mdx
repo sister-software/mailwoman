@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Smarty vs Mailwoman"
 	subtitle="Smarty is a go-to cloud API for US teams that require USPS CASS/DPV mail-deliverability checks, RDI residential flags, or SmartyKey property enrichment. Teams switch to Mailwoman to stop paying separate per-tier SKUs for verification, rooftop geocoding, autocomplete, and international lookups—and to store coordinates permanently without a 30-day deletion clause."
 	actions={[
-		{ label: "Compare Smarty costs ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare Smarty costs ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -74,7 +73,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You want to store rooftop coordinates permanently in Postgres or Snowflake without purchasing a separate Perpetual Retention Right or signing a 40-day destruction certificate on cancel.",
 		"Your volume exceeds 85K lookups/month or spans verification, rooftop geocoding, autocomplete, and international addresses across multiple Smarty SKUs.",
 		"Healthcare, insurance, fintech, or sovereign policies prohibit sending customer addresses to a vendor API with 120-day default server log retention.",
-		"You want to parse, deduplicate, and filter non-address junk locally (reducing paid Smarty CASS volume by 50–80% when you still need USPS certification).",
+		"You want to parse, deduplicate, and reject non-address junk locally (92.75% non-address abstention) so you only send unique, structurally valid mail-bound addresses to Smarty CASS.",
 	]}
 />
 
@@ -182,6 +181,8 @@ Compare Smarty's published US Address Verification tiers (1K to 170K/month, with
 />
 
 <AddressDiff
+	heading="How does Smarty handle unit parsing and rooftop storage?"
+	intro="See what happens when a customer pastes an apartment number ahead of the street into a workflow that needs both structured fields and stored rooftop coordinates:"
 	input="Apt 4B 350 5th Ave New York NY 10118"
 	competitorName="Smarty"
 	chips={[
@@ -221,14 +222,11 @@ Compare Smarty's published US Address Verification tiers (1K to 170K/month, with
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Smarty US Address Verification pricing](https://www.smarty.com/pricing/us-address-verification) and [Smarty High-Accuracy Geocode Data terms](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data), or test Mailwoman locally:
+Review [Smarty US Address Verification pricing](https://www.smarty.com/pricing/us-address-verification) and [Smarty High-Accuracy Geocode Data terms](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data).
 
 <CompareCTA
 	heading="Parse, deduplicate, and geocode locally at flat cost"
-	lead="Run Mailwoman in Node.js, browser WebAssembly, or an air-gapped container with zero monthly lookup ceilings."
-	command={`npx mailwoman parse "Apt 4B 350 5th Ave New York NY 10118"`}
+	lead="Run Mailwoman in Node.js, browser WebAssembly, or an air-gapped container with permanent coordinate storage and zero monthly lookup ceilings."
 	links={[
 		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
 		{ label: "E-commerce checkout & form intake", to: "/features/ecommerce-checkout" },

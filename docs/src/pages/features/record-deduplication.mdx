@@ -3,47 +3,46 @@ title: Duplicate address matching
 description: Normalize messy address records, block candidate pairs, and score matches while preserving apartment numbers and unit distinctions.
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
-	eyebrow="Record matching"
-	title="Find duplicate addresses without merging the wrong apartments"
-	lead="Raw string comparisons miss '350 5th Ave Ste 4B' vs '350 Fifth Avenue #4B' while naive fuzzy matching collapses Apartment 4A and Apartment 4B together. Mailwoman normalizes, blocks, and scores on structured address components."
+	eyebrow="Duplicate address matching"
+	title="Deduplicate customer records without merging next-door neighbors"
+	lead="Merging two different apartments into one customer profile is a compliance nightmare — sending one tenant's invoice, policy, or medical statement to another. Leaving duplicates unmerged wastes marketing spend and breaks analytics. Mailwoman compares addresses by structured components so abbreviations match and different unit numbers never collide."
 	actions={[
-		{ label: "Record matching guide", to: "/docs/guides/match-records", primary: true },
-		{ label: "Normalization guide", to: "/docs/guides/normalize-input" },
-	]}
-	stats={[
-		{
-			label: "Unit safety",
-			value: "Component-aware",
-			detail: "Preserves unit numbers and roles so neighbors do not collide.",
-		},
-		{
-			label: "Original text",
-			value: "Preserved",
-			detail: "Normalization keeps the source string and character offset map.",
-		},
-		{
-			label: "Scale",
-			value: "Blocked pairs",
-			detail: "Groups by shared postcode, street, or city before scoring pairs.",
-		},
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Record matching guide", to: "/docs/guides/match-records" },
+		{ label: "CRM and MDM enrichment", to: "/features/crm-mdm-enrichment" },
 	]}
 />
 
-## Why structured matching beats fuzzy string distance
+## Why Levenshtein and trigram matching fail on addresses
 
-Two addresses for the same office can look completely different as raw strings, while two different tenants in the same building differ by one character:
+String similarity treats every character equally. To a fuzzy string metric, `Apt 4A` and `Apt 4B` are 97% identical — so an aggressive threshold silently merges two different households. Meanwhile `350 5th Ave Ste 4B` and `350 Fifth Avenue #4B` differ by nine characters, so a strict threshold misses the obvious duplicate.
 
-| Record A                                    | Record B                                 | Outcome                                                                 |
-| ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | High component agreement on house number, street, unit, city, postcode. |
-| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Distinct `unit` components keep the two households separate.            |
-| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Retains address roles so billing and shipping records stay auditable.   |
+Mailwoman parses both strings into typed fields (`house_number`, `street`, `unit`, `locality`, `postcode`) before scoring:
 
-## Calibrate thresholds on your own records
+| Record A                                    | Record B                                 | Component-aware outcome                                                                   |
+| ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Matches across house number, normalized street, unit, city, and postcode.                 |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Different `unit` values (`4A` vs `4B`) keep the two households strictly separate.         |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Preserves the original source text and role annotations so accounting audits stay intact. |
 
-1. **Normalize without data loss:** Clean casing, abbreviations, and punctuation while keeping the original column ([normalize input](/docs/guides/normalize-input)).
-2. **Block before scoring:** Group candidate pairs by normalized postcode, street, or locality so millions of records match in minutes instead of quadratic time.
-3. **Review the gray zone:** Set separate auto-merge and manual-review thresholds measured on your own labeled pairs ([match records](/docs/guides/match-records)).
+## Deduplicate millions of rows without quadratic runtimes or API bills
+
+A 5-million-row customer warehouse pushed through a metered enrichment API costs tens of thousands of dollars on every refresh and restricts storing the normalized keys permanently. Mailwoman runs inside your own warehouse or ETL job at zero per-row fee:
+
+1. **Normalize without destroying raw columns:** Clean casing, street abbreviations, and punctuation while preserving the original string and character offset map ([normalize input](/docs/guides/normalize-input)).
+2. **Block before scoring:** Group candidate pairs by normalized postcode, street, or locality so millions of records resolve in minutes instead of quadratic comparisons.
+3. **Separate auto-merge from human review:** Calibrate distinct auto-merge and manual-review thresholds on your own labeled sample ([match records](/docs/guides/match-records)).
+
+<FeatureCTA
+	heading="Deduplicate customer tables without merging neighboring units"
+	lead="Normalize, block, and score millions of address pairs inside your own pipeline at flat cost with permanent storage."
+	links={[
+		{ label: "Record matching guide", to: "/docs/guides/match-records" },
+		{ label: "CRM & MDM enrichment", to: "/features/crm-mdm-enrichment" },
+		{ label: "Texas registry link study", to: "/research/provider-registry-meets-usf" },
+	]}
+/>

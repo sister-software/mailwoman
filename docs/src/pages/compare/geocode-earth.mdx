@@ -7,6 +7,7 @@ description: Compare Mailwoman with Geocode Earth on monthly request tiers, rate
 
 import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
 import {
+	AddressDiff,
 	CompareCTA,
 	CompareHero,
 	CompareNav,
@@ -22,8 +23,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Geocode Earth vs Mailwoman"
 	subtitle="Geocode Earth is managed Pelias with fair open-data storage terms and zero servers to maintain. Mailwoman moves execution inside your own app—removing monthly request tiers and rate limits while delivering stronger accuracy and optional zero-ODbL data."
 	actions={[
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
 		{ label: "Pelias deep dive →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
 	]}
 	stats={[
@@ -60,7 +61,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "accuracy", label: "Underlying engine accuracy" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -205,6 +205,26 @@ Because Geocode Earth runs Pelias under the hood, here is how full-planet Pelias
 
 See [Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal) or the [benchmark appendix](/evidence/comparisons) for full details.
 
+<AddressDiff
+	heading="How does Geocode Earth handle business prefixes and apartments?"
+	intro="Geocode Earth runs hosted Pelias under the hood. When a customer pastes an unlisted storefront name ahead of a street address and suite, look at how the two engines behave:"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geocode Earth (Pelias)"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="61% with business names · 10–20 req/s cap"
+	competitorMeta="Drops sharply when an unlisted business name precedes the street, sends customer addresses over the public internet, and meters requests by monthly tier and QPS."
+	mailwomanOutcome="96% with business names · Local SQLite"
+	mailwomanMeta="Separates the storefront and suite inside your own VPC or browser tab before lookup, keeping accuracy above 95% with zero rate limits."
+/>
+
 ## Why teams switch from Geocode Earth {/* #why-switch */}
 
 <ReasonGrid
@@ -228,12 +248,9 @@ See [Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal) or the [b
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
 <CompareCTA
-	heading="Test Mailwoman on your own addresses"
-	lead="Run Mailwoman from the command line in seconds or inspect the full self-hosted Pelias comparison."
-	command={`npx mailwoman parse "Blue Bottle Coffee, 350 5th Ave, New York, NY 10118"`}
+	heading="Move past 10–20 req/s quotas and monthly request caps"
+	lead="Run full-planet parsing and geocoding inside your own VPC with zero rate limits and optional zero-ODbL national registers."
 	links={[
 		{ label: "Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },

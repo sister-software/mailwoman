@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import { Map, Marker, type MapRef } from "react-map-gl/maplibre"
 
 import { BASEMAP_SOURCE_ID, createDocsBasemapStyle } from "../../shared/maplibre/basemap.ts"
+import { CompactAttributionControl } from "../../shared/maplibre/CompactAttributionControl.tsx"
 
 import "../../shared/maplibre/minimal.module.css"
 import type { TourStop } from "./tour.ts"
@@ -30,7 +31,7 @@ export default function HeroMap({
 	const { colorMode } = useColorMode()
 
 	const mapStyle = useMemo(
-		() => createDocsBasemapStyle({ lang: stop.lang, colorMode, variant: "guide" }),
+		() => createDocsBasemapStyle({ lang: stop.lang, colorMode, variant: "street" }),
 		[stop.lang, colorMode]
 	)
 
@@ -72,9 +73,10 @@ export default function HeroMap({
 				}
 			}}
 			interactive={false}
-			attributionControl={{ compact: true }}
+			attributionControl={false}
 			style={{ position: "absolute", inset: 0 }}
 		>
+			<CompactAttributionControl />
 			<Marker longitude={longitude} latitude={latitude} anchor="center">
 				<span className={styles.marker} aria-hidden="true" />
 			</Marker>

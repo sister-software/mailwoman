@@ -84,38 +84,38 @@
 
 :root,
 html[data-theme="light"] {
-	--mw-color-blue: #2146c7;
-	--ss-color-background: #f8f9fc;
-	--ss-color-background-surface: #eef1f8;
+	--mw-color-blue: #1d40bc;
+	--ss-color-background: hsl(225 20% 99%);
+	--ss-color-background-surface: #f1f4fa;
 	--ss-color-background-raised: #ffffff;
 	--ss-color-rail: #edf1fb;
-	--ss-color-key: #e6ecfb;
-	--ss-color-key-hover: #dbe3f8;
+	--ss-color-key: #e4ebfa;
+	--ss-color-key-hover: #d7e1f7;
 	--ss-color-utility: #ffffff;
-	--ss-color-rule: #d5dce9;
-	--ss-color-edge: #b4bfd4;
-	--ss-color-table-head: #eef1f8;
+	--ss-color-rule: #cdd6e6;
+	--ss-color-edge: #9da9c2;
+	--ss-color-table-head: #edf1f8;
 
-	--ss-color-content: #161922;
-	--ss-color-content-secondary: #484f60;
+	--ss-color-content: #0e1118;
+	--ss-color-content-secondary: #363d4e;
 	--ss-color-content-inverse: #ffffff;
-	--ss-color-hover-overlay: rgb(33 70 199 / 0.08);
-	--ss-color-emphasis-800: #2e3442;
+	--ss-color-hover-overlay: rgb(29 64 188 / 0.08);
+	--ss-color-emphasis-800: #1e2432;
 	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #575f73;
+	--ss-color-emphasis-600: #434b5e;
 
-	--ss-color-primary: #2146c7;
-	--ss-color-primary-dark: #1736a3;
-	--ss-color-primary-darker: #122c8a;
-	--ss-color-primary-darkest: #0d216b;
-	--ss-color-primary-light: #355ad6;
-	--ss-color-primary-lighter: #5273e0;
-	--ss-color-primary-lightest: #829ceb;
-	--ss-color-selected: #2146c7;
-	--ss-color-key-edge: #2146c7;
-	--ss-color-focus-ring: #2146c7;
-	--ss-link-color: #2146c7;
-	--ss-link-hover-color: #1736a3;
+	--ss-color-primary: #1d40bc;
+	--ss-color-primary-dark: #143196;
+	--ss-color-primary-darker: #0f267a;
+	--ss-color-primary-darkest: #0a1b5c;
+	--ss-color-primary-light: #2f54cf;
+	--ss-color-primary-lighter: #4c6ede;
+	--ss-color-primary-lightest: #7e98ea;
+	--ss-color-selected: #1d40bc;
+	--ss-color-key-edge: #1d40bc;
+	--ss-color-focus-ring: #1d40bc;
+	--ss-link-color: #1d40bc;
+	--ss-link-hover-color: #143196;
 
 	--ss-color-secondary: #e6ecfb;
 	--ss-color-secondary-dark: #d4dff8;
@@ -157,13 +157,13 @@ html[data-theme="dark"] {
 	--ss-color-edge: #4e5675;
 	--ss-color-table-head: #222944;
 
-	--ss-color-content: #f0f2f8;
-	--ss-color-content-secondary: #b4bacd;
+	--ss-color-content: #f5f7fc;
+	--ss-color-content-secondary: #c6cde0;
 	--ss-color-content-inverse: var(--mw-color-navy);
-	--ss-color-hover-overlay: rgb(140 168 255 / 0.12);
-	--ss-color-emphasis-800: #e2e5f0;
+	--ss-color-hover-overlay: rgb(140 168 255 / 0.14);
+	--ss-color-emphasis-800: #eaedf6;
 	--ss-color-emphasis-700: var(--ss-color-content-secondary);
-	--ss-color-emphasis-600: #a2a9bf;
+	--ss-color-emphasis-600: #b5bdd4;
 	--ss-color-warning-contrast-foreground: #fdf8ee;
 	--ss-color-danger-contrast-foreground: #fef0f1;
 
@@ -356,14 +356,35 @@ a {
 	text-decoration: none;
 }
 
-/* Buttons: HIG semibold weight, clean hover feedback in both themes, gentle press state. */
+/* Buttons: consistent HIG padding, height, and weight across both <a> and <button> elements. */
 .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	padding: 0.6rem 1.15rem;
+	min-height: 2.5rem;
+	font-size: 0.9375rem;
+	line-height: 1.25;
 	font-weight: var(--ss-font-weight-semibold);
+	text-decoration: none;
 	transition:
 		background-color 120ms ease,
 		border-color 120ms ease,
 		color 120ms ease,
 		box-shadow 120ms ease;
+}
+
+.button.button--lg {
+	padding: 0.75rem 1.4rem;
+	min-height: 2.85rem;
+	font-size: 1rem;
+}
+
+.button.button--sm {
+	padding: 0.4rem 0.85rem;
+	min-height: 2rem;
+	font-size: 0.85rem;
 }
 
 .button.button--primary {
@@ -639,11 +660,11 @@ article[itemprop="blogPost"] header time {
 .ss-session dt,
 .type-label-caps {
 	font-family: var(--font-sans);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	font-weight: var(--ss-font-weight-semibold);
 	line-height: 1.35;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
+	letter-spacing: 0;
+	text-transform: none;
 	color: var(--ss-color-content-secondary);
 }
 
@@ -664,7 +685,8 @@ article[itemprop="blogPost"] header time {
 .ss-megamenu-eyebrow,
 .ss-megamenu-mobile-heading {
 	font-weight: var(--ss-font-weight-semibold);
-	letter-spacing: 0.05em;
+	letter-spacing: 0;
+	text-transform: none;
 	color: var(--ss-color-content-secondary);
 }
 

@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="OpenCage vs Mailwoman"
 	subtitle="OpenCage shares Mailwoman's commitment to permanent coordinate storage, delivered as a hosted open-data API. Mailwoman moves execution inside your own Node.js app, browser tab, or VPC—so zero customer PII leaves your stack, optional zero-ODbL registers are built in, and high-volume jobs stay flat-priced."
 	actions={[
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -201,6 +200,8 @@ Compare [OpenCage's published monthly plans](https://opencagedata.com/pricing) a
 <PricingCalculator providerIDs={["opencage"]} compact />
 
 <AddressDiff
+	heading="How does OpenCage handle local parsing and data residency?"
+	intro="Both tools allow permanent coordinate storage, so the practical split is where customer addresses run and whether you have an offline parser:"
 	input="10 Downing Street, Westminster, London SW1A 2AA"
 	competitorName="OpenCage"
 	chips={[
@@ -240,12 +241,9 @@ Compare [OpenCage's published monthly plans](https://opencagedata.com/pricing) a
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
 <CompareCTA
-	heading="Run a local parse in seconds"
-	lead="Test structured parsing, normalization, and provenance locally with zero API key or outbound request."
-	command={`npx mailwoman parse "10 Downing Street, London SW1A 2AA"`}
+	heading="Keep customer addresses inside your own VPC"
+	lead="Parse, validate, and geocode locally at flat cost with optional zero-ODbL national registers and zero outbound API calls."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },

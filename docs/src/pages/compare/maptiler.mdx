@@ -21,7 +21,7 @@ import {
 	title="MapTiler vs Mailwoman"
 	subtitle="MapTiler excels at vector map tiles, satellite imagery, and on-premises tile hosting for MapLibre teams. For address parsing and geocoding, Mailwoman pairs cleanly with MapTiler basemaps while giving you open-source AGPL or transparent $250/month commercial licensing, a built-in neural parser, and sub-1 GB SQLite geocoding."
 	actions={[
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "primary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
 		{ label: "See pricing", to: "/pricing", variant: "secondary" },
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted", variant: "secondary" },
 	]}
@@ -57,7 +57,6 @@ import {
 	sections={[
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams pair or switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -163,6 +162,8 @@ import {
 />
 
 <AddressDiff
+	heading="How does MapTiler handle unspaced Japanese addresses?"
+	intro="When an unspaced CJK address with a building name and floor number enters your form, look at the difference between a tile search endpoint and a local neural parser:"
 	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
 	competitorName="MapTiler Geocoding"
 	chips={[
@@ -202,14 +203,11 @@ import {
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), or test Mailwoman beside your existing MapLibre stack:
+Review [MapTiler pricing](https://www.maptiler.com/cloud/pricing/).
 
 <CompareCTA
 	heading="Add local parsing and geocoding to your MapLibre stack"
-	lead="Install the npm package to inspect structured address spans locally, or compare all self-hosted geocoders side by side."
-	command={`npx mailwoman parse "東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"`}
+	lead="Keep your MapTiler or Protomaps basemaps while handling address parsing, intake validation, and rooftop geocoding at flat cost."
 	links={[
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
 		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },

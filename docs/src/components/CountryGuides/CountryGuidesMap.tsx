@@ -23,6 +23,7 @@ import { Map as MapGL, type MapRef } from "react-map-gl/maplibre"
 import type { CountryGuideSummary } from "#country-guides-plugin"
 
 import { createDocsBasemapStyle, firstSymbolLayerID } from "../../shared/maplibre/basemap.ts"
+import { CompactAttributionControl } from "../../shared/maplibre/CompactAttributionControl.tsx"
 
 import "../../shared/maplibre/minimal.module.css"
 import styles from "./styles.module.css"
@@ -237,7 +238,7 @@ export default function CountryGuidesMap({
 				dragRotate={false}
 				pitchWithRotate={false}
 				keyboard
-				attributionControl={{ compact: true }}
+				attributionControl={false}
 				onMouseMove={handleMouseMove}
 				onMouseLeave={() => {
 					setHoveredGuide(null)
@@ -253,6 +254,7 @@ export default function CountryGuidesMap({
 				}}
 				style={{ position: "absolute", inset: 0 }}
 			>
+				<CompactAttributionControl />
 				<OverlayLayers overlays={overlays} beforeID={beforeID} />
 			</MapGL>
 

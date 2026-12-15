@@ -44,9 +44,8 @@
 }
 
 .controlLabel {
-	font-size: 0.75rem;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
+	font-size: 0.8125rem;
+	font-weight: var(--ss-font-weight-semibold);
 	color: var(--ss-color-content-secondary);
 }
 

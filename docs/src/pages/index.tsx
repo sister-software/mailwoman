@@ -80,24 +80,18 @@ function HomepageHeader(): ReactNode {
 						}}
 					/>
 					<p className={styles.heroNext}>
-						Geocode opens Earth. <Link to="/docs/start">Parse an address locally</Link>
+						Geocode opens Earth, or <a href="#parser-playground">test the browser parser below ↓</a>
 					</p>
 					<figure className={styles.heroResult}>
 						<figcaption className={styles.heroLandmark}>
 							<span className={styles.heroLandmarkName}>{heroExample.landmark}</span>
-							<span className={styles.heroTier}>{heroExample.tier}</span>
+							<span className={styles.heroOut}>
+								{latitude.toFixed(4)}, {longitude.toFixed(4)}
+							</span>
 						</figcaption>
 						<p className={styles.heroTransform}>
 							<span className={styles.heroIn} lang={heroExample.lang} title={heroExample.query}>
 								{heroExample.query}
-							</span>
-							<span className={styles.heroCoord}>
-								<span className={styles.heroArrow} aria-hidden="true">
-									→
-								</span>
-								<span className={styles.heroOut}>
-									{latitude.toFixed(4)}, {longitude.toFixed(4)}
-								</span>
 							</span>
 						</p>
 					</figure>
@@ -135,16 +129,25 @@ function Benefits(): ReactNode {
 		<section className={styles.benefits} aria-label="Why choose Mailwoman">
 			<div className={clsx("container", styles.benefitRow)}>
 				<div>
-					<h2>Keep address processing local</h2>
-					<p>Run the parser and local geocoder in your own application or server.</p>
+					<h2>Store every coordinate forever</h2>
+					<p>
+						Keep matched coordinates permanently in Postgres, Snowflake, or BigQuery without Google&apos;s 30-day cache
+						expiry or Amazon Location&apos;s 8x storage surcharge.
+					</p>
 				</div>
 				<div>
-					<h2>No per-address license fee</h2>
-					<p>The commercial license has no per-address fee. Hosting and data costs depend on your setup.</p>
+					<h2>Flat {PRICE_MONTHLY}/month at any volume</h2>
+					<p>
+						No per-lookup or per-keystroke fees at 100K or 100M addresses. Full-planet hosting fits on a $6–$24/month
+						container, or run free under AGPL.
+					</p>
 				</div>
 				<div>
-					<h2>Build it into your app</h2>
-					<p>Use the same address engine in Node.js, in a browser, or from the command line.</p>
+					<h2>Zero PII leaves your network</h2>
+					<p>
+						Run the 22 MB global parser and read-only SQLite geocoder inside your VPC, air-gapped containers, or browser
+						WebAssembly with zero third-party subprocessors.
+					</p>
 				</div>
 			</div>
 		</section>
@@ -259,6 +262,9 @@ function SolutionFinder(): ReactNode {
 					</Link>
 				))}
 			</div>
+			<p className={styles.cardLinks}>
+				<Link to="/features">Explore all address features →</Link>
+			</p>
 		</section>
 	)
 }
@@ -272,7 +278,8 @@ function PricingTeaser(): ReactNode {
 						Free under the AGPL. Commercial licensing is {PRICE_MONTHLY} a month.
 					</Heading>
 					<p>
-						The license has no seat or per-address charge for eligible companies. Hosting and data costs are separate.
+						No seat or per-address charge for eligible companies. Full-planet hosting typically runs on a $6–$24/month
+						container; licensed data bundles are available under a free 30-day evaluation key.
 					</p>
 				</div>
 				<Link className="button button--primary button--lg" to="/pricing">
@@ -396,13 +403,17 @@ export default function Home(): ReactNode {
 			<HomepageHeader />
 			<main>
 				<ProofStrip />
-				<Benefits />
-				<HowItWorks />
-				<section className={clsx("container", styles.section)} aria-label="Interactive browser address parser">
+				<section
+					id="parser-playground"
+					className={clsx("container", styles.section)}
+					aria-label="Interactive browser address parser"
+				>
 					<ParserPlayground />
 				</section>
+				<Benefits />
 				<SolutionFinder />
 				<Coverage />
+				<HowItWorks />
 				<QuickStart />
 				<FeaturedWork />
 				<PricingTeaser />

@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Amazon Location Service vs Mailwoman"
 	subtitle="Amazon Location Service fits teams that stay inside AWS IAM and want managed HERE or Grab data with no local files. Teams switch to Mailwoman to eliminate $4/1K stored-result fees, run outside AWS or inside air-gapped networks, and parse messy single-line addresses locally."
 	actions={[
-		{ label: "Calculate AWS savings ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate AWS savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -169,6 +168,8 @@ Compare Amazon Location Service's Core (no storage) and Stored ($4/1K) list rate
 <PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
 
 <AddressDiff
+	heading="How does Amazon Location handle stored business addresses?"
+	intro="When a logistics record with a leading company name and suite enters your ERP, storing the matched coordinate triggers an 8x SKU jump:"
 	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
 	competitorName="Amazon Location"
 	chips={[
@@ -209,14 +210,11 @@ Compare Amazon Location Service's Core (no storage) and Stored ($4/1K) list rate
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing/), or run your first local parse with Mailwoman:
+Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing/).
 
 <CompareCTA
-	heading="Test Mailwoman inside your own stack"
-	lead="Run local address parsing in seconds with no cloud account, IAM role, or per-record storage surcharge."
-	command={`npx mailwoman parse "Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"`}
+	heading="Store geocoded coordinates without the 8x Stored tier"
+	lead="Run local address parsing and geocoding inside your own stack with no cloud lock-in or per-record storage surcharge."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },

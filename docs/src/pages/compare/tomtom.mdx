@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="TomTom vs Mailwoman"
 	subtitle="TomTom offers commercial automotive map search with third-party basemap support—great for live navigation when you never store results. Mailwoman lets you save coordinates permanently in your own database, removes entry-tier QPS ceilings, and eliminates two-step search billing."
 	actions={[
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -54,7 +54,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -196,6 +195,8 @@ Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial
 <PricingCalculator providerIDs={["tomtom"]} compact />
 
 <AddressDiff
+	heading="How does TomTom handle batch storage and QPS limits?"
+	intro="When a European address enters a nightly batch pipeline or CRM table, compare TomTom's caching restrictions against local SQLite resolution:"
 	input="De Ruijterkade 154, 1011 AC Amsterdam"
 	competitorName="TomTom"
 	chips={[
@@ -233,14 +234,11 @@ Compare TomTom's forward geocoding list rate against Mailwoman's flat commercial
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [TomTom's Search API docs](https://developer.tomtom.com/search-api/documentation/product-information/introduction) or test Mailwoman on your own addresses right now:
+Review [TomTom's Search API docs](https://developer.tomtom.com/search-api/documentation/product-information/introduction).
 
 <CompareCTA
-	heading="Test Mailwoman locally with zero QPS limit"
-	lead="Inspect structured address components, postal formatting, and local speed on your own address sample."
-	command={`npx mailwoman parse "De Ruijterkade 154, 1011 AC Amsterdam"`}
+	heading="Geocode batches with permanent storage and zero QPS limits"
+	lead="Store matched coordinates forever in your own database and run millions of lookups locally at flat cost."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Data sources and permissive licensing", to: "/product/data-and-licensing" },

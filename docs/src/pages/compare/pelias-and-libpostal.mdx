@@ -22,8 +22,8 @@ import {
 	title="Pelias and libpostal vs Mailwoman"
 	subtitle="Pelias pairs six containers, a 75 GB Elasticsearch cluster, and a C libpostal build. Mailwoman replaces that entire stack with one process and read-only SQLite files—using 95× less RAM, starting in minutes, and delivering far stronger global accuracy."
 	actions={[
-		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "See memory & setup charts ↓", to: "#footprint", variant: "secondary" },
 		{ label: "Drop-in libpostal guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
@@ -40,7 +40,6 @@ import {
 		{ id: "accuracy", label: "Accuracy" },
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Drop-in REST" },
 	]}
 />
 
@@ -128,6 +127,8 @@ Mailwoman beats full-planet Pelias across global rooftops, business names before
 See the [full benchmark appendix](/evidence/comparisons) for per-country breakdowns and methodology.
 
 <AddressDiff
+	heading="How does Pelias + C libpostal handle unknown business prefixes?"
+	intro="Prepending a storefront name that is not in the index reduces Pelias accuracy to 61% while requiring a C libpostal sidecar alongside Elasticsearch:"
 	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
 	competitorName="Pelias + C libpostal"
 	chips={[
@@ -265,12 +266,9 @@ See the [full benchmark appendix](/evidence/comparisons) for per-country breakdo
 	]}
 />
 
-## Try the drop-in libpostal REST server {/* #try-it */}
-
 <CompareCTA
-	heading="Drop in @mailwoman/libpostal with zero C compilation"
-	lead="Point existing libpostal HTTP clients at localhost:8080 without shipping a C toolchain or a 2 GB model."
-	command={`npx mailwoman-libpostal --port 8080`}
+	heading="Replace six containers and Elasticsearch with one process"
+	lead="Move to sub-1 GB SQLite geocoding and a 22 MB global neural parser under one flat $250/month commercial license—or start free under AGPL."
 	links={[
 		{ label: "Compare all self-hosted engines", to: "/compare/self-hosted" },
 		{ label: "libpostal REST migration guide", to: "/docs/guides/use-a-compatible-http-client" },

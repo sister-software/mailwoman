@@ -23,8 +23,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="LocationIQ vs Mailwoman"
 	subtitle="LocationIQ hosts Nominatim-compatible endpoints over OpenStreetMap, lifting the 1 req/s limit of public Nominatim. Mailwoman gives you the same drop-in Nominatim API locally in under 1 GB RAM—with zero daily caps, permanent storage without subscription lock-in, and stronger messy-address accuracy."
 	actions={[
-		{ label: "Compare monthly cost ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
 		{ label: "Drop-in Nominatim guide", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
@@ -61,7 +61,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "accuracy", label: "Underlying engine accuracy" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Drop-in server" },
 	]}
 />
 
@@ -206,8 +205,10 @@ Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how 
 />
 
 <AddressDiff
+	heading="How does LocationIQ handle unknown addresses?"
+	intro="LocationIQ runs hosted Nominatim under the hood. Here is what happens when a customer puts an unlisted business name or an apartment number in front of a valid street address:"
 	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
-	competitorName="Nominatim-based pipelines"
+	competitorName="LocationIQ (Nominatim)"
 	chips={[
 		{ tag: "venue", text: "Joe's Coffee" },
 		{ tag: "house_number", text: "350" },
@@ -217,10 +218,10 @@ Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how 
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	competitorOutcome="Misses unknown venues & suites"
-	competitorMeta="Adding an unknown business prefix or apartment number drops Nominatim to 0% on both real-world tests."
-	mailwomanOutcome="Parsed & resolved via /search"
-	mailwomanMeta="Your existing Nominatim client hits @mailwoman/nominatim locally while Mailwoman strips unknown venues and units before lookup."
+	competitorOutcome="Returns no match"
+	competitorMeta="Because Nominatim expects clean OpenStreetMap-style strings, prepending an unknown business name or adding an apartment number causes the lookup to fail completely."
+	mailwomanOutcome="Extracts venue and unit, then resolves the rooftop"
+	mailwomanMeta="Mailwoman isolates Joe's Coffee and Apt 4B before lookup, resolves the exact building locally, and returns a Nominatim-compatible /search response."
 />
 
 ## Why teams switch from LocationIQ {/* #why-switch */}
@@ -246,12 +247,9 @@ Because LocationIQ wraps Nominatim-style search over OpenStreetMap, here is how 
 	]}
 />
 
-## Try the drop-in Nominatim server {/* #try-it */}
-
 <CompareCTA
-	heading="Swap your LocationIQ base URL to localhost in one command"
-	lead="Run Mailwoman's Nominatim-compatible server locally with zero API key, daily cap, or branding requirement."
-	command={`npx mailwoman-nominatim --port 8080`}
+	heading="Drop daily quotas and keep coordinates permanently"
+	lead="Switch your Nominatim client to local Mailwoman with flat $250/month commercial licensing—or start free under AGPL."
 	links={[
 		{ label: "Nominatim client compatibility guide", to: "/docs/guides/use-a-compatible-http-client" },
 		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },

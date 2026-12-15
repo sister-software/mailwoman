@@ -22,9 +22,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	title="Mapbox Geocoding vs Mailwoman"
 	subtitle="Mapbox pairs clean vector maps with Search Box and Geocoding v6 APIs for consumer apps. Teams switch to Mailwoman when Mapbox's $5/1K permanent-storage tier outgrows their budget, when they migrate to MapLibre GL, or when customer addresses must stay inside their own infrastructure."
 	actions={[
-		{ label: "Calculate Mapbox savings ↓", to: "#cost", variant: "primary" },
-		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Mapbox savings ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/docs/start", variant: "secondary" },
 	]}
 	stats={[
 		{
@@ -59,7 +59,6 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		{ id: "compare", label: "How they compare" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
-		{ id: "try-it", label: "Try locally" },
 	]}
 />
 
@@ -169,6 +168,8 @@ Compare Mapbox Geocoding v6 Permanent rates ($5/1K up to 500K, $4/1K above) agai
 <PricingCalculator providerIDs={["mapbox-permanent"]} compact />
 
 <AddressDiff
+	heading="How does Mapbox handle stored apartment addresses?"
+	intro="Persisting a single matched coordinate moves you off Mapbox's free temporary tier and onto $5/1K Permanent Geocoding:"
 	input="Apt 4B 350 5th Ave New York NY 10118"
 	competitorName="Mapbox Permanent"
 	chips={[
@@ -208,14 +209,11 @@ Compare Mapbox Geocoding v6 Permanent rates ($5/1K up to 500K, $4/1K above) agai
 	]}
 />
 
-## Try Mailwoman locally {/* #try-it */}
-
-Review [Mapbox pricing](https://www.mapbox.com/pricing), or test Mailwoman from your terminal:
+Review [Mapbox pricing](https://www.mapbox.com/pricing).
 
 <CompareCTA
-	heading="Pair Mailwoman with MapLibre in minutes"
-	lead="Install the npm package to parse free-form addresses locally with zero API tokens, or explore worldwide rooftop matches in Earth."
-	command={`npx mailwoman parse "Apt 4B 350 5th Ave New York NY 10118"`}
+	heading="Pair Mailwoman with MapLibre at flat cost"
+	lead="Replace $5/1K Permanent Geocoding bills with local parsing, open national registers, and permanent coordinate storage."
 	links={[
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Browser address parsing", to: "/features/browser-address-parsing" },

@@ -3,47 +3,48 @@ title: Browser address parsing
 description: Parse and structure customer addresses directly inside the browser tab with WebAssembly, zero API keys, and zero server round trips.
 ---
 
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
 
 <FeatureHero
-	eyebrow="Client-side runtime"
-	title="Zero-latency address parsing inside the browser tab"
-	lead="Ship the neural parser, lexicons, and WebAssembly SIMD kernel straight from your own origin. Give users instant form feedback as they type without transmitting unsubmitted PII to a third-party geocoding API."
+	eyebrow="Browser address parsing"
+	title="Instant checkout parsing without leaking API keys or paying per keystroke"
+	lead="Hosted autocomplete scripts bill on every session, add 150 ms of network jitter to mobile forms, expose browser API keys to scrapers, and send unsubmitted customer addresses to a third party. Mailwoman runs its Rust WebAssembly SIMD parser inside a Web Worker straight from your own CDN."
 	actions={[
-		{ label: "Browser setup guide", to: "/docs/guides/parse-in-browser", primary: true },
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Browser setup guide", to: "/docs/guides/parse-in-browser" },
 		{ label: "Add place autocomplete", to: "/docs/guides/add-autocomplete" },
-	]}
-	stats={[
-		{
-			label: "Network calls",
-			value: "0 per keystroke",
-			detail: "Once static assets cache in the browser, parsing runs offline.",
-		},
-		{ label: "API keys", value: "None", detail: "No client-side tokens to lock down, rotate, or get scraped." },
-		{ label: "Runtime", value: "WASM SIMD", detail: "Rust wasm32-simd128 inference kernel runs inside a Web Worker." },
 	]}
 />
 
-## Try the WebAssembly runtime right in this tab
+## Run the WebAssembly parser in this tab
 
 <ParserPlayground
 	compact
-	heading="Run Mailwoman inside your browser"
-	lead="Click Run live in browser (WASM) to fetch the packed global model once and execute inference locally with zero server round trips."
+	heading="Zero server round trips inside the browser"
+	lead="Click Run live in browser (WASM) to load the packed model once from static storage and execute inference locally on your CPU."
 />
 
-## Why parse on the client
+## The three hidden problems with hosted browser address widgets
 
-Hosted autocomplete and parsing APIs bill by session or keystroke, add network jitter to every form edit, and require shipping an API key into public JavaScript bundles. Mailwoman runs locally in a Web Worker using immutable static assets served from your own CDN.
+1. **Keystroke billing turns marketing spikes into surprise invoices.** A viral landing page, a bot scraping your checkout, or a shopper who backspaces twice triggers paid autocomplete sessions even when the visitor never checks out. Static WASM and model assets served from your own CDN keep marginal parsing cost at zero regardless of traffic.
+2. **Client-side API keys are a recurring security incident.** Browser tokens must be referrer-locked, rotated, and monitored against quota theft. Mailwoman needs no API key because there's no upstream SaaS endpoint to authenticate against.
+3. **Unsubmitted PII leaks before the user clicks submit.** Standard hosted widgets transmit every character a prospect types to an external vendor before they even consent to your form. A local Web Worker keeps draft addresses inside the browser tab until your user submits.
 
-1. **Instant checkout UX:** Split a pasted single-line address into street, apartment, city, and postcode immediately without waiting on an HTTP round trip.
-2. **Privacy by default:** Draft addresses never leave the user's browser until the user submits your form.
-3. **Zero meter surprise:** Traffic spikes on landing pages and sign-up flows cost static CDN bandwidth instead of per-keystroke API overages.
+## Parse locally on every keystroke, geocode once on submit
 
-## Progressive architecture: parse locally, geocode when needed
+Forms need structured feedback immediately and coordinates only after submission. Run the WebAssembly parser inside the browser to split pasted lines, prompt for a missing apartment number, and verify postcode structure with zero network latency. Once the form submits, resolve coordinates on your own backend with [self-hosted geocoding](/features/self-hosted-geocoding).
 
-Most forms need structured fields on every keystroke and coordinates only after submission. Run the parser inside the browser to validate and format fields immediately, then resolve coordinates on your own backend with [self-hosted geocoding](/features/self-hosted-geocoding) when the record is saved.
+- **Static deployment:** [Parse in the browser](/docs/guides/parse-in-browser) covers immutable asset staging, Web Worker startup, and long-lived cache headers.
+- **Local typeahead:** [Add autocomplete](/docs/guides/add-autocomplete) pairs client-side parsing with local place-name suggestions.
 
-- **Bundle setup:** [Parse in the browser](/docs/guides/parse-in-browser) covers asset staging, Web Worker initialization, and cache headers.
-- **Place suggestions:** [Add autocomplete](/docs/guides/add-autocomplete) adds local place-name typeahead alongside the parser.
+<FeatureCTA
+	heading="Ship zero-keystroke-cost parsing straight from your CDN"
+	lead="Keep draft user addresses inside the browser tab, drop exposed browser API keys, and run inference locally in WebAssembly SIMD."
+	links={[
+		{ label: "Parse in the browser guide", to: "/docs/guides/parse-in-browser" },
+		{ label: "E-commerce checkout intake", to: "/features/ecommerce-checkout" },
+		{ label: "Compare pricing", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
