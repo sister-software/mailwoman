@@ -3,17 +3,17 @@
 
 import { describe, expect, it, vi } from "vitest"
 
-import {
-	captureMapPNG,
-	findSkyCanvas,
-	SKY_CANVAS_SELECTOR,
-	type CaptureCanvasLike,
-	type CaptureMapHandle,
-	type OutputCanvasLike,
-} from "#panels/screenshot/capture"
+import { captureMapPNG } from "#panels/screenshot/capture"
+
+interface FakeCanvas {
+	width: number
+	height: number
+	clientWidth: number
+	clientHeight: number
+}
 
 interface DrawCall {
-	image: CaptureCanvasLike
+	image: FakeCanvas
 	sx: number
 	sy: number
 	sw: number
@@ -24,10 +24,7 @@ interface DrawCall {
 	dh: number
 }
 
-function makeFakeMap(options: { glCanvas: CaptureCanvasLike; skyCanvas: CaptureCanvasLike | null }): {
-	map: CaptureMapHandle<CaptureCanvasLike>
-	triggerRepaint: ReturnType<typeof vi.fn>
-} {
+function makeFakeMap(options: { glCanvas: FakeCanvas; skyCanvas: FakeCanvas | null }) {
 	let listener: (() => void) | null = null
 
 	const triggerRepaint = vi.fn(() => {
@@ -37,14 +34,14 @@ function makeFakeMap(options: { glCanvas: CaptureCanvasLike; skyCanvas: CaptureC
 		active?.()
 	})
 
-	const map: CaptureMapHandle<CaptureCanvasLike> = {
+	const map = {
 		getCanvas: () => options.glCanvas,
 		getContainer: () => ({
 			parentElement: {
-				querySelector: (selector: string) => (selector === SKY_CANVAS_SELECTOR ? options.skyCanvas : null),
+				querySelector: (selector: string) => (selector === "[data-mw-sky-canvas]" ? options.skyCanvas : null),
 			},
 		}),
-		once: (_event, cb) => {
+		once: (_event: "render", cb: () => void) => {
 			listener = cb
 		},
 		triggerRepaint,
@@ -53,37 +50,36 @@ function makeFakeMap(options: { glCanvas: CaptureCanvasLike; skyCanvas: CaptureC
 	return { map, triggerRepaint }
 }
 
-function makeOutputCanvas(blob: Blob | null): {
-	canvas: OutputCanvasLike<CaptureCanvasLike>
-	draws: DrawCall[]
-} {
+function makeOutputCanvas(blob: Blob | null) {
 	const draws: DrawCall[] = []
 
-	const canvas: OutputCanvasLike<CaptureCanvasLike> = {
+	const canvas = {
 		width: 0,
 		height: 0,
-		getContext: () => ({
-			drawImage: (...args) => {
+		getContext: (_contextID: "2d") => ({
+			drawImage: (
+				...args: [
+					image: FakeCanvas,
+					sx: number,
+					sy: number,
+					sw: number,
+					sh: number,
+					dx: number,
+					dy: number,
+					dw: number,
+					dh: number,
+				]
+			) => {
 				const [image, sx, sy, sw, sh, dx, dy, dw, dh] = args
 
 				draws.push({ image, sx, sy, sw, sh, dx, dy, dw, dh })
 			},
 		}),
-		toBlob: (cb) => cb(blob),
+		toBlob: (cb: (result: Blob | null) => void) => cb(blob),
 	}
 
 	return { canvas, draws }
 }
-
-describe("findSkyCanvas", () => {
-	it("locates the [data-mw-sky-canvas] sibling beside the map container", () => {
-		const skyCanvas = { width: 2000, height: 1200, clientWidth: 1000, clientHeight: 600 }
-		const glCanvas = { width: 2000, height: 1200, clientWidth: 1000, clientHeight: 600 }
-		const { map } = makeFakeMap({ glCanvas, skyCanvas })
-
-		expect(findSkyCanvas(map)).toBe(skyCanvas)
-	})
-})
 
 describe("captureMapPNG", () => {
 	it("subscribes to render, triggers a repaint, and composites sky underneath the WebGL canvas with DPR scaling", async () => {
