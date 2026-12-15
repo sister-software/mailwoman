@@ -133,6 +133,144 @@ impl GeoTiffHeader {
 			Crs::Epsg4326 => self.scale_x * 111_320.0 * cos_lat,
 		}
 	}
+
+	/// Returns whether this GeoTIFF uses a row-striped layout.
+	pub fn is_striped(&self) -> bool {
+		matches!(self.layout, Layout::Striped { .. })
+	}
+
+	/// Returns the inclusive file byte range `[start, end_inclusive]` covering all non-empty strips intersecting row
+	/// range `[y0, y1)` on a row-striped GeoTIFF, or `None` for tiled layouts or empty row spans.
+	pub fn strip_byte_range(&self, y0: u32, y1: u32) -> Option<(u64, u64)> {
+		let y0 = y0.min(self.height);
+		let y1 = y1.min(self.height);
+		if y0 >= y1 {
+			return None;
+		}
+		let Layout::Striped {
+			rows_per_strip,
+			offsets,
+			byte_counts,
+		} = &self.layout
+		else {
+			return None;
+		};
+		let first_strip = (y0 / rows_per_strip) as usize;
+		let last_strip = ((y1 - 1) / rows_per_strip) as usize;
+		let mut min_start = u64::MAX;
+		let mut max_end = 0u64;
+		for strip in first_strip..=last_strip {
+			let len = *byte_counts.get(strip)?;
+			if len == 0 {
+				continue;
+			}
+			let off = *offsets.get(strip)?;
+			min_start = min_start.min(off);
+			max_end = max_end.max(off.saturating_add(len));
+		}
+		(min_start < max_end).then_some((min_start, max_end - 1))
+	}
+
+	/// Decodes multiple horizontal column spans `[x0, x1)` across rows `[y0, y1)` from an in-memory byte slice
+	/// starting at `slice_base_offset`, decompressing each row strip once.
+	pub fn decode_striped_spans_from_slice(
+		&self,
+		slice: &[u8],
+		slice_base_offset: u64,
+		y0: u32,
+		y1: u32,
+		col_spans: &[(u32, u32)],
+	) -> io::Result<Vec<RasterWindow>> {
+		let y0 = y0.min(self.height);
+		let y1 = y1.min(self.height);
+		let Layout::Striped {
+			rows_per_strip,
+			offsets,
+			byte_counts,
+		} = &self.layout
+		else {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidInput,
+				"decode_striped_spans_from_slice requires a striped GeoTIFF",
+			));
+		};
+
+		let clamped_spans: Vec<(u32, u32)> = col_spans
+			.iter()
+			.map(|&(x0, x1)| (x0.min(self.width), x1.min(self.width)))
+			.collect();
+		let win_h = y1.saturating_sub(y0) as usize;
+		let mut buffers: Vec<Vec<u8>> = clamped_spans
+			.iter()
+			.map(|&(x0, x1)| vec![0u8; x1.saturating_sub(x0) as usize * win_h])
+			.collect();
+
+		let max_x1 = clamped_spans.iter().map(|&(_, x1)| x1).max().unwrap_or(0) as usize;
+		if y0 < y1 && max_x1 > 0 {
+			let first_strip = (y0 / rows_per_strip) as usize;
+			let last_strip = ((y1 - 1) / rows_per_strip) as usize;
+			let row_width = self.width as usize;
+			for strip in first_strip..=last_strip {
+				let byte_count = byte_counts[strip] as usize;
+				if byte_count == 0 {
+					continue;
+				}
+				let off = offsets[strip];
+				let rel = off.checked_sub(slice_base_offset).ok_or_else(|| {
+					io::Error::new(
+						io::ErrorKind::UnexpectedEof,
+						format!("strip {strip} offset {off} precedes slice base {slice_base_offset}"),
+					)
+				})? as usize;
+				let raw = slice.get(rel..rel + byte_count).ok_or_else(|| {
+					io::Error::new(
+						io::ErrorKind::UnexpectedEof,
+						format!(
+							"strip {strip} bytes [{rel}..{}) exceed slice length {}",
+							rel + byte_count,
+							slice.len()
+						),
+					)
+				})?;
+				let strip_y0 = (strip as u32) * rows_per_strip;
+				let strip_rows = (*rows_per_strip).min(self.height - strip_y0) as usize;
+				let decoded =
+					decode_block_prefix(raw, self.compression, self.predictor, row_width, strip_rows, max_x1)?;
+				let copy_y0 = strip_y0.max(y0);
+				let copy_y1 = (strip_y0 + strip_rows as u32).min(y1);
+				for gy in copy_y0..copy_y1 {
+					let src_row_base = (gy - strip_y0) as usize * row_width;
+					let dst_row = (gy - y0) as usize;
+					for (buf, &(x0, x1)) in buffers.iter_mut().zip(&clamped_spans) {
+						if x0 >= x1 {
+							continue;
+						}
+						let span_w = (x1 - x0) as usize;
+						let src_start = src_row_base + x0 as usize;
+						let dst_start = dst_row * span_w;
+						buf[dst_start..dst_start + span_w].copy_from_slice(&decoded[src_start..src_start + span_w]);
+					}
+				}
+			}
+		}
+
+		Ok(clamped_spans
+			.into_iter()
+			.zip(buffers)
+			.map(|((x0, x1), pixels)| RasterWindow {
+				width: x1.saturating_sub(x0) as usize,
+				height: win_h,
+				x0,
+				y0,
+				crs: self.crs,
+				scale_x: self.scale_x,
+				scale_y: self.scale_y,
+				origin_x: self.origin_x,
+				origin_y: self.origin_y,
+				pixels,
+			})
+			.collect())
+	}
 }
 
 /// A decoded rectangular window of uint8 pixels with its georeferencing.
@@ -644,18 +782,30 @@ fn decompress_block(raw: &[u8], compression: u16, expected_bytes: usize) -> io::
 	Ok(bytes)
 }
 
-fn decode_block(raw: &[u8], compression: u16, predictor: u16, row_width: usize, rows: usize) -> io::Result<Vec<u8>> {
+fn decode_block_prefix(
+	raw: &[u8],
+	compression: u16,
+	predictor: u16,
+	row_width: usize,
+	rows: usize,
+	prefix_cols: usize,
+) -> io::Result<Vec<u8>> {
 	let expected = row_width * rows;
 	let mut pixels = decompress_block(raw, compression, expected)?;
 	if predictor == 2 {
+		let limit = prefix_cols.min(row_width);
 		for row in 0..rows {
 			let base = row * row_width;
-			for col in 1..row_width {
+			for col in 1..limit {
 				pixels[base + col] = pixels[base + col].wrapping_add(pixels[base + col - 1]);
 			}
 		}
 	}
 	Ok(pixels)
+}
+
+fn decode_block(raw: &[u8], compression: u16, predictor: u16, row_width: usize, rows: usize) -> io::Result<Vec<u8>> {
+	decode_block_prefix(raw, compression, predictor, row_width, rows, row_width)
 }
 
 fn decode_f32_block(

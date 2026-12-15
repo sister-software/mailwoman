@@ -147,9 +147,13 @@ export interface CloudTileBuildConfig {
 	 */
 	chmSmodKey?: string
 	/**
-	 * Concurrent streaming CHM quadkey workers (`1..32`).
+	 * Concurrent streaming CHM quadkey workers (`1..48`).
 	 */
 	chmJobs?: number
+	/**
+	 * Optional semicolon-separated `w,s,e,n` extra bounding boxes for `hrt canopy-plan`.
+	 */
+	chmExtraBboxes?: string
 	/**
 	 * Tile gzip compression level (`0..9`).
 	 */
@@ -337,6 +341,7 @@ export function renderCloudInitUserData(config: CloudTileBuildConfig): { raw: st
 		["CHM_SMOD_MIN_CLASS", config.chmSmodMinClass != null ? String(config.chmSmodMinClass) : ""],
 		["CHM_SMOD_KEY", config.chmSmodKey ?? ""],
 		["CHM_JOBS", config.chmJobs != null ? String(config.chmJobs) : ""],
+		["CHM_EXTRA_BBOXES", config.chmExtraBboxes ?? ""],
 		["GZIP_LEVEL", String(config.gzipLevel)],
 		["MAX_HOURS", String(config.maxHours)],
 		["BUCKET", config.bucket],

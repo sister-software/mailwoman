@@ -66,6 +66,7 @@ const { values } = parseArguments({
 		"chm-smod-min-class": { type: "string" },
 		"chm-smod-key": { type: "string" },
 		"chm-jobs": { type: "string" },
+		"chm-extra-bboxes": { type: "string" },
 		"osm-staging-prefix": { type: "string" },
 		"ssm-prefix": { type: "string" },
 		"subnet-id": { type: "string" },
@@ -161,6 +162,7 @@ function buildConfigFromFlags(): CloudTileBuildConfig {
 		chmSmodMinClass,
 		chmSmodKey: typeof values["chm-smod-key"] === "string" ? values["chm-smod-key"] : undefined,
 		chmJobs,
+		chmExtraBboxes: typeof values["chm-extra-bboxes"] === "string" ? values["chm-extra-bboxes"] : undefined,
 		maxHours,
 	}
 }
