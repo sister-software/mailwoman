@@ -105,7 +105,7 @@ export const PRODUCTION_CONFIG: EarthConfig = {
 		buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-buildings.json"),
 		districtsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-districts.json"),
 		natureTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-nature.json"),
-		treesTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-trees.json"),
+		treesTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-trees.json"),
 		landTextureTileJSONURL: new URL("https://tiles.mailwoman.post/land-texture.v1.json"),
 		buildings3dTileset: "planet-2026-12-buildings3d",
 	},
