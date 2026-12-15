@@ -127,12 +127,19 @@ export class StyleSpecificationComposer {
 
 		const hillshadeSource = spec.hillshadeSource === undefined ? createTerrainDEMSource() : spec.hillshadeSource
 
+		// Cap 3D terrain mesh DEM zoom at z11 so pitched regional views sample one DEM level.
+		// Hillshade keeps full z15 detail for close-up 2D slope shading.
+		const terrainMeshSource =
+			hillshadeSource && hillshadeSource.type === "raster-dem"
+				? { ...hillshadeSource, maxzoom: Math.min(hillshadeSource.maxzoom ?? 15, 11) }
+				: hillshadeSource
+
 		this.sources = {
 			...spec.sources,
-			...(hillshadeSource
+			...(hillshadeSource && terrainMeshSource
 				? {
 						[HillshadeTileSetID]: hillshadeSource,
-						[TerrainTileSetID]: hillshadeSource,
+						[TerrainTileSetID]: terrainMeshSource,
 					}
 				: {}),
 			// The default base layers include the ocean layers.

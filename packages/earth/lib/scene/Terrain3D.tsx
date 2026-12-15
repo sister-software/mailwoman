@@ -15,6 +15,20 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { terrainExaggerationForCamera } from "./terrain-exaggeration.ts"
 
+const EXAGGERATION_EPSILON = 0.002
+
+interface MapLibreTerrainInternals {
+	terrain?: {
+		exaggeration: number
+		options?: { exaggeration?: number }
+		coverage?: { exaggeration: number }
+		resetElevationCache?: () => void
+	} | null
+	painter?: {
+		markTerrainDepthDirty?: () => void
+	}
+}
+
 function isReliefVisible(map: MapLibreMap): boolean {
 	if (!map.getLayer(HillsLayerID)) return true
 
@@ -23,6 +37,34 @@ function isReliefVisible(map: MapLibreMap): boolean {
 	} catch {
 		return true
 	}
+}
+
+/**
+ * Updates MapLibre's active terrain exaggeration uniform and CPU coverage in-place.
+ *
+ * Avoids `map.setTerrain` calls during continuous zoom and pitch ramps to keep RTT buffers warm.
+ */
+function updateActiveTerrainExaggeration(map: MapLibreMap, exaggeration: number): boolean {
+	const internal: MapLibreTerrainInternals = map as MapLibreMap & MapLibreTerrainInternals
+	const active = internal.terrain
+
+	if (!active) return false
+
+	active.exaggeration = exaggeration
+
+	if (active.options) {
+		active.options.exaggeration = exaggeration
+	}
+
+	if (active.coverage) {
+		active.coverage.exaggeration = exaggeration
+	}
+
+	active.resetElevationCache?.()
+	internal.painter?.markTerrainDepthDirty?.()
+	map.triggerRepaint()
+
+	return true
 }
 
 /**
@@ -45,11 +87,15 @@ export const Terrain3D: React.FC = () => {
 
 			const nextExaggeration = terrainExaggerationForCamera(map.getZoom(), map.getPitch(), isReliefVisible(map))
 
-			if (nextExaggeration === appliedExaggeration) return
+			if (Math.abs(nextExaggeration - appliedExaggeration) < EXAGGERATION_EPSILON) return
 
 			try {
 				if (nextExaggeration <= 0) {
-					map.setTerrain(null)
+					if (appliedExaggeration > 0) {
+						map.setTerrain(null)
+					}
+				} else if (appliedExaggeration > 0 && updateActiveTerrainExaggeration(map, nextExaggeration)) {
+					// Updated active terrain uniforms in-place without RTT reallocation.
 				} else {
 					map.setTerrain({ source: TerrainTileSetID, exaggeration: nextExaggeration })
 				}
@@ -58,6 +104,15 @@ export const Terrain3D: React.FC = () => {
 			} catch {
 				// Retry on the next styledata/move event if style initialization is still in flight.
 			}
+		}
+
+		const applyNow = (): void => {
+			if (frame) {
+				cancelAnimationFrame(frame)
+				frame = 0
+			}
+
+			apply()
 		}
 
 		const schedule = (): void => {
@@ -70,18 +125,18 @@ export const Terrain3D: React.FC = () => {
 			schedule()
 		}
 
-		map.on("pitch", schedule)
-		map.on("zoom", schedule)
-		map.on("moveend", schedule)
+		map.on("pitch", applyNow)
+		map.on("zoom", applyNow)
+		map.on("moveend", applyNow)
 		map.on("styledata", schedule)
 		map.on("style.load", onStyleLoad)
 		schedule()
 
 		return () => {
 			cancelAnimationFrame(frame)
-			map.off("pitch", schedule)
-			map.off("zoom", schedule)
-			map.off("moveend", schedule)
+			map.off("pitch", applyNow)
+			map.off("zoom", applyNow)
+			map.off("moveend", applyNow)
 			map.off("styledata", schedule)
 			map.off("style.load", onStyleLoad)
 
