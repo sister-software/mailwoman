@@ -4,7 +4,7 @@
 //! Reusable anonymous HTTPS downloader with atomic local disk caching for public raster and index datasets.
 
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
@@ -120,4 +120,55 @@ pub fn fetch_optional_to_cache(url: &str, dest: &Path) -> io::Result<Option<Path
 		fs::create_dir_all(parent)?;
 	}
 	download_with_retries(url, dest, true)
+}
+
+/// Fetches inclusive byte range `[start, end_inclusive]` from `url` using an HTTP `Range` request, retrying transient
+/// network and `429`/`5xx` errors with bounded exponential backoff.
+pub fn fetch_range_bytes(url: &str, start: u64, end_inclusive: u64) -> io::Result<Vec<u8>> {
+	if end_inclusive < start {
+		return Ok(Vec::new());
+	}
+	let range_header = format!("bytes={start}-{end_inclusive}");
+	let expected = (end_inclusive - start + 1) as usize;
+	let mut last_err: Option<io::Error> = None;
+
+	for attempt in 0..MAX_FETCH_ATTEMPTS {
+		let response = match ureq::get(url).header("Range", &range_header).call() {
+			Ok(resp) => resp,
+			Err(err) => {
+				let retryable = is_retryable_ureq_error(&err);
+				last_err = Some(io::Error::other(format!(
+					"HTTP Range GET {url} ({range_header}) failed: {err}"
+				)));
+				if retryable && attempt + 1 < MAX_FETCH_ATTEMPTS {
+					thread::sleep(backoff_duration(attempt));
+					continue;
+				}
+				break;
+			}
+		};
+
+		let status = response.status().as_u16();
+		let mut buf = Vec::with_capacity(expected.min(64 << 20));
+		match response.into_body().into_reader().read_to_end(&mut buf) {
+			Ok(_) => {
+				if status == 200 {
+					let s = (start as usize).min(buf.len());
+					let e = ((end_inclusive as usize).saturating_add(1)).min(buf.len());
+					return Ok(buf[s..e].to_vec());
+				}
+				return Ok(buf);
+			}
+			Err(err) => {
+				last_err = Some(err);
+				if attempt + 1 < MAX_FETCH_ATTEMPTS {
+					thread::sleep(backoff_duration(attempt));
+					continue;
+				}
+				break;
+			}
+		}
+	}
+
+	Err(last_err.unwrap_or_else(|| io::Error::other(format!("HTTP Range GET {url} ({range_header}) failed"))))
 }

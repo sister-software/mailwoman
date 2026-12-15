@@ -7,7 +7,7 @@
 //! Uses a closed-form inverse Mollweide projection (`R = 6_371_007.181 m`) and decodes all tiles in parallel with
 //! `rayon`, requiring no external GDAL, PROJ, or TIFF crate dependency.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -526,19 +526,25 @@ pub fn load_ghs_smod_maps(path: &Path, domain_res: Resolution, local_res: Resolu
 }
 
 /// Reads a `GHS_SMOD` 1 km GeoTIFF and returns every Bing `z9` quadkey containing at least one pixel with
-/// `class >= min_smod_class` (`12` = low-density rural and up; `11` = very low-density rural and up).
-pub fn read_smod_populated_quadkeys(path: &Path, min_smod_class: i16) -> io::Result<BTreeSet<String>> {
+/// `class >= min_smod_class`, paired with an `8x8` `u64` bitmask of the `z12` sub-tiles (`bit = sub_y * 8 + sub_x`)
+/// touched by those pixels (padded by `pad_deg` degrees so urban perimeter parks are not clipped at `z12` borders).
+pub fn read_smod_populated_quadkey_masks(
+	path: &Path,
+	min_smod_class: i16,
+	pad_deg: f64,
+) -> io::Result<BTreeMap<String, u64>> {
 	let buf = fs::read(path)?;
 	let (le, meta) = parse_tiff_meta(&buf)?;
 	let tiles_across = meta.width.div_ceil(meta.tile_width);
 	let num_tiles = meta.tile_offsets.len().min(meta.tile_byte_counts.len());
+	let pad = pad_deg.max(0.0);
 
-	let per_tile: io::Result<Vec<BTreeSet<(u32, u32)>>> = (0..num_tiles)
+	let per_tile: io::Result<Vec<HashMap<(u32, u32), u64>>> = (0..num_tiles)
 		.into_par_iter()
 		.map(|tile_idx| {
 			let off = meta.tile_offsets[tile_idx] as usize;
 			let len = meta.tile_byte_counts[tile_idx] as usize;
-			let mut local = BTreeSet::new();
+			let mut local: HashMap<(u32, u32), u64> = HashMap::new();
 			if len == 0 {
 				return Ok(local);
 			}
@@ -560,7 +566,15 @@ pub fn read_smod_populated_quadkeys(path: &Path, min_smod_class: i16) -> io::Res
 			let valid_w = meta.tile_width.min(meta.width.saturating_sub(x0));
 			let valid_h = meta.tile_height.min(meta.height.saturating_sub(y0));
 			let bps = usize::from(meta.bits_per_sample / 8);
-			let n = f64::from(1u32 << 9);
+			let n12 = f64::from(1u32 << 12);
+			let max_t12 = (1i64 << 12) - 1;
+			let lat_to_t12 = |lat: f64| -> u32 {
+				let rad = lat.clamp(-85.051_128_779_806_59, 85.051_128_779_806_59).to_radians();
+				(((1.0 - (rad.tan() + 1.0 / rad.cos()).ln() / std::f64::consts::PI) * 0.5 * n12).floor() as i64)
+					.clamp(0, max_t12) as u32
+			};
+			let lon_to_t12 =
+				|lon: f64| -> u32 { (((lon + 180.0) / 360.0 * n12).floor() as i64).clamp(0, max_t12) as u32 };
 
 			for py in 0..valid_h {
 				let row_off = py * meta.tile_width * bps;
@@ -590,25 +604,43 @@ pub fn read_smod_populated_quadkeys(path: &Path, min_smod_class: i16) -> io::Res
 					if !(-85.051_128_779_806_59..=85.051_128_779_806_59).contains(&lat) {
 						continue;
 					}
-					let qx = (((lon + 180.0) / 360.0 * n).floor() as i64).clamp(0, 511) as u32;
-					let rad = lat.to_radians();
-					let qy = (((1.0 - (rad.tan() + 1.0 / rad.cos()).ln() / std::f64::consts::PI) * 0.5 * n).floor()
-						as i64)
-						.clamp(0, 511) as u32;
-					local.insert((qx, qy));
+					let t12_x0 = lon_to_t12((lon - pad).max(-180.0));
+					let t12_x1 = lon_to_t12((lon + pad).min(179.999_999));
+					let t12_y0 = lat_to_t12(lat + pad);
+					let t12_y1 = lat_to_t12(lat - pad);
+					for t12_y in t12_y0..=t12_y1 {
+						let qy = t12_y >> 3;
+						let sub_y = t12_y & 7;
+						for t12_x in t12_x0..=t12_x1 {
+							let qx = t12_x >> 3;
+							let sub_x = t12_x & 7;
+							let bit = 1u64 << (sub_y * 8 + sub_x);
+							*local.entry((qx, qy)).or_insert(0) |= bit;
+						}
+					}
 				}
 			}
 			Ok(local)
 		})
 		.collect();
 
-	let mut quadkeys = BTreeSet::new();
-	for set in per_tile? {
-		for (qx, qy) in set {
-			quadkeys.insert(hrt_sources::canopy::tile_to_quadkey(qx, qy, 9));
+	let mut masks: BTreeMap<String, u64> = BTreeMap::new();
+	for map in per_tile? {
+		for ((qx, qy), mask) in map {
+			let qk = hrt_sources::canopy::tile_to_quadkey(qx, qy, 9);
+			*masks.entry(qk).or_insert(0) |= mask;
 		}
 	}
-	Ok(quadkeys)
+	Ok(masks)
+}
+
+/// Reads a `GHS_SMOD` 1 km GeoTIFF and returns every Bing `z9` quadkey containing at least one pixel with
+/// `class >= min_smod_class` (`12` = low-density rural and up; `11` = very low-density rural and up).
+#[allow(dead_code)]
+pub fn read_smod_populated_quadkeys(path: &Path, min_smod_class: i16) -> io::Result<BTreeSet<String>> {
+	Ok(read_smod_populated_quadkey_masks(path, min_smod_class, 0.0)?
+		.into_keys()
+		.collect())
 }
 
 #[cfg(test)]

@@ -579,7 +579,7 @@ fn main() -> ExitCode {
 						return ExitCode::FAILURE;
 					}
 					let cache = cache_dir.unwrap_or_else(|| output_dir.join("chm-cache"));
-					let (quadkeys, clip_bounds) = if let Some(region_bounds) = parse_bounds(&args[2]) {
+					let (plan_entries, clip_bounds) = if let Some(region_bounds) = parse_bounds(&args[2]) {
 						let index_path = match hrt_sources::http_cache::fetch_to_cache(
 							&format!("{}/tiles.geojson", hrt_sources::canopy::META_CHM_S3_BASE_URL),
 							&cache.join("tiles.geojson"),
@@ -597,10 +597,15 @@ fn main() -> ExitCode {
 								return ExitCode::FAILURE;
 							}
 						};
-						let matched: Vec<String> = hrt_sources::canopy::bing_z9_quadkeys_for_bounds(region_bounds)
-							.into_iter()
-							.filter(|qk| available.contains(qk))
-							.collect();
+						let matched: Vec<hrt_sources::canopy::QuadkeyPlanEntry> =
+							hrt_sources::canopy::bing_z9_quadkeys_for_bounds(region_bounds)
+								.into_iter()
+								.filter(|qk| available.contains(qk))
+								.map(|quadkey| hrt_sources::canopy::QuadkeyPlanEntry {
+									quadkey,
+									z12_mask: u64::MAX,
+								})
+								.collect();
 						(matched, Some(region_bounds))
 					} else {
 						let qk_path = PathBuf::from(&args[2]);
@@ -611,12 +616,17 @@ fn main() -> ExitCode {
 								return ExitCode::FAILURE;
 							}
 						};
-						let list: Vec<String> = text
-							.lines()
-							.map(str::trim)
-							.filter(|line| !line.is_empty() && !line.starts_with('#'))
-							.map(str::to_owned)
-							.collect();
+						let mut list = Vec::new();
+						for line in text.lines() {
+							match hrt_sources::canopy::parse_quadkey_plan_line(line) {
+								Ok(Some(entry)) => list.push(entry),
+								Ok(None) => {}
+								Err(error) => {
+									eprintln!("invalid quadkey plan line in {}: {error}", qk_path.display());
+									return ExitCode::FAILURE;
+								}
+							}
+						}
 						(list, bounds)
 					};
 
@@ -628,7 +638,7 @@ fn main() -> ExitCode {
 						delete_tifs,
 					};
 					let summary =
-						match hrt_sources::canopy::stream_extract_chm_quadkeys(&quadkeys, &output_dir, &cache, &opts) {
+						match hrt_sources::canopy::stream_extract_chm_plan(&plan_entries, &output_dir, &cache, &opts) {
 							Ok(summary) => summary,
 							Err(error) => {
 								eprintln!("canopy-region failed: {error}");
