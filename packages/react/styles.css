@@ -883,6 +883,12 @@
 		inset: 0;
 	}
 
+	/* Screenshot mode's clean-chrome switch hides the search panel and footer while keeping the map controls reachable. */
+	.mw-geocoder-demo--clean-chrome .mw-map-panel,
+	.mw-geocoder-demo--clean-chrome .mw-map-footer {
+		display: none;
+	}
+
 	/* #endregion */
 
 	/* #region Demo control field (version / compare-version selects) */

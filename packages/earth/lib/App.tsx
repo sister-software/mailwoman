@@ -57,6 +57,7 @@ import { GazettePage } from "./explorers/Gazette/GazettePage.tsx"
 import { LiveModelVisualizer } from "./explorers/LiveModelVisualizer.tsx"
 import { EarthFooter } from "./panels/EarthFooter.tsx"
 import { useGeocoderPanels } from "./panels/GeocoderPanels.tsx"
+import { ScreenshotMode } from "./panels/screenshot/ScreenshotMode.tsx"
 
 import geocoderStyles from "./panels/geocoder.module.css"
 import panelStyles from "./panels/panels.module.css"
@@ -296,6 +297,9 @@ function replaceQueryInURL(query: string): void {
  */
 const IDENTITY_PANELS: GeocoderPanels = {
 	footer: <EarthFooter />,
+	screenshot: ({ map, cleanChrome, onCleanChromeChange, onClose }) => (
+		<ScreenshotMode map={map} cleanChrome={cleanChrome} onCleanChromeChange={onCleanChromeChange} onClose={onClose} />
+	),
 }
 
 function FakeGeocoder({ query }: { query: string | null }) {

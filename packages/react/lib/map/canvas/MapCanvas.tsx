@@ -144,7 +144,7 @@ export function MapCanvas({
 
 	return (
 		<div className={wrapperClassName} style={style}>
-			{starfieldOptions ? <canvas ref={setSkyCanvas} style={SKY} aria-hidden="true" /> : null}
+			{starfieldOptions ? <canvas ref={setSkyCanvas} data-mw-sky-canvas="" style={SKY} aria-hidden="true" /> : null}
 			<Map
 				{...mapProps}
 				keyboard={false}

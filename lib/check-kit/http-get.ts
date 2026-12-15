@@ -141,7 +141,7 @@ function isLoopbackAddress(address: string): boolean {
 /**
  * Resolves a host name to every address it has, injected by a test.
  */
-type ResolveHost = (hostname: string) => Promise<LookupAddress[]>
+export type ResolveHost = (hostname: string) => Promise<LookupAddress[]>
 
 /**
  * One resolved address, in the form both the resolver and Axios's `lookup` callback use.
@@ -246,7 +246,11 @@ function isTextType(contentType: string | null): boolean {
  *
  * @returns The addresses the connection may use.
  */
-async function admittedAddresses(url: URL, resolve: ResolveHost, loopbackOnly: boolean): Promise<LookupAddress[]> {
+export async function admittedAddresses(
+	url: URL,
+	resolve: ResolveHost = resolveHost,
+	loopbackOnly = false
+): Promise<LookupAddress[]> {
 	if (url.protocol !== "http:" && url.protocol !== "https:") {
 		throw new Error(`The GET client fetches http and https URLs only; ${url.href} uses ${url.protocol.slice(0, -1)}.`)
 	}

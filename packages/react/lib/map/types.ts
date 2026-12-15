@@ -63,6 +63,25 @@ export interface AmbientContext {
 }
 
 /**
+ * Context passed to {@link GeocoderPanels.screenshot} while screenshot composition mode is open.
+ */
+export interface ScreenshotContext {
+	map: MapInstance | null
+	/**
+	 * Whether search chrome and the footer strip are hidden while framing the shot.
+	 */
+	cleanChrome: boolean
+	/**
+	 * Toggle clean chrome on or off while screenshot mode stays open.
+	 */
+	onCleanChromeChange: (clean: boolean) => void
+	/**
+	 * Exit screenshot mode and restore normal map interaction.
+	 */
+	onClose: () => void
+}
+
+/**
  * A host-supplied overlay: one map `<Source>` plus one or more `<Layer>`s laid over the basemap.
  */
 export interface OverlaySpec {
@@ -338,4 +357,9 @@ export interface GeocoderPanels {
 	 * such as a dwell-triggered viewport highlights panel.
 	 */
 	ambient?: (context: AmbientContext) => ReactNode
+	/**
+	 * An optional screenshot composition surface rendered in the bottom map-card slot
+	 * when the visitor activates screenshot mode from the map control stack.
+	 */
+	screenshot?: (context: ScreenshotContext) => ReactNode
 }
