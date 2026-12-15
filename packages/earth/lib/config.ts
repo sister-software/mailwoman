@@ -101,7 +101,7 @@ export const PRODUCTION_CONFIG: EarthConfig = {
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
 	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-geography.json"),
 	splitTilesets: {
-		streetsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-streets.json"),
+		streetsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-streets.json"),
 		buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-buildings.json"),
 		districtsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-districts.json"),
 		natureTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-nature.json"),
