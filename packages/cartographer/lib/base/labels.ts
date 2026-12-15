@@ -337,6 +337,29 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 		},
 	},
 	{
+		id: "water_label_coastal",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "water",
+		minzoom: 11,
+		filter: ["in", ["get", "kind"], ["literal", ["bay", "strait", "fjord"]]],
+		layout: {
+			"symbol-sort-key": ["+", 100, ["coalesce", ["get", "min_zoom"], 12]],
+			"text-font": [MAP_FONT_ITALIC],
+			"text-field": MULTILINE_NAME,
+			"text-size": ["interpolate", ["linear"], ["zoom"], 11, 10.5, 13, 12, 16, 13.5],
+			"text-letter-spacing": 0.08,
+			"text-max-width": 8,
+			"text-transform": "none",
+		},
+		paint: {
+			"text-color": "#1d5b92",
+			"text-halo-color": "rgba(255, 255, 255, 0.88)",
+			"text-halo-width": 1.6,
+			"text-halo-blur": 0.3,
+		},
+	},
+	{
 		id: "water_waterway_label",
 		type: "symbol",
 		source: MailwomanBaseTileSetID,
@@ -362,7 +385,7 @@ export const OverlayLabelLayers: LayerSpecification[] = [
 		type: "symbol",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "water",
-		filter: ["in", ["get", "kind"], ["literal", ["sea", "ocean", "bay", "strait", "fjord"]]],
+		filter: ["in", ["get", "kind"], ["literal", ["sea", "ocean"]]],
 		layout: {
 			"text-font": [MAP_FONT_ITALIC],
 			"text-field": MULTILINE_NAME,

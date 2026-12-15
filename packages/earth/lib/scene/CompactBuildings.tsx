@@ -139,8 +139,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 				if (
 					"source-layer" in styleLayer &&
 					styleLayer["source-layer"] === "buildings" &&
-					styleLayer.type !== "symbol" &&
-					styleLayer.type !== "fill" &&
+					styleLayer.type === "fill-extrusion" &&
 					!handedOff.some(([id]) => id === styleLayer.id)
 				) {
 					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
@@ -187,15 +186,13 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			if (!style?.layers?.length) return
 
-			// Hide extruded 3D footprints and outlines where compact buildings draw, while keeping
-			// the flat 2D `buildings` fill layer active underneath so small footprints remain
-			// visible during coarse tiers and flat top-down views without popping in at z13.8.
+			// Hide stock extruded 3D layers where compact buildings draw, while keeping flat 2D footprints
+			// and outlines active underneath so neighborhoods stay populated while 3D tiles load.
 			for (const styleLayer of style.layers) {
 				if (
 					"source-layer" in styleLayer &&
 					styleLayer["source-layer"] === "buildings" &&
-					styleLayer.type !== "symbol" &&
-					styleLayer.type !== "fill"
+					styleLayer.type === "fill-extrusion"
 				) {
 					const range: [number, number] = [styleLayer.minzoom ?? 0, styleLayer.maxzoom ?? MAX_STYLE_ZOOM]
 					map.setLayerZoomRange(styleLayer.id, range[0], Math.min(range[1], COMPACT_BUILDINGS_MIN_ZOOM))

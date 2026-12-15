@@ -114,6 +114,8 @@ interface TileArchetypeBatch {
 	bytes: number
 }
 
+const TILE_FADE_IN_MS = 250
+
 interface ResidentTreeTile {
 	key: number
 	x: number
@@ -123,6 +125,7 @@ interface ResidentTreeTile {
 	bytes: number
 	unitMeters: number
 	lastDrawn: number
+	uploadedAtMs: number
 }
 
 function z15TileOverlaps(rx: number, ry: number, tz: number, tx: number, ty: number): boolean {
@@ -492,6 +495,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		// to settle before staging so procedural scatter never flashes and pops over CHM clearings.
 		if (sourceID && this.#sourceHasChmCoverage && !map.isSourceLoaded(sourceID)) return
 
+		// Wait for the buildings footprint source to finish loading so newly staged trees
+		// never materialize inside buildings before their footprint mask arrives.
+		const buildingsSource = map.getSource(MailwomanBuildingsTileSetID)
+			? MailwomanBuildingsTileSetID
+			: map.getSource(MailwomanBaseTileSetID)
+				? MailwomanBaseTileSetID
+				: null
+
+		if (buildingsSource && !map.isSourceLoaded(buildingsSource)) return
+
 		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
 		const missing = new Map<number, [number, number]>()
@@ -541,13 +554,15 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 				continue
 			}
 
+			const preserveUploadTime = previous?.uploadedAtMs
+
 			if (previous) {
 				this.#releaseTile(gl, previous)
 				this.#tiles.delete(key)
 			}
 
 			this.#emptyAtRev.delete(key)
-			this.#uploadTile(gl, key, x, y, bucket.archetypes)
+			this.#uploadTile(gl, key, x, y, bucket.archetypes, preserveUploadTime)
 			uploaded = true
 		}
 
@@ -557,7 +572,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 	}
 
-	#uploadTile(gl: WebGL2RenderingContext, key: number, x: number, y: number, archetypes: StagedTree[][]): void {
+	#uploadTile(
+		gl: WebGL2RenderingContext,
+		key: number,
+		x: number,
+		y: number,
+		archetypes: StagedTree[][],
+		uploadedAtMs = performance.now()
+	): void {
 		const batches: TileArchetypeBatch[] = []
 		let treeCount = 0
 		let bytes = 0
@@ -618,6 +640,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			bytes,
 			unitMeters: tileUnitMeters(TREE_TILE_ZOOM, y, TREE_TILE_EXTENT),
 			lastDrawn: this.#frame,
+			uploadedAtMs,
 		})
 
 		this.stats.tilesResident = this.#tiles.size
@@ -764,6 +787,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		let treesDrawn = 0
 		let trianglesDrawn = 0
+		let anyTileFading = false
+		const nowMs = performance.now()
 
 		// Pass 1 renders feathered ground contact shadows with smooth alpha blending and depth write off.
 		// Pass 2 renders opaque depth-writing trunks and smooth canopies with IGN screen-door crossfades.
@@ -780,6 +805,15 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			gl.uniform1i(uniform("u_shadow_pass"), shadowPass)
 
 			for (const { tile, x, y, wrap, data } of drawableTiles) {
+				const tileFade = Math.min(1, Math.max(0, (nowMs - tile.uploadedAtMs) / TILE_FADE_IN_MS))
+
+				if (tileFade < 1) {
+					anyTileFading = true
+				}
+
+				const lowOpacity = state.lowWeight * tileFade
+				const highOpacity = state.highWeight * tileFade
+
 				this.#mainMatrix.set(data.mainMatrix)
 				this.#fallbackMatrix.set(data.fallbackMatrix)
 				gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
@@ -799,8 +833,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 					const mesh = this.#meshes[batch.archetype]!
 					gl.uniform1f(uniform("u_total_instances"), batch.count)
 
-					if (state.lowWeight > MIN_DRAW_OPACITY) {
-						gl.uniform1f(uniform("u_detail_opacity"), state.lowWeight)
+					if (lowOpacity > MIN_DRAW_OPACITY) {
+						gl.uniform1f(uniform("u_detail_opacity"), lowOpacity)
 						gl.uniform1i(uniform("u_detail_invert"), 0)
 						gl.bindVertexArray(batch.lowVAO)
 
@@ -819,8 +853,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 						}
 					}
 
-					if (state.highWeight > MIN_DRAW_OPACITY) {
-						gl.uniform1f(uniform("u_detail_opacity"), state.highWeight)
+					if (highOpacity > MIN_DRAW_OPACITY) {
+						gl.uniform1f(uniform("u_detail_opacity"), highOpacity)
 						gl.uniform1i(uniform("u_detail_invert"), 1)
 						gl.bindVertexArray(batch.highVAO)
 
@@ -850,5 +884,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		this.stats.treesDrawn = treesDrawn
 		this.stats.trianglesDrawn = trianglesDrawn
 		this.#evict(gl)
+
+		if (anyTileFading) {
+			this.#map.triggerRepaint()
+		}
 	}
 }

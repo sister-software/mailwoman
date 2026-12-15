@@ -191,3 +191,68 @@ export function queryTilePolygonGrid(grid: TilePolygonGrid, lon: number, lat: nu
 
 	return false
 }
+
+/**
+ * Returns the distance in meters from `(lon, lat)` to the nearest polygon interior
+ * or boundary edge inside `grid` up to `maxSearchMeters`, `0` when inside a polygon,
+ * or `Infinity` when none lie within range.
+ */
+export function nearestPolygonEdgeDistanceMeters(
+	grid: TilePolygonGrid,
+	lon: number,
+	lat: number,
+	maxSearchMeters: number
+): number {
+	if (!grid.count || maxSearchMeters <= 0) return Infinity
+
+	const gx = Math.max(0, Math.min(TILE_GRID_SIZE - 1, Math.floor((lon - grid.west) * grid.invWidth)))
+	const gy = Math.max(0, Math.min(TILE_GRID_SIZE - 1, Math.floor((lat - grid.south) * grid.invHeight)))
+	const bucket = grid.cells[gy * TILE_GRID_SIZE + gx]!
+
+	if (!bucket.length) return Infinity
+
+	const padLon = maxSearchMeters / grid.metersPerDegLon
+	const padLat = maxSearchMeters / grid.metersPerDegLat
+	let bestSq = maxSearchMeters * maxSearchMeters
+	let found = false
+
+	for (const poly of bucket) {
+		if (
+			lon < poly.bounds.minLon - padLon ||
+			lon > poly.bounds.maxLon + padLon ||
+			lat < poly.bounds.minLat - padLat ||
+			lat > poly.bounds.maxLat + padLat
+		) {
+			continue
+		}
+
+		if (pointInPolygon(lon, lat, poly.rings)) return 0
+
+		for (const ring of poly.rings) {
+			const len = ring.length
+
+			if (len < 2) continue
+
+			for (let i = 0, j = len - 1; i < len; j = i++) {
+				const a = ring[j]!
+				const b = ring[i]!
+
+				const distSq = planarSegmentDistanceSquared(
+					0,
+					0,
+					(a[0]! - lon) * grid.metersPerDegLon,
+					(a[1]! - lat) * grid.metersPerDegLat,
+					(b[0]! - lon) * grid.metersPerDegLon,
+					(b[1]! - lat) * grid.metersPerDegLat
+				)
+
+				if (distSq < bestSq) {
+					bestSq = distSq
+					found = true
+				}
+			}
+		}
+	}
+
+	return found ? Math.sqrt(bestSq) : Infinity
+}

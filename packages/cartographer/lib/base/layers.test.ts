@@ -28,8 +28,22 @@ describe("BaseLayers ocean order", () => {
 			expect(landuse).toContain(BaseLayers.indexOf(layer))
 		}
 
-		expect(indexOf("boundaries_band")).toBeLessThan(oceanFill)
-		expect(BaseLayers.findIndex((layer) => layer.id === "boundaries")).toBeLessThan(oceanFill)
+		for (const boundaryID of [
+			"boundaries_region_band",
+			"boundaries_region",
+			"boundaries_county",
+			"boundaries_locality",
+			"boundaries_protected_band",
+			"boundaries_protected",
+			"boundaries_military",
+		]) {
+			const idx = BaseLayers.findIndex((layer) => layer.id === boundaryID)
+			expect(idx).toBeGreaterThan(-1)
+			expect(idx).toBeLessThan(oceanFill)
+		}
+
+		const municipalLayer = BaseLayers.find((layer) => layer.id === "boundaries_locality")
+		expect(municipalLayer?.layout?.visibility).toBe("none")
 
 		expect(BaseLayers.findIndex((layer) => layer.id === "land_texture")).toBeGreaterThan(
 			BaseLayers.findIndex((layer) => layer.id === "earth")

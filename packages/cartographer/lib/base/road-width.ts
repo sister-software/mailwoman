@@ -255,6 +255,14 @@ function roadBodyWidthForMeters(
 	for (const zoom of [...zooms].toSorted((a, b) => a - b)) {
 		const protomaps = Number(evaluateCurve(protomapsCurve, zoom).toFixed(3))
 		const regional = Number(regionalWidthFloor(roadClass, zoom).toFixed(3))
+
+		// Preserve explicit zero-width intro stops so minor streets and links do not pop in at tile boundaries.
+		if (protomaps === 0 && regional === 0) {
+			output.push(zoom, 0)
+
+			continue
+		}
+
 		const effectiveMeters = overviewMeters != null && zoom <= WIDTH_BUCKET_MIN_ZOOM ? overviewMeters : meters
 		const groundPx = Number((effectiveMeters * pixelsPerMeter(zoom)).toFixed(3))
 		output.push(zoom, Math.max(protomaps, regional, groundPx))

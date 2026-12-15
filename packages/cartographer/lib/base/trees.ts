@@ -106,7 +106,7 @@ export const TreePointsAnchorLayer: LayerSpecification = {
 	type: "circle",
 	source: MailwomanTreesTileSetID,
 	"source-layer": "trees",
-	minzoom: 13.5,
+	minzoom: 14.5,
 	filter: ["in", ["get", "kind"], ["literal", ["tree", "chm_coverage"]]],
 	paint: {
 		"circle-radius": 1,
@@ -142,7 +142,7 @@ export const TreeLayers: LayerSpecification[] = [
 		type: "fill-extrusion",
 		source: MailwomanTreesTileSetID,
 		"source-layer": "trees",
-		minzoom: 13.5,
+		minzoom: 15,
 		filter: ["==", ["get", "kind"], "crown"],
 		paint: {
 			"fill-extrusion-color": [

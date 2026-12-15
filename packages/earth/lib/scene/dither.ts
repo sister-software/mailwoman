@@ -27,18 +27,23 @@ export const FULL_OPACITY_THRESHOLD = 0.999
 /**
  * Lowest map zoom at which emergent 3D trees begin dissolving in over the 2D landcover canopy.
  */
-export const TREE_MIN_ZOOM = 13.5
+export const TREE_MIN_ZOOM = 15
 
 /**
- * Midpoint zoom where canopy density switches from the overview ramp (42%..72%)
- * to the street ramp (72%..100%).
+ * Zoom at which instanced trees finish fading to full screen-door opacity.
  */
-const DENSITY_MID_ZOOM = 14.8
+const TREE_FADE_END_ZOOM = 15.8
+
+/**
+ * Midpoint zoom where canopy density transitions from sparse emergence (18%..65%)
+ * to the street ramp (65%..100%).
+ */
+const DENSITY_MID_ZOOM = 15.6
 
 /**
  * Zoom at which instanced trees reach 100% density.
  */
-const DENSITY_FULL_ZOOM = 15.6
+const DENSITY_FULL_ZOOM = 16.2
 
 /**
  * GLSL ES 3.00 snippet defining Interleaved Gradient Noise screen-door discard
@@ -105,24 +110,24 @@ interface TreeRenderState {
 /**
  * Computes zoom-driven density, fade-in opacity, and complementary low/high detail weights.
  *
- * - Below z13.5: hidden (ESA WorldCover landcover polygons render canopy cover).
- * - z13.5..14.8: canopy density ramps from 42% to 72% with zoom-compensated crown width.
- * - z14.8..15.6: density ramps smoothly to 100% as understory trees materialize by rank.
- * - z15.6..16.4: low-detail crowns (~16 tris) cross-fade into high-detail crowns (~55 tris).
+ * - Below z15: hidden (ESA WorldCover landcover polygons render canopy cover).
+ * - z15..15.8: global screen-door opacity fades smoothly from 0 to 1 while density rises from 18%.
+ * - z15.6..16.2: density ramps smoothly to 100% as understory trees materialize by rank.
+ * - z16..16.8: low-detail crowns (~16 tris) cross-fade into high-detail crowns (~55 tris).
  */
 export function treeRenderState(zoom: number): TreeRenderState {
 	if (zoom < TREE_MIN_ZOOM) {
 		return { visible: false, density: 0, globalOpacity: 0, lowWeight: 0, highWeight: 0 }
 	}
 
-	const globalOpacity = zoomFadeOpacity(zoom, TREE_MIN_ZOOM, 14.3)
+	const globalOpacity = zoomFadeOpacity(zoom, TREE_MIN_ZOOM, TREE_FADE_END_ZOOM)
 
 	const density =
 		zoom <= DENSITY_MID_ZOOM
-			? 0.42 + 0.3 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
-			: 0.72 + 0.28 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, DENSITY_FULL_ZOOM)
+			? 0.18 + 0.47 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
+			: 0.65 + 0.35 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, DENSITY_FULL_ZOOM)
 
-	const detail = computeDetailCrossfade(zoom, 15.6, 16.4)
+	const detail = computeDetailCrossfade(zoom, 16, 16.8)
 
 	return {
 		visible: true,

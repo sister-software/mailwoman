@@ -90,6 +90,15 @@ fn special_boundary_from_tags(tags: &hrt_osm::Tags) -> Option<SpecialBoundaryRec
 			min_zoom: 9,
 			sort_rank: 282,
 		}),
+		_ if tags.get("landuse") == Some("military")
+			|| matches!(tags.get("military"), Some("base" | "naval_base" | "airfield" | "training_area")) =>
+		{
+			Some(SpecialBoundaryRecord {
+				kind: "military",
+				min_zoom: 9,
+				sort_rank: 281,
+			})
+		}
 		_ => None,
 	}
 }

@@ -14,16 +14,16 @@ describe("dither helpers", () => {
 		expect(zoomFadeOpacity(16, 13, 14)).toBe(1)
 	})
 
-	test("treeRenderState produces exact complementary detail weights across z15.6..16.4", () => {
-		const overview = treeRenderState(15)
-		expect(overview.lowWeight).toBe(1)
-		expect(overview.highWeight).toBe(0)
+	test("treeRenderState produces exact complementary detail weights across z16..16.8", () => {
+		const fadedIn = treeRenderState(15.9)
+		expect(fadedIn.lowWeight).toBe(1)
+		expect(fadedIn.highWeight).toBe(0)
 
-		const street = treeRenderState(16.8)
+		const street = treeRenderState(17)
 		expect(street.lowWeight).toBe(0)
 		expect(street.highWeight).toBe(1)
 
-		for (const zoom of [15.6, 15.8, 16, 16.2, 16.4]) {
+		for (const zoom of [16, 16.2, 16.4, 16.6, 16.8]) {
 			const state = treeRenderState(zoom)
 			expect(state.lowWeight + state.highWeight).toBeCloseTo(1, 10)
 			expect(state.lowWeight).toBeGreaterThanOrEqual(0)

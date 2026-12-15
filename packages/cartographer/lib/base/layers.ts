@@ -151,6 +151,13 @@ function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
 	return layer
 }
 
+const subplaceIndex = OverlayLabelLayers.findIndex((layer) => layer.id === "places_subplace")
+
+const overlayLabelsWithDistricts: LayerSpecification[] =
+	subplaceIndex !== -1
+		? [...OverlayLabelLayers.slice(0, subplaceIndex), DistrictLabelLayer, ...OverlayLabelLayers.slice(subplaceIndex)]
+		: [...OverlayLabelLayers, DistrictLabelLayer]
+
 const rawBaseLayers: LayerSpecification[] = [
 	BackgroundLayer,
 	...LandUnderlayLayers,
@@ -184,8 +191,7 @@ const rawBaseLayers: LayerSpecification[] = [
 	...TreeLayers,
 	FerryDashesLayer,
 	...OceanIsobathLabelLayers,
-	DistrictLabelLayer,
-	...OverlayLabelLayers,
+	...overlayLabelsWithDistricts,
 ]
 
 /**

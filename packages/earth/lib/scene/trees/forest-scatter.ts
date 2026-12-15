@@ -16,6 +16,7 @@ import { metersPerDegreeAt } from "@mailwoman/spatial/distance"
 import {
 	buildTilePolygonGrid,
 	type IndexedPolygon,
+	nearestPolygonEdgeDistanceMeters,
 	queryTilePolygonGrid,
 	type TilePolygonGrid,
 } from "./polygon-mask.ts"
@@ -45,6 +46,21 @@ const OSM_TREE_CLEARANCE_METERS = 5
  * Clearance in meters kept between procedural forest trunks and building footprints.
  */
 const FOREST_BUILDING_CLEARANCE_METERS = 2.2
+
+/**
+ * Maximum search radius in meters around a scattered tree when clamping its crown against building walls.
+ */
+const FOREST_BUILDING_CANOPY_SEARCH_METERS = 15
+
+/**
+ * Extra gap in meters kept between the outer canopy edge of a scattered tree and a building wall.
+ */
+const FOREST_CANOPY_WALL_BUFFER_METERS = 0.8
+
+/**
+ * Smallest crown diameter in meters retained when a building wall trims a candidate forest tree.
+ */
+const MIN_CLIPPED_FOREST_CROWN_METERS = 4.5
 
 /**
  * Clearance in meters kept between procedural forest trunks and road/path/rail edges.
@@ -167,7 +183,7 @@ export function scatterForestTreesForTile(params: {
 	if (!forestGrid.count) return []
 
 	const waterGrid = buildTilePolygonGrid(waterPolygons, bounds, FOREST_WATER_CLEARANCE_METERS)
-	const buildingGrid = buildTilePolygonGrid(buildingPolygons, bounds, FOREST_BUILDING_CLEARANCE_METERS)
+	const buildingGrid = buildTilePolygonGrid(buildingPolygons, bounds, FOREST_BUILDING_CANOPY_SEARCH_METERS)
 	const pavedGrid = buildTilePolygonGrid(pavedPolygons, bounds, FOREST_PAVED_CLEARANCE_METERS)
 	const chmCoverageGrid = buildTilePolygonGrid(chmCoveragePolygons, bounds)
 	const tileRoadMask = filterRoadMaskForBounds(roadMask, bounds, FOREST_ROAD_CLEARANCE_METERS)
@@ -251,7 +267,32 @@ function sampleScatteredCells(input: {
 
 		if (queryTilePolygonGrid(input.waterGrid, lon, lat, FOREST_WATER_CLEARANCE_METERS)) continue
 
-		if (queryTilePolygonGrid(input.buildingGrid, lon, lat, FOREST_BUILDING_CLEARANCE_METERS)) continue
+		const uSize = ((h >>> 16) & 0xff) / 255
+		const uCrown = ((h >>> 24) & 0xff) / 255
+		// Crowns span 19–28 m on a 17 m grid so groves coalesce into a continuous canopy.
+		let height = 14 + uSize * 12
+		let crown = 19 + uCrown * 9
+
+		const wallDist = nearestPolygonEdgeDistanceMeters(
+			input.buildingGrid,
+			lon,
+			lat,
+			crown * 0.5 + FOREST_CANOPY_WALL_BUFFER_METERS
+		)
+
+		if (wallDist <= FOREST_BUILDING_CLEARANCE_METERS) continue
+
+		if (Number.isFinite(wallDist)) {
+			const maxCrown = (wallDist - FOREST_CANOPY_WALL_BUFFER_METERS) * 2
+
+			if (maxCrown < MIN_CLIPPED_FOREST_CROWN_METERS) continue
+
+			if (maxCrown < crown) {
+				const scale = maxCrown / crown
+				crown = maxCrown
+				height = Math.max(5.5, height * (0.45 + 0.55 * scale))
+			}
+		}
 
 		if (queryTilePolygonGrid(input.pavedGrid, lon, lat, FOREST_PAVED_CLEARANCE_METERS)) continue
 
@@ -269,12 +310,6 @@ function sampleScatteredCells(input: {
 		) {
 			continue
 		}
-
-		const uSize = ((h >>> 16) & 0xff) / 255
-		const uCrown = ((h >>> 24) & 0xff) / 255
-		// Crowns span 19–28 m on a 17 m grid so groves coalesce into a continuous canopy.
-		const height = 14 + uSize * 12
-		const crown = 19 + uCrown * 9
 
 		out.push({ lon, lat, height, crown })
 	}

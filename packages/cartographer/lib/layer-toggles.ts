@@ -107,7 +107,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "water-names",
 				label: "Water & island names",
 				match:
-					/^(?:water_label_(?:ocean|lakes)|water_waterway_label|earth_label_islands|undersea-(?:line|point)-labels)$/,
+					/^(?:water_label_(?:ocean|coastal|lakes)|water_waterway_label|earth_label_islands|undersea-(?:line|point)-labels)$/,
 			},
 		],
 	},
@@ -115,8 +115,20 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		key: "borders",
 		label: "Borders",
 		toggles: [
-			{ key: "national-borders", label: "National", match: /^boundaries_country$/ },
-			{ key: "regional-borders", label: "Regional & municipal", match: /^boundaries(?:_band)?$/ },
+			{ key: "national-borders", label: "Countries & disputed", match: /^boundaries_country$/ },
+			{ key: "region-borders", label: "States & regions", match: /^boundaries_region(?:_band)?$/ },
+			{ key: "county-borders", label: "Counties & districts", match: /^boundaries_county$/ },
+			{
+				key: "municipal-borders",
+				label: "Municipal & local",
+				match: /^boundaries_locality$/,
+				groupDefault: false,
+			},
+			{
+				key: "protected-borders",
+				label: "Parks, reserves & indigenous",
+				match: /^boundaries_(?:protected(?:_band)?|military)$/,
+			},
 		],
 	},
 	{
@@ -124,9 +136,19 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		label: "Roads & transit",
 		toggles: [
 			{
+				key: "highways",
+				label: "Motorways & highways",
+				match: /^roads_(?:(?:tunnels|bridges)_)?(?:highway|link)/,
+			},
+			{
 				key: "roads",
-				label: "Roads",
-				match: /^roads_(?:tunnels|bridges_(?!rail)|minor|major|highway|link|other|trails|piste|aerialway)/,
+				label: "Major & local roads",
+				match: /^roads_(?:(?:tunnels|bridges)_)?(?:major|minor)/,
+			},
+			{
+				key: "paths-trails",
+				label: "Paths & trails",
+				match: /^roads_(?:(?:tunnels|bridges)_)?(?:other|trails|piste|aerialway)/,
 			},
 			{ key: "railways", label: "Railways", match: /^roads_(?:rail|bridges_rail)/ },
 			{ key: "ferries", label: "Ferries", match: /^(?:ferry(?:-dashes)?|roads_labels_ferry)$/ },

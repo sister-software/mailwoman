@@ -174,12 +174,22 @@ export const BuildingLayers: LayerSpecification[] = [
 		type: "line",
 		source: MailwomanBuildingsTileSetID,
 		"source-layer": "buildings",
-		minzoom: 14,
+		minzoom: 13,
 		filter: NON_UNDERGROUND_BUILDING_FILTER,
 		paint: {
-			"line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 18, 1],
+			"line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.4, 15, 0.65, 18, 1],
 			"line-color": BUILDING_EDGE,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, ["case", isModeled, 0, 0.8]],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				13,
+				0,
+				14,
+				["case", isModeled, 0, 0.65],
+				15,
+				["case", isModeled, 0, 0.8],
+			],
 		},
 	},
 ]
@@ -266,7 +276,7 @@ export const BuildingFootprintLayer: LayerSpecification = {
 		["==", ["coalesce", ["get", "min_height"], 0], 0],
 	],
 	paint: {
-		"fill-color": ["case", ["has", "commercial_tint"], buildingColor, GuideMapPalette.building],
-		"fill-opacity": 0.5,
+		"fill-color": ["case", ["has", "commercial_tint"], buildingColor, "#e2ddd3"],
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 0.92],
 	},
 }

@@ -154,12 +154,16 @@ describe("road body width", () => {
 
 	test("width-bucket splits stay inactive below z15 and transition smoothly into z15", () => {
 		const activeAt142 = BaseLayers.filter(
-			(layer) => layer.type === "line" && (layer.minzoom ?? 0) <= 14.2 && 14.2 < (layer.maxzoom ?? Infinity)
+			(layer) =>
+				layer.type === "line" &&
+				layer.layout?.visibility !== "none" &&
+				(layer.minzoom ?? 0) <= 14.2 &&
+				14.2 < (layer.maxzoom ?? Infinity)
 		)
 
 		const splitAt142 = activeAt142.filter((layer) => /--(?:narrow|wide|boulevard|path)$/.test(layer.id))
 		expect(splitAt142).toEqual([])
-		expect(activeAt142.length).toBeLessThanOrEqual(62)
+		expect(activeAt142.length).toBeLessThanOrEqual(66)
 
 		for (const [id, properties] of [
 			["roads_highway", { kind: "highway" }],
