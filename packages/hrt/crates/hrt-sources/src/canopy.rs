@@ -667,9 +667,9 @@ pub fn mask_horizontal_runs(row_bits: u8) -> Vec<(u32, u32)> {
 	runs
 }
 
-/// Computes the WGS84 `[west, south, east, north]` bounding box of `z12` sub-tile rectangle `[sub_x0..sub_x1) x
+/// Computes the WGS84 `[west, south, east, north]` bounding box of `z12` cell rectangle `[sub_x0..sub_x1) x
 /// [sub_y0..sub_y1)` inside a Bing `z9` quadkey.
-pub fn z12_subtile_bounds_wgs84(quadkey: &str, sub_x0: u32, sub_y0: u32, sub_x1: u32, sub_y1: u32) -> Option<[f64; 4]> {
+pub fn z12_cell_bounds_wgs84(quadkey: &str, sub_x0: u32, sub_y0: u32, sub_x1: u32, sub_y1: u32) -> Option<[f64; 4]> {
 	let (qx, qy, zoom) = quadkey_to_tile(quadkey)?;
 	let sub_zoom = zoom.checked_add(3)?;
 	let n = f64::from(1u32 << sub_zoom);
@@ -726,7 +726,7 @@ fn plan_entry_footprints(entry: &QuadkeyPlanEntry, clip_bounds: Option<[f64; 4]>
 		let row_bits = ((entry.z12_mask >> (ry * 8)) & 0xFF) as u8;
 		for (cx0, cx1) in mask_horizontal_runs(row_bits) {
 			if let Some(bbox) =
-				z12_subtile_bounds_wgs84(&entry.quadkey, cx0, ry, cx1, ry + 1).and_then(|b| clip_bbox(b, clip_bounds))
+				z12_cell_bounds_wgs84(&entry.quadkey, cx0, ry, cx1, ry + 1).and_then(|b| clip_bbox(b, clip_bounds))
 			{
 				out.push(ChmCoverageFootprint {
 					quadkey: entry.quadkey.clone(),
@@ -742,7 +742,7 @@ struct ExtractedMaskedCanopy {
 	treetops: Vec<Treetop>,
 	footprints: Vec<ChmCoverageFootprint>,
 	bytes_fetched: u64,
-	subtiles: u32,
+	z12_cells: u32,
 	meters_per_pixel: f64,
 }
 
@@ -762,7 +762,7 @@ fn try_extract_remote_masked(
 			treetops: Vec::new(),
 			footprints: Vec::new(),
 			bytes_fetched: 0,
-			subtiles: 0,
+			z12_cells: 0,
 			meters_per_pixel: 1.0,
 		}));
 	}
@@ -783,7 +783,7 @@ fn try_extract_remote_masked(
 			treetops: Vec::new(),
 			footprints: Vec::new(),
 			bytes_fetched,
-			subtiles: 0,
+			z12_cells: 0,
 			meters_per_pixel: header.meters_per_pixel_at_rect(0, 0, header.width, header.height),
 		}));
 	}
@@ -872,7 +872,7 @@ fn try_extract_remote_masked(
 		treetops: interior_trees,
 		footprints,
 		bytes_fetched,
-		subtiles: z12_mask.count_ones(),
+		z12_cells: z12_mask.count_ones(),
 		meters_per_pixel: m_per_px,
 	}))
 }
@@ -955,7 +955,7 @@ pub fn stream_extract_chm_plan(
 				let mb = masked.bytes_fetched as f64 / (1024.0 * 1024.0);
 				let d = format!(
 					"{}/64 z12, {:.1} MB range, {:.2} m/px",
-					masked.subtiles, mb, masked.meters_per_pixel
+					masked.z12_cells, mb, masked.meters_per_pixel
 				);
 				(masked.treetops, masked.footprints, d)
 			} else {
@@ -1290,7 +1290,7 @@ mod tests {
 		assert_eq!(mask_horizontal_runs(0), Vec::<(u32, u32)>::new());
 
 		let full = quadkey_bounds_wgs84("032010110").unwrap();
-		let span = z12_subtile_bounds_wgs84("032010110", 0, 0, 8, 8).unwrap();
+		let span = z12_cell_bounds_wgs84("032010110", 0, 0, 8, 8).unwrap();
 		for i in 0..4 {
 			assert!((full[i] - span[i]).abs() < 1e-9);
 		}
