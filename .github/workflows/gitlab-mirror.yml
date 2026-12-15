@@ -13,8 +13,8 @@
 # The targets run as separate matrix jobs with `fail-fast: false`, so an outage or expired token on
 # one GitLab leaves the other mirror updating.
 #
-# The push is a fast-forward push. If GitHub's `main` is ever rewritten, or someone commits on a
-# GitLab side, that GitLab refuses the push and the job fails, leaving its history untouched.
+# GitHub's `main` is authoritative, so the `main` refspec force-pushes to keep both mirrors aligned
+# even after a history rewrite, while tags stay fast-forward so released tags remain immutable.
 #
 # The job pushes explicit refspecs rather than `--mirror`. A GitHub clone holds `refs/pull/*` for
 # every pull request, and the mirrors keep only `main` and the tags.
@@ -74,5 +74,5 @@ jobs:
           echo "::add-mask::${token}"
           git push \
             "https://${MIRROR_USERNAME}:${token}@${MIRROR_HOST}/sister-software/mailwoman.git" \
-            "refs/remotes/origin/main:refs/heads/main" \
+            "+refs/remotes/origin/main:refs/heads/main" \
             "refs/tags/*:refs/tags/*"

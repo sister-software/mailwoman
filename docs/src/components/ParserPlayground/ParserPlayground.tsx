@@ -283,7 +283,7 @@ export function ParserPlayground({
 					<div className={styles.panelHead}>
 						<span className={styles.panelLabel}>Structured output</span>
 						<span className={styles.panelHint}>
-							{liveMeta ? `v${liveMeta.version} · ${liveMeta.backend}` : "JSON shape"}
+							{liveMeta ? `v${liveMeta.version.replace(/^v/i, "")} · ${liveMeta.backend}` : "JSON shape"}
 						</span>
 					</div>
 					<pre className={styles.jsonCode}>

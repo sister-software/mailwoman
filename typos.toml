@@ -660,9 +660,9 @@ extend-words = { testng = "testng" }
 
 [type.publiccode]
 extend-glob = ["publiccode.yml"]
-# The publiccode.yml standard spells its keys `organisation`, `localisation` and `localisationReady`,
-# and a reader of the file matches them verbatim.
-extend-words = { organisation = "organisation", localisation = "localisation" }
+# publiccode.yml carries multilingual catalog descriptions across 13 languages
+# (de, en, fr, es, it, nl, pl, pt, sv, no, ja, zh, ko) for openCode and the EU OSS Catalogue.
+check-file = false
 
 [type.thoroughfare-terms]
 # Spanish street-type abbreviation `cll` (`calle`) and Dutch thoroughfare word `singel`.

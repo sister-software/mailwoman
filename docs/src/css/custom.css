@@ -190,6 +190,12 @@
 	}
 }
 
+/* Keep the mega-menu backdrop inside the remaining viewport height so full-viewport
+   routes like `/addresses` do not grow a scrollbar or blank gap below the map. */
+.navbar .ss-megamenu-backdrop {
+	height: calc(100svh - var(--ss-navbar-full-height, var(--ifm-navbar-height)));
+}
+
 /* Navbar call to action (docusaurus.config.ts's `className: "navbar__cta"`): the one primary key in the bar, so the
    demo doesn't read like every other link. */
 .navbar__item.navbar__cta,

@@ -1,66 +1,26 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { useCallback, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+
+import styles from "./styles.module.css"
 
 /**
  * Default Mailwoman Calendly scheduling page.
  */
 export const CALENDLY_MAILWOMAN_URL = "https://calendly.com/hello-sister/mailwoman"
 
-const CALENDLY_SCRIPT_URL = "https://assets.calendly.com/assets/external/widget.js"
-const CALENDLY_STYLE_URL = "https://assets.calendly.com/assets/external/widget.css"
+function buildCalendlyEmbedURL(rawURL: string): string {
+	const parsed = new URL(rawURL)
 
-interface CalendlyGlobal {
-	initPopupWidget?: (options: { url: string }) => void
-}
+	parsed.searchParams.set("embed_type", "Inline")
 
-let calendlyLoader: Promise<CalendlyGlobal | null> | null = null
-
-function getCalendly(): CalendlyGlobal | null {
-	return (globalThis as { Calendly?: CalendlyGlobal }).Calendly ?? null
-}
-
-/**
- * Injects Calendly's official embed stylesheet and script once on the client.
- */
-function loadCalendlyEmbed(): Promise<CalendlyGlobal | null> {
-	const existing = getCalendly()
-
-	if (existing?.initPopupWidget) {
-		return Promise.resolve(existing)
+	if (typeof globalThis.location?.hostname === "string" && globalThis.location.hostname) {
+		parsed.searchParams.set("embed_domain", globalThis.location.hostname)
 	}
 
-	if (typeof document === "undefined") {
-		return Promise.resolve(null)
-	}
-
-	if (calendlyLoader) {
-		return calendlyLoader
-	}
-
-	calendlyLoader = new Promise((resolve) => {
-		if (!document.querySelector(`link[href="${CALENDLY_STYLE_URL}"]`)) {
-			const link = document.createElement("link")
-			link.rel = "stylesheet"
-			link.href = CALENDLY_STYLE_URL
-			document.head.append(link)
-		}
-
-		const script = document.createElement("script")
-		script.src = CALENDLY_SCRIPT_URL
-		script.async = true
-		script.addEventListener("load", () => resolve(getCalendly()))
-
-		script.addEventListener("error", () => {
-			calendlyLoader = null
-			resolve(null)
-		})
-
-		document.head.append(script)
-	})
-
-	return calendlyLoader
+	return parsed.toString()
 }
 
 export interface ScheduleCallButtonProps {
@@ -79,38 +39,61 @@ export interface ScheduleCallButtonProps {
 }
 
 /**
- * Opens Calendly's official popup widget, falling back to a new tab if the script fails to load.
+ * Opens the Calendly booking page inside a full-viewport native `<dialog>` element.
  */
 export function ScheduleCallButton({
 	url = CALENDLY_MAILWOMAN_URL,
 	label = "Schedule Call",
 	className,
 }: ScheduleCallButtonProps): ReactNode {
-	const handleWarm = useCallback(() => {
-		void loadCalendlyEmbed()
-	}, [])
+	const dialogRef = useRef<HTMLDialogElement>(null)
+	const [open, setOpen] = useState(false)
 
-	const handleClick = useCallback(async () => {
-		const calendly = await loadCalendlyEmbed()
+	const embedURL = useMemo(() => (open ? buildCalendlyEmbedURL(url) : ""), [open, url])
 
-		if (calendly?.initPopupWidget) {
-			calendly.initPopupWidget({ url })
-
+	useEffect(() => {
+		if (!open) {
 			return
 		}
 
-		globalThis.open(url, "_blank", "noopener,noreferrer")
-	}, [url])
+		const dialog = dialogRef.current
+
+		if (dialog && !dialog.open) {
+			dialog.showModal()
+		}
+	}, [open])
+
+	const handleClose = useCallback(() => {
+		const dialog = dialogRef.current
+
+		if (dialog?.open) {
+			dialog.close()
+		}
+
+		setOpen(false)
+	}, [])
 
 	return (
-		<button
-			type="button"
-			className={className}
-			onMouseEnter={handleWarm}
-			onFocus={handleWarm}
-			onClick={() => void handleClick()}
-		>
-			{label}
-		</button>
+		<>
+			<button type="button" className={className} onClick={() => setOpen(true)}>
+				{label}
+			</button>
+			{open && typeof document !== "undefined"
+				? createPortal(
+						<dialog ref={dialogRef} className={styles.dialog} aria-label={label} onClose={() => setOpen(false)}>
+							<button
+								type="button"
+								className={styles.closeButton}
+								aria-label="Close scheduling dialog"
+								onClick={handleClose}
+							>
+								×
+							</button>
+							<iframe src={embedURL} title={label} />
+						</dialog>,
+						document.body
+					)
+				: null}
+		</>
 	)
 }
