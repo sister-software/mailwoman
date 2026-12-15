@@ -25,7 +25,7 @@ export interface StarfieldLayerProps extends StarfieldOptions {
 	canvas: HTMLCanvasElement | null
 }
 
-const STARFIELD_HIGH_ZOOM_MIN = 10
+const STARFIELD_HIGH_ZOOM_MIN = 8.5
 const STARFIELD_HIGH_ZOOM_MIN_PITCH = 65
 
 /**

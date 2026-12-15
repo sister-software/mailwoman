@@ -7,12 +7,15 @@
  * Surface passes draw before bridge layers so overpasses occlude lower markings.
  */
 
+import { ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
 import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
+
+const MAX_STYLE_ZOOM = 24
 
 /**
  * Mounts the WebGL2 world-meter crosswalk and lane divider layers on the surrounding `<Map>`.
@@ -40,6 +43,8 @@ export function Crosswalks(): null {
 				if (map.getLayer(layer.id)) continue
 				const beforeID = map.getLayer(beforeStyleID) ? beforeStyleID : findFirstSymbolLayer(map)
 				map.addLayer(layer, beforeID)
+				// Restrict zoom range so MapLibre skips custom-layer RTT splits below street zooms.
+				map.setLayerZoomRange(layer.id, ASPHALT_START_ZOOM, MAX_STYLE_ZOOM)
 			}
 		}
 

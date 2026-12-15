@@ -132,6 +132,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			if (!map.getLayer(BUILDING_TEXTURES_LAYER_ID)) {
 				map.addLayer(toggleLayer, findFirstSymbolLayer(map))
+				map.setLayerZoomRange(BUILDING_TEXTURES_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 			}
 
 			for (const styleLayer of style.layers) {
@@ -205,6 +206,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			buildings.setHiddenAreas(LANDMARK_AREAS)
 			endPhase = guardUntilIdle(map)
 			map.addLayer(buildings, findFirstSymbolLayer(map))
+			map.setLayerZoomRange(COMPACT_BUILDINGS_LAYER_ID, COMPACT_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 			buildingsRef.current = buildings
 		}
 
@@ -255,6 +257,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			cityModels.setActivating(cityArmedRef.current)
 			endPhase = guardUntilIdle(map)
 			map.addLayer(cityModels, findFirstSymbolLayer(map))
+			map.setLayerZoomRange(CITY_MODELS_LAYER_ID, CITY_MODELS_MIN_ZOOM, MAX_STYLE_ZOOM)
 			cityModelsRef.current = cityModels
 		})()
 
