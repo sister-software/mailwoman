@@ -12,6 +12,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
 import { TourStops } from "../components/HeroMap/tour.ts"
 import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
+import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
 import { useSiteConfig } from "../hooks/site.ts"
 import { useCodeSnippet } from "../hooks/snippet.ts"
@@ -64,8 +65,8 @@ function HomepageHeader(): ReactNode {
 						Parse addresses. Find places. Run it yourself.
 					</Heading>
 					<p className={styles.heroSubtitle}>
-						Install Mailwoman from npm; it includes the English parser model. Add local geographic data when you need
-						coordinates. Run both in your own application or server.
+						Install Mailwoman from npm with a single 22 MB global neural parser built in. Add local geographic data when
+						you need coordinates. Run both in your own application or server.
 					</p>
 
 					<HeroSearch
@@ -103,6 +104,29 @@ function HomepageHeader(): ReactNode {
 				</div>
 			</div>
 		</header>
+	)
+}
+
+const PROOF_POINTS: readonly { value: string; label: string; to: string }[] = [
+	{ value: "95.58%", label: "Rooftop accuracy (50 m)", to: "/evidence/benchmarks" },
+	{ value: "< 1 GB", label: "Full-planet RAM footprint", to: "/compare/self-hosted" },
+	{ value: "92.75%", label: "Non-address abstention", to: "/features/address-validation" },
+	{ value: "Lean 4", label: "Machine-checked release verdicts", to: "/docs/explanation/trust-and-evidence" },
+	{ value: "EU OSS", label: "Interoperable Europe & openCode.de", to: "/features/security-and-sovereignty" },
+]
+
+function ProofStrip(): ReactNode {
+	return (
+		<section className={styles.proofStrip} aria-label="Benchmarks and verification">
+			<div className={clsx("container", styles.proofGrid)}>
+				{PROOF_POINTS.map((item) => (
+					<Link key={item.label} to={item.to} className={styles.proofItem}>
+						<strong className={styles.proofValue}>{item.value}</strong>
+						<span className={styles.proofLabel}>{item.label}</span>
+					</Link>
+				))}
+			</div>
+		</section>
 	)
 }
 
@@ -209,6 +233,16 @@ const FEATURE_WORKFLOWS: readonly { to: string; title: string; body: string }[] 
 		title: "Swap compatible HTTP APIs",
 		body: "Point existing Nominatim, Photon, and libpostal clients at a local Mailwoman server.",
 	},
+	{
+		to: "/features/security-and-sovereignty",
+		title: "Deploy with zero PII egress",
+		body: "Run offline inside air-gapped VPCs with Ed25519 keys, CycloneDX SBOMs, and obligation controls.",
+	},
+	{
+		to: "/features/telecom-fiber-mdu",
+		title: "Plan fiber & MDU builds",
+		body: "Separate building entrances from rooftops, audit premise dossiers, and layer FCC BDC or Ofcom data.",
+	},
 ]
 
 function SolutionFinder(): ReactNode {
@@ -269,12 +303,12 @@ function FeaturedWork(): ReactNode {
 					</div>
 					<div className="col col--6">
 						<Heading as="h3" className={styles.featuredTitle}>
-							The provider registry meets the Universal Service Fund
+							Entity resolution across three government registries without a shared key
 						</Heading>
 						<p className={styles.featuredBody}>
-							Three public datasets — a national provider registry, an FCC funding file, a state licensing list — that
-							share no identifier. Resolved onto one map by matching the geocoded place, not the key none of them carry.
-							Every dot is a real entity that turned up in more than one of them.
+							Three public datasets — a national provider registry, an FCC funding file, and a state licensing list —
+							share zero common identifiers. Mailwoman normalized and geocoded each address locally so every matching
+							organization resolved onto one map without transmitting sensitive records to an external API.
 						</p>
 						<p className={styles.cardLinks}>
 							<Link to="/research/provider-registry-meets-usf">Read the registry study</Link>
@@ -284,12 +318,12 @@ function FeaturedWork(): ReactNode {
 				<div className={clsx("row", styles.featuredRow, styles.featuredRowAlt)}>
 					<div className="col col--6">
 						<Heading as="h3" className={styles.featuredTitle}>
-							Inspect the source behind a matched point
+							Audit the exact dataset behind every matched coordinate
 						</Heading>
 						<p className={styles.featuredBody}>
-							The New York address-point map colors each plotted point by its recorded dataset: the federal National
-							Address Database statewide and OpenAddresses in New York City. A geocode result can include the matched
-							row's source and release. Coarser place results may have no source stamp for their selected coordinate.
+							Every rooftop result carries its source dataset, release vintage, and coordinate placement class—shown
+							here separating the federal National Address Database across New York State from OpenAddresses in New York
+							City. Regulated teams keep an audit trail for every latitude and longitude stored in production.
 						</p>
 						<p className={styles.cardLinks}>
 							<Link to="/research/keep-the-receipt">Explore the New York source map</Link>
@@ -361,8 +395,12 @@ export default function Home(): ReactNode {
 		>
 			<HomepageHeader />
 			<main>
+				<ProofStrip />
 				<Benefits />
 				<HowItWorks />
+				<section className={clsx("container", styles.section)} aria-label="Interactive browser address parser">
+					<ParserPlayground />
+				</section>
 				<SolutionFinder />
 				<Coverage />
 				<QuickStart />

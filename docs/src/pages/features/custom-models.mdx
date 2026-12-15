@@ -1,0 +1,62 @@
+---
+title: Custom regional and private models
+description: Commission custom Mailwoman address parsers trained on your regional formats, proprietary facility naming, or industry address conventions—delivered with signed provenance and private ownership boundaries.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ScheduleCallButton } from "@site/src/components/ScheduleCall/ScheduleCallButton"
+
+<FeatureHero
+	eyebrow="Enterprise models"
+	title="Address models tailored to your region and data"
+	lead="Mailwoman's default 22 MB global model covers 215+ regions out of the box. When your business operates in specialized postal formats, emerging markets, or proprietary industrial site conventions, Sister Software trains and delivers a private model tuned to your exact addresses."
+	actions={[
+		{ label: "Technical training runbook", to: "/docs/guides/custom-regional-training-runbook", primary: true },
+		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
+	]}
+	stats={[
+		{
+			label: "Data isolation",
+			value: "100% private",
+			detail: "Customer corpora never enter shared public Mailwoman models.",
+		},
+		{
+			label: "Deployment",
+			value: "Offline & portable",
+			detail: "Delivered as compact signed model files for your VPC, edge, or browser.",
+		},
+		{
+			label: "Acceptance",
+			value: "Signed targets",
+			detail: "Graded against agreed accuracy gates on held-out addresses before handoff.",
+		},
+	]}
+/>
+
+## When teams commission a custom model
+
+Off-the-shelf geocoders treat every address format as a one-size-fits-all problem. Enterprise teams choose custom training when accuracy on a specific country, language, or internal convention directly moves revenue or operational cost:
+
+- **High-growth regional markets:** Tune parsing and disambiguation for regional conventions, bilingual Latin/local-script inputs, informal landmark references, or local administrative hierarchies where global APIs miss frequently.
+- **Industry-specific site patterns:** Teach the parser to recognize hospital campuses, telecom cabinets, logistics hubs, utility poles, port terminals, or multi-building military and university complexes without breaking standard street addresses.
+- **Noisy legacy ERP and CRM exports:** Adapt to recurring abbreviations, truncated mainframe columns, or regional shorthand found across millions of historical records.
+- **Sovereign and air-gapped handoff:** Run the resulting compact model inside your own private cloud or air-gapped network with zero outbound telemetry and cryptographic provenance verifying every artifact byte.
+
+## How an engagement works
+
+1. **Scope and rights review:** We review your target countries, sample edge cases, accuracy goals, and data-residency boundaries so no prohibited upstream licenses enter your private dataset.
+2. **Agreed acceptance benchmarks:** Before training begins, both teams agree on measurable accuracy targets evaluated on unseen addresses from your target geography.
+3. **Private training and signed delivery:** Sister Software trains your dedicated model—or licenses our commercial training stack for your own infrastructure under a written training agreement—and delivers compact weights with a verifiable provenance manifest (`mwp1`) for offline deployment.
+4. **Continued production ownership:** Order forms can include a post-term deployment grant so your organization can keep running its delivered model in production with predictable long-term rights.
+
+## Clear separation from public model metrics
+
+If you're looking for our public open-source training curves, those live under [Model training metrics](/training). For engineering teams evaluating cryptographic grants (`mwt1`), provenance verification (`mwp1`), and held-out split hygiene, see the [Custom regional training runbook](/docs/guides/custom-regional-training-runbook) and the [commercial training agreement](/license/terms/commercial-training-2026-12).
+
+## Scope your custom model
+
+Tell us about your target regions, address volume, and accuracy goals. Book a scoping call with Sister Software to review feasibility and timeline.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>

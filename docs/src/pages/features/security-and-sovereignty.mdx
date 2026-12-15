@@ -1,0 +1,65 @@
+---
+title: Security and data sovereignty
+description: Run global address parsing and geocoding with zero PII egress, offline Ed25519 license verification, CycloneDX data SBOMs, obligation controls, and ISO 19160-3 register audits.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ScheduleCallButton } from "@site/src/components/ScheduleCall/ScheduleCallButton"
+
+<FeatureHero
+	eyebrow="Security & compliance"
+	title="Zero PII egress, verified offline"
+	lead="Patient records, insurance applications, banking KYC forms, and municipal registries cannot leave your network boundary. Mailwoman runs inside `--network none` containers or browser WebAssembly with offline cryptographic keys, machine-readable data SBOMs, and built-in license obligation controls."
+	actions={[
+		{ label: "Sovereign deployment guide", to: "/docs/guides/sovereign-in-country", primary: true },
+		{ label: "Data & licensing", to: "/product/data-and-licensing" },
+	]}
+	stats={[
+		{
+			label: "Outbound telemetry",
+			value: "0 requests",
+			detail: "Inference, geocoding, and Ed25519 license checks run completely offline.",
+		},
+		{
+			label: "EU public catalog",
+			value: "Listed",
+			detail: "Cataloged on Interoperable Europe and mirrored on Germany's openCode.de.",
+		},
+		{
+			label: "Audit trail",
+			value: "CycloneDX 1.5",
+			detail: "Every dataset bundle emits a data SBOM and ISO 19160-3 quality report.",
+		},
+	]}
+/>
+
+## Architectural controls built for regulated buyers
+
+Most geocoding vendors offer a Data Processing Agreement (DPA) after your customer addresses already leave your VPC. Mailwoman eliminates the external subprocessor from the request path:
+
+- **Zero network egress (`--network none`):** Mount pre-staged read-only SQLite databases into stateless containers running `@mailwoman/api` or `@mailwoman/ogc`. No outbound DNS, HTTP, or license phone-home occurs during parsing or geocoding.
+- **Offline Ed25519 credentials (`mwl1`, `mwt1`, `mwp1`):** Platform license keys, commercial training grants, and model provenance manifests verify locally against the embedded public key register. Expired keys never kill a running deployment—installed files keep serving offline.
+- **Programmatic obligation refusals (`MAILWOMAN_REFUSE_OBLIGATIONS`):** Block `share-alike` (`ODbL-1.0`, `CC-BY-SA`) or `data-residency` layers before any download or startup. Stay strictly on the 26 permissive national address registers plus your own private tables.
+- **Statutory residency boundaries:** Domestic-only layers (such as local South Korean MOIS Juso street builds under Road Name Address Act Article 25(10)) stamp `tier: "build-local"` and `LicenseObligation.DataResidency`, blocking accidental cross-border upload.
+- **Machine-readable provenance and CycloneDX 1.5 SBOMs:** Run `mailwoman data bom` to export a CycloneDX 1.5 data Bill of Materials, `mailwoman license attribution` to inspect weights provenance, and `mailwoman register validate` to generate self-contained ISO 19160-3 HTML/JSON quality audits.
+- **Formal release verification:** Candidate neural models are graded against held-out confirmation collections with a compiled Lean 4 verdict verifier before promotion ([trust and evidence](/docs/explanation/trust-and-evidence)).
+
+## Private BYOD layers without dataset commingling
+
+Load confidential facility lists, customer rosters, or licensed national files (such as Ordnance Survey AddressBase Core) into sealed `tier: "private"` SQLite layers via `custom-address-points` or `os-addressbase`. Private tables stay strictly isolated from open datasets and shared training corpora while returning per-row `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`).
+
+See [Build private address layers and integrate Ordnance Survey APIs](/docs/guides/bring-your-own-address-data) and [Deploy a sovereign in-country stack](/docs/guides/sovereign-in-country) for exact container commands.
+
+## Public-sector mirrors and procurement readiness
+
+- **European Union Interoperable Europe:** Listed in the [EU OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman).
+- **Germany openCode.de:** Full source mirror hosted at [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman).
+- **Browser privacy:** WebAssembly parsing runs inside the end user's browser tab so draft form addresses never reach any server before submission ([browser address parsing](/features/browser-address-parsing)).
+
+## Schedule an architecture or security review
+
+Need multi-year offline Ed25519 keys, air-gapped bundle staging, or custom regional model training with attested `mwp1` provenance? Book a technical call with Sister Software.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>

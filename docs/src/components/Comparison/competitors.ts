@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared catalog of the nine geocoder comparison pages rendered on `/compare`.
+ * Shared catalog of the seventeen geocoder comparison pages rendered on `/compare`.
  */
 
 export type CompetitorCategory = "hosted" | "self-hosted"
@@ -24,7 +24,7 @@ export interface CompetitorEntry {
 }
 
 /**
- * The nine geocoder comparison pages rendered on `/compare`.
+ * The seventeen geocoder comparison pages rendered on `/compare`.
  *
  * Each entry pairs a competitor's headline constraint with Mailwoman's corresponding figure.
  */
@@ -41,6 +41,85 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "30-day cache limit",
 		storageTone: "caution",
 		summary: "Keep addresses local, store coordinates permanently, and replace per-request bills with a flat license.",
+	},
+	{
+		slug: "amazon-location",
+		name: "Amazon Location Service",
+		shortName: "Amazon Location",
+		category: "hosted",
+		competitorMetric: "$4,000/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M stored lookups/mo",
+		priceOrFootprint: "Core $0.50/1K · Stored $4/1K",
+		storageBadge: "8× stored-result fee",
+		storageTone: "caution",
+		summary: "Avoid AWS lock-in and $4/1K stored-result fees with local parsing and permanent open-data storage.",
+	},
+	{
+		slug: "mapbox",
+		name: "Mapbox Geocoding",
+		shortName: "Mapbox",
+		category: "hosted",
+		competitorMetric: "$4,500/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M stored lookups/mo",
+		priceOrFootprint: "Permanent $5/1K → $4/1K",
+		storageBadge: "No free permanent tier",
+		storageTone: "caution",
+		summary: "Pair permanent local geocoding and browser WASM parsing with MapLibre instead of Mapbox Permanent fees.",
+	},
+	{
+		slug: "smarty",
+		name: "Smarty",
+		shortName: "Smarty",
+		category: "hosted",
+		competitorMetric: "$485/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "US Verify at 170K/mo",
+		priceOrFootprint: "Separate SKUs · 30d geo purge",
+		storageBadge: "CASS · 30d geo delete",
+		storageTone: "caution",
+		summary: "Keep rooftop coordinates permanently without 30-day deletion clauses or four separate US/global SKUs.",
+	},
+	{
+		slug: "postcoder",
+		name: "Postcoder (Allies)",
+		shortName: "Postcoder",
+		category: "hosted",
+		competitorMetric: "£1,261/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "50K UK PAF / 22K OS",
+		priceOrFootprint: "2–4.5 credits/call · SAME",
+		storageBadge: "PAF · No extraction",
+		storageTone: "caution",
+		summary: "Mount BYOD OS AddressBase Core or open layers locally with zero UK credit burn or SAME reporting.",
+	},
+	{
+		slug: "address-validation-apis",
+		name: "Smarty, Loqate, Melissa & Lob",
+		shortName: "Validation APIs",
+		category: "hosted",
+		competitorMetric: "$10K–$41K/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M records/month",
+		priceOrFootprint: "$10–$41+/1K validation credits",
+		storageBadge: "CASS/DPV · Cloud PII",
+		storageTone: "neutral",
+		summary:
+			"Stop paying postal-certification prices for parsing, deduplication, and rooftop geocoding (explicit non-CASS boundary).",
+	},
+	{
+		slug: "radar",
+		name: "Radar",
+		shortName: "Radar",
+		category: "hosted",
+		competitorMetric: "$2,000/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M validation calls/mo",
+		priceOrFootprint: "Geo $0.50/1K · Valid $2/1K",
+		storageBadge: "Cloud SaaS only",
+		storageTone: "caution",
+		summary: "Self-host inside your VPC or browser tab with zero PII egress and flat licensing at any volume.",
 	},
 	{
 		slug: "geocode-earth",
@@ -109,6 +188,19 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 			"Keep your existing Nominatim client while removing daily limits, caching expiry, and messy-address misses.",
 	},
 	{
+		slug: "maptiler",
+		name: "MapTiler",
+		shortName: "MapTiler",
+		category: "self-hosted",
+		competitorMetric: "Sales quote",
+		mailwomanMetric: "AGPL / $250",
+		metricLabel: "Self-hosted licensing",
+		priceOrFootprint: "Cloud API · Server On-Prem",
+		storageBadge: "Pairs with MapTiler tiles",
+		storageTone: "positive",
+		summary: "Keep MapTiler tiles while running an open-source neural parser and sub-1 GB SQLite geocoder locally.",
+	},
+	{
 		slug: "nominatim",
 		name: "Nominatim",
 		shortName: "Nominatim",
@@ -133,6 +225,19 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageBadge: "Per-importer terms",
 		storageTone: "neutral",
 		summary: "Replace six containers and an Elasticsearch cluster with one process and stronger global accuracy.",
+	},
+	{
+		slug: "libpostal",
+		name: "libpostal",
+		shortName: "libpostal",
+		category: "self-hosted",
+		competitorMetric: "~2 GB RAM",
+		mailwomanMetric: "22 MB model",
+		metricLabel: "Parser footprint",
+		priceOrFootprint: "C compile · Server only",
+		storageBadge: "No browser WASM",
+		storageTone: "neutral",
+		summary: "Install via npm or run inside browsers with 92.75% junk abstention and a drop-in libpostal REST server.",
 	},
 	{
 		slug: "photon",

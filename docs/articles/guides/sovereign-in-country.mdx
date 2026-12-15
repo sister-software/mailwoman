@@ -5,6 +5,7 @@ role: guide
 verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/api, @mailwoman/ogc, mailwoman register validate, and kr-juso-local)
 ---
 
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
 import { NodeRequirement } from "#partials/runtime"
 
 # Deploy a sovereign in-country stack
@@ -152,6 +153,14 @@ npx mailwoman register validate \
 ```
 
 Each GeoJSON feature in the `google-content-partners` feed maps properties to `operation` (`ADD`, `UPDATE`, or `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, normalized `placement`, and `snapshot_date` read from the companion `lookup.db` manifest when recorded.
+
+## Enterprise sovereignty and offline licensing
+
+To arrange multi-year offline Ed25519 keys, air-gapped bundle delivery, or a sovereign architecture review, book a call with Sister Software.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>
 
 ## Related references
 

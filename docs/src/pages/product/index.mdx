@@ -9,7 +9,7 @@ description: Parse address text locally and use geographic data to find places a
 
 ## Parse an address
 
-For `apt 4b 350 5th ave new york ny 10118`, the parser identifies `Apt 4B` as a unit, `350` as a house number, `New York` as a locality, and `10118` as a postcode. Each label includes its position in the normalized text. The English model comes with `mailwoman`; parsing needs no geographic database.
+For `apt 4b 350 5th ave new york ny 10118`, the parser identifies `Apt 4B` as a unit, `350` as a house number, `New York` as a locality, and `10118` as a postcode. Each label includes its position in the normalized text. A single 22 MB global neural model (covering 215+ regions across Latin and CJK scripts) ships with `mailwoman`; parsing needs no geographic database.
 
 The [first parse tutorial](/docs/start) shows the full result. The house number comes from the text. Verify building existence and mail delivery separately.
 

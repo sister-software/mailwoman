@@ -4,6 +4,7 @@ description: Run global address parsing and geocoding inside your own VPC, serve
 ---
 
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ScheduleCallButton } from "@site/src/components/ScheduleCall/ScheduleCallButton"
 
 <FeatureHero
 	eyebrow="Private infrastructure"
@@ -33,3 +34,11 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 ## Simple operations with zero database administration
 
 Because Mailwoman queries immutable SQLite artifacts rather than maintaining a live PostgreSQL or Elasticsearch cluster, deployments stay stateless. Verify installed files with `mailwoman data status` and `mailwoman doctor`, scale horizontally by mounting the same read-only volume, and keep full control over logs, retention, and [dataset licenses](/product/data-and-licensing).
+
+## Plan a private or air-gapped deployment
+
+Need an enterprise license, offline Ed25519 keys, or an architecture review for a VPC or sovereign enclave? See [Security and data sovereignty](/features/security-and-sovereignty) or book a scoping call with the engineering team.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>

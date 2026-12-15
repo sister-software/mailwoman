@@ -1,0 +1,237 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Smarty (SmartyStreets)
+description: Compare Mailwoman with Smarty US Address Verification, Rooftop Geocoding, and International Verification on subscription-tied deletion clauses, separate product SKUs, local privacy, and USPS CASS boundaries.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="Smarty vs Mailwoman"
+	subtitle="Smarty is a go-to cloud API for US teams that require USPS CASS/DPV mail-deliverability checks, RDI residential flags, or SmartyKey property enrichment. Teams switch to Mailwoman to stop paying separate per-tier SKUs for verification, rooftop geocoding, autocomplete, and international lookups—and to store coordinates permanently without a 30-day deletion clause."
+	actions={[
+		{ label: "Compare Smarty costs ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "US Verification at 170K/mo",
+			competitorLabel: "Smarty US only",
+			competitorValue: "$485/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Rooftop geocodes on cancel",
+			competitorLabel: "Smarty standard",
+			competitorValue: "Delete in 30 days",
+			mailwomanValue: "Keep forever",
+		},
+		{
+			label: "Product packaging",
+			competitorLabel: "Smarty",
+			competitorValue: "4+ separate SKUs",
+			mailwomanValue: "1 unified license",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "Certified",
+			mailwomanValue: "Not CASS/DPV",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"You send physical US mail and require USPS CASS certification, DPV mailbox-existence checks, LACSLink/SuiteLink updates, or RDI commercial-vs-residential shipping flags.",
+		"You rely on Smarty's US Master Address List (`SmartyKey`) and commercial US property-assessor enrichment attributes.",
+		"Your monthly volume stays below 25K US-only lookups and you prefer a zero-infrastructure cloud API.",
+	]}
+	mailwomanPoints={[
+		"You want to store rooftop coordinates permanently in Postgres or Snowflake without purchasing a separate Perpetual Retention Right or signing a 40-day destruction certificate on cancel.",
+		"Your volume exceeds 85K lookups/month or spans verification, rooftop geocoding, autocomplete, and international addresses across multiple Smarty SKUs.",
+		"Healthcare, insurance, fintech, or sovereign policies prohibit sending customer addresses to a vendor API with 120-day default server log retention.",
+		"You want to parse, deduplicate, and filter non-address junk locally (cutting paid Smarty CASS volume by 50–80% when you still need USPS certification).",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="Smarty vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Pricing and product bundling",
+			rows: [
+				{
+					topic: "US verification tiers",
+					competitor: {
+						value: "$380/mo (85K) · $485/mo (170K)",
+						detail:
+							"Published caps stop at 170K/month (quote above); exhausting cap returns HTTP 402 Payment Required.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Unlimited local lookups at any volume across US and global addresses. Hosting is separate.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Rooftop, autocomplete & global SKUs",
+					competitor: {
+						value: "Billed as separate subscriptions",
+						detail:
+							"US Rooftop Geocoding (from $125/mo), US Autocomplete Pro, International Verification (from $95/mo), and International Geocoding (from $128/mo) each carry their own plan.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ One unified platform",
+						detail:
+							"22 MB global parser, browser WebAssembly, local autocomplete, and 26 national registers plus OpenStreetMap under one flat license.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Retention, privacy, and USPS scope",
+			rows: [
+				{
+					topic: "Rooftop coordinate retention on cancel",
+					competitor: {
+						value: "✕ Delete in 30 days + signed cert",
+						detail:
+							"Smarty's High-Accuracy Geocode Data terms require deleting all copies within 30 days and delivering an officer-signed destruction certificate within 40 days unless you buy a Perpetual Retention Right.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Permanent storage included",
+						detail:
+							"Keep geocoded coordinates from open national registers and OpenStreetMap permanently with no post-cancellation purge.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ Certified USPS data",
+						detail:
+							"Verifies active US delivery points, vacancy, LACSLink, SuiteLink, and residential vs. commercial RDI.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a CASS/DPV validator",
+						detail:
+							"Mailwoman handles neural parsing, structural validation, deduplication, and rooftop geocoding rather than USPS mailbox certification.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Customer PII and log retention",
+					competitor: {
+						value: "Cloud API (120-day logs default)",
+						detail:
+							"Cleansed inputs stay on Smarty servers for up to 120 days unless Enhanced Data Privacy is configured.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Zero PII egress (VPC / browser)",
+						detail:
+							"Runs locally in Node.js, `--network none` containers, or browser WebAssembly with zero outbound traffic.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Smarty's published US Address Verification tiers (1K to 170K/month, with custom quotes above 170K) alongside other validation APIs against Mailwoman's flat license.
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Separate US Verify + Rooftop SKUs"
+	competitorMeta="Counts against monthly verification and rooftop caps separately, logs input on Smarty servers, and restricts post-cancellation retention of high-accuracy geocodes."
+	mailwomanOutcome="Parsed & geocoded locally · Store forever"
+	mailwomanMeta="Parses in browser WebAssembly or Node.js with zero API call, resolves locally against the US National Address Database, and keeps coordinates permanently."
+/>
+
+## Why teams switch from Smarty—or put Mailwoman in front of it {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Keep your geocoded database forever without a deletion certificate",
+			body: "Smarty's high-accuracy geocode terms prohibit keeping rooftop coordinates after cancellation unless you purchase a separate Perpetual Retention Right—requiring deletion within 30 days and an officer-signed certificate within 40 days. Mailwoman resolves against open national registers you can store permanently.",
+		},
+		{
+			title: "Collapse four separate Smarty subscriptions into one $250/month license",
+			body: "Buying US Verification ($380–$485/mo at 85K–170K), US Rooftop Geocoding, US Autocomplete Pro, and International Verification adds up fast—and hitting a tier cap returns HTTP 402. Mailwoman bundles global parsing, autocomplete, and local geocoding under one flat license.",
+		},
+		{
+			title: "Pre-filter dirty inputs before paying for USPS CASS",
+			body: "If your shipping workflow genuinely requires Smarty's USPS DPV or RDI flags, run Mailwoman in front of it. Mailwoman parses messy checkout text, deduplicates repeats, and rejects non-address junk locally (92.75% abstention) so you pay Smarty only for unique, clean mail-bound addresses.",
+		},
+		{
+			title: "Keep healthcare, insurance, and fintech PII inside your VPC",
+			body: "Zero customer addresses leave your infrastructure, eliminating 120-day vendor log retention and third-party subprocessor reviews.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+Review [Smarty US Address Verification pricing](https://www.smarty.com/pricing/us-address-verification) and [Smarty High-Accuracy Geocode Data terms](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data), or test Mailwoman locally:
+
+<CompareCTA
+	heading="Parse, deduplicate, and geocode locally at flat cost"
+	lead="Run Mailwoman in Node.js, browser WebAssembly, or an air-gapped container with zero monthly lookup ceilings."
+	command={`npx mailwoman parse "Apt 4B 350 5th Ave New York NY 10118"`}
+	links={[
+		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
+		{ label: "E-commerce checkout & form intake", to: "/features/ecommerce-checkout" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

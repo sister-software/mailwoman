@@ -5,6 +5,7 @@ role: guide
 verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/license, @mailwoman/core/license, mailwoman license CLI, and release-requirements v24)
 ---
 
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
 import { NodeRequirement } from "#partials/runtime"
 
 # Run custom regional training with `mwt1` grants and `mwp1` provenance
@@ -225,6 +226,14 @@ node packages/mailwoman/tools/eval-harness/release/evaluate.run.ts \
 For reference, the recorded `v24` confirmation read (`docs/records/evals/2026-12-10-release-requirements-v24.md`) graded `v9.4.0-bytestem-global-v094-s42` (`run mwrun_88596073f409adcce86edc52`, grant `mtg_88553b5da439d4f8dc6c584a`, int8 provenance `mwprov_f8578f98f7556153f456a6ee`, parent fp32 provenance `mwprov_570fabbfa37f2bfec8148f63`) against `12.2.0` across `20,464` `verified_unseen` rows (`10` `known_overlap` rows excluded): all `17` of `17` checks passed, and `mw-verify-verdict` accepted the verdict (`verified: true`, `outcome: "pass"`).
 
 3. **Deliver into sovereign or air-gapped environments**: package the signed int8 ONNX graph, its `<graph>.provenance.json` manifest, `TRAINING.json`, `CORPUS.json`, and any local `tier: "private"` or `tier: "build-local"` SQLite layers into your customer VPC or in-country host. Mount data read-only (see [Deploy the server in a container](./deploy.mdx)), verify `mwl1` / `mwt1` / `mwp1` strictly offline against the embedded trust register with zero outbound telemetry, and keep customer-trained weights separate from published public packages.
+
+## Commercial training agreements
+
+Commercial training grants (`mwt1`) and attested provenance manifests (`mwp1`) are issued under a written training agreement rather than self-service checkout. Book a call to scope your regional corpus and evaluation criteria.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>
 
 ## Related
 

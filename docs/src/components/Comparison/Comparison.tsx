@@ -13,6 +13,7 @@ import Heading from "@theme/Heading"
 import clsx from "clsx"
 import { Fragment, useState, type ReactNode } from "react"
 
+import { ScheduleCallButton } from "../ScheduleCall/ScheduleCallButton.tsx"
 import { COMPETITORS, type BadgeTone, type CompetitorCategory } from "./competitors.ts"
 
 import styles from "./styles.module.css"
@@ -379,6 +380,7 @@ export function CompareCTA({ heading, lead, command, commandLanguage = "bash", l
 					<Link className="button button--secondary" to="/pricing#monthly-cost-calculator">
 						Calculate savings
 					</Link>
+					<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
 				</div>
 			</div>
 			<CodeBlock language={commandLanguage}>{command}</CodeBlock>

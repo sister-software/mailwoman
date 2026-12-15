@@ -1,0 +1,239 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Address Validation APIs (Smarty, Loqate, Melissa, Lob)
+description: Compare Mailwoman with Smarty, Loqate, Melissa, and Lob on parsing, record deduplication, rooftop geocoding cost ($10–$41+/1K vs $250/mo), and explicit USPS CASS/DPV boundaries.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Validation APIs"
+	title="Smarty, Loqate, Melissa & Lob vs Mailwoman"
+	subtitle="Dedicated postal validators shine when you need USPS CASS/DPV mail-deliverability certification or Royal Mail PAF lookups for physical mailers. Teams switch to Mailwoman when they are paying $10–$41+ per 1,000 calls merely to parse messy intake strings, deduplicate CRMs, or obtain rooftop coordinates."
+	actions={[
+		{ label: "Compare validation costs ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Address validation guide", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M records/month",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "$10K–$41K/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "Certified",
+			mailwomanValue: "Not CASS/DPV",
+		},
+		{
+			label: "Where customer PII goes",
+			competitorLabel: "Cloud validators",
+			competitorValue: "Vendor SaaS",
+			mailwomanValue: "Local / air-gap",
+		},
+		{
+			label: "Free-form junk refusal",
+			competitorLabel: "Rule validators",
+			competitorValue: "Billed failure",
+			mailwomanValue: "92.75% local abstain",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Where Mailwoman fits" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty, Loqate, Melissa, or Lob"
+	competitorPoints={[
+		"You print bulk physical mail and legally require USPS CASS certification, DPV deliverability confirmation, or NCOA change-of-address updates for postal discounts.",
+		"You need commercial Royal Mail PAF or proprietary carrier mailbox-existence checks (for example, confirming whether Suite 4B currently receives mail).",
+		"You want a hosted SaaS vendor to hold commercial national postal contracts on your behalf.",
+	]}
+	mailwomanPoints={[
+		"You are paying $10–$41/1K validation credits just to parse single-line forms, standardize records, deduplicate CRM tables, or geocode rooftops.",
+		"You want to pre-clean, parse, and filter non-address junk locally so you send only final mail-bound addresses to a CASS/DPV validator.",
+		"Healthcare, insurance, fintech, or government rules prohibit sending customer names and addresses to third-party validation SaaS APIs.",
+		"You already license national datasets (such as OS AddressBase Core) and want to run them locally alongside 26 open national address registers.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="Address validation APIs vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Scope and postal certification",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ Certified mail deliverability",
+						detail: "Verifies active USPS delivery points, vacancy flags, and postal discount eligibility.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Not a CASS/DPV validator",
+						detail:
+							"Mailwoman performs structural parsing, postcode syntax checks, and geographic resolution rather than USPS mailbox-existence certification.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Messy input parsing & deduplication",
+					competitor: {
+						value: "Metered remote calls",
+						detail: "Charges per lookup even on typos, delivery notes, or internal ETL re-runs.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Unlimited local neural parser",
+						detail:
+							"Parses messy storefronts, apartments, PO boxes, intersections, and CJK strings locally with 92.75% non-address abstention.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Rooftop geocoding & BYOD",
+					competitor: {
+						value: "Premium add-on SKU",
+						detail: "Rooftop coordinates often sit in higher-priced tiers (Smarty Rooftop, Loqate Geocode).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Included local SQLite layers",
+						detail:
+							"Ships 26 national open registers plus OpenStreetMap and supports private customer or OS AddressBase tables.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Economics and data residency",
+			rows: [
+				{
+					topic: "List pricing per 1,000 calls",
+					competitor: {
+						value: "$10–$41+/1K list",
+						detail:
+							"Lob Growth lists near $10/1K, Google Address Validation at $17/1K, Loqate credit packs near $41/1K.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Same flat rate whether you clean 50,000 or 50,000,000 records per month.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Customer PII residency",
+					competitor: {
+						value: "Third-party cloud SaaS",
+						detail:
+							"Every customer address travels to an external vendor API (Melissa offers legacy on-prem binaries by custom quote).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Local, VPC, browser, or air-gap",
+						detail: "Runs entirely inside your own runtime or browser tab with zero outbound telemetry.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare published list rates for Smarty US Address Verification, Postcoder UK PAF, Loqate Address Capture, Lob US Address Verification, Google Address Validation Pro, and Radar Validation against Mailwoman's flat license. See also our dedicated [Smarty vs Mailwoman](/compare/smarty) and [Postcoder vs Mailwoman](/compare/postcoder) deep dives.
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	input="Leave at side gate — Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="Cloud Validation API"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Consumes paid credit on noisy input"
+	competitorMeta="Bills $0.01–$0.04+ per attempt even when users paste delivery notes, misformatted fields, or re-submit unchanged forms."
+	mailwomanOutcome="Cleaned & structured locally at $0/call"
+	mailwomanMeta="Parses and validates structure locally in Node.js or the browser, cutting external CASS/DPV spend or replacing it completely when mail certification is unnecessary."
+/>
+
+## Where Mailwoman replaces—or fronts—a postal validator {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Stop paying postal-certification prices for parsing and geocoding",
+			body: "Many teams buy Loqate, Smarty, or Lob when all they actually need is single-line form parsing, postcode syntax validation, CRM deduplication, and rooftop coordinates. Mailwoman handles all four locally for $250/month.",
+		},
+		{
+			title: "Use Mailwoman as a local pre-filter before CASS/DPV",
+			body: "If you genuinely require USPS DPV mail deliverability on final shipping labels, parse, deduplicate, and reject non-address junk locally with Mailwoman first. Teams often cut downstream paid validation volume by 50–80%.",
+		},
+		{
+			title: "Keep regulated customer addresses inside your VPC",
+			body: "Patient records, insurance policies, and KYC onboarding forms stay inside your network boundary or inside the user's browser tab until submitted.",
+		},
+		{
+			title: "One parser for 215+ regions instead of per-country credit packs",
+			body: "Traditional validators sell separate international credit packs at steep per-lookup multipliers. Mailwoman ships one 22 MB global model covering Latin and CJK scripts out of the box.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+See [Loqate pricing](https://www.loqate.com/en-us/pricing/) and [Lob pricing](https://www.lob.com/pricing), or inspect Mailwoman's local intake validation:
+
+<CompareCTA
+	heading="Validate and structure addresses with zero per-record fees"
+	lead="Run local intake parsing and deduplication across millions of rows before deciding whether a downstream USPS CASS call is even needed."
+	command={`npx mailwoman parse "PO Box 1420, Austin, TX 78767"`}
+	links={[
+		{ label: "Address intake validation", to: "/features/address-validation" },
+		{ label: "Record deduplication", to: "/features/record-deduplication" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

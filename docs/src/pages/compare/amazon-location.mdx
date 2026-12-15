@@ -1,0 +1,225 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Amazon Location Service
+description: Compare Mailwoman with AWS Amazon Location Service Places Geocode (Core and Stored) on coordinate storage fees, multi-cloud portability, PII residency, and standalone address parsing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service vs Mailwoman"
+	subtitle="Amazon Location Service fits teams that stay inside AWS IAM and want managed HERE or Grab data with no local files. Teams switch to Mailwoman to eliminate $4/1K stored-result fees, run outside AWS or inside air-gapped networks, and parse messy single-line addresses locally."
+	actions={[
+		{ label: "Calculate AWS savings ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M stored lookups/mo",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Core tier storage",
+			competitorLabel: "Amazon Core",
+			competitorValue: "Prohibited",
+			mailwomanValue: "Store forever",
+		},
+		{
+			label: "Cloud & offline fit",
+			competitorLabel: "Amazon Location",
+			competitorValue: "AWS cloud API",
+			mailwomanValue: "Any host / browser",
+		},
+		{
+			label: "Standalone parser",
+			competitorLabel: "Amazon Location",
+			competitorValue: "None",
+			mailwomanValue: "22 MB built-in",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"Your workload runs strictly inside AWS and you want consolidated AWS billing with IAM policies and managed Grab or HERE commercial POI data.",
+		"You need managed turn-by-turn routing, geofencing, and device trackers inside one AWS API surface.",
+		"Your stored geocoding volume stays small enough that $4/1K calls costs less than a flat license.",
+	]}
+	mailwomanPoints={[
+		"You store geocoded coordinates in Postgres, Snowflake, or a CRM and want to avoid Amazon Location's 8x jump from Core ($0.50/1K) to Stored ($4/1K).",
+		"You run across multiple clouds, on-premises data centers, Cloudflare Workers, or air-gapped sovereign networks.",
+		"You need a standalone neural address parser that runs in Node.js or browser WebAssembly with zero API calls.",
+		"You need source-level provenance, custom private address tables (BYOD), or optional zero-ODbL national registers.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="Amazon Location Service vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Cost and storage tiers",
+			rows: [
+				{
+					topic: "Temporary lookups (Core)",
+					competitor: {
+						value: "$0.50/1K (no storage)",
+						detail: "Core tier forbids storing coordinates or derived results beyond transient display.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Unlimited local lookups at any volume. Hosting and data costs are separate.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Permanent storage (Stored)",
+					competitor: {
+						value: "$4.00/1K ($4,000/mo at 1M)",
+						detail: "Storing results in your own database requires the Stored SKU at 8x the Core price.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Store forever at $250/mo",
+						detail: "Store coordinates permanently under open data licenses with no per-record storage fee.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Runtime, privacy, and portability",
+			rows: [
+				{
+					topic: "Deployment boundary",
+					competitor: {
+						value: "AWS regions only",
+						detail: "Requires AWS credentials and outbound API calls to Amazon Location endpoints.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Any cloud, browser, or air-gap",
+						detail: "Runs in Node.js, Docker, Cloudflare Workers, or browser WebAssembly in under 1 GB RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Standalone parsing & junk refusal",
+					competitor: {
+						value: "✕ Remote API only",
+						detail: "Every malformed string or delivery note consumes a billed API request.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Local 22 MB global model",
+						detail: "Extracts components offline and abstains on 92.75% of non-address junk before lookup.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Private address layers & audit trail",
+					competitor: {
+						value: "Commercial provider black box",
+						detail: "Cannot mount private customer CSV tables or inspect per-row open-data provenance.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + provenance",
+						detail: "Mount private customer registers alongside national datasets with per-result source stamps.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Amazon Location Service's Core (no storage) and Stored ($4/1K) list rates against Mailwoman's flat license across any monthly volume.
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="Billed Stored call ($4/1K) to persist"
+	competitorMeta="Saving the coordinate in your ERP or CRM requires the Stored API tier and transmits raw customer records to AWS endpoints."
+	mailwomanOutcome="Parsed & geocoded locally · Store forever"
+	mailwomanMeta="Splits the leading company name and suite locally, matches the United States National Address Database inside your own VPC, and stores the coordinate permanently."
+/>
+
+## Why teams switch from Amazon Location Service {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Eliminate the 8x permanent-storage penalty",
+			body: "Amazon Location's $0.50/1K Core headline looks inexpensive until you persist a coordinate in a database, which triggers the $4.00/1K Stored rate ($4,000/month at 1M records). Mailwoman lets you store every matched coordinate permanently under one $250/month license.",
+		},
+		{
+			title: "Run anywhere without AWS lock-in",
+			body: "Mailwoman runs as an npm package, a stateless container over read-only SQLite, a Cloudflare Worker, or a browser WebAssembly module. Keep the same address engine across AWS, GCP, Azure, European sovereign clouds, and developer laptops.",
+		},
+		{
+			title: "Parse messy forms and filter junk before geocoding",
+			body: "Instead of paying a cloud endpoint to fail on delivery notes or malformed imports, Mailwoman parses single-line text locally, flags missing fields in the browser, and abstains on non-address input.",
+		},
+		{
+			title: "Bring your own address registers",
+			body: "Telecom, utility, and logistics operators often hold private site tables or licensed national registers. Mailwoman builds sealed private SQLite layers without mixing them with open datasets.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing/), or run your first local parse with Mailwoman:
+
+<CompareCTA
+	heading="Test Mailwoman inside your own stack"
+	lead="Run local address parsing in seconds with no cloud account, IAM role, or per-record storage surcharge."
+	command={`npx mailwoman parse "Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"`}
+	links={[
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

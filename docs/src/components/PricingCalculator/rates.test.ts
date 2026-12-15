@@ -6,6 +6,10 @@ import { describe, expect, test } from "vitest"
 import { monthlyCost, oldestReading, ProviderRates, type ProviderRate } from "./rates.ts"
 
 const google = ProviderRates.find((rate) => rate.id === "google-geocoding-api")!
+const googleValidation = ProviderRates.find((rate) => rate.id === "google-address-validation")!
+const mapboxPermanent = ProviderRates.find((rate) => rate.id === "mapbox-permanent")!
+const smarty = ProviderRates.find((rate) => rate.id === "smarty-us-verification")!
+const postcoder = ProviderRates.find((rate) => rate.id === "postcoder-uk-address")!
 const geocodeEarth = ProviderRates.find((rate) => rate.id === "geocode-earth")!
 const openCage = ProviderRates.find((rate) => rate.id === "opencage")!
 const locationIQ = ProviderRates.find((rate) => rate.id === "locationiq")!
@@ -45,6 +49,24 @@ describe("monthlyCost", () => {
 		expect(monthlyCost(locationIQ, 500_000)).toBe(100)
 		expect(monthlyCost(locationIQ, 1_000_000)).toBe(200)
 		expect(monthlyCost(locationIQ, 2_000_000)).toBeNull()
+	})
+
+	test("prices validation and permanent-storage SKUs", () => {
+		// Google Address Validation: 5K free, 95K × $17 + 400K × $13.60 + 500K × $10.20 = $12,155 at 1M.
+		expect(monthlyCost(googleValidation, 5000)).toBe(0)
+		expect(monthlyCost(googleValidation, 1_000_000)).toBeCloseTo(1615 + 5440 + 5100)
+
+		// Mapbox Permanent: 500K × $5 + 500K × $4 = $4,500 at 1M.
+		expect(monthlyCost(mapboxPermanent, 1_000_000)).toBe(4500)
+
+		// Smarty US Address Verification monthly caps: 85K = $380, 170K = $485, >170K = quote.
+		expect(monthlyCost(smarty, 85_000)).toBe(380)
+		expect(monthlyCost(smarty, 170_000)).toBe(485)
+		expect(monthlyCost(smarty, 200_000)).toBeNull()
+
+		// Postcoder UK PAF monthly credit plans (converted at $1.26/£1): 50K = $1,589, >50K = quote.
+		expect(monthlyCost(postcoder, 50_000)).toBe(1589)
+		expect(monthlyCost(postcoder, 100_000)).toBeNull()
 	})
 
 	test("returns null for a quote", () => {

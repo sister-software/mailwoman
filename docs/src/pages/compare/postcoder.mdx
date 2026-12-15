@@ -1,0 +1,245 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Postcoder (Allies Computing)
+description: Compare Mailwoman with Postcoder UK Royal Mail PAF and OS AddressBase credit lookups on cost (£1,261/mo for 50K UK PAF or 22K AddressBase), PAF extraction limits, multi-user client reporting, and BYOD OS AddressBase Core.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Postcoder"
+	title="Postcoder vs Mailwoman"
+	subtitle="Postcoder (Allies Computing) is a popular UK and Ireland lookup API for teams that want turnkey Royal Mail PAF, Eircode, and UK bank/mobile checks without contracting Royal Mail directly. Teams choose Mailwoman to replace £25–£57/1K credit burn, avoid PAF extraction bans and SAME client reporting, and host their own OS AddressBase Core or open layers locally."
+	actions={[
+		{ label: "Compare Postcoder costs ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "BYOD & OS AddressBase guide", to: "/docs/guides/bring-your-own-address-data", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "50K UK PAF lookups/mo",
+			competitorLabel: "Postcoder (100K cr)",
+			competitorValue: "£1,261/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "UK AddressBase + UPRN",
+			competitorLabel: "Postcoder (4.5 cr)",
+			competitorValue: "£56.75/1K",
+			mailwomanValue: "BYOD $0/lookup",
+		},
+		{
+			label: "Local storage & extraction",
+			competitorLabel: "Postcoder (PAF)",
+			competitorValue: "Prohibited",
+			mailwomanValue: "Store forever",
+		},
+		{
+			label: "Royal Mail PAF & Eircode",
+			competitorLabel: "Postcoder",
+			competitorValue: "Turnkey API",
+			mailwomanValue: "BYOD / non-PAF",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Postcoder"
+	competitorPoints={[
+		"You need turnkey daily-updated Royal Mail PAF and Multiple Residence delivery-point lookup in the UK without contracting Royal Mail or Ordnance Survey directly.",
+		"You need official Ireland Eircode address lookup or bundled UK bank account, email, mobile, and SMS OTP validation in one credit wallet.",
+		"Your UK checkout volume stays below a few thousand lookups per month and you want zero local files.",
+	]}
+	mailwomanPoints={[
+		"Your UK or international volume makes £25.22/1K (UK PAF) or £56.75/1K (UK PAF + AddressBase + UPRN) credit packs expensive compared to a flat $250/month license.",
+		"You already license Ordnance Survey AddressBase Core or OS Data Hub and want to run authoritative UK UPRN lookups locally with zero per-call credit burn and zero ODbL commingling.",
+		"You build multi-tenant B2B SaaS and want to avoid Postcoder's SAME (Single Account with Multiple End Users) client-reporting and royalty administration.",
+		"You need standalone single-line parsing in browser WebAssembly, permanent coordinate storage, or air-gapped UK/EU data residency.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Postcoder"
+	caption="Postcoder vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Credit pricing and UK/IE costs",
+			rows: [
+				{
+					topic: "UK PAF address lookup (2.0 credits)",
+					competitor: {
+						value: "£46 (1K) · £167 (5K) · £1,261 (50K)",
+						detail:
+							"Monthly plans carry no rollover (excl. VAT). PAYG packs expire after 12 months (£256 for 5K UK lookups, £1,802 for 50K).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Unlimited local lookups at any volume across UK and global datasets. Hosting is separate.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "UK AddressBase + UPRN / Eircode (4.5 credits)",
+					competitor: {
+						value: "£1,261/mo covers 22,222 lookups",
+						detail:
+							"`/pafaddressbase`, `/reversegeo`, and Ireland Eircode burn 4.5 credits per lookup (~£56.75/1K on the 100K-credit plan).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Unlimited local BYOD OS AddressBase",
+						detail:
+							"Mount your licensed OS AddressBase Core export in a sealed local SQLite layer returning `uprn`, `usrn`, and `toid` at $0/lookup.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Data coverage, storage, and SaaS terms",
+			rows: [
+				{
+					topic: "UK address coverage model",
+					competitor: {
+						value: "✓ Turnkey Royal Mail PAF + OS",
+						detail: "Authoritative UK delivery points without holding your own Royal Mail contract.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Open layers (95.25% +OSM) or BYOD OS",
+						detail:
+							"Permissive UK data without OSM resolves 79.00% ≤ 1 km / 64.75% ≤ 100 m (97.00% / 95.25% with OSM), or full authoritative UK premises via customer BYOD OS AddressBase Core.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Data extraction & permanent storage",
+					competitor: {
+						value: "✕ PAF extraction & caching barred",
+						detail:
+							"Royal Mail PAF End User Terms forbid building a local database or keeping PAF copies after termination.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Store open coordinates forever",
+						detail:
+							"Persist geocoded coordinates from open registers and OpenStreetMap permanently, or enforce your own OS license boundary locally.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Multi-tenant SaaS / ISV reporting",
+					competitor: {
+						value: "SAME client reporting required",
+						detail:
+							"ISVs serving external client companies must bind each client to End User Terms and report each client's name, company number, address, and usage to Allies Computing.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ No per-customer reporting",
+						detail:
+							"One commercial license covers proprietary SaaS services with zero client-roster disclosures (OEM standalone resale by Enterprise agreement).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Free-form parsing & browser WASM",
+					competitor: {
+						value: "Postcode-first cloud API",
+						detail: "Requires live HTTP requests to Postcoder servers; no offline WebAssembly parser.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 22 MB local neural parser",
+						detail:
+							"Parses messy single-line UK addresses (dependent localities, flats, postcodes) offline in Node.js or the browser tab.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Postcoder's published UK PAF monthly credit plans (converted from GBP excl. VAT at $1.26/£1; `/pafaddressbase` and Ireland Eircode consume 2.25× more credits) against Mailwoman's flat license.
+
+<PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
+
+<AddressDiff
+	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
+	competitorName="Postcoder"
+	chips={[
+		{ tag: "house_number", text: "55" },
+		{ tag: "street", text: "Old Oak Common Lane" },
+		{ tag: "dependent_locality", text: "East Acton" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "W3 7BA" },
+	]}
+	competitorOutcome="2.0–4.5 credits · PAF extraction barred"
+	competitorMeta="Burns 2.0 credits for UK PAF or 4.5 credits for PAF + OS AddressBase + UPRN on every call, with monthly plans expiring unrolled credits."
+	mailwomanOutcome="Parsed locally · BYOD OS or OSM"
+	mailwomanMeta="Preserves East Acton as dependent_locality offline in WebAssembly or Node.js, and resolves locally against OpenStreetMap or your private OS AddressBase Core SQLite layer."
+/>
+
+## Why UK and European teams switch from Postcoder {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Stop paying £56.75 per 1,000 lookups for UK UPRNs and coordinates",
+			body: "On Postcoder's 100,000-credit monthly plan (£1,261/month excl. VAT), `/pafaddressbase` at 4.5 credits covers just 22,222 lookups. UK telecoms, insurers, and public-sector teams that hold OS AddressBase Core can mount it locally in Mailwoman and run millions of UPRN queries for $250/month flat.",
+		},
+		{
+			title: "Eliminate SAME client-roster reporting in B2B SaaS",
+			body: "Software vendors embedding Postcoder for external client organizations must track and report every client's company number, address, and lookup count under Royal Mail's SAME rules. Mailwoman runs inside your own stack with zero per-tenant telemetry.",
+		},
+		{
+			title: "Use hybrid OS Data Hub delegation only when you need it",
+			body: "Mailwoman's `@mailwoman/geocoder-service/os` pattern runs locally first across 248 non-GB countries and rejects non-address junk locally before ever calling your own Ordnance Survey Data Hub API key.",
+		},
+		{
+			title: "Store coordinates permanently and run completely offline",
+			body: "Keep UK and global coordinates in your warehouse with zero PAF post-termination purge clauses, and run inside air-gapped UK or EU infrastructure.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+Review [Postcoder pricing](https://postcoder.com/pricing) and [Postcoder credit costs](https://postcoder.com/docs/credit-costs), or test Mailwoman on UK addresses locally:
+
+<CompareCTA
+	heading="Run UK address parsing and OS AddressBase locally"
+	lead="Parse dependent localities, flats, and postcodes in milliseconds with no credit packs or per-client royalty reporting."
+	command={`npx mailwoman parse "55 Old Oak Common Lane, East Acton, London, W3 7BA"`}
+	links={[
+		{ label: "Bring your own OS AddressBase data", to: "/docs/guides/bring-your-own-address-data" },
+		{ label: "Telecom & UK fiber MDU planning", to: "/features/telecom-fiber-mdu" },
+		{ label: "All address validation APIs compared", to: "/compare/address-validation-apis" },
+	]}
+/>

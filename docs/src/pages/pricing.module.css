@@ -256,6 +256,98 @@
 	color: var(--ifm-color-emphasis-700);
 }
 
+.tcoBox {
+	margin-top: 1.75rem;
+	padding: 1.35rem 1.5rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: calc(var(--ss-radius-tag) * 2);
+	background: var(--ss-color-background-surface);
+}
+
+.tcoHeading {
+	margin: 0 0 0.35rem;
+	font-size: 1.2rem;
+}
+
+.tcoLead {
+	margin: 0 0 1rem;
+	font-size: 0.94rem;
+	color: var(--ifm-color-emphasis-800);
+	max-width: 68ch;
+}
+
+.tcoGrid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem;
+}
+
+.tcoCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-global, 4px);
+	background: var(--ss-color-background-raised);
+}
+
+.tcoCardOurs {
+	border: 2px solid var(--ss-color-selected);
+}
+
+.tcoTotal {
+	font-family: var(--ifm-font-family-monospace);
+	font-size: 1.2rem;
+	font-weight: var(--ifm-font-weight-bold);
+	color: var(--ss-link-color);
+	font-variant-numeric: tabular-nums;
+}
+
+.tcoBreakdown {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	font-size: 0.82rem;
+	font-family: var(--ifm-font-family-monospace);
+	color: var(--ss-color-content-secondary);
+}
+
+.tcoNote {
+	margin: 0.25rem 0 0;
+	font-size: 0.86rem;
+	line-height: 1.45;
+	color: var(--ifm-color-emphasis-800);
+}
+
+.faqGrid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	margin: 1rem 0 0;
+}
+
+.faqItem {
+	padding: 1.15rem 1.25rem;
+	border: 1px solid var(--ss-color-edge);
+	border-radius: var(--ss-radius-global, 4px);
+	background: var(--ss-color-background-raised);
+}
+
+.faqItem dt {
+	font-size: 1rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	color: var(--ss-color-content);
+	margin-bottom: 0.4rem;
+}
+
+.faqItem dd {
+	margin: 0;
+	font-size: 0.92rem;
+	line-height: 1.55;
+	color: var(--ifm-color-emphasis-800);
+}
+
 .terms {
 	padding-bottom: 3rem;
 }
@@ -270,7 +362,9 @@
 	}
 
 	.tiers,
-	.guideGrid {
+	.guideGrid,
+	.tcoGrid,
+	.faqGrid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

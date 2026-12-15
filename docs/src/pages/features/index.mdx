@@ -30,14 +30,22 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 - **[Form address parsing](/features/form-address-parsing)** — Turn a single pasted line like `Apt 4B 350 5th Ave New York NY 10118` into structured house numbers, units, streets, cities, and postcodes with exact character spans.
 - **[Browser address parsing](/features/browser-address-parsing)** — Run the neural parser and WebAssembly kernel inside the user's tab with zero network round trips and zero API keys exposed in client code.
+- **[E-commerce checkout and form intake](/features/ecommerce-checkout)** — Accept single-line pasted checkout addresses in the browser, flag PO boxes and delivery notes, and reduce metered validation bills.
 
 ## Data quality and matching
 
 - **[Address intake validation](/features/address-validation)** — Enforce required components and country-specific postcode patterns before dirty entries reach your database or shipping carrier.
 - **[Duplicate address matching](/features/record-deduplication)** — Normalize noisy records, block candidate pairs, and score matches while preserving apartment numbers and unit roles.
+- **[CRM, MDM, and batch enrichment](/features/crm-mdm-enrichment)** — Clean, link, and geocode millions of customer or provider rows inside your own warehouse with permanent storage rights.
 
 ## Local geocoding and deployment
 
 - **[Batch geocoding](/features/batch-geocoding)** — Geocode millions of CSV or database rows locally with provenance stamps showing whether each coordinate came from a building register, street, or city.
 - **[Self-hosted geocoding](/features/self-hosted-geocoding)** — Keep customer PII, logs, and coordinates strictly inside your own VPC, laptop, or air-gapped network.
 - **[Compatible HTTP APIs](/features/compatible-http-apis)** — Point existing Nominatim, Photon, or libpostal REST clients at Mailwoman by swapping one base URL.
+
+## Enterprise and regulated deployments
+
+- **[Security and data sovereignty](/features/security-and-sovereignty)** — Run offline in `--network none` containers with Ed25519 keys, CycloneDX 1.5 data SBOMs, `MAILWOMAN_REFUSE_OBLIGATIONS`, and ISO 19160-3 register audits.
+- **[Telecom and fiber MDU planning](/features/telecom-fiber-mdu)** — Separate building entrances from rooftops, build point-in-time premise dossiers, and layer FCC BDC, Ofcom, BDUK, and OS AddressBase data locally.
+- **[Custom regional and private models](/features/custom-models)** — Commission private address models tuned to specialized regional conventions, facility names, or legacy ERP formats.

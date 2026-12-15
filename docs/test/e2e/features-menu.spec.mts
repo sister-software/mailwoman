@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test"
 for (const width of [1440, 1195, 997]) {
 	test(`diagonal travel through the rail gutter keeps the selected section at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 })
-		await page.goto("/product/capabilities")
+		await page.goto("/features/self-hosted-geocoding")
 		await page.getByRole("button", { name: "Features", exact: true }).click()
 
 		const menu = page.getByRole("region", { name: "Features", exact: true })
@@ -97,7 +97,7 @@ for (const width of [1440, 1195, 997]) {
 
 test("only the open menu is highlighted, without changing tab or rail widths", async ({ page }) => {
 	await page.setViewportSize({ width: 1195, height: 900 })
-	await page.goto("/product/capabilities")
+	await page.goto("/features/self-hosted-geocoding")
 	const features = page.getByRole("button", { name: "Features", exact: true })
 	const developers = page.getByRole("button", { name: "Developers", exact: true })
 	const featuresWidth = (await features.boundingBox())?.width

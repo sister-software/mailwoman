@@ -1,8 +1,8 @@
 ---
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
-title: Mailwoman vs Google Geocoding API and Places
-description: Compare Mailwoman with Google Maps Platform Geocoding API and Places Autocomplete on cost, 30-day storage limits, privacy, and standalone parsing.
+title: Mailwoman vs Google Geocoding and Address Validation APIs
+description: Compare Mailwoman with Google Maps Platform Geocoding API, Address Validation API, and Places on cost, 30-day storage limits, privacy, and standalone parsing.
 ---
 
 import {
@@ -104,8 +104,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 				{
 					topic: "At 1M calls/month",
 					competitor: {
-						value: "$3,550/month list price",
-						detail: "Before Places Autocomplete session charges.",
+						value: "$3,550/mo (Geocoding) · $12,155/mo (Validation)",
+						detail:
+							"Published list rates for Geocoding Essentials ($3–$5/1K) and Address Validation Pro ($10.20–$17/1K) before Places Autocomplete sessions.",
 						tone: "caution",
 					},
 					mailwoman: {
@@ -133,15 +134,16 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					},
 				},
 				{
-					topic: "Basemap freedom",
+					topic: "Basemap & routing stack",
 					competitor: {
 						value: "✕ Google Maps display rules",
 						detail: "Terms restrict showing Google Maps content alongside non-Google maps.",
 						tone: "caution",
 					},
 					mailwoman: {
-						value: "✓ Any basemap or headless",
-						detail: "Render on MapLibre, Leaflet, Protomaps, Apple Maps, or store in backend ETL pipelines.",
+						value: "✓ Pairs with MapLibre + OSRM/Valhalla",
+						detail:
+							"Render on MapLibre, Protomaps, or Leaflet, pair with OSRM or Valhalla for routing, or run headless batch jobs.",
 						tone: "positive",
 					},
 				},
@@ -209,9 +211,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Pick your monthly lookup volume to see how Google Maps Platform's published Geocoding API Essentials rates compare against Mailwoman's flat license.
+Pick your monthly lookup volume to see how Google Maps Platform's published Geocoding API Essentials and Address Validation API Pro rates compare against Mailwoman's flat license.
 
-<PricingCalculator providerIDs={["google-geocoding-api"]} compact />
+<PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
 
 <AddressDiff
 	input="350 5th Ave Apt 4B, New York, NY 10118"
@@ -239,8 +241,8 @@ Pick your monthly lookup volume to see how Google Maps Platform's published Geoc
 			body: "Logistics hubs, property portals, CRM pipelines, and utilities re-process the same physical addresses every day. Under Google's 30-day cache rule, you cannot keep a permanent geocoded table. With Mailwoman over open national registers, you geocode once and store coordinates permanently.",
 		},
 		{
-			title: "Predictable flat economics as traffic grows",
-			body: "At Google's published Essentials list rates, 100K monthly calls cost $450/month, 500K cost $2,050/month, and 1M cost $3,550/month before Places Autocomplete sessions. Mailwoman's commercial license stays $250/month ($200/month billed annually) at any volume.",
+			title: "Predictable flat economics across geocoding and validation",
+			body: "At Google's published list rates, 1M monthly Geocoding Essentials calls cost $3,550/month and 1M Address Validation Pro calls cost $12,155/month before Places Autocomplete sessions. Mailwoman's commercial license stays $250/month ($200/month billed annually) at any volume, and pairs cleanly with MapLibre for maps and OSRM or Valhalla for routing.",
 		},
 		{
 			title: "Parse and validate forms with zero network calls",

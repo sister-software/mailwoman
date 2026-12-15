@@ -12,21 +12,24 @@ describe("createSidebarMegaMenu", () => {
 	const buildMenu = createSidebarMegaMenu(DOCS_ROOT)
 
 	test("shows the distinct address features with descriptions and marketing destinations", () => {
-		const menu = buildMenu("features", { label: "Features", className: "mw-feature-menu", activeBasePath: "/product" })
+		const menu = buildMenu("features", { label: "Features", className: "mw-feature-menu", activeBasePath: "/features" })
 		const items = menu.sections.flatMap((section) => section.items)
 
 		expect(menu.className).toBe("mw-feature-menu")
-		expect(menu.activeBasePath).toBe("/product")
+		expect(menu.activeBasePath).toBe("/features")
 
 		expect(items.map((item) => item.to)).toEqual(
 			expect.arrayContaining([
 				"/product#parse-an-address",
 				"/product#find-coordinates",
 				"/product/capabilities#reverse-lookup",
-				"/product/capabilities#what-the-autocomplete-check-established",
+				"/product/capabilities#place-name-autocomplete",
 				"/product/capabilities#postal-address-formatting",
 				"/product/capabilities#coordinate-enrichment",
+				"/features/form-address-parsing",
 				"/features/batch-geocoding",
+				"/features/security-and-sovereignty",
+				"/features/telecom-fiber-mdu",
 			])
 		)
 

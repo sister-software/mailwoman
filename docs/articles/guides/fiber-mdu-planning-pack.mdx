@@ -5,6 +5,7 @@ role: guide
 verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
 ---
 
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
 import { NodeRequirement } from "#partials/runtime"
 
 # Plan fiber MDU builds with premise dossiers and regulatory data
@@ -159,6 +160,14 @@ To verify shared-route build math downstream of a resolved dossier, `packages/ro
 - **Standalone capex**: `USD 13,000.00` for Building A by itself, and `USD 14,000.00` for Building B by itself.
 - **Shared-route capex**: `USD 16,000.00` combined (charging the `USD 11,000.00` common trench and mobilization once), giving an incremental cost of `USD 3,000.00` to add Building B to Building A.
 - **48-month discounted cash flow (at `10.00%` effective annual rate)**: NPV `USD 2,676.08`, peak funding `USD 20,285.00` in month `6`, and break-even take rate `45.84%` of occupied units. Every input in `shared-route.ts` is explicitly synthetic and demonstrates the calculator's exact minor-unit accounting rather than a market price quote.
+
+## Commercial evaluation and enterprise packs
+
+To license the private broadband connector workspaces (`@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`, and `@mailwoman/geocoder-service/os`) or review a regional MDU deployment, schedule a scoping call.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>
 
 ## Related
 

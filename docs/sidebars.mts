@@ -30,7 +30,7 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Place-name autocomplete",
-					href: "/product/capabilities#what-the-autocomplete-check-established",
+					href: "/product/capabilities#place-name-autocomplete",
 					customProps: { description: "Suggest places as someone types, with names and place types." },
 				},
 				{
@@ -53,6 +53,12 @@ const sidebars: SidebarsConfig = {
 			items: [
 				{
 					type: "link",
+					label: "Form address parsing",
+					href: "/features/form-address-parsing",
+					customProps: { description: "Split single-box checkout and CRM inputs into structured address fields." },
+				},
+				{
+					type: "link",
 					label: "Text normalization",
 					href: "/product/capabilities#text-normalization",
 					customProps: { description: "Clean spacing and punctuation while keeping the original text." },
@@ -68,6 +74,18 @@ const sidebars: SidebarsConfig = {
 					label: "Duplicate matching",
 					href: "/features/record-deduplication",
 					customProps: { description: "Group candidate duplicates and score address pairs for review." },
+				},
+				{
+					type: "link",
+					label: "E-commerce checkout",
+					href: "/features/ecommerce-checkout",
+					customProps: { description: "Single-line browser checkout parsing with zero per-keystroke API fees." },
+				},
+				{
+					type: "link",
+					label: "CRM, MDM & enrichment",
+					href: "/features/crm-mdm-enrichment",
+					customProps: { description: "Deduplicate and geocode warehouse tables locally with permanent storage." },
 				},
 				{
 					type: "link",
@@ -101,6 +119,24 @@ const sidebars: SidebarsConfig = {
 				},
 				{
 					type: "link",
+					label: "Security & data sovereignty",
+					href: "/features/security-and-sovereignty",
+					customProps: { description: "Zero PII egress, offline Ed25519 keys, and obligation controls." },
+				},
+				{
+					type: "link",
+					label: "Telecom & fiber MDU",
+					href: "/features/telecom-fiber-mdu",
+					customProps: { description: "Entrance vs rooftop placement, premise dossiers, and BDC/Ofcom layers." },
+				},
+				{
+					type: "link",
+					label: "Custom regional models",
+					href: "/features/custom-models",
+					customProps: { description: "Commission private models tuned to your regional or industry formats." },
+				},
+				{
+					type: "link",
 					label: "Application & command line",
 					href: "/product/deployment",
 					customProps: { description: "Use JavaScript and TypeScript packages, or run address jobs from the CLI." },
@@ -118,6 +154,58 @@ const sidebars: SidebarsConfig = {
 					label: "Google Maps",
 					href: "/compare/google-geocoding-api",
 					customProps: { description: "Permanent coordinate storage and flat pricing instead of per-request bills." },
+				},
+				{
+					type: "link",
+					label: "Amazon Location",
+					href: "/compare/amazon-location",
+					customProps: { description: "Drop AWS lock-in and $1–$5/1K stored-result fees with one local binary." },
+				},
+				{
+					type: "link",
+					label: "Mapbox",
+					href: "/compare/mapbox",
+					customProps: { description: "Permanent storage and messy-address parsing without $5/1K Geocoding v6 fees." },
+				},
+				{
+					type: "link",
+					label: "Smarty",
+					href: "/compare/smarty",
+					customProps: {
+						description: "Keep rooftop coordinates forever without 30-day deletion clauses or split SKUs.",
+					},
+				},
+				{
+					type: "link",
+					label: "Postcoder",
+					href: "/compare/postcoder",
+					customProps: {
+						description: "Skip £25–£57/1K UK credit burn and SAME reporting with local BYOD OS AddressBase.",
+					},
+				},
+				{
+					type: "link",
+					label: "Address validation APIs",
+					href: "/compare/address-validation-apis",
+					customProps: {
+						description: "Smarty, Loqate, Melissa, and Lob compared on cost, parsing, and CASS boundaries.",
+					},
+				},
+				{
+					type: "link",
+					label: "Radar",
+					href: "/compare/radar",
+					customProps: {
+						description: "Self-host with zero PII egress instead of metered cloud geocoding and validation.",
+					},
+				},
+				{
+					type: "link",
+					label: "MapTiler",
+					href: "/compare/maptiler",
+					customProps: {
+						description: "Open-source self-hosted parser and geocoder alongside MapTiler Cloud and Server.",
+					},
 				},
 				{
 					type: "link",
@@ -172,6 +260,12 @@ const sidebars: SidebarsConfig = {
 					label: "Pelias and libpostal",
 					href: "/compare/pelias-and-libpostal",
 					customProps: { description: "One process instead of six containers and a 75 GB Elasticsearch cluster." },
+				},
+				{
+					type: "link",
+					label: "libpostal",
+					href: "/compare/libpostal",
+					customProps: { description: "22 MB npm and browser WASM parser instead of compiling 2 GB C libpostal." },
 				},
 				{
 					type: "link",

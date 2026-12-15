@@ -4,6 +4,7 @@ description: Parse and structure customer addresses directly inside the browser 
 ---
 
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
 
 <FeatureHero
 	eyebrow="Client-side runtime"
@@ -22,6 +23,14 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 		{ label: "API keys", value: "None", detail: "No client-side tokens to lock down, rotate, or get scraped." },
 		{ label: "Runtime", value: "WASM SIMD", detail: "Rust wasm32-simd128 inference kernel runs inside a Web Worker." },
 	]}
+/>
+
+## Try the WebAssembly runtime right in this tab
+
+<ParserPlayground
+	compact
+	heading="Run Mailwoman inside your browser"
+	lead="Click Run live in browser (WASM) to fetch the packed global model once and execute inference locally with zero server round trips."
 />
 
 ## Why parse on the client

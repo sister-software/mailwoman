@@ -9,7 +9,7 @@ Build address search, form feedback, and record processing into your own applica
 
 ## Address parsing
 
-Read free-form address text as structured fields: units, house numbers, streets, localities, regions, and postcodes. Each component retains its position in the normalized text. The English parser is included in the npm package and needs no geographic database.
+Read free-form address text as structured fields: units, house numbers, streets, localities, regions, and postcodes. Each component retains its position in the normalized text. A unified 22 MB global neural model (215+ regions across Latin and CJK scripts) ships in the npm package and needs no geographic database.
 
 [Parse a form entry](/features/form-address-parsing) or [try a first parse](/docs/start).
 
@@ -25,7 +25,7 @@ Add city, region, and country context to a coordinate through a Who's On First p
 
 [Add place context to coordinates](/docs/guides/reverse-geocode).
 
-## Place-name suggestions {/* #what-the-autocomplete-check-established */}
+## Place-name suggestions {/* #place-name-autocomplete */}
 
 Suggest places while someone types. A prefix such as `san franc` can return both a locality and a county. Names, place types, and identifiers let your application distinguish them.
 

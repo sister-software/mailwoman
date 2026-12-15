@@ -1,0 +1,260 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs libpostal
+description: Compare Mailwoman with C libpostal on model size (22 MB vs ~2 GB), Node.js and browser WebAssembly support, messy-address parsing, non-address abstention, and drop-in REST compatibility.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal vs Mailwoman"
+	subtitle="C libpostal set the open-source standard for address parsing a decade ago, but its ~2 GB memory footprint, C build toolchain, and lack of browser support slow down modern TypeScript and container teams. Mailwoman ships a 22 MB global neural parser via npm, runs in Node.js and browser WebAssembly, and provides a drop-in libpostal HTTP server."
+	actions={[
+		{ label: "Try the browser parser ↓", to: "#try-parser", variant: "primary" },
+		{ label: "Drop-in REST migration", to: "/docs/guides/use-a-compatible-http-client", variant: "secondary" },
+		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Model footprint",
+			competitorLabel: "C libpostal",
+			competitorValue: "~2 GB RAM",
+			mailwomanValue: "22 MB model",
+		},
+		{
+			label: "Browser execution",
+			competitorLabel: "C libpostal",
+			competitorValue: "Not possible",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "Build & install",
+			competitorLabel: "C libpostal",
+			competitorValue: "C compile + download",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "Non-address junk refusal",
+			competitorLabel: "C libpostal",
+			competitorValue: "Always guesses",
+			mailwomanValue: "92.75% abstain",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "Try in browser" },
+		{ id: "compare", label: "How they compare" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Drop-in REST" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C libpostal"
+	competitorPoints={[
+		"You strictly need an MIT-licensed C library with zero commercial license consideration inside a closed-source product.",
+		"Your existing C/Go/Python host already compiles libpostal and has 2–4 GB of spare RAM per worker.",
+		"You rely heavily on libpostal's multi-expansion string generator (`expand_address`) for legacy search indexing.",
+	]}
+	mailwomanPoints={[
+		"You want `npm install mailwoman` to work immediately on Linux, macOS Apple Silicon, Windows, Cloudflare Workers, and browsers with zero C compilation.",
+		"You cannot spare 2–4 GB of RAM per container or Lambda/Worker isolate just to parse address strings.",
+		"You need non-address abstention, exact character offset spans, PO box / intersection classification, and optional local rooftop geocoding in one stack.",
+		"You want to replace a libpostal REST sidecar by pointing existing HTTP clients at `@mailwoman/libpostal`.",
+	]}
+/>
+
+## Try Mailwoman's 22 MB global parser right here {/* #try-parser */}
+
+<ParserPlayground
+	compact
+	heading="Parse addresses directly in WebAssembly"
+	lead="C libpostal requires compiling native C bindings and loading ~2 GB of data files on a server. Mailwoman runs inside this browser tab."
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="C libpostal"
+	caption="C libpostal vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Footprint and packaging",
+			rows: [
+				{
+					topic: "Model size and RAM",
+					competitor: {
+						value: "~2 GB data + 2–4 GB RAM/worker",
+						detail: "Heavy container images and high memory bills when scaling microservices or workers.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "22 MB unified global model",
+						detail: "Runs inside standard Node.js apps, 128 MiB Cloudflare Workers, and browser tabs.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Installation & CI builds",
+					competitor: {
+						value: "Native C toolchain + autoconf",
+						detail:
+							"Slow Docker builds, architecture friction on Apple Silicon and Windows, native binding breaks on Node upgrades.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Pure npm install",
+						detail: "Prebuilt native and Rust WASM SIMD kernels with zero compiler required at install time.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Browser support",
+					competitor: {
+						value: "✕ Server-side only",
+						detail: "Impossible to ship ~2 GB of C data files to a checkout page.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ In-browser WebAssembly",
+						detail: "Parses checkout and intake forms on every keystroke with zero server round trips.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing accuracy and capabilities",
+			rows: [
+				{
+					topic: "Non-address junk handling",
+					competitor: {
+						value: "Forces every string into tags",
+						detail: "Labels delivery instructions, names, or order notes as street or city components.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 92.75% non-address abstention",
+						detail:
+							"Classifies query kind explicitly (`address`, `po_box`, `intersection`, `postcode_only`, `landmark`, `non_address`).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Offset spans & original text",
+					competitor: {
+						value: "Normalized tokens only",
+						detail: "Lowercases and strips punctuation without returning character offsets into the raw string.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Exact character spans",
+						detail: "Preserves original text casing and scripts alongside character indices for form highlighting.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Built-in geocoding path",
+					competitor: {
+						value: "✕ Parser only",
+						detail: "Requires wiring Pelias, Nominatim, or an external paid API for coordinates.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Optional local SQLite geocoder",
+						detail: "Add prebuilt SQLite country layers in the same process for 8 ms local rooftop resolution.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "HTTP API migration",
+					competitor: {
+						value: "libpostal REST wrappers",
+						detail: "Requires operating a separate 2–4 GB C sidecar container.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Drop-in @mailwoman/libpostal",
+						detail:
+							"Serves compatible `/parser` and `/expand` endpoints so existing Python, Go, or Ruby clients swap one URL.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Software license",
+					competitor: {
+						value: "MIT",
+						detail: "Permissive C codebase (last major model update predates modern neural architectures).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 or $250/mo flat",
+						detail: "Active global model releases verified with held-out confirmation checks and Lean 4 verdicts.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	input="please call before delivery thank you"
+	competitorName="C libpostal"
+	chips={[]}
+	competitorOutcome="Emits bogus house/road tags"
+	competitorMeta="Has no abstention class, so free-text delivery instructions enter your address table labeled as street or locality tokens."
+	mailwomanOutcome="Abstains as non_address"
+	mailwomanMeta="Classifies the string as non_address before emitting components, keeping dirty notes out of your CRM and shipping labels."
+/>
+
+## Why teams replace C libpostal with Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Cut container memory from 2–4 GB to under 100 MB",
+			body: "Scaling a C libpostal sidecar across Kubernetes pods or serverless functions burns gigabytes of RAM per worker. Mailwoman's 22 MB byte-stem model fits comfortably inside existing app containers and edge workers.",
+		},
+		{
+			title: "Eliminate C compilation pain across developer machines and CI",
+			body: "Skip autoconf, GCC toolchains, multi-minute Docker layer builds, and 2 GB model downloads on every CI runner. Install Mailwoman in seconds from npm.",
+		},
+		{
+			title: "Move address parsing straight into the browser",
+			body: "Because Mailwoman compiles its inference kernel to WebAssembly SIMD, you can parse and validate single-line checkout input on the client instead of running a backend parsing cluster.",
+		},
+		{
+			title: "Swap existing libpostal REST clients in one line",
+			body: "Run `npx mailwoman-libpostal --port 8080` to serve compatible HTTP endpoints for Python, Go, Java, or Ruby services while retiring your legacy C sidecar.",
+		},
+	]}
+/>
+
+## Try the drop-in libpostal REST server {/* #try-it */}
+
+<CompareCTA
+	heading="Replace your libpostal sidecar in under a minute"
+	lead="Run the drop-in HTTP adapter locally or import Mailwoman directly in Node.js and the browser."
+	command={`npx mailwoman-libpostal --port 8080`}
+	links={[
+		{ label: "libpostal REST migration guide", to: "/docs/guides/use-a-compatible-http-client" },
+		{ label: "Compare Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "Form address parsing", to: "/features/form-address-parsing" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

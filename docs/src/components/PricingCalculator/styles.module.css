@@ -261,6 +261,73 @@
 	color: inherit;
 }
 
+.viewTabs {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--ss-color-rule);
+}
+
+.viewTab {
+	appearance: none;
+	padding: 0.3rem 0.75rem;
+	border: 1px solid var(--ss-color-key-edge);
+	border-radius: 999px;
+	background: var(--ss-color-background-raised);
+	color: var(--ss-color-content);
+	font-family: inherit;
+	font-size: 0.82rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	cursor: pointer;
+}
+
+.viewTab:hover {
+	background: var(--ss-color-key-hover);
+}
+
+.viewTabActive {
+	background: var(--ss-color-selected);
+	border-color: var(--ss-color-selected);
+	color: var(--ss-color-white, #fff);
+}
+
+[data-theme="dark"] .viewTabActive {
+	color: var(--mw-color-navy);
+}
+
+.viewTab:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.attrPill {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	border: 1px solid var(--ss-color-edge);
+	background: var(--ss-color-background-surface);
+	color: var(--ss-color-content-secondary);
+	font-size: 0.72rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	white-space: nowrap;
+}
+
+.attrPillOurs {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1rem 0.5rem;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+	background: color-mix(in srgb, currentColor 14%, transparent);
+	color: inherit;
+	font-size: 0.72rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	white-space: nowrap;
+}
+
 .providerRow {
 	display: flex;
 	flex-wrap: wrap;

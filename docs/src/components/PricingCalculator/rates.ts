@@ -26,6 +26,8 @@ export interface MonthlyTier {
 	planName?: string
 }
 
+export type ProviderCategory = "geocoding" | "validation"
+
 export interface ProviderRate {
 	/**
 	 * Stable identifier used to filter or highlight a single provider on a comparison page.
@@ -33,6 +35,18 @@ export interface ProviderRate {
 	id: string
 	provider: string
 	product: string
+	/**
+	 * Primary workload category for calculator filter tabs.
+	 */
+	category: ProviderCategory
+	/**
+	 * Concise coordinate storage / deployment policy shown as an inline row badge.
+	 */
+	storageBadge: string
+	/**
+	 * Whether the provider permits permanent coordinate storage (surfaces in the Validation & Storage view).
+	 */
+	allowsPermanentStorage?: boolean
 	/**
 	 * Relative link to the matching comparison page when one exists.
 	 */
@@ -72,6 +86,8 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "google-geocoding-api",
 		provider: "Google Maps Platform",
 		product: "Geocoding API, Essentials",
+		category: "geocoding",
+		storageBadge: "30-day cache",
 		comparePath: "/compare/google-geocoding-api",
 		note: "10,000 free/month, then banded; 30-day cache limit",
 		sourceURL: "https://developers.google.com/maps/billing-and-pricing/pricing",
@@ -86,19 +102,138 @@ export const ProviderRates: readonly ProviderRate[] = [
 		],
 	},
 	{
+		id: "google-address-validation",
+		provider: "Google Maps Platform",
+		product: "Address Validation API, Pro",
+		category: "validation",
+		storageBadge: "30-day cache",
+		comparePath: "/compare/google-geocoding-api",
+		note: "5,000 free/month, then $17/1K banded; USPS CASS optional; 30-day cache limit",
+		sourceURL: "https://developers.google.com/maps/billing-and-pricing/pricing",
+		retrievedOn: "2026-12-14",
+		freePerMonth: 5000,
+		bands: [
+			{ upTo: 100_000, perThousand: 17 },
+			{ upTo: 500_000, perThousand: 13.6 },
+			{ upTo: 1_000_000, perThousand: 10.2 },
+			{ upTo: Infinity, perThousand: 5.1 },
+		],
+	},
+	{
+		id: "mapbox-permanent",
+		provider: "Mapbox",
+		product: "Geocoding v6, Permanent",
+		category: "geocoding",
+		storageBadge: "Permanent (paid)",
+		allowsPermanentStorage: true,
+		comparePath: "/compare/mapbox",
+		note: "$5/1K up to 500K, then $4/1K; temporary tier ($0.75/1K) forbids storage",
+		sourceURL: "https://www.mapbox.com/pricing",
+		retrievedOn: "2026-12-14",
+		freePerMonth: 0,
+		bands: [
+			{ upTo: 500_000, perThousand: 5 },
+			{ upTo: Infinity, perThousand: 4 },
+		],
+	},
+	{
 		id: "amazon-location-stored",
 		provider: "Amazon Location Service",
 		product: "Places Geocode, Stored",
-		note: "Result storage permitted",
+		category: "geocoding",
+		storageBadge: "Permanent (paid)",
+		allowsPermanentStorage: true,
+		comparePath: "/compare/amazon-location",
+		note: "Result storage permitted ($4/1K)",
 		sourceURL: "https://aws.amazon.com/location/pricing/",
 		retrievedOn: "2026-10-21",
 		freePerMonth: 0,
 		bands: [{ upTo: Infinity, perThousand: 4 }],
 	},
 	{
+		id: "smarty-us-verification",
+		provider: "Smarty",
+		product: "US Address Verification",
+		category: "validation",
+		storageBadge: "CASS · 30d geo delete",
+		comparePath: "/compare/smarty",
+		note: "Monthly caps (1K $17, 5K $50, 10K $88, 25K $173, 85K $380, 170K $485, then quote); rooftop & international billed separately",
+		sourceURL: "https://www.smarty.com/pricing/us-address-verification",
+		retrievedOn: "2026-12-15",
+		freePerMonth: 0,
+		bands: null,
+		tiers: [
+			{ upTo: 1000, monthlyPrice: 17, planName: "1K" },
+			{ upTo: 5000, monthlyPrice: 50, planName: "5K" },
+			{ upTo: 10_000, monthlyPrice: 88, planName: "10K" },
+			{ upTo: 25_000, monthlyPrice: 173, planName: "25K" },
+			{ upTo: 85_000, monthlyPrice: 380, planName: "85K" },
+			{ upTo: 170_000, monthlyPrice: 485, planName: "170K" },
+		],
+	},
+	{
+		id: "postcoder-uk-address",
+		provider: "Postcoder (Allies)",
+		product: "UK PAF Address Lookup",
+		category: "validation",
+		storageBadge: "PAF · No extraction",
+		comparePath: "/compare/postcoder",
+		note: "Published in GBP excl. VAT (£46/1K, £167/5K, £1,261/50K UK PAF lookups; shown at $1.26/£1; AddressBase+UPRN uses 2.25× credits)",
+		sourceURL: "https://postcoder.com/pricing",
+		retrievedOn: "2026-12-15",
+		freePerMonth: 0,
+		bands: null,
+		tiers: [
+			{ upTo: 1000, monthlyPrice: 58, planName: "2K credits" },
+			{ upTo: 5000, monthlyPrice: 210, planName: "10K credits" },
+			{ upTo: 50_000, monthlyPrice: 1589, planName: "100K credits" },
+		],
+	},
+	{
+		id: "loqate-capture",
+		provider: "Loqate (GBG)",
+		product: "Address Capture (US/CA list)",
+		category: "validation",
+		storageBadge: "CASS / postal",
+		comparePath: "/compare/address-validation-apis",
+		note: "Credit packs list around $41/1K lookups; enterprise volume discounts by quote",
+		sourceURL: "https://www.loqate.com/en-us/pricing/",
+		retrievedOn: "2026-12-14",
+		freePerMonth: 0,
+		bands: [{ upTo: Infinity, perThousand: 41 }],
+	},
+	{
+		id: "lob-verification",
+		provider: "Lob",
+		product: "Address Verification (US Growth)",
+		category: "validation",
+		storageBadge: "USPS DPV",
+		comparePath: "/compare/address-validation-apis",
+		note: "USPS DPV mail-deliverability verification (~$10/1K list)",
+		sourceURL: "https://www.lob.com/pricing",
+		retrievedOn: "2026-12-14",
+		freePerMonth: 0,
+		bands: [{ upTo: Infinity, perThousand: 10 }],
+	},
+	{
+		id: "radar-validation",
+		provider: "Radar",
+		product: "Address Validation API",
+		category: "validation",
+		storageBadge: "Cloud API",
+		comparePath: "/compare/radar",
+		note: "Hosted address validation at $2/1K; cloud PII processing",
+		sourceURL: "https://radar.com/pricing",
+		retrievedOn: "2026-12-14",
+		freePerMonth: 0,
+		bands: [{ upTo: Infinity, perThousand: 2 }],
+	},
+	{
 		id: "tomtom",
 		provider: "TomTom",
 		product: "Search & Geocoding API",
+		category: "geocoding",
+		storageBadge: "No storage",
 		comparePath: "/compare/tomtom",
 		note: "2,500 free/day (~75K/month), then $0.75/1K forward geocoding; no permanent storage",
 		sourceURL: "https://developer.tomtom.com/store/maps-api",
@@ -110,9 +245,25 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "amazon-location-core",
 		provider: "Amazon Location Service",
 		product: "Places Geocode, Core",
-		note: "Results may not be stored",
+		category: "geocoding",
+		storageBadge: "No storage",
+		comparePath: "/compare/amazon-location",
+		note: "Results may not be stored ($0.50/1K)",
 		sourceURL: "https://aws.amazon.com/location/pricing/",
 		retrievedOn: "2026-10-21",
+		freePerMonth: 0,
+		bands: [{ upTo: Infinity, perThousand: 0.5 }],
+	},
+	{
+		id: "radar-core",
+		provider: "Radar",
+		product: "Geocoding API, Core",
+		category: "geocoding",
+		storageBadge: "Cloud API",
+		comparePath: "/compare/radar",
+		note: "Hosted geocoding at $0.50/1K; no local or air-gapped deployment",
+		sourceURL: "https://radar.com/pricing",
+		retrievedOn: "2026-12-14",
 		freePerMonth: 0,
 		bands: [{ upTo: Infinity, perThousand: 0.5 }],
 	},
@@ -120,6 +271,8 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "geocode-earth",
 		provider: "Geocode Earth",
 		product: "Hosted Pelias",
+		category: "geocoding",
+		storageBadge: "Permanent (OSM)",
 		comparePath: "/compare/geocode-earth",
 		note: "Flat monthly tiers (Lite 150K, Basic 400K, Advanced 2M, then custom)",
 		sourceURL: "https://geocode.earth/pricing",
@@ -136,6 +289,8 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "opencage",
 		provider: "OpenCage",
 		product: "Geocoding API",
+		category: "geocoding",
+		storageBadge: "Permanent (OSM)",
 		comparePath: "/compare/opencage",
 		note: "Daily-average plans (30-day month: XS 300K, S 900K, M 3.75M, L 9M, then custom)",
 		sourceURL: "https://opencagedata.com/pricing",
@@ -153,6 +308,8 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "locationiq",
 		provider: "LocationIQ",
 		product: "Hosted Nominatim",
+		category: "geocoding",
+		storageBadge: "Active sub only",
 		comparePath: "/compare/locationiq",
 		note: "Daily caps (30-day month: Free 150K with attribution, Dev 750K, Startup 1.8M, then custom)",
 		sourceURL: "https://locationiq.com/pricing",
@@ -168,6 +325,8 @@ export const ProviderRates: readonly ProviderRate[] = [
 		id: "azure-maps",
 		provider: "Azure Maps",
 		product: "Search",
+		category: "geocoding",
+		storageBadge: "No storage",
 		comparePath: "/compare/azure-maps",
 		note: "5,000 free/month, then contact sales; no persistent storage",
 		sourceURL: "https://azure.microsoft.com/en-us/pricing/details/azure-maps/",

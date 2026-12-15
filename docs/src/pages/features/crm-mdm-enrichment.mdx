@@ -1,0 +1,54 @@
+---
+title: CRM, MDM, and batch address enrichment
+description: Standardize, deduplicate, and geocode millions of customer, property, or provider records inside your own data warehouse or VPC—with permanent coordinate storage and full dataset provenance.
+---
+
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ScheduleCallButton } from "@site/src/components/ScheduleCall/ScheduleCallButton"
+
+<FeatureHero
+	eyebrow="Data engineering & MDM"
+	title="Clean, deduplicate, and geocode millions of records locally"
+	lead="Master Data Management (MDM), CRM hygiene, insurance underwriting, and analytics pipelines stall when cloud APIs forbid permanent storage or bill thousands of dollars per million rows. Mailwoman parses, matches, and geocodes address tables inside your own VPC in under 1 GB of RAM—with permanent storage rights and per-row source provenance."
+	actions={[
+		{ label: "Batch geocoding guide", to: "/docs/guides/batch-geocode", primary: true },
+		{ label: "Record matching guide", to: "/docs/guides/match-records" },
+	]}
+	stats={[
+		{
+			label: "1M stored rows",
+			value: "$250/mo flat",
+			detail: "Compare against $4,000–$12,155/mo on hosted stored-result or validation APIs.",
+		},
+		{
+			label: "Coordinate storage",
+			value: "Permanent",
+			detail: "Store matched coordinates in Postgres, Snowflake, or BigQuery with zero 30-day expiry.",
+		},
+		{
+			label: "PII egress",
+			value: "Zero",
+			detail: "Customer, patient, and policyholder records never leave your data pipeline.",
+		},
+	]}
+/>
+
+## Built for warehouse and entity-resolution pipelines
+
+- **Entity resolution across disconnected tables:** Normalize noisy addresses into canonical street, house number, unit, locality, and postcode fields so records from ERP, billing, licensing, and marketing systems link accurately even when no shared customer ID exists.
+- **Unit-aware duplicate matching:** Group candidate duplicates and score record pairs without collapsing distinct apartments (`Apt 4B` vs. `Apt 12C`) or merging neighboring storefronts at the same street number ([duplicate address matching](/features/record-deduplication)).
+- **Unlimited batch geocoding with zero throttling:** Geocode millions of historical or nightly rows locally at ~8 ms per lookup across read-only SQLite files without daily quota ceilings, burst overages, or 30-day cache deletion clauses ([batch geocoding](/features/batch-geocoding)).
+- **Auditable provenance on every enriched row:** Store the resolution tier (`address_point`, `street`, `postcode`, `locality`), coordinate placement (`entrance`, `rooftop`, `parcel`), and originating national register or OpenStreetMap vintage beside every latitude and longitude.
+- **Mount your own reference layers:** Load proprietary branch, provider, or licensed national address files as isolated `tier: "private"` SQLite layers without mixing them into open datasets ([BYOD guide](/docs/guides/bring-your-own-address-data)).
+
+## Proof in practice: linking three public registries without a shared ID
+
+In our [Texas provider registry study](/research/provider-registry-meets-usf), Mailwoman normalized and geocoded three separate government files—a national provider registry, an FCC funding dataset, and a state licensing table—that shared zero join keys, resolving matching organizations onto one map with local processing and full source receipts. See also our [New York provenance study](/research/keep-the-receipt) for per-row dataset auditing.
+
+## Replace metered enrichment bills
+
+Compare permanent storage costs against [Google Maps](/compare/google-geocoding-api), [Amazon Location Stored](/compare/amazon-location), [Mapbox Permanent](/compare/mapbox), and [commercial validation APIs](/compare/address-validation-apis), or schedule a call to scope an enterprise warehouse pipeline.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+</p>

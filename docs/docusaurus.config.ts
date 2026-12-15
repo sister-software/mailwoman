@@ -385,7 +385,7 @@ const config: Config = {
 				sidebarMegaMenu("features", {
 					label: "Features",
 					className: "mw-feature-menu",
-					activeBasePath: "/product",
+					activeBasePath: "/features",
 					descriptions: {
 						"Parsing & geocoding": "Read address text, find places, and add location context to your application.",
 						"Record processing": "Prepare address data for forms, imports, and record matching.",
@@ -442,6 +442,7 @@ const config: Config = {
 				{
 					title: "Features",
 					items: [
+						{ label: "All features", to: "/features" },
 						{ label: "Address parsing and geocoding", to: "/product" },
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
 						{ label: "Pricing", to: "/pricing" },
@@ -462,7 +463,7 @@ const config: Config = {
 						{ label: "Addresses by country", to: "/addresses" },
 						{ label: "Benchmarks", to: "/evidence/benchmarks" },
 						{ label: "Field notes", to: "/research" },
-						{ label: "Training", to: "/training" },
+						{ label: "Model training metrics", to: "/training" },
 					],
 				},
 				{

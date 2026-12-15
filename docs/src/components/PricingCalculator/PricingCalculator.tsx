@@ -63,12 +63,21 @@ export interface PricingCalculatorProps {
 	compact?: boolean
 }
 
+type CalculatorView = "geocoding" | "validation-storage" | "all"
+
+const VIEW_TABS: readonly { id: CalculatorView; label: string }[] = [
+	{ id: "geocoding", label: "Geocoding APIs" },
+	{ id: "validation-storage", label: "Validation & permanent storage" },
+	{ id: "all", label: "All providers" },
+]
+
 export const PricingCalculator = ({
 	providerIDs,
 	defaultRequests = 1_000_000,
 	compact = false,
 }: PricingCalculatorProps = {}): ReactNode => {
 	const [requests, setRequests] = useState(defaultRequests)
+	const [view, setView] = useState<CalculatorView>("geocoding")
 	// The handle retains its raw position because distinct positions can round to the same request count.
 	const [rangeStep, setRangeStep] = useState(() => Math.min(STEPS, Math.max(0, toStep(defaultRequests))))
 	const [pulseCount, setPulseCount] = useState(0)
@@ -78,7 +87,13 @@ export const PricingCalculator = ({
 	const sourcesID = useId()
 
 	const visibleRates =
-		providerIDs != null ? ProviderRates.filter((rate) => providerIDs.includes(rate.id)) : ProviderRates
+		providerIDs != null
+			? ProviderRates.filter((rate) => providerIDs.includes(rate.id))
+			: view === "all"
+				? ProviderRates
+				: view === "validation-storage"
+					? ProviderRates.filter((rate) => rate.category === "validation" || rate.allowsPermanentStorage === true)
+					: ProviderRates.filter((rate) => rate.category === "geocoding")
 
 	const rows = visibleRates.map((rate) => {
 		const cost = monthlyCost(rate, requests)
@@ -97,6 +112,7 @@ export const PricingCalculator = ({
 		rows.length === 1
 			? rows[0]
 			: (rows.find((row) => row.rate.id === "google-geocoding-api") ??
+				rows.find((row) => row.rate.id === "google-address-validation") ??
 				rows.find((row) => typeof row.monthlySavings === "number" && row.monthlySavings > 0))
 
 	const updateVolume = (nextRequests: number, nextStep: number) => {
@@ -181,6 +197,22 @@ export const PricingCalculator = ({
 						</span>
 					))}
 				</div>
+				{providerIDs == null && (
+					<div className={styles.viewTabs} role="tablist" aria-label="Filter provider category">
+						{VIEW_TABS.map((tab) => (
+							<button
+								key={tab.id}
+								type="button"
+								role="tab"
+								aria-selected={view === tab.id}
+								className={clsx(styles.viewTab, view === tab.id && styles.viewTabActive)}
+								onClick={() => setView(tab.id)}
+							>
+								{tab.label}
+							</button>
+						))}
+					</div>
+				)}
 			</div>
 
 			<table className={styles.table}>
@@ -201,6 +233,7 @@ export const PricingCalculator = ({
 							<th scope="row">
 								<span className={styles.providerRow}>
 									<span className={styles.provider}>{rate.provider}</span>
+									<span className={styles.attrPill}>{rate.storageBadge}</span>
 									{!compact && rate.comparePath != null && (
 										<Link to={rate.comparePath} className={styles.compareLink}>
 											Compare →
@@ -245,7 +278,10 @@ export const PricingCalculator = ({
 				<tfoot className={styles.stickyFooter} aria-live="polite">
 					<tr className={styles.ours}>
 						<th scope="row">
-							<span className={styles.provider}>Mailwoman</span>
+							<span className={styles.providerRow}>
+								<span className={styles.provider}>Mailwoman</span>
+								<span className={styles.attrPillOurs}>Permanent storage · Local PII · Neural parser</span>
+							</span>
 							<span className={styles.product}>
 								Commercial license, unlimited lookups (excludes hosting &amp; data)
 							</span>

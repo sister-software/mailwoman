@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Mapbox Geocoding v6
+description: Compare Mailwoman with Mapbox Geocoding API v6 (Temporary and Permanent) on $5/1K storage fees, MapLibre compatibility, messy-address parsing, and local privacy.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mapbox"
+	title="Mapbox Geocoding vs Mailwoman"
+	subtitle="Mapbox pairs clean vector maps with Search Box and Geocoding v6 APIs for consumer apps. Teams switch to Mailwoman when Mapbox's $5/1K permanent-storage tier outgrows their budget, when they migrate to MapLibre GL, or when customer addresses must stay inside their own infrastructure."
+	actions={[
+		{ label: "Calculate Mapbox savings ↓", to: "#cost", variant: "primary" },
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "secondary" },
+		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M stored lookups/mo",
+			competitorLabel: "Mapbox Permanent",
+			competitorValue: "$4,500/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Temporary tier storage",
+			competitorLabel: "Mapbox Temp",
+			competitorValue: "Prohibited",
+			mailwomanValue: "Store forever",
+		},
+		{
+			label: "Basemap lock-in",
+			competitorLabel: "Mapbox SDK",
+			competitorValue: "Proprietary",
+			mailwomanValue: "MapLibre / any",
+		},
+		{
+			label: "Browser WASM parser",
+			competitorLabel: "Mapbox",
+			competitorValue: "Remote API",
+			mailwomanValue: "0 network calls",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mapbox"
+	competitorPoints={[
+		"You already license Mapbox GL JS or mobile Navigation SDKs and want bundled commercial POI search and turn-by-turn traffic in one vendor bill.",
+		"Your lookups are transient search-bar queries under 100K/month where you never persist coordinates in your database.",
+		"You want zero local SQLite bundles to manage.",
+	]}
+	mailwomanPoints={[
+		"You persist coordinates in your database and want to avoid Mapbox's $5/1K Permanent Geocoding tier ($4,500/month at 1M calls).",
+		"You migrated from Mapbox GL JS to MapLibre GL or Protomaps and want a matching open-source geocoding and parsing stack.",
+		"You run batch geocoding, CRM deduplication, or checkout parsing where customer addresses cannot leave your VPC or browser.",
+		"You want built-in neural parsing that handles business names, suites, CJK text, and PO boxes before lookup.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Mapbox"
+	caption="Mapbox Geocoding v6 vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Pricing and coordinate storage",
+			rows: [
+				{
+					topic: "Temporary lookups",
+					competitor: {
+						value: "100K free, then $0.75/1K",
+						detail: "Temporary Geocoding forbids storing or caching coordinates in your database.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Unlimited local lookups across Node.js, containers, and browser sessions.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Permanent coordinate storage",
+					competitor: {
+						value: "$5/1K to 500K, then $4/1K",
+						detail: "Zero free tier on Permanent Geocoding ($4,500/month at 1M records).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Permanent storage included",
+						detail: "Geocode once against open national registers or OpenStreetMap and keep coordinates forever.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Architecture and parsing",
+			rows: [
+				{
+					topic: "Ecosystem fit",
+					competitor: {
+						value: "Proprietary Mapbox SDKs",
+						detail: "Token-billed cloud APIs tied to Mapbox's commercial terms.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Built for MapLibre & self-hosting",
+						detail: "Pairs naturally with MapLibre GL, Protomaps, PMTiles, and OSRM or Valhalla.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Client-side parsing",
+					competitor: {
+						value: "✕ API calls per keystroke",
+						detail: "Search Box and Autofill bill per session or request and transmit draft user input.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ In-browser WebAssembly",
+						detail: "Parses single-line forms offline inside the tab with zero API keys or request billing.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Source transparency & BYOD",
+					competitor: {
+						value: "Opaque blended dataset",
+						detail: "No per-row source lineage or local private CSV SQLite overlays.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Auditable provenance + BYOD",
+						detail: "Every result records its dataset, vintage, and placement class, with private layer support.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Mapbox Geocoding v6 Permanent rates ($5/1K up to 500K, $4/1K above) against Mailwoman's flat license.
+
+<PricingCalculator providerIDs={["mapbox-permanent"]} compact />
+
+<AddressDiff
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Mapbox Permanent"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="$5/1K billed to store coordinate"
+	competitorMeta="Requires the Permanent endpoint with zero free tier whenever your backend stores the matched latitude and longitude."
+	mailwomanOutcome="Parsed in WASM · Geocoded locally"
+	mailwomanMeta="Extracts the leading apartment unit cleanly in the browser or Node.js, resolves locally against the US National Address Database, and stores the coordinate permanently."
+/>
+
+## Why teams switch from Mapbox {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "End $5/1K Permanent Geocoding bills",
+			body: "Storing coordinates for logistics stops, property listings, or analytics tables moves you off Mapbox's free temporary tier and onto $5/1K Permanent Geocoding ($4,500/month at 1M rows). Mailwoman's flat license stays $250/month at any scale.",
+		},
+		{
+			title: "Complete the move to MapLibre and Protomaps",
+			body: "Teams that replaced Mapbox GL JS with open-source MapLibre GL often still pay Mapbox for geocoding. Mailwoman replaces the last proprietary piece with a sub-1 GB SQLite geocoder and neural parser.",
+		},
+		{
+			title: "Keep checkout and CRM addresses inside your boundary",
+			body: "Parse addresses in browser WebAssembly before submission and geocode inside your own VPC without exposing public API tokens or sending PII to a third party.",
+		},
+		{
+			title: "Inspect exact source lineage and placement",
+			body: "Mailwoman separates rooftop, entrance, street, and postal matches and returns the originating national register or OpenStreetMap snapshot on every result.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+Review [Mapbox pricing](https://www.mapbox.com/pricing), or test Mailwoman from your terminal:
+
+<CompareCTA
+	heading="Pair Mailwoman with MapLibre in minutes"
+	lead="Install the npm package to parse free-form addresses locally with zero API tokens, or explore worldwide rooftop matches in Earth."
+	command={`npx mailwoman parse "Apt 4B 350 5th Ave New York NY 10118"`}
+	links={[
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Browser address parsing", to: "/features/browser-address-parsing" },
+		{ label: "Install Mailwoman locally", to: "/docs/start" },
+	]}
+/>

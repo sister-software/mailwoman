@@ -16,6 +16,8 @@ import Layout from "@theme/Layout"
 import clsx from "clsx"
 import type { ReactNode } from "react"
 
+import { COMPETITORS } from "../components/Comparison/competitors.ts"
+import { BuyLicense } from "../components/License/BuyLicense.tsx"
 import { PricingCalculator } from "../components/PricingCalculator/PricingCalculator.tsx"
 import { ScheduleCallButton } from "../components/ScheduleCall/ScheduleCallButton.tsx"
 
@@ -38,19 +40,74 @@ interface TierProps {
 
 const ENTERPRISE_GUIDES: readonly (TierLink & { summary: string })[] = [
 	{
-		label: "Fiber MDU planning pack",
-		to: "/docs/guides/fiber-mdu-planning-pack",
-		summary: "Unit-level address parsing and serviceability modeling for telecom rollouts.",
+		label: "Security & data sovereignty",
+		to: "/features/security-and-sovereignty",
+		summary: "Zero PII egress, offline Ed25519 keys, CycloneDX SBOMs, and obligation controls.",
 	},
 	{
-		label: "Custom regional training runbook",
-		to: "/docs/guides/custom-regional-training-runbook",
-		summary: "Fine-tune models on private regional address corpora with acceptance checks.",
+		label: "Telecom & fiber MDU planning",
+		to: "/features/telecom-fiber-mdu",
+		summary: "Unit-level parsing, entrance vs rooftop placement, premise dossiers, and BDC/Ofcom data.",
 	},
 	{
-		label: "Sovereign in-country deployment",
-		to: "/docs/guides/sovereign-in-country",
-		summary: "Run full-planet or single-country stacks inside air-gapped or national VPCs.",
+		label: "Custom regional models",
+		to: "/features/custom-models",
+		summary: "Train private models on regional or industry address formats with signed provenance.",
+	},
+]
+
+const SELF_HOSTED_TCO: readonly {
+	stack: string
+	license: string
+	compute: string
+	total: string
+	note: string
+	highlight?: boolean
+}[] = [
+	{
+		stack: "Mailwoman (self-hosted)",
+		license: `${PRICE_MONTHLY}/mo`,
+		compute: "~$6–$24/mo (1–2 GB RAM VM)",
+		total: "~$256–$274/mo",
+		note: "Read-only SQLite + 22 MB neural parser; ~5 min setup, zero database administration.",
+		highlight: true,
+	},
+	{
+		stack: "Nominatim / Pelias (self-hosted)",
+		license: "$0 (open source)",
+		compute: "~$500–$1,000+/mo (75–128 GB RAM)",
+		total: "~$500–$1,000+/mo",
+		note: "1 TB+ NVMe SSD, multi-day planet imports, and ongoing PostgreSQL or Elasticsearch ops.",
+	},
+	{
+		stack: "Hosted APIs (1M stored lookups)",
+		license: "$4,000–$12,155/mo",
+		compute: "$0",
+		total: "$4,000–$12,155/mo",
+		note: "Amazon Stored, Mapbox Permanent, or Google Address Validation; PII leaves your VPC.",
+	},
+]
+
+const PRICING_FAQ: readonly { question: string; answer: string }[] = [
+	{
+		question: "Can our team evaluate Mailwoman internally without triggering AGPL?",
+		answer:
+			"Yes. Running Mailwoman internally for evaluation or internal back-office processing does not expose a network service to external users under AGPL section 13. Run `mailwoman license evaluate` to receive a one-time 30-day key that unlocks every licensed national address dataset.",
+	},
+	{
+		question: "What does self-hosting actually cost in cloud compute?",
+		answer:
+			"Full-planet SQLite geocoding plus the 22 MB global neural parser runs in under 1 GB of RAM, fitting on a standard $6–$24/month container or entry VM. Because datasets are immutable read-only SQLite files, there is no PostgreSQL or Elasticsearch cluster to size or administer.",
+	},
+	{
+		question: "What happens to production services if a commercial key expires?",
+		answer:
+			"There is no runtime kill-switch or phone-home requirement. Every installed model and SQLite dataset keeps running offline; an expired key only prevents downloading newly updated licensed bundles until renewed.",
+	},
+	{
+		question: "Can we run without OpenStreetMap ODbL share-alike obligations?",
+		answer:
+			'Yes. Set `MAILWOMAN_REFUSE_OBLIGATIONS="share-alike"` to block ODbL and CC-BY-SA bundles automatically and operate strictly on the 26 permissive national address registers plus any private address files you bring.',
 	},
 ]
 
@@ -142,7 +199,7 @@ export default function Pricing(): ReactNode {
 							"Every country overlay and atlas tier",
 							"Inference with published pretrained models",
 						]}
-						cta={{ label: "Buy a license", to: "/license#purchase-a-license" }}
+						cta={{ label: "Buy a license", to: "#purchase-a-license" }}
 					/>
 					<Tier
 						name="Enterprise"
@@ -170,10 +227,44 @@ export default function Pricing(): ReactNode {
 							</p>
 						</div>
 						<Link className={styles.sectionLink} to="/compare">
-							Read all 9 geocoder comparisons →
+							Read all {COMPETITORS.length} geocoder comparisons →
 						</Link>
 					</div>
 					<PricingCalculator />
+
+					<div className={styles.tcoBox} aria-labelledby="self-hosted-tco-heading">
+						<Heading as="h3" id="self-hosted-tco-heading" className={styles.tcoHeading}>
+							Total cost of ownership: license + infrastructure
+						</Heading>
+						<p className={styles.tcoLead}>
+							&ldquo;Free&rdquo; self-hosted geocoders still carry a heavy monthly cloud bill. Compare full-planet
+							license plus typical VM compute side by side:
+						</p>
+						<div className={styles.tcoGrid}>
+							{SELF_HOSTED_TCO.map((item) => (
+								<div key={item.stack} className={clsx(styles.tcoCard, item.highlight && styles.tcoCardOurs)}>
+									<strong>{item.stack}</strong>
+									<div className={styles.tcoTotal}>{item.total}</div>
+									<div className={styles.tcoBreakdown}>
+										<span>License: {item.license}</span>
+										<span>Compute: {item.compute}</span>
+									</div>
+									<p className={styles.tcoNote}>{item.note}</p>
+								</div>
+							))}
+						</div>
+					</div>
+				</section>
+
+				<section className={clsx("container", styles.section)}>
+					<Heading as="h2" id="purchase-a-license" className={styles.sectionTitle}>
+						Purchase a commercial license
+					</Heading>
+					<p className={styles.sectionLead}>
+						Self-service checkout for eligible companies (fewer than 250 employees and less than $10 million in annual
+						revenue). Instant key delivery with zero sales wait.
+					</p>
+					<BuyLicense />
 				</section>
 
 				<section className={clsx("container", styles.section)}>
@@ -222,6 +313,20 @@ export default function Pricing(): ReactNode {
 							</Link>
 						))}
 					</div>
+				</section>
+
+				<section className={clsx("container", styles.section)}>
+					<Heading as="h2" id="licensing-faq" className={styles.sectionTitle}>
+						Licensing and self-hosting FAQ
+					</Heading>
+					<dl className={styles.faqGrid}>
+						{PRICING_FAQ.map((item) => (
+							<div key={item.question} className={styles.faqItem}>
+								<dt>{item.question}</dt>
+								<dd>{item.answer}</dd>
+							</div>
+						))}
+					</dl>
 				</section>
 
 				<section className={clsx("container", styles.section, styles.terms)}>

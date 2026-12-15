@@ -1,0 +1,218 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs MapTiler Cloud and MapTiler Server
+description: Compare Mailwoman with MapTiler Cloud Geocoding and MapTiler Server on-prem on self-hosted licensing, standalone neural parsing, storage rights, and MapLibre integration.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="MapTiler vs Mailwoman"
+	subtitle="MapTiler excels at vector map tiles, satellite imagery, and on-premises tile hosting for MapLibre teams. For address parsing and geocoding, Mailwoman pairs cleanly with MapTiler basemaps while giving you open-source AGPL or transparent $250/month commercial licensing, a built-in neural parser, and sub-1 GB SQLite geocoding."
+	actions={[
+		{ label: "Try live on Earth", to: "https://earth.mailwoman.post/", variant: "primary" },
+		{ label: "See pricing", to: "/pricing", variant: "secondary" },
+		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Self-hosted pricing",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "Enterprise quote",
+			mailwomanValue: "AGPL or $250/mo",
+		},
+		{
+			label: "Standalone address parser",
+			competitorLabel: "MapTiler",
+			competitorValue: "None",
+			mailwomanValue: "22 MB built-in",
+		},
+		{
+			label: "Browser WASM runtime",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "HTTP API",
+			mailwomanValue: "0 network calls",
+		},
+		{
+			label: "MapTiler basemaps",
+			competitorLabel: "MapTiler",
+			competitorValue: "Native tiles",
+			mailwomanValue: "Pairs via MapLibre",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "why-switch", label: "Why teams pair or switch" },
+		{ id: "try-it", label: "Try locally" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud or MapTiler Server"
+	competitorPoints={[
+		"Your primary need is global vector basemaps, hillshading, terrain DEMs, or satellite imagery tiles for MapLibre.",
+		"You want one commercial tile vendor for both raster/vector map hosting and simple map-bar place search.",
+		"You already hold an enterprise MapTiler Server contract that bundles geocoding data for your air-gapped site.",
+	]}
+	mailwomanPoints={[
+		"You want published, transparent self-hosted pricing (free AGPL or $250/month flat) instead of custom enterprise server quotes.",
+		"You need deep single-line address parsing, unit extraction, PO box detection, and CRM deduplication that map-tile geocoders lack.",
+		"You want to store geocoded coordinates permanently from open national registers and mount private customer CSV tables (BYOD).",
+		"You keep MapTiler or Protomaps for basemap tiles and pair them with Mailwoman for parsing and geocoding.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="MapTiler vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Licensing and transparency",
+			rows: [
+				{
+					topic: "Self-hosted commercial licensing",
+					competitor: {
+						value: "Custom enterprise quote",
+						detail: "MapTiler Server and offline geocoding data packages require sales contracts.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo published",
+						detail: "Self-service commercial licensing ($2,400/yr) plus enterprise agreements for large deployments.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Open-source inspection & EU catalog",
+					competitor: {
+						value: "Proprietary server & API",
+						detail: "Source code and geocoding index internals are closed.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Open source + EU OSS listed",
+						detail: "Listed on Interoperable Europe and mirrored on openCode.de with CycloneDX data SBOMs.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Address intelligence and deployment",
+			rows: [
+				{
+					topic: "Messy-address neural parser",
+					competitor: {
+						value: "✕ No standalone parser",
+						detail:
+							"Designed for search-bar place queries rather than structured component extraction or deduplication.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB global neural parser",
+						detail: "Splits venues, units, streets, postcodes, PO boxes, and CJK addresses in Node.js or browser WASM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Coordinate storage & provenance",
+					competitor: {
+						value: "Plan-dependent terms",
+						detail: "MapTiler Cloud permanent geocoding requires paid tiers or custom enterprise agreements.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Store forever + source stamps",
+						detail:
+							"26 permissive national registers plus OpenStreetMap, with explicit zero-ODbL mode and BYOD layers.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Footprint & offline operation",
+					competitor: {
+						value: "Dedicated tile + data server",
+						detail: "Runs as a standalone MapTiler Server deployment.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Library, container, Worker, WASM",
+						detail: "Embeds in-process in Node.js or runs in a < 1 GB stateless container with offline Ed25519 keys.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="HTTP place lookup · No component parser"
+	competitorMeta="Returns map search candidates over HTTP without emitting structured unit, building, and component spans offline."
+	mailwomanOutcome="Parsed & matched locally · Store forever"
+	mailwomanMeta="Segments unspaced Japanese prefecture, ward, block, building, and floor locally in 22 MB and resolves rooftop coordinates with full dataset provenance."
+/>
+
+## Why MapLibre teams pair MapTiler tiles with Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Best-in-class tiles plus best-in-class address intelligence",
+			body: "Mailwoman has zero basemap lock-in. Keep MapTiler Cloud or MapTiler Server for vector tiles and satellite layers while running Mailwoman locally for address parsing, intake validation, and rooftop geocoding.",
+		},
+		{
+			title: "Self-service self-hosted pricing with zero sales friction",
+			body: "Start on AGPL immediately or evaluate every licensed national dataset for 30 days via `mailwoman license evaluate`, then upgrade to $250/month without waiting on an enterprise server quote.",
+		},
+		{
+			title: "Real address-data workflows beyond search bars",
+			body: "Batch-geocode millions of warehouse rows, deduplicate customer tables, separate building entrances from rooftop centroids, and mount private CSV registers in SQLite.",
+		},
+		{
+			title: "Built for sovereign and air-gapped networks",
+			body: "Verify Ed25519 keys completely offline, block ODbL share-alike obligations with one environment variable, and export ISO 19160-3 register quality audits inside `--network none` containers.",
+		},
+	]}
+/>
+
+## Try Mailwoman locally {/* #try-it */}
+
+Review [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), or test Mailwoman beside your existing MapLibre stack:
+
+<CompareCTA
+	heading="Add local parsing and geocoding to your MapLibre stack"
+	lead="Install the npm package to inspect structured address spans locally, or compare all self-hosted geocoders side by side."
+	command={`npx mailwoman parse "東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"`}
+	links={[
+		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
+		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

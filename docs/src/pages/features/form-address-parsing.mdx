@@ -4,6 +4,7 @@ description: Turn single-line checkout and intake entries into structured units,
 ---
 
 import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
 
 <FeatureHero
 	eyebrow="Parsing"
@@ -30,6 +31,14 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 			detail: "Highlights what the user typed without overwriting their original text.",
 		},
 	]}
+/>
+
+## Try single-line address parsing live
+
+<ParserPlayground
+	compact
+	heading="Parse messy single-line checkout addresses"
+	lead="Test a storefront, apartment unit, international postcode, PO box, or delivery note right here in WebAssembly."
 />
 
 ## What messy checkout input looks like after parsing
