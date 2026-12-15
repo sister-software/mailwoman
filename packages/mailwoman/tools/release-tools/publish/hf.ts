@@ -1,39 +1,31 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
 import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { tempRootPath } from "@mailwoman/core/data-root"
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
-import {
-	binaryLexiconPathFor,
-	parseGazetteerLexicon,
-	serializeGazetteerLexiconBinary,
-} from "@mailwoman/neural/channels/gazetteer-inference"
-import { convertONNXToMWN1 } from "@mailwoman/neural/mwn1/convert"
-import {
-	aggregateCompactPostcodeEntries,
-	type PostcodeBinaryEntry,
-	PostcodeBinaryLookup,
-	serializePostcodeBinary,
-} from "@mailwoman/postcode/binary-resolver"
-import { deserializeFST, readFSTProvenance, serializeFST } from "@mailwoman/resolver-wof-sqlite/fst/serialize"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
 import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "#browser-runtime/classify"
 import type { ArtifactIntegrityTable } from "#browser-runtime/integrity"
 import { publishModelToHFHub } from "#tools/release-tools/publish/hub"
+import {
+	formatLocaleBCP47,
+	type ReleaseUpload,
+	stageOptionalBinary,
+	stageSlimReleaseArtifacts,
+} from "#tools/release-tools/publish/slim"
 
 type RequiredFileOption = "model" | "tokenizer" | "char-vocab" | "model-card"
 
@@ -285,16 +277,6 @@ async function stageBinaryList(spec: string | null, label: string): Promise<stri
 	return paths
 }
 
-async function stageOptionalBinary(spec: string | null, label: string): Promise<string | null> {
-	const localPath = spec || null
-
-	if (localPath && (!(await pathExists(localPath)) || !(await statPath(localPath)).size)) {
-		fail(`${label} ${localPath} missing/empty`)
-	}
-
-	return localPath
-}
-
 async function uploadFlatByBasename(paths: string[], remoteBase: string): Promise<void> {
 	for (const localPath of paths) {
 		const remoteName = localPath.split("/").pop()
@@ -318,15 +300,6 @@ async function verifyFlatByBasename(paths: string[], remoteBase: string): Promis
 
 		console.error(`  ✓ ${url}`)
 	}
-}
-
-/**
- * One file the publisher uploads into a release directory: the name it is served under
- * and the local file it was copied from.
- */
-export interface ReleaseUpload {
-	remoteName: string
-	localPath: string
 }
 
 /**
@@ -358,140 +331,6 @@ export async function releaseArtifactIntegrity(uploads: readonly ReleaseUpload[]
 
 function uploadsByBasename(paths: readonly string[]): ReleaseUpload[] {
 	return paths.map((localPath) => ({ remoteName: localPath.split("/").pop()!, localPath }))
-}
-
-/**
- * Inputs for deriving or staging the four slim runtime artifacts beside a
- * release's standard files: `model.mwn1`, `fst-<bcp47>-slim.bin`, binary `GLX1`
- * locality-surface lexicon, and `postcode-gb-sectors.bin`.
- */
-export interface SlimReleaseArtifactsInput {
-	encoderKind: string | null
-	bcp47: string
-	model?: string
-	packedModel?: string | null
-	fstPath?: string | null
-	slimFST?: string | null
-	localitySurfaceLexicon?: string | null
-	localitySurfaceLexiconBin?: string | null
-	postcodeBins: readonly string[]
-	postcodeGBSectors?: string | null
-	/**
-	 * Optional `MWN1` packer override for tests.
-	 * Defaults to {@linkcode convertONNXToMWN1}.
-	 */
-	packModel?: (onnxBytes: Uint8Array) => Uint8Array
-}
-
-/**
- * Stages explicit or automatically derived slim runtime sibling artifacts into `stagingDir`.
- *
- * Each derived artifact is written to `stagingDir` and returned as a {@linkcode ReleaseUpload}
- * so the publisher uploads it and records its byte length and SHA-256 in `releases.json`.
- */
-export async function stageSlimReleaseArtifacts(
-	input: SlimReleaseArtifactsInput,
-	stagingDir: PathBuilderLike
-): Promise<ReleaseUpload[]> {
-	const staged: ReleaseUpload[] = []
-	const packModel = input.packModel ?? convertONNXToMWN1
-
-	// 1. Packed int8 `model.mwn1` for `WebNeuralWASMRunner`.
-	const explicitPacked = await stageOptionalBinary(input.packedModel ?? null, "packed MWN1 model")
-
-	if (explicitPacked) {
-		staged.push({ remoteName: "model.mwn1", localPath: explicitPacked })
-	} else if (input.encoderKind === "byte-stem" && input.model) {
-		const onnxBytes = new Uint8Array(await readLocalBuffer(input.model))
-		const packed = packModel(onnxBytes)
-		const outPath = resolvePath(stagingDir, "model.mwn1")
-		await writeLocalFile(packed, outPath)
-
-		console.error(`  ✓ derived model.mwn1 (${ByteFormatter.formatIEC(packed.byteLength)})`)
-
-		staged.push({ remoteName: "model.mwn1", localPath: outPath })
-	}
-
-	// 2. Slim v7 decoder FST (`fst-<bcp47>-slim.bin`).
-	const slimFSTRemoteName = `fst-${input.bcp47}-slim.bin`
-	const explicitSlimFST = await stageOptionalBinary(input.slimFST ?? null, "slim FST gazetteer")
-
-	if (explicitSlimFST) {
-		staged.push({ remoteName: slimFSTRemoteName, localPath: explicitSlimFST })
-	} else if (input.fstPath) {
-		const fullBuf = await readLocalBuffer(input.fstPath)
-		const matcher = deserializeFST(fullBuf)
-		const provenance = readFSTProvenance(fullBuf)
-		const slimBuf = serializeFST(matcher, provenance ?? undefined, { slim: true })
-		const outPath = resolvePath(stagingDir, slimFSTRemoteName)
-		await writeLocalFile(slimBuf, outPath)
-
-		console.error(`  ✓ derived ${slimFSTRemoteName} (${ByteFormatter.formatIEC(slimBuf.byteLength)})`)
-
-		staged.push({ remoteName: slimFSTRemoteName, localPath: outPath })
-	}
-
-	// 3. Binary `GLX1` locality-surface lexicon (`locality-surface-lexicon-v7.bin`).
-	const explicitLexiconBin = await stageOptionalBinary(
-		input.localitySurfaceLexiconBin ?? null,
-		"binary locality-surface lexicon"
-	)
-
-	if (explicitLexiconBin) {
-		staged.push({ remoteName: basename(explicitLexiconBin), localPath: explicitLexiconBin })
-	} else if (input.localitySurfaceLexicon && input.localitySurfaceLexicon.toLowerCase().endsWith(".json")) {
-		const remoteName = binaryLexiconPathFor(basename(input.localitySurfaceLexicon))
-
-		if (remoteName) {
-			const raw = await readLocalJSONFile<Parameters<typeof parseGazetteerLexicon>[0]>(input.localitySurfaceLexicon)
-			const binary = serializeGazetteerLexiconBinary(parseGazetteerLexicon(raw))
-			const outPath = resolvePath(stagingDir, remoteName)
-			await writeLocalFile(binary, outPath)
-
-			console.error(`  ✓ derived ${remoteName} (${ByteFormatter.formatIEC(binary.byteLength)})`)
-
-			staged.push({ remoteName, localPath: outPath })
-		}
-	}
-
-	// 4. Compact postcode binaries for unit-grade postal systems (`GB`, `NL`, `CA`, `IE`, `SG`).
-	const explicitGBSectors = await stageOptionalBinary(input.postcodeGBSectors ?? null, "GB sector postcodes")
-	const stagedCompactNames = new Set(input.postcodeBins.map((file) => basename(file)))
-
-	if (explicitGBSectors) {
-		staged.push({ remoteName: "postcode-gb-sectors.bin", localPath: explicitGBSectors })
-		stagedCompactNames.add("postcode-gb-sectors.bin")
-	}
-
-	for (const fullPath of input.postcodeBins) {
-		const match = /^postcode-([a-z]{2})\.bin$/u.exec(basename(fullPath))
-
-		if (!match?.[1] || !isCompactablePostcodeCountry(match[1])) continue
-
-		const compactName = `postcode-${match[1]}-sectors.bin`
-
-		if (stagedCompactNames.has(compactName)) continue
-
-		const lookup = new PostcodeBinaryLookup(new Uint8Array(await readLocalBuffer(fullPath)))
-		const entries: PostcodeBinaryEntry[] = []
-
-		for (const group of lookup.groups()) {
-			for (const place of group.places) {
-				entries.push({ postcode: group.postcode, country: place.country, lat: place.lat, lon: place.lon })
-			}
-		}
-
-		const compactBytes = serializePostcodeBinary(aggregateCompactPostcodeEntries(entries))
-		const outPath = resolvePath(stagingDir, compactName)
-		await writeLocalFile(compactBytes, outPath)
-
-		console.error(`  ✓ derived ${compactName} (${ByteFormatter.formatIEC(compactBytes.byteLength)})`)
-
-		staged.push({ remoteName: compactName, localPath: outPath })
-		stagedCompactNames.add(compactName)
-	}
-
-	return staged
 }
 
 async function readDeclaredEncoder(cardPath: PathBuilderLike | undefined): Promise<string | null> {
@@ -608,6 +447,10 @@ async function syncPublishedReleaseToHub(
 		countryLexicon: string | null
 		streetTypeLexicon: string | null
 		localitySurfaceLexicon: string | null
+		slimUploads: readonly ReleaseUpload[]
+		streetMorphologyFST: string | null
+		hubReleaseEntry: Record<string, unknown> | null
+		stagingDir: PathBuilderLike
 	}
 ): Promise<void> {
 	const repoRoot = repoRootPathBuilder()
@@ -619,6 +462,23 @@ async function syncPublishedReleaseToHub(
 	const readme = args.hubReadme ?? defaultReadme
 	const license = args.hubLicense ?? ((await pathExists(defaultLicense)) ? defaultLicense : undefined)
 	const provenance = args.hubProvenance ?? ((await pathExists(defaultProvenance)) ? defaultProvenance : undefined)
+
+	let releasesManifest: string | undefined
+
+	if (resolved.hubReleaseEntry && !args.charVocab) {
+		const manifestPath = resolvePath(resolved.stagingDir, "hub-releases.json")
+
+		await writeLocalJSONFile(
+			{
+				locale,
+				defaultVersion: args.version!,
+				releases: [resolved.hubReleaseEntry],
+			},
+			manifestPath
+		)
+
+		releasesManifest = manifestPath
+	}
 
 	await publishModelToHFHub({
 		version: args.version!,
@@ -638,9 +498,12 @@ async function syncPublishedReleaseToHub(
 		countryLexicon: resolved.countryLexicon ?? undefined,
 		streetTypeLexicon: resolved.streetTypeLexicon ?? undefined,
 		localitySurfaceLexicon: resolved.localitySurfaceLexicon ?? undefined,
+		streetMorphologyFST: resolved.streetMorphologyFST ?? undefined,
 		postcodes: args.postcodes,
 		postcodePrefixes: args.postcodePrefixes,
 		pairIndexes: args.pairIndexes,
+		releasesManifest,
+		extraFiles: resolved.slimUploads,
 		commitMessage: args.label,
 		commitDescription: args.description,
 		tag: args.hubTag,
@@ -671,10 +534,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 		fail("--description required")
 	}
 
-	const bcp47 = args.locale
-		.split("-")
-		.map((part: string, i: number) => (i === 0 ? part.toLowerCase() : part.toUpperCase()))
-		.join("-")
+	const bcp47 = formatLocaleBCP47(args.locale)
 
 	const fstRemoteName = `fst-${bcp47}.bin`
 	const fstPath = await stageOptionalBinary(args.fst ?? null, "FST gazetteer")
@@ -722,13 +582,21 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 
 	await using slimDir = await temporaryDirectory("mw-release-slim-")
 
+	const matchingLocaleFST =
+		fstPath ??
+		fstBins.find((localPath) => basename(localPath).toLowerCase() === `fst-${args.locale!.toLowerCase()}.bin`) ??
+		null
+
+	const streetMorphologyFST =
+		fstBins.find((localPath) => basename(localPath).toLowerCase() === "fst-street-morphology.bin") ?? null
+
 	const slimUploads = await stageSlimReleaseArtifacts(
 		{
 			encoderKind,
 			bcp47,
 			model: args.model,
 			packedModel: args.packedModel,
-			fstPath,
+			fstPath: matchingLocaleFST,
 			slimFST: args.slimFST,
 			localitySurfaceLexicon,
 			localitySurfaceLexiconBin: args.localitySurfaceLexiconBin,
@@ -904,6 +772,43 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 	console.error(`  ✓ releases.json updated, defaultVersion=${releases.defaultVersion}`)
 
 	if (args.syncHub) {
+		const hubRemoteNames = new Set<string>([
+			...required.map((f) => f.remoteName),
+			...(optionalTokenizer ? ["tokenizer.model"] : []),
+			...(gazetteerLexicon ? ["anchor-lexicon-v1.json"] : []),
+			...(countryLexicon ? ["country-surface-lexicon-v1.json"] : []),
+			...(streetTypeLexicon ? [basename(streetTypeLexicon)] : []),
+			...(localitySurfaceLexicon ? [basename(localitySurfaceLexicon)] : []),
+			...(crfTransitions ? ["crf-transitions.json"] : []),
+			...(semiCRFTransitions ? ["semi-crf-transitions.json"] : []),
+			...(grammarFamilies ? ["grammar-families.json"] : []),
+			...(streetMorphologyFST ? ["fst-street-morphology.bin"] : []),
+			...postcodeBins.map((file) => basename(file)),
+			...postcodePrefixBins.map((file) => basename(file)),
+			...pairIndexBins.map((file) => basename(file)),
+			...slimUploads.map((upload) => upload.remoteName),
+		])
+
+		const allArtifacts = newEntry.artifacts as ArtifactIntegrityTable
+		const hubArtifacts: ArtifactIntegrityTable = {}
+
+		for (const [name, entry] of Object.entries(allArtifacts)) {
+			if (hubRemoteNames.has(name)) {
+				hubArtifacts[name] = entry
+			}
+		}
+
+		const { fstFile: _omittedFullFST, postcodeCentroids: _omittedCentroids, ...hubBaseEntry } = newEntry
+
+		const hubReleaseEntry: Record<string, unknown> = {
+			...hubBaseEntry,
+			hasFST: Boolean(fstSlimFileName),
+			...(fstSlimFileName ? { fstSlimFile: fstSlimFileName } : {}),
+			hasPolygons: false,
+			hasWOFDB: false,
+			artifacts: hubArtifacts,
+		}
+
 		await syncPublishedReleaseToHub(args, {
 			crfTransitions,
 			semiCRFTransitions,
@@ -912,6 +817,10 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 			countryLexicon,
 			streetTypeLexicon,
 			localitySurfaceLexicon,
+			slimUploads,
+			streetMorphologyFST,
+			hubReleaseEntry,
+			stagingDir: slimDir.path,
 		})
 	}
 

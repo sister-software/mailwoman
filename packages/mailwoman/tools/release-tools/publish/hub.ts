@@ -20,6 +20,13 @@ import { childEnv } from "@mailwoman/core/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { basename, resolvePath, type PathBuilderLike } from "path-ts"
 
+import {
+	formatLocaleBCP47,
+	plannedDerivedSlimArtifactNames,
+	type ReleaseUpload,
+	stageSlimReleaseArtifacts,
+} from "#tools/release-tools/publish/slim"
+
 const DEFAULT_HF_MODEL_REPO_TEMPLATE = "sister-software/mailwoman-${locale}"
 const DEFAULT_HF_BUCKET_ID = "sister-software/mailwoman"
 const HF_HUB_BASE_URL = "https://huggingface.co"
@@ -40,14 +47,6 @@ export const LEGACY_BUCKET_TOP_LEVEL_ENTRIES = [
 ] as const
 
 const LEGACY_ENTRY_SET = new Set<string>(LEGACY_BUCKET_TOP_LEVEL_ENTRIES)
-
-/**
- * One file to stage into a temporary upload directory before committing to a Hub model repository.
- */
-export interface StagedHFModelFile {
-	remoteName: string
-	localPath: string
-}
 
 /**
  * Inputs for planning or executing a Hugging Face Hub model-repository sync.
@@ -143,6 +142,53 @@ export interface PublishHFModelRepoOptions {
 	localitySurfaceLexicon?: string
 
 	/**
+	 * Explicit path to pre-packed `model.mwn1` weights.
+	 *
+	 * When omitted on a `byte-stem` release, `model.mwn1` is packed automatically from `model`.
+	 */
+	packedModel?: string
+
+	/**
+	 * Optional full FST gazetteer binary (`fst-<bcp47>.bin`) used to derive
+	 * `fst-<bcp47>-slim.bin` when `slimFST` is omitted.
+	 */
+	fst?: string
+
+	/**
+	 * Explicit path to a pre-built slim v7 decoder FST (`fst-<bcp47>-slim.bin`), uploaded by basename.
+	 */
+	slimFST?: string
+
+	/**
+	 * Path to `fst-street-morphology.bin`.
+	 */
+	streetMorphologyFST?: string
+
+	/**
+	 * Explicit path to a pre-built binary `GLX1` locality-surface lexicon.
+	 *
+	 * When omitted and `localitySurfaceLexicon` is JSON, the `.bin` sibling is derived automatically.
+	 */
+	localitySurfaceLexiconBin?: string
+
+	/**
+	 * Explicit path to a pre-built compact GB sector postcode binary (`postcode-gb-sectors.bin`).
+	 *
+	 * When omitted and `postcodes` includes `postcode-gb.bin`, the compact sibling is derived automatically.
+	 */
+	postcodeGBSectors?: string
+
+	/**
+	 * Path to `releases.json` describing the active release on this Hub repository for browser loaders.
+	 */
+	releasesManifest?: string
+
+	/**
+	 * Additional pre-staged files (for example, derived slim artifacts from `publishReleaseToHF`).
+	 */
+	extraFiles?: readonly ReleaseUpload[]
+
+	/**
 	 * Comma-separated PCB1 postcode binaries, uploaded by basename.
 	 */
 	postcodes?: string
@@ -193,7 +239,9 @@ export interface HFModelRepoPlan {
 	repoID: string
 	version: string
 	locale: string
-	files: StagedHFModelFile[]
+	encoderKind: string | null
+	files: ReleaseUpload[]
+	derivedRemoteNames: string[]
 	commitMessage: string
 	tag: string | null
 	deletePattern: string | null
@@ -350,6 +398,7 @@ export async function planHFModelRepoFiles(
 	]
 
 	const optionalNamed: Array<[string, string | undefined]> = [
+		["model.mwn1", options.packedModel],
 		["LICENSE", options.license],
 		["PROVENANCE.json", options.provenance],
 		["tokenizer.model", options.tokenizer],
@@ -367,6 +416,17 @@ export async function planHFModelRepoFiles(
 			options.localitySurfaceLexicon ? basename(options.localitySurfaceLexicon) : "locality-surface-lexicon.json",
 			options.localitySurfaceLexicon,
 		],
+		[
+			options.localitySurfaceLexiconBin ? basename(options.localitySurfaceLexiconBin) : "locality-surface-lexicon.bin",
+			options.localitySurfaceLexiconBin,
+		],
+		[
+			options.slimFST ? basename(options.slimFST) : `fst-${formatLocaleBCP47(options.locale)}-slim.bin`,
+			options.slimFST,
+		],
+		["fst-street-morphology.bin", options.streetMorphologyFST],
+		["postcode-gb-sectors.bin", options.postcodeGBSectors],
+		["releases.json", options.releasesManifest],
 	]
 
 	for (const [remoteName, localPath] of optionalNamed) {
@@ -375,13 +435,19 @@ export async function planHFModelRepoFiles(
 		}
 	}
 
+	const postcodeBins = extractDelimited(options.postcodes ?? null)
+
 	for (const spec of [options.postcodes, options.postcodePrefixes, options.pairIndexes]) {
 		for (const localPath of extractDelimited(spec ?? null)) {
 			entries.push({ remoteName: basename(localPath), localPath, required: false })
 		}
 	}
 
-	const byRemoteName = new Map<string, StagedHFModelFile>()
+	for (const extra of options.extraFiles ?? []) {
+		entries.push({ remoteName: extra.remoteName, localPath: extra.localPath, required: false })
+	}
+
+	const byRemoteName = new Map<string, ReleaseUpload>()
 
 	for (const entry of entries) {
 		const resolved = resolvePath(entry.localPath)
@@ -405,6 +471,40 @@ export async function planHFModelRepoFiles(
 		byRemoteName.set(entry.remoteName, { remoteName: entry.remoteName, localPath: resolved })
 	}
 
+	if (options.fst) {
+		const resolvedFST = resolvePath(options.fst)
+
+		if (!(await pathExists(resolvedFST))) {
+			fail(`fst: file does not exist at ${options.fst}`)
+		}
+
+		const fstStats = await statPath(resolvedFST)
+
+		if (!fstStats.isFile() || !fstStats.size) {
+			fail(`fst: file is empty or not a regular file at ${options.fst}`)
+		}
+	}
+
+	const card = await readLocalJSONFile<{ encoder?: unknown }>(resolvePath(options.modelCard))
+	const encoderKind = typeof card.encoder === "string" && card.encoder ? card.encoder : null
+	const bcp47 = formatLocaleBCP47(options.locale)
+	const existingRemoteNames = new Set(byRemoteName.keys())
+
+	const derivedRemoteNames = plannedDerivedSlimArtifactNames({
+		encoderKind,
+		bcp47,
+		hasModel: true,
+		hasExplicitPackedModel: Boolean(options.packedModel) || existingRemoteNames.has("model.mwn1"),
+		hasFullFST: Boolean(options.fst),
+		hasExplicitSlimFST: Boolean(options.slimFST) || existingRemoteNames.has(`fst-${bcp47}-slim.bin`),
+		localitySurfaceLexicon: options.localitySurfaceLexicon ?? null,
+		hasExplicitLocalitySurfaceLexiconBin: Boolean(options.localitySurfaceLexiconBin),
+		postcodeBins,
+		hasExplicitPostcodeGBSectors:
+			Boolean(options.postcodeGBSectors) || existingRemoteNames.has("postcode-gb-sectors.bin"),
+		existingRemoteNames,
+	})
+
 	const version = normalizeVersionTag(options.version)
 	const commitMessage = options.commitMessage?.trim() || `Release ${version} (${options.locale})`
 
@@ -414,7 +514,9 @@ export async function planHFModelRepoFiles(
 		repoID,
 		version,
 		locale: options.locale.trim().toLowerCase(),
+		encoderKind,
 		files: [...byRemoteName.values()],
+		derivedRemoteNames,
 		commitMessage,
 		tag,
 		deletePattern: options.deleteMissing === false ? null : "*",
@@ -446,9 +548,11 @@ async function checkHubFileExists(url: string): Promise<boolean> {
 /**
  * Publishes a model release to its public Hugging Face Hub model repository.
  *
- * Ensures the repository exists, copies the planned files into an isolated temporary
- * directory, commits them in a single `hf upload` call, optionally creates a version tag,
- * and verifies that `README.md`, `model.onnx`, and `model-card.json` resolve over HTTPS.
+ * Ensures the repository exists, copies the planned files, and derives any missing slim browser
+ * runtime artifacts (`model.mwn1`, slim FST, binary locality lexicon, and compact sector postcodes)
+ * into an isolated temporary directory.
+ * Commits them in a single `hf upload` call, optionally creates a version tag,
+ * and verifies that the required artifacts resolve over HTTPS.
  */
 export async function publishModelToHFHub(
 	options: PublishHFModelRepoOptions,
@@ -456,10 +560,17 @@ export async function publishModelToHFHub(
 ): Promise<HFModelRepoPlan> {
 	const plan = await planHFModelRepoFiles(options, repoRoot)
 
-	console.error(`Hugging Face model repo sync: ${plan.repoID} (${plan.version}, ${plan.files.length} files)`)
+	console.error(
+		`Hugging Face model repo sync: ${plan.repoID} (${plan.version}, ${plan.files.length} files` +
+			`${plan.derivedRemoteNames.length ? ` + ${plan.derivedRemoteNames.length} derived` : ""})`
+	)
 
 	for (const file of plan.files) {
 		console.error(`  • ${file.remoteName} ← ${file.localPath}`)
+	}
+
+	for (const derivedName of plan.derivedRemoteNames) {
+		console.error(`  • ${derivedName} ← (derived at upload time)`)
 	}
 
 	if (options.dryRun) {
@@ -472,8 +583,44 @@ export async function publishModelToHFHub(
 
 	await using staging = await temporaryDirectory("mw-hf-hub-")
 
+	const stagedByRemote = new Map<string, string>()
+
 	for (const file of plan.files) {
 		await copyFileTo(file.localPath, staging.path(file.remoteName))
+		stagedByRemote.set(file.remoteName, file.localPath)
+	}
+
+	if (plan.derivedRemoteNames.length) {
+		const bcp47 = formatLocaleBCP47(plan.locale)
+		const slimFSTRemoteName = `fst-${bcp47}-slim.bin`
+
+		const explicitLexiconBin = [...stagedByRemote.entries()].find(([name]) =>
+			/^locality-surface-lexicon-.*\.bin$/u.test(name)
+		)?.[1]
+
+		const uncompactedPostcodeBins = extractDelimited(options.postcodes ?? null).filter(
+			(file) => !stagedByRemote.has(basename(file).replace(/\.bin$/u, "-sectors.bin"))
+		)
+
+		const derived = await stageSlimReleaseArtifacts(
+			{
+				encoderKind: plan.encoderKind,
+				bcp47,
+				model: options.model,
+				packedModel: stagedByRemote.get("model.mwn1") ?? options.packedModel ?? null,
+				fstPath: options.fst ?? null,
+				slimFST: stagedByRemote.get(slimFSTRemoteName) ?? options.slimFST ?? null,
+				localitySurfaceLexicon: options.localitySurfaceLexicon ?? null,
+				localitySurfaceLexiconBin: explicitLexiconBin ?? options.localitySurfaceLexiconBin ?? null,
+				postcodeBins: uncompactedPostcodeBins,
+				postcodeGBSectors: stagedByRemote.get("postcode-gb-sectors.bin") ?? options.postcodeGBSectors ?? null,
+			},
+			staging.path
+		)
+
+		for (const artifact of derived) {
+			stagedByRemote.set(artifact.remoteName, artifact.localPath)
+		}
 	}
 
 	const uploadArgs = buildHFUploadArgs(plan, staging.path.toString())
@@ -498,7 +645,17 @@ export async function publishModelToHFHub(
 		}
 	}
 
-	for (const required of ["README.md", "model.onnx", "model-card.json"]) {
+	const requiredRemoteNames = ["README.md", "model.onnx", "model-card.json"]
+
+	if (plan.encoderKind === "byte-stem" || stagedByRemote.has("model.mwn1")) {
+		requiredRemoteNames.push("model.mwn1")
+	}
+
+	if (stagedByRemote.has("releases.json")) {
+		requiredRemoteNames.push("releases.json")
+	}
+
+	for (const required of requiredRemoteNames) {
 		const url = `${HF_HUB_BASE_URL}/${plan.repoID}/resolve/main/${required}`
 
 		if (!(await checkHubFileExists(url))) {

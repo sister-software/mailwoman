@@ -89,8 +89,10 @@ describe("planHFModelRepoFiles", () => {
 
 		expect(plan.repoID).toBe("sister-software/mailwoman-en-us")
 		expect(plan.version).toBe("v12.0.0")
+		expect(plan.encoderKind).toBe("byte-stem")
 		expect(plan.tag).toBe("v12.0.0")
 		expect(plan.deletePattern).toBe("*")
+		expect(plan.derivedRemoteNames).toEqual(["model.mwn1", "locality-surface-lexicon-v7.bin"])
 
 		expect(plan.files.map((file) => file.remoteName)).toEqual([
 			"model.onnx",
@@ -151,6 +153,8 @@ describe("planHFModelRepoFiles", () => {
 		})
 
 		expect(plan.tag).toBeNull()
+		expect(plan.encoderKind).toBe("char")
+		expect(plan.derivedRemoteNames).toEqual([])
 		expect(plan.deletePattern).toBeNull()
 
 		expect(plan.files.map((file) => file.remoteName)).toEqual([
@@ -158,6 +162,87 @@ describe("planHFModelRepoFiles", () => {
 			"model-card.json",
 			"README.md",
 			"char-vocab.json",
+		])
+	})
+
+	it("includes explicit slim browser artifacts and avoids re-deriving them", async () => {
+		await using dir = await temporaryDirectory("mw-hf-hub-slim-")
+		const model = dir.path("model.onnx")
+		const packed = dir.path("model.mwn1")
+		const card = dir.path("model-card.json")
+		const readme = dir.path("README.md")
+		const localityJSON = dir.path("locality-surface-lexicon-v7.json")
+		const localityBin = dir.path("locality-surface-lexicon-v7.bin")
+		const slimFST = dir.path("fst-en-US-slim.bin")
+		const morphFST = dir.path("fst-street-morphology.bin")
+		const postcodeGB = dir.path("postcode-gb.bin")
+		const postcodeGBSectors = dir.path("postcode-gb-sectors.bin")
+		const manifest = dir.path("hub-releases.json")
+
+		await Promise.all([
+			writeLocalTextFile("onnx-bytes", model),
+			writeLocalTextFile("mwn1-bytes", packed),
+			writeLocalJSONFile({ version: "12.6.0", encoder: "byte-stem" }, card),
+			writeLocalTextFile("# Model Card\n", readme),
+			writeLocalJSONFile({}, localityJSON),
+			writeLocalTextFile("glx1", localityBin),
+			writeLocalTextFile("fst-slim", slimFST),
+			writeLocalTextFile("fst-morph", morphFST),
+			writeLocalTextFile("pcb1-gb", postcodeGB),
+			writeLocalTextFile("pcb1-gb-sectors", postcodeGBSectors),
+			writeLocalJSONFile({ locale: "en-us", defaultVersion: "v12.6.0", releases: [] }, manifest),
+		])
+
+		const plan = await planHFModelRepoFiles({
+			version: "v12.6.0",
+			locale: "en-us",
+			repoID: "sister-software/mailwoman-en-us",
+			model: model.toString(),
+			packedModel: packed.toString(),
+			modelCard: card.toString(),
+			readme: readme.toString(),
+			localitySurfaceLexicon: localityJSON.toString(),
+			localitySurfaceLexiconBin: localityBin.toString(),
+			slimFST: slimFST.toString(),
+			streetMorphologyFST: morphFST.toString(),
+			postcodes: postcodeGB.toString(),
+			postcodeGBSectors: postcodeGBSectors.toString(),
+			releasesManifest: manifest.toString(),
+		})
+
+		expect(plan.derivedRemoteNames).toEqual([])
+
+		expect(plan.files.map((file) => file.remoteName)).toEqual([
+			"model.onnx",
+			"model-card.json",
+			"README.md",
+			"model.mwn1",
+			"locality-surface-lexicon-v7.json",
+			"locality-surface-lexicon-v7.bin",
+			"fst-en-US-slim.bin",
+			"fst-street-morphology.bin",
+			"postcode-gb-sectors.bin",
+			"releases.json",
+			"postcode-gb.bin",
+		])
+
+		const derivedPlan = await planHFModelRepoFiles({
+			version: "v12.6.0",
+			locale: "en-us",
+			repoID: "sister-software/mailwoman-en-us",
+			model: model.toString(),
+			modelCard: card.toString(),
+			readme: readme.toString(),
+			fst: slimFST.toString(),
+			localitySurfaceLexicon: localityJSON.toString(),
+			postcodes: postcodeGB.toString(),
+		})
+
+		expect(derivedPlan.derivedRemoteNames).toEqual([
+			"model.mwn1",
+			"fst-en-US-slim.bin",
+			"locality-surface-lexicon-v7.bin",
+			"postcode-gb-sectors.bin",
 		])
 	})
 

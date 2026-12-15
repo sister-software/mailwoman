@@ -19,7 +19,8 @@ import { serializeFST } from "@mailwoman/resolver-wof-sqlite/fst/serialize"
 import { describe, expect, it, vi } from "vitest"
 
 import { artifactMismatch, readArtifactIntegrityTable } from "#browser-runtime/integrity"
-import { releaseArtifactIntegrity, stageSlimReleaseArtifacts } from "#tools/release-tools/publish/hf"
+import { releaseArtifactIntegrity } from "#tools/release-tools/publish/hf"
+import { stageSlimReleaseArtifacts } from "#tools/release-tools/publish/slim"
 
 describe("releaseArtifactIntegrity", () => {
 	it("records each upload's length and sha256 under its served name, in a form the runtime reads back", async () => {
