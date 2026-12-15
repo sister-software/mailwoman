@@ -7,16 +7,17 @@ import {
 	MailwomanStreetsTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
-import type { Map as MapLibreMap, MapGeoJSONFeature } from "maplibre-gl"
+import type { MapGeoJSONFeature } from "maplibre-gl"
 import { describe, expect, test } from "vitest"
 
 import { stageMissingTreeTiles, tileNumericKey, TREE_TILE_EXTENT, TREE_TILE_ZOOM } from "#scene/trees/stage"
 
-function makePolygonFeature(bounds: readonly [number, number, number, number], kind: string): MapGeoJSONFeature {
+type StubFeature = Pick<MapGeoJSONFeature, "geometry" | "properties">
+
+function makePolygonFeature(bounds: readonly [number, number, number, number], kind: string): StubFeature {
 	const [west, south, east, north] = bounds
 
 	return {
-		type: "Feature",
 		geometry: {
 			type: "Polygon",
 			coordinates: [
@@ -30,15 +31,15 @@ function makePolygonFeature(bounds: readonly [number, number, number, number], k
 			],
 		},
 		properties: { kind },
-	} as unknown as MapGeoJSONFeature
+	}
 }
 
 function makeMockMap(params: {
 	readonly centerLat: number
-	readonly natureLandcover?: readonly MapGeoJSONFeature[]
-	readonly streetsLanduse?: readonly MapGeoJSONFeature[]
+	readonly natureLandcover?: readonly StubFeature[]
+	readonly streetsLanduse?: readonly StubFeature[]
 	readonly hasNatureSource?: boolean
-}): MapLibreMap {
+}): Parameters<typeof stageMissingTreeTiles>[0] {
 	const { centerLat, natureLandcover = [], streetsLanduse = [], hasNatureSource = true } = params
 
 	const sources = new Set<string>([MailwomanBaseTileSetID, MailwomanStreetsTileSetID])
@@ -50,16 +51,13 @@ function makeMockMap(params: {
 	return {
 		getCenter: () => ({ lat: centerLat, lng: 0 }),
 		getSource: (id: string) => (sources.has(id) ? { id } : undefined),
-		querySourceFeatures: (
-			sourceID: string,
-			options?: { sourceLayer?: string; filter?: unknown }
-		): MapGeoJSONFeature[] => {
+		querySourceFeatures: (sourceID, options) => {
 			if (sourceID === MailwomanNatureTileSetID && options?.sourceLayer === "landcover") {
 				return [...natureLandcover]
 			}
 
 			if (sourceID === MailwomanStreetsTileSetID && options?.sourceLayer === "landuse") {
-				const filter = options.filter as unknown[] | undefined
+				const filter = Array.isArray(options.filter) ? options.filter : null
 				const literal = Array.isArray(filter?.[2]) ? (filter[2][1] as string[]) : null
 
 				if (!literal) return [...streetsLanduse]
@@ -69,7 +67,7 @@ function makeMockMap(params: {
 
 			return []
 		},
-	} as unknown as MapLibreMap
+	}
 }
 
 function countStagedTrees(result: ReturnType<typeof stageMissingTreeTiles>): number {

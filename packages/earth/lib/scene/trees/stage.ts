@@ -14,7 +14,7 @@ import {
 	MailwomanStreetsTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
-import type { Map as MapLibreMap } from "maplibre-gl"
+import type { Map as MapLibreMap, MapGeoJSONFeature } from "maplibre-gl"
 
 import { mercatorWorld } from "../mercator-world.ts"
 import { classifyTreeInstance, TREE_ARCHETYPE_COUNT, type TreeLeafType } from "./archetypes.ts"
@@ -133,7 +133,16 @@ export function tileNumericKey(x: number, y: number): number {
 	return x * TREE_TILE_SCALE + y
 }
 
-function queryTreeSourceContext(map: MapLibreMap, treeSourceID: string | null): TreeSourceContext {
+interface TreeSourceQueryMap {
+	getCenter(): { readonly lat: number; readonly lng: number }
+	getSource(id: string): unknown
+	querySourceFeatures(
+		sourceID: string,
+		parameters?: Parameters<MapLibreMap["querySourceFeatures"]>[1]
+	): ReadonlyArray<Pick<MapGeoJSONFeature, "geometry" | "properties">>
+}
+
+function queryTreeSourceContext(map: TreeSourceQueryMap, treeSourceID: string | null): TreeSourceContext {
 	const streetsSource = map.getSource(MailwomanStreetsTileSetID)
 		? MailwomanStreetsTileSetID
 		: map.getSource(MailwomanBaseTileSetID)
@@ -273,7 +282,14 @@ function addStagedTree(
  * Queries loaded vector sources and stages all OSM and procedural forest trees for `missing` tiles.
  */
 export function stageMissingTreeTiles(
-	map: MapLibreMap,
+	map: {
+		getCenter(): { readonly lat: number; readonly lng: number }
+		getSource(id: string): unknown
+		querySourceFeatures(
+			sourceID: string,
+			parameters?: Parameters<MapLibreMap["querySourceFeatures"]>[1]
+		): ReadonlyArray<Pick<MapGeoJSONFeature, "geometry" | "properties">>
+	},
 	treeSourceID: string | null,
 	missing: ReadonlyMap<number, readonly [number, number]>
 ): StagedTilesResult {
