@@ -16,6 +16,7 @@ const DOCUMENTS: FixtureFiles = {
 	"docs/src/pages/license/terms/commercial-2026-10.mdx": GRANT,
 	"docs/src/pages/license/terms/commercial-2026-11.mdx": GRANT,
 	"docs/src/pages/license/terms/commercial-2026-12.mdx": GRANT,
+	"docs/src/pages/license/terms/commercial-2027-01.mdx": GRANT,
 	"docs/src/pages/license/terms/commercial-training-2026-11.mdx": GRANT,
 	"docs/src/pages/license/terms/commercial-training-2026-12.mdx": GRANT,
 }

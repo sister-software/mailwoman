@@ -75,9 +75,9 @@ export const BuyLicense: React.FC = () => {
 				/>
 			</div>
 			<p className={styles.fine}>
-				Checkout asks for the licensee's legal name and your acceptance of the{" "}
-				<Link to={TERMS_PATH}>commercial agreement</Link>. After payment you land on a page that shows your key and a
-				refresh secret, and the same key arrives by email.
+				Available to companies with fewer than 250 employees and less than $10 million in annual revenue. Checkout asks
+				for the licensee's legal name and your acceptance of the <Link to={TERMS_PATH}>commercial agreement</Link>.
+				After payment you land on a page that shows your key and a refresh secret, and the same key arrives by email.
 				{BILLING_PORTAL_URL ? (
 					<>
 						{" "}

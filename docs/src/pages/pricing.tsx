@@ -10,6 +10,7 @@
  */
 
 import Link from "@docusaurus/Link"
+import { TERMS_PATH } from "@mailwoman/license/product/agreement"
 import { PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
@@ -340,9 +341,9 @@ export default function Pricing(): ReactNode {
 						downloads; installed files keep working.
 					</p>
 					<p>
-						The subscription rate stays fixed while active. The{" "}
-						<Link to="/license/terms/commercial-2026-12">commercial agreement</Link> excludes standalone resale,
-						sublicensing, and commercial training. Training requires a{" "}
+						The subscription rate stays fixed while active. The <Link to={TERMS_PATH}>commercial agreement</Link> caps
+						self-service eligibility at fewer than 250 employees and less than $10 million in annual revenue and
+						excludes standalone resale, sublicensing, and commercial training. Training requires a{" "}
 						<Link to="/license/terms/commercial-training-2026-12">separate written agreement</Link>.
 					</p>
 					<p>
