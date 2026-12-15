@@ -5,18 +5,18 @@ description: Run Mailwoman in an application, browser, or shared HTTP service.
 
 # Deployment options
 
-| Runtime                                        | Setup                                                                                                                                                                                              |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Node.js application](/docs/reference/library) | Install `mailwoman` to parse in the caller's process. The bundled 22 MB global parser covers 215+ regions with no geographic database. Coordinate lookups need a resolver and suitable local data. |
-| [Browser](/docs/guides/parse-in-browser)       | Serve the model, supporting files, and WebAssembly runtime from your origin. The parser runs in the tab. Only the build needs Node.js.                                                             |
-| [HTTP service](/docs/tutorials/run-a-server)   | Install a valid candidate or Who's On First database before starting `mailwoman serve`. The native server requires one even for parse requests.                                                    |
-| Container                                      | Provide a compatible runtime and mount a readable database. Test the image on the target platform before sizing the host.                                                                          |
-| Serverless                                     | Check the platform's runtime, filesystem access, package size, memory, and cold-start limits with the files your operation needs.                                                                  |
+| Runtime                                   | Setup                                                                                                                                                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Node.js application](/reference/library) | Install `mailwoman` to parse in the caller's process. The bundled 22 MB global parser covers 215+ regions with no geographic database. Coordinate lookups need a resolver and suitable local data. |
+| [Browser](/guides/parse-in-browser)       | Serve the model, supporting files, and WebAssembly runtime from your origin. The parser runs in the tab. Only the build needs Node.js.                                                             |
+| [HTTP service](/tutorials/run-a-server)   | Install a valid candidate or Who's On First database before starting `mailwoman serve`. The native server requires one even for parse requests.                                                    |
+| Container                                 | Provide a compatible runtime and mount a readable database. Test the image on the target platform before sizing the host.                                                                          |
+| Serverless                                | Check the platform's runtime, filesystem access, package size, memory, and cold-start limits with the files your operation needs.                                                                  |
 
 ## Storage and memory
 
-The [runtime reference](/docs/reference/packages-and-runtime) lists supported Node.js versions and package sizes. Budget separately for geographic databases and runtime memory. Browser transfer size depends on the runtime assets, compression, and cache.
+The [runtime reference](/reference/packages-and-runtime) lists supported Node.js versions and package sizes. Budget separately for geographic databases and runtime memory. Browser transfer size depends on the runtime assets, compression, and cache.
 
 ## Check an installation
 
-Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](/docs/reference/http) and measure latency and memory there. The operator controls access and retention. [Source terms](/product/data-and-licensing) still apply to the installed data.
+Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](/reference/http) and measure latency and memory there. The operator controls access and retention. [Source terms](/product/data-and-licensing) still apply to the installed data.

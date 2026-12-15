@@ -208,7 +208,7 @@ export default function Pricing(): ReactNode {
 							"Licensed data downloads with an eligible key",
 							"AGPL attribution and source obligations apply",
 						]}
-						cta={{ label: "Install Mailwoman", to: "/docs/start" }}
+						cta={{ label: "Install Mailwoman", to: "/start" }}
 					/>
 					<Tier
 						featured

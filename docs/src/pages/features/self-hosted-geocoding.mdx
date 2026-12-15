@@ -25,8 +25,8 @@ Mailwoman ships prebuilt, read-only SQLite bundles that run full-planet lookups 
 
 ## Match the deployment to your security boundary
 
-- **In-process Node.js or TypeScript library:** Import `mailwoman` directly in your existing service with zero sidecars or internal network hops ([first parse tutorial](/docs/start)).
-- **Stateless internal HTTP container:** Run one lightweight server inside your private VPC or air-gapped enclave with zero outbound internet access ([run a server](/docs/tutorials/run-a-server), [sovereign in-country deployment](/docs/guides/sovereign-in-country)).
+- **In-process Node.js or TypeScript library:** Import `mailwoman` directly in your existing service with zero sidecars or internal network hops ([first parse tutorial](/start)).
+- **Stateless internal HTTP container:** Run one lightweight server inside your private VPC or air-gapped enclave with zero outbound internet access ([run a server](/tutorials/run-a-server), [sovereign in-country deployment](/guides/sovereign-in-country)).
 - **Client-side browser worker:** Serve static model and WebAssembly files from your own CDN so draft form input never leaves the user's tab ([browser address parsing](/features/browser-address-parsing)).
 
 ## Built to pass security and procurement review
@@ -39,6 +39,6 @@ Every dataset in the bundle records machine-readable provenance and license meta
 	links={[
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
 		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
-		{ label: "Run a local server tutorial", to: "/docs/tutorials/run-a-server" },
+		{ label: "Run a local server tutorial", to: "/tutorials/run-a-server" },
 	]}
 />

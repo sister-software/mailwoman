@@ -50,7 +50,7 @@ describe("writeSearchIndex", () => {
 	})
 
 	test("indexes a page's slug words with its top-of-page headings only", () => {
-		const url = "/docs/kb/decoding-and-viterbi"
+		const url = "/explanation/decoding-and-viterbi"
 
 		const top = headingsText({ hierarchy: ["Docs", "A page", null], url, anchor: "" })
 		const section = headingsText({ hierarchy: ["Docs", "A page", "Part"], url, anchor: "part" })

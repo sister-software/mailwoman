@@ -490,7 +490,7 @@ export function ParserPlayground({
 					Need coordinates too? Pair the browser parser with local SQLite geocoding or try worldwide rooftop search on{" "}
 					<Link to="https://earth.mailwoman.post/">Earth</Link>.
 				</p>
-				<Link to="/docs/guides/parse-in-browser" className={styles.footerLink}>
+				<Link to="/guides/parse-in-browser" className={styles.footerLink}>
 					Browser setup guide →
 				</Link>
 			</div>

@@ -25,7 +25,7 @@ export function EvidenceIntro(): ReactNode {
 					<Link to="/product/limits-and-status">Coverage and limits</Link>
 				</li>
 				<li>
-					<Link to="/docs/explanation/data-and-model-quality">Model evaluation methods</Link>
+					<Link to="/explanation/data-and-model-quality">Model evaluation methods</Link>
 				</li>
 			</ul>
 		</header>

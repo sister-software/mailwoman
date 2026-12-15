@@ -29,7 +29,7 @@ interface Destination {
 
 const DESTINATIONS: readonly Destination[] = [
 	{
-		to: "/docs/start",
+		to: "/start",
 		label: "Get started",
 		blurb: "Install Mailwoman and inspect a first parse.",
 	},
@@ -39,7 +39,7 @@ const DESTINATIONS: readonly Destination[] = [
 		blurb: "Free under the AGPL, or a flat commercial license.",
 	},
 	{
-		to: "/docs/reference/http",
+		to: "/reference/http",
 		label: "Reference",
 		blurb: "The CLI, the HTTP APIs and the runtime flags.",
 	},

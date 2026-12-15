@@ -50,7 +50,7 @@ for (const width of [1440, 1195, 997]) {
 
 	test(`Features presents capability descriptions and a working showcase at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 })
-		await page.goto("/docs/guides/handle-po-boxes")
+		await page.goto("/guides/handle-po-boxes")
 		await page.getByRole("button", { name: "Features", exact: true }).click()
 
 		const menu = page.getByRole("region", { name: "Features", exact: true })

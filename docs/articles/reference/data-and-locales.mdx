@@ -34,7 +34,7 @@ The published CLI exposes `osm-address-points` as a build recipe for <Countries 
 | `@mailwoman/neural-weights-en-us` | Unified global `byte-stem` model.  | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | The locale selects the primary graph and any installed overlay. The graph also handles CJK scripts.                 |
 | `@mailwoman/neural-weights-cjk`   | Character ids (legacy CJK family). | `cjk`, `ja-jp`, `zh-cn`.                                                         | Retained in `families.ts` for Han, Katakana, Hiragana, and Hangul callers that explicitly load the character graph. |
 
-Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `cjk` id identifies its legacy character graph package. The family declaration lists no `ko-kr` or `zh-tw` overlay. Pretrained model artifacts are also published under the [Sister Software Hugging Face organization](https://huggingface.co/sister-software). The [first parse](/docs/start) shows the installed en-US graph. [Inspect a parse](/docs/tutorials/inspect-a-parse) shows the parser's locale and kind trace.
+Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `cjk` id identifies its legacy character graph package. The family declaration lists no `ko-kr` or `zh-tw` overlay. Pretrained model artifacts are also published under the [Sister Software Hugging Face organization](https://huggingface.co/sister-software). The [first parse](/start) shows the installed en-US graph. [Inspect a parse](/tutorials/inspect-a-parse) shows the parser's locale and kind trace.
 
 ## Supported countries and languages
 

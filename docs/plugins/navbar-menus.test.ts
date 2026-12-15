@@ -33,13 +33,17 @@ describe("createSidebarMegaMenu", () => {
 			])
 		)
 
-		expect(items.every((item) => item.description && !item.to?.startsWith("/docs/"))).toBe(true)
+		expect(
+			items.every(
+				(item) => Boolean(item.description) && (item.to?.startsWith("/product") || item.to?.startsWith("/features"))
+			)
+		).toBe(true)
 	})
 
 	test("puts training data in Resources and the parser tutorial in Developers", () => {
 		const targets = (id: string) => buildMenu(id, { label: id }).sections.flatMap((s) => s.items.map((i) => i.to))
-		expect(targets("resources")).toContain("/docs/reference/address-shapes")
-		expect(targets("developers")).not.toContain("/docs/reference/address-shapes")
-		expect(targets("developers")).toContain("/docs/start")
+		expect(targets("resources")).toContain("/reference/address-shapes")
+		expect(targets("developers")).not.toContain("/reference/address-shapes")
+		expect(targets("developers")).toContain("/start")
 	})
 })

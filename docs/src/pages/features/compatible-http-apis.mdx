@@ -12,7 +12,7 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 	lead="When ten internal services already speak Nominatim, Photon GeoJSON, or libpostal REST, a client rewrite turns an infrastructure upgrade into a two-quarter migration. Point those existing callers at Mailwoman's wire-compatible servers by changing one base URL — and shut down the heavy PostgreSQL, OpenSearch, or C-binding pods."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Client migration guide", to: "/docs/guides/use-a-compatible-http-client" },
+		{ label: "Client migration guide", to: "/guides/use-a-compatible-http-client" },
 		{ label: "Choosing a self-hosted geocoder", to: "/compare/self-hosted" },
 	]}
 />
@@ -27,7 +27,7 @@ A planet-wide Nominatim or Pelias cluster costs `$500–$1,000+/month` in dedica
 
 ## De-risk the switchover with shadow traffic
 
-Different geocoders rank edge cases differently, and internal callers sometimes rely on undocumented optional fields. Replay a representative sample of production requests against the Mailwoman compatibility endpoint alongside your current server, diff the exact fields each service consumes, and flip DNS or environment variables only once your real traffic passes ([client migration guide](/docs/guides/use-a-compatible-http-client)).
+Different geocoders rank edge cases differently, and internal callers sometimes rely on undocumented optional fields. Replay a representative sample of production requests against the Mailwoman compatibility endpoint alongside your current server, diff the exact fields each service consumes, and flip DNS or environment variables only once your real traffic passes ([client migration guide](/guides/use-a-compatible-http-client)).
 
 <FeatureCTA
 	heading="Shut down legacy geocoder clusters this week"

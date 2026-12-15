@@ -13,7 +13,7 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
 		{ label: "Calculate your savings", to: "/pricing#monthly-cost-calculator" },
-		{ label: "Geocode a file tutorial", to: "/docs/tutorials/geocode-a-file" },
+		{ label: "Geocode a file tutorial", to: "/tutorials/geocode-a-file" },
 	]}
 />
 
@@ -28,7 +28,7 @@ mailwoman geocode --input customers.csv --output geocoded.csv
 
 ## Filter coarse fallbacks before they reach downstream jobs
 
-When a hosted geocoder cannot find a street number, it returns a city or postcode centroid with an optimistic status code. Mailwoman stamps every output row with its exact resolution tier (`address_point`, `street`, `postcode`, or `locality`) and source dataset so ETL jobs can route rooftop hits straight to production and quarantine coarse fallbacks for review ([review geocode evidence](/docs/guides/review-geocode-evidence)).
+When a hosted geocoder cannot find a street number, it returns a city or postcode centroid with an optimistic status code. Mailwoman stamps every output row with its exact resolution tier (`address_point`, `street`, `postcode`, or `locality`) and source dataset so ETL jobs can route rooftop hits straight to production and quarantine coarse fallbacks for review ([review geocode evidence](/guides/review-geocode-evidence)).
 
 - **Flat cost at any scale:** Backfill 100K rows once or re-geocode 100M rows every quarter at `$0` per lookup.
 - **No external network hop:** Run batch jobs inside CI runners, Airflow workers, or isolated VPC containers without API keys or quota negotiations.
@@ -38,7 +38,7 @@ When a hosted geocoder cannot find a street number, it returns a city or postcod
 	heading="Run unlimited batch backfills on your own hardware"
 	lead="Replace per-row geocoding invoices and QPS throttling with pinned local SQLite bundles and permanent coordinate storage."
 	links={[
-		{ label: "Geocode a file tutorial", to: "/docs/tutorials/geocode-a-file" },
+		{ label: "Geocode a file tutorial", to: "/tutorials/geocode-a-file" },
 		{ label: "CRM, MDM & warehouse enrichment", to: "/features/crm-mdm-enrichment" },
 		{ label: "Monthly cost calculator", to: "/pricing#monthly-cost-calculator" },
 	]}

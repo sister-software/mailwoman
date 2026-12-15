@@ -241,7 +241,7 @@ export default function CoverageMap({
 			<div className={styles.fallbackNotice} role="status">
 				<p>
 					The interactive coverage map is unavailable in this browser environment. Browse{" "}
-					<a href="/docs/reference/coverage">all 259 jurisdictions</a> or open{" "}
+					<a href="/reference/coverage">all 259 jurisdictions</a> or open{" "}
 					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
 						Earth
 					</a>

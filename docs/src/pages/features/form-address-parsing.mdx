@@ -13,7 +13,7 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	lead="Every extra checkout field drops conversion, yet accepting a single free-text address breaks downstream fulfillment when customers paste apartment numbers before streets, omit commas, or type a business name on line one. Mailwoman turns one messy line into labeled street, unit, city, and postcode fields with exact character offsets in milliseconds."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Try your first parse", to: "/docs/start" },
+		{ label: "Try your first parse", to: "/start" },
 		{ label: "Run in the browser", to: "/features/browser-address-parsing" },
 	]}
 />
@@ -55,15 +55,15 @@ console.log(result.components)
 
 ## Catch the edge cases that generate carrier surcharges
 
-- **PO boxes and parcel lockers:** Route non-physical addresses away from UPS or FedEx ground lanes before checkout closes ([handle PO boxes](/docs/guides/handle-po-boxes)).
-- **Intersections and landmarks:** Separate street corners and public landmarks from deliverable building numbers ([handle intersections](/docs/guides/handle-intersections), [handle landmarks](/docs/guides/handle-landmark-queries)).
+- **PO boxes and parcel lockers:** Route non-physical addresses away from UPS or FedEx ground lanes before checkout closes ([handle PO boxes](/guides/handle-po-boxes)).
+- **Intersections and landmarks:** Separate street corners and public landmarks from deliverable building numbers ([handle intersections](/guides/handle-intersections), [handle landmarks](/guides/handle-landmark-queries)).
 - **Country postcode checks:** Pair parsed fields with country-specific postcode validation to stop mistyped postcodes before submission ([address intake validation](/features/address-validation), [e-commerce checkout](/features/ecommerce-checkout)).
 
 <FeatureCTA
 	heading="Replace brittle address regexes with a 22 MB global parser"
 	lead="Extract units, house numbers, streets, postcodes, and exact character spans in Node.js or TypeScript with zero external API calls."
 	links={[
-		{ label: "First parse tutorial", to: "/docs/start" },
+		{ label: "First parse tutorial", to: "/start" },
 		{ label: "E-commerce checkout intake", to: "/features/ecommerce-checkout" },
 		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
 	]}

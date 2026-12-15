@@ -141,7 +141,9 @@ function checkOrphans(pages: DocPage[]): string[] {
 
 		if (coveredByDirectory || ids.has(page.id) || allowedIDs.has(page.id)) continue
 
-		failures.push(`${page.relativePath}: reachable at /docs/ but absent from every sidebar (id \`${page.id}\`)`)
+		failures.push(
+			`${page.relativePath}: reachable as a published doc but absent from every sidebar (id \`${page.id}\`)`
+		)
 	}
 
 	return failures

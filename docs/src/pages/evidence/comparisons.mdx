@@ -13,7 +13,7 @@ This appendix records the full December 2026 Option 2 global benchmark (`v12.5.0
 
 ## Choose by operating requirement
 
-- **Use Mailwoman** when addresses must stay in your process, browser tab, or server, when you want a single Node.js and WebAssembly runtime with both parsing and geocoding, and when you want permissive national registers with optional OpenStreetMap, customer BYOD CSV, or Ordnance Survey data layers. Review each bundle's terms on [data and licensing](/product/data-and-licensing) and follow [run a server](/docs/tutorials/run-a-server) for local setup.
+- **Use Mailwoman** when addresses must stay in your process, browser tab, or server, when you want a single Node.js and WebAssembly runtime with both parsing and geocoding, and when you want permissive national registers with optional OpenStreetMap, customer BYOD CSV, or Ordnance Survey data layers. Review each bundle's terms on [data and licensing](/product/data-and-licensing) and follow [run a server](/tutorials/run-a-server) for local setup.
 - **Use Google's Geocoding API** when you want a [managed address-to-coordinate service](https://developers.google.com/maps/documentation/geocoding/overview) and can send queries to Google under its [pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and storage terms.
 - **Use Nominatim** when OpenStreetMap is your intended source and you can maintain its [PostgreSQL import](https://nominatim.org/release-docs/latest/admin/Installation/). The OpenStreetMap Foundation's [public server policy](https://operations.osmfoundation.org/policies/nominatim/) caps the public endpoint at one request per second and doesn't limit self-hosted servers.
 - **Use Pelias with libpostal** when you already operate Elasticsearch and want Pelias's modular importer stack ([requirements](https://github.com/pelias/documentation/blob/master/requirements.md)).
@@ -34,7 +34,7 @@ This appendix records the full December 2026 Option 2 global benchmark (`v12.5.0
 
 </div>
 
-Mailwoman also ships Nominatim-, Photon-, and libpostal-compatible HTTP servers (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`). Read [point a compatible client at Mailwoman](/docs/guides/use-a-compatible-http-client) to check field coverage before switching.
+Mailwoman also ships Nominatim-, Photon-, and libpostal-compatible HTTP servers (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`). Read [point a compatible client at Mailwoman](/guides/use-a-compatible-http-client) to check field coverage before switching.
 
 ## December 2026 Option 2 global benchmark (`v12.5.0`, `32,000` queries)
 

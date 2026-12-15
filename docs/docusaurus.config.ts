@@ -29,6 +29,15 @@ import remarkReleaseVersion from "#plugins/release-version/remark"
  */
 const GLOSSARY_NO_AUTO_LINK = ["state", "tier", "register"] as const
 
+/**
+ * Top-level route prefixes owned by the docs preset (`routeBasePath: "/"`).
+ *
+ * `@docusaurus/plugin-client-redirects` calls `createRedirects` for every route.
+ * The prefix check limits `/docs<path>` redirects to doc routes so marketing
+ * and research pages don't emit unused `/docs/...` files.
+ */
+const DOC_ROUTE_PREFIXES = ["/start", "/guides", "/reference", "/tutorials", "/explanation", "/tags"] as const
+
 const gitHash = (() => {
 	try {
 		return gitSync(["rev-parse", "--short", "HEAD"])
@@ -232,12 +241,12 @@ const config: Config = {
 
 	plugins: [
 		[
-			// `/docs` is `routeBasePath`, not a page, so a reader who trims the path to `/docs` gets a 404.
+			// Docs serve from `/` (`routeBasePath: "/"`), so redirect `/docs` and `/docs/*`.
 			// Legacy `/solutions/*` routes moved to dedicated `/features/*` pages.
 			"@docusaurus/plugin-client-redirects",
 			{
 				redirects: [
-					{ from: "/docs", to: "/docs/start" },
+					{ from: "/docs", to: "/start" },
 					{ from: "/solutions", to: "/features" },
 					{ from: "/solutions/form-address-parsing", to: "/features/form-address-parsing" },
 					{ from: "/solutions/browser-address-parsing", to: "/features/browser-address-parsing" },
@@ -247,6 +256,13 @@ const config: Config = {
 					{ from: "/solutions/private-self-hosted-geocoding", to: "/features/self-hosted-geocoding" },
 					{ from: "/solutions/drop-in-api-migration", to: "/features/compatible-http-apis" },
 				],
+				createRedirects(existingPath: string) {
+					if (DOC_ROUTE_PREFIXES.some((prefix) => existingPath === prefix || existingPath.startsWith(`${prefix}/`))) {
+						return `/docs${existingPath}`
+					}
+
+					return undefined
+				},
 			},
 		],
 		"./plugins/runtime-assets/plugin.ts",
@@ -292,7 +308,7 @@ const config: Config = {
 			{
 				docs: {
 					path: "articles",
-					routeBasePath: "docs",
+					routeBasePath: "/",
 					sidebarPath: "./sidebars.mts",
 					// Single shared tag registry (also used by the blog and the glossary plugin).
 					// Docusaurus resolves this relative to the content dir, hence the "../".
@@ -454,9 +470,9 @@ const config: Config = {
 				{
 					title: "Developers",
 					items: [
-						{ label: "Parse your first address", to: "/docs/start" },
-						{ label: "Developer guides", to: "/docs/guides" },
-						{ label: "Library API", to: "/docs/reference/library" },
+						{ label: "Parse your first address", to: "/start" },
+						{ label: "Developer guides", to: "/guides" },
+						{ label: "Library API", to: "/reference/library" },
 					],
 				},
 				{

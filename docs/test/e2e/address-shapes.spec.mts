@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test"
 
-const route = "/docs/reference/address-shapes"
+const route = "/reference/address-shapes"
 
 test("filters the table without changing the chart ranks or bar scale", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })

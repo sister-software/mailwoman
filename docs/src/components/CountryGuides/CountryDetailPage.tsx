@@ -138,7 +138,7 @@ export default function CountryDetailPage({ country, postcodePatterns }: Country
 						) : (
 							<p>Mailwoman does not declare a tested lookup depth for addresses in {country.name}.</p>
 						)}
-						<Link to="/docs/reference/support">Compare supported countries and languages</Link>
+						<Link to="/reference/support">Compare supported countries and languages</Link>
 					</section>
 					<section className={styles.section}>
 						<h2>Further reading</h2>

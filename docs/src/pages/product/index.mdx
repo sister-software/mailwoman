@@ -11,10 +11,10 @@ description: Parse address text locally and use geographic data to find places a
 
 For `apt 4b 350 5th ave new york ny 10118`, the parser identifies `Apt 4B` as a unit, `350` as a house number, `New York` as a locality, and `10118` as a postcode. Each label includes its position in the normalized text. A single 22 MB global neural model (covering 215+ regions across Latin and CJK scripts) ships with `mailwoman`; parsing needs no geographic database.
 
-The [first parse tutorial](/docs/start) shows the full result. The house number comes from the text. Verify building existence and mail delivery separately.
+The [first parse tutorial](/start) shows the full result. The house number comes from the text. Verify building existence and mail delivery separately.
 
 ## Find coordinates
 
-Add a local geographic database to match places, streets, or address points. Inspect the [resolution tier and source fields](/docs/reference/schema) before using the coordinate. A city match returns a point representing the entire city. Some results lack a source row.
+Add a local geographic database to match places, streets, or address points. Inspect the [resolution tier and source fields](/reference/schema) before using the coordinate. A city match returns a point representing the entire city. Some results lack a source row.
 
 Compare [address operations](/product/capabilities), [deployment options](/product/deployment), and [data coverage](/product/limits-and-status). The [data licenses](/product/data-and-licensing) are separate from the [software license](/license).

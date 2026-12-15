@@ -13,8 +13,8 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	lead="Hosted autocomplete scripts bill on every session, add 150 ms of network jitter to mobile forms, expose browser API keys to scrapers, and send unsubmitted customer addresses to a third party. Mailwoman runs its Rust WebAssembly SIMD parser inside a Web Worker straight from your own CDN."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Browser setup guide", to: "/docs/guides/parse-in-browser" },
-		{ label: "Add place autocomplete", to: "/docs/guides/add-autocomplete" },
+		{ label: "Browser setup guide", to: "/guides/parse-in-browser" },
+		{ label: "Add place autocomplete", to: "/guides/add-autocomplete" },
 	]}
 />
 
@@ -36,14 +36,14 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 
 Forms need structured feedback immediately and coordinates only after submission. Run the WebAssembly parser inside the browser to split pasted lines, prompt for a missing apartment number, and verify postcode structure with zero network latency. Once the form submits, resolve coordinates on your own backend with [self-hosted geocoding](/features/self-hosted-geocoding).
 
-- **Static deployment:** [Parse in the browser](/docs/guides/parse-in-browser) covers immutable asset staging, Web Worker startup, and long-lived cache headers.
-- **Local typeahead:** [Add autocomplete](/docs/guides/add-autocomplete) pairs client-side parsing with local place-name suggestions.
+- **Static deployment:** [Parse in the browser](/guides/parse-in-browser) covers immutable asset staging, Web Worker startup, and long-lived cache headers.
+- **Local typeahead:** [Add autocomplete](/guides/add-autocomplete) pairs client-side parsing with local place-name suggestions.
 
 <FeatureCTA
 	heading="Ship zero-keystroke-cost parsing straight from your CDN"
 	lead="Keep draft user addresses inside the browser tab, drop exposed browser API keys, and run inference locally in WebAssembly SIMD."
 	links={[
-		{ label: "Parse in the browser guide", to: "/docs/guides/parse-in-browser" },
+		{ label: "Parse in the browser guide", to: "/guides/parse-in-browser" },
 		{ label: "E-commerce checkout intake", to: "/features/ecommerce-checkout" },
 		{ label: "Compare pricing", to: "/pricing#monthly-cost-calculator" },
 	]}
