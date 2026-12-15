@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest"
 import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
 import { buildTreeArchetypes, classifyTreeInstance, TREE_ARCHETYPE_COUNT } from "#scene/trees/archetypes"
 import { scatterForestTreesForTile } from "#scene/trees/forest-scatter"
-import { indexPolygons } from "#scene/trees/polygon-mask"
+import { buildTilePolygonGrid, indexPolygons, nearestPolygonEdgeDistanceMeters } from "#scene/trees/polygon-mask"
 import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "#scene/trees/road-mask"
 
 describe("treeRenderState", () => {
@@ -21,18 +21,27 @@ describe("treeRenderState", () => {
 		})
 	})
 
-	test("thins density and draws only low detail at overview zoom z14.5", () => {
-		const state = treeRenderState(14.5)
-		expect(state.visible).toBe(true)
-		expect(state.density).toBeGreaterThan(0.55)
-		expect(state.density).toBeLessThan(0.8)
-		expect(state.globalOpacity).toBe(1)
-		expect(state.lowWeight).toBe(1)
-		expect(state.highWeight).toBe(0)
+	test("fades in smoothly over z15..15.8 and draws low detail before z16", () => {
+		const start = treeRenderState(15)
+		expect(start.visible).toBe(true)
+		expect(start.globalOpacity).toBe(0)
+
+		const midFade = treeRenderState(15.4)
+		expect(midFade.visible).toBe(true)
+		expect(midFade.globalOpacity).toBeCloseTo(0.5, 5)
+		expect(midFade.density).toBeGreaterThan(0.35)
+		expect(midFade.density).toBeLessThan(0.65)
+		expect(midFade.lowWeight).toBeCloseTo(0.5, 5)
+		expect(midFade.highWeight).toBe(0)
+
+		const fullFade = treeRenderState(15.9)
+		expect(fullFade.globalOpacity).toBe(1)
+		expect(fullFade.lowWeight).toBe(1)
+		expect(fullFade.highWeight).toBe(0)
 	})
 
-	test("cross-fades low and high detail weights across z15.6..16.4", () => {
-		const mid = treeRenderState(16)
+	test("cross-fades low and high detail weights across z16..16.8", () => {
+		const mid = treeRenderState(16.4)
 		expect(mid.density).toBe(1)
 		expect(mid.lowWeight).toBeCloseTo(0.5, 5)
 		expect(mid.highWeight).toBeCloseTo(0.5, 5)
@@ -221,11 +230,16 @@ describe("tree species classification, road masking, and forest scatter", () => 
 
 		expect(scattered.length).toBeGreaterThan(800)
 
+		const buildingGrid = buildTilePolygonGrid(buildings, [-73.971, 40.655, -73.96, 40.664], 15)
+
 		for (const tree of scattered) {
 			const insideWater = tree.lon > -73.966 && tree.lon < -73.964 && tree.lat > 40.658 && tree.lat < 40.66
 			const insideBuilding = tree.lon > -73.969 && tree.lon < -73.9675 && tree.lat > 40.6605 && tree.lat < 40.662
 			expect(insideWater).toBe(false)
 			expect(insideBuilding).toBe(false)
+
+			const wallDist = nearestPolygonEdgeDistanceMeters(buildingGrid, tree.lon, tree.lat, 15)
+			expect(wallDist).toBeGreaterThanOrEqual(tree.crown * 0.5)
 		}
 	})
 

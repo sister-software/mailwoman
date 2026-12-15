@@ -78,6 +78,12 @@ const pisteColor: ExpressionSpecification = [
 	"#5c8fb8",
 ]
 
+const isRestrictedTrack: ExpressionSpecification = [
+	"in",
+	["coalesce", ["get", "access"], ""],
+	["literal", ["private", "no"]],
+]
+
 /**
  * Backcountry trail halo and dashed center strokes drawn above terrain and beneath road fills.
  */
@@ -93,7 +99,15 @@ export const BackcountryTrailLayers: LineLayerSpecification[] = [
 		paint: {
 			"line-color": "rgba(255, 252, 245, 0.85)",
 			"line-width": TRAIL_HALO_WIDTH_CURVE,
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 13, 0.92],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				12,
+				["case", isRestrictedTrack, 0.25, 0.7],
+				13,
+				["case", isRestrictedTrack, 0.35, 0.92],
+			],
 		},
 	},
 	{
@@ -105,10 +119,18 @@ export const BackcountryTrailLayers: LineLayerSpecification[] = [
 		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
 		layout: { "line-join": "round", "line-cap": "butt" },
 		paint: {
-			"line-color": "#7c5e42",
+			"line-color": ["case", isRestrictedTrack, "#9c9184", "#7c5e42"],
 			"line-width": TRAIL_WIDTH_CURVE,
 			"line-dasharray": [3.5, 2.5],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.82, 13, 0.96],
+			"line-opacity": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				12,
+				["case", isRestrictedTrack, 0.32, 0.82],
+				13,
+				["case", isRestrictedTrack, 0.45, 0.96],
+			],
 		},
 	},
 ]

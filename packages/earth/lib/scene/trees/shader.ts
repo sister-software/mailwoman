@@ -75,8 +75,8 @@ void main() {
 	float crownM = a_inst_pos_scale.z;
 	float heightM = a_inst_pos_scale.w;
 	bool isTrunk = !isShadow && a_color.a < 0.5;
-	// Inflate thinned overview crowns inversely with sqrt(density) so canopies stay coalesced across mid-zooms.
-	float canopyCrownM = crownM * clamp(inversesqrt(max(u_density, 0.35)), 1.0, 1.38);
+	// Keep rendered canopy diameter aligned with staged building-cleared crown dimensions.
+	float canopyCrownM = crownM;
 	// Collapse trunks to zero height and radius at flat pitch while lowering canopies intact toward the ground.
 	float trunkRadial = isTrunk ? smoothstep(0.0, 0.15, u_trunk_scale) : 1.0;
 	float canopyZ = max(0.04, a_position.z - 0.28 * (1.0 - u_trunk_scale));

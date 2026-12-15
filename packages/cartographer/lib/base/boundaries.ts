@@ -5,77 +5,149 @@ import type { ExpressionSpecification, LayerSpecification } from "@maplibre/mapl
 
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 
-const subNationalBoundaryFilter: ExpressionSpecification = [
-	"any",
-	[">", ["coalesce", ["get", "kind_detail"], 0], 2],
-	[
-		"in",
-		["get", "kind"],
-		["literal", ["indigenous_land", "aboriginal_lands", "national_park", "protected_area", "nature_reserve"]],
-	],
+const regionBoundaryFilter: ExpressionSpecification = [
+	"in",
+	["get", "kind"],
+	["literal", ["region", "macroregion", "unrecognized_region", "unrecognized_macroregion"]],
 ]
 
-const boundaryBandColor: ExpressionSpecification = [
+const countyBoundaryFilter: ExpressionSpecification = ["==", ["get", "kind"], "county"]
+
+const protectedBoundaryFilter: ExpressionSpecification = [
+	"in",
+	["get", "kind"],
+	["literal", ["indigenous_land", "aboriginal_lands", "national_park", "protected_area", "nature_reserve", "military"]],
+]
+
+const municipalBoundaryFilter: ExpressionSpecification = [
+	"all",
+	[">", ["coalesce", ["get", "kind_detail"], 0], 2],
+	["!", regionBoundaryFilter],
+	["!", countyBoundaryFilter],
+	["!", protectedBoundaryFilter],
+]
+
+const protectedBandColor: ExpressionSpecification = [
 	"match",
 	["get", "kind"],
 	["indigenous_land", "aboriginal_lands"],
 	"#7d6370",
-	["national_park", "protected_area", "nature_reserve"],
+	"military",
+	"#7a766e",
 	"#4d7c49",
-	"county",
-	"rgba(0, 0, 0, 0)",
-	GuideMapPalette.boundaryBand,
 ]
 
-const boundaryLineColor: ExpressionSpecification = [
+const protectedLineColor: ExpressionSpecification = [
 	"match",
 	["get", "kind"],
 	["indigenous_land", "aboriginal_lands"],
 	"#7a5f6d",
-	["national_park", "protected_area", "nature_reserve"],
+	"military",
+	"#736f67",
 	"#4c7a48",
-	"county",
-	"#8a857e",
-	GuideMapPalette.boundaryLine,
 ]
 
 /**
- * Regional, municipal, park, and indigenous perimeters drawn beneath the ocean fill.
+ * Regional, county, municipal, park, indigenous, and military perimeters drawn beneath the ocean fill.
+ *
+ * Municipal borders default to hidden (`visibility: "none"`) so dense township
+ * lines do not clutter mid-zoom maps.
  */
 export const SubNationalBoundaryLayers: LayerSpecification[] = [
 	{
-		id: "boundaries_band",
+		id: "boundaries_region_band",
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
-		filter: subNationalBoundaryFilter,
+		filter: regionBoundaryFilter,
 		paint: {
-			"line-color": boundaryBandColor,
+			"line-color": GuideMapPalette.boundaryBand,
 			"line-opacity": 0.18,
 			"line-blur": 2,
 			"line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 4, 15, 6],
 		},
 	},
 	{
-		id: "boundaries",
+		id: "boundaries_region",
 		type: "line",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "boundaries",
-		filter: subNationalBoundaryFilter,
+		filter: regionBoundaryFilter,
 		paint: {
-			"line-color": boundaryLineColor,
-			"line-opacity": ["match", ["get", "kind"], "county", 0.45, 0.85],
-			"line-width": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				5,
-				["match", ["get", "kind"], "county", 0.4, 0.6],
-				12,
-				["match", ["get", "kind"], "county", 0.75, 1.2],
-				16,
-				1.5,
-			],
+			"line-color": GuideMapPalette.boundaryLine,
+			"line-opacity": 0.85,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.2, 16, 1.5],
+			"line-dasharray": [6, 2, 1.5, 2],
+		},
+	},
+	{
+		id: "boundaries_county",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "boundaries",
+		minzoom: 7,
+		filter: countyBoundaryFilter,
+		paint: {
+			"line-color": "#8a857e",
+			"line-opacity": 0.45,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.45, 12, 0.75, 16, 1.1],
+			"line-dasharray": [6, 2, 1.5, 2],
+		},
+	},
+	{
+		id: "boundaries_locality",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "boundaries",
+		minzoom: 9,
+		filter: municipalBoundaryFilter,
+		layout: {
+			visibility: "none",
+		},
+		paint: {
+			"line-color": GuideMapPalette.boundaryLine,
+			"line-opacity": 0.65,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.55, 12, 0.9, 16, 1.2],
+			"line-dasharray": [5, 2.5],
+		},
+	},
+	{
+		id: "boundaries_protected_band",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "boundaries",
+		filter: protectedBoundaryFilter,
+		paint: {
+			"line-color": protectedBandColor,
+			"line-opacity": 0.18,
+			"line-blur": 2,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 4, 15, 6],
+		},
+	},
+	{
+		id: "boundaries_protected",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "boundaries",
+		filter: protectedBoundaryFilter,
+		paint: {
+			"line-color": protectedLineColor,
+			"line-opacity": 0.85,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.2, 16, 1.5],
+			"line-dasharray": [6, 2, 1.5, 2],
+		},
+	},
+	{
+		id: "boundaries_military",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "landuse",
+		minzoom: 9,
+		filter: ["in", ["get", "kind"], ["literal", ["military", "naval_base", "airfield"]]],
+		paint: {
+			"line-color": "#736f67",
+			"line-opacity": 0.62,
+			"line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.75, 12, 1.1, 16, 1.4],
 			"line-dasharray": [6, 2, 1.5, 2],
 		},
 	},

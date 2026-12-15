@@ -368,7 +368,7 @@ pub fn process_osm(
 			}
 		}
 		let name_min_zoom = if matches!(kind.as_str(), "bay" | "fjord" | "strait") {
-			name_min_zoom.min(explicit_min_zoom.unwrap_or(15))
+			name_min_zoom.min(14)
 		} else {
 			explicit_min_zoom.unwrap_or(name_min_zoom)
 		};

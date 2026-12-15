@@ -85,8 +85,9 @@ const sidewalkApronWidth: ExpressionSpecification = metersToPixelsCurve(2.2, {
 	rampFromPixels: 1,
 })
 
-const railWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 1, 12, 2.5, 14, 3, 15, 1.5, 18, 1.5]
-const RAIL_HATCH_MAXZOOM = 15
+const railWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 2.8, 18, 3.2]
+const railOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 0, 11.4, 1]
+const railHatchWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 1.1, 14, 1.6, 18, 1.9]
 const BRIDGE_PARAPET_COLOR = "#d4d0c7"
 const BRIDGE_PEDESTRIAN_DECK_COLOR = "#f2efe8"
 
@@ -461,10 +462,16 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 		)
 	),
 	...expandGroundWidthLayers(
-		roadLine("roads_link", ["has", "is_link"], {
-			"line-color": majorRoadColor,
-			"line-width": LINK_WIDTH_CURVE,
-		})
+		roadLine(
+			"roads_link",
+			["has", "is_link"],
+			{
+				"line-color": majorRoadColor,
+				"line-width": LINK_WIDTH_CURVE,
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 13.5, 1],
+			},
+			{ minzoom: 12.5 }
+		)
 	),
 	...expandGroundWidthLayers(
 		roadLine(
@@ -479,7 +486,9 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 			{
 				"line-color": serviceRoadColor,
 				"line-width": SERVICE_WIDTH_CURVE,
-			}
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 1],
+			},
+			{ minzoom: 13 }
 		)
 	),
 	...expandGroundWidthLayers(
@@ -495,7 +504,9 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 			{
 				"line-color": minorRoadColor,
 				"line-width": MINOR_WIDTH_CURVE,
-			}
+				"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.8, 1],
+			},
+			{ minzoom: 12 }
 		)
 	),
 	...expandGroundWidthLayers(
@@ -554,19 +565,26 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 			}
 		)
 	),
-	roadLine("roads_rail", surfaceRailFilter, {
-		"line-color": GuideMapPalette.railway,
-		"line-width": railWidth,
-	}),
+	roadLine(
+		"roads_rail",
+		surfaceRailFilter,
+		{
+			"line-color": GuideMapPalette.railway,
+			"line-width": railWidth,
+			"line-opacity": railOpacity,
+		},
+		{ minzoom: 11, cap: "butt" }
+	),
 	roadLine(
 		"roads_rail_hatch",
 		surfaceRailFilter,
 		{
 			"line-color": "#ffffff",
-			"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 1.6],
-			"line-dasharray": [3, 3],
+			"line-width": railHatchWidth,
+			"line-dasharray": [3.5, 3.5],
+			"line-opacity": railOpacity,
 		},
-		{ minzoom: 11, maxzoom: RAIL_HATCH_MAXZOOM }
+		{ minzoom: 11, cap: "butt" }
 	),
 	roadLine(
 		"roads_rail_tunnel",
@@ -577,7 +595,7 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 			"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
 			"line-dasharray": [4, 3],
 		},
-		{ minzoom: 12 }
+		{ minzoom: 12, cap: "butt" }
 	),
 	...AlpineTransitLayers,
 ]
@@ -707,17 +725,19 @@ export const BridgeRoadLayers: LayerSpecification[] = [
 		{
 			"line-color": GuideMapPalette.railway,
 			"line-width": railWidth,
+			"line-opacity": railOpacity,
 		},
-		{ minzoom: 11 }
+		{ minzoom: 11, cap: "butt" }
 	),
 	roadLine(
 		"roads_bridges_rail_hatch",
 		bridgeRailFilter,
 		{
 			"line-color": "#ffffff",
-			"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 1.6],
-			"line-dasharray": [3, 3],
+			"line-width": railHatchWidth,
+			"line-dasharray": [3.5, 3.5],
+			"line-opacity": railOpacity,
 		},
-		{ minzoom: 11, maxzoom: RAIL_HATCH_MAXZOOM }
+		{ minzoom: 11, cap: "butt" }
 	),
 ]

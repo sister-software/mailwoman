@@ -404,7 +404,11 @@ fn buffer_union_unbuffer(buffer: f64, group: &[Geom]) -> geos::GResult<Geom> {
 			if area_second < max_area_before * 0.95 {
 				let all =
 					Geometry::create_geometry_collection(group.iter().map(to_geos).collect::<geos::GResult<_>>()?)?;
-				return from_geos(&all.unary_union()?);
+				let unioned = match all.unary_union() {
+					Ok(union) => union,
+					Err(_) => all.make_valid()?.unary_union()?,
+				};
+				return from_geos(&unioned);
 			}
 			if area_second > area_after {
 				merged = second;
@@ -595,6 +599,11 @@ pub fn merge_nearby_polygons(
 						.and_then(|geometry| from_geos(&geometry))
 				};
 				let Ok(merged) = merged else {
+					for member in member_geometries {
+						if member.is_polygonal() && envelope_area(&member) >= min_area {
+							extract_polygons(&member, &mut polygons, min_area, min_hole_area);
+						}
+					}
 					continue;
 				};
 				if !merged.is_polygonal() || envelope_area(&merged) < min_area {
@@ -602,7 +611,14 @@ pub fn merge_nearby_polygons(
 				}
 				match snap_and_fix_polygon(&merged, counts) {
 					Ok(snapped) => reverse(&snapped),
-					Err(_) => continue,
+					Err(_) => {
+						for member in member_geometries {
+							if member.is_polygonal() && envelope_area(&member) >= min_area {
+								extract_polygons(&member, &mut polygons, min_area, min_hole_area);
+							}
+						}
+						continue;
+					}
 				}
 			} else {
 				let single = geometries[members[0]].clone();

@@ -31,16 +31,9 @@ const earthFillColor: ExpressionSpecification = [
 /**
  * Urban and managed ground uses kept in `landuse_park` while WorldCover renders regional natural landcover.
  */
-const URBAN_PARK_LANDUSE_KINDS = [
-	"park",
-	"cemetery",
-	"golf_course",
-	"grass",
-	"sand",
-	"military",
-	"naval_base",
-	"airfield",
-]
+const URBAN_PARK_LANDUSE_KINDS = ["park", "cemetery", "golf_course", "grass", "sand"]
+
+const LOCAL_LANDUSE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 12, 0, 13.5, 0.85]
 
 /**
  * Deep ocean background fill shown before tiles load at globe zoom.
@@ -248,8 +241,6 @@ export const BelowOceanLanduseLayers: LayerSpecification[] = [
 				GuideMapPalette.lawn,
 				["==", ["get", "kind"], "sand"],
 				GuideMapPalette.sand,
-				["in", ["get", "kind"], ["literal", ["military", "naval_base", "airfield"]]],
-				GuideMapPalette.railwayLand,
 				GuideMapPalette.ground,
 			],
 		},
@@ -261,10 +252,11 @@ export const BelowOceanLanduseLayers: LayerSpecification[] = [
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["in", ["get", "kind"], ["literal", ["allotments", "village_green", "playground"]]],
 		paint: {
 			"fill-color": GuideMapPalette.lawn,
-			"fill-opacity": 0.7,
+			"fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13.5, 0.7],
 		},
 	},
 	{
@@ -272,24 +264,36 @@ export const BelowOceanLanduseLayers: LayerSpecification[] = [
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["==", ["get", "kind"], "hospital"],
-		paint: { "fill-color": GuideMapPalette.paved },
+		paint: {
+			"fill-color": GuideMapPalette.paved,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 	{
 		id: "landuse_industrial",
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["==", ["get", "kind"], "industrial"],
-		paint: { "fill-color": GuideMapPalette.railwayLand },
+		paint: {
+			"fill-color": GuideMapPalette.railwayLand,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 	{
 		id: "landuse_school",
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["in", ["get", "kind"], ["literal", ["school", "university", "college"]]],
-		paint: { "fill-color": GuideMapPalette.school },
+		paint: {
+			"fill-color": GuideMapPalette.school,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 	{
 		id: "landuse_beach",
@@ -304,8 +308,12 @@ export const BelowOceanLanduseLayers: LayerSpecification[] = [
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["==", ["get", "kind"], "zoo"],
-		paint: { "fill-color": GuideMapPalette.lawn },
+		paint: {
+			"fill-color": GuideMapPalette.lawn,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 	{
 		id: "landuse_aerodrome",
@@ -350,15 +358,23 @@ export const AboveOceanLanduseLayers: LayerSpecification[] = [
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["in", ["get", "kind"], ["literal", ["pedestrian", "dam"]]],
-		paint: { "fill-color": GuideMapPalette.paved },
+		paint: {
+			"fill-color": GuideMapPalette.paved,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 	{
 		id: "landuse_pier",
 		type: "fill",
 		source: MailwomanBaseTileSetID,
 		"source-layer": "landuse",
+		minzoom: 12,
 		filter: ["==", ["get", "kind"], "pier"],
-		paint: { "fill-color": GuideMapPalette.railwayLand },
+		paint: {
+			"fill-color": GuideMapPalette.railwayLand,
+			"fill-opacity": LOCAL_LANDUSE_OPACITY,
+		},
 	},
 ]

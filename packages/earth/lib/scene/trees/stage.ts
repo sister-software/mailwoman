@@ -23,6 +23,7 @@ import {
 	buildTilePolygonGrid,
 	type IndexedPolygon,
 	indexPolygons,
+	nearestPolygonEdgeDistanceMeters,
 	queryTilePolygonGrid,
 	type TilePolygonGrid,
 } from "./polygon-mask.ts"
@@ -43,8 +44,11 @@ export const TREE_TILE_EXTENT = 8192
  */
 export const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
 
-const EXPLICIT_TREE_BUILDING_CLEARANCE_METERS = 0.5
-const CHM_TREE_BUILDING_CLEARANCE_METERS = 1.8
+const EXPLICIT_TREE_BUILDING_CLEARANCE_METERS = 1.2
+const CHM_TREE_BUILDING_CLEARANCE_METERS = 2.2
+const EXPLICIT_BUILDING_CANOPY_SEARCH_METERS = 12
+const TREE_CANOPY_WALL_BUFFER_METERS = 0.6
+const MIN_CLIPPED_TREE_CROWN_METERS = 3
 const CHM_TREE_PAVED_CLEARANCE_METERS = 0.5
 const EXPLICIT_TREE_ROAD_CLEARANCE_METERS = 0.6
 
@@ -315,12 +319,12 @@ export function stageMissingTreeTiles(
 
 		tileBuildingGrids.set(
 			key,
-			buildTilePolygonGrid(context.buildingPolygons, bounds, EXPLICIT_TREE_BUILDING_CLEARANCE_METERS)
+			buildTilePolygonGrid(context.buildingPolygons, bounds, EXPLICIT_BUILDING_CANOPY_SEARCH_METERS)
 		)
 
 		tileChmBuildingGrids.set(
 			key,
-			buildTilePolygonGrid(context.buildingPolygons, bounds, CHM_TREE_BUILDING_CLEARANCE_METERS)
+			buildTilePolygonGrid(context.buildingPolygons, bounds, EXPLICIT_BUILDING_CANOPY_SEARCH_METERS)
 		)
 
 		tilePavedGrids.set(key, buildTilePolygonGrid(context.pavedPolygons, bounds, CHM_TREE_PAVED_CLEARANCE_METERS))
@@ -342,20 +346,31 @@ export function stageMissingTreeTiles(
 
 		if (queryTilePolygonGrid(tileWaterGrids.get(key)!, lon, lat)) continue
 
+		const height = Number(feature.properties["height"])
+		let crown = Number(feature.properties["crown_diameter"])
+
+		if (!(height > 0 && crown > 0)) continue
+
 		const isChm = feature.properties["source"] === "chm"
+		const wallSearch = Math.min(EXPLICIT_BUILDING_CANOPY_SEARCH_METERS, crown * 0.5 + TREE_CANOPY_WALL_BUFFER_METERS)
+		const activeBuildingGrid = isChm ? tileChmBuildingGrids.get(key)! : tileBuildingGrids.get(key)!
+		const wallDist = nearestPolygonEdgeDistanceMeters(activeBuildingGrid, lon, lat, wallSearch)
 
 		if (isChm) {
-			if (queryTilePolygonGrid(tileChmBuildingGrids.get(key)!, lon, lat, CHM_TREE_BUILDING_CLEARANCE_METERS)) continue
+			if (wallDist <= CHM_TREE_BUILDING_CLEARANCE_METERS) continue
 
 			if (queryTilePolygonGrid(tilePavedGrids.get(key)!, lon, lat, CHM_TREE_PAVED_CLEARANCE_METERS)) continue
-		} else if (queryTilePolygonGrid(tileBuildingGrids.get(key)!, lon, lat, EXPLICIT_TREE_BUILDING_CLEARANCE_METERS)) {
+		} else if (wallDist <= EXPLICIT_TREE_BUILDING_CLEARANCE_METERS) {
 			continue
 		}
 
-		const height = Number(feature.properties["height"])
-		const crown = Number(feature.properties["crown_diameter"])
+		if (Number.isFinite(wallDist)) {
+			const maxCrown = (wallDist - TREE_CANOPY_WALL_BUFFER_METERS) * 2
 
-		if (!(height > 0 && crown > 0)) continue
+			if (isChm && maxCrown < MIN_CLIPPED_TREE_CROWN_METERS) continue
+
+			crown = Math.min(crown, Math.max(MIN_CLIPPED_TREE_CROWN_METERS, maxCrown))
+		}
 
 		const rawLeaf = feature.properties["leaf_type"]
 
