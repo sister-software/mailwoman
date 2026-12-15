@@ -37,6 +37,7 @@ Start with the result your application needs. Each guide below completes one tas
 - [Review a geocoding result's evidence](./review-geocode-evidence.mdx) when you need its coordinate source and installed data identity.
 - [Install, check, and roll back local data](./operate-data.mdx) when you manage the geographic files a deployment reads.
 - [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) when you ingest customer CSV or OS AddressBase Core files locally or delegate GB queries to OS Data Hub APIs.
+- [Audit address registers and export snapshot diffs](./audit-address-registers.mdx) when you need offline ISO 19160-3 quality reports and record-level GeoJSON diffs between address register snapshots.
 
 These tasks need an appropriate local data layer. Read [data and locales](../reference/data-and-locales.mdx) before choosing a bundle. A published bundle and an installed database answer different questions about availability.
 
@@ -48,16 +49,16 @@ These tasks need an appropriate local data layer. Read [data and locales](../ref
 - [Use the MCP integration](./use-mcp.mdx) when a tool client needs Mailwoman's address operations.
 - [Install the coding skill](./install-coding-skill.mdx) when Claude Code needs the packaged Mailwoman instructions.
 - [Deploy the server in a container](./deploy.mdx) when several clients need a shared HTTP service.
-- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) when data-residency statutes or air-gapped networks require zero-egress serving, offline license verification, local-only Korean Juso street builds, and ISO 19160-3 register audits.
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) when data-residency statutes or air-gapped networks require zero-egress serving, offline license verification, and license obligation guards.
 
 ## Match and enrich records
 
-- [Match candidate records](./match-records.mdx) when your application has pairs to compare under a matching policy.
+- [Match and deduplicate address records](./match-records.mdx) when you need to parse raw addresses, block candidates, and score pairs without merging separate apartment units.
 - [Annotate a result](./annotate-results.mdx) when you already have a coordinate or country code and need derived fields.
 
 ## Enterprise workflows
 
-- [Plan fiber MDU builds with premise dossiers and regulatory data](./fiber-mdu-planning-pack.mdx) when you combine address parsing, typed placement, regulatory broadband layers, premise dossiers, and shared-route economics.
-- [Run custom regional training with mwt1 grants and mwp1 provenance](./custom-regional-training-runbook.mdx) when you onboard a customer corpus, enforce rights and split hygiene, verify `mwt1`/`mwp1` credentials offline, and grade candidates with Lean-verified verdicts.
+- [Plan fiber MDU builds with premise dossiers and regulatory data](./fiber-mdu-planning-pack.mdx) when you combine address parsing, entrance vs rooftop placement, regulatory broadband layers, premise dossiers, and shared-route build economics.
+- [Commission and verify custom regional models](./custom-regional-training-runbook.mdx) when you need private parser weights tuned to your corpus with offline-verifiable `mwt1` grants and `mwp1` provenance manifests.
 
 If you need an interface shape or field definition rather than a procedure, use the [library](../reference/library.mdx), [HTTP](../reference/http.mdx), or [result schema](../reference/schema.mdx) reference. [How Mailwoman parses](../explanation/parsing.mdx) explains the mechanism behind a returned tree.

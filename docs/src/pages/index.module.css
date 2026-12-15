@@ -457,10 +457,37 @@
 }
 
 .teaser :global(.button--primary) {
+	--ifm-button-background-color: var(--ss-color-white);
+	--ifm-button-border-color: var(--ss-color-white);
+	--ifm-button-color: #143196;
 	flex-shrink: 0;
-	background: var(--ss-color-white);
-	border-color: var(--ss-color-white);
-	color: var(--mw-color-blue);
+	background: var(--ifm-button-background-color);
+	border-color: var(--ifm-button-border-color);
+	color: var(--ifm-button-color);
+}
+
+.teaser :global(.button--primary:hover),
+.teaser :global(.button--primary:focus-visible) {
+	--ifm-button-background-color: #e6edff;
+	--ifm-button-border-color: #e6edff;
+	--ifm-button-color: #0d226e;
+	background: var(--ifm-button-background-color);
+	border-color: var(--ifm-button-border-color);
+	color: var(--ifm-button-color);
+	box-shadow: 0 4px 14px rgb(0 0 0 / 0.16);
+}
+
+[data-theme="dark"] .teaser :global(.button--primary) {
+	--ifm-button-background-color: var(--mw-color-navy);
+	--ifm-button-border-color: var(--mw-color-navy);
+	--ifm-button-color: #f5f7fc;
+}
+
+[data-theme="dark"] .teaser :global(.button--primary:hover),
+[data-theme="dark"] .teaser :global(.button--primary:focus-visible) {
+	--ifm-button-background-color: #1b2442;
+	--ifm-button-border-color: #1b2442;
+	--ifm-button-color: #ffffff;
 }
 
 @media screen and (max-width: 996px) {

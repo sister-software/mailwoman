@@ -113,15 +113,18 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
-				// Map label glyphs (SDF ranges) load from here.
+				// Map label glyphs (SDF ranges) load from here with CORS.
 				href: "https://public.mailwoman.post",
+				crossorigin: "anonymous",
 			},
 		},
 		{
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
+				// Vector tiles load from here with CORS.
 				href: "https://tiles.mailwoman.post",
+				crossorigin: "anonymous",
 			},
 		},
 		{

@@ -1,0 +1,78 @@
+---
+title: Audit address registers and export snapshot diffs
+description: Validate sealed address-point databases against ISO 19160-3 quality checks offline and export record-level GeoJSON diff feeds between consecutive snapshots.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Audit address registers and export snapshot diffs
+
+Catch broken coordinates, stacked duplicates, missing postcodes, and column-header leaks before a new national or customer address register reaches production.
+
+`mailwoman register validate` runs offline against any sealed `detail.db`, produces a self-contained HTML or JSON ISO 19160-3 quality report, fails CI on error-severity findings with `--strict`, and exports record-level GeoJSON diff feeds between consecutive snapshots.
+
+## Prerequisites
+
+- <NodeRequirement /> and `mailwoman` installed.
+- A sealed `detail.db` address-point database (plus optional companion `lookup.db` and `wof-polygons.db` for manifest metadata and point-in-polygon ancestry checks).
+
+## 1. Run an offline ISO 19160-3 quality report
+
+Generate a self-contained HTML audit report (zero external stylesheets or CDN requests) and exit non-zero on error-severity issues:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Each audit checks five dimensions:
+
+- **Completeness:** Missing postcodes, streets, house numbers, placements, `source_record_id`, localities, and lifecycle `status` breakdowns.
+- **Coordinate validity:** Out-of-range WGS84 values, non-finite numbers, and `(0, 0)` null-island coordinates.
+- **Duplicates and stacking:** Stacked-coordinate clusters and duplicate address pairs.
+- **Ingestion artifacts:** Placeholder suffixes (`_1`), leaked CSV headers, and duplicated street/locality values.
+- **Ancestry and licensing:** Optional Who's On First point-in-polygon mismatches, `layer_manifest` provenance, and license obligation findings.
+
+Pass `--format json` when feeding results into automated pipelines or dashboards.
+
+## 2. Export record-level GeoJSON snapshot diffs
+
+Compare two consecutive register snapshots (`v1` and `v2`) to emit an incremental GeoJSON feed (`added`, `modified`, `retired`, keyed by `(source_id, source_record_id)` with `address_id` fallback):
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 3. Export a Google Maps Content Partners feed
+
+For pipelines targeting Google Maps Content Partners, set `--profile google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+Each GeoJSON feature maps properties to `operation` (`ADD`, `UPDATE`, or `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, normalized `placement`, and `snapshot_date` read from the companion `lookup.db` manifest when present.
+
+## Related
+
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) for running audits inside air-gapped environments.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for creating private `detail.db` layers from customer CSVs.
+- [CLI reference](../reference/cli.mdx) for every `mailwoman register validate` flag.

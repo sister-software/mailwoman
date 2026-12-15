@@ -42,6 +42,12 @@ The [support reference](./support.mdx) lists Mailwoman's support targets: each c
 
 See [coverage by jurisdiction](./coverage.mdx) for data holdings and [benchmarks](/evidence/benchmarks) for measured results.
 
+## Territorial residency and local-only builds
+
+Some national address or street datasets carry statutory export prohibitions and therefore can't be distributed from public buckets. Mailwoman marks those layers `tier: "build-local"` with `LicenseObligation.DataResidency`, blocking publication while allowing authorized operators to build and serve them inside the permitted jurisdiction.
+
+For example, South Korea's Road Name Address Act Article 25(10) (`도로명주소법 제25조 제10항`) and Enforcement Decree Article 46 (`시행령 제46조`) restrict exporting disclosure-restricted road-name address base maps (`주소정보기본도`), guide maps (`주소정보안내도`), entrance-coordinate summaries, and electronic address maps outside the Republic of Korea without ministry authorization. Operators holding authorized local MOIS extracts inside the Republic of Korea can compile a local `streets.db` (`EPSG:5179` or WGS84 input, stamped `tier: "build-local"` and `LicenseRef-KR-Juso-Coordinates-Domestic-Only`) using `buildKRJusoLocalStreets` from `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local`. Do not mirror `build-local` artifacts to cross-border object storage or public CI runners.
+
 ## Check an installation
 
 Run these commands in your application's environment with its data root:

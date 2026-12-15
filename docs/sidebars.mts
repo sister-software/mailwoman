@@ -322,6 +322,7 @@ const sidebars: SidebarsConfig = {
 						"guides/review-geocode-evidence",
 						"guides/operate-data",
 						"guides/bring-your-own-address-data",
+						"guides/audit-address-registers",
 					],
 				},
 				{
@@ -358,6 +359,7 @@ const sidebars: SidebarsConfig = {
 				"reference/library",
 				"reference/schema",
 				"reference/packages-and-runtime",
+				"reference/browser-runtime",
 				"reference/data-and-locales",
 				"reference/support",
 				{ type: "link", label: "Deployment options", href: "/product/deployment" },

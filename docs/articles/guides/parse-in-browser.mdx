@@ -1,6 +1,6 @@
 ---
 title: Parse an address in a browser
-description: Serve the packed MWN1 model and runtime assets from your application and parse an address in a browser tab with the Rust WASM kernel.
+description: Split messy single-box checkout and form inputs into structured address fields inside the browser tab with zero API calls or per-keystroke fees.
 role: guide
 source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
 verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
@@ -10,38 +10,36 @@ import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 # Parse an address in a browser
 
-Use the browser loader when an application needs address components in the tab. Mailwoman runs its byte-stem int8 model (`model.mwn1`) inside its 83.6 KB Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`) with zero ONNX Runtime Web dependency. A geographic lookup and a delivery check are separate operations.
+Parse customer addresses directly inside the browser tab so single-line checkout forms, pasted shipping labels, and CRM inputs turn into structured fields with zero API requests, zero per-keystroke billing, and zero personal data leaving the user's device.
+
+Mailwoman downloads one ~22 MB global model once per browser cache and runs it inside an 84 KB Rust WebAssembly kernel. The parser extracts structured fields (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`); geocoding to coordinates is a separate step.
 
 ## Prerequisites
 
-- <NodeRequirement />, for the build commands.
+- <NodeRequirement /> (used only during the build; the browser runs the generated bundle).
 - An <ECMAScriptModuleProject />.
 
-Node runs only the build. The browser runs the JavaScript and WebAssembly that Vite generates. Install the packages in a project:
+Install the browser packages and Vite:
 
 ```sh npm2yarn
 npm install @mailwoman/core @mailwoman/neural vite
 ```
 
-The model and supporting assets must be served over HTTP (either from your own static host or from a release directory such as `https://public.mailwoman.post/mailwoman/en-us/v12.2.0/`). Keep the lexicons beside `model.mwn1`: the loader derives their URLs from `modelURL` and `model-card.json`, probing `.bin` (`GLX1`) lexicons before `.json` when `preferBinaryLexicons` is enabled.
+## 1. Add the page and parser
 
-`WebNeuralWASMRunner` ships `neural-infer-simd.wasm` (83.6 KB, with an 80.3 KB scalar fallback `neural-infer.wasm`) inside `@mailwoman/neural`. Bundlers such as Vite can also emit the binary as a separate static asset via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` and pass its URL through `wasmRunner.wasmURL`.
-
-## Add the page and parser
-
-Save this page as `index.html` at the project root:
+Create `index.html` at the project root:
 
 ```html
 <!doctype html>
 <html lang="en">
 	<meta charset="utf-8" />
 	<title>Mailwoman browser parse</title>
-	<pre id="result">Loading</pre>
+	<pre id="result">Loading model…</pre>
 	<script type="module" src="/main.ts"></script>
 </html>
 ```
 
-Save this module as `main.ts` beside `index.html`. Vite compiles the TypeScript entry module itself:
+Create `main.ts` beside `index.html`. This example loads the published model assets over HTTPS, parses one street address with an apartment number, prints the structured components, and releases the model when done:
 
 ```ts
 import { decodeAsJSON } from "@mailwoman/core/decoder"
@@ -55,7 +53,7 @@ if (!result) throw new Error("The page has no #result element")
 try {
 	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
 
-	const { classifier, diagnostics, labels, pairIndexes, release } = await loadNeuralClassifierFromURLs({
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
 		modelURL: `${base}/model.mwn1`,
 		modelCardURL: `${base}/model-card.json`,
 		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
@@ -66,14 +64,11 @@ try {
 		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
 	})
 
-	const tree = await classifier.parse("350 5th Ave, New York, NY 10118")
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
 
 	result.textContent = JSON.stringify(
 		{
 			backend: diagnostics?.backend,
-			labels: labels?.length,
-			pairIndexes: pairIndexes.length,
-			raw: tree.raw,
 			components: decodeAsJSON(tree),
 		},
 		null,
@@ -86,17 +81,44 @@ try {
 }
 ```
 
-Build the page with `npx vite build`, then serve the built files with `npx vite preview --host 127.0.0.1`. `diagnostics.backend` reports `"neural-wasm-simd"` on SIMD128-capable browsers (or `"neural-wasm-scalar"` otherwise).
+## 2. Build and verify the output
 
-`decodeAsJSON` provides a flat view of the tree. Use the [result schema](../reference/schema.mdx) when repeated tags or span provenance matter.
+Build and preview locally:
 
-## Browser runtime architecture and slim artifacts
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
 
-Applications using `mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient`) default to the Rust WASM kernel and compact binary lookup tables:
+The preview page prints the structured JSON output:
 
-- **Off-main-thread parsing:** `ParserWorkerClient` in `mailwoman/browser-runtime/parser-worker/client` runs classification, FST priors, and tracing inside a dedicated Web Worker instead of blocking the page thread.
-- **Rust WASM kernel:** `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) executes 16-byte-aligned int8 `model.mwn1` weights inside a Rust `wasm32-simd128` module (`neural-infer-simd.wasm`). In the measured build, the weights occupied 21.78 MiB and the module was 83.6 KB, with 25.31 MiB of linear memory and no growth. ONNX Runtime Web is retired from the browser and Worker runtimes.
-- **Compact binary lookup tables:** Binary `GLX1`/`PSM1` lexicons (`locality-surface-lexicon-v7.bin`, 10.23 MiB, zero `JSON.parse` peak), slim v7 decoder FSTs (`fst-en-US-slim.bin`, 12.51 MiB, 0 B auxiliary heap), and binary-search `PCB1` postcode tables (including `postcode-gb-sectors.bin`, 126.1 KiB) replace large JSON lexicons and eager hash tables.
-- **Multiplexed SQLite range reads:** For browser-side geographic lookups, `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) multiplexes all open `.db` files through one shared `@sqlite.org/sqlite-wasm` Web Worker with a 64 MiB chunk LRU. When the host sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, a nested `fetch-helper.js` worker reads HTTP byte ranges asynchronously via `SharedArrayBuffer` and `Atomics`, falling back to synchronous XHR otherwise.
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
 
-This example loads one parser model and one <Country code="US" /> pair index. Geographic candidates and coordinates require separate data and resolver behavior. See [data and locale prerequisites](../reference/data-and-locales.mdx) before adding a geographic lookup.
+`diagnostics.backend` reports `"neural-wasm-simd"` on modern SIMD-capable browsers and falls back automatically to `"neural-wasm-scalar"` on older engines. `decodeAsJSON` returns a flat object for form autofill; use the [result schema](../reference/schema.mdx) when you need character spans or repeated components.
+
+## 3. Prepare for production checkout forms
+
+Before shipping browser parsing to live traffic, apply three production practices:
+
+1. **Keep parsing off the main thread:** In interactive forms where users type per keystroke, use `ParserWorkerClient` from `mailwoman/browser-runtime/parser-worker/client` so model loading and inference run inside a Web Worker instead of blocking UI input.
+2. **Host immutable assets on your own origin or CDN:** Mirror `model.mwn1`, `model-card.json`, and the matching binary lexicons under a versioned path with long-lived `Cache-Control: public, max-age=31536000, immutable` headers. Repeat visits parse immediately from browser cache with zero network requests.
+3. **Reuse one loaded classifier per session:** Call `loadNeuralClassifierFromURLs` once when the checkout view mounts (or on first input focus), reuse `classifier.parse()` across edits, and call `release()` only on unmount.
+
+## Next
+
+- [Browser runtime and binary artifacts](../reference/browser-runtime.mdx) documents the `MWN1`/`GLX1`/`PCB1` formats, memory footprint, and browser SQLite range reads.
+- [Data and locales](../reference/data-and-locales.mdx) explains what geographic data to add when you also need coordinates.
+- [E-commerce checkout and form intake](/features/ecommerce-checkout) summarizes browser parsing cost and privacy tradeoffs.

@@ -18,7 +18,7 @@ import { type Flavor, get_country_name, get_multiline_name, layers, namedFlavor 
 
 import { MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanDarkFlavor } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, protomapsSpriteURL, type ProtomapsSpriteName } from "#styles/assets"
-import { MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
+import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import type { TileJSON } from "#tiles/schema"
 
 /**
@@ -122,8 +122,22 @@ export interface NativeBasemapOptions {
 	sourceID?: string
 	/**
 	 * Hosted TileJSON URL for the Protomaps planet vector tiles.
+	 *
+	 * Omit when `tiles` is provided inline to avoid a TileJSON round-trip.
 	 */
-	tileJSONURL: string
+	tileJSONURL?: string
+	/**
+	 * Inline vector tile URL templates (for example `https://tiles.mailwoman.post/planet.v4/{z}/{x}/{y}.mvt`).
+	 */
+	tiles?: string[]
+	/**
+	 * Minimum zoom level for inline `tiles`.
+	 */
+	minzoom?: number
+	/**
+	 * Maximum zoom level for inline `tiles`.
+	 */
+	maxzoom?: number
 	/**
 	 * Attribution HTML shown in MapLibre's attribution control.
 	 */
@@ -137,10 +151,45 @@ export interface NativeBasemapOptions {
 	 */
 	colorMode: "light" | "dark"
 	/**
-	 * Map styling variant: `"choropleth"`, `"guide"`, or `"street"`.
+	 * Map styling variant: `"choropleth"`, `"guide"`, `"street"`, `"grayscale"`, or `"hero"`.
 	 */
-	variant?: "choropleth" | "guide" | "street"
+	variant?: "choropleth" | "guide" | "street" | "grayscale" | "hero"
 }
+
+const HERO_PALETTES = {
+	light: {
+		background: "#cdd2d8",
+		earth: "#e5e6e8",
+		park: "#dadce0",
+		water: "#cdd2d8",
+		building: "#d6d8dc",
+		buildingOutline: "#c8cbd1",
+		rail: "#c5c9d0",
+		roadMinor: "#f7f8fa",
+		roadMajor: "#ffffff",
+		roadHighway: "#ffffff",
+		roadLabel: "#565d68",
+		roadHalo: "#f5f6f8",
+		placeLabel: "#5f6672",
+		placeHalo: "#eceef2",
+	},
+	dark: {
+		background: "#0d1220",
+		earth: "#181d2e",
+		park: "#1d2438",
+		water: "#0f1526",
+		building: "#22293e",
+		buildingOutline: "#2b344d",
+		rail: "#2d3650",
+		roadMinor: "#28314a",
+		roadMajor: "#364161",
+		roadHighway: "#425075",
+		roadLabel: "#a7b2cc",
+		roadHalo: "#141928",
+		placeLabel: "#b8c3dc",
+		placeHalo: "#141928",
+	},
+} as const
 
 const NATIVE_PALETTES = {
 	light: {
@@ -173,6 +222,232 @@ const NATIVE_PALETTES = {
 	},
 } as const
 
+function buildVectorSource(options: NativeBasemapOptions) {
+	if (options.tiles?.length) {
+		return {
+			type: "vector" as const,
+			tiles: options.tiles,
+			minzoom: options.minzoom ?? 0,
+			maxzoom: options.maxzoom ?? 15,
+			...(options.attribution ? { attribution: options.attribution } : {}),
+		}
+	}
+
+	return {
+		type: "vector" as const,
+		url: options.tileJSONURL,
+		...(options.attribution ? { attribution: options.attribution } : {}),
+	}
+}
+
+/**
+ * Minimal architectural street basemap for high-zoom hero canvases.
+ *
+ * Uses static local-first labels (`name` with `name:en` fallback), one glyph font stack,
+ * and no sprite sheet or POI layers so WebGL tile caches survive camera jumps across cities.
+ */
+function buildHeroBasemapStyle(sourceID: string, options: NativeBasemapOptions): StyleSpecification {
+	const palette = HERO_PALETTES[options.colorMode]
+	const localName: ExpressionSpecification = ["coalesce", ["get", "name"], ["get", "name:en"]]
+
+	const heroLayers: LayerSpecification[] = [
+		{
+			id: "background",
+			type: "background",
+			paint: { "background-color": palette.background },
+		},
+		{
+			id: "earth",
+			type: "fill",
+			source: sourceID,
+			"source-layer": "earth",
+			paint: { "fill-color": palette.earth },
+		},
+		{
+			id: "landuse_park",
+			type: "fill",
+			source: sourceID,
+			"source-layer": "landuse",
+			filter: [
+				"in",
+				["get", "kind"],
+				[
+					"literal",
+					[
+						"park",
+						"garden",
+						"meadow",
+						"grass",
+						"forest",
+						"wood",
+						"cemetery",
+						"pitch",
+						"golf_course",
+						"nature_reserve",
+						"recreation_ground",
+						"playground",
+					],
+				],
+			],
+			paint: { "fill-color": palette.park },
+		},
+		{
+			id: "water",
+			type: "fill",
+			source: sourceID,
+			"source-layer": "water",
+			paint: { "fill-color": palette.water },
+		},
+		{
+			id: "water_stream",
+			type: "line",
+			source: sourceID,
+			"source-layer": "water",
+			filter: ["==", ["geometry-type"], "LineString"],
+			paint: {
+				"line-color": palette.water,
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 2.5],
+			},
+		},
+		{
+			id: "buildings",
+			type: "fill",
+			source: sourceID,
+			"source-layer": "buildings",
+			minzoom: 13,
+			paint: {
+				"fill-color": palette.building,
+				"fill-outline-color": palette.buildingOutline,
+			},
+		},
+		{
+			id: "roads_rail",
+			type: "line",
+			source: sourceID,
+			"source-layer": "roads",
+			minzoom: 12,
+			filter: ["==", ["get", "kind"], "rail"],
+			paint: {
+				"line-color": palette.rail,
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 16, 1.4],
+				"line-dasharray": [3, 2],
+			},
+		},
+		{
+			id: "roads_minor",
+			type: "line",
+			source: sourceID,
+			"source-layer": "roads",
+			minzoom: 12,
+			filter: ["in", ["get", "kind"], ["literal", ["minor_road", "other", "path"]]],
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: {
+				"line-color": palette.roadMinor,
+				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, 0.6, 15, 2.4, 17, 6],
+			},
+		},
+		{
+			id: "roads_major",
+			type: "line",
+			source: sourceID,
+			"source-layer": "roads",
+			minzoom: 10,
+			filter: ["in", ["get", "kind"], ["literal", ["medium_road", "major_road"]]],
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: {
+				"line-color": palette.roadMajor,
+				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, 0.8, 14, 3.2, 16, 6.5, 17, 10],
+			},
+		},
+		{
+			id: "roads_highway",
+			type: "line",
+			source: sourceID,
+			"source-layer": "roads",
+			minzoom: 8,
+			filter: ["==", ["get", "kind"], "highway"],
+			layout: { "line-cap": "round", "line-join": "round" },
+			paint: {
+				"line-color": palette.roadHighway,
+				"line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 8, 1, 14, 4.5, 16, 8.5, 17, 12],
+			},
+		},
+		{
+			id: "roads_labels",
+			type: "symbol",
+			source: sourceID,
+			"source-layer": "roads",
+			minzoom: 13,
+			filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
+			layout: {
+				"symbol-placement": "line",
+				"symbol-spacing": 320,
+				"text-field": localName,
+				"text-font": [MAP_FONT_REGULAR],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
+				"text-padding": 6,
+			},
+			paint: {
+				"text-color": palette.roadLabel,
+				"text-halo-color": palette.roadHalo,
+				"text-halo-width": 1.6,
+			},
+		},
+		{
+			id: "places_subplace",
+			type: "symbol",
+			source: sourceID,
+			"source-layer": "places",
+			minzoom: 12,
+			filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "suburb", "quarter", "borough"]]],
+			layout: {
+				"symbol-sort-key": ["coalesce", ["get", "sort_key"], 100],
+				"text-field": localName,
+				"text-font": [MAP_FONT_REGULAR],
+				"text-letter-spacing": 0.06,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 16, 14],
+				"text-padding": 14,
+			},
+			paint: {
+				"text-color": palette.placeLabel,
+				"text-halo-color": palette.placeHalo,
+				"text-halo-width": 2,
+			},
+		},
+		{
+			id: "places_locality",
+			type: "symbol",
+			source: sourceID,
+			"source-layer": "places",
+			minzoom: 8,
+			maxzoom: 15,
+			filter: ["==", ["get", "kind"], "locality"],
+			layout: {
+				"symbol-sort-key": ["coalesce", ["get", "sort_key"], 100],
+				"text-field": localName,
+				"text-font": [MAP_FONT_REGULAR],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 14, 16],
+				"text-padding": 12,
+			},
+			paint: {
+				"text-color": palette.placeLabel,
+				"text-halo-color": palette.placeHalo,
+				"text-halo-width": 2,
+			},
+		},
+	]
+
+	return {
+		version: 8,
+		name: `Mailwoman hero ${options.colorMode}`,
+		glyphs: PROTOMAPS_GLYPHS_URL,
+		sources: {
+			[sourceID]: buildVectorSource(options),
+		},
+		layers: heroLayers,
+	}
+}
+
 /**
  * Builds a single-source Cartographer basemap style with population-rank label hierarchy.
  */
@@ -181,20 +456,34 @@ export function createNativeBasemapStyle(options: NativeBasemapOptions): StyleSp
 	const lang = options.lang ?? "en"
 	const variant = options.variant ?? "choropleth"
 
-	if (variant === "street") {
-		const flavor = options.colorMode === "dark" ? MailwomanDarkFlavor : MailwomanBaseFlavor
+	if (variant === "hero") {
+		return buildHeroBasemapStyle(sourceID, options)
+	}
+
+	if (variant === "street" || variant === "grayscale") {
+		const isDark = options.colorMode === "dark"
+
+		const flavor: Flavor =
+			variant === "grayscale"
+				? {
+						...namedFlavor(isDark ? "dark" : "grayscale"),
+						regular: MAP_FONT_REGULAR,
+						bold: MAP_FONT_MEDIUM,
+						italic: MAP_FONT_ITALIC,
+					}
+				: isDark
+					? MailwomanDarkFlavor
+					: MailwomanBaseFlavor
+
+		const spriteName: ProtomapsSpriteName = isDark ? "dark" : variant === "grayscale" ? "grayscale" : "light"
 
 		return {
 			version: 8,
-			name: `Mailwoman street ${options.colorMode}`,
+			name: `Mailwoman ${variant} ${options.colorMode}`,
 			glyphs: PROTOMAPS_GLYPHS_URL,
-			sprite: protomapsSpriteURL(options.colorMode === "dark" ? "dark" : "light"),
+			sprite: protomapsSpriteURL(spriteName),
 			sources: {
-				[sourceID]: {
-					type: "vector",
-					url: options.tileJSONURL,
-					...(options.attribution ? { attribution: options.attribution } : {}),
-				},
+				[sourceID]: buildVectorSource(options),
 			},
 			layers: layers(sourceID, flavor, { lang }),
 		}
@@ -386,11 +675,7 @@ export function createNativeBasemapStyle(options: NativeBasemapOptions): StyleSp
 		glyphs: PROTOMAPS_GLYPHS_URL,
 		sprite: protomapsSpriteURL(options.colorMode === "dark" ? "dark" : "light"),
 		sources: {
-			[sourceID]: {
-				type: "vector",
-				url: options.tileJSONURL,
-				...(options.attribution ? { attribution: options.attribution } : {}),
-			},
+			[sourceID]: buildVectorSource(options),
 		},
 		layers: styleLayers,
 	}

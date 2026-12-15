@@ -8,7 +8,7 @@
 	padding: 1.5rem;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 1.15rem;
+	gap: 1.1rem;
 	min-width: 0;
 	max-width: 100%;
 	box-sizing: border-box;
@@ -24,15 +24,7 @@
 	flex-wrap: wrap;
 	align-items: flex-start;
 	justify-content: space-between;
-	gap: 0.9rem 1.25rem;
-}
-
-.eyebrow {
-	display: inline-block;
-	font-size: 0.84rem;
-	font-weight: 600;
-	color: var(--ss-link-color);
-	margin-bottom: 0.3rem;
+	gap: 0.75rem 1.25rem;
 }
 
 .heading {
@@ -50,22 +42,15 @@
 	color: var(--ss-color-content-secondary);
 }
 
-.statusBadges {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.45rem;
-	align-items: center;
-}
-
 .badge {
 	display: inline-flex;
 	align-items: center;
-	padding: 0.25rem 0.65rem;
+	padding: 0.24rem 0.65rem;
 	border-radius: 999px;
 	font-size: 0.78rem;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	background: var(--ss-color-background-raised);
+	background: var(--ss-color-background-surface);
 	border: 1px solid var(--ss-color-edge);
 	color: var(--ss-color-content);
 }
@@ -170,9 +155,33 @@
 	border: 0;
 }
 
+.progressReveal {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	margin-block: -0.55rem;
+	pointer-events: none;
+	transition:
+		grid-template-rows 240ms cubic-bezier(0.2, 0.85, 0.3, 1),
+		opacity 200ms ease,
+		margin-block 240ms cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+
+.progressRevealOpen {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	margin-block: 0;
+	pointer-events: auto;
+}
+
+.progressRevealInner {
+	overflow: hidden;
+}
+
 .progressBarWrap {
 	display: grid;
 	gap: 0.35rem;
+	padding: 0.15rem 0;
 }
 
 .progressMeta {
@@ -194,7 +203,7 @@
 .progressFill {
 	height: 100%;
 	background: var(--ss-color-selected);
-	transition: width 0.2s ease;
+	transition: width 220ms ease-out;
 }
 
 .errorBanner {
@@ -290,6 +299,30 @@
 	gap: 0.5rem;
 }
 
+@keyframes chipIn {
+	from {
+		opacity: 0;
+		transform: scale(0.86) translateY(3px);
+	}
+
+	to {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+@keyframes chipOut {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(0.82);
+	}
+}
+
 .chip {
 	display: inline-flex;
 	align-items: baseline;
@@ -298,6 +331,15 @@
 	border-radius: var(--ss-radius-global, 4px);
 	border: 1px solid var(--ss-color-edge);
 	background: var(--ss-color-background-surface);
+}
+
+.chipEnter {
+	animation: chipIn 180ms cubic-bezier(0.2, 0.9, 0.3, 1) var(--chip-delay, 0ms) both;
+}
+
+.chipExit {
+	animation: chipOut 150ms ease-in both;
+	pointer-events: none;
 }
 
 .chipTag {
@@ -320,11 +362,13 @@
 	color: var(--ss-color-content);
 }
 
-.note {
+.chipsFooter {
 	margin: auto 0 0;
-	font-size: 0.86rem;
-	line-height: 1.45;
-	color: var(--ss-color-content-secondary);
+	padding-top: 0.5rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
 }
 
 .jsonCode {
@@ -335,24 +379,66 @@
 	color: var(--ifm-pre-color);
 	font-family: var(--ifm-font-family-monospace);
 	font-size: 0.82rem;
-	line-height: 1.5;
+	line-height: 1.55;
 	overflow-x: auto;
 	flex: 1 1 auto;
+}
+
+.jsonKey {
+	color: #1538a8;
+	font-weight: 600;
+}
+
+.jsonString {
+	color: #0e6338;
+}
+
+.jsonPunct {
+	color: #4b5568;
+}
+
+[data-theme="dark"] .jsonKey {
+	color: #93b4ff;
+}
+
+[data-theme="dark"] .jsonString {
+	color: #7ee2a8;
+}
+
+[data-theme="dark"] .jsonPunct {
+	color: #9aa6be;
 }
 
 .footer {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
+	align-items: baseline;
 	justify-content: space-between;
-	gap: 0.6rem 1rem;
-	padding-top: 0.6rem;
+	gap: 0.5rem 1.25rem;
+	padding-top: 1rem;
 	border-top: 1px solid var(--ss-color-rule);
 	font-size: 0.88rem;
+	line-height: 1.5;
 	color: var(--ss-color-content-secondary);
+}
+
+.footerText {
+	margin: 0;
 }
 
 .footerLink {
 	font-weight: 600;
 	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.progressReveal,
+	.progressFill {
+		transition: none;
+	}
+
+	.chipEnter,
+	.chipExit {
+		animation: none;
+	}
 }

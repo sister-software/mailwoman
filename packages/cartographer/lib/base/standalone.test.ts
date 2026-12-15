@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, it } from "vitest"
 
-import { BASEMAP_STYLE_NAMES, createBasemapStyle, isBasemapLanguage } from "#base/standalone"
+import { BASEMAP_STYLE_NAMES, createBasemapStyle, createNativeBasemapStyle, isBasemapLanguage } from "#base/standalone"
 import { MailwomanBaseTileSetID } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL } from "#styles/assets"
 
@@ -48,4 +48,33 @@ describe("createBasemapStyle", () => {
 		expect(isBasemapLanguage("en;drop")).toBe(false)
 		expect(() => createBasemapStyle({ tileJSON, lang: "EN" })).toThrow(/invalid language tag/)
 	})
+})
+
+describe("createNativeBasemapStyle hero variant", () => {
+	it.each(["light", "dark"] as const)(
+		"builds a minimal sprite-free %s hero style with inline vector tiles",
+		(colorMode) => {
+			const spec = createNativeBasemapStyle({
+				tiles: tileJSON.tiles,
+				minzoom: tileJSON.minzoom,
+				maxzoom: tileJSON.maxzoom,
+				attribution: tileJSON.attribution,
+				colorMode,
+				variant: "hero",
+			})
+
+			expect(validateStyleMin(spec)).toEqual([])
+			expect(spec.sprite).toBeUndefined()
+			expect(spec.layers.length).toBeLessThanOrEqual(15)
+			expect(spec.layers.some((layer) => "source-layer" in layer && layer["source-layer"] === "pois")).toBe(false)
+
+			expect(spec.sources[MailwomanBaseTileSetID]).toEqual({
+				type: "vector",
+				tiles: tileJSON.tiles,
+				minzoom: 0,
+				maxzoom: 15,
+				attribution: tileJSON.attribution,
+			})
+		}
+	)
 })

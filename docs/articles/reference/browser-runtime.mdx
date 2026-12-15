@@ -1,0 +1,51 @@
+---
+title: Browser runtime and binary artifacts
+description: Reference for Mailwoman's Rust WebAssembly SIMD kernel, binary MWN1 weights, GLX1/PCB1 lookup tables, Web Worker execution, and HTTP range SQLite reads.
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# Browser runtime and binary artifacts
+
+This reference documents the binary formats, memory profile, and worker architecture behind browser parsing (`@mailwoman/neural` and `mailwoman/browser-runtime`) and browser-side SQLite range lookups (`@mailwoman/resolver-wof-wasm`). For a step-by-step setup, see [Parse an address in a browser](../guides/parse-in-browser.mdx).
+
+## Rust WebAssembly inference kernel
+
+`WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) executes Mailwoman's 16-byte-aligned int8 `model.mwn1` weights directly in WebAssembly with no ONNX Runtime Web dependency.
+
+| Asset / metric           | Observed measurement (v12.2.0 build) | Notes                                                                                    |
+| ------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm` | `83.6 KB` (`85,608 B`)               | Default kernel on `wasm32-simd128` browsers (`diagnostics.backend: "neural-wasm-simd"`). |
+| `neural-infer.wasm`      | `80.3 KB`                            | Automatic scalar fallback (`diagnostics.backend: "neural-wasm-scalar"`).                 |
+| `model.mwn1` weights     | `21.78 MiB`                          | Unified global byte-stem int8 parser weights.                                            |
+| WASM linear memory peak  | `25.31 MiB`                          | Fixed allocation with zero linear memory growth during inference.                        |
+
+Both WASM binaries ship inside `@mailwoman/neural`. Bundlers such as Vite can emit the binary as a hashed static asset via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` and pass its URL through `wasmRunner.wasmURL`.
+
+## Compact binary lookup tables
+
+Keep supporting lexicons beside `model.mwn1` on your static host or CDN. `loadNeuralClassifierFromURLs` derives lexicon URLs from `modelURL` and `model-card.json`, probing binary `.bin` files before JSON fallbacks when `preferBinaryLexicons: true` is set.
+
+| Format | Example artifact                  | Observed size | Purpose                                                                 |
+| ------ | --------------------------------- | ------------- | ----------------------------------------------------------------------- |
+| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB`   | Binary locality and surface lexicon with zero `JSON.parse` memory peak. |
+| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB`   | Slim v7 decoder FST with zero auxiliary JS heap allocation.             |
+| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB`   | Binary-search postcode and sector prefix tables.                        |
+
+## Off-main-thread Web Worker execution
+
+Applications using `mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient` in `mailwoman/browser-runtime/parser-worker/client`) run tokenization, WASM inference, FST priors, and tracing inside a dedicated Web Worker so typing in checkout forms stays responsive on the main thread.
+
+## Multiplexed browser SQLite range reads
+
+For browser-side geographic lookups without downloading a full database, `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) multiplexes open `.db` files through one shared `@sqlite.org/sqlite-wasm` Web Worker backed by a `64 MiB` chunk LRU cache.
+
+- When the host sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, a nested `fetch-helper.js` worker reads HTTP byte ranges asynchronously through `SharedArrayBuffer` and `Atomics`.
+- Without cross-origin isolation headers, the worker falls back to synchronous XHR range reads.
+
+## Related
+
+- [Parse an address in a browser](../guides/parse-in-browser.mdx) for step-by-step Vite integration.
+- [Packages and runtime](./packages-and-runtime.mdx) for Node.js package boundaries and environment variables.
+- [Data and locales](./data-and-locales.mdx) for downloadable geographic bundles.
