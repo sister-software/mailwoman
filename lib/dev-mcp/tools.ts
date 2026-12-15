@@ -12,6 +12,7 @@ import { buildSpawnTools } from "#dev-mcp/process/spawn-tools"
 import type { DevTool, DevToolDeps } from "#dev-mcp/result/tool-kit"
 import { arcTool } from "#dev-mcp/tools/arc"
 import { benchTool } from "#dev-mcp/tools/bench"
+import { browserScreenshotTool } from "#dev-mcp/tools/browser-screenshot"
 import { censusTool } from "#dev-mcp/tools/census"
 import { compareTool } from "#dev-mcp/tools/compare"
 import { constraintsTool } from "#dev-mcp/tools/constraints"
@@ -80,6 +81,7 @@ const FACTORIES = [
 	runsTool,
 	sqlTool,
 	httpGetTool,
+	browserScreenshotTool,
 ] as const satisfies ReadonlyArray<(deps: DevToolDeps) => DevTool | Promise<DevTool>>
 
 /**

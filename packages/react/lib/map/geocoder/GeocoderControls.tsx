@@ -13,7 +13,7 @@ import type { UseCompareState } from "#map/geocoder/useCompareState"
 import type { UseGeocode } from "#map/geocoder/useGeocode"
 import type { UsePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
 import { type MapPick, useMapPick } from "#map/pick/useMapPick"
-import type { AmbientContext, GeocoderPanels, GeocoderRuntime, PlaceTarget } from "#map/types"
+import type { AmbientContext, GeocoderPanels, GeocoderRuntime, PlaceTarget, ScreenshotContext } from "#map/types"
 
 import { LoadingIndicator } from "../../common/LoadingIndicator.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
@@ -64,6 +64,10 @@ export interface GeocoderControlsProps {
 	 */
 	onSubmitQuery?: (query: string, target?: PlaceTarget | null) => void
 	onSelectVersion: (version: string) => void
+	/**
+	 * Called when screenshot mode toggles clean chrome on or off.
+	 */
+	onCleanChromeChange?: (clean: boolean) => void
 	/**
 	 * Whether the developer panel starts open.
 	 *
@@ -141,6 +145,19 @@ function AmbientSlot({
 }
 
 /**
+ * Renders the host's screenshot composition surface through a component boundary.
+ */
+function ScreenshotSlot({
+	render,
+	map,
+	cleanChrome,
+	onCleanChromeChange,
+	onClose,
+}: ScreenshotContext & { render: (context: ScreenshotContext) => ReactNode }): ReactNode {
+	return render({ map, cleanChrome, onCleanChromeChange, onClose })
+}
+
+/**
  * Renders the host's custom result block through a component boundary.
  */
 function ResultSlot({
@@ -174,6 +191,7 @@ export function GeocoderControls({
 	target = null,
 	onSubmitQuery,
 	onSelectVersion,
+	onCleanChromeChange,
 	developer = false,
 }: GeocoderControlsProps): ReactNode {
 	const versions = runtime.availableVersions ?? []
@@ -183,6 +201,10 @@ export function GeocoderControls({
 
 	// Only one side sheet is open at a time, because two would stack on the same edge.
 	const [openSheet, setOpenSheet] = useState<SheetName>(developer ? "developer" : null)
+
+	// Screenshot mode owns the bottom card slot and suppresses map-click pins while open.
+	const [screenshotActive, setScreenshotActive] = useState(false)
+	const [cleanChrome, setCleanChrome] = useState(false)
 
 	// This flag hides the result panel until the next query resets it.
 	const [resultDismissed, setResultDismissed] = useState(false)
@@ -368,8 +390,24 @@ export function GeocoderControls({
 
 	const { bearing, resetNorth } = useMapBearing(map)
 
-	const toggleSheet = (name: Exclude<SheetName, null>) => setOpenSheet((current) => (current === name ? null : name))
+	const toggleSheet = (name: Exclude<SheetName, null>) => {
+		setScreenshotActive(false)
+		setCleanChrome(false)
+		setOpenSheet((current) => (current === name ? null : name))
+	}
+
 	const closeSheet = useCallback(() => setOpenSheet(null), [])
+
+	const closeScreenshot = useCallback(() => {
+		setScreenshotActive(false)
+		setCleanChrome(false)
+	}, [])
+
+	useEffect(() => {
+		onCleanChromeChange?.(screenshotActive && cleanChrome)
+
+		return () => onCleanChromeChange?.(false)
+	}, [screenshotActive, cleanChrome, onCleanChromeChange])
 
 	// The query and target key submitted last, from the field or from the host's URL, so the
 	// URL's query isn't submitted a second time after the host records the submit it heard.
@@ -491,6 +529,22 @@ export function GeocoderControls({
 		geocode.pin(null)
 	}, [geocode])
 
+	const toggleScreenshot = useCallback(() => {
+		setScreenshotActive((current) => {
+			if (current) {
+				setCleanChrome(false)
+
+				return false
+			}
+
+			setOpenSheet(null)
+			setPick(null)
+			geocode.pin(null)
+
+			return true
+		})
+	}, [geocode])
+
 	const onMapPick = useCallback(
 		(picked: MapPick) => {
 			if (pick != null || geocode.pinned != null) {
@@ -518,13 +572,19 @@ export function GeocoderControls({
 		[geocode, pick, closeCard]
 	)
 
-	// Escape dismisses the result and the place card only while no side sheet is open.
+	// Escape dismisses the result, place card, and screenshot mode only while no side sheet is open.
 	// `MapSheet` also listens for Escape on the document, so one keystroke would otherwise close both.
 	useEffect(() => {
 		if (openSheet) return
 
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
+				if (screenshotActive) {
+					closeScreenshot()
+
+					return
+				}
+
 				setResultDismissed(true)
 				closeCard()
 			}
@@ -533,9 +593,9 @@ export function GeocoderControls({
 		document.addEventListener("keydown", onKeyDown)
 
 		return () => document.removeEventListener("keydown", onKeyDown)
-	}, [openSheet, closeCard])
+	}, [openSheet, screenshotActive, closeScreenshot, closeCard])
 
-	useMapPick(map, onMapPick)
+	useMapPick(screenshotActive ? null : map, onMapPick)
 
 	// A search from a clicked map feature fills the field with its formatted name and passes
 	// its structured identity (`wikidataID`, `wofID`, `underseaID`, `lngLat`) beside the text.
@@ -815,6 +875,21 @@ export function GeocoderControls({
 						</MapControlButton>
 					) : null}
 
+					{panels.screenshot ? (
+						<MapControlButton label="Screenshot mode" active={screenshotActive} onPress={toggleScreenshot}>
+							<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+								<path
+									d="M3.5 6.5h2.2l1.2-1.8h6.2l1.2 1.8h2.2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.5"
+									strokeLinejoin="round"
+								/>
+								<circle cx="10" cy="11" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+							</svg>
+						</MapControlButton>
+					) : null}
+
 					<MapControlButton
 						label="Developer controls"
 						active={openSheet === "developer"}
@@ -918,7 +993,17 @@ export function GeocoderControls({
 				</MapSheet>
 			) : null}
 
-			{pick ? <MapPlaceCard pick={pick} onSearch={searchFromMap} onClose={closeCard} /> : null}
+			{screenshotActive && panels.screenshot ? (
+				<ScreenshotSlot
+					render={panels.screenshot}
+					map={map}
+					cleanChrome={cleanChrome}
+					onCleanChromeChange={setCleanChrome}
+					onClose={closeScreenshot}
+				/>
+			) : pick ? (
+				<MapPlaceCard pick={pick} onSearch={searchFromMap} onClose={closeCard} />
+			) : null}
 
 			{menuPoint ? (
 				<MapContextMenu point={menuPoint} onClose={contextMenu.close}>
@@ -931,7 +1016,7 @@ export function GeocoderControls({
 				<AmbientSlot
 					render={panels.ambient}
 					map={map}
-					idle={!showSheet && !pick && !openSheet && !menuPoint}
+					idle={!showSheet && !pick && !openSheet && !menuPoint && !screenshotActive}
 					openTarget={openTarget}
 				/>
 			) : null}

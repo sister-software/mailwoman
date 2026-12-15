@@ -72,6 +72,7 @@ export type {
 	OverlaySpec,
 	PlaceTarget,
 	ResultContext,
+	ScreenshotContext,
 	Suggestion,
 	VersionOption,
 } from "#map/types"

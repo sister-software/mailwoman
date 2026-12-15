@@ -5,6 +5,7 @@ import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import type { MapRef } from "react-map-gl/maplibre"
 
+import { cx } from "#common/cx"
 import { createJumpCurtain } from "#map/camera/jump-curtain"
 import { useCompareState } from "#map/geocoder/useCompareState"
 import { useGeocode } from "#map/geocoder/useGeocode"
@@ -139,6 +140,9 @@ function GeocoderInner({
 	// Overlays are inserted before the first label layer, so place names stay readable over a fill.
 	const [labelLayerID, setLabelLayerID] = useState<string | undefined>(undefined)
 
+	// Screenshot mode can hide the search panel and footer strip while the visitor frames a shot.
+	const [cleanChrome, setCleanChrome] = useState(false)
+
 	const onMapLoad = useCallback((event: { target: ReturnType<MapRef["getMap"]> }) => {
 		// Browser tests read the map from this global.
 		;(globalThis as { __mailwomanMapCanvas?: ReturnType<MapRef["getMap"]> }).__mailwomanMapCanvas = event.target
@@ -227,7 +231,7 @@ function GeocoderInner({
 	)
 
 	return (
-		<div className="mw-geocoder-demo">
+		<div className={cx("mw-geocoder-demo", cleanChrome && "mw-geocoder-demo--clean-chrome")}>
 			<div className="mw-geocoder-demo__map">
 				{runtime.mapStyle ? (
 					<MapCanvas
@@ -271,6 +275,7 @@ function GeocoderInner({
 				map={map}
 				onSubmitQuery={onSubmitQuery}
 				onSelectVersion={onSelectVersion}
+				onCleanChromeChange={setCleanChrome}
 				developer={developer}
 			/>
 			{panels.debugDrawer ? panels.debugDrawer({ result: geocode.result }) : null}

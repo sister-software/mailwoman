@@ -34,6 +34,7 @@ import { PermalinkButton } from "./PermalinkButton/PermalinkButton.tsx"
 import { PlaceSummary } from "./PlaceSummary.tsx"
 import { PointFormats } from "./PointFormats.tsx"
 import { ResultExtras } from "./ResultExtras.tsx"
+import { ScreenshotMode } from "./screenshot/ScreenshotMode.tsx"
 
 export interface GeocoderPanelsOptions {
 	/**
@@ -274,6 +275,14 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			// The right-click menu lists the point in each encoding the spatial package writes.
 			contextMenu: (point) => <PointFormats point={point} />,
 			ambient: ({ map, idle, openTarget }) => <AmbientViewportCard map={map} idle={idle} openTarget={openTarget} />,
+			screenshot: ({ map, cleanChrome, onCleanChromeChange, onClose }) => (
+				<ScreenshotMode
+					map={map}
+					cleanChrome={cleanChrome}
+					onCleanChromeChange={onCleanChromeChange}
+					onClose={onClose}
+				/>
+			),
 			// The identity and credits live in `EarthFooter` so this footer and the canned
 			// runtime's cannot differ; `status` is the one thing only this path has.
 			footer: <EarthFooter status={loadStatus} />,
