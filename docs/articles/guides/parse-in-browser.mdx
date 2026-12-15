@@ -12,11 +12,11 @@ import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 Parse customer addresses directly inside the browser tab so single-line checkout forms, pasted shipping labels, and CRM inputs turn into structured fields with zero API requests, zero per-keystroke billing, and zero personal data leaving the user's device.
 
-Mailwoman downloads one ~22 MB global model once per browser cache and runs it inside an 84 KB Rust WebAssembly kernel. The parser extracts structured fields (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`); geocoding to coordinates is a separate step.
+Mailwoman downloads one ~22 MB global model once per browser cache and runs it inside an 84 KB Rust WebAssembly kernel. The parser extracts structured fields (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`), while forward geocoding is a separate step.
 
 ## Prerequisites
 
-- <NodeRequirement /> (used only during the build; the browser runs the generated bundle).
+- <NodeRequirement /> (used only during the build, while the browser runs the generated bundle).
 - An <ECMAScriptModuleProject />.
 
 Install the browser packages and Vite:
@@ -107,7 +107,7 @@ The preview page prints the structured JSON output:
 }
 ```
 
-`diagnostics.backend` reports `"neural-wasm-simd"` on modern SIMD-capable browsers and falls back automatically to `"neural-wasm-scalar"` on older engines. `decodeAsJSON` returns a flat object for form autofill; use the [result schema](../reference/schema.mdx) when you need character spans or repeated components.
+`diagnostics.backend` reports `"neural-wasm-simd"` on modern SIMD-capable browsers and falls back automatically to `"neural-wasm-scalar"` on older engines. `decodeAsJSON` returns a flat object for form autofill. Use the [result schema](../reference/schema.mdx) when you need character spans or repeated components.
 
 ## 3. Prepare for production checkout forms
 

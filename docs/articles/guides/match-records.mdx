@@ -10,7 +10,7 @@ import { CommonPrerequisites } from "#partials/runtime"
 
 # Match and deduplicate address records
 
-Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (`5th Ave` vs `5th Avenue`, `Apt 4B` vs `Apartment 4B`), while distinct neighbors share the same building and postcode (`Apt 4B` vs `Apt 4C`). Comparing raw strings misses real duplicates; ignoring apartment numbers merges separate households.
+Duplicate customer addresses enter CRMs and data warehouses with different abbreviations (`5th Ave` vs `5th Avenue`, `Apt 4B` vs `Apartment 4B`), while distinct neighbors share the same building and postcode (`Apt 4B` vs `Apt 4C`). Raw string comparisons miss real duplicates, while dropping apartment numbers merges separate households.
 
 Use a two-stage pipeline: parse every raw address into structured fields with `mailwoman`, then block and score candidate pairs with `@mailwoman/match` using Fellegi-Sunter log-odds weights.
 
@@ -147,7 +147,7 @@ The weights (`m`, `u`, `lambda`) and cutoffs (`6` bits for auto-merge, `2` bits 
 1. **Label separate tuning and holdout samples:** Hand-label a small representative sample of pairs from your own database, split them into a tuning set and an independent evaluation set, and pick your `auto-merge` and `review` thresholds on the tuning set only.
 2. **Use multiple blocking keys when postcodes are noisy:** A single exact postcode key misses duplicates that have a typo in one digit. Combine a second blocking key (such as locality + normalized street, or spatial H3 cells after geocoding) so pairs meet even when a postcode differs.
 3. **Inspect dropped blocks and edge cases:** Check `droppedBlocks` for oversized buckets (such as dense commercial towers or blank postcodes) and audit both false merges and missed duplicates with their original input strings.
-4. **Separate address matching from person/company resolution:** Two occupants at the same apartment share an address; merging customer accounts requires name, email, or tax-ID evidence alongside the address score.
+4. **Separate address matching from person/company resolution:** Two occupants at the same apartment share an address. Account merges require name, email, or tax-ID evidence alongside the address score.
 
 ## Next
 

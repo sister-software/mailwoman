@@ -4,7 +4,7 @@
 /**
  * Captures the live MapLibre WebGL canvas and the globe starfield sky canvas into one cropped PNG.
  *
- * MapLibre leaves `preserveDrawingBuffer` disabled by default so normal frames avoid an extra buffer copy.
+ * MapLibre leaves drawing-buffer preservation off by default so normal frames skip an extra copy.
  * This helper subscribes to one `render` event and calls `triggerRepaint()` so it reads the WebGL
  * canvas synchronously while the freshly drawn frame is still resident in the drawing buffer.
  */
@@ -14,7 +14,7 @@ import type { CropRect, OutputDimensions } from "./presets.ts"
 /**
  * Minimal canvas surface needed for compositing and PNG export.
  */
-export interface CaptureCanvasLike {
+interface CaptureCanvasLike {
 	width: number
 	height: number
 	clientWidth: number
@@ -46,7 +46,7 @@ export interface Capture2DContextLike<Canvas extends CaptureCanvasLike = HTMLCan
 /**
  * Minimal output canvas surface used by {@link captureMapPNG}.
  */
-export interface OutputCanvasLike<Canvas extends CaptureCanvasLike = HTMLCanvasElement> {
+interface OutputCanvasLike<Canvas extends CaptureCanvasLike = HTMLCanvasElement> {
 	width: number
 	height: number
 	getContext: (contextID: "2d") => Capture2DContextLike<Canvas> | null
@@ -65,7 +65,7 @@ export interface CaptureContainerLike {
 /**
  * Minimal MapLibre map surface required to capture a rendered frame.
  */
-export interface CaptureMapHandle<Canvas extends CaptureCanvasLike = HTMLCanvasElement> {
+interface CaptureMapHandle<Canvas extends CaptureCanvasLike = HTMLCanvasElement> {
 	getCanvas: () => Canvas
 	getContainer: () => CaptureContainerLike
 	once: (event: "render", listener: () => void) => unknown
@@ -93,7 +93,7 @@ export interface CaptureMapPNGOptions<Canvas extends CaptureCanvasLike = HTMLCan
 /**
  * Selector matching the procedural star sky canvas rendered behind the globe by `MapCanvas`.
  */
-export const SKY_CANVAS_SELECTOR = "[data-mw-sky-canvas]"
+const SKY_CANVAS_SELECTOR = "[data-mw-sky-canvas]"
 
 function isCaptureCanvas(value: unknown): value is CaptureCanvasLike {
 	if (value == null || typeof value !== "object") return false
@@ -111,7 +111,7 @@ function isCaptureCanvas(value: unknown): value is CaptureCanvasLike {
 /**
  * Locates the starfield sky canvas rendered beside `map`'s container, or returns `null` when absent.
  */
-export function findSkyCanvas<Canvas extends CaptureCanvasLike = HTMLCanvasElement>(
+function findSkyCanvas<Canvas extends CaptureCanvasLike = HTMLCanvasElement>(
 	map: CaptureMapHandle<Canvas>
 ): Canvas | null {
 	const found = map.getContainer().parentElement?.querySelector(SKY_CANVAS_SELECTOR) ?? null

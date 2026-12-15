@@ -111,7 +111,7 @@ interface ObservedMapCamera {
 /**
  * Normalized request passed to the browser screenshot capture implementation.
  */
-export interface BrowserScreenshotCaptureRequest {
+interface BrowserScreenshotCaptureRequest {
 	url: string
 	width: number
 	height: number
@@ -124,7 +124,7 @@ export interface BrowserScreenshotCaptureRequest {
 /**
  * Raw PNG buffer and browser diagnostics returned by the capture implementation.
  */
-export interface BrowserScreenshotCaptureOutput {
+interface BrowserScreenshotCaptureOutput {
 	png: Buffer
 	finalURL: string
 	cameraApplied: boolean
@@ -136,7 +136,7 @@ export interface BrowserScreenshotCaptureOutput {
  * Injectable services for unit-testing {@link browserScreenshotTool} without
  * launching Chromium or hitting DNS.
  */
-export interface BrowserScreenshotServices {
+interface BrowserScreenshotServices {
 	resolve?: ResolveHost
 	capture?: (request: BrowserScreenshotCaptureRequest) => Promise<BrowserScreenshotCaptureOutput>
 	writeBuffer?: (data: Buffer, destination: string) => Promise<void>
@@ -162,7 +162,7 @@ const HIDE_CHROME_CSS =
  * `https:` permits public hosts and loopback while refusing RFC 1918, link-local metadata,
  * unique-local, multicast, and unspecified ranges.
  */
-export async function validateScreenshotURL(rawURL: string, resolve?: ResolveHost): Promise<URL> {
+async function validateScreenshotURL(rawURL: string, resolve?: ResolveHost): Promise<URL> {
 	let parsed: URL
 
 	try {
