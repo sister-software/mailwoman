@@ -29,12 +29,22 @@ import { resolveDefaultSourceOrder, type SourceOrder } from "#geocode/options/so
 import { GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
 
 /**
+ * Output formats supported by `mailwoman geocode --format`.
+ */
+export const GEOCODE_OUTPUT_FORMATS = ["json", "text", "jsonld", "geojson", "geojsonseq"] as const
+
+/**
+ * One of the {@link GEOCODE_OUTPUT_FORMATS} values.
+ */
+export type GeocodeOutputFormat = (typeof GEOCODE_OUTPUT_FORMATS)[number]
+
+/**
  * How the command reads its input and prints its answer.
  *
  * A session reads none of these, so a config file's `geocode` key doesn't hold them.
  */
 export interface GeocodeOutputOptions {
-	format: "json" | "text" | "jsonld"
+	format: GeocodeOutputFormat
 	json: boolean
 	text: boolean
 	jsonld: boolean

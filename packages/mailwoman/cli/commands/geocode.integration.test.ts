@@ -298,6 +298,36 @@ describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
 			await expect(geocodeTX("--jsonld")).resolves.toBe(await geocodeTX("--format=jsonld"))
 			await expect(geocodeTX("--text")).resolves.toBe(await geocodeTX("--format=text"))
 		}, 240_000)
+
+		test("--format=geojson and --format=geojsonseq emit matching RFC 7946 / RFC 8142 Point features", async () => {
+			const [geojsonStdout, seqStdout] = await Promise.all([
+				geocodeTX("--format=geojson"),
+				geocodeTX("--format=geojsonseq"),
+			])
+
+			expect(seqStdout.startsWith("\u001E")).toBe(true)
+			expect(seqStdout.endsWith("\n")).toBe(true)
+			expect(seqStdout.slice(1, -1)).not.toContain("\n")
+
+			const geojsonFeature = parseJSONStrict<{
+				type: string
+				geometry: { type: string; coordinates: [number, number] }
+				properties: { input: string; resolution_tier: string; region: string | null }
+			}>(geojsonStdout)
+
+			const seqFeature = parseJSONStrict<typeof geojsonFeature>(seqStdout.slice(1, -1))
+
+			expect(seqFeature).toEqual(geojsonFeature)
+			expect(geojsonFeature.type).toBe("Feature")
+			expect(geojsonFeature.geometry.type).toBe("Point")
+			expect(geojsonFeature.geometry.coordinates[0]).toBeGreaterThan(-98.5)
+			expect(geojsonFeature.geometry.coordinates[0]).toBeLessThan(-96.5)
+			expect(geojsonFeature.geometry.coordinates[1]).toBeGreaterThan(29.5)
+			expect(geojsonFeature.geometry.coordinates[1]).toBeLessThan(31.5)
+			expect(geojsonFeature.properties.input).toBe(TX_ADDRESS)
+			expect(["address_point", "interpolated"]).toContain(geojsonFeature.properties.resolution_tier)
+			expect(geojsonFeature.properties.region).toBeTruthy()
+		}, 120_000)
 	}
 )
 
