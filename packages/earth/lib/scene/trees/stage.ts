@@ -62,6 +62,27 @@ const PAVED_LANDUSE_KINDS = [
 	"railway",
 ]
 
+/**
+ * Non-forested natural and open landuse surfaces excluded from procedural forest scattering
+ * so barren volcanic peaks, glaciers, scree fields, beaches, and pastures stay free of trees.
+ */
+const NON_FOREST_SCATTER_KINDS = [
+	...PAVED_LANDUSE_KINDS,
+	"bare_rock",
+	"glacier",
+	"scree",
+	"shingle",
+	"sand",
+	"beach",
+	"mud",
+	"shoal",
+	"quarry",
+	"farmland",
+	"meadow",
+	"grass",
+	"scrub",
+]
+
 export interface StagedTree {
 	lx: number
 	ly: number
@@ -91,6 +112,7 @@ interface TreeSourceContext {
 	readonly waterPolygons: readonly IndexedPolygon[]
 	readonly buildingPolygons: readonly IndexedPolygon[]
 	readonly pavedPolygons: readonly IndexedPolygon[]
+	readonly scatterExclusionPolygons: readonly IndexedPolygon[]
 	readonly chmCoveragePolygons: readonly IndexedPolygon[]
 }
 
@@ -127,24 +149,33 @@ function queryTreeSourceContext(map: MapLibreMap, treeSourceID: string | null): 
 	const roadFeatures = streetsSource ? map.querySourceFeatures(streetsSource, { sourceLayer: "roads" }) : []
 	const roadMask = buildRoadCarriagewayMask(roadFeatures, map.getCenter().lat)
 
-	const natureForests = map.getSource(MailwomanNatureTileSetID)
-		? map.querySourceFeatures(MailwomanNatureTileSetID, {
-				sourceLayer: "landcover",
-				filter: ["==", ["get", "kind"], "forest"],
-			})
+	// Prefer ESA WorldCover 10 m `landcover` whenever the nature tileset has loaded features.
+	// OSM `landuse=forest` includes administrative boundaries that cover barren summits and rock.
+	const natureLandcover = map.getSource(MailwomanNatureTileSetID)
+		? map.querySourceFeatures(MailwomanNatureTileSetID, { sourceLayer: "landcover" })
 		: []
 
-	const landuseForests = streetsSource
-		? map.querySourceFeatures(streetsSource, {
-				sourceLayer: "landuse",
-				filter: ["in", ["get", "kind"], ["literal", ["forest", "wood"]]],
-			})
-		: []
+	const natureForests = natureLandcover.filter((feature) => feature.properties["kind"] === "forest")
+
+	const landuseForests =
+		!natureLandcover.length && streetsSource
+			? map.querySourceFeatures(streetsSource, {
+					sourceLayer: "landuse",
+					filter: ["in", ["get", "kind"], ["literal", ["forest", "wood"]]],
+				})
+			: []
 
 	const pavedFeatures = streetsSource
 		? map.querySourceFeatures(streetsSource, {
 				sourceLayer: "landuse",
 				filter: ["in", ["get", "kind"], ["literal", PAVED_LANDUSE_KINDS]],
+			})
+		: []
+
+	const scatterExclusionFeatures = streetsSource
+		? map.querySourceFeatures(streetsSource, {
+				sourceLayer: "landuse",
+				filter: ["in", ["get", "kind"], ["literal", NON_FOREST_SCATTER_KINDS]],
 			})
 		: []
 
@@ -168,10 +199,11 @@ function queryTreeSourceContext(map: MapLibreMap, treeSourceID: string | null): 
 
 	return {
 		roadMask,
-		forestPolygons: indexPolygons([...natureForests, ...landuseForests]),
+		forestPolygons: indexPolygons(natureLandcover.length ? natureForests : landuseForests),
 		waterPolygons: indexPolygons(waterFeatures),
 		buildingPolygons: indexPolygons(buildingFeatures),
 		pavedPolygons: indexPolygons(pavedFeatures),
+		scatterExclusionPolygons: indexPolygons(scatterExclusionFeatures),
 		chmCoveragePolygons: indexPolygons(chmCoverageFeatures),
 	}
 }
@@ -341,7 +373,7 @@ export function stageMissingTreeTiles(
 			forestPolygons: context.forestPolygons,
 			waterPolygons: context.waterPolygons,
 			buildingPolygons: context.buildingPolygons,
-			pavedPolygons: context.pavedPolygons,
+			pavedPolygons: context.scatterExclusionPolygons,
 			chmCoveragePolygons: context.chmCoveragePolygons,
 			roadMask: context.roadMask,
 			existingTrees: existingCoords,

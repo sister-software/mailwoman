@@ -13,28 +13,39 @@ import {
 describe("terrainExaggerationForCamera", () => {
 	test("stays disabled at flat pitch or when relief shading is hidden", () => {
 		expect(terrainExaggerationForCamera(9.5, 0)).toBe(0)
-		expect(terrainExaggerationForCamera(9.5, TERRAIN_MIN_PITCH_DEG - 0.1)).toBe(0)
+		expect(terrainExaggerationForCamera(9.5, TERRAIN_MIN_PITCH_DEG)).toBe(0)
 		expect(terrainExaggerationForCamera(9.5, 45, false)).toBe(0)
 	})
 
 	test("stays disabled at global space zoom and street-level 3D zooms", () => {
-		expect(terrainExaggerationForCamera(TERRAIN_MIN_ZOOM - 0.1, 45)).toBe(0)
+		expect(terrainExaggerationForCamera(TERRAIN_MIN_ZOOM, 45)).toBe(0)
 		expect(terrainExaggerationForCamera(TERRAIN_MAX_ZOOM, 45)).toBe(0)
 		expect(terrainExaggerationForCamera(15.5, 55)).toBe(0)
 	})
 
-	test("peaks across regional mountain zooms and relaxes monotonically before z13.4", () => {
-		const z5 = terrainExaggerationForCamera(5.5, 35)
-		const z9 = terrainExaggerationForCamera(9.5, 35)
-		const z11 = terrainExaggerationForCamera(11.6, 35)
-		const z12 = terrainExaggerationForCamera(12.5, 35)
-		const z13 = terrainExaggerationForCamera(13.1, 35)
+	test("ramps continuously across pitch and relaxes monotonically without discrete jumps from z11 to z13.4", () => {
+		let prevPitchVal = 0
 
-		expect(z5).toBeGreaterThan(0)
-		expect(z9).toBeGreaterThan(z5)
-		expect(z9).toBeGreaterThan(z11)
-		expect(z11).toBeGreaterThan(z12)
-		expect(z12).toBeGreaterThan(z13)
-		expect(z13).toBeGreaterThan(0)
+		for (let pitch = TERRAIN_MIN_PITCH_DEG + 1; pitch <= 18; pitch += 1) {
+			const val = terrainExaggerationForCamera(9.5, pitch)
+
+			expect(val).toBeGreaterThanOrEqual(prevPitchVal)
+			expect(val - prevPitchVal).toBeLessThan(0.15)
+			prevPitchVal = val
+		}
+
+		let prevZoomVal = terrainExaggerationForCamera(11, 45)
+
+		expect(prevZoomVal).toBeGreaterThan(1)
+
+		for (let z = 11.05; z <= TERRAIN_MAX_ZOOM + 0.001; z += 0.05) {
+			const val = terrainExaggerationForCamera(z, 45)
+
+			expect(val).toBeLessThanOrEqual(prevZoomVal)
+			expect(prevZoomVal - val).toBeLessThan(0.05)
+			prevZoomVal = val
+		}
+
+		expect(prevZoomVal).toBe(0)
 	})
 })
