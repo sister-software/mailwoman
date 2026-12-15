@@ -10,8 +10,11 @@
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
+import { TREE_MIN_ZOOM } from "./dither.ts"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { INSTANCED_TREES_LAYER_ID, InstancedTreesLayer } from "./trees/layer.ts"
+
+const MAX_STYLE_ZOOM = 24
 
 /**
  * Mounts the WebGL2 instanced tree layer on the surrounding `<Map>`.
@@ -31,6 +34,7 @@ export function Trees3D(): null {
 
 			if (!style?.layers?.length) return
 			map.addLayer(layer, findFirstSymbolLayer(map))
+			map.setLayerZoomRange(INSTANCED_TREES_LAYER_ID, TREE_MIN_ZOOM, MAX_STYLE_ZOOM)
 		}
 
 		mount()

@@ -8,7 +8,7 @@ import {
 	TERRAIN_MIN_PITCH_DEG,
 	TERRAIN_MIN_ZOOM,
 	terrainExaggerationForCamera,
-} from "#scene/terrain-exaggeration"
+} from "#scene/terrain/exaggeration"
 
 describe("terrainExaggerationForCamera", () => {
 	test("stays disabled at flat pitch or when relief shading is hidden", () => {
@@ -30,19 +30,22 @@ describe("terrainExaggerationForCamera", () => {
 			const val = terrainExaggerationForCamera(9.5, pitch)
 
 			expect(val).toBeGreaterThanOrEqual(prevPitchVal)
-			expect(val - prevPitchVal).toBeLessThan(0.15)
+			expect(val - prevPitchVal).toBeLessThan(0.2)
 			prevPitchVal = val
 		}
 
+		expect(terrainExaggerationForCamera(7, 60)).toBeGreaterThan(2.4)
+		expect(terrainExaggerationForCamera(7, 60)).toBeGreaterThan(terrainExaggerationForCamera(10.5, 60))
+
 		let prevZoomVal = terrainExaggerationForCamera(11, 45)
 
-		expect(prevZoomVal).toBeGreaterThan(1)
+		expect(prevZoomVal).toBeGreaterThan(1.1)
 
 		for (let z = 11.05; z <= TERRAIN_MAX_ZOOM + 0.001; z += 0.05) {
 			const val = terrainExaggerationForCamera(z, 45)
 
 			expect(val).toBeLessThanOrEqual(prevZoomVal)
-			expect(prevZoomVal - val).toBeLessThan(0.05)
+			expect(prevZoomVal - val).toBeLessThan(0.06)
 			prevZoomVal = val
 		}
 

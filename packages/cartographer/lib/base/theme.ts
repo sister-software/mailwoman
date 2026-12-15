@@ -356,11 +356,14 @@ export const GuideMapLight: Partial<LightSpecification> = {
 
 /**
  * Sky for the guide map: a pale haze in place of the dark theme's night sky.
+ *
+ * `atmosphere-blend` fades out between z5 and z7.5 as regional 3D terrain engages.
  */
 export const GuideMapSky: Partial<SkySpecification> = {
 	"sky-color": "#eef1f3",
 	"horizon-color": "#f6f4ef",
 	"fog-color": GuideMapPalette.ground,
+	"atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.8, 5, 0.8, 7.5, 0],
 }
 
 /**

@@ -14,7 +14,9 @@ import { PRODUCTION_CONFIG } from "#config"
 import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 
 import { findFirstSymbolLayer } from "./mercator-world.ts"
-import { VECTOR_BUILDINGS_LAYER_ID, VectorBuildingsLayer } from "./vector-buildings/layer.ts"
+import { VECTOR_BUILDINGS_LAYER_ID, VECTOR_BUILDINGS_MIN_ZOOM, VectorBuildingsLayer } from "./vector-buildings/layer.ts"
+
+const MAX_STYLE_ZOOM = 24
 
 /**
  * Mounts the WebGL2 IGN-dithered vector building layer on the surrounding `<Map>`.
@@ -35,6 +37,7 @@ export function VectorBuildings(): null {
 
 			if (!style?.layers?.length) return
 			map.addLayer(layer, findFirstSymbolLayer(map))
+			map.setLayerZoomRange(VECTOR_BUILDINGS_LAYER_ID, VECTOR_BUILDINGS_MIN_ZOOM, MAX_STYLE_ZOOM)
 		}
 
 		mount()

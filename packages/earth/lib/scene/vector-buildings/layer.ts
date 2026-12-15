@@ -41,7 +41,9 @@ export const VECTOR_BUILDINGS_LAYER_ID = "vector-buildings"
 /**
  * Lowest map zoom at which extruded vector buildings begin rising and dissolving in.
  */
-const BUILDING_MIN_ZOOM = 11
+export const VECTOR_BUILDINGS_MIN_ZOOM = 11
+
+const BUILDING_MIN_ZOOM = VECTOR_BUILDINGS_MIN_ZOOM
 
 /**
  * Zoom at which extruded buildings reach full height.
