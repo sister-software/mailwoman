@@ -42,17 +42,19 @@ The `mailwoman` CLI wires the real parse/geocode/resolve stack (phase 4b); tests
 
 ## Endpoints
 
-| Endpoint        | Method    | Body / query                           | Absent-engine status       |
-| --------------- | --------- | -------------------------------------- | -------------------------- |
-| `/v1/parse`     | GET, POST | `{ address, debug? }` (or `?address=`) | `501`                      |
-| `/v1/geocode`   | POST      | `{ address }`                          | `503`                      |
-| `/v1/batch`     | POST      | `{ addresses: string[] }`              | `503`                      |
-| `/v1/resolve`   | POST      | `{ tree: AddressTree, opts? }`         | `503`                      |
-| `/v1/reload`    | POST      | —                                      | `503`                      |
-| `/v1/format`    | POST      | `{ components, country, options? }`    | always available           |
-| `/health`       | GET       | —                                      | `200` (status+uptime only) |
-| `/metrics`      | GET       | —                                      | always available           |
-| `/openapi.json` | GET       | —                                      | always available           |
+| Endpoint          | Method    | Body / query                                   | Absent-engine status       |
+| ----------------- | --------- | ---------------------------------------------- | -------------------------- |
+| `/v1/parse`       | GET, POST | `{ address, debug? }` (or `?address=`)         | `501`                      |
+| `/v1/parse/batch` | POST      | `{ addresses: string[], debug?, input_mode? }` | `501`                      |
+| `/v1/geocode`     | POST      | `{ address }`                                  | `503`                      |
+| `/v1/batch`       | POST      | `{ addresses: string[] }`                      | `503`                      |
+| `/v1/reverse`     | GET, POST | `{ lat, lon, layers?, limit? }` (or query)     | `503`                      |
+| `/v1/resolve`     | POST      | `{ tree: AddressTree, opts? }`                 | `503`                      |
+| `/v1/reload`      | POST      | —                                              | `503`                      |
+| `/v1/format`      | POST      | `{ components, country, options? }`            | always available           |
+| `/health`         | GET       | —                                              | `200` (status+uptime only) |
+| `/metrics`        | GET       | —                                              | always available           |
+| `/openapi.json`   | GET       | —                                              | always available           |
 
 Every error response is the native envelope: `{ error: string, detail?: string }`. A validation failure on
 a strict body (e.g. `/v1/format` with no `components`) maps through the same envelope — `{ error: "invalid
@@ -120,7 +122,7 @@ serveNode({ fetch: app.fetch, port: 3000, hostname: "0.0.0.0" })
 - `bodyLimitBytes` — max request body size, enforced ahead of every `/v1/*` handler. Default 2 MiB (kept
   from the express server's `express.json({ limit: "2mb" })`). Oversized bodies answer `413` before the body
   is buffered into memory.
-- `batchMax` — max `addresses` rows accepted by `POST /v1/batch`. Default 500. The endpoint answers `413` when the request exceeds this limit.
+- `batchMax` — max `addresses` rows accepted by `POST /v1/batch` and `POST /v1/parse/batch`. Default 500. Both endpoints answer `413` when the request exceeds this limit.
 - `osmProtection` — configures per-key OSM rate limits and daily quotas (`rateLimit`), sequential house-number enumeration logging (`enumeration`), batch exclusion (`excludeFromBatch`, default `true`), and custom client key extraction (`clientKey`).
 
 ## Metrics

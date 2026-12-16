@@ -16,3 +16,11 @@ export const NotImplementedErrorSchema = APIErrorSchema.meta({
 export const GeocoderUnavailableErrorSchema = APIErrorSchema.meta({
 	description: "The geocoding engine is not wired for this deployment (dependencies missing).",
 })
+
+/**
+ * The 503 a route answers when no admin database with `place_bbox` is available for reverse geocoding.
+ */
+export const ReverseUnavailableErrorSchema = APIErrorSchema.meta({
+	description:
+		"Reverse geocoding is not wired for this deployment (requires an admin database with `place_bbox`: `admin-global-priority.db` or `MAILWOMAN_WOF_ADMIN_DB`).",
+})

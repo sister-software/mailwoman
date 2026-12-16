@@ -45,7 +45,7 @@ export interface MailwomanAPIOptions {
 	bodyLimitBytes?: number
 
 	/**
-	 * Maximum number of `addresses` rows that `POST /v1/batch` accepts.
+	 * Maximum number of `addresses` rows that `POST /v1/batch` and `POST /v1/parse/batch` accept.
 	 * @defaultValue `DEFAULT_BATCH_MAX`
 	 */
 	batchMax?: number

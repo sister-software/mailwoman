@@ -37,24 +37,37 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 
-import type { MailwomanAPIEngine } from "#engine"
+import type { MailwomanAPIEngine, ReverseInit } from "#engine"
+import { MAX_REVERSE_LAYERS, MAX_REVERSE_LIMIT } from "#input-limits"
 import { FormatAddressOperation } from "#operations/format-address"
 import { GeocodeAddressOperation } from "#operations/geocode/address"
 import { GeocodeBatchOperation } from "#operations/geocode/batch"
 import { ParseAddressOperation } from "#operations/parse/address"
 import { ParseAddressQueryOperation } from "#operations/parse/address/query"
+import { ParseBatchOperation, type ParseBatchResponse, type ParseBatchRow } from "#operations/parse/batch"
 import { ReloadDataOperation } from "#operations/reload-data"
 import { ResolveTreeOperation } from "#operations/resolve-tree"
 import { RetrieveHealthOperation } from "#operations/retrieve/health"
 import { RetrieveMetricsOperation } from "#operations/retrieve/metrics"
+import { ReverseGeocodeOperation } from "#operations/reverse/point"
+import { ReverseGeocodeQueryOperation } from "#operations/reverse/query"
 import { reportSupport } from "#support"
 
 /**
- * Default `post /v1/batch` row cap when {@link RegisterMailwomanAPIRoutesOptions.batchMax} is omitted.
+ * Default `POST /v1/batch` and `POST /v1/parse/batch` row cap when
+ * {@link RegisterMailwomanAPIRoutesOptions.batchMax} is omitted.
  *
  * The standalone-engine default: `mailwoman serve` always passes the env-derived value explicitly.
  */
 export const DEFAULT_BATCH_MAX = 500
+
+const MIN_LATITUDE = -90
+const MAX_LATITUDE = 90
+const MIN_LONGITUDE = -180
+const MAX_LONGITUDE = 180
+
+const REVERSE_UNAVAILABLE_DETAIL =
+	"/v1/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
 
 const startedAt = Date.now()
 
@@ -94,6 +107,36 @@ function toComponentDict(components: Record<string, string | string[]>): Compone
 	}
 
 	return out
+}
+
+function parseFiniteQueryCoordinate(raw: string | undefined): number | null {
+	if (raw == null || !raw.trim()) return null
+	const parsed = Number(raw)
+
+	return Number.isFinite(parsed) ? parsed : null
+}
+
+function parseQueryLayers(rawValues: readonly string[] | undefined): string[] | undefined {
+	if (!rawValues?.length) return undefined
+
+	const layers = rawValues
+		.flatMap((value) => value.split(","))
+		.map((part) => part.trim())
+		.filter((part) => part.length > 0)
+
+	return layers.length ? layers : undefined
+}
+
+function parseQueryLimit(raw: string | undefined): { ok: true; value: number | undefined } | { ok: false } {
+	if (raw == null || !raw.trim()) return { ok: true, value: undefined }
+	const trimmed = raw.trim()
+
+	if (!/^\d+$/u.test(trimmed)) return { ok: false }
+	const parsed = Number(trimmed)
+
+	if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_REVERSE_LIMIT) return { ok: false }
+
+	return { ok: true, value: parsed }
 }
 
 /**
@@ -148,6 +191,65 @@ export function registerMailwomanAPIRoutes(
 		},
 		(result, c) => {
 			if (!result.success) return c.json({ error: "address is required", detail: null }, 400)
+
+			return undefined
+		}
+	)
+
+	app.openapi(
+		toHonoRoute(ParseBatchOperation),
+		async (c) => {
+			const { addresses, debug, input_mode } = c.req.valid("json")
+
+			if (!addresses.length) return c.json(withEngineStamp({ results: [] }, stamp), 200)
+
+			if (addresses.length > batchMax) {
+				return c.json({ error: `batch too large: ${addresses.length} > ${batchMax}`, detail: null }, 413)
+			}
+
+			if (!engine.parseBatch && !engine.parse) {
+				return c.json({ error: "parse not implemented", detail: null }, 501)
+			}
+
+			const t0 = performance.now()
+
+			try {
+				let response: ParseBatchResponse
+
+				if (engine.parseBatch) {
+					response = await engine.parseBatch(addresses, { debug, inputMode: input_mode })
+				} else {
+					const results: ParseBatchRow[] = []
+
+					for (const address of addresses) {
+						const input = address.trim()
+
+						if (!input) {
+							results.push({ input, error: "address is required" })
+
+							continue
+						}
+
+						try {
+							results.push(await engine.parse!(input, { debug, inputMode: input_mode }))
+						} catch (error) {
+							results.push({ input, error: error instanceof Error ? error.message : String(error) })
+						}
+					}
+
+					response = { results }
+				}
+
+				recordTimed(performance.now() - t0, "parse_batch")
+
+				return c.json(withEngineStamp(response, stamp), 200)
+			} catch (error) {
+				recordTimed(performance.now() - t0, "error")
+				throw error
+			}
+		},
+		(result, c) => {
+			if (!result.success) return c.json({ error: "body must be { addresses: string[] }", detail: null }, 400)
 
 			return undefined
 		}
@@ -344,6 +446,86 @@ export function registerMailwomanAPIRoutes(
 			return undefined
 		}
 	)
+
+	app.openapi(toHonoRoute(ReverseGeocodeQueryOperation), async (c) => {
+		const query = c.req.valid("query")
+		const lat = parseFiniteQueryCoordinate(query.lat)
+		const lon = parseFiniteQueryCoordinate(query.lon)
+
+		if (lat === null || lon === null) {
+			return c.json({ error: "lat and lon are required", detail: "lat and lon must be finite WGS-84 numbers" }, 400)
+		}
+
+		if (lat < MIN_LATITUDE || lat > MAX_LATITUDE || lon < MIN_LONGITUDE || lon > MAX_LONGITUDE) {
+			return c.json({ error: "lat must be in [-90, 90] and lon in [-180, 180]", detail: null }, 400)
+		}
+
+		const layers = parseQueryLayers(query.layers != null ? [query.layers] : undefined)
+
+		if (layers && layers.length > MAX_REVERSE_LAYERS) {
+			return c.json(
+				{ error: "too many layers", detail: `layers may contain at most ${MAX_REVERSE_LAYERS} entries` },
+				400
+			)
+		}
+
+		const parsedLimit = parseQueryLimit(query.limit)
+
+		if (!parsedLimit.ok) {
+			return c.json(
+				{ error: "invalid limit", detail: `limit must be an integer between 1 and ${MAX_REVERSE_LIMIT}` },
+				400
+			)
+		}
+
+		if (!engine.reverse) {
+			return c.json({ error: "reverse geocoder not available", detail: REVERSE_UNAVAILABLE_DETAIL }, 503)
+		}
+
+		const init: ReverseInit = {
+			...(layers ? { layers } : {}),
+			...(parsedLimit.value != null ? { limit: parsedLimit.value } : {}),
+		}
+
+		const t0 = performance.now()
+
+		try {
+			const response = await engine.reverse(lat, lon, init)
+
+			recordTimed(performance.now() - t0, "reverse")
+
+			return c.json(withEngineStamp(response, stamp), 200)
+		} catch (error) {
+			recordTimed(performance.now() - t0, "error")
+			throw error
+		}
+	})
+
+	app.openapi(toHonoRoute(ReverseGeocodeOperation), async (c) => {
+		const { lat, lon, layers, limit } = c.req.valid("json")
+
+		if (!engine.reverse) {
+			return c.json({ error: "reverse geocoder not available", detail: REVERSE_UNAVAILABLE_DETAIL }, 503)
+		}
+
+		const init: ReverseInit = {
+			...(layers?.length ? { layers } : {}),
+			...(limit != null ? { limit } : {}),
+		}
+
+		const t0 = performance.now()
+
+		try {
+			const response = await engine.reverse(lat, lon, init)
+
+			recordTimed(performance.now() - t0, "reverse")
+
+			return c.json(withEngineStamp(response, stamp), 200)
+		} catch (error) {
+			recordTimed(performance.now() - t0, "error")
+			throw error
+		}
+	})
 
 	app.openapi(
 		toHonoRoute(ResolveTreeOperation),
