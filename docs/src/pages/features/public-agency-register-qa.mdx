@@ -1,0 +1,67 @@
+---
+title: Address register QA for public agencies
+description: Audit municipal, county, and national address registers offline from raw CSVs or sealed SQLite snapshots against ISO 19160-3 quality checks, block broken CI releases, and export GeoJSON diff feeds.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Public agencies & GIS teams"
+	title="Address register QA for public agencies"
+	lead="Audit municipal, county, and national address registers offline before publishing to NAD, OpenAddresses, NENA NG911, or Google Maps Content Partners. Catch missing coordinates, null-island pins, stacked points, header leaks, and duplicate records in one command from a raw CSV or sealed SQLite snapshot."
+	actions={[
+		{ label: "Read the audit guide", to: "/guides/audit-address-registers", primary: true },
+		{ label: "Start free under AGPL", to: "/start" },
+		{ label: "Schedule Call", kind: "schedule" },
+	]}
+/>
+
+## Audit raw CSV exports in one step without dropping dirty rows
+
+Most geocoder import scripts discard records with blank coordinates, missing house numbers, or malformed text during load. That hides the exact defects a GIS release manager needs to count before publishing a register.
+
+`mailwoman register validate --csv` stages your raw CSV into a lossless transient SQLite table where missing or non-numeric coordinates stay SQL `NULL`, `(0, 0)` rows stay `(0, 0)`, out-of-range coordinates keep their numeric values, and blank street or house-number cells stay empty strings. Standard headers from US DOT NAD, OpenAddresses, and Ordnance Survey AddressBase Core are inferred automatically. Custom municipal schemas map through `--column-map <json-path>`.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+The generated HTML5 report embeds all styles inline and makes zero external network requests, so GIS analysts can attach it to a municipal open-data release or open it inside an air-gapped enclave.
+
+## Five ISO 19160-3 quality dimensions checked offline
+
+| Quality dimension       | Defects detected                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Completeness            | Absent postcodes, streets, house numbers, placements, `source_record_id`, localities, and `status`.   |
+| Coordinate validity     | Blank or non-numeric (`NULL` / `NaN`) coordinates, out-of-range WGS84 values, and `(0, 0)` points.    |
+| Duplicates and stacking | Stacked coordinates exceeding the configured threshold (`--stack-limit`) and duplicate address pairs. |
+| Ingestion artifacts     | Placeholder suffixes (`_1`), leaked CSV headers, `ancienne commune` prefixes, and delimiter leaks.    |
+| Ancestry and licensing  | Optional Who's On First point-in-polygon mismatches and refused SPDX license obligation findings.     |
+
+## Fail CI pipelines on errors and publish incremental partner feeds
+
+Add `--strict` to exit with status `1` whenever error-severity issues appear (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon`, or `license-obligation-refused`). Pass `--format json` to publish machine-readable QA metrics into CI summaries or internal dashboards.
+
+When publishing recurring releases to mapping partners, pass `--diff-against <previous-detail.db>` and `--diff-out <feed.geojson>` to emit deterministic `added`, `modified`, and `retired` GeoJSON features—or select `--profile google-content-partners` for `ADD`, `UPDATE`, and `DELETE` partner feeds.
+
+## Built for sovereign public-sector workflows
+
+Every audit runs locally with zero outbound HTTP requests and zero citizen-address egress. Mailwoman is listed in the European Commission's [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) and mirrored on Germany's public-sector forge at [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman).
+
+Use Mailwoman free under AGPL-3.0 or deploy under a flat commercial license with offline Ed25519 keys and CycloneDX 1.5 data SBOMs. For step-by-step commands, column-mapping examples, and diff-feed schemas, see [Audit address registers and export snapshot diffs](/guides/audit-address-registers).
+
+<FeatureCTA
+	heading="Audit your next address register release before publication"
+	lead="Run offline ISO 19160-3 quality reports against raw NAD, OpenAddresses, AddressBase Core, or custom municipal CSVs."
+	links={[
+		{ label: "Audit address registers guide", to: "/guides/audit-address-registers" },
+		{ label: "Security and data sovereignty", to: "/features/security-and-sovereignty" },
+		{ label: "CLI reference", to: "/reference/cli" },
+	]}
+/>
