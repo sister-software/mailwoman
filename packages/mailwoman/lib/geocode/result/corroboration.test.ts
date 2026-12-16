@@ -375,7 +375,7 @@ describe("geocodeAddress end-to-end sourceOrder and corroboration", () => {
 		expect(result.corroboration?.secondary?.source?.source).toBe("ban:fr")
 	})
 
-	it("preserves MAILWOMAN_REFUSE_OBLIGATIONS=share-alike isolation while allowing register_only corroboration", async () => {
+	it("preserves MAILWOMAN_DATA_POLICY=no-share-alike isolation while allowing register_only corroboration", async () => {
 		await using directory = await temporaryDirectory("mw-corrob-refuse-")
 		const root = osmDatabaseRoot(directory.path)
 
@@ -407,7 +407,7 @@ describe("geocodeAddress end-to-end sourceOrder and corroboration", () => {
 			await writeLayerManifest(db, manifest)
 		}
 
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 		try {
 			await expect(openOSMRegionDatabases(directory.path)).rejects.toThrow(/ODbL-1\.0|share-alike/i)

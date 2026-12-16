@@ -13,6 +13,7 @@
 import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 import { AddressKeyPointLookup, type AddressPrefixHit } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
 import { parseAddressLayerManifest, selectAddressLayerRegion } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
@@ -63,18 +64,13 @@ export interface NodeAutocompleteEngineOptions {
 	landmarksDB?: PathBuilderLike
 	sourceOrder?: SourceOrder
 	/**
-	 * When true, skips OpenStreetMap street/address layers (in addition to `$MAILWOMAN_REFUSE_OBLIGATIONS`).
+	 * When true, skips OpenStreetMap street/address layers (in addition to `$MAILWOMAN_DATA_POLICY`).
 	 */
 	refuseODbL?: boolean
 }
 
 function envRefusesShareAlike(): boolean {
-	const raw = $public.MAILWOMAN_REFUSE_OBLIGATIONS?.toLowerCase() ?? ""
-
-	return raw
-		.split(",")
-		.map((part) => part.trim())
-		.includes("share-alike")
+	return parseDataPolicy($public.MAILWOMAN_DATA_POLICY).includes(ObligationRefusal.ShareAlike)
 }
 
 function wrapDatabaseClient(db: DatabaseClient<Record<string, unknown>>): CandidateAutocompleteRunner {

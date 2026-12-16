@@ -81,10 +81,10 @@ export interface GazetteerWorkerEnv {
 	 */
 	MAILWOMAN_SOURCE_ORDER?: string
 	/**
-	 * Optional comma-separated license obligation refusals (for example `share-alike`),
+	 * Optional data-license policy (`standard`, `strict`, or comma-separated `no-*` rules)
 	 * preventing OpenStreetMap ODbL layers from being consulted.
 	 */
-	MAILWOMAN_REFUSE_OBLIGATIONS?: string
+	MAILWOMAN_DATA_POLICY?: string
 }
 
 /**

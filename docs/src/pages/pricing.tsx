@@ -125,9 +125,9 @@ const PRICING_FAQ: readonly { question: string; answer: ReactNode }[] = [
 		question: "Can we run without OpenStreetMap ODbL share-alike obligations?",
 		answer: (
 			<>
-				Yes. Set <code>MAILWOMAN_REFUSE_OBLIGATIONS=&quot;share-alike&quot;</code> to block ODbL and CC-BY-SA bundles
-				automatically and operate strictly on the 26 permissive national address registers plus any private address
-				files you bring.
+				Yes. Set <code>MAILWOMAN_DATA_POLICY=&quot;no-share-alike&quot;</code> (or <code>strict</code>) to block ODbL
+				and CC-BY-SA bundles automatically and operate strictly on the 26 permissive national address registers plus any
+				private address files you bring.
 			</>
 		),
 	},

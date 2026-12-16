@@ -13,7 +13,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
-import { OBLIGATION_REFUSALS, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { DATA_POLICY_RULES, OBLIGATION_REFUSALS, parseDataPolicy } from "@mailwoman/license/refusals"
 import { ADDRESS_DUPLICATE_STACK_LIMIT } from "@mailwoman/resolver-wof-sqlite/address/duplicate"
 
 import {
@@ -120,11 +120,10 @@ export const spec = {
 			choices: REGISTER_DIFF_PROFILES,
 			description: "Diff-feed feature property schema (standard or google-content-partners).",
 		},
-		refuse: {
+		policy: {
 			type: "string",
 			multiple: true,
-			choices: OBLIGATION_REFUSALS,
-			description: `License obligation class to flag in provenance findings (${OBLIGATION_REFUSALS.join(", ")}). Repeatable. Default: $MAILWOMAN_REFUSE_OBLIGATIONS or all classes.`,
+			description: `Data-license policy to check in provenance findings (standard, strict, or ${DATA_POLICY_RULES.join(" / ")}). Repeatable. Default: $MAILWOMAN_DATA_POLICY or strict.`,
 		},
 		"stack-limit": {
 			type: "number",
@@ -201,12 +200,12 @@ async function runValidateAction(parsed: ParsedCommand): Promise<number> {
 		throw new CLIUsageError("--diff-out is required when emitting an HTML audit report to stdout with --diff-against.")
 	}
 
-	const explicitRefusals = stringListValue(parsed.values, "refuse")
+	const explicitPolicy = stringListValue(parsed.values, "policy")
 
-	const refuseObligations = explicitRefusals.length
-		? parseObligationRefusals(explicitRefusals)
-		: $public.MAILWOMAN_REFUSE_OBLIGATIONS
-			? parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS])
+	const refuseObligations = explicitPolicy.length
+		? parseDataPolicy(explicitPolicy)
+		: $public.MAILWOMAN_DATA_POLICY
+			? parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 			: OBLIGATION_REFUSALS
 
 	let audit: AddressRegisterAuditReport

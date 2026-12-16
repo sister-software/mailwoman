@@ -326,10 +326,10 @@ describe("resolveGeocodeCommandOptions", () => {
 			await using directory = await temporaryDirectory("mw-geocode-source-order-refuse-")
 
 			await writeLocalJSONFile({ geocode: { sourceOrder: "osm-first" } }, directory.path("mailwoman.config.json"))
-			vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+			vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 			await expect(resolveGeocodeCommandOptions(parseCommand(spec, []), directory.path)).rejects.toThrow(
-				/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/
+				/MAILWOMAN_DATA_POLICY refuses share-alike/
 			)
 		})
 

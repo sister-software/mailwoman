@@ -14,7 +14,7 @@ import { docsSiteURL, readInstallationID, verifyConfiguredLicenseKey } from "@ma
 import { confirmLicenseKeyPublished, type LicenseKeyPublication } from "@mailwoman/core/license/publication"
 import { checkLicenseStatus, type LicenseStatusAnswer } from "@mailwoman/core/license/status"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
-import { OBLIGATION_REFUSALS, type ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { DATA_POLICY_RULES, type ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 import { resolveWeights, weightsPackageName } from "@mailwoman/neural/weights"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
@@ -149,8 +149,8 @@ export interface DoctorDeps {
 	 */
 	checkLicenseStatus(lid: string): Promise<LicenseStatusAnswer>
 	/**
-	 * The obligation classes the installation refuses, left raw so a class
-	 * `MAILWOMAN_REFUSE_OBLIGATIONS` misspells is reported by the check rather than thrown here.
+	 * The data-policy tokens configured for the installation, left raw so a misspelled
+	 * `MAILWOMAN_DATA_POLICY` token is reported by the check rather than thrown here.
 	 */
 	refusedObligations(): string[]
 	/**
@@ -249,7 +249,7 @@ export async function defaultDoctorDeps(): Promise<DoctorDeps> {
 		installationID: () => readInstallationID(),
 		confirmLicenseKeyPublished: (kid) => confirmLicenseKeyPublished(kid),
 		checkLicenseStatus: (lid) => checkLicenseStatus(lid),
-		refusedObligations: () => ($public.MAILWOMAN_REFUSE_OBLIGATIONS ?? "").split(",").filter((value) => value.trim()),
+		refusedObligations: () => ($public.MAILWOMAN_DATA_POLICY ?? "").split(",").filter((value) => value.trim()),
 		loadONNX: async () => {
 			await import("onnxruntime-node")
 		},
@@ -547,7 +547,7 @@ async function gatherObligationPosture(
 	let refuse: ObligationRefusal[]
 
 	try {
-		refuse = parseObligationRefusals(raw)
+		refuse = parseDataPolicy(raw)
 	} catch (error) {
 		return {
 			id: "obligation-posture",
@@ -556,10 +556,12 @@ async function gatherObligationPosture(
 			consequence: null,
 			license: null,
 			status: CheckStatus.Degraded,
-			detail: `MAILWOMAN_REFUSE_OBLIGATIONS could not be read: ${error instanceof Error ? error.message : String(error)}`,
-			fix: `set MAILWOMAN_REFUSE_OBLIGATIONS to a comma-separated list of ${OBLIGATION_REFUSALS.join(", ")}`,
+			detail: `MAILWOMAN_DATA_POLICY could not be read: ${error instanceof Error ? error.message : String(error)}`,
+			fix: `set MAILWOMAN_DATA_POLICY to standard, strict, or a comma-separated list of ${DATA_POLICY_RULES.join(", ")}`,
 		}
 	}
+
+	if (!refuse.length) return null
 
 	const recorded: Array<{ subject: string; expression: string }> = []
 	const unreadable: string[] = []
@@ -619,7 +621,7 @@ export async function describeEnvironment(overrides?: Partial<DoctorDeps>): Prom
 		{ key: "candidate.db (convention)", value: await deps.conventionCandidatePath(), source: "derived" },
 		{ key: "MAILWOMAN_WOF_DB", value: $public.MAILWOMAN_WOF_DB ?? null, source: "env" },
 		{ key: "POI layer", value: await deps.poiPath(), source: "derived" },
-		{ key: "MAILWOMAN_REFUSE_OBLIGATIONS", value: $public.MAILWOMAN_REFUSE_OBLIGATIONS ?? null, source: "env" },
+		{ key: "MAILWOMAN_DATA_POLICY", value: $public.MAILWOMAN_DATA_POLICY ?? null, source: "env" },
 	]
 
 	for (const [index, database] of (await deps.wofExtractPaths()).entries()) {

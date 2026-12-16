@@ -466,7 +466,7 @@ describe("runDoctor (injected boundaries)", () => {
 							license: "CDLA-Permissive-2.0",
 							attribution: "Overture Maps Foundation",
 						},
-			refusedObligations: () => ["share-alike"],
+			refusedObligations: () => ["no-share-alike"],
 		})
 
 		const license = byID(report.checks, "license-address-points-nz-nz")
@@ -557,7 +557,7 @@ describe("obligation posture (a standing refusal)", () => {
 	it("reads the gazetteer in use and names the identifier that breaks the refusal", async () => {
 		const report = await runDoctor({
 			...healthyDeps(),
-			refusedObligations: () => ["share-alike"],
+			refusedObligations: () => ["no-share-alike"],
 			readLayerIdentity: async (path) =>
 				path.includes("candidate")
 					? {
@@ -589,6 +589,6 @@ describe("obligation posture (a standing refusal)", () => {
 		const posture = byID(report.checks, "obligation-posture")
 
 		expect(posture.status).toBe(CheckStatus.Degraded)
-		expect(posture.detail).toContain('unknown obligation class "copyleft"')
+		expect(posture.detail).toContain('unknown data policy "copyleft"')
 	})
 })

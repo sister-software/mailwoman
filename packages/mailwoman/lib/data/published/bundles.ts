@@ -119,7 +119,7 @@ export interface BundleRights {
 	 * A `LicenseRef-` identifies a grant without a resolved identifier.
 	 * It reads as unresolved.
 	 *
-	 * `mailwoman data pull --refuse` bases its decision on this field.
+	 * `mailwoman data pull --policy` bases its decision on this field.
 	 * Once the artifact is on disk, the command prints the artifact's own expression
 	 * beside it so readers can see a disagreement.
 	 */

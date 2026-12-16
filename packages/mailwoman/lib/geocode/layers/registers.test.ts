@@ -169,6 +169,6 @@ describe("NationalRegisterDatabaseProvider", () => {
 			NationalRegisterDatabaseProvider.create(unmanifestedRoot, {
 				admit: (manifest, path) => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.ShareAlike]),
 			})
-		).rejects.toThrow(/MAILWOMAN_REFUSE_OBLIGATIONS is set/u)
+		).rejects.toThrow(/MAILWOMAN_DATA_POLICY is set/u)
 	})
 })

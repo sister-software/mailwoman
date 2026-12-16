@@ -13,6 +13,6 @@ node scripts/smoke.mjs
 
 ## License policy
 
-Set `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike` in `.env` if your deployment must refuse ODbL / share-alike layers at boot.
+Set `MAILWOMAN_DATA_POLICY=no-share-alike` in `.env` if your deployment must refuse ODbL and CC-BY-SA layers at boot, or `MAILWOMAN_DATA_POLICY=strict` to block every restricted or unresolved layer.
 
 Mailwoman server container `ghcr.io/sister-software/mailwoman:{{MAILWOMAN_VERSION}}` is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

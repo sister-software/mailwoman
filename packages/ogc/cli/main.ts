@@ -15,7 +15,7 @@ import { serveNode } from "@mailwoman/api-kit"
 import { worldCountries } from "@mailwoman/codex/country/sets"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { parseObligationRefusals } from "@mailwoman/license/refusals"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import {
 	PostcodePlaceBrowser,
 	wofDatabaseHoldsPostcodes,
@@ -141,7 +141,7 @@ async function regionLayerTerms(
 /**
  * Open the admin gazetteer as the `places` collection's item source, when the operator asked for items.
  *
- * The items routes serve the gazetteer in pages, so the operator's `MAILWOMAN_REFUSE_OBLIGATIONS`
+ * The items routes serve the gazetteer in pages, so the operator's `MAILWOMAN_DATA_POLICY`
  * applies to them as it applies to an OpenStreetMap layer: a refused class in the database's
  * recorded license leaves `places` without items, and the banner states the refusal.
  * A database without the `place_bbox` R*Tree can't answer a box page, so it serves no items either.
@@ -164,7 +164,7 @@ async function openPlaceItems(
 
 	const adminDBPath = admin.path
 	const license = admin.license
-	const refusal = itemsRefusal(license, parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""]))
+	const refusal = itemsRefusal(license, parseDataPolicy($public.MAILWOMAN_DATA_POLICY))
 
 	if (refusal) {
 		return { source: null, bannerLines: [`  places items: none, because ${refusal} in ${adminDBPath}`] }
@@ -249,7 +249,7 @@ function openPostcodeItems(
 	}
 
 	const license = candidate?.license ?? null
-	const refusal = itemsRefusal(license, parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""]))
+	const refusal = itemsRefusal(license, parseDataPolicy($public.MAILWOMAN_DATA_POLICY))
 
 	if (refusal) {
 		browser[Symbol.dispose]()

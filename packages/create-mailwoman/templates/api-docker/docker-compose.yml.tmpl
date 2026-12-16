@@ -7,7 +7,7 @@ services:
       - "${MAILWOMAN_PORT:-8080}:8080"
     environment:
       MAILWOMAN_DATA_ROOT: /data
-      MAILWOMAN_REFUSE_OBLIGATIONS: "${MAILWOMAN_REFUSE_OBLIGATIONS:-}"
+      MAILWOMAN_DATA_POLICY: "${MAILWOMAN_DATA_POLICY:-}"
     volumes:
       - "${MAILWOMAN_DATA_DIR:-./data}:/data:ro"
     command: ["serve", "--host", "0.0.0.0", "--port", "8080"]

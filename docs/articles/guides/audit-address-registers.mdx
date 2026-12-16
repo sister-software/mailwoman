@@ -32,7 +32,7 @@ npx mailwoman register validate \
 	--strict
 ```
 
-Standard headers from US DOT NAD, OpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`), and OS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) are inferred automatically. Pass `--column-map <json-path>` for custom municipal column names, and pass `--license <spdx>` to audit license obligations against `--refuse` rules.
+Standard headers from US DOT NAD, OpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`), and OS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) are inferred automatically. Pass `--column-map <json-path>` for custom municipal column names, and pass `--license <spdx>` to audit license obligations against `--policy` rules.
 
 ## 2. Run an offline ISO 19160-3 quality report on `detail.db`
 

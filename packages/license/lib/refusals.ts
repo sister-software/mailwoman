@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * @file A customer's refusal of an obligation class, decided against a recorded license expression.
+ * @file A customer's data policy, decided against a recorded license expression.
  *
- *   `mailwoman data pull --refuse share-alike` and the `MAILWOMAN_REFUSE_OBLIGATIONS` variable name the
- *   classes of obligation an installation declines to take on. The decision reads a bundle's recorded
- *   expression, or an artifact's manifest once the artifact is on disk, through `summarizeLicense`.
+ *   `MAILWOMAN_DATA_POLICY` and `--policy` name presets (`standard`, `strict`) or
+ *   comma-separated exclusion rules (`no-share-alike`, `no-data-residency`, and so on).
+ *   The decision reads a bundle's recorded expression, or an artifact's manifest once
+ *   the artifact is on disk, through `summarizeLicense`.
  *   It reports the identifier with the refused class so a reader can look it up.
  */
 
 import { LicenseObligation, licenseIdentifiers, summarizeLicense } from "#obligations"
 
 /**
- * The classes of obligation a customer can refuse.
+ * The classes of obligation a data policy can refuse.
  */
 export const ObligationRefusal = {
 	/**
@@ -50,37 +51,68 @@ export const ObligationRefusal = {
 export type ObligationRefusal = (typeof ObligationRefusal)[keyof typeof ObligationRefusal]
 
 /**
- * Every refusal class, in the order help text lists them.
+ * Every refusal class, in canonical order.
  */
 export const OBLIGATION_REFUSALS: readonly ObligationRefusal[] = Object.values(ObligationRefusal)
 
-function isObligationRefusal(value: string): value is ObligationRefusal {
-	return (OBLIGATION_REFUSALS as readonly string[]).includes(value)
+/**
+ * Formats one refusal class as its `MAILWOMAN_DATA_POLICY` rule token (for example `no-share-alike`).
+ */
+export function dataPolicyRuleOf(refusal: ObligationRefusal): string {
+	return `no-${refusal}`
 }
 
 /**
- * Parse refusal classes from repeated flags or a comma-separated variable, refusing an unknown class.
- *
- * @throws When a value identifies no known class.
+ * Every composable `no-*` rule accepted by `MAILWOMAN_DATA_POLICY` and `--policy`, in help order.
  */
-export function parseObligationRefusals(values: readonly string[]): ObligationRefusal[] {
+export const DATA_POLICY_RULES: readonly string[] = OBLIGATION_REFUSALS.map(dataPolicyRuleOf)
+
+const RULE_TO_REFUSAL: ReadonlyMap<string, ObligationRefusal> = new Map(
+	OBLIGATION_REFUSALS.map((refusal) => [dataPolicyRuleOf(refusal), refusal])
+)
+
+/**
+ * Parses `MAILWOMAN_DATA_POLICY` or repeated `--policy` flags into the refused obligation classes.
+ *
+ * Accepts `standard`, `strict`, or comma-separated `no-*` rules such as `no-share-alike,no-data-residency`.
+ *
+ * @throws When a token matches neither a preset nor a known `no-*` rule.
+ */
+export function parseDataPolicy(values: string | readonly string[] | null | undefined): ObligationRefusal[] {
+	if (values == null) return []
+
+	const rawList = typeof values === "string" ? [values] : values
 	const parsed: ObligationRefusal[] = []
 
-	for (const value of values) {
+	const add = (refusal: ObligationRefusal) => {
+		if (!parsed.includes(refusal)) {
+			parsed.push(refusal)
+		}
+	}
+
+	for (const value of rawList) {
 		for (const part of value.split(",")) {
 			const trimmed = part.trim()
 
-			if (!trimmed) continue
+			if (!trimmed || trimmed === "standard") continue
 
-			if (!isObligationRefusal(trimmed)) {
+			if (trimmed === "strict") {
+				for (const refusal of OBLIGATION_REFUSALS) {
+					add(refusal)
+				}
+
+				continue
+			}
+
+			const refusal = RULE_TO_REFUSAL.get(trimmed)
+
+			if (!refusal) {
 				throw new Error(
-					`unknown obligation class ${JSON.stringify(trimmed)}; the classes are ${OBLIGATION_REFUSALS.join(", ")}`
+					`unknown data policy ${JSON.stringify(trimmed)}; use standard, strict, or comma-separated rules (${DATA_POLICY_RULES.join(", ")})`
 				)
 			}
 
-			if (!parsed.includes(trimmed)) {
-				parsed.push(trimmed)
-			}
+			add(refusal)
 		}
 	}
 

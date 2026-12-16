@@ -65,23 +65,20 @@ const RuntimeEnvSchema = z.object({
 		title: "Python executable",
 		description: "Python executable override used by the export-verification developer tools.",
 	}),
-	// The customer's standing refusal of an obligation class.
-	// `mailwoman data pull --refuse` reads it as its default.
+	// The customer's standing data-license policy (`standard`, `strict`, or comma-separated `no-*` rules).
+	// `mailwoman data pull --policy` reads it as its default.
 	// `mailwoman doctor` reports whether the layers on disk satisfy it.
-	MAILWOMAN_REFUSE_OBLIGATIONS: z
+	MAILWOMAN_DATA_POLICY: z
 		.string()
 		.optional()
 		.meta({
-			title: "Refused obligation classes",
+			title: "Data license policy",
 			description:
-				"Comma-separated classes of license obligation this installation declines: `share-alike`, `data-residency`, " +
-				"`confidentiality`, `deletion-on-termination`, `third-party-software-restriction`, `unresolved`. " +
-				"`mailwoman data pull` refuses a bundle whose recorded expression carries one. `mailwoman doctor` " +
-				"reports whether the layers on disk satisfy the preference.",
-			examples: [
-				"share-alike",
-				"share-alike,data-residency,confidentiality,deletion-on-termination,third-party-software-restriction,unresolved",
-			],
+				"Standing data-license policy for downloads and runtime layer loading: `standard` (default), `strict`, " +
+				"or comma-separated exclusion rules (`no-share-alike`, `no-data-residency`, `no-confidentiality`, " +
+				"`no-deletion-on-termination`, `no-third-party-software-restriction`, `no-unresolved`). " +
+				"`mailwoman data pull` refuses matching bundles and `mailwoman doctor` reports whether layers on disk satisfy it.",
+			examples: ["standard", "no-share-alike", "no-share-alike,no-data-residency", "strict"],
 		}),
 	MAILWOMAN_SOURCE_ORDER: z
 		.string()

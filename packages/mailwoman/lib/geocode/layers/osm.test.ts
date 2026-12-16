@@ -264,7 +264,7 @@ describe("OSM streets.db, poi-osm.db, and places-osm.db discovery and obligation
 		}
 
 		// Obligation refusal still applies on osm-planet/<date>/ discovery.
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 		await expect(openOSMStreets(fallbackRoot)).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 		await expect(openOSMPOIs(fallbackRoot)).rejects.toThrow(/ODbL-1\.0|share-alike/i)
@@ -392,20 +392,20 @@ describe("OSM streets.db, poi-osm.db, and places-osm.db discovery and obligation
 		expect(places?.find("Catalog Park")).toHaveLength(1)
 	})
 
-	it("refuses db/osm/streets.db and db/osm/poi-osm.db when MAILWOMAN_REFUSE_OBLIGATIONS=share-alike", async () => {
+	it("refuses db/osm/streets.db and db/osm/poi-osm.db when MAILWOMAN_DATA_POLICY=no-share-alike", async () => {
 		await using dir = await temporaryDirectory("osm-layer-refuse-")
 		const dataRoot = dir.path("data")
 
 		await seedOSMStreetsAndPOIs(dataRoot)
 
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 		await expect(openOSMStreets(dataRoot)).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 		await expect(openOSMPOIs(dataRoot)).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 		await expect(loadForkEntityDeps({ dataRoot, forkEntity: true })).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 	})
 
-	it("refuses db/poi/stations.db when MAILWOMAN_REFUSE_OBLIGATIONS=share-alike", async () => {
+	it("refuses db/poi/stations.db when MAILWOMAN_DATA_POLICY=no-share-alike", async () => {
 		await using dir = await temporaryDirectory("osm-stations-refuse-")
 		const dataRoot = dir.path("data")
 
@@ -414,7 +414,7 @@ describe("OSM streets.db, poi-osm.db, and places-osm.db discovery and obligation
 			version: "2026-10-26",
 		})
 
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 		await expect(loadForkEntityDeps({ dataRoot, forkEntity: true })).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 	})

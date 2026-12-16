@@ -19,7 +19,7 @@ import {
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { parseObligationRefusals } from "@mailwoman/license/refusals"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import type { OSMRegionDatabaseProvider } from "@mailwoman/osm/region-database-provider"
 import type { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
@@ -82,14 +82,12 @@ const OSM_STREETS_DATABASE_FILE = "streets.db"
 const OSM_POI_DATABASE_FILE = "poi-osm.db"
 
 /**
- * Verifies that an OpenStreetMap-derived SQLite layer satisfies any active
- * `MAILWOMAN_REFUSE_OBLIGATIONS` policy.
+ * Verifies that an OpenStreetMap-derived SQLite layer satisfies any active `MAILWOMAN_DATA_POLICY`.
  *
- * When `MAILWOMAN_REFUSE_OBLIGATIONS` is set, missing manifests and matching
- * obligation classes throw before the layer opens.
+ * Missing manifests and matching obligation classes throw before the layer opens.
  */
 export async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<void> {
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 
 	if (!refuse.length) return
 
@@ -98,8 +96,8 @@ export async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<voi
 
 	if (read.state === LayerManifestState.Absent) {
 		throw new Error(
-			`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
-				"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+			`MAILWOMAN_DATA_POLICY is set, and ${path} can't be checked against it: ${read.reason}. ` +
+				"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
 		)
 	}
 
@@ -163,7 +161,7 @@ async function resolveOSMDatabasePath(
  *
  * Checks `LayerCatalog`, then `db/osm/places-osm.db`, then `osm-planet/<OSM_RELEASE>/`.
  *
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a class of the layer's recorded license.
  */
 export async function openOSMPlaces(
 	dataRoot: PathBuilderLike,
@@ -191,7 +189,7 @@ export async function openOSMPlaces(
  * Checks the active `LayerCatalog` selection, then `db/osm/streets.db`, then
  * `osm-planet/<OSM_RELEASE>/streets.db` (or the latest dated planet directory).
  *
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a class of the layer's recorded license.
  */
 export async function openOSMStreets(
 	dataRoot: PathBuilderLike,
@@ -219,7 +217,7 @@ export async function openOSMStreets(
  * Checks the active `LayerCatalog` selection, then `db/osm/poi-osm.db`, then
  * `osm-planet/<OSM_RELEASE>/poi-osm.db` (or the latest dated planet directory).
  *
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a class of the layer's recorded license.
  */
 export async function openOSMPOIs(dataRoot: PathBuilderLike, catalog?: LayerCatalog): Promise<POILookup | null> {
 	const path = await resolveOSMDatabasePath(dataRoot, {
@@ -249,7 +247,7 @@ export async function openOSMPOIs(dataRoot: PathBuilderLike, catalog?: LayerCata
  * one serves no OpenStreetMap data.
  * A row from a built layer copies its `openstreetmap:<cc>` source into the result's `coordinate_source`.
  *
- * When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of an extract's recorded license,
+ * When `MAILWOMAN_DATA_POLICY` refuses a class of an extract's recorded license,
  * the provider throws while it opens, and the error repeats the extract's recorded provenance.
  * The refusal stops the caller rather than leaving the country to read as uncovered.
  *
@@ -296,7 +294,7 @@ export async function openOSMRegionDatabases(
 		}
 	}
 
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 
 	return imported.OSMRegionDatabaseProvider.create(resolvePathBuilder(dataRoot), {
 		selected,

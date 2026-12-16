@@ -236,7 +236,7 @@ describe("os-addressbase code-only recipe", () => {
 			])
 		).toHaveLength(1)
 
-		// Verify strict license isolation: MAILWOMAN_REFUSE_OBLIGATIONS=share-alike admits the customer layer.
+		// Verify strict license isolation: MAILWOMAN_DATA_POLICY=no-share-alike admits the customer layer.
 		using provider = await CustomerAddressPointDatabaseProvider.create(dataRoot, {
 			admit: (layerManifest, path) =>
 				assertLayerObligationsAccepted(layerManifest, path, [ObligationRefusal.ShareAlike]),

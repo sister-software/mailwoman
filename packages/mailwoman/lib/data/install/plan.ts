@@ -20,7 +20,12 @@ import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { type FilesystemSpace, readFilesystemSpace } from "@mailwoman/core/fs/readers/stat"
 import type { ArtifactID, ArtifactManifest, LayerInstallationID, SelectedSource } from "@mailwoman/core/layers"
 import { selectedSources } from "@mailwoman/core/layers"
-import { type ObligationFinding, obligationFindings, type ObligationRefusal } from "@mailwoman/license/refusals"
+import {
+	dataPolicyRuleOf,
+	type ObligationFinding,
+	obligationFindings,
+	type ObligationRefusal,
+} from "@mailwoman/license/refusals"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import { catalogPaths, LayerCatalog, readInstallations, readInstalledManifest } from "#data/catalog"
@@ -164,7 +169,7 @@ export function planProblems(plan: InstallationPlan): PlanProblem[] {
 			problems.push({
 				bundle: bundle.name,
 				kind: ProblemKind.RefusedObligation,
-				detail: `--refuse ${finding.refusal}: ${finding.reason} (${subject})`,
+				detail: `--policy ${dataPolicyRuleOf(finding.refusal)}: ${finding.reason} (${subject})`,
 			})
 		}
 
