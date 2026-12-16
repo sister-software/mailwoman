@@ -31,12 +31,12 @@ export default function searchIndexPlugin(context: LoadContext): Plugin {
 			const nativeRequire = createRequire(resolvePath(context.siteDir, "package.json").toString())
 
 			const { extractRecords, isIndexedRoute } = nativeRequire(
-				"./plugins/search-index/extract.ts"
-			) as typeof import("./extract.ts")
+				"./plugins/search-index/extract.mts"
+			) as typeof import("./extract.mts")
 
 			const { writeSearchIndex } = nativeRequire(
-				"./plugins/search-index/write-index.ts"
-			) as typeof import("./write-index.ts")
+				"./plugins/search-index/write-index.mts"
+			) as typeof import("./write-index.mts")
 
 			const records: SearchRecord[] = []
 			let pages = 0

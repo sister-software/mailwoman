@@ -33,7 +33,7 @@ import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "@mailwoman/postcode/country-for
 import { load as parseYAML } from "js-yaml"
 import { basename, resolvePath } from "path-ts"
 
-import { POSTAL_NOTES, sampleForCountryGuide } from "./postal-guide-samples.ts"
+import { POSTAL_NOTES, sampleForCountryGuide } from "./postal-guide-samples.mts"
 import type {
 	CountryCitationSummary,
 	CountryEditorialSection,

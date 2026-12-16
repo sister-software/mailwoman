@@ -12,6 +12,7 @@
  *   while still looking correct for `mw --version`.
  */
 
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { runFile, runFileSync } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
@@ -50,8 +51,10 @@ describe("the CLI launcher", () => {
 	})
 
 	it("prints the license notice on stderr and keeps stdout to the bare version", async () => {
+		await using scratch = await temporaryDirectory("launcher-license-")
+
 		const { stdout, stderr } = await runFile("node", [CLI, "--version"], {
-			env: childEnv({ MAILWOMAN_LICENSE_KEY: "" }),
+			env: childEnv({ MAILWOMAN_LICENSE_KEY: "", MAILWOMAN_CONFIG_ROOT: scratch.path.toString() }),
 		})
 
 		expect(stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/)

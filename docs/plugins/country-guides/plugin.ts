@@ -30,8 +30,8 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 			const nativeRequire = createRequire(resolvePath(context.siteDir, "package.json").toString())
 
 			const { buildCountryGuides } = nativeRequire(
-				"./plugins/country-guides/build-data.ts"
-			) as typeof import("./build-data.ts")
+				"./plugins/country-guides/build-data.mts"
+			) as typeof import("./build-data.mts")
 
 			return buildCountryGuides(context.siteDir)
 		},
