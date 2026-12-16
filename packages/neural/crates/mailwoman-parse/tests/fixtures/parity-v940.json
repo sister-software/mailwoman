@@ -1,0 +1,2524 @@
+{
+	"model_version": "12.6.0",
+	"model_lineage": "v9.4.0-bytestem-global-v094-s42",
+	"pinned_ts_options": {
+		"spanProposer": "none",
+		"addressSystemConventions": "off",
+		"postcodeRepair": false,
+		"fst": null,
+		"placetypePair": "off"
+	},
+	"cases": [
+		{
+			"id": "us-white-house",
+			"input": "1600 Pennsylvania Ave NW, Washington, DC 20500",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "1600 Pennsylvania Ave NW, Washington, DC 20500",
+			"tokens": [
+				{
+					"text": "1600",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Pennsylvania",
+					"label": "B-street"
+				},
+				{
+					"text": "Ave",
+					"label": "I-street"
+				},
+				{
+					"text": "NW",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Washington",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "DC",
+					"label": "B-region"
+				},
+				{
+					"text": "20500",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "1600"
+				},
+				{
+					"tag": "street",
+					"value": "Pennsylvania Ave NW"
+				},
+				{
+					"tag": "locality",
+					"value": "Washington"
+				},
+				{
+					"tag": "region",
+					"value": "DC"
+				},
+				{
+					"tag": "postcode",
+					"value": "20500"
+				}
+			],
+			"components": {
+				"region": "DC",
+				"locality": "Washington",
+				"postcode": "20500",
+				"street": "Pennsylvania Ave NW",
+				"house_number": "1600"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-all-caps",
+			"input": "1600 PENNSYLVANIA AVE NW, WASHINGTON DC 20500",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "1600 Pennsylvania Ave NW, Washington DC 20500",
+			"tokens": [
+				{
+					"text": "1600",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Pennsylvania",
+					"label": "B-street"
+				},
+				{
+					"text": "Ave",
+					"label": "I-street"
+				},
+				{
+					"text": "NW",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Washington",
+					"label": "B-locality"
+				},
+				{
+					"text": "DC",
+					"label": "B-region"
+				},
+				{
+					"text": "20500",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "1600"
+				},
+				{
+					"tag": "street",
+					"value": "Pennsylvania Ave NW"
+				},
+				{
+					"tag": "locality",
+					"value": "Washington"
+				},
+				{
+					"tag": "region",
+					"value": "DC"
+				},
+				{
+					"tag": "postcode",
+					"value": "20500"
+				}
+			],
+			"components": {
+				"region": "DC",
+				"locality": "Washington",
+				"postcode": "20500",
+				"street": "Pennsylvania Ave NW",
+				"house_number": "1600"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-all-lower",
+			"input": "1600 pennsylvania ave nw, washington dc 20500",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "1600 Pennsylvania Ave NW, Washington DC 20500",
+			"tokens": [
+				{
+					"text": "1600",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Pennsylvania",
+					"label": "B-street"
+				},
+				{
+					"text": "Ave",
+					"label": "I-street"
+				},
+				{
+					"text": "NW",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Washington",
+					"label": "B-locality"
+				},
+				{
+					"text": "DC",
+					"label": "B-region"
+				},
+				{
+					"text": "20500",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "1600"
+				},
+				{
+					"tag": "street",
+					"value": "Pennsylvania Ave NW"
+				},
+				{
+					"tag": "locality",
+					"value": "Washington"
+				},
+				{
+					"tag": "region",
+					"value": "DC"
+				},
+				{
+					"tag": "postcode",
+					"value": "20500"
+				}
+			],
+			"components": {
+				"region": "DC",
+				"locality": "Washington",
+				"postcode": "20500",
+				"street": "Pennsylvania Ave NW",
+				"house_number": "1600"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-unit-apt",
+			"input": "742 Evergreen Terrace Apt 4B, Springfield, IL 62704",
+			"locale": "US",
+			"outcome_hint": null,
+			"normalized_text": "742 Evergreen Terrace Apt 4B, Springfield, IL 62704",
+			"tokens": [
+				{
+					"text": "742",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Evergreen",
+					"label": "B-street"
+				},
+				{
+					"text": "Terrace",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": "Apt",
+					"label": "B-unit"
+				},
+				{
+					"text": "4",
+					"label": "I-unit"
+				},
+				{
+					"text": "B",
+					"label": "I-unit"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Springfield",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "IL",
+					"label": "B-region"
+				},
+				{
+					"text": "62704",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "742"
+				},
+				{
+					"tag": "street",
+					"value": "Evergreen"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Terrace"
+				},
+				{
+					"tag": "unit",
+					"value": "Apt 4B"
+				},
+				{
+					"tag": "locality",
+					"value": "Springfield"
+				},
+				{
+					"tag": "region",
+					"value": "IL"
+				},
+				{
+					"tag": "postcode",
+					"value": "62704"
+				}
+			],
+			"components": {
+				"region": "IL",
+				"locality": "Springfield",
+				"postcode": "62704",
+				"street": "Evergreen",
+				"unit": "Apt 4B",
+				"street_suffix": "Terrace",
+				"house_number": "742"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-po-box",
+			"input": "PO Box 1234, Burlington, VT 05401-1234",
+			"locale": "US",
+			"outcome_hint": null,
+			"normalized_text": "PO Box 1234, Burlington, VT 05401-1234",
+			"tokens": [
+				{
+					"text": "PO",
+					"label": "B-po_box"
+				},
+				{
+					"text": "Box",
+					"label": "I-po_box"
+				},
+				{
+					"text": "1234",
+					"label": "I-po_box"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Burlington",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "VT",
+					"label": "B-region"
+				},
+				{
+					"text": "05401",
+					"label": "B-postcode"
+				},
+				{
+					"text": "-",
+					"label": "I-postcode"
+				},
+				{
+					"text": "1234",
+					"label": "I-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "po_box",
+					"value": "PO Box 1234"
+				},
+				{
+					"tag": "locality",
+					"value": "Burlington"
+				},
+				{
+					"tag": "region",
+					"value": "VT"
+				},
+				{
+					"tag": "postcode",
+					"value": "05401-1234"
+				}
+			],
+			"components": {
+				"region": "VT",
+				"locality": "Burlington",
+				"postcode": "05401-1234",
+				"po_box": "PO Box 1234"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-venue-empire",
+			"input": "Empire State Building, 350 Fifth Ave, New York, NY 10118-0110, USA",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "Empire State Building, 350 Fifth Ave, New York, NY 10118-0110, USA",
+			"tokens": [
+				{
+					"text": "Empire",
+					"label": "B-venue"
+				},
+				{
+					"text": "State",
+					"label": "I-venue"
+				},
+				{
+					"text": "Building",
+					"label": "I-venue"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "350",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Fifth",
+					"label": "B-street"
+				},
+				{
+					"text": "Ave",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "New",
+					"label": "B-locality"
+				},
+				{
+					"text": "York",
+					"label": "I-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "NY",
+					"label": "B-region"
+				},
+				{
+					"text": "10118",
+					"label": "B-postcode"
+				},
+				{
+					"text": "-",
+					"label": "I-postcode"
+				},
+				{
+					"text": "0110",
+					"label": "I-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "USA",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "venue",
+					"value": "Empire State Building"
+				},
+				{
+					"tag": "house_number",
+					"value": "350"
+				},
+				{
+					"tag": "street",
+					"value": "Fifth"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Ave"
+				},
+				{
+					"tag": "locality",
+					"value": "New York"
+				},
+				{
+					"tag": "region",
+					"value": "NY"
+				},
+				{
+					"tag": "postcode",
+					"value": "10118-0110"
+				},
+				{
+					"tag": "country",
+					"value": "USA"
+				}
+			],
+			"components": {
+				"country": "USA",
+				"region": "NY",
+				"locality": "New York",
+				"postcode": "10118-0110",
+				"street": "Fifth",
+				"street_suffix": "Ave",
+				"venue": "Empire State Building",
+				"house_number": "350"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-highway-route",
+			"input": "1200 US Highway 54, El Paso, TX 79904",
+			"locale": "US",
+			"outcome_hint": null,
+			"normalized_text": "1200 US Highway 54, El Paso, TX 79904",
+			"tokens": [
+				{
+					"text": "1200",
+					"label": "B-house_number"
+				},
+				{
+					"text": "US",
+					"label": "B-street"
+				},
+				{
+					"text": "Highway",
+					"label": "I-street"
+				},
+				{
+					"text": "54",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "El",
+					"label": "B-locality"
+				},
+				{
+					"text": "Paso",
+					"label": "I-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "TX",
+					"label": "B-region"
+				},
+				{
+					"text": "79904",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "1200"
+				},
+				{
+					"tag": "street",
+					"value": "US Highway 54"
+				},
+				{
+					"tag": "locality",
+					"value": "El Paso"
+				},
+				{
+					"tag": "region",
+					"value": "TX"
+				},
+				{
+					"tag": "postcode",
+					"value": "79904"
+				}
+			],
+			"components": {
+				"region": "TX",
+				"locality": "El Paso",
+				"postcode": "79904",
+				"street": "US Highway 54",
+				"house_number": "1200"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "us-suite-shouting",
+			"input": "ONE MICROSOFT WAY, SUITE 200, REDMOND, WA 98052",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "One Microsoft Way, Suite 200, Redmond, WA 98052",
+			"tokens": [
+				{
+					"text": "One",
+					"label": "B-venue"
+				},
+				{
+					"text": "Microsoft",
+					"label": "I-venue"
+				},
+				{
+					"text": "Way",
+					"label": "I-venue"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Suite",
+					"label": "B-unit"
+				},
+				{
+					"text": "200",
+					"label": "I-unit"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Redmond",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "WA",
+					"label": "B-region"
+				},
+				{
+					"text": "98052",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "venue",
+					"value": "One Microsoft Way"
+				},
+				{
+					"tag": "unit",
+					"value": "Suite 200"
+				},
+				{
+					"tag": "locality",
+					"value": "Redmond"
+				},
+				{
+					"tag": "region",
+					"value": "WA"
+				},
+				{
+					"tag": "postcode",
+					"value": "98052"
+				}
+			],
+			"components": {
+				"region": "WA",
+				"locality": "Redmond",
+				"postcode": "98052",
+				"unit": "Suite 200",
+				"venue": "One Microsoft Way"
+			},
+			"locale_country": "US"
+		},
+		{
+			"id": "gb-downing",
+			"input": "10 Downing Street, London SW1A 2AA, United Kingdom",
+			"locale": "GB",
+			"outcome_hint": null,
+			"normalized_text": "10 Downing Street, London SW1A 2AA, United Kingdom",
+			"tokens": [
+				{
+					"text": "10",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Downing",
+					"label": "B-street"
+				},
+				{
+					"text": "Street",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "London",
+					"label": "B-locality"
+				},
+				{
+					"text": "SW",
+					"label": "B-postcode"
+				},
+				{
+					"text": "1",
+					"label": "I-postcode"
+				},
+				{
+					"text": "A",
+					"label": "I-postcode"
+				},
+				{
+					"text": "2",
+					"label": "I-postcode"
+				},
+				{
+					"text": "AA",
+					"label": "I-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "United",
+					"label": "B-country"
+				},
+				{
+					"text": "Kingdom",
+					"label": "I-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "10"
+				},
+				{
+					"tag": "street",
+					"value": "Downing"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Street"
+				},
+				{
+					"tag": "locality",
+					"value": "London"
+				},
+				{
+					"tag": "postcode",
+					"value": "SW1A 2AA"
+				},
+				{
+					"tag": "country",
+					"value": "United Kingdom"
+				}
+			],
+			"components": {
+				"country": "United Kingdom",
+				"locality": "London",
+				"postcode": "SW1A 2AA",
+				"street": "Downing",
+				"street_suffix": "Street",
+				"house_number": "10"
+			},
+			"locale_country": "GB"
+		},
+		{
+			"id": "gb-baker-flat",
+			"input": "Flat 3, 221B Baker Street, London NW1 6XE",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "Flat 3, 221B Baker Street, London NW1 6XE",
+			"tokens": [
+				{
+					"text": "Flat",
+					"label": "B-unit"
+				},
+				{
+					"text": "3",
+					"label": "I-unit"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "221",
+					"label": "B-house_number"
+				},
+				{
+					"text": "B",
+					"label": "I-house_number"
+				},
+				{
+					"text": "Baker",
+					"label": "B-street"
+				},
+				{
+					"text": "Street",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "London",
+					"label": "B-locality"
+				},
+				{
+					"text": "NW",
+					"label": "B-postcode"
+				},
+				{
+					"text": "1",
+					"label": "I-postcode"
+				},
+				{
+					"text": "6",
+					"label": "I-postcode"
+				},
+				{
+					"text": "XE",
+					"label": "I-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "unit",
+					"value": "Flat 3"
+				},
+				{
+					"tag": "house_number",
+					"value": "221B"
+				},
+				{
+					"tag": "street",
+					"value": "Baker"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Street"
+				},
+				{
+					"tag": "locality",
+					"value": "London"
+				},
+				{
+					"tag": "postcode",
+					"value": "NW1 6XE"
+				}
+			],
+			"components": {
+				"locality": "London",
+				"postcode": "NW1 6XE",
+				"street": "Baker",
+				"unit": "Flat 3",
+				"street_suffix": "Street",
+				"house_number": "221B"
+			},
+			"locale_country": "GB"
+		},
+		{
+			"id": "de-berlin",
+			"input": "Friedrichstraße 43-45, 10117 Berlin, Germany",
+			"locale": "DE",
+			"outcome_hint": null,
+			"normalized_text": "Friedrichstraße 43-45, 10117 Berlin, Germany",
+			"tokens": [
+				{
+					"text": "Friedrichstraße",
+					"label": "B-street"
+				},
+				{
+					"text": "43",
+					"label": "B-house_number"
+				},
+				{
+					"text": "-",
+					"label": "I-house_number"
+				},
+				{
+					"text": "45",
+					"label": "I-house_number"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "10117",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Berlin",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Germany",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "Friedrichstraße"
+				},
+				{
+					"tag": "house_number",
+					"value": "43-45"
+				},
+				{
+					"tag": "postcode",
+					"value": "10117"
+				},
+				{
+					"tag": "locality",
+					"value": "Berlin"
+				},
+				{
+					"tag": "country",
+					"value": "Germany"
+				}
+			],
+			"components": {
+				"country": "Germany",
+				"locality": "Berlin",
+				"postcode": "10117",
+				"street": "Friedrichstraße",
+				"house_number": "43-45"
+			},
+			"locale_country": "DE"
+		},
+		{
+			"id": "de-luebben-parens",
+			"input": "Hauptstraße 12, 15907 Lübben (Spreewald)",
+			"locale": "DE",
+			"outcome_hint": null,
+			"normalized_text": "Hauptstraße 12, 15907 Lübben (Spreewald)",
+			"tokens": [
+				{
+					"text": "Hauptstraße",
+					"label": "B-street"
+				},
+				{
+					"text": "12",
+					"label": "B-house_number"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "15907",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Lübben",
+					"label": "B-locality"
+				},
+				{
+					"text": "(",
+					"label": "I-locality"
+				},
+				{
+					"text": "Spreewald",
+					"label": "I-locality"
+				},
+				{
+					"text": ")",
+					"label": "I-locality"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "Hauptstraße"
+				},
+				{
+					"tag": "house_number",
+					"value": "12"
+				},
+				{
+					"tag": "postcode",
+					"value": "15907"
+				},
+				{
+					"tag": "locality",
+					"value": "Lübben (Spreewald)"
+				}
+			],
+			"components": {
+				"locality": "Lübben (Spreewald)",
+				"postcode": "15907",
+				"street": "Hauptstraße",
+				"house_number": "12"
+			},
+			"locale_country": "DE"
+		},
+		{
+			"id": "fr-paris",
+			"input": "24 Rue du Faubourg Saint-Honoré, 75008 Paris, France",
+			"locale": "FR",
+			"outcome_hint": null,
+			"normalized_text": "24 Rue du Faubourg Saint-Honoré, 75008 Paris, France",
+			"tokens": [
+				{
+					"text": "24",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Rue",
+					"label": "B-street"
+				},
+				{
+					"text": "du",
+					"label": "I-street"
+				},
+				{
+					"text": "Faubourg",
+					"label": "I-street"
+				},
+				{
+					"text": "Saint",
+					"label": "I-street"
+				},
+				{
+					"text": "-",
+					"label": "I-street"
+				},
+				{
+					"text": "Honoré",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "75008",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Paris",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "France",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "24"
+				},
+				{
+					"tag": "street",
+					"value": "Rue du Faubourg Saint-Honoré"
+				},
+				{
+					"tag": "postcode",
+					"value": "75008"
+				},
+				{
+					"tag": "locality",
+					"value": "Paris"
+				},
+				{
+					"tag": "country",
+					"value": "France"
+				}
+			],
+			"components": {
+				"country": "France",
+				"locality": "Paris",
+				"postcode": "75008",
+				"house_number": "24",
+				"street": "Rue du Faubourg Saint-Honoré"
+			},
+			"locale_country": "FR"
+		},
+		{
+			"id": "fr-all-caps-accent",
+			"input": "10 RUE DE L'ÉGLISE, 69002 LYON",
+			"locale": "FR",
+			"outcome_hint": null,
+			"normalized_text": "10 Rue DE L'Église, 69002 Lyon",
+			"tokens": [
+				{
+					"text": "10",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Rue",
+					"label": "B-street_prefix"
+				},
+				{
+					"text": "DE",
+					"label": "B-street"
+				},
+				{
+					"text": "L",
+					"label": "I-street"
+				},
+				{
+					"text": "'",
+					"label": "I-street"
+				},
+				{
+					"text": "Église",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "69002",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Lyon",
+					"label": "B-locality"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "10"
+				},
+				{
+					"tag": "street_prefix",
+					"value": "Rue"
+				},
+				{
+					"tag": "street",
+					"value": "DE L'Église"
+				},
+				{
+					"tag": "postcode",
+					"value": "69002"
+				},
+				{
+					"tag": "locality",
+					"value": "Lyon"
+				}
+			],
+			"components": {
+				"locality": "Lyon",
+				"postcode": "69002",
+				"street": "DE L'Église",
+				"street_prefix": "Rue",
+				"house_number": "10"
+			},
+			"locale_country": "FR"
+		},
+		{
+			"id": "fr-cedex",
+			"input": "BP 45, 75725 Paris Cedex 15, France",
+			"locale": "FR",
+			"outcome_hint": null,
+			"normalized_text": "BP 45, 75725 Paris Cedex 15, France",
+			"tokens": [
+				{
+					"text": "BP",
+					"label": "B-po_box"
+				},
+				{
+					"text": "45",
+					"label": "I-po_box"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "75725",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Paris",
+					"label": "B-locality"
+				},
+				{
+					"text": "Cedex",
+					"label": "B-cedex"
+				},
+				{
+					"text": "15",
+					"label": "I-cedex"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "France",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "po_box",
+					"value": "BP 45"
+				},
+				{
+					"tag": "postcode",
+					"value": "75725"
+				},
+				{
+					"tag": "locality",
+					"value": "Paris"
+				},
+				{
+					"tag": "cedex",
+					"value": "Cedex 15"
+				},
+				{
+					"tag": "country",
+					"value": "France"
+				}
+			],
+			"components": {
+				"country": "France",
+				"locality": "Paris",
+				"postcode": "75725",
+				"po_box": "BP 45",
+				"cedex": "Cedex 15"
+			},
+			"locale_country": "FR"
+		},
+		{
+			"id": "es-madrid",
+			"input": "Calle de Alcalá 42, 3º Izq, 28014 Madrid, España",
+			"locale": "ES",
+			"outcome_hint": null,
+			"normalized_text": "Calle de Alcalá 42, 3º Izq, 28014 Madrid, España",
+			"tokens": [
+				{
+					"text": "Calle",
+					"label": "B-street"
+				},
+				{
+					"text": "de",
+					"label": "I-street"
+				},
+				{
+					"text": "Alcalá",
+					"label": "I-street"
+				},
+				{
+					"text": "42",
+					"label": "B-house_number"
+				},
+				{
+					"text": ",",
+					"label": "I-house_number"
+				},
+				{
+					"text": "3",
+					"label": "I-house_number"
+				},
+				{
+					"text": "º",
+					"label": "I-house_number"
+				},
+				{
+					"text": "Izq",
+					"label": "I-house_number"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "28014",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Madrid",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "España",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "Calle de Alcalá"
+				},
+				{
+					"tag": "house_number",
+					"value": "42, 3º Izq"
+				},
+				{
+					"tag": "postcode",
+					"value": "28014"
+				},
+				{
+					"tag": "locality",
+					"value": "Madrid"
+				},
+				{
+					"tag": "country",
+					"value": "España"
+				}
+			],
+			"components": {
+				"country": "España",
+				"locality": "Madrid",
+				"postcode": "28014",
+				"street": "Calle de Alcalá",
+				"house_number": "42, 3º Izq"
+			},
+			"locale_country": "ES"
+		},
+		{
+			"id": "it-roma",
+			"input": "Via del Corso 184, 00186 Roma RM, Italia",
+			"locale": "IT",
+			"outcome_hint": null,
+			"normalized_text": "Via del Corso 184, 00186 Roma RM, Italia",
+			"tokens": [
+				{
+					"text": "Via",
+					"label": "B-street"
+				},
+				{
+					"text": "del",
+					"label": "I-street"
+				},
+				{
+					"text": "Corso",
+					"label": "I-street"
+				},
+				{
+					"text": "184",
+					"label": "B-house_number"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "00186",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Roma",
+					"label": "B-locality"
+				},
+				{
+					"text": "RM",
+					"label": "I-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Italia",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "Via del Corso"
+				},
+				{
+					"tag": "house_number",
+					"value": "184"
+				},
+				{
+					"tag": "postcode",
+					"value": "00186"
+				},
+				{
+					"tag": "locality",
+					"value": "Roma RM"
+				},
+				{
+					"tag": "country",
+					"value": "Italia"
+				}
+			],
+			"components": {
+				"country": "Italia",
+				"locality": "Roma RM",
+				"postcode": "00186",
+				"street": "Via del Corso",
+				"house_number": "184"
+			},
+			"locale_country": "IT"
+		},
+		{
+			"id": "nl-amsterdam",
+			"input": "Damrak 1, 1012 LG Amsterdam, Netherlands",
+			"locale": "NL",
+			"outcome_hint": null,
+			"normalized_text": "Damrak 1, 1012 LG Amsterdam, Netherlands",
+			"tokens": [
+				{
+					"text": "Damrak",
+					"label": "B-street"
+				},
+				{
+					"text": "1",
+					"label": "B-house_number"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "1012",
+					"label": "B-postcode"
+				},
+				{
+					"text": "LG",
+					"label": "I-postcode"
+				},
+				{
+					"text": "Amsterdam",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Netherlands",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "Damrak"
+				},
+				{
+					"tag": "house_number",
+					"value": "1"
+				},
+				{
+					"tag": "postcode",
+					"value": "1012 LG"
+				},
+				{
+					"tag": "locality",
+					"value": "Amsterdam"
+				},
+				{
+					"tag": "country",
+					"value": "Netherlands"
+				}
+			],
+			"components": {
+				"country": "Netherlands",
+				"locality": "Amsterdam",
+				"postcode": "1012 LG",
+				"street": "Damrak",
+				"house_number": "1"
+			},
+			"locale_country": "NL"
+		},
+		{
+			"id": "ca-toronto",
+			"input": "290 Bremner Blvd, Toronto, ON M5V 3L9, Canada",
+			"locale": "CA",
+			"outcome_hint": null,
+			"normalized_text": "290 Bremner Blvd, Toronto, ON M5V 3L9, Canada",
+			"tokens": [
+				{
+					"text": "290",
+					"label": "B-house_number"
+				},
+				{
+					"text": "Bremner",
+					"label": "B-street"
+				},
+				{
+					"text": "Blvd",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Toronto",
+					"label": "B-locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "ON",
+					"label": "B-region"
+				},
+				{
+					"text": "M",
+					"label": "B-postcode"
+				},
+				{
+					"text": "5",
+					"label": "I-postcode"
+				},
+				{
+					"text": "V",
+					"label": "I-postcode"
+				},
+				{
+					"text": "3",
+					"label": "I-postcode"
+				},
+				{
+					"text": "L",
+					"label": "I-postcode"
+				},
+				{
+					"text": "9",
+					"label": "I-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Canada",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "290"
+				},
+				{
+					"tag": "street",
+					"value": "Bremner"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Blvd"
+				},
+				{
+					"tag": "locality",
+					"value": "Toronto"
+				},
+				{
+					"tag": "region",
+					"value": "ON"
+				},
+				{
+					"tag": "postcode",
+					"value": "M5V 3L9"
+				},
+				{
+					"tag": "country",
+					"value": "Canada"
+				}
+			],
+			"components": {
+				"country": "Canada",
+				"region": "ON",
+				"locality": "Toronto",
+				"postcode": "M5V 3L9",
+				"street": "Bremner",
+				"house_number": "290",
+				"street_suffix": "Blvd"
+			},
+			"locale_country": "CA"
+		},
+		{
+			"id": "jp-tokyo-kanji",
+			"input": "〒100-0005 東京都千代田区丸の内1-9-1",
+			"locale": "JP",
+			"outcome_hint": null,
+			"normalized_text": "〒100-0005 東京都千代田区丸の内1-9-1",
+			"tokens": [
+				{
+					"text": "〒",
+					"label": "O"
+				},
+				{
+					"text": "100",
+					"label": "B-postcode"
+				},
+				{
+					"text": "-",
+					"label": "I-postcode"
+				},
+				{
+					"text": "0005",
+					"label": "I-postcode"
+				},
+				{
+					"text": "東",
+					"label": "B-prefecture"
+				},
+				{
+					"text": "京",
+					"label": "I-prefecture"
+				},
+				{
+					"text": "都",
+					"label": "I-prefecture"
+				},
+				{
+					"text": "千",
+					"label": "B-municipality"
+				},
+				{
+					"text": "代",
+					"label": "I-municipality"
+				},
+				{
+					"text": "田",
+					"label": "I-municipality"
+				},
+				{
+					"text": "区",
+					"label": "I-municipality"
+				},
+				{
+					"text": "丸",
+					"label": "B-district"
+				},
+				{
+					"text": "の",
+					"label": "I-district"
+				},
+				{
+					"text": "内",
+					"label": "I-district"
+				},
+				{
+					"text": "1",
+					"label": "B-house_number"
+				},
+				{
+					"text": "-",
+					"label": "I-house_number"
+				},
+				{
+					"text": "9",
+					"label": "I-house_number"
+				},
+				{
+					"text": "-",
+					"label": "I-house_number"
+				},
+				{
+					"text": "1",
+					"label": "I-house_number"
+				}
+			],
+			"spans": [
+				{
+					"tag": "postcode",
+					"value": "100-0005"
+				},
+				{
+					"tag": "prefecture",
+					"value": "東京都"
+				},
+				{
+					"tag": "municipality",
+					"value": "千代田区"
+				},
+				{
+					"tag": "district",
+					"value": "丸の内"
+				},
+				{
+					"tag": "house_number",
+					"value": "1-9-1"
+				}
+			],
+			"components": {
+				"postcode": "100-0005",
+				"prefecture": "東京都",
+				"municipality": "千代田区",
+				"district": "丸の内",
+				"house_number": "1-9-1"
+			},
+			"locale_country": "JP"
+		},
+		{
+			"id": "jp-tokyo-latin",
+			"input": "Tokyo Tower, 4-2-8 Shibakoen, Minato-ku, Tokyo 105-0011, Japan",
+			"locale": "JP",
+			"outcome_hint": null,
+			"normalized_text": "Tokyo Tower, 4-2-8 Shibakoen, Minato-ku, Tokyo 105-0011, Japan",
+			"tokens": [
+				{
+					"text": "Tokyo",
+					"label": "B-venue"
+				},
+				{
+					"text": "Tower",
+					"label": "I-venue"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "4",
+					"label": "B-house_number"
+				},
+				{
+					"text": "-",
+					"label": "I-house_number"
+				},
+				{
+					"text": "2",
+					"label": "I-house_number"
+				},
+				{
+					"text": "-",
+					"label": "I-house_number"
+				},
+				{
+					"text": "8",
+					"label": "I-house_number"
+				},
+				{
+					"text": "Shibakoen",
+					"label": "B-street"
+				},
+				{
+					"text": ",",
+					"label": "I-street"
+				},
+				{
+					"text": "Minato",
+					"label": "I-street"
+				},
+				{
+					"text": "-",
+					"label": "I-street"
+				},
+				{
+					"text": "ku",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Tokyo",
+					"label": "B-region"
+				},
+				{
+					"text": "105",
+					"label": "B-postcode"
+				},
+				{
+					"text": "-",
+					"label": "I-postcode"
+				},
+				{
+					"text": "0011",
+					"label": "I-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Japan",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "venue",
+					"value": "Tokyo Tower"
+				},
+				{
+					"tag": "house_number",
+					"value": "4-2-8"
+				},
+				{
+					"tag": "street",
+					"value": "Shibakoen, Minato-ku"
+				},
+				{
+					"tag": "region",
+					"value": "Tokyo"
+				},
+				{
+					"tag": "postcode",
+					"value": "105-0011"
+				},
+				{
+					"tag": "country",
+					"value": "Japan"
+				}
+			],
+			"components": {
+				"country": "Japan",
+				"region": "Tokyo",
+				"postcode": "105-0011",
+				"house_number": "4-2-8",
+				"venue": "Tokyo Tower",
+				"street": "Shibakoen, Minato-ku"
+			},
+			"locale_country": "JP"
+		},
+		{
+			"id": "kr-seoul",
+			"input": "서울특별시 강남구 테헤란로 152",
+			"locale": "KR",
+			"outcome_hint": null,
+			"normalized_text": "서울특별시 강남구 테헤란로 152",
+			"tokens": [
+				{
+					"text": "서",
+					"label": "B-region"
+				},
+				{
+					"text": "울",
+					"label": "I-region"
+				},
+				{
+					"text": "특",
+					"label": "I-region"
+				},
+				{
+					"text": "별",
+					"label": "I-region"
+				},
+				{
+					"text": "시",
+					"label": "I-region"
+				},
+				{
+					"text": "강",
+					"label": "B-subregion"
+				},
+				{
+					"text": "남",
+					"label": "I-subregion"
+				},
+				{
+					"text": "구",
+					"label": "I-subregion"
+				},
+				{
+					"text": "테",
+					"label": "B-street"
+				},
+				{
+					"text": "헤",
+					"label": "I-street"
+				},
+				{
+					"text": "란",
+					"label": "I-street"
+				},
+				{
+					"text": "로",
+					"label": "I-street"
+				},
+				{
+					"text": "152",
+					"label": "B-house_number"
+				}
+			],
+			"spans": [
+				{
+					"tag": "region",
+					"value": "서울특별시"
+				},
+				{
+					"tag": "subregion",
+					"value": "강남구"
+				},
+				{
+					"tag": "street",
+					"value": "테헤란로"
+				},
+				{
+					"tag": "house_number",
+					"value": "152"
+				}
+			],
+			"components": {
+				"region": "서울특별시",
+				"subregion": "강남구",
+				"street": "테헤란로",
+				"house_number": "152"
+			},
+			"locale_country": null
+		},
+		{
+			"id": "tw-taipei",
+			"input": "台北市信義區市府路1號",
+			"locale": "TW",
+			"outcome_hint": null,
+			"normalized_text": "台北市信義區市府路1號",
+			"tokens": [
+				{
+					"text": "台",
+					"label": "B-region"
+				},
+				{
+					"text": "北",
+					"label": "I-region"
+				},
+				{
+					"text": "市",
+					"label": "I-region"
+				},
+				{
+					"text": "信",
+					"label": "B-subregion"
+				},
+				{
+					"text": "義",
+					"label": "I-subregion"
+				},
+				{
+					"text": "區",
+					"label": "I-subregion"
+				},
+				{
+					"text": "市",
+					"label": "B-street"
+				},
+				{
+					"text": "府",
+					"label": "I-street"
+				},
+				{
+					"text": "路",
+					"label": "I-street"
+				},
+				{
+					"text": "1",
+					"label": "B-house_number"
+				},
+				{
+					"text": "號",
+					"label": "I-house_number"
+				}
+			],
+			"spans": [
+				{
+					"tag": "region",
+					"value": "台北市"
+				},
+				{
+					"tag": "subregion",
+					"value": "信義區"
+				},
+				{
+					"tag": "street",
+					"value": "市府路"
+				},
+				{
+					"tag": "house_number",
+					"value": "1號"
+				}
+			],
+			"components": {
+				"region": "台北市",
+				"subregion": "信義區",
+				"street": "市府路",
+				"house_number": "1號"
+			},
+			"locale_country": null
+		},
+		{
+			"id": "cn-beijing",
+			"input": "北京市朝阳区建国门外大街1号",
+			"locale": "CN",
+			"outcome_hint": null,
+			"normalized_text": "北京市朝阳区建国门外大街1号",
+			"tokens": [
+				{
+					"text": "北",
+					"label": "B-region"
+				},
+				{
+					"text": "京",
+					"label": "I-region"
+				},
+				{
+					"text": "市",
+					"label": "I-region"
+				},
+				{
+					"text": "朝",
+					"label": "B-subregion"
+				},
+				{
+					"text": "阳",
+					"label": "I-subregion"
+				},
+				{
+					"text": "区",
+					"label": "I-subregion"
+				},
+				{
+					"text": "建",
+					"label": "B-street"
+				},
+				{
+					"text": "国",
+					"label": "I-street"
+				},
+				{
+					"text": "门",
+					"label": "I-street"
+				},
+				{
+					"text": "外",
+					"label": "I-street"
+				},
+				{
+					"text": "大",
+					"label": "I-street"
+				},
+				{
+					"text": "街",
+					"label": "I-street"
+				},
+				{
+					"text": "1",
+					"label": "B-unit"
+				},
+				{
+					"text": "号",
+					"label": "I-unit"
+				}
+			],
+			"spans": [
+				{
+					"tag": "region",
+					"value": "北京市"
+				},
+				{
+					"tag": "subregion",
+					"value": "朝阳区"
+				},
+				{
+					"tag": "street",
+					"value": "建国门外大街"
+				},
+				{
+					"tag": "unit",
+					"value": "1号"
+				}
+			],
+			"components": {
+				"region": "北京市",
+				"subregion": "朝阳区",
+				"street": "建国门外大街",
+				"unit": "1号"
+			},
+			"locale_country": "JP"
+		},
+		{
+			"id": "in-mumbai-deva",
+			"input": "12 महात्मा गांधी रोड, मुंबई 400001",
+			"locale": "IN",
+			"outcome_hint": null,
+			"normalized_text": "12 महात्मा गांधी रोड, मुंबई 400001",
+			"tokens": [
+				{
+					"text": "12",
+					"label": "B-house_number"
+				},
+				{
+					"text": "महात्मा",
+					"label": "B-street"
+				},
+				{
+					"text": "गांधी",
+					"label": "I-street"
+				},
+				{
+					"text": "रोड",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "मुंबई",
+					"label": "B-locality"
+				},
+				{
+					"text": "400001",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "12"
+				},
+				{
+					"tag": "street",
+					"value": "महात्मा गांधी रोड"
+				},
+				{
+					"tag": "locality",
+					"value": "मुंबई"
+				},
+				{
+					"tag": "postcode",
+					"value": "400001"
+				}
+			],
+			"components": {
+				"locality": "मुंबई",
+				"postcode": "400001",
+				"house_number": "12",
+				"street": "महात्मा गांधी रोड"
+			},
+			"locale_country": "GB"
+		},
+		{
+			"id": "in-bengaluru",
+			"input": "42 MG Road, Bengaluru, Karnataka 560001, India",
+			"locale": "IN",
+			"outcome_hint": null,
+			"normalized_text": "42 MG Road, Bengaluru, Karnataka 560001, India",
+			"tokens": [
+				{
+					"text": "42",
+					"label": "B-house_number"
+				},
+				{
+					"text": "MG",
+					"label": "B-street"
+				},
+				{
+					"text": "Road",
+					"label": "B-street_suffix"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Bengaluru",
+					"label": "B-dependent_locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Karnataka",
+					"label": "B-region"
+				},
+				{
+					"text": "560001",
+					"label": "B-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "India",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "42"
+				},
+				{
+					"tag": "street",
+					"value": "MG"
+				},
+				{
+					"tag": "street_suffix",
+					"value": "Road"
+				},
+				{
+					"tag": "dependent_locality",
+					"value": "Bengaluru"
+				},
+				{
+					"tag": "region",
+					"value": "Karnataka"
+				},
+				{
+					"tag": "postcode",
+					"value": "560001"
+				},
+				{
+					"tag": "country",
+					"value": "India"
+				}
+			],
+			"components": {
+				"dependent_locality": "Bengaluru",
+				"country": "India",
+				"region": "Karnataka",
+				"postcode": "560001",
+				"street_suffix": "Road",
+				"house_number": "42",
+				"street": "MG"
+			},
+			"locale_country": null
+		},
+		{
+			"id": "ru-moscow",
+			"input": "ул. Тверская, д. 7, Москва 125009, Россия",
+			"locale": "RU",
+			"outcome_hint": null,
+			"normalized_text": "ул. Тверская, д. 7, Москва 125009, Россия",
+			"tokens": [
+				{
+					"text": "ул",
+					"label": "B-street"
+				},
+				{
+					"text": ".",
+					"label": "I-street"
+				},
+				{
+					"text": "Тверская",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "д",
+					"label": "B-dependent_locality"
+				},
+				{
+					"text": ".",
+					"label": "I-dependent_locality"
+				},
+				{
+					"text": "7",
+					"label": "I-dependent_locality"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Москва",
+					"label": "B-locality"
+				},
+				{
+					"text": "125009",
+					"label": "B-postcode"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Россия",
+					"label": "B-country"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "ул. Тверская"
+				},
+				{
+					"tag": "dependent_locality",
+					"value": "д. 7"
+				},
+				{
+					"tag": "locality",
+					"value": "Москва"
+				},
+				{
+					"tag": "postcode",
+					"value": "125009"
+				},
+				{
+					"tag": "country",
+					"value": "Россия"
+				}
+			],
+			"components": {
+				"country": "Россия",
+				"locality": "Москва",
+				"dependent_locality": "д. 7",
+				"postcode": "125009",
+				"street": "ул. Тверская"
+			},
+			"locale_country": null
+		},
+		{
+			"id": "sa-riyadh",
+			"input": "شارع الملك فهد، الرياض 12214",
+			"locale": "SA",
+			"outcome_hint": null,
+			"normalized_text": "شارع الملك فهد، الرياض 12214",
+			"tokens": [
+				{
+					"text": "شارع",
+					"label": "B-street"
+				},
+				{
+					"text": "الملك",
+					"label": "I-street"
+				},
+				{
+					"text": "فهد",
+					"label": "I-street"
+				},
+				{
+					"text": "،",
+					"label": "I-street"
+				},
+				{
+					"text": "الرياض",
+					"label": "I-street"
+				},
+				{
+					"text": "12214",
+					"label": "B-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "street",
+					"value": "شارع الملك فهد، الرياض"
+				},
+				{
+					"tag": "postcode",
+					"value": "12214"
+				}
+			],
+			"components": {
+				"postcode": "12214",
+				"street": "شارع الملك فهد، الرياض"
+			},
+			"locale_country": null
+		},
+		{
+			"id": "route-code-de",
+			"input": "A40 Westway, London W12 7RJ",
+			"locale": null,
+			"outcome_hint": null,
+			"normalized_text": "A40 Westway, London W12 7RJ",
+			"tokens": [
+				{
+					"text": "A",
+					"label": "B-house_number"
+				},
+				{
+					"text": "40",
+					"label": "I-house_number"
+				},
+				{
+					"text": "Westway",
+					"label": "B-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "London",
+					"label": "B-locality"
+				},
+				{
+					"text": "W",
+					"label": "B-postcode"
+				},
+				{
+					"text": "12",
+					"label": "I-postcode"
+				},
+				{
+					"text": "7",
+					"label": "I-postcode"
+				},
+				{
+					"text": "RJ",
+					"label": "I-postcode"
+				}
+			],
+			"spans": [
+				{
+					"tag": "house_number",
+					"value": "A40"
+				},
+				{
+					"tag": "street",
+					"value": "Westway"
+				},
+				{
+					"tag": "locality",
+					"value": "London"
+				},
+				{
+					"tag": "postcode",
+					"value": "W12 7RJ"
+				}
+			],
+			"components": {
+				"locality": "London",
+				"postcode": "W12 7RJ",
+				"street": "Westway",
+				"house_number": "A40"
+			},
+			"locale_country": "GB"
+		},
+		{
+			"id": "venue-louvre-hint",
+			"input": "Musée du Louvre, Rue de Rivoli, 75001 Paris",
+			"locale": "FR",
+			"outcome_hint": "venue",
+			"normalized_text": "Musée du Louvre, Rue de Rivoli, 75001 Paris",
+			"tokens": [
+				{
+					"text": "Musée",
+					"label": "B-venue"
+				},
+				{
+					"text": "du",
+					"label": "I-venue"
+				},
+				{
+					"text": "Louvre",
+					"label": "I-venue"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "Rue",
+					"label": "B-street"
+				},
+				{
+					"text": "de",
+					"label": "I-street"
+				},
+				{
+					"text": "Rivoli",
+					"label": "I-street"
+				},
+				{
+					"text": ",",
+					"label": "O"
+				},
+				{
+					"text": "75001",
+					"label": "B-postcode"
+				},
+				{
+					"text": "Paris",
+					"label": "B-locality"
+				}
+			],
+			"spans": [
+				{
+					"tag": "venue",
+					"value": "Musée du Louvre"
+				},
+				{
+					"tag": "street",
+					"value": "Rue de Rivoli"
+				},
+				{
+					"tag": "postcode",
+					"value": "75001"
+				},
+				{
+					"tag": "locality",
+					"value": "Paris"
+				}
+			],
+			"components": {
+				"locality": "Paris",
+				"postcode": "75001",
+				"street": "Rue de Rivoli",
+				"venue": "Musée du Louvre"
+			},
+			"locale_country": "FR"
+		}
+	]
+}

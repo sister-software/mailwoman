@@ -175,6 +175,14 @@ describe("selectCIScope", () => {
 		expect(scope.affected).toContain("packages/core")
 	})
 
+	it("selects the rust job and neural's suites for a change to a neural crate", () => {
+		const withNeural = [...workspaces, { name: "@mailwoman/neural", directory: "packages/neural", dependencies: [] }]
+		const scope = selectCIScope(withNeural, files, ["packages/neural/crates/mailwoman-parse/src/lib.rs"], [])
+
+		expect(scope).toMatchObject({ full: false, rust: true })
+		expect(scope.affected).toContain("packages/neural")
+	})
+
 	it.each([
 		"packages/recognizer/crates/recognizer-core/src/engine.rs",
 		"packages/recognizer/crates/recognizer-build/src/main.rs",

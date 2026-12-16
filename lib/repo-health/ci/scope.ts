@@ -94,6 +94,7 @@ export interface CIScope {
 const RUST_CRATE_INPUTS = [
 	"packages/core/crates/",
 	"packages/mtf/crates/",
+	"packages/neural/crates/",
 	"packages/recognizer/crates/",
 	// The `rust` job also checks the generated recognizer families against their generators,
 	// so a change to a generated file, an artifact or a family's source table selects it.
