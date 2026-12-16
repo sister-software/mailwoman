@@ -240,6 +240,10 @@ impl Profile for BasemapProfile {
 			.collect()
 	}
 
+	fn has_tile_dependent_post_process(&self) -> bool {
+		self.clip.is_some()
+	}
+
 	fn post_process(&self, layer: &str, zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
 		if self.raw {
 			return features;

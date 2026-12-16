@@ -125,6 +125,22 @@ impl Writer {
 	///
 	/// Fails when the scratch file cannot be written, or when `tile_id` is not above the previous tile's id.
 	pub fn add_tile(&mut self, tile_id: u64, body: &[u8]) -> io::Result<()> {
+		self.add_tile_run(tile_id, 1, body)
+	}
+
+	/// Adds a contiguous run of `run_length` tiles starting at `tile_id` sharing the same compressed `body`.
+	///
+	/// # Errors
+	///
+	/// Fails when `run_length` is zero, when the scratch file cannot be written, or when `tile_id` is not above the
+	/// previous entry's end tile id.
+	pub fn add_tile_run(&mut self, tile_id: u64, run_length: u32, body: &[u8]) -> io::Result<()> {
+		if run_length == 0 {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidInput,
+				format!("tile run at {tile_id} must have positive length"),
+			));
+		}
 		if let Some(last) = self.entries.last() {
 			if tile_id < last.tile_id + u64::from(last.run_length) {
 				return Err(io::Error::new(
@@ -140,17 +156,20 @@ impl Writer {
 		let length = u32::try_from(body.len())
 			.map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, format!("tile {tile_id} exceeds 4 GiB")))?;
 		let fingerprint = self.fingerprint(body);
-		let (z, _, _) = tile_id_to_zxy(tile_id);
+		let (first_z, _, _) = tile_id_to_zxy(tile_id);
+		let (last_z, _, _) = tile_id_to_zxy(tile_id + u64::from(run_length) - 1);
 
-		self.min_zoom = self.min_zoom.min(z);
-		self.max_zoom = self.max_zoom.max(z);
-		self.addressed_tiles += 1;
+		self.min_zoom = self.min_zoom.min(first_z);
+		self.max_zoom = self.max_zoom.max(last_z);
+		self.addressed_tiles += u64::from(run_length);
 
-		// A tile that repeats the previous one and directly follows it extends that entry's run.
+		// A run that repeats the previous entry and directly follows it extends that entry's run without overflowing u32.
 		if let Some(last) = self.entries.last_mut() {
 			if self.last_fingerprint == Some(fingerprint) && last.tile_id + u64::from(last.run_length) == tile_id {
-				last.run_length += 1;
-				return Ok(());
+				if let Some(combined) = last.run_length.checked_add(run_length) {
+					last.run_length = combined;
+					return Ok(());
+				}
 			}
 		}
 
@@ -161,7 +180,7 @@ impl Writer {
 				tile_id,
 				offset,
 				length: stored_length,
-				run_length: 1,
+				run_length,
 			});
 			return Ok(());
 		}
@@ -179,7 +198,7 @@ impl Writer {
 			tile_id,
 			offset,
 			length,
-			run_length: 1,
+			run_length,
 		});
 
 		Ok(())

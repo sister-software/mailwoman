@@ -4,12 +4,12 @@
 //! The build pipeline: OpenStreetMap features through a profile, the renderer, the sort, and the tile encoder into a
 //! PMTiles archive.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use flate2::write::GzEncoder;
@@ -24,6 +24,7 @@ use hrt_sort::key::{layer_of, tile_of};
 use hrt_sort::{encode_key, FeatureRecord, Sorter, Tiles};
 use rayon::prelude::*;
 
+use crate::fill_runs::{FillIndex, LockstepTiles, ThreadFillCollector, TileWork};
 use crate::progress::{Progress, Work};
 
 /// The number of zooms [`ZoomTimes`] keeps, 0 to 15.
@@ -75,6 +76,13 @@ impl ZoomTimes {
 				*slowest = (tile_id, nanos);
 				self.slowest_nanos[zoom].store(nanos, Ordering::Relaxed);
 			}
+		}
+	}
+
+	fn add_filled_run(&self, start_tile_id: u64, len: u32) {
+		let zoom = usize::from(hrt_pmtiles::tile_id_to_zxy(start_tile_id).0);
+		if zoom < ZOOMS {
+			self.tiles[zoom].fetch_add(u64::from(len), Ordering::Relaxed);
 		}
 	}
 
@@ -268,7 +276,7 @@ pub struct TileScope {
 }
 
 impl TileScope {
-	fn accepts(self, z: u8, x: u32, y: u32) -> bool {
+	pub(crate) fn accepts(self, z: u8, x: u32, y: u32) -> bool {
 		if z < self.min_zoom || z > self.max_zoom {
 			return false;
 		}
@@ -286,14 +294,16 @@ impl TileScope {
 struct ThreadWriter<'s> {
 	writer: hrt_sort::ChunkWriter<'s>,
 	counts: RenderCounts,
+	fills: ThreadFillCollector,
 }
 
-/// Renders a profile's features into the per-thread sort writers.
+/// Renders a profile's features into the per-thread sort writers and optional filled-tile run collectors.
 struct Emitter<'a, 's> {
 	writers: &'a [Mutex<ThreadWriter<'s>>],
 	threads: usize,
 	config: RenderConfig,
 	scope: Option<TileScope>,
+	use_fill_bypass: bool,
 	failure: &'a Mutex<Option<io::Error>>,
 }
 
@@ -304,7 +314,7 @@ impl Emitter<'_, '_> {
 		}
 		let slot = rayon::current_thread_index().map_or(self.threads, |index| index.min(self.threads));
 		let mut guard = self.writers[slot].lock().unwrap();
-		let ThreadWriter { writer, counts } = &mut *guard;
+		let ThreadWriter { writer, counts, fills } = &mut *guard;
 		let mut bytes = Vec::new();
 		for emitted in emitted {
 			if let Some(scope) = self.scope {
@@ -342,7 +352,15 @@ impl Emitter<'_, '_> {
 					self.failure.lock().unwrap().get_or_insert(error);
 				}
 			};
-			let mut renderer = Renderer::new(self.config, &mut sink);
+			let mut on_filled = |batch: hrt_render::FilledBatch<'_>| {
+				let attributes = emitted.attributes_at(batch.zoom);
+				fills.record(batch, &attributes, self.scope);
+			};
+			let mut renderer = if self.use_fill_bypass {
+				Renderer::with_fill_handler(self.config, &mut sink, &mut on_filled)
+			} else {
+				Renderer::new(self.config, &mut sink)
+			};
 			if let Some(scope) = self.scope {
 				if emitted.feature.max_zoom > scope.max_zoom {
 					let mut clamped = emitted.feature.clone();
@@ -471,6 +489,188 @@ pub fn build_with_options(
 	)
 }
 
+/// Encodes one tile stream (merged from `sorter` and `fills`) into `archive` in ascending Hilbert tile-ID order.
+///
+/// Pure filled-tile runs bypass rayon encoding and gzip compression after their first cached `(template_id, zoom)`
+/// body, entering `pending` at the same sequence counter as materialized tiles so PMTiles ordering stays exact.
+#[allow(clippy::too_many_arguments)]
+fn merge_and_encode_tiles(
+	sorter: Sorter,
+	fills: FillIndex,
+	profile: &impl Profile,
+	archive: &mut Writer,
+	threads: usize,
+	gzip_level: u32,
+	progress: Option<&Progress>,
+	log_zoom_summaries: bool,
+) -> io::Result<u64> {
+	if log_zoom_summaries && !fills.runs.is_empty() {
+		eprintln!(
+			"filled-tile bypass: {} runs covering {} tiles ({} templates)",
+			fills.runs.len(),
+			fills.total_filled_tiles(),
+			fills.templates.len()
+		);
+	}
+	let window = (threads * 1024) as u64;
+	let times = ZoomTimes::new();
+	let layer_names = profile.layers();
+	let mut stream = LockstepTiles::new(Tiles::new(sorter.merge()?), fills)?;
+	let mut fill_cache: HashMap<(u32, u8), Option<Arc<Vec<u8>>>> = HashMap::new();
+	enum Encoded {
+		Tile {
+			tile_id: u64,
+			body: io::Result<Option<Vec<u8>>>,
+		},
+		Run {
+			start: u64,
+			len: u32,
+			body: Option<Arc<Vec<u8>>>,
+		},
+	}
+	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
+	let mut written_tiles = 0u64;
+	rayon::in_place_scope(|scope| -> io::Result<()> {
+		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
+		let (mut handed_out, mut written, mut in_flight) = (0u64, 0u64, 0u64);
+		let mut exhausted = false;
+		let mut zoom: Option<(u8, Instant)> = None;
+		let drain_ready = |pending: &mut BTreeMap<u64, Encoded>,
+		                   written: &mut u64,
+		                   zoom: &mut Option<(u8, Instant)>,
+		                   archive: &mut Writer,
+		                   written_tiles: &mut u64|
+		 -> io::Result<()> {
+			while let Some(encoded) = pending.remove(written) {
+				match encoded {
+					Encoded::Tile { tile_id, body } => {
+						if log_zoom_summaries {
+							let tile_zoom = hrt_pmtiles::tile_id_to_zxy(tile_id).0;
+							match *zoom {
+								Some((current, _)) if current == tile_zoom => {}
+								Some((current, started)) => {
+									eprintln!("progress {}", times.summary(current, layer_names, started.elapsed()));
+									*zoom = Some((tile_zoom, Instant::now()));
+								}
+								None => *zoom = Some((tile_zoom, Instant::now())),
+							}
+						}
+						if let Some(body) = body? {
+							archive.add_tile(tile_id, &body)?;
+							*written_tiles += 1;
+						}
+						if let Some(progress) = progress {
+							progress.add(1);
+							if log_zoom_summaries {
+								progress.tile(tile_id);
+							}
+						}
+					}
+					Encoded::Run { start, len, body } => {
+						if log_zoom_summaries {
+							let tile_zoom = hrt_pmtiles::tile_id_to_zxy(start).0;
+							match *zoom {
+								Some((current, _)) if current == tile_zoom => {}
+								Some((current, started)) => {
+									eprintln!("progress {}", times.summary(current, layer_names, started.elapsed()));
+									*zoom = Some((tile_zoom, Instant::now()));
+								}
+								None => *zoom = Some((tile_zoom, Instant::now())),
+							}
+						}
+						if let Some(body) = body {
+							archive.add_tile_run(start, len, &body)?;
+							*written_tiles += u64::from(len);
+							times.add_filled_run(start, len);
+						}
+						if let Some(progress) = progress {
+							progress.add(u64::from(len));
+							if log_zoom_summaries {
+								progress.tile(start + u64::from(len) - 1);
+							}
+						}
+					}
+				}
+				*written += 1;
+			}
+			Ok(())
+		};
+
+		loop {
+			while !exhausted && in_flight < window && handed_out - written < window {
+				let Some(work) = stream.next_work()? else {
+					exhausted = true;
+					break;
+				};
+				match work {
+					TileWork::PureFillRun {
+						start,
+						len,
+						zoom: run_zoom,
+						template_id,
+					} => {
+						let body = if let Some(cached) = fill_cache.get(&(template_id, run_zoom)) {
+							cached.clone()
+						} else {
+							let tmpl = stream.template(template_id);
+							let entry = vec![(
+								encode_key(start, tmpl.layer, tmpl.sort_key, false),
+								tmpl.record_bytes.clone(),
+							)];
+							let encoded = encode(&entry, profile, &times)?
+								.map(|bytes| gzip(&bytes, gzip_level).map(Arc::new))
+								.transpose()?;
+							fill_cache.insert((template_id, run_zoom), encoded.clone());
+							encoded
+						};
+						let sequence = handed_out;
+						handed_out += 1;
+						pending.insert(sequence, Encoded::Run { start, len, body });
+						drain_ready(&mut pending, &mut written, &mut zoom, archive, &mut written_tiles)?;
+					}
+					TileWork::Materialized(tile) => {
+						let (sequence, sender, times) = (handed_out, sender.clone(), &times);
+						handed_out += 1;
+						in_flight += 1;
+						scope.spawn(move |_| {
+							let working = progress.map(|p| p.working(Work::Tile(tile.tile_id)));
+							let body = encode(&tile.entries, profile, times)
+								.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
+							if let Some(working) = working {
+								times.add_tile(tile.tile_id, working.elapsed());
+								drop(working);
+							}
+							// The receiver is gone only after an earlier tile failed, and that error is the one reported.
+							let _ = sender.send((
+								sequence,
+								Encoded::Tile {
+									tile_id: tile.tile_id,
+									body,
+								},
+							));
+						});
+					}
+				}
+			}
+			drain_ready(&mut pending, &mut written, &mut zoom, archive, &mut written_tiles)?;
+			if written == handed_out && exhausted {
+				break;
+			}
+			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
+			in_flight -= 1;
+			pending.insert(sequence, encoded);
+			drain_ready(&mut pending, &mut written, &mut zoom, archive, &mut written_tiles)?;
+		}
+		if log_zoom_summaries {
+			if let Some((current, started)) = zoom {
+				eprintln!("progress {}", times.summary(current, layer_names, started.elapsed()));
+			}
+		}
+		Ok(())
+	})?;
+	Ok(written_tiles)
+}
+
 /// Builds an archive with explicit pipeline options while handing every OpenStreetMap `SourceFeature` from pass 2 to
 /// `on_osm_feature` in the same pass.
 #[allow(clippy::too_many_arguments)]
@@ -501,6 +701,7 @@ pub fn build_with_observer_and_options(
 			Mutex::new(ThreadWriter {
 				writer: sorter.writer(),
 				counts: RenderCounts::default(),
+				fills: ThreadFillCollector::default(),
 			})
 		})
 		.collect();
@@ -517,6 +718,7 @@ pub fn build_with_observer_and_options(
 		threads,
 		config,
 		scope: None,
+		use_fill_bypass: !profile.has_tile_dependent_post_process(),
 		failure: &failure,
 	};
 
@@ -550,14 +752,17 @@ pub fn build_with_observer_and_options(
 	}
 	progress.stage("sort: flushing chunks", "");
 	let mut render_counts = RenderCounts::default();
+	let mut collectors = Vec::with_capacity(writers.len());
 	for slot in writers {
-		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		let ThreadWriter { writer, counts, fills } = slot.into_inner().unwrap();
 		render_counts.add(&counts);
+		collectors.push(fills);
 		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
 	}
+	let fills = FillIndex::from_collectors(collectors);
 
 	let mut report = BuildReport {
 		pass2: pass2_counts,
@@ -573,76 +778,17 @@ pub fn build_with_observer_and_options(
 		options.bounds = bounds;
 	}
 	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
-	// Tiles encode independently. This thread reads tiles from the merge and hands each to rayon's threads, keeping up
-	// to `window` tiles between the merge and the archive, and writes the encoded tiles in tile order, which the archive
-	// writer requires. A slow tile holds back only the writing; the other threads go on encoding the tiles after it.
-	let window = (threads * 1024) as u64;
-	let times = ZoomTimes::new();
-	let layer_names = profile.layers();
 	progress.stage("merge and encode", "tiles");
-	let mut tiles = Tiles::new(sorter.merge()?);
-	// A tile id and its gzipped body, or `None` for a tile left with no layers.
-	type Encoded = (u64, io::Result<Option<Vec<u8>>>);
-	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
-	rayon::in_place_scope(|scope| -> io::Result<()> {
-		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
-		let (mut handed_out, mut written) = (0u64, 0u64);
-		let mut exhausted = false;
-		let mut zoom: Option<(u8, Instant)> = None;
-		loop {
-			while !exhausted && handed_out - written < window {
-				let Some(tile) = tiles.next() else {
-					exhausted = true;
-					break;
-				};
-				let tile = tile?;
-				let (sequence, sender, times, progress, gzip_level) = (
-					handed_out,
-					sender.clone(),
-					&times,
-					&progress,
-					pipeline_options.gzip_level,
-				);
-				handed_out += 1;
-				scope.spawn(move |_| {
-					let working = progress.working(Work::Tile(tile.tile_id));
-					let body = encode(&tile.entries, profile, times)
-						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
-					times.add_tile(tile.tile_id, working.elapsed());
-					drop(working);
-					// The receiver is gone only after an earlier tile failed, and that error is the one reported.
-					let _ = sender.send((sequence, (tile.tile_id, body)));
-				});
-			}
-			if written == handed_out {
-				break;
-			}
-			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
-			pending.insert(sequence, encoded);
-			while let Some((tile_id, body)) = pending.remove(&written) {
-				let tile_zoom = hrt_pmtiles::tile_id_to_zxy(tile_id).0;
-				match zoom {
-					Some((current, _)) if current == tile_zoom => {}
-					Some((current, started)) => {
-						eprintln!("progress {}", times.summary(current, layer_names, started.elapsed()));
-						zoom = Some((tile_zoom, Instant::now()));
-					}
-					None => zoom = Some((tile_zoom, Instant::now())),
-				}
-				if let Some(body) = body? {
-					archive.add_tile(tile_id, &body)?;
-					report.tiles += 1;
-				}
-				written += 1;
-				progress.add(1);
-				progress.tile(tile_id);
-			}
-		}
-		if let Some((current, started)) = zoom {
-			eprintln!("progress {}", times.summary(current, layer_names, started.elapsed()));
-		}
-		Ok(())
-	})?;
+	report.tiles = merge_and_encode_tiles(
+		sorter,
+		fills,
+		profile,
+		&mut archive,
+		threads,
+		pipeline_options.gzip_level,
+		Some(&progress),
+		true,
+	)?;
 	progress.stage("write archive", "");
 	let mut out = BufWriter::new(File::create(output)?);
 	report.archive = Some(archive.finish(profile.metadata().as_bytes(), &mut out)?);
@@ -673,6 +819,7 @@ pub fn build_scoped_from_stream(
 			Mutex::new(ThreadWriter {
 				writer: sorter.writer(),
 				counts: RenderCounts::default(),
+				fills: ThreadFillCollector::default(),
 			})
 		})
 		.collect();
@@ -684,6 +831,7 @@ pub fn build_scoped_from_stream(
 		threads,
 		config,
 		scope: Some(scope),
+		use_fill_bypass: !profile.has_tile_dependent_post_process(),
 		failure: &failure,
 	};
 
@@ -696,14 +844,17 @@ pub fn build_scoped_from_stream(
 		process_extra_source(source, bounds, profile, &emitter, &progress)?;
 	}
 	let mut render_counts = RenderCounts::default();
+	let mut collectors = Vec::with_capacity(writers.len());
 	for slot in writers {
-		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		let ThreadWriter { writer, counts, fills } = slot.into_inner().unwrap();
 		render_counts.add(&counts);
+		collectors.push(fills);
 		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
 	}
+	let fills = FillIndex::from_collectors(collectors);
 
 	let mut report = BuildReport {
 		pass2: None,
@@ -719,46 +870,16 @@ pub fn build_scoped_from_stream(
 		options.bounds = bounds;
 	}
 	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
-	let window = (threads * 1024) as u64;
-	let times = ZoomTimes::new();
-	let mut tiles = Tiles::new(sorter.merge()?);
-	type Encoded = (u64, io::Result<Option<Vec<u8>>>);
-	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
-	rayon::in_place_scope(|scope_pool| -> io::Result<()> {
-		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
-		let (mut handed_out, mut written) = (0u64, 0u64);
-		let mut exhausted = false;
-		loop {
-			while !exhausted && handed_out - written < window {
-				let Some(tile) = tiles.next() else {
-					exhausted = true;
-					break;
-				};
-				let tile = tile?;
-				let (sequence, sender, times, gzip_level) =
-					(handed_out, sender.clone(), &times, pipeline_options.gzip_level);
-				handed_out += 1;
-				scope_pool.spawn(move |_| {
-					let body = encode(&tile.entries, profile, times)
-						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
-					let _ = sender.send((sequence, (tile.tile_id, body)));
-				});
-			}
-			if written == handed_out {
-				break;
-			}
-			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
-			pending.insert(sequence, encoded);
-			while let Some((tile_id, body)) = pending.remove(&written) {
-				if let Some(body) = body? {
-					archive.add_tile(tile_id, &body)?;
-					report.tiles += 1;
-				}
-				written += 1;
-			}
-		}
-		Ok(())
-	})?;
+	report.tiles = merge_and_encode_tiles(
+		sorter,
+		fills,
+		profile,
+		&mut archive,
+		threads,
+		pipeline_options.gzip_level,
+		None,
+		false,
+	)?;
 
 	let parent = output.parent().unwrap_or_else(|| Path::new("."));
 	std::fs::create_dir_all(parent)?;
@@ -830,6 +951,7 @@ pub fn build_from_emitted(
 			Mutex::new(ThreadWriter {
 				writer: sorter.writer(),
 				counts: RenderCounts::default(),
+				fills: ThreadFillCollector::default(),
 			})
 		})
 		.collect();
@@ -840,6 +962,7 @@ pub fn build_from_emitted(
 		threads,
 		config,
 		scope: None,
+		use_fill_bypass: !profile.has_tile_dependent_post_process(),
 		failure: &failure,
 	};
 
@@ -852,14 +975,17 @@ pub fn build_from_emitted(
 
 	progress.stage("sort: flushing chunks", "");
 	let mut render_counts = RenderCounts::default();
+	let mut collectors = Vec::with_capacity(writers.len());
 	for slot in writers {
-		let ThreadWriter { writer, counts } = slot.into_inner().unwrap();
+		let ThreadWriter { writer, counts, fills } = slot.into_inner().unwrap();
 		render_counts.add(&counts);
+		collectors.push(fills);
 		writer.finish()?;
 	}
 	if let Some(error) = failure.into_inner().unwrap() {
 		return Err(error);
 	}
+	let fills = FillIndex::from_collectors(collectors);
 
 	let mut report = BuildReport {
 		pass2: None,
@@ -875,53 +1001,17 @@ pub fn build_from_emitted(
 		options.bounds = bounds;
 	}
 	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
-	let window = (threads * 1024) as u64;
-	let times = ZoomTimes::new();
 	progress.stage("merge and encode", "tiles");
-	let mut tiles = Tiles::new(sorter.merge()?);
-	type Encoded = (u64, io::Result<Option<Vec<u8>>>);
-	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
-	rayon::in_place_scope(|scope_pool| -> io::Result<()> {
-		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
-		let (mut handed_out, mut written) = (0u64, 0u64);
-		let mut exhausted = false;
-		loop {
-			while !exhausted && handed_out - written < window {
-				let Some(tile) = tiles.next() else {
-					exhausted = true;
-					break;
-				};
-				let tile = tile?;
-				let (sequence, sender, times, profile_ref, gzip_level) = (
-					handed_out,
-					sender.clone(),
-					&times,
-					&profile,
-					pipeline_options.gzip_level,
-				);
-				handed_out += 1;
-				scope_pool.spawn(move |_| {
-					let body = encode(&tile.entries, profile_ref, times)
-						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
-					let _ = sender.send((sequence, (tile.tile_id, body)));
-				});
-			}
-			if written == handed_out {
-				break;
-			}
-			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
-			pending.insert(sequence, encoded);
-			while let Some((tile_id, body)) = pending.remove(&written) {
-				if let Some(body) = body? {
-					archive.add_tile(tile_id, &body)?;
-					report.tiles += 1;
-				}
-				written += 1;
-				progress.add(1);
-			}
-		}
-		Ok(())
-	})?;
+	report.tiles = merge_and_encode_tiles(
+		sorter,
+		fills,
+		&profile,
+		&mut archive,
+		threads,
+		pipeline_options.gzip_level,
+		Some(&progress),
+		false,
+	)?;
 
 	let parent = output.parent().unwrap_or_else(|| Path::new("."));
 	std::fs::create_dir_all(parent)?;
@@ -936,4 +1026,185 @@ pub fn build_from_emitted(
 	drop(out);
 	std::fs::rename(&tmp_path, output)?;
 	Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use hrt_osm::{ElementKind, Geometry, NodeStore, SourceFeature, Tags};
+	use hrt_profile::layers::landuse;
+	use hrt_profile::{Collector, CollectorConfig, Input};
+	use hrt_render::snap::SnapCounts;
+
+	struct ParityTestProfile {
+		tile_dependent: bool,
+	}
+
+	impl Profile for ParityTestProfile {
+		fn layers(&self) -> &[&'static str] {
+			&["landcover", "landuse"]
+		}
+
+		fn max_zoom(&self) -> u8 {
+			7
+		}
+
+		fn has_tile_dependent_post_process(&self) -> bool {
+			self.tile_dependent
+		}
+
+		fn process(&self, source: &SourceFeature<'_>) -> Vec<Emitted> {
+			let config = CollectorConfig::new(7);
+			let input = Input::new(source);
+			let mut collector = Collector::new(&input, config);
+			let layer = if source.source == "landcover" { 0 } else { 1 };
+			let kind = source.tags.get("kind").unwrap_or("forest");
+			let builder = collector
+				.polygon(layer)
+				.set_attr("kind", kind)
+				.set_zoom_range(0, 7)
+				.set_min_pixel_size_at_all_zooms(0.0);
+			if let Some(name) = source.tags.get("name") {
+				builder.set_attr("name", name);
+			}
+			collector.finish()
+		}
+
+		fn post_process(&self, layer: &str, zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
+			let mut counts = SnapCounts::default();
+			match layer {
+				"landuse" => landuse::post_process(zoom, features, &mut counts),
+				"landcover" => hrt_profile::layers::landcover::post_process(features, &mut counts),
+				_ => features,
+			}
+		}
+
+		fn metadata(&self) -> String {
+			r#"{"vector_layers":[{"id":"landcover"},{"id":"landuse"}]}"#.to_owned()
+		}
+	}
+
+	fn world_square(west: f64, south: f64, east: f64, north: f64) -> Geometry {
+		let x0 = world_x(west);
+		let x1 = world_x(east);
+		let y0 = world_y(north);
+		let y1 = world_y(south);
+		Geometry::Polygon(geo_types::Polygon::new(
+			geo_types::LineString::from(vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]),
+			vec![],
+		))
+	}
+
+	#[test]
+	fn filled_tile_bypass_matches_full_sorter_byte_for_byte() {
+		let tmp = tempfile::tempdir().unwrap();
+		let bounds = Some([-20.0, -20.0, 20.0, 20.0]);
+		let scope = TileScope {
+			min_zoom: 0,
+			max_zoom: 7,
+			cell: None,
+		};
+
+		let feed = |emit: &(dyn Fn(&SourceFeature<'_>) + Sync)| -> io::Result<()> {
+			let empty_nodes = NodeStore::default();
+			// Large background polygon covering many pure filled tiles at z5..z7.
+			let bg_tags = Tags(vec![("kind".into(), "forest".into())]);
+			let bg = SourceFeature::fixed(
+				101,
+				ElementKind::Other,
+				("landcover", "landcover"),
+				&bg_tags,
+				world_square(-15.0, -15.0, 15.0, 15.0),
+				&empty_nodes,
+			);
+			emit(&bg);
+			// Second identical-kind overlapping polygon to exercise overlap materialization & merge_nearby_polygons.
+			let overlap_tags = Tags(vec![("kind".into(), "forest".into())]);
+			let overlap = SourceFeature::fixed(
+				102,
+				ElementKind::Other,
+				("landcover", "landcover"),
+				&overlap_tags,
+				world_square(-5.0, -5.0, 5.0, 5.0),
+				&empty_nodes,
+			);
+			emit(&overlap);
+			// Named landuse polygon whose `name` must be stripped by landuse::post_process below z15.
+			let park_tags = Tags(vec![
+				("kind".into(), "park".into()),
+				("name".into(), "Central Reserve".into()),
+			]);
+			let park = SourceFeature::fixed(
+				201,
+				ElementKind::Other,
+				("landuse", "landuse"),
+				&park_tags,
+				world_square(0.0, 0.0, 10.0, 10.0),
+				&empty_nodes,
+			);
+			emit(&park);
+			Ok(())
+		};
+
+		let bypass_path = tmp.path().join("bypass.pmtiles");
+		let baseline_path = tmp.path().join("baseline.pmtiles");
+		let scratch_a = tmp.path().join("scratch_a");
+		let scratch_b = tmp.path().join("scratch_b");
+		std::fs::create_dir_all(&scratch_a).unwrap();
+		std::fs::create_dir_all(&scratch_b).unwrap();
+
+		let bypass_report = build_scoped_from_stream(
+			feed,
+			bounds,
+			&[],
+			&bypass_path,
+			&scratch_a,
+			&ParityTestProfile { tile_dependent: false },
+			PipelineOptions::default(),
+			scope,
+			None,
+		)
+		.unwrap();
+		let baseline_report = build_scoped_from_stream(
+			feed,
+			bounds,
+			&[],
+			&baseline_path,
+			&scratch_b,
+			&ParityTestProfile { tile_dependent: true },
+			PipelineOptions::default(),
+			scope,
+			None,
+		)
+		.unwrap();
+
+		assert_eq!(bypass_report.tiles, baseline_report.tiles);
+		assert!(
+			bypass_report.records < baseline_report.records,
+			"expected fill bypass to sort fewer records ({} vs {})",
+			bypass_report.records,
+			baseline_report.records
+		);
+
+		let reader_a = hrt_pmtiles::Reader::open(&bypass_path).unwrap();
+		let reader_b = hrt_pmtiles::Reader::open(&baseline_path).unwrap();
+		let expand = |reader: &hrt_pmtiles::Reader| -> BTreeMap<u64, Vec<u8>> {
+			let mut map = BTreeMap::new();
+			for entry in reader.entries().unwrap() {
+				let body = reader.tile(&entry).unwrap();
+				for offset in 0..u64::from(entry.run_length) {
+					map.insert(entry.tile_id + offset, body.clone());
+				}
+			}
+			map
+		};
+		let tiles_a = expand(&reader_a);
+		let tiles_b = expand(&reader_b);
+		assert!(!tiles_a.is_empty());
+		assert_eq!(tiles_a.len(), tiles_b.len());
+		for (id, body_a) in &tiles_a {
+			let body_b = tiles_b.get(id).expect("tile missing in baseline");
+			assert_eq!(body_a, body_b, "tile {id} diverged between fill bypass and baseline");
+		}
+	}
 }

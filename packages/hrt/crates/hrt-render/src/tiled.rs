@@ -88,19 +88,32 @@ impl Tiled {
 		self.tiles.contains_key(&(x, y)) || self.filled.get(&x).is_some_and(|rows| rows.contains(y))
 	}
 
-	/// Returns the tiles that lie wholly inside the polygon and carry no clipped geometry, by x then y.
-	pub fn filled_tiles(&self) -> Vec<(i32, i32)> {
+	/// Returns whether the geometry has any candidate filled interior tiles within its extents.
+	pub fn has_filled_tiles(&self) -> bool {
+		!self.filled.is_empty() && self.extents.is_some()
+	}
+
+	/// Visits each tile that lies wholly inside the polygon and carries no clipped geometry, by x then y.
+	pub fn for_each_filled_tile(&self, mut visit: impl FnMut(i32, i32)) {
 		let Some(extents) = self.extents else {
-			return Vec::new();
+			return;
 		};
-		let mut out = Vec::new();
 		for (&x, rows) in &self.filled {
+			if !extents.test_x(x) {
+				continue;
+			}
 			for y in rows.iter() {
 				if extents.test(x, y) && !self.tiles.contains_key(&(x, y)) {
-					out.push((x, y));
+					visit(x, y);
 				}
 			}
 		}
+	}
+
+	/// Returns the tiles that lie wholly inside the polygon and carry no clipped geometry, by x then y.
+	pub fn filled_tiles(&self) -> Vec<(i32, i32)> {
+		let mut out = Vec::new();
+		self.for_each_filled_tile(|x, y| out.push((x, y)));
 		out
 	}
 }

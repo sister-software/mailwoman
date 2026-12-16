@@ -4,8 +4,11 @@
 /**
  * Cloud EC2 and R2 orchestration CLI for split `hrt` tile builds.
  *
- * Replaces `packages/hrt/aws/build-region.sh` with one typed entry point supporting
- * preflight checks, binary and WOF staging, EC2 launch, SSM probes, and schedule cleanup.
+ * Replaces `packages/hrt/aws/build-region.sh` with one typed entry point for preflight checks,
+ * binary and WOF staging, EC2 launch, SSM probes, and schedule cleanup.
+ *
+ * The `--spot` flag requires the AWSServiceRoleForEC2Spot role in the target AWS account.
+ * Create it once via `aws iam create-service-linked-role --aws-service-name spot.amazonaws.com`.
  *
  * Usage:
  *   node --env-file=.env packages/mailwoman/tools/dev-tools/build/cloud-tiles.run.ts \
@@ -28,6 +31,7 @@ import { $private } from "#env"
 import {
 	type BuildingsMode,
 	BUILDINGS_MODES,
+	cloudBuildLogKey,
 	type CloudTileBuildConfig,
 	DEFAULT_PLANET_BUILD_CONFIG,
 	formatSchedulerDeadline,
@@ -65,6 +69,7 @@ const { values } = parseArguments({
 		"worldcover-jobs": { type: "string" },
 		"chm-smod-min-class": { type: "string" },
 		"chm-smod-key": { type: "string" },
+		"chm-cache-prefix": { type: "string" },
 		"chm-jobs": { type: "string" },
 		"chm-extra-bboxes": { type: "string" },
 		"osm-staging-prefix": { type: "string" },
@@ -161,6 +166,7 @@ function buildConfigFromFlags(): CloudTileBuildConfig {
 		worldCoverJobs,
 		chmSmodMinClass,
 		chmSmodKey: typeof values["chm-smod-key"] === "string" ? values["chm-smod-key"] : undefined,
+		chmCachePrefix: typeof values["chm-cache-prefix"] === "string" ? values["chm-cache-prefix"] : undefined,
 		chmJobs,
 		chmExtraBboxes: typeof values["chm-extra-bboxes"] === "string" ? values["chm-extra-bboxes"] : undefined,
 		maxHours,
@@ -380,7 +386,11 @@ async function readCloudStatus(): Promise<void> {
 		process.stdout.write(`EC2:\n${state}\n\n`)
 	}
 
-	const log = await execChecked("rclone", ["cat", `:s3:mailwoman-tiles/${outputPrefix}.log`], r2)
+	const layers =
+		typeof values.layers === "string" && values.layers.length ? parseCloudTileLayers(values.layers) : undefined
+
+	const logKey = cloudBuildLogKey(outputPrefix, layers)
+	const log = await execChecked("rclone", ["cat", `:s3:mailwoman-tiles/${logKey}`], r2)
 	const tailWindow: string[] = []
 
 	for (const line of TextSpliterator.from(log, { skipEmpty: false })) {
@@ -391,7 +401,7 @@ async function readCloudStatus(): Promise<void> {
 		}
 	}
 
-	process.stdout.write(`Log tail (${outputPrefix}.log):\n${tailWindow.join("\n")}\n`)
+	process.stdout.write(`Log tail (${logKey}):\n${tailWindow.join("\n")}\n`)
 }
 
 async function probeCloudHost(): Promise<void> {

@@ -16,7 +16,9 @@ use hrt_render::java_math;
 use hrt_render::snap::SnapCounts;
 use hrt_render::Geom;
 
-use crate::merge::merge_nearby_polygons;
+use std::collections::HashMap;
+
+use crate::merge::{attributes_hash, merge_nearby_polygons, same_attributes};
 use crate::parse::{parse_double_or_null, parse_int_or_null};
 use crate::smoothing::round_world_polygon;
 use crate::{feature_id, Builder, Collector, CollectorConfig, Emitted, Input, TileFeature};
@@ -449,18 +451,24 @@ pub fn process_overture(
 pub fn post_process(zoom: u8, features: Vec<TileFeature>, counts: &mut SnapCounts) -> Vec<TileFeature> {
 	if zoom == 15 {
 		let mut buildings = Vec::with_capacity(features.len());
-		let mut addresses: Vec<(Vec<(String, Value)>, TileFeature)> = Vec::new();
+		let mut addresses: Vec<TileFeature> = Vec::new();
+		let mut address_buckets: HashMap<u64, Vec<usize>> = HashMap::new();
 		for feature in features {
 			if !feature.attributes.iter().any(|(key, _)| key == "addr_housenumber") {
 				buildings.push(feature);
-			} else if !addresses
-				.iter()
-				.any(|(attributes, _)| same_attributes(attributes, &feature.attributes))
-			{
-				addresses.push((feature.attributes.clone(), feature));
+			} else {
+				let hash = attributes_hash(&feature.attributes);
+				let bucket = address_buckets.entry(hash).or_default();
+				if !bucket
+					.iter()
+					.any(|&index| same_attributes(&addresses[index].attributes, &feature.attributes))
+				{
+					bucket.push(addresses.len());
+					addresses.push(feature);
+				}
 			}
 		}
-		buildings.extend(addresses.into_iter().map(|(_, mut feature)| {
+		buildings.extend(addresses.into_iter().map(|mut feature| {
 			feature.attributes.retain(|(key, _)| key != "addr_street");
 			feature
 		}));
@@ -493,11 +501,6 @@ pub fn post_process(zoom: u8, features: Vec<TileFeature>, counts: &mut SnapCount
 		}
 	}
 	merge_nearby_polygons(features, 3.125, 3.125, 0.5, 0.5, counts)
-}
-
-/// Java `Map.equals`: the same keys with equal values, in any order.
-fn same_attributes(a: &[(String, Value)], b: &[(String, Value)]) -> bool {
-	a.len() == b.len() && a.iter().all(|entry| b.contains(entry))
 }
 
 #[cfg(test)]
@@ -570,5 +573,38 @@ mod tests {
 		assert_eq!(quantize(29.0, 20), 20.0);
 		assert_eq!(quantize(30.0, 20), 40.0);
 		assert_eq!(quantize(51.0, 20), 60.0);
+	}
+
+	#[test]
+	fn z15_dedupes_address_points_by_order_insensitive_attributes() {
+		use hrt_render::commands::encode_geometry;
+		use hrt_render::Geom;
+
+		let point = |id: i64, x: f64, attrs: Vec<(&str, &str)>| TileFeature {
+			id,
+			geometry: encode_geometry(&Geom::Point([x, 50.0]), 0),
+			attributes: attrs
+				.into_iter()
+				.map(|(k, v)| (k.to_owned(), Value::String(v.to_owned())))
+				.collect(),
+		};
+		let features = vec![
+			point(
+				1,
+				10.0,
+				vec![("kind", "address"), ("addr_housenumber", "12"), ("addr_street", "Main")],
+			),
+			point(
+				2,
+				20.0,
+				vec![("addr_street", "Main"), ("addr_housenumber", "12"), ("kind", "address")],
+			),
+			point(3, 30.0, vec![("kind", "address"), ("addr_housenumber", "14")]),
+			point(4, 40.0, vec![("kind", "building")]),
+		];
+		let out = post_process(15, features, &mut SnapCounts::default());
+		let ids: Vec<i64> = out.iter().map(|f| f.id).collect();
+		assert_eq!(ids, vec![4, 1, 3]);
+		assert!(!out[1].attributes.iter().any(|(k, _)| k == "addr_street"));
 	}
 }
