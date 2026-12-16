@@ -19,8 +19,8 @@ const GLOBE_MERCATOR_TRANSITION_START_ZOOM = 7.5
  * Zoom at which the default globe projection finishes switching to Mercator.
  *
  * MapLibre's `"globe"` shorthand keeps planet-relative matrices active through z12.
- * Above z9, `globeRadiusPixels` exceeds 100,000 px with `nearZ = 0.5`, causing 32-bit
- * float clip-Z rounding errors that invert terrain skirt depth against neighboring hills.
+ * Above z9, the planet radius exceeds 100,000 px with `nearZ = 0.5`, causing 32-bit float
+ * clip-Z rounding errors that invert terrain skirt depth against neighboring hills.
  *
  * A z8.5 Mercator boundary restores tile-local depth precision for regional mountain zooms.
  */
