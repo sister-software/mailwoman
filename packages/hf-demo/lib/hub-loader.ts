@@ -9,11 +9,6 @@
  *   The Space executes locally via Mailwoman's Rust `wasm32-simd128` kernel without calling R2 or Workers.
  */
 
-import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
-import { loadNeuralClassifierFromURLs, type LoadFromURLsOptions, type LoadResult } from "@mailwoman/neural/web/loader"
-import type { Preset } from "@mailwoman/react/common/PresetChips"
-import type { VersionPickerProps } from "@mailwoman/react/map/geocoder/VersionPicker"
-import type { PipelineLoadingState } from "@mailwoman/react/pipeline/types"
 import {
 	postcodeCompactAnchorsOf,
 	fstFilesOf,
@@ -22,8 +17,13 @@ import {
 	postcodePrefixFilesOf,
 	type ReleaseInfo,
 	type WireReleasesManifest,
-} from "mailwoman/browser-runtime/manifest"
-import type { FSTMatcherLike } from "mailwoman/browser-runtime/types"
+} from "@mailwoman/browser-runtime/manifest"
+import type { FSTMatcherLike } from "@mailwoman/browser-runtime/types"
+import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
+import { loadNeuralClassifierFromURLs, type LoadFromURLsOptions, type LoadResult } from "@mailwoman/neural/web/loader"
+import type { Preset } from "@mailwoman/react/common/PresetChips"
+import type { VersionPickerProps } from "@mailwoman/react/map/geocoder/VersionPicker"
+import type { PipelineLoadingState } from "@mailwoman/react/pipeline/types"
 
 export type ModelFamily = "global" | "en-us"
 

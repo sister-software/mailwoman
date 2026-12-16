@@ -230,7 +230,7 @@ describe("unified CandidateDatabaseService", () => {
 
 		try {
 			const pageServices = await import("#runtime/page-services")
-			const resources = await import("mailwoman/browser-runtime/resources")
+			const resources = await import("@mailwoman/browser-runtime/resources")
 
 			await using scope = pageServices.createPageScope("/sqlite/")
 

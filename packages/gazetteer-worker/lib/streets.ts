@@ -9,6 +9,7 @@
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
@@ -37,7 +38,6 @@ import type {
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import type { StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import {
 	isOSMFirstOrder,
 	type SourceOrder,

@@ -6796,6 +6796,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@mailwoman/browser-runtime@workspace:*, @mailwoman/browser-runtime@workspace:packages/browser-runtime":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/browser-runtime@workspace:packages/browser-runtime"
+  dependencies:
+    "@mailwoman/ancestrie": "workspace:*"
+    "@mailwoman/codex": "workspace:*"
+    "@mailwoman/core": "workspace:*"
+    "@mailwoman/kind-classifier": "workspace:*"
+    "@mailwoman/neural": "workspace:*"
+    "@mailwoman/phrase-grouper": "workspace:*"
+    "@mailwoman/postcode": "workspace:*"
+    "@mailwoman/resolver-wof-sqlite": "workspace:*"
+    "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/spatial": "workspace:*"
+    "@types/node": "npm:^26.6.11"
+    async-init: "npm:^2.0.0"
+    zod: "npm:^4.6.7"
+  languageName: unknown
+  linkType: soft
+
 "@mailwoman/browser@workspace:*, @mailwoman/browser@workspace:packages/browser":
   version: 0.0.0-use.local
   resolution: "@mailwoman/browser@workspace:packages/browser"
@@ -6958,6 +6978,7 @@ __metadata:
     "@docusaurus/theme-mermaid": "npm:^3.10.2"
     "@docusaurus/types": "npm:^3.10.2"
     "@mailwoman/browser": "workspace:*"
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
@@ -7034,6 +7055,7 @@ __metadata:
     "@luma.gl/engine": "npm:^9.4.2"
     "@luma.gl/shadertools": "npm:^9.4.2"
     "@mailwoman/api": "workspace:*"
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
@@ -7082,6 +7104,7 @@ __metadata:
   dependencies:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@mailwoman/api": "workspace:*"
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/gazetteer-worker": "workspace:*"
     "@mailwoman/mtf": "workspace:*"
@@ -7196,6 +7219,7 @@ __metadata:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@journeyapps/wa-sqlite": "npm:2.0.11"
     "@mailwoman/ancestrie": "workspace:*"
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
@@ -7289,6 +7313,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/hf-demo@workspace:packages/hf-demo"
   dependencies:
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/react": "workspace:*"
@@ -7296,7 +7321,6 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -16488,6 +16512,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"create-mailwoman@workspace:packages/create-mailwoman":
+  version: 0.0.0-use.local
+  resolution: "create-mailwoman@workspace:packages/create-mailwoman"
+  dependencies:
+    "@types/node": "npm:^26.6.11"
+  bin:
+    create-mailwoman: ./out/cli/main.js
+  languageName: unknown
+  linkType: soft
+
 "cross-spawn@npm:^6.0.5":
   version: 6.0.10
   resolution: "cross-spawn@npm:6.0.10"
@@ -22818,6 +22852,7 @@ __metadata:
     "@mailwoman/api-kit": "workspace:*"
     "@mailwoman/ban": "workspace:*"
     "@mailwoman/bdc": "workspace:*"
+    "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/coastal": "workspace:*"
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"

@@ -47,6 +47,14 @@
 
 /// <reference lib="webworker" />
 
+import {
+	ADMIN_GAZETTEER_VERSION,
+	AUTOCOMPLETE_INDEX_VERSION,
+	OSM_RELEASE,
+	PAIR_INDEX_VERSION,
+	POI_LAYER_VERSION,
+	WOF_POLYGONS_VERSION,
+} from "@mailwoman/browser-runtime/resources"
 import { SERVED_FROM_HEADER } from "@mailwoman/core/asset/load-ledger"
 import {
 	buildCacheName,
@@ -63,14 +71,6 @@ import { reloadBypassPlugin } from "@mailwoman/service-worker-cache/reload-bypas
 import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-from"
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
 import { tornBodyPlugin } from "@mailwoman/service-worker-cache/torn-body"
-import {
-	ADMIN_GAZETTEER_VERSION,
-	AUTOCOMPLETE_INDEX_VERSION,
-	OSM_RELEASE,
-	PAIR_INDEX_VERSION,
-	POI_LAYER_VERSION,
-	WOF_POLYGONS_VERSION,
-} from "mailwoman/browser-runtime/resources"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
 import { ExpirationPlugin } from "workbox-expiration"
 import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching"

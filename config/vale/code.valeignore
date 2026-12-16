@@ -1,1 +1,2 @@
 config/vale/fixtures/**
+packages/create-mailwoman/templates/**

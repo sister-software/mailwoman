@@ -47,12 +47,15 @@ const IMPORT_CHECK = [
 	"@mailwoman/nuts-lookup",
 	"@mailwoman/api-kit",
 	"@mailwoman/api",
+	"@mailwoman/browser-runtime",
+	"@mailwoman/geocoder-service",
 	"@mailwoman/libpostal",
 	"@mailwoman/photon",
 	"@mailwoman/nominatim",
 	"@mailwoman/mcp",
 	"@mailwoman/fastify",
 	"@mailwoman/react",
+	"create-mailwoman",
 ]
 
 const STANDALONE_LEAVES: readonly string[] = ["@mailwoman/core"]

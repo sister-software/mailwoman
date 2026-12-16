@@ -32,11 +32,11 @@
 		"preview": "vite preview --port 7773 --strictPort"
 	},
 	"dependencies": {
+		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/react": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
-		"mailwoman": "workspace:*",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
 	},

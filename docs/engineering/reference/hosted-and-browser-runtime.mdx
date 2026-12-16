@@ -12,7 +12,7 @@ tags:
 
 # Browser runtime and Cloudflare Worker fleet
 
-This page documents how Mailwoman runs in the browser (`@mailwoman/earth` and `mailwoman/browser-runtime`) and across the hosted Cloudflare Worker fleet on `main`. See [Runtime binary artifacts](./runtime-artifacts.mdx) for the `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats loaded by both runtimes.
+This page documents how Mailwoman runs in the browser (`@mailwoman/earth` and `@mailwoman/browser-runtime`) and across the hosted Cloudflare Worker fleet on `main`. See [Runtime binary artifacts](./runtime-artifacts.mdx) for the `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats loaded by both runtimes.
 
 ## Hosted Cloudflare Worker fleet
 
@@ -50,7 +50,7 @@ flowchart LR
 | `license`               | `mailwoman-license`                                   | `license.mailwoman.post`                                             | Self-service commercial license issuance and Stripe webhook ledger in D1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `earth`, `moon`, `mars` | `mailwoman-earth`, `mailwoman-moon`, `mailwoman-mars` | `earth.mailwoman.post`, `moon.mailwoman.post`, `mars.mailwoman.post` | Static PWA bundles served by Cloudflare Workers Static Assets with zero Worker compute on asset or navigation requests.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-## Browser runtime architecture (`@mailwoman/earth` and `mailwoman/browser-runtime`)
+## Browser runtime architecture (`@mailwoman/earth` and `@mailwoman/browser-runtime`)
 
 ### Hosted default and local-runtime rollback
 

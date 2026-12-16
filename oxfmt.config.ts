@@ -4,11 +4,16 @@
 import { sisterSoftwareOxfmtConfig } from "@sister.software/oxfmt-config"
 import type { OxfmtConfig } from "oxfmt"
 
+const inheritedIgnores = Array.isArray(sisterSoftwareOxfmtConfig.ignorePatterns)
+	? sisterSoftwareOxfmtConfig.ignorePatterns
+	: []
+
 const config: OxfmtConfig = {
 	...sisterSoftwareOxfmtConfig,
 	// `mailwoman/comment-reflow` owns comment layout.
 	// Two formatters cannot own it at once.
 	jsdoc: false,
+	ignorePatterns: [...inheritedIgnores, "packages/create-mailwoman/templates/**"],
 }
 
 export default config

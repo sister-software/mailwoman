@@ -1,0 +1,19 @@
+services:
+  mailwoman:
+    image: ghcr.io/sister-software/mailwoman:{{MAILWOMAN_VERSION}}
+    platform: linux/amd64
+    restart: unless-stopped
+    ports:
+      - "${MAILWOMAN_PORT:-8080}:8080"
+    environment:
+      MAILWOMAN_DATA_ROOT: /data
+      MAILWOMAN_REFUSE_OBLIGATIONS: "${MAILWOMAN_REFUSE_OBLIGATIONS:-}"
+    volumes:
+      - "${MAILWOMAN_DATA_DIR:-./data}:/data:ro"
+    command: ["serve", "--host", "0.0.0.0", "--port", "8080"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s

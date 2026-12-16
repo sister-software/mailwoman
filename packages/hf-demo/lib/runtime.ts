@@ -6,10 +6,10 @@
  *   and {@link runClassifyStage}.
  */
 
+import { parseStageLabelsFor, runClassifyStage } from "@mailwoman/browser-runtime/classify"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
 import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
 import type { PipelineLoadingState, PipelineRuntime } from "@mailwoman/react/pipeline/types"
-import { parseStageLabelsFor, runClassifyStage } from "mailwoman/browser-runtime/classify"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import {

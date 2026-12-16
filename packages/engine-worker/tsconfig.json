@@ -16,6 +16,7 @@
 		{ "path": "../api" },
 		{ "path": "../core" },
 		{ "path": "../gazetteer-worker" },
+		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" },
 		{ "path": "../neural" },
 		{ "path": "../resolver" },

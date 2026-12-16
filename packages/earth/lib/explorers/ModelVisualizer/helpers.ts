@@ -8,8 +8,8 @@
  *   Docusaurus themes (mid-lightness, alpha-scaled).
  */
 
+import type { TraceTokenLike } from "@mailwoman/browser-runtime/types"
 import { isPresent } from "@mailwoman/core/values/objects"
-import type { TraceTokenLike } from "mailwoman/browser-runtime/types"
 
 /**
  * Conventions-mask sentinel (classifier.ts writes -1e9 ≈ log 0 into masked cells).

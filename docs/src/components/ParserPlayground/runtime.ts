@@ -8,7 +8,7 @@
  * Once loaded, the packed classifier stays cached across pages for the session.
  */
 
-import type { ReleaseAssets } from "mailwoman/browser-runtime/load-assets"
+import type { ReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
 
 import type { PlaygroundChip } from "./presets.ts"
 
@@ -58,9 +58,9 @@ export async function ensureLiveParser(callbacks: LoadProgressCallbacks): Promis
 		callbacks.onMessage("Loading release manifest…")
 
 		const [{ fetchReleasesManifest }, { loadReleaseAssets }, { GLOBAL_RELEASE_LOCALE }] = await Promise.all([
-			import("mailwoman/browser-runtime/manifest"),
-			import("mailwoman/browser-runtime/load-assets"),
-			import("mailwoman/browser-runtime/classify"),
+			import("@mailwoman/browser-runtime/manifest"),
+			import("@mailwoman/browser-runtime/load-assets"),
+			import("@mailwoman/browser-runtime/classify"),
 		])
 
 		const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
@@ -123,7 +123,7 @@ export async function ensureLiveParser(callbacks: LoadProgressCallbacks): Promis
  */
 export async function parseInBrowser(input: string, callbacks: LoadProgressCallbacks): Promise<LiveParseOutput> {
 	const engine = await ensureLiveParser(callbacks)
-	const { runClassifyStage } = await import("mailwoman/browser-runtime/classify")
+	const { runClassifyStage } = await import("@mailwoman/browser-runtime/classify")
 
 	const stage = await runClassifyStage(input, {
 		classifier: engine.assets.classifier,

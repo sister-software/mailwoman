@@ -13,6 +13,7 @@
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "@mailwoman/browser-runtime/resources"
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
@@ -33,7 +34,6 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import { type CountryLayerIndex, parseCountryLayerIndex } from "@mailwoman/resolver-wof-sqlite/country-index"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "mailwoman/browser-runtime/resources"
 import {
 	isOSMFirstOrder,
 	SOURCE_ORDER,

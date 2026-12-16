@@ -3,9 +3,9 @@
 
 import type { R2Bucket } from "@cloudflare/workers-types"
 import { AncestrieBuilder } from "@mailwoman/ancestrie"
+import { AUTOCOMPLETE_INDEX_EXTENSION } from "@mailwoman/browser-runtime/resources"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { env } from "cloudflare:workers"
-import { AUTOCOMPLETE_INDEX_EXTENSION } from "mailwoman/browser-runtime/resources"
 import { describe, expect, test } from "vitest"
 
 import {

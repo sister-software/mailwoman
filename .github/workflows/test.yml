@@ -1107,6 +1107,9 @@ jobs:
       - name: Clean-install smoke test
         run: yarn ci:smoke
 
+      - name: Create-mailwoman template smoke test
+        run: yarn ci:smoke:templates
+
       - name: Save compiled tree
         if: success() && steps.out-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6

@@ -1,0 +1,70 @@
+/**
+ * Replays JSONL address queries against a candidate Mailwoman compatibility server
+ * and an optional legacy baseline URL, reporting latency and structured field diffs.
+ */
+import { readFile } from "node:fs/promises"
+import { resolve } from "node:path"
+
+interface QueryRow {
+	readonly q: string
+}
+
+const adapter = (process.env.PROXY_ADAPTER ?? "{{PROXY_ADAPTER}}").toLowerCase()
+const candidateBase = (process.env.CANDIDATE_URL ?? defaultCandidateURL(adapter)).replace(/\/+$/, "")
+const baselineBase = process.env.BASELINE_URL?.replace(/\/+$/, "") ?? null
+const inputPath = resolve(process.cwd(), process.argv[2] ?? "data/sample-queries.jsonl")
+
+function defaultCandidateURL(name: string): string {
+	if (name === "photon") return "http://127.0.0.1:2322"
+	if (name === "libpostal") return "http://127.0.0.1:8081"
+	return "http://127.0.0.1:8080"
+}
+
+async function queryEndpoint(baseURL: string, query: string): Promise<{ status: number; elapsedMs: number; body: unknown }> {
+	const startedAt = performance.now()
+	let response: Response
+
+	if (adapter === "libpostal") {
+		response = await fetch(`${baseURL}/parser`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ query }),
+		})
+	} else if (adapter === "photon") {
+		response = await fetch(`${baseURL}/api?q=${encodeURIComponent(query)}&limit=1`)
+	} else {
+		response = await fetch(`${baseURL}/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&limit=1`)
+	}
+
+	const elapsedMs = performance.now() - startedAt
+	const body: unknown = await response.json().catch(() => null)
+	return { status: response.status, elapsedMs, body }
+}
+
+const raw = await readFile(inputPath, "utf8")
+const rows: QueryRow[] = raw
+	.split(/\r?\n/u)
+	.map((line) => line.trim())
+	.filter(Boolean)
+	.map((line) => JSON.parse(line) as QueryRow)
+
+console.log(`Shadow-diffing ${rows.length} queries via ${adapter} against ${candidateBase}${baselineBase ? ` vs ${baselineBase}` : ""}`)
+
+for (const row of rows) {
+	const candidate = await queryEndpoint(candidateBase, row.q)
+	const summary: Record<string, unknown> = {
+		query: row.q,
+		candidateStatus: candidate.status,
+		candidateMs: Number(candidate.elapsedMs.toFixed(1)),
+		candidateResult: candidate.body,
+	}
+
+	if (baselineBase) {
+		const baseline = await queryEndpoint(baselineBase, row.q)
+		summary.baselineStatus = baseline.status
+		summary.baselineMs = Number(baseline.elapsedMs.toFixed(1))
+		summary.baselineResult = baseline.body
+	}
+
+	console.log(JSON.stringify(summary))
+}

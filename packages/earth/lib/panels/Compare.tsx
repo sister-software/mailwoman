@@ -11,11 +11,11 @@
  *   when closed so its WASM heap returns to the browser.
  */
 
+import { DEFAULT_LOCALE } from "@mailwoman/browser-runtime/classify"
+import { silentAssetProgress } from "@mailwoman/browser-runtime/family-bundles"
+import type { ReleaseInfo } from "@mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
-import { DEFAULT_LOCALE } from "mailwoman/browser-runtime/classify"
-import { silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
-import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
 import type React from "react"
 import { useEffect, useState } from "react"
 

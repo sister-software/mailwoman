@@ -12,7 +12,7 @@
 	"exclude": ["./out/**/*", "./dist/**/*", "./test/**", "./**/*.test.ts", "./**/*.test.tsx", "./vite.config.ts"],
 	"references": [
 		{ "path": "../core" },
-		{ "path": "../mailwoman" },
+		{ "path": "../browser-runtime" },
 		{ "path": "../neural" },
 		{ "path": "../react" },
 		{ "path": "../resolver-wof-sqlite" }

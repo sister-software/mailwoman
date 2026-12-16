@@ -9,7 +9,7 @@
  *   <stage> --version 2026-10-24 [--candidate-db <path>] [--floor 20000]
  *
  *   Then publish the stage with `publish-public-bucket.run.ts --src <stage>` and bump
- *   `AUTOCOMPLETE_INDEX_VERSION` in `packages/mailwoman/lib/browser-runtime/resources.ts`.
+ *   `AUTOCOMPLETE_INDEX_VERSION` in `packages/browser-runtime/lib/resources.ts`.
  */
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"

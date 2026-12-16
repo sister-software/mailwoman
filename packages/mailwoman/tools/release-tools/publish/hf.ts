@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "@mailwoman/browser-runtime/classify"
+import type { ArtifactIntegrityTable } from "@mailwoman/browser-runtime/integrity"
 import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { tempRootPath } from "@mailwoman/core/data-root"
@@ -17,8 +19,6 @@ import { childEnv } from "@mailwoman/core/scripting/utils"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
-import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "#browser-runtime/classify"
-import type { ArtifactIntegrityTable } from "#browser-runtime/integrity"
 import { publishModelToHFHub } from "#tools/release-tools/publish/hub"
 import {
 	formatLocaleBCP47,

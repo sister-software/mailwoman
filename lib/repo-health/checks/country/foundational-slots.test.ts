@@ -143,7 +143,7 @@ describe("no-single-country-foundational-slot", () => {
 
 	it("enforces a zero baseline and reports every single-country foundational slot as an error", async () => {
 		const diagnostics = await runFoundationalSlotCheck({
-			"packages/mailwoman/lib/browser-runtime/resources.ts": `
+			"packages/browser-runtime/lib/resources.ts": `
 				export const ADDRESS_LAYER_VERSIONS = { US: "2026-12-03" }
 				export const NEW_GB_FILE = "streets/gb-new.db"
 			`,

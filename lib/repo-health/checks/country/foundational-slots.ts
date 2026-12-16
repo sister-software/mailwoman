@@ -42,7 +42,7 @@ const RUNTIME_FOUNDATIONAL_ROOTS: readonly string[] = [
 	"packages/earth/lib/",
 	"packages/mailwoman/lib/geocode/",
 	"packages/mailwoman/lib/services/",
-	"packages/mailwoman/lib/browser-runtime/",
+	"packages/browser-runtime/lib/",
 	"packages/resolver/lib/",
 	"packages/resolver-wof-wasm/lib/",
 	"packages/ogc/lib/",

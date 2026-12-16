@@ -7,9 +7,9 @@
  * It replaces the legacy `fst-en-US-slim.bin` reader with global multi-script completion.
  */
 
+import { suggestionDetail, type PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import type { AutocompleteRequestOptions, Suggestion } from "@mailwoman/react/map"
 import type { RemoteAutocompleteLookup } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
-import { suggestionDetail, type PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 
 import { loadUnderseaIndex } from "#runtime/undersea"
 

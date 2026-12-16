@@ -13,6 +13,7 @@
  *   rate-limited lookups are the one way to read them.
  */
 
+import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
 import type {
@@ -43,7 +44,6 @@ import { POI_ROUTE, type POIRouteQuery, type POIRouteResponse } from "@mailwoman
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
-import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import {
 	parseSourceOrder,
 	resolveDefaultSourceOrder,

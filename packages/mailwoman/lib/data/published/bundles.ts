@@ -5,12 +5,12 @@
  * @file The published data bundles: each bundle's artifacts, where the public bucket serves them, and their terms.
  */
 
+import { ADMIN_GAZETTEER_VERSION } from "@mailwoman/browser-runtime/resources"
 import { databaseRootPath } from "@mailwoman/core/data-root"
 import { ServingRole } from "@mailwoman/core/layers"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import type { PathBuilderLike } from "path-ts"
 
-import { ADMIN_GAZETTEER_VERSION } from "#browser-runtime/resources"
 import type { DataReleaseManifest } from "#data/catalog/release"
 
 /**

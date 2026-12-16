@@ -22,6 +22,7 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/docs-build.yml"
+      - "packages/browser-runtime/**"
       - "packages/cartographer/**"
       - "packages/core/**"
       - "packages/license-worker/**"
@@ -77,6 +78,7 @@ jobs:
               - "docs/**"
               - ".github/workflows/docs-build.yml"
               # The same list as the push paths above, measured the same way.
+              - "packages/browser-runtime/**"
               - "packages/cartographer/**"
               - "packages/core/**"
               - "packages/license-worker/**"

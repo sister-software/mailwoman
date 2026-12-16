@@ -13,6 +13,12 @@
  * This assembly imports all three.
  */
 
+import { openPlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
+import { parseStageLabelsFor, projectCascadeHits } from "@mailwoman/browser-runtime/classify"
+import type { ReleaseInfo, ReleasesManifest } from "@mailwoman/browser-runtime/manifest"
+import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
+import { postcodeFallbackKeys } from "@mailwoman/browser-runtime/postcode-fallback"
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import { startEarly } from "@mailwoman/core/async/promises"
@@ -54,12 +60,6 @@ import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
 import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { ServiceRegistry } from "async-init"
-import { openPlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
-import { parseStageLabelsFor, projectCascadeHits } from "mailwoman/browser-runtime/classify"
-import type { ReleaseInfo, ReleasesManifest } from "mailwoman/browser-runtime/manifest"
-import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
-import { postcodeFallbackKeys } from "mailwoman/browser-runtime/postcode-fallback"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import { INTERP_RADIUS_CALIBRATION, interpCalibrationForRegion } from "mailwoman/street/interp-calibration"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 

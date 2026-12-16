@@ -1,0 +1,30 @@
+# {{PROJECT_NAME}}
+
+Private Bring-Your-Own-Data (BYOD) address layer starter for Mailwoman. Builds read-only SQLite address-point layers from customer-supplied CSV exports (`custom-address-points` or the publicly documented 27-column Ordnance Survey AddressBase Core schema) and exposes them through Mailwoman's geocoder and OGC API Features server.
+
+## Quick start
+
+```bash
+npm install
+npm run build:custom:dry
+npm run build:addressbase:dry
+npm run typecheck
+```
+
+To build and activate a local private SQLite database in `./data-root`:
+
+```bash
+npm run build:custom
+npm run query
+npm run serve:ogc
+```
+
+## Ordnance Survey compliance notice
+
+All sample CSV files in `data/` are 100% synthetic. Zero Ordnance Survey or Royal Mail PAF data ships with this template.
+
+If you scaffolded this project with `--with-os`, `src/os-hybrid.ts` demonstrates local-first delegation to your own customer-licensed `OS_DATA_HUB_API_KEY` via `@mailwoman/geocoder-service/os` with zero disk caching and preserved Crown copyright attribution. Mailwoman is an independent project and is not affiliated with, sponsored by, or endorsed by Ordnance Survey.
+
+## License
+
+Starter boilerplate is yours to modify. Mailwoman packages are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

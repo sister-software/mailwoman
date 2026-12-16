@@ -26,7 +26,7 @@
  * has run the file is an orphan by construction, and a fresh checkout never has it.
  */
 const GENERATED_TREES =
-	"(?:^|/)(?:out|dist|node_modules|public/sqlite|sentencepiece[.]mjs)(?:/|$)|^packages/react/tokens/index[.]ts$"
+	"(?:^|/)(?:out|dist|node_modules|public/sqlite|sentencepiece[.]mjs)(?:/|$)|^packages/react/tokens/index[.]ts$|^packages/create-mailwoman/templates/"
 
 /**
  * Modules an external runner, a bundler, or an export condition loads BY path,

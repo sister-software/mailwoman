@@ -1,0 +1,23 @@
+{
+	"extends": "@sister.software/tsconfig/node",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
+	"references": [
+		{ "path": "../ancestrie" },
+		{ "path": "../core" },
+		{ "path": "../kind-classifier" },
+		{ "path": "../neural" },
+		{ "path": "../phrase-grouper" },
+		{ "path": "../postcode" },
+		{ "path": "../resolver-wof-sqlite" },
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../spatial" }
+	]
+}

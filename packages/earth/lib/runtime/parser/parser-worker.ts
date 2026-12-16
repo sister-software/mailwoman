@@ -8,4 +8,4 @@
  * matchers, postcode binaries, pair indexes, and SHA-256 verification stay off the browser main thread.
  */
 
-import "mailwoman/browser-runtime/parser-worker/worker"
+import "@mailwoman/browser-runtime/parser-worker/worker"

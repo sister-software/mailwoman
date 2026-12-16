@@ -1,0 +1,66 @@
+{
+	"name": "@mailwoman/browser-runtime",
+	"version": "12.6.0",
+	"description": "Browser-safe Mailwoman release loader, manifest client, offline pack helpers, and Web Worker parser client.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/browser-runtime"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./lib/parser-worker/worker.ts",
+		"./out/parser-worker/worker.js"
+	],
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/ancestrie": "workspace:*",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/kind-classifier": "workspace:*",
+		"@mailwoman/neural": "workspace:*",
+		"@mailwoman/phrase-grouper": "workspace:*",
+		"@mailwoman/postcode": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/resolver-wof-wasm": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
+		"async-init": "^2.0.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mailwoman/codex": "workspace:*",
+		"@types/node": "^26.6.11"
+	}
+}

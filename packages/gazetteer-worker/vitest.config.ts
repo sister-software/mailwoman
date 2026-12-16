@@ -12,6 +12,7 @@
  */
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin"
+import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
@@ -32,7 +33,6 @@ import { STREET_TABLE_DDL } from "@mailwoman/resolver-wof-sqlite/labels/street/t
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"
-import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import { defineConfig } from "vitest/config"
 
 /**

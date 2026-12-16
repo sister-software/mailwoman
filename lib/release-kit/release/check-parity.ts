@@ -28,7 +28,7 @@ import { currentMatrixVersion } from "#release-kit/release/verify-metadata"
 
 const NPM_REGISTRY_URL = "https://registry.npmjs.org/mailwoman"
 /**
- * The browser runtime's own fetch path (`mailwoman/browser-runtime/manifest`,
+ * The browser runtime's own fetch path (`@mailwoman/browser-runtime/manifest`,
  * mounted by docs/src/contexts/RuntimeEmbed.tsx and the Earth app).
  */
 const DEMO_MANIFEST_URL = "https://public.mailwoman.post/mailwoman/en-us/releases.json"

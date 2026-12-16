@@ -35,6 +35,7 @@
 	"dependencies": {
 		"@journeyapps/wa-sqlite": "2.0.11",
 		"@mailwoman/ancestrie": "workspace:*",
+		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",

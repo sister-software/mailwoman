@@ -1,14 +1,23 @@
 {
 	"name": "@mailwoman/geocoder-service",
-	"version": "0.0.0",
-	"private": true,
-	"description": "Chooses between a hosted and an in-browser geocoder for each query, from the device's connectivity and the providers' readiness.",
+	"version": "12.6.0",
+	"description": "Chooses between a hosted and an in-browser geocoder for each query, from the device's connectivity and the providers' readiness, and provides code-only Ordnance Survey Data Hub API delegation.",
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/sister-software/mailwoman.git",
 		"directory": "packages/geocoder-service"
 	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
 	"type": "module",
 	"sideEffects": false,
 	"imports": {
@@ -30,6 +39,9 @@
 			"node": "./lib/*.ts",
 			"default": "./out/*.js"
 		}
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"dependencies": {
 		"@mailwoman/codex": "workspace:*",

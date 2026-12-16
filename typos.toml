@@ -9,6 +9,7 @@ extend-exclude = [
 	"docs/static/maps/",
 	"docs/static/mailwoman/",
 	"packages/sentencepiece-wasm/sentencepiece.mjs",
+	"packages/create-mailwoman/templates/",
 	"packages/mailwoman/tools/eval-harness/gauntlet/cases/",
 	"packages/mailwoman/tools/eval-harness/conformance/*.jsonl",
 	"packages/mailwoman/tools/eval-harness/activity-lexicon/collision-census.json",
