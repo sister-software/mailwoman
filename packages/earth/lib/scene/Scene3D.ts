@@ -47,6 +47,8 @@ import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
+import { COMPACT_BUILDINGS_LAYER_ID } from "./compact-buildings/layer.ts"
+import { STREET_FURNITURE_LAYER_ID } from "./Crosswalks.tsx"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { type SceneMesh, StreetProp, streetPropMeshes, tokyoSkytreeMesh, tokyoTowerMesh } from "./meshes.ts"
 import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
@@ -561,6 +563,26 @@ class ExpressionCompatibleMapboxOverlay extends MapboxOverlay {
 	}
 }
 
+function isStyleLayerVisible(map: MapInstance, layerID: string): boolean | null {
+	if (!map.getLayer(layerID)) return null
+
+	try {
+		return map.getLayoutProperty(layerID, "visibility") !== "none"
+	} catch {
+		return null
+	}
+}
+
+function areBuildings3DVisible(map: MapInstance): boolean {
+	for (const id of [COMPACT_BUILDINGS_LAYER_ID, "vector-buildings", "buildings-extruded"]) {
+		const visible = isStyleLayerVisible(map, id)
+
+		if (visible !== null) return visible
+	}
+
+	return true
+}
+
 /**
  * Mounts the deck.gl overlay on the surrounding `<Map>`.
  *
@@ -629,6 +651,8 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		let drawnProps = -1
 		let drawnCityModels: string | null = null
 		let drawnTilesets = new Set<string>()
+		let drawnStreetFurnitureVisible = true
+		let drawnBuildings3DVisible = true
 		let changed = true
 
 		// The entry is set before the download, so each model downloads once while resident.
@@ -664,9 +688,11 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			if (!map.isStyleLoaded()) return
 
 			const zoom = map.getZoom()
+			const streetFurnitureVisible = isStyleLayerVisible(map, STREET_FURNITURE_LAYER_ID) ?? true
+			const buildings3DVisible = areBuildings3DVisible(map)
 			const viewBounds = zoom >= LANDMARK_MODEL_MIN_ZOOM || zoom >= PROP_MIN_ZOOM ? expandedViewBounds(map) : null
 
-			if (zoom < PROP_MIN_ZOOM) {
+			if (!streetFurnitureVisible || zoom < PROP_MIN_ZOOM) {
 				changed ||= props.size > 0
 				props.clear()
 			} else {
@@ -675,7 +701,9 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			}
 
 			// Photographic PLATEAU tilesets stay off unless `?plateau` opts in.
-			const cityModels = PLATEAU_IMAGERY_ENABLED ? cityModelsToKeep(map, keptCityModels, joiningRef.current) : []
+			const cityModels =
+				buildings3DVisible && PLATEAU_IMAGERY_ENABLED ? cityModelsToKeep(map, keptCityModels, joiningRef.current) : []
+
 			const opacity = cityModelOpacity(zoom)
 			const cityModelKey = `${opacity} ${cityModels.map((tileset) => tileset.url).join(" ")}`
 
@@ -686,9 +714,10 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 			drawnTilesets = new Set(cityModels.map((tileset) => tileset.url))
 
-			const landmarksNear = viewBounds
-				? LANDMARKS.filter((landmark) => latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0]))
-				: []
+			const landmarksNear =
+				buildings3DVisible && viewBounds
+					? LANDMARKS.filter((landmark) => latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0]))
+					: []
 
 			nearLandmarkIDs = new Set(landmarksNear.map((landmark) => landmark.id))
 			const landmarkKey = landmarksNear.map((landmark) => landmark.id).join(",")
@@ -698,7 +727,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				markModeledFootprints(map, opacity === 1 ? cityModels : [], landmarksNear, modeledFootprints)
 			}
 
-			if (zoom >= LANDMARK_MODEL_MIN_ZOOM) {
+			if (buildings3DVisible && zoom >= LANDMARK_MODEL_MIN_ZOOM) {
 				for (const landmark of landmarksNear.filter(isGLBLandmark)) {
 					if (landmarkModels.has(landmark.id)) {
 						landmarkModels.touch(landmark.id)
@@ -712,7 +741,14 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				changed = true
 			}
 
-			if (!changed && drawnProps === props.size && drawnCityModels === cityModelKey && drawnLandmarks === landmarkKey) {
+			if (
+				!changed &&
+				drawnProps === props.size &&
+				drawnCityModels === cityModelKey &&
+				drawnLandmarks === landmarkKey &&
+				drawnStreetFurnitureVisible === streetFurnitureVisible &&
+				drawnBuildings3DVisible === buildings3DVisible
+			) {
 				return
 			}
 
@@ -720,6 +756,8 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			drawnProps = props.size
 			drawnCityModels = cityModelKey
 			drawnLandmarks = landmarkKey
+			drawnStreetFurnitureVisible = streetFurnitureVisible
+			drawnBuildings3DVisible = buildings3DVisible
 
 			// Interleaved deck.gl layers join the end of MapLibre's layer list unless they name a `beforeId`.
 			// Place them before the first non-pavement symbol layer so meshes draw over roads and under labels.
@@ -857,6 +895,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		schedule()
 		scheduleRef.current = schedule
 		map.on("sourcedata", scheduleSource)
+		map.on("styledata", schedule)
 		map.on("moveend", schedule)
 		map.on("zoom", scheduleFade)
 
@@ -865,6 +904,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			scheduleRef.current = null
 			landmarkModels.clear()
 			map.off("sourcedata", scheduleSource)
+			map.off("styledata", schedule)
 			map.off("moveend", schedule)
 			map.off("zoom", scheduleFade)
 		}

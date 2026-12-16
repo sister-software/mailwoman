@@ -14,6 +14,8 @@
  *   and get no switch, because hiding them leaves a blank map.
  */
 
+import type { ExpressionSpecification, FilterSpecification } from "@maplibre/maplibre-gl-style-spec"
+
 /**
  * One switch of the layer panel.
  */
@@ -95,19 +97,18 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{ key: "regions", label: "Regions", match: /^places_region$/ },
 			{ key: "cities", label: "Cities & towns", match: /^places_locality$/ },
 			{ key: "neighborhoods", label: "Neighborhoods", match: /^places_subplace$/ },
-			{ key: "districts", label: "Districts & wards", match: /^districts_(?:boundary|label)$/ },
-			{ key: "pois", label: "Points of interest", match: /^pois(?:_landmarks|_street_furniture)?$/ },
+			{ key: "districts", label: "Districts & wards", match: /^districts_label$/ },
+			{ key: "pois", label: "Points of interest", match: /^pois(?:_landmarks)?$/ },
 			{ key: "house-numbers", label: "House numbers", match: /^address_label$/ },
 			{
 				key: "road-names",
 				label: "Road names & shields",
-				match: /^roads_(?:labels_(?:minor|major|trails)|shields)(?:--bridge)?$/,
+				match: /^roads_(?:labels_(?:minor|major)|shields)(?:--bridge)?$/,
 			},
 			{
 				key: "water-names",
-				label: "Water & island names",
-				match:
-					/^(?:water_label_(?:ocean|coastal|lakes)|water_waterway_label|earth_label_islands|undersea-(?:line|point)-labels)$/,
+				label: "Ocean, bay & island names",
+				match: /^(?:water_label_(?:ocean|coastal)|earth_label_islands|undersea-(?:line|point)-labels)$/,
 			},
 		],
 	},
@@ -118,6 +119,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{ key: "national-borders", label: "Countries & disputed", match: /^boundaries_country$/ },
 			{ key: "region-borders", label: "States & regions", match: /^boundaries_region(?:_band)?$/ },
 			{ key: "county-borders", label: "Counties & districts", match: /^boundaries_county$/ },
+			{ key: "district-borders", label: "Districts & wards", match: /^districts_boundary$/ },
 			{
 				key: "municipal-borders",
 				label: "Municipal & local",
@@ -148,7 +150,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "paths-trails",
 				label: "Paths & trails",
-				match: /^roads_(?:(?:tunnels|bridges)_)?(?:other|trails|piste|aerialway)/,
+				match: /^roads_(?:(?:tunnels|bridges)_)?(?:other|trails|piste|aerialway|labels_trails)/,
 			},
 			{ key: "railways", label: "Railways", match: /^roads_(?:rail|bridges_rail)/ },
 			{ key: "ferries", label: "Ferries", match: /^(?:ferry(?:-dashes)?|roads_labels_ferry)$/ },
@@ -159,6 +161,11 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				label: "Street detail",
 				match:
 					/^(?:(?:crosswalks|vector-crosswalks|vector-lane-dividers|bike-(?:greenways|lanes(?:-buffer|-painted)?(?:--[a-z]+)?)|lane-dividers-(?:center|left|right))(?:--bridge)?|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+			},
+			{
+				key: "street-furniture",
+				label: "Street furniture",
+				match: /^(?:street-furniture|pois_street_furniture)$/,
 			},
 			{
 				key: "utilities",
@@ -172,10 +179,14 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		label: "Buildings & trees",
 		toggles: [
 			{
-				key: "buildings",
-				label: "Buildings",
-				match:
-					/^(?:buildings|buildings-extruded|basemap-buildings-outline|compact-buildings|vector-buildings|city-models)$/,
+				key: "building-footprints",
+				label: "2D building footprints",
+				match: /^(?:buildings|basemap-buildings-outline)$/,
+			},
+			{
+				key: "buildings-3d",
+				label: "3D buildings & landmarks",
+				match: /^(?:buildings-extruded|compact-buildings|vector-buildings|city-models)$/,
 			},
 			{ key: "building-textures", label: "Building textures", match: /^building-textures$/ },
 			{ key: "trees", label: "Trees", match: /^(?:tree-(?:trunks|crowns|points)|instanced-trees)$/ },
@@ -199,7 +210,8 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "inland-water",
 				label: "Rivers & lakes",
-				match: /^(?:water|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline)$/,
+				match:
+					/^(?:water|water_(?:stream|river)(?:_intermittent)?|water_(?:canal|weir_rapids)|water-outline|water_label_lakes|water_waterway_label)$/,
 			},
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },
 			{ key: "relief", label: "Relief shading", match: /^(?:hills(?:-slope)?|earth_(?:cliffs|labels_cliff))$/ },
@@ -275,6 +287,190 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 		],
 	},
 ]
+
+/**
+ * One rule binding a feature switch to a feature subset inside shared symbol layers.
+ *
+ * When `toggleKey` is off, `map.setFilter` excludes matching features while keeping
+ * `symbol-sort-key` priority intact without splitting symbol layers.
+ */
+interface LayerFilterBinding {
+	readonly toggleKey: string
+	readonly layerLeaves: readonly string[]
+	readonly exclude: ExpressionSpecification
+}
+
+const MAJOR_ROAD_LABEL_LEAVES = [
+	"roads_labels_major",
+	"roads_labels_major--bridge",
+	"roads_shields",
+	"roads_shields--bridge",
+] as const
+
+const MINOR_ROAD_LABEL_LEAVES = ["roads_labels_minor", "roads_labels_minor--bridge"] as const
+const ONEWAY_ARROW_LEAVES = ["oneway-arrows", "oneway-arrows--bridge"] as const
+const POI_LABEL_LEAVES = ["pois", "pois_landmarks"] as const
+
+/**
+ * Filter bindings that hide feature-specific labels when their parent feature switch turns off.
+ */
+const LAYER_FILTER_BINDINGS: readonly LayerFilterBinding[] = [
+	{
+		toggleKey: "highways",
+		layerLeaves: [...MAJOR_ROAD_LABEL_LEAVES, ...ONEWAY_ARROW_LEAVES],
+		exclude: ["==", ["get", "kind"], "highway"],
+	},
+	{
+		toggleKey: "roads",
+		layerLeaves: MAJOR_ROAD_LABEL_LEAVES,
+		exclude: ["==", ["get", "kind"], "major_road"],
+	},
+	{
+		toggleKey: "roads",
+		layerLeaves: MINOR_ROAD_LABEL_LEAVES,
+		exclude: ["==", ["get", "kind"], "minor_road"],
+	},
+	{
+		toggleKey: "roads",
+		layerLeaves: ONEWAY_ARROW_LEAVES,
+		exclude: ["in", ["get", "kind"], ["literal", ["major_road", "minor_road"]]],
+	},
+	{
+		toggleKey: "paths-trails",
+		layerLeaves: MINOR_ROAD_LABEL_LEAVES,
+		exclude: ["in", ["get", "kind"], ["literal", ["other", "path"]]],
+	},
+	{
+		toggleKey: "paths-trails",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: [
+			"in",
+			["get", "kind"],
+			["literal", ["trailhead", "alpine_hut", "wilderness_hut", "shelter", "aerialway_station", "winter_sports"]],
+		],
+	},
+	{
+		toggleKey: "railways",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: ["in", ["get", "kind"], ["literal", ["station", "tram_stop", "halt", "subway_entrance"]]],
+	},
+	{
+		toggleKey: "ferries",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: ["==", ["get", "kind"], "ferry_terminal"],
+	},
+	{
+		toggleKey: "airports",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: ["in", ["get", "kind"], ["literal", ["aerodrome", "heliport", "terminal", "airfield"]]],
+	},
+	{
+		toggleKey: "land-use",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: [
+			"in",
+			["get", "kind"],
+			[
+				"literal",
+				[
+					"park",
+					"national_park",
+					"nature_reserve",
+					"protected_area",
+					"forest",
+					"garden",
+					"beach",
+					"golf_course",
+					"zoo",
+					"cemetery",
+				],
+			],
+		],
+	},
+	{
+		toggleKey: "inland-water",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: [
+			"in",
+			["get", "kind"],
+			["literal", ["waterfall", "dam", "spring", "hot_spring", "geyser", "marina", "slipway"]],
+		],
+	},
+	{
+		toggleKey: "relief",
+		layerLeaves: POI_LABEL_LEAVES,
+		exclude: [
+			"in",
+			["get", "kind"],
+			[
+				"literal",
+				[
+					"peak",
+					"volcano",
+					"glacier",
+					"saddle",
+					"mountain_range",
+					"ridge",
+					"valley",
+					"canyon",
+					"gorge",
+					"crater",
+					"cave_entrance",
+					"arch",
+				],
+			],
+		],
+	},
+	{
+		toggleKey: "protected-borders",
+		layerLeaves: ["pois_landmarks"],
+		exclude: ["in", ["get", "kind"], ["literal", ["aboriginal_lands", "indigenous_land", "military", "naval_base"]]],
+	},
+]
+
+const FILTER_BOUND_LEAVES = new Set(LAYER_FILTER_BINDINGS.flatMap((binding) => binding.layerLeaves))
+
+/**
+ * Returns whether a layer ID participates in dynamic toggle-driven label filtering.
+ */
+export function hasToggleFilterBinding(layerID: string): boolean {
+	const leaf = layerID.slice(layerID.lastIndexOf("/") + 1)
+
+	return FILTER_BOUND_LEAVES.has(leaf)
+}
+
+/**
+ * Composes a layer's runtime filter from its style baseline filter and currently disabled switches.
+ */
+export function composeToggleLayerFilter(
+	baseFilter: FilterSpecification | undefined,
+	layerID: string,
+	disabledToggleKeys: ReadonlySet<string>
+): FilterSpecification | undefined {
+	if (!disabledToggleKeys.size) return baseFilter
+
+	const leaf = layerID.slice(layerID.lastIndexOf("/") + 1)
+
+	if (!FILTER_BOUND_LEAVES.has(leaf)) return baseFilter
+
+	const negations: ExpressionSpecification[] = []
+
+	for (const binding of LAYER_FILTER_BINDINGS) {
+		if (!disabledToggleKeys.has(binding.toggleKey)) continue
+
+		if (!binding.layerLeaves.includes(leaf)) continue
+
+		negations.push(["!", binding.exclude])
+	}
+
+	if (!negations.length) return baseFilter
+
+	if (baseFilter) {
+		return ["all", baseFilter as ExpressionSpecification, ...negations] as FilterSpecification
+	}
+
+	return (negations.length === 1 ? negations[0] : ["all", ...negations]) as FilterSpecification
+}
 
 /**
  * The switch a style layer belongs to.
