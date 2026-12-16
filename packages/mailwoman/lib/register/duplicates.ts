@@ -64,7 +64,7 @@ async function queryStackedCoordinates(
 }> {
 	using db = new DatabaseClient<AddressDetailDatabase>(detailDBPath, { readOnly: true })
 
-	const result = await sql<{ source_id: number; la: number; lo: number; n: number }>`
+	const result = await sql<{ source_id: number; la: number | null; lo: number | null; n: number }>`
 		${sql.raw(addressPointStacksSQL(stackLimit))}
 		ORDER BY n DESC, source_id ASC, la ASC, lo ASC
 	`.execute(db)
@@ -74,8 +74,10 @@ async function queryStackedCoordinates(
 	const topStackedPoints: StackedCoordinateSample[] = []
 
 	for (const row of result.rows) {
-		const lat = Number(row.la)
-		const lon = Number(row.lo)
+		if (typeof row.la !== "number" || typeof row.lo !== "number") continue
+
+		const lat = row.la
+		const lon = row.lo
 		const distinctAddresses = Number(row.n)
 
 		if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue

@@ -3,7 +3,7 @@
 
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { makeDirectories, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import {
@@ -182,5 +182,56 @@ describe("mailwoman register validate", () => {
 		await expect(run(["validate", "--detail", badPath, "--diff-out", dir.path("d.json").toString()])).rejects.toThrow(
 			CLIUsageError
 		)
+
+		await expect(run(["validate"])).rejects.toThrow(CLIUsageError)
+
+		await expect(run(["validate", "--detail", badPath, "--csv", dir.path("x.csv").toString()])).rejects.toThrow(
+			CLIUsageError
+		)
+
+		await expect(run(["validate", "--detail", badPath, "--country", "US"])).rejects.toThrow(CLIUsageError)
+		await expect(run(["validate", "--detail", badPath, "--license", "CC0-1.0"])).rejects.toThrow(CLIUsageError)
+	})
+
+	it("audits raw CSV files directly in one step and respects --license and --strict", async () => {
+		await using dir = await temporaryDirectory("register-cli-csv-")
+		const csvPath = dir.path("addressbase.csv").toString()
+
+		await writeLocalTextFile(
+			[
+				"BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN",
+				"10,Downing Street,,London,SW1A 2AA,51.5034,-0.1276,100023336956",
+			].join("\n") + "\n",
+			csvPath
+		)
+
+		const okCode = await run(["validate", "--csv", csvPath, "--license", "CC0-1.0", "--strict"])
+
+		expect(okCode).toBe(0)
+		const report = parseJSONStrict<AddressRegisterAuditReport>(stdout.join(""))
+
+		expect(report.summary.pass).toBe(true)
+		expect(report.completeness.totalRecords).toBe(1)
+		expect(report.provenance.detailDBPath).toBe(csvPath)
+		expect(report.provenance.manifest?.license).toBe("CC0-1.0")
+
+		stdout = []
+
+		const refusedCode = await run([
+			"validate",
+			"--csv",
+			csvPath,
+			"--license",
+			"ODbL-1.0",
+			"--refuse",
+			"share-alike",
+			"--strict",
+		])
+
+		expect(refusedCode).toBe(1)
+		const refusedReport = parseJSONStrict<AddressRegisterAuditReport>(stdout.join(""))
+
+		expect(refusedReport.summary.pass).toBe(false)
+		expect(refusedReport.provenance.obligationFindings).toHaveLength(1)
 	})
 })

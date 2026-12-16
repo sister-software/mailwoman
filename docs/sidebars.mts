@@ -125,6 +125,12 @@ const sidebars: SidebarsConfig = {
 				},
 				{
 					type: "link",
+					label: "Public-agency register QA",
+					href: "/features/public-agency-register-qa",
+					customProps: { description: "Offline ISO 19160-3 CSV auditing, CI quality checks, and partner diff feeds." },
+				},
+				{
+					type: "link",
 					label: "Telecom & fiber MDU",
 					href: "/features/telecom-fiber-mdu",
 					customProps: { description: "Entrance vs rooftop placement, premise dossiers, and BDC/Ofcom layers." },
