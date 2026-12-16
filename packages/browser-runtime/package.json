@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/browser-runtime",
-	"version": "12.6.0",
+	"version": "12.7.0",
 	"description": "Browser-safe Mailwoman release loader, manifest client, offline pack helpers, and Web Worker parser client.",
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
