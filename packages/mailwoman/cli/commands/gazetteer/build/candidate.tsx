@@ -53,6 +53,12 @@ export const spec = {
 				"Add the rows of a database whose own layer_manifest records tier build-local, for a gazetteer built for local use. " +
 				"Without it the build refuses such a database and names it",
 		},
+		"exclude-share-alike": {
+			type: "boolean",
+			default: false,
+			description:
+				"Drop contributing databases carrying share-alike terms (such as postalcode-ni-osm.db) and refuse an admin DB carrying share-alike terms",
+		},
 	},
 } as const satisfies CommandSpec
 
@@ -89,6 +95,7 @@ const GazetteerBuildCandidate: CommandComponent<typeof spec> = ({ options }) => 
 			importanceDB: options.skipImportance ? false : options.importance,
 			populationEstimates: options.populationEstimates,
 			includeBuildLocalInputs: options.includeBuildLocal,
+			excludeShareAlikeInputs: options.excludeShareAlike,
 			onProgress: progress.report,
 		})
 

@@ -18,6 +18,10 @@ export const LayerExclusionReason = {
 	 */
 	Refused: "refused",
 	/**
+	 * A register row's elected terms impose a share-alike obligation, excluded by build policy.
+	 */
+	ShareAlike: "share-alike",
+	/**
 	 * A register row's terms are unread.
 	 *
 	 * The decision is `unchecked`, or it states no permission for one of the layer's operations.
@@ -30,7 +34,7 @@ export const LayerExclusionReason = {
 } as const
 
 /**
- * Why a source is left out of the layer: `refused`, `unread` or `no-register-row`.
+ * Why a source is left out of the layer: `refused`, `share-alike`, `unread` or `no-register-row`.
  */
 export type LayerExclusionReason = (typeof LayerExclusionReason)[keyof typeof LayerExclusionReason]
 
@@ -79,7 +83,7 @@ export interface SourceAdmitter {
 /**
  * Applies `admission` under a build's policy.
  *
- * A refused source is always excluded.
+ * A refused or policy-excluded share-alike source is always excluded.
  * A source with unread terms or no register row is excluded when `excludeUnread` holds,
  * and admitted and listed in `admittedUnread` otherwise.
  */
@@ -94,7 +98,11 @@ export function createSourceAdmitter(admission: SourceAdmission, excludeUnread: 
 		if (typeof known === "boolean") return known
 
 		const exclusion = admission(source)
-		const admitted = !exclusion || (exclusion.reason !== LayerExclusionReason.Refused && !excludeUnread)
+
+		const hardExclusion =
+			exclusion?.reason === LayerExclusionReason.Refused || exclusion?.reason === LayerExclusionReason.ShareAlike
+
+		const admitted = !exclusion || (!hardExclusion && !excludeUnread)
 
 		if (exclusion) {
 			;(admitted ? admittedUnread : excluded).push(exclusion)

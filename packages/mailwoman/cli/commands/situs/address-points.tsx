@@ -12,7 +12,7 @@ import { allKeyed } from "@mailwoman/core/async/promises"
 import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
+import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
 import type { LayerSourceExclusion } from "@mailwoman/license/admission"
 import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import { basename, dirname, resolvePath } from "path-ts"
@@ -59,6 +59,11 @@ export const spec = {
 			default: EXCLUDE_UNREAD_SOURCES,
 			description:
 				"Exclude sources whose register terms are unread or that have no register row. Refused sources are always excluded",
+		},
+		"exclude-share-alike": {
+			type: "boolean",
+			default: EXCLUDE_SHARE_ALIKE_SOURCES,
+			description: "Exclude sources whose elected terms impose a share-alike obligation (such as CC-BY-SA)",
 		},
 	},
 } as const satisfies CommandSpec
@@ -512,7 +517,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			})
 
 			const admitter = createSourceAdmitter(
-				await readUSAddressSourceAdmission(),
+				await readUSAddressSourceAdmission(undefined, undefined, { excludeShareAlike: options.excludeShareAlike }),
 				options.excludeUnreadSources ?? EXCLUDE_UNREAD_SOURCES
 			)
 

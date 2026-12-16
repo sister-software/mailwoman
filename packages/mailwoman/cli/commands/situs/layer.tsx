@@ -9,7 +9,7 @@ import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
+import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
 
 import {
 	type CommandSpec,
@@ -53,6 +53,11 @@ export const spec = {
 			default: EXCLUDE_UNREAD_SOURCES,
 			description:
 				"Exclude sources whose register terms are unread or that have no register row. Refused sources are always excluded",
+		},
+		"exclude-share-alike": {
+			type: "boolean",
+			default: EXCLUDE_SHARE_ALIKE_SOURCES,
+			description: "Exclude sources whose elected terms impose a share-alike obligation (such as CC-BY-SA)",
 		},
 		jobs: {
 			type: "number",
@@ -117,6 +122,7 @@ const SitusAddressLayer: CommandComponent<typeof spec> = ({ options }) => {
 			jobs: options.jobs,
 			resume: options.resume,
 			excludeUnreadSources: options.excludeUnreadSources,
+			excludeShareAlikeSources: options.excludeShareAlike,
 			onState: (build) => {
 				const refused: Record<string, number> = {}
 

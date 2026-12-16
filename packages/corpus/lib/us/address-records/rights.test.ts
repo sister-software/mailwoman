@@ -16,10 +16,10 @@ import { admitUSStateSources, readUSAddressSourceAdmission } from "#us/address-r
 
 const permitted = { permission: OperationPermission.Permitted, basis: PermissionBasis.OtherDocumented, because: "x" }
 
-const elected = (licenseID: string, operations: Record<string, typeof permitted>) => ({
+const elected = (licenseID: string, operations: Record<string, typeof permitted>, electedTerms = "terms") => ({
 	licenseID,
 	state: LicenseReviewState.Elected,
-	electedTerms: "terms",
+	electedTerms,
 	retrievedCopy: "copy",
 	electedBecause: "x",
 	operations,
@@ -33,6 +33,7 @@ const REGISTER: RegisterDecisions = {
 		elected("lic-nad", serving),
 		elected("lic-overture", serving),
 		elected("lic-open", serving),
+		elected("lic-share-alike", serving, "CC-BY-SA (version unstated)"),
 		elected("lic-training-only", { fetch: permitted, extract: permitted, transform: permitted, train: permitted }),
 		{ licenseID: "lic-closed", state: LicenseReviewState.Refused, refusedBecause: "Withholds redistribution. More." },
 	],
@@ -40,6 +41,7 @@ const REGISTER: RegisterDecisions = {
 		{ sourceID: "nad", license: "lic-nad" },
 		{ sourceID: "overture", license: "lic-overture" },
 		{ sourceID: "open", license: "lic-open" },
+		{ sourceID: "share-alike", license: "lic-share-alike" },
 		{ sourceID: "training-only", license: "lic-training-only" },
 		{ sourceID: "closed", license: "lic-closed" },
 	],
@@ -48,6 +50,7 @@ const REGISTER: RegisterDecisions = {
 const TABLE = {
 	"usgov-nad": ["nad"],
 	"openaddresses:us/tx/open": ["open"],
+	"openaddresses:us/tx/share_alike": ["share-alike"],
 	"openaddresses:us/tx/closed": ["closed"],
 	"openaddresses:us/tx/training_only": ["training-only"],
 	"overture:OpenAddresses/TX/Open": ["open", "overture"],
@@ -112,6 +115,29 @@ describe("admitUSStateSources", () => {
 			["openaddresses:us/tx/unmapped", "no-register-row"],
 		])
 	})
+
+	it("excludes share-alike sources when excludeShareAlike is enabled, even when admitting unread sources", async () => {
+		const sources = admitUSStateSources(
+			"TX",
+			{
+				hasNAD: true,
+				datasets: ["OpenAddresses/TX/Open"],
+				plan: [{ member: "us/tx/open" }, { member: "us/tx/share_alike" }, { member: "us/tx/training_only" }],
+			},
+			await readUSAddressSourceAdmission(REGISTER, TABLE, { excludeShareAlike: true }),
+			false
+		)
+
+		expect(sources.runs.map(({ member }) => member)).toEqual(["us/tx/open", "us/tx/training_only"])
+
+		expect(sources.excluded.map(({ source, reason }) => [source, reason])).toEqual([
+			["openaddresses:us/tx/share_alike", "share-alike"],
+		])
+
+		expect(sources.admittedUnread.map(({ source, reason }) => [source, reason])).toEqual([
+			["openaddresses:us/tx/training_only", "unread"],
+		])
+	})
 })
 
 describe("readUSAddressSourceAdmission", () => {
@@ -167,5 +193,25 @@ describe("readUSAddressSourceAdmission", () => {
 		// The decision records it as an obligation, and it restricts no use.
 		expect(admission("usgov-nad")).toBeNull()
 		expect(admission("openaddresses:us/xx/nowhere")?.reason).toBe("no-register-row")
+	})
+
+	it("excludes the three committed US CC-BY-SA county sources when excludeShareAlike is enabled", async () => {
+		const admission = await readUSAddressSourceAdmission(undefined, undefined, { excludeShareAlike: true })
+
+		const shareAlikeSources = [
+			"openaddresses:us/ky/warren",
+			"openaddresses:us/md/statewide",
+			"openaddresses:us/or/city_of_portland",
+		]
+
+		expect(shareAlikeSources.map((source) => admission(source)?.reason)).toEqual([
+			"share-alike",
+			"share-alike",
+			"share-alike",
+		])
+
+		expect(admission("usgov-nad")).toBeNull()
+		expect(admission("openaddresses:us/ri/city_of_cranston")).toBeNull()
+		expect(admission("openaddresses:us/tx/anderson")).toBeNull()
 	})
 })

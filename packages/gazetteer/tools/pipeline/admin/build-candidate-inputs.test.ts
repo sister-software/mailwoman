@@ -110,3 +110,62 @@ test("buildCandidate leaves the previous artifact in place when the build fails,
 	await expect(readLocalTextFile(out)).resolves.toBe("previous")
 	await expect(pathExists(`${out}.tmp-${process.pid}`)).resolves.toBe(false)
 })
+
+test("buildCandidate with excludeShareAlikeInputs refuses an ODbL admin database", async () => {
+	const odblAdmin = root.path("admin-odbl.db")
+
+	using db = new DatabaseClient<WOFDatabase>(odblAdmin)
+	db.exec("CREATE TABLE layer_manifest (name TEXT PRIMARY KEY, version TEXT NOT NULL, tier TEXT, license TEXT)")
+
+	db.prepare("INSERT INTO layer_manifest VALUES (?, ?, ?, ?)").run(
+		"admin-global-priority",
+		"2026-12-16",
+		"build-local",
+		"LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND CC-BY-4.0"
+	)
+
+	await expect(
+		buildCandidate({
+			adminDB: odblAdmin,
+			out: root.path("candidate-odbl-admin.db"),
+			postcodeDatabases: [],
+			localityDatabases: [],
+			importanceDB: false,
+			excludeShareAlikeInputs: true,
+		})
+	).rejects.toThrow(/--no-overture/)
+})
+
+test("buildCandidate with excludeShareAlikeInputs drops ODbL postcode databases before build-local refusal", async () => {
+	const permissiveAdmin = root.path("admin-permissive.db")
+
+	using db = new DatabaseClient<WOFDatabase>(permissiveAdmin)
+	db.exec("CREATE TABLE layer_manifest (name TEXT PRIMARY KEY, version TEXT NOT NULL, tier TEXT, license TEXT)")
+
+	db.prepare("INSERT INTO layer_manifest VALUES (?, ?, ?, ?)").run(
+		"admin-global-priority",
+		"2026-12-16",
+		"build-local",
+		"LicenseRef-WhosOnFirst-Mixed AND CC-BY-4.0"
+	)
+
+	const phases: string[] = []
+
+	// `postalcode-ni-osm.db` is dropped by `excludeShareAlikeInputs` before the tier check,
+	// so the run proceeds past input admission into `buildCandidateTable`.
+	const message = await buildCandidate({
+		adminDB: permissiveAdmin,
+		out: root.path("candidate-permissive.db"),
+		postcodeDatabases: [ni.toString()],
+		localityDatabases: [],
+		importanceDB: false,
+		excludeShareAlikeInputs: true,
+		onProgress: (phase, detail) => phases.push(`${phase}: ${detail}`),
+	}).then(
+		() => "built",
+		(error: unknown) => (error as Error).message
+	)
+
+	expect(message).not.toMatch(/permits no publication/)
+	expect(phases).toContainEqual("input-terms: excluding 1 share-alike database(s): postalcode-ni-osm (ODbL-1.0)")
+})

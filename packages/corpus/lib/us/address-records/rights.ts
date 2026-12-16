@@ -23,6 +23,9 @@ import {
 	type LayerSourceExclusion,
 	type SourceAdmission,
 } from "@mailwoman/license/admission"
+import { electedTermsLabel } from "@mailwoman/license/decision"
+import { LicenseObligation } from "@mailwoman/license/obligations"
+import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
 import { DecisionNode, evaluateLicense, DecisionVerdict } from "@mailwoman/license/tree"
 import type { PathBuilderLike } from "path-ts"
 
@@ -59,7 +62,8 @@ const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0
  */
 function rowExclusion(
 	register: RegisterDecisions,
-	registerSource: string
+	registerSource: string,
+	excludeShareAlike: boolean
 ): { reason: LayerExclusionReason; because: string } | null {
 	const row = register.sources.find((entry) => entry.sourceID === registerSource)
 
@@ -70,7 +74,7 @@ function rowExclusion(
 		}
 	}
 
-	const { verdict, path } = evaluateLicense(
+	const { verdict, path, owed } = evaluateLicense(
 		{
 			action: LicenseAction.ServeAddressLayer,
 			offering: null,
@@ -79,7 +83,23 @@ function rowExclusion(
 		register
 	)
 
-	if (verdict === DecisionVerdict.Go) return null
+	if (verdict === DecisionVerdict.Go) {
+		if (!excludeShareAlike) return null
+
+		const owesShareAlike = owed.some((entry) => entry.obligation === LicenseObligation.ShareAlike)
+		const decision = register.licenses.find((entry) => entry.licenseID === row.license)
+		const label = decision ? electedTermsLabel(decision) : null
+		const labelCarriesShareAlike = label ? licenseVerdict(label, LicensePolicy.ShareAlikeFree).refusal !== null : false
+
+		if (owesShareAlike || labelCarriesShareAlike) {
+			return {
+				reason: LayerExclusionReason.ShareAlike,
+				because: `register row ${registerSource} elects share-alike terms (${label ?? row.license}).`,
+			}
+		}
+
+		return null
+	}
 
 	const stopped = path.at(-1)!
 
@@ -114,25 +134,44 @@ function rowExclusion(
 }
 
 /**
+ * Options for {@linkcode readUSAddressSourceAdmission}.
+ */
+export interface USAddressSourceAdmissionOptions {
+	/**
+	 * Exclude any source whose mapped register row elects share-alike terms
+	 * (such as `CC-BY-SA` or `ODbL-1.0`).
+	 *
+	 * @defaultValue {@linkcode EXCLUDE_SHARE_ALIKE_SOURCES}
+	 */
+	excludeShareAlike?: boolean
+}
+
+/**
  * Admits a source only when every register row the table maps it to permits each
  * operation the `serve-address-layer` action performs.
  *
  * A source whose rows include a refusal is excluded as refused.
+ * When `options.excludeShareAlike` holds, a source whose rows elect share-alike
+ * terms is excluded as `share-alike`.
  * One whose rows are otherwise unread is excluded as unread.
  *
  * One the table doesn't map, or maps to a row the register lacks, is excluded as having no register row.
  *
  * @param register The committed register when absent.
  * @param table The committed source table when absent.
+ * @param options Additional admission policy filters.
  */
 export async function readUSAddressSourceAdmission(
 	register?: RegisterDecisions,
-	table?: Readonly<Record<string, readonly string[]>>
+	table?: Readonly<Record<string, readonly string[]>>,
+	options?: USAddressSourceAdmissionOptions
 ): Promise<SourceAdmission> {
 	const [decisions, sourceTable] = await Promise.all([
 		register ?? readAddressSourceRegister(),
 		table ?? readUSSitusSources(),
 	])
+
+	const excludeShareAlike = options?.excludeShareAlike ?? EXCLUDE_SHARE_ALIKE_SOURCES
 
 	return (source) => {
 		const registerSources = sourceTable[source] ?? []
@@ -146,10 +185,13 @@ export async function readUSAddressSourceAdmission(
 			}
 		}
 
-		const standings = registerSources.map((row) => rowExclusion(decisions, row)).filter((entry) => entry != null)
+		const standings = registerSources
+			.map((row) => rowExclusion(decisions, row, excludeShareAlike))
+			.filter((entry) => entry != null)
 
 		const deciding =
 			standings.find(({ reason }) => reason === LayerExclusionReason.Refused) ??
+			standings.find(({ reason }) => reason === LayerExclusionReason.ShareAlike) ??
 			standings.find(({ reason }) => reason === LayerExclusionReason.Unread) ??
 			standings[0]
 
@@ -165,6 +207,13 @@ export async function readUSAddressSourceAdmission(
  * The build reads it as the default of its `excludeUnreadSources` option.
  */
 export const EXCLUDE_UNREAD_SOURCES = true
+
+/**
+ * Whether a US address layer build excludes sources with share-alike terms.
+ *
+ * Off by default so mixed builds keep their source set unless asked to filter them.
+ */
+export const EXCLUDE_SHARE_ALIKE_SOURCES = false
 
 /**
  * The sources one state's build reads, and those the register excludes.

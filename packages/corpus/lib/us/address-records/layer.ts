@@ -55,7 +55,12 @@ import { readOvertureAddressRecords } from "#address-records/overture"
 import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import { recordPathFor } from "#parquet/record"
 import { readNADAddressRecords } from "#us/address-records/nad"
-import { admitUSStateSources, EXCLUDE_UNREAD_SOURCES, readUSAddressSourceAdmission } from "#us/address-records/rights"
+import {
+	admitUSStateSources,
+	EXCLUDE_SHARE_ALIKE_SOURCES,
+	EXCLUDE_UNREAD_SOURCES,
+	readUSAddressSourceAdmission,
+} from "#us/address-records/rights"
 import { US_ADDRESS_LAYER_SOURCE } from "#us/address-records/sources"
 
 /**
@@ -135,6 +140,12 @@ export interface BuildUSAddressLayerOptions {
 	 * @defaultValue {@linkcode EXCLUDE_UNREAD_SOURCES}
 	 */
 	excludeUnreadSources?: boolean
+	/**
+	 * Whether to exclude a source whose elected terms impose a share-alike obligation (such as `CC-BY-SA`).
+	 *
+	 * @defaultValue {@linkcode EXCLUDE_SHARE_ALIKE_SOURCES}
+	 */
+	excludeShareAlikeSources?: boolean
 	/**
 	 * The commit the build ran from, for each file's `layer_manifest`.
 	 */
@@ -527,7 +538,11 @@ export async function buildUSAddressLayer(options: BuildUSAddressLayerOptions): 
 		options.sortThreads ?? Math.min(8, Math.max(1, Math.floor(availableParallelism() / (options.jobs ?? 1))))
 
 	const recorded = recordedRunTerms(options.openAddresses.plan)
-	const admission = await readUSAddressSourceAdmission()
+
+	const admission = await readUSAddressSourceAdmission(undefined, undefined, {
+		excludeShareAlike: options.excludeShareAlikeSources ?? EXCLUDE_SHARE_ALIKE_SOURCES,
+	})
+
 	const units = await createUnitSplitter()
 
 	using bounds = openSubdivisionBoundsCheck(options.adminDatabase)
@@ -779,6 +794,9 @@ async function buildStatesInWorkers(
 		adminDatabase: options.adminDatabase.toString(),
 		...(typeof options.excludeUnreadSources === "boolean"
 			? { excludeUnreadSources: options.excludeUnreadSources }
+			: {}),
+		...(typeof options.excludeShareAlikeSources === "boolean"
+			? { excludeShareAlikeSources: options.excludeShareAlikeSources }
 			: {}),
 		...(typeof options.sortThreads === "number" ? { sortThreads: options.sortThreads } : {}),
 	})
