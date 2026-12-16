@@ -30,7 +30,7 @@ npm install @mailwoman/maplibre-geocoder maplibre-gl
 
 ## 1. Mount `MailwomanGeocoderControl` on a map
 
-Import `MailwomanGeocoderControl` and its stylesheet, then attach it with `map.addControl()`. Pass `apiURL` for your Mailwoman native API (`/v1/geocode` and `/v1/reverse`), and optionally pass `autocompleteURL` when you run a gazetteer autocomplete worker (`GET /v1/autocomplete`).
+Import `MailwomanGeocoderControl` and its stylesheet, then attach it with `map.addControl()`. Pass `apiURL` for your Mailwoman native API, and optionally pass `autocompleteURL` when you run a gazetteer autocomplete worker (`GET /v1/autocomplete`).
 
 ```ts
 import * as maplibregl from "maplibre-gl"
@@ -60,16 +60,16 @@ const geocoder = new MailwomanGeocoderControl({
 map.addControl(geocoder, "top-left")
 ```
 
-Standalone `mailwoman serve` serves `/v1/geocode` and `/v1/reverse` without a `/v1/autocomplete` route. When you omit `autocompleteURL` in `native` mode, `getSuggestions` returns `{ suggestions: [] }` and pressing `Enter` submits directly to `POST /v1/geocode`.
+Standalone `mailwoman serve` serves `/v1/geocode` without a `/v1/autocomplete` route. When you omit `autocompleteURL` in `native` mode, `getSuggestions` returns `{ suggestions: [] }` and pressing `Enter` submits directly to `POST /v1/geocode`.
 
 ## 2. Choose a backend or plug into `@maplibre/maplibre-gl-geocoder`
 
 `@mailwoman/maplibre-geocoder/api` imports no DOM APIs and no React code. Use `createMailwomanGeocoderAPI` to build a `MaplibreGeocoderApi`-compatible adapter for any of four backend modes:
 
-- **`native` (default):** Calls `POST /v1/geocode`, `POST /v1/reverse`, and optional `GET /v1/autocomplete`. Every returned Carmen GeoJSON feature includes `properties.mailwoman` (`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components`, and optional `tree` and `engine`).
-- **`photon`:** Calls `GET /api` for forward search and suggestions, and `GET /reverse` for reverse lookup against `@mailwoman/photon`.
-- **`nominatim`:** Calls `GET /search?format=jsonv2&addressdetails=1` and `GET /reverse` against `@mailwoman/nominatim`.
-- **`custom`:** Delegates `forwardGeocode`, `reverseGeocode`, and `getSuggestions` to your own callbacks, such as an in-browser WebAssembly runtime or an offline index.
+- **`native` (default):** Calls `POST /v1/geocode` and optional `GET /v1/autocomplete` on your Mailwoman API. Every returned Carmen GeoJSON feature includes `properties.mailwoman` (`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components`, and optional `tree` and `engine`).
+- **`photon`:** Calls `GET /api` for forward search and type-ahead suggestions against `@mailwoman/photon`.
+- **`nominatim`:** Calls `GET /search?format=jsonv2&addressdetails=1` against `@mailwoman/nominatim`.
+- **`custom`:** Delegates `forwardGeocode` and `getSuggestions` to your own callbacks, such as an in-browser WebAssembly runtime or an offline index.
 
 ```ts
 import { createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
@@ -88,7 +88,7 @@ const results = await photonAPI.forwardGeocode({
 console.log(results.features[0]?.place_name, results.features[0]?.center)
 ```
 
-For lower-level access to `/v1/geocode`, `/v1/reverse`, and `/v1/autocomplete` without Carmen GeoJSON projection, call `createMailwomanAPIClient` from `@mailwoman/maplibre-geocoder/api`. Mailwoman Earth uses this client directly to keep full parse trees, engine stamps, and stage progress callbacks intact.
+For lower-level access to `/v1/geocode` and `/v1/autocomplete` without Carmen GeoJSON projection, call `createMailwomanAPIClient` from `@mailwoman/maplibre-geocoder/api`. Mailwoman Earth uses this client directly to keep full parse trees, engine stamps, and stage progress callbacks intact.
 
 ## 3. Theme with CSS custom properties
 
@@ -116,4 +116,4 @@ For lower-level access to `/v1/geocode`, `/v1/reverse`, and `/v1/autocomplete` w
 
 - [Add place-name autocomplete](./add-autocomplete.mdx) explains how to serve prefix suggestions from an FST index.
 - [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) covers running Mailwoman behind Photon and Nominatim routes.
-- [HTTP API reference](../reference/http.mdx) documents `/v1/geocode`, `/v1/reverse`, and request bias options.
+- [HTTP API reference](../reference/http.mdx) documents `/v1/geocode`, coordinate-to-place endpoints, and request bias options.
