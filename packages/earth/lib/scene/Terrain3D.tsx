@@ -13,8 +13,14 @@ import type React from "react"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
-import { clampTerrariumDEMToSeaLevel, type TerrariumDEMLike } from "./terrain/dem.ts"
 import { terrainExaggerationForCamera } from "./terrain/exaggeration.ts"
+import {
+	handleHillshadeTileLoaded,
+	type MapLibreTileLike,
+	sanitizeLoadedDEMTiles,
+	sanitizeTerrainTileAndNeighbors,
+	updateActiveTerrainExaggeration,
+} from "./terrain/sync.ts"
 
 const EXAGGERATION_EPSILON = 0.002
 
@@ -24,42 +30,6 @@ const EXAGGERATION_EPSILON = 0.002
  */
 const TERRAIN_TEARDOWN_DEBOUNCE_MS = 400
 
-interface MapLibreTileLike {
-	tileID?: unknown
-	dem?: TerrariumDEMLike | null
-	needsTerrainPrepare?: boolean
-	neighboringTiles?: Record<string, { backfilled?: boolean }>
-}
-
-interface MapLibreTileManagerLike {
-	_inViewTiles?: {
-		getTileById?: (id: string) => MapLibreTileLike | undefined
-		getAllTiles?: () => MapLibreTileLike[]
-	}
-}
-
-interface MapLibreTerrainInternals {
-	terrain?: {
-		exaggeration: number
-		options?: { exaggeration?: number }
-		coverage?: { exaggeration: number }
-		resetElevationCache?: () => void
-		tileManager?: {
-			releaseRTT?: (tileID: unknown) => void
-		}
-	} | null
-	painter?: {
-		markTerrainDepthDirty?: () => void
-	}
-	style?: {
-		tileManagers?: Record<string, MapLibreTileManagerLike | undefined>
-	}
-}
-
-function asTerrainInternals(map: MapLibreMap): MapLibreTerrainInternals {
-	return map as MapLibreMap & MapLibreTerrainInternals
-}
-
 function isReliefVisible(map: MapLibreMap): boolean {
 	if (!map.getLayer(HillsLayerID)) return true
 
@@ -67,125 +37,6 @@ function isReliefVisible(map: MapLibreMap): boolean {
 		return map.getLayoutProperty(HillsLayerID, "visibility") !== "none"
 	} catch {
 		return true
-	}
-}
-
-/**
- * Updates MapLibre's active terrain exaggeration uniform in-place.
- *
- * During active motion, only the GPU uniform changes so MapLibre keeps its bounding cache warm.
- * Once motion finishes, CPU coverage exaggeration and the elevation cache synchronize once.
- */
-function updateActiveTerrainExaggeration(map: MapLibreMap, exaggeration: number, syncCPUCache: boolean): boolean {
-	const internal = asTerrainInternals(map)
-	const active = internal.terrain
-
-	if (!active) return false
-
-	active.exaggeration = exaggeration
-
-	if (active.options) {
-		active.options.exaggeration = exaggeration
-	}
-
-	if (syncCPUCache) {
-		if (active.coverage) {
-			active.coverage.exaggeration = exaggeration
-		}
-
-		active.resetElevationCache?.()
-		internal.painter?.markTerrainDepthDirty?.()
-	}
-
-	map.triggerRepaint()
-
-	return true
-}
-
-/**
- * Clamps a newly loaded terrain DEM tile and its already-backfilled same-zoom neighbors
- * to sea level (`>= 0 m`) so ocean bathymetry never pulls the globe sphere inward.
- */
-function clampTerrainTileAndNeighbors(map: MapLibreMap, tile: MapLibreTileLike): void {
-	const internal = asTerrainInternals(map)
-	let anyChanged = false
-
-	if (tile.dem && clampTerrariumDEMToSeaLevel(tile.dem)) {
-		tile.needsTerrainPrepare = true
-		anyChanged = true
-	}
-
-	const tileManager = internal.style?.tileManagers?.[TerrainTileSetID]
-
-	if (tile.neighboringTiles && tileManager?._inViewTiles?.getTileById) {
-		for (const neighborID of Object.keys(tile.neighboringTiles)) {
-			const neighbor = tileManager._inViewTiles.getTileById(neighborID)
-
-			if (neighbor?.dem && clampTerrariumDEMToSeaLevel(neighbor.dem)) {
-				neighbor.needsTerrainPrepare = true
-				anyChanged = true
-			}
-		}
-	}
-
-	if (anyChanged && internal.terrain) {
-		internal.terrain.resetElevationCache?.()
-		internal.painter?.markTerrainDepthDirty?.()
-		map.triggerRepaint()
-	}
-}
-
-/**
- * Clamps every currently loaded terrain DEM tile to sea level when `<Terrain3D>` mounts
- * after initial DEM tiles have already arrived.
- */
-function clampLoadedTerrainTiles(map: MapLibreMap): void {
-	const internal = asTerrainInternals(map)
-	const tiles = internal.style?.tileManagers?.[TerrainTileSetID]?._inViewTiles?.getAllTiles?.()
-
-	if (!tiles?.length) return
-
-	let anyChanged = false
-
-	for (const tile of tiles) {
-		if (tile.dem && clampTerrariumDEMToSeaLevel(tile.dem)) {
-			tile.needsTerrainPrepare = true
-			anyChanged = true
-		}
-	}
-
-	if (anyChanged && internal.terrain) {
-		internal.terrain.resetElevationCache?.()
-		internal.painter?.markTerrainDepthDirty?.()
-		map.triggerRepaint()
-	}
-}
-
-/**
- * Releases cached terrain RTT textures for neighbors backfilled by a newly loaded hillshade tile.
- *
- * MapLibre invalidates RTT only for the arriving tile, leaving neighbor border updates stale.
- */
-function releaseBackfilledHillshadeNeighborRTT(map: MapLibreMap, tile: MapLibreTileLike): void {
-	const internal = asTerrainInternals(map)
-	const releaseRTT = internal.terrain?.tileManager?.releaseRTT
-	const getTileById = internal.style?.tileManagers?.[HillshadeTileSetID]?._inViewTiles?.getTileById
-
-	if (!releaseRTT || !getTileById || !tile.neighboringTiles) return
-
-	let releasedAny = false
-
-	for (const neighborID of Object.keys(tile.neighboringTiles)) {
-		const neighbor = getTileById(neighborID)
-
-		if (neighbor?.tileID != null) {
-			releaseRTT(neighbor.tileID)
-			releasedAny = true
-		}
-	}
-
-	if (releasedAny) {
-		map.triggerRepaint()
 	}
 }
 
@@ -263,7 +114,7 @@ export const Terrain3D: React.FC = () => {
 						appliedExaggeration = nextExaggeration
 						elevationCacheDirty = !settled
 					} else {
-						clampLoadedTerrainTiles(map)
+						sanitizeLoadedDEMTiles(map)
 						map.setTerrain({ source: TerrainTileSetID, exaggeration: nextExaggeration })
 						terrainMounted = true
 						appliedExaggeration = nextExaggeration
@@ -305,7 +156,7 @@ export const Terrain3D: React.FC = () => {
 			appliedExaggeration = 0
 			terrainMounted = false
 			elevationCacheDirty = false
-			clampLoadedTerrainTiles(map)
+			sanitizeLoadedDEMTiles(map)
 			schedule()
 		}
 
@@ -315,9 +166,9 @@ export const Terrain3D: React.FC = () => {
 			if (!tile) return
 
 			if (event.sourceId === TerrainTileSetID) {
-				clampTerrainTileAndNeighbors(map, tile)
+				sanitizeTerrainTileAndNeighbors(map, tile)
 			} else if (event.sourceId === HillshadeTileSetID) {
-				releaseBackfilledHillshadeNeighborRTT(map, tile)
+				handleHillshadeTileLoaded(map, tile)
 			}
 		}
 
@@ -328,7 +179,7 @@ export const Terrain3D: React.FC = () => {
 		map.on("styledata", schedule)
 		map.on("style.load", onStyleLoad)
 		map.on("sourcedata", onSourceData)
-		clampLoadedTerrainTiles(map)
+		sanitizeLoadedDEMTiles(map)
 		schedule()
 
 		return () => {
