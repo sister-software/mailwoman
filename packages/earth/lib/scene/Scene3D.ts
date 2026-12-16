@@ -20,6 +20,7 @@ import {
 	MailwomanStreetsTileSetID,
 } from "@mailwoman/cartographer/base/theme"
 import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
+import { isGlobeRenderingAtZoom } from "@mailwoman/react/map/canvas/projection"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
@@ -512,6 +513,40 @@ function pruneDistant(map: MapInstance, cache: Map<string, { position: [number, 
 }
 
 /**
+ * Adapts a MapLibre map for `@deck.gl/mapbox` 9.4.
+ *
+ * `@deck.gl/mapbox` rejects expression arrays from `map.getProjection()`.
+ */
+function adaptMapForDeckOverlay(map: MapInstance): MapInstance {
+	return new Proxy(map, {
+		get(target, property) {
+			if (property === "getProjection") {
+				return () => {
+					const projection = target.getProjection()
+
+					if (!Array.isArray(projection?.type)) return projection
+
+					return { type: isGlobeRenderingAtZoom(projection, target.getZoom()) ? "globe" : "mercator" }
+				}
+			}
+
+			const value: unknown = Reflect.get(target, property, target)
+
+			return typeof value === "function" ? value.bind(target) : value
+		},
+		set(target, property, value) {
+			return Reflect.set(target, property, value, target)
+		},
+	})
+}
+
+class ExpressionCompatibleMapboxOverlay extends MapboxOverlay {
+	override onAdd(map: unknown): HTMLDivElement {
+		return super.onAdd(adaptMapForDeckOverlay(map as MapInstance))
+	}
+}
+
+/**
  * Mounts the deck.gl overlay on the surrounding `<Map>`.
  *
  * The overlay draws a tree mesh at each `kind=tree` point in the loaded tiles
@@ -541,7 +576,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 	// Deck's default `getCursor` writes `grab` on every render frame and overrides `pointer` on labels.
 	const overlay = useControl(
 		({ map: controlMap }) =>
-			new MapboxOverlay({
+			new ExpressionCompatibleMapboxOverlay({
 				interleaved: true,
 				layers: [],
 				getCursor: () => controlMap.getMap().getCanvas().style.cursor,

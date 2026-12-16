@@ -15,6 +15,7 @@ import { useEffect, useMemo } from "react"
 import type { ReactNode } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
+import { isGlobeRenderingAtZoom } from "#map/canvas/projection"
 import { drawStarfield, generateStarfield } from "#map/canvas/starfield"
 import type { StarfieldOptions } from "#map/canvas/starfield"
 
@@ -55,10 +56,12 @@ export function StarfieldLayer({
 		const paint = () => {
 			frame = 0
 
+			const zoom = map.getZoom()
+
 			// Mercator and high-zoom globe views fill the canvas edge to edge, so the star sky is hidden.
 			const skyHidden =
-				map.getProjection()?.type !== "globe" ||
-				(map.getZoom() >= STARFIELD_HIGH_ZOOM_MIN && map.getPitch() < STARFIELD_HIGH_ZOOM_MIN_PITCH)
+				!isGlobeRenderingAtZoom(map.getProjection(), zoom) ||
+				(zoom >= STARFIELD_HIGH_ZOOM_MIN && map.getPitch() < STARFIELD_HIGH_ZOOM_MIN_PITCH)
 
 			if (skyHidden) {
 				if (!cleared) {
