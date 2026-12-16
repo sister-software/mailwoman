@@ -869,7 +869,7 @@ export function mixedLayerCheck(o: MixedLayerObservation): DoctorCheck {
  */
 export interface ObligationPostureObservation {
 	/**
-	 * The classes `MAILWOMAN_REFUSE_OBLIGATIONS` names.
+	 * The classes `MAILWOMAN_DATA_POLICY` refuses.
 	 */
 	refuse: readonly ObligationRefusal[]
 	/**
@@ -891,7 +891,7 @@ export interface ObligationPostureObservation {
  * It reads the same manifests as the license lines above.
  *
  * It reports the identifier carrying the refused class, matching the behavior
- * of `mailwoman data pull --refuse`.
+ * of `mailwoman data pull --policy`.
  * The check is informational and never core.
  */
 export function obligationPostureCheck(o: ObligationPostureObservation): DoctorCheck {
@@ -919,7 +919,7 @@ export function obligationPostureCheck(o: ObligationPostureObservation): DoctorC
 				"A layer on disk carries an obligation this installation declined. Reading from it takes the obligation on. " +
 				"The geocode session refuses to start while an OpenStreetMap address-point database carrying it is on disk, " +
 				"and `mailwoman data pull` refuses the bundle that carries it.",
-			fix: "remove the layer, or drop the class from MAILWOMAN_REFUSE_OBLIGATIONS",
+			fix: "remove the layer, or update MAILWOMAN_DATA_POLICY",
 		}
 	}
 

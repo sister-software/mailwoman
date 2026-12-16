@@ -102,7 +102,7 @@ export interface AutocompleteRouterOptions {
 	 */
 	viewportPlaces?: readonly number[]
 	/**
-	 * When true, OpenStreetMap adapters are skipped (honoring `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`).
+	 * When true, OpenStreetMap adapters are skipped (honoring `MAILWOMAN_DATA_POLICY=no-share-alike` or `strict`).
 	 */
 	refuseODbL?: boolean
 	/**

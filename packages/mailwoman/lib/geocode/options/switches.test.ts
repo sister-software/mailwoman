@@ -39,31 +39,36 @@ describe("geocodeSwitches sourceOrder precedence and share-alike boundary", () =
 		expect(() => geocodeSwitches({})).toThrow(/Invalid MAILWOMAN_SOURCE_ORDER value "osm-only"/)
 	})
 
-	it("refuses osm-first and osm-first-strict when MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike", () => {
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+	it("refuses osm-first and osm-first-strict when MAILWOMAN_DATA_POLICY refuses share-alike", () => {
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
 
 		expect(geocodeSwitches({}).sourceOrder).toBe(SOURCE_ORDER.RegistersFirst)
 		expect(geocodeSwitches({ sourceOrder: SOURCE_ORDER.RegistersFirst }).sourceOrder).toBe(SOURCE_ORDER.RegistersFirst)
 
 		expect(() => geocodeSwitches({}, { sourceOrder: SOURCE_ORDER.OSMFirst })).toThrow(
-			/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/
+			/MAILWOMAN_DATA_POLICY refuses share-alike/
 		)
 
 		expect(() => geocodeSwitches({ sourceOrder: SOURCE_ORDER.OSMFirstStrict })).toThrow(
-			/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/
+			/MAILWOMAN_DATA_POLICY refuses share-alike/
 		)
 
 		vi.stubEnv("MAILWOMAN_SOURCE_ORDER", "osm-first")
 
-		expect(() => geocodeSwitches({})).toThrow(/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/)
+		expect(() => geocodeSwitches({})).toThrow(/MAILWOMAN_DATA_POLICY refuses share-alike/)
 
 		vi.stubEnv("MAILWOMAN_SOURCE_ORDER", "osm-first-strict")
 
-		expect(() => geocodeSwitches({})).toThrow(/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/)
+		expect(() => geocodeSwitches({})).toThrow(/MAILWOMAN_DATA_POLICY refuses share-alike/)
+
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "strict")
+
+		expect(() => geocodeSwitches({})).toThrow(/MAILWOMAN_DATA_POLICY refuses share-alike/)
 	})
 
-	it("allows osm-first when MAILWOMAN_REFUSE_OBLIGATIONS refuses only unresolved", () => {
-		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirst, "unresolved")).not.toThrow()
-		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirstStrict, "unresolved")).not.toThrow()
+	it("allows osm-first when MAILWOMAN_DATA_POLICY refuses only unresolved", () => {
+		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirst, "no-unresolved")).not.toThrow()
+		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirstStrict, "no-unresolved")).not.toThrow()
+		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirst, "standard")).not.toThrow()
 	})
 })

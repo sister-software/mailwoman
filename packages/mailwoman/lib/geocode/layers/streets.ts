@@ -7,7 +7,7 @@
  * Discovers tables from `LayerCatalog`, `db/streets/index.json`, `db/streets/<cc>/`,
  * and deprecated compatibility files `db/wof/streets-<cc>-*.db`.
  *
- * Each discovered database is checked against `MAILWOMAN_REFUSE_OBLIGATIONS` before attaching.
+ * Each discovered database is checked against `MAILWOMAN_DATA_POLICY` before attaching.
  * Provenance (`source`, `release`, `license`, `sourceLocations`) is read from manifests.
  */
 
@@ -31,7 +31,7 @@ import type {
 	StreetCrossingHit,
 } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { parseObligationRefusals } from "@mailwoman/license/refusals"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import {
 	parseStreetIndex,
 	parseStreetLayerManifest,
@@ -208,8 +208,8 @@ export class NationalStreetDatabaseProvider implements RegionDatabaseProvider<st
 		if (this.#admit) {
 			if (read.state === LayerManifestState.Absent) {
 				throw new Error(
-					`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
-						"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+					`MAILWOMAN_DATA_POLICY is set, and ${path} can't be checked against it: ${read.reason}. ` +
+						"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
 				)
 			}
 
@@ -426,18 +426,16 @@ export class NationalStreetDatabaseProvider implements RegionDatabaseProvider<st
 }
 
 /**
- * Opens permissive national street-table databases under `dataRoot`, enforcing
- * `MAILWOMAN_REFUSE_OBLIGATIONS` against each database's recorded `layer_manifest`.
+ * Opens permissive national street-table databases under `dataRoot`, enforcing `MAILWOMAN_DATA_POLICY`.
  *
  * @param catalog One reading of the active selection, read from `dataRoot` when omitted.
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` refuses a database's recorded license
- * or cannot read its manifest.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a database's license or cannot read its manifest.
  */
 export async function openNationalStreetDatabases(
 	dataRoot: PathBuilderLike,
 	catalog?: LayerCatalog
 ): Promise<NationalStreetDatabaseProvider> {
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 
 	return NationalStreetDatabaseProvider.create(resolvePathBuilder(dataRoot), {
 		catalog,

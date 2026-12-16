@@ -47,6 +47,7 @@ import {
 	UnreadableReason,
 } from "@mailwoman/core/layers"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
+import { dataPolicyRuleOf } from "@mailwoman/license/refusals"
 import { STREET_KEY_NORMALIZATION, STREET_LOCALES } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
@@ -426,7 +427,8 @@ export async function executeInstallation(
 		const refusal = [
 			...bundle.problems,
 			...bundle.refusals.map(
-				({ subject, finding }) => `refused --refuse ${finding.refusal}: ${finding.reason} (${subject})`
+				({ subject, finding }) =>
+					`blocked by --policy ${dataPolicyRuleOf(finding.refusal)}: ${finding.reason} (${subject})`
 			),
 			...(bundle.access?.kind === "refused" ? bundle.access.lines : []),
 		]

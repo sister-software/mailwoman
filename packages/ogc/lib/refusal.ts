@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Whether the operator's refused obligation classes keep a layer from being served in bulk.
+ * Whether the operator's data policy keeps a layer from being served in bulk.
  *
- *   The items routes page through a whole gazetteer, so `MAILWOMAN_REFUSE_OBLIGATIONS`
- *   applies to them as it applies to attaching an OpenStreetMap layer.
+ * The items routes page through a whole gazetteer, so `MAILWOMAN_DATA_POLICY` applies to them too.
  */
 
 import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusals"
@@ -22,13 +21,11 @@ import { obligationFindings, ObligationRefusal } from "@mailwoman/license/refusa
 export function itemsRefusal(license: string | null, refuse: readonly ObligationRefusal[]): string | null {
 	if (!license) {
 		return refuse.includes(ObligationRefusal.Unresolved)
-			? "MAILWOMAN_REFUSE_OBLIGATIONS refuses unresolved obligations, and the database records no license"
+			? "MAILWOMAN_DATA_POLICY refuses unresolved obligations, and the database records no license"
 			: null
 	}
 
 	const findings = obligationFindings(license, refuse)
 
-	return findings.length
-		? `MAILWOMAN_REFUSE_OBLIGATIONS refuses ${findings.map(({ reason }) => reason).join("; ")}`
-		: null
+	return findings.length ? `MAILWOMAN_DATA_POLICY refuses ${findings.map(({ reason }) => reason).join("; ")}` : null
 }

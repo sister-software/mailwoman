@@ -174,10 +174,10 @@ A feature's `id` is the gazetteer place ID `/search` reports as `place_id`, such
 returns 404.
 
 The items routes serve the gazetteer in bulk, so with `--serve-items` the server reads the database's recorded
-license at startup and prints it. When `MAILWOMAN_REFUSE_OBLIGATIONS` refuses a class listed by that license, `places`
+license at startup and prints it. When `MAILWOMAN_DATA_POLICY` refuses a class listed by that license, `places`
 serves no items and the banner states the refusal. The database records `LicenseRef-WhosOnFirst-Mixed`
 (attribution) beside `ODbL-1.0` (attribution and share-alike) and `CC-BY-4.0`. An operator who sets
-`MAILWOMAN_REFUSE_OBLIGATIONS=share-alike` therefore serves no items, and one who sets `unresolved` serves them.
+`MAILWOMAN_DATA_POLICY=no-share-alike` (or `strict`) therefore serves no items, and one who sets `no-unresolved` serves them.
 
 ## Search
 

@@ -192,7 +192,7 @@ describe("NationalStreetDatabaseProvider", () => {
 			dbRoot("streets", "index.json")
 		)
 
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike,unresolved")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike,no-unresolved")
 
 		const provider = fixtures.use(await openNationalStreetDatabases(root))
 		const usLookup = provider.for("US").streetCentroids
@@ -289,7 +289,7 @@ describe("NationalStreetDatabaseProvider", () => {
 			attribution: "Geospatial Information Authority of Japan",
 		})
 
-		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike,unresolved")
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike,no-unresolved")
 
 		const provider = fixtures.use(await openNationalStreetDatabases(root))
 		const gbLookup = provider.for("GB").streetCentroids
@@ -325,7 +325,7 @@ describe("NationalStreetDatabaseProvider", () => {
 		])
 	})
 
-	it("refuses an ODbL-1.0 or unmanifested database when MAILWOMAN_REFUSE_OBLIGATIONS=share-alike", async () => {
+	it("refuses an ODbL-1.0 or unmanifested database when MAILWOMAN_DATA_POLICY=no-share-alike", async () => {
 		const shareAlikeRoot = fixtures.use(await temporaryDirectory("national-streets-odbl-")).path
 
 		await writeStreetTableFixture(wofDatabaseRoot(shareAlikeRoot)("streets-gb-os-open-roads.db").toString(), {
@@ -362,7 +362,7 @@ describe("NationalStreetDatabaseProvider", () => {
 			NationalStreetDatabaseProvider.create(unmanifestedRoot, {
 				admit: (manifest, path) => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.ShareAlike]),
 			})
-		).rejects.toThrow(/MAILWOMAN_REFUSE_OBLIGATIONS is set/u)
+		).rejects.toThrow(/MAILWOMAN_DATA_POLICY is set/u)
 	})
 })
 

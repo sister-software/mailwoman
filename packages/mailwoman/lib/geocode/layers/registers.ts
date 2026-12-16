@@ -9,7 +9,7 @@
  *   2. Conventional national register directories (`db/ban/` and `db/address-points/`).
  *
  *   Reads `localityLevel`, `countries`, and `sourceLocations` from each artifact's
- *   `layer_manifest` and enforces `MAILWOMAN_REFUSE_OBLIGATIONS` before attaching.
+ *   `layer_manifest` and enforces `MAILWOMAN_DATA_POLICY` before attaching.
  */
 
 import { banDatabaseRoot } from "@mailwoman/ban/paths"
@@ -30,7 +30,7 @@ import type {
 	SourceLocation,
 } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
-import { parseObligationRefusals } from "@mailwoman/license/refusals"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import { AddressPointSqliteLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -156,8 +156,8 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 		if (this.#admit) {
 			if (read.state === LayerManifestState.Absent) {
 				throw new Error(
-					`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
-						"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+					`MAILWOMAN_DATA_POLICY is set, and ${path} can't be checked against it: ${read.reason}. ` +
+						"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
 				)
 			}
 
@@ -374,18 +374,16 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 }
 
 /**
- * Opens national open-register and Overture address-point databases under `dataRoot`,
- * enforcing `MAILWOMAN_REFUSE_OBLIGATIONS` against each database's recorded `layer_manifest`.
+ * Opens national open-register and Overture databases under `dataRoot`, enforcing `MAILWOMAN_DATA_POLICY`.
  *
  * @param catalog One reading of the active selection, read from `dataRoot` when omitted.
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` refuses a database's recorded license
- * or cannot read its manifest.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a database's license or cannot read its manifest.
  */
 export async function openNationalRegisterDatabases(
 	dataRoot: PathBuilderLike,
 	catalog?: LayerCatalog
 ): Promise<NationalRegisterDatabaseProvider> {
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 
 	return NationalRegisterDatabaseProvider.create(resolvePathBuilder(dataRoot), {
 		catalog,

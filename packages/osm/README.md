@@ -47,7 +47,7 @@ another database can.
 
 `mailwoman doctor` lists every `address-points-*.db` under `$MAILWOMAN_DATA_ROOT/db/osm` with the license and
 credit its manifest records, and `mailwoman data bom` reports each one as its own component. To decline
-share-alike data, set `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`: the geocode session then refuses to start
+share-alike data, set `MAILWOMAN_DATA_POLICY=no-share-alike` (or `strict`): the geocode session then refuses to start
 while an OpenStreetMap database is on disk, and its error repeats the database's recorded provenance.
 
 The customer-facing explanation is the [OpenStreetMap attribution page](https://mailwoman.post/resources/osm/attribution).

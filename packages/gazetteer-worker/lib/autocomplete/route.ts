@@ -56,12 +56,9 @@ const CANDIDATE_GAZETTEER_LICENSE = {
 } as const
 
 function refusesShareAlike(env: GazetteerWorkerEnv): boolean {
-	const raw = env.MAILWOMAN_REFUSE_OBLIGATIONS?.toLowerCase() ?? ""
+	const tokens = (env.MAILWOMAN_DATA_POLICY?.toLowerCase() ?? "").split(",").map((part) => part.trim())
 
-	return raw
-		.split(",")
-		.map((part) => part.trim())
-		.includes("share-alike")
+	return tokens.includes("strict") || tokens.includes("no-share-alike")
 }
 
 function readNearPoint(url: URL): { lat: number; lon: number } | undefined | null {

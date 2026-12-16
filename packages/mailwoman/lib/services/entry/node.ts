@@ -88,7 +88,7 @@ const nationalStreetsLayer: LayerContribution = ({ registry, options, nationalSo
 /**
  * The OpenStreetMap extracts, consulted after every national source.
  *
- * A refusal under `MAILWOMAN_REFUSE_OBLIGATIONS` isn't caught: it stops the session.
+ * A refusal under `MAILWOMAN_DATA_POLICY` isn't caught: it stops the session.
  * Each extract the provider found on disk and left unattached prints its path and reason to stderr.
  */
 export const osmLayer: LayerContribution = ({ registry, options }) => {

@@ -3,16 +3,31 @@
 
 import { describe, expect, it } from "vitest"
 
-import { obligationFindings, ObligationRefusal, parseObligationRefusals } from "#refusals"
+import { obligationFindings, ObligationRefusal, parseDataPolicy } from "#refusals"
 
-describe("parseObligationRefusals", () => {
-	it("reads repeated flags and a comma-separated variable alike, once each", () => {
+describe("parseDataPolicy", () => {
+	it("expands standard to no refusals and strict to every refusal class", () => {
+		expect(parseDataPolicy("standard")).toEqual([])
+		expect(parseDataPolicy(undefined)).toEqual([])
+		expect(parseDataPolicy("")).toEqual([])
+
+		expect(parseDataPolicy("strict")).toEqual([
+			ObligationRefusal.ShareAlike,
+			ObligationRefusal.DataResidency,
+			ObligationRefusal.Confidentiality,
+			ObligationRefusal.DeletionOnTermination,
+			ObligationRefusal.ThirdPartySoftwareRestriction,
+			ObligationRefusal.Unresolved,
+		])
+	})
+
+	it("reads repeated flags and comma-separated rules alike, deduplicated", () => {
 		expect(
-			parseObligationRefusals([
-				"share-alike,data-residency,confidentiality,deletion-on-termination,third-party-software-restriction,unresolved",
-				"share-alike",
-				"data-residency",
-				"confidentiality",
+			parseDataPolicy([
+				"no-share-alike,no-data-residency,no-confidentiality,no-deletion-on-termination,no-third-party-software-restriction,no-unresolved",
+				"no-share-alike",
+				"no-data-residency",
+				"no-confidentiality",
 			])
 		).toEqual([
 			ObligationRefusal.ShareAlike,
@@ -24,12 +39,8 @@ describe("parseObligationRefusals", () => {
 		])
 	})
 
-	it("reads an empty variable as no refusal", () => {
-		expect(parseObligationRefusals([""])).toEqual([])
-	})
-
-	it("refuses an unknown class rather than ignoring it", () => {
-		expect(() => parseObligationRefusals(["share-alike", "copyleft"])).toThrow(/unknown obligation class "copyleft"/)
+	it("refuses an unknown token rather than ignoring it", () => {
+		expect(() => parseDataPolicy(["no-share-alike", "copyleft"])).toThrow(/unknown data policy "copyleft"/)
 	})
 })
 

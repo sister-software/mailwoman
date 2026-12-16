@@ -223,8 +223,8 @@ describe("mailwoman register validate", () => {
 			csvPath,
 			"--license",
 			"ODbL-1.0",
-			"--refuse",
-			"share-alike",
+			"--policy",
+			"no-share-alike",
 			"--strict",
 		])
 

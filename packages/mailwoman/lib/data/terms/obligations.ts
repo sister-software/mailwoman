@@ -38,8 +38,8 @@ export function assertLayerObligationsAccepted(
 	]
 
 	throw new Error(
-		`MAILWOMAN_REFUSE_OBLIGATIONS refuses ${findings.map((finding) => finding.reason).join("; ")}. ` +
+		`MAILWOMAN_DATA_POLICY refuses ${findings.map((finding) => finding.reason).join("; ")}. ` +
 			`The session will not attach ${provenance.join(", ")}. ` +
-			"Remove the database, or drop the class from MAILWOMAN_REFUSE_OBLIGATIONS."
+			"Remove the database, or update MAILWOMAN_DATA_POLICY."
 	)
 }

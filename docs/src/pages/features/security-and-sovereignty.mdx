@@ -25,7 +25,7 @@ Mailwoman removes that entire risk surface:
 
 - **Zero network egress in production:** Run Mailwoman inside `--network none` containers over read-only SQLite files. No outbound DNS, HTTP, analytics, or license phone-home traffic leaves your host.
 - **No runtime kill-switch:** Platform license keys (`mwl1`), commercial training grants (`mwt1`), and model provenance manifests (`mwp1`) verify offline via Ed25519 signatures compiled into each build. Even if a renewal invoice is delayed, installed models and datasets keep serving without interruption.
-- **Automatic license compliance guardrails:** Set `MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` in your container environment so an engineer can never accidentally pull an OpenStreetMap ODbL bundle or a domestic-only dataset into a restricted deployment. You stay strictly on the 26 permissive national address registers plus your own private data.
+- **Automatic license compliance guardrails:** Set `MAILWOMAN_DATA_POLICY="strict"` (or `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`) in your container environment so an engineer can never accidentally pull an OpenStreetMap ODbL bundle or a domestic-only dataset into a restricted deployment. You stay strictly on the 26 permissive national address registers plus your own private data.
 - **Auditable supply chain out of the box:** Generate a CycloneDX 1.5 data Bill of Materials (`mailwoman data bom`), inspect pretrained weights lineage (`mailwoman license attribution`), and export self-contained ISO 19160-3 register quality reports (`mailwoman register validate`) inside your air-gapped boundary.
 
 ## Built for European public-sector and regulated enterprise procurement

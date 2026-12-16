@@ -399,7 +399,7 @@ Context beside the name restricts hits to any stated country and to within 50 km
 
 `<data root>/db/osm/places-osm.db` holds the parks, attractions, civic buildings, aerodromes and islets that have a name in OpenStreetMap
 in the same table as the landmark layer. `tools/dev-tools/landmarks/osm/places.run.ts` scrolls them out of a Photon index's
-embedded OpenSearch. The data is ODbL, so the database is build-local and `MAILWOMAN_REFUSE_OBLIGATIONS` refuses it.
+embedded OpenSearch. The data is ODbL, so the database is build-local and `MAILWOMAN_DATA_POLICY=no-share-alike` refuses it.
 
 `applyLandmark` reads it a second time after span rescore, with four differences from the Wikidata pass:
 

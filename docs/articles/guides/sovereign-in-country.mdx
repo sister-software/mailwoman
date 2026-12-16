@@ -12,7 +12,7 @@ import { NodeRequirement } from "#partials/runtime"
 
 Run address parsing, forward and reverse geocoding, and license verification entirely inside one national boundary or air-gapped enclave with zero outbound network requests.
 
-Mailwoman ships model weights inside the container image or npm package, validates Ed25519 license keys offline against a compiled public-key register, and enforces `MAILWOMAN_REFUSE_OBLIGATIONS` so restricted datasets are blocked before any download or layer load.
+Mailwoman ships model weights inside the container image or npm package, validates Ed25519 license keys offline against a compiled public-key register, and enforces `MAILWOMAN_DATA_POLICY` so restricted datasets are blocked before any download or layer load.
 
 ## Prerequisites
 
@@ -22,16 +22,16 @@ Mailwoman ships model weights inside the container image or npm package, validat
 
 ## 1. Block restricted license obligations
 
-Set `MAILWOMAN_REFUSE_OBLIGATIONS` in your environment before pulling or loading data layers:
+Set `MAILWOMAN_DATA_POLICY` in your environment before pulling or loading data layers:
 
 ```sh
 export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
 export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
-export MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
 ```
 
-- The `share-alike` value refuses any bundle or layer carrying `ODbL-1.0` or `CC-BY-SA` obligations.
-- The `data-residency` value refuses any layer with territorial residency restrictions on cross-border or shared hosts. Inside an authorized domestic enclave where a local residency layer is permitted, set `MAILWOMAN_REFUSE_OBLIGATIONS="share-alike"` while keeping `data-residency` refused everywhere else.
+- Set `MAILWOMAN_DATA_POLICY=no-share-alike` to block any bundle or layer carrying `ODbL-1.0` or `CC-BY-SA` obligations.
+- Add `no-data-residency` (or use `MAILWOMAN_DATA_POLICY=strict` to block all six restricted or unresolved obligation classes) on cross-border or shared hosts. Inside an authorized domestic enclave where a local residency layer is permitted, set `MAILWOMAN_DATA_POLICY="no-share-alike"` while keeping `no-data-residency` active everywhere else.
 
 ## 2. Verify licenses and runtime readiness offline
 
@@ -64,7 +64,7 @@ podman run -d --name mailwoman-api \
 	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
 	-e MAILWOMAN_DATA_ROOT=/data \
 	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
-	-e MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
@@ -72,11 +72,11 @@ When running directly on Node inside an air-gapped VPC, start the native `/v1` s
 
 ```sh
 MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
-MAILWOMAN_REFUSE_OBLIGATIONS=share-alike \
+MAILWOMAN_DATA_POLICY=no-share-alike \
 npx mailwoman serve --host 127.0.0.1 --port 3000
 
 MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
-MAILWOMAN_REFUSE_OBLIGATIONS=share-alike \
+MAILWOMAN_DATA_POLICY=no-share-alike \
 npx @mailwoman/ogc serve --host 127.0.0.1 --port 8090
 ```
 

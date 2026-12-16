@@ -26,7 +26,7 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { createConsoleLogger, type IRuntimeLogger } from "@mailwoman/core/logging"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { OBLIGATION_REFUSALS, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { DATA_POLICY_RULES, dataPolicyRuleOf, parseDataPolicy } from "@mailwoman/license/refusals"
 import { Box, Text } from "ink"
 import { type ReactElement, useEffect, useState } from "react"
 
@@ -97,13 +97,12 @@ export const spec = {
 			description:
 				"Mirror or private-registry base URL serving the same object keys as the public bucket (e.g. https://mirror.example/mailwoman/). Default: the public bucket.",
 		},
-		refuse: {
+		policy: {
 			type: "string",
 			multiple: true,
-			choices: OBLIGATION_REFUSALS,
 			description:
-				`Decline a bundle whose recorded expression has this class of obligation (${OBLIGATION_REFUSALS.join(", ")}). ` +
-				"Repeatable. Default: $MAILWOMAN_REFUSE_OBLIGATIONS",
+				`Data-license policy: standard, strict, or comma-separated rules (${DATA_POLICY_RULES.join(" / ")}). ` +
+				"Repeatable. Default: $MAILWOMAN_DATA_POLICY",
 		},
 		terms: {
 			type: "boolean",
@@ -199,7 +198,7 @@ function planChecks(plan: InstallationPlan, dryRun: boolean): { ok: boolean; che
 
 			checks.push({
 				ok: false,
-				check: `${bundle.name}: refused --refuse ${finding.refusal}`,
+				check: `${bundle.name}: blocked by --policy ${dataPolicyRuleOf(finding.refusal)}`,
 				detail: `${finding.reason} (${subject})`,
 			})
 		}
@@ -248,7 +247,7 @@ async function pull(
 		force: boolean
 		dataRoot: string
 		host?: string
-		refuse: ReturnType<typeof parseObligationRefusals>
+		refuse: ReturnType<typeof parseDataPolicy>
 		fullTerms: boolean
 		/**
 		 * The prefix that runs this CLI, as {@linkcode mailwomanCommandPrefix} answers it.
@@ -444,9 +443,9 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 				throw new CommandError(`${command} data pull <bundle...> — known bundles: ${Object.keys(BUNDLES).join(", ")}`)
 			}
 
-			// A flag sets the refusal for this pull.
-			// The variable is the installation's standing one.
-			const refused = options.refuse?.length ? options.refuse : [$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""]
+			// A flag sets the policy for this pull.
+			// The variable is the installation's standing policy.
+			const policyInput = options.policy?.length ? options.policy : $public.MAILWOMAN_DATA_POLICY
 
 			const result = await pull(args, {
 				dryRun: options.dryRun,
@@ -454,7 +453,7 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 				force: options.force,
 				dataRoot: (options.dataRoot ?? dataRootPath()).toString(),
 				...(options.host ? { host: options.host } : {}),
-				refuse: parseObligationRefusals(refused),
+				refuse: parseDataPolicy(policyInput),
 				fullTerms: options.terms,
 				command,
 				onTerms: setPlannedTerms,

@@ -9,7 +9,7 @@
  */
 
 import { RESOLVE_SWITCH_DEFAULTS } from "@mailwoman/core/resolver"
-import { ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 
 import { $public } from "#env"
 import {
@@ -117,25 +117,25 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 }
 
 /**
- * Refuses an OpenStreetMap-first `sourceOrder` when `MAILWOMAN_REFUSE_OBLIGATIONS` declines `share-alike`.
+ * Refuses an OpenStreetMap-first `sourceOrder` when `MAILWOMAN_DATA_POLICY` declines `share-alike`.
  *
  * OpenStreetMap data is published under ODbL-1.0, a license with a share-alike obligation.
- * An `osm-first` or `osm-first-strict` setting conflicts with a `share-alike` refusal.
+ * An `osm-first` or `osm-first-strict` setting conflicts with a `no-share-alike` or `strict` policy.
  *
  * This check therefore throws explicitly instead of serving ODbL data or falling back.
  */
 export function assertSourceOrderObligationsAccepted(
 	sourceOrder: SourceOrder,
-	refuseRaw: string | null | undefined = $public.MAILWOMAN_REFUSE_OBLIGATIONS
+	policyRaw: string | null | undefined = $public.MAILWOMAN_DATA_POLICY
 ): void {
 	if (!isOSMFirstOrder(sourceOrder)) return
 
-	const refused = parseObligationRefusals([refuseRaw ?? ""])
+	const refused = parseDataPolicy(policyRaw)
 
 	if (refused.includes(ObligationRefusal.ShareAlike)) {
 		throw new Error(
-			`MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike (ODbL-1.0), which conflicts with sourceOrder "${sourceOrder}". ` +
-				`Use "${SOURCE_ORDER.RegistersFirst}" or drop "share-alike" from MAILWOMAN_REFUSE_OBLIGATIONS.`
+			`MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0), which conflicts with sourceOrder "${sourceOrder}". ` +
+				`Use "${SOURCE_ORDER.RegistersFirst}" or update MAILWOMAN_DATA_POLICY.`
 		)
 	}
 }

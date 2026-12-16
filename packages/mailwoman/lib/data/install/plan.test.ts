@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 import { describe, expect, it } from "vitest"
 
 import { planInstallation } from "#data/install/plan"
 import { BUNDLES, type DataBundle } from "#data/published/bundles"
 
 describe("planInstallation obligation refusals", () => {
-	it("refuses a bundle carrying data-residency when --refuse data-residency is set", async () => {
+	it("refuses a bundle carrying data-residency when --policy no-data-residency is set", async () => {
 		await using scratch = await temporaryDirectory("mw-plan-refusal-")
 
 		const krFixtureBundle: DataBundle = {
@@ -26,7 +26,7 @@ describe("planInstallation obligation refusals", () => {
 		const refused = await planInstallation({
 			bundles: ["kr-coords"],
 			dataRoot: scratch.path,
-			refuse: parseObligationRefusals(["data-residency"]),
+			refuse: parseDataPolicy(["no-data-residency"]),
 			registry,
 		})
 
@@ -44,7 +44,7 @@ describe("planInstallation obligation refusals", () => {
 		const admitted = await planInstallation({
 			bundles: ["kr-coords"],
 			dataRoot: scratch.path,
-			refuse: parseObligationRefusals(["share-alike", "unresolved"]),
+			refuse: parseDataPolicy(["no-share-alike", "no-unresolved"]),
 			registry,
 		})
 

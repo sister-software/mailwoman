@@ -5,7 +5,7 @@
  *   Opens customer-local BYOD address-point databases (`custom-address-points` and `os-addressbase`)
  *   selected in the data root's active catalog.
  *
- *   Each selected database is checked against `MAILWOMAN_REFUSE_OBLIGATIONS` before attaching,
+ *   Each selected database is checked against `MAILWOMAN_DATA_POLICY` before attaching,
  *   so customer private layers remain isolated from share-alike refusals and from OpenStreetMap layers.
  */
 
@@ -20,7 +20,7 @@ import {
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
-import { parseObligationRefusals } from "@mailwoman/license/refusals"
+import { parseDataPolicy } from "@mailwoman/license/refusals"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -111,8 +111,8 @@ export class CustomerAddressPointDatabaseProvider implements RegionDatabaseProvi
 
 				if (read.state === LayerManifestState.Absent) {
 					throw new Error(
-						`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${selected} can't be checked against it: ${read.reason}. ` +
-							"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+						`MAILWOMAN_DATA_POLICY is set, and ${selected} can't be checked against it: ${read.reason}. ` +
+							"Rebuild the layer, or update MAILWOMAN_DATA_POLICY."
 					)
 				}
 
@@ -169,18 +169,16 @@ export class CustomerAddressPointDatabaseProvider implements RegionDatabaseProvi
 }
 
 /**
- * Opens customer-local BYOD address-point databases active under `dataRoot`, enforcing
- * `MAILWOMAN_REFUSE_OBLIGATIONS` against each database's recorded `layer_manifest`.
+ * Opens customer-local BYOD address-point databases under `dataRoot`, enforcing `MAILWOMAN_DATA_POLICY`.
  *
  * @param catalog One reading of the active selection, read from `dataRoot` when omitted.
- * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` refuses a database's recorded license
- * or cannot read its manifest.
+ * @throws When `MAILWOMAN_DATA_POLICY` refuses a database's license or cannot read its manifest.
  */
 export async function openCustomerAddressPointDatabases(
 	dataRoot: PathBuilderLike,
 	catalog?: LayerCatalog
 ): Promise<CustomerAddressPointDatabaseProvider> {
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+	const refuse = parseDataPolicy($public.MAILWOMAN_DATA_POLICY)
 
 	return CustomerAddressPointDatabaseProvider.create(resolvePathBuilder(dataRoot), {
 		catalog,
