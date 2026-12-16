@@ -1,6 +1,6 @@
 {
 	"name": "create-mailwoman",
-	"version": "12.6.0",
+	"version": "12.7.0",
 	"description": "Bootstrap a Mailwoman project — browser checkout parsing, Docker API, drop-in Nominatim/Photon/libpostal proxy, CRM deduplication, or private BYOD address layers.",
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
