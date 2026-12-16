@@ -16,11 +16,10 @@ platforms:
 
 categories:
   - geographic-information-systems
-  - smart-city
   - data-analytics
   - data-collection
   - data-visualization
-  - service-consolidation
+  - business-intelligence
 
 organisation:
   name: Sister Software
