@@ -136,11 +136,23 @@ fn label_grid_id(tiles: i32, grid: f64, [x, y]: Xy) -> i64 {
 	(i64::from(a) << 32) | (i64::from(b) & 0xffff_ffff)
 }
 
+/// One polygon's wholly interior tiles at a single zoom, passed to [`Renderer::with_fill_handler`] so callers can
+/// compress filled tiles into Hilbert runs without cloning a [`VectorGeometry`] per tile.
+pub struct FilledBatch<'a> {
+	pub zoom: u8,
+	pub layer: u32,
+	pub id: i64,
+	pub sort_key: i32,
+	pub buffer_pixels: f64,
+	pub sliced: &'a Tiled,
+}
+
 /// Renders features, sending each tile piece to `emit`.
 pub struct Renderer<'a> {
 	pub config: RenderConfig,
 	pub counts: RenderCounts,
 	emit: &'a mut dyn FnMut(RenderedFeature),
+	on_filled: Option<&'a mut dyn FnMut(FilledBatch<'_>)>,
 }
 
 impl<'a> Renderer<'a> {
@@ -149,6 +161,22 @@ impl<'a> Renderer<'a> {
 			config,
 			counts: RenderCounts::default(),
 			emit,
+			on_filled: None,
+		}
+	}
+
+	/// Creates a renderer that forwards wholly interior polygon tiles to `on_filled` instead of emitting one
+	/// [`RenderedFeature`] per filled tile.
+	pub fn with_fill_handler(
+		config: RenderConfig,
+		emit: &'a mut dyn FnMut(RenderedFeature),
+		on_filled: &'a mut dyn FnMut(FilledBatch<'_>),
+	) -> Self {
+		Renderer {
+			config,
+			counts: RenderCounts::default(),
+			emit,
+			on_filled: Some(on_filled),
 		}
 	}
 
@@ -330,18 +358,29 @@ impl<'a> Renderer<'a> {
 				group: None,
 			});
 		}
-		if polygon {
-			let fill = encode_fill(settings.buffer_pixels);
-			for (x, y) in sliced.filled_tiles() {
-				(self.emit)(RenderedFeature {
-					z: zoom,
-					x,
-					y,
+		if polygon && sliced.has_filled_tiles() {
+			if let Some(on_filled) = self.on_filled.as_mut() {
+				on_filled(FilledBatch {
+					zoom,
 					layer: feature.layer,
 					id: feature.id,
-					geometry: fill.clone(),
 					sort_key: feature.sort_key,
-					group: None,
+					buffer_pixels: settings.buffer_pixels,
+					sliced,
+				});
+			} else {
+				let fill = encode_fill(settings.buffer_pixels);
+				sliced.for_each_filled_tile(|x, y| {
+					(self.emit)(RenderedFeature {
+						z: zoom,
+						x,
+						y,
+						layer: feature.layer,
+						id: feature.id,
+						geometry: fill.clone(),
+						sort_key: feature.sort_key,
+						group: None,
+					});
 				});
 			}
 		}

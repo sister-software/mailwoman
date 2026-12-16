@@ -69,6 +69,11 @@ pub trait Profile: Sync {
 	fn post_process_tile(&self, _z: u8, _x: u32, _y: u32, layers: TileLayers) -> TileLayers {
 		layers
 	}
+	/// Returns whether [`Profile::post_process_tile`] modifies polygon features based on tile coordinates `(x, y)` or
+	/// cross-layer state. When `true`, the pipeline disables the uniform filled-tile Hilbert-run bypass.
+	fn has_tile_dependent_post_process(&self) -> bool {
+		false
+	}
 	/// Rewrites one layer's features in one tile, as Planetiler's `postProcessLayerFeatures` does.
 	fn post_process(&self, _layer: &str, _zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
 		features

@@ -18,8 +18,7 @@ use geos::{BufferParams, Geom as _, Geometry, JoinStyle};
 use hrt_e::Value;
 use hrt_render::commands::{encode_geometry, VectorGeometry};
 use hrt_render::geom::{
-	build_geometry, cluster_overlapping_boxes, is_ccw, java_round, ring_signed_area, Geom, GeometryType, Line, Polygon,
-	Seq, Xy,
+	build_geometry, cluster_overlapping_boxes, java_round, ring_signed_area, Geom, GeometryType, Line, Polygon, Seq, Xy,
 };
 use hrt_render::snap::{from_geos, reverse, snap_and_fix_polygon, to_geos, union_polygons_integer, SnapCounts};
 
@@ -104,7 +103,7 @@ pub fn decode(geometry: &VectorGeometry) -> Geom {
 				if !polygons.is_empty() && sequence.len() < 2 {
 					continue;
 				}
-				let ccw = is_ccw(&sequence);
+				let ccw = ring_signed_area(&sequence) < 0.0;
 				let outer = *outer_ccw.get_or_insert(ccw);
 				if ccw == outer || polygons.is_empty() {
 					polygons.push(Polygon {
@@ -198,7 +197,7 @@ fn merged_id(id: i64) -> i64 {
 	(id / 10) * 10
 }
 
-fn same_attributes(a: &[(String, Value)], b: &[(String, Value)]) -> bool {
+pub(crate) fn same_attributes(a: &[(String, Value)], b: &[(String, Value)]) -> bool {
 	a.len() == b.len() && a.iter().all(|entry| b.contains(entry))
 }
 
@@ -236,7 +235,7 @@ fn group_by_attributes(
 /// A hash of an attribute map that ignores the order of its entries: the wrapping sum of each entry's hash.
 ///
 /// Floats hash by the bits of the value plus zero, so 0.0 and -0.0, which compare equal, hash alike.
-fn attributes_hash(attributes: &[(String, Value)]) -> u64 {
+pub(crate) fn attributes_hash(attributes: &[(String, Value)]) -> u64 {
 	attributes.iter().fold(0u64, |sum, (key, value)| {
 		let mut hasher = DefaultHasher::new();
 		key.hash(&mut hasher);
@@ -500,13 +499,31 @@ fn extract_polygons(geom: &Geom, out: &mut Vec<Polygon>, min_area: f64, min_hole
 /// the distance only for pairs whose boxes lie within `distance` of each other, because the distance between two
 /// geometries is at least the gap between their boxes. A polygon without a box, which is empty, is measured against
 /// every polygon. The lists equal those of measuring every pair.
-fn adjacency_within(geometries: &[Geom], distance: f64) -> Vec<Vec<usize>> {
-	let count = geometries.len();
-	let converted: Vec<Option<Geometry>> = geometries.iter().map(|geom| to_geos(geom).ok()).collect();
-	let within = |i: usize, j: usize| match (&converted[i], &converted[j]) {
+fn pair_within(
+	converted: &mut [Option<Option<Geometry>>],
+	geometries: &[Geom],
+	i: usize,
+	j: usize,
+	distance: f64,
+) -> bool {
+	if converted[i].is_none() {
+		converted[i] = Some(to_geos(&geometries[i]).ok());
+	}
+	if converted[j].is_none() {
+		converted[j] = Some(to_geos(&geometries[j]).ok());
+	}
+	match (
+		converted[i].as_ref().and_then(Option::as_ref),
+		converted[j].as_ref().and_then(Option::as_ref),
+	) {
 		(Some(a), Some(b)) => a.distance(b).is_ok_and(|d| d <= distance),
 		_ => false,
-	};
+	}
+}
+
+fn adjacency_within(geometries: &[Geom], distance: f64) -> Vec<Vec<usize>> {
+	let count = geometries.len();
+	let mut converted: Vec<Option<Option<Geometry>>> = vec![None; count];
 	let boxes: Vec<Option<[f64; 4]>> = geometries.iter().map(Geom::envelope).collect();
 	let mut adjacency: Vec<Vec<usize>> = vec![Vec::new(); count];
 
@@ -517,22 +534,26 @@ fn adjacency_within(geometries: &[Geom], distance: f64) -> Vec<Vec<usize>> {
 		.collect();
 	sweep.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
 	for (position, &(i, [_, min_y, max_x, max_y])) in sweep.iter().enumerate() {
-		for &(j, [other_min_x, other_min_y, _, other_max_y]) in &sweep[position..] {
+		if distance >= 0.0 {
+			adjacency[i].push(i);
+		}
+		for &(j, [other_min_x, other_min_y, _, other_max_y]) in &sweep[position + 1..] {
 			if other_min_x > max_x + distance {
 				break;
 			}
-			if other_min_y > max_y + distance || other_max_y < min_y - distance || !within(i, j) {
+			if other_min_y > max_y + distance
+				|| other_max_y < min_y - distance
+				|| !pair_within(&mut converted, geometries, i, j, distance)
+			{
 				continue;
 			}
 			adjacency[i].push(j);
-			if i != j {
-				adjacency[j].push(i);
-			}
+			adjacency[j].push(i);
 		}
 	}
 	for i in (0..count).filter(|&i| boxes[i].is_none()) {
 		for j in 0..count {
-			if within(i, j) {
+			if pair_within(&mut converted, geometries, i, j, distance) {
 				adjacency[i].push(j);
 				if boxes[j].is_some() {
 					adjacency[j].push(i);
@@ -586,48 +607,55 @@ pub fn merge_nearby_polygons(
 	let groups = group_by_attributes(features, GeometryType::Polygon, &mut result);
 	for group in groups {
 		let first = &group[0];
-		let geometries: Vec<Geom> = group.iter().map(|feature| decode(&feature.geometry)).collect();
 		let mut polygons: Vec<Polygon> = Vec::new();
-		for members in group_by_proximity(&geometries, min_distance) {
-			let merged = if members.len() > 1 {
-				let member_geometries: Vec<Geom> = members.iter().map(|&index| geometries[index].clone()).collect();
-				let merged = if buffer > 0.0 {
-					buffer_union_unbuffer(buffer, &member_geometries)
-				} else {
-					to_geos(&build_geometry(member_geometries.clone()))
-						.and_then(|collection| collection.buffer_with_params(buffer, &miter_params()?))
-						.and_then(|geometry| from_geos(&geometry))
-				};
-				let Ok(merged) = merged else {
-					for member in member_geometries {
-						if member.is_polygonal() && envelope_area(&member) >= min_area {
-							extract_polygons(&member, &mut polygons, min_area, min_hole_area);
-						}
-					}
-					continue;
-				};
-				if !merged.is_polygonal() || envelope_area(&merged) < min_area {
-					continue;
-				}
-				match snap_and_fix_polygon(&merged, counts) {
-					Ok(snapped) => reverse(&snapped),
-					Err(_) => {
+		if group.len() == 1 {
+			let single = decode(&first.geometry);
+			if single.is_polygonal() && envelope_area(&single) >= min_area {
+				extract_polygons(&single, &mut polygons, min_area, min_hole_area);
+			}
+		} else {
+			let geometries: Vec<Geom> = group.iter().map(|feature| decode(&feature.geometry)).collect();
+			for members in group_by_proximity(&geometries, min_distance) {
+				let merged = if members.len() > 1 {
+					let member_geometries: Vec<Geom> = members.iter().map(|&index| geometries[index].clone()).collect();
+					let merged = if buffer > 0.0 {
+						buffer_union_unbuffer(buffer, &member_geometries)
+					} else {
+						to_geos(&build_geometry(member_geometries.clone()))
+							.and_then(|collection| collection.buffer_with_params(buffer, &miter_params()?))
+							.and_then(|geometry| from_geos(&geometry))
+					};
+					let Ok(merged) = merged else {
 						for member in member_geometries {
 							if member.is_polygonal() && envelope_area(&member) >= min_area {
 								extract_polygons(&member, &mut polygons, min_area, min_hole_area);
 							}
 						}
 						continue;
+					};
+					if !merged.is_polygonal() || envelope_area(&merged) < min_area {
+						continue;
 					}
-				}
-			} else {
-				let single = geometries[members[0]].clone();
-				if !single.is_polygonal() || envelope_area(&single) < min_area {
-					continue;
-				}
-				single
-			};
-			extract_polygons(&merged, &mut polygons, min_area, min_hole_area);
+					match snap_and_fix_polygon(&merged, counts) {
+						Ok(snapped) => reverse(&snapped),
+						Err(_) => {
+							for member in member_geometries {
+								if member.is_polygonal() && envelope_area(&member) >= min_area {
+									extract_polygons(&member, &mut polygons, min_area, min_hole_area);
+								}
+							}
+							continue;
+						}
+					}
+				} else {
+					let single = geometries[members[0]].clone();
+					if !single.is_polygonal() || envelope_area(&single) < min_area {
+						continue;
+					}
+					single
+				};
+				extract_polygons(&merged, &mut polygons, min_area, min_hole_area);
+			}
 		}
 		if polygons.is_empty() {
 			continue;
@@ -688,6 +716,8 @@ pub fn merge_touching_polygons(features: Vec<TileFeature>, min_area: f64, min_ho
 
 #[cfg(test)]
 mod tests {
+	use hrt_render::geom::is_ccw;
+
 	use super::*;
 
 	fn line_feature(id: i64, points: &[Xy]) -> TileFeature {
@@ -845,5 +875,29 @@ mod tests {
 		areas.sort_by(f64::total_cmp);
 		assert!((areas[0] - 400.0).abs() < 1.0);
 		assert!((areas[1] - 800.0).abs() < 1.0);
+	}
+
+	#[test]
+	fn merge_nearby_single_polygon_group_passes_through_without_geos() {
+		let square = |id: i64, x0: f64, kind: &str| TileFeature {
+			id,
+			geometry: encode_geometry(
+				&reverse(&Geom::Polygon(Polygon {
+					shell: vec![[x0, 10.0], [x0 + 20.0, 10.0], [x0 + 20.0, 30.0], [x0, 30.0], [x0, 10.0]],
+					holes: vec![],
+				})),
+				0,
+			),
+			attributes: vec![("kind".into(), Value::String(kind.into()))],
+		};
+		let mut counts = SnapCounts::default();
+		let features = vec![square(77, 10.0, "park"), square(88, 100.0, "forest")];
+		let merged = merge_nearby_polygons(features.clone(), 1.0, 1.0, 0.5, 0.0625, &mut counts);
+		assert_eq!(merged.len(), 2);
+		assert_eq!(merged[0].id, 77);
+		assert_eq!(merged[1].id, 88);
+		assert_eq!(merged[0].geometry, features[0].geometry);
+		assert_eq!(merged[1].geometry, features[1].geometry);
+		assert_eq!(counts.reduced, 0);
 	}
 }

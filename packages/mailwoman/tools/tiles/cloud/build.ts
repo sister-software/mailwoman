@@ -147,6 +147,12 @@ export interface CloudTileBuildConfig {
 	 */
 	chmSmodKey?: string
 	/**
+	 * Optional R2 prefix under `inputs/` to cache extracted CHM treetops (`qk-*.parquet`).
+	 *
+	 * Defaults to `inputs/chm-2020-parquet/smod-<class>` when `chmSmodMinClass` is set.
+	 */
+	chmCachePrefix?: string
+	/**
 	 * Concurrent streaming CHM quadkey workers (`1..48`).
 	 */
 	chmJobs?: number
@@ -266,6 +272,10 @@ export function validateCloudTileBuildConfig(config: CloudTileBuildConfig): void
 		throw new CommandError(`refusing osmStagingPrefix "${config.osmStagingPrefix}": must start with "osm-staging/"`)
 	}
 
+	if (config.chmCachePrefix?.length && !config.chmCachePrefix.startsWith("inputs/")) {
+		throw new CommandError(`refusing chmCachePrefix "${config.chmCachePrefix}": must start with "inputs/"`)
+	}
+
 	if (!config.layers.length) {
 		throw new CommandError("layers must contain at least one layer")
 	}
@@ -298,6 +308,36 @@ export function validateCloudTileBuildConfig(config: CloudTileBuildConfig): void
 			`worldCoverJobs must be an integer in 1..${MAX_WORLDCOVER_JOBS}, got ${config.worldCoverJobs}`
 		)
 	}
+}
+
+/**
+ * Resolves the R2 cache prefix for extracted CHM treetops Parquet tiles.
+ *
+ * Keys the default prefix by `chmSmodMinClass` so runs with different settlement cutoffs do not mix caches.
+ */
+export function resolveCHMCachePrefix(
+	config: Pick<CloudTileBuildConfig, "chmCachePrefix" | "chmSmodMinClass">
+): string {
+	if (config.chmCachePrefix?.length) {
+		return config.chmCachePrefix
+	}
+
+	if (config.chmSmodMinClass != null) {
+		return `inputs/chm-2020-parquet/smod-${config.chmSmodMinClass}`
+	}
+
+	return ""
+}
+
+/**
+ * Computes the R2 log key written by a cloud build host for `outputPrefix` and `layers`.
+ */
+export function cloudBuildLogKey(outputPrefix: string, layers?: readonly CloudTileLayer[]): string {
+	if (layers?.length) {
+		return `${outputPrefix}-${layers.join("-")}.log`
+	}
+
+	return `${outputPrefix}.log`
 }
 
 /**
@@ -340,6 +380,7 @@ export function renderCloudInitUserData(config: CloudTileBuildConfig): { raw: st
 		["TREETOPS_KEY", config.treetopsKey ?? ""],
 		["CHM_SMOD_MIN_CLASS", config.chmSmodMinClass != null ? String(config.chmSmodMinClass) : ""],
 		["CHM_SMOD_KEY", config.chmSmodKey ?? ""],
+		["CHM_CACHE_PREFIX", resolveCHMCachePrefix(config)],
 		["CHM_JOBS", config.chmJobs != null ? String(config.chmJobs) : ""],
 		["CHM_EXTRA_BBOXES", config.chmExtraBboxes ?? ""],
 		["GZIP_LEVEL", String(config.gzipLevel)],

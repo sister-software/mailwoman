@@ -20,4 +20,6 @@ pub mod tiled;
 
 pub use commands::VectorGeometry;
 pub use geom::{Geom, GeometryType, Line, Polygon};
-pub use render::{Feature, Group, RenderConfig, RenderCounts, RenderedFeature, Renderer, ZoomSettings, MAX_ZOOM};
+pub use render::{
+	Feature, FilledBatch, Group, RenderConfig, RenderCounts, RenderedFeature, Renderer, ZoomSettings, MAX_ZOOM,
+};

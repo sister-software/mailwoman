@@ -14,7 +14,31 @@ use hrt_render::snap::SnapCounts;
 
 use crate::expr::{from_tag, get_string, rule, with, without, Index, Value};
 use crate::merge::{decode, merge_nearby_polygons};
+use crate::smoothing::round_tile_polygons;
 use crate::{feature_id, Collector, CollectorConfig, Emitted, Input, TileFeature};
+
+/// Organic and natural `landuse` kinds styled by `@mailwoman/cartographer` that receive
+/// tile-space Chaikin corner rounding while keeping rectilinear urban footprints sharp.
+const ORGANIC_ROUNDED_LANDUSE_KINDS: [&str; 18] = [
+	"park",
+	"cemetery",
+	"golf_course",
+	"grass",
+	"sand",
+	"garden",
+	"allotments",
+	"village_green",
+	"playground",
+	"beach",
+	"zoo",
+	"shingle",
+	"scree",
+	"bare_rock",
+	"glacier",
+	"playa",
+	"shoal",
+	"mud",
+];
 
 pub const LAYER_NAME: &str = "landuse";
 
@@ -191,29 +215,37 @@ fn filter_area(features: Vec<TileFeature>, min_area: f64) -> Vec<TileFeature> {
 		.collect()
 }
 
-/// `Landuse.postProcess`: below zoom 15 small areas drop, and at zoom 6 and below neighbors merge.
+/// `Landuse.postProcess`: below zoom 15 small areas drop, at zoom 6 and below neighbors merge,
+/// and from zoom 10 organic polygon kinds receive tile-space corner rounding.
 pub fn post_process(zoom: u8, features: Vec<TileFeature>, counts: &mut SnapCounts) -> Vec<TileFeature> {
-	if zoom == 15 {
-		return features;
-	}
-	let tile_pixels = 256.0 * 256.0 / (4096.0 * 4096.0);
-	let min_area = match zoom {
-		0..=5 => 800.0 * tile_pixels,
-		6 => 600.0 * tile_pixels,
-		_ => 400.0 * tile_pixels,
+	let features = if zoom == 15 {
+		features
+	} else {
+		let tile_pixels = 256.0 * 256.0 / (4096.0 * 4096.0);
+		let min_area = match zoom {
+			0..=5 => 800.0 * tile_pixels,
+			6 => 600.0 * tile_pixels,
+			_ => 400.0 * tile_pixels,
+		};
+		let (commercial, other): (Vec<TileFeature>, Vec<TileFeature>) = features.into_iter().partition(|feature| {
+			feature
+				.attributes
+				.iter()
+				.any(|(key, val)| key == "kind" && *val == hrt_e::Value::String("commercial_area".into()))
+		});
+		let mut filtered = filter_area(other, min_area);
+		filtered.extend(commercial);
+		if zoom <= 6 {
+			merge_nearby_polygons(filtered, 3.125, 3.125, 0.5, 0.5, counts)
+		} else {
+			filtered
+		}
 	};
-	let (commercial, other): (Vec<TileFeature>, Vec<TileFeature>) = features.into_iter().partition(|feature| {
-		feature
-			.attributes
-			.iter()
-			.any(|(key, val)| key == "kind" && *val == hrt_e::Value::String("commercial_area".into()))
-	});
-	let mut features = filter_area(other, min_area);
-	features.extend(commercial);
-	if zoom <= 6 {
-		return merge_nearby_polygons(features, 3.125, 3.125, 0.5, 0.5, counts);
+	if zoom >= 10 {
+		round_tile_polygons(features, 1.5, 2, Some(&ORGANIC_ROUNDED_LANDUSE_KINDS))
+	} else {
+		features
 	}
-	features
 }
 
 /// Emits a precomputed commercial corridor / Area of Interest ground polygon (`kind = "commercial_area"`) across
@@ -352,5 +384,40 @@ mod tests {
 		assert_eq!(kept[0].attributes, [("kind".to_owned(), Attr::String("park".into()))]);
 		let at_15 = post_process(15, vec![feature(4, "small")], &mut SnapCounts::default());
 		assert_eq!(at_15.len(), 1);
+	}
+
+	#[test]
+	fn corner_rounding_applies_to_organic_kinds_at_z10_through_z15_only() {
+		use hrt_render::commands::encode_geometry;
+		use hrt_render::{Geom, Polygon};
+
+		let interior_square = vec![[40.0, 40.0], [120.0, 40.0], [120.0, 120.0], [40.0, 120.0], [40.0, 40.0]];
+		let make = |kind: &str| TileFeature {
+			id: 1,
+			geometry: encode_geometry(
+				&Geom::Polygon(Polygon {
+					shell: interior_square.clone(),
+					holes: Vec::new(),
+				}),
+				0,
+			),
+			attributes: vec![("kind".into(), Attr::String(kind.into()))],
+		};
+		for zoom in [12, 15] {
+			let out = post_process(zoom, vec![make("park"), make("industrial")], &mut SnapCounts::default());
+			let Geom::Polygon(park) = crate::merge::decode(&out[0].geometry) else {
+				panic!("expected park polygon at z{zoom}");
+			};
+			let Geom::Polygon(industrial) = crate::merge::decode(&out[1].geometry) else {
+				panic!("expected industrial polygon at z{zoom}");
+			};
+			assert_eq!(park.shell.len(), 17, "organic park should round at z{zoom}");
+			assert_eq!(industrial.shell, interior_square, "urban kind stays sharp at z{zoom}");
+		}
+		let z9 = post_process(9, vec![make("park")], &mut SnapCounts::default());
+		let Geom::Polygon(park_z9) = crate::merge::decode(&z9[0].geometry) else {
+			panic!("expected park polygon at z9");
+		};
+		assert_eq!(park_z9.shell, interior_square, "z9 stays unrounded");
 	}
 }

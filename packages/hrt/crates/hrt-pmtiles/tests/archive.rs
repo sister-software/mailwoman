@@ -127,3 +127,40 @@ fn refuses_a_tile_out_of_order() {
 
 	assert!(writer.add_tile(3, b"b").is_err());
 }
+
+#[test]
+fn add_tile_run_matches_individual_tiles_and_rejects_zero_length() {
+	let ocean = b"ocean".to_vec();
+	let land = b"land".to_vec();
+	let mut run_writer = Writer::new(WriterOptions::default(), tempfile::tempfile().unwrap());
+	assert!(run_writer.add_tile_run(0, 0, &ocean).is_err());
+	run_writer.add_tile_run(tile_id(0, 0, 0), 1, b"world").unwrap();
+	// Hilbert IDs 1, 2, 3, 4 are the four z1 tiles; 1..=2 ocean, 3 land, 4..=7 ocean (crosses into z2).
+	run_writer.add_tile_run(1, 2, &ocean).unwrap();
+	run_writer.add_tile_run(3, 1, &land).unwrap();
+	run_writer.add_tile_run(4, 2, &ocean).unwrap();
+	// Contiguous identical run extends the existing entry.
+	run_writer.add_tile_run(6, 2, &ocean).unwrap();
+	assert!(run_writer.add_tile_run(7, 1, &land).is_err());
+
+	let mut run_archive = Vec::new();
+	let run_summary = run_writer.finish(br#"{"vector_layers":[]}"#, &mut run_archive).unwrap();
+
+	let individual_tiles = vec![
+		(0, b"world".to_vec()),
+		(1, ocean.clone()),
+		(2, ocean.clone()),
+		(3, land.clone()),
+		(4, ocean.clone()),
+		(5, ocean.clone()),
+		(6, ocean.clone()),
+		(7, ocean.clone()),
+	];
+	let (indiv_archive, indiv_summary) = write(&individual_tiles);
+
+	assert_eq!(run_summary, indiv_summary);
+	assert_eq!(run_archive, indiv_archive);
+	for (id, body) in &individual_tiles {
+		assert_eq!(read_tile(&run_archive, *id).as_ref(), Some(body));
+	}
+}

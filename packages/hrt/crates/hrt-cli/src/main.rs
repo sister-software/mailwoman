@@ -73,6 +73,7 @@ mod clock;
 mod commercial_cmd;
 mod coverage_cmd;
 mod extract_cmd;
+mod fill_runs;
 mod geojson_cmd;
 mod ghsl;
 mod inspect;

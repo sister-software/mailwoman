@@ -5,12 +5,14 @@ import { describe, expect, test } from "vitest"
 
 import {
 	buildNeedsPBF,
+	cloudBuildLogKey,
 	computeWorldCoverJobs,
 	DEFAULT_PLANET_BUILD_CONFIG,
 	formatSchedulerDeadline,
 	MAX_EC2_USER_DATA_BYTES,
 	parseCloudTileLayers,
 	renderCloudInitUserData,
+	resolveCHMCachePrefix,
 	validateCloudTileBuildConfig,
 } from "#tools/tiles/cloud/build"
 
@@ -77,5 +79,33 @@ describe("cloud tile build configuration", () => {
 
 	test("formats EventBridge Scheduler deadlines in UTC without milliseconds", () => {
 		expect(formatSchedulerDeadline(new Date("2026-12-11T15:59:28.456Z"), 24)).toBe("2026-12-12T15:59:28")
+	})
+
+	test("resolves CHM cache prefixes by SMOD class, rejects non-inputs prefixes, and computes per-layer log keys", () => {
+		expect(resolveCHMCachePrefix({})).toBe("")
+		expect(resolveCHMCachePrefix({ chmSmodMinClass: 30 })).toBe("inputs/chm-2020-parquet/smod-30")
+
+		expect(resolveCHMCachePrefix({ chmSmodMinClass: 30, chmCachePrefix: "inputs/chm-custom" })).toBe(
+			"inputs/chm-custom"
+		)
+
+		expect(() => validateCloudTileBuildConfig({ ...DEFAULT_PLANET_BUILD_CONFIG, chmCachePrefix: "tiles/chm" })).toThrow(
+			/inputs\//u
+		)
+
+		const { raw } = renderCloudInitUserData({
+			...DEFAULT_PLANET_BUILD_CONFIG,
+			layers: ["trees"],
+			chmSmodMinClass: 30,
+		})
+
+		expect(raw).toContain("export CHM_CACHE_PREFIX='inputs/chm-2020-parquet/smod-30'")
+		expect(cloudBuildLogKey("tiles/planet-2026-12-16", ["nature"])).toBe("tiles/planet-2026-12-16-nature.log")
+
+		expect(cloudBuildLogKey("tiles/planet-2026-12-16", ["geography", "streets"])).toBe(
+			"tiles/planet-2026-12-16-geography-streets.log"
+		)
+
+		expect(cloudBuildLogKey("tiles/planet-2026-12-16")).toBe("tiles/planet-2026-12-16.log")
 	})
 })

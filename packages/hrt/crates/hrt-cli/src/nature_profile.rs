@@ -86,7 +86,10 @@ impl Profile for NatureProfile {
 	fn post_process(&self, layer: &str, zoom: u8, features: Vec<TileFeature>) -> Vec<TileFeature> {
 		let mut counts = SnapCounts::default();
 		match layer {
-			landcover::LAYER_NAME if zoom >= 8 => hrt_profile::merge::merge_touching_polygons(features, 1.0, 1.0),
+			landcover::LAYER_NAME if zoom >= 8 => {
+				let merged = hrt_profile::merge::merge_touching_polygons(features, 1.0, 1.0);
+				hrt_profile::smoothing::round_tile_polygons(merged, 0.85, 1, None)
+			}
 			landcover::LAYER_NAME => landcover::post_process(features, &mut counts),
 			_ => features,
 		}
