@@ -30,6 +30,7 @@ import { Map } from "react-map-gl/maplibre"
 import type { MapProps, MapRef, ViewStateChangeEvent } from "react-map-gl/maplibre"
 
 import { KeyboardPanController } from "#map/canvas/KeyboardPanController"
+import { DEFAULT_GLOBE_PROJECTION } from "#map/canvas/projection"
 import type { StarfieldOptions } from "#map/canvas/starfield"
 import { StarfieldLayer } from "#map/canvas/StarfieldLayer"
 
@@ -72,7 +73,7 @@ export interface MapCanvasProps {
 	/**
 	 * Map projection.
 	 *
-	 * @defaultValue `"globe"` (matches the docs `DashboardMap`).
+	 * @defaultValue {@link DEFAULT_GLOBE_PROJECTION} (globe through z7.5, Mercator from z8.5).
 	 */
 	projection?: MapProps["projection"]
 	/**
@@ -128,7 +129,7 @@ export function MapCanvas({
 	initialViewState,
 	viewState,
 	onMove,
-	projection = "globe",
+	projection = DEFAULT_GLOBE_PROJECTION,
 	mapRef,
 	children,
 	className,

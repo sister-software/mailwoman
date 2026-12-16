@@ -17,6 +17,8 @@ import { Tokens } from "@sister.software/theme"
 import { type ReactNode, useEffect, useState } from "react"
 import { Marker, useMap } from "react-map-gl/maplibre"
 
+import { isGlobeRenderingAtZoom } from "#map/canvas/projection"
+
 /**
  * The brand's selection accent (`--ss-color-cyan-electric`), which reads on
  * both the light and dark basemaps.
@@ -51,7 +53,7 @@ function isMarkerBehindGlobeHorizon(
 	longitude: number,
 	latitude: number
 ): boolean {
-	if (map.getProjection()?.type !== "globe") return false
+	if (!isGlobeRenderingAtZoom(map.getProjection(), map.getZoom())) return false
 
 	const center = map.getCenter()
 	const latRad = (center.lat * Math.PI) / 180
