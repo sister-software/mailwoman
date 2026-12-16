@@ -87,9 +87,7 @@ async function readMixedLayers(from: string, dataRoot: string) {
 		displayName: "mailwoman data bom",
 		retry: true,
 		minRequestIntervalMs: 50,
-		// The bucket's firewall answers axios's Node `http` adapter with Cloudflare's challenge
-		// page (403), header or not, and admits the same request through the `fetch` adapter.
-		axios: { adapter: "fetch", headers: await dataClientHeaders() },
+		axios: { headers: await dataClientHeaders() },
 	})
 
 	const read = from === "bucket" ? bucketLayerFileReader(client) : localLayerFileReader(resolvePath(dataRoot, "db"))
