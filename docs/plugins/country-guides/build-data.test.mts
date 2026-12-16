@@ -7,8 +7,8 @@ import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { COUNTRY_POSTCODE_FORMAT_SOURCES } from "@mailwoman/postcode/country-formats/data"
 import { describe, expect, test } from "vitest"
 
-import { buildCountryGuides } from "./build-data.ts"
-import { INSTITUTION_SAMPLES, sampleForCountryGuide } from "./postal-guide-samples.ts"
+import { buildCountryGuides } from "./build-data.mts"
+import { INSTITUTION_SAMPLES, sampleForCountryGuide } from "./postal-guide-samples.mts"
 
 const DOCS_ROOT = resolvePackagePath("@mailwoman/docs").toString()
 

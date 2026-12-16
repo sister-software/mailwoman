@@ -17,7 +17,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
-import type { SearchIndexDatabase } from "../../plugins/search-index/schema.ts"
+import type { SearchIndexDatabase } from "../../plugins/search-index/schema.mts"
 import { SEARCH_INDEX_FILENAME } from "./constants.ts"
 import { nodeSearchDatabase } from "./database.node.ts"
 import type { SearchDatabase } from "./database.ts"

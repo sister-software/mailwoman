@@ -17,7 +17,7 @@ import type { SearchRecord } from "@mailwoman/react/search/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
-import { FILL_SQL, SCHEMA_SQL, type SearchIndexDatabase } from "./schema.ts"
+import { FILL_SQL, SCHEMA_SQL, type SearchIndexDatabase } from "./schema.mts"
 
 /**
  * The index is read whole into memory in the browser, so the page size is tuned for

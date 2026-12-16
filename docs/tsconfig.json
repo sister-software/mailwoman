@@ -44,13 +44,28 @@
 		"lib": ["ESNext", "DOM", "DOM.Iterable"]
 	},
 	// A composite project must list every file it pulls in. Without an `include`, the default covers .ts/.tsx only, and
-	// the trace fixture a story imports through `resolveJsonModule` is left out.
+	// imported JSON datasets (such as `static/data/address-shape-frequencies.json`) are left out. Scoping JSON
+	// includes to source and data directories keeps the SBOM, benchmark, and eval archives under `static/` and
+	// `records/` out of the language server so it stays below its 20 MB non-TS program size cap.
 	//
 	// `tsc` drops the `.mdx` pattern because it compiles no such extension. The editor's MDX plugin reads the pattern
 	// to place an article in this project, where `@theme/*` and `#partials/*` resolve. An article outside every
 	// project is checked in an inferred project that has neither.
-	"include": ["./**/*.ts", "./**/*.mts", "./**/*.tsx", "./**/*.json", "./**/*.mdx"],
-	"exclude": [".docusaurus", "build", "build-check", "out", "node_modules"],
+	"include": ["./**/*.ts", "./**/*.mts", "./**/*.tsx", "./src/**/*.json", "./static/data/**/*.json", "./**/*.mdx"],
+	"exclude": [
+		".docusaurus",
+		"build",
+		"build-check",
+		"out",
+		"node_modules",
+		"playwright-report",
+		"records",
+		"static/benchmarks",
+		"static/mailwoman",
+		"static/openapi",
+		"static/sbom",
+		"test-results"
+	],
 	// Every workspace package the site imports, so `tsc -b` reads each one's source project instead of whatever its
 	// `out/` holds at the moment this project compiles.
 	"references": [

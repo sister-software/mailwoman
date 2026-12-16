@@ -11,8 +11,8 @@ import { describe, expect, test } from "vitest"
 
 import { SEARCH_INDEX_FILENAME } from "../../src/search/constants.ts"
 import { FIXTURE_RECORDS } from "../../src/search/fixtures.ts"
-import type { SearchIndexDatabase } from "./schema.ts"
-import { headingsText, slugWords, writeSearchIndex } from "./write-index.ts"
+import type { SearchIndexDatabase } from "./schema.mts"
+import { headingsText, slugWords, writeSearchIndex } from "./write-index.mts"
 
 const STAMP = { commit: "abc1234", builtAt: "2026-10-03T00:00:00Z" }
 

@@ -9,8 +9,8 @@
 import type { SearchRecord } from "@mailwoman/react/search/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-import { FILL_SQL, SCHEMA_SQL, type SearchIndexDatabase } from "../../plugins/search-index/schema.ts"
-import { insertRecords } from "../../plugins/search-index/write-index.ts"
+import { FILL_SQL, SCHEMA_SQL, type SearchIndexDatabase } from "../../plugins/search-index/schema.mts"
+import { insertRecords } from "../../plugins/search-index/write-index.mts"
 import type { SearchDatabase, SQLValue } from "./database.ts"
 
 export function nodeSearchDatabase(db: Pick<DatabaseClient, "prepare">): SearchDatabase {

@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { TABLE_ROW_LEVEL } from "@mailwoman/react/search/types"
 import { describe, expect, test } from "vitest"
 
-import { extractRecords, isIndexedRoute } from "./extract.ts"
+import { extractRecords, isIndexedRoute } from "./extract.mts"
 
 function page(article: string, head = ""): string {
 	return `<html><head>${head}</head><body>
@@ -35,7 +36,7 @@ describe("extractRecords", () => {
 			"/coverage"
 		)
 
-		const rows = records.filter((record) => record.level === 5)
+		const rows = records.filter((record) => record.level === TABLE_ROW_LEVEL)
 
 		expect(rows.map((record) => [record.hierarchy[5], record.content, record.anchor])).toEqual([
 			["Norway", "Elected", "rows"],
@@ -125,7 +126,10 @@ describe("extractRecords", () => {
 			"/tiers"
 		)
 
-		expect(records.filter((record) => record.level === 5).map((record) => record.hierarchy[5])).toEqual(["Norway"])
+		expect(
+			records.filter((record) => record.level === TABLE_ROW_LEVEL).map((record) => record.hierarchy[TABLE_ROW_LEVEL])
+		).toEqual(["Norway"])
+
 		expect(records[1]?.content).toBe("1 Trained, with a regression bar.")
 	})
 
