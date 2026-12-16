@@ -158,8 +158,8 @@ export function CoverageSection(): ReactNode {
 					OpenStreetMap and national register layers you load.
 				</p>
 				<div className={styles.links}>
-					<Link to="/docs/reference/coverage">All 259 jurisdictions</Link>
-					<Link to="/docs/reference/support">Tested support targets</Link>
+					<Link to="/reference/coverage">All 259 jurisdictions</Link>
+					<Link to="/reference/support">Tested support targets</Link>
 					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
 						Open full map in Earth ↗
 					</a>

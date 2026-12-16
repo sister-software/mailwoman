@@ -7,7 +7,7 @@
  *   Only `./` and `../` targets are checked.
  *   A bare `docs/x.md` could be a repo path or a Docusaurus doc id.
  *
- *   An absolute `/docs/…` link is a route.
+ *   An absolute `/…` link is a route.
  *   The `#anchor` is dropped before resolution.
  *
  *   A target directory passes because Docusaurus serves its index page.

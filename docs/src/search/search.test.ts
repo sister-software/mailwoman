@@ -15,7 +15,7 @@ describe("search", () => {
 	test("returns one hit per section, so a page's matching sections each appear", async () => {
 		const response = await search(db, "viterbi")
 
-		const anchors = response.hits.filter((hit) => hit.url === "/docs/kb/decoding-and-viterbi").map((hit) => hit.anchor)
+		const anchors = response.hits.filter((hit) => hit.url === "/kb/decoding-and-viterbi").map((hit) => hit.anchor)
 
 		expect(anchors).toEqual(["", "objective"])
 		expect(response.hits[0]?.hierarchy[1]).toBe("Decoding and Viterbi")
@@ -26,7 +26,7 @@ describe("search", () => {
 		const response = await search(db, "vitrebi")
 
 		expect(response.corrected).toBe("viterbi")
-		expect(response.hits[0]?.url).toBe("/docs/kb/decoding-and-viterbi")
+		expect(response.hits[0]?.url).toBe("/kb/decoding-and-viterbi")
 	})
 
 	test("returns zero hits for text without a letter or digit, and runs no query", async () => {

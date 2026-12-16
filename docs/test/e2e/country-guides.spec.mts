@@ -19,7 +19,7 @@ test("find a guide and edit its cited address", async ({ page }) => {
 })
 
 test("the same country has different lookup depths for different input scripts", async ({ page }) => {
-	await page.goto("/docs/reference/support")
+	await page.goto("/reference/support")
 	const point = page.getByRole("heading", { name: "Address point", exact: true }).locator("..")
 	const town = page.getByRole("heading", { name: "City or town", exact: true }).locator("..")
 	await expect(point.getByRole("listitem").filter({ hasText: "en-Latn" })).toContainText("United States")

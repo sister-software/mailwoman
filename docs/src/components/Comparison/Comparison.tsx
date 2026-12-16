@@ -123,7 +123,7 @@ export interface CompareCTAProps {
 export function CompareHero({ category, title, subtitle, stats, actions }: CompareHeroProps): ReactNode {
 	const resolvedActions: readonly CompareAction[] = actions ?? [
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Install locally", to: "/docs/start", variant: "secondary" },
+		{ label: "Install locally", to: "/start", variant: "secondary" },
 	]
 
 	return (
@@ -385,7 +385,7 @@ export function CompareCTA({ heading, lead, links }: CompareCTAProps): ReactNode
 						Buy commercial license — {PRICE_MONTHLY}/mo
 					</Link>
 					<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
-					<Link className="button button--secondary" to="/docs/start">
+					<Link className="button button--secondary" to="/start">
 						Start free under AGPL
 					</Link>
 				</div>

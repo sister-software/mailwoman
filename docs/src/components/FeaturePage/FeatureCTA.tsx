@@ -40,7 +40,7 @@ export function FeatureCTA({ heading, lead, primaryAction = "buy", links }: Feat
 						<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
 					</>
 				)}
-				<Link className="button button--secondary" to="/docs/start">
+				<Link className="button button--secondary" to="/start">
 					Start free under AGPL
 				</Link>
 			</div>

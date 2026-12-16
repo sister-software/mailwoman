@@ -12,7 +12,7 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 	lead="Merging two different apartments into one customer profile is a compliance nightmare — sending one tenant's invoice, policy, or medical statement to another. Leaving duplicates unmerged wastes marketing spend and breaks analytics. Mailwoman compares addresses by structured components so abbreviations match and different unit numbers never collide."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
-		{ label: "Record matching guide", to: "/docs/guides/match-records" },
+		{ label: "Record matching guide", to: "/guides/match-records" },
 		{ label: "CRM and MDM enrichment", to: "/features/crm-mdm-enrichment" },
 	]}
 />
@@ -33,15 +33,15 @@ Mailwoman parses both strings into typed fields (`house_number`, `street`, `unit
 
 A 5-million-row customer warehouse pushed through a metered enrichment API costs tens of thousands of dollars on every refresh and restricts storing the normalized keys permanently. Mailwoman runs inside your own warehouse or ETL job at zero per-row fee:
 
-1. **Normalize without destroying raw columns:** Clean casing, street abbreviations, and punctuation while preserving the original string and character offset map ([normalize input](/docs/guides/normalize-input)).
+1. **Normalize without destroying raw columns:** Clean casing, street abbreviations, and punctuation while preserving the original string and character offset map ([normalize input](/guides/normalize-input)).
 2. **Block before scoring:** Group candidate pairs by normalized postcode, street, or locality so millions of records resolve in minutes instead of quadratic comparisons.
-3. **Separate auto-merge from human review:** Calibrate distinct auto-merge and manual-review thresholds on your own labeled sample ([match records](/docs/guides/match-records)).
+3. **Separate auto-merge from human review:** Calibrate distinct auto-merge and manual-review thresholds on your own labeled sample ([match records](/guides/match-records)).
 
 <FeatureCTA
 	heading="Deduplicate customer tables without merging neighboring units"
 	lead="Normalize, block, and score millions of address pairs inside your own pipeline at flat cost with permanent storage."
 	links={[
-		{ label: "Record matching guide", to: "/docs/guides/match-records" },
+		{ label: "Record matching guide", to: "/guides/match-records" },
 		{ label: "CRM & MDM enrichment", to: "/features/crm-mdm-enrichment" },
 		{ label: "Texas registry link study", to: "/research/provider-registry-meets-usf" },
 	]}

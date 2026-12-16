@@ -31,7 +31,9 @@ export interface BuildStamp {
 }
 
 /**
- * The words of a page's last path segment, so `/docs/kb/decoding-and-viterbi` yields `decoding and viterbi`.
+ * The words of a page's last path segment.
+ *
+ * `/explanation/decoding-and-viterbi` yields `decoding and viterbi`.
  */
 export function slugWords(url: string): string {
 	const segments = url.split("/")

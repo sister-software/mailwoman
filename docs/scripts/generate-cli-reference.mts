@@ -577,7 +577,7 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 			]
 		),
 		"",
-		"The `data status` result describes the empty test directory. The published `serve` help command was executed. These checks didn't start a data-backed server or geocode an address. [Run the Mailwoman HTTP server](/docs/tutorials/run-a-server) does both. [Data and locales](/docs/reference/data-and-locales) lists the bundle prerequisites. [Packages and runtime](/docs/reference/packages-and-runtime) lists the Node requirement and database settings.",
+		"The `data status` result describes the empty test directory. The published `serve` help command was executed. These checks didn't start a data-backed server or geocode an address. [Run the Mailwoman HTTP server](/tutorials/run-a-server) does both. [Data and locales](/reference/data-and-locales) lists the bundle prerequisites. [Packages and runtime](/reference/packages-and-runtime) lists the Node requirement and database settings.",
 		"",
 	].join("\n")
 

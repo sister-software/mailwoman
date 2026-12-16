@@ -15,7 +15,7 @@ describe("extractRecords", () => {
 	test("starts a record at each heading and aggregates the text below it", () => {
 		const records = extractRecords(
 			page(`<h1>Decoder</h1><p>Intro text.</p><h2 id="objective">Objective</h2><p>First.</p><ul><li>Second.</li></ul>`),
-			"/docs/decoder"
+			"/decoder"
 		)
 
 		expect(records.map((record) => [record.level, record.anchor, record.content])).toEqual([
@@ -32,7 +32,7 @@ describe("extractRecords", () => {
 			page(`<h1>Coverage</h1><h2 id="rows">Rows</h2><table><tbody>
 				<tr><td>Norway</td><td>ignored middle</td><td>Elected</td></tr>
 				<tr><td>Sweden</td><td>x</td><td>Refused</td></tr></tbody></table>`),
-			"/docs/coverage"
+			"/coverage"
 		)
 
 		const rows = records.filter((record) => record.level === 5)
@@ -46,13 +46,13 @@ describe("extractRecords", () => {
 	})
 
 	test("resets deeper hierarchy entries when a shallower heading follows", () => {
-		const records = extractRecords(page(`<h1>A</h1><h2>B</h2><h3>C</h3><h2>D</h2>`), "/docs/a")
+		const records = extractRecords(page(`<h1>A</h1><h2>B</h2><h3>C</h3><h2>D</h2>`), "/a")
 
 		expect(records.at(-1)?.hierarchy).toEqual(["Reference", "A", "D", null, null, null, null])
 	})
 
 	test("counts a list item's paragraph text once", () => {
-		const records = extractRecords(page(`<h1>A</h1><ul><li><p>Once.</p></li></ul>`), "/docs/a")
+		const records = extractRecords(page(`<h1>A</h1><ul><li><p>Once.</p></li></ul>`), "/a")
 
 		expect(records[0]?.content).toBe("Once.")
 	})
@@ -61,7 +61,7 @@ describe("extractRecords", () => {
 		const records = extractRecords(
 			page(`<h1>A</h1><p>Above.</p><table><tbody>
 				<tr><td>Norway</td><td><p>Elected.</p> <ul><li>Notes.</li></ul></td></tr></tbody></table>`),
-			"/docs/a"
+			"/a"
 		)
 
 		expect(records.map((record) => [record.level, record.content])).toEqual([
@@ -71,14 +71,14 @@ describe("extractRecords", () => {
 	})
 
 	test("gives distinct ids to headings that share an id or have none", () => {
-		const records = extractRecords(page(`<h1>A</h1><h2 id="x">B</h2><h2 id="x">C</h2><h2>D</h2>`), "/docs/a")
+		const records = extractRecords(page(`<h1>A</h1><h2 id="x">B</h2><h2 id="x">C</h2><h2>D</h2>`), "/a")
 
 		expect(new Set(records.map((record) => record.id)).size).toBe(records.length)
 	})
 
 	test("gives the same id to the same heading across builds", () => {
-		const first = extractRecords(page(`<h1>A</h1><p>one</p>`), "/docs/a")
-		const changed = extractRecords(page(`<h1>A</h1><p>two</p>`), "/docs/a")
+		const first = extractRecords(page(`<h1>A</h1><p>one</p>`), "/a")
+		const changed = extractRecords(page(`<h1>A</h1><p>two</p>`), "/a")
 
 		expect(changed[0]?.id).toBe(first[0]?.id)
 	})
@@ -99,7 +99,7 @@ describe("extractRecords", () => {
 			page(
 				`<h1>A</h1><h2 class="anchor" id="scope">Scope<a href="#scope" class="hash-link" aria-label="Direct link to Scope">​</a></h2>`
 			),
-			"/docs/a"
+			"/a"
 		)
 
 		expect(records[1]?.hierarchy[2]).toBe("Scope")
@@ -111,7 +111,7 @@ describe("extractRecords", () => {
 			page(
 				`<h1>A</h1><p>A <span class="glossary-term-wrapper"><span><a class="glossaryTerm" href="/glossary#locale">locale</a><span role="tooltip"><strong>locale</strong>The combination of language and country.</span></span></span> is chosen.</p>`
 			),
-			"/docs/a"
+			"/a"
 		)
 
 		expect(records[0]?.content).toBe("A locale is chosen.")
@@ -122,7 +122,7 @@ describe("extractRecords", () => {
 			page(`<h1>Tiers</h1><h2 id="tiers">Tiers</h2><table><tbody>
 				<tr><td>1</td><td>Trained, with a regression bar.</td></tr>
 				<tr><td>Norway</td><td>Elected</td></tr></tbody></table>`),
-			"/docs/tiers"
+			"/tiers"
 		)
 
 		expect(records.filter((record) => record.level === 5).map((record) => record.hierarchy[5])).toEqual(["Norway"])
@@ -135,7 +135,7 @@ describe("extractRecords", () => {
 				<h2 id="related">Related</h2><ul><li><a href="/a">Docker</a></li></ul>
 				<h2 id="see-also">See also</h2><ul><li><a href="/b">Footprints</a></li></ul>
 				<h2 id="next">Next</h2><ul><li><a href="/c">Pricing</a></li></ul>`),
-			"/docs/deploy"
+			"/deploy"
 		)
 
 		expect(records.map((record) => record.anchor)).toEqual([""])
@@ -145,7 +145,7 @@ describe("extractRecords", () => {
 
 describe("isIndexedRoute", () => {
 	test("admits pages and refuses the research listings and the 404 page", () => {
-		expect(["/", "/docs/reference/cli", "/research/2026/05/27/fst-ships-to-browser"].map(isIndexedRoute)).toEqual([
+		expect(["/", "/reference/cli", "/research/2026/05/27/fst-ships-to-browser"].map(isIndexedRoute)).toEqual([
 			true,
 			true,
 			true,

@@ -27,14 +27,14 @@ const INDEX_FILE = repoRootPath("docs", "build", SEARCH_INDEX_FILENAME)
 const WITHIN = 3
 
 const ACCEPTANCE: [query: string, url: string][] = [
-	["data and locales", "/docs/reference/data-and-locales"],
-	["how mailwoman turns text into a parse", "/docs/explanation/parsing"],
-	["validate records", "/docs/guides/validate-records"],
-	["parse in the browser", "/docs/guides/parse-in-browser"],
-	["cli", "/docs/reference/cli"],
+	["data and locales", "/reference/data-and-locales"],
+	["how mailwoman turns text into a parse", "/explanation/parsing"],
+	["validate records", "/guides/validate-records"],
+	["parse in the browser", "/guides/parse-in-browser"],
+	["cli", "/reference/cli"],
 	["deployment", "/product/deployment"],
-	["reverse geocoding", "/docs/explanation/geocoding"],
-	["autocomplete", "/docs/guides/add-autocomplete"],
+	["reverse geocoding", "/explanation/geocoding"],
+	["autocomplete", "/guides/add-autocomplete"],
 ]
 
 // The acceptance suite needs a docs build.

@@ -105,7 +105,7 @@ const PROOF_POINTS: readonly { value: string; label: string; to: string }[] = [
 	{ value: "95.58%", label: "Rooftop accuracy (50 m)", to: "/evidence/benchmarks" },
 	{ value: "< 1 GB", label: "Full-planet RAM footprint", to: "/compare/self-hosted" },
 	{ value: "92.75%", label: "Non-address abstention", to: "/features/address-validation" },
-	{ value: "Lean 4", label: "Machine-checked release verdicts", to: "/docs/explanation/trust-and-evidence" },
+	{ value: "Lean 4", label: "Machine-checked release verdicts", to: "/explanation/trust-and-evidence" },
 	{ value: "EU OSS", label: "Interoperable Europe & openCode.de", to: "/features/security-and-sovereignty" },
 ]
 
@@ -380,7 +380,7 @@ region [28, 30): "NY"
 							explains how to read the spans. Geocoding needs a separate geographic data layer.
 						</p>
 						<p>
-							<Link to="/docs/start">Run the first parse</Link>
+							<Link to="/start">Run the first parse</Link>
 						</p>
 					</div>
 				</div>

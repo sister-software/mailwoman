@@ -17,7 +17,7 @@ const N = null
 export const FIXTURE_RECORDS: SearchRecord[] = [
 	{
 		id: "viterbi-top",
-		url: "/docs/kb/decoding-and-viterbi",
+		url: "/kb/decoding-and-viterbi",
 		anchor: "",
 		hierarchy: ["Address intelligence", "Decoding and Viterbi", N, N, N, N, N],
 		content: "The decoder reads a grammar.",
@@ -26,7 +26,7 @@ export const FIXTURE_RECORDS: SearchRecord[] = [
 	},
 	{
 		id: "viterbi-section",
-		url: "/docs/kb/decoding-and-viterbi",
+		url: "/kb/decoding-and-viterbi",
 		anchor: "objective",
 		hierarchy: ["Address intelligence", "Decoding and Viterbi", "The objective", N, N, N, N],
 		content: "The viterbi objective is a sum of span scores over the decoder grammar.",
@@ -35,7 +35,7 @@ export const FIXTURE_RECORDS: SearchRecord[] = [
 	},
 	{
 		id: "tiers",
-		url: "/docs/reference/locales-and-tiers",
+		url: "/reference/locales-and-tiers",
 		anchor: "",
 		hierarchy: ["Reference", "Locales and tiers", N, N, N, N, N],
 		content: "Tier-1 locales ship with a regression bar.",
@@ -44,7 +44,7 @@ export const FIXTURE_RECORDS: SearchRecord[] = [
 	},
 	{
 		id: "parsers",
-		url: "/docs/how-to/validate",
+		url: "/how-to/validate",
 		anchor: "",
 		hierarchy: ["How-to guides", "Validate addresses", N, N, N, N, N],
 		content: "Two parsers disagree on a flat number.",
@@ -53,7 +53,7 @@ export const FIXTURE_RECORDS: SearchRecord[] = [
 	},
 	{
 		id: "norway-page",
-		url: "/docs/locales/norway",
+		url: "/locales/norway",
 		anchor: "",
 		hierarchy: ["Reference", "Norway", N, N, N, N, N],
 		content: "Norway's register is elected, and its rows are measured whole against the Kartverket download.",
@@ -62,7 +62,7 @@ export const FIXTURE_RECORDS: SearchRecord[] = [
 	},
 	{
 		id: "row",
-		url: "/docs/reference/coverage",
+		url: "/reference/coverage",
 		anchor: "rows",
 		hierarchy: ["Reference", "Coverage", "Rows", N, N, "Norway", N],
 		content: "Elected",

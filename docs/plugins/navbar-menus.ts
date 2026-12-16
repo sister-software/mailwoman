@@ -107,7 +107,7 @@ const docLink = (articlesDir: string, id: string): MenuLink => {
 
 	return {
 		label: fields.get("sidebar_label") ?? fields.get("title") ?? id,
-		to: `/docs/${id.replace(/\/index$/, "")}`,
+		to: `/${id.replace(/\/index$/, "")}`,
 	}
 }
 

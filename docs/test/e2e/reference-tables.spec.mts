@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test"
 
 test("filtering a paged table searches all rows and returns to its first page", async ({ page }) => {
-	await page.goto("/docs/reference/coverage")
+	await page.goto("/reference/coverage")
 	const filter = page.getByRole("searchbox", { name: "Filter rows" }).last()
 	const controls = filter.locator("..")
 	const table = controls.locator("..").getByRole("table")

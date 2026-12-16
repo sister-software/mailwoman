@@ -13,18 +13,18 @@ The [model card](https://github.com/sister-software/mailwoman/blob/v12.3.0/packa
 
 ## Published data layers {/* #downloadable-data-in-the-published-registry */}
 
-| Layer tier                                                      | What it contains                                                                                                                                                                                       | Access                                                               |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Base bundles (`candidate`, `poi`, `fr`, `us`)                   | Global place candidates and postcodes, North American & French POIs (<Countries codes="US CA MX FR" />), French BAN rooftops, and US TIGER/Line street ranges.                                         | Free public download via `mailwoman data`                            |
-| National address registers (26 countries)                       | Permissive (zero-ODbL) rooftop and street layers built from national address registers including US NAD, France BAN, Australia, New Zealand, Norway, Japan, Spain, Italy, and 18 additional countries. | Eligible AGPL declaration, 30-day evaluation, or commercial key      |
-| OpenStreetMap overlays (global streets + 5 rooftop countries)   | Global OSM street network (`60.3M` streets) plus OSM rooftop layers for <Countries codes="DE GB ID PK VN" /> under ODbL attribution.                                                                   | Hosted Earth default, or local build via `mailwoman data` recipes    |
-| Private BYOD layers (`custom-address-points`, `os-addressbase`) | Sealed customer CSV layers or licensed registers (such as Ordnance Survey AddressBase Core) compiled locally with zero ODbL commingling.                                                               | Local build ([BYOD guide](/docs/guides/bring-your-own-address-data)) |
+| Layer tier                                                      | What it contains                                                                                                                                                                                       | Access                                                            |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Base bundles (`candidate`, `poi`, `fr`, `us`)                   | Global place candidates and postcodes, North American & French POIs (<Countries codes="US CA MX FR" />), French BAN rooftops, and US TIGER/Line street ranges.                                         | Free public download via `mailwoman data`                         |
+| National address registers (26 countries)                       | Permissive (zero-ODbL) rooftop and street layers built from national address registers including US NAD, France BAN, Australia, New Zealand, Norway, Japan, Spain, Italy, and 18 additional countries. | Eligible AGPL declaration, 30-day evaluation, or commercial key   |
+| OpenStreetMap overlays (global streets + 5 rooftop countries)   | Global OSM street network (`60.3M` streets) plus OSM rooftop layers for <Countries codes="DE GB ID PK VN" /> under ODbL attribution.                                                                   | Hosted Earth default, or local build via `mailwoman data` recipes |
+| Private BYOD layers (`custom-address-points`, `os-addressbase`) | Sealed customer CSV layers or licensed registers (such as Ordnance Survey AddressBase Core) compiled locally with zero ODbL commingling.                                                               | Local build ([BYOD guide](/guides/bring-your-own-address-data))   |
 
-Run `mailwoman data --list` for available bundles and transfer sizes. Run `mailwoman data status` and `mailwoman doctor` to verify the files **installed on your machine**. See [data and locales](/docs/reference/data-and-locales) and [source terms](/product/data-and-licensing) for each layer.
+Run `mailwoman data --list` for available bundles and transfer sizes. Run `mailwoman data status` and `mailwoman doctor` to verify the files **installed on your machine**. See [data and locales](/reference/data-and-locales) and [source terms](/product/data-and-licensing) for each layer.
 
 ## Locale claims and evaluation
 
-The [support reference](/docs/reference/support) identifies the country, input language, script, and deepest component covered by each automated support target.
+The [support reference](/reference/support) identifies the country, input language, script, and deepest component covered by each automated support target.
 
 <SupportMatrix />
 
