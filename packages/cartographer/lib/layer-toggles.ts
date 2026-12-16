@@ -82,7 +82,7 @@ export interface LayerToggleDeclaration extends LayerToggle {
  * The layer-ID leaves of the land, sea and background fills.
  * These layers get no switch.
  */
-const BASE_CANVAS_LAYER = /^(?:background|earth|land-underlay|ocean-fill)$/
+const BASE_CANVAS_LAYER = /^(?:background|earth|land-underlay|ocean-fill|horizon-haze)$/
 
 /**
  * The panel's groups and the basemap switches in each, in the order the panel lists them:
@@ -145,7 +145,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "roads",
 				label: "Major & local roads",
-				match: /^roads_(?:(?:tunnels|bridges)_)?(?:major|minor)/,
+				match: /^(?:roads_(?:(?:tunnels|bridges)_)?(?:major|minor)|intersection-(?:sidewalk|curb)-fillets)/,
 			},
 			{
 				key: "paths-trails",

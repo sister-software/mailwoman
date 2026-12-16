@@ -21,6 +21,7 @@ const TREE_UNIFORMS = [
 	"u_density",
 	"u_total_instances",
 	"u_trunk_scale",
+	"u_horizon_dist_m",
 ] as const
 
 const TREE_ATTRIBUTES = ["a_position", "a_normal", "a_color", "a_inst_pos_scale", "a_inst_style"] as const
@@ -45,11 +46,13 @@ uniform float u_detail_opacity;
 uniform float u_density;
 uniform float u_total_instances;
 uniform float u_trunk_scale;
+uniform float u_horizon_dist_m;
 
 out vec3 v_base_color;
 out vec3 v_normal;
 out float v_opacity;
 out float v_is_shadow;
+out float v_haze;
 
 void main() {
 	float yaw = a_inst_style.x;
@@ -109,9 +112,16 @@ void main() {
 	// Camera-proximity screen-door dissolve prevents solid green walls when flying low through canopies.
 	vec3 toCamM = vec3((tilePos - u_camera_tile.xy) * u_unit_meters, altM - u_camera_tile.z);
 	float camFade = smoothstep(4.0, 18.0, length(toCamM));
+	float horizDistM = length(toCamM.xy);
+	float horizonFade = u_horizon_dist_m > 1.0
+		? smoothstep(u_horizon_dist_m, u_horizon_dist_m * 0.65, horizDistM)
+		: 1.0;
+	v_haze = u_horizon_dist_m > 1.0
+		? smoothstep(u_horizon_dist_m * 0.5, u_horizon_dist_m, horizDistM) * 0.45
+		: 0.0;
 
 	float surfaceAlpha = isShadow ? max(a_color.a - 2.0, 0.0) : 1.0;
-	v_opacity = u_detail_opacity * densityFade * camFade * surfaceAlpha;
+	v_opacity = u_detail_opacity * densityFade * camFade * horizonFade * surfaceAlpha;
 }
 `
 
@@ -128,6 +138,7 @@ in vec3 v_base_color;
 in vec3 v_normal;
 in float v_opacity;
 in float v_is_shadow;
+in float v_haze;
 out vec4 fragColor;
 
 ${IGN_DITHER_GLSL}
@@ -147,7 +158,8 @@ void main() {
 	float hemi = 0.5 + 0.5 * n.z;
 	vec3 skyFill = mix(vec3(0.54, 0.60, 0.66), vec3(0.76, 0.80, 0.82), hemi);
 	vec3 sunKey = vec3(0.38, 0.36, 0.28) * wrapDiffuse;
-	fragColor = vec4(min(v_base_color * (skyFill + sunKey), vec3(1.0)), 1.0);
+	vec3 lit = min(v_base_color * (skyFill + sunKey), vec3(1.0));
+	fragColor = vec4(mix(lit, vec3(0.965, 0.957, 0.937), v_haze), 1.0);
 }
 `
 

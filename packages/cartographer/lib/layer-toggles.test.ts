@@ -31,6 +31,9 @@ const RUNTIME_LAYER_IDS = [
 	"vector-lane-dividers",
 	"vector-lane-dividers--bridge",
 	"street-furniture",
+	"intersection-sidewalk-fillets",
+	"intersection-curb-fillets",
+	"horizon-haze",
 ]
 
 /**

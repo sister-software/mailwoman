@@ -26,6 +26,7 @@ import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-me
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
+import { highPitchTreeHorizonMeters } from "../horizon-haze/pitch.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
@@ -383,10 +384,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		if (!map || map.getZoom() < TREE_MIN_ZOOM) return []
 
 		const zoom = map.getZoom()
+		const pitch = map.getPitch()
 		const center = map.getCenter()
 		const [centerMX, centerMY] = mercatorWorld(center.lng, center.lat)
 		const metersPerMercator = mercatorMetersPerWorldUnit(center.lat)
-		const maxTreeDistMerc = zoom < MID_ZOOM_TREE_CULL_ZOOM ? MID_ZOOM_TREE_RADIUS_METERS / metersPerMercator : Infinity
+		const midZoomMeters = zoom < MID_ZOOM_TREE_CULL_ZOOM ? MID_ZOOM_TREE_RADIUS_METERS : Infinity
+		const highPitchMeters = highPitchTreeHorizonMeters(pitch)
+		const effectiveCullMeters = highPitchMeters > 0 ? Math.min(midZoomMeters, highPitchMeters + 350) : midZoomMeters
+		const maxTreeDistMerc = effectiveCullMeters < Infinity ? effectiveCullMeters / metersPerMercator : Infinity
 
 		const seen = new Set<string>()
 		const tiles: Array<[number, number, number]> = []
@@ -843,10 +848,13 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		gl.disable(gl.CULL_FACE)
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
-		const trunkScale = zoomFadeOpacity(this.#map.getPitch(), TRUNK_COLLAPSE_MIN_PITCH, TRUNK_COLLAPSE_FULL_PITCH)
+		const pitch = this.#map.getPitch()
+		const trunkScale = zoomFadeOpacity(pitch, TRUNK_COLLAPSE_MIN_PITCH, TRUNK_COLLAPSE_FULL_PITCH)
+		const horizonDistM = highPitchTreeHorizonMeters(pitch)
 		gl.uniform3fv(uniform("u_palette"), PALETTE_UNIFORM_DATA)
 		gl.uniform1f(uniform("u_density"), state.density)
 		gl.uniform1f(uniform("u_trunk_scale"), trunkScale)
+		gl.uniform1f(uniform("u_horizon_dist_m"), horizonDistM)
 
 		let treesDrawn = 0
 		let trianglesDrawn = 0

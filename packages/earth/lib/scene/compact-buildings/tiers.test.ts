@@ -181,6 +181,13 @@ describe("compact-buildings distance tier selection", () => {
 		expect(compactHorizonDistanceMeters(11, 0)).toBe(0)
 		expect(compactHorizonDistanceMeters(13.5, 5)).toBe(0)
 		expect(compactHorizonDistanceMeters(16, 45)).toBe(0)
+		expect(compactHorizonDistanceMeters(17.5, 60)).toBe(0)
+
+		// Deep street pitches enable a gentle horizon boundary so 70-80° skyline views stay bounded.
+		const highPitch17 = compactHorizonDistanceMeters(17.5, 78)
+		expect(highPitch17).toBeGreaterThan(2500)
+		expect(highPitch17).toBeLessThan(4600)
+		expect(compactHorizonDistanceMeters(17.5, 78)).toBeLessThan(compactHorizonDistanceMeters(17.5, 68))
 
 		// Verify smooth continuity across former step thresholds (13.5, 14.6, 15.2).
 		expect(Math.abs(compactHorizonDistanceMeters(13.51, 45) - compactHorizonDistanceMeters(13.49, 45))).toBeLessThan(50)
