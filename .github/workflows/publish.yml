@@ -485,6 +485,15 @@ jobs:
           VERSION: ${{ needs.publish.outputs.version }}
         run: gh workflow run docker-publish.yml --ref main -f tag="${VERSION}"
 
+      # Dispatching publish-clients.yml queues behind this run's `publish` concurrency group and
+      # publishes the matching Python and Rust API clients to PyPI and crates.io without manual steps.
+      - name: Dispatch the Python and Rust API client publish
+        if: ${{ !inputs.dry_run && steps.served.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run publish-clients.yml --ref main -f publish_python=true -f publish_cargo=true
+
       - name: Report a skipped Docker image publish
         if: ${{ !inputs.dry_run && steps.served.outcome != 'success' }}
         env:
