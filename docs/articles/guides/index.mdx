@@ -48,6 +48,8 @@ These tasks need an appropriate local data layer. Read [data and locales](../ref
 - [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) when an existing Nominatim, Photon, or libpostal client will call Mailwoman.
 - [Use the MCP integration](./use-mcp.mdx) when a tool client needs Mailwoman's address operations.
 - [Install the coding skill](./install-coding-skill.mdx) when Claude Code needs the packaged Mailwoman instructions.
+- [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) when analytical SQL queries need in-process address parsing over Parquet or GeoParquet files.
+- [Parse and geocode addresses in PostgreSQL and PostGIS](./postgis-enrichment.mdx) when PostgreSQL 14–18 needs in-database address parsing and queue-backed WGS84 PostGIS enrichment.
 - [Deploy the server in a container](./deploy.mdx) when several clients need a shared HTTP service.
 - [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) when data-residency statutes or air-gapped networks require zero-egress serving, offline license verification, and license obligation guards.
 
