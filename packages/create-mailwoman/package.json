@@ -18,7 +18,8 @@
 		"README.md",
 		"lib/**/*.ts",
 		"cli/**/*.ts",
-		"!**/*.test.ts"
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
 	],
 	"type": "module",
 	"sideEffects": [
