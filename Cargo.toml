@@ -30,6 +30,7 @@ tch = "0.26.0"
 mtf-core = { path = "packages/mtf/crates/mtf-core" }
 mtf-channels = { path = "packages/mtf/crates/mtf-channels" }
 mtf-sampler = { path = "packages/mtf/crates/mtf-sampler" }
+neural-infer = { path = "packages/neural/crates/neural-infer" }
 recognizer-core = { path = "packages/recognizer/crates/recognizer-core" }
 product-license = { path = "packages/license/crates/product-license" }
 

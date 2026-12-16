@@ -352,6 +352,7 @@ jobs:
         run: |
           cargo test -p deflate64-wasm --locked
           cargo test -p neural-infer --locked
+          cargo test -p mailwoman-parse --locked
 
       - name: Test the recognizer grammar, compiler and WebAssembly adapter crates
         run: |

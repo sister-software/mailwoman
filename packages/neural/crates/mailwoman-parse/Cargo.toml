@@ -1,0 +1,15 @@
+[package]
+name = "mailwoman-parse"
+description = "Pure-Rust neural postal-address parser over MWN1 byte-stem weights, soft-feed channels, and CRF Viterbi decoding."
+version.workspace = true
+edition.workspace = true
+license = "(AGPL-3.0-only OR LicenseRef-Commercial) AND Apache-2.0 AND BSD-2-Clause"
+repository.workspace = true
+
+[dependencies]
+mtf-channels = { workspace = true, features = ["finders"] }
+mtf-core = { workspace = true }
+neural-infer = { workspace = true }
+recognizer-core = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
