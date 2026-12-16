@@ -62,7 +62,7 @@ Earth's production configuration (`packages/earth/lib/config.ts`) sets `PRODUCTI
 
 ### Dedicated Parser Web Worker
 
-When local browser mode runs, classification executes off the main thread in `packages/mailwoman/lib/browser-runtime/parser-worker/` (`worker.ts`, `client.ts`, `protocol.ts`). `loadReleaseAssets` defaults to `WebNeuralWASMRunner` (`neural-infer-simd.wasm`) with `model.mwn1`, `fst-en-US-slim.bin`, `locality-surface-lexicon-v7.bin`, and `postcode-gb-sectors.bin`, matching `mailwoman-engine`. `ParserWorkerClient` forwards `AssetLoadProgress` events during release loading, runs parse/classify/trace calls over `postMessage`, and preserves serialized `ArtifactLoadError` details across the worker boundary.
+When local browser mode runs, classification executes off the main thread in `packages/browser-runtime/lib/parser-worker/` (`worker.ts`, `client.ts`, `protocol.ts`). `loadReleaseAssets` defaults to `WebNeuralWASMRunner` (`neural-infer-simd.wasm`) with `model.mwn1`, `fst-en-US-slim.bin`, `locality-surface-lexicon-v7.bin`, and `postcode-gb-sectors.bin`, matching `mailwoman-engine`. `ParserWorkerClient` forwards `AssetLoadProgress` events during release loading, runs parse/classify/trace calls over `postMessage`, and preserves serialized `ArtifactLoadError` details across the worker boundary.
 
 ### Single multiplexed SQLite range worker and `SharedArrayBuffer` helper
 
