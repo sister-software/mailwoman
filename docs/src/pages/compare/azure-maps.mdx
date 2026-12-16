@@ -72,7 +72,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	mailwomanPoints={[
 		"You need to store geocoded coordinates permanently in your own CRM, analytics warehouse, or spatial database.",
 		"You render on MapLibre, Protomaps, or Leaflet—or run headless ETL pipelines without an Azure Maps canvas.",
-		"You want transparent published flat pricing ($250/month or free AGPL) instead of negotiating quotes past 5,000 calls.",
+		"You want transparent published flat pricing ($250/month for teams under 250 employees and $10M revenue, or free AGPL) instead of negotiating quotes past 5,000 calls.",
 		"You want browser-side or in-tenant Node.js parsing and geocoding across Azure, AWS, GCP, or air-gapped hosts.",
 	]}
 />
@@ -126,7 +126,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					},
 					mailwoman: {
 						value: "✓ Store permanently",
-						detail: "Store coordinates forever under open data licenses, with optional zero-ODbL mode.",
+						detail:
+							"Store coordinates forever under open data licenses, with national registers kept separate from optional OpenStreetMap layers.",
 						tone: "positive",
 					},
 				},
@@ -217,7 +218,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		},
 		{
 			title: "Transparent flat pricing without sales quotes",
-			body: "Instead of negotiating enterprise Gen2 tiers after 5,000 monthly calls, Mailwoman publishes one flat price: $250/month ($2,400/year) for unlimited local lookups, or free under AGPL.",
+			body: "Instead of negotiating enterprise Gen2 tiers after 5,000 monthly calls, Mailwoman publishes flat self-service pricing ($250/month or $2,400/year for qualifying teams, plus Enterprise agreements above) alongside free AGPL self-hosting.",
 		},
 		{
 			title: "Keep PII inside your Azure tenant with local parsing",

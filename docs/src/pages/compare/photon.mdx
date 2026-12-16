@@ -27,16 +27,16 @@ import {
 		{ label: "Drop-in Photon guide", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
 	]}
 	stats={[
-		{ label: "Typical lookup speed", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
+		{ label: "Median local lookup", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
 		{ label: "Business name + address", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
 		{ label: "Full-planet RAM", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "< 1 GB" },
-		{ label: "Setup time (planet)", competitorLabel: "Photon", competitorValue: "2–4 hrs", mailwomanValue: "~5 min" },
+		{ label: "Global rooftops (≤ 100 m)", competitorLabel: "Photon", competitorValue: "57%", mailwomanValue: "90%" },
 	]}
 />
 
 <CompareNav
 	sections={[
-		{ id: "performance", label: "Speed, memory & setup" },
+		{ id: "performance", label: "Speed & memory" },
 		{ id: "accuracy", label: "Accuracy" },
 		{ id: "compare", label: "How they compare" },
 		{ id: "why-switch", label: "Why teams switch" },
@@ -48,22 +48,22 @@ import {
 	competitorPoints={[
 		"You primarily serve OpenStreetMap-dense European markets or OpenStreetMap-only territories like Pakistan.",
 		"You want an Apache-2.0 single Java container backed by Komoot's prebuilt planet downloads.",
-		"You do not need standalone address parsing, junk abstention, or zero-ODbL data separation.",
+		"You do not need standalone address parsing, junk abstention, or separate national-register layers.",
 	]}
 	mailwomanPoints={[
 		"You serve global markets—United States, Canada, Australia, Brazil, Japan, Taiwan, France, Spain, or Italy—where OpenStreetMap rooftops lag.",
 		"Users enter messy addresses with business names or apartment numbers.",
-		"You want sub-10 ms local lookups in under 1 GB RAM without running a JVM.",
-		"You need browser or Node.js parsing, non-address abstention, or permissive zero-ODbL data.",
+		"You want sub-10 ms median local lookups in under 1 GB RAM without running a JVM.",
+		"You need browser or Node.js parsing, non-address abstention, or national address registers ahead of OpenStreetMap.",
 	]}
 />
 
-## Speed, memory, and setup time {/* #performance */}
+## Speed, memory, and cloud fit {/* #performance */}
 
-Photon is lighter than Nominatim or Pelias, but it still unpacks an 89 GB OpenSearch archive inside a Java container and takes nearly 300 ms per local lookup. Mailwoman answers in 8 ms from under a gigabyte of RAM.
+Photon is lighter than Nominatim or Pelias, but it still unpacks an 89 GB OpenSearch archive inside a Java container and takes nearly 300 ms per local lookup at the median. Mailwoman answers in 8 ms median from under a gigabyte of RAM.
 
 <ComparisonBarChart
-	title="Typical local lookup time (lower is better)"
+	title="Median local lookup time (lower is better)"
 	unit="ms"
 	domainMax={310}
 	data={[
@@ -71,34 +71,13 @@ Photon is lighter than Nominatim or Pelias, but it still unpacks an 89 GB OpenSe
 			engine: "Photon",
 			value: 290,
 			label: "290 ms",
-			note: "Median local response time across global queries (p95 over 1 second).",
+			note: "Median local response time across global queries in a Java + OpenSearch container.",
 		},
 		{
 			engine: "Mailwoman",
 			value: 8.3,
 			label: "8 ms",
 			note: "About 35× faster median response time in a single Node.js process.",
-			isMailwoman: true,
-		},
-	]}
-/>
-
-<ComparisonBarChart
-	title="Time from fresh server to first planet query (lower is better)"
-	unit="hrs"
-	domainMax={4.5}
-	data={[
-		{
-			engine: "Photon",
-			value: 3,
-			label: "2–4 hours",
-			note: "Download and unpack an 89 GB prebuilt OpenSearch planet archive and start the JVM.",
-		},
-		{
-			engine: "Mailwoman",
-			value: 0.1,
-			label: "~5 minutes",
-			note: "Install from npm, download read-only SQLite bundles, and start querying.",
 			isMailwoman: true,
 		},
 	]}
@@ -182,10 +161,10 @@ Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop sou
 					},
 				},
 				{
-					topic: "Typical lookup speed",
+					topic: "Median lookup speed",
 					competitor: {
 						value: "290 ms local",
-						detail: "Over 1 second at p95.",
+						detail: "Measured median across 500 sequential global queries.",
 						tone: "caution",
 					},
 					mailwoman: {
@@ -221,8 +200,9 @@ Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop sou
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Optional zero-ODbL mode",
-						detail: "Ship purely on permissive registers or opt into OpenStreetMap.",
+						value: "National registers first, OSM optional",
+						detail:
+							"Keep permissive national registers in separate SQLite files and opt into build-local OpenStreetMap layers only where needed.",
 						tone: "positive",
 					},
 				},
@@ -274,8 +254,8 @@ Photon leads in Germany and Pakistan where OpenStreetMap is the sole rooftop sou
 			body: "Mailwoman answers in 8 ms from under a gigabyte of RAM, compared to Photon's 290 ms in 2.8 GB—fitting right beside your application server.",
 		},
 		{
-			title: "Built-in junk abstention and zero-ODbL mode",
-			body: "Mailwoman refuses non-address junk 93% of the time (compared to 37% for Photon), parses checkout forms in the browser with no database, and supports strict zero-ODbL deployments.",
+			title: "Built-in junk abstention and separate national layers",
+			body: "Mailwoman refuses non-address junk 93% of the time (compared to 37% for Photon), parses checkout forms in the browser with no database, and keeps national registers separate from optional OpenStreetMap layers.",
 		},
 	]}
 />

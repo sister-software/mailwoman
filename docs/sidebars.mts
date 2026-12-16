@@ -165,7 +165,9 @@ const sidebars: SidebarsConfig = {
 					type: "link",
 					label: "Amazon Location",
 					href: "/compare/amazon-location",
-					customProps: { description: "Drop AWS lock-in and $1–$5/1K stored-result fees with one local binary." },
+					customProps: {
+						description: "Drop AWS lock-in and $4/1K stored-result fees with local npm and SQLite layers.",
+					},
 				},
 				{
 					type: "link",
@@ -207,10 +209,34 @@ const sidebars: SidebarsConfig = {
 				},
 				{
 					type: "link",
-					label: "MapTiler",
-					href: "/compare/maptiler",
+					label: "OpenGeocoding",
+					href: "/compare/opengeocoding",
 					customProps: {
-						description: "Open-source self-hosted parser and geocoder alongside MapTiler Cloud and Server.",
+						description: "Sub-1 GB RAM, 22 MB browser/Node parser, and OSI AGPL vs PolyForm Shield and C libpostal.",
+					},
+				},
+				{
+					type: "link",
+					label: "HERE",
+					href: "/compare/here",
+					customProps: {
+						description: "Store coordinates permanently without 30-day cache caps or enterprise storage uplifts.",
+					},
+				},
+				{
+					type: "link",
+					label: "Geoapify",
+					href: "/compare/geoapify",
+					customProps: {
+						description: "Remove daily credit caps and OSM-only gaps with national registers and local parsing.",
+					},
+				},
+				{
+					type: "link",
+					label: "Geocodio",
+					href: "/compare/geocodio",
+					customProps: {
+						description: "Go global beyond six countries with flat local volume economics and offline parsing.",
 					},
 				},
 				{
@@ -278,6 +304,14 @@ const sidebars: SidebarsConfig = {
 					label: "Photon",
 					href: "/compare/photon",
 					customProps: { description: "Faster local lookups, less memory, and stronger messy-address accuracy." },
+				},
+				{
+					type: "link",
+					label: "MapTiler",
+					href: "/compare/maptiler",
+					customProps: {
+						description: "Open-source self-hosted parser and geocoder alongside MapTiler Cloud and Server.",
+					},
 				},
 			],
 		},

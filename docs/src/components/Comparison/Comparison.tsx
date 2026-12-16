@@ -397,6 +397,10 @@ export function CompareCTA({ heading, lead, links }: CompareCTAProps): ReactNode
 					</li>
 				))}
 			</ul>
+			<p className={styles.ctaFine}>
+				Self-service {PRICE_MONTHLY}/mo commercial license applies to companies with fewer than 250 employees and less
+				than $10M in annual revenue; Enterprise agreements cover larger organizations.
+			</p>
 		</section>
 	)
 }

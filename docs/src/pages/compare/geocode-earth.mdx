@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Mailwoman vs Geocode Earth
-description: Compare Mailwoman with Geocode Earth on monthly request tiers, rate limits, local deployment, accuracy, and permissive data modes.
+description: Compare Mailwoman with Geocode Earth on monthly request tiers, rate limits, local deployment, accuracy, and national-register coverage.
 ---
 
 import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
@@ -21,7 +21,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	category="hosted"
 	competitorName="Geocode Earth"
 	title="Geocode Earth vs Mailwoman"
-	subtitle="Geocode Earth is managed Pelias with fair open-data storage terms and zero servers to maintain. Mailwoman moves execution inside your own app—removing monthly request tiers and rate limits while delivering stronger accuracy and optional zero-ODbL data."
+	subtitle="Geocode Earth is managed Pelias with fair open-data storage terms and zero servers to maintain. Mailwoman moves execution inside your own app—removing monthly request tiers and rate limits while delivering stronger accuracy and national registers ahead of OpenStreetMap."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
 		{ label: "Compare monthly cost ↓", to: "#cost", variant: "secondary" },
@@ -47,10 +47,10 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			mailwomanValue: "96%",
 		},
 		{
-			label: "Data license",
+			label: "Data model",
 			competitorLabel: "Geocode Earth",
-			competitorValue: "OpenStreetMap ODbL",
-			mailwomanValue: "Zero-ODbL option",
+			competitorValue: "Merged ODbL index",
+			mailwomanValue: "Registers first + OSM",
 		},
 	]}
 />
@@ -74,7 +74,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	mailwomanPoints={[
 		"Your traffic exceeds 400K lookups/month (where Geocode Earth moves to $500/mo) or spikes past 10–20 req/s.",
 		"Customer addresses need to stay inside your VPC, edge Worker, or browser tab with zero outbound API calls.",
-		"Your legal team wants strict zero-ODbL permissive data plus private custom address tables.",
+		"You want official national address registers kept separate from optional OpenStreetMap layers, plus private custom address tables.",
 		"You need standalone browser/Node parsing and higher accuracy on messy venues, East Asian addresses, and junk inputs.",
 	]}
 />
@@ -128,7 +128,8 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					},
 					mailwoman: {
 						value: "✓ Store permanently",
-						detail: "Governed by installed open data bundles, with optional zero-ODbL mode.",
+						detail:
+							"Governed by installed open data bundles, with national registers kept separate from optional OpenStreetMap layers.",
 						tone: "positive",
 					},
 				},
@@ -140,9 +141,9 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Optional zero-ODbL mode",
+						value: "National registers first, OSM optional",
 						detail:
-							"Separate permissive national registers from optional OpenStreetMap layers, plus private BYOD tables.",
+							"Separate permissive national registers from optional build-local OpenStreetMap layers, plus private BYOD tables.",
 						tone: "positive",
 					},
 				},
@@ -238,8 +239,8 @@ See [Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal) or the [b
 			body: "Once autocomplete or batch enrichment crosses 400,000 requests/month, Geocode Earth moves to $500/month at 20 req/s and custom pricing past 2M. Mailwoman handles unlimited volume on your own hardware under one $250/month license.",
 		},
 		{
-			title: "Optional zero-ODbL mode and private address tables",
-			body: "When your legal team refuses share-alike obligations, Mailwoman runs purely on permissive national registers across 26 countries while letting you load internal CSV or SQLite address tables locally.",
+			title: "National registers first and private address tables",
+			body: "Mailwoman keeps 26 official national address registers in separate read-only SQLite files ahead of optional OpenStreetMap layers, and lets you load internal CSV or SQLite address tables locally.",
 		},
 		{
 			title: "Browser-side parsing and air-gapped VPCs",
@@ -250,7 +251,7 @@ See [Pelias and libpostal vs Mailwoman](/compare/pelias-and-libpostal) or the [b
 
 <CompareCTA
 	heading="Move past 10–20 req/s quotas and monthly request caps"
-	lead="Run full-planet parsing and geocoding inside your own VPC with zero rate limits and optional zero-ODbL national registers."
+	lead="Run full-planet parsing and geocoding inside your own VPC with zero rate limits and national address registers ahead of OpenStreetMap."
 	links={[
 		{ label: "Pelias and libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },

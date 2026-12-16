@@ -28,7 +28,7 @@ import {
 	]}
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
-		{ label: "Setup time (planet)", competitorLabel: "Pelias", competitorValue: "1–2 days", mailwomanValue: "~5 min" },
+		{ label: "Planet index build", competitorLabel: "Pelias", competitorValue: "1–2 days", mailwomanValue: "0 min" },
 		{ label: "Global street addresses", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
 		{ label: "Non-address junk", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
 	]}
@@ -86,7 +86,8 @@ A full-planet Pelias stack needs six containers, hundreds of gigabytes of disk, 
 <HostingFitGrid competitor="pelias" />
 
 <ComparisonBarChart
-	title="Time from fresh server to first planet query (lower is better)"
+	title="Planet import & index build time (lower is better)"
+	subtitle="Indexing time after source datasets are downloaded."
 	unit="hrs"
 	domainMax={40}
 	data={[
@@ -94,13 +95,13 @@ A full-planet Pelias stack needs six containers, hundreds of gigabytes of disk, 
 			engine: "Pelias",
 			value: 36,
 			label: "18–48+ hours",
-			note: "Wire up six containers, fetch five global datasets, and wait for Elasticsearch indexing.",
+			note: "Wire up six containers, load five global datasets, and wait for Elasticsearch indexing.",
 		},
 		{
 			engine: "Mailwoman",
-			value: 0.1,
-			label: "~5 minutes",
-			note: "Install from npm, download prebuilt SQLite bundles, and start querying.",
+			value: 0,
+			label: "0 min build",
+			note: "Parse immediately via npm; open prebuilt SQLite bundles with no Elasticsearch indexing.",
 			isMailwoman: true,
 		},
 	]}
@@ -182,7 +183,7 @@ See the [full benchmark appendix](/evidence/comparisons) for per-country breakdo
 					},
 				},
 				{
-					topic: "Typical lookup speed",
+					topic: "Median lookup speed",
 					competitor: {
 						value: "13 ms warm / 42 ms under load",
 						detail: "Handles high concurrent Elasticsearch throughput once provisioned.",
@@ -220,8 +221,8 @@ See the [full benchmark appendix](/evidence/comparisons) for per-country breakdo
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Optional zero-ODbL mode",
-						detail: "Keep permissive national registers separate from optional OpenStreetMap layers.",
+						value: "National registers first, OSM optional",
+						detail: "Keep permissive national registers separate from optional build-local OpenStreetMap layers.",
 						tone: "positive",
 					},
 				},

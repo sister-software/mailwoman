@@ -183,9 +183,9 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 />
 
 <AddressDiff
-	heading="How do cloud validation APIs handle delivery notes and noisy input?"
-	intro="Users routinely paste delivery instructions and storefront names straight into address fields. Look at what each approach costs on noisy checkout text:"
-	input="Leave at side door — Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	heading="How do cloud validation APIs handle messy storefront and apartment input?"
+	intro="Users routinely paste storefront names and apartment numbers straight into one checkout box. Look at what each approach costs on noisy intake text:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
 	competitorName="Cloud Validation API"
 	chips={[
 		{ tag: "venue", text: "Joe's Coffee" },
@@ -195,8 +195,8 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 		{ tag: "region", text: "NY" },
 		{ tag: "postcode", text: "10118" },
 	]}
-	competitorOutcome="Consumes paid credit on noisy input"
-	competitorMeta="Bills $0.01–$0.04+ per attempt even when users paste delivery notes, misformatted fields, or re-submit unchanged forms."
+	competitorOutcome="Consumes paid credit on every attempt"
+	competitorMeta="Bills $0.01–$0.04+ per lookup even when users paste storefront names, misformatted fields, or re-submit unchanged forms."
 	mailwomanOutcome="Cleaned & structured locally at $0/call"
 	mailwomanMeta="Parses and validates structure locally in Node.js or the browser, reducing external CASS/DPV spend or replacing it completely when mail certification is unnecessary."
 />
@@ -207,7 +207,7 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 	reasons={[
 		{
 			title: "Stop paying postal-certification prices for parsing and geocoding",
-			body: "Many teams buy Loqate, Smarty, or Lob when all they actually need is single-line form parsing, postcode syntax validation, CRM deduplication, and rooftop coordinates. Mailwoman handles all four locally for $250/month.",
+			body: "Many teams buy Loqate, Smarty, or Lob when all they actually need is single-line form parsing, postcode syntax validation, CRM deduplication, and rooftop coordinates. Mailwoman handles all four locally under flat licensing ($250/month for qualifying teams, or Enterprise agreements above).",
 		},
 		{
 			title: "Use Mailwoman as a local pre-filter before CASS/DPV",

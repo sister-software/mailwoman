@@ -2,7 +2,7 @@
 hide_table_of_contents: true
 wrapperClassName: mw-comparison-overview
 title: Geocoder comparisons
-description: Compare Mailwoman with Google Maps, Amazon Location, Mapbox, Smarty, Postcoder, Loqate, Lob, Radar, MapTiler, Geocode Earth, OpenCage, TomTom, Azure Maps, LocationIQ, Nominatim, Pelias, libpostal, and Photon on pricing, result storage, deployment, and accuracy.
+description: Compare Mailwoman with Google Maps, Amazon Location, Mapbox, Smarty, Postcoder, Loqate, Lob, Radar, OpenGeocoding, HERE, Geoapify, Geocodio, MapTiler, Geocode Earth, OpenCage, TomTom, Azure Maps, LocationIQ, Nominatim, Pelias, libpostal, and Photon on pricing, result storage, deployment, and accuracy.
 ---
 
 import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
@@ -28,10 +28,10 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		},
 		{ label: "Full-planet RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
 		{
-			label: "Time to first planet query",
+			label: "Planet index build",
 			competitorLabel: "Nominatim",
 			competitorValue: "1–3 days",
-			mailwomanValue: "~5 min",
+			mailwomanValue: "0 min",
 		},
 		{ label: "Business name + address", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
 	]}
