@@ -90,6 +90,25 @@ describe("api-engine — error paths (run unconditionally)", () => {
 		expect(r.status).toBe(200)
 		expect((r.body as { results: unknown[] }).results).toEqual([])
 	})
+
+	test("POST /v1/parse/batch: 400 when `addresses` is not a string array", async () => {
+		const r = await postJSON("/v1/parse/batch", { addresses: [1, 2] })
+		expect(r.status).toBe(400)
+	})
+
+	test("POST /v1/parse/batch: 200 + empty results for an empty array", async () => {
+		const r = await postJSON("/v1/parse/batch", { addresses: [] })
+		expect(r.status).toBe(200)
+		expect((r.body as { results: unknown[] }).results).toEqual([])
+	})
+
+	test("GET and POST /v1/reverse: 400 when coordinates are out of range", async () => {
+		const getRes = await app.request("/v1/reverse?lat=91&lon=0")
+		expect(getRes.status).toBe(400)
+
+		const postRes = await postJSON("/v1/reverse", { lat: 0, lon: 181 })
+		expect(postRes.status).toBe(400)
+	})
 })
 
 describe("api-engine — session options (run unconditionally)", () => {
@@ -162,6 +181,28 @@ describeIfWeights(
 			expect(r.status).toBe(200)
 			expect(typeof r.body["debug"]).toBe("string")
 			expect(r.body["debug"] as string).toContain("<")
+		})
+
+		test("POST /v1/parse/batch: parses multiple addresses in input order and isolates blank rows", async () => {
+			const r = await postJSON("/v1/parse/batch", {
+				addresses: ["3075 Hill Street, Round Rock, TX 78664", "   ", "1600 Pennsylvania Ave NW, Washington, DC 20500"],
+			})
+
+			expect(r.status).toBe(200)
+
+			const results = (
+				r.body as {
+					results: Array<
+						| { input: string; components: Array<{ tag: string; value: string }>; tree: { roots: unknown[] } }
+						| { input: string; error: string }
+					>
+				}
+			).results
+
+			expect(results).toHaveLength(3)
+			expect("components" in results[0]! && results[0].components.some((c) => c.value === "3075")).toBe(true)
+			expect(results[1]).toEqual({ input: "", error: "address is required" })
+			expect("components" in results[2]! && results[2].components.some((c) => c.value === "1600")).toBe(true)
 		})
 	},
 	60_000

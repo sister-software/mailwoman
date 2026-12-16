@@ -3,7 +3,7 @@
 
 /**
  *   `@mailwoman/api` — the native Mailwoman http API: an engine-agnostic `/v1` surface
- *   (parse, geocode, batch, resolve, format) alongside health and metrics.
+ *   (parse, parse/batch, geocode, batch, reverse, resolve, format) alongside health and metrics.
  *
  *   It emits an OpenAPI document.
  *   It implements the native Mailwoman API.

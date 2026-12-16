@@ -367,8 +367,8 @@ class LibpostalClient(_LibpostalBase):
         super().__init__(base_url=base_url or self.DEFAULT_BASE_URL, **kwargs)
 
 class MailwomanClient(_MailwomanBase):
-    """Client for the native Mailwoman \`/v1/*\` surface (\`/v1/parse\`, \`/v1/geocode\`, \`/v1/batch\`,
-    \`/v1/resolve\`, \`/v1/format\`).
+    """Client for the native Mailwoman \`/v1/*\` surface (\`/v1/parse\`, \`/v1/parse/batch\`,
+    \`/v1/geocode\`, \`/v1/batch\`, \`/v1/reverse\`, \`/v1/resolve\`, \`/v1/format\`).
 
     Defaults to the local \`mailwoman serve\` port (3000). Pass \`base_url=\` to point elsewhere.
     Self-host only — there is no hosted public endpoint.
@@ -393,7 +393,7 @@ function pythonReadme(): string {
 		"| `mailwoman_client.photon`    | Photon drop-in    | `/api`, `/reverse`                                                   |",
 		"| `mailwoman_client.nominatim` | Nominatim drop-in | `/search`, `/reverse`, `/lookup`, `/status`                          |",
 		"| `mailwoman_client.libpostal` | libpostal drop-in | `/parse`, `/expand`                                                  |",
-		"| `mailwoman_client.mailwoman` | Native surface    | `/v1/parse`, `/v1/geocode`, `/v1/batch`, `/v1/resolve`, `/v1/format` |",
+		"| `mailwoman_client.mailwoman` | Native surface    | `/v1/parse`, `/v1/parse/batch`, `/v1/geocode`, `/v1/batch`, `/v1/reverse`, `/v1/resolve`, `/v1/format` |",
 		"",
 		"The four subpackages are generated verbatim by [`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client)",
 		"(it runs its own `ruff` pass) and are **overwritten on regen** — do not hand-edit them. The",
@@ -590,7 +590,7 @@ export function rustLibRs(): string {
 		'    progenitor::generate_api!("openapi/libpostal.json");',
 		"}",
 		"",
-		"/// The native Mailwoman client (`/v1/parse`, `/v1/geocode`, `/v1/batch`, `/v1/resolve`, `/v1/format`).",
+		"/// The native Mailwoman client (`/v1/parse`, `/v1/parse/batch`, `/v1/geocode`, `/v1/batch`, `/v1/reverse`, `/v1/resolve`, `/v1/format`).",
 		"pub mod mailwoman {",
 		'    progenitor::generate_api!("openapi/mailwoman.json");',
 		"}",
@@ -651,7 +651,7 @@ function rustReadme(): string {
 		"| `mailwoman_client::photon`      | Photon drop-in    | `/api`, `/reverse`                                                   |",
 		"| `mailwoman_client::nominatim`   | Nominatim drop-in | `/search`, `/reverse`, `/lookup`, `/status`                          |",
 		"| `mailwoman_client::libpostal`   | libpostal drop-in | `/parse`, `/expand`                                                  |",
-		"| `mailwoman_client::mailwoman`   | Native surface    | `/v1/parse`, `/v1/geocode`, `/v1/batch`, `/v1/resolve`, `/v1/format` |",
+		"| `mailwoman_client::mailwoman`   | Native surface    | `/v1/parse`, `/v1/parse/batch`, `/v1/geocode`, `/v1/batch`, `/v1/reverse`, `/v1/resolve`, `/v1/format` |",
 		"",
 		"Each module runs `progenitor::generate_api!` over a vendored spec under `openapi/`. The only",
 		"hand-written code is the thin constructor layer in `src/lib.rs` (`photon_hosted()`,",

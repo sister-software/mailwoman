@@ -17,6 +17,7 @@
 import type { HealthData, MailwomanAPIEngine } from "@mailwoman/api"
 import { recordTimed } from "@mailwoman/api-kit"
 import type { EngineBatchRow } from "@mailwoman/api/operations/geocode/batch"
+import type { ParseBatchRow } from "@mailwoman/api/operations/parse/batch"
 import { decodeAsTuples, decodeAsXML } from "@mailwoman/core"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
@@ -31,6 +32,7 @@ import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
 import { buildNoGazetteerMessage, existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { createServeReverseHandler, openServeReverseGeocoder } from "#engine/reverse"
 import { $public } from "#env"
 import { deriveGeocodeRegister } from "#geocode/core"
 import {
@@ -214,12 +216,23 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 	const health: MailwomanAPIEngine["health"] = () => buildHealthData()
 	const options = serveSessionOptions(stated)
 	const processScope = createGeocodeProcessScope(options)
-	const disposeProcessScope = () => processScope[Symbol.asyncDispose]()
+	let reverseGeocoder = await openServeReverseGeocoder(processScope, options.dataRoot)
+
+	const reverse: MailwomanAPIEngine["reverse"] = reverseGeocoder
+		? createServeReverseHandler(() => reverseGeocoder!)
+		: undefined
+
+	const disposeProcessScope = async () => {
+		reverseGeocoder?.[Symbol.dispose]()
+		reverseGeocoder = null
+		await processScope[Symbol.asyncDispose]()
+	}
 
 	// Parse needs only the model weights.
 	// The session below reads them from the same process scope.
-	// `/v1/parse` therefore answers even on a geocode-degraded boot.
+	// `/v1/parse` and `/v1/parse/batch` therefore answer even on a geocode-degraded boot.
 	let parse: MailwomanAPIEngine["parse"]
+	let parseBatch: MailwomanAPIEngine["parseBatch"]
 
 	try {
 		const classifier = (await processScope.resolve(ClassifierService)).primary
@@ -236,11 +249,33 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				debug: opts.debug ? decodeAsXML(tree) : null,
 			}
 		}
+
+		parseBatch = async (addresses, opts) => {
+			const results: ParseBatchRow[] = []
+
+			for (const address of addresses) {
+				const input = address.trim()
+
+				if (!input) {
+					results.push({ input, error: "address is required" })
+
+					continue
+				}
+
+				try {
+					results.push(await parse!(input, opts))
+				} catch (error) {
+					results.push({ input, error: error instanceof Error ? error.message : String(error) })
+				}
+			}
+
+			return { results }
+		}
 	} catch {
 		console.error("createServeEngine: neural weights not found — /v1/parse disabled (501)")
 
 		return {
-			engine: { health },
+			engine: { ...(reverse ? { reverse } : {}), health },
 			sessionOptions: options,
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
@@ -259,7 +294,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		console.error(`createServeEngine: ${error.message}`)
 
 		return {
-			engine: { parse, health },
+			engine: { parse, parseBatch, ...(reverse ? { reverse } : {}), health },
 			sessionOptions: options,
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
@@ -335,11 +370,22 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		await slot.replace(() => createGeocodeSession(options, { parent: processScope }))
 		previous.clearResolverCache()
 
+		if (reverseGeocoder) {
+			const nextReverse = await openServeReverseGeocoder(processScope, options.dataRoot)
+
+			if (nextReverse) {
+				const previousReverse = reverseGeocoder
+
+				reverseGeocoder = nextReverse
+				previousReverse[Symbol.dispose]()
+			}
+		}
+
 		return { reloaded: true, versions: await readReleaseManifest(DATA_ROOT) }
 	}
 
 	return {
-		engine: { parse, geocode, batch, resolveTree, reload, health },
+		engine: { parse, parseBatch, geocode, batch, ...(reverse ? { reverse } : {}), resolveTree, reload, health },
 		sessionOptions: options,
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {

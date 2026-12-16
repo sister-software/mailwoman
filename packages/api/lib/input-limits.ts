@@ -18,3 +18,19 @@ export const MAX_ADDRESS_LENGTH = 1024
  * The bound keeps the resolver's per-candidate distance work small for a request that sends more.
  */
 export const MAX_BIAS_POINTS = 8
+
+/**
+ * Most placetype layers one reverse-geocode request may list.
+ *
+ * Who's On First defines fourteen administrative and address placetypes.
+ * Sixteen covers every valid layer filter while rejecting unbounded filter lists.
+ */
+export const MAX_REVERSE_LAYERS = 16
+
+/**
+ * Largest `limit` accepted by `GET /v1/reverse` and `POST /v1/reverse`.
+ *
+ * An administrative containment chain has at most a dozen tiers.
+ * Sixty-four leaves headroom without accepting arbitrary upper bounds.
+ */
+export const MAX_REVERSE_LIMIT = 64

@@ -17,8 +17,10 @@ import type { AddressPositionPreference } from "@mailwoman/core/resolver"
 import type { EngineGeocodeResponse, GeocodeBiasPoint, GeocodeParent } from "#operations/geocode/address"
 import type { EngineBatchResponse } from "#operations/geocode/batch"
 import type { ParseResponse } from "#operations/parse/address"
+import type { ParseBatchResponse } from "#operations/parse/batch"
 import type { ReloadResponse } from "#operations/reload-data"
 import type { ResolveResponse } from "#operations/resolve-tree"
+import type { ReverseResponse } from "#operations/reverse/point"
 
 /**
  * The `/health` data block the engine contributes (model card, data-root inventory).
@@ -109,6 +111,20 @@ export interface BatchInit extends Pick<ParseInit, "inputMode"> {
 }
 
 /**
+ * Per-call options for {@link MailwomanAPIEngine.reverse}.
+ */
+export interface ReverseInit {
+	/**
+	 * Restrict the returned hierarchy to these Who's On First placetypes.
+	 */
+	layers?: readonly string[]
+	/**
+	 * Maximum number of hierarchy entries to return, deepest-first.
+	 */
+	limit?: number
+}
+
+/**
  * Geocode one address.
  */
 export type GeocodeCallback = (address: string, opts: GeocodeInit) => Promise<EngineGeocodeResponse>
@@ -121,8 +137,10 @@ export type GeocodeCallback = (address: string, opts: GeocodeInit) => Promise<En
  */
 export interface MailwomanAPIEngine {
 	parse?(address: string, opts: ParseInit): Promise<ParseResponse>
+	parseBatch?(addresses: string[], opts: ParseInit): Promise<ParseBatchResponse>
 	geocode?: GeocodeCallback
 	batch?(addresses: string[], opts: BatchInit): Promise<EngineBatchResponse>
+	reverse?(lat: number, lon: number, opts: ReverseInit): Promise<ReverseResponse>
 	resolveTree?(tree: AddressTree, opts: Record<string, unknown>): Promise<ResolveResponse>
 	reload?(): Promise<ReloadResponse>
 	health?(): Promise<HealthData>
