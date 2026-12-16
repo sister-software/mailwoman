@@ -276,6 +276,24 @@ describe("resolveGeocodeCommandOptions", () => {
 		expect(resolved).toMatchObject({ format: "json", text: true, json: false, debug: false, debugSize: "120x36" })
 	})
 
+	test("accepts --format geojson and --format geojsonseq", async () => {
+		await using directory = await temporaryDirectory("mw-geocode-format-")
+
+		const geojson = await resolveGeocodeCommandOptions(
+			parseCommand(spec, ["--format", "geojson", "350 5th Ave"]),
+			directory.path
+		)
+
+		const geojsonseq = await resolveGeocodeCommandOptions(
+			parseCommand(spec, ["--format", "geojsonseq", "--stdin"]),
+			directory.path
+		)
+
+		expect(geojson.format).toBe("geojson")
+		expect(geojsonseq.format).toBe("geojsonseq")
+		expect(geojsonseq.stdin).toBe(true)
+	})
+
 	describe("MAILWOMAN_SOURCE_ORDER precedence and share-alike refusal", () => {
 		afterEach(() => {
 			vi.unstubAllEnvs()

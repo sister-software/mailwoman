@@ -200,7 +200,11 @@ Options:
                                               references, and legal withholds coordinates for bare
                                               spatial grid references.
   \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
-  \-\-format <string>                           Output format. (default: json)
+  \-\-format <string>                           Output format: json, text, jsonld, geojson (RFC 7946
+                                              Feature), or geojsonseq (RFC 8142 GeoJSON Text
+                                              Sequences, Tippecanoe\-compatible). Unresolved inputs
+                                              without coordinates are omitted in geojson and
+                                              geojsonseq. (default: json)
   \-\-json                                      Shorthand for \-\-format json. (default: false)
   \-\-text                                      Shorthand for \-\-format text. (default: false)
   \-\-jsonld                                    Shorthand for \-\-format jsonld. (default: false)
@@ -208,8 +212,9 @@ Options:
                                               (default: false)
   \-\-debug\-size <COLSxROWS>                    Frame size for non\-TTY debug rendering. (default:
                                               120x36)
-  \-\-stdin                                     Read one address per line and emit one JSON object per
-                                              line using one warm session. (default: false)
+  \-\-stdin                                     Read one address per line and stream one record per
+                                              line (json, jsonld, geojson, or RFC 8142 geojsonseq)
+                                              using one warm session. (default: false)
   \-\-workers <count>                           With \-\-stdin, the number of worker threads that
                                               geocode the lines, each with its own sessions. Results
                                               print in input order. (default: 1)

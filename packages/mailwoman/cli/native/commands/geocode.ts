@@ -13,7 +13,13 @@ import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 
 import { resolveEngineStamp } from "#cli/kit/engine-stamp"
-import { type GeocodeCommandOptions, resolveGeocodeCommandOptions } from "#cli/native/commands/geocode/options"
+import { formatGeocodeGeoJSON, formatGeocodeGeoJSONSeq, writeGeocodeStream } from "#cli/native/commands/geocode/geojson"
+import {
+	GEOCODE_OUTPUT_FORMATS,
+	type GeocodeCommandOptions,
+	type GeocodeOutputFormat,
+	resolveGeocodeCommandOptions,
+} from "#cli/native/commands/geocode/options"
 import {
 	CLIUsageError,
 	type CommandSpec,
@@ -240,8 +246,9 @@ export const spec = {
 		format: {
 			type: "string",
 			default: "json",
-			choices: ["json", "text", "jsonld"],
-			description: "Output format.",
+			choices: GEOCODE_OUTPUT_FORMATS,
+			description:
+				"Output format: json, text, jsonld, geojson (RFC 7946 Feature), or geojsonseq (RFC 8142 GeoJSON Text Sequences, Tippecanoe-compatible). Unresolved inputs without coordinates are omitted in geojson and geojsonseq.",
 		},
 		json: { type: "boolean", default: false, description: "Shorthand for --format json." },
 		text: { type: "boolean", default: false, description: "Shorthand for --format text." },
@@ -258,7 +265,8 @@ export const spec = {
 		stdin: {
 			type: "boolean",
 			default: false,
-			description: "Read one address per line and emit one JSON object per line using one warm session.",
+			description:
+				"Read one address per line and stream one record per line (json, jsonld, geojson, or RFC 8142 geojsonseq) using one warm session.",
 		},
 		workers: {
 			type: "number",
@@ -283,7 +291,7 @@ export const spec = {
 	},
 } as const satisfies CommandSpec
 
-type Format = "json" | "text" | "jsonld"
+type Format = GeocodeOutputFormat
 
 type GeocodeOptions = GeocodeCommandOptions
 
@@ -359,12 +367,22 @@ async function resultCoverage(result: GeocodeResult): Promise<EngineCoverage | n
 	return precisionCeiling(result, await installedBundlesOnce)
 }
 
-async function formatResult(result: GeocodeResult, format: Format, compact: boolean): Promise<string> {
+async function formatResult(result: GeocodeResult, format: Format, compact: boolean): Promise<string | null> {
+	if (format === "geojsonseq") {
+		return formatGeocodeGeoJSONSeq(result)
+	}
+
+	if (format === "geojson") {
+		return formatGeocodeGeoJSON(result, compact)
+	}
+
 	// The JSON-LD projection has no engine block, so it reads no coverage.
 	const coverage = format === "jsonld" ? null : await resultCoverage(result)
 
 	if (format === "text") {
-		return coverage ? `${formatText(result)}\n${coverageSentence(coverage)}` : formatText(result)
+		const rendered = coverage ? `${formatText(result)}\n${coverageSentence(coverage)}` : formatText(result)
+
+		return `${rendered}\n`
 	}
 
 	if (format === "jsonld") {
@@ -397,13 +415,13 @@ async function formatResult(result: GeocodeResult, format: Format, compact: bool
 			countryCode: result.countryCode ?? undefined,
 		})
 
-		return compact ? stringifyJSON(value) : prettyJSON(value, false, 2)
+		return `${compact ? stringifyJSON(value) : prettyJSON(value, false, 2)}\n`
 	}
 
 	const { stamp } = await resolveEngineStamp()
 	const engine = coverage ? { ...stamp, coverage } : stamp
 
-	return compact ? stringifyJSON({ ...result, engine }) : prettyJSON({ ...result, engine }, false, 2)
+	return `${compact ? stringifyJSON({ ...result, engine }) : prettyJSON({ ...result, engine }, false, 2)}\n`
 }
 
 async function createOptionalMaskProfile(outputPath: string | undefined): Promise<MaskProfile | undefined> {
@@ -459,7 +477,11 @@ async function runOne(input: string, options: GeocodeOptions): Promise<void> {
 		reportTiming("geocode", geocoded.timing)
 	}
 
-	process.stdout.write(`${await formatResult(geocoded.result, format, false)}\n`)
+	const formatted = await formatResult(geocoded.result, format, false)
+
+	if (formatted != null) {
+		process.stdout.write(formatted)
+	}
 
 	if (options.maskProfile && profile) {
 		await writeMaskProfileSnapshot(options.maskProfile, profile.snapshot())
@@ -470,7 +492,7 @@ async function runStdin(options: GeocodeOptions): Promise<void> {
 	const format = resolveFormat(options)
 
 	if (format === "text") {
-		throw new CLIUsageError("--stdin emits one record per line; use --json or --jsonld, not --text.")
+		throw new CLIUsageError("--stdin emits one record per line; use json, jsonld, geojson, or geojsonseq, not --text.")
 	}
 
 	if (options.workers > 1) {
@@ -494,17 +516,21 @@ async function runStdin(options: GeocodeOptions): Promise<void> {
 
 	let index = 0
 
-	for await (const input of stdinAddresses()) {
-		const geocoded = await session.geocode(input, options.request)
+	async function* geocodedResults(): AsyncGenerator<GeocodeResult> {
+		for await (const input of stdinAddresses()) {
+			const geocoded = await session.geocode(input, options.request)
 
-		index++
+			index++
 
-		if (options.timing) {
-			reportTiming(`geocode[${index}]`, geocoded.timing)
+			if (options.timing) {
+				reportTiming(`geocode[${index}]`, geocoded.timing)
+			}
+
+			yield geocoded.result
 		}
-
-		process.stdout.write(`${await formatResult(geocoded.result, format, true)}\n`)
 	}
+
+	await writeGeocodeStream(geocodedResults(), (result) => formatResult(result, format, true), process.stdout)
 
 	if (options.maskProfile && profile) {
 		await writeMaskProfileSnapshot(options.maskProfile, profile.snapshot())
@@ -556,33 +582,38 @@ async function runStdinWorkers(options: GeocodeOptions, format: Format): Promise
 		}
 	}
 
-	const waiting = new Map<number, GeocodeResult>()
-	let next = 0
 	let mergedSnapshot: MaskProfileSnapshot | null = null
 
-	for await (const { id, result } of geocodeInputs(
-		numbered(),
-		{ dataRoot: options.dataRoot.toString(), session, localeSource: options.localeSource },
-		{
-			concurrency: options.workers,
-			...(options.maskProfile
-				? {
-						profile: {
-							onSnapshot: (snapshot) => {
-								mergedSnapshot = snapshot
-							},
-						},
-					}
-				: {}),
-		}
-	)) {
-		waiting.set(Number(id), result)
+	async function* orderedResults(): AsyncGenerator<GeocodeResult> {
+		const waiting = new Map<number, GeocodeResult>()
+		let next = 0
 
-		for (let ready = waiting.get(next); ready; ready = waiting.get(next)) {
-			waiting.delete(next++)
-			process.stdout.write(`${await formatResult(ready, format, true)}\n`)
+		for await (const { id, result } of geocodeInputs(
+			numbered(),
+			{ dataRoot: options.dataRoot.toString(), session, localeSource: options.localeSource },
+			{
+				concurrency: options.workers,
+				...(options.maskProfile
+					? {
+							profile: {
+								onSnapshot: (snapshot) => {
+									mergedSnapshot = snapshot
+								},
+							},
+						}
+					: {}),
+			}
+		)) {
+			waiting.set(Number(id), result)
+
+			for (let ready = waiting.get(next); ready; ready = waiting.get(next)) {
+				waiting.delete(next++)
+				yield ready
+			}
 		}
 	}
+
+	await writeGeocodeStream(orderedResults(), (result) => formatResult(result, format, true), process.stdout)
 
 	if (options.maskProfile && mergedSnapshot) {
 		await writeMaskProfileSnapshot(options.maskProfile, mergedSnapshot)
