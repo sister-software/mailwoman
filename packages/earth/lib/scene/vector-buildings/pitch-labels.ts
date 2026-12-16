@@ -189,12 +189,14 @@ export function syncPitchLabels(map: MapLibreMap, layerID: string, state: Buildi
 			}
 
 			if (targetOpacity !== baseline.lastOpacity) {
-				map.setPaintProperty(spec.id, "text-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
-				map.setPaintProperty(spec.id, "text-opacity", targetOpacity)
+				if (targetOpacity === 0 || baseline.lastOpacity !== -1) {
+					map.setPaintProperty(spec.id, "text-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
+					map.setPaintProperty(spec.id, "text-opacity", active ? (baseline.textOpacity ?? 1) : 0)
 
-				if (spec.hasIcon) {
-					map.setPaintProperty(spec.id, "icon-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
-					map.setPaintProperty(spec.id, "icon-opacity", targetOpacity)
+					if (spec.hasIcon) {
+						map.setPaintProperty(spec.id, "icon-opacity-transition", { duration: LABEL_FADE_TRANSITION_MS })
+						map.setPaintProperty(spec.id, "icon-opacity", active ? (baseline.iconOpacity ?? 1) : 0)
+					}
 				}
 
 				baseline.lastOpacity = targetOpacity

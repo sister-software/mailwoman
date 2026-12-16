@@ -126,6 +126,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		const handedOff: Array<[id: string, range: [number, number]]> = []
 
 		const mountToggle = () => {
+			if (map.getLayer(BUILDING_TEXTURES_LAYER_ID) && handedOff.length) return
+
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return
@@ -149,13 +151,18 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			}
 		}
 
+		const onStyleLoad = () => {
+			handedOff.length = 0
+			mountToggle()
+		}
+
 		mountToggle()
-		map.on("style.load", mountToggle)
+		map.on("style.load", onStyleLoad)
 		map.on("styledata", mountToggle)
 		map.on("load", mountToggle)
 
 		return () => {
-			map.off("style.load", mountToggle)
+			map.off("style.load", onStyleLoad)
 			map.off("styledata", mountToggle)
 			map.off("load", mountToggle)
 
@@ -173,7 +180,8 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		if (!map || !tileset || !buildingsDwell.everArmed) return
 
 		const buildings = new CompactBuildingsLayer(
-			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href
+			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href,
+			{ gpuTimer: pageSearchParam("profile") !== null }
 		)
 
 		// Each vector building layer the compact layer takes over from, with the zoom range the style gave it.

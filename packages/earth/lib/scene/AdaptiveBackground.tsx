@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `<AdaptiveBackground>` updates the style's `background` layer color on `moveend` and `idle` to
+ *   `<AdaptiveBackground>` updates the style's `background` layer color when the map settles to
  *   match the viewport's dominant surface (land cream, coastal shelf blue, or deep ocean blue).
  */
 
 import { MailwomanBaseTileSetID } from "@mailwoman/cartographer/base/theme"
-import type { Map as MapLibreMap } from "maplibre-gl"
+import type { Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 import type React from "react"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
@@ -18,8 +18,8 @@ const BACKGROUND_LAYER_ID = "background"
 const EARTH_LAYER_ID = "earth"
 const OCEAN_FILL_LAYER_ID = `${MailwomanBaseTileSetID}/ocean-fill`
 const INLAND_WATER_LAYER_ID = "water"
-const SAMPLE_GRID_AXIS = 5
-const SAMPLE_MARGIN_RATIO = 0.1
+const SAMPLE_GRID_AXIS = 3
+const SAMPLE_MARGIN_RATIO = 0.15
 const TRANSITION_DURATION_MS = 300
 
 function sampleViewportBackground(map: MapLibreMap): string {
@@ -82,12 +82,20 @@ export const AdaptiveBackground: React.FC = () => {
 
 		let frame = 0
 		let lastColor: string | null = null
+		let lastSampleKey = ""
+		let baseSourceRevision = 0
 		let transitionApplied = false
 
 		const update = (): void => {
 			frame = 0
 
 			if (!map.getLayer(BACKGROUND_LAYER_ID)) return
+
+			const center = map.getCenter()
+			const sampleKey = `${baseSourceRevision}:${center.lng.toFixed(4)},${center.lat.toFixed(4)},${map.getZoom().toFixed(2)},${map.getPitch().toFixed(1)},${map.getBearing().toFixed(1)}`
+
+			if (sampleKey === lastSampleKey) return
+			lastSampleKey = sampleKey
 
 			const nextColor = sampleViewportBackground(map)
 
@@ -111,21 +119,28 @@ export const AdaptiveBackground: React.FC = () => {
 			frame = requestAnimationFrame(update)
 		}
 
+		const onSourceData = (event: MapSourceDataEvent): void => {
+			if (event.sourceId === MailwomanBaseTileSetID && (event.isSourceLoaded || event.tile != null)) {
+				baseSourceRevision++
+			}
+		}
+
 		const onStyleLoad = (): void => {
 			lastColor = null
+			lastSampleKey = ""
 			transitionApplied = false
 			schedule()
 		}
 
-		map.on("moveend", schedule)
 		map.on("idle", schedule)
+		map.on("sourcedata", onSourceData)
 		map.on("style.load", onStyleLoad)
 		schedule()
 
 		return () => {
 			cancelAnimationFrame(frame)
-			map.off("moveend", schedule)
 			map.off("idle", schedule)
+			map.off("sourcedata", onSourceData)
 			map.off("style.load", onStyleLoad)
 		}
 	}, [map])

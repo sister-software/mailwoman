@@ -185,6 +185,79 @@ export function clampTerrariumDEMToSeaLevel(dem: TerrariumDEMLike): boolean {
 }
 
 /**
+ * Clamps only the padded border ring of a Terrarium `DEMData` buffer to `0 m`.
+ *
+ * MapLibre backfills 1-px neighbor borders when an adjacent ocean tile loads.
+ * A border-only scan keeps neighbor sanitization `O(dim)` on already-sanitized tiles.
+ */
+export function clampTerrariumDEMBorderToSeaLevel(dem: TerrariumDEMLike): boolean {
+	const dim = dem.dim
+	const stride = dem.stride
+
+	if (typeof dim !== "number" || typeof stride !== "number" || stride <= dim || stride * stride > dem.data.length) {
+		return false
+	}
+
+	const pad = Math.floor((stride - dim) / 2)
+
+	if (pad <= 0) return false
+
+	const bytes = new Uint8Array(dem.data.buffer, dem.data.byteOffset, dem.data.byteLength)
+	let changed = false
+
+	const clampPixel = (sx: number, sy: number): void => {
+		const offset = (sy * stride + sx) * 4
+
+		if (bytes[offset]! < TERRARIUM_SEA_LEVEL_RED) {
+			bytes[offset] = TERRARIUM_SEA_LEVEL_RED
+			bytes[offset + 1] = 0
+			bytes[offset + 2] = 0
+			changed = true
+		}
+	}
+
+	for (let sy = 0; sy < pad; sy += 1) {
+		for (let sx = 0; sx < stride; sx += 1) {
+			clampPixel(sx, sy)
+		}
+	}
+
+	for (let sy = pad + dim; sy < stride; sy += 1) {
+		for (let sx = 0; sx < stride; sx += 1) {
+			clampPixel(sx, sy)
+		}
+	}
+
+	for (let sy = pad; sy < pad + dim; sy += 1) {
+		for (let sx = 0; sx < pad; sx += 1) {
+			clampPixel(sx, sy)
+		}
+
+		for (let sx = pad + dim; sx < stride; sx += 1) {
+			clampPixel(sx, sy)
+		}
+	}
+
+	return changed
+}
+
+let cachedGrid = new Float64Array(0)
+let cachedScratch = new Float64Array(0)
+const cachedRing = new Float64Array(DESPIKE_RING_LENGTH)
+
+function ensureDespikeBuffers(cellCount: number): { grid: Float64Array; scratch: Float64Array } {
+	if (cachedGrid.length < cellCount) {
+		cachedGrid = new Float64Array(cellCount)
+		cachedScratch = new Float64Array(cellCount)
+	}
+
+	return {
+		grid: cachedGrid.subarray(0, cellCount),
+		scratch: cachedScratch.subarray(0, cellCount),
+	}
+}
+
+/**
  * Replaces isolated resampling spikes and sinkholes in a Terrarium `DEMData` buffer
  * with the median elevation of their 7x7 perimeter ring.
  *
@@ -214,8 +287,8 @@ export function despikeTerrariumDEM(dem: TerrariumDEMLike, zoom: number, tileY: 
 		DESPIKE_RING_RADIUS * tileMetersPerPixel(zoom, tileY, dim) * DESPIKE_MAX_CONICAL_SLOPE
 	)
 
-	// Decode interior elevations once into a flat Float64Array for fast neighbor checks.
-	const grid = new Float64Array(dim * dim)
+	// Decode interior elevations once into reusable scratch buffers for neighbor checks.
+	const { grid, scratch } = ensureDespikeBuffers(dim * dim)
 
 	for (let y = 0; y < dim; y += 1) {
 		const srcRow = (y + pad) * stride + pad
@@ -226,9 +299,8 @@ export function despikeTerrariumDEM(dem: TerrariumDEMLike, zoom: number, tileY: 
 		}
 	}
 
-	const ring = new Float64Array(DESPIKE_RING_LENGTH)
+	const ring = cachedRing
 	let anyChanged = false
-	const scratch = new Float64Array(dim * dim)
 
 	// Two passes heal primary spikes first, then secondary ringing neighbors whose
 	// rings previously included those primary spikes.

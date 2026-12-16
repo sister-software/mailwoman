@@ -9,6 +9,7 @@ import {
 	type MapLibreTileLike,
 	sanitizeLoadedDEMTiles,
 	sanitizeTerrainTileAndNeighbors,
+	updateActiveTerrainExaggeration,
 } from "#scene/terrain/sync"
 
 type TestTileID = NonNullable<MapLibreTileLike["tileID"]>
@@ -263,6 +264,33 @@ describe("sanitizeLoadedDEMTiles", () => {
 		expect(hillshadeDem.max).toBeCloseTo(760, 0)
 		expect(terrainTileManager.released).toEqual([hillshadeTile.tileID])
 		expect(resetElevationCache).toHaveBeenCalledTimes(1)
+		expect(map.triggerRepaint).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe("updateActiveTerrainExaggeration", () => {
+	test("synchronizes GPU uniform, CPU coverage exaggeration, and elevation cache immediately", () => {
+		const resetElevationCache = vi.fn()
+		const markTerrainDepthDirty = vi.fn()
+
+		const terrain = {
+			exaggeration: 0.01,
+			options: { exaggeration: 0.01 },
+			coverage: { exaggeration: 0.01 },
+			resetElevationCache,
+		}
+
+		const map = makeFakeMap({
+			terrain,
+			painter: { markTerrainDepthDirty },
+		})
+
+		expect(updateActiveTerrainExaggeration(map, 1.15)).toBe(true)
+		expect(terrain.exaggeration).toBe(1.15)
+		expect(terrain.options.exaggeration).toBe(1.15)
+		expect(terrain.coverage.exaggeration).toBe(1.15)
+		expect(resetElevationCache).toHaveBeenCalledTimes(1)
+		expect(markTerrainDepthDirty).toHaveBeenCalledTimes(1)
 		expect(map.triggerRepaint).toHaveBeenCalledTimes(1)
 	})
 })

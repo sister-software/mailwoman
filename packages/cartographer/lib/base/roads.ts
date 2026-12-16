@@ -85,8 +85,28 @@ const sidewalkApronWidth: ExpressionSpecification = metersToPixelsCurve(2.2, {
 	rampFromPixels: 1,
 })
 
+const isUrbanRailDetail: ExpressionSpecification = [
+	"in",
+	["coalesce", ["get", "kind_detail"], ""],
+	["literal", ["subway", "light_rail", "tram", "monorail", "narrow_gauge", "funicular"]],
+]
+
 const railWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 2, 14, 2.8, 18, 3.2]
-const railOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 0, 11.4, 1]
+
+const railOpacity: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	11,
+	0,
+	11.6,
+	["case", isUrbanRailDetail, 0, 1],
+	12,
+	["case", isUrbanRailDetail, 0, 1],
+	12.6,
+	1,
+]
+
 const railHatchWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 1.1, 14, 1.6, 18, 1.9]
 const BRIDGE_PARAPET_COLOR = "#d4d0c7"
 const BRIDGE_PEDESTRIAN_DECK_COLOR = "#f2efe8"
@@ -591,7 +611,7 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 		tunnelRailFilter,
 		{
 			"line-color": GuideMapPalette.subway,
-			"line-opacity": 0.6,
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.6],
 			"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
 			"line-dasharray": [4, 3],
 		},

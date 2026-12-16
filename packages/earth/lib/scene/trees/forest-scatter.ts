@@ -50,7 +50,7 @@ const FOREST_BUILDING_CLEARANCE_METERS = 2.2
 /**
  * Maximum search radius in meters around a scattered tree when clamping its crown against building walls.
  */
-const FOREST_BUILDING_CANOPY_SEARCH_METERS = 15
+export const FOREST_BUILDING_CANOPY_SEARCH_METERS = 15
 
 /**
  * Extra gap in meters kept between the outer canopy edge of a scattered tree and a building wall.
@@ -65,17 +65,17 @@ const MIN_CLIPPED_FOREST_CROWN_METERS = 4.5
 /**
  * Clearance in meters kept between procedural forest trunks and road/path/rail edges.
  */
-const FOREST_ROAD_CLEARANCE_METERS = 1.6
+export const FOREST_ROAD_CLEARANCE_METERS = 1.6
 
 /**
  * Clearance in meters kept between procedural forest trunks and shorelines.
  */
-const FOREST_WATER_CLEARANCE_METERS = 1.5
+export const FOREST_WATER_CLEARANCE_METERS = 1.5
 
 /**
  * Clearance in meters kept between procedural forest trunks and paved plazas or sports pitches.
  */
-const FOREST_PAVED_CLEARANCE_METERS = 0.5
+export const FOREST_PAVED_CLEARANCE_METERS = 0.5
 
 /**
  * One procedurally scattered forest tree in WGS84 coordinates with organic height and crown size.
@@ -126,19 +126,77 @@ function coprimeGoldenStride(total: number): number {
 	return stride
 }
 
+interface ExistingTreeGrid {
+	readonly originLon: number
+	readonly originLat: number
+	readonly invCellLon: number
+	readonly invCellLat: number
+	readonly cells: Map<number, Array<readonly [number, number]>>
+}
+
+const EXISTING_TREE_KEY_STRIDE = 1 << 16
+
+function existingTreeCellKey(cx: number, cy: number): number {
+	return (cx + 32_768) * EXISTING_TREE_KEY_STRIDE + (cy + 32_768)
+}
+
+function buildExistingTreeGrid(
+	existingTrees: ReadonlyArray<readonly [number, number]>,
+	originLon: number,
+	originLat: number,
+	metersPerDegLon: number,
+	metersPerDegLat: number,
+	clearanceMeters: number
+): ExistingTreeGrid | null {
+	if (!existingTrees.length) return null
+
+	const invCellLon = metersPerDegLon / clearanceMeters
+	const invCellLat = metersPerDegLat / clearanceMeters
+	const cells = new Map<number, Array<readonly [number, number]>>()
+
+	for (const coord of existingTrees) {
+		const cx = Math.floor((coord[0] - originLon) * invCellLon)
+		const cy = Math.floor((coord[1] - originLat) * invCellLat)
+		const key = existingTreeCellKey(cx, cy)
+		let bucket = cells.get(key)
+
+		if (!bucket) {
+			bucket = []
+			cells.set(key, bucket)
+		}
+
+		bucket.push(coord)
+	}
+
+	return { originLon, originLat, invCellLon, invCellLat, cells }
+}
+
 function isNearExistingTree(
 	lon: number,
 	lat: number,
-	existingTrees: ReadonlyArray<readonly [number, number]>,
+	existingGrid: ExistingTreeGrid | null,
 	metersPerDegLon: number,
 	metersPerDegLat: number,
 	clearanceSqM: number
 ): boolean {
-	for (const [ox, oy] of existingTrees) {
-		const dxM = (lon - ox) * metersPerDegLon
-		const dyM = (lat - oy) * metersPerDegLat
+	if (!existingGrid) return false
 
-		if (dxM * dxM + dyM * dyM < clearanceSqM) return true
+	const cx = Math.floor((lon - existingGrid.originLon) * existingGrid.invCellLon)
+	const cy = Math.floor((lat - existingGrid.originLat) * existingGrid.invCellLat)
+
+	for (let dy = -1; dy <= 1; dy++) {
+		for (let dx = -1; dx <= 1; dx++) {
+			const bucket = existingGrid.cells.get(existingTreeCellKey(cx + dx, cy + dy))
+
+			if (!bucket) continue
+
+			for (const [ox, oy] of bucket) {
+				const dxM = (lon - ox) * metersPerDegLon
+				const dyM = (lat - oy) * metersPerDegLat
+
+				if (dxM * dxM + dyM * dyM < clearanceSqM) return true
+			}
+		}
 	}
 
 	return false
@@ -160,6 +218,14 @@ export function scatterForestTreesForTile(params: {
 	readonly chmCoveragePolygons?: readonly IndexedPolygon[]
 	readonly roadMask: RoadCarriagewayMask
 	readonly existingTrees: ReadonlyArray<readonly [number, number]>
+	readonly prebuiltGrids?: {
+		readonly forestGrid: TilePolygonGrid
+		readonly waterGrid: TilePolygonGrid
+		readonly buildingGrid: TilePolygonGrid
+		readonly pavedGrid: TilePolygonGrid
+		readonly chmCoverageGrid: TilePolygonGrid
+		readonly tileRoadMask: RoadCarriagewayMask
+	}
 }): ScatteredForestTree[] {
 	const {
 		tx,
@@ -172,21 +238,30 @@ export function scatterForestTreesForTile(params: {
 		chmCoveragePolygons = [],
 		roadMask,
 		existingTrees,
+		prebuiltGrids,
 	} = params
 
-	if (!forestPolygons.length) return []
+	if (!prebuiltGrids && !forestPolygons.length) return []
 
 	const bounds = tileBoundsWGS84(zoom, tx, ty)
 	const [west, south, east, north] = bounds
-	const forestGrid = buildTilePolygonGrid(forestPolygons, bounds)
+	const forestGrid = prebuiltGrids?.forestGrid ?? buildTilePolygonGrid(forestPolygons, bounds)
 
 	if (!forestGrid.count) return []
 
-	const waterGrid = buildTilePolygonGrid(waterPolygons, bounds, FOREST_WATER_CLEARANCE_METERS)
-	const buildingGrid = buildTilePolygonGrid(buildingPolygons, bounds, FOREST_BUILDING_CANOPY_SEARCH_METERS)
-	const pavedGrid = buildTilePolygonGrid(pavedPolygons, bounds, FOREST_PAVED_CLEARANCE_METERS)
-	const chmCoverageGrid = buildTilePolygonGrid(chmCoveragePolygons, bounds)
-	const tileRoadMask = filterRoadMaskForBounds(roadMask, bounds, FOREST_ROAD_CLEARANCE_METERS)
+	const waterGrid =
+		prebuiltGrids?.waterGrid ?? buildTilePolygonGrid(waterPolygons, bounds, FOREST_WATER_CLEARANCE_METERS)
+
+	const buildingGrid =
+		prebuiltGrids?.buildingGrid ?? buildTilePolygonGrid(buildingPolygons, bounds, FOREST_BUILDING_CANOPY_SEARCH_METERS)
+
+	const pavedGrid =
+		prebuiltGrids?.pavedGrid ?? buildTilePolygonGrid(pavedPolygons, bounds, FOREST_PAVED_CLEARANCE_METERS)
+
+	const chmCoverageGrid = prebuiltGrids?.chmCoverageGrid ?? buildTilePolygonGrid(chmCoveragePolygons, bounds)
+
+	const tileRoadMask =
+		prebuiltGrids?.tileRoadMask ?? filterRoadMaskForBounds(roadMask, bounds, FOREST_ROAD_CLEARANCE_METERS)
 
 	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt((south + north) * 0.5)
 
@@ -203,6 +278,15 @@ export function scatterForestTreesForTile(params: {
 	const stepLon = (east - west) / cols
 	const stepLat = (north - south) / rows
 	const clearanceSqM = OSM_TREE_CLEARANCE_METERS * OSM_TREE_CLEARANCE_METERS
+
+	const existingGrid = buildExistingTreeGrid(
+		existingTrees,
+		west,
+		south,
+		metersPerDegLon,
+		metersPerDegLat,
+		OSM_TREE_CLEARANCE_METERS
+	)
 
 	return sampleScatteredCells({
 		tx,
@@ -222,7 +306,7 @@ export function scatterForestTreesForTile(params: {
 		pavedGrid,
 		chmCoverageGrid,
 		tileRoadMask,
-		existingTrees,
+		existingGrid,
 	})
 }
 
@@ -244,7 +328,7 @@ function sampleScatteredCells(input: {
 	readonly pavedGrid: TilePolygonGrid
 	readonly chmCoverageGrid: TilePolygonGrid
 	readonly tileRoadMask: RoadCarriagewayMask
-	readonly existingTrees: ReadonlyArray<readonly [number, number]>
+	readonly existingGrid: ExistingTreeGrid | null
 }): ScatteredForestTree[] {
 	const totalCells = input.cols * input.rows
 	const stride = coprimeGoldenStride(totalCells)
@@ -299,14 +383,7 @@ function sampleScatteredCells(input: {
 		if (isPointOnRoadCarriageway(input.tileRoadMask, lon, lat, FOREST_ROAD_CLEARANCE_METERS)) continue
 
 		if (
-			isNearExistingTree(
-				lon,
-				lat,
-				input.existingTrees,
-				input.metersPerDegLon,
-				input.metersPerDegLat,
-				input.clearanceSqM
-			)
+			isNearExistingTree(lon, lat, input.existingGrid, input.metersPerDegLon, input.metersPerDegLat, input.clearanceSqM)
 		) {
 			continue
 		}

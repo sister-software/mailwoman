@@ -388,8 +388,6 @@ export function GeocoderControls({
 		onGripPointerUp()
 	}, [onGripPointerUp])
 
-	const { bearing, resetNorth } = useMapBearing(map)
-
 	const toggleSheet = (name: Exclude<SheetName, null>) => {
 		setScreenshotActive(false)
 		setCleanChrome(false)
@@ -902,7 +900,7 @@ export function GeocoderControls({
 				{panels.locationControl ? <MapControlGroup>{panels.locationControl}</MapControlGroup> : null}
 
 				<MapControlGroup className="mw-map-control-group--compass">
-					<MapCompass bearing={bearing} onResetNorth={resetNorth} />
+					<LiveMapCompass map={map} />
 				</MapControlGroup>
 			</MapControlStack>
 
@@ -1024,4 +1022,15 @@ export function GeocoderControls({
 			{panels.footer}
 		</>
 	)
+}
+
+/**
+ * Isolates map rotation subscriptions from {@linkcode GeocoderControls}.
+ *
+ * Map rotation updates then re-render only the compass button.
+ */
+function LiveMapCompass({ map }: { map: MapInstance | null }): ReactNode {
+	const { bearing, resetNorth } = useMapBearing(map)
+
+	return <MapCompass bearing={bearing} onResetNorth={resetNorth} />
 }

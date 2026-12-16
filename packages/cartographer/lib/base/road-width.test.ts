@@ -144,6 +144,7 @@ describe("road body width", () => {
 				"roads_bridges_rail",
 				"roads_bridges_rail_hatch",
 				"roads_trails",
+				"roads_trails_dashed",
 				"roads_trails_casing",
 				"roads_piste",
 				"roads_aerialway",

@@ -375,17 +375,32 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 	useEffect(() => {
 		if (!map) return
 
-		// `styledata` can fire before the layers are populated, so the empty answer
-		// is refused and `idle` is subscribed too.
-		map.on("styledata", refresh)
-		map.on("idle", refresh)
-		// An already-idle map sends no event, so `triggerRepaint()` produces the `idle`
-		// that reads the first groups rather than writing during the effect.
-		map.triggerRepaint()
+		let frame = 0
+
+		const scheduleRefresh = () => {
+			if (frame) return
+
+			frame = requestAnimationFrame(() => {
+				frame = 0
+				refresh()
+			})
+		}
+
+		// Subscribe to style mutations instead of every `idle` so panning never re-serializes the style.
+		// One initial `idle` seeds the panel if `style.load` already fired before mount.
+		map.on("style.load", scheduleRefresh)
+		map.on("styledata", scheduleRefresh)
+		map.once("idle", scheduleRefresh)
+		scheduleRefresh()
 
 		return () => {
-			map.off("styledata", refresh)
-			map.off("idle", refresh)
+			if (frame) {
+				cancelAnimationFrame(frame)
+			}
+
+			map.off("style.load", scheduleRefresh)
+			map.off("styledata", scheduleRefresh)
+			map.off("idle", scheduleRefresh)
 		}
 	}, [map, refresh])
 

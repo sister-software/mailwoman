@@ -13,7 +13,7 @@ import type React from "react"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
-import { terrainExaggerationForCamera } from "./terrain/exaggeration.ts"
+import { seaLevelZoomForCamera, terrainExaggerationForCamera } from "./terrain/exaggeration.ts"
 import {
 	handleHillshadeTileLoaded,
 	type MapLibreTileLike,
@@ -40,6 +40,19 @@ function isReliefVisible(map: MapLibreMap): boolean {
 	}
 }
 
+function cameraTerrainExaggeration(map: MapLibreMap): number {
+	const zoom = map.getZoom()
+	const pitch = map.getPitch()
+	const reliefVisible = isReliefVisible(map)
+	const centerElevation = typeof map.getCenterElevation === "function" ? map.getCenterElevation() : 0
+	const canvas = map.getCanvas()
+	const viewportHeight = canvas.clientHeight || canvas.height
+	const fov = typeof map.getVerticalFieldOfView === "function" ? map.getVerticalFieldOfView() : 36.87
+	const seaLevelZoom = seaLevelZoomForCamera(zoom, map.getCenter().lat, pitch, centerElevation, viewportHeight, fov)
+
+	return terrainExaggerationForCamera(zoom, pitch, reliefVisible, seaLevelZoom)
+}
+
 /**
  * Synchronizes MapLibre's 3D terrain mesh with camera zoom, pitch, and the relief toggle.
  */
@@ -52,7 +65,6 @@ export const Terrain3D: React.FC = () => {
 
 		let appliedExaggeration = 0
 		let terrainMounted = false
-		let elevationCacheDirty = false
 		let frame = 0
 		let teardownTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -63,26 +75,26 @@ export const Terrain3D: React.FC = () => {
 			}
 		}
 
+		const teardownTerrainNow = (): void => {
+			if (!terrainMounted || !map.getStyle()?.layers?.length) return
+
+			if (cameraTerrainExaggeration(map) > 0) return
+
+			try {
+				map.setTerrain(null)
+				terrainMounted = false
+				appliedExaggeration = 0
+			} catch {
+				// Retry on the next idle event when style initialization is still in flight.
+			}
+		}
+
 		const scheduleTeardown = (): void => {
 			if (!terrainMounted || teardownTimer !== null) return
 
 			teardownTimer = setTimeout(() => {
 				teardownTimer = null
-
-				if (!terrainMounted || !map.isStyleLoaded()) return
-
-				const currentExaggeration = terrainExaggerationForCamera(map.getZoom(), map.getPitch(), isReliefVisible(map))
-
-				if (currentExaggeration > 0) return
-
-				try {
-					map.setTerrain(null)
-					terrainMounted = false
-					appliedExaggeration = 0
-					elevationCacheDirty = false
-				} catch {
-					// Ignore teardown races when the style is unloading.
-				}
+				teardownTerrainNow()
 			}, TERRAIN_TEARDOWN_DEBOUNCE_MS)
 		}
 
@@ -91,17 +103,22 @@ export const Terrain3D: React.FC = () => {
 
 			if (!map.getStyle()?.layers?.length || !map.getSource(TerrainTileSetID)) return
 
-			const nextExaggeration = terrainExaggerationForCamera(map.getZoom(), map.getPitch(), isReliefVisible(map))
+			const nextExaggeration = cameraTerrainExaggeration(map)
 			const changed = Math.abs(nextExaggeration - appliedExaggeration) >= EXAGGERATION_EPSILON
 
-			if (!changed && !(settled && elevationCacheDirty)) return
+			if (!changed) {
+				if (settled && terrainMounted && nextExaggeration <= 0) {
+					scheduleTeardown()
+				}
+
+				return
+			}
 
 			try {
 				if (nextExaggeration <= 0) {
 					if (terrainMounted) {
-						updateActiveTerrainExaggeration(map, 0, settled)
+						updateActiveTerrainExaggeration(map, 0)
 						appliedExaggeration = 0
-						elevationCacheDirty = !settled
 
 						if (settled) {
 							scheduleTeardown()
@@ -110,16 +127,13 @@ export const Terrain3D: React.FC = () => {
 				} else {
 					clearTeardownTimer()
 
-					if (terrainMounted && updateActiveTerrainExaggeration(map, nextExaggeration, settled)) {
-						appliedExaggeration = nextExaggeration
-						elevationCacheDirty = !settled
-					} else {
+					if (!terrainMounted || !updateActiveTerrainExaggeration(map, nextExaggeration)) {
 						sanitizeLoadedDEMTiles(map)
 						map.setTerrain({ source: TerrainTileSetID, exaggeration: nextExaggeration })
 						terrainMounted = true
-						appliedExaggeration = nextExaggeration
-						elevationCacheDirty = false
 					}
+
+					appliedExaggeration = nextExaggeration
 				}
 			} catch {
 				// Retry on the next styledata/move event if style initialization is still in flight.
@@ -146,6 +160,12 @@ export const Terrain3D: React.FC = () => {
 			apply(true)
 		}
 
+		const onIdle = (): void => {
+			if (terrainMounted && appliedExaggeration <= 0) {
+				teardownTerrainNow()
+			}
+		}
+
 		const schedule = (): void => {
 			if (frame) return
 			frame = requestAnimationFrame(() => apply(!map.isMoving()))
@@ -155,7 +175,6 @@ export const Terrain3D: React.FC = () => {
 			clearTeardownTimer()
 			appliedExaggeration = 0
 			terrainMounted = false
-			elevationCacheDirty = false
 			sanitizeLoadedDEMTiles(map)
 			schedule()
 		}
@@ -176,6 +195,7 @@ export const Terrain3D: React.FC = () => {
 		map.on("pitch", applyMoving)
 		map.on("zoom", applyMoving)
 		map.on("moveend", applySettled)
+		map.on("idle", onIdle)
 		map.on("styledata", schedule)
 		map.on("style.load", onStyleLoad)
 		map.on("sourcedata", onSourceData)
@@ -189,11 +209,12 @@ export const Terrain3D: React.FC = () => {
 			map.off("pitch", applyMoving)
 			map.off("zoom", applyMoving)
 			map.off("moveend", applySettled)
+			map.off("idle", onIdle)
 			map.off("styledata", schedule)
 			map.off("style.load", onStyleLoad)
 			map.off("sourcedata", onSourceData)
 
-			if (terrainMounted && map.isStyleLoaded()) {
+			if (terrainMounted && map.getStyle()?.layers?.length) {
 				try {
 					map.setTerrain(null)
 				} catch {

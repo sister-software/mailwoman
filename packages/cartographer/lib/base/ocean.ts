@@ -110,10 +110,21 @@ export const LandUnderlayLayers: LayerSpecification[] = [
 const ISOBATH_LABEL_MIN_ZOOM = 6
 
 /**
+ * Maximum zoom at which bathymetry isobaths and depth labels remain active.
+ */
+const ISOBATH_MAX_ZOOM = 14
+
+/**
+ * Default deep-ocean fill hex shown at globe scale before bathymetry raster tiles arrive.
+ */
+const GLOBE_OCEAN_BASE_COLOR = "#218fd9"
+
+/**
  * The ocean, drawn over the land layers.
  *
  * - `ocean-fill` is opaque, so a land-use polygon or boundary that runs out to sea is hidden under it.
  *   Marine reserves and city limits drawn in OSM over the water are two such cases.
+ *   At globe scale it starts in deep ocean blue so open water matches bathymetry before raster tiles load.
  * - `ocean-depth` darkens the fill with pre-colored RGBA tiles from NOAA ETOPO 2022 15s bathymetry.
  *   The shading stays a smooth gradient without relief shading, so the sea floor reads as water depth.
  * - `ocean-isobaths` draws smoothed vector contour lines over the depth raster from z4 upward.
@@ -125,7 +136,9 @@ export const OceanLayers: LayerSpecification[] = [
 		source: MailwomanBaseTileSetID,
 		"source-layer": "water",
 		filter: ["==", ["get", "kind"], "ocean"],
-		paint: { "fill-color": OceanPalette.shelf },
+		paint: {
+			"fill-color": ["interpolate", ["linear"], ["zoom"], 4.5, GLOBE_OCEAN_BASE_COLOR, 6, OceanPalette.shelf],
+		},
 	},
 	{
 		id: OceanLayerID("ocean-depth"),
@@ -133,7 +146,7 @@ export const OceanLayers: LayerSpecification[] = [
 		source: BathymetryTileSetID,
 		paint: {
 			"raster-resampling": "linear",
-			"raster-fade-duration": 0,
+			"raster-fade-duration": 200,
 		},
 	},
 	{
@@ -142,6 +155,7 @@ export const OceanLayers: LayerSpecification[] = [
 		source: BathymetryContoursTileSetID,
 		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
 		minzoom: BATHYMETRY_CONTOURS_MIN_ZOOM,
+		maxzoom: ISOBATH_MAX_ZOOM,
 		layout: {
 			"line-join": "round",
 			"line-cap": "round",
@@ -171,7 +185,7 @@ export const OceanLayers: LayerSpecification[] = [
 				14,
 				["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
 			],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 5.5, 0.85, 8, 1],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 5.5, 0.85, 8, 1, 12.5, 1, ISOBATH_MAX_ZOOM, 0],
 		},
 	},
 ]
@@ -188,6 +202,7 @@ export const OceanIsobathLabelLayers: LayerSpecification[] = [
 		source: BathymetryContoursTileSetID,
 		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
 		minzoom: ISOBATH_LABEL_MIN_ZOOM,
+		maxzoom: ISOBATH_MAX_ZOOM,
 		filter: ["==", ["get", "tier"], "major"],
 		layout: {
 			"symbol-placement": "line",
@@ -200,7 +215,7 @@ export const OceanIsobathLabelLayers: LayerSpecification[] = [
 		},
 		paint: {
 			"text-color": "#e6f6fe",
-			"text-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 7, 0.72],
+			"text-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 7, 0.72, 12.5, 0.72, ISOBATH_MAX_ZOOM, 0],
 			"text-halo-color": "rgba(18, 96, 166, 0.65)",
 			"text-halo-width": 1.2,
 		},

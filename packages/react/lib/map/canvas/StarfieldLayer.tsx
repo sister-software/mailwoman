@@ -52,6 +52,8 @@ export function StarfieldLayer({
 
 		let frame = 0
 		let cleared = false
+		let cssWidth = canvas.clientWidth
+		let cssHeight = canvas.clientHeight
 
 		const paint = () => {
 			frame = 0
@@ -65,11 +67,9 @@ export function StarfieldLayer({
 
 			if (skyHidden) {
 				if (!cleared) {
-					const width = canvas.clientWidth
-					const height = canvas.clientHeight
 					const ratio = window.devicePixelRatio || 1
 					context.setTransform(ratio, 0, 0, ratio, 0, 0)
-					context.clearRect(0, 0, width, height)
+					context.clearRect(0, 0, cssWidth, cssHeight)
 					cleared = true
 				}
 
@@ -78,11 +78,9 @@ export function StarfieldLayer({
 
 			cleared = false
 
-			const width = canvas.clientWidth
-			const height = canvas.clientHeight
 			const ratio = window.devicePixelRatio || 1
-			const pixelWidth = Math.round(width * ratio)
-			const pixelHeight = Math.round(height * ratio)
+			const pixelWidth = Math.round(cssWidth * ratio)
+			const pixelHeight = Math.round(cssHeight * ratio)
 
 			if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
 				canvas.width = pixelWidth
@@ -103,8 +101,8 @@ export function StarfieldLayer({
 					pitch: map.getPitch(),
 					fov: map.getVerticalFieldOfView(),
 				},
-				width,
-				height,
+				cssWidth,
+				cssHeight,
 				background
 			)
 		}
@@ -115,9 +113,33 @@ export function StarfieldLayer({
 			}
 		}
 
+		const onResize = () => {
+			cssWidth = canvas.clientWidth
+			cssHeight = canvas.clientHeight
+			schedule()
+		}
+
+		const resizeObserver =
+			typeof ResizeObserver === "function"
+				? new ResizeObserver((entries) => {
+						const entry = entries[0]
+
+						if (entry) {
+							cssWidth = entry.contentRect.width
+							cssHeight = entry.contentRect.height
+						} else {
+							cssWidth = canvas.clientWidth
+							cssHeight = canvas.clientHeight
+						}
+
+						schedule()
+					})
+				: null
+
+		resizeObserver?.observe(canvas)
 		schedule()
 		map.on("move", schedule)
-		map.on("resize", schedule)
+		map.on("resize", onResize)
 		map.on("styledata", schedule)
 
 		return () => {
@@ -125,8 +147,9 @@ export function StarfieldLayer({
 				cancelAnimationFrame(frame)
 			}
 
+			resizeObserver?.disconnect()
 			map.off("move", schedule)
-			map.off("resize", schedule)
+			map.off("resize", onResize)
 			map.off("styledata", schedule)
 		}
 	}, [map, canvas, catalog, background])

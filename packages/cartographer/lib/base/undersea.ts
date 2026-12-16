@@ -40,6 +40,8 @@ export function createUnderseaLabelSource(data: GeoJSONSourceSpecification["data
 	return { type: "geojson", data }
 }
 
+const UNDERSEA_LABEL_MAX_ZOOM = 12
+
 /**
  * The label layers: names along lines from z3, and names at label points from z5.
  */
@@ -49,6 +51,7 @@ export const UnderseaLabelLayers: LayerSpecification[] = [
 		type: "symbol",
 		source: UnderseaTileSetID,
 		minzoom: 3,
+		maxzoom: UNDERSEA_LABEL_MAX_ZOOM,
 		filter: ["==", ["geometry-type"], "LineString"],
 		layout: {
 			"symbol-placement": "line",
@@ -62,7 +65,7 @@ export const UnderseaLabelLayers: LayerSpecification[] = [
 		},
 		paint: {
 			"text-color": UNDERSEA_LABEL_COLOR,
-			"text-opacity": 0.85,
+			"text-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.85, UNDERSEA_LABEL_MAX_ZOOM, 0],
 			"text-halo-color": "rgba(22, 90, 160, 0.5)",
 			"text-halo-width": 1,
 		},
@@ -72,6 +75,7 @@ export const UnderseaLabelLayers: LayerSpecification[] = [
 		type: "symbol",
 		source: UnderseaTileSetID,
 		minzoom: 5,
+		maxzoom: UNDERSEA_LABEL_MAX_ZOOM,
 		filter: ["==", ["geometry-type"], "Point"],
 		layout: {
 			// A deep or basin shows its depth on a second, smaller line, such as `-10,763 m`.
@@ -96,7 +100,7 @@ export const UnderseaLabelLayers: LayerSpecification[] = [
 		},
 		paint: {
 			"text-color": UNDERSEA_LABEL_COLOR,
-			"text-opacity": 0.85,
+			"text-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.85, UNDERSEA_LABEL_MAX_ZOOM, 0],
 			"text-halo-color": "rgba(22, 90, 160, 0.5)",
 			"text-halo-width": 1,
 		},

@@ -12,16 +12,11 @@ import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/ba
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
-import type {
-	CustomLayerInterface,
-	CustomRenderMethodInput,
-	DataDrivenPropertyValueSpecification,
-	Map as MapLibreMap,
-	MapSourceDataEvent,
-} from "maplibre-gl"
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
+import { queryCachedLaneDividerFeatures, resolveRoadsSourceID } from "../roads-source-cache.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import {
 	appendLaneDividerRibbons,
@@ -157,7 +152,7 @@ export class LaneDividersLayer implements CustomLayerInterface {
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
-	#savedOpacities = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
+	#savedVisibilities = new Map<string, "visible" | "none" | undefined>()
 	#syncFrame = 0
 	#frame = 0
 	#gpuBytes = 0
@@ -197,15 +192,19 @@ export class LaneDividersLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 		}
 
-		if (map.isStyleLoaded()) {
-			for (const [layerID, opacity] of this.#savedOpacities) {
-				if (map.getLayer(layerID)) {
-					map.setPaintProperty(layerID, "line-opacity", opacity ?? 1)
+		if (map.getStyle()?.layers?.length) {
+			for (const [layerID, visibility] of this.#savedVisibilities) {
+				try {
+					if (map.getLayer(layerID)) {
+						map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
+					}
+				} catch {
+					// Skip layout restoration when the style is tearing down.
 				}
 			}
 		}
 
-		this.#savedOpacities.clear()
+		this.#savedVisibilities.clear()
 
 		if (gl instanceof WebGL2RenderingContext) {
 			this.#clearTiles(gl)
@@ -276,17 +275,15 @@ export class LaneDividersLayer implements CustomLayerInterface {
 		for (const layerID of this.#mutedLayerIDs) {
 			if (!map.getLayer(layerID)) continue
 
-			const current = map.getPaintProperty(layerID, "line-opacity") as
-				| DataDrivenPropertyValueSpecification<number>
-				| undefined
+			const current = map.getLayoutProperty(layerID, "visibility") as "visible" | "none" | undefined
 
-			if (current === 0) continue
+			if (current === "none") continue
 
-			if (!this.#savedOpacities.has(layerID)) {
-				this.#savedOpacities.set(layerID, current)
+			if (!this.#savedVisibilities.has(layerID)) {
+				this.#savedVisibilities.set(layerID, current)
 			}
 
-			map.setPaintProperty(layerID, "line-opacity", 0)
+			map.setLayoutProperty(layerID, "visibility", "none")
 		}
 	}
 
@@ -314,14 +311,6 @@ export class LaneDividersLayer implements CustomLayerInterface {
 		}
 
 		return tiles
-	}
-
-	#roadsSource(map: MapLibreMap): string | null {
-		if (map.getSource(MailwomanStreetsTileSetID)) return MailwomanStreetsTileSetID
-
-		if (map.getSource(MailwomanBaseTileSetID)) return MailwomanBaseTileSetID
-
-		return null
 	}
 
 	#onSourceData = (event: MapSourceDataEvent): void => {
@@ -374,7 +363,7 @@ export class LaneDividersLayer implements CustomLayerInterface {
 			// Continue when layer layout lookup is unavailable during teardown.
 		}
 
-		const roadsSource = this.#roadsSource(map)
+		const roadsSource = resolveRoadsSourceID(map)
 
 		if (map.getZoom() < ASPHALT_START_ZOOM || !roadsSource) return
 
@@ -421,21 +410,15 @@ export class LaneDividersLayer implements CustomLayerInterface {
 	): Map<number, StagedLaneTile> {
 		const wantBridge = this.#pass === "bridge"
 		const scale = 2 ** LANE_DIVIDER_TILE_ZOOM
-
-		const features = map.querySourceFeatures(roadsSource, {
-			sourceLayer: "roads",
-			filter: [
-				"all",
-				["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
-				[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 2],
-				["!", ["has", "is_tunnel"]],
-				wantBridge ? ["has", "is_bridge"] : ["!", ["has", "is_bridge"]],
-			],
-		})
+		const features = queryCachedLaneDividerFeatures(map, roadsSource)
 
 		const staged = new Map<number, StagedLaneTile>()
 
 		for (const feature of features) {
+			const hasBridge = feature.properties["is_bridge"] != null
+
+			if (hasBridge !== wantBridge) continue
+
 			const lanes = Number(feature.properties["lanes"])
 			const kind = String(feature.properties["kind"] ?? "")
 			const oneway = feature.properties["oneway"]
@@ -558,10 +541,6 @@ export class LaneDividersLayer implements CustomLayerInterface {
 		const opacity = zoomFadeOpacity(zoom, ASPHALT_START_ZOOM, ASPHALT_END_ZOOM) * LANE_DIVIDER_MAX_OPACITY
 
 		if (zoom < ASPHALT_START_ZOOM || opacity <= MIN_DRAW_OPACITY) return
-
-		if (this.#map.isStyleLoaded()) {
-			this.#muteStyleLayers(this.#map)
-		}
 
 		this.#frame++
 		const hadProgram = this.#program !== null

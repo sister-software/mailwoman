@@ -205,7 +205,7 @@ function createBuildingFillStyleLayer(fillStyleSpec: BuildingFillStyleSpec): Lay
 		type: "fill-extrusion",
 		source: MailwomanBuildingsTileSetID,
 		"source-layer": "buildings",
-		minzoom: 10,
+		minzoom: POP_START,
 		paint: {
 			"fill-extrusion-vertical-gradient": true,
 			"fill-extrusion-height": popHeight(["case", isModeled, 0, buildingHeight(fillStyleSpec.heightOffset)]),
@@ -269,6 +269,7 @@ export const BuildingFootprintLayer: LayerSpecification = {
 	type: "fill",
 	source: MailwomanBuildingsTileSetID,
 	"source-layer": "buildings",
+	minzoom: 12,
 	filter: [
 		"all",
 		["in", ["get", "kind"], ["literal", ["building", "building_part"]]],

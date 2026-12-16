@@ -36,13 +36,15 @@ import {
 } from "./archetypes.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
 import {
+	prepareTreeStageSnapshot,
 	sourceAdvertisesChmCoverage,
 	type StagedTree,
-	stageMissingTreeTiles,
+	stageTreeTile,
 	tileNumericKey,
 	TREE_TILE_EXTENT,
 	TREE_TILE_SCALE,
 	TREE_TILE_ZOOM,
+	type TreeStageSnapshot,
 } from "./stage.ts"
 
 type TreeProgram = ReturnType<typeof linkTreeProgram>
@@ -116,6 +118,14 @@ interface TileArchetypeBatch {
 
 const TILE_FADE_IN_MS = 250
 
+/**
+ * Per-frame CPU staging budget in milliseconds for z15 tree tiles.
+ *
+ * At least one missing tile stages per animation frame so work always advances.
+ * Unstaged tiles continue on the next frame while reusing the prepared source snapshot.
+ */
+const TREE_STAGE_BUDGET_MS = 6
+
 interface ResidentTreeTile {
 	key: number
 	x: number
@@ -181,6 +191,12 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#mainMatrix = new Float32Array(16)
 	#fallbackMatrix = new Float32Array(16)
 	#hiddenTreeLayers = new Map<string, "visible" | "none" | undefined>()
+	#stagedSnapshot: {
+		readonly rev: number
+		readonly sourceID: string | null
+		readonly camKey: string
+		readonly snapshot: TreeStageSnapshot
+	} | null = null
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
@@ -208,13 +224,20 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		map.off("moveend", this.#onMoveEnd)
 		map.off("idle", this.#onIdle)
 
-		for (const [layerID, visibility] of this.#hiddenTreeLayers) {
-			if (map.getLayer(layerID)) {
-				map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
+		if (map.getStyle()?.layers?.length) {
+			for (const [layerID, visibility] of this.#hiddenTreeLayers) {
+				try {
+					if (map.getLayer(layerID)) {
+						map.setLayoutProperty(layerID, "visibility", visibility ?? "visible")
+					}
+				} catch {
+					// Skip layout restoration when the map style is tearing down after context loss.
+				}
 			}
 		}
 
 		this.#hiddenTreeLayers.clear()
+		this.#stagedSnapshot = null
 		this.#clearTiles(gl)
 
 		for (const mesh of this.#meshes) {
@@ -423,6 +446,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			}
 
 			this.#sourceRevision++
+			this.#stagedSnapshot = null
 			this.#scheduleSync()
 
 			return
@@ -430,6 +454,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (event.isSourceLoaded) {
 			this.#sourceRevision++
+			this.#stagedSnapshot = null
 			this.#scheduleSync()
 		}
 	}
@@ -441,6 +466,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	}
 
 	#onMoveEnd = (): void => {
+		this.#stagedSnapshot = null
 		this.#scheduleSync()
 	}
 
@@ -448,6 +474,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		if (this.#settledRevision !== this.#sourceRevision) {
 			this.#sourceRevision++
 			this.#settledRevision = this.#sourceRevision
+			this.#stagedSnapshot = null
 			this.#scheduleSync()
 		}
 	}
@@ -481,6 +508,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			this.#clearTiles(gl)
 			this.#dirtyTiles.clear()
 			this.#emptyAtRev.clear()
+			this.#stagedSnapshot = null
 
 			this.#sourceRevision++
 			this.#activeSourceID = sourceID
@@ -490,6 +518,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 
 		if (map.getZoom() < TREE_MIN_ZOOM) return
+
+		// Defer CPU-heavy tile staging while the camera moves; `moveend` triggers the settled pass.
+		if (map.isMoving()) return
 
 		// When the active `trees` source ships CHM coverage polygons, wait for its covering tiles
 		// to settle before staging so procedural scatter never flashes and pops over CHM clearings.
@@ -507,7 +538,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
-		const missing = new Map<number, [number, number]>()
+		const missing: Array<readonly [number, number, number]> = []
 
 		for (const [x, y] of visible) {
 			const key = tileNumericKey(x, y)
@@ -515,31 +546,57 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 			if (existing) {
 				if (this.#dirtyTiles.has(key)) {
-					missing.set(key, [x, y])
+					missing.push([key, x, y])
 				}
 
 				continue
 			}
 
 			if (this.#emptyAtRev.get(key) !== rev) {
-				missing.set(key, [x, y])
+				missing.push([key, x, y])
 			}
 		}
 
-		if (!missing.size) return
+		if (!missing.length) {
+			this.#stagedSnapshot = null
 
-		const { buckets, sawChmCoverage } = stageMissingTreeTiles(map, sourceID, missing)
+			return
+		}
 
-		if (sawChmCoverage) {
+		const center = map.getCenter()
+		const camKey = `${center.lng.toFixed(6)},${center.lat.toFixed(6)},${map.getZoom().toFixed(3)},${map.getPitch().toFixed(1)},${map.getBearing().toFixed(1)}`
+		const startMs = performance.now()
+		let snapshot: TreeStageSnapshot
+
+		if (
+			this.#stagedSnapshot &&
+			this.#stagedSnapshot.rev === rev &&
+			this.#stagedSnapshot.sourceID === sourceID &&
+			this.#stagedSnapshot.camKey === camKey
+		) {
+			snapshot = this.#stagedSnapshot.snapshot
+		} else {
+			snapshot = prepareTreeStageSnapshot(map, sourceID)
+			this.#stagedSnapshot = { rev, sourceID, camKey, snapshot }
+		}
+
+		if (snapshot.sawChmCoverage) {
 			this.#sourceHasChmCoverage = true
 		}
 
 		let uploaded = false
+		let processed = 0
 
-		for (const [key, [x, y]] of missing) {
-			const bucket = buckets.get(key)
+		for (const [key, x, y] of missing) {
+			if (processed > 0 && performance.now() - startMs >= TREE_STAGE_BUDGET_MS) {
+				break
+			}
+
+			const bucket = stageTreeTile(snapshot, key, x, y)
 			const previous = this.#tiles.get(key)
 			this.#dirtyTiles.delete(key)
+
+			processed++
 
 			if (!bucket || !bucket.seen.size) {
 				if (previous) {
@@ -564,6 +621,12 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			this.#emptyAtRev.delete(key)
 			this.#uploadTile(gl, key, x, y, bucket.archetypes, preserveUploadTime)
 			uploaded = true
+		}
+
+		if (processed < missing.length) {
+			this.#scheduleSync()
+		} else {
+			this.#stagedSnapshot = null
 		}
 
 		if (uploaded) {
