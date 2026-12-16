@@ -125,11 +125,15 @@ export async function buildAdmin(opts: BuildAdminOptions = {}): Promise<BuildAdm
 	// Check before the WOF ingest rather than at `add-overture`.
 	// A pruned pin is a one-request question.
 	// A release check after 2.9M records could look like a network fault instead of an expired pin.
-	const releaseCheck = await checkOvertureRelease(overtureRelease)
+	if (overtureCountries.length) {
+		const releaseCheck = await checkOvertureRelease(overtureRelease)
 
-	phase("preflight", releaseCheck.message)
+		phase("preflight", releaseCheck.message)
 
-	if (!releaseCheck.present) throw new Error(releaseCheck.message)
+		if (!releaseCheck.present) throw new Error(releaseCheck.message)
+	} else {
+		phase("preflight", "skipped Overture release check (0 Overture countries)")
+	}
 
 	// Read before the ingest, so the manifest states the inputs this build read.
 	phase("inputs", "fingerprinting the WOF clones and the GeoNames files")
@@ -206,15 +210,20 @@ export async function buildAdmin(opts: BuildAdminOptions = {}): Promise<BuildAdm
 		const index = buildWOFPlaceIndex(db)
 		const wof = { index, onGap: (gap: UnmatchedPlace) => void gaps.push(gap) }
 
-		phase("add-overture", `${overtureCountries.length} countries @ ${overtureRelease}`)
-		const overture = await ingestOvertureDivisions(db, overtureCountries, overtureRelease, undefined, wof)
-		overtureIngested = overture.written
+		if (overtureCountries.length) {
+			phase("add-overture", `${overtureCountries.length} countries @ ${overtureRelease}`)
+			const overture = await ingestOvertureDivisions(db, overtureCountries, overtureRelease, undefined, wof)
+			overtureIngested = overture.written
 
-		phase(
-			"add-overture",
-			`${overture.written.toLocaleString()} divisions written as their own rows, ` +
-				`${overture.matched.toLocaleString()} of them matched to a WOF record`
-		)
+			phase(
+				"add-overture",
+				`${overture.written.toLocaleString()} divisions written as their own rows, ` +
+					`${overture.matched.toLocaleString()} of them matched to a WOF record`
+			)
+		} else {
+			overtureIngested = 0
+			phase("add-overture", "skipped (0 Overture countries)")
+		}
 
 		// The GeoNames A-class admin rows for the zero-coverage locales — country + region
 		// nodes + locality ancestry — scoped to the countries in this run's geonames set.

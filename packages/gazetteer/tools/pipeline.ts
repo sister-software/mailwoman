@@ -28,6 +28,7 @@ import { refusalsForPublication } from "@mailwoman/core/layers"
 import { repoRootPath, repoRootPathBuilder } from "@mailwoman/core/paths"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { createPhaseClock, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
+import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
 // resolver-wof-sqlite's runtime modules are imported inside the functions that use them,
 // because `mailwoman --help` imports every command and a module-level value import
 // would evaluate the resolver's module graph on that path.
@@ -223,6 +224,14 @@ export interface BuildOptions {
 	 */
 	includeBuildLocalInputs?: boolean
 	/**
+	 * Drop contributing postcode and locality databases whose recorded license imposes a
+	 * share-alike obligation (such as `postalcode-ni-osm.db` under `ODbL-1.0`), and refuse
+	 * an admin database whose recorded license imposes share-alike or is undeclared.
+	 *
+	 * Off by default.
+	 */
+	excludeShareAlikeInputs?: boolean
+	/**
 	 * The repositories root holding the `whosonfirst-outcomes` clone whose committed
 	 * compiled spec the outcome tables are built from.
 	 * Pass `false` to build without outcome tables.
@@ -330,15 +339,79 @@ export async function buildCandidate(
 		? (await readLocalJSONFile<{ entries?: CapitalPoint[] }>(capitalsPath)).entries
 		: null
 
-	const postcodeDatabases = [...(opts.postcodeDatabases ?? (await resolvePostcodeDatabases()))]
-	const localityDatabases = [...(opts.localityDatabases ?? (await resolveLocalityDatabases()))]
+	let postcodeDatabases = [...(opts.postcodeDatabases ?? (await resolvePostcodeDatabases()))]
+	let localityDatabases = [...(opts.localityDatabases ?? (await resolveLocalityDatabases()))]
+
+	const readAllInputTerms = () =>
+		Promise.all([...postcodeDatabases, ...localityDatabases].map((path) => readInputTerms(path)))
+
+	let inputTerms = await readAllInputTerms()
+
+	if (opts.excludeShareAlikeInputs) {
+		const adminTerms = await readInputTerms(opts.adminDB)
+
+		if (adminTerms.error) {
+			throw new CommandError(
+				`buildCandidate: could not read admin database terms at ${opts.adminDB}: ${adminTerms.error}`
+			)
+		}
+
+		if (!adminTerms.license) {
+			throw new CommandError(
+				`buildCandidate: admin database ${opts.adminDB} declares no license, so --exclude-share-alike cannot verify it is share-alike-free.`
+			)
+		}
+
+		if (licenseVerdict(adminTerms.license, LicensePolicy.ShareAlikeFree).refusal) {
+			throw new CommandError(
+				`buildCandidate: admin database ${opts.adminDB} records share-alike license "${adminTerms.license}". ` +
+					"Rebuild the admin gazetteer with `mailwoman gazetteer build admin --no-overture` before building a share-alike-free candidate."
+			)
+		}
+
+		const droppedShareAlike = new Set<string>()
+		const undeclaredInputs: InputTerms[] = []
+
+		for (const terms of inputTerms) {
+			if (terms.error || !terms.license) {
+				undeclaredInputs.push(terms)
+
+				continue
+			}
+
+			if (licenseVerdict(terms.license, LicensePolicy.ShareAlikeFree).refusal) {
+				droppedShareAlike.add(terms.path)
+			}
+		}
+
+		if (undeclaredInputs.length) {
+			const detail = undeclaredInputs
+				.map((input) => `  ${input.path} (${input.name}): ${input.error ?? "no license recorded"}`)
+				.join("\n")
+
+			throw new CommandError(
+				`buildCandidate: ${undeclaredInputs.length} contributing database(s) record no verifiable license under --exclude-share-alike:\n${detail}`
+			)
+		}
+
+		if (droppedShareAlike.size) {
+			const droppedNames = inputTerms
+				.filter((terms) => droppedShareAlike.has(terms.path))
+				.map((terms) => `${terms.name} (${terms.license})`)
+				.join(", ")
+
+			opts.onProgress?.("input-terms", `excluding ${droppedShareAlike.size} share-alike database(s): ${droppedNames}`)
+
+			postcodeDatabases = postcodeDatabases.filter((path) => !droppedShareAlike.has(path))
+			localityDatabases = localityDatabases.filter((path) => !droppedShareAlike.has(path))
+			inputTerms = inputTerms.filter((terms) => !droppedShareAlike.has(terms.path))
+		}
+	}
 
 	// Each contributing database's own tier decides whether its rows may enter
 	// a gazetteer that could be published.
 	// A database that states no tier is reported rather than refused.
 	// Its undeclared grant refuses publication of the entire candidate.
-	const inputTerms = await Promise.all([...postcodeDatabases, ...localityDatabases].map((path) => readInputTerms(path)))
-
 	const refusing = inputsRefusingPublication(inputTerms)
 	const unstated = inputTerms.filter((input) => input.tier === null)
 

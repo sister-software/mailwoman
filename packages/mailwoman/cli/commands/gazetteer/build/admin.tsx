@@ -12,6 +12,7 @@
  */
 
 import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
+import { CommandError } from "@mailwoman/core/scripting/command"
 import { formatPhaseTimings } from "@mailwoman/core/utils"
 
 import {
@@ -33,7 +34,15 @@ export const spec = {
 	options: {
 		data: { type: "string", description: "WOF repos root. Default <cache-root>/sources/wof-repos" },
 		out: { type: "string", description: "Output path. Default <data-root>/db/wof/admin-global-priority.REBUILD.db" },
-		"overture-countries": { type: "string", description: "CSV override of the Overture country set" },
+		overture: {
+			type: "boolean",
+			default: true,
+			description: "Ingest Overture Divisions (ODbL-1.0). Pass --no-overture for a share-alike-free admin gazetteer",
+		},
+		"overture-countries": {
+			type: "string",
+			description: "CSV override of the Overture country set, or `none` to skip Overture Divisions",
+		},
 		"geonames-countries": { type: "string", description: "CSV override of the GeoNames country set" },
 		"overture-release": { type: "string", description: "Pinned Overture release" },
 		"skip-verify": { type: "boolean", default: false, description: "Skip the verify check (development only)" },
@@ -42,16 +51,35 @@ export const spec = {
 
 const csv = (raw: string | null | undefined): string[] | null => (raw ? splitCountryCodes(raw) : null)
 
+/**
+ * Resolves the Overture country list from `--overture` / `--no-overture` and `--overture-countries`.
+ *
+ * Returns `[]` when Overture Divisions are disabled, `null` for the default recipe set,
+ * or the explicit ISO country list.
+ */
+function resolveOvertureCountries(overture: boolean, rawCountries: string | null | undefined): string[] | null {
+	const trimmed = rawCountries?.trim()
+
+	if (!overture && trimmed) {
+		throw new CommandError("Pass either --no-overture or --overture-countries, not both")
+	}
+
+	if (!overture || trimmed?.toLowerCase() === "none") return []
+
+	return csv(trimmed)
+}
+
 const GazetteerBuildAdmin: CommandComponent<typeof spec> = ({ options }) => {
 	const progress = useStageProgress()
 
 	const state = useCommandTask(async () => {
 		const { buildAdmin } = await import("@mailwoman/gazetteer/tools/pipeline")
+		const overtureCountries = resolveOvertureCountries(options.overture, options.overtureCountries)
 
 		const result = await buildAdmin({
 			dataDir: options.data,
 			out: options.out,
-			overtureCountries: csv(options.overtureCountries),
+			overtureCountries,
 			geonamesCountries: csv(options.geonamesCountries),
 			overtureRelease: options.overtureRelease,
 			skipVerify: options.skipVerify,
