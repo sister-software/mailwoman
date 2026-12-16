@@ -334,6 +334,8 @@ const sidebars: SidebarsConfig = {
 						"guides/use-a-compatible-http-client",
 						"guides/use-mcp",
 						"guides/install-coding-skill",
+						"guides/duckdb-spatial",
+						"guides/postgis-enrichment",
 						"guides/deploy",
 						"guides/sovereign-in-country",
 					],

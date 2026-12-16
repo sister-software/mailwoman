@@ -1,0 +1,160 @@
+---
+title: Parse and geocode addresses in PostgreSQL and PostGIS
+description: Install pg_mailwoman on PostgreSQL 14–18 to parse addresses in SQL and enrich PostGIS tables with permanent WGS84 points via the companion geocoding worker.
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# Parse and geocode addresses in PostgreSQL and PostGIS
+
+Parse postal addresses inside PostgreSQL 14–18 without a Node.js dependency, and enrich PostGIS tables with permanent WGS84 point geometries through a queue-backed worker as a global complement to `postgis_tiger_geocoder`.
+
+The [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) repository builds a native PostgreSQL extension with `pgrx` `0.19+` over `packages/neural/crates/mailwoman-parse`. Neural parsing runs synchronously inside PostgreSQL backends, while global forward geocoding runs asynchronously through a companion queue (`companion/schema.sql` and `companion/worker.mjs`) against `mailwoman serve`, keeping large read-only spatial databases out of PostgreSQL backend memory.
+
+## Prerequisites
+
+- PostgreSQL 14, 15, 16, 17, or 18 (with PostGIS installed if you use the geocoding companion).
+- A local Mailwoman weights directory containing `model.mwn1` and `model-card.json` mounted or readable by the `postgres` OS user.
+- To build from source: a Rust toolchain (edition 2024), `clang` / `libclang-dev`, PostgreSQL server development headers (`postgresql-server-dev-<major>`), and `cargo-pgrx` matching `Cargo.toml` (`0.19.5`).
+- For the PostGIS geocoding companion: Node.js 24 or newer and a running `mailwoman serve` instance with local geographic data.
+
+## 1. Install `pg_mailwoman`
+
+### Build from source with `cargo-pgrx`
+
+Clone `github.com/mailwoman/pg_mailwoman`, initialize `cargo-pgrx` against your PostgreSQL major version, and install the compiled extension:
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### Run with Docker (`postgis/postgis` + `pg_mailwoman`)
+
+The repository includes a Dockerfile that builds `pg_mailwoman` on top of `postgis/postgis`:
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### Package for PGXN, Apt, or RPM
+
+- **PGXN:** `META.json` conforms to the PGXN Meta Spec `v1.0.0` for source distribution.
+- **Debian / Ubuntu (Apt) and RHEL / Fedora (RPM):** Stage the extension shared library, control file, and SQL scripts with `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config`, then package `target/release/pg_mailwoman-pg17/` with `fpm`, `debhelper`, or `rpmbuild`.
+
+## 2. Enable the extension and configure `mailwoman.model_dir`
+
+Model weights stay on disk and aren't embedded in the shared library. `pg_mailwoman` resolves the weights directory in this order:
+
+1. The `mailwoman.model_dir` GUC (`GucContext::Userset`), configurable per session with `SET`, per database or role with `ALTER DATABASE` / `ALTER ROLE`, or cluster-wide in `postgresql.conf`.
+2. `MAILWOMAN_MODEL_DIR`.
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` or `MAILWOMAN_DATA_ROOT` (`$MAILWOMAN_DATA_ROOT/weights/en-us`).
+
+Enable the extension and verify that it reads `model-card.json`:
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+To make the setting persistent across restarts, add `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` to `postgresql.conf` or run `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`. Loaded `Arc<Parser>` instances are cached per resolved directory in backend memory so subsequent calls reuse the weights without reading from disk again.
+
+## 3. Parse and normalize addresses in SQL
+
+| Function                                                                | Volatility and parallelism       | Behavior                                                                                                                    |
+| ----------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | Returns JSONB with `raw`, `normalized_text`, `components`, `spans`, `tokens`, `locale_country`, and `outcome_distribution`. |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | Applies deterministic case normalization (`normalize_input_case`) without loading weights.                                  |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | Returns the `version` field from `model-card.json`, or `NULL` when no model directory is configured.                        |
+
+Pass `NULL` for `locale` to disable the locale hint. A `NULL` `raw` input returns `NULL`.
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### Why `mw_parse_address` is `STABLE` by default (optional `IMMUTABLE` wrapper)
+
+`mw_parse_address` is declared `STABLE PARALLEL SAFE` rather than `IMMUTABLE`. A `model.mwn1` upgrade can change parsed spans and component assignments for the same input string. PostgreSQL expression indexes and `STORED` generated columns require `IMMUTABLE` functions. If the base function were marked `IMMUTABLE`, upgrading weights on disk would silently leave existing index entries out of sync with live query results.
+
+When you need an expression index on a parsed component, create a version-pinned `IMMUTABLE` wrapper function (matching `sql/immutable-wrapper-example.sql` in the repository) and treat `REINDEX INDEX CONCURRENTLY` as a required step of every model upgrade:
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. Enrich PostGIS tables with the geocoding companion
+
+PostGIS includes `postgis_tiger_geocoder` for US TIGER/Line data, while global geocoding depends on read-only spatial databases that fit better in a dedicated process than inside PostgreSQL backends. The `companion/` directory in `pg_mailwoman` wires a queue table to a local `mailwoman serve` process.
+
+1. Apply `companion/schema.sql` to create `mailwoman_geocode_queue`, its `GiST` spatial index, notification triggers, and `mw_enqueue_geocode()`:
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. Enqueue raw addresses in SQL. Pass `true` as the third argument to populate `parsed_components` synchronously with `mw_parse_address` before the worker runs:
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. Start the companion worker against a running `mailwoman serve` instance (see [Deploy the server in a container](./deploy.mdx) for starting the HTTP service):
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:3000
+```
+
+Pass `--once` to drain the queue and exit in cron or CI jobs. `companion/worker.mjs` claims pending rows with `FOR UPDATE SKIP LOCKED`, sends each address to `POST /v1/geocode`, and writes permanent WGS84 `geometry(Point, 4326)` values (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) alongside `parsed_components` (`jsonb`) and `resolution_tier`.
+
+## Limits and licensing
+
+- **Parser v1 scope:** `packages/neural/crates/mailwoman-parse` runs the core neural pipeline (case normalization, byte-stem segmentation, seven soft-feed evidence channels, `locale_hint` and `outcome_hint` conditioning, packed int8 `MWN1` transformer inference, and learned CRF Viterbi decoding) with parity against the TypeScript and WASM runtime. FST and pair-index post-stages aren't included in v1, and forward geocoding runs through the companion worker against `mailwoman serve` rather than inside PostgreSQL.
+- **Dual licensing:** Mailwoman and `pg_mailwoman` are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Cloud database operators and proprietary services that can't meet `AGPL-3.0-only` network copyleft terms can contact `hello@sister.software` for a commercial license.
+
+## Related
+
+- [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) for analytical SQL parsing over Parquet and GeoParquet files.
+- [Deploy the server in a container](./deploy.mdx) for running the `mailwoman serve` backend used by `companion/worker.mjs`.
+- [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) for zero-egress environments with offline license verification.
+- [HTTP reference](../reference/http.mdx) for `POST /v1/geocode` request and response fields.
