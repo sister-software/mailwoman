@@ -23,11 +23,11 @@ describe("bucketAccessExpression", () => {
 			'(http.host eq "public.mailwoman.post" and (' +
 				'starts_with(http.request.uri.path, "/mailwoman/gazetteer/") or ' +
 				'starts_with(http.request.uri.path, "/mailwoman/addresses/")) and not ((' +
-				'any(http.request.headers.names[*] eq "range") and ' +
+				'any(http.request.headers["range"][*] ne "") and ' +
 				'any(http.request.headers["sec-fetch-mode"][*] eq "cors") and ' +
 				'((any(http.request.headers["origin"][*] in {"https://mailwoman.post" "https://earth.mailwoman.post"}) and ' +
 				'any(http.request.headers["sec-fetch-site"][*] in {"same-site" "same-origin"})))) or ' +
-				'any(http.request.headers.names[*] eq "x-mailwoman-client")))'
+				'any(http.request.headers["x-mailwoman-client"][*] ne "")))'
 		)
 	})
 

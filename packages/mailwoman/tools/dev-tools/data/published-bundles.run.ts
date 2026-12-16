@@ -61,13 +61,12 @@ function isLayerTier(value: string): value is LayerTier {
 	return LAYER_TIERS.has(value)
 }
 
-// The bucket's firewall refuses a HEAD without the CLI's client header, and answers Node's http adapter
-// with a challenge page, so the client sends the header over the fetch adapter as `data bom` does.
+// The bucket's firewall refuses requests without the CLI's client header.
 const client = new APIClient({
 	displayName: "mailwoman published-bundles",
 	minRequestIntervalMs: 150,
 	retry: true,
-	axios: { adapter: "fetch", headers: await dataClientHeaders() },
+	axios: { headers: await dataClientHeaders() },
 })
 
 const dataRoot = dataRootPath()

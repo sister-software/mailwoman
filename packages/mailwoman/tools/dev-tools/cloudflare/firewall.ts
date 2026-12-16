@@ -57,7 +57,8 @@ const quote = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('
  * the browser's headers nor the client header.
  *
  * A matching request is blocked.
- * Cloudflare lower-cases header names, so the client header is matched lower-cased.
+ * Cloudflare's `http.request.headers.names` preserves wire casing on HTTP/1.1, so header presence
+ * checks use the lowercase-keyed `http.request.headers[...]` map rather than `names[*]`.
  */
 export function bucketAccessExpression(access: BucketAccess): string {
 	if (!access.origins.length) throw new Error("a bucket access rule needs at least one origin")
@@ -78,12 +79,12 @@ export function bucketAccessExpression(access: BucketAccess): string {
 		: ""
 
 	const browser = [
-		`any(http.request.headers.names[*] eq "range")`,
+		`any(http.request.headers["range"][*] ne "")`,
 		`any(http.request.headers["sec-fetch-mode"][*] eq "cors")`,
 		`((${siteOrigin})${localOrigins})`,
 	].join(" and ")
 
-	const client = `any(http.request.headers.names[*] eq ${quote(access.clientHeader.toLowerCase())})`
+	const client = `any(http.request.headers[${quote(access.clientHeader.toLowerCase())}][*] ne "")`
 
 	return `(http.host eq ${quote(access.host)} and (${paths}) and not ((${browser}) or ${client}))`
 }
