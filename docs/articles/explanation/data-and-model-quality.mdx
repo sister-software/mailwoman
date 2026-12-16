@@ -3,7 +3,7 @@ title: What supports a model-quality claim?
 description: Why source lineage, independent evaluation addresses, and a paired release comparison answer different questions.
 role: explanation
 source-of-truth: packages/corpus/data/address-source-register.json, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/PROVENANCE.json, packages/mailwoman/tools/eval-harness/release/current-spec.ts, docs/engineering/HOLDOUT_AND_EVALUATION.mdx, docs/engineering/CONTRIBUTING_MODEL_WORK.mdx
-verified-with: published @mailwoman/neural-weights-en-us v12.6.0 records and registered release requirements v24, inspected 2026-12-16
+verified-with: published @mailwoman/neural-weights-en-us v12.7.0 (model 12.6.0) records and registered release requirements v24, inspected 2026-12-16
 ---
 
 # What supports a model-quality claim?
@@ -14,7 +14,7 @@ A plausible parse of one address shows what Mailwoman returned for that input. I
 
 The [address-source register](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/address-source-register.json) records publishers, source URLs, decisions about use, and terms. Corpus rows retain source identifiers, versions, licenses, and address roles. A row marked as a mailing address can be accurate source data without identifying a building point. Source lineage tells a reader what evidence the model learned from and which terms apply. It doesn't measure whether the trained model will parse a new address correctly.
 
-The [model card](https://github.com/sister-software/mailwoman/blob/v12.6.0/packages/neural-weights-en-us/model-card.json) for `@mailwoman/neural-weights-en-us` identifies the trained model and its corpus, `v0.9.4-compact`. The [effective training manifest](https://github.com/sister-software/mailwoman/blob/v12.6.0/packages/corpus/data/training-manifests/v0.9.4-compact.effective.json) records the sources that reached the trainer. The package's [provenance record](https://github.com/sister-software/mailwoman/blob/v12.6.0/packages/neural-weights-en-us/PROVENANCE.json) connects the published weights to that corpus. These identifiers let a reviewer check whether a later evaluation overlaps the model's training inputs.
+The [model card](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) for `@mailwoman/neural-weights-en-us` identifies the trained model and its corpus, `v0.9.4-compact`. The [effective training manifest](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/corpus/data/training-manifests/v0.9.4-compact.effective.json) records the sources that reached the trainer. The package's [provenance record](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json) connects the published weights to that corpus. These identifiers let a reviewer check whether a later evaluation overlaps the model's training inputs.
 
 That provenance record names OpenStreetMap-derived training inputs. Their place in the model's history stays the same whether an operator installs an OpenStreetMap address-point database for geographic lookup. The optional lookup database has its own artifact and source record. A model's training notice therefore cannot identify the source of a selected geocode coordinate. [Data and licensing](/product/data-and-licensing#openstreetmap-attribution) records the separate attribution questions.
 

@@ -103,7 +103,7 @@ Fellegi-Sunter baseline rather than the bundled model's calibrated 2.8324, and `
 - [`@mailwoman/match`](../match) — the low-level block/score/cluster primitives
 - [`@mailwoman/record`](../record) — `SourceRecord` schema and normalizers
 - [`@mailwoman/address-id`](../address-id) — exact-match join key
-- [Compare candidate duplicate addresses](https://mailwoman.post/docs/guides/match-records)
+- [Compare candidate duplicate addresses](https://mailwoman.post/guides/match-records)
 
 ## License
 

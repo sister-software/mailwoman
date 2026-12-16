@@ -67,4 +67,4 @@ Once registered with Codex CLI, Claude Code, or another MCP client, the server a
 - `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` routes to `mailwoman_poi_aggregate` (`group_by: "country"`, `grouping: "europe"`, `metric: "count"` / `"per_capita"`), returning canonical Who's On First population denominators, explicit transcontinental metadata, `source_present` caveats, and abductive coverage hypotheses.
 - `"Which administrative places intersect -0.2, 51.45, 0.05, 51.55?"` routes to `mailwoman_places_in_bbox`, returning ranked places with polygon or bounding-box coverage shares.
 
-See the [MCP guide](https://mailwoman.post/docs/guides/use-mcp), [POI aggregation guide](https://mailwoman.post/docs/guides/aggregate-pois), and [bounding-box places guide](https://mailwoman.post/docs/guides/find-places-in-bbox) for setup and output schemas.
+See the [MCP guide](https://mailwoman.post/guides/use-mcp), [POI aggregation guide](https://mailwoman.post/guides/aggregate-pois), and [bounding-box places guide](https://mailwoman.post/guides/find-places-in-bbox) for setup and output schemas.
