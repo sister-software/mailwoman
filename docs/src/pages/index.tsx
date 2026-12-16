@@ -46,7 +46,7 @@ function HomepageHeader(): ReactNode {
 	const [longitude, latitude] = heroExample.coordinates
 
 	return (
-		<header className={styles.hero}>
+		<header className={clsx(styles.hero, showMap && mapReady && styles.heroMapReady)}>
 			{showMap && (
 				<div className={clsx(styles.heroMap, mapReady && styles.mapVisible)}>
 					<Suspense fallback={null}>
