@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest"
 
-import { parseCommand } from "../../../native/spec.ts"
+import { parseCommand } from "#cli/native/spec"
+
 import { spec as adminSpec } from "./admin.tsx"
 import { spec as candidateSpec } from "./candidate.tsx"
 
