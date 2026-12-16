@@ -182,13 +182,13 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 
 ## Interactive cost comparison {/* #cost */}
 
-Compare Geocodio's Pay-as-you-go rate (`2,500` free/day, then `$1.00/1K` before data-append multipliers; Self-Service Unlimited lists at `$1,350/month`) against Mailwoman's flat self-hosted license.
+Compare Geocodio's Pay-as-you-go rate (`2,500` free/day, then `$1.00/1K` before data-append multipliers, while Self-Service Unlimited lists at `$1,350/month`) against Mailwoman's flat self-hosted license.
 
 <PricingCalculator providerIDs={["geocodio"]} compact />
 
 <AddressDiff
 	heading="What happens when your customer table includes international addresses?"
-	intro="Geocodio covers six countries (with the UK gated behind Flex/Unlimited plans). International addresses outside those six markets require a second geocoder:"
+	intro="Geocodio covers six countries (with the UK limited to Flex and Unlimited plans). International addresses outside those six markets require a second geocoder:"
 	input="Straußstraße 27, 12623 Berlin, Germany"
 	competitorName="Geocodio"
 	chips={[
