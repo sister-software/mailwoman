@@ -29,10 +29,10 @@ import {
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
 		{
-			label: "Setup time (planet)",
+			label: "Planet index build",
 			competitorLabel: "Nominatim",
 			competitorValue: "1–3 days",
-			mailwomanValue: "~5 min",
+			mailwomanValue: "0 min",
 		},
 		{ label: "Business name + address", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
 		{ label: "Apartments & suites", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
@@ -58,7 +58,7 @@ import {
 	mailwomanPoints={[
 		"You want to self-host the entire planet on a small VM or container instead of a 128 GB PostgreSQL machine.",
 		"Real users type business names, apartment numbers, or missing commas into your address box.",
-		"You want national address registers (United States, France, Australia, New Zealand, Japan, Taiwan) without mandatory ODbL share-alike.",
+		"You want national address registers (United States, France, Australia, New Zealand, Japan, Taiwan) ahead of optional OpenStreetMap layers.",
 		"You need built-in autocomplete, browser parsing, or a quick drop-in test using @mailwoman/nominatim.",
 	]}
 />
@@ -69,6 +69,7 @@ Self-hosting planet-wide Nominatim means provisioning a dedicated database serve
 
 <ComparisonBarChart
 	title="Full-planet RAM required (lower is better)"
+	subtitle="Official full-planet import minimum for Nominatim; measured warm serving memory for Mailwoman."
 	unit="GB"
 	domainMax={135}
 	data={[
@@ -76,13 +77,13 @@ Self-hosting planet-wide Nominatim means provisioning a dedicated database serve
 			engine: "Nominatim",
 			value: 128,
 			label: "128 GB+ RAM",
-			note: "Official full-planet sizing calls for 128 GB+ RAM and 1 TB+ NVMe disk.",
+			note: "Official full-planet import sizing calls for 128 GB+ RAM and 1 TB+ NVMe disk.",
 		},
 		{
 			engine: "Mailwoman",
 			value: 0.8,
 			label: "0.8 GB RAM",
-			note: "Single Node.js process over read-only SQLite files.",
+			note: "Single Node.js process over prebuilt read-only SQLite files.",
 			isMailwoman: true,
 		},
 	]}
@@ -91,7 +92,8 @@ Self-hosting planet-wide Nominatim means provisioning a dedicated database serve
 <HostingFitGrid competitor="nominatim" />
 
 <ComparisonBarChart
-	title="Time from fresh server to first planet query (lower is better)"
+	title="Planet import & index build time (lower is better)"
+	subtitle="Database import and indexing time after source files are on disk."
 	unit="hrs"
 	domainMax={52}
 	data={[
@@ -103,9 +105,9 @@ Self-hosting planet-wide Nominatim means provisioning a dedicated database serve
 		},
 		{
 			engine: "Mailwoman",
-			value: 0.1,
-			label: "~5 minutes",
-			note: "Install from npm, download prebuilt SQLite bundles, and start serving requests.",
+			value: 0,
+			label: "0 min build",
+			note: "Parse immediately via npm; open prebuilt SQLite bundles with no database import.",
 			isMailwoman: true,
 		},
 	]}
@@ -212,8 +214,9 @@ Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a hous
 						tone: "neutral",
 					},
 					mailwoman: {
-						value: "Optional zero-ODbL mode",
-						detail: "Run solely on permissive registers or opt into OpenStreetMap layers.",
+						value: "National registers first, OSM optional",
+						detail:
+							"Keep permissive national registers in separate SQLite files and opt into build-local OpenStreetMap layers only where needed.",
 						tone: "positive",
 					},
 				},
@@ -292,8 +295,8 @@ Nominatim can edge ahead on strictly OpenStreetMap-shaped queries or when a hous
 			body: "When someone pastes a café name or apartment number in front of a street, Nominatim comes back empty. Mailwoman separates venue and unit fields before lookup so messy checkouts still resolve.",
 		},
 		{
-			title: "Stronger rooftop coverage with optional zero-ODbL",
-			body: "Official national registers in the United States, France, Australia, New Zealand, Japan, and Taiwan fill major OpenStreetMap gaps—and let you ship without ODbL share-alike terms when needed.",
+			title: "Stronger rooftop coverage with national registers first",
+			body: "Official national registers in the United States, France, Australia, New Zealand, Japan, and Taiwan fill major OpenStreetMap gaps—while keeping build-local OpenStreetMap layers strictly optional.",
 		},
 		{
 			title: "Test without rewriting your client",

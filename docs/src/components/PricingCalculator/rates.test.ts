@@ -12,6 +12,10 @@ const smarty = ProviderRates.find((rate) => rate.id === "smarty-us-verification"
 const postcoder = ProviderRates.find((rate) => rate.id === "postcoder-uk-address")!
 const geocodeEarth = ProviderRates.find((rate) => rate.id === "geocode-earth")!
 const openCage = ProviderRates.find((rate) => rate.id === "opencage")!
+const openGeocoding = ProviderRates.find((rate) => rate.id === "opengeocoding")!
+const geoapify = ProviderRates.find((rate) => rate.id === "geoapify")!
+const geocodio = ProviderRates.find((rate) => rate.id === "geocodio")!
+const here = ProviderRates.find((rate) => rate.id === "here-geocoding")!
 const locationIQ = ProviderRates.find((rate) => rate.id === "locationiq")!
 
 describe("monthlyCost", () => {
@@ -49,6 +53,23 @@ describe("monthlyCost", () => {
 		expect(monthlyCost(locationIQ, 500_000)).toBe(100)
 		expect(monthlyCost(locationIQ, 1_000_000)).toBe(200)
 		expect(monthlyCost(locationIQ, 2_000_000)).toBeNull()
+
+		expect(monthlyCost(openGeocoding, 50_000)).toBe(0)
+		expect(monthlyCost(openGeocoding, 300_000)).toBe(29)
+		expect(monthlyCost(openGeocoding, 1_000_000)).toBe(99)
+		expect(monthlyCost(openGeocoding, 2_000_000)).toBeNull()
+
+		expect(monthlyCost(geoapify, 90_000)).toBe(0)
+		expect(monthlyCost(geoapify, 300_000)).toBe(59)
+		expect(monthlyCost(geoapify, 1_000_000)).toBe(179)
+		expect(monthlyCost(geoapify, 2_000_000)).toBe(299)
+		expect(monthlyCost(geoapify, 10_000_000)).toBeNull()
+
+		expect(monthlyCost(geocodio, 75_000)).toBe(0)
+		expect(monthlyCost(geocodio, 1_000_000)).toBe(925)
+
+		expect(monthlyCost(here, 30_000)).toBe(0)
+		expect(monthlyCost(here, 1_000_000)).toBeCloseTo(970 * 0.88)
 	})
 
 	test("prices validation and permanent-storage SKUs", () => {

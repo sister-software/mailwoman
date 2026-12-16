@@ -405,6 +405,20 @@ describe("OSM streets.db, poi-osm.db, and places-osm.db discovery and obligation
 		await expect(loadForkEntityDeps({ dataRoot, forkEntity: true })).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 	})
 
+	it("refuses db/poi/stations.db when MAILWOMAN_REFUSE_OBLIGATIONS=share-alike", async () => {
+		await using dir = await temporaryDirectory("osm-stations-refuse-")
+		const dataRoot = dir.path("data")
+
+		await writeOSMPOIsDB(dir.path("data", "db", "poi", "stations.db"), {
+			name: "Central Station",
+			version: "2026-10-26",
+		})
+
+		vi.stubEnv("MAILWOMAN_REFUSE_OBLIGATIONS", "share-alike")
+
+		await expect(loadForkEntityDeps({ dataRoot, forkEntity: true })).rejects.toThrow(/ODbL-1\.0|share-alike/i)
+	})
+
 	it("opens only an explicit poiDB when provided, and skips POI loading when forkEntity is false", async () => {
 		await using dir = await temporaryDirectory("explicit-poi-db-")
 

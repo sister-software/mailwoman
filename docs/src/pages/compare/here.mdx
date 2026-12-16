@@ -1,0 +1,240 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs HERE Geocoding and Search
+description: Compare Mailwoman with HERE Geocoding and Search API on 30-day coordinate cache limits, permanent storage uplifts, standalone parsing, local privacy, and flat licensing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="HERE"
+	title="HERE Geocoding & Search vs Mailwoman"
+	subtitle="HERE delivers commercial automotive maps, truck routing, and POI search with a 30,000-transaction monthly Base Plan allowance. Teams switch to Mailwoman to store geocoded coordinates permanently without enterprise Permanent Storage Plans, keep customer PII inside their own VPC, and parse messy single-line addresses locally."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Compare HERE costs ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Standard coordinate storage",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "30-day cache",
+			mailwomanValue: "Store forever",
+		},
+		{
+			label: "After cancellation",
+			competitorLabel: "HERE terms",
+			competitorValue: "Stop in 30 days",
+			mailwomanValue: "Keep forever",
+		},
+		{
+			label: "At 1M lookups/month",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "~$854/mo",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "Standalone parser",
+			competitorLabel: "HERE",
+			competitorValue: "None",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="HERE Geocoding & Search"
+	competitorPoints={[
+		"You rely on HERE's commercial automotive maps, truck-attribute routing, fleet telematics, or rich commercial POI search in one vendor contract.",
+		"Your lookups are transient navigation or dispatch displays that stay inside the 30,000 free monthly transactions or never persist coordinates beyond 30 days.",
+		"You prefer a managed cloud location API over hosting local SQLite layers.",
+	]}
+	mailwomanPoints={[
+		"You store geocoded coordinates permanently in Postgres, Snowflake, or a CRM and want to avoid HERE's 30-day cache limit and enterprise Permanent Storage Plan uplift.",
+		"You want to keep previously geocoded coordinates forever even if you change vendors later, without a 30-day post-termination stop clause.",
+		"Customer addresses cannot leave your VPC, European sovereign cloud, or browser tab.",
+		"You need a standalone 22 MB neural parser for messy intake strings, apartments, PO boxes, and non-address junk abstention.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="HERE"
+	caption="HERE Geocoding & Search vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Pricing and coordinate retention",
+			rows: [
+				{
+					topic: "Price model",
+					competitor: {
+						value: "30K free, then ~$0.88/1K Geocoding",
+						detail:
+							"HERE Base Plan meters Geocoding around $0.88–$1.00/1K and Discover/Search higher (~$2.00–$2.92/1K); permanent storage requires an enterprise plan.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail:
+							"Unlimited local lookups across parsing, geocoding, reverse lookup, and autocomplete. Hosting is separate.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Coordinate storage",
+					competitor: {
+						value: "✕ 30-day cache limit (Base Plan)",
+						detail:
+							"Standard HERE terms prohibit caching results past 30 days (outside narrow audit retention) unless you license an uplifted Permanent Storage Plan.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Store permanently",
+						detail:
+							"Keep coordinates forever under open data licenses, with national registers kept separate from optional OpenStreetMap layers.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Rights after cancellation",
+					competitor: {
+						value: "✕ Stop use within 30 days",
+						detail:
+							"HERE Platform terms require ceasing use of HERE materials within 30 days after the agreement ends.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ No post-cancel purge",
+						detail: "Coordinates resolved from open registers stay yours permanently with no deletion requirement.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Runtime, privacy, and parsing",
+			rows: [
+				{
+					topic: "Where queries run",
+					competitor: {
+						value: "HERE cloud API",
+						detail: "Every lookup and autosuggest keystroke travels to HERE endpoints.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Local (Node, browser, edge, air-gap)",
+						detail: "Runs inside your own container, Cloudflare Worker, or browser tab in under 1 GB RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Standalone parser & junk refusal",
+					competitor: {
+						value: "✕ Remote API only",
+						detail: "No offline parser; malformed or non-address inputs still hit remote endpoints.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Built-in 22 MB global model",
+						detail: "Extracts structured components offline and abstains on 92.75% of non-address text before lookup.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Private registers & provenance",
+					competitor: {
+						value: "Proprietary commercial dataset",
+						detail: "Cannot mount local private CSV/SQLite layers or inspect open-data dataset SBOMs.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + provenance",
+						detail:
+							"Reports the exact source register on every coordinate and supports private customer or OS AddressBase layers.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare HERE Base Plan Geocoding reference pricing (`30,000` free/month, then `~$0.88/1K`, before any enterprise Permanent Storage Plan uplift or Search/Autosuggest surcharges) against Mailwoman's flat self-hosted license.
+
+<PricingCalculator providerIDs={["here-geocoding"]} compact />
+
+<AddressDiff
+	heading="How does HERE handle stored European customer addresses?"
+	intro="When a European logistics or CRM pipeline stores matched coordinates for reuse across dispatch and analytics, compare HERE's standard 30-day cache rule against local open-register resolution:"
+	input="10 Rue de Rivoli, 75004 Paris, France"
+	competitorName="HERE Base Plan"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Rue de Rivoli" },
+		{ tag: "postcode", text: "75004" },
+		{ tag: "locality", text: "Paris" },
+		{ tag: "country", text: "France" },
+	]}
+	competitorOutcome="30-day cache limit · Cloud API"
+	competitorMeta="Forbids storing coordinates past 30 days on standard plans and requires enterprise Permanent Storage licensing to keep matched records."
+	mailwomanOutcome="Parsed & resolved locally · Store forever"
+	mailwomanMeta="Resolves locally against France's official Base Adresse Nationale (Licence Ouverte 2.0) in under 1 GB RAM so coordinates stay permanently in your database."
+/>
+
+## Why teams switch from HERE {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Store coordinates permanently without enterprise storage uplifts",
+			body: "Standard HERE terms cap caching at 30 days and require stopping use of HERE materials within 30 days of termination. Mailwoman resolves against open national registers so you geocode once and keep coordinates forever.",
+		},
+		{
+			title: "Replace per-transaction Geocoding and Search bills with flat licensing",
+			body: "Metered Geocoding (~$0.88–$1.00/1K) and Autosuggest/Discover tiers (~$2.00–$2.92/1K) grow linearly with traffic and nightly backfills. Mailwoman keeps software licensing flat at any lookup volume.",
+		},
+		{
+			title: "Keep sensitive addresses inside your own VPC or browser",
+			body: "Healthcare, insurance, fleet, and public-sector teams run Mailwoman inside private VPCs or air-gapped containers with zero outbound vendor calls and offline Ed25519 keys.",
+		},
+		{
+			title: "Pair freely with MapLibre, OSRM, or Valhalla",
+			body: "Mailwoman carries zero basemap or routing lock-in. Pair local parsing and rooftop geocoding with MapLibre GL, Protomaps, and open-source routing engines on your own terms.",
+		},
+	]}
+/>
+
+Review [HERE Technologies pricing](https://www.here.com/get-started/pricing) and [HERE Platform legal terms](https://legal.here.com/).
+
+<CompareCTA
+	heading="Keep geocoded coordinates permanently with zero cloud lock-in"
+	lead="Run local address parsing and open-register geocoding in under 1 GB RAM under flat licensing—or start free under AGPL."
+	links={[
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "TomTom vs Mailwoman", to: "/compare/tomtom" },
+		{ label: "Install Mailwoman locally", to: "/start" },
+	]}
+/>

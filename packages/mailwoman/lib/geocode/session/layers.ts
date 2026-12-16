@@ -16,7 +16,7 @@ import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import type { LayerCatalog } from "#data/catalog"
 import type { GeocodeDeps } from "#geocode/core"
 import { selectedStreetMorphologyPath } from "#geocode/layers/fst"
-import { openOSMPlaces, openOSMPOIs, openOSMStreets } from "#geocode/layers/osm"
+import { assertOSMLayerAccepted, openOSMPlaces, openOSMPOIs, openOSMStreets } from "#geocode/layers/osm"
 import { layerDatabasePath, resolveLayerDatabasePath } from "#geocode/layers/paths"
 import type { CoastalErosionRoute } from "#observations/coastal-route"
 import type { AuthorityDesignationRoute } from "#observations/flood-route"
@@ -192,6 +192,10 @@ export async function loadForkEntityDeps(
 
 	for (const path of [poiDBPath, stationsDBPath, structuresDBPath]) {
 		if (await pathExists(path)) {
+			if (path === stationsDBPath) {
+				await assertOSMLayerAccepted(path)
+			}
+
 			paths.push(path)
 		}
 	}

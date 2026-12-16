@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared catalog of the seventeen geocoder comparison pages rendered on `/compare`.
+ * Shared catalog of the twenty-one geocoder comparison pages rendered on `/compare`.
  */
 
 export type CompetitorCategory = "hosted" | "self-hosted"
@@ -24,7 +24,7 @@ export interface CompetitorEntry {
 }
 
 /**
- * The seventeen geocoder comparison pages rendered on `/compare`.
+ * The twenty-one geocoder comparison pages rendered on `/compare`.
  *
  * Each entry pairs a competitor's headline constraint with Mailwoman's corresponding figure.
  */
@@ -135,6 +135,62 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		summary: "Runs hosted Pelias. Mailwoman runs locally with no request tiers, no rate caps, and higher accuracy.",
 	},
 	{
+		slug: "opengeocoding",
+		name: "OpenGeocoding",
+		shortName: "OpenGeocoding",
+		category: "hosted",
+		competitorMetric: "6.3 GiB / K8s",
+		mailwomanMetric: "< 1 GB / npm",
+		metricLabel: "Self-hosted footprint",
+		priceOrFootprint: "$0–$99/mo hosted · PolyForm Shield",
+		storageBadge: "Permanent (OSM)",
+		storageTone: "positive",
+		summary:
+			"Run a 22 MB browser/Node neural parser in under 1 GB RAM under OSI AGPL, without C libpostal or PolyForm noncompete terms.",
+	},
+	{
+		slug: "here",
+		name: "HERE Geocoding & Search",
+		shortName: "HERE",
+		category: "hosted",
+		competitorMetric: "30-day cache",
+		mailwomanMetric: "Store forever",
+		metricLabel: "Coordinate retention",
+		priceOrFootprint: "30K free, ~$0.88/1K Base Plan",
+		storageBadge: "30-day cache limit",
+		storageTone: "caution",
+		summary:
+			"Store coordinates permanently without HERE enterprise storage uplifts, 30-day termination purges, or cloud PII egress.",
+	},
+	{
+		slug: "geoapify",
+		name: "Geoapify",
+		shortName: "Geoapify",
+		category: "hosted",
+		competitorMetric: "Daily credits",
+		mailwomanMetric: "Unlimited local",
+		metricLabel: "Request volume",
+		priceOrFootprint: "3K/day free · $59–$609/mo",
+		storageBadge: "Permanent (OSM)",
+		storageTone: "positive",
+		summary:
+			"Eliminate daily credit ceilings, external PII calls, and OSM-only gaps with national registers and browser WASM parsing.",
+	},
+	{
+		slug: "geocodio",
+		name: "Geocodio",
+		shortName: "Geocodio",
+		category: "hosted",
+		competitorMetric: "$925/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M PAYG lookups/mo",
+		priceOrFootprint: "$1/1K PAYG · 6 countries",
+		storageBadge: "Permanent (6 countries)",
+		storageTone: "positive",
+		summary:
+			"Expand beyond six supported countries to global parsing and geocoding with flat local economics and zero cloud PII transfer.",
+	},
+	{
 		slug: "opencage",
 		name: "OpenCage",
 		shortName: "OpenCage",
@@ -145,7 +201,8 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		priceOrFootprint: "Daily-average plans",
 		storageBadge: "Permanent (OpenStreetMap)",
 		storageTone: "positive",
-		summary: "Keep customer addresses inside your own network with optional zero-ODbL national registers.",
+		summary:
+			"Keep customer addresses inside your own network with national registers first and optional OpenStreetMap.",
 	},
 	{
 		slug: "tomtom",
@@ -246,7 +303,7 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		category: "self-hosted",
 		competitorMetric: "290 ms",
 		mailwomanMetric: "8 ms",
-		metricLabel: "Typical lookup speed",
+		metricLabel: "Median lookup speed",
 		priceOrFootprint: "Java · 2.8 GB RAM",
 		storageBadge: "OpenStreetMap only",
 		storageTone: "neutral",

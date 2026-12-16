@@ -373,7 +373,7 @@ const HOSTING_TIERS: readonly HostingTierRow[] = [
 		nominatim: "✕",
 		pelias: "✕",
 		photon: "✕",
-		mailwoman: "✓ Full planet",
+		mailwoman: "✓ Fits (< 1 GB RAM)",
 	},
 	{
 		environment: "Mid-size VM ($24–$48/mo)",
@@ -497,10 +497,10 @@ export interface AllEnginesAccuracyDatum {
 }
 
 const ALL_ENGINES_ACCURACY: readonly AllEnginesAccuracyDatum[] = [
-	{ scenario: "National-register streets", nominatim: 62, pelias: 72, photon: 70, mailwoman: 97 },
-	{ scenario: "Business name + address", nominatim: 0, pelias: 61, photon: 26, mailwoman: 96 },
-	{ scenario: "Apartments & suites", nominatim: 0, pelias: 70, photon: 50, mailwoman: 90 },
-	{ scenario: "Non-address junk", nominatim: 60, pelias: 34, photon: 37, mailwoman: 93 },
+	{ scenario: "National-register streets", nominatim: 62, pelias: 72, photon: 69, mailwoman: 97 },
+	{ scenario: "Business name + address", nominatim: 0, pelias: 49, photon: 26, mailwoman: 94 },
+	{ scenario: "Apartments & suites", nominatim: 0, pelias: 65, photon: 58, mailwoman: 90 },
+	{ scenario: "Non-address junk", nominatim: 60, pelias: 30, photon: 42, mailwoman: 92 },
 ]
 
 /**

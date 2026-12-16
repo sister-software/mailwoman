@@ -707,6 +707,13 @@
 	font-weight: var(--ifm-font-weight-semibold);
 }
 
+.ctaFine {
+	margin: 0.85rem 0 0;
+	font-size: 0.82rem;
+	line-height: 1.45;
+	color: var(--ifm-color-emphasis-700);
+}
+
 /* ── /compare Hub grid ────────────────────────────────────────────────── */
 
 .hub {

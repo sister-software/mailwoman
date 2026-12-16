@@ -81,7 +81,14 @@ export const OSM_PLACES_DATABASE_FILE = "places-osm.db"
 const OSM_STREETS_DATABASE_FILE = "streets.db"
 const OSM_POI_DATABASE_FILE = "poi-osm.db"
 
-async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<void> {
+/**
+ * Verifies that an OpenStreetMap-derived SQLite layer satisfies any active
+ * `MAILWOMAN_REFUSE_OBLIGATIONS` policy.
+ *
+ * When `MAILWOMAN_REFUSE_OBLIGATIONS` is set, missing manifests and matching
+ * obligation classes throw before the layer opens.
+ */
+export async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<void> {
 	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
 
 	if (!refuse.length) return

@@ -72,7 +72,7 @@ Because `confidence` isn't search prominence, `poi.db` probes never compete glob
 
 Most geocoders collapse every upstream source into one merged index at build time. Once rows are merged, callers can no longer tell whether a coordinate came from a national cadastral register or a crowdsourced edit, cannot separate permissive datasets from ODbL-encumbered datasets, and never see when two sources disagree on the same address.
 
-Mailwoman keeps permissive layers (`candidate.db`, national address registers, US Census TIGER ranges, `OS Open Roads`, Overture Places, and Wikidata) in separate SQLite databases from build-local OpenStreetMap layers. A zero-ODbL deployment installs only permissive layers and runs under the default `sourceOrder: "registers-first"` with `corroborateSources: false`, making zero extra database reads.
+Mailwoman keeps national address registers, US Census TIGER ranges, `OS Open Roads`, Overture Places, and Wikidata in separate SQLite databases from build-local OpenStreetMap rooftop, street, and POI layers. The default `candidate.db` gazetteer keeps Overture Divisions and Northern Ireland OpenStreetMap postcode rows in independent Collective Database tables beside Who's On First and GeoNames (see [data and licensing](/product/data-and-licensing)). Under the default `sourceOrder: "registers-first"` with `corroborateSources: false`, national-register hits make zero reads from build-local OpenStreetMap layers.
 
 Callers who install OpenStreetMap layers beside permissive layers choose how the two compete at query time without merging them at build time:
 

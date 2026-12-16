@@ -325,7 +325,8 @@ export const PricingCalculator = ({
 								<span className={styles.attrPillOurs}>Permanent storage · Local PII · Neural parser</span>
 							</span>
 							<span className={styles.product}>
-								Commercial license, unlimited lookups (excludes hosting &amp; data)
+								Commercial license, unlimited lookups (&lt; 250 employees &amp; &lt; $10M revenue; excludes hosting
+								&amp; data)
 							</span>
 						</th>
 						<td className={styles.barCol}>
