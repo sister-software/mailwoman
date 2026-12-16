@@ -366,6 +366,8 @@ export function inferRegisterCSVColumnMap(
 			return {
 				preset: RegisterCSVPreset.OSAddressBaseCore,
 				columnMap: matched.columnMap,
+				// country-branch: OS AddressBase Core is Great Britain's schema.
+				// Explicit `--country` or a `--column-map` file overrides this fallback.
 				defaultCountry: "GB",
 			}
 		}
@@ -396,6 +398,8 @@ export function inferRegisterCSVColumnMap(
 			return {
 				preset: RegisterCSVPreset.NAD,
 				columnMap: matched.columnMap,
+				// country-branch: US DOT NAD / NENA NG911 is the US schema.
+				// Explicit `--country` or a `--column-map` file overrides this fallback.
 				defaultCountry: "US",
 			}
 		}
