@@ -20,6 +20,16 @@ for (const theme of ["light", "dark"] as const) {
 			pageErrors.push(error.message)
 		})
 
+		// Third-party font CDN omits CORS headers for ephemeral CI preview ports (localhost:<port>).
+		await page.route("https://public.sister.software/**", (route) =>
+			route.fulfill({
+				status: 200,
+				headers: { "access-control-allow-origin": "*" },
+				contentType: "font/woff2",
+				body: "",
+			})
+		)
+
 		await page.setViewportSize({ width: 1280, height: 900 })
 		await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" })
 
