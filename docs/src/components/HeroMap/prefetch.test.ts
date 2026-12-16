@@ -49,18 +49,14 @@ describe("prefetchTileURLs", () => {
 	it("fetches each URL once with same-origin credentials and drains 200 response bodies", async () => {
 		const drained: string[] = []
 
-		const fetchFn = vi.fn(async (input: string | URL | globalThis.Request) => {
-			const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
+		const fetchFn = vi.fn(async (url: string) => ({
+			status: 200,
+			arrayBuffer: async () => {
+				drained.push(url)
 
-			return {
-				status: 200,
-				arrayBuffer: async () => {
-					drained.push(url)
-
-					return new ArrayBuffer(8)
-				},
-			} as Response
-		}) as unknown as typeof globalThis.fetch
+				return new ArrayBuffer(8)
+			},
+		}))
 
 		const cache = new Set<string>()
 
@@ -82,7 +78,7 @@ describe("prefetchTileURLs", () => {
 	it("removes failed URLs from the cache so a later hop can retry them", async () => {
 		const fetchFn = vi.fn(async () => {
 			throw new Error("network down")
-		}) as unknown as typeof globalThis.fetch
+		})
 
 		const cache = new Set<string>()
 		const url = "https://tiles.mailwoman.post/planet.v4/0/0/0.mvt"

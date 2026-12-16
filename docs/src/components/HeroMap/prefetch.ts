@@ -141,6 +141,8 @@ export function collectFlightTileURLs(fromStop: TourStop, toStop: TourStop): str
 	return [...urls]
 }
 
+type TileFetch = (url: string, init?: RequestInit) => Promise<Pick<Response, "status" | "arrayBuffer">>
+
 /**
  * Warms the browser HTTP cache for each uncached tile URL using the same CORS credentials mode
  * as MapLibre's tile worker and drains each 200 response body so the cache commits the payload.
@@ -149,7 +151,7 @@ export async function prefetchTileURLs(
 	urls: readonly string[],
 	options: {
 		signal?: AbortSignal
-		fetchFn?: typeof globalThis.fetch
+		fetchFn?: TileFetch
 		cache?: Set<string>
 	} = {}
 ): Promise<void> {
