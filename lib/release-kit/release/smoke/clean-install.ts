@@ -49,6 +49,7 @@ const IMPORT_CHECK = [
 	"@mailwoman/api",
 	"@mailwoman/browser-runtime",
 	"@mailwoman/geocoder-service",
+	"@mailwoman/maplibre-geocoder/api",
 	"@mailwoman/libpostal",
 	"@mailwoman/photon",
 	"@mailwoman/nominatim",

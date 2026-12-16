@@ -63,6 +63,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/geocoder-service": "workspace:*",
+		"@mailwoman/maplibre-geocoder": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/react": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",

@@ -1,0 +1,274 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.mw-geocoder {
+	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
+	--mw-geocoder-bg-solid: #ffffff;
+	--mw-geocoder-border: rgba(17, 24, 39, 0.16);
+	--mw-geocoder-text: #111827;
+	--mw-geocoder-text-muted: #4b5563;
+	--mw-geocoder-placeholder: #6b7280;
+	--mw-geocoder-accent: #1d4ed8;
+	--mw-geocoder-focus-ring: rgba(29, 78, 216, 0.28);
+	--mw-geocoder-hover-bg: rgba(17, 24, 39, 0.05);
+	--mw-geocoder-active-bg: rgba(29, 78, 216, 0.12);
+	--mw-geocoder-badge-bg: rgba(17, 24, 39, 0.07);
+	--mw-geocoder-badge-text: #374151;
+	--mw-geocoder-shadow: 0 4px 16px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.08);
+	--mw-geocoder-radius: var(--ss-radius-tag, 0.5rem);
+	--mw-geocoder-badge-radius: var(--ss-radius-tag, 0.25rem);
+	--mw-geocoder-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--mw-geocoder-width: min(22rem, calc(100vw - 2rem));
+
+	position: relative;
+	width: var(--mw-geocoder-width);
+	font-family: var(--mw-geocoder-font);
+	font-size: 0.875rem;
+	line-height: 1.4;
+	color: var(--mw-geocoder-text);
+	box-sizing: border-box;
+}
+
+.mw-geocoder *,
+.mw-geocoder *::before,
+.mw-geocoder *::after {
+	box-sizing: border-box;
+}
+
+.mw-geocoder [hidden] {
+	display: none;
+}
+
+[data-theme="dark"] .mw-geocoder,
+.mw-geocoder[data-theme="dark"] {
+	--mw-geocoder-bg: rgba(24, 24, 27, 0.96);
+	--mw-geocoder-bg-solid: #18181b;
+	--mw-geocoder-border: rgba(255, 255, 255, 0.18);
+	--mw-geocoder-text: #f4f4f5;
+	--mw-geocoder-text-muted: #a1a1aa;
+	--mw-geocoder-placeholder: #a1a1aa;
+	--mw-geocoder-accent: #60a5fa;
+	--mw-geocoder-focus-ring: rgba(96, 165, 250, 0.34);
+	--mw-geocoder-hover-bg: rgba(255, 255, 255, 0.08);
+	--mw-geocoder-active-bg: rgba(96, 165, 250, 0.18);
+	--mw-geocoder-badge-bg: rgba(255, 255, 255, 0.1);
+	--mw-geocoder-badge-text: #e4e4e7;
+	--mw-geocoder-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .mw-geocoder:not([data-theme="light"]) {
+		--mw-geocoder-bg: rgba(24, 24, 27, 0.96);
+		--mw-geocoder-bg-solid: #18181b;
+		--mw-geocoder-border: rgba(255, 255, 255, 0.18);
+		--mw-geocoder-text: #f4f4f5;
+		--mw-geocoder-text-muted: #a1a1aa;
+		--mw-geocoder-placeholder: #a1a1aa;
+		--mw-geocoder-accent: #60a5fa;
+		--mw-geocoder-focus-ring: rgba(96, 165, 250, 0.34);
+		--mw-geocoder-hover-bg: rgba(255, 255, 255, 0.08);
+		--mw-geocoder-active-bg: rgba(96, 165, 250, 0.18);
+		--mw-geocoder-badge-bg: rgba(255, 255, 255, 0.1);
+		--mw-geocoder-badge-text: #e4e4e7;
+		--mw-geocoder-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.32);
+	}
+}
+
+.mw-geocoder-input-wrap {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0 0.625rem;
+	min-height: 2.375rem;
+	background: var(--mw-geocoder-bg);
+	color: var(--mw-geocoder-text);
+	border: 1px solid var(--mw-geocoder-border);
+	border-radius: var(--mw-geocoder-radius);
+	box-shadow: var(--mw-geocoder-shadow);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	transition:
+		border-color 120ms ease,
+		box-shadow 120ms ease;
+}
+
+@supports not (backdrop-filter: blur(12px)) {
+	.mw-geocoder-input-wrap,
+	.mw-geocoder-listbox {
+		background: var(--mw-geocoder-bg-solid);
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	.mw-geocoder-input-wrap,
+	.mw-geocoder-listbox {
+		background: var(--mw-geocoder-bg-solid);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+
+.mw-geocoder-input-wrap:focus-within {
+	border-color: var(--mw-geocoder-accent);
+	box-shadow:
+		var(--mw-geocoder-shadow),
+		0 0 0 3px var(--mw-geocoder-focus-ring);
+}
+
+.mw-geocoder-icon {
+	flex: 0 0 auto;
+	color: var(--mw-geocoder-text-muted);
+}
+
+.mw-geocoder-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 2.25rem;
+	padding: 0;
+	border: 0;
+	outline: none;
+	background: transparent;
+	color: var(--mw-geocoder-text);
+	font: inherit;
+}
+
+.mw-geocoder-input::placeholder {
+	color: var(--mw-geocoder-placeholder);
+	opacity: 1;
+}
+
+.mw-geocoder-spinner {
+	flex: 0 0 auto;
+	width: 0.875rem;
+	height: 0.875rem;
+	border: 2px solid var(--mw-geocoder-border);
+	border-top-color: var(--mw-geocoder-accent);
+	border-radius: 50%;
+	animation: mw-geocoder-spin 700ms linear infinite;
+}
+
+@keyframes mw-geocoder-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.mw-geocoder-clear {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--mw-geocoder-text-muted);
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.mw-geocoder-clear:hover,
+.mw-geocoder-clear:focus-visible {
+	background: var(--mw-geocoder-hover-bg);
+	color: var(--mw-geocoder-text);
+	outline: none;
+}
+
+.mw-geocoder-listbox {
+	position: absolute;
+	top: calc(100% + 0.375rem);
+	left: 0;
+	right: 0;
+	z-index: 10;
+	margin: 0;
+	padding: 0.25rem;
+	list-style: none;
+	max-height: 18rem;
+	overflow-y: auto;
+	background: var(--mw-geocoder-bg);
+	color: var(--mw-geocoder-text);
+	border: 1px solid var(--mw-geocoder-border);
+	border-radius: var(--mw-geocoder-radius);
+	box-shadow: var(--mw-geocoder-shadow);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+.mw-geocoder-option {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem;
+	padding: 0.5rem 0.625rem;
+	border-radius: var(--mw-geocoder-badge-radius);
+	background: transparent;
+	color: var(--mw-geocoder-text);
+	cursor: pointer;
+	transition: background-color 100ms ease;
+}
+
+.mw-geocoder-option:hover {
+	background: var(--mw-geocoder-hover-bg);
+}
+
+.mw-geocoder-option-active,
+.mw-geocoder-option[aria-selected="true"] {
+	background: var(--mw-geocoder-active-bg);
+}
+
+.mw-geocoder-option-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 0.125rem;
+}
+
+.mw-geocoder-option-primary {
+	font-weight: 500;
+	color: var(--mw-geocoder-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mw-geocoder-option-subtitle {
+	font-size: 0.75rem;
+	color: var(--mw-geocoder-text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mw-geocoder-option-badge {
+	flex: 0 0 auto;
+	padding: 0.125rem 0.375rem;
+	border-radius: var(--mw-geocoder-badge-radius);
+	background: var(--mw-geocoder-badge-bg);
+	color: var(--mw-geocoder-badge-text);
+	font-size: 0.6875rem;
+	font-weight: 500;
+	letter-spacing: 0.01em;
+	text-transform: lowercase;
+}
+
+.mw-geocoder-empty {
+	padding: 0.625rem 0.75rem;
+	font-size: 0.8125rem;
+	color: var(--mw-geocoder-text-muted);
+}
+
+.mw-geocoder-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}

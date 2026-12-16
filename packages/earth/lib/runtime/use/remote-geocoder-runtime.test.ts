@@ -86,13 +86,17 @@ vi.mock("@mailwoman/resolver-wof-wasm/remote/geometry", () => ({
 	},
 }))
 
-vi.mock("@mailwoman/resolver-wof-wasm/remote/autocomplete", () => ({
-	RemoteAutocompleteLookup: class {
-		suggest(query: string, options?: unknown) {
-			return autocompleteSuggestMock(query, options)
-		}
-	},
-}))
+vi.mock("@mailwoman/maplibre-geocoder/api", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@mailwoman/maplibre-geocoder/api")>()
+
+	return {
+		...actual,
+		createMailwomanAPIClient: (options: { apiURL: URL | string; autocompleteURL?: URL | string | null }) => ({
+			...actual.createMailwomanAPIClient(options),
+			suggest: (query: string, suggestOptions?: unknown) => autocompleteSuggestMock(query, suggestOptions),
+		}),
+	}
+})
 
 vi.mock("#runtime/undersea", () => ({
 	EMPTY_UNDERSEA_ASSET: { type: "FeatureCollection", features: [] },
@@ -193,7 +197,7 @@ describe("useRemoteGeocoderRuntime", () => {
 		expect(geometryGetMock).not.toHaveBeenCalled()
 	})
 
-	test("merges RemoteAutocompleteLookup suggestions ahead of UnderseaIndex without duplicating values", async () => {
+	test("merges @mailwoman/maplibre-geocoder/api suggestions ahead of UnderseaIndex without duplicating values", async () => {
 		autocompleteSuggestMock.mockResolvedValue([
 			{
 				id: 101_751_119,
@@ -262,7 +266,7 @@ describe("useRemoteGeocoderRuntime", () => {
 		])
 	})
 
-	test("falls back to UnderseaIndex suggestions when RemoteAutocompleteLookup rejects", async () => {
+	test("falls back to UnderseaIndex suggestions when @mailwoman/maplibre-geocoder/api suggest rejects", async () => {
 		autocompleteSuggestMock.mockRejectedValue(new Error("503"))
 
 		loadUnderseaIndexMock.mockResolvedValue({

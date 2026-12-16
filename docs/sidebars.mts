@@ -337,6 +337,7 @@ const sidebars: SidebarsConfig = {
 					items: [
 						"guides/parse-in-browser",
 						"guides/add-autocomplete",
+						"guides/maplibre-geocoder",
 						"guides/use-a-compatible-http-client",
 						"guides/use-mcp",
 						"guides/install-coding-skill",
