@@ -6984,6 +6984,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/license-worker": "workspace:*"
+    "@mailwoman/maplibre-geocoder": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/react": "workspace:^"
@@ -7060,6 +7061,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/geocoder-service": "workspace:*"
+    "@mailwoman/maplibre-geocoder": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/react": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
@@ -7411,6 +7413,21 @@ __metadata:
     pmtiles: "npm:^4.5.0"
   bin:
     map-tui: ./out/cli/main.js
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/maplibre-geocoder@workspace:*, @mailwoman/maplibre-geocoder@workspace:packages/maplibre-geocoder":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/maplibre-geocoder@workspace:packages/maplibre-geocoder"
+  dependencies:
+    "@mailwoman/api": "workspace:*"
+    "@mailwoman/core": "workspace:*"
+    "@types/node": "npm:^26.6.11"
+  peerDependencies:
+    maplibre-gl: ">=4.0.0 || >=5.0.0"
+  peerDependenciesMeta:
+    maplibre-gl:
+      optional: true
   languageName: unknown
   linkType: soft
 

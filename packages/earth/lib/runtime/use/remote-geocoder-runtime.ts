@@ -14,6 +14,7 @@ import type { EngineStamp } from "@mailwoman/core/license"
 import { offlineReason } from "@mailwoman/core/network/connectivity"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
+import { createMailwomanAPIClient } from "@mailwoman/maplibre-geocoder/api"
 import type {
 	AutocompleteRequestOptions,
 	GeocoderRuntime,
@@ -24,7 +25,6 @@ import type {
 } from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
-import { RemoteAutocompleteLookup } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import { RemotePlaceGeometryLookup } from "@mailwoman/resolver-wof-wasm/remote/geometry"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -158,7 +158,10 @@ export function useRemoteGeocoderRuntime(
 
 	const geometryLookup = useMemo(() => new RemotePlaceGeometryLookup(config.landmarkAPIURL), [config.landmarkAPIURL])
 
-	const autocompleteLookup = useMemo(() => new RemoteAutocompleteLookup(config.landmarkAPIURL), [config.landmarkAPIURL])
+	const apiClient = useMemo(
+		() => createMailwomanAPIClient({ apiURL, autocompleteURL: config.landmarkAPIURL }),
+		[apiURL, config.landmarkAPIURL]
+	)
 
 	// React state keeps cached admin polygons so an asynchronous geometry arrival re-runs `resolveMapPlace`.
 	const polygonInflightRef = useRef<Set<number>>(new Set())
@@ -177,7 +180,7 @@ export function useRemoteGeocoderRuntime(
 					id: apiURL.host,
 					placement: ProviderPlacement.Remote,
 					isReady: () => true,
-					geocode: ({ input, bias }, { signal, onStage }) => remoteGeocode(apiURL, input, bias, { onStage }, signal),
+					geocode: ({ input, bias }, { signal, onStage }) => remoteGeocode(apiClient, input, bias, { onStage }, signal),
 				},
 				local: fallback?.provider ?? null,
 				connectivity: read,
@@ -186,7 +189,7 @@ export function useRemoteGeocoderRuntime(
 					fallback?.request()
 				},
 			}),
-		[apiURL, read, recheck, fallback]
+		[apiClient, apiURL, read, recheck, fallback]
 	)
 
 	const ruledOut = offlineReason(reading) !== null
@@ -292,7 +295,7 @@ export function useRemoteGeocoderRuntime(
 			let places: Suggestion[]
 
 			try {
-				const suggestions = await autocompleteLookup.suggest(query, {
+				const suggestions = await apiClient.suggest(query, {
 					limit: AUTOCOMPLETE_LIMIT,
 					...(options?.near ? { near: options.near } : {}),
 					...(typeof options?.zoom === "number" ? { zoom: options.zoom } : {}),
@@ -304,7 +307,7 @@ export function useRemoteGeocoderRuntime(
 					value: suggestion.value,
 					...(suggestion.label ? { label: suggestion.label } : {}),
 					...(suggestion.subtitle ? { subtitle: suggestion.subtitle } : {}),
-					...(suggestion.kind ? { kind: suggestion.kind } : {}),
+					...(suggestion.kind ? { kind: suggestion.kind as Suggestion["kind"] } : {}),
 					placetype: suggestion.placetype,
 					lat: suggestion.lat,
 					lon: suggestion.lon,
@@ -320,7 +323,7 @@ export function useRemoteGeocoderRuntime(
 
 			return mergeUnderseaSuggestions(places, config.underseaFeaturesURL, query, AUTOCOMPLETE_LIMIT)
 		},
-		[autocompleteLookup, config.underseaFeaturesURL]
+		[apiClient, config.underseaFeaturesURL]
 	)
 
 	const resolveMapPlace = useCallback(

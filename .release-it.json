@@ -34,6 +34,7 @@
 				"packages/postcode",
 				"packages/mailwoman",
 				"packages/map-tui",
+				"packages/maplibre-geocoder",
 				"packages/match",
 				"packages/mcp",
 				"packages/neural",

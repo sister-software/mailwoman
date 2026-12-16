@@ -1,0 +1,67 @@
+{
+	"name": "@mailwoman/maplibre-geocoder",
+	"version": "12.6.0",
+	"description": "Framework-agnostic MapLibre GL JS geocoder control and typed Mailwoman HTTP API adapter for native, Photon, Nominatim, and custom backends.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/maplibre-geocoder"
+	},
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"README.md",
+		"lib/**/*.ts",
+		"lib/**/*.tsx",
+		"lib/**/*.css",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./styles.css",
+		"./lib/styles.css"
+	],
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./styles.css": "./lib/styles.css",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@mailwoman/api": "workspace:*",
+		"@mailwoman/core": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11"
+	},
+	"peerDependencies": {
+		"maplibre-gl": ">=4.0.0 || >=5.0.0"
+	},
+	"peerDependenciesMeta": {
+		"maplibre-gl": {
+			"optional": true
+		}
+	}
+}

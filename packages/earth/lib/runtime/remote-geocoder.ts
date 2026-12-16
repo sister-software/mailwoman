@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The client for the hosted native API.
+ * Earth's projection over `@mailwoman/maplibre-geocoder/api`.
  *
- *   The engine runs the classifier, the gazetteer cascade and the street tiers.
- *   The browser sends the address and renders the answer, so it downloads no model,
- *   FST or gazetteer database.
+ * The engine runs the classifier, the gazetteer cascade and the street tiers.
+ * The browser sends the address through `@mailwoman/maplibre-geocoder/api` and projects the
+ * answer into Earth's `ParseResult` view without downloading a model, FST or gazetteer database.
  */
 
 import type { GeocodeBiasPoint, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
@@ -14,52 +14,28 @@ import { type AddressTree, flattenTreeNodes } from "@mailwoman/core/decoder"
 import type { GeocodeCandidate } from "@mailwoman/core/geocode"
 import type { EngineStamp } from "@mailwoman/core/license"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
-import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import {
+	createMailwomanAPIClient,
+	type MailwomanAPIClient,
+	MailwomanAPIError,
+	REMOTE_GEOCODE_STAGE_LABELS,
+	type StampedGeocodeResponse,
+} from "@mailwoman/maplibre-geocoder/api"
 
 /**
  * The progress labels {@link remoteGeocode} reports through `onStage`.
  */
-export const REMOTE_PARSE_STAGE_LABELS = ["Sending the address to the geocoder API…", "Reading the response…"]
+export const REMOTE_PARSE_STAGE_LABELS: string[] = [...REMOTE_GEOCODE_STAGE_LABELS]
 
 /**
  * A native API response the client couldn't use: a non-2xx status or a body that's not JSON.
  */
-export class RemoteGeocoderError extends Error {
-	readonly status: number
-
+export class RemoteGeocoderError extends MailwomanAPIError {
 	constructor(route: string, status: number, detail: string) {
-		super(`${route} answered ${status}: ${detail}`)
+		super(route, status, detail)
 		this.name = "RemoteGeocoderError"
-		this.status = status
 	}
-}
-
-type Stamped<T> = T & { engine?: EngineStamp }
-
-async function postJSON<T>(apiURL: URL, route: string, body: unknown, signal?: AbortSignal): Promise<T> {
-	const response = await fetch(new URL(route.replace(/^\//, ""), apiURL), {
-		method: "POST",
-		headers: { "content-type": "application/json", accept: "application/json" },
-		body: stringifyJSON(body),
-		signal,
-	})
-
-	const text = await response.text()
-	// Every native response body is a JSON object, so `null` means the body didn't parse.
-	const parsed = tryParsingJSON(text)
-
-	if (parsed == null) {
-		throw new RemoteGeocoderError(route, response.status, `unreadable body: ${text.slice(0, 200)}`)
-	}
-
-	if (!response.ok) {
-		const { error, detail } = parsed as { error?: string; detail?: string | null }
-
-		throw new RemoteGeocoderError(route, response.status, [error, detail].filter(isPresent).join(": ") || text)
-	}
-
-	return parsed as T
 }
 
 /**
@@ -137,7 +113,7 @@ export function candidatesFromGeocode(response: GeocodeResponse): ResolvedPlaceV
 }
 
 /**
- * Geocode one address through the hosted native API in one request.
+ * Geocode one address through the hosted native API via `@mailwoman/maplibre-geocoder/api`.
  *
  * The request asks for the decoded tree, so the response holds the spans and confidences
  * the parse view renders beside the coordinate and the candidates.
@@ -145,22 +121,32 @@ export function candidatesFromGeocode(response: GeocodeResponse): ResolvedPlaceV
  * viewport center and the device location.
  */
 export async function remoteGeocode(
-	apiURL: URL,
+	apiOrClient: URL | MailwomanAPIClient,
 	input: string,
 	bias: readonly GeocodeBiasPoint[],
 	hooks: { onStage: (stage: number) => void },
 	signal?: AbortSignal
 ): Promise<{ result: ParseResult; engine: EngineStamp | null }> {
-	hooks.onStage(0)
+	const client = apiOrClient instanceof URL ? createMailwomanAPIClient({ apiURL: apiOrClient }) : apiOrClient
+	let response: StampedGeocodeResponse
 
-	const response = await postJSON<Stamped<GeocodeResponse>>(
-		apiURL,
-		"/v1/geocode",
-		{ address: input, bias, include_tree: true },
-		signal
-	)
+	try {
+		response = await client.geocode(input, {
+			bias,
+			includeTree: true,
+			onStage: hooks.onStage,
+			signal,
+		})
+	} catch (error) {
+		if (error instanceof MailwomanAPIError) {
+			const prefix = `${error.route} answered ${error.status}: `
+			const detail = error.message.startsWith(prefix) ? error.message.slice(prefix.length) : error.message
 
-	hooks.onStage(1)
+			throw new RemoteGeocoderError(error.route, error.status, detail)
+		}
+
+		throw error
+	}
 
 	if (!response.tree) {
 		throw new RemoteGeocoderError("/v1/geocode", 200, "the response omitted the requested tree")

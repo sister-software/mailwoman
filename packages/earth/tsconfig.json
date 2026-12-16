@@ -26,6 +26,7 @@
 		{ "path": "../geocoder-service" },
 		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" },
+		{ "path": "../maplibre-geocoder" },
 		{ "path": "../neural" },
 		{ "path": "../react" },
 		{ "path": "../resolver" },
