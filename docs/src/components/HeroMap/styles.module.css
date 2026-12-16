@@ -2,18 +2,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * The hero map's crossfade frame and landmark drop-pin marker.
+ * The hero map's landmark drop-pin marker.
  */
-
-.canvasFrame {
-	position: absolute;
-	inset: 0;
-	transition: opacity 220ms ease;
-}
-
-.canvasFading {
-	opacity: 0;
-}
 
 .marker {
 	display: block;
@@ -39,10 +29,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.canvasFrame {
-		transition: none;
-	}
-
 	.marker {
 		animation: none;
 	}
