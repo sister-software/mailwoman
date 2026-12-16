@@ -12,7 +12,7 @@ tags:
 
 # Browser runtime and Cloudflare Worker fleet
 
-This page documents how Mailwoman runs in the browser (`@mailwoman/earth` and `mailwoman/browser-runtime`) and across the hosted Cloudflare Worker fleet on `main`. See [Runtime binary artifacts](./runtime-artifacts.mdx) for the `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats loaded by both runtimes.
+This page documents how Mailwoman runs in the browser (`@mailwoman/earth` and `@mailwoman/browser-runtime`) and across the hosted Cloudflare Worker fleet on `main`. See [Runtime binary artifacts](./runtime-artifacts.mdx) for the `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats loaded by both runtimes.
 
 ## Hosted Cloudflare Worker fleet
 
@@ -50,7 +50,7 @@ flowchart LR
 | `license`               | `mailwoman-license`                                   | `license.mailwoman.post`                                             | Self-service commercial license issuance and Stripe webhook ledger in D1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `earth`, `moon`, `mars` | `mailwoman-earth`, `mailwoman-moon`, `mailwoman-mars` | `earth.mailwoman.post`, `moon.mailwoman.post`, `mars.mailwoman.post` | Static PWA bundles served by Cloudflare Workers Static Assets with zero Worker compute on asset or navigation requests.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-## Browser runtime architecture (`@mailwoman/earth` and `mailwoman/browser-runtime`)
+## Browser runtime architecture (`@mailwoman/earth` and `@mailwoman/browser-runtime`)
 
 ### Hosted default and local-runtime rollback
 
@@ -62,7 +62,7 @@ Earth's production configuration (`packages/earth/lib/config.ts`) sets `PRODUCTI
 
 ### Dedicated Parser Web Worker
 
-When local browser mode runs, classification executes off the main thread in `packages/mailwoman/lib/browser-runtime/parser-worker/` (`worker.ts`, `client.ts`, `protocol.ts`). `loadReleaseAssets` defaults to `WebNeuralWASMRunner` (`neural-infer-simd.wasm`) with `model.mwn1`, `fst-en-US-slim.bin`, `locality-surface-lexicon-v7.bin`, and `postcode-gb-sectors.bin`, matching `mailwoman-engine`. `ParserWorkerClient` forwards `AssetLoadProgress` events during release loading, runs parse/classify/trace calls over `postMessage`, and preserves serialized `ArtifactLoadError` details across the worker boundary.
+When local browser mode runs, classification executes off the main thread in `packages/browser-runtime/lib/parser-worker/` (`worker.ts`, `client.ts`, `protocol.ts`). `loadReleaseAssets` defaults to `WebNeuralWASMRunner` (`neural-infer-simd.wasm`) with `model.mwn1`, `fst-en-US-slim.bin`, `locality-surface-lexicon-v7.bin`, and `postcode-gb-sectors.bin`, matching `mailwoman-engine`. `ParserWorkerClient` forwards `AssetLoadProgress` events during release loading, runs parse/classify/trace calls over `postMessage`, and preserves serialized `ArtifactLoadError` details across the worker boundary.
 
 ### Single multiplexed SQLite range worker and `SharedArrayBuffer` helper
 

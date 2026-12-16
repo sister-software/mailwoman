@@ -23,6 +23,11 @@
 	"include": [],
 	"references": [
 		{ "path": "./packages/browser" },
+		{ "path": "./packages/browser-runtime" },
+		{ "path": "./packages/browser-runtime/tsconfig.test.json" },
+		{ "path": "./packages/create-mailwoman" },
+		{ "path": "./packages/create-mailwoman/cli" },
+		{ "path": "./packages/create-mailwoman/tsconfig.test.json" },
 		{ "path": "./packages/core" },
 		{ "path": "./packages/core/tools" },
 		{ "path": "./packages/dictionaries" },

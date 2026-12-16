@@ -63,6 +63,7 @@
 		"@docusaurus/theme-classic": "^3.10.2",
 		"@docusaurus/theme-common": "^3.10.2",
 		"@docusaurus/theme-mermaid": "^3.10.2",
+		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/cartographer": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",

@@ -1,0 +1,68 @@
+{
+	"name": "create-mailwoman",
+	"version": "12.6.0",
+	"description": "Bootstrap a Mailwoman project — browser checkout parsing, Docker API, drop-in Nominatim/Photon/libpostal proxy, CRM deduplication, or private BYOD address layers.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/create-mailwoman"
+	},
+	"bin": "./out/cli/main.js",
+	"files": [
+		"out/**/*.js",
+		"out/**/*.js.map",
+		"out/**/*.d.ts",
+		"out/**/*.d.ts.map",
+		"templates/**/*",
+		"README.md",
+		"lib/**/*.ts",
+		"cli/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": [
+		"./cli/main.ts",
+		"./out/cli/main.js"
+	],
+	"imports": {
+		"#cli/*": {
+			"types": "./out/cli/*.d.ts",
+			"node": "./cli/*.ts",
+			"default": "./out/cli/*.js"
+		},
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./cli/*": {
+			"types": "./out/cli/*.d.ts",
+			"node": "./cli/*.ts",
+			"default": "./out/cli/*.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11"
+	},
+	"engines": {
+		"node": "^24.22.3 || >=26.13.1"
+	}
+}

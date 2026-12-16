@@ -86,7 +86,7 @@ When a query matches a row in a private BYOD or AddressBase SQLite database, `Ge
 
 ## 3. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
 
-Instead of hosting AddressBase Core locally, workspace applications can wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os` (a monorepo workspace package). Every request runs through Mailwoman's local engine first:
+Instead of hosting AddressBase Core locally, applications can install `@mailwoman/geocoder-service` and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
 
 - Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (`92.75%` abstention on the `400`-query Tier D1 benchmark).
 - Queries resolving to any of the `248` non-GB countries return the local Mailwoman result with zero HTTP requests to Ordnance Survey.

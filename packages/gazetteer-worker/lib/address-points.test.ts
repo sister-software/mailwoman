@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "@mailwoman/browser-runtime/resources"
 import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { env, exports } from "cloudflare:workers"
-import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "mailwoman/browser-runtime/resources"
 import { beforeAll, describe, expect, test } from "vitest"
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))

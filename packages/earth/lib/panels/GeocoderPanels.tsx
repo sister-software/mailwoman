@@ -6,6 +6,7 @@
  *   No code here loads or resolves.
  */
 
+import type { ReleaseInfo } from "@mailwoman/browser-runtime/manifest"
 import { CoverageCeilingTileSetID, CoverageFineTileSetID, CoverageLayerID } from "@mailwoman/cartographer/coverage"
 import { JurisdictionLayerID, JurisdictionTileSetID } from "@mailwoman/cartographer/jurisdictions"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
@@ -15,7 +16,6 @@ import { LoadLedgerList } from "@mailwoman/react/map/chrome/LoadLedgerList"
 import { ResultPanel } from "@mailwoman/react/map/geocoder/ResultPanel"
 import { FailureDiagnostic } from "@mailwoman/react/pipeline/FailureDiagnostic"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
-import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { GeocoderRuntimeHandle } from "#runtime/use/geocoder-runtime"

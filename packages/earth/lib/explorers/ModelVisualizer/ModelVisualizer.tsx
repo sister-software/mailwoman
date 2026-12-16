@@ -19,9 +19,9 @@
  *   The live wrapper (LiveModelVisualizer) feeds it from the runtime handle's trace hook.
  */
 
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import { softmax } from "@mailwoman/neural/decode/viterbi"
 import { tagOf } from "@mailwoman/neural/span"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import React, { useMemo, useState } from "react"
 
 import { changedIndices, emissionColor, isMasked, matrixAbsMax, pieceDisplay } from "./helpers.ts"

@@ -8,6 +8,7 @@
  * It opens `candidate.db` lazily only when `.anct` doesn't fill the requested limit.
  */
 
+import type { PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import {
 	type CandidateAutocompleteMetadataCache,
 	CandidateDatabaseAutocomplete,
@@ -19,7 +20,6 @@ import {
 	AUTOCOMPLETE_MAX_LIMIT,
 	type AutocompleteSuggestion,
 } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
-import type { PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 
 /**
  * Options for {@linkcode CandidateAutocompleteLookup}.

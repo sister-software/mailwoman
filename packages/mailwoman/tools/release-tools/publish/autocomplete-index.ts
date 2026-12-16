@@ -11,6 +11,13 @@
  */
 
 import { AncestrieBuilder, type AncestrieEntry } from "@mailwoman/ancestrie"
+import {
+	type AutocompleteIndexManifest,
+	autocompletePartitionOf,
+	autocompleteTokens,
+	type PlaceSuggestionPayload,
+} from "@mailwoman/browser-runtime/autocomplete-index"
+import { AUTOCOMPLETE_INDEX_EXTENSION } from "@mailwoman/browser-runtime/resources"
 import { makeDirectories, writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import {
@@ -20,14 +27,6 @@ import {
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import type { PathBuilderLike } from "path-ts"
 import { resolvePathBuilder } from "path-ts"
-
-import {
-	type AutocompleteIndexManifest,
-	autocompletePartitionOf,
-	autocompleteTokens,
-	type PlaceSuggestionPayload,
-} from "#browser-runtime/autocomplete-index"
-import { AUTOCOMPLETE_INDEX_EXTENSION } from "#browser-runtime/resources"
 
 /**
  * One place the index holds, read from the candidate table with its ancestors.

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{{PROJECT_NAME}} — Mailwoman Browser Checkout Parser</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			}
+			body {
+				max-width: 680px;
+				margin: 2rem auto;
+				padding: 0 1rem;
+				line-height: 1.5;
+			}
+			label {
+				display: block;
+				font-weight: 600;
+				margin-bottom: 0.35rem;
+			}
+			input[type="text"] {
+				width: 100%;
+				box-sizing: border-box;
+				padding: 0.65rem 0.75rem;
+				font-size: 1rem;
+				border-radius: 6px;
+				border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+				background: transparent;
+				color: inherit;
+			}
+			.status {
+				margin: 0.75rem 0 1.25rem;
+				font-size: 0.9rem;
+				opacity: 0.85;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+				gap: 0.9rem;
+			}
+			pre {
+				margin-top: 1.5rem;
+				padding: 0.9rem;
+				border-radius: 6px;
+				background: color-mix(in srgb, currentColor 8%, transparent);
+				overflow-x: auto;
+				font-size: 0.85rem;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Single-Box Address Checkout</h1>
+		<p>Type or paste a free-form postal address. Parsing runs locally inside a Web Worker with zero address bytes leaving the browser.</p>
+
+		<label for="address-input">Address</label>
+		<input
+			id="address-input"
+			type="text"
+			autocomplete="street-address"
+			placeholder="350 5th Ave Ste 4200, New York, NY 10118"
+			value="350 5th Ave Ste 4200, New York, NY 10118"
+		/>
+		<div id="status" class="status" role="status" aria-live="polite">Loading browser model…</div>
+
+		<form id="checkout-form" class="grid" novalidate>
+			<div>
+				<label for="house_number">House number</label>
+				<input id="house_number" name="house_number" type="text" />
+			</div>
+			<div>
+				<label for="street">Street</label>
+				<input id="street" name="street" type="text" />
+			</div>
+			<div>
+				<label for="unit">Unit / Suite</label>
+				<input id="unit" name="unit" type="text" />
+			</div>
+			<div>
+				<label for="locality">City / Locality</label>
+				<input id="locality" name="locality" type="text" />
+			</div>
+			<div>
+				<label for="region">State / Region</label>
+				<input id="region" name="region" type="text" />
+			</div>
+			<div>
+				<label for="postcode">Postal code</label>
+				<input id="postcode" name="postcode" type="text" />
+			</div>
+			<div>
+				<label for="country">Country</label>
+				<input id="country" name="country" type="text" />
+			</div>
+		</form>
+
+		<pre id="raw-output">{}</pre>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

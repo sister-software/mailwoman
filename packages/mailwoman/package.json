@@ -212,6 +212,7 @@
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/ban": "workspace:*",
 		"@mailwoman/bdc": "workspace:*",
+		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/coastal": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",

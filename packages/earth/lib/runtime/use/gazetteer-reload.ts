@@ -14,15 +14,15 @@
  *   and `GazetteerService` reopen together.
  */
 
+import type { ReleaseInfo } from "@mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+import { adminGazetteerURL } from "@mailwoman/browser-runtime/resources"
 import { ArtifactRole, type LedgerEntry, type LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { createCalibrator, type Calibrator } from "@mailwoman/core/decoder/calibration"
 import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
 import type { AssetsLoadContext } from "@mailwoman/react"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import type { ServiceRegistry } from "async-init"
-import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
-import { adminGazetteerURL } from "mailwoman/browser-runtime/resources"
 import { useCallback, useEffect, useRef } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { Ancestrie } from "@mailwoman/ancestrie"
+import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "#browser-runtime/autocomplete-index"
 import {
 	autocompleteEntry,
 	type AutocompletePlace,

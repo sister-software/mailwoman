@@ -6,6 +6,13 @@
  *   `AddressKeyPointLookup`, with lazy `detail.db` and manifest-driven range interpolation fallback.
  */
 
+import {
+	fetchAddressLayerIndex,
+	fetchAddressLayerManifestByPath,
+	fetchInterpolationIndex,
+	fetchInterpolationManifestByPath,
+} from "@mailwoman/browser-runtime/manifest"
+import { addressLayerFileURL, interpolationFileURL } from "@mailwoman/browser-runtime/resources"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import type {
@@ -19,13 +26,6 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { HTTPVFSInterpolator } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
-import {
-	fetchAddressLayerIndex,
-	fetchAddressLayerManifestByPath,
-	fetchInterpolationIndex,
-	fetchInterpolationManifestByPath,
-} from "mailwoman/browser-runtime/manifest"
-import { addressLayerFileURL, interpolationFileURL } from "mailwoman/browser-runtime/resources"
 
 /**
  * One region's street lookups, opened together from its address-layer manifest entry.

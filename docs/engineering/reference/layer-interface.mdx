@@ -731,7 +731,7 @@ merges entries on disk. Each consumer build appends or updates its own entry thr
 
 Because browser and Worker byte-range caches key cached chunks by URL and offset, a rebuilt artifact is
 always published beside the previous date under its new dated prefix and never overwritten in place.
-Before flipping `OSM_RELEASE` in `packages/mailwoman/lib/browser-runtime/resources.ts` (and `osmRelease`
+Before flipping `OSM_RELEASE` in `packages/browser-runtime/lib/resources.ts` (and `osmRelease`
 in the browser `releases.json`), operators run `mailwoman release verify <planetDate>`:
 
 1. Validates `release.json` strictly with zero partial reads.

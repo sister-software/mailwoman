@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { statPath } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
@@ -29,7 +30,6 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, relative, type PathBuilderLike } from "path-ts"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { OSM_RELEASE } from "#browser-runtime/resources"
 import { catalogPaths, LayerCatalog } from "#data/catalog"
 import { openOSMPlaces, openOSMPOIs, openOSMStreets } from "#geocode/layers/osm"
 import { loadForkEntityDeps } from "#geocode/session/layers"

@@ -10,8 +10,8 @@
  *   Dev-mode-only by design — closed by default, opened by the "🐛 Dev mode" toggle.
  */
 
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import type React from "react"
 import { useEffect, useState } from "react"
 

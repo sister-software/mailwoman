@@ -78,6 +78,8 @@ const config = createOxlintConfig({
 		"**/*.egg-info/**",
 		// sentencepiece-wasm/build.sh generates this file with Emscripten.
 		"packages/sentencepiece-wasm/sentencepiece.mjs",
+		// Starter template files contain `{{PLACEHOLDER}}` tokens rendered by `create-mailwoman` at scaffold time.
+		"packages/create-mailwoman/templates/**",
 	],
 })
 
@@ -244,6 +246,18 @@ export default {
 				"no-restricted-properties": "off",
 				"sister-software/no-process-globals": "off",
 				"sister-software/no-unnamed-threshold": "off",
+				"typescript/no-restricted-imports": "off",
+			},
+		},
+		{
+			// `create-mailwoman` is a standalone zero-dependency npm initializer CLI and cannot depend on `@mailwoman/core`.
+			files: ["packages/create-mailwoman/lib/**/*.ts", "packages/create-mailwoman/cli/**/*.ts"],
+			rules: {
+				"mailwoman/no-import-meta-dirname-walk": "off",
+				"mailwoman/prefer-home": "off",
+				"mailwoman/prefer-spliterator": "off",
+				"no-restricted-properties": "off",
+				"sister-software/no-process-globals": "off",
 				"typescript/no-restricted-imports": "off",
 			},
 		},

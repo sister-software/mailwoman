@@ -16,6 +16,7 @@
 		{ "path": "../resolver-wof-sqlite" },
 		{ "path": "../resolver-wof-wasm" },
 		{ "path": "../spatial" },
+		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" }
 	]
 }

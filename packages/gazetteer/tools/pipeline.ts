@@ -500,7 +500,7 @@ export interface PublishOptions {
 	 */
 	stageDir: PathBuilderLike
 	/**
-	 * `packages/mailwoman/lib/browser-runtime/resources.ts` to bump `ADMIN_GAZETTEER_VERSION`;
+	 * `packages/browser-runtime/lib/resources.ts` to bump `ADMIN_GAZETTEER_VERSION`;
 	 * omit to skip the pin bump.
 	 */
 	resourcesFile?: PathBuilderLike

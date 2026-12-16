@@ -6,8 +6,8 @@
  * bundled Rust neural inference WASM URL.
  */
 
+import { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
 import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
-import { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
 
 // oxlint-disable-next-line import/default -- Vite's ?worker query synthesizes a default Worker constructor export.
 import ParserWorker from "./parser-worker.ts?worker"

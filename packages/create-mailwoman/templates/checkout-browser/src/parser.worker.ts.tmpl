@@ -1,0 +1,7 @@
+/**
+ * Dedicated Parser Web Worker entry.
+ *
+ * Importing `@mailwoman/browser-runtime/parser-worker/worker` registers the RPC handler
+ * inside the worker scope so neural WASM inference and FST matching stay off the main thread.
+ */
+import "@mailwoman/browser-runtime/parser-worker/worker"

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { stringifyJSON } from "@mailwoman/core/values/json"
@@ -10,7 +11,6 @@ import type { POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
 import type { StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { createExecutionContext } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers"
-import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import { beforeAll, describe, expect, test, vi } from "vitest"
 
 import GazetteerWorker from "#index"

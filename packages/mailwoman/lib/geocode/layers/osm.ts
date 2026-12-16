@@ -7,6 +7,7 @@
  *   that serves OpenStreetMap rows applies the same license refusal.
  */
 
+import { OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { databaseRootPath } from "@mailwoman/core/data-root"
 import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
@@ -27,7 +28,6 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import { basename, PathBuilder, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
-import { OSM_RELEASE } from "#browser-runtime/resources"
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { $public } from "#env"

@@ -6,6 +6,7 @@
  *   writes into a release entry, read back by the browser runtime.
  */
 
+import { artifactMismatch, readArtifactIntegrityTable } from "@mailwoman/browser-runtime/integrity"
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
@@ -18,7 +19,6 @@ import { FSTMatcher } from "@mailwoman/resolver-wof-sqlite/fst/matcher"
 import { serializeFST } from "@mailwoman/resolver-wof-sqlite/fst/serialize"
 import { describe, expect, it, vi } from "vitest"
 
-import { artifactMismatch, readArtifactIntegrityTable } from "#browser-runtime/integrity"
 import { releaseArtifactIntegrity } from "#tools/release-tools/publish/hf"
 import { stageSlimReleaseArtifacts } from "#tools/release-tools/publish/slim"
 

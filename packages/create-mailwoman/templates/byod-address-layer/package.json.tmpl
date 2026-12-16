@@ -1,0 +1,23 @@
+{
+	"name": "{{PROJECT_NAME}}",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build:custom:dry": "MAILWOMAN_DATA_ROOT=./data-root mailwoman data build custom-address-points --countries US --input data/sample-custom.csv --column-map column-map.json --dry-run --json",
+		"build:custom": "MAILWOMAN_DATA_ROOT=./data-root mailwoman data build custom-address-points --countries US --input data/sample-custom.csv --column-map column-map.json --activate --json",
+		"build:addressbase:dry": "MAILWOMAN_DATA_ROOT=./data-root mailwoman data build os-addressbase --input data/sample-addressbase-core.csv --dry-run --json",
+		"build:addressbase": "MAILWOMAN_DATA_ROOT=./data-root mailwoman data build os-addressbase --input data/sample-addressbase-core.csv --activate --json",
+		"query": "node src/query-byod.ts",
+		"serve:ogc": "MAILWOMAN_DATA_ROOT=./data-root ogc serve --port 8082 --host 127.0.0.1",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+{{BYOD_OS_DEPENDENCY}}		"@mailwoman/ogc": "{{MAILWOMAN_RANGE}}",
+		"mailwoman": "{{MAILWOMAN_RANGE}}"
+	},
+	"devDependencies": {
+		"@types/node": "{{TYPES_NODE_VERSION}}",
+		"typescript": "{{TYPESCRIPT_VERSION}}"
+	}
+}

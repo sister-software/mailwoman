@@ -113,7 +113,7 @@ The preview page prints the structured JSON output:
 
 Before shipping browser parsing to live traffic, apply three production practices:
 
-1. **Keep parsing off the main thread:** In interactive forms where users type per keystroke, use `ParserWorkerClient` from `mailwoman/browser-runtime/parser-worker/client` so model loading and inference run inside a Web Worker instead of blocking UI input.
+1. **Keep parsing off the main thread:** In interactive forms where users type per keystroke, install `@mailwoman/browser-runtime` and use `ParserWorkerClient` from `@mailwoman/browser-runtime/parser-worker/client` so model loading and inference run inside a Web Worker instead of blocking UI input.
 2. **Host immutable assets on your own origin or CDN:** Mirror `model.mwn1`, `model-card.json`, and the matching binary lexicons under a versioned path with long-lived `Cache-Control: public, max-age=31536000, immutable` headers. Repeat visits parse immediately from browser cache with zero network requests.
 3. **Reuse one loaded classifier per session:** Call `loadNeuralClassifierFromURLs` once when the checkout view mounts (or on first input focus), reuse `classifier.parse()` across edits, and call `release()` only on unmount.
 

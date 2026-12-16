@@ -12,14 +12,7 @@
 
 import type { R2Bucket, R2ObjectBody } from "@cloudflare/workers-types"
 import { Ancestrie } from "@mailwoman/ancestrie"
-import type { CandidateAutocompleteMetadataCache } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
-import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
-import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
-import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
-import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
-import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
-import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
-import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
+import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import {
 	ADMIN_GAZETTEER_VERSION,
 	AUTOCOMPLETE_INDEX_EXTENSION,
@@ -29,7 +22,14 @@ import {
 	osmPOIDatabaseKey,
 	osmStreetTableKey,
 	WOF_POLYGONS_VERSION,
-} from "mailwoman/browser-runtime/resources"
+} from "@mailwoman/browser-runtime/resources"
+import type { CandidateAutocompleteMetadataCache } from "@mailwoman/resolver-wof-sqlite/candidate/autocomplete"
+import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
+import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
+import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
+import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
+import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
+import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 
 import { createR2AddressPointCache, type R2AddressPointCache, R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"

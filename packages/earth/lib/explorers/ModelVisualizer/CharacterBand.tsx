@@ -9,7 +9,7 @@
  *   is drawn plain, and a newline breaks the band's line.
  */
 
-import type { TraceTokenLike } from "mailwoman/browser-runtime/types"
+import type { TraceTokenLike } from "@mailwoman/browser-runtime/types"
 import React, { useMemo } from "react"
 
 import { coveringTokenIndex, familyOrder, labelFamily, labelHue } from "./helpers.ts"

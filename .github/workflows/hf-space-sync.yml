@@ -13,6 +13,7 @@ on:
     paths:
       - "packages/hf-demo/**"
       - "packages/core/**"
+      - "packages/browser-runtime/**"
       - "packages/mailwoman/**"
       - "packages/neural/**"
       - "packages/react/**"

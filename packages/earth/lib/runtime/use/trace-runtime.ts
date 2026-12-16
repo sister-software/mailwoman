@@ -9,12 +9,12 @@
  *   opening `candidate.db`, or warming the gazetteer lookup.
  */
 
+import type { ReleaseInfo } from "@mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { AssetsLoadContext, ReleaseManifest } from "@mailwoman/react"
 import { useReleaseRuntime } from "@mailwoman/react"
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
-import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import { useCallback, useEffect, useRef } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"

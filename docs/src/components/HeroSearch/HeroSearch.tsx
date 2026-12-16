@@ -10,10 +10,10 @@
  */
 
 import "@mailwoman/react/styles.css"
+import type { PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import { PlaceAutocomplete } from "@mailwoman/react/map/geocoder/PlaceAutocomplete"
 import { usePlaceAutocomplete } from "@mailwoman/react/map/geocoder/usePlaceAutocomplete"
 import type { Suggestion } from "@mailwoman/react/map/types"
-import type { PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 import { useCallback, useRef, useState } from "react"
 
 /**
@@ -40,11 +40,11 @@ export function HeroSearch({ action, placeholder, classes }: HeroSearchProps) {
 
 	const runtime = useRef<Promise<{
 		index: PlaceAutocompleteIndex
-		suggestionDetail: (typeof import("mailwoman/browser-runtime/autocomplete-index"))["suggestionDetail"]
+		suggestionDetail: (typeof import("@mailwoman/browser-runtime/autocomplete-index"))["suggestionDetail"]
 	}> | null>(null)
 
 	const complete = useCallback(async (query: string): Promise<Suggestion[]> => {
-		runtime.current ??= import("mailwoman/browser-runtime/autocomplete-index")
+		runtime.current ??= import("@mailwoman/browser-runtime/autocomplete-index")
 			.then(({ openPlaceAutocompleteIndex, suggestionDetail }) => ({
 				index: openPlaceAutocompleteIndex(),
 				suggestionDetail,

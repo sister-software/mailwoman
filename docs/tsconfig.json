@@ -54,6 +54,7 @@
 	// Every workspace package the site imports, so `tsc -b` reads each one's source project instead of whatever its
 	// `out/` holds at the moment this project compiles.
 	"references": [
+		{ "path": "../packages/browser-runtime" },
 		{ "path": "../packages/cartographer" },
 		{ "path": "../packages/codex" },
 		{ "path": "../packages/core" },

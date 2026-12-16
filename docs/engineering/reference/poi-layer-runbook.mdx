@@ -134,7 +134,7 @@ uploader (`packages/mailwoman/tools/dev-tools/data/publish-public-bucket.run.ts`
 `poi/<version>/poi.db` (a hardlink avoids re-copying the 3.7 GB file), then
 `set -a; . ./.env; set +a; node packages/mailwoman/tools/dev-tools/data/publish-public-bucket.run.ts --src <staged-dir>`
 (source the repo `.env` first, because the R2 credentials live there). Then bump the browser runtime's
-version constant (`POI_LAYER_VERSION` in `packages/mailwoman/lib/browser-runtime/resources.ts`). Note:
+version constant (`POI_LAYER_VERSION` in `packages/browser-runtime/lib/resources.ts`). Note:
 `gazetteer publish` is admin-gazetteer-shaped — it uploads as `candidate.db` — and **isn't**
 the poi path. It would land the file at the wrong key. The docs tester
 (`docs/records/site-2026-08/understanding/exotic-poi/try-it.mdx`, now in the archived site records)

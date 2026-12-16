@@ -19,6 +19,7 @@
  *   The `overlay-tiles` container image runs this as its entry point.
  */
 
+import { adminGazetteerURL } from "@mailwoman/browser-runtime/resources"
 import { APIClient } from "@mailwoman/core/api"
 import { $public } from "@mailwoman/core/env"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
@@ -32,7 +33,6 @@ import { wofRepoName } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
 
-import { adminGazetteerURL } from "#browser-runtime/resources"
 import { OVERLAY_ROW_SETS, type OverlayRowSet } from "#tools/tiles/overlay-row-sets"
 import { publishTiles } from "#tools/tiles/publish"
 import { type BucketObject, copyWithRclone } from "#tools/tiles/rclone"

@@ -6,6 +6,7 @@
 		"docs/build/**",
 		"config/vale/fixtures/**",
 		"packages/mailwoman/cli/commands/**/*.tsx",
+		"packages/create-mailwoman/templates/**",
 		"packages/sentencepiece-wasm/sentencepiece.mjs",
 		"packages/*/out/**"
 	],

@@ -10,8 +10,8 @@
  *   The manifest's `artifacts` table then supplies the length the file must have.
  */
 
+import { expectedArtifactLength, readArtifactIntegrityTable } from "@mailwoman/browser-runtime/integrity"
 import type { ExpectedLengthLookup } from "@mailwoman/service-worker-cache/torn-body"
-import { expectedArtifactLength, readArtifactIntegrityTable } from "mailwoman/browser-runtime/integrity"
 
 /**
  * A release file's path: `…/<locale>/<version>/<file>`, with `releases.json` in the locale directory.

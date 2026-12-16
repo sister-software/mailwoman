@@ -1,0 +1,18 @@
+# {{PROJECT_NAME}}
+
+Self-hosted Mailwoman HTTP API server packaged with Docker Compose, read-only data mounts (`:ro`), and health and smoke checks.
+
+## Quick start
+
+```bash
+cp .env.example .env
+node scripts/pull-data.mjs
+docker compose up -d
+node scripts/smoke.mjs
+```
+
+## License policy
+
+Set `MAILWOMAN_REFUSE_OBLIGATIONS=share_alike` in `.env` if your deployment must refuse ODbL / share-alike layers at boot.
+
+Mailwoman server container `ghcr.io/sister-software/mailwoman:{{MAILWOMAN_VERSION}}` is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.

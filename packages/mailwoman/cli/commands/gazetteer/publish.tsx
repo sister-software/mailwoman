@@ -61,7 +61,7 @@ const GazetteerPublish: CommandComponent<typeof spec> = ({ options, args }) => {
 		const version = options.gazetteerVersion ?? defaultGazetteerVersion(new Date())
 
 		const resourcesFile = options.bumpDemo
-			? repoRootPathBuilder("packages", "mailwoman", "lib", "browser-runtime", "resources.ts")
+			? repoRootPathBuilder("packages", "browser-runtime", "lib", "resources.ts")
 			: null
 
 		await using stage = await temporaryDirectory("mailwoman-gazetteer-")
@@ -86,7 +86,7 @@ const GazetteerPublish: CommandComponent<typeof spec> = ({ options, args }) => {
 		return [
 			`R2: ${r.key}`,
 			r.bumped
-				? `browser runtime: ADMIN_GAZETTEER_VERSION → ${version} (commit packages/mailwoman/lib/browser-runtime/resources.ts)`
+				? `browser runtime: ADMIN_GAZETTEER_VERSION → ${version} (commit packages/browser-runtime/lib/resources.ts)`
 				: "browser runtime: not bumped",
 		]
 	})

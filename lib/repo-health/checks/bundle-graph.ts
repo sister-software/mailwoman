@@ -134,7 +134,7 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 	browserRow("@mailwoman/resolver-wof-wasm/httpvfs/street"),
 	browserRow("@mailwoman/resolver-wof-wasm/httpvfs/poi"),
 	browserRow("@mailwoman/neural/decode/viterbi"),
-	browserRow("mailwoman/browser-runtime", { allowedDynamicImports: NEURAL_DYNAMIC_IMPORTS }),
+	browserRow("@mailwoman/browser-runtime", { allowedDynamicImports: NEURAL_DYNAMIC_IMPORTS }),
 	browserRow("@mailwoman/neural/web/loader", { allowedDynamicImports: NEURAL_DYNAMIC_IMPORTS }),
 	browserRow("@mailwoman/cartographer/planetary"),
 	browserRow("@mailwoman/astrogeology/search/tokens"),

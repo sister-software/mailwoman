@@ -6,6 +6,7 @@
  *   nowhere a visitor can see; `status` is the only thing the two paths may differ by.
  */
 
+import { DATA_CREDITS } from "@mailwoman/browser-runtime/resources"
 import { AppIdentity } from "@mailwoman/react/map/chrome/AppIdentity"
 import { MapFooter } from "@mailwoman/react/map/chrome/MapFooter"
 import {
@@ -18,7 +19,6 @@ import {
 } from "@mailwoman/structures/basemaps"
 import { UNDERSEA_ATTRIBUTION } from "@mailwoman/undersea"
 import { commitURL } from "@mailwoman/universe/site-kit/build-info"
-import { DATA_CREDITS } from "mailwoman/browser-runtime/resources"
 import type { ReactNode } from "react"
 
 /**

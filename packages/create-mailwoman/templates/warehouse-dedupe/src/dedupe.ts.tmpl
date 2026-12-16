@@ -1,0 +1,163 @@
+/**
+ * Parses CRM address rows locally with Mailwoman and deduplicates them with
+ * `@mailwoman/match` (blocking + Fellegi-Sunter scoring + average-linkage clustering).
+ */
+import { readFile } from "node:fs/promises"
+import { resolve } from "node:path"
+
+import {
+	block,
+	cluster,
+	decide,
+	exactKey,
+	type FellegiSunterModel,
+	scorePair,
+	type ScoredLink,
+	similarityComparison,
+} from "@mailwoman/match"
+import { createParser, flattenTreeNodes } from "mailwoman"
+
+interface RawCRMRecord {
+	readonly id: string
+	readonly account_name: string
+	readonly raw_address: string
+}
+
+interface ParsedCRMRecord extends RawCRMRecord {
+	readonly houseNumber: string | null
+	readonly street: string | null
+	readonly unit: string | null
+	readonly locality: string | null
+	readonly postcode: string | null
+}
+
+function parseSimpleCSV(text: string): RawCRMRecord[] {
+	const lines = text.split(/\r?\n/u).filter((line) => line.trim().length > 0)
+	const rows: RawCRMRecord[] = []
+
+	for (let i = 1; i < lines.length; i++) {
+		const line = lines[i]!
+		const match = /^([^,]+),([^,]+),"?(.*?)"?$/u.exec(line)
+		if (!match) continue
+		rows.push({
+			id: match[1]!.trim(),
+			account_name: match[2]!.trim(),
+			raw_address: match[3]!.replaceAll('""', '"').trim(),
+		})
+	}
+
+	return rows
+}
+
+async function loadInputRecords(filePath: string): Promise<RawCRMRecord[]> {
+	const text = await readFile(filePath, "utf8")
+	if (filePath.endsWith(".csv")) {
+		return parseSimpleCSV(text)
+	}
+
+	return text
+		.split(/\r?\n/u)
+		.map((line) => line.trim())
+		.filter(Boolean)
+		.map((line) => JSON.parse(line) as RawCRMRecord)
+}
+
+const inputPath = resolve(process.cwd(), process.argv[2] ?? "data/sample-crm.jsonl")
+const rawRecords = await loadInputRecords(inputPath)
+
+await using parser = await createParser({ locale: "en-US" })
+const parsed: ParsedCRMRecord[] = []
+
+for (const row of rawRecords) {
+	const result = await parser.parse(row.raw_address)
+	const byTag = new Map<string, string>()
+
+	for (const node of flattenTreeNodes(result.tree)) {
+		const prev = byTag.get(node.tag)
+		byTag.set(node.tag, prev ? `${prev} ${node.value}` : node.value)
+	}
+
+	parsed.push({
+		...row,
+		houseNumber: byTag.get("house_number") ?? null,
+		street: byTag.get("street") ?? null,
+		unit: byTag.get("unit") ?? null,
+		locality: byTag.get("locality") ?? null,
+		postcode: byTag.get("postcode") ?? null,
+	})
+}
+
+const blocked = block(parsed, [
+	exactKey((r) => r.postcode, { normalize: (v) => v.replaceAll(/\s+/gu, "").toUpperCase() }),
+	exactKey((r) => (r.houseNumber && r.locality ? `${r.houseNumber}:${r.locality}` : null)),
+])
+
+const model: FellegiSunterModel<ParsedCRMRecord> = {
+	lambda: 0.05,
+	comparisons: [
+		similarityComparison({
+			name: "postcode",
+			extract: (r) => r.postcode?.replaceAll(/\s+/gu, "").toUpperCase() ?? null,
+			levels: [
+				{ label: "exact", minSimilarity: 0.99, m: 0.96, u: 0.002 },
+				{ label: "different", minSimilarity: 0, m: 0.04, u: 0.998 },
+			],
+		}),
+		similarityComparison({
+			name: "house_number",
+			extract: (r) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 0.99, m: 0.95, u: 0.01 },
+				{ label: "different", minSimilarity: 0, m: 0.05, u: 0.99 },
+			],
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r) => r.street,
+			levels: [
+				{ label: "high", minSimilarity: 0.85, m: 0.9, u: 0.02 },
+				{ label: "medium", minSimilarity: 0.65, m: 0.08, u: 0.08 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+		}),
+		similarityComparison({
+			name: "account_name",
+			extract: (r) => r.account_name,
+			levels: [
+				{ label: "high", minSimilarity: 0.8, m: 0.85, u: 0.02 },
+				{ label: "different", minSimilarity: 0, m: 0.15, u: 0.98 },
+			],
+		}),
+	],
+}
+
+const links: ScoredLink<ParsedCRMRecord>[] = []
+
+for (const [a, b] of blocked.pairs) {
+	const score = scorePair(model, a, b)
+	const decision = decide(score, { upper: 6, lower: 0 })
+	links.push({ a, b, weight: score.weight })
+	console.log(
+		JSON.stringify({
+			pair: [a.id, b.id],
+			decision,
+			weightBits: Number(score.weight.toFixed(2)),
+			probability: Number(score.probability.toFixed(4)),
+		})
+	)
+}
+
+const clusters = cluster(parsed, links, { threshold: 6, linkage: "average" })
+
+console.log(
+	JSON.stringify(
+		{
+			inputCount: parsed.length,
+			candidatePairs: blocked.pairs.length,
+			clusterCount: clusters.length,
+			clusters: clusters.map((group) => group.map((record) => ({ id: record.id, account: record.account_name }))),
+		},
+		null,
+		2
+	)
+)

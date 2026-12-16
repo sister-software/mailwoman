@@ -11,15 +11,15 @@
  */
 
 import { createMailwomanAPI } from "@mailwoman/api"
-import { buildEngineStamp } from "@mailwoman/core/license/stamp"
-import type GazetteerWorker from "@mailwoman/gazetteer-worker"
-import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import {
 	ADMIN_GAZETTEER_VERSION,
 	OSM_RELEASE,
 	PAIR_INDEX_VERSION,
 	WOF_POLYGONS_VERSION,
-} from "mailwoman/browser-runtime/resources"
+} from "@mailwoman/browser-runtime/resources"
+import { buildEngineStamp } from "@mailwoman/core/license/stamp"
+import type GazetteerWorker from "@mailwoman/gazetteer-worker"
+import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { parseSourceOrderEnv, type SourceOrder } from "mailwoman/geocode/options/source-order"
 import mailwomanPackage from "mailwoman/package.json" with { type: "json" }
 

@@ -7,10 +7,10 @@
  *   the FST prior, the street-morphology matcher, the pair indexes and the anchor regions.
  */
 
-import { GLOBAL_RELEASE_LOCALE, runClassifyStage } from "mailwoman/browser-runtime/classify"
-import { silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
-import { loadReleaseAssets } from "mailwoman/browser-runtime/load-assets"
-import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
+import { GLOBAL_RELEASE_LOCALE, runClassifyStage } from "@mailwoman/browser-runtime/classify"
+import { silentAssetProgress } from "@mailwoman/browser-runtime/family-bundles"
+import { loadReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
+import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
 
 import { bundledNeuralWASMModule, installBundledWasm } from "#bundled-wasm"
 import type { ReleasePipeline } from "#engine"

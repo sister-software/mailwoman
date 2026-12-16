@@ -21,6 +21,7 @@
 		{ "path": "../license" },
 		{ "path": "../bdc" },
 		{ "path": "../bdc/sdk" },
+		{ "path": "../browser-runtime" },
 		{ "path": "../coastal" },
 		{ "path": "../coastal/sdk" },
 		{ "path": "../core" },

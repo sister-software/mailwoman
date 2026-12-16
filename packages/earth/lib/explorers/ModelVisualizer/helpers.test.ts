@@ -8,8 +8,8 @@
  *   against the committed fixture.
  */
 
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import type { NeuralParseTrace } from "@mailwoman/neural"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import { describe, expect, it } from "vitest"
 
 import {

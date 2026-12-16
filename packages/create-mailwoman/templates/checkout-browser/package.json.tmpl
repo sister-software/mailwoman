@@ -1,0 +1,21 @@
+{
+	"name": "{{PROJECT_NAME}}",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"preview": "vite preview",
+		"typecheck": "tsc --noEmit",
+		"stage-assets": "node scripts/stage-assets.mjs"
+	},
+	"dependencies": {
+		"@mailwoman/browser-runtime": "{{MAILWOMAN_RANGE}}",
+		"@mailwoman/neural": "{{MAILWOMAN_RANGE}}"
+	},
+	"devDependencies": {
+		"typescript": "{{TYPESCRIPT_VERSION}}",
+		"vite": "{{VITE_VERSION}}"
+	}
+}

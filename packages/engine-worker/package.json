@@ -33,6 +33,7 @@
 	},
 	"dependencies": {
 		"@mailwoman/api": "workspace:*",
+		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/gazetteer-worker": "workspace:*",
 		"@mailwoman/mtf": "workspace:*",

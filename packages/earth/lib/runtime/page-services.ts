@@ -17,12 +17,12 @@
  *   and invalidates `CandidateLookupService` and `GazetteerService` together.
  */
 
+import { openCandidateTableLookupFromDatabase } from "@mailwoman/browser-runtime/load-assets"
+import { adminGazetteerURL, wofPolygonsURL } from "@mailwoman/browser-runtime/resources"
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
-import { openCandidateTableLookupFromDatabase } from "mailwoman/browser-runtime/load-assets"
-import { adminGazetteerURL, wofPolygonsURL } from "mailwoman/browser-runtime/resources"
 
 import { type Gazetteer, openGazetteerFromDatabase } from "#explorers/Gazette/gazetteer"
 import { loadPolygonDB, type PolygonDB } from "#runtime/basemap"

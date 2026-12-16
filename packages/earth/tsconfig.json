@@ -24,6 +24,7 @@
 		{ "path": "../cartographer" },
 		{ "path": "../core" },
 		{ "path": "../geocoder-service" },
+		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" },
 		{ "path": "../neural" },
 		{ "path": "../react" },

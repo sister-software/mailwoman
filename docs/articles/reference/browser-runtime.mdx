@@ -8,7 +8,7 @@ verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd
 
 # Browser runtime and binary artifacts
 
-This reference documents the binary formats, memory profile, and worker architecture behind browser parsing (`@mailwoman/neural` and `mailwoman/browser-runtime`) and browser-side SQLite range lookups (`@mailwoman/resolver-wof-wasm`). For a step-by-step setup, see [Parse an address in a browser](../guides/parse-in-browser.mdx).
+This reference documents the binary formats, memory profile, and worker architecture behind browser parsing (`@mailwoman/neural` and `@mailwoman/browser-runtime`) and browser-side SQLite range lookups (`@mailwoman/resolver-wof-wasm`). For a step-by-step setup, see [Parse an address in a browser](../guides/parse-in-browser.mdx).
 
 ## Rust WebAssembly inference kernel
 
@@ -35,7 +35,7 @@ Keep supporting lexicons beside `model.mwn1` on your static host or CDN. `loadNe
 
 ## Off-main-thread Web Worker execution
 
-Applications using `mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient` in `mailwoman/browser-runtime/parser-worker/client`) run tokenization, WASM inference, FST priors, and tracing inside a dedicated Web Worker so typing in checkout forms stays responsive on the main thread.
+Applications using `@mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient` in `@mailwoman/browser-runtime/parser-worker/client`) run tokenization, WASM inference, FST priors, and tracing inside a dedicated Web Worker so typing in checkout forms stays responsive on the main thread.
 
 ## Multiplexed browser SQLite range reads
 

@@ -11,9 +11,9 @@
  *   - Plausibility: whether the conventions mask applied and which repair passes changed which pieces.
  */
 
+import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
 import { softmax } from "@mailwoman/neural/decode/viterbi"
 import { tagOf } from "@mailwoman/neural/span"
-import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import React, { useMemo } from "react"
 
 import { changedIndices, isMasked, labelFamily, pieceDisplay, runnerUp } from "./helpers.ts"

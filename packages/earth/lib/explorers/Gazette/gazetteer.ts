@@ -9,11 +9,11 @@
  *   That one asks the trigram FTS index.
  */
 
+import { adminGazetteerURL } from "@mailwoman/browser-runtime/resources"
 import { isSyntheticPostcodeID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-protocol"
-import { adminGazetteerURL } from "mailwoman/browser-runtime/resources"
 
 import {
 	type GazetteerCodes,
