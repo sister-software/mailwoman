@@ -107,6 +107,17 @@ interface RoadWidthBucket {
 }
 
 /**
+ * Shared street-zoom (`z >= 15`) carriageway width buckets for unified major and minor surface roads.
+ */
+const UNIFIED_SURFACE_ROAD_BUCKETS: readonly RoadWidthBucket[] = [
+	{ suffix: "_service", meters: 4, maxMeters: 5 },
+	{ suffix: "", meters: 6, minMeters: 5, maxMeters: 7.5 },
+	{ suffix: "--medium", meters: 9.5, minMeters: 7.5, maxMeters: 11.5 },
+	{ suffix: "--wide", meters: 13, minMeters: 11.5, maxMeters: 15.5 },
+	{ suffix: "--boulevard", meters: 18, minMeters: 15.5 },
+]
+
+/**
  * Discrete carriageway width buckets per road class.
  *
  * Filter-level width buckets let every road fill and casing use a pure camera-zoom
@@ -116,13 +127,11 @@ interface RoadWidthBucket {
  */
 const ROAD_WIDTH_BUCKETS: Record<RoadClass, readonly RoadWidthBucket[]> = {
 	highway: [
-		{ suffix: "--narrow", meters: 8, maxMeters: 9.5 },
-		{ suffix: "", meters: 11, minMeters: 9.5, maxMeters: 13.5 },
+		{ suffix: "", meters: 11, maxMeters: 13.5 },
 		{ suffix: "--wide", meters: 16, minMeters: 13.5 },
 	],
 	major: [
-		{ suffix: "--narrow", meters: 8, maxMeters: 9 },
-		{ suffix: "", meters: 10, minMeters: 9, maxMeters: 11.5 },
+		{ suffix: "", meters: 9.5, maxMeters: 11.5 },
 		{ suffix: "--wide", meters: 13, minMeters: 11.5, maxMeters: 15.5 },
 		{ suffix: "--boulevard", meters: 18, minMeters: 15.5 },
 	],
@@ -131,13 +140,22 @@ const ROAD_WIDTH_BUCKETS: Record<RoadClass, readonly RoadWidthBucket[]> = {
 		{ suffix: "", meters: 6, maxMeters: 7.5 },
 		{ suffix: "--wide", meters: 9.5, minMeters: 7.5 },
 	],
-	other: [
-		{ suffix: "--path", meters: 2.5, maxMeters: 3.25 },
-		{ suffix: "", meters: 4, minMeters: 3.25 },
-	],
+	other: [{ suffix: "", meters: 3.2 }],
 	runway: [{ suffix: "", meters: 45 }],
 	taxiway: [{ suffix: "", meters: 23 }],
 }
+
+const BRIDGE_MAJOR_MINOR_BUCKETS: readonly RoadWidthBucket[] = [
+	{ suffix: "--narrow", meters: 6, maxMeters: 7.5 },
+	{ suffix: "", meters: 10, minMeters: 7.5, maxMeters: 13 },
+	{ suffix: "--wide", meters: 15, minMeters: 13 },
+]
+
+const BRIDGE_HIGHWAY_LINK_BUCKETS: readonly RoadWidthBucket[] = [
+	{ suffix: "--narrow", meters: 6.5, maxMeters: 8.5 },
+	{ suffix: "", meters: 11, minMeters: 8.5, maxMeters: 13.5 },
+	{ suffix: "--wide", meters: 16, minMeters: 13.5 },
+]
 
 const SERVICE_WIDTH_BUCKETS: readonly RoadWidthBucket[] = [{ suffix: "", meters: 4 }]
 
@@ -278,15 +296,20 @@ function roadBodyWidthForMeters(
  */
 export function carriagewayMetersExpression(): ExpressionSpecification {
 	const classFallback: ExpressionSpecification = [
-		"match",
-		["get", "kind"],
-		"highway",
-		CLASS_WIDTH_METERS.highway,
-		"major_road",
-		CLASS_WIDTH_METERS.major,
-		"minor_road",
-		CLASS_WIDTH_METERS.minor,
-		CLASS_WIDTH_METERS.other,
+		"case",
+		["has", "is_link"],
+		CLASS_WIDTH_METERS.link,
+		[
+			"match",
+			["get", "kind"],
+			"highway",
+			CLASS_WIDTH_METERS.highway,
+			"major_road",
+			CLASS_WIDTH_METERS.major,
+			"minor_road",
+			CLASS_WIDTH_METERS.minor,
+			CLASS_WIDTH_METERS.other,
+		],
 	]
 
 	return groundWidth(classFallback)
@@ -376,14 +399,8 @@ export function renderedRoadWidthMeters(properties: Readonly<Record<string, unkn
 		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.highway, rawWidth))
 	}
 
-	if (kind === "major_road") {
-		return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.major, rawWidth))
-	}
-
-	if (kind === "minor_road") {
-		const buckets = detail === "service" ? SERVICE_WIDTH_BUCKETS : ROAD_WIDTH_BUCKETS.minor
-
-		return Math.max(rawWidth, matchBucketMeters(buckets, rawWidth))
+	if (kind === "major_road" || kind === "minor_road") {
+		return Math.max(rawWidth, matchBucketMeters(UNIFIED_SURFACE_ROAD_BUCKETS, rawWidth))
 	}
 
 	return Math.max(rawWidth, matchBucketMeters(ROAD_WIDTH_BUCKETS.other, rawWidth))
@@ -455,6 +472,70 @@ function combineBucketFilter(
 }
 
 /**
+ * Optional overrides for {@link expandGroundWidthLayers} bucket selection.
+ */
+export interface GroundWidthExpansionOptions {
+	/**
+	 * When `false`, emits one unsplit camera-only ground-width layer using the class default width.
+	 *
+	 * @defaultValue true
+	 */
+	readonly splitBuckets?: boolean
+	/**
+	 * Uses unified cross-class bridge buckets and {@link carriagewayMetersExpression} filtering.
+	 */
+	readonly bridgeGroup?: "major-minor" | "highway-link"
+	/**
+	 * Explicit ground width in meters used when `splitBuckets` is `false`.
+	 */
+	readonly fixedMeters?: number
+}
+
+/**
+ * Builds one camera-only ground-width layer for an explicit width in meters.
+ *
+ * Street-zoom (`z >= 15`) road buckets share one width via data-driven color and `line-sort-key`.
+ */
+export function buildFixedGroundWidthLayer<T extends LayerSpecification>(
+	layer: T,
+	roadClass: RoadClass,
+	meters: number,
+	options?: {
+		readonly minMeters?: number
+		readonly maxMeters?: number
+		readonly overviewMeters?: number
+		readonly metersExpression?: ExpressionSpecification
+	}
+): T {
+	if (layer.type !== "line" || !layer.paint) return layer
+
+	const metersExpr = options?.metersExpression ?? carriagewayMetersExpression()
+
+	const filter = combineBucketFilter(layer.filter, metersExpr, {
+		suffix: "",
+		meters,
+		minMeters: options?.minMeters,
+		maxMeters: options?.maxMeters,
+	})
+
+	const paint = { ...layer.paint }
+	const gap = layer.paint["line-gap-width"]
+	const width = layer.paint["line-width"]
+
+	if (gap != null) {
+		paint["line-gap-width"] = roadBodyWidthForMeters(roadClass, gap, meters, options?.overviewMeters)
+	} else if (width != null) {
+		paint["line-width"] = roadBodyWidthForMeters(roadClass, width, meters, options?.overviewMeters)
+	}
+
+	return {
+		...layer,
+		...(filter ? { filter } : {}),
+		paint: paint as NonNullable<T["paint"]>,
+	}
+}
+
+/**
  * Expands a road line layer into camera-only ground-width bucket layers.
  *
  * A road fill sets the body as `line-width`.
@@ -463,15 +544,24 @@ function combineBucketFilter(
  * Each bucket filters by carriageway width so every paint property stays free of data
  * expressions and MapLibre evaluates exact zoom scaling across all pitched tiles.
  */
-export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T): T[] {
+export function expandGroundWidthLayers<T extends LayerSpecification>(
+	layer: T,
+	options?: GroundWidthExpansionOptions
+): T[] {
 	const roadClass = roadClassOf(layer.id)
 
 	if (!roadClass || layer.type !== "line" || !layer.paint) return [layer]
 
 	const buckets =
-		roadClass === "minor" && layer.id.includes("_service") ? SERVICE_WIDTH_BUCKETS : ROAD_WIDTH_BUCKETS[roadClass]
+		options?.bridgeGroup === "major-minor"
+			? BRIDGE_MAJOR_MINOR_BUCKETS
+			: options?.bridgeGroup === "highway-link"
+				? BRIDGE_HIGHWAY_LINK_BUCKETS
+				: roadClass === "minor" && layer.id.includes("_service")
+					? SERVICE_WIDTH_BUCKETS
+					: ROAD_WIDTH_BUCKETS[roadClass]
 
-	const metersExpr = groundWidth(CLASS_WIDTH_METERS[roadClass])
+	const metersExpr = options?.bridgeGroup ? carriagewayMetersExpression() : groundWidth(CLASS_WIDTH_METERS[roadClass])
 	const gap = layer.paint["line-gap-width"]
 	const width = layer.paint["line-width"]
 
@@ -485,6 +575,18 @@ export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T):
 		}
 
 		return paint as NonNullable<T["paint"]>
+	}
+
+	if (options?.splitBuckets === false) {
+		const defaultBucket = buckets.find((bucket) => bucket.suffix === "") ?? buckets[0]!
+		const meters = options.fixedMeters ?? defaultBucket.meters
+
+		return [
+			{
+				...layer,
+				paint: buildPaint(meters),
+			},
+		]
 	}
 
 	if (buckets.length === 1) {
