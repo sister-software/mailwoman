@@ -22,6 +22,7 @@
 	],
 	"type": "module",
 	"sideEffects": [
+		"./styles.css",
 		"./lib/styles.css"
 	],
 	"imports": {
