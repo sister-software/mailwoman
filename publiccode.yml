@@ -73,7 +73,7 @@ description:
       Souveräne Open-Source-Infrastruktur für mehrsprachiges Adressparsing,
       Offline-Geokodierung, Abgleich und Daten-SBOMs ohne Cloud-Abhängigkeit.
     longDescription: |
-      **Live-Demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kartenoberfläche (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Live-Demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kartenoberfläche (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Souveräne Adressinfrastruktur ohne Drittanbieter-API
 
@@ -94,8 +94,8 @@ description:
       ## Lizenzierung
 
       Open-Source unter **AGPL-3.0-only**, ergänzend als kommerzielle Flat-Rate-Lizenz ohne Gebühren pro Adresse. Weitere Informationen unter [Sicherheit & Datensouveränität](https://mailwoman.post/features/security-and-sovereignty) und auf [openCode](https://gitlab.opencode.de/sister-software/mailwoman).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Mehrsprachiges Adressparsing (22 MB Modell, 215+ Regionen, Latein & CJK)
       - Vollständig offline und Air-Gap-fähig (--network none, ohne Cloud-Egress)
@@ -117,7 +117,7 @@ description:
       Sovereign, self-hosted infrastructure for multilingual postal address
       parsing, offline geocoding, matching, and data SBOMs without cloud APIs.
     longDescription: |
-      **Live demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Map client (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Live demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Map client (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Sovereign address infrastructure without third-party APIs
 
@@ -138,8 +138,8 @@ description:
       ## Licensing
 
       Open-source under **AGPL-3.0-only**, with an optional flat commercial license and zero per-address fees. See [Security & Data Sovereignty](https://mailwoman.post/features/security-and-sovereignty) and the [openCode mirror](https://gitlab.opencode.de/sister-software/mailwoman).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Multilingual address parsing (22 MB model, 215+ regions, Latin & CJK)
       - Fully offline and air-gap ready (--network none, zero cloud egress)
@@ -161,7 +161,7 @@ description:
       Infrastructure open source souveraine pour l'analyse multilingue, le
       géocodage hors ligne, le rapprochement d'adresses et les SBOM de données.
     longDescription: |
-      **Démo en ligne :** [mailwoman.post/demo](https://mailwoman.post/demo) · **Carte (Mailwoman Earth) :** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation :** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Démo en ligne :** [mailwoman.post/demo](https://mailwoman.post/demo) · **Carte (Mailwoman Earth) :** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation :** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Infrastructure d'adresses souveraine sans API tierce
 
@@ -181,8 +181,8 @@ description:
       ## Licence
 
       Logiciel libre sous **AGPL-3.0-only**, avec option de licence commerciale forfaitaire sans facturation à l'adresse. Voir [Sécurité et souveraineté des données](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Analyse d'adresses multilingue (modèle 22 Mo, 215+ régions, latin et CJC)
       - Fonctionnement hors ligne et isolé (--network none, aucun flux sortant)
@@ -204,7 +204,7 @@ description:
       Infraestructura abierta y soberana para análisis multilingüe,
       geocodificación sin conexión, conciliación de direcciones y SBOM de datos.
     longDescription: |
-      **Demo en vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentación:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Demo en vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentación:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Infraestructura soberana de direcciones sin APIs externas
 
@@ -224,8 +224,8 @@ description:
       ## Licencia
 
       Código abierto bajo **AGPL-3.0-only**, con opción de licencia comercial de tarifa plana sin costes por consulta. Más información en [Seguridad y soberanía de datos](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Análisis multilingüe de direcciones (modelo 22 MB, 215+ regiones, latín y CJK)
       - Operación sin conexión y en entornos air-gap (--network none, cero egresos)
@@ -247,7 +247,7 @@ description:
       Infrastruttura open source sovrana per parsing multilingue, geocodifica
       offline, deduplicazione indirizzi e SBOM dei dati senza API cloud.
     longDescription: |
-      **Demo dal vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mappa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentazione:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Demo dal vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mappa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentazione:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Infrastruttura sovrana per indirizzi senza API di terze parti
 
@@ -267,8 +267,8 @@ description:
       ## Licenza
 
       Open source con licenza **AGPL-3.0-only**, con opzione di licenza commerciale a canone fisso senza costi per indirizzo. Dettagli su [Sicurezza e sovranità dei dati](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Parsing multilingue degli indirizzi (modello 22 MB, 215+ regioni, latino e CJK)
       - Completamente offline e pronto per reti air-gap (--network none)
@@ -290,7 +290,7 @@ description:
       Soevereine open-source infrastructuur voor meertalige adresparsing,
       offline geocodering, adresmatching en data-SBOM's zonder cloud-API.
     longDescription: |
-      **Live demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kaart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentatie:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Live demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kaart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentatie:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Soevereine adresinfrastructuur zonder externe API's
 
@@ -310,8 +310,8 @@ description:
       ## Licentie
 
       Open source onder **AGPL-3.0-only**, met een optionele vaste commerciële licentie zonder kosten per adres. Zie [Beveiliging & datasoevereiniteit](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Meertalige adresparsing (22 MB model, 215+ regio's, Latijn & CJK)
       - Volledig offline en geschikt voor air-gap (--network none, geen uitgaand verkeer)
@@ -333,7 +333,7 @@ description:
       Suwerenna infrastruktura open source do wielojęzycznego parsowania
       adresów, geokodowania offline, dopasowywania rekordów i SBOM danych.
     longDescription: |
-      **Demo na żywo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentacja:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Demo na żywo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentacja:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Suwerenna infrastruktura adresowa bez zewnętrznych API
 
@@ -353,8 +353,8 @@ description:
       ## Licencjonowanie
 
       Otwarte oprogramowanie na licencji **AGPL-3.0-only**, z opcjonalną ryczałtową licencją komercyjną bez opłat za zapytanie. Więcej na stronie [Bezpieczeństwo i suwerenność danych](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Wielojęzyczne parsowanie adresów (model 22 MB, 215+ regionów, łacinka i CJK)
       - Praca w pełni offline i w sieciach air-gap (--network none, brak ruchu wychodzącego)
@@ -376,7 +376,7 @@ description:
       Infraestrutura aberta e soberana para análise multilíngue,
       geocodificação offline, deduplicação de endereços e SBOMs de dados.
     longDescription: |
-      **Demo ao vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentação:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Demo ao vivo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Mapa (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentação:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Infraestrutura soberana de endereços sem APIs de terceiros
 
@@ -396,8 +396,8 @@ description:
       ## Licenciamento
 
       Código aberto sob **AGPL-3.0-only**, com opção de licença comercial fixa sem tarifas por endereço. Saiba mais em [Segurança e soberania de dados](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Análise multilíngue de endereços (modelo 22 MB, 215+ regiões, latim e CJK)
       - Operação offline e em redes isoladas (--network none, zero tráfego externo)
@@ -419,7 +419,7 @@ description:
       Suverän öppen infrastruktur för flerspråkig adressparsning,
       offline-geokodning, adressmatchning och data-SBOM utan moln-API.
     longDescription: |
-      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Karta (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Karta (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Suverän adressinfrastruktur utan tredjeparts-API
 
@@ -439,8 +439,8 @@ description:
       ## Licensiering
 
       Öppen källkod under **AGPL-3.0-only**, med valfri kommersiell licens till fast pris utan avgift per adress. Se [Säkerhet och datasuveränitet](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Flerspråkig adressparsning (22 MB modell, 215+ regioner, latin & CJK)
       - Helt offline och redo för air-gap (--network none, noll utgående trafik)
@@ -462,7 +462,7 @@ description:
       Suveren åpen kildekode-infrastruktur for flerspråklig adresseparsing,
       offline geokoding, adressematching og data-SBOM uten sky-API.
     longDescription: |
-      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentasjon:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentasjon:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## Suveren adresseinfrastruktur uten tredjeparts-API
 
@@ -482,8 +482,8 @@ description:
       ## Lisensiering
 
       Åpen kildekode under **AGPL-3.0-only**, med valgfri fastpris kommersiell lisens uten avgift per adresse. Les mer på [Sikkerhet og datasuverenitet](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - Flerspråklig adresseparsing (22 MB modell, 215+ regioner, latin & CJK)
       - Helt offline og klar for air-gap (--network none, null utgående trafikk)
@@ -504,7 +504,7 @@ description:
     shortDescription: >-
       クラウドAPI不要で多言語住所解析、オフラインジオコーディング、名寄せ、データSBOMを実現するセルフホスト型オープンソース基盤。
     longDescription: |
-      **ライブデモ:** [mailwoman.post/demo](https://mailwoman.post/demo) · **地図クライアント (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **ドキュメント:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **ライブデモ:** [mailwoman.post/demo](https://mailwoman.post/demo) · **地図クライアント (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **ドキュメント:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## 外部APIに依存しない主権型・完全ローカル住所インフラストラクチャ
 
@@ -524,8 +524,8 @@ description:
       ## ライセンス
 
       **AGPL-3.0-only**のオープンソースライセンスに加え、リクエスト数による従量課金なしの定額商用ライセンスを提供しています。詳細は[セキュリティとデータ主権](https://mailwoman.post/features/security-and-sovereignty)をご覧ください。
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - 多言語住所解析（22 MBモデル、215以上の地域、日本語・CJK・欧文対応）
       - 完全オフライン・エアギャップ対応（--network none、外部送信ゼロ）
@@ -546,7 +546,7 @@ description:
     shortDescription: >-
       自主可控的开源地址基础设施，支持多语言邮政地址解析、离线地理编码、记录匹配与数据 SBOM，无需依赖云端 API。
     longDescription: |
-      **在线演示：** [mailwoman.post/demo](https://mailwoman.post/demo) · **地图界面（Mailwoman Earth）：** [earth.mailwoman.post](https://earth.mailwoman.post) · **文档：** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **在线演示：** [mailwoman.post/demo](https://mailwoman.post/demo) · **地图界面（Mailwoman Earth）：** [earth.mailwoman.post](https://earth.mailwoman.post) · **文档：** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## 无需第三方云端 API 的自主地址基础设施
 
@@ -566,8 +566,8 @@ description:
       ## 许可协议
 
       基于 **AGPL-3.0-only** 开源，同时提供不按查询次数计费的固定费率商业许可。详情请参阅[安全与数据主权](https://mailwoman.post/features/security-and-sovereignty)。
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - 多语言地址解析（22 MB 全球模型，覆盖 215+ 地区，支持拉丁文与 CJK）
       - 完全离线与断网隔离部署（--network none，零外部数据外传）
@@ -588,7 +588,7 @@ description:
     shortDescription: >-
       클라우드 API 없이 다국어 우편 주소 파싱, 오프라인 지오코딩, 주소 매칭, 데이터 SBOM을 제공하는 자체 호스팅 오픈소스 인프라.
     longDescription: |
-      **라이브 데모:** [mailwoman.post/demo](https://mailwoman.post/demo) · **지도 클라이언트 (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **문서:** [mailwoman.post/docs/start](https://mailwoman.post/docs/start)
+      **라이브 데모:** [mailwoman.post/demo](https://mailwoman.post/demo) · **지도 클라이언트 (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **문서:** [mailwoman.post/start](https://mailwoman.post/start)
 
       ## 외부 클라우드 API 없는 데이터 주권형 주소 인프라
 
@@ -608,8 +608,8 @@ description:
       ## 라이선스
 
       **AGPL-3.0-only** 오픈소스 라이선스로 배포되며, 호출 건수당 과금이 없는 정액 상용 라이선스 옵션도 제공합니다. 자세한 내용은 [보안 및 데이터 주권](https://mailwoman.post/features/security-and-sovereignty)에서 확인할 수 있습니다.
-    documentation: https://mailwoman.post/docs/start
-    apiDocumentation: https://mailwoman.post/docs/reference/library
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
     features:
       - 다국어 주소 파싱 (22 MB 글로벌 모델, 215+ 지역, 라틴 및 CJK 문자 지원)
       - 완전 오프라인 및 에어갭 배포 지원 (--network none, 외부 전송 제로)

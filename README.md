@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://mailwoman.post/demo"><strong>Live demo</strong></a> ·
   <a href="https://mailwoman.post">Docs & blog</a> ·
-  <a href="https://mailwoman.post/docs/start">Getting started</a>
+  <a href="https://mailwoman.post/start">Getting started</a>
 </p>
 
 <p align="center">
@@ -84,8 +84,8 @@ console.log(decodeAsJSON(tree))
 ```
 
 The [`mailwoman` package README](./packages/mailwoman/README.md) describes the package's
-library and CLI usage. The [first parse](https://mailwoman.post/docs/start) shows an executed
-parser call, and the [library reference](https://mailwoman.post/docs/reference/library) lists
+library and CLI usage. The [first parse](https://mailwoman.post/start) shows an executed
+parser call, and the [library reference](https://mailwoman.post/reference/library) lists
 the published interfaces.
 
 ## Drop-in servers
@@ -184,7 +184,7 @@ mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
 mailwoman gazetteer build poi rollups
 ```
 
-See the [MCP setup guide](https://mailwoman.post/docs/guides/use-mcp), the [POI ranking and aggregation guide](https://mailwoman.post/docs/guides/aggregate-pois), and the [bounding-box places guide](https://mailwoman.post/docs/guides/find-places-in-bbox).
+See the [MCP setup guide](https://mailwoman.post/guides/use-mcp), the [POI ranking and aggregation guide](https://mailwoman.post/guides/aggregate-pois), and the [bounding-box places guide](https://mailwoman.post/guides/find-places-in-bbox).
 
 ## Beyond parse + geocode
 

@@ -111,11 +111,11 @@ query at a time. Bulk browsing through `items` is opt-in: `serve` serves no item
 A user who wants the data obtains it from its sources:
 
 - The gazetteer: `mailwoman data pull candidate` installs the candidate gazetteer, as the
-  [data and locales reference](https://mailwoman.post/docs/reference/data-and-locales) describes. To build the admin
+  [data and locales reference](https://mailwoman.post/reference/data-and-locales) describes. To build the admin
   gazetteer from Who's On First yourself, clone the `whosonfirst-data-admin-<cc>` repositories from the
   [`mailwoman` organization](https://github.com/mailwoman) or from `whosonfirst-data`, then run
   `mailwoman gazetteer build admin`, as the
-  [reverse geocoding guide](https://mailwoman.post/docs/guides/reverse-geocode) shows.
+  [reverse geocoding guide](https://mailwoman.post/guides/reverse-geocode) shows.
 - Address points, interpolation and street layers: `mailwoman data pull` installs the published bundles. The
   data and locales reference lists them.
 - Each source's own terms: the [data and licensing page](https://mailwoman.post/product/data-and-licensing) links

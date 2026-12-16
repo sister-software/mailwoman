@@ -456,8 +456,8 @@ jobs:
           git fetch origin main
           git checkout -B "${BRANCH}" origin/main
           cp "${RUNNER_TEMP}/bom/"*.json docs/static/sbom/
-          yarn oxfmt ${FILES}
-          # Only the three documents are staged: the weights fetched earlier also sit in the tree.
+          # Only the three documents are staged: the weights fetched earlier also sit in the tree,
+          # and docs/static/sbom/ is excluded by oxfmt ignore rules.
           git add ${FILES}
           if git diff --cached --quiet; then
             echo "docs/static/sbom already holds the v${VERSION} documents"

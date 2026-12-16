@@ -173,7 +173,7 @@ provides release asset loading (`loadReleaseAssets`, defaulting to `WebNeuralWAS
 binary lexicons, GB sector postcodes, and slim v7 FSTs) and the off-main-thread Parser Web Worker
 (`mailwoman/browser-runtime/parser-worker/`). `mailwoman release hf` derives and publishes those four slim artifacts
 automatically alongside `model.onnx`.
-See [Data and locales](https://mailwoman.post/docs/reference/data-and-locales) for database prerequisites and
+See [Data and locales](https://mailwoman.post/reference/data-and-locales) for database prerequisites and
 installation checks.
 
 ### Which place the coordinate comes from
@@ -231,7 +231,7 @@ const result = await aggregatePOIs(
 )
 ```
 
-For full walkthroughs, see [Rank and compare points of interest](https://mailwoman.post/docs/guides/aggregate-pois), [Find administrative places inside a bounding box](https://mailwoman.post/docs/guides/find-places-in-bbox), and [Use the Mailwoman MCP server](https://mailwoman.post/docs/guides/use-mcp).
+For full walkthroughs, see [Rank and compare points of interest](https://mailwoman.post/guides/aggregate-pois), [Find administrative places inside a bounding box](https://mailwoman.post/guides/find-places-in-bbox), and [Use the Mailwoman MCP server](https://mailwoman.post/guides/use-mcp).
 
 ## Architecture
 
