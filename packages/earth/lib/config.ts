@@ -99,12 +99,12 @@ export interface EarthConfig {
 export const PRODUCTION_CONFIG: EarthConfig = {
 	dataOriginURL: new URL("https://public.mailwoman.post/"),
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
-	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-geography.json"),
+	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-16-geography.json"),
 	splitTilesets: {
-		streetsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-streets.json"),
+		streetsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-16-streets.json"),
 		buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-buildings.json"),
 		districtsTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-districts.json"),
-		natureTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-nature.json"),
+		natureTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-16-nature.json"),
 		treesTileJSONURL: new URL("https://tiles.mailwoman.post/planet-2026-12-14-trees.json"),
 		landTextureTileJSONURL: new URL("https://tiles.mailwoman.post/land-texture.v1.json"),
 		buildings3dTileset: "planet-2026-12-buildings3d",
