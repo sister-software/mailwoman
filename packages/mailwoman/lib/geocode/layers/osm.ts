@@ -105,7 +105,7 @@ export async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<voi
 }
 
 async function resolveOSMPlanetFile(dataRoot: PathBuilderLike, filename: string): Promise<string | null> {
-	const planetRoot = PathBuilder.from(resolvePathBuilder(dataRoot))("osm-planet")
+	const planetRoot = resolvePathBuilder(dataRoot, "osm-planet")
 	const pinned = planetRoot(OSM_RELEASE, filename)
 
 	if (await pathExists(pinned)) return pinned.toString()

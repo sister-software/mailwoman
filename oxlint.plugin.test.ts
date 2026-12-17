@@ -469,3 +469,48 @@ test("no-sync-fs-in-async treats a nested sync function as its own scope", () =>
 
 	expect(reportsFor("no-sync-fs-in-async", program)).toEqual([])
 })
+
+function pathBuilderFromCall(firstArg: TestNode): TestNode {
+	return {
+		type: "CallExpression",
+		range: [0, 0],
+		callee: {
+			type: "MemberExpression",
+			range: [0, 0],
+			object: identifier("PathBuilder"),
+			property: identifier("from"),
+		},
+		arguments: [firstArg],
+	}
+}
+
+test("no-redundant-path-builder-from rejects wrapping known PathBuilder factories", () => {
+	const nested = pathBuilderFromCall(pathBuilderFromCall({ type: "Literal", value: "/tmp", range: [0, 0] }))
+	const fromDataRoot = pathBuilderFromCall(call(identifier("dataRootPath"), false))
+	const fromResolve = pathBuilderFromCall(call(identifier("resolvePathBuilder"), false))
+
+	const fromTempPath = pathBuilderFromCall({
+		type: "CallExpression",
+		range: [0, 0],
+		callee: {
+			type: "MemberExpression",
+			range: [0, 0],
+			object: identifier("scratch"),
+			property: identifier("path"),
+		},
+		arguments: [{ type: "Literal", value: "sources", range: [0, 0] }],
+	})
+
+	expect(reportsFor("no-redundant-path-builder-from", nested)).toHaveLength(1)
+	expect(reportsFor("no-redundant-path-builder-from", fromDataRoot)).toHaveLength(1)
+	expect(reportsFor("no-redundant-path-builder-from", fromResolve)).toHaveLength(1)
+	expect(reportsFor("no-redundant-path-builder-from", fromTempPath)).toHaveLength(1)
+})
+
+test("no-redundant-path-builder-from permits string literals and PathBuilderLike identifiers", () => {
+	expect(
+		reportsFor("no-redundant-path-builder-from", pathBuilderFromCall({ type: "Literal", value: "/tmp", range: [0, 0] }))
+	).toEqual([])
+
+	expect(reportsFor("no-redundant-path-builder-from", pathBuilderFromCall(identifier("dataRoot")))).toEqual([])
+})

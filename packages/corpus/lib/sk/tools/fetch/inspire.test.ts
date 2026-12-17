@@ -200,7 +200,7 @@ describe("harvestSKInspireType", () => {
 		expect(manifest.pages).toHaveLength(2)
 		expect(manifest.features_written).toBe(10)
 
-		const document = await readLocalTextFile(PathBuilder.from(scratch.path)("PostalDescriptor.gml"))
+		const document = await readLocalTextFile(scratch.path("PostalDescriptor.gml"))
 
 		expect(document).toContain('xmlns:ad="http://inspire.ec.europa.eu/schemas/ad/4.0"')
 

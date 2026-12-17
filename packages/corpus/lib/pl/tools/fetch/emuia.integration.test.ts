@@ -14,7 +14,6 @@
 
 import { APIClient } from "@mailwoman/core/api"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { createEMUiAAdapter } from "#pl/adapters/emuia/adapter"
@@ -35,7 +34,7 @@ describe.runIf(LIVE_PUBLISHER_TESTS)("harvestEMUiAPL against the live service", 
 		expect(manifest.pages[0]?.number_returned).toBe(25)
 		expect(manifest.complete).toBe(false)
 
-		const inputPath = PathBuilder.from(scratch.path)(PL_EMUIA_HARVEST_FILE)
+		const inputPath = scratch.path(PL_EMUIA_HARVEST_FILE)
 		const rows = await Array.fromAsync(createEMUiAAdapter().rows({ inputPath }))
 
 		expect(rows.length).toBeGreaterThan(15)

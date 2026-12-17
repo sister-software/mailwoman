@@ -16,7 +16,6 @@
 
 import { APIClient } from "@mailwoman/core/api"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { createADSAdapter } from "#ee/adapters/ads/adapter"
@@ -40,7 +39,7 @@ describe.runIf(LIVE_PUBLISHER_TESTS)("harvestADSEE against the live service", ()
 		expect(manifest.pages[0]?.number_matched).toBe(manifest.feature_count)
 		expect(manifest.complete).toBe(false)
 
-		const inputPath = PathBuilder.from(scratch.path)(EE_ADS_HARVEST_FILE)
+		const inputPath = scratch.path(EE_ADS_HARVEST_FILE)
 		const rows = await Array.fromAsync(createADSAdapter().rows({ inputPath }))
 
 		// Some of the 25 may be refused for a missing municipality or postcode,

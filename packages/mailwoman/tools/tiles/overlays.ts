@@ -292,8 +292,8 @@ async function syncRepositories(
 	const syncs = parallelMap(
 		names,
 		async (name) => {
-			const directory = PathBuilder.from(reposDir, name)
-			const archive = PathBuilder.from(reposDir, `${name}.git.tar`)
+			const directory = reposDir(name)
+			const archive = reposDir(`${name}.git.tar`)
 
 			await using client = new GitClient({ cwd: reposDir })
 
@@ -357,7 +357,7 @@ export async function buildOverlayTiles(options: BuildOverlayTilesOptions): Prom
 	const work = PathBuilder.from(options.work)
 	const phase = options.onPhase ?? (() => {})
 	const report: string[] = []
-	const exportDir = PathBuilder.from(work, "export")
+	const exportDir = work("export")
 	const rowSets = OVERLAY_ROW_SETS.filter((rowSet) => !options.rowSets || options.rowSets.includes(rowSet))
 	const themes: OverlayRepositoryTheme[] = options.postcodes ? ["admin", "postalcode"] : ["admin"]
 
@@ -366,7 +366,7 @@ export async function buildOverlayTiles(options: BuildOverlayTilesOptions): Prom
 	let reposDir = options.reposDir ? PathBuilder.from(options.reposDir) : null
 
 	if (!reposDir) {
-		reposDir = PathBuilder.from(work, "wof-repos")
+		reposDir = work("wof-repos")
 
 		const names = options.countries
 			? options.countries.flatMap((country) => themes.map((theme) => wofRepoName(theme, country)))
@@ -401,7 +401,7 @@ export async function buildOverlayTiles(options: BuildOverlayTilesOptions): Prom
 		...countries,
 		postcodes: options.postcodes === true,
 		// Clones synced into the work directory get their record store beside them; `--repos` clones reuse theirs.
-		...(options.reposDir ? {} : { recordStore: PathBuilder.from(work, "wof-records.db") }),
+		...(options.reposDir ? {} : { recordStore: work("wof-records.db") }),
 		onProgress: (counts) => phase("export wof", `${counts.read} records read`),
 	})
 
@@ -452,7 +452,7 @@ export async function buildOverlayTiles(options: BuildOverlayTilesOptions): Prom
 	])
 
 	for (const { rowSet, name, flags } of archives) {
-		const archive = PathBuilder.from(work, `${name}.${options.version}.pmtiles`).toString()
+		const archive = work(`${name}.${options.version}.pmtiles`).toString()
 
 		phase(`tiles ${name}`)
 
@@ -460,7 +460,7 @@ export async function buildOverlayTiles(options: BuildOverlayTilesOptions): Prom
 			options.hrt ?? "hrt",
 			[
 				"overlay",
-				PathBuilder.from(exportDir, `rowset=${rowSet}`),
+				exportDir(`rowset=${rowSet}`),
 				archive,
 				...(typeof options.maxZoom === "number" ? [`max-zoom=${options.maxZoom}`] : []),
 				...flags,

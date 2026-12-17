@@ -5,7 +5,6 @@ import type { APIClient } from "@mailwoman/core/api"
 import { stubFetchingBodies } from "@mailwoman/core/api/test-transport"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 
@@ -142,9 +141,7 @@ describe("harvestADSEE", () => {
 		expect(manifest.pages[0]?.retrieved_at).toBe("2026-10-02T16:25:34.000Z")
 
 		// Read the way the adapter reads it: one JSON value per line, streamed.
-		const features = await Array.fromAsync(
-			JSONSpliterator.fromAsync<{ id: string }>(PathBuilder.from(scratch.path)(EE_ADS_HARVEST_FILE))
-		)
+		const features = await Array.fromAsync(JSONSpliterator.fromAsync<{ id: string }>(scratch.path(EE_ADS_HARVEST_FILE)))
 
 		expect(features).toHaveLength(25)
 		expect(features.at(0)?.id).toBe("AD.Address.0")
@@ -212,7 +209,7 @@ describe("fetchADSEE", () => {
 	it("makes no request on a second run under the same page cap", async () => {
 		await using scratch = await temporaryDirectory("mailwoman-ads-fetch-")
 
-		const outRoot = PathBuilder.from(scratch.path)
+		const outRoot = scratch.path
 		const first = stubClient([capabilities(), hits(25), probe(10), beyond(0), jsonPage(0, 10, 25)])
 
 		const started = await fetchADSEE({ outRoot, client: first, pageSize: 10, maxPages: 1 })

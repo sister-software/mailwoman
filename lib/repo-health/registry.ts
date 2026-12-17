@@ -44,6 +44,7 @@ import { packageLicenseCheck } from "#repo-health/checks/package-license"
 import { prefixDirectoriesCheck } from "#repo-health/checks/prefix-directories"
 import { privateNameShadowsCheck } from "#repo-health/checks/private-name-shadows"
 import { publishedBundlesCheck } from "#repo-health/checks/published-bundles"
+import { redundantPathBuilderFromCheck } from "#repo-health/checks/redundant-path-builder-from"
 import { rightsChainCheck } from "#repo-health/checks/rights-chain"
 import { roleSuffixesCheck } from "#repo-health/checks/role-suffixes"
 import { runtimeFlagsCheck } from "#repo-health/checks/runtime-flags"
@@ -118,6 +119,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	wireIdentifiersCheck,
 	corpusSourceInputsCheck,
 	stalePathLiteralsCheck,
+	redundantPathBuilderFromCheck,
 	countryBranchesCheck,
 	countryLiteralSetsCheck,
 	noSingleCountryFoundationalSlotCheck,

@@ -7,7 +7,6 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, test } from "vitest"
 
 import { configSourceNames, wireIdentifiersCheck } from "#repo-health/checks/wire-identifiers"
@@ -66,7 +65,7 @@ describe("configSourceNames", () => {
 
 describe("the wire-identifiers check", () => {
 	test("reports the swept adapter id and the invented receipt source, and passes both spellings of a recipe source", async () => {
-		const root = PathBuilder.from(fixtures.use(await temporaryDirectory("wire-identifiers-")).path)
+		const root = fixtures.use(await temporaryDirectory("wire-identifiers-")).path
 		const config = "packages/corpus/data/training-configs/planted.yaml"
 
 		await writeLocalTextFile(CONFIG, root(config))

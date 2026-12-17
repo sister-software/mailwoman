@@ -20,7 +20,6 @@ import {
 	type USGSStructureFeature,
 } from "@mailwoman/corpus/us/adapters/usgov/usgs-structures/adapter"
 import { usgsNationalMapStructures } from "@mailwoman/corpus/us/structures/usgs/national-map"
-import { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
@@ -39,7 +38,7 @@ beforeEach(async () => {
 afterEach(() => scratch[Symbol.asyncDispose]())
 
 async function build() {
-	const sourcesRoot = PathBuilder.from(scratch.path("sources"))
+	const sourcesRoot = scratch.path("sources")
 
 	await copyFileTo(fixture, sourcesRoot(USGOV_USGS_STRUCTURES_ADAPTER_ID, USGS_STRUCTURES_FILENAME))
 

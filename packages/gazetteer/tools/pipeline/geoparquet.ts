@@ -234,7 +234,7 @@ class ParquetStage {
 
 			await makeDirectories(directory)
 
-			const file = PathBuilder.from(directory, `part-${part}.parquet`).toString()
+			const file = directory(`part-${part}.parquet`).toString()
 
 			await this.#db.run(/* sql */ `
 				COPY (
@@ -454,11 +454,10 @@ export async function exportGazetteerGeoParquet(
 	const columns = "id, parent_id, name, placetype, country, source, population"
 	const copyOptions = `(FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE ${ROW_GROUP_SIZE})`
 
-	const fileOf = (type: string) =>
-		escapeSQLString(PathBuilder.from(target, `type=${type}`, "part-00000.parquet").toString())
+	const fileOf = (type: string) => escapeSQLString(target(`type=${type}`, "part-00000.parquet").toString())
 
 	for (const type of ["point", "extent", "boundary"]) {
-		await makeDirectories(PathBuilder.from(target, `type=${type}`))
+		await makeDirectories(target(`type=${type}`))
 	}
 
 	phase("points")
