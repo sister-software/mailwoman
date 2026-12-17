@@ -1,0 +1,69 @@
+---
+title: Scaffold a project with create-mailwoman
+description: Bootstrap a ready-to-run browser checkout, Docker API, drop-in proxy, warehouse deduplication, or private BYOD address-layer project with npm create mailwoman.
+role: guide
+verified-with: "create-mailwoman v12.7.0, checked 2026-12-17"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Scaffold a project with `create-mailwoman`
+
+Generate a working Mailwoman starter repository in one command instead of wiring packages, TypeScript configuration, Vite worker bundles, or Docker Compose files by hand.
+
+`create-mailwoman` publishes on npm alongside `mailwoman` (`12.7.0`) and ships five templates covering browser parsing, self-hosted containers, compatible drop-in proxies, batch deduplication, and private address layers.
+
+## Prerequisites
+
+- <NodeRequirement /> and `npm` (or `yarn` / `pnpm`).
+- Docker or Podman if you choose the `api-docker` template.
+
+## 1. Run the interactive scaffolder
+
+Run `npm create mailwoman` in the directory where you want to create the project:
+
+```sh
+npm create mailwoman
+```
+
+The prompt asks for the target directory and template, writes the project files, and prints the next install and run commands.
+
+To skip interactive prompts in scripts or CI, pass the directory name, `--template`, and `--yes`:
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. Choose a template
+
+| Template             | Stack & packages used                                                            | Use when                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                         |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script           | You want a containerized `/v1/*` server with read-only data mounts and `MAILWOMAN_REFUSE_OBLIGATIONS` configured.          |
+| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script   | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.     |
+| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                         | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                      |
+| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (optional `--with-os`)    | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features. |
+
+Pass `--with-os` with `byod-address-layer` when you also want Ordnance Survey Data Hub API delegation wired into the template.
+
+## 3. Choose a non-Node starter when needed
+
+If your application is written in Python or Rust instead of TypeScript or JavaScript, use the dedicated language starter templates instead of `create-mailwoman`:
+
+- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` (see [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx)).
+- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` (see [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx)).
+
+## License terms
+
+`create-mailwoman` itself is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Generated starter files default to `UNLICENSED` so scaffold boilerplate doesn't impose AGPL on your application source code. Runtime `@mailwoman/*` packages installed by the generated project retain their own license terms.
+
+## Related
+
+- [Parse in the browser](./parse-in-browser.mdx) for details on `@mailwoman/browser-runtime` used by `checkout-browser`.
+- [Deploy the server in a container](./deploy.mdx) for production container flags used by `api-docker`.
+- [Match and deduplicate address records](./match-records.mdx) for tuning `@mailwoman/match` used by `warehouse-dedupe`.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for `byod-address-layer`.
+- [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx) for Python and Rust starters.

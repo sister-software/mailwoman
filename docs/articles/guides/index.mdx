@@ -38,14 +38,18 @@ Start with the result your application needs. Each guide below completes one tas
 - [Install, check, and roll back local data](./operate-data.mdx) when you manage the geographic files a deployment reads.
 - [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) when you ingest customer CSV or OS AddressBase Core files locally or delegate GB queries to OS Data Hub APIs.
 - [Audit address registers and export snapshot diffs](./audit-address-registers.mdx) when you need offline ISO 19160-3 quality reports and record-level GeoJSON diffs between address register snapshots.
+- [Automate address register QA in GitHub Actions and GitLab CI](./automate-register-qa-ci.mdx) when pull requests should run offline ISO 19160-3 validation and publish HTML/JSON reports automatically.
 
 These tasks need an appropriate local data layer. Read [data and locales](../reference/data-and-locales.mdx) before choosing a bundle. A published bundle and an installed database answer different questions about availability.
 
 ## Connect and deploy Mailwoman
 
+- [Scaffold a project with `create-mailwoman`](./scaffold-a-project.mdx) when you want a ready-to-run browser, Docker, proxy, deduplication, or private address-layer starter repository.
 - [Parse in the browser](./parse-in-browser.mdx) when a page needs components in the tab.
 - [Add autocomplete](./add-autocomplete.mdx) when a text field needs place-name suggestions.
 - [Add a MapLibre geocoder control](./maplibre-geocoder.mdx) when a MapLibre GL JS map needs an accessible search control or `MaplibreGeocoderApi` adapter.
+- [Geocode, parse, and inspect addresses in QGIS](./use-qgis-plugin.mdx) when QGIS 3.34–4.x analysts need interactive map inspection, Locator search, or batch Processing algorithms against a Mailwoman server.
+- [Use the Python and Rust HTTP clients](./use-python-and-rust-clients.mdx) when Python or Rust services call a Mailwoman API server with typed OpenAPI clients or starter templates.
 - [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) when an existing Nominatim, Photon, or libpostal client will call Mailwoman.
 - [Use the MCP integration](./use-mcp.mdx) when a tool client needs Mailwoman's address operations.
 - [Install the coding skill](./install-coding-skill.mdx) when Claude Code needs the packaged Mailwoman instructions.
