@@ -13,16 +13,11 @@ import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "@mailwoman/cartographer/ba
 import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { linearPolylines } from "@mailwoman/spatial/geometries/line-string"
-import type {
-	CustomLayerInterface,
-	CustomRenderMethodInput,
-	DataDrivenPropertyValueSpecification,
-	Map as MapLibreMap,
-	MapSourceDataEvent,
-} from "maplibre-gl"
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
+import { queryCachedCrossingFeatures, resolveRoadsSourceID } from "../roads-source-cache.ts"
 import { linkSceneProgram, PROJECTION_UNIFORMS, type SceneProgram } from "../webgl.ts"
 import { appendCrosswalkBars, CROSSWALK_TILE_EXTENT, CROSSWALK_VERTEX_FLOATS } from "./geometry.ts"
 
@@ -188,7 +183,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#emptyAtRev = new Map<number, number>()
 	#sourceRevision = 0
 	#settledRevision = -1
-	#savedStyleOpacity: DataDrivenPropertyValueSpecification<number> | undefined
+	#savedStyleVisibility: "visible" | "none" | undefined
 	#styleMuted = false
 	#syncFrame = 0
 	#frame = 0
@@ -233,12 +228,18 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 		}
 
-		if (this.#styleMuted && map.isStyleLoaded() && map.getLayer(this.#styleLayerID)) {
-			map.setPaintProperty(this.#styleLayerID, "line-opacity", this.#savedStyleOpacity ?? 1)
+		if (this.#styleMuted && map.getStyle()?.layers?.length) {
+			try {
+				if (map.getLayer(this.#styleLayerID)) {
+					map.setLayoutProperty(this.#styleLayerID, "visibility", this.#savedStyleVisibility ?? "visible")
+				}
+			} catch {
+				// Skip layout restoration when the style is tearing down.
+			}
 		}
 
 		this.#styleMuted = false
-		this.#savedStyleOpacity = undefined
+		this.#savedStyleVisibility = undefined
 
 		if (gl instanceof WebGL2RenderingContext) {
 			this.#clearTiles(gl)
@@ -306,19 +307,17 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#muteStyleCrosswalks(map: MapLibreMap): void {
 		if (!map.getLayer(this.#styleLayerID)) return
 
-		const current = map.getPaintProperty(this.#styleLayerID, "line-opacity") as
-			| DataDrivenPropertyValueSpecification<number>
-			| undefined
+		const current = map.getLayoutProperty(this.#styleLayerID, "visibility") as "visible" | "none" | undefined
 
-		if (current !== 0) {
-			if (!this.#styleMuted) {
-				this.#savedStyleOpacity = current
-				this.#styleMuted = true
-			}
+		if (current === "none") return
 
-			// Zero opacity skips MapLibre's dashed line rendering while keeping the `roads` tile source active.
-			map.setPaintProperty(this.#styleLayerID, "line-opacity", 0)
+		if (!this.#styleMuted) {
+			this.#savedStyleVisibility = current
+			this.#styleMuted = true
 		}
+
+		// Hide MapLibre's dashed crosswalk layer so the painter skips it while other road layers keep tiles loading.
+		map.setLayoutProperty(this.#styleLayerID, "visibility", "none")
 	}
 
 	#visibleTiles(): Array<[number, number, number]> {
@@ -347,14 +346,6 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		return tiles
 	}
 
-	#roadsSource(map: MapLibreMap): string | null {
-		if (map.getSource(MailwomanStreetsTileSetID)) return MailwomanStreetsTileSetID
-
-		if (map.getSource(MailwomanBaseTileSetID)) return MailwomanBaseTileSetID
-
-		return null
-	}
-
 	#onSourceData = (event: MapSourceDataEvent): void => {
 		if (event.sourceId !== MailwomanStreetsTileSetID && event.sourceId !== MailwomanBaseTileSetID) return
 
@@ -365,7 +356,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	}
 
 	#onStyleData = (): void => {
-		if (this.#map && !this.#styleMuted) {
+		if (this.#map) {
 			this.#muteStyleCrosswalks(this.#map)
 		}
 	}
@@ -405,7 +396,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			// Continue when layer layout lookup is unavailable during teardown.
 		}
 
-		const roadsSource = this.#roadsSource(map)
+		const roadsSource = resolveRoadsSourceID(map)
 
 		if (map.getZoom() < CROSSWALK_MIN_ZOOM || !roadsSource) {
 			return
@@ -426,16 +417,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		if (!missing.size) return
 
 		const scale = 2 ** CROSSWALK_TILE_ZOOM
-
-		const features = map.querySourceFeatures(roadsSource, {
-			sourceLayer: "roads",
-			filter: [
-				"all",
-				["==", ["get", "kind_detail"], "crossing"],
-				["!=", ["get", "crossing"], "unmarked"],
-				["!=", ["get", "crossing_markings"], "no"],
-			],
-		})
+		const features = queryCachedCrossingFeatures(map, roadsSource)
 
 		const staged = new Map<number, StagedCrosswalkTile>()
 
@@ -601,10 +583,6 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		this.stats.trianglesDrawn = 0
 
 		if (zoom < CROSSWALK_MIN_ZOOM || opacity <= MIN_DRAW_OPACITY) return
-
-		if (!this.#styleMuted && this.#map.isStyleLoaded()) {
-			this.#muteStyleCrosswalks(this.#map)
-		}
 
 		this.#frame++
 		const hadProgram = this.#program !== null

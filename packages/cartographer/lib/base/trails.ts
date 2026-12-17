@@ -116,12 +116,12 @@ export const BackcountryTrailLayers: LineLayerSpecification[] = [
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		minzoom: 12,
+		maxzoom: 20,
 		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
-		layout: { "line-join": "round", "line-cap": "butt" },
+		layout: { "line-join": "round", "line-cap": "round" },
 		paint: {
 			"line-color": ["case", isRestrictedTrack, "#9c9184", "#7c5e42"],
 			"line-width": TRAIL_WIDTH_CURVE,
-			"line-dasharray": [3.5, 2.5],
 			"line-opacity": [
 				"interpolate",
 				["linear"],
@@ -131,6 +131,21 @@ export const BackcountryTrailLayers: LineLayerSpecification[] = [
 				13,
 				["case", isRestrictedTrack, 0.45, 0.96],
 			],
+		},
+	},
+	{
+		id: "roads_trails_dashed",
+		type: "line",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: 20,
+		filter: ["all", ["!", ["has", "is_tunnel"]], ["!", ["has", "is_bridge"]], isBackcountryTrail],
+		layout: { "line-join": "round", "line-cap": "butt" },
+		paint: {
+			"line-color": ["case", isRestrictedTrack, "#9c9184", "#7c5e42"],
+			"line-width": TRAIL_WIDTH_CURVE,
+			"line-dasharray": [3.5, 2.5],
+			"line-opacity": ["case", isRestrictedTrack, 0.45, 0.96],
 		},
 	},
 ]

@@ -42,6 +42,7 @@ export function GraticuleLayer({ beforeID, hidden = false }: GraticuleLayerProps
 				id="mw-graticule-line"
 				type="line"
 				source="mw-graticule"
+				maxzoom={8}
 				{...(beforeID ? { beforeId: beforeID } : {})}
 				layout={{ visibility: hidden ? "none" : "visible", "line-cap": "round" }}
 				paint={{

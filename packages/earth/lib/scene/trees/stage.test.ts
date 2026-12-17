@@ -10,7 +10,13 @@ import { tileBoundsWGS84 } from "@mailwoman/cartographer/tiles/coords"
 import type { MapGeoJSONFeature } from "maplibre-gl"
 import { describe, expect, test } from "vitest"
 
-import { stageMissingTreeTiles, tileNumericKey, TREE_TILE_EXTENT, TREE_TILE_ZOOM } from "#scene/trees/stage"
+import {
+	prepareTreeStageSnapshot,
+	stageTreeTile,
+	tileNumericKey,
+	TREE_TILE_EXTENT,
+	TREE_TILE_ZOOM,
+} from "#scene/trees/stage"
 
 type StubFeature = Pick<MapGeoJSONFeature, "geometry" | "properties">
 
@@ -39,7 +45,7 @@ function makeMockMap(params: {
 	readonly natureLandcover?: readonly StubFeature[]
 	readonly streetsLanduse?: readonly StubFeature[]
 	readonly hasNatureSource?: boolean
-}): Parameters<typeof stageMissingTreeTiles>[0] {
+}): Parameters<typeof prepareTreeStageSnapshot>[0] {
 	const { centerLat, natureLandcover = [], streetsLanduse = [], hasNatureSource = true } = params
 
 	const sources = new Set<string>([MailwomanBaseTileSetID, MailwomanStreetsTileSetID])
@@ -70,24 +76,24 @@ function makeMockMap(params: {
 	}
 }
 
-function countStagedTrees(result: ReturnType<typeof stageMissingTreeTiles>): number {
+function countStagedTrees(bucket: ReturnType<typeof stageTreeTile>): number {
+	if (!bucket) return 0
+
 	let total = 0
 
-	for (const bucket of result.buckets.values()) {
-		for (const group of bucket.archetypes) {
-			total += group.length
-		}
+	for (const group of bucket.archetypes) {
+		total += group.length
 	}
 
 	return total
 }
 
-describe("stageMissingTreeTiles", () => {
+describe("stageTreeTile", () => {
 	// Mount St. Helens barren volcanic summit tile (z15/5260/11632).
 	const mshTx = 5260
 	const mshTy = 11_632
 	const mshBounds = tileBoundsWGS84(TREE_TILE_ZOOM, mshTx, mshTy)
-	const missing = new Map<number, readonly [number, number]>([[tileNumericKey(mshTx, mshTy), [mshTx, mshTy]]])
+	const mshKey = tileNumericKey(mshTx, mshTy)
 
 	test("suppresses procedural trees over barren WorldCover terrain even when OSM landuse=forest covers the tile", () => {
 		const map = makeMockMap({
@@ -96,9 +102,9 @@ describe("stageMissingTreeTiles", () => {
 			streetsLanduse: [makePolygonFeature(mshBounds, "forest")],
 		})
 
-		const result = stageMissingTreeTiles(map, null, missing)
+		const bucket = stageTreeTile(prepareTreeStageSnapshot(map, null), mshKey, mshTx, mshTy)
 
-		expect(countStagedTrees(result)).toBe(0)
+		expect(countStagedTrees(bucket)).toBe(0)
 	})
 
 	test("scatters procedural trees inside WorldCover forest polygons and excludes mapped glaciers and bare rock", () => {
@@ -111,16 +117,14 @@ describe("stageMissingTreeTiles", () => {
 			streetsLanduse: [makePolygonFeature([midLon, south, east, north], "glacier")],
 		})
 
-		const result = stageMissingTreeTiles(map, null, missing)
-		const total = countStagedTrees(result)
+		const bucket = stageTreeTile(prepareTreeStageSnapshot(map, null), mshKey, mshTx, mshTy)
+		const total = countStagedTrees(bucket)
 
 		expect(total).toBeGreaterThan(0)
 
-		for (const bucket of result.buckets.values()) {
-			for (const group of bucket.archetypes) {
-				for (const tree of group) {
-					expect(tree.lx).toBeLessThan(TREE_TILE_EXTENT * 0.5)
-				}
+		for (const group of bucket!.archetypes) {
+			for (const tree of group) {
+				expect(tree.lx).toBeLessThan(TREE_TILE_EXTENT * 0.5)
 			}
 		}
 	})
@@ -132,8 +136,8 @@ describe("stageMissingTreeTiles", () => {
 			streetsLanduse: [makePolygonFeature(mshBounds, "forest")],
 		})
 
-		const result = stageMissingTreeTiles(map, null, missing)
+		const bucket = stageTreeTile(prepareTreeStageSnapshot(map, null), mshKey, mshTx, mshTy)
 
-		expect(countStagedTrees(result)).toBeGreaterThan(20)
+		expect(countStagedTrees(bucket)).toBeGreaterThan(20)
 	})
 })

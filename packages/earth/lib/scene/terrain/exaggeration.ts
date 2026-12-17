@@ -9,6 +9,7 @@
  */
 
 import { smoothstep } from "@mailwoman/core/math/numeric"
+import { mercatorMetersPerWorldUnit } from "@mailwoman/spatial/projection/web-mercator"
 
 /**
  * Minimum camera pitch in degrees before 3D terrain extrusion engages.
@@ -66,18 +67,74 @@ const TERRAIN_MID_ZOOM_EXAGGERATION = 1.2
 const MIN_ACTIVE_EXAGGERATION = 0.005
 
 /**
- * Computes the continuous 3D terrain exaggeration factor for the current camera state.
+ * Tile size in CSS pixels used by MapLibre's Mercator camera scale.
  */
-export function terrainExaggerationForCamera(zoom: number, pitch: number, reliefVisible = true): number {
+const MAPLIBRE_TILE_SIZE_PX = 512
+
+/**
+ * Lowest zoom at which MapLibre's Mercator camera clamps center elevation to terrain.
+ */
+const MERCATOR_CLAMP_MIN_ZOOM = 7.5
+
+const MIN_COS_PITCH = 0.05
+const MIN_SEA_LEVEL_SCALE_FACTOR = 0.5
+
+/**
+ * Converts a terrain-clamped Mercator zoom to its sea-level equivalent zoom.
+ *
+ * MapLibre holds camera altitude invariant when releasing a drag over mountains,
+ * rewriting `zoom` upward as `centerElevation` rises.
+ * The sea-level equivalent stays constant across that release, avoiding exaggeration drops.
+ */
+export function seaLevelZoomForCamera(
+	zoom: number,
+	latitude: number,
+	pitchDeg: number,
+	centerElevationMeters: number,
+	viewportHeightPx: number,
+	verticalFOVDeg: number
+): number {
+	if (zoom < MERCATOR_CLAMP_MIN_ZOOM || centerElevationMeters <= 0 || viewportHeightPx <= 0 || verticalFOVDeg <= 0) {
+		return zoom
+	}
+
+	const fovRad = (verticalFOVDeg * Math.PI) / 180
+	const pitchRad = (pitchDeg * Math.PI) / 180
+	const cameraToCenterDistance = (0.5 * viewportHeightPx) / Math.tan(fovRad * 0.5)
+	const worldPixels = MAPLIBRE_TILE_SIZE_PX * 2 ** zoom
+	const pixelsPerMeter = worldPixels / mercatorMetersPerWorldUnit(latitude)
+	const cosPitch = Math.max(MIN_COS_PITCH, Math.cos(pitchRad))
+
+	const factor = Math.max(
+		MIN_SEA_LEVEL_SCALE_FACTOR,
+		1 + (centerElevationMeters * pixelsPerMeter) / (cameraToCenterDistance * cosPitch)
+	)
+
+	return zoom - Math.log2(factor)
+}
+
+/**
+ * Computes the continuous 3D terrain exaggeration factor for the current camera state.
+ *
+ * Raw `zoom` enforces the hard upper cutoff at `TERRAIN_MAX_ZOOM` so high-altitude cities
+ * always flatten before sea-level street layers appear, while `seaLevelZoom` drives the
+ * smooth curve so releasing a pan over mountains keeps exaggeration steady.
+ */
+export function terrainExaggerationForCamera(
+	zoom: number,
+	pitch: number,
+	reliefVisible = true,
+	seaLevelZoom = zoom
+): number {
 	if (!reliefVisible || pitch <= TERRAIN_MIN_PITCH_DEG) return 0
 
-	if (zoom <= TERRAIN_MIN_ZOOM || zoom >= TERRAIN_MAX_ZOOM) return 0
+	if (zoom >= TERRAIN_MAX_ZOOM || seaLevelZoom <= TERRAIN_MIN_ZOOM) return 0
 
 	const pitchFactor = smoothstep(TERRAIN_MIN_PITCH_DEG, TERRAIN_FULL_PITCH_DEG, pitch)
-	const zoomRise = smoothstep(TERRAIN_MIN_ZOOM, TERRAIN_FULL_ZOOM_START, zoom)
-	const zoomFall = 1 - smoothstep(TERRAIN_RELAX_ZOOM_START, TERRAIN_MAX_ZOOM, zoom)
+	const zoomRise = smoothstep(TERRAIN_MIN_ZOOM, TERRAIN_FULL_ZOOM_START, seaLevelZoom)
+	const zoomFall = 1 - smoothstep(TERRAIN_RELAX_ZOOM_START, TERRAIN_MAX_ZOOM, seaLevelZoom)
 	const zoomDrop = TERRAIN_OVERVIEW_EXAGGERATION - TERRAIN_MID_ZOOM_EXAGGERATION
-	const settleProgress = smoothstep(TERRAIN_FULL_ZOOM_START, TERRAIN_MID_ZOOM_SETTLE, zoom)
+	const settleProgress = smoothstep(TERRAIN_FULL_ZOOM_START, TERRAIN_MID_ZOOM_SETTLE, seaLevelZoom)
 	const zoomScale = TERRAIN_OVERVIEW_EXAGGERATION - zoomDrop * settleProgress
 	const exaggeration = zoomScale * pitchFactor * zoomRise * zoomFall
 

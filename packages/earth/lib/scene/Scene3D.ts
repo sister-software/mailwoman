@@ -21,7 +21,7 @@ import {
 } from "@mailwoman/cartographer/base/theme"
 import { hexToByteRGB } from "@mailwoman/cartographer/styles/color"
 import { isGlobeRenderingAtZoom } from "@mailwoman/react/map/canvas/projection"
-import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
 import { electedPlateauTilesets, plateauTilesetsInView, type PlateauTileset } from "@mailwoman/structures/jp/plateau"
@@ -47,8 +47,10 @@ import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
+import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { type SceneMesh, StreetProp, streetPropMeshes, tokyoSkytreeMesh, tokyoTowerMesh } from "./meshes.ts"
 import { buildRoadSegmentIndex, inferPropHeading } from "./prop-orientation.ts"
+import { queryCachedRoadsFeatures, resolveRoadsSourceID } from "./roads-source-cache.ts"
 
 /**
  * A street-furniture point from the `infrastructure` source layer.
@@ -105,23 +107,21 @@ interface LandmarkModelMesh {
 }
 
 /**
- * Whether a point lies in the view's bounds widened by half their size on each side.
+ * Returns the view's bounds widened by half their width and height on each side.
+ *
+ * Callers share one bounds lookup across all landmark and street-prop containment checks.
  */
-function nearView(map: MapInstance, [longitude, latitude]: readonly [number, number]): boolean {
+function expandedViewBounds(map: MapInstance): LatLonBounds {
 	const bounds = map.getBounds()
 	const lonMargin = (bounds.getEast() - bounds.getWest()) / 2
 	const latMargin = (bounds.getNorth() - bounds.getSouth()) / 2
 
-	return latLonBoundsContain(
-		{
-			minLon: bounds.getWest() - lonMargin,
-			maxLon: bounds.getEast() + lonMargin,
-			minLat: bounds.getSouth() - latMargin,
-			maxLat: bounds.getNorth() + latMargin,
-		},
-		latitude,
-		longitude
-	)
+	return {
+		minLon: bounds.getWest() - lonMargin,
+		maxLon: bounds.getEast() + lonMargin,
+		minLat: bounds.getSouth() - latMargin,
+		maxLat: bounds.getNorth() + latMargin,
+	}
 }
 
 interface MapLibreCameraInternals {
@@ -461,11 +461,11 @@ function markModeledFootprints(
  */
 function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boolean {
 	let added = false
-	const source = map.getSource(MailwomanStreetsTileSetID) ? MailwomanStreetsTileSetID : MailwomanBaseTileSetID
+	const source = resolveRoadsSourceID(map)
 
-	if (!map.getSource(source)) return false
+	if (!source) return false
 
-	const roadFeatures = map.querySourceFeatures(source, { sourceLayer: "roads" })
+	const roadFeatures = queryCachedRoadsFeatures(map, source)
 	const roadIndex = buildRoadSegmentIndex(roadFeatures)
 
 	for (const feature of map.querySourceFeatures(source, {
@@ -499,11 +499,11 @@ function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boo
  *
  * Returns whether the cache lost an instance.
  */
-function pruneDistant(map: MapInstance, cache: Map<string, { position: [number, number] }>): boolean {
+function pruneDistant(viewBounds: LatLonBounds, cache: Map<string, { position: [number, number] }>): boolean {
 	let removed = false
 
 	for (const [key, { position }] of cache) {
-		if (!nearView(map, position)) {
+		if (!latLonBoundsContain(viewBounds, position[1], position[0])) {
 			cache.delete(key)
 			removed = true
 		}
@@ -518,23 +518,38 @@ function pruneDistant(map: MapInstance, cache: Map<string, { position: [number, 
  * `@deck.gl/mapbox` rejects expression arrays from `map.getProjection()`.
  */
 function adaptMapForDeckOverlay(map: MapInstance): MapInstance {
+	const boundMethods = new Map<PropertyKey, unknown>()
+
+	const getProjection = () => {
+		const projection = map.getProjection()
+
+		if (!Array.isArray(projection?.type)) return projection
+
+		return { type: isGlobeRenderingAtZoom(projection, map.getZoom()) ? "globe" : "mercator" }
+	}
+
 	return new Proxy(map, {
 		get(target, property) {
 			if (property === "getProjection") {
-				return () => {
-					const projection = target.getProjection()
-
-					if (!Array.isArray(projection?.type)) return projection
-
-					return { type: isGlobeRenderingAtZoom(projection, target.getZoom()) ? "globe" : "mercator" }
-				}
+				return getProjection
 			}
 
 			const value: unknown = Reflect.get(target, property, target)
 
-			return typeof value === "function" ? value.bind(target) : value
+			if (typeof value !== "function") return value
+
+			let bound = boundMethods.get(property)
+
+			if (!bound) {
+				bound = value.bind(target)
+				boundMethods.set(property, bound)
+			}
+
+			return bound
 		},
 		set(target, property, value) {
+			boundMethods.delete(property)
+
 			return Reflect.set(target, property, value, target)
 		},
 	})
@@ -648,17 +663,20 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		const update = () => {
 			if (!map.isStyleLoaded()) return
 
-			if (map.getZoom() < PROP_MIN_ZOOM) {
+			const zoom = map.getZoom()
+			const viewBounds = zoom >= LANDMARK_MODEL_MIN_ZOOM || zoom >= PROP_MIN_ZOOM ? expandedViewBounds(map) : null
+
+			if (zoom < PROP_MIN_ZOOM) {
 				changed ||= props.size > 0
 				props.clear()
 			} else {
 				changed = addLoadedProps(map, props) || changed
-				changed = pruneDistant(map, props) || changed
+				changed = pruneDistant(viewBounds!, props) || changed
 			}
 
 			// Photographic PLATEAU tilesets stay off unless `?plateau` opts in.
 			const cityModels = PLATEAU_IMAGERY_ENABLED ? cityModelsToKeep(map, keptCityModels, joiningRef.current) : []
-			const opacity = cityModelOpacity(map.getZoom())
+			const opacity = cityModelOpacity(zoom)
 			const cityModelKey = `${opacity} ${cityModels.map((tileset) => tileset.url).join(" ")}`
 
 			// A tileset that joins starts the 3D phase until the map next goes idle.
@@ -668,15 +686,19 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 			drawnTilesets = new Set(cityModels.map((tileset) => tileset.url))
 
-			const landmarksNear = LANDMARKS.filter((landmark) => nearView(map, landmark.anchor))
+			const landmarksNear = viewBounds
+				? LANDMARKS.filter((landmark) => latLonBoundsContain(viewBounds, landmark.anchor[1], landmark.anchor[0]))
+				: []
 
 			nearLandmarkIDs = new Set(landmarksNear.map((landmark) => landmark.id))
 			const landmarkKey = landmarksNear.map((landmark) => landmark.id).join(",")
 
 			// While the models fade in, the footprints under them stay drawn, so the two cross-fade.
-			markModeledFootprints(map, opacity === 1 ? cityModels : [], landmarksNear, modeledFootprints)
+			if (cityModels.length || landmarksNear.length || modeledFootprints.size) {
+				markModeledFootprints(map, opacity === 1 ? cityModels : [], landmarksNear, modeledFootprints)
+			}
 
-			if (map.getZoom() >= LANDMARK_MODEL_MIN_ZOOM) {
+			if (zoom >= LANDMARK_MODEL_MIN_ZOOM) {
 				for (const landmark of landmarksNear.filter(isGLBLandmark)) {
 					if (landmarkModels.has(landmark.id)) {
 						landmarkModels.touch(landmark.id)
@@ -700,10 +722,10 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			drawnLandmarks = landmarkKey
 
 			// Interleaved deck.gl layers join the end of MapLibre's layer list unless they name a `beforeId`.
-			// Place them before the first symbol layer to keep every label drawn above the meshes.
+			// Place them before the first non-pavement symbol layer so meshes draw over roads and under labels.
 			// `@deck.gl/mapbox` reads the prop from every layer and declares it in an
 			// internal type, so each layer spreads it in from this object.
-			const placement = { beforeId: map.getStyle().layers.find((layer) => layer.type === "symbol")?.id }
+			const placement = { beforeId: findFirstSymbolLayer(map) }
 
 			const landmarkMaterial = {
 				ambient: 0.55,

@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest"
 
 import {
+	seaLevelZoomForCamera,
 	TERRAIN_MAX_ZOOM,
 	TERRAIN_MIN_PITCH_DEG,
 	TERRAIN_MIN_ZOOM,
@@ -50,5 +51,37 @@ describe("terrainExaggerationForCamera", () => {
 		}
 
 		expect(prevZoomVal).toBe(0)
+	})
+
+	test("keeps exaggeration steady across MapLibre ground-clamped zoom shifts on mountain pan release", () => {
+		const lat = 39.7
+		const pitch = 20
+		const viewportHeight = 900
+		const fov = 36.87
+		const z0 = 11.5
+		const e0 = 1500
+		const e1 = 3800
+
+		const sea0 = seaLevelZoomForCamera(z0, lat, pitch, e0, viewportHeight, fov)
+		// Compute the exact zoom MapLibre's moveCenterToElevation produces when keeping camera altitude fixed.
+		const camDist = (0.5 * viewportHeight) / Math.tan((fov * Math.PI) / 360)
+		const metersPerWorld = 40_075_016.686 * Math.cos((lat * Math.PI) / 180)
+		const alt0 = (Math.cos((pitch * Math.PI) / 180) * camDist) / ((512 * 2 ** z0) / metersPerWorld) + e0
+		const z1 = Math.log2((Math.cos((pitch * Math.PI) / 180) * camDist * metersPerWorld) / ((alt0 - e1) * 512))
+		const sea1 = seaLevelZoomForCamera(z1, lat, pitch, e1, viewportHeight, fov)
+
+		expect(sea1).toBeCloseTo(sea0, 5)
+
+		expect(terrainExaggerationForCamera(z1, pitch, true, sea1)).toBeCloseTo(
+			terrainExaggerationForCamera(z0, pitch, true, sea0),
+			5
+		)
+	})
+
+	test("enforces raw TERRAIN_MAX_ZOOM cutoff over high-altitude cities", () => {
+		const seaLevelZoom = seaLevelZoomForCamera(TERRAIN_MAX_ZOOM, -16.5, 45, 3640, 900, 36.87)
+
+		expect(seaLevelZoom).toBeLessThan(TERRAIN_MAX_ZOOM)
+		expect(terrainExaggerationForCamera(TERRAIN_MAX_ZOOM, 45, true, seaLevelZoom)).toBe(0)
 	})
 })

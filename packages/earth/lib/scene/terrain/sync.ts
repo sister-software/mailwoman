@@ -9,7 +9,15 @@
 import { HillshadeTileSetID, TerrainTileSetID } from "@mailwoman/cartographer/base/terrain"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
-import { clampTerrariumDEMToSeaLevel, despikeTerrariumDEM, type TerrariumDEMLike } from "./dem.ts"
+import {
+	clampTerrariumDEMBorderToSeaLevel,
+	clampTerrariumDEMToSeaLevel,
+	despikeTerrariumDEM,
+	type TerrariumDEMLike,
+} from "./dem.ts"
+
+const despikedDEMs = new WeakSet<TerrariumDEMLike>()
+const clampedDEMs = new WeakSet<TerrariumDEMLike>()
 
 /**
  * Minimal structural view of a MapLibre overscaled tile identifier.
@@ -76,6 +84,10 @@ function despikeTileDEM(tile: MapLibreTileLike): boolean {
 
 	if (!tile.dem || !canonical) return false
 
+	if (despikedDEMs.has(tile.dem)) return false
+
+	despikedDEMs.add(tile.dem)
+
 	return despikeTerrariumDEM(tile.dem, canonical.z, canonical.y)
 }
 
@@ -85,7 +97,12 @@ function sanitizeTerrainTile(tile: MapLibreTileLike): boolean {
 	// Despike before sea-level clamping so inland sinkholes heal to local terrain height.
 	// A prior sea-level clamp turns -836 m on West Virginia tile 9/140/197 into a 0 m crater.
 	const despiked = despikeTileDEM(tile)
-	const clamped = clampTerrariumDEMToSeaLevel(tile.dem)
+
+	const clamped = clampedDEMs.has(tile.dem)
+		? clampTerrariumDEMBorderToSeaLevel(tile.dem)
+		: clampTerrariumDEMToSeaLevel(tile.dem)
+
+	clampedDEMs.add(tile.dem)
 
 	if (!despiked && !clamped) return false
 
@@ -103,16 +120,12 @@ function sanitizeHillshadeTile(tile: MapLibreTileLike): boolean {
 }
 
 /**
- * Updates MapLibre's active terrain exaggeration uniform in-place.
+ * Updates MapLibre's active terrain exaggeration uniform and CPU coverage in-place.
  *
- * During active motion, only the GPU uniform changes so MapLibre keeps its bounding cache warm.
- * Once motion finishes, CPU coverage exaggeration and the elevation cache synchronize once.
+ * Synchronized CPU `coverage.exaggeration` and elevation caches ensure gesture-release raycasts
+ * (`releaseElevation`) sample the drawn terrain surface instead of shifting camera zoom.
  */
-export function updateActiveTerrainExaggeration(
-	map: TerrainSyncMap,
-	exaggeration: number,
-	syncCPUCache: boolean
-): boolean {
+export function updateActiveTerrainExaggeration(map: TerrainSyncMap, exaggeration: number): boolean {
 	const internal = asTerrainInternals(map)
 	const active = internal.terrain
 
@@ -124,15 +137,12 @@ export function updateActiveTerrainExaggeration(
 		active.options.exaggeration = exaggeration
 	}
 
-	if (syncCPUCache) {
-		if (active.coverage) {
-			active.coverage.exaggeration = exaggeration
-		}
-
-		active.resetElevationCache?.()
-		internal.painter?.markTerrainDepthDirty?.()
+	if (active.coverage) {
+		active.coverage.exaggeration = exaggeration
 	}
 
+	active.resetElevationCache?.()
+	internal.painter?.markTerrainDepthDirty?.()
 	map.triggerRepaint()
 
 	return true
@@ -243,7 +253,7 @@ export function handleHillshadeTileLoaded(map: TerrainSyncMap, tile: MapLibreTil
 
 			const neighborDespiked = sanitizeHillshadeTile(neighbor)
 
-			if (canReleaseRTT && neighbor.tileID != null && (neighborDespiked || neighbor.needsHillshadePrepare !== false)) {
+			if (canReleaseRTT && neighbor.tileID != null && (neighborDespiked || neighbor.needsHillshadePrepare === true)) {
 				terrainTileManager.releaseRTT!(neighbor.tileID)
 				shouldRepaint = true
 			} else if (neighborDespiked) {

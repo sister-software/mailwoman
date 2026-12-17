@@ -13,7 +13,7 @@
 import { UnderseaTileSetID } from "@mailwoman/cartographer/base/undersea"
 import type { GeoJSONSource } from "maplibre-gl"
 import type React from "react"
-import { lazy, Suspense, useEffect } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
@@ -45,6 +45,14 @@ const Scene3D = lazy(async () => {
 })
 
 /**
+ * Lowest zoom at which the deck.gl overlay bundle is fetched and mounted.
+ *
+ * Landmarks begin at z12 and street furniture at z16, so deferring mount until z11.5 keeps
+ * the deck.gl bundle off initial globe and regional loads while latching once reached.
+ */
+const SCENE_3D_MOUNT_MIN_ZOOM = 11.5
+
+/**
  * Mounts the jurisdiction legend and hover card on the surrounding `<Map>`,
  * and the feature-inspector control in developer mode.
  */
@@ -64,6 +72,24 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 	const profile = useMemoryProfile()
 	const disable3D = pageSearchParam("no-3d") !== null
 	const scene3D = !disable3D && profile?.threeD ? profile : null
+	const [scene3DMounted, setScene3DMounted] = useState(false)
+
+	useEffect(() => {
+		if (!map || !scene3D || scene3DMounted) return
+
+		const checkZoom = () => {
+			if (map.getZoom() >= SCENE_3D_MOUNT_MIN_ZOOM) {
+				setScene3DMounted(true)
+			}
+		}
+
+		checkZoom()
+		map.on("zoom", checkZoom)
+
+		return () => {
+			map.off("zoom", checkZoom)
+		}
+	}, [map, scene3D, scene3DMounted])
 
 	// The Developer sheet's memory readout counts this map's tiles.
 	useEffect(() => (map ? registerMemoryMap(map) : undefined), [map])
@@ -114,9 +140,11 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 					<Crosswalks />
 					<VectorBuildings />
 					<Trees3D />
-					<Suspense fallback={null}>
-						<Scene3D runtimeReady={runtimeReady} budget={scene3D.budget} />
-					</Suspense>
+					{scene3DMounted ? (
+						<Suspense fallback={null}>
+							<Scene3D runtimeReady={runtimeReady} budget={scene3D.budget} />
+						</Suspense>
+					) : null}
 				</>
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />

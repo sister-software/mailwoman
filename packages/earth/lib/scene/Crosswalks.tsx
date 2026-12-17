@@ -35,6 +35,8 @@ export function Crosswalks(): null {
 		] as const
 
 		const mount = () => {
+			if (entries.every(({ layer }) => Boolean(map.getLayer(layer.id)))) return
+
 			const style = map.getStyle()
 
 			if (!style?.layers?.length) return

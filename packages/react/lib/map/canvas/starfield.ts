@@ -54,10 +54,15 @@ export interface StarfieldOptions {
  *
  * Each star occupies one stride of `STAR_STRIDE` floats in `data`: x, y, z,
  * radius in CSS pixels, alpha, then red, green and blue from 0 to 255.
+ *
+ * Optional bucket arrays group star indices by quantized color and alpha
+ * so `drawStarfield` sets `fillStyle` at most once per palette bucket per frame.
  */
 export interface StarCatalog {
 	count: number
 	data: Float32Array
+	bucketStarts?: Uint32Array
+	bucketIndices?: Uint32Array
 }
 
 /**
@@ -124,6 +129,36 @@ const COLOR_STOPS: readonly (readonly [number, number, number, number])[] = [
 	[1.4, 255, 196, 130],
 	[2, 255, 170, 100],
 ]
+
+const ALPHA_STOPS = [0.52, 0.68, 0.84, 0.98] as const
+const ALPHA_BUCKET_COUNT = ALPHA_STOPS.length
+const STAR_BUCKET_COUNT = COLOR_STOPS.length * ALPHA_BUCKET_COUNT
+
+const STAR_BUCKET_STYLES: readonly string[] = COLOR_STOPS.flatMap(([, red, green, blue]) =>
+	ALPHA_STOPS.map((alpha) => `rgb(${red} ${green} ${blue} / ${alpha})`)
+)
+
+function nearestColorStopIndex(colorIndex: number): number {
+	let best = 0
+	let bestDist = Math.abs(colorIndex - COLOR_STOPS[0]![0])
+
+	for (let i = 1; i < COLOR_STOPS.length; i++) {
+		const dist = Math.abs(colorIndex - COLOR_STOPS[i]![0])
+
+		if (dist < bestDist) {
+			best = i
+			bestDist = dist
+		}
+	}
+
+	return best
+}
+
+function alphaBucketIndex(alpha: number): number {
+	const scaled = Math.floor(((alpha - 0.45) / 0.55) * ALPHA_BUCKET_COUNT)
+
+	return Math.max(0, Math.min(ALPHA_BUCKET_COUNT - 1, scaled))
+}
 
 /**
  * Converts a longitude and latitude in degrees to a unit vector in the Earth-fixed frame.
@@ -199,6 +234,8 @@ export function generateStarfield(options: StarfieldOptions = {}): StarCatalog {
 	const bandShare = options.bandShare ?? 0.35
 	const random = mulberry32(options.seed ?? 1)
 	const data = new Float32Array(count * STAR_STRIDE)
+	const starBuckets = new Uint8Array(count)
+	const bucketCounts = new Uint32Array(STAR_BUCKET_COUNT)
 
 	for (let i = 0; i < count; i++) {
 		const galacticLng = random() * 2 * Math.PI
@@ -216,7 +253,9 @@ export function generateStarfield(options: StarfieldOptions = {}): StarCatalog {
 		const magnitude = sampleMagnitude(random())
 		// Brightness runs from 0 at the naked-eye limit to 1 at the brightest drawn star.
 		const brightness = (MAG_FAINT - magnitude) / (MAG_FAINT - MAG_BRIGHT)
-		const [red, green, blue] = starColor(sampleColorIndex(random))
+		const colorIndex = sampleColorIndex(random)
+		const [red, green, blue] = starColor(colorIndex)
+		const alpha = 0.45 + 0.55 * Math.sqrt(brightness)
 
 		const offset = i * STAR_STRIDE
 		data[offset] = a * GALACTIC_CENTER[0] + b * GALACTIC_THIRD[0] + c * GALACTIC_POLE[0]
@@ -224,13 +263,32 @@ export function generateStarfield(options: StarfieldOptions = {}): StarCatalog {
 		data[offset + 2] = a * GALACTIC_CENTER[2] + b * GALACTIC_THIRD[2] + c * GALACTIC_POLE[2]
 		// Most stars sit near the faint limit, so the floors keep them visible as single-pixel points on a display.
 		data[offset + 3] = 0.6 + 1.6 * brightness ** 2
-		data[offset + 4] = 0.45 + 0.55 * Math.sqrt(brightness)
+		data[offset + 4] = alpha
 		data[offset + 5] = red
 		data[offset + 6] = green
 		data[offset + 7] = blue
+
+		const bucket = nearestColorStopIndex(colorIndex) * ALPHA_BUCKET_COUNT + alphaBucketIndex(alpha)
+		starBuckets[i] = bucket
+
+		bucketCounts[bucket]!++
 	}
 
-	return { count, data }
+	const bucketStarts = new Uint32Array(STAR_BUCKET_COUNT + 1)
+
+	for (let b = 0; b < STAR_BUCKET_COUNT; b++) {
+		bucketStarts[b + 1] = bucketStarts[b]! + bucketCounts[b]!
+	}
+
+	const bucketCursors = bucketStarts.slice(0, STAR_BUCKET_COUNT)
+	const bucketIndices = new Uint32Array(count)
+
+	for (let i = 0; i < count; i++) {
+		const bucket = starBuckets[i]!
+		bucketIndices[bucketCursors[bucket]!++] = i
+	}
+
+	return { count, data, bucketStarts, bucketIndices }
 }
 
 /**
@@ -304,7 +362,70 @@ export function drawStarfield(
 	const focal = height / 2 / Math.tan((camera.fov * DEG) / 2)
 	const centerX = width / 2
 	const centerY = height / 2
-	const { data } = catalog
+	const { data, bucketStarts, bucketIndices } = catalog
+	const rx = right[0]
+	const ry = right[1]
+	const rz = right[2]
+	const ux = up[0]
+	const uy = up[1]
+	const uz = up[2]
+	const fx = forward[0]
+	const fy = forward[1]
+	const fz = forward[2]
+
+	if (bucketStarts && bucketIndices) {
+		for (let bucket = 0; bucket < STAR_BUCKET_COUNT; bucket++) {
+			const start = bucketStarts[bucket]!
+			const end = bucketStarts[bucket + 1]!
+
+			if (start === end) continue
+
+			let styleApplied = false
+			let discPathOpen = false
+
+			for (let cursor = start; cursor < end; cursor++) {
+				const offset = bucketIndices[cursor]! * STAR_STRIDE
+				const x = data[offset]!
+				const y = data[offset + 1]!
+				const z = data[offset + 2]!
+				const depth = x * fx + y * fy + z * fz
+
+				if (depth <= 0) continue
+
+				const screenX = centerX + (focal * (x * rx + y * ry + z * rz)) / depth
+				const screenY = centerY - (focal * (x * ux + y * uy + z * uz)) / depth
+				const radius = data[offset + 3]!
+
+				if (screenX < -radius || screenX > width + radius || screenY < -radius || screenY > height + radius) {
+					continue
+				}
+
+				if (!styleApplied) {
+					context.fillStyle = STAR_BUCKET_STYLES[bucket]!
+					styleApplied = true
+				}
+
+				// A sub-pixel square anti-aliases into a smear across four pixels, so faint stars snap to one whole pixel.
+				if (radius < POINT_RADIUS) {
+					context.fillRect(Math.round(screenX), Math.round(screenY), 1, 1)
+				} else {
+					if (!discPathOpen) {
+						context.beginPath()
+						discPathOpen = true
+					}
+
+					context.moveTo(screenX + radius, screenY)
+					context.arc(screenX, screenY, radius, 0, 2 * Math.PI)
+				}
+			}
+
+			if (discPathOpen) {
+				context.fill()
+			}
+		}
+
+		return
+	}
 
 	for (let i = 0; i < catalog.count; i++) {
 		const offset = i * STAR_STRIDE
@@ -312,12 +433,12 @@ export function drawStarfield(
 		const y = data[offset + 1]!
 		const z = data[offset + 2]!
 
-		const depth = x * forward[0] + y * forward[1] + z * forward[2]
+		const depth = x * fx + y * fy + z * fz
 
 		if (depth <= 0) continue
 
-		const screenX = centerX + (focal * (x * right[0] + y * right[1] + z * right[2])) / depth
-		const screenY = centerY - (focal * (x * up[0] + y * up[1] + z * up[2])) / depth
+		const screenX = centerX + (focal * (x * rx + y * ry + z * rz)) / depth
+		const screenY = centerY - (focal * (x * ux + y * uy + z * uz)) / depth
 		const radius = data[offset + 3]!
 
 		if (screenX < -radius || screenX > width + radius || screenY < -radius || screenY > height + radius) continue

@@ -199,6 +199,25 @@ interface ResidentTile {
 	readonly unitMeters: number
 }
 
+interface PreparedTileDraw {
+	readonly tile: ResidentTile
+	readonly projection: ReturnType<CustomRenderMethodInput["getProjectionData"]>
+	readonly uniformParams: {
+		readonly unitMeters: number
+		readonly opacity: number
+		readonly materialMix: number
+		readonly windowMix: number
+		readonly shadowAlpha: number
+		readonly camM: readonly [number, number, number]
+	}
+}
+
+interface CompactFrameUniforms {
+	readonly heightScale: number
+	readonly pitchExpand: number
+	readonly horizonDistM: number
+}
+
 /**
  * The layer's id in the map style.
  */
@@ -265,13 +284,19 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 	#texturesTarget = true
 	#texturesFrom = 1
 	#texturesTransitionAtMs = 0
+	#gpuTimerEnabled: boolean
+	#mainMatrix = new Float32Array(16)
+	#fallbackMatrix = new Float32Array(16)
 	#timer: { extension: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; queries: WebGLQuery[] } | null = null
 
 	/**
 	 * @param tileURL The URL of tile `(z, x, y)`, such as `<tileset>/<z>/<x>/<y>.bin`.
+	 * @param options Optional profiling switches.
+	 * GPU timer queries stay off unless requested.
 	 */
-	constructor(tileURL: (z: number, x: number, y: number) => string) {
+	constructor(tileURL: (z: number, x: number, y: number) => string, options?: { readonly gpuTimer?: boolean }) {
 		this.#tileURL = tileURL
+		this.#gpuTimerEnabled = options?.gpuTimer ?? false
 	}
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -282,13 +307,15 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		// The four corners of a wall quad as (along the edge, up the wall), drawn as a triangle strip.
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
 
-		const extension = gl.getExtension("EXT_disjoint_timer_query_webgl2") as {
-			TIME_ELAPSED_EXT: number
-			GPU_DISJOINT_EXT: number
-		} | null
+		if (this.#gpuTimerEnabled) {
+			const extension = gl.getExtension("EXT_disjoint_timer_query_webgl2") as {
+				TIME_ELAPSED_EXT: number
+				GPU_DISJOINT_EXT: number
+			} | null
 
-		if (extension) {
-			this.#timer = { extension, queries: [] }
+			if (extension) {
+				this.#timer = { extension, queries: [] }
+			}
 		}
 
 		;(globalThis as { __mailwomanBuildings3d?: CompactBuildingsStats }).__mailwomanBuildings3d = this.stats
@@ -586,41 +613,45 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		this.#syncZoomStats()
 	}
 
+	#bindFrameUniforms(gl: WebGL2RenderingContext, program: CompactShaderProgram, params: CompactFrameUniforms): void {
+		const uniform = (name: string) => program.uniforms.get(name) ?? null
+
+		gl.uniform4fv(uniform("u_hidden"), this.#hidden)
+		gl.uniform1i(uniform("u_hidden_count"), this.#hiddenCount)
+		gl.uniform1f(uniform("u_height_scale"), params.heightScale)
+		gl.uniform1f(uniform("u_pitch_expand"), params.pitchExpand)
+		gl.uniform1f(uniform("u_horizon_dist_m"), params.horizonDistM)
+	}
+
 	#bindTileUniforms(
 		gl: WebGL2RenderingContext,
 		program: CompactShaderProgram,
 		projection: ReturnType<CustomRenderMethodInput["getProjectionData"]>,
 		params: {
 			readonly unitMeters: number
-			readonly heightScale: number
-			readonly pitchExpand: number
 			readonly opacity: number
 			readonly materialMix: number
 			readonly windowMix: number
 			readonly shadowAlpha: number
 			readonly camM: readonly [number, number, number]
-			readonly horizonDistM: number
 		}
 	): void {
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 
-		gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(projection.mainMatrix))
+		this.#mainMatrix.set(projection.mainMatrix)
+		this.#fallbackMatrix.set(projection.fallbackMatrix)
+		gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
 		gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), projection.tileMercatorCoords)
 		gl.uniform4fv(uniform("u_projection_clipping_plane"), projection.clippingPlane)
 		gl.uniform1f(uniform("u_projection_transition"), projection.projectionTransition)
-		gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(projection.fallbackMatrix))
-		gl.uniform4fv(uniform("u_hidden"), this.#hidden)
-		gl.uniform1i(uniform("u_hidden_count"), this.#hiddenCount)
+		gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, this.#fallbackMatrix)
 		gl.uniform4fv(uniform("u_tile_mercator"), projection.tileMercatorCoords)
 		gl.uniform1f(uniform("u_unit_meters"), params.unitMeters)
-		gl.uniform1f(uniform("u_height_scale"), params.heightScale)
-		gl.uniform1f(uniform("u_pitch_expand"), params.pitchExpand)
 		gl.uniform1f(uniform("u_opacity"), params.opacity)
 		gl.uniform1f(uniform("u_material_mix"), params.materialMix)
 		gl.uniform1f(uniform("u_window_mix"), params.windowMix)
 		gl.uniform1f(uniform("u_shadow_alpha"), params.shadowAlpha)
 		gl.uniform3f(uniform("u_camera_m"), params.camM[0], params.camM[1], params.camM[2])
-		gl.uniform1f(uniform("u_horizon_dist_m"), params.horizonDistM)
 	}
 
 	#readGlobalTextureMix(map: MapLibreMap, nowMs: number): { readonly mix: number; readonly animating: boolean } {
@@ -726,6 +757,107 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		}
 	}
 
+	#drawSolidPasses(
+		gl: WebGL2RenderingContext,
+		programs: CompactProgramSet,
+		frameUniforms: CompactFrameUniforms,
+		opaqueTiles: readonly PreparedTileDraw[],
+		fadeTiles: readonly PreparedTileDraw[]
+	): void {
+		// Batch passes by program so shader switches stay constant per frame regardless of tile count.
+		// Offset walls slightly back in depth so coplanar roof decks and overlapping party walls never z-fight.
+		gl.enable(gl.POLYGON_OFFSET_FILL)
+		gl.polygonOffset(1, 1)
+
+		if (opaqueTiles.length) {
+			gl.useProgram(programs.wallOpaque.program)
+			this.#bindFrameUniforms(gl, programs.wallOpaque, frameUniforms)
+
+			for (const entry of opaqueTiles) {
+				this.#bindTileUniforms(gl, programs.wallOpaque, entry.projection, entry.uniformParams)
+				gl.bindVertexArray(entry.tile.wallVAO)
+				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
+			}
+		}
+
+		if (fadeTiles.length) {
+			gl.useProgram(programs.wall.program)
+			this.#bindFrameUniforms(gl, programs.wall, frameUniforms)
+
+			for (const entry of fadeTiles) {
+				this.#bindTileUniforms(gl, programs.wall, entry.projection, entry.uniformParams)
+				gl.bindVertexArray(entry.tile.wallVAO)
+				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
+			}
+		}
+
+		gl.disable(gl.POLYGON_OFFSET_FILL)
+
+		if (opaqueTiles.length) {
+			gl.useProgram(programs.roofOpaque.program)
+			this.#bindFrameUniforms(gl, programs.roofOpaque, frameUniforms)
+
+			for (const entry of opaqueTiles) {
+				this.#bindTileUniforms(gl, programs.roofOpaque, entry.projection, entry.uniformParams)
+				gl.bindVertexArray(entry.tile.roofVAO)
+				gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
+			}
+		}
+
+		if (fadeTiles.length) {
+			gl.useProgram(programs.roof.program)
+			this.#bindFrameUniforms(gl, programs.roof, frameUniforms)
+
+			for (const entry of fadeTiles) {
+				this.#bindTileUniforms(gl, programs.roof, entry.projection, entry.uniformParams)
+				gl.bindVertexArray(entry.tile.roofVAO)
+				gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
+			}
+		}
+	}
+
+	#drawShadowPasses(
+		gl: WebGL2RenderingContext,
+		programs: CompactProgramSet,
+		frameUniforms: CompactFrameUniforms,
+		shadowPassTiles: readonly PreparedTileDraw[]
+	): void {
+		// Cast directional ground shadows after solid buildings so buildings occlude shadows via depth.
+		// Stencil bit 7 prevents overlapping walls or neighboring buildings from double-darkening.
+		gl.enable(gl.BLEND)
+		gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+		gl.depthMask(false)
+		gl.enable(gl.STENCIL_TEST)
+		gl.stencilMask(SHADOW_STENCIL_BIT)
+		gl.clearStencil(0)
+		gl.clear(gl.STENCIL_BUFFER_BIT)
+		gl.stencilFunc(gl.NOTEQUAL, SHADOW_STENCIL_BIT, SHADOW_STENCIL_BIT)
+		gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
+
+		gl.useProgram(programs.wallShadow.program)
+		this.#bindFrameUniforms(gl, programs.wallShadow, frameUniforms)
+
+		for (const entry of shadowPassTiles) {
+			this.#bindTileUniforms(gl, programs.wallShadow, entry.projection, entry.uniformParams)
+			gl.bindVertexArray(entry.tile.wallVAO)
+			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
+		}
+
+		gl.useProgram(programs.roofShadow.program)
+		this.#bindFrameUniforms(gl, programs.roofShadow, frameUniforms)
+
+		for (const entry of shadowPassTiles) {
+			this.#bindTileUniforms(gl, programs.roofShadow, entry.projection, entry.uniformParams)
+			gl.bindVertexArray(entry.tile.roofVAO)
+			gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
+		}
+
+		gl.stencilMask(0xff)
+		gl.disable(gl.STENCIL_TEST)
+		gl.disable(gl.BLEND)
+		gl.depthMask(true)
+	}
+
 	render(gl: WebGL2RenderingContext | WebGLRenderingContext, args: CustomRenderMethodInput): void {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
@@ -788,24 +920,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		const nowMs = performance.now()
 		const globalTextures = this.#readGlobalTextureMix(map, nowMs)
 
-		let drew = false
+		const frameUniforms: CompactFrameUniforms = { heightScale, pitchExpand, horizonDistM }
 		let animatingFade = globalTextures.animating
 
-		const shadowPassTiles: Array<{
-			readonly tile: ResidentTile
-			readonly projection: ReturnType<CustomRenderMethodInput["getProjectionData"]>
-			readonly uniformParams: {
-				readonly unitMeters: number
-				readonly heightScale: number
-				readonly pitchExpand: number
-				readonly opacity: number
-				readonly materialMix: number
-				readonly windowMix: number
-				readonly shadowAlpha: number
-				readonly camM: readonly [number, number, number]
-				readonly horizonDistM: number
-			}
-		}> = []
+		const opaqueTiles: PreparedTileDraw[] = []
+		const fadeTiles: PreparedTileDraw[] = []
+		const shadowPassTiles: PreparedTileDraw[] = []
 
 		for (const selected of draw) {
 			const tile = this.#tiles.get(selected.key)
@@ -851,74 +971,41 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 				selected.minDistM < LENS_OPAQUE_MIN_DIST_METERS
 
 			const useOpaque = solidOpacity && !needsHorizonFade && !needsLensFade
-			const walls = useOpaque ? programs.wallOpaque : programs.wall
-			const roofs = useOpaque ? programs.roofOpaque : programs.roof
-
 			const textureScale = globalTextures.mix * textureFade
 			const tileShadowAlpha = globalShadowAlpha * tileOpacity
 
-			const uniformParams = {
-				unitMeters: tile.unitMeters,
-				heightScale,
-				pitchExpand,
-				opacity: tileOpacity,
-				materialMix: zoomMaterialMix * textureScale,
-				windowMix: zoomWindowMix * textureScale,
-				shadowAlpha: tileShadowAlpha,
-				camM,
-				horizonDistM,
+			const entry: PreparedTileDraw = {
+				tile,
+				projection,
+				uniformParams: {
+					unitMeters: tile.unitMeters,
+					opacity: tileOpacity,
+					materialMix: zoomMaterialMix * textureScale,
+					windowMix: zoomWindowMix * textureScale,
+					shadowAlpha: tileShadowAlpha,
+					camM,
+				},
 			}
 
-			// Offset walls slightly back in depth so coplanar roof decks and overlapping party walls never z-fight.
-			gl.enable(gl.POLYGON_OFFSET_FILL)
-			gl.polygonOffset(1, 1)
-			gl.useProgram(walls.program)
-			this.#bindTileUniforms(gl, walls, projection, uniformParams)
-			gl.bindVertexArray(tile.wallVAO)
-			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.wallCount)
-
-			gl.disable(gl.POLYGON_OFFSET_FILL)
-			gl.useProgram(roofs.program)
-			this.#bindTileUniforms(gl, roofs, projection, uniformParams)
-			gl.bindVertexArray(tile.roofVAO)
-			gl.drawElements(gl.TRIANGLES, tile.roofIndexCount, gl.UNSIGNED_INT, 0)
+			if (useOpaque) {
+				opaqueTiles.push(entry)
+			} else {
+				fadeTiles.push(entry)
+			}
 
 			if (tileShadowAlpha > MIN_DRAW_OPACITY) {
-				shadowPassTiles.push({ tile, projection, uniformParams })
+				shadowPassTiles.push(entry)
 			}
-
-			drew = true
 		}
 
-		// Cast directional ground shadows after solid buildings so buildings occlude shadows via depth.
-		// Stencil bit 7 prevents overlapping walls or neighboring buildings from double-darkening.
+		const drew = opaqueTiles.length > 0 || fadeTiles.length > 0
+
+		if (drew) {
+			this.#drawSolidPasses(gl, programs, frameUniforms, opaqueTiles, fadeTiles)
+		}
+
 		if (shadowPassTiles.length) {
-			gl.enable(gl.BLEND)
-			gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-			gl.depthMask(false)
-			gl.enable(gl.STENCIL_TEST)
-			gl.stencilMask(SHADOW_STENCIL_BIT)
-			gl.clearStencil(0)
-			gl.clear(gl.STENCIL_BUFFER_BIT)
-			gl.stencilFunc(gl.NOTEQUAL, SHADOW_STENCIL_BIT, SHADOW_STENCIL_BIT)
-			gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
-
-			for (const entry of shadowPassTiles) {
-				gl.useProgram(programs.wallShadow.program)
-				this.#bindTileUniforms(gl, programs.wallShadow, entry.projection, entry.uniformParams)
-				gl.bindVertexArray(entry.tile.wallVAO)
-				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, entry.tile.wallCount)
-
-				gl.useProgram(programs.roofShadow.program)
-				this.#bindTileUniforms(gl, programs.roofShadow, entry.projection, entry.uniformParams)
-				gl.bindVertexArray(entry.tile.roofVAO)
-				gl.drawElements(gl.TRIANGLES, entry.tile.roofIndexCount, gl.UNSIGNED_INT, 0)
-			}
-
-			gl.stencilMask(0xff)
-			gl.disable(gl.STENCIL_TEST)
-			gl.disable(gl.BLEND)
-			gl.depthMask(true)
+			this.#drawShadowPasses(gl, programs, frameUniforms, shadowPassTiles)
 		}
 
 		gl.bindVertexArray(null)
