@@ -531,10 +531,27 @@ export const SurfaceRoadLayers: LayerSpecification[] = [
 	...BackcountryTrailLayers,
 	...expandGroundWidthLayers(
 		roadLine(
+			"roads_other_sidewalk",
+			surfaceFilter(
+				["in", ["get", "kind"], ["literal", ["other", "path"]]],
+				["==", ["get", "kind_detail"], "sidewalk"]
+			),
+			{
+				"line-color": GuideMapPalette.asphaltSidewalk,
+				"line-width": PATH_SURFACE_WIDTH_CURVE,
+				"line-opacity": pathOpacity,
+			},
+			{ minzoom: 15, cap: "butt" }
+		),
+		{ splitBuckets: false, fixedMeters: 2.2 }
+	),
+	...expandGroundWidthLayers(
+		roadLine(
 			"roads_other",
 			surfaceFilter(
 				["in", ["get", "kind"], ["literal", ["other", "path"]]],
 				["!=", ["get", "kind_detail"], "pier"],
+				["!=", ["get", "kind_detail"], "sidewalk"],
 				["!", isBackcountryTrail]
 			),
 			{

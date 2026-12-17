@@ -266,8 +266,12 @@ vec3 computeWallColor() {
 
 	vec3 lit = min(surface * v_light * edgeTint, vec3(1.0));
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
-	return mix(lit, vec3(0.935, 0.932, 0.922), atmo);
+	float baseAtmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
+	float horizonMist = u_horizon_dist_m > 1.0
+		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
+		: 0.0;
+	float atmo = min(0.58, baseAtmo + horizonMist);
+	return mix(lit, vec3(0.965, 0.957, 0.937), atmo);
 }`
 
 const WALL_FRAGMENT_SHADER = `#version 300 es
@@ -386,8 +390,12 @@ void main() {
 	}
 	screenDoorDiscard(u_opacity * camFade * horizonFade);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
-	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
+	float baseAtmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
+	float horizonMist = u_horizon_dist_m > 1.0
+		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
+		: 0.0;
+	float atmo = min(0.58, baseAtmo + horizonMist);
+	fragColor = vec4(mix(v_color, vec3(0.965, 0.957, 0.937), atmo), 1.0);
 }`
 
 // Discard-free roof shader for solid foreground tiles.
@@ -402,8 +410,12 @@ out vec4 fragColor;
 void main() {
 	float horizDistM = length(v_world_m.xy - u_camera_m.xy);
 	float atmoEnd = u_horizon_dist_m > 1.0 ? u_horizon_dist_m : 4800.0;
-	float atmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
-	fragColor = vec4(mix(v_color, vec3(0.935, 0.932, 0.922), atmo), 1.0);
+	float baseAtmo = smoothstep(1000.0, atmoEnd, horizDistM) * 0.16;
+	float horizonMist = u_horizon_dist_m > 1.0
+		? smoothstep(u_horizon_dist_m * 0.58, u_horizon_dist_m, horizDistM) * 0.42
+		: 0.0;
+	float atmo = min(0.58, baseAtmo + horizonMist);
+	fragColor = vec4(mix(v_color, vec3(0.965, 0.957, 0.937), atmo), 1.0);
 }`
 
 // Projects wall and roof geometry south-east onto the ground plane along the NW sun ray.

@@ -124,6 +124,11 @@ const MIN_LENS_PITCH_EXPAND = 0.01
 /**
  * Tile requests the layer keeps in flight at once.
  */
+/**
+ * Pitch threshold above which street-level covering queries also include coarse z12/z13 skyline tiles.
+ */
+const DEEP_PITCH_SKYLINE_QUERY_DEGREES = 62
+
 const MAX_REQUESTS = 6
 
 /**
@@ -382,19 +387,21 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		return set
 	}
 
-	#coveringTiles(zoom: number): CoveringTileCoord[] {
+	#coveringTiles(zoom: number, pitch: number): CoveringTileCoord[] {
 		const map = this.#map!
 
 		if (zoom < MIN_ZOOM) return []
 
-		const queryZoom = zoom < COARSE_COVERING_SPLIT_ZOOM ? COARSE_SKYLINE_ZOOM : DETAIL_TILE_ZOOM
+		const deepPitch = pitch > DEEP_PITCH_SKYLINE_QUERY_DEGREES && zoom >= COARSE_COVERING_SPLIT_ZOOM
+		const minQueryZoom = zoom < COARSE_COVERING_SPLIT_ZOOM || deepPitch ? COARSE_SKYLINE_ZOOM : DETAIL_TILE_ZOOM
+		const maxQueryZoom = zoom < COARSE_COVERING_SPLIT_ZOOM ? COARSE_SKYLINE_ZOOM : DETAIL_TILE_ZOOM
 		const seen = new Set<string>()
 		const tiles: CoveringTileCoord[] = []
 
-		for (const id of map.coveringTiles({ tileSize: 256, minzoom: queryZoom, maxzoom: queryZoom })) {
+		for (const id of map.coveringTiles({ tileSize: 256, minzoom: minQueryZoom, maxzoom: maxQueryZoom })) {
 			const { x, y, z } = id.canonical
 
-			if (z !== queryZoom) continue
+			if (z < minQueryZoom || z > maxQueryZoom) continue
 			const key = `${z}/${x}/${y}/${id.wrap}`
 
 			if (seen.has(key)) continue
@@ -882,7 +889,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 		this.#frame++
 		const programs = this.#ensurePrograms(gl, args.shaderData)
-		const covering = this.#coveringTiles(zoom)
+		const covering = this.#coveringTiles(zoom, pitch)
 
 		if (!covering.length) return
 

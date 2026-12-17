@@ -44,6 +44,11 @@ const HORIZON_FAR_DISTANCE_METERS = 6500
 const HORIZON_MID_DISTANCE_METERS = 4800
 const HORIZON_OUTER_DISTANCE_METERS = 14_000
 const HORIZON_FLAT_DISTANCE_METERS = 40_000
+const HIGH_PITCH_HORIZON_START_DEG = 60
+const HIGH_PITCH_HORIZON_FULL_DEG = 75
+const HIGH_PITCH_HORIZON_ENTRY_METERS = 18_000
+const HIGH_PITCH_HORIZON_NEAR_METERS = 2600
+const HIGH_PITCH_HORIZON_FAR_METERS = 4400
 
 const SKYLINE_ONLY_MAX_ZOOM = 12.6
 const MID_ONLY_MAX_ZOOM = 13.4
@@ -107,27 +112,42 @@ export function compactTileKey(z: number, x: number, y: number): string {
 }
 
 /**
- * Continuous, pitch-aware horizontal draw-distance horizon in meters for pitched mid-zoom
- * building views, or `0` for flat top-down views (`pitch <= 8°`) and street zooms (`zoom >= 16`).
+ * Continuous, pitch-aware horizontal draw-distance horizon in meters for pitched views.
  *
- * The horizon expands smoothly across `z14.5..16.0` to push the fog ring past the visible
- * frustum before culling disables, eliminating discrete zoom cutoffs and sudden fog snaps.
+ * Returns `0` for flat top-down views (`pitch <= 8°`) and normal-pitch street zooms (`z >= 16`).
+ * Mid-zoom horizons expand across `z14.5..16.0`, and pitches above 60° engage a 2.6–4.4 km bound.
  */
 export function compactHorizonDistanceMeters(zoom: number, pitch = 45): number {
-	if (pitch <= HORIZON_FLAT_END_PITCH || zoom >= HORIZON_CULL_MAX_ZOOM) return 0
+	if (pitch <= HORIZON_FLAT_END_PITCH) return 0
 
-	const pitchedBase =
-		zoom <= HORIZON_EXPAND_START_ZOOM
-			? HORIZON_FAR_DISTANCE_METERS +
-				(HORIZON_MID_DISTANCE_METERS - HORIZON_FAR_DISTANCE_METERS) *
-					smoothstep(HORIZON_BASE_ZOOM, HORIZON_EXPAND_START_ZOOM, zoom)
-			: HORIZON_MID_DISTANCE_METERS +
-				(HORIZON_OUTER_DISTANCE_METERS - HORIZON_MID_DISTANCE_METERS) *
-					smoothstep(HORIZON_EXPAND_START_ZOOM, HORIZON_CULL_MAX_ZOOM, zoom)
+	let midZoomHorizon = 0
 
-	const pitchWeight = smoothstep(HORIZON_FLAT_END_PITCH, HORIZON_FULL_PITCH, pitch)
+	if (zoom < HORIZON_CULL_MAX_ZOOM) {
+		const pitchedBase =
+			zoom <= HORIZON_EXPAND_START_ZOOM
+				? HORIZON_FAR_DISTANCE_METERS +
+					(HORIZON_MID_DISTANCE_METERS - HORIZON_FAR_DISTANCE_METERS) *
+						smoothstep(HORIZON_BASE_ZOOM, HORIZON_EXPAND_START_ZOOM, zoom)
+				: HORIZON_MID_DISTANCE_METERS +
+					(HORIZON_OUTER_DISTANCE_METERS - HORIZON_MID_DISTANCE_METERS) *
+						smoothstep(HORIZON_EXPAND_START_ZOOM, HORIZON_CULL_MAX_ZOOM, zoom)
 
-	return HORIZON_FLAT_DISTANCE_METERS + (pitchedBase - HORIZON_FLAT_DISTANCE_METERS) * pitchWeight
+		const pitchWeight = smoothstep(HORIZON_FLAT_END_PITCH, HORIZON_FULL_PITCH, pitch)
+		midZoomHorizon = HORIZON_FLAT_DISTANCE_METERS + (pitchedBase - HORIZON_FLAT_DISTANCE_METERS) * pitchWeight
+	}
+
+	if (pitch <= HIGH_PITCH_HORIZON_START_DEG) return midZoomHorizon
+
+	const highPitchWeight = smoothstep(HIGH_PITCH_HORIZON_START_DEG, HIGH_PITCH_HORIZON_FULL_DEG, pitch)
+
+	const targetHighPitch =
+		HIGH_PITCH_HORIZON_NEAR_METERS +
+		(HIGH_PITCH_HORIZON_FAR_METERS - HIGH_PITCH_HORIZON_NEAR_METERS) * smoothstep(18, 15.5, zoom)
+
+	const highPitchHorizon =
+		HIGH_PITCH_HORIZON_ENTRY_METERS + (targetHighPitch - HIGH_PITCH_HORIZON_ENTRY_METERS) * highPitchWeight
+
+	return midZoomHorizon > 0 ? Math.min(midZoomHorizon, highPitchHorizon) : highPitchHorizon
 }
 
 function tileDistanceRangeMeters(

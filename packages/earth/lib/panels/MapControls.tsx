@@ -25,6 +25,7 @@ import { loadUnderseaAsset } from "#runtime/undersea"
 import { AdaptiveBackground } from "../scene/AdaptiveBackground.tsx"
 import { CompactBuildings } from "../scene/CompactBuildings.tsx"
 import { Crosswalks } from "../scene/Crosswalks.tsx"
+import { HorizonHaze } from "../scene/HorizonHaze.tsx"
 import { Terrain3D } from "../scene/Terrain3D.tsx"
 import { Trees3D } from "../scene/Trees3D.tsx"
 import { VectorBuildings } from "../scene/VectorBuildings.tsx"
@@ -134,6 +135,7 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean; di
 	return (
 		<>
 			<AdaptiveBackground />
+			<HorizonHaze />
 			{!disable3D ? <Terrain3D /> : null}
 			{scene3D ? (
 				<>

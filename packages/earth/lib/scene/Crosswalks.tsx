@@ -13,10 +13,13 @@ import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
 import { CrosswalksLayer, STYLE_CROSSWALKS_LAYER_ID } from "./crosswalks/layer.ts"
+import { createIntersectionFilletLayers } from "./intersection-fillets/layer.ts"
 import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers/layer.ts"
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 const MAX_STYLE_ZOOM = 24
+const STYLE_SIDEWALK_LAYER_ID = "roads_other_sidewalk"
+const STYLE_RAIL_LAYER_ID = "roads_rail"
 
 /**
  * Style layer ID of the companion toggle layer controlling 3D street-furniture meshes in `<Scene3D>`.
@@ -42,7 +45,11 @@ export function Crosswalks(): null {
 	useEffect(() => {
 		if (!map) return
 
+		const { sidewalkLayer, curbLayer } = createIntersectionFilletLayers()
+
 		const entries = [
+			{ layer: sidewalkLayer, beforeStyleID: STYLE_SIDEWALK_LAYER_ID, streetZoomOnly: true },
+			{ layer: curbLayer, beforeStyleID: STYLE_RAIL_LAYER_ID, streetZoomOnly: true },
 			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
 			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
 			{
