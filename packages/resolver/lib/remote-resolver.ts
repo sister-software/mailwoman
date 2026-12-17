@@ -39,7 +39,7 @@ export type RemoteResolverFetch = (
 export interface RemoteResolverOpts {
 	/**
 	 * Gives the full URL of the resolver service's resolve-tree endpoint,
-	 * such as `http://resolver:7081/v1/resolve`.
+	 * such as `http://resolver:7081/resolve`.
 	 */
 	endpoint: string
 

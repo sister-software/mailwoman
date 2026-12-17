@@ -24,7 +24,7 @@ export const ParseBatchRequestSchema = z
 		/**
 		 * The register for every row.
 		 *
-		 * @defaultValue `"formatted"`, matching `POST /v1/batch` because batch rows are records.
+		 * @defaultValue `"formatted"`, matching `POST /batch` because batch rows are records.
 		 */
 		input_mode: InputModeSelectionSchema.default("formatted"),
 	})
@@ -71,11 +71,11 @@ const ParseBatch = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/parse/batch`: parse a list of addresses, isolating each row's failure.
+ * `POST /parse/batch`: parse a list of addresses, isolating each row's failure.
  */
 export const ParseBatchOperation = {
 	method: "POST",
-	pathname: "/v1/parse/batch",
+	pathname: "/parse/batch",
 	schema: ParseBatch,
 } as const satisfies APIOperation
 

@@ -149,7 +149,7 @@ export async function remoteGeocode(
 	}
 
 	if (!response.tree) {
-		throw new RemoteGeocoderError("/v1/geocode", 200, "the response omitted the requested tree")
+		throw new RemoteGeocoderError("/geocode", 200, "the response omitted the requested tree")
 	}
 
 	const tree = response.tree as AddressTree

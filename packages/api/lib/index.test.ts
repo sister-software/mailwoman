@@ -91,7 +91,7 @@ function fixtureGeocodeResult(
 }
 
 const REVERSE_UNAVAILABLE_DETAIL =
-	"/v1/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+	"/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
 
 function fixtureReverseResponse(lat: number, lon: number, init: ReverseInit = {}): ReverseResponse {
 	const allPlaces = [
@@ -154,12 +154,12 @@ const fullEngine: MailwomanAPIEngine = {
 	health: async () => ({ model: { name: "test-model", version: "0.0.0" } }),
 }
 
-// MARK: /v1/parse
+// MARK: /parse
 
-test("POST /v1/parse: happy path returns the components + decoded tree", async () => {
+test("POST /parse: happy path returns the components + decoded tree", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
@@ -173,10 +173,10 @@ test("POST /v1/parse: happy path returns the components + decoded tree", async (
 	expect(body.debug).toBeNull()
 })
 
-test("POST /v1/parse: debug:true reaches the engine and rides back in the response", async () => {
+test("POST /parse: debug:true reaches the engine and rides back in the response", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW", debug: true }),
@@ -186,20 +186,20 @@ test("POST /v1/parse: debug:true reaches the engine and rides back in the respon
 	expect(body.debug).toBe("diagnostic report")
 })
 
-test("GET /v1/parse?address=&debug=: happy path, first-value query reads", async () => {
+test("GET /parse?address=&debug=: happy path, first-value query reads", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse?address=1600+Pennsylvania+Ave+NW&debug=true")
+	const res = await app.request("/parse?address=1600+Pennsylvania+Ave+NW&debug=true")
 	expect(res.status).toBe(200)
 	const body = (await res.json()) as ParseResponse
 	expect(body.input).toBe("1600 Pennsylvania Ave NW")
 	expect(body.debug).toBe("diagnostic report")
 })
 
-test('POST /v1/parse: missing address body key -> 400 { error: "address is required" }', async () => {
+test('POST /parse: missing address body key -> 400 { error: "address is required" }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({}),
@@ -209,10 +209,10 @@ test('POST /v1/parse: missing address body key -> 400 { error: "address is requi
 	await expect(res.json()).resolves.toEqual({ error: "address is required", detail: null })
 })
 
-test('POST /v1/parse: empty-string address -> 400 { error: "address is required" }', async () => {
+test('POST /parse: empty-string address -> 400 { error: "address is required" }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "   " }),
@@ -222,18 +222,18 @@ test('POST /v1/parse: empty-string address -> 400 { error: "address is required"
 	await expect(res.json()).resolves.toEqual({ error: "address is required", detail: null })
 })
 
-test('GET /v1/parse: absent address -> 400 { error: "address is required" }', async () => {
+test('GET /parse: absent address -> 400 { error: "address is required" }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse")
+	const res = await app.request("/parse")
 	expect(res.status).toBe(400)
 	await expect(res.json()).resolves.toEqual({ error: "address is required", detail: null })
 })
 
-test("POST /v1/parse: engine.parse absent -> 501", async () => {
+test("POST /parse: engine.parse absent -> 501", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
@@ -243,20 +243,20 @@ test("POST /v1/parse: engine.parse absent -> 501", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "parse not implemented", detail: null })
 })
 
-test("GET /v1/parse: engine.parse absent -> 501", async () => {
+test("GET /parse: engine.parse absent -> 501", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/parse?address=x")
+	const res = await app.request("/parse?address=x")
 	expect(res.status).toBe(501)
 	await expect(res.json()).resolves.toEqual({ error: "parse not implemented", detail: null })
 })
 
-// MARK: /v1/geocode
+// MARK: /geocode
 
-test("POST /v1/geocode: happy path passes the GeocodeResult through verbatim", async () => {
+test("POST /geocode: happy path passes the GeocodeResult through verbatim", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
@@ -271,7 +271,7 @@ test("POST /v1/geocode: happy path passes the GeocodeResult through verbatim", a
 	})
 })
 
-test("POST /v1/geocode: support reports the promise the resolved country and the query's script fall inside", async () => {
+test("POST /geocode: support reports the promise the resolved country and the query's script fall inside", async () => {
 	const app = createMailwomanAPI({
 		geocode: async (address) => ({
 			...fixtureGeocodeResult(address),
@@ -281,7 +281,7 @@ test("POST /v1/geocode: support reports the promise the resolved country and the
 	})
 
 	const support = async (address: string): Promise<unknown> => {
-		const res = await app.request("/v1/geocode", {
+		const res = await app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON({ address }),
@@ -295,7 +295,7 @@ test("POST /v1/geocode: support reports the promise the resolved country and the
 	await expect(support("Nairobi")).resolves.toBeNull()
 })
 
-test("POST /v1/geocode: the bias points and the tree option reach the engine, and the tree comes back", async () => {
+test("POST /geocode: the bias points and the tree option reach the engine, and the tree comes back", async () => {
 	const received: GeocodeInit[] = []
 	const tree: AddressTree = { raw: "Springfield", roots: [] }
 
@@ -308,7 +308,7 @@ test("POST /v1/geocode: the bias points and the tree option reach the engine, an
 	})
 
 	const post = async (body: object) =>
-		app.request("/v1/geocode", {
+		app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON(body),
@@ -348,7 +348,7 @@ test("POST /v1/geocode: the bias points and the tree option reach the engine, an
 	expect((await post({ address: "Springfield", bias: [{ lat: 91, lon: 0 }] })).status).toBe(400)
 })
 
-test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch excludes OSM rows, and non-OSM rows stay clean", async () => {
+test("POST /geocode and /batch: OSM geocode attaches attribution, batch excludes OSM rows, and non-OSM rows stay clean", async () => {
 	const osm = { source: "openstreetmap:nz", release: "2026-08-06" }
 	const nad = { source: "overture:NAD", release: "2026-05-20.0" }
 	const sourceFor = (address: string): GeocodeResult["coordinate_source"] => (address === "osm" ? osm : nad)
@@ -370,7 +370,7 @@ test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch ex
 			body: stringifyJSON(body),
 		})
 
-	const osmGeoRes = await postRes("/v1/geocode", { address: "osm" })
+	const osmGeoRes = await postRes("/geocode", { address: "osm" })
 	expect(osmGeoRes.status).toBe(200)
 	expect(osmGeoRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
 	expect(osmGeoRes.headers.get("link")).toContain(OSM_LINK_HEADER)
@@ -378,7 +378,7 @@ test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch ex
 	expect(osmGeoBody.coordinate_source).toEqual(osm)
 	expect(osmGeoBody.attribution).toEqual(OPENSTREETMAP_ATTRIBUTION)
 
-	const nadGeoRes = await postRes("/v1/geocode", { address: "nad" })
+	const nadGeoRes = await postRes("/geocode", { address: "nad" })
 	expect(nadGeoRes.status).toBe(200)
 	expect(nadGeoRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
 	expect(nadGeoRes.headers.get("link")).toBeNull()
@@ -386,7 +386,7 @@ test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch ex
 	expect(nadGeoBody.coordinate_source).toEqual(nad)
 	expect(nadGeoBody.attribution).toBeUndefined()
 
-	const batchRes = await postRes("/v1/batch", { addresses: ["osm", "nad"] })
+	const batchRes = await postRes("/batch", { addresses: ["osm", "nad"] })
 	expect(batchRes.status).toBe(200)
 	expect(batchRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
 	expect(batchInitFlags).toEqual([true])
@@ -398,10 +398,10 @@ test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch ex
 	expect(stringifyJSON(batch.results[1])).not.toContain("openstreetmap")
 })
 
-test('POST /v1/geocode: missing address -> 400 { error: "address is required" }', async () => {
+test('POST /geocode: missing address -> 400 { error: "address is required" }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({}),
@@ -411,10 +411,10 @@ test('POST /v1/geocode: missing address -> 400 { error: "address is required" }'
 	await expect(res.json()).resolves.toEqual({ error: "address is required", detail: null })
 })
 
-test("POST /v1/geocode: engine.geocode absent -> 503 (deps missing in production)", async () => {
+test("POST /geocode: engine.geocode absent -> 503 (deps missing in production)", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "x" }),
@@ -424,14 +424,14 @@ test("POST /v1/geocode: engine.geocode absent -> 503 (deps missing in production
 	await expect(res.json()).resolves.toEqual({ error: "geocoder not available", detail: GEOCODER_UNAVAILABLE_DETAIL })
 })
 
-test("POST /v1/geocode: a thrown engine error is recorded as an error tier, then rethrown into the 500 net", async () => {
+test("POST /geocode: a thrown engine error is recorded as an error tier, then rethrown into the 500 net", async () => {
 	const app = createMailwomanAPI({
 		geocode: async () => {
 			throw new Error("resolver exploded")
 		},
 	})
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "x" }),
@@ -445,12 +445,12 @@ test("POST /v1/geocode: a thrown engine error is recorded as an error tier, then
 	expect(snapshot.timings.errors).toBe(1)
 })
 
-// MARK: /v1/batch
+// MARK: /batch
 
-test("POST /v1/batch: happy path returns one row per address, in order, per-row error isolation", async () => {
+test("POST /batch: happy path returns one row per address, in order, per-row error isolation", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["1600 Pennsylvania Ave NW", "bad"] }),
@@ -465,10 +465,10 @@ test("POST /v1/batch: happy path returns one row per address, in order, per-row 
 	])
 })
 
-test("POST /v1/batch: empty addresses array -> 200 { results: [] }, even with no engine", async () => {
+test("POST /batch: empty addresses array -> 200 { results: [] }, even with no engine", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: [] }),
@@ -478,10 +478,10 @@ test("POST /v1/batch: empty addresses array -> 200 { results: [] }, even with no
 	await expect(res.json()).resolves.toEqual({ results: [] })
 })
 
-test('POST /v1/batch: wrong body shape -> 400 { error: "body must be { addresses: string[] } " }', async () => {
+test('POST /batch: wrong body shape -> 400 { error: "body must be { addresses: string[] } " }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["ok", 42] }),
@@ -491,10 +491,10 @@ test('POST /v1/batch: wrong body shape -> 400 { error: "body must be { addresses
 	await expect(res.json()).resolves.toEqual({ error: "body must be { addresses: string[] }", detail: null })
 })
 
-test("POST /v1/batch: over batchMax -> 413", async () => {
+test("POST /batch: over batchMax -> 413", async () => {
 	const app = createMailwomanAPI(fullEngine, { batchMax: 2 })
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["a", "b", "c"] }),
@@ -504,10 +504,10 @@ test("POST /v1/batch: over batchMax -> 413", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "batch too large: 3 > 2", detail: null })
 })
 
-test("POST /v1/batch: engine.batch absent -> 503", async () => {
+test("POST /batch: engine.batch absent -> 503", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["a"] }),
@@ -517,11 +517,11 @@ test("POST /v1/batch: engine.batch absent -> 503", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "geocoder not available", detail: GEOCODER_UNAVAILABLE_DETAIL })
 })
 
-test("/v1/batch records whole-call latency under the batch tier", async () => {
+test("/batch records whole-call latency under the batch tier", async () => {
 	resetMetricsForTest()
 	const app = createMailwomanAPI({ batch: async () => ({ results: [] }) })
 
-	await app.request("/v1/batch", {
+	await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["x"] }),
@@ -531,13 +531,13 @@ test("/v1/batch records whole-call latency under the batch tier", async () => {
 	expect(snapshot.timings.tiers["batch"]).toBe(1)
 })
 
-// MARK: /v1/resolve
+// MARK: /resolve
 
-test("POST /v1/resolve: happy path returns { tree } passed through the engine", async () => {
+test("POST /resolve: happy path returns { tree } passed through the engine", async () => {
 	const app = createMailwomanAPI(fullEngine)
 	const tree = { raw: "Berlin", roots: [] }
 
-	const res = await app.request("/v1/resolve", {
+	const res = await app.request("/resolve", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ tree }),
@@ -547,10 +547,10 @@ test("POST /v1/resolve: happy path returns { tree } passed through the engine", 
 	await expect(res.json()).resolves.toEqual({ tree })
 })
 
-test('POST /v1/resolve: wrong body shape -> 400 { error: "body must be { tree: AddressTree, opts? } " }', async () => {
+test('POST /resolve: wrong body shape -> 400 { error: "body must be { tree: AddressTree, opts? } " }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/resolve", {
+	const res = await app.request("/resolve", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({}),
@@ -560,10 +560,10 @@ test('POST /v1/resolve: wrong body shape -> 400 { error: "body must be { tree: A
 	await expect(res.json()).resolves.toEqual({ error: "body must be { tree: AddressTree, opts? }", detail: null })
 })
 
-test("POST /v1/resolve: engine.resolveTree absent -> 503", async () => {
+test("POST /resolve: engine.resolveTree absent -> 503", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/resolve", {
+	const res = await app.request("/resolve", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ tree: { raw: "x", roots: [] } }),
@@ -573,30 +573,30 @@ test("POST /v1/resolve: engine.resolveTree absent -> 503", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "resolver not available", detail: GEOCODER_UNAVAILABLE_DETAIL })
 })
 
-// MARK: /v1/reload
+// MARK: /reload
 
-test("POST /v1/reload: happy path passes { reloaded, versions } through", async () => {
+test("POST /reload: happy path passes { reloaded, versions } through", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/reload", { method: "POST" })
+	const res = await app.request("/reload", { method: "POST" })
 	expect(res.status).toBe(200)
 	await expect(res.json()).resolves.toEqual({ reloaded: true, versions: { wof: "v1" } })
 })
 
-test("POST /v1/reload: engine.reload absent -> 503", async () => {
+test("POST /reload: engine.reload absent -> 503", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/reload", { method: "POST" })
+	const res = await app.request("/reload", { method: "POST" })
 	expect(res.status).toBe(503)
 	await expect(res.json()).resolves.toEqual({ error: "geocoder not available", detail: GEOCODER_UNAVAILABLE_DETAIL })
 })
 
-// MARK: /v1/format — always available
+// MARK: /format — always available
 
-test("POST /v1/format: round-trips components into a formatted string + a non-empty canonicalKey", async () => {
+test("POST /format: round-trips components into a formatted string + a non-empty canonicalKey", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/format", {
+	const res = await app.request("/format", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({
@@ -620,11 +620,11 @@ test.each([
 	["CY", "CY-2008", "CY-2008 STROVOLOS"],
 	["HR", "HR-10000", "HR-10000 ZAGREB"],
 	["HR", "10000", "HR-10000 ZAGREB"],
-])("POST /v1/format: prints %s's postcode %s as %s", async (country, postcode, line) => {
+])("POST /format: prints %s's postcode %s as %s", async (country, postcode, line) => {
 	const app = createMailwomanAPI({})
 	const locality = line.split(" ")[1]
 
-	const res = await app.request("/v1/format", {
+	const res = await app.request("/format", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ components: { postcode, locality }, country }),
@@ -635,10 +635,10 @@ test.each([
 	expect(body.formatted).toBe(line)
 })
 
-test("POST /v1/format: a multi-span component value collapses to its first span", async () => {
+test("POST /format: a multi-span component value collapses to its first span", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/format", {
+	const res = await app.request("/format", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({
@@ -653,10 +653,10 @@ test("POST /v1/format: a multi-span component value collapses to its first span"
 	expect(body.formatted).not.toContain("1601")
 })
 
-test("POST /v1/format: a missing required field -> 400 in the api-kit envelope, NOT the raw zod shape", async () => {
+test("POST /format: a missing required field -> 400 in the api-kit envelope, NOT the raw zod shape", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/format", {
+	const res = await app.request("/format", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ country: "US" }), // components missing
@@ -697,12 +697,12 @@ test("GET /health: without an engine, still answers 200 with status + uptime_s (
 
 // MARK: /metrics
 
-test("GET /metrics: reflects a recorded /v1/geocode call", async () => {
+test("GET /metrics: reflects a recorded /geocode call", async () => {
 	const app = createMailwomanAPI(fullEngine)
 	const before = (await (await app.request("/metrics")).json()) as { timings: { total: number } }
 	expect(before.timings.total).toBe(0)
 
-	await app.request("/v1/geocode", {
+	await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
@@ -742,20 +742,20 @@ test("GET /openapi.json: documents all 10 native paths, and is not self-referenc
 		[
 			"/health",
 			"/metrics",
-			"/v1/batch",
-			"/v1/format",
-			"/v1/geocode",
-			"/v1/parse",
-			"/v1/parse/batch",
-			"/v1/reload",
-			"/v1/resolve",
-			"/v1/reverse",
+			"/batch",
+			"/format",
+			"/geocode",
+			"/parse",
+			"/parse/batch",
+			"/reload",
+			"/resolve",
+			"/reverse",
 		].toSorted()
 	)
 
-	expect(doc.paths["/v1/parse/batch"]?.post).toBeDefined()
-	expect(doc.paths["/v1/reverse"]?.get).toBeDefined()
-	expect(doc.paths["/v1/reverse"]?.post).toBeDefined()
+	expect(doc.paths["/parse/batch"]?.post).toBeDefined()
+	expect(doc.paths["/reverse"]?.get).toBeDefined()
+	expect(doc.paths["/reverse"]?.post).toBeDefined()
 	expect(doc.components?.schemas?.["ParseBatchRequest"]).toBeDefined()
 	expect(doc.components?.schemas?.["ParseBatchResponse"]).toBeDefined()
 	expect(doc.components?.schemas?.["ReverseRequest"]).toBeDefined()
@@ -795,7 +795,7 @@ test("CORS: permissive Access-Control-Allow-Origin on responses (browser clients
 test("CORS: preflight OPTIONS answers 204 with GET/POST/OPTIONS in Allow-Methods", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "OPTIONS",
 		headers: { origin: "https://example.com", "access-control-request-method": "POST" },
 	})
@@ -814,10 +814,10 @@ test("CORS: { cors: false } disables the headers (for a proxy that owns CORS)", 
 	expect(res.headers.get("access-control-allow-origin")).toBeNull()
 })
 
-test("bodyLimitBytes: an oversized /v1/* POST answers 413, not a buffered crash", async () => {
+test("bodyLimitBytes: an oversized POST answers 413, not a buffered crash", async () => {
 	const app = createMailwomanAPI(fullEngine, { bodyLimitBytes: 16 })
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "well over sixteen bytes" }),
@@ -834,7 +834,7 @@ test("an engine fault answers the native 500 envelope with a helpful detail, nev
 		},
 	})
 
-	const res = await app.request("/v1/parse?address=x")
+	const res = await app.request("/parse?address=x")
 	expect(res.status).toBe(500)
 	await expect(res.json()).resolves.toEqual({ error: "internal error", detail: "model exploded" })
 })
@@ -842,7 +842,7 @@ test("an engine fault answers the native 500 envelope with a helpful detail, nev
 test("malformed JSON answers a 400 envelope, not a 500", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/format", {
+	const res = await app.request("/format", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: "{truncated",
@@ -852,10 +852,10 @@ test("malformed JSON answers a 400 envelope, not a 500", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "invalid request body", detail: "malformed JSON" })
 })
 
-test(`POST /v1/parse: an address past ${MAX_ADDRESS_LENGTH} chars -> 400`, async () => {
+test(`POST /parse: an address past ${MAX_ADDRESS_LENGTH} chars -> 400`, async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "a".repeat(MAX_ADDRESS_LENGTH + 1) }),
@@ -864,10 +864,10 @@ test(`POST /v1/parse: an address past ${MAX_ADDRESS_LENGTH} chars -> 400`, async
 	expect(res.status).toBe(400)
 })
 
-test(`POST /v1/parse: an address exactly at ${MAX_ADDRESS_LENGTH} chars is accepted`, async () => {
+test(`POST /parse: an address exactly at ${MAX_ADDRESS_LENGTH} chars is accepted`, async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "a".repeat(MAX_ADDRESS_LENGTH) }),
@@ -876,12 +876,12 @@ test(`POST /v1/parse: an address exactly at ${MAX_ADDRESS_LENGTH} chars is accep
 	expect(res.status).toBe(200)
 })
 
-test("POST /v1/batch: the length bound applies PER ROW, not just to the request", async () => {
+test("POST /batch: the length bound applies PER ROW, not just to the request", async () => {
 	// The row cap bounds the number of addresses that arrive.
 	// Without a per-element bound one request is still `batchMax` unbounded bodies.
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["350 5th Ave", "a".repeat(MAX_ADDRESS_LENGTH + 1)] }),
@@ -894,20 +894,20 @@ test("POST /v1/batch: the length bound applies PER ROW, not just to the request"
 
 const stamp = buildEngineStamp({ version: "9.2.0", expression: "AGPL-3.0-only OR LicenseRef-Commercial" })
 
-test("engine option: every /v1 body carries `engine` and every response carries the two headers", async () => {
+test("engine option: every native body carries `engine` and every response carries the two headers", async () => {
 	const app = createMailwomanAPI(fullEngine, { engine: stamp })
 
 	const post = (path: string, body: unknown) =>
 		app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: stringifyJSON(body) })
 
 	for (const res of [
-		await post("/v1/parse", { address: "1600 Pennsylvania Ave NW" }),
-		await post("/v1/parse/batch", { addresses: ["1600 Pennsylvania Ave NW"] }),
-		await post("/v1/geocode", { address: "1600 Pennsylvania Ave NW" }),
-		await post("/v1/reverse", { lat: 40.7128, lon: -74.006 }),
-		await app.request("/v1/reverse?lat=40.7128&lon=-74.006"),
-		await post("/v1/resolve", { tree: { raw: "x", roots: [] } }),
-		await post("/v1/format", { components: { house_number: "1600", road: "Pennsylvania Ave NW" }, country: "US" }),
+		await post("/parse", { address: "1600 Pennsylvania Ave NW" }),
+		await post("/parse/batch", { addresses: ["1600 Pennsylvania Ave NW"] }),
+		await post("/geocode", { address: "1600 Pennsylvania Ave NW" }),
+		await post("/reverse", { lat: 40.7128, lon: -74.006 }),
+		await app.request("/reverse?lat=40.7128&lon=-74.006"),
+		await post("/resolve", { tree: { raw: "x", roots: [] } }),
+		await post("/format", { components: { house_number: "1600", road: "Pennsylvania Ave NW" }, country: "US" }),
 	]) {
 		expect(res.status).toBe(200)
 		expect(res.headers.get("server")).toBe("mailwoman/9.2.0 (AGPL-3.0-only)")
@@ -921,10 +921,10 @@ test("engine option: every /v1 body carries `engine` and every response carries 
 	expect((await health.json()) as object).not.toHaveProperty("engine")
 })
 
-test("engine option: /v1/batch stamps the envelope once, not the rows", async () => {
+test("engine option: /batch stamps the envelope once, not the rows", async () => {
 	const app = createMailwomanAPI(fullEngine, { engine: stamp })
 
-	const res = await app.request("/v1/batch", {
+	const res = await app.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["a", "b"] }),
@@ -943,7 +943,7 @@ test("engine option: /v1/batch stamps the envelope once, not the rows", async ()
 test("no engine option: no `engine` field and no headers", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse", {
+	const res = await app.request("/parse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "1600 Pennsylvania Ave NW" }),
@@ -976,7 +976,7 @@ function makeOSMCorroboration(primarySource: string, secondarySource: string): S
 	}
 }
 
-test("POST /v1/geocode: enforces per-key OSM rate limit and daily quota without blocking other keys or non-OSM tiers", async () => {
+test("POST /geocode: enforces per-key OSM rate limit and daily quota without blocking other keys or non-OSM tiers", async () => {
 	let clock = 1_700_000_000_000
 
 	const app = createMailwomanAPI(
@@ -1012,7 +1012,7 @@ test("POST /v1/geocode: enforces per-key OSM rate limit and daily quota without 
 	)
 
 	const post = (address: string, apiKey: string) =>
-		app.request("/v1/geocode", {
+		app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json", "x-api-key": apiKey },
 			body: stringifyJSON({ address }),
@@ -1067,7 +1067,7 @@ test("POST /v1/geocode: enforces per-key OSM rate limit and daily quota without 
 	})
 })
 
-test("POST /v1/geocode: flags sequential house-number enumeration on OSM results but ignores non-OSM streets", async () => {
+test("POST /geocode: flags sequential house-number enumeration on OSM results but ignores non-OSM streets", async () => {
 	const flaggedEvents: OSMEnumerationEvent[] = []
 
 	const app = createMailwomanAPI(
@@ -1102,7 +1102,7 @@ test("POST /v1/geocode: flags sequential house-number enumeration on OSM results
 	)
 
 	const post = (address: string) =>
-		app.request("/v1/geocode", {
+		app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json", "x-api-key": "walker-secret" },
 			body: stringifyJSON({ address }),
@@ -1135,7 +1135,7 @@ test("POST /v1/geocode: flags sequential house-number enumeration on OSM results
 	expect(metricsSnapshot().osm.enumeration_flagged).toBe(1)
 })
 
-test("POST /v1/batch: strips OSM corroboration from register rows, excludes primary OSM rows, and preserves attribution when opt-out", async () => {
+test("POST /batch: strips OSM corroboration from register rows, excludes primary OSM rows, and preserves attribution when opt-out", async () => {
 	const batchEngine: MailwomanAPIEngine = {
 		batch: async (addresses) => ({
 			results: addresses.map((address) => {
@@ -1158,7 +1158,7 @@ test("POST /v1/batch: strips OSM corroboration from register rows, excludes prim
 	// Default batch excludes primary OSM rows and strips secondary OSM corroboration.
 	const defaultApp = createMailwomanAPI(batchEngine)
 
-	const defaultRes = await defaultApp.request("/v1/batch", {
+	const defaultRes = await defaultApp.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["osm-primary", "ban-with-osm-corrob", "nad"] }),
@@ -1181,7 +1181,7 @@ test("POST /v1/batch: strips OSM corroboration from register rows, excludes prim
 	// Explicit excludeFromBatch: false attaches attribution headers and per-row attribution on OSM rows.
 	const optOutApp = createMailwomanAPI(batchEngine, { osmProtection: { excludeFromBatch: false } })
 
-	const optOutRes = await optOutApp.request("/v1/batch", {
+	const optOutRes = await optOutApp.request("/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["osm-primary", "nad"] }),
@@ -1199,7 +1199,7 @@ test("POST /v1/batch: strips OSM corroboration from register rows, excludes prim
 	expect(optOutBody.results[1]?.attribution).toBeUndefined()
 })
 
-test("GET /openapi.json: documents 429 on /v1/geocode and the DataAttribution schema", async () => {
+test("GET /openapi.json: documents 429 on /geocode and the DataAttribution schema", async () => {
 	const app = createMailwomanAPI(fullEngine, { docInfo: MAILWOMAN_API_DOC_INFO })
 	const res = await app.request("/openapi.json")
 	expect(res.status).toBe(200)
@@ -1209,14 +1209,14 @@ test("GET /openapi.json: documents 429 on /v1/geocode and the DataAttribution sc
 		components?: { schemas?: Record<string, unknown> }
 	}
 
-	expect(doc.paths["/v1/geocode"]?.post?.responses?.["429"]).toBeDefined()
+	expect(doc.paths["/geocode"]?.post?.responses?.["429"]).toBeDefined()
 	expect(doc.components?.schemas?.["DataAttribution"]).toBeDefined()
 	expect(doc.components?.schemas?.["AddressPlacement"]).toBeDefined()
 	expect(doc.components?.schemas?.["AddressPositionPreference"]).toBeDefined()
 	expect(doc.components?.schemas?.["AddressPosition"]).toBeDefined()
 })
 
-test("POST /v1/geocode: forwards include_positions and position_preference and projects placement, source_snapshot_date, and positions", async () => {
+test("POST /geocode: forwards include_positions and position_preference and projects placement, source_snapshot_date, and positions", async () => {
 	const received: GeocodeInit[] = []
 
 	const app = createMailwomanAPI({
@@ -1268,7 +1268,7 @@ test("POST /v1/geocode: forwards include_positions and position_preference and p
 		},
 	})
 
-	const res = await app.request("/v1/geocode", {
+	const res = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({
@@ -1299,7 +1299,7 @@ test("POST /v1/geocode: forwards include_positions and position_preference and p
 	expect(body.positions?.[0]).toMatchObject({ placement: "entrance", rawPlacement: "entrée", chosen: true })
 
 	// Invalid position_preference is refused with 400.
-	const bad = await app.request("/v1/geocode", {
+	const bad = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "10 Rue de Rivoli, 75004 Paris", position_preference: "unknown" }),
@@ -1308,7 +1308,7 @@ test("POST /v1/geocode: forwards include_positions and position_preference and p
 	expect(bad.status).toBe(400)
 })
 
-test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_reference", async () => {
+test("POST /geocode exposes profile=legal|functional and kind=address|grid_reference", async () => {
 	const received: GeocodeInit[] = []
 
 	const app = createMailwomanAPI({
@@ -1339,7 +1339,7 @@ test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_re
 		},
 	})
 
-	const functionalRes = await app.request("/v1/geocode", {
+	const functionalRes = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "39J-49L-L8T4" }),
@@ -1352,7 +1352,7 @@ test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_re
 	expect(functionalBody.kind).toBe("grid_reference")
 	expect(functionalBody.lat).toBeCloseTo(28.622788, 5)
 
-	const legalRes = await app.request("/v1/geocode", {
+	const legalRes = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "39J-49L-L8T4", profile: "legal" }),
@@ -1367,7 +1367,7 @@ test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_re
 	expect(legalBody.lon).toBeNull()
 	expect(legalBody.epistemic_status).toBe("unresolved")
 
-	const invalidRes = await app.request("/v1/geocode", {
+	const invalidRes = await app.request("/geocode", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ address: "39J-49L-L8T4", profile: "strict" }),
@@ -1376,12 +1376,12 @@ test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_re
 	expect(invalidRes.status).toBe(400)
 })
 
-// MARK: /v1/parse/batch
+// MARK: /parse/batch
 
-test("POST /v1/parse/batch: happy path returns ordered rows with per-row error isolation", async () => {
+test("POST /parse/batch: happy path returns ordered rows with per-row error isolation", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["1600 Pennsylvania Ave NW", "bad"], debug: true }),
@@ -1396,7 +1396,7 @@ test("POST /v1/parse/batch: happy path returns ordered rows with per-row error i
 	])
 })
 
-test("POST /v1/parse/batch: falls back to engine.parse with per-row error and blank-input isolation", async () => {
+test("POST /parse/batch: falls back to engine.parse with per-row error and blank-input isolation", async () => {
 	const seenModes: string[] = []
 
 	const app = createMailwomanAPI({
@@ -1409,7 +1409,7 @@ test("POST /v1/parse/batch: falls back to engine.parse with per-row error and bl
 		},
 	})
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["1600 Pennsylvania Ave NW", "bad", "   "] }),
@@ -1427,10 +1427,10 @@ test("POST /v1/parse/batch: falls back to engine.parse with per-row error and bl
 	])
 })
 
-test("POST /v1/parse/batch: empty addresses array -> 200 { results: [] }, even with no engine", async () => {
+test("POST /parse/batch: empty addresses array -> 200 { results: [] }, even with no engine", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: [] }),
@@ -1440,10 +1440,10 @@ test("POST /v1/parse/batch: empty addresses array -> 200 { results: [] }, even w
 	await expect(res.json()).resolves.toEqual({ results: [] })
 })
 
-test('POST /v1/parse/batch: wrong body shape -> 400 { error: "body must be { addresses: string[] }" }', async () => {
+test('POST /parse/batch: wrong body shape -> 400 { error: "body must be { addresses: string[] }" }', async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["ok", 42] }),
@@ -1453,10 +1453,10 @@ test('POST /v1/parse/batch: wrong body shape -> 400 { error: "body must be { add
 	await expect(res.json()).resolves.toEqual({ error: "body must be { addresses: string[] }", detail: null })
 })
 
-test("POST /v1/parse/batch: over batchMax -> 413", async () => {
+test("POST /parse/batch: over batchMax -> 413", async () => {
 	const app = createMailwomanAPI(fullEngine, { batchMax: 2 })
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["a", "b", "c"] }),
@@ -1466,10 +1466,10 @@ test("POST /v1/parse/batch: over batchMax -> 413", async () => {
 	await expect(res.json()).resolves.toEqual({ error: "batch too large: 3 > 2", detail: null })
 })
 
-test("POST /v1/parse/batch: engine.parse and engine.parseBatch absent -> 501", async () => {
+test("POST /parse/batch: engine.parse and engine.parseBatch absent -> 501", async () => {
 	const app = createMailwomanAPI({})
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["1600 Pennsylvania Ave NW"] }),
@@ -1479,11 +1479,11 @@ test("POST /v1/parse/batch: engine.parse and engine.parseBatch absent -> 501", a
 	await expect(res.json()).resolves.toEqual({ error: "parse not implemented", detail: null })
 })
 
-test("POST /v1/parse/batch: stamps envelope once and records parse_batch timing", async () => {
+test("POST /parse/batch: stamps envelope once and records parse_batch timing", async () => {
 	resetMetricsForTest()
 	const app = createMailwomanAPI(fullEngine, { engine: stamp })
 
-	const res = await app.request("/v1/parse/batch", {
+	const res = await app.request("/parse/batch", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ addresses: ["a", "b"] }),
@@ -1501,9 +1501,9 @@ test("POST /v1/parse/batch: stamps envelope once and records parse_batch timing"
 	expect(metricsSnapshot().timings.tiers["parse_batch"]).toBe(1)
 })
 
-// MARK: /v1/reverse
+// MARK: /reverse
 
-test("GET /v1/reverse: happy path forwards lat, lon, layers, and limit", async () => {
+test("GET /reverse: happy path forwards lat, lon, layers, and limit", async () => {
 	const calls: Array<{ lat: number; lon: number; init: ReverseInit }> = []
 
 	const app = createMailwomanAPI({
@@ -1514,7 +1514,7 @@ test("GET /v1/reverse: happy path forwards lat, lon, layers, and limit", async (
 		},
 	})
 
-	const res = await app.request("/v1/reverse?lat=40.7128&lon=-74.006&layers=locality,country&limit=1")
+	const res = await app.request("/reverse?lat=40.7128&lon=-74.006&layers=locality,country&limit=1")
 	expect(res.status).toBe(200)
 
 	const body = (await res.json()) as ReverseResponse
@@ -1526,7 +1526,7 @@ test("GET /v1/reverse: happy path forwards lat, lon, layers, and limit", async (
 	expect(calls).toEqual([{ lat: 40.7128, lon: -74.006, init: { layers: ["locality", "country"], limit: 1 } }])
 })
 
-test("GET /v1/reverse: accepts zero coordinates and comma-separated layers with whitespace", async () => {
+test("GET /reverse: accepts zero coordinates and comma-separated layers with whitespace", async () => {
 	const calls: Array<{ lat: number; lon: number; init: ReverseInit }> = []
 
 	const app = createMailwomanAPI({
@@ -1537,15 +1537,15 @@ test("GET /v1/reverse: accepts zero coordinates and comma-separated layers with 
 		},
 	})
 
-	const res = await app.request("/v1/reverse?lat=0&lon=0&layers=region,%20country")
+	const res = await app.request("/reverse?lat=0&lon=0&layers=region,%20country")
 	expect(res.status).toBe(200)
 	expect(calls).toEqual([{ lat: 0, lon: 0, init: { layers: ["region", "country"] } }])
 })
 
-test("POST /v1/reverse: happy path forwards lat, lon, layers, and limit", async () => {
+test("POST /reverse: happy path forwards lat, lon, layers, and limit", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
-	const res = await app.request("/v1/reverse", {
+	const res = await app.request("/reverse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ lat: 40.7128, lon: -74.006, layers: ["region", "country"], limit: 2 }),
@@ -1557,28 +1557,28 @@ test("POST /v1/reverse: happy path forwards lat, lon, layers, and limit", async 
 	expect(body.hierarchy.map((p) => p.placetype)).toEqual(["region", "country"])
 })
 
-test("GET /v1/reverse: missing, non-numeric, out-of-range coordinates, or invalid limit -> 400", async () => {
+test("GET /reverse: missing, non-numeric, out-of-range coordinates, or invalid limit -> 400", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
 	for (const path of [
-		"/v1/reverse",
-		"/v1/reverse?lat=&lon=0",
-		"/v1/reverse?lat=abc&lon=0",
-		"/v1/reverse?lat=91&lon=0",
-		"/v1/reverse?lat=-90.1&lon=0",
-		"/v1/reverse?lat=0&lon=181",
-		"/v1/reverse?lat=0&lon=-180.1",
-		"/v1/reverse?lat=40&lon=-74&limit=0",
-		"/v1/reverse?lat=40&lon=-74&limit=1.5",
-		"/v1/reverse?lat=40&lon=-74&limit=65",
-		`/v1/reverse?lat=40&lon=-74&layers=${Array.from({ length: 17 }, (_, i) => `l${i}`).join(",")}`,
+		"/reverse",
+		"/reverse?lat=&lon=0",
+		"/reverse?lat=abc&lon=0",
+		"/reverse?lat=91&lon=0",
+		"/reverse?lat=-90.1&lon=0",
+		"/reverse?lat=0&lon=181",
+		"/reverse?lat=0&lon=-180.1",
+		"/reverse?lat=40&lon=-74&limit=0",
+		"/reverse?lat=40&lon=-74&limit=1.5",
+		"/reverse?lat=40&lon=-74&limit=65",
+		`/reverse?lat=40&lon=-74&layers=${Array.from({ length: 17 }, (_, i) => `l${i}`).join(",")}`,
 	]) {
 		const res = await app.request(path)
 		expect(res.status, path).toBe(400)
 	}
 })
 
-test("POST /v1/reverse: out-of-range coordinates or invalid limit -> 400", async () => {
+test("POST /reverse: out-of-range coordinates or invalid limit -> 400", async () => {
 	const app = createMailwomanAPI(fullEngine)
 
 	for (const payload of [
@@ -1591,7 +1591,7 @@ test("POST /v1/reverse: out-of-range coordinates or invalid limit -> 400", async
 		{ lat: 40.7, lon: -74, limit: 0 },
 		{ lat: 40.7, lon: -74, limit: 65 },
 	]) {
-		const res = await app.request("/v1/reverse", {
+		const res = await app.request("/reverse", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON(payload),
@@ -1601,10 +1601,10 @@ test("POST /v1/reverse: out-of-range coordinates or invalid limit -> 400", async
 	}
 })
 
-test("GET and POST /v1/reverse: engine.reverse absent -> 503 with place_bbox guidance", async () => {
+test("GET and POST /reverse: engine.reverse absent -> 503 with place_bbox guidance", async () => {
 	const app = createMailwomanAPI({})
 
-	const getRes = await app.request("/v1/reverse?lat=40.7128&lon=-74.006")
+	const getRes = await app.request("/reverse?lat=40.7128&lon=-74.006")
 	expect(getRes.status).toBe(503)
 
 	await expect(getRes.json()).resolves.toEqual({
@@ -1612,7 +1612,7 @@ test("GET and POST /v1/reverse: engine.reverse absent -> 503 with place_bbox gui
 		detail: REVERSE_UNAVAILABLE_DETAIL,
 	})
 
-	const postRes = await app.request("/v1/reverse", {
+	const postRes = await app.request("/reverse", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: stringifyJSON({ lat: 40.7128, lon: -74.006 }),
@@ -1626,10 +1626,10 @@ test("GET and POST /v1/reverse: engine.reverse absent -> 503 with place_bbox gui
 	})
 })
 
-test("/v1/reverse records timing under the reverse tier", async () => {
+test("/reverse records timing under the reverse tier", async () => {
 	resetMetricsForTest()
 	const app = createMailwomanAPI(fullEngine)
 
-	await app.request("/v1/reverse?lat=40.7128&lon=-74.006")
+	await app.request("/reverse?lat=40.7128&lon=-74.006")
 	expect(metricsSnapshot().timings.tiers["reverse"]).toBe(1)
 })

@@ -10,7 +10,7 @@ import { CommonPrerequisites } from "#partials/runtime"
 
 # Annotate a result
 
-Use this procedure when a consumer needs derived facts about a coordinate, such as coordinate formats or country reference data. Keep the address parse or geocode result separately when the consumer also needs repeated components, coordinate provenance, or resolution evidence. The examples use a fixed public coordinate and address fields supplied by hand, in place of a geocode result.
+Use this procedure when a consumer needs derived facts about a coordinate, such as coordinate formats or country reference data. Keep the address parse or geocode result separately when the consumer also needs repeated components, coordinate provenance, or resolution evidence. The examples below pass explicit coordinates and address fields directly, so you can run them without installing a geocoding database.
 
 ## Prerequisites
 
@@ -52,7 +52,7 @@ const openCage = toOpenCage(set)
 console.log(JSON.stringify({ native, openCage }, null, 2))
 ```
 
-Run `node annotate.ts`. For this input, the example printed:
+Run `node annotate.ts`:
 
 ```json
 {
@@ -124,7 +124,7 @@ Run `node annotate.ts`. For this input, the example printed:
 }
 ```
 
-`toNative(set)` returns the full `AnnotationSet`, including keys whose annotator supplied no value. `toOpenCage(set)` emits populated fields under its consumer's key names. It maps `dms.lon` to `DMS.lng`, `qiblaBearing` to `qibla`, and `currency.isoCode` to `currency.iso_code`. The OpenCage projection has no slot for `iso3166` or `sun.noon`, so those values from this run are absent. The native `timezone` is `null` because the chosen annotators left it unset. The coordinate's timezone is unknown from this run.
+`toNative(set)` returns the full `AnnotationSet`, including keys whose annotator supplied no value. `toOpenCage(set)` emits populated fields under its consumer's key names. It maps `dms.lon` to `DMS.lng`, `qiblaBearing` to `qibla`, and `currency.isoCode` to `currency.iso_code`. The OpenCage projection omits `iso3166` and `sun.noon`. Native `timezone` is `null` because no timezone annotator is composed in this example.
 
 ## Build a schema.org Place from address fields
 
@@ -146,7 +146,7 @@ const place = toSchemaOrg({
 console.log(JSON.stringify(place, null, 2))
 ```
 
-Run `node place.ts`. The example returned:
+Run `node place.ts`:
 
 ```json
 {
@@ -210,7 +210,7 @@ console.log(
 )
 ```
 
-Run `node repeated.ts`. The example returned:
+Run `node repeated.ts`:
 
 ```json
 {
@@ -230,6 +230,6 @@ The flat object has one `locality` value. `includeDropped: true` reports the omi
 
 ## Add database-backed annotations
 
-The lookup packages also declare `makeTimezoneAnnotator`, `makeUNLocodeAnnotator`, and `makeNUTSAnnotator`. Each reads its own lookup database. This guide gives no example output for these annotators. Check each expected output field after composing an annotator, because `composeAnnotators` skips an annotator that throws and leaves its fields `null`.
+The lookup packages also declare `makeTimezoneAnnotator`, `makeUNLocodeAnnotator`, and `makeNUTSAnnotator`. Each reads its own lookup database. Check each expected output field after composing an annotator, because `composeAnnotators` skips an annotator that throws and leaves its fields `null`.
 
-The published [annotation serializer](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/annotations/lib/index.ts), [coordinate annotator](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/spatial/lib/coordinate/formats.ts), [country annotator](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/codex/lib/country/reference.ts), and [tree-to-JSON projection](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/core/lib/decoder/serialize/json.ts) define the interfaces exercised above. [The library reference](../reference/library.mdx) covers the parser and geocoder calls that produce an address result.
+[The library reference](../reference/library.mdx) covers the parser and geocoder calls that produce an address result.

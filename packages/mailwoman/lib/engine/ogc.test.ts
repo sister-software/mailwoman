@@ -8,7 +8,7 @@
  *   Zero real Ordnance Survey or Royal Mail PAF records appear in this file.
  */
 
-import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO, mergeOGCDocInfo } from "@mailwoman/api"
 import { geocodeSearchHits, OGCCollectionID, type OGCEngine } from "@mailwoman/api/ogc"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
@@ -24,8 +24,11 @@ import {
 import { executeBuild, planBuild } from "#data/install/build"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { readFreshness } from "#diagnostics/freshness"
+import { createServeOGC, createStatelessOGCEngine } from "#engine/ogc"
 import { CustomerAddressPointDatabaseProvider } from "#geocode/layers/customer-address-points"
 import { extractGeocodeResult } from "#geocode/result"
+import type { GeocodeSession } from "#geocode/session"
+import { GeocodeSessionSlot } from "#geocode/session/slot"
 
 const fixtures = new AsyncDisposableStack()
 
@@ -196,5 +199,98 @@ describe("OGC /search and /collections over synthetic local AddressBase build", 
 
 		expect(collectionBody.description).toContain(DEFAULT_OS_ADDRESSBASE_LICENSE)
 		expect(collectionBody.description).toContain("os-addressbase")
+	})
+})
+
+describe("createStatelessOGCEngine and createServeOGC lifecycle", () => {
+	it("mounts grid collections, DGGS routes, and merged OGC OpenAPI tags via createStatelessOGCEngine", async () => {
+		const engine = createStatelessOGCEngine()
+		const app = createMailwomanAPI({}, { docInfo: MAILWOMAN_API_DOC_INFO, ogc: { engine } })
+
+		const dggsResponse = await app.request("/dggs")
+
+		expect(dggsResponse.status).toBe(200)
+
+		const dggsBody = (await dggsResponse.json()) as { dggrs: Array<{ id: string }> }
+
+		expect(dggsBody.dggrs.map((entry) => entry.id)).toEqual(["h3", "spatial-id-v1.2", "plus-codes", "digipin"])
+
+		const merged = mergeOGCDocInfo(MAILWOMAN_API_DOC_INFO, undefined)
+
+		expect(merged.tags?.map((tag) => tag.name)).toEqual(expect.arrayContaining(["capabilities", "data", "dggs"]))
+	})
+
+	it("reads search and ancestors from the active session inside slot.run across reload", async () => {
+		let initialDisposed = false
+		let secondAncestorsCalled = false
+
+		const makeSession = (label: string, lat: number, lon: number, isInitial: boolean): GeocodeSession => {
+			const stub: Record<string, unknown> = {
+				services: {
+					lookup: {
+						ancestors: (id: number) => {
+							if (isInitial && initialDisposed) {
+								throw new Error("called ancestors on disposed initial session")
+							}
+
+							if (!isInitial) {
+								secondAncestorsCalled = true
+							}
+
+							return [{ id, name: label, placetype: "locality" }]
+						},
+					},
+					regionDatabases: { regions: () => [], for: () => ({}) },
+					nationalSources: [],
+					osm: null,
+					forkEntity: { deps: {} },
+					selection: { catalog: undefined },
+				},
+				geocode: async () => ({
+					result: {
+						input: label,
+						formatted: label,
+						components: [],
+						hierarchy: [],
+						country: "US",
+						confidence: 0.9,
+						resolution_tier: "admin",
+						lat,
+						lon,
+						candidates: [
+							{
+								placeID: "wof:101736545",
+								name: label,
+								placetype: "locality",
+								lat,
+								lon,
+								score: 1,
+							},
+						],
+					},
+				}),
+				clearResolverCache: () => {},
+				[Symbol.asyncDispose]: async () => {
+					if (isInitial) {
+						initialDisposed = true
+					}
+				},
+			}
+
+			return Object.assign(Object.create(null), stub)
+		}
+
+		await using slot = new GeocodeSessionSlot(makeSession("v1-session", 40.71, -74, true))
+		using ogc = await createServeOGC(slot, { serveItems: false })
+
+		await slot.replace(async () => makeSession("v2-session", 37.77, -122.42, false))
+
+		expect(initialDisposed).toBe(true)
+
+		const hits = await ogc.engine.search("San Francisco")
+
+		expect(hits).toHaveLength(1)
+		expect({ lat: hits[0]?.lat, lon: hits[0]?.lon }).toEqual({ lat: 37.77, lon: -122.42 })
+		expect(secondAncestorsCalled).toBe(true)
 	})
 })

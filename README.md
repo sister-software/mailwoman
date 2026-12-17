@@ -102,7 +102,15 @@ use today. They need neither PostgreSQL, Elasticsearch, nor an `osm2pgsql` impor
 Point geopy's `Nominatim(domain="localhost:8080")` at the first one, and forward and reverse
 geocoding keep working. The API returns an OpenCage-style `annotations` block with the
 IANA timezone, UN/LOCODE, EU NUTS codes, coordinate formats, sun times, and currency.
-[`@mailwoman/annotations`](./annotations) composes that block.
+[`@mailwoman/annotations`](./annotations) composes that block. A hosted Photon-compatible
+endpoint is live for evaluation:
+
+```sh
+curl "https://photon.mailwoman.post/api?q=berlin&limit=3"
+```
+
+OpenAPI 3.1 specifications for all three ship in each package and at
+[mailwoman.post/openapi](https://mailwoman.post/openapi/photon.yaml).
 
 ## How it compares
 
@@ -117,22 +125,6 @@ began as a fork of Pelias Parser and ships wire-compatible drop-ins for the othe
 | Forward + reverse geocoding   | Yes (Who's On First gazetteer)  | No (parse only)    | Yes                        | Yes                            |
 | Autocomplete / type-ahead     | Yes (Photon-compatible API)     | No                 | No                         | Yes                            |
 | Annotations (tz, currency, …) | Yes, OpenCage-style block       | No                 | No                         | No                             |
-
-## Drop-in servers
-
-If you're migrating off Nominatim, Photon, or libpostal, each has a compatible server. The
-server keeps the same wire interface and reads a SQLite file instead of a cluster. A hosted
-Photon-compatible endpoint is live for evaluation:
-
-```sh
-curl "https://photon.mailwoman.post/api?q=berlin&limit=3"   # hosted — nothing to install
-npx @mailwoman/photon    serve   # Photon-compatible    /api, /reverse
-npx @mailwoman/nominatim serve   # Nominatim-compatible /search, /reverse, /status
-npx @mailwoman/libpostal serve   # libpostal-compatible /parse, /expand
-```
-
-OpenAPI 3.1 specifications for all three ship in each package and at
-[mailwoman.post/openapi](https://mailwoman.post/openapi/photon.yaml).
 
 ## How it works
 
@@ -161,10 +153,10 @@ A locale appears here only when a coordinate-graded eval backs it.
 | ------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **1 — first-class, floor-enforced**  | US, FR                                                 | Per-tag eval floors block every release. FR coordinate panel (n=3000): 100% resolve, resolved-p90 6.6 km     |
 | **2 — trained + coordinate-paneled** | IT, PT, PL, AT, CZ, DE, AU, BE, ES, NL, CH, HR, DK, FI | Per-locale coordinate panels (n=1000 each), resolved-p90 ≤ 10 km across the set, and NL resolved-p50 0.05 km |
-| **3 — trained, thinly measured**     | NO, SE                                                 | Coordinate panels exist, but residual misses are not yet fully characterized. Claims beyond this: unverified |
+| **3 — trained, thinly measured**     | NO, SE                                                 | Coordinate panels exist; remaining error modes are still under review.                                       |
 
-The [browser demo](https://mailwoman.post/demo) covers the same locales. Full
-receipts live in the [scope declaration](./docs/engineering/SCOPE.mdx) and the [eval
+The [browser demo](https://mailwoman.post/demo) covers the same locales. Per-country measurements
+live in the [scope declaration](./docs/engineering/SCOPE.mdx) and [evaluation
 reports](./docs/records/evals/).
 
 ## Points of interest and spatial queries, for agents
@@ -188,7 +180,7 @@ See the [MCP setup guide](https://mailwoman.post/guides/use-mcp), the [POI ranki
 
 ## Beyond parse + geocode
 
-`mailwoman` is the entry point to 33 published packages. The rest of the toolkit includes:
+`mailwoman` is the main entry point to the `@mailwoman/*` toolkit. Additional packages cover:
 
 | Package                                               | What it does                                                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |

@@ -25,15 +25,7 @@ describe("mailwoman openapi", () => {
 		expect(doc.openapi).toBe("3.1.0")
 
 		expect(Object.keys(doc.paths)).toEqual(
-			expect.arrayContaining([
-				"/v1/parse",
-				"/v1/parse/batch",
-				"/v1/geocode",
-				"/v1/batch",
-				"/v1/reverse",
-				"/v1/resolve",
-				"/v1/format",
-			])
+			expect.arrayContaining(["/parse", "/parse/batch", "/geocode", "/batch", "/reverse", "/resolve", "/format"])
 		)
 	}, 30_000)
 

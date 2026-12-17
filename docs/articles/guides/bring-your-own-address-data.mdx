@@ -12,7 +12,7 @@ import { NodeRequirement } from "#partials/runtime"
 Use this procedure when your organization holds licensed or proprietary address data that shouldn't mix with `ODbL-1.0` OpenStreetMap layers. Mailwoman supports two code-only paths:
 
 1. **Local BYOD SQLite builds** (`mailwoman data build custom-address-points` and `mailwoman data build os-addressbase`) stream a local CSV export into a private, sealed SQLite `address-points-<cc>.db` inside your data root with zero network requests and zero external binaries.
-2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across `248` non-GB countries and abstains locally on non-address queries (`92.75%` abstention on the `v12.5.0` Option 2 benchmark) before delegating eligible Great Britain queries to your own OS Data Hub API key.
+2. **Ordnance Survey API delegation** (`@mailwoman/geocoder-service/os`) runs Mailwoman locally first across `248` non-GB countries and abstains locally on non-address queries before delegating eligible Great Britain queries to your own OS Data Hub API key.
 
 Zero licensed Ordnance Survey or Royal Mail PAF data ships in Mailwoman. Every built database records its own `layer_manifest` license expression and keeps private customer rows separate from published open bundles and OpenStreetMap overlays.
 
@@ -88,7 +88,7 @@ When a query matches a row in a private BYOD or AddressBase SQLite database, `Ge
 
 Instead of hosting AddressBase Core locally, applications can install `@mailwoman/geocoder-service` and wrap a local Mailwoman `GeocoderProvider` with `OSHybridGeocoderProvider` from `@mailwoman/geocoder-service/os`. Every request runs through Mailwoman's local engine first:
 
-- Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (`92.75%` abstention on the `400`-query Tier D1 benchmark).
+- Non-address inputs (`poi_category`, `poi_query`, `near_me`, or empty local signals) return immediately with zero HTTP requests to Ordnance Survey (avoiding `92.75%` of unnecessary upstream calls across a `400`-query non-address evaluation set).
 - Queries resolving to any of the `248` non-GB countries return the local Mailwoman result with zero HTTP requests to Ordnance Survey.
 - Eligible `GB` queries call `OSPlacesClient.postcode` (for bare UK postcodes) or `OSPlacesClient.find` (for street addresses, optionally using Mailwoman's cleaned parsed components when `useParsedAddressQuery: true`), then optionally enrich missing `USRN` and `TOID` identifiers from the OpenData `OSLinkedIdentifiersClient.byUPRN`.
 

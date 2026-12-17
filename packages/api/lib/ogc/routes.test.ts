@@ -1094,7 +1094,7 @@ describe("collection sources and terms", () => {
 })
 
 describe("unified createMailwomanAPI with OGC mounted", () => {
-	test("serves native /v1, /health, OGC Common/Features/Search, and DGGS Part 1 on one app", async () => {
+	test("serves native API, /health, OGC Common/Features/Search, and DGGS Part 1 on one app", async () => {
 		const unified = createMailwomanAPI(
 			{},
 			{
@@ -1120,16 +1120,7 @@ describe("unified createMailwomanAPI with OGC mounted", () => {
 		expect(openAPI31OnlyPaths(api30)).toEqual([])
 
 		expect(Object.keys(api30.paths)).toEqual(
-			expect.arrayContaining([
-				"/",
-				"/conformance",
-				"/api",
-				"/collections",
-				"/search",
-				"/dggs",
-				"/v1/geocode",
-				"/health",
-			])
+			expect.arrayContaining(["/", "/conformance", "/api", "/collections", "/search", "/dggs", "/geocode", "/health"])
 		)
 
 		const openapi31 = (await (await unified.request("/openapi.json")).json()) as {
@@ -1140,7 +1131,7 @@ describe("unified createMailwomanAPI with OGC mounted", () => {
 
 		expect(openapi31.openapi).toBe("3.1.0")
 		expect(openapi31.servers?.[0]?.variables?.port?.default).toBe("9895")
-		expect(Object.keys(openapi31.paths)).toEqual(expect.arrayContaining(["/", "/dggs", "/v1/geocode"]))
+		expect(Object.keys(openapi31.paths)).toEqual(expect.arrayContaining(["/", "/dggs", "/geocode"]))
 	})
 })
 

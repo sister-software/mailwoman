@@ -52,11 +52,11 @@ const SearchPOI = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/poi`: run a POI query.
+ * `POST /poi`: run a POI query.
  */
 export const SearchPOIOperation = {
 	method: "POST",
-	pathname: "/v1/poi",
+	pathname: "/poi",
 	schema: SearchPOI,
 } as const satisfies APIOperation
 

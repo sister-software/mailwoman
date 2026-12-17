@@ -9,7 +9,7 @@ verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/duckdb-mailwoman
 
 Run Mailwoman's neural postal-address parser directly inside DuckDB SQL queries over GeoParquet and DuckDB Spatial tables without launching a Node.js process.
 
-The [`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) repository ships a pure-Rust C-API loadable extension built on `packages/neural/crates/mailwoman-parse`. It targets native `linux_amd64`, `linux_arm64`, `osx_amd64`, `osx_arm64`, and `windows_amd64` DuckDB builds on the `C_STRUCT` ABI (`v1.2.0`). Browser WebAssembly targets (`wasm_eh`, `wasm_mvp`, and `wasm_threads`) are deferred because browsers don't provide local filesystem access for loading 22+ MB `MWN1` weights and binary lexicons.
+The [`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) repository ships a pure-Rust C-API loadable extension built on `mailwoman-parse`. It targets native `linux_amd64`, `linux_arm64`, `osx_amd64`, `osx_arm64`, and `windows_amd64` DuckDB builds on the `C_STRUCT` ABI (`v1.2.0`). Browser WebAssembly targets (`wasm_eh`, `wasm_mvp`, and `wasm_threads`) are deferred because browsers don't provide local filesystem access for loading 22+ MB `MWN1` weights and binary lexicons.
 
 ## Prerequisites
 
@@ -64,7 +64,7 @@ Call `mw_set_model_dir` at the start of a session to validate and preload the di
 SELECT mw_set_model_dir('/var/lib/mailwoman/weights/en-us');
 ```
 
-`mw_set_model_dir(path)` loads `model.mwn1` and `model-card.json` into a process-wide `RwLock<HashMap<PathBuf, Arc<Parser>>>` cache and returns the canonicalized directory path. Concurrent DuckDB threads share one loaded parser and borrow pooled per-call scratchpads across millions of rows. A missing or invalid directory raises an SQL error instead of crashing the process.
+`mw_set_model_dir(path)` loads `model.mwn1` and `model-card.json` into a shared, thread-safe process cache and returns the canonicalized directory path. Concurrent DuckDB threads share one loaded parser and borrow pooled per-call scratchpads across millions of rows. A missing or invalid directory raises an SQL error instead of crashing the process.
 
 ## 3. Parse and normalize addresses in SQL
 
@@ -150,7 +150,7 @@ For multi-million-row scans over Overture or national address registers, bound D
 
 ## Limits and licensing
 
-- **Parser v1 scope:** `packages/neural/crates/mailwoman-parse` executes the core neural pipeline — case normalization, byte-stem segmentation, all seven soft-feed evidence channels, `locale_hint` and `outcome_hint` conditioning, packed int8 `MWN1` transformer inference, and learned CRF Viterbi decoding — with parity against the TypeScript and WASM runtime. It doesn't run FST or pair-index post-stages or forward geocoding inside DuckDB. For full coordinate resolution, run [batch geocoding](./batch-geocode.mdx) or the [HTTP server](./deploy.mdx).
+- **Parser scope:** `mailwoman-parse` executes the core neural pipeline — case normalization, byte-stem segmentation, all seven soft-feed evidence channels, `locale_hint` and `outcome_hint` conditioning, packed int8 `MWN1` transformer inference, and learned CRF Viterbi decoding — with parity against the TypeScript and WASM runtime. It doesn't run FST or pair-index post-stages or forward geocoding inside DuckDB. For full coordinate resolution, run [batch geocoding](./batch-geocode.mdx) or the [HTTP server](./deploy.mdx).
 - **Browser DuckDB-Wasm:** `wasm_eh` isn't supported because browser tabs can't read local 22+ MB `MWN1` weights from disk. To parse addresses in a browser tab, use the browser runtime in [Parse in the browser](./parse-in-browser.mdx).
 - **Dual licensing:** Mailwoman and `duckdb-mailwoman` are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. The Community Extensions `description.yml` declares `AGPL-3.0-only` to satisfy single-identifier SPDX validation. Cloud, SaaS, and proprietary BI operators that can't meet `AGPL-3.0-only` network copyleft terms can request a commercial license at `hello@sister.software`.
 

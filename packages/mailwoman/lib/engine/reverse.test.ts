@@ -69,7 +69,7 @@ afterEach(() => {
 	vi.unstubAllEnvs()
 })
 
-describe("serve reverse geocoder discovery and /v1/reverse wiring", () => {
+describe("serve reverse geocoder discovery and /reverse wiring", () => {
 	test("discovers admin-global-priority.db under dataRoot and reports approximate containment without polygons", async () => {
 		await using dir = await temporaryDirectory("serve-reverse-approx-")
 		const wofDir = dir.path("db", "wof")
@@ -87,7 +87,7 @@ describe("serve reverse geocoder discovery and /v1/reverse wiring", () => {
 			reverse: createServeReverseHandler(() => geocoder!),
 		})
 
-		const getRes = await app.request("/v1/reverse?lat=44.05&lon=-72.1")
+		const getRes = await app.request("/reverse?lat=44.05&lon=-72.1")
 		expect(getRes.status).toBe(200)
 		const getBody = (await getRes.json()) as ReverseResponse
 
@@ -115,7 +115,7 @@ describe("serve reverse geocoder discovery and /v1/reverse wiring", () => {
 			reverse: createServeReverseHandler(() => geocoder!),
 		})
 
-		const postRes = await app.request("/v1/reverse", {
+		const postRes = await app.request("/reverse", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON({
@@ -132,7 +132,7 @@ describe("serve reverse geocoder discovery and /v1/reverse wiring", () => {
 		expect(postBody.containment).toBe("polygon")
 		expect(postBody.hierarchy.map((p) => p.placetype)).toEqual(["county", "region"])
 
-		const getRes = await app.request("/v1/reverse?lat=44.05&lon=-72.1&layers=region,country&limit=1")
+		const getRes = await app.request("/reverse?lat=44.05&lon=-72.1&layers=region,country&limit=1")
 		expect(getRes.status).toBe(200)
 		const getBody = (await getRes.json()) as ReverseResponse
 
@@ -153,14 +153,14 @@ describe("serve reverse geocoder discovery and /v1/reverse wiring", () => {
 		expect(geocoder).toBeNull()
 
 		const app = createMailwomanAPI(geocoder ? { reverse: createServeReverseHandler(() => geocoder) } : {})
-		const res = await app.request("/v1/reverse?lat=44.05&lon=-72.1")
+		const res = await app.request("/reverse?lat=44.05&lon=-72.1")
 
 		expect(res.status).toBe(503)
 
 		await expect(res.json()).resolves.toEqual({
 			error: "reverse geocoder not available",
 			detail:
-				"/v1/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)",
+				"/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)",
 		})
 	})
 

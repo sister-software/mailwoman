@@ -6,7 +6,7 @@
  *
  * The OGC routes share the server's {@link GeocodeSessionSlot}.
  * `/search` and `/collections` open no duplicate classifier or gazetteer handles.
- * `/v1/reload` refreshes the session behind `/search`.
+ * `/reload` refreshes the session behind `/search`.
  */
 
 import {
@@ -23,19 +23,24 @@ import {
 	servedCollections,
 } from "@mailwoman/api/ogc"
 import { worldCountries } from "@mailwoman/codex/country/sets"
+import { dataRootPath } from "@mailwoman/core/data-root"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import type { NamedPath } from "@mailwoman/core/paths"
+import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
 import {
 	PostcodePlaceBrowser,
 	wofDatabaseHoldsPostcodes,
 } from "@mailwoman/resolver-wof-sqlite/candidate/postcode-browse"
 import { WOFPlaceBrowser } from "@mailwoman/resolver-wof-sqlite/lookup/browse"
+import type { PathBuilderLike } from "path-ts"
 
 import { readSourceLocations, type SourceLocations } from "#data/terms/source-locations"
 import { type ArtifactFreshness, ManifestState, readFreshness } from "#diagnostics/freshness"
 import { existingWOFDatabasePaths, resolveCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
+import { resolveLayerDatabasePath } from "#geocode/layers/paths"
 import type { GeocodeSessionSlot } from "#geocode/session/slot"
 
 /**
@@ -56,6 +61,10 @@ export interface ServeOGCOptions {
 	 * Explicit `--poi-db` path when the operator supplied one.
 	 */
 	poiDB?: string | null
+	/**
+	 * Data root used to resolve conventional layer databases such as `poi.db`.
+	 */
+	dataRoot?: PathBuilderLike
 }
 
 /**
@@ -264,7 +273,11 @@ export async function createServeOGC(slot: GeocodeSessionSlot, options: ServeOGC
 	const serveItems = options.serveItems === true
 	const session = slot.session
 	const { lookup, regionDatabases, nationalSources, osm } = session.services
-	const ancestorsOf: AncestorsOf | undefined = lookup.ancestors?.bind(lookup)
+
+	const ancestorsOf: AncestorsOf | undefined = lookup.ancestors
+		? (wofID) => slot.session.services.lookup.ancestors?.(wofID) ?? []
+		: undefined
+
 	const countries = worldCountries()
 	const countryCodeOf = (code: string): string => code.toUpperCase()
 
@@ -274,7 +287,8 @@ export async function createServeOGC(slot: GeocodeSessionSlot, options: ServeOGC
 		...(osm ? [{ provider: osm, keys: countries, regionOf: countryCodeOf }] : []),
 	]
 
-	const wofPaths = await existingWOFDatabasePaths()
+	const explicitWOF = $public.MAILWOMAN_WOF_DB ? extractDelimited($public.MAILWOMAN_WOF_DB) : null
+	const wofPaths = await existingWOFDatabasePaths(explicitWOF)
 	const candidateDB = await resolveCandidateDBPath(options.candidateDB ?? null)
 	const adminDBPath = wofPaths[0]
 
@@ -311,12 +325,24 @@ export async function createServeOGC(slot: GeocodeSessionSlot, options: ServeOGC
 
 	const regional = await regionLayerTerms(probes, (await readSourceLocations()).table)
 
-	const poiArtifact = options.poiDB
-		? (await readFreshness([{ name: "poi", path: options.poiDB }])).artifacts[0]
-		: undefined
-
-	const poiLayers = poiArtifact?.manifest === ManifestState.Present ? [layerTermsOf(poiArtifact)] : undefined
 	const venuesEnabled = session.services.forkEntity.deps.poiLookup != null
+
+	let poiPath: string | null = options.poiDB ?? null
+
+	if (!poiPath && venuesEnabled) {
+		const conventionalPOIPath = await resolveLayerDatabasePath(
+			options.dataRoot ?? dataRootPath(),
+			"poi",
+			session.services.selection.catalog
+		)
+
+		if (await pathExists(conventionalPOIPath)) {
+			poiPath = conventionalPOIPath.toString()
+		}
+	}
+
+	const poiArtifact = poiPath ? (await readFreshness([{ name: "poi", path: poiPath }])).artifacts[0] : undefined
+	const poiLayers = poiArtifact?.manifest === ManifestState.Present ? [layerTermsOf(poiArtifact)] : undefined
 
 	const layersOf = (id: OGCCollectionID): Pick<OGCServedCollection, "layers" | "unreadRegions"> => {
 		switch (id) {
@@ -347,23 +373,21 @@ export async function createServeOGC(slot: GeocodeSessionSlot, options: ServeOGC
 	const engine: OGCEngine = {
 		collections,
 		async search(q, searchOptions) {
-			const result = await slot.run(async (activeSession) => {
+			return slot.run(async (activeSession) => {
 				const { result: geocoded } = await activeSession.geocode(q, {
 					...(searchOptions?.includePositions ? { includePositions: true } : {}),
 					...(searchOptions?.positionPreference ? { positionPreference: searchOptions.positionPreference } : {}),
 					...(searchOptions?.profile ? { profile: searchOptions.profile } : {}),
 				})
 
-				return geocoded
+				const activeAncestors = activeSession.services.lookup.ancestors?.bind(activeSession.services.lookup)
+
+				return geocodeSearchHits(
+					geocoded,
+					activeAncestors,
+					searchOptions?.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
+				)
 			})
-
-			const activeAncestors = slot.session.services.lookup.ancestors?.bind(slot.session.services.lookup)
-
-			return geocodeSearchHits(
-				result,
-				activeAncestors,
-				searchOptions?.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
-			)
 		},
 	}
 

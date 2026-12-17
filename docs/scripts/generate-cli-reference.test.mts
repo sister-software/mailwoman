@@ -100,9 +100,9 @@ describe("generate-cli-reference", () => {
 		).toBe(page)
 	})
 
-	it("keeps published checks separate from checkout flags", () => {
-		expect(page).toContain("## Published command examples")
-		expect(page).toContain("current checkout's compiled command specifications")
+	it("includes common commands and leaks no temporary paths", () => {
+		expect(page).toContain("## Common commands")
+		expect(page).not.toContain("/tmp/")
 	})
 
 	it("renders deterministically and leaks no host path or timestamp", () => {

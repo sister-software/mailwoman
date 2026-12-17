@@ -68,7 +68,7 @@ podman run -d --name mailwoman-api \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-When running directly on Node inside an air-gapped VPC, start the unified `/v1` and OGC API server against your read-only `MAILWOMAN_DATA_ROOT`:
+When running directly on Node inside an air-gapped VPC, start the unified HTTP and OGC API server against your read-only `MAILWOMAN_DATA_ROOT`:
 
 ```sh
 MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
@@ -76,7 +76,7 @@ MAILWOMAN_DATA_POLICY=no-share-alike \
 npx mailwoman serve --host 127.0.0.1 --port 9895
 ```
 
-The server reads only local SQLite databases and bundled model weights, exposing both `/v1/*` and the OGC API Common, Search, and DGGS routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) on one process. Add `--serve-items` to expose `/collections/places/items`, or pass `--poi-db` to expose `/collections/venues`.
+The server reads only local SQLite databases and bundled model weights, exposing the native parse/geocode endpoints and the OGC API Common, Search, and DGGS routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) in one process. Add `--serve-items` to expose `/collections/places/items`, or pass `--poi-db` to point `/collections/venues` at an explicit POI database outside `MAILWOMAN_DATA_ROOT`.
 
 ## Next steps inside a sovereign enclave
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The native Mailwoman Hono app with the `/v1` routes and their OpenAPI document.
+ *   The Mailwoman HTTP Hono app with parse, geocode, batch, reverse, resolve, format, and OGC routes.
  */
 
 import { OpenAPIHono } from "@hono/zod-openapi"
@@ -33,7 +33,7 @@ import { DEFAULT_BATCH_MAX, registerMailwomanAPIRoutes } from "#routes"
 export const MAILWOMAN_API_DEFAULT_PORT = 9895
 
 /**
- * OGC API options mounted alongside `/v1/*` by {@link createMailwomanAPI}.
+ * OGC API options mounted alongside the native routes by {@link createMailwomanAPI}.
  */
 export interface MailwomanAPIOGCOptions {
 	/**
@@ -74,20 +74,20 @@ export interface MailwomanAPIOptions {
 	cors?: boolean
 
 	/**
-	 * Maximum request body size in bytes for every `/v1/*` route.
+	 * Maximum request body size in bytes for JSON request bodies.
 	 *
 	 * @defaultValue `2 MiB`
 	 */
 	bodyLimitBytes?: number
 
 	/**
-	 * Maximum number of `addresses` rows that `POST /v1/batch` and `POST /v1/parse/batch` accept.
+	 * Maximum number of `addresses` rows that `POST /batch` and `POST /parse/batch` accept.
 	 * @defaultValue `DEFAULT_BATCH_MAX`
 	 */
 	batchMax?: number
 
 	/**
-	 * Engine stamp added to every `/v1` body and to the `Server` and `Link: rel="license"` headers.
+	 * Engine stamp added to every native success body and to the `Server` and `Link: rel="license"` headers.
 	 *
 	 * `mailwoman serve` always passes one.
 	 * An embedding app may omit it.
@@ -111,7 +111,8 @@ export interface MailwomanAPIOptions {
 	osmProtection?: OSMProtectionOptions
 
 	/**
-	 * Mount OGC API routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) alongside `/v1/*`.
+	 * Mount OGC API routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`)
+	 * alongside native routes.
 	 */
 	ogc?: MailwomanAPIOGCOptions
 }
@@ -129,7 +130,10 @@ const OGC_DEFAULT_TAGS: NonNullable<OpenAPIDocInfo["tags"]> = [
 	{ name: "dggs", description: "Read-only OGC API - DGGS Part 1 discrete global grid resources." },
 ]
 
-function mergeOGCDocInfo(docInfo: OpenAPIDocInfo | undefined, baseURL: string | undefined): OpenAPIDocInfo {
+/**
+ * Merge the OGC tag metadata (and optional public base URL) into an {@link OpenAPIDocInfo}.
+ */
+export function mergeOGCDocInfo(docInfo: OpenAPIDocInfo | undefined, baseURL: string | undefined): OpenAPIDocInfo {
 	const base: OpenAPIDocInfo = docInfo ?? {
 		title: "@mailwoman/api",
 		version: "0.0.0",
@@ -187,7 +191,7 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 	})
 
 	app.use(
-		"/v1/*",
+		"*",
 		bodyLimit({
 			maxSize: options.bodyLimitBytes ?? DEFAULT_BODY_LIMIT_BYTES,
 			onError: (c) => errorResponse(c, 413, "request body too large"),

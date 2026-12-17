@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The native error envelope, for surfaces ours to design (the `@mailwoman/api` native `/v1/*` routes);
- *   surfaces carrying a vendor-compat interface (photon, nominatim, libpostal) keep their own error shapes.
+ *   The native error envelope, for surfaces ours to design (the `@mailwoman/api` routes); surfaces
+ *   carrying a vendor-compat interface (photon, nominatim, libpostal) keep their own error shapes.
  */
 
 import type { Context } from "hono"
@@ -45,7 +45,7 @@ const GEOCODER_UNAVAILABLE_DETAIL =
  *
  * `<subject> not available` is published verbatim in the http API reference table and the
  * docker deploy guide, so a caller branching on it is doing what the docs told them to;
- * `/v1/resolve` answers `resolver` because the method it found missing is `engine.resolveTree`.
+ * `/resolve` answers `resolver` because the method it found missing is `engine.resolveTree`.
  */
 export function geocoderUnavailableError(c: Context, subject: "geocoder" | "resolver" = "geocoder") {
 	return errorResponse(c, 503, `${subject} not available`, GEOCODER_UNAVAILABLE_DETAIL)

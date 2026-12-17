@@ -16,20 +16,10 @@ import { isPresent } from "@mailwoman/core/values/objects"
 import { Box, Text } from "ink"
 import { useEffect, useState } from "react"
 
-import type { CommandSpec, ParsedCommandComponent } from "#cli-kit"
+import type { CommandComponent, CommandSpec } from "#cli-kit"
 import { primaryActionAfterWorkerExit, WORKER_RESPAWN_LIMIT, WORKER_RESPAWN_WINDOW_MS } from "#cli/kit/cluster/exit"
 import { clusterReload, relayClusterReloads } from "#cli/kit/cluster/reload"
 import { printLicenseNotice, resolveEngineStamp } from "#cli/kit/engine-stamp"
-
-interface ServerConfig {
-	port: number
-	host: string
-	cpus?: number
-	baseUrl?: string
-	poiDb?: string
-	serveItems: boolean
-	cors: boolean
-}
 
 /**
  * Native command-line interface consumed by the filesystem command router.
@@ -69,7 +59,7 @@ export const spec = {
 // cleanup. ChildThread's effect boots the @mailwoman/api Hono app over a node listener. There's
 // no `setImmediate(process.exit)` here — sigint/sigterm now dispose the server after it drains).
 
-const ClusterManager: ParsedCommandComponent<ServerConfig> = ({ options: { cpus = availableParallelism() } }) => {
+const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = availableParallelism() } }) => {
 	const [workers, setWorkers] = useState<Worker[]>()
 
 	useEffect(() => {
@@ -268,9 +258,7 @@ const WorkerStatus: React.FC<{ worker: Worker }> = ({ worker }) => {
 	)
 }
 
-const ChildThread: ParsedCommandComponent<ServerConfig> = ({
-	options: { port, host, baseUrl, poiDb, serveItems, cors },
-}) => {
+const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, baseUrl, poiDB, serveItems, cors } }) => {
 	useEffect(() => {
 		let handle: AsyncDisposable | null = null
 		let disposed = false
@@ -288,10 +276,20 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({
 				apiEngine: import("#engine/api"),
 			})
 
-			const serveEngine = await createServeEngine({
-				serveItems,
-				...(poiDb ? { poiDB: poiDb } : {}),
-			})
+			let serveEngine: Awaited<ReturnType<typeof createServeEngine>>
+
+			try {
+				serveEngine = await createServeEngine({
+					serveItems,
+					...(poiDB ? { poiDB } : {}),
+				})
+			} catch (error) {
+				if (!cluster.worker || cluster.worker.id === 1) {
+					console.error(error instanceof Error ? error.message : String(error))
+				}
+
+				process.exit(1)
+			}
 
 			const { preflight } = serveEngine
 
@@ -321,7 +319,7 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({
 				process.exit(1)
 			}
 
-			// 2 MiB body cap (accommodates a full /v1/batch up to MAILWOMAN_BATCH_MAX addresses)
+			// 2 MiB body cap (accommodates a full /batch up to MAILWOMAN_BATCH_MAX addresses)
 			// is createMailwomanAPI's own default — inherited from the express
 			// server's `express.json({ limit: "2mb" })`.
 			const engineStamp = await resolveEngineStamp()
@@ -395,7 +393,7 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({
 			disposed = true
 			void handle?.[Symbol.asyncDispose]()
 		}
-	}, [baseUrl, cors, host, poiDb, port, serveItems])
+	}, [baseUrl, cors, host, poiDB, port, serveItems])
 
 	return null
 }

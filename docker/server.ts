@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Container entrypoint serving the unified `/v1` and OGC API on `0.0.0.0:9895`.
+ * Container entrypoint serving the unified Mailwoman HTTP and OGC API on `0.0.0.0:9895`.
  *
  * The engine is the one `mailwoman serve` builds.
- * `createServeEngine` composes one geocode session shared by `/v1` and OGC routes.
+ * `createServeEngine` composes one geocode session shared by the native and OGC routes.
  *
  * The API parser needs bundled English weights and returns `501` when absent.
  *
@@ -35,10 +35,10 @@ const extractScope = candidateDB ? {} : { defaultCountry: "US" }
 const serveEngine = await createServeEngine({ countryScope: "none", ...extractScope })
 
 if (serveEngine.preflight.ok) {
-	console.error(`[mailwoman] gazetteer found — /v1/geocode + /v1/batch enabled (data root: ${DATA_ROOT})`)
+	console.error(`[mailwoman] gazetteer found — /geocode + /batch enabled (data root: ${DATA_ROOT})`)
 } else if (serveEngine.engine.parse) {
 	console.error(
-		`[mailwoman] no gazetteer at ${DATA_ROOT} — booting parse-only (/v1/geocode + /v1/batch answer 503).\n` +
+		`[mailwoman] no gazetteer at ${DATA_ROOT} — booting parse-only (/geocode + /batch answer 503).\n` +
 			`[mailwoman] mount one read-only to enable geocoding: docker run -v <host-data>:/data:ro …`
 	)
 }

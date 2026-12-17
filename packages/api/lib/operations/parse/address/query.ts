@@ -32,11 +32,11 @@ const ParseAddressQuery = {
 } as const satisfies APIOperationSchema
 
 /**
- * `GET /v1/parse`: parse the address in the query string.
+ * `GET /parse`: parse the address in the query string.
  */
 export const ParseAddressQueryOperation = {
 	method: "GET",
-	pathname: "/v1/parse",
+	pathname: "/parse",
 	schema: ParseAddressQuery,
 } as const satisfies APIOperation
 

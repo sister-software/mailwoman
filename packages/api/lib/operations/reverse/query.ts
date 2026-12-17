@@ -37,11 +37,11 @@ const ReverseGeocodeQuery = {
 } as const satisfies APIOperationSchema
 
 /**
- * `GET /v1/reverse`: resolve a WGS-84 coordinate in the query string to its administrative hierarchy.
+ * `GET /reverse`: resolve a WGS-84 coordinate in the query string to its administrative hierarchy.
  */
 export const ReverseGeocodeQueryOperation = {
 	method: "GET",
-	pathname: "/v1/reverse",
+	pathname: "/reverse",
 	schema: ReverseGeocodeQuery,
 } as const satisfies APIOperation
 

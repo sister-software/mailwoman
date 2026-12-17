@@ -92,7 +92,7 @@ describe("remoteGeocode", () => {
 		const { result } = await remoteGeocode(API, "Springfield", bias, { onStage: () => {} })
 
 		expect(requests).toEqual([
-			{ url: "https://api.test/v1/geocode", body: { address: "Springfield", bias, include_tree: true } },
+			{ url: "https://api.test/geocode", body: { address: "Springfield", bias, include_tree: true } },
 		])
 
 		expect(result.nodes).toEqual([{ tag: "locality", value: "Springfield", confidence: 0.97, start: 0, end: 11 }])

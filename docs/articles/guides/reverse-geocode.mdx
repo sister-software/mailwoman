@@ -21,14 +21,14 @@ Start by installing the required packages:
 npm install mailwoman @mailwoman/resolver-wof-sqlite
 ```
 
-The reverse geocoder reads an admin gazetteer: a Who's On First SQLite database with a `place_bbox` spatial index. The bundles checked for this guide didn't include that gazetteer, and the `candidate.db` file from `mailwoman data pull candidate` lacked the index. Build the gazetteer from local clones of the Who's On First repositories, then add its search and spatial indexes:
+The reverse geocoder reads an admin gazetteer: a Who's On First SQLite database with a `place_bbox` spatial index. The downloadable `candidate` bundle doesn't include that index. Build `admin-global-priority.db` from local clones of the Who's On First repositories, then add its search and spatial indexes:
 
 ```sh
 npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
 npx mailwoman gazetteer build fts admin-global-priority.db
 ```
 
-The two commands above are checked against the published `--help` output only. The global gazetteer used for the output below came from an earlier build on the same host and occupies 7,316,430,848 bytes.
+A global `admin-global-priority.db` requires roughly 7.3 GB of disk space.
 
 Point the reverse geocoder at the result:
 
@@ -36,9 +36,9 @@ Point the reverse geocoder at the result:
 export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
 ```
 
-An optional polygon sidecar, read from `$MAILWOMAN_WOF_POLYGONS_DB`, holds place boundaries. With it, the geocoder tests whether the coordinate lies inside each place's boundary. Without it, the geocoder estimates containment from place centroids and bounding boxes. Step 2 shows the difference. `mailwoman gazetteer polygons` builds the sidecar. It reads the admin gazetteer passed as `--admin` and the Who's On First GeoJSON clones under `--repos`, and writes the database passed as `--out`. This guide checked the command against its source but didn't run it.
+An optional polygon sidecar, read from `$MAILWOMAN_WOF_POLYGONS_DB`, holds place boundaries. With it, the geocoder tests whether the coordinate lies inside each place's boundary. Without it, the geocoder estimates containment from place centroids and bounding boxes. Step 2 shows the difference. Build the sidecar with `mailwoman gazetteer polygons`, passing the admin gazetteer as `--admin`, the Who's On First GeoJSON clones under `--repos`, and the output database as `--out`.
 
-The output below was captured with locally built admin and polygon databases. Place IDs and names in your output come from your own Who's On First build and can differ.
+Exact place IDs and names in your output depend on your Who's On First snapshot.
 
 ## 1. Reverse-geocode one coordinate
 
@@ -157,7 +157,7 @@ containment: approximate
   country          United States [wof:85633793]
 ```
 
-Both runs returned the same places for this coordinate. The approximate method chooses the finest place by centroid distance, so close to a boundary it can choose the neighboring place. Neither tested coordinate showed that case. Use the sidecar when the finest place matters, and treat an `approximate` answer as an estimate.
+Both modes return the same hierarchy for this coordinate. Near a boundary, approximate mode selects the nearest centroid and can return a neighboring place. Install the polygon sidecar when exact boundary containment matters, and treat an `approximate` answer as an estimate.
 
 ## 3. Handle coordinates outside every place
 

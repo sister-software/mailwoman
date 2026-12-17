@@ -26,7 +26,7 @@ interface APIWorkerEnv {
 	 */
 	ANALYTICS?: AnalyticsEngineDataset
 	/**
-	 * Optional HMAC-SHA256 secret requiring signed `x-mailwoman-token` headers on `/v1/*`.
+	 * Optional HMAC-SHA256 secret requiring signed `x-mailwoman-token` headers on `/parse` and `/geocode`.
 	 */
 	REQUEST_SIGNING_SECRET?: string
 }

@@ -1,7 +1,7 @@
 {
 	"name": "@mailwoman/api",
 	"version": "12.7.0",
-	"description": "The unified Mailwoman HTTP API — native /v1 endpoints (parse, geocode, batch, reverse, resolve, format) alongside OGC API Common, Features, Search, and DGGS Part 1.",
+	"description": "The unified Mailwoman HTTP API — parse, geocode, batch, reverse, resolve, format, and OGC API Common, Features, Search, and DGGS Part 1.",
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

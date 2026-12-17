@@ -24,11 +24,11 @@ const ReloadData = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/reload`: switch to the newest versioned data extracts.
+ * `POST /reload`: switch to the newest versioned data extracts.
  */
 export const ReloadDataOperation = {
 	method: "POST",
-	pathname: "/v1/reload",
+	pathname: "/reload",
 	schema: ReloadData,
 } as const satisfies APIOperation
 

@@ -54,7 +54,7 @@ import { ReverseGeocodeQueryOperation } from "#operations/reverse/query"
 import { reportSupport } from "#support"
 
 /**
- * Default `POST /v1/batch` and `POST /v1/parse/batch` row cap when
+ * Default `POST /batch` and `POST /parse/batch` row cap when
  * {@link RegisterMailwomanAPIRoutesOptions.batchMax} is omitted.
  *
  * The standalone-engine default: `mailwoman serve` always passes the env-derived value explicitly.
@@ -67,7 +67,7 @@ const MIN_LONGITUDE = -180
 const MAX_LONGITUDE = 180
 
 const REVERSE_UNAVAILABLE_DETAIL =
-	"/v1/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+	"/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
 
 const startedAt = Date.now()
 
@@ -78,7 +78,7 @@ export interface RegisterMailwomanAPIRoutesOptions {
 	batchMax?: number
 
 	/**
-	 * Attached as `engine` to every `/v1` success body.
+	 * Attached as `engine` to every native success body.
 	 * Absent adds no field.
 	 */
 	engine?: EngineStamp
@@ -140,7 +140,7 @@ function parseQueryLimit(raw: string | undefined): { ok: true; value: number | u
 }
 
 /**
- * Register the native `/v1` routes + `/health` + `/metrics` against an injected engine.
+ * Register the native API routes + `/health` + `/metrics` against an injected engine.
  */
 export function registerMailwomanAPIRoutes(
 	app: OpenAPIHono,

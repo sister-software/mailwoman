@@ -126,7 +126,7 @@ NeuralAddressClassifier.loadFromWeights(
 ): Promise<NeuralAddressClassifier>
 ```
 
-`loadFromWeights` loads a model for one locale. For the en-US exercise, install `@mailwoman/neural-weights-en-us` and pass `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. The full loader type is `ResolveWeightsOpts` plus inference and diagnostic options in `packages/neural/lib/classifier/loader.ts`.
+`loadFromWeights` loads a model for one locale. For the en-US exercise, install `@mailwoman/neural-weights-en-us` and pass `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. See the exported `ResolveWeightsOpts` type in `@mailwoman/neural` for the full set of loader, inference, and diagnostic options.
 
 | Method                         | Return type                                      | Projection                                                                                                                 |
 | ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -182,9 +182,9 @@ Import these functions from `mailwoman/geocode`. `GeocodeDeps` requires a `class
 | `geocode`     | `GeocodeBatchConfig`, required                                        | Supplies `dataRoot`, the `session` options a config file's `geocode` key holds, and the optional `localeByCountry` table. |
 | `concurrency` | `number`; `Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | Sets the worker pool size. Each worker loads the model and opens the database.                                            |
 | `batchSize`   | `number`; `16`                                                        | Sets the number of records per dispatched batch.                                                                          |
-| `worker`      | `string` or `URL`; compiled geocode worker                            | Replaces the worker module. The source uses this option for tests.                                                        |
+| `worker`      | `string` or `URL`; compiled geocode worker                            | Replaces the default compiled geocode worker module.                                                                      |
 
-`GeocodeResult` separates parsed `components` from `lat`, `lon`, `resolution_tier`, `epistemic_status`, and `coordinate_source`. The [result schema](./schema.mdx#geocode-result-and-provenance) defines those fields. The geocoding calls and stream were checked against the published declarations and repository source, without a geographic database, so this page records no geocoding response or batch output. [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) shows executed geocodes.
+`GeocodeResult` separates parsed `components` from `lat`, `lon`, `resolution_tier`, `epistemic_status`, and `coordinate_source`. The [result schema](./schema.mdx#geocode-result-and-provenance) defines those fields. See [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) and [Batch geocode a file of records](../guides/batch-geocode.mdx) for complete geocoding examples.
 
 ## Confidence calibration
 
@@ -197,12 +197,12 @@ type Calibrator = (rawConfidence: number) => number
 
 ## Errors and absence
 
-| Call or field                                                                                                          | Observed or declared behavior                                                                                                                                                       | Caller action                                                               |
-| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `loadFromWeights({ modelPath: "/tmp/mailwoman-r01-missing.onnx", tokenizerPath: "/tmp/mailwoman-r01-missing.model" })` | The loader threw `Explicit modelPath does not exist: /tmp/mailwoman-r01-missing.onnx`.                                                                                              | Supply an existing model path or install the locale's weights package.      |
-| `createCalibrator([])`                                                                                                 | The call threw `createCalibrator: empty calibration table`.                                                                                                                         | Supply at least one calibration bin.                                        |
-| `geocodeAddress`                                                                                                       | Its declaration and source allow a fatal parse or resolve error to reject the promise. The exact error text depends on the failing dependency and is unknown from this page's runs. | Inspect the classifier, resolver, and data paths for the failing call.      |
-| `PipelineResult.faults`                                                                                                | The coordinator returns caught stage failures in this array. The executed example returned an empty array.                                                                          | Inspect each reported stage, name, and message before using a partial tree. |
+| Call or field                                | Behavior                                                               | Caller action                                                               |
+| -------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `loadFromWeights` with a missing `modelPath` | Throws `Explicit modelPath does not exist: <path>`.                    | Supply an existing model path or install the locale's weights package.      |
+| `createCalibrator([])`                       | Throws `createCalibrator: empty calibration table`.                    | Supply at least one calibration bin.                                        |
+| `geocodeAddress`                             | Rejects the promise on fatal parse, resolver, or database-open errors. | Inspect the classifier, resolver, and data paths for the failing call.      |
+| `PipelineResult.faults`                      | Lists caught stage failures in order; empty when every stage succeeds. | Inspect each reported stage, name, and message before using a partial tree. |
 
 ## Example: parse one address
 
@@ -227,7 +227,7 @@ console.log("faults:", result.faults.length)
 console.table(decodeAsJSON(result.tree))
 ```
 
-Run `node library.ts`. The script prints this output on Linux x64:
+Run `node library.ts`:
 
 ```text
 kind: structured_address

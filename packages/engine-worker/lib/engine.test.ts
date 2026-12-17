@@ -94,11 +94,11 @@ describe("createEngineWorkerEngine", () => {
 		expect(response.tree?.raw).toBe("Springfield")
 	})
 
-	test("createMailwomanAPI serves /v1/geocode from the engine", async () => {
+	test("createMailwomanAPI serves /geocode from the engine", async () => {
 		const engine = createEngineWorkerEngine({ pipeline: async () => pipeline, lookup: springfieldLookup() })
 		const app = createMailwomanAPI(engine)
 
-		const response = await app.request("/v1/geocode", {
+		const response = await app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON({ address: "Springfield" }),
@@ -851,7 +851,7 @@ describe("createEngineWorkerEngine", () => {
 
 		const app = createMailwomanAPI(engine)
 
-		const response = await app.request("/v1/geocode", {
+		const response = await app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON({ address: "Friedrichstraße 100, 10117 Berlin" }),

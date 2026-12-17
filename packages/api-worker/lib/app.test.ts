@@ -74,7 +74,7 @@ describe("createAPIWorkerApp", () => {
 
 		const { path, init } = postFrom(
 			EARTH,
-			"/v1/geocode",
+			"/geocode",
 			'{"address":"1600 Pennsylvania Avenue NW, Washington, DC 20500"}',
 			{ cookie: "private=value" }
 		)
@@ -85,7 +85,7 @@ describe("createAPIWorkerApp", () => {
 		expect(response.headers.get("server")).toBe("mailwoman/10.7.0")
 		expect(response.headers.get("link")).toBe("<https://mailwoman.post/license>; rel=license")
 		await expect(response.json()).resolves.toEqual({ error: "invalid request body", detail: "address: required" })
-		expect(received[0]?.url).toBe("http://engine.internal/v1/geocode")
+		expect(received[0]?.url).toBe("http://engine.internal/geocode")
 		expect(received[0]?.headers.get("cookie")).toBeNull()
 		await expect(received[0]?.text()).resolves.toBe('{"address":"1600 Pennsylvania Avenue NW, Washington, DC 20500"}')
 	})
@@ -97,12 +97,12 @@ describe("createAPIWorkerApp", () => {
 			},
 		})
 
-		const reload = postFrom(EARTH, "/v1/reload", "{}")
+		const reload = postFrom(EARTH, "/reload", "{}")
 
 		expect((await app.request(reload.path, reload.init)).status).toBe(404)
 		expect((await app.request("http://api.test/health")).status).toBe(503)
 
-		const { path, init } = postFrom(EARTH, "/v1/parse", '{"address":"Paris"}')
+		const { path, init } = postFrom(EARTH, "/parse", '{"address":"Paris"}')
 		const response = await app.request(path, init)
 
 		expect(response.status).toBe(502)
@@ -114,7 +114,7 @@ describe("createAPIWorkerApp", () => {
 			fetch: async () => Response.json({ ok: true }, { headers: { "Access-Control-Allow-Origin": "*" } }),
 		})
 
-		const { path, init } = postFrom(EARTH, "/v1/parse", '{"address":"Berlin"}')
+		const { path, init } = postFrom(EARTH, "/parse", '{"address":"Berlin"}')
 
 		expect((await app.request(path, init)).headers.get("access-control-allow-origin")).toBe(EARTH)
 	})
@@ -130,7 +130,7 @@ describe("createAPIWorkerApp", () => {
 			{ deadlineMs: 10 }
 		)
 
-		const { path, init } = postFrom(EARTH, "/v1/geocode", '{"address":"Berlin"}')
+		const { path, init } = postFrom(EARTH, "/geocode", '{"address":"Berlin"}')
 		const response = await app.request(path, init)
 
 		expect(response.status).toBe(504)
@@ -144,7 +144,7 @@ describe("admission", () => {
 		const app = createAPIWorkerApp(backend)
 
 		for (const origin of [null, "https://example.com"]) {
-			const { path, init } = postFrom(origin, "/v1/geocode", '{"address":"Berlin"}')
+			const { path, init } = postFrom(origin, "/geocode", '{"address":"Berlin"}')
 			const response = await app.request(path, init)
 
 			expect(response.status).toBe(403)
@@ -159,7 +159,7 @@ describe("admission", () => {
 		const limiter = countingLimiter(1)
 		const app = createAPIWorkerApp(recordingBackend(), { limiter })
 
-		const response = await app.request("http://api.test/v1/geocode", {
+		const response = await app.request("http://api.test/geocode", {
 			method: "OPTIONS",
 			headers: { origin: EARTH, "access-control-request-method": "POST" },
 		})
@@ -174,7 +174,7 @@ describe("admission", () => {
 		const app = createAPIWorkerApp(backend, { limiter, limitPeriodSeconds: 60 })
 
 		const send = (ip: string) => {
-			const { path, init } = postFrom(EARTH, "/v1/geocode", '{"address":"Berlin"}', { "cf-connecting-ip": ip })
+			const { path, init } = postFrom(EARTH, "/geocode", '{"address":"Berlin"}', { "cf-connecting-ip": ip })
 
 			return app.request(path, init)
 		}
@@ -200,7 +200,7 @@ describe("request-location bias", () => {
 
 		const { path, init } = postFrom(
 			EARTH,
-			"/v1/geocode",
+			"/geocode",
 			'{"address":"Springfield","bias":[{"lat":39.8,"lon":-89.65,"weight":1}]}'
 		)
 
@@ -217,9 +217,9 @@ describe("request-location bias", () => {
 		const located = createAPIWorkerApp(backend, { requestLocation: () => location })
 		const unlocated = createAPIWorkerApp(backend, { requestLocation: () => null })
 
-		const parse = postFrom(EARTH, "/v1/parse", '{"address":"Springfield"}')
-		const malformed = postFrom(EARTH, "/v1/geocode", "not json")
-		const plain = postFrom(EARTH, "/v1/geocode", '{"address":"Springfield"}')
+		const parse = postFrom(EARTH, "/parse", '{"address":"Springfield"}')
+		const malformed = postFrom(EARTH, "/geocode", "not json")
+		const plain = postFrom(EARTH, "/geocode", '{"address":"Springfield"}')
 
 		await located.request(parse.path, parse.init)
 		await located.request(malformed.path, malformed.init)
@@ -275,31 +275,31 @@ describe("signed request token admission", () => {
 			nowSeconds: () => NOW,
 		})
 
-		const missing = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}')
+		const missing = postFrom(EARTH, "/geocode", '{"address":"Paris"}')
 
 		expect((await app.request(missing.path, missing.init)).status).toBe(403)
 		expect(limiter.keys).toHaveLength(0)
 
 		const expiredToken = await signRequestToken({
 			secret: SECRET,
-			path: "/v1/geocode",
+			path: "/geocode",
 			timestampSeconds: NOW - 120,
 			origin: EARTH,
 		})
 
-		const expired = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: expiredToken })
+		const expired = postFrom(EARTH, "/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: expiredToken })
 
 		expect((await app.request(expired.path, expired.init)).status).toBe(403)
 		expect(limiter.keys).toHaveLength(0)
 
 		const wrongPathToken = await signRequestToken({
 			secret: SECRET,
-			path: "/v1/parse",
+			path: "/parse",
 			timestampSeconds: NOW,
 			origin: EARTH,
 		})
 
-		const wrongPath = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', {
+		const wrongPath = postFrom(EARTH, "/geocode", '{"address":"Paris"}', {
 			[REQUEST_TOKEN_HEADER]: wrongPathToken,
 		})
 
@@ -308,12 +308,12 @@ describe("signed request token admission", () => {
 
 		const validToken = await signRequestToken({
 			secret: SECRET,
-			path: "/v1/geocode",
+			path: "/geocode",
 			timestampSeconds: NOW,
 			origin: EARTH,
 		})
 
-		const admitted = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: validToken })
+		const admitted = postFrom(EARTH, "/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: validToken })
 
 		expect((await app.request(admitted.path, admitted.init)).status).toBe(200)
 		expect(limiter.keys).toHaveLength(1)
@@ -344,7 +344,7 @@ describe("analytics engine telemetry", () => {
 			}
 		)
 
-		const request = new Request("http://api.test/v1/geocode", {
+		const request = new Request("http://api.test/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json", origin: EARTH },
 			body: '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}',
@@ -358,8 +358,8 @@ describe("analytics engine telemetry", () => {
 		await Promise.all(pending)
 
 		expect(points).toHaveLength(1)
-		expect(points[0]?.blobs).toEqual(["/v1/geocode", "street", "IAD", "US"])
-		expect(points[0]?.indexes).toEqual(["/v1/geocode"])
+		expect(points[0]?.blobs).toEqual(["/geocode", "street", "IAD", "US"])
+		expect(points[0]?.indexes).toEqual(["/geocode"])
 		expect(points[0]?.doubles?.[0]).toBe(200)
 		expect(typeof points[0]?.doubles?.[1]).toBe("number")
 		expect(stringifyJSON(points[0])).not.toContain("Pennsylvania")

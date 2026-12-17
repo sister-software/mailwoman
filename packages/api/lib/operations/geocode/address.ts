@@ -81,7 +81,7 @@ export const GeocodeRequestSchema = z
 		 */
 		parent: Ref(GeocodeParentSchema).nullable().default(null),
 		/**
-		 * Whether the response includes the decoded address tree, the tree `POST /v1/parse` returns.
+		 * Whether the response includes the decoded address tree, the tree `POST /parse` returns.
 		 *
 		 * A caller that renders spans and confidences sets it and sends one request instead of two.
 		 */
@@ -180,11 +180,11 @@ const GeocodeAddress = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/geocode`: geocode one address.
+ * `POST /geocode`: geocode one address.
  */
 export const GeocodeAddressOperation = {
 	method: "POST",
-	pathname: "/v1/geocode",
+	pathname: "/geocode",
 	schema: GeocodeAddress,
 } as const satisfies APIOperation
 

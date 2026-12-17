@@ -4,8 +4,8 @@
 /**
  * Fastify plugin for mailwoman's local parsing, geocoding, and POI pipeline.
  *
- * Routes are the shared `@mailwoman/api` operations: `GET`/`POST /v1/parse`,
- * `POST /v1/geocode`, `POST /v1/poi`, and `GET /health`.
+ * Routes are the shared `@mailwoman/api` operations: `GET`/`POST /parse`,
+ * `POST /geocode`, `POST /poi`, and `GET /health`.
  * The `fastify.mailwoman` decorator also exposes parse, geocode, and POI methods.
  *
  * Provide a ready-to-use pipeline with `pipeline`, or let the plugin build its

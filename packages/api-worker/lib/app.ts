@@ -64,7 +64,7 @@ export interface APIWorkerOptions {
 	 */
 	waitUntil?: (promise: Promise<unknown>) => void
 	/**
-	 * Optional HMAC-SHA256 secret enforcing `x-mailwoman-token` signatures on `/v1/*`.
+	 * Optional HMAC-SHA256 secret enforcing `x-mailwoman-token` signatures on `/parse` and `/geocode`.
 	 */
 	requestSigningSecret?: string
 	/**
@@ -150,7 +150,7 @@ function recordAnalytics(
 	const { colo, country } = readRequestCF(input.request)
 	const status = input.response.status
 	const latencyMs = Math.max(0, Math.round(input.latencyMs))
-	const cloned = input.route === "/v1/geocode" && input.response.ok ? input.response.clone() : null
+	const cloned = input.route === "/geocode" && input.response.ok ? input.response.clone() : null
 
 	const task = (async () => {
 		let resolutionTier = ""
@@ -226,16 +226,16 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 		}
 	})
 
-	app.use(
-		"/v1/*",
-		admitRequest({
-			...(options.limiter ? { limiter: options.limiter } : {}),
-			limitPeriodSeconds: options.limitPeriodSeconds ?? DEFAULT_LIMIT_PERIOD_SECONDS,
-			...(options.requestSigningSecret ? { requestSigningSecret: options.requestSigningSecret } : {}),
-			...(options.tokenMaxAgeSeconds != null ? { tokenMaxAgeSeconds: options.tokenMaxAgeSeconds } : {}),
-			...(options.nowSeconds ? { nowSeconds: options.nowSeconds } : {}),
-		})
-	)
+	const admission = admitRequest({
+		...(options.limiter ? { limiter: options.limiter } : {}),
+		limitPeriodSeconds: options.limitPeriodSeconds ?? DEFAULT_LIMIT_PERIOD_SECONDS,
+		...(options.requestSigningSecret ? { requestSigningSecret: options.requestSigningSecret } : {}),
+		...(options.tokenMaxAgeSeconds != null ? { tokenMaxAgeSeconds: options.tokenMaxAgeSeconds } : {}),
+		...(options.nowSeconds ? { nowSeconds: options.nowSeconds } : {}),
+	})
+
+	app.use("/parse", admission)
+	app.use("/geocode", admission)
 
 	async function forward(request: Request, path: string, location: GeocodeBiasPoint | null = null): Promise<Response> {
 		const startedAt = performance.now()
@@ -289,8 +289,8 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 
 	const requestLocation = options.requestLocation ?? requestLocationOf
 
-	app.post("/v1/parse", (c) => forward(c.req.raw, "/v1/parse"))
-	app.post("/v1/geocode", (c) => forward(c.req.raw, "/v1/geocode", requestLocation(c.req.raw)))
+	app.post("/parse", (c) => forward(c.req.raw, "/parse"))
+	app.post("/geocode", (c) => forward(c.req.raw, "/geocode", requestLocation(c.req.raw)))
 
 	return app
 }

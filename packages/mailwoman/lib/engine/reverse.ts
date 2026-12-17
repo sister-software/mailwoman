@@ -96,7 +96,7 @@ export async function openServeReverseGeocoder(
 }
 
 /**
- * Adapts a live {@link WOFReverseGeocoder} to the native `/v1/reverse` engine method.
+ * Adapts a live {@link WOFReverseGeocoder} to the native `/reverse` engine method.
  */
 export function createServeReverseHandler(
 	getGeocoder: () => WOFReverseGeocoder

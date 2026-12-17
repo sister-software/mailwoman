@@ -16,9 +16,9 @@ The parser assigns a score to each returned node in its `AddressTree`. On the ne
 
 These scores have different origins. One threshold across them would mix different measurements. The [parse inspection tutorial](../tutorials/inspect-a-parse.mdx) shows scores for `apt 4b 350 5th ave new york ny 10118`. That one result gives no error rate for other addresses.
 
-The [review-routing guide](../guides/review-parse-results.mdx) gives a concrete distinction. For `350 5th Ave, New York, NY 10118`, its policy returned `ready`. For `PO Box 1234, Springfield, IL 62701`, it returned `review`. Both rows had a lowest displayed node score of `0.910` in that guide's recorded run. The policy used query kind and required components to assign the different routes.
+The [review-routing guide](../guides/review-parse-results.mdx) gives a concrete distinction. For `350 5th Ave, New York, NY 10118`, its policy returns `ready`. For `PO Box 1234, Springfield, IL 62701`, it returns `review`. Both rows have the same lowest node score (`0.910`), yet the policy assigns different routes by checking query kind and required components.
 
-A calibration table can map raw scores to observed label frequencies for a specified model and evaluation population. The default Node.js parser in these guides doesn't apply such a table. In the `@mailwoman/neural-weights-en-us` package checked here, `calibration.json` names an older model than the bundled weights. The table therefore doesn't establish an accuracy mapping for those weights. A decision threshold needs an evaluation of the exact model, locale, input population, and cost of an incorrect decision. [What supports a model-quality claim?](./data-and-model-quality.mdx) explains that evaluation.
+A calibration table can map raw scores to observed label frequencies for a specified model and evaluation population. The default Node.js parser in these guides doesn't apply such a table. Verify that any `calibration.json` you pass to `createCalibrator` matches the exact model version you deploy; a table fitted to an earlier model doesn't calibrate newer weights. A decision threshold needs an evaluation of the exact model, locale, input population, and cost of an incorrect decision. [What supports a model-quality claim?](./data-and-model-quality.mdx) explains that evaluation.
 
 ## Place identity has its own alternatives
 

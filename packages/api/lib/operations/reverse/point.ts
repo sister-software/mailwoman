@@ -101,11 +101,11 @@ const ReverseGeocode = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/reverse`: resolve a WGS-84 coordinate in a JSON body to its administrative hierarchy.
+ * `POST /reverse`: resolve a WGS-84 coordinate in a JSON body to its administrative hierarchy.
  */
 export const ReverseGeocodeOperation = {
 	method: "POST",
-	pathname: "/v1/reverse",
+	pathname: "/reverse",
 	schema: ReverseGeocode,
 } as const satisfies APIOperation
 

@@ -1,9 +1,9 @@
 # @mailwoman/api-worker
 
 This private workspace holds the public Hono entry point (`mailwoman-api`, served at `https://api.mailwoman.post`) for
-hosted native parsing and geocoding. It forwards `POST /v1/parse` and `POST /v1/geocode` to a private backend, and
+hosted native parsing and geocoding. It forwards `POST /parse` and `POST /geocode` to a private backend, and
 `GET /health` reports whether that backend answers. The backend validates requests and emits the existing
-`@mailwoman/api` responses. Other API routes, including `/v1/reload`, answer 404.
+`@mailwoman/api` responses. Other API routes, including `/reload`, answer 404.
 
 ## Bindings and admission
 
@@ -17,7 +17,7 @@ The Worker selects its backend from the environment:
   HTTP 429 with `Retry-After: 60`).
 - `ANALYTICS` (optional): Workers Analytics Engine dataset recording route, status, resolution tier, latency, Cloudflare
   colo, and country without ever logging raw address text.
-- `REQUEST_SIGNING_SECRET` (optional): HMAC-SHA256 secret enforcing signed `x-mailwoman-token` headers on `/v1/*`.
+- `REQUEST_SIGNING_SECRET` (optional): HMAC-SHA256 secret enforcing signed `x-mailwoman-token` headers on `/parse` and `/geocode`.
 
 The Worker caps each request body at 64 KiB, enforces a 10-second backend deadline (HTTP 504 on timeout), injects
 request-location bias from Cloudflare's `request.cf` metadata, and replaces the backend's CORS headers with its own

@@ -6,9 +6,8 @@
  *
  * The CLI's `serve` command awaits it before listening, so a misconfigured deployment
  * fails at boot rather than on the first request.
- * A degraded boot is deliberate: `parse` needs only the model weights and still
- * answers `/v1/parse` without WOF data, while `geocode`/`batch`/`resolveTree`/`reload`
- * are absent and their routes answer 503.
+ * A degraded boot is deliberate: `parse` needs only the model weights and still answers `/parse` without
+ * WOF data, while `geocode`/`batch`/`resolveTree`/`reload` are absent and their routes answer 503.
  *
  * When the weights are unresolvable `parse` is absent too and its routes answer 501 with no rules fallback.
  * `health` always answers.
@@ -44,14 +43,7 @@ import {
 import { createGeocodeProcessScope, createGeocodeSession } from "#geocode/session"
 import { GeocodeSessionSlot } from "#geocode/session/slot"
 import { ClassifierService } from "#services/classifier"
-import {
-	createForkEntityProbeLayer,
-	customerAddressPointsLayer,
-	nationalRegistersLayer,
-	observationRoutes,
-	osmLayer,
-	regionDatabases,
-} from "#services/entry/node"
+import { createForkEntityProbeLayer, forkEntityProbe, NODE_LAYER_CONTRIBUTIONS } from "#services/entry/node"
 
 const DATA_ROOT = dataRootPath()
 
@@ -251,14 +243,9 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 	const processScope = createGeocodeProcessScope(options)
 
 	const sessionLayers = poiDB
-		? [
-				customerAddressPointsLayer,
-				nationalRegistersLayer,
-				osmLayer,
-				regionDatabases,
-				createForkEntityProbeLayer({ forkEntity: true, poiDB }),
-				observationRoutes,
-			]
+		? NODE_LAYER_CONTRIBUTIONS.map((layer) =>
+				layer === forkEntityProbe ? createForkEntityProbeLayer({ forkEntity: true, poiDB }) : layer
+			)
 		: undefined
 
 	let reverseGeocoder = await openServeReverseGeocoder(processScope, options.dataRoot)
@@ -275,7 +262,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 
 	// Parse needs only the model weights.
 	// The session below reads them from the same process scope.
-	// `/v1/parse` and `/v1/parse/batch` therefore answer even on a geocode-degraded boot.
+	// `/parse` and `/parse/batch` therefore answer even on a geocode-degraded boot.
 	let parse: MailwomanAPIEngine["parse"]
 	let parseBatch: MailwomanAPIEngine["parseBatch"]
 
@@ -317,7 +304,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			return { results }
 		}
 	} catch {
-		console.error("createServeEngine: neural weights not found — /v1/parse disabled (501)")
+		console.error("createServeEngine: neural weights not found — /parse disabled (501)")
 
 		return {
 			engine: { ...(reverse ? { reverse } : {}), health },
@@ -394,7 +381,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			return { results }
 		})
 
-	// Unlike `/v1/geocode`, the route wraps no try/catch around `resolveTree`,
+	// Unlike `/geocode`, the route wraps no try/catch around `resolveTree`,
 	// so the tier metric and the rethrow both happen here.
 	const resolveTree: MailwomanAPIEngine["resolveTree"] = (tree, rawOpts) =>
 		slot.run(async (session) => {
@@ -436,11 +423,20 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		return { reloaded: true, versions: await readReleaseManifest(DATA_ROOT) }
 	}
 
-	const ogc = await createServeOGC(slot, {
-		serveItems,
-		candidateDB: options.candidateDB ?? null,
-		poiDB,
-	})
+	let ogc: ServeOGC
+
+	try {
+		ogc = await createServeOGC(slot, {
+			serveItems,
+			candidateDB: options.candidateDB ?? null,
+			poiDB,
+			dataRoot: options.dataRoot,
+		})
+	} catch (error) {
+		await slot[Symbol.asyncDispose]()
+		await disposeProcessScope()
+		throw error
+	}
 
 	return {
 		engine: { parse, parseBatch, geocode, batch, ...(reverse ? { reverse } : {}), resolveTree, reload, health },
