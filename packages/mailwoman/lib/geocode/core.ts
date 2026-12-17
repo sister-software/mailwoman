@@ -128,6 +128,11 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 */
 	rowFitsVenueHead?: (name: string, categoryID: string | null) => boolean
 	/**
+	 * Returns whether a POI row's category explicitly confirms a dual-use venue
+	 * head word in the street-morphology FST.
+	 */
+	confirmDualUseVenueHead?: (name: string, categoryID: string | null) => boolean
+	/**
 	 * Returns whether a word is a POI category, read by span rescore for a venue's last word.
 	 */
 	isVenueCategoryWord?: (word: string) => boolean

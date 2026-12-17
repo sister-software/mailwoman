@@ -27,6 +27,11 @@ import {
 } from "#geocode/result/fork-entity/answer"
 import { collapseSingleComplex } from "#geocode/result/fork-entity/match-helpers"
 import {
+	LEADING_WORD_RETRY_MIN_REMAINDER,
+	leadingPrefixRemainders,
+	venueHeadSegment,
+} from "#geocode/result/fork-entity/prefix"
+import {
 	anchorCountryOf,
 	callerScopeCountry,
 	countryCentroidAnchor,
@@ -208,6 +213,11 @@ export interface ForkEntityProbeOpts {
 	 * The landmark probe drops a row that disagrees, and a caller without the taxonomy reads every row.
 	 */
 	rowFitsVenueHead?: (name: string, categoryID: string | null) => boolean
+	/**
+	 * Returns whether a row's category explicitly confirms a dual-use venue head
+	 * word that also appears in the street-morphology FST.
+	 */
+	confirmDualUseVenueHead?: (name: string, categoryID: string | null) => boolean
 	/**
 	 * Lets {@link probeForkEntity} answer for a query with a street-type token
 	 * when one physical POI entity holds the entire normalized input as its name key.
@@ -644,6 +654,7 @@ function probeEntityWithLookup(
 	deps: {
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
+		confirmDualUseVenueHead?: ForkEntityProbeOpts["confirmDualUseVenueHead"]
 		venueWholeNameWithStreetGeneric?: boolean
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		defaultCountry?: DefaultCountry
@@ -788,6 +799,7 @@ export function applyEntityTiers(
 		onCorroboration?: (record: SourceCorroboration) => void
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
+		confirmDualUseVenueHead?: ForkEntityProbeOpts["confirmDualUseVenueHead"]
 		venueWholeNameWithStreetGeneric?: boolean
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		/**
@@ -881,6 +893,7 @@ function venueNearAnswer(
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
+		confirmDualUseVenueHead?: ForkEntityProbeOpts["confirmDualUseVenueHead"]
 		venueWholeNameWithStreetGeneric?: boolean
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 	}
@@ -932,6 +945,7 @@ function venueNearAnswer(
 		{
 			lookup: deps.poiLookup,
 			...(deps.isStreetGeneric ? { isStreetGeneric: deps.isStreetGeneric } : {}),
+			...(deps.confirmDualUseVenueHead ? { confirmDualUseVenueHead: deps.confirmDualUseVenueHead } : {}),
 			...(anchorCountry ? { country: anchorCountry } : {}),
 			...(result.street ? { street: result.street } : {}),
 			...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
@@ -1074,45 +1088,6 @@ export function nameDroppingRescoreToWithdraw(
 }
 
 /**
- * Returns the head of a decorated venue name — the text before the first spaced dash,
- * with any trailing parenthetical removed — or `null` when no text was removed.
- * A single-word head matches too broadly.
- */
-function venueHeadSegment(venueRaw: string): string | null {
-	let separator = -1
-
-	for (let index = 1; index < venueRaw.length - 1; index++) {
-		const character = venueRaw[index]
-
-		if (
-			(character === "-" || character === "–" || character === "—") &&
-			/\s/u.test(venueRaw[index - 1]!) &&
-			/\s/u.test(venueRaw[index + 1]!)
-		) {
-			separator = index
-
-			break
-		}
-	}
-
-	let head = (separator === -1 ? venueRaw : venueRaw.slice(0, separator)).trim()
-
-	if (head.endsWith(")")) {
-		const parenthetical = head.lastIndexOf("(")
-
-		if (parenthetical !== -1) {
-			head = head.slice(0, parenthetical).trimEnd()
-		}
-	}
-
-	if (!head || head === venueRaw.trim()) return null
-
-	if (head.split(/\s+/).length < 2) return null
-
-	return head
-}
-
-/**
  * Runs {@link probeVenueNearAnchor}, then retries by comparing {@link venueHeadSegment}
  * of the query and of each row.
  * It still requires a single match within the radius.
@@ -1125,7 +1100,7 @@ export function probeVenueNearAnchorFolded(
 	venueRaw: string,
 	anchor: VenueAnchor,
 	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> &
-		Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">> & {
+		Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric" | "confirmDualUseVenueHead">> & {
 			street?: string | null
 			hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		}
@@ -1143,51 +1118,58 @@ export function probeVenueNearAnchorFolded(
 }
 
 /**
- * The fewest words the leading-word retry may probe with.
+ * Retries a venue without a leading comma-delimited unit prefix or leading word.
  *
- * A one-word remainder such as `Ivy` from `The Ivy` is treated as a common noun
- * rather than one venue's name.
- */
-const LEADING_WORD_RETRY_MIN_REMAINDER = 2
-
-/**
- * Retries a venue of three or more words without its first word, as in
- * `The Manchester Art Gallery`, whose POI row is `Manchester Art Gallery`.
+ * The remainder must name a single venue within the anchor's radius.
+ * A remainder ending in a street-type word is refused unless `confirmDualUseVenueHead`
+ * confirms the POI row's category.
  *
- * The retry reads no article list, so it applies to a leading determiner in any
- * script that separates words with spaces.
- * A name in a script without spaces is one word and never retried.
- *
- * The remainder must still name a single venue within the anchor's radius.
- *
- * A remainder ending in a street-type word is refused.
- * Without its brand, `UTEA Old Street` leaves the street name `Old Street`.
- * A venue row of that name would then answer the query.
- *
- * A street-type word inside the name, as `Center` in `Aquatic Visitors Center (AVC)`, doesn't refuse it.
+ * Without its brand, `UTEA Old Street` leaves `Old Street`, which never passes.
  */
 function probeVenueWithoutLeadingWord(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> &
+		Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric" | "confirmDualUseVenueHead">>
 ): ForkEntityHit | null {
-	const words = venueRaw.trim().split(/\s+/u)
+	const remainders = leadingPrefixRemainders(venueRaw, opts.isStreetGeneric)
 
-	if (words.length - 1 < LEADING_WORD_RETRY_MIN_REMAINDER) return null
+	for (const remainder of remainders) {
+		const lastWord = normalizeLocalityForKey(remainder).split(" ").at(-1)
+		const endsInStreetGeneric = Boolean(opts.isStreetGeneric && lastWord && opts.isStreetGeneric(lastWord))
 
-	// Do not strip a leading thoroughfare designator (such as `Avenue` in `Avenue Winston Churchill`),
-	// which would turn a street name into a person's or stop's name.
-	const firstWord = normalizeLocalityForKey(words[0]!)
+		if (!endsInStreetGeneric) {
+			const hit = probeVenueNearAnchor(remainder, anchor, opts)
 
-	if (opts.isStreetGeneric && firstWord && opts.isStreetGeneric(firstWord)) return null
+			if (hit) return hit
 
-	const remainder = words.slice(1).join(" ")
+			continue
+		}
 
-	const lastWord = normalizeLocalityForKey(remainder).split(" ").at(-1)
+		if (!opts.confirmDualUseVenueHead) continue
 
-	if (opts.isStreetGeneric && lastWord && opts.isStreetGeneric(lastWord)) return null
+		const found = exactEntities(remainder, {
+			lookup: opts.lookup,
+			country: opts.country,
+			center: { latitude: anchor.lat, longitude: anchor.lon },
+		})
 
-	return probeVenueNearAnchor(remainder, anchor, opts)
+		if (!found) continue
+
+		const radiusM = anchor.radiusM ?? VENUE_ANCHOR_THRESHOLD_M
+
+		const near = found.entities.filter(
+			(entity) =>
+				distanceM(anchor.lat, anchor.lon, entity.latitude, entity.longitude) <= radiusM &&
+				opts.confirmDualUseVenueHead!(remainder, entity.categoryID)
+		)
+
+		const top = pickCorroborated(near, found.decorated)
+
+		if (top) return hitOf(top, venueRaw)
+	}
+
+	return null
 }
 
 /**

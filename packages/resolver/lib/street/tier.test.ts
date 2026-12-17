@@ -840,6 +840,378 @@ describe("unit-grade postcode precedence over un-interpolated street centroids (
 		})
 	})
 
+	test("recovers a road from a comma-merged street span after the full surface misses", () => {
+		const queried: string[] = []
+
+		const roots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "Brigade Gateway Campus, Dr, Dr Rajkumar Rd, W, Malleshwaram",
+				start: 0,
+				end: 58,
+				confidence: 0.8,
+				children: [],
+			},
+			{
+				tag: "locality",
+				value: "Bengaluru",
+				start: 60,
+				end: 69,
+				confidence: 0.9,
+				placeID: "wof:102030819",
+				lat: 12.970541,
+				lon: 77.604785,
+				metadata: { resolver_country: "IN" },
+				children: [],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"UG-K06, ORION MALL, Brigade Gateway Campus, Dr, Dr Rajkumar Rd, W, Malleshwaram, Bengaluru, Karnataka 560055",
+			() => ({
+				find(query) {
+					queried.push(query.street)
+
+					if (query.street === "Dr Rajkumar Rd") {
+						return { lat: 13.01233, lon: 77.55449, uncertaintyM: 1764, source: "openstreetmap:planet", release: "2026" }
+					}
+
+					return null
+				},
+			}),
+			["in"]
+		)
+
+		expect(queried).toContain("Dr Rajkumar Rd")
+		expect(queried).not.toContain("Dr")
+		expect(queried).not.toContain("W")
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBe("street")
+		expect(roots[0]!.metadata?.["street_centroid"]).toMatchObject({ lat: 13.01233, lon: 77.55449 })
+	})
+
+	test("trims trailing locality tokens after an unambiguous road suffix on miss across multi-street trees", () => {
+		const queried: string[] = []
+
+		const mallStreet: AddressNode = {
+			tag: "street",
+			value: "Mall of Asia",
+			start: 6,
+			end: 18,
+			confidence: 0.6,
+			children: [],
+		}
+
+		const bellaryStreet: AddressNode = {
+			tag: "street",
+			value: "Bellary Rd Yelahanka",
+			start: 32,
+			end: 52,
+			confidence: 0.8,
+			children: [],
+		}
+
+		const roots: AddressNode[] = [
+			mallStreet,
+			bellaryStreet,
+			{
+				tag: "locality",
+				value: "Bengaluru",
+				start: 84,
+				end: 93,
+				confidence: 0.9,
+				placeID: "wof:102030819",
+				lat: 12.970541,
+				lon: 77.604785,
+				metadata: { resolver_country: "IN" },
+				children: [],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"89/1, Mall of Asia 239/240/275, Bellary Rd Yelahanka, Byatarayanapura, Bengaluru, Karnataka 560092",
+			() => ({
+				find(query) {
+					queried.push(query.street)
+
+					if (query.street === "Bellary Rd") {
+						return { lat: 13.06541, lon: 77.59335, uncertaintyM: 1430, source: "openstreetmap:planet", release: "2026" }
+					}
+
+					return null
+				},
+			}),
+			["in"]
+		)
+
+		expect(queried.indexOf("Bellary Rd Yelahanka")).toBeLessThan(queried.indexOf("Bellary Rd"))
+		expect(bellaryStreet.metadata?.["resolution_tier"]).toBe("street")
+		expect(mallStreet.metadata?.["resolution_tier"]).toBeUndefined()
+	})
+
+	test("preserves directional suffixes and multi-word road names without trimming", () => {
+		const queried: string[] = []
+
+		for (const streetName of ["Main St NW", "1st Cross Road"]) {
+			queried.length = 0
+
+			const roots: AddressNode[] = [
+				{ tag: "street", value: streetName, start: 0, end: streetName.length, confidence: 0.9, children: [] },
+				{
+					tag: "locality",
+					value: "Washington",
+					start: 20,
+					end: 30,
+					confidence: 0.9,
+					placeID: "wof:85931779",
+					lat: 38.9,
+					lon: -77.03,
+					metadata: { resolver_country: "US" },
+					children: [],
+				},
+			]
+
+			applyStreetCentroid(
+				roots,
+				`${streetName}, Washington`,
+				() => ({
+					find(query) {
+						queried.push(query.street)
+
+						return null
+					},
+				}),
+				["us"]
+			)
+
+			expect(queried).toEqual([streetName])
+		}
+	})
+
+	test("recovers an unambiguous road segment from dependent_locality when streetNode is absent", () => {
+		const queried: Array<{ street: string; locality?: string }> = []
+
+		const roots: AddressNode[] = [
+			{
+				tag: "dependent_locality",
+				value: "Bellary Rd",
+				start: 18,
+				end: 28,
+				confidence: 0.6,
+				placeID: "wof:1779865975",
+				lat: 13.04691,
+				lon: 77.59146,
+				metadata: { resolver_country: "IN" },
+				children: [],
+			},
+			{
+				tag: "locality",
+				value: "Bengaluru",
+				start: 59,
+				end: 68,
+				confidence: 0.9,
+				placeID: "wof:102030819",
+				lat: 12.970541,
+				lon: 77.604785,
+				metadata: { resolver_country: "IN" },
+				children: [],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Sammys Dreamland, Bellary Rd, yelahanka, Bengaluru, Karnataka 562157, India",
+			() => ({
+				find(query) {
+					queried.push({ street: query.street, ...(query.locality ? { locality: query.locality } : {}) })
+
+					if (query.street === "Bellary Rd") {
+						return { lat: 13.09108, lon: 77.59676, uncertaintyM: 5472, source: "openstreetmap:planet", release: "2026" }
+					}
+
+					return null
+				},
+			}),
+			["in"]
+		)
+
+		expect(queried.some((q) => q.street === "Bellary Rd")).toBe(true)
+		expect(queried.every((q) => q.locality !== "Bellary Rd")).toBe(true)
+		expect(roots.some((n) => n.tag === "street" && n.metadata?.["resolution_tier"] === "street")).toBe(true)
+	})
+
+	test("does not hijack settlement names ending in dual-use words such as Park, Hill, Cross, or Green", () => {
+		let called = false
+
+		const failLookup = () => ({
+			find() {
+				called = true
+
+				return { lat: 51.5, lon: -0.1, uncertaintyM: 100, source: "openstreetmap:planet", release: "2026" }
+			},
+		})
+
+		for (const [place, region] of [
+			["Overland Park", "KS"],
+			["Notting Hill", "London"],
+			["King's Cross", "London"],
+			["Chapel Hill", "NC"],
+			["Bowling Green", "KY"],
+		] as const) {
+			const roots: AddressNode[] = [
+				{
+					tag: "dependent_locality",
+					value: place,
+					start: 0,
+					end: place.length,
+					confidence: 0.9,
+					placeID: "wof:1",
+					lat: 51.5,
+					lon: -0.1,
+					metadata: { resolver_country: "GB" },
+					children: [],
+				},
+				{
+					tag: "locality",
+					value: region,
+					start: place.length + 2,
+					end: place.length + 2 + region.length,
+					confidence: 0.9,
+					placeID: "wof:2",
+					lat: 51.5,
+					lon: -0.1,
+					metadata: { resolver_country: "GB" },
+					children: [],
+				},
+			]
+
+			applyStreetCentroid(roots, `${place}, ${region}`, failLookup, ["gb"])
+		}
+
+		expect(called).toBe(false)
+	})
+
+	test("anchors on a contained dependent_locality extent when a point-only postcode falls outside it", () => {
+		let captured: Parameters<StreetCentroidLookup["find"]>[0] | null = null
+
+		const depBbox = { minLat: 13.038163, maxLat: 13.086582, minLon: 77.581181, maxLon: 77.613702 }
+
+		const roots: AddressNode[] = [
+			{
+				tag: "dependent_locality",
+				value: "Indra Nagar",
+				start: 12,
+				end: 23,
+				confidence: 0.7,
+				placeID: "wof:1813780451",
+				lat: 17.16917,
+				lon: 77.335551,
+				metadata: { resolver_country: "IN" },
+				children: [],
+			},
+			{
+				tag: "dependent_locality",
+				value: "Byatarayanapura",
+				start: 25,
+				end: 40,
+				confidence: 0.8,
+				placeID: "wof:85927611",
+				lat: 13.066587,
+				lon: 77.594952,
+				metadata: { resolver_country: "IN", contained_by_parent: true, resolver_bbox: depBbox },
+				children: [],
+			},
+			{
+				tag: "postcode",
+				value: "560092",
+				start: 62,
+				end: 68,
+				confidence: 0.95,
+				placeID: "wof:9500000114204",
+				lat: 13.2257,
+				lon: 77.575,
+				metadata: {
+					resolver_country: "IN",
+					resolver_bbox: { minLat: 13.2257, maxLat: 13.2257, minLon: 77.575, maxLon: 77.575 },
+				},
+				children: [],
+			},
+			{ tag: "street", value: "Bellary Rd", start: 0, end: 10, confidence: 0.9, children: [] },
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Bellary Rd, Indra Nagar, Byatarayanapura, Bengaluru, Karnataka 560092",
+			() => ({
+				find(query) {
+					captured = query
+
+					return { lat: 13.06541, lon: 77.59335, uncertaintyM: 1430, source: "openstreetmap:planet", release: "2026" }
+				},
+			}),
+			["in"]
+		)
+
+		expect(captured).toMatchObject({
+			near: { lat: 13.066587, lon: 77.594952 },
+			extent: depBbox,
+		})
+	})
+
+	test("keeps a point-only postcode anchor when it lies inside the dependent_locality extent", () => {
+		const captured: Array<Parameters<StreetCentroidLookup["find"]>[0]> = []
+
+		const depBbox = { minLat: 52.45, maxLat: 52.56, minLon: 13.15, maxLon: 13.28 }
+
+		const roots: AddressNode[] = [
+			{
+				tag: "dependent_locality",
+				value: "Spandau",
+				start: 20,
+				end: 27,
+				confidence: 0.8,
+				placeID: "wof:101909780",
+				lat: 52.535,
+				lon: 13.2,
+				metadata: { resolver_country: "DE", contained_by_parent: true, resolver_bbox: depBbox },
+				children: [],
+			},
+			{
+				tag: "postcode",
+				value: "13595",
+				start: 14,
+				end: 19,
+				confidence: 0.95,
+				placeID: "wof:421231251",
+				lat: 52.5116,
+				lon: 13.1962,
+				metadata: { resolver_country: "DE" },
+				children: [],
+			},
+			{ tag: "street", value: "Heerstraße", start: 0, end: 10, confidence: 0.9, children: [] },
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Heerstraße, 13595 Spandau",
+			() => ({
+				find(query) {
+					captured.push(query)
+
+					return { lat: 52.5129, lon: 13.1973, uncertaintyM: 100, source: "openstreetmap:planet", release: "2026" }
+				},
+			}),
+			["de"]
+		)
+
+		expect(captured[0]).toMatchObject({
+			near: { lat: 52.5116, lon: 13.1962 },
+		})
+
+		expect(captured[0]?.extent).toBeUndefined()
+	})
+
 	test("retries numbered district localities with their base city in applyAddressPointStreetCentroid", async () => {
 		const roots: AddressNode[] = [
 			{ tag: "street", value: "Nýrská", start: 9, end: 15, confidence: 0.9, children: [] },

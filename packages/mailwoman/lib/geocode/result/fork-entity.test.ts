@@ -278,6 +278,60 @@ describe("probeVenueNearAnchorFolded (the qualifier-folding second leg)", () => 
 		expect(probeVenueNearAnchorFolded("UTEA Old Street", LONDON, { lookup, isStreetGeneric: REAL_GENERICS })).toBeNull()
 	})
 
+	it("strips a comma-delimited unit prefix and matches a dual-use mall head when category confirms it", () => {
+		const BENGALURU = { lat: 12.9705, lon: 77.6048 }
+
+		const lookup = stubLookup([
+			{ name: "Orion Mall", lat: 13.01102, lon: 77.55481, country: "IN", categoryID: "shopping_mall" },
+		])
+
+		const generics = (token: string) => token === "mall" || REAL_GENERICS(token)
+
+		const confirmMall = (name: string, categoryID: string | null) =>
+			name.toLowerCase().endsWith("mall") && (categoryID === "shopping_mall" || categoryID === "shop:mall")
+
+		for (const input of ["UG-K06, ORION MALL", "UG-K06,ORION MALL", "Shop 4, ORION MALL"]) {
+			const hit = probeVenueNearAnchorFolded(input, BENGALURU, {
+				lookup,
+				country: "IN",
+				isStreetGeneric: generics,
+				confirmDualUseVenueHead: confirmMall,
+			})
+
+			expect(hit?.latitude).toBeCloseTo(13.01102)
+			expect(hit?.name).toBe("Orion Mall")
+		}
+	})
+
+	it("abstains on a dual-use mall head when the POI row lacks a confirming category", () => {
+		const BENGALURU = { lat: 12.9705, lon: 77.6048 }
+		const generics = (token: string) => token === "mall" || REAL_GENERICS(token)
+
+		const confirmMall = (name: string, categoryID: string | null) =>
+			name.toLowerCase().endsWith("mall") && categoryID === "shopping_mall"
+
+		for (const categoryID of [null, "parking"] as const) {
+			const lookup = stubLookup([
+				{
+					name: "Orion Mall",
+					lat: 13.01102,
+					lon: 77.55481,
+					country: "IN",
+					...(categoryID ? { categoryID } : {}),
+				},
+			])
+
+			expect(
+				probeVenueNearAnchorFolded("UG-K06, ORION MALL", BENGALURU, {
+					lookup,
+					country: "IN",
+					isStreetGeneric: generics,
+					confirmDualUseVenueHead: confirmMall,
+				})
+			).toBeNull()
+		}
+	})
+
 	it("keeps the leading word when only one word would remain", () => {
 		const lookup = stubLookup([{ name: "Ivy", lat: 51.5121, lon: -0.1281, country: "GB" }])
 

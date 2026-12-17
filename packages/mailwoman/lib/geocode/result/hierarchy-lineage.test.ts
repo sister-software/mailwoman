@@ -99,6 +99,35 @@ describe("annotateHierarchyLineage (#1731)", () => {
 		expect(entries[1]!.in_winner_lineage).toBe(true)
 	})
 
+	it("anchors on a contained dependent_locality ahead of locality on street-backed results", () => {
+		const { lineageAnchorNode } = HIERARCHY_LINEAGE
+		const bengaluru = sourceNode({ tag: "locality", value: "Bengaluru", placeID: "wof:102030819" })
+
+		const byatarayanapura = sourceNode({
+			tag: "dependent_locality",
+			value: "Byatarayanapura",
+			placeID: "wof:85927611",
+			metadata: {
+				contained_by_parent: true,
+				ancestors: [{ id: 102_030_819 }, { id: 85_672_165 }, { id: 85_632_469 }],
+			},
+		})
+
+		const indraNagar = sourceNode({ tag: "dependent_locality", value: "Indra Nagar", placeID: "wof:1813780451" })
+
+		const anchor = lineageAnchorNode([bengaluru, byatarayanapura, indraNagar])
+
+		expect(anchor?.placeID).toBe("wof:85927611")
+
+		const hierarchy = assembleHierarchy([bengaluru, byatarayanapura, indraNagar], null, anchor)
+
+		expect(hierarchy.map((h) => [h.value, h.in_winner_lineage])).toEqual([
+			["Bengaluru", true],
+			["Byatarayanapura", true],
+			["Indra Nagar", false],
+		])
+	})
+
 	it("vouches for both primary and secondary counties of a multi-county locality (#2128)", () => {
 		const whiteHouse = entry("wof:101722987")
 		const sumner = entry("wof:102086357")

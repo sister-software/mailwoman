@@ -104,6 +104,54 @@ describe("ExtractGeocodeResult — a component the answer did not follow", () =>
 		expect(r.dropped_components).toBeNull()
 	})
 
+	it("ignores a postcode refusal stamped on an out-of-lineage dropped dependent_locality", () => {
+		const tree: AddressTree = {
+			raw: "Indra Nagar, Byatarayanapura, Bengaluru, 560092",
+			roots: [
+				node({
+					tag: "locality",
+					value: "Bengaluru",
+					lat: 12.970541,
+					lon: 77.604785,
+					placeID: "wof:102030819",
+					metadata: { resolver_name: "Bangalore", ancestors: [{ id: 85_672_165 }] },
+				}),
+				node({
+					tag: "dependent_locality",
+					value: "Byatarayanapura",
+					lat: 13.066587,
+					lon: 77.594952,
+					placeID: "wof:85927611",
+					metadata: {
+						resolver_name: "Byatarayanapura",
+						contained_by_parent: true,
+						ancestors: [{ id: 102_030_819 }, { id: 85_672_165 }],
+					},
+				}),
+				node({
+					tag: "dependent_locality",
+					value: "Indra Nagar",
+					lat: 17.16917,
+					lon: 77.335551,
+					placeID: "wof:1813780451",
+					metadata: {
+						resolver_name: "Indra Nagar",
+						postcode_city_mismatch: true,
+						postcode_move_refused_km: 439.25,
+						ancestors: [{ id: 99_999_999 }],
+					},
+				}),
+				node({ tag: "postcode", value: "560092", start: 41, end: 47 }),
+			],
+		}
+
+		const r = extractGeocodeResult("Indra Nagar, Byatarayanapura, Bengaluru, 560092", tree)
+
+		expect(r.unfollowed_components).toBeNull()
+		expect(r.hierarchy.find((h) => h.value === "Byatarayanapura")?.in_winner_lineage).toBe(true)
+		expect(r.hierarchy.find((h) => h.value === "Indra Nagar")?.in_winner_lineage).toBe(false)
+	})
+
 	it("reports a locality the rooftop row lies outside, and keeps the rooftop coordinate", () => {
 		const tree: AddressTree = {
 			raw: "12 High Street, Whitchurch",
