@@ -18,6 +18,7 @@ import type { ReleaseOperation } from "#release-kit/operation"
 import { awsCredentials, mintAWSCredentials } from "#release-kit/operations/aws-credentials"
 import { blessPackage } from "#release-kit/operations/bless-package"
 import { checkParity } from "#release-kit/operations/check-parity"
+import { chmodBinsOperation } from "#release-kit/operations/chmod-bins"
 import { cleanOperation } from "#release-kit/operations/clean"
 import { cloudflareTokens, mintCloudflareTokens, purgeCloudflareCache } from "#release-kit/operations/cloudflare-tokens"
 import { copyWeightsOperation } from "#release-kit/operations/copy-weights"
@@ -54,6 +55,7 @@ export const operations: ReadonlyArray<ReleaseOperation<unknown, unknown>> = [
 	checkParity,
 	rightsAudit,
 	cleanOperation,
+	chmodBinsOperation,
 	prepareVersion,
 	generatedSurfaces,
 	writeRightsFiles,
