@@ -17,12 +17,12 @@ import { availableParallelism, totalMemoryBytes } from "@mailwoman/core/utils/sy
 /**
  * Peak worker count before SQLite I/O contention lowers aggregate geocoding throughput.
  */
-export const MAX_DEFAULT_SERVE_WORKERS = 8
+const MAX_DEFAULT_SERVE_WORKERS = 8
 
 /**
  * Host memory budgeted per default worker, leaving headroom for the SQLite page cache.
  */
-export const SERVE_MEMORY_BUDGET_PER_WORKER_BYTES = 4 * 1024 ** 3
+const SERVE_MEMORY_BUDGET_PER_WORKER_BYTES = 4 * 1024 ** 3
 
 /**
  * Compute the default cluster worker count from host CPU parallelism and total memory.
