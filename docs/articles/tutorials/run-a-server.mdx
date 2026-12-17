@@ -29,14 +29,14 @@ The server doesn't start without geographic data. It exits with status 1 before 
 ```sh
 export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 
-npx mailwoman data pull candidate --dry-run
+npx mailwoman data pull places --dry-run
 npx mailwoman data pull us --only us-dc --dry-run
 ```
 
 Review the `--dry-run` output for current download sizes (roughly 4.7 GB for the global `candidate` bundle and 8 MB for DC street ranges) before running the pulls. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both bundles.
 
 ```sh
-npx mailwoman data pull candidate
+npx mailwoman data pull places
 npx mailwoman data pull us --only us-dc
 ```
 

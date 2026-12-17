@@ -26,7 +26,7 @@ npm install mailwoman @mailwoman/mcp
 ```sh
 export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 
-npx mailwoman data pull candidate
+npx mailwoman data pull places
 npx mailwoman data pull poi
 npx mailwoman data pull us --only us-dc
 ```
@@ -148,7 +148,7 @@ tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_p
 
 ## 3. Know which tools need local data
 
-The server's error message uses "gazetteer" for any resolver database: the candidate database or Who's On First extracts. If the server finds neither, `mailwoman_geocode`, `mailwoman_poi_search`, and `mailwoman_overpass_export` return `isError: true` with the `mailwoman data pull candidate` command while the server process stays running.
+The server's error message uses "gazetteer" for any resolver database: the candidate database or Who's On First extracts. If the server finds neither, `mailwoman_geocode`, `mailwoman_poi_search`, and `mailwoman_overpass_export` return `isError: true` with the `mailwoman data pull places` command while the server process stays running.
 
 | Tool                                                                                                                 | Default mode         | Data it needs                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

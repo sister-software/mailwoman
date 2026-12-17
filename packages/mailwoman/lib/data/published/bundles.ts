@@ -356,15 +356,25 @@ function usStreetArtifacts(): BundleArtifact[] {
 }
 
 /**
+ * Retired bundle names that resolve to their current canonical bundle name.
+ *
+ * Kept so existing scripts, Dockerfiles, and CI workflows that call
+ * `mailwoman data pull candidate` continue working after the rename to `places`.
+ */
+export const BUNDLE_ALIASES: Readonly<Record<string, string>> = {
+	candidate: "places",
+}
+
+/**
  * Downloadable data bundles and their rights metadata.
  */
 export const BUNDLES: Record<string, DataBundle> = {
-	candidate: {
-		name: "candidate",
+	places: {
+		name: "places",
 		role: ServingRole.Candidate,
 		activation: "selection",
 		description:
-			"Global admin candidate gazetteer — population-first place resolution + postcode coverage across 244 countries.",
+			"Worldwide places and postal codes — administrative place resolution and postcode coverage across 244 countries.",
 		artifacts: [
 			{
 				remotePath: `gazetteer/${ADMIN_GAZETTEER_VERSION}/candidate.db`,
@@ -462,7 +472,7 @@ export const BUNDLES: Record<string, DataBundle> = {
 		name: "fr",
 		role: ServingRole.AddressPoints,
 		activation: "selection",
-		dependencies: ["candidate"],
+		dependencies: ["places"],
 		countries: ["FR"],
 		description:
 			"French national rooftop address-point database (BAN), with situs points only and no interpolation tier.",
@@ -495,7 +505,7 @@ export const BUNDLES: Record<string, DataBundle> = {
 	us: {
 		name: "us",
 		activation: "selection",
-		dependencies: ["candidate"],
+		dependencies: ["places"],
 		countries: ["US"],
 		description:
 			"US national street interpolation tier — per-state TIGER/Line range interpolation databases. " +
@@ -512,6 +522,41 @@ export const BUNDLES: Record<string, DataBundle> = {
 			unresolved: [],
 		},
 	},
+}
+
+/**
+ * Resolve a typed bundle name (or retired alias such as `candidate`) to its canonical bundle name.
+ */
+export function resolveBundleName(
+	name: string,
+	registry: Readonly<Record<string, DataBundle>> = BUNDLES,
+	aliases: Readonly<Record<string, string>> = BUNDLE_ALIASES
+): string {
+	if (Object.hasOwn(registry, name)) return name
+
+	const target = Object.hasOwn(aliases, name) ? aliases[name] : undefined
+
+	if (target && Object.hasOwn(registry, target)) return target
+
+	return name
+}
+
+/**
+ * Look up a bundle by canonical name or retired alias, reporting which alias matched if any.
+ */
+export function resolveBundle(
+	name: string,
+	registry: Readonly<Record<string, DataBundle>> = BUNDLES,
+	aliases: Readonly<Record<string, string>> = BUNDLE_ALIASES
+): { name: string; bundle: DataBundle | null; aliasUsed: string | null } {
+	const canonical = resolveBundleName(name, registry, aliases)
+	const bundle = Object.hasOwn(registry, canonical) ? registry[canonical]! : null
+
+	return {
+		name: canonical,
+		bundle,
+		aliasUsed: bundle && canonical !== name ? name : null,
+	}
 }
 
 /**

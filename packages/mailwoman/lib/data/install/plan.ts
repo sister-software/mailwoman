@@ -34,6 +34,7 @@ import { existingLocalPath, readReleaseManifest, type DataReleaseManifest } from
 import type { AcquisitionReceipt } from "#data/install/acquire"
 import {
 	artifactURL,
+	BUNDLE_ALIASES,
 	bundleArtifactPath,
 	BUNDLES,
 	type ArtifactTermsObservation,
@@ -42,7 +43,9 @@ import {
 	describeArtifactTerms,
 	describeBundleRights,
 	filterArtifacts,
+	resolveBundle,
 	resolveBundleArtifacts,
+	resolveBundleName,
 } from "#data/published/bundles"
 import { type ConfiguredKey, type LicensedPullDecision, licensedPullDecision } from "#data/published/licensed"
 import {
@@ -341,6 +344,7 @@ export interface InstallationRequest {
 	 */
 	configuredKey?: () => Promise<ConfiguredKey | null>
 	registry?: Readonly<Record<string, DataBundle>>
+	aliases?: Readonly<Record<string, string>>
 }
 
 /**
@@ -464,15 +468,16 @@ async function dependencySatisfied(
 export async function planInstallation(request: InstallationRequest): Promise<InstallationPlan> {
 	const dataRoot = resolvePath(request.dataRoot.toString())
 	const registry = request.registry ?? BUNDLES
+	const aliases = request.aliases ?? BUNDLE_ALIASES
 	const releases = await readReleaseManifest(dataRoot)
 	const catalog = await LayerCatalog.read(dataRoot)
 	const copies = await readInstalledCopies(dataRoot)
 	const refuse = request.refuse ?? []
-	const requested = new Set(request.bundles)
+	const requested = new Set(request.bundles.map((rawName) => resolveBundleName(rawName, registry, aliases)))
 	const bundles: PlannedBundle[] = []
 
-	for (const name of request.bundles) {
-		const bundle = registry[name] ?? null
+	for (const rawName of request.bundles) {
+		const { name, bundle } = resolveBundle(rawName, registry, aliases)
 
 		const planned: PlannedBundle = {
 			name,

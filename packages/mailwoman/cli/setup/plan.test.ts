@@ -137,7 +137,7 @@ describe("setupCapabilities and nextInstallation", () => {
 
 	it("keeps parsing available on an empty data root and offers the gazetteer first, then one state", async () => {
 		await using root = await temporaryDirectory("mw-setup-empty-")
-		const plan = await planInstallation({ dataRoot: root.path, bundles: ["candidate", "us"] })
+		const plan = await planInstallation({ dataRoot: root.path, bundles: ["places", "us"] })
 
 		expect(setupCapabilities(parse, plan).map((row) => [row.capability, row.state])).toEqual([
 			[Capability.Parsing, "available"],
@@ -147,7 +147,7 @@ describe("setupCapabilities and nextInstallation", () => {
 
 		const next = nextInstallation(plan, "npx mailwoman")
 
-		expect(next[0]).toMatch(/^npx mailwoman data pull candidate {3}# [\d.]+ \wB$/u)
+		expect(next[0]).toMatch(/^npx mailwoman data pull places {3}# [\d.]+ \wB$/u)
 
 		expect(next[1]).toMatch(
 			/^npx mailwoman data pull us --only <state> {3}# one of \d+ states, from .+ \(dc\) to .+ \(ca\)$/u
@@ -162,7 +162,7 @@ describe("setupCapabilities and nextInstallation", () => {
 		await writeLocalTextFile("candidate", root.path("db", "wof", "candidate.db"))
 		await writeLocalTextFile("dc", root.path("db", "interpolation", "interpolation-us-dc.db"))
 
-		const plan = await planInstallation({ dataRoot: root.path, bundles: ["candidate", "us"] })
+		const plan = await planInstallation({ dataRoot: root.path, bundles: ["places", "us"] })
 		const rows = setupCapabilities(parse, plan)
 
 		expect(rows.find((row) => row.capability === Capability.PlaceResolution)?.state).toBe("available")
@@ -174,7 +174,7 @@ describe("setupCapabilities and nextInstallation", () => {
 		})
 
 		expect(nextInstallation(plan, "mailwoman")).toHaveLength(1)
-		expect(installedBundles(plan)).toEqual(new Set(["candidate"]))
+		expect(installedBundles(plan)).toEqual(new Set(["places"]))
 	})
 })
 

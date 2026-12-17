@@ -3,6 +3,7 @@
 
 export * from "#data/terms/bom"
 export * from "#data/published/bundles"
+export * from "#data/published/catalog"
 export * from "#data/catalog/inventory"
 export * from "#data/terms/obligations"
 export * from "#data/published/snapshot"

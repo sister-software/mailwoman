@@ -85,10 +85,10 @@ beforeAll(async () => {
 	await buildCandidateTable({ input: fixtures.path("admin.db"), output: fixtures.path("candidate.db") })
 	await writeFixtureInterpolation(fixtures.path("dc-interp.db"))
 
-	const candidate = BUNDLES["candidate"]!.artifacts[0]!
+	const places = BUNDLES["places"]!.artifacts[0]!
 	const dc = BUNDLES["us"]!.artifacts.filter((artifact) => artifact.stateSlug === "dc")
 
-	registry.put(candidate.remotePath, await readLocalBuffer(fixtures.path("candidate.db")))
+	registry.put(places.remotePath, await readLocalBuffer(fixtures.path("candidate.db")))
 
 	for (const artifact of dc) {
 		registry.put(artifact.remotePath, await readLocalBuffer(fixtures.path("dc-interp.db")))
@@ -148,21 +148,27 @@ describe("mailwoman data pull from an empty data root", () => {
 		expect(setup.stdout).toMatch(/parsing\s+available/u)
 		expect(setup.stdout).toMatch(/place resolution\s+unavailable/u)
 
-		expect(setup.stdout).toMatch(/Next installation:\s+npx mailwoman data pull candidate /u)
+		expect(setup.stdout).toMatch(/Next installation:\s+npx mailwoman data pull places /u)
 
-		const dry = await cli("data", "pull", "candidate", "--dry-run", ...host)
+		const dry = await cli("data", "pull", "places", "--dry-run", ...host)
 
 		expect(dry.status).toBe(0)
 		expect(registry.requests).toEqual([])
 		await expect(pathExists(root.path("active.json"))).resolves.toBe(false)
 
-		const candidate = await cli("data", "pull", "candidate", ...host)
+		// The retired `candidate` name stays accepted as an alias for `places`.
+		const aliasDry = await cli("data", "pull", "candidate", "--dry-run", ...host)
 
-		expect(candidate.status).toBe(0)
+		expect(aliasDry.status).toBe(0)
+		expect(stripANSI(aliasDry.stdout)).toMatch(/places license [\s\S]*ODbL-1\.0/u)
+
+		const places = await cli("data", "pull", "places", ...host)
+
+		expect(places.status).toBe(0)
 		await expect(pathExists(root.path("active.json"))).resolves.toBe(true)
-		expect(stripANSI(candidate.stdout)).toContain('npx mailwoman geocode "<an address in the installed area>"')
-		expect(stripANSI(candidate.stdout)).toMatch(/candidate license [\s\S]*ODbL-1\.0/u)
-		expect(stripANSI(candidate.stdout)).not.toContain("terms: terms:")
+		expect(stripANSI(places.stdout)).toContain('npx mailwoman geocode "<an address in the installed area>"')
+		expect(stripANSI(places.stdout)).toMatch(/places license [\s\S]*ODbL-1\.0/u)
+		expect(stripANSI(places.stdout)).not.toContain("terms: terms:")
 
 		const dcDry = await cli("data", "pull", "us", "--only", "dc", "--dry-run", ...host)
 
@@ -175,14 +181,15 @@ describe("mailwoman data pull from an empty data root", () => {
 		expect(dcPull.status).toBe(0)
 		expect(registry.requests.some((line) => /street\/us\/(?!dc\/)/u.test(line))).toBe(false)
 
-		const transfers = registry.requests.length
+		const artifactRequests = () => registry.requests.filter((line) => !line.endsWith("catalog/v1.json"))
+		const transfers = artifactRequests().length
 		const again = await cli("data", "pull", "us", "--only", "dc", ...host)
 
 		expect(again.status).toBe(0)
 		expect(again.stdout).toContain("reused")
-		expect(registry.requests).toHaveLength(transfers)
+		expect(artifactRequests()).toHaveLength(transfers)
 
-		const status = await cli("data", "status", "candidate", "--json")
+		const status = await cli("data", "status", "places", "--json")
 
 		expect(status.status).toBe(0)
 
@@ -215,7 +222,7 @@ describe("mailwoman data pull --force over a corrupted installed artifact", () =
 		const dataRoot = repair.path.toString()
 		const host = ["--host", registry.baseURL]
 
-		expect((await cliIn(dataRoot, "data", "pull", "candidate", ...host)).status).toBe(0)
+		expect((await cliIn(dataRoot, "data", "pull", "places", ...host)).status).toBe(0)
 
 		const catalog = await LayerCatalog.read(dataRoot)
 		const path = await catalog.firstPath(ServingRole.Candidate, { country: null, subdivision: null })
@@ -243,7 +250,7 @@ describe("mailwoman data pull --force over a corrupted installed artifact", () =
 		expect(artifactIDFromSHA256(await sha256File(path))).not.toBe(manifest.id)
 
 		// Without --force the installed copy is verified, and the corruption is reported.
-		const plain = await cliIn(dataRoot, "data", "pull", "candidate", ...host)
+		const plain = await cliIn(dataRoot, "data", "pull", "places", ...host)
 
 		expect(plain.status).not.toBe(0)
 
@@ -252,7 +259,7 @@ describe("mailwoman data pull --force over a corrupted installed artifact", () =
 			/failed\s+verification:[\s\S]*Pull\s+again\s+with\s+--force/u
 		)
 
-		const forced = await cliIn(dataRoot, "data", "pull", "candidate", "--force", ...host)
+		const forced = await cliIn(dataRoot, "data", "pull", "places", "--force", ...host)
 
 		expect(forced.status, forced.stderr).toBe(0)
 		expect(artifactIDFromSHA256(await sha256File(path))).toBe(manifest.id)

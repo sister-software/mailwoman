@@ -368,7 +368,7 @@ export function gazetteerCheck(o: GazetteerObservation, command: string): Doctor
 		consequence:
 			"Nothing can be turned into a coordinate. `mailwoman parse` still labels an address, but " +
 			"`mailwoman geocode` has no gazetteer to look a place up in, so it errors instead of answering.",
-		fix: `${command} data pull candidate`,
+		fix: `${command} data pull places`,
 	}
 }
 

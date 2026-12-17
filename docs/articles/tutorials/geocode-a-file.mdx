@@ -28,7 +28,7 @@ The geocoder reads geographic data from a local directory. Choose a data directo
 ```sh
 export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 
-npx mailwoman data pull candidate fr --dry-run
+npx mailwoman data pull places fr --dry-run
 npx mailwoman data pull us --only us-dc --dry-run
 npx mailwoman data pull us --only us-vt --dry-run
 ```
@@ -36,7 +36,7 @@ npx mailwoman data pull us --only us-vt --dry-run
 Check the `--dry-run` output for current download sizes (roughly 4.7 GB for `candidate`, 7 GB for `fr`, 8 MB for DC, and 60 MB for Vermont) before running the pulls. The `candidate` bundle resolves places worldwide, `fr` supplies French address points, and the US state downloads provide TIGER/Line street ranges for interpolation. [Data and locales](../reference/data-and-locales.mdx) lists every bundle.
 
 ```sh
-npx mailwoman data pull candidate fr
+npx mailwoman data pull places fr
 npx mailwoman data pull us --only us-dc
 npx mailwoman data pull us --only us-vt
 ```

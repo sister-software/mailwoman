@@ -3,7 +3,7 @@
 	"bucket": "https://public.mailwoman.post/mailwoman/",
 	"bundles": [
 		{
-			"bundle": "candidate",
+			"bundle": "places",
 			"rights": {
 				"database": {
 					"status": "unmeasured",

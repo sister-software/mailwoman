@@ -215,7 +215,7 @@ describe("gazetteerCheck (optional)", () => {
 		)
 
 		expect(c.status).toBe(CheckStatus.Missing)
-		expect(c.fix).toBe("npx mailwoman data pull candidate")
+		expect(c.fix).toBe("npx mailwoman data pull places")
 		expect(c.detail).toContain("2 paths")
 	})
 })

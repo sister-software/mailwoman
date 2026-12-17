@@ -39,6 +39,7 @@ import {
 	bundleArtifactPath,
 	BUNDLES,
 	needsDownload,
+	resolveBundle,
 	resolveBundleArtifacts,
 	type BundleArtifact,
 } from "#data/published/bundles"
@@ -123,8 +124,8 @@ async function statusForBundles(
 			})
 		: null
 
-	for (const name of bundleNames) {
-		const bundle = BUNDLES[name]
+	for (const rawName of bundleNames) {
+		const { name, bundle } = resolveBundle(rawName)
 
 		if (!bundle) {
 			ok = false

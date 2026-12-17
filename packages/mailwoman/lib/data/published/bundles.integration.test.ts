@@ -88,7 +88,7 @@ describe("every bundle states its terms before it is pulled", () => {
 	})
 
 	it("prints what stays unresolved beside what is required", () => {
-		const lines = describeBundleRights(BUNDLES["candidate"]!)
+		const lines = describeBundleRights(BUNDLES["places"]!)
 
 		expect(lines.some((line) => line.startsWith("published by"))).toBe(true)
 		expect(lines.some((line) => line.startsWith("you must:"))).toBe(true)
@@ -118,16 +118,16 @@ describe("every bundle states its terms before it is pulled", () => {
 	it("prints what the recorded expression implies, beside the prose", () => {
 		// The candidate's expression includes ODbL-1.0.
 		// `--policy no-share-alike` declines that license.
-		const lines = describeBundleRights(BUNDLES["candidate"]!)
+		const lines = describeBundleRights(BUNDLES["places"]!)
 		const recorded = lines.find((line) => line.startsWith("recorded expression:"))
 
-		expect(recorded).toContain(BUNDLES["candidate"]!.rights.expression)
+		expect(recorded).toContain(BUNDLES["places"]!.rights.expression)
 		expect(recorded).toContain("ODbL-1.0")
 		expect(recorded).toContain("share_alike")
 	})
 
 	it("prints what the artifact on disk records, and flags a disagreement with the registry", () => {
-		const bundle = BUNDLES["candidate"]!
+		const bundle = BUNDLES["places"]!
 
 		const agreeing: ArtifactTermsObservation = {
 			path: "/data/db/wof/candidate.db",

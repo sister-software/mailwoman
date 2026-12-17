@@ -28,7 +28,7 @@ Place names resolve against the point-of-interest database. Download it with the
 ```sh
 export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 
-npx mailwoman data pull candidate poi
+npx mailwoman data pull places poi
 ```
 
 Check current download sizes with `--dry-run` before pulling. The `poi` bundle covers the <Country code="US" />, Canada, Mexico and France. Exact coordinates and confidence scores reflect your installed snapshot.
