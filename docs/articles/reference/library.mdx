@@ -202,7 +202,7 @@ type Calibrator = (rawConfidence: number) => number
 | `loadFromWeights` with a missing `modelPath` | Throws `Explicit modelPath does not exist: <path>`.                    | Supply an existing model path or install the locale's weights package.      |
 | `createCalibrator([])`                       | Throws `createCalibrator: empty calibration table`.                    | Supply at least one calibration bin.                                        |
 | `geocodeAddress`                             | Rejects the promise on fatal parse, resolver, or database-open errors. | Inspect the classifier, resolver, and data paths for the failing call.      |
-| `PipelineResult.faults`                      | Lists caught stage failures in order; empty when every stage succeeds. | Inspect each reported stage, name, and message before using a partial tree. |
+| `PipelineResult.faults`                      | Lists caught stage failures in order. Empty when every stage succeeds. | Inspect each reported stage, name, and message before using a partial tree. |
 
 ## Example: parse one address
 

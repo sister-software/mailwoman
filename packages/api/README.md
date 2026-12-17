@@ -40,7 +40,7 @@ const engine: MailwomanAPIEngine = {
 }
 ```
 
-The `mailwoman serve` CLI wires the full parse, geocode, and resolve engine; standalone callers and tests can supply a custom `MailwomanAPIEngine`.
+The `mailwoman serve` CLI wires the full parse, geocode, and resolve engine. Standalone callers and tests can supply a custom `MailwomanAPIEngine`.
 
 ## Endpoints
 

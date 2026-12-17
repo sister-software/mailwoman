@@ -9,7 +9,7 @@ verified-with: mailwoman v11.1.0
 
 Use this procedure to run the native Mailwoman HTTP server from the published container image, `ghcr.io/sister-software/mailwoman`. The image installs the published packages at its tag's version and includes the model weights. You mount the geographic data into it read-only.
 
-Each release publishes an image tagged with its version and moves `latest` to it. Use the release tag to pin a deployment to one version. The examples below use Podman; substitute `docker` if you use Docker, as both accept the same `pull` and `run` arguments.
+Each release publishes an image tagged with its version and moves `latest` to it. Use the release tag to pin a deployment to one version. The examples below use Podman. Substitute `docker` if you use Docker, because both accept the same `pull` and `run` arguments.
 
 ## Prerequisites
 
@@ -60,7 +60,7 @@ A container started without data keeps running and parses addresses. Its `/geoco
 
 A symbolic link inside the mounted directory must point to a path that also exists inside the container. A link to a host path appears missing inside the container.
 
-`:ro` works with the published data bundles because they use SQLite's rollback journal. A database in write-ahead-log (WAL) mode requires a writable directory for its `-shm` file; when mounted `:ro`, queries silently fall back to a coarser tier such as `admin` instead of `address_point`. If you build your own data, switch each SQLite file to rollback journal mode before mounting it read-only.
+`:ro` works with the published data bundles because they use SQLite's rollback journal. A database in write-ahead-log (WAL) mode requires a writable directory for its `-shm` file. When mounted `:ro`, queries silently fall back to a coarser tier such as `admin` instead of `address_point`. If you build your own data, switch each SQLite file to rollback journal mode before mounting it read-only.
 
 ## 4. Check readiness
 

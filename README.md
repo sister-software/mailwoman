@@ -153,7 +153,7 @@ A locale appears here only when a coordinate-graded eval backs it.
 | ------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **1 — first-class, floor-enforced**  | US, FR                                                 | Per-tag eval floors block every release. FR coordinate panel (n=3000): 100% resolve, resolved-p90 6.6 km     |
 | **2 — trained + coordinate-paneled** | IT, PT, PL, AT, CZ, DE, AU, BE, ES, NL, CH, HR, DK, FI | Per-locale coordinate panels (n=1000 each), resolved-p90 ≤ 10 km across the set, and NL resolved-p50 0.05 km |
-| **3 — trained, thinly measured**     | NO, SE                                                 | Coordinate panels exist; remaining error modes are still under review.                                       |
+| **3 — trained, thinly measured**     | NO, SE                                                 | Coordinate panels exist, and remaining error modes are still under review.                                   |
 
 The [browser demo](https://mailwoman.post/demo) covers the same locales. Per-country measurements
 live in the [scope declaration](./docs/engineering/SCOPE.mdx) and [evaluation

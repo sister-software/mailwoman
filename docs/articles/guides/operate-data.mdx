@@ -50,7 +50,7 @@ $MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78
 PASS (17/17 checks)
 ```
 
-The data root path is shown here as `$MAILWOMAN_DATA_ROOT`. Each file is installed under a directory whose name is its SHA-256 digest, so a new release of a file is installed beside the old one rather than over it. If `candidate` isn't installed yet, the plan warns that `us` depends on it; the address points install without it, but geocoding needs `candidate` as well.
+The data root path is shown here as `$MAILWOMAN_DATA_ROOT`. Each file is installed under a directory whose name is its SHA-256 digest, so a new release of a file is installed beside the old one rather than over it. If `candidate` isn't installed yet, the plan warns that `us` depends on it. The address points install without it, and geocoding needs `candidate` as well.
 
 ## 2. Read the active generation
 

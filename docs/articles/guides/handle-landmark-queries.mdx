@@ -143,7 +143,7 @@ Keep the user's original text with each routed result. When you ask for an addre
 
 ## When a landmark layer is installed
 
-The geocoder also reads an optional `landmarks.db` file from the directory that holds `poi.db`. The downloadable `poi` bundle doesn't include `landmarks.db`. When you install a local `landmarks.db` beside `poi.db`, named landmarks resolve against that layer (setting `coordinate_source` to a source such as `wikidata`, with `release: null`), improving coordinates for major monuments while keeping relative descriptions like `Behind the gas station` unresolved. The routing rule above applies to both setups because it reads `resolution_tier` and `entity` rather than the coordinate's source.
+The geocoder also reads an optional `landmarks.db` file from the directory that holds `poi.db`. The downloadable `poi` bundle doesn't include `landmarks.db`. When you install a local `landmarks.db` beside `poi.db`, landmark queries resolve against that layer (setting `coordinate_source` to a source such as `wikidata`, with `release: null`), improving coordinates for major monuments while keeping relative descriptions like `Behind the gas station` unresolved. The routing rule above applies to both setups because it reads `resolution_tier` and `entity` rather than the coordinate's source.
 
 ## Related
 
