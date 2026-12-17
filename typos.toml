@@ -341,6 +341,7 @@ FulfilResult = "FulfilResult"
 # docs/superpowers plans keep the historical name.
 FulfilOutcome = "FulfilOutcome"
 neighbourhood_id = "neighbourhood_id"
+mw_neighbourhood = "mw_neighbourhood"
 segmentDistanceMetres = "segmentDistanceMetres"
 nearestEdgeMetres = "nearestEdgeMetres"
 BOUNDARY_TOLERANCE_METRES = "BOUNDARY_TOLERANCE_METRES"
@@ -581,6 +582,7 @@ extend-identifiers = { centre = "centre" }
 extend-glob = [
 	"add-autocomplete.mdx",
 	"reverse-geocode.mdx",
+	"use-qgis-plugin.mdx",
 	"wof-osm-placetype-map.mdx",
 	"PHASE_1_corpus.mdx",
 	"2026-08-17-mcp-romp-of-to.md",
