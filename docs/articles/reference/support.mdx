@@ -17,4 +17,4 @@ For example, Japanese text can identify a US city: `ニューヨーク` resolves
 
 ## The `support` field
 
-`POST /v1/geocode` and each geocoded row from `POST /v1/batch` return the matching `support` entry for the resolved country and input script. A `null` value means no support target covers that combination. The result can still be correct. `POST /v1/parse` returns parsed components without resolving a country, so its response omits `support`.
+`POST /geocode` and each geocoded row from `POST /batch` return the matching `support` entry for the resolved country and input script. A `null` value means no support target covers that combination. The result can still be correct. `POST /parse` returns parsed components without resolving a country, so its response omits `support`.

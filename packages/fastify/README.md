@@ -16,22 +16,22 @@ await app.listen({ port: 8080 })
 ```
 
 ```sh
-curl -sX POST localhost:8080/geo/v1/geocode -H content-type:application/json -d '{"address":"350 5th Ave, New York, NY 10118"}'
+curl -sX POST localhost:8080/geo/geocode -H content-type:application/json -d '{"address":"350 5th Ave, New York, NY 10118"}'
 ```
 
 ## Routes
 
-Every route is a shared `@mailwoman/api` operation, so the request and response schemas match the native `/v1` surface.
+Every route is a shared `@mailwoman/api` operation, so the request and response schemas match the native `@mailwoman/api` surface.
 
-| Route              | Body                       | Returns                                                                             |
-| ------------------ | -------------------------- | ----------------------------------------------------------------------------------- |
-| `POST /v1/parse`   | `{ address, input_mode? }` | The `@mailwoman/api` parse response (`debug` is `null`)                             |
-| `GET /v1/parse`    | `?address=`                | Same as `POST /v1/parse`                                                            |
-| `POST /v1/geocode` | `{ address, input_mode? }` | A `GeocodeResult` (coordinate, resolution tier, admin hierarchy, ranked candidates) |
-| `POST /v1/poi`     | `{ query }`                | The POI intent and results (`501` when no `poiDatabasePath` is configured)          |
-| `GET /health`      | —                          | `{ status, uptime_s, version }`                                                     |
+| Route           | Body                       | Returns                                                                             |
+| --------------- | -------------------------- | ----------------------------------------------------------------------------------- |
+| `POST /parse`   | `{ address, input_mode? }` | The `@mailwoman/api` parse response (`debug` is `null`)                             |
+| `GET /parse`    | `?address=`                | Same as `POST /parse`                                                               |
+| `POST /geocode` | `{ address, input_mode? }` | A `GeocodeResult` (coordinate, resolution tier, admin hierarchy, ranked candidates) |
+| `POST /poi`     | `{ query }`                | The POI intent and results (`501` when no `poiDatabasePath` is configured)          |
+| `GET /health`   | —                          | `{ status, uptime_s, version }`                                                     |
 
-A missing or blank `address` or `query` answers `400 { error, detail }`; the POI route without a configured database answers `501 { error, detail }`. The error envelope matches `@mailwoman/api`'s native `/v1` surface.
+A missing or blank `address` or `query` answers `400 { error, detail }`; the POI route without a configured database answers `501 { error, detail }`. The error envelope matches `@mailwoman/api`'s native surface.
 
 ## Options
 
@@ -40,9 +40,9 @@ A missing or blank `address` or `query` answers `400 { error, detail }`; the POI
 | `pipeline`              | `InjectedPipeline` | A pre-built parse function, such as a `createRuntimePipeline(...)` result or a test double. Supply it and the plugin loads zero weights. You own and close it.  |
 | `candidateDatabasePath` | `string`           | A candidate gazetteer (`candidate.db`). With this path or the next, `geocode` goes through a geocode session.                                                   |
 | `resolveDatabasePath`   | `string`           | A WOF admin database, read when no candidate gazetteer resolves.                                                                                                |
-| `poiDatabasePath`       | `string`           | A `poi.db` layer. Enables `POST /v1/poi` and POI execution on the pipeline the plugin builds.                                                                   |
+| `poiDatabasePath`       | `string`           | A `poi.db` layer. Enables `POST /poi` and POI execution on the pipeline the plugin builds.                                                                      |
 | `locale`                | `string`           | The locale whose weights the plugin loads and every parse and geocode runs under. Absent, the plugin loads the default weights and detects each input's locale. |
-| `prefix`                | `string`           | Fastify `register` prefix for all plugin routes (e.g. `"/geo"` exposes `POST /geo/v1/parse`).                                                                   |
+| `prefix`                | `string`           | Fastify `register` prefix for all plugin routes (e.g. `"/geo"` exposes `POST /geo/parse`).                                                                      |
 
 The plugin builds its engine on the first request and closes it when the Fastify instance closes.
 

@@ -545,39 +545,39 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	const documentedCount = surface.documented.reduce((total, group) => total + group.commands.length, 0)
 	const groupedCount = surface.totalCommands - documentedCount
 
-	const releaseChecks = [
-		"## Published command examples",
+	const commonExamples = [
+		"## Common commands",
 		"",
-		"The command tables below come from the current checkout's compiled command specifications. These examples show output from an installed release. Run `mailwoman <command> --help` for the flags your installation accepts.",
+		"Run `mailwoman <command> --help` to confirm the exact flags in your installed version.",
 		"",
 		renderTable(
-			["Command", "Example output", "Exit status"],
+			["Command", "What it does", "Exit status"],
 			[
-				["`mailwoman --version`", "Printed `12.3.0`.", "`0`"],
+				["`mailwoman --version`", "Prints the installed `mailwoman` version.", "`0`"],
 				[
-					"`mailwoman parse --help`",
-					"Printed `Usage: mw parse <address...> [options]`. The `--locale` default was `en-US`.",
+					'`mailwoman parse "1600 Pennsylvania Ave NW, Washington, DC 20500"`',
+					"Parses an address into labeled components using the bundled weights.",
 					"`0`",
 				],
 				[
-					"`mailwoman data status candidate --data-root /tmp/mailwoman-r06-empty-1230`",
-					"Reported `wof/candidate.db: missing (expected ~4.7 GB)` for an empty disposable data root.",
-					"`1`",
+					"`mailwoman data status candidate`",
+					"Checks whether the `candidate` bundle is installed and exits `1` when missing.",
+					"`0` or `1`",
 				],
 				[
 					"`mailwoman doctor --verbose`",
-					"Reported `PASS — core checks ok (runtime + weights); parse is ready` while the optional admin gazetteer was missing.",
+					"Checks runtime, weights, and installed geographic databases under `$MAILWOMAN_DATA_ROOT`.",
 					"`0`",
 				],
 				[
-					"`mailwoman serve --help`",
-					"Printed `Usage: mw serve [options]` with `--port`, `--host`, and `--cpus`.",
-					"`0`",
+					"`mailwoman serve --port 9895`",
+					"Starts the unified HTTP and OGC API server (parse, geocode, search, DGGS).",
+					"Runs until stopped",
 				],
 			]
 		),
 		"",
-		"The `data status` result describes the empty test directory. The published `serve` help command was executed. These checks didn't start a data-backed server or geocode an address. [Run the Mailwoman HTTP server](/tutorials/run-a-server) does both. [Data and locales](/reference/data-and-locales) lists the bundle prerequisites. [Packages and runtime](/reference/packages-and-runtime) lists the Node requirement and database settings.",
+		"[Run the Mailwoman HTTP server](/tutorials/run-a-server) walks through starting and querying `mailwoman serve`. [Data and locales](/reference/data-and-locales) lists bundle prerequisites, and [Packages and runtime](/reference/packages-and-runtime) lists Node requirements and environment variables.",
 		"",
 	].join("\n")
 
@@ -588,16 +588,16 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	].join("\n")
 
 	const newScope = [
-		"This page lists the current checkout's `mailwoman` command tree. The command tables are generated",
-		"from compiled command specifications. Published examples are recorded separately below",
-		"because checkout commands can change after release.",
+		"This reference documents the `mailwoman` command-line interface, generated directly from",
+		"the CLI's command specifications. Run `mailwoman <command> --help` for the exact flags",
+		"supported by your installed version.",
 	].join("\n")
 
 	const oldExit = [
 		"Every command shares one exit-code interface, owned by `useCommandTask` in `packages/mailwoman/cli/kit`.",
 	].join("\n")
 
-	const newExit = "The current checkout defines these exit statuses."
+	const newExit = "Every `mailwoman` command uses these exit statuses."
 
 	const oldExitTable = renderTable(
 		["Code", "Meaning", "Next step"],
@@ -624,9 +624,8 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	)
 
 	const oldSummary = `The CLI has ${surface.totalCommands} commands. This page documents the ${documentedCount} that a consumer of the published\npackage runs. The rest build the datasets and train the models inside a checkout of the repository,\nand they are listed by group under [Commands this page omits](#commands-this-page-omits).`
-	const newSummary = `The current checkout's generated tree contains ${surface.totalCommands} commands. This page gives full flags for ${documentedCount} of those ${surface.totalCommands} commands. The remaining ${groupedCount} commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.`
+	const newSummary = `The CLI defines ${surface.totalCommands} commands. This page covers full flags for the ${documentedCount} commands used to parse, geocode, manage local data, run servers, and audit registers. The remaining ${groupedCount} dataset-build and model-training commands appear by group under [Commands this page omits](#commands-this-page-omits).`
 	const oldRationale = `This page is generated rather than written because a hand-maintained flag table is wrong the day a\nflag changes, and no check catches it. The generator reads the same command specifications that\nbuild the binary, so a flag string here is the flag string \`--help\` prints. A test asserts the\ncommitted page against a fresh render. A stale page therefore fails the build.\n\nThe scope split is deliberate. A page that covers all ${surface.totalCommands} commands would bury the ${documentedCount} that run against\nan installed package under training and dataset tooling that requires the repository, its data root,\nand hours of wall clock. The generator refuses to run if it meets a command group it has never been\ntold about, so the boundary is a decision someone makes rather than an omission.`
-	const newRationale = `The build reads the same command specifications as the CLI. The tables describe this checkout, and the published command examples come from a separate release build.`
 
 	const replacements = [
 		["title: CLI", "title: CLI command reference"],
@@ -637,21 +636,21 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 		],
 		[
 			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts",
-			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts\nverified-with: current compiled command specs and selected mailwoman v12.3.0 commands",
+			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts",
 		],
 		[oldScope, newScope],
 		[oldSummary, newSummary],
-		["## Top-level commands", `${releaseChecks}\n## Top-level commands`],
+		["## Top-level commands", `${commonExamples}\n## Top-level commands`],
 		[oldExit, newExit],
 		[oldExitTable, newExitTable],
 		[
 			"These groups build the data and the models. They read paths and databases that only exist inside a\ncheckout of the repository, and they are documented in the repository rather than here. The two build\ntutorials under [See also](#see-also) run the ones a self-hosting reader needs.",
-			"These groups build data and models using repository tooling and inputs. Their flags are summarized by group here. Read the repository's engineering documentation before using them.",
+			"These groups build datasets and models from repository inputs and are summarized by group here.",
 		],
-		[`## Rationale\n\n${oldRationale}`, `## How this page is generated\n\n${newRationale}`],
+		[`## Rationale\n\n${oldRationale}\n\n`, ""],
 		[
 			"- [Library API](./library-api.mdx) — the same pipeline, called from TypeScript.\n- [HTTP APIs](./http-apis.mdx) — the server surfaces, including `mailwoman serve`.\n- [Runtime flags](./runtime-flags.mdx) — the environment variables these commands read.\n- [Understand a parse](../tutorials/understand-a-parse.mdx) — `mailwoman parse`, executed.\n- [Geocode a CSV](../tutorials/geocode-a-csv.mdx) — `mailwoman data pull` and `mailwoman geocode`, executed.\n- [Build the US dataset](../tutorials/build-the-us-dataset.mdx) — the `gazetteer` and `situs` groups, executed.",
-			"- [Library API](./library.mdx) — callable TypeScript interfaces.\n- [HTTP interfaces](./http.mdx) — native and compatibility routes with versioned OpenAPI documents.\n- [Packages and runtime](./packages-and-runtime.mdx) — Node requirements and environment settings.\n- [Data and locales](./data-and-locales.mdx) — bundle dependencies and locale mechanisms.\n- [Inspect a parse](../tutorials/inspect-a-parse.mdx) — an executed parse trace.",
+			"- [Library API](./library.mdx) — callable TypeScript interfaces.\n- [HTTP interfaces](./http.mdx) — native, OGC, and compatibility server routes.\n- [Packages and runtime](./packages-and-runtime.mdx) — Node requirements and environment settings.\n- [Data and locales](./data-and-locales.mdx) — bundle dependencies and locale options.\n- [Inspect a parse](../tutorials/inspect-a-parse.mdx) — walkthrough of a parse trace.",
 		],
 	] as const
 

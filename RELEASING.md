@@ -742,7 +742,7 @@ captures run against the real shipped weights instead of a staging candidate:
    `curl -r 0-0` range-request (`content-range: bytes 0-0/<total>`) against the tarball URL for the
    compressed download figure.
 2. **Re-run the docs' captured CLI examples** (`mailwoman parse`, `mailwoman geocode`, the
-   `/v1/batch` curl captures) against the newly promoted weights. Refresh only the output blocks whose
+   `/batch` curl captures) against the newly promoted weights. Refresh only the output blocks whose
    real bytes changed, byte-exact, and leave unchanged blocks and surrounding prose untouched.
    **On a fresh worktree or host, linking `model.onnx`/`tokenizer.model` with `link-dev-weights.ts` isn't
    enough.** A model whose card `requires` an anchor/gazetteer/country channel also needs
@@ -942,7 +942,7 @@ runs from CI through OIDC, with **no npm credentials anywhere**. The order is:
 
 Three workflows build and publish the API clients. `publish.yml`'s `clients` job runs after `publish` succeeds.
 It regenerates the Python (`mailwoman-client` on PyPI) and Rust (`mailwoman-client` on crates.io) API clients.
-These clients are typed wrappers over the Photon / Nominatim / libpostal drop-ins plus the native `/v1/*` API, generated
+These clients are typed wrappers over the Photon / Nominatim / libpostal drop-ins plus the native HTTP API, generated
 from the OpenAPI documents those APIs already emit. The job uploads them as **inspection artifacts only**.
 Registry publishing lives in one dedicated, manually dispatched workflow, **`publish-clients.yml`**. Its
 `generate` job builds and verifies both clients once. Per-registry jobs then publish the exact artifact bytes.
@@ -954,7 +954,7 @@ because no generator reruns. See `docs/records/site-2026-08/api.mdx` "Client lib
 are. This section describes them from the release operator's side.
 
 > **Sequence: do not publish clients before the next npm release.** The generated clients stamp
-> `mailwoman/package.json`'s version and document the `/v1` and emitted-spec APIs. Those APIs exist on `main` but
+> `mailwoman/package.json`'s version and document the native HTTP and emitted-spec APIs. Those APIs exist on `main` but
 > in **no published npm release yet**. The Hono migration ships in the next release, a major
 > version. A dispatch of either publish workflow before that release would claim the current version number on
 > PyPI/crates.io for a client that describes endpoints no user can install from npm, and both registries permanently

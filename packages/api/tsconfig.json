@@ -9,5 +9,13 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../api-kit" }, { "path": "../core" }, { "path": "../codex" }, { "path": "../registry" }]
+	"references": [
+		{ "path": "../api-kit" },
+		{ "path": "../core" },
+		{ "path": "../codex" },
+		{ "path": "../license" },
+		{ "path": "../registry" },
+		{ "path": "../resolver-wof-sqlite" },
+		{ "path": "../spatial" }
+	]
 }

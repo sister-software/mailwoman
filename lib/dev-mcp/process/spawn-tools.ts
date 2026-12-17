@@ -345,7 +345,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 				workspace: z
 					.string()
 					.min(1)
-					.describe("The probe target, such as `ogc`, `photon`, `nominatim`, `libpostal` or `api`."),
+					.describe("The probe target, such as `api`, `photon`, `nominatim`, or `libpostal`."),
 				get: z
 					.array(z.string().startsWith("/"))
 					.min(1)

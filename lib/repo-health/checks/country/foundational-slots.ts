@@ -45,7 +45,6 @@ const RUNTIME_FOUNDATIONAL_ROOTS: readonly string[] = [
 	"packages/browser-runtime/lib/",
 	"packages/resolver/lib/",
 	"packages/resolver-wof-wasm/lib/",
-	"packages/ogc/lib/",
 	"packages/nominatim/lib/",
 	"packages/photon/lib/",
 ]

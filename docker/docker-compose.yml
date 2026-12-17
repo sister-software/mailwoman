@@ -1,6 +1,6 @@
 # Example compose for ghcr.io/sister-software/mailwoman.
 #
-# `docker compose up mailwoman` boots the native /v1 API (the default). The three drop-in services
+# `docker compose up mailwoman` boots the Mailwoman HTTP + OGC API (the default). The three drop-in services
 # (nominatim / photon / libpostal) are alternative front-ends over the same image + weights — enable
 # one with `docker compose up nominatim` (etc.). All mount the gazetteer read-only at /data.
 #
@@ -12,11 +12,11 @@
 # writable. No serve path runs that build. See docker/readme.md.
 
 services:
-  # Native /v1 API — parse, geocode, batch, format, health, metrics. The default.
+  # Unified HTTP + OGC API — parse, geocode, batch, format, OGC Common/Search/DGGS, health, metrics. The default.
   mailwoman:
     image: ghcr.io/sister-software/mailwoman:latest
     ports:
-      - "3000:3000"
+      - "9895:9895"
     volumes:
       - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
     environment:
@@ -34,7 +34,7 @@ services:
       - ${MAILWOMAN_DATA_HOST:-./data}:/data:ro
     environment:
       MAILWOMAN_CANDIDATE_DB: /data/wof/candidate.db
-    # The image's baked healthcheck targets the native server on :3000 — override it for the drop-in.
+    # The image's baked healthcheck targets the default server on :9895 — override it for the drop-in.
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

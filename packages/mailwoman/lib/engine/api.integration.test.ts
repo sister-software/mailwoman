@@ -32,7 +32,7 @@ const hasStack = (await pathExists(wofPath)) && (await pathExists(txSitus))
 const describeIfStack = describe.skipIf(!hasStack)
 
 /**
- * `/v1/parse` needs only the model weights.
+ * `/parse` needs only the model weights.
  */
 async function weightsPresent(): Promise<boolean> {
 	try {
@@ -74,39 +74,39 @@ async function postJSON(path: string, body: unknown): Promise<{ status: number; 
 }
 
 describe("api-engine — error paths (run unconditionally)", () => {
-	test("POST /v1/geocode: 400 when `address` is missing", async () => {
-		const r = await postJSON("/v1/geocode", {})
+	test("POST /geocode: 400 when `address` is missing", async () => {
+		const r = await postJSON("/geocode", {})
 		expect(r.status).toBe(400)
 		expect(r.body["error"]).toBe("address is required")
 	})
 
-	test("POST /v1/batch: 400 when `addresses` is not a string array", async () => {
-		const r = await postJSON("/v1/batch", { addresses: [1, 2] })
+	test("POST /batch: 400 when `addresses` is not a string array", async () => {
+		const r = await postJSON("/batch", { addresses: [1, 2] })
 		expect(r.status).toBe(400)
 	})
 
-	test("POST /v1/batch: 200 + empty results for an empty array", async () => {
-		const r = await postJSON("/v1/batch", { addresses: [] })
+	test("POST /batch: 200 + empty results for an empty array", async () => {
+		const r = await postJSON("/batch", { addresses: [] })
 		expect(r.status).toBe(200)
 		expect((r.body as { results: unknown[] }).results).toEqual([])
 	})
 
-	test("POST /v1/parse/batch: 400 when `addresses` is not a string array", async () => {
-		const r = await postJSON("/v1/parse/batch", { addresses: [1, 2] })
+	test("POST /parse/batch: 400 when `addresses` is not a string array", async () => {
+		const r = await postJSON("/parse/batch", { addresses: [1, 2] })
 		expect(r.status).toBe(400)
 	})
 
-	test("POST /v1/parse/batch: 200 + empty results for an empty array", async () => {
-		const r = await postJSON("/v1/parse/batch", { addresses: [] })
+	test("POST /parse/batch: 200 + empty results for an empty array", async () => {
+		const r = await postJSON("/parse/batch", { addresses: [] })
 		expect(r.status).toBe(200)
 		expect((r.body as { results: unknown[] }).results).toEqual([])
 	})
 
-	test("GET and POST /v1/reverse: 400 when coordinates are out of range", async () => {
-		const getRes = await app.request("/v1/reverse?lat=91&lon=0")
+	test("GET and POST /reverse: 400 when coordinates are out of range", async () => {
+		const getRes = await app.request("/reverse?lat=91&lon=0")
 		expect(getRes.status).toBe(400)
 
-		const postRes = await postJSON("/v1/reverse", { lat: 0, lon: 181 })
+		const postRes = await postJSON("/reverse", { lat: 0, lon: 181 })
 		expect(postRes.status).toBe(400)
 	})
 })
@@ -157,10 +157,10 @@ describe("api-engine — /health (run unconditionally, never throws)", () => {
 })
 
 describeIfWeights(
-	"api-engine — /v1/parse (native neural output)",
+	"api-engine — /parse (native neural output)",
 	() => {
-		test("POST /v1/parse: returns ordered components + the decoded tree, in engine reading order", async () => {
-			const r = await postJSON("/v1/parse", { address: "3075 Hill Street, Round Rock, TX 78664" })
+		test("POST /parse: returns ordered components + the decoded tree, in engine reading order", async () => {
+			const r = await postJSON("/parse", { address: "3075 Hill Street, Round Rock, TX 78664" })
 			expect(r.status).toBe(200)
 
 			const body = r.body as {
@@ -176,15 +176,15 @@ describeIfWeights(
 			expect(body.tree.roots.length).toBeGreaterThan(0)
 		})
 
-		test("POST /v1/parse: debug:true rides an XML diagnostic report back in the response", async () => {
-			const r = await postJSON("/v1/parse", { address: "3075 Hill Street, Round Rock, TX 78664", debug: true })
+		test("POST /parse: debug:true rides an XML diagnostic report back in the response", async () => {
+			const r = await postJSON("/parse", { address: "3075 Hill Street, Round Rock, TX 78664", debug: true })
 			expect(r.status).toBe(200)
 			expect(typeof r.body["debug"]).toBe("string")
 			expect(r.body["debug"] as string).toContain("<")
 		})
 
-		test("POST /v1/parse/batch: parses multiple addresses in input order and isolates blank rows", async () => {
-			const r = await postJSON("/v1/parse/batch", {
+		test("POST /parse/batch: parses multiple addresses in input order and isolates blank rows", async () => {
+			const r = await postJSON("/parse/batch", {
 				addresses: ["3075 Hill Street, Round Rock, TX 78664", "   ", "1600 Pennsylvania Ave NW, Washington, DC 20500"],
 			})
 
@@ -209,8 +209,8 @@ describeIfWeights(
 )
 
 describeIfStack("api-engine — success path against real WOF + TX databases", () => {
-	test("POST /v1/geocode: resolves a TX address to a street-level coordinate", async () => {
-		const r = await postJSON("/v1/geocode", { address: "3075 Hill Street, Round Rock, TX 78664" })
+	test("POST /geocode: resolves a TX address to a street-level coordinate", async () => {
+		const r = await postJSON("/geocode", { address: "3075 Hill Street, Round Rock, TX 78664" })
 		expect(r.status).toBe(200)
 		const body = r.body as { lat: number; lon: number; resolution_tier: string; region: string }
 		expect(body.region).toBe("TX")
@@ -220,11 +220,11 @@ describeIfStack("api-engine — success path against real WOF + TX databases", (
 		expect(body).toHaveProperty("tree", null)
 	}, 60_000)
 
-	test("POST /v1/geocode: include_tree answers the spans /v1/parse decodes, beside the same coordinate", async () => {
+	test("POST /geocode: include_tree answers the spans /parse decodes, beside the same coordinate", async () => {
 		const address = "3075 Hill Street, Round Rock, TX 78664"
-		const withTree = await postJSON("/v1/geocode", { address, include_tree: true })
-		const plain = await postJSON("/v1/geocode", { address })
-		const parsed = await postJSON("/v1/parse", { address })
+		const withTree = await postJSON("/geocode", { address, include_tree: true })
+		const plain = await postJSON("/geocode", { address })
+		const parsed = await postJSON("/parse", { address })
 
 		expect(withTree.status).toBe(200)
 
@@ -244,11 +244,11 @@ describeIfStack("api-engine — success path against real WOF + TX databases", (
 		expect([body.lat, body.lon]).toEqual([(plain.body as { lat: number }).lat, (plain.body as { lon: number }).lon])
 	}, 60_000)
 
-	test("GET /metrics: reflects a recorded /v1/geocode call", async () => {
+	test("GET /metrics: reflects a recorded /geocode call", async () => {
 		const before = (await (await app.request("/metrics")).json()) as { timings: { total: number } }
 		expect(before.timings.total).toBe(0)
 
-		await postJSON("/v1/geocode", { address: "3075 Hill Street, Round Rock, TX 78664" })
+		await postJSON("/geocode", { address: "3075 Hill Street, Round Rock, TX 78664" })
 
 		const after = (await (await app.request("/metrics")).json()) as {
 			timings: { total: number; tiers: Record<string, number> }
@@ -261,9 +261,9 @@ describeIfStack("api-engine — success path against real WOF + TX databases", (
 		)
 	}, 60_000)
 
-	test("POST /v1/batch: returns results in input order, one slot per input, with per-row metrics recorded", async () => {
+	test("POST /batch: returns results in input order, one slot per input, with per-row metrics recorded", async () => {
 		const addresses = ["3075 Hill Street, Round Rock, TX 78664", "3029 Hill Street, Round Rock, TX 78664"]
-		const r = await postJSON("/v1/batch", { addresses })
+		const r = await postJSON("/batch", { addresses })
 		expect(r.status).toBe(200)
 		const results = (r.body as { results: Array<{ input: string }> }).results
 		expect(results).toHaveLength(2)
@@ -281,14 +281,14 @@ describeIfStack("api-engine — success path against real WOF + TX databases", (
 		expect(perRowTotal).toBe(2)
 	}, 60_000)
 
-	test("POST /v1/reload: returns { reloaded: true, versions }", async () => {
-		const res = await app.request("/v1/reload", { method: "POST" })
+	test("POST /reload: returns { reloaded: true, versions }", async () => {
+		const res = await app.request("/reload", { method: "POST" })
 		expect(res.status).toBe(200)
 		const body = (await res.json()) as { reloaded: boolean; versions: unknown }
 		expect(body.reloaded).toBe(true)
 	})
 
-	test("RemoteResolver round-trips a parsed tree → street-level via /v1/resolve", async () => {
+	test("RemoteResolver round-trips a parsed tree → street-level via /resolve", async () => {
 		const [{ NeuralAddressClassifier }, { RemoteResolver }] = await Promise.all([
 			import("@mailwoman/neural"),
 			import("@mailwoman/resolver"),
@@ -302,7 +302,7 @@ describeIfStack("api-engine — success path against real WOF + TX databases", (
 
 		const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
 		const tree = await classifier.parse("3075 Hill Street, Round Rock, TX 78664", { postcodeRepair: true })
-		const remote = new RemoteResolver({ endpoint: `http://127.0.0.1:${handle.port}/v1/resolve` })
+		const remote = new RemoteResolver({ endpoint: `http://127.0.0.1:${handle.port}/resolve` })
 		const resolved = await remote.resolveTree(tree, { defaultCountry: { country: "US", source: "caller" } })
 
 		const flat: Array<(typeof resolved.roots)[number]> = []

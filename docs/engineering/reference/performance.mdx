@@ -47,7 +47,7 @@ Either of these operations blocks the thread and prevents overlap:
 The measured scale stays between 1.00x and 1.02x at every concurrency level. Contention would produce
 a declining curve. A flat line means that no work overlapped.
 
-`POST /v1/batch` therefore processes rows one at a time and has no concurrency setting. The
+`POST /batch` therefore processes rows one at a time and has no concurrency setting. The
 `MAILWOMAN_BATCH_CONCURRENCY` setting it used to have (default 8) gave the same throughput to three
 digits at 1 and at 16, and was removed on 2026-07-16.
 

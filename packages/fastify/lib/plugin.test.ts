@@ -80,9 +80,9 @@ async function buildApp(
 }
 
 describe("@mailwoman/fastify", () => {
-	it("POST /v1/parse returns ordered components + the decoded tree", async () => {
+	it("POST /parse returns ordered components + the decoded tree", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
-		const res = await app.inject({ method: "POST", url: "/v1/parse", payload: { address: "New York" } })
+		const res = await app.inject({ method: "POST", url: "/parse", payload: { address: "New York" } })
 
 		expect(res.statusCode).toBe(200)
 		const body = res.json()
@@ -92,9 +92,9 @@ describe("@mailwoman/fastify", () => {
 		expect(body.tree.roots).toHaveLength(1)
 	})
 
-	it("POST /v1/geocode returns a GeocodeResult with the resolved coordinate", async () => {
+	it("POST /geocode returns a GeocodeResult with the resolved coordinate", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
-		const res = await app.inject({ method: "POST", url: "/v1/geocode", payload: { address: "New York" } })
+		const res = await app.inject({ method: "POST", url: "/geocode", payload: { address: "New York" } })
 
 		expect(res.statusCode).toBe(200)
 		const body = res.json()
@@ -105,7 +105,7 @@ describe("@mailwoman/fastify", () => {
 		expect(body.locality).toBe("New York")
 	})
 
-	it("POST /v1/poi returns the pipeline's POI intent when a database is configured", async () => {
+	it("POST /poi returns the pipeline's POI intent when a database is configured", async () => {
 		const poiIntent = {
 			type: "intent" as const,
 			intent: {
@@ -127,15 +127,15 @@ describe("@mailwoman/fastify", () => {
 			poiDatabasePath: "/tmp/poi.db",
 		})
 
-		const res = await app.inject({ method: "POST", url: "/v1/poi", payload: { query: "coffee near Union Square" } })
+		const res = await app.inject({ method: "POST", url: "/poi", payload: { query: "coffee near Union Square" } })
 
 		expect(res.statusCode).toBe(200)
 		expect(res.json()).toMatchObject({ type: "intent", results: [] })
 	})
 
-	it("POST /v1/poi answers 501 with a clean envelope when no poiDatabasePath is configured", async () => {
+	it("POST /poi answers 501 with a clean envelope when no poiDatabasePath is configured", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
-		const res = await app.inject({ method: "POST", url: "/v1/poi", payload: { query: "coffee near Union Square" } })
+		const res = await app.inject({ method: "POST", url: "/poi", payload: { query: "coffee near Union Square" } })
 
 		expect(res.statusCode).toBe(501)
 
@@ -145,18 +145,18 @@ describe("@mailwoman/fastify", () => {
 		expect(body.detail).toContain("poiDatabasePath")
 	})
 
-	it("POST /v1/poi returns not_poi_query when the pipeline produced no intent", async () => {
+	it("POST /poi returns not_poi_query when the pipeline produced no intent", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline(), poiDatabasePath: "/tmp/poi.db" })
 
-		const res = await app.inject({ method: "POST", url: "/v1/poi", payload: { query: "New York" } })
+		const res = await app.inject({ method: "POST", url: "/poi", payload: { query: "New York" } })
 
 		expect(res.statusCode).toBe(200)
 		expect(res.json()).toEqual({ type: "not_poi_query" })
 	})
 
-	it("GET /v1/parse parses the address query parameter", async () => {
+	it("GET /parse parses the address query parameter", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
-		const res = await app.inject({ method: "GET", url: "/v1/parse?address=New%20York" })
+		const res = await app.inject({ method: "GET", url: "/parse?address=New%20York" })
 
 		expect(res.statusCode).toBe(200)
 		expect(res.json().components).toContainEqual({ tag: "locality", value: "New York" })
@@ -178,7 +178,7 @@ describe("@mailwoman/fastify", () => {
 	it("rejects a blank address with the API error envelope", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
 
-		const res = await app.inject({ method: "POST", url: "/v1/parse", payload: { address: "   " } })
+		const res = await app.inject({ method: "POST", url: "/parse", payload: { address: "   " } })
 
 		expect(res.statusCode).toBe(400)
 		expect(res.json()).toEqual({ error: "address is required", detail: null })
@@ -187,7 +187,7 @@ describe("@mailwoman/fastify", () => {
 	it("rejects a body that fails the operation schema with the API error envelope", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline() })
 
-		const res = await app.inject({ method: "POST", url: "/v1/parse", payload: { text: "New York" } })
+		const res = await app.inject({ method: "POST", url: "/parse", payload: { text: "New York" } })
 
 		expect(res.statusCode).toBe(400)
 		expect(res.json().error).toBe("invalid request")
@@ -267,10 +267,10 @@ describe("@mailwoman/fastify", () => {
 	it("honors Fastify's register prefix", async () => {
 		await using app = await buildApp({ pipeline: fakePipeline(), prefix: "/geo" })
 
-		const prefixed = await app.inject({ method: "POST", url: "/geo/v1/parse", payload: { address: "New York" } })
+		const prefixed = await app.inject({ method: "POST", url: "/geo/parse", payload: { address: "New York" } })
 		expect(prefixed.statusCode).toBe(200)
 
-		const unprefixed = await app.inject({ method: "POST", url: "/v1/parse", payload: { address: "New York" } })
+		const unprefixed = await app.inject({ method: "POST", url: "/parse", payload: { address: "New York" } })
 		expect(unprefixed.statusCode).toBe(404)
 	})
 })

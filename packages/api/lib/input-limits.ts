@@ -28,7 +28,7 @@ export const MAX_BIAS_POINTS = 8
 export const MAX_REVERSE_LAYERS = 16
 
 /**
- * Largest `limit` accepted by `GET /v1/reverse` and `POST /v1/reverse`.
+ * Largest `limit` accepted by `GET /reverse` and `POST /reverse`.
  *
  * An administrative containment chain has at most a dozen tiers.
  * Sixty-four leaves headroom without accepting arbitrary upper bounds.

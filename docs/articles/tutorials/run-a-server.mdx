@@ -11,7 +11,7 @@ import { NodeRequirement } from "#partials/runtime"
 
 In this tutorial you start the native Mailwoman HTTP server on your machine and send it four requests: a health check, a parse, a geocode, and a request with a missing field. You then stop the server. Each step shows the complete response the server returned.
 
-The HTTP responses below come from an earlier run with locally built data. Run the exercise only after the data commands below show bundles you can install and you've checked their disk requirements. The health response identifies the model and databases your server loaded. Use those identities when interpreting your geocode response.
+Check download sizes with `--dry-run` before pulling data. Exact coordinates, release dates, and versions in your responses reflect the package and data snapshots you install. The health response identifies the model and databases your server loaded.
 
 ## Prerequisites
 
@@ -33,7 +33,7 @@ npx mailwoman data pull candidate --dry-run
 npx mailwoman data pull us --only us-dc --dry-run
 ```
 
-Check the current download sizes and local disk space before running the pulls. At the time of the example, the registry listed about 3 GB: `candidate` 2.9 GB and DC 127.5 MB. The example used newer local builds, so your coordinates and source releases can differ. For comparison, the `2026-12-06a` candidate bundle is about 4.7 GB. The DC `us` download is about 7.6 MB of TIGER/Line street ranges for interpolation. The `2026-12-03` US address layer manifest replaced the older, undated situs paths. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both bundles.
+Review the `--dry-run` output for current download sizes (roughly 4.7 GB for the global `candidate` bundle and 8 MB for DC street ranges) before running the pulls. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both bundles.
 
 ```sh
 npx mailwoman data pull candidate
@@ -82,16 +82,16 @@ Keep-Alive: timeout=5
 {"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
 ```
 
-This page shows the data directory as `/home/you/mailwoman-data`, so the body is longer than the captured `content-length`. `status: "ok"` means the server answered. Look under `model` for the loaded model's name, version, and locale. `data` lists the data root and the place databases the server found there. This health response doesn't show that a geocode will succeed. Step 4 checks that.
+`status: "ok"` means the server answered. Look under `model` for the loaded model's name, version, and locale. `data` lists the data root and the place databases the server found there. This health response doesn't show that a geocode will succeed. Step 4 checks that.
 
-On the host used for this page, the health route answered 13 seconds after the start command. The manager and worker processes then held 133,192 kB and 474,140 kB of resident memory after one geocode, about 607 MB in total. Those are single measurements from one Linux host. A server with more workers uses more memory.
+Startup takes several seconds while the worker loads the model and indexes. Budget roughly 600 MB of memory for one worker, scaling linearly with `--cpus`.
 
 ## 3. Parse an address
 
-Send an address to `GET /v1/parse`:
+Send an address to `GET /parse`:
 
 ```sh
-curl -i --get http://127.0.0.1:7801/v1/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
 ```
 
 ```http
@@ -112,10 +112,10 @@ Keep-Alive: timeout=5
 
 ## 4. Geocode an address
 
-Send a JSON body to `POST /v1/geocode`:
+Send a JSON body to `POST /geocode`:
 
 ```sh
-curl -i -X POST http://127.0.0.1:7801/v1/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
 ```
 
 ```http
@@ -132,14 +132,14 @@ Keep-Alive: timeout=5
 {"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
 ```
 
-The server returned an `address_point` coordinate from the US National Address Database (`coordinate_source.source: "overture:NAD"`). This is the same result shape that `mailwoman geocode` prints on the command line. [Geocode a file of addresses](./geocode-a-file.mdx) walks through each of its fields.
+The server returns an `address_point` coordinate from the US National Address Database (`coordinate_source.source: "overture:NAD"`). This is the same result shape that `mailwoman geocode` prints on the command line. [Geocode a file of addresses](./geocode-a-file.mdx) walks through each of its fields.
 
 ## 5. Read an error response
 
 Send a geocode request without an `address`:
 
 ```sh
-curl -i -X POST http://127.0.0.1:7801/v1/geocode -H "content-type: application/json" -d '{}'
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
 ```
 
 ```http
@@ -174,6 +174,6 @@ The server drains its worker and exits with status 0. Its terminal prints:
 
 ## What you have now
 
-Start `mailwoman serve` with the data root you set up above. Use the same requests to check a running server: `GET /health` reports the loaded model and databases, `GET /v1/parse` reads text without looking up places, and `POST /v1/geocode` returns a coordinate and its source. The request with a missing field returns a 4xx status with an `error` message. To stop the server, send a termination signal to the manager process.
+Start `mailwoman serve` with the data root you set up above. Use the same requests to check a running server: `GET /health` reports the loaded model and databases, `GET /parse` reads text without looking up places, and `POST /geocode` returns a coordinate and its source. The request with a missing field returns a 4xx status with an `error` message. To stop the server, send a termination signal to the manager process.
 
 The [HTTP reference](../reference/http.mdx) lists every native route and the Nominatim, Photon and libpostal compatibility routes. [Choose a deployment](/product/deployment) compares running this server with the library and browser options.

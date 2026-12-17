@@ -16,27 +16,41 @@ import { isPresent } from "@mailwoman/core/values/objects"
 import { Box, Text } from "ink"
 import { useEffect, useState } from "react"
 
-import type { CommandSpec, ParsedCommandComponent } from "#cli-kit"
+import type { CommandComponent, CommandSpec } from "#cli-kit"
 import { primaryActionAfterWorkerExit, WORKER_RESPAWN_LIMIT, WORKER_RESPAWN_WINDOW_MS } from "#cli/kit/cluster/exit"
 import { clusterReload, relayClusterReloads } from "#cli/kit/cluster/reload"
 import { printLicenseNotice, resolveEngineStamp } from "#cli/kit/engine-stamp"
-
-interface ServerConfig {
-	port: number
-	host: string
-	cpus?: number
-}
 
 /**
  * Native command-line interface consumed by the filesystem command router.
  */
 export const spec = {
 	name: "serve",
-	description: "Run the Mailwoman HTTP server",
+	description: "Run the Mailwoman HTTP and OGC API server",
 	options: {
-		port: { type: "number", default: 3000, description: "Port to listen on" },
+		port: { type: "number", default: 9895, description: "Port to listen on" },
 		host: { type: "string", default: "0.0.0.0", description: "Network interface to bind" },
 		cpus: { type: "number", description: "Worker processes. Default: every available core" },
+		"base-url": {
+			type: "string",
+			hint: "url",
+			description: "Public base URL for OGC link hrefs behind a reverse proxy",
+		},
+		"poi-db": {
+			type: "string",
+			hint: "path",
+			description: "POI SQLite database for venue matching and the OGC venues collection",
+		},
+		"serve-items": {
+			type: "boolean",
+			default: false,
+			description: "Serve bulk OGC API Features /collections/{collectionId}/items routes",
+		},
+		cors: {
+			type: "boolean",
+			default: true,
+			description: "Send permissive CORS headers",
+		},
 	},
 } as const satisfies CommandSpec
 
@@ -45,7 +59,7 @@ export const spec = {
 // cleanup. ChildThread's effect boots the @mailwoman/api Hono app over a node listener. There's
 // no `setImmediate(process.exit)` here — sigint/sigterm now dispose the server after it drains).
 
-const ClusterManager: ParsedCommandComponent<ServerConfig> = ({ options: { cpus = availableParallelism() } }) => {
+const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = availableParallelism() } }) => {
 	const [workers, setWorkers] = useState<Worker[]>()
 
 	useEffect(() => {
@@ -244,7 +258,7 @@ const WorkerStatus: React.FC<{ worker: Worker }> = ({ worker }) => {
 	)
 }
 
-const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, host } }) => {
+const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, baseUrl, poiDB, serveItems, cors } }) => {
 	useEffect(() => {
 		let handle: AsyncDisposable | null = null
 		let disposed = false
@@ -262,7 +276,21 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 				apiEngine: import("#engine/api"),
 			})
 
-			const serveEngine = await createServeEngine()
+			let serveEngine: Awaited<ReturnType<typeof createServeEngine>>
+
+			try {
+				serveEngine = await createServeEngine({
+					serveItems,
+					...(poiDB ? { poiDB } : {}),
+				})
+			} catch (error) {
+				if (!cluster.worker || cluster.worker.id === 1) {
+					console.error(error instanceof Error ? error.message : String(error))
+				}
+
+				process.exit(1)
+			}
+
 			const { preflight } = serveEngine
 
 			// A reload in any worker reloads every worker.
@@ -291,15 +319,25 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 				process.exit(1)
 			}
 
-			// 2 MiB body cap (accommodates a full /v1/batch up to MAILWOMAN_BATCH_MAX addresses)
+			// 2 MiB body cap (accommodates a full /batch up to MAILWOMAN_BATCH_MAX addresses)
 			// is createMailwomanAPI's own default — inherited from the express
 			// server's `express.json({ limit: "2mb" })`.
 			const engineStamp = await resolveEngineStamp()
 
 			const app = createMailwomanAPI(engine, {
 				batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
+				cors,
 				engine: engineStamp.stamp,
 				docInfo: MAILWOMAN_API_DOC_INFO,
+				...(serveEngine.ogc
+					? {
+							ogc: {
+								engine: serveEngine.ogc.engine,
+								...(baseUrl ? { baseURL: baseUrl } : {}),
+								serveItems: serveEngine.ogc.serveItems,
+							},
+						}
+					: {}),
 			})
 
 			const server = await serveNode({
@@ -309,7 +347,13 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 				// The line states the bound port.
 				// It differs from `--port` when `--port` is 0.
 				onListen: (info) => {
-					console.error(`[mailwoman] native /v1 API listening on http://${info.address}:${info.port}`)
+					console.error(`[mailwoman] HTTP + OGC API listening on http://${info.address}:${info.port}`)
+
+					if (cluster.worker?.id === 1 && serveEngine.ogc) {
+						for (const line of serveEngine.ogc.bannerLines) {
+							console.error(line)
+						}
+					}
 
 					cluster.worker?.send("HTTP server ready")
 				},
@@ -349,7 +393,7 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 			disposed = true
 			void handle?.[Symbol.asyncDispose]()
 		}
-	}, [host, port])
+	}, [baseUrl, cors, host, poiDB, port, serveItems])
 
 	return null
 }

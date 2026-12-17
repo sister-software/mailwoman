@@ -56,11 +56,11 @@ const ParseAddress = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/parse`: parse the address in a JSON body.
+ * `POST /parse`: parse the address in a JSON body.
  */
 export const ParseAddressOperation = {
 	method: "POST",
-	pathname: "/v1/parse",
+	pathname: "/parse",
 	schema: ParseAddress,
 } as const satisfies APIOperation
 

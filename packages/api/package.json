@@ -1,7 +1,7 @@
 {
 	"name": "@mailwoman/api",
 	"version": "12.7.0",
-	"description": "The native Mailwoman HTTP API — engine-agnostic /v1 surface (parse, geocode, batch, resolve, format) with health, metrics, and an emitted OpenAPI document.",
+	"description": "The unified Mailwoman HTTP API — parse, geocode, batch, reverse, resolve, format, and OGC API Common, Features, Search, and DGGS Part 1.",
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",
@@ -52,8 +52,12 @@
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/license": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
 		"hono": "^4.13.24",
+		"path-ts": "^2.5.0",
 		"zod": "^4.6.7"
 	}
 }

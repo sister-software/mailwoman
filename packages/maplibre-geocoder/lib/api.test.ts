@@ -145,7 +145,7 @@ function sampleReverseResponse(): ReverseResponse & { engine?: { version: string
 }
 
 describe("createMailwomanAPIClient", () => {
-	it("posts /v1/geocode with bias and include_tree, emits stages, and preserves diagnostic fields", async () => {
+	it("posts /geocode with bias and include_tree, emits stages, and preserves diagnostic fields", async () => {
 		const calls: Array<{ url: string; method: string; body: unknown; auth: string | null }> = []
 		const stages: number[] = []
 
@@ -178,7 +178,7 @@ describe("createMailwomanAPIClient", () => {
 
 		expect(calls).toEqual([
 			{
-				url: "https://api.example.test/v1/geocode",
+				url: "https://api.example.test/geocode",
 				method: "POST",
 				body: { address: "350 5th Ave, New York, NY 10118", bias, include_tree: true },
 				auth: "secret",
@@ -199,9 +199,9 @@ describe("createMailwomanAPIClient", () => {
 
 		await expect(failingClient.geocode("Paris")).rejects.toMatchObject({
 			name: "MailwomanAPIError",
-			route: "/v1/geocode",
+			route: "/geocode",
 			status: 429,
-			message: "/v1/geocode answered 429: rate limited: retry later",
+			message: "/geocode answered 429: rate limited: retry later",
 		})
 
 		const badJSONClient = createMailwomanAPIClient({
@@ -212,7 +212,7 @@ describe("createMailwomanAPIClient", () => {
 		await expect(badJSONClient.geocode("Paris")).rejects.toBeInstanceOf(MailwomanAPIError)
 	})
 
-	it("posts /v1/reverse and preserves containment and hierarchy", async () => {
+	it("posts /reverse and preserves containment and hierarchy", async () => {
 		const calls: Array<{ url: string; body: unknown }> = []
 
 		const client = createMailwomanAPIClient({
@@ -228,7 +228,7 @@ describe("createMailwomanAPIClient", () => {
 
 		expect(calls).toEqual([
 			{
-				url: "https://api.example.test/v1/reverse",
+				url: "https://api.example.test/reverse",
 				body: { lat: 40.74844, lon: -73.98566, layers: ["locality", "country"], limit: 2 },
 			},
 		])
@@ -351,9 +351,9 @@ describe("createMailwomanGeocoderAPI", () => {
 			fetch: async (input) => {
 				const url = String(input)
 
-				if (url.endsWith("/v1/geocode")) return Response.json(sampleGeocodeResponse())
+				if (url.endsWith("/geocode")) return Response.json(sampleGeocodeResponse())
 
-				if (url.endsWith("/v1/reverse")) return Response.json(sampleReverseResponse())
+				if (url.endsWith("/reverse")) return Response.json(sampleReverseResponse())
 
 				throw new Error(`Unexpected URL: ${url}`)
 			},

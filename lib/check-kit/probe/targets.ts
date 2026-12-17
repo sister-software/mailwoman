@@ -8,7 +8,7 @@
  * `runDropInCLI`, the drop-in runner in `mailwoman/cli/kit/dropin`.
  * Such a server runs from this checkout's source through Node's type stripping.
  *
- * The native `/v1` API of `@mailwoman/api` is served by the `mailwoman` CLI's `serve` command,
+ * The native API of `@mailwoman/api` is served by the `mailwoman` CLI's `serve` command,
  * so it is the target `api` when `packages/mailwoman/cli/commands/serve.tsx` imports `@mailwoman/api`.
  * That CLI runs only from its compiled `out/`, because Node's type stripping reads no `.tsx`.
  *

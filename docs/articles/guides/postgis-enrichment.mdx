@@ -9,7 +9,7 @@ verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.
 
 Parse postal addresses inside PostgreSQL 14–18 without a Node.js dependency, and enrich PostGIS tables with permanent WGS84 point geometries through a queue-backed worker as a global complement to `postgis_tiger_geocoder`.
 
-The [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) repository builds a native PostgreSQL extension with `pgrx` `0.19+` over `packages/neural/crates/mailwoman-parse`. Neural parsing runs synchronously inside PostgreSQL backends, while global forward geocoding runs asynchronously through a companion queue (`companion/schema.sql` and `companion/worker.mjs`) against `mailwoman serve`, keeping large read-only spatial databases out of PostgreSQL backend memory.
+The [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) repository builds a native PostgreSQL extension with `pgrx` `0.19+` over `mailwoman-parse`. Neural parsing runs synchronously inside PostgreSQL backends, while global forward geocoding runs asynchronously through a companion queue (`companion/schema.sql` and `companion/worker.mjs`) against `mailwoman serve`, keeping large read-only spatial databases out of PostgreSQL backend memory.
 
 ## Prerequisites
 
@@ -73,7 +73,7 @@ SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
 SELECT mw_model_version();
 ```
 
-To make the setting persistent across restarts, add `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` to `postgresql.conf` or run `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`. Loaded `Arc<Parser>` instances are cached per resolved directory in backend memory so subsequent calls reuse the weights without reading from disk again.
+To make the setting persistent across restarts, add `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` to `postgresql.conf` or run `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`. Loaded parsers are cached per resolved directory in backend memory so subsequent calls reuse the weights without reading from disk again.
 
 ## 3. Parse and normalize addresses in SQL
 
@@ -142,14 +142,14 @@ SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
 ```sh
 node companion/worker.mjs \
 	--database-url "$DATABASE_URL" \
-	--mailwoman-url http://127.0.0.1:3000
+	--mailwoman-url http://127.0.0.1:9895
 ```
 
-Pass `--once` to drain the queue and exit in cron or CI jobs. `companion/worker.mjs` claims pending rows with `FOR UPDATE SKIP LOCKED`, sends each address to `POST /v1/geocode`, and writes permanent WGS84 `geometry(Point, 4326)` values (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) alongside `parsed_components` (`jsonb`) and `resolution_tier`.
+Pass `--once` to drain the queue and exit in cron or CI jobs. `companion/worker.mjs` claims pending rows with `FOR UPDATE SKIP LOCKED`, sends each address to `POST /geocode`, and writes permanent WGS84 `geometry(Point, 4326)` values (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) alongside `parsed_components` (`jsonb`) and `resolution_tier`.
 
 ## Limits and licensing
 
-- **Parser v1 scope:** `packages/neural/crates/mailwoman-parse` runs the core neural pipeline (case normalization, byte-stem segmentation, seven soft-feed evidence channels, `locale_hint` and `outcome_hint` conditioning, packed int8 `MWN1` transformer inference, and learned CRF Viterbi decoding) with parity against the TypeScript and WASM runtime. FST and pair-index post-stages aren't included in v1, and forward geocoding runs through the companion worker against `mailwoman serve` rather than inside PostgreSQL.
+- **Parser scope:** `mailwoman-parse` runs the core neural pipeline (case normalization, byte-stem segmentation, seven soft-feed evidence channels, `locale_hint` and `outcome_hint` conditioning, packed int8 `MWN1` transformer inference, and learned CRF Viterbi decoding) with parity against the TypeScript and WASM runtime. FST and pair-index post-stages aren't included in-database, and forward geocoding runs through the companion worker against `mailwoman serve` rather than inside PostgreSQL.
 - **Dual licensing:** Mailwoman and `pg_mailwoman` are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Cloud database operators and proprietary services that can't meet `AGPL-3.0-only` network copyleft terms can contact `hello@sister.software` for a commercial license.
 
 ## Related
@@ -157,4 +157,4 @@ Pass `--once` to drain the queue and exit in cron or CI jobs. `companion/worker.
 - [Parse addresses in DuckDB Spatial and GeoParquet](./duckdb-spatial.mdx) for analytical SQL parsing over Parquet and GeoParquet files.
 - [Deploy the server in a container](./deploy.mdx) for running the `mailwoman serve` backend used by `companion/worker.mjs`.
 - [Deploy a sovereign in-country stack](./sovereign-in-country.mdx) for zero-egress environments with offline license verification.
-- [HTTP reference](../reference/http.mdx) for `POST /v1/geocode` request and response fields.
+- [HTTP reference](../reference/http.mdx) for `POST /geocode` request and response fields.

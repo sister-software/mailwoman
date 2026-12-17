@@ -38,7 +38,7 @@ ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
 npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
 ```
 
-Inspect `trace.json` for `input`, `normalized`, `locale`, `kind`, `path`, and `tree`. Keep `parse.stderr` because a missing optional artifact or another runtime warning can affect interpretation. The command above exited successfully in the verification run. Its `parse.stderr` reported that no postcode-prefix index was available, so the anchor-region prior was off.
+Inspect `trace.json` for `input`, `normalized`, `locale`, `kind`, `path`, and `tree`. Keep `parse.stderr` alongside `trace.json` because runtime warnings—such as a missing optional postcode-prefix index—affect how maintainers interpret the trace.
 
 If the problem is a geocoding result, also capture the exact `mailwoman geocode` command, its complete response or error, and the data bundle used. A parse command returns labeled components. A coordinate requires a resolver and a geographic database. The example on this page tests parsing only.
 
@@ -58,7 +58,7 @@ node -p "require('mailwoman/package.json').version"
 npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
 ```
 
-Copy the versions printed by the first two commands into **Artifacts under test**, as in the example below. With `MAILWOMAN_DATA_ROOT` pointing at an empty test directory, `doctor.json` reported the en-US weights package as available and the gazetteer as missing. The missing gazetteer prevents this installation from verifying a coordinate. It doesn't explain the fictional parse's node labels. Record the model or weights version, configured locale, operating system, relevant data bundle and its vintage, and any runtime flags that affect the call. Review `doctor.json` and the trace before sharing them because they can contain local paths, configuration details, and the input address.
+Copy the versions printed by the first two commands into **Artifacts under test**, as in the example below. Record the model or weights version, configured locale, operating system, relevant data bundle and its vintage, and any runtime flags that affect the call. Review `doctor.json` and the trace before sharing them because they can contain local paths, configuration details, and the input address.
 
 ## 5. Fill the bug-report form
 
@@ -86,7 +86,7 @@ Email [hello@sister.software](mailto:hello@sister.software) privately with the i
 
 ## Verify
 
-Before submitting a public bug report, confirm that the issue contains the verbatim input, expected and observed results, the earliest mismatch the evidence supports, package and data versions, and a command another person can run. Confirm that every attached trace is safe to publish. In the dry run above, the exact command reproduced the displayed tree and the `doctor --json` command identified the missing gazetteer.
+Before submitting a public bug report, confirm that the issue contains the verbatim input, expected and observed results, the earliest mismatch the evidence supports, package and data versions, and a command another person can run. Confirm that every attached trace is safe to publish.
 
 ## Limits
 

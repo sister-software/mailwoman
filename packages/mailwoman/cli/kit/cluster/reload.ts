@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `POST /v1/reload` across the `serve` cluster.
+ *   `POST /reload` across the `serve` cluster.
  *
  *   The operating system hands a request to one worker, and each worker holds its own geocode session.
  *   The worker that receives a reload asks the primary, the primary has every live worker

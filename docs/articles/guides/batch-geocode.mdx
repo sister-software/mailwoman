@@ -33,7 +33,7 @@ npx mailwoman data pull us --only us-dc
 npx mailwoman data pull us --only us-vt
 ```
 
-[Data and locales](../reference/data-and-locales.mdx) lists every bundle. The example used local builds newer than the bundles listed in the registry at the time.
+[Data and locales](../reference/data-and-locales.mdx) lists every bundle. Exact coordinates and release stamps depend on the data snapshot you install.
 
 ## 1. Prepare the input
 
@@ -224,8 +224,8 @@ If a run stops partway, the next run keeps the existing output records and geoco
 
 ## Resource use
 
-The script runs one geocoder process for the whole file. One run on the host used for this page geocoded a 300-row file in 7.5 seconds of wall-clock time, including model and data loading. It used 186% of one CPU core on average, and its peak resident memory was 601,540 kB. Those 300 rows repeated six addresses, so varied data can run at a different rate. Measure your own file on your own hardware before planning a large batch.
+A single warm `mailwoman geocode --stdin` process holds one copy of the model and indexes in memory (roughly 600 MB baseline) and amortizes startup across the whole file. Measure throughput on a representative sample of your own addresses before sizing a large batch.
 
 To use more cores, split the input into separate files and run one script per file, each with its own output file. Each process loads its own copy of the model and data, so memory use grows with the number of processes.
 
-For batches sent over HTTP, the native server's `POST /v1/batch` route accepts an `addresses` array and returns 413 when the request is too large. The [HTTP reference](../reference/http.mdx) describes it, and [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows how to start the server.
+For batches sent over HTTP, the native server's `POST /batch` route accepts an `addresses` array and returns 413 when the request is too large. The [HTTP reference](../reference/http.mdx) describes it, and [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows how to start the server.

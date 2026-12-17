@@ -48,7 +48,8 @@ export interface AdmissionOptions {
 	/**
 	 * Optional shared HMAC-SHA256 secret.
 	 *
-	 * When set, `/v1/*` requires an `x-mailwoman-token` header signed over path, timestamp, and origin.
+	 * When set, `/parse` and `/geocode` require an `x-mailwoman-token` header
+	 * signed over path, timestamp, and origin.
 	 */
 	requestSigningSecret?: string
 	/**

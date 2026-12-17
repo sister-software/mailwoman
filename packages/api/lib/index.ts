@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `@mailwoman/api` — the native Mailwoman http API: an engine-agnostic `/v1` surface
- *   (parse, parse/batch, geocode, batch, reverse, resolve, format) alongside health and metrics.
+ *   `@mailwoman/api` — the unified Mailwoman HTTP and OGC API (parse, parse/batch, geocode,
+ *   batch, reverse, resolve, format, OGC API Common/Features/Search/DGGS, health, and metrics).
  *
  *   It emits an OpenAPI document.
  *   It implements the native Mailwoman API.
@@ -16,5 +16,6 @@
 export * from "#app"
 export * from "#doc-info"
 export * from "#engine"
+export * from "#ogc"
 export * from "#routes"
 export * from "#input-limits"

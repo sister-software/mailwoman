@@ -43,7 +43,7 @@ export type ServerHandle = ServerType &
 	}
 
 const defaultOnListen = ({ port, address }: { port: number; address: string }) =>
-	console.error(`[mailwoman] native /v1 API listening on http://${address}:${port}`)
+	console.error(`[mailwoman] HTTP + OGC API listening on http://${address}:${port}`)
 
 /**
  * Boot a node http listener for a Hono app.

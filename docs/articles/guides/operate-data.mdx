@@ -39,7 +39,7 @@ Every `data` command reads `$MAILWOMAN_DATA_ROOT`, and each one also accepts `--
 npx mailwoman data pull us --only us-vi --dry-run
 ```
 
-Run the same command without `--dry-run` to install the US Virgin Islands address points. The output ends with these lines. The terms and plan lines before them are omitted here:
+Run the same command without `--dry-run` to install the US Virgin Islands address points. The command prints licensing terms and a download plan, then ends with:
 
 ```text
 ✓ us: street/us/vi/situs.db: installed: installed and selected at
@@ -50,7 +50,7 @@ $MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78
 PASS (17/17 checks)
 ```
 
-The data root path is shown here as `$MAILWOMAN_DATA_ROOT`. Each file is installed under a directory whose name is its SHA-256 digest, so a new release of a file is installed beside the old one rather than over it. The plan also printed `us needs candidate, which is not installed`. The address points install without it, but geocoding needs `candidate` as well.
+The data root path is shown here as `$MAILWOMAN_DATA_ROOT`. Each file is installed under a directory whose name is its SHA-256 digest, so a new release of a file is installed beside the old one rather than over it. If `candidate` isn't installed yet, the plan warns that `us` depends on it. The address points install without it, and geocoding needs `candidate` as well.
 
 ## 2. Read the active generation
 
@@ -107,7 +107,7 @@ A rollback records a new generation whose entries are those of the generation th
 
 ## 4. Plan a prune
 
-`data prune` deletes installed files that no kept generation and no running geocoder session uses. Without `--yes`, it prints its plan and leaves every file in place. By default it keeps two generations, counting the active one. With generation 3 active, the default plan kept generations 2 and 3, and both of them still used every installed file:
+`data prune` deletes installed files that no kept generation and no running geocoder session uses. Without `--yes`, it prints its plan and leaves every file in place. By default it keeps two generations, counting the active one. With generation 3 active, the default plan keeps generations 2 and 3, so both files remain referenced:
 
 ```sh
 npx mailwoman data prune
@@ -130,7 +130,7 @@ generation 3; keeping generations 3 and 0 running session lease(s)
 1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
 ```
 
-Neither command above deleted anything. Add `--yes` to delete the planned files. After a prune, select a deleted file again by pulling it. A `--rollback` to a generation whose files were pruned wasn't tested.
+Neither command above deletes files. Add `--yes` to reclaim the listed space. If you prune a generation's files and need them later, pull the bundle again.
 
 ## 5. Select an installation by ID
 

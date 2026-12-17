@@ -47,11 +47,11 @@ const ResolveTree = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/resolve`: resolve a decoded tree against the gazetteer.
+ * `POST /resolve`: resolve a decoded tree against the gazetteer.
  */
 export const ResolveTreeOperation = {
 	method: "POST",
-	pathname: "/v1/resolve",
+	pathname: "/resolve",
 	schema: ResolveTree,
 } as const satisfies APIOperation
 

@@ -93,7 +93,7 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 	 * The server aborts it when it gives up on the request.
 	 *
 	 * An engine that reads it stops the geocode before its next stage and rejects with the signal's reason.
-	 * The `/v1/geocode` route passes the signal of its `Request`.
+	 * The `/geocode` route passes the signal of its `Request`.
 	 */
 	signal?: AbortSignal
 }
@@ -105,7 +105,7 @@ export interface BatchInit extends Pick<ParseInit, "inputMode"> {
 	/**
 	 * Exclude OpenStreetMap address-point lookups and OSM corroboration from batch rows.
 	 *
-	 * The `/v1/batch` route sets this to `true` by default and also enforces the boundary on returned rows.
+	 * The `/batch` route sets this to `true` by default and also enforces the boundary on returned rows.
 	 */
 	excludeOSMSources?: boolean
 }

@@ -14,7 +14,7 @@ This page describes the component vocabulary and the result types used by the pa
 
 ## Component tags
 
-`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The final column shows the 24 tags listed for the unified global `byte-stem` model in the `@mailwoman/neural-weights-en-us` card checked here. Rule-based stages have their own capabilities.
+`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The final column shows the 24 tags supported by the unified global model in `@mailwoman/neural-weights-en-us`. Rule-based stages have their own capabilities.
 
 | Tag                      | Component                                          | en-US model head |
 | ------------------------ | -------------------------------------------------- | ---------------- |
@@ -45,7 +45,7 @@ This page describes the component vocabulary and the result types used by the pa
 | `building_name`          | Building name within a locale-specific hierarchy   | Yes              |
 | `locality_unit`          | Unit settlement in a Chinese rural address         | Yes              |
 
-`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The en-US model card checked here declares 49 labels: one `O` and two labels for each of its 24 supported tags.
+`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The `@mailwoman/neural-weights-en-us` model declares 49 labels: `O` plus `B-` and `I-` for each of its 24 supported tags.
 
 ## Parse result
 
@@ -134,7 +134,7 @@ A candidate's `score` ranks places within one span. It has no unit across spans 
 
 This result has no field for the selected database's content digest, complete candidate-to-source lineage, training-row attribution, source permission grants, or a cryptographic signature. A caller must record the installed artifact and request context separately if those details are needed for an audit. A null `derivation` means no resolver trace sink supplied events for that projection. The [evidence review guide](../guides/review-geocode-evidence.mdx) gives the operator steps.
 
-The result also has nullable convenience fields for `locality`, `region`, `postcode`, `house_number`, `street`, `venue`, `dependent_locality`, `unit`, and `countryCode`. `house_number` can be present on a coarse tier. Only `address_point` and `interpolated` place the coordinate at the house. Other fields record query-intent markers, administrative coherence, and resolution decisions. The `GeocodeResultSchema` source listed in the frontmatter defines the remaining fields.
+The result also has nullable convenience fields for `locality`, `region`, `postcode`, `house_number`, `street`, `venue`, `dependent_locality`, `unit`, and `countryCode`. `house_number` can be present on a coarse tier. Only `address_point` and `interpolated` place the coordinate at the house. Other fields record query-intent markers, administrative coherence, and resolution decisions. See the exported `GeocodeResultSchema` in `@mailwoman/core/geocode` for the remaining fields.
 
 | `resolution_tier` | Coordinate mechanism                                  |
 | ----------------- | ----------------------------------------------------- |
@@ -203,7 +203,7 @@ console.log("BIO labels:", BIO_LABELS.length)
 console.log("query kinds:", QueryKindSchema.options.join(", "))
 ```
 
-Run it with `node schema.ts`. The example printed:
+Run `node schema.ts`:
 
 ```text
 component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit

@@ -25,7 +25,6 @@ const TEMPLATE_SEEDS = [
 	"@mailwoman/match",
 	"@mailwoman/neural",
 	"@mailwoman/nominatim",
-	"@mailwoman/ogc",
 	"@mailwoman/photon",
 	"create-mailwoman",
 	"mailwoman",

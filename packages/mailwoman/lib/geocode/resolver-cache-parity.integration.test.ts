@@ -95,13 +95,13 @@ describeIfStack("resolver lookup memoization parity and reload invalidation", ()
 		expect(memoized.cache.historySize).toBe(0)
 	}, 120_000)
 
-	test("POST /v1/reload replaces the cached session and clears the previous session's lookup cache", async () => {
+	test("POST /reload replaces the cached session and clears the previous session's lookup cache", async () => {
 		await using serveEngine = await createServeEngine({ resolverCache: true })
 		const app = createMailwomanAPI(serveEngine.engine)
 
 		// Geocode three times to populate and hit the lookup cache.
 		for (let i = 0; i < 3; i++) {
-			const res = await app.request("/v1/geocode", {
+			const res = await app.request("/geocode", {
 				method: "POST",
 				headers: { "content-type": "application/json" },
 				body: stringifyJSON({ address: "100 Congress Ave, Austin, TX 78701" }),
@@ -110,12 +110,12 @@ describeIfStack("resolver lookup memoization parity and reload invalidation", ()
 			expect(res.status).toBe(200)
 		}
 
-		const reloadRes = await app.request("/v1/reload", { method: "POST" })
+		const reloadRes = await app.request("/reload", { method: "POST" })
 
 		expect(reloadRes.status).toBe(200)
 		await expect(reloadRes.json()).resolves.toMatchObject({ reloaded: true })
 
-		const afterReload = await app.request("/v1/geocode", {
+		const afterReload = await app.request("/geocode", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: stringifyJSON({ address: "100 Congress Ave, Austin, TX 78701" }),

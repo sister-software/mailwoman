@@ -6,7 +6,7 @@
  *
  *   The document is always derived from the route table — never handwritten. 3.1
  *   is the published flavor. 3.0 serves client generators that lag (progenitor)
- *   and the OGC API `oas30` conformance class that `@mailwoman/ogc` declares.
+ *   and the OGC API `oas30` conformance class that `@mailwoman/api` declares.
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"

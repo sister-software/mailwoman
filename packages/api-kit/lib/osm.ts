@@ -41,7 +41,7 @@ export const OSM_RATE_LIMIT_REMAINING_HEADER = "X-OSM-RateLimit-Remaining"
 export const OSM_QUOTA_REMAINING_HEADER = "X-OSM-Quota-Remaining"
 
 /**
- * Row-level error message returned when `POST /v1/batch` excludes an OpenStreetMap rooftop row.
+ * Row-level error message returned when `POST /batch` excludes an OpenStreetMap rooftop row.
  */
 export const OSM_BATCH_EXCLUDED_ERROR = "openstreetmap tier is excluded from batch endpoints"
 

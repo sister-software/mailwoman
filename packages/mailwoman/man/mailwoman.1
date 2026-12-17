@@ -294,14 +294,22 @@ Options:
 .nf
 Usage: mw serve [options]
 
-Run the Mailwoman HTTP server
+Run the Mailwoman HTTP and OGC API server
 
 
 Options:
   \-h, \-\-help                      Show command help.
-  \-\-port <number>                             Port to listen on (default: 3000)
+  \-\-port <number>                             Port to listen on (default: 9895)
   \-\-host <string>                             Network interface to bind (default: 0.0.0.0)
   \-\-cpus <number>                             Worker processes. Default: every available core
+  \-\-base\-url <url>                            Public base URL for OGC link hrefs behind a reverse
+                                              proxy
+  \-\-poi\-db <path>                             POI SQLite database for venue matching and the OGC
+                                              venues collection
+  \-\-serve\-items                               Serve bulk OGC API Features
+                                              /collections/{collectionId}/items routes (default:
+                                              false)
+  \-\-[no\-]cors                                 Send permissive CORS headers (default: true)
 .fi
 .SH ENVIRONMENT
 .TP

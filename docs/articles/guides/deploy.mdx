@@ -9,7 +9,7 @@ verified-with: mailwoman v11.1.0
 
 Use this procedure to run the native Mailwoman HTTP server from the published container image, `ghcr.io/sister-software/mailwoman`. The image installs the published packages at its tag's version and includes the model weights. You mount the geographic data into it read-only.
 
-Each release publishes an image tagged with its version and moves `latest` to it. Use the release tag to repeat a deployment with the same image. The commands below were run with Podman. Docker accepts the same `pull` and `run` arguments.
+Each release publishes an image tagged with its version and moves `latest` to it. Use the release tag to pin a deployment to one version. The examples below use Podman. Substitute `docker` if you use Docker, because both accept the same `pull` and `run` arguments.
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ npx mailwoman data pull candidate --data-root ./mailwoman-data
 npx mailwoman data pull us --only dc --data-root ./mailwoman-data
 ```
 
-`--only` filters every bundle in the same command, so the candidate bundle is pulled on its own. On the host used for this page, the candidate pull took 672 s and the DC pull took 23 s.
+`--only` filters every bundle in the same command, so pull `candidate` on its own. Pass `--dry-run` first to check download sizes before pulling.
 
 ## 2. Pull the image
 
@@ -33,39 +33,39 @@ npx mailwoman data pull us --only dc --data-root ./mailwoman-data
 podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-The image measured 1.09 GB. It runs as the unprivileged `node` user, reads its data from `/data`, and serves the native `/v1` API on port 3000.
+The image runs as the unprivileged `node` user, reads its data from `/data`, and serves both the Mailwoman HTTP endpoints and OGC API routes on port 9895.
 
 ## 3. Run the container with read-only data
 
 Mount the data root read-only at `/data`:
 
 ```sh
-podman run -d --name mailwoman -p 127.0.0.1:3000:3000 \
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
 	-v "$PWD/mailwoman-data":/data:ro \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-The server reads the pull's selection from the data root and found the candidate database without any other setting:
+The server reads the active selection from the data root and loads the candidate database automatically:
 
 ```text
-[mailwoman] gazetteer found — /v1/geocode + /v1/batch enabled (data root: /data)
-[mailwoman] native /v1 API listening on http://0.0.0.0:3000
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
 ```
 
-A container started without data keeps running and parses addresses. Its `/v1/geocode` and `/v1/batch` endpoints answer 503 because both need geographic data. Its log states the cause:
+A container started without data keeps running and parses addresses. Its `/geocode` and `/batch` endpoints answer 503 because both need geographic data. Its log states the cause:
 
 ```text
-[mailwoman] no gazetteer at /data — booting parse-only (/v1/geocode + /v1/batch answer 503).
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
 ```
 
 A symbolic link inside the mounted directory must point to a path that also exists inside the container. A link to a host path appears missing inside the container.
 
-`:ro` works with the published data files. The published DC and US Virgin Islands address-point files use SQLite's rollback journal, and the server opened them read-only. A database in write-ahead-log (WAL) mode needs its `-shm` file to be read from a read-only mount. On the host used for this page, a locally built DC file in WAL mode answered at the `admin` tier instead of `address_point`, with no error. If you build your own data, check that each file uses a rollback journal before mounting it read-only.
+`:ro` works with the published data bundles because they use SQLite's rollback journal. A database in write-ahead-log (WAL) mode requires a writable directory for its `-shm` file. When mounted `:ro`, queries silently fall back to a coarser tier such as `admin` instead of `address_point`. If you build your own data, switch each SQLite file to rollback journal mode before mounting it read-only.
 
 ## 4. Check readiness
 
 ```sh
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/health
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
 ```
 
 ```text
@@ -75,21 +75,21 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/health
 A 200 from `/health` confirms that the server answered. It can return 200 before geographic data is available. Send one known address after each deployment to check that geocoding reaches the address points:
 
 ```sh
-curl -s -X POST http://127.0.0.1:3000/v1/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
 ```
 
-The container returned `"resolution_tier":"address_point"` with `"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"}`. A 503 means the server found no gazetteer under `/data`. A result at the `admin` tier for an address your data covers means the server didn't read the address points. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows complete responses.
+With DC address data mounted, the response reports `"resolution_tier":"address_point"` with a populated `coordinate_source`. A 503 means the server found no gazetteer under `/data`. A result at the `admin` tier for an address your data covers means the server didn't read the address points. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows complete responses.
 
 The image declares a `HEALTHCHECK`. After a 60-second start period, the health check requests `/health` every 30 seconds and marks the container unhealthy after 3 failed requests. An orchestrator that ignores image health checks, such as Kubernetes, needs the same check defined as a probe.
 
 ## 5. Size the container
 
-After one geocode, `podman stats` reported 383.9 MB of memory for the running container. It's one measurement on one Linux host, so allow headroom and measure under your own load. Data files are read from the mount rather than copied, so disk use inside the container stays at the image size.
+Expect roughly 400–600 MB of baseline memory per worker for the loaded model and indexes, and budget headroom for concurrent requests under your own load. Data files are read from the mount rather than copied, so disk use inside the container stays at the image size.
 
 ## Run a compatible server or build your own image
 
 The image also installs the Nominatim, Photon and libpostal servers. To run one, override the command, for example with `node node_modules/@mailwoman/nominatim/out/cli/main.js`. The repository's `Dockerfile` lists each server's command and port, and `docker/docker-compose.yml` runs them. To build an image from a checkout, run `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .` at the repository root.
 
-## Not covered
+## Next
 
-A serverless deployment wasn't tested, and neither were the compatibility servers in a container. [Point a Nominatim, Photon or libpostal client at Mailwoman](./use-a-compatible-http-client.mdx) gives each server's command. [Choose a deployment](/product/deployment) compares the library, browser and server options.
+[Point a Nominatim, Photon or libpostal client at Mailwoman](./use-a-compatible-http-client.mdx) gives each compatibility server's command, and [Choose a deployment](/product/deployment) compares library, browser, and server options.

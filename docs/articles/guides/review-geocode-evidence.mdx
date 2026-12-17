@@ -32,7 +32,7 @@ mailwoman data status
 mailwoman doctor --verbose
 ```
 
-Save the output and command exit statuses. `data status` reports the selected bundle files; `doctor --verbose` reports the resolved data root and database settings. If a command cannot inspect the data root, record that failure as an unknown artifact identity. The [data and locales reference](../reference/data-and-locales.mdx#check-an-installation) gives the checked command behavior and the syntax for a specific bundle.
+Save the output and command exit statuses. `data status` reports the selected bundle files; `doctor --verbose` reports the resolved data root and database settings. If a command cannot inspect the data root, record that failure as an unknown artifact identity. See [Check an installation](../reference/data-and-locales.mdx#check-an-installation) for bundle-specific syntax and exit codes.
 
 ## 3. Check the source terms for the intended use
 
@@ -46,7 +46,7 @@ If the result conflicts with an identified source, follow [report a parsing or g
 
 ## Verify
 
-The review record has the original input, response, runtime and model identity, installed artifact identity or an explicit unknown, a source for the expected result, and a rights decision owner. A response with no selected coordinate or source stamp remains a valid review record with those values marked null. The rebuilt geographic artifact is required before this page can include a reproducible row-specific geocoding example.
+The review record has the original input, response, runtime and model identity, installed artifact identity or an explicit unknown, a source for the expected result, and a rights decision owner. A response with no selected coordinate or source stamp remains a valid review record with those values marked null. See [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) for complete geocoding examples.
 
 ## Limits
 

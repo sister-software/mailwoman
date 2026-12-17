@@ -44,7 +44,7 @@ export type BatchRowError = z.infer<typeof BatchRowErrorSchema>
 /**
  * One geocoded batch row, with the support target its query falls inside.
  *
- * By default, `POST /v1/batch` excludes OpenStreetMap rooftop rows and strips
+ * By default, `POST /batch` excludes OpenStreetMap rooftop rows and strips
  * OpenStreetMap corroboration to prevent bulk extraction.
  */
 export const BatchGeocodeResultSchema = GeocodeResultSchema.extend({
@@ -107,11 +107,11 @@ const GeocodeBatch = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/batch`: geocode a list of addresses, isolating each row's failure.
+ * `POST /batch`: geocode a list of addresses, isolating each row's failure.
  */
 export const GeocodeBatchOperation = {
 	method: "POST",
-	pathname: "/v1/batch",
+	pathname: "/batch",
 	schema: GeocodeBatch,
 } as const satisfies APIOperation
 

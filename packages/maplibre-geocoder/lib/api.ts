@@ -4,9 +4,9 @@
 /**
  * Zero-DOM typed Mailwoman HTTP API client and MapLibre GL Geocoder adapter.
  *
- * Exposes {@link createMailwomanAPIClient} for direct `/v1/geocode`, `/v1/reverse`,
- * and `/v1/autocomplete` calls, and {@link createMailwomanGeocoderAPI} implementing the MapLibre
- * GL Geocoder API contract across `native`, `photon`, `nominatim`, and custom local/browser backends.
+ * Exposes {@link createMailwomanAPIClient} for direct `/geocode`, `/reverse`, and `/v1/autocomplete`
+ * calls, and {@link createMailwomanGeocoderAPI} implementing the MapLibre GL Geocoder API
+ * contract across `native`, `photon`, `nominatim`, and custom local/browser backends.
  */
 
 import type { GeocodeBiasPoint, GeocodeRequest, GeocodeResponse } from "@mailwoman/api/operations/geocode/address"
@@ -27,7 +27,7 @@ import {
 } from "#backends"
 
 /**
- * Progress labels reported through {@link MailwomanGeocodeOptions.onStage} for a `/v1/geocode` call.
+ * Progress labels reported through {@link MailwomanGeocodeOptions.onStage} for a `/geocode` call.
  */
 export const REMOTE_GEOCODE_STAGE_LABELS = [
 	"Sending the address to the geocoder API…",
@@ -35,12 +35,12 @@ export const REMOTE_GEOCODE_STAGE_LABELS = [
 ] as const
 
 /**
- * Native `/v1/geocode` response with the optional hosted engine stamp.
+ * Native `/geocode` response with the optional hosted engine stamp.
  */
 export type StampedGeocodeResponse = GeocodeResponse & { engine?: EngineStamp }
 
 /**
- * Native `/v1/reverse` response with the optional hosted engine stamp.
+ * Native `/reverse` response with the optional hosted engine stamp.
  */
 export type StampedReverseResponse = ReverseResponse & { engine?: EngineStamp }
 
@@ -145,7 +145,7 @@ export interface MailwomanAutocompleteSuggestion {
 }
 
 /**
- * Typed HTTP client for Mailwoman's native `/v1/geocode`, `/v1/reverse`, and `/v1/autocomplete` routes.
+ * Typed HTTP client for Mailwoman's native `/geocode`, `/reverse`, and `/v1/autocomplete` routes.
  */
 export interface MailwomanAPIClient {
 	readonly apiURL: URL
@@ -313,7 +313,7 @@ export interface MailwomanGeocoderAPIOptions {
 	 */
 	provider?: CustomGeocoderProvider
 	/**
-	 * Request the decoded parse tree on native `/v1/geocode` calls.
+	 * Request the decoded parse tree on native `/geocode` calls.
 	 *
 	 * The returned tree is attached to `properties.mailwoman.tree`.
 	 */
@@ -472,7 +472,7 @@ function candidateToCarmenFeature(
 }
 
 /**
- * Convert a native `/v1/geocode` response into Carmen GeoJSON features while preserving
+ * Convert a native `/geocode` response into Carmen GeoJSON features while preserving
  * Mailwoman's resolution tier, epistemic status, coordinate provenance, placement,
  * parsed components, and optional tree and engine stamp under `properties.mailwoman`.
  */
@@ -569,7 +569,7 @@ export function geocodeResponseToCarmenFeatures(
 }
 
 /**
- * Convert a native `/v1/reverse` response into Carmen GeoJSON features, deepest-first.
+ * Convert a native `/reverse` response into Carmen GeoJSON features, deepest-first.
  */
 export function reverseResponseToCarmenFeatures(
 	response: StampedReverseResponse,
@@ -616,7 +616,7 @@ export function reverseResponseToCarmenFeatures(
 }
 
 /**
- * Create a typed HTTP client for Mailwoman's native API (`/v1/geocode`, `/v1/reverse`)
+ * Create a typed HTTP client for Mailwoman's native API (`/geocode`, `/reverse`)
  * and optional gazetteer autocomplete worker (`GET /v1/autocomplete`).
  */
 // repo-health-ignore export-name-affix -- public factory for Mailwoman's browser-safe native HTTP client
@@ -648,21 +648,16 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 				...(requestOptions.profile != null ? { profile: requestOptions.profile } : {}),
 			}
 
-			const response = await requestJSON<StampedGeocodeResponse>(
-				fetchFn,
-				joinRoute(apiURL, "/v1/geocode"),
-				"/v1/geocode",
-				{
-					method: "POST",
-					headers: {
-						"content-type": "application/json",
-						accept: "application/json",
-						...baseHeaders,
-					},
-					body: stringifyJSON(body),
-					signal: requestOptions.signal,
-				}
-			)
+			const response = await requestJSON<StampedGeocodeResponse>(fetchFn, joinRoute(apiURL, "/geocode"), "/geocode", {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					accept: "application/json",
+					...baseHeaders,
+				},
+				body: stringifyJSON(body),
+				signal: requestOptions.signal,
+			})
 
 			requestOptions.onStage?.(1)
 
@@ -681,7 +676,7 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 				...(typeof requestOptions.limit === "number" ? { limit: requestOptions.limit } : {}),
 			}
 
-			return requestJSON<StampedReverseResponse>(fetchFn, joinRoute(apiURL, "/v1/reverse"), "/v1/reverse", {
+			return requestJSON<StampedReverseResponse>(fetchFn, joinRoute(apiURL, "/reverse"), "/reverse", {
 				method: "POST",
 				headers: {
 					"content-type": "application/json",
@@ -747,7 +742,7 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
  * {@link MailwomanGeocoderControl} and MapLibre GL Geocoder.
  *
  * Supports four backend modes:
- * - `"native"` (default): Mailwoman `/v1/geocode`, `/v1/reverse`, and optional `/v1/autocomplete`.
+ * - `"native"` (default): Mailwoman `/geocode`, `/reverse`, and optional `/v1/autocomplete`.
  * - `"photon"`: Mailwoman Photon drop-in (`GET /api`, `GET /reverse`).
  * - `"nominatim"`: Mailwoman Nominatim drop-in (`GET /search`, `GET /reverse`).
  * - `"custom"`: Caller-provided local, in-browser WASM, or offline callbacks via `provider`.

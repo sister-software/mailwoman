@@ -53,7 +53,7 @@ describe("RemoteResolver", () => {
 	test("POSTs { tree, opts(stripped) } and returns the response tree", async () => {
 		const resolved: AddressTree = { raw: tree.raw, roots: [{ ...tree.roots[0]!, placeID: "wof:1" }] }
 		const fetchSpy = stubFetch({ tree: resolved })
-		const r = new RemoteResolver({ endpoint: "http://resolver/v1/resolve", fetch: fetchSpy })
+		const r = new RemoteResolver({ endpoint: "http://resolver/resolve", fetch: fetchSpy })
 
 		const got = await r.resolveTree(tree, {
 			defaultCountry: { country: "US", source: "caller" },

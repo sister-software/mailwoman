@@ -55,11 +55,11 @@ const FormatAddress = {
 } as const satisfies APIOperationSchema
 
 /**
- * `POST /v1/format`: render components into an address string.
+ * `POST /format`: render components into an address string.
  */
 export const FormatAddressOperation = {
 	method: "POST",
-	pathname: "/v1/format",
+	pathname: "/format",
 	schema: FormatAddress,
 } as const satisfies APIOperation
 
