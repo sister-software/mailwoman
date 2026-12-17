@@ -30,31 +30,31 @@ softwareType: standalone/backend
 
 intendedAudience:
   countries:
-    - de
-    - at
-    - ch
-    - fr
-    - es
-    - it
-    - nl
-    - be
-    - pl
-    - pt
-    - se
-    - "no"
-    - gb
-    - us
-    - ca
-    - au
-    - nz
-    - br
-    - mx
-    - uy
-    - za
-    - in
-    - jp
-    - kr
-    - tw
+    - DE
+    - AT
+    - CH
+    - FR
+    - ES
+    - IT
+    - NL
+    - BE
+    - PL
+    - PT
+    - SE
+    - "NO"
+    - GB
+    - US
+    - CA
+    - AU
+    - NZ
+    - BR
+    - MX
+    - UY
+    - ZA
+    - IN
+    - JP
+    - KR
+    - TW
   scope:
     - government
     - local-authorities
@@ -627,7 +627,6 @@ description:
 legal:
   license: AGPL-3.0-only
   mainCopyrightOwner: Teffen Ellis
-  repoOwner: Sister Software
 
 maintenance:
   type: internal
