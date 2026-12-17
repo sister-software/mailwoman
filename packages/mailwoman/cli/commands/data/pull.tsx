@@ -24,9 +24,9 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { createConsoleLogger, type IRuntimeLogger } from "@mailwoman/core/logging"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { DATA_POLICY_RULES, dataPolicyRuleOf, parseDataPolicy } from "@mailwoman/license/refusals"
+import { createConsoleLogger, type IRuntimeLogger } from "@mailwoman/logger"
 import { Box, Text } from "ink"
 import { type ReactElement, useEffect, useState } from "react"
 

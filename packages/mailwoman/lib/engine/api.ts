@@ -27,6 +27,7 @@ import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { createLogger } from "@mailwoman/logger"
 import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
@@ -304,7 +305,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			return { results }
 		}
 	} catch {
-		console.error("createServeEngine: neural weights not found — /parse disabled (501)")
+		createLogger({ name: "serve" }).warn("neural weights not found — /parse disabled (501)")
 
 		return {
 			engine: { ...(reverse ? { reverse } : {}), health },
@@ -326,7 +327,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		// Any other construction failure is a fault, and boot stops on it.
 		if (!(error instanceof CommandError)) throw error
 
-		console.error(`createServeEngine: ${error.message}`)
+		createLogger({ name: "serve" }).warn(error.message)
 
 		return {
 			engine: { parse, parseBatch, ...(reverse ? { reverse } : {}), health },

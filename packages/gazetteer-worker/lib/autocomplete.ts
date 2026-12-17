@@ -9,6 +9,7 @@
  */
 
 import type { PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
+import { ConsoleLogger } from "@mailwoman/logger"
 import {
 	type CandidateAutocompleteMetadataCache,
 	CandidateDatabaseAutocomplete,
@@ -139,7 +140,10 @@ export class CandidateAutocompleteLookup {
 					})
 				}
 			} catch (error) {
-				console.error("Autocomplete .anct partition failed, falling back to candidate.db", error)
+				ConsoleLogger.prefix("autocomplete").error(
+					{ err: error },
+					"Autocomplete .anct partition failed, falling back to candidate.db"
+				)
 			}
 		}
 

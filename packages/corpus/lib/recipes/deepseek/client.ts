@@ -11,7 +11,7 @@
  */
 
 import { APIClient, type APIClientConfig, type ClockLike, pluckResponseData } from "@mailwoman/core/api"
-import type { IRuntimeLogger } from "@mailwoman/core/logging"
+import type { IRuntimeLogger } from "@mailwoman/logger"
 
 import { $private } from "#env"
 

@@ -9,12 +9,12 @@ import {
 	API_CLIENT_DEFAULTS,
 	type APIClientConfig,
 	type ClockLike,
-	type IRuntimeLogger,
 	isTransientResourceError,
 	ResourceErrorKind,
 	resourceErrorKind,
 } from "@mailwoman/core/api"
 import { ResourceError } from "@mailwoman/core/errors"
+import type { IRuntimeLogger } from "@mailwoman/logger"
 
 /**
  * Default base URL for Ordnance Survey Data Hub APIs.

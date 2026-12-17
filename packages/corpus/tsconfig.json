@@ -15,6 +15,7 @@
 		{ "path": "../bdc" },
 		{ "path": "../sqlite" },
 		{ "path": "../core" },
+		{ "path": "../logger" },
 		{ "path": "../postcode" },
 		{ "path": "../codex" },
 		{ "path": "../dictionaries" },

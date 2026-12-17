@@ -12,6 +12,7 @@
 		{ "path": "../codex" },
 		{ "path": "../evidence" },
 		{ "path": "../license" },
+		{ "path": "../logger" },
 		{ "path": "../registry" }
 	],
 	"include": ["./lib/**/*"],

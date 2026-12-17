@@ -13,6 +13,7 @@
 	"references": [
 		{ "path": "../packages/browser" },
 		{ "path": "../packages/license-worker" },
+		{ "path": "../packages/logger" },
 		{ "path": "../packages/core" },
 		{ "path": "../packages/postcode" },
 		{ "path": "../packages/corpus" },

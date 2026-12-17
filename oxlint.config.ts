@@ -330,6 +330,39 @@ export default {
 				"mailwoman/prefer-home": "off",
 			},
 		},
+		{
+			// `@mailwoman/logger` is a leaf package below `@mailwoman/core`, so it uses Node builtins directly.
+			files: ["packages/logger/lib/**/*.ts"],
+			rules: {
+				"typescript/no-restricted-imports": "off",
+			},
+		},
+		{
+			// Library code uses `@mailwoman/logger` instead of writing directly to `console.*`.
+			files: ["packages/*/lib/**/*.{ts,tsx}"],
+			rules: {
+				"no-console": "error",
+			},
+		},
+		{
+			// Exempt tests, the logger's own console sink, the CLI command error boundary,
+			// the standalone staged SQLite worker (which permits type-only imports),
+			// and the four bulk-builder / browser packages queued for follow-up logger migration.
+			files: [
+				"packages/*/lib/**/*.test.{ts,tsx}",
+				"packages/logger/lib/shared.ts",
+				"packages/core/lib/scripting/command.ts",
+				"packages/sqlite/lib/ingest-chunk-script.ts",
+				"packages/resolver-wof-wasm/lib/httpvfs/range-worker.ts",
+				"packages/corpus/lib/**/*.{ts,tsx}",
+				"packages/resolver-wof-sqlite/lib/**/*.{ts,tsx}",
+				"packages/neural/lib/**/*.{ts,tsx}",
+				"packages/earth/lib/**/*.{ts,tsx}",
+			],
+			rules: {
+				"no-console": "off",
+			},
+		},
 	],
 	rules: {
 		...(config.rules as Record<string, unknown>),

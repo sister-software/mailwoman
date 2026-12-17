@@ -42,6 +42,7 @@
 		{ "path": "../../geographic-model" },
 		{ "path": "../../kind-classifier" },
 		{ "path": "../../locale-hint" },
+		{ "path": "../../logger" },
 		{ "path": "../../map-tui" },
 		{ "path": "../../match" },
 		{ "path": "../../neural" },

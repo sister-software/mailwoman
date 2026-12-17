@@ -16,6 +16,7 @@
 import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "@mailwoman/browser-runtime/resources"
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -496,7 +497,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			return Response.json(answer, { headers })
 		} catch (error) {
 			// A browser reads the status only when the failure holds the cross-origin header.
-			console.error(`The ${source} landmark layer could not be read`, error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, `The ${source} landmark layer could not be read`)
 
 			return new Response(`The ${source} landmark layer could not be read.`, { status: 503, headers: CROSS_ORIGIN })
 		}
@@ -582,7 +583,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			try {
 				sourceOrder = resolveDefaultSourceOrder({ env: this.env.MAILWOMAN_SOURCE_ORDER })
 			} catch (error) {
-				console.error("Invalid MAILWOMAN_SOURCE_ORDER configuration", error)
+				ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "Invalid MAILWOMAN_SOURCE_ORDER configuration")
 
 				return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_SOURCE_ORDER configuration.", {
 					status: 500,
@@ -636,7 +637,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 			return Response.json(result.response, { headers })
 		} catch (error) {
-			console.error("The street table could not be read", error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "The street table could not be read")
 
 			return new Response("The street table could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}
@@ -696,7 +697,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				},
 			})
 		} catch (error) {
-			console.error("The OpenStreetMap POI layer could not be read", error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "The OpenStreetMap POI layer could not be read")
 
 			return new Response("The OpenStreetMap POI layer could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}
@@ -732,7 +733,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=86400" },
 			})
 		} catch (error) {
-			console.error("The polygon database could not be read", error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "The polygon database could not be read")
 
 			return new Response("The polygon database could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}
@@ -794,7 +795,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=43200, s-maxage=86400" },
 			})
 		} catch (error) {
-			console.error("The place summary upstream could not be read", error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "The place summary upstream could not be read")
 
 			return new Response("The place summary could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}
@@ -814,7 +815,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=900, s-maxage=1200" },
 			})
 		} catch (error) {
-			console.error("The highlights feeds could not be read", error)
+			ConsoleLogger.prefix("gazetteer-worker").error({ err: error }, "The highlights feeds could not be read")
 
 			return new Response("The highlights feeds could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}

@@ -11,7 +11,7 @@ import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transpo
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { silentLogger } from "@mailwoman/core/logging"
+import { silentLogger } from "@mailwoman/logger"
 import { describe, expect, it } from "vitest"
 
 import { downloadZipArchive } from "#tools/fetch/zip-archive"

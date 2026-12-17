@@ -25,6 +25,7 @@
 		{ "path": "../coastal" },
 		{ "path": "../coastal/sdk" },
 		{ "path": "../core" },
+		{ "path": "../logger" },
 		{ "path": "../postcode" },
 		{ "path": "../core/tools" },
 		{ "path": "../dictionaries" },

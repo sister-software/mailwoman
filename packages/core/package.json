@@ -44,11 +44,6 @@
 			"node": "./lib/types.ts",
 			"default": "./out/types.js"
 		},
-		"#logging": {
-			"types": "./out/logging.d.ts",
-			"node": "./lib/logging.ts",
-			"default": "./out/logging.js"
-		},
 		"#resources": {
 			"types": "./out/resources.d.ts",
 			"node": "./lib/resources.ts",
@@ -331,11 +326,6 @@
 			"types": "./out/api/*.d.ts",
 			"node": "./lib/api/*.ts",
 			"default": "./out/api/*.js"
-		},
-		"./logging": {
-			"types": "./out/logging.d.ts",
-			"node": "./lib/logging.ts",
-			"default": "./out/logging.js"
 		},
 		"./policy": {
 			"types": "./out/policy.d.ts",
@@ -726,6 +716,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/evidence": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
 		"adm-zip": "^0.6.1",
 		"async-init": "^2.0.0",
@@ -743,7 +734,6 @@
 		"isomorphic-dompurify": "^4.10.0",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",
-		"pino": "^10.4.0",
 		"regenerate": "^1.5.0",
 		"spliterator": "^11.0.0",
 		"trusted-types": "^2.0.0",

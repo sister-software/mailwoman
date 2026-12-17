@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { ConsoleLogger } from "@mailwoman/logger"
 import type { AxiosRequestConfig } from "axios"
 
 import { prettyJSON, stringifyJSON } from "#values/json"
@@ -148,7 +149,7 @@ export class URLRoutePattern<I extends URLPatternPathnameInit | string = string>
 					normalizedParamValue = encodeURIComponent(paramValue.toString())
 					break
 				default:
-					console.warn(`Unexpected parameter value type: ${typeof paramValue}`)
+					ConsoleLogger.prefix("routing").warn(`Unexpected parameter value type: ${typeof paramValue}`)
 					continue
 			}
 

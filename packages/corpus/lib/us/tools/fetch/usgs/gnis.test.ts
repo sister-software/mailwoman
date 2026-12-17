@@ -4,7 +4,7 @@
 import { APIClient } from "@mailwoman/core/api"
 import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
-import { silentLogger } from "@mailwoman/core/logging"
+import { silentLogger } from "@mailwoman/logger"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 

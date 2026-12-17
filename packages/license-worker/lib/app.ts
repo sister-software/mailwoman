@@ -15,6 +15,7 @@
  */
 
 import { OpenAPIHono } from "@hono/zod-openapi"
+import { ConsoleLogger } from "@mailwoman/logger"
 import { cors } from "hono/cors"
 import type Stripe from "stripe"
 
@@ -85,7 +86,7 @@ export function createLicenseWorkerApp(env: LicenseWorkerEnv, deps: AppDependenc
 	app.use("/v1/checkout-sessions/*", cors({ origin: env.SITE_ORIGIN, allowMethods: ["GET"] }))
 
 	app.onError((error, c) => {
-		console.error(error instanceof Error ? error.message : String(error))
+		ConsoleLogger.prefix("license-worker").error(error instanceof Error ? error.message : String(error))
 
 		return c.json({ error: "internal error" }, 500)
 	})

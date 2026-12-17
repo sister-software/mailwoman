@@ -31,6 +31,7 @@
 				"packages/libpostal",
 				"packages/license",
 				"packages/locale-hint",
+				"packages/logger",
 				"packages/postcode",
 				"packages/mailwoman",
 				"packages/map-tui",

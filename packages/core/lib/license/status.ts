@@ -15,6 +15,7 @@
  *   Offline verification stays valid.
  */
 
+import { silentLogger } from "@mailwoman/logger"
 import type { CacheRequestConfig } from "axios-cache-interceptor"
 
 import { APIClient, type APIClientConfig } from "#api/APIClient"
@@ -28,7 +29,6 @@ import type {
 	DownloadAnswer,
 	DownloadRequest,
 } from "#license/declaration"
-import { silentLogger } from "#logging"
 import { withoutTrailingSlashes } from "#strings/format"
 
 /**

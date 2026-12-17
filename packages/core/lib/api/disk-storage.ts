@@ -21,6 +21,7 @@
  *        into a corrupt but parseable entry.
  */
 
+import { ConsoleLogger, type IRuntimeLogger } from "@mailwoman/logger"
 import { type AxiosStorage, buildStorage, type NotEmptyStorageValue, type StorageValue } from "axios-cache-interceptor"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -28,7 +29,6 @@ import { sha256Hex } from "#crypto/hash"
 import { errorMessage } from "#errors/schema"
 import { readLocalTextFile } from "#fs/readers"
 import { makeDirectories, movePath, removePath, removePathIfPresent, writeLocalFile } from "#fs/writers"
-import { ConsoleLogger, type IRuntimeLogger } from "#logging"
 import { tryParsingJSON, stringifyJSON } from "#values/json"
 
 /**

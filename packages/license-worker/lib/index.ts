@@ -8,6 +8,7 @@
 
 import type { ExportedHandler } from "@cloudflare/workers-types"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { ConsoleLogger } from "@mailwoman/logger"
 
 import { type AppDependencies, createLicenseWorkerApp } from "#app"
 import { cloudflareEmailProvider } from "#email/cloudflare"
@@ -43,9 +44,9 @@ function isolateState(env: LicenseWorkerEnv): IsolateState {
 		signing = result.status
 
 		if (result.status === "ok") {
-			console.log(`signing self-test: ok, trusted by the ${result.trust}`)
+			ConsoleLogger.prefix("license-worker").info(`signing self-test: ok, trusted by the ${result.trust}`)
 		} else {
-			console.error(`signing self-test: ${result.reason}`)
+			ConsoleLogger.prefix("license-worker").error(`signing self-test: ${result.reason}`)
 		}
 
 		return result
@@ -95,7 +96,7 @@ const handler: ExportedHandler<LicenseWorkerBindings> = {
 
 		// A worker that would refuse to mint over http refuses to mint on a schedule too.
 		if (selfTest.status !== "ok") {
-			console.error(stringifyJSON({ reconcile: "skipped", reason: selfTest.reason }))
+			ConsoleLogger.prefix("license-worker").error(stringifyJSON({ reconcile: "skipped", reason: selfTest.reason }))
 
 			return
 		}
@@ -105,7 +106,7 @@ const handler: ExportedHandler<LicenseWorkerBindings> = {
 				env,
 				{ stripe: stripeClient(env), ledger: state.deps.ledger, email: state.deps.email },
 				{ sinceSeconds: RECONCILE_WINDOW_SECONDS }
-			).then((report) => console.log(stringifyJSON({ reconcile: report })))
+			).then((report) => ConsoleLogger.prefix("license-worker").info(stringifyJSON({ reconcile: report })))
 		)
 	},
 }

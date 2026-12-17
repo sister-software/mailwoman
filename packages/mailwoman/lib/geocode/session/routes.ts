@@ -14,6 +14,7 @@
  *   so a row geocoded in bulk is geocoded by the session `mailwoman geocode` builds.
  */
 
+import { ConsoleLogger } from "@mailwoman/logger"
 import { ServiceRegistry } from "async-init"
 
 import type { LayerContribution } from "#geocode/layers/contributions"
@@ -108,9 +109,9 @@ export interface RoutedGeocodeSessions extends AsyncDisposable {
 }
 
 function reportUnavailableLocale(locale: string, error: unknown): void {
-	console.error(
+	ConsoleLogger.prefix("geocode").warn(
 		// oxlint-disable-next-line mailwoman/prefer-spliterator -- An Error message rather than a data file.
-		`  unavailable: the ${locale} weights, because ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}; ` +
+		`unavailable: the ${locale} weights, because ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}; ` +
 			`its inputs parse under the base locale`
 	)
 }

@@ -6,7 +6,7 @@ import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transpo
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { silentLogger } from "@mailwoman/core/logging"
+import { silentLogger } from "@mailwoman/logger"
 import { describe, expect, it } from "vitest"
 
 import { createWikidataClient, type SPARQLResults } from "#tools/fetch/wikidata/subvenue"

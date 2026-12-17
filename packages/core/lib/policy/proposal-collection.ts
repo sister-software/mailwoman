@@ -5,6 +5,8 @@
  *   Run proposal classifiers over sections and optionally filter their results by policy.
  */
 
+import { ConsoleLogger } from "@mailwoman/logger"
+
 import type { PolicyRegistry } from "#policy/policy"
 import type { ClassificationProposal, ClassifierContext, ProposalClassifier } from "#types"
 import type { Section } from "#types/classifier"
@@ -24,7 +26,10 @@ export async function collectProposals(
 		for (const section of sections) {
 			tasks.push(
 				classifier.classify(section, context).catch((error) => {
-					console.warn(`[proposal-collection] ${classifier.id} threw on section "${section.body}":`, error)
+					ConsoleLogger.prefix("proposal-collection").warn(
+						`${classifier.id} threw on section "${section.body}":`,
+						error
+					)
 
 					return []
 				})

@@ -45,6 +45,7 @@
 		"@hono/zod-openapi": "^1.6.4",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
 		"@react-email/components": "^1.0.12",
 		"aws4fetch": "^1.0.20",
 		"hono": "^4.13.24",

@@ -18,6 +18,7 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { tryResolvePackageSpecifier } from "@mailwoman/core/module/resolve-from"
+import { ConsoleLogger } from "@mailwoman/logger"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { RANGE_FETCH_HELPER_FILE, RANGE_WORKER_FILE, SQLITE_RUNTIME_MODULE_FILE } from "#httpvfs/database"
@@ -39,7 +40,7 @@ export async function syncArtifact(
 	label: string
 ): Promise<boolean> {
 	if (!(await pathExists(sourcePath))) {
-		console.warn(`[host-assets] ${label}: source missing at ${sourcePath}`)
+		ConsoleLogger.prefix("host-assets").warn(`${label}: source missing at ${sourcePath}`)
 
 		return false
 	}
@@ -56,7 +57,7 @@ export async function syncArtifact(
 
 	await copyFileTo(sourcePath, destPath)
 
-	console.log(`[host-assets] ${label}: synced (${ByteFormatter.formatIEC(sourceSize)})`)
+	ConsoleLogger.prefix("host-assets").info(`${label}: synced (${ByteFormatter.formatIEC(sourceSize)})`)
 
 	return true
 }
@@ -89,7 +90,7 @@ export async function stageSQLiteRuntimeAssets(destDir: PathBuilderLike): Promis
 	const manifest = tryResolvePackageSpecifier(import.meta.url, "@mailwoman/resolver-wof-wasm", "package.json")
 
 	if (!wasm || !manifest) {
-		console.warn("[host-assets] @sqlite.org/sqlite-wasm not resolvable — range reader assets not staged")
+		ConsoleLogger.prefix("host-assets").warn("@sqlite.org/sqlite-wasm not resolvable — range reader assets not staged")
 
 		return false
 	}
@@ -106,7 +107,7 @@ export async function stageSQLiteRuntimeAssets(destDir: PathBuilderLike): Promis
 
 	for (const [f, src] of sources) {
 		if (!(await pathExists(src))) {
-			console.warn(`[host-assets] range reader: missing ${f} at ${src}`)
+			ConsoleLogger.prefix("host-assets").warn(`range reader: missing ${f} at ${src}`)
 
 			return false
 		}
@@ -127,7 +128,7 @@ export async function stageSQLiteRuntimeAssets(destDir: PathBuilderLike): Promis
 	}
 
 	if (copied > 0) {
-		console.log(`[host-assets] range reader: staged ${copied} runtime asset(s)`)
+		ConsoleLogger.prefix("host-assets").info(`range reader: staged ${copied} runtime asset(s)`)
 	}
 
 	return true

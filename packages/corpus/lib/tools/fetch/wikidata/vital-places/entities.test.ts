@@ -11,8 +11,8 @@ import {
 } from "@mailwoman/core/api/test-transport"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { silentLogger } from "@mailwoman/core/logging"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { silentLogger } from "@mailwoman/logger"
 import { describe, expect, it } from "vitest"
 
 import {

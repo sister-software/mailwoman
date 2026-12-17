@@ -10,6 +10,7 @@
 
 import { ResourceError } from "@mailwoman/core/errors"
 import { prettyJSON } from "@mailwoman/core/values/json"
+import { ConsoleLogger } from "@mailwoman/logger"
 
 /**
  * A JSON error response, `{ "error": <message> }`, with `status`.
@@ -35,7 +36,7 @@ export function renderWorkerError(error: unknown): Response {
 		})
 	}
 
-	console.error(error)
+	ConsoleLogger.prefix("api-worker").error({ err: error }, "Unhandled worker error")
 
 	return new Response("Mailwoman Internal Server Error", { status: 500 })
 }

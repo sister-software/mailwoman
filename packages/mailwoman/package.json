@@ -227,6 +227,7 @@
 		"@mailwoman/kind-classifier": "workspace:*",
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/locale-hint": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/map-tui": "workspace:*",
 		"@mailwoman/match": "workspace:*",
 		"@mailwoman/mtf": "workspace:*",

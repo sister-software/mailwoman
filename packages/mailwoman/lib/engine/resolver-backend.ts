@@ -13,6 +13,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { createLogger } from "@mailwoman/logger"
 import type {
 	PlaceLookup,
 	WOFCandidateTableLookup,
@@ -156,7 +157,7 @@ export async function createResolverBackend(
 	const candidate = await resolveCandidateDBPath(opts.candidateDB, opts.dataRoot, opts.catalog)
 
 	if (candidate) {
-		console.error(`[resolver] candidate-table backend (demo-parity, population-first): ${candidate}`)
+		createLogger({ name: "resolver" }).debug(`candidate-table backend: ${candidate}`)
 
 		return new mod.WOFCandidateTableLookup({ databasePath: candidate })
 	}
@@ -166,7 +167,7 @@ export async function createResolverBackend(
 	const postalCityAliases = aliasDB ? new mod.WOFPostalCityAliasLookup({ databasePath: aliasDB }) : null
 
 	if (postalCityAliases) {
-		console.error(`[resolver] postal-city alias scorer enabled (#475): ${aliasDB}`)
+		createLogger({ name: "resolver" }).debug(`postal-city alias scorer enabled: ${aliasDB}`)
 	}
 
 	return new mod.WOFSQLitePlaceLookup({
@@ -200,7 +201,7 @@ export async function loadCapitalIndex(opts: {
 		const points = readCapitalPoints(db)
 
 		if (points) {
-			console.error(`[resolver] capital reference: ${points.length} rows from the candidate artifact`)
+			createLogger({ name: "resolver" }).debug(`capital reference: ${points.length} rows from the candidate artifact`)
 
 			return new CapitalIndex(points)
 		}
@@ -210,8 +211,8 @@ export async function loadCapitalIndex(opts: {
 
 	if (!(await pathExists(path))) {
 		if (opts.missing === "degrade") {
-			console.error(
-				`[resolver] capital reference: none in the candidate artifact or at ${path} — capital promotion degrades to a no-op`
+			createLogger({ name: "resolver" }).debug(
+				`capital reference: none in the candidate artifact or at ${path} — capital promotion degrades to a no-op`
 			)
 
 			return null

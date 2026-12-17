@@ -9,6 +9,7 @@
  */
 
 import { serve, type ServerType } from "@hono/node-server"
+import { ConsoleLogger } from "@mailwoman/logger"
 
 /**
  * A `fetch`-shaped request handler (what `OpenAPIHono.fetch` provides).
@@ -43,7 +44,7 @@ export type ServerHandle = ServerType &
 	}
 
 const defaultOnListen = ({ port, address }: { port: number; address: string }) =>
-	console.error(`[mailwoman] HTTP + OGC API listening on http://${address}:${port}`)
+	ConsoleLogger.prefix("mailwoman").info(`HTTP + OGC API listening on http://${address}:${port}`)
 
 /**
  * Boot a node http listener for a Hono app.

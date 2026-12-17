@@ -1,0 +1,75 @@
+{
+	"name": "@mailwoman/logger",
+	"version": "12.7.0",
+	"description": "Structured Pino-backed and browser/workerd-safe logging for Mailwoman, including an Ink-compatible transport sink.",
+	"keywords": [
+		"ink",
+		"logging",
+		"mailwoman",
+		"pino"
+	],
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sister-software/mailwoman.git",
+		"directory": "packages/logger"
+	},
+	"files": [
+		"out/",
+		"lib/**/*.ts",
+		"!**/*.test.ts",
+		"!**/*.test.tsx"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./out/index.d.ts",
+			"browser": "./out/browser.js",
+			"workerd": "./out/browser.js",
+			"node": "./lib/index.ts",
+			"default": "./out/index.js"
+		},
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"pino": "^10.4.0"
+	},
+	"peerDependencies": {
+		"pino": "^10.4.0",
+		"pino-pretty": "^13.1.2"
+	},
+	"peerDependenciesMeta": {
+		"pino": {
+			"optional": true
+		},
+		"pino-pretty": {
+			"optional": true
+		}
+	},
+	"engines": {
+		"node": "^24.22.3 || >=26.13.1"
+	}
+}
