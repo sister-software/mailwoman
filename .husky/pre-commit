@@ -86,7 +86,7 @@ if [ -n "$STAGED" ]; then
 	printf '%s\n' "$STAGED" | tr '\n' '\0' | xargs -0 git add --force --
 
 	# Prose lint (Vale), staged-scoped.
-	node config/vale/lint-prose.ts --staged --deny-warnings -s docs-vocab -s code
+	node config/vale/lint-prose.ts --staged --deny-warnings -s docs -s docs-vocab -s code
 fi
 
 # CLI reference + man-page drift prevention:
@@ -134,6 +134,7 @@ DOCS_PAGES='^docs/(articles|src/pages|research)/.*\.mdx?$'
 CODE_BLOCK_SETUP='^(oxlint\.[^/]+\.ts|config/oxlint/.+\.ts|lib/repo-health/markdown/.+\.ts)$'
 if printf '%s\n' "$STAGED" | grep -qE "$DOCS_PAGES"; then
 	node lib/ops-cli/cli.ts health mdx-angles
+	node docs/scripts/check/docs-structure.mts
 fi
 if printf '%s\n' "$STAGED" | grep -qE "$DOCS_PAGES|$CODE_BLOCK_SETUP"; then
 	node lib/ops-cli/cli.ts code-blocks
