@@ -12,6 +12,7 @@
 
 import { type GeocodeResult, isOpenStreetMapSource, OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type { Context } from "hono"
 import { z } from "zod"
 
@@ -528,7 +529,7 @@ function longestSequentialRun(numbers: readonly number[], maxStep: number): numb
 }
 
 function defaultLogEnumerationFlag(event: OSMEnumerationEvent): void {
-	console.warn(stringifyJSON(event))
+	ConsoleLogger.prefix("osm").warn(stringifyJSON(event))
 }
 
 /**

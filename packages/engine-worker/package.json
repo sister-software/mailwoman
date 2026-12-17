@@ -36,6 +36,7 @@
 		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/gazetteer-worker": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/mtf": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",

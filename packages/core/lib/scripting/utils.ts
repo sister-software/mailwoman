@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { ConsoleLogger } from "@mailwoman/logger"
 import { defaultRegistry } from "async-init"
 
 import { ResourceError } from "#errors/schema"
-import { ConsoleLogger } from "#logging"
 
 /**
  * Print a message to stderr and exit non-zero.

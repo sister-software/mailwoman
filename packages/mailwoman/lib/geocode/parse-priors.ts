@@ -21,6 +21,7 @@ import {
 	type VenueHeadLexiconLike,
 	type VenueHeadPriorOpts,
 } from "@mailwoman/core/pipeline"
+import { ConsoleLogger } from "@mailwoman/logger"
 import { createAnchorRegionLookup } from "@mailwoman/neural/labels/postcode/anchor/regions"
 import { isStreetAffix } from "@mailwoman/neural/prior/fst"
 import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
@@ -197,7 +198,7 @@ export async function loadParsePriors(
 	artifacts: ParsePriorArtifacts,
 	options: LoadParsePriorsOptions = {}
 ): Promise<ParsePriors> {
-	const warn = options.onWarn ?? ((message: string) => console.warn(`[mailwoman] ${message}`))
+	const warn = options.onWarn ?? ((message: string) => ConsoleLogger.prefix("mailwoman").warn(message))
 	const label = options.label ?? "the classifier"
 
 	let fst: FSTMatcherLike | null = options.fst ?? null

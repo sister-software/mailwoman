@@ -18,7 +18,7 @@
 
 import { APIClient } from "@mailwoman/core/api"
 import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transport"
-import { silentLogger } from "@mailwoman/core/logging"
+import { silentLogger } from "@mailwoman/logger"
 import { describe, expect, it } from "vitest"
 
 import {

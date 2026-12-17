@@ -6695,6 +6695,7 @@ __metadata:
     "@hono/node-server": "npm:^2.1.11"
     "@hono/zod-openapi": "npm:^1.6.4"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     hono: "npm:^4.13.24"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -6707,6 +6708,7 @@ __metadata:
     "@cloudflare/workers-types": "npm:^5.20261208.1"
     "@mailwoman/api": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     hono: "npm:^4.13.24"
     vite: "npm:^8.4.2"
@@ -6808,6 +6810,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/kind-classifier": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/phrase-grouper": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
@@ -6880,6 +6883,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/license": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@types/trusted-types": "npm:^2.0.7"
@@ -6900,7 +6904,6 @@ __metadata:
     isomorphic-dompurify: "npm:^4.10.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    pino: "npm:^10.4.0"
     regenerate: "npm:^1.5.0"
     spliterator: "npm:^11.0.0"
     trusted-types: "npm:^2.0.0"
@@ -6930,6 +6933,7 @@ __metadata:
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/gazetteer": "workspace:*"
     "@mailwoman/license": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/normalize": "workspace:*"
     "@mailwoman/poi-taxonomy": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
@@ -7113,6 +7117,7 @@ __metadata:
     "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/gazetteer-worker": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/mtf": "workspace:*"
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
@@ -7227,6 +7232,7 @@ __metadata:
     "@mailwoman/ancestrie": "workspace:*"
     "@mailwoman/browser-runtime": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
@@ -7301,6 +7307,7 @@ __metadata:
   dependencies:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -7371,6 +7378,7 @@ __metadata:
     "@hono/zod-openapi": "npm:^1.6.4"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@react-email/components": "npm:^1.0.12"
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
@@ -7401,6 +7409,23 @@ __metadata:
   resolution: "@mailwoman/locale-hint@workspace:packages/locale-hint"
   dependencies:
     "@mailwoman/core": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
+"@mailwoman/logger@workspace:*, @mailwoman/logger@workspace:packages/logger":
+  version: 0.0.0-use.local
+  resolution: "@mailwoman/logger@workspace:packages/logger"
+  dependencies:
+    esbuild: "npm:0.28.2"
+    pino: "npm:^10.4.0"
+  peerDependencies:
+    pino: ^10.4.0
+    pino-pretty: ^13.1.2
+  peerDependenciesMeta:
+    pino:
+      optional: true
+    pino-pretty:
+      optional: true
   languageName: unknown
   linkType: soft
 
@@ -7964,6 +7989,7 @@ __metadata:
   dependencies:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
@@ -22867,6 +22893,7 @@ __metadata:
     "@mailwoman/kind-classifier": "workspace:*"
     "@mailwoman/license": "workspace:*"
     "@mailwoman/locale-hint": "workspace:*"
+    "@mailwoman/logger": "workspace:*"
     "@mailwoman/map-tui": "workspace:*"
     "@mailwoman/match": "workspace:*"
     "@mailwoman/mtf": "workspace:*"

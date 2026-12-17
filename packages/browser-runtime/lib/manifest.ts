@@ -10,6 +10,7 @@
  */
 
 import { assertOSMPlanetDate } from "@mailwoman/core/layers/planet-release"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type { FamilyEncoder } from "@mailwoman/neural/weights/families"
 import {
 	type AddressLayerManifestLike,
@@ -420,9 +421,8 @@ export async function fetchPairIndexManifest(
 	const res = await fetchImpl(url)
 
 	if (!res.ok) {
-		console.warn(
-			`[browser-runtime] pair-index manifest ${url} answered ${res.status} — no placetype-pair index loads for ` +
-				`generation ${version}`
+		ConsoleLogger.prefix("browser-runtime").warn(
+			`pair-index manifest ${url} answered ${res.status} — no placetype-pair index loads for generation ${version}`
 		)
 
 		return null
@@ -431,7 +431,9 @@ export async function fetchPairIndexManifest(
 	const raw: unknown = await res.json()
 
 	if (!isPairIndexManifest(raw)) {
-		console.warn(`[browser-runtime] pair-index manifest ${url} is not a {version, countries} document — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(
+			`pair-index manifest ${url} is not a {version, countries} document — ignored`
+		)
 
 		return null
 	}
@@ -451,7 +453,7 @@ export async function fetchAddressLayerIndex(
 	const res = await fetchImpl(url)
 
 	if (!res.ok) {
-		console.warn(`[browser-runtime] address-layer index ${url} answered ${res.status}`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer index ${url} answered ${res.status}`)
 
 		return null
 	}
@@ -459,7 +461,7 @@ export async function fetchAddressLayerIndex(
 	const parsed = parseCountryLayerIndex(await res.json())
 
 	if (!parsed) {
-		console.warn(`[browser-runtime] address-layer index ${url} has an invalid shape — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer index ${url} has an invalid shape — ignored`)
 
 		return null
 	}
@@ -479,7 +481,7 @@ export async function fetchAddressLayerManifestByPath(
 	const res = await fetchImpl(url)
 
 	if (!res.ok) {
-		console.warn(`[browser-runtime] address-layer manifest ${url} answered ${res.status}`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer manifest ${url} answered ${res.status}`)
 
 		return null
 	}
@@ -487,7 +489,7 @@ export async function fetchAddressLayerManifestByPath(
 	const parsed = parseAddressLayerManifest(await res.json())
 
 	if (!parsed) {
-		console.warn(`[browser-runtime] address-layer manifest ${url} has an invalid shape — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer manifest ${url} has an invalid shape — ignored`)
 
 		return null
 	}
@@ -510,7 +512,7 @@ export async function fetchAddressLayerManifest(
 	const res = await fetchImpl(url)
 
 	if (!res.ok) {
-		console.warn(`[browser-runtime] address-layer manifest ${url} answered ${res.status}`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer manifest ${url} answered ${res.status}`)
 
 		return null
 	}
@@ -518,7 +520,7 @@ export async function fetchAddressLayerManifest(
 	const parsed = parseAddressLayerManifest(await res.json())
 
 	if (!parsed) {
-		console.warn(`[browser-runtime] address-layer manifest ${url} has an invalid shape — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(`address-layer manifest ${url} has an invalid shape — ignored`)
 
 		return null
 	}
@@ -544,7 +546,7 @@ export async function fetchInterpolationIndex(
 	const parsed = parseInterpolationIndex(await res.json())
 
 	if (!parsed) {
-		console.warn(`[browser-runtime] interpolation index ${url} has an invalid shape — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(`interpolation index ${url} has an invalid shape — ignored`)
 
 		return null
 	}
@@ -563,7 +565,7 @@ export async function fetchInterpolationManifestByPath(
 	const res = await fetchImpl(url)
 
 	if (!res.ok) {
-		console.warn(`[browser-runtime] interpolation manifest ${url} answered ${res.status}`)
+		ConsoleLogger.prefix("browser-runtime").warn(`interpolation manifest ${url} answered ${res.status}`)
 
 		return null
 	}
@@ -571,7 +573,7 @@ export async function fetchInterpolationManifestByPath(
 	const parsed = parseInterpolationLayerManifest(await res.json())
 
 	if (!parsed) {
-		console.warn(`[browser-runtime] interpolation manifest ${url} has an invalid shape — ignored`)
+		ConsoleLogger.prefix("browser-runtime").warn(`interpolation manifest ${url} has an invalid shape — ignored`)
 
 		return null
 	}

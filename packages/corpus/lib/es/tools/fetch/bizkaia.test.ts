@@ -22,7 +22,7 @@ import { type StubResult, stubTransport } from "@mailwoman/core/api/test-transpo
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { silentLogger } from "@mailwoman/core/logging"
+import { silentLogger } from "@mailwoman/logger"
 import { describe, expect, it } from "vitest"
 
 import {

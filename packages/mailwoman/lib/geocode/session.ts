@@ -34,6 +34,7 @@ import {
 import { hasOutcomeOptions, type OutcomeOptions } from "@mailwoman/core/resolver/outcome"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { OUTCOME_VOCABULARY } from "@mailwoman/gazetteer/whosonfirst/outcomes/vocabulary"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
@@ -518,7 +519,7 @@ export async function createGeocodeSession(
 	}))
 
 	for (const { layer, reason } of unavailable) {
-		console.error(`  unavailable: ${layer}, because ${reason}`)
+		ConsoleLogger.prefix("geocode").warn(`unavailable: ${layer}, because ${reason}`)
 	}
 
 	const capitalLevel = capitals

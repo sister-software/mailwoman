@@ -15,6 +15,7 @@
 	"references": [
 		{ "path": "../api" },
 		{ "path": "../core" },
+		{ "path": "../logger" },
 		{ "path": "../gazetteer-worker" },
 		{ "path": "../browser-runtime" },
 		{ "path": "../mailwoman" },

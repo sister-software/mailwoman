@@ -6,6 +6,7 @@
  *   New clients extend or instantiate this class. See `agents.md`.
  */
 
+import { ConsoleLogger, type IRuntimeLogger } from "@mailwoman/logger"
 import { isAsyncDisposable } from "async-init"
 import Axios, { type AxiosInstance, type AxiosResponse, type CreateAxiosDefaults } from "axios"
 import {
@@ -26,7 +27,6 @@ import {
 	retryDelayMs,
 	type RetryOptions,
 } from "#api/retry"
-import { ConsoleLogger, type IRuntimeLogger } from "#logging"
 
 const MS_PER_MINUTE = 60_000
 

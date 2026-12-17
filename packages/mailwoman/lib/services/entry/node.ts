@@ -8,6 +8,7 @@
  *   The session and `#geocode/session/services` read the list and import no layer opener themselves.
  */
 
+import { ConsoleLogger } from "@mailwoman/logger"
 import { createToken, type ServiceToken } from "async-init"
 import type { PathBuilderLike } from "path-ts"
 
@@ -98,7 +99,7 @@ export const osmLayer: LayerContribution = ({ registry, options }) => {
 			const osm = await openOSMRegionDatabases(options.dataRoot, selection.catalog)
 
 			for (const { path, reason } of osm?.unreadExtracts ?? []) {
-				console.error(`  refused: ${path}, because ${reason}`)
+				ConsoleLogger.prefix("osm").warn(`refused: ${path}, because ${reason}`)
 			}
 
 			return osm

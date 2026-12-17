@@ -14,6 +14,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { createLogger } from "@mailwoman/logger"
 import type {
 	PlaceLookup,
 	WOFCandidateTableLookup,
@@ -166,12 +167,18 @@ export async function createResolverBackend(
 	const candidate = await resolveCandidateDBPath(opts.candidateDB, opts.dataRoot, opts.catalog)
 
 	if (candidate) {
+		createLogger({ name: "resolver" }).debug(`candidate-table backend: ${candidate}`)
+
 		return new mod.WOFCandidateTableLookup({ databasePath: candidate })
 	}
 
 	const wp = opts.wofPaths
 	const aliasDB = await resolvePostalCityAliasDBPath(opts.postalCityAliasDB)
 	const postalCityAliases = aliasDB ? new mod.WOFPostalCityAliasLookup({ databasePath: aliasDB }) : null
+
+	if (postalCityAliases) {
+		createLogger({ name: "resolver" }).debug(`postal-city alias scorer enabled: ${aliasDB}`)
+	}
 
 	return new mod.WOFSQLitePlaceLookup({
 		databasePath: Array.isArray(wp) && wp.length === 1 ? wp[0]! : wp,
@@ -204,6 +211,8 @@ export async function loadCapitalIndex(opts: {
 		const points = readCapitalPoints(db)
 
 		if (points) {
+			createLogger({ name: "resolver" }).debug(`capital reference: ${points.length} rows from the candidate artifact`)
+
 			return new CapitalIndex(points)
 		}
 	}
@@ -212,6 +221,10 @@ export async function loadCapitalIndex(opts: {
 
 	if (!(await pathExists(path))) {
 		if (opts.missing === "degrade") {
+			createLogger({ name: "resolver" }).debug(
+				`capital reference: none in the candidate artifact or at ${path} — capital promotion degrades to a no-op`
+			)
+
 			return null
 		}
 

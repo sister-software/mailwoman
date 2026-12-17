@@ -31,7 +31,7 @@ export async function runIfScript(meta: ImportMeta, scriptCallback: ScriptCallba
 
 	const [{ $public }, { ConsoleLogger, stringifyLoggedObject }, { runScript }] = await Promise.all([
 		import("#env"),
-		import("#logging"),
+		import("@mailwoman/logger"),
 		import("#scripting/utils"),
 	])
 

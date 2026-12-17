@@ -12,6 +12,7 @@
 	"references": [
 		{ "path": "../ancestrie" },
 		{ "path": "../core" },
+		{ "path": "../logger" },
 		{ "path": "../kind-classifier" },
 		{ "path": "../neural" },
 		{ "path": "../phrase-grouper" },

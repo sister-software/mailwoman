@@ -9,6 +9,7 @@
  */
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
+import { ConsoleLogger } from "@mailwoman/logger"
 import {
 	AUTOCOMPLETE_MAX_LIMIT,
 	type AutocompleteQueryOptions,
@@ -473,7 +474,7 @@ export async function runWorkerAutocomplete(
 		...(options.country ? { country: options.country } : {}),
 		refuseODbL,
 		onAdapterError: (adapter, error) => {
-			console.error(`Autocomplete secondary adapter "${adapter}" failed`, error)
+			ConsoleLogger.prefix("autocomplete").error({ err: error }, `Autocomplete secondary adapter "${adapter}" failed`)
 		},
 	})
 
@@ -566,7 +567,7 @@ export async function answerAutocompleteRoute(
 
 		return Response.json(answer, { headers: responseHeaders })
 	} catch (error) {
-		console.error("The candidate gazetteer could not be read", error)
+		ConsoleLogger.prefix("autocomplete").error({ err: error }, "The candidate gazetteer could not be read")
 
 		return new Response("The candidate gazetteer could not be read.", { status: 503, headers: headers.crossOrigin })
 	}

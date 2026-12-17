@@ -19,6 +19,7 @@ import {
 } from "@mailwoman/browser-runtime/resources"
 import { buildEngineStamp } from "@mailwoman/core/license/stamp"
 import type GazetteerWorker from "@mailwoman/gazetteer-worker"
+import { ConsoleLogger } from "@mailwoman/logger"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { parseSourceOrderEnv, type SourceOrder } from "mailwoman/geocode/options/source-order"
 import mailwomanPackage from "mailwoman/package.json" with { type: "json" }
@@ -62,7 +63,7 @@ export default {
 		try {
 			sourceOrder = parseSourceOrderEnv(env.MAILWOMAN_SOURCE_ORDER)
 		} catch (error) {
-			console.error("Invalid MAILWOMAN_SOURCE_ORDER configuration", error)
+			ConsoleLogger.prefix("engine-worker").error({ err: error }, "Invalid MAILWOMAN_SOURCE_ORDER configuration")
 
 			return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_SOURCE_ORDER configuration.", {
 				status: 500,

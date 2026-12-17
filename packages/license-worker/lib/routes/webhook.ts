@@ -20,6 +20,7 @@
  */
 
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
+import { ConsoleLogger } from "@mailwoman/logger"
 
 import type { LicenseWorkerEnv } from "#env"
 import type { FulfilDependencies } from "#fulfil"
@@ -63,7 +64,7 @@ export function registerWebhookRoute(app: OpenAPIHono, env: LicenseWorkerEnv, de
 		if (!verified.ok) {
 			if (verified.kind === "signature") return c.json({ error: verified.reason }, 400)
 
-			console.warn(`webhook ignored: ${verified.reason}`)
+			ConsoleLogger.prefix("license-worker").warn(`webhook ignored: ${verified.reason}`)
 
 			return c.json({ received: true, ignored: verified.reason }, 200)
 		}

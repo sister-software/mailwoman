@@ -50,6 +50,7 @@
 		"@mailwoman/ancestrie": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/kind-classifier": "workspace:*",
+		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/phrase-grouper": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",

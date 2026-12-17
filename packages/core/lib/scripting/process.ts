@@ -32,9 +32,9 @@ import {
 import type { Readable, Writable } from "node:stream"
 import { promisify } from "node:util"
 
+import type { IRuntimeLogger } from "@mailwoman/logger"
 import type { PathBuilderLike } from "path-ts"
 
-import type { IRuntimeLogger } from "#logging"
 import { TypedEventTarget } from "#utils/events"
 
 export type {

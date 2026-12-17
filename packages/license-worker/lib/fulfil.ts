@@ -26,6 +26,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { AGREEMENT_VERSION } from "@mailwoman/license/product/agreement"
 import { calendarDateUTC, plusDays } from "@mailwoman/license/product/dates"
 import type { LicenseKeyPayload } from "@mailwoman/license/product/token"
+import { ConsoleLogger } from "@mailwoman/logger"
 import type Stripe from "stripe"
 
 import type { EmailProvider } from "#email/provider"
@@ -101,7 +102,7 @@ export async function ensureLicenseFromCheckoutSession(
 	if (!agreement) throw new Error(`checkout session ${session.id} carries no ${AGREEMENT_METADATA_KEY} metadata`)
 
 	if (agreement !== AGREEMENT_VERSION) {
-		console.warn(
+		ConsoleLogger.prefix("license-worker").warn(
 			`checkout session ${session.id} accepted agreement ${agreement}; the catalog sells ${AGREEMENT_VERSION}`
 		)
 	}

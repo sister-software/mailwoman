@@ -27,8 +27,8 @@ import { BlockList, isIP } from "node:net"
 
 import { APIClient } from "@mailwoman/core/api"
 import type { Readable } from "@mailwoman/core/fs/streams"
-import { silentLogger } from "@mailwoman/core/logging"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { silentLogger } from "@mailwoman/logger"
 
 import { readPath } from "#dev-mcp/result/tally"
 

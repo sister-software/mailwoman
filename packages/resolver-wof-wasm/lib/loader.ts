@@ -15,6 +15,7 @@
  *   through `openRangeDatabase` in `httpvfs/database.ts`.
  */
 
+import { ConsoleLogger } from "@mailwoman/logger"
 import sqlite3InitModule, { type Database, type Sqlite3Static } from "@sqlite.org/sqlite-wasm"
 
 export interface LoadSlimOpts {
@@ -69,7 +70,7 @@ export async function loadSlimWOFDatabase(opts: LoadSlimOpts): Promise<{ db: Dat
 	// Cast to `any` for the call site rather than shadowing the typed wrapper for the entire file.
 	const sqlite3 = await (sqlite3InitModule as (opts: Record<string, unknown>) => Promise<Sqlite3Static>)({
 		print: () => {}, // suppress stdout from the WASM runtime
-		printErr: (msg: string) => console.error("[sqlite-wasm]", msg),
+		printErr: (msg: string) => ConsoleLogger.prefix("sqlite-wasm").error(msg),
 		...(opts.wasmURL ? { locateFile: (name: string) => (name.endsWith(".wasm") ? opts.wasmURL! : name) } : {}),
 	})
 

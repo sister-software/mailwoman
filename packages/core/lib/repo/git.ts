@@ -12,11 +12,11 @@
  *   The free functions below are the same readers for a caller that needs one answer about the working tree.
  */
 
+import type { IRuntimeLogger } from "@mailwoman/logger"
 import { asyncInit } from "async-init"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
-import type { IRuntimeLogger } from "#logging"
 import { repoRootPathBuilder } from "#paths"
 import {
 	type ProcessProgress,
