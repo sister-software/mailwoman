@@ -22,11 +22,16 @@ import {
 	NatureLandcoverLayer,
 } from "@mailwoman/cartographer/base/trees"
 import {
+	composeToggleLayerFilter,
+	DATA_OVERLAY_GROUP,
+	hasToggleFilterBinding,
 	LAYER_TOGGLE_GROUPS,
 	type LayerToggleDeclaration,
 	resolveLayerToggle,
 } from "@mailwoman/cartographer/layer-toggles"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { OverlaySpec } from "@mailwoman/react/map"
+import type { FilterSpecification } from "@maplibre/maplibre-gl-style-spec"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
@@ -52,6 +57,11 @@ interface GroupState {
  */
 type DefaultVisibility = Map<string, boolean>
 
+/**
+ * Each filter-bound layer's style baseline filter before toggle-driven exclusions apply.
+ */
+type BaselineFilters = Map<string, FilterSpecification | undefined>
+
 function layerShown(layer: { layout?: unknown }): boolean {
 	const layout = layer.layout as { visibility?: string } | undefined
 
@@ -66,6 +76,7 @@ function layerShown(layer: { layout?: unknown }): boolean {
 function readGroups(
 	map: MapInstance,
 	defaults: DefaultVisibility,
+	baseFilters: BaselineFilters,
 	unplaced: Set<string>,
 	deferredOverlays?: readonly OverlaySpec[]
 ): GroupState[] {
@@ -76,6 +87,10 @@ function readGroups(
 		mountedLayerIDs.add(layer.id)
 
 		if (layer.id.startsWith("mailwoman-")) continue
+
+		if (hasToggleFilterBinding(layer.id) && !baseFilters.has(layer.id)) {
+			baseFilters.set(layer.id, "filter" in layer ? (layer.filter as FilterSpecification | undefined) : undefined)
+		}
 
 		const toggle = resolveLayerToggle(layer)
 
@@ -218,6 +233,43 @@ function syncBiomeTextureCrossfade(map: MapInstance, biomeTextureVisible: boolea
 }
 
 /**
+ * Applies composed toggle-driven filters on shared symbol layers so disabling a feature
+ * switch hides its associated labels without splitting symbol layers.
+ */
+function syncToggleFilters(
+	map: MapInstance,
+	groups: readonly GroupState[],
+	baseFilters: BaselineFilters,
+	appliedFilters: Map<string, string>
+): void {
+	const disabled = new Set<string>()
+
+	for (const group of groups) {
+		for (const toggle of group.toggles) {
+			if (!toggle.visible) {
+				disabled.add(toggle.key)
+			}
+		}
+	}
+
+	for (const [layerID, baseFilter] of baseFilters) {
+		if (!map.getLayer(layerID)) continue
+
+		const composed = composeToggleLayerFilter(baseFilter, layerID, disabled)
+		const serialized = composed ? stringifyJSON(composed) : ""
+
+		if (appliedFilters.get(layerID) === serialized) continue
+
+		try {
+			map.setFilter(layerID, composed ?? null)
+			appliedFilters.set(layerID, serialized)
+		} catch {
+			// Skip filter updates while a style reload tears down layers.
+		}
+	}
+}
+
+/**
  * Shows or hides one switch, with the exclusive set and the replaced basemap layers that follow from it.
  */
 function applyToggle(
@@ -226,11 +278,25 @@ function applyToggle(
 	toggle: ToggleState,
 	visible: boolean,
 	defaults: DefaultVisibility,
+	userSelection: Map<string, boolean>,
 	onActivateOverlay?: (overlayID: string, visibleLayerIDs: readonly string[]) => void
 ): void {
+	userSelection.set(toggle.key, visible)
+
 	if (!visible) {
 		setVisibility(map, toggle.layerIDs, false)
-		setVisibility(map, toggle.replaces ?? [], true)
+
+		const toRestore = (toggle.replaces ?? []).filter((layerID) => {
+			const owner = resolveLayerToggle({ id: layerID })
+
+			if (owner && owner !== "canvas" && userSelection.get(owner.key) === false) {
+				return false
+			}
+
+			return defaults.get(layerID) !== false
+		})
+
+		setVisibility(map, toRestore, true)
 
 		if (toggle.key === "biome-texture") {
 			syncBiomeTextureCrossfade(map, false)
@@ -242,6 +308,7 @@ function applyToggle(
 	if (toggle.exclusive) {
 		for (const other of groups.flatMap((group) => group.toggles)) {
 			if (other.exclusive === toggle.exclusive && other.key !== toggle.key) {
+				userSelection.set(other.key, false)
 				setVisibility(map, other.layerIDs, false)
 			}
 		}
@@ -345,15 +412,19 @@ function groupsFingerprint(groups: readonly GroupState[]): string {
 export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }: LayerToggleControlProps) {
 	const [groups, setGroups] = useState<GroupState[]>([])
 	const defaults = useRef<DefaultVisibility>(new Map())
+	const baseFilters = useRef<BaselineFilters>(new Map())
+	const appliedFilters = useRef(new Map<string, string>())
+	const userSelection = useRef(new Map<string, boolean>())
 	const unplaced = useRef(new Set<string>())
 	const lastFingerprint = useRef("")
 
 	const read = useCallback(() => {
 		if (!map) return
 
-		const next = readGroups(map, defaults.current, unplaced.current, deferredOverlays)
+		const next = readGroups(map, defaults.current, baseFilters.current, unplaced.current, deferredOverlays)
 
 		if (next.length) {
+			syncToggleFilters(map, next, baseFilters.current, appliedFilters.current)
 			const fingerprint = groupsFingerprint(next)
 
 			if (fingerprint !== lastFingerprint.current) {
@@ -386,9 +457,15 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 			})
 		}
 
+		const onStyleLoad = () => {
+			baseFilters.current.clear()
+			appliedFilters.current.clear()
+			scheduleRefresh()
+		}
+
 		// Subscribe to style mutations instead of every `idle` so panning never re-serializes the style.
 		// One initial `idle` seeds the panel if `style.load` already fired before mount.
-		map.on("style.load", scheduleRefresh)
+		map.on("style.load", onStyleLoad)
 		map.on("styledata", scheduleRefresh)
 		map.once("idle", scheduleRefresh)
 		scheduleRefresh()
@@ -398,7 +475,7 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 				cancelAnimationFrame(frame)
 			}
 
-			map.off("style.load", scheduleRefresh)
+			map.off("style.load", onStyleLoad)
 			map.off("styledata", scheduleRefresh)
 			map.off("idle", scheduleRefresh)
 		}
@@ -408,7 +485,7 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 		(toggle: ToggleState) => {
 			if (!map) return
 
-			applyToggle(map, groups, toggle, !toggle.visible, defaults.current, onActivateOverlay)
+			applyToggle(map, groups, toggle, !toggle.visible, defaults.current, userSelection.current, onActivateOverlay)
 			read()
 		},
 		[map, groups, onActivateOverlay, read]
@@ -423,13 +500,13 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 
 			if (group.toggles.some((toggle) => toggle.visible)) {
 				for (const toggle of group.toggles) {
-					applyToggle(map, groups, toggle, false, defaults.current, onActivateOverlay)
+					applyToggle(map, groups, toggle, false, defaults.current, userSelection.current, onActivateOverlay)
 				}
 			} else {
 				const chosen = group.toggles.filter((toggle) => toggle.groupDefault !== false)
 
 				for (const toggle of chosen.length ? chosen : group.toggles.slice(0, 1)) {
-					applyToggle(map, groups, toggle, true, defaults.current, onActivateOverlay)
+					applyToggle(map, groups, toggle, true, defaults.current, userSelection.current, onActivateOverlay)
 				}
 			}
 
@@ -443,13 +520,17 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 	return (
 		<div className={styles.layerTogglePanel}>
 			<p className="mw-map-sheet__hint">
-				A group's switch shows or hides the group; open it to switch one kind of feature. A Who's On First switch draws
-				its places' names in place of the basemap's, so each name shows once. The resolver's own marker and outline are
-				not listed, because losing them would lose the answer.
+				A group's switch shows or hides the group; open it to switch one kind of feature. Disabling a feature hides its
+				labels too. A Who's On First overlay draws its names in place of the basemap's, so each name shows once.
 			</p>
 
 			{groups.map((group) => (
-				<details key={group.key} className={styles.layerGroup}>
+				<details
+					key={group.key}
+					className={
+						group.key === DATA_OVERLAY_GROUP ? `${styles.layerGroup} ${styles.layerGroupOverlay}` : styles.layerGroup
+					}
+				>
 					<summary className={styles.layerToggleRow}>
 						<GroupCheckbox group={group} onToggle={toggleGroup} />
 						<span className={styles.layerToggleLabel}>{group.label}</span>

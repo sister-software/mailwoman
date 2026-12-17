@@ -8,6 +8,7 @@
  */
 
 import { ASPHALT_START_ZOOM } from "@mailwoman/cartographer/base/road-width"
+import type { CustomLayerInterface } from "maplibre-gl"
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
@@ -16,6 +17,20 @@ import { LaneDividersLayer, STYLE_LANE_DIVIDER_CENTER_ID } from "./lane-dividers
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 const MAX_STYLE_ZOOM = 24
+
+/**
+ * Style layer ID of the companion toggle layer controlling 3D street-furniture meshes in `<Scene3D>`.
+ */
+export const STREET_FURNITURE_LAYER_ID = "street-furniture"
+
+function createStreetFurnitureToggleLayer(): CustomLayerInterface {
+	return {
+		id: STREET_FURNITURE_LAYER_ID,
+		type: "custom",
+		renderingMode: "2d",
+		render: () => {},
+	}
+}
 
 /**
  * Mounts the WebGL2 world-meter crosswalk and lane divider layers on the surrounding `<Map>`.
@@ -28,10 +43,23 @@ export function Crosswalks(): null {
 		if (!map) return
 
 		const entries = [
-			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID },
-			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID },
-			{ layer: new LaneDividersLayer("bridge"), beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge` },
-			{ layer: new CrosswalksLayer("bridge"), beforeStyleID: `${STYLE_CROSSWALKS_LAYER_ID}--bridge` },
+			{ layer: new LaneDividersLayer("surface"), beforeStyleID: STYLE_LANE_DIVIDER_CENTER_ID, streetZoomOnly: true },
+			{ layer: new CrosswalksLayer("surface"), beforeStyleID: STYLE_CROSSWALKS_LAYER_ID, streetZoomOnly: true },
+			{
+				layer: new LaneDividersLayer("bridge"),
+				beforeStyleID: `${STYLE_LANE_DIVIDER_CENTER_ID}--bridge`,
+				streetZoomOnly: true,
+			},
+			{
+				layer: new CrosswalksLayer("bridge"),
+				beforeStyleID: `${STYLE_CROSSWALKS_LAYER_ID}--bridge`,
+				streetZoomOnly: true,
+			},
+			{
+				layer: createStreetFurnitureToggleLayer(),
+				beforeStyleID: STYLE_CROSSWALKS_LAYER_ID,
+				streetZoomOnly: false,
+			},
 		] as const
 
 		const mount = () => {
@@ -41,12 +69,15 @@ export function Crosswalks(): null {
 
 			if (!style?.layers?.length) return
 
-			for (const { layer, beforeStyleID } of entries) {
+			for (const { layer, beforeStyleID, streetZoomOnly } of entries) {
 				if (map.getLayer(layer.id)) continue
 				const beforeID = map.getLayer(beforeStyleID) ? beforeStyleID : findFirstSymbolLayer(map)
 				map.addLayer(layer, beforeID)
-				// Restrict zoom range so MapLibre skips custom-layer RTT splits below street zooms.
-				map.setLayerZoomRange(layer.id, ASPHALT_START_ZOOM, MAX_STYLE_ZOOM)
+
+				if (streetZoomOnly) {
+					// Restrict zoom range so MapLibre skips custom-layer RTT splits below street zooms.
+					map.setLayerZoomRange(layer.id, ASPHALT_START_ZOOM, MAX_STYLE_ZOOM)
+				}
 			}
 		}
 

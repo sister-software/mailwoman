@@ -37,7 +37,8 @@
 	outline-offset: -2px;
 }
 
-.layerToggleRow input[type="checkbox"] {
+.layerToggleRow input[type="checkbox"],
+.layerToggleRow input[type="radio"] {
 	margin: 0;
 	cursor: pointer;
 	accent-color: var(--ss-color-primary);
@@ -75,6 +76,12 @@
 
 .layerGroup[open] > summary {
 	color: var(--ss-color-content);
+}
+
+.layerGroupOverlay {
+	margin-top: 0.4rem;
+	padding-top: 0.45rem;
+	border-top: 1px solid var(--ss-color-emphasis-200);
 }
 
 /* A group's layers sit indented under its summary. */

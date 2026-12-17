@@ -9,12 +9,29 @@ import { UnderseaLabelLayers } from "#base/undersea"
 import { CoverageLayers } from "#coverage"
 import { gazetteerOverlayLayers, gazetteerPostcodeLayers } from "#gazetteer-overlay"
 import { JurisdictionLayers } from "#jurisdictions"
-import { LAYER_TOGGLE_GROUPS, resolveLayerToggle } from "#layer-toggles"
+import {
+	composeToggleLayerFilter,
+	hasToggleFilterBinding,
+	LAYER_TOGGLE_GROUPS,
+	resolveLayerToggle,
+} from "#layer-toggles"
 
 /**
- * The layers Earth adds outside the composed style: the graticule and the two building scenes.
+ * The custom and runtime layers Earth adds outside the composed style.
  */
-const RUNTIME_LAYER_IDS = ["mw-graticule-line", "compact-buildings", "city-models"]
+const RUNTIME_LAYER_IDS = [
+	"mw-graticule-line",
+	"compact-buildings",
+	"vector-buildings",
+	"city-models",
+	"building-textures",
+	"instanced-trees",
+	"vector-crosswalks",
+	"vector-crosswalks--bridge",
+	"vector-lane-dividers",
+	"vector-lane-dividers--bridge",
+	"street-furniture",
+]
 
 /**
  * Every source layer `hrt overlay` writes, across the place and postcode tile sets.
@@ -142,5 +159,56 @@ describe("layer toggles", () => {
 
 		expect(unwrap(localities.layout?.["text-size"])).toEqual(basemap.layout?.["text-size"])
 		expect(unwrap(localities.layout?.["text-font"])).toEqual(basemap.layout?.["text-font"])
+	})
+
+	test("splits 2D building footprints from 3D buildings and binds feature labels to parent toggles", () => {
+		expect(resolveLayerToggle({ id: "buildings" })).toMatchObject({ key: "building-footprints" })
+		expect(resolveLayerToggle({ id: "basemap-buildings-outline" })).toMatchObject({ key: "building-footprints" })
+		expect(resolveLayerToggle({ id: "buildings-extruded" })).toMatchObject({ key: "buildings-3d" })
+		expect(resolveLayerToggle({ id: "compact-buildings" })).toMatchObject({ key: "buildings-3d" })
+		expect(resolveLayerToggle({ id: "roads_labels_trails" })).toMatchObject({ key: "paths-trails" })
+		expect(resolveLayerToggle({ id: "water_label_lakes" })).toMatchObject({ key: "inland-water" })
+		expect(resolveLayerToggle({ id: "water_waterway_label" })).toMatchObject({ key: "inland-water" })
+
+		expect(resolveLayerToggle({ id: "districts_boundary" })).toMatchObject({
+			key: "district-borders",
+			group: "borders",
+		})
+
+		expect(resolveLayerToggle({ id: "districts_label" })).toMatchObject({ key: "districts", group: "places" })
+		expect(resolveLayerToggle({ id: "street-furniture" })).toMatchObject({ key: "street-furniture" })
+		expect(resolveLayerToggle({ id: "pois_street_furniture" })).toMatchObject({ key: "street-furniture" })
+
+		const evaluate = (filter: FilterSpecification | undefined, properties: Feature["properties"]) => {
+			if (!filter) return true
+
+			const { filter: matches } = featureFilter(filter, "filter")
+
+			return matches({ zoom: 16 }, { type: "Point", properties })
+		}
+
+		// A disabled `paths-trails` switch suppresses path labels in `roads_labels_minor`
+		// while keeping local street labels visible.
+		const minorLabels = BaseLayers.find((layer) => layer.id === "roads_labels_minor")
+		const minorBaseFilter = minorLabels && "filter" in minorLabels ? minorLabels.filter : undefined
+		expect(hasToggleFilterBinding("roads_labels_minor")).toBe(true)
+
+		const withoutPaths = composeToggleLayerFilter(minorBaseFilter, "roads_labels_minor", new Set(["paths-trails"]))
+		expect(evaluate(withoutPaths, { kind: "path", kind_detail: "cycleway" })).toBe(false)
+		expect(evaluate(withoutPaths, { kind: "minor_road" })).toBe(true)
+
+		// A disabled `highways` switch suppresses highway shields and labels while keeping major road shields visible.
+		const shields = BaseLayers.find((layer) => layer.id === "roads_shields")
+		const shieldsBaseFilter = shields && "filter" in shields ? shields.filter : undefined
+		const withoutHighways = composeToggleLayerFilter(shieldsBaseFilter, "roads_shields", new Set(["highways"]))
+		expect(evaluate(withoutHighways, { kind: "highway", shield_text: "I-90" })).toBe(false)
+		expect(evaluate(withoutHighways, { kind: "major_road", shield_text: "504" })).toBe(true)
+
+		// A disabled `airports` switch suppresses aerodrome POIs while keeping museum POIs visible.
+		const landmarks = BaseLayers.find((layer) => layer.id === "pois_landmarks")
+		const landmarksBaseFilter = landmarks && "filter" in landmarks ? landmarks.filter : undefined
+		const withoutAirports = composeToggleLayerFilter(landmarksBaseFilter, "pois_landmarks", new Set(["airports"]))
+		expect(evaluate(withoutAirports, { kind: "aerodrome", name: "JFK", min_zoom: 10 })).toBe(false)
+		expect(evaluate(withoutAirports, { kind: "museum", name: "Louvre", min_zoom: 12 })).toBe(true)
 	})
 })

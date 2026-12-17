@@ -299,6 +299,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 		this.#gpuTimerEnabled = options?.gpuTimer ?? false
 	}
 
+	#onStyleData = (): void => {
+		if (!this.#map || this.#styleOverlay.mutatingStyle) return
+
+		syncPitchLabels(this.#map, this.id, this.#styleOverlay)
+	}
+
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
@@ -318,10 +324,12 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			}
 		}
 
+		map.on("styledata", this.#onStyleData)
 		;(globalThis as { __mailwomanBuildings3d?: CompactBuildingsStats }).__mailwomanBuildings3d = this.stats
 	}
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
+		map.off("styledata", this.#onStyleData)
 		restoreBuildingStyleOverlays(map, this.#styleOverlay)
 
 		for (const controller of this.#pending.values()) {
