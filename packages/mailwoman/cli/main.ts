@@ -79,13 +79,17 @@ function dispatchCommand(): Promise<number> {
 	)
 }
 
+// Help invocations and bare `mailwoman` render documentation without executing a command.
+const isHelpRequest = values.help === true || (!rootVersionRequest && !positionals.length)
+
 const exitCode = await (rootVersionRequest ? printVersion() : dispatchCommand())
 
-// Print the notice only in the cluster primary.
+// Print the notice only in the cluster primary after a successful non-help invocation.
+// Usage errors and help pages shouldn't append legal boilerplate to stderr.
 // Notice failures go to stderr and do not change the command's exit code.
 // Use a builtin to avoid another static import.
 // Workers shouldn't print duplicate notices.
-if (process.getBuiltinModule("node:cluster").isPrimary) {
+if (process.getBuiltinModule("node:cluster").isPrimary && exitCode === 0 && !isHelpRequest) {
 	try {
 		const { printLicenseNotice, resolveEngineStamp } = await import("#cli/kit/engine-stamp")
 

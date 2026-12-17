@@ -20,7 +20,7 @@ runs directly. Maintainer surfaces (corpus, eval, gazetteer, release) are docume
 in the repository.
 .SH COMMANDS
 .nf
-Usage: mw <command> [options]
+Usage: mailwoman <command> [options]
 
 Commands:
   autocomplete      Complete a place\-name prefix from the FST gazetteer.
@@ -55,203 +55,184 @@ Commands:
   wof
 
 Options:
-  \-h, \-\-help        Show help.
-  \-v, \-\-version     Show version.
+  \-h, \-\-help        Show help
+  \-v, \-\-version     Show version
 .fi
 .SH PARSE
 .nf
-Usage: mw parse <address...> [options]
+Usage: mailwoman parse <address...> [options]
 
 Label the parts of an address, such as house number, street, locality, and postcode, without looking
 anything up. The output is your input, segmented and tagged. `mailwoman geocode` runs this same
 parse, then resolves those parts against the gazetteer to produce a coordinate.
 
 Arguments:
-  address                   Formatted postal address
+  address       Formatted postal address
 
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-debug                                     Enable verbose output (default: false)
-  \-\-input\-mode <string>                       Input register
-  \-\-locale <string>                           BCP\-47 locale (default: en\-US)
-  \-\-default\-country <string>                  Resolver country scope
-  \-\-country\-scope <string>                    Locale country\-scoping policy (default: auto)
-  \-\-neural                                    Use neural\-only path (default: false)
-  \-\-[no\-]poi                                  Enable POI query detection (default: true)
-  \-\-download\-weights                          Download missing weights (default: false)
-  \-\-degraded                                  Run structural stages only (default: false)
-  \-\-format <string>                           Output projection (default: json)
-  \-\-model <string>                            Explicit model path
-  \-\-tokenizer <string>                        Explicit tokenizer path
-  \-\-policy <string>                           Repeatable component policy override,
-                                              <component>=<neural_only|both>
-  \-\-resolve                                   Resolve parsed nodes against WOF (default: false)
-  \-\-resolve\-db <string>                       WOF SQLite distribution
-  \-\-[no\-]street\-evidence\-rerank               Rerank street from atlas evidence (default: true)
-  \-\-candidates <number>                       Alternative resolutions per node
-  \-\-benchmark <number>                        Benchmark iteration count
+  \-h, \-\-help                       Show command help
+  \-\-debug                          Enable verbose output
+  \-\-input\-mode <string>            Input register
+  \-\-locale <string>                BCP\-47 locale (default: en\-US)
+  \-\-default\-country <string>       Resolver country scope
+  \-\-country\-scope <string>         Locale country\-scoping policy (default: auto)
+  \-\-neural                         Use neural\-only path
+  \-\-[no\-]poi                       Enable POI query detection (default: true)
+  \-\-download\-weights               Download missing weights
+  \-\-degraded                       Run structural stages only
+  \-\-format <string>                Output projection (default: json)
+  \-\-model <string>                 Explicit model path
+  \-\-tokenizer <string>             Explicit tokenizer path
+  \-\-policy <string>                Repeatable component policy override,
+                                   <component>=<neural_only|both>
+  \-\-resolve                        Resolve parsed nodes against WOF
+  \-\-resolve\-db <string>            WOF SQLite distribution
+  \-\-[no\-]street\-evidence\-rerank    Rerank street from atlas evidence (default: true)
+  \-\-candidates <number>            Alternative resolutions per node
+  \-\-benchmark <number>             Benchmark iteration count
 .fi
 .SH GEOCODE
 .nf
-Usage: mw geocode [address...] [options]
+Usage: mailwoman geocode [address...] [options]
 
 Turn an address into a coordinate: parse it, then resolve the parts against the gazetteer and the
 rooftop/interpolation databases.
 
 Arguments:
-  address                   A formatted postal address to geocode. Omit when using \-\-stdin.
+  address       A formatted postal address to geocode. Omit when using \-\-stdin.
 
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-config <path>                             Config file whose geocode key states session options.
-                                              Without it, the mailwoman.config.* file in the working
-                                              directory is read. A typed flag wins over the file.
-  \-\-locale <locale>                           Locale tag matching a weights package, such as en\-US
-                                              or fr\-FR. (default: en\-US)
-  \-\-bias <points>                             Soft proximity\-bias points: lat,lon[:weight];lat,lon.
-  \-\-default\-country <country>                 ISO\-3166 resolver country scope. Pass none to disable
-                                              it.
-  \-\-country\-scope <string>                    Scope the resolver to the locale's country: auto
-                                              yields to evidence of another country in the address,
-                                              locale always scopes, none never does. (default: auto)
-  \-\-resolve\-db <path>                         WOF admin SQLite distribution.
-  \-\-candidate\-db <path>                       Demo\-parity byte\-range candidate database.
-  \-\-data\-root <path>                          Root containing the address\-point, interpolation, WOF,
-                                              POI, and other data databases.
-  \-\-address\-points\-db <path>                  Explicit address\-point SQLite database, bypassing
-                                              region selection.
-  \-\-interpolation\-db <path>                   Explicit interpolation SQLite database, bypassing
-                                              region selection.
-  \-\-interp\-calibration <multiplier>           Force one interpolation uncertainty calibration
-                                              multiplier.
-  \-\-[no\-]gazetteer\-prior                      Feed the gazetteer FST prior to the parse;
-                                              \-\-no\-gazetteer\-prior disables it. (default: true)
-  \-\-[no\-]place\-country                        Use the coarse\-placer country prior;
-                                              \-\-no\-place\-country disables it. (default: true)
-  \-\-[no\-]fork\-entity                          Probe POI data for exact entities when a fork parse
-                                              doesn't resolve. (default: true)
-  \-\-county\-designator\-fallback                Resolve a locality span written with its country's
-                                              county designator (Harris County, TX) as the region's
-                                              county when no locality of that name is there.
-                                              (default: false)
-  \-\-former\-divisions                          Accept a county or region that's a former division
-                                              linked to the resolved locality (Avon in 34
-                                              Coldharbour Rd, Redland, Avon, Bristol BS6 7NA),
-                                              without letting it scope the result. (default: false)
-  \-\-scope\-country\-retrieval                   Retrieve a soft country scope's own rows and promote
-                                              them after the importance rerank. A hard scope also
-                                              reports the same\-name places it excluded. (default:
-                                              false)
-  \-\-extent\-admin\-winner                       Pick the smallest\-extent coherent street, postcode, or
-                                              locality candidate contained inside a coarser resolved
-                                              bounding box when rooftop and interpolation miss.
-                                              (default: false)
-  \-\-pair\-prior\-word\-pieces                    Leave the comma after a place\-pair child unbiased,
-                                              biasing only the pieces with letters or digits.
-                                              (default: false)
-  \-\-pair\-prior\-child\-postcode\-strip           Keep a place\-pair child's bias off the postcode in its
-                                              own segment (Sutton Coldfield B72 1PU). (default:
-                                              false)
-  \-\-parent <wof id>                           A parent place that scopes every lookup, such as a
-                                              borough, city, region or country WOF id.
-  \-\-parent\-scope <string>                     How \-\-parent acts. Hard keeps only places its lineage
-                                              agrees with, and soft ranks the places inside it
-                                              first. (default: hard)
-  \-\-outcome\-hint <kind>                       The kind of place the answer should be, such as
-                                              natural.mountain or venue. It orders the candidates
-                                              and removes none.
-  \-\-outcome\-filter <kinds>                    Comma\-separated kinds of place the answer may be, such
-                                              as natural,place. A place outside every kind is never
-                                              returned.
-  \-\-outcome\-head\-ordering                     Order a bare name's candidates by the model's outcome
-                                              head when no \-\-outcome\-hint is set. Off by default
-                                              until a release verdict, and it needs a model with an
-                                              outcome head. (default: false)
-  \-\-venue\-whole\-name\-with\-street\-generic      Let the whole\-input POI probe answer a query with a
-                                              street\-type word when one physical POI entity holds
-                                              the entire normalized input as its name key. (default:
-                                              false)
-  \-\-source\-order <string>                     Retrieval source order across resolver tiers.
-                                              registers\-first keeps permissive registers ahead of
-                                              OpenStreetMap, osm\-first probes both with designated
-                                              register precedence and corroboration, and
-                                              osm\-first\-strict lets OpenStreetMap answer whenever it
-                                              holds the key. (default: registers\-first)
-  \-\-corroborate\-sources                       Probe OpenStreetMap alongside permissive registers
-                                              under registers\-first and attach cross\-source
-                                              corroboration evidence to address\-point results.
-                                              (default: false)
-  \-\-shape\-exposure                            Attach diagnostics.shape_exposure to each
-                                              GeocodeResult and load a co\-located
-                                              shape\-exposure\-index.json beside the model when
-                                              present. (default: false)
-  \-\-shape\-exposure\-index <path>               Path to a model\-bound shape\-exposure\-index.json
-                                              artifact. This flag also enables
-                                              diagnostics.shape_exposure.
-  \-\-resolver\-cache                            Memoize repeated administrative gazetteer lookups in a
-                                              bounded in\-process LRU cache with second\-occurrence
-                                              admission. (default: false)
-  \-\-position\-preference <string>              Preferred address\-point placement class when multiple
-                                              candidates share one key: entrance, rooftop, parcel,
-                                              or access.
-  \-\-include\-positions                         Attach ranked address\-point positions candidates onto
-                                              each GeocodeResult. (default: false)
-  \-\-profile <string>                          Response profile: functional (default) resolves grid
-                                              references, and legal withholds coordinates for bare
-                                              spatial grid references.
-  \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
-  \-\-format <string>                           Output format: json, text, jsonld, geojson (RFC 7946
-                                              Feature), or geojsonseq (RFC 8142 GeoJSON Text
-                                              Sequences, Tippecanoe\-compatible). Unresolved inputs
-                                              without coordinates are omitted in geojson and
-                                              geojsonseq. (default: json)
-  \-\-json                                      Shorthand for \-\-format json. (default: false)
-  \-\-text                                      Shorthand for \-\-format text. (default: false)
-  \-\-jsonld                                    Shorthand for \-\-format jsonld. (default: false)
-  \-\-debug                                     Open the interactive parse/resolution/map view.
-                                              (default: false)
-  \-\-debug\-size <COLSxROWS>                    Frame size for non\-TTY debug rendering. (default:
-                                              120x36)
-  \-\-stdin                                     Read one address per line and stream one record per
-                                              line (json, jsonld, geojson, or RFC 8142 geojsonseq)
-                                              using one warm session. (default: false)
-  \-\-workers <count>                           With \-\-stdin, the number of worker threads that
-                                              geocode the lines, each with its own sessions. Results
-                                              print in input order. (default: 1)
-  \-\-timing                                    Write startup, initialization, and per\-address phase
-                                              timings to stderr. (default: false)
-  \-\-mask\-profile <path>                       Write the run's runtime mask profile snapshot to this
-                                              JSON file on completion.
-  \-\-tiles <path>                              PMTiles archive for the debug map pane.
+  \-h, \-\-help                          Show command help
+  \-\-config <path>                     Config file whose geocode key states session options. Without
+                                      it, the mailwoman.config.* file in the working directory is
+                                      read. A typed flag wins over the file.
+  \-\-locale <locale>                   Locale tag matching a weights package, such as en\-US or fr\-FR.
+                                      (default: en\-US)
+  \-\-bias <points>                     Soft proximity\-bias points: lat,lon[:weight];lat,lon.
+  \-\-default\-country <country>         ISO\-3166 resolver country scope. Pass none to disable it.
+  \-\-country\-scope <string>            Scope the resolver to the locale's country: auto yields to
+                                      evidence of another country in the address, locale always
+                                      scopes, none never does. (default: auto)
+  \-\-resolve\-db <path>                 WOF admin SQLite distribution.
+  \-\-candidate\-db <path>               Demo\-parity byte\-range candidate database.
+  \-\-data\-root <path>                  Root containing the address\-point, interpolation, WOF, POI,
+                                      and other data databases.
+  \-\-address\-points\-db <path>          Explicit address\-point SQLite database, bypassing region
+                                      selection.
+  \-\-interpolation\-db <path>           Explicit interpolation SQLite database, bypassing region
+                                      selection.
+  \-\-interp\-calibration <multiplier>   Force one interpolation uncertainty calibration multiplier.
+  \-\-[no\-]gazetteer\-prior              Feed the gazetteer FST prior to the parse;
+                                      \-\-no\-gazetteer\-prior disables it. (default: true)
+  \-\-[no\-]place\-country                Use the coarse\-placer country prior; \-\-no\-place\-country
+                                      disables it. (default: true)
+  \-\-[no\-]fork\-entity                  Probe POI data for exact entities when a fork parse doesn't
+                                      resolve. (default: true)
+  \-\-county\-designator\-fallback        Resolve a locality span written with its country's county
+                                      designator (Harris County, TX) as the region's county when no
+                                      locality of that name is there.
+  \-\-former\-divisions                  Accept a county or region that's a former division linked to
+                                      the resolved locality (Avon in 34 Coldharbour Rd, Redland,
+                                      Avon, Bristol BS6 7NA), without letting it scope the result.
+  \-\-scope\-country\-retrieval           Retrieve a soft country scope's own rows and promote them
+                                      after the importance rerank. A hard scope also reports the
+                                      same\-name places it excluded.
+  \-\-extent\-admin\-winner               Pick the smallest\-extent coherent street, postcode, or
+                                      locality candidate contained inside a coarser resolved
+                                      bounding box when rooftop and interpolation miss.
+  \-\-pair\-prior\-word\-pieces            Leave the comma after a place\-pair child unbiased, biasing
+                                      only the pieces with letters or digits.
+  \-\-pair\-prior\-child\-postcode\-strip   Keep a place\-pair child's bias off the postcode in its own
+                                      segment (Sutton Coldfield B72 1PU).
+  \-\-parent <wof id>                   A parent place that scopes every lookup, such as a borough,
+                                      city, region or country WOF id.
+  \-\-parent\-scope <string>             How \-\-parent acts. Hard keeps only places its lineage agrees
+                                      with, and soft ranks the places inside it first. (default:
+                                      hard)
+  \-\-outcome\-hint <kind>               The kind of place the answer should be, such as
+                                      natural.mountain or venue. It orders the candidates and
+                                      removes none.
+  \-\-outcome\-filter <kinds>            Comma\-separated kinds of place the answer may be, such as
+                                      natural,place. A place outside every kind is never returned.
+  \-\-outcome\-head\-ordering             Order a bare name's candidates by the model's outcome head
+                                      when no \-\-outcome\-hint is set. Off by default until a release
+                                      verdict, and it needs a model with an outcome head.
+  \-\-venue\-whole\-name\-with\-street\-gen  Let the whole\-input POI probe answer a query with a
+  eric                                street\-type word when one physical POI entity holds the entire
+                                      normalized input as its name key.
+  \-\-source\-order <string>             Retrieval source order across resolver tiers. registers\-first
+                                      keeps permissive registers ahead of OpenStreetMap, osm\-first
+                                      probes both with designated register precedence and
+                                      corroboration, and osm\-first\-strict lets OpenStreetMap answer
+                                      whenever it holds the key. (default: registers\-first)
+  \-\-corroborate\-sources               Probe OpenStreetMap alongside permissive registers under
+                                      registers\-first and attach cross\-source corroboration evidence
+                                      to address\-point results.
+  \-\-shape\-exposure                    Attach diagnostics.shape_exposure to each GeocodeResult and
+                                      load a co\-located shape\-exposure\-index.json beside the model
+                                      when present.
+  \-\-shape\-exposure\-index <path>       Path to a model\-bound shape\-exposure\-index.json artifact. This
+                                      flag also enables diagnostics.shape_exposure.
+  \-\-resolver\-cache                    Memoize repeated administrative gazetteer lookups in a bounded
+                                      in\-process LRU cache with second\-occurrence admission.
+  \-\-position\-preference <string>      Preferred address\-point placement class when multiple
+                                      candidates share one key: entrance, rooftop, parcel, or
+                                      access.
+  \-\-include\-positions                 Attach ranked address\-point positions candidates onto each
+                                      GeocodeResult.
+  \-\-profile <string>                  Response profile: functional (default) resolves grid
+                                      references, and legal withholds coordinates for bare spatial
+                                      grid references.
+  \-\-place\-country\-threshold           Coarse\-placer abstention threshold. (default: 0.9)
+  <probability>
+  \-\-format <string>                   Output format: json, text, jsonld, geojson (RFC 7946 Feature),
+                                      or geojsonseq (RFC 8142 GeoJSON Text Sequences,
+                                      Tippecanoe\-compatible). Unresolved inputs without coordinates
+                                      are omitted in geojson and geojsonseq. (default: json)
+  \-\-json                              Shorthand for \-\-format json.
+  \-\-text                              Shorthand for \-\-format text.
+  \-\-jsonld                            Shorthand for \-\-format jsonld.
+  \-\-debug                             Open the interactive parse/resolution/map view.
+  \-\-debug\-size <COLSxROWS>            Frame size for non\-TTY debug rendering. (default: 120x36)
+  \-\-stdin                             Read one address per line and stream one record per line
+                                      (json, jsonld, geojson, or RFC 8142 geojsonseq) using one warm
+                                      session.
+  \-\-workers <count>                   With \-\-stdin, the number of worker threads that geocode the
+                                      lines, each with its own sessions. Results print in input
+                                      order. (default: 1)
+  \-\-timing                            Write startup, initialization, and per\-address phase timings
+                                      to stderr.
+  \-\-mask\-profile <path>               Write the run's runtime mask profile snapshot to this JSON
+                                      file on completion.
+  \-\-tiles <path>                      PMTiles archive for the debug map pane.
 .fi
 .SH AUTOCOMPLETE
 .nf
-Usage: mw autocomplete [prefix...] [options]
+Usage: mailwoman autocomplete [prefix...] [options]
 
 Return ranked worldwide completions across places, streets, intersections, addresses, postcodes, and
 landmarks.
 
 Arguments:
-  prefix                    Prefix string to complete.
+  prefix        Prefix string to complete.
 
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-limit <number>                            Maximum number of completions. (default: 10)
-  \-\-near <lat,lon>                            Optional viewport bias point (lat,lon) prioritizing
-                                              closer places, streets, and postcodes.
-  \-\-zoom <number>                             Optional map zoom level (0–24) governing proximity
-                                              decay tightness.
-  \-\-country <cc>                              Optional ISO 3166\-1 alpha\-2 country bias.
-  \-\-candidate\-db <path>                       Candidate gazetteer SQLite path. Defaults to
-                                              $MAILWOMAN_DATA_ROOT/db/wof/candidate.db.
-  \-\-fst <path>                                Optional legacy FST binary override. When set, runs
-                                              FST\-only autocomplete instead of the unified engine.
-  \-\-json                                      Emit { engine, entries } (or { engine, shape,
-                                              suggestions, usesOSM }) as JSON. (default: false)
+  \-h, \-\-help               Show command help
+  \-\-limit <number>         Maximum number of completions. (default: 10)
+  \-\-near <lat,lon>         Optional viewport bias point (lat,lon) prioritizing closer places,
+                           streets, and postcodes.
+  \-\-zoom <number>          Optional map zoom level (0–24) governing proximity decay tightness.
+  \-\-country <cc>           Optional ISO 3166\-1 alpha\-2 country bias.
+  \-\-candidate\-db <path>    Candidate gazetteer SQLite path. Defaults to
+                           $MAILWOMAN_DATA_ROOT/db/wof/candidate.db.
+  \-\-fst <path>             Optional legacy FST binary override. When set, runs FST\-only autocomplete
+                           instead of the unified engine.
+  \-\-json                   Emit { engine, entries } (or { engine, shape, suggestions, usesOSM }) as
+                           JSON.
 .fi
 .SH DOCTOR
 .nf
-Usage: mw doctor [options]
+Usage: mailwoman doctor [options]
 
 Check whether this machine can run mailwoman, and what each missing component costs you. The checks
 cover the runtime first (node, ONNX), then the model weights, then the optional data layers that
@@ -260,56 +241,50 @@ component and each failing core check prints a fix line. The report ends with th
 applies: the branch of mailwoman's license for this installation, and the obligations that each
 attached layer's recorded license imposes (attribution, share\-alike, source offer).
 
-
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-json                                      Emit the report as JSON instead of a checklist: {
-                                              checks: [{ id, label, status, detail, consequence?,
-                                              fix?, core }], exitCode } — a superset of { id,
-                                              status, detail, fix? } (label + core + consequence aid
-                                              machine consumers). With \-\-verbose, an `environment`
-                                              array of { key, value, source } is added. (default:
-                                              false)
-  \-\-verbose                                   Also print every path and environment variable the
-                                              checks resolved (data root, candidate.db, WOF
-                                              databases, weights) so a surprising verdict can be
-                                              traced to the setting that caused it. No \-v short
-                                              form: the root program owns \-v for \-\-version.
-                                              (default: false)
+  \-h, \-\-help            Show command help
+  \-\-json                Emit the report as JSON instead of a checklist: { checks: [{ id, label,
+                        status, detail, consequence?, fix?, core }], exitCode } — a superset of {
+                        id, status, detail, fix? } (label + core + consequence aid machine
+                        consumers). With \-\-verbose, an `environment` array of { key, value, source }
+                        is added.
+  \-\-verbose             Also print every path and environment variable the checks resolved (data
+                        root, candidate.db, WOF databases, weights) so a surprising verdict can be
+                        traced to the setting that caused it. No \-v short form: the root program
+                        owns \-v for \-\-version.
 .fi
 .SH DATA
 .nf
-Usage: mw data [options]
+Usage: mailwoman data [options]
 
 Fetch the reference databases that geocoding needs. They're far too large to ship inside the npm
 package. `data \-\-list` shows what exists, `data pull <bundle>` downloads one, `data status` reports
 what's already on disk, and `mailwoman doctor` reports which ones you still need.
 
-
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-list                                      List every downloadable bundle (default: false)
+  \-h, \-\-help            Show command help
+  \-\-list                List every downloadable bundle
 .fi
 .SH SERVE
 .nf
-Usage: mw serve [options]
+Usage: mailwoman serve [options]
 
 Run the Mailwoman HTTP and OGC API server
 
-
 Options:
-  \-h, \-\-help                      Show command help.
-  \-\-port <number>                             Port to listen on (default: 9895)
-  \-\-host <string>                             Network interface to bind (default: 0.0.0.0)
-  \-\-cpus <number>                             Worker processes. Default: every available core
-  \-\-base\-url <url>                            Public base URL for OGC link hrefs behind a reverse
-                                              proxy
-  \-\-poi\-db <path>                             POI SQLite database for venue matching and the OGC
-                                              venues collection
-  \-\-serve\-items                               Serve bulk OGC API Features
-                                              /collections/{collectionId}/items routes (default:
-                                              false)
-  \-\-[no\-]cors                                 Send permissive CORS headers (default: true)
+  \-h, \-\-help            Show command help
+  \-\-port <number>       Port to listen on (default: 9895)
+  \-\-host <string>       Network interface to bind (default: 0.0.0.0)
+  \-\-cpus <number>       Worker processes (default: auto\-sized up to 8 from CPU and memory)
+  \-\-base\-url <url>      Public base URL for OGC link hrefs behind a reverse proxy
+  \-\-poi\-db <path>       POI SQLite database for venue matching and the OGC venues collection
+  \-\-serve\-items         Serve bulk OGC API Features /collections/{collectionId}/items routes
+  \-\-[no\-]cors           Send permissive CORS headers (default: true)
+
+Examples:
+  mailwoman serve
+  mailwoman serve \-\-host 127.0.0.1 \-\-port 9895 \-\-cpus 2
+  mailwoman serve \-\-poi\-db /data/db/poi.db \-\-serve\-items
 .fi
 .SH ENVIRONMENT
 .TP

@@ -100,10 +100,11 @@ async function runCommand(module: CommandModule, commandPath: string, argv: read
 	if (!module.spec) throw new TypeError(`Command ${commandPath} does not export a CommandSpec.`)
 
 	if (!module.default) throw new TypeError(`Command ${commandPath} has no executable component.`)
-	const parsed = parseCommand(module.spec, argv)
+	const spec = { ...module.spec, name: commandPath }
+	const parsed = parseCommand(spec, argv)
 
 	if (parsed.values.help === true) {
-		process.stdout.write(`${await renderCommandHelp({ ...module.spec, name: commandPath })}\n`)
+		process.stdout.write(`${await renderCommandHelp(spec)}\n`)
 
 		return 0
 	}
@@ -118,7 +119,7 @@ async function runCommand(module: CommandModule, commandPath: string, argv: read
 async function groupHelp(parts: readonly string[]): Promise<number> {
 	const commands = (await listCommandNames(new URL(`${parts.join("/")}/`, COMMANDS_ROOT))).toSorted()
 
-	process.stdout.write(`Usage: mw ${parts.join(" ")} <command> [options]\n\nCommands:\n`)
+	process.stdout.write(`Usage: mailwoman ${parts.join(" ")} <command> [options]\n\nCommands:\n`)
 
 	for (const command of commands) {
 		process.stdout.write(`  ${command}\n`)
@@ -137,13 +138,13 @@ async function rootHelp(): Promise<number> {
 		commands.set(name, route.summary)
 	}
 
-	process.stdout.write("Usage: mw <command> [options]\n\nCommands:\n")
+	process.stdout.write("Usage: mailwoman <command> [options]\n\nCommands:\n")
 
 	for (const [name, summary] of [...commands].toSorted(([a], [b]) => a.localeCompare(b))) {
 		process.stdout.write(`  ${name.padEnd(18)}${summary}\n`)
 	}
 
-	process.stdout.write("\nOptions:\n  -h, --help        Show help.\n  -v, --version     Show version.\n")
+	process.stdout.write("\nOptions:\n  -h, --help        Show help\n  -v, --version     Show version\n")
 
 	return 0
 }
@@ -168,7 +169,10 @@ export async function dispatchCommand(argv: readonly string[]): Promise<number> 
 		commandParts.push(value)
 	}
 
-	if (!commandParts.length) throw new CLIUsageError(`Unknown command: ${argv[0] ?? "(none)"}.`)
+	if (!commandParts.length) {
+		throw new CLIUsageError(`Unknown command: ${argv[0] ?? "(none)"}.\nRun 'mailwoman --help' for available commands.`)
+	}
+
 	const direct = commandURL(filesystemParts)
 	const index = commandURL(filesystemParts, true)
 	const selected = (await tryStat(direct)) ? direct : (await tryStat(index)) ? index : null

@@ -548,6 +548,37 @@ export function describeBundleRights(bundle: DataBundle): string[] {
 }
 
 /**
+ * Format an obligation token (such as `share_alike`) as readable English (`share-alike`).
+ */
+function formatObligation(obligation: string): string {
+	return obligation.replaceAll("_", "-")
+}
+
+/**
+ * Short human-readable license header for default terminal output.
+ *
+ * Keeps standard SPDX identifiers and readable obligation names.
+ * Moves internal `LicenseRef-*` markers and unrecognized-token notices behind `--terms`.
+ */
+function describeBriefExpression(expression: string): string {
+	const summary = summarizeLicense(expression)
+	const obligations = summary.obligations.map(formatObligation)
+
+	const standardIDs = expression
+		.split(/\s+(?:AND|OR)\s+/u)
+		.map((token) => token.replaceAll(/[()]/gu, "").trim())
+		.filter((token) => token.length > 0 && !token.startsWith("LicenseRef-"))
+
+	const label = obligations.length ? obligations.join(", ") : "permissive"
+
+	if (standardIDs.length) {
+		return `${label} (${standardIDs.join(", ")})`
+	}
+
+	return `${label} (${expression})`
+}
+
+/**
  * The short form of a bundle's rights that a pull prints by default.
  */
 export interface BundleRightsSummary {
@@ -555,6 +586,14 @@ export interface BundleRightsSummary {
 	 * The recorded expression with the obligations it implies, as {@link describeBundleRights} writes it.
 	 */
 	license: string
+	/**
+	 * Concise, human-readable obligations and standard SPDX identifiers for default terminal output.
+	 */
+	brief: string
+	/**
+	 * Human-readable obligation labels derived from the recorded expression.
+	 */
+	obligations: string[]
 	publishers: readonly string[]
 	/**
 	 * The first sentence of each condition.
@@ -580,9 +619,12 @@ function leadSentence(text: string): string {
  */
 export function summarizeBundleRights(bundle: DataBundle): BundleRightsSummary {
 	const { rights } = bundle
+	const parsed = summarizeLicense(rights.expression)
 
 	return {
 		license: describeExpression(rights.expression),
+		brief: describeBriefExpression(rights.expression),
+		obligations: parsed.obligations.map(formatObligation),
 		publishers: rights.publishers,
 		conditions: rights.conditions.map(leadSentence),
 		unresolvedCount: rights.unresolved.length,

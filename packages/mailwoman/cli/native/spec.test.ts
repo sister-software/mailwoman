@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { TextSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 
 import {
@@ -116,12 +117,49 @@ describe("native CLI spec", () => {
 		expect(() => parseCommand(invalid, [])).toThrow(/root-owned option/u)
 	})
 
-	test("renders help from the same option metadata", async () => {
-		const help = await renderCommandHelp(fixture)
+	test("renders help from the same option metadata with aligned columns and clean boolean defaults", async () => {
+		const specWithFalseDefault = {
+			...fixture,
+			options: {
+				...fixture.options,
+				verbose: { type: "boolean", default: false, description: "Verbose output." },
+			},
+			examples: ["mailwoman probe '123 Main St'"],
+		} satisfies CommandSpec
 
-		expect(help).toContain("Usage: mw probe [input] [options]")
+		const help = await renderCommandHelp(specWithFalseDefault)
+
+		expect(help).toContain("Usage: mailwoman probe [input] [options]")
 		expect(help).toContain("--[no-]feature")
 		expect(help).toContain("--count <number>")
+		expect(help).not.toContain("(default: false)")
+		expect(help).toContain("Examples:")
+		expect(help).toContain("mailwoman probe '123 Main St'")
+
+		// `-h, --help` and every option align their descriptions to the same column.
+		const helpLine = TextSpliterator.from(help).find((line) => line.includes("-h, --help"))!
+		const countLine = TextSpliterator.from(help).find((line) => line.includes("--count <number>"))!
+
+		expect(helpLine.indexOf("Show command help")).toBe(countLine.indexOf("Count."))
+	})
+
+	test("includes usage and help hint when a required positional is missing", () => {
+		const requiredFixture = {
+			...fixture,
+			name: "data pull",
+			positionals: [{ name: "bundle", description: "Bundle name(s) to pull.", required: true, multiple: true }],
+		} satisfies CommandSpec
+
+		try {
+			parseCommand(requiredFixture, [])
+			expect.unreachable("parseCommand should throw")
+		} catch (error) {
+			expect(isCLIUsageError(error)).toBe(true)
+			expect((error as Error).message).toContain("Missing required argument: bundle.")
+			expect((error as Error).message).toContain("Usage: mailwoman data pull <bundle...> [options]")
+			expect((error as Error).message).toContain("Bundle name(s) to pull.")
+			expect((error as Error).message).toContain("Run 'mailwoman data pull --help' for options.")
+		}
 	})
 })
 

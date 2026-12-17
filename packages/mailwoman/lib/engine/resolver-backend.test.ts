@@ -1,15 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { PathBuilder } from "path-ts"
 import { afterEach, expect, test, vi } from "vitest"
 
-import { conventionCandidateDBPath, resolveCandidateDBPath } from "#engine/resolver-backend"
+import { BUNDLES } from "#data/published/bundles"
+import { buildNoGazetteerMessage, conventionCandidateDBPath, resolveCandidateDBPath } from "#engine/resolver-backend"
 
 // This source file is a guaranteed-existing absolute path for the existsSync checks.
 const THIS_FILE = import.meta.filename
@@ -119,4 +122,26 @@ test("loadCapitalIndex prefers the artifact's capital table, falls back to the r
 
 	await writeLocalJSONFile({ version: 99, entries: [] }, corruptPath)
 	await expect(loadCapitalIndex({ candidateDB: barePath, path: corruptPath, missing: "degrade" })).rejects.toThrow(/v1/)
+})
+
+test("buildNoGazetteerMessage derives size from BUNDLES.candidate and avoids stale paths and unsupported flags", () => {
+	const dataRoot = PathBuilder.from("/tmp/mw-data")
+	const expectedBytes = BUNDLES["candidate"]!.artifacts.reduce((sum, artifact) => sum + artifact.approxBytes, 0)
+	const expectedSize = ByteFormatter.formatSI(expectedBytes)
+
+	const serveMessage = buildNoGazetteerMessage({ dataRoot, docsPath: "/docs/reference/data-and-locales" })
+
+	expect(serveMessage).toContain(`~${expectedSize}`)
+	expect(serveMessage).toContain("mailwoman data pull candidate")
+	expect(serveMessage).toContain("Installs into /tmp/mw-data")
+	expect(serveMessage).not.toContain("db/wof/candidate.db")
+	expect(serveMessage).not.toContain("--candidate-db")
+
+	const dropInMessage = buildNoGazetteerMessage({
+		dataRoot,
+		docsPath: "/docs/reference/data-and-locales",
+		supportsCandidateDBFlag: true,
+	})
+
+	expect(dropInMessage).toContain("--candidate-db <path>")
 })
