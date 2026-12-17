@@ -48,19 +48,18 @@ Start the server on port 7801 with one worker process, bound to your own machine
 npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
 ```
 
-The server reads its data from `$MAILWOMAN_DATA_ROOT`. It prints the database it opened, then the process IDs of its manager and worker once the worker is listening:
+The server reads its data from `$MAILWOMAN_DATA_ROOT`. Once the worker binds, it prints the listening address, worker count, active endpoints, and license notice:
 
 ```text
-[resolver] candidate-table backend (demo-parity, population-first): /home/you/mailwoman-data/db/wof/candidate.db
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
 mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
 A commercial license waives that obligation: https://mailwoman.post/license
-
-Manager process: 3934763
-Workers:
-ℹ Listening (3934800) "HTTP server ready"
 ```
 
-Your process IDs will differ. Leave this terminal running and open a second terminal for the next steps. Without `--cpus`, the server starts one worker per CPU core.
+Your process ID will differ. Leave this terminal running and open a second terminal for the next steps. Without `--cpus`, the server sizes its worker pool automatically from host CPU count and available memory, up to 8 workers.
 
 ## 2. Check its health
 

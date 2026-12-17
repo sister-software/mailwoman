@@ -5,21 +5,21 @@ import cluster, { type Worker } from "node:cluster"
 
 import { Spinner, StatusMessage } from "@inkjs/ui"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { availableParallelism } from "@mailwoman/core/utils/system"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 // Default import rather than `* as process`.
 // The ESM namespace object for `node:process` only reflects the process object's own
 // properties (`pid`, `exit`, `env`, …); EventEmitter methods (`on`, `once`, `emit`)
 // live on its prototype chain and are silently absent from `import *`. sigint/sigterm
 // below need `.once`, so this must be the real singleton.
-import { Box, Text } from "ink"
+import { Box, Text, useApp } from "ink"
 import { useEffect, useState } from "react"
 
 import type { CommandComponent, CommandSpec } from "#cli-kit"
 import { primaryActionAfterWorkerExit, WORKER_RESPAWN_LIMIT, WORKER_RESPAWN_WINDOW_MS } from "#cli/kit/cluster/exit"
 import { clusterReload, relayClusterReloads } from "#cli/kit/cluster/reload"
-import { printLicenseNotice, resolveEngineStamp } from "#cli/kit/engine-stamp"
+import { defaultServeWorkers } from "#cli/kit/cluster/workers"
+import { formatLicenseNotice, resolveEngineStamp } from "#cli/kit/engine-stamp"
+import { positiveInteger } from "#cli/native/spec"
 
 /**
  * Native command-line interface consumed by the filesystem command router.
@@ -30,7 +30,12 @@ export const spec = {
 	options: {
 		port: { type: "number", default: 9895, description: "Port to listen on" },
 		host: { type: "string", default: "0.0.0.0", description: "Network interface to bind" },
-		cpus: { type: "number", description: "Worker processes. Default: every available core" },
+		cpus: {
+			type: "number",
+			validate: positiveInteger,
+			validationMessage: "--cpus must be a positive integer.",
+			description: "Worker processes (default: auto-sized up to 8 from CPU and memory)",
+		},
 		"base-url": {
 			type: "string",
 			hint: "url",
@@ -52,41 +57,164 @@ export const spec = {
 			description: "Send permissive CORS headers",
 		},
 	},
+	examples: [
+		"mailwoman serve",
+		"mailwoman serve --host 127.0.0.1 --port 9895 --cpus 2",
+		"mailwoman serve --poi-db /data/db/poi.db --serve-items",
+	],
 } as const satisfies CommandSpec
 
-// note(retrofit): long-running — exempt from useCommandTask (no one-shot task or exit-code sequence
-// to move: the process deliberately never exits. WorkerStatus is event-subscription UI with
-// cleanup. ChildThread's effect boots the @mailwoman/api Hono app over a node listener. There's
-// no `setImmediate(process.exit)` here — sigint/sigterm now dispose the server after it drains).
+interface WorkerReadyMessage {
+	type: "ready"
+	address: string
+	port: number
+	routes: string[]
+	bannerLines: string[]
+	warnings: string[]
+}
 
-const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = availableParallelism() } }) => {
-	const [workers, setWorkers] = useState<Worker[]>()
+interface WorkerBootErrorMessage {
+	type: "boot-error"
+	message: string
+	warnings: string[]
+}
+
+type WorkerIPCMessage = WorkerReadyMessage | WorkerBootErrorMessage
+
+function isWorkerIPCMessage(value: unknown): value is WorkerIPCMessage {
+	if (typeof value !== "object" || value == null || !("type" in value)) return false
+
+	return value.type === "ready" || value.type === "boot-error"
+}
+
+type WorkerPhase = "starting" | "online" | "listening" | "exited" | "error"
+
+interface PrimaryState {
+	workerPhases: Record<number, { pid: number | undefined; phase: WorkerPhase }>
+	ready: WorkerReadyMessage | null
+	bootFailure: { message: string; warnings: readonly string[] } | null
+	licenseLines: readonly string[] | null
+	events: string[]
+}
+
+// note(retrofit): long-running — exempt from useCommandTask because `serve` never exits on its own.
+// ClusterManager owns cluster lifecycle and cleanup.
+// ChildThread boots the @mailwoman/api Hono app over a node listener.
+// SIGINT and SIGTERM dispose the server after it drains.
+
+const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, port } }) => {
+	const workerCount = cpus ?? defaultServeWorkers()
+	const interactive = process.stdout.isTTY === true
+	const { exit } = useApp()
+
+	const [state, setState] = useState<PrimaryState>({
+		workerPhases: {},
+		ready: null,
+		bootFailure: null,
+		licenseLines: null,
+		events: [],
+	})
 
 	useEffect(() => {
 		relayClusterReloads()
 
-		// eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot cluster bootstrap. refactor pending
-		setWorkers(Array.from({ length: cpus }, () => cluster.fork()))
-
-		// Tracks whether any worker has ever reached "listening" — distinguishes a
-		// boot failure (every worker died before one of them opened the port) from
-		// an ordinary shutdown after a healthy run.
-		// `cluster.on("listening", …)` mirrors the per-worker wiring in WorkerStatus,
-		// but at the primary, where the exit handler below can see it.
 		let anyListened = false
-		let liveWorkerCount = cpus
+		let liveWorkerCount = workerCount
 		let shuttingDown = false
-		// The ids of the workers that have bound the port, so an exit can tell a serving worker from a boot failure.
+		let printedHeadlessReady = false
+		let bootErrorMessage: string | null = null
+		let bootErrorWarnings: string[] = []
 		const listened = new Set<number>()
-		// When each replacement inside the respawn window was forked, in epoch milliseconds.
 		let respawns: number[] = []
+
+		const appendEvent = (line: string) => {
+			if (!interactive) {
+				console.error(line)
+
+				return
+			}
+
+			setState((prev) => ({ ...prev, events: [...prev.events.slice(-9), line] }))
+		}
+
+		const updateWorkerPhase = (worker: Worker, phase: WorkerPhase) => {
+			if (!interactive) return
+
+			setState((prev) => ({
+				...prev,
+				workerPhases: {
+					...prev.workerPhases,
+					[worker.id]: { pid: worker.process.pid, phase },
+				},
+			}))
+		}
+
+		const attachWorker = (worker: Worker) => {
+			updateWorkerPhase(worker, "starting")
+
+			worker.on("online", () => updateWorkerPhase(worker, "online"))
+			worker.on("listening", () => updateWorkerPhase(worker, "listening"))
+			worker.on("error", () => updateWorkerPhase(worker, "error"))
+			worker.on("exit", () => updateWorkerPhase(worker, "exited"))
+
+			worker.on("message", (raw: unknown) => {
+				if (!isWorkerIPCMessage(raw)) return
+
+				if (raw.type === "boot-error") {
+					bootErrorMessage ??= raw.message
+
+					if (!bootErrorWarnings.length && raw.warnings.length) {
+						bootErrorWarnings = raw.warnings
+					}
+
+					return
+				}
+
+				if (raw.type === "ready") {
+					if (interactive) {
+						setState((prev) => (prev.ready ? prev : { ...prev, ready: raw }))
+					} else if (!printedHeadlessReady) {
+						printedHeadlessReady = true
+
+						const workerLabel = workerCount === 1 ? "1 worker" : `${workerCount} workers`
+
+						console.error(`[mailwoman] HTTP + OGC API listening on http://${raw.address}:${raw.port} (${workerLabel})`)
+						console.error(`[mailwoman] Endpoints: ${raw.routes.join(", ")}`)
+
+						for (const warning of raw.warnings) {
+							console.error(`[mailwoman] Warning: ${warning}`)
+						}
+
+						for (const line of raw.bannerLines) {
+							console.error(line)
+						}
+					}
+				}
+			})
+		}
+
+		for (let i = 0; i < workerCount; i++) {
+			attachWorker(cluster.fork())
+		}
 
 		cluster.on("listening", (worker) => {
 			// One notice per server, from the primary, the first time a worker binds.
 			// The launcher prints its own notice at exit.
 			// A daemon needs the notice when a worker binds.
 			if (!anyListened) {
-				void resolveEngineStamp().then(printLicenseNotice)
+				void resolveEngineStamp().then((stamp) => {
+					const lines = formatLicenseNotice(stamp)
+
+					if (!lines) return
+
+					if (interactive) {
+						setState((prev) => ({ ...prev, licenseLines: lines }))
+					} else {
+						for (const line of lines) {
+							console.error(line)
+						}
+					}
+				})
 			}
 
 			anyListened = true
@@ -94,8 +222,6 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = avail
 		})
 
 		cluster.on("exit", (worker, code, signal) => {
-			console.log(`[${signal}] (${code}) Worker ${worker.process.pid} exited`)
-
 			liveWorkerCount--
 
 			const now = Date.now()
@@ -112,18 +238,44 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = avail
 				recentRespawns: respawns.length,
 			})
 
+			if (workerListened && !shuttingDown) {
+				const reason = signal ? `signal ${signal}` : `exit code ${code}`
+
+				appendEvent(`Worker ${worker.process.pid} exited (${reason})`)
+			}
+
 			// A serving worker that isn't replaced has reached the bound, and the operator needs the reason.
 			if (workerListened && !shuttingDown && !action?.respawn) {
-				console.error(
-					`serve: worker ${worker.process.pid} isn't replaced, after ${WORKER_RESPAWN_LIMIT} replacements ` +
-						`in ${WORKER_RESPAWN_WINDOW_MS / 1000} seconds`
+				appendEvent(
+					`Worker ${worker.process.pid} was not replaced after ${WORKER_RESPAWN_LIMIT} replacements ` +
+						`in ${WORKER_RESPAWN_WINDOW_MS / 1000}s`
 				)
 			}
 
 			if (!action) return
 
 			if (!action.respawn) {
-				console.error(`serve: ${action.reason}`)
+				const failureMessage = !anyListened && bootErrorMessage ? bootErrorMessage : `serve: ${action.reason}`
+				const failureWarnings = !anyListened ? bootErrorWarnings : []
+
+				if (interactive) {
+					setState((prev) => ({
+						...prev,
+						bootFailure: { message: failureMessage, warnings: failureWarnings },
+					}))
+
+					process.exitCode = action.code
+					// Flush the final Ink frame before unmounting so no spinner frame follows the error.
+					setImmediate(() => exit())
+
+					return
+				}
+
+				for (const warning of failureWarnings) {
+					console.error(`Warning: ${warning}`)
+				}
+
+				console.error(failureMessage)
 
 				process.exit(action.code)
 			}
@@ -134,9 +286,8 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = avail
 
 			liveWorkerCount++
 
-			console.error(`serve: forked worker ${replacement.process.pid} to replace worker ${worker.process.pid}`)
-
-			setWorkers((current) => [...(current ?? []).filter((known) => known !== worker), replacement])
+			attachWorker(replacement)
+			appendEvent(`Forked replacement worker ${replacement.process.pid}`)
 		})
 
 		// Graceful shutdown: a term/INT delivered to the primary pid (docker stop, systemctl stop)
@@ -181,80 +332,79 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus = avail
 
 		process.once("SIGINT", () => forward("SIGINT"))
 		process.once("SIGTERM", () => forward("SIGTERM"))
-	}, [cpus])
+	}, [exit, interactive, workerCount])
 
-	if (!workers) {
-		return <Text>Starting workers...</Text>
-	}
+	if (!interactive) return null
 
-	return (
-		<Box flexDirection="column">
-			<Text>Manager process: {process.pid}</Text>
-
-			<Text>Workers:</Text>
-
-			{workers.map((worker) => (
-				<WorkerStatus key={worker.id} worker={worker} />
-			))}
-		</Box>
-	)
-}
-
-const WorkerStatus: React.FC<{ worker: Worker }> = ({ worker }) => {
-	const [status, setStatus] = useState("pending")
-	const [message, setMessage] = useState<string>()
-
-	useEffect(() => {
-		const onOnline = () => setStatus("online")
-		const onExit = () => setStatus("exited")
-		const onError = () => setStatus("error")
-		const onListening = () => setStatus("listening")
-
-		worker.on("online", onOnline)
-		worker.on("exit", onExit)
-		worker.on("error", onError)
-		worker.on("listening", onListening)
-
-		worker.on("message", (msg) => {
-			setMessage(stringifyJSON(msg))
-		})
-
-		return () => {
-			worker.off("online", onOnline)
-			worker.off("exit", onExit)
-			worker.off("error", onError)
-			worker.off("listening", onListening)
-		}
-	}, [worker])
-
-	if (status === "pending") {
-		return <Spinner label="Starting worker..." />
-	}
-
-	if (status === "online") {
-		return <StatusMessage variant="success">Online ({worker.process.pid})</StatusMessage>
-	}
-
-	if (status === "exited") {
-		return <StatusMessage variant="error">Exited ({worker.process.pid})</StatusMessage>
-	}
-
-	if (status === "error") {
-		return <StatusMessage variant="error">Error ({worker.process.pid})</StatusMessage>
-	}
-
-	if (status === "listening") {
+	if (state.bootFailure) {
 		return (
-			<StatusMessage variant="info">
-				Listening ({worker.process.pid}) {message}
-			</StatusMessage>
+			<Box flexDirection="column">
+				{state.bootFailure.warnings.map((warning, index) => (
+					<Text key={`boot-warn-${index}`} color="yellow">
+						Warning: {warning}
+					</Text>
+				))}
+				<Text>{state.bootFailure.message}</Text>
+			</Box>
 		)
 	}
 
+	const entries = Object.values(state.workerPhases)
+	const listeningCount = entries.filter((entry) => entry.phase === "listening").length
+	const liveCount = entries.filter((entry) => entry.phase !== "exited" && entry.phase !== "error").length
+	const targetLabel = `${host}:${port}`
+
 	return (
-		<StatusMessage variant="error">
-			Unknown status &quot;{status}&quot; ({worker.process.pid})
-		</StatusMessage>
+		<Box flexDirection="column" paddingY={0}>
+			{state.ready ? (
+				<StatusMessage variant="success">
+					<Text bold>
+						Mailwoman API listening on http://{state.ready.address}:{state.ready.port}
+					</Text>
+				</StatusMessage>
+			) : (
+				<Spinner
+					label={`Starting Mailwoman API on http://${targetLabel} (${listeningCount}/${workerCount} workers ready)…`}
+				/>
+			)}
+
+			<Box flexDirection="column" marginLeft={2}>
+				<Text color="gray">
+					Workers: {listeningCount}/{workerCount} listening (manager PID {process.pid}, {liveCount} live)
+				</Text>
+				{state.ready ? <Text color="gray">Endpoints: {state.ready.routes.join("  ")}</Text> : null}
+				{state.ready?.warnings.map((warning, index) => (
+					<Text key={`warn-${index}`} color="yellow">
+						Warning: {warning}
+					</Text>
+				))}
+				{state.ready?.bannerLines.map((line, index) => (
+					<Text key={`banner-${index}`} color="gray">
+						{line.trimStart()}
+					</Text>
+				))}
+			</Box>
+
+			{state.events.length ? (
+				<Box flexDirection="column" marginTop={1} marginLeft={2}>
+					{state.events.map((event, index) => (
+						<Text key={`event-${index}`} color="yellow">
+							{event}
+						</Text>
+					))}
+				</Box>
+			) : null}
+
+			{state.licenseLines ? (
+				<Box flexDirection="column" marginTop={1}>
+					{state.licenseLines.map((line, index) => (
+						<Text key={`license-${index}`} color="gray">
+							{line}
+						</Text>
+					))}
+				</Box>
+			) : null}
+		</Box>
 	)
 }
 
@@ -284,8 +434,12 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 					...(poiDB ? { poiDB } : {}),
 				})
 			} catch (error) {
-				if (!cluster.worker || cluster.worker.id === 1) {
-					console.error(error instanceof Error ? error.message : String(error))
+				const message = error instanceof Error ? error.message : String(error)
+
+				if (cluster.worker) {
+					cluster.worker.send({ type: "boot-error", message, warnings: [] } satisfies WorkerBootErrorMessage)
+				} else {
+					console.error(message)
 				}
 
 				process.exit(1)
@@ -299,20 +453,17 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 				: serveEngine.engine
 
 			if (!preflight.ok) {
-				// Every cluster worker runs createServeEngine() independently, so with --cpus N every
-				// one of them hits this same failure and would print the identical banner N times.
-				// Node assigns cluster worker `id`s synchronously (1, 2, 3, ...) at fork()
-				// time in the primary, before any worker's async preflight resolves —
-				// so `cluster.worker.id === 1` deterministically picks the first-forked worker,
-				// regardless of which worker's preflight check happens to finish first.
-				// Only that one worker prints.
-				// The rest exit silently.
-				// Chosen over a primary-side pre-fork check
-				// (the primary doesn't otherwise call createServeEngine() at all. An import
-				// and database-existence check there only to avoid forking would change more code)
-				// and over routing the message back through the primary's cluster "exit" handler
-				// (would require an IPC round-trip for what's a one-line dedupe).
-				if (cluster.worker?.id === 1) {
+				if (cluster.worker) {
+					cluster.worker.send({
+						type: "boot-error",
+						message: preflight.message,
+						warnings: [...serveEngine.warnings],
+					} satisfies WorkerBootErrorMessage)
+				} else {
+					for (const warning of serveEngine.warnings) {
+						console.error(`Warning: ${warning}`)
+					}
+
 					console.error(preflight.message)
 				}
 
@@ -340,22 +491,34 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 					: {}),
 			})
 
+			const routes = [
+				...(serveEngine.engine.geocode ? ["/geocode", "/batch"] : []),
+				...(serveEngine.engine.parse ? ["/parse"] : []),
+				...(serveEngine.engine.reverse ? ["/reverse"] : []),
+				...(serveEngine.ogc ? ["/search", "/collections", "/dggs"] : []),
+				"/health",
+			]
+
 			const server = await serveNode({
 				fetch: app.fetch,
 				port,
 				hostname: host,
-				// The line states the bound port.
-				// It differs from `--port` when `--port` is 0.
+				// The primary prints the bound address once (differing from `--port` when `--port` is 0).
 				onListen: (info) => {
-					console.error(`[mailwoman] HTTP + OGC API listening on http://${info.address}:${info.port}`)
-
-					if (cluster.worker?.id === 1 && serveEngine.ogc) {
-						for (const line of serveEngine.ogc.bannerLines) {
-							console.error(line)
-						}
+					const message: WorkerReadyMessage = {
+						type: "ready",
+						address: info.address,
+						port: info.port,
+						routes,
+						bannerLines: serveEngine.ogc ? [...serveEngine.ogc.bannerLines] : [],
+						warnings: [...serveEngine.warnings],
 					}
 
-					cluster.worker?.send("HTTP server ready")
+					if (cluster.worker) {
+						cluster.worker.send(message)
+					} else {
+						console.error(`[mailwoman] HTTP + OGC API listening on http://${info.address}:${info.port}`)
+					}
 				},
 			})
 
@@ -379,8 +542,6 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 			const shutdown = () => {
 				if (draining) return
 				draining = true
-
-				console.error(`[serve] worker ${process.pid} draining`)
 
 				void closeAll().finally(() => process.exit(0))
 			}

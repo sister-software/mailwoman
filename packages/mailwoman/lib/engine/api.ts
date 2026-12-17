@@ -186,6 +186,12 @@ export interface ServeEngine extends AsyncDisposable {
 	 * The options every session of this engine builds from, a failed preflight included.
 	 */
 	sessionOptions: GeocodeSessionOptions
+	/**
+	 * Non-fatal boot notices (such as missing neural weights disabling `/parse`).
+	 *
+	 * Returned to the server entrypoint so it reports them once instead of per worker.
+	 */
+	warnings: readonly string[]
 	preflight: { ok: true } | { ok: false; message: string }
 }
 
@@ -304,12 +310,11 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 			return { results }
 		}
 	} catch {
-		console.error("createServeEngine: neural weights not found — /parse disabled (501)")
-
 		return {
 			engine: { ...(reverse ? { reverse } : {}), health },
 			ogc: null,
 			sessionOptions: options,
+			warnings: ["Neural weights not found; /parse is disabled (501)."],
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
 		}
@@ -326,12 +331,11 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		// Any other construction failure is a fault, and boot stops on it.
 		if (!(error instanceof CommandError)) throw error
 
-		console.error(`createServeEngine: ${error.message}`)
-
 		return {
 			engine: { parse, parseBatch, ...(reverse ? { reverse } : {}), health },
 			ogc: null,
 			sessionOptions: options,
+			warnings: [],
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
 		}
@@ -442,6 +446,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		engine: { parse, parseBatch, geocode, batch, ...(reverse ? { reverse } : {}), resolveTree, reload, health },
 		ogc,
 		sessionOptions: options,
+		warnings: [],
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {
 			ogc[Symbol.dispose]()

@@ -78,4 +78,18 @@ describe("the CLI launcher", () => {
 
 		expect(output).toContain("Unknown command: nosuchcommand")
 	})
+
+	it("omits the license notice on usage errors and --help invocations", async () => {
+		const unknown = await runFile("node", [CLI, "nosuchcommand"]).catch((error: { stderr?: string }) => ({
+			stderr: error.stderr ?? "",
+		}))
+
+		expect(unknown.stderr).toContain("Unknown command: nosuchcommand")
+		expect(unknown.stderr).not.toContain("mailwoman is licensed AGPL-3.0-only")
+
+		const help = await runFile("node", [CLI, "--help"])
+
+		expect(help.stdout).toContain("Usage: mailwoman <command> [options]")
+		expect(help.stderr).not.toContain("mailwoman is licensed AGPL-3.0-only")
+	})
 })

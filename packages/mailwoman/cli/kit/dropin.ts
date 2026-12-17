@@ -126,7 +126,13 @@ async function resolveGazetteerOrExit(candidateDBFlag: string | null): Promise<G
 	const candidateDB = await resolveCandidateDBPath(candidateDBFlag)
 
 	if (!candidateDB && !wofPaths.length) {
-		fail(buildNoGazetteerMessage({ dataRoot: dataRootPath(), docsPath: GAZETTEER_DOCS_PATH }))
+		fail(
+			buildNoGazetteerMessage({
+				dataRoot: dataRootPath(),
+				docsPath: GAZETTEER_DOCS_PATH,
+				supportsCandidateDBFlag: true,
+			})
+		)
 	}
 
 	return { adminDBPath: wofPaths[0], candidateDB, wofPaths }

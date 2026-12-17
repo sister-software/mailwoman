@@ -7,6 +7,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
@@ -27,6 +28,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
+import { BUNDLES } from "#data/published/bundles"
 import { $public } from "#env"
 
 /**
@@ -103,22 +105,30 @@ export async function resolvePostalCityAliasDBPath(explicit?: string): Promise<s
 /**
  * Builds the preflight message that servers print when no candidate or WOF gazetteer is present.
  */
-export function buildNoGazetteerMessage(opts: { dataRoot: PathBuilder; docsPath: string }): string {
-	const conventionCandidate = conventionCandidateDBPath(opts.dataRoot)
+export function buildNoGazetteerMessage(opts: {
+	dataRoot: PathBuilder
+	docsPath: string
+	supportsCandidateDBFlag?: boolean
+}): string {
+	const placesBundle = BUNDLES["places"]
+	const sizeBytes = placesBundle?.artifacts.reduce((sum, artifact) => sum + artifact.approxBytes, 0) ?? 0
+	const sizeHint = sizeBytes > 0 ? `, ~${ByteFormatter.formatSI(sizeBytes)}` : ""
 
-	const afterPull = [`  The file lands at ${conventionCandidate} and is auto-detected there — just re-run.`]
+	const candidatePointer = opts.supportsCandidateDBFlag
+		? "    --candidate-db <path> / $MAILWOMAN_CANDIDATE_DB   (custom places database)"
+		: "    $MAILWOMAN_CANDIDATE_DB                         (custom places database)"
 
 	return [
-		"✗ no gazetteer data found — the endpoint needs a resolver database to answer queries.",
+		"✗ No gazetteer data found — geocoding requires a local places database.",
 		"",
-		"  Fastest path (worldwide resolution, population-first ranking, ~2.88 GB):",
+		`  Quickest setup (worldwide place resolution${sizeHint}):`,
 		"    mailwoman data pull places",
 		"",
-		...afterPull,
+		`  Installs into ${opts.dataRoot} and activates automatically — then re-run.`,
 		"",
-		"  Or point at your own:",
-		"    --candidate-db <path> / $MAILWOMAN_CANDIDATE_DB   (candidate gazetteer)",
-		"    $MAILWOMAN_WOF_DB / <data-root>/db/wof/*.db       (admin WOF distribution)",
+		"  Or point at an existing database:",
+		candidatePointer,
+		"    $MAILWOMAN_WOF_DB                               (Who's On First SQLite extract)",
 		"",
 		`  Docs: https://mailwoman.post${opts.docsPath}`,
 	].join("\n")
@@ -156,18 +166,12 @@ export async function createResolverBackend(
 	const candidate = await resolveCandidateDBPath(opts.candidateDB, opts.dataRoot, opts.catalog)
 
 	if (candidate) {
-		console.error(`[resolver] candidate-table backend (demo-parity, population-first): ${candidate}`)
-
 		return new mod.WOFCandidateTableLookup({ databasePath: candidate })
 	}
 
 	const wp = opts.wofPaths
 	const aliasDB = await resolvePostalCityAliasDBPath(opts.postalCityAliasDB)
 	const postalCityAliases = aliasDB ? new mod.WOFPostalCityAliasLookup({ databasePath: aliasDB }) : null
-
-	if (postalCityAliases) {
-		console.error(`[resolver] postal-city alias scorer enabled (#475): ${aliasDB}`)
-	}
 
 	return new mod.WOFSQLitePlaceLookup({
 		databasePath: Array.isArray(wp) && wp.length === 1 ? wp[0]! : wp,
@@ -200,8 +204,6 @@ export async function loadCapitalIndex(opts: {
 		const points = readCapitalPoints(db)
 
 		if (points) {
-			console.error(`[resolver] capital reference: ${points.length} rows from the candidate artifact`)
-
 			return new CapitalIndex(points)
 		}
 	}
@@ -210,10 +212,6 @@ export async function loadCapitalIndex(opts: {
 
 	if (!(await pathExists(path))) {
 		if (opts.missing === "degrade") {
-			console.error(
-				`[resolver] capital reference: none in the candidate artifact or at ${path} — capital promotion degrades to a no-op`
-			)
-
 			return null
 		}
 

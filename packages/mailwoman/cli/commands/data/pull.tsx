@@ -83,7 +83,8 @@ export const spec = {
 		},
 		only: {
 			type: "string",
-			description: "Only pull artifacts whose remote/local path or state slug contains this substring (e.g. --only nh)",
+			hint: "pattern",
+			description: "Only pull artifacts whose path or state slug matches this substring (e.g. --only nh)",
 		},
 		force: {
 			type: "boolean",
@@ -92,33 +93,39 @@ export const spec = {
 		},
 		"data-root": {
 			type: "string",
-			description: "Override the data root for this pull (default: $MAILWOMAN_DATA_ROOT or the built-in default)",
+			hint: "dir",
+			description: "Override the data root directory ($MAILWOMAN_DATA_ROOT or built-in default)",
 		},
 		host: {
 			type: "string",
+			hint: "url",
 			validate: (value: string) => URL.canParse(value),
-			description:
-				"Mirror or private-registry base URL serving the same object keys as the public bucket (e.g. https://mirror.example/mailwoman/). Default: the public bucket.",
+			description: "Mirror or private-registry base URL serving the same object keys (default: public bucket)",
 		},
 		policy: {
 			type: "string",
+			hint: "rules",
 			multiple: true,
 			description:
 				`Data-license policy: standard, strict, or comma-separated rules (${DATA_POLICY_RULES.join(" / ")}). ` +
-				"Repeatable. Default: $MAILWOMAN_DATA_POLICY",
+				"Repeatable ($MAILWOMAN_DATA_POLICY)",
 		},
 		terms: {
 			type: "boolean",
 			default: false,
-			description:
-				"Print each bundle's full license terms, conditions and open rights questions instead of the summary",
+			description: "Print each bundle's full license terms, conditions, and open rights questions",
 		},
 		json: {
 			type: "boolean",
 			default: false,
-			description: "Emit the plan, its problems by kind and each artifact's outcome as JSON",
+			description: "Emit the plan, problems, and per-artifact outcomes as JSON",
 		},
 	},
+	examples: [
+		"mailwoman data pull places",
+		"mailwoman data pull us --only nh",
+		"mailwoman data pull places --dry-run --terms",
+	],
 } as const satisfies CommandSpec
 
 /**
@@ -394,33 +401,50 @@ async function pull(
 }
 
 /**
- * A bundle's terms: the summary, or with `--terms` the full prose, then what copies on disk record.
+ * Render a bundle's terms as a concise summary, or with `--terms` the full legal prose and SPDX expression.
  */
 function TermsBlock({ terms }: { terms: BundleTerms }): ReactElement {
 	const { bundle, summary, full, onDisk, termsCommand } = terms
 
-	const lines = full ?? [
-		`published by ${summary.publishers.join("; ")}`,
-		...summary.conditions.map((line) => `you must: ${line}`),
-	]
+	if (full) {
+		return (
+			<Box flexDirection="column" marginBottom={1}>
+				<Text>
+					<Text bold>{bundle}</Text> <Text color="gray">license</Text> {summary.license}
+				</Text>
+				{[...full, ...onDisk].map((line, index) => (
+					<Box key={index} marginLeft={2}>
+						<Text wrap="wrap">{line}</Text>
+					</Box>
+				))}
+			</Box>
+		)
+	}
+
+	const unresolvedNote = summary.unresolvedCount
+		? ` (${summary.unresolvedCount} open rights question${summary.unresolvedCount === 1 ? "" : "s"})`
+		: ""
 
 	return (
 		<Box flexDirection="column" marginBottom={1}>
 			<Text>
-				<Text bold>{bundle}</Text> <Text color="gray">license</Text> {summary.license}
+				<Text bold>{bundle}</Text> <Text color="gray">license</Text> {summary.brief}
 			</Text>
-			{[...lines, ...onDisk].map((line, index) => (
+			<Box marginLeft={2}>
+				<Text wrap="wrap">
+					<Text color="gray">Sources:</Text> {summary.publishers.join("; ")}
+				</Text>
+			</Box>
+			{onDisk.map((line, index) => (
 				<Box key={index} marginLeft={2}>
 					<Text wrap="wrap">{line}</Text>
 				</Box>
 			))}
-			{full || !summary.unresolvedCount ? null : (
-				<Box marginLeft={2}>
-					<Text color="gray" wrap="wrap">
-						{summary.unresolvedCount} rights questions are open. `{termsCommand}` prints them with the full terms.
-					</Text>
-				</Box>
-			)}
+			<Box marginLeft={2}>
+				<Text color="gray" wrap="wrap">
+					Run `{termsCommand}` for full terms{unresolvedNote}.
+				</Text>
+			</Box>
 		</Box>
 	)
 }

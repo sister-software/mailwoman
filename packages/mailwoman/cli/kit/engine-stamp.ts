@@ -45,11 +45,19 @@ export function resolveEngineStamp(): Promise<ResolvedEngineStamp> {
 }
 
 /**
+ * Returns the license notice lines for stderr or an Ink surface.
+ * Returns `null` when a valid commercial key applies.
+ */
+export function formatLicenseNotice(resolvedStamp: ResolvedEngineStamp): readonly string[] | null {
+	return licenseNoticeLines(resolvedStamp.stamp, resolvedStamp.key ?? undefined)
+}
+
+/**
  * Written to stderr so stdout stays machine-readable for every `--json` consumer.
  * No notice is written when the commercial branch applies.
  */
 export function printLicenseNotice(resolvedStamp: ResolvedEngineStamp): void {
-	const lines = licenseNoticeLines(resolvedStamp.stamp, resolvedStamp.key ?? undefined)
+	const lines = formatLicenseNotice(resolvedStamp)
 
 	if (!lines) return
 

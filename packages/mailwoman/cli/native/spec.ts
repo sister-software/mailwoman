@@ -69,6 +69,7 @@ export interface CommandSpec {
 	name: string
 	description: string
 	usage?: string
+	examples?: readonly string[]
 	options?: Readonly<Record<string, OptionSpec>>
 	positionals?: readonly PositionalSpec[]
 }
@@ -349,7 +350,20 @@ export function parseCommand(spec: CommandSpec, args: readonly string[]): Parsed
 	const acceptsMany = positionalSpecs.at(-1)?.multiple === true
 
 	if (values.help !== true && positionals.length < required) {
-		throw new CLIUsageError(`Missing required argument: ${positionalSpecs[positionals.length]?.name ?? "argument"}.`)
+		const missing = positionalSpecs[positionals.length]
+		const positionalUsage = formatPositionalUsage(positionalSpecs)
+		const usageLine = `mailwoman ${spec.usage ?? `${spec.name}${positionalUsage ? ` ${positionalUsage}` : ""} [options]`}`
+
+		const details = [
+			`Missing required argument: ${missing?.name ?? "argument"}.`,
+			"",
+			`Usage: ${usageLine}`,
+			...(missing ? [`  ${missing.name}  ${missing.description}`] : []),
+			"",
+			`Run 'mailwoman ${spec.name} --help' for options.`,
+		]
+
+		throw new CLIUsageError(details.join("\n"))
 	}
 
 	if (values.help !== true && !acceptsMany && positionals.length > positionalSpecs.length) {
@@ -375,6 +389,16 @@ export function parseCommand(spec: CommandSpec, args: readonly string[]): Parsed
 	return { positionals, values, typed }
 }
 
+function formatPositionalUsage(positionals: readonly PositionalSpec[] | undefined): string {
+	return (positionals ?? [])
+		.map((positional) => {
+			const value = `${positional.name}${positional.multiple ? "..." : ""}`
+
+			return positional.required ? `<${value}>` : `[${value}]`
+		})
+		.join(" ")
+}
+
 function optionLabel(name: string, option: OptionSpec): string {
 	const displayName = option.type === "boolean" && option.default === true ? `[no-]${name}` : name
 	const long = `--${displayName}${option.type === "boolean" ? "" : ` <${option.hint ?? option.type}>`}`
@@ -388,36 +412,51 @@ function optionLabel(name: string, option: OptionSpec): string {
 export async function renderCommandHelp(spec: CommandSpec): Promise<string> {
 	const { cliui } = await import("@isaacs/cliui/min")
 	const ui = cliui({ width: process.stdout.columns || 100 })
+	const positionalUsage = formatPositionalUsage(spec.positionals)
 
-	const positionalUsage = (spec.positionals ?? [])
-		.map((positional) => {
-			const value = `${positional.name}${positional.multiple ? "..." : ""}`
-
-			return positional.required ? `<${value}>` : `[${value}]`
-		})
-		.join(" ")
-
-	ui.div(`Usage: mw ${spec.usage ?? `${spec.name}${positionalUsage ? ` ${positionalUsage}` : ""} [options]`}`)
+	ui.div(`Usage: mailwoman ${spec.usage ?? `${spec.name}${positionalUsage ? ` ${positionalUsage}` : ""} [options]`}`)
 	ui.div({ text: spec.description, padding: [1, 0, 1, 0] })
 
 	if (spec.positionals?.length) {
+		const positionalWidth = Math.min(
+			28,
+			Math.max(16, ...spec.positionals.map((positional) => positional.name.length + 6))
+		)
+
 		ui.div("Arguments:")
 
 		for (const positional of spec.positionals) {
-			ui.div({ text: positional.name, width: 28, padding: [0, 2, 0, 2] }, { text: positional.description })
+			ui.div({ text: positional.name, width: positionalWidth, padding: [0, 2, 0, 2] }, { text: positional.description })
 		}
 	}
 
-	ui.div({ text: "Options:", padding: [1, 0, 0, 0] })
-	ui.div({ text: "-h, --help", width: 34, padding: [0, 2, 0, 2] }, { text: "Show command help." })
+	const optionRows = [
+		{ label: "-h, --help", description: "Show command help" },
+		...Object.entries(spec.options ?? {}).map(([name, option]) => {
+			const showDefault = option.default !== undefined && !(option.type === "boolean" && option.default === false)
+			const suffix = showDefault ? ` (default: ${String(option.default)})` : ""
 
-	for (const [name, option] of Object.entries(spec.options ?? {})) {
-		const suffix = option.default === undefined ? "" : ` (default: ${String(option.default)})`
+			return {
+				label: optionLabel(name, option),
+				description: `${option.description}${suffix}`,
+			}
+		}),
+	]
 
-		ui.div(
-			{ text: optionLabel(name, option), width: 46, padding: [0, 2, 0, 2] },
-			{ text: `${option.description}${suffix}` }
-		)
+	const optionWidth = Math.min(38, Math.max(24, ...optionRows.map((row) => row.label.length + 6)))
+
+	ui.div({ text: "Options:", padding: [spec.positionals?.length ? 1 : 0, 0, 0, 0] })
+
+	for (const row of optionRows) {
+		ui.div({ text: row.label, width: optionWidth, padding: [0, 2, 0, 2] }, { text: row.description })
+	}
+
+	if (spec.examples?.length) {
+		ui.div({ text: "Examples:", padding: [1, 0, 0, 0] })
+
+		for (const example of spec.examples) {
+			ui.div({ text: example, padding: [0, 0, 0, 2] })
+		}
 	}
 
 	return ui.toString()
