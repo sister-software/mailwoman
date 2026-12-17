@@ -31,7 +31,7 @@ import {
 } from "@mailwoman/cartographer/layer-toggles"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { OverlaySpec } from "@mailwoman/react/map"
-import type { FilterSpecification } from "@maplibre/maplibre-gl-style-spec"
+import type { FilterSpecification } from "maplibre-gl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 

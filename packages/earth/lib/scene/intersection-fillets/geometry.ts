@@ -533,10 +533,10 @@ export function buildIntersectionFilletsForTile(
 				outerOy = node.yM + oc1 * a1.uy + oc2 * a2.uy
 			}
 
-			const ot1x = outerOx - outerR * n1x
-			const ot1y = outerOy - outerR * n1y
-			const ot2x = outerOx - outerR * n2x
-			const ot2y = outerOy - outerR * n2y
+			const outerT1x = outerOx - outerR * n1x
+			const outerT1y = outerOy - outerR * n1y
+			const outerT2x = outerOx - outerR * n2x
+			const outerT2y = outerOy - outerR * n2y
 
 			appendKite(sidewalkVertices, sidewalkIndices, {
 				invUnitMeters,
@@ -544,9 +544,9 @@ export function buildIntersectionFilletsForTile(
 				originY: outerOy,
 				points: [
 					[node.xM, node.yM],
-					[ot1x, ot1y],
+					[outerT1x, outerT1y],
 					[outerOx, outerOy],
-					[ot2x, ot2y],
+					[outerT2x, outerT2y],
 				],
 				radiusM: outerR,
 				color: SIDEWALK_RGB,
