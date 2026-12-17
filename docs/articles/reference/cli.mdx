@@ -316,17 +316,21 @@ mailwoman reverse [options] <lat> <lon>
 
 ### `mailwoman serve`
 
-Run the Mailwoman HTTP server
+Run the Mailwoman HTTP and OGC API server
 
 ```
 mailwoman serve [options]
 ```
 
-| Flag            | Type   | Default   | Description                                     |
-| --------------- | ------ | --------- | ----------------------------------------------- |
-| `--port [port]` | number | `3000`    | Port to listen on                               |
-| `--host [host]` | string | `0.0.0.0` | Network interface to bind                       |
-| `--cpus [cpus]` | number | —         | Worker processes. Default: every available core |
+| Flag                    | Type    | Default   | Description                                                                    |
+| ----------------------- | ------- | --------- | ------------------------------------------------------------------------------ |
+| `--port [port]`         | number  | `9895`    | Port to listen on                                                              |
+| `--host [host]`         | string  | `0.0.0.0` | Network interface to bind                                                      |
+| `--cpus [cpus]`         | number  | —         | Worker processes. Default: every available core                                |
+| `--base-url [base-url]` | string  | —         | Public base URL for OGC link hrefs behind a reverse proxy                      |
+| `--poi-db [poi-db]`     | string  | —         | POI SQLite database for venue matching and the OGC venues collection           |
+| `--serve-items`         | boolean | `false`   | Serve bulk OGC API Features /collections/&#123;collectionId&#125;/items routes |
+| `--no-cors`             | boolean | `true`    | Send permissive CORS headers                                                   |
 
 ### `mailwoman setup`
 

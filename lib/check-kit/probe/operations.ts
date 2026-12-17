@@ -60,7 +60,7 @@ const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/su
  */
 const PROBE_INPUT_SCHEMA = z
 	.object({
-		workspace: z.string().min(1, "give the workspace to probe, such as `mwops probe ogc`"),
+		workspace: z.string().min(1, "give the workspace to probe, such as `mwops probe api`"),
 		get: z.array(z.string().startsWith("/", "each --get path starts with /")).min(1, "give at least one --get <path>"),
 		"json-path": z.string().min(1).optional(),
 		"max-bytes": z.coerce.number().int().positive().max(MAX_MAX_BYTES).optional(),

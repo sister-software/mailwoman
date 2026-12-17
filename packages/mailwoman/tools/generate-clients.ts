@@ -370,11 +370,11 @@ class MailwomanClient(_MailwomanBase):
     """Client for the native Mailwoman \`/v1/*\` surface (\`/v1/parse\`, \`/v1/parse/batch\`,
     \`/v1/geocode\`, \`/v1/batch\`, \`/v1/reverse\`, \`/v1/resolve\`, \`/v1/format\`).
 
-    Defaults to the local \`mailwoman serve\` port (3000). Pass \`base_url=\` to point elsewhere.
+    Defaults to the local \`mailwoman serve\` port (9895). Pass \`base_url=\` to point elsewhere.
     Self-host only — there is no hosted public endpoint.
     """
 
-    DEFAULT_BASE_URL = "http://127.0.0.1:3000"
+    DEFAULT_BASE_URL = "http://127.0.0.1:9895"
 
     def __init__(self, base_url: str | None = None, **kwargs) -> None:
         super().__init__(base_url=base_url or self.DEFAULT_BASE_URL, **kwargs)
@@ -435,7 +435,7 @@ function pythonReadme(): string {
 		"### Self-hosting",
 		"",
 		"`PhotonClient()`, `NominatimClient()`, `LibpostalClient()`, and `MailwomanClient()` default to",
-		"their local `serve` ports (2322 / 8080 / 8081 / 3000), so they work out of the box against a",
+		"their local `serve` ports (2322 / 8080 / 8081 / 9895), so they work out of the box against a",
 		"self-hosted server (`npx @mailwoman/photon serve`, `mailwoman serve`, etc.). Only Photon has a",
 		"hosted public trial endpoint. Point anywhere with `base_url=`.",
 		"",
@@ -606,7 +606,7 @@ export function rustLibRs(): string {
 		"/// Default local `npx @mailwoman/libpostal serve` base URL.",
 		'pub const LIBPOSTAL_LOCAL_BASE_URL: &str = "http://127.0.0.1:8081";',
 		"/// Default local `mailwoman serve` base URL.",
-		'pub const MAILWOMAN_LOCAL_BASE_URL: &str = "http://127.0.0.1:3000";',
+		'pub const MAILWOMAN_LOCAL_BASE_URL: &str = "http://127.0.0.1:9895";',
 		"",
 		"/// A Photon client pointed at the hosted public trial endpoint ([`PHOTON_HOSTED_BASE_URL`]).",
 		"pub fn photon_hosted() -> photon::Client {",
@@ -705,7 +705,7 @@ function rustReadme(): string {
 		"### Self-hosting",
 		"",
 		"`photon_local()` / `nominatim_local()` / `libpostal_local()` / `mailwoman_local()` point at the",
-		"local `serve` ports (2322 / 8080 / 8081 / 3000). For any other host, construct the module",
+		"local `serve` ports (2322 / 8080 / 8081 / 9895). For any other host, construct the module",
 		'client directly: `mailwoman_client::nominatim::Client::new("http://…")`. Only Photon has a',
 		"hosted public trial endpoint.",
 		"",

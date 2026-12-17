@@ -18,7 +18,43 @@ import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 
 import type { MailwomanAPIEngine } from "#engine"
+import { registerDGGSRoutes } from "#ogc/dggs/routes"
+import type { DGGSH3LayerSummaryReader } from "#ogc/dggs/schema"
+import type { OGCEngine } from "#ogc/engine"
+import { registerOGCRoutes } from "#ogc/routes"
 import { DEFAULT_BATCH_MAX, registerMailwomanAPIRoutes } from "#routes"
+
+/**
+ * Default TCP port for `mailwoman serve` and the unified HTTP + OGC API server.
+ *
+ * 9895 is the decimal Unicode code point of `⚧`, matching the prefix of Mailwoman's
+ * Who's On First ID range (`MAILWOMAN_WOF_ID_BASE`).
+ */
+export const MAILWOMAN_API_DEFAULT_PORT = 9895
+
+/**
+ * OGC API options mounted alongside `/v1/*` by {@link createMailwomanAPI}.
+ */
+export interface MailwomanAPIOGCOptions {
+	/**
+	 * Collections and forward-geocoding engine backing `/collections`, `/search`, and `/items`.
+	 */
+	engine: OGCEngine
+	/**
+	 * Public service base URL used to resolve OGC link hrefs behind a reverse proxy.
+	 */
+	baseURL?: string
+	/**
+	 * Serve `/collections/{collectionId}/items` for collections that supply an item source.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveItems?: boolean
+	/**
+	 * Optional reader supplying summaries from opened local spatial layers for H3 zones.
+	 */
+	dggsLayerReader?: DGGSH3LayerSummaryReader
+}
 
 /**
  * Default maximum request body size in bytes.
@@ -73,6 +109,11 @@ export interface MailwomanAPIOptions {
 	 * Conservative defaults are active when omitted.
 	 */
 	osmProtection?: OSMProtectionOptions
+
+	/**
+	 * Mount OGC API routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) alongside `/v1/*`.
+	 */
+	ogc?: MailwomanAPIOGCOptions
 }
 
 /**
@@ -82,8 +123,33 @@ function summarizeValidationError(error: { issues: Array<{ path: PropertyKey[]; 
 	return error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ")
 }
 
+const OGC_DEFAULT_TAGS: NonNullable<OpenAPIDocInfo["tags"]> = [
+	{ name: "capabilities", description: "Landing page, conformance declaration and API definition." },
+	{ name: "data", description: "Collections, items and forward geocoding." },
+	{ name: "dggs", description: "Read-only OGC API - DGGS Part 1 discrete global grid resources." },
+]
+
+function mergeOGCDocInfo(docInfo: OpenAPIDocInfo | undefined, baseURL: string | undefined): OpenAPIDocInfo {
+	const base: OpenAPIDocInfo = docInfo ?? {
+		title: "@mailwoman/api",
+		version: "0.0.0",
+		description: "Mailwoman HTTP and OGC API",
+	}
+
+	const existingNames = new Set((base.tags ?? []).map((tag) => tag.name))
+	const mergedTags = [...(base.tags ?? []), ...OGC_DEFAULT_TAGS.filter((tag) => !existingNames.has(tag.name))]
+
+	return {
+		...base,
+		tags: mergedTags,
+		...(baseURL ? { servers: [{ url: baseURL }] } : {}),
+	}
+}
+
 /**
- * Build the native Mailwoman app around an injected {@link MailwomanAPIEngine}.
+ * Build the Mailwoman API app around an injected {@link MailwomanAPIEngine}.
+ *
+ * Mounts the OGC API Common, Features, Search, and DGGS surface at `/` when `ogc` is set.
  *
  * The CLI passes the real parse and geocode stack.
  * Tests pass fixtures.
@@ -93,7 +159,9 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		// Routes may override this fallback with their own validation messages.
 		defaultHook: (result, c) => {
 			if (!result.success) {
-				return errorResponse(c, 400, "invalid request body", summarizeValidationError(result.error))
+				const error = c.req.method === "GET" ? "invalid query parameter" : "invalid request body"
+
+				return errorResponse(c, 400, error, summarizeValidationError(result.error))
 			}
 
 			return null
@@ -132,8 +200,29 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 		osmProtection: options.osmProtection,
 	})
 
-	if (options.docInfo) {
-		attachOpenAPIDocs(app, options.docInfo)
+	const openAPIDocInfo = options.ogc ? mergeOGCDocInfo(options.docInfo, options.ogc.baseURL) : options.docInfo
+
+	if (options.ogc) {
+		const { engine: ogcEngine, baseURL, serveItems, dggsLayerReader } = options.ogc
+
+		registerOGCRoutes(app, ogcEngine, {
+			baseURL,
+			docInfo: openAPIDocInfo!,
+			serveItems: serveItems === true,
+		})
+
+		const baseOf = (url: string) => baseURL ?? new URL(url).origin
+		const knownLayers = ogcEngine.collections.flatMap((collection) => collection.layers ?? [])
+
+		registerDGGSRoutes(app, {
+			baseOf,
+			knownLayers,
+			layerReader: dggsLayerReader,
+		})
+	}
+
+	if (options.docInfo && openAPIDocInfo) {
+		attachOpenAPIDocs(app, openAPIDocInfo)
 	}
 
 	return app

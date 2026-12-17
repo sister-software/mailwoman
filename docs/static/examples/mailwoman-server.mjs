@@ -15,7 +15,7 @@ import { createGeocodeSession, createGeocodeSessionOptions } from "mailwoman/geo
 // This file is served at /examples/mailwoman-server.mjs and runs in a reader's project, where
 // `@mailwoman/core/env` is not a direct dependency.
 // oxlint-disable-next-line sister-software/no-process-globals -- shipped example asset; runs outside this repo
-const PORT = Number(process.env.PORT ?? 3000)
+const PORT = Number(process.env.PORT ?? 9895)
 
 const candidateDB = await resolveCandidateDBPath()
 

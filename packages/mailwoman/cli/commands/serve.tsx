@@ -25,6 +25,10 @@ interface ServerConfig {
 	port: number
 	host: string
 	cpus?: number
+	baseUrl?: string
+	poiDb?: string
+	serveItems: boolean
+	cors: boolean
 }
 
 /**
@@ -32,11 +36,31 @@ interface ServerConfig {
  */
 export const spec = {
 	name: "serve",
-	description: "Run the Mailwoman HTTP server",
+	description: "Run the Mailwoman HTTP and OGC API server",
 	options: {
-		port: { type: "number", default: 3000, description: "Port to listen on" },
+		port: { type: "number", default: 9895, description: "Port to listen on" },
 		host: { type: "string", default: "0.0.0.0", description: "Network interface to bind" },
 		cpus: { type: "number", description: "Worker processes. Default: every available core" },
+		"base-url": {
+			type: "string",
+			hint: "url",
+			description: "Public base URL for OGC link hrefs behind a reverse proxy",
+		},
+		"poi-db": {
+			type: "string",
+			hint: "path",
+			description: "POI SQLite database for venue matching and the OGC venues collection",
+		},
+		"serve-items": {
+			type: "boolean",
+			default: false,
+			description: "Serve bulk OGC API Features /collections/{collectionId}/items routes",
+		},
+		cors: {
+			type: "boolean",
+			default: true,
+			description: "Send permissive CORS headers",
+		},
 	},
 } as const satisfies CommandSpec
 
@@ -244,7 +268,9 @@ const WorkerStatus: React.FC<{ worker: Worker }> = ({ worker }) => {
 	)
 }
 
-const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, host } }) => {
+const ChildThread: ParsedCommandComponent<ServerConfig> = ({
+	options: { port, host, baseUrl, poiDb, serveItems, cors },
+}) => {
 	useEffect(() => {
 		let handle: AsyncDisposable | null = null
 		let disposed = false
@@ -262,7 +288,11 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 				apiEngine: import("#engine/api"),
 			})
 
-			const serveEngine = await createServeEngine()
+			const serveEngine = await createServeEngine({
+				serveItems,
+				...(poiDb ? { poiDB: poiDb } : {}),
+			})
+
 			const { preflight } = serveEngine
 
 			// A reload in any worker reloads every worker.
@@ -298,8 +328,18 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 
 			const app = createMailwomanAPI(engine, {
 				batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
+				cors,
 				engine: engineStamp.stamp,
 				docInfo: MAILWOMAN_API_DOC_INFO,
+				...(serveEngine.ogc
+					? {
+							ogc: {
+								engine: serveEngine.ogc.engine,
+								...(baseUrl ? { baseURL: baseUrl } : {}),
+								serveItems: serveEngine.ogc.serveItems,
+							},
+						}
+					: {}),
 			})
 
 			const server = await serveNode({
@@ -309,7 +349,13 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 				// The line states the bound port.
 				// It differs from `--port` when `--port` is 0.
 				onListen: (info) => {
-					console.error(`[mailwoman] native /v1 API listening on http://${info.address}:${info.port}`)
+					console.error(`[mailwoman] HTTP + OGC API listening on http://${info.address}:${info.port}`)
+
+					if (cluster.worker?.id === 1 && serveEngine.ogc) {
+						for (const line of serveEngine.ogc.bannerLines) {
+							console.error(line)
+						}
+					}
 
 					cluster.worker?.send("HTTP server ready")
 				},
@@ -349,7 +395,7 @@ const ChildThread: ParsedCommandComponent<ServerConfig> = ({ options: { port, ho
 			disposed = true
 			void handle?.[Symbol.asyncDispose]()
 		}
-	}, [host, port])
+	}, [baseUrl, cors, host, poiDb, port, serveItems])
 
 	return null
 }

@@ -31,6 +31,7 @@ import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
+import { createServeOGC, type ServeOGC } from "#engine/ogc"
 import { buildNoGazetteerMessage, existingWOFDatabasePaths } from "#engine/resolver-backend"
 import { createServeReverseHandler, openServeReverseGeocoder } from "#engine/reverse"
 import { $public } from "#env"
@@ -43,6 +44,14 @@ import {
 import { createGeocodeProcessScope, createGeocodeSession } from "#geocode/session"
 import { GeocodeSessionSlot } from "#geocode/session/slot"
 import { ClassifierService } from "#services/classifier"
+import {
+	createForkEntityProbeLayer,
+	customerAddressPointsLayer,
+	nationalRegistersLayer,
+	observationRoutes,
+	osmLayer,
+	regionDatabases,
+} from "#services/entry/node"
 
 const DATA_ROOT = dataRootPath()
 
@@ -176,6 +185,12 @@ export interface ServeEngine extends AsyncDisposable {
 	engine: MailwomanAPIEngine
 
 	/**
+	 * Live OGC API surface backed by the same geocode session slot.
+	 * Null on a degraded boot without a gazetteer.
+	 */
+	ogc: ServeOGC | null
+
+	/**
 	 * The options every session of this engine builds from, a failed preflight included.
 	 */
 	sessionOptions: GeocodeSessionOptions
@@ -188,7 +203,7 @@ export interface ServeEngine extends AsyncDisposable {
  * The server states no locale, so each session records its locale as the default.
  * `$MAILWOMAN_WOF_DB` and `$MAILWOMAN_CANDIDATE_DB` pin the gazetteer as they do for `mailwoman geocode`.
  */
-function serveSessionOptions(stated: ServeSessionOptionsInput): GeocodeSessionOptions {
+function serveSessionOptions(stated: Omit<ServeSessionOptionsInput, "serveItems" | "poiDB">): GeocodeSessionOptions {
 	return createGeocodeSessionOptions({ ...stated, dataRoot: DATA_ROOT })
 }
 
@@ -197,7 +212,19 @@ function serveSessionOptions(stated: ServeSessionOptionsInput): GeocodeSessionOp
  *
  * The data root is the process's, so a caller can't state another.
  */
-export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoot">
+export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoot"> & {
+	/**
+	 * Serve `/collections/{collectionId}/items` on the OGC API surface
+	 * when `MAILWOMAN_DATA_POLICY` permits it.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveItems?: boolean
+	/**
+	 * Explicit path to a POI SQLite database for venue matching and the OGC `venues` collection.
+	 */
+	poiDB?: string | null
+}
 
 /**
  * Builds the wired `mailwoman serve` engine, awaited once at boot so a misconfigured
@@ -212,10 +239,28 @@ export type ServeSessionOptionsInput = Omit<GeocodeSessionOptionsInput, "dataRoo
  * `mailwoman serve` states none and takes the library defaults.
  */
 export async function createServeEngine(stated: ServeSessionOptionsInput = {}): Promise<ServeEngine> {
+	const { serveItems = false, poiDB = null, ...sessionInput } = stated
+
+	if (poiDB && !(await pathExists(poiDB))) {
+		throw new CommandError(`--poi-db not found: ${poiDB}`)
+	}
+
 	// `health` reads files best-effort and never throws, so it is wired unconditionally.
 	const health: MailwomanAPIEngine["health"] = () => buildHealthData()
-	const options = serveSessionOptions(stated)
+	const options = serveSessionOptions(sessionInput)
 	const processScope = createGeocodeProcessScope(options)
+
+	const sessionLayers = poiDB
+		? [
+				customerAddressPointsLayer,
+				nationalRegistersLayer,
+				osmLayer,
+				regionDatabases,
+				createForkEntityProbeLayer({ forkEntity: true, poiDB }),
+				observationRoutes,
+			]
+		: undefined
+
 	let reverseGeocoder = await openServeReverseGeocoder(processScope, options.dataRoot)
 
 	const reverse: MailwomanAPIEngine["reverse"] = reverseGeocoder
@@ -276,6 +321,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 
 		return {
 			engine: { ...(reverse ? { reverse } : {}), health },
+			ogc: null,
 			sessionOptions: options,
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
@@ -285,7 +331,9 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 	let slot: GeocodeSessionSlot
 
 	try {
-		slot = new GeocodeSessionSlot(await createGeocodeSession(options, { parent: processScope }))
+		slot = new GeocodeSessionSlot(
+			await createGeocodeSession(options, { parent: processScope, ...(sessionLayers ? { layers: sessionLayers } : {}) })
+		)
 	} catch (error) {
 		// A missing gazetteer or resolver package is a preflight failure the operator fixes.
 		// Any other construction failure is a fault, and boot stops on it.
@@ -295,6 +343,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 
 		return {
 			engine: { parse, parseBatch, ...(reverse ? { reverse } : {}), health },
+			ogc: null,
 			sessionOptions: options,
 			preflight: { ok: false, message: buildPreflightMessage() },
 			[Symbol.asyncDispose]: disposeProcessScope,
@@ -367,7 +416,10 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 	const reload: MailwomanAPIEngine["reload"] = async () => {
 		const previous = slot.session
 
-		await slot.replace(() => createGeocodeSession(options, { parent: processScope }))
+		await slot.replace(() =>
+			createGeocodeSession(options, { parent: processScope, ...(sessionLayers ? { layers: sessionLayers } : {}) })
+		)
+
 		previous.clearResolverCache()
 
 		if (reverseGeocoder) {
@@ -384,11 +436,19 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		return { reloaded: true, versions: await readReleaseManifest(DATA_ROOT) }
 	}
 
+	const ogc = await createServeOGC(slot, {
+		serveItems,
+		candidateDB: options.candidateDB ?? null,
+		poiDB,
+	})
+
 	return {
 		engine: { parse, parseBatch, geocode, batch, ...(reverse ? { reverse } : {}), resolveTree, reload, health },
+		ogc,
 		sessionOptions: options,
 		preflight: { ok: true },
 		[Symbol.asyncDispose]: async () => {
+			ogc[Symbol.dispose]()
 			await slot[Symbol.asyncDispose]()
 			await disposeProcessScope()
 		},

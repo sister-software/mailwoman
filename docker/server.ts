@@ -2,24 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Container entrypoint that serves the `/v1` API on `0.0.0.0:3000`.
+ * Container entrypoint serving the unified `/v1` and OGC API on `0.0.0.0:9895`.
  *
- *   The engine is the one `mailwoman serve` builds: `createServeEngine` composes
- *   a geocode session and the routes read it.
- *   The API parser needs the bundled English weights and returns `501` when they're absent.
+ * The engine is the one `mailwoman serve` builds.
+ * `createServeEngine` composes one geocode session shared by `/v1` and OGC routes.
  *
- *   The geocode and batch endpoints also need a gazetteer mounted at `$MAILWOMAN_DATA_ROOT`
- *   and return `503` when no gazetteer is available.
+ * The API parser needs bundled English weights and returns `501` when absent.
+ *
+ * Geocode and batch need a gazetteer at `$MAILWOMAN_DATA_ROOT` and return `503` without one.
  */
 
-import { createMailwomanAPI } from "@mailwoman/api"
+import { createMailwomanAPI, MAILWOMAN_API_DEFAULT_PORT, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
 import { serveNode } from "@mailwoman/api-kit"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { createServeEngine } from "mailwoman/engine/api"
+import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
 import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import { $public } from "mailwoman/env"
 
-const PORT = 3000
+const PORT = MAILWOMAN_API_DEFAULT_PORT
 const HOST = "0.0.0.0"
 const DATA_ROOT = dataRootPath()
 
@@ -42,13 +43,20 @@ if (serveEngine.preflight.ok) {
 	)
 }
 
-// The image serves the routes its README lists: parse, geocode, batch and health.
+// The image serves parse, geocode, batch, health, and OGC API Common, Search, and DGGS.
 // The engine's tree-resolve and reload operations stay unrouted here.
 const { parse, geocode, batch, health } = serveEngine.engine
 
 const app = createMailwomanAPI(
 	{ health, ...(parse ? { parse } : {}), ...(geocode ? { geocode } : {}), ...(batch ? { batch } : {}) },
-	{ batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX) }
+	{
+		batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
+		docInfo: MAILWOMAN_API_DOC_INFO,
+		ogc: {
+			engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
+			serveItems: serveEngine.ogc?.serveItems ?? false,
+		},
+	}
 )
 
 // The handle lives as long as the process.

@@ -131,7 +131,7 @@ export const forkEntityProbe: LayerContribution = ({ registry, options }) => {
 /**
  * Builds a fork-to-entity layer contribution with explicit `forkEntity` or `poiDB` overrides.
  *
- * Used by servers where POI loading is opt-in (such as `@mailwoman/ogc --poi-db`).
+ * Used by servers where POI loading is opt-in (such as `mailwoman serve --poi-db`).
  */
 export function createForkEntityProbeLayer(overrides: {
 	forkEntity?: boolean

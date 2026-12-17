@@ -109,7 +109,7 @@ const engine: MailwomanAPIEngine = {
 	/* parse, geocode, batch, resolveTree, reload, health — backed by your Mailwoman pipeline */
 }
 const app = createMailwomanAPI(engine)
-serveNode({ fetch: app.fetch, port: 3000, hostname: "0.0.0.0" })
+serveNode({ fetch: app.fetch, port: 9895, hostname: "0.0.0.0" })
 ```
 
 ## Options

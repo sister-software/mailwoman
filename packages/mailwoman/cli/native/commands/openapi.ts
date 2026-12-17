@@ -25,12 +25,25 @@ export const spec = {
  */
 export async function run(args: readonly string[]): Promise<number> {
 	return runNativeCommand(spec, args, async (parsed) => {
-		const [{ createMailwomanAPI, MAILWOMAN_API_DOC_INFO }, { printOpenAPIDocument }] = await Promise.all([
-			import("@mailwoman/api"),
-			import("@mailwoman/api-kit"),
-		])
+		const [{ createMailwomanAPI, MAILWOMAN_API_DOC_INFO, OGC_COLLECTION_CATALOG }, { printOpenAPIDocument }] =
+			await Promise.all([import("@mailwoman/api"), import("@mailwoman/api-kit")])
 
-		const app = createMailwomanAPI({})
+		const documentedOGCEngine = {
+			collections: Object.keys(OGC_COLLECTION_CATALOG).map((id) => ({
+				id: id as keyof typeof OGC_COLLECTION_CATALOG,
+				regions: null,
+			})),
+			search: async () => [],
+		}
+
+		const app = createMailwomanAPI(
+			{},
+			{
+				docInfo: MAILWOMAN_API_DOC_INFO,
+				ogc: { engine: documentedOGCEngine, serveItems: false },
+			}
+		)
+
 		const flavor = stringValue(parsed.values, "flavor") === "3.0" ? "3.0" : "3.1"
 		const out = stringValue(parsed.values, "out") ?? undefined
 

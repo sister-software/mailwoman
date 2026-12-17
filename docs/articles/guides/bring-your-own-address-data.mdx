@@ -2,7 +2,7 @@
 title: Build private address layers and integrate Ordnance Survey APIs
 description: Ingest customer CSV or Ordnance Survey AddressBase Core files locally, or delegate GB lookups to OS Data Hub APIs with local-first abstention and OGC provenance.
 role: guide
-verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/ogc)
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
 ---
 
 import { NodeRequirement } from "#partials/runtime"
@@ -82,7 +82,7 @@ Verify the installed private layer and confirm zero OpenStreetMap obligations ap
 npx mailwoman data inventory --all
 ```
 
-When a query matches a row in a private BYOD or AddressBase SQLite database, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`), and `@mailwoman/ogc` `/search` projects those fields onto each matching GeoJSON feature together with `source`, `license`, and `attribution`.
+When a query matches a row in a private BYOD or AddressBase SQLite database, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`), and the OGC `/search` endpoint in `@mailwoman/api` projects those fields onto each matching GeoJSON feature together with `source`, `license`, and `attribution`.
 
 ## 3. Delegate GB lookups to OS Data Hub APIs (`@mailwoman/geocoder-service/os`)
 
@@ -140,9 +140,9 @@ For direct access to OS Data Hub endpoints outside geocoding delegation, `@mailw
 
 Customer API keys are redacted from thrown `OSAPIError` messages and wrapped Axios causes. When `fallbackOnError` is `OSHybridFallbackPolicy.Local`, upstream `401`, `403`, `429`, `5xx`, timeout, or network failures return the local Mailwoman result with `authoritative.status = "transport_error"`, while malformed JSON (`OSAPIErrorCode.InvalidResponse`) and caller cancellations (`OSAPIErrorCode.Aborted`) always throw.
 
-## Per-feature provenance in `@mailwoman/ogc`
+## Per-feature provenance on OGC `/search`
 
-Both local BYOD builds and `OSHybridGeocoderProvider` populate `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) and `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`. When served through `@mailwoman/ogc`, `geocodeSearchHits` projects `sourceRecordID`, `externalIDs`, `source`, `license`, and `attribution` onto each house-grade or street-grade `/search` feature without mixing `LicenseRef-OrdnanceSurvey-Customer` or `LicenseRef-Customer-Private` records with `ODbL-1.0` sources.
+Both local BYOD builds and `OSHybridGeocoderProvider` populate `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) and `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`. When served through `mailwoman serve` (`@mailwoman/api/ogc`), `geocodeSearchHits` projects `sourceRecordID`, `externalIDs`, `source`, `license`, and `attribution` onto each house-grade or street-grade `/search` feature without mixing `LicenseRef-OrdnanceSurvey-Customer` or `LicenseRef-Customer-Private` records with `ODbL-1.0` sources.
 
 ## Related
 

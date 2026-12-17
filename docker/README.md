@@ -22,9 +22,9 @@ docker build --build-arg MAILWOMAN_VERSION=11.0.0 -t mailwoman:11.0.0 .
 ## First run — parse works with no data
 
 ```sh
-docker run --rm -p 3000:3000 ghcr.io/sister-software/mailwoman:latest
+docker run --rm -p 9895:9895 ghcr.io/sister-software/mailwoman:latest
 
-curl -s -X POST localhost:3000/v1/parse \
+curl -s -X POST localhost:9895/v1/parse \
   -H 'content-type: application/json' \
   -d '{"address":"350 5th Ave, New York, NY 10118"}'
 ```
@@ -38,12 +38,12 @@ available", ...}`) instead of crashing. Address parsing always works, and mounti
 Point `/data` at a mailwoman data root (a `wof/candidate.db` plus optional per-state extracts):
 
 ```sh
-docker run --rm -p 3000:3000 \
+docker run --rm -p 9895:9895 \
   -v /path/to/mailwoman-data:/data:ro \
   -e MAILWOMAN_CANDIDATE_DB=/data/wof/candidate.db \
   ghcr.io/sister-software/mailwoman:latest
 
-curl -s -X POST localhost:3000/v1/geocode \
+curl -s -X POST localhost:9895/v1/geocode \
   -H 'content-type: application/json' \
   -d '{"address":"350 5th Ave, New York, NY 10118"}'
 # → { "lat": 40.74…, "lon": -73.98…, "resolution_tier": "interpolated", … }
@@ -91,12 +91,12 @@ said the FTS backend always opened read-write. Two further issues can affect a m
 | `/metrics`      | GET       | no         | in-process latency/tier snapshot        |
 | `/openapi.json` | GET       | no         | emitted OpenAPI document                |
 
-The container always listens on port **3000** internally. Remap it with `-p <host>:3000`.
+The container always listens on port **9895** internally. Remap it with `-p <host>:9895`.
 
 ## Drop-in servers (alternative commands)
 
 The same image includes the drop-in replacement servers. Override the command to run one. Each server
-uses its own port. The image's default HEALTHCHECK requests `:3000/health`, so override or disable it
+uses its own port. The image's default HEALTHCHECK requests `:9895/health`, so override or disable it
 when you change the command. The [`docker-compose.yml`](./docker-compose.yml) does this for each
 service.
 

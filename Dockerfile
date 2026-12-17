@@ -59,15 +59,15 @@ VOLUME ["/data"]
 # node:24-slim ships an unprivileged `node` user (uid 1000) — run as it, never root.
 USER node
 
-# The container always listens on 3000; remap the host side with `docker run -p <host>:3000`.
-EXPOSE 3000
+# The container always listens on 9895; remap the host side with `docker run -p <host>:9895`.
+EXPOSE 9895
 
 # Node 24 has global fetch, so the healthcheck needs no curl/wget in the slim image.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-	CMD ["node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+	CMD ["node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
-	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — native /v1 HTTP API (parse, geocode, batch, format). Weights baked in; gazetteer volume-mounted at /data." \
+	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — unified /v1 and OGC HTTP API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
 	org.opencontainers.image.source="https://github.com/sister-software/mailwoman" \
 	org.opencontainers.image.url="https://mailwoman.post" \
 	org.opencontainers.image.documentation="https://mailwoman.post/docs" \

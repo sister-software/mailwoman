@@ -14,7 +14,7 @@ interface APIWorkerEnv {
 	 */
 	API_BACKEND?: APIBackend
 	/**
-	 * The HTTP origin of a `mailwoman serve` host, such as `http://127.0.0.1:3000` under `wrangler dev`.
+	 * The HTTP origin of a `mailwoman serve` host, such as `http://127.0.0.1:9895` under `wrangler dev`.
 	 */
 	ENGINE_ORIGIN?: string
 	/**

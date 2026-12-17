@@ -33,14 +33,14 @@ npx mailwoman data pull us --only dc --data-root ./mailwoman-data
 podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-The image measured 1.09 GB. It runs as the unprivileged `node` user, reads its data from `/data`, and serves the native `/v1` API on port 3000.
+The image measured 1.09 GB. It runs as the unprivileged `node` user, reads its data from `/data`, and serves the unified `/v1` and OGC API on port 9895.
 
 ## 3. Run the container with read-only data
 
 Mount the data root read-only at `/data`:
 
 ```sh
-podman run -d --name mailwoman -p 127.0.0.1:3000:3000 \
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
 	-v "$PWD/mailwoman-data":/data:ro \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
@@ -49,7 +49,7 @@ The server reads the pull's selection from the data root and found the candidate
 
 ```text
 [mailwoman] gazetteer found — /v1/geocode + /v1/batch enabled (data root: /data)
-[mailwoman] native /v1 API listening on http://0.0.0.0:3000
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
 ```
 
 A container started without data keeps running and parses addresses. Its `/v1/geocode` and `/v1/batch` endpoints answer 503 because both need geographic data. Its log states the cause:
@@ -65,7 +65,7 @@ A symbolic link inside the mounted directory must point to a path that also exis
 ## 4. Check readiness
 
 ```sh
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/health
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
 ```
 
 ```text
@@ -75,7 +75,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/health
 A 200 from `/health` confirms that the server answered. It can return 200 before geographic data is available. Send one known address after each deployment to check that geocoding reaches the address points:
 
 ```sh
-curl -s -X POST http://127.0.0.1:3000/v1/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+curl -s -X POST http://127.0.0.1:9895/v1/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
 ```
 
 The container returned `"resolution_tier":"address_point"` with `"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"}`. A 503 means the server found no gazetteer under `/data`. A result at the `admin` tier for an address your data covers means the server didn't read the address points. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows complete responses.

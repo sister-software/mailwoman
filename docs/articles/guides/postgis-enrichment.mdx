@@ -142,7 +142,7 @@ SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
 ```sh
 node companion/worker.mjs \
 	--database-url "$DATABASE_URL" \
-	--mailwoman-url http://127.0.0.1:3000
+	--mailwoman-url http://127.0.0.1:9895
 ```
 
 Pass `--once` to drain the queue and exit in cron or CI jobs. `companion/worker.mjs` claims pending rows with `FOR UPDATE SKIP LOCKED`, sends each address to `POST /v1/geocode`, and writes permanent WGS84 `geometry(Point, 4326)` values (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) alongside `parsed_components` (`jsonb`) and `resolution_tier`.

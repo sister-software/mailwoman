@@ -2,7 +2,7 @@
 /**
  * Smoke-checks a running Mailwoman Docker API container (/health, /v1/parse, /v1/geocode).
  */
-const baseURL = (process.env.MAILWOMAN_BASE_URL ?? "http://127.0.0.1:8080").replace(/\/+$/, "")
+const baseURL = (process.env.MAILWOMAN_BASE_URL ?? "http://127.0.0.1:9895").replace(/\/+$/, "")
 
 async function requestJSON(path, init) {
 	const response = await fetch(`${baseURL}${path}`, init)

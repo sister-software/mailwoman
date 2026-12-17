@@ -2,7 +2,7 @@
 title: Deploy a sovereign in-country stack
 description: Run Mailwoman HTTP and OGC API servers inside an air-gapped or national-residency enclave with zero network egress, offline Ed25519 license verification, and license obligation guards.
 role: guide
-verified-with: mailwoman v12.6.0 (@mailwoman/api, @mailwoman/ogc, mailwoman license verify, and mailwoman doctor)
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
 ---
 
 import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
@@ -68,19 +68,15 @@ podman run -d --name mailwoman-api \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-When running directly on Node inside an air-gapped VPC, start the native `/v1` server and the OGC API Features server side by side against the same read-only `MAILWOMAN_DATA_ROOT`:
+When running directly on Node inside an air-gapped VPC, start the unified `/v1` and OGC API server against your read-only `MAILWOMAN_DATA_ROOT`:
 
 ```sh
 MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
 MAILWOMAN_DATA_POLICY=no-share-alike \
-npx mailwoman serve --host 127.0.0.1 --port 3000
-
-MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
-MAILWOMAN_DATA_POLICY=no-share-alike \
-npx @mailwoman/ogc serve --host 127.0.0.1 --port 8090
+npx mailwoman serve --host 127.0.0.1 --port 9895
 ```
 
-Both servers read only local SQLite databases and bundled model weights. Add `--serve-items` on `@mailwoman/ogc` to expose `/collections/places/items`, or pass `--poi-db` to expose `/collections/venues`.
+The server reads only local SQLite databases and bundled model weights, exposing both `/v1/*` and the OGC API Common, Search, and DGGS routes (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) on one process. Add `--serve-items` to expose `/collections/places/items`, or pass `--poi-db` to expose `/collections/venues`.
 
 ## Next steps inside a sovereign enclave
 
