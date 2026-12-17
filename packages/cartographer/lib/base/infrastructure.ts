@@ -68,16 +68,23 @@ interface BikeCarriagewayBucket {
  * so lanes stay flush against the asphalt curb across pitched tiles without per-tile zoom clamping.
  */
 const BIKE_CARRIAGEWAY_BUCKETS: readonly BikeCarriagewayBucket[] = [
-	{ suffix: "--narrow", halfWidthMeters: 3, maxMeters: 7.5 },
-	{ suffix: "", halfWidthMeters: 4.5, minMeters: 7.5, maxMeters: 11.5 },
-	{ suffix: "--wide", halfWidthMeters: 6.5, minMeters: 11.5, maxMeters: 15.5 },
-	{ suffix: "--boulevard", halfWidthMeters: 9, minMeters: 15.5 },
+	{ suffix: "--narrow", halfWidthMeters: 3.25, maxMeters: 8 },
+	{ suffix: "", halfWidthMeters: 5, minMeters: 8, maxMeters: 13.5 },
+	{ suffix: "--wide", halfWidthMeters: 7.5, minMeters: 13.5 },
 ]
 
-function bikeBucketFilter(cycleway: "track" | "lane", bucket: BikeCarriagewayBucket): ExpressionSpecification {
+function bikeBucketFilter(
+	cycleways: readonly ("track" | "lane")[],
+	bucket: BikeCarriagewayBucket
+): ExpressionSpecification {
+	const cyclewayClause: ExpressionSpecification =
+		cycleways.length === 1
+			? ["==", ["get", "cycleway"], cycleways[0]!]
+			: ["in", ["get", "cycleway"], ["literal", cycleways]]
+
 	const clauses: ExpressionSpecification[] = [
 		["!=", ["get", "kind"], "path"],
-		["==", ["get", "cycleway"], cycleway],
+		cyclewayClause,
 		["!", ["has", "is_tunnel"]],
 	]
 
@@ -102,20 +109,31 @@ const bikeTrackColor: ExpressionSpecification = [
 	GuideMapPalette.asphaltBikeLane,
 ]
 
-const BIKE_TRACK_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
+const bikeLaneOpacity: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
+	["case", ["==", ["get", "cycleway"], "track"], 1, 0.7],
+	ASPHALT_END_ZOOM,
+	["case", ["==", ["get", "cycleway"], "track"], 1, 0.48],
+]
+
+const BIKE_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
 	source: MailwomanStreetsTileSetID,
 	"source-layer": "roads",
 	id: InfrastructureLayerID(`bike-lanes${bucket.suffix}`),
 	type: "line",
 	minzoom: 15,
-	filter: bikeBucketFilter("track", bucket),
+	filter: bikeBucketFilter(["track", "lane"], bucket),
 	layout: { "line-cap": "butt", "line-join": "round" },
 	paint: {
 		"line-color": bikeTrackColor,
-		"line-width": metersToPixelsCurve(1.5, { rampFromZoom: 15, rampFromPixels: 0.9 }),
-		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 0.75), {
+		"line-opacity": bikeLaneOpacity,
+		"line-width": metersToPixelsCurve(1.25, { rampFromZoom: 15, rampFromPixels: 0.85 }),
+		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 0.65), {
 			rampFromZoom: 15,
-			rampFromPixels: 1.5,
+			rampFromPixels: 1.4,
 		}),
 	},
 }))
@@ -126,32 +144,13 @@ const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.
 	id: InfrastructureLayerID(`bike-lanes-buffer${bucket.suffix}`),
 	type: "line",
 	minzoom: ASPHALT_START_ZOOM,
-	filter: bikeBucketFilter("track", bucket),
+	filter: bikeBucketFilter(["track"], bucket),
 	layout: { "line-cap": "butt", "line-join": "round" },
 	paint: {
 		"line-color": GuideMapPalette.asphaltBikeLaneEdge,
 		"line-width": metersToPixelsCurve(0.16, { floorPixels: 0.8 }),
-		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 1.58)),
+		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 1.35)),
 		"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 0.92],
-	},
-}))
-
-const BIKE_PAINTED_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanStreetsTileSetID,
-	"source-layer": "roads",
-	id: InfrastructureLayerID(`bike-lanes-painted${bucket.suffix}`),
-	type: "line",
-	minzoom: 15,
-	filter: bikeBucketFilter("lane", bucket),
-	layout: { "line-cap": "round", "line-join": "round" },
-	paint: {
-		"line-color": bikeTrackColor,
-		"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.7, ASPHALT_END_ZOOM, 0.5],
-		"line-width": metersToPixelsCurve(0.9, { rampFromZoom: 15, rampFromPixels: 0.75 }),
-		"line-offset": metersToPixelsCurve(Math.max(0, bucket.halfWidthMeters - 0.6), {
-			rampFromZoom: 15,
-			rampFromPixels: 1.2,
-		}),
 	},
 }))
 
@@ -187,13 +186,11 @@ export const RoadMarkingLayers: LayerSpecification[] = [
 			"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
 		},
 	},
-	// Physically separated bike tracks (`cycleway == "track"`) along streets, drawn beneath crosswalks.
-	...BIKE_TRACK_LAYERS,
+	// Separated bike tracks (`cycleway == "track"`) and painted lanes (`"lane"`), drawn beneath crosswalks.
+	// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
+	...BIKE_LANE_LAYERS,
 	// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
 	...BIKE_TRACK_BUFFER_LAYERS,
-	// Standard painted on-street bike lanes (`cycleway == "lane"`), styled more subtly than separated tracks.
-	// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
-	...BIKE_PAINTED_LANE_LAYERS,
 	{
 		// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
 		source: MailwomanStreetsTileSetID,

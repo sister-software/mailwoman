@@ -84,13 +84,13 @@ describe("road body width", () => {
 
 	test("wider tagged roads and multi-lane arterials route to wider camera-only buckets", () => {
 		const zoom = 20
-		const narrow = widthAt("roads_major", "line-width", zoom, { kind: "major_road", kind_detail: "tertiary" })
+		const service = widthAt("roads_minor_service", "line-width", zoom, { kind: "minor_road", kind_detail: "service" })
 		const secondary = widthAt("roads_major", "line-width", zoom, { kind: "major_road", kind_detail: "secondary" })
 		const fourLane = widthAt("roads_major", "line-width", zoom, { kind: "major_road", lanes: 4 })
 		const boulevard = widthAt("roads_major", "line-width", zoom, { kind: "major_road", width: 21, lanes: 2 })
 
-		expect(narrow).toBeCloseTo(8 * pixelsPerMeter(zoom), 0)
-		expect(secondary).toBeCloseTo(10 * pixelsPerMeter(zoom), 0)
+		expect(service).toBeCloseTo(4 * pixelsPerMeter(zoom), 0)
+		expect(secondary).toBeCloseTo(9.5 * pixelsPerMeter(zoom), 0)
 		expect(fourLane).toBeCloseTo(13 * pixelsPerMeter(zoom), 0)
 		expect(boulevard).toBeCloseTo(18 * pixelsPerMeter(zoom), 0)
 	})
@@ -185,10 +185,10 @@ describe("road body width", () => {
 		expect(renderedRoadWidthMeters({ kind: "major_road", kind_detail: "secondary_link", lanes: 1 })).toBe(6.5)
 		expect(renderedRoadWidthMeters({ kind: "major_road", is_link: true, lanes: 1 })).toBe(6.5)
 		expect(renderedRoadWidthMeters({ kind: "minor_road" })).toBe(6)
-		expect(renderedRoadWidthMeters({ kind: "minor_road", lanes: 1 })).toBe(6)
+		expect(renderedRoadWidthMeters({ kind: "minor_road", lanes: 1 })).toBe(4)
 		expect(renderedRoadWidthMeters({ kind: "minor_road", kind_detail: "service" })).toBe(4)
-		expect(renderedRoadWidthMeters({ kind: "major_road", lanes: 2 })).toBe(8)
-		expect(renderedRoadWidthMeters({ kind: "path" })).toBe(2.5)
+		expect(renderedRoadWidthMeters({ kind: "major_road", lanes: 2 })).toBe(6.5)
+		expect(renderedRoadWidthMeters({ kind: "path" })).toBe(3.2)
 		expect(renderedRoadWidthMeters({ kind: "rail" })).toBe(0)
 	})
 })

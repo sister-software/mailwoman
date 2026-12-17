@@ -123,7 +123,10 @@ const surfaceRoadPavementLayers: LayerSpecification[] = [
 ]
 
 const bridgeRoadPavementLayers: LayerSpecification[] = [
-	...RoadMarkingLayers.map((layer) => withBridgePartition(layer, true)),
+	// Omit 0.16 m curb-side bike buffer stripes on bridges to save three per-tile line passes.
+	...RoadMarkingLayers.filter((layer) => !layer.id.includes("bike-lanes-buffer")).map((layer) =>
+		withBridgePartition(layer, true)
+	),
 	withBridgePartition(OneWayArrowLayer, true),
 	...PavementLabelLayers.map((layer) => withBridgePartition(layer, true)),
 ]
