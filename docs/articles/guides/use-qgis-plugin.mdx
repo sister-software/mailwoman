@@ -1,0 +1,95 @@
+---
+title: Geocode, parse, and inspect addresses in QGIS
+description: Install the Mailwoman Address Geocoder QGIS plugin, connect it to a local or team Mailwoman server, and run interactive lookups or streaming batch Processing algorithms.
+role: guide
+verified-with: "github.com/mailwoman/qgis v1.1.0 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Geocode, parse, and inspect addresses in QGIS
+
+Connect QGIS 3.34 through 4.x to any Mailwoman HTTP API server for interactive address inspection, click-to-reverse-geocoding, Locator bar search, and streaming batch geocoding, parsing, formatting, and reverse geocoding.
+
+The **Mailwoman Address Geocoder** plugin ([`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis), published on the [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/)) is a pure HTTP client licensed under `GPL-2.0-or-later`. It contains no Mailwoman engine code, requires no extra Python packages inside QGIS, and runs on both Qt5 (QGIS 3.34–3.44) and Qt6 (QGIS 4.x).
+
+## Prerequisites
+
+- QGIS `3.34` or newer (including QGIS 4.x).
+- A reachable Mailwoman HTTP server: either a local `mailwoman serve` process (<NodeRequirement /> or Docker) or your team's Mailwoman server.
+
+## 1. Start a Mailwoman server
+
+For a local workflow, start the HTTP server on its default port (`3000`):
+
+```sh
+npx mailwoman serve
+```
+
+Address parsing (`POST /v1/parse`, `POST /v1/parse/batch`) and postal formatting (`POST /v1/format`) work immediately with zero downloaded data. To enable forward geocoding and reverse lookup, pull the candidate gazetteer and any national address-point bundles you need, then restart the server:
+
+```sh
+npx mailwoman data pull candidate
+npx mailwoman data pull us --only il
+npx mailwoman serve
+```
+
+See [Deploy the server in a container](./deploy.mdx) if several GIS analysts share one server.
+
+## 2. Install the QGIS plugin
+
+Install **Mailwoman Address Geocoder** through one of two paths:
+
+- **QGIS Plugins Repository:** Open **Plugins -> Manage and Install Plugins -> All**, search for **Mailwoman Address Geocoder**, and click **Install Plugin**.
+- **Release ZIP:** Download `mailwoman-1.1.0.zip` from [GitHub Releases](https://github.com/mailwoman/qgis/releases), then open **Plugins -> Manage and Install Plugins -> Install from ZIP**.
+
+After installation, QGIS adds the **Mailwoman** toolbar, the **Plugins -> Mailwoman** menu, the `mw` Locator bar filter, and the **Mailwoman -> Addresses** group in the Processing Toolbox.
+
+## 3. Configure the server connection
+
+Open **Settings -> Options -> Mailwoman** (or **Plugins -> Mailwoman -> Mailwoman Settings…**):
+
+1. Set **Base URL** to `http://127.0.0.1:3000` for a local server (or click **Use Local (127.0.0.1:3000)**), or enter your team server's HTTPS URL.
+2. If your server requires authentication, select a **QGIS Authentication** profile managed by `QgsAuthManager` (`APIHeader`, `OAuth2`, or token config) or enter a fallback **Bearer Token**.
+3. Adjust **Batch size** (`1–500`, default `100`), **Concurrent workers** (`1–8`, default `4`), and **Request timeout** if needed.
+4. Click **Test Connection**. A non-blocking `QgsTask` calls `GET /health` and reports the loaded model version alongside installed WOF, situs, and interpolation data counts.
+
+Open **Plugins -> Mailwoman -> Getting Started & Server Setup…** at any time for copy-paste local setup commands and a live connection check.
+
+## 4. Use the interactive map tools
+
+The plugin installs three interactive tools for ad-hoc exploration:
+
+- **Search & Inspect Panel** (toolbar icon or **Plugins -> Mailwoman -> Search & Inspect Panel**): Enter a single address to run **Geocode** or **Parse Only** asynchronously. Toggle **Bias to map center**, pick `functional` or `legal` profile, choose a coordinate placement preference (`auto`, `rooftop`, `entrance`, `parcel`, `access`), inspect parsed components and provenance, **Zoom & Pin** on the canvas, **Add to Pins Layer** (appends to a scratch WGS 84 `Mailwoman Pins` memory layer), **Copy Coordinates**, or **Copy Formatted** via `POST /v1/format`.
+- **Reverse Geocode on Map Click** (toolbar icon): Activate the tool and click any location on the map canvas. The plugin transforms the clicked point from the project CRS to WGS 84 (`EPSG:4326`), calls `GET /v1/reverse`, drops a temporary marker, and opens the **Reverse Inspect** tab with the full administrative hierarchy and an **Add Point to Pins Layer** button.
+- **Locator Bar (`Ctrl+K`)**: Type `mw ` followed by an address or place name. Results query `GET /v1/autocomplete` when the server provides it and fall back to `POST /v1/geocode` automatically. When you pick a result, the plugin transforms the point into the project CRS, pans and zooms the canvas, and places a pin marker.
+
+## 5. Run batch Processing algorithms
+
+Open **Processing Toolbox -> Mailwoman -> Addresses** (or launch any dialog from **Plugins -> Mailwoman**). All four algorithms stream features in bounded chunks with concurrent keep-alive HTTP requests and an in-memory LRU deduplication cache:
+
+| Algorithm                             | Endpoint               | Output geometry & key appended columns                                                                                                                                                                                                                       |
+| ------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Geocode addresses**                 | `POST /v1/batch`       | WGS 84 (`EPSG:4326`) points. Appends `mw_status`, `mw_lat`, `mw_lon`, parsed components, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit`, `mw_error`.                                                                                  |
+| **Parse addresses into components**   | `POST /v1/parse/batch` | Preserves input geometry and CRS. Appends `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other`, `mw_error`.                                                                                        |
+| **Reverse geocode points**            | `GET /v1/reverse`      | Transforms any point CRS to WGS 84 on the wire while preserving output CRS. Appends `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km`, `mw_error`. |
+| **Format and canonicalize addresses** | `POST /v1/format`      | Preserves input geometry and CRS. Auto-matches `mw_*` columns and writes `mw_formatted`, `mw_canonical_key`, and `mw_error`.                                                                                                                                 |
+
+Two advanced options help with QA and Model Designer workflows:
+
+- **Geocode expressions and QA columns:** Pass a single column (`"address"`) or a QGIS expression (`concat("street", ', ', "city", ' ', "postcode")`). Enable **Include provenance & QA columns** to also emit `mw_dependent_locality`, `mw_placement`, `mw_kind`, `mw_altitude_m`, `mw_admin_coherence`, `mw_corroboration_status`, `mw_corroboration_m`, and `mw_support_depth`.
+- **Reverse layer filters:** Set **WOF placetypes** (for example `locality,region,country`) and **Maximum hierarchy levels** under Advanced Parameters to trim reverse-geocoding results.
+
+## Common errors and fixes
+
+- **Connection refused on `http://127.0.0.1:3000`:** Start the local server with `npx mailwoman serve` or confirm the port and URL in **Settings -> Options -> Mailwoman**.
+- **HTTP 403 (`origin not allowed`):** `api.mailwoman.post` is restricted to the browser map demo and refuses desktop clients. Point the plugin at your local `mailwoman serve` instance or your team's Mailwoman server.
+- **HTTP 503 (`geocoder not available` or `reverse geocoder not available`):** The server booted without geographic data packs. Run `npx mailwoman data pull candidate` (and regional packs) and restart the server. **Parse** and **Format** algorithms work without data packs.
+- **Attribution in `mw_credit`:** Rows resolved from OpenStreetMap-derived data populate `mw_credit` with the required OpenStreetMap attribution notice so map layouts and exports preserve attribution.
+
+## Related
+
+- [HTTP reference](../reference/http.mdx) for every `/v1/*` request and response field called by the plugin.
+- [Batch geocode records](./batch-geocode.mdx) for command-line CSV geocoding outside QGIS.
+- [Reverse geocode a coordinate](./reverse-geocode.mdx) for `GET /v1/reverse` containment semantics and placetype filters.
+- [Data and locales](../reference/data-and-locales.mdx) for choosing downloadable gazetteer and address-point bundles.

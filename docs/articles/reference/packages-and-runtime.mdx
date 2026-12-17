@@ -20,12 +20,26 @@ The package includes the classifier and model used in [Parse your first address]
 
 ## Packages
 
-| Package                           | Purpose            | Public surface used here                                                                      |
-| --------------------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
-| `mailwoman`                       | CLI and library    | `mailwoman` and `mw` commands; `mailwoman` for parsing and `mailwoman/geocode` for geocoding. |
-| `@mailwoman/neural`               | Classifier         | `NeuralAddressClassifier`.                                                                    |
-| `@mailwoman/neural-weights-en-us` | Model files        | Loaded by the classifier.                                                                     |
-| `@mailwoman/codex`                | Postal conventions | Component tags and country-specific helpers.                                                  |
+| Package                           | Purpose              | Public surface used here                                                                                              |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI and library      | `mailwoman` and `mw` commands; `mailwoman` for parsing and `mailwoman/geocode` for geocoding.                         |
+| `@mailwoman/neural`               | Classifier           | `NeuralAddressClassifier`.                                                                                            |
+| `@mailwoman/neural-weights-en-us` | Model files          | Loaded by the classifier.                                                                                             |
+| `@mailwoman/codex`                | Postal conventions   | Component tags and country-specific helpers.                                                                          |
+| `create-mailwoman`                | Project scaffolder   | `npm create mailwoman` (`checkout-browser`, `api-docker`, `drop-in-proxy`, `warehouse-dedupe`, `byod-address-layer`). |
+| `@mailwoman/browser-runtime`      | Browser WASM runtime | `ParserWorkerClient` and hosted/local browser geocoding ([guide](../guides/parse-in-browser.mdx)).                    |
+| `@mailwoman/maplibre-geocoder`    | MapLibre control     | Accessible geocoder control and `MaplibreGeocoderApi` adapter ([guide](../guides/maplibre-geocoder.mdx)).             |
+| `@mailwoman/geocoder-service`     | Geocoder service     | Local geocoder engine and OS Data Hub delegation ([guide](../guides/bring-your-own-address-data.mdx)).                |
+
+## Satellite clients, plugins, and extensions
+
+| Integration                                                | Distribution                                                                                                                                                                             | Guide                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **QGIS Plugin** (`Mailwoman Address Geocoder`)             | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) & [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [Use QGIS plugin](../guides/use-qgis-plugin.mdx)                     |
+| **Python & Rust HTTP Clients** (`mailwoman-client`)        | [PyPI](https://pypi.org/project/mailwoman-client/) & [crates.io](https://crates.io/crates/mailwoman-client) (+ `python-starter`, `rust-starter`)                                         | [Python and Rust clients](../guides/use-python-and-rust-clients.mdx) |
+| **GitHub Action & GitLab CI** (`register-validate-action`) | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) & [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [Automate register QA in CI](../guides/automate-register-qa-ci.mdx)  |
+| **DuckDB Extension** (`duckdb-mailwoman`)                  | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                            | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                       |
+| **PostgreSQL / PostGIS Extension** (`pg_mailwoman`)        | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                    | [PostgreSQL and PostGIS](../guides/postgis-enrichment.mdx)           |
 
 ## Runtime variables and path precedence
 

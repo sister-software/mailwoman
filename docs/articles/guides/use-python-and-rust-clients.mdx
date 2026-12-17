@@ -1,0 +1,161 @@
+---
+title: Use the Python and Rust HTTP clients
+description: Install the generated mailwoman-client packages from PyPI or crates.io, or scaffold a ready-to-run project with python-starter or rust-starter.
+role: guide
+verified-with: "mailwoman-client 12.7.0 (PyPI and crates.io), mailwoman/python-starter, and mailwoman/rust-starter, checked 2026-12-17"
+---
+
+# Use the Python and Rust HTTP clients
+
+Call a Mailwoman HTTP server (or its Photon, Nominatim, and libpostal compatibility endpoints) from typed Python and Rust clients generated directly from the Mailwoman OpenAPI documents.
+
+Both packages share the name `mailwoman-client` and track the `mailwoman` release version (`12.7.0` on [PyPI](https://pypi.org/project/mailwoman-client/) and [crates.io](https://crates.io/crates/mailwoman-client)). Two MIT-licensed starter templates — [`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) and [`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter) — pair the clients with a Docker Compose setup for `ghcr.io/sister-software/mailwoman`.
+
+## Prerequisites
+
+- **Python:** Python `3.10` or newer (`uv` or `pip`).
+- **Rust:** Rust `1.82` or newer (with a C compiler and `cmake` on the build host for `aws-lc-rs`).
+- **Local `/v1/*` calls:** A running Mailwoman HTTP server (`npx mailwoman serve` or `docker compose up -d`). Calls to the hosted Photon trial endpoint (`https://photon.sister.software`) work without a local server.
+
+## Option A: Python (`mailwoman-client` on PyPI)
+
+### Install in an existing project
+
+```sh
+uv add mailwoman-client
+```
+
+Or with `pip`:
+
+```sh
+pip install mailwoman-client
+```
+
+### Scaffold a new Python project
+
+Use [Copier](https://copier.readthedocs.io/) with `mailwoman/python-starter` to generate a `uv` project, `docker-compose.yml`, and typed `src/example.py`:
+
+```sh
+uvx copier copy gh:mailwoman/python-starter my-app
+cd my-app
+uv sync
+uv run python src/example.py
+```
+
+Pass `--defaults` to accept default prompts (`project_name`, `mailwoman_port`, `refuse_obligations`) non-interactively.
+
+### Call hosted Photon and local `/v1/*` endpoints
+
+The Python package exposes `MailwomanClient`, `PhotonClient`, `NominatimClient`, and `LibpostalClient` backed by `httpx`:
+
+```python
+from mailwoman_client import MailwomanClient, PhotonClient
+from mailwoman_client.mailwoman.api.geocoding import geocode_address, geocode_batch
+from mailwoman_client.mailwoman.api.parsing import parse_address
+from mailwoman_client.mailwoman.models import BatchRequest, GeocodeRequest, ParseRequest
+from mailwoman_client.photon.api.geocoding import search as photon_search
+
+# 1. Hosted Photon trial (works with no local server)
+photon = PhotonClient.hosted()
+places = photon_search.sync(client=photon, q="berlin", limit=3)
+
+# 2. Local Mailwoman /v1 API
+client = MailwomanClient(base_url="http://127.0.0.1:3000")
+parsed = parse_address.sync(
+    client=client,
+    body=ParseRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+geocoded = geocode_address.sync_detailed(
+    client=client,
+    body=GeocodeRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+batched = geocode_batch.sync(
+    client=client,
+    body=BatchRequest(
+        addresses=[
+            "1600 Pennsylvania Ave NW, Washington, DC 20500",
+            "10 Downing Street, London SW1A 2AA, UK",
+        ]
+    ),
+)
+```
+
+Every endpoint module provides `.sync`, `.sync_detailed`, `.asyncio`, and `.asyncio_detailed` variants.
+
+## Option B: Rust (`mailwoman-client` on crates.io)
+
+### Add to an existing crate
+
+```sh
+cargo add mailwoman-client
+```
+
+### Scaffold a new Rust project
+
+Use [`cargo-generate`](https://cargo-generate.github.io/cargo-generate/) with `mailwoman/rust-starter`:
+
+```sh
+cargo install cargo-generate
+cargo generate gh:mailwoman/rust-starter --name my-app --silent
+cd my-app
+cargo run
+```
+
+### Construct and call the typed async clients
+
+The Rust crate builds on `progenitor` and `reqwest` with `rustls` and exports helper constructors for all four surfaces:
+
+```rust
+use anyhow::Result;
+use mailwoman_client::mailwoman::types::{ParseRequest, ParseRequestAddress};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    // 1. Hosted Photon trial (https://photon.sister.software)
+    let photon = mailwoman_client::photon_hosted();
+    let _places = photon
+        .search(None, None, None, None, Some(3), None, None, Some("berlin"))
+        .await?;
+
+    // 2. Local Mailwoman /v1 API (http://127.0.0.1:3000)
+    let mailwoman = mailwoman_client::mailwoman_local();
+    let address: ParseRequestAddress =
+        "1600 Pennsylvania Ave NW, Washington, DC 20500".parse()?;
+    let parsed = mailwoman
+        .parse_address(&ParseRequest {
+            address,
+            debug: false,
+            input_mode: None,
+        })
+        .await?
+        .into_inner();
+
+    println!("Parsed {} components", parsed.components.len());
+    Ok(())
+}
+```
+
+Use `mailwoman_client::nominatim_local()` (`http://127.0.0.1:8080`) and `mailwoman_client::libpostal_local()` (`http://127.0.0.1:8081`) for the drop-in servers, or pass any custom URL to `mailwoman_client::mailwoman::Client::new(url)`.
+
+## Run the companion Mailwoman container
+
+Both starter templates include a `docker-compose.yml` running `ghcr.io/sister-software/mailwoman` (`platform: linux/amd64`) with a read-only `./mailwoman-data:/data:ro` mount and `MAILWOMAN_REFUSE_OBLIGATIONS`:
+
+```sh
+mkdir -p mailwoman-data
+npx mailwoman data pull candidate --data-root ./mailwoman-data
+docker compose up -d
+```
+
+Without geographic data in `./mailwoman-data`, the container starts in parse-only mode: `/v1/parse` succeeds while `/v1/geocode` and `/v1/batch` return HTTP `503`.
+
+## License terms
+
+The `python-starter` and `rust-starter` template repositories (and the boilerplate files they generate) are licensed under the MIT License. The `mailwoman-client` packages on PyPI and crates.io and the `ghcr.io/sister-software/mailwoman` container image are dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.
+
+## Related
+
+- [Scaffold a project with `create-mailwoman`](./scaffold-a-project.mdx) for Node.js, TypeScript, browser, and Docker starters.
+- [HTTP reference](../reference/http.mdx) for the OpenAPI operations behind `mailwoman-client`.
+- [Use a compatible HTTP client](./use-a-compatible-http-client.mdx) for Nominatim, Photon, and libpostal drop-in servers.
+- [Deploy the server in a container](./deploy.mdx) for production Docker configuration and health checks.
