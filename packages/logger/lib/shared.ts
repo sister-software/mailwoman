@@ -105,18 +105,32 @@ function sinkMethodFor(sink: Console, level: Level): (...args: unknown[]) => voi
 	return sink.log as (...args: unknown[]) => void
 }
 
+function emitToConsole(sink: Console, level: Level, head: string, callArgs: unknown[]): void {
+	const method = sinkMethodFor(sink, level)
+
+	if (callArgs.length && typeof callArgs[0] === "string") {
+		method.call(sink, `${head} ${callArgs[0]}`, ...callArgs.slice(1))
+
+		return
+	}
+
+	method.call(sink, head, ...callArgs)
+}
+
 /**
  * Create a prefixed console-backed logger writing to stderr under Node and to `console` elsewhere.
  */
 export const createConsoleLogger: LoggerFactory = (prefix, ...args) => {
-	const sink = diagnosticsSink()
 	const msgPrefix = prefix ? `(${prefix}):` : ":"
 	const logger: Partial<Logger> = { msgPrefix }
 
 	for (const level of LogLevels) {
 		const label = LogLevelLabel[level]
+		const head = [label, msgPrefix, ...args].join(" ")
 
-		logger[level] = sinkMethodFor(sink, level).bind(sink, `${label} ${msgPrefix}`, ...args)
+		logger[level] = (...callArgs: unknown[]) => {
+			emitToConsole(diagnosticsSink(), level, head, callArgs)
+		}
 	}
 
 	return logger as Logger
@@ -195,9 +209,7 @@ function createDefaultConsoleLogger(): BaseConsoleLogger {
 		const label = LogLevelLabel[level]
 
 		logger[level] = (...args: unknown[]) => {
-			const sink = diagnosticsSink()
-
-			sinkMethodFor(sink, level).call(sink, `${label} :`, ...args)
+			emitToConsole(diagnosticsSink(), level, `${label} :`, args)
 		}
 	}
 
