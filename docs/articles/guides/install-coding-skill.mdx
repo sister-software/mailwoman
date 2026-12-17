@@ -66,7 +66,7 @@ A valid installation prints `Validation passed`. Validation checks the skill's s
 
 ## 3. Update or restore it
 
-After upgrading the project's `mailwoman` package, back up the existing skill as shown in Prerequisites, then rerun the install and verification commands. The installer copies the skill from the version currently installed in `node_modules/mailwoman`, removing any locally added files in `.claude/skills/mailwoman/` and restoring `SKILL.md` to the packaged version. Review local edits before deciding whether to reapply them.
+After upgrading the project's `mailwoman` package, back up the existing skill as shown in Prerequisites, then rerun the install and verification commands. The installer copies the skill from the version currently installed in `node_modules/mailwoman`, removing any locally added files in <code>.claude/skills/mailwoman/</code> and restoring `SKILL.md` to the packaged version. Review local edits before deciding whether to reapply them.
 
 If the replacement is unsuitable, restore the saved directory from the project root. The following block moves the skill only when <code>.claude/skills/mailwoman.before-update/</code> exists and <code>.claude/skills/mailwoman.updated/</code> is free:
 

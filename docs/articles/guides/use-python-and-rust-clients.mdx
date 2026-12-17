@@ -15,7 +15,7 @@ Both packages share the name `mailwoman-client` and track the `mailwoman` releas
 
 - **Python:** Python `3.10` or newer (`uv` or `pip`).
 - **Rust:** Rust `1.82` or newer (with a C compiler and `cmake` on the build host for `aws-lc-rs`).
-- **Local `/v1/*` calls:** A running Mailwoman HTTP server (`npx mailwoman serve` or `docker compose up -d`). Calls to the hosted Photon trial endpoint (`https://photon.sister.software`) work without a local server.
+- **Local API calls:** A running Mailwoman HTTP server (`npx mailwoman serve` or `docker compose up -d`). Calls to the hosted Photon trial endpoint (`https://photon.sister.software`) work without a local server.
 
 ## Option A: Python (`mailwoman-client` on PyPI)
 
@@ -44,7 +44,7 @@ uv run python src/example.py
 
 Pass `--defaults` to accept default prompts (`project_name`, `mailwoman_port`, `refuse_obligations`) non-interactively.
 
-### Call hosted Photon and local `/v1/*` endpoints
+### Call hosted Photon and local Mailwoman API endpoints
 
 The Python package exposes `MailwomanClient`, `PhotonClient`, `NominatimClient`, and `LibpostalClient` backed by `httpx`:
 
@@ -59,8 +59,8 @@ from mailwoman_client.photon.api.geocoding import search as photon_search
 photon = PhotonClient.hosted()
 places = photon_search.sync(client=photon, q="berlin", limit=3)
 
-# 2. Local Mailwoman /v1 API
-client = MailwomanClient(base_url="http://127.0.0.1:3000")
+# 2. Local Mailwoman API
+client = MailwomanClient(base_url="http://127.0.0.1:9895")
 parsed = parse_address.sync(
     client=client,
     body=ParseRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
@@ -117,7 +117,7 @@ async fn main() -> Result<()> {
         .search(None, None, None, None, Some(3), None, None, Some("berlin"))
         .await?;
 
-    // 2. Local Mailwoman /v1 API (http://127.0.0.1:3000)
+    // 2. Local Mailwoman API (http://127.0.0.1:9895)
     let mailwoman = mailwoman_client::mailwoman_local();
     let address: ParseRequestAddress =
         "1600 Pennsylvania Ave NW, Washington, DC 20500".parse()?;
@@ -147,7 +147,7 @@ npx mailwoman data pull candidate --data-root ./mailwoman-data
 docker compose up -d
 ```
 
-Without geographic data in `./mailwoman-data`, the container starts in parse-only mode: `/v1/parse` succeeds while `/v1/geocode` and `/v1/batch` return HTTP `503`.
+Without geographic data in `./mailwoman-data`, the container starts in parse-only mode: `/parse` succeeds while `/geocode` and `/batch` return HTTP `503`.
 
 ## License terms
 

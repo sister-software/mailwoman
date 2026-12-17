@@ -49,26 +49,26 @@ Open **Settings -> Options -> Mailwoman** (or **Plugins -> Mailwoman -> Mailwoma
 
 Expand **Advanced: Batching & Concurrency** when you need to tune batch size (`1–500`, default `100`), concurrent workers (`1–8`, default `4`), or request timeout (`30 s`).
 
-Address parsing (`POST /v1/parse`, `POST /v1/parse/batch`) and postal formatting (`POST /v1/format`) work immediately with zero downloaded data. Click **Install Candidate Data** in the dock banner or Settings (or run `mailwoman data pull candidate`) to enable local forward geocoding and reverse lookup.
+Address parsing (`POST /parse`, `POST /parse/batch`) and postal formatting (`POST /format`) work immediately with zero downloaded data. Click **Install Candidate Data** in the dock banner or Settings (or run `mailwoman data pull candidate`) to enable local forward geocoding and reverse lookup.
 
 ## 4. Use the interactive map tools
 
 The plugin installs three interactive tools for ad-hoc exploration:
 
-- **Search & Inspect Panel** (magenta seal toolbar icon): Displays a live server status strip with one-click **Start / Stop**, **Install Candidate Data**, and **Settings…** controls. Enter a single address to run **Geocode** or **Parse Only** asynchronously, toggle **Bias to map center**, pick `functional` or `legal` profile, choose a coordinate placement preference (`auto`, `rooftop`, `entrance`, `parcel`, `access`), **Zoom & Pin** on the canvas, **Add to Pins Layer** (appends to a scratch WGS 84 `Mailwoman Pins` memory layer), **Copy Coordinates**, or **Copy Formatted** via `POST /v1/format`.
-- **Reverse Geocode on Map Click** (crosshair-pin toolbar icon): Activate the tool and click any location on the map canvas. The plugin transforms the clicked point from the project CRS to WGS 84 (`EPSG:4326`), calls `GET /v1/reverse`, drops a temporary marker, and opens the **Reverse Inspect** tab with the full administrative hierarchy and an **Add Point to Pins Layer** button.
-- **Locator Bar (`Ctrl+K`)**: Type `mw ` followed by an address or place name. Results query `GET /v1/autocomplete` when the server provides it and fall back to `POST /v1/geocode` automatically. When you pick a result, the plugin transforms the point into the project CRS, pans and zooms the canvas, and places a pin marker.
+- **Search & Inspect Panel** (magenta seal toolbar icon): Displays a live server status strip with one-click **Start / Stop**, **Install Candidate Data**, and **Settings…** controls. Enter a single address to run **Geocode** or **Parse Only** asynchronously, toggle **Bias to map center**, pick `functional` or `legal` profile, choose a coordinate placement preference (`auto`, `rooftop`, `entrance`, `parcel`, `access`), **Zoom & Pin** on the canvas, **Add to Pins Layer** (appends to a scratch WGS 84 `Mailwoman Pins` memory layer), **Copy Coordinates**, or **Copy Formatted** via `POST /format`.
+- **Reverse Geocode on Map Click** (crosshair-pin toolbar icon): Activate the tool and click any location on the map canvas. The plugin transforms the clicked point from the project CRS to WGS 84 (`EPSG:4326`), calls `GET /reverse`, drops a temporary marker, and opens the **Reverse Inspect** tab with the full administrative hierarchy and an **Add Point to Pins Layer** button.
+- **Locator Bar (`Ctrl+K`)**: Type `mw ` followed by an address or place name. Results query `GET /v1/autocomplete` when the server provides it and fall back to `POST /geocode` automatically. When you pick a result, the plugin transforms the point into the project CRS, pans and zooms the canvas, and places a pin marker.
 
 ## 5. Run batch Processing algorithms
 
 Open **Processing Toolbox -> Mailwoman -> Addresses** (or launch any dialog from **Plugins -> Mailwoman**). All four algorithms stream features in bounded chunks with concurrent keep-alive HTTP requests and an in-memory LRU deduplication cache:
 
-| Algorithm                             | Endpoint               | Output geometry & key appended columns                                                                                                                                                                                                                           |
-| ------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Geocode addresses**                 | `POST /v1/batch`       | WGS 84 (`EPSG:4326`) points. Appends `mw_status`, `mw_lat`, `mw_lon`, parsed components, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit`, and `mw_error`.                                                                                  |
-| **Parse addresses into components**   | `POST /v1/parse/batch` | Preserves input geometry and CRS. Appends `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other`, and `mw_error`.                                                                                        |
-| **Reverse geocode points**            | `GET /v1/reverse`      | Transforms any point CRS to WGS 84 on the wire while preserving output CRS. Appends `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km`, and `mw_error`. |
-| **Format and canonicalize addresses** | `POST /v1/format`      | Preserves input geometry and CRS. Auto-matches `mw_*` columns and writes `mw_formatted`, `mw_canonical_key`, and `mw_error`.                                                                                                                                     |
+| Algorithm                             | Endpoint            | Output geometry & key appended columns                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**                 | `POST /batch`       | WGS 84 (`EPSG:4326`) points. Appends `mw_status`, `mw_lat`, `mw_lon`, parsed components, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit`, and `mw_error`.                                                                                  |
+| **Parse addresses into components**   | `POST /parse/batch` | Preserves input geometry and CRS. Appends `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other`, and `mw_error`.                                                                                        |
+| **Reverse geocode points**            | `GET /reverse`      | Transforms any point CRS to WGS 84 on the wire while preserving output CRS. Appends `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km`, and `mw_error`. |
+| **Format and canonicalize addresses** | `POST /format`      | Preserves input geometry and CRS. Auto-matches `mw_*` columns and writes `mw_formatted`, `mw_canonical_key`, and `mw_error`.                                                                                                                                     |
 
 Two advanced options help with QA and Model Designer workflows:
 
@@ -85,7 +85,7 @@ Two advanced options help with QA and Model Designer workflows:
 
 ## Related
 
-- [HTTP reference](../reference/http.mdx) for every `/v1/*` request and response field called by the plugin.
+- [HTTP reference](../reference/http.mdx) for every request and response field called by the plugin.
 - [Batch geocode records](./batch-geocode.mdx) for command-line CSV geocoding outside QGIS.
-- [Reverse geocode a coordinate](./reverse-geocode.mdx) for `GET /v1/reverse` containment semantics and placetype filters.
+- [Reverse geocode a coordinate](./reverse-geocode.mdx) for `GET /reverse` containment semantics and placetype filters.
 - [Data and locales](../reference/data-and-locales.mdx) for choosing downloadable gazetteer and address-point bundles.
