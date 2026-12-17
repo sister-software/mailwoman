@@ -70,10 +70,20 @@ const HIERARCHY_TAGS = [
 /**
  * The most-specific resolved admin node, the lineage anchor for tiers without an admin-ladder pick.
  *
+ * A contained `dependent_locality` anchors ahead of `locality`, matching `adminPriorityFor`.
+ * A contained neighborhood therefore isn't falsely marked outside the winner's
+ * lineage on street-backed results.
+ *
  * An anchor at the deepest resolved entry grades ancestors in its chain.
  * It cannot falsely flag a descendant.
  */
 export function lineageAnchorNode(nodes: readonly HierarchySourceNode[]): HierarchySourceNode | null {
+	const containedDependent = nodes.find(
+		(n) => n.tag === "dependent_locality" && n.placeID && n.metadata?.["contained_by_parent"] === true
+	)
+
+	if (containedDependent) return containedDependent
+
 	for (const tag of HIERARCHY_TAGS) {
 		const node = nodes.find((n) => n.tag === tag && n.placeID)
 

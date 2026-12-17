@@ -58,7 +58,23 @@ const OSM_TO_OVERTURE_CATEGORY: Readonly<Record<string, string>> = {
 	"leisure:park": "park",
 	"leisure:garden": "botanical_garden",
 	"leisure:stadium": "stadium_arena",
+	"shop:mall": "shopping_center",
 }
+
+/**
+ * Legacy or variant Overture POI category IDs that do not appear verbatim in `@mailwoman/poi-taxonomy`.
+ */
+const OVERTURE_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
+	shopping_mall: "shopping_center",
+}
+
+/**
+ * Dual-use venue head words that also appear in the street-morphology FST.
+ *
+ * A prefix-stripped venue retry ending in one of these words passes only when the matched POI
+ * row's category explicitly confirms the venue sense (see {@link dualUseVenueHeadConfirmed}).
+ */
+const DUAL_USE_VENUE_HEADS: ReadonlySet<string> = new Set(["mall", "plaza", "tower", "center", "centre"])
 
 function resolveCategoryHierarchy(categoryID: string): readonly string[] | null {
 	const direct = getPOICategory(categoryID)
@@ -66,7 +82,7 @@ function resolveCategoryHierarchy(categoryID: string): readonly string[] | null 
 	if (direct) return direct.hierarchy
 
 	const normalized = categoryID.trim().toLowerCase()
-	const mapped = OSM_TO_OVERTURE_CATEGORY[normalized]
+	const mapped = OVERTURE_CATEGORY_ALIASES[normalized] ?? OSM_TO_OVERTURE_CATEGORY[normalized]
 
 	if (mapped) {
 		return getPOICategory(mapped)?.hierarchy ?? [mapped]
@@ -116,4 +132,45 @@ export function rowFitsVenueHead(name: string, categoryID: string | null): boole
 	if (!categoryID) return false
 
 	return resolveCategoryHierarchy(categoryID)?.includes(stated.id) ?? false
+}
+
+/**
+ * Returns whether `name` ends in a bounded dual-use venue head and `categoryID`
+ * confirms a matching POI category.
+ *
+ * Unlike {@link rowFitsVenueHead}, this predicate is non-vacuous: a missing,
+ * unknown, or unrelated category always returns `false`.
+ */
+export function dualUseVenueHeadConfirmed(name: string, categoryID: string | null): boolean {
+	if (!categoryID) return false
+
+	const head = name
+		.trim()
+		.split(/\s+/u)
+		.at(-1)
+		?.replaceAll(/[.,'’]/g, "")
+		.toLowerCase()
+
+	if (!head || !DUAL_USE_VENUE_HEADS.has(head)) return false
+
+	const hierarchy = resolveCategoryHierarchy(categoryID)
+
+	if (!hierarchy?.length) return false
+
+	switch (head) {
+		case "mall":
+			return hierarchy.includes("shopping_center")
+		case "plaza":
+			return hierarchy.includes("plaza") || hierarchy.includes("shopping_center")
+		case "tower":
+			return hierarchy.includes("tower") || hierarchy.includes("landmark_and_historical_building")
+		case "center":
+		case "centre":
+			return (
+				hierarchy.some((id) => id.endsWith("_center") || id.endsWith("_centers")) ||
+				hierarchy.includes("arts_and_entertainment")
+			)
+		default:
+			return false
+	}
 }

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { rowFitsVenueHead } from "#poi/venue-head-fit"
+import { dualUseVenueHeadConfirmed, rowFitsVenueHead } from "#poi/venue-head-fit"
 
 describe("rowFitsVenueHead", () => {
 	it("refuses a row whose category disagrees with the name's last word", () => {
@@ -31,5 +31,25 @@ describe("rowFitsVenueHead", () => {
 		expect(rowFitsVenueHead("Empire State Building", "historic_site")).toBe(true)
 		expect(rowFitsVenueHead("Empire State Building", null)).toBe(true)
 		expect(rowFitsVenueHead("Last Exit", "bar")).toBe(true)
+	})
+})
+
+describe("dualUseVenueHeadConfirmed", () => {
+	it("confirms mall names only against shopping_mall, shopping_center, and OSM shop:mall", () => {
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "shopping_mall")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "shopping_center")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "shop:mall")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", null)).toBe(false)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "fast_food_restaurant")).toBe(false)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "parking")).toBe(false)
+		expect(dualUseVenueHeadConfirmed("ORION MALL", "retail")).toBe(false)
+	})
+
+	it("confirms bounded dual-use heads and refuses ordinary street words", () => {
+		expect(dualUseVenueHeadConfirmed("Rockefeller Plaza", "plaza")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("Eiffel Tower", "tower")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("Aquatic Visitors Center", "visitor_center")).toBe(true)
+		expect(dualUseVenueHeadConfirmed("Old Street", "shopping_mall")).toBe(false)
+		expect(dualUseVenueHeadConfirmed("Old Street", null)).toBe(false)
 	})
 })

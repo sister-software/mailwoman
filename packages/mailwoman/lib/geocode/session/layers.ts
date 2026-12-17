@@ -53,6 +53,7 @@ export interface ForkEntityProbe {
 		| "osmStreetTable"
 		| "isStreetGeneric"
 		| "rowFitsVenueHead"
+		| "confirmDualUseVenueHead"
 		| "isVenueCategoryWord"
 		| "landmarks"
 		| "osmPlaces"
@@ -150,7 +151,11 @@ export async function loadForkEntityDeps(
 	}
 
 	if (options.poiDB != null) {
-		const [{ POILookup }, { loadStreetMorphologyFST }, { isVenueCategoryWord, rowFitsVenueHead }] = await Promise.all([
+		const [
+			{ POILookup },
+			{ loadStreetMorphologyFST },
+			{ dualUseVenueHeadConfirmed, isVenueCategoryWord, rowFitsVenueHead },
+		] = await Promise.all([
 			import("@mailwoman/resolver-wof-sqlite/poi"),
 			import("@mailwoman/resolver-wof-sqlite/labels/street"),
 			import("#poi/venue-head-fit"),
@@ -168,6 +173,7 @@ export async function loadForkEntityDeps(
 				},
 				isStreetGeneric: (token: string) => morphology.matcher.walk([token]) !== null,
 				rowFitsVenueHead,
+				confirmDualUseVenueHead: dualUseVenueHeadConfirmed,
 				isVenueCategoryWord,
 				...osmStreetDeps,
 			},
@@ -233,7 +239,11 @@ export async function loadForkEntityDeps(
 		}
 	}
 
-	const [{ POILookup }, { loadStreetMorphologyFST }, { isVenueCategoryWord, rowFitsVenueHead }] = await Promise.all([
+	const [
+		{ POILookup },
+		{ loadStreetMorphologyFST },
+		{ dualUseVenueHeadConfirmed, isVenueCategoryWord, rowFitsVenueHead },
+	] = await Promise.all([
 		import("@mailwoman/resolver-wof-sqlite/poi"),
 		import("@mailwoman/resolver-wof-sqlite/labels/street"),
 		import("#poi/venue-head-fit"),
@@ -256,6 +266,7 @@ export async function loadForkEntityDeps(
 				: {}),
 			isStreetGeneric: (token: string) => morphology.matcher.walk([token]) !== null,
 			rowFitsVenueHead,
+			confirmDualUseVenueHead: dualUseVenueHeadConfirmed,
 			isVenueCategoryWord,
 			...baseDeps,
 		},

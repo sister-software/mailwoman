@@ -1,22 +1,19 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { isFrenchStreetWord } from "@mailwoman/codex/fr"
 import { usesStreetHouseNumberDesignator } from "@mailwoman/codex/labels/house-number/designator"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import {
-	type AddressPointLookup,
-	type AddressPositionPreference,
-	type Ancestor,
-	type InterpolationLookup,
-	sprIDFromPlaceID,
-	type StreetCentroidLookup,
+import type {
+	AddressPointLookup,
+	AddressPositionPreference,
+	Ancestor,
+	InterpolationLookup,
+	StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import type { TranscriptionCandidate } from "@mailwoman/evidence"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
-import type { LatLonBounds } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 
@@ -30,6 +27,17 @@ import {
 	firstNonEmptyOfTag,
 	resolvedExtent,
 } from "#street/block"
+import {
+	collectStreetCentroidScope,
+	collectUnresolvedSubregions,
+	extractCommaRoadSubsegments,
+	isRoadSuffixShaped,
+	isVoieShaped,
+	pushCandidate,
+	pushThoroughfare,
+	type ThoroughfareCandidate,
+	trimTrailingLocalityAfterRoadSuffix,
+} from "#street/centroid-scope"
 import {
 	collectStreetCentroidLocalities,
 	primaryLocalityForAddressPoint,
@@ -434,39 +442,6 @@ export function applyInterpolation(
 	}
 }
 
-const FR_GENEROUS_VOIE_TOKENS: ReadonlySet<string> = new Set([
-	"quartier",
-
-	"rond",
-])
-
-function foldVoieTokens(s: string): string[] {
-	return s
-		.normalize("NFKD")
-		.replaceAll(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replaceAll(/[.,'’]/g, "")
-		.replaceAll("-", " ")
-		.split(/\s+/)
-		.filter((token) => token.length)
-}
-
-function isVoieShaped(s: string): boolean {
-	const first = foldVoieTokens(s)[0]
-
-	if (!first) return false
-
-	return isFrenchStreetWord(first) || FR_GENEROUS_VOIE_TOKENS.has(first)
-}
-
-function pushCandidate(list: string[], v: string | null, cap: number): void {
-	const t = v?.trim()
-
-	if (t && list.length < cap && !list.includes(t)) {
-		list.push(t)
-	}
-}
-
 function lookupTranscribedStreetCentroid(
 	lookup: StreetCentroidLookup,
 	street: string,
@@ -514,138 +489,6 @@ function lookupTranscribedStreetCentroid(
 	return null
 }
 
-interface StreetCentroidTreeScope {
-	alreadyResolved: boolean
-	streetNode: AddressNode | null
-	postcode: string | null
-	adminValues: string[]
-	resolvedCountries: string[]
-	scopedCountries: string[]
-	resolvedPlaceIDs: number[]
-	anchorNear: { lat: number; lon: number } | undefined
-	anchorExtent: LatLonBounds | null
-}
-
-function collectUnresolvedSubregions(roots: readonly AddressNode[], thoroughfares: string[], cap: number): void {
-	for (const n of walkNodes(roots)) {
-		if (n.tag === "subregion" && n.lat == null && n.value.trim()) {
-			pushCandidate(thoroughfares, n.value.trim(), cap)
-		}
-	}
-}
-
-function collectStreetCentroidScope(roots: readonly AddressNode[]): StreetCentroidTreeScope {
-	let streetNode: AddressNode | null = null
-	let postcode: string | null = null
-	const adminValues: string[] = []
-	const resolvedCountries: string[] = []
-	const scopedCountries: string[] = []
-	const finePlaceIDs: number[] = []
-	const regionPlaceIDs: number[] = []
-	let postcodeAnchor: AddressNode | null = null
-	let dependentLocalityAnchor: AddressNode | null = null
-	let localityAnchor: AddressNode | null = null
-	let regionAnchor: AddressNode | null = null
-
-	for (const n of walkNodes(roots)) {
-		if (n.tag === "street" && !streetNode) {
-			streetNode = n
-		}
-
-		const tier = n.metadata?.["resolution_tier"]
-
-		if (tier === "address_point" || tier === "interpolated" || tier === "intersection" || tier === "street") {
-			return {
-				alreadyResolved: true,
-				streetNode,
-				postcode,
-				adminValues,
-				resolvedCountries,
-				scopedCountries,
-				resolvedPlaceIDs: [],
-				anchorNear: undefined,
-				anchorExtent: null,
-			}
-		}
-
-		if (!postcode && n.tag === "postcode" && n.value.trim()) {
-			postcode = n.value.trim()
-		}
-
-		if ((n.tag === "region" || n.tag === "locality" || n.tag === "dependent_locality") && n.value.trim()) {
-			adminValues.push(n.value.trim())
-		}
-
-		if (n.tag === "dependent_locality" || n.tag === "locality" || n.tag === "region" || n.tag === "postcode") {
-			const sprID = sprIDFromPlaceID(n.placeID ?? null)
-
-			if (sprID != null) {
-				const targetIDs = n.tag === "region" ? regionPlaceIDs : finePlaceIDs
-
-				if (!targetIDs.includes(sprID)) {
-					targetIDs.push(sprID)
-				}
-			}
-
-			if (n.lat != null && n.lon != null) {
-				if (n.tag === "postcode" && !postcodeAnchor) {
-					postcodeAnchor = n
-				} else if (n.tag === "dependent_locality" && !dependentLocalityAnchor) {
-					dependentLocalityAnchor = n
-				} else if (n.tag === "locality" && !localityAnchor) {
-					localityAnchor = n
-				} else if (n.tag === "region" && !regionAnchor) {
-					regionAnchor = n
-				}
-			}
-		}
-
-		const rc = (n.metadata?.["resolver_country"] as string | undefined)?.trim().toLowerCase()
-
-		if (rc && !resolvedCountries.includes(rc)) {
-			resolvedCountries.push(rc)
-		}
-
-		const scope = (
-			(n.metadata?.["postcode_country_scope"] ?? n.metadata?.["explicit_country_scope"]) as string | undefined
-		)
-			?.trim()
-			.toLowerCase()
-
-		if (scope && !scopedCountries.includes(scope)) {
-			scopedCountries.push(scope)
-		}
-	}
-
-	// Exclude state/region IDs when a finer settlement or postcode resolved.
-	// A missing street in a small town then cannot match a namesake elsewhere in the state.
-	const resolvedPlaceIDs = finePlaceIDs.length ? finePlaceIDs : regionPlaceIDs
-
-	// Center disambiguation and polyline snapping on the finest resolved anchor coordinate.
-	const finestAnchor = postcodeAnchor ?? dependentLocalityAnchor ?? localityAnchor ?? regionAnchor
-	const anchorNear = finestAnchor ? { lat: finestAnchor.lat!, lon: finestAnchor.lon! } : undefined
-
-	// Scope near-fallback searches to the postcode bounding box when a postcode resolved,
-	// or to the locality bounding box when no postcode was stated.
-	// A point-only postcode leaves `extent` unset so rural postcodes aren't
-	// over-constrained to their mailing town's polygon.
-	const anchorExtent = postcodeAnchor
-		? resolvedExtent(postcodeAnchor)
-		: (resolvedExtent(dependentLocalityAnchor) ?? resolvedExtent(localityAnchor))
-
-	return {
-		alreadyResolved: false,
-		streetNode,
-		postcode,
-		adminValues,
-		resolvedCountries,
-		scopedCountries,
-		resolvedPlaceIDs,
-		anchorNear,
-		anchorExtent,
-	}
-}
-
 /**
  * Adds a street centroid when no address-point, interpolated, or exact
  * unit-grade postcode coordinate exists.
@@ -670,9 +513,11 @@ export function applyStreetCentroid(
 	if (scope.alreadyResolved) return
 
 	const {
-		streetNode,
+		streetNodes,
 		postcode,
 		adminValues,
+		dependentLocalityValues,
+		hasNonRoadAdminScope,
 		resolvedCountries,
 		scopedCountries,
 		resolvedPlaceIDs,
@@ -699,49 +544,89 @@ export function applyStreetCentroid(
 
 	const CAP = 5
 
-	const thoroughfares: string[] = []
+	const thoroughfares: ThoroughfareCandidate[] = []
 
 	const usesDesignator = countries.some(usesStreetHouseNumberDesignator)
 
-	if (streetNode) {
-		const assembled = assembleStreetValue(streetNode)
-		const cleaned = usesDesignator ? stripStreetDesignatorTail(assembled) : assembled
+	if (streetNodes.length) {
+		const prepared = streetNodes.map((node) => {
+			const assembled = assembleStreetValue(node)
+			const cleaned = usesDesignator ? stripStreetDesignatorTail(assembled) : assembled
 
-		pushCandidate(thoroughfares, cleaned, CAP)
+			return { node, assembled, cleaned }
+		})
 
-		if (cleaned !== assembled) {
-			pushCandidate(thoroughfares, assembled, CAP)
+		for (const { node, assembled, cleaned } of prepared) {
+			pushThoroughfare(thoroughfares, cleaned, node, CAP)
+
+			if (cleaned !== assembled) {
+				pushThoroughfare(thoroughfares, assembled, node, CAP)
+			}
+		}
+
+		// Retry comma sub-segments and suffix-trimmed prefixes when the full street surface misses.
+		for (const { node, assembled, cleaned } of prepared) {
+			for (const sub of extractCommaRoadSubsegments(assembled)) {
+				pushThoroughfare(thoroughfares, sub, node, CAP)
+			}
+
+			const trimmed = trimTrailingLocalityAfterRoadSuffix(cleaned)
+
+			if (trimmed) {
+				pushThoroughfare(thoroughfares, trimmed, node, CAP)
+			}
 		}
 	} else {
 		// An unresolved subregion beside a resolved locality can hold a street name.
 		collectUnresolvedSubregions(roots, thoroughfares, CAP)
+
+		if (hasNonRoadAdminScope) {
+			for (const v of dependentLocalityValues) {
+				if (isRoadSuffixShaped(v)) {
+					pushThoroughfare(thoroughfares, v, null, CAP)
+				}
+			}
+
+			if (rawSegments.length > 1) {
+				for (const s of rawSegments) {
+					if (isRoadSuffixShaped(s)) {
+						pushThoroughfare(thoroughfares, s, null, CAP)
+					}
+				}
+			}
+		}
 	}
+
+	const defaultStreetTarget = streetNodes[0] ?? null
 
 	for (const v of adminValues) {
 		if (isVoieShaped(v)) {
-			pushCandidate(thoroughfares, v, CAP)
+			pushThoroughfare(thoroughfares, v, defaultStreetTarget, CAP)
 		}
 	}
 
 	for (const s of rawSegments) {
 		if (isVoieShaped(s)) {
-			pushCandidate(thoroughfares, s, CAP)
+			pushThoroughfare(thoroughfares, s, defaultStreetTarget, CAP)
 		}
 	}
 
 	if (!thoroughfares.length) return
 
+	const thoroughfareStreets = new Set(thoroughfares.map((entry) => entry.street))
 	const communes: string[] = []
 
 	for (const v of adminValues) {
-		if (!isVoieShaped(v)) {
+		if (!isVoieShaped(v) && !thoroughfareStreets.has(v)) {
 			pushCandidate(communes, v, CAP)
 		}
 	}
 
 	if (rawSegments.length > 1) {
 		for (const s of rawSegments) {
-			if (!isVoieShaped(s) && !thoroughfares.includes(s)) {
+			const trimmedSegment = s.trim()
+
+			if (!isVoieShaped(s) && !thoroughfareStreets.has(trimmedSegment)) {
 				pushCandidate(communes, s, CAP)
 			}
 		}
@@ -756,7 +641,7 @@ export function applyStreetCentroid(
 	}
 
 	for (const lookup of lookups) {
-		for (const street of thoroughfares) {
+		for (const { street, target: candidateTarget } of thoroughfares) {
 			let hit = postcode ? lookup.find({ street, postcode, ...spatialScope }) : null
 			let matchedCommune: string | null = null
 			let streetTranscription: TranscriptionCandidate | null = null
@@ -786,7 +671,7 @@ export function applyStreetCentroid(
 			if (!hit) continue
 
 			const target =
-				streetNode ??
+				candidateTarget ??
 				(() => {
 					const injected: AddressNode = {
 						tag: "street",

@@ -76,10 +76,14 @@ function hierarchySourceNodeOf(node: AddressNode): HierarchySourceNode {
 	}
 }
 
-function unfollowedComponents(allNodes: readonly AddressNode[]): UnfollowedComponent[] {
+function unfollowedComponents(
+	allNodes: readonly AddressNode[],
+	excludedPlaceIDs: ReadonlySet<string>
+): UnfollowedComponent[] {
 	const unfollowed: UnfollowedComponent[] = []
+	const eligibleNodes = allNodes.filter((node) => node.placeID == null || !excludedPlaceIDs.has(node.placeID))
 
-	const refusedKm = allNodes
+	const refusedKm = eligibleNodes
 		.map((node) => node.metadata?.["postcode_move_refused_km"])
 		.find((km) => typeof km === "number")
 
@@ -89,7 +93,7 @@ function unfollowedComponents(allNodes: readonly AddressNode[]): UnfollowedCompo
 		unfollowed.push({ tag: "postcode", value: postcode.value, reason: "postcode_move_refused", distance_km: refusedKm })
 	}
 
-	for (const node of allNodes) {
+	for (const node of eligibleNodes) {
 		const outsideKm = node.metadata?.["rooftop_outside_locality_km"]
 
 		if (typeof outsideKm === "number") {
@@ -788,9 +792,16 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 	const { dropped, ...components } = projected
 
 	const allNodes = venueWordsLast(slotNodes(tree.roots), input)
-	const unfollowed = unfollowedComponents(allNodes)
 
-	const streetNode = allNodes.find((n) => n.tag === "street")
+	const streetNode =
+		allNodes.find(
+			(n) =>
+				n.tag === "street" &&
+				(n.metadata?.["resolution_tier"] === "address_point" ||
+					n.metadata?.["resolution_tier"] === "interpolated" ||
+					n.metadata?.["resolution_tier"] === "intersection" ||
+					n.metadata?.["resolution_tier"] === "street")
+		) ?? allNodes.find((n) => n.tag === "street")
 
 	const addressTierNode =
 		streetNode ??
@@ -873,7 +884,6 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 
 	const houseNumber = allNodes.find((n) => n.tag === "house_number")?.value?.trim() || null
 	const street = streetNode ? assembleStreetName(streetNode) || null : null
-	unfollowed.push(...unfollowedKeyMatches(tier, matchedKey, allNodes, street))
 
 	let countryCode: string | null = null
 
@@ -896,6 +906,19 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		streetLocality,
 		adminWinnerNode ? hierarchySourceNodeOf(adminWinnerNode) : lineageAnchorNode(sourceNodes)
 	)
+
+	const excludedPlaceIDs = new Set<string>()
+
+	for (const entry of hierarchy) {
+		if (entry.in_winner_lineage === false && entry.placeID) {
+			excludedPlaceIDs.add(entry.placeID)
+		}
+	}
+
+	const unfollowed = [
+		...unfollowedComponents(allNodes, excludedPlaceIDs),
+		...unfollowedKeyMatches(tier, matchedKey, allNodes, street),
+	]
 
 	const candidates = candidatesOf(primaryNode, allNodes)
 
