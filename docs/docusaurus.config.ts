@@ -290,15 +290,21 @@ const config: Config = {
 
 	i18n: {
 		defaultLocale: "en",
-		locales: ["en", "de", "fr", "es", "ja"],
+		locales: ["en", "de", "es", "fr", "it", "pt-BR", "ar", "zh-Hans", "zh-Hant", "ja", "ko"],
 		localeConfigs: {
 			// Single-locale CI builds (`--locale <loc>`) disable automatic baseUrl localization.
 			// Explicit `baseUrl` entries preserve switcher links and emit each locale under `build/<loc>/`.
 			en: { label: "English", htmlLang: "en", baseUrl: "/" },
 			de: { label: "Deutsch", htmlLang: "de", baseUrl: "/de/" },
-			fr: { label: "Français", htmlLang: "fr", baseUrl: "/fr/" },
 			es: { label: "Español", htmlLang: "es", baseUrl: "/es/" },
+			fr: { label: "Français", htmlLang: "fr", baseUrl: "/fr/" },
+			it: { label: "Italiano", htmlLang: "it", baseUrl: "/it/" },
+			"pt-BR": { label: "Português (Brasil)", htmlLang: "pt-BR", baseUrl: "/pt-BR/" },
+			ar: { label: "العربية", htmlLang: "ar", direction: "rtl", baseUrl: "/ar/" },
+			"zh-Hans": { label: "简体中文", htmlLang: "zh-Hans", baseUrl: "/zh-Hans/" },
+			"zh-Hant": { label: "繁體中文", htmlLang: "zh-Hant", baseUrl: "/zh-Hant/" },
 			ja: { label: "日本語", htmlLang: "ja", baseUrl: "/ja/" },
+			ko: { label: "한국어", htmlLang: "ko", baseUrl: "/ko/" },
 		},
 	},
 

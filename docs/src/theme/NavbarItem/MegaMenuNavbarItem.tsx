@@ -39,6 +39,14 @@ function translateMegaMenuProps(props: MegaMenuNavbarItemProps): MegaMenuNavbarI
 			return {
 				...section,
 				label: translate({ id: `theme.megaMenu.${menuKey}.section.${sectionKey}.label`, message: section.label }),
+				...(section.group
+					? {
+							group: translate({
+								id: `theme.megaMenu.${menuKey}.group.${slugKey(section.group)}.label`,
+								message: section.group,
+							}),
+						}
+					: {}),
 				...(section.description
 					? {
 							description: translate({

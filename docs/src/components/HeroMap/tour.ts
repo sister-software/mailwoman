@@ -51,6 +51,60 @@ export const TourStops = [
 		recordedOn: "2026-12-18",
 	},
 	{
+		landmark: "Colosseo",
+		query: "Piazza del Colosseo, 1, 00184 Roma RM",
+		lang: "it",
+		coordinates: [12.4922, 41.8902],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
+		landmark: "MASP",
+		query: "Av. Paulista, 1578 - Bela Vista, São Paulo - SP, 01310-200",
+		lang: "pt-BR",
+		coordinates: [-46.6559, -23.5614],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
+		landmark: "مكتبة الإسكندرية",
+		query: "طريق الجيش، الأزاريطة والشاطبي، الإسكندرية 21526",
+		lang: "ar",
+		coordinates: [29.9092, 31.2089],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
+		landmark: "上海中心大厦",
+		query: "上海市浦东新区银城中路501号",
+		lang: "zh-Hans",
+		coordinates: [121.5057, 31.2335],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
+		landmark: "台北101",
+		query: "110 台北市信義區信義路五段7號",
+		lang: "zh-Hant",
+		coordinates: [121.5645, 25.0339],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
+		landmark: "경복궁",
+		query: "서울특별시 종로구 사직로 161",
+		lang: "ko",
+		coordinates: [126.977, 37.5796],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
 		landmark: "Buckingham Palace",
 		query: "Buckingham Palace, London SW1A 1AA",
 		lang: "en",
@@ -75,11 +129,17 @@ export type TourStop = (typeof TourStops)[number]
 /**
  * Picks the first tour stop matching the active site locale.
  *
+ * Checks exact normalized BCP 47 tags (`zh-Hans`, `zh-Hant`, `pt-BR`) before primary language subtags.
  * Falls back to index `0` when no stop declares that language.
  */
 export function initialTourStopIndex(locale: string): number {
-	const primary = locale.toLowerCase().split("-")[0]
-	const index = TourStops.findIndex((stop) => stop.lang === primary)
+	const normalized = locale.trim().toLowerCase()
+	const exact = TourStops.findIndex((stop) => stop.lang.toLowerCase() === normalized)
+
+	if (exact !== -1) return exact
+
+	const primary = normalized.split("-")[0]
+	const index = TourStops.findIndex((stop) => stop.lang.toLowerCase().split("-")[0] === primary)
 
 	return index === -1 ? 0 : index
 }

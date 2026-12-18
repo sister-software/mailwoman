@@ -310,5 +310,25 @@
 	"sidebar.resources.link.Field notes": {
 		"message": "フィールドノート",
 		"description": "The label for link 'Field notes' in sidebar 'resources', linking to 'pathname:///research'"
+	},
+	"sidebar.compare.link.Mappls (MapmyIndia)": {
+		"message": "Mappls (MapmyIndia)",
+		"description": "The label for link 'Mappls (MapmyIndia)' in sidebar 'compare', linking to '/compare/mappls'"
+	},
+	"sidebar.compare.link.Ola Maps": {
+		"message": "Ola Maps",
+		"description": "The label for link 'Ola Maps' in sidebar 'compare', linking to '/compare/ola-maps'"
+	},
+	"sidebar.compare.link.GrabMaps": {
+		"message": "GrabMaps",
+		"description": "The label for link 'GrabMaps' in sidebar 'compare', linking to '/compare/grabmaps'"
+	},
+	"sidebar.compare.link.NextBillion.ai": {
+		"message": "NextBillion.ai",
+		"description": "The label for link 'NextBillion.ai' in sidebar 'compare', linking to '/compare/nextbillion'"
+	},
+	"sidebar.compare.link.OneMap (Singapore)": {
+		"message": "OneMap (シンガポール)",
+		"description": "The label for link 'OneMap (Singapore)' in sidebar 'compare', linking to '/compare/onemap'"
 	}
 }

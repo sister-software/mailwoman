@@ -9,6 +9,7 @@
 	"search.placeholder": "Rechercher dans la documentation",
 	"search.resultsLabel": "Résultats de recherche",
 	"search.recent": "Récents",
+	"search.defaultCategory": "Documentation",
 	"search.corrected": "Résultats affichés pour « {query} »",
 	"search.noResults": "Aucun résultat pour « {query} ». Essayez une autre orthographe ou une requête plus courte.",
 	"search.statusLoading": "Chargement de l'index de recherche…",
@@ -23,5 +24,7 @@
 	"geocoder.placeholder": "Rechercher une adresse, un lieu ou des coordonnées",
 	"geocoder.ariaLabel": "Rechercher une adresse ou un lieu",
 	"geocoder.clearLabel": "Effacer la recherche",
-	"geocoder.placesCaption": "Lieux"
+	"geocoder.placesCaption": "Lieux",
+	"geocoder.suggestionsLabel": "Suggestions de lieux",
+	"geocoder.didYouMean": "Vouliez-vous dire :"
 }

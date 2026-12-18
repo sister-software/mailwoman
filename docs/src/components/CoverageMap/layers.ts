@@ -397,7 +397,24 @@ function readBoolean(properties: Record<string, unknown>, key: string): boolean 
 	return properties[key] === true
 }
 
-const regionDisplayNames = new Intl.DisplayNames(["en"], { type: "region" })
+const regionDisplayCache = new Map<string, Intl.DisplayNames>()
+
+function getRegionDisplayNames(locale?: string): Intl.DisplayNames {
+	const key = locale ?? "__default__"
+	let cached = regionDisplayCache.get(key)
+
+	if (!cached) {
+		try {
+			cached = new Intl.DisplayNames(locale ? [locale] : undefined, { type: "region" })
+		} catch {
+			cached = new Intl.DisplayNames(undefined, { type: "region" })
+		}
+
+		regionDisplayCache.set(key, cached)
+	}
+
+	return cached
+}
 
 const LOOKUP_TIER_LABELS: Readonly<Record<string, string>> = {
 	rooftop: "Exact building",
@@ -407,15 +424,17 @@ const LOOKUP_TIER_LABELS: Readonly<Record<string, string>> = {
 }
 
 /**
- * Normalizes rendered tile properties into plain-English customer inspection fields.
+ * Normalizes rendered tile properties into customer inspection fields.
  */
 export function inspectRenderedFeature(
 	properties: Record<string, unknown>,
-	mode: CoverageMode
+	mode: CoverageMode,
+	locale?: string
 ): FeatureInspection | null {
 	const rawISO = readString(properties, "iso2")
 	const iso2 = rawISO ? rawISO.toUpperCase() : null
-	const name = readString(properties, "name") ?? (iso2 ? (regionDisplayNames.of(iso2) ?? iso2) : null)
+	const regionNames = getRegionDisplayNames(locale)
+	const name = (iso2 ? regionNames.of(iso2) : null) ?? readString(properties, "name") ?? iso2
 
 	if (!name) {
 		return null

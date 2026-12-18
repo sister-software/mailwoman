@@ -871,5 +871,1118 @@
 	"theme.tags.tagsPageTitle": {
 		"message": "Etiquetas",
 		"description": "The title of the tag list page"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "Alta precisión de análisis"
+	},
+	"coverageMap.parser.thin": {
+		"message": "Análisis compatible"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "Análisis con modelo general"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "Búsqueda exacta a nivel de edificio mediante registro nacional de direcciones"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "Búsqueda exacta a nivel de edificio mediante OpenStreetMap"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "Búsqueda a nivel de calle mediante OpenStreetMap"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "Búsqueda a nivel de {level}"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "{pct}% de cobertura exacta a nivel de edificio"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "{pct}% de cobertura de calles"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "{pct}% de cobertura de zonas postales"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "{level} en modo solo datos abiertos"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "El analizador global de direcciones funciona sin base de datos cartográfica"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "Controles del mapa de cobertura"
+	},
+	"coverageMap.zoomIn": {
+		"message": "Acercar"
+	},
+	"coverageMap.zoomOut": {
+		"message": "Alejar"
+	},
+	"coverageMap.resetWorld": {
+		"message": "Restablecer vista mundial"
+	},
+	"coverageMap.resetView": {
+		"message": "Restablecer vista"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "Capa del mapa de cobertura"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "Ir a la región"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "Mapa interactivo de cobertura global"
+	},
+	"coverage.loading": {
+		"message": "Cargando mapa interactivo de cobertura…"
+	},
+	"coverage.loadMapButton": {
+		"message": "Cargar mapa interactivo"
+	},
+	"coverage.caption": {
+		"message": "El análisis de direcciones se ejecuta en local para cualquier país sin base de datos cartográfica. La precisión de búsqueda depende de las capas locales de OpenStreetMap y de registros nacionales que cargues."
+	},
+	"coverage.link.jurisdictions": {
+		"message": "Las 259 jurisdicciones"
+	},
+	"coverage.link.support": {
+		"message": "Objetivos de soporte probados"
+	},
+	"coverage.link.earth": {
+		"message": "Abrir mapa completo en Earth ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "Programar llamada"
+	},
+	"featureCta.buyLicense": {
+		"message": "Comprar licencia comercial — {price}/mes"
+	},
+	"featureCta.startFree": {
+		"message": "Empezar gratis bajo AGPL"
+	},
+	"buyLicense.monthly.name": {
+		"message": "Mensual"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "al mes, por entidad jurídica"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "Se renueva cada mes; la clave cubre el periodo pagado más 14 días."
+	},
+	"buyLicense.monthly.cta": {
+		"message": "Comprar mensual →"
+	},
+	"buyLicense.yearly.name": {
+		"message": "Anual"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "al año, por entidad jurídica"
+	},
+	"buyLicense.yearly.note": {
+		"message": "Equivale a {rate} al mes."
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "Se renueva cada año; una clave para todo el año más 14 días."
+	},
+	"buyLicense.yearly.cta": {
+		"message": "Comprar anual →"
+	},
+	"buyLicense.fine": {
+		"message": "Disponible para empresas con menos de 250 empleados e ingresos anuales inferiores a 10 millones de dólares. El proceso de compra solicita el nombre legal del licenciatario y tu aceptación del {agreementLink}. Tras el pago accederás a una página que muestra tu clave y un secreto de renovación, y la misma clave llega por correo electrónico."
+	},
+	"buyLicense.agreementLink": {
+		"message": "acuerdo comercial"
+	},
+	"buyLicense.billingPortal": {
+		"message": "Cambia la tarjeta, el plan o cancela en {portalLink}."
+	},
+	"buyLicense.portalLink": {
+		"message": "el portal de facturación"
+	},
+	"license.issued.copied": {
+		"message": "✓ Copiado"
+	},
+	"license.issued.field.licensee": {
+		"message": "Licenciatario"
+	},
+	"license.issued.field.scope": {
+		"message": "Alcance"
+	},
+	"license.issued.scopeAll": {
+		"message": "todos los paquetes"
+	},
+	"license.issued.field.issued": {
+		"message": "Emitida"
+	},
+	"license.issued.field.validUntil": {
+		"message": "Válida hasta"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires} (UTC, inclusive)"
+	},
+	"license.issued.field.licenseId": {
+		"message": "ID de licencia"
+	},
+	"license.issued.yourKey": {
+		"message": "Tu clave"
+	},
+	"license.issued.copyKey": {
+		"message": "Copiar clave"
+	},
+	"license.issued.copyEnv": {
+		"message": "Copiar como línea .env"
+	},
+	"license.issued.yourSecret": {
+		"message": "Tu secreto de renovación"
+	},
+	"license.issued.shownOnce": {
+		"message": "Se muestra una sola vez."
+	},
+	"license.issued.keepSecret": {
+		"message": "Guárdalo junto con la clave; es lo que obtiene tus renovaciones."
+	},
+	"license.issued.copySecret": {
+		"message": "Copiar secreto"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "El secreto de renovación se mostró la primera vez que se cargó esta página y está en tu primer correo electrónico. No se vuelve a mostrar."
+	},
+	"license.issued.installHeading": {
+		"message": "Instalación"
+	},
+	"license.issued.installLead": {
+		"message": "En cada máquina que ejecute Mailwoman, adopta la clave una vez y verifícala:"
+	},
+	"license.issued.copyCommands": {
+		"message": "Copiar comandos"
+	},
+	"license.issued.envHint": {
+		"message": "O define {envVar} en el entorno. Tras una renovación, {refreshCmd} obtiene la clave actual."
+	},
+	"license.issued.billingPortal": {
+		"message": "La misma clave está en tu correo electrónico. Cambia la tarjeta, el plan o cancela en {portalLink}."
+	},
+	"license.issued.portalLink": {
+		"message": "el portal de facturación"
+	},
+	"license.issued.polling": {
+		"message": "Confirmando tu pago con Stripe… Esto tarda unos segundos; la página se actualiza automáticamente."
+	},
+	"license.issued.waitingTooLong": {
+		"message": "Tu pago está registrado, pero la clave aún no está lista. Llegará automáticamente por correo electrónico. Si no ha llegado en una hora, escribe a {support} indicando tu ID de sesión {sessionID}."
+	},
+	"license.issued.revoked": {
+		"message": "Esta licencia ha sido revocada. Escribe a {support}."
+	},
+	"license.issued.notFound": {
+		"message": "Stripe no reconoce esta sesión. Usa el enlace que te envió Stripe o escribe a {support}."
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "El servicio de licencias no respondió. La clave llegará automáticamente por correo electrónico; recarga esta página para volver a intentarlo."
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "Fuentes de precios"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " — tarifa pública, consultada el {date}."
+	},
+	"pricingCalc.fine": {
+		"message": "Las estimaciones utilizan las tarifas públicas citadas (fuente más antigua: {date}). Se excluyen créditos, impuestos y tarifas negociadas."
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "Consultas mensuales de direcciones"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "Volúmenes mensuales habituales de consultas"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "Consultas mensuales de direcciones, escala logarítmica"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "{count} direcciones al mes"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "Filtrar categoría de proveedor"
+	},
+	"pricingCalc.col.provider": {
+		"message": "Proveedor"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "Factura mensual relativa"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "Coste mensual (USD)"
+	},
+	"pricingCalc.compareLink": {
+		"message": "Comparar →"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "Fuente de precios para {provider}, {product}"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "Tarifa pública, consultada el {date}"
+	},
+	"pricingCalc.customTier": {
+		"message": "Plan a medida"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "Presupuesto bajo consulta"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "Almacenamiento permanente · PII local · Analizador neuronal"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "Licencia comercial, consultas ilimitadas (< 250 empleados y < 10 M$ de ingresos; excluye alojamiento y datos)"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "Con {lookups} consultas/mes frente a {provider}"
+	},
+	"pricingCalc.summary.save": {
+		"message": "Ahorra {monthly}/mes ({yearly}/año)"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "Con {lookups} consultas/mes, {provider} requiere un presupuesto comercial a medida"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "Mailwoman se mantiene en {price}/mes"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "Con {lookups} consultas/mes, la tarifa pública de {provider} es {cost}/mes (con {badge})"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman es gratis (AGPL) o {price}/mes · almacenamiento permanente y ejecución local en VPC o navegador"
+	},
+	"playground.heading": {
+		"message": "Prueba el analizador de direcciones directamente en tu navegador"
+	},
+	"playground.lead": {
+		"message": "Haz clic en un ejemplo de abajo o escribe cualquier dirección desordenada. La ejecución en vivo descarga una sola vez el modelo global de 22 MB y se ejecuta íntegramente en esta pestaña del navegador sin llamadas a API."
+	},
+	"playground.loadingModel": {
+		"message": "Cargando modelo global de 22 MB…"
+	},
+	"playground.initError": {
+		"message": "No se pudo inicializar el analizador en el navegador."
+	},
+	"playground.presetsLabel": {
+		"message": "Direcciones de ejemplo"
+	},
+	"playground.inputLabel": {
+		"message": "Dirección para analizar en local con WebAssembly"
+	},
+	"playground.inputPlaceholder": {
+		"message": "Pega o escribe cualquier dirección en texto libre (EE. UU., Reino Unido, alemana, japonesa, apartado postal o texto no válido)…"
+	},
+	"playground.buttonLoading": {
+		"message": "Cargando…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "Analizar en local"
+	},
+	"playground.buttonRunWasm": {
+		"message": "Ejecutar en vivo en el navegador (WASM)"
+	},
+	"playground.errorBanner": {
+		"message": "No se pudo cargar el modelo del navegador ({detail}). Aún puedes ejecutar el analizador en local mediante {command}."
+	},
+	"playground.extractedComponents": {
+		"message": "Componentes extraídos"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "Campos de dirección analizados"
+	},
+	"playground.emptyChips": {
+		"message": "No se emitieron componentes de dirección postal. Mailwoman se abstiene en lugar de forzar texto que no es una dirección en un campo de calle o ciudad."
+	},
+	"playground.badgeLive": {
+		"message": "WASM en vivo · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "0 solicitudes de red"
+	},
+	"playground.badgeDownloading": {
+		"message": "Descargando modelo ({percent}%)"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "Cargando WASM…"
+	},
+	"playground.badgePreview": {
+		"message": "Vista previa de ejemplo · Escribe para ejecutar en el navegador"
+	},
+	"playground.structuredOutput": {
+		"message": "Salida estructurada"
+	},
+	"playground.jsonShape": {
+		"message": "Estructura JSON"
+	},
+	"playground.footerText": {
+		"message": "¿Necesitas también coordenadas? Combina el analizador del navegador con geocodificación SQLite local o prueba la búsqueda mundial a nivel de edificio en {earthLink}."
+	},
+	"playground.footerLink": {
+		"message": "Guía de configuración en el navegador →"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "Programar llamada"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "Cerrar diálogo de programación"
+	},
+	"training.title": {
+		"message": "Entrenamiento"
+	},
+	"training.description": {
+		"message": "Panel interactivo de métricas de entrenamiento para el analizador neuronal de direcciones de Mailwoman."
+	},
+	"training.heading": {
+		"message": "Métricas de entrenamiento"
+	},
+	"training.lead": {
+		"message": "Pérdida de entrenamiento en vivo, F1 de validación y métricas por componente obtenidas de la API de Trackio. Selecciona ejecuciones y métricas para comparar el progreso del entrenamiento."
+	},
+	"training.loading": {
+		"message": "Cargando gráficos de entrenamiento…"
+	},
+	"training.buildFooter": {
+		"message": "Compilación {commit} · {time}"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "Error al copiar"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "Decisión vigente"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "Una decisión de diseño abierta, vigente hasta que una sucesora la sustituya."
+	},
+	"docRecord.status.superseded": {
+		"message": "Sustituida"
+	},
+	"docRecord.supersededBy": {
+		"message": "Sustituida por {link}."
+	},
+	"theme.megaMenu.features.label": {
+		"message": "Funcionalidades"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "Análisis y geocodificación"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "Lee texto de direcciones, encuentra lugares y añade contexto geográfico a tu aplicación."
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "Análisis de direcciones"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "Convierte texto libre en calles, unidades, códigos postales y otros campos de dirección."
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "Geocodificación de direcciones"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "Asocia una dirección a un lugar o una coordenada mediante datos geográficos locales."
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "Geocodificación inversa"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "Encuentra la ciudad, la región y el país asociados a una coordenada."
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "Autocompletado de topónimos"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "Sugiere lugares mientras el usuario escribe, con nombres y tipos de lugar."
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "Formato de direcciones postales"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "Organiza los campos de dirección según el formato postal del país de destino."
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "Enriquecimiento de coordenadas"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "Añade formatos de coordenadas y campos de referencia de país a tus registros."
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "Procesamiento de registros"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "Prepara datos de direcciones para formularios, importaciones y emparejamiento de registros."
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "Análisis de direcciones en formularios"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "Divide entradas de un solo campo en checkout y CRM en campos de dirección estructurados."
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "Normalización de texto"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "Limpia espacios y puntuación conservando el texto original."
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "Validación de direcciones"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "Comprueba los campos obligatorios y el formato de códigos postales frente a tus reglas de entrada."
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "Detección de duplicados"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "Agrupa posibles duplicados y puntúa pares de direcciones para su revisión."
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "Checkout de comercio electrónico"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "Análisis de checkout de una sola línea en el navegador sin tarifas de API por pulsación."
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM, MDM y enriquecimiento"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "Deduplica y geocodifica tablas de data warehouse en local con almacenamiento permanente."
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "Geocodificación por lotes"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "Procesa archivos de direcciones con datos locales, sin tarifas de licencia por dirección."
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "Despliegue e integración"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "Elige dónde se ejecuta el motor y cómo se conecta tu aplicación."
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "Análisis en el navegador"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "Analiza direcciones en el navegador sin enviar las entradas a un servidor."
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "Geocodificación autoalojada"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "Mantén las consultas de direcciones y los datos geográficos en tu propia infraestructura."
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "API HTTP compatibles"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "Conecta clientes existentes de Nominatim, Photon y libpostal."
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "Seguridad y soberanía de datos"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "Cero salida de PII, claves Ed25519 sin conexión y controles de obligaciones."
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "Auditoría de registros públicos"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "Auditoría CSV sin conexión según ISO 19160-3, comprobaciones de calidad en CI y fuentes de diferencias para socios."
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "Telecomunicaciones y fibra MDU"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "Ubicación de acceso frente a cubierta, expedientes de inmuebles y capas BDC/Ofcom."
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "Modelos regionales personalizados"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "Encarga modelos privados ajustados a tus formatos regionales o sectoriales."
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "Aplicación y línea de comandos"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "Usa paquetes de JavaScript y TypeScript o ejecuta tareas de direcciones desde la CLI."
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "Prueba una dirección en el mapa"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "Busca en Earth e inspecciona el lugar encontrado, las coordenadas y la fuente."
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "Abrir Earth"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "Comparar"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "API SaaS"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "Compara licencias autoalojadas de tarifa fija y almacenamiento permanente frente a API de geocodificación alojadas."
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "Almacenamiento permanente de coordenadas y tarifa fija en lugar de facturas por solicitud."
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "Elimina la dependencia de AWS y las tarifas de 4 $/1000 por resultados almacenados con capas locales de npm y SQLite."
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "Almacenamiento permanente y análisis de direcciones desordenadas sin tarifas de 5 $/1000 de Geocoding v6."
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "Conserva coordenadas a nivel de edificio para siempre sin cláusulas de eliminación a 30 días ni SKU divididos."
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "Evita el consumo de 25–57 £/1000 en créditos del Reino Unido y los informes SAME con BYOD OS AddressBase local."
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "API de validación de direcciones"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "Smarty, Loqate, Melissa y Lob comparados en coste, análisis y límites CASS."
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "Autoalojamiento con cero salida de PII en lugar de geocodificación y validación medidas en la nube."
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "Menos de 1 GB de RAM, analizador de 22 MB para navegador/Node y OSI AGPL frente a PolyForm Shield y C libpostal."
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "Almacena coordenadas de forma permanente sin límites de caché de 30 días ni recargos empresariales de almacenamiento."
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "Elimina límites diarios de créditos y carencias de solo OSM con registros nacionales y análisis local."
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "Ve más allá de seis países con costes locales fijos por volumen y análisis sin conexión."
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "Ejecuta en local sin tramos de cuota mensual, sin límites de velocidad y con mayor precisión."
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "Mantén las direcciones de clientes en tu propia infraestructura con datos opcionales sin ODbL."
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "Almacena coordenadas permanentemente y elimina los límites de velocidad de autoservicio."
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "Conserva coordenadas, usa cualquier mapa base y evita presupuestos comerciales."
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "Conserva tu cliente de Nominatim eliminando límites diarios y restricciones de caché."
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "Decodificación DIGIPIN sin conexión, almacenamiento permanente de datos abiertos y análisis local de tarifa fija frente a presupuestos a medida."
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "Análisis global y analítica sin restricciones frente a tarifas medidas en INR, límites FUP y prohibiciones de ML/IA."
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "Elimina las tarifas de 4 $/1000 por resultados almacenados en AWS en el Sudeste Asiático y amplía a más de 215 regiones."
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "Licencia autoalojada pública de tarifa fija y almacenamiento permanente frente a presupuestos a medida y límites de caché de 30 días."
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap (Singapur)"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "Análisis global sin conexión y procesamiento por lotes ilimitado junto a la API SLA de 250/min de Singapur."
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "Autoalojados"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "Compara consumo de memoria, tiempo de instalación, opciones de alojamiento y precisión entre motores de código abierto."
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "Todos los motores autoalojados"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "Compara memoria, adecuación en la nube, tiempo de instalación y precisión lado a lado."
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "SQLite por debajo de 1 GB en lugar de un servidor PostgreSQL de 128 GB."
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias y libpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "Un solo proceso en lugar de seis contenedores y un clúster Elasticsearch de 75 GB."
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "Analizador npm y WASM de navegador de 22 MB en lugar de compilar C libpostal de 2 GB."
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "Búsquedas locales más rápidas, menos memoria y mayor precisión en direcciones desordenadas."
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "Analizador y geocodificador autoalojado de código abierto junto a MapTiler Cloud y Server."
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "Comparar todos los geocodificadores"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "Desarrolladores"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "Primeros pasos"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "Analiza tu primera dirección"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "Inspecciona las decisiones detrás de un análisis"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "Geocodifica un archivo de direcciones"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "Ejecuta el servidor HTTP de Mailwoman"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "Planificar y probar una integración"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "Guías prácticas"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "Planificar una integración de direcciones"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "Evaluar Mailwoman con tus direcciones"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "Desplegar una integración de direcciones"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "Informar de un problema de análisis o geocodificación"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "Preparar y revisar entradas"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "Normalizar una dirección antes del análisis directo"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "Restringir resultados a un solo país"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "Derivar registros de apartado postal a revisión de envío"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "Derivar descripciones de intersecciones a revisión"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "Exigir contexto de país para códigos postales aislados"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "Gestionar consultas de puntos de referencia y ubicaciones relativas"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "Derivar resultados de análisis a revisión"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "Comprobar registros analizados frente a una política de aplicación"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "Buscar lugares y gestionar datos"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "Geocodificar por lotes un archivo de registros"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "Geocodificar a la inversa una coordenada"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "Buscar entidades administrativas dentro de un rectángulo delimitador"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "Ordenar y comparar puntos de interés entre ciudades y países"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "Revisar las evidencias de un resultado de geocodificación"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "Instalar, comprobar, revertir y limpiar datos locales"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "Crear capas privadas de direcciones e integrar API de Ordnance Survey"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "Auditar registros de direcciones y exportar diferencias de instantáneas"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "Automatizar el control de calidad de registros en GitHub Actions y GitLab CI"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "Conectar y desplegar"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "Crear un proyecto con create-mailwoman"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "Analizar una dirección en el navegador"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "Añadir autocompletado de topónimos"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "Añadir un control de geocodificador MapLibre"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "Geocodificar, analizar e inspeccionar direcciones en QGIS"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "Usar los clientes HTTP de Python y Rust"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "Apuntar un cliente de Nominatim, Photon o libpostal a Mailwoman"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "Usar el servidor MCP de Mailwoman"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "Instalar la skill de Mailwoman para Claude Code"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "Analizar direcciones en DuckDB Spatial y GeoParquet"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "Analizar y geocodificar direcciones en PostgreSQL y PostGIS"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "Desplegar el servidor en un contenedor"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "Desplegar una pila soberana en el país"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "Emparejar y enriquecer"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "Emparejar y deduplicar registros de direcciones"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "Anotar un resultado"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "Flujos de trabajo empresariales"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "Planificar despliegues de fibra MDU con expedientes de inmuebles y datos regulatorios"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "Encargar y verificar modelos regionales personalizados"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "Referencia"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "Referencia de comandos CLI"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "Interfaces HTTP"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "API de la biblioteca Node"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "Esquema de resultados de análisis y geocodificación"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "Paquetes y entorno de ejecución"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "Entorno del navegador y artefactos binarios"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "Datos y configuraciones regionales"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "Idiomas y países compatibles"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "Opciones de despliegue"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "Explicación"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "Por qué un edificio puede tener varias direcciones válidas"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "Cómo Mailwoman convierte texto en componentes de dirección"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "Por qué una coordenada geocodificada tiene un nivel de precisión"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "Cómo Mailwoman clasifica lugares, hitos y recintos"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "Qué puede indicar una puntuación de confianza"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "¿Qué respalda una afirmación sobre la calidad del modelo?"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "Qué puede demostrar un resultado de dirección"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "Recursos"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "Guías de direcciones por país"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "Todas las guías por país"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "Australia"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "Brasil"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "Canadá"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "Francia"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "Alemania"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "Japón"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "Reino Unido"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "Estados Unidos"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "Datos y benchmarks"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "Cobertura global de direcciones"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "Frecuencias de patrones de dirección"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "Fuentes de datos y licencias"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "Estado de publicación"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "Benchmarks"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "Resultados de benchmark por geocodificador"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "Notas del proyecto"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "Glosario"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "Definiciones de términos de análisis de direcciones, geocodificación y evaluación."
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "Notas de campo"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "Notas de iteración, retrospectivas de lanzamiento y registros de ingeniería."
+	},
+	"playground.preset.us-storefront": {
+		"message": "Local + apto."
+	},
+	"playground.preset.uk-locality": {
+		"message": "Código postal UK"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "Kanji japonés"
+	},
+	"playground.preset.de-street": {
+		"message": "Calle alemana"
+	},
+	"playground.preset.po-box": {
+		"message": "Apartado postal"
+	},
+	"playground.preset.junk": {
+		"message": "Nota de entrega"
+	},
+	"playground.tag.venue": {
+		"message": "Recinto / Lugar"
+	},
+	"playground.tag.house_number": {
+		"message": "N.º de calle"
+	},
+	"playground.tag.street": {
+		"message": "Calle"
+	},
+	"playground.tag.unit": {
+		"message": "Unidad / Planta"
+	},
+	"playground.tag.po_box": {
+		"message": "Apartado postal"
+	},
+	"playground.tag.neighborhood": {
+		"message": "Barrio"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "Suburbio / Distrito"
+	},
+	"playground.tag.locality": {
+		"message": "Ciudad"
+	},
+	"playground.tag.region": {
+		"message": "Estado / Región"
+	},
+	"playground.tag.postcode": {
+		"message": "Código postal"
+	},
+	"playground.tag.country": {
+		"message": "País"
+	},
+	"playground.tag.block": {
+		"message": "Manzana"
+	},
+	"playground.kind.structured_address": {
+		"message": "Dirección postal"
+	},
+	"playground.kind.address": {
+		"message": "Dirección postal"
+	},
+	"playground.kind.po_box": {
+		"message": "Apartado postal"
+	},
+	"playground.kind.intersection": {
+		"message": "Intersección"
+	},
+	"playground.kind.postcode_only": {
+		"message": "Código postal aislado"
+	},
+	"playground.kind.landmark": {
+		"message": "Punto de referencia / Recinto"
+	},
+	"playground.kind.non_address": {
+		"message": "No es una dirección (abstención)"
+	},
+	"coverage.mode.osm.label": {
+		"message": "Con OpenStreetMap"
+	},
+	"coverage.mode.osm.description": {
+		"message": "Precisión esperada de búsqueda de direcciones con OpenStreetMap activado junto a registros nacionales."
+	},
+	"coverage.mode.permissive.label": {
+		"message": "Solo datos abiertos"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "Precisión de búsqueda estrictamente sin ODbL a partir de registros nacionales públicos y conjuntos de datos postales."
+	},
+	"coverage.mode.parsing.label": {
+		"message": "Análisis de direcciones"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "Familiaridad del analizador neuronal en todo el mundo. El análisis funciona en cualquier lugar sin base de datos geográfica."
+	},
+	"coverage.region.world": {
+		"message": "Mundo"
+	},
+	"coverage.region.na": {
+		"message": "Norteamérica"
+	},
+	"coverage.region.eu": {
+		"message": "Europa"
+	},
+	"coverage.region.apac": {
+		"message": "Asia-Pacífico"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "API de geocodificación"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "Validación y almacenamiento permanente"
+	},
+	"pricingCalc.tab.all": {
+		"message": "Todos los proveedores"
 	}
 }

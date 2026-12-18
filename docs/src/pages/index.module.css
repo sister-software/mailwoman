@@ -34,7 +34,7 @@
 .mapCredit {
 	position: absolute;
 	bottom: 0;
-	right: 0;
+	inset-inline-end: 0;
 	padding: 0.125rem 0.5rem;
 	background: var(--ss-color-background-surface);
 	font-size: 0.75rem;

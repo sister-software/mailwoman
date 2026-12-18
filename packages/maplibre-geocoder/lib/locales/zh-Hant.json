@@ -1,0 +1,8 @@
+{
+	"placeholder": "搜尋地址或地點",
+	"ariaLabel": "搜尋地址或地點",
+	"clearLabel": "清除搜尋",
+	"resultsLabel": "搜尋結果",
+	"noResults": "找不到「{query}」的結果",
+	"errorMessage": "地理編碼請求失敗。"
+}

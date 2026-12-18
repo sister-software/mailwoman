@@ -1,0 +1,1988 @@
+{
+	"home.hero.title": {
+		"message": "주소를 파싱하고, 장소를 찾고, 직접 실행하세요."
+	},
+	"home.hero.subtitle": {
+		"message": "22 MB 글로벌 신경망 파서가 내장된 Mailwoman을 npm에서 설치하세요. 좌표가 필요할 때 로컬 지리 데이터를 추가하고, 둘 다 직접 운영하는 애플리케이션이나 서버에서 실행할 수 있습니다."
+	},
+	"home.hero.next": {
+		"message": "지오코딩을 누르면 Earth가 열립니다. 또는 {playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "아래 브라우저 파서에서 바로 테스트해 보세요 ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "루프톱 정확도 (50 m)"
+	},
+	"home.proof.ramFootprint": {
+		"message": "전 세계 데이터 RAM 사용량"
+	},
+	"home.proof.abstention": {
+		"message": "비주소 판단 보류율"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "기계 검증된 릴리스 판정"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe & openCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "벤치마크 및 검증"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "Mailwoman을 선택해야 하는 이유"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "모든 좌표를 영구 저장"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "Google의 30일 캐시 만료나 Amazon Location의 8배 저장 추가 요금 없이, 매칭된 좌표를 Postgres, Snowflake, BigQuery에 영구적으로 보관하세요."
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "처리량 무제한 월 {price} 정액제"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "주소 10만 건이든 1억 건이든 조회당·키 입력당 과금이 없습니다. 전 세계 호스팅도 월 $6–$24 컨테이너로 충분하며, AGPL 하에서는 무료로 운영할 수 있습니다."
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "PII가 네트워크 밖으로 나가지 않습니다"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "22 MB 글로벌 파서와 읽기 전용 SQLite 지오코더를 VPC, 에어갭 컨테이너, 또는 브라우저 WebAssembly에서 제3자 하위 처리자 없이 실행하세요."
+	},
+	"home.howItWorks.heading": {
+		"message": "조회 작동 방식"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "파싱"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "파서가 주소 텍스트의 각 구성 요소에 레이블을 지정하고 정규화된 텍스트 내 위치를 반환합니다. 공개 모델은 Node.js와 브라우저에서 모두 실행됩니다."
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "위치 결정"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "로컬 지리 데이터가 설치되어 있으면, 지오코더가 파싱된 텍스트를 바탕으로 데이터가 뒷받침하는 장소나 좌표를 선택합니다."
+	},
+	"home.howItWorks.check.title": {
+		"message": "결과 확인"
+	},
+	"home.howItWorks.check.body": {
+		"message": "좌표를 사용하기 전에 반환된 정밀도 등급과 출처 필드를 확인하세요. 도시나 지역 단위의 결과는 해당 지역의 대표 지점을 반환합니다."
+	},
+	"home.coverage.heading": {
+		"message": "보유한 주소 데이터에도 잘 동작할까요?"
+	},
+	"home.coverage.lead": {
+		"message": "Mailwoman은 데이터베이스 없이도 전 세계 어느 주소든 파싱합니다. 조회 정밀도는 로컬 지도 데이터에 따라 달라지며, OpenStreetMap이 기본 포함되고 ODbL 없는 국가 주소 대장을 선택적으로 추가할 수 있습니다."
+	},
+	"home.features.formParsing.title": {
+		"message": "폼 입력 주소 파싱"
+	},
+	"home.features.formParsing.body": {
+		"message": "한 줄로 붙여넣은 주소에서 동·호수, 도로명, 도시, 우편번호를 추출합니다."
+	},
+	"home.features.browserParsing.title": {
+		"message": "브라우저 내 파싱"
+	},
+	"home.features.browserParsing.body": {
+		"message": "API 호출이나 키 없이 사용자의 브라우저 탭 안에서 WebAssembly 파서를 실행합니다."
+	},
+	"home.features.validation.title": {
+		"message": "주소 입력 검증"
+	},
+	"home.features.validation.body": {
+		"message": "필수 구성 요소와 국가별 우편번호 형식을 자체 규칙에 따라 검사합니다."
+	},
+	"home.features.dedup.title": {
+		"message": "중복 레코드 매칭"
+	},
+	"home.features.dedup.body": {
+		"message": "서로 다른 호수를 합치지 않으면서 주소 쌍을 정규화하고 블로킹 및 점수화합니다."
+	},
+	"home.features.batch.title": {
+		"message": "파일 대량 지오코딩"
+	},
+	"home.features.batch.body": {
+		"message": "종량제 요금 없이 수백만 행을 로컬에서 처리하고 행별 정밀도 등급을 함께 반환합니다."
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "호환 HTTP API로 바로 전환"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "기존 Nominatim, Photon, libpostal 클라이언트를 로컬 Mailwoman 서버로 바로 연결하세요."
+	},
+	"home.features.sovereignty.title": {
+		"message": "PII 외부 유출 없는 배포"
+	},
+	"home.features.sovereignty.body": {
+		"message": "Ed25519 키, CycloneDX SBOM, 라이선스 의무 제어를 갖춰 에어갭 VPC 내부에서 오프라인으로 운영합니다."
+	},
+	"home.features.telecom.title": {
+		"message": "광통신 및 MDU 구축 계획"
+	},
+	"home.features.telecom.body": {
+		"message": "건물 출입구와 옥상(루프톱) 좌표를 구분하고, 시설 현황서를 감사하며, FCC BDC 또는 Ofcom 데이터를 중첩합니다."
+	},
+	"home.features.heading": {
+		"message": "주소 처리 기능"
+	},
+	"home.features.exploreAll": {
+		"message": "모든 주소 기능 살펴보기 →"
+	},
+	"home.pricingTeaser.title": {
+		"message": "AGPL 하에서는 무료. 상용 라이선스는 월 {price}."
+	},
+	"home.pricingTeaser.body": {
+		"message": "자격 요건을 충족하는 기업은 사용자당·주소당 추가 비용이 없습니다. 전 세계 호스팅은 보통 월 $6–$24 컨테이너에서 동작하며, 라이선스 데이터 번들은 무료 30일 평가 키로 이용해 볼 수 있습니다."
+	},
+	"home.pricingTeaser.cta": {
+		"message": "요금제 보기"
+	},
+	"home.featured.heading": {
+		"message": "실전 주소 데이터 활용 사례"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "세 개의 공급자 데이터셋을 하나의 텍사스 지도에 통합해 매핑한 모습."
+	},
+	"home.featured.texas.title": {
+		"message": "공통 키 없이 세 정부 등록부 간 엔티티 통합"
+	},
+	"home.featured.texas.body": {
+		"message": "국가 공급자 등록부, FCC 지원금 파일, 주 정부 면허 목록이라는 세 공공 데이터셋에는 공통 식별자가 전혀 없습니다. Mailwoman은 민감한 레코드를 외부 API로 전송하지 않고 각 주소를 로컬에서 정규화·지오코딩하여 일치하는 모든 기관을 한 지도에 통합했습니다."
+	},
+	"home.featured.texas.cta": {
+		"message": "등록부 통합 사례 읽기"
+	},
+	"home.featured.ny.title": {
+		"message": "매칭된 모든 좌표의 정확한 원본 데이터셋 감사"
+	},
+	"home.featured.ny.body": {
+		"message": "모든 루프톱 결과에는 원본 데이터셋, 릴리스 시점, 좌표 배치 등급이 포함됩니다. 여기에서는 뉴욕주 전역의 연방 National Address Database와 뉴욕시의 OpenAddresses를 구분해 보여 줍니다. 규제 산업 팀도 프로덕션에 저장된 모든 위도·경도에 대한 감사 추적을 유지할 수 있습니다."
+	},
+	"home.featured.ny.cta": {
+		"message": "뉴욕 원본 데이터 지도 살펴보기"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "원본 데이터셋별로 색상이 구분된 뉴욕 전역의 주소 지점들."
+	},
+	"home.quickStart.heading": {
+		"message": "빠른 시작"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "결과"
+	},
+	"home.quickStart.explanation": {
+		"message": "각 줄은 레이블, 정규화된 텍스트 내 위치, 그리고 값을 나타냅니다. 첫 번째 파싱 튜토리얼에서 스팬을 읽는 방법을 자세히 설명합니다. 지오코딩에는 별도의 지리 데이터 레이어가 필요합니다."
+	},
+	"home.quickStart.cta": {
+		"message": "첫 파싱 실행하기"
+	},
+	"home.meta.description": {
+		"message": "공개된 npm 패키지로 주소를 파싱하세요. 로컬 지리 데이터를 추가해 장소와 좌표를 찾고, 직접 운영하는 애플리케이션이나 서버에서 Mailwoman을 실행하세요."
+	},
+	"home.playground.ariaLabel": {
+		"message": "대화형 브라우저 주소 파서"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "보안 및 데이터 주권"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "PII 외부 유출 차단, 오프라인 Ed25519 키, CycloneDX SBOM, 라이선스 의무 제어."
+	},
+	"pricing.guides.telecom.label": {
+		"message": "통신 및 광통신 MDU 계획"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "호수 단위 파싱, 출입구·루프톱 좌표 구분, 시설 현황서, BDC/Ofcom 데이터."
+	},
+	"pricing.guides.customModels.label": {
+		"message": "맞춤형 지역 모델"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "서명된 출처 증명을 포함해 지역 또는 산업별 주소 형식에 맞춘 프라이빗 모델을 학습합니다."
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman (자체 호스팅)"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "월 약 $6–$24 (1–2 GB RAM VM)"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "읽기 전용 SQLite + 22 MB 신경망 파서. 약 5분 만에 구축하며 데이터베이스 관리 부담이 없습니다."
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias (자체 호스팅)"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "$0 (오픈 소스)"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "월 약 $500–$1,000+ (75–128 GB RAM)"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "1 TB 이상 NVMe SSD, 수일이 걸리는 전 세계 데이터 적재, 지속적인 PostgreSQL 또는 Elasticsearch 운영 필요."
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "호스팅 API (저장 조회 100만 건)"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored, Mapbox Permanent 또는 Google Address Validation. PII가 VPC 외부로 전송됩니다."
+	},
+	"pricing.faq.eval.q": {
+		"message": "AGPL 의무를 발생시키지 않고 사내에서 Mailwoman을 평가할 수 있나요?"
+	},
+	"pricing.faq.eval.a": {
+		"message": "네. 평가 목적이나 사내 백오피스 처리를 위해 내부적으로 Mailwoman을 실행하는 것은 AGPL 제13조상 외부 사용자에게 네트워크 서비스를 제공하는 경우에 해당하지 않습니다. {cmd} 명령을 실행하면 모든 라이선스 국가 주소 데이터셋을 열어 주는 1회성 30일 평가 키를 받을 수 있습니다."
+	},
+	"pricing.faq.compute.q": {
+		"message": "자체 호스팅 시 실제 클라우드 컴퓨팅 비용은 얼마나 드나요?"
+	},
+	"pricing.faq.compute.a": {
+		"message": "전 세계 SQLite 지오코딩과 22 MB 글로벌 신경망 파서는 1 GB 미만의 RAM에서 동작하므로 일반 월 $6–$24 컨테이너나 보급형 VM으로 충분합니다. 데이터셋이 불변 읽기 전용 SQLite 파일이므로 규모를 산정하거나 관리해야 할 PostgreSQL·Elasticsearch 클러스터가 없습니다."
+	},
+	"pricing.faq.expiry.q": {
+		"message": "상용 키가 만료되면 프로덕션 서비스는 어떻게 되나요?"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "런타임 킬 스위치나 외부 서버 통신 요구 사항이 없으므로 갱신이 지연되어도 프로덕션이 중단되지 않으며, 이미 설치된 번들은 로컬에서 계속 읽을 수 있습니다. 만료된 키로는 새로 업데이트된 라이선스 번들을 다운로드할 수 없으며, 구독을 취소하면 14일 유예 기간 후 상용 라이선스 권리가 종료되고 이후 사용은 AGPL-3.0-only로 전환됩니다."
+	},
+	"pricing.faq.odbl.q": {
+		"message": "OpenStreetMap의 ODbL 동일조건변경허락(share-alike) 의무 없이 운영할 수 있나요?"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "네. {envFlag}(또는 {strictFlag})을 설정하면 ODbL 및 CC-BY-SA 번들이 자동으로 차단되며, 허용적 라이선스의 26개 국가 주소 대장과 직접 보유한 사내 주소 파일만으로 엄격하게 운영할 수 있습니다."
+	},
+	"pricing.table.included": {
+		"message": "포함"
+	},
+	"pricing.table.byAgreement": {
+		"message": "별도 협의"
+	},
+	"pricing.table.row.overlays": {
+		"message": "국가별 오버레이 및 추가 아틀라스 데이터"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "적격 사용 신고 후 이용 가능"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "대상 코드 및 모델에 대한 독점 이용 조건"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "단독 재배포"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "AGPL 조건 하에 가능"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "미포함"
+	},
+	"pricing.table.row.support": {
+		"message": "기술 지원"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "공개 이슈 트래커"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "엔지니어링 지원"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "전담 담당자 및 합의된 응답 시간"
+	},
+	"pricing.table.row.custom": {
+		"message": "맞춤형 모델 및 인수 테스트"
+	},
+	"pricing.meta.title": {
+		"message": "요금제"
+	},
+	"pricing.meta.description": {
+		"message": "AGPL 하에서는 무료, 상용 라이선스는 월 {price}. 처리량과 무관하게 주소당 요금이 없습니다."
+	},
+	"pricing.hero.title": {
+		"message": "정액제 라이선스. 주소당 요금 제로."
+	},
+	"pricing.hero.lead": {
+		"message": "AGPL 또는 월 {price} 정액 상용 라이선스로 Mailwoman을 자체 호스팅하세요. API 종량제 요금 증가 걱정 없이 자체 인프라에서 1만 건이든 1천만 건이든 자유롭게 조회할 수 있습니다."
+	},
+	"pricing.hero.compareBill": {
+		"message": "API 요금 비교하기 ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "지오코더 비교하기 →"
+	},
+	"pricing.tier.oss.name": {
+		"message": "오픈 소스"
+	},
+	"pricing.tier.oss.price": {
+		"message": "무료"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "AGPL 조건으로 Mailwoman을 사용하는 모든 분께 적합합니다."
+	},
+	"pricing.tier.oss.p1": {
+		"message": "파서, 지오코더, 서버 및 기본 모델"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "모든 라이선스 데이터셋용 무료 30일 평가 키"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "적격 키로 라이선스 데이터 다운로드"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "AGPL 출처 표시 및 소스 공개 의무 적용"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "Mailwoman 설치하기"
+	},
+	"pricing.tier.comm.name": {
+		"message": "상용"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "기업당 월 요금, 또는 연 {yearly} (월 {yearlyPerMonth})"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "임직원 250명 미만, 연 매출 $10M 미만 기업 대상입니다."
+	},
+	"pricing.tier.comm.p1": {
+		"message": "독점 제품 및 호스팅 서비스 사용 가능"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "라이선스 보유 기업의 모든 개발자 및 환경 포함"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "모든 국가 오버레이, 아틀라스 티어 및 30일 평가 경로 포함"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "공개된 사전 학습 모델을 이용한 추론"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "라이선스 구매"
+	},
+	"pricing.tier.ent.name": {
+		"message": "엔터프라이즈"
+	},
+	"pricing.tier.ent.price": {
+		"message": "맞춤 견적"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "연간 계약"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "규모가 더 큰 기업이나 별도 계약 조건이 필요한 배포 환경에 적합합니다."
+	},
+	"pricing.tier.ent.p1": {
+		"message": "별도 협의를 통한 OEM 재배포"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "별도 협의를 통한 맞춤형 모델 및 인수 테스트"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "전담 지원 담당자 및 합의된 응답 시간"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "상담 예약"
+	},
+	"pricing.calculator.heading": {
+		"message": "월간 API 비용 비교"
+	},
+	"pricing.calculator.lead": {
+		"message": "월간 조회량을 선택해 주요 호스팅 지오코딩 공개 정가와 Mailwoman의 월 {price} 정액 상용 라이선스를 비교해 보세요. 호스팅 비용은 별도입니다(보통 월 $6–$24 컨테이너 또는 VM)."
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "지오코더 비교 {count}건 모두 보기 →"
+	},
+	"pricing.tco.heading": {
+		"message": "총소유비용(TCO): 라이선스 + 인프라"
+	},
+	"pricing.tco.lead": {
+		"message": "\"무료\" 자체 호스팅 지오코더도 매달 만만치 않은 클라우드 비용이 발생합니다. 전 세계 데이터 기준 라이선스와 일반 VM 컴퓨팅 비용을 나란히 비교해 보세요."
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "라이선스: {value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "컴퓨팅: {value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "상용 라이선스 구매"
+	},
+	"pricing.checkout.lead": {
+		"message": "자격 요건을 충족하는 기업(임직원 250명 미만, 연 매출 $10M 미만)을 위한 셀프서비스 결제입니다. 영업 상담 대기 없이 즉시 키가 발급됩니다."
+	},
+	"pricing.features.heading": {
+		"message": "플랜별 기능"
+	},
+	"pricing.features.lead": {
+		"message": "모든 플랜에 파서, 지오코더, 서버 및 기본 모델 가중치가 포함됩니다."
+	},
+	"pricing.table.col.feature": {
+		"message": "기능"
+	},
+	"pricing.table.col.oss": {
+		"message": "오픈 소스"
+	},
+	"pricing.table.col.comm": {
+		"message": "상용"
+	},
+	"pricing.table.col.ent": {
+		"message": "엔터프라이즈"
+	},
+	"pricing.table.notIncluded": {
+		"message": "미포함"
+	},
+	"pricing.features.currencyNote": {
+		"message": "모든 가격은 미국 달러(USD) 기준이며 부가가치세(VAT) 및 판매세는 별도입니다."
+	},
+	"pricing.guides.heading": {
+		"message": "엔터프라이즈 배포 가이드"
+	},
+	"pricing.faq.heading": {
+		"message": "라이선스 및 자체 호스팅 FAQ"
+	},
+	"pricing.terms.heading": {
+		"message": "라이선스 조건"
+	},
+	"pricing.terms.p1": {
+		"message": "오픈 소스 프로젝트, 비영리 단체, 학계 및 학생은 AGPL 하에서 라이선스 데이터를 다운로드하기 위해 {declareLink}할 수 있습니다. 1회성 30일 평가도 제공됩니다. 만료된 키에는 런타임 킬 스위치가 없으며 새 라이선스 다운로드만 중단됩니다. 상용 구독을 취소하면 14일 유예 기간 후 계속 사용하는 경우 AGPL-3.0-only로 전환됩니다."
+	},
+	"pricing.terms.declareLink": {
+		"message": "적격 사용을 신고"
+	},
+	"pricing.terms.p2": {
+		"message": "구독이 활성 상태인 동안 요금은 고정됩니다. {commercialAgreementLink}은 셀프서비스 자격을 임직원 250명 미만 및 연 매출 $10M 미만으로 제한하며, 단독 재판매, 재라이선스 부여, 상용 학습은 제외합니다. 모델 학습에는 {trainingAgreementLink}이 필요합니다."
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "상용 계약서"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "별도의 서면 계약"
+	},
+	"pricing.terms.p3": {
+		"message": "제3자 구성 요소 및 참조 데이터는 각각의 {sourceLicensesLink}를 유지합니다. 정해진 데이터 갱신 주기는 없습니다."
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "원본 라이선스"
+	},
+	"pricing.sources.heading": {
+		"message": "가격 출처"
+	},
+	"theme.SearchBar.label": {
+		"message": "검색"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "높은 파싱 정확도"
+	},
+	"coverageMap.parser.thin": {
+		"message": "파싱 지원"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "범용 모델 파싱"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "국가 주소 대장을 통한 정확한 건물 조회"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "OpenStreetMap을 통한 정확한 건물 조회"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "OpenStreetMap을 통한 도로 단위 조회"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "{level} 단위 조회"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "정확한 건물 커버리지 {pct}%"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "도로 커버리지 {pct}%"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "우편번호 구역 커버리지 {pct}%"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "오픈 데이터 전용 모드에서 {level}"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "글로벌 주소 파서는 지도 데이터베이스 없이 동작합니다"
+	},
+	"coverageMap.unavailable": {
+		"message": "이 브라우저 환경에서는 대화형 커버리지 지도를 사용할 수 없습니다. {coverageLink}를 살펴보거나 {earthLink}를 여세요."
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "259개 전체 관할 구역"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "커버리지 지도 제어"
+	},
+	"coverageMap.zoomIn": {
+		"message": "확대"
+	},
+	"coverageMap.zoomOut": {
+		"message": "축소"
+	},
+	"coverageMap.resetWorld": {
+		"message": "전 세계 보기 초기화"
+	},
+	"coverageMap.resetView": {
+		"message": "보기 초기화"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "커버리지 지도 레이어"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "지역으로 이동"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "대화형 글로벌 커버리지 지도"
+	},
+	"coverage.loading": {
+		"message": "대화형 커버리지 지도를 불러오는 중…"
+	},
+	"coverage.loadMapButton": {
+		"message": "대화형 지도 불러오기"
+	},
+	"coverage.caption": {
+		"message": "주소 파싱은 지도 데이터베이스 없이 어느 국가에서나 로컬로 실행됩니다. 조회 정밀도는 불러온 로컬 OpenStreetMap 및 국가 주소 대장 레이어에 따라 결정됩니다."
+	},
+	"coverage.link.jurisdictions": {
+		"message": "259개 전체 관할 구역"
+	},
+	"coverage.link.support": {
+		"message": "테스트된 지원 대상"
+	},
+	"coverage.link.earth": {
+		"message": "Earth에서 전체 지도 열기 ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "상담 예약"
+	},
+	"featureCta.buyLicense": {
+		"message": "상용 라이선스 구매 — 월 {price}"
+	},
+	"featureCta.startFree": {
+		"message": "AGPL로 무료 시작"
+	},
+	"heroSearch.label": {
+		"message": "지오코딩할 주소"
+	},
+	"heroSearch.submit": {
+		"message": "지오코딩"
+	},
+	"heroSearch.placesCaption": {
+		"message": "장소"
+	},
+	"buyLicense.monthly.name": {
+		"message": "월간"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "법인당 월 결제"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "매월 자동 갱신되며, 키는 결제 기간에 14일을 더해 유효합니다."
+	},
+	"buyLicense.monthly.cta": {
+		"message": "월간 구독 구매 →"
+	},
+	"buyLicense.yearly.name": {
+		"message": "연간"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "법인당 연 결제"
+	},
+	"buyLicense.yearly.note": {
+		"message": "월 {rate} 수준입니다."
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "매년 자동 갱신되며, 1년 기간에 14일이 더해진 단일 키가 발급됩니다."
+	},
+	"buyLicense.yearly.cta": {
+		"message": "연간 구독 구매 →"
+	},
+	"buyLicense.fine": {
+		"message": "임직원 250명 미만, 연 매출 $10M 미만 기업이 이용할 수 있습니다. 결제 시 라이선스 보유자의 법인명 입력과 {agreementLink} 동의가 필요합니다. 결제가 완료되면 키와 갱신 시크릿이 표시되는 페이지로 이동하며, 동일한 키가 이메일로도 발송됩니다."
+	},
+	"buyLicense.agreementLink": {
+		"message": "상용 계약서"
+	},
+	"buyLicense.billingPortal": {
+		"message": "카드 변경, 플랜 변경 또는 해지는 {portalLink}에서 진행하세요."
+	},
+	"buyLicense.portalLink": {
+		"message": "결제 포털"
+	},
+	"license.issued.copied": {
+		"message": "✓ 복사됨"
+	},
+	"license.issued.field.licensee": {
+		"message": "라이선스 보유자"
+	},
+	"license.issued.field.scope": {
+		"message": "적용 범위"
+	},
+	"license.issued.scopeAll": {
+		"message": "모든 패키지"
+	},
+	"license.issued.field.issued": {
+		"message": "발급일"
+	},
+	"license.issued.field.validUntil": {
+		"message": "유효 기간"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires} (UTC, 당일 포함)"
+	},
+	"license.issued.field.licenseId": {
+		"message": "라이선스 ID"
+	},
+	"license.issued.yourKey": {
+		"message": "발급된 키"
+	},
+	"license.issued.copyKey": {
+		"message": "키 복사"
+	},
+	"license.issued.copyEnv": {
+		"message": ".env 형식으로 복사"
+	},
+	"license.issued.yourSecret": {
+		"message": "갱신 시크릿"
+	},
+	"license.issued.shownOnce": {
+		"message": "한 번만 표시됩니다."
+	},
+	"license.issued.keepSecret": {
+		"message": "키와 함께 안전하게 보관하세요. 갱신된 키를 가져올 때 사용됩니다."
+	},
+	"license.issued.copySecret": {
+		"message": "시크릿 복사"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "갱신 시크릿은 이 페이지가 처음 열렸을 때 표시되었으며 첫 이메일에도 포함되어 있습니다. 다시 표시되지 않습니다."
+	},
+	"license.issued.installHeading": {
+		"message": "설치 방법"
+	},
+	"license.issued.installLead": {
+		"message": "Mailwoman을 실행하는 각 머신에서 키를 한 번 등록하고 확인하세요."
+	},
+	"license.issued.copyCommands": {
+		"message": "명령어 복사"
+	},
+	"license.issued.envHint": {
+		"message": "또는 환경 변수에 {envVar}를 설정하세요. 갱신 후에는 {refreshCmd}로 최신 키를 가져올 수 있습니다."
+	},
+	"license.issued.billingPortal": {
+		"message": "동일한 키가 이메일로 발송되었습니다. 카드 변경, 플랜 변경 또는 해지는 {portalLink}에서 진행하세요."
+	},
+	"license.issued.portalLink": {
+		"message": "결제 포털"
+	},
+	"license.issued.polling": {
+		"message": "Stripe에서 결제를 확인하는 중… 몇 초 정도 걸리며 페이지가 자동으로 업데이트됩니다."
+	},
+	"license.issued.waitingTooLong": {
+		"message": "결제는 기록되었지만 키가 아직 준비되지 않았습니다. 준비되면 이메일로 자동 발송됩니다. 1시간 이내에 도착하지 않으면 세션 ID {sessionID}와 함께 {support}로 문의해 주세요."
+	},
+	"license.issued.revoked": {
+		"message": "이 라이선스는 해지되었습니다. {support}로 문의해 주세요."
+	},
+	"license.issued.notFound": {
+		"message": "Stripe에서 이 세션을 찾을 수 없습니다. Stripe가 보낸 링크를 사용하거나 {support}로 문의해 주세요."
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "라이선스 서비스가 응답하지 않았습니다. 키는 이메일로 자동 발송되며, 이 페이지를 새로고침해 다시 시도할 수 있습니다."
+	},
+	"license.issued.missingSession": {
+		"message": "이 페이지는 결제 후 Stripe에서 리디렉션되는 페이지입니다. 라이선스를 발급받으려면 {licenseLink}에서 시작하세요."
+	},
+	"license.issued.licensePageLink": {
+		"message": "라이선스 페이지"
+	},
+	"playground.heading": {
+		"message": "브라우저에서 주소 파서를 바로 체험해 보세요"
+	},
+	"playground.lead": {
+		"message": "아래 예제를 클릭하거나 정돈되지 않은 주소를 직접 입력해 보세요. 실시간 실행 시 22 MB 글로벌 모델을 한 번 다운로드한 뒤 API 호출 없이 이 브라우저 탭 안에서 완전히 실행됩니다."
+	},
+	"playground.loadingModel": {
+		"message": "22 MB 글로벌 모델 불러오는 중…"
+	},
+	"playground.initError": {
+		"message": "브라우저 파서를 초기화하지 못했습니다."
+	},
+	"playground.presetsLabel": {
+		"message": "샘플 주소"
+	},
+	"playground.inputLabel": {
+		"message": "WebAssembly로 로컬에서 파싱할 주소"
+	},
+	"playground.inputPlaceholder": {
+		"message": "자유 형식 주소를 붙여넣거나 입력하세요 (미국, 영국, 독일, 일본, 사서함, 일반 텍스트 등)…"
+	},
+	"playground.buttonLoading": {
+		"message": "불러오는 중…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "로컬에서 파싱"
+	},
+	"playground.buttonRunWasm": {
+		"message": "브라우저에서 실시간 실행 (WASM)"
+	},
+	"playground.errorBanner": {
+		"message": "브라우저 모델을 불러오지 못했습니다 ({detail}). {command} 명령으로 로컬에서 파서를 실행할 수 있습니다."
+	},
+	"playground.extractedComponents": {
+		"message": "추출된 구성 요소"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "파싱된 주소 필드"
+	},
+	"playground.emptyChips": {
+		"message": "추출된 우편 주소 구성 요소가 없습니다. Mailwoman은 주소가 아닌 텍스트를 도로명이나 도시 필드에 억지로 넣지 않고 판단을 보류합니다."
+	},
+	"playground.badgeLive": {
+		"message": "WASM 실시간 · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "네트워크 요청 0건"
+	},
+	"playground.badgeDownloading": {
+		"message": "모델 다운로드 중 ({percent}%)"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "WASM 불러오는 중…"
+	},
+	"playground.badgePreview": {
+		"message": "프리셋 미리보기 · 입력하면 브라우저에서 실행"
+	},
+	"playground.structuredOutput": {
+		"message": "구조화된 출력"
+	},
+	"playground.jsonShape": {
+		"message": "JSON 구조"
+	},
+	"playground.footerText": {
+		"message": "좌표도 필요하신가요? 브라우저 파서와 로컬 SQLite 지오코딩을 결합하거나 {earthLink}에서 전 세계 루프톱 검색을 체험해 보세요."
+	},
+	"playground.footerLink": {
+		"message": "브라우저 설정 가이드 →"
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "가격 출처"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " — 정가 기준, {date} 확인."
+	},
+	"pricingCalc.fine": {
+		"message": "추정치는 인용된 공개 정가 기준입니다(가장 오래된 출처: {date}). 크레딧, 세금 및 별도 협의 단가는 제외됩니다."
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "월간 주소 조회량"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "주요 월간 조회량 프리셋"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "월간 주소 조회량 (로그 스케일)"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "월 {count}건의 주소"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "공급자 카테고리 필터"
+	},
+	"pricingCalc.col.provider": {
+		"message": "공급자"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "상대 월간 비용"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "월간 비용 (USD)"
+	},
+	"pricingCalc.compareLink": {
+		"message": "비교 →"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "{provider}, {product}의 가격 출처"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "정가 기준, {date} 확인"
+	},
+	"pricingCalc.customTier": {
+		"message": "맞춤 요금제"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "별도 견적 문의"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "영구 저장 · 로컬 PII · 신경망 파서"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "상용 라이선스, 조회 무제한 (임직원 250명 미만 및 연 매출 $10M 미만, 호스팅·데이터 별도)"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "월 {lookups}건 조회 기준 ({provider} 대비)"
+	},
+	"pricingCalc.summary.save": {
+		"message": "월 {monthly} 절감 (연 {yearly})"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "월 {lookups}건 조회 시 {provider}는 별도 영업 견적이 필요합니다"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "Mailwoman은 월 {price} 정액 유지"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "월 {lookups}건 조회 기준 {provider} 정가는 월 {cost}입니다 ({badge})"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman은 무료(AGPL) 또는 월 {price} · 영구 저장 및 로컬 VPC/브라우저 실행"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "상담 예약"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "예약 대화상자 닫기"
+	},
+	"license.issued.title": {
+		"message": "발급된 라이선스"
+	},
+	"license.issued.description": {
+		"message": "결제 후 Stripe에서 돌아오는 페이지입니다. 결제가 확인되면 라이선스 키가 표시됩니다."
+	},
+	"license.issued.heading": {
+		"message": "발급된 라이선스"
+	},
+	"license.issued.loading": {
+		"message": "불러오는 중…"
+	},
+	"training.title": {
+		"message": "학습"
+	},
+	"training.description": {
+		"message": "Mailwoman 신경망 주소 파서의 대화형 학습 지표 대시보드입니다."
+	},
+	"training.heading": {
+		"message": "학습 지표"
+	},
+	"training.lead": {
+		"message": "Trackio API에서 가져온 실시간 학습 손실, 검증 F1 및 구성 요소별 지표입니다. 실행과 지표를 선택해 학습 진행 상황을 비교하세요."
+	},
+	"training.loading": {
+		"message": "학습 차트 불러오는 중…"
+	},
+	"training.buildFooter": {
+		"message": "빌드 {commit} · {time}"
+	},
+	"theme.CodeBlock.copy": {
+		"message": "복사",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "복사했습니다",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "복사 실패"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "클립보드에 코드 복사",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "유효한 결정"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "현재 유효한 설계 결정입니다. 후속 결정으로 대체되기 전까지 유지됩니다."
+	},
+	"docRecord.status.superseded": {
+		"message": "대체됨"
+	},
+	"docRecord.supersededBy": {
+		"message": "{link}에 의해 대체되었습니다."
+	},
+	"i18n.fallbackNotice": {
+		"message": "이 페이지는 아직 {language} 번역이 제공되지 않아 영어 원문을 표시합니다."
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "언어",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"notFound.destination.start.label": {
+		"message": "시작하기"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "Mailwoman을 설치하고 첫 번째 파싱 결과를 확인하세요."
+	},
+	"notFound.destination.pricing.label": {
+		"message": "요금제"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "AGPL 하에서는 무료, 또는 정액 상용 라이선스를 선택하세요."
+	},
+	"notFound.destination.reference.label": {
+		"message": "레퍼런스"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "CLI, HTTP API 및 런타임 플래그 문서입니다."
+	},
+	"notFound.destination.research.label": {
+		"message": "필드 노트"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "반복 개선 노트와 설계 기록입니다."
+	},
+	"notFound.title": {
+		"message": "이 주소에는 페이지가 없습니다"
+	},
+	"notFound.body": {
+		"message": "{path} 경로에 게시된 페이지가 없습니다. 문서 개편 과정에서 페이지가 이동했거나 주소에 오타가 있을 수 있습니다."
+	},
+	"notFound.searchHint": {
+		"message": "{shortcut} 키를 눌러 사이트를 검색하거나 아래 항목에서 시작해 보세요."
+	},
+	"notFound.report": {
+		"message": "이 사이트의 링크를 따라 들어오셨다면 저희가 수정해야 할 문제입니다. 어느 페이지에서 오셨는지 {issueLink}로 알려 주세요."
+	},
+	"notFound.openIssue": {
+		"message": "이슈 등록"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "페이지에 오류가 발생하였습니다.",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "맨 위로 스크롤하기",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "게시물 목록",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "게시물 목록",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "블로그 게시물 목록 탐색",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "이전 페이지",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "다음 페이지",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "블로그 게시물 탐색",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "이전 게시물",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "다음 게시물",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "모든 태그 보기",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "시스템 모드",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "밝은 모드",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "어두운 모드",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "어두운 모드와 밝은 모드 전환하기 (현재 {mode})",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "탐색 경로",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "문서 페이지",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "이전",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "다음",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "{count}개 문서가",
+		"description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "{nDocsTagged} \"{tagName}\" 태그에 분류되었습니다",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "버전: {versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "{siteTitle} {versionLabel} 문서는 아직 정식 공개되지 않았습니다.",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "{siteTitle} {versionLabel} 문서는 더 이상 업데이트되지 않습니다.",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "최신 문서는 {latestVersionLink} ({versionLabel})을 확인하세요.",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "최신 버전",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "페이지 편집",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "{heading}에 대한 직접 링크",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": " {date}에",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": " {user}가",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "최종 수정: {atDate}{byUser}",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.NotFound.title": {
+		"message": "페이지를 찾을 수 없습니다.",
+		"description": "The title of the 404 page"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "버전",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "태그:",
+		"description": "The label alongside a tag list"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "닫기",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.admonition.caution": {
+		"message": "주의",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "위험",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "정보",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "노트",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "팁",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "경고",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "최근 블로그 문서 둘러보기",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "사이드바 분류 '{label}' 펼치기",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "사이드바 분류 '{label}' 접기",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "(새 탭에서 열림)",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "메인",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.NotFound.p1": {
+		"message": "원하는 페이지를 찾을 수 없습니다.",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "사이트 관리자에게 링크가 깨진 것을 알려주세요.",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "이 페이지에서",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readMore": {
+		"message": "자세히 보기",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "{title} 에 대해 더 읽어보기",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "약 {readingTime}분",
+		"description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "줄 바꿈 전환",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "홈",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "사이드바 숨기기",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "사이드바 숨기기",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "문서 사이드바",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "사이드바 닫기",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "← 메인 메뉴로 돌아가기",
+		"description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "사이드바 펼치거나 접기",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "드롭다운 펼치기",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "드롭다운 접기",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "사이드바 열기",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "사이드바 열기",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.blog.post.plurals": {
+		"message": "{count}개 게시물",
+		"description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.tagTitle": {
+		"message": "\"{tagName}\" 태그로 연결된 {nPosts}개의 게시물이 있습니다.",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "저자",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "모든 저자 보기",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "작성자가 아직 게시글을 작성하지 않았습니다.",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "색인되지 않은 문서",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "이 문서는 색인되지 않습니다. 검색 엔진이 이 문서를 색인하지 않으며, 주소를 알고 있는 사용자만 접근할 수 있습니다.",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "작성 중인 페이지",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "이 페이지는 아직 작성 중입니다. 개발 환경에서만 보이며 프로덕션 빌드에서는 제외됩니다.",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "{count} 항목",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "다시 시도해 보세요",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "본문으로 건너뛰기",
+		"description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "태그",
+		"description": "The title of the tag list page"
+	},
+	"theme.megaMenu.features.label": {
+		"message": "기능"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "파싱 및 지오코딩"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "주소 텍스트를 읽고, 장소를 찾고, 애플리케이션에 위치 정보를 더하세요."
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "주소 파싱"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "자유 형식 텍스트를 도로명, 동·호수, 우편번호 등 주소 필드로 분해합니다."
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "주소 지오코딩"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "로컬 지리 데이터를 사용해 주소를 장소나 좌표에 매칭합니다."
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "역방향 조회"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "좌표에 해당하는 도시, 지역 및 국가를 찾습니다."
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "지명 자동완성"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "입력하는 동안 지명과 장소 유형을 실시간으로 제안합니다."
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "우편 주소 서식 지정"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "주소 필드를 수신 국가의 우편 주소 형식에 맞게 정렬합니다."
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "좌표 보강"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "레코드에 다양한 좌표 형식과 국가 참조 필드를 추가합니다."
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "레코드 처리"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "폼 입력, 데이터 적재 및 레코드 매칭을 위해 주소 데이터를 정제합니다."
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "폼 주소 파싱"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "결제 화면과 CRM의 한 줄 주소 입력을 구조화된 주소 필드로 분리합니다."
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "텍스트 정규화"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "원문 텍스트를 유지하면서 띄어쓰기와 문장 부호를 정리합니다."
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "주소 검증"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "수집 규칙에 맞춰 필수 필드와 우편번호 형식을 검증합니다."
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "중복 매칭"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "중복 후보를 묶고 검토할 수 있도록 주소 쌍의 유사도 점수를 산출합니다."
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "이커머스 결제"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "키 입력당 API 요금 없이 브라우저에서 한 줄 결제 주소를 파싱합니다."
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM, MDM 및 데이터 보강"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "영구 저장을 지원하면서 데이터 웨어하우스 테이블을 로컬에서 중복 제거하고 지오코딩합니다."
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "일괄 지오코딩"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "주소당 라이선스 요금 없이 로컬 데이터로 주소 파일을 일괄 처리합니다."
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "배포 및 통합"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "엔진을 어디서 실행하고 애플리케이션과 어떻게 연결할지 선택하세요."
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "브라우저 파싱"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "입력 내용을 서버로 보내지 않고 브라우저에서 주소를 파싱합니다."
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "자체 호스팅 지오코딩"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "주소 조회와 지리 데이터를 모두 자체 인프라 안에 보관합니다."
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "호환 HTTP API"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "기존 Nominatim, Photon, libpostal 클라이언트를 그대로 연결합니다."
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "보안 및 데이터 주권"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "PII 외부 유출 차단, 오프라인 Ed25519 키 및 라이선스 의무 제어를 제공합니다."
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "공공기관 주소 대장 QA"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "오프라인 ISO 19160-3 CSV 감사, CI 품질 검사 및 파트너 변경분 피드를 지원합니다."
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "통신 및 광통신 MDU"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "출입구·루프톱 좌표 구분, 시설 현황서 및 BDC/Ofcom 레이어를 제공합니다."
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "맞춤형 지역 모델"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "지역 또는 산업별 주소 형식에 맞춘 프라이빗 모델 제작을 의뢰하세요."
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "애플리케이션 및 명령줄"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "JavaScript 및 TypeScript 패키지를 사용하거나 CLI로 주소 작업을 실행합니다."
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "지도에서 주소 테스트하기"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "Earth에서 주소를 검색하고 매칭된 장소, 좌표 및 출처를 직접 확인해 보세요."
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "Earth 열기"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "비교"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "SaaS API"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "정액 자체 호스팅 라이선스 및 영구 저장을 호스팅 지오코딩 API와 비교해 보세요."
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "요청당 과금 대신 좌표 영구 저장과 정액 요금을 제공합니다."
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "로컬 npm과 SQLite 레이어로 AWS 종속성과 1,000건당 $4 저장 요금을 없애세요."
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "1,000건당 $5 Geocoding v6 요금 없이 영구 저장과 비정형 주소 파싱을 지원합니다."
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "30일 삭제 조항이나 분리된 SKU 없이 루프톱 좌표를 영구 보관하세요."
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "로컬 BYOD OS AddressBase로 1,000건당 £25–£57 영국 크레딧 소진과 SAME 보고를 없애세요."
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "주소 검증 API"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "Smarty, Loqate, Melissa, Lob의 비용, 파싱 및 CASS 범위를 비교합니다."
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "종량제 클라우드 지오코딩·검증 대신 PII 유출 없는 자체 호스팅을 선택하세요."
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "PolyForm Shield와 C libpostal 대비 1 GB 미만 RAM, 22 MB 브라우저/Node 파서 및 OSI AGPL."
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "30일 캐시 제한이나 엔터프라이즈 저장 추가 요금 없이 좌표를 영구 저장합니다."
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "국가 주소 대장과 로컬 파싱으로 일일 크레딧 제한과 OSM 단독 데이터의 공백을 해소합니다."
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "6개국 제한을 넘어 로컬 정액 비용 구조와 오프라인 파싱으로 전 세계를 지원합니다."
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "월간 할당량 등급이나 속도 제한 없이 더 높은 정확도로 로컬에서 실행하세요."
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "선택적 무-ODbL 데이터와 함께 고객 주소를 자체 스택 안에 안전하게 유지하세요."
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "좌표를 영구 저장하고 셀프서비스 속도 제한을 없애세요."
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "좌표를 영구 보관하고, 원하는 베이스맵을 사용하며, 영업 견적 절차를 생략하세요."
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "기존 Nominatim 클라이언트는 유지하면서 일일 한도와 캐싱 제약을 없애세요."
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "맞춤 견적 대비 오프라인 DIGIPIN 디코딩, 영구 오픈 데이터 저장 및 정액 로컬 파싱."
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "종량제 INR 요금, FUP 제한 및 ML/AI 금지 대비 글로벌 파싱과 무제한 분석."
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "동남아시아의 1,000건당 $4 AWS 저장 결과 요금을 없애고 215개 이상 지역으로 확장하세요."
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "맞춤 견적과 30일 캐시 제한 대비 공개된 정액 자체 호스팅 라이선스와 영구 저장."
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap (싱가포르)"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "싱가포르의 분당 250건 SLA API와 함께 글로벌 오프라인 파싱 및 무제한 일괄 처리를 지원합니다."
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "자체 호스팅"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "오픈 소스 엔진 간 메모리 사용량, 구축 시간, 호스팅 옵션 및 정확도를 비교합니다."
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "모든 자체 호스팅 엔진"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "메모리, 클라우드 적합성, 구축 시간 및 정확도를 나란히 비교합니다."
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "128 GB PostgreSQL 서버 대신 1 GB 미만 SQLite로 운영합니다."
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias 및 libpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "컨테이너 6개와 75 GB Elasticsearch 클러스터 대신 단일 프로세스로 실행합니다."
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "2 GB C libpostal을 컴파일하는 대신 22 MB npm 및 브라우저 WASM 파서를 사용합니다."
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "더 빠른 로컬 조회, 더 적은 메모리, 더 뛰어난 비정형 주소 정확도."
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "MapTiler Cloud 및 Server와 함께 활용할 수 있는 오픈 소스 자체 호스팅 파서·지오코더."
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "모든 지오코더 비교하기"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "개발자"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "시작하기"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "첫 번째 주소 파싱하기"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "파싱 판단 근거 살펴보기"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "주소 파일 지오코딩하기"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "Mailwoman HTTP 서버 실행하기"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "통합 계획 및 테스트"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "활용 가이드"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "주소 통합 계획 수립하기"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "보유 주소로 Mailwoman 평가하기"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "주소 통합 단계적 적용하기"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "파싱 또는 지오코딩 문제 제보하기"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "입력 준비 및 검토"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "직접 파싱 전 주소 정규화하기"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "결과를 단일 국가 내로 제한하기"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "사서함 레코드를 우편 검토 대상으로 분류하기"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "교차로 표기를 검토 대상으로 분류하기"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "단독 우편번호에 국가 컨텍스트 요구하기"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "랜드마크 및 상대 위치 질의 처리하기"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "파싱 결과를 검토 단계로 라우팅하기"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "애플리케이션 정책에 따라 파싱 결과 검사하기"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "장소 검색 및 데이터 관리"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "레코드 파일 일괄 지오코딩하기"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "좌표 역지오코딩하기"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "경계 상자 내 행정 구역 찾기"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "도시와 국가 간 관심 지점(POI) 순위 지정 및 비교하기"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "지오코딩 결과의 근거 검토하기"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "로컬 데이터 설치, 점검, 롤백 및 정리하기"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "프라이빗 주소 레이어 구축 및 Ordnance Survey API 연동하기"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "주소 대장 감사 및 스냅샷 변경분 내보내기"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "GitHub Actions 및 GitLab CI에서 주소 대장 QA 자동화하기"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "연동 및 배포"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "create-mailwoman으로 프로젝트 스캐폴딩하기"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "브라우저에서 주소 파싱하기"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "지명 자동완성 추가하기"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "MapLibre 지오코더 컨트롤 추가하기"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "QGIS에서 주소 지오코딩, 파싱 및 검사하기"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "Python 및 Rust HTTP 클라이언트 사용하기"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "Nominatim, Photon 또는 libpostal 클라이언트를 Mailwoman에 연결하기"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "Mailwoman MCP 서버 사용하기"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "Claude Code용 Mailwoman 스킬 설치하기"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "DuckDB Spatial 및 GeoParquet에서 주소 파싱하기"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "PostgreSQL 및 PostGIS에서 주소 파싱 및 지오코딩하기"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "컨테이너에 서버 배포하기"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "국내 주권형 인프라 스택 배포하기"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "매칭 및 데이터 보강"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "주소 레코드 매칭 및 중복 제거하기"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "결과에 메타데이터 주석 추가하기"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "엔터프라이즈 워크플로"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "시설 현황서와 규제 데이터로 광통신 MDU 구축 계획 수립하기"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "맞춤형 지역 모델 의뢰 및 검증하기"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "레퍼런스"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "CLI 명령어 레퍼런스"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "HTTP 인터페이스"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "Node 라이브러리 API"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "파싱 및 지오코딩 결과 스키마"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "패키지 및 런타임"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "브라우저 런타임 및 바이너리 아티팩트"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "데이터 및 로케일"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "지원 언어 및 국가"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "배포 옵션"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "개념 설명"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "하나의 건물에 여러 유효한 주소가 있을 수 있는 이유"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "Mailwoman이 텍스트를 주소 구성 요소로 변환하는 방법"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "지오코딩 좌표에 정밀도 등급이 부여되는 이유"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "Mailwoman이 장소, 랜드마크 및 시설의 순위를 매기는 방법"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "신뢰도 점수가 알려 주는 정보"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "모델 품질 주장을 뒷받침하는 근거는 무엇인가?"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "주소 결과가 입증할 수 있는 범위"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "리소스"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "국가별 주소 가이드"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "전체 국가별 가이드"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "호주"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "브라질"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "캐나다"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "프랑스"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "독일"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "일본"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "영국"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "미국"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "데이터 및 벤치마크"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "글로벌 주소 커버리지"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "주소 형태 빈도 분포"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "데이터 출처 및 라이선스"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "릴리스 상태"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "벤치마크"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "지오코더별 벤치마크 결과"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "프로젝트 노트"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "용어집"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "주소 파싱, 지오코딩 및 평가 관련 용어의 정의입니다."
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "필드 노트"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "반복 개선 노트, 릴리스 회고 및 엔지니어링 로그입니다."
+	},
+	"playground.preset.us-storefront": {
+		"message": "상가 + 아파트"
+	},
+	"playground.preset.uk-locality": {
+		"message": "영국 우편번호"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "일본어 한자"
+	},
+	"playground.preset.de-street": {
+		"message": "독일 도로명"
+	},
+	"playground.preset.po-box": {
+		"message": "사서함"
+	},
+	"playground.preset.junk": {
+		"message": "배송 메모"
+	},
+	"playground.tag.venue": {
+		"message": "장소"
+	},
+	"playground.tag.house_number": {
+		"message": "건물 번호"
+	},
+	"playground.tag.street": {
+		"message": "도로명"
+	},
+	"playground.tag.unit": {
+		"message": "동·호수 / 층"
+	},
+	"playground.tag.po_box": {
+		"message": "사서함"
+	},
+	"playground.tag.neighborhood": {
+		"message": "동네"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "하위 지역"
+	},
+	"playground.tag.locality": {
+		"message": "도시"
+	},
+	"playground.tag.region": {
+		"message": "시/도 / 지역"
+	},
+	"playground.tag.postcode": {
+		"message": "우편번호"
+	},
+	"playground.tag.country": {
+		"message": "국가"
+	},
+	"playground.tag.block": {
+		"message": "블록"
+	},
+	"playground.kind.structured_address": {
+		"message": "도로명 주소"
+	},
+	"playground.kind.address": {
+		"message": "도로명 주소"
+	},
+	"playground.kind.po_box": {
+		"message": "사서함"
+	},
+	"playground.kind.intersection": {
+		"message": "교차로"
+	},
+	"playground.kind.postcode_only": {
+		"message": "단독 우편번호"
+	},
+	"playground.kind.landmark": {
+		"message": "랜드마크 / 장소"
+	},
+	"playground.kind.non_address": {
+		"message": "비주소 (판단 보류)"
+	},
+	"coverage.mode.osm.label": {
+		"message": "OpenStreetMap 포함"
+	},
+	"coverage.mode.osm.description": {
+		"message": "국가 주소 대장과 함께 OpenStreetMap을 활성화했을 때의 예상 주소 조회 정밀도입니다."
+	},
+	"coverage.mode.permissive.label": {
+		"message": "오픈 데이터 전용"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "공공 국가 주소 대장과 우편 데이터셋만 사용하는 엄격한 비-ODbL 조회 정밀도입니다."
+	},
+	"coverage.mode.parsing.label": {
+		"message": "주소 파싱"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "전 세계 지역에 대한 신경망 파서 숙련도입니다. 파싱은 지리 데이터베이스 없이 어디서나 동작합니다."
+	},
+	"coverage.region.world": {
+		"message": "전 세계"
+	},
+	"coverage.region.na": {
+		"message": "북미"
+	},
+	"coverage.region.eu": {
+		"message": "유럽"
+	},
+	"coverage.region.apac": {
+		"message": "아시아 태평양"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "지오코딩 API"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "검증 및 영구 저장"
+	},
+	"pricingCalc.tab.all": {
+		"message": "모든 공급자"
+	}
+}

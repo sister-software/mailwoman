@@ -136,7 +136,7 @@
 		"description": "The label of footer link with label=Inquiries linking to mailto:hello@sister.software?subject=Hello%20Sister..."
 	},
 	"copyright": {
-		"message": "© 2026 Teffen Ellis. Sister Software is a DBA of Nirrius LLC.",
+		"message": "© 2026 Teffen Ellis. Sister Software は Nirrius LLC の商号です。",
 		"description": "The footer copyright"
 	}
 }

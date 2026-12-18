@@ -871,5 +871,1118 @@
 	"theme.tags.tagsPageTitle": {
 		"message": "タグ",
 		"description": "The title of the tag list page"
+	},
+	"training.title": {
+		"message": "モデル学習"
+	},
+	"training.description": {
+		"message": "Mailwoman ニューラル住所パーサーのインタラクティブな学習メトリクスダッシュボード。"
+	},
+	"training.heading": {
+		"message": "学習メトリクス"
+	},
+	"training.lead": {
+		"message": "Trackio API から取得したライブ学習損失、検証 F1、コンポーネント別メトリクスを表示します。実行とメトリクスを選択して学習の進捗を比較できます。"
+	},
+	"training.loading": {
+		"message": "学習チャートを読み込み中…"
+	},
+	"training.buildFooter": {
+		"message": "ビルド {commit} · {time}"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "高いパース精度"
+	},
+	"coverageMap.parser.thin": {
+		"message": "パース対応済み"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "汎用モデルによるパース"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "国の住所台帳による建物単位の厳密検索"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "OpenStreetMap による建物単位の厳密検索"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "OpenStreetMap による通り単位の検索"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "{level}レベルの検索"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "建物単位の厳密カバレッジ {pct}%"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "通り単位のカバレッジ {pct}%"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "郵便番号エリアのカバレッジ {pct}%"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "オープンデータ限定モードでは{level}"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "グローバル住所パーサーは地図データベースなしで動作します"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "カバレッジマップの操作"
+	},
+	"coverageMap.zoomIn": {
+		"message": "拡大"
+	},
+	"coverageMap.zoomOut": {
+		"message": "縮小"
+	},
+	"coverageMap.resetWorld": {
+		"message": "世界全体表示に戻す"
+	},
+	"coverageMap.resetView": {
+		"message": "表示をリセット"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "カバレッジマップレイヤー"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "地域へ移動"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "インタラクティブ世界カバレッジマップ"
+	},
+	"coverage.loading": {
+		"message": "インタラクティブカバレッジマップを読み込み中…"
+	},
+	"coverage.loadMapButton": {
+		"message": "インタラクティブマップを読み込む"
+	},
+	"coverage.caption": {
+		"message": "住所パースは地図データベースなしでどの国でもローカル実行できます。検索精度は、読み込んだローカルの OpenStreetMap および各国公的台帳レイヤーに依存します。"
+	},
+	"coverage.link.jurisdictions": {
+		"message": "全 259 の管轄区域"
+	},
+	"coverage.link.support": {
+		"message": "テスト済みサポート対象"
+	},
+	"coverage.link.earth": {
+		"message": "Earth で全画面マップを開く ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "相談を予約"
+	},
+	"featureCta.buyLicense": {
+		"message": "商用ライセンスを購入 — 月額 {price}"
+	},
+	"featureCta.startFree": {
+		"message": "AGPL で無料で始める"
+	},
+	"buyLicense.monthly.name": {
+		"message": "月払い"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "1 法人あたり月額"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "毎月自動更新。キーは支払い済み期間に加えて 14 日間有効です。"
+	},
+	"buyLicense.monthly.cta": {
+		"message": "月払いで購入 →"
+	},
+	"buyLicense.yearly.name": {
+		"message": "年払い"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "1 法人あたり年額"
+	},
+	"buyLicense.yearly.note": {
+		"message": "月あたり {rate} 相当です。"
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "毎年自動更新。1 年間に加えて 14 日間有効なキーが 1 つ発行されます。"
+	},
+	"buyLicense.yearly.cta": {
+		"message": "年払いで購入 →"
+	},
+	"buyLicense.fine": {
+		"message": "従業員数 250 名未満かつ年間売上 1,000 万ドル未満の企業が対象です。決済画面ではライセンシーの正式法人名と{agreementLink}への同意が必要です。お支払い完了後、ライセンスキーと更新用シークレットが表示されるページへ遷移し、同じキーがメールでも届きます。"
+	},
+	"buyLicense.agreementLink": {
+		"message": "商用ライセンス契約"
+	},
+	"buyLicense.billingPortal": {
+		"message": "カード変更、プラン変更、解約は{portalLink}から行えます。"
+	},
+	"buyLicense.portalLink": {
+		"message": "請求ポータル"
+	},
+	"license.issued.copied": {
+		"message": "✓ コピーしました"
+	},
+	"license.issued.field.licensee": {
+		"message": "ライセンシー"
+	},
+	"license.issued.field.scope": {
+		"message": "適用範囲"
+	},
+	"license.issued.scopeAll": {
+		"message": "すべてのパッケージ"
+	},
+	"license.issued.field.issued": {
+		"message": "発行日"
+	},
+	"license.issued.field.validUntil": {
+		"message": "有効期限"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires}（UTC、当日を含む）"
+	},
+	"license.issued.field.licenseId": {
+		"message": "ライセンス ID"
+	},
+	"license.issued.yourKey": {
+		"message": "ライセンスキー"
+	},
+	"license.issued.copyKey": {
+		"message": "キーをコピー"
+	},
+	"license.issued.copyEnv": {
+		"message": ".env 行としてコピー"
+	},
+	"license.issued.yourSecret": {
+		"message": "更新用シークレット"
+	},
+	"license.issued.shownOnce": {
+		"message": "一度のみ表示されます。"
+	},
+	"license.issued.keepSecret": {
+		"message": "キーと一緒に保管してください。更新後のキー取得に使用します。"
+	},
+	"license.issued.copySecret": {
+		"message": "シークレットをコピー"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "更新用シークレットはこのページの初回読み込み時に表示済みで、初回のメールにも記載されています。再表示はできません。"
+	},
+	"license.issued.installHeading": {
+		"message": "インストール手順"
+	},
+	"license.issued.installLead": {
+		"message": "Mailwoman を実行する各マシンでキーを一度登録し、状態を確認します："
+	},
+	"license.issued.copyCommands": {
+		"message": "コマンドをコピー"
+	},
+	"license.issued.envHint": {
+		"message": "または環境変数 {envVar} を設定します。更新後は {refreshCmd} で最新のキーを取得できます。"
+	},
+	"license.issued.billingPortal": {
+		"message": "同じキーがメールにも送信されています。カード変更、プラン変更、解約は{portalLink}から行えます。"
+	},
+	"license.issued.portalLink": {
+		"message": "請求ポータル"
+	},
+	"license.issued.polling": {
+		"message": "Stripe でお支払いを確認しています… 数秒で完了し、このページは自動的に更新されます。"
+	},
+	"license.issued.waitingTooLong": {
+		"message": "お支払いは記録されましたが、キーの発行準備がまだ完了していません。準備でき次第メールで自動送信されます。1 時間経っても届かない場合は、セッション ID {sessionID} を添えて {support} までご連絡ください。"
+	},
+	"license.issued.revoked": {
+		"message": "このライセンスは失効しています。{support} までお問い合わせください。"
+	},
+	"license.issued.notFound": {
+		"message": "このセッションは Stripe に見つかりませんでした。Stripe から届いたリンクを使用するか、{support} までご連絡ください。"
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "ライセンスサービスから応答がありませんでした。キーはメールで自動送信されます。このページを再読み込みして再試行してください。"
+	},
+	"playground.heading": {
+		"message": "ブラウザ上で住所パーサーを試す"
+	},
+	"playground.lead": {
+		"message": "下のサンプルをクリックするか、表記揺れのある任意の住所を入力してください。ライブ実行では 22 MB のグローバルモデルを一度だけダウンロードし、API 通信ゼロでこのブラウザタブ内だけで実行されます。"
+	},
+	"playground.loadingModel": {
+		"message": "22 MB のグローバルモデルを読み込み中…"
+	},
+	"playground.initError": {
+		"message": "ブラウザパーサーを初期化できませんでした。"
+	},
+	"playground.presetsLabel": {
+		"message": "サンプル住所"
+	},
+	"playground.inputLabel": {
+		"message": "WebAssembly でローカルパースする住所"
+	},
+	"playground.inputPlaceholder": {
+		"message": "自由形式の住所を貼り付けるか入力してください（米国、英国、ドイツ、日本、私書箱、非住所テキストなど）…"
+	},
+	"playground.buttonLoading": {
+		"message": "読み込み中…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "ローカルでパース"
+	},
+	"playground.buttonRunWasm": {
+		"message": "ブラウザでライブ実行（WASM）"
+	},
+	"playground.errorBanner": {
+		"message": "ブラウザ用モデルを読み込めませんでした（{detail}）。{command} を使ってローカルでパーサーを実行できます。"
+	},
+	"playground.extractedComponents": {
+		"message": "抽出された構成要素"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "パース済み住所フィールド"
+	},
+	"playground.emptyChips": {
+		"message": "郵便住所の構成要素は出力されませんでした。Mailwoman は住所ではないテキストを通り名や市区町村に無理に当てはめず、棄却します。"
+	},
+	"playground.badgeLive": {
+		"message": "WASM ライブ実行 · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "ネットワーク通信 0 回"
+	},
+	"playground.badgeDownloading": {
+		"message": "モデルをダウンロード中（{percent}%）"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "WASM を読み込み中…"
+	},
+	"playground.badgePreview": {
+		"message": "プリセット表示 · 入力するとブラウザで実行"
+	},
+	"playground.structuredOutput": {
+		"message": "構造化出力"
+	},
+	"playground.jsonShape": {
+		"message": "JSON 形式"
+	},
+	"playground.footerText": {
+		"message": "座標も必要ですか？ブラウザパーサーとローカル SQLite ジオコーディングを組み合わせるか、{earthLink} で全世界のルーフトップ検索をお試しください。"
+	},
+	"playground.footerLink": {
+		"message": "ブラウザ導入ガイド →"
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "価格情報の出典"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " — 公開定価（{date} 確認）。"
+	},
+	"pricingCalc.fine": {
+		"message": "試算には記載の公開定価を使用しています（最古の出典：{date}）。無料枠・クレジット、税金、個別交渉価格は含まれていません。"
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "月間の住所検索件数"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "一般的な月間検索件数"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "月間の住所検索件数（対数スケール）"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "月間 {count} 件の住所"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "プロバイダー種別で絞り込む"
+	},
+	"pricingCalc.col.provider": {
+		"message": "プロバイダー"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "相対的な月額料金"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "月額コスト（USD）"
+	},
+	"pricingCalc.compareLink": {
+		"message": "比較 →"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "{provider}（{product}）の価格出典"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "公開定価（{date} 確認）"
+	},
+	"pricingCalc.customTier": {
+		"message": "個別プラン"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "要見積もり"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "永続保存 · ローカル PII · ニューラルパーサー"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "商用ライセンス・件数無制限（従業員 250 名未満かつ年商 1,000 万ドル未満；ホスティング・データ費別）"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "月間 {lookups} 件検索時（{provider} と比較）"
+	},
+	"pricingCalc.summary.save": {
+		"message": "月額 {monthly}（年額 {yearly}）の削減"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "月間 {lookups} 件の検索では、{provider} は個別の営業見積もりが必要です"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "Mailwoman は月額 {price} の定額のまま"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "月間 {lookups} 件の検索で {provider} の定価は月額 {cost}（{badge}）"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman は無料（AGPL）または月額 {price} · 永続保存とローカル VPC／ブラウザ実行に対応"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "相談を予約"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "予約ダイアログを閉じる"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "有効な決定"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "現在有効な設計決定です。後継の決定で置き換えられるまで適用されます。"
+	},
+	"docRecord.status.superseded": {
+		"message": "置換済み"
+	},
+	"docRecord.supersededBy": {
+		"message": "{link} により置き換えられました。"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "コピーに失敗しました"
+	},
+	"theme.megaMenu.features.label": {
+		"message": "機能"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "パースとジオコーディング"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "住所テキストを解析し、場所を特定して、アプリケーションに位置コンテキストを追加します。"
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "住所パース"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "自由形式のテキストを通り名、部屋番号、郵便番号などの住所フィールドに分解します。"
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "住所ジオコーディング"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "ローカルの地理データを用いて住所を場所や座標に対応付けます。"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "逆引き検索"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "座標に対応する市区町村・地域・国を検索します。"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "地名オートコンプリート"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "入力に合わせて地名と種別を候補表示します。"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "郵便住所フォーマット"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "宛先国の郵便規約に従って住所フィールドを整列します。"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "座標エンリッチメント"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "レコードに各種座標形式や国参照フィールドを付与します。"
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "レコード処理"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "フォーム入力、一括取り込み、レコード照合のために住所データを整備します。"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "フォーム住所パース"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "チェックアウトや CRM の単一入力欄を構造化住所フィールドへ分割します。"
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "テキスト正規化"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "原文を保持したまま空白や句読点を整えます。"
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "住所バリデーション"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "受け入れルールに照らして必須フィールドと郵便番号形式を検証します。"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "重複アドレス照合"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "重複候補をグループ化し、レビュー用に住所ペアをスコア化します。"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "EC チェックアウト"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "キー入力ごとの API 課金なしで、1 行の住所入力をブラウザ内でパースします。"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM・MDM・データ補強"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "データウェアハウスのテーブルをローカルで名寄せ・ジオコーディングし永続保存します。"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "バッチジオコーディング"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "住所ごとのライセンス課金なしで、ローカルデータにより住所ファイルを一括処理します。"
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "デプロイと統合"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "エンジンの実行場所とアプリケーションからの接続方法を選べます。"
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "ブラウザパース"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "入力内容をサーバーへ送信せず、ブラウザ内で住所をパースします。"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "セルフホストジオコーディング"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "住所クエリと地理データをすべて自社インフラ内に留めます。"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "互換 HTTP API"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "既存の Nominatim、Photon、libpostal クライアントをそのまま接続できます。"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "セキュリティとデータ主権"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "PII の外部送信ゼロ、オフライン Ed25519 キー、ライセンス義務制御を提供します。"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "行政機関向け住所台帳 QA"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "オフラインの ISO 19160-3 CSV 監査、CI 品質チェック、連携先向け差分フィードに対応します。"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "通信・光ファイバー MDU 計画"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "入口と屋根中心の配置区別、施設台帳、BDC / Ofcom レイヤーを扱えます。"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "カスタム地域モデル"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "地域固有または業界固有の住所形式に最適化したプライベートモデルを受託構築できます。"
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "アプリケーションと CLI"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "JavaScript や TypeScript パッケージとして組み込むか、CLI から住所処理ジョブを実行します。"
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "地図上で住所を試す"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "Earth で検索し、一致した場所、座標、出典データを確認できます。"
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "Earth を開く"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "比較"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "SaaS API"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "定額のセルフホストライセンスと永続保存を、ホスト型ジオコーディング API と比較します。"
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "リクエスト単位の課金に代わり、座標の永続保存と定額料金を実現します。"
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "ローカルの npm と SQLite レイヤーで AWS ロックインと $4/1K の保存課金を解消します。"
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "$5/1K の Geocoding v6 課金なしで永続保存と表記揺れ住所のパースを利用できます。"
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "30 日削除条項や細分化された SKU なしで、ルーフトップ座標を永続保存できます。"
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "ローカル BYOD の OS AddressBase により、£25〜£57/1K の英国クレジット消費と SAME 報告を不要にします。"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "住所バリデーション API"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "Smarty、Loqate、Melissa、Lob をコスト、パース性能、CASS 適用範囲で比較します。"
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "従量課金のクラウドジオコーディング・検証の代わりに、PII 外部送信ゼロでセルフホストできます。"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "1 GB 未満 RAM、22 MB ブラウザ／Node パーサー、OSI 認定 AGPL と PolyForm Shield・C 版 libpostal を比較します。"
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "30 日キャッシュ制限やエンタープライズ保存追加課金なしで座標を永続保存できます。"
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "日次クレジット上限や OSM 単体の欠落を、各国公的台帳とローカルパースで解消します。"
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "定額ローカル処理とオフラインパースで、6 か国限定を超えて全世界へ対応します。"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "月間クォータ階層やレート制限なしで、より高精度にローカル実行できます。"
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "オプションの ODbL 非依存データとともに、顧客住所を自社スタック内に保持できます。"
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "座標を永続保存し、セルフサービス版のレート制限をなくします。"
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "座標を永続化し、任意のベースマップを使い、営業見積もりを不要にします。"
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "Nominatim クライアントをそのまま活かしつつ、日次制限とキャッシュ制約を解消します。"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "オフライン DIGIPIN デコード、オープンデータの永続保存、定額ローカルパースを個別見積もりと比較します。"
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "INR 従量課金、FUP 上限、ML/AI 利用禁止に対し、グローバルパースと無制限の分析を提供します。"
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "東南アジアでの $4/1K AWS 保存課金をなくし、215 以上の地域へ拡張できます。"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "個別見積もりと 30 日キャッシュ制限に対し、公開定額のセルフホストライセンスと永続保存を提供します。"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap (シンガポール)"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "シンガポールの 250 件/分 SLA API と併用できる、グローバルなオフラインパースと無制限バッチ処理を提供します。"
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "セルフホスト"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "オープンソースエンジン間でメモリ使用量、構築時間、ホスティング構成、精度を比較します。"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "すべてのセルフホストエンジン"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "メモリ、クラウド適合性、構築時間、精度を並べて比較します。"
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "128 GB の PostgreSQL サーバーの代わりに 1 GB 未満の SQLite で動作します。"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias と libpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "6 つのコンテナと 75 GB の Elasticsearch クラスタの代わりに単一プロセスで動作します。"
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "2 GB の C 版 libpostal をビルドする代わりに、22 MB の npm およびブラウザ WASM パーサーを利用できます。"
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "より高速なローカル検索、少ないメモリ使用量、表記揺れ住所への高い精度を実現します。"
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "MapTiler Cloud・Server と並べて比較できる、オープンソースのセルフホストパーサー＆ジオコーダー。"
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "すべてのジオコーダーを比較"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "開発者向け"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "はじめに"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "最初の住所をパースする"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "パースの判定根拠を確認する"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "住所ファイルをジオコーディングする"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "Mailwoman HTTP サーバーを実行する"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "統合の計画とテスト"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "ハウツーガイド"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "住所処理の統合を計画する"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "自社の住所データで Mailwoman を評価する"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "住所処理の統合を段階導入する"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "パースまたはジオコーディングの問題を報告する"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "入力の準備と確認"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "直接パースの前に住所を正規化する"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "検索結果を 1 つの国に限定する"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "私書箱レコードを郵送確認フローへ振り分ける"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "交差点表記のレコードを確認フローへ振り分ける"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "郵便番号のみの入力に国コンテキストを必須にする"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "ランドマークや相対位置クエリを処理する"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "パース結果を確認フローへ振り分ける"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "パース済みレコードをアプリケーションポリシーで検証する"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "場所の検索とデータ管理"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "レコードファイルを一括ジオコーディングする"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "座標を逆ジオコーディングする"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "バウンディングボックス内の行政区画を検索する"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "都市・国をまたいで POI を順位付け・比較する"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "ジオコーディング結果の根拠を確認する"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "ローカルデータの導入・検証・ロールバック・整理"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "プライベート住所レイヤー構築と Ordnance Survey API 連携"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "住所台帳を監査しスナップショット差分を出力する"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "GitHub Actions と GitLab CI で住所台帳 QA を自動化する"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "接続とデプロイ"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "create-mailwoman でプロジェクトの雛形を作成する"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "ブラウザ内で住所をパースする"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "地名オートコンプリートを追加する"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "MapLibre ジオコーダーコントロールを追加する"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "QGIS で住所をジオコーディング・パース・確認する"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "Python および Rust の HTTP クライアントを使う"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "Nominatim・Photon・libpostal クライアントを Mailwoman へ向ける"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "Mailwoman MCP サーバーを使う"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "Claude Code 向け Mailwoman スキルをインストールする"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "DuckDB Spatial と GeoParquet で住所をパースする"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "PostgreSQL と PostGIS で住所をパース・ジオコーディングする"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "コンテナでサーバーをデプロイする"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "国内完結のデータ主権スタックをデプロイする"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "照合とデータ補強"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "住所レコードを照合・重複排除する"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "結果に注釈を付与する"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "エンタープライズワークフロー"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "施設台帳と規制データで光ファイバー MDU 整備を計画する"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "カスタム地域モデルの受託開発と検証"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "リファレンス"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "CLI コマンドリファレンス"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "HTTP インターフェース"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "Node ライブラリ API"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "パース・ジオコーディング結果スキーマ"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "パッケージとランタイム"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "ブラウザランタイムとバイナリ成果物"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "データとロケール"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "対応言語と対応国"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "デプロイ構成の選択"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "解説"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "1 つの建物に複数の有効な住所が存在する理由"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "Mailwoman がテキストを住所構成要素へ分解する仕組み"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "ジオコーディング座標に精度ティアがある理由"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "Mailwoman が場所・ランドマーク・施設を順位付けする仕組み"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "信頼度スコアから分かること"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "モデル品質の主張を裏付ける根拠とは"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "住所処理結果で確定できること"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "リソース"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "国別の住所ガイド"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "すべての国別ガイド"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "オーストラリア"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "ブラジル"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "カナダ"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "フランス"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "ドイツ"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "日本"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "イギリス"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "アメリカ合衆国"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "データとベンチマーク"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "世界の住所カバレッジ"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "住所構成パターンの頻度"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "データソースとライセンス"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "リリース状況"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "ベンチマーク"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "ジオコーダー別ベンチマーク結果"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "プロジェクトノート"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "用語集"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "住所パース、ジオコーディング、評価に関する用語の定義。"
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "フィールドノート"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "反復記録、リリース振り返り、エンジニアリングログ。"
+	},
+	"playground.preset.us-storefront": {
+		"message": "店舗 + 部屋番号"
+	},
+	"playground.preset.uk-locality": {
+		"message": "英国郵便番号"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "日本語漢字"
+	},
+	"playground.preset.de-street": {
+		"message": "ドイツの通り"
+	},
+	"playground.preset.po-box": {
+		"message": "私書箱"
+	},
+	"playground.preset.junk": {
+		"message": "配送メモ"
+	},
+	"playground.tag.venue": {
+		"message": "施設名"
+	},
+	"playground.tag.house_number": {
+		"message": "番地"
+	},
+	"playground.tag.street": {
+		"message": "通り"
+	},
+	"playground.tag.unit": {
+		"message": "部屋番号・階"
+	},
+	"playground.tag.po_box": {
+		"message": "私書箱"
+	},
+	"playground.tag.neighborhood": {
+		"message": "地区"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "町域"
+	},
+	"playground.tag.locality": {
+		"message": "市区町村"
+	},
+	"playground.tag.region": {
+		"message": "都道府県・州"
+	},
+	"playground.tag.postcode": {
+		"message": "郵便番号"
+	},
+	"playground.tag.country": {
+		"message": "国"
+	},
+	"playground.tag.block": {
+		"message": "街区・丁目"
+	},
+	"playground.kind.structured_address": {
+		"message": "番地付き住所"
+	},
+	"playground.kind.address": {
+		"message": "番地付き住所"
+	},
+	"playground.kind.po_box": {
+		"message": "私書箱"
+	},
+	"playground.kind.intersection": {
+		"message": "交差点"
+	},
+	"playground.kind.postcode_only": {
+		"message": "郵便番号のみ"
+	},
+	"playground.kind.landmark": {
+		"message": "ランドマーク・施設"
+	},
+	"playground.kind.non_address": {
+		"message": "非住所（棄却）"
+	},
+	"coverage.mode.osm.label": {
+		"message": "OpenStreetMap を含む"
+	},
+	"coverage.mode.osm.description": {
+		"message": "各国公的台帳と併せて OpenStreetMap を有効にした場合の想定検索精度。"
+	},
+	"coverage.mode.permissive.label": {
+		"message": "オープンデータ限定"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "公的な各国住所台帳と郵便データセットのみによる厳密な非 ODbL 検索精度。"
+	},
+	"coverage.mode.parsing.label": {
+		"message": "住所パース"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "ニューラルパーサーの全世界での対応度。地理データベースなしでどこでもパースできます。"
+	},
+	"coverage.region.world": {
+		"message": "世界"
+	},
+	"coverage.region.na": {
+		"message": "北米"
+	},
+	"coverage.region.eu": {
+		"message": "ヨーロッパ"
+	},
+	"coverage.region.apac": {
+		"message": "アジア太平洋"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "ジオコーディング API"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "バリデーション・永続保存"
+	},
+	"pricingCalc.tab.all": {
+		"message": "すべてのプロバイダー"
 	}
 }

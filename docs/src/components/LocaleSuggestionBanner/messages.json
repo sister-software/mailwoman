@@ -1,27 +1,57 @@
 {
+	"en": {
+		"prompt": "This page is also available in English.",
+		"action": "Switch to English",
+		"dismiss": "Dismiss"
+	},
 	"de": {
 		"prompt": "Diese Seite ist auch auf Deutsch verfügbar.",
 		"action": "Zu Deutsch wechseln",
 		"dismiss": "Schließen"
-	},
-	"fr": {
-		"prompt": "Cette page est également disponible en français.",
-		"action": "Passer en français",
-		"dismiss": "Fermer"
 	},
 	"es": {
 		"prompt": "Esta página también está disponible en español.",
 		"action": "Cambiar a español",
 		"dismiss": "Cerrar"
 	},
+	"fr": {
+		"prompt": "Cette page est également disponible en français.",
+		"action": "Passer en français",
+		"dismiss": "Fermer"
+	},
+	"it": {
+		"prompt": "Questa pagina è disponibile anche in italiano.",
+		"action": "Passa all’italiano",
+		"dismiss": "Chiudi"
+	},
+	"pt-BR": {
+		"prompt": "Esta página também está disponível em português (Brasil).",
+		"action": "Mudar para português",
+		"dismiss": "Dispensar"
+	},
+	"ar": {
+		"prompt": "هذه الصفحة متاحة أيضاً باللغة العربية.",
+		"action": "التبديل إلى العربية",
+		"dismiss": "إغلاق"
+	},
+	"zh-Hans": {
+		"prompt": "此页面同时提供简体中文版本。",
+		"action": "切换为简体中文",
+		"dismiss": "关闭"
+	},
+	"zh-Hant": {
+		"prompt": "此頁面同時提供繁體中文版本。",
+		"action": "切換為繁體中文",
+		"dismiss": "關閉"
+	},
 	"ja": {
 		"prompt": "このページは日本語でもご覧いただけます。",
 		"action": "日本語に切り替え",
 		"dismiss": "閉じる"
 	},
-	"en": {
-		"prompt": "This page is also available in English.",
-		"action": "Switch to English",
-		"dismiss": "Dismiss"
+	"ko": {
+		"prompt": "이 페이지는 한국어로도 제공됩니다.",
+		"action": "한국어로 전환",
+		"dismiss": "닫기"
 	}
 }

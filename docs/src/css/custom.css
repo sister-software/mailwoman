@@ -73,7 +73,7 @@
 
 /* Nested categories sit flush under their level-1 parent. */
 .theme-doc-sidebar-menu.menu__list .theme-doc-sidebar-item-category-level-1 > .menu__list {
-	padding-left: 0;
+	padding-inline-start: 0;
 }
 
 .glossary-term-wrapper a {
@@ -152,7 +152,7 @@
 		display: block;
 		grid-column: 1 / -1;
 		padding: var(--ss-spacing-4);
-		border-left: 0;
+		border-inline-start: 0;
 		border-top: var(--ss-border-width-global) solid var(--ss-color-rule);
 	}
 
@@ -327,7 +327,7 @@
 	tab-size: 2;
 }
 
-/* Scope Japanese typography tokens to the document root so monospace code blocks and UI controls keep their own stacks. */
+/* Scope CJK and Arabic typography tokens to the document root so monospace code blocks and UI controls keep their own stacks. */
 html:lang(ja) {
 	--font-sans:
 		"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", "SF Pro Text", "SF Pro",
@@ -339,16 +339,96 @@ html:lang(ja) {
 	--ifm-line-height-base: 1.75;
 }
 
+html:lang(ko) {
+	--font-sans:
+		"Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "SF Pro Text", "SF Pro", -apple-system,
+		BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-display:
+		"Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "SF Pro Display", "SF Pro", -apple-system,
+		BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--ss-line-height-base: 1.7;
+	--ifm-line-height-base: 1.7;
+}
+
+html:lang(zh-Hans) {
+	--font-sans:
+		"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "SF Pro Text", "SF Pro", -apple-system,
+		BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-display:
+		"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "SF Pro Display", "SF Pro", -apple-system,
+		BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--ss-line-height-base: 1.75;
+	--ifm-line-height-base: 1.75;
+}
+
+html:lang(zh-Hant) {
+	--font-sans:
+		"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont,
+		"Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-display:
+		"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "SF Pro Display", "SF Pro", -apple-system, BlinkMacSystemFont,
+		"Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--ss-line-height-base: 1.75;
+	--ifm-line-height-base: 1.75;
+}
+
+html:lang(ar) {
+	--font-sans:
+		"SF Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-display:
+		"SF Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
+	--ss-line-height-base: 1.75;
+	--ifm-line-height-base: 1.75;
+}
+
 html:lang(ja) main p,
-html:lang(ja) main li {
+html:lang(ja) main li,
+html:lang(zh-Hans) main p,
+html:lang(zh-Hans) main li,
+html:lang(zh-Hant) main p,
+html:lang(zh-Hant) main li {
 	line-break: strict;
 	word-break: normal;
+	overflow-wrap: break-word;
+}
+
+html:lang(ko) main p,
+html:lang(ko) main li {
+	word-break: keep-all;
 	overflow-wrap: break-word;
 }
 
 html:lang(ja) h1,
 html:lang(ja) h2,
 html:lang(ja) h3,
-html:lang(ja) h4 {
+html:lang(ja) h4,
+html:lang(zh-Hans) h1,
+html:lang(zh-Hans) h2,
+html:lang(zh-Hans) h3,
+html:lang(zh-Hans) h4,
+html:lang(zh-Hant) h1,
+html:lang(zh-Hant) h2,
+html:lang(zh-Hant) h3,
+html:lang(zh-Hant) h4 {
 	line-height: 1.4;
+}
+
+/* Negative letter-spacing breaks cursive Arabic ligature joining. */
+html:lang(ar) h1,
+html:lang(ar) h2,
+html:lang(ar) h3,
+html:lang(ar) h4,
+html:lang(ar) h5,
+html:lang(ar) h6,
+html:lang(ar) .navbar__title,
+html:lang(ar) button,
+html:lang(ar) a {
+	letter-spacing: 0;
+}
+
+html[dir="rtl"] pre,
+html[dir="rtl"] code {
+	/* rtl:ignore */
+	direction: ltr;
+	unicode-bidi: isolate;
 }

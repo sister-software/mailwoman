@@ -241,7 +241,7 @@ test("shows the keyboard hints in the footer and the result count beside them", 
 	await userEvent.type(input, "x")
 
 	await vi.waitFor(() =>
-		expect(container.querySelector(".mw-search__footer .mw-search__status")?.textContent).toBe("2 results.")
+		expect(container.querySelector(".mw-search__footer .mw-search__status")?.textContent).toBe("2 results")
 	)
 })
 
@@ -306,8 +306,8 @@ test("announces a slow request as loading, then the results", async () => {
 	const status = container.querySelector('[aria-live="polite"]') as HTMLElement
 
 	await userEvent.type(input, "slow")
-	await vi.waitFor(() => expect(status.textContent).toBe("Loading the search index…"))
-	await vi.waitFor(() => expect(status.textContent).toBe("1 result."))
+	await vi.waitFor(() => expect(status.textContent).toBe("Loading search index…"))
+	await vi.waitFor(() => expect(status.textContent).toBe("1 result"))
 	expect(container.querySelector('[role="option"]')?.getAttribute("href")).toBe("/slow")
 })
 
@@ -364,9 +364,12 @@ test("shows the corrected query, and announces zero hits and a failure in the li
 
 	await userEvent.clear(input)
 	await userEvent.type(input, "zzz")
-	await vi.waitFor(() => expect(status.textContent).toBe("No results for “zzz”."))
+
+	await vi.waitFor(() =>
+		expect(status.textContent).toBe("No results for “zzz”. Try a different spelling or a shorter query.")
+	)
 
 	fail = true
 	await userEvent.type(input, "z")
-	await vi.waitFor(() => expect(status.textContent).toBe("Search is unavailable. Try again in a moment."))
+	await vi.waitFor(() => expect(status.textContent).toBe("Search could not load."))
 })

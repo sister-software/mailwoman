@@ -8,18 +8,37 @@
  * formatting, native `Intl.NumberFormat` formatting, and BCP 47 locale matching.
  */
 
+import { findSupportedLocale } from "@mailwoman/core/locale/display"
 import { createContext, type ReactNode, useContext, useMemo } from "react"
 
+import arCatalog from "./locales/ar.json" with { type: "json" }
 import deCatalog from "./locales/de.json" with { type: "json" }
 import enCatalog from "./locales/en.json" with { type: "json" }
 import esCatalog from "./locales/es.json" with { type: "json" }
 import frCatalog from "./locales/fr.json" with { type: "json" }
+import itCatalog from "./locales/it.json" with { type: "json" }
 import jaCatalog from "./locales/ja.json" with { type: "json" }
+import koCatalog from "./locales/ko.json" with { type: "json" }
+import ptBRCatalog from "./locales/pt-BR.json" with { type: "json" }
+import zhHansCatalog from "./locales/zh-Hans.json" with { type: "json" }
+import zhHantCatalog from "./locales/zh-Hant.json" with { type: "json" }
 
 /**
  * Canonical BCP 47 UI locale tags bundled with `@mailwoman/react`.
  */
-export const MAILWOMAN_UI_LOCALES = ["en", "de", "fr", "es", "ja"] as const
+export const MAILWOMAN_UI_LOCALES = [
+	"en",
+	"de",
+	"es",
+	"fr",
+	"it",
+	"pt-BR",
+	"ar",
+	"zh-Hans",
+	"zh-Hant",
+	"ja",
+	"ko",
+] as const
 
 /**
  * Supported bundled UI locale tag.
@@ -39,9 +58,15 @@ export type MailwomanUIMessageKey = keyof MailwomanUIMessages
 const CATALOGS: Record<MailwomanUILocale, MailwomanUIMessages> = {
 	en: enCatalog,
 	de: deCatalog,
-	fr: frCatalog,
 	es: esCatalog,
+	fr: frCatalog,
+	it: itCatalog,
+	"pt-BR": ptBRCatalog,
+	ar: arCatalog,
+	"zh-Hans": zhHansCatalog,
+	"zh-Hant": zhHantCatalog,
 	ja: jaCatalog,
+	ko: koCatalog,
 }
 
 const STORAGE_KEY = "mailwoman.ui.locale"
@@ -54,19 +79,7 @@ export function resolveMailwomanLocale(candidates?: string | readonly string[] |
 
 	const list = typeof candidates === "string" ? [candidates] : candidates
 
-	for (const raw of list) {
-		const normalized = raw.trim().toLowerCase()
-
-		if (!normalized) continue
-
-		if (normalized in CATALOGS) return normalized as MailwomanUILocale
-
-		const base = normalized.split("-")[0] ?? ""
-
-		if (base in CATALOGS) return base as MailwomanUILocale
-	}
-
-	return "en"
+	return findSupportedLocale(list, MAILWOMAN_UI_LOCALES) ?? "en"
 }
 
 /**

@@ -1,0 +1,1988 @@
+{
+	"home.hero.title": {
+		"message": "解析地址，定位地点，自主部署运行。"
+	},
+	"home.hero.subtitle": {
+		"message": "通过 npm 安装 Mailwoman，内置单个 22 MB 全球神经网络解析器。需要经纬度坐标时按需添加本地地理数据，两者均可直接运行在您自己的应用或服务器上。"
+	},
+	"home.hero.next": {
+		"message": "点击地理编码打开 Earth，或{playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "在下方测试浏览器端解析器 ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "屋顶级精度（50 m）"
+	},
+	"home.proof.ramFootprint": {
+		"message": "全球数据内存占用"
+	},
+	"home.proof.abstention": {
+		"message": "非地址拒识率"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "机器验证的发布判定"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe & openCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "基准测试与验证"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "为什么选择 Mailwoman"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "永久存储每一条坐标"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "将匹配到的坐标永久保存在 Postgres、Snowflake 或 BigQuery 中，不受 Google 的 30 天缓存过期限制，也没有 Amazon Location 高达 8 倍的存储附加费。"
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "不限调用量，统一 {price}/月"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "无论 10 万还是 1 亿条地址，均无按次查询或按按键计费。全球部署仅需每月 $6–$24 的容器即可运行，也可依据 AGPL 免费自托管。"
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "零 PII 离开您的网络"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "在您的 VPC、物理隔离容器或浏览器 WebAssembly 中运行 22 MB 全球解析器与只读 SQLite 地理编码器，零第三方数据处理方。"
+	},
+	"home.howItWorks.heading": {
+		"message": "查询如何工作"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "解析"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "解析器为地址文本的各个组成部分标注标签，并返回它们在规范化文本中的位置。发布的模型同时支持 Node.js 与浏览器环境。"
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "定位"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "安装本地地理数据后，地理编码器根据解析结果在数据支持的情况下匹配地点或坐标。"
+	},
+	"home.howItWorks.check.title": {
+		"message": "核验结果"
+	},
+	"home.howItWorks.check.body": {
+		"message": "在使用坐标前检查返回的精度等级与溯源字段。城市或区域级结果返回该地点的代表点坐标。"
+	},
+	"home.coverage.heading": {
+		"message": "适用于您的地址数据吗？"
+	},
+	"home.coverage.lead": {
+		"message": "无需任何数据库，Mailwoman 即可解析全球任意地区的地址。查询精度取决于本地地图数据——默认包含 OpenStreetMap，并可选配无 ODbL 限制的国家地址名录。"
+	},
+	"home.features.formParsing.title": {
+		"message": "解析表单输入"
+	},
+	"home.features.formParsing.body": {
+		"message": "从粘贴的单行地址中提取单元、街道、城市和邮政编码。"
+	},
+	"home.features.browserParsing.title": {
+		"message": "浏览器端解析"
+	},
+	"home.features.browserParsing.body": {
+		"message": "在用户浏览器标签页内直接运行 WebAssembly 解析器，无需任何 API 调用或密钥。"
+	},
+	"home.features.validation.title": {
+		"message": "校验录入地址"
+	},
+	"home.features.validation.body": {
+		"message": "按照您的业务规则校验必填字段与各国邮政编码格式。"
+	},
+	"home.features.dedup.title": {
+		"message": "匹配重复记录"
+	},
+	"home.features.dedup.body": {
+		"message": "对地址对进行规范化、分块与相似度评分，避免误合并不同户室。"
+	},
+	"home.features.batch.title": {
+		"message": "批量地理编码文件"
+	},
+	"home.features.batch.body": {
+		"message": "在本地处理数百万行记录，逐行输出精度等级，且无按量计费。"
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "无缝替换兼容 HTTP API"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "将现有的 Nominatim、Photon 和 libpostal 客户端直接指向本地 Mailwoman 服务。"
+	},
+	"home.features.sovereignty.title": {
+		"message": "零 PII 出境部署"
+	},
+	"home.features.sovereignty.body": {
+		"message": "配备 Ed25519 密钥、CycloneDX SBOM 与许可义务管控，在物理隔离的 VPC 中完全离线运行。"
+	},
+	"home.features.telecom.title": {
+		"message": "规划光纤与 MDU 建设"
+	},
+	"home.features.telecom.body": {
+		"message": "区分建筑入口与屋顶坐标，审计物业档案，并叠加 FCC BDC 或 Ofcom 数据。"
+	},
+	"home.features.heading": {
+		"message": "地址处理功能"
+	},
+	"home.features.exploreAll": {
+		"message": "探索全部地址功能 →"
+	},
+	"home.pricingTeaser.title": {
+		"message": "遵循 AGPL 免费使用。商业许可证仅 {price}/月。"
+	},
+	"home.pricingTeaser.body": {
+		"message": "符合条件的企业无席位费与按地址计费。全球数据托管通常仅需每月 $6–$24 的容器；授权数据包支持免费 30 天评估密钥试用。"
+	},
+	"home.pricingTeaser.cta": {
+		"message": "查看定价"
+	},
+	"home.featured.heading": {
+		"message": "地址数据实战案例"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "将三份服务机构数据集统一解析到同一张得克萨斯州地图上。"
+	},
+	"home.featured.texas.title": {
+		"message": "无共享主键下跨三份政府名录的实体解析"
+	},
+	"home.featured.texas.body": {
+		"message": "国家服务机构名录、FCC 资助文件与州许可清单这三份公开数据集之间没有任何共同标识符。Mailwoman 在本地完成每条地址的规范化与地理编码，在不向外部 API 发送任何敏感记录的前提下，将所有匹配机构整合到同一张地图中。"
+	},
+	"home.featured.texas.cta": {
+		"message": "阅读名录整合研究"
+	},
+	"home.featured.ny.title": {
+		"message": "审计每一条匹配坐标背后的精确数据源"
+	},
+	"home.featured.ny.body": {
+		"message": "每条屋顶级结果均附带来源数据集、发布版本和坐标落位等级——图中展示了纽约州范围内的联邦 National Address Database 与纽约市内的 OpenAddresses 的清晰区分。受监管团队可为生产环境中存储的每一组经纬度保留完整审计追踪。"
+	},
+	"home.featured.ny.cta": {
+		"message": "探索纽约数据源地图"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "按来源数据集着色的纽约各地地址点位。"
+	},
+	"home.quickStart.heading": {
+		"message": "快速开始"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "结果"
+	},
+	"home.quickStart.explanation": {
+		"message": "每一行给出组件标签、在规范化文本中的位置区间及对应值。首次解析教程详细说明了如何解读这些跨度。地理编码则需要额外安装地理数据层。"
+	},
+	"home.quickStart.cta": {
+		"message": "运行首次解析"
+	},
+	"home.meta.description": {
+		"message": "使用发布的 npm 包解析地址，按需添加本地地理数据以定位地点与坐标，在您自己的应用或服务器上运行 Mailwoman。"
+	},
+	"home.playground.ariaLabel": {
+		"message": "交互式浏览器地址解析器"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "安全与数据主权"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "零 PII 出境、离线 Ed25519 密钥、CycloneDX SBOM 与许可义务管控。"
+	},
+	"pricing.guides.telecom.label": {
+		"message": "电信与光纤 MDU 规划"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "单元级解析、入口与屋顶坐标区分、物业档案及 BDC/Ofcom 数据。"
+	},
+	"pricing.guides.customModels.label": {
+		"message": "定制区域模型"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "针对区域或行业地址格式训练附带签名溯源信息的私有模型。"
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman（自托管）"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "约 $6–$24/月（1–2 GB 内存虚拟机）"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "只读 SQLite + 22 MB 神经网络解析器；约 5 分钟完成部署，零数据库运维成本。"
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias（自托管）"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "$0（开源）"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "约 $500–$1,000+/月（75–128 GB 内存）"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "需 1 TB+ NVMe SSD、数天全球数据导入及持续的 PostgreSQL 或 Elasticsearch 运维。"
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "托管 API（100 万次可存储查询）"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored、Mapbox Permanent 或 Google Address Validation；PII 会离开您的 VPC。"
+	},
+	"pricing.faq.eval.q": {
+		"message": "团队可以在不触发 AGPL 义务的情况下在内部评估 Mailwoman 吗？"
+	},
+	"pricing.faq.eval.a": {
+		"message": "可以。在企业内部运行 Mailwoman 用于评估或内部后台处理，并不构成 AGPL 第 13 条所指的向外部用户提供网络服务。运行 {cmd} 即可获取一次性 30 天评估密钥，解锁全部授权国家地址数据集。"
+	},
+	"pricing.faq.compute.q": {
+		"message": "自托管的实际云计算成本是多少？"
+	},
+	"pricing.faq.compute.a": {
+		"message": "全球 SQLite 地理编码加上 22 MB 全球神经网络解析器的内存占用不足 1 GB，标准 $6–$24/月的容器或入门级虚拟机即可胜任。由于数据集是不可变的只读 SQLite 文件，因此无需规划或维护 PostgreSQL 或 Elasticsearch 集群。"
+	},
+	"pricing.faq.expiry.q": {
+		"message": "如果商业密钥过期，生产服务会受到什么影响？"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "不存在运行时熔断开关或联网回传校验，因此延迟续费不会导致生产服务中断，已安装的数据包在本地依然可读。过期的密钥仅会阻止下载最新更新的授权数据包；如果您取消订阅，商业许可权益将在 14 天宽限期后终止，后续使用将回退至 AGPL-3.0-only。"
+	},
+	"pricing.faq.odbl.q": {
+		"message": "我们可以在不承担 OpenStreetMap ODbL 相同方式共享义务的情况下运行吗？"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "可以。设置 {envFlag}（或 {strictFlag}）即可自动屏蔽 ODbL 与 CC-BY-SA 数据包，严格仅基于 26 份宽松许可的国家地址名录以及您自带的私有地址文件运行。"
+	},
+	"pricing.table.included": {
+		"message": "包含"
+	},
+	"pricing.table.byAgreement": {
+		"message": "另行协议约定"
+	},
+	"pricing.table.row.overlays": {
+		"message": "各国覆盖层与扩展图集数据"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "声明合规用途后可用"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "受覆盖代码与模型的专有使用条款"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "独立再分发"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "遵循 AGPL 条款"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "不包含"
+	},
+	"pricing.table.row.support": {
+		"message": "技术支持"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "公开问题追踪"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "工程支持"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "指定联系人及约定响应时间"
+	},
+	"pricing.table.row.custom": {
+		"message": "定制模型与验收测试"
+	},
+	"pricing.meta.title": {
+		"message": "定价"
+	},
+	"pricing.meta.description": {
+		"message": "遵循 AGPL 免费使用，或 {price}/月获取商业许可证。任何调用量下均无按地址计费。"
+	},
+	"pricing.hero.title": {
+		"message": "统一许可定价，零按地址收费。"
+	},
+	"pricing.hero.lead": {
+		"message": "依据 AGPL 或 {price}/月的固定商业许可证自托管 Mailwoman。无论一万次还是一千万次查询，均可在自有基础设施上自由运行，告别 API 账单失控。"
+	},
+	"pricing.hero.compareBill": {
+		"message": "对比您的 API 账单 ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "对比地理编码器 →"
+	},
+	"pricing.tier.oss.name": {
+		"message": "开源版"
+	},
+	"pricing.tier.oss.price": {
+		"message": "免费"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "适用于依据 AGPL 协议使用 Mailwoman 的所有用户。"
+	},
+	"pricing.tier.oss.p1": {
+		"message": "解析器、地理编码器、服务端与基础模型"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "覆盖全部授权数据集的免费 30 天评估密钥"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "凭合规密钥下载授权数据"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "需遵守 AGPL 署名与源码公开义务"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "安装 Mailwoman"
+	},
+	"pricing.tier.comm.name": {
+		"message": "商业版"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "每家公司每月，或按年 {yearly}（折合 {yearlyPerMonth}/月）"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "适用于员工少于 250 人且年营收低于 1,000 万美元的企业。"
+	},
+	"pricing.tier.comm.p1": {
+		"message": "支持闭源专有产品与托管服务"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "覆盖获授权公司的所有开发者与部署环境"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "包含全部国家覆盖层、图集层级与 30 天评估通道"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "使用已发布的预训练模型进行推理"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "购买许可证"
+	},
+	"pricing.tier.ent.name": {
+		"message": "企业版"
+	},
+	"pricing.tier.ent.price": {
+		"message": "定制报价"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "年度协议"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "适用于大型企业或需要协商定制条款的部署场景。"
+	},
+	"pricing.tier.ent.p1": {
+		"message": "按协议约定的 OEM 再分发授权"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "按协议约定的定制模型与验收测试"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "指定技术支持联系人及约定响应时效"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "预约沟通"
+	},
+	"pricing.calculator.heading": {
+		"message": "月度 API 成本对比"
+	},
+	"pricing.calculator.lead": {
+		"message": "选择每月查询量，将主流托管地理编码 API 的公开目录价与 Mailwoman 固定 {price}/月的商业许可证进行对比。托管资源另计（通常为 $6–$24/月的容器或虚拟机）。"
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "查看全部 {count} 项地理编码器对比 →"
+	},
+	"pricing.tco.heading": {
+		"message": "总拥有成本（TCO）：许可证 + 基础设施"
+	},
+	"pricing.tco.lead": {
+		"message": "“免费”的自托管地理编码器依然伴随着高昂的月度云资源账单。将全球部署的许可证费用与典型虚拟机算力成本并排对比："
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "许可证：{value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "计算资源：{value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "购买商业许可证"
+	},
+	"pricing.checkout.lead": {
+		"message": "面向符合条件的企业（员工少于 250 人且年营收低于 1,000 万美元）提供自助结账。即时交付密钥，无需等待商务流程。"
+	},
+	"pricing.features.heading": {
+		"message": "方案功能对比"
+	},
+	"pricing.features.lead": {
+		"message": "所有方案均包含解析器、地理编码器、服务端及基础模型权重。"
+	},
+	"pricing.table.col.feature": {
+		"message": "功能"
+	},
+	"pricing.table.col.oss": {
+		"message": "开源版"
+	},
+	"pricing.table.col.comm": {
+		"message": "商业版"
+	},
+	"pricing.table.col.ent": {
+		"message": "企业版"
+	},
+	"pricing.table.notIncluded": {
+		"message": "不包含"
+	},
+	"pricing.features.currencyNote": {
+		"message": "所有价格均以美元计价，不含增值税及销售税。"
+	},
+	"pricing.guides.heading": {
+		"message": "企业部署指南"
+	},
+	"pricing.faq.heading": {
+		"message": "许可与自托管常见问题"
+	},
+	"pricing.terms.heading": {
+		"message": "许可条款"
+	},
+	"pricing.terms.p1": {
+		"message": "开源项目、非营利组织、高校科研人员及学生可依据 AGPL {declareLink}以获取授权数据下载权限，同时提供一次性 30 天评估试用。过期密钥无运行时熔断开关，仅停止下载新的授权数据；取消商业订阅后，持续使用将在 14 天宽限期后回退至 AGPL-3.0-only。"
+	},
+	"pricing.terms.declareLink": {
+		"message": "声明合规用途"
+	},
+	"pricing.terms.p2": {
+		"message": "订阅生效期间费率保持不变。{commercialAgreementLink}将自助购买资格限定为员工少于 250 人且年营收低于 1,000 万美元的企业，且不包含独立转售、再许可与商业模型训练。训练模型需签订{trainingAgreementLink}。"
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "商业许可协议"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "单独的书面协议"
+	},
+	"pricing.terms.p3": {
+		"message": "第三方组件与参考数据仍受其各自的{sourceLicensesLink}约束。数据更新不设固定周期。"
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "原始许可证"
+	},
+	"pricing.sources.heading": {
+		"message": "定价数据来源"
+	},
+	"theme.SearchBar.label": {
+		"message": "搜索"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "高精度解析"
+	},
+	"coverageMap.parser.thin": {
+		"message": "支持解析"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "通用模型解析"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "基于国家地址名录的精确建筑查询"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "基于 OpenStreetMap 的精确建筑查询"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "基于 OpenStreetMap 的街道级查询"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "{level}级查询"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "精确建筑覆盖率 {pct}%"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "街道覆盖率 {pct}%"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "邮政编码区域覆盖率 {pct}%"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "仅开放数据模式下为{level}"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "全球地址解析器无需地图数据库即可运行"
+	},
+	"coverageMap.unavailable": {
+		"message": "当前浏览器环境无法加载交互式覆盖地图。您可以浏览{coverageLink}，或打开 {earthLink}。"
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "全部 259 个司法管辖区"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "覆盖地图控件"
+	},
+	"coverageMap.zoomIn": {
+		"message": "放大"
+	},
+	"coverageMap.zoomOut": {
+		"message": "缩小"
+	},
+	"coverageMap.resetWorld": {
+		"message": "重置全球视图"
+	},
+	"coverageMap.resetView": {
+		"message": "重置视图"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "覆盖地图图层"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "跳转到区域"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "交互式全球覆盖地图"
+	},
+	"coverage.loading": {
+		"message": "正在加载交互式覆盖地图…"
+	},
+	"coverage.loadMapButton": {
+		"message": "加载交互式地图"
+	},
+	"coverage.caption": {
+		"message": "地址解析无需地图数据库，可在本地处理任意国家的地址。查询精度取决于您加载的本地 OpenStreetMap 和国家地址名录图层。"
+	},
+	"coverage.link.jurisdictions": {
+		"message": "全部 259 个司法管辖区"
+	},
+	"coverage.link.support": {
+		"message": "已测试的支持目标"
+	},
+	"coverage.link.earth": {
+		"message": "在 Earth 中打开完整地图 ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "预约沟通"
+	},
+	"featureCta.buyLicense": {
+		"message": "购买商业许可证 — {price}/月"
+	},
+	"featureCta.startFree": {
+		"message": "遵循 AGPL 免费开始"
+	},
+	"heroSearch.label": {
+		"message": "输入要进行地理编码的地址"
+	},
+	"heroSearch.submit": {
+		"message": "地理编码"
+	},
+	"heroSearch.placesCaption": {
+		"message": "地点"
+	},
+	"buyLicense.monthly.name": {
+		"message": "按月订阅"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "按法律实体每月计费"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "每月自动续费；密钥有效期覆盖已付费周期另加 14 天。"
+	},
+	"buyLicense.monthly.cta": {
+		"message": "购买月付方案 →"
+	},
+	"buyLicense.yearly.name": {
+		"message": "按年订阅"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "按法律实体每年计费"
+	},
+	"buyLicense.yearly.note": {
+		"message": "折合每月 {rate}。"
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "每年自动续费；单个密钥覆盖全年周期另加 14 天。"
+	},
+	"buyLicense.yearly.cta": {
+		"message": "购买年付方案 →"
+	},
+	"buyLicense.fine": {
+		"message": "适用于员工少于 250 人且年营收低于 1,000 万美元的企业。结账时需填写被许可方全称并同意{agreementLink}。支付完成后页面将展示您的密钥与刷新密钥，同时同一密钥也会发送至您的邮箱。"
+	},
+	"buyLicense.agreementLink": {
+		"message": "商业许可协议"
+	},
+	"buyLicense.billingPortal": {
+		"message": "如需更换银行卡、变更方案或取消订阅，请前往{portalLink}。"
+	},
+	"buyLicense.portalLink": {
+		"message": "账单管理门户"
+	},
+	"license.issued.copied": {
+		"message": "✓ 已复制"
+	},
+	"license.issued.field.licensee": {
+		"message": "被许可方"
+	},
+	"license.issued.field.scope": {
+		"message": "授权范围"
+	},
+	"license.issued.scopeAll": {
+		"message": "全部软件包"
+	},
+	"license.issued.field.issued": {
+		"message": "签发时间"
+	},
+	"license.issued.field.validUntil": {
+		"message": "有效期至"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires}（UTC，含当日）"
+	},
+	"license.issued.field.licenseId": {
+		"message": "许可证 ID"
+	},
+	"license.issued.yourKey": {
+		"message": "您的密钥"
+	},
+	"license.issued.copyKey": {
+		"message": "复制密钥"
+	},
+	"license.issued.copyEnv": {
+		"message": "复制为 .env 格式"
+	},
+	"license.issued.yourSecret": {
+		"message": "您的刷新密钥"
+	},
+	"license.issued.shownOnce": {
+		"message": "仅显示一次。"
+	},
+	"license.issued.keepSecret": {
+		"message": "请与主密钥一并妥善保存，续费时将通过它拉取更新后的密钥。"
+	},
+	"license.issued.copySecret": {
+		"message": "复制刷新密钥"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "刷新密钥仅在本页首次加载时显示过，并已包含在首封邮件中，不会再次展示。"
+	},
+	"license.issued.installHeading": {
+		"message": "安装配置"
+	},
+	"license.issued.installLead": {
+		"message": "在每台运行 Mailwoman 的机器上导入一次密钥并完成校验："
+	},
+	"license.issued.copyCommands": {
+		"message": "复制命令"
+	},
+	"license.issued.envHint": {
+		"message": "或在环境变量中设置 {envVar}。续费后执行 {refreshCmd} 即可获取最新密钥。"
+	},
+	"license.issued.billingPortal": {
+		"message": "同一密钥已发送至您的邮箱。如需更换银行卡、变更方案或取消订阅，请前往{portalLink}。"
+	},
+	"license.issued.portalLink": {
+		"message": "账单管理门户"
+	},
+	"license.issued.polling": {
+		"message": "正在向 Stripe 确认您的付款… 通常只需几秒，页面将自动刷新。"
+	},
+	"license.issued.waitingTooLong": {
+		"message": "您的付款已记录，但密钥仍在生成中，就绪后会自动发送至您的邮箱。若一小时内仍未收到，请附上会话 ID {sessionID} 联系 {support}。"
+	},
+	"license.issued.revoked": {
+		"message": "此许可证已被吊销。请联系 {support}。"
+	},
+	"license.issued.notFound": {
+		"message": "Stripe 无法识别此会话。请使用 Stripe 发送给您的链接，或联系 {support}。"
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "许可服务暂未响应。密钥会自动发送到您的邮箱，您也可以刷新本页重试。"
+	},
+	"license.issued.missingSession": {
+		"message": "此页面用于承接 Stripe 支付完成后的跳转。如需获取许可证，请从{licenseLink}开始。"
+	},
+	"license.issued.licensePageLink": {
+		"message": "许可证页面"
+	},
+	"playground.heading": {
+		"message": "在浏览器中直接体验地址解析器"
+	},
+	"playground.lead": {
+		"message": "点击下方示例或输入任意杂乱地址。实时运行仅需下载一次 22 MB 全球模型，之后完全在当前浏览器标签页内执行，零 API 请求。"
+	},
+	"playground.loadingModel": {
+		"message": "正在加载 22 MB 全球模型…"
+	},
+	"playground.initError": {
+		"message": "无法初始化浏览器端解析器。"
+	},
+	"playground.presetsLabel": {
+		"message": "示例地址"
+	},
+	"playground.inputLabel": {
+		"message": "要在 WebAssembly 中本地解析的地址"
+	},
+	"playground.inputPlaceholder": {
+		"message": "粘贴或输入任意自由格式地址（美国、英国、德国、日本、邮政信箱或杂项文本）…"
+	},
+	"playground.buttonLoading": {
+		"message": "加载中…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "本地解析"
+	},
+	"playground.buttonRunWasm": {
+		"message": "在浏览器中实时运行（WASM）"
+	},
+	"playground.errorBanner": {
+		"message": "无法加载浏览器模型（{detail}）。您仍可通过 {command} 在本地运行解析器。"
+	},
+	"playground.extractedComponents": {
+		"message": "提取的地址组件"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "解析后的地址字段"
+	},
+	"playground.emptyChips": {
+		"message": "未输出邮政地址组件。对于非地址文本，Mailwoman 会选择拒识，而不会强行填入街道或城市字段。"
+	},
+	"playground.badgeLive": {
+		"message": "WASM 实时运行 · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "0 次网络请求"
+	},
+	"playground.badgeDownloading": {
+		"message": "正在下载模型（{percent}%）"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "正在加载 WASM…"
+	},
+	"playground.badgePreview": {
+		"message": "预设预览 · 输入即可在浏览器中运行"
+	},
+	"playground.structuredOutput": {
+		"message": "结构化输出"
+	},
+	"playground.jsonShape": {
+		"message": "JSON 结构"
+	},
+	"playground.footerText": {
+		"message": "还需要经纬度坐标？可将浏览器端解析器与本地 SQLite 地理编码搭配使用，或在 {earthLink} 上体验全球屋顶级搜索。"
+	},
+	"playground.footerLink": {
+		"message": "浏览器端集成指南 →"
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "定价数据来源"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " —— 公开目录价，采集于 {date}。"
+	},
+	"pricingCalc.fine": {
+		"message": "估算基于所引用的公开目录价（最早数据采集日期：{date}），不含抵扣额度、税费及协议折扣价。"
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "每月地址查询量"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "常见月查询量档位"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "每月地址查询量（对数刻度）"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "每月 {count} 条地址"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "筛选服务商类别"
+	},
+	"pricingCalc.col.provider": {
+		"message": "服务商"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "相对月度账单"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "月度费用（USD）"
+	},
+	"pricingCalc.compareLink": {
+		"message": "对比 →"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "{provider}（{product}）的定价来源"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "公开目录价，采集于 {date}"
+	},
+	"pricingCalc.customTier": {
+		"message": "定制档位"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "按需报价"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "永久存储 · 本地 PII · 神经网络解析器"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "商业许可证，不限查询量（员工 < 250 人且年营收 < $10M；不含托管与数据费用）"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "每月 {lookups} 次查询，对比 {provider}"
+	},
+	"pricingCalc.summary.save": {
+		"message": "每月节省 {monthly}（每年节省 {yearly}）"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "每月 {lookups} 次查询时，{provider} 需要定制商务报价"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "Mailwoman 始终固定 {price}/月"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "每月 {lookups} 次查询时，{provider} 目录价为 {cost}/月（{badge}）"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman 免费（AGPL）或 {price}/月 · 永久存储及本地 VPC/浏览器运行"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "预约沟通"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "关闭预约对话框"
+	},
+	"license.issued.title": {
+		"message": "您的许可证"
+	},
+	"license.issued.description": {
+		"message": "支付完成后由 Stripe 跳转回来的页面：付款确认后即可获取您的密钥。"
+	},
+	"license.issued.heading": {
+		"message": "您的许可证"
+	},
+	"license.issued.loading": {
+		"message": "加载中…"
+	},
+	"training.title": {
+		"message": "模型训练"
+	},
+	"training.description": {
+		"message": "Mailwoman 神经网络地址解析器的交互式训练指标仪表盘。"
+	},
+	"training.heading": {
+		"message": "训练指标"
+	},
+	"training.lead": {
+		"message": "从 Trackio API 拉取的实时训练损失、验证集 F1 及各组件指标。选择不同运行记录与指标以对比训练进展。"
+	},
+	"training.loading": {
+		"message": "正在加载训练图表…"
+	},
+	"training.buildFooter": {
+		"message": "构建 {commit} · {time}"
+	},
+	"theme.CodeBlock.copy": {
+		"message": "复制",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "复制成功",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "复制失败"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "复制代码到剪贴板",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "生效决策"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "当前生效的设计决策——在被后续决策替代前保持有效。"
+	},
+	"docRecord.status.superseded": {
+		"message": "已替代"
+	},
+	"docRecord.supersededBy": {
+		"message": "已被 {link} 替代。"
+	},
+	"i18n.fallbackNotice": {
+		"message": "此页面尚未翻译为{language}，当前显示英文原文。"
+	},
+	"notFound.destination.start.label": {
+		"message": "快速入门"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "安装 Mailwoman 并查看首次地址解析结果。"
+	},
+	"notFound.destination.pricing.label": {
+		"message": "定价"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "遵循 AGPL 免费使用，或选择固定费率商业许可证。"
+	},
+	"notFound.destination.reference.label": {
+		"message": "参考文档"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "CLI、HTTP API 及运行时参数文档。"
+	},
+	"notFound.destination.research.label": {
+		"message": "实践笔记"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "迭代记录与设计日志条目。"
+	},
+	"notFound.title": {
+		"message": "此地址不存在对应页面"
+	},
+	"notFound.body": {
+		"message": "路径 {path} 下未发布任何内容。该页面可能在文档重组时已移动，或访问地址存在拼写错误。"
+	},
+	"notFound.searchHint": {
+		"message": "按 {shortcut} 搜索全站，或从以下入口开始："
+	},
+	"notFound.report": {
+		"message": "如果您是通过本站链接跳转到此页面，请协助我们修复——{issueLink}并告知您来自哪个页面。"
+	},
+	"notFound.openIssue": {
+		"message": "提交 Issue"
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "选择语言",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "页面已崩溃。",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "回到顶部",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "历史博文",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "历史博文",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "博文列表分页导航",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "较新的博文",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "较旧的博文",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "博文分页导航",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "较新一篇",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "较旧一篇",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "查看所有标签",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "跟随系统",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "浅色模式",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "暗黑模式",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "切换浅色/暗黑模式（当前为{mode}）",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "页面路径",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "文件选项卡",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "上一页",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "下一页",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "{count} 篇文档带有标签",
+		"description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "{nDocsTagged}「{tagName}」",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "版本：{versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "此为 {siteTitle} {versionLabel} 版尚未发行的文档。",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "此为 {siteTitle} {versionLabel} 版的文档，现已不再积极维护。",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "最新的文档请参阅 {latestVersionLink} ({versionLabel})。",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "最新版本",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "编辑此页",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "{heading}的直接链接",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": "于 {date} ",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": "由 {user} ",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "最后{byUser}{atDate}更新",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "选择版本",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.NotFound.title": {
+		"message": "找不到页面",
+		"description": "The title of the 404 page"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "标签：",
+		"description": "The label alongside a tag list"
+	},
+	"theme.admonition.caution": {
+		"message": "警告",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "危险",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "信息",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "备注",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "提示",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "注意",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "关闭",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "最近博文导航",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "展开侧边栏分类 '{label}'",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "折叠侧边栏分类 '{label}'",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "（在新标签页中打开）",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "主导航",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.NotFound.p1": {
+		"message": "我们找不到您要找的页面。",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "请联系原始链接来源网站的所有者，并告知他们链接已损坏。",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "本页总览",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "阅读需 {readingTime} 分钟",
+		"description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.post.readMore": {
+		"message": "阅读更多",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "阅读 {title} 的全文",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "切换自动换行",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "主页面",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "收起侧边栏",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "收起侧边栏",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "文档侧边栏",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "关闭导航栏",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "← 回到主菜单",
+		"description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "切换导航栏",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "展开下拉菜单",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "收起下拉菜单",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "展开侧边栏",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "展开侧边栏",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.blog.post.plurals": {
+		"message": "{count} 篇博文",
+		"description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.tagTitle": {
+		"message": "{nPosts} 含有标签「{tagName}」",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "作者",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "查看所有作者",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "该作者尚未撰写任何文章。",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "未列出页",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "此页面未列出。搜索引擎不会对其索引，只有拥有直接链接的用户才能访问。",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "草稿页",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "此页面是草稿，仅在开发环境中可见，不会包含在正式版本中。",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "{count} 个项目",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "重试",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "跳到主要内容",
+		"description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "标签",
+		"description": "The title of the tag list page"
+	},
+	"theme.megaMenu.features.label": {
+		"message": "功能"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "解析与地理编码"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "读取地址文本、定位地点，为您的应用增添位置上下文。"
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "地址解析"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "将自由格式文本拆分为街道、单元、邮政编码等结构化地址字段。"
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "地址地理编码"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "使用本地地理数据将地址匹配至地点或坐标。"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "反向查询"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "查找坐标对应的城市、行政区及国家。"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "地名自动补全"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "在输入过程中实时推荐地点名称与地点类型。"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "邮政地址格式化"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "按目的地国家的邮政规范编排地址字段顺序。"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "坐标增强"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "为记录补充多种坐标格式与国家参考字段。"
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "记录处理"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "为表单录入、数据导入及记录匹配做好地址数据准备。"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "表单地址解析"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "将结账页和 CRM 的单框输入拆分为结构化地址字段。"
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "文本规范化"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "在保留原始文本的同时清理空格与标点符号。"
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "地址校验"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "按照录入规则校验必填字段与邮政编码格式。"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "重复记录匹配"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "对候选重复记录分组并为地址对打分以供审核。"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "电商结账"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "在浏览器端解析单行结账地址，零按按键 API 费用。"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM、MDM 与数据增强"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "在本地对数仓表进行去重和地理编码，并支持永久存储结果。"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "批量地理编码"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "基于本地数据批量处理地址文件，无需按地址支付许可费。"
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "部署与集成"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "灵活选择引擎运行位置以及应用的接入方式。"
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "浏览器端解析"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "直接在浏览器中解析地址，无需将用户输入发送至服务器。"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "自托管地理编码"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "将地址查询与地理数据全部留在您自己的基础设施内。"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "兼容 HTTP API"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "直接接入现有的 Nominatim、Photon 与 libpostal 客户端。"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "安全与数据主权"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "零 PII 出境、离线 Ed25519 密钥与许可义务管控。"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "公共机构地址名录质检"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "支持离线 ISO 19160-3 CSV 审计、CI 质量门禁与合作方增量差异推送。"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "电信与光纤 MDU"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "入口与屋顶坐标区分、物业档案以及 BDC/Ofcom 图层。"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "定制区域模型"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "委托定制针对您所在区域或行业地址格式微调的私有模型。"
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "应用与命令行"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "使用 JavaScript/TypeScript 软件包，或通过 CLI 运行地址处理任务。"
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "在地图上测试地址"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "在 Earth 中搜索并查看匹配的地点、坐标及数据来源。"
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "打开 Earth"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "对比"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "SaaS API"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "将固定费率自托管许可和永久存储与托管地理编码 API 进行对比。"
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "支持永久坐标存储与固定费率，告别按请求计费账单。"
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "通过本地 npm 与 SQLite 图层摆脱 AWS 绑定及 $4/千次的存储结果费用。"
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "支持永久存储与杂乱地址解析，无需支付 $5/千次的 Geocoding v6 费用。"
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "永久保留屋顶坐标，无 30 天删除条款或拆分 SKU。"
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "借助本地自带 OS AddressBase，免除 £25–£57/千次的英国额度消耗及 SAME 申报。"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "地址校验 API"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "从成本、解析能力与 CASS 边界维度对比 Smarty、Loqate、Melissa 和 Lob。"
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "以零 PII 出境的自托管方案替代按量计费的云端地理编码与校验。"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "不足 1 GB 内存、22 MB 浏览器/Node 解析器及 OSI AGPL，对比 PolyForm Shield 与 C 版 libpostal。"
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "永久存储坐标，无 30 天缓存上限或企业存储加价。"
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "借助国家地址名录与本地解析，消除每日额度限制及纯 OSM 数据缺口。"
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "突破 6 国覆盖限制，以固定费率本地处理与离线解析走向全球。"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "本地运行，无月度配额档位、无速率限制且精度更高。"
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "将客户地址保留在自有技术栈中，并可选用零 ODbL 数据。"
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "永久存储坐标并摆脱自助版速率限制。"
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "持久化保存坐标、自由搭配任意底图，且无需商务询价。"
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "保留现有 Nominatim 客户端的同时摆脱每日限额与缓存规则约束。"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "离线 DIGIPIN 解码、开放数据永久存储与固定费率本地解析，对比定制商务报价。"
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "全球解析与无限制分析，对比按量印度卢比计费、FUP 上限及 ML/AI 禁令。"
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "免除东南亚地区 $4/千次的 AWS 存储结果费用，并将覆盖扩展至 215+ 个国家与地区。"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "透明固定费率自托管许可与永久存储，对比定制报价与 30 天缓存上限。"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap（新加坡）"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "配合新加坡每分钟 250 次 SLA API，提供全球离线解析与不限速批量吞吐。"
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "自托管"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "对比各开源引擎的内存占用、搭建耗时、托管方案与精度表现。"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "全部自托管引擎"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "并排对比内存占用、云主机适配、搭建时间与定位精度。"
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "用不足 1 GB 内存的 SQLite 替代 128 GB 的 PostgreSQL 服务器。"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias 与 libpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "单个进程替代六个容器及 75 GB Elasticsearch 集群。"
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "22 MB npm 与浏览器 WASM 解析器，告别编译 2 GB 的 C 版 libpostal。"
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "更快的本地查询、更低的内存占用以及更强的非规范地址精度。"
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "可与 MapTiler Cloud 及 Server 协同使用的开源自托管解析器与地理编码器。"
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "对比全部地理编码器"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "开发者"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "快速入门"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "解析第一个地址"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "查看地址解析背后的决策依据"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "对地址文件执行地理编码"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "运行 Mailwoman HTTP 服务"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "规划与测试集成"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "操作指南"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "规划地址服务集成"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "使用自有地址评估 Mailwoman"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "分阶段上线地址集成"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "反馈解析或地理编码问题"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "准备与审核输入"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "直接解析前先规范化地址"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "将结果限定在单个国家范围内"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "将邮政信箱记录分流至邮寄审核"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "将交叉路口描述分流至人工审核"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "为纯邮政编码要求国家上下文"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "处理地标与相对位置查询"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "将解析结果路由至审核流程"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "依据应用策略校验解析记录"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "查找地点与管理数据"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "批量地理编码记录文件"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "对坐标执行反向地理编码"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "查询边界框内的行政区划"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "跨城市与国家排序并对比兴趣点（POI）"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "审查地理编码结果的匹配依据"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "安装、校验、回滚与清理本地数据"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "构建私有地址图层并集成 Ordnance Survey API"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "审计地址名录并导出快照差异"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "在 GitHub Actions 与 GitLab CI 中自动化地址名录质检"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "连接与部署"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "使用 create-mailwoman 初始化项目脚手架"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "在浏览器中解析地址"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "集成地名自动补全"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "添加 MapLibre 地理编码控件"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "在 QGIS 中进行地址地理编码、解析与检查"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "使用 Python 与 Rust HTTP 客户端"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "将 Nominatim、Photon 或 libpostal 客户端指向 Mailwoman"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "使用 Mailwoman MCP 服务器"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "为 Claude Code 安装 Mailwoman 技能"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "在 DuckDB Spatial 与 GeoParquet 中解析地址"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "在 PostgreSQL 与 PostGIS 中解析和地理编码地址"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "在容器中部署服务"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "部署境内主权合规技术栈"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "匹配与数据增强"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "匹配与去重地址记录"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "为结果补充标注信息"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "企业级工作流"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "结合物业档案与监管数据规划光纤 MDU 建设"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "委托并验证定制区域模型"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "参考文档"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "CLI 命令参考"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "HTTP 接口"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "Node 库 API"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "解析与地理编码结果模式（Schema）"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "软件包与运行时"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "浏览器运行时与二进制产物"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "数据与区域设置"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "支持的语言与国家"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "部署方案"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "原理解析"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "为什么一栋建筑可能对应多个有效地址"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "Mailwoman 如何将文本转换为地址组件"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "为什么地理编码坐标需要精度等级"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "Mailwoman 如何为地点、地标与场所排序"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "置信度评分能说明什么"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "如何佐证模型质量主张？"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "一条地址结果能够确认哪些事实"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "资源"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "各国地址指南"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "全部国家指南"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "澳大利亚"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "巴西"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "加拿大"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "法国"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "德国"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "日本"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "英国"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "美国"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "数据与基准测试"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "全球地址覆盖范围"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "地址结构频率分布"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "数据源与许可"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "发布状态"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "基准测试"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "各地理编码器基准测试结果"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "项目笔记"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "术语表"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "地址解析、地理编码与评测相关术语的定义。"
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "实践笔记"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "迭代笔记、发布复盘与工程日志。"
+	},
+	"playground.preset.us-storefront": {
+		"message": "商铺 + 公寓"
+	},
+	"playground.preset.uk-locality": {
+		"message": "英国邮编"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "日文汉字"
+	},
+	"playground.preset.de-street": {
+		"message": "德国街道"
+	},
+	"playground.preset.po-box": {
+		"message": "邮政信箱"
+	},
+	"playground.preset.junk": {
+		"message": "配送备注"
+	},
+	"playground.tag.venue": {
+		"message": "场所"
+	},
+	"playground.tag.house_number": {
+		"message": "门牌号"
+	},
+	"playground.tag.street": {
+		"message": "街道"
+	},
+	"playground.tag.unit": {
+		"message": "单元 / 楼层"
+	},
+	"playground.tag.po_box": {
+		"message": "邮政信箱"
+	},
+	"playground.tag.neighborhood": {
+		"message": "街区"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "片区"
+	},
+	"playground.tag.locality": {
+		"message": "城市"
+	},
+	"playground.tag.region": {
+		"message": "省 / 州 / 地区"
+	},
+	"playground.tag.postcode": {
+		"message": "邮政编码"
+	},
+	"playground.tag.country": {
+		"message": "国家 / 地区"
+	},
+	"playground.tag.block": {
+		"message": "区块"
+	},
+	"playground.kind.structured_address": {
+		"message": "街道地址"
+	},
+	"playground.kind.address": {
+		"message": "街道地址"
+	},
+	"playground.kind.po_box": {
+		"message": "邮政信箱"
+	},
+	"playground.kind.intersection": {
+		"message": "交叉路口"
+	},
+	"playground.kind.postcode_only": {
+		"message": "纯邮政编码"
+	},
+	"playground.kind.landmark": {
+		"message": "地标 / 场所"
+	},
+	"playground.kind.non_address": {
+		"message": "非地址（拒识）"
+	},
+	"coverage.mode.osm.label": {
+		"message": "含 OpenStreetMap"
+	},
+	"coverage.mode.osm.description": {
+		"message": "在国家地址名录之外同时启用 OpenStreetMap 时的预期地址查询精度。"
+	},
+	"coverage.mode.permissive.label": {
+		"message": "仅开放数据"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "严格基于公共国家地址名录与邮政数据集的非 ODbL 查询精度。"
+	},
+	"coverage.mode.parsing.label": {
+		"message": "地址解析"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "神经网络解析器在全球各地的熟悉度。地址解析无需地理数据库，随时随地可用。"
+	},
+	"coverage.region.world": {
+		"message": "全球"
+	},
+	"coverage.region.na": {
+		"message": "北美"
+	},
+	"coverage.region.eu": {
+		"message": "欧洲"
+	},
+	"coverage.region.apac": {
+		"message": "亚太"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "地理编码 API"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "校验与永久存储"
+	},
+	"pricingCalc.tab.all": {
+		"message": "全部服务商"
+	}
+}

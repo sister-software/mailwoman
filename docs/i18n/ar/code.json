@@ -1,0 +1,1988 @@
+{
+	"home.hero.title": {
+		"message": "حلّل العناوين. اعثر على الأماكن. شغّله على بنيتك التحتية."
+	},
+	"home.hero.subtitle": {
+		"message": "ثبّت Mailwoman من npm مع محلل عصبي عالمي مدمج بحجم 22 ميجابايت فقط. أضف بيانات جغرافية محلية عندما تحتاج إلى إحداثيات. شغّل كليهما داخل تطبيقك أو على خادمك الخاص."
+	},
+	"home.hero.next": {
+		"message": "الترميز الجغرافي يفتح Earth، أو {playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "جرّب محلل المتصفح أدناه ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "دقة مستوى المبنى (50 م)"
+	},
+	"home.proof.ramFootprint": {
+		"message": "استهلاك RAM لكوكب الأرض كاملًا"
+	},
+	"home.proof.abstention": {
+		"message": "الامتناع عن النصوص غير العناوين"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "قرارات إصدار مُتحقَّق منها آليًا"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe وopenCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "اختبارات الأداء والتحقق"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "لماذا تختار Mailwoman"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "خزّن كل إحداثية إلى الأبد"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "احتفظ بالإحداثيات المطابَقة بشكل دائم في Postgres أو Snowflake أو BigQuery دون قيد انتهاء التخزين المؤقت بعد 30 يومًا لدى Google أو رسوم التخزين المضاعفة 8x لدى Amazon Location."
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "سعر ثابت {price}/شهريًا لأي حجم استخدام"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "لا رسوم لكل عملية بحث أو لكل ضغطة مفتاح، سواء لـ 100 ألف أو 100 مليون عنوان. تكفي حاوية بتكلفة 6–24 دولارًا شهريًا لاستضافة الكوكب كاملًا، أو شغّله مجانًا بموجب AGPL."
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "لا تغادر أي بيانات PII شبكتك"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "شغّل المحلل العالمي بحجم 22 ميجابايت والمُرمِّز الجغرافي المعتمد على SQLite للقراءة فقط داخل شبكتك الخاصة VPC أو في حاويات معزولة أو عبر WebAssembly في المتصفح دون أي معالجين فرعيين خارجيين."
+	},
+	"home.howItWorks.heading": {
+		"message": "كيف تعمل عملية البحث"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "التحليل"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "يصنّف المحلل أجزاء نص العنوان ويعيد مواضعها في النص المُطبَّع. يعمل النموذج المنشور في Node.js أو في المتصفح."
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "المطابقة"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "عند تثبيت البيانات الجغرافية المحلية، يستخدم المُرمِّز الجغرافي النص المحلَّل لاختيار مكان أو إحداثية متى دعمت البيانات ذلك."
+	},
+	"home.howItWorks.check.title": {
+		"message": "التحقق من النتيجة"
+	},
+	"home.howItWorks.check.body": {
+		"message": "افحص مستوى الدقة وحقول المصدر المُعادة قبل استخدام الإحداثية. تمنح النتيجة على مستوى المدينة أو الإقليم النقطة التمثيلية لذلك المكان."
+	},
+	"home.coverage.heading": {
+		"message": "هل يناسب عناوينك؟"
+	},
+	"home.coverage.lead": {
+		"message": "يحلّل Mailwoman العناوين في أي مكان في العالم دون الحاجة إلى قاعدة بيانات. وتعتمد دقة الترميز الجغرافي على بيانات الخرائط المحلية — إذ تأتي OpenStreetMap مضمّنة افتراضيًا، مع سجلات وطنية اختيارية خالية من ODbL."
+	},
+	"home.features.formParsing.title": {
+		"message": "تحليل مدخلات النماذج"
+	},
+	"home.features.formParsing.body": {
+		"message": "استخرج الوحدات والشوارع والمدن والرموز البريدية من العناوين الملصقة في سطر واحد."
+	},
+	"home.features.browserParsing.title": {
+		"message": "التحليل في المتصفح"
+	},
+	"home.features.browserParsing.body": {
+		"message": "شغّل محلل WebAssembly مباشرة داخل تبويب المستخدم دون أي استدعاءات API أو مفاتيح."
+	},
+	"home.features.validation.title": {
+		"message": "التحقق من العناوين المدخلة"
+	},
+	"home.features.validation.body": {
+		"message": "افحص المكوّنات المطلوبة وأنماط الرموز البريدية لكل بلد وفق قواعدك الخاصة."
+	},
+	"home.features.dedup.title": {
+		"message": "مطابقة السجلات المكررة"
+	},
+	"home.features.dedup.body": {
+		"message": "طبّع أزواج العناوين وجمّعها واحسب درجات تطابقها دون دمج الشقق المختلفة."
+	},
+	"home.features.batch.title": {
+		"message": "الترميز الجغرافي للملفات دفعةً واحدة"
+	},
+	"home.features.batch.body": {
+		"message": "طابق ملايين الصفوف محليًا مع مستويات دقة لكل صف ودون رسوم لكل استعلام."
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "استبدال واجهات HTTP API متوافقة"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "وجّه عملاء Nominatim وPhoton وlibpostal الحاليين إلى خادم Mailwoman محلي."
+	},
+	"home.features.sovereignty.title": {
+		"message": "النشر دون تسرب أي بيانات PII"
+	},
+	"home.features.sovereignty.body": {
+		"message": "شغّل النظام دون اتصال داخل شبكات VPC معزولة مع مفاتيح Ed25519 وملفات CycloneDX SBOM وضوابط التزامات التراخيص."
+	},
+	"home.features.telecom.title": {
+		"message": "تخطيط شبكات الألياف والمباني متعددة الوحدات (MDU)"
+	},
+	"home.features.telecom.body": {
+		"message": "ميّز مداخل المباني عن أسطحها، ودقّق ملفات العقارات، وادمج طبقات FCC BDC أو Ofcom."
+	},
+	"home.features.heading": {
+		"message": "ميزات معالجة العناوين"
+	},
+	"home.features.exploreAll": {
+		"message": "استكشف جميع ميزات العناوين ←"
+	},
+	"home.pricingTeaser.title": {
+		"message": "مجاني بموجب AGPL. والترخيص التجاري بسعر {price} شهريًا."
+	},
+	"home.pricingTeaser.body": {
+		"message": "لا رسوم لكل مستخدم أو لكل عنوان للشركات المؤهلة. تعمل استضافة الكوكب كاملًا عادةً على حاوية بتكلفة 6–24 دولارًا شهريًا؛ وتتوفر حزم البيانات المرخّصة بمفتاح تقييم مجاني لمدة 30 يومًا."
+	},
+	"home.pricingTeaser.cta": {
+		"message": "عرض الأسعار"
+	},
+	"home.featured.heading": {
+		"message": "بيانات العناوين في الواقع العملي"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "ثلاث مجموعات بيانات لمزوّدي خدمات جرى توحيدها على خريطة واحدة لولاية تكساس."
+	},
+	"home.featured.texas.title": {
+		"message": "توحيد الكيانات عبر ثلاثة سجلات حكومية دون مفتاح مشترك"
+	},
+	"home.featured.texas.body": {
+		"message": "لا تشترك ثلاث مجموعات بيانات عامة — سجل وطني لمزوّدي الخدمات، وملف تمويل من هيئة FCC، وقائمة تراخيص على مستوى الولاية — في أي معرّف موحّد. قام Mailwoman بتطبيع كل عنوان وترميزه جغرافيًا محليًا، مما أتاح توحيد كل مؤسسة متطابقة على خريطة واحدة دون إرسال سجلات حساسة إلى API خارجية."
+	},
+	"home.featured.texas.cta": {
+		"message": "اقرأ دراسة السجلات"
+	},
+	"home.featured.ny.title": {
+		"message": "دقّق مجموعة البيانات الدقيقة وراء كل إحداثية مطابَقة"
+	},
+	"home.featured.ny.body": {
+		"message": "تحمل كل نتيجة على مستوى المبنى مجموعة البيانات المصدرية وإصدارها وفئة موضع الإحداثية — ويظهر هنا الفصل بين National Address Database الفيدرالية عبر ولاية نيويورك وبيانات OpenAddresses في مدينة نيويورك. وبذلك تحتفظ الفرق الخاضعة للرقابة التنظيمية بسجل تدقيق لكل خط عرض وطول يُخزَّن في بيئة الإنتاج."
+	},
+	"home.featured.ny.cta": {
+		"message": "استكشف خريطة مصادر نيويورك"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "نقاط عناوين عبر نيويورك ملوّنة حسب مجموعة البيانات المصدرية."
+	},
+	"home.quickStart.heading": {
+		"message": "البدء السريع"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "النتيجة"
+	},
+	"home.quickStart.explanation": {
+		"message": "يوضّح كل سطر التصنيف وموضعه في النص المُطبَّع وقيمته. ويشرح دليل التحليل الأول كيفية قراءة النطاقات. يتطلب الترميز الجغرافي طبقة بيانات جغرافية منفصلة."
+	},
+	"home.quickStart.cta": {
+		"message": "نفّذ أول عملية تحليل"
+	},
+	"home.meta.description": {
+		"message": "حلّل العناوين باستخدام حزم npm المنشورة. أضف بيانات جغرافية محلية للعثور على الأماكن والإحداثيات. شغّل Mailwoman في تطبيقك أو على خادمك."
+	},
+	"home.playground.ariaLabel": {
+		"message": "محلل عناوين تفاعلي في المتصفح"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "الأمان وسيادة البيانات"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "دون تسرب PII، مع مفاتيح Ed25519 دون اتصال وملفات CycloneDX SBOM وضوابط الالتزامات."
+	},
+	"pricing.guides.telecom.label": {
+		"message": "تخطيط الاتصالات وألياف المباني متعددة الوحدات (MDU)"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "تحليل على مستوى الوحدة، التمييز بين المدخل والسطح، ملفات العقارات، وبيانات BDC/Ofcom."
+	},
+	"pricing.guides.customModels.label": {
+		"message": "نماذج إقليمية مخصصة"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "درّب نماذج خاصة على تنسيقات عناوين إقليمية أو قطاعية مع إثبات مصدر موقّع."
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman (مُستضاف ذاتيًا)"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "~6–24 دولارًا/شهريًا (خادم VM بذاكرة 1–2 جيجابايت RAM)"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "SQLite للقراءة فقط + محلل عصبي بحجم 22 ميجابايت؛ إعداد خلال ~5 دقائق ودون إدارة قواعد بيانات."
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias (مُستضاف ذاتيًا)"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "0 دولار (مفتوح المصدر)"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "~500–1,000+ دولار/شهريًا (75–128 جيجابايت RAM)"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "قرص NVMe SSD بسعة 1 تيرابايت فأكثر، واستيراد لبيانات الكوكب يستغرق أيامًا، وإدارة مستمرة لـ PostgreSQL أو Elasticsearch."
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "واجهات API مُستضافة (مليون استعلام مُخزَّن)"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored أو Mapbox Permanent أو Google Address Validation؛ تغادر بيانات PII شبكتك الخاصة VPC."
+	},
+	"pricing.faq.eval.q": {
+		"message": "هل يمكن لفريقنا تقييم Mailwoman داخليًا دون تفعيل التزامات AGPL؟"
+	},
+	"pricing.faq.eval.a": {
+		"message": "نعم. تشغيل Mailwoman داخليًا بغرض التقييم أو المعالجة المكتبية الداخلية لا يتيح خدمة شبكية لمستخدمين خارجيين بموجب القسم 13 من AGPL. نفّذ {cmd} للحصول على مفتاح يُستخدم مرة واحدة لمدة 30 يومًا يفتح جميع مجموعات بيانات العناوين الوطنية المرخّصة."
+	},
+	"pricing.faq.compute.q": {
+		"message": "كم تبلغ التكلفة الفعلية للحوسبة السحابية عند الاستضافة الذاتية؟"
+	},
+	"pricing.faq.compute.a": {
+		"message": "يعمل الترميز الجغرافي بقاعدة SQLite للكوكب كاملًا مع المحلل العصبي العالمي بحجم 22 ميجابايت في أقل من 1 جيجابايت من RAM، مما يجعله مناسبًا لحاوية قياسية أو خادم VM ابتدائي بتكلفة 6–24 دولارًا شهريًا. وبما أن مجموعات البيانات هي ملفات SQLite ثابتة للقراءة فقط، فلا حاجة لتحجيم أو إدارة عنقود PostgreSQL أو Elasticsearch."
+	},
+	"pricing.faq.expiry.q": {
+		"message": "ماذا يحدث لخدمات الإنتاج عند انتهاء صلاحية المفتاح التجاري؟"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "لا يوجد أي مفتاح إيقاف أثناء التشغيل ولا متطلب للاتصال بالخادم، لذا لن يؤدي تأخر التجديد إلى توقف الإنتاج، وتبقى الحزم المثبّتة قابلة للقراءة محليًا. يمنع المفتاح المنتهي تنزيل الحزم المرخّصة المحدّثة الجديدة فقط؛ وإذا ألغيت اشتراكك، تنتهي حقوق الترخيص التجاري بعد فترة سماح مدتها 14 يومًا ويعود الاستخدام المستمر إلى AGPL-3.0-only."
+	},
+	"pricing.faq.odbl.q": {
+		"message": "هل يمكننا التشغيل دون التزامات المشاركة بالمثل ODbL الخاصة بـ OpenStreetMap؟"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "نعم. اضبط {envFlag} (أو {strictFlag}) لحظر حزم ODbL وCC-BY-SA تلقائيًا والعمل حصريًا على السجلات الوطنية الـ 26 ذات التراخيص المتساهلة بالإضافة إلى أي ملفات عناوين خاصة تضيفها."
+	},
+	"pricing.table.included": {
+		"message": "مشمول"
+	},
+	"pricing.table.byAgreement": {
+		"message": "وفق اتفاقية"
+	},
+	"pricing.table.row.overlays": {
+		"message": "طبقات البلدان وبيانات الأطلس الإضافية"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "متاحة بعد التصريح بالاستخدام المؤهل"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "شروط ملكية خاصة للشيفرة والنماذج المشمولة"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "إعادة التوزيع المستقلة"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "بموجب AGPL"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "غير مشمول"
+	},
+	"pricing.table.row.support": {
+		"message": "الدعم"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "متتبّع المشكلات العام"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "دعم هندسي"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "جهات اتصال مخصصة وأوقات استجابة متفق عليها"
+	},
+	"pricing.table.row.custom": {
+		"message": "نماذج مخصصة واختبارات قبول"
+	},
+	"pricing.meta.title": {
+		"message": "الأسعار"
+	},
+	"pricing.meta.description": {
+		"message": "مجاني بموجب AGPL، أو {price} شهريًا للترخيص التجاري. لا رسوم لكل عنوان مهما كان الحجم."
+	},
+	"pricing.hero.title": {
+		"message": "ترخيص بسعر ثابت. صفر رسوم لكل عنوان."
+	},
+	"pricing.hero.lead": {
+		"message": "استضف Mailwoman ذاتيًا بموجب AGPL أو بترخيص تجاري ثابت قدره {price}/شهريًا. نفّذ عشرة آلاف أو عشرة ملايين استعلام على بنيتك التحتية دون تصاعد فواتير API."
+	},
+	"pricing.hero.compareBill": {
+		"message": "قارن فاتورة API الخاصة بك ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "قارن المُرمِّزات الجغرافية ←"
+	},
+	"pricing.tier.oss.name": {
+		"message": "مفتوح المصدر"
+	},
+	"pricing.tier.oss.price": {
+		"message": "مجاني"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "لأي جهة تستخدم Mailwoman بموجب AGPL."
+	},
+	"pricing.tier.oss.p1": {
+		"message": "المحلل والمُرمِّز الجغرافي والخوادم والنموذج الأساسي"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "مفتاح تقييم مجاني لمدة 30 يومًا لجميع مجموعات البيانات المرخّصة"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "تنزيل البيانات المرخّصة باستخدام مفتاح مؤهل"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "تنطبق التزامات الإسناد وإتاحة الشيفرة المصدرية بموجب AGPL"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "ثبّت Mailwoman"
+	},
+	"pricing.tier.comm.name": {
+		"message": "تجاري"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "لكل شركة شهريًا، أو {yearly} سنويًا ({yearlyPerMonth}/شهريًا)"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "للشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار."
+	},
+	"pricing.tier.comm.p1": {
+		"message": "المنتجات المملوكة والخدمات المُستضافة"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "جميع المطورين والبيئات داخل الشركة المرخَّص لها"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "جميع طبقات البلدان ومستويات الأطلس ومسار التقييم لمدة 30 يومًا"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "الاستدلال باستخدام النماذج المدرَّبة مسبقًا والمنشورة"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "اشترِ ترخيصًا"
+	},
+	"pricing.tier.ent.name": {
+		"message": "المؤسسات"
+	},
+	"pricing.tier.ent.price": {
+		"message": "مخصّص"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "اتفاقية سنوية"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "للشركات الأكبر حجمًا أو عمليات النشر التي تحتاج إلى شروط تفاوضية."
+	},
+	"pricing.tier.ent.p1": {
+		"message": "إعادة توزيع OEM وفق اتفاقية"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "نماذج مخصصة واختبارات قبول وفق اتفاقية"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "جهات دعم مخصصة وأوقات استجابة متفق عليها"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "احجز مكالمة"
+	},
+	"pricing.calculator.heading": {
+		"message": "مقارنة تكلفة API الشهرية"
+	},
+	"pricing.calculator.lead": {
+		"message": "اختر حجم الاستعلامات الشهري لمقارنة الأسعار المُعلَنة لواجهات الترميز الجغرافي المُستضافة مع الترخيص التجاري الثابت لـ Mailwoman بقيمة {price}/شهريًا. الاستضافة منفصلة (عادةً حاوية أو خادم VM بتكلفة 6–24 دولارًا شهريًا)."
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "اطّلع على جميع مقارنات المُرمِّزات الجغرافية ({count}) ←"
+	},
+	"pricing.tco.heading": {
+		"message": "التكلفة الإجمالية للملكية: الترخيص + البنية التحتية"
+	},
+	"pricing.tco.lead": {
+		"message": "حتى المُرمِّزات الجغرافية «المجانية» المُستضافة ذاتيًا تفرض فاتورة سحابية شهرية باهظة. قارن تكلفة ترخيص الكوكب كاملًا مع موارد الحوسبة المعتادة جنبًا إلى جنب:"
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "الترخيص: {value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "الحوسبة: {value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "شراء ترخيص تجاري"
+	},
+	"pricing.checkout.lead": {
+		"message": "دفع ذاتي للشركات المؤهلة (أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار). تسليم فوري للمفتاح دون انتظار فريق المبيعات."
+	},
+	"pricing.features.heading": {
+		"message": "ميزات الخطط"
+	},
+	"pricing.features.lead": {
+		"message": "تشمل جميع الخطط المحلل والمُرمِّز الجغرافي والخوادم وأوزان النموذج الأساسي."
+	},
+	"pricing.table.col.feature": {
+		"message": "الميزة"
+	},
+	"pricing.table.col.oss": {
+		"message": "مفتوح المصدر"
+	},
+	"pricing.table.col.comm": {
+		"message": "تجاري"
+	},
+	"pricing.table.col.ent": {
+		"message": "المؤسسات"
+	},
+	"pricing.table.notIncluded": {
+		"message": "غير مشمول"
+	},
+	"pricing.features.currencyNote": {
+		"message": "جميع الأسعار بالدولار الأمريكي (USD) ولا تشمل ضريبة القيمة المضافة أو ضرائب المبيعات."
+	},
+	"pricing.guides.heading": {
+		"message": "أدلة النشر للمؤسسات"
+	},
+	"pricing.faq.heading": {
+		"message": "الأسئلة الشائعة حول التراخيص والاستضافة الذاتية"
+	},
+	"pricing.terms.heading": {
+		"message": "شروط الترخيص"
+	},
+	"pricing.terms.p1": {
+		"message": "يمكن لمشاريع المصدر المفتوح والمنظمات غير الربحية والأكاديميين والطلاب {declareLink} لتنزيل البيانات المرخّصة بموجب AGPL. كما يتوفر تقييم مجاني لمرة واحدة لمدة 30 يومًا. لا تحتوي المفاتيح المنتهية على مفتاح إيقاف أثناء التشغيل، وإنما توقف تنزيل التحديثات المرخّصة الجديدة فقط؛ ويؤدي إلغاء الاشتراك التجاري إلى إعادة الاستخدام المستمر إلى AGPL-3.0-only بعد فترة السماح البالغة 14 يومًا."
+	},
+	"pricing.terms.declareLink": {
+		"message": "التصريح باستخدام مؤهل"
+	},
+	"pricing.terms.p2": {
+		"message": "يبقى سعر الاشتراك ثابتًا ما دام نشطًا. وتحدّد {commercialAgreementLink} أهلية الشراء الذاتي بالشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار، وتستبعد إعادة البيع المستقلة والترخيص من الباطن والتدريب التجاري. يتطلب التدريب {trainingAgreementLink}."
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "الاتفاقية التجارية"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "اتفاقية مكتوبة منفصلة"
+	},
+	"pricing.terms.p3": {
+		"message": "تحتفظ مكونات الطرف الثالث والبيانات المرجعية بـ {sourceLicensesLink} الخاصة بها. ولا يوجد جدول زمني ثابت لتحديث البيانات."
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "تراخيصها المصدرية"
+	},
+	"pricing.sources.heading": {
+		"message": "مصادر الأسعار"
+	},
+	"theme.SearchBar.label": {
+		"message": "بحث"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "دقة تحليل عالية"
+	},
+	"coverageMap.parser.thin": {
+		"message": "تحليل مدعوم"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "تحليل بالنموذج العام"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "بحث دقيق على مستوى المبنى عبر سجل العناوين الوطني"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "بحث دقيق على مستوى المبنى عبر OpenStreetMap"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "بحث على مستوى الشارع عبر OpenStreetMap"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "بحث على مستوى {level}"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "تغطية دقيقة للمباني بنسبة {pct}%"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "تغطية للشوارع بنسبة {pct}%"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "تغطية للمناطق البريدية بنسبة {pct}%"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "{level} في وضع البيانات المفتوحة فقط"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "يعمل محلل العناوين العالمي دون قاعدة بيانات خرائط"
+	},
+	"coverageMap.unavailable": {
+		"message": "خريطة التغطية التفاعلية غير متاحة في بيئة المتصفح هذه. تصفّح {coverageLink} أو افتح {earthLink}."
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "جميع النطاقات الجغرافية الـ 259"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "عناصر التحكم في خريطة التغطية"
+	},
+	"coverageMap.zoomIn": {
+		"message": "تكبير"
+	},
+	"coverageMap.zoomOut": {
+		"message": "تصغير"
+	},
+	"coverageMap.resetWorld": {
+		"message": "إعادة ضبط عرض العالم"
+	},
+	"coverageMap.resetView": {
+		"message": "إعادة ضبط العرض"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "طبقة خريطة التغطية"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "الانتقال إلى الإقليم"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "خريطة التغطية العالمية التفاعلية"
+	},
+	"coverage.loading": {
+		"message": "جارٍ تحميل خريطة التغطية التفاعلية…"
+	},
+	"coverage.loadMapButton": {
+		"message": "تحميل الخريطة التفاعلية"
+	},
+	"coverage.caption": {
+		"message": "يعمل تحليل العناوين محليًا لأي بلد دون قاعدة بيانات خرائط. وتعتمد دقة البحث على طبقات OpenStreetMap المحلية والسجلات الوطنية التي تقوم بتحميلها."
+	},
+	"coverage.link.jurisdictions": {
+		"message": "جميع النطاقات الجغرافية الـ 259"
+	},
+	"coverage.link.support": {
+		"message": "أهداف الدعم المختبرة"
+	},
+	"coverage.link.earth": {
+		"message": "افتح الخريطة الكاملة في Earth ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "احجز مكالمة"
+	},
+	"featureCta.buyLicense": {
+		"message": "اشترِ ترخيصًا تجاريًا — {price}/شهريًا"
+	},
+	"featureCta.startFree": {
+		"message": "ابدأ مجانًا بموجب AGPL"
+	},
+	"heroSearch.label": {
+		"message": "عنوان للترميز الجغرافي"
+	},
+	"heroSearch.submit": {
+		"message": "ترميز جغرافي"
+	},
+	"heroSearch.placesCaption": {
+		"message": "الأماكن"
+	},
+	"buyLicense.monthly.name": {
+		"message": "شهري"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "شهريًا، لكل كيان قانوني"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "يتجدد كل شهر؛ يغطي المفتاح الفترة المدفوعة مضافًا إليها 14 يومًا."
+	},
+	"buyLicense.monthly.cta": {
+		"message": "شراء الاشتراك الشهري ←"
+	},
+	"buyLicense.yearly.name": {
+		"message": "سنوي"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "سنويًا، لكل كيان قانوني"
+	},
+	"buyLicense.yearly.note": {
+		"message": "يعادل {rate} شهريًا."
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "يتجدد كل عام؛ مفتاح واحد للعام كاملًا مضافًا إليه 14 يومًا."
+	},
+	"buyLicense.yearly.cta": {
+		"message": "شراء الاشتراك السنوي ←"
+	},
+	"buyLicense.fine": {
+		"message": "متاح للشركات التي تضم أقل من 250 موظفًا وإيرادات سنوية أقل من 10 ملايين دولار. يطلب نموذج الدفع الاسم القانوني للمرخَّص له وموافقتك على {agreementLink}. بعد إتمام الدفع تنتقل إلى صفحة تعرض مفتاحك وسرّ التجديد، ويصلك المفتاح نفسه عبر البريد الإلكتروني."
+	},
+	"buyLicense.agreementLink": {
+		"message": "الاتفاقية التجارية"
+	},
+	"buyLicense.billingPortal": {
+		"message": "يمكنك تغيير البطاقة أو الخطة أو الإلغاء عبر {portalLink}."
+	},
+	"buyLicense.portalLink": {
+		"message": "بوابة الفوترة"
+	},
+	"license.issued.copied": {
+		"message": "✓ تم النسخ"
+	},
+	"license.issued.field.licensee": {
+		"message": "المرخَّص له"
+	},
+	"license.issued.field.scope": {
+		"message": "النطاق"
+	},
+	"license.issued.scopeAll": {
+		"message": "جميع الحزم"
+	},
+	"license.issued.field.issued": {
+		"message": "تاريخ الإصدار"
+	},
+	"license.issued.field.validUntil": {
+		"message": "صالح حتى"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires} (بتوقيت UTC، شاملًا)"
+	},
+	"license.issued.field.licenseId": {
+		"message": "معرّف الترخيص"
+	},
+	"license.issued.yourKey": {
+		"message": "مفتاحك"
+	},
+	"license.issued.copyKey": {
+		"message": "نسخ المفتاح"
+	},
+	"license.issued.copyEnv": {
+		"message": "نسخ كسطر ‎.env"
+	},
+	"license.issued.yourSecret": {
+		"message": "سرّ التجديد الخاص بك"
+	},
+	"license.issued.shownOnce": {
+		"message": "يُعرض مرة واحدة فقط."
+	},
+	"license.issued.keepSecret": {
+		"message": "احفظه مع المفتاح؛ فهو ما يجلب مفاتيح التجديد الخاصة بك."
+	},
+	"license.issued.copySecret": {
+		"message": "نسخ السرّ"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "عُرض سرّ التجديد عند أول تحميل لهذه الصفحة وهو موجود في رسالتك الأولى بالبريد الإلكتروني. لن يُعرض مجددًا."
+	},
+	"license.issued.installHeading": {
+		"message": "تثبيته"
+	},
+	"license.issued.installLead": {
+		"message": "على كل جهاز يشغّل mailwoman، اعتمد المفتاح مرة واحدة وتحقق منه:"
+	},
+	"license.issued.copyCommands": {
+		"message": "نسخ الأوامر"
+	},
+	"license.issued.envHint": {
+		"message": "أو اضبط {envVar} في متغيرات البيئة. بعد التجديد، يجلب {refreshCmd} المفتاح الحالي."
+	},
+	"license.issued.billingPortal": {
+		"message": "المفتاح نفسه موجود في بريدك الإلكتروني. يمكنك تغيير البطاقة أو الخطة أو الإلغاء عبر {portalLink}."
+	},
+	"license.issued.portalLink": {
+		"message": "بوابة الفوترة"
+	},
+	"license.issued.polling": {
+		"message": "جارٍ تأكيد دفعتك مع Stripe… يستغرق ذلك بضع ثوانٍ؛ وستتحدّث الصفحة تلقائيًا."
+	},
+	"license.issued.waitingTooLong": {
+		"message": "تم تسجيل دفعتك لكن المفتاح ليس جاهزًا بعد. سيصلك تلقائيًا عبر البريد الإلكتروني. إذا لم يصل خلال ساعة، راسل {support} مع معرّف الجلسة {sessionID}."
+	},
+	"license.issued.revoked": {
+		"message": "تم إلغاء هذا الترخيص. راسل {support}."
+	},
+	"license.issued.notFound": {
+		"message": "لا يتعرف Stripe على هذه الجلسة. استخدم الرابط الذي أرسله Stripe، أو راسل {support}."
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "لم تستجب خدمة التراخيص. سيصلك المفتاح تلقائيًا عبر البريد الإلكتروني؛ أعد تحميل هذه الصفحة للمحاولة مجددًا."
+	},
+	"license.issued.missingSession": {
+		"message": "هذه هي الصفحة التي يعيدك إليها Stripe بعد الدفع. للحصول على ترخيص، ابدأ من {licenseLink}."
+	},
+	"license.issued.licensePageLink": {
+		"message": "صفحة الترخيص"
+	},
+	"playground.heading": {
+		"message": "جرّب محلل العناوين مباشرةً في متصفحك"
+	},
+	"playground.lead": {
+		"message": "انقر على مثال أدناه أو اكتب أي عنوان غير منسّق. يقوم التشغيل المباشر بتنزيل النموذج العالمي بحجم 22 ميجابايت مرة واحدة ويعمل بالكامل داخل تبويب المتصفح دون أي استدعاءات API."
+	},
+	"playground.loadingModel": {
+		"message": "جارٍ تحميل النموذج العالمي بحجم 22 ميجابايت…"
+	},
+	"playground.initError": {
+		"message": "تعذّرت تهيئة محلل المتصفح."
+	},
+	"playground.presetsLabel": {
+		"message": "عناوين نموذجية"
+	},
+	"playground.inputLabel": {
+		"message": "عنوان لتحليله محليًا عبر WebAssembly"
+	},
+	"playground.inputPlaceholder": {
+		"message": "الصق أو اكتب أي عنوان بنص حر (أمريكي، بريطاني، ألماني، ياباني، صندوق بريد، أو نص عشوائي)…"
+	},
+	"playground.buttonLoading": {
+		"message": "جارٍ التحميل…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "تحليل محليًا"
+	},
+	"playground.buttonRunWasm": {
+		"message": "تشغيل مباشر في المتصفح (WASM)"
+	},
+	"playground.errorBanner": {
+		"message": "تعذّر تحميل نموذج المتصفح ({detail}). لا يزال بإمكانك تشغيل المحلل محليًا عبر {command}."
+	},
+	"playground.extractedComponents": {
+		"message": "المكوّنات المستخرجة"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "حقول العنوان المحلَّلة"
+	},
+	"playground.emptyChips": {
+		"message": "لم تُستخرج أي مكوّنات عنوان بريدي. يمتنع Mailwoman بدلًا من إقحام نص ليس عنوانًا في حقل شارع أو مدينة."
+	},
+	"playground.badgeLive": {
+		"message": "WASM مباشر · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "0 طلبات شبكة"
+	},
+	"playground.badgeDownloading": {
+		"message": "جارٍ تنزيل النموذج ({percent}%)"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "جارٍ تحميل WASM…"
+	},
+	"playground.badgePreview": {
+		"message": "معاينة جاهزة · اكتب للتشغيل في المتصفح"
+	},
+	"playground.structuredOutput": {
+		"message": "مخرجات منظّمة"
+	},
+	"playground.jsonShape": {
+		"message": "بنية JSON"
+	},
+	"playground.footerText": {
+		"message": "هل تحتاج إلى إحداثيات أيضًا؟ اجمع بين محلل المتصفح والترميز الجغرافي المحلي عبر SQLite أو جرّب البحث العالمي على مستوى المباني في {earthLink}."
+	},
+	"playground.footerLink": {
+		"message": "دليل الإعداد للمتصفح ←"
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "مصادر الأسعار"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " — السعر المُعلَن، تم الاطلاع في {date}."
+	},
+	"pricingCalc.fine": {
+		"message": "تعتمد التقديرات على الأسعار المُعلَنة المذكورة (أقدم مصدر: {date}). وتُستثنى الأرصدة والضرائب والأسعار التفاوضية."
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "الاستعلامات الشهرية عن العناوين"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "أحجام الاستعلامات الشهرية الشائعة"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "الاستعلامات الشهرية عن العناوين، بمقياس لوغاريتمي"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "{count} عنوان شهريًا"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "تصفية فئة المزوّدين"
+	},
+	"pricingCalc.col.provider": {
+		"message": "المزوّد"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "الفاتورة الشهرية النسبية"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "التكلفة الشهرية (USD)"
+	},
+	"pricingCalc.compareLink": {
+		"message": "قارن ←"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "مصدر التسعير لـ {provider}، {product}"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "السعر المُعلَن، تم الاطلاع في {date}"
+	},
+	"pricingCalc.customTier": {
+		"message": "باقة مخصصة"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "عرض سعر عند الطلب"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "تخزين دائم · PII محلية · محلل عصبي"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "ترخيص تجاري، استعلامات غير محدودة (< 250 موظفًا و< 10 ملايين دولار إيرادات؛ لا يشمل الاستضافة والبيانات)"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "عند {lookups} استعلام/شهريًا مقارنةً بـ {provider}"
+	},
+	"pricingCalc.summary.save": {
+		"message": "وفّر {monthly}/شهريًا ({yearly}/سنويًا)"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "عند {lookups} استعلام/شهريًا، يتطلب {provider} عرض سعر مخصّصًا من المبيعات"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "يبقى Mailwoman بسعر {price}/شهريًا"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "عند {lookups} استعلام/شهريًا، يُسعَّر {provider} بـ {cost}/شهريًا (مع {badge})"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman مجاني (AGPL) أو {price}/شهريًا · تخزين دائم وتشغيل محلي في VPC/المتصفح"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "احجز مكالمة"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "إغلاق نافذة حجز المكالمة"
+	},
+	"license.issued.title": {
+		"message": "ترخيصك"
+	},
+	"license.issued.description": {
+		"message": "الصفحة التي يعيدك إليها Stripe بعد الدفع: مفتاحك بمجرد تأكيد الدفع."
+	},
+	"license.issued.heading": {
+		"message": "ترخيصك"
+	},
+	"license.issued.loading": {
+		"message": "جارٍ التحميل…"
+	},
+	"training.title": {
+		"message": "التدريب"
+	},
+	"training.description": {
+		"message": "لوحة تفاعلية لمقاييس تدريب المحلل العصبي للعناوين في Mailwoman."
+	},
+	"training.heading": {
+		"message": "مقاييس التدريب"
+	},
+	"training.lead": {
+		"message": "خسارة التدريب المباشرة، ومقياس F1 للتحقق، والمقاييس لكل مكوّن مسحوبة من Trackio API. اختر التشغيلات والمقاييس لمقارنة تقدّم التدريب."
+	},
+	"training.loading": {
+		"message": "جارٍ تحميل مخططات التدريب…"
+	},
+	"training.buildFooter": {
+		"message": "البناء {commit} · {time}"
+	},
+	"theme.CodeBlock.copy": {
+		"message": "نسخ",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "تم النسخ",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "فشل النسخ"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "نسخ الشيفرة إلى الحافظة",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "قرار نشط"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "قرار تصميمي سارٍ — يظل معتمدًا حتى يحل محله قرار لاحق."
+	},
+	"docRecord.status.superseded": {
+		"message": "تم استبداله"
+	},
+	"docRecord.supersededBy": {
+		"message": "تم استبداله بـ {link}."
+	},
+	"i18n.fallbackNotice": {
+		"message": "لم تُترجم هذه الصفحة بعد إلى {language}. يتم عرض النص الأصلي بالإنجليزية."
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "اللغات",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"notFound.destination.start.label": {
+		"message": "البدء السريع"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "ثبّت Mailwoman وعاين أول عملية تحليل."
+	},
+	"notFound.destination.pricing.label": {
+		"message": "الأسعار"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "مجاني بموجب AGPL أو ترخيص تجاري بسعر ثابت."
+	},
+	"notFound.destination.reference.label": {
+		"message": "المرجع"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "واجهة CLI وواجهات HTTP API وخيارات وقت التشغيل."
+	},
+	"notFound.destination.research.label": {
+		"message": "ملاحظات ميدانية"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "ملاحظات التطوير وسجل قرارات التصميم."
+	},
+	"notFound.title": {
+		"message": "لا توجد صفحة على هذا العنوان"
+	},
+	"notFound.body": {
+		"message": "لا يوجد محتوى منشور على المسار {path}. ربما نُقلت الصفحة أثناء إعادة تنظيم التوثيق، أو أن هناك خطأ إملائيًا في العنوان."
+	},
+	"notFound.searchHint": {
+		"message": "اضغط {shortcut} للبحث في الموقع، أو ابدأ من أحد هذه الأقسام:"
+	},
+	"notFound.report": {
+		"message": "إذا قادك رابط داخل هذا الموقع إلى هنا، فسنتولى إصلاحه — {issueLink} واذكر الصفحة التي أتيت منها."
+	},
+	"notFound.openIssue": {
+		"message": "افتح بلاغًا"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "تعطّلت هذه الصفحة.",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "العودة إلى الأعلى",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "الأرشيف",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "الأرشيف",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "التنقل بين صفحات المدونة",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "المقالات الأحدث",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "المقالات الأقدم",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "التنقل بين مقالات المدونة",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "المقال الأحدث",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "المقال الأقدم",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "عرض جميع الوسوم",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "وضع النظام",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "الوضع الفاتح",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "الوضع الداكن",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "التبديل بين الوضع الداكن والفاتح (الوضع الحالي: {mode})",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "مسار التنقل",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "التنقل في صفحات التوثيق",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "السابق",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "التالي",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "مستند موسوم واحد|{count} مستندات موسومة",
+		"description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "{nDocsTagged} بوسم \"{tagName}\"",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "الإصدار: {versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "هذه وثائق غير منشورة بعد لـ {siteTitle} الإصدار {versionLabel}.",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "هذه وثائق {siteTitle} {versionLabel}، والتي لم تعد تحظى بصيانة نشطة.",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "للحصول على أحدث الوثائق، راجع {latestVersionLink} ({versionLabel}).",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "أحدث إصدار",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "تعديل هذه الصفحة",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "رابط مباشر إلى {heading}",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": " في {date}",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": " بواسطة {user}",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "آخر تحديث{atDate}{byUser}",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.NotFound.title": {
+		"message": "الصفحة غير موجودة",
+		"description": "The title of the 404 page"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "الإصدارات",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "الوسوم:",
+		"description": "The label alongside a tag list"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "إغلاق",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.admonition.caution": {
+		"message": "تنبيه",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "خطر",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "معلومات",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "ملاحظة",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "تلميح",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "تحذير",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "التنقل بين أحدث مقالات المدونة",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "توسيع فئة الشريط الجانبي «{label}»",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "طي فئة الشريط الجانبي «{label}»",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "(يُفتح في علامة تبويب جديدة)",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "التنقل الرئيسي",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.NotFound.p1": {
+		"message": "لم نتمكن من العثور على ما كنت تبحث عنه.",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "يُرجى التواصل مع مالك الموقع الذي أحالك إلى عنوان URL الأصلي وإبلاغه بأن الرابط معطّل.",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "في هذه الصفحة",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readMore": {
+		"message": "اقرأ المزيد",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "اقرأ المزيد عن {title}",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "دقيقة واحدة للقراءة|{readingTime} دقائق للقراءة",
+		"description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "تبديل التفاف الأسطر",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "الصفحة الرئيسية",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "طي الشريط الجانبي",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "طي الشريط الجانبي",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "الشريط الجانبي للتوثيق",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "إغلاق شريط التنقل",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "→ العودة إلى القائمة الرئيسية",
+		"description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "إظهار أو إخفاء شريط التنقل",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "توسيع القائمة المنسدلة",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "طي القائمة المنسدلة",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "توسيع الشريط الجانبي",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "توسيع الشريط الجانبي",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.blog.post.plurals": {
+		"message": "مقال واحد|{count} مقالات",
+		"description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.tagTitle": {
+		"message": "{nPosts} موسومة بـ \"{tagName}\"",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "المؤلفون",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "عرض جميع المؤلفين",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "لم يكتب هذا المؤلف أي مقالات بعد.",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "صفحة غير مُدرجة",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "هذه الصفحة غير مُدرجة. لن تفهرسها محركات البحث، ولا يمكن الوصول إليها إلا عبر الرابط المباشر.",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "صفحة مسودة",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "هذه الصفحة مسودة. تظهر في بيئة التطوير فقط وتُستبعد من بناء الإنتاج.",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "عنصر واحد|{count} عناصر",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "المحاولة مجددًا",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "الانتقال إلى المحتوى الرئيسي",
+		"description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "الوسوم",
+		"description": "The title of the tag list page"
+	},
+	"theme.megaMenu.features.label": {
+		"message": "الميزات"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "التحليل والترميز الجغرافي"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "اقرأ نصوص العناوين واعثر على الأماكن وأضف سياقًا مكانيًا إلى تطبيقك."
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "تحليل العناوين"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "حوّل النص الحر إلى شوارع ووحدات ورموز بريدية وحقول عناوين أخرى."
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "الترميز الجغرافي للعناوين"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "طابق العنوان مع مكان أو إحداثية باستخدام بيانات جغرافية محلية."
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "البحث العكسي"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "اعثر على المدينة والإقليم والبلد المرتبطين بإحداثية."
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "الإكمال التلقائي لأسماء الأماكن"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "اقترح الأماكن أثناء الكتابة مع الأسماء وأنواع الأماكن."
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "تنسيق العناوين البريدية"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "رتّب حقول العنوان وفق التنسيق البريدي للبلد المقصود."
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "إثراء الإحداثيات"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "أضف تنسيقات الإحداثيات والحقول المرجعية للبلدان إلى سجلاتك."
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "معالجة السجلات"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "جهّز بيانات العناوين للنماذج وعمليات الاستيراد ومطابقة السجلات."
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "تحليل عناوين النماذج"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "قسّم مدخلات الخانة الواحدة في نماذج الدفع وأنظمة CRM إلى حقول عناوين منظّمة."
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "تطبيع النص"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "نظّف المسافات وعلامات الترقيم مع الحفاظ على النص الأصلي."
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "التحقق من صحة العناوين"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "تحقق من الحقول المطلوبة وأنماط الرموز البريدية وفق قواعد الإدخال لديك."
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "مطابقة السجلات المكررة"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "جمّع السجلات المكررة المحتملة واحسب درجات تطابق أزواج العناوين للمراجعة."
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "إتمام الطلب في التجارة الإلكترونية"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "تحليل عناوين السطر الواحد في المتصفح عند إتمام الطلب دون رسوم API لكل ضغطة مفتاح."
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM وMDM والإثراء"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "أزل التكرار ورمّز جداول مستودع البيانات جغرافيًا محليًا مع تخزين دائم."
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "الترميز الجغرافي الدفعي"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "عالج ملفات العناوين ببيانات محلية دون رسوم ترخيص لكل عنوان."
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "النشر والتكامل"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "اختر مكان تشغيل المحرك وكيفية اتصال تطبيقك به."
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "التحليل في المتصفح"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "حلّل العناوين داخل المتصفح دون إرسال المدخلات إلى أي خادم."
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "الترميز الجغرافي المُستضاف ذاتيًا"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "أبقِ استعلامات العناوين والبيانات الجغرافية على بنيتك التحتية الخاصة."
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "واجهات HTTP API متوافقة"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "اربط عملاء Nominatim وPhoton وlibpostal الحاليين مباشرة."
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "الأمان وسيادة البيانات"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "دون تسرب PII، مع مفاتيح Ed25519 دون اتصال وضوابط الالتزامات."
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "ضمان جودة سجلات الجهات العامة"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "تدقيق ملفات CSV دون اتصال وفق ISO 19160-3 وفحوص جودة CI وتغذيات فروق للشركاء."
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "الاتصالات وألياف المباني متعددة الوحدات (MDU)"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "التمييز بين موضع المدخل والسطح، وملفات العقارات، وطبقات BDC/Ofcom."
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "نماذج إقليمية مخصصة"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "اطلب نماذج خاصة مضبوطة وفق تنسيقات منطقتك أو قطاعك."
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "التطبيقات وسطر الأوامر"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "استخدم حزم JavaScript وTypeScript، أو نفّذ مهام العناوين عبر CLI."
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "جرّب عنوانًا على الخريطة"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "ابحث في Earth وافحص المكان المطابَق والإحداثيات والمصدر."
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "افتح Earth"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "المقارنة"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "واجهات SaaS API"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "قارن الترخيص الثابت المُستضاف ذاتيًا والتخزين الدائم مقابل واجهات الترميز الجغرافي المُستضافة."
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "تخزين دائم للإحداثيات وتسعير ثابت بدلًا من الفواتير لكل طلب."
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "تخلّص من الارتباط بـ AWS ورسوم التخزين البالغة 4 دولارات/1000 نتيجة عبر حزم npm وطبقات SQLite محلية."
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "تخزين دائم وتحليل للعناوين غير المنسّقة دون رسوم Geocoding v6 البالغة 5 دولارات/1000 طلب."
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "احتفظ بإحداثيات مستوى المبنى إلى الأبد دون شروط حذف بعد 30 يومًا أو باقات مقسّمة."
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "تجنّب استنزاف أرصدة المملكة المتحدة (25–57 جنيهًا إسترلينيًا/1000 طلب) وتقارير SAME مع OS AddressBase محلي بنظام BYOD."
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "واجهات API للتحقق من العناوين"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "مقارنة بين Smarty وLoqate وMelissa وLob من حيث التكلفة والتحليل وحدود CASS."
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "استضافة ذاتية دون تسرب PII بدلًا من الترميز الجغرافي والتحقق السحابي المحسوب بالاستعلام."
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "أقل من 1 جيجابايت RAM ومحلل للمتصفح/Node بحجم 22 ميجابايت وترخيص OSI AGPL مقابل PolyForm Shield وC libpostal."
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "خزّن الإحداثيات بشكل دائم دون سقف تخزين مؤقت لـ 30 يومًا أو زيادات تخزين مؤسسية."
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "تجاوز حدود الرصيد اليومية وفجوات الاعتماد على OSM وحده عبر السجلات الوطنية والتحليل المحلي."
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "تغطية عالمية تتجاوز ستة بلدان مع تسعير محلي ثابت وتحليل دون اتصال."
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "تشغيل محلي دون شرائح حصص شهرية ولا قيود معدل طلبات وبمستوى دقة أعلى."
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "أبقِ عناوين العملاء داخل بنيتك التحتية مع بيانات اختيارية خالية من ODbL."
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "خزّن الإحداثيات بشكل دائم وتخلّص من حدود المعدل في الباقات الذاتية."
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "احتفظ بالإحداثيات واستخدم أي خريطة أساس وتجاوز عروض المبيعات."
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "احتفظ بعميل Nominatim لديك مع التخلص من الحدود اليومية وقواعد التخزين المؤقت."
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "فك ترميز DIGIPIN دون اتصال وتخزين دائم للبيانات المفتوحة وتحليل محلي بسعر ثابت مقابل عروض أسعار مخصصة."
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "تحليل عالمي وتحليلات بلا قيود مقابل تسعير INR بالاستعلام وحدود FUP وحظر استخدامات ML/AI."
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "ألغِ رسوم AWS البالغة 4 دولارات/1000 نتيجة مُخزَّنة في جنوب شرق آسيا وتوسّع إلى أكثر من 215 منطقة."
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "ترخيص ثابت مُعلَن للاستضافة الذاتية وتخزين دائم مقابل عروض مخصصة وسقف تخزين مؤقت لـ 30 يومًا."
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap (سنغافورة)"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "تحليل عالمي دون اتصال وقدرة معالجة دفعية غير محدودة إلى جانب واجهة SLA في سنغافورة بحد 250/دقيقة."
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "المُستضاف ذاتيًا"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "قارن استهلاك الذاكرة ووقت الإعداد وخيارات الاستضافة والدقة بين المحركات مفتوحة المصدر."
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "جميع المحركات المُستضافة ذاتيًا"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "قارن الذاكرة والملاءمة السحابية ووقت الإعداد والدقة جنبًا إلى جنب."
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "قاعدة SQLite بأقل من جيجابايت بدلًا من خادم PostgreSQL بذاكرة 128 جيجابايت."
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias وlibpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "عملية واحدة بدلًا من ست حاويات وعنقود Elasticsearch بذاكرة 75 جيجابايت."
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "محلل npm وWASM للمتصفح بحجم 22 ميجابايت بدلًا من تجميع C libpostal بحجم 2 جيجابايت."
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "بحث محلي أسرع، وذاكرة أقل، ودقة أعلى على العناوين غير المنسّقة."
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "محلل ومُرمِّز جغرافي مفتوح المصدر ومُستضاف ذاتيًا إلى جانب MapTiler Cloud وServer."
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "مقارنة جميع المُرمِّزات الجغرافية"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "المطورون"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "البدء السريع"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "حلّل أول عنوان لك"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "افحص القرارات الكامنة وراء التحليل"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "نفّذ الترميز الجغرافي لملف عناوين"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "شغّل خادم HTTP الخاص بـ Mailwoman"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "تخطيط واختبار التكامل"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "أدلة إرشادية"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "خطّط لتكامل معالجة العناوين"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "قيّم Mailwoman على عناوينك"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "أطلق تكامل معالجة العناوين"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "أبلغ عن مشكلة في التحليل أو الترميز الجغرافي"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "إعداد المدخلات ومراجعتها"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "طبّع العنوان قبل التحليل المباشر"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "احصر النتائج داخل بلد واحد"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "وجّه سجلات صناديق البريد للمراجعة البريدية"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "وجّه أوصاف التقاطعات للمراجعة"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "اشترط سياق البلد عند إدخال رمز بريدي منفرد"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "عالج استعلامات المعالم والأماكن النسبية"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "وجّه نتائج التحليل إلى المراجعة"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "تحقق من السجلات المحلَّلة وفق سياسة التطبيق"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "البحث عن الأماكن وإدارة البيانات"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "نفّذ الترميز الجغرافي الدفعي لملف سجلات"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "نفّذ الترميز الجغرافي العكسي لإحداثية"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "اعثر على التقسيمات الإدارية داخل مربع إحاطة"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "رتّب نقاط الاهتمام وقارنها عبر المدن والبلدان"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "راجع الأدلة الداعمة لنتيجة الترميز الجغرافي"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "ثبّت البيانات المحلية وافحصها وتراجع عنها ونظّفها"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "ابنِ طبقات عناوين خاصة وادمج واجهات Ordnance Survey API"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "دقّق سجلات العناوين وصدّر فروق اللقطات"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "أتمت ضمان جودة سجلات العناوين في GitHub Actions وGitLab CI"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "الربط والنشر"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "أنشئ هيكل مشروع باستخدام create-mailwoman"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "حلّل عنوانًا في المتصفح"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "أضف الإكمال التلقائي لأسماء الأماكن"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "أضف أداة ترميز جغرافي لـ MapLibre"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "نفّذ الترميز الجغرافي وتحليل العناوين وفحصها في QGIS"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "استخدم عملاء HTTP للغتي Python وRust"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "وجّه عميل Nominatim أو Photon أو libpostal إلى Mailwoman"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "استخدم خادم MCP الخاص بـ Mailwoman"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "ثبّت مهارة Mailwoman لـ Claude Code"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "حلّل العناوين في DuckDB Spatial وGeoParquet"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "حلّل العناوين ورمّزها جغرافيًا في PostgreSQL وPostGIS"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "انشر الخادم في حاوية"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "انشر منظومة سيادية داخل البلد"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "المطابقة والإثراء"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "طابق سجلات العناوين وأزل المكرر منها"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "أضف شروحًا وبيانات وصفية إلى النتيجة"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "سير العمل للمؤسسات"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "خطّط لمشاريع ألياف المباني متعددة الوحدات (MDU) بملفات العقارات والبيانات التنظيمية"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "اطلب نماذج إقليمية مخصصة وتحقق منها"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "المرجع"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "مرجع أوامر CLI"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "واجهات HTTP"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "API مكتبة Node"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "مخطط نتائج التحليل والترميز الجغرافي"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "الحزم ووقت التشغيل"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "وقت تشغيل المتصفح والملفات الثنائية"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "البيانات والإعدادات المحلية"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "اللغات والبلدان المدعومة"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "خيارات النشر"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "الشروحات"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "لماذا قد يكون للمبنى الواحد عدة عناوين صالحة"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "كيف يحوّل Mailwoman النص إلى مكوّنات عنوان"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "لماذا تحمل إحداثية الترميز الجغرافي مستوى دقة"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "كيف يرتّب Mailwoman الأماكن والمعالم والمنشآت"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "ما الذي تخبرك به درجة الثقة"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "ما الذي يدعم ادعاء جودة النموذج؟"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "ما الذي يمكن أن تثبته نتيجة العنوان"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "الموارد"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "أدلة العناوين حسب البلد"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "جميع أدلة البلدان"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "أستراليا"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "البرازيل"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "كندا"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "فرنسا"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "ألمانيا"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "اليابان"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "المملكة المتحدة"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "الولايات المتحدة"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "البيانات واختبارات الأداء"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "تغطية العناوين العالمية"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "تكرارات أشكال العناوين"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "مصادر البيانات والتراخيص"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "حالة الإصدار"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "اختبارات الأداء"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "نتائج اختبارات الأداء حسب المُرمِّز الجغرافي"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "ملاحظات المشروع"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "المسرد"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "تعريفات مصطلحات تحليل العناوين والترميز الجغرافي والتقييم."
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "ملاحظات ميدانية"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "ملاحظات التطوير ومراجعات الإطلاق وسجلات الهندسة."
+	},
+	"playground.preset.us-storefront": {
+		"message": "متجر + شقة"
+	},
+	"playground.preset.uk-locality": {
+		"message": "رمز بريدي بريطاني"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "كانجي ياباني"
+	},
+	"playground.preset.de-street": {
+		"message": "شارع ألماني"
+	},
+	"playground.preset.po-box": {
+		"message": "صندوق بريد"
+	},
+	"playground.preset.junk": {
+		"message": "ملاحظة توصيل"
+	},
+	"playground.tag.venue": {
+		"message": "منشأة / معلم"
+	},
+	"playground.tag.house_number": {
+		"message": "رقم المبنى"
+	},
+	"playground.tag.street": {
+		"message": "الشارع"
+	},
+	"playground.tag.unit": {
+		"message": "الوحدة / الطابق"
+	},
+	"playground.tag.po_box": {
+		"message": "صندوق البريد"
+	},
+	"playground.tag.neighborhood": {
+		"message": "الحي"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "الضاحية"
+	},
+	"playground.tag.locality": {
+		"message": "المدينة"
+	},
+	"playground.tag.region": {
+		"message": "الولاية / الإقليم"
+	},
+	"playground.tag.postcode": {
+		"message": "الرمز البريدي"
+	},
+	"playground.tag.country": {
+		"message": "البلد"
+	},
+	"playground.tag.block": {
+		"message": "المربع السكني"
+	},
+	"playground.kind.structured_address": {
+		"message": "عنوان شارع"
+	},
+	"playground.kind.address": {
+		"message": "عنوان شارع"
+	},
+	"playground.kind.po_box": {
+		"message": "صندوق بريد"
+	},
+	"playground.kind.intersection": {
+		"message": "تقاطع"
+	},
+	"playground.kind.postcode_only": {
+		"message": "رمز بريدي منفرد"
+	},
+	"playground.kind.landmark": {
+		"message": "معلم / منشأة"
+	},
+	"playground.kind.non_address": {
+		"message": "ليس عنوانًا (امتناع)"
+	},
+	"coverage.mode.osm.label": {
+		"message": "مع OpenStreetMap"
+	},
+	"coverage.mode.osm.description": {
+		"message": "الدقة المتوقعة للبحث عن العناوين عند تفعيل OpenStreetMap إلى جانب السجلات الوطنية."
+	},
+	"coverage.mode.permissive.label": {
+		"message": "بيانات مفتوحة فقط"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "دقة بحث خالية تمامًا من ODbL اعتمادًا على سجلات العناوين الوطنية العامة ومجموعات البيانات البريدية."
+	},
+	"coverage.mode.parsing.label": {
+		"message": "تحليل العناوين"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "مدى إلمام المحلل العصبي حول العالم. يعمل التحليل في أي مكان دون قاعدة بيانات جغرافية."
+	},
+	"coverage.region.world": {
+		"message": "العالم"
+	},
+	"coverage.region.na": {
+		"message": "أمريكا الشمالية"
+	},
+	"coverage.region.eu": {
+		"message": "أوروبا"
+	},
+	"coverage.region.apac": {
+		"message": "آسيا والمحيط الهادئ"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "واجهات API للترميز الجغرافي"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "التحقق والتخزين الدائم"
+	},
+	"pricingCalc.tab.all": {
+		"message": "جميع المزوّدين"
+	}
+}

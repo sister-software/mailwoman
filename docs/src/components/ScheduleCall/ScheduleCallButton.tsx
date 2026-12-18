@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { translate } from "@docusaurus/Translate"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
@@ -43,9 +44,11 @@ export interface ScheduleCallButtonProps {
  */
 export function ScheduleCallButton({
 	url = CALENDLY_MAILWOMAN_URL,
-	label = "Schedule Call",
+	label,
 	className,
 }: ScheduleCallButtonProps): ReactNode {
+	const resolvedLabel = label ?? translate({ id: "scheduleCall.buttonLabel", message: "Schedule Call" })
+	const closeLabel = translate({ id: "scheduleCall.closeDialog", message: "Close scheduling dialog" })
 	const dialogRef = useRef<HTMLDialogElement>(null)
 	const [open, setOpen] = useState(false)
 
@@ -76,20 +79,15 @@ export function ScheduleCallButton({
 	return (
 		<>
 			<button type="button" className={className} onClick={() => setOpen(true)}>
-				{label}
+				{resolvedLabel}
 			</button>
 			{open && typeof document !== "undefined"
 				? createPortal(
-						<dialog ref={dialogRef} className={styles.dialog} aria-label={label} onClose={() => setOpen(false)}>
-							<button
-								type="button"
-								className={styles.closeButton}
-								aria-label="Close scheduling dialog"
-								onClick={handleClose}
-							>
+						<dialog ref={dialogRef} className={styles.dialog} aria-label={resolvedLabel} onClose={() => setOpen(false)}>
+							<button type="button" className={styles.closeButton} aria-label={closeLabel} onClick={handleClose}>
 								×
 							</button>
-							<iframe src={embedURL} title={label} />
+							<iframe src={embedURL} title={resolvedLabel} />
 						</dialog>,
 						document.body
 					)

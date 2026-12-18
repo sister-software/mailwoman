@@ -12,9 +12,17 @@
  *   a plain basemap, reads this style instead.
  */
 
+import { getBestMatchLocale } from "@mailwoman/core/locale/display"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "@maplibre/maplibre-gl-style-spec"
-import { type Flavor, get_country_name, get_multiline_name, layers, namedFlavor } from "@protomaps/basemaps"
+import {
+	type Flavor,
+	get_country_name,
+	get_multiline_name,
+	language_script_pairs,
+	layers,
+	namedFlavor,
+} from "@protomaps/basemaps"
 
 import { MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanDarkFlavor } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, protomapsSpriteURL, type ProtomapsSpriteName } from "#styles/assets"
@@ -65,6 +73,22 @@ export function isBasemapLanguage(value: string): boolean {
 	return LANGUAGE_TAG.test(value)
 }
 
+const PROTOMAPS_BASEMAP_LANGUAGES: readonly string[] = language_script_pairs.map((pair) => pair.lang)
+
+/**
+ * Normalizes a BCP 47 UI locale tag to the Protomaps vector-tile language key it corresponds to.
+ *
+ * Maps regional tags such as `pt-BR` to `pt`, preserves Han script tags (`zh-Hans`, `zh-Hant`)
+ * present in Protomaps planet tiles, and maps `zh-CN`/`zh-TW` to their Han script tags.
+ *
+ * @public
+ */
+export function normalizeBasemapLanguage(lang?: string): string {
+	if (!lang) return "en"
+
+	return getBestMatchLocale(lang, PROTOMAPS_BASEMAP_LANGUAGES) ?? "en"
+}
+
 export interface BasemapStyleOptions {
 	/**
 	 * The planet tileset's TileJSON.
@@ -89,10 +113,13 @@ export interface BasemapStyleOptions {
  */
 export function createBasemapStyle(options: BasemapStyleOptions): StyleSpecification {
 	const name = options.style ?? "light"
-	const lang = options.lang ?? "en"
+	const rawLang = options.lang ?? "en"
 
-	if (!isBasemapLanguage(lang)) throw new Error(`createBasemapStyle: invalid language tag ${stringifyJSON(lang)}`)
+	if (!isBasemapLanguage(rawLang)) {
+		throw new Error(`createBasemapStyle: invalid language tag ${stringifyJSON(rawLang)}`)
+	}
 
+	const lang = normalizeBasemapLanguage(rawLang)
 	const { flavor, sprite } = BASEMAP_STYLES[name]
 	const { tiles, minzoom, maxzoom, bounds, attribution } = options.tileJSON
 
@@ -247,12 +274,20 @@ function buildVectorSource(options: NativeBasemapOptions) {
 /**
  * Minimal architectural street basemap for high-zoom hero canvases.
  *
- * Uses static local-first labels (`name` with `name:en` fallback), one glyph font stack,
- * and no sprite sheet or POI layers so WebGL tile caches survive camera jumps across cities.
+ * Uses static local-first labels (`name` with `name:en` fallback) by default.
+ * When `options.lang` is set, prefers `name:<lang>` before `name` and `name:en`.
+ *
+ * Uses one glyph stack and no sprites or POI layers so tile caches survive city jumps.
  */
 function buildHeroBasemapStyle(sourceID: string, options: NativeBasemapOptions): StyleSpecification {
 	const palette = HERO_PALETTES[options.colorMode]
-	const localName: ExpressionSpecification = ["coalesce", ["get", "name"], ["get", "name:en"]]
+	const lang = options.lang ? normalizeBasemapLanguage(options.lang) : null
+
+	const localName: ExpressionSpecification = lang
+		? lang === "en"
+			? ["coalesce", ["get", "name:en"], ["get", "name"]]
+			: ["coalesce", ["get", `name:${lang}`], ["get", "name"], ["get", "name:en"]]
+		: ["coalesce", ["get", "name"], ["get", "name:en"]]
 
 	const heroLayers: LayerSpecification[] = [
 		{
@@ -497,7 +532,7 @@ function buildHeroBasemapStyle(sourceID: string, options: NativeBasemapOptions):
  */
 export function createNativeBasemapStyle(options: NativeBasemapOptions): StyleSpecification {
 	const sourceID = options.sourceID ?? MailwomanBaseTileSetID
-	const lang = options.lang ?? "en"
+	const lang = normalizeBasemapLanguage(options.lang)
 	const variant = options.variant ?? "choropleth"
 
 	if (variant === "hero") {

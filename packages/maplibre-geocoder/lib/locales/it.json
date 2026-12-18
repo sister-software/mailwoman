@@ -1,0 +1,8 @@
+{
+	"placeholder": "Cerca un indirizzo o un luogo",
+	"ariaLabel": "Cerca un indirizzo o un luogo",
+	"clearLabel": "Cancella ricerca",
+	"resultsLabel": "Risultati di ricerca",
+	"noResults": "Nessun risultato per «{query}»",
+	"errorMessage": "Richiesta di geocodifica non riuscita."
+}

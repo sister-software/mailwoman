@@ -28,11 +28,20 @@ describe("@mailwoman/maplibre-geocoder i18n", () => {
 		}
 	})
 
-	test("resolves regional tags and applies overrides", () => {
+	test("resolves regional tags, script variants, and applies overrides", () => {
+		expect(MAPLIBRE_GEOCODER_LOCALES).toHaveLength(11)
+
 		const messages = resolveGeocoderMessages("de-AT", { placeholder: "Custom placeholder" })
 
 		expect(messages.placeholder).toBe("Custom placeholder")
 		expect(messages.clearLabel).toBe(resolveGeocoderMessages("de").clearLabel)
 		expect(messages.clearLabel).not.toBe(resolveGeocoderMessages("en").clearLabel)
+
+		expect(resolveGeocoderMessages("zh-TW")).toEqual(resolveGeocoderMessages("zh-Hant"))
+		expect(resolveGeocoderMessages("zh-CN")).toEqual(resolveGeocoderMessages("zh-Hans"))
+		expect(resolveGeocoderMessages("pt")).toEqual(resolveGeocoderMessages("pt-BR"))
+		expect(resolveGeocoderMessages("ar-SA")).toEqual(resolveGeocoderMessages("ar"))
+		expect(resolveGeocoderMessages("ko-KR")).toEqual(resolveGeocoderMessages("ko"))
+		expect(resolveGeocoderMessages("it-CH")).toEqual(resolveGeocoderMessages("it"))
 	})
 })

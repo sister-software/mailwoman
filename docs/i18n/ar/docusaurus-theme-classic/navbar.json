@@ -1,0 +1,38 @@
+{
+	"title": {
+		"message": "Mailwoman",
+		"description": "The title in the navbar"
+	},
+	"logo.alt": {
+		"message": "ختم هانكو 〒 لـ Mailwoman",
+		"description": "The alt text of navbar logo"
+	},
+	"item.label.Features": {
+		"message": "الميزات",
+		"description": "Navbar item with label Features"
+	},
+	"item.label.Compare": {
+		"message": "المقارنة",
+		"description": "Navbar item with label Compare"
+	},
+	"item.label.Developers": {
+		"message": "المطورون",
+		"description": "Navbar item with label Developers"
+	},
+	"item.label.Resources": {
+		"message": "الموارد",
+		"description": "Navbar item with label Resources"
+	},
+	"item.label.Pricing": {
+		"message": "الأسعار",
+		"description": "Navbar item with label Pricing"
+	},
+	"item.label.Try the geocoder": {
+		"message": "جرّب المُرمِّز الجغرافي",
+		"description": "Navbar item with label Try the geocoder"
+	},
+	"item.label.GitHub": {
+		"message": "GitHub",
+		"description": "Navbar item with label GitHub"
+	}
+}

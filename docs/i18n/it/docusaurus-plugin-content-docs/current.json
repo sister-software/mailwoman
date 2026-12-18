@@ -1,0 +1,334 @@
+{
+	"version.label": {
+		"message": "Attuale",
+		"description": "The label for version current"
+	},
+	"sidebar.features.category.Parsing & geocoding": {
+		"message": "Analisi e geocodifica",
+		"description": "The label for category 'Parsing & geocoding' in sidebar 'features'"
+	},
+	"sidebar.features.category.Record processing": {
+		"message": "Elaborazione dei record",
+		"description": "The label for category 'Record processing' in sidebar 'features'"
+	},
+	"sidebar.features.category.Deployment & integration": {
+		"message": "Distribuzione e integrazione",
+		"description": "The label for category 'Deployment & integration' in sidebar 'features'"
+	},
+	"sidebar.features.link.Address parsing": {
+		"message": "Analisi degli indirizzi",
+		"description": "The label for link 'Address parsing' in sidebar 'features', linking to '/product#parse-an-address'"
+	},
+	"sidebar.features.link.Address geocoding": {
+		"message": "Geocodifica degli indirizzi",
+		"description": "The label for link 'Address geocoding' in sidebar 'features', linking to '/product#find-coordinates'"
+	},
+	"sidebar.features.link.Reverse lookup": {
+		"message": "Geocodifica inversa",
+		"description": "The label for link 'Reverse lookup' in sidebar 'features', linking to '/product/capabilities#reverse-lookup'"
+	},
+	"sidebar.features.link.Place-name autocomplete": {
+		"message": "Completamento automatico dei luoghi",
+		"description": "The label for link 'Place-name autocomplete' in sidebar 'features', linking to '/product/capabilities#place-name-autocomplete'"
+	},
+	"sidebar.features.link.Postal address formatting": {
+		"message": "Formattazione degli indirizzi postali",
+		"description": "The label for link 'Postal address formatting' in sidebar 'features', linking to '/product/capabilities#postal-address-formatting'"
+	},
+	"sidebar.features.link.Coordinate enrichment": {
+		"message": "Arricchimento delle coordinate",
+		"description": "The label for link 'Coordinate enrichment' in sidebar 'features', linking to '/product/capabilities#coordinate-enrichment'"
+	},
+	"sidebar.features.link.Form address parsing": {
+		"message": "Analisi degli indirizzi nei moduli",
+		"description": "The label for link 'Form address parsing' in sidebar 'features', linking to '/features/form-address-parsing'"
+	},
+	"sidebar.features.link.Text normalization": {
+		"message": "Normalizzazione del testo",
+		"description": "The label for link 'Text normalization' in sidebar 'features', linking to '/product/capabilities#text-normalization'"
+	},
+	"sidebar.features.link.Address validation": {
+		"message": "Validazione degli indirizzi",
+		"description": "The label for link 'Address validation' in sidebar 'features', linking to '/features/address-validation'"
+	},
+	"sidebar.features.link.Duplicate matching": {
+		"message": "Rilevamento dei duplicati",
+		"description": "The label for link 'Duplicate matching' in sidebar 'features', linking to '/features/record-deduplication'"
+	},
+	"sidebar.features.link.E-commerce checkout": {
+		"message": "Checkout e-commerce",
+		"description": "The label for link 'E-commerce checkout' in sidebar 'features', linking to '/features/ecommerce-checkout'"
+	},
+	"sidebar.features.link.CRM, MDM & enrichment": {
+		"message": "CRM, MDM e arricchimento",
+		"description": "The label for link 'CRM, MDM & enrichment' in sidebar 'features', linking to '/features/crm-mdm-enrichment'"
+	},
+	"sidebar.features.link.Batch geocoding": {
+		"message": "Geocodifica in batch",
+		"description": "The label for link 'Batch geocoding' in sidebar 'features', linking to '/features/batch-geocoding'"
+	},
+	"sidebar.features.link.Browser parsing": {
+		"message": "Analisi nel browser",
+		"description": "The label for link 'Browser parsing' in sidebar 'features', linking to '/features/browser-address-parsing'"
+	},
+	"sidebar.features.link.Self-hosted geocoding": {
+		"message": "Geocodifica auto-ospitata",
+		"description": "The label for link 'Self-hosted geocoding' in sidebar 'features', linking to '/features/self-hosted-geocoding'"
+	},
+	"sidebar.features.link.Compatible HTTP APIs": {
+		"message": "API HTTP compatibili",
+		"description": "The label for link 'Compatible HTTP APIs' in sidebar 'features', linking to '/features/compatible-http-apis'"
+	},
+	"sidebar.features.link.Security & data sovereignty": {
+		"message": "Sicurezza e sovranità dei dati",
+		"description": "The label for link 'Security & data sovereignty' in sidebar 'features', linking to '/features/security-and-sovereignty'"
+	},
+	"sidebar.features.link.Public-agency register QA": {
+		"message": "Controllo qualità per registri pubblici",
+		"description": "The label for link 'Public-agency register QA' in sidebar 'features', linking to '/features/public-agency-register-qa'"
+	},
+	"sidebar.features.link.Telecom & fiber MDU": {
+		"message": "Telecomunicazioni e fibra MDU",
+		"description": "The label for link 'Telecom & fiber MDU' in sidebar 'features', linking to '/features/telecom-fiber-mdu'"
+	},
+	"sidebar.features.link.Custom regional models": {
+		"message": "Modelli regionali personalizzati",
+		"description": "The label for link 'Custom regional models' in sidebar 'features', linking to '/features/custom-models'"
+	},
+	"sidebar.features.link.Application & command line": {
+		"message": "Applicazione e riga di comando",
+		"description": "The label for link 'Application & command line' in sidebar 'features', linking to '/product/deployment'"
+	},
+	"sidebar.compare.category.SaaS APIs": {
+		"message": "API SaaS",
+		"description": "The label for category 'SaaS APIs' in sidebar 'compare'"
+	},
+	"sidebar.compare.category.Self-hosted": {
+		"message": "Auto-ospitati",
+		"description": "The label for category 'Self-hosted' in sidebar 'compare'"
+	},
+	"sidebar.compare.link.Google Maps": {
+		"message": "Google Maps",
+		"description": "The label for link 'Google Maps' in sidebar 'compare', linking to '/compare/google-geocoding-api'"
+	},
+	"sidebar.compare.link.Amazon Location": {
+		"message": "Amazon Location",
+		"description": "The label for link 'Amazon Location' in sidebar 'compare', linking to '/compare/amazon-location'"
+	},
+	"sidebar.compare.link.Mapbox": {
+		"message": "Mapbox",
+		"description": "The label for link 'Mapbox' in sidebar 'compare', linking to '/compare/mapbox'"
+	},
+	"sidebar.compare.link.Smarty": {
+		"message": "Smarty",
+		"description": "The label for link 'Smarty' in sidebar 'compare', linking to '/compare/smarty'"
+	},
+	"sidebar.compare.link.Postcoder": {
+		"message": "Postcoder",
+		"description": "The label for link 'Postcoder' in sidebar 'compare', linking to '/compare/postcoder'"
+	},
+	"sidebar.compare.link.Address validation APIs": {
+		"message": "API di validazione indirizzi",
+		"description": "The label for link 'Address validation APIs' in sidebar 'compare', linking to '/compare/address-validation-apis'"
+	},
+	"sidebar.compare.link.Radar": {
+		"message": "Radar",
+		"description": "The label for link 'Radar' in sidebar 'compare', linking to '/compare/radar'"
+	},
+	"sidebar.compare.link.OpenGeocoding": {
+		"message": "OpenGeocoding",
+		"description": "The label for link 'OpenGeocoding' in sidebar 'compare', linking to '/compare/opengeocoding'"
+	},
+	"sidebar.compare.link.HERE": {
+		"message": "HERE",
+		"description": "The label for link 'HERE' in sidebar 'compare', linking to '/compare/here'"
+	},
+	"sidebar.compare.link.Geoapify": {
+		"message": "Geoapify",
+		"description": "The label for link 'Geoapify' in sidebar 'compare', linking to '/compare/geoapify'"
+	},
+	"sidebar.compare.link.Geocodio": {
+		"message": "Geocodio",
+		"description": "The label for link 'Geocodio' in sidebar 'compare', linking to '/compare/geocodio'"
+	},
+	"sidebar.compare.link.Geocode Earth": {
+		"message": "Geocode Earth",
+		"description": "The label for link 'Geocode Earth' in sidebar 'compare', linking to '/compare/geocode-earth'"
+	},
+	"sidebar.compare.link.OpenCage": {
+		"message": "OpenCage",
+		"description": "The label for link 'OpenCage' in sidebar 'compare', linking to '/compare/opencage'"
+	},
+	"sidebar.compare.link.TomTom": {
+		"message": "TomTom",
+		"description": "The label for link 'TomTom' in sidebar 'compare', linking to '/compare/tomtom'"
+	},
+	"sidebar.compare.link.Azure Maps": {
+		"message": "Azure Maps",
+		"description": "The label for link 'Azure Maps' in sidebar 'compare', linking to '/compare/azure-maps'"
+	},
+	"sidebar.compare.link.LocationIQ": {
+		"message": "LocationIQ",
+		"description": "The label for link 'LocationIQ' in sidebar 'compare', linking to '/compare/locationiq'"
+	},
+	"sidebar.compare.link.Mappls (MapmyIndia)": {
+		"message": "Mappls (MapmyIndia)",
+		"description": "The label for link 'Mappls (MapmyIndia)' in sidebar 'compare', linking to '/compare/mappls'"
+	},
+	"sidebar.compare.link.Ola Maps": {
+		"message": "Ola Maps",
+		"description": "The label for link 'Ola Maps' in sidebar 'compare', linking to '/compare/ola-maps'"
+	},
+	"sidebar.compare.link.GrabMaps": {
+		"message": "GrabMaps",
+		"description": "The label for link 'GrabMaps' in sidebar 'compare', linking to '/compare/grabmaps'"
+	},
+	"sidebar.compare.link.NextBillion.ai": {
+		"message": "NextBillion.ai",
+		"description": "The label for link 'NextBillion.ai' in sidebar 'compare', linking to '/compare/nextbillion'"
+	},
+	"sidebar.compare.link.OneMap (Singapore)": {
+		"message": "OneMap (Singapore)",
+		"description": "The label for link 'OneMap (Singapore)' in sidebar 'compare', linking to '/compare/onemap'"
+	},
+	"sidebar.compare.link.All self-hosted engines": {
+		"message": "Tutti i motori auto-ospitati",
+		"description": "The label for link 'All self-hosted engines' in sidebar 'compare', linking to '/compare/self-hosted'"
+	},
+	"sidebar.compare.link.Nominatim": {
+		"message": "Nominatim",
+		"description": "The label for link 'Nominatim' in sidebar 'compare', linking to '/compare/nominatim'"
+	},
+	"sidebar.compare.link.Pelias and libpostal": {
+		"message": "Pelias e libpostal",
+		"description": "The label for link 'Pelias and libpostal' in sidebar 'compare', linking to '/compare/pelias-and-libpostal'"
+	},
+	"sidebar.compare.link.libpostal": {
+		"message": "libpostal",
+		"description": "The label for link 'libpostal' in sidebar 'compare', linking to '/compare/libpostal'"
+	},
+	"sidebar.compare.link.Photon": {
+		"message": "Photon",
+		"description": "The label for link 'Photon' in sidebar 'compare', linking to '/compare/photon'"
+	},
+	"sidebar.compare.link.MapTiler": {
+		"message": "MapTiler",
+		"description": "The label for link 'MapTiler' in sidebar 'compare', linking to '/compare/maptiler'"
+	},
+	"sidebar.developers.category.Getting started": {
+		"message": "Primi passi",
+		"description": "The label for category 'Getting started' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.How-to guides": {
+		"message": "Guide pratiche",
+		"description": "The label for category 'How-to guides' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Plan and test an integration": {
+		"message": "Pianificare e testare un'integrazione",
+		"description": "The label for category 'Plan and test an integration' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Prepare and review input": {
+		"message": "Preparare e verificare l'input",
+		"description": "The label for category 'Prepare and review input' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Find places and manage data": {
+		"message": "Trovare luoghi e gestire i dati",
+		"description": "The label for category 'Find places and manage data' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Connect and deploy": {
+		"message": "Connettere e distribuire",
+		"description": "The label for category 'Connect and deploy' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Match and enrich": {
+		"message": "Abbinare e arricchire",
+		"description": "The label for category 'Match and enrich' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Enterprise workflows": {
+		"message": "Flussi di lavoro enterprise",
+		"description": "The label for category 'Enterprise workflows' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Reference": {
+		"message": "Riferimento",
+		"description": "The label for category 'Reference' in sidebar 'developers'"
+	},
+	"sidebar.developers.category.Explanation": {
+		"message": "Approfondimenti",
+		"description": "The label for category 'Explanation' in sidebar 'developers'"
+	},
+	"sidebar.developers.link.Deployment options": {
+		"message": "Opzioni di distribuzione",
+		"description": "The label for link 'Deployment options' in sidebar 'developers', linking to '/product/deployment'"
+	},
+	"sidebar.resources.category.Address guides by country": {
+		"message": "Guide agli indirizzi per paese",
+		"description": "The label for category 'Address guides by country' in sidebar 'resources'"
+	},
+	"sidebar.resources.category.Data and benchmarks": {
+		"message": "Dati e benchmark",
+		"description": "The label for category 'Data and benchmarks' in sidebar 'resources'"
+	},
+	"sidebar.resources.category.Project notes": {
+		"message": "Note di progetto",
+		"description": "The label for category 'Project notes' in sidebar 'resources'"
+	},
+	"sidebar.resources.link.All country guides": {
+		"message": "Tutte le guide per paese",
+		"description": "The label for link 'All country guides' in sidebar 'resources', linking to '/addresses'"
+	},
+	"sidebar.resources.link.Australia": {
+		"message": "Australia",
+		"description": "The label for link 'Australia' in sidebar 'resources', linking to '/addresses/au'"
+	},
+	"sidebar.resources.link.Brazil": {
+		"message": "Brasile",
+		"description": "The label for link 'Brazil' in sidebar 'resources', linking to '/addresses/br'"
+	},
+	"sidebar.resources.link.Canada": {
+		"message": "Canada",
+		"description": "The label for link 'Canada' in sidebar 'resources', linking to '/addresses/ca'"
+	},
+	"sidebar.resources.link.France": {
+		"message": "Francia",
+		"description": "The label for link 'France' in sidebar 'resources', linking to '/addresses/fr'"
+	},
+	"sidebar.resources.link.Germany": {
+		"message": "Germania",
+		"description": "The label for link 'Germany' in sidebar 'resources', linking to '/addresses/de'"
+	},
+	"sidebar.resources.link.Japan": {
+		"message": "Giappone",
+		"description": "The label for link 'Japan' in sidebar 'resources', linking to '/addresses/jp'"
+	},
+	"sidebar.resources.link.United Kingdom": {
+		"message": "Regno Unito",
+		"description": "The label for link 'United Kingdom' in sidebar 'resources', linking to '/addresses/gb'"
+	},
+	"sidebar.resources.link.United States": {
+		"message": "Stati Uniti",
+		"description": "The label for link 'United States' in sidebar 'resources', linking to '/addresses/us'"
+	},
+	"sidebar.resources.link.Data sources and licensing": {
+		"message": "Fonti dei dati e licenze",
+		"description": "The label for link 'Data sources and licensing' in sidebar 'resources', linking to '/product/data-and-licensing'"
+	},
+	"sidebar.resources.link.Release status": {
+		"message": "Stato del rilascio",
+		"description": "The label for link 'Release status' in sidebar 'resources', linking to '/product/limits-and-status'"
+	},
+	"sidebar.resources.link.Benchmarks": {
+		"message": "Benchmark",
+		"description": "The label for link 'Benchmarks' in sidebar 'resources', linking to '/evidence/benchmarks'"
+	},
+	"sidebar.resources.link.Benchmark results by geocoder": {
+		"message": "Risultati dei benchmark per geocodificatore",
+		"description": "The label for link 'Benchmark results by geocoder' in sidebar 'resources', linking to '/evidence/comparisons'"
+	},
+	"sidebar.resources.link.Glossary": {
+		"message": "Glossario",
+		"description": "The label for link 'Glossary' in sidebar 'resources', linking to '/glossary'"
+	},
+	"sidebar.resources.link.Field notes": {
+		"message": "Note sul campo",
+		"description": "The label for link 'Field notes' in sidebar 'resources', linking to 'pathname:///research'"
+	}
+}

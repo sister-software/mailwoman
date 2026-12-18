@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import Link from "@docusaurus/Link"
+import Translate, { translate } from "@docusaurus/Translate"
 import clsx from "clsx"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -75,12 +76,22 @@ export function CoverageSection(): ReactNode {
 	const shouldMountMap = inView && (isWideViewport || mobileMapRequested)
 	const activeMode = COVERAGE_MODES.find((entry) => entry.id === mode) ?? COVERAGE_MODES[0]
 
+	const activeModeDescription = activeMode
+		? translate({ id: `coverage.mode.${activeMode.id}.description`, message: activeMode.description })
+		: ""
+
 	return (
 		<div ref={containerRef} className={styles.sectionWrap}>
 			<div className={styles.toolbar}>
-				<div className={styles.modeGroup} role="group" aria-label="Coverage map layer">
+				<div
+					className={styles.modeGroup}
+					role="group"
+					aria-label={translate({ id: "coverage.modeGroupLabel", message: "Coverage map layer" })}
+				>
 					{COVERAGE_MODES.map((entry) => {
 						const active = entry.id === mode
+						const modeLabel = translate({ id: `coverage.mode.${entry.id}.label`, message: entry.label })
+						const modeDesc = translate({ id: `coverage.mode.${entry.id}.description`, message: entry.description })
 
 						return (
 							<button
@@ -88,16 +99,20 @@ export function CoverageSection(): ReactNode {
 								type="button"
 								className={clsx(styles.modeButton, active && styles.modeButtonActive)}
 								aria-pressed={active}
-								title={entry.description}
+								title={modeDesc}
 								onClick={() => setMode(entry.id)}
 							>
-								{entry.label}
+								{modeLabel}
 							</button>
 						)
 					})}
 				</div>
 
-				<div className={styles.regionGroup} role="group" aria-label="Jump to region">
+				<div
+					className={styles.regionGroup}
+					role="group"
+					aria-label={translate({ id: "coverage.regionGroupLabel", message: "Jump to region" })}
+				>
 					{REGION_PRESETS.map((preset) => {
 						const active = preset.id === presetID
 
@@ -109,7 +124,7 @@ export function CoverageSection(): ReactNode {
 								aria-pressed={active}
 								onClick={() => handleSelectPreset(preset.id)}
 							>
-								{preset.label}
+								{translate({ id: `coverage.region.${preset.id}`, message: preset.label })}
 							</button>
 						)
 					})}
@@ -117,12 +132,17 @@ export function CoverageSection(): ReactNode {
 			</div>
 
 			{isWideViewport || mobileMapRequested ? (
-				<div className={styles.mapCard} aria-label="Interactive global coverage map">
+				<div
+					className={styles.mapCard}
+					aria-label={translate({ id: "coverage.mapAriaLabel", message: "Interactive global coverage map" })}
+				>
 					{shouldMountMap ? (
 						<Suspense
 							fallback={
 								<div className={styles.placeholder}>
-									<span>Loading interactive coverage map…</span>
+									<span>
+										<Translate id="coverage.loading">Loading interactive coverage map…</Translate>
+									</span>
 								</div>
 							}
 						>
@@ -135,33 +155,39 @@ export function CoverageSection(): ReactNode {
 						</Suspense>
 					) : (
 						<div className={styles.placeholder}>
-							<span>{activeMode?.description}</span>
+							<span>{activeModeDescription}</span>
 						</div>
 					)}
 				</div>
 			) : (
 				<div className={styles.mobileOptIn}>
-					<p>{activeMode?.description}</p>
+					<p>{activeModeDescription}</p>
 					<button
 						type="button"
 						className="button button--secondary button--sm"
 						onClick={() => setMobileMapRequested(true)}
 					>
-						Load interactive map
+						<Translate id="coverage.loadMapButton">Load interactive map</Translate>
 					</button>
 				</div>
 			)}
 
 			<div className={styles.captionBar}>
 				<p className={styles.captionText}>
-					Address parsing runs locally for any country with no map database. Lookup precision depends on the local
-					OpenStreetMap and national register layers you load.
+					<Translate id="coverage.caption">
+						Address parsing runs locally for any country with no map database. Lookup precision depends on the local
+						OpenStreetMap and national register layers you load.
+					</Translate>
 				</p>
 				<div className={styles.links}>
-					<Link to="/reference/coverage">All 259 jurisdictions</Link>
-					<Link to="/reference/support">Tested support targets</Link>
+					<Link to="/reference/coverage">
+						<Translate id="coverage.link.jurisdictions">All 259 jurisdictions</Translate>
+					</Link>
+					<Link to="/reference/support">
+						<Translate id="coverage.link.support">Tested support targets</Translate>
+					</Link>
 					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
-						Open full map in Earth ↗
+						<Translate id="coverage.link.earth">Open full map in Earth ↗</Translate>
 					</a>
 				</div>
 			</div>

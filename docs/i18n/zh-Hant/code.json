@@ -1,0 +1,1988 @@
+{
+	"home.hero.title": {
+		"message": "解析地址、定位地點，在自有環境獨立運作。"
+	},
+	"home.hero.subtitle": {
+		"message": "透過 npm 安裝 Mailwoman，即可內建單一 22 MB 全球神經網路解析器。需要座標時再加入本機地理資料，兩者皆可部署於您的應用程式或伺服器中。"
+	},
+	"home.hero.next": {
+		"message": "點擊「地理編碼」將開啟 Earth，或{playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "在下方測試瀏覽器解析器 ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "屋頂級精準度（50 公尺）"
+	},
+	"home.proof.ramFootprint": {
+		"message": "全球資料 RAM 佔用量"
+	},
+	"home.proof.abstention": {
+		"message": "非地址棄權判定"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "經機器驗證的發行判定"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe 與 openCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "基準測試與驗證"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "為什麼選擇 Mailwoman"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "永久儲存每一筆座標"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "將比對後的座標永久保存於 Postgres、Snowflake 或 BigQuery 中，不受 Google 30 天快取期限限制，也免付 Amazon Location 高達 8 倍的儲存附加費。"
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "不限查詢量，固定月費 {price}"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "無論 10 萬或 1 億筆地址，均不收單次查詢或按鍵計費。全球部署僅需每月 $6–$24 的容器即可運作，亦可依 AGPL 免費使用。"
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "零 PII 流出您的網路"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "將 22 MB 全球解析器與唯讀 SQLite 地理編碼器直接部署於您的 VPC、離線隔離容器或瀏覽器 WebAssembly 中，無須任何第三方次處理器。"
+	},
+	"home.howItWorks.heading": {
+		"message": "查詢運作流程"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "解析"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "解析器會標記地址文字中的各個欄位，並回傳其在正規化文字中的位置。已發行的模型可於 Node.js 或瀏覽器中執行。"
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "定位解析"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "安裝本機地理資料後，地理編碼器會根據解析後的文字，在資料支援的範圍內選取對應的地點或座標。"
+	},
+	"home.howItWorks.check.title": {
+		"message": "檢視結果"
+	},
+	"home.howItWorks.check.body": {
+		"message": "使用座標前，請先檢查回傳的解析精度層級與來源欄位。城市或區域層級的結果會提供該地點的代表座標點。"
+	},
+	"home.coverage.heading": {
+		"message": "它能處理您的地址嗎？"
+	},
+	"home.coverage.lead": {
+		"message": "Mailwoman 無須資料庫即可解析全球各地的地址。地理定位精準度取決於本機地圖資料——預設包含 OpenStreetMap，另可選用零 ODbL 的國家地址名錄。"
+	},
+	"home.features.formParsing.title": {
+		"message": "解析表單輸入"
+	},
+	"home.features.formParsing.body": {
+		"message": "從貼上的單行地址中擷取樓層門牌、街道、城市與郵遞區號。"
+	},
+	"home.features.browserParsing.title": {
+		"message": "瀏覽器端解析"
+	},
+	"home.features.browserParsing.body": {
+		"message": "在使用者的瀏覽器分頁內直接執行 WebAssembly 解析器，無須呼叫 API 或使用金鑰。"
+	},
+	"home.features.validation.title": {
+		"message": "驗證地址輸入"
+	},
+	"home.features.validation.body": {
+		"message": "依您的規則檢查必填欄位與各國郵遞區號格式。"
+	},
+	"home.features.dedup.title": {
+		"message": "比對重複紀錄"
+	},
+	"home.features.dedup.body": {
+		"message": "對地址配對進行正規化、分群與評分，同時避免誤合併不同公寓門牌。"
+	},
+	"home.features.batch.title": {
+		"message": "批次地理編碼檔案"
+	},
+	"home.features.batch.body": {
+		"message": "在本機解析數百萬筆資料列，附帶逐列精度層級，無須計量付費。"
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "無縫切換相容的 HTTP API"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "將現有的 Nominatim、Photon 與 libpostal 用戶端直接指向本機 Mailwoman 伺服器。"
+	},
+	"home.features.sovereignty.title": {
+		"message": "零 PII 外流部署"
+	},
+	"home.features.sovereignty.body": {
+		"message": "支援於離線隔離 VPC 內運作，並提供 Ed25519 金鑰、CycloneDX SBOM 與授權義務控管。"
+	},
+	"home.features.telecom.title": {
+		"message": "規劃光纖與 MDU 建置"
+	},
+	"home.features.telecom.body": {
+		"message": "區分建物入口與屋頂座標、稽核建物檔案，並疊加 FCC BDC 或 Ofcom 資料。"
+	},
+	"home.features.heading": {
+		"message": "地址處理功能"
+	},
+	"home.features.exploreAll": {
+		"message": "探索所有地址功能 →"
+	},
+	"home.pricingTeaser.title": {
+		"message": "依 AGPL 免費使用。商業授權為每月 {price}。"
+	},
+	"home.pricingTeaser.body": {
+		"message": "符合資格的企業免收席次費或單筆地址費。全球資料自架通常僅需每月 $6–$24 的容器；授權資料集亦提供免費 30 天評估金鑰。"
+	},
+	"home.pricingTeaser.cta": {
+		"message": "檢視定價"
+	},
+	"home.featured.heading": {
+		"message": "地址資料實戰案例"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "三份機構資料集解析並整合於同一張德州地圖上。"
+	},
+	"home.featured.texas.title": {
+		"message": "在無共通鍵值的情況下跨三份政府名錄進行實體解析"
+	},
+	"home.featured.texas.body": {
+		"message": "三份公開資料集——國家服務商名錄、FCC 補助檔案與州政府執照清單——彼此沒有任何共通識別碼。Mailwoman 在本機正規化並地理編碼每一筆地址，讓所有相符機構無須將敏感紀錄傳送至外部 API，即可完整呈現於同一張地圖上。"
+	},
+	"home.featured.texas.cta": {
+		"message": "閱讀名錄整合案例"
+	},
+	"home.featured.ny.title": {
+		"message": "稽核每一筆比對座標背後的確切資料集"
+	},
+	"home.featured.ny.body": {
+		"message": "每一筆屋頂級結果均附帶來源資料集、發行版本與座標定位類型——此圖即清楚區分了紐約州全境的聯邦 National Address Database 與紐約市的 OpenAddresses 資料。受監管團隊可為正式環境中儲存的每一組經緯度保留完整的稽核軌跡。"
+	},
+	"home.featured.ny.cta": {
+		"message": "探索紐約資料來源地圖"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "以來源資料集分色標示的紐約地址座標點。"
+	},
+	"home.quickStart.heading": {
+		"message": "快速入門"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "結果"
+	},
+	"home.quickStart.explanation": {
+		"message": "每一行皆包含欄位標籤、於正規化文字中的位置與欄位值。首次解析教學將說明如何解讀這些區段。進行地理編碼則需另行安裝地理資料層。"
+	},
+	"home.quickStart.cta": {
+		"message": "執行首次解析"
+	},
+	"home.meta.description": {
+		"message": "使用已發行的 npm 套件解析地址，搭配本機地理資料尋找地點與座標。將 Mailwoman 執行於您自己的應用程式或伺服器。"
+	},
+	"home.playground.ariaLabel": {
+		"message": "互動式瀏覽器地址解析器"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "安全性與資料主權"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "零 PII 外流、離線 Ed25519 金鑰、CycloneDX SBOM 與授權義務控管。"
+	},
+	"pricing.guides.telecom.label": {
+		"message": "電信與光纖 MDU 規劃"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "戶號層級解析、入口與屋頂定位區分、建物檔案及 BDC/Ofcom 資料整合。"
+	},
+	"pricing.guides.customModels.label": {
+		"message": "自訂區域模型"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "針對特定區域或產業地址格式訓練私有模型，並附帶簽章來源證明。"
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman（自架）"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "約 $6–$24/月（1–2 GB RAM 虛擬機）"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "唯讀 SQLite 搭配 22 MB 神經網路解析器；約 5 分鐘完成設定，零資料庫維運負擔。"
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias（自架）"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "$0（開源）"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "約 $500–$1,000+/月（75–128 GB RAM）"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "需要 1 TB+ NVMe SSD、數日的全球資料匯入作業，以及持續的 PostgreSQL 或 Elasticsearch 維運。"
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "託管 API（100 萬筆永久儲存查詢）"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored、Mapbox Permanent 或 Google Address Validation；PII 會離開您的 VPC。"
+	},
+	"pricing.faq.eval.q": {
+		"message": "我們的團隊可以在內部評估 Mailwoman 而不觸發 AGPL 條款嗎？"
+	},
+	"pricing.faq.eval.a": {
+		"message": "可以。在內部執行 Mailwoman 進行評估或後台處理，並不會向外部使用者提供網路服務，因此不觸發 AGPL 第 13 條。執行 {cmd} 即可領取一次性 30 天金鑰，解鎖所有授權的國家地址資料集。"
+	},
+	"pricing.faq.compute.q": {
+		"message": "自架部署在雲端運算上的實際成本是多少？"
+	},
+	"pricing.faq.compute.a": {
+		"message": "全球 SQLite 地理編碼加上 22 MB 全球神經網路解析器僅需不到 1 GB RAM，在標準每月 $6–$24 的容器或入門虛擬機上即可順暢運行。由於資料集皆為不可變的唯讀 SQLite 檔案，無須規劃或維運 PostgreSQL 或 Elasticsearch 叢集。"
+	},
+	"pricing.faq.expiry.q": {
+		"message": "如果商業授權金鑰到期，正式環境服務會發生什麼事？"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "系統內沒有執行期強制斷線機制（kill-switch），也不需要連線回報，因此延遲續約不會讓正式環境中斷，已安裝的資料包仍可於本機正常讀取。到期金鑰僅會阻止下載最新更新的授權資料包；若您取消訂閱，商業授權權利將於 14 天寬限期後終止，後續使用將回歸 AGPL-3.0-only 條款。"
+	},
+	"pricing.faq.odbl.q": {
+		"message": "我們可以在不承擔 OpenStreetMap ODbL 相同方式分享義務的情況下運作嗎？"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "可以。設定 {envFlag}（或 {strictFlag}）即可自動阻擋 ODbL 與 CC-BY-SA 資料包，嚴格僅使用 26 個寬鬆授權的國家地址名錄以及您自行匯入的私有地址檔案。"
+	},
+	"pricing.table.included": {
+		"message": "包含"
+	},
+	"pricing.table.byAgreement": {
+		"message": "依合約約定"
+	},
+	"pricing.table.row.overlays": {
+		"message": "各國補充圖層與額外圖資資料"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "申報符合資格用途後即可使用"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "受涵蓋程式碼與模型的專有授權條款"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "獨立再散布"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "依 AGPL 條款"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "未包含"
+	},
+	"pricing.table.row.support": {
+		"message": "技術支援"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "公開問題追蹤系統"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "工程技術支援"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "專屬聯絡人與約定回應時間"
+	},
+	"pricing.table.row.custom": {
+		"message": "自訂模型與驗收測試"
+	},
+	"pricing.meta.title": {
+		"message": "定價"
+	},
+	"pricing.meta.description": {
+		"message": "依 AGPL 免費使用，或以每月 {price} 取得商業授權。不限查詢量，零單筆地址費用。"
+	},
+	"pricing.hero.title": {
+		"message": "固定授權費，零單筆地址計費。"
+	},
+	"pricing.hero.lead": {
+		"message": "依 AGPL 或每月固定 {price} 商業授權自架 Mailwoman。無論在自有基礎設施上執行一萬次或一千萬次查詢，都不必擔心 API 費用暴增。"
+	},
+	"pricing.hero.compareBill": {
+		"message": "比較您的 API 帳單 ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "比較地理編碼器 →"
+	},
+	"pricing.tier.oss.name": {
+		"message": "開源版"
+	},
+	"pricing.tier.oss.price": {
+		"message": "免費"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "適用於所有依 AGPL 使用 Mailwoman 的使用者。"
+	},
+	"pricing.tier.oss.p1": {
+		"message": "解析器、地理編碼器、伺服器與基礎模型"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "適用所有授權資料集的免費 30 天評估金鑰"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "憑符合資格的金鑰下載授權資料"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "適用 AGPL 署名與原始碼揭露義務"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "安裝 Mailwoman"
+	},
+	"pricing.tier.comm.name": {
+		"message": "商業版"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "每家公司每月計費，或年繳 {yearly}（折合每月 {yearlyPerMonth}）"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "適用於員工人數未滿 250 人且年營收低於 1,000 萬美元的企業。"
+	},
+	"pricing.tier.comm.p1": {
+		"message": "可用於專有產品與託管服務"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "涵蓋受授權公司內所有開發者與執行環境"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "涵蓋所有國家圖層、圖資層級與 30 天評估管道"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "使用已發行的預訓練模型進行推論"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "購買授權"
+	},
+	"pricing.tier.ent.name": {
+		"message": "企業版"
+	},
+	"pricing.tier.ent.price": {
+		"message": "專案報價"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "年度合約"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "適用於大型企業或需要議約條款的部署場景。"
+	},
+	"pricing.tier.ent.p1": {
+		"message": "依合約約定提供 OEM 再散布權"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "依合約約定提供自訂模型與驗收測試"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "專屬支援聯絡人與約定回應時間"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "預約諮詢通話"
+	},
+	"pricing.calculator.heading": {
+		"message": "每月 API 成本比較"
+	},
+	"pricing.calculator.lead": {
+		"message": "選擇每月查詢量，將各託管地理編碼服務的公開牌價與 Mailwoman 每月固定 {price} 的商業授權進行比較。主機託管費用另計（通常為每月 $6–$24 的容器或虛擬機）。"
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "閱讀全部 {count} 篇地理編碼器比較 →"
+	},
+	"pricing.tco.heading": {
+		"message": "總持有成本：授權＋基礎設施"
+	},
+	"pricing.tco.lead": {
+		"message": "「免費」的自架地理編碼器往往伴隨高昂的每月雲端帳單。以下並排比較全球授權費與典型虛擬機運算成本："
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "授權：{value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "運算：{value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "購買商業授權"
+	},
+	"pricing.checkout.lead": {
+		"message": "符合資格之企業（員工人數未滿 250 人且年營收低於 1,000 萬美元）可直接自助結帳。即時發放金鑰，無須等待業務聯繫。"
+	},
+	"pricing.features.heading": {
+		"message": "方案功能比較"
+	},
+	"pricing.features.lead": {
+		"message": "所有方案皆包含解析器、地理編碼器、伺服器與基礎模型權重。"
+	},
+	"pricing.table.col.feature": {
+		"message": "功能"
+	},
+	"pricing.table.col.oss": {
+		"message": "開源版"
+	},
+	"pricing.table.col.comm": {
+		"message": "商業版"
+	},
+	"pricing.table.col.ent": {
+		"message": "企業版"
+	},
+	"pricing.table.notIncluded": {
+		"message": "未包含"
+	},
+	"pricing.features.currencyNote": {
+		"message": "所有價格均以美元計價，且不含加值稅（VAT）與銷售稅。"
+	},
+	"pricing.guides.heading": {
+		"message": "企業部署指南"
+	},
+	"pricing.faq.heading": {
+		"message": "授權與自架常見問題"
+	},
+	"pricing.terms.heading": {
+		"message": "授權條款"
+	},
+	"pricing.terms.p1": {
+		"message": "開源專案、非營利組織、學術單位與學生可{declareLink}，以依 AGPL 條款下載授權資料集。同時亦提供一次性 30 天評估期。到期金鑰不會觸發執行期停機，僅停止新的授權資料下載；取消商業訂閱後，持續使用將於 14 天寬限期後回歸 AGPL-3.0-only。"
+	},
+	"pricing.terms.declareLink": {
+		"message": "申報符合資格的用途"
+	},
+	"pricing.terms.p2": {
+		"message": "訂閱費率於有效期間內維持不變。{commercialAgreementLink}規定自助購買資格上限為員工人數未滿 250 人且年營收低於 1,000 萬美元，且不包含獨立轉售、再授權與商業訓練。模型訓練需另簽{trainingAgreementLink}。"
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "商業授權合約"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "書面協議"
+	},
+	"pricing.terms.p3": {
+		"message": "第三方元件與參考資料均保留其原有的{sourceLicensesLink}。資料更新並無固定排程。"
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "原始授權條款"
+	},
+	"pricing.sources.heading": {
+		"message": "定價參考來源"
+	},
+	"theme.SearchBar.label": {
+		"message": "搜尋"
+	},
+	"coverageMap.parser.familiar": {
+		"message": "高解析準確度"
+	},
+	"coverageMap.parser.thin": {
+		"message": "支援解析"
+	},
+	"coverageMap.parser.unfamiliar": {
+		"message": "通用模型解析"
+	},
+	"coverageMap.inspect.osm.national": {
+		"message": "透過國家地址名錄精確定位建物"
+	},
+	"coverageMap.inspect.osm.rooftop": {
+		"message": "透過 OpenStreetMap 精確定位建物"
+	},
+	"coverageMap.inspect.osm.street": {
+		"message": "透過 OpenStreetMap 進行街道層級查詢"
+	},
+	"coverageMap.inspect.levelLookup": {
+		"message": "{level}層級查詢"
+	},
+	"coverageMap.inspect.permissive.rooftop": {
+		"message": "{pct}% 精確建物覆蓋率"
+	},
+	"coverageMap.inspect.permissive.street": {
+		"message": "{pct}% 街道覆蓋率"
+	},
+	"coverageMap.inspect.permissive.postcode": {
+		"message": "{pct}% 郵遞區號區域覆蓋率"
+	},
+	"coverageMap.inspect.permissive.level": {
+		"message": "僅限開放資料模式下的{level}"
+	},
+	"coverageMap.inspect.noDatabase": {
+		"message": "無須地圖資料庫即可使用全球地址解析器"
+	},
+	"coverageMap.unavailable": {
+		"message": "此瀏覽器環境無法載入互動式覆蓋率地圖。請瀏覽{coverageLink}或開啟 {earthLink}。"
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "全部 259 個司法管轄區"
+	},
+	"coverageMap.controlsLabel": {
+		"message": "覆蓋率地圖控制項"
+	},
+	"coverageMap.zoomIn": {
+		"message": "放大"
+	},
+	"coverageMap.zoomOut": {
+		"message": "縮小"
+	},
+	"coverageMap.resetWorld": {
+		"message": "重設為全球檢視"
+	},
+	"coverageMap.resetView": {
+		"message": "重設檢視"
+	},
+	"coverage.modeGroupLabel": {
+		"message": "覆蓋率地圖圖層"
+	},
+	"coverage.regionGroupLabel": {
+		"message": "跳轉至區域"
+	},
+	"coverage.mapAriaLabel": {
+		"message": "互動式全球覆蓋率地圖"
+	},
+	"coverage.loading": {
+		"message": "正在載入互動式覆蓋率地圖…"
+	},
+	"coverage.loadMapButton": {
+		"message": "載入互動式地圖"
+	},
+	"coverage.caption": {
+		"message": "無須地圖資料庫即可在本機解析任何國家的地址。查詢精準度取決於您載入的本機 OpenStreetMap 與國家地址名錄圖層。"
+	},
+	"coverage.link.jurisdictions": {
+		"message": "全部 259 個司法管轄區"
+	},
+	"coverage.link.support": {
+		"message": "已測試的支援目標"
+	},
+	"coverage.link.earth": {
+		"message": "在 Earth 開啟完整地圖 ↗"
+	},
+	"featureCta.scheduleCall": {
+		"message": "預約諮詢通話"
+	},
+	"featureCta.buyLicense": {
+		"message": "購買商業授權 — {price}/月"
+	},
+	"featureCta.startFree": {
+		"message": "依 AGPL 免費開始使用"
+	},
+	"heroSearch.label": {
+		"message": "輸入要地理編碼的地址"
+	},
+	"heroSearch.submit": {
+		"message": "地理編碼"
+	},
+	"heroSearch.placesCaption": {
+		"message": "地點"
+	},
+	"buyLicense.monthly.name": {
+		"message": "月繳方案"
+	},
+	"buyLicense.monthly.basis": {
+		"message": "每月計費，按法人實體計算"
+	},
+	"buyLicense.monthly.renewal": {
+		"message": "每月自動續約；金鑰效期為已付費週期加上 14 天。"
+	},
+	"buyLicense.monthly.cta": {
+		"message": "購買月繳方案 →"
+	},
+	"buyLicense.yearly.name": {
+		"message": "年繳方案"
+	},
+	"buyLicense.yearly.basis": {
+		"message": "每年計費，按法人實體計算"
+	},
+	"buyLicense.yearly.note": {
+		"message": "折合每月 {rate}。"
+	},
+	"buyLicense.yearly.renewal": {
+		"message": "每年自動續約；單一金鑰涵蓋全年度加上 14 天。"
+	},
+	"buyLicense.yearly.cta": {
+		"message": "購買年繳方案 →"
+	},
+	"buyLicense.fine": {
+		"message": "適用於員工人數未滿 250 人且年營收低於 1,000 萬美元的企業。結帳時須填寫受授權方的法定名稱並同意{agreementLink}。付款完成後，系統將導向顯示您的金鑰與更新密鑰的頁面，同時也會將相同金鑰寄送至您的電子郵件信箱。"
+	},
+	"buyLicense.agreementLink": {
+		"message": "商業授權合約"
+	},
+	"buyLicense.billingPortal": {
+		"message": "如需變更信用卡、調整方案或取消訂閱，請前往{portalLink}。"
+	},
+	"buyLicense.portalLink": {
+		"message": "帳單入口網站"
+	},
+	"license.issued.copied": {
+		"message": "✓ 已複製"
+	},
+	"license.issued.field.licensee": {
+		"message": "受授權方"
+	},
+	"license.issued.field.scope": {
+		"message": "適用範圍"
+	},
+	"license.issued.scopeAll": {
+		"message": "所有套件"
+	},
+	"license.issued.field.issued": {
+		"message": "核發日期"
+	},
+	"license.issued.field.validUntil": {
+		"message": "有效期限"
+	},
+	"license.issued.validUntilValue": {
+		"message": "{expires}（UTC，含當日）"
+	},
+	"license.issued.field.licenseId": {
+		"message": "授權 ID"
+	},
+	"license.issued.yourKey": {
+		"message": "您的授權金鑰"
+	},
+	"license.issued.copyKey": {
+		"message": "複製金鑰"
+	},
+	"license.issued.copyEnv": {
+		"message": "複製為 .env 格式"
+	},
+	"license.issued.yourSecret": {
+		"message": "您的更新密鑰"
+	},
+	"license.issued.shownOnce": {
+		"message": "僅顯示一次。"
+	},
+	"license.issued.keepSecret": {
+		"message": "請與金鑰一併妥善保存；後續取得續約金鑰時會需要使用。"
+	},
+	"license.issued.copySecret": {
+		"message": "複製密鑰"
+	},
+	"license.issued.secretAlreadyShown": {
+		"message": "更新密鑰已於首次載入此頁面時顯示，亦附於您的首封確認信中，系統不會再次顯示。"
+	},
+	"license.issued.installHeading": {
+		"message": "安裝方式"
+	},
+	"license.issued.installLead": {
+		"message": "在每一台執行 mailwoman 的機器上套用一次金鑰並進行確認："
+	},
+	"license.issued.copyCommands": {
+		"message": "複製指令"
+	},
+	"license.issued.envHint": {
+		"message": "或在環境變數中設定 {envVar}。續約完成後，執行 {refreshCmd} 即可取得最新金鑰。"
+	},
+	"license.issued.billingPortal": {
+		"message": "相同的金鑰亦已寄送至您的信箱。如需變更信用卡、調整方案或取消訂閱，請前往{portalLink}。"
+	},
+	"license.issued.portalLink": {
+		"message": "帳單入口網站"
+	},
+	"license.issued.polling": {
+		"message": "正在向 Stripe 確認您的付款… 此過程需要幾秒鐘，頁面會自動更新。"
+	},
+	"license.issued.waitingTooLong": {
+		"message": "已記錄您的付款，但金鑰尚未準備完成，稍後會自動寄送至您的信箱。若一小時內仍未收到，請附上您的工作階段 ID {sessionID} 來信聯繫 {support}。"
+	},
+	"license.issued.revoked": {
+		"message": "此授權已遭撤銷。請聯繫 {support}。"
+	},
+	"license.issued.notFound": {
+		"message": "Stripe 找不到此工作階段。請使用 Stripe 寄給您的連結，或聯繫 {support}。"
+	},
+	"license.issued.serviceUnavailable": {
+		"message": "授權服務目前沒有回應。金鑰會自動寄送至您的信箱；您也可以重新整理此頁面再試一次。"
+	},
+	"license.issued.missingSession": {
+		"message": "此頁面為 Stripe 付款完成後的返回頁面。如需取得授權，請前往{licenseLink}。"
+	},
+	"license.issued.licensePageLink": {
+		"message": "授權頁面"
+	},
+	"playground.heading": {
+		"message": "直接在瀏覽器中試用地址解析器"
+	},
+	"playground.lead": {
+		"message": "點選下方範例或輸入任何雜亂的地址。即時執行僅需下載一次 22 MB 全球模型，並完全在此瀏覽器分頁內運算，零 API 呼叫。"
+	},
+	"playground.loadingModel": {
+		"message": "正在載入 22 MB 全球模型…"
+	},
+	"playground.initError": {
+		"message": "無法初始化瀏覽器解析器。"
+	},
+	"playground.presetsLabel": {
+		"message": "範例地址"
+	},
+	"playground.inputLabel": {
+		"message": "要於本機 WebAssembly 解析的地址"
+	},
+	"playground.inputPlaceholder": {
+		"message": "貼上或輸入任何自由格式地址（美國、英國、德國、日本、郵政信箱或雜訊文字）…"
+	},
+	"playground.buttonLoading": {
+		"message": "載入中…"
+	},
+	"playground.buttonParseLocally": {
+		"message": "本機解析"
+	},
+	"playground.buttonRunWasm": {
+		"message": "在瀏覽器即時執行（WASM）"
+	},
+	"playground.errorBanner": {
+		"message": "無法載入瀏覽器模型（{detail}）。您仍可透過 {command} 在本機執行解析器。"
+	},
+	"playground.extractedComponents": {
+		"message": "擷取出的地址元件"
+	},
+	"playground.parsedFieldsLabel": {
+		"message": "已解析的地址欄位"
+	},
+	"playground.emptyChips": {
+		"message": "未輸出任何郵政地址元件。Mailwoman 會主動棄權，而不會將非地址文字硬塞進街道或城市欄位。"
+	},
+	"playground.badgeLive": {
+		"message": "WASM 即時執行 · {elapsed}"
+	},
+	"playground.badgeZeroNetwork": {
+		"message": "0 次網路請求"
+	},
+	"playground.badgeDownloading": {
+		"message": "正在下載模型（{percent}%）"
+	},
+	"playground.badgeLoadingWasm": {
+		"message": "正在載入 WASM…"
+	},
+	"playground.badgePreview": {
+		"message": "預設範例預覽 · 輸入文字即可於瀏覽器即時執行"
+	},
+	"playground.structuredOutput": {
+		"message": "結構化輸出"
+	},
+	"playground.jsonShape": {
+		"message": "JSON 結構"
+	},
+	"playground.footerText": {
+		"message": "還需要經緯度座標嗎？將瀏覽器解析器搭配本機 SQLite 地理編碼，或在 {earthLink} 上體驗全球屋頂級搜尋。"
+	},
+	"playground.footerLink": {
+		"message": "瀏覽器端設定指南 →"
+	},
+	"pricingCalc.sourcesLabel": {
+		"message": "定價參考來源"
+	},
+	"pricingCalc.listRateRead": {
+		"message": " — 公開牌價，查閱日期：{date}。"
+	},
+	"pricingCalc.fine": {
+		"message": "估算結果採用所列公開牌價（最早來源日期：{date}），不含抵用金、稅金與議約費率。"
+	},
+	"pricingCalc.monthlyLookups": {
+		"message": "每月地址查詢次數"
+	},
+	"pricingCalc.presetsLabel": {
+		"message": "常見每月查詢量"
+	},
+	"pricingCalc.rangeLabel": {
+		"message": "每月地址查詢次數（對數刻度）"
+	},
+	"pricingCalc.rangeValueText": {
+		"message": "每月 {count} 筆地址"
+	},
+	"pricingCalc.filterCategory": {
+		"message": "篩選服務商分類"
+	},
+	"pricingCalc.col.provider": {
+		"message": "服務商"
+	},
+	"pricingCalc.col.relativeBill": {
+		"message": "相對月費比較"
+	},
+	"pricingCalc.col.monthlyCost": {
+		"message": "每月費用（美元）"
+	},
+	"pricingCalc.compareLink": {
+		"message": "詳細比較 →"
+	},
+	"pricingCalc.sourceAriaLabel": {
+		"message": "{provider}（{product}）的定價來源"
+	},
+	"pricingCalc.sourceTitle": {
+		"message": "公開牌價，查閱日期：{date}"
+	},
+	"pricingCalc.customTier": {
+		"message": "客製化方案"
+	},
+	"pricingCalc.quoteOnRequest": {
+		"message": "需洽詢報價"
+	},
+	"pricingCalc.mailwomanBadge": {
+		"message": "永久儲存 · 本機 PII · 神經網路解析器"
+	},
+	"pricingCalc.mailwomanProduct": {
+		"message": "商業授權，不限查詢次數（員工人數 < 250 且年營收 < $10M；不含託管與資料費）"
+	},
+	"pricingCalc.summary.vsProvider": {
+		"message": "每月 {lookups} 次查詢對比 {provider}"
+	},
+	"pricingCalc.summary.save": {
+		"message": "每月省下 {monthly}（每年省下 {yearly}）"
+	},
+	"pricingCalc.summary.quoteRequired": {
+		"message": "每月達 {lookups} 次查詢時，{provider} 需另洽客製化業務報價"
+	},
+	"pricingCalc.summary.staysFlat": {
+		"message": "Mailwoman 維持固定 {price}/月"
+	},
+	"pricingCalc.summary.listsAt": {
+		"message": "每月 {lookups} 次查詢時，{provider} 牌價為 {cost}/月（{badge}）"
+	},
+	"pricingCalc.summary.freeOrFlat": {
+		"message": "Mailwoman 可依 AGPL 免費使用或每月 {price} · 支援永久儲存與本機 VPC／瀏覽器執行"
+	},
+	"scheduleCall.buttonLabel": {
+		"message": "預約諮詢通話"
+	},
+	"scheduleCall.closeDialog": {
+		"message": "關閉預約對話框"
+	},
+	"license.issued.title": {
+		"message": "您的授權"
+	},
+	"license.issued.description": {
+		"message": "Stripe 付款完成後的返回頁面：付款確認後即可在此取得您的金鑰。"
+	},
+	"license.issued.heading": {
+		"message": "您的授權"
+	},
+	"license.issued.loading": {
+		"message": "載入中…"
+	},
+	"training.title": {
+		"message": "模型訓練"
+	},
+	"training.description": {
+		"message": "Mailwoman 神經網路地址解析器的互動式訓練指標儀表板。"
+	},
+	"training.heading": {
+		"message": "模型訓練指標"
+	},
+	"training.lead": {
+		"message": "從 Trackio API 即時抓取的訓練損失、驗證 F1 與各元件指標。選取不同訓練批次與指標即可比較模型進度。"
+	},
+	"training.loading": {
+		"message": "正在載入訓練圖表…"
+	},
+	"training.buildFooter": {
+		"message": "建置版本 {commit} · {time}"
+	},
+	"theme.CodeBlock.copy": {
+		"message": "複製",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "複製成功",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyFailed": {
+		"message": "複製失敗"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "複製程式碼至剪貼簿",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"docRecord.status.activeDecision": {
+		"message": "現行決策"
+	},
+	"docRecord.tagline.activeDecision": {
+		"message": "此為現行設計決策——在後續新決策取代前均持續有效。"
+	},
+	"docRecord.status.superseded": {
+		"message": "已由新版本取代"
+	},
+	"docRecord.supersededBy": {
+		"message": "已由 {link} 取代。"
+	},
+	"i18n.fallbackNotice": {
+		"message": "此頁面尚未翻譯為{language}，目前顯示英文原文。"
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "選擇語言",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"notFound.destination.start.label": {
+		"message": "快速入門"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "安裝 Mailwoman 並檢視首次解析結果。"
+	},
+	"notFound.destination.pricing.label": {
+		"message": "定價"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "依 AGPL 免費使用，或選用固定費率商業授權。"
+	},
+	"notFound.destination.reference.label": {
+		"message": "參考文件"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "CLI、HTTP API 與執行期旗標說明。"
+	},
+	"notFound.destination.research.label": {
+		"message": "實作筆記"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "迭代紀錄與設計日誌。"
+	},
+	"notFound.title": {
+		"message": "此網址找不到頁面"
+	},
+	"notFound.body": {
+		"message": "{path} 路徑上沒有已發佈的內容。該頁面可能於文件重整時已移動，或是網址有誤植。"
+	},
+	"notFound.searchHint": {
+		"message": "按下 {shortcut} 搜尋全站，或從以下入口開始瀏覽："
+	},
+	"notFound.report": {
+		"message": "如果您是從本站連結點進來的，請協助我們修正——{issueLink}並告知您來自哪一個頁面。"
+	},
+	"notFound.openIssue": {
+		"message": "回報問題（Issue）"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "此頁面發生錯誤。",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "回到頂部",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "歷史文章",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "歷史文章",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "部落格文章列表分頁導覽",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "較新的文章",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "較舊的文章",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "部落格文章分頁導覽",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "較新一篇",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "較舊一篇",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "檢視所有標籤",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "系統模式",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "淺色模式",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "深色模式",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "切換淺色／深色模式（目前為{mode}）",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "頁面路徑",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "文件分頁導覽",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "上一頁",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "下一頁",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "{count} 篇文件帶有標籤",
+		"description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "{nDocsTagged}「{tagName}」",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "版本：{versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "此為 {siteTitle} {versionLabel} 版尚未發行的文件。",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "此為 {siteTitle} {versionLabel} 版的文件，現已不再積極維護。",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "最新的文件請參閱 {latestVersionLink}（{versionLabel}）。",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "最新版本",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "編輯此頁",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "{heading} 的直接連結",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": "於 {date} ",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": "由 {user} ",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "最後{byUser}{atDate}更新",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "選擇版本",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.NotFound.title": {
+		"message": "找不到頁面",
+		"description": "The title of the 404 page"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "標籤：",
+		"description": "The label alongside a tag list"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "關閉",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.admonition.caution": {
+		"message": "警告",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "危險",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "資訊",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "備註",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "提示",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "注意",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "近期部落格文章導覽",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "展開側邊欄分類「{label}」",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "收合側邊欄分類「{label}」",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "（在新分頁中開啟）",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "主導覽",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.NotFound.p1": {
+		"message": "找不到您要瀏覽的頁面。",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "請聯絡原始連結來源網站的所有者，並通知他們連結已失效。",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "本頁目錄",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readMore": {
+		"message": "閱讀更多",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "閱讀「{title}」全文",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "閱讀時間約 {readingTime} 分鐘",
+		"description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "切換自動換行",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "首頁",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "收合側邊欄",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "收合側邊欄",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "文件側邊欄",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "關閉導覽列",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "← 回到主選單",
+		"description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "切換導覽列",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "展開下拉選單",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "收合下拉選單",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "展開側邊欄",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "展開側邊欄",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.blog.post.plurals": {
+		"message": "{count} 篇文章",
+		"description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.tagTitle": {
+		"message": "{nPosts} 含有標籤「{tagName}」",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "作者列表",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "檢視所有作者",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "此作者尚未撰寫任何文章。",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "未列出頁面",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "此頁面未公開列出。搜尋引擎不會對其建立索引，僅有持有直接連結的使用者能夠存取。",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "草稿頁面",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "此頁面為草稿，僅在開發環境中可見，不會包含於正式版本中。",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "{count} 個項目",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "重試",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "跳至主要內容",
+		"description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "標籤",
+		"description": "The title of the tag list page"
+	},
+	"theme.megaMenu.features.label": {
+		"message": "功能"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.label": {
+		"message": "解析與地理編碼"
+	},
+	"theme.megaMenu.features.section.parsing-geocoding.description": {
+		"message": "解讀地址文字、尋找地點，並為您的應用程式加入位置脈絡。"
+	},
+	"theme.megaMenu.features.item.address-parsing.label": {
+		"message": "地址解析"
+	},
+	"theme.megaMenu.features.item.address-parsing.description": {
+		"message": "將自由格式文字轉換為街道、樓層門牌、郵遞區號與其他地址欄位。"
+	},
+	"theme.megaMenu.features.item.address-geocoding.label": {
+		"message": "地址地理編碼"
+	},
+	"theme.megaMenu.features.item.address-geocoding.description": {
+		"message": "運用本機地理資料將地址對應至地點或座標。"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.label": {
+		"message": "反向查詢"
+	},
+	"theme.megaMenu.features.item.reverse-lookup.description": {
+		"message": "查詢指定座標所對應的城市、行政區與國家。"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.label": {
+		"message": "地名自動完成"
+	},
+	"theme.megaMenu.features.item.place-name-autocomplete.description": {
+		"message": "隨使用者輸入即時建議相符地點，並附帶名稱與地點類型。"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.label": {
+		"message": "郵政地址格式化"
+	},
+	"theme.megaMenu.features.item.postal-address-formatting.description": {
+		"message": "依目的地國家的郵政格式規範排列地址欄位。"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.label": {
+		"message": "座標擴充"
+	},
+	"theme.megaMenu.features.item.coordinate-enrichment.description": {
+		"message": "為您的資料紀錄補充多樣座標格式與國家參考欄位。"
+	},
+	"theme.megaMenu.features.section.record-processing.label": {
+		"message": "紀錄處理"
+	},
+	"theme.megaMenu.features.section.record-processing.description": {
+		"message": "為表單、資料匯入與紀錄比對做好地址前處理。"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.label": {
+		"message": "表單地址解析"
+	},
+	"theme.megaMenu.features.item.form-address-parsing.description": {
+		"message": "將單一輸入框的結帳與 CRM 地址拆分為結構化欄位。"
+	},
+	"theme.megaMenu.features.item.text-normalization.label": {
+		"message": "文字正規化"
+	},
+	"theme.megaMenu.features.item.text-normalization.description": {
+		"message": "在保留原始文字的同時清理空白與標點符號。"
+	},
+	"theme.megaMenu.features.item.address-validation.label": {
+		"message": "地址驗證"
+	},
+	"theme.megaMenu.features.item.address-validation.description": {
+		"message": "依您的收件規則檢查必填欄位與郵遞區號格式。"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.label": {
+		"message": "重複紀錄比對"
+	},
+	"theme.megaMenu.features.item.duplicate-matching.description": {
+		"message": "將候選重複項分群並對地址配對評分以供審核。"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.label": {
+		"message": "電子商務結帳"
+	},
+	"theme.megaMenu.features.item.e-commerce-checkout.description": {
+		"message": "瀏覽器端單行結帳地址解析，零按鍵計次 API 費用。"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.label": {
+		"message": "CRM、MDM 與資料擴充"
+	},
+	"theme.megaMenu.features.item.crm-mdm-enrichment.description": {
+		"message": "於本機對資料倉儲表格進行去重與地理編碼，並可永久儲存結果。"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.label": {
+		"message": "批次地理編碼"
+	},
+	"theme.megaMenu.features.item.batch-geocoding.description": {
+		"message": "以本機資料處理整批地址檔案，無單筆地址授權費。"
+	},
+	"theme.megaMenu.features.section.deployment-integration.label": {
+		"message": "部署與整合"
+	},
+	"theme.megaMenu.features.section.deployment-integration.description": {
+		"message": "自由選擇引擎的執行位置及應用程式的連線方式。"
+	},
+	"theme.megaMenu.features.item.browser-parsing.label": {
+		"message": "瀏覽器端解析"
+	},
+	"theme.megaMenu.features.item.browser-parsing.description": {
+		"message": "直接在瀏覽器內解析地址，無須將輸入內容傳送至伺服器。"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.label": {
+		"message": "自架地理編碼"
+	},
+	"theme.megaMenu.features.item.self-hosted-geocoding.description": {
+		"message": "將地址查詢與地理資料完整保留在您自有的基礎設施內。"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.label": {
+		"message": "相容的 HTTP API"
+	},
+	"theme.megaMenu.features.item.compatible-http-apis.description": {
+		"message": "直接介接現有的 Nominatim、Photon 與 libpostal 用戶端。"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.label": {
+		"message": "安全性與資料主權"
+	},
+	"theme.megaMenu.features.item.security-data-sovereignty.description": {
+		"message": "零 PII 外流、離線 Ed25519 金鑰與授權義務控管。"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.label": {
+		"message": "公部門名錄品質稽核"
+	},
+	"theme.megaMenu.features.item.public-agency-register-qa.description": {
+		"message": "離線 ISO 19160-3 CSV 稽核、CI 品質檢查與合作夥伴差異摘要。"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.label": {
+		"message": "電信與光纖 MDU"
+	},
+	"theme.megaMenu.features.item.telecom-fiber-mdu.description": {
+		"message": "區分入口與屋頂定位、建物檔案及 BDC/Ofcom 圖層。"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.label": {
+		"message": "自訂區域模型"
+	},
+	"theme.megaMenu.features.item.custom-regional-models.description": {
+		"message": "委託建置專為您的區域或產業格式調校的私有模型。"
+	},
+	"theme.megaMenu.features.item.application-command-line.label": {
+		"message": "應用程式與命令列"
+	},
+	"theme.megaMenu.features.item.application-command-line.description": {
+		"message": "使用 JavaScript 與 TypeScript 套件，或透過 CLI 執行地址作業。"
+	},
+	"theme.megaMenu.features.featured.title": {
+		"message": "在地圖上測試地址"
+	},
+	"theme.megaMenu.features.featured.body": {
+		"message": "在 Earth 中搜尋並檢視比對到的地點、座標與資料來源。"
+	},
+	"theme.megaMenu.features.featured.linkLabel": {
+		"message": "開啟 Earth"
+	},
+	"theme.megaMenu.compare.label": {
+		"message": "比較"
+	},
+	"theme.megaMenu.compare.section.saas-apis.label": {
+		"message": "SaaS API"
+	},
+	"theme.megaMenu.compare.section.saas-apis.description": {
+		"message": "將固定費率自架授權與永久儲存能力，與各託管地理編碼 API 進行比較。"
+	},
+	"theme.megaMenu.compare.item.google-maps.label": {
+		"message": "Google Maps"
+	},
+	"theme.megaMenu.compare.item.google-maps.description": {
+		"message": "永久座標儲存與固定費率，取代按次計費的帳單。"
+	},
+	"theme.megaMenu.compare.item.amazon-location.label": {
+		"message": "Amazon Location"
+	},
+	"theme.megaMenu.compare.item.amazon-location.description": {
+		"message": "透過本機 npm 與 SQLite 圖層，擺脫 AWS 綁定與每千筆 $4 的儲存費用。"
+	},
+	"theme.megaMenu.compare.item.mapbox.label": {
+		"message": "Mapbox"
+	},
+	"theme.megaMenu.compare.item.mapbox.description": {
+		"message": "享有永久儲存與雜亂地址解析，免付每千筆 $5 的 Geocoding v6 費用。"
+	},
+	"theme.megaMenu.compare.item.smarty.label": {
+		"message": "Smarty"
+	},
+	"theme.megaMenu.compare.item.smarty.description": {
+		"message": "永久保留屋頂座標，沒有 30 天刪除條款或繁雜的拆分 SKU。"
+	},
+	"theme.megaMenu.compare.item.postcoder.label": {
+		"message": "Postcoder"
+	},
+	"theme.megaMenu.compare.item.postcoder.description": {
+		"message": "以本機 BYOD OS AddressBase 免除英國每千筆 £25–£57 的額度消耗與 SAME 申報負擔。"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.label": {
+		"message": "地址驗證 API"
+	},
+	"theme.megaMenu.compare.item.address-validation-apis.description": {
+		"message": "針對成本、解析能力與 CASS 界線比較 Smarty、Loqate、Melissa 與 Lob。"
+	},
+	"theme.megaMenu.compare.item.radar.label": {
+		"message": "Radar"
+	},
+	"theme.megaMenu.compare.item.radar.description": {
+		"message": "以零 PII 外流的自架方案，取代按量計費的雲端地理編碼與驗證。"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.label": {
+		"message": "OpenGeocoding"
+	},
+	"theme.megaMenu.compare.item.opengeocoding.description": {
+		"message": "低於 1 GB RAM、22 MB 瀏覽器／Node 解析器與 OSI AGPL，對比 PolyForm Shield 與 C 版 libpostal。"
+	},
+	"theme.megaMenu.compare.item.here.label": {
+		"message": "HERE"
+	},
+	"theme.megaMenu.compare.item.here.description": {
+		"message": "永久儲存座標，不受 30 天快取上限或企業級儲存加價限制。"
+	},
+	"theme.megaMenu.compare.item.geoapify.label": {
+		"message": "Geoapify"
+	},
+	"theme.megaMenu.compare.item.geoapify.description": {
+		"message": "透過國家地址名錄與本機解析，消除每日額度上限與純 OSM 資料缺口。"
+	},
+	"theme.megaMenu.compare.item.geocodio.label": {
+		"message": "Geocodio"
+	},
+	"theme.megaMenu.compare.item.geocodio.description": {
+		"message": "突破六國覆蓋限制，以本機固定費率與離線解析邁向全球。"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.label": {
+		"message": "Geocode Earth"
+	},
+	"theme.megaMenu.compare.item.geocode-earth.description": {
+		"message": "本機執行，沒有每月配額階梯或速率上限，且準確度更高。"
+	},
+	"theme.megaMenu.compare.item.opencage.label": {
+		"message": "OpenCage"
+	},
+	"theme.megaMenu.compare.item.opencage.description": {
+		"message": "將客戶地址完整保留在自有架構中，並可選用零 ODbL 資料。"
+	},
+	"theme.megaMenu.compare.item.tomtom.label": {
+		"message": "TomTom"
+	},
+	"theme.megaMenu.compare.item.tomtom.description": {
+		"message": "永久儲存座標並移除自助方案的速率限制。"
+	},
+	"theme.megaMenu.compare.item.azure-maps.label": {
+		"message": "Azure Maps"
+	},
+	"theme.megaMenu.compare.item.azure-maps.description": {
+		"message": "持久化保存座標、自由搭配任意底圖，且無須等待業務報價。"
+	},
+	"theme.megaMenu.compare.item.locationiq.label": {
+		"message": "LocationIQ"
+	},
+	"theme.megaMenu.compare.item.locationiq.description": {
+		"message": "沿用既有 Nominatim 用戶端，同時擺脫每日上限與快取規範限制。"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.label": {
+		"message": "Mappls (MapmyIndia)"
+	},
+	"theme.megaMenu.compare.item.mappls-mapmyindia.description": {
+		"message": "離線 DIGIPIN 解碼、永久開放資料儲存與固定費率本機解析，對比客製化報價。"
+	},
+	"theme.megaMenu.compare.item.ola-maps.label": {
+		"message": "Ola Maps"
+	},
+	"theme.megaMenu.compare.item.ola-maps.description": {
+		"message": "全球解析與無限制分析，對比印度盧比計量費率、FUP 上限與 ML/AI 禁用條款。"
+	},
+	"theme.megaMenu.compare.item.grabmaps.label": {
+		"message": "GrabMaps"
+	},
+	"theme.megaMenu.compare.item.grabmaps.description": {
+		"message": "消除東南亞地區每千筆 $4 的 AWS 儲存費用，並擴展至全球 215+ 個地區。"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.label": {
+		"message": "NextBillion.ai"
+	},
+	"theme.megaMenu.compare.item.nextbillion-ai.description": {
+		"message": "透明固定自架授權與永久儲存，對比客製化報價與 30 天快取上限。"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.label": {
+		"message": "OneMap（新加坡）"
+	},
+	"theme.megaMenu.compare.item.onemap-singapore.description": {
+		"message": "與新加坡每分鐘 250 次的 SLA API 互補，提供全球離線解析與不限速批次吞吐量。"
+	},
+	"theme.megaMenu.compare.section.self-hosted.label": {
+		"message": "自架方案"
+	},
+	"theme.megaMenu.compare.section.self-hosted.description": {
+		"message": "比較各開源引擎的記憶體佔用、建置時間、託管選項與準確度。"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.label": {
+		"message": "所有自架引擎"
+	},
+	"theme.megaMenu.compare.item.all-self-hosted-engines.description": {
+		"message": "並排比較記憶體需求、雲端適配度、建置時間與準確度。"
+	},
+	"theme.megaMenu.compare.item.nominatim.label": {
+		"message": "Nominatim"
+	},
+	"theme.megaMenu.compare.item.nominatim.description": {
+		"message": "低於 1 GB 的 SQLite，取代 128 GB 的 PostgreSQL 伺服器。"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.label": {
+		"message": "Pelias 與 libpostal"
+	},
+	"theme.megaMenu.compare.item.pelias-and-libpostal.description": {
+		"message": "單一處理程序，取代六個容器與 75 GB Elasticsearch 叢集。"
+	},
+	"theme.megaMenu.compare.item.libpostal.label": {
+		"message": "libpostal"
+	},
+	"theme.megaMenu.compare.item.libpostal.description": {
+		"message": "22 MB npm 與瀏覽器 WASM 解析器，無須編譯 2 GB 的 C 版 libpostal。"
+	},
+	"theme.megaMenu.compare.item.photon.label": {
+		"message": "Photon"
+	},
+	"theme.megaMenu.compare.item.photon.description": {
+		"message": "更快的本機查詢速度、更低記憶體用量，以及更佳的雜亂地址準確度。"
+	},
+	"theme.megaMenu.compare.item.maptiler.label": {
+		"message": "MapTiler"
+	},
+	"theme.megaMenu.compare.item.maptiler.description": {
+		"message": "可與 MapTiler Cloud 及 Server 搭配使用的開源自架解析器與地理編碼器。"
+	},
+	"theme.megaMenu.compare.footer.label": {
+		"message": "比較所有地理編碼器"
+	},
+	"theme.megaMenu.developers.label": {
+		"message": "開發者"
+	},
+	"theme.megaMenu.developers.section.getting-started.label": {
+		"message": "快速入門"
+	},
+	"theme.megaMenu.developers.item.parse-your-first-address.label": {
+		"message": "解析您的第一筆地址"
+	},
+	"theme.megaMenu.developers.item.inspect-the-decisions-behind-a-parse.label": {
+		"message": "檢視解析背後的判斷依據"
+	},
+	"theme.megaMenu.developers.item.geocode-a-file-of-addresses.label": {
+		"message": "對地址檔案進行地理編碼"
+	},
+	"theme.megaMenu.developers.item.run-the-mailwoman-http-server.label": {
+		"message": "啟動 Mailwoman HTTP 伺服器"
+	},
+	"theme.megaMenu.developers.section.plan-and-test-an-integration.label": {
+		"message": "規劃與測試整合"
+	},
+	"theme.megaMenu.developers.group.how-to-guides.label": {
+		"message": "實務指南"
+	},
+	"theme.megaMenu.developers.item.plan-an-address-integration.label": {
+		"message": "規劃地址系統整合"
+	},
+	"theme.megaMenu.developers.item.evaluate-mailwoman-on-your-addresses.label": {
+		"message": "使用您的實際地址評估 Mailwoman"
+	},
+	"theme.megaMenu.developers.item.roll-out-an-address-integration.label": {
+		"message": "上線部署地址整合方案"
+	},
+	"theme.megaMenu.developers.item.report-a-parsing-or-geocoding-problem.label": {
+		"message": "回報解析或地理編碼問題"
+	},
+	"theme.megaMenu.developers.section.prepare-and-review-input.label": {
+		"message": "準備與審核輸入資料"
+	},
+	"theme.megaMenu.developers.item.normalize-an-address-before-direct-parsing.label": {
+		"message": "直接解析前的地址正規化"
+	},
+	"theme.megaMenu.developers.item.keep-answers-inside-one-country.label": {
+		"message": "將結果限定在單一國家內"
+	},
+	"theme.megaMenu.developers.item.route-po-box-records-for-mailing-review.label": {
+		"message": "將郵政信箱紀錄分派至郵寄審核"
+	},
+	"theme.megaMenu.developers.item.route-intersection-descriptions-for-review.label": {
+		"message": "將路口描述分派至人工審核"
+	},
+	"theme.megaMenu.developers.item.require-country-context-for-a-bare-postcode.label": {
+		"message": "為純郵遞區號要求國家脈絡"
+	},
+	"theme.megaMenu.developers.item.handle-landmark-and-relative-place-queries.label": {
+		"message": "處理地標與相對位置查詢"
+	},
+	"theme.megaMenu.developers.item.route-parse-results-to-review.label": {
+		"message": "將解析結果導向審核流程"
+	},
+	"theme.megaMenu.developers.item.check-parsed-records-against-an-application-policy.label": {
+		"message": "依應用程式政策檢查解析紀錄"
+	},
+	"theme.megaMenu.developers.section.find-places-and-manage-data.label": {
+		"message": "尋找地點與管理資料"
+	},
+	"theme.megaMenu.developers.item.batch-geocode-a-file-of-records.label": {
+		"message": "批次地理編碼紀錄檔案"
+	},
+	"theme.megaMenu.developers.item.reverse-geocode-a-coordinate.label": {
+		"message": "對座標執行反向地理編碼"
+	},
+	"theme.megaMenu.developers.item.find-administrative-places-inside-a-bounding-box.label": {
+		"message": "在邊界框內查詢行政區地點"
+	},
+	"theme.megaMenu.developers.item.rank-and-compare-points-of-interest-across-cities-and-countries.label": {
+		"message": "跨城市與跨國家排序及比較興趣點"
+	},
+	"theme.megaMenu.developers.item.review-the-evidence-for-a-geocoding-result.label": {
+		"message": "檢視地理編碼結果的佐證資訊"
+	},
+	"theme.megaMenu.developers.item.install-check-roll-back-and-prune-local-data.label": {
+		"message": "安裝、檢查、復原與清理本機資料"
+	},
+	"theme.megaMenu.developers.item.build-private-address-layers-and-integrate-ordnance-survey-apis.label": {
+		"message": "建置私有地址圖層並整合 Ordnance Survey API"
+	},
+	"theme.megaMenu.developers.item.audit-address-registers-and-export-snapshot-diffs.label": {
+		"message": "稽核地址名錄並匯出快照差異"
+	},
+	"theme.megaMenu.developers.item.automate-address-register-qa-in-github-actions-and-gitlab-ci.label": {
+		"message": "在 GitHub Actions 與 GitLab CI 中自動化地址名錄品質稽核"
+	},
+	"theme.megaMenu.developers.section.connect-and-deploy.label": {
+		"message": "連線與部署"
+	},
+	"theme.megaMenu.developers.item.scaffold-a-project-with-create-mailwoman.label": {
+		"message": "使用 create-mailwoman 建立專案架構"
+	},
+	"theme.megaMenu.developers.item.parse-an-address-in-a-browser.label": {
+		"message": "在瀏覽器中解析地址"
+	},
+	"theme.megaMenu.developers.item.add-place-name-autocomplete.label": {
+		"message": "加入地名自動完成功能"
+	},
+	"theme.megaMenu.developers.item.add-a-maplibre-geocoder-control.label": {
+		"message": "加入 MapLibre 地理編碼控制項"
+	},
+	"theme.megaMenu.developers.item.geocode-parse-and-inspect-addresses-in-qgis.label": {
+		"message": "在 QGIS 中地理編碼、解析與檢視地址"
+	},
+	"theme.megaMenu.developers.item.use-the-python-and-rust-http-clients.label": {
+		"message": "使用 Python 與 Rust HTTP 用戶端"
+	},
+	"theme.megaMenu.developers.item.point-a-nominatim-photon-or-libpostal-client-at-mailwoman.label": {
+		"message": "將 Nominatim、Photon 或 libpostal 用戶端指向 Mailwoman"
+	},
+	"theme.megaMenu.developers.item.use-the-mailwoman-mcp-server.label": {
+		"message": "使用 Mailwoman MCP 伺服器"
+	},
+	"theme.megaMenu.developers.item.install-the-mailwoman-skill-for-claude-code.label": {
+		"message": "為 Claude Code 安裝 Mailwoman 技能"
+	},
+	"theme.megaMenu.developers.item.parse-addresses-in-duckdb-spatial-and-geoparquet.label": {
+		"message": "在 DuckDB Spatial 與 GeoParquet 中解析地址"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-addresses-in-postgresql-and-postgis.label": {
+		"message": "在 PostgreSQL 與 PostGIS 中解析及地理編碼地址"
+	},
+	"theme.megaMenu.developers.item.deploy-the-server-in-a-container.label": {
+		"message": "以容器部署伺服器"
+	},
+	"theme.megaMenu.developers.item.deploy-a-sovereign-in-country-stack.label": {
+		"message": "部署境內主權架構堆疊"
+	},
+	"theme.megaMenu.developers.section.match-and-enrich.label": {
+		"message": "比對與資料擴充"
+	},
+	"theme.megaMenu.developers.item.match-and-deduplicate-address-records.label": {
+		"message": "比對並去除重複地址紀錄"
+	},
+	"theme.megaMenu.developers.item.annotate-a-result.label": {
+		"message": "為解析結果加上註記"
+	},
+	"theme.megaMenu.developers.section.enterprise-workflows.label": {
+		"message": "企業工作流程"
+	},
+	"theme.megaMenu.developers.item.plan-fiber-mdu-builds-with-premise-dossiers-and-regulatory-data.label": {
+		"message": "以建物檔案與監管資料規劃光纖 MDU 建置"
+	},
+	"theme.megaMenu.developers.item.commission-and-verify-custom-regional-models.label": {
+		"message": "委託建置並驗證自訂區域模型"
+	},
+	"theme.megaMenu.developers.section.reference.label": {
+		"message": "參考文件"
+	},
+	"theme.megaMenu.developers.item.cli-command-reference.label": {
+		"message": "CLI 指令參考"
+	},
+	"theme.megaMenu.developers.item.http-interfaces.label": {
+		"message": "HTTP 介面"
+	},
+	"theme.megaMenu.developers.item.node-library-api.label": {
+		"message": "Node 函式庫 API"
+	},
+	"theme.megaMenu.developers.item.parse-and-geocode-result-schema.label": {
+		"message": "解析與地理編碼結果結構（Schema）"
+	},
+	"theme.megaMenu.developers.item.packages-and-runtime.label": {
+		"message": "套件與執行環境"
+	},
+	"theme.megaMenu.developers.item.browser-runtime-and-binary-artifacts.label": {
+		"message": "瀏覽器執行環境與二進位產物"
+	},
+	"theme.megaMenu.developers.item.data-and-locales.label": {
+		"message": "資料與語系設定"
+	},
+	"theme.megaMenu.developers.item.supported-languages-and-countries.label": {
+		"message": "支援的語言與國家"
+	},
+	"theme.megaMenu.developers.item.deployment-options.label": {
+		"message": "部署選項"
+	},
+	"theme.megaMenu.developers.section.explanation.label": {
+		"message": "原理說明"
+	},
+	"theme.megaMenu.developers.item.why-one-building-can-have-several-useful-addresses.label": {
+		"message": "為什麼單一建物可能有多個有效地址"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-turns-text-into-address-components.label": {
+		"message": "Mailwoman 如何將文字轉換為地址元件"
+	},
+	"theme.megaMenu.developers.item.why-a-geocode-coordinate-has-a-precision-tier.label": {
+		"message": "為什麼地理編碼座標會有精度層級"
+	},
+	"theme.megaMenu.developers.item.how-mailwoman-ranks-places-landmarks-and-venues.label": {
+		"message": "Mailwoman 如何排序地點、地標與場所"
+	},
+	"theme.megaMenu.developers.item.what-a-confidence-score-can-tell-you.label": {
+		"message": "信心分數代表什麼意義"
+	},
+	"theme.megaMenu.developers.item.what-supports-a-model-quality-claim.label": {
+		"message": "什麼能支撐模型品質的評估主張？"
+	},
+	"theme.megaMenu.developers.item.what-an-address-result-can-establish.label": {
+		"message": "地址解析結果能確立哪些事實"
+	},
+	"theme.megaMenu.resources.label": {
+		"message": "資源"
+	},
+	"theme.megaMenu.resources.section.address-guides-by-country.label": {
+		"message": "各國地址指南"
+	},
+	"theme.megaMenu.resources.item.all-country-guides.label": {
+		"message": "所有國家指南"
+	},
+	"theme.megaMenu.resources.item.australia.label": {
+		"message": "澳洲"
+	},
+	"theme.megaMenu.resources.item.brazil.label": {
+		"message": "巴西"
+	},
+	"theme.megaMenu.resources.item.canada.label": {
+		"message": "加拿大"
+	},
+	"theme.megaMenu.resources.item.france.label": {
+		"message": "法國"
+	},
+	"theme.megaMenu.resources.item.germany.label": {
+		"message": "德國"
+	},
+	"theme.megaMenu.resources.item.japan.label": {
+		"message": "日本"
+	},
+	"theme.megaMenu.resources.item.united-kingdom.label": {
+		"message": "英國"
+	},
+	"theme.megaMenu.resources.item.united-states.label": {
+		"message": "美國"
+	},
+	"theme.megaMenu.resources.section.data-and-benchmarks.label": {
+		"message": "資料與基準測試"
+	},
+	"theme.megaMenu.resources.item.global-address-coverage.label": {
+		"message": "全球地址覆蓋率"
+	},
+	"theme.megaMenu.resources.item.address-shape-frequencies.label": {
+		"message": "地址格式分布頻率"
+	},
+	"theme.megaMenu.resources.item.data-sources-and-licensing.label": {
+		"message": "資料來源與授權"
+	},
+	"theme.megaMenu.resources.item.release-status.label": {
+		"message": "發行狀態"
+	},
+	"theme.megaMenu.resources.item.benchmarks.label": {
+		"message": "基準測試"
+	},
+	"theme.megaMenu.resources.item.benchmark-results-by-geocoder.label": {
+		"message": "各地理編碼器基準測試結果"
+	},
+	"theme.megaMenu.resources.section.project-notes.label": {
+		"message": "專案筆記"
+	},
+	"theme.megaMenu.resources.item.glossary.label": {
+		"message": "詞彙表"
+	},
+	"theme.megaMenu.resources.item.glossary.description": {
+		"message": "地址解析、地理編碼與評估術語定義。"
+	},
+	"theme.megaMenu.resources.item.field-notes.label": {
+		"message": "實作筆記"
+	},
+	"theme.megaMenu.resources.item.field-notes.description": {
+		"message": "迭代筆記、發行回顧與工程日誌。"
+	},
+	"playground.preset.us-storefront": {
+		"message": "店面＋公寓"
+	},
+	"playground.preset.uk-locality": {
+		"message": "英國郵遞區號"
+	},
+	"playground.preset.jp-kanji": {
+		"message": "日文漢字地址"
+	},
+	"playground.preset.de-street": {
+		"message": "德國街道"
+	},
+	"playground.preset.po-box": {
+		"message": "郵政信箱"
+	},
+	"playground.preset.junk": {
+		"message": "配送備註"
+	},
+	"playground.tag.venue": {
+		"message": "場所"
+	},
+	"playground.tag.house_number": {
+		"message": "門牌號碼"
+	},
+	"playground.tag.street": {
+		"message": "街道"
+	},
+	"playground.tag.unit": {
+		"message": "戶號／樓層"
+	},
+	"playground.tag.po_box": {
+		"message": "郵政信箱"
+	},
+	"playground.tag.neighborhood": {
+		"message": "社區／街區"
+	},
+	"playground.tag.dependent_locality": {
+		"message": "次行政區"
+	},
+	"playground.tag.locality": {
+		"message": "城市"
+	},
+	"playground.tag.region": {
+		"message": "州／行政區"
+	},
+	"playground.tag.postcode": {
+		"message": "郵遞區號"
+	},
+	"playground.tag.country": {
+		"message": "國家"
+	},
+	"playground.tag.block": {
+		"message": "街廓"
+	},
+	"playground.kind.structured_address": {
+		"message": "街道地址"
+	},
+	"playground.kind.address": {
+		"message": "街道地址"
+	},
+	"playground.kind.po_box": {
+		"message": "郵政信箱"
+	},
+	"playground.kind.intersection": {
+		"message": "路口"
+	},
+	"playground.kind.postcode_only": {
+		"message": "純郵遞區號"
+	},
+	"playground.kind.landmark": {
+		"message": "地標／場所"
+	},
+	"playground.kind.non_address": {
+		"message": "非地址（棄權）"
+	},
+	"coverage.mode.osm.label": {
+		"message": "包含 OpenStreetMap"
+	},
+	"coverage.mode.osm.description": {
+		"message": "同時啟用 OpenStreetMap 與國家地址名錄時的預期地址查詢精準度。"
+	},
+	"coverage.mode.permissive.label": {
+		"message": "僅限開放資料"
+	},
+	"coverage.mode.permissive.description": {
+		"message": "嚴格排除 ODbL，僅採用公開國家地址名錄與郵政資料集時的查詢精準度。"
+	},
+	"coverage.mode.parsing.label": {
+		"message": "地址解析"
+	},
+	"coverage.mode.parsing.description": {
+		"message": "神經網路解析器的全球語料熟悉度。無須地理資料庫即可於全球運作。"
+	},
+	"coverage.region.world": {
+		"message": "全球"
+	},
+	"coverage.region.na": {
+		"message": "北美"
+	},
+	"coverage.region.eu": {
+		"message": "歐洲"
+	},
+	"coverage.region.apac": {
+		"message": "亞太地區"
+	},
+	"pricingCalc.tab.geocoding": {
+		"message": "地理編碼 API"
+	},
+	"pricingCalc.tab.validation-storage": {
+		"message": "驗證與永久儲存"
+	},
+	"pricingCalc.tab.all": {
+		"message": "所有服務商"
+	}
+}

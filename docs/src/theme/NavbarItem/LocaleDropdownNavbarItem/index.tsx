@@ -12,6 +12,7 @@ import { useLocation } from "@docusaurus/router"
 import { mergeSearchStrings, useHistorySelector } from "@docusaurus/theme-common"
 import { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
+import { formatLocaleDisplayNames, formatRelativeLocaleDisplayName } from "@mailwoman/core/locale/display"
 import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import IconLanguage from "@theme/Icon/Language"
 import DropdownNavbarItem from "@theme/NavbarItem/DropdownNavbarItem"
@@ -38,7 +39,9 @@ export default function LocaleDropdownNavbarItem({
 	const canonicalPath = stripLocalePrefix(pathname, currentLocale, defaultLocale)
 	const finalSearch = mergeSearchStrings([search, queryString], "append")
 
-	const localeItems = locales.map((locale) => {
+	const sortedDisplayLocales = formatLocaleDisplayNames(currentLocale, locales)
+
+	const localeItems = sortedDisplayLocales.map(([locale, localizedName, relativeName]) => {
 		const config = localeConfigs[locale]
 
 		if (!config) {
@@ -53,7 +56,7 @@ export default function LocaleDropdownNavbarItem({
 				: `${config.url.replace(/\/+$/, "")}${targetPathname}`
 
 		return {
-			label: config.label,
+			label: formatRelativeLocaleDisplayName(localizedName, relativeName),
 			lang: config.htmlLang,
 			to: `${baseTarget}${finalSearch}${hash}`,
 			target: "_self",
