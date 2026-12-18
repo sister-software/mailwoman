@@ -66,50 +66,6 @@ intendedAudience:
     - research
 
 description:
-  de:
-    genericName: Adressparser & Geokodierer
-    shortDescription: >-
-      Souveräne Open-Source-Infrastruktur für mehrsprachiges Adressparsing,
-      Offline-Geokodierung, Abgleich und Daten-SBOMs ohne Cloud-Abhängigkeit.
-    longDescription: |
-      **Live-Demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kartenoberfläche (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/start](https://mailwoman.post/start)
-
-      ## Souveräne Adressinfrastruktur ohne Drittanbieter-API
-
-      Postadressen in Bürgerdiensten, Melde- und Fachregistern, Logistik, Telekommunikation und Gefahrenabwehr sind personenbezogene Daten im Sinne der DSGVO. Gehostete Geokodierungs-APIs übertragen diese Eingaben an externe Anbieter, erzwingen Auftragsverarbeitungsverträge und verbieten häufig die dauerhafte Speicherung von Koordinaten. Mailwoman betreibt Adressparsing, Geokodierung und Abgleich vollständig lokal – in Air-Gap-Containern (`--network none`), auf eigenen Servern oder direkt im Browser per WebAssembly SIMD.
-
-      ## Funktionsumfang
-
-      - **Mehrsprachiges 22-MB-Globalmodell:** Strukturiert unformatierte Adressen, Firmennamen, Wohnungsnummern, Postfächer und Kreuzungen über 215+ Regionen in lateinischen und CJK-Schriften – ohne generatives LLM und mit 92,75 % Rückweisung von Nicht-Adressen.
-      - **Leichtgewichtige Offline-Geokodierung:** Vorwärts-, Rückwärts-Geokodierung und Autovervollständigung über unveränderliche SQLite-Dateien in unter 1 GB RAM – ohne 128-GB-PostgreSQL- oder Elasticsearch-Cluster.
-      - **Kompatible HTTP- und OGC-Schnittstellen:** Einheitliche **OGC API Common (Teil 1 & 2)**, **Features (Teil 1)**, **Search** und **DGGS (Teil 1)** sowie Drop-in-Server für bestehende **Nominatim**-, **Photon**- und **libpostal**-Clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`) inklusive EU-NUTS-Codes, Zeitzonen und UN/LOCODE.
-      - **Datenqualität und Fachregister:** Dublettenabgleich ohne Zusammenführung benachbarter Wohnungen, ISO-19160-3-Registerprüfung sowie isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer).
-      - **Mailwoman Earth:** Interaktive Open-Data-Kartenoberfläche mit 3D-Gebäuden, Geländemodell und präziser Adressprüfung.
-
-      ## Sicherheit, Lieferkette und Daten-Compliance
-
-      Mailwoman erzeugt CycloneDX-1.5-Daten-SBOMs (`mailwoman data bom`), setzt automatische Lizenz-Guardrails durch (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` über 26 permissive nationale Adressregister ohne ODbL-Pflichten) und prüft jede Modellfreigabe formal mit Lean 4 auf ungesehenen Testadressen. Lizenzschlüssel werden vollständig offline per Ed25519 verifiziert – ohne Telemetrie oder Kill-Switch.
-
-      ## Lizenzierung
-
-      Open-Source unter **AGPL-3.0-only**, ergänzend als kommerzielle Flat-Rate-Lizenz ohne Gebühren pro Adresse. Weitere Informationen unter [Sicherheit & Datensouveränität](https://mailwoman.post/features/security-and-sovereignty) und auf [openCode](https://gitlab.opencode.de/sister-software/mailwoman).
-    documentation: https://mailwoman.post/start
-    apiDocumentation: https://mailwoman.post/reference/library
-    features:
-      - Mehrsprachiges Adressparsing (22 MB Modell, 215+ Regionen, Latein & CJK)
-      - Vollständig offline und Air-Gap-fähig (--network none, ohne Cloud-Egress)
-      - Einheitliche OGC API (Common, Features, Search, DGGS) sowie Drop-in-HTTP-APIs für Nominatim, Photon und libpostal
-      - Ausführung in Node.js, Container (< 1 GB RAM) oder Browser (WebAssembly SIMD)
-      - CycloneDX-1.5-Daten-SBOMs und automatische ODbL-/Lizenz-Guardrails
-      - Isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer)
-      - Adressabgleich, Normalisierung, Formatierung und ISO-19160-3-Prüfung
-      - Formale Lean-4-Qualitätsprüfung jeder Modellversion auf ungesehenen Adressen
-    screenshots:
-      - .opencode/screenshots/01-earth-berlin-geocoder.png
-      - .opencode/screenshots/02-parser-live-demo.png
-      - .opencode/screenshots/03-earth-alps-chamonix.png
-      - .opencode/screenshots/04-earth-europe-globe.png
-
   en:
     genericName: Address Parser & Geocoder
     shortDescription: >-
@@ -154,43 +110,44 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
-  fr:
-    genericName: Analyseur et géocodeur d'adresses
+  de:
+    genericName: Adressparser & Geokodierer
     shortDescription: >-
-      Infrastructure open source souveraine pour l'analyse multilingue, le
-      géocodage hors ligne, le rapprochement d'adresses et les SBOM de données.
+      Souveräne Open-Source-Infrastruktur für mehrsprachiges Adressparsing,
+      Offline-Geokodierung, Abgleich und Daten-SBOMs ohne Cloud-Abhängigkeit.
     longDescription: |
-      **Démo en ligne :** [mailwoman.post/demo](https://mailwoman.post/demo) · **Carte (Mailwoman Earth) :** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation :** [mailwoman.post/start](https://mailwoman.post/start)
+      **Live-Demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kartenoberfläche (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentation:** [mailwoman.post/start](https://mailwoman.post/start)
 
-      ## Infrastructure d'adresses souveraine sans API tierce
+      ## Souveräne Adressinfrastruktur ohne Drittanbieter-API
 
-      Les adresses postales traitées par les services publics, registres nationaux, réseaux télécoms, services de secours et opérateurs logistiques constituent des données personnelles au sens du RGPD. Les API de géocodage hébergées transmettent ces données à des sous-traitants externes et interdisent souvent le stockage permanent des coordonnées. Mailwoman exécute l'analyse, le géocodage et le rapprochement d'adresses localement : en conteneur isolé (`--network none`), sur vos serveurs ou directement dans le navigateur via WebAssembly SIMD.
+      Postadressen in Bürgerdiensten, Melde- und Fachregistern, Logistik, Telekommunikation und Gefahrenabwehr sind personenbezogene Daten im Sinne der DSGVO. Gehostete Geokodierungs-APIs übertragen diese Eingaben an externe Anbieter, erzwingen Auftragsverarbeitungsverträge und verbieten häufig die dauerhafte Speicherung von Koordinaten. Mailwoman betreibt Adressparsing, Geokodierung und Abgleich vollständig lokal – in Air-Gap-Containern (`--network none`), auf eigenen Servern oder direkt im Browser per WebAssembly SIMD.
 
-      ## Fonctionnalités principales
+      ## Funktionsumfang
 
-      - **Modèle neuronal global de 22 Mo :** Extrait rues, numéros, appartements, lieux, boîtes postales et intersections dans plus de 215 régions (écritures latines et CJC), sans LLM génératif et avec 92,75 % de rejet des textes hors adresse.
-      - **Géocodage hors ligne léger :** Géocodage direct, inverse et autocomplétion sur fichiers SQLite en lecture seule dans moins de 1 Go de RAM, sans cluster PostgreSQL ou Elasticsearch de 128 Go.
-      - **Serveurs HTTP et OGC interopérables :** **OGC API Common (Parties 1 et 2)**, **Features (Partie 1)**, **Search** et **DGGS (Partie 1)** unifiés avec remplacement direct des clients **Nominatim**, **Photon** et **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), avec codes NUTS de l'UE, fuseaux horaires et UN/LOCODE.
-      - **Déduplication et registres privés :** Rapprochement d'adresses sans fusionner des logements voisins, contrôle qualité ISO 19160-3 et montage de bases privées en couches SQLite isolées (BYOD), y compris les registres ouverts comme la BAN française.
+      - **Mehrsprachiges 22-MB-Globalmodell:** Strukturiert unformatierte Adressen, Firmennamen, Wohnungsnummern, Postfächer und Kreuzungen über 215+ Regionen in lateinischen und CJK-Schriften – ohne generatives LLM und mit 92,75 % Rückweisung von Nicht-Adressen.
+      - **Leichtgewichtige Offline-Geokodierung:** Vorwärts-, Rückwärts-Geokodierung und Autovervollständigung über unveränderliche SQLite-Dateien in unter 1 GB RAM – ohne 128-GB-PostgreSQL- oder Elasticsearch-Cluster.
+      - **Kompatible HTTP- und OGC-Schnittstellen:** Einheitliche **OGC API Common (Teil 1 & 2)**, **Features (Teil 1)**, **Search** und **DGGS (Teil 1)** sowie Drop-in-Server für bestehende **Nominatim**-, **Photon**- und **libpostal**-Clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`) inklusive EU-NUTS-Codes, Zeitzonen und UN/LOCODE.
+      - **Datenqualität und Fachregister:** Dublettenabgleich ohne Zusammenführung benachbarter Wohnungen, ISO-19160-3-Registerprüfung sowie isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer).
+      - **Mailwoman Earth:** Interaktive Open-Data-Kartenoberfläche mit 3D-Gebäuden, Geländemodell und präziser Adressprüfung.
 
-      ## Sécurité, chaîne d'approvisionnement et conformité
+      ## Sicherheit, Lieferkette und Daten-Compliance
 
-      Génération de SBOM de données CycloneDX 1.5 (`mailwoman data bom`), garde-fous de licence automatiques (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` sur 26 registres nationaux permissifs sans ODbL), vérification hors ligne des clés Ed25519 et validation formelle Lean 4 de chaque version du modèle.
+      Mailwoman erzeugt CycloneDX-1.5-Daten-SBOMs (`mailwoman data bom`), setzt automatische Lizenz-Guardrails durch (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` über 26 permissive nationale Adressregister ohne ODbL-Pflichten) und prüft jede Modellfreigabe formal mit Lean 4 auf ungesehenen Testadressen. Lizenzschlüssel werden vollständig offline per Ed25519 verifiziert – ohne Telemetrie oder Kill-Switch.
 
-      ## Licence
+      ## Lizenzierung
 
-      Logiciel libre sous **AGPL-3.0-only**, avec option de licence commerciale forfaitaire sans facturation à l'adresse. Voir [Sécurité et souveraineté des données](https://mailwoman.post/features/security-and-sovereignty).
+      Open-Source unter **AGPL-3.0-only**, ergänzend als kommerzielle Flat-Rate-Lizenz ohne Gebühren pro Adresse. Weitere Informationen unter [Sicherheit & Datensouveränität](https://mailwoman.post/features/security-and-sovereignty) und auf [openCode](https://gitlab.opencode.de/sister-software/mailwoman).
     documentation: https://mailwoman.post/start
     apiDocumentation: https://mailwoman.post/reference/library
     features:
-      - Analyse d'adresses multilingue (modèle 22 Mo, 215+ régions, latin et CJC)
-      - Fonctionnement hors ligne et isolé (--network none, aucun flux sortant)
-      - OGC API unifiée (Common, Features, Search, DGGS) et serveurs HTTP compatibles Nominatim, Photon et libpostal
-      - Exécution dans Node.js, conteneur (< 1 Go RAM) ou navigateur (WebAssembly)
-      - SBOM de données CycloneDX 1.5 et garde-fous de licence ODbL automatiques
-      - Intégration isolée de registres d'adresses privés en couches SQLite (BYOD)
-      - Déduplication, normalisation, formatage et audit ISO 19160-3
-      - Vérification formelle Lean 4 sur adresses de test inédites
+      - Mehrsprachiges Adressparsing (22 MB Modell, 215+ Regionen, Latein & CJK)
+      - Vollständig offline und Air-Gap-fähig (--network none, ohne Cloud-Egress)
+      - Einheitliche OGC API (Common, Features, Search, DGGS) sowie Drop-in-HTTP-APIs für Nominatim, Photon und libpostal
+      - Ausführung in Node.js, Container (< 1 GB RAM) oder Browser (WebAssembly SIMD)
+      - CycloneDX-1.5-Daten-SBOMs und automatische ODbL-/Lizenz-Guardrails
+      - Isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer)
+      - Adressabgleich, Normalisierung, Formatierung und ISO-19160-3-Prüfung
+      - Formale Lean-4-Qualitätsprüfung jeder Modellversion auf ungesehenen Adressen
     screenshots:
       - .opencode/screenshots/01-earth-berlin-geocoder.png
       - .opencode/screenshots/02-parser-live-demo.png
@@ -240,6 +197,49 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
+  fr:
+    genericName: Analyseur et géocodeur d'adresses
+    shortDescription: >-
+      Infrastructure open source souveraine pour l'analyse multilingue, le
+      géocodage hors ligne, le rapprochement d'adresses et les SBOM de données.
+    longDescription: |
+      **Démo en ligne :** [mailwoman.post/demo](https://mailwoman.post/demo) · **Carte (Mailwoman Earth) :** [earth.mailwoman.post](https://earth.mailwoman.post) · **Documentation :** [mailwoman.post/start](https://mailwoman.post/start)
+
+      ## Infrastructure d'adresses souveraine sans API tierce
+
+      Les adresses postales traitées par les services publics, registres nationaux, réseaux télécoms, services de secours et opérateurs logistiques constituent des données personnelles au sens du RGPD. Les API de géocodage hébergées transmettent ces données à des sous-traitants externes et interdisent souvent le stockage permanent des coordonnées. Mailwoman exécute l'analyse, le géocodage et le rapprochement d'adresses localement : en conteneur isolé (`--network none`), sur vos serveurs ou directement dans le navigateur via WebAssembly SIMD.
+
+      ## Fonctionnalités principales
+
+      - **Modèle neuronal global de 22 Mo :** Extrait rues, numéros, appartements, lieux, boîtes postales et intersections dans plus de 215 régions (écritures latines et CJC), sans LLM génératif et avec 92,75 % de rejet des textes hors adresse.
+      - **Géocodage hors ligne léger :** Géocodage direct, inverse et autocomplétion sur fichiers SQLite en lecture seule dans moins de 1 Go de RAM, sans cluster PostgreSQL ou Elasticsearch de 128 Go.
+      - **Serveurs HTTP et OGC interopérables :** **OGC API Common (Parties 1 et 2)**, **Features (Partie 1)**, **Search** et **DGGS (Partie 1)** unifiés avec remplacement direct des clients **Nominatim**, **Photon** et **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), avec codes NUTS de l'UE, fuseaux horaires et UN/LOCODE.
+      - **Déduplication et registres privés :** Rapprochement d'adresses sans fusionner des logements voisins, contrôle qualité ISO 19160-3 et montage de bases privées en couches SQLite isolées (BYOD), y compris les registres ouverts comme la BAN française.
+
+      ## Sécurité, chaîne d'approvisionnement et conformité
+
+      Génération de SBOM de données CycloneDX 1.5 (`mailwoman data bom`), garde-fous de licence automatiques (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` sur 26 registres nationaux permissifs sans ODbL), vérification hors ligne des clés Ed25519 et validation formelle Lean 4 de chaque version du modèle.
+
+      ## Licence
+
+      Logiciel libre sous **AGPL-3.0-only**, avec option de licence commerciale forfaitaire sans facturation à l'adresse. Voir [Sécurité et souveraineté des données](https://mailwoman.post/features/security-and-sovereignty).
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
+    features:
+      - Analyse d'adresses multilingue (modèle 22 Mo, 215+ régions, latin et CJC)
+      - Fonctionnement hors ligne et isolé (--network none, aucun flux sortant)
+      - OGC API unifiée (Common, Features, Search, DGGS) et serveurs HTTP compatibles Nominatim, Photon et libpostal
+      - Exécution dans Node.js, conteneur (< 1 Go RAM) ou navigateur (WebAssembly)
+      - SBOM de données CycloneDX 1.5 et garde-fous de licence ODbL automatiques
+      - Intégration isolée de registres d'adresses privés en couches SQLite (BYOD)
+      - Déduplication, normalisation, formatage et audit ISO 19160-3
+      - Vérification formelle Lean 4 sur adresses de test inédites
+    screenshots:
+      - .opencode/screenshots/01-earth-berlin-geocoder.png
+      - .opencode/screenshots/02-parser-live-demo.png
+      - .opencode/screenshots/03-earth-alps-chamonix.png
+      - .opencode/screenshots/04-earth-europe-globe.png
+
   it:
     genericName: Parser e geocoder di indirizzi
     shortDescription: >-
@@ -277,6 +277,49 @@ description:
       - Integrazione isolata di registri privati tramite livelli SQLite (BYOD)
       - Deduplicazione, normalizzazione, formattazione e verifiche ISO 19160-3
       - Verifica formale Lean 4 su indirizzi di conferma non visti
+    screenshots:
+      - .opencode/screenshots/01-earth-berlin-geocoder.png
+      - .opencode/screenshots/02-parser-live-demo.png
+      - .opencode/screenshots/03-earth-alps-chamonix.png
+      - .opencode/screenshots/04-earth-europe-globe.png
+
+  nb:
+    genericName: Adresseparser & geokoder
+    shortDescription: >-
+      Suveren åpen kildekode-infrastruktur for flerspråklig adresseparsing,
+      offline geokoding, adressematching og data-SBOM uten sky-API.
+    longDescription: |
+      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentasjon:** [mailwoman.post/start](https://mailwoman.post/start)
+
+      ## Suveren adresseinfrastruktur uten tredjeparts-API
+
+      Postadresser i offentlige tjenester, registre, logistikk, telekom og nødetater er personopplysninger under GDPR. Skybaserte geokodings-API-er sender disse dataene til eksterne leverandører, fakturerer per oppslag og forbyr ofte permanent lagring av koordinater. Mailwoman kjører adresseparsing, geokoding og duplikatsjekk helt lokalt – i air-gapped containere (`--network none`), på egne servere eller direkte i nettleseren med WebAssembly SIMD.
+
+      ## Hovedfunksjoner
+
+      - **Global nevral modell på 22 MB:** Trekker ut gater, husnummer, bruksenheter, virksomheter, postbokser og veikryss i over 215 regioner på latinsk og CJK-skrift – uten generativ LLM og med 92,75 % avvisning av ugyldig tekst.
+      - **Lettvekt offline geokoding:** Forover- og reversgeokoding samt autofullføring over skrivebeskyttede SQLite-filer i under 1 GB RAM, uten 128 GB PostgreSQL- eller Elasticsearch-klynger.
+      - **Interoperable HTTP- og OGC-servere:** Enhetlig **OGC API Common (del 1 og 2)**, **Features (del 1)**, **Search** og **DGGS (del 1)** sammen med direkte erstatning for eksisterende **Nominatim**-, **Photon**- og **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), med EU NUTS-koder, tidssoner og UN/LOCODE.
+      - **Datakvalitet og egne registre:** Duplikatmatching uten å slå sammen naboleiligheter, ISO 19160-3 registerrevisjon og isolerte BYOD-SQLite-lag for egne adresseregistre.
+
+      ## Sikkerhet, forsyningskjede og lisensetterlevelse
+
+      Generer CycloneDX 1.5 data-SBOM (`mailwoman data bom`), håndhev automatiske lisensregler (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` over 26 åpne nasjonale adresseregistre uten ODbL), verifiser Ed25519-nøkler offline uten telemetri og kontroller hver modellutgivelse formelt med Lean 4.
+
+      ## Lisensiering
+
+      Åpen kildekode under **AGPL-3.0-only**, med valgfri fastpris kommersiell lisens uten avgift per adresse. Les mer på [Sikkerhet og datasuverenitet](https://mailwoman.post/features/security-and-sovereignty).
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
+    features:
+      - Flerspråklig adresseparsing (22 MB modell, 215+ regioner, latin & CJK)
+      - Helt offline og klar for air-gap (--network none, null utgående trafikk)
+      - Enhetlig OGC API (Common, Features, Search, DGGS) samt kompatible HTTP-API-er for Nominatim-, Photon- og libpostal-klienter
+      - Kjører i Node.js, container (< 1 GB RAM) eller nettleser (WebAssembly SIMD)
+      - CycloneDX 1.5 data-SBOM og automatiske ODbL-lisenskontroller
+      - Isolerte private adresseregistre via BYOD-SQLite-lag
+      - Adressematching, normalisering, formatering og ISO 19160-3-revisjon
+      - Formell Lean 4-verifikasjon av hver modellversjon på usette adresser
     screenshots:
       - .opencode/screenshots/01-earth-berlin-geocoder.png
       - .opencode/screenshots/02-parser-live-demo.png
@@ -455,49 +498,6 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
-  nb:
-    genericName: Adresseparser & geokoder
-    shortDescription: >-
-      Suveren åpen kildekode-infrastruktur for flerspråklig adresseparsing,
-      offline geokoding, adressematching og data-SBOM uten sky-API.
-    longDescription: |
-      **Live-demo:** [mailwoman.post/demo](https://mailwoman.post/demo) · **Kart (Mailwoman Earth):** [earth.mailwoman.post](https://earth.mailwoman.post) · **Dokumentasjon:** [mailwoman.post/start](https://mailwoman.post/start)
-
-      ## Suveren adresseinfrastruktur uten tredjeparts-API
-
-      Postadresser i offentlige tjenester, registre, logistikk, telekom og nødetater er personopplysninger under GDPR. Skybaserte geokodings-API-er sender disse dataene til eksterne leverandører, fakturerer per oppslag og forbyr ofte permanent lagring av koordinater. Mailwoman kjører adresseparsing, geokoding og duplikatsjekk helt lokalt – i air-gapped containere (`--network none`), på egne servere eller direkte i nettleseren med WebAssembly SIMD.
-
-      ## Hovedfunksjoner
-
-      - **Global nevral modell på 22 MB:** Trekker ut gater, husnummer, bruksenheter, virksomheter, postbokser og veikryss i over 215 regioner på latinsk og CJK-skrift – uten generativ LLM og med 92,75 % avvisning av ugyldig tekst.
-      - **Lettvekt offline geokoding:** Forover- og reversgeokoding samt autofullføring over skrivebeskyttede SQLite-filer i under 1 GB RAM, uten 128 GB PostgreSQL- eller Elasticsearch-klynger.
-      - **Interoperable HTTP- og OGC-servere:** Enhetlig **OGC API Common (del 1 og 2)**, **Features (del 1)**, **Search** og **DGGS (del 1)** sammen med direkte erstatning for eksisterende **Nominatim**-, **Photon**- og **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), med EU NUTS-koder, tidssoner og UN/LOCODE.
-      - **Datakvalitet og egne registre:** Duplikatmatching uten å slå sammen naboleiligheter, ISO 19160-3 registerrevisjon og isolerte BYOD-SQLite-lag for egne adresseregistre.
-
-      ## Sikkerhet, forsyningskjede og lisensetterlevelse
-
-      Generer CycloneDX 1.5 data-SBOM (`mailwoman data bom`), håndhev automatiske lisensregler (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` over 26 åpne nasjonale adresseregistre uten ODbL), verifiser Ed25519-nøkler offline uten telemetri og kontroller hver modellutgivelse formelt med Lean 4.
-
-      ## Lisensiering
-
-      Åpen kildekode under **AGPL-3.0-only**, med valgfri fastpris kommersiell lisens uten avgift per adresse. Les mer på [Sikkerhet og datasuverenitet](https://mailwoman.post/features/security-and-sovereignty).
-    documentation: https://mailwoman.post/start
-    apiDocumentation: https://mailwoman.post/reference/library
-    features:
-      - Flerspråklig adresseparsing (22 MB modell, 215+ regioner, latin & CJK)
-      - Helt offline og klar for air-gap (--network none, null utgående trafikk)
-      - Enhetlig OGC API (Common, Features, Search, DGGS) samt kompatible HTTP-API-er for Nominatim-, Photon- og libpostal-klienter
-      - Kjører i Node.js, container (< 1 GB RAM) eller nettleser (WebAssembly SIMD)
-      - CycloneDX 1.5 data-SBOM og automatiske ODbL-lisenskontroller
-      - Isolerte private adresseregistre via BYOD-SQLite-lag
-      - Adressematching, normalisering, formatering og ISO 19160-3-revisjon
-      - Formell Lean 4-verifikasjon av hver modellversjon på usette adresser
-    screenshots:
-      - .opencode/screenshots/01-earth-berlin-geocoder.png
-      - .opencode/screenshots/02-parser-live-demo.png
-      - .opencode/screenshots/03-earth-alps-chamonix.png
-      - .opencode/screenshots/04-earth-europe-globe.png
-
   ja:
     genericName: 住所パーサー・ジオコーダー
     shortDescription: >-
@@ -534,48 +534,6 @@ description:
       - 機密・商用住所台帳を隔離利用できるBYOD SQLiteレイヤー
       - 部屋番号を保護した住所名寄せ・正規化・ISO 19160-3台帳検証
       - 未見テスト住所に対するLean 4形式検証付きモデルリリース
-    screenshots:
-      - .opencode/screenshots/01-earth-berlin-geocoder.png
-      - .opencode/screenshots/02-parser-live-demo.png
-      - .opencode/screenshots/03-earth-alps-chamonix.png
-      - .opencode/screenshots/04-earth-europe-globe.png
-
-  zh-hans:
-    genericName: 地址解析与地理编码器
-    shortDescription: >-
-      自主可控的开源地址基础设施，支持多语言邮政地址解析、离线地理编码、记录匹配与数据 SBOM，无需依赖云端 API。
-    longDescription: |
-      **在线演示：** [mailwoman.post/demo](https://mailwoman.post/demo) · **地图界面（Mailwoman Earth）：** [earth.mailwoman.post](https://earth.mailwoman.post) · **文档：** [mailwoman.post/start](https://mailwoman.post/start)
-
-      ## 无需第三方云端 API 的自主地址基础设施
-
-      政务服务、登记名录、物流配送、电信网络规划和应急响应中的邮政地址属于受 GDPR 及各国数据驻留法规约束的个人敏感数据。托管地理编码 API 不仅会将原始地址发送到外部服务商并按次计费，还常常禁止在本地数据库中永久存储坐标。Mailwoman 将地址解析、地理编码和记录去重完全运行在您的基础设施之内——支持断网隔离容器（`--network none`）、本地服务器以及基于 WebAssembly SIMD 的浏览器标签页内直接运行。
-
-      ## 核心能力与技术特点
-
-      - **22 MB 统一全球神经地址解析模型：** 覆盖全球 215 个以上国家与地区的拉丁文与中日韩（CJK）地址，精准切分省市区、街道、门牌号、楼栋与单元、商户名称、邮政信箱及交叉路口并返回原始字符偏移量；不依赖生成式大语言模型，对非地址自由文本和配送备注的拒识率达 92.75%。
-      - **轻量级离线地理编码：** 基于只读 SQLite 数据文件在 1 GB 以下内存中提供全球正向、逆向地理编码和自动补全，无需部署 128 GB 内存的 PostgreSQL 或 Elasticsearch 集群，几分钟内即可启动服务。
-      - **互操作 OGC 与协议兼容 HTTP 服务器：** 统一提供 **OGC API Common（第 1、2 部分）**、**Features（第 1 部分）**、**Search** 与 **DGGS（第 1 部分）**，并内置 **Nominatim**、**Photon** 与 **libpostal** 协议兼容适配器（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`），仅需修改服务地址即可平滑替换旧集群，并支持本地附加欧盟 NUTS 编码、时区和 UN/LOCODE 注释。
-      - **数据质量治理与私有台账挂载：** 按结构化字段精准去重而不误合并相邻单元，内置 ISO 19160-3 地址名录质量审计，并支持将涉密或商业私有地址表封装为独立的 BYOD SQLite 图层。
-
-      ## 安全合规、供应链透明与形式化验证
-
-      支持生成 CycloneDX 1.5 格式的数据物料清单（`mailwoman data bom`），通过环境变量自动拦截 ODbL 等传染性许可数据（`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`，基于 26 个宽松许可的国家级公开地址库），采用无遥测、无远程熔断的离线 Ed25519 密钥校验，并在每次模型发布前对未见测试集执行 Lean 4 形式化验证。
-
-      ## 许可协议
-
-      基于 **AGPL-3.0-only** 开源，同时提供不按查询次数计费的固定费率商业许可。详情请参阅[安全与数据主权](https://mailwoman.post/features/security-and-sovereignty)。
-    documentation: https://mailwoman.post/start
-    apiDocumentation: https://mailwoman.post/reference/library
-    features:
-      - 多语言地址解析（22 MB 全球模型，覆盖 215+ 地区，支持拉丁文与 CJK）
-      - 完全离线与断网隔离部署（--network none，零外部数据外传）
-      - 统一 OGC API（Common、Features、Search、DGGS）以及 Nominatim、Photon 与 libpostal 兼容 HTTP 接口
-      - 支持 Node.js、轻量容器（< 1 GB 内存）与浏览器 WebAssembly SIMD 运行
-      - 生成 CycloneDX 1.5 数据 SBOM 并自动执行 ODbL 许可隔离护栏
-      - 通过 BYOD 只读 SQLite 图层隔离加载私有或商业地址库
-      - 结构化地址去重、标准化、格式化及 ISO 19160-3 质量审计
-      - 每次模型发布均在未见保留集上通过 Lean 4 形式化验证
     screenshots:
       - .opencode/screenshots/01-earth-berlin-geocoder.png
       - .opencode/screenshots/02-parser-live-demo.png
@@ -624,6 +582,48 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
+  zh-hans:
+    genericName: 地址解析与地理编码器
+    shortDescription: >-
+      自主可控的开源地址基础设施，支持多语言邮政地址解析、离线地理编码、记录匹配与数据 SBOM，无需依赖云端 API。
+    longDescription: |
+      **在线演示：** [mailwoman.post/demo](https://mailwoman.post/demo) · **地图界面（Mailwoman Earth）：** [earth.mailwoman.post](https://earth.mailwoman.post) · **文档：** [mailwoman.post/start](https://mailwoman.post/start)
+
+      ## 无需第三方云端 API 的自主地址基础设施
+
+      政务服务、登记名录、物流配送、电信网络规划和应急响应中的邮政地址属于受 GDPR 及各国数据驻留法规约束的个人敏感数据。托管地理编码 API 不仅会将原始地址发送到外部服务商并按次计费，还常常禁止在本地数据库中永久存储坐标。Mailwoman 将地址解析、地理编码和记录去重完全运行在您的基础设施之内——支持断网隔离容器（`--network none`）、本地服务器以及基于 WebAssembly SIMD 的浏览器标签页内直接运行。
+
+      ## 核心能力与技术特点
+
+      - **22 MB 统一全球神经地址解析模型：** 覆盖全球 215 个以上国家与地区的拉丁文与中日韩（CJK）地址，精准切分省市区、街道、门牌号、楼栋与单元、商户名称、邮政信箱及交叉路口并返回原始字符偏移量；不依赖生成式大语言模型，对非地址自由文本和配送备注的拒识率达 92.75%。
+      - **轻量级离线地理编码：** 基于只读 SQLite 数据文件在 1 GB 以下内存中提供全球正向、逆向地理编码和自动补全，无需部署 128 GB 内存的 PostgreSQL 或 Elasticsearch 集群，几分钟内即可启动服务。
+      - **互操作 OGC 与协议兼容 HTTP 服务器：** 统一提供 **OGC API Common（第 1、2 部分）**、**Features（第 1 部分）**、**Search** 与 **DGGS（第 1 部分）**，并内置 **Nominatim**、**Photon** 与 **libpostal** 协议兼容适配器（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`），仅需修改服务地址即可平滑替换旧集群，并支持本地附加欧盟 NUTS 编码、时区和 UN/LOCODE 注释。
+      - **数据质量治理与私有台账挂载：** 按结构化字段精准去重而不误合并相邻单元，内置 ISO 19160-3 地址名录质量审计，并支持将涉密或商业私有地址表封装为独立的 BYOD SQLite 图层。
+
+      ## 安全合规、供应链透明与形式化验证
+
+      支持生成 CycloneDX 1.5 格式的数据物料清单（`mailwoman data bom`），通过环境变量自动拦截 ODbL 等传染性许可数据（`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`，基于 26 个宽松许可的国家级公开地址库），采用无遥测、无远程熔断的离线 Ed25519 密钥校验，并在每次模型发布前对未见测试集执行 Lean 4 形式化验证。
+
+      ## 许可协议
+
+      基于 **AGPL-3.0-only** 开源，同时提供不按查询次数计费的固定费率商业许可。详情请参阅[安全与数据主权](https://mailwoman.post/features/security-and-sovereignty)。
+    documentation: https://mailwoman.post/start
+    apiDocumentation: https://mailwoman.post/reference/library
+    features:
+      - 多语言地址解析（22 MB 全球模型，覆盖 215+ 地区，支持拉丁文与 CJK）
+      - 完全离线与断网隔离部署（--network none，零外部数据外传）
+      - 统一 OGC API（Common、Features、Search、DGGS）以及 Nominatim、Photon 与 libpostal 兼容 HTTP 接口
+      - 支持 Node.js、轻量容器（< 1 GB 内存）与浏览器 WebAssembly SIMD 运行
+      - 生成 CycloneDX 1.5 数据 SBOM 并自动执行 ODbL 许可隔离护栏
+      - 通过 BYOD 只读 SQLite 图层隔离加载私有或商业地址库
+      - 结构化地址去重、标准化、格式化及 ISO 19160-3 质量审计
+      - 每次模型发布均在未见保留集上通过 Lean 4 形式化验证
+    screenshots:
+      - .opencode/screenshots/01-earth-berlin-geocoder.png
+      - .opencode/screenshots/02-parser-live-demo.png
+      - .opencode/screenshots/03-earth-alps-chamonix.png
+      - .opencode/screenshots/04-earth-europe-globe.png
+
 legal:
   license: AGPL-3.0-only
   mainCopyrightOwner: Teffen Ellis
@@ -638,16 +638,41 @@ maintenance:
 localisation:
   localisationReady: true
   availableLanguages:
-    - de
+    # Tested and training inputs are documented in docs/articles/explanation/data-and-model-quality.mdx
+    # Latin
     - en
-    - fr
+    - az
+    - ca
+    - cs
+    - da
+    - de
     - es
+    - et
+    - fi
+    - fo
+    - fr
+    - hr
     - it
+    - lv
+    - nb
     - nl
     - pl
     - pt
+    - ro
+    - sk
+    - sl
     - sv
-    - nb
+    - vi
+
+    # Cyrillic
+    - be
+    - ru
+
+    # Arabic script
+    - ur
+
+    # CJK
     - ja
-    - zh-hans
     - ko
+    - zh-hans
+    - zh-hant
