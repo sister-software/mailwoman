@@ -245,6 +245,10 @@ export async function buildFreshSourceSet(input: {
 	trained: ReadonlyMap<string, ReadonlySet<string>>
 	sourcesRoot: PathBuilder
 	outDirectory: string
+	/**
+	 * Optional dataset identifier (defaults to {@linkcode FRESH_SOURCE_SET_ID}).
+	 */
+	datasetID?: string
 	perCountry: number
 	floor: number
 	seed: number
@@ -297,15 +301,16 @@ export async function buildFreshSourceSet(input: {
 		lineage.push({ ...read, strata })
 	}
 
-	const manifestPath = resolvePath(input.outDirectory, `${FRESH_SOURCE_SET_ID}.json`).toString()
-	const lineagePath = resolvePath(input.outDirectory, `${FRESH_SOURCE_SET_ID}.lineage.json`).toString()
+	const datasetID = input.datasetID ?? FRESH_SOURCE_SET_ID
+	const manifestPath = resolvePath(input.outDirectory, `${datasetID}.json`).toString()
+	const lineagePath = resolvePath(input.outDirectory, `${datasetID}.lineage.json`).toString()
 	const lineageBase = { sources: lineage }
 
 	const manifest = await writeHeldoutDataset(manifestPath, {
-		datasetID: FRESH_SOURCE_SET_ID,
+		datasetID,
 		createdAt: input.createdAt,
 		drawnFrom: {
-			manifest: `${FRESH_SOURCE_SET_ID}.lineage.json`,
+			manifest: `${datasetID}.lineage.json`,
 			sha256: sha256Hex(canonicalJSON(lineageBase)),
 			corpusVersion: null,
 			files: lineage.map((source) => `${source.id}@${source.vintage}`),

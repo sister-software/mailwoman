@@ -28,6 +28,14 @@ import { buildFreshSourceSet } from "#tools/eval-harness/heldout/fresh/build"
 const { values } = parseArguments({
 	options: {
 		out: { type: "string", description: "The directory the set is written to" },
+		source: {
+			type: "string",
+			description: "Comma-separated evaluation source ids to include (default: every source in EVALUATION_SOURCES)",
+		},
+		"dataset-id": {
+			type: "string",
+			description: "Dataset id for the frozen manifest and files (default: heldout-fresh-sources)",
+		},
 		fetch: { type: "boolean", description: "Download every source before building" },
 		"per-country": { type: "string", default: "2000", description: "Rows drawn per country" },
 		floor: { type: "string", default: "20", description: "Rows every stratum takes before the proportional split" },
@@ -49,10 +57,26 @@ const integer = (name: string, value: string | undefined) => {
 	return parsed
 }
 
+const selectedSources = (() => {
+	if (!values.source) return EVALUATION_SOURCES
+
+	const requested = values.source
+		.split(",")
+		.map((id) => id.trim())
+		.filter((id) => id.length > 0)
+
+	const byID = new Map(EVALUATION_SOURCES.map((source) => [source.id, source]))
+	const missing = requested.filter((id) => !byID.has(id))
+
+	if (missing.length) throw new Error(`unknown evaluation source(s): ${missing.join(", ")}`)
+
+	return requested.map((id) => byID.get(id)!)
+})()
+
 const sourcesRoot = values["sources-root"] ? PathBuilder.from(values["sources-root"]) : currentSourcesRoot()
 
 if (values.fetch) {
-	for (const source of EVALUATION_SOURCES) {
+	for (const source of selectedSources) {
 		console.log(`=== fetch ${source.id}`)
 
 		await source.fetch(sourcesRoot(source.id), (line) => console.log(line))
@@ -74,11 +98,12 @@ if (unmapped.length) {
 }
 
 const built = await buildFreshSourceSet({
-	sources: EVALUATION_SOURCES,
+	sources: selectedSources,
 	register,
 	trained,
 	sourcesRoot,
 	outDirectory: values.out,
+	...(values["dataset-id"] ? { datasetID: values["dataset-id"] } : {}),
 	perCountry: integer("per-country", values["per-country"]),
 	floor: integer("floor", values.floor),
 	seed: integer("seed", values.seed),

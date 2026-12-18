@@ -4,22 +4,27 @@
 /**
  *   Every evaluation address source, in the order the evaluation-set builder reads them.
  *
- *   None of the four is reserved for evaluation, and each feeds the corpus adapter of the same id,
- *   so the evaluation-set builder refuses to freeze a new set from them (`heldout/fresh/build.ts`).
+ *   The four European and Australasian sources are no longer reserved for evaluation
+ *   because each feeds the corpus adapter of the same id.
+ *   `inNHPHospitalDirectorySource` (`in-health-1`) is reserved by choice for evaluation only.
+ *
+ *   Pass `--source <id>` to `heldout/fresh/build.run.ts` to freeze a collection from a reserved subset.
  */
 
 import { auACNCRegisterSource } from "#au/evaluation/acnc-register"
 import { esSanidadCentrosAPSource } from "#es/evaluation/sanidad-centros-ap"
 import type { EvaluationSource } from "#evaluation/source"
+import { inNHPHospitalDirectorySource } from "#in/evaluation/nhp-hospital-directory"
 import { itMIURScuoleSource } from "#it/evaluation/miur-scuole"
 import { nzCharitiesRegisterSource } from "#nz/evaluation/charities-register"
 
 /**
- * The evaluation-only sources, one per country, that `heldout/fresh/build.ts` freezes rows from.
+ * The evaluation address sources that `heldout/fresh/build.ts` can freeze rows from.
  */
 export const EVALUATION_SOURCES: readonly EvaluationSource[] = [
 	esSanidadCentrosAPSource,
 	itMIURScuoleSource,
 	auACNCRegisterSource,
 	nzCharitiesRegisterSource,
+	inNHPHospitalDirectorySource,
 ]

@@ -77062,6 +77062,83 @@
 					"because": "GODL-India Section 3 explicitly permits commercial products and services under attribution and non-endorsement."
 				}
 			}
+		},
+		"unchecked-access-free-in-ministry-of-health-and-family-welfare": {
+			"state": "elected",
+			"electedTerms": "Government Open Data License – India (GODL-India)",
+			"spdx": "LicenseRef-GODL-India",
+			"termsVersion": "2017-02-13",
+			"retrievedCopy": "packages/corpus/data/licenses/in-godl-india-2017.md",
+			"retrievedAt": "2026-12-18",
+			"electedBecause": "Ministry of Health and Family Welfare, Government of India publishes the National Health Portal Hospital Directory (`hospital_directory.csv`, 10,341,256 bytes, sha256 `1ddcad9f9b922142a4374c7b89b70fb6cefd8a257448c70a61e1c07d98845134`) on Open Government Data Platform India (data.gov.in) under Government Open Data License – India (The Gazette of India: Extraordinary, Part I—Section 1, No. 42, 2017-02-13, `Gazette_Notification_OGDL.pdf`, 1,179,227 bytes, sha256 `b338e0cfacc9cdc83a40950feaaf5ac9d2396b43d3105f99f7d494921c7e3ebe`). Section 3 grants a worldwide, royalty-free, non-exclusive license to use, adapt, publish, add value, and create derivative works for all lawful commercial and non-commercial purposes, conditioned on attribution and non-endorsement (Sections 4–5), with zero share-alike and excluding personal information (Section 6).",
+			"obligations": [
+				{
+					"obligation": "attribution",
+					"strength": "required",
+					"quote": "The user must acknowledge the provider, source, and license of data by explicitly publishing the attribution statement, including the DOI (Digital Object Identifier), or the URL (Uniform Resource Locator), or the URI (Uniform Resource Identifier) of the data concerned.",
+					"text": "Ministry of Health and Family Welfare, Government of India, National Health Portal Hospital Directory, Open Government Data Platform India (data.gov.in), https://www.data.gov.in/catalog/hospital-directory-national-health-portal. Published under Government Open Data License – India: https://www.data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf.",
+					"because": "GODL-India Sections 4(a)–(c) and 5 require attribution with URL and non-endorsement."
+				}
+			],
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Published on data.gov.in under GODL-India Section 3."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to use and publish the data."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to adapt, translate, add value, and create derivative works."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits creating derivative works, products, and services for commercial and non-commercial purposes with zero share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits publishing the data in original or adapted form subject to Section 4 attribution and non-endorsement."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits distributing derivative products and services with zero share-alike."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits all lawful commercial and non-commercial purposes."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits commercial products and services under attribution and non-endorsement."
+				}
+			}
 		}
 	}
 }

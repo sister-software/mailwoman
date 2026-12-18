@@ -25455,6 +25455,21 @@
 			"source_url": "https://lgdirectory.gov.in/",
 			"notes": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Attribution required with non-endorsement; commercial use, adaptation, and redistribution permitted with zero share-alike.",
 			"origin": "2026-12-18_rights_review"
+		},
+		{
+			"iso2": "IN",
+			"sector": "health",
+			"source": "Hospital Directory (National Health Portal)",
+			"owner": "Ministry of Health and Family Welfare",
+			"role": "OBSERVATION",
+			"authority_basis": "The Ministry of Health and Family Welfare, Government of India publishes the National Health Portal Hospital Directory on Open Government Data Platform India (data.gov.in)",
+			"access": "Free public open-data release on data.gov.in",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://www.data.gov.in/catalog/hospital-directory-national-health-portal",
+			"notes": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Reserved by choice for evaluation only (`source-resolutions.json`).",
+			"origin": "2026-12-18_rights_review"
 		}
 	]
 }
