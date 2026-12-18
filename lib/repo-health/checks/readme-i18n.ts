@@ -5,7 +5,7 @@
  * Verifies synchronized 11-language README sets and package manifest integrity.
  *
  * Each checked directory must provide `README.md` and 10 `README.<locale>.md` files.
- * Each file renders the shields.io bar with its active locale highlighted.
+ * Each file renders the static SVG language bar with its active locale highlighted.
  *
  * Published English package READMEs must link to canonical GitHub blob URLs.
  * Arabic READMEs must wrap body prose in `<div dir="rtl">`.
@@ -24,86 +24,55 @@ import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-healt
 interface READMELocaleSpec {
 	readonly locale: string
 	readonly file: string
-	readonly badgeLabel: string
 	readonly alt: string
 	readonly isDefault: boolean
 	readonly isRTL: boolean
 }
 
-const ACTIVE_BADGE_COLOR = "1d40bc"
-const INACTIVE_BADGE_COLOR = "334155"
 const GITHUB_BLOB_BASE = "https://github.com/sister-software/mailwoman/blob/main"
+const LOCAL_BADGE_DIRECTORY = "docs/static/img/badges"
+const HOSTED_BADGE_BASE = "https://mailwoman.post/img/badges"
 
 const README_LOCALE_SPECS: readonly READMELocaleSpec[] = [
-	{ locale: "en", file: "README.md", badgeLabel: "English", alt: "English", isDefault: true, isRTL: false },
-	{ locale: "de", file: "README.de.md", badgeLabel: "Deutsch", alt: "Deutsch", isDefault: false, isRTL: false },
-	{ locale: "es", file: "README.es.md", badgeLabel: "Espa%C3%B1ol", alt: "Español", isDefault: false, isRTL: false },
-	{ locale: "fr", file: "README.fr.md", badgeLabel: "Fran%C3%A7ais", alt: "Français", isDefault: false, isRTL: false },
-	{ locale: "it", file: "README.it.md", badgeLabel: "Italiano", alt: "Italiano", isDefault: false, isRTL: false },
-	{
-		locale: "pt-BR",
-		file: "README.pt-BR.md",
-		badgeLabel: "Portugu%C3%AAs%20(BR)",
-		alt: "Português (Brasil)",
-		isDefault: false,
-		isRTL: false,
-	},
-	{
-		locale: "ar",
-		file: "README.ar.md",
-		badgeLabel: "%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9",
-		alt: "العربية",
-		isDefault: false,
-		isRTL: true,
-	},
-	{
-		locale: "zh-Hans",
-		file: "README.zh-Hans.md",
-		badgeLabel: "%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87",
-		alt: "简体中文",
-		isDefault: false,
-		isRTL: false,
-	},
-	{
-		locale: "zh-Hant",
-		file: "README.zh-Hant.md",
-		badgeLabel: "%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87",
-		alt: "繁體中文",
-		isDefault: false,
-		isRTL: false,
-	},
-	{
-		locale: "ja",
-		file: "README.ja.md",
-		badgeLabel: "%E6%97%A5%E6%9C%AC%E8%AA%9E",
-		alt: "日本語",
-		isDefault: false,
-		isRTL: false,
-	},
-	{
-		locale: "ko",
-		file: "README.ko.md",
-		badgeLabel: "%ED%95%9C%EA%B5%AD%EC%96%B4",
-		alt: "한국어",
-		isDefault: false,
-		isRTL: false,
-	},
+	{ locale: "en", file: "README.md", alt: "English", isDefault: true, isRTL: false },
+	{ locale: "de", file: "README.de.md", alt: "Deutsch", isDefault: false, isRTL: false },
+	{ locale: "es", file: "README.es.md", alt: "Español", isDefault: false, isRTL: false },
+	{ locale: "fr", file: "README.fr.md", alt: "Français", isDefault: false, isRTL: false },
+	{ locale: "it", file: "README.it.md", alt: "Italiano", isDefault: false, isRTL: false },
+	{ locale: "pt-BR", file: "README.pt-BR.md", alt: "Português (Brasil)", isDefault: false, isRTL: false },
+	{ locale: "ar", file: "README.ar.md", alt: "العربية", isDefault: false, isRTL: true },
+	{ locale: "zh-Hans", file: "README.zh-Hans.md", alt: "简体中文", isDefault: false, isRTL: false },
+	{ locale: "zh-Hant", file: "README.zh-Hant.md", alt: "繁體中文", isDefault: false, isRTL: false },
+	{ locale: "ja", file: "README.ja.md", alt: "日本語", isDefault: false, isRTL: false },
+	{ locale: "ko", file: "README.ko.md", alt: "한국어", isDefault: false, isRTL: false },
 ]
 
 /**
- * Renders the canonical 11-language shields.io navigation bar for one README file.
+ * Renders the canonical 11-language static SVG navigation bar for one README file.
  *
  * When `githubDirectory` is provided, every anchor uses a canonical GitHub blob URL
  * so package registries such as npmjs.com open localized siblings without broken links.
+ * `badgeBase` selects either a repo-relative path or `https://mailwoman.post/img/badges`.
  *
  * @public
  */
-export function renderLanguageBar(activeLocale: string, githubDirectory?: string): string {
-	const lines = README_LOCALE_SPECS.map((spec) => {
-		const color = spec.locale === activeLocale ? ACTIVE_BADGE_COLOR : INACTIVE_BADGE_COLOR
-		const href = githubDirectory ? `${GITHUB_BLOB_BASE}/${githubDirectory}/${spec.file}` : `./${spec.file}`
+export function renderLanguageBar(
+	activeLocale: string,
+	options: {
+		githubDirectory?: string
+		badgeBase?: string
+	} = {}
+): string {
+	const badgeBase = options.badgeBase ?? LOCAL_BADGE_DIRECTORY
 
-		return `  <a href="${href}"><img src="https://img.shields.io/badge/lang-${spec.badgeLabel}-${color}?style=flat-square" alt="${spec.alt}"></a>`
+	const lines = README_LOCALE_SPECS.map((spec) => {
+		const state = spec.locale === activeLocale ? "active" : "inactive"
+
+		const href = options.githubDirectory
+			? `${GITHUB_BLOB_BASE}/${options.githubDirectory}/${spec.file}`
+			: `./${spec.file}`
+
+		return `  <a href="${href}"><img src="${badgeBase}/lang-${spec.locale}-${state}.svg" alt="${spec.alt}"></a>`
 	})
 
 	return `<p align="center">\n${lines.join("\n")}\n</p>`
@@ -146,12 +115,30 @@ function findFrontmatterEndOffset(text: string): number | null {
 	return null
 }
 
+async function checkStaticBadgeAssets(repoRoot: string): Promise<Diagnostic[]> {
+	const diagnostics: Diagnostic[] = []
+
+	for (const spec of README_LOCALE_SPECS) {
+		for (const state of ["active", "inactive"] as const) {
+			const relativeFile = `${LOCAL_BADGE_DIRECTORY}/lang-${spec.locale}-${state}.svg`
+
+			if (!(await pathExists(resolvePath(repoRoot, relativeFile)))) {
+				diagnostics.push(error(relativeFile, `Missing static language badge asset ${relativeFile}.`))
+			}
+		}
+	}
+
+	return diagnostics
+}
+
 async function checkREADMESet(
 	repoRoot: string,
 	relativeDirectory: string,
 	options: {
 		useGitHubBlobOnEnglish: boolean
 		requireFrontmatter: boolean
+		defaultBadgeBase: string
+		siblingBadgeBase: string
 	}
 ): Promise<Diagnostic[]> {
 	const diagnostics: Diagnostic[] = []
@@ -169,14 +156,15 @@ async function checkREADMESet(
 
 		const content = await readLocalTextFile(absoluteFile)
 		const githubDirectory = options.useGitHubBlobOnEnglish && spec.isDefault ? relativeDirectory : undefined
-		const expectedBar = renderLanguageBar(spec.locale, githubDirectory)
+		const badgeBase = spec.isDefault ? options.defaultBadgeBase : options.siblingBadgeBase
+		const expectedBar = renderLanguageBar(spec.locale, { githubDirectory, badgeBase })
 		const barIndex = content.indexOf(expectedBar)
 
 		if (barIndex === -1) {
 			diagnostics.push(
 				error(
 					relativeFile,
-					`${relativeFile} does not include the canonical 11-language shields.io navigation bar for locale "${spec.locale}".`
+					`${relativeFile} does not include the canonical 11-language static SVG navigation bar for locale "${spec.locale}".`
 				)
 			)
 		}
@@ -254,15 +242,19 @@ async function checkPublishedPackageManifest(repoRoot: string, workspaceDirector
 export const readmeI18nCheck: RepoCheck = {
 	id: "readme-i18n",
 	description:
-		"Localized README sets include all 11 languages, canonical shields.io navigation bars, and valid manifests.",
+		"Localized README sets include all 11 languages, canonical static SVG navigation bars, and valid manifests.",
 	async run(context) {
 		const diagnostics: Diagnostic[] = []
 		const repoRoot = context.repoRoot
+
+		diagnostics.push(...(await checkStaticBadgeAssets(repoRoot)))
 
 		diagnostics.push(
 			...(await checkREADMESet(repoRoot, ".", {
 				useGitHubBlobOnEnglish: false,
 				requireFrontmatter: false,
+				defaultBadgeBase: LOCAL_BADGE_DIRECTORY,
+				siblingBadgeBase: LOCAL_BADGE_DIRECTORY,
 			}))
 		)
 
@@ -273,10 +265,18 @@ export const readmeI18nCheck: RepoCheck = {
 			const publishedWorkspaces = releaseConfig.plugins?.["@release-it-plugins/workspaces"]?.workspaces ?? []
 
 			for (const workspaceDirectory of publishedWorkspaces) {
+				const relativeDepth = workspaceDirectory
+					.split("/")
+					.filter((segment) => segment.length > 0)
+					.map(() => "..")
+					.join("/")
+
 				diagnostics.push(
 					...(await checkREADMESet(repoRoot, workspaceDirectory, {
 						useGitHubBlobOnEnglish: true,
 						requireFrontmatter: false,
+						defaultBadgeBase: HOSTED_BADGE_BASE,
+						siblingBadgeBase: `${relativeDepth}/${LOCAL_BADGE_DIRECTORY}`,
 					}))
 				)
 
@@ -296,6 +296,8 @@ export const readmeI18nCheck: RepoCheck = {
 					...(await checkREADMESet(repoRoot, cardDirectory, {
 						useGitHubBlobOnEnglish: false,
 						requireFrontmatter: true,
+						defaultBadgeBase: HOSTED_BADGE_BASE,
+						siblingBadgeBase: HOSTED_BADGE_BASE,
 					}))
 				)
 			}

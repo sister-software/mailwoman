@@ -14,17 +14,37 @@ function fileNameFor(locale: string): string {
 	return locale === "en" ? "README.md" : `README.${locale}.md`
 }
 
+async function writeStaticBadgeAssets(root: string): Promise<void> {
+	const badgesDir = resolvePath(root, "docs/static/img/badges")
+
+	await makeDirectories(badgesDir)
+
+	for (const locale of LOCALES) {
+		for (const state of ["active", "inactive"] as const) {
+			await writeLocalTextFile("<svg/>", resolvePath(badgesDir, `lang-${locale}-${state}.svg`))
+		}
+	}
+}
+
 async function writeFullREADMESet(
 	directory: string,
 	options: {
 		githubDirectory?: string
 		frontmatter?: boolean
+		defaultBadgeBase?: string
+		siblingBadgeBase?: string
 	}
 ): Promise<void> {
 	await makeDirectories(directory)
 
 	for (const locale of LOCALES) {
-		const bar = renderLanguageBar(locale, locale === "en" ? options.githubDirectory : undefined)
+		const isDefault = locale === "en"
+
+		const bar = renderLanguageBar(locale, {
+			githubDirectory: isDefault ? options.githubDirectory : undefined,
+			badgeBase: isDefault ? options.defaultBadgeBase : options.siblingBadgeBase,
+		})
+
 		const body = locale === "ar" ? `<div dir="rtl">\n\n# Mailwoman\n\n</div>\n` : `# Mailwoman\n`
 		const content = options.frontmatter ? `---\ntitle: Mailwoman\n---\n\n${bar}\n\n${body}` : `${bar}\n\n${body}`
 
@@ -37,6 +57,7 @@ describe("readmeI18nCheck", () => {
 		await using dir = await temporaryDirectory("readme-i18n-pass-")
 		const root = dir.path.toString()
 
+		await writeStaticBadgeAssets(root)
 		await writeFullREADMESet(root, {})
 
 		await writeLocalJSONFile(
@@ -50,7 +71,11 @@ describe("readmeI18nCheck", () => {
 			resolvePath(root, ".release-it.json")
 		)
 
-		await writeFullREADMESet(resolvePath(root, "packages/demo"), { githubDirectory: "packages/demo" })
+		await writeFullREADMESet(resolvePath(root, "packages/demo"), {
+			githubDirectory: "packages/demo",
+			defaultBadgeBase: "https://mailwoman.post/img/badges",
+			siblingBadgeBase: "../../docs/static/img/badges",
+		})
 
 		await writeLocalJSONFile(
 			{
@@ -65,7 +90,11 @@ describe("readmeI18nCheck", () => {
 			resolvePath(root, "packages/demo/package.json")
 		)
 
-		await writeFullREADMESet(resolvePath(root, "hf-publish/demo-card"), { frontmatter: true })
+		await writeFullREADMESet(resolvePath(root, "hf-publish/demo-card"), {
+			frontmatter: true,
+			defaultBadgeBase: "https://mailwoman.post/img/badges",
+			siblingBadgeBase: "https://mailwoman.post/img/badges",
+		})
 
 		const diagnostics = await readmeI18nCheck.run({ repoRoot: root, trackedFiles: [] })
 
@@ -113,13 +142,14 @@ describe("readmeI18nCheck", () => {
 		)
 
 		await writeLocalTextFile(
-			`---\ntitle: Valid\n---\n\n${renderLanguageBar("de")}\n`,
+			`---\ntitle: Valid\n---\n\n${renderLanguageBar("de", { badgeBase: "https://mailwoman.post/img/badges" })}\n`,
 			resolvePath(root, "hf-publish/demo-card/README.de.md")
 		)
 
 		const diagnostics = await readmeI18nCheck.run({ repoRoot: root, trackedFiles: [] })
 		const messages = diagnostics.map((item) => item.message)
 
+		expect(messages.some((message) => message.includes("Missing static language badge asset"))).toBe(true)
 		expect(messages.some((message) => message.includes('<div dir="rtl">'))).toBe(true)
 		expect(messages.some((message) => message.includes("packages/demo/README.md"))).toBe(true)
 		expect(messages.some((message) => message.includes('"README.md"'))).toBe(true)
