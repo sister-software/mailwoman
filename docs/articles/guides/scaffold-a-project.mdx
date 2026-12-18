@@ -2,7 +2,7 @@
 title: Scaffold a project with create-mailwoman
 description: Bootstrap a ready-to-run browser checkout, Docker API, drop-in proxy, warehouse deduplication, or private BYOD address-layer project with npm create mailwoman.
 role: guide
-verified-with: "create-mailwoman v12.7.0, checked 2026-12-17"
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
 ---
 
 import { NodeRequirement } from "#partials/runtime"
@@ -11,7 +11,7 @@ import { NodeRequirement } from "#partials/runtime"
 
 Generate a working Mailwoman starter repository in one command instead of wiring packages, TypeScript configuration, Vite worker bundles, or Docker Compose files by hand.
 
-`create-mailwoman` publishes on npm alongside `mailwoman` (`12.7.0`) and ships five templates covering browser parsing, self-hosted containers, compatible drop-in proxies, batch deduplication, and private address layers.
+`create-mailwoman` publishes on npm alongside `mailwoman` (`13.0.0`) and ships five templates covering browser parsing, self-hosted containers, compatible drop-in proxies, batch deduplication, and private address layers.
 
 ## Prerequisites
 
@@ -39,13 +39,13 @@ npm run dev
 
 ## 2. Choose a template
 
-| Template             | Stack & packages used                                                            | Use when                                                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                               |
-| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script           | You want a containerized Mailwoman HTTP and OGC server with read-only data mounts and `MAILWOMAN_REFUSE_OBLIGATIONS` configured. |
-| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script   | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.           |
-| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                         | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                            |
-| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (optional `--with-os`)    | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features.       |
+| Template             | Stack & packages used                                                            | Use when                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD | A web checkout or signup form needs client-side single-box address parsing with zero server calls.                         |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, smoke-test script           | You want a containerized Mailwoman HTTP and OGC server with read-only data mounts and `MAILWOMAN_DATA_POLICY` configured.  |
+| `drop-in-proxy`      | Mailwoman compatibility server (Nominatim, Photon, or libpostal) + diff script   | You're migrating an existing Nominatim, Photon, or libpostal client and want shadow-traffic comparison before cutover.     |
+| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                         | You want batch CSV or JSONL CRM address parsing paired with Fellegi-Sunter blocking and pair scoring.                      |
+| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (optional `--with-os`)    | You need to build a private SQLite address-point layer from custom CSV or OS AddressBase files and serve OGC API Features. |
 
 Pass `--with-os` with `byod-address-layer` when you also want Ordnance Survey Data Hub API delegation wired into the template.
 

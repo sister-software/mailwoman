@@ -2,14 +2,14 @@
 title: Use the Python and Rust HTTP clients
 description: Install the generated mailwoman-client packages from PyPI or crates.io, or scaffold a ready-to-run project with python-starter or rust-starter.
 role: guide
-verified-with: "mailwoman-client 12.7.0 (PyPI and crates.io), mailwoman/python-starter, and mailwoman/rust-starter, checked 2026-12-17"
+verified-with: "mailwoman-client 13.0.0 (PyPI and crates.io), mailwoman/python-starter, and mailwoman/rust-starter, checked 2026-12-18"
 ---
 
 # Use the Python and Rust HTTP clients
 
 Call a Mailwoman HTTP server (or its Photon, Nominatim, and libpostal compatibility endpoints) from typed Python and Rust clients generated directly from the Mailwoman OpenAPI documents.
 
-Both packages share the name `mailwoman-client` and track the `mailwoman` release version (`12.7.0` on [PyPI](https://pypi.org/project/mailwoman-client/) and [crates.io](https://crates.io/crates/mailwoman-client)). Two MIT-licensed starter templates — [`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) and [`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter) — pair the clients with a Docker Compose setup for `ghcr.io/sister-software/mailwoman`.
+Both packages share the name `mailwoman-client` and track the `mailwoman` release version (`13.0.0` on [PyPI](https://pypi.org/project/mailwoman-client/) and [crates.io](https://crates.io/crates/mailwoman-client)). Two MIT-licensed starter templates — [`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) and [`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter) — pair the clients with a Docker Compose setup for `ghcr.io/sister-software/mailwoman`.
 
 ## Prerequisites
 
@@ -42,7 +42,7 @@ uv sync
 uv run python src/example.py
 ```
 
-Pass `--defaults` to accept default prompts (`project_name`, `mailwoman_port`, `refuse_obligations`) non-interactively.
+Pass `--defaults` to accept default prompts (`project_name`, `mailwoman_port`, `data_policy`) non-interactively.
 
 ### Call hosted Photon and local Mailwoman API endpoints
 
@@ -139,7 +139,7 @@ Use `mailwoman_client::nominatim_local()` (`http://127.0.0.1:8080`) and `mailwom
 
 ## Run the companion Mailwoman container
 
-Both starter templates include a `docker-compose.yml` running `ghcr.io/sister-software/mailwoman` (`platform: linux/amd64`) with a read-only `./mailwoman-data:/data:ro` mount and `MAILWOMAN_REFUSE_OBLIGATIONS`:
+Both starter templates include a `docker-compose.yml` running `ghcr.io/sister-software/mailwoman` (`platform: linux/amd64`) with a read-only `./mailwoman-data:/data:ro` mount and `MAILWOMAN_DATA_POLICY`:
 
 ```sh
 mkdir -p mailwoman-data
