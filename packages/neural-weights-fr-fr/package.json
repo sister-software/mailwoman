@@ -36,6 +36,7 @@
 		"street-type-lexicon-v4.json",
 		"country-surface-lexicon-v1.json",
 		"README.md",
+		"README.*.md",
 		"*.ts",
 		"*.tsx",
 		"**/*.ts",

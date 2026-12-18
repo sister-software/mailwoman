@@ -1,0 +1,50 @@
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/lang-English-334155?style=flat-square" alt="English"></a>
+  <a href="./README.de.md"><img src="https://img.shields.io/badge/lang-Deutsch-334155?style=flat-square" alt="Deutsch"></a>
+  <a href="./README.es.md"><img src="https://img.shields.io/badge/lang-Espa%C3%B1ol-334155?style=flat-square" alt="Español"></a>
+  <a href="./README.fr.md"><img src="https://img.shields.io/badge/lang-Fran%C3%A7ais-1d40bc?style=flat-square" alt="Français"></a>
+  <a href="./README.it.md"><img src="https://img.shields.io/badge/lang-Italiano-334155?style=flat-square" alt="Italiano"></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-334155?style=flat-square" alt="Português (Brasil)"></a>
+  <a href="./README.ar.md"><img src="https://img.shields.io/badge/lang-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-334155?style=flat-square" alt="العربية"></a>
+  <a href="./README.zh-Hans.md"><img src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="简体中文"></a>
+  <a href="./README.zh-Hant.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="繁體中文"></a>
+  <a href="./README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-334155?style=flat-square" alt="日本語"></a>
+  <a href="./README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-334155?style=flat-square" alt="한국어"></a>
+</p>
+
+# @mailwoman/neural-weights-zh-cn
+
+Couche de données uniquement pour les poids en chinois simplifié (`zh-CN`) de [Mailwoman](https://mailwoman.post). Elle ajoute les données d'autocomplétion chinoises tout en partageant le modèle ONNX au niveau des caractères (`model.onnx`) et le vocabulaire de caractères (`char-vocab.json`, sans tokenizer SentencePiece) depuis `@mailwoman/neural-weights-cjk` via `mailwoman.baseWeights`.
+
+## Installation
+
+```sh
+npm install mailwoman @mailwoman/neural-weights-cjk @mailwoman/neural-weights-zh-cn
+```
+
+## Utilisation
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser({ locale: "zh-CN" })
+const { tree } = await parser.parse("北京市朝阳区建国门外大街1号")
+console.log(decodeAsJSON(tree))
+```
+
+```sh
+mailwoman parse "北京市朝阳区建国门外大街1号" --locale zh-CN
+```
+
+## Contenu de ce paquet
+
+- **Index d'autocomplétion chinois :** `fst-zh-cn.bin` pour la recherche rapide par préfixe de toponymes chinois.
+- **Métadonnées et provenance :** `model-card.json`, `PROVENANCE.json` et `LICENSE.md`.
+
+## Attribution
+
+Cette couche de poids décode via le graphe de modèle au niveau des caractères `@mailwoman/neural-weights-cjk`. Consultez `LICENSE.md`, `PROVENANCE.json` et `@mailwoman/neural-weights-cjk` pour les attributions complètes des sources.
+
+## Licence
+
+Double licence sous `AGPL-3.0-only OR LicenseRef-Commercial`. La licence commerciale lève les obligations de partage de code source de l'AGPL — voir [mailwoman.post/license](https://mailwoman.post/license).

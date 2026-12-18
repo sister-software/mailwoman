@@ -21,6 +21,8 @@
 		"directory": "packages/phrase-grouper"
 	},
 	"files": [
+		"README.md",
+		"README.*.md",
 		"out/**/*.js",
 		"out/**/*.js.map",
 		"out/**/*.d.ts",

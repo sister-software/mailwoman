@@ -27,6 +27,8 @@
 		"out/**/*.d.ts.map",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
+		"README.md",
+		"README.*.md",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
