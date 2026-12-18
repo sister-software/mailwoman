@@ -2052,4 +2052,95 @@ describe("secondary OSM POI precedence and guards (#3777)", () => {
 		expect(postcodeResult.resolution_tier).toBe("postcode")
 		expect(postcodeResult.lat).toBeCloseTo(51.52431, 5)
 	})
+
+	it("clears stale street uncertainty_m when promoting a near-anchor venue match", () => {
+		const streetResult = {
+			lat: 13.00521 as number | null,
+			lon: 77.55612 as number | null,
+			resolution_tier: "street" as string | null,
+			uncertainty_m: 1764 as number | null,
+			countryCode: "IN" as string | null,
+			venue: "UG-K06, ORION MALL" as string | null,
+			street: "Dr Rajkumar Rd" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		const orion = stubLookup([
+			{ name: "Orion Mall", categoryID: "shopping_mall", lat: 13.01102322, lon: 77.55480708, country: "IN" },
+		])
+
+		applyEntityTiers(streetResult, [], "UG-K06,ORION MALL, Dr Rajkumar Rd, Bengaluru, Karnataka 560055", [], {
+			poiLookup: orion,
+			isStreetGeneric: (token) => token === "mall" || REAL_GENERICS(token),
+			confirmDualUseVenueHead: (name, categoryID) =>
+				name.toLowerCase().endsWith("mall") && categoryID === "shopping_mall",
+		})
+
+		expect(streetResult.resolution_tier).toBe("venue")
+		expect(streetResult.lat).toBeCloseTo(13.01102322, 5)
+		expect(streetResult.uncertainty_m).toBeNull()
+	})
+
+	it("clears stale uncertainty_m when answering via fork or whole-input venue match", () => {
+		const forkResult = {
+			lat: null as number | null,
+			lon: null as number | null,
+			resolution_tier: null as string | null,
+			uncertainty_m: 5000 as number | null,
+			countryCode: null as string | null,
+			venue: "Buckingham Palace" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		const palace = stubLookup([
+			{ name: "Buckingham Palace", categoryID: "park", lat: 51.500274, lon: -0.14507, country: "GB" },
+		])
+
+		applyEntityTiers(forkResult, [], "Buckingham Palace", [], {
+			poiLookup: palace,
+			isStreetGeneric: NO_GENERICS,
+		})
+
+		expect(forkResult.resolution_tier).toBe("venue")
+		expect(forkResult.uncertainty_m).toBeNull()
+
+		const wholeResult = {
+			lat: 37.644839 as number | null,
+			lon: -120.902851 as number | null,
+			resolution_tier: "admin" as string | null,
+			uncertainty_m: 4200 as number | null,
+			countryCode: "US" as string | null,
+			venue: "Buckingham Palace" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		applyEntityTiers(
+			wholeResult,
+			[],
+			"Buckingham Palace",
+			[
+				{
+					start: 0,
+					end: 10,
+					confidence: 0.7,
+					children: [],
+					tag: "locality",
+					value: "Buckingham",
+					lat: 37.644839,
+					lon: -120.902851,
+				},
+			],
+			{
+				poiLookup: palace,
+				isStreetGeneric: NO_GENERICS,
+				kind: "landmark",
+			}
+		)
+
+		expect(wholeResult.resolution_tier).toBe("venue")
+		expect(wholeResult.uncertainty_m).toBeNull()
+	})
 })

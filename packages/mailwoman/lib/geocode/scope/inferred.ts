@@ -13,7 +13,7 @@
 
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
+import { collectNodes, firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
 import {
@@ -206,28 +206,40 @@ async function largerNamesakeAbroad(
 	scope: DefaultCountry,
 	evidence: CountryScopeEvidence
 ): Promise<boolean> {
-	const locality = firstNodeWhere(tree.roots, (node) => node.tag === "locality")?.value
+	if (!evidence.findPlace) return false
 
-	if (!locality || !evidence.findPlace) return false
+	const localities = collectNodes(tree.roots, (node) => node.tag === "locality")
 
-	const query = { text: locality, placetype: "locality", limit: 1 }
-	const [leading] = await evidence.findPlace({ ...query, exactOnly: true })
+	if (!localities.length) return false
+
 	const country = scope.country.toUpperCase()
 
-	if (!leading?.country || leading.exactMatch === false || leading.country.toUpperCase() === country) return false
+	for (const node of localities) {
+		const query = { text: node.value, placetype: "locality", limit: 1 }
+		const [leading] = await evidence.findPlace({ ...query, exactOnly: true })
 
-	const [namesake] = await evidence.findPlace({ ...query, country: scope.country })
+		// Only fall through to a subsequent locality node when this node has zero exact
+		// locality match anywhere (for example, a mislabeled neighborhood ahead of the city).
+		// Once a locality matches anywhere, its ranking decides without checking later nodes.
+		if (!leading) continue
 
-	if (!namesake) return true
+		if (!leading.country || leading.exactMatch === false || leading.country.toUpperCase() === country) return false
 
-	const ranked = promoteScopedCountry(
-		[leading, namesake],
-		scope.country,
-		evidence.softCountryWeight,
-		evidence.capitalLevel
-	)
+		const [namesake] = await evidence.findPlace({ ...query, country: scope.country })
 
-	return ranked[0] === leading
+		if (!namesake) return true
+
+		const ranked = promoteScopedCountry(
+			[leading, namesake],
+			scope.country,
+			evidence.softCountryWeight,
+			evidence.capitalLevel
+		)
+
+		return ranked[0] === leading
+	}
+
+	return false
 }
 
 /**
