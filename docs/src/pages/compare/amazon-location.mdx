@@ -65,7 +65,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <VerdictSplit
 	competitorName="Amazon Location Service"
 	competitorPoints={[
-		"Your workload runs strictly inside AWS and you want consolidated AWS billing with IAM policies and managed Grab or HERE commercial POI data.",
+		"Your workload runs strictly inside AWS and you want consolidated AWS billing with IAM policies and managed GrabMaps (Southeast Asia) or HERE commercial POI data.",
 		"You need managed turn-by-turn routing, geofencing, and device trackers inside one AWS API surface.",
 		"Your stored geocoding volume stays small enough that $4/1K calls costs less than a flat license.",
 	]}
@@ -210,12 +210,13 @@ Compare Amazon Location Service's Core (no storage) and Stored ($4/1K) list rate
 	]}
 />
 
-Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing/).
+Review [Amazon Location Service pricing](https://aws.amazon.com/location/pricing/) and [Amazon Location GrabMaps documentation](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html). For Southeast Asia (`ap-southeast-1` and `ap-southeast-5`) data-provider tradeoffs, read [GrabMaps vs Mailwoman](/compare/grabmaps).
 
 <CompareCTA
 	heading="Store geocoded coordinates without the 8x Stored tier"
 	lead="Run local address parsing and geocoding inside your own stack with no cloud lock-in or per-record storage surcharge."
 	links={[
+		{ label: "GrabMaps vs Mailwoman (AWS APAC)", to: "/compare/grabmaps" },
 		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
 		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
 		{ label: "Install Mailwoman locally", to: "/start" },

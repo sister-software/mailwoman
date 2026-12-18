@@ -17,6 +17,8 @@ const geoapify = ProviderRates.find((rate) => rate.id === "geoapify")!
 const geocodio = ProviderRates.find((rate) => rate.id === "geocodio")!
 const here = ProviderRates.find((rate) => rate.id === "here-geocoding")!
 const locationIQ = ProviderRates.find((rate) => rate.id === "locationiq")!
+const olaMapsGeocoding = ProviderRates.find((rate) => rate.id === "ola-maps-geocoding")!
+const olaMapsValidation = ProviderRates.find((rate) => rate.id === "ola-maps-validation")!
 
 describe("monthlyCost", () => {
 	test("bills nothing inside the free allowance", () => {
@@ -70,6 +72,16 @@ describe("monthlyCost", () => {
 
 		expect(monthlyCost(here, 30_000)).toBe(0)
 		expect(monthlyCost(here, 1_000_000)).toBeCloseTo(970 * 0.88)
+
+		// Ola Maps Geocoding (at ₹85/$1): 100K free, then $1.16/1K to 5M and $0.29/1K above.
+		expect(monthlyCost(olaMapsGeocoding, 100_000)).toBe(0)
+		expect(monthlyCost(olaMapsGeocoding, 1_000_000)).toBeCloseTo(900 * 1.16)
+		expect(monthlyCost(olaMapsGeocoding, 10_000_000)).toBeCloseTo(4900 * 1.16 + 5000 * 0.29)
+
+		// Ola Maps Validation (at ₹85/$1): 100K free, then $3.99/1K to 5M and $1/1K above.
+		expect(monthlyCost(olaMapsValidation, 100_000)).toBe(0)
+		expect(monthlyCost(olaMapsValidation, 1_000_000)).toBeCloseTo(900 * 3.99)
+		expect(monthlyCost(olaMapsValidation, 10_000_000)).toBeCloseTo(4900 * 3.99 + 5000 * 1)
 	})
 
 	test("prices validation and permanent-storage SKUs", () => {
