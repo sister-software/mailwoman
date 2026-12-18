@@ -273,6 +273,52 @@ describe("decideCountryScope on a larger namesake abroad", () => {
 
 		expect(decision).toEqual({ resolver: CALLER_US, withheld: null })
 	})
+
+	it("checks a subsequent locality only when the first locality has zero exact locality matches anywhere", async () => {
+		const bengaluru = place("Bengaluru", "IN", 8_443_675, 0.9)
+		const springfieldUS = place("Springfield", "US", 150_000, 0.6)
+
+		const findByExactName: ResolverBackend["findPlace"] = async (query) =>
+			[bengaluru, springfieldUS]
+				.filter(
+					(candidate) =>
+						candidate.name.toLowerCase() === query.text.toLowerCase() &&
+						(!query.country || candidate.country === query.country)
+				)
+				.toSorted((a, b) => b.score - a.score)
+				.slice(0, query.limit ?? 10)
+
+		// First locality (`Byatarayanapura`) has zero exact locality hits anywhere -> falls through to `Bengaluru`.
+		const neighborhoodThenCity = tree(undefined, [
+			node("street", "Bellary Rd"),
+			node("locality", "Byatarayanapura"),
+			node("locality", "Bengaluru"),
+		])
+
+		const fellThrough = await decideCountryScope(neighborhoodThenCity, INFERRED_US, {
+			...NO_EVIDENCE,
+			findPlace: findByExactName,
+		})
+
+		expect(fellThrough).toEqual({
+			resolver: null,
+			withheld: { country: "US", reason: ScopeWithheldReason.LargerNamesakeAbroad },
+		})
+
+		// First locality (`Springfield`) matches in US -> stops without checking the second locality.
+		const usCityFirst = tree(undefined, [
+			node("street", "Main St"),
+			node("locality", "Springfield"),
+			node("locality", "Bengaluru"),
+		])
+
+		const keptFirst = await decideCountryScope(usCityFirst, INFERRED_US, {
+			...NO_EVIDENCE,
+			findPlace: findByExactName,
+		})
+
+		expect(keptFirst).toEqual({ resolver: INFERRED_US, withheld: null })
+	})
 })
 
 describe("inferredScopeYieldsOnMiss", () => {

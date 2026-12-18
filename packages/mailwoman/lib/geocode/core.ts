@@ -65,6 +65,7 @@ import { extractGeocodeResult } from "#geocode/result"
 import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/result/authoritative"
 import { attachCorroboration, configureTierSources } from "#geocode/result/corroboration"
 import { traceCollector } from "#geocode/result/derivation"
+import { applyDIGIPINOverride } from "#geocode/result/digipin-override"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { isAmbiguousPOIName } from "#geocode/result/fork-entity/answer"
 import { applyTrailingLocalityVenueRescue, buildHasStreetNear } from "#geocode/result/fork-entity/match-helpers"
@@ -1110,6 +1111,7 @@ async function geocodeAddressOnce(
 	})
 
 	await applyPlusCodeOverride(result, input, resolved, { findPlace: deps.resolver.findPlace, profile: deps.profile })
+	applyDIGIPINOverride(result, input, resolved, { profile: deps.profile })
 
 	// Build intent markers from any earlier overrides plus verdict and resolve-time checks.
 	const markers = [...result.intent_markers, ...(verdict.intentMarkers ?? [])]

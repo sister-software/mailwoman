@@ -35,6 +35,30 @@ const CANDIDATE_ONLY: ReadonlySet<string> = new Set([SpatialKind.DigipinCompact]
 const SPATIAL_KINDS: ReadonlySet<string> = new Set(Object.values(SpatialKind))
 
 /**
+ * Recognition fields needed to decide whether a spatial match is deterministic.
+ */
+export interface SpatialRecognitionLike {
+	readonly kind: string
+	readonly start: number
+	readonly end: number
+	readonly validation: { readonly status: string }
+}
+
+/**
+ * Reports whether a validated display-form DIGIPIN span contains at least one ASCII letter.
+ *
+ * Ten digits from `2` to `9` in `3-3-4` hyphenated form also match North American phone numbers,
+ * so an all-digit span is never treated as a deterministic DIGIPIN, whether standalone or embedded.
+ */
+export function isDeterministicDIGIPINDisplay(recognition: SpatialRecognitionLike, text: string): boolean {
+	return (
+		recognition.kind === SpatialKind.DigipinDisplay &&
+		recognition.validation.status === "validated" &&
+		/[A-Za-z]/u.test(text.slice(recognition.start, recognition.end))
+	)
+}
+
+/**
  * Whether a consumer may treat a recognition as the reading of `text` without the address encoder.
  *
  * ```ts
@@ -42,20 +66,9 @@ const SPATIAL_KINDS: ReadonlySet<string> = new Set(Object.values(SpatialKind))
  * const code = recognitions.find((recognition) => isDeterministicSpatial(recognition, text))
  * ```
  */
-export function isDeterministicSpatial(
-	recognition: {
-		readonly kind: string
-		readonly start: number
-		readonly end: number
-		readonly validation: { readonly status: string }
-	},
-	text: string
-): boolean {
+export function isDeterministicSpatial(recognition: SpatialRecognitionLike, text: string): boolean {
 	// The text of a span is `text.slice(start, end)`.
-	if (
-		recognition.kind === SpatialKind.DigipinDisplay &&
-		!/[A-Za-z]/u.test(text.slice(recognition.start, recognition.end))
-	) {
+	if (recognition.kind === SpatialKind.DigipinDisplay && !isDeterministicDIGIPINDisplay(recognition, text)) {
 		return false
 	}
 
