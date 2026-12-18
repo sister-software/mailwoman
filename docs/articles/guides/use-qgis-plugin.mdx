@@ -2,7 +2,7 @@
 title: Geocode, parse, and inspect addresses in QGIS
 description: Install the Mailwoman Address Geocoder QGIS plugin, let QGIS manage a local Mailwoman server on port 9895 or connect to a team server, and run interactive lookups or batch Processing algorithms.
 role: guide
-verified-with: "github.com/mailwoman/qgis v2.0.0 and mailwoman v12.7.0, checked 2026-12-17"
+verified-with: "github.com/mailwoman/qgis v2.1.0 and mailwoman v13.0.0, checked 2026-12-18"
 ---
 
 import { NodeRequirement } from "#partials/runtime"
@@ -34,7 +34,7 @@ If you skip global installation and already have Node.js (`npx`), the plugin fal
 Install **Mailwoman Address Geocoder** through one of two paths:
 
 - **QGIS Plugins Repository:** Open **Plugins -> Manage and Install Plugins -> All**, search for **Mailwoman Address Geocoder**, and click **Install Plugin**.
-- **Release ZIP:** Download `mailwoman-2.0.0.zip` from [GitHub Releases](https://github.com/mailwoman/qgis/releases), then open **Plugins -> Manage and Install Plugins -> Install from ZIP**.
+- **Release ZIP:** Download `mailwoman-2.1.0.zip` from [GitHub Releases](https://github.com/mailwoman/qgis/releases), then open **Plugins -> Manage and Install Plugins -> Install from ZIP**.
 
 After installation, QGIS adds the **Mailwoman** toolbar with two distinct icons — the magenta Mailwoman seal (**Search & Inspect Panel**) and the crosshair-pin icon (**Reverse Geocode on Map Click**) — alongside the **Plugins -> Mailwoman** menu, the `mw` Locator bar filter, and the **Mailwoman -> Addresses** Processing Toolbox group.
 
@@ -44,18 +44,18 @@ In default **Local server (managed automatically by QGIS)** mode, the plugin det
 
 Open **Settings -> Options -> Mailwoman** (or **Plugins -> Mailwoman -> Mailwoman Settings…**) and pick one of two modes:
 
-- **Local server (managed automatically by QGIS):** Start, stop, or restart the local server, change the port (default `9895`), toggle auto-start with QGIS, pick an optional `MAILWOMAN_DATA_ROOT` directory or CLI binary path, click **Install Candidate Data** to download gazetteer packs, and inspect the collapsible **Server Log**.
+- **Local server (managed automatically by QGIS):** Start, stop, or restart the local server, change the port (default `9895`), toggle auto-start with QGIS, pick an optional `MAILWOMAN_DATA_ROOT` directory or CLI binary path, click **Install Places Data** to download gazetteer packs, and inspect the collapsible **Server Log**.
 - **Remote or externally managed server:** Enter your server's **Server URL**, pick a **QGIS Authentication** profile managed by `QgsAuthManager` (`APIHeader`, `OAuth2`, or token config) or a fallback **Bearer Token**, and click **Test Connection**.
 
 Expand **Advanced: Batching & Concurrency** when you need to tune batch size (`1–500`, default `100`), concurrent workers (`1–8`, default `4`), or request timeout (`30 s`).
 
-Address parsing (`POST /parse`, `POST /parse/batch`) and postal formatting (`POST /format`) work immediately with zero downloaded data. Click **Install Candidate Data** in the dock banner or Settings (or run `mailwoman data pull places`) to enable local forward geocoding and reverse lookup.
+Address parsing (`POST /parse`, `POST /parse/batch`) and postal formatting (`POST /format`) work immediately with zero downloaded data. Click **Install Places Data** in the dock banner or Settings (or run `mailwoman data pull places`) to enable local forward geocoding and reverse lookup.
 
 ## 4. Use the interactive map tools
 
 The plugin installs three interactive tools for ad-hoc exploration:
 
-- **Search & Inspect Panel** (magenta seal toolbar icon): Displays a live server status strip with one-click **Start / Stop**, **Install Candidate Data**, and **Settings…** controls. Enter a single address to run **Geocode** or **Parse Only** asynchronously, toggle **Bias to map center**, pick `functional` or `legal` profile, choose a coordinate placement preference (`auto`, `rooftop`, `entrance`, `parcel`, `access`), **Zoom & Pin** on the canvas, **Add to Pins Layer** (appends to a scratch WGS 84 `Mailwoman Pins` memory layer), **Copy Coordinates**, or **Copy Formatted** via `POST /format`.
+- **Search & Inspect Panel** (magenta seal toolbar icon): Displays a live server status strip with one-click **Start / Stop**, **Install Places Data**, and **Settings…** controls. Enter a single address to run **Geocode** or **Parse Only** asynchronously, toggle **Bias to map center**, pick `functional` or `legal` profile, choose a coordinate placement preference (`auto`, `rooftop`, `entrance`, `parcel`, `access`), **Zoom & Pin** on the canvas, **Add to Pins Layer** (appends to a scratch WGS 84 `Mailwoman Pins` memory layer), **Copy Coordinates**, or **Copy Formatted** via `POST /format`.
 - **Reverse Geocode on Map Click** (crosshair-pin toolbar icon): Activate the tool and click any location on the map canvas. The plugin transforms the clicked point from the project CRS to WGS 84 (`EPSG:4326`), calls `GET /reverse`, drops a temporary marker, and opens the **Reverse Inspect** tab with the full administrative hierarchy and an **Add Point to Pins Layer** button.
 - **Locator Bar (`Ctrl+K`)**: Type `mw ` followed by an address or place name. Results query `GET /v1/autocomplete` when the server provides it and fall back to `POST /geocode` automatically. When you pick a result, the plugin transforms the point into the project CRS, pans and zooms the canvas, and places a pin marker.
 
@@ -80,7 +80,7 @@ Two advanced options help with QA and Model Designer workflows:
 - **Mailwoman CLI not found:** Install Node.js 24+ and run `npm install -g mailwoman`, or browse to your `mailwoman` / `npx` binary in **Settings -> Options -> Mailwoman**, or switch to **Remote or externally managed server**.
 - **Connection refused on `http://127.0.0.1:9895`:** Click **Start** in the Mailwoman panel (or **Settings -> Options -> Mailwoman**) and expand **Show Server Log** if startup fails.
 - **HTTP 403 (`origin not allowed`):** `api.mailwoman.post` is restricted to the browser map demo and refuses desktop clients. Use Local managed mode on port `9895` or point Remote mode at your team's Mailwoman server.
-- **HTTP 503 (`geocoder not available` or `reverse geocoder not available`):** The server booted without geographic data packs. Click **Install Candidate Data** in the panel or Settings (or run `mailwoman data pull places`). **Parse** and **Format** algorithms work without data packs.
+- **HTTP 503 (`geocoder not available` or `reverse geocoder not available`):** The server booted without geographic data packs. Click **Install Places Data** in the panel or Settings (or run `mailwoman data pull places`). **Parse** and **Format** algorithms work without data packs.
 - **Attribution in `mw_credit`:** Rows resolved from OpenStreetMap-derived data populate `mw_credit` with the required OpenStreetMap attribution notice so map layouts and exports preserve attribution.
 
 ## Related
