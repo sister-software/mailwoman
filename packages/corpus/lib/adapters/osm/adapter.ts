@@ -280,7 +280,12 @@ export function housenumberIsDesignator(value: string): boolean {
 
 	if (longestDigitRun(trimmed) > MAX_HOUSE_NUMBER_DIGITS) return false
 
-	return /^\d+[A-Za-z]?(?:[/-]\d*[A-Za-z]?)?$/u.test(trimmed) || /^[A-Za-z]{1,2}[-\s]?\d+[A-Za-z]?$/u.test(trimmed)
+	return (
+		/^\d+[A-Za-z]?(?:[/-]\d*[A-Za-z]?)?$/u.test(trimmed) ||
+		/^[A-Za-z]{1,2}[-\s]?\d+[A-Za-z]?$/u.test(trimmed) ||
+		/^\d{1,4}[A-Za-z]?(?:\/\d{1,4}[A-Za-z]?){2,3}$/u.test(trimmed) ||
+		/^\d{1,3}(?:-\d{1,3}){1,2}\/[0-9A-Za-z]{1,4}$/u.test(trimmed)
+	)
 }
 
 /**

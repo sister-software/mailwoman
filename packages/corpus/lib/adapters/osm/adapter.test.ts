@@ -36,7 +36,22 @@ async function writeFixture(name: string, rows: Record<string, unknown>[]): Prom
 
 describe("housenumberIsDesignator", () => {
 	it("keeps the designator shapes and refuses a mapper's line", () => {
-		for (const ok of ["12", "188a", "14/E", "1/1146", "167-c", "B-77", "L58", "R 948", "A 90", "129504", "1020-1022"]) {
+		for (const ok of [
+			"12",
+			"188a",
+			"14/E",
+			"1/1146",
+			"167-c",
+			"B-77",
+			"L58",
+			"R 948",
+			"A 90",
+			"129504",
+			"1020-1022",
+			"239/240/275",
+			"12-4-56/A",
+			"1-2-3/4",
+		]) {
 			expect(housenumberIsDesignator(ok), ok).toBe(true)
 		}
 
@@ -50,6 +65,8 @@ describe("housenumberIsDesignator", () => {
 			"22796800",
 			"07505156040",
 			"105/55118422",
+			"2024-01-15",
+			"080-2222-3333",
 		]) {
 			expect(housenumberIsDesignator(no), no).toBe(false)
 		}

@@ -3364,6 +3364,20 @@
 				}
 			]
 		},
+		"rendered-in-register": {
+			"aliases": ["synth-in-register"],
+			"inputs": [
+				{
+					"registerSource": "gb-geodata-aggregate-1",
+					"license": "unchecked-corpus-input-gb-openstreetmap-foundation",
+					"reads": "the osm adapter's IN rows"
+				}
+			],
+			"authored": [
+				"English premise designators and state-PIN tail orders in packages/corpus/lib/south-asia/recipes/register.ts",
+				"country display names via withTrailingCountry in packages/corpus/lib/adapters/osm/adapter.ts"
+			]
+		},
 		"rendered-it": {
 			"aliases": ["synth-it"],
 			"inputs": [

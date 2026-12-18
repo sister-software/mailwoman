@@ -34,6 +34,7 @@ import { HK_POSTAL_DESIGNATORS } from "#hk/designators"
 import { ID_POSTAL_DESIGNATORS } from "#id/designators"
 import { IE_POSTAL_DESIGNATORS } from "#ie/designators"
 import { IL_POSTAL_DESIGNATORS } from "#il/designators"
+import { IN_POSTAL_DESIGNATORS } from "#in/designators"
 import { IT_POSTAL_DESIGNATORS } from "#it/designators"
 import { JP_POSTAL_DESIGNATORS } from "#jp/designators"
 import { KG_POSTAL_DESIGNATORS } from "#kg/designators"
@@ -87,6 +88,7 @@ export const POSTAL_DESIGNATOR_TABLES: readonly PostalDesignatorTable[] = [
 	ID_POSTAL_DESIGNATORS,
 	IE_POSTAL_DESIGNATORS,
 	IL_POSTAL_DESIGNATORS,
+	IN_POSTAL_DESIGNATORS,
 	IT_POSTAL_DESIGNATORS,
 	JP_POSTAL_DESIGNATORS,
 	KG_POSTAL_DESIGNATORS,

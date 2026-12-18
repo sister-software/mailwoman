@@ -34,7 +34,7 @@ import {
 	isAlternation,
 	isLayout,
 	isSlot,
-	numberFirstCommaStreet,
+	numberFirstCommaStreetNoUnit,
 	numberFirstStreet,
 	numberLastCommaStreet,
 	numberLastStreet,
@@ -89,8 +89,20 @@ const READ_FROM = {
 	board: "mailwoman locale board, via ADDRESS_LAYOUTS",
 } as const
 
-const { attention, venue, house_number, street, dependent_locality, locality, subregion, region, postcode, country } =
-	SLOTS
+const {
+	attention,
+	po_box,
+	unit,
+	venue,
+	house_number,
+	street,
+	dependent_locality,
+	locality,
+	subregion,
+	region,
+	postcode,
+	country,
+} = SLOTS
 
 /**
  * The admin run below the prefecture in Japan, printed without separators.
@@ -330,13 +342,16 @@ ${dependent_locality}
 ${postcode} ${locality} ${region}
 ${country}`,
 
-	// India writes the number before a comma: `12, MG Road`.
+	// India writes the unit or floor above the building/street (`Flat 408 / Tagore Road Hostel / Tagore Road`)
+	// and places the premise number before a comma (`12, MG Road`).
 	// India Post's UPU description prints the locality, the state and the PIN on lines
 	// of their own (`Bangalore` / `Karnataka` / `560082`), where libaddressinput's
 	// `%C %Z%n%S` puts the PIN before the state.
 	IN: addr`${attention}
+${po_box}
+${unit}
 ${venue}
-${numberFirstCommaStreet}
+${numberFirstCommaStreetNoUnit}
 ${dependent_locality}
 ${locality}
 ${region}
@@ -527,8 +542,10 @@ export const WRITTEN_LAYOUTS: Readonly<Record<string, readonly WrittenLayout[]>>
 		{
 			// `Bengaluru, Karnataka 560001`: the region before the PIN, as US addresses place a ZIP Code.
 			layout: addr`${attention}
+${po_box}
+${unit}
 ${venue}
-${numberFirstCommaStreet}
+${numberFirstCommaStreetNoUnit}
 ${dependent_locality}
 ${locality}
 ${region} ${postcode}

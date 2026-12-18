@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest"
 import {
 	bdRegisterRecipe,
 	drawIslamabadSector,
+	inRegisterRecipe,
 	pkRegisterRecipe,
 	renderSouthAsiaRegister,
 } from "#south-asia/recipes/register"
@@ -14,6 +15,7 @@ import { type RecipeRow, recipeRunner } from "#test-kit/corpus-recipe"
 
 const runPK = recipeRunner("pk-register", pkRegisterRecipe, 5)
 const runBD = recipeRunner("bd-register", bdRegisterRecipe, 5)
+const runIN = recipeRunner("in-register", inRegisterRecipe, 5)
 
 const PK_ROWS = [
 	{ street: "Street 25", number: "4", city: "Islamabad" },
@@ -32,7 +34,35 @@ const BD_ROWS = [
 	{ street: "Fuller Road", number: "-", city: "Dhaka" },
 ]
 
-const PREMISE_PREFIX_RE = /^(?:house|plot|shop|building|villa|office|flat|holding)(?:\s+(?:no\.?|#)|#)?\s+/iu
+const IN_ROWS = [
+	{
+		street: "Bellary Rd",
+		number: "239/240/275",
+		suburb: "Byatarayanapura",
+		city: "Bengaluru",
+		province: "Karnataka",
+		postcode: "560092",
+	},
+	{
+		street: "2nd Main Road",
+		number: "32/1",
+		unit: "Flat 408",
+		suburb: "Jayanagar",
+		city: "Bengaluru",
+		province: "Karnataka",
+		postcode: "560082",
+	},
+	{
+		street: "MG Road",
+		suburb: "Sector 14",
+		city: "Gurugram",
+		province: "Haryana",
+		postcode: "122001",
+	},
+	{ street: "Park Street", number: "-", city: "Kolkata", province: "West Bengal", postcode: "700016" },
+]
+
+const PREMISE_PREFIX_RE = /^(?:house|plot|shop|building|villa|office|flat|holding|door)(?:\s+(?:no\.?|#)|#)?\s+/iu
 
 describe("drawIslamabadSector", () => {
 	it("draws a sector code of the capital's E-I by 6-12 grid", () => {
@@ -202,9 +232,16 @@ describe("renderSouthAsiaRegister", () => {
 
 	it("keeps every component a substring of the line across the seeds", () => {
 		for (let seed = 0; seed < 64; seed++) {
-			for (const country of ["PK", "BD"] as const) {
+			for (const country of ["PK", "BD", "IN"] as const) {
 				const rendering = renderSouthAsiaRegister(
-					{ house_number: "34", street: "Road 4", locality: "Dhaka", dependent_locality: "Uttara", postcode: "1230" },
+					{
+						house_number: "32/1",
+						...(country === "IN" ? { unit: "Flat 408", region: "Karnataka" } : {}),
+						street: "Road 4",
+						locality: country === "IN" ? "Bengaluru" : "Dhaka",
+						dependent_locality: country === "IN" ? "Jayanagar" : "Uttara",
+						postcode: country === "IN" ? "560082" : "1230",
+					},
 					mulberry32(seed),
 					undefined,
 					country
@@ -215,6 +252,45 @@ describe("renderSouthAsiaRegister", () => {
 				}
 			}
 		}
+	})
+
+	it("renders IN written and postal state-PIN orders alongside unit prefixes and slashed premise numbers", () => {
+		let sawWrittenOrder = false
+		let sawPostalOrder = false
+
+		for (let seed = 0; seed < 128; seed++) {
+			const rendering = renderSouthAsiaRegister(
+				{
+					unit: "Flat 408",
+					house_number: "239/240/275",
+					street: "Bellary Rd",
+					dependent_locality: "Byatarayanapura",
+					locality: "Bengaluru",
+					region: "Karnataka",
+					postcode: "560092",
+				},
+				mulberry32(seed),
+				"plain",
+				"IN"
+			)!
+
+			expect(rendering.raw.startsWith("Flat 408, 239/240/275")).toBe(true)
+			expect(rendering.components.unit).toBe("Flat 408")
+			expect(rendering.components.house_number).toBe("239/240/275")
+			expect(rendering.components.region).toBe("Karnataka")
+			expect(rendering.components.postcode).toBe("560092")
+
+			if (rendering.raw.endsWith("Bengaluru, Karnataka 560092")) {
+				sawWrittenOrder = true
+			}
+
+			if (rendering.raw.endsWith("Bengaluru 560092, Karnataka")) {
+				sawPostalOrder = true
+			}
+		}
+
+		expect(sawWrittenOrder).toBe(true)
+		expect(sawPostalOrder).toBe(true)
 	})
 })
 
@@ -262,5 +338,29 @@ describe("bd-register recipe", () => {
 		}
 
 		await expect(bdRegisterRecipe.run({ output: "", seed: 1, variants: 1 }, () => {})).rejects.toThrow(/--input/u)
+	})
+})
+
+describe("in-register recipe", () => {
+	it("emits ODbL-1.0 Indian rows with slashed house numbers, units, and state-PIN tails", async () => {
+		const { stats, rows } = await runIN(IN_ROWS, [])
+
+		// Two numbered rows (slashed survey number and unit-prefixed row) plus one scheme-first row.
+		expect(stats).toMatchObject({ read: 4, emitted: 3, skipped: 1 })
+
+		for (const row of rows as Array<RecipeRow & { country?: string; locale?: string; license?: string }>) {
+			expect(row.country).toBe("IN")
+			expect(row.locale).toBe("en-IN")
+			expect(row.license).toBe("ODbL-1.0")
+			expect(row.template).toMatch(/^in-register:(house|plain|scheme-first)$/u)
+			expect(row.labels?.some((label) => label === "B-region")).toBe(true)
+			expect(row.labels?.some((label) => label === "B-postcode")).toBe(true)
+		}
+
+		const unitRow = rows.find((row) => row.components?.unit === "Flat 408")
+
+		expect(unitRow?.labels?.some((label) => label === "B-unit")).toBe(true)
+
+		await expect(inRegisterRecipe.run({ output: "", seed: 1, variants: 1 }, () => {})).rejects.toThrow(/--input/u)
 	})
 })

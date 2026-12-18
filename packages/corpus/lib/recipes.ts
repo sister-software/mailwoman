@@ -48,7 +48,7 @@ import { unitRecipe } from "#recipes/unit"
 import { venueRecipe } from "#recipes/venue"
 import { sgRegisterRecipe } from "#sg/recipes/register"
 import { siBareVillageRecipe } from "#si/recipes/bare-village"
-import { bdRegisterRecipe, pkRegisterRecipe } from "#south-asia/recipes/register"
+import { bdRegisterRecipe, inRegisterRecipe, pkRegisterRecipe } from "#south-asia/recipes/register"
 import { usCountyRecipe } from "#us/recipes/county"
 import { reviewedPostcodeTailRecipe } from "#ve/recipes/reviewed-postcode-tail"
 import { vnRegisterRecipe } from "#vn/recipes/register"
@@ -83,6 +83,7 @@ const RECIPES: readonly CorpusRecipe[] = [
 	sgRegisterRecipe,
 	pkRegisterRecipe,
 	bdRegisterRecipe,
+	inRegisterRecipe,
 	vnRegisterRecipe,
 	localeRecipe,
 	frOrderRecipe,

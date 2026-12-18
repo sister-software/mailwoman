@@ -37,7 +37,7 @@ afterAll(() => vi.resetModules())
 
 const { PairIndexLookup, serializePairIndex } = await import("#pair")
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
-const { resolvePairIndexCountry } = await import("#web/pair-index")
+const { detectPairIndexCountry, resolvePairIndexCountry } = await import("#web/pair-index")
 
 function installMockRunner(): void {
 	runnerFromBytesMock.mockReset()
@@ -52,6 +52,7 @@ function installMockRunner(): void {
 
 const MODEL_URL = "https://cdn.example/mailwoman/v12/model.mwn1"
 const GB_INDEX = "https://cdn.example/mailwoman/v12/pair-index-gb.bin"
+const IN_INDEX = "https://cdn.example/mailwoman/v12/pair-index-in.bin"
 const NZ_INDEX = "https://cdn.example/mailwoman/v12/pair-index-nz.bin"
 
 function pairHeader(country: string, transitionBeta?: number): PairIndexHeaderInput {
@@ -74,6 +75,12 @@ function gbIndexBytes(): Uint8Array {
 function nzIndexBytes(): Uint8Array {
 	return serializePairIndex(pairHeader("nz"), [
 		{ child: "mangawhai", parent: "mangawhai", tag: "dependent_locality", parentTag: "locality" },
+	])
+}
+
+function inIndexBytes(): Uint8Array {
+	return serializePairIndex(pairHeader("in"), [
+		{ child: "indiranagar", parent: "bengaluru", tag: "dependent_locality", parentTag: "locality" },
 	])
 }
 
@@ -118,6 +125,15 @@ describe("resolvePairIndexCountry", () => {
 		expect(resolvePairIndexCountry("EN-GB")).toBe("gb")
 		expect(resolvePairIndexCountry("gb")).toBe("gb")
 		expect(resolvePairIndexCountry("fr-fr")).toBe("fr")
+		expect(resolvePairIndexCountry("en-IN")).toBe("in")
+	})
+})
+
+describe("detectPairIndexCountry", () => {
+	test("routes Latin six-digit Indian PIN addresses to in while CJK-script addresses stay away from in", () => {
+		expect(detectPairIndexCountry("12 MG Road, Indiranagar, Bengaluru, Karnataka 560038")).toBe("in")
+		expect(detectPairIndexCountry("89/1, Bellary Rd, Byatarayanapura, Bengaluru, Karnataka 560092")).toBe("in")
+		expect(detectPairIndexCountry("北京市朝阳区建国门外大街1号 100004")).toBe("jp")
 	})
 })
 
@@ -245,13 +261,24 @@ describe("LoadNeuralClassifierFromURLs — placetype-pair index", () => {
 
 	test("selectPairIndexForText is bound on the LoadResult and picks among the loaded indexes", async () => {
 		const fetchImpl = makeFetch((url) =>
-			url.includes("pair-index-gb") ? gbIndexBytes() : url.includes("pair-index-nz") ? nzIndexBytes() : dummyBytes
+			url.includes("pair-index-gb")
+				? gbIndexBytes()
+				: url.includes("pair-index-in")
+					? inIndexBytes()
+					: url.includes("pair-index-nz")
+						? nzIndexBytes()
+						: dummyBytes
 		)
 
-		const result = await loadNeuralClassifierFromURLs(baseOpts(fetchImpl, [GB_INDEX, NZ_INDEX]))
+		const result = await loadNeuralClassifierFromURLs(baseOpts(fetchImpl, [GB_INDEX, IN_INDEX, NZ_INDEX]))
 		const gbResolver = result.pairIndexes.find((i) => i.country === "gb")!.resolver
+		const inResolver = result.pairIndexes.find((i) => i.country === "in")!.resolver
 
 		expect(result.selectPairIndexForText("10 Downing Street, London SW1A 2AA")).toEqual({ index: gbResolver })
+
+		expect(result.selectPairIndexForText("12 MG Road, Indiranagar, Bengaluru, Karnataka 560038")).toEqual({
+			index: inResolver,
+		})
 
 		expect(result.selectPairIndexForText("350 5th Ave, New York, NY 10118")).toBeNull()
 
