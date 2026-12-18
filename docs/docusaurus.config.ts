@@ -408,14 +408,14 @@ const config: Config = {
 					remarkPlugins: [remarkPluginNPM2Yarn, remarkCodeSnippet, remarkReleaseVersion],
 					// Co-located `.ts` helpers are not pages and SSG-fail ("no default export")
 					// if routed, so exclude them.
-					// Non-default locales also exclude internal English-only debug/trace workbenches.
+					// Non-default locales also exclude internal English-only debug/trace/demo workbenches.
 					exclude: [
 						"**/_*.{js,jsx,ts,tsx,md,mdx}",
 						"**/_*/**",
 						"**/*.test.{js,jsx,ts,tsx}",
 						"**/__tests__/**",
 						"**/*.ts",
-						...(isDefaultLocale ? [] : ["**/debug/**", "**/trace/**"]),
+						...(isDefaultLocale ? [] : ["**/debug/**", "**/trace/**", "**/demo/**"]),
 					],
 				},
 				blog: isDefaultLocale

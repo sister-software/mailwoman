@@ -10,13 +10,33 @@
 import type { LoadContext, Plugin } from "@docusaurus/types"
 import { readLocalTextFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, isFileSync } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { relative, resolvePath } from "path-ts"
 
 /**
  * TSX routes whose copy lives in `i18n/<locale>/code.json` rather than localized Markdown files.
  */
-const CODE_TRANSLATED_ROUTES = ["/", "/pricing", "/license/issued"] as const
+const CODE_TRANSLATED_ROUTES = ["/", "/pricing", "/license/issued", "/training"] as const
+
+/**
+ * Root-only static assets copied by Docusaurus into every locale build.
+ *
+ * The postBuild hook deletes duplicate copies so multi-locale Pages deploys stay below the 1 GB limit.
+ * Localized pages link to the single root copy via `pathname:///`.
+ */
+const ROOT_ONLY_STATIC_ENTRIES = [
+	"sbom",
+	"benchmarks",
+	"maps",
+	"mailwoman",
+	"data",
+	"openapi",
+	".well-known",
+	"CNAME",
+	"_headers",
+	"_redirects",
+	"funding.json",
+] as const
 
 /**
  * Global plugin data consumed by `SiteMetadata`, `DocItem/Content`, and `LocaleSuggestionBanner`.
@@ -109,6 +129,10 @@ export default function i18nManifestPlugin(context: LoadContext): Plugin<I18nMan
 
 		async postBuild({ outDir }) {
 			if (currentLocale === defaultLocale) return
+
+			for (const entry of ROOT_ONLY_STATIC_ENTRIES) {
+				await removePathIfPresent(resolvePath(outDir, entry))
+			}
 
 			const sitemapPath = resolvePath(outDir, "sitemap.xml")
 

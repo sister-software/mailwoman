@@ -99,10 +99,27 @@ jobs:
               - "docs/i18n/de/**"
               - "docs/plugins/i18n-manifest/**"
               - "docs/docusaurus.config.ts"
-            i18n_fr:
-              - "docs/i18n/fr/**"
             i18n_es:
               - "docs/i18n/es/**"
+            i18n_fr:
+              - "docs/i18n/fr/**"
+            i18n_it:
+              - "docs/i18n/it/**"
+            i18n_pt_br:
+              - "docs/i18n/pt-BR/**"
+            i18n_ar:
+              - "docs/i18n/ar/**"
+              - "docs/docusaurus.config.ts"
+              - "docs/src/css/custom.css"
+              - "docs/src/components/HeroMap/tour.ts"
+              - "docs/src/components/LocaleSuggestionBanner/**"
+              - "docs/src/pages/index.tsx"
+              - "docs/src/shared/locale-path.ts"
+              - "docs/src/theme/NavbarItem/LocaleDropdownNavbarItem/**"
+            i18n_zh_hans:
+              - "docs/i18n/zh-Hans/**"
+            i18n_zh_hant:
+              - "docs/i18n/zh-Hant/**"
             i18n_ja:
               - "docs/i18n/ja/**"
               - "docs/docusaurus.config.ts"
@@ -112,6 +129,8 @@ jobs:
               - "docs/src/pages/index.tsx"
               - "docs/src/shared/locale-path.ts"
               - "docs/src/theme/NavbarItem/LocaleDropdownNavbarItem/**"
+            i18n_ko:
+              - "docs/i18n/ko/**"
 
       - name: Setup Node
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
@@ -165,13 +184,19 @@ jobs:
         if: github.event_name == 'pull_request' && steps.changes.outputs.docs == 'true'
         env:
           TOUCHED_DE: ${{ steps.changes.outputs.i18n_de }}
-          TOUCHED_FR: ${{ steps.changes.outputs.i18n_fr }}
           TOUCHED_ES: ${{ steps.changes.outputs.i18n_es }}
+          TOUCHED_FR: ${{ steps.changes.outputs.i18n_fr }}
+          TOUCHED_IT: ${{ steps.changes.outputs.i18n_it }}
+          TOUCHED_PT_BR: ${{ steps.changes.outputs.i18n_pt_br }}
+          TOUCHED_AR: ${{ steps.changes.outputs.i18n_ar }}
+          TOUCHED_ZH_HANS: ${{ steps.changes.outputs.i18n_zh_hans }}
+          TOUCHED_ZH_HANT: ${{ steps.changes.outputs.i18n_zh_hant }}
           TOUCHED_JA: ${{ steps.changes.outputs.i18n_ja }}
+          TOUCHED_KO: ${{ steps.changes.outputs.i18n_ko }}
         run: |
-          for loc in de fr es ja; do
-            var="TOUCHED_$(echo "$loc" | tr '[:lower:]' '[:upper:]')"
-            if [ "${!var}" = "true" ]; then
+          for loc in de es fr it pt-BR ar zh-Hans zh-Hant ja ko; do
+            var="TOUCHED_$(echo "$loc" | tr '[:lower:]-' '[:upper:]_')"
+            if [ "${!var}" = "true" ] && [ -d "docs/i18n/${loc}" ]; then
               echo "Building touched locale: $loc"
               yarn workspace @mailwoman/docs docusaurus build --locale "$loc"
             fi
@@ -211,7 +236,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        locale: [de, fr, es, ja]
+        batch:
+          - id: europe-west
+            locales: "de es fr"
+          - id: europe-latam-rtl
+            locales: "it pt-BR ar"
+          - id: cjk
+            locales: "zh-Hans zh-Hant ja ko"
     steps:
       - uses: actions/checkout@v7
 
@@ -229,17 +260,25 @@ jobs:
       - name: Compile workspaces
         run: yarn compile
 
-      - name: Build ${{ matrix.locale }} docs
+      - name: Build ${{ matrix.batch.id }} locale batch
         run: |
+          mkdir -p locale-staging
           yarn workspace @mailwoman/docs prebuild
-          yarn workspace @mailwoman/docs docusaurus build --locale "${{ matrix.locale }}"
+          for loc in ${{ matrix.batch.locales }}; do
+            if [ -d "docs/i18n/${loc}" ]; then
+              echo "Building locale: $loc"
+              yarn workspace @mailwoman/docs docusaurus build --locale "$loc"
+              mv "docs/build/${loc}" "locale-staging/${loc}"
+            fi
+          done
 
-      - name: Upload ${{ matrix.locale }} site artifact
+      - name: Upload ${{ matrix.batch.id }} locale artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: docs-site-${{ matrix.locale }}
-          path: docs/build/${{ matrix.locale }}
+          name: docs-site-batch-${{ matrix.batch.id }}
+          path: locale-staging
           include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 1
 
   package-pages:
@@ -260,14 +299,19 @@ jobs:
       - name: Download localized site artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: docs-site-*
+          pattern: docs-site-batch-*
           path: locale-artifacts
 
       - name: Merge localized directories into docs/build
         run: |
-          for loc in de fr es ja; do
-            rm -rf "docs/build/${loc}"
-            mv "locale-artifacts/docs-site-${loc}" "docs/build/${loc}"
+          for batch_dir in locale-artifacts/docs-site-batch-*; do
+            [ -d "$batch_dir" ] || continue
+            for loc_dir in "$batch_dir"/*; do
+              [ -d "$loc_dir" ] || continue
+              loc="$(basename "$loc_dir")"
+              rm -rf "docs/build/${loc}"
+              mv "$loc_dir" "docs/build/${loc}"
+            done
           done
 
       - name: Upload Pages artifact

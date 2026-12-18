@@ -70,8 +70,11 @@ extend-exclude = [
 	# Translated Docusaurus locale trees hold non-English prose.
 	"docs/i18n/**",
 	"docs/src/components/LocaleSuggestionBanner/messages.json",
+	# Localized README siblings hold non-English prose.
+	"README.*.md",
+	"**/README.*.md",
 	# Non-English UI locale catalogs hold localized prose rather than en-US text.
-	"packages/*/lib/locales/{de,fr,es,ja}.json",
+	"packages/*/lib/locales/{ar,de,es,fr,it,ja,ko,pt-BR,zh-Hans,zh-Hant}.json",
 ]
 
 [default]

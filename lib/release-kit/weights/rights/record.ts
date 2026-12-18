@@ -392,6 +392,12 @@ const DOCUMENTATION_FILES: ReadonlySet<string> = new Set([
 	"model-card.json",
 ])
 
+const LOCALIZED_README_PATTERN = /^README\.[^/]+\.md$/
+
+function isDocumentationFile(path: string): boolean {
+	return DOCUMENTATION_FILES.has(path) || LOCALIZED_README_PATTERN.test(path)
+}
+
 function stringOrNull(value: unknown): string | null {
 	return typeof value === "string" && value ? value : null
 }
@@ -446,7 +452,7 @@ async function readWeightsRightsRecord(repoRoot: PathBuilderLike, workspace: str
 	const digests = (card?.files_md5 ?? {}) as Record<string, unknown>
 
 	const artifacts: ArtifactRecord[] = literalFilesEntries(manifest.files)
-		.filter((path) => !DOCUMENTATION_FILES.has(path))
+		.filter((path) => !isDocumentationFile(path))
 		.map((path) => {
 			const md5 = stringOrNull(digests[path])
 

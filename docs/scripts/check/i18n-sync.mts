@@ -110,6 +110,39 @@ function validateJSONFile(file: string, enCode: Record<string, { message: string
 	}
 }
 
+function validateCrossLocalePlaceholders(
+	file: string,
+	locale: string,
+	referencePlaceholders: Map<string, { locale: string; names: string }>,
+	errors: string[]
+): void {
+	if (path.basename(file) !== "code.json") return
+
+	let parsed: Record<string, { message?: unknown }>
+
+	try {
+		parsed = parseCatalogJSON<Record<string, { message?: unknown }>>(file)
+	} catch {
+		// Invalid JSON already reported by validateJSONFile.
+		return
+	}
+
+	for (const [key, entry] of Object.entries(parsed)) {
+		if (typeof entry?.message !== "string") continue
+
+		const currentNames = placeholders(entry.message).join(",")
+		const baseline = referencePlaceholders.get(key)
+
+		if (!baseline) {
+			referencePlaceholders.set(key, { locale, names: currentNames })
+		} else if (baseline.names !== currentNames) {
+			errors.push(
+				`${path.relative(DOCS_DIR, file)}: key "${key}" placeholder mismatch vs ${baseline.locale} (expected [${baseline.names}], got [${currentNames}])`
+			)
+		}
+	}
+}
+
 function gitTimestamp(filePath: string): number {
 	try {
 		const out = execFileSync("git", ["log", "-1", "--format=%ct", "--", filePath], {
@@ -149,6 +182,15 @@ function main(): void {
 	const enCodePath = path.join(I18N_DIR, "en", "code.json")
 
 	const enCode = existsSync(enCodePath) ? parseCatalogJSON<Record<string, { message: string }>>(enCodePath) : null
+	const referencePlaceholders = new Map<string, { locale: string; names: string }>()
+
+	if (enCode) {
+		for (const [key, entry] of Object.entries(enCode)) {
+			if (typeof entry?.message === "string") {
+				referencePlaceholders.set(key, { locale: "en", names: placeholders(entry.message).join(",") })
+			}
+		}
+	}
 
 	for (const locale of locales) {
 		const localeDir = path.join(I18N_DIR, locale)
@@ -159,6 +201,7 @@ function main(): void {
 			if (file.endsWith(".json")) {
 				checkedJSON++
 				validateJSONFile(file, enCode, errors)
+				validateCrossLocalePlaceholders(file, locale, referencePlaceholders, errors)
 
 				continue
 			}

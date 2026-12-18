@@ -10,18 +10,18 @@ verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit te
 
 This reference covers the native HTTP API and three compatibility APIs. Follow a schema link for complete parameter and response fields, or request `GET /openapi.json` from a running server for its exact OpenAPI 3.1 document.
 
-| Surface              | Package                                 | OpenAPI 3.1 document                                |
-| -------------------- | --------------------------------------- | --------------------------------------------------- |
-| Native               | `@mailwoman/api`, served by `mailwoman` | [Native schema](/openapi/v11.0.0/mailwoman.json)    |
-| Nominatim-compatible | `@mailwoman/nominatim`                  | [Nominatim schema](/openapi/v11.0.0/nominatim.json) |
-| Photon-compatible    | `@mailwoman/photon`                     | [Photon schema](/openapi/v11.0.0/photon.json)       |
-| libpostal-compatible | `@mailwoman/libpostal`                  | [libpostal schema](/openapi/v11.0.0/libpostal.json) |
+| Surface              | Package                                 | OpenAPI 3.1 document                                           |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Native               | `@mailwoman/api`, served by `mailwoman` | [Native schema](pathname:///openapi/v11.0.0/mailwoman.json)    |
+| Nominatim-compatible | `@mailwoman/nominatim`                  | [Nominatim schema](pathname:///openapi/v11.0.0/nominatim.json) |
+| Photon-compatible    | `@mailwoman/photon`                     | [Photon schema](pathname:///openapi/v11.0.0/photon.json)       |
+| libpostal-compatible | `@mailwoman/libpostal`                  | [libpostal schema](pathname:///openapi/v11.0.0/libpostal.json) |
 
 Each package's server serves its own OpenAPI document at `GET /openapi.json` under its own base URL. See the [CLI reference](./cli.mdx) for `mailwoman serve` flags. `mailwoman serve` exits before listening when its preflight finds neither a candidate database nor suitable Who's On First databases. [Data and locales](./data-and-locales.mdx) lists the data prerequisites and installation checks.
 
 ## Native routes
 
-The native schema declares these operations. A response name refers to a schema under `components.schemas` in the [native OpenAPI document](/openapi/v11.0.0/mailwoman.json). The status column lists declared responses other than 200. Runtime faults can return additional statuses.
+The native schema declares these operations. A response name refers to a schema under `components.schemas` in the [native OpenAPI document](pathname:///openapi/v11.0.0/mailwoman.json). The status column lists declared responses other than 200. Runtime faults can return additional statuses.
 
 | Method and path     | Request fields                                                          | 200 response schema         | Other declared statuses |
 | ------------------- | ----------------------------------------------------------------------- | --------------------------- | ----------------------- |

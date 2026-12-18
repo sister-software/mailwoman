@@ -510,6 +510,11 @@
 			"node": "./lib/layers/schema.ts",
 			"default": "./out/layers/schema.js"
 		},
+		"./locale/display": {
+			"types": "./out/locale/display.d.ts",
+			"node": "./lib/locale/display.ts",
+			"default": "./out/locale/display.js"
+		},
 		"./locale/profiles": {
 			"types": "./out/locale/profiles.d.ts",
 			"node": "./lib/locale/profiles.ts",

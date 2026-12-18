@@ -13,3 +13,6 @@ packages/corpus/data/licenses/**
 packages/dictionaries/data/**
 # Translated Docusaurus trees contain non-English prose and are checked by docs/scripts/check/i18n-sync.mts.
 docs/i18n/**
+# Localized README siblings follow the multilanguage README pattern and hold non-English prose.
+README.*.md
+**/README.*.md
