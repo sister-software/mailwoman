@@ -52,9 +52,9 @@ const GazetteerBuildPostcodeIndiaPost: CommandComponent<typeof spec> = ({ option
 			throw new Error("--csv <path-to-india-post-pincode-directory.csv> is required")
 		}
 
-		const { buildPostcodeIndiaPost } = await import("@mailwoman/gazetteer/tools/pipeline/in/indiapost/database")
+		const { buildIndiaPostPINDatabase } = await import("@mailwoman/gazetteer/tools/pipeline/in/indiapost/database")
 
-		const result = await buildPostcodeIndiaPost({
+		const result = await buildIndiaPostPINDatabase({
 			csvPath: options.csv,
 			...(options.geojson ? { boundaryGeoJSONPath: options.geojson } : {}),
 			...(options.out ? { out: options.out } : {}),

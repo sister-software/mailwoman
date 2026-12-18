@@ -140,7 +140,7 @@ function parseCSVLine(line: string): string[] {
 	return fields
 }
 
-function median(values: readonly number[]): number {
+function medianCoordinate(values: readonly number[]): number {
 	const sorted = values.toSorted((a, b) => a - b)
 	const mid = Math.floor(sorted.length / 2)
 
@@ -279,8 +279,8 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 
 		records.push({
 			pincode: pin,
-			latitude: median(acc.lats),
-			longitude: median(acc.lons),
+			latitude: medianCoordinate(acc.lats),
+			longitude: medianCoordinate(acc.lons),
 			minLat,
 			maxLat,
 			minLon,

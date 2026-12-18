@@ -9,7 +9,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { INDIA_POST_LICENSE } from "#tools/pipeline/in/indiapost"
-import { buildPostcodeIndiaPost } from "#tools/pipeline/in/indiapost/database"
+import { buildIndiaPostPINDatabase } from "#tools/pipeline/in/indiapost/database"
 
 const CSV = [
 	"circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude",
@@ -19,7 +19,7 @@ const CSV = [
 	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Vidyanagara B.O",562157,BO,Delivery,"BENGALURU RURAL",KARNATAKA,13.1600000,77.6600000',
 ].join("\n")
 
-describe("buildPostcodeIndiaPost", () => {
+describe("buildIndiaPostPINDatabase", () => {
 	it("builds a sealed postalcode-in-indiapost.db with deterministic IDs, bboxes, and LicenseRef-GODL-India manifest", async () => {
 		await using dir = await temporaryDirectory("indiapost-db-")
 		const csvPath = dir.path("pincode.csv")
@@ -27,7 +27,7 @@ describe("buildPostcodeIndiaPost", () => {
 
 		await writeLocalFile(CSV, csvPath)
 
-		const built = await buildPostcodeIndiaPost({
+		const built = await buildIndiaPostPINDatabase({
 			csvPath,
 			out: outPath,
 			version: "2026-12-18",

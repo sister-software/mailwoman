@@ -63,9 +63,9 @@ export function indiaPostLayerManifest(input: { version: string; now: Date }): L
 }
 
 /**
- * Options for {@link buildPostcodeIndiaPost}.
+ * Options for {@link buildIndiaPostPINDatabase}.
  */
-export interface BuildPostcodeIndiaPostOptions {
+export interface BuildIndiaPostPINDatabaseOptions {
 	/**
 	 * Local path to the downloaded India Post All India Pincode Directory CSV
 	 * (data.gov.in resource `5c2f62fe-5afa-4119-a499-fec9d604d5bd`).
@@ -91,9 +91,9 @@ export interface BuildPostcodeIndiaPostOptions {
 }
 
 /**
- * Build receipt returned by {@link buildPostcodeIndiaPost}.
+ * Build receipt returned by {@link buildIndiaPostPINDatabase}.
  */
-export interface BuildPostcodeIndiaPostResult {
+export interface BuildIndiaPostPINDatabaseResult {
 	out: string
 	inserted: number
 	stats: IndiaPostParseStats
@@ -107,9 +107,9 @@ export interface BuildPostcodeIndiaPostResult {
  * Builds the sealed India Post PIN code SQLite database with deterministic synthetic
  * IDs (`indiaPostPINID`), per-PIN centroids, and bounding boxes.
  */
-export async function buildPostcodeIndiaPost(
-	options: BuildPostcodeIndiaPostOptions
-): Promise<BuildPostcodeIndiaPostResult> {
+export async function buildIndiaPostPINDatabase(
+	options: BuildIndiaPostPINDatabaseOptions
+): Promise<BuildIndiaPostPINDatabaseResult> {
 	const phase = options.onPhase ?? (() => {})
 	const now = options.now ?? new Date()
 	const stamp = isoDate(now)
@@ -124,7 +124,7 @@ export async function buildPostcodeIndiaPost(
 	})
 
 	if (!records.length) {
-		throw new Error(`buildPostcodeIndiaPost: zero located PIN records parsed from ${options.csvPath}`)
+		throw new Error(`buildIndiaPostPINDatabase: zero located PIN records parsed from ${options.csvPath}`)
 	}
 
 	const {
