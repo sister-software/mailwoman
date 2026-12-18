@@ -1,0 +1,67 @@
+---
+title: Adressregister-QS für Behörden
+description: Kommunale, regionale und nationale Adressregister offline aus rohen CSV-Dateien oder versiegelten SQLite-Snapshots gegen ISO-19160-3-Qualitätsregeln prüfen, fehlerhafte CI-Releases blockieren und GeoJSON-Diff-Feeds exportieren.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Behörden & GIS-Teams"
+	title="Adressregister-QS für Behörden"
+	lead="Prüfen Sie kommunale, regionale und nationale Adressregister offline vor der Veröffentlichung an NAD, OpenAddresses, NENA NG911 oder Google Maps Content Partners. Erkennen Sie fehlende Koordinaten, Null-Island-Punkte, gestapelte Koordinaten, durchgerutschte Kopfzeilen und Dubletten mit einem Befehl aus einer rohen CSV-Datei oder einem versiegelten SQLite-Snapshot."
+	actions={[
+		{ label: "Audit-Leitfaden lesen", to: "/guides/audit-address-registers", primary: true },
+		{ label: "Kostenlos unter AGPL starten", to: "/start" },
+		{ label: "Gespräch vereinbaren", kind: "schedule" },
+	]}
+/>
+
+## Rohe CSV-Exporte in einem Schritt prüfen, ohne fehlerhafte Zeilen zu verwerfen
+
+Die meisten Geocoder-Importskripte verwerfen beim Laden Zeilen mit leeren Koordinaten, fehlenden Hausnummern oder fehlerhaftem Text. Dadurch bleiben genau jene Defekte unsichtbar, die GIS-Release-Manager vor der Freigabe eines Registers zählen müssen.
+
+`mailwoman register validate --csv` überführt Ihre rohe CSV-Datei verlustfrei in eine temporäre SQLite-Tabelle, in der fehlende oder nicht-numerische Koordinaten als SQL `NULL`, `(0, 0)`-Zeilen als `(0, 0)`, Koordinaten außerhalb des Wertebereichs mit ihrem Zahlenwert und leere Straßen- oder Hausnummernzellen als leere Zeichenketten erhalten bleiben. Standard-Kopfzeilen aus US DOT NAD, OpenAddresses und Ordnance Survey AddressBase Core werden automatisch erkannt. Eigene kommunale Schemata lassen sich über `--column-map <json-path>` zuordnen.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+Der erzeugte HTML5-Bericht bettet alle Styles inline ein und sendet keine externen Netzwerkanfragen, sodass GIS-Analysten ihn einer kommunalen Open-Data-Veröffentlichung beilegen oder innerhalb einer Air-Gap-Umgebung öffnen können.
+
+## Fünf ISO-19160-3-Qualitätsdimensionen offline geprüft
+
+| Qualitätsdimension          | Erkannte Mängel                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Vollständigkeit             | Fehlende Postleitzahlen, Straßen, Hausnummern, Platzierungen, `source_record_id`, Orte und `status`-Werte.     |
+| Koordinatengültigkeit       | Leere oder nicht-numerische (`NULL` / `NaN`) Koordinaten, ungültige WGS84-Werte und `(0, 0)`-Punkte.           |
+| Dubletten und Stapelung     | Gestapelte Koordinaten oberhalb des Schwellwerts (`--stack-limit`) sowie doppelte Adresspaare.                 |
+| Import-Artefakte            | Platzhalter-Suffixe (`_1`), durchgerutschte CSV-Kopfzeilen, `ancienne commune`-Präfixe und Trennzeichen-Lecks. |
+| Hierarchie und Lizenzierung | Optionale Who's-On-First-Punkt-in-Polygon-Abweichungen sowie abgelehnte SPDX-Lizenzpflichten.                  |
+
+## CI-Pipelines bei Fehlern stoppen und inkrementelle Partner-Feeds ausgeben
+
+Fügen Sie `--strict` hinzu, damit der Befehl bei Fehlern (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon` oder `license-obligation-refused`) mit Exit-Code `1` abbricht. Mit `--format json` veröffentlichen Sie maschinenlesbare QS-Metriken in CI-Zusammenfassungen oder internen Dashboards.
+
+Bei wiederkehrenden Veröffentlichungen an Kartenpartner erzeugen `--diff-against <previous-detail.db>` und `--diff-out <feed.geojson>` deterministische GeoJSON-Features für `added`, `modified` und `retired` – oder mit `--profile google-content-partners` Partner-Feeds im Format `ADD`, `UPDATE` und `DELETE`.
+
+## Entwickelt für souveräne Abläufe im öffentlichen Sektor
+
+Jedes Audit läuft lokal ohne ausgehende HTTP-Anfragen und ohne Abfluss von Bürgeradressen. Mailwoman ist im [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) der Europäischen Kommission gelistet und auf [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman) gespiegelt.
+
+Nutzen Sie Mailwoman kostenlos unter AGPL-3.0 oder mit einer pauschalen kommerziellen Lizenz samt Offline-Ed25519-Schlüsseln und CycloneDX-1.5-Daten-SBOMs. Schritt-für-Schritt-Befehle, Spaltenzuordnungen und Diff-Feed-Schemata finden Sie unter [Adressregister prüfen und Snapshot-Diffs exportieren](/guides/audit-address-registers).
+
+<FeatureCTA
+	heading="Nächstes Adressregister-Release vor der Veröffentlichung prüfen"
+	lead="Erstellen Sie offline ISO-19160-3-Qualitätsberichte für rohe NAD-, OpenAddresses-, AddressBase-Core- oder eigene kommunale CSV-Dateien."
+	links={[
+		{ label: "Leitfaden Adressregister-Audit", to: "/guides/audit-address-registers" },
+		{ label: "Sicherheit und Datensouveränität", to: "/features/security-and-sovereignty" },
+		{ label: "CLI-Referenz", to: "/reference/cli" },
+	]}
+/>

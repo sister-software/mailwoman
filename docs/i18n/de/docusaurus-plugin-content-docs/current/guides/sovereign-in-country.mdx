@@ -1,0 +1,99 @@
+---
+title: Souveränen In-Country-Stack betreiben
+description: Mailwoman-HTTP- und OGC-API-Server in einer Air-Gap- oder nationalen Datenresidenz-Enklave ohne ausgehenden Netzverkehr, mit Offline-Ed25519-Lizenzprüfung und Lizenzpflicht-Schutzregeln betreiben.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Souveränen In-Country-Stack betreiben
+
+Betreiben Sie Adressparsing, Vorwärts- und Reverse-Geokodierung sowie Lizenzprüfung vollständig innerhalb einer nationalen Grenze oder Air-Gap-Enklave ohne ausgehende Netzwerkanfragen.
+
+Mailwoman liefert Modellgewichte direkt im Container-Image oder npm-Paket aus, prüft Ed25519-Lizenzschlüssel offline gegen ein einkompiliertes öffentliches Schlüsselregister und setzt `MAILWOMAN_DATA_POLICY` durch, sodass eingeschränkte Datensätze bereits vor dem Download oder Laden blockiert werden.
+
+## Voraussetzungen
+
+- <NodeRequirement /> oder Docker / Podman auf `linux/amd64` oder `linux/arm64`.
+- Ein über Ihre freigegebene Mediengrenze vorab bereitgestelltes Datenverzeichnis mit `candidate.db` sowie den gewünschten Länder-Adress- oder Straßendatenbanken.
+- SQLite-Dateien im Rollback-Journal-Modus für schreibgeschützte Container-Mounts (`:ro`). Eine SQLite-Datenbank im Write-Ahead-Log-Modus (WAL) benötigt ein beschreibbares Verzeichnis für ihre `-shm`-Datei.
+
+## 1. Eingeschränkte Lizenzpflichten blockieren
+
+Setzen Sie `MAILWOMAN_DATA_POLICY` in Ihrer Umgebung, bevor Sie Datenschichten laden oder abrufen:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- Mit `MAILWOMAN_DATA_POLICY=no-share-alike` blockieren Sie jedes Paket oder jede Schicht mit `ODbL-1.0`- oder `CC-BY-SA`-Verpflichtungen.
+- Ergänzen Sie `no-data-residency` (oder nutzen Sie `MAILWOMAN_DATA_POLICY=strict`, um alle sechs eingeschränkten oder ungeklärten Pflichtklassen zu blockieren) auf grenzüberschreitenden oder geteilten Hosts. Innerhalb einer autorisierten nationalen Enklave, in der eine nationale Residenz-Schicht zulässig ist, setzen Sie `MAILWOMAN_DATA_POLICY="no-share-alike"`, während `no-data-residency` überall sonst aktiv bleibt.
+
+## 2. Lizenzen und Laufzeitbereitschaft offline prüfen
+
+Prüfen Sie einen Plattformschlüssel (`mwl1…`) oder eine kommerzielle Trainingsfreigabe (`mwt1…`) ohne Netzzugang, indem Sie `mailwoman license verify` ohne `--online` ausführen:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+Für eine kommerzielle Trainingsfreigabe übergeben Sie `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Beide Befehle prüfen die Ed25519-Signatur gegen das in `@mailwoman/license/product/trust` einkompilierte Schlüsselregister und erzeugen null HTTP-Anfragen. Bestätigen Sie installierte Datenbanken, aktiven Lizenzstatus und gebundene Schichtpflichten mit:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. HTTP- und OGC-APIs ohne Egress bereitstellen
+
+Starten Sie den Container in einem isolierten Netz (`--network none` oder eine interne Bridge ohne Default-Gateway) mit schreibgeschützt eingebundenem Datenverzeichnis:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+Beim direkten Betrieb unter Node innerhalb einer Air-Gap-VPC starten Sie den kombinierten HTTP- und OGC-API-Server gegen Ihr schreibgeschütztes `MAILWOMAN_DATA_ROOT`:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+Der Server liest ausschließlich lokale SQLite-Datenbanken und gebündelte Modellgewichte und stellt die nativen Parse-/Geocode-Endpunkte sowie die OGC-API-Common-, Search- und DGGS-Routen (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) in einem Prozess bereit. Mit `--serve-items` schalten Sie `/collections/places/items` frei, und mit `--poi-db` verweisen Sie `/collections/venues` auf eine explizite POI-Datenbank außerhalb von `MAILWOMAN_DATA_ROOT`.
+
+## Nächste Schritte in einer souveränen Enklave
+
+- **Lokale Register offline prüfen:** Erstellen Sie ISO-19160-3-Qualitätsberichte und satzgenaue GeoJSON-Snapshot-Diffs direkt in Ihrer Enklave mit [Adressregister prüfen und Snapshot-Diffs exportieren](./audit-address-registers.mdx).
+- **National begrenzte Straßen-Builds:** Für Datensätze mit nationalen Exportbeschränkungen (wie Südkoreas Road Name Address Act) siehe [Territoriale Residenz und lokale Builds](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **Container-Dimensionierung und Health-Probes:** Siehe [Server im Container betreiben](./deploy.mdx).
+
+## Enterprise-Souveränität und Offline-Lizenzierung
+
+Für mehrjährige Offline-Ed25519-Schlüssel, Air-Gap-Paketauslieferung oder ein Architektur-Review vereinbaren Sie ein Gespräch.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Gespräch vereinbaren" />
+</p>
+
+## Weiterführend
+
+- [Sicherheit & Datensouveränität](/features/security-and-sovereignty) für die Compliance- und Beschaffungsübersicht.
+- [Private Adressschichten erstellen und Ordnance-Survey-APIs integrieren](./bring-your-own-address-data.mdx) für private Kunden-CSV-Schichten.
+- [CLI-Referenz](../reference/cli.mdx) für alle Optionen von `mailwoman license`, `mailwoman doctor` und `mailwoman serve`.

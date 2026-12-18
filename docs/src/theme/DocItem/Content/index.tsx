@@ -2,19 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Adds a status notice above each document title, so readers can tell current decisions
- *   from superseded ones without authors adding banners by hand.
- *
- *   Documents with `status: active-decision` or `status: superseded` show a notice.
- *   If `superseded-by` is set, the notice links to that URL.
- *   Other status values show no notice.
- *
- *   The old historical-record banner was removed when archived pages moved outside the published docs tree.
- *   Restore it only if archived pages are published again.
+ * Adds a status notice above decision records and a localized English-fallback notice
+ * (with `<div lang="en">` accessibility markup) on untranslated docs pages.
  */
 
 import Link from "@docusaurus/Link"
 import { useDoc } from "@docusaurus/plugin-content-docs/client"
+import Translate from "@docusaurus/Translate"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import Content from "@theme-original/DocItem/Content"
 import type { Props } from "@theme/DocItem/Content"
 import clsx from "clsx"
@@ -64,10 +59,34 @@ function DocRecordChrome(): ReactNode {
 }
 
 export default function ContentWrapper(props: Props): ReactNode {
+	const { metadata } = useDoc()
+
+	const {
+		i18n: { currentLocale, defaultLocale, localeConfigs },
+	} = useDocusaurusContext()
+
+	const isEnglishFallback =
+		currentLocale !== defaultLocale && !metadata.source.startsWith(`@site/i18n/${currentLocale}/`)
+
+	const localeLabel = localeConfigs[currentLocale]?.label ?? currentLocale
+
 	return (
 		<>
 			<DocRecordChrome />
-			<Content {...props} />
+			{isEnglishFallback ? (
+				<aside className={clsx("alert", "alert--info", styles.recordChrome)} role="note">
+					<Translate id="i18n.fallbackNotice" values={{ language: localeLabel }}>
+						{"This page is not yet translated into {language}. Showing the English original."}
+					</Translate>
+				</aside>
+			) : null}
+			{isEnglishFallback ? (
+				<div lang="en">
+					<Content {...props} />
+				</div>
+			) : (
+				<Content {...props} />
+			)}
 		</>
 	)
 }

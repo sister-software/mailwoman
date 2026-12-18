@@ -1,0 +1,178 @@
+---
+title: Mailwoman-HTTP-Server starten
+description: Den nativen Server mit lokalen Daten starten, seinen Status prüfen, eine Adresse über HTTP parsen und geokodieren, eine Fehlerantwort lesen und den Server stoppen.
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Mailwoman-HTTP-Server starten
+
+In diesem Tutorial starten Sie den nativen Mailwoman-HTTP-Server lokal und senden vier Anfragen: eine Statusprüfung (`/health`), ein Parsing (`/parse`), eine Geokodierung (`/geocode`) und eine Anfrage mit fehlendem Pflichtfeld. Anschließend beenden Sie den Server sauber.
+
+Prüfen Sie Downloadgrößen vor dem Herunterladen mit `--dry-run`. Exakte Koordinaten, Datenstände und Versionen spiegeln die von Ihnen installierten Pakete und Snapshots wider. Die `/health`-Antwort nennt das geladene Modell und die geladenen Datenbanken.
+
+## Voraussetzungen
+
+- <NodeRequirement />.
+- Ein leeres Projektverzeichnis.
+
+Installieren Sie zunächst `mailwoman`:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Der native Server startet nicht ohne Geodaten: Findet er weder eine Kandidaten- noch Who's-On-First-Datenbanken, beendet er sich vor dem Lauschen mit Status `1`. Laden Sie die weltweiten Ortskandidaten und die Adresspunkte für Washington, DC herunter:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+```
+
+Prüfen Sie die `--dry-run`-Ausgabe auf die aktuellen Größen (etwa 5,1 GB für `places` und 8 MB für DC-Straßenabschnitte). Falls Sie [Eine Adressdatei geokodieren](./geocode-a-file.mdx) bereits durchgeführt haben, liegen beide Pakete schon lokal vor.
+
+```sh
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+## 1. Server starten
+
+Starten Sie den Server auf Port 7801 mit einem Worker-Prozess, gebunden ausschließlich an die lokale Loopback-Schnittstelle:
+
+```sh
+npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
+```
+
+Der Server liest seine Daten aus `$MAILWOMAN_DATA_ROOT`. Sobald der Worker lauscht, gibt er Adresse, Worker-Anzahl, aktive Endpunkte und Lizenzhinweis aus:
+
+```text
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
+mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
+A commercial license waives that obligation: https://mailwoman.post/license
+```
+
+Ihre Prozess-ID weicht ab. Lassen Sie dieses Terminal offen und wechseln Sie für die nächsten Schritte in ein zweites Terminal. Ohne `--cpus` dimensioniert der Server seinen Worker-Pool automatisch anhand von CPU-Kernen und verfügbarem RAM bis maximal 8 Worker.
+
+## 2. Zustand prüfen
+
+```sh
+curl -i http://127.0.0.1:7801/health
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 861
+Date: Wed, 11 Nov 2026 04:01:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
+```
+
+`status: "ok"` zeigt an, dass der Server antwortet. Unter `model` stehen Name, Version und Locale des geladenen Modells; `data` nennt das Datenverzeichnis und die gefundenen Ortsdatenbanken. Ob eine Geokodierung trifft, prüft Schritt 4.
+
+Der Start dauert einige Sekunden, während der Worker Modell und Indizes lädt. Planen Sie etwa 600 MB RAM pro Worker ein, linear skalierend mit `--cpus`.
+
+## 3. Adresse parsen
+
+Senden Sie eine Adresse an `GET /parse`:
+
+```sh
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1288
+Date: Wed, 11 Nov 2026 04:01:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1 Main St, Burlington, VT 05401","components":[{"tag":"house_number","value":"1"},{"tag":"street","value":"Main"},{"tag":"street_suffix","value":"St"},{"tag":"locality","value":"Burlington"},{"tag":"region","value":"VT"},{"tag":"postcode","value":"05401"}],"tree":{"raw":"1 Main St, Burlington, VT 05401","roots":[{"tag":"region","start":23,"end":25,"value":"VT","confidence":0.9226666048278145,"children":[{"tag":"locality","start":11,"end":21,"value":"Burlington","confidence":0.9404526283967346,"children":[{"tag":"street","start":2,"end":6,"value":"Main","confidence":0.9411343728470462,"children":[{"tag":"house_number","start":0,"end":1,"value":"1","confidence":0.922763171600838,"children":[]},{"tag":"street_suffix","start":7,"end":9,"value":"St","confidence":0.9155597718291063,"children":[]}]},{"tag":"postcode","start":26,"end":31,"value":"05401","confidence":0.9149451157238078,"children":[]}]}]}],"country":"US","localeCountry":{"country":"US","confidence":0.9999990244989009}},"debug":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+`components` listet die erkannten Bestandteile in Eingabereihenfolge, `tree` schachtelt sie von der Region bis zur Hausnummer samt Zeichen-Offsets `start` und `end`. Ein Parse wertet nur Text aus und schlägt keinen Ort nach, weshalb er auch eine Vermont-Adresse ohne installierte Vermont-Daten verarbeitet.
+
+## 4. Adresse geokodieren
+
+Senden Sie einen JSON-Body an `POST /geocode`:
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1680
+Date: Wed, 11 Nov 2026 04:01:09 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+Der Server liefert eine `address_point`-Koordinate aus der US National Address Database (`coordinate_source.source: "overture:NAD"`). Das Antwortformat entspricht exakt der CLI-Ausgabe von `mailwoman geocode`; [Eine Adressdatei geokodieren](./geocode-a-file.mdx) erklärt jedes Feld.
+
+## 5. Fehlerantwort lesen
+
+Senden Sie eine Geokodierungsanfrage ohne `address`:
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 45
+Date: Wed, 11 Nov 2026 04:01:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"address is required","detail":null}
+```
+
+Ein Anfragefehler liefert einen 4xx-Status samt `error`-Meldung. Prüfen Sie im Client stets den HTTP-Statuscode, bevor Sie den Body als Ergebnis verarbeiten.
+
+## 6. Server beenden
+
+Senden Sie ein Beendigungssignal an die beim Start ausgegebene Manager-PID:
+
+```sh
+kill 3934763
+```
+
+Der Server fährt seinen Worker geordnet herunter und beendet sich mit Status `0`:
+
+```text
+[serve] worker 3934800 draining
+```
+
+## Ergebnis
+
+Sie können `mailwoman serve` mit Ihrem Datenverzeichnis starten und über `GET /health`, `GET /parse` und `POST /geocode` prüfen. Ungültige Anfragen beantwortet der Server mit 4xx und einer `error`-Meldung, und ein `SIGTERM` an den Manager-Prozess beendet den Dienst sauber.
+
+Die [HTTP-Referenz](../reference/http.mdx) dokumentiert alle nativen Routen sowie die Kompatibilitätsrouten für Nominatim, Photon und libpostal. [Betriebsoptionen](/product/deployment) vergleicht den Server mit Bibliothek und Browser-Laufzeit.

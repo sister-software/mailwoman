@@ -2,7 +2,7 @@
 summary: Write the house number before the street name, then the five-digit postcode and the commune on the last domestic line.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
-    to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
+    to: "pathname:///research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
 ## Apartments, house numbers and CEDEX

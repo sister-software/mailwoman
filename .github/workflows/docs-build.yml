@@ -108,6 +108,10 @@ jobs:
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: node docs/scripts/check/docs-structure.mts
 
+      - name: Docs i18n catalog and page checks
+        if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
+        run: node docs/scripts/check/i18n-sync.mts
+
       - name: Enable Corepack (yarn 4)
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: corepack enable

@@ -2,7 +2,7 @@
 summary: Give the building number or name, street and post town. Put the postcode on the last domestic line.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
-    to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
+    to: "pathname:///research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
 ## Post towns and building names

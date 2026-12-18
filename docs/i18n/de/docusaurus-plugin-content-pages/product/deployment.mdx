@@ -1,0 +1,22 @@
+---
+title: Betriebsoptionen
+description: Mailwoman in einer Anwendung, im Browser oder als gemeinsamer HTTP-Dienst betreiben.
+---
+
+# Betriebsoptionen
+
+| Laufzeit                                | Einrichtung                                                                                                                                                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Node.js-Anwendung](/reference/library) | Installieren Sie `mailwoman`, um direkt im eigenen Prozess zu parsen. Der gebündelte 22-MB-Parser deckt über 215 Regionen ohne Geodatenbank ab. Koordinatenabfragen benötigen einen Resolver und lokale Daten. |
+| [Browser](/guides/parse-in-browser)     | Liefern Sie Modell, Begleitdateien und WebAssembly-Laufzeit über Ihre eigene Origin aus. Der Parser läuft im Tab. Nur der Build benötigt Node.js.                                                              |
+| [HTTP-Dienst](/tutorials/run-a-server)  | Installieren Sie vor dem Start von `mailwoman serve` eine gültige Kandidaten- oder Who's-On-First-Datenbank. Der native Server verlangt diese auch für reine Parse-Anfragen.                                   |
+| Container                               | Stellen Sie eine kompatible Laufzeit bereit und mounten Sie eine lesbare Datenbank. Testen Sie das Image auf der Zielplattform, bevor Sie den Host dimensionieren.                                             |
+| Serverless                              | Prüfen Sie Laufzeit, Dateisystemzugriff, Paketgröße, Speicher- und Kaltstartlimits der Plattform mit genau den Dateien, die Ihr Anwendungsfall benötigt.                                                       |
+
+## Speicherplatz und Arbeitsspeicher
+
+Die [Laufzeitreferenz](/reference/packages-and-runtime) nennt unterstützte Node.js-Versionen und Paketgrößen. Planen Sie Geodatenbanken und Arbeitsspeicher separat ein. Die Übertragungsgröße im Browser hängt von den Laufzeit-Assets, der Kompression und dem Caching ab.
+
+## Installation prüfen
+
+Führen Sie in der Zielumgebung `mailwoman data status` und `mailwoman doctor --verbose` aus. Testen Sie eine Anfrage gegen das [HTTP-Schema](/reference/http) und messen Sie Latenz sowie Speicherbedarf vor Ort. Zugriff und Aufbewahrung liegen beim Betreiber. Für installierte Daten gelten weiterhin deren [Quellbedingungen](/product/data-and-licensing).

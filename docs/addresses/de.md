@@ -2,7 +2,7 @@
 summary: Write the street name before the house number and the five-digit postcode before the town.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
-    to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
+    to: "pathname:///research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
 ## House numbers, lockers and PO boxes

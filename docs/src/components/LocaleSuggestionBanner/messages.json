@@ -1,0 +1,27 @@
+{
+	"de": {
+		"prompt": "Diese Seite ist auch auf Deutsch verfügbar.",
+		"action": "Zu Deutsch wechseln",
+		"dismiss": "Schließen"
+	},
+	"fr": {
+		"prompt": "Cette page est également disponible en français.",
+		"action": "Passer en français",
+		"dismiss": "Fermer"
+	},
+	"es": {
+		"prompt": "Esta página también está disponible en español.",
+		"action": "Cambiar a español",
+		"dismiss": "Cerrar"
+	},
+	"ja": {
+		"prompt": "このページは日本語でもご覧いただけます。",
+		"action": "日本語に切り替え",
+		"dismiss": "閉じる"
+	},
+	"en": {
+		"prompt": "This page is also available in English.",
+		"action": "Switch to English",
+		"dismiss": "Dismiss"
+	}
+}

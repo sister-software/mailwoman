@@ -1,0 +1,96 @@
+---
+title: Adressregister prüfen und Snapshot-Diffs exportieren
+description: Versiegelte Adresspunkt-Datenbanken oder rohe CSV-Register offline gegen ISO-19160-3-Qualitätsregeln prüfen und satzgenaue GeoJSON-Diff-Feeds zwischen zwei Ständen exportieren.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Adressregister prüfen und Snapshot-Diffs exportieren
+
+Erkennen Sie fehlerhafte Koordinaten, gestapelte Dubletten, fehlende Postleitzahlen und durchgerutschte Spaltenköpfe, bevor ein neues nationales oder kommunales Adressregister produktiv geht.
+
+`mailwoman register validate` läuft offline gegen jede versiegelte `detail.db` oder rohe Adress-CSV (`--csv`), erzeugt einen eigenständigen HTML- oder JSON-Bericht nach ISO 19160-3, bricht CI-Läufe bei Fehlern mit `--strict` ab und exportiert satzgenaue GeoJSON-Diff-Feeds zwischen aufeinanderfolgenden Snapshots.
+
+## Voraussetzungen
+
+- <NodeRequirement /> und installiertes `mailwoman`.
+- Entweder eine rohe Adress-CSV (NAD, OpenAddresses, OS AddressBase Core oder eigene Spaltenköpfe mit `--column-map`) oder eine versiegelte `detail.db`-Datenbank (optional ergänzt um `lookup.db` und `wof-polygons.db` für Manifest-Metadaten und Punkt-in-Polygon-Prüfungen).
+
+## 1. Rohe Adress-CSV in einem Schritt prüfen
+
+Prüfen Sie eine rohe CSV direkt, ohne vorher eine Serving-Datenbank zu bauen. Mailwoman überführt jede nicht-leere Zeile verlustfrei in eine temporäre SQLite-Datei mit nullable Koordinaten, sodass fehlende oder nicht-numerische Koordinaten, `(0, 0)`-Zeilen, Werte außerhalb des WGS84-Bereichs, leere Straßen- oder Hausnummernzellen sowie durchgerutschte Kopfzeilen vollständig gezählt werden:
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Standard-Kopfzeilen aus US DOT NAD, OpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`) und OS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) werden automatisch erkannt. Übergeben Sie `--column-map <json-path>` für eigene kommunale Spaltennamen und `--license <spdx>` zur Prüfung gegen `--policy`-Regeln.
+
+## 2. Offline-ISO-19160-3-Qualitätsbericht für `detail.db` erstellen
+
+Erzeugen Sie einen eigenständigen HTML-Bericht ohne externe Stylesheets oder CDN-Anfragen und beenden Sie den Prozess bei Fehlern mit einem Exit-Code ungleich Null:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Jedes Audit prüft fünf Dimensionen:
+
+- **Vollständigkeit:** Fehlende Postleitzahlen, Straßen, Hausnummern, Platzierungen, `source_record_id`, Orte und Verteilungen von `status`.
+- **Koordinatengültigkeit:** Werte außerhalb des WGS84-Bereichs, nicht-endliche Zahlen und `(0, 0)`-Null-Island-Koordinaten.
+- **Dubletten und Stapelung:** Gestapelte Koordinaten-Cluster und doppelte Adresspaare.
+- **Import-Artefakte:** Platzhalter-Suffixe (`_1`), durchgerutschte CSV-Kopfzeilen sowie doppelte Straßen-/Ortswerte.
+- **Hierarchie und Lizenzierung:** Optionale Who's-On-First-Punkt-in-Polygon-Abweichungen, `layer_manifest`-Herkunft und Lizenzpflicht-Befunde.
+
+Mit `--format json` geben Sie maschinenlesbare Ergebnisse für Pipelines und Dashboards aus.
+
+## 3. Satzgenaue GeoJSON-Snapshot-Diffs exportieren
+
+Vergleichen Sie zwei aufeinanderfolgende Registerstände (`v1` und `v2`), um einen inkrementellen GeoJSON-Feed (`added`, `modified`, `retired`, geschlüsselt über `(source_id, source_record_id)` mit `address_id`-Fallback) zu erzeugen:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. Feed für Google Maps Content Partners exportieren
+
+Für Pipelines mit Ziel Google Maps Content Partners setzen Sie `--profile google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+Jedes GeoJSON-Feature bildet seine Eigenschaften auf `operation` (`ADD`, `UPDATE` oder `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, normalisiertes `placement` und – sofern eine begleitende `lookup.db` vorliegt – `snapshot_date` ab.
+
+## Weiterführend
+
+- [Adressregister-QS in GitHub Actions und GitLab CI automatisieren](./automate-register-qa-ci.mdx) für den Einsatz von `mailwoman/register-validate-action@v1` oder dem openCode.de-GitLab-CI-Template.
+- [Adressregister-QS für Behörden](/features/public-agency-register-qa) für die Überblicksseite.
+- [Souveränen In-Country-Stack betreiben](./sovereign-in-country.mdx) für Audits in Air-Gap-Umgebungen.
+- [Private Adressschichten erstellen und Ordnance-Survey-APIs integrieren](./bring-your-own-address-data.mdx) zum Erzeugen privater `detail.db`-Schichten aus CSV-Dateien.
+- [CLI-Referenz](../reference/cli.mdx) für alle Flags von `mailwoman register validate`.

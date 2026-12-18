@@ -1,0 +1,875 @@
+{
+	"home.hero.title": {
+		"message": "Adressen parsen. Orte finden. Selbst betreiben."
+	},
+	"home.hero.subtitle": {
+		"message": "Installieren Sie Mailwoman über npm mit einem integrierten, 22 MB großen globalen neuronalen Parser. Ergänzen Sie lokale Geodaten, wenn Sie Koordinaten benötigen. Betreiben Sie beides in Ihrer eigenen Anwendung oder auf Ihrem eigenen Server."
+	},
+	"home.hero.next": {
+		"message": "Geokodieren öffnet Earth, oder {playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "testen Sie den Browser-Parser unten ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "Hauskoordinaten-Genauigkeit (50 m)"
+	},
+	"home.proof.ramFootprint": {
+		"message": "Weltweiter RAM-Bedarf"
+	},
+	"home.proof.abstention": {
+		"message": "Nicht-Adress-Enthaltung"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "Maschinengeprüfte Release-Urteile"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe & openCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "Benchmarks und Nachweise"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "Warum Mailwoman"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "Jede Koordinate dauerhaft speichern"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "Speichern Sie zugeordnete Koordinaten unbefristet in Postgres, Snowflake oder BigQuery – ohne Googles 30-Tage-Cache-Ablauf oder den 8-fachen Speicheraufschlag von Amazon Location."
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "Pauschal {price}/Monat bei jedem Volumen"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "Keine Gebühren pro Abfrage oder Tastenanschlag – egal ob 100 Tsd. oder 100 Mio. Adressen. Weltweiter Betrieb läuft auf einem 6–24-USD/Monat-Container oder kostenlos unter AGPL."
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "Keine personenbezogenen Daten verlassen Ihr Netz"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "Betreiben Sie den 22 MB großen globalen Parser und den schreibgeschützten SQLite-Geocoder in Ihrer VPC, in Air-Gap-Containern oder per WebAssembly im Browser ohne externe Auftragsverarbeiter."
+	},
+	"home.howItWorks.heading": {
+		"message": "So funktioniert eine Abfrage"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "Parsen"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "Der Parser kennzeichnet Bestandteile des Adresstexts und liefert deren Positionen im normalisierten Text. Das veröffentlichte Modell läuft in Node.js oder im Browser."
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "Auflösen"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "Sind lokale Geodaten installiert, ermittelt der Geocoder aus dem geparsten Text einen passenden Ort oder eine Koordinate, sofern die Datenbasis dies trägt."
+	},
+	"home.howItWorks.check.title": {
+		"message": "Ergebnis prüfen"
+	},
+	"home.howItWorks.check.body": {
+		"message": "Prüfen Sie vor der Verwendung einer Koordinate die zurückgegebene Auflösungsstufe und die Herkunftsfelder. Ein Stadt- oder Regionstreffer liefert den repräsentativen Punkt dieses Ortes."
+	},
+	"home.coverage.heading": {
+		"message": "Funktioniert es mit Ihren Adressen?"
+	},
+	"home.coverage.lead": {
+		"message": "Mailwoman parst Adressen weltweit ohne Datenbank. Die Genauigkeit der Geokodierung richtet sich nach den lokalen Kartendaten – OpenStreetMap ist standardmäßig enthalten, ergänzt durch optionale ODbL-freie nationale Register."
+	},
+	"home.features.formParsing.title": {
+		"message": "Formulareingaben parsen"
+	},
+	"home.features.formParsing.body": {
+		"message": "Extrahieren Sie Einheiten, Straßen, Orte und Postleitzahlen aus einzeilig eingefügten Adressen."
+	},
+	"home.features.browserParsing.title": {
+		"message": "Im Browser parsen"
+	},
+	"home.features.browserParsing.body": {
+		"message": "Führen Sie den WebAssembly-Parser direkt im Browser-Tab aus – ohne API-Aufrufe oder Schlüssel."
+	},
+	"home.features.validation.title": {
+		"message": "Adressannahme validieren"
+	},
+	"home.features.validation.body": {
+		"message": "Prüfen Sie Pflichtbestandteile und länderspezifische Postleitzahlenmuster gegen Ihre Regeln."
+	},
+	"home.features.dedup.title": {
+		"message": "Dubletten abgleichen"
+	},
+	"home.features.dedup.body": {
+		"message": "Normalisieren, blocken und bewerten Sie Adresspaare, ohne unterschiedliche Wohnungen zusammenzuführen."
+	},
+	"home.features.batch.title": {
+		"message": "Dateien im Stapel geokodieren"
+	},
+	"home.features.batch.body": {
+		"message": "Lösen Sie Millionen Zeilen lokal mit Genauigkeitsstufen pro Zeile und ohne nutzungsabhängige Gebühren auf."
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "Kompatible HTTP-APIs tauschen"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "Leiten Sie bestehende Nominatim-, Photon- und libpostal-Clients auf einen lokalen Mailwoman-Server um."
+	},
+	"home.features.sovereignty.title": {
+		"message": "Ohne PII-Abfluss betreiben"
+	},
+	"home.features.sovereignty.body": {
+		"message": "Betreiben Sie Mailwoman offline in Air-Gap-VPCs mit Ed25519-Schlüsseln, CycloneDX-SBOMs und Lizenzpflicht-Kontrollen."
+	},
+	"home.features.telecom.title": {
+		"message": "Glasfaser- & MDU-Ausbau planen"
+	},
+	"home.features.telecom.body": {
+		"message": "Trennen Sie Gebäudeeingänge von Dachpunkten, prüfen Sie Gebäudedossiers und binden Sie FCC-BDC- oder Ofcom-Daten ein."
+	},
+	"home.features.heading": {
+		"message": "Adressfunktionen"
+	},
+	"home.features.exploreAll": {
+		"message": "Alle Adressfunktionen entdecken →"
+	},
+	"home.pricingTeaser.title": {
+		"message": "Kostenlos unter der AGPL. Kommerzielle Lizenzierung für {price} im Monat."
+	},
+	"home.pricingTeaser.body": {
+		"message": "Keine nutzer- oder adressbezogenen Gebühren für berechtigte Unternehmen. Weltweiter Betrieb läuft typischerweise auf einem 6–24-USD/Monat-Container; lizenzierte Datenpakete lassen sich mit einem kostenlosen 30-Tage-Evaluationsschlüssel testen."
+	},
+	"home.pricingTeaser.cta": {
+		"message": "Preise ansehen"
+	},
+	"home.featured.heading": {
+		"message": "Adressdaten in der Praxis"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "Drei Anbieterdatensätze auf einer gemeinsamen Karte von Texas zusammengeführt."
+	},
+	"home.featured.texas.title": {
+		"message": "Entitätenabgleich über drei Behördenregister ohne gemeinsamen Schlüssel"
+	},
+	"home.featured.texas.body": {
+		"message": "Drei öffentliche Datensätze – ein nationales Anbieterregister, eine FCC-Förderdatei und eine bundesstaatliche Lizenzliste – teilen keinen gemeinsamen Identifikator. Mailwoman normalisierte und geokodierte jede Adresse lokal, sodass alle zusammengehörigen Organisationen ohne Übermittlung sensibler Datensätze an eine externe API auf einer Karte zusammenliefen."
+	},
+	"home.featured.texas.cta": {
+		"message": "Registerstudie lesen"
+	},
+	"home.featured.ny.title": {
+		"message": "Den genauen Quelldatensatz hinter jeder Koordinate prüfen"
+	},
+	"home.featured.ny.body": {
+		"message": "Jeder Hauskoordinaten-Treffer trägt Quelldatensatz, Veröffentlichungsstand und Platzierungsklasse – hier getrennt zwischen der bundesweiten National Address Database im Bundesstaat New York und OpenAddresses in New York City. Regulierte Teams behalten einen lückenlosen Nachweis für jede produktiv gespeicherte Koordinate."
+	},
+	"home.featured.ny.cta": {
+		"message": "Quellenkarte für New York erkunden"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "Adresspunkte in New York, eingefärbt nach Quelldatensatz."
+	},
+	"home.quickStart.heading": {
+		"message": "Schnellstart"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "Ergebnis"
+	},
+	"home.quickStart.explanation": {
+		"message": "Jede Zeile nennt ein Label, seine Position im normalisierten Text und seinen Wert. Das Einstiegs-Tutorial erklärt das Lesen der Spans. Für Geokodierung ist eine separate Geodatenschicht erforderlich."
+	},
+	"home.quickStart.cta": {
+		"message": "Ersten Parse ausführen"
+	},
+	"home.meta.description": {
+		"message": "Adressen mit den veröffentlichten npm-Paketen parsen. Lokale Geodaten für Orte und Koordinaten ergänzen. Mailwoman in der eigenen Anwendung oder auf dem eigenen Server betreiben."
+	},
+	"home.playground.ariaLabel": {
+		"message": "Interaktiver Adressparser im Browser"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "Sicherheit & Datensouveränität"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "Kein PII-Abfluss, Offline-Ed25519-Schlüssel, CycloneDX-SBOMs und Lizenzpflicht-Kontrollen."
+	},
+	"pricing.guides.telecom.label": {
+		"message": "Telekommunikation & Glasfaser-MDU-Planung"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "Parsing auf Wohneinheitsebene, Eingang vs. Dachpunkt, Gebäudedossiers sowie BDC-/Ofcom-Daten."
+	},
+	"pricing.guides.customModels.label": {
+		"message": "Eigene regionale Modelle"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "Private Modelle für regionale oder branchenspezifische Adressformate mit signierter Herkunft trainieren."
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman (Self-Hosted)"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "~6–24 USD/Monat (VM mit 1–2 GB RAM)"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "Schreibgeschütztes SQLite + 22 MB neuronaler Parser; ~5 Min. Einrichtung, keine Datenbankadministration."
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias (Self-Hosted)"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "0 USD (Open Source)"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "~500–1.000+ USD/Monat (75–128 GB RAM)"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "1 TB+ NVMe-SSD, mehrtägige Planet-Importe und laufender Betrieb von PostgreSQL oder Elasticsearch."
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "Gehostete APIs (1 Mio. gespeicherte Abfragen)"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored, Mapbox Permanent oder Google Address Validation; personenbezogene Daten verlassen Ihre VPC."
+	},
+	"pricing.faq.eval.q": {
+		"message": "Kann unser Team Mailwoman intern evaluieren, ohne AGPL-Pflichten auszulösen?"
+	},
+	"pricing.faq.eval.a": {
+		"message": "Ja. Der interne Betrieb von Mailwoman zur Evaluation oder internen Backoffice-Verarbeitung stellt keinen Netzwerkdienst für externe Nutzer gemäß AGPL Abschnitt 13 bereit. Führen Sie {cmd} aus, um einen einmaligen 30-Tage-Schlüssel für alle lizenzierten nationalen Adressdatensätze zu erhalten."
+	},
+	"pricing.faq.compute.q": {
+		"message": "Was kostet Self-Hosting tatsächlich an Cloud-Rechenleistung?"
+	},
+	"pricing.faq.compute.a": {
+		"message": "Weltweite SQLite-Geokodierung samt dem 22 MB großen globalen neuronalen Parser läuft mit unter 1 GB RAM auf einem Standard-Container oder einer Einstiegs-VM für 6–24 USD/Monat. Da die Datensätze unveränderliche, schreibgeschützte SQLite-Dateien sind, entfällt das Dimensionieren und Betreiben eines PostgreSQL- oder Elasticsearch-Clusters."
+	},
+	"pricing.faq.expiry.q": {
+		"message": "Was passiert mit Produktivdiensten, wenn ein kommerzieller Schlüssel abläuft?"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "Es gibt keinen Laufzeit-Kill-Switch und keinen Online-Lizenzabruf, sodass eine verzögerte Verlängerung keine Produktion unterbricht und installierte Pakete lokal lesbar bleiben. Ein abgelaufener Schlüssel sperrt lediglich den Download neuer lizenzierter Pakete; bei Kündigung enden die kommerziellen Nutzungsrechte nach der 14-tägigen Nachfrist, und die weitere Nutzung fällt auf AGPL-3.0-only zurück."
+	},
+	"pricing.faq.odbl.q": {
+		"message": "Können wir ohne OpenStreetMap-ODbL-Share-Alike-Pflichten arbeiten?"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "Ja. Setzen Sie {envFlag} (oder {strictFlag}), um ODbL- und CC-BY-SA-Pakete automatisch zu blockieren und ausschließlich auf den 26 permissiven nationalen Adressregistern sowie Ihren eigenen privaten Adressdateien zu arbeiten."
+	},
+	"pricing.table.included": {
+		"message": "Enthalten"
+	},
+	"pricing.table.byAgreement": {
+		"message": "Nach Vereinbarung"
+	},
+	"pricing.table.row.overlays": {
+		"message": "Länder-Overlays und zusätzliche Atlas-Daten"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "Nach Erklärung einer berechtigten Nutzung verfügbar"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "Proprietäre Bedingungen für abgedeckten Code und Modelle"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "Eigenständige Weiterverbreitung"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "Unter der AGPL"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "Nicht enthalten"
+	},
+	"pricing.table.row.support": {
+		"message": "Support"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "Öffentlicher Issue-Tracker"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "Engineering-Support"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "Benannte Ansprechpartner und vereinbarte Reaktionszeiten"
+	},
+	"pricing.table.row.custom": {
+		"message": "Eigene Modelle und Abnahmetests"
+	},
+	"pricing.meta.title": {
+		"message": "Preise"
+	},
+	"pricing.meta.description": {
+		"message": "Kostenlos unter der AGPL oder {price} im Monat für eine kommerzielle Lizenz. Keine Gebühren pro Adresse bei jedem Volumen."
+	},
+	"pricing.hero.title": {
+		"message": "Pauschale Lizenzierung. Keine Gebühren pro Adresse."
+	},
+	"pricing.hero.lead": {
+		"message": "Betreiben Sie Mailwoman selbst unter der AGPL oder mit einer pauschalen kommerziellen Lizenz für {price}/Monat. Führen Sie zehntausend oder zehn Millionen Abfragen auf Ihrer eigenen Infrastruktur ohne laufende API-Zählerkosten aus."
+	},
+	"pricing.hero.compareBill": {
+		"message": "API-Rechnung vergleichen ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "Geocoder vergleichen →"
+	},
+	"pricing.tier.oss.name": {
+		"message": "Open Source"
+	},
+	"pricing.tier.oss.price": {
+		"message": "Kostenlos"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "Für alle, die Mailwoman unter der AGPL einsetzen."
+	},
+	"pricing.tier.oss.p1": {
+		"message": "Parser, Geocoder, Server und Basismodell"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "Kostenloser 30-Tage-Evaluationsschlüssel für alle lizenzierten Datensätze"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "Lizenzierte Datendownloads mit berechtigtem Schlüssel"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "AGPL-Namensnennungs- und Quellcodepflichten gelten"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "Mailwoman installieren"
+	},
+	"pricing.tier.comm.name": {
+		"message": "Kommerziell"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "pro Unternehmen und Monat, oder {yearly} pro Jahr ({yearlyPerMonth}/Monat)"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "Für Unternehmen mit weniger als 250 Beschäftigten und unter 10 Mio. USD Jahresumsatz."
+	},
+	"pricing.tier.comm.p1": {
+		"message": "Proprietäre Produkte und gehostete Dienste"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "Alle Entwickler und Umgebungen im lizenzierten Unternehmen"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "Alle Länder-Overlays, Atlas-Stufen und 30-Tage-Evaluation"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "Inferenz mit veröffentlichten vortrainierten Modellen"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "Lizenz kaufen"
+	},
+	"pricing.tier.ent.name": {
+		"message": "Enterprise"
+	},
+	"pricing.tier.ent.price": {
+		"message": "Individuell"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "Jahresvereinbarung"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "Für größere Unternehmen oder Deployments mit individuell verhandelten Bedingungen."
+	},
+	"pricing.tier.ent.p1": {
+		"message": "OEM-Weiterverbreitung nach Vereinbarung"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "Eigene Modelle und Abnahmetests nach Vereinbarung"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "Benannte Support-Ansprechpartner und vereinbarte Reaktionszeiten"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "Gespräch vereinbaren"
+	},
+	"pricing.calculator.heading": {
+		"message": "Monatlicher API-Kostenvergleich"
+	},
+	"pricing.calculator.lead": {
+		"message": "Wählen Sie ein monatliches Abfragevolumen, um veröffentlichte Listenpreise gehosteter Geocoding-APIs mit der pauschalen kommerziellen Mailwoman-Lizenz für {price}/Monat zu vergleichen. Das Hosting erfolgt separat (typischerweise ein Container oder eine VM für 6–24 USD/Monat)."
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "Alle {count} Geocoder-Vergleiche lesen →"
+	},
+	"pricing.tco.heading": {
+		"message": "Gesamtbetriebskosten: Lizenz + Infrastruktur"
+	},
+	"pricing.tco.lead": {
+		"message": "Auch „kostenlose“ Self-Hosted-Geocoder verursachen hohe monatliche Cloud-Kosten. Vergleichen Sie weltweite Lizenz- und typische VM-Rechenkosten direkt nebeneinander:"
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "Lizenz: {value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "Rechenleistung: {value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "Kommerzielle Lizenz erwerben"
+	},
+	"pricing.checkout.lead": {
+		"message": "Self-Service-Checkout für berechtigte Unternehmen (weniger als 250 Beschäftigte und unter 10 Mio. USD Jahresumsatz). Sofortige Schlüsselausgabe ohne Vertriebswartezeit."
+	},
+	"pricing.features.heading": {
+		"message": "Leistungsumfang der Tarife"
+	},
+	"pricing.features.lead": {
+		"message": "Alle Tarife enthalten Parser, Geocoder, Server und die Basis-Modellgewichte."
+	},
+	"pricing.table.col.feature": {
+		"message": "Funktion"
+	},
+	"pricing.table.col.oss": {
+		"message": "Open Source"
+	},
+	"pricing.table.col.comm": {
+		"message": "Kommerziell"
+	},
+	"pricing.table.col.ent": {
+		"message": "Enterprise"
+	},
+	"pricing.table.notIncluded": {
+		"message": "Nicht enthalten"
+	},
+	"pricing.features.currencyNote": {
+		"message": "Alle Preise verstehen sich in US-Dollar zuzüglich Umsatzsteuer und sonstiger Steuern."
+	},
+	"pricing.guides.heading": {
+		"message": "Enterprise-Betriebsleitfäden"
+	},
+	"pricing.faq.heading": {
+		"message": "Häufige Fragen zu Lizenzierung und Self-Hosting"
+	},
+	"pricing.terms.heading": {
+		"message": "Lizenzbedingungen"
+	},
+	"pricing.terms.p1": {
+		"message": "Open-Source-Projekte, gemeinnützige Organisationen, Hochschulen und Studierende können {declareLink}, um lizenzierte Downloads unter der AGPL freizuschalten. Eine einmalige 30-Tage-Evaluation ist ebenfalls verfügbar. Abgelaufene Schlüssel besitzen keinen Laufzeit-Kill-Switch und blockieren lediglich neue lizenzierte Downloads; nach Kündigung eines kommerziellen Abonnements fällt die weitere Nutzung nach der 14-tägigen Nachfrist auf AGPL-3.0-only zurück."
+	},
+	"pricing.terms.declareLink": {
+		"message": "eine berechtigte Nutzung erklären"
+	},
+	"pricing.terms.p2": {
+		"message": "Der Abonnementpreis bleibt während der aktiven Laufzeit unverändert. Die {commercialAgreementLink} begrenzt die Self-Service-Berechtigung auf Unternehmen mit weniger als 250 Beschäftigten und unter 10 Mio. USD Jahresumsatz und schließt eigenständigen Weiterverkauf, Unterlizenzierung und kommerzielles Training aus. Für Training ist eine {trainingAgreementLink} erforderlich."
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "kommerzielle Vereinbarung"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "gesonderte schriftliche Vereinbarung"
+	},
+	"pricing.terms.p3": {
+		"message": "Komponenten und Referenzdaten Dritter behalten ihre jeweiligen {sourceLicensesLink}. Es gibt keinen festen Datenaktualisierungsplan."
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "Quelllizenzen"
+	},
+	"pricing.sources.heading": {
+		"message": "Preisquellen"
+	},
+	"theme.SearchBar.label": {
+		"message": "Suchen"
+	},
+	"coverageMap.unavailable": {
+		"message": "Die interaktive Abdeckungskarte ist in dieser Browser-Umgebung nicht verfügbar. Durchsuchen Sie {coverageLink} oder öffnen Sie {earthLink}."
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "alle 259 Rechtsgebiete"
+	},
+	"heroSearch.label": {
+		"message": "Zu geokodierende Adresse"
+	},
+	"heroSearch.submit": {
+		"message": "Geokodieren"
+	},
+	"heroSearch.placesCaption": {
+		"message": "Orte"
+	},
+	"license.issued.missingSession": {
+		"message": "Auf diese Seite leitet Stripe Sie nach der Zahlung weiter. Um eine Lizenz anzufordern, starten Sie auf {licenseLink}."
+	},
+	"license.issued.licensePageLink": {
+		"message": "der Lizenzseite"
+	},
+	"license.issued.title": {
+		"message": "Ihre Lizenz"
+	},
+	"license.issued.description": {
+		"message": "Die Seite, auf die Stripe nach der Zahlung zurückleitet: Ihr Schlüssel, sobald Ihre Zahlung bestätigt ist."
+	},
+	"license.issued.heading": {
+		"message": "Ihre Lizenz"
+	},
+	"license.issued.loading": {
+		"message": "Wird geladen…"
+	},
+	"i18n.fallbackNotice": {
+		"message": "Diese Seite ist noch nicht auf {language} verfügbar. Es wird das englische Original angezeigt."
+	},
+	"notFound.destination.start.label": {
+		"message": "Erste Schritte"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "Mailwoman installieren und einen ersten Parse prüfen."
+	},
+	"notFound.destination.pricing.label": {
+		"message": "Preise"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "Kostenlos unter der AGPL oder mit pauschaler kommerzieller Lizenz."
+	},
+	"notFound.destination.reference.label": {
+		"message": "Referenz"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "Die CLI, die HTTP-APIs und die Laufzeit-Flags."
+	},
+	"notFound.destination.research.label": {
+		"message": "Forschungsnotizen"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "Iterationsnotizen und Einträge aus dem Design-Logbuch."
+	},
+	"notFound.title": {
+		"message": "Keine Seite unter dieser Adresse"
+	},
+	"notFound.body": {
+		"message": "Unter {path} ist nichts veröffentlicht. Die Seite wurde möglicherweise beim Umbau der Dokumentation verschoben oder die Adresse enthält einen Tippfehler."
+	},
+	"notFound.searchHint": {
+		"message": "Drücken Sie {shortcut}, um die Website zu durchsuchen, oder starten Sie hier:"
+	},
+	"notFound.report": {
+		"message": "Wenn ein Link auf dieser Website Sie hierher geführt hat, beheben wir das gerne – {issueLink} und nennen Sie die Ausgangsseite."
+	},
+	"notFound.openIssue": {
+		"message": "erstellen Sie ein Issue"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "Die Seite ist abgestürzt.",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "Zurück nach oben scrollen",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "Archiv",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "Archiv",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "Navigation der Blog-Listenseite",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "Neuere Einträge",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "Ältere Einträge",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "Blog-Beitragsnavigation",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "Neuerer Beitrag",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "Älterer Beitrag",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "Alle Tags anzeigen",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "Systemmodus",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "heller Modus",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "dunkler Modus",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "Umschalten zwischen dunkler und heller Ansicht (momentan {mode})",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "Brotkrümelnavigation",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "Dokumentationsseiten",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "Zurück",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "Weiter",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "Ein Dokument getaggt|{count} Dokumente getaggt",
+		"description": "Pluralized label for \"{count} docs tagged\"."
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "{nDocsTagged} mit „{tagName}“",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "Version: {versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "Das ist die unveröffentlichte Dokumentation für {siteTitle} {versionLabel}.",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "Das ist die Dokumentation für {siteTitle} {versionLabel} und wird nicht weiter gewartet.",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "Für die aktuellste Dokumentation bitte auf {latestVersionLink} ({versionLabel}) gehen.",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "aktuellste Version",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "Diese Seite bearbeiten",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "Direkter Link zu {heading}",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": " am {date}",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": " von {user}",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "Zuletzt aktualisiert{atDate}{byUser}",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "Versionen",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.NotFound.title": {
+		"message": "Seite nicht gefunden",
+		"description": "The title of the 404 page"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "Tags:",
+		"description": "The label alongside a tag list"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "Schließen",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.admonition.caution": {
+		"message": "Vorsicht",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "Gefahr",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "Info",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "Hinweis",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "Tipp",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "Warnung",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "Navigation der letzten Beiträge im Blog",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "Kategorie „{label}“ in der Seitenleiste ausklappen",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "Kategorie „{label}“ in der Seitenleiste einklappen",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "(öffnet in neuem Tab)",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "Hauptnavigation",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.NotFound.p1": {
+		"message": "Wir konnten nicht finden, wonach Sie gesucht haben.",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "Bitte kontaktieren Sie den Betreiber der Seite, die auf diese URL verlinkt hat, und melden Sie den defekten Link.",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "Sprachen",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "Auf dieser Seite",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readMore": {
+		"message": "Mehr lesen",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "Mehr lesen über {title}",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "Eine Minute Lesezeit|{readingTime} Minuten Lesezeit",
+		"description": "Pluralized label for \"{readingTime} min read\"."
+	},
+	"theme.CodeBlock.copy": {
+		"message": "Kopieren",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "Kopiert",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "In die Zwischenablage kopieren",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "Zeilenumbruch umschalten",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "Startseite",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "Seitenleiste einklappen",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "Seitenleiste einklappen",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "Dokumentations-Seitenleiste",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "Navigationsleiste schließen",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "← Zurück zum Hauptmenü",
+		"description": "The label of the back button to return to main menu"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "Navigationsleiste umschalten",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "Menü ausklappen",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "Menü einklappen",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "Seitenleiste ausklappen",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "Seitenleiste ausklappen",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "Erneut versuchen",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "Zum Hauptinhalt springen",
+		"description": "The skip to content label used for accessibility"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "Tags",
+		"description": "The title of the tag list page"
+	},
+	"theme.blog.post.plurals": {
+		"message": "Ein Beitrag|{count} Beiträge",
+		"description": "Pluralized label for \"{count} posts\"."
+	},
+	"theme.blog.tagTitle": {
+		"message": "{nPosts} getaggt mit „{tagName}“",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "Autoren",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "Alle Autoren anzeigen",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "Dieser Autor hat noch keine Beiträge veröffentlicht.",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "Nicht gelistete Seite",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "Diese Seite ist nicht gelistet. Suchmaschinen indexieren sie nicht, und sie ist nur über einen direkten Link erreichbar.",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "Entwurfsseite",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "Diese Seite ist ein Entwurf. Sie ist nur in der Entwicklungsumgebung sichtbar und wird im Produktiv-Build ausgelassen.",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "1 Eintrag|{count} Einträge",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	}
+}

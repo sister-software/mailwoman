@@ -1,0 +1,74 @@
+---
+title: Adressfunktionen
+description: Adressen parsen, verorten, formatieren und anreichern sowie Datensätze in der eigenen Anwendung bereinigen und abgleichen.
+---
+
+# Adressfunktionen
+
+Integrieren Sie Adresssuche, Formular-Feedback und Datensatzverarbeitung direkt in Ihre eigene Anwendung. Mailwoman kombiniert einen lokalen Parser mit geografischer Auflösung, Postadressen-Formatierung und Werkzeugen zur Datenaufbereitung.
+
+## Adressparsing {/* #address-parsing */}
+
+Lesen Sie freiformatigen Adresstext als strukturierte Felder: Einheiten, Hausnummern, Straßen, Orte, Regionen und Postleitzahlen. Jede Komponente behält ihre Position im normalisierten Text. Ein einheitliches, 22 MB großes globales neuronales Modell (über 215 Regionen in lateinischen und CJK-Schriften) ist im npm-Paket enthalten und benötigt keine Geodatenbank.
+
+[Formulareingabe parsen](/features/form-address-parsing) oder [ersten Parse ausführen](/start).
+
+## Adress-Geokodierung {/* #address-geocoding */}
+
+Ordnen Sie Adresstext mithilfe lokaler Geodaten einem Ort oder einer Koordinate zu. Die Ergebnisse weisen ihre Auflösungsstufe aus, sodass Ihre Anwendung einen Hauskoordinaten-Treffer zuverlässig von einem Stadtergebnis unterscheiden kann.
+
+[Koordinaten finden](/product#find-coordinates) oder [eine Datei geokodieren](/features/batch-geocoding).
+
+## Reverse-Geokodierung {/* #reverse-lookup */}
+
+Ergänzen Sie eine Koordinate über eine Who's-On-First-Ortshierarchie um Stadt, Region und Land. Die Ergebnisse beschreiben Verwaltungseinheiten; ohne Polygondaten ist die Zuordnung näherungsweise.
+
+[Koordinaten um Ortskontext erweitern](/guides/reverse-geocode).
+
+## Ortsnamen-Vorschläge {/* #place-name-autocomplete */}
+
+Schlagen Sie Orte bereits während der Eingabe vor. Ein Präfix wie `san franc` kann sowohl eine Stadt als auch ein County liefern. Namen, Ortstypen und Kennungen ermöglichen eine saubere Unterscheidung.
+
+[Ortsnamen-Autovervollständigung einbauen](/guides/add-autocomplete).
+
+## Postadressen-Formatierung {/* #postal-address-formatting */}
+
+Ordnen Sie strukturierte Adressfelder in der Zeilenfolge des Ziellandes an. Die Länderleitfäden verbinden den Formatter mit Beispielen aus zitierten Postdokumenten, damit Sie das Layout vor der Integration prüfen können.
+
+[Adress-Formatter für ein Land testen](/addresses).
+
+## Koordinaten-Anreicherung {/* #coordinate-enrichment */}
+
+Ergänzen Sie bestehende Datensätze um Koordinatenformate und Länder-Referenzfelder. Bewahren Sie das ursprüngliche Parse- oder Geocode-Ergebnis neben den abgeleiteten Feldern auf, wenn Ihre Anwendung Herkunftsangaben benötigt.
+
+[Ergebnis anreichern](/guides/annotate-results).
+
+## Textnormalisierung {/* #text-normalization */}
+
+Bereinigen Sie Leerzeichen und Zeichensetzung und behalten Sie dabei den Originaltext samt Positionsabbildung zwischen Eingabe und normalisiertem Text bei. So kann eine Anwendung bereinigten Text zeigen, ohne die ursprüngliche Eingabe zu verlieren.
+
+[Adresstext normalisieren](/guides/normalize-input).
+
+## Adressvalidierung {/* #address-validation */}
+
+Wenden Sie Ihre Eingaberegeln auf Pflichtkomponenten und länderspezifische Postleitzahlenmuster an. Markieren Sie unvollständige Datensätze zur Prüfung, statt einen Parse als Nachweis postalischer Zustellbarkeit zu behandeln.
+
+[Adressdatensätze prüfen](/features/address-validation).
+
+## Dublettenerkennung {/* #duplicate-matching */}
+
+Gruppieren Sie mögliche Dubletten und bewerten Sie Adresspaare nach Ihren Vergleichsregeln. Prüfen Sie unsichere Treffer manuell, statt aus einer gemeinsamen Adresse automatisch auf dieselbe Person oder Firma zu schließen.
+
+[Adressdatensätze vergleichen](/features/record-deduplication).
+
+## Stapelverarbeitung {/* #batch-processing */}
+
+Geokodieren Sie Adressdateien mit lokalen Daten, prüfen Sie Ergebnisse zeilenweise und halten Sie unaufgelöste Zeilen zur Nachbearbeitung fest. Die kommerzielle Lizenz erhebt keine Gebühr pro Adresse.
+
+[Datei verarbeiten](/features/batch-geocoding) oder [Lizenzoptionen vergleichen](/pricing).
+
+## Betrieb genau dort, wo Sie ihn brauchen
+
+Nutzen Sie JavaScript- und TypeScript-Pakete in Ihrer Anwendung, parsen Sie im Browser-Tab, starten Sie CLI-Jobs oder betreiben Sie kompatible HTTP-APIs auf Ihrer eigenen Infrastruktur.
+
+[Parsing im Browser](/features/browser-address-parsing), [Self-Hosted-Geokodierung](/features/self-hosted-geocoding) und [kompatible API-Clients](/features/compatible-http-apis) beschreiben die Optionen. [Daten und Locales](/reference/data-and-locales) listet die benötigten Dateien je Abfrage. [Abdeckung](/product/limits-and-status) zeigt, wo Geodaten vorliegen.

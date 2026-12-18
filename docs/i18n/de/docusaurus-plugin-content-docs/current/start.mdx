@@ -1,0 +1,70 @@
+---
+title: Erste Adresse parsen
+description: Die Node-Bibliothek installieren, eine Adresse parsen und den getaggten Baum samt Zeichen-Spans lesen.
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# Erste Adresse parsen
+
+Parsen Sie eine Adresse lokal mit Node.js und geben Sie die von Mailwoman erkannten Bestandteile aus. Eine Geodatenbank ist dafür nicht erforderlich.
+
+## 1. Mailwoman installieren
+
+Führen Sie in einem leeren Verzeichnis aus:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Das Paket enthält das globale Modell direkt ab Werk.
+
+## 2. Skript anlegen
+
+Speichern Sie diese Datei als `parse.mts` im selben Verzeichnis:
+
+```ts file=./start.snippet.mts
+
+```
+
+Die Adresse ist kleingeschrieben, enthält keine Kommas und stellt die Wohnungsangabe vor die Hausnummer. `createParser` lädt das Modell einmalig zur Wiederverwendung über mehrere `parser.parse`-Aufrufe. `await using` gibt das Modell am Ende des Skripts wieder frei. `decodeAsOutline` gibt den erzeugten Baum mit einem Knoten pro Zeile aus und rückt jeden Kindknoten unter seinem Elternknoten ein.
+
+## 3. Skript ausführen
+
+Node führt die TypeScript-Datei direkt aus:
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+Die Einrückung zeigt den zurückgegebenen Baum. Jeder Knoten besitzt ein Komponenten-Tag wie `street` oder `postcode` sowie einen Wert. Der Span `[start, end)` wählt Text aus `result.tree.raw` aus – beispielsweise liefert `result.tree.raw.slice(19, 27)` den Wert `"New York"`. Lesen Sie Spans immer gegen `tree.raw`, den in der Groß-/Kleinschreibung angepassten Text, den der Klassifikator mit dem Baum zurückgibt. Das Skript druckt ihn in der Zeile `tree.raw:`.
+
+Die Zeilen `locale` und `kind` melden die Pipeline-Entscheidungen für diese Eingabe. Dieses Skript liefert gelabelte Adresskomponenten. Für Vorwärts-Geokodierung ist eine separate Geodatenschicht nötig; [Eine Adressdatei geokodieren](./tutorials/geocode-a-file.mdx) installiert eine solche Schicht.
+
+## Nächste Schritte
+
+[Entscheidungen hinter einem Parse prüfen](./tutorials/inspect-a-parse.mdx) verwendet dieselbe Adresse, um Form-Treffer, Locale- und Query-Kind-Entscheidungen sowie Knoten-Scores zu zeigen.
+
+[Schema für Parse- und Geocode-Ergebnisse](./reference/schema.mdx) definiert die Tags und Span-Felder der Ausgabe.
+
+[Bibliotheks-API](./reference/library.mdx) listet Importpfade und Aufrufoptionen für dieses Skript.
+
+[Mailwoman auf Ihren Adressen evaluieren](./guides/evaluate-your-addresses.mdx) vergleicht gelabelte Zeilen aus Ihrem Workflow gegen exakte Parse-Abweichungen.
+
+[Eine Adressintegration planen](./guides/plan-an-integration.mdx) ordnet das benötigte Ergebnis der passenden Operation, Laufzeit und Prüfregel zu.
+
+[Alle Leitfäden durchsuchen](./guides/index.mdx) für weitere Aufgaben.

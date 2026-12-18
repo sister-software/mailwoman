@@ -69,6 +69,7 @@ extend-exclude = [
 	"packages/core/lib/resources/languages/types.gen.ts",
 	# Translated Docusaurus locale trees hold non-English prose.
 	"docs/i18n/**",
+	"docs/src/components/LocaleSuggestionBanner/messages.json",
 ]
 
 [default]

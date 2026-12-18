@@ -1,0 +1,147 @@
+---
+title: Private Adressschichten erstellen und Ordnance-Survey-APIs integrieren
+description: Kunden-CSV-Dateien oder Ordnance Survey AddressBase Core lokal in SQLite-Schichten überführen oder GB-Abfragen mit lokaler Nicht-Adress-Enthaltung und OGC-Herkunft an OS-Data-Hub-APIs delegieren.
+role: guide
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Private Adressschichten erstellen und Ordnance-Survey-APIs integrieren
+
+Nutzen Sie dieses Verfahren, wenn Ihre Organisation lizenzierte oder proprietäre Adressdaten besitzt, die sich nicht mit `ODbL-1.0`-OpenStreetMap-Schichten vermischen dürfen. Mailwoman unterstützt zwei reine Code-Pfade:
+
+1. **Lokale BYOD-SQLite-Builds** (`mailwoman data build custom-address-points` und `mailwoman data build os-addressbase`) streamen einen lokalen CSV-Export ohne Netzwerkanfragen und ohne externe Binärdateien in eine private, versiegelte SQLite-Datei `address-points-<cc>.db` in Ihrem Datenverzeichnis.
+2. **Ordnance-Survey-API-Delegation** (`@mailwoman/geocoder-service/os`) führt Mailwoman zunächst lokal für alle `248` Nicht-GB-Länder aus, enthält sich lokal bei Nicht-Adress-Anfragen und delegiert erst berechtigte Großbritannien-Abfragen an Ihren eigenen OS-Data-Hub-API-Schlüssel.
+
+Mailwoman enthält keinerlei lizenzierte Daten von Ordnance Survey oder Royal Mail PAF. Jede erstellte Datenbank trägt ihren eigenen Lizenz-Ausdruck im `layer_manifest` und hält private Kundenzeilen strikt getrennt von offenen Paketen und OpenStreetMap-Overlays.
+
+## Voraussetzungen
+
+- <NodeRequirement />.
+- Ein initialisiertes Datenverzeichnis mit installiertem `places`-Paket für die administrative Ortsauflösung:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npx mailwoman data pull places
+```
+
+## 1. Private Schicht aus beliebiger CSV erstellen (`custom-address-points`)
+
+Legen Sie eine JSON-Spaltenzuordnung (`column-map.json`) an, die die Mailwoman-Adresspunktfelder (`house_number`, `street`, `lat`, `lon` sowie optional `unit`, `locality`, `region`, `postcode`, `source_record_id`, `admin_code` und `external_ids`) auf Ihre CSV-Kopfzeilen abbildet. Jeder Selektor akzeptiert einen einzelnen Spaltennamen oder ein geordnetes Fallback-Array, bei dem die erste nicht-leere Zelle gewinnt:
+
+```json
+{
+	"house_number": ["BUILDING_NUMBER", "HOUSE_NO"],
+	"street": "STREET_NAME",
+	"unit": "SUB_BUILDING",
+	"locality": ["TOWN_NAME", "POST_TOWN"],
+	"postcode": "POSTCODE",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE",
+	"source_record_id": "RECORD_ID",
+	"external_ids": {
+		"uprn": "UPRN",
+		"usrn": "USRN",
+		"toid": "TOID"
+	}
+}
+```
+
+Kurzschlüssel `uprn`, `usrn` und `toid` auf oberster Ebene werden ebenfalls akzeptiert und in `external_ids` zusammengeführt.
+
+Prüfen Sie den Build-Plan vorab mit `--dry-run`, führen Sie dann den lokalen Build aus und aktivieren Sie die erzeugte SQLite-Datenbank:
+
+```sh
+npx mailwoman data build custom-address-points \
+  --countries GB \
+  --input /path/to/customer-addresses.csv \
+  --column-map /path/to/column-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:gb \
+  --activate
+```
+
+Ohne `--license` setzt `custom-address-points` `LicenseRef-Customer-Private` im `layer_manifest` (`tier: "private"`). Ohne `--source-id` gilt standardmäßig `custom:<cc>`. Jede Zeile wird mit Straßenschlüsseln und einem H3-Index versehen, atomar unter `$MAILWOMAN_DATA_ROOT/db/address-points/<sha256>/address-points-<cc>.db` versiegelt und als neue aktive Generation registriert.
+
+## 2. Lokale GB-Schicht aus AddressBase Core erstellen (`os-addressbase`)
+
+Besitzen Sie einen lizenzierten CSV-Export von Ordnance Survey AddressBase Core gemäß dem dokumentierten 27-Spalten-Schema (`UPRN`, `USRN`, `TOID`, `LATITUDE`, `LONGITUDE`, `BUILDING_NUMBER`, `BUILDING_NAME`, `SUB_BUILDING`, `STREET_NAME`, `TOWN_NAME`, `POST_TOWN`, `LOCALITY`, `POSTCODE`, `GSS_CODE`), nutzen Sie das Rezept `os-addressbase` ohne eigene Spaltenzuordnung:
+
+```sh
+npx mailwoman data build os-addressbase \
+  --input /path/to/addressbase-core.csv \
+  --activate
+```
+
+`os-addressbase` setzt standardmäßig `--countries GB`, `--license LicenseRef-OrdnanceSurvey-Customer` und `--source-id os-addressbase:gb` und hinterlegt den Crown-Copyright-Hinweis im `layer_manifest`. `UPRN` wird in `source_record_id` abgebildet; `uprn`, `usrn` und `toid` bleiben in `external_ids` erhalten. Mit `--column-map <json-path>` lassen sich Spalten für andere AddressBase-Exporte überschreiben.
+
+Prüfen Sie die installierte private Schicht und stellen Sie sicher, dass keine OpenStreetMap-Pflichten daneben erscheinen:
+
+```sh
+npx mailwoman data inventory --all
+```
+
+Trifft eine Anfrage eine Zeile in einer privaten BYOD- oder AddressBase-Datenbank, liefert `GeocodeResult.rooftop` die Felder `sourceRecordID` und `externalIDs` (`uprn`, `usrn`, `toid`), und der OGC-`/search`-Endpunkt projiziert diese gemeinsam mit `source`, `license` und `attribution` auf jedes passende GeoJSON-Feature.
+
+## 3. GB-Abfragen an OS-Data-Hub-APIs delegieren (`@mailwoman/geocoder-service/os`)
+
+Statt AddressBase Core lokal zu betreiben, können Anwendungen `@mailwoman/geocoder-service` installieren und einen lokalen Mailwoman-`GeocoderProvider` mit `OSHybridGeocoderProvider` aus `@mailwoman/geocoder-service/os` umschließen. Jede Anfrage durchläuft zuerst die lokale Mailwoman-Engine:
+
+- Nicht-Adress-Eingaben (`poi_category`, `poi_query`, `near_me` oder fehlende lokale Signale) kehren sofort ohne HTTP-Anfrage an Ordnance Survey zurück (das vermeidet `92,75 %` unnötiger Upstream-Aufrufe auf einem Evaluationssatz von `400` Nicht-Adress-Abfragen).
+- Abfragen in einem der `248` Nicht-GB-Länder liefern das lokale Mailwoman-Ergebnis ohne HTTP-Anfrage an Ordnance Survey.
+- Berechtigte `GB`-Abfragen rufen `OSPlacesClient.postcode` (für reine UK-Postleitzahlen) oder `OSPlacesClient.find` (für Straßenadressen, optional mit bereinigten Mailwoman-Komponenten bei `useParsedAddressQuery: true`) auf und reichern fehlende `USRN`- und `TOID`-Kennungen optional über `OSLinkedIdentifiersClient.byUPRN` an.
+
+```ts
+import {
+	createOSHybridGeocoderProvider,
+	createOSLinkedIdentifiersClient,
+	createOSPlacesClient,
+	OSAuthMode,
+	OSHybridFallbackPolicy,
+	OSPlacesDataset,
+} from "@mailwoman/geocoder-service/os"
+
+const apiKey = process.env["OS_DATA_HUB_API_KEY"] ?? ""
+
+const placesClient = createOSPlacesClient({
+	apiKey,
+	authMode: OSAuthMode.Header,
+	maxAttempts: 2,
+})
+
+const linkedIdentifiersClient = createOSLinkedIdentifiersClient({ apiKey })
+
+const hybridProvider = createOSHybridGeocoderProvider({
+	local: localMailwomanProvider,
+	placesClient,
+	linkedIdentifiersClient,
+	enrichLinkedIdentifiers: true,
+	useParsedAddressQuery: true,
+	dataset: [OSPlacesDataset.DPA, OSPlacesDataset.LPI],
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+
+const result = await hybridProvider.geocode(
+	{ input: "10 Downing Street, London SW1A 2AA" },
+	{ signal: controller.signal }
+)
+
+console.log(result.rooftop?.externalIDs, result.authoritative?.status)
+```
+
+Für direkten Zugriff auf OS-Data-Hub-Endpunkte exportiert `@mailwoman/geocoder-service/os` außerdem `OSPlacesClient`, `OSLinkedIdentifiersClient` und `OSNGDFeaturesClient`.
+
+Kunden-API-Schlüssel werden aus `OSAPIError`-Meldungen und umschlossenen Axios-Fehlern entfernt. Bei `fallbackOnError: OSHybridFallbackPolicy.Local` fallen Upstream-Fehler (`401`, `403`, `429`, `5xx`, Timeouts oder Netzwerkschäden) auf das lokale Mailwoman-Ergebnis mit `authoritative.status = "transport_error"` zurück, während fehlerhaftes JSON (`OSAPIErrorCode.InvalidResponse`) und Abbrüche (`OSAPIErrorCode.Aborted`) immer eine Exception werfen.
+
+## Herkunft pro Feature auf OGC `/search`
+
+Sowohl lokale BYOD-Builds als auch `OSHybridGeocoderProvider` befüllen `GeocodeResult.rooftop` (`sourceRecordID`, `externalIDs`) sowie `coordinate_source` und `authoritative`. Über `mailwoman serve` (`@mailwoman/api/ogc`) überträgt `geocodeSearchHits` die Felder `sourceRecordID`, `externalIDs`, `source`, `license` und `attribution` auf jedes Haus- oder Straßen-Feature, ohne `LicenseRef-OrdnanceSurvey-Customer` oder `LicenseRef-Customer-Private` mit `ODbL-1.0`-Quellen zu vermischen.
+
+## Weiterführend
+
+- [Lokale Daten installieren, prüfen, zurückrollen und bereinigen](./operate-data.mdx) behandelt aktive Generationen, Rollbacks und `data inventory`.
+- [Daten und Locales](../reference/data-and-locales.mdx) listet veröffentlichte Pakete und lokale Build-Rezepte.
+- [Nachweise eines Geocode-Ergebnisses prüfen](./review-geocode-evidence.mdx) erklärt das Prüfen von `coordinate_source` und installierten Artefakten.

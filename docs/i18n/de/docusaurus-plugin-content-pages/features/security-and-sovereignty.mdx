@@ -1,0 +1,46 @@
+---
+title: Sicherheit und Datensouveränität
+description: Bestehen Sie die Sicherheitsprüfung ohne externen Auftragsverarbeiter für Adressdaten. Betrieb in Air-Gap-Containern oder per WebAssembly im Browser mit Offline-Ed25519-Schlüsseln, CycloneDX-Daten-SBOMs und Lizenzpflicht-Kontrollen.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Sicherheit & Compliance"
+	title="Sicherheitsprüfung bestehen, weil Kundenadressen Ihr Netz nie verlassen"
+	lead="Jeder gehostete Geocoding-Anbieter verlangt von Ihrer Rechtsabteilung einen Auftragsverarbeitungsvertrag und Erklärungen gegenüber Prüfern, warum Patienten-, Versicherten- oder Bürgeradressen Ihre VPC verlassen. Mailwoman streicht den externen Auftragsverarbeiter vollständig – mit lokalem Betrieb in Air-Gap-Containern oder direkt im Browser-Tab."
+	actions={[
+		{ label: "Gespräch vereinbaren", kind: "schedule", primary: true },
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license" },
+		{ label: "Leitfaden für souveränen Betrieb", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## Warum Sicherheitsteams Cloud-Geocoding-APIs blockieren
+
+Eine Adresse in Verbindung mit einer Benutzersitzung, einem Patientenformular oder einem Versicherungsangebot ist nach DSGVO, HIPAA und nationalen Datenresidenz-Vorgaben ein personenbezogenes Datum. Jeder ausgehende Aufruf an eine externe Karten-API erzeugt Protokollspeicherung beim Anbieter, Drittlandtransfer-Prüfungen und laufende Audits von Auftragsverarbeitern.
+
+Mailwoman beseitigt diese gesamte Angriffs- und Compliance-Fläche:
+
+- **Kein ausgehender Netzverkehr im Betrieb:** Betreiben Sie Mailwoman in `--network none`-Containern über schreibgeschützte SQLite-Dateien. Es verlassen weder DNS-, HTTP-, Telemetrie- noch Lizenzabfragen Ihren Host.
+- **Kein Laufzeit-Kill-Switch:** Plattform-Lizenzschlüssel (`mwl1`), kommerzielle Trainingsfreigaben (`mwt1`) und Modell-Herkunftsmanifeste (`mwp1`) werden offline gegen ein einkompiliertes Ed25519-Schlüsselregister geprüft. Selbst bei einer verzögerten Rechnungsverlängerung laufen installierte Modelle und Datensätze ohne Unterbrechung weiter.
+- **Automatische Lizenzpflicht-Schutzregeln:** Setzen Sie `MAILWOMAN_DATA_POLICY="strict"` (oder `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`) in Ihrer Container-Umgebung, damit niemand versehentlich ein OpenStreetMap-ODbL-Paket oder einen ausschließlich national nutzbaren Datensatz in eine regulierte Umgebung lädt. Sie arbeiten strikt mit den 26 permissiven nationalen Adressregistern sowie Ihren eigenen privaten Daten.
+- **Prüfbare Lieferkette ab Werk:** Erzeugen Sie eine CycloneDX-1.5-Daten-Stückliste (`mailwoman data bom`), prüfen Sie die Herkunft vortrainierter Gewichte (`mailwoman license attribution`) und exportieren Sie eigenständige ISO-19160-3-Qualitätsberichte (`mailwoman register validate`) innerhalb Ihrer Air-Gap-Zone.
+
+## Entwickelt für die Beschaffung im europäischen öffentlichen Sektor und regulierte Unternehmen
+
+Mailwoman ist im [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) der Europäischen Kommission gelistet und auf der deutschen Verwaltungsplattform [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman) gespiegelt. Jeder Modell-Release-Kandidat wird vor der Freigabe auf ungesehenen Held-out-Adressen mit einem kompilierten Lean-4-Verifizierer geprüft ([Vertrauen und Nachweise](/explanation/trust-and-evidence)).
+
+Müssen Sie vertrauliche Standorttabellen oder lizenzierte nationale Register wie Ordnance Survey AddressBase Core einbinden, ohne sie mit offenen Datensätzen zu vermischen? Mailwoman kapselt Kundendateien in isolierte private SQLite-Schichten, die offene Tabellen und geteilte Trainingskorpora nicht berühren ([BYOD-Leitfaden](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Air-Gap- oder souveräne Architektur mit dem Engineering prüfen"
+	lead="Erhalten Sie Offline-Ed25519-Schlüssel, CycloneDX-1.5-Daten-SBOMs und strikte ODbL-freie Datenpakete passend zu Ihrer Sicherheitsgrenze."
+	links={[
+		{ label: "Leitfaden für souveränen Betrieb", to: "/guides/sovereign-in-country" },
+		{ label: "Datenquellen & Lizenzierung", to: "/product/data-and-licensing" },
+		{ label: "Eigene Adressdaten einbinden", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

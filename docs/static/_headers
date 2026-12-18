@@ -1,0 +1,39 @@
+# Locale Content-Language headers (does not consume Cloudflare Free zone rule quotas).
+/de/*
+  Content-Language: de
+/fr/*
+  Content-Language: fr
+/es/*
+  Content-Language: es
+/ja/*
+  Content-Language: ja
+/it/*
+  Content-Language: it
+/nl/*
+  Content-Language: nl
+/pt/*
+  Content-Language: pt
+/pl/*
+  Content-Language: pl
+/sv/*
+  Content-Language: sv
+/nb/*
+  Content-Language: nb
+/zh-Hans/*
+  Content-Language: zh-Hans
+/ko/*
+  Content-Language: ko
+
+# Public machine-readable artifacts: open CORS + clean caching.
+/sbom/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+/openapi/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+/.well-known/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/mailwoman/sqlite/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
