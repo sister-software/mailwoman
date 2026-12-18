@@ -599,7 +599,13 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 		"packages/trainer/crates/trainer-export/proto/",
 		"the ONNX project's onnx.proto, whose sharding messages keep their upstream names",
 	],
+	[
+		"docs/i18n/",
+		"translated non-English documentation contains ordinary non-English words outside English prose rules",
+	],
 ]
+
+const LOCALIZED_README = /(?:^|\/)README\.[^/]+\.md$/
 
 /**
  * Compute all debt counters.
@@ -658,7 +664,7 @@ async function computeDebtLedger(context: RepoContext): Promise<DebtLedger> {
 	for (const trackedPath of await trackedSourcePaths(context, { globs: ["*"], existingOnly: true })) {
 		const relativePath = relative(root, trackedPath)
 
-		if (FIXTURE_FILE.test(relativePath)) continue
+		if (FIXTURE_FILE.test(relativePath) || LOCALIZED_README.test(relativePath)) continue
 
 		if (BANNED_VOCABULARY_ALLOWED.some(([prefix]) => relativePath.startsWith(prefix))) continue
 
