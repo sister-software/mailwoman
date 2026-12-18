@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比 Geoapify
+description: 比較 Mailwoman 與 Geoapify Geocoding API 在每日額度上限、本機隱私、國家地址名錄對比 OpenStreetMap、瀏覽器 WebAssembly 解析及固定授權上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify 對比 Mailwoman"
+	subtitle="Geoapify 將託管的 OpenStreetMap 地理編碼、地圖圖磚、路徑規劃與等時圈整合進每日額度制的 SaaS 方案中，並允許永久儲存。團隊轉向 Mailwoman，是為了解除每日額度天花板、將客戶地址留在自有架構中、在瀏覽器端解析雜亂結帳文字，並在 OpenStreetMap 之外加入官方國家地址名錄。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "用量上限",
+			competitorLabel: "Geoapify",
+			competitorValue: "每日額度上限",
+			mailwomanValue: "本機無上限",
+		},
+		{
+			label: "客戶 PII 傳輸去向",
+			competitorLabel: "Geoapify",
+			competitorValue: "託管 SaaS API",
+			mailwomanValue: "您的 VPC／分頁",
+		},
+		{
+			label: "專屬自架伺服器",
+			competitorLabel: "Geoapify",
+			competitorValue: "€700/月 伺服器",
+			mailwomanValue: "< 1 GB 容器",
+		},
+		{
+			label: "獨立地址解析器",
+			competitorLabel: "Geoapify",
+			competitorValue: "僅遠端 API",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "cost", label: "成本計算機" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"您希望使用單一託管 API 金鑰存取地圖圖磚、路徑規劃、等時圈、Places 與地理編碼，無須維護本機檔案。",
+		"您的流量穩定落在每日 3,000 額度的免費方案（須標註 Geoapify 與 OpenStreetMap 來源）或 API 10–50 方案（$59–$179/月）內。",
+		"將地址傳送至託管 API 並在每日額度配額內運作符合您的架構需求。",
+	]}
+	mailwomanPoints={[
+		"突發性批次匯入或成長中的流量會突破 Geoapify 的每日額度上限（API 100 為 $299/月、API 250 為 $609/月，或 €700/月的專屬伺服器）。",
+		"客戶地址必須完整保留在您自有的 VPC、瀏覽器分頁或離線隔離網路內，零第三方外流。",
+		"在 OpenStreetMap 屋頂資料稀少的地區（美國、加拿大、澳洲、巴西、日本、台灣、法國、西班牙、義大利），您需要官方國家地址名錄。",
+		"您需要 22 MB 的瀏覽器／Node 神經網路解析器，具備 92.75% 非地址雜訊棄權率與私有 BYOD SQLite 補充圖層。",
+	]}
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="Geoapify 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "定價與吞吐量",
+			rows: [
+				{
+					topic: "計價模式",
+					competitor: {
+						value: "每日 3K 免費 · $59–$609/月 分級",
+						detail:
+							"API 10 $59（10K/日）、API 25 $109（25K/日）、API 50 $179（50K/日）、API 100 $299（100K/日）、API 250 $609（250K/日）；未用完的每日額度不會遞延。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或固定 $250/月",
+						detail: "不限次本機查詢，無每日配額重置或突發流量加價；主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "專屬／自架選項",
+					competitor: {
+						value: "€700/月＋€200 設定費",
+						detail: "專屬託管伺服器的地理編碼上限約為 50 req/s。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 低於 1 GB 的本機容器",
+						detail: "部署於自有 VM、Kubernetes 或 Cloudflare Workers，並透過唯讀 SQLite 檔案輕鬆水平擴展。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "儲存權、資料來源與解析",
+			rows: [
+				{
+					topic: "座標儲存權",
+					competitor: {
+						value: "✓ 永久儲存（須標註 OSM）",
+						detail: "不限制儲存結果；須標註 OpenStreetMap 來源（免費版另須標註 Geoapify）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永久儲存",
+						detail: "依已安裝的開放資料授權永久保存座標，並優先採用國家地址名錄再輔以選用的 OpenStreetMap。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料來源與 BYOD",
+					competitor: {
+						value: "基於 OpenStreetMap 的託管索引",
+						detail: "不支援本機私有 CSV 或 Ordnance Survey AddressBase SQLite 圖層。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26 個國家名錄＋選用 OSM＋BYOD",
+						detail: "結合官方政府地址名錄與私有客戶 SQLite 圖層，並為每筆結果附帶來源證明。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立瀏覽器與 Node 解析器",
+					competitor: {
+						value: "✕ 僅支援遠端呼叫",
+						detail: "每次自動完成與解析請求皆消耗遠端 API 額度。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內建 22 MB 神經網路解析器",
+						detail: "離線解析單行表單、樓層戶號、郵政信箱與中日韓文字串，非地址棄權率達 92.75%。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 [Geoapify 公開的每日額度分級](https://www.geoapify.com/pricing/)（以 30 天平均每日用量估算；若為單日突發批次作業，會更早觸及每日上限）與 Mailwoman 固定授權進行比較。
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="Geoapify 如何應對突發批次作業與結帳解析？"
+	intro="每日額度池每 24 小時重置且不可遞延，因此每月一次 20 萬筆的匯入或雜訊偏多的結帳流量，都會迫使您升級更高的每日方案："
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="消耗每日額度配額 · 遠端 API"
+	competitorMeta="每次搜尋與自動完成請求皆扣減不可遞延的每日額度上限，並將原始客戶文字傳送至 Geoapify 伺服器。"
+	mailwomanOutcome="WASM 本機解析 · 本機地理編碼"
+	mailwomanMeta="於 Node.js 或瀏覽器離線分離店面名稱與室號，再比對本機國家地址名錄 SQLite 檔案，零每日上限。"
+/>
+
+## 團隊從 Geoapify 轉換的原因 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "擺脫突發批次作業的每日額度上限",
+			body: "Geoapify 每天都會重置未使用的額度，因此即便整個月其餘時間幾乎沒有流量，光是週一一次 25 萬筆的資料匯入就必須購買 API 250（$609/月）。Mailwoman 讓批次作業以全速 CPU 在本機執行，零每日天花板。",
+		},
+		{
+			title: "在 OpenStreetMap 之外納入官方國家地址名錄",
+			body: "Mailwoman 載入涵蓋 26 個國家的官方國家地址名錄（包含美國、加拿大、澳洲、巴西、日本、台灣、法國、西班牙與義大利），同時支援選用的 OpenStreetMap 與私有 BYOD 圖層。",
+		},
+		{
+			title: "零 PII 離開您的網路或瀏覽器分頁",
+			body: "直接在用戶端以 WebAssembly 解析結帳表單，並於自有 VPC 內執行地理編碼，無須引入外部定位資料次處理器。",
+		},
+		{
+			title: "基礎設施成本遠低於專屬 SaaS 節點",
+			body: "不必為上限 50 req/s 的專屬伺服器支付每台 €700/月，直接在您自有的基礎設施上以每個容器低於 1 GB RAM 運行 Mailwoman。",
+		},
+	]}
+/>
+
+參閱 [Geoapify 定價](https://www.geoapify.com/pricing/)。
+
+<CompareCTA
+	heading="揮別每日額度配額，於本機執行地理編碼"
+	lead="在瀏覽器 WebAssembly 或 Node.js 中解析地址，並透過官方國家地址名錄完成定位，再也不用擔心每日上限重置。"
+	links={[
+		{ label: "完整定價計算機", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage 對比 Mailwoman", to: "/compare/opencage" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

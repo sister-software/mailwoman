@@ -1,0 +1,256 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比 libpostal
+description: 比較 Mailwoman 與 C 版 libpostal 在模型大小（22 MB 對比約 2 GB）、Node.js 與瀏覽器 WebAssembly 支援、雜亂地址解析、非地址棄權及無縫相容 REST 介面上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal 對比 Mailwoman"
+	subtitle="C 版 libpostal 在十年前奠定了開源地址解析的標竿，但其約 2 GB 的記憶體佔用、C 編譯工具鏈與缺乏瀏覽器支援，卻拖慢了現代 TypeScript 與容器化團隊的開發節奏。Mailwoman 透過 npm 發佈 22 MB 全球神經網路解析器，可在 Node.js 與瀏覽器 WebAssembly 中運行，並提供無縫替代的 libpostal HTTP 伺服器。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "試用瀏覽器解析器 ↓", to: "#try-parser", variant: "secondary" },
+		{ label: "無縫 REST 遷移指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "模型體積與記憶體",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "約 2 GB RAM",
+			mailwomanValue: "22 MB 模型",
+		},
+		{
+			label: "瀏覽器端執行",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "無法支援",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "建置與安裝",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "C 編譯＋下載資料",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "非地址雜訊拒答",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "一律強行猜測",
+			mailwomanValue: "92.75% 棄權判定",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "在瀏覽器試用" },
+		{ id: "compare", label: "比較總覽" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C 版 libpostal"
+	competitorPoints={[
+		"您的閉源產品嚴格要求採用 MIT 授權的 C 函式庫，且完全不考慮任何商業授權選項。",
+		"您現有的 C/Go/Python 主機已完成 libpostal 編譯，且每個工作程序皆有 2–4 GB 的充裕可用 RAM。",
+		"您高度仰賴 libpostal 的多重展開字串產生器（`expand_address`）來支援舊版搜尋索引。",
+	]}
+	mailwomanPoints={[
+		"您希望 `npm install mailwoman` 在 Linux、macOS Apple Silicon、Windows、Cloudflare Workers 與瀏覽器上開箱即用，零 C 編譯負擔。",
+		"您無法單為了地址字串解析，就在每個容器或 Lambda/Worker 執行個體中撥出 2–4 GB RAM。",
+		"您需要非地址棄權判定、精確字元偏移區間、郵政信箱／路口分類，並在同一個堆疊中選用本機屋頂級地理編碼。",
+		"您希望直接將現有 HTTP 用戶端指向 `@mailwoman/libpostal`，藉此汰換 libpostal REST sidecar 容器。",
+	]}
+/>
+
+## 立即試用 Mailwoman 的 22 MB 全球解析器 \{#try-parser\}
+
+<ParserPlayground
+	compact
+	heading="直接在 WebAssembly 中解析地址"
+	lead="C 版 libpostal 必須在伺服器上編譯原生 C 繫結並載入約 2 GB 的資料檔。Mailwoman 則直接在此瀏覽器分頁內運行。"
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="C 版 libpostal"
+	caption="C 版 libpostal 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "資源佔用與套件封裝",
+			rows: [
+				{
+					topic: "模型大小與 RAM",
+					competitor: {
+						value: "約 2 GB 資料＋每程序 2–4 GB RAM",
+						detail: "擴展微服務或工作程序時，會造成龐大的容器映像檔與高昂的記憶體帳單。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "22 MB 統一全球模型",
+						detail: "可順暢運行於標準 Node.js 應用程式、128 MiB Cloudflare Workers 與瀏覽器分頁中。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "安裝與 CI 建置",
+					competitor: {
+						value: "原生 C 工具鏈＋autoconf",
+						detail: "Docker 建置緩慢、在 Apple Silicon 與 Windows 上有架構相容摩擦，且升級 Node 時原生繫結容易中斷。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 純 npm install",
+						detail: "內含預先編譯的原生與 Rust WASM SIMD 核心，安裝時無須任何編譯器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "瀏覽器支援",
+					competitor: {
+						value: "✕ 僅限伺服器端",
+						detail: "不可能將約 2 GB 的 C 資料檔送至結帳頁面。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 瀏覽器內建 WebAssembly",
+						detail: "隨使用者每次輸入即時解析結帳與表單地址，零伺服器往返延遲。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析準確度與功能",
+			rows: [
+				{
+					topic: "非地址雜訊處理",
+					competitor: {
+						value: "強迫將每段字串歸入標籤",
+						detail: "會將配送說明、收件人姓名或訂單備註誤標為街道或城市元件。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 92.75% 非地址棄權判定",
+						detail:
+							"明確分類查詢類型（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`），並對非地址文字主動棄權。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "字元偏移區間與原始文字",
+					competitor: {
+						value: "僅回傳正規化詞元",
+						detail: "會轉為小寫並移除標點符號，且不回傳對應原始字串的字元位置。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 精確字元區間",
+						detail: "保留原始大小寫與書寫系統，並附上字元索引以供表單反白標示。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "內建地理編碼路徑",
+					competitor: {
+						value: "✕ 僅提供解析器",
+						detail: "若要取得座標，必須另行串接 Pelias、Nominatim 或外部付費 API。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 選用本機 SQLite 地理編碼器",
+						detail: "在同一處理程序內加入預建 SQLite 國家圖層，即可達成 8 ms 本機屋頂級定位。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "HTTP API 遷移",
+					competitor: {
+						value: "libpostal REST 包裝層",
+						detail: "須額外維運獨立的 2–4 GB C sidecar 容器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 無縫替代 @mailwoman/libpostal",
+						detail: "提供相容的 `/parser` 與 `/expand` 端點，既有的 Python、Go 或 Ruby 用戶端僅需更改一處 URL。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "軟體授權",
+					competitor: {
+						value: "MIT",
+						detail: "寬鬆授權的 C 程式碼庫（上一次主要模型更新早於現代神經網路架構）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 或固定 $250/月",
+						detail: "持續發佈經保留測試集驗證與 Lean 4 發行判定的全球模型版本。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="C 版 libpostal 如何處理配送備註與非地址文字？"
+	intro="當客戶在地址欄輸入配送指示時，缺乏棄權類別的解析器會強迫將每個字詞塞進街道或城市欄位："
+	input="please call before delivery thank you"
+	competitorName="C 版 libpostal"
+	chips={[]}
+	competitorOutcome="輸出錯誤的門牌／道路標籤"
+	competitorMeta="因缺乏棄權類別，自由文字的配送指示會被標記為街道或城市詞元並寫入您的地址資料表。"
+	mailwomanOutcome="棄權判定為 non_address"
+	mailwomanMeta="在輸出地址元件前即先將該字串分類為 non_address，將雜亂備註擋在 CRM 與出貨標籤之外。"
+/>
+
+## 團隊以 Mailwoman 取代 C 版 libpostal 的原因 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "將容器記憶體從 2–4 GB 降至 100 MB 以下",
+			body: "在 Kubernetes Pod 或無伺服器函式中水平擴展 C 版 libpostal sidecar，每個工作程序都要消耗數 GB 的 RAM。Mailwoman 的 22 MB 位元組字幹模型可輕鬆融入現有的應用程式容器與邊緣 Worker。",
+		},
+		{
+			title: "消除開發機與 CI 上的 C 編譯噩夢",
+			body: "省去 autoconf、GCC 工具鏈、耗時數分鐘的 Docker 映像層建置，以及每個 CI runner 重複下載 2 GB 模型的麻煩。透過 npm 數秒即可完成 Mailwoman 安裝。",
+		},
+		{
+			title: "將地址解析直接搬進瀏覽器端",
+			body: "由於 Mailwoman 將推論核心編譯為 WebAssembly SIMD，您可以直接在用戶端解析與驗證單行結帳輸入，而不必維運後端解析叢集。",
+		},
+		{
+			title: "修改一個 URL 即可替換現有的 libpostal REST 用戶端",
+			body: "執行 `@mailwoman/libpostal` HTTP 配接器，為 Python、Go、Java 或 Ruby 服務提供相容的 `/parser` 與 `/expand` 端點，順利汰除老舊的 C sidecar。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="汰換您 2 GB 的 C 版 libpostal sidecar"
+	lead="以每月固定 $250 商業授權在 Node.js 與瀏覽器 WebAssembly 中部署 22 MB 神經網路解析器——或依 AGPL 免費開始使用。"
+	links={[
+		{ label: "libpostal REST 遷移指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Pelias 與 libpostal 對比 Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "表單地址解析", to: "/features/form-address-parsing" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

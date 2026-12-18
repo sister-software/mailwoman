@@ -1,0 +1,91 @@
+---
+title: 在 QGIS 中進行地址地理編碼、解析與檢視
+description: 安裝 Mailwoman Address Geocoder QGIS 外掛程式，讓 QGIS 自動管理連接埠 9895 上的本機 Mailwoman 伺服器或連線至團隊伺服器，並執行互動查詢或批次處理演算法。
+role: guide
+verified-with: "github.com/mailwoman/qgis v2.1.0 and mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 在 QGIS 中進行地址地理編碼、解析與檢視
+
+將 QGIS 3.34 至 4.x 連接至由 QGIS 自動管理的本機 Mailwoman 伺服器，或您團隊的 Mailwoman HTTP API，即可進行互動式地址檢視、點擊地圖逆向地理編碼、定位列搜尋，以及串流批次地理編碼、解析、格式化與逆向地理編碼。
+
+**Mailwoman Address Geocoder** 外掛程式（[`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis)，發佈於 [QGIS 外掛程式庫](https://plugins.qgis.org/plugins/mailwoman/)）是一款採用 `GPL-2.0-or-later` 授權條款的純 HTTP 用戶端與外部程序執行器。它不包含任何 Mailwoman 引擎程式碼、不需要在 QGIS 內部安裝額外的 Python 套件，並同時支援 Qt5（QGIS 3.34–3.44）與 Qt6（QGIS 4.x）。
+
+## 前置需求
+
+- QGIS `3.34` 以上版本（包含 QGIS 4.x）。
+- 若採用預設的本機自動管理伺服器：需要 <NodeRequirement /> 並全域安裝 `mailwoman`（`npm install -g mailwoman`），或於本機具備可用的 `npx`。
+- 若連線至共用或遠端部署：需要團隊 Mailwoman 伺服器的 HTTPS URL（以及選用的驗證憑證）。
+
+## 1. 安裝 Mailwoman CLI（本機模式）
+
+安裝一次 `mailwoman` CLI，讓 QGIS 無須開啟終端機視窗即可自動啟動與停止本機伺服器：
+
+```sh
+npm install -g mailwoman
+```
+
+若您略過全域安裝且本機已有 Node.js（`npx`），外掛程式會自動退回使用 `npx --yes mailwoman`。
+
+## 2. 安裝 QGIS 外掛程式
+
+透過以下兩種方式之一安裝 **Mailwoman Address Geocoder**：
+
+- **QGIS 外掛程式庫：** 開啟 **Plugins -> Manage and Install Plugins -> All**，搜尋 **Mailwoman Address Geocoder**，然後點擊 **Install Plugin**。
+- **發佈版 ZIP 檔：** 從 [GitHub Releases](https://github.com/mailwoman/qgis/releases) 下載 `mailwoman-2.1.0.zip`，接著開啟 **Plugins -> Manage and Install Plugins -> Install from ZIP**。
+
+安裝完成後，QGIS 會新增 **Mailwoman** 工具列，其中包含兩個獨立圖示——洋紅色 Mailwoman 印章圖示（**Search & Inspect Panel**）與十字準星圖釘圖示（**Reverse Geocode on Map Click**）——同時新增 **Plugins -> Mailwoman** 選單、`mw` 定位列篩選器，以及 **Mailwoman -> Addresses** 處理工具箱群組。
+
+在預設的 **Local server (managed automatically by QGIS)** 模式下，外掛程式會自動偵測您的 `mailwoman` 或 `npx` 可執行檔（涵蓋 `nvm`、`volta`、`fnm`、Homebrew 與 Windows npm 路徑）、於背景啟動 `mailwoman serve --host 127.0.0.1 --port 9895 --cpus 1`、在不干擾既有服務的情況下接管連接埠 `9895` 上已在執行的伺服器，並在關閉 QGIS 時自動停止由 QGIS 啟動的程序。
+
+## 3. 設定本機或遠端模式
+
+開啟 **Settings -> Options -> Mailwoman**（或 **Plugins -> Mailwoman -> Mailwoman Settings…**），選擇下列其中一種模式：
+
+- **Local server (managed automatically by QGIS)：** 啟動、停止或重啟本機伺服器、變更連接埠（預設 `9895`）、切換是否隨 QGIS 自動啟動、指定選用的 `MAILWOMAN_DATA_ROOT` 目錄或 CLI 執行檔路徑、點擊 **Install Places Data** 下載地名詞典資料包，以及檢視可摺疊的 **Server Log**。
+- **Remote or externally managed server：** 輸入伺服器的 **Server URL**、選擇由 `QgsAuthManager` 管理的 **QGIS Authentication** 設定檔（`APIHeader`、`OAuth2` 或權杖設定）或備用 **Bearer Token**，然後點擊 **Test Connection**。
+
+若需調整批次大小（`1–500`，預設 `100`）、並行工作數（`1–8`，預設 `4`）或請求逾時時間（`30 s`），請展開 **Advanced: Batching & Concurrency**。
+
+地址解析（`POST /parse`、`POST /parse/batch`）與郵政格式化（`POST /format`）無須下載任何資料即可立即運作。點擊停駐面板橫幅或設定頁中的 **Install Places Data**（或執行 `mailwoman data pull places`），即可啟用本機正向地理編碼與逆向查詢。
+
+## 4. 使用互動式地圖工具
+
+外掛程式提供三項互動工具，方便即時探索：
+
+- **Search & Inspect Panel**（洋紅色印章工具列圖示）：顯示即時伺服器狀態列，附帶一鍵 **Start / Stop**、**Install Places Data** 與 **Settings…** 控制項。輸入單筆地址即可非同步執行 **Geocode** 或 **Parse Only**；可切換 **Bias to map center**、選擇 `functional` 或 `legal` 設定檔、設定座標定位偏好（`auto`、`rooftop`、`entrance`、`parcel`、`access`），並執行 **Zoom & Pin**（縮放並於畫布插針）、**Add to Pins Layer**（附加至暫存 WGS 84 `Mailwoman Pins` 記憶體圖層）、**Copy Coordinates**，或透過 `POST /format` 執行 **Copy Formatted**。
+- **Reverse Geocode on Map Click**（十字準星圖釘工具列圖示）：啟用工具後點擊地圖畫布上的任意位置。外掛程式會將點擊座標由專案座標參考系統（CRS）轉換為 WGS 84（`EPSG:4326`）、呼叫 `GET /reverse`、放置暫時標記，並開啟 **Reverse Inspect** 分頁顯示完整行政區層級與 **Add Point to Pins Layer** 按鈕。
+- **Locator Bar（`Ctrl+K`）：** 輸入 `mw ` 後接著輸入地址或地名。當伺服器支援時會自動查詢 `GET /v1/autocomplete`，否則自動退回呼叫 `POST /geocode`。選取結果後，外掛程式會將點位轉換至專案 CRS、平移縮放畫布並放置圖釘標記。
+
+## 5. 執行批次處理演算法
+
+開啟 **Processing Toolbox -> Mailwoman -> Addresses**（或從 **Plugins -> Mailwoman** 開啟任一對話方塊）。全部四項演算法皆以有界區塊串流處理圖徵，並搭配並行 keep-alive HTTP 請求與記憶體內 LRU 去重快取：
+
+| 演算法                                | 端點                | 輸出幾何與主要附加欄位                                                                                                                                                                                                               |
+| ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Geocode addresses**                 | `POST /batch`       | WGS 84（`EPSG:4326`）點位。附加 `mw_status`、`mw_lat`、`mw_lon`、解析出的元件、`mw_resolution_tier`、`mw_epistemic_status`、`mw_source`、`mw_credit` 與 `mw_error`。                                                                 |
+| **Parse addresses into components**   | `POST /parse/batch` | 保留原始輸入幾何與 CRS。附加 `mw_house_number`、`mw_street`、`mw_unit`、`mw_locality`、`mw_region`、`mw_postcode`、`mw_country`、`mw_other` 與 `mw_error`。                                                                          |
+| **Reverse geocode points**            | `GET /reverse`      | 傳輸時將任意點位 CRS 轉換為 WGS 84，並保留輸出 CRS。附加 `mw_wof_id`、`mw_place_name`、`mw_placetype`、`mw_neighbourhood`、`mw_locality`、`mw_county`、`mw_region`、`mw_country`、`mw_containment`、`mw_distance_km` 與 `mw_error`。 |
+| **Format and canonicalize addresses** | `POST /format`      | 保留原始輸入幾何與 CRS。自動比對 `mw_*` 欄位，並寫入 `mw_formatted`、`mw_canonical_key` 與 `mw_error`。                                                                                                                              |
+
+另有兩項進階選項可支援品質稽核（QA）與模型設計器（Model Designer）工作流程：
+
+- **地理編碼運算式與 QA 欄位：** 可傳入單一欄位（`"address"`）或 QGIS 運算式（`concat("street", ', ', "city", ' ', "postcode")`）。勾選 **Include provenance & QA columns** 可額外輸出 `mw_dependent_locality`、`mw_placement`、`mw_kind`、`mw_altitude_m`、`mw_admin_coherence`、`mw_corroboration_status`、`mw_corroboration_m` 與 `mw_support_depth`。
+- **逆向圖層篩選條件：** 在 Advanced Parameters 中設定 **WOF placetypes**（例如 `locality,region,country`）與 **Maximum hierarchy levels**，即可精簡逆向地理編碼結果。
+
+## 常見錯誤與排解方式
+
+- **找不到 Mailwoman CLI：** 安裝 Node.js 24 以上版本並執行 `npm install -g mailwoman`，或於 **Settings -> Options -> Mailwoman** 中瀏覽指定您的 `mailwoman` / `npx` 執行檔，或切換為 **Remote or externally managed server**。
+- **`http://127.0.0.1:9895` 拒絕連線：** 在 Mailwoman 面板（或 **Settings -> Options -> Mailwoman**）點擊 **Start**；若啟動失敗，請展開 **Show Server Log** 檢視原因。
+- **HTTP 403（`origin not allowed`）：** `api.mailwoman.post` 僅限瀏覽器地圖示範使用，會拒絕桌面端用戶端連線。請改用連接埠 `9895` 的本機自動管理模式，或將遠端模式指向團隊自託管的 Mailwoman 伺服器。
+- **HTTP 503（`geocoder not available` 或 `reverse geocoder not available`）：** 伺服器啟動時未載入地理資料包。請在面板或設定中點擊 **Install Places Data**（或執行 `mailwoman data pull places`）。**Parse** 與 **Format** 演算法無須資料包即可執行。
+- **`mw_credit` 中的署名資訊：** 凡透過 OpenStreetMap 衍生資料定位的資料列，皆會在 `mw_credit` 填入必要的 OpenStreetMap 署名聲明，確保地圖版面配置與匯出檔案保留合法署名。
+
+## 相關資源
+
+- [HTTP 參考文件](../reference/http.mdx)列出外掛程式呼叫的所有請求與回應欄位。
+- [批次地理編碼紀錄](./batch-geocode.mdx)說明如何在 QGIS 之外透過命令列對 CSV 進行地理編碼。
+- [逆向地理編碼座標](./reverse-geocode.mdx)說明 `GET /reverse` 的歸屬語意與地點類型篩選條件。
+- [資料與語系](../reference/data-and-locales.mdx)協助挑選可下載的地名詞典與地址點資料包。

@@ -1,0 +1,70 @@
+---
+title: 表單地址解析
+description: 在毫秒內將單行結帳與表單輸入拆解為結構化的戶號、街道、城市與郵遞區號欄位。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="表單地址解析"
+	title="別再讓七個欄位的地址表單流失訂單"
+	lead="結帳頁每多一個輸入欄位就會拉低轉換率，但改用單一自由輸入框又會在顧客把公寓戶號貼在路名前、省略逗號，或在第一行輸入店家名稱時拖垮後端出貨流程。Mailwoman 能在毫秒內將一行雜亂文字拆解為標記完整的街道、戶號、城市與郵遞區號欄位，並附帶精確的字元偏移位置。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "執行首次解析", to: "/start" },
+		{ label: "在瀏覽器中執行", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## 測試顧客實際貼上的各種地址
+
+<ParserPlayground
+	compact
+	heading="解析雜亂的單行結帳地址"
+	lead="貼上店面地址、公寓戶號、國際郵遞區號、郵政信箱或配送備註。預訓練模型直接內建於 npm 套件中，無須資料庫或外部 API。"
+/>
+
+## 為什麼正規表示式切分器會在正式環境悄悄破壞出貨
+
+正規表示式在測試環境面對 `123 Main St, Austin, TX 78701` 時能輕鬆過關，但一上線遇到真實買家輸入便漏洞百出。顧客可能把 `Apt 4B` 放在開頭、完全不打逗號、在門牌前加上店名，或在僅限快遞配送的訂單輸入郵政信箱。表單照常送出不報錯，倉儲系統印出殘缺標籤，您就得為配送失敗或客服工單買單。
+
+Mailwoman 會先判定每筆輸入的查詢類型（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`，或對非地址文字主動棄權），再擷取所有欄位並回傳確切的字元範圍：
+
+| 顧客輸入的文字                             | 資料庫儲存的結構化結果                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`、`house_number: 350`、`street: 5th Ave`、`locality: New York`、`region: NY`、`postcode: 10118` |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`、`house_number: 221B`、`street: Baker St`、`locality: London`、`postcode: NW1 6XE`       |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`、`locality: Austin`、`region: TX`、`postcode: 78767` — 在遭快遞拒收前先標記為郵政信箱   |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`、`street: W 34th St`、`locality: Manhattan` — 標記為路口而非可投遞的建物門牌                |
+
+## 在收件階段即時修正錯字，同時不竄改顧客原意
+
+靜默自動校正潛藏高度風險：把顧客輸入的冷門路名擅自改寫成同城市的另一條路，造成的後果往往比保留原始文字更嚴重。由於 Mailwoman 同時回傳正規化元件與對應回原始字串的字元偏移對照表，您的介面能在原地高亮標示缺漏的門牌號碼或無效郵遞區號，讓顧客在付款前親自確認。
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## 攔截會產生額外物流附加費的邊界案例
+
+- **郵政信箱與智慧取件櫃：** 在結帳完成前，將非實體門牌地址導離 UPS 或 FedEx 陸運管道（[處理郵政信箱](/guides/handle-po-boxes)）。
+- **路口與地標：** 將交叉路口與公共地標與實際可投遞的建物門牌區分開來（[處理路口描述](/guides/handle-intersections)、[處理地標查詢](/guides/handle-landmark-queries)）。
+- **各國郵遞區號檢查：** 將解析後的欄位搭配各國郵遞區號規則，在提交前擋下打錯的郵遞區號（[地址輸入驗證](/features/address-validation)、[電子商務結帳](/features/ecommerce-checkout)）。
+
+<FeatureCTA
+	heading="以 22 MB 全球解析器取代脆弱的地址正規表示式"
+	lead="在 Node.js 或 TypeScript 中擷取戶號、門牌號碼、街道、郵遞區號與精確字元區間，零外部 API 呼叫。"
+	links={[
+		{ label: "首次解析教學", to: "/start" },
+		{ label: "電子商務結帳輸入", to: "/features/ecommerce-checkout" },
+		{ label: "C 版 libpostal 對比 Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

@@ -1,0 +1,51 @@
+---
+title: 瀏覽器執行環境與二進位產物
+description: Mailwoman 的 Rust WebAssembly SIMD 核心、二進位 MWN1 權重、GLX1/PCB1 查詢表、Web Worker 執行架構與 HTTP 範圍請求 SQLite 讀取參考文件。
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# 瀏覽器執行環境與二進位產物
+
+本參考文件說明瀏覽器端地址解析（`@mailwoman/neural` 與 `@mailwoman/browser-runtime`）與瀏覽器端 SQLite 範圍查詢（`@mailwoman/resolver-wof-wasm`）背後的二進位格式、記憶體特性與 Worker 架構。如需逐步整合教學，請參閱[在瀏覽器中解析地址](../guides/parse-in-browser.mdx)。
+
+## Rust WebAssembly 推論核心
+
+`WebNeuralWASMRunner`（`@mailwoman/neural/web/wasm-runner`）可直接在 WebAssembly 中執行 Mailwoman 的 16 位元組對齊 int8 `model.mwn1` 權重，無須相依於 ONNX Runtime Web。
+
+| 資產／指標               | 實測數值（v12.2.0 建置版本） | 說明                                                                                  |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm` | `83.6 KB`（`85,608 B`）      | 支援 `wasm32-simd128` 瀏覽器的預設核心（`diagnostics.backend: "neural-wasm-simd"`）。 |
+| `neural-infer.wasm`      | `80.3 KB`                    | 自動純量備援核心（`diagnostics.backend: "neural-wasm-scalar"`）。                     |
+| `model.mwn1` 權重        | `21.78 MiB`                  | 統一的全球 byte-stem int8 解析器權重。                                                |
+| WASM 線性記憶體峰值      | `25.31 MiB`                  | 固定配置，推論期間零線性記憶體成長。                                                  |
+
+兩個 WASM 二進位檔案皆內建於 `@mailwoman/neural` 中。Vite 等打包工具可透過 `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` 將二進位檔案輸出為帶有雜湊值的靜態資產，再透過 `wasmRunner.wasmURL` 傳入其 URL。
+
+## 精簡二進位查詢表
+
+請將輔助詞彙表放在靜態主機或 CDN 上與 `model.mwn1` 相同的目錄旁。`loadNeuralClassifierFromURLs` 會根據 `modelURL` 與 `model-card.json` 推導詞彙表 URL，並在設定 `preferBinaryLexicons: true` 時，優先探測二進位 `.bin` 檔案，再回退至 JSON 格式。
+
+| 格式   | 範例產物                          | 實測大小    | 用途                                                   |
+| ------ | --------------------------------- | ----------- | ------------------------------------------------------ |
+| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB` | 二進位行政區與表層詞彙表，零 `JSON.parse` 記憶體峰值。 |
+| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB` | 精簡版 v7 解碼器 FST，零額外 JS 堆積記憶體配置。       |
+| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB` | 二元搜尋郵遞區號與區段前綴查詢表。                     |
+
+## 非主執行緒的 Web Worker 執行架構
+
+使用 `@mailwoman/browser-runtime`（`@mailwoman/browser-runtime/parser-worker/client` 中的 `loadReleaseAssets` 與 `ParserWorkerClient`）的應用程式，會在專屬 Web Worker 中執行斷詞、WASM 推論、FST 先驗條件與追蹤作業，確保結帳表單輸入時主執行緒維持流暢回應。
+
+## 多工瀏覽器 SQLite 範圍讀取
+
+若要在不下載完整資料庫的情況下於瀏覽器端進行地理查詢，`openRangeDatabase`（`@mailwoman/resolver-wof-wasm/httpvfs/database`）會透過單一共用的 `@sqlite.org/sqlite-wasm` Web Worker 多工處理開啟中的 `.db` 檔案，底層搭配 `64 MiB` 分塊 LRU 快取。
+
+- 當主機回傳 `Cross-Origin-Opener-Policy: same-origin` 與 `Cross-Origin-Embedder-Policy: require-corp` 標頭時，巢狀 `fetch-helper.js` Worker 會透過 `SharedArrayBuffer` 與 `Atomics` 以非同步方式讀取 HTTP 位元組範圍。
+- 若未設定跨來源隔離標頭，Worker 會自動降級為同步 XHR 範圍讀取。
+
+## 相關文件
+
+- [在瀏覽器中解析地址](../guides/parse-in-browser.mdx)：Vite 逐步整合教學。
+- [套件與執行環境](./packages-and-runtime.mdx)：Node.js 套件邊界與環境變數說明。
+- [資料與語系設定](./data-and-locales.mdx)：可供下載的地理資料包。

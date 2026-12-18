@@ -1,0 +1,81 @@
+---
+title: 將路口描述導向人工覆核
+description: 在將解析結果視為路口描述之前，檢查兩條交叉街道元件是否齊全。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 將路口描述導向人工覆核
+
+當位置收件工作流程收到可能的道路路口，且在人工查核該位置前需要取得兩條交叉街道的描述時，請使用本指南。完成後，指令碼會將同時具備兩條交叉街道的解析結果導向位置覆核；若路口解析缺少任一條街道，則要求補充說明。解析器僅識別文字區段，路口座標維持未知。
+
+## 先決條件
+
+<CommonPrerequisites />
+
+先安裝所需套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+本練習僅解析文字，不讀取任何地理資料庫。將下列檔案儲存為 `route-intersection.ts`。
+
+## 檢查兩條街道元件
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser()
+
+for (const input of ["5th Avenue and Main Street, Springfield, IL", "5th and Main"]) {
+	const result = await parser.parse(input)
+	const { intersection_a: first, intersection_b: second } = decodeAsJSON(result.tree)
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: first && second
+			? "crossing-description-review"
+			: result.kind.kind === "intersection"
+				? "request-clarification"
+				: "other-address-flow"
+
+	const alternatives = result.kind.alternatives.map((alternative) => alternative.kind).join(", ")
+
+	console.log(`${input}\nkind: ${result.kind.kind} (alternatives: ${alternatives || "none"}), route: ${route}`)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+這項應用程式規則要求同時存在 `intersection_a` 與 `intersection_b` 節點，且 `faults` 清單為空，並記錄查詢類型與備選類型供診斷之用。當最優先類型為 `intersection` 但解析樹缺少任一交叉街道元件時，會要求進一步釐清。此規則依據元件樹決定導流方向，並維持座標為未知。
+
+執行 `node route-intersection.ts`。範例輸出：
+
+```text
+5th Avenue and Main Street, Springfield, IL
+kind: structured_address (alternatives: intersection, vague), route: crossing-description-review
+┌─────────┬──────────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag              │ value         │ start │ end │
+├─────────┼──────────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'intersection_a' │ '5th Avenue'  │ 0     │ 10  │
+│ 1       │ 'intersection_b' │ 'Main Street' │ 15    │ 26  │
+│ 2       │ 'locality'       │ 'Springfield' │ 28    │ 39  │
+│ 3       │ 'region'         │ 'IL'          │ 41    │ 43  │
+└─────────┴──────────────────┴───────────────┴───────┴─────┘
+5th and Main
+kind: intersection (alternatives: landmark, structured_address, vague), route: request-clarification
+┌─────────┬─────────┬────────────────┬───────┬─────┐
+│ (index) │ tag     │ value          │ start │ end │
+├─────────┼─────────┼────────────────┼───────┼─────┤
+│ 0       │ 'venue' │ '5th and Main' │ 0     │ 12  │
+└─────────┴─────────┴────────────────┴───────┴─────┘
+```
+
+對於 `5th Avenue and Main Street, Springfield, IL`，回傳的類型為 `structured_address`，且解析樹包含 `intersection_a: "5th Avenue"` 與 `intersection_b: "Main Street"`，應用程式因此將這兩個字串送往路口描述覆核。對於 `5th and Main`，回傳的類型為 `intersection`，但解析樹僅包含 `venue: "5th and Main"`，因此應用程式會要求補充說明。
+
+針對 `crossing-description-review`，請將原始輸入與兩個回傳的街道區段一併提供給覆核人員；針對 `request-clarification`，請要求提交者提供兩條街道名稱與所在城市；將 `other-address-flow` 送入一般地址收件流程；使用任何回傳區段前先調查 `review-stage-fault`。導流結果僅定義應用程式的下一步動作，並不驗證兩條道路實際上是否相交。
+
+此指令碼未執行地理查詢，因此兩筆結果的路口座標皆維持未知。城市與兩條街道名稱僅描述一個路口；要取得經過驗證的路口座標點，必須有受支援的地理資料來源、針對該確切輸入經過測試的查詢，以及足以證明該點代表該路口的佐證。加入此類工作流程前，請先查閱[資料先決條件](../reference/data-and-locales.mdx)、[結果結構描述](../reference/schema.mdx)與[信心分數與限制說明](../explanation/confidence-and-limits.mdx)。

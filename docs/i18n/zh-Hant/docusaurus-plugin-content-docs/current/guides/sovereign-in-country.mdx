@@ -1,0 +1,99 @@
+---
+title: 部署境內主權堆疊
+description: 在實體隔離或國家資料駐留專區內執行 Mailwoman HTTP 與 OGC API 伺服器，實現零對外網路連線、離線 Ed25519 授權驗證與授權義務防護。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 部署境內主權堆疊
+
+在單一國境或實體隔離（air-gapped）專區內完整執行地址解析、正向與逆向地理編碼以及授權驗證，全程零對外網路請求。
+
+Mailwoman 將模型權重內建於容器映像檔或 npm 套件中，離線比對編譯內嵌的公鑰登錄表來驗證 Ed25519 授權金鑰，並強制執行 `MAILWOMAN_DATA_POLICY`，在下載或載入任何圖層之前即阻擋受限資料集。
+
+## 前置需求
+
+- `linux/amd64` 環境上的 <NodeRequirement /> 或 Docker / Podman。
+- 透過經核准的媒體邊界預先匯入的資料目錄，內含 `candidate.db` 以及所需的國家地址或街道資料庫。
+- 供唯讀容器掛載（`:ro`）使用的回滾日誌（rollback-journal）模式 SQLite 檔案。處於預寫日誌（WAL）模式的 SQLite 資料庫需要可寫入目錄來建立其 `-shm` 檔案。
+
+## 1. 阻擋受限的授權義務
+
+在拉取或載入資料圖層前，先於環境變數中設定 `MAILWOMAN_DATA_POLICY`：
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- 設定 `MAILWOMAN_DATA_POLICY=no-share-alike`，以阻擋任何帶有 `ODbL-1.0` 或 `CC-BY-SA` 義務的資料包或圖層。
+- 在跨境或共用主機上，加入 `no-data-residency`（或使用 `MAILWOMAN_DATA_POLICY=strict` 阻擋全部六類受限或未釐清的義務類別）。在獲准使用本地資料駐留圖層的境內授權專區中，可設為 `MAILWOMAN_DATA_POLICY="no-share-alike"`，同時在其他所有環境保持啟用 `no-data-residency`。
+
+## 2. 離線驗證授權與執行環境就緒狀態
+
+不加 `--online` 執行 `mailwoman license verify`，即可在無網路環境下驗證平台金鑰（`mwl1…`）或商業訓練授權憑證（`mwt1…`）：
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+若要離線驗證商業訓練授權憑證，請傳入 `--token`：
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+這兩個指令皆會針對編譯於 `@mailwoman/license/product/trust` 中的公鑰登錄表驗證 Ed25519 簽章，不會發出任何 HTTP 請求。執行以下指令確認已安裝的資料庫、啟用中的授權狀態與附加的圖層義務：
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. 以零對外連線提供 HTTP 與 OGC API 服務
+
+將預先備妥的資料目錄以唯讀方式掛載，並在隔離網路（`--network none` 或不含預設閘道的純內部橋接網路）中啟動容器：
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+若在離線隔離的 VPC 中直接透過 Node 執行，請對著唯讀的 `MAILWOMAN_DATA_ROOT` 啟動整合式 HTTP 與 OGC API 伺服器：
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+伺服器僅讀取本機 SQLite 資料庫與內建模型權重，並在單一程序中同時提供原生解析／地理編碼端點，以及 OGC API Common、Search 與 DGGS 路由（`/`、`/conformance`、`/api`、`/collections`、`/search`、`/dggs`）。加上 `--serve-items` 可開放 `/collections/places/items`，傳入 `--poi-db` 則可將 `/collections/venues` 指向 `MAILWOMAN_DATA_ROOT` 以外的特定 POI 資料庫。
+
+## 主權專區內的後續步驟
+
+- **離線稽核本機名錄：** 參閱[稽核地址名錄並匯出快照差異](./audit-address-registers.mdx)，在專區內執行 ISO 19160-3 品質報告並產生資料列層級的 GeoJSON 快照差異。
+- **限境內建置的街道資料：** 針對受國家出口管制的資料集（例如韓國《道路名地址法》），請參閱[地域駐留與僅限本機建置](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds)。
+- **容器規格配置與健康檢查探針：** 請參閱[在容器中部署伺服器](./deploy.mdx)。
+
+## 企業主權部署與離線授權
+
+如需安排多年期離線 Ed25519 金鑰、離線隔離資料包交付或主權架構審查，請預約諮詢通話。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="預約諮詢通話" />
+</p>
+
+## 相關資源
+
+- [安全性與資料主權](/features/security-and-sovereignty)提供採購與合規總覽。
+- [建置私有地址圖層與整合 Ordnance Survey API](./bring-your-own-address-data.mdx)說明私有客戶 CSV 圖層。
+- [CLI 參考文件](../reference/cli.mdx)列出所有 `mailwoman license`、`mailwoman doctor` 與 `mailwoman serve` 選項。

@@ -1,0 +1,46 @@
+---
+title: 安全性與資料主權
+description: 不新增任何第三方地址次處理器，輕鬆通過資安審查。可部署於離線隔離容器或瀏覽器 WebAssembly，內建離線 Ed25519 金鑰、CycloneDX 資料 SBOM 與授權義務控管。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="安全性與法規遵循"
+	title="讓顧客地址永不離開您的網路，直接通過資安審查"
+	lead="每一家託管地理編碼供應商都會要求法務團隊簽署資料處理協議（DPA），並向稽核人員解釋為何病患、保戶或公民地址必須離開您的 VPC。Mailwoman 徹底消除了外部次處理器——直接於離線隔離容器或顧客的瀏覽器分頁內本機運作。"
+	actions={[
+		{ label: "預約諮詢通話", kind: "schedule", primary: true },
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license" },
+		{ label: "境內主權部署指南", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## 為什麼資安團隊會封鎖雲端地理編碼 API
+
+只要地址與使用者工作階段、病患就診表單或保險報價單相連，在 GDPR、HIPAA 與各國資料落地法規下即屬於個人資料。每一次對第三方地圖 API 發出的對外連線，都會衍生供應商日誌留存、跨境傳輸審查問卷與持續性的次處理器稽核負擔。
+
+Mailwoman 徹底移除整個風險面：
+
+- **正式環境零網路外流：** 直接在 `--network none` 容器內讀取唯讀 SQLite 檔案運作，不會有任何對外 DNS、HTTP、分析追蹤或授權連線回報流量離開您的主機。
+- **無執行期強制斷線機制：** 平台授權金鑰（`mwl1`）、商業訓練憑證（`mwt1`）與模型來源清單（`mwp1`）皆透過編譯於建置版本中的 Ed25519 簽章於離線狀態驗證。即使續約帳單處理有所延遲，已安裝的模型與資料集仍持續不間斷提供服務。
+- **自動化的授權合規防護：** 在容器環境變數中設定 `MAILWOMAN_DATA_POLICY="strict"`（或 `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`），即可防止工程師在受限部署環境中誤拉 OpenStreetMap ODbL 資料包或限境內使用的資料集，嚴格確保僅使用 26 份寬鬆授權的國家地址名錄與您的私有資料。
+- **開箱即用的可稽核供應鏈：** 在離線隔離邊界內即可產出 CycloneDX 1.5 資料物料清單（`mailwoman data bom`）、檢視預訓練權重的來源脈絡（`mailwoman license attribution`），以及匯出獨立自足的 ISO 19160-3 名錄品質報告（`mailwoman register validate`）。
+
+## 專為歐洲公部門與受監管企業採購打造
+
+Mailwoman 已收錄於歐盟執委會的 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)，並同步鏡像於德國公部門程式碼平台 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)。每一個候選模型發行版在晉升發佈前，均會以編譯後的 Lean 4 判定驗證器於未曾見過的保留地址資料集上完成分級驗證（[信任與實證](/explanation/trust-and-evidence)）。
+
+若需要掛載機密設施清冊或 Ordnance Survey AddressBase Core 等授權國家名錄，同時不得與開放資料集混用，Mailwoman 可將您的檔案封裝為獨立隔離的私有 SQLite 圖層，絕不接觸開放資料表或共享訓練語料（[建置私有地址圖層指南](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="與工程團隊共同檢視您的離線隔離或主權部署架構"
+	lead="為您的資安邊界配置離線 Ed25519 金鑰、CycloneDX 1.5 資料 SBOM 與嚴格零 ODbL 的資料集包。"
+	links={[
+		{ label: "境內主權部署指南", to: "/guides/sovereign-in-country" },
+		{ label: "資料來源與授權", to: "/product/data-and-licensing" },
+		{ label: "匯入自有地址資料", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

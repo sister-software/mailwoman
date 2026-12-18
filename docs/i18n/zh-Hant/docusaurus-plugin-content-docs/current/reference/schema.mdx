@@ -1,0 +1,217 @@
+---
+title: 解析與地理編碼結果結構（Schema）
+description: 查詢元件標籤、解析區段、查詢類型、座標精度層級與來源證明欄位。
+role: reference
+source-of-truth: packages/codex/lib/component.ts, packages/core/lib/decoder/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/geocode/result.ts, packages/annotations/lib/geo.ts, packages/evidence/lib/status.ts, packages/neural-weights-en-us/model-card.json
+verified-with: mailwoman, @mailwoman/codex, and @mailwoman/core v12.3.0 with model card v12.2.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 解析與地理編碼結果結構（Schema）
+
+本頁說明解析器與地理編碼器所使用的元件詞彙表與結果型別。解析作業會回傳內含 `AddressTree` 的 `PipelineResult`；地理編碼作業則回傳獨立的 `GeocodeResult`。以下欄位依其所屬介面分組說明。
+
+## 元件標籤 \{#component-tags\}
+
+`ComponentTag` 是 `@mailwoman/codex/component` 以 `COMPONENT_TAGS` 匯出之 26 個字串的聯集型別。每個標籤代表一個區段在地址中的角色。結構定義會列出所有可能的標籤，而個別模型的模型卡（model card）則會列出該模型實際支援的標籤。最後一欄顯示 `@mailwoman/neural-weights-en-us` 中統一全球模型所支援的 24 個標籤；規則式階段則具備各自的能力範圍。
+
+| 標籤                     | 元件意義                                 | en-US 模型輸出頭 |
+| ------------------------ | ---------------------------------------- | ---------------- |
+| `country`                | 國家名稱或代碼                           | 是               |
+| `region`                 | 第一級行政區                             | 是               |
+| `locality`               | 城市或其他主要聚落                       | 是               |
+| `dependent_locality`     | 城市轄下的次行政區、聚落或社區           | 是               |
+| `postcode`               | 郵遞區號                                 | 是               |
+| `subregion`              | 隸屬於 `region` 之下的次級行政區         | 是               |
+| `house_number`           | 門牌號碼                                 | 是               |
+| `street`                 | 街道基本名稱                             | 是               |
+| `street_prefix`          | 街道類型或方向前綴                       | 是               |
+| `street_prefix_particle` | 街道前綴中的虛詞或介系詞                 | 否               |
+| `street_suffix`          | 街道類型或方向後綴                       | 是               |
+| `intersection_a`         | 交叉路口的第一條街道                     | 是               |
+| `intersection_b`         | 交叉路口的第二條街道                     | 是               |
+| `unit`                   | 公寓、套房、樓層或其他單位               | 是               |
+| `venue`                  | 作為目的地的場所或建築物                 | 是               |
+| `attention`              | 收件人或轉交行                           | 否               |
+| `po_box`                 | 郵政信箱                                 | 是               |
+| `cedex`                  | 法國 CEDEX 郵政路由資訊                  | 是               |
+| `prefecture`             | 特定地區行政層級中的都道府縣或省級區劃   | 是               |
+| `municipality`           | 特定地區行政層級中的市町村或自治市       | 是               |
+| `district`               | 特定地區行政層級中的區或郡               | 是               |
+| `block`                  | 特定地區地址層級中的街廓或丁目           | 是               |
+| `sub_block`              | 特定地區地址層級中的次街廓或番地         | 是               |
+| `building_number`        | 特定地區地址層級中的建物編號或號         | 是               |
+| `building_name`          | 特定地區地址層級中的建物名稱             | 是               |
+| `locality_unit`          | 中文鄉村地址中的基層聚落單位（如村、組） | 是               |
+
+`BIO_LABELS` 包含代表非元件文字的 `O`，以及針對每個標籤標示開頭的 `B-<tag>` 與延續部分的 `I-<tag>`。其 53 個標籤由 1 個 `O` 加上 26 個元件標籤各 2 個標籤組成。`@mailwoman/neural-weights-en-us` 模型則宣告了 49 個標籤，即 `O` 加上其支援的 24 個標籤各自的 `B-` 與 `I-`。
+
+## 解析結果 \{#parse-result\}
+
+`parse` 會回傳一個 `PipelineResult`，下列為其頂層欄位。呼叫選項請參閱[函式庫 API](./library.mdx)。
+
+| 欄位              | 型別                         | 含義                                                                                                                              |
+| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | `string`                     | 傳入解析器的原始輸入字串。                                                                                                        |
+| `normalized`      | 正規化輸入物件               | 管線所使用的正規化文字與細節。                                                                                                    |
+| `queryShape`      | 查詢形狀物件                 | 偵測到的格式比對、分段、書寫系統與詞元類別。格式比對僅描述外型，並不確立所屬國家。                                                |
+| `locale`          | `LocaleHint`                 | 選定的 BCP-47 語系、信心分數、備選項目與 `source`。`source` 可能為 `caller`、`environment`、`machine`、`detected` 或 `ensemble`。 |
+| `kind`            | `QueryKindResult`            | 選定的查詢類型、信心分數、備選項目與選用的提醒資訊。                                                                              |
+| `phraseProposals` | 陣列                         | 片語候選提案；若未執行分組器或快速路徑將其略過，則為空陣列。                                                                      |
+| `tree`            | `AddressTree`                | 帶有標籤的元件樹狀結構。                                                                                                          |
+| `poiIntent`       | 物件或 `null`                | 當興趣點意圖階段有產出時，記錄該興趣點意圖結果。                                                                                  |
+| `timing`          | 物件                         | 本次執行的各階段耗時。                                                                                                            |
+| `faults`          | 陣列                         | 依發生順序記錄被攔截的階段錯誤；空陣列表示沒有任何階段出錯。                                                                      |
+| `intentMarkers`   | 陣列                         | 查詢意圖提醒標記；空陣列表示沒有符合的標記。                                                                                      |
+| `path`            | `fast-path`、`full` 或 `poi` | 針對此輸入所走的管線分支。                                                                                                        |
+
+`AddressTree.raw` 是回傳節點位移量所索引的基準文字。當分類器調整了字母大小寫時，`AddressTree.raw` 可能與 `PipelineResult.input` 不同，正如[首次解析教學](../start.mdx)中的範例所示。`AddressTree.roots` 包含頂層節點；該樹亦具備選用的 `system`、`country` 與 `localeCountry` 欄位。
+
+| `AddressNode` 欄位                | 型別                        | 含義                                                           |
+| --------------------------------- | --------------------------- | -------------------------------------------------------------- |
+| `tag`                             | `ComponentTag`              | 該區段的角色標籤。                                             |
+| `value`                           | `string`                    | 指派給此元件的文字。                                           |
+| `start`、`end`                    | `number`                    | 指向 `tree.raw` 的起始（含）與結束（不含）位移量。             |
+| `confidence`                      | `number`                    | 回傳的節點分數。此分數並非地址真實存在的證據。                 |
+| `children`                        | `AddressNode[]`             | 巢狀子元件。空陣列表示沒有子節點。                             |
+| `source`、`sourceID`              | 選用字串或 `null`           | 節點來源與其在該來源中的識別碼（若有記錄）。                   |
+| `lat`、`lon`、`placeID`           | 選用數字、數字、字串        | 已解析地點的中心點座標與正規化地點 URI（當定位解析有提供時）。 |
+| `alternatives`、`interpretations` | 選用陣列                    | 該區段的次優備選地點或次要標籤詮釋。                           |
+| `metadata`、`script`              | 選用物件或 `null`、選用字串 | 診斷中繼資料與 ISO 15924 書寫系統代碼（若可用）。              |
+
+半開區間 `[start, end)` 對應 `tree.raw.slice(start, end)`。舉例來說，輸入 `apt 4b 350 5th ave new york ny 10118` 會產生 `tree.raw` 為 `Apt 4B 350 5TH Ave New York NY 10118`，其 `locality` 節點的區段為 `[19, 27)`、值為 `New York`，而運算式 `tree.raw.slice(19, 27)` 也會回傳 `New York`。
+
+## 查詢類型 \{#query-kinds\}
+
+`QueryKindResult.kind` 是 `@mailwoman/core/pipeline` 中 `QueryKindSchema` 所匯出的下列 12 個值之一：
+
+| 類型                 | 輸入特徵或請求操作                             |
+| -------------------- | ---------------------------------------------- |
+| `postcode_only`      | 僅含郵遞區號，沒有更完整的地址。               |
+| `locality_only`      | 僅含城市／聚落名稱，沒有更完整的地址。         |
+| `structured_address` | 包含街道或其他結構化元件的地址。               |
+| `intersection`       | 兩條相交街道的路口描述。                       |
+| `po_box`             | 郵政信箱查詢。                                 |
+| `landmark`           | 地標查詢。                                     |
+| `poi_query`          | 興趣點（POI）查詢。                            |
+| `vague`              | 缺乏足夠地址結構以歸類為更明確類型的輸入。     |
+| `bare_toponym`       | 單獨的地名；定位解析可能會回報歧義。           |
+| `route_pair`         | 兩個地名；管線僅回報各自解讀，不執行路線規劃。 |
+| `near_me`            | 需要呼叫端位置才能判讀的相對位置查詢。         |
+| `poi_category`       | 未附帶搜尋錨點的興趣點分類名稱。               |
+
+## 地理編碼結果與來源證明 \{#geocode-result-and-provenance\}
+
+`GeocodeResult` 是獨立的投影結果物件。以下欄位描述其座標、比對到的元件與佐證資訊。座標為 `null` 表示結果沒有選出座標；`coordinate_source` 為 `null` 則表示結果對所選座標未附帶來源戳記。
+
+當比對到的地址座標點或內插資料列帶有非空的 `source` 時，系統會將其複製為來源戳記；若該資料列沒有版本值，則 `release` 為 `null`。地標場所（landmark venue）結果亦可在 `release` 為 `null` 的情況下記錄其地標來源。其他精度層級，或後續偏離原本比對資料列的座標，其 `coordinate_source` 皆為 `null`。此戳記僅標示所選資料列記錄的來源，並未確立每一筆經轉換輸入的原始發行者，亦不構成資料使用授權。關於這些問題的區分，請參閱[信任與證據說明](../explanation/trust-and-evidence.mdx)。
+
+| 欄位                    | 型別                                    | 含義                                                                                                                                                                                                                        |
+| ----------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                 | `string`                                | 進行地理編碼的輸入字串。                                                                                                                                                                                                    |
+| `components`            | `ComponentTag` 至 `string` 的部分對應表 | 每個保留的解析標籤對應單一值。                                                                                                                                                                                              |
+| `dropped_components`    | 陣列或 `null`                           | 在「每個標籤保留單一值」投影過程中被省略的區段；若無任何區段被捨棄則為 `null`。                                                                                                                                             |
+| `unfollowed_components` | 陣列或 `null`                           | 已解析出但未反映在所選座標上的元件。                                                                                                                                                                                        |
+| `lat`、`lon`            | 數字或 `null`                           | 當有選出座標時回傳的緯度與經度。                                                                                                                                                                                            |
+| `resolution_tier`       | `ResolutionTier`                        | 提供該座標的定位機制。預設起始值為 `admin`，僅當更精細的機制提供座標時才會變更；因此即使 `lat` 與 `lon` 均為 `null`，結果仍可能回報 `admin`。                                                                               |
+| `epistemic_status`      | `EpistemicStatus`                       | 該座標佐證資料所支持的證據主張，獨立於精度層級之外。                                                                                                                                                                        |
+| `coordinate_source`     | 物件或 `null`                           | 當比對到的地址座標點或內插資料列帶有戳記時，記錄其 `source` 與 `release`。已發行的地標 `venue` 分支亦可設定來源（`release: null`）。其他路徑可能回傳 `null`。                                                               |
+| `uncertainty_m`         | 數字或 `null`                           | 回報的不確定性半徑（單位：公尺），若可用。                                                                                                                                                                                  |
+| `hierarchy`             | 陣列                                    | 已解析的行政區階層項目，由最精細層級排至最粗略層級。                                                                                                                                                                        |
+| `candidates`            | 陣列                                    | 定位解析器所權衡的候選地點，依解析區段分組：先列出主要區段選中的地點，再列出每個已解析區段所淘汰的候選地點。請參閱[候選地點](#place-candidates)。                                                                           |
+| `derivation`            | 物件或 `null`                           | 當呼叫端提供定位解析器追蹤接收器（trace sink）時所產生的推導過程投影。                                                                                                                                                      |
+| `entity`、`rooftop`     | 物件或 `null`                           | 若適用，記錄比對到的興趣點或地址座標點資料列細節。                                                                                                                                                                          |
+| `corroboration`         | 物件（選用）                            | 當啟用 `corroborateSources` 或 `sourceOrder` 優先讀取 OpenStreetMap 時，比較寬鬆授權名錄／地名詞典與 OpenStreetMap 一致性的跨來源佐證紀錄。請參閱[跨來源交叉佐證與來源順序](#cross-source-corroboration-and-source-order)。 |
+| `diagnostics`           | 物件（選用）                            | 選用的非行為性診斷資訊，包括啟用 `--shape-exposure` 時附加的 `shape_exposure`。                                                                                                                                             |
+| `authoritative`         | 物件或 `null`                           | 當有設定權威提供者時，來自該權威提供者的回應結果。                                                                                                                                                                          |
+
+### 候選地點 \{#place-candidates\}
+
+每個 `candidates` 項目會以 `tag` 與 `value` 記錄其所回應的解析區段，並附上地點在地名詞典中的 `placetype`。在單一區段內，定位解析器排序後的次優候選項目會排在最前面，接著是旁路探測（side probe）回傳的地點，以及後續解析階段所替換掉的地點。每個地點以 `placeID` 識別，只會在首次權衡到它的區段下出現一次。若兩個不同地點位於同一座標（例如某城市與其重合的鄉鎮），兩者皆會列出。單一區段最多列出 10 個地點，整個陣列最多包含 25 個項目。
+
+候選地點的 `score` 僅用於在單一區段內排序，跨區段或跨回應間不具統一量綱。當分數為 `null` 時會附上 `scoreUnmeasured` 說明原因：`population_unrecorded` 表示地名詞典依人口排序但該地點未記錄人口數；`population_estimated` 表示分數係依其所屬聚落推估的人口排序；`unrecorded` 表示定位解析器未記錄分數。
+
+此結果物件不包含所選資料庫的內容雜湊摘要、完整的候選到來源血緣、訓練資料列歸屬、來源使用許可或加密簽章。若稽核流程需要這些資訊，呼叫端必須另行記錄已安裝的產物版本與請求脈絡。`derivation` 為 `null` 表示沒有定位解析器追蹤接收器為該投影提供事件。操作人員的審核步驟請參閱[檢視地理編碼結果的佐證資訊](../guides/review-geocode-evidence.mdx)。
+
+結果物件同時提供可為 `null` 的便利欄位：`locality`、`region`、`postcode`、`house_number`、`street`、`venue`、`dependent_locality`、`unit` 與 `countryCode`。即使處於較粗略的精度層級，`house_number` 仍可能存在；唯有 `address_point` 與 `interpolated` 才會將座標精確定位至門牌建物。其餘欄位記錄查詢意圖標記、行政階層一致性與定位決策，完整定義請參閱 `@mailwoman/core/geocode` 匯出的 `GeocodeResultSchema`。
+
+| `resolution_tier` | 座標定位機制                                    |
+| ----------------- | ----------------------------------------------- |
+| `address_point`   | 比對到地址座標點資料列。                        |
+| `interpolated`    | 依名錄資料列內插推算門牌號碼位置。              |
+| `intersection`    | 比對到兩條街道的交叉路口。                      |
+| `street`          | 街道層級定位結果。                              |
+| `postcode`        | 郵遞區號層級定位結果。                          |
+| `admin`           | 行政區地點定位結果。                            |
+| `venue`           | 興趣點（POI）定位結果。                         |
+| `plus_code`       | Plus Code 定位結果。                            |
+| `coordinate`      | 直接輸入的座標對、`geo:` URI 或 GeoJSON Point。 |
+| `h3`              | 解碼後的 H3 六角格網索引。                      |
+| `geohash`         | 解碼後的帶前綴 Geohash 網格。                   |
+
+| `epistemic_status` | 佐證資料所支持的證據主張                         |
+| ------------------ | ------------------------------------------------ |
+| `designated`       | 由權責機關正式核定指派的數值。                   |
+| `observed`         | 由可識別來源於特定資料版本時點觀測記錄的數值。   |
+| `derived`          | 依明確規則自觀測資料推算得出的數值。             |
+| `inferred`         | 在無直接比對資料列的情況下，依約束條件推論得出。 |
+| `unresolved`       | 現有證據不足以支持任何數值主張。                 |
+
+`AddressNode.source` 描述單一解析節點或已解析樹狀節點的來源。`GeocodeResult.coordinate_source` 則在比對到的名錄資料列帶有來源戳記時，記錄地址座標點、內插或街道中心點的來源資料列。已發行的地標分支以及 OpenStreetMap 場所或地名層級皆會將其來源戳記寫入相同欄位。`epistemic_status` 則說明所選座標對應的證據主張等級。
+
+### 跨來源交叉佐證與來源順序 \{#cross-source-corroboration-and-source-order\}
+
+Mailwoman 將寬鬆授權的名錄資料（國家地址名錄、美國人口普查局 TIGER 區段、`OS Open Roads`、Overture Places、Who's On First 與 Wikidata）存放於獨立的唯讀 SQLite 資料庫中，與本機建置的 OpenStreetMap 圖層完全隔離。未安裝 OpenStreetMap 資料庫的部署環境完全不具任何 ODbL 相依性。當 OpenStreetMap 圖層與寬鬆授權資料庫並存安裝時，兩組資料庫會以 ODbL 集合資料庫（Collective Database）的形式各自維持獨立，絕不會在建置階段合併資料列。
+
+以下三種 `sourceOrder` 模式控制地址座標點、`addr:interpolation` 路段、街道資料表、場所與地名各層級的查詢順序：
+
+| `sourceOrder`      | 檢索行為                                                                                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registers-first`  | 預設值。優先查詢寬鬆授權名錄與地名詞典。當 `corroborateSources: false` 且寬鬆授權來源已有結果時，不執行任何額外的 OpenStreetMap 讀取。                                                                                        |
+| `osm-first`        | 同時探測 OpenStreetMap 與寬鬆授權來源，並附加 `corroboration` 紀錄。在地址座標點、街道與已對照地點平手時仍維持核定名錄的優先權，但 OpenStreetMap `addr:interpolation` 會優先於 TIGER，OpenStreetMap POI 亦會優先於 Overture。 |
+| `osm-first-strict` | 只要 OpenStreetMap 存有查詢鍵值即由 OpenStreetMap 回傳答案，並將寬鬆授權來源記錄於 `corroboration.secondary`。                                                                                                                |
+
+在 `registers-first` 模式下將 `corroborateSources` 設為 `true` 時，Mailwoman 會在查詢寬鬆授權來源的同時探測 OpenStreetMap 以填入 `corroboration`，但不會改變實際提供 `lat` 與 `lon` 的來源。當 `corroboration` 存在時，其包含以下欄位：
+
+| 欄位                    | 型別          | 含義                                                                                    |
+| ----------------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `status`                | 列舉          | `corroborated`、`disputed`、`register_only` 或 `observed_only`。                        |
+| `agreement_threshold_m` | 數字          | 用來區分 `corroborated` 與 `disputed` 的距離門檻（公尺，預設為 `50`）。                 |
+| `distance_m`            | 數字或 `null` | `primary` 與 `secondary` 之間的大圓距離（公尺）；若僅有單一來源比對成功則為 `null`。    |
+| `primary`               | 物件          | 勝出的端點資訊：`{ source, epistemic_status, lat, lon }`。                              |
+| `secondary`             | 物件或 `null` | 佐證或存在分歧的第二來源端點；若狀態為 `register_only` 或 `observed_only` 則為 `null`。 |
+
+凡是由 OpenStreetMap 提供勝出座標時，`coordinate_source.source` 會儲存 `openstreetmap:<cc>`（或 `openstreetmap:planet`）戳記；凡是由 OpenStreetMap 佐證寬鬆授權座標時，`corroboration.secondary.source.source` 亦會儲存該戳記，讓下游的署名與 API 政策掛鉤能夠準確偵測每一筆接觸到 OpenStreetMap 資料的回應。
+
+## 範例：檢視已發行的詞彙表 \{#example-inspect-the-published-vocabulary\}
+
+此範例需要 <NodeRequirement /> 與 <ECMAScriptModuleProject />。先安裝所需套件：
+
+```sh npm2yarn
+npm install @mailwoman/codex @mailwoman/core
+```
+
+將以下完整程式碼儲存為 `schema.ts`：
+
+```ts
+import { COMPONENT_TAGS, BIO_LABELS } from "@mailwoman/codex/component"
+import { QueryKindSchema } from "@mailwoman/core/pipeline"
+
+console.log("component tags:", COMPONENT_TAGS.join(", "))
+console.log("BIO labels:", BIO_LABELS.length)
+console.log("query kinds:", QueryKindSchema.options.join(", "))
+```
+
+執行 `node schema.ts`：
+
+```text
+component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit
+BIO labels: 53
+query kinds: postcode_only, locality_only, structured_address, intersection, po_box, landmark, poi_query, vague, bare_toponym, route_pair, near_me, poi_category
+```
+
+## 延伸閱讀 \{#see-also\}
+
+- [安裝 Mailwoman 並檢視首次解析](../start.mdx)示範執行本機解析器並列印解析樹。
+- [檢視解析背後的判斷依據](../tutorials/inspect-a-parse.mdx)說明如何檢驗每個回傳區段並解讀除錯追蹤資訊。

@@ -1,0 +1,70 @@
+---
+title: 解析您的第一筆地址
+description: 安裝 Node 函式庫、解析一筆地址，並檢視其標記樹與來源區段。
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# 解析您的第一筆地址
+
+使用 Node.js 在本機解析一筆地址，並印出 Mailwoman 辨識出的各個部分。您無須安裝地理編碼資料庫。
+
+## 1. 安裝 Mailwoman
+
+在空白目錄中執行：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+此套件已包含英文模型。
+
+## 2. 撰寫指令碼
+
+將以下程式碼儲存為同一目錄中的 `parse.mts`：
+
+```ts file=./start.snippet.mts
+
+```
+
+這筆地址全為小寫、沒有逗號，且將公寓門牌放在門牌號碼之前。`createParser` 會載入一次英文模型，以便在多次 `parser.parse` 呼叫間重複使用。`await using` 會在指令碼結束時釋放模型。`decodeAsOutline` 會以每行一個節點的方式印出回傳的解析樹，並將每個子節點縮排在其父節點下方。
+
+## 3. 執行指令碼
+
+Node 可直接執行 TypeScript 檔案：
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+印出的縮排結構即代表回傳的解析樹。每個節點都包含一個元件標籤（例如 `street` 或 `postcode`）與對應的值。`[start, end)` 區段會從 `result.tree.raw` 選取文字。例如，`result.tree.raw.slice(19, 27)` 會回傳 `"New York"`。請以 `tree.raw` 作為區段的索引基準，這是分類器隨解析樹一同回傳、已調整大小寫的文字，並由指令碼印在 `tree.raw:` 那一行。
+
+`locale` 與 `kind` 兩行報告管線針對此輸入所做的判斷。這支指令碼只會回傳標記後的地址元件；正向地理編碼則需要讀取獨立的地理資料層。[對地址檔案進行地理編碼](./tutorials/geocode-a-file.mdx)教學會安裝該資料層。
+
+## 下一步
+
+[檢視解析背後的判斷過程](./tutorials/inspect-a-parse.mdx)使用同一筆地址，說明構成這棵解析樹的查詢格式比對、語系與種類判斷，以及節點分數。
+
+[解析與地理編碼結果結構描述](./reference/schema.mdx)定義了輸出中使用的標籤與區段欄位。
+
+[函式庫 API](./reference/library.mdx)列出了本指令碼使用的匯入路徑與呼叫選項。
+
+[以您的地址評估 Mailwoman](./guides/evaluate-your-addresses.mdx)使用您工作流程中已標記的資料列，檢視確切的解析差異。
+
+[規劃地址整合方案](./guides/plan-an-integration.mdx)將您應用程式所需的結果，對應至具體的操作、執行環境與處理規則。
+
+[瀏覽操作指南](./guides/index.mdx)以查看其他任務。

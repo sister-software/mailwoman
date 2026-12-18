@@ -1,0 +1,112 @@
+---
+title: 委託訓練與驗證自訂區域模型
+description: 了解自訂區域解析器訓練如何隔離您的地址語料庫、在未見保留集上證明準確度提升，並交付可離線驗證的 mwt1 授權與 mwp1 來源證明清單。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 委託訓練與驗證自訂區域模型
+
+Mailwoman 已發佈的全球模型涵蓋世界各地的標準郵政格式，但區域物流商、公用事業與企業名錄常遇到標準權重無法涵蓋的專有站點代碼、在地鄉村門牌或跨語言慣例。
+
+商業自訂訓練讓您的組織能夠委託訓練針對特定區域或專有語料庫微調的私有解析器權重——具備嚴格的資料隔離、相較於已發佈基準經實證的準確度提升，以及進入您環境之每一份檔案的密碼學證明。
+
+## 自訂訓練專案運作流程
+
+1. **來源權利與資料駐留審查：** 每份擬議資料集在匯入前皆須通過稽核。客戶專有紀錄保留於隔離的語料庫清單中，絕不進入 Mailwoman 的公開訓練資料。相同方式分享（`ODbL-1.0`、`CC-BY-SA`）與著佐權（`AGPL-3.0-only`）資料集會從寬鬆商業模型中排除，而具法定地域限制的資料（例如僅限境內使用的國家名錄）則維持綁定於其獲授權的司法管轄區。
+2. **純淨的保留集評估：** 語料庫會依紀錄群組進行決定性切分，確保同一地址的不同變體絕不會同時出現在訓練集與評估集。在評定新模型前，Mailwoman 會針對已發佈基準語料庫與您的客戶語料庫執行重疊稽核，確保每次比較皆嚴格於已驗證未見的地址上執行。
+3. **密碼學授權與來源證明：** 平台下載金鑰（`mwl1`）不具任何訓練權限。商業訓練須在書面訓練協議核發的時效性簽章 **`mwt1` 訓練授權**下執行。每個匯出的模型都會產生一份已簽章的 **`mwp1` 來源證明清單**（`<model>.provenance.json`），以位元組長度與 SHA-256 雜湊值綁定模型權重與所有附屬檔案。
+4. **主權交付：** 您的組織會收到已簽章的 int8 權重、來源證明清單與評估發佈判定，可直接部署於自有 VPC 或離線隔離基礎設施中——全程純離線驗證，零對外遙測。
+
+## 驗證交付模型的先決條件
+
+- <NodeRequirement />。
+- 您的 `mwt1` 商業訓練授權權杖（儲存於 `MAILWOMAN_TRAINING_GRANT`）。
+- 包含權重與 `<model>.provenance.json` 的交付模型目錄。
+
+## 1. 離線驗證訓練授權
+
+`mailwoman license verify` 會針對編譯於每個 Mailwoman 發行版本中的公鑰登錄表，驗證您 `mwt1` 授權上的 Ed25519 簽章，全程零網路呼叫：
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+授權有效且未過期時，指令以 `0` 結束；否則以 `1` 結束並回傳結構化的拒絕原因（`missing`、`not_a_training_grant`、`invalid`、`unknown_key`、`expired`、`not_permitted` 或 `other_grant`）。
+
+## 2. 離線驗證交付模型的來源證明
+
+將交付模型推進至預備或正式環境前，請加上 `--require-signature` 驗證其已簽章的 `mwp1` 來源證明清單：
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+驗證項目包括：
+
+- **獨立信任金鑰：** 來源證明簽章使用專用的來源證明公鑰（`provenance_keys`）驗證，與授權條款金鑰完全分離。
+- **精確位元組完整性：** 每個綁定檔案（模型圖與附屬檔案）皆須符合記錄的相對路徑、位元組長度與 SHA-256 摘要。任何遭修改或抽換的檔案都會立即回傳 `artifact_mismatch` 並失敗。
+- **轉換鏈追蹤：** 匯出後的步驟（如量化）會記錄其父層 `provenance_id`、`manifest_sha256` 與轉換方式，讓您能稽核從訓練檢查點到部署用 int8 二進位檔的完整血統。
+- **永久可稽核性：** 由於來源證明記錄的是執行歷史而非現行使用權限，即使核准該次訓練的訓練授權已過期，已驗證的來源證明清單依然可持續驗證。
+
+## 3. 在 CI 或啟動程式碼中強制執行授權與來源證明檢查
+
+使用 TypeScript 驗證輔助函式，在您自己的部署管線或服務啟動流程中檢查模型授權：
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## 規劃自訂區域模型範圍
+
+商業訓練授權（`mwt1`）與經認證的來源證明清單（`mwp1`）係依書面訓練協議核發，不透過自助結帳取得。歡迎預約諮詢通話，討論您的區域語料庫、準確度目標與交付時程。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="預約諮詢通話" />
+</p>
+
+## 相關資源
+
+- [自訂區域模型概覽](/features/custom-models)：了解導入效益與合作方案。
+- [部署主權境內架構](./sovereign-in-country.mdx)：零外流與離線隔離部署方式。
+- [以自有地址評估 Mailwoman](./evaluate-your-addresses.mdx)：先在您的資料上基準測試已發佈的模型。
+- [什麼能支撐模型品質主張？](../explanation/data-and-model-quality.mdx)：了解 Mailwoman 如何執行保留集發佈比較。

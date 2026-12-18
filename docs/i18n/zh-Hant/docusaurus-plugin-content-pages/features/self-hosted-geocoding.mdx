@@ -1,0 +1,44 @@
+---
+title: 自架地理編碼
+description: 在您自有的 VPC、伺服器或離線隔離網路中，以不到 1 GB RAM 執行全球地址解析與地理編碼。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="自架地理編碼"
+	title="自架全球地理編碼服務，而不必兼任全職資料庫管理員"
+	lead="許多團隊為了成本或隱私離開 Google Maps——卻立刻撞上 Nominatim 高達 128 GB 的 PostgreSQL 叢集、長達數日的全球資料匯入，以及脆弱的真空維護作業。Mailwoman 透過預先建置的唯讀 SQLite 檔案，以不到 1 GB RAM 執行全球解析與地理編碼，約五分鐘即可啟動就緒。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "預約諮詢通話", kind: "schedule" },
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+	]}
+/>
+
+## 在建置叢集之前，先比較自架方案的總持有成本
+
+開源地理編碼器表面免費，直到 SRE 團隊算完雲端帳單與維護工時才發現代價高昂。Nominatim 需要 64–128 GB RAM 的 PostgreSQL 伺服器（雲端運算費約 `$500–$1,000+/月`）並耗費數天匯入全球資料；Pelias 需要 Elasticsearch 叢集（`75 GB` RAM）與六個容器；Photon 則需要 `89 GB` 索引與專為 OpenSearch 配置的 JVM 堆積記憶體。
+
+Mailwoman 提供預先建置的唯讀 SQLite 資料包，在 `$6–$24/月` 的容器上即可執行全球查詢（計入商業授權合計約 `~$256–$274/月`，若採 AGPL 則僅需 `$6–$24/月`）。不需要調校資料庫伺服器、不必擔心預寫日誌毀損，更新版本時也無須歷經數日重建索引。只需以唯讀方式掛載檔案、執行 `mailwoman doctor` 驗證雜湊校驗碼，並透過新增無狀態副本即可輕鬆水平擴展。
+
+## 依照您的資安邊界選配部署模式
+
+- **同處理程序 Node.js 或 TypeScript 函式庫：** 在既有服務中直接匯入 `mailwoman`，零 Sidecar 容器、零內部網路跳轉（[首次解析教學](/start)）。
+- **無狀態內部 HTTP 容器：** 在私有 VPC 或離線隔離區內運行單一輕量伺服器，完全不需對外網際網路連線（[啟動本機伺服器](/tutorials/run-a-server)、[部署境內主權架構堆疊](/guides/sovereign-in-country)）。
+- **用戶端瀏覽器 Worker：** 由自有 CDN 提供靜態模型與 WebAssembly 檔案，讓表單草稿輸入永不離開使用者的瀏覽器分頁（[瀏覽器端地址解析](/features/browser-address-parsing)）。
+
+## 專為通過資安與採購審查而設計
+
+資料包內的每一份資料集皆附帶機器可讀的來源脈絡與授權中繼資料，讓法務與資安團隊清楚核驗已安裝的內容及顧客資料流向（[安全性與資料主權](/features/security-and-sovereignty)、[資料來源與授權](/product/data-and-licensing)）。商業授權採用 Ed25519 金鑰離線驗證，在離線隔離網路內絕無遙測訊標或授權連線回報。
+
+<FeatureCTA
+	heading="在您的 VPC 內部署全球地理編碼服務"
+	lead="以低於 1 GB 的唯讀 SQLite 執行環境，取代每月 $500+ 的資料庫叢集與按量計費 API 帳單。"
+	links={[
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+		{ label: "安全性與資料主權", to: "/features/security-and-sovereignty" },
+		{ label: "啟動本機伺服器教學", to: "/tutorials/run-a-server" },
+	]}
+/>

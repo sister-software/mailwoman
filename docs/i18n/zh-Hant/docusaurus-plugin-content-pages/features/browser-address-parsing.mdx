@@ -1,0 +1,50 @@
+---
+title: 瀏覽器端地址解析
+description: 透過 WebAssembly 直接在使用者瀏覽器分頁內解析並結構化顧客地址，無須 API 金鑰，零伺服器往返延遲。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="瀏覽器端地址解析"
+	title="即時完成結帳地址解析，不外洩 API 金鑰，也不按鍵計費"
+	lead="託管自動完成腳本會針對每個工作階段收費、為行動裝置表單增加 150 ms 的網路抖動、將瀏覽器端 API 金鑰暴露給爬蟲，並把顧客尚未送出的地址傳給第三方。Mailwoman 直接從您自有的 CDN 載入，在 Web Worker 內執行 Rust WebAssembly SIMD 解析器。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "瀏覽器端設定指南", to: "/guides/parse-in-browser" },
+		{ label: "加入地名自動完成功能", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## 直接在此分頁執行 WebAssembly 解析器
+
+<ParserPlayground
+	compact
+	heading="在瀏覽器內達成零伺服器往返"
+	lead="點擊「在瀏覽器即時執行（WASM）」即可從靜態儲存空間一次性載入封裝模型，並完全在您的本機 CPU 上執行推論。"
+/>
+
+## 託管瀏覽器地址元件的三大隱藏風險
+
+1. **按鍵計費會讓行銷流量暴增變成帳單驚嚇。** 爆紅的活動到達頁、爬取結帳頁面的機器人，或是消費者多按了兩次退格鍵，就算訪客最終沒有結帳，都會觸發付費自動完成工作階段。透過自有 CDN 提供靜態 WASM 與模型資源，無論流量多大，邊際解析成本永遠為零。
+2. **用戶端 API 金鑰是反覆上演的資安事件。** 瀏覽器權杖必須設定來源網域鎖定、定期輪換，並持續監控是否遭盜用額度。Mailwoman 不需要任何 API 金鑰，因為根本沒有需要驗證身分的上游 SaaS 端點。
+3. **未送出的個人識別資訊在使用者點擊提交前就已外洩。** 傳統託管元件在訪客還沒同意送出表單前，就把輸入的每個字元即時傳送給外部廠商。本機 Web Worker 會將草稿地址嚴格保留在瀏覽器分頁內，直到使用者正式提交為止。
+
+## 每次按鍵皆於本機解析，提交時再執行一次地理編碼
+
+表單需要的是即時的結構回饋，而經緯度座標只需在提交後取得。在瀏覽器內執行 WebAssembly 解析器，以零網路延遲拆分貼上的單行地址、提示補填公寓戶號並檢查郵遞區號結構。待表單送出後，再於您的後端透過[自架地理編碼](/features/self-hosted-geocoding)定位座標。
+
+- **靜態部署：** [在瀏覽器中解析地址](/guides/parse-in-browser)說明不可變靜態資源部署、Web Worker 啟動流程與長效快取標頭設定。
+- **本機即時輸入提示：** [加入地名自動完成功能](/guides/add-autocomplete)示範如何將用戶端解析與本機地名建議結合運用。
+
+<FeatureCTA
+	heading="直接透過自有 CDN 提供零按鍵費用的瀏覽器端解析"
+	lead="將使用者的草稿地址保留於瀏覽器分頁內、移除暴露在外的用戶端 API 金鑰，並以 WebAssembly SIMD 於本機執行推論。"
+	links={[
+		{ label: "在瀏覽器中解析地址指南", to: "/guides/parse-in-browser" },
+		{ label: "電子商務結帳輸入", to: "/features/ecommerce-checkout" },
+		{ label: "比較定價", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

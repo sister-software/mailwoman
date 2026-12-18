@@ -1,0 +1,50 @@
+---
+title: 地址輸入驗證
+description: 在異常訂單進入出貨流程或消耗付費物流 API 額度之前，先攔截缺漏門牌號碼、國家不符的郵遞區號、郵政信箱與配送備註等雜訊文字。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="資料品質"
+	title="在錯誤地址引發配送失敗與人工善後之前即刻攔截"
+	lead="表單中只要少填一個戶號、填錯城市欄位，或在快遞表單輸入郵政信箱，就會演變成退件包裹、客服工單或白白消耗的驗證額度。Mailwoman 在本機以毫秒級速度檢查地址結構與各國郵遞區號格式——零單次查詢 API 費用。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "驗證指南", to: "/guides/validate-records" },
+		{ label: "瀏覽各國地址格式", to: "/addresses" },
+	]}
+/>
+
+## 攔截導致出貨中斷的四大常見錯誤
+
+像是 `10118` 這樣的五位數代碼在美國、德國與法國皆屬有效格式，而貼進地址欄位的配送備註更是輕易就能騙過陽春的正規表示式。Mailwoman 會先解析整段輸入文字，再套用橫跨 50 多種具官方出處的國家郵遞區號規則，趁顧客還在表單頁面上時便精準指出錯誤所在。
+
+| 輸入異常                     | Mailwoman 的攔截方式                                                 |
+| ---------------------------- | -------------------------------------------------------------------- |
+| 缺漏門牌號碼或戶號           | 檢查解析出的 `house_number` 與 `unit` 區段，並即時提示補齊缺漏欄位。 |
+| 郵遞區號格式與目的地國家不符 | 依據目的地國家的郵政規範驗證解析出的 `postcode`。                    |
+| 在快遞欄位輸入郵政信箱       | 明確標記 `po_box`，避免快遞業者將包裹派送至無法簽收的郵政信箱。      |
+| 配送備註或無效雜訊文字       | 對 92.75% 的非地址文字主動棄權，不讓無意義內容混入您的 CRM 資料庫。  |
+
+## 別再為抓錯字支付每千筆 $10–$41 的驗證費
+
+Smarty、Loqate 與 Lob 等專用郵政驗證服務之所以收取高昂的單次查詢費，是因為它們捆綁了 USPS CASS/DPV 或 Royal Mail PAF 的信箱可投遞性檢查。然而多數團隊的大部分付費額度，其實都消耗在凌亂的按鍵輸入、重複匯入、漏填門牌號碼與非地址雜訊上。
+
+Mailwoman 並非 USPS CASS/DPV 或 Royal Mail PAF 投遞點認證服務——而這項差異正是能為您省下雙重預算的關鍵：
+
+- **當您不需要郵政折扣認證時：** 以每月固定 $250 商業授權（或免費 AGPL）提供的本機結構解析、郵遞區號語法檢查與屋頂級比對，徹底取代每千筆 $10–$41 的驗證帳單。
+- **當配合的物流商仍要求 USPS DPV 時：** 將 Mailwoman 部署於付費驗證器前端，先在本機完成解析、去重並擋下殘缺或非地址輸入，僅將唯一且結構完整的收件地址送往下游付費驗證。
+
+如需完整費用拆解，請參閱 [Smarty、Loqate、Melissa 與 Lob 對比 Mailwoman](/compare/address-validation-apis)，或依照 [驗證紀錄指南](/guides/validate-records) 將收件檢查規則接入您的資料管線。
+
+<FeatureCTA
+	heading="別再為了基本輸入錯誤支付每千筆 $10–$41 的 API 費用"
+	lead="在異常紀錄進入出貨系統或付費物流驗證器之前，先於本機完成解析、各國郵遞區號檢查與非地址雜訊過濾。"
+	links={[
+		{ label: "地址驗證 API 比較", to: "/compare/address-validation-apis" },
+		{ label: "瀏覽各國郵遞區號格式", to: "/addresses" },
+		{ label: "驗證紀錄指南", to: "/guides/validate-records" },
+	]}
+/>

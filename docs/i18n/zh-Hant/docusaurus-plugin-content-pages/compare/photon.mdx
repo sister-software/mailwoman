@@ -1,0 +1,270 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Photon
+description: 從查詢速度、記憶體用量、建置時間、雜亂地址準確度、全球屋頂級覆蓋率與無縫相容 Photon 介面等面向，比較 Mailwoman 與 Photon。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Photon"
+	title="Photon vs Mailwoman"
+	subtitle="Photon 是以 OpenStreetMap 為基礎的單一 Java 與 OpenSearch 容器，在圖資密集的歐洲國家表現良好。Mailwoman 以更少記憶體達成快 35 倍的回應速度、整合全球各國國家地址名錄，且在使用者輸入商家名稱或公寓房號時依然維持高準確度。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "檢視速度與準確度圖表 ↓", to: "#performance", variant: "secondary" },
+		{ label: "無縫相容 Photon 指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "本機中位數查詢時間", competitorLabel: "Photon", competitorValue: "290 毫秒", mailwomanValue: "8 毫秒" },
+		{ label: "商家名稱＋地址", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{ label: "全球資料 RAM", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "< 1 GB" },
+		{ label: "全球屋頂定位（≤ 100 公尺）", competitorLabel: "Photon", competitorValue: "57%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "performance", label: "速度與記憶體" },
+		{ id: "accuracy", label: "準確度" },
+		{ id: "compare", label: "項目比較" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Photon"
+	competitorPoints={[
+		"您的服務對象主要位於 OpenStreetMap 圖資密集的歐洲市場，或像巴基斯坦這類以 OpenStreetMap 為主的地區。",
+		"您需要採用 Apache-2.0 授權的單一 Java 容器，並使用 Komoot 預先建置的全球資料下載檔。",
+		"您不需要獨立地址解析、雜訊棄權判定，或與 OpenStreetMap 分離的國家地址名錄圖層。",
+	]}
+	mailwomanPoints={[
+		"您服務全球市場——包括美國、加拿大、澳洲、巴西、日本、台灣、法國、西班牙或義大利等 OpenStreetMap 屋頂圖資較不足的地區。",
+		"使用者會輸入帶有商家名稱或公寓房號的雜亂地址。",
+		"您希望在不到 1 GB RAM 內享有低於 10 毫秒的中位數本機查詢速度，且不須維運 JVM。",
+		"您需要瀏覽器或 Node.js 解析、非地址棄權判定，或優先於 OpenStreetMap 的官方國家地址名錄。",
+	]}
+/>
+
+## 速度、記憶體與雲端環境適配 \{#performance\}
+
+Photon 雖比 Nominatim 或 Pelias 輕量，但仍須在 Java 容器中解壓縮 89 GB 的 OpenSearch 封存檔，且本機查詢中位數耗時將近 300 毫秒。Mailwoman 則在不到 1 GB RAM 內即可達成 8 毫秒中位數回應。
+
+<ComparisonBarChart
+	title="本機中位數查詢時間（越低越好）"
+	unit="ms"
+	domainMax={310}
+	data={[
+		{
+			engine: "Photon",
+			value: 290,
+			label: "290 ms",
+			note: "在 Java ＋ OpenSearch 容器中執行全球查詢的中位數本機回應時間。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 ms",
+			note: "在單一 Node.js 處理程序中達成約 35 倍更快的回應速度中位數。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## 實務環境準確度 \{#accuracy\}
+
+Photon 完全依賴 OpenStreetMap。在官方國家地址名錄涵蓋遠多屋頂座標的國家——例如美國、加拿大、巴西、澳洲、日本與台灣——Mailwoman 大幅領先，且在使用者輸入商家名稱或公寓房號時依然保持高準確度。
+
+<AccuracyChart
+	title="相同全球查詢之準確度（越高越好）"
+	competitorName="Photon"
+	data={[
+		{ scenario: "全球屋頂定位（≤ 100 公尺）", competitor: 57, mailwoman: 90 },
+		{ scenario: "國家名錄屋頂定位", competitor: 70, mailwoman: 97 },
+		{ scenario: "商家名稱＋地址", competitor: 26, mailwoman: 96 },
+		{ scenario: "公寓與套房編號", competitor: 50, mailwoman: 90 },
+		{ scenario: "公共地標", competitor: 48, mailwoman: 79 },
+		{ scenario: "非地址雜訊", competitor: 37, mailwoman: 93 },
+		{ scenario: "純 OpenStreetMap 市場", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+在以 OpenStreetMap 作為唯一屋頂資料來源的德國與巴基斯坦，Photon 略為領先。各國完整細部數據請參閱[完整基準測試附錄](/evidence/comparisons)。
+
+<AddressDiff
+	heading="Photon 如何處理商家名稱與公寓房號？"
+	intro="當客戶在街道地址前輸入店名或加上套房編號時，Photon 的比對成功率會急遽下滑："
+	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Photon"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="含商家名稱僅 26% · 290 毫秒"
+	competitorMeta="加上未收錄的商家前綴會讓 Photon 從 75% 驟降至 26%；加上公寓房號則降至 50%。"
+	mailwomanOutcome="含商家名稱達 96% · 8 毫秒"
+	mailwomanMeta="在查詢前即先於本機拆分店名與戶號，維持高準確度並提供低於 10 毫秒的回應速度。"
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Photon"
+	caption="Photon 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "執行環境與速度",
+			rows: [
+				{
+					topic: "執行環境架構",
+					competitor: {
+						value: "Java ＋ OpenSearch",
+						detail: "以單一 JVM 容器讀取 89 GB 預先建置的 OpenStreetMap 索引。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js ＋ 唯讀 SQLite",
+						detail: "原生擴充模組或瀏覽器 WebAssembly，無須調校 JVM 堆積記憶體。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全球資料 RAM",
+					competitor: {
+						value: "2.8 GB RAM",
+						detail: "超出入門 1–2 GB 虛擬機或邊緣運算節點的容量。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "全球資料記憶體用量減少約 3.5 倍。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "中位數查詢速度",
+					competitor: {
+						value: "本機 290 毫秒",
+						detail: "實測 500 筆循序全球查詢之中位數耗時。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "本機 8 毫秒",
+						detail: "中位數回應速度約快 35 倍。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "資料、解析與遷移",
+			rows: [
+				{
+					topic: "資料來源",
+					competitor: {
+						value: "僅限 OpenStreetMap",
+						detail: "歐洲圖資完整；但美國、加拿大、巴西、日本、台灣與澳洲的屋頂資料較為稀疏。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "國家名錄＋選用 OpenStreetMap",
+						detail: "整合 26 國官方政府名錄，並提供選用的 OpenStreetMap 圖層。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料授權",
+					competitor: {
+						value: "每一筆結果皆適用 ODbL 1.0",
+						detail: "所有座標皆源自 OpenStreetMap。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "優先採用國家名錄，OSM 為選用",
+						detail: "將寬鬆授權的國家名錄獨立存放於個別 SQLite 檔案中，僅在需要時才啟用本機建置的 OpenStreetMap 圖層。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立解析器",
+					competitor: {
+						value: "✕ 未包含",
+						detail: "僅回傳比對到的地點，而非解析後的輸入地址欄位。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node 與瀏覽器解析器",
+						detail: "可離線標記街道、門牌號碼、戶號、城市與郵遞區號。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "既有程式碼切換",
+					competitor: {
+						value: "原生 Photon GeoJSON API",
+						detail: "Apache-2.0 開源 Java 伺服器。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "無縫相容 `@mailwoman/photon`",
+						detail: "於本機提供 `/api` 與 `/reverse` 端點，既有客戶端只需修改一處 URL 即可切換。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 為什麼團隊從 Photon 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "跨越歐洲以外的全球屋頂級覆蓋率",
+			body: "在 OpenStreetMap 屋頂圖資較為稀疏的地區，官方國家名錄帶來顯著差距：美國（95% vs. 60%）、加拿大（98% vs. 62%）、巴西（95% vs. 52%）、澳洲（98% vs. 72%）、日本（95% vs. 0%）以及台灣（95% vs. 6%）。",
+		},
+		{
+			title: "穩定應對真實客戶的地址輸入",
+			body: "當使用者在街道名稱前輸入商家名稱時，Photon 準確度驟降至 26%；加上公寓房號則降至 50%。Mailwoman 先行隔離這些欄位，讓準確度維持在 90% 以上。",
+		},
+		{
+			title: "免 JVM、查詢速度快 35 倍",
+			body: "相較於 Photon 在 2.8 GB RAM 下需 290 毫秒，Mailwoman 僅用不到 1 GB RAM 即可在 8 毫秒內回應，輕鬆部署於您的應用程式伺服器旁。",
+		},
+		{
+			title: "內建雜訊棄權判定與獨立國家圖層",
+			body: "Mailwoman 對非地址雜訊的棄權率達 93%（Photon 僅 37%），無須資料庫即可在瀏覽器端解析結帳表單，並將國家地址名錄與選用的 OpenStreetMap 圖層分離管理。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="以 8 毫秒本機引擎取代 2.8 GB Java 叢集"
+	lead="保留現有的 Photon 用戶端，同時以每月固定 $250 商業授權享有快 35 倍的查詢速度與國家名錄屋頂級精準度。"
+	links={[
+		{ label: "比較所有自架引擎", to: "/compare/self-hosted" },
+		{ label: "Photon 用戶端相容指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "資料來源與寬鬆授權模式", to: "/product/data-and-licensing" },
+		{ label: "完整基準測試方法", to: "/evidence/comparisons" },
+	]}
+/>

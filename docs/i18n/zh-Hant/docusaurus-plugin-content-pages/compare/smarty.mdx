@@ -1,0 +1,229 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Smarty（SmartyStreets）
+description: 從與訂閱綁定的 30 天刪除條款、拆分產品 SKU、本機隱私保護與 USPS CASS 適用界線等面向，比較 Mailwoman 與 Smarty 美國地址驗證、屋頂級地理編碼及國際驗證服務。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="Smarty vs Mailwoman"
+	subtitle="對需要 USPS CASS／DPV 郵件可投遞性檢查、RDI 住宅／商業標記或 SmartyKey 房產資料擴充的美國團隊而言，Smarty 是常見的雲端 API 選擇。團隊切換至 Mailwoman，是為了不再為驗證、屋頂地理編碼、自動完成與國際查詢分別購買多項分級 SKU，並能永久儲存座標而不受 30 天刪除條款束縛。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較 Smarty 費用 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 17 萬次美國驗證",
+			competitorLabel: "Smarty（僅美國）",
+			competitorValue: "$485/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "取消訂閱後的屋頂座標",
+			competitorLabel: "Smarty 標準條款",
+			competitorValue: "30 天內刪除",
+			mailwomanValue: "永久保留",
+		},
+		{
+			label: "產品計費打包方式",
+			competitorLabel: "Smarty",
+			competitorValue: "4 個以上獨立 SKU",
+			mailwomanValue: "單一整合授權",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "具官方認證",
+			mailwomanValue: "非 CASS/DPV",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "cost", label: "費用試算表" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"您需要寄送美國實體郵件，並必須取得 USPS CASS 認證、DPV 信箱存在性檢查、LACSLink／SuiteLink 更新，或 RDI 商業與住宅配送標記。",
+		"您的業務依賴 Smarty 的美國主地址清單（`SmartyKey`）及美國商業不動產估價擴充屬性。",
+		"您的每月查詢量低於 2.5 萬筆且僅限美國地址，並偏好免自架的雲端 API。",
+	]}
+	mailwomanPoints={[
+		"您希望將屋頂座標永久儲存於 Postgres 或 Snowflake，而無須另購永久保留權（Perpetual Retention Right），也不必在取消訂閱後於 40 天內簽署銷毀證明。",
+		"您的每月查詢量超過 8.5 萬筆，或同時涵蓋驗證、屋頂地理編碼、自動完成與國際地址，導致須購買多項 Smarty SKU。",
+		"醫療、保險、金融科技或主權合規政策禁止將客戶地址傳送至預設保留伺服器日誌長達 120 天的廠商 API。",
+		"您希望先在本機完成解析、去重並過濾非地址雜訊（92.75% 非地址棄權判定率），只將不重複且結構正確、確實需要寄送實體信件的地址送交 Smarty CASS。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="Smarty 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "定價與產品打包方式",
+			rows: [
+				{
+					topic: "美國地址驗證分級方案",
+					competitor: {
+						value: "$380/月（8.5 萬）· $485/月（17 萬）",
+						detail: "公開方案上限止於每月 17 萬次（超過須另洽報價）；額度用盡後會回傳 HTTP 402 Payment Required。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月固定 $250",
+						detail: "涵蓋美國與全球地址，本機查詢不限次數。主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "屋頂地理編碼、自動完成與國際 SKU",
+					competitor: {
+						value: "分別以獨立訂閱計費",
+						detail:
+							"US Rooftop Geocoding（$125/月起）、US Autocomplete Pro、International Verification（$95/月起）與 International Geocoding（$128/月起）各自採用獨立方案。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 單一整合平台",
+						detail:
+							"單一固定費率授權即包含 22 MB 全球解析器、瀏覽器 WebAssembly、本機自動完成，以及 26 個國家地址名錄加選用 OpenStreetMap。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "資料保留、隱私與 USPS 適用範圍",
+			rows: [
+				{
+					topic: "取消訂閱後的屋頂座標保留權",
+					competitor: {
+						value: "✕ 30 天內刪除＋簽署銷毀證明",
+						detail:
+							"Smarty 的高精度地理編碼資料條款要求於取消後 30 天內刪除所有副本，並於 40 天內提交由公司主管簽署的銷毀證明，除非另行購買永久保留權（Perpetual Retention Right）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內含永久儲存權",
+						detail: "來自開放國家地址名錄與 OpenStreetMap 的地理編碼座標皆可永久保留，絕無取消訂閱後須清除資料的義務。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ 具 USPS 官方認證資料",
+						detail: "可驗證美國有效投遞點、空置狀態、LACSLink、SuiteLink 以及住宅／商業 RDI 屬性。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/DPV 認證驗證器",
+						detail: "Mailwoman 專注於神經網路解析、結構驗證、重複紀錄比對與屋頂級地理編碼，而非 USPS 信箱投遞認證。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "客戶 PII 與日誌保留期",
+					competitor: {
+						value: "雲端 API（預設保留 120 天日誌）",
+						detail: "除非另外啟用 Enhanced Data Privacy，否則清理後的輸入資料最長會留存於 Smarty 伺服器達 120 天。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 零 PII 外流（VPC / 瀏覽器）",
+						detail: "完全於本機 Node.js、`--network none` 容器或瀏覽器 WebAssembly 中運行，零對外網路傳輸。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 Smarty 公開的美國地址驗證分級方案（每月 1,000 至 17 萬次，超過 17 萬次須洽詢客製報價）及其他驗證 API，與 Mailwoman 的固定費率授權進行比較。
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	heading="Smarty 如何處理門牌戶號解析與屋頂座標儲存？"
+	intro="當客戶將公寓房號貼在街道名稱前面，且您的工作流程同時需要結構化欄位與永久儲存的屋頂座標時，請看兩者的差異："
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="須分開計費 US Verify ＋ Rooftop SKU"
+	competitorMeta="分別計入每月驗證與屋頂地理編碼額度上限、在 Smarty 伺服器記錄輸入內容，且限制取消訂閱後保留高精度地理編碼結果。"
+	mailwomanOutcome="本機解析與地理編碼 · 永久儲存"
+	mailwomanMeta="在瀏覽器 WebAssembly 或 Node.js 中零 API 呼叫完成解析，於本機比對美國 National Address Database，並永久保留座標。"
+/>
+
+## 為什麼團隊從 Smarty 切換至 Mailwoman，或將 Mailwoman 置於其前端 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "永久保留地理編碼資料庫，無須簽署銷毀證明",
+			body: "Smarty 的高精度地理編碼條款禁止在取消訂閱後保留屋頂座標（除非另購永久保留權），並要求於 30 天內刪除且於 40 天內提交主管簽署的銷毀證明。Mailwoman 比對開放國家地址名錄，讓您得以永久保存資料。",
+		},
+		{
+			title: "將四項獨立 Smarty 訂閱整併為單一每月 $250 授權",
+			body: "同時採購 US Verification（8.5 萬–17 萬次為 $380–$485/月）、US Rooftop Geocoding、US Autocomplete Pro 與 International Verification 會迅速墊高費用，且觸及方案上限即回傳 HTTP 402。Mailwoman 以單一固定授權整合全球解析、自動完成與本機地理編碼。",
+		},
+		{
+			title: "在付費呼叫 USPS CASS 前先於本機過濾雜亂輸入",
+			body: "如果您的郵寄流程確實需要 Smarty 的 USPS DPV 或 RDI 標記，可將 Mailwoman 部署在其前端。先以 Mailwoman 在本機解析雜亂結帳文字、去除重複紀錄並過濾非地址雜訊（92.75% 棄權率），只為不重複且乾淨的實體郵寄地址向 Smarty 付費。",
+		},
+		{
+			title: "將醫療、保險與金融科技 PII 留在您的 VPC 內部",
+			body: "零客戶地址離開您的基礎設施，徹底免除 120 天廠商伺服器日誌保留風險與第三方次處理器審查。",
+		},
+	]}
+/>
+
+參閱 [Smarty 美國地址驗證定價](https://www.smarty.com/pricing/us-address-verification) 與 [Smarty 高精度地理編碼資料條款](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data)。
+
+<CompareCTA
+	heading="以固定成本在本機解析、去重與地理編碼"
+	lead="在 Node.js、瀏覽器 WebAssembly 或離線隔離容器中執行 Mailwoman，享有永久座標儲存與無每月查詢上限。"
+	links={[
+		{ label: "所有地址驗證 API 比較", to: "/compare/address-validation-apis" },
+		{ label: "電子商務結帳與表單輸入", to: "/features/ecommerce-checkout" },
+		{ label: "完整定價試算表", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

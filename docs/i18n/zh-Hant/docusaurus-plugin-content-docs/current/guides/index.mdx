@@ -1,0 +1,71 @@
+---
+title: 開發者指南
+description: 依據您需要完成的任務選擇對應的 Mailwoman 操作程序。
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# 開發者指南
+
+從您的應用程式所需的結果出發。以下每篇指南皆聚焦完成一項具體任務，並連結至對應指令或結果欄位的參考文件。若您初次接觸 Mailwoman，請在選擇操作程序前先[安裝並檢視首次解析結果](../start.mdx)。
+
+## 規劃與測試整合
+
+- [規劃地址整合](./plan-an-integration.mdx)：當您需要選擇操作方式、執行環境與處理規則時。
+- [以自有地址評估 Mailwoman](./evaluate-your-addresses.mdx)：當您已有獨立標註的輸入資料，並需要檢視地址解析差異時。
+- [分階段上線地址整合](./roll-out-an-integration.mdx)：當您已選定工作流程，並需要漸進放量與回滾路徑時。
+- [回報解析或地理編碼問題](./report-a-problem.mdx)：當特定結果需要修正或調查時。
+
+## 準備輸入並導流解析結果
+
+- [正規化輸入文字](./normalize-input.mdx)：在正規化的同時保留將修改後文字對應回原文的途徑。
+- [指定偏好國家](./prefer-one-country.mdx)：當您的應用程式已知該次請求應採用的國家時。
+- [處理郵政信箱](./handle-po-boxes.mdx)：當輸入描述的是郵政信箱而非街道地址時。
+- [處理路口](./handle-intersections.mdx)：當輸入指涉交叉街道時。
+- [處理單獨郵遞區號](./handle-bare-postcodes.mdx)：當輸入僅包含郵遞區號而非完整地址時。
+- [處理地標查詢](./handle-landmark-queries.mdx)：當查詢指涉特定地標時。
+- [將解析結果導向人工覆核](./review-parse-results.mdx)：當不完整或發生故障的解析結果需要獨立佇列處理時。
+- [依應用程式規則檢查解析紀錄](./validate-records.mdx)：當您的工作流程要求特定元件與郵遞區號格式時。
+
+## 定位地點與管理地理資料
+
+- [批次地理編碼紀錄](./batch-geocode.mdx)：當檔案需要座標並明確標記未解析資料列時。
+- [逆向地理編碼座標](./reverse-geocode.mdx)：當您需要查詢座標所屬的行政層級時。
+- [查詢邊界框內的行政區地點](./find-places-in-bbox.mdx)：當您需要取得與地圖可視範圍相交的地點及其多邊形或邊界框覆蓋占比時。
+- [跨城市與國家排名並比較興趣點](./aggregate-pois.mdx)：當您需要實測 POI 排名、人均比率、類別占比與覆蓋率診斷時。
+- [檢視地理編碼結果的佐證資訊](./review-geocode-evidence.mdx)：當您需要查核座標來源與已安裝資料身分時。
+- [安裝、檢查、回滾與清理本機資料](./operate-data.mdx)：當您需要管理部署所讀取的地理資料檔案時。
+- [建置私有地址圖層並整合 Ordnance Survey API](./bring-your-own-address-data.mdx)：當您要在本機匯入客戶 CSV 或 OS AddressBase Core 檔案，或將英國查詢委派給 OS Data Hub API 時。
+- [稽核地址名錄並匯出快照差異](./audit-address-registers.mdx)：當您需要離線 ISO 19160-3 品質報告，以及地址名錄快照之間的逐筆 GeoJSON 差異時。
+- [在 GitHub Actions 與 GitLab CI 中自動化地址名錄品保](./automate-register-qa-ci.mdx)：當 pull request 應自動執行離線 ISO 19160-3 驗證並發佈 HTML/JSON 報告時。
+
+這些任務需要適當的本機資料圖層。選擇資料包前請先閱讀[資料與地區設定](../reference/data-and-locales.mdx)。已發佈的資料包與已安裝的資料庫針對可用性回答的是不同的問題。
+
+## 連接與部署 Mailwoman
+
+- [使用 `create-mailwoman` 建立專案鷹架](./scaffold-a-project.mdx)：當您希望直接取得可執行的瀏覽器、Docker、代理伺服器、去重或私有地址圖層起始儲存庫時。
+- [在瀏覽器中解析](./parse-in-browser.mdx)：當網頁需要在瀏覽器分頁內直接取得地址元件時。
+- [加入自動完成](./add-autocomplete.mdx)：當文字輸入框需要地名建議時。
+- [加入 MapLibre 地理編碼器控制項](./maplibre-geocoder.mdx)：當 MapLibre GL JS 地圖需要無障礙搜尋控制項或 `MaplibreGeocoderApi` 轉接器時。
+- [在 QGIS 中地理編碼、解析與檢視地址](./use-qgis-plugin.mdx)：當 QGIS 3.34–4.x 分析人員需要對 Mailwoman 伺服器進行互動式地圖檢視、Locator 搜尋或批次 Processing 演算法時。
+- [使用 Python 與 Rust HTTP 用戶端](./use-python-and-rust-clients.mdx)：當 Python 或 Rust 服務需要透過具型別 OpenAPI 用戶端或起始範本呼叫 Mailwoman API 伺服器時。
+- [使用相容的 HTTP 用戶端](./use-a-compatible-http-client.mdx)：當既有的 Nominatim、Photon 或 libpostal 用戶端要改為呼叫 Mailwoman 時。
+- [使用 MCP 整合](./use-mcp.mdx)：當工具用戶端需要存取 Mailwoman 的地址操作功能時。
+- [安裝編碼技能](./install-coding-skill.mdx)：當 Claude Code 需要隨附的 Mailwoman 專案指示時。
+- [在 DuckDB Spatial 與 GeoParquet 中解析地址](./duckdb-spatial.mdx)：當分析 SQL 查詢需要對 Parquet 或 GeoParquet 檔案執行處理程序內地址解析時。
+- [在 PostgreSQL 與 PostGIS 中解析與地理編碼地址](./postgis-enrichment.mdx)：當 PostgreSQL 14–18 需要資料庫內地址解析與佇列驅動的 WGS84 PostGIS 座標充實時。
+- [在容器中部署伺服器](./deploy.mdx)：當多個用戶端需要共用的 HTTP 服務時。
+- [部署主權境內架構](./sovereign-in-country.mdx)：當資料駐留法規或離線隔離網路要求零外流服務、離線授權條款驗證與授權條款義務防護時。
+
+## 比對與充實紀錄
+
+- [比對與去重地址紀錄](./match-records.mdx)：當您需要解析原始地址、對候選項目分群，並在不合併不同公寓門牌的情況下為配對評分時。
+- [註記結果](./annotate-results.mdx)：當您已有座標或國家代碼，並需要衍生欄位時。
+
+## 企業工作流程
+
+- [使用建物檔案與監管資料規劃光纖 MDU 建置](./fiber-mdu-planning-pack.mdx)：當您需要結合地址解析、入口與建築物級（屋頂級）定位、寬頻監管圖層、建物檔案與共用路由建置經濟模型時。
+- [委託訓練與驗證自訂區域模型](./custom-regional-training-runbook.mdx)：當您需要依自有語料庫微調私有解析器權重，並取得可離線驗證的 `mwt1` 授權與 `mwp1` 來源證明清單時。
+
+若您需要的是介面型別或欄位定義而非操作程序，請參閱[函式庫](../reference/library.mdx)、[HTTP](../reference/http.mdx) 或[結果結構描述](../reference/schema.mdx)參考文件。[Mailwoman 如何解析地址](../explanation/parsing.mdx)則說明回傳解析樹背後的運作機制。

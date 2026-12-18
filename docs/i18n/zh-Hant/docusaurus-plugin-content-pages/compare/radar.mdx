@@ -1,0 +1,220 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Radar 地理編碼與地址驗證
+description: 從自架部署、零 PII 外流、瀏覽器 WASM 解析與固定費率授權等面向，比較 Mailwoman 與 Radar 託管地理編碼（$0.50/1K）及地址驗證（$2/1K）API。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="Radar vs Mailwoman"
+	subtitle="Radar 提供開發者友善的託管地理圍欄與定位平台，地理編碼定價為每千次 $0.50，地址驗證為每千次 $2。當團隊希望實現零 PII 外流的自架執行、離線瀏覽器解析，以及不隨查詢量暴增的每月固定 $250 授權時，會選擇 Mailwoman。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "試算 Radar 節省金額 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 萬次驗證呼叫",
+			competitorLabel: "Radar 驗證",
+			competitorValue: "$2,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "自架／離線隔離部署",
+			competitorLabel: "Radar",
+			competitorValue: "僅限雲端 SaaS",
+			mailwomanValue: "本機 < 1 GB",
+		},
+		{
+			label: "客戶 PII 去向",
+			competitorLabel: "Radar",
+			competitorValue: "Radar 雲端",
+			mailwomanValue: "您的 VPC / 分頁",
+		},
+		{
+			label: "來源與授權稽核",
+			competitorLabel: "Radar",
+			competitorValue: "託管 SaaS",
+			mailwomanValue: "SBOM ＋ 來源出處",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "cost", label: "費用試算表" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"您除了雲端地理編碼外，還需要行動裝置 SDK 地理圍欄、路邊取貨行程追蹤，以及防詐欺／位置驗證功能。",
+		"您想要零本機 SQLite 檔案的託管 API，且每月用量維持在數十萬次呼叫以內。",
+		"您的法遵規範允許將客戶地址傳送至美國雲端次處理器。",
+	]}
+	mailwomanPoints={[
+		"您的地理編碼或地址驗證用量超過每月 50 萬次，此時每月固定 $250 授權比按每千次計量更具成本優勢。",
+		"客戶地址必須留在您的 VPC、歐洲境內主權主機或瀏覽器分頁中，不得呼叫任何外部次處理器。",
+		"您需要開源 AGPL 原始碼檢視、CycloneDX 資料 SBOM，以及私有 BYOD SQLite 地址圖層。",
+		"您需要獨立的瀏覽器 WebAssembly 解析器，或是相容的 Nominatim、Photon 與 libpostal 端點。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="Radar 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "定價",
+			rows: [
+				{
+					topic: "地理編碼 API",
+					competitor: {
+						value: "每千次 $0.50（100 萬次 $500/月）",
+						detail: "針對正向、反向與 IP 地理編碼皆按量計費的雲端 API。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月固定 $250",
+						detail: "本機不限查詢量。主機託管費用另計（通常為每月約 $6–$24 的虛擬機）。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "地址驗證",
+					competitor: {
+						value: "每千次 $2.00（100 萬次 $2,000/月）",
+						detail: "按次計費的雲端地址驗證與標準化服務。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 包含於固定費率授權",
+						detail: "無限次本機解析、表單收件驗證與屋頂定位比對（非 CASS）。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "部署與資料自主權",
+			rows: [
+				{
+					topic: "自架與離線模式",
+					competitor: {
+						value: "✕ 僅限託管 SaaS",
+						detail: "每次查詢皆須維持連往 Radar 伺服器的即時網際網路連線。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node、Docker、Worker、瀏覽器",
+						detail: "可在不到 1 GB RAM 內完全離線運行，零對外網路傳輸。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "無縫相容開源協定",
+					competitor: {
+						value: "專有 Radar API",
+						detail: "須遷移既有的 Nominatim、Photon 或 libpostal 用戶端。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 相容的 HTTP 伺服器",
+						detail: "除原生 `/v1` 與 OGC API 外，亦隨附無縫相容的 Nominatim、Photon 與 libpostal HTTP 轉接器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自訂私有地址名錄（BYOD）",
+					competitor: {
+						value: "託管目錄",
+						detail: "不提供可掛載私有客戶站點或 OS AddressBase 的本機唯讀 SQLite 補充圖層。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 私有 SQLite 補充圖層",
+						detail: "將客戶 CSV 或已授權名錄串流建置為本機 SQLite 圖層，並保留完整來源出處。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 Radar 公開的地理編碼（$0.50/1K）與地址驗證（$2/1K）牌價與 Mailwoman 的固定費率授權進行比較。
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="Radar 如何處理歐洲客戶地址？"
+	intro="當歐洲結帳地址經由託管的美國地理編碼器處理時，每一次查詢都會將客戶 PII 送出您的 VPC："
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="遠端雲端查詢 · 按次計費"
+	competitorMeta="將歐洲客戶地址傳送至第三方 SaaS API，並針對自動完成、地理編碼與驗證按次計費。"
+	mailwomanOutcome="於歐盟 VPC 內部完成解析與地理編碼"
+	mailwomanMeta="直接於您自有的歐洲主機或瀏覽器分頁內執行，零 PII 外流且支援永久座標儲存。"
+/>
+
+## 為什麼團隊從 Radar 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "在 PII 資料路徑中徹底移除第三方次處理器",
+			body: "當 GDPR、HIPAA 或客戶資安審查禁止將地址傳送至託管定位廠商時，Mailwoman 可透過離線 Ed25519 金鑰完全運行於您的 VPC 或瀏覽器分頁內。",
+		},
+		{
+			title: "每月超過 50 萬次查詢後的固定經濟效益",
+			body: "每月 100 萬次呼叫時，Radar 地理編碼牌價為每月 $500，Radar 地址驗證更達每月 $2,000。Mailwoman 無論 100 萬或 2,000 萬次查詢，皆維持每月固定 $250。",
+		},
+		{
+			title: "批次補齊作業不受速率限制",
+			body: "可利用本機 SQLite 在一夜之間重新地理編碼 1,000 萬筆 CRM 或物流歷史紀錄，免受 API 節流、配額升級或突發流量加價影響。",
+		},
+		{
+			title: "可稽核的來源出處與開源核心",
+			body: "可直接稽核確切的神經網路模型、資料集 SBOM 與經 Lean 驗證的發行判定，而不必盲信封閉的 SaaS 管線。",
+		},
+	]}
+/>
+
+參閱 [Radar 定價](https://radar.com/pricing)。
+
+<CompareCTA
+	heading="在您自有的 VPC 內自架地址解析與地理編碼"
+	lead="在 Node.js 或瀏覽器 WebAssembly 中運行 22 MB 全球神經網路解析器，需要座標時再加入本機 SQLite 圖層。"
+	links={[
+		{ label: "完整定價試算表", to: "/pricing#monthly-cost-calculator" },
+		{ label: "安全性與資料主權", to: "/features/security-and-sovereignty" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

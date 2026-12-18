@@ -1,0 +1,229 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比 GrabMaps
+description: 比較 Mailwoman 與 GrabMaps（透過 ap-southeast-1／ap-southeast-5 的 Amazon Location Service 或直接企業授權）在東南亞覆蓋率、每千筆 $4 儲存結果費用與本機解析上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="GrabMaps"
+	title="GrabMaps 對比 Mailwoman"
+	subtitle="GrabMaps 在東南亞八個國家維護由外送與叫車司機實地驗證的地圖資料——涵蓋窄巷（gang 與 soi）、非正式 POI 與機車路線——並透過 Amazon Location Service 或直接企業合約提供服務。團隊選擇 Mailwoman，是為了消除每千筆 $4 的 AWS 儲存結果費用、跨出東南亞八國擴展至全球，以及於本機解析地址。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較 AWS GrabMaps 成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "100 萬筆儲存查詢（AWS）",
+			competitorLabel: "GrabMaps Stored",
+			competitorValue: "$4,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "直接授權模式",
+			competitorLabel: "GrabMaps 直接合約",
+			competitorValue: "企業專案報價",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "國家覆蓋範圍",
+			competitorLabel: "GrabMaps",
+			competitorValue: "東南亞 8 國",
+			mailwomanValue: "215+ 個地區",
+		},
+		{
+			label: "儲存與快取",
+			competitorLabel: "AWS Core 層級",
+			competitorValue: "8× Stored SKU",
+			mailwomanValue: "永久儲存",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "cost", label: "成本計算機" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="GrabMaps"
+	competitorPoints={[
+		"您在新加坡、馬來西亞、印尼、泰國、越南、菲律賓、緬甸或柬埔寨營運最後一哩配送或叫車服務，需要司機實地驗證的巷弄（`gang`、`soi`）與 POI 資料。",
+		"您需要透過 AWS Location Service（`ap-southeast-1` 或 `ap-southeast-5`）或 GrabMaps 直接合約取得二輪機車路徑規劃與東南亞即時壅塞模型。",
+		"您的查詢皆為一次性暫時顯示（`IntendedUse=SingleUse`），因此不會觸發 AWS 每千筆 $4 的 Stored 費用。",
+	]}
+	mailwomanPoints={[
+		"您會將地理編碼後的座標儲存或快取於 Postgres、Snowflake 或 CRM 中，希望避免 Amazon Location Service 暴漲 8 倍的每千筆 $4.00 `Storage` 層級費率。",
+		"您的平台服務對象遍及亞太與全球市場，不限於 GrabMaps 涵蓋的東南亞八國。",
+		"您需要在 Node.js 或瀏覽器 WebAssembly 中獨立執行單行神經網路解析（零雲端 API 呼叫），並透過私有 BYOD SQLite 圖層掛載您自有的配送投遞點。",
+		"您希望在 AWS IAM 與區域端點 `ap-southeast-1`／`ap-southeast-5` 之外享有公開透明的固定費率自架授權。",
+	]}
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="GrabMaps"
+	caption="GrabMaps 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "東南亞覆蓋率與 API 介面",
+			rows: [
+				{
+					topic: "地理覆蓋範圍",
+					competitor: {
+						value: "東南亞 8 國（500+ 座城市）",
+						detail:
+							"涵蓋新加坡、馬來西亞、印尼、泰國、越南、菲律賓、緬甸與柬埔寨，具備司機實地驗證的巷弄與在地 POI；這八國以外不回傳資料。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "215+ 個地區（開放資料＋BYOD）",
+						detail:
+							"在本機解析東南亞與全球地址，並解析 Who's On First、GeoNames、選用 OpenStreetMap 與私有 BYOD SQLite 圖層（不含東南亞街道深度目標或機車遙測資料）。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "支援的 Places 操作（AWS）",
+					competitor: {
+						value: "SearchText、ReverseGeocode、Suggest",
+						detail:
+							"在 Amazon Location Service（新加坡 `ap-southeast-1` 與馬來西亞 `ap-southeast-5`）中，GrabMaps 支援 `SearchText`、`ReverseGeocode`、`Suggest`、`GetPlace` 與 `SearchNearby`；未列出支援 `Geocode` 與 `Autocomplete`。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 解析、地理編碼、反向查詢、自動完成",
+						detail:
+							"統一的本機 API 與無縫替代 Nominatim、Photon 及 libpostal 的 HTTP 配接器，可執行於任意主機或瀏覽器。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "定價、儲存條款與可攜性",
+			rows: [
+				{
+					topic: "AWS 代理分銷對比直接授權",
+					competitor: {
+						value: "AWS $0.50–$4/千筆 · 直接報價",
+						detail:
+							"AWS Location Service 對 Core 收取 $0.50/千筆（不可儲存），對 Stored 收取 $4.00/千筆；直接向 GrabMaps 取得授權須洽詢企業專案報價。完整 AWS 分級請參閱我們的 Amazon Location Service 比較。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或固定 $250/月",
+						detail: "於任意雲端或地端主機享有不限次本機查詢；主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "快取與永久儲存",
+					competitor: {
+						value: "✕ 即使僅作快取也須購買 Storage 層級",
+						detail:
+							"AWS `IntendedUse` 文件明確規定，只要儲存結果（即使僅用於快取），就必須使用 `IntendedUse=Storage`（$4/千筆）而非 `SingleUse`，並須顯示 GrabMaps 署名。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久儲存開放資料座標",
+						detail: "可無限期保存自開放資料集比對出的座標，零單筆紀錄儲存費，且無強制地圖畫布署名要求。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立解析器與離線隔離適配度",
+					competitor: {
+						value: "✕ 僅限雲端端點",
+						detail:
+							"須對外呼叫 AWS `ap-southeast-1`／`ap-southeast-5` 或 GrabMaps 企業端點；每筆雜亂輸入都會觸發計費請求。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 本機解析器＋BYOD",
+						detail:
+							"於本機解析雜亂地址、對 92.75% 的非地址文字主動棄權，並將私有東南亞配送紀錄掛載於獨立封裝的 SQLite 圖層中。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+GrabMaps 的直接企業授權僅採專案報價。若透過 [Amazon Location Service](/compare/amazon-location) 於 `ap-southeast-1`（新加坡）或 `ap-southeast-5`（馬來西亞）存取，GrabMaps 適用 AWS 公開的 Core（$0.50/千筆，限一次性 `SingleUse`）與 Stored（$4.00/千筆，任何儲存或快取皆須採用）費率：
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="透過 AWS 存取的 GrabMaps 如何處理需儲存的東南亞地址？"
+	intro="以一筆包含窄巷（`Gg.`）與鄰里單位（`RT`/`RW`）、且物流系統須解析並存入 Postgres 的雅加達配送地址為例："
+	input="Jl. Kemang Raya Gg. H. Nawi No. 12, RT 04/RW 02, Jakarta Selatan 12730"
+	competitorName="GrabMaps (AWS)"
+	chips={[
+		{ tag: "street", text: "Jl. Kemang Raya Gg. H. Nawi" },
+		{ tag: "house_number", text: "No. 12" },
+		{ tag: "neighborhood", text: "RT 04/RW 02" },
+		{ tag: "locality", text: "Jakarta Selatan" },
+		{ tag: "postcode", text: "12730" },
+	]}
+	competitorOutcome="保存結果須按 Stored 計費（$4/千筆）"
+	competitorMeta="透過 AWS Location Service 解析並持久化儲存或快取該座標，必須在 `ap-southeast-1` 或 `ap-southeast-5` 使用 `IntendedUse=Storage`（100 萬次為 $4,000/月）。"
+	mailwomanOutcome="本機解析 · 開放資料或 BYOD 永久儲存"
+	mailwomanMeta="以 22 MB 模型離線拆分街道、門牌號碼、鄰里、城市與郵遞區號，透過開放圖層或私有歷史投遞點 BYOD SQLite 完成比對，並永久保存座標。"
+/>
+
+## 團隊搭配或從 GrabMaps 轉換的原因 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "別再為 AWS 上的座標儲存或快取支付每千筆 $4",
+			body: "依據 Amazon Location Service 的 `IntendedUse` 規範，就連短期快取也必須採用每千筆 $4.00 的 `Storage` 層級（100 萬次即達每月 $4,000）。Mailwoman 在單一每月 $250 固定授權下於本機解析開放資料集與私有 BYOD 資料表，讓您永久保存座標。",
+		},
+		{
+			title: "以單一引擎同時服務亞太與全球市場",
+			body: "GrabMaps 僅涵蓋東南亞八國，在印度、澳洲、日本、歐洲或北美皆不回傳結果。Mailwoman 以單一 22 MB 模型解析 215+ 個地區，讓您僅在當地本機圖層缺少特定東南亞最後一哩巷弄時，才轉交 GrabMaps 處理。",
+		},
+		{
+			title: "將歷史司機投遞紀錄轉化為本機 BYOD 圖層",
+			body: "區域物流商與電商平台往往已累積大量經實際配送驗證的 GPS 投遞座標。Mailwoman 可將私有 CSV 資料表編譯為獨立封裝的本機 SQLite 圖層，享零單次查詢費用。",
+		},
+		{
+			title: "擺脫 AWS 區域邊界限制，隨處運作",
+			body: "不必將地址管線綁死在 `ap-southeast-1` 或 `ap-southeast-5` 的 IAM 政策中。Mailwoman 可在 GCP、Azure、Cloudflare Workers、地端 Linux 主機或瀏覽器分頁內以完全一致的方式運行。",
+		},
+	]}
+/>
+
+參閱 [GrabMaps](https://grabmaps.grab.com/)、[Amazon Location Service GrabMaps 文件](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html)、[Amazon Location IntendedUse 規範](https://docs.aws.amazon.com/location/latest/developerguide/places-intended-use.html)，以及我們的專篇比較 [Amazon Location Service 對比 Mailwoman](/compare/amazon-location)。
+
+<CompareCTA
+	heading="在東南亞與全球市場擺脫每千筆 $4 的儲存結果費用"
+	lead="於本機解析區域與全球地址、透過 BYOD 掛載您自有驗證過的配送座標，並以固定成本保留永久儲存權。"
+	links={[
+		{ label: "Amazon Location Service 對比 Mailwoman", to: "/compare/amazon-location" },
+		{ label: "OneMap（新加坡）對比 Mailwoman", to: "/compare/onemap" },
+		{ label: "NextBillion.ai 對比 Mailwoman", to: "/compare/nextbillion" },
+	]}
+/>

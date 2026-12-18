@@ -1,0 +1,40 @@
+---
+title: 相容的 HTTP API
+description: 只需修改單一基礎 URL，即可將現有的 Nominatim、Photon 或 libpostal REST 用戶端無縫切換至 Mailwoman。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="相容的 HTTP API"
+	title="淘汰既有的 Nominatim、Photon 或 libpostal 叢集，無須重寫每一個微服務"
+	lead="當內部已有十個服務透過 Nominatim、Photon GeoJSON 或 libpostal REST 通訊時，重寫用戶端會讓一次基礎設施升級拖成兩季的遷移專案。只需更改一個基礎 URL，即可將既有的呼叫端指向 Mailwoman 的協定相容伺服器——隨即關閉笨重的 PostgreSQL、OpenSearch 或 C 語言繫結 Pod。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "用戶端遷移指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+	]}
+/>
+
+## 切換單一 URL 後能卸下哪些負擔
+
+全球規模的 Nominatim 或 Pelias 叢集需要 `$500–$1,000+/月` 的專屬雲端主機費用，還得耗費數天進行資料匯入與真空清理作業。Mailwoman 的相容轉接層讓全球地理編碼能跑在 `$6–$24/月` 的容器（`< 1 GB` RAM）上，同時修補原本呼叫端不得不繞道處理的準確度缺陷：
+
+- **Nominatim 呼叫端（`@mailwoman/nominatim`）：** 完整保留 `/search`、`/reverse`、`/lookup` 與 `/status` 端點，並將「店家名稱＋地址」與「公寓戶號」查詢的準確度從原生 Nominatim 的 `0%`，分別提升至 Mailwoman 的 `96%` 與 `90%`。
+- **Photon 呼叫端（`@mailwoman/photon`）：** 完整保留 `/api` 與 `/reverse` GeoJSON 回應格式，同時將查詢延遲中位數從 `290 ms` 降至 `8 ms`，並淘汰 OpenSearch JVM 堆積記憶體負擔。
+- **libpostal REST 呼叫端（`@mailwoman/libpostal`）：** 為 Python、Go、Java 與 Ruby 服務完整保留 `/parser` 與 `/expand` 路由，同時將解析器記憶體佔用從 `2–4 GB` 的原生 C 權重縮減為 `22 MB` 全球模型，並具備 `92.75%` 非地址棄權判定能力。
+
+## 透過影子流量降低切換風險
+
+不同地理編碼器對邊界案例的排序邏輯各異，內部呼叫端有時也會依賴未記載於文件的選用欄位。請先抽取具代表性的正式環境請求樣本，同步重播至既有伺服器與 Mailwoman 相容端點，逐一比對各服務實際取用的欄位，確認真實流量全數通過後再切換 DNS 或環境變數（[用戶端遷移指南](/guides/use-a-compatible-http-client)）。
+
+<FeatureCTA
+	heading="本週就能關閉老舊的地理編碼叢集"
+	lead="只需替換單一基礎 URL，即可將 Nominatim、Photon 或 libpostal 流量遷移至固定費用、低於 1 GB 的 SQLite 執行環境。"
+	links={[
+		{ label: "Nominatim 對比 Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon 對比 Mailwoman", to: "/compare/photon" },
+		{ label: "C 版 libpostal 對比 Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

@@ -1,0 +1,132 @@
+---
+title: 授權條款
+description: Mailwoman 採 AGPL-3.0-only 或付費商業授權。本頁說明兩種授權分支各自的義務、如何取得授權，以及如何設定、驗證與維持金鑰有效。
+---
+
+import { BundleObligationsList, BundleRightsTable } from "#components/DataBundles/DataBundles"
+import { BuyLicense } from "#components/License/BuyLicense"
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+
+# 授權條款
+
+Mailwoman 採雙重授權：**AGPL-3.0-only**，或依付費合約取得 **LicenseRef-Commercial** 商業授權。每個發行版本均同時提供這兩種授權分支，而特定安裝環境所適用的分支，取決於其能否出示對應的金鑰。授權人為以 Sister Software 名義營業之 Nirrius LLC。此授權要約涵蓋由 Teffen Ellis 著作的程式碼與模型構件，以及授權予她的各項貢獻，但以授權人持有或控制該等權利之範圍為限。隨 Mailwoman 一併散布的第三方元件，以及您另行下載的參考資料，仍受其各自發布者的條款規範，本雙重授權的任何分支均不會變更該等條款。下方關於參考資料及預訓練套件內容的兩節，說明了可在何處查閱相關條款。
+
+## 開源授權分支
+
+在 AGPL 下，共有三項義務隨之而生：您必須保留著作權聲明（標示出處）；經修改的複本必須維持相同授權（相同方式分享）；若他人透過網路使用您的修改版本，他們有權取得對應的原始碼（原始碼提供義務，第 13 條）。`mailwoman doctor` 會針對其執行的安裝環境逐一列出這三項義務的名稱。
+
+若未設定授權金鑰，每個 `mailwoman` 指令結束時皆會在 stderr 印出兩行聲明，標明目前適用的授權分支。原生 API 與相容替換伺服器的每個 HTTP 回應皆會包含標明該分支的 `Server` 標頭，以及指向本頁的 `Link: rel="license"` 標頭；JSON 回應則會在 `engine` 物件中記載相同資訊。此聲明用於記錄適用的授權分支。無論是否設定金鑰，所有指令的運作方式皆完全相同，僅有一項例外：`mailwoman data pull` 除非有允許該資料層級的有效金鑰，否則將拒絕下載須授權的資料套件包。AGPL 已直接授予開源使用權利，因此行使這些權利不需要任何金鑰。
+
+## 商業授權分支
+
+商業授權可讓您在專有產品與託管服務中使用 Mailwoman 平台並執行我們的預訓練模型，而無須就合約涵蓋的程式碼與模型構件履行 AGPL 的相同方式分享與原始碼提供義務。您在結帳時接受的合約為[商業授權合約](/license/terms/commercial-2027-01)，該合約發布於其專屬網址，發布後絕不修改。該合約授予的權利涵蓋平台使用及使用我們的預訓練模型進行推論；其中第 1a 條限定自助式商業方案僅適用於員工人數少於 250 人且年營收低於 $10 million（1,000 萬美元）的企業，而第 2a 條則排除商業訓練堆疊。依據較早版本購買的訂閱（[`commercial-2026-12`](/license/terms/commercial-2026-12)、[`commercial-2026-11`](/license/terms/commercial-2026-11) 或 [`commercial-2026-10`](/license/terms/commercial-2026-10)）繼續適用其原版本。具法律拘束力的是您所接受的合約本身，關於您的義務與權利應以該文件為準。本頁與網站[服務條款](/terms-of-service)僅說明本網站與產品目錄，兩者均不取代您所接受合約中的任何條款。各方案的涵蓋範圍以及企業版與 OEM 方案，請參閱[定價頁面](/pricing)。
+
+儲存庫中的 [`COMMERCIAL-LICENSE.md`](https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md) 為參考範本，其開頭聲明即已載明該文件不具自動生效效力，亦不單獨授予任何權利。該範本以相同順序包含已發布合約的 10 節條文，另加上排除商業訓練堆疊的第 2a 條、規範第三方資料集的第 4a 條，以及規範被授權人提供之資料與賠償責任的第 4b 條（與 `commercial-2027-01` 相符，但將第 1a 條的自助方案資格上限留待結帳合約明定）。這 10 節中有 4 節在實質內容上與已發布的結帳合約有所不同：範本以一般性方式定義被授權人，而已發布合約指明結帳時提供的實體；範本將費用與期限留白，而已發布合約載明訂閱價格與金鑰效期機制；而已發布合約中的標示出處豁免條款亦明確排除被授權人自行下載之資料集所須履行的標示出處義務。第 2 節與第 3 節在措辭上略有差異，而第 9 節在範本中標題為 "Governing Law"，在已發布合約中則為 "Applicable Law"。針對依已發布版本完成的購買，請詳閱該已發布版本；範本則作為個別協商合約的起點。
+
+### 模型訓練與後續使用
+
+我們透過另行簽署的書面合約提供 Mailwoman 訓練堆疊的商業條款，該合約以納入[商業訓練合約](/license/terms/commercial-training-2026-12)（先前版本：[`commercial-training-2026-11`](/license/terms/commercial-training-2026-11)）的訂購單形式簽署，無法透過線上結帳直接購買。如需訓練條款與報價，請[聯絡我們洽詢訓練授權](mailto:hello@sister.software?subject=Mailwoman%20training%20licensing)。訓練合約明定您在合約期間內使用及散布所產出模型的權利，以及訂購單得附加之期滿後部署授權，以供合約終止後繼續使用。
+
+在訓練合約下，我們會核發一份訓練憑證授權（training grant）：這是一份附有獨立授權 ID、合約版本與到期日的簽章憑證。平台授權金鑰（即使其範圍為 `all`）亦不授予任何訓練權限。商業訓練器會在每次啟動、重試與恢復訓練前驗證該訓練憑證授權，且其匯出的每個模型均附帶一份來源出處清單（provenance manifest），將模型位元組與產出該模型的訓練執行及憑證授權繫結。來源出處清單記錄模型的製作方式，即使憑證授權到期後仍可驗證，但其本身絕非授權憑證。
+
+若您在 AGPL 下訓練或微調模型，AGPL 將繼續適用於訓練程式碼，以及任何符合「涵蓋作品」（covered work）要件的模型產出構件。[AGPL](https://www.gnu.org/licenses/agpl-3.0.html) 第 2 條規定，產出物是否受涵蓋取決於其所包含的內容。
+
+當您的平台訂閱結束時，結帳合約下的商業權利會在您最後一組金鑰到期時終止。例如，若您在訂閱期間微調了 Mailwoman 模型，且該模型屬於涵蓋作品，在您未取得允許繼續使用的另行授權時，後續使用該微調模型必須遵守 AGPL。
+
+### 商業授權不涵蓋的範圍
+
+合約第 2 條將授權範圍限定於授權人有權授權的程式碼與模型構件：即由 Teffen Ellis 著作的內容及授權予她的貢獻。商業授權不延伸至隨 Mailwoman 散布的第三方元件；這些元件仍受其各自授權條款拘束，任何附隨於該等元件的標示出處或相同方式分享義務仍繼續適用，商業授權不會豁免或重新授權這些元件。[`THIRD_PARTY_NOTICES.md`](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md) 列出了我們散布的第三方元件及其各自適用的條款。營運者另行下載的參考資料受其發布者的條款規範，下一節說明我們所託管各資料套件包的對應條款。
+
+## 您下載的參考資料
+
+定位解析器需要地名辭典，而任何 npm 套件均未內建地名辭典。我們發布了四個可供下載的資料套件包（`candidate`、`poi`、`fr` 與 `us`），每一個均包含由其他方發布的資料列。每份複本均涉及該發布者的條款：
+
+<BundleRightsTable />
+
+上表係直接從 `mailwoman` 套件內的資料套件包登錄檔產生，而非在此手動撰寫。`mailwoman data bom` 會將相同紀錄輸出為 CycloneDX 1.5 文件，每個構件對應一項 `data` 元件，儲存於 `docs/static/sbom/mailwoman-data-<version>.cdx.json`，且每項元件都會標明其授權表示式是來自構件本身的 `layer_manifest` 或來自此登錄檔。
+
+以下列出每個資料套件包要求您履行的義務，以及目前尚無定論的事項：
+
+<BundleObligationsList />
+
+沒有任何指令會自動替您下載資料套件包。在缺少地名辭典時執行 `mailwoman serve` 或 `mailwoman geocode`，程式只會印出應執行的下載指令並停止。只有在您執行 `mailwoman data pull <bundle>` 時才會進行下載，且在傳輸任何位元組之前，該指令會先印出該套件包的發布者、條款、您須履行的義務，以及尚無定論的事項。`mailwoman data --list` 僅印出各套件包的說明、檔案數、大小與儲存位置，不列出條款。除上述指令外，尚有兩條路徑會在未提示的情況下進行擷取：執行瀏覽器引擎的頁面會在啟動時從 `public.mailwoman.post` 載入模型與資料庫資產，而地圖介面會從同一來源載入字型與圖示精靈（sprites）。
+
+商業授權金鑰完全不涵蓋上述參考資料。上述每一位發布者皆不屬於您與我們之間的合約範圍，無論您採用哪一種授權分支，其標示出處與相同方式分享條件均對您適用。[資料與授權](/product/data-and-licensing)詳述了已記錄的上游來源條款，[資料擷取準則](/data-extraction-guidelines)說明資料來源的取得與准入標準，而[資料下架](/data-takedown)與[著作權下架](/copyright-takedown)則說明如何提交移除或侵權通知。
+
+## 預訓練套件中已包含的內容
+
+模型的輸入在訓練完成時即已固定。即使未下載任何資料套件包，安裝 `@mailwoman/neural-weights-en-us` 仍會取得由該套件所記錄之資料來源建置而成的構件，略過執行期下載並不會改變這些構件。若要使用不同的訓練輸入，必須安裝其他權重套件。
+
+每一個已發布的權重套件壓縮檔內均包含兩份自動產生的檔案：`LICENSE.md` 載明上述條款；`PROVENANCE.json` 則記錄隨附每個構件的摘要雜湊值（或 `unrecorded`）、其模型卡所歸屬的來源與各自標明的授權條款、純資料疊加層藉以解碼的基礎套件及其自身來源，以及該紀錄尚未解答的問題。請將其解讀為模型卡所記載內容的紀錄：某套件未記錄任何歸屬聲明，代表其模型卡未記載歸屬聲明，這與該套件沒有應歸屬來源是兩件不同的事。這兩份檔案均不代表任何構件已獲核准用於特定用途。
+
+若要檢視您目前安裝環境的來源紀錄，請執行：
+
+```sh
+mailwoman license attribution
+```
+
+該指令會讀取 `node_modules` 中每個權重套件的 `PROVENANCE.json`，並列印其來源、繼承血統及各筆紀錄尚未釐清的項目。同時亦會說明其未涵蓋的範圍：包括您另行拉取的參考資料，以及所記錄的條目是否已涵蓋該來源的全部要求。
+
+### 購買商業授權
+
+<BuyLicense />
+
+如需企業條款、席次授權或個別協商合約，請預約技術需求評估通話，或[寄信與我們洽詢授權事宜](mailto:hello@sister.software?subject=Mailwoman%20licensing)。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="預約通話" />
+</p>
+
+## 透過聲明或評估取得金鑰 \{#get-a-key-by-declaration-or-evaluation\}
+
+共有三種管道可取得金鑰。每一種管道都會將金鑰寫入 `$MAILWOMAN_CONFIG_ROOT/license/key`，並將更新密鑰（refresh secret）存放於其旁。購買管道位於上方；其餘兩種管道皆維持於開源授權分支：金鑰允許存取付費資料層級，但原始碼提供義務依然適用，且系統聲明亦會明確標示。若您安裝的版本尚未提供 `mailwoman license declare`、`mailwoman license evaluate` 或 `mailwoman setup`，請更新 `mailwoman` 套件。
+
+**聲明（Declare）** 開源、非營利、學術或學生用途。開源專案請提供公開原始碼網址，即可在回應中立即取得金鑰。其他用途則須提供所屬機構名稱及該機構電子郵件地址，指令執行期間會等待系統以電子郵件寄送金鑰。
+
+```sh
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+mailwoman license declare --intent academic --name "Dr You" --organization "Your University" --email you@example.edu
+```
+
+開源或非營利金鑰將於核發後至少滿 11 週的下一個季度基準日到期。各季度基準日為 3 月 11 日、6 月 10 日、9 月 10 日及 12 月 11 日。自到期日前 28 天起，執行 `mailwoman license refresh` 即可重新核發金鑰，系統聲明亦會倒數剩餘天數。學術或學生金鑰效期為一年。金鑰過期後，磁碟上已有的所有構件皆可繼續正常運作，僅會暫停下載新的須授權資料套件包，直到金鑰重新核發為止。
+
+**評估（Evaluate）** 可憑電子郵件地址免費評估 30 天。每個電子郵件地址僅限取得一次評估金鑰，且不予續發；期滿後請改以聲明或購買方式取得金鑰。
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+```
+
+`mailwoman setup` 會執行首次解析、列出您指定國家的各資料層級及其大小與免費或授權屬性，並提供上述取得管道。若某次地理編碼查詢可由特定層級進一步提高解析度，系統會指出該層級以及用於擷取它的 `mailwoman data pull` 指令。
+
+## 設定與檢查金鑰
+
+金鑰是一組經數位簽章的權杖，可依據每個發行版本內附的公鑰進行離線驗證。
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.…"
+
+mailwoman license verify --online
+mailwoman doctor
+```
+
+`license verify` 會回報 `valid`、`expired`、`unknown_key` 或 `invalid`；加上 `--online` 旗標後，還會進一步檢查 mailwoman.post 是否仍將該金鑰 ID 列為啟用狀態，以及（針對自助式商業授權）該授權是否仍然有效。`doctor` 會回報適用的授權分支以及該分支所課予的義務。設定有效金鑰後，stderr 聲明將不再顯示，且 `engine.license` 會顯示為 `LicenseRef-Commercial`。
+
+## 維持金鑰為最新狀態
+
+自助式商業授權會隨訂閱自動續約，每次續約皆會核發一組新金鑰，其到期日為已付費期間結束日再加上 14 天。購買完成頁面與首封確認信均附有更新密鑰。請先執行一次匯入（adopt）：
+
+```sh
+mailwoman license adopt "mwl1.…" --secret "<refresh secret>"
+```
+
+該指令會將金鑰寫入 `$MAILWOMAN_CONFIG_ROOT/license/key`（當未設定 `MAILWOMAN_LICENSE_KEY` 環境變數時，mailwoman 會讀取此檔案），並以僅限擁有者讀寫的權限將密鑰寫入同目錄下的 `refresh.json`。每次續約後，請擷取最新的金鑰：
+
+```sh
+mailwoman license refresh
+```
+
+`license verify --online` 與 `mailwoman doctor` 會以單一狀態詞回報授權的線上狀態：`active`、`lapsed`、`revoked`、`unknown` 或 `unreachable`。
+
+## 退款與付款爭議
+
+全額退款或付款爭議發生時，該授權會立即在線上標記為 `revoked`。您持有的金鑰在其到期日前仍可通過離線驗證：這是因為金鑰本身是針對簽署當時已付費期間所作的簽章聲明，若提前使其離線失效，將會導致爭議最終獲判勝訴的客戶安裝環境中斷運作。若付款爭議最終裁定對您有利，授權將恢復為其原訂閱狀態。線上檢查即是在金鑰到期前將撤銷狀態傳達至安裝環境的機制。

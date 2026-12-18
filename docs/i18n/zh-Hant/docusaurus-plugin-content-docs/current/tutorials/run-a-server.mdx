@@ -1,0 +1,178 @@
+---
+title: 執行 Mailwoman HTTP 伺服器
+description: 使用本機資料啟動原生伺服器、檢查其健康狀態、透過 HTTP 解析並地理編碼一筆地址、判讀錯誤回應，並停止伺服器。
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 執行 Mailwoman HTTP 伺服器
+
+在本教學中，您將在本機啟動原生 Mailwoman HTTP 伺服器，並向其傳送四個請求：健康檢查、地址解析、地理編碼，以及缺少必要欄位的請求，最後停止伺服器。每個步驟都會展示伺服器回傳的完整回應。
+
+下載資料前請先以 `--dry-run` 確認檔案大小。您回應中確切的座標、發佈日期與版本會反映您所安裝的套件與資料快照；健康檢查回應會列出伺服器實際載入的模型與資料庫。
+
+## 先決條件
+
+- <NodeRequirement />。
+- 一個空白專案目錄。
+
+請先安裝必要套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+伺服器在沒有地理資料時無法啟動：若找不到候選資料庫，也找不到 Who's On First 資料庫，伺服器會在開始監聽前以退出碼 1 結束。請先預覽下載全球候選地點與華盛頓特區地址點的大小：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+```
+
+執行下載前，請先確認 `--dry-run` 輸出的目前大小（全球 `places` 資料包約 5.1 GB，華盛頓特區街道區間約 8 MB）。如果您已完成[對地址檔案進行地理編碼](./geocode-a-file.mdx)，本機應該已經安裝了這兩個資料包。
+
+```sh
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+## 1. 啟動伺服器
+
+在連接埠 7801 上啟動伺服器，指定單一工作程序，且僅繫結至本機位址：
+
+```sh
+npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
+```
+
+伺服器會從 `$MAILWOMAN_DATA_ROOT` 讀取資料。工作程序完成繫結後，會印出監聽位址、工作程序數量、啟用端點與授權條款聲明：
+
+```text
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
+mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
+A commercial license waives that obligation: https://mailwoman.post/license
+```
+
+您的程序 ID 會與範例不同。請讓這個終端機保持執行，並另開第二個終端機進行後續步驟。未指定 `--cpus` 時，伺服器會依主機 CPU 核心數與可用記憶體自動調整工作程序池大小，上限為 8 個工作程序。
+
+## 2. 檢查健康狀態
+
+```sh
+curl -i http://127.0.0.1:7801/health
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 861
+Date: Wed, 11 Nov 2026 04:01:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
+```
+
+`status: "ok"` 代表伺服器已正常回應。可於 `model` 欄位查看已載入模型的名稱、版本與語系；`data` 則列出資料根目錄與伺服器在其中找到的地點資料庫。這項健康檢查回應不代表地理編碼一定會成功，步驟 4 會進行實際測試。
+
+啟動需要幾秒鐘讓工作程序載入模型與索引。每個工作程序約需預留 600 MB 記憶體，並隨 `--cpus` 呈線性成長。
+
+## 3. 解析地址
+
+向 `GET /parse` 傳送一筆地址：
+
+```sh
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1288
+Date: Wed, 11 Nov 2026 04:01:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1 Main St, Burlington, VT 05401","components":[{"tag":"house_number","value":"1"},{"tag":"street","value":"Main"},{"tag":"street_suffix","value":"St"},{"tag":"locality","value":"Burlington"},{"tag":"region","value":"VT"},{"tag":"postcode","value":"05401"}],"tree":{"raw":"1 Main St, Burlington, VT 05401","roots":[{"tag":"region","start":23,"end":25,"value":"VT","confidence":0.9226666048278145,"children":[{"tag":"locality","start":11,"end":21,"value":"Burlington","confidence":0.9404526283967346,"children":[{"tag":"street","start":2,"end":6,"value":"Main","confidence":0.9411343728470462,"children":[{"tag":"house_number","start":0,"end":1,"value":"1","confidence":0.922763171600838,"children":[]},{"tag":"street_suffix","start":7,"end":9,"value":"St","confidence":0.9155597718291063,"children":[]}]},{"tag":"postcode","start":26,"end":31,"value":"05401","confidence":0.9149451157238078,"children":[]}]}]}],"country":"US","localeCountry":{"country":"US","confidence":0.9999990244989009}},"debug":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+`components` 依輸入順序列出各標記部分；`tree` 則由行政區一路巢狀展開至門牌號碼。每個節點的 `start` 與 `end` 代表其在輸入字串中的字元偏移量。地址解析只讀取文字、不查詢地點資料庫，因此即使這台伺服器沒有安裝佛蒙特州地址點，依然能為佛蒙特州地址回傳解析結果。
+
+## 4. 地理編碼一筆地址
+
+將 JSON 主體傳送至 `POST /geocode`：
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1680
+Date: Wed, 11 Nov 2026 04:01:09 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+伺服器回傳了一筆來自美國 National Address Database（`coordinate_source.source: "overture:NAD"`）的 `address_point` 座標。其結果格式與 `mailwoman geocode` 在命令列輸出的格式完全相同；[對地址檔案進行地理編碼](./geocode-a-file.mdx)詳細介紹了每個欄位。
+
+## 5. 判讀錯誤回應
+
+傳送一個缺少 `address` 欄位的地理編碼請求：
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 45
+Date: Wed, 11 Nov 2026 04:01:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"address is required","detail":null}
+```
+
+無效請求會回傳 4xx 狀態碼與 `error` 訊息。請在用戶端先檢查 HTTP 狀態碼，再將回應主體當作正常結果解析。
+
+## 6. 停止伺服器
+
+向伺服器啟動時印出的管理程序（manager process）傳送終止訊號：
+
+```sh
+kill 3934763
+```
+
+伺服器會排空工作程序並以退出碼 0 正常結束，其終端機會印出：
+
+```text
+[serve] worker 3934800 draining
+```
+
+## 目前成果
+
+使用上述設定好的資料根目錄即可啟動 `mailwoman serve`，並透過相同請求檢查運作中的伺服器：`GET /health` 回報已載入的模型與資料庫、`GET /parse` 僅解析文字而不查詢地點，`POST /geocode` 則回傳座標與來源。缺少欄位的請求會回傳 4xx 狀態碼與 `error` 訊息；向管理程序傳送終止訊號即可停止伺服器。
+
+[HTTP 參考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 與 libpostal 相容路由；[選擇部署方式](/product/deployment)則比較了自託管伺服器、函式庫與瀏覽器部署方案。

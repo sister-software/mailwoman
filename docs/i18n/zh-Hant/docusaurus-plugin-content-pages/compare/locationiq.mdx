@@ -1,0 +1,258 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比 LocationIQ
+description: 比較 Mailwoman 與 LocationIQ 在無縫 Nominatim 相容性、永久快取、每日上限、國家地址名錄與固定定價上的差異。
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="LocationIQ"
+	title="LocationIQ 對比 Mailwoman"
+	subtitle="LocationIQ 在 OpenStreetMap 上提供與 Nominatim 相容的託管端點，解除公開 Nominatim 每秒 1 次請求的限制。Mailwoman 則讓您在低於 1 GB RAM 的本機環境直接擁有相同的無縫 Nominatim API——零每日上限、不受訂閱綁定的永久儲存權，且在雜亂地址上的準確度更高。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "無縫 Nominatim 遷移指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "結果快取權",
+			competitorLabel: "LocationIQ",
+			competitorValue: "免費 48h／付費限訂閱期",
+			mailwomanValue: "永久儲存",
+		},
+		{
+			label: "每日用量上限",
+			competitorLabel: "LocationIQ",
+			competitorValue: "每日 5K–60K 分級",
+			mailwomanValue: "無上限",
+		},
+		{
+			label: "商家名稱＋地址",
+			competitorLabel: "Nominatim 引擎",
+			competitorValue: "0%",
+			mailwomanValue: "94%",
+		},
+		{
+			label: "用戶端遷移",
+			competitorLabel: "LocationIQ",
+			competitorValue: "更換基底 URL",
+			mailwomanValue: "無縫本機切換",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "cost", label: "成本計算機" },
+		{ id: "accuracy", label: "底層引擎準確度" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="LocationIQ"
+	competitorPoints={[
+		"您想要零維運的託管 Nominatim API，並在同一個帳戶內整合地圖圖磚與路徑規劃。",
+		"您的流量穩定落在每日 5,000 次免費方案（須標註 LocationIQ 品牌）或每月 $100–$200 方案內。",
+		"綁定訂閱期間的快取規範與 OpenStreetMap 覆蓋率已符合您的產品需求。",
+	]}
+	mailwomanPoints={[
+		"您想沿用既有的 Nominatim HTTP 用戶端，同時消除每日上限、HTTP 429 突發限流與網路延遲。",
+		"您需要不綁定有效訂閱的永久座標儲存權，並將官方國家地址名錄置於選用的 OpenStreetMap 之前。",
+		"使用者會輸入商家名稱或公寓門牌號碼，而這類輸入常讓 Nominatim 風格的解析器完全失效。",
+		"您的用量超過每日 60,000 次請求，或同時需要自動完成、ETL 批次處理與瀏覽器端解析。",
+	]}
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="LocationIQ"
+	caption="LocationIQ 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "成本與用量限制",
+			rows: [
+				{
+					topic: "計價模式",
+					competitor: {
+						value: "每日 5K 免費，$100–$950+/月",
+						detail:
+							"免費層級（5K/日、2 req/s，須標示品牌）；Developer $100（25K/日）、Startup $200（60K/日），再往上為更高方案。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或固定 $250/月",
+						detail: "年繳 $2,400 商業授權，零每日請求上限。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "批次與自動完成突發流量",
+					competitor: {
+						value: "每日上限與 QPS 限制",
+						detail: "依訂閱層級嚴格實施每秒與每日請求上限。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 無上限本機吞吐量",
+						detail: "面對突發批次作業或自動完成輸入框，零 HTTP 429 限流。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "儲存權與資料權利",
+			rows: [
+				{
+					topic: "結果快取權",
+					competitor: {
+						value: "✕ 免費 48 小時／付費限有效訂閱期",
+						detail: "免費方案僅限快取 48 小時；付費方案的快取權仍綁定於有效訂閱期間。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久保留，零綁定",
+						detail: "依開放資料授權永久保留座標——即使未來取消商業支援亦不受影響。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料來源與授權",
+					competitor: {
+						value: "OpenStreetMap 與 OpenAddresses",
+						detail: "適用 ODbL 署名規範；免費方案另須顯示 'Search by LocationIQ.com' 品牌字樣。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "國家地址名錄＋選用 OpenStreetMap",
+						detail: "提供美國、法國、澳洲、紐西蘭、日本、台灣等國官方名錄——並與選用的 OpenStreetMap 圖層分離。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "相容性與解析能力",
+			rows: [
+				{
+					topic: "Nominatim 用戶端",
+					competitor: {
+						value: "✓ 託管 Nominatim API",
+						detail: "更換基底 URL 並附上 API 金鑰即可使用。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 無縫本機伺服器",
+						detail: "@mailwoman/nominatim 直接在您自有的主機上提供 /search、/reverse、/lookup 與 /status 端點。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立地址解析器",
+					competitor: {
+						value: "✕ 僅提供遠端地理編碼器",
+						detail: "不提供獨立的本機或瀏覽器地址解析器。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node 與瀏覽器解析器",
+						detail: "無須地理資料庫，神經網路解析器即可將雜亂字串拆分為結構化欄位。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 [LocationIQ 公開的每日配額分級](https://locationiq.com/pricing)與 Mailwoman 固定費率商業授權進行比較：
+
+<PricingCalculator providerIDs={["locationiq"]} compact />
+
+## Nominatim 引擎準確度 \{#accuracy\}
+
+由於 LocationIQ 在 OpenStreetMap 之上封裝了 Nominatim 風格的搜尋，以下呈現全球完整資料的 Nominatim 與 Mailwoman 在相同真實世界地址上的比較結果：
+
+<AccuracyChart
+	title="全球完整資料 Nominatim 對比 Mailwoman 準確度（越高越好）"
+	competitorName="Nominatim 引擎"
+	data={[
+		{ scenario: "國家名錄街道地址", competitor: 62, mailwoman: 97 },
+		{ scenario: "商家名稱＋地址", competitor: 0, mailwoman: 94 },
+		{ scenario: "公寓與樓層室號", competitor: 0, mailwoman: 90 },
+		{ scenario: "非地址雜訊", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+<AddressDiff
+	heading="LocationIQ 如何處理未收錄的複合地址？"
+	intro="LocationIQ 底層執行託管版 Nominatim。當客戶在有效的街道地址前方加上未收錄的商家名稱或公寓門牌號碼時，結果如下："
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="LocationIQ (Nominatim)"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="回傳查無結果"
+	competitorMeta="由於 Nominatim 預期輸入為乾淨的 OpenStreetMap 格式字串，只要前方加上未知商家名稱或附帶公寓門牌，查詢就會完全失敗。"
+	mailwomanOutcome="擷取場所與戶號，再精準定位屋頂"
+	mailwomanMeta="Mailwoman 在查詢前先分離出 Joe's Coffee 與 Apt 4B，於本機定位確切建物，並回傳與 Nominatim 相容的 /search 回應。"
+/>
+
+## 團隊從 LocationIQ 轉換的原因 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "沿用現有 Nominatim 用戶端，同時免除每日配額",
+			body: "@mailwoman/nominatim 直接在您自有的基礎設施上提供 /search、/reverse、/lookup 與 /status 端點。保留現有用戶端程式碼的同時，徹底擺脫每日上限、HTTP 429 突發限流與外部網路往返。",
+		},
+		{
+			title: "永久座標儲存權，零訂閱綁定",
+			body: "LocationIQ 將免費快取限制在 48 小時，並將付費快取權與有效訂閱綁定。採用開放國家地址名錄的 Mailwoman 讓座標永久留存於您的資料庫中。",
+		},
+		{
+			title: "從容應對真實世界的客戶輸入",
+			body: "Nominatim 管線只要遇到未知商家名稱或公寓門牌便會漏失地址。Mailwoman 會先分離這些欄位，維持 90% 以上的準確度。",
+		},
+		{
+			title: "單一固定執行環境包辦自動完成、批次作業與表單解析",
+			body: "不必再為自動完成的每次按鍵與夜間批次資料列消耗每日額度；在單一每月固定 $250 授權下一次運行自動完成、批次地理編碼與瀏覽器解析。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="告別每日配額，永久保留每一筆座標"
+	lead="將您的 Nominatim 用戶端切換至本機 Mailwoman，享有每月固定 $250 商業授權——或依 AGPL 免費開始使用。"
+	links={[
+		{ label: "Nominatim 用戶端相容指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Nominatim 對比 Mailwoman", to: "/compare/nominatim" },
+		{ label: "完整定價計算機", to: "/pricing#monthly-cost-calculator" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

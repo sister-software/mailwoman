@@ -1,0 +1,113 @@
+---
+title: 將查詢結果限定在單一國家內
+description: 透過設定檔或旗標指定國家，讓有歧義的地名限定在該國家內解析。
+role: guide
+source-of-truth: packages/mailwoman/lib/geocode/options.ts, packages/mailwoman/lib/geocode/scope/inferred.ts, packages/mailwoman/lib/geocode/scope/country.ts, packages/mailwoman/lib/geocode/options/config-file.ts
+verified-with: mailwoman source at commit 5b5c6f06f5, run on 2026-11-22
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 將查詢結果限定在單一國家內
+
+若您的應用程式只處理單一國家的地址，請設定該國家以解析有歧義的地名。
+
+預設情況下，`mailwoman geocode` 會將目前語系所對應的國家視為偏好設定，但地址中的證據可以覆蓋這項偏好。例如使用預設語系 `en-US` 時，`12 Oak St, Paris` 會回傳法國巴黎，因為同名地點中以法國巴黎規模最大。明確設定國家後，查詢結果便會限定在美國境內。
+
+## 前置需求
+
+<CommonPrerequisites />
+
+首先安裝所需套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. 觀察預設行為
+
+不加任何旗標也不建立設定檔，直接查詢該地址：
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --json
+```
+
+回傳結果為法國巴黎的行政區代表點：
+
+```text
+"lat": 48.858705,
+"lon": 2.342865,
+"resolution_tier": "admin",
+"locality": "Paris",
+```
+
+語系所對應的國家在兩種情況下不會套用：第一種是該城市的最大同名地點位於其他國家；第二種是在語系所屬國家內找不到任何對應地點。`1001 Boulevard Saint-Laurent, Montréal` 回傳加拿大蒙特婁正是因為第一種情況。
+
+## 2. 在設定檔中指定國家
+
+在執行指令的目錄中將以下內容儲存為 `mailwoman.config.json`：
+
+```json
+{
+	"geocode": {
+		"defaultCountry": "US"
+	}
+}
+```
+
+再次執行相同指令：
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --json
+```
+
+現在結果會回傳德州巴黎（Paris, Texas）：
+
+```text
+"lat": 33.659317,
+"lon": -95.561576,
+"resolution_tier": "admin",
+"locality": "Paris",
+```
+
+明確指定的國家是一道絕不讓步的硬性篩選器。啟用此設定檔後，`1001 Boulevard Saint-Laurent, Montréal` 會回傳位於 46.433871, -90.232951 的威斯康辛州蒙特婁（Montreal, Wisconsin）。唯有當您處理的地址全數位於該國境內時，才應使用這項設定。
+
+指令會從工作目錄讀取一個 `mailwoman.config.*` 檔案，支援 JSON、YAML、TOML，或具預設匯出的 JavaScript / TypeScript 模組。`--config <path>` 可讀取其他位置的設定檔。命令列旗標的優先權高於設定檔；未指定旗標時，設定檔優先於內建預設值。
+
+## 3. 在兩種設定之間做出選擇
+
+有兩種設定可將結果限定於單一國家：
+
+| 選擇                 | 設定檔                     | 旗標                     | 採用的國家                                      |
+| -------------------- | -------------------------- | ------------------------ | ----------------------------------------------- |
+| 明確指定國家         | `"defaultCountry": "US"`   | `--default-country US`   | 您所指定的國家                                  |
+| 一律採用語系所屬國家 | `"countryScope": "locale"` | `--country-scope locale` | `--locale` 中的區域代碼，例如 `en-US` 對應 `US` |
+
+在上述範例中，兩者會給出相同的兩個結果。當您的語系與實際目標國家不同時（例如以 `en-GB` 權重套件處理愛爾蘭地址），請明確指定國家。
+
+`"countryScope": "none"` 會將語系所屬國家自判斷條件中移除。此時，單獨輸入的郵遞區號（例如 `90210`）就不會在多個擁有該郵遞區號的國家之間偏好特定國家。
+
+## 4. 確認實際套用的設定
+
+除錯檢視會印出一行資訊，顯示實際送達解析器的語系與國家範圍，以及各自的來源：
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --debug
+```
+
+搭配上述設定檔時，該列會回報來自呼叫端的硬性 `US` 範圍：
+
+```text
+applied     locale en-US (default)  scope US hard (caller)
+```
+
+未設定設定檔時，則會回報推論出的範圍已遭保留（withheld）並列出原因：
+
+```text
+applied     locale en-US (default)  scope none  withheld US (larger_namesake_abroad)
+```
+
+## 相關資源
+
+- [為單獨的郵遞區號要求國家語境](./handle-bare-postcodes.mdx)
+- [批次地理編碼](./batch-geocode.mdx)

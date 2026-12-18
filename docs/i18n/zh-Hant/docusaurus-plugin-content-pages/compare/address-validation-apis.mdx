@@ -1,0 +1,255 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比地址驗證 API（Smarty、Loqate、Melissa、Lob）
+description: 比較 Mailwoman 與 Smarty、Loqate、Melissa、Informatica AddressDoctor、Lob、Delhivery 及 Shiprocket 在地址解析、印度與東南亞覆蓋率、屋頂級地理編碼成本（每千筆 $10–$41+ 對比每月 $250）及 USPS CASS/DPV 適用邊界上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="驗證 API"
+	title="Smarty、Loqate、Melissa 與 Lob 對比 Mailwoman"
+	subtitle="當您需要為實體郵件進行 USPS CASS/DPV 可投遞性認證或查詢 Royal Mail PAF 時，專用的郵政驗證器相當合適。但當團隊只是為了解析雜亂的表單輸入、清理 CRM 重複紀錄或取得屋頂座標，卻得支付每千次 $10–$41+ 的呼叫費用時，便會轉向 Mailwoman。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較驗證成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "地址驗證指南", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 萬筆紀錄",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "$10K–$41K/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "具官方認證",
+			mailwomanValue: "非 CASS/DPV",
+		},
+		{
+			label: "客戶 PII 傳輸去向",
+			competitorLabel: "雲端驗證服務",
+			competitorValue: "供應商 SaaS",
+			mailwomanValue: "本機／離線隔離",
+		},
+		{
+			label: "自由格式雜訊拒答",
+			competitorLabel: "規則式驗證器",
+			competitorValue: "失敗仍計費",
+			mailwomanValue: "92.75% 本機棄權",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "india-sea", label: "印度與東南亞覆蓋率" },
+		{ id: "cost", label: "成本計算機" },
+		{ id: "why-switch", label: "Mailwoman 適用場景" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty、Loqate、Melissa 或 Lob"
+	competitorPoints={[
+		"您需要大量列印實體郵件，依法必須取得 USPS CASS 認證、DPV 可投遞性確認或 NCOA 地址變更更新以享有郵資折扣。",
+		"您需要商業授權的 Royal Mail PAF，或專有的郵政信箱存在檢查（例如確認 Suite 4B 目前是否收信）。",
+		"您希望由託管 SaaS 供應商代為持有商業國家郵政資料合約。",
+	]}
+	mailwomanPoints={[
+		"您目前支付每千筆 $10–$41 的驗證額度，實際上卻只是為了進行單行表單解析、紀錄標準化、CRM 資料表去重或屋頂級地理編碼。",
+		"您希望先在本機完成前處理清理、解析並過濾非地址雜訊，僅將最終需寄送實體郵件的地址送交 CASS/DPV 驗證器。",
+		"醫療、保險、金融科技或公部門法規禁止將客戶姓名與地址傳送至第三方雲端驗證 SaaS API。",
+		"您已自行取得國家資料集授權（例如 OS AddressBase Core），並希望在本機與 26 個開放國家地址名錄一併運行。",
+	]}
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="地址驗證 API 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "適用範圍與郵政認證",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 郵件可投遞性認證",
+						detail: "驗證有效的 USPS 投遞點、空屋標記與郵資折扣資格。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/DPV 驗證器",
+						detail: "Mailwoman 執行結構化解析、郵遞區號語法檢查與地理定位解析，而非 USPS 信箱存在性認證。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "雜亂輸入解析與去重",
+					competitor: {
+						value: "遠端按量計費呼叫",
+						detail: "即使輸入包含拼字錯誤、配送備註或內部 ETL 重跑，每次查詢皆會計費。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 不限次本機神經網路解析器",
+						detail: "於本機解析雜亂店面名稱、公寓、郵政信箱、路口與中日韓文字串，非地址棄權率達 92.75%。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "屋頂級地理編碼與 BYOD",
+					competitor: {
+						value: "高價加購 SKU",
+						detail: "屋頂座標通常歸屬更高價位的方案層級（如 Smarty Rooftop、Loqate Geocode）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內建本機 SQLite 圖層",
+						detail: "內附 26 個開放國家地址名錄及 OpenStreetMap，並支援掛載私有客戶資料表或 OS AddressBase。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "成本結構與資料駐留",
+			rows: [
+				{
+					topic: "每千次呼叫公開牌價",
+					competitor: {
+						value: "牌價 $10–$41+/千次",
+						detail: "Lob Growth 牌價約 $10/千次，Google Address Validation 為 $17/千次，Loqate 額度包約 $41/千次。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或固定 $250/月",
+						detail: "無論每月清理 5 萬筆或 5,000 萬筆紀錄，皆維持相同的固定授權費。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "客戶 PII 資料駐留",
+					competitor: {
+						value: "第三方雲端 SaaS",
+						detail: "每筆客戶地址皆會傳送至外部供應商 API（Melissa 另以客製化報價提供傳統地端二進位套件）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本機、VPC、瀏覽器或離線隔離",
+						detail: "完全於您自有的執行環境或瀏覽器分頁內運作，零對外遙測傳輸。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 印度與東南亞投遞驗證覆蓋率 \{#india-sea\}
+
+圍繞美國 USPS CASS 或英國 Royal Mail PAF 設計的郵政認證 API，在南亞與東南亞會面臨結構性限制：當地國家郵政機構並未發佈媲美歐美 PAF 覆蓋率的街道級投遞點檔案，且實際地址經常混合地標、次區域、窄巷（`gang`、`soi`）與基層行政區劃（`RT/RW`、`barangay`、`tambon`）。
+
+各家供應商在**印度（`IN`）**、**印尼（`ID`）**、**泰國（`TH`）**、**越南（`VN`）**與**菲律賓（`PH`）**公開的參考資料覆蓋深度（於 2026-12-18 核對自官方文件）：
+
+| 服務商                        | 印度（`IN`）                | 印尼（`ID`）                | 泰國（`TH`）                | 越南（`VN`）                | 菲律賓（`PH`）                  | 備註                                                                                                                                                 |
+| ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loqate**                    | `L4-` 驗證 · `L4` 定位      | `L4-` 驗證 · `L4` 定位      | `L4-` 驗證 · `L4` 定位      | `L4-` 驗證 · `L4` 定位      | `L3` 驗證 · `L3` 定位           | `L4-` 代表建物點覆蓋率 `< 50%`，`L3` 為道路（街道）層級。企業大量計價需洽詢報價。                                                                    |
+| **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | `AV-4` 為建物層級（低於 `AV-5` 投遞點層級）。`G-5` 為屋頂級，`G-4` 為內插屋頂級，企業方案需洽詢報價。                                                |
+| **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | International Street API 公開的最高地址與地理編碼精準度，以獨立的國際版 SKU 計費。                                                                   |
+| **Informatica AddressDoctor** | 授權國家資料包              | 授權國家資料包              | 授權國家資料包              | 授權國家資料包              | 授權國家資料包                  | 透過 Address Verification 國家資料檔支援上述五國。深度會依地區從都會建物或街道退回至郵遞區號或城市，各國深度矩陣僅置於客戶入口網站中（限企業報價）。 |
+
+### 結果導向訓練的印度物流智慧對比郵政 PAF 驗證 \{#outcome-trained-indian-logistics-intelligence-vs-postal-paf-validation\}
+
+由於印度郵政並未發佈歐美模式的街道級 PAF，印度電商物流業者發展出**結果導向訓練的地址智慧（outcome-trained address intelligence）**，而非傳統郵政檔案驗證：
+
+- **Delhivery Maps（`GeoNaksha LLM`）** 依據**涵蓋 18,800+ 個 PIN 郵遞區號的 40 億筆以上完成配送紀錄**（每日 `3M+` 筆配送），解析、校正並地理編碼富含非正式地標的印度地址，並提供 Visit Verification API 以確認 Delhivery 在特定期間內是否曾實際配送至該地址（客製化企業報價）。
+- **Shiprocket Sense** 結合印度語料 NLP 地址解析、品質評分與物流網路的**退貨返倉（Return-to-Origin）風險預測**，在出貨前標記不完整、模糊或高風險的貨到付款訂單（客製化企業報價）。
+
+這些平台預測的是**快遞員能否找到地點並完成貨到付款配送**，其任務本質不同於 USPS CASS/PAF 信箱認證，也不同於 Mailwoman 的本機引擎。Mailwoman 目前針對 `IN`（`en-Latn`）登錄的支援目標為 **`locality`（城市／區域）深度**（搭配確定性離線印度郵政 DIGIPIN 解碼至約 `3.8 m`、選用 OpenStreetMap 以及供私有投遞點資料表使用的 BYOD SQLite）。您可在固定成本下使用 Mailwoman 於本機解析非結構化的印度與東南亞結帳文字、過濾雜訊並掛載自有歷史配送資料表——若需要物流商網路的歷史配送紀錄，再搭配物流退貨風險 API 或區域專精服務商。詳見我們的區域專篇比較：[Mappls (MapmyIndia)](/compare/mappls)、[Ola Maps](/compare/ola-maps)、[GrabMaps](/compare/grabmaps)、[NextBillion.ai](/compare/nextbillion) 與 [OneMap（新加坡）](/compare/onemap)。
+
+## 互動式成本比較 \{#cost\}
+
+將 Smarty US Address Verification、Postcoder UK PAF、Loqate Address Capture、Lob US Address Verification、Google Address Validation Pro 與 Radar Validation 的公開牌價，與 Mailwoman 固定費率授權進行比較。亦可參閱專篇深入比較：[Smarty 對比 Mailwoman](/compare/smarty) 與 [Postcoder 對比 Mailwoman](/compare/postcoder)。
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	heading="雲端驗證 API 如何處理雜亂的店面名稱與公寓輸入？"
+	intro="使用者經常直接將店面名稱與公寓門牌貼進單一結帳欄位。來看看面對雜訊輸入文字時，兩種作法的成本差異："
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="雲端驗證 API"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="每次嘗試均消耗付費額度"
+	competitorMeta="即使使用者貼入店面名稱、欄位格式錯誤或重複送出未修改的表單，每次查詢仍計費 $0.01–$0.04+。"
+	mailwomanOutcome="本機清理與結構化，每次 $0"
+	mailwomanMeta="在 Node.js 或瀏覽器內直接於本機解析並驗證結構，大幅降低外部 CASS/DPV 支出；若無郵政認證需求更可直接完全取代。"
+/>
+
+## Mailwoman 適合取代或前置於郵政驗證器的場景 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "別再為解析與地理編碼支付郵政認證等級的費用",
+			body: "許多團隊購買 Loqate、Smarty 或 Lob，實際需求卻只有單行表單解析、郵遞區號語法檢查、CRM 去重與屋頂座標。Mailwoman 以固定授權費在本機一次包辦這四項工作（符合資格的團隊每月 $250，大型組織則採企業合約）。",
+		},
+		{
+			title: "將 Mailwoman 作為 CASS/DPV 前端的本機過濾層",
+			body: "若最終出貨標籤確實需要 USPS DPV 投遞驗證，可先用 Mailwoman 在本機解析、去重並剔除非地址雜訊（92.75% 非地址棄權率），確保您只為不重複且結構完整的待寄地址支付下游驗證費用。",
+		},
+		{
+			title: "將受監管的客戶地址保留在您的 VPC 內",
+			body: "病患紀錄、保單資料與 KYC 身分審查表單在送出前可全程留存於您的網路邊界或使用者的瀏覽器分頁內。",
+		},
+		{
+			title: "單一解析器涵蓋 215+ 個地區，免買各國額度包",
+			body: "傳統驗證器常將各國額度拆售並附帶高昂的國際查詢倍率。Mailwoman 內建單一 22 MB 全球模型，開箱即支援拉丁與中日韓等多種文字系統。",
+		},
+	]}
+/>
+
+參考來源：[Loqate 定價](https://www.loqate.com/en-us/pricing/)、[Loqate 各國資料覆蓋率](https://docs.loqate.com/data-coverage/introduction)、[Melissa 各國覆蓋率](https://docs.melissa.com/other/data-coverage-by-country-index.html)、[Smarty International Street API 參考文件](https://www.smarty.com/docs/apis/international-street-api/reference)、[Informatica Address Verification](https://www.informatica.com/products/data-quality/informatica-address-verification.html)、[Lob 定價](https://www.lob.com/pricing)、[Delhivery Maps](https://www.delhivery.com/maps) 與 [Shiprocket Sense](https://www.shiprocket.in/sense/)。
+
+<CompareCTA
+	heading="零單筆紀錄費用，完成地址驗證與結構化"
+	lead="先於本機對數百萬筆資料列執行表單輸入解析與去重，再決定是否真的需要呼叫下游的 USPS CASS 服務。"
+	links={[
+		{ label: "地址輸入驗證", to: "/features/address-validation" },
+		{ label: "重複紀錄比對", to: "/features/record-deduplication" },
+		{ label: "完整定價計算機", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

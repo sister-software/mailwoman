@@ -1,0 +1,89 @@
+---
+title: 安裝 Claude Code 的 Mailwoman 技能
+description: 安裝、驗證、更新與還原隨附的 Mailwoman 專案技能，且不遺失本機修改。
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 安裝 Claude Code 的 Mailwoman 技能
+
+`mailwoman` 套件包含 `skills/mailwoman/SKILL.md`。其 `mailwoman skill install` 指令會將該目錄複製到專案的 <code>.claude/skills/mailwoman/</code> 目錄中。[Claude Code 的專案技能文件](https://code.claude.com/docs/en/skills#choose-where-skills-load)將該路徑定義為專案技能的位置。
+
+安裝程式會**在複製隨附版本之前先刪除整個目標技能目錄**。它不會合併本機修改，也沒有內建的回滾指令。無論是安裝或更新，都請先備份既有的 <code>.claude/skills/mailwoman/</code> 目錄。關於分數判斷，請參閱[信心分數與限制說明](../explanation/confidence-and-limits.mdx)。
+
+## 先決條件
+
+- <NodeRequirement />。
+- 執行 Claude Code 的專案。
+
+請從該專案根目錄執行下列指令。若專案尚未安裝套件，請先安裝：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+若 <code>.claude/skills/mailwoman/</code> 已經存在，請在執行安裝程式前先保存現有內容。若先前已存在備份，此指令區塊會停止而不進行複製：
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+若是首次安裝（<code>.claude/skills/mailwoman/</code> 尚不存在），請略過上述備份指令。請保留備份，直到您確認新版本無誤為止；由於刪除動作在複製之前執行，若複製失敗可能會導致目標目錄消失。
+
+## 1. 安裝隨附技能
+
+從專案根目錄執行已安裝的 CLI：
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest` 接受一個專案目錄。無論目前的工作目錄為何，指令都會寫入該目錄的 <code>.claude/skills/mailwoman/</code> 目錄。成功時會以 0 結束、印出 `PASS (1/1 checks)` 與安裝路徑，並將 `SKILL.md` 寫入目標目錄。
+
+## 2. 驗證安裝檔案
+
+確認檔案存在，且與已安裝套件中的版本完全一致：
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+當安裝的副本與套件一致時，兩道指令皆會以 0 結束。安裝的檔案以 `name: mailwoman` 開頭，並涵蓋解析、地理編碼、驗證、設定與錯誤回報說明。使用 Claude Code 驗證專案技能目錄：
+
+```sh
+claude plugin validate .claude/skills
+```
+
+有效的安裝會印出 `Validation passed`。驗證動作會檢查技能結構。在該專案中啟動的 Claude Code 工作階段會自動載入此專案技能。若希望與專案其他貢獻者共享，請將審查後的技能檔案提交至版本控制。
+
+## 3. 更新或還原技能
+
+升級專案的 `mailwoman` 套件後，請依照「先決條件」備份既有技能，再重新執行安裝與驗證指令。安裝程式會從目前安裝於 `node_modules/mailwoman` 的版本複製技能，移除 <code>.claude/skills/mailwoman/</code> 中任何本機新增的檔案，並將 `SKILL.md` 還原為隨附版本。請先檢視您的本機修改，再決定是否重新套用。
+
+若新版本不合用，請從專案根目錄還原已保存的目錄。以下區塊僅在 <code>.claude/skills/mailwoman.before-update/</code> 存在且 <code>.claude/skills/mailwoman.updated/</code> 尚未被佔用時才執行移動：
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+若新版本存在，指令會將其保留在 <code>.claude/skills/mailwoman.updated/</code> 供後續檢視。無論新版本存在或因複製失敗導致目標目錄遺失，已保存的技能都會還原至 Claude Code 的專案路徑。這些指令只會移動專案技能目錄，不會更動已安裝的 npm 套件。
+
+## 技能涵蓋範圍
+
+隨附檔案說明了 `mailwoman doctor`、解析呼叫、地理編碼設定，以及錯誤回報時須附上的欄位。它提供給 Claude Code 閱讀的操作指示，本身並非可執行的 Mailwoman 工具。最新的回報程序請參閱[回報問題](./report-a-problem.mdx)。在採用技能中的信心分數建議前，請先確認其引用的研究評估的是否為您目前安裝的權重版本。
