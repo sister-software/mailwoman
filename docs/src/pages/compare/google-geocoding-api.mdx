@@ -57,6 +57,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 <CompareNav
 	sections={[
 		{ id: "compare", label: "How they compare" },
+		{ id: "apac-coverage", label: "APAC validation gaps" },
 		{ id: "cost", label: "Cost calculator" },
 		{ id: "why-switch", label: "Why teams switch" },
 	]}
@@ -209,6 +210,19 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 	]}
 />
 
+## Asia-Pacific Address Validation API coverage {/* #apac-coverage */}
+
+While Google's Geocoding API answers queries globally, Google Maps Platform's **Address Validation API** ($10.20–$17/1K Pro list rates) has uneven coverage across South and Southeast Asia (verified from [Google's Address Validation coverage documentation](https://developers.google.com/maps/documentation/address-validation/coverage) on 2026-12-18):
+
+| Country / Region                 | Region code      | Address Validation API status | Residential / commercial metadata | Notes                                                                                                                           |
+| -------------------------------- | ---------------- | ----------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **India**                        | `IN`             | **Preview (pre-GA)**          | Supported                         | Limited preview support and subject to change. Google recommends passing `region_code` in every request to improve performance. |
+| **Malaysia**                     | `MY`             | **Generally available (GA)**  | Supported                         | Full Address Validation API and response metadata support.                                                                      |
+| **Singapore**                    | `SG`             | **Generally available (GA)**  | Not supported (`—`)               | Address validation is GA, but residential/commercial metadata fields are not populated.                                         |
+| **Thailand, Indonesia, Vietnam** | `TH`, `ID`, `VN` | **Unsupported**               | Not supported (`—`)               | Absent from Google's official Address Validation API coverage table.                                                            |
+
+Teams operating across India and Southeast Asia cannot rely on Google's Address Validation API for uniform regional coverage. Mailwoman's 22 MB neural parser extracts components locally across 215+ regions (with `IN` `en-Latn` currently at `locality` depth in `targets.json` alongside offline DIGIPIN decoding, optional OpenStreetMap, and BYOD SQLite). For regional provider tradeoffs, see our dedicated comparisons for [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), and [OneMap (Singapore)](/compare/onemap).
+
 ## Interactive cost comparison {/* #cost */}
 
 Pick your monthly lookup volume to see how Google Maps Platform's published Geocoding API Essentials and Address Validation API Pro rates compare against Mailwoman's flat license.
@@ -257,7 +271,7 @@ Pick your monthly lookup volume to see how Google Maps Platform's published Geoc
 	]}
 />
 
-Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+Review [Google's pricing](https://developers.google.com/maps/billing-and-pricing/pricing), [Address Validation API coverage](https://developers.google.com/maps/documentation/address-validation/coverage), and [service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
 
 <CompareCTA
 	heading="Replace metered Google Maps geocoding bills"

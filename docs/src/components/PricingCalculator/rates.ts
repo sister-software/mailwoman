@@ -229,6 +229,22 @@ export const ProviderRates: readonly ProviderRate[] = [
 		bands: [{ upTo: Infinity, perThousand: 2 }],
 	},
 	{
+		id: "ola-maps-validation",
+		provider: "Ola Maps",
+		product: "Address Validation API",
+		category: "validation",
+		storageBadge: "India · ML/AI barred",
+		comparePath: "/compare/ola-maps",
+		note: "Published in INR (100K free/mo, then ₹339/1K to 5M, ₹85/1K above; shown at ₹85/$1); 1,000 req/min cap; ML/AI prohibited",
+		sourceURL: "https://maps.olakrutrim.com/pricing",
+		retrievedOn: "2026-12-18",
+		freePerMonth: 100_000,
+		bands: [
+			{ upTo: 5_000_000, perThousand: 3.99 },
+			{ upTo: Infinity, perThousand: 1 },
+		],
+	},
+	{
 		id: "tomtom",
 		provider: "TomTom",
 		product: "Search & Geocoding API",
@@ -373,6 +389,22 @@ export const ProviderRates: readonly ProviderRate[] = [
 		bands: [
 			{ upTo: 5_000_000, perThousand: 0.88 },
 			{ upTo: Infinity, perThousand: 0.7 },
+		],
+	},
+	{
+		id: "ola-maps-geocoding",
+		provider: "Ola Maps",
+		product: "Geocoding API",
+		category: "geocoding",
+		storageBadge: "India · ML/AI barred",
+		comparePath: "/compare/ola-maps",
+		note: "Published in INR (100K free/mo, then ₹99/1K to 5M, ₹25/1K above; shown at ₹85/$1); 2,000 req/min cap; ML/AI prohibited",
+		sourceURL: "https://maps.olakrutrim.com/pricing",
+		retrievedOn: "2026-12-18",
+		freePerMonth: 100_000,
+		bands: [
+			{ upTo: 5_000_000, perThousand: 1.16 },
+			{ upTo: Infinity, perThousand: 0.29 },
 		],
 	},
 	{

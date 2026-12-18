@@ -269,6 +269,48 @@ const sidebars: SidebarsConfig = {
 					href: "/compare/locationiq",
 					customProps: { description: "Keep your Nominatim client while dropping daily limits and caching rules." },
 				},
+				{
+					type: "link",
+					label: "Mappls (MapmyIndia)",
+					href: "/compare/mappls",
+					customProps: {
+						description:
+							"Offline DIGIPIN decoding, permanent open-data storage, and flat local parsing vs custom quotes.",
+					},
+				},
+				{
+					type: "link",
+					label: "Ola Maps",
+					href: "/compare/ola-maps",
+					customProps: {
+						description: "Global parsing and unrestricted analytics vs metered INR rates, FUP caps, and ML/AI bans.",
+					},
+				},
+				{
+					type: "link",
+					label: "GrabMaps",
+					href: "/compare/grabmaps",
+					customProps: {
+						description: "Eliminate $4/1K AWS stored-result fees across Southeast Asia and expand to 215+ regions.",
+					},
+				},
+				{
+					type: "link",
+					label: "NextBillion.ai",
+					href: "/compare/nextbillion",
+					customProps: {
+						description:
+							"Published flat self-hosted licensing and permanent storage vs Bespoke quotes and 30-day cache caps.",
+					},
+				},
+				{
+					type: "link",
+					label: "OneMap (Singapore)",
+					href: "/compare/onemap",
+					customProps: {
+						description: "Global offline parsing and unlimited batch throughput alongside Singapore's 250/min SLA API.",
+					},
+				},
 			],
 		},
 		{

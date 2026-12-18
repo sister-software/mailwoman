@@ -1,0 +1,243 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Ola Maps
+description: Compare Mailwoman with Ola Maps (Ola Krutrim) on published INR geocoding and validation rates, 2,000 req/min rate limits, ML/AI and copying restrictions, global footprint, and offline parsing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Ola Maps"
+	title="Ola Maps vs Mailwoman"
+	subtitle="Ola Maps (Krutrim) offers India-focused cloud APIs backed by OpenStreetMap and ride-hailing telemetry, with 100,000 free calls per API each month and low INR rates. Teams switch to Mailwoman for global coverage beyond India, unrestricted analytics and ML workflows, flat self-hosted pricing past 350K monthly calls, and zero PII egress."
+	actions={[
+		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calculate Ola Maps cost ↓", to: "#cost", variant: "secondary" },
+		{ label: "Start free under AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "At 1M geocodes/month",
+			competitorLabel: "Ola Maps (INR)",
+			competitorValue: "₹89,100 (~$1,044)",
+			mailwomanValue: "$250/mo",
+		},
+		{
+			label: "ML / AI & analytics use",
+			competitorLabel: "Ola Maps ToS",
+			competitorValue: "Prohibited (§6a XV)",
+			mailwomanValue: "Permitted (open data)",
+		},
+		{
+			label: "Geographic footprint",
+			competitorLabel: "Ola Maps",
+			competitorValue: "India-focused",
+			mailwomanValue: "215+ regions",
+		},
+		{
+			label: "Rate limit",
+			competitorLabel: "Ola Maps FUP",
+			competitorValue: "2,000 req/min",
+			mailwomanValue: "Unlimited local",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "How they compare" },
+		{ id: "cost", label: "Cost calculator" },
+		{ id: "why-switch", label: "Why teams switch" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Ola Maps"
+	competitorPoints={[
+		"Your traffic stays within Ola Maps' 100,000 free monthly calls per API and serves Indian users exclusively.",
+		"You need hosted Indian turn-by-turn routing, distance matrices, fleet planning, or live traffic tiles sourced from Indian ride-hailing telemetry.",
+		"You do not feed geocoded outputs into downstream ML models, predictive analytics, or third-party workflows restricted by Ola Maps' Terms.",
+	]}
+	mailwomanPoints={[
+		"Your monthly volume passes ~315K Geocoding calls (or ~163K Address Validation calls), where Ola Maps' metered INR bills exceed Mailwoman's flat $250/month commercial license.",
+		"You use geocoded coordinates in fraud detection, demand forecasting, NLP, or analytics models—uses prohibited by Section 6(a)(XV) of Ola Maps' 2026 Terms.",
+		"You need global coverage beyond India (215+ regions), offline browser WebAssembly parsing, or batch throughput above 2,000 requests/minute.",
+		"Regulated customer addresses (fintech KYC, healthcare, insurance) must remain inside your VPC with zero external API calls.",
+	]}
+/>
+
+## How they compare {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Ola Maps"
+	caption="Ola Maps vs Mailwoman comparison"
+	groups={[
+		{
+			title: "Published pricing and rate limits",
+			rows: [
+				{
+					topic: "Forward & reverse geocoding",
+					competitor: {
+						value: "100K free, then ₹99/1K → ₹25/1K",
+						detail:
+							"Published INR list rates: ₹0 up to 100K/mo, ₹0.099/request from 100K to 5M (~$1.16/1K at ₹85/$1), and ₹0.025/request above 5M (~$0.29/1K).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Free (AGPL) or $250/mo flat",
+						detail: "Unlimited local lookups at any volume across India and 215+ regions. Hosting is separate.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Address validation pricing",
+					competitor: {
+						value: "100K free, then ₹339/1K → ₹85/1K",
+						detail:
+							"Address Validation bills ₹0.339/request from 100K to 5M (~$3.99/1K at ₹85/$1) and ₹0.085/request above 5M (~₹305,100 or ~$3,591/mo at 1M calls).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Included at $250/mo flat",
+						detail:
+							"Local structural parsing, postcode checks, DIGIPIN decoding, and non-address junk abstention carry zero per-request fees.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Throughput caps",
+					competitor: {
+						value: "2,000 req/min (Geo) · 1,000 (Valid)",
+						detail:
+							"Ola Maps' Fair Usage Policy (effective 2026-09-01) caps Forward/Reverse Geocoding and Autocomplete at 2,000 req/min and Address Validation at 1,000 req/min.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Local CPU speed (no API cap)",
+						detail: "Runs in-process in Node.js or stateless containers with no shared cloud rate limits.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Terms, coverage, and deployment",
+			rows: [
+				{
+					topic: "ML / AI & predictive analytics clause",
+					competitor: {
+						value: "✕ Prohibited in 2026 Terms",
+						detail:
+							"Section 6(a)(XV) forbids using Ola Products with ML/AI systems including NLP, predictive analytics, training, or inferencing; Section 6(a)(X) bars modifying or providing Ola Content to third parties.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Open-data outputs for any pipeline",
+						detail:
+							"Store and join open-data coordinates in data warehouses, analytics jobs, or internal models under open data licenses (with optional zero-ODbL mode).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Coverage & India depth",
+					competitor: {
+						value: "India telemetry + OpenStreetMap",
+						detail:
+							"India-focused footprint built over OpenStreetMap (requiring ODbL attribution) plus Ola telemetry and routing.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Global 215+ regions · IN locality target",
+						detail:
+							"Mailwoman's registered `IN` (`en-Latn`) support target is currently `locality` depth alongside deterministic offline DIGIPIN (~3.8 m), optional OpenStreetMap, and BYOD SQLite layers.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "PII residency & offline parsing",
+					competitor: {
+						value: "Krutrim cloud endpoints",
+						detail:
+							"Sends raw user addresses over HTTPS to `api.olamaps.io`; requires prepaid credits and internet access.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ VPC, air-gap, or browser WASM",
+						detail: "22 MB neural parser runs in Node.js or browser tabs with zero outbound PII transfer.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interactive cost comparison {/* #cost */}
+
+Compare Ola Maps' published INR rate card (converted at ₹85/$1: 100,000 free calls/month per API, then ₹99/1K for Geocoding and ₹339/1K for Address Validation up to 5M calls) against Mailwoman's flat commercial license.
+
+<PricingCalculator providerIDs={["ola-maps-geocoding", "ola-maps-validation"]} compact />
+
+<AddressDiff
+	heading="How does Ola Maps handle high-volume Indian logistics imports?"
+	intro="Compare what happens when an Indian e-commerce or fintech pipeline ingests 1M unstructured customer addresses per month and feeds coordinates into fraud or demand models:"
+	input="B-14, Indiranagar 2nd Stage, 100 Feet Rd, Bengaluru 560038"
+	competitorName="Ola Maps"
+	chips={[
+		{ tag: "house_number", text: "B-14" },
+		{ tag: "neighborhood", text: "Indiranagar 2nd Stage" },
+		{ tag: "street", text: "100 Feet Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "postcode", text: "560038" },
+	]}
+	competitorOutcome="₹89,100/mo Geocode · ML/AI use barred"
+	competitorMeta="Bills ₹0.099/request past 100K (₹0.339/request for Address Validation), caps throughput at 1,000–2,000 req/min, and prohibits using outputs in ML or predictive-analytics pipelines under Section 6(a)(XV)."
+	mailwomanOutcome="Parsed & geocoded locally · $250/mo flat"
+	mailwomanMeta="Parses sub-locality, street, city, and PIN offline in Node.js or browser WebAssembly, resolves open or BYOD layers with no per-call metering, and allows permanent warehouse and analytics use."
+/>
+
+## Why teams switch from Ola Maps {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Keep geocoded coordinates usable in analytics and ML models",
+			body: "Section 6(a)(XV) of Ola Maps' 2026 Terms bars using Ola Products in connection with NLP, predictive analytics, training, or inferencing. Mailwoman resolves against open datasets and your own BYOD tables so data-science, risk, and delivery-scoring pipelines face no vendor AI ban.",
+		},
+		{
+			title: "Predictable flat cost past 315K monthly lookups",
+			body: "Ola Maps' 100K monthly free tier is generous for prototypes, yet 1M monthly Geocoding calls reach ₹89,100 (~$1,044/month) and 1M Address Validation calls reach ₹305,100 (~$3,591/month). Mailwoman stays $250/month flat ($2,400/year) at 1M or 10M requests.",
+		},
+		{
+			title: "Expand beyond India without maintaining two address engines",
+			body: "Ola Maps is built around Indian roads and DST 2021 domestic geospatial boundaries. Mailwoman ships one 22 MB parser and SQLite geocoder covering 215+ regions, including Latin and CJK scripts.",
+		},
+		{
+			title: "Eliminate 2,000 req/min batch ceilings and cloud PII transfer",
+			body: "Backfilling millions of CRM rows under a 1,000–2,000 req/min FUP cap takes hours and sends every customer address to Krutrim Cloud. Mailwoman processes batch imports inside your own VPC with zero outbound network calls.",
+		},
+	]}
+/>
+
+Review [Ola Maps pricing](https://maps.olakrutrim.com/pricing), [Ola Maps Terms and Conditions (2026)](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf), and the [Ola Maps Fair Usage Policy (2026)](https://maps.olakrutrim.com/legal-docs/fair-usage-policy-2026.pdf).
+
+<CompareCTA
+	heading="Run Indian and global address parsing locally with no ML restrictions"
+	lead="Replace per-request INR bills, FUP caps, and downstream AI bans with a 22 MB local parser and permanent open-data geocoding."
+	links={[
+		{ label: "Mappls (MapmyIndia) vs Mailwoman", to: "/compare/mappls" },
+		{ label: "Full pricing calculator", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Security & data sovereignty", to: "/features/security-and-sovereignty" },
+	]}
+/>

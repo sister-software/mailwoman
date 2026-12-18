@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared catalog of the twenty-one geocoder comparison pages rendered on `/compare`.
+ * Shared catalog of the twenty-six geocoder comparison pages rendered on `/compare`.
  */
 
 export type CompetitorCategory = "hosted" | "self-hosted"
@@ -24,7 +24,7 @@ export interface CompetitorEntry {
 }
 
 /**
- * The twenty-one geocoder comparison pages rendered on `/compare`.
+ * The twenty-six geocoder comparison pages rendered on `/compare`.
  *
  * Each entry pairs a competitor's headline constraint with Mailwoman's corresponding figure.
  */
@@ -243,6 +243,76 @@ export const COMPETITORS: readonly CompetitorEntry[] = [
 		storageTone: "caution",
 		summary:
 			"Keep your existing Nominatim client while removing daily limits, caching expiry, and messy-address misses.",
+	},
+	{
+		slug: "mappls",
+		name: "Mappls (MapmyIndia)",
+		shortName: "Mappls",
+		category: "hosted",
+		competitorMetric: "Custom quote",
+		mailwomanMetric: "AGPL / $250",
+		metricLabel: "Production API pricing",
+		priceOrFootprint: "Starter cap · Quote above",
+		storageBadge: "Extraction barred",
+		storageTone: "caution",
+		summary:
+			"Pair open offline India Post DIGIPIN decoding, permanent open-data storage, and flat local parsing with zero vendor lock-in.",
+	},
+	{
+		slug: "ola-maps",
+		name: "Ola Maps",
+		shortName: "Ola Maps",
+		category: "hosted",
+		competitorMetric: "₹89,100/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M geocodes/month",
+		priceOrFootprint: "100K free · ₹99/1K → ₹25/1K",
+		storageBadge: "ML/AI barred (§6a XV)",
+		storageTone: "caution",
+		summary:
+			"Keep geocoded coordinates usable in analytics and ML models across 215+ regions without 2,000 req/min rate caps.",
+	},
+	{
+		slug: "grabmaps",
+		name: "GrabMaps",
+		shortName: "GrabMaps",
+		category: "hosted",
+		competitorMetric: "$4,000/mo",
+		mailwomanMetric: "$250/mo",
+		metricLabel: "At 1M stored lookups (AWS)",
+		priceOrFootprint: "AWS $0.50–$4/1K · Direct quote",
+		storageBadge: "8 SEA countries · $4/1K store",
+		storageTone: "caution",
+		summary:
+			"Eliminate $4/1K AWS stored-result fees across Southeast Asia and expand to 215+ regions with local parsing and BYOD layers.",
+	},
+	{
+		slug: "nextbillion",
+		name: "NextBillion.ai",
+		shortName: "NextBillion.ai",
+		category: "hosted",
+		competitorMetric: "Custom quote",
+		mailwomanMetric: "AGPL / $250",
+		metricLabel: "On-premise & API pricing",
+		priceOrFootprint: "Quote-only · Bespoke on-prem",
+		storageBadge: "30-day cache (std ToS)",
+		storageTone: "caution",
+		summary:
+			"Self-host a 22 MB neural parser and sub-1 GB SQLite geocoder on day one with published flat licensing and permanent open-data storage.",
+	},
+	{
+		slug: "onemap",
+		name: "OneMap (Singapore)",
+		shortName: "OneMap",
+		category: "hosted",
+		competitorMetric: "SG only · 250/min",
+		mailwomanMetric: "215+ regions",
+		metricLabel: "Scope & throughput",
+		priceOrFootprint: "Free · 3-day token auth",
+		storageBadge: "Singapore authority only",
+		storageTone: "positive",
+		summary:
+			"Extend beyond Singapore's 250 calls/minute government API to global offline parsing, unit extraction, and local batch throughput.",
 	},
 	{
 		slug: "maptiler",
