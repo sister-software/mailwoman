@@ -46,6 +46,35 @@ const DEFAULT_LANGUAGES = ["eng", ""]
  */
 const ANCESTOR_CHUNK = 500
 
+/**
+ * Unambiguous road designators that signal a bogus road-as-neighborhood record
+ * when they end a multi-word, point-only, unpopulated WOF `neighbourhood` primary name.
+ */
+const ROAD_NEIGHBORHOOD_DESIGNATORS: ReadonlySet<string> = new Set([
+	"rd",
+	"road",
+	"st",
+	"street",
+	"ave",
+	"avenue",
+	"blvd",
+	"boulevard",
+	"dr",
+	"drive",
+	"ln",
+	"lane",
+	"hwy",
+	"highway",
+	"marg",
+	"salai",
+])
+
+/**
+ * Minimum normalized token count required before treating a trailing road designator as a
+ * street-titled neighborhood, so single-word place names such as `Salai` stay intact.
+ */
+const MIN_ROAD_NEIGHBORHOOD_TOKENS = 2
+
 interface SprRow {
 	id: number
 	name: string
@@ -53,6 +82,47 @@ interface SprRow {
 	parent_id: number
 	latitude: number
 	longitude: number
+	min_latitude?: number | null
+	max_latitude?: number | null
+	min_longitude?: number | null
+	max_longitude?: number | null
+	population?: number | null
+}
+
+/**
+ * Reports whether a WOF `spr` row is an unpopulated, point-only `neighbourhood` whose primary
+ * name ends in an unambiguous road designator (such as `Bellary Rd` or `Outer Ring Road`).
+ *
+ * Populated records, polygon-backed neighborhoods, non-neighborhood placetypes,
+ * and single-word place names return `false`.
+ */
+export function isPointOnlyUnpopulatedRoadNeighborhood(row: {
+	readonly placetype: string
+	readonly name: string
+	readonly population?: number | null
+	readonly min_latitude?: number | null
+	readonly max_latitude?: number | null
+	readonly min_longitude?: number | null
+	readonly max_longitude?: number | null
+}): boolean {
+	if (row.placetype !== "neighbourhood") return false
+
+	if ((row.population ?? 0) > 0) return false
+
+	const hasPolygonBbox =
+		row.min_latitude != null &&
+		row.max_latitude != null &&
+		row.min_longitude != null &&
+		row.max_longitude != null &&
+		(row.min_latitude !== row.max_latitude || row.min_longitude !== row.max_longitude)
+
+	if (hasPolygonBbox) return false
+
+	const tokens = normalizeTokens(row.name)
+
+	if (tokens.length < MIN_ROAD_NEIGHBORHOOD_TOKENS) return false
+
+	return ROAD_NEIGHBORHOOD_DESIGNATORS.has(tokens.at(-1)!)
 }
 
 interface NameRow {
@@ -80,16 +150,57 @@ export async function buildFSTFromWOF(opts: BuildFSTOpts): Promise<{
 	progress("spr", `Loading places for countries=[${countries}], placetypes=[${placetypes}]`)
 	const placeholders = (arr: string[]) => arr.map(() => "?").join(",")
 
-	const sprStmt = db.prepare(
-		`SELECT id, name, placetype, parent_id, latitude, longitude
-		 FROM spr
-		 WHERE is_current = 1
-		   AND country IN (${placeholders(countries)})
-		   AND placetype IN (${placeholders(placetypes)})`
+	const sprCols = new Set(
+		allRows<{ name: string }>(db.prepare("SELECT name FROM pragma_table_info('spr')")).map((column) => column.name)
 	)
 
-	const sprRows = allRows<SprRow>(sprStmt, ...countries, ...placetypes)
-	progress("spr", `Loaded ${sprRows.length} places`)
+	const hasBboxCols =
+		sprCols.has("min_latitude") &&
+		sprCols.has("max_latitude") &&
+		sprCols.has("min_longitude") &&
+		sprCols.has("max_longitude")
+
+	const hasPopulationTable =
+		allRows<{ name: string }>(
+			db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'place_population'")
+		).length > 0
+
+	const bboxSelect = hasBboxCols
+		? ", s.min_latitude, s.max_latitude, s.min_longitude, s.max_longitude"
+		: ", NULL AS min_latitude, NULL AS max_latitude, NULL AS min_longitude, NULL AS max_longitude"
+
+	const popSelect = hasPopulationTable ? ", COALESCE(pp.population, 0) AS population" : ", 0 AS population"
+	const popJoin = hasPopulationTable ? " LEFT JOIN place_population pp ON pp.id = s.id" : ""
+
+	const sprStmt = db.prepare(
+		`SELECT s.id, s.name, s.placetype, s.parent_id, s.latitude, s.longitude${bboxSelect}${popSelect}
+		 FROM spr s${popJoin}
+		 WHERE s.is_current = 1
+		   AND s.country IN (${placeholders(countries)})
+		   AND s.placetype IN (${placeholders(placetypes)})`
+	)
+
+	const loadedSprRows = allRows<SprRow>(sprStmt, ...countries, ...placetypes)
+	const sprRows: SprRow[] = []
+	let excludedRoadNeighborhoods = 0
+
+	for (const row of loadedSprRows) {
+		if (isPointOnlyUnpopulatedRoadNeighborhood(row)) {
+			excludedRoadNeighborhoods++
+
+			continue
+		}
+
+		sprRows.push(row)
+	}
+
+	progress(
+		"spr",
+		`Loaded ${sprRows.length} places` +
+			(excludedRoadNeighborhoods
+				? ` (${excludedRoadNeighborhoods} point-only unpopulated road neighborhoods excluded)`
+				: "")
+	)
 
 	// An FST ships in npm packages whose license cannot include the Open Database License,
 	// so no place the admin build added from Overture Divisions may reach one.
@@ -252,7 +363,7 @@ export async function buildFSTFromWOF(opts: BuildFSTOpts): Promise<{
 	// A multi-token name containing a function word ("los angeles") is never affected.
 	const excludeSurfaces = opts.excludeSurfaces
 	const excludeAllTokensOf = opts.excludeAllTokensOf
-	let excludedCount = 0
+	let excludedCount = excludedRoadNeighborhoods
 
 	function isDegenerate(tokens: string[]): boolean {
 		if (!tokens.length) return false

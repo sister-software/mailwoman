@@ -25425,6 +25425,36 @@
 			"source_url": "https://www.katastar.ba/koristenje",
 			"notes": "No corpus source or shipped layer reads FGU FBiH data. Refused for corpus ingest and public distribution because IPP FBiH metadata and katastar.ba/koristenje restrict public access to viewing only and require written purpose-limited applications plus municipal fee tariffs (and cover only the FBiH entity). packages/corpus/lib/ba/address-records/fbih-inspire.ts is strictly a build-local or private adapter for authorized operators. See internal/records/evidence/rights/ba-fgu-fbih-2026-12-11/README.md.",
 			"origin": "2026-12-11_rights_review"
+		},
+		{
+			"iso2": "IN",
+			"sector": "postal",
+			"source": "All India Pincode Directory and Pincode Boundary GeoJSON (data.gov.in resource 5c2f62fe-5afa-4119-a499-fec9d604d5bd)",
+			"owner": "Department of Posts (India Post)",
+			"role": "OBSERVATION",
+			"authority_basis": "The Department of Posts, Ministry of Communications, Government of India publishes the All India Pincode Directory and All India Pincode Boundary GeoJSON on Open Government Data Platform India (data.gov.in)",
+			"access": "Free public open-data release on data.gov.in (bulk CSV download requires registered data.gov.in API key or portal login)",
+			"license": "Free-reg",
+			"geometry": "Y",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+			"notes": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Attribution required with non-endorsement; commercial use, adaptation, and redistribution permitted with zero share-alike.",
+			"origin": "2026-12-18_rights_review"
+		},
+		{
+			"iso2": "IN",
+			"sector": "public_administration",
+			"source": "Local Government Directory (LGD)",
+			"owner": "Ministry of Panchayati Raj",
+			"role": "OBSERVATION",
+			"authority_basis": "The Ministry of Panchayati Raj, Government of India maintains the Local Government Directory (LGD) of states, districts, sub-districts, blocks, gram panchayats, villages, and urban local bodies published via data.gov.in",
+			"access": "Free public open-data release via lgdirectory.gov.in and data.gov.in",
+			"license": "Free",
+			"geometry": "N",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://lgdirectory.gov.in/",
+			"notes": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Attribution required with non-endorsement; commercial use, adaptation, and redistribution permitted with zero share-alike.",
+			"origin": "2026-12-18_rights_review"
 		}
 	]
 }

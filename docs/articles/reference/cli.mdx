@@ -15,7 +15,7 @@ This reference documents the `mailwoman` command-line interface, generated direc
 the CLI's command specifications. Run `mailwoman <command> --help` for the exact flags
 supported by your installed version.
 
-The CLI defines 204 commands. This page covers full flags for the 34 commands used to parse, geocode, manage local data, run servers, and audit registers. The remaining 170 dataset-build and model-training commands appear by group under [Commands this page omits](#commands-this-page-omits).
+The CLI defines 205 commands. This page covers full flags for the 34 commands used to parse, geocode, manage local data, run servers, and audit registers. The remaining 171 dataset-build and model-training commands appear by group under [Commands this page omits](#commands-this-page-omits).
 
 Three conventions apply to every table below.
 
@@ -793,7 +793,7 @@ These groups build datasets and models from repository inputs and are summarized
 | `mailwoman dev`       | 13       | Repository maintenance: source generation, fixture capture, lint passes.              |
 | `mailwoman eval`      | 27       | Runs the evaluations that decide whether a model ships.                               |
 | `mailwoman filer`     | 2        | Record-linkage evaluation over regulatory filings.                                    |
-| `mailwoman gazetteer` | 70       | Builds every gazetteer artifact, including the candidate and admin databases.         |
+| `mailwoman gazetteer` | 71       | Builds every gazetteer artifact, including the candidate and admin databases.         |
 | `mailwoman gnaf`      | 1        | Assembles the Australian G-NAF address register.                                      |
 | `mailwoman placer`    | 5        | Trains and evaluates the coarse country placer.                                       |
 | `mailwoman release`   | 4        | Stages model weights for a release and admin-merges a pull request behind its guards. |

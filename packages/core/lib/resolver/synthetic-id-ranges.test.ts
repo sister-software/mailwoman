@@ -19,8 +19,10 @@ import {
 	frBANCommuneID,
 	GEONAMES_ID_BASE,
 	GEONAMES_INTL_POSTAL_ID_BASE,
-	GEONAMES_INTL_POSTAL_ID_END,
 	GEONAMES_POSTAL_ID_BASE,
+	INDIA_POST_POSTAL_ID_BASE,
+	INDIA_POST_POSTAL_ID_END,
+	indiaPostPINID,
 	isMailwomanWOFID,
 	isOverturePartID,
 	isOverturePostalID,
@@ -175,8 +177,8 @@ describe("synthetic postcode ranges and source classification", () => {
 			expect(isValidPostcodePlaceID(base)).toBe(false)
 		}
 
-		expect(syntheticIDRangeOf(GEONAMES_INTL_POSTAL_ID_END)).toBeNull()
-		expect(isSyntheticPostcodeID(GEONAMES_INTL_POSTAL_ID_END)).toBe(false)
+		expect(syntheticIDRangeOf(INDIA_POST_POSTAL_ID_END)).toBeNull()
+		expect(isSyntheticPostcodeID(INDIA_POST_POSTAL_ID_END)).toBe(false)
 	})
 
 	test("isValidPostcodePlaceID rejects Null Island, low sequential ids, and unregistered gaps", () => {
@@ -246,5 +248,30 @@ describe("synthetic postcode ranges and source classification", () => {
 		expect(() => frBANCommuneID("9122")).toThrow("INSEE commune code")
 		expect(() => frBANCommuneID("2C001")).toThrow("INSEE commune code")
 		expect(() => frBANCommuneID("")).toThrow("INSEE commune code")
+	})
+
+	test("indiaPostPINID maps six-digit Indian PIN codes deterministically into indiapost-postal", () => {
+		const yelahanka = indiaPostPINID("560092")
+		const malleshwaram = indiaPostPINID("560 055")
+		const delhi = indiaPostPINID("110001")
+
+		expect(yelahanka).toBe(INDIA_POST_POSTAL_ID_BASE + 560_092)
+		expect(malleshwaram).toBe(INDIA_POST_POSTAL_ID_BASE + 560_055)
+		expect(delhi).toBe(INDIA_POST_POSTAL_ID_BASE + 110_001)
+
+		for (const id of [yelahanka, malleshwaram, delhi]) {
+			expect(syntheticIDRangeOf(id)?.name).toBe("indiapost-postal")
+			expect(placeIDSource(id)).toBe("indiapost-postal")
+			expect(formatPlaceID(id)).toBe(`indiapost-postal:${id}`)
+			expect(parsePlaceID(`indiapost-postal:${id}`)).toEqual({ source: "indiapost-postal", id })
+			expect(isWOFPlaceID(id)).toBe(false)
+			expect(isSyntheticPostcodeID(id)).toBe(true)
+			expect(isValidPostcodePlaceID(id)).toBe(true)
+		}
+
+		expect(() => indiaPostPINID("56009")).toThrow("India Post PIN")
+		expect(() => indiaPostPINID("060092")).toThrow("India Post PIN")
+		expect(() => indiaPostPINID("960092")).toThrow("India Post PIN")
+		expect(() => indiaPostPINID("56009A")).toThrow("India Post PIN")
 	})
 })

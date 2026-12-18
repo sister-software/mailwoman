@@ -85,6 +85,9 @@ export const DEFAULT_POSTCODE_DATABASES = [
 	// Japan's 7-digit codes from WOF.
 	// The candidate build skips the 48,216 rows whose coordinates equal the 0,0 unlocated sentinel.
 	"postalcode-jp.db",
+	// India Post PIN codes under LicenseRef-GODL-India, placed ahead of `postalcode-geonames-tail.db`
+	// so `buildCandidateTable` supersedes GeoNames IN rows without shifting positional IDs for IO..ZA.
+	"postalcode-in-indiapost.db",
 	// The GeoNames-postal tail database: ten countries in ingest order.
 	"postalcode-geonames-tail.db",
 	"postalcode-ca-overture.db",

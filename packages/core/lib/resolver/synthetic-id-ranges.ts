@@ -254,6 +254,35 @@ export const GEONAMES_INTL_POSTAL_ID_BASE = 11_000_000_000_000
 export const GEONAMES_INTL_POSTAL_ID_END = 12_000_000_000_000
 
 /**
+ * India Post PIN code centroids and bounding boxes (`postalcode-in-indiapost.db`).
+ *
+ * Six-digit numeric PIN codes (`100000`–`899999`) map deterministically to
+ * {@link INDIA_POST_POSTAL_ID_BASE} plus their numeric value.
+ */
+export const INDIA_POST_POSTAL_ID_BASE = 12_000_000_000_000
+
+/**
+ * First id past {@link INDIA_POST_POSTAL_ID_BASE}.
+ */
+export const INDIA_POST_POSTAL_ID_END = 12_100_000_000_000
+
+/**
+ * Computes the deterministic synthetic id for an Indian six-digit PIN code
+ * inside {@link INDIA_POST_POSTAL_ID_BASE}.
+ *
+ * @throws When `pincode` isn't a six-digit Indian PIN (`[1-8]\d{5}`).
+ */
+export function indiaPostPINID(pincode: string): number {
+	const cleaned = pincode.replaceAll(/\s+/gu, "")
+
+	if (!/^[1-8]\d{5}$/u.test(cleaned)) {
+		throw new RangeError(`India Post PIN "${pincode}" cannot be mapped into the indiapost-postal id range`)
+	}
+
+	return INDIA_POST_POSTAL_ID_BASE + Number(cleaned)
+}
+
+/**
  * Width of the partitioned country-hashed postcode ranges
  * ({@link OVERTURE_POSTAL_ID_BASE} and {@link GEONAMES_INTL_POSTAL_ID_BASE}).
  */
@@ -300,6 +329,7 @@ export const SYNTHETIC_ID_RANGES = [
 	{ name: "fr-ban-locality", base: FR_BAN_LOCALITY_ID_BASE },
 	{ name: "overture-postal", base: OVERTURE_POSTAL_ID_BASE },
 	{ name: "geonames-intl-postal", base: GEONAMES_INTL_POSTAL_ID_BASE },
+	{ name: "indiapost-postal", base: INDIA_POST_POSTAL_ID_BASE },
 ] as const satisfies ReadonlyArray<{ readonly name: string; readonly base: number }>
 
 /**
@@ -333,6 +363,7 @@ const SYNTHETIC_POSTCODE_RANGE_NAMES: ReadonlySet<SyntheticIDRangeName> = new Se
 	"ni-osm",
 	"overture-postal",
 	"geonames-intl-postal",
+	"indiapost-postal",
 ])
 
 /**
@@ -341,7 +372,7 @@ const SYNTHETIC_POSTCODE_RANGE_NAMES: ReadonlySet<SyntheticIDRangeName> = new Se
 const SYNTHETIC_ID_BOUNDS: readonly SyntheticIDRangeBound[] = SYNTHETIC_ID_RANGES.map((range, index) => ({
 	name: range.name,
 	base: range.base,
-	end: SYNTHETIC_ID_RANGES[index + 1]?.base ?? GEONAMES_INTL_POSTAL_ID_END,
+	end: SYNTHETIC_ID_RANGES[index + 1]?.base ?? INDIA_POST_POSTAL_ID_END,
 }))
 
 /**

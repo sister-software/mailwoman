@@ -28,6 +28,7 @@ import { resourceDictionaryPathBuilder } from "@mailwoman/dictionaries/paths"
 import {
 	buildFSTFromWOF,
 	fstStaleReason,
+	isPointOnlyUnpopulatedRoadNeighborhood,
 	peekFSTStampFields,
 	readWOFSourceIdentity,
 	normalizeTokens,
@@ -69,7 +70,7 @@ export const CURATION_LANGUAGES = [
  * older policy is detectable rather than silently mixed with a new one.
  */
 export const EXCLUSION_POLICY_ID =
-	"degenerate-surface-exclusion v1.1 (libpostal stopwords+street_types, 17 langs, + supplemental)"
+	"degenerate-surface-exclusion v1.2 (libpostal stopwords+street_types, 17 langs, + supplemental, + point-only unpopulated road neighborhoods)"
 
 /**
  * Function-word surfaces the libpostal dictionaries miss.
@@ -336,18 +337,64 @@ function scanSurfaceCountryCounts(dbPath: string): Map<string, number> {
 		set.add(country)
 	}
 
-	const primary = db.prepare(`SELECT country, name FROM spr WHERE is_current = 1 AND placetype IN (${ph})`)
+	const sprCols = new Set(
+		(db.prepare("SELECT name FROM pragma_table_info('spr')").all() as Array<{ name: string }>).map(
+			(column) => column.name
+		)
+	)
 
-	for (const row of primary.iterate(...placetypes) as Iterable<{ country: string; name: string }>) {
+	const hasBboxCols =
+		sprCols.has("min_latitude") &&
+		sprCols.has("max_latitude") &&
+		sprCols.has("min_longitude") &&
+		sprCols.has("max_longitude")
+
+	const hasPop =
+		db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'place_population'").all().length > 0
+
+	const bboxSelect = hasBboxCols
+		? ", s.min_latitude, s.max_latitude, s.min_longitude, s.max_longitude"
+		: ", NULL AS min_latitude, NULL AS max_latitude, NULL AS min_longitude, NULL AS max_longitude"
+
+	const popSelect = hasPop ? ", COALESCE(pp.population, 0) AS population" : ", 0 AS population"
+	const popJoin = hasPop ? " LEFT JOIN place_population pp ON pp.id = s.id" : ""
+
+	const primary = db.prepare(
+		`SELECT s.id, s.country, s.name, s.placetype${bboxSelect}${popSelect}
+		 FROM spr s${popJoin}
+		 WHERE s.is_current = 1 AND s.placetype IN (${ph})`
+	)
+
+	const excludedIDs = new Set<number>()
+
+	for (const row of primary.iterate(...placetypes) as Iterable<{
+		id: number
+		country: string
+		name: string
+		placetype: string
+		min_latitude: number | null
+		max_latitude: number | null
+		min_longitude: number | null
+		max_longitude: number | null
+		population: number
+	}>) {
+		if (isPointOnlyUnpopulatedRoadNeighborhood(row)) {
+			excludedIDs.add(row.id)
+
+			continue
+		}
+
 		paint(row.name, row.country)
 	}
 
 	const alts = db.prepare(
-		`SELECT s.country AS country, n.name AS name FROM names n JOIN spr s ON s.id = n.id
+		`SELECT s.id AS id, s.country AS country, n.name AS name FROM names n JOIN spr s ON s.id = n.id
 		 WHERE s.is_current = 1 AND s.placetype IN (${ph})`
 	)
 
-	for (const row of alts.iterate(...placetypes) as Iterable<{ country: string; name: string }>) {
+	for (const row of alts.iterate(...placetypes) as Iterable<{ id: number; country: string; name: string }>) {
+		if (excludedIDs.has(row.id)) continue
+
 		paint(row.name, row.country)
 	}
 
