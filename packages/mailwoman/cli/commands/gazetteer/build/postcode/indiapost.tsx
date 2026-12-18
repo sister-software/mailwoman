@@ -37,7 +37,7 @@ export const spec = {
 			type: "string",
 			description: "Output path. Default <data-root>/db/wof/postalcode-in-indiapost-<YYYY-MM-DD>.db",
 		},
-		version: {
+		"layer-version": {
 			type: "string",
 			description: "Source release vintage string (default: today's YYYY-MM-DD)",
 		},
@@ -58,7 +58,7 @@ const GazetteerBuildPostcodeIndiaPost: CommandComponent<typeof spec> = ({ option
 			csvPath: options.csv,
 			...(options.geojson ? { boundaryGeoJSONPath: options.geojson } : {}),
 			...(options.out ? { out: options.out } : {}),
-			...(options.version ? { version: options.version } : {}),
+			...(options.layerVersion ? { version: options.layerVersion } : {}),
 			onPhase: progress.report,
 		})
 
