@@ -1,0 +1,81 @@
+---
+title: Instradare descrizioni di incroci alla revisione
+description: Verifica entrambi i componenti stradali dell'incrocio prima di trattare un risultato di parsing come descrizione di un'intersezione.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Instradare descrizioni di incroci alla revisione
+
+Usa questa guida quando un flusso di acquisizione di località riceve un possibile incrocio stradale e necessita delle descrizioni di entrambe le strade prima che un operatore verifichi il luogo. Al termine, lo script invia alla revisione della località i risultati di parsing che contengono entrambe le strade che si incrociano e chiede un chiarimento quando un risultato classificato come incrocio manca di una delle due strade. Il parser identifica gli intervalli di testo e lascia sconosciuta la coordinata dell'incrocio.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Inizia installando i pacchetti richiesti:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Questo esercizio esegue il parsing di testo e non legge alcun database geografico. Salva il file seguente come `route-intersection.ts`.
+
+## Verificare i due componenti stradali
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser()
+
+for (const input of ["5th Avenue and Main Street, Springfield, IL", "5th and Main"]) {
+	const result = await parser.parse(input)
+	const { intersection_a: first, intersection_b: second } = decodeAsJSON(result.tree)
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: first && second
+			? "crossing-description-review"
+			: result.kind.kind === "intersection"
+				? "request-clarification"
+				: "other-address-flow"
+
+	const alternatives = result.kind.alternatives.map((alternative) => alternative.kind).join(", ")
+
+	console.log(`${input}\nkind: ${result.kind.kind} (alternatives: ${alternatives || "none"}), route: ${route}`)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+Questa regola applicativa richiede entrambi i nodi `intersection_a` e `intersection_b` e una lista `faults` vuota. Registra il tipo di query e le alternative per scopi diagnostici. Quando il tipo principale è `intersection` e nell'albero manca uno dei due componenti stradali dell'incrocio, richiede un chiarimento. La regola decide l'instradamento in base all'albero dei componenti e lascia sconosciuta la coordinata.
+
+Esegui `node route-intersection.ts`. Output di esempio:
+
+```text
+5th Avenue and Main Street, Springfield, IL
+kind: structured_address (alternatives: intersection, vague), route: crossing-description-review
+┌─────────┬──────────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag              │ value         │ start │ end │
+├─────────┼──────────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'intersection_a' │ '5th Avenue'  │ 0     │ 10  │
+│ 1       │ 'intersection_b' │ 'Main Street' │ 15    │ 26  │
+│ 2       │ 'locality'       │ 'Springfield' │ 28    │ 39  │
+│ 3       │ 'region'         │ 'IL'          │ 41    │ 43  │
+└─────────┴──────────────────┴───────────────┴───────┴─────┘
+5th and Main
+kind: intersection (alternatives: landmark, structured_address, vague), route: request-clarification
+┌─────────┬─────────┬────────────────┬───────┬─────┐
+│ (index) │ tag     │ value          │ start │ end │
+├─────────┼─────────┼────────────────┼───────┼─────┤
+│ 0       │ 'venue' │ '5th and Main' │ 0     │ 12  │
+└─────────┴─────────┴────────────────┴───────┴─────┘
+```
+
+Per `5th Avenue and Main Street, Springfield, IL`, il tipo restituito è `structured_address` e l'albero contiene `intersection_a: "5th Avenue"` e `intersection_b: "Main Street"`. L'applicazione invia queste due stringhe alla revisione della descrizione dell'incrocio. Per `5th and Main`, il tipo restituito è `intersection` e l'albero contiene soltanto `venue: "5th and Main"`. L'applicazione richiede un chiarimento.
+
+Fornisci al revisore l'input originale ed entrambi gli intervalli stradali restituiti per `crossing-description-review`. Chiedi al mittente di indicare entrambe le strade e la località per `request-clarification`. Invia `other-address-flow` al normale flusso di acquisizione degli indirizzi e indaga su `review-stage-fault` prima di utilizzare qualsiasi intervallo restituito. Il percorso identifica la prossima azione dell'applicazione e non verifica che le strade si incrocino effettivamente.
+
+Lo script non ha eseguito alcuna ricerca geografica, quindi la coordinata dell'incrocio resta sconosciuta per entrambi i risultati. Una località e una coppia di nomi di vie descrivono un incrocio. Un punto di incrocio verificato richiede una fonte geografica supportata, una ricerca testata sull'input esatto ed evidenze che il punto rappresenti l'incrocio. Consulta i [prerequisiti dei dati](../reference/data-and-locales.mdx), lo [schema dei risultati](../reference/schema.mdx) e la [spiegazione su confidenza e limiti](../explanation/confidence-and-limits.mdx) prima di aggiungere tale flusso.

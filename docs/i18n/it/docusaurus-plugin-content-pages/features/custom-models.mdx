@@ -1,0 +1,45 @@
+---
+title: Modelli regionali e privati personalizzati
+description: Commissiona parser di indirizzi Mailwoman personalizzati addestrati sui tuoi formati regionali, sulla nomenclatura proprietaria delle sedi o sulle convenzioni di sistemi ERP legacy, consegnati in privato con obiettivi di accuratezza concordati e provenienza firmata.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Modelli enterprise"
+	title="Quando i parser di indirizzi standard falliscono nel tuo mercato più difficile"
+	lead="Il modello globale predefinito da 22 MB di Mailwoman gestisce oltre 215 regioni fin da subito. Quando la tua azienda perde ordini o ore di ingegneria su convenzioni regionali, input bilingui o nomi proprietari di siti industriali, Sister Software addestra un modello privato dedicato, calibrato esattamente sui tuoi indirizzi."
+	actions={[
+		{ label: "Prenota una chiamata", kind: "schedule", primary: true },
+		{ label: "Runbook tecnico di addestramento", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## Perché le aziende commissionano un modello dedicato
+
+I fornitori globali di geocodifica trattano le particolarità regionali e le convenzioni interne di denominazione come casi limite che sei costretto a gestire per sempre con espressioni regolari fragili. Un modello Mailwoman personalizzato trasforma quei casi limite in accuratezza di prima classe:
+
+- **Mercati regionali specializzati e bilingui:** migliora l'analisi e la disambiguazione su sistemi di scrittura locali, riferimenti informali ai quartieri o formati postali di mercati emergenti su cui le API globali sbagliano abitualmente.
+- **Convenzioni proprietarie di impianti e siti:** insegna al parser a riconoscere padiglioni ospedalieri, armadi di telecomunicazione, terminal portuali, pali di distribuzione o campus multiedificio senza compromettere gli indirizzi stradali standard.
+- **Decenni di esportazioni ERP legacy rumorose:** adatta il modello a troncamenti ricorrenti da mainframe, abbreviazioni interne e sigle regionali presenti in milioni di record storici.
+- **Isolamento completo dei dati e consegna offline:** i tuoi dati di addestramento non entrano mai nelle release pubbliche di Mailwoman. Il modello finale viene consegnato come artefatto compatto, firmato crittograficamente, che gira nella tua VPC, su edge worker o in reti air-gapped senza alcuna telemetria in uscita.
+
+## Come funziona un incarico
+
+1. **Definizione dell'ambito e verifica dei dati:** esaminiamo i mercati target, gli esempi falliti, gli obiettivi di accuratezza e i vincoli di residenza dei dati prima di avviare qualsiasi addestramento.
+2. **Obiettivi di accuratezza concordati:** prima dell'avvio delle esecuzioni GPU, entrambe le parti concordano criteri di superamento concreti valutati su indirizzi mai visti provenienti dal tuo carico di lavoro reale.
+3. **Addestramento privato e consegna firmata:** Sister Software addestra il tuo modello dedicato — oppure concede in licenza lo stack di addestramento commerciale per la tua infrastruttura tramite accordo scritto — e consegna pesi compatti con provenienza verificabile (`mwp1`) e diritti opzionali di distribuzione post-termine.
+
+Se cerchi le curve di addestramento open source pubbliche, le trovi in [Metriche di addestramento del modello](/training). Gli ingegneri che valutano le autorizzazioni crittografiche di addestramento e i protocolli di valutazione possono consultare il [Runbook per l'addestramento regionale personalizzato](/guides/custom-regional-training-runbook) e l'[accordo di addestramento commerciale](/license/terms/commercial-training-2026-12).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Definisci un parser regionale o enterprise privato"
+	lead="Porta un campione dei tuoi indirizzi che falliscono e i tuoi obiettivi di accuratezza. Definiremo insieme l'isolamento dei dataset, i criteri di valutazione e la consegna offline."
+	links={[
+		{ label: "Runbook di addestramento regionale personalizzato", to: "/guides/custom-regional-training-runbook" },
+		{ label: "Termini di addestramento commerciale", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "Metriche di addestramento del modello", to: "/training" },
+	]}
+/>

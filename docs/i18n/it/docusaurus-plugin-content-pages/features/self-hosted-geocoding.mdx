@@ -1,0 +1,44 @@
+---
+title: Geocodifica auto-ospitata
+description: Esegui analisi e geocodifica globale degli indirizzi nella tua VPC, sul tuo server o in una rete air-gapped in meno di 1 GB di RAM.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Geocodifica auto-ospitata"
+	title="Auto-ospita la geocodifica globale senza diventare amministratore di database a tempo pieno"
+	lead="I team abbandonano Google Maps per motivi di costo o privacy, salvo poi scontrarsi con il cluster PostgreSQL da 128 GB di Nominatim, importazioni del pianeta di più giorni e operazioni di vacuum delicate. Mailwoman esegue analisi e geocodifica per l'intero pianeta in meno di 1 GB di RAM su file SQLite precompilati di sola lettura che si avviano in circa cinque minuti."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Prenota una chiamata", kind: "schedule" },
+		{ label: "Scegliere un geocodificatore auto-ospitato", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Confronta il costo totale del self-hosting prima di provisionare un cluster
+
+I geocodificatori open source sembrano gratuiti finché il team SRE non somma le fatture cloud e le ore di manutenzione. Nominatim richiede un server PostgreSQL da 64–128 GB di RAM (`500–1.000+ $/mese` di risorse cloud) e giorni per importare il pianeta. Pelias richiede un cluster Elasticsearch (`75 GB` di RAM) e sei container. Photon richiede un indice da `89 GB` e un heap JVM dimensionato per OpenSearch.
+
+Mailwoman distribuisce pacchetti SQLite precompilati di sola lettura che eseguono ricerche per l'intero pianeta su un container da `6–24 $/mese` (`~256–274 $/mese` tutto incluso con licenza commerciale, oppure `6–24 $/mese` sotto AGPL). Non c'è alcun server database da ottimizzare, nessun write-ahead log da rischiare di corrompere né reindicizzazioni di più giorni a ogni aggiornamento. Monta i file in sola lettura, verifica i checksum con `mailwoman doctor` e scala orizzontalmente aggiungendo repliche stateless.
+
+## Adatta la distribuzione al tuo perimetro di sicurezza
+
+- **Libreria in-process Node.js o TypeScript:** importa `mailwoman` direttamente nel tuo servizio esistente senza sidecar né salti di rete interni ([tutorial sulla prima analisi](/start)).
+- **Container HTTP interno stateless:** esegui un server leggero nella tua VPC privata o in un ambiente air-gapped senza accesso a Internet in uscita ([avvia un server](/tutorials/run-a-server), [distribuzione sovrana all'interno del paese](/guides/sovereign-in-country)).
+- **Worker lato client nel browser:** servi i file statici del modello e WebAssembly dalla tua CDN affinché le bozze inserite nei moduli non lascino mai la scheda dell'utente ([analisi degli indirizzi nel browser](/features/browser-address-parsing)).
+
+## Progettato per superare le verifiche di sicurezza e procurement
+
+Ogni dataset nel pacchetto registra metadati leggibili automaticamente su provenienza e licenza, così i team legali e infosec possono verificare che cosa è installato e dove transitano i dati dei clienti ([sicurezza e sovranità dei dati](/features/security-and-sovereignty), [fonti dei dati e licenze](/product/data-and-licensing)). Le licenze commerciali si autenticano offline tramite chiavi Ed25519 senza beacon di telemetria né verifiche remote nelle reti air-gapped.
+
+<FeatureCTA
+	heading="Distribuisci la geocodifica per l'intero pianeta nella tua VPC"
+	lead="Sostituisci cluster database da 500+ $/mese e fatture API a consumo con un runtime SQLite di sola lettura sotto 1 GB."
+	links={[
+		{ label: "Scegliere un geocodificatore auto-ospitato", to: "/compare/self-hosted" },
+		{ label: "Sicurezza e sovranità dei dati", to: "/features/security-and-sovereignty" },
+		{ label: "Tutorial: avvia un server locale", to: "/tutorials/run-a-server" },
+	]}
+/>

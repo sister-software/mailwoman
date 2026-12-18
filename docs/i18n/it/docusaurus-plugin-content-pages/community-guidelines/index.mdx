@@ -1,0 +1,48 @@
+---
+title: Linee guida della community
+description: Come segnalare bug, proporre modifiche, contribuire con codice o dati e partecipare agli spazi del progetto Mailwoman.
+---
+
+# Linee guida della community
+
+Ultimo aggiornamento: 1° dicembre 2026.
+
+Mailwoman è sviluppato in modo aperto da Sister Software e dai suoi collaboratori. Queste linee guida descrivono come segnalare problemi, contribuire con codice o dati e partecipare in modo costruttivo nei canali del progetto.
+
+## Dove si svolge il lavoro del progetto
+
+- **Repository principale e issue tracker:** [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
+- **Mirror ufficiale UE:** [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman)
+- **Richieste generali, licenze e segnalazioni riservate:** [hello@sister.software](mailto:hello@sister.software)
+
+## Segnalazioni di bug e richieste di funzionalità
+
+Usa i [moduli per le issue di GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) per bug riproducibili e proposte di funzionalità.
+
+- Includi l'indirizzo esatto in ingresso, il risultato atteso, il risultato osservato, la prima divergenza visibile e le versioni installate dei pacchetti e dei dati. La guida [Segnala un problema di analisi o geocodifica](/guides/report-a-problem) illustra come acquisire una traccia.
+- Non inserire indirizzi privati di clienti, dati personali o credenziali nelle issue pubbliche. Se l'unico caso di riproduzione contiene dati privati, conserva la traccia in locale e scrivi a [hello@sister.software](mailto:hello@sister.software) per concordare una segnalazione riservata.
+- Per modifiche più ampie di una piccola correzione di bug o di documentazione, apri prima una issue in modo da concordare ambito e progettazione prima di iniziare l'implementazione.
+
+## Contributi a codice, modelli e dati
+
+Mailwoman è distribuito con doppia licenza `AGPL-3.0-only` e `LicenseRef-Commercial` (vedi [Licenza](/license)).
+
+- **Condizioni per i contributi:** l'invio di una pull request o di una patch certifica il Developer Certificate of Origin (DCO 1.1) e concede a Sister Software i diritti di licenza necessari per offrire il progetto sia sotto AGPL sia a condizioni commerciali, mentre mantieni il diritto d'autore sul tuo contributo. Leggi le condizioni complete in [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md). Le organizzazioni che richiedono un CLA aziendale firmato possono scrivere a [hello@sister.software](mailto:hello@sister.software).
+- **Lavoro su modelli e valutazione:** le modifiche ai dati di addestramento, all'architettura del modello o al comportamento del decoder devono soddisfare i requisiti di valutazione e di verdetto di rilascio definiti in [CONTRIBUTING_MODEL_WORK.mdx](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx).
+- **Fonti di dati e ricette di estrazione:** le proposte di nuove fonti geografiche o di indirizzi devono rispettare le [Linee guida per l'estrazione dei dati](/data-extraction-guidelines), inclusa la verifica della licenza e la revisione sui dati personali.
+
+## Condotta e moderazione
+
+Gli spazi del progetto esistono per sviluppare, valutare e mantenere software dedicato agli indirizzi. I partecipanti sono tenuti a:
+
+- mantenere le discussioni tecniche dirette, specifiche e basate su evidenze riproducibili, criticando codice, misurazioni e scelte progettuali anziché le persone;
+- rispettare il tempo dei manutentori e degli altri collaboratori cercando tra le issue esistenti, restando in tema e seguendo i modelli del repository;
+- astenersi da molestie, attacchi personali, linguaggio discriminatorio, spam e pubblicazione di informazioni private altrui senza autorizzazione esplicita.
+
+I manutentori possono modificare, chiudere, rimuovere o respingere commenti, issue o pull request che violano questi standard e possono limitare l'accesso agli spazi del progetto in caso di violazioni ripetute. Segnala privatamente eventuali problemi di condotta a [hello@sister.software](mailto:hello@sister.software). Il repository mantiene inoltre il testo completo del Contributor Covenant 2.1 in [CODE_OF_CONDUCT.md](https://github.com/sister-software/mailwoman/blob/main/CODE_OF_CONDUCT.md).
+
+## Canali per sicurezza e rimozioni
+
+- **Vulnerabilità di sicurezza:** scrivi privatamente a [hello@sister.software](mailto:hello@sister.software) indicando impatto, passaggi di riproduzione e versioni interessate secondo [SECURITY.md](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md). Non pubblicare dettagli sugli exploit nelle issue pubbliche.
+- **Notifiche di violazione del copyright:** scrivi a [dmca@sister.software](mailto:dmca@sister.software) secondo la procedura di [Rimozione per violazione del copyright](/copyright-takedown).
+- **Richieste di rimozione di dataset o record:** scrivi a [takedown@sister.software](mailto:takedown@sister.software) secondo la procedura di [Rimozione dei dati](/data-takedown).

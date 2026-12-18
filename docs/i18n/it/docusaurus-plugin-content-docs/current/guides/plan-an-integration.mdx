@@ -1,0 +1,75 @@
+---
+title: Pianificare un'integrazione per gli indirizzi
+description: Scegli l'operazione Mailwoman, il runtime e la regola di gestione dei risultati per un singolo flusso di lavoro sugli indirizzi.
+role: guide
+source-of-truth: docs/src/pages/product/capabilities.mdx, docs/src/pages/product/deployment.mdx, docs/articles/reference/schema.mdx
+verified-with: linked product and schema pages inspected 2026-11-27. The checkout decision record is an illustrative plan.
+---
+
+# Pianificare un'integrazione per gli indirizzi
+
+Usa questa guida quando un team conosce il problema legato agli indirizzi che deve risolvere ma deve ancora scegliere un'operazione Mailwoman. Termina con un documento decisionale di una pagina che identifica l'input, il risultato richiesto, il runtime, il percorso di gestione degli errori e la guida implementativa successiva. Redigi un documento per ogni flusso di lavoro: un modulo di checkout e un job notturno di individuazione duplicati possono richiedere operazioni e regole di gestione degli errori diverse.
+
+## 1. Definire il risultato richiesto dal flusso di lavoro
+
+Scrivi una frase che descriva cosa farà l'applicazione con il risultato. Poi scegli l'operazione che produce le evidenze per quell'azione:
+
+| Risultato richiesto                                                               | Scegli                                                          | Prosegui con                                                                                                                                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parti etichettate di una stringa di indirizzo                                     | Parsing                                                         | [Primo parsing](../start.mdx), poi [API della libreria](../reference/library.mdx)                                                                                       |
+| Una decisione sulla conformità dei campi estratti alle proprie regole di ingresso | Parsing, seguito da una policy applicativa                      | [Verificare i record analizzati](./validate-records.mdx) o [instradare i risultati alla revisione](./review-parse-results.mdx)                                          |
+| Record duplicati candidati                                                        | Confronto dei record secondo una policy applicativa di matching | [Abbinare record candidati](./match-records.mdx)                                                                                                                        |
+| Una coordinata o un luogo contenitore                                             | Geocodifica o geocodifica inversa con dati locali adeguati      | [Dati e localizzazioni](../reference/data-and-locales.mdx), poi [geocodificare un file](../tutorials/geocode-a-file.mdx) o [geocodifica inversa](./reverse-geocode.mdx) |
+| Campi aggiuntivi da una coordinata o da un codice paese già disponibile           | Annotazione del valore fornito                                  | [Annotare un risultato](./annotate-results.mdx)                                                                                                                         |
+
+Un codice postale estratto tramite parsing stabilisce che cosa il parser ha letto dal testo, non stabilisce che un edificio esista o riceva posta. Una coordinata richiede lo strato di dati e le evidenze della fonte adeguati alla decisione che la userà. [Scegliere un'operazione Mailwoman](/product/capabilities) elenca le interfacce pubblicate e il loro stato attuale di evidenza.
+
+## 2. Scegliere dove eseguire l'operazione
+
+Inserisci il parsing in un'applicazione Node.js esistente quando tale applicazione può gestire il modello e chiamare la libreria. Usa la [guida al parsing nel browser](./parse-in-browser.mdx) quando la pagina ha bisogno dei componenti direttamente nella scheda. Usa un servizio HTTP condiviso quando più client richiedono un unico endpoint distribuito. Le rotte geografiche del server nativo richiedono dati locali adeguati. [Scegliere una modalità di distribuzione](/product/deployment) riporta i requisiti e lo stato verificato di ciascuna opzione.
+
+Registra la versione di rilascio e il runtime che intendi distribuire. Se il flusso di lavoro utilizza dati geografici, registra anche la data root, la generazione selezionata e i paesi o le aree che contiene. [Limiti e stato dei rilasci](/product/limits-and-status) distingue un'interfaccia disponibile da uno strato dati installato o valutato.
+
+## 3. Decidere il comportamento per ciascun esito
+
+Definisci l'azione successiva per un risultato utilizzabile, un risultato incompleto o ambiguo e un errore operativo. Mantieni separato un errore della fase di parsing da un indirizzo analizzato correttamente ma respinto dalla tua policy applicativa. Per la geocodifica, mantieni separato un risultato non risolto da una coordinata a un livello grossolano. Indica se una persona revisiona la riga, se il mittente deve fornire un altro campo o se l'applicazione lascia invariato il valore originale. Lo [schema dei risultati](../reference/schema.mdx) definisce i campi ispezionabili. [Revisionare le evidenze di geocodifica](./review-geocode-evidence.mdx) illustra il record dei dati e delle coordinate.
+
+Fallo prima di scegliere una soglia di punteggio. Il punteggio di un nodo descrive l'output di un singolo modello e non fornisce da solo la probabilità che un indirizzo sia corretto. [Confidenza e ambiguità](../explanation/confidence-and-limits.mdx) spiega questa distinzione. Per una decisione basata sul parser, [valuta i tuoi indirizzi etichettati](./evaluate-your-addresses.mdx) e ispeziona gli errori che il tuo flusso di lavoro accetterebbe o rifiuterebbe.
+
+## 4. Salvare il documento decisionale
+
+Usa questi campi nel documento di progettazione o distribuzione del team:
+
+```text
+Workflow and owner:
+Input source, countries, and address forms:
+Required application action:
+Mailwoman operation and interface:
+Runtime and package version:
+Geographic data generation and area, if used:
+Accepted result and required fields:
+Ambiguous or unresolved result action:
+Parser fault or service failure action:
+Source for expected results and acceptance rule:
+```
+
+Questo piano di esempio riguarda un modulo di checkout per <Country code="US" /> e sceglie il parsing prima del passaggio di validazione già esistente nell'applicazione:
+
+```text
+Workflow and owner: US checkout form, checkout team
+Input source, countries, and address forms: customer-entered US street addresses
+Required application action: send complete parsed fields to the existing validation step
+Mailwoman operation and interface: Node.js library parser.parse
+Runtime and package version: record the deployed Node.js and mailwoman versions from the checkout service
+Geographic data generation and area: none (no coordinate requested)
+Accepted result and required fields: structured_address with house_number, street,
+  locality, region, and postcode, and no parser fault
+Ambiguous or unresolved result action: keep the original text and ask for review
+Parser fault or service failure action: keep the original text and report a failure
+Source for expected results and acceptance rule: reviewed checkout examples
+  and the checkout team's required-field policy
+```
+
+La [guida all'instradamento verso la revisione](./review-parse-results.mdx) mostra questa regola di presenza dei componenti, e la [guida alla validazione dei record](./validate-records.mdx) aggiunge un controllo sul formato dello ZIP Code. Nessuna delle due guide verifica la recapitabilità.
+
+Il documento è completo quando un altro sviluppatore può nominare l'operazione, indicarne l'interfaccia esatta e spiegare l'azione per ogni classe di risultato senza inventare garanzie di prodotto. Usa [distribuire un'integrazione per gli indirizzi](./roll-out-an-integration.mdx) per portare in produzione il percorso scelto.

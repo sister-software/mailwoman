@@ -1,0 +1,111 @@
+---
+title: Verificare i record analizzati rispetto a una policy applicativa
+description: Classifica i record di indirizzi stradali statunitensi analizzati come pass, fail o unknown usando i componenti obbligatori e la forma dello ZIP Code.
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Verificare i record analizzati rispetto a una policy applicativa
+
+Usa questa procedura quando un'applicazione richiede una verifica esplicita di completezza prima di accettare un indirizzo stradale <Country code="US" /> analizzato. L'esempio richiede un componente `house_number`, `street`, `locality`, `region` e `postcode`. Verifica quindi che il codice postale abbia la forma di uno ZIP Code <Country code="US" />. Si tratta di requisiti applicativi di questo esempio, distinti dalle regole applicate dal servizio postale.
+
+Il controllo restituisce `pass` quando tutti i componenti obbligatori compaiono una sola volta e il codice postale ha la forma di uno ZIP Code. Restituisce `fail` quando tali componenti compaiono ma il codice postale ha una forma errata. Restituisce `unknown` quando l'input, il paese, le evidenze del parsing o un componente obbligatorio risultano mancanti o ambigui. Un componente estratto può comunque essere errato, quindi `pass` stabilisce soltanto che i controlli di presenza e formato di questa policy hanno avuto successo.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Installa il parser e il pacchetto codex. Il pacchetto codex esporta il controllo di forma dello ZIP Code:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+Il parser e il controllo di forma dello ZIP Code funzionano senza alcun database di geocodifica. Ricava `countryCode: "US"` dal campo paese della tua applicazione prima di applicare questa policy, perché un paese inferito dalla forma del codice postale renderebbe la policy circolare. Adatta i tag obbligatori e il controllo del codice postale per altri tipi di indirizzo o altri paesi.
+
+## 1. Salvare la policy e gli esempi
+
+Salva questo file completo come `validate-records.ts`:
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` raccoglie ogni valore sotto il proprio tag, inclusi i nodi annidati e i tag ripetuti. La policy tratta un tag obbligatorio mancante o ripetuto come `unknown`, perché il parsing in quel caso non contiene un singolo valore per quel requisito. Anche un errore di fase del parser produce `unknown`. Un'eccezione durante il caricamento o l'esecuzione del parser interrompe lo script, così che un errore operativo emerga come errore anziché come risultato di policy.
+
+## 2. Eseguire il controllo
+
+```sh
+node validate-records.ts
+```
+
+Lo script stampa questo output:
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+Il parser ha restituito tutti e cinque i tag obbligatori per `350 5th Ave, New York, NY 10118`. Ha restituito `postcode: "1011"` per `350 5th Ave, New York, NY 1011`, e `isZipCode("1011")` ha restituito `false`. Non ha restituito alcun nodo `postcode` per `350 5th Ave, New York, NY`, quindi la policy ha segnalato quel requisito come `unknown`.
+
+## 3. Applicare il risultato al flusso di lavoro
+
+Accetta `pass` soltanto per la policy dichiarata di presenza e forma del codice postale. Invia `fail` alla correzione con il motivo registrato. Richiedi il campo mancante o revisiona il parsing quando il risultato è `unknown`. Conserva l'input originale insieme all'esito in modo che un revisore possa verificare che cosa ha letto il parser.
+
+Uno ZIP Code può avere sintassi valida ed essere comunque non assegnato. Stabilire se un edificio esista o riceva posta è compito dei dati postali e geografici. Una geocodifica utilizza dati geografici separati e riporta i propri candidati e le proprie evidenze di coordinata. Leggi [confidenza e limiti](../explanation/confidence-and-limits.mdx) prima di aggiungere le evidenze di geocodifica a una policy di accettazione, e usa lo [schema dei risultati](../reference/schema.mdx) per ispezionare i tag dei componenti e `faults`.

@@ -1,0 +1,46 @@
+---
+title: Sicurezza e sovranità dei dati
+description: Supera le verifiche di sicurezza senza aggiungere un sub-responsabile esterno per gli indirizzi. Esegui Mailwoman in container air-gapped o WebAssembly nel browser con chiavi Ed25519 offline, data SBOM CycloneDX e controlli sugli obblighi di licenza.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Sicurezza e conformità"
+	title="Supera la verifica infosec non inviando mai gli indirizzi dei clienti fuori dalla tua rete"
+	lead="Ogni fornitore di geocodifica ospitata chiede al tuo ufficio legale di firmare un Data Processing Agreement e spiegare ai revisori perché gli indirizzi di pazienti, assicurati o cittadini escano dalla tua VPC. Mailwoman elimina del tutto il sub-responsabile esterno, girando in locale dentro container air-gapped o nella scheda del browser del cliente."
+	actions={[
+		{ label: "Prenota una chiamata", kind: "schedule", primary: true },
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license" },
+		{ label: "Guida alla distribuzione sovrana", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## Perché i team di sicurezza bloccano le API cloud di geocodifica
+
+Un indirizzo abbinato a una sessione utente, a un modulo di accettazione sanitaria o a un preventivo assicurativo è un dato personale ai sensi del GDPR, di HIPAA e delle normative nazionali sulla residenza dei dati. Ogni chiamata in uscita verso un'API cartografica di terze parti comporta conservazione dei log presso il fornitore, questionari sui trasferimenti transfrontalieri e audit periodici sui sub-responsabili.
+
+Mailwoman elimina l'intera superficie di rischio:
+
+- **Zero traffico di rete in uscita in produzione:** esegui Mailwoman in container `--network none` su file SQLite di sola lettura. Dal tuo host non esce alcun traffico DNS, HTTP, di telemetria né di verifica remota della licenza.
+- **Nessun blocco a runtime:** le chiavi di licenza piattaforma (`mwl1`), le autorizzazioni di addestramento commerciale (`mwt1`) e i manifesti di provenienza dei modelli (`mwp1`) vengono verificati offline tramite firme Ed25519 compilate in ogni build. Anche in caso di ritardo nel rinnovo di una fattura, modelli e dataset installati continuano a funzionare senza interruzioni.
+- **Controlli automatici di conformità sulle licenze:** imposta `MAILWOMAN_DATA_POLICY="strict"` (oppure `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`) nell'ambiente del container affinché nessun ingegnere possa scaricare per errore un pacchetto OpenStreetMap ODbL o un dataset vincolato al territorio nazionale in una distribuzione soggetta a restrizioni. Resti rigorosamente sui 26 registri nazionali permissivi di indirizzi più i tuoi dati privati.
+- **Supply chain verificabile fin da subito:** genera una Bill of Materials dei dati CycloneDX 1.5 (`mailwoman data bom`), ispeziona la genealogia dei pesi pre-addestrati (`mailwoman license attribution`) ed esporta report autonomi di qualità dei registri ISO 19160-3 (`mailwoman register validate`) all'interno del tuo perimetro air-gapped.
+
+## Progettato per il procurement pubblico europeo e le imprese regolamentate
+
+Mailwoman è inserito nell'[Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) della Commissione Europea ed è disponibile in mirror sulla piattaforma pubblica tedesca [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman). Ogni rilascio candidato del modello viene valutato su indirizzi held-out mai visti con un verificatore di verdetto compilato in Lean 4 prima della promozione ([affidabilità ed evidenze](/explanation/trust-and-evidence)).
+
+Devi montare tabelle riservate di impianti o registri nazionali con licenza come Ordnance Survey AddressBase Core senza mescolarli con dataset aperti? Mailwoman sigilla i file del cliente in strati SQLite privati isolati che non toccano mai le tabelle aperte né i corpus di addestramento condivisi ([guida BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Esamina con il team di ingegneria la tua distribuzione air-gapped o sovrana"
+	lead="Configura chiavi Ed25519 offline, data SBOM CycloneDX 1.5 e pacchetti di dataset rigorosamente privi di ODbL per il tuo perimetro di sicurezza."
+	links={[
+		{ label: "Guida alla distribuzione sovrana", to: "/guides/sovereign-in-country" },
+		{ label: "Fonti dei dati e licenze", to: "/product/data-and-licensing" },
+		{ label: "Porta i tuoi dati di indirizzo", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

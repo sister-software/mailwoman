@@ -1,0 +1,113 @@
+---
+title: Limitare le risposte a un singolo paese
+description: Imposta un paese in un file di configurazione o con un flag in modo che un toponimo ambiguo venga risolto in quel paese.
+role: guide
+source-of-truth: packages/mailwoman/lib/geocode/options.ts, packages/mailwoman/lib/geocode/scope/inferred.ts, packages/mailwoman/lib/geocode/scope/country.ts, packages/mailwoman/lib/geocode/options/config-file.ts
+verified-with: mailwoman source at commit 5b5c6f06f5, run on 2026-11-22
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Limitare le risposte a un singolo paese
+
+Se la tua applicazione gestisce indirizzi di un solo paese, usa quel paese per risolvere i toponimi ambigui.
+
+Per impostazione predefinita, `mailwoman geocode` tratta il paese della propria localizzazione come una preferenza che le evidenze nell'indirizzo possono superare. Con la localizzazione predefinita `en-US`, `12 Oak St, Paris` restituisce Parigi, Francia, perché quella Parigi è il luogo più grande con quel nome. Un paese configurato mantiene invece la risposta negli Stati Uniti.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Inizia installando i pacchetti richiesti:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+## 1. Osservare il comportamento predefinito
+
+Esegui l'indirizzo senza flag e senza file di configurazione:
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --json
+```
+
+La risposta è il punto amministrativo di Parigi, Francia:
+
+```text
+"lat": 48.858705,
+"lon": 2.342865,
+"resolution_tier": "admin",
+"locality": "Paris",
+```
+
+Il paese della localizzazione smette di applicarsi in due casi. Il primo è una località il cui omonimo più grande si trova in un altro paese. Il secondo è un indirizzo che non trova alcun luogo all'interno del paese della localizzazione. `1001 Boulevard Saint-Laurent, Montréal` restituisce Montréal, Canada, per il primo motivo.
+
+## 2. Dichiarare il paese in un file di configurazione
+
+Salva questo contenuto come `mailwoman.config.json` nella directory da cui esegui il comando:
+
+```json
+{
+	"geocode": {
+		"defaultCountry": "US"
+	}
+}
+```
+
+Esegui di nuovo lo stesso comando:
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --json
+```
+
+Ora la risposta è Paris, Texas:
+
+```text
+"lat": 33.659317,
+"lon": -95.561576,
+"resolution_tier": "admin",
+"locality": "Paris",
+```
+
+Un paese dichiarato è un filtro che non cede mai. Con questo file, `1001 Boulevard Saint-Laurent, Montréal` restituisce Montreal, Wisconsin, alle coordinate 46.433871, -90.232951. Usalo solo quando nessun indirizzo che gestisci si trova fuori da quel paese.
+
+Il comando legge un file `mailwoman.config.*` dalla directory di lavoro, in formato JSON, YAML, TOML oppure come modulo JavaScript o TypeScript con export predefinito. `--config <path>` legge un file da un altro percorso. Il flag passato da riga di comando ha precedenza sul file. In assenza di flag, il file ha precedenza sul valore predefinito integrato.
+
+## 3. Scegliere tra le due impostazioni
+
+Due impostazioni mantengono le risposte all'interno di un singolo paese.
+
+| Scelta                               | File di configurazione     | Flag                     | Paese utilizzato                                |
+| ------------------------------------ | -------------------------- | ------------------------ | ----------------------------------------------- |
+| Un paese dichiarato                  | `"defaultCountry": "US"`   | `--default-country US`   | Quello specificato                              |
+| Sempre il paese della localizzazione | `"countryScope": "locale"` | `--country-scope locale` | La regione di `--locale`, come `US` per `en-US` |
+
+Entrambe hanno prodotto le stesse due risposte viste sopra. Dichiara il paese quando la localizzazione e il paese divergono, ad esempio quando usi un pacchetto di pesi `en-GB` su indirizzi irlandesi.
+
+`"countryScope": "none"` rimuove il paese della localizzazione dalla decisione. Un codice postale isolato come `90210` non ha quindi alcun paese preferito tra quelli che lo contengono.
+
+## 4. Verificare quale impostazione è stata applicata
+
+La vista di debug stampa una riga per la localizzazione e per il paese arrivati al resolver, indicando la fonte di ciascuno:
+
+```sh
+mailwoman geocode "12 Oak St, Paris" --debug
+```
+
+Con il file di configurazione precedente, la riga segnala un ambito `US` fornito dal chiamante:
+
+```text
+applied     locale en-US (default)  scope US hard (caller)
+```
+
+Senza configurazione, segnala che l'ambito inferito è stato trattenuto e ne indica il motivo:
+
+```text
+applied     locale en-US (default)  scope none  withheld US (larger_namesake_abroad)
+```
+
+## Risorse correlate
+
+- [Richiedere il contesto del paese per un codice postale isolato](./handle-bare-postcodes.mdx)
+- [Geocodifica in batch](./batch-geocode.mdx)

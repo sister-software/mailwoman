@@ -1,0 +1,48 @@
+---
+title: Abbinamento degli indirizzi duplicati
+description: Normalizza record di indirizzi disordinati, raggruppa coppie candidate e assegna punteggi di corrispondenza preservando numeri di appartamento e distinzioni tra interni.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Abbinamento degli indirizzi duplicati"
+	title="Deduplica i record clienti senza fondere vicini di pianerottolo"
+	lead="Unire due appartamenti diversi in un unico profilo cliente è un incubo di conformità: significa inviare a un inquilino la fattura, la polizza o il referto medico di un altro. Lasciare i duplicati non uniti spreca il budget marketing e altera le analisi. Mailwoman confronta gli indirizzi per componenti strutturati così le abbreviazioni combaciano e interni diversi non si sovrappongono mai."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guida all'abbinamento dei record", to: "/guides/match-records" },
+		{ label: "CRM, MDM e arricchimento", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Perché Levenshtein e la ricerca per trigrammi falliscono sugli indirizzi
+
+La similarità tra stringhe tratta ogni carattere allo stesso modo. Per una metrica fuzzy su stringhe, `Apt 4A` e `Apt 4B` sono identici al 97%: una soglia aggressiva finisce per fondere silenziosamente due nuclei familiari diversi. Al contrario, `350 5th Ave Ste 4B` e `350 Fifth Avenue #4B` differiscono di nove caratteri, quindi una soglia rigida non rileva un duplicato evidente.
+
+Mailwoman analizza entrambe le stringhe in campi tipizzati (`house_number`, `street`, `unit`, `locality`, `postcode`) prima di calcolare il punteggio:
+
+| Record A                                    | Record B                                 | Esito basato sui componenti                                                                        |
+| ------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Corrisponde su civico, via normalizzata, interno, città e codice postale.                          |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Valori `unit` diversi (`4A` vs `4B`) mantengono i due nuclei familiari rigorosamente separati.     |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Conserva il testo sorgente originale e le annotazioni di ruolo per preservare gli audit contabili. |
+
+## Deduplica milioni di righe senza tempi quadratici né fatture API
+
+Far passare un data warehouse clienti da 5 milioni di righe attraverso un'API di arricchimento a consumo costa decine di migliaia di dollari a ogni aggiornamento e limita la conservazione permanente delle chiavi normalizzate. Mailwoman gira dentro il tuo warehouse o job ETL a costo zero per riga:
+
+1. **Normalizza senza distruggere le colonne grezze:** pulisci maiuscole, abbreviazioni stradali e punteggiatura preservando la stringa originale e la mappa degli offset dei caratteri ([normalizza l'input](/guides/normalize-input)).
+2. **Raggruppa in blocchi prima del punteggio:** aggrega le coppie candidate per codice postale, via o località normalizzati, così milioni di record si risolvono in pochi minuti anziché con confronti quadratici.
+3. **Separa l'unione automatica dalla revisione manuale:** calibra soglie distinte per l'unione automatica e la verifica umana sul tuo campione etichettato ([abbina i record](/guides/match-records)).
+
+<FeatureCTA
+	heading="Deduplica le tabelle clienti senza unire interni adiacenti"
+	lead="Normalizza, raggruppa e assegna un punteggio a milioni di coppie di indirizzi nella tua pipeline a costo fisso e con archiviazione permanente."
+	links={[
+		{ label: "Guida all'abbinamento dei record", to: "/guides/match-records" },
+		{ label: "CRM, MDM e arricchimento", to: "/features/crm-mdm-enrichment" },
+		{ label: "Studio sul collegamento dei registri del Texas", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

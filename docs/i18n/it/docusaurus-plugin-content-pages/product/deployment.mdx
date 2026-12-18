@@ -1,0 +1,22 @@
+---
+title: Opzioni di distribuzione
+description: Esegui Mailwoman in un'applicazione, nel browser o in un servizio HTTP condiviso.
+---
+
+# Opzioni di distribuzione
+
+| Runtime                                    | Configurazione                                                                                                                                                                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Applicazione Node.js](/reference/library) | Installa `mailwoman` per analizzare nel processo chiamante. Il parser globale integrato da 22 MB copre oltre 215 regioni senza alcun database geografico. Le ricerche di coordinate richiedono un resolver e dati locali idonei. |
+| [Browser](/guides/parse-in-browser)        | Distribuisci il modello, i file di supporto e il runtime WebAssembly dalla tua origine. Il parser gira nella scheda del browser. Solo la fase di build richiede Node.js.                                                         |
+| [Servizio HTTP](/tutorials/run-a-server)   | Installa un database `candidate` o Who's On First valido prima di avviare `mailwoman serve`. Il server nativo ne richiede uno anche per le richieste di sola analisi.                                                            |
+| Container                                  | Fornisci un runtime compatibile e monta un database leggibile. Testa l'immagine sulla piattaforma di destinazione prima di dimensionare l'host.                                                                                  |
+| Serverless                                 | Verifica i limiti della piattaforma relativi a runtime, accesso al filesystem, dimensione del pacchetto, memoria e avvio a freddo con i file necessari alla tua operazione.                                                      |
+
+## Archiviazione e memoria
+
+Il [riferimento di pacchetti e runtime](/reference/packages-and-runtime) elenca le versioni di Node.js supportate e le dimensioni dei pacchetti. Pianifica separatamente lo spazio per i database geografici e la memoria di runtime. La dimensione del trasferimento nel browser dipende dalle risorse di runtime, dalla compressione e dalla cache.
+
+## Verifica di un'installazione
+
+Esegui `mailwoman data status` e `mailwoman doctor --verbose` nell'ambiente di esecuzione. Testa una richiesta rispetto allo [schema HTTP](/reference/http) e misura latenza e memoria direttamente lì. L'operatore controlla accesso e conservazione dei dati. Le [condizioni delle fonti](/product/data-and-licensing) continuano ad applicarsi ai dati installati.

@@ -1,0 +1,101 @@
+---
+title: Instradare i record di casella postale alla revisione postale
+description: Identifica un risultato di parsing relativo a una casella postale e mantieni l'acquisizione per spedizioni separata dai flussi basati su coordinate di edifici.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Instradare i record di casella postale alla revisione postale
+
+Usa questa guida quando un flusso di acquisizione di indirizzi postali per <Country code="US" /> deve separare i record relativi a caselle postali (PO box) dai record destinati a un flusso basato su coordinate di edifici. Al termine, lo script instrada una casella postale completa alla revisione postale, richiede i campi geografici mancanti per una casella postale incompleta e invia gli altri tipi di indirizzo al rispettivo percorso di acquisizione. Un errore del parser viene inviato alla revisione tecnica. Si tratta di scelte applicative: verificare se la casella esista e accetti posta spetta al servizio postale.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Installa il parser:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+L'esempio usa il modello inglese e non legge alcun database geografico. Salva lo script completo seguente come `route-po-box.ts`.
+
+## Analizzare e applicare una regola di acquisizione postale
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+const required = ["po_box", "locality", "region", "postcode"] as const
+
+await using parser = await createParser()
+
+for (const input of ["PO Box 1234, Springfield, IL 62701", "PO Box 1234", "350 5th Ave, New York, NY 10118"]) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: result.kind.kind !== "po_box"
+			? "other-address-flow"
+			: missing.length
+				? "request-more-input"
+				: "mailing-address-review"
+
+	console.log(
+		`${input}\nkind: ${result.kind.kind}, route: ${route}, missing: ${route === "request-more-input" ? missing.join(", ") : "none"}`
+	)
+
+	if (result.faults.length) {
+		console.error(`parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`decodeAsJSON` restituisce un valore per ciascun tag per verificare i campi obbligatori. `flattenTreeNodes` elenca i componenti restituiti nell'ordine sorgente e `console.table` stampa tag, valore e offset di ciascuno. La regola invia un errore di fase alla revisione tecnica e lo stampa prima di valutare il tipo di query. Invia i tipi diversi da casella postale al normale flusso degli indirizzi. Per il tipo `po_box`, richiede i componenti `po_box`, `locality`, `region` e `postcode` prima di inserire un record nella coda di revisione postale dell'applicazione. Un campo mancante attiva una richiesta di ulteriori informazioni. L'applicazione fornisce il contesto di acquisizione postale per <Country code="US" />, separatamente dalla localizzazione del parser.
+
+Esegui `node route-po-box.ts`. Output di esempio:
+
+```text
+PO Box 1234, Springfield, IL 62701
+kind: po_box, route: mailing-address-review, missing: none
+┌─────────┬────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag        │ value         │ start │ end │
+├─────────┼────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box'   │ 'PO Box 1234' │ 0     │ 11  │
+│ 1       │ 'locality' │ 'Springfield' │ 13    │ 24  │
+│ 2       │ 'region'   │ 'IL'          │ 26    │ 28  │
+│ 3       │ 'postcode' │ '62701'       │ 29    │ 34  │
+└─────────┴────────────┴───────────────┴───────┴─────┘
+PO Box 1234
+kind: po_box, route: request-more-input, missing: locality, region, postcode
+┌─────────┬──────────┬───────────────┬───────┬─────┐
+│ (index) │ tag      │ value         │ start │ end │
+├─────────┼──────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box' │ 'PO Box 1234' │ 0     │ 11  │
+└─────────┴──────────┴───────────────┴───────┴─────┘
+350 5th Ave, New York, NY 10118
+kind: structured_address, route: other-address-flow, missing: none
+┌─────────┬─────────────────┬────────────┬───────┬─────┐
+│ (index) │ tag             │ value      │ start │ end │
+├─────────┼─────────────────┼────────────┼───────┼─────┤
+│ 0       │ 'house_number'  │ '350'      │ 0     │ 3   │
+│ 1       │ 'street'        │ '5th'      │ 4     │ 7   │
+│ 2       │ 'street_suffix' │ 'Ave'      │ 8     │ 11  │
+│ 3       │ 'locality'      │ 'New York' │ 13    │ 21  │
+│ 4       │ 'region'        │ 'NY'       │ 23    │ 25  │
+│ 5       │ 'postcode'      │ '10118'    │ 26    │ 31  │
+└─────────┴─────────────────┴────────────┴───────┴─────┘
+```
+
+Per `PO Box 1234, Springfield, IL 62701`, il parser ha restituito il tipo `po_box` e un componente `po_box` contenente `PO Box 1234`. Il primo record dispone dei quattro componenti richiesti da questa acquisizione, quindi l'applicazione lo instrada alla revisione postale. Per `PO Box 1234`, il risultato contiene il componente della casella ma manca dei tre campi geografici, quindi l'applicazione chiede ulteriori dati. Il record `350 5th Ave, New York, NY 10118` ha tipo `structured_address` e segue quindi il normale flusso degli indirizzi. Lo stato di recapitabilità e la posizione fisica dell'edificio rimangono sconosciuti per questi record.
+
+Invia `mailing-address-review` a un revisore in grado di controllare il numero della casella e i requisiti di recapito. Chiedi al mittente i campi elencati in caso di `request-more-input`. Invia `other-address-flow` all'acquisizione degli indirizzi stradali e indaga su `review-stage-fault` prima di prendere qualsiasi decisione di spedizione. [La guida alla validazione dei record](./validate-records.mdx) offre un esempio di policy per indirizzi stradali.
+
+Lo script non effettua alcuna chiamata di geocodifica. Una coordinata restituita per una città o un ufficio postale richiede evidenze proprie su fonte e precisione prima di qualsiasi utilizzo geografico, e un risultato di casella postale o una coordinata geografica grossolana non rappresentano una destinazione a livello di edificio. Quando ti serve una coordinata, installa e verifica prima un [pacchetto di dati geografici](../reference/data-and-locales.mdx), quindi ispeziona `resolution_tier`, `epistemic_status` e la provenienza della coordinata nello [schema dei risultati](../reference/schema.mdx). La [spiegazione su confidenza e limiti](../explanation/confidence-and-limits.mdx) chiarisce perché un punteggio del parser non risponde né alla domanda sulle coordinate né a quella sulla recapitabilità.

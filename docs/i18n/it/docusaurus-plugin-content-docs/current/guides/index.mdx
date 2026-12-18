@@ -1,0 +1,71 @@
+---
+title: Guide per sviluppatori
+description: Scegli una procedura di Mailwoman in base all'attività che devi completare.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# Guide per sviluppatori
+
+Parti dal risultato di cui ha bisogno la tua applicazione. Ciascuna guida seguente porta a termine un'attività specifica e rimanda al riferimento per i relativi comandi o campi dei risultati. Se stai usando Mailwoman per la prima volta, [installalo ed esegui il primo parsing](../start.mdx) prima di scegliere una procedura.
+
+## Pianificare e testare un'integrazione
+
+- [Pianificare un'integrazione di indirizzi](./plan-an-integration.mdx) quando devi scegliere un'operazione, un runtime e una regola di gestione.
+- [Valutare Mailwoman sui tuoi indirizzi](./evaluate-your-addresses.mdx) quando disponi di input etichettati in modo indipendente e devi ispezionare le differenze di parsing.
+- [Distribuire gradualmente un'integrazione di indirizzi](./roll-out-an-integration.mdx) quando hai scelto un flusso di lavoro e ti servono un rilascio progressivo e un percorso di rollback.
+- [Segnalare un problema di parsing o geocodifica](./report-a-problem.mdx) quando un risultato esatto richiede correzione o indagine.
+
+## Preparare l'input e instradare i risultati del parsing
+
+- [Normalizzare un input](./normalize-input.mdx) mantenendo un modo per collegare il testo modificato all'originale.
+- [Preferire un paese](./prefer-one-country.mdx) quando la tua applicazione conosce già il paese da utilizzare per una richiesta.
+- [Gestire le caselle postali](./handle-po-boxes.mdx) quando l'input descrive una casella postale anziché un indirizzo stradale.
+- [Gestire gli incroci](./handle-intersections.mdx) quando l'input indica strade che si incrociano.
+- [Gestire i codici postali isolati](./handle-bare-postcodes.mdx) quando l'input contiene un codice postale privo di indirizzo completo.
+- [Gestire le query su luoghi notevoli](./handle-landmark-queries.mdx) quando la query identifica un punto di riferimento o luogo notevole.
+- [Instradare i risultati del parsing alla revisione](./review-parse-results.mdx) quando i risultati incompleti o con errori richiedono una coda separata.
+- [Verificare i record analizzati rispetto a una policy applicativa](./validate-records.mdx) quando il flusso di lavoro richiede componenti specifici e una determinata forma del codice postale.
+
+## Trovare luoghi e gestire i dati geografici
+
+- [Geocodificare record in batch](./batch-geocode.mdx) quando un file richiede coordinate e l'indicazione esplicita delle righe irrisolte.
+- [Geocodifica inversa di una coordinata](./reverse-geocode.mdx) quando ti serve la gerarchia dei luoghi che contengono un punto.
+- [Trovare luoghi amministrativi all'interno di un bounding box](./find-places-in-bbox.mdx) quando ti servono i luoghi che intersecano una vista mappa con quote di copertura basate su poligoni o bounding box.
+- [Classificare e confrontare i punti di interesse tra città e paesi](./aggregate-pois.mdx) quando ti servono classifiche POI osservate, tassi pro capite, quote per categoria e diagnostica di copertura epistemica.
+- [Verificare le evidenze di un risultato di geocodifica](./review-geocode-evidence.mdx) quando ti servono la fonte della coordinata e l'identità dei dati installati.
+- [Installare, verificare e ripristinare i dati locali](./operate-data.mdx) quando gestisci i file geografici letti da una distribuzione.
+- [Creare strati di indirizzi privati e integrare le API di Ordnance Survey](./bring-your-own-address-data.mdx) quando importi localmente CSV aziendali o file OS AddressBase Core oppure deleghi le query GB alle API OS Data Hub.
+- [Verificare registri di indirizzi ed esportare diff tra snapshot](./audit-address-registers.mdx) quando ti servono report di qualità offline ISO 19160-3 e diff GeoJSON a livello di record tra snapshot di registri di indirizzi.
+- [Automatizzare il controllo qualità dei registri di indirizzi in GitHub Actions e GitLab CI](./automate-register-qa-ci.mdx) quando le pull request devono eseguire automaticamente la validazione offline ISO 19160-3 e pubblicare report HTML/JSON.
+
+Queste attività richiedono uno strato di dati locali appropriato. Leggi [dati e localizzazioni](../reference/data-and-locales.mdx) prima di scegliere un pacchetto. Un pacchetto pubblicato e un database installato rispondono a domande diverse sulla disponibilità.
+
+## Connettere e distribuire Mailwoman
+
+- [Creare lo scaffold di un progetto con `create-mailwoman`](./scaffold-a-project.mdx) quando vuoi un repository starter pronto all'uso per browser, Docker, proxy, deduplicazione o strati di indirizzi privati.
+- [Eseguire il parsing nel browser](./parse-in-browser.mdx) quando una pagina web deve estrarre i componenti direttamente nella scheda.
+- [Aggiungere il completamento automatico](./add-autocomplete.mdx) quando un campo di testo deve proporre suggerimenti di nomi di luoghi.
+- [Aggiungere un controllo geocodificatore MapLibre](./maplibre-geocoder.mdx) quando una mappa MapLibre GL JS richiede una barra di ricerca accessibile o un adattatore `MaplibreGeocoderApi`.
+- [Geocodificare, analizzare e ispezionare indirizzi in QGIS](./use-qgis-plugin.mdx) quando gli analisti su QGIS 3.34–4.x necessitano di ispezione interattiva su mappa, ricerca tramite Locator o algoritmi batch di Processing verso un server Mailwoman.
+- [Usare i client HTTP Python e Rust](./use-python-and-rust-clients.mdx) quando servizi Python o Rust chiamano un server API Mailwoman con client OpenAPI tipizzati o template iniziali.
+- [Usare un client HTTP compatibile](./use-a-compatible-http-client.mdx) quando un client Nominatim, Photon o libpostal esistente deve collegarsi a Mailwoman.
+- [Usare l'integrazione MCP](./use-mcp.mdx) quando un client dotato di strumenti necessita delle operazioni sugli indirizzi di Mailwoman.
+- [Installare la skill di programmazione](./install-coding-skill.mdx) quando Claude Code richiede le istruzioni pacchettizzate di Mailwoman.
+- [Analizzare indirizzi in DuckDB Spatial e GeoParquet](./duckdb-spatial.mdx) quando le query SQL analitiche necessitano del parsing degli indirizzi in-process su file Parquet o GeoParquet.
+- [Analizzare e geocodificare indirizzi in PostgreSQL e PostGIS](./postgis-enrichment.mdx) quando PostgreSQL 14–18 richiede il parsing degli indirizzi all'interno del database e l'arricchimento PostGIS WGS84 basato su code.
+- [Distribuire il server in un container](./deploy.mdx) quando più client necessitano di un servizio HTTP condiviso.
+- [Distribuire uno stack sovrano all'interno del paese](./sovereign-in-country.mdx) quando le normative sulla residenza dei dati o le reti air-gapped impongono zero traffico in uscita, verifica offline delle licenze e controlli sugli obblighi di licenza.
+
+## Abbinare e arricchire i record
+
+- [Abbinare e deduplicare record di indirizzi](./match-records.mdx) quando devi eseguire il parsing di indirizzi grezzi, raggruppare i candidati e assegnare punteggi alle coppie senza fondere unità abitative distinte.
+- [Annotare un risultato](./annotate-results.mdx) quando disponi già di una coordinata o di un codice paese e ti servono campi derivati.
+
+## Flussi di lavoro enterprise
+
+- [Pianificare reti in fibra MDU con dossier immobiliari e dati regolatori](./fiber-mdu-planning-pack.mdx) quando combini parsing degli indirizzi, posizionamento ingresso rispetto a livello edificio (rooftop), strati regolatori banda larga, dossier immobiliari ed economia su tracciato condiviso.
+- [Commissionare e verificare modelli regionali personalizzati](./custom-regional-training-runbook.mdx) quando ti servono pesi privati del parser calibrati sul tuo corpus con concessioni `mwt1` e manifest di provenienza `mwp1` verificabili offline.
+
+Se cerchi la struttura di un'interfaccia o la definizione di un campo anziché una procedura, consulta i riferimenti [libreria](../reference/library.mdx), [HTTP](../reference/http.mdx) o [schema dei risultati](../reference/schema.mdx). [Come Mailwoman esegue il parsing](../explanation/parsing.mdx) illustra il meccanismo alla base dell'albero restituito.

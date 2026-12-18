@@ -1,0 +1,70 @@
+---
+title: Analisi degli indirizzi nei moduli
+description: Trasforma gli indirizzi inseriti su una sola riga nei moduli di checkout e acquisizione in interni, vie, città e codici postali strutturati in pochi millisecondi.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Analisi degli indirizzi nei moduli"
+	title="Smetti di perdere ordini a causa dei moduli indirizzo a sette campi"
+	lead="Ogni campo aggiuntivo al checkout riduce le conversioni, ma accettare un unico campo in testo libero compromette l'evasione a valle quando i clienti incollano l'interno prima della via, omettono le virgole o scrivono il nome di un'azienda sulla prima riga. Mailwoman trasforma una singola riga disordinata in campi etichettati di via, interno, città e codice postale con gli esatti offset dei caratteri in pochi millisecondi."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Prova la tua prima analisi", to: "/start" },
+		{ label: "Esegui nel browser", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## Testa ciò che incollano i tuoi clienti
+
+<ParserPlayground
+	compact
+	heading="Analizza indirizzi di checkout disordinati su una sola riga"
+	lead="Incolla un negozio, un interno, un codice postale internazionale, una casella postale o una nota di consegna. Il modello pre-addestrato è incluso su npm senza alcun database né API esterna."
+/>
+
+## Perché gli splitter basati su regex compromettono silenziosamente l'evasione
+
+Le espressioni regolari superano i test su `123 Main St, Austin, TX 78701` e falliscono in produzione sugli input reali degli acquirenti. Un cliente scrive `Apt 4B` all'inizio, omette le virgole, inserisce il nome di un negozio prima del numero civico o digita una casella postale per una spedizione tramite corriere espresso. Il modulo viene inviato senza errori, il magazzino stampa un'etichetta rovinata e l'azienda paga una consegna fallita o un ticket di assistenza.
+
+Mailwoman classifica ogni input in base al tipo di query (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark` oppure astensione sul testo che non è un indirizzo) ed estrae ogni componente con gli esatti intervalli di caratteri:
+
+| Ciò che ha digitato il cliente             | Ciò che salva il tuo database                                                                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`, `house_number: 350`, `street: 5th Ave`, `locality: New York`, `region: NY`, `postcode: 10118`                                 |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`, `house_number: 221B`, `street: Baker St`, `locality: London`, `postcode: NW1 6XE`                                       |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`, `locality: Austin`, `region: TX`, `postcode: 78767` — segnalato come casella postale prima che un corriere lo respinga |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`, `street: W 34th St`, `locality: Manhattan` — segnalato come incrocio anziché come ingresso recapitabile                    |
+
+## Correggi i refusi in ingresso senza sovrascrivere le intenzioni del cliente
+
+La correzione automatica silenziosa è rischiosa: riscrivere il nome poco noto di una via nella strada sbagliata della stessa città provoca danni peggiori rispetto a conservare invariato il testo originale. Poiché Mailwoman restituisce sia i componenti normalizzati sia una mappa degli offset dei caratteri rispetto alla stringa originale, la tua interfaccia può evidenziare sul posto il civico mancante o il codice postale non valido e lasciare che il cliente confermi prima di pagare.
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## Intercetta i casi limite che generano supplementi dei corrieri
+
+- **Caselle postali e parcel locker:** instrada gli indirizzi non fisici fuori dalle spedizioni terrestri UPS o FedEx prima della chiusura del checkout ([gestisci le caselle postali](/guides/handle-po-boxes)).
+- **Incroci e punti di riferimento:** separa gli incroci stradali e i luoghi pubblici dai numeri civici recapitabili ([gestisci gli incroci](/guides/handle-intersections), [gestisci le query su punti di riferimento](/guides/handle-landmark-queries)).
+- **Controlli dei codici postali nazionali:** abbina i campi estratti alla validazione dei codici postali specifica per paese per fermare i codici errati prima dell'invio ([validazione degli indirizzi in ingresso](/features/address-validation), [checkout e-commerce](/features/ecommerce-checkout)).
+
+<FeatureCTA
+	heading="Sostituisci le regex fragili sugli indirizzi con un parser globale da 22 MB"
+	lead="Estrai interni, civici, vie, codici postali ed esatti intervalli di caratteri in Node.js o TypeScript senza alcuna chiamata API esterna."
+	links={[
+		{ label: "Tutorial sulla prima analisi", to: "/start" },
+		{ label: "Acquisizione nel checkout e-commerce", to: "/features/ecommerce-checkout" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

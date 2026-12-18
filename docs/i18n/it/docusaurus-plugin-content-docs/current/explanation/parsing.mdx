@@ -1,0 +1,33 @@
+---
+title: Come Mailwoman trasforma il testo in componenti di indirizzo
+description: Come la forma del testo, i punteggi contestuali delle etichette, le evidenze sui toponimi e le regole del decoder producono un albero di parsing.
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Come Mailwoman trasforma il testo in componenti di indirizzo
+
+Perché `New York` diventa una località in `apt 4b 350 5th ave new york ny 10118`, mentre `NY` diventa una regione? I loro ruoli dipendono dall'indirizzo circostante. Mailwoman usa l'intera riga per assegnare un punteggio alle possibili etichette, applica regole strutturali per scegliere una lettura coerente e restituisce gli intervalli etichettati come un albero. Una ricerca geografica separata può poi stabilire quale luogo reale identifichi un nome.
+
+## Il testo fornisce indizi prima che il modello decida
+
+Il runtime normalizza l'input prima di calcolare la forma della query. Il classificatore può anche adattare maiuscole e minuscole prima dell'etichettatura. Nell'esempio, `input` e `normalized.normalized` restano entrambi `apt 4b 350 5th ave new york ny 10118`, mentre `tree.raw` è `Apt 4B 350 5TH Ave New York NY 10118`. I nodi restituiti indicizzano `tree.raw`: `[19, 27)` seleziona `New York` da quella stringa. Il [tutorial sul primo parsing](../start.mdx) mostra l'albero completo.
+
+La fase di forma della query individua indizi come gruppi di parole e testo con formato da codice postale (CAP). Nella [traccia per questo input](../tutorials/inspect-a-parse.mdx), `10118` corrisponde a `us_zip`, `fr_postcode` e `de_postcode`. Si tratta di tre possibili formati per gli stessi cinque caratteri, non di tre destinazioni identificate. L'input nel complesso viene classificato come `structured_address`, quindi segue il percorso di parsing completo. Una query chiaramente composta dal solo codice postale o dalla sola località può invece seguire un percorso rapido che costruisce un risultato più semplice senza etichettatura neurale.
+
+## Il modello assegna i punteggi ai ruoli nel contesto
+
+Nel percorso completo, un raggruppatore di sintagmi propone i confini e il classificatore en-US pubblicato suddivide l'input in frammenti SentencePiece. Il modello assegna punteggi alle etichette dei componenti per tali frammenti leggendo il testo circostante. `350` compare prima di `5TH Ave`, mentre `New York` compare tra quella via e `NY 10118`. Questi elementi adiacenti contribuiscono ai punteggi delle etichette. In questa fase il modello ha assegnato punteggi alle possibili etichette; il decoder non ha ancora selezionato la sequenza finale.
+
+Ogni etichetta di componente ha una forma iniziale (`B-locality`), una forma di continuazione (`I-locality`) e una forma esterna (`O`). Un toponimo composto da più frammenti può iniziare con `B-locality` e continuare con `I-locality` invece di diventare due nomi scollegati. Lo [schema dei risultati](../reference/schema.mdx#component-tags) elenca le etichette dei componenti.
+
+Un indice opzionale di toponimi basato su trasduttore a stati finiti (FST) può regolare i punteggi delle etichette corrispondenti prima della decodifica. Il runtime carica l'indice dal pacchetto dei pesi quando presente. Una corrispondenza indica che il testo compare come toponimo in quell'indice. Non assegna un'identità di luogo né una coordinata. Il contesto e i punteggi delle altre etichette continuano a influenzare la lettura.
+
+## Il decoder seleziona gli intervalli e costruisce un albero
+
+Se il classificatore scegliesse separatamente il punteggio più alto per ciascun frammento, un componente potrebbe iniziare con `I-locality` o cambiare etichetta a metà di una parola. Il classificatore predefinito utilizza una ricerca di Viterbi sulle transizioni BIO valide. La ricerca confronta sequenze complete di etichette, per cui un frammento può assumere un punteggio individuale inferiore quando ciò produce la migliore sequenza valida. Correzioni di coerenza di parola, di codice postale e di interno possono modificare le etichette dopo quella ricerca. Il costruttore dell'albero trasforma poi le etichette selezionate in intervalli di caratteri e aggancia ciascun nodo a un genitore compatibile.
+
+Nell'esempio, l'albero restituito colloca `New York` sotto `NY` e colloca via e codice postale sotto la località. L'albero registra ciò che il parser ha letto nel testo. Un nodo `house_number` non dimostra che l'edificio esista e un nodo `locality` non identifica quale record geografico nomini. Un risolutore configurato può allegare identità di luoghi e coordinate dopo il parsing. [Perché una coordinata di geocodifica ha un livello di precisione](./geocoding.mdx) spiega quella ricerca separata.
+
+L'indice dei toponimi può aiutare una decisione di etichettatura incerta solo quando il file installato contiene un nome corrispondente. Le transizioni BIO mantengono la sequenza strutturalmente valida, ma non possono rendere fattualmente corretta un'etichetta errata. La confidenza di un nodo descrive la sua decisione di etichettatura, con i limiti illustrati in [confidenza e ambiguità](./confidence-and-limits.mdx). Per le etichette esatte, gli intervalli e la provenienza di ciascun valore, consulta il [tutorial sull'ispezione del parsing](../tutorials/inspect-a-parse.mdx) e lo [schema dei risultati](../reference/schema.mdx).

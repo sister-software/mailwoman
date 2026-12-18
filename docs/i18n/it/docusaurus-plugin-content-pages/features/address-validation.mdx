@@ -1,0 +1,50 @@
+---
+title: Validazione degli indirizzi in ingresso
+description: Intercetta numeri civici mancanti, codici postali del paese sbagliato, caselle postali e note di consegna superflue prima che gli ordini errati raggiungano l'evasione o consumino crediti API a pagamento dei corrieri.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Qualità dei dati"
+	title="Blocca gli indirizzi errati prima che causino consegne mancate e correzioni manuali"
+	lead="Ogni numero di interno mancante, campo città invertito o casella postale inserita nel modulo di un corriere si trasforma in un pacco respinto, un ticket di supporto o crediti di validazione sprecati. Mailwoman verifica la struttura dell'indirizzo e i formati dei codici postali nazionali in locale in pochi millisecondi, senza costi API per controllo."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guida alla validazione", to: "/guides/validate-records" },
+		{ label: "Esplora i formati per paese", to: "/addresses" },
+	]}
+/>
+
+## Intercetta i quattro errori che bloccano l'evasione degli ordini
+
+Una stringa di cinque cifre come `10118` è valida negli Stati Uniti, in Germania e in Francia, mentre un'istruzione di consegna incollata in un campo indirizzo inganna facilmente le espressioni regolari basilari. Mailwoman analizza prima l'intera stringa, applica le regole dei codici postali specifici per paese su oltre 50 formati nazionali documentati e comunica subito al modulo che cosa non va mentre il cliente è ancora sulla pagina.
+
+| Errore in ingresso                                | Come Mailwoman lo intercetta                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Numero civico o interno mancante                  | Ispeziona gli intervalli estratti `house_number` e `unit` e richiede il dato mancante.                  |
+| Formato del codice postale errato per il paese    | Valida il componente `postcode` estratto rispetto alle regole postali del paese di destinazione.        |
+| Casella postale inserita in un campo per corriere | Contrassegna esplicitamente `po_box` affinché i corrieri espressi non spediscano a una casella postale. |
+| Note di consegna o testo non valido               | Si astiene sul 92.75% dei testi che non sono indirizzi invece di far entrare dati sporchi nel tuo CRM.  |
+
+## Smetti di pagare 10–41 $ ogni 1.000 chiamate per correggere refusi
+
+I validatori postali dedicati come Smarty, Loqate e Lob applicano tariffe elevate per ogni ricerca perché includono verifiche di recapitabilità USPS CASS/DPV o Royal Mail PAF. Eppure la maggior parte dei team brucia gran parte di questi crediti a pagamento su errori di digitazione, importazioni ripetute, civici mancanti e testo non valido.
+
+Mailwoman non è un servizio di certificazione del punto di consegna USPS CASS/DPV o Royal Mail PAF, ed è proprio questa distinzione che fa risparmiare due volte il tuo budget:
+
+- **Quando non ti serve la certificazione per gli sconti postali:** sostituisci del tutto le fatture di validazione da 10–41 $/1K con l'analisi strutturale locale, i controlli sintattici sui codici postali e l'abbinamento a livello di edificio con una licenza fissa da 250 $/mese (oppure gratuitamente sotto AGPL).
+- **Quando il corriere richiede comunque USPS DPV:** posiziona Mailwoman davanti al validatore a pagamento per analizzare, deduplicare e respingere in locale gli input incompleti o che non sono indirizzi, inviando a valle solo indirizzi di spedizione univoci e strutturalmente validi.
+
+Consulta [Smarty, Loqate, Melissa e Lob vs Mailwoman](/compare/address-validation-apis) per il dettaglio esatto dei costi, oppure segui la guida [Valida i record](/guides/validate-records) per integrare le regole di controllo nella tua pipeline.
+
+<FeatureCTA
+	heading="Smetti di spendere 10–41 $ ogni 1.000 chiamate per errori di acquisizione di base"
+	lead="Analizza gli indirizzi, verifica i formati dei codici postali nazionali e respingi in locale il testo non valido prima che i record errati raggiungano l'evasione o i validatori a pagamento dei corrieri."
+	links={[
+		{ label: "Confronto tra API di validazione indirizzi", to: "/compare/address-validation-apis" },
+		{ label: "Esplora i formati dei codici postali per paese", to: "/addresses" },
+		{ label: "Guida alla validazione dei record", to: "/guides/validate-records" },
+	]}
+/>

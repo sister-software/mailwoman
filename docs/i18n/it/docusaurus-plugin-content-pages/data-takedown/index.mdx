@@ -1,0 +1,47 @@
+---
+title: Rimozione dei dati
+description: Come richiedere la rimozione di record specifici o dataset dai bundle di dati di riferimento e dai corpus mantenuti da Sister Software.
+---
+
+# Rimozione dei dati
+
+Ultimo aggiornamento: 1° dicembre 2026.
+
+Sister Software è gestita da **Nirrius LLC**, una limited liability company costituita nello Stato del Delaware.
+
+Questa pagina spiega come una persona fisica, un'organizzazione o l'editore di un dataset può richiedere la rimozione di record specifici o di dataset sorgente dai bundle di dati geografici di riferimento ospitati da Sister Software (`public.mailwoman.post`), dai corpus di addestramento che manteniamo o dagli artefatti di dati pubblicati. Per segnalazioni di violazione del copyright ai sensi del DMCA, usa la pagina [Rimozione per violazione del copyright](/copyright-takedown) (`dmca@sister.software`).
+
+## Come inviare una richiesta di rimozione dei dati
+
+Invia la tua richiesta via email a [takedown@sister.software](mailto:takedown@sister.software) includendo i seguenti dettagli:
+
+1. **Dati del richiedente:** nome e cognome, organizzazione (se agisci per conto di un'azienda, un ente pubblico o un editore di dati) e indirizzo email di contatto.
+2. **Artefatto interessato:** il bundle, la fonte del corpus o il file specifico interessato, ad esempio l'identificatore del bundle e la relativa versione (vintage) da `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), un identificatore di fonte da `PROVENANCE.json` o dalla distinta base dei dati CycloneDX, oppure l'URL su `mailwoman.post`.
+3. **Record specifici:** informazioni esatte che identifichino i record interessati, come la stringa dell'indirizzo, le coordinate, l'identificatore del luogo, l'identificatore di riga nella fonte o l'URL del dataset.
+4. **Motivo della richiesta:** una spiegazione del perché viene richiesta la rimozione (ad esempio dati personali relativi a una persona fisica, informazioni di localizzazione sensibili o inesatte, un rilascio pubblico ritirato o una restrizione di licenza upstream) insieme a eventuali riferimenti o avvisi a supporto.
+
+Potremmo richiedere una ragionevole verifica dell'identità o dell'autorità prima di dar seguito a una richiesta.
+
+## Come gestiamo le richieste
+
+Esaminiamo in buona fede le richieste autenticate e agiamo in conformità con la legge applicabile e con le nostre regole di ammissione delle fonti. Ci riserviamo inoltre il diritto di rimuovere o sopprimere dati in modo proattivo quando identifichiamo record inesatti, con licenza impropria o fuori ambito.
+
+Quando la rimozione è giustificata, Sister Software può intraprendere le seguenti azioni sui sistemi sotto il proprio controllo:
+
+- rimuovere o sopprimere i record interessati nei bundle di dati di riferimento ospitati su `public.mailwoman.post`, oppure ritirare l'artefatto del bundle interessato;
+- rimuovere i record interessati o la fonte dai corpus di addestramento che conserviamo;
+- registrare la fonte come rifiutata o esclusa in `packages/corpus/data/address-source-register.json` in modo che le future costruzioni di corpus e i futuri addestramenti la omettano.
+
+## Limiti tecnici e operativi
+
+L'architettura di Mailwoman separa la nostra distribuzione ospitata dagli operatori indipendenti e dagli editori upstream:
+
+- **Installazioni auto-ospitate:** Mailwoman viene eseguito sull'infrastruttura di ciascun operatore. Non possiamo ispezionare, modificare o eliminare copie di bundle o software che terze parti hanno già scaricato.
+- **Pesi di modelli pre-addestrati pubblicati:** non possiamo eliminare un singolo record dai pesi congelati di un modello già pubblicato. Quando una fonte viene esclusa, la rimuoviamo dai corpus che conserviamo e la omettiamo dai futuri cicli di addestramento.
+- **Editori upstream:** i bundle di dati di riferimento raccolgono dataset aperti pubblicati da terze parti, tra cui OpenStreetMap, Who's On First, GeoNames, Overture Maps, Base Adresse Nationale, U.S. National Address Database, OpenAddresses e Census TIGER. La rimozione dalla copia ospitata da Sister Software lascia intatto il database dell'editore upstream. Contatta direttamente l'editore upstream se desideri che il record venga modificato o rimosso alla fonte.
+
+## Policy correlate
+
+- Per segnalazioni di violazione del copyright ai sensi del DMCA, consulta [Rimozione per violazione del copyright](/copyright-takedown) (`dmca@sister.software`).
+- Per le nostre regole su acquisizione delle fonti, elezione della licenza ed esclusione delle persone fisiche, consulta [Linee guida per l'estrazione dei dati](/data-extraction-guidelines) e [Informativa sulla privacy](/privacy).
+- Per le licenze dei dataset upstream e i collegamenti agli editori, consulta [Dati e licenze](/product/data-and-licensing).

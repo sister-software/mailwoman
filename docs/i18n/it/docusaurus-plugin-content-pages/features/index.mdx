@@ -1,0 +1,54 @@
+---
+title: Funzionalità
+description: Analizza indirizzi disordinati nel browser o in Node.js, deduplica data warehouse, geocodifica milioni di righe in locale e supera le verifiche di sicurezza con una licenza fissa da 250 $/mese o AGPL gratuita.
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Funzionalità"
+	title="Infrastruttura per gli indirizzi sotto il tuo controllo, senza fatture API a consumo né cluster da 128 GB"
+	lead="Esegui un parser neurale globale da 22 MB e un geocodificatore SQLite sotto 1 GB nella tua applicazione, nella scheda del browser o in una VPC air-gapped. Smetti di pagare a ricerca, smetti di noleggiare coordinate con scadenza a 30 giorni e smetti di inviare dati PII dei clienti a fornitori cartografici terzi."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Confronta i prezzi", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Inizia gratis sotto AGPL", to: "/start" },
+	]}
+/>
+
+## Checkout, moduli e analisi lato client
+
+- **[Analisi degli indirizzi nei moduli](/features/form-address-parsing)** — Consenti ai clienti di incollare un'unica riga disordinata invece di combattere con sette campi rigidi ed estrai campi strutturati con offset esatti dei caratteri.
+- **[Analisi degli indirizzi nel browser](/features/browser-address-parsing)** — Analizza gli indirizzi direttamente nella scheda del browser dell'utente via WebAssembly senza chiavi API, senza latenza di rete e senza costi per battitura.
+- **[Checkout e-commerce e acquisizione nei moduli](/features/ecommerce-checkout)** — Segnala interni mancanti, caselle postali non valide per i corrieri e note di consegna superflue prima che gli ordini errati raggiungano l'evasione.
+
+## Qualità dei dati, data warehouse ed elaborazioni massive
+
+- **[Validazione degli indirizzi in ingresso](/features/address-validation)** — Intercetta codici postali errati e vie incomplete in locale prima che sprechino crediti di validazione dei corrieri da 10–41 $/1K.
+- **[Abbinamento degli indirizzi duplicati](/features/record-deduplication)** — Collega record CRM ed ERP rumorosi senza fondere appartamenti diversi nello stesso edificio.
+- **[CRM, MDM e arricchimento in batch](/features/crm-mdm-enrichment)** — Pulisci e geocodifica milioni di righe di data warehouse nella tua VPC con archiviazione permanente e ricevute della fonte per riga.
+- **[Geocodifica in batch](/features/batch-geocoding)** — Geocodifica file CSV e tabelle di grandi dimensioni sul tuo hardware a ~8 ms per riga e senza limiti di frequenza.
+
+## Infrastruttura privata e migrazione immediata
+
+- **[Geocodifica auto-ospitata](/features/self-hosted-geocoding)** — Servi l'intero pianeta in meno di 1 GB di RAM da file SQLite di sola lettura invece di amministrare un cluster PostgreSQL o Elasticsearch da 128 GB.
+- **[API HTTP compatibili](/features/compatible-http-apis)** — Indirizza i client HTTP Nominatim, Photon o libpostal esistenti verso Mailwoman sostituendo un solo URL di base.
+
+## Flussi di lavoro regolamentati ed enterprise
+
+- **[Sicurezza e sovranità dei dati](/features/security-and-sovereignty)** — Supera le revisioni di sicurezza con container `--network none`, chiavi Ed25519 offline, data SBOM CycloneDX 1.5 e blocco automatico degli obblighi di licenza indesiderati.
+- **[Controllo qualità dei registri di indirizzi per enti pubblici](/features/public-agency-register-qa)** — Verifica offline registri CSV grezzi NAD, OpenAddresses, AddressBase Core e comunali rispetto ai controlli ISO 19160-3, blocca in CI le release difettose ed esporta diff GeoJSON incrementali per i partner.
+- **[Pianificazione telecomunicazioni e fibra MDU](/features/telecom-fiber-mdu)** — Separa gli ingressi stradali dai centroidi catastali, impedisci ai conflitti sul numero di unità di falsare l'IRR di progetto e sovrapponi localmente FCC BDC, Ofcom, BDUK e OS AddressBase Core privato.
+- **[Modelli regionali e privati personalizzati](/features/custom-models)** — Commissiona parser privati addestrati su convenzioni regionali specializzate, nomenclatura di impianti o formati ERP legacy rumorosi.
+
+<FeatureCTA
+	heading="Inizia a eseguire analisi e geocodifica degli indirizzi in locale"
+	lead="Valuta gratuitamente ogni dataset nazionale con licenza per 30 giorni, acquista una licenza commerciale fissa da 250 $/mese oppure distribuisci sotto AGPL."
+	links={[
+		{ label: "Confronta i geocodificatori", to: "/compare" },
+		{ label: "Calcolatore dei costi mensili", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Indirizzi per paese", to: "/addresses" },
+	]}
+/>

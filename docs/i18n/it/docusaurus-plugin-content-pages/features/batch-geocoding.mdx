@@ -1,0 +1,45 @@
+---
+title: Geocodifica in batch
+description: Geocodifica milioni di righe di indirizzi da CSV o database in locale con livelli di risoluzione, provenienza delle fonti e zero costi API per indirizzo.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Geocodifica in batch"
+	title="Geocodifica 10 milioni di righe stanotte senza dover giustificare una fattura da 50.000 $"
+	lead="A 5 $ ogni mille ricerche, il backfill di un CSV da 10 milioni di righe su Google Maps costa 50.000 $ — e le API self-service limitano le esecuzioni massicce a 5–20 QPS vietando al contempo l'archiviazione permanente. Mailwoman elabora in streaming esportazioni CSV e di database attraverso file SQLite locali di sola lettura a 0 $ per riga, con il solo limite dei core della tua CPU."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Calcola il tuo risparmio", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Tutorial: geocodifica un file", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## Esecuzioni CLI deterministiche senza alcun throttling di frequenza
+
+I geocodificatori ospitati trasformano un backfill una tantum in un ciclo notturno di tentativi ripetuti: incontrare il limite di 5 QPS su TomTom o di 10–20 QPS su Geocode Earth allunga un job da 500.000 righe per ore, mentre gli aggiornamenti silenziosi degli indici rendono irriproducibili le coordinate del trimestre precedente. Mailwoman lavora direttamente su pacchetti SQLite immutabili e versionati su disco NVMe locale, così rilanciare una pipeline produce coordinate identiche bit per bit.
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## Filtra i ripieghi grossolani prima che raggiungano i job a valle
+
+Quando un geocodificatore ospitato non trova un numero civico, restituisce il centroide di una città o di un codice postale accompagnato da un codice di stato ottimistico. Mailwoman assegna a ogni riga in uscita il suo esatto livello di risoluzione (`address_point`, `street`, `postcode` o `locality`) e il dataset sorgente, così i job ETL possono inviare direttamente in produzione le corrispondenze a livello di edificio e mettere in quarantena per revisione i ripieghi grossolani ([esamina le evidenze di geocodifica](/guides/review-geocode-evidence)).
+
+- **Costo fisso a qualsiasi scala:** esegui il backfill di 100K righe una sola volta o rigenera la geocodifica di 100M di righe ogni trimestre a `$0` per ricerca.
+- **Nessun salto di rete esterno:** esegui i job batch all'interno di runner CI, worker Airflow o container in VPC isolate senza chiavi API né negoziazioni di quota.
+- **Diritti sui dati espliciti:** scegli registri nazionali permissivi, strati OpenStreetMap o entrambi in base alle tue regole di ridistribuzione ([fonti dei dati e licenze](/product/data-and-licensing)).
+
+<FeatureCTA
+	heading="Esegui backfill in batch illimitati sul tuo hardware"
+	lead="Sostituisci le fatture di geocodifica per riga e i limiti QPS con pacchetti SQLite locali versionati e archiviazione permanente delle coordinate."
+	links={[
+		{ label: "Tutorial: geocodifica un file", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM, MDM e arricchimento del warehouse", to: "/features/crm-mdm-enrichment" },
+		{ label: "Calcolatore dei costi mensili", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
