@@ -85,7 +85,8 @@ beforeAll(async () => {
 
 	REGISTRY = {
 		candidate: {
-			...BUNDLES["candidate"]!,
+			...BUNDLES["places"]!,
+			name: "candidate",
 			artifacts: [
 				{
 					remotePath: "gazetteer/fixture/candidate.db",
@@ -97,6 +98,7 @@ beforeAll(async () => {
 		},
 		us: {
 			...BUNDLES["us"]!,
+			dependencies: ["candidate"],
 			artifacts: [
 				{
 					remotePath: "street/us/al/situs.db",

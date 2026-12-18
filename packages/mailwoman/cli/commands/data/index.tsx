@@ -64,7 +64,7 @@ function listBundles(dataRoot: PathBuilderLike): string {
 		`Data root: ${dataRoot}   (set $MAILWOMAN_DATA_ROOT to move it; pull/status take --data-root per run)`,
 		"",
 		"  mailwoman data status            what is already on disk",
-		"  mailwoman data pull candidate    the smallest useful bundle — admin resolution everywhere",
+		"  mailwoman data pull places       the smallest useful bundle — worldwide place resolution",
 		"  mailwoman data pull us --only nh one state's rooftop databases instead of the whole tier",
 		"  mailwoman doctor                 which bundle the thing you just ran was missing"
 	)

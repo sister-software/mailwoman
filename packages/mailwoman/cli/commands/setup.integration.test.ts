@@ -35,6 +35,6 @@ describe("mailwoman setup --no-interactive", () => {
 		expect(stdout).toContain("Config root:")
 		expect(stdout).toMatch(/^Parsed: /mu)
 		expect(stdout).toContain("Tiers:")
-		expect(stdout).toContain("  candidate")
+		expect(stdout).toContain("  places")
 	})
 })

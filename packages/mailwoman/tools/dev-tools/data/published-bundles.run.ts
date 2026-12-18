@@ -28,11 +28,14 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { LayerTier } from "@mailwoman/core/layers/schema"
+import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
 import {
 	artifactURL,
+	buildPublishedCatalog,
+	BUNDLE_ALIASES,
 	bundleArtifactPath,
 	BUNDLES,
 	type BundleRightsRecord,
@@ -60,6 +63,12 @@ const LAYER_TIERS = new Set<string>(Object.values(LayerTier))
 function isLayerTier(value: string): value is LayerTier {
 	return LAYER_TIERS.has(value)
 }
+
+const { values: flags } = parseArguments({
+	options: {
+		"write-catalog": { type: "string" },
+	},
+})
 
 // The bucket's firewall refuses requests without the CLI's client header.
 const client = new APIClient({
@@ -191,6 +200,12 @@ const snapshot: PublishedBundlesSnapshot = { measuredAt, bucket: PUBLIC_BUCKET_B
 const outputPath = publishedBundlesSnapshotPath()
 
 await writeLocalJSONFile(snapshot, outputPath)
+
+if (typeof flags["write-catalog"] === "string" && flags["write-catalog"]) {
+	await writeLocalJSONFile(buildPublishedCatalog(BUNDLES, BUNDLE_ALIASES, measuredAt), flags["write-catalog"])
+
+	console.log(`catalog written to    ${flags["write-catalog"]}`)
+}
 
 console.log(`measured at           ${measuredAt}`)
 console.log(`bundles               ${bundles.length}`)

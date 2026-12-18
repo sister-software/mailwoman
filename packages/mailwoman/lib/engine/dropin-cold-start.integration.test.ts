@@ -352,7 +352,7 @@ describe("Mailwoman-mcp — cold start over stdio without data", () => {
 				expect(parsedBody["timing"]).toBeUndefined()
 
 				expect(geocodeCall.isError).toBe(true)
-				expect(geocodeCall.content[0]!.text).toContain("mailwoman data pull candidate")
+				expect(geocodeCall.content[0]!.text).toContain("mailwoman data pull places")
 				expect(geocodeCall.content[0]!.text).not.toContain("resolveExtracts")
 			})
 		},

@@ -95,15 +95,15 @@ describe("buildDataBOM over the US interpolation bundle", () => {
 	})
 })
 
-describe("buildDataBOM over the candidate gazetteer", () => {
+describe("buildDataBOM over the places gazetteer", () => {
 	it("nests the Overture Divisions part as its own ODbL component with its offer", () => {
 		const document = buildDataBOM({
 			mailwomanVersion: "11.3.0",
 			snapshot: { measuredAt: "2026-11-21T00:00:00.000Z", bucket: "https://example.org/", bundles: [] },
 		})
 
-		const candidate = document.components.find((entry) => entry["bom-ref"].startsWith("bundle/candidate/"))
-		const overture = candidate?.components?.find((part) => part.name === "overture-divisions")
+		const places = document.components.find((entry) => entry["bom-ref"].startsWith("bundle/places/"))
+		const overture = places?.components?.find((part) => part.name === "overture-divisions")
 
 		expect(overture?.licenses).toEqual([{ expression: "ODbL-1.0" }])
 		expect(overture?.publisher).toBe("Overture Maps Foundation")

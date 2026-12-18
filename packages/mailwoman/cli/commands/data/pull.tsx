@@ -27,7 +27,7 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import { createConsoleLogger, type IRuntimeLogger } from "@mailwoman/core/logging"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { DATA_POLICY_RULES, dataPolicyRuleOf, parseDataPolicy } from "@mailwoman/license/refusals"
-import { Box, Text } from "ink"
+import { Box, Text, useApp } from "ink"
 import { type ReactElement, useEffect, useState } from "react"
 
 import {
@@ -44,6 +44,8 @@ import {
 	useStageProgress,
 	writeRawStdout,
 } from "#cli-kit"
+import { BundlePicker } from "#cli/kit/bundle-picker"
+import { installedBundleNames } from "#data/catalog/ceiling"
 import { ArtifactOutcome, type ArtifactResult, executeInstallation } from "#data/install"
 import {
 	describePlannedArtifact,
@@ -54,7 +56,8 @@ import {
 	planProblems,
 	ProblemKind,
 } from "#data/install/plan"
-import { BUNDLES, type BundleRightsSummary, summarizeBundleRights } from "#data/published/bundles"
+import { BUNDLES, type BundleRightsSummary, type DataBundle, summarizeBundleRights } from "#data/published/bundles"
+import { type LoadedPublishedCatalog, loadPublishedCatalog } from "#data/published/catalog"
 import { readConfiguredKey } from "#data/published/licensed"
 import { $public } from "#env"
 
@@ -63,13 +66,13 @@ import { $public } from "#env"
  */
 export const spec = {
 	name: "pull",
-	description: "Install published data bundles",
+	description: "Install published data bundles (interactive picker when run with no arguments on a terminal)",
 	positionals: [
 		{
 			name: "bundle",
-			required: true,
+			required: false,
 			multiple: true,
-			description: `Bundle name(s) to pull: ${Object.keys(BUNDLES).join(", ")}`,
+			description: `Bundle name(s) to pull: ${Object.keys(BUNDLES).join(", ")} (omit on a terminal for interactive selection)`,
 		},
 	],
 	options: {
@@ -247,6 +250,8 @@ async function pull(
 		force: boolean
 		dataRoot: string
 		host?: string
+		registry?: Readonly<Record<string, DataBundle>>
+		aliases?: Readonly<Record<string, string>>
 		refuse: ReturnType<typeof parseDataPolicy>
 		fullTerms: boolean
 		/**
@@ -273,6 +278,8 @@ async function pull(
 		force: opts.force,
 		dataRoot: opts.dataRoot,
 		...(opts.host ? { host: opts.host } : {}),
+		...(opts.registry ? { registry: opts.registry } : {}),
+		...(opts.aliases ? { aliases: opts.aliases } : {}),
 		refuse: opts.refuse,
 		configuredKey: readConfiguredKey,
 	})
@@ -418,7 +425,15 @@ function TermsBlock({ terms }: { terms: BundleTerms }): ReactElement {
 	)
 }
 
-const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
+function DataPullTask({
+	bundleNames,
+	catalog,
+	options,
+}: {
+	bundleNames: readonly string[]
+	catalog: LoadedPublishedCatalog | null
+	options: Parameters<CommandComponent<typeof spec>>[0]["options"]
+}): ReactElement | null {
 	// `--json` keeps stdout for the report, so its progress goes to stderr.
 	const feed = useProgressFeed({ inline: !options.json })
 	const progress = useStageProgress({ inline: !options.json })
@@ -439,20 +454,34 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 		async () => {
 			const command = await mailwomanCommandPrefix()
 
-			if (!args.length) {
-				throw new CommandError(`${command} data pull <bundle...> — known bundles: ${Object.keys(BUNDLES).join(", ")}`)
+			const loaded =
+				catalog ??
+				(await loadPublishedCatalog({
+					...(options.host ? { host: options.host } : {}),
+					fetchLive: !options.dryRun,
+				}))
+
+			if (!bundleNames.length) {
+				throw new CommandError(
+					`Missing required argument: bundle.\n\n` +
+						`Usage: ${command} data pull <bundle...> [options]\n` +
+						`  Available bundles: ${Object.keys(loaded.manifest.bundles).join(", ")}\n\n` +
+						`Run '${command} data pull --help' for options.`
+				)
 			}
 
 			// A flag sets the policy for this pull.
 			// The variable is the installation's standing policy.
 			const policyInput = options.policy?.length ? options.policy : $public.MAILWOMAN_DATA_POLICY
 
-			const result = await pull(args, {
+			const result = await pull(bundleNames, {
 				dryRun: options.dryRun,
 				...(options.only ? { only: options.only } : {}),
 				force: options.force,
 				dataRoot: (options.dataRoot ?? dataRootPath()).toString(),
 				...(options.host ? { host: options.host } : {}),
+				registry: loaded.manifest.bundles,
+				aliases: loaded.manifest.aliases,
 				refuse: parseDataPolicy(policyInput),
 				fullTerms: options.terms,
 				command,
@@ -478,7 +507,7 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 				running={
 					<Box flexDirection="column">
 						{options.json ? null : plannedTerms.map((terms) => <TermsBlock key={terms.bundle} terms={terms} />)}
-						<Text color="gray">pulling…</Text>
+						<Text color="gray">{options.dryRun ? "planning…" : "pulling…"}</Text>
 						<ProgressLines entries={feed.entries} />
 					</Box>
 				}
@@ -496,6 +525,84 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 			<CheckList checks={state.result.checks} verdict={state.result.ok} />
 		</Box>
 	)
+}
+
+const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
+	const canPrompt = args.length === 0 && process.stdin.isTTY === true && process.stdout.isTTY === true && !options.json
+	const { exit } = useApp()
+	const [selected, setSelected] = useState<string[] | null>(canPrompt ? null : [...args])
+	const [cancelled, setCancelled] = useState(false)
+
+	const [pickerState, setPickerState] = useState<{
+		catalog: LoadedPublishedCatalog
+		installed: ReadonlySet<string>
+	} | null>(null)
+
+	const [pickerError, setPickerError] = useState<string | null>(null)
+
+	useEffect(() => {
+		if (!canPrompt) return
+
+		let active = true
+		const root = (options.dataRoot ?? dataRootPath()).toString()
+
+		void (async () => {
+			try {
+				const catalog = await loadPublishedCatalog({
+					...(options.host ? { host: options.host } : {}),
+					fetchLive: !options.dryRun,
+				})
+
+				const installed = await installedBundleNames(root, catalog.manifest.bundles)
+
+				if (active) {
+					setPickerState({ catalog, installed })
+				}
+			} catch (error) {
+				if (active) {
+					setPickerError(error instanceof Error ? error.message : String(error))
+					process.exitCode = 1
+					setImmediate(() => exit())
+				}
+			}
+		})()
+
+		return () => {
+			active = false
+		}
+	}, [canPrompt, exit, options.dataRoot, options.dryRun, options.host])
+
+	if (pickerError) {
+		return <Text color="red">{pickerError}</Text>
+	}
+
+	if (cancelled) {
+		return <Text color="gray">Cancelled — no bundles selected.</Text>
+	}
+
+	if (selected === null) {
+		if (!pickerState) {
+			return <Text color="gray">Loading published bundle catalog…</Text>
+		}
+
+		const catalogLabel =
+			pickerState.catalog.source === "remote" ? `live catalog: ${pickerState.catalog.url}` : "bundled catalog snapshot"
+
+		return (
+			<BundlePicker
+				bundles={Object.values(pickerState.catalog.manifest.bundles)}
+				installed={pickerState.installed}
+				catalogLabel={catalogLabel}
+				onSubmit={(chosen) => setSelected(chosen)}
+				onCancel={() => {
+					setCancelled(true)
+					setImmediate(() => exit())
+				}}
+			/>
+		)
+	}
+
+	return <DataPullTask bundleNames={selected} catalog={pickerState?.catalog ?? null} options={options} />
 }
 
 export default DataPull

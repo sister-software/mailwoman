@@ -480,15 +480,15 @@ mailwoman data prune [options]
 
 ### `mailwoman data pull`
 
-Install published data bundles
+Install published data bundles (interactive picker when run with no arguments on a terminal)
 
 ```
-mailwoman data pull [options] <bundle...>
+mailwoman data pull [options] [bundle...]
 ```
 
-| Argument      | Required | Description                                    |
-| ------------- | -------- | ---------------------------------------------- |
-| `<bundle...>` | Yes      | Bundle name(s) to pull: candidate, poi, fr, us |
+| Argument      | Required | Description                                                                                |
+| ------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `[bundle...]` | No       | Bundle name(s) to pull: places, poi, fr, us (omit on a terminal for interactive selection) |
 
 | Flag                      | Type     | Default | Description                                                                                                                                                                                                                                               |
 | ------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -509,9 +509,9 @@ Read the publisher stamp on a downloaded bundle's rows
 mailwoman data sources [options] [bundle...]
 ```
 
-| Argument      | Required | Description                                   |
-| ------------- | -------- | --------------------------------------------- |
-| `[bundle...]` | No       | Bundle names. Default: candidate, poi, fr, us |
+| Argument      | Required | Description                                |
+| ------------- | -------- | ------------------------------------------ |
+| `[bundle...]` | No       | Bundle names. Default: places, poi, fr, us |
 
 | Flag                      | Type   | Default | Description            |
 | ------------------------- | ------ | ------- | ---------------------- |
@@ -525,9 +525,9 @@ Report data bundle status
 mailwoman data status [options] [bundle...]
 ```
 
-| Argument      | Required | Description                                   |
-| ------------- | -------- | --------------------------------------------- |
-| `[bundle...]` | No       | Bundle names. Default: candidate, poi, fr, us |
+| Argument      | Required | Description                                |
+| ------------- | -------- | ------------------------------------------ |
+| `[bundle...]` | No       | Bundle names. Default: places, poi, fr, us |
 
 | Flag                      | Type    | Default | Description               |
 | ------------------------- | ------- | ------- | ------------------------- |

@@ -112,7 +112,7 @@ export function buildNoGazetteerMessage(opts: { dataRoot: PathBuilder; docsPath:
 		"✗ no gazetteer data found — the endpoint needs a resolver database to answer queries.",
 		"",
 		"  Fastest path (worldwide resolution, population-first ranking, ~2.88 GB):",
-		"    mailwoman data pull candidate",
+		"    mailwoman data pull places",
 		"",
 		...afterPull,
 		"",

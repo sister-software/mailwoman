@@ -160,12 +160,12 @@ describe("availableDataRegistry", () => {
 			[ServingRole.Interpolation, dcScope, "us"],
 		])
 
-		expect(us.dependencies).toEqual(["candidate"])
+		expect(us.dependencies).toEqual(["places"])
 		expect(us.activation).toBe("selection")
 	})
 
 	it("leaves the gazetteer unscoped and records sizes as estimates, never as verified", () => {
-		const entry = availableDataEntry(BUNDLES["candidate"]!)
+		const entry = availableDataEntry(BUNDLES["places"]!)
 
 		expect(entry.artifacts[0]!.scope).toEqual({ countries: [], subdivisions: null })
 		expect(entry.artifacts[0]!.size.basis).toBe(SizeBasis.Estimated)
