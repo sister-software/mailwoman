@@ -18,7 +18,7 @@ function joinBaseURL(baseURL: string, ...segments: string[]): string {
 
 	const tail = segments
 		.map((part) => part.replaceAll(/^\/+|\/+$/g, ""))
-		.filter(Boolean)
+		.filter((part) => part.length > 0)
 		.join("/")
 
 	return tail ? `${prefix}/${tail}` : `${prefix || ""}/`
