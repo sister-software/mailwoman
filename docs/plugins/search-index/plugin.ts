@@ -23,6 +23,16 @@ import { SEARCH_INDEX_FILENAME } from "../../src/search/constants.ts"
  */
 const { createRequire } = process.getBuiltinModule("node:module")
 
+function stripBaseURL(route: string, baseURL: string): string {
+	const prefix = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL
+
+	if (!prefix) return route
+
+	if (route === prefix || route === `${prefix}/`) return "/"
+
+	return route.startsWith(`${prefix}/`) ? route.slice(prefix.length) : route
+}
+
 export default function searchIndexPlugin(context: LoadContext): Plugin {
 	return {
 		name: "search-index",
@@ -42,10 +52,15 @@ export default function searchIndexPlugin(context: LoadContext): Plugin {
 			let pages = 0
 
 			for (const route of routesPaths) {
-				if (!isIndexedRoute(route)) continue
+				const relativeRoute = stripBaseURL(route, context.baseUrl)
+
+				if (!isIndexedRoute(relativeRoute)) continue
 
 				// With `trailingSlash: false`, Docusaurus emits `index.html` for the root and `<route>.html` for other routes.
-				const file = resolvePath(outDir, route === "/" ? "index.html" : `${route.replace(/^\//, "")}.html`)
+				const file = resolvePath(
+					outDir,
+					relativeRoute === "/" ? "index.html" : `${relativeRoute.replace(/^\//, "")}.html`
+				)
 
 				records.push(...extractRecords(await readLocalTextFile(file), route))
 
@@ -55,10 +70,11 @@ export default function searchIndexPlugin(context: LoadContext): Plugin {
 			const report = await writeSearchIndex(records, resolvePath(outDir, SEARCH_INDEX_FILENAME), {
 				commit: String(context.siteConfig.customFields?.buildCommit ?? ""),
 				builtAt: new Date().toISOString(),
+				locale: context.i18n.currentLocale,
 			})
 
 			console.log(
-				`search-index: ${records.length} records from ${pages} pages, ${ByteFormatter.formatIEC(report.bytes)} raw, ${ByteFormatter.formatIEC(report.gzipBytes)} gzip`
+				`search-index (${context.i18n.currentLocale}): ${records.length} records from ${pages} pages, ${ByteFormatter.formatIEC(report.bytes)} raw, ${ByteFormatter.formatIEC(report.gzipBytes)} gzip`
 			)
 		},
 	}

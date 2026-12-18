@@ -15,6 +15,7 @@
 
 import Link from "@docusaurus/Link"
 import { useLocation } from "@docusaurus/router"
+import Translate, { translate } from "@docusaurus/Translate"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
 import type { ReactNode } from "react"
@@ -27,28 +28,42 @@ interface Destination {
 	blurb: string
 }
 
-const DESTINATIONS: readonly Destination[] = [
-	{
-		to: "/start",
-		label: "Get started",
-		blurb: "Install Mailwoman and inspect a first parse.",
-	},
-	{
-		to: "/pricing",
-		label: "Pricing",
-		blurb: "Free under the AGPL, or a flat commercial license.",
-	},
-	{
-		to: "/reference/http",
-		label: "Reference",
-		blurb: "The CLI, the HTTP APIs and the runtime flags.",
-	},
-	{
-		to: "/research",
-		label: "Field notes",
-		blurb: "Iteration notes and design log entries.",
-	},
-]
+function destinations(): readonly Destination[] {
+	return [
+		{
+			to: "/start",
+			label: translate({ id: "notFound.destination.start.label", message: "Get started" }),
+			blurb: translate({
+				id: "notFound.destination.start.blurb",
+				message: "Install Mailwoman and inspect a first parse.",
+			}),
+		},
+		{
+			to: "/pricing",
+			label: translate({ id: "notFound.destination.pricing.label", message: "Pricing" }),
+			blurb: translate({
+				id: "notFound.destination.pricing.blurb",
+				message: "Free under the AGPL, or a flat commercial license.",
+			}),
+		},
+		{
+			to: "/reference/http",
+			label: translate({ id: "notFound.destination.reference.label", message: "Reference" }),
+			blurb: translate({
+				id: "notFound.destination.reference.blurb",
+				message: "The CLI, the HTTP APIs and the runtime flags.",
+			}),
+		},
+		{
+			to: "pathname:///research",
+			label: translate({ id: "notFound.destination.research.label", message: "Field notes" }),
+			blurb: translate({
+				id: "notFound.destination.research.blurb",
+				message: "Iteration notes and design log entries.",
+			}),
+		},
+	]
+}
 
 export default function NotFoundContent({ className }: { className?: string }): ReactNode {
 	const { pathname } = useLocation()
@@ -58,20 +73,39 @@ export default function NotFoundContent({ className }: { className?: string }): 
 			<div className="row">
 				<div className="col col--8 col--offset-2">
 					<Heading as="h1" className="hero__title">
-						No page at this address
+						<Translate id="notFound.title">No page at this address</Translate>
 					</Heading>
 
 					<p className={styles.lede}>
-						Nothing is published at <code className={styles.path}>{pathname}</code>. The page may have moved when the
-						docs were reorganized, or the address may have a typo in it.
+						<Translate
+							id="notFound.body"
+							values={{
+								path: <code className={styles.path}>{pathname}</code>,
+							}}
+						>
+							{
+								"Nothing is published at {path}. The page may have moved when the docs were reorganized, or the address may have a typo in it."
+							}
+						</Translate>
 					</p>
 
 					<p className={styles.lede}>
-						Press <kbd>⌘</kbd> <kbd>K</kbd> to search the site, or start from one of these:
+						<Translate
+							id="notFound.searchHint"
+							values={{
+								shortcut: (
+									<>
+										<kbd>⌘</kbd> <kbd>K</kbd>
+									</>
+								),
+							}}
+						>
+							{"Press {shortcut} to search the site, or start from one of these:"}
+						</Translate>
 					</p>
 
 					<ul className={styles.doors}>
-						{DESTINATIONS.map((destination) => (
+						{destinations().map((destination) => (
 							<li key={destination.to}>
 								<Link to={destination.to} className={styles.door}>
 									<strong>{destination.label}</strong>
@@ -82,9 +116,20 @@ export default function NotFoundContent({ className }: { className?: string }): 
 					</ul>
 
 					<p className={styles.report}>
-						If a link on this site sent you here, that is ours to fix —{" "}
-						<Link href="https://github.com/sister-software/mailwoman/issues/new">open an issue</Link> and say which page
-						you came from.
+						<Translate
+							id="notFound.report"
+							values={{
+								issueLink: (
+									<Link href="https://github.com/sister-software/mailwoman/issues/new">
+										<Translate id="notFound.openIssue">open an issue</Translate>
+									</Link>
+								),
+							}}
+						>
+							{
+								"If a link on this site sent you here, that is ours to fix — {issueLink} and say which page you came from."
+							}
+						</Translate>
 					</p>
 				</div>
 			</div>

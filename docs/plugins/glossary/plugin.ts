@@ -189,7 +189,8 @@ function stripUnlinkableMarkdown(source: string): string {
 export default function mailwomanGlossaryPlugin(context: LoadContext, options: MailwomanGlossaryPluginOptions): Plugin {
 	const { noAutoLink = [], ...baseOptions } = options
 	const base = baseGlossaryPlugin(context, baseOptions as BaseGlossaryPluginOptions) as Plugin
-	const { routePath = "/glossary" } = options
+	const { routePath: rawRoutePath = "/glossary" } = options
+	const routePath = `${context.baseUrl.replace(/\/+$/, "")}/${rawRoutePath.replace(/^\/+/, "")}`
 	const tagsPath = resolvePath(context.siteDir, "tags.yml")
 
 	// Computed in contentLoaded, consumed in allContentLoaded (lifecycle order guarantees this).

@@ -67,6 +67,8 @@ extend-exclude = [
 	"packages/postcode/lib/country-formats/data.ts",
 	"packages/postcode/lib/subregions.json",
 	"packages/core/lib/resources/languages/types.gen.ts",
+	# Translated Docusaurus locale trees hold non-English prose.
+	"docs/i18n/**",
 ]
 
 [default]

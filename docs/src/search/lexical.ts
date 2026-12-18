@@ -61,12 +61,27 @@ export function matchExpression(tokens: readonly string[]): string | null {
 		.join(" ")
 }
 
+const FALLBACK_LIKE_SQL = `SELECT r.rowid AS id, r.url, r.anchor, r.hierarchy, r.content, r.level, r.position
+ FROM records r
+ WHERE r.headings LIKE ? OR r.content LIKE ?
+ ORDER BY (CASE WHEN r.headings LIKE ? THEN 0 ELSE 1 END), r.level, r.position
+ LIMIT ${LEXICAL_ROWS}`
+
+const CJK_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+
 export async function lexicalRows(db: SearchDatabase, tokens: readonly string[]): Promise<SearchRecord[]> {
 	const expression = matchExpression(tokens)
 
 	if (!expression) return []
 
-	const rows = await db.query<RecordRow>(SQL, [expression])
+	let rows = await db.query<RecordRow>(SQL, [expression])
+
+	// FTS5 `trigram` requires at least three codepoints per term.
+	// Short CJK queries fall back to LIKE.
+	if (!rows.length && tokens.some((token) => CJK_SCRIPT.test(token))) {
+		const pattern = `%${tokens.join("%")}%`
+		rows = await db.query<RecordRow>(FALLBACK_LIKE_SQL, [pattern, pattern, pattern])
+	}
 
 	return rows.map((row) => ({
 		...row,

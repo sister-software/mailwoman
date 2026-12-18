@@ -17,7 +17,7 @@ import type { SearchRecord } from "@mailwoman/react/search/types"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
-import { FILL_SQL, SCHEMA_SQL, type SearchIndexDatabase } from "./schema.mts"
+import { FILL_SQL, schemaSQLForLocale, type SearchIndexDatabase } from "./schema.mts"
 
 /**
  * The index is read whole into memory in the browser, so the page size is tuned for
@@ -28,6 +28,7 @@ const PAGE_SIZE = 4096
 export interface BuildStamp {
 	commit: string
 	builtAt: string
+	locale?: string
 }
 
 /**
@@ -108,7 +109,7 @@ export async function writeSearchIndex(
 		using db = new DatabaseClient<SearchIndexDatabase>(plain)
 
 		db.exec(`PRAGMA page_size = ${PAGE_SIZE};`)
-		db.exec(SCHEMA_SQL)
+		db.exec(schemaSQLForLocale(build.locale))
 		insertRecords(db, records, build)
 		db.exec(FILL_SQL)
 		db.exec("VACUUM")

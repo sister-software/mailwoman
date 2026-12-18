@@ -10,6 +10,7 @@
  */
 
 import "@mailwoman/react/styles.css"
+import Translate, { translate } from "@docusaurus/Translate"
 import type { PlaceAutocompleteIndex } from "@mailwoman/browser-runtime/autocomplete-index"
 import { PlaceAutocomplete } from "@mailwoman/react/map/geocoder/PlaceAutocomplete"
 import { usePlaceAutocomplete } from "@mailwoman/react/map/geocoder/usePlaceAutocomplete"
@@ -70,7 +71,7 @@ export function HeroSearch({ action, placeholder, classes }: HeroSearchProps) {
 		<div className="hero-search">
 			<form className={classes.form} action={action} method="get" role="search">
 				<label htmlFor="hero-query" className={classes.label}>
-					An address to geocode
+					<Translate id="heroSearch.label">An address to geocode</Translate>
 				</label>
 				<input
 					{...autocomplete.inputProps}
@@ -84,7 +85,7 @@ export function HeroSearch({ action, placeholder, classes }: HeroSearchProps) {
 					onKeyDown={autocomplete.onInputKeyDown}
 				/>
 				<button type="submit" className={classes.submit}>
-					Geocode
+					<Translate id="heroSearch.submit">Geocode</Translate>
 				</button>
 			</form>
 			<PlaceAutocomplete
@@ -94,7 +95,7 @@ export function HeroSearch({ action, placeholder, classes }: HeroSearchProps) {
 				onHover={autocomplete.setActiveIndex}
 				listboxID={autocomplete.listboxID}
 				optionID={autocomplete.optionID}
-				caption="Places"
+				caption={translate({ id: "heroSearch.placesCaption", message: "Places" })}
 			/>
 		</div>
 	)

@@ -467,7 +467,7 @@ const sidebars: SidebarsConfig = {
 				{
 					type: "link",
 					label: "Field notes",
-					href: "/research",
+					href: "pathname:///research",
 					customProps: { description: "Iteration notes, ship retrospectives, and engineering logs." },
 				},
 			],

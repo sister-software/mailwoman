@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Wraps the shared theme's mega menu for the mobile drawer.
+ * Wraps the shared theme's mega menu with Docusaurus i18n translation and mobile drawer layout.
  *
  * Omits redundant single-section headings and footer links that already appear in the section list.
- * Desktop rendering delegates unchanged to `@theme-original/NavbarItem/MegaMenuNavbarItem`.
+ * Desktop rendering delegates translated props to `@theme-original/NavbarItem/MegaMenuNavbarItem`.
  */
 
 import Link from "@docusaurus/Link"
+import { translate } from "@docusaurus/Translate"
 import OriginalMegaMenuNavbarItem from "@theme-original/NavbarItem/MegaMenuNavbarItem"
 import clsx from "clsx"
 import { useState, type ReactNode } from "react"
@@ -18,6 +19,94 @@ import type { MegaMenuLink, MegaMenuNavbarItemProps } from "./mega-menu.d.ts"
 const linkProps = (link: MegaMenuLink) => (link.href ? { href: link.href } : { to: link.to ?? "#" })
 
 const normalizeTarget = (target: string) => target.replace(/\/+$/, "") || "/"
+
+function slugKey(value: string): string {
+	return value
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9]+/g, "-")
+		.replaceAll(/^-|-$/g, "")
+}
+
+function translateMegaMenuProps(props: MegaMenuNavbarItemProps): MegaMenuNavbarItemProps {
+	const menuKey = slugKey(props.label)
+
+	return {
+		...props,
+		label: translate({ id: `theme.megaMenu.${menuKey}.label`, message: props.label }),
+		sections: props.sections.map((section) => {
+			const sectionKey = slugKey(section.label)
+
+			return {
+				...section,
+				label: translate({ id: `theme.megaMenu.${menuKey}.section.${sectionKey}.label`, message: section.label }),
+				...(section.description
+					? {
+							description: translate({
+								id: `theme.megaMenu.${menuKey}.section.${sectionKey}.description`,
+								message: section.description,
+							}),
+						}
+					: {}),
+				items: section.items.map((item) => {
+					const itemKey = slugKey(item.label)
+
+					return {
+						...item,
+						label: translate({ id: `theme.megaMenu.${menuKey}.item.${itemKey}.label`, message: item.label }),
+						...(item.description
+							? {
+									description: translate({
+										id: `theme.megaMenu.${menuKey}.item.${itemKey}.description`,
+										message: item.description,
+									}),
+								}
+							: {}),
+					}
+				}),
+			}
+		}),
+		...(props.footer
+			? {
+					footer: {
+						...props.footer,
+						label: translate({ id: `theme.megaMenu.${menuKey}.footer.label`, message: props.footer.label }),
+					},
+				}
+			: {}),
+		...(props.featured
+			? {
+					featured: {
+						...props.featured,
+						...(props.featured.eyebrow
+							? {
+									eyebrow: translate({
+										id: `theme.megaMenu.${menuKey}.featured.eyebrow`,
+										message: props.featured.eyebrow,
+									}),
+								}
+							: {}),
+						title: translate({ id: `theme.megaMenu.${menuKey}.featured.title`, message: props.featured.title }),
+						...(props.featured.body
+							? {
+									body: translate({
+										id: `theme.megaMenu.${menuKey}.featured.body`,
+										message: props.featured.body,
+									}),
+								}
+							: {}),
+						...(props.featured.linkLabel
+							? {
+									linkLabel: translate({
+										id: `theme.megaMenu.${menuKey}.featured.linkLabel`,
+										message: props.featured.linkLabel,
+									}),
+								}
+							: {}),
+					},
+				}
+			: {}),
+	}
+}
 
 function MobileMegaMenu({ label, sections, footer, className }: MegaMenuNavbarItemProps): ReactNode {
 	const [open, setOpen] = useState(false)
@@ -85,7 +174,9 @@ function MobileMegaMenu({ label, sections, footer, className }: MegaMenuNavbarIt
 }
 
 export default function MegaMenuNavbarItem(props: MegaMenuNavbarItemProps): ReactNode {
-	if (props.mobile) return <MobileMegaMenu {...props} />
+	const localized = translateMegaMenuProps(props)
 
-	return <OriginalMegaMenuNavbarItem {...props} />
+	if (localized.mobile) return <MobileMegaMenu {...localized} />
+
+	return <OriginalMegaMenuNavbarItem {...localized} />
 }
