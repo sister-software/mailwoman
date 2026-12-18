@@ -1,24 +1,20 @@
 # @mailwoman/gazetteer
 
-This package reads Who's On First (WOF) records and builds the geographic data that
-Mailwoman's resolvers consume. Its library provides placetype definitions, record
-readers and hierarchy helpers. Its `tools/` modules build administrative, postcode,
-POI and address layers, along with search indexes and coverage manifests.
+Read Who's On First (WOF) records, compare placetype specificity, walk multi-branch administrative hierarchies, and build the geographic layers that power Mailwoman's geocoder.
 
-For place lookup, use [`@mailwoman/resolver-wof-sqlite`](../resolver-wof-sqlite).
-For resolving spans in a parsed address, use [`@mailwoman/resolver`](../resolver).
-Gazetteer databases are built and distributed separately from this package's code.
+For runtime SQLite place queries, see [`@mailwoman/resolver-wof-sqlite`](https://www.npmjs.com/package/@mailwoman/resolver-wof-sqlite). For address span resolution, see [`@mailwoman/resolver`](https://www.npmjs.com/package/@mailwoman/resolver).
 
-## Installation
+## Install
 
-```sh npm2yarn
+```sh
 npm install @mailwoman/gazetteer
 ```
 
-The package requires Node.js `^24.22.3 || >=26.13.1`. The `mailwoman gazetteer`
-commands described below come from the separate `mailwoman` package.
+Requires Node.js `^24.22.3 || >=26.13.1`.
 
-## Compare placetypes
+## Quick start
+
+### Compare placetypes
 
 ```ts
 import {
@@ -32,20 +28,9 @@ isAtLeastAsSpecific("locality", "locality") // true
 placetypeSpecificity("custom") // null
 ```
 
-Higher specificity ranks mean finer geographic units. WOF's numeric placetype IDs
-follow assignment order. Use these helpers when comparing geographic specificity.
-Both comparison functions return `null` when either placetype is unranked, leaving
-the caller to decide how to handle it.
+Higher specificity ranks denote finer geographic units. Both comparison helpers return `null` when either placetype is unranked.
 
-The module also exports `SETTLEMENT_PLACETYPES`, `SUB_LOCALITY_PLACETYPES` and
-`REGION_AND_COARSER_PLACETYPES`. The static rank for `postalcode` describes the
-placetype ordering. The resolver applies additional rules when choosing between
-a postcode and a locality for an address.
-
-## Read a local WOF record
-
-Given a cloned WOF repository under `/data/wof-repos`, resolve its data directory
-before reading a record:
+### Read a local WOF record
 
 ```ts
 import { readWOFFeature, resolveWOFDataDir } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
@@ -63,31 +48,9 @@ if (feature !== null) {
 }
 ```
 
-`resolveWOFDataDir` accepts both `<root>/whosonfirst-data/<repo>` and `<root>/<repo>`
-layouts. Country codes are lowercased when constructing repository names.
-`readWOFFeature` takes roots that already point into each repository's `data`
-directory. It derives `859/775/39/85977539.geojson` from the example ID.
+`pluckPlacetypeSpec` and the core record types (`WOFFeature`, `WOFProperties`, `ParsedWOFPlacetype`) are exported from the package root as well as `@mailwoman/gazetteer/whosonfirst/placetypes/admin`.
 
-The reader returns `null` when no root contains the file or when the first existing
-file cannot be read or parsed. It doesn't distinguish those conditions or continue
-to another root after a read failure. Callers that need those distinctions must
-read the file directly.
-
-`WOFFeature`, `WOFProperties` and `ParsedWOFPlacetype` describe the records.
-`pluckPlacetypeSpec` extracts identity, localized names, coordinates, population
-and lifecycle fields from WOF properties. These exports live at
-`@mailwoman/gazetteer/whosonfirst/placetypes/admin` and are also available from the
-package root.
-
-## Read multiple parent hierarchies
-
-A WOF record can belong to several parent hierarchies. The two readers serve
-different purposes:
-
-| Function                        | Result                                                                     | Use                                               |
-| ------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `hierarchyAncestorsInAnyBranch` | A `Map<number, string>` of ancestor IDs to placetypes, in first-seen order | Collect every ancestry relation for an index.     |
-| `agreedHierarchyAncestors`      | Ancestor IDs shared by every branch, nearest level first                   | Render only ancestors that apply to every branch. |
+### Walk multi-branch hierarchies
 
 ```ts
 import { agreedHierarchyAncestors, hierarchyAncestorsInAnyBranch } from "@mailwoman/gazetteer/whosonfirst/hierarchy"
@@ -101,53 +64,32 @@ agreedHierarchyAncestors(5, branches) // [2, 1]
 hierarchyAncestorsInAnyBranch(5, branches) // Map { 1 => "country", 2 => "region", 3 => "county", 4 => "county" }
 ```
 
-Both readers exclude the record's own ID and non-positive or non-finite IDs.
-Import hierarchy helpers from the explicit subpath shown above. The package root
-doesn't export them.
+## Build gazetteer databases
 
-## Build gazetteer data
+The build pipelines under `@mailwoman/gazetteer/tools/*` are exposed through the [`mailwoman`](https://www.npmjs.com/package/mailwoman) CLI:
 
-The build modules live under `@mailwoman/gazetteer/tools/*`. The CLI adapters live
-in `mailwoman` and expose them through `mailwoman gazetteer`.
+| Command                               | Purpose                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| `mailwoman gazetteer inspect sync`    | Clone or refresh Who's On First data repositories under the configured root.         |
+| `mailwoman gazetteer build admin`     | Ingest WOF, Overture, and GeoNames administrative data, enrich, index, and verify.   |
+| `mailwoman gazetteer build candidate` | Build the candidate database from administrative and supplementary layers.           |
+| `mailwoman gazetteer build fts`       | Build SQLite full-text search indexes.                                               |
+| `mailwoman gazetteer build fst`       | Build compact FST v7 finite-state name indexes (full and slim decoder-only formats). |
+| `mailwoman gazetteer verify`          | Verify a built gazetteer database against manifest and structural checks.            |
 
-| Command                               | Purpose                                                                                                        |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `mailwoman gazetteer inspect sync`    | Clone or refresh the WOF repositories from the `mailwoman` forks, one directory each under the root.           |
-| `mailwoman gazetteer build admin`     | Ingest WOF, Overture and GeoNames administrative data, enrich it, build indexes and verify the database.       |
-| `mailwoman gazetteer build candidate` | Build the candidate database from administrative and supplementary layers.                                     |
-| `mailwoman gazetteer build fts`       | Build SQLite search indexes.                                                                                   |
-| `mailwoman gazetteer build fst`       | Build the FST v7 finite-state name index (full 60 B/place and slim decoder-only 16 B/place with sorted edges). |
-| `mailwoman gazetteer verify`          | Check a gazetteer database.                                                                                    |
+Set `MAILWOMAN_DATA_ROOT` to choose where built databases live.
 
-Use each command's `--help` for its input paths and options. Builds require the
-source datasets for the selected recipe. `MAILWOMAN_DATA_ROOT` selects the data
-root. Conventional WOF database paths live beneath `db/wof/`.
+## Data attribution
 
-`mailwoman gazetteer build` runs the administrative build followed by the candidate
-build using the new administrative artifact. The administrative build writes a
-staging database and seals it after verification. Candidate defaults include only
-supplementary database files present on the machine, so available inputs affect
-the resulting coverage. Inspect the manifests when comparing builds.
-
-Build replacement databases separately from the published artifacts. Verification,
-promotion and publication are separate operations. Follow the
-[release procedure](../../RELEASING.md) before replacing a deployed database.
-The [layer interface](../../docs/engineering/reference/layer-interface.mdx)
-defines manifests, coverage and data tiers. The
-[POI runbook](../../docs/engineering/reference/poi-layer-runbook.mdx) describes
-the POI build and publication procedure. The
-[runtime artifacts reference](../../docs/engineering/reference/runtime-artifacts.mdx)
-documents the FST v7 full and slim layouts.
+This package ships code only. Built gazetteer databases combine upstream open datasets including Who's On First, GeoNames, and Overture Maps, each with its own license and attribution requirements recorded in every database's `layer_manifest`.
 
 ## Related packages
 
-- [`@mailwoman/resolver`](../resolver) ranks places and resolves parsed address spans.
-- [`@mailwoman/resolver-wof-sqlite`](../resolver-wof-sqlite) queries SQLite place databases in Node.js.
-- [`@mailwoman/resolver-wof-wasm`](../resolver-wof-wasm) provides the browser SQLite backend.
-- [`@mailwoman/codex`](../codex) supplies country reference data and conventions.
+- [`@mailwoman/resolver`](https://www.npmjs.com/package/@mailwoman/resolver) resolves parsed address spans against gazetteer candidates.
+- [`@mailwoman/resolver-wof-sqlite`](https://www.npmjs.com/package/@mailwoman/resolver-wof-sqlite) queries SQLite place databases in Node.js.
+- [`@mailwoman/resolver-wof-wasm`](https://www.npmjs.com/package/@mailwoman/resolver-wof-wasm) provides the browser SQLite backend.
+- [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex) supplies country reference data and address conventions.
 
 ## License
 
-The package declares `AGPL-3.0-only OR LicenseRef-Commercial`. Source datasets have
-their own licenses and attribution requirements. Consult each layer's manifest
-and source documentation before redistributing a built artifact.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

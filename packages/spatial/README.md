@@ -1,59 +1,53 @@
 # @mailwoman/spatial
 
-Spatial analysis, geocoding, and geo-related utilities for the Mailwoman
-ecosystem. Provides coordinate math, H3 hexagonal grid indexing, WKB geometry
-parsing, and coordinate-string parsing.
+Geospatial math, coordinate parsing, and spatial grid codecs for TypeScript. Compute great-circle distances, index coordinates with H3, encode Japan Ouranos Spatial ID v1.2 3D voxels, and parse coordinate strings, Plus Codes, and DIGIPINs in one package.
 
-```ts
-import { haversine, latLngToCell, parseCoordinateString } from "@mailwoman/spatial"
+## Install
 
-// Great-circle distance
-const km = haversine(37.7749, -122.4194, 34.0522, -118.2437) // SF → LA
-
-// H3 grid cell
-const cell = latLngToCell(37.7749, -122.4194, 9) // resolution-9 H3 index
-
-// Parse coordinate strings
-const loc = parseCoordinateString("37.7749° N, 122.4194° W")
+```sh
+npm install @mailwoman/spatial
 ```
 
-## What's inside
+## Quick start
 
-| Capability             | Implementation                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| **Coordinate math**    | Haversine distance, direction, bounding-box containment                              |
-| **H3 indexing**        | Hexagonal grid indexing via `@sister.software/h3` — spatial blocking for the matcher |
-| **DIGIPIN**            | Encode and decode geographic coordinates using the DIGIPIN system                    |
-| **Spatial ID v1.2**    | Encode, decode, bound, and traverse Japan Ouranos Spatial ID v1.2 3D voxels          |
-| **Unified grid codec** | `SpatialGridCodec` contract across H3, Open Location Code, DIGIPIN, and Spatial ID   |
-| **WKB/WKT geometry**   | Parse/format Well-Known Binary geometry via `wkx`                                    |
-| **Coordinate parsing** | Parse decimal, DMS, and UTM coordinate strings via `geo-coordinates-parser`          |
-| **GeoJSON**            | GeoJSON Feature/FeatureCollection types and utilities                                |
+```ts
+import { GeoPoint, haversine, pointFromText } from "@mailwoman/spatial"
 
-## Dependencies
+// Great-circle distance in kilometers (San Francisco to Los Angeles)
+const km = haversine(37.7749, -122.4194, 34.0522, -118.2437)
 
-- [`@sister.software/h3`](https://github.com/sister-software/h3) — a Rust/WebAssembly implementation of Uber's H3 hexagonal hierarchical geospatial index
-- [`wkx`](https://github.com/cschwarz/wkx) — Well-Known Binary geometry parser
-- [`geo-coordinates-parser`](https://github.com/geops/geo-coordinates-parser) — coordinate string parsing
+// H3 hexagonal index from a point
+const cell = new GeoPoint([-122.4194, 37.7749]).toH3Cell(9)
 
-- [`@types/google.maps`](https://www.npmjs.com/package/@types/google.maps) — type declarations for the Google Maps `LatLngLiteral` shape that `GeoPoint` accepts and returns
+// Recognize coordinates, Plus Codes, DIGIPINs, H3 cells, or Spatial IDs
+const reading = pointFromText("37.7749° N, 122.4194° W")
+```
 
-## Spatial ID v1.2 and 3D Tiles 2.0 hook
+## Capabilities
 
-`@mailwoman/spatial/spatial-id` implements Japan's IPA Ouranos Spatial ID v1.2 (`z/f/x/y` standard Web Mercator and `-z/f/x/y` Polar Transverse Mercator) as pure arithmetic with `parseSpatialID`, `encodeSpatialID`, `decodeSpatialID`, `spatialIDBounds`, `spatialIDParent`, and `spatialIDChildren`.
+| Area                      | Exports                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Distance and geometry** | `haversine`, `greatCircleDistance`, `GeoPoint`, `GeoBoundingBox`, segment and ring-edge distance helpers                      |
+| **Point recognition**     | `pointFromText` and `recognizePointQuery` for decimal, DMS, `geo:` URIs, Plus Codes, H3, geohashes, DIGIPIN, and Spatial IDs  |
+| **H3 indexing**           | `GeoPoint.toH3Cell`, `shortenH3Cell`, `expandH3Cell`, `shortCellToPoint`, and polygon cell helpers over `@sister.software/h3` |
+| **Spatial ID v1.2**       | `parseSpatialID`, `encodeSpatialID`, `decodeSpatialID`, `spatialIDBounds`, `spatialIDParent`, and `spatialIDChildren`         |
+| **Grid codecs**           | `SpatialGridCodec` interface spanning H3, Open Location Code (`decodePlusCode`), DIGIPIN, and Spatial ID                      |
+| **Coordinate systems**    | OSGB36 conversion (`@mailwoman/spatial/osgb36`), Well-Known Text/Binary helpers, and GeoJSON utilities                        |
 
-Consumers building 3D Tiles 2.0 implicit octree tilesets (including `@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can map a Spatial ID directly to a 3D Tiles bounding region and implicit tile coordinate:
+## Spatial ID v1.2 and 3D voxels
 
-- `decodeSpatialID(code).bbox` supplies the horizontal WGS 84 `[west, south, east, north]` degrees and `altitudeBoundsM` supplies the vertical `[minHeight, maxHeight]` in meters above the geoid. Those bounds convert to a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minHeight, maxHeight]`).
-- `spatialIDParent` and `spatialIDChildren` walk the exact 8-voxel octree hierarchy (`(z, f, x, y)` to `(z + 1, 2f + df, 2x + dx, 2y + dy)`), matching implicit octree tile subdivision without re-projecting coordinates.
+`@mailwoman/spatial/spatial-id` implements Japan's IPA Ouranos Spatial ID v1.2 (`z/f/x/y` standard Web Mercator and `-z/f/x/y` Polar Transverse Mercator) in pure arithmetic.
+
+- `decodeSpatialID(code)` returns WGS 84 horizontal bounds (`[west, south, east, north]`) and vertical `altitudeBoundsM` (`[minHeight, maxHeight]` in meters above the geoid), ready for 3D Tiles bounding regions.
+- `spatialIDParent` and `spatialIDChildren` traverse the 8-voxel octree hierarchy directly without re-projecting coordinates.
 
 ## Related
 
-- [`@mailwoman/match`](../match) — uses H3 cells for geo-first record blocking
-- [`@mailwoman/address-id`](../address-id) — uses H3 for stable address primary keys
-- [`@mailwoman/core`](../core) — consumes spatial types
-- [`@mailwoman/codex/country`](../codex/country) — ISO 3166-1 country codes and names
+- [`@mailwoman/recognizer`](https://www.npmjs.com/package/@mailwoman/recognizer) — grammar engine behind `recognizePointQuery`
+- [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex) — ISO country codes and postal reference tables
+- [`@mailwoman/resolver`](https://www.npmjs.com/package/@mailwoman/resolver) — address tree resolver
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

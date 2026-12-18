@@ -1,7 +1,22 @@
 {
 	"name": "@mailwoman/neural-weights-ja-jp",
 	"version": "12.7.0",
-	"description": "ja-JP weights overlay for mailwoman — data-only; shares the base model with @mailwoman/neural-weights-cjk.",
+	"description": "Japanese (ja-JP) autocomplete data overlay for Mailwoman CJK neural address-parser weights.",
+	"keywords": [
+		"address-parser",
+		"cjk",
+		"ja-jp",
+		"japan",
+		"japanese",
+		"mailwoman",
+		"neural-weights",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/neural-weights-en-au",
 	"version": "12.7.0",
-	"description": "Mailwoman neural-classifier weights for locale 'en-au'. Data-only overlay — shares the base model.onnx + tokenizer.model from @mailwoman/neural-weights-en-us (they are byte-identical); ships only the au-specific data siblings. Loaded by @mailwoman/neural at runtime.",
+	"description": "Australian English (en-AU) locale overlay and evidence lexicons for Mailwoman neural address-parser weights.",
+	"keywords": [
+		"address-parser",
+		"australia",
+		"en-au",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

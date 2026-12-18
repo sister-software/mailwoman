@@ -74,7 +74,7 @@ export function isPrefixDirectoryFor(directory: string, declaredNames: readonly 
 }
 
 const DECLARED_NAME = /\bspec\s*=\s*\{\s*name\s*:\s*["'`]([^"'`]+)["'`]/u
-const DECLARED_DESCRIPTION = /\bspec\s*=\s*\{[^{}[\]]*\bdescription\s*:\s*["'`]([^"'`]+)["'`]/u
+const SPEC_OPEN = /\bspec\s*=\s*\{/u
 
 /**
  * The command name a compiled module declares, read from its text rather than imported because
@@ -86,13 +86,102 @@ export function declaredCommandName(source: string, fallback: string): string {
 	return DECLARED_NAME.exec(source)?.[1] ?? fallback
 }
 
+function readQuotedLiteral(source: string, start: number): { value: string; end: number } | null {
+	const quote = source[start]
+
+	if (quote !== '"' && quote !== "'" && quote !== "`") return null
+
+	let value = ""
+
+	for (let index = start + 1; index < source.length; index++) {
+		const ch = source[index]!
+
+		if (ch === "\\") {
+			const next = source[index + 1]
+
+			if (next == null) return null
+
+			value += next
+
+			index++
+
+			continue
+		}
+
+		if (ch === quote) {
+			return { value, end: index + 1 }
+		}
+
+		// Skip template expressions rather than exposing raw `${...}` syntax in help text.
+		if (quote === "`" && ch === "$" && source[index + 1] === "{") {
+			return null
+		}
+
+		value += ch
+	}
+
+	return null
+}
+
 /**
  * Top-level `spec.description` of a compiled command module, read from its text without importing it.
  */
 export function declaredCommandDescription(source: string): string {
-	const raw = DECLARED_DESCRIPTION.exec(source)?.[1]?.trim()
+	const open = SPEC_OPEN.exec(source)
 
-	if (!raw) return ""
+	if (!open) return ""
 
-	return raw.endsWith(".") ? raw : `${raw}.`
+	let depth = 0
+
+	for (let index = open.index + open[0].length; index < source.length; index++) {
+		const ch = source[index]!
+
+		if (ch === '"' || ch === "'" || ch === "`") {
+			const literal = readQuotedLiteral(source, index)
+
+			if (!literal) return ""
+
+			index = literal.end - 1
+
+			continue
+		}
+
+		if (ch === "{" || ch === "[") {
+			depth++
+
+			continue
+		}
+
+		if (ch === "}" || ch === "]") {
+			if (depth === 0) break
+
+			depth--
+
+			continue
+		}
+
+		if (depth === 0 && source.startsWith("description", index)) {
+			const before = source[index - 1]
+			const afterKey = source.slice(index + "description".length)
+
+			if (before && /[\w$]/u.test(before)) continue
+
+			const colon = /^\s*:\s*/u.exec(afterKey)
+
+			if (!colon) continue
+
+			const valueStart = index + "description".length + colon[0].length
+			const literal = readQuotedLiteral(source, valueStart)
+
+			if (!literal) return ""
+
+			const trimmed = literal.value.trim()
+
+			if (!trimmed) return ""
+
+			return trimmed.endsWith(".") ? trimmed : `${trimmed}.`
+		}
+	}
+
+	return ""
 }

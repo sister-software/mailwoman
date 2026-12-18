@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/record",
 	"version": "12.7.0",
-	"description": "Lean, plain-TypeScript record schema + per-field normalizers for the geocode-first matcher. Address-first: the canonical PostalAddress record composes parser components, the formatter's match key, and a resolved geocode; organization + contact records build on the same canonical record.",
+	"description": "Plain-TypeScript postal address records, person name parser, and jurisdiction-aware organization canonicalizer.",
+	"keywords": [
+		"address-record",
+		"canonicalization",
+		"entity-resolution",
+		"mailwoman",
+		"name-parser",
+		"organization-name",
+		"postal-address",
+		"record-linkage"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,16 +1,18 @@
 {
 	"name": "@mailwoman/coastal",
 	"version": "12.7.0",
-	"description": "Environment Agency National Coastal Erosion Risk Mapping (England) — acquisition, build, and the coastal-england.db layer reader",
+	"description": "Environment Agency National Coastal Erosion Risk Mapping (England) spatial layer builder and scenario-scoped SQLite reader.",
 	"keywords": [
 		"coastal-erosion",
+		"england",
 		"environment-agency",
-		"erosion",
 		"geospatial",
 		"h3",
-		"ncerm"
+		"mailwoman",
+		"ncerm",
+		"sqlite"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

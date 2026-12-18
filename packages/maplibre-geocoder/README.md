@@ -1,14 +1,16 @@
-# `@mailwoman/maplibre-geocoder`
+# @mailwoman/maplibre-geocoder
 
-Framework-agnostic MapLibre GL JS geocoder control and typed Mailwoman HTTP API adapter with zero React dependencies.
+Drop an accessible, themeable geocoder search bar into any MapLibre GL JS map — zero React dependencies, with typed adapters for Mailwoman, Photon, Nominatim, and custom offline WASM providers.
 
-## Entry points
+## Install
 
-- `@mailwoman/maplibre-geocoder/api`: Zero-DOM typed HTTP client (`createMailwomanAPIClient`) and `@maplibre/maplibre-gl-geocoder`-compatible adapter (`createMailwomanGeocoderAPI`) supporting `native`, `photon`, `nominatim`, and custom local/browser providers.
-- `@mailwoman/maplibre-geocoder`: Exports `MailwomanGeocoderControl` implementing MapLibre GL JS `IControl` with ARIA combobox accessibility, keyboard navigation, debounced suggestions, map `flyTo`/marker integration, and CSS custom property theming.
-- `@mailwoman/maplibre-geocoder/styles.css`: Light and dark stylesheet driven by `--mw-geocoder-*` custom properties.
+```sh
+npm install @mailwoman/maplibre-geocoder maplibre-gl
+```
 
 ## Quick start
+
+Add `MailwomanGeocoderControl` to a MapLibre GL JS map with ARIA combobox accessibility, keyboard navigation, debounced autocomplete, and `flyTo` marker integration:
 
 ```ts
 import { MailwomanGeocoderControl } from "@mailwoman/maplibre-geocoder"
@@ -36,6 +38,48 @@ map.addControl(
 )
 ```
 
+## Headless HTTP client and protocol adapter
+
+Import `@mailwoman/maplibre-geocoder/api` in browsers, Workers, or Node.js with zero DOM dependencies. `createMailwomanGeocoderAPI` implements the `@maplibre/maplibre-gl-geocoder` API across `native`, `photon`, `nominatim`, and `custom` modes:
+
+```ts
+import { createMailwomanAPIClient, createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
+
+// MapLibre GL Geocoder adapter (works with native, photon, nominatim, or custom providers)
+const geocoderAPI = createMailwomanGeocoderAPI({
+	mode: "photon",
+	apiURL: "http://localhost:2322",
+	limit: 5,
+})
+
+const collection = await geocoderAPI.forwardGeocode({ query: "1600 Pennsylvania Ave NW" })
+
+// Direct typed client for native Mailwoman endpoints
+const client = createMailwomanAPIClient({
+	apiURL: "https://api.mailwoman.post",
+	autocompleteURL: "https://places.mailwoman.post",
+})
+
+const result = await client.geocode("350 5th Ave, New York, NY 10118")
+const suggestions = await client.suggest("New Yo", { limit: 5 })
+```
+
+Every Carmen GeoJSON feature preserves Mailwoman's resolution tier, epistemic status, coordinate provenance, placement, and parsed components under `feature.properties.mailwoman`.
+
+## CSS theming
+
+Import `@mailwoman/maplibre-geocoder/styles.css` for built-in light and dark themes. The stylesheet honors `prefers-color-scheme: dark` automatically and responds to `data-theme="dark"` or `data-theme="light"` on `<html>` or `.mw-geocoder`.
+
+Customize colors, radii, shadows, width, and typography with `--mw-geocoder-*` CSS custom properties:
+
+```css
+.mw-geocoder {
+	--mw-geocoder-accent: #0f766e;
+	--mw-geocoder-radius: 0.75rem;
+	--mw-geocoder-width: 24rem;
+}
+```
+
 ## License
 
-Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/geocoder-service",
 	"version": "12.7.0",
-	"description": "Chooses between a hosted and an in-browser geocoder for each query, from the device's connectivity and the providers' readiness, and provides code-only Ordnance Survey Data Hub API delegation.",
+	"description": "Connectivity-aware geocoder router balancing remote APIs with in-browser fallback, plus code-only Ordnance Survey Data Hub clients.",
+	"keywords": [
+		"fallback",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"offline-first",
+		"ordnance-survey",
+		"os-places",
+		"routing"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

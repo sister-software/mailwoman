@@ -1,15 +1,18 @@
 {
 	"name": "@mailwoman/filer",
 	"version": "12.7.0",
-	"description": "Identity-crosswalk infrastructure for FCC broadband filers — builds and reads filer.db, linking FRN/Form 499/BDC provider_id/holding & management company identifiers with provenance and temporal (asOf) scoping (Phase 3a)",
+	"description": "FCC broadband filer identity crosswalk linking FRNs, Form 499 IDs, BDC provider IDs, and corporate families with as-of temporal scoping.",
 	"keywords": [
 		"broadband",
 		"crosswalk",
 		"entity-resolution",
 		"fcc",
-		"identity"
+		"frn",
+		"identity",
+		"mailwoman",
+		"sqlite"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

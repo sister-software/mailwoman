@@ -1,60 +1,50 @@
-# `@mailwoman/locale-hint`
+# @mailwoman/locale-hint
 
-**Stage 2 of the Mailwoman runtime pipeline** — rule-based locale detection.
+Fast, dictionary-free locale detection for address queries. Derive a ranked `LocaleHint` from script composition, postcode formats, and caller preferences without loading place-name dictionaries.
 
-Derives a `LocaleHint` from the structural fingerprint computed by
-`computeQueryShape` of `@mailwoman/postcode`. Uses only universal cues — script class, postcode
-patterns, known-format hits — never place-name dictionaries. Returns a ranked
-list of candidates so the coordinator can surface disagreement when the
-caller's explicit `--locale` hint differs from what the input shape implies.
+## Install
+
+```sh
+npm install @mailwoman/locale-hint @mailwoman/postcode
+```
+
+## Quick start
 
 ```ts
 import { detectLocale } from "@mailwoman/locale-hint"
+import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
-const hint = detectLocale(queryShape, {})
-// hint.primary → "en-US"
-// hint.alternatives → [{tag: "en-GB", confidence: 0.3}, ...]
-// hint.detectorDisagreement → false
+const shape = computeQueryShape("10 Downing Street, London SW1A 2AA")
+const hint = detectLocale(shape)
+
+console.log(hint.locale) // "en-GB"
+console.log(hint.confidence, hint.source)
+console.log(hint.alternatives)
 ```
 
-## API
+## How precedence works
 
-```ts
-detectLocale(shape: QueryShapeLike, opts?: DetectLocaleOpts): LocaleHint
-detectLocaleSync(shape: QueryShapeLike, opts?: DetectLocaleOpts): LocaleHint
+`detectLocale(shape, opts?)` runs synchronously and returns a `LocaleHint` containing the selected `locale`, `confidence`, ranked `alternatives`, detected `script` shares, and `source`:
 
-// Individual scorers (for custom composition)
-scoreByScript(shape: QueryShapeLike): LocaleCandidate[]
-scoreByPostcode(shape: QueryShapeLike): LocaleCandidate[]
-scoreFallback(shape: QueryShapeLike): LocaleCandidate[]
-```
+1. **Explicit caller hint (`opts.hint`):** Always wins with `source: "caller"` and confidence `1`, while still populating `alternatives` from the input's structure.
+2. **Environment locale (`opts.environmentLocale`):** Wins with `source: "environment"` when no explicit hint is passed.
+3. **Structural detection:** Scores non-Latin scripts (`scoreByScript`) and distinctive postcode shapes (`scoreByPostcode`).
+4. **Machine fallback (`opts.machinePreferences`):** Applies only when no script or postcode evidence matched.
 
-## Pipeline position
+## Exports
 
-```
-query-shape → locale-hint → kind-classifier → phrase-grouper → classifier → ...
-```
-
-Stage 2 in the [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx).
-
-## Design
-
-- **Rule-based v1.** `@mailwoman/locale-hint` scores candidate locales by composing
-  deterministic rules over the `QueryShape`. A trained character-level model
-  is deferred to a future release.
-- **Bitter-lesson-safe:** script class, postcode regex patterns, known-format
-  hits. No place-name memorization.
-- **Surfaces disagreement.** When the caller passes an explicit `--locale`
-  hint and the detector disagrees, the hint sets `detectorDisagreement: true`
-  so the coordinator can decide.
+- `detectLocale(shape, opts?)` — primary synchronous detector returning `LocaleHint`
+- `scoreByScript(shape)` — script-based locale candidate scorer
+- `scoreByPostcode(shape)` — postcode-format locale candidate scorer
+- `scoreFallback(shape)` — default fallback candidate scorer
 
 ## Related
 
-- [`@mailwoman/postcode`](../postcode) — `computeQueryShape` feeds `QueryShape` into this stage
-- [`@mailwoman/kind-classifier`](../kind-classifier) — Stage 2.5, also consumes `QueryShape`
-- [`@mailwoman/core`](../core) — `LocaleTag` type and pipeline infrastructure
-- [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
+- [`@mailwoman/postcode`](https://www.npmjs.com/package/@mailwoman/postcode) — `computeQueryShape` produces the `QueryShape` input
+- [`@mailwoman/kind-classifier`](https://www.npmjs.com/package/@mailwoman/kind-classifier) — classifies query kind from normalized input and `QueryShape`
+- [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core) — `LocaleHint` type and pipeline coordinator
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

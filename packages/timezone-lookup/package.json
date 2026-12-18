@@ -1,7 +1,20 @@
 {
 	"name": "@mailwoman/timezone-lookup",
 	"version": "12.7.0",
-	"description": "Coordinate → IANA timezone, server-side. Point-in-polygon over timezone-boundary-builder polygons in a node:sqlite DB; UTC offset via Intl (no tz-db dependency). An @mailwoman/annotations Annotator.",
+	"description": "Offline point-in-polygon lookup mapping coordinates to IANA timezones and UTC offsets in SQLite.",
+	"keywords": [
+		"annotations",
+		"geocoding",
+		"iana",
+		"mailwoman",
+		"point-in-polygon",
+		"sqlite",
+		"timezone"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/variant-aliases",
 	"version": "12.7.0",
-	"description": "Regional variant alias table — local terms for amenities/brands blocked by locale. 'servo' → fuel (en-AU), 'マクド' → McDonald's (ja-JP), 'PFK' → KFC (fr-CA).",
+	"description": "Locale-scoped regional alias lookup for amenity and brand search queries.",
+	"keywords": [
+		"aliases",
+		"amenities",
+		"brands",
+		"geocoding",
+		"i18n",
+		"locale",
+		"mailwoman",
+		"poi"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

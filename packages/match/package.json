@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/match",
 	"version": "12.7.0",
-	"description": "The geocode-first record matcher: block → score → cluster. This first reduce ships the string comparators (Jaro / Jaro-Winkler + an edit-distance fallback for compound surnames) that the Fellegi-Sunter scorer is built on.",
+	"description": "Geocode-first probabilistic record matching primitives: spatial blocking, Fellegi-Sunter scoring, EM estimation, and clustering.",
+	"keywords": [
+		"deduplication",
+		"entity-resolution",
+		"fellegi-sunter",
+		"geocoding",
+		"jaro-winkler",
+		"mailwoman",
+		"record-linkage",
+		"spatial-blocking"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

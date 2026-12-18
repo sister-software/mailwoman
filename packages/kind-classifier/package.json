@@ -1,7 +1,19 @@
 {
 	"name": "@mailwoman/kind-classifier",
 	"version": "12.7.0",
-	"description": "Stage 2.5 of the runtime pipeline — categorize inputs by query shape (postcode_only / locality_only / structured_address / intersection / po_box / landmark / vague). Rule-based for v1.",
+	"description": "Query kind classification for address inputs, identifying structured addresses, postcodes, localities, intersections, PO boxes, and intent.",
+	"keywords": [
+		"address-parser",
+		"classification",
+		"geocoding",
+		"mailwoman",
+		"query-classification",
+		"query-intent"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

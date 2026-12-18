@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/maplibre-geocoder",
 	"version": "12.7.0",
-	"description": "Framework-agnostic MapLibre GL JS geocoder control and typed Mailwoman HTTP API adapter for native, Photon, Nominatim, and custom backends.",
+	"description": "Zero-React MapLibre GL JS geocoder control and typed HTTP adapter for Mailwoman, Photon, Nominatim, and custom offline backends.",
+	"keywords": [
+		"autocomplete",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"maplibre",
+		"maplibre-gl",
+		"nominatim",
+		"photon"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

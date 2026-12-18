@@ -1,11 +1,21 @@
 {
 	"name": "@mailwoman/recognizer",
 	"version": "12.7.0",
-	"description": "A declarative grammar library and recognition engine for the formal languages in geographic queries: a deterministic JSON intermediate representation, compiled automata, captures and validators, and a WebAssembly adapter with a synchronous first-call loader.",
+	"description": "Declarative grammar engine in WebAssembly that recognizes coordinates, grid codes, geographic identifiers, routes, and query intent.",
 	"keywords": [
+		"coordinates",
+		"geocoding",
 		"grammar",
-		"recognition"
+		"mailwoman",
+		"query-intent",
+		"recognition",
+		"wasm",
+		"webassembly"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

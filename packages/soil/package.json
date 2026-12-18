@@ -1,17 +1,18 @@
 {
 	"name": "@mailwoman/soil",
 	"version": "12.7.0",
-	"description": "USDA NRCS SSURGO soil capability — acquisition, build, and the soil.db layer reader",
+	"description": "USDA NRCS SSURGO soil capability spatial layer builder and H3-indexed SQLite reader.",
 	"keywords": [
 		"farmland",
 		"geospatial",
 		"h3",
 		"land-capability",
+		"mailwoman",
 		"nrcs",
 		"soil",
 		"ssurgo"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

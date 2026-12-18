@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/corpus",
 	"version": "12.7.0",
-	"description": "Mailwoman corpus pipeline: BIO-labeled dataset builder for the neural classifier.",
+	"description": "BIO-labeled address training corpus pipeline with country adapters, synthetic generators, and license-policy filtering.",
+	"keywords": [
+		"address-parsing",
+		"corpus",
+		"dataset",
+		"geocoding",
+		"mailwoman",
+		"nlp",
+		"sequence-labeling",
+		"training-data"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

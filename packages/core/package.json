@@ -1,7 +1,20 @@
 {
 	"name": "@mailwoman/core",
 	"version": "12.7.0",
-	"description": "Mailwoman core: tokenization, decoder, formatter, resources, filters, utils.",
+	"description": "Core pipeline coordinator, parse-tree decoder, tokenization primitives, and runtime utilities for Mailwoman.",
+	"keywords": [
+		"address-parser",
+		"decoder",
+		"geocoding",
+		"mailwoman",
+		"pipeline",
+		"tokenization",
+		"typescript"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

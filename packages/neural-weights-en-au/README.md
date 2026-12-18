@@ -1,45 +1,41 @@
 # @mailwoman/neural-weights-en-au
 
-Mailwoman neural-classifier weights for locale `en-au`. Data-only overlay — shares the base
-`model.onnx` + `tokenizer.model` from `@mailwoman/neural-weights-en-us` (byte-identical encoder).
+Australian English (`en-AU`) data-only weights overlay for [Mailwoman](https://mailwoman.post). It enables Australian locale routing and country-scoped disambiguation (for example, resolving `WA` as Western Australia instead of Washington) while sharing `model.onnx` and `tokenizer.model` from `@mailwoman/neural-weights-en-us` via `mailwoman.baseWeights`.
 
-## What this package ships
-
-- Country-surface lexicon (shared gazetteer artifact, symlinked from `data/gazetteer/`)
-- Street-morphology FST (locale-general, symlinked from `$MAILWOMAN_DATA_ROOT/db/wof/`)
-
-## What this package doesn't ship (yet)
-
-- **No postcode-au.bin** — no WOF AU postcode database exists. The anchor channel resolves off for
-  en-au loads. Tracked as a follow-up.
-- **No pair-index-au.bin** — PIX1 placetype-pair retrieval not yet calibrated for AU. Needs the
-  AU address register (GNAF/OA) for pair extraction.
-- **No anchor-lexicon** — the gazetteer channel resolves off. Same posture as en-nz.
-
-## Purpose (2026-08-08)
-
-This overlay exists so `--locale en-AU` resolves and the resolver's country scope constrains the
-candidate lookup. The 2026-08-07 FIRST-PASS benchmark found 8 Western Australia rows misrouting
-≥15,000 km under the en-US production default because "WA" was read as Washington State. The
-locale's country scope (AU) fixes that class without any model change or training.
-
-## Dev setup
+## Install
 
 ```sh
-node scripts/link-dev-weights.ts
+npm install mailwoman @mailwoman/neural-weights-en-us @mailwoman/neural-weights-en-au
 ```
 
-Links the country lexicon and street-morphology FST into the package dir. No derived artifacts
-need building. At this stage the package ships only the two lexicon files.
+## Usage
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-AU" })
+const { tree } = await parser.parse("42 St Georges Terrace, Perth WA 6000")
+console.log(decodeAsJSON(tree))
+```
+
+```sh
+mailwoman parse "42 St Georges Terrace, Perth WA 6000" --locale en-AU
+```
+
+## What this package includes
+
+- **Shared evidence lexicons:** `anchor-lexicon-v1.json`, `country-surface-lexicon-v1.json`, `locality-surface-lexicon-v7.json`, and `street-type-lexicon-v4.json`, matching the channels the base model expects.
+- **Street morphology:** `fst-street-morphology.bin` for street-type analysis.
+- **Metadata and provenance:** `model-card.json`, `PROVENANCE.json`, and `LICENSE.md`.
 
 ## Attribution
 
-This overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on
-address rows derived from OpenStreetMap. A consumer who installs only this package receives rows that graph was
-trained to read, so the notice applies here too:
+This weights overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on address rows derived from OpenStreetMap:
 
-> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0
-> (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
+> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
 
-`LICENSE.md` in this package repeats the base graph's required attributions, and
-https://mailwoman.post/resources/osm/attribution explains how Mailwoman reads the license.
+`LICENSE.md` and `PROVENANCE.json` in this package repeat the base model's required attributions, and https://mailwoman.post/resources/osm/attribution explains Mailwoman's ODbL compliance statement.
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

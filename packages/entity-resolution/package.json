@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/entity-resolution",
 	"version": "12.7.0",
-	"description": "The geocode-first record-matching application: resolve messy contact/organization records into canonical, geocoded entities (block → score → cluster) and export them as GeoJSON for spatial analysis. The clinic-funding use case mailwoman was built for.",
+	"description": "Geocode-first entity resolution pipeline that ingests, blocks, scores, clusters, and exports canonical records as GeoJSON.",
+	"keywords": [
+		"deduplication",
+		"entity-resolution",
+		"fellegi-sunter",
+		"geocoding",
+		"geojson",
+		"mailwoman",
+		"reconciliation",
+		"record-linkage"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

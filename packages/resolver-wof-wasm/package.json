@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/resolver-wof-wasm",
 	"version": "12.7.0",
-	"description": "Who's On First WASM resolver — browser-side PlaceLookup backed by @sqlite.org/sqlite-wasm. Drop-in replacement for @mailwoman/resolver-wof-sqlite when you need a static-asset deploy (Phase B of the demo plan).",
+	"description": "Browser Who's On First place resolver backed by sqlite-wasm with multiplexed HTTP byte-range queries.",
+	"keywords": [
+		"browser-geocoding",
+		"gazetteer",
+		"http-range",
+		"mailwoman",
+		"sqlite-wasm",
+		"wasm",
+		"webassembly",
+		"whosonfirst"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

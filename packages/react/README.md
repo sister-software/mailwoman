@@ -1,51 +1,82 @@
 # @mailwoman/react
 
-This package provides React components and headless hooks for [mailwoman](https://mailwoman.post). It
-packages the parse/geocode/POI explorers from the docs site as smaller parts for use in any React app.
+Build address-parsing, geocoding, and POI-intent interfaces in React with ready-to-mount explorers, pure presentational components, and headless hooks.
 
-## What's in the box
+No component imports CSS automatically, so root imports stay safe for server-side rendering and Node.js. Heavy neural WASM, SQLite, and MapLibre dependencies stay out of the root bundle.
 
-The package contains two composed explorers, plus the small presentational units and headless hooks
-they're built from:
+## Install
 
-- **`POIExplorer`** is a self-contained POI-intent tester (classify → subject → OverpassQL). The intent
-  path runs entirely offline over `@mailwoman/kind-classifier`, `@mailwoman/poi-taxonomy`, and
-  `@mailwoman/postcode`, without weights or network access. A live poi.db search is opt-in through an
-  injected `runLiveSearch` probe, so the httpvfs/worker implementation never enters this package's graph.
-- **`PipelineExplorer`** is a parse and resolve tester driven by an **injected `PipelineRuntime`**. The
-  host supplies `runParse` (compute shape → classify → resolve) and the heavy visualizers as `panels`,
-  which keeps the neural WASM kernel, sqlite-wasm, and node builtins out of this package entirely.
-
-The headless hooks, `usePOISearch` and `useParsePipeline`, own the state machines. The presentational
-units (`QueryInput`, `SubjectPanel`, `OverpassBlock`, `LiveResultsBlock`, `ComponentTable`,
-`ResolvedPlace`, `CandidatePicker`, `KindBadge`, `LoadingIndicator`, …) are pure and prop-driven.
-
-## Usage
-
-```tsx
-import { POIExplorer, PipelineExplorer } from "@mailwoman/react"
-
-import "@mailwoman/react/styles.css"
+```sh
+npm install @mailwoman/react react react-dom
 ```
 
-The stylesheet ships as a standalone file (`@mailwoman/react/styles.css`). It is plain CSS with a `mw-`
-prefix. It reads the Sister Software brand tokens (`--ss-*`, from `@sister.software/theme`) plus
-Mailwoman's own (`--mw-*`), and pulls `tokens.css` in itself, so it renders the same inside Docusaurus
-and standalone. Set `data-theme="dark"` on `<html>` for the dark theme. Load `@mailwoman/react/fonts.css`
-for Archivo display, Go Musubi reading and small caps, Fira Code, and the M PLUS U Japanese companion. Font binaries
-load from `public.sister.software`. No component imports CSS, so the bare package import stays safe to load in Node.
+## Quick start
 
-## Development
+### Offline POI intent explorer
 
-- `yarn workspace @mailwoman/react storybook` runs Storybook (Vite) for every unit and the composed
-  explorers, with mocked runtimes that need no network or database.
-- `yarn workspace @mailwoman/react test:browser` runs the Vitest browser-mode component and hook tests
-  (Playwright / headless Chromium).
+`POIExplorer` classifies free-text POI queries, extracts categories or brands, and emits OverpassQL completely offline with zero network calls or model weights:
 
-New React code uses hooks and current idioms: derive values during render, and use refs and reducers
-where they're idiomatic. Legacy context is out. A lint finding is answered by restructuring the
-component, never by a disable comment.
+```tsx
+import { POIExplorer } from "@mailwoman/react"
+
+import "@mailwoman/react/styles.css"
+
+export function POISearchPage() {
+	return <POIExplorer defaultText="Chinese restaurants in London" />
+}
+```
+
+Pass an optional `runLiveSearch` callback when you also want live `poi.db` results.
+
+### Address parse and resolve explorer
+
+`PipelineExplorer` connects to any parse-and-resolve backend through an injected `PipelineRuntime` — a hosted [`@mailwoman/api`](https://www.npmjs.com/package/@mailwoman/api) server, a local endpoint, or [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime):
+
+```tsx
+import { PipelineExplorer, type PipelineRuntime } from "@mailwoman/react"
+
+import "@mailwoman/react/styles.css"
+
+const runtime: PipelineRuntime = {
+	ready: true,
+	parseStageLabels: ["Parsing address", "Resolving place"],
+	async runParse(input, { onStage }) {
+		onStage(0)
+		const response = await fetch("https://api.mailwoman.post/parse", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ address: input }),
+		})
+		const data = await response.json()
+		onStage(1)
+		return {
+			input,
+			nodes: data.tree.roots,
+			candidates: [],
+		}
+	},
+}
+
+export function AddressParserPage() {
+	return <PipelineExplorer runtime={runtime} defaultAddress="1600 Amphitheatre Parkway, Mountain View, CA 94043" />
+}
+```
+
+## Headless hooks and building blocks
+
+Compose custom UIs directly from the exported hooks and pure components:
+
+- **Hooks:** `usePOISearch`, `useParsePipeline`, and `useReleaseRuntime`.
+- **Components:** `ComponentTable`, `ResolvedPlace`, `CandidatePicker`, `SubjectPanel`, `OverpassBlock`, `LiveResultsBlock`, `KindBadge`, `PresetChips`, `CopyButton`, and `LoadingIndicator`.
+- **Map components:** Import MapLibre-powered map components from `@mailwoman/react/map` (requires optional peers `maplibre-gl` and `react-map-gl`) so MapLibre stays out of apps that only parse addresses.
+
+## Styles and themes
+
+Import `@mailwoman/react/styles.css` once at your app root. The stylesheet uses plain `mw-` classes driven by CSS custom properties (`@mailwoman/react/tokens.css` is imported automatically).
+
+- Set `data-theme="dark"` on `<html>` to enable dark mode.
+- Import `@mailwoman/react/fonts.css` optionally for the bundled typography scale.
 
 ## License
 
-AGPL-3.0-only OR LicenseRef-Commercial. See the [mailwoman repository](https://github.com/sister-software/mailwoman).
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

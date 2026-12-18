@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/libpostal",
 	"version": "12.7.0",
-	"description": "libpostal drop-in — a libpostal-compatible parse/expand HTTP API over Mailwoman's neural address parser. The lowest-dependency drop-in: parse needs no gazetteer. Run it with `npx @mailwoman/libpostal serve`.",
+	"description": "libpostal-compatible address parse and expand HTTP API powered by Mailwoman's neural parser with zero native C dependencies.",
+	"keywords": [
+		"address-normalization",
+		"address-parser",
+		"geocoding",
+		"http-api",
+		"libpostal",
+		"mailwoman",
+		"offline",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

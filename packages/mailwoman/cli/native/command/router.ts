@@ -145,18 +145,21 @@ const COMMAND_GROUP_SUMMARIES: Readonly<Record<string, string>> = {
 }
 
 async function readCommandSummary(directory: URL, name: string): Promise<string> {
-	const directFile = new URL(`${name}.js`, directory)
-	const indexFile = new URL(`${name}/index.js`, directory)
+	for (const candidateParts of commandPathCandidates(name)) {
+		const joined = candidateParts.join("/")
+		const directFile = new URL(`${joined}.js`, directory)
+		const indexFile = new URL(`${joined}/index.js`, directory)
 
-	for (const candidate of [directFile, indexFile]) {
-		if (await tryStat(candidate)) {
-			const description = declaredCommandDescription(await readLocalTextFile(candidate))
+		for (const candidate of [directFile, indexFile]) {
+			if (await tryStat(candidate)) {
+				const description = declaredCommandDescription(await readLocalTextFile(candidate))
 
-			if (description) return description
+				if (description) return description
+			}
 		}
 	}
 
-	return COMMAND_GROUP_SUMMARIES[name] ?? ""
+	return directory.href === COMMANDS_ROOT.href ? (COMMAND_GROUP_SUMMARIES[name] ?? "") : ""
 }
 
 async function groupHelp(parts: readonly string[]): Promise<number> {

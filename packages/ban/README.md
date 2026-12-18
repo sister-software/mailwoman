@@ -1,57 +1,52 @@
 # @mailwoman/ban
 
-Base Adresse Nationale (France) rooftop ingestion. This package reads the open BAN CSV dumps
-(`adresses-<dept>.csv`, adresse.data.gouv.fr) and builds the **national FR address-point database** on the
-same situs schema that the US rooftop tier uses. The existing `AddressPointSqliteLookup` reads it without
-changes. The resolver gains rooftop precision across France from the authoritative government register
-(26M addresses) instead of the sparse community fallback (OSM-FR, ~1.1M points).
+Add rooftop address-point precision across France from the official Base Adresse Nationale (BAN) register. This package provides the SQLite extract reader for Mailwoman's geocoder and a streaming ingestion SDK that builds national databases from open government CSV dumps.
 
-This package is the French counterpart of the 50-state US situs layer (#1012). It addresses the measured
-FR rooftop gap. Commune resolution was already ~99% at 25 km, but at 1 km it sat at ~37% and stayed _flat_ from
-clean to messy input. That flatness indicates a coverage ceiling rather than a parse problem, and BAN
-supplies the missing coverage.
-
-## The licensing boundary
-
-The OpenStreetMap tier is ODbL. BAN is published under the **License Ouverte / Open License 2.0
-(Etalab)**, which requires attribution only and has **no share-alike** clause. The built database
-therefore ships under the same terms as the permissive Mailwoman core (Who's On First, Overture,
-OpenAddresses, GeoNames), and it doesn't require lawyer sign-off. The one standing obligation is
-attribution:
-
-- **This package contains code only.** It contains no BAN bytes.
-- **Any result resolved through a BAN point requires attribution.** The `source` on every BAN point is
-  `ban:fr`, and the resolver should display
-  _"© les contributeurs de la Base Adresse Nationale (adresse.data.gouv.fr)"_.
-
-## Build the database
-
-BAN's per-département dumps are a current source under `$MAILWOMAN_CACHE_ROOT/sources/ban/`. The build
-streams them without an external CLI or DuckDB, so it has few dependencies and doesn't run out of memory
-on the 26M-row national set.
+## Install
 
 ```sh
-# 1. Download the per-département dumps (or the national adresses-france.csv.gz):
-#    https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-<dept>.csv.gz
-#    → $MAILWOMAN_CACHE_ROOT/sources/ban/   (where `mailwoman corpus fetch ban` writes them)
-
-# 2. Build the national extract (writes $MAILWOMAN_DATA_ROOT/db/ban/address-points-fr.db, sealed 0444):
-node packages/ban/out/tools/build/address-point-database.js \
-  --csv-dir $MAILWOMAN_CACHE_ROOT/sources/ban --release 2026-05-18
-
-# Validate on a few départements first (transient; skips the provenance rewrite):
-node packages/ban/out/tools/build/address-point-database.js --depts 48,2A,05 --out /tmp/ban-sample.db
+npm install @mailwoman/ban
 ```
 
-The build records provenance (source URL, license, release, row count, md5) in `ban/ATTRIBUTION.json` at
-creation, seals the artifact read-only, and swaps it into place atomically. The database is a new,
-additive file, and the build never touches the OSM database beside it.
+Requires Node.js `^24.22.3 || >=26.13.1`.
 
-## The resolution tier
+## Quick start
 
-`BANRegionDatabaseProvider.for(country)` is wired into `GeocodeDeps.nationalExtracts`. The resolver
-consults it **ahead of** the OSM `osmExtracts` tier, because a national authoritative register outranks
-the community fallback, and only for a non-US parse. BAN rows store their own postcode and commune, so the
-lookup keys on the scoped (`postcode` → `locality`) probes and needs no bbox fall-through. Interpolation
-for house numbers that BAN doesn't list isn't built yet. BAN adds the exact-point tier, and its point
-density is the reason to use it.
+```ts
+import { BANRegionDatabaseProvider } from "@mailwoman/ban"
+import { PathBuilder } from "path-ts"
+
+const dataRoot = new PathBuilder("/path/to/mailwoman-data")
+using provider = await BANRegionDatabaseProvider.create(dataRoot)
+
+const { addressPoints } = provider.for("FR")
+```
+
+Call `BANRegionDatabaseProvider.create(dataRoot)` once at startup so the provider probes on-disk extracts asynchronously and answers `provider.for(country)` synchronously during geocoding.
+
+## Coverage and capabilities
+
+- **National French coverage:** Covers metropolitan France (`FR`) and its five overseas departments (`GP`, `MQ`, `GF`, `RE`, `YT`) from ~26 million official BAN records.
+- **Rooftop and street tiers:** Opens `address-points-fr.db` for exact house-number lookups and optional `street-centroids-fr.db` for street-only queries.
+- **Locale-matched street keys:** Exports `banExtractCountryFor`, `streetLocaleForBANCountry`, and `supportedBANCountries` so build and query normalization stay aligned.
+- **CSV ingestion SDK:** `@mailwoman/ban/sdk/*` streams semicolon-delimited `adresses-<dept>.csv` and `.csv.gz` dumps line by line without external database tooling, preserving `lieu-dit` names and sealing the output database read-only.
+
+## Acquire BAN source files
+
+Fetch the latest per-department CSV dumps with the [`mailwoman`](https://www.npmjs.com/package/mailwoman) CLI:
+
+```sh
+mailwoman corpus fetch ban
+```
+
+Built databases sit alongside Mailwoman's gazetteer under `$MAILWOMAN_DATA_ROOT/db/ban/` and rank ahead of community OpenStreetMap extracts during resolution.
+
+## Data attribution
+
+This npm package ships code only and contains no BAN data bytes. BAN data is published by the French government (`adresse.data.gouv.fr`) under the **Licence Ouverte / Open Licence 2.0 (Etalab)**, which permits commercial and non-commercial reuse without share-alike obligations. Display this credit when presenting results resolved from a BAN database:
+
+> © les contributeurs de la Base Adresse Nationale (adresse.data.gouv.fr)
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

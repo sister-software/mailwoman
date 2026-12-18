@@ -1,41 +1,43 @@
 # @mailwoman/neural-weights-de-de
 
-German (`de-DE`) weights overlay for [mailwoman](https://mailwoman.post).
-
-**Data-only.** This package ships no model of its own — it declares
-`mailwoman.baseWeights: "@mailwoman/neural-weights-en-us"` and shares that package's `model.onnx`
-and `tokenizer.model`. What it adds is `postcode-de.bin` and the German **placetype-pair index**: 85,605
-`(Ortsteil, Gemeinde)` pairs from Who's On First, applied as a soft decode-time prior so
-`Neusser Str. 12, Nippes, 50733 Köln` resolves `Nippes` as a dependent locality instead of losing it.
-
-It also ships the four evidence lexicons the base model was trained against — `anchor-lexicon-v1.json`,
-`country-surface-lexicon-v1.json`, `street-type-lexicon-v4.json`, `locality-surface-lexicon-v7.json` — and
-its `model-card.json` copies the base card's `requires` block, so a consumer runs the same channels the
-board grades. A data-only overlay without them ran gazetteer, country and both evidence channels off
-against a model trained with them (#2115).
-
-## Why an overlay exists at all
-
-The pair index is conditioned on the resolved locale's country, so a German artifact shipped inside
-another locale's package could never fire. A carrier package is the only way the prior reaches
-German input — which is what blocked this locale until now, rather than any shortage of data.
+German (`de-DE`) data-only weights overlay for [Mailwoman](https://mailwoman.post). It unlocks Germany address parsing with German postcode anchors, `Ortsteil` and `Gemeinde` placetype pairs, and autocomplete data while sharing `model.onnx` and `tokenizer.model` from `@mailwoman/neural-weights-en-us` via `mailwoman.baseWeights`.
 
 ## Install
 
-```sh npm2yarn
-npm install @mailwoman/neural-weights-de-de
+```sh
+npm install mailwoman @mailwoman/neural-weights-en-us @mailwoman/neural-weights-de-de
 ```
 
-Then resolve weights for `de-DE`; `@mailwoman/neural` picks up the sibling index automatically.
+## Usage
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser({ locale: "de-DE" })
+const { tree } = await parser.parse("Neusser Str. 12, Nippes, 50733 Köln")
+console.log(decodeAsJSON(tree))
+```
+
+```sh
+mailwoman parse "Neusser Str. 12, Nippes, 50733 Köln" --locale de-DE
+```
+
+## What this package includes
+
+- **German postcode anchors:** `postcode-de.bin` for five-digit German postcodes.
+- **German placetype-pair index:** `pair-index-de.bin`, supplying Who's On First `Ortsteil` and `Gemeinde` pairs for dependent-locality disambiguation.
+- **Autocomplete and street morphology:** `fst-de-de.bin` and `fst-street-morphology.bin`.
+- **Shared evidence lexicons:** `anchor-lexicon-v1.json`, `country-surface-lexicon-v1.json`, `locality-surface-lexicon-v7.json`, and `street-type-lexicon-v4.json`.
+- **Metadata and provenance:** `model-card.json`, `PROVENANCE.json`, and `LICENSE.md`.
 
 ## Attribution
 
-This overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on
-address rows derived from OpenStreetMap. A consumer who installs only this package receives rows that graph was
-trained to read, so the notice applies here too:
+This weights overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on address rows derived from OpenStreetMap:
 
-> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0
-> (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
+> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
 
-`LICENSE.md` in this package repeats the base graph's required attributions, and
-https://mailwoman.post/resources/osm/attribution explains how Mailwoman reads the license.
+The German placetype-pair index (`pair-index-de.bin`) uses place data from Who's On First (https://whosonfirst.org/docs/licenses/). `LICENSE.md` and `PROVENANCE.json` in this package list the full source attributions, and https://mailwoman.post/resources/osm/attribution explains Mailwoman's ODbL compliance statement.
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

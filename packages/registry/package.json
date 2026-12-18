@@ -1,15 +1,23 @@
 {
 	"name": "@mailwoman/registry",
 	"version": "12.7.0",
-	"description": "A generated, typed registry of standardized identifiers and their relationships: ISO 3166-1 country codes, IATA airport codes, ISO 639 language subtags, ISO 15924 scripts and BCP 47 tags in this release, compiled from pinned open sources into RGY1 lookup artifacts with branded types, a synchronous TypeScript reader, a Rust lookup core and a WebAssembly batch adapter.",
+	"description": "Typed, tree-shakeable registries for ISO 3166, IATA, BCP 47, ISO 15924, ISO 639, country groupings, and a WebAssembly batch classifier.",
 	"keywords": [
 		"airport-codes",
 		"bcp47",
 		"country-codes",
 		"iata",
+		"iso-15924",
 		"iso-3166",
-		"registry"
+		"iso-639",
+		"mailwoman",
+		"registry",
+		"wasm"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

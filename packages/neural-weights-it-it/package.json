@@ -1,7 +1,22 @@
 {
 	"name": "@mailwoman/neural-weights-it-it",
 	"version": "12.7.0",
-	"description": "it-IT weights overlay for mailwoman — data-only; shares the base model with @mailwoman/neural-weights-en-us.",
+	"description": "Italian (it-IT) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"it-it",
+		"italian",
+		"italy",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

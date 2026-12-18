@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/neural-weights-en-us",
 	"version": "12.7.0",
-	"description": "Mailwoman neural-classifier weights for locale 'en-us'. Data-only package — loaded by @mailwoman/neural at runtime.",
+	"description": "Base neural address-parser weights for Mailwoman covering US English (en-US) and Latin-script locales.",
+	"keywords": [
+		"address-parser",
+		"en-us",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address",
+		"united-states"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

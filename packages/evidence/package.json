@@ -1,13 +1,20 @@
 {
 	"name": "@mailwoman/evidence",
 	"version": "12.7.0",
-	"description": "The typed-evidence interface — observation, relation and prior, and the epistemic-status axis that says what may be claimed about a value, kept separate from the mechanism that produced it.",
+	"description": "Typed evidence records, epistemic statuses, coverage-backed exclusions, and Zod schemas for geographic claims.",
 	"keywords": [
 		"epistemic-status",
 		"evidence",
 		"geocoding",
-		"provenance"
+		"mailwoman",
+		"provenance",
+		"typescript",
+		"zod"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

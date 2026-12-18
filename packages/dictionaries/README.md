@@ -1,28 +1,39 @@
 # @mailwoman/dictionaries
 
-Vendored address reference data for Mailwoman, with the functions that locate it:
+Access bundled multilingual address dictionaries and per-country postal metadata from Node without managing upstream downloads. Resolve dictionary file paths directly or read language-specific stopwords with one function call.
 
-- `data/libpostal/` holds the [libpostal](https://github.com/openvenues/libpostal) dictionaries
-  (MIT), one directory per language.
-- `data/chromium-i18n/ssl-address/` holds Google
-  [libaddressinput](https://github.com/google/libaddressinput) per-country address metadata
-  (Apache-2.0).
-- `data/internal/dictionaries/` holds tables this repository curates.
+## Install
 
-`data/PROVENANCE.md` records which command wrote each directory, and `THIRD_PARTY_NOTICES.md`
-states the terms.
-
-## Library
-
-```ts
-import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
-import { resourceDictionaryPath, sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
-
-await readLibPostalSingleWordStopwords("fr") // Set { "la", "le", "des", … }
-resourceDictionaryPath("libpostal", "en", "street_types.txt")
+```sh
+npm install @mailwoman/dictionaries
 ```
 
-## Refresh the data
+## Quick start
 
-`mailwoman dev download libpostal-resources` and `mailwoman dev download ssl-address` run the
-acquisition modules under `sdk/` and rewrite the checked-in trees.
+```ts
+import { readLibPostalSingleWordStopwords, resourceDictionaryPath, sslAddressSpecsPath } from "@mailwoman/dictionaries"
+
+const stopwords = await readLibPostalSingleWordStopwords("fr")
+// Set { "la", "le", "des", … }
+
+const streetTypesFile = resourceDictionaryPath("libpostal", "en", "street_types.txt")
+const countryMetadataDir = sslAddressSpecsPath().toString()
+```
+
+## Bundled data
+
+- **libpostal dictionaries** — per-language street types, directionals, unit terms, and stopwords under `libpostal`.
+- **Google libaddressinput metadata** — per-country address format and postal-code specs via `sslAddressSpecsPath()`.
+- **Curated reference tables** — supplemental postal and place-name tables under `internal`.
+
+All path helpers resolve through the package manifest, so paths work identically in local checkouts and installed `node_modules`.
+
+## Data attribution
+
+- [libpostal](https://github.com/openvenues/libpostal) dictionaries — MIT (© 2015 openvenues).
+- Google [libaddressinput](https://github.com/google/libaddressinput) address metadata — Apache-2.0.
+- [Who's On First](https://whosonfirst.org/) derived reference tables — see [whosonfirst.org/docs/licenses](https://www.whosonfirst.org/docs/licenses/).
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

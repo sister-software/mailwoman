@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/mtf",
 	"version": "12.7.0",
-	"description": "Multilingual Token Framework: Mailwoman's subword tokenizer, a Rust core compiled to WASM with a TypeScript loader. It reproduces SentencePiece v0.2.2's pieces and offsets on the shipped unigram model and is the tokenizer runtime for @mailwoman/neural.",
+	"description": "Fast Rust-to-WebAssembly subword tokenizer compatible with SentencePiece unigram models and native UTF-8 byte offsets.",
+	"keywords": [
+		"mailwoman",
+		"rust",
+		"sentencepiece",
+		"subword",
+		"tokenizer",
+		"unigram",
+		"wasm",
+		"webassembly"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

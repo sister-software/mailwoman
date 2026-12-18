@@ -1,60 +1,46 @@
 # mailwoman
 
-**A calibrated, retrieval-augmented postal-address parser.**
+Parse messy postal addresses into structured components and resolve them to coordinates — completely offline, with calibrated probabilities.
 
-Mailwoman parses free-text postal addresses into structured components (house
-number, street, locality, region, postcode, country, …) and resolves them to
-coordinates via a gazetteer. It is the user-facing CLI and library entry point
-for the Mailwoman ecosystem.
+Mailwoman ships as one `npm install` with a CLI, a TypeScript library, and the en-US neural model bundled.
+
+## Quick start
 
 ```sh
-# CLI — parse an address
 npx mailwoman parse "1600 Amphitheatre Parkway, Mountain View, CA 94043"
 ```
 
+```sh
+npm install mailwoman
+```
+
 ```ts
-// Library — parse programmatically
 import { createParser, decodeAsJSON } from "mailwoman"
 
 await using parser = await createParser()
 
 const { tree } = await parser.parse("1600 Amphitheatre Parkway, Mountain View, CA 94043")
 console.log(decodeAsJSON(tree))
-// { region: "CA", locality: "Mountain View", street: "Amphitheatre",
-//   house_number: "1600", street_suffix: "Parkway", postcode: "94043" }
+// {
+//   house_number: "1600",
+//   street: "Amphitheatre",
+//   street_suffix: "Parkway",
+//   locality: "Mountain View",
+//   region: "CA",
+//   postcode: "94043"
+// }
 ```
 
-## What it does
+Requires Node.js 24+ (`^24.22.3 || >=26.13.1`).
 
-Mailwoman **isn't** an LLM and none of it is generative. It is a small
-transformer encoder (~30M params) doing BIO token classification over a 33-label
-address schema. That plain NER design suits short, structured strings.
+## How it works
 
-The design splits the problem in two:
+Mailwoman splits address understanding into two clean halves:
 
-- **The model learns the grammar** — a sequence labeler trained from scratch
-  on a diverse corpus of real and synthetic addresses.
-- **The gazetteer knows the atlas** — a provenance-tracked Who's On First
-  database that resolves parsed components to real-world places and coordinates.
+- **A compact neural encoder learns grammar.** A ~30M-parameter transformer runs BIO token classification over a 33-label postal schema. It is non-generative, deterministic, and fast on CPU.
+- **A local gazetteer knows geography.** A provenance-tracked Who's On First SQLite database resolves parsed components to real places and coordinates.
 
-Knowledge arrives at inference as _soft input features_ (anchors) — it
-informs, never overrides. If you know RAG from the LLM world, this is RAG
-for token classification.
-
-## Installation
-
-```sh
-# Parser: CLI, neural runtime and the US-English model weights
-npm install mailwoman
-
-# Optional: coordinate resolution (the `geocode` command + `--resolve`)
-npm install @mailwoman/resolver-wof-sqlite
-
-# Optional: French model
-npm install @mailwoman/neural-weights-fr-fr
-```
-
-Requires Node.js ≥ 22.5.1.
+Geographic knowledge arrives at inference as soft input anchors — it guides classification without overriding the model. Each parsed node records a calibrated probability rather than a raw score.
 
 ## CLI
 
@@ -62,152 +48,86 @@ Requires Node.js ≥ 22.5.1.
 # Parse an address
 mailwoman parse "123 Main St, Springfield, IL 62701"
 
-# Parse with explicit locale
+# Parse with an explicit locale
 mailwoman parse "10 Rue de la Paix, 75002 Paris" --locale fr-FR
 
-# Geocode an address (requires @mailwoman/resolver-wof-sqlite)
+# Pull the worldwide places gazetteer and geocode locally
+mailwoman data pull places
 mailwoman geocode "1600 Amphitheatre Pkwy, Mountain View, CA 94043"
 
-# Entity resolution (dedup / cross-dataset matching)
+# List administrative places in a bounding box
+mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
+
+# Search points of interest near an anchor place
+mailwoman poi "Chinese restaurants in London"
+
+# Deduplicate records across datasets
 mailwoman registry --sources config.json --out entities.geojson
 
-# Interactive TUI
-mailwoman parse --tui
-
-# Diagnose the install — what works, what's missing, and the one command to fix each gap
-mailwoman doctor          # human-readable checklist (exit 1 if a core check fails)
-mailwoman doctor --json   # machine-readable { checks: [{ id, label, status, detail, fix?, core }], exitCode }
+# Inspect your local install and see one-command fixes
+mailwoman doctor
 ```
 
 ## Library API
 
-`createParser` loads the en-US model and returns a parser that keeps it loaded. `parser.parse` runs
-normalization, locale detection, kind classification, phrase grouping and token classification.
-The caller owns the parser: `await using` releases the model when the scope ends, and a long-lived
-service keeps one parser and calls `await parser[Symbol.asyncDispose]()` at shutdown. The package
-holds zero parser of its own between calls.
+`createParser` loads the en-US model once and keeps it warm across calls. Release it automatically with `await using`, or hold one instance in a long-lived server and call `await parser[Symbol.asyncDispose]()` on shutdown.
 
 ```ts
 import { createParser, decodeAsJSON, decodeAsTuples } from "mailwoman"
 
-await using parser = await createParser()
+await using parser = await createParser({
+	locale: "en-US",
+	caseNormalization: "title-case",
+})
 
-const result = await parser.parse("350 5th Ave, New York, NY 10118")
-```
+const result = await parser.parse("350 5th Ave, New York, NY 10118", {
+	locale: "en-US",
+	placerCountryUse: "filter",
+})
 
-`result` is a `PipelineResult`:
+const json = decodeAsJSON(result.tree)
+const tuples = decodeAsTuples(result.tree)
 
-```ts
-result.tree // the parsed address as a hierarchical AddressTree
-result.kind // { kind: "structured_address" | "postcode_only" | "locality_only" | …, confidence }
-result.locale // detected (or asserted) locale
-result.queryShape // structural input priors
-result.timing // per-stage wall-clock breakdown
-```
-
-Project the tree into the shape you need:
-
-```ts
-decodeAsJSON(result.tree)
-// { region: "NY", locality: "New York", street: "5th",
-//   house_number: "350", street_suffix: "Ave", postcode: "10118" }
-
-decodeAsTuples(result.tree)
-// [["house_number", "350"], ["street", "5th"], …]
-```
-
-The tree is hierarchical and records a calibrated confidence on each node:
-
-```ts
 for (const root of result.tree.roots) {
 	console.log(`${root.tag}: "${root.value}" (${root.confidence.toFixed(2)})`)
-	// region: "NY" (0.91) — locality, street, house_number, postcode nest beneath it
 }
 ```
 
-Confidence calibration ships with the weights: the parser applies the bundled
-per-locale calibrator, so node confidences are calibrated probabilities (a `0.88` is
-right about 88% of the time) rather than raw scores.
+Every call returns a `PipelineResult` containing:
 
-### Options
+- `tree` — hierarchical `AddressTree` with calibrated confidence on every node
+- `kind` — detected query kind (`structured_address`, `postcode_only`, `locality_only`, …) and confidence
+- `locale` — detected or asserted locale
+- `queryShape` — structural input priors
+- `timing` — per-stage wall-clock breakdown
 
-`createParser` options configure a parser, and per-call `PipelineOpts` tune a single parse.
-The ones you'll reach for most:
+## Geocode addresses and spatial layers
 
-```ts
-import { createParser } from "mailwoman"
-
-await using parser = await createParser({
-	locale: "en-US", // the weights package of the primary model (the default)
-	caseNormalization: "title-case", // title-case detected all-caps input before the model (the default)
-})
-
-await parser.parse("350 5TH AVE, NEW YORK, NY 10118", {
-	locale: "en-US", // assert a locale instead of detecting it
-	placerCountryUse: "filter", // confine resolution to a confidently-detected country (the default)
-})
-```
-
-`await using` releases the parser's model when the block ends.
-
-## Geocode addresses
-
-Resolution turns parsed components into a source-prefixed `placeID` (`wof:<id>` for Who's On First records, or
-`<source>:<id>` for synthetic ranges via `formatPlaceID` in `@mailwoman/core/resolver/synthetic-id-ranges`) and a
-coordinate. It needs a gazetteer SQLite database — pull one with `mailwoman data pull places` or build one with
-`mailwoman gazetteer build admin` + `mailwoman gazetteer build fts`. Administrative and postcode resolution returns
-place centroids, and installed address-point or interpolation layers (`@mailwoman/resolver-wof-sqlite/address/keys/`)
-resolve delivery-point and interpolated street coordinates.
+Pull the worldwide gazetteer with `mailwoman data pull places`, or install optional packages for extra models and layers:
 
 ```sh
-# CLI — resolve while parsing, or geocode directly
-mailwoman parse "350 5th Ave, New York, NY 10118" --resolve --resolve-db ./wof.sqlite
-mailwoman geocode "1600 Amphitheatre Pkwy, Mountain View, CA 94043"
+# Coordinate resolution (`mailwoman geocode` and `--resolve`)
+npm install @mailwoman/resolver-wof-sqlite
+
+# Additional locale weights (for example French)
+npm install @mailwoman/neural-weights-fr-fr
 ```
 
-Programmatically, build a `WOFSQLitePlaceLookup` backend (from `@mailwoman/resolver-wof-sqlite`), pass it to
-`createWOFResolver` (from `@mailwoman/resolver`), and hand the resolver to
-`createRuntimePipeline({ classifier, resolver })` from `mailwoman/engine/runtime-pipeline`. The resolved
-`result.tree` roots then hold a `placeID` and coordinate. For browser and Worker hosts, `mailwoman/browser-runtime`
-provides release asset loading (`loadReleaseAssets`, defaulting to `WebNeuralWASMRunner` over `model.mwn1`, `GLX1`
-binary lexicons, GB sector postcodes, and slim v7 FSTs) and the off-main-thread Parser Web Worker
-(`mailwoman/browser-runtime/parser-worker/`). `mailwoman release hf` derives and publishes those four slim artifacts
-automatically alongside `model.onnx`.
-See [Data and locales](https://mailwoman.post/reference/data-and-locales) for database prerequisites and
-installation checks.
+Programmatically, pair `WOFSQLitePlaceLookup` (from `@mailwoman/resolver-wof-sqlite`) with `createWOFResolver` (from `@mailwoman/resolver`) and pass the resolver to `createRuntimePipeline` from `mailwoman/engine/runtime-pipeline`. Resolved `result.tree` roots then hold a `placeID` and coordinate.
 
-### Which place the coordinate comes from
+When no address-point or street-interpolation layer matches, resolution walks an administrative coordinate ladder tuned per country's geography:
 
-When no place finer than an administrative centroid resolved, result assembly walks a ladder and takes the first rung that has a coordinate. That ladder **isn't fixed** — it leads with the postcode when the postcode is the finer thing, and with the locality otherwise:
-
-```
+```text
 GB unit / NL PC6 / CA urban LDU   →   postcode, locality, dependent_locality, region, country
 Germany                            →   postcode, locality, dependent_locality, region, country
-everything else                    →   locality, dependent_locality, postcode, region, country
+all other countries                →   locality, dependent_locality, postcode, region, country
 ```
 
-Both routes to the first arm live in `@mailwoman/codex` and are read by `@mailwoman/resolver`'s `adminLadderForNodes`. The second arm is the #945 convention, adopted for France where one _code postal_ can span several communes.
+For browser and Worker deployments, see [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime) for WASM SIMD inference (`model.mwn1`) and an off-main-thread Parser Web Worker.
 
-The distinction is a fact about a country's **administrative** geography rather than its postal system, and code length doesn't predict it — France and Germany are both five digits and disagree. Germany's Gemeinden are large enough that Berlin is a single locality, so its PLZ is finer by a wide margin: on 2,997 OpenAddresses rows the coordinate p50 goes 5.84 km → 1.24 km, better on every percentile including p99, and the within-5-km population doubles.
+## Points of interest aggregation
 
-Membership is earned by a full-panel measurement, never by a shape that looks tight. See [`@mailwoman/codex`](../codex) for the tier table and what each member measured.
-
-## Points of interest and spatial queries
-
-Beyond single-address parsing and geocoding, `mailwoman` exposes bounding-box place lookup, POI search, and epistemic POI spatial aggregation:
-
-```sh
-# List Who's On First places intersecting a bounding box (use = for negative longitudes)
-mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
-
-# Search venues in or near an anchor place
-mailwoman poi "Chinese restaurants in London"
-
-# Build the sealed poi-rollups.db sidecar for city, region, and country rankings
-mailwoman gazetteer build poi rollups
-```
-
-Programmatically, `mailwoman/poi/aggregate` ranks cities, regions, or countries from `poi-rollups.db` and `admin-global-priority.db` with explicit observed lower bounds, peer category share, transcontinental provenance, and abductive coverage diagnostics:
+Rank cities, regions, or countries from `poi-rollups.db` and `admin-global-priority.db` with `mailwoman/poi/aggregate`:
 
 ```ts
 import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -231,53 +151,35 @@ const result = await aggregatePOIs(
 )
 ```
 
-For full walkthroughs, see [Rank and compare points of interest](https://mailwoman.post/guides/aggregate-pois), [Find administrative places inside a bounding box](https://mailwoman.post/guides/find-places-in-bbox), and [Use the Mailwoman MCP server](https://mailwoman.post/guides/use-mcp).
+## Ecosystem packages
 
-## Architecture
+Each pipeline stage and runtime surface ships as its own package. `mailwoman` wires the core stack together out of the box.
 
-Mailwoman's runtime pipeline is a staged coordinator:
+| Package                                                                                            | Role                                                                      |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`mailwoman`](https://www.npmjs.com/package/mailwoman)                                             | Umbrella CLI and `createParser` library                                   |
+| [`create-mailwoman`](https://www.npmjs.com/package/create-mailwoman)                               | Project scaffolder for browser, Docker, proxy, dedupe, and BYOD workflows |
+| [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core)                                 | Core types, pipeline coordinator, decoder, and dictionaries               |
+| [`@mailwoman/mtf`](https://www.npmjs.com/package/@mailwoman/mtf)                                   | Rust-to-WASM Multilingual Token Framework subword tokenizer               |
+| [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural)                             | Neural inference runtime (ONNX Runtime in Node, WASM SIMD in browsers)    |
+| [`@mailwoman/neural-weights-en-us`](https://www.npmjs.com/package/@mailwoman/neural-weights-en-us) | Bundled en-US model weights and calibrator                                |
+| [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex)                               | Postal reference tables, country rules, and address formatting            |
+| [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime)           | Browser release loader, Web Worker parser client, and offline packs       |
+| [`@mailwoman/api`](https://www.npmjs.com/package/@mailwoman/api)                                   | Unified HTTP + OGC API (Common, Features, Search, DGGS) + OpenAPI 3.1     |
+| [`@mailwoman/mcp`](https://www.npmjs.com/package/@mailwoman/mcp)                                   | Local MCP server for AI agents                                            |
+| [`@mailwoman/nominatim`](https://www.npmjs.com/package/@mailwoman/nominatim)                       | Drop-in Nominatim-compatible HTTP API                                     |
+| [`@mailwoman/photon`](https://www.npmjs.com/package/@mailwoman/photon)                             | Drop-in Photon-compatible autocomplete HTTP API                           |
+| [`@mailwoman/libpostal`](https://www.npmjs.com/package/@mailwoman/libpostal)                       | Drop-in libpostal-compatible parse and expand HTTP API                    |
+| [`@mailwoman/maplibre-geocoder`](https://www.npmjs.com/package/@mailwoman/maplibre-geocoder)       | Zero-React MapLibre GL JS geocoder control and HTTP adapter               |
+| [`@mailwoman/react`](https://www.npmjs.com/package/@mailwoman/react)                               | React explorer components and headless hooks                              |
+| [`@mailwoman/entity-resolution`](https://www.npmjs.com/package/@mailwoman/entity-resolution)       | Cross-dataset address deduplication and record matching                   |
 
-```
-normalize → query-shape → locale-hint → kind-classifier → phrase-grouper → classifier → decoder
-```
+## Documentation
 
-Each stage is published as its own `@mailwoman/*` package. The `mailwoman`
-package is the umbrella that wires them together as a single `npm install`.
-
-## Packages
-
-| Package                           | Role                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------- |
-| `mailwoman`                       | CLI + `AddressParser` (you're here)                                         |
-| `@mailwoman/core`                 | Types, pipeline coordinator, decoder, dictionaries                          |
-| `@mailwoman/neural`               | SentencePiece tokenizer, ONNX Runtime (Node), and Rust WASM (`MWN1`) kernel |
-| `@mailwoman/neural-weights-en-us` | Trained model bundle (en-US)                                                |
-| `@mailwoman/neural-weights-fr-fr` | Trained model bundle (fr-FR)                                                |
-| `@mailwoman/normalize`            | Stage 1: input preprocessing                                                |
-| `@mailwoman/recognizer`           | Stage 1.5: structural evidence engine                                       |
-| `@mailwoman/locale-hint`          | Stage 2: locale detection                                                   |
-| `@mailwoman/kind-classifier`      | Stage 2.5: query kind classification                                        |
-| `@mailwoman/phrase-grouper`       | Stage 2.7: phrase boundary discovery                                        |
-| `@mailwoman/codex`                | Postal reference data                                                       |
-| `@mailwoman/corpus`               | Corpus training pipeline                                                    |
-| `@mailwoman/spatial`              | Spatial utilities                                                           |
-| `@mailwoman/formatter`            | Address formatting + match key                                              |
-| `@mailwoman/record`               | Record schema + normalizers                                                 |
-| `@mailwoman/match`                | Block → score → cluster matcher                                             |
-| `@mailwoman/address-id`           | Stable address primary key                                                  |
-| `@mailwoman/entity-resolution`    | Entity resolution application                                               |
-
-## Related
-
-- [Documentation & blog](https://mailwoman.post)
-- [What Mailwoman Is](https://mailwoman.post/product)
-- [GitHub](https://github.com/sister-software/mailwoman)
+- [Documentation and guides](https://mailwoman.post)
+- [Product overview](https://mailwoman.post/product)
+- [GitHub repository](https://github.com/sister-software/mailwoman)
 
 ## License
 
-Dual-licensed: **[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)** for
-open-source use, or a **commercial license** for closed-source use without the AGPL's
-source-sharing obligation (contact `hello@sister.software`). Portions derived from
-[Pelias Parser](https://github.com/pelias/parser) remain under MIT, and `@mailwoman/core`
-bundles third-party reference data under its own terms — see
-[THIRD_PARTY_NOTICES](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md).
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

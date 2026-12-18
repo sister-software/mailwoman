@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/api",
 	"version": "12.7.0",
-	"description": "The unified Mailwoman HTTP API — parse, geocode, batch, reverse, resolve, format, and OGC API Common, Features, Search, and DGGS Part 1.",
+	"description": "Unified HTTP and OGC API (Common, Features, Search, DGGS) for Mailwoman parsing, geocoding, batching, reverse lookup, and OpenAPI 3.1.",
+	"keywords": [
+		"address-parser",
+		"geocoder",
+		"geocoding",
+		"hono",
+		"http-api",
+		"mailwoman",
+		"ogc-api",
+		"openapi"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

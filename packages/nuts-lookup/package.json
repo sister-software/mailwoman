@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/nuts-lookup",
 	"version": "12.7.0",
-	"description": "EU coordinate → NUTS statistical-region codes (levels 1–3). Point-in-polygon over Eurostat GISCO NUTS boundaries in node:sqlite. An @mailwoman/annotations Annotator.",
+	"description": "Offline point-in-polygon lookup mapping EU coordinates to Eurostat NUTS levels 1–3 in SQLite.",
+	"keywords": [
+		"annotations",
+		"eu",
+		"eurostat",
+		"geocoding",
+		"mailwoman",
+		"nuts",
+		"point-in-polygon",
+		"sqlite"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

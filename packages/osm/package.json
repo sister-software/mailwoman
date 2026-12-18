@@ -1,14 +1,18 @@
 {
 	"name": "@mailwoman/osm",
 	"version": "12.7.0",
-	"description": "OpenStreetMap address-point ingestion code. It contains no OpenStreetMap data; it builds per-country ODbL address-point databases locally from a Geofabrik extract the operator downloads.",
+	"description": "Code-only OpenStreetMap rooftop address-point provider and Geofabrik extract builder for Mailwoman geocoding.",
 	"keywords": [
 		"address-point",
 		"geocoding",
+		"geofabrik",
 		"geospatial",
-		"openstreetmap"
+		"mailwoman",
+		"odbl",
+		"openstreetmap",
+		"rooftop"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

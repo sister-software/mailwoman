@@ -1,94 +1,58 @@
 # @mailwoman/match
 
-**The geocode-first record matcher** — a three-stage entity resolution pipeline:
-**block → score → cluster**. Resolves whether two records refer to the same
-real-world entity by matching the resolved _place_ (not the address string),
-then comparing names and other fields.
+Match and deduplicate records across messy datasets with composable **block, score, and cluster** primitives. Compare resolved coordinates alongside names and identifiers so records at the same place link even when their address strings diverge.
 
-```ts
-import { block, scorePair, cluster } from "@mailwoman/match"
+## Install
 
-// Stage 1: Block — geo-first candidate generation
-const pairs = block(records, {
-	keys: [defaultBlockingKeys.geoCell, defaultBlockingKeys.canonical],
-})
-
-// Stage 2: Score — Fellegi-Sunter probabilistic match
-const { probability } = scorePair(recordA, recordB, { model })
-
-// Stage 3: Cluster — connected-components resolution
-const entities = cluster(records, links, { threshold: 0.5 })
+```sh
+npm install @mailwoman/match
 ```
 
-## The three-stage pipeline
-
-### 1. Block — geo-first candidate generation
-
-Instead of comparing every record to every other (O(n²)), blocking generates
-candidate pairs via cheap, high-recall keys:
-
-- **Geo cell key** — a generous H3 cell (~5.5 km) so two records at the same
-  place meet regardless of how their address is spelled
-- **Canonical address key** — the formatter's deterministic match key
-- **Exact keys** — phone, email, domain for exact-match joins
-
-### 2. Score — Fellegi-Sunter probabilistic matching
-
-The `scorePair` function computes a match probability using:
-
-- **Text comparators** — Jaro-Winkler similarity over names and addresses
-- **Distance comparison** — great-circle distance bucketed into same-building /
-  same-block / same-area / far
-- **Fellegi-Sunter weight model** — agreement-level log-likelihood ratios
-  (`log2(m/u)`) converted to a probability
-- **Label-free EM estimation** — `m`/`u` parameters learned via
-  expectation-maximization without labeled training data
-- **Term frequency adjustment** — rare-value agreement (e.g., an unusual
-  organization name) is up-weighted, and common-value agreement is down-weighted
-- **Learned (GBT) scorer** — optional gradient-boosted tree scorer for
-  single-dataset dedup, available via `scorer` hook
-
-### 3. Cluster — connected-components
-
-Non-transitive pairwise links (A↔B, B↔C, but not A↔C) are resolved into
-canonical entities via union-find with path compression.
-
-## API
+## Quick start
 
 ```ts
-// Blocking — generate candidate record pairs
-block(records, opts: BlockOpts): { pairs: Pair[]; droppedBlocks: BlockDrop[] }
+import {
+	DEFAULT_DISTANCE_LEVELS,
+	block,
+	cluster,
+	distanceComparison,
+	exactKey,
+	geoCellKey,
+	scorePair,
+	similarityComparison,
+} from "@mailwoman/match"
 
-// Scoring — pairwise Fellegi-Sunter match probability
-scorePair(a: SourceRecord, b: SourceRecord, opts: ScoreOpts): ScoreResult
+const { pairs } = block(records, [geoCellKey((r) => r.coordinate), exactKey((r) => r.postalCode)])
 
-// Clustering — resolve pairwise links into entities
-cluster(records: SourceRecord[], links: ScoredLink[], opts: ClusterOpts): Entity[]
+const model = {
+	lambda: 0.01,
+	comparisons: [
+		distanceComparison({ name: "distance", extract: (r) => r.coordinate, levels: DEFAULT_DISTANCE_LEVELS }),
+		similarityComparison({
+			name: "name",
+			extract: (r) => r.name,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.8, u: 0.01 },
+				{ label: "high", minSimilarity: 0.88, m: 0.15, u: 0.03 },
+				{ label: "different", minSimilarity: 0, m: 0.05, u: 0.96 },
+			],
+		}),
+	],
+}
 
-// Distance — great-circle comparison levels
-distanceComparison(distKm: number): ComparisonLevel
-
-// Learned scorer — GBT for single-dataset dedup
-trainGBT(pairs: TrainingPair[], opts?: GBTOpts): GBTModel
-gbtPredict(model: GBTModel, features: number[]): number
-
-// Label-free EM parameter estimation
-estimateParameters(pairs: Pair[]): EMResult
-
-// Term frequency adjustment
-withTermFrequency(model: FSModel, records: SourceRecord[]): FSModel
+const links = pairs.map(([a, b]) => ({ a, b, weight: scorePair(model, a, b).weight }))
+const groups = cluster(records, links, { threshold: 2, linkage: "average" })
 ```
 
-## Related
+## Pipeline stages
 
-- [`@mailwoman/record`](../record) — record schemas and normalizers consumed by the matcher
-- [`@mailwoman/formatter`](../formatter) — `canonicalKey` used for blocking
-- [`@mailwoman/address-id`](../address-id) — complementary exact-match join key
-- [`@mailwoman/entity-resolution`](../entity-resolution) — high-level `resolveEntities` that composes this pipeline
-- [Geocode-First Record Matching](https://mailwoman.post/articles/concepts/geocode-first-record-matching/)
-- [Dedup Entity Truth](https://mailwoman.post/articles/concepts/dedup-entity-truth/)
-- [Spatial Expectation & Density](https://mailwoman.post/articles/concepts/spatial-expectation-and-density/)
+- **Block** — `block()`, `geoCellKey()`, `exactKey()`, and `conjunction()` generate deduplicated candidate pairs while surfacing oversized blocks via `droppedBlocks`.
+- **Score** — `scorePair()`, `decide()`, `jaroWinkler()`, `nameSimilarity()`, `distanceComparison()`, and `spatialComparison()` compute per-field Fellegi-Sunter log-likelihood weights and match probabilities.
+- **Label-free calibration** — `estimateParameters()` fits `m`/`u` weights with expectation-maximization, and `buildTermFrequencyTable()` + `withTermFrequency()` up-weight rare values automatically.
+- **Cluster and learned models** — `cluster()` supports union-find (`"single"`) and `"average"` linkage, `representative()` picks a canonical record, and `trainGBT()` + `gbtScore()` provide lightweight gradient-boosted trees.
+
+For a turnkey CSV-to-GeoJSON pipeline built on these primitives, use [`@mailwoman/entity-resolution`](https://www.npmjs.com/package/@mailwoman/entity-resolution). Pair with [`@mailwoman/address-id`](https://www.npmjs.com/package/@mailwoman/address-id) for deterministic exact-match joins and [`@mailwoman/record`](https://www.npmjs.com/package/@mailwoman/record) for field normalizers.
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

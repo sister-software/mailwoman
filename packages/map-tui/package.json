@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/map-tui",
 	"version": "12.7.0",
-	"description": "Terminal vector-tile map renderer — braille map frames for TUIs, from PMTiles.",
+	"description": "Interactive terminal vector-tile map browser and braille MapFrame renderer for PMTiles archives.",
+	"keywords": [
+		"braille",
+		"cli",
+		"mailwoman",
+		"maps",
+		"pmtiles",
+		"terminal",
+		"tui",
+		"vector-tiles"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

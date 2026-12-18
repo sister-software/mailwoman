@@ -1,85 +1,69 @@
 # @mailwoman/sqlite
 
-This package provides typed Kysely connections backed by Node.js SQLite. It also provides helpers for building and opening read-only database artifacts.
+A typed [Kysely](https://kysely.dev/) client over Node.js's built-in `node:sqlite`, paired with an atomic build-and-seal lifecycle for read-only database artifacts.
 
-Public library. Install with `npm install @mailwoman/sqlite`.
+## Install
+
+```sh
+npm install @mailwoman/sqlite
+```
+
+Requires Node.js `^24.22.3 || >=26.13.1`.
 
 ## Quick start
 
 ```ts
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-interface ExampleDatabase {
+interface PlacesDatabase {
 	places: { id: number; name: string }
 }
 
-using db = DatabaseClient.temp<ExampleDatabase>()
+using db = DatabaseClient.temp<PlacesDatabase>()
 
 await db.schema
 	.createTable("places")
-	.addColumn("id", "integer", (column) => column.primaryKey())
-	.addColumn("name", "text", (column) => column.notNull())
+	.addColumn("id", "integer", (col) => col.primaryKey())
+	.addColumn("name", "text", (col) => col.notNull())
 	.execute()
 
 await db.insertInto("places").values({ id: 1, name: "Paris" }).execute()
 const place = await db.selectFrom("places").selectAll().where("id", "=", 1).executeTakeFirst()
-
 console.log(place?.name) // "Paris"
 ```
 
-`DatabaseClient` extends Kysely and owns one SQLite connection. Pass a file path
-to its constructor for a persistent database. `DatabaseClient.temp()` creates an
-in-memory database. The package requires Node.js `^24.22.3 || >=26.13.1`.
+Pass a file path to `new DatabaseClient<PlacesDatabase>(path)` for a persistent database, or use `DatabaseClient.temp()` for an in-memory connection.
 
-## Open a built artifact
+## Open built artifacts
 
-Given an existing database with the example schema:
+Open read-only database artifacts with `openBuiltClient`:
 
 ```ts
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 
-using db = await openBuiltClient<ExampleDatabase>("/data/places.db")
+using db = await openBuiltClient<PlacesDatabase>("/data/places.db")
 const places = await db.selectFrom("places").selectAll().execute()
 ```
 
-`openBuiltClient` opens read-only by default. Its `{ write: true }` option checks
-the file's write permissions before opening it and rejects a sealed file with
-`SealedArtifactError`. A read-only open doesn't require that the file has
-already been sealed.
+`openBuiltClient` opens read-only by default. Pass `{ write: true }` when writing to an unsealed staging file. Sealed artifacts reject writes with `SealedArtifactError`. Always manage the returned client with `using`, because `Symbol.dispose` closes the connection synchronously.
 
-Use `using` even when the factory is asynchronous. The connection's
-`Symbol.dispose` closes synchronously. The inherited `destroy()` method is
-available when explicit asynchronous teardown is needed.
+## Build and seal atomically
 
-## Build and replace databases
+Use `buildSealedArtifact()` from `@mailwoman/sqlite/sealed/build` to construct replacement databases without exposing half-written files:
 
-`buildSealedArtifact()`, exported from `@mailwoman/sqlite/sealed/build`, runs
-these stages:
+1. Ingest rows into a temporary staging database beside the destination.
+2. Run your `finish` callback to build indexes, write metadata, and verify rows.
+3. Vacuum, checkpoint the write-ahead log, set permissions to `0444`, and swap the finished file into place.
 
-1. Create tables and ingest rows into a temporary file beside the destination.
-2. Run an optional batched ingest if the initial ingest returns `null`.
-3. Run the caller's `finish` callback for checks, indexes and metadata.
-4. Vacuum and close the database.
-5. Seal the temporary database and swap it into the destination.
+## Direct SQLite primitives
 
-`sealDatabase()` checkpoints the write-ahead log, switches journal mode and sets
-the file permissions to `0444`. Close writers before sealing.
-Keep verification in the build's `finish` callback so it completes before the
-replacement becomes visible.
+Alongside Kysely's typed query and schema builders, `DatabaseClient` exposes `exec()` for pragmas and virtual tables, `prepare()` for synchronous prepared statements, and `function()` for registering custom SQLite functions. Additional subpaths provide batched writes (`./batched`), schema introspection (`./introspection`), and the `SQLiteLookup` base class (`./lookup`).
 
-## Query interfaces
+## Related
 
-Use Kysely's query and schema builders for typed queries and table definitions.
-`exec()` supports operations such as pragmas, vacuuming and virtual-table
-creation. `prepare()` exposes synchronous prepared statements on the same
-connection for bulk inserts and synchronous lookup interfaces.
-`function()` registers a SQLite function before statements that call it are
-prepared.
-
-Additional subpaths provide batching, schema inspection, column helpers and the
-`SQLiteLookup` base class. See [the exports](lib/index.ts) and
-[database conventions](AGENTS.md) before adding a builder.
+- [`@mailwoman/resolver-wof-sqlite`](https://www.npmjs.com/package/@mailwoman/resolver-wof-sqlite) — Who's On First SQLite lookups built on this client
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-The package declares `AGPL-3.0-only OR LicenseRef-Commercial`.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

@@ -1,15 +1,18 @@
 {
 	"name": "mailwoman",
 	"version": "12.7.0",
-	"description": "A calibrated, retrieval-augmented postal-address parser — CLI + library.",
+	"description": "Offline postal-address parser, geocoder, and POI search CLI and library powered by calibrated neural models.",
 	"keywords": [
-		"address",
-		"parser",
-		"pelias",
-		"postal",
-		"usps"
+		"address-parser",
+		"cli",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"nlp",
+		"offline",
+		"postal-address"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

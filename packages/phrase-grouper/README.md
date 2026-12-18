@@ -1,81 +1,55 @@
 # @mailwoman/phrase-grouper
 
-**Stage 2.7 of the Mailwoman runtime pipeline** — phrase boundary discovery.
+Discover coherent phrase boundaries in free-text address inputs using universal structural cues. Emit ranked `PhraseProposal` candidates for streets, localities, postcodes, region abbreviations, house numbers, and venues without place-name dictionaries.
 
-Proposes coherent input units with a structural kind hypothesis and confidence.
-Decouples boundary discovery from type classification: Stage 3 conditions on
-these proposals so it answers the simpler "what type is this proposed span?"
-rather than jointly discovering boundaries and types.
+## Install
+
+```sh
+npm install @mailwoman/phrase-grouper @mailwoman/normalize @mailwoman/postcode
+```
+
+## Quick start
 
 ```ts
+import { normalize } from "@mailwoman/normalize"
 import { groupPhrasesSync } from "@mailwoman/phrase-grouper"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
-const text = "1600 Amphitheatre Parkway, Mountain View, CA 94043"
-const proposals = groupPhrasesSync({ raw: text, normalized: text }, computeQueryShape(text))
-// 12 overlapping proposals, highest confidence first. The first four:
-// [
-//   { span: { body: "1600", start: 0, end: 4, … }, kindHypothesis: "NUMERIC", confidence: 0.95 },
-//   { span: { body: "Amphitheatre Parkway", start: 5, end: 25, … }, kindHypothesis: "STREET_PHRASE", confidence: 0.9 },
-//   { span: { body: "Mountain View", start: 27, end: 40, … }, kindHypothesis: "STREET_PHRASE", confidence: 0.75 },
-//   { span: { body: "CA", start: 42, end: 44, … }, kindHypothesis: "REGION_ABBREVIATION", confidence: 0.7 },
-//   …
-// ]
+const input = normalize("1600 Amphitheatre Parkway, Mountain View, CA 94043")
+const proposals = groupPhrasesSync(input, computeQueryShape(input))
+
+for (const proposal of proposals.slice(0, 4)) {
+	console.log(proposal.kindHypothesis, proposal.span.body, proposal.confidence)
+}
 ```
 
-## What it proposes
+Proposals may overlap and are sorted from highest to lowest confidence so downstream reconciliation can pick the strongest non-overlapping parse.
 
-| Phrase kind           | Triggers                                                    |
-| --------------------- | ----------------------------------------------------------- |
-| `street_phrase`       | Number + capitalized words, hyphenated street names         |
-| `locality_phrase`     | Capitalized word sequence after comma, near region/postcode |
-| `venue_phrase`        | Capitalized word sequence at the start of a street phrase   |
-| `postcode`            | Known postcode format (ZIP5, UK outward, etc.)              |
-| `region_abbreviation` | US state / CA province / AU state abbreviations             |
-| `numeric`             | Standalone number (potential house number)                  |
-| `hyphenated_compound` | Hyphenated pairs (`Jean-Jacques`, `Winston-Salem`)          |
+## Proposed phrase kinds
+
+| Kind                  | Structural triggers                                                        |
+| --------------------- | -------------------------------------------------------------------------- |
+| `STREET_PHRASE`       | Number plus capitalized words or hyphenated street names                   |
+| `LOCALITY_PHRASE`     | Capitalized word sequence after a delimiter or beside a region or postcode |
+| `VENUE_PHRASE`        | Capitalized phrase ahead of a street phrase                                |
+| `POSTCODE`            | Recognized postcode spans from `QueryShape`                                |
+| `REGION_ABBREVIATION` | State or province abbreviations near the tail                              |
+| `NUMERIC`             | Standalone numeric tokens (candidate house numbers)                        |
+| `HYPHENATED_COMPOUND` | Hyphenated names such as `Winston-Salem`                                   |
 
 ## API
 
-```ts
-groupPhrases(
-  input: NormalizedInputLite,
-  shape: QueryShapeLike,
-  locale?: LocaleHint
-): Promise<PhraseProposal[]>
-
-groupPhrasesSync(
-  input: NormalizedInputLite,
-  shape: QueryShapeLike,
-  locale?: LocaleHint
-): PhraseProposal[]
-```
-
-## Pipeline position
-
-```
-kind-classifier → phrase-grouper → classifier (neural/rule-based) → ...
-```
-
-## Design
-
-- **Boundary discovery rather than classification.** The phrase grouper answers "where
-  are the coherent units?" — the classifier answers "what _type_ is each unit?"
-  This separation makes both problems easier.
-- **Bitter-lesson-safe:** uses only universal structural cues (proximity,
-  punctuation, capitalization, hyphenation, format-shape repetition). Never
-  place-name dictionaries. A learned span proposer is reserved for a future
-  release.
-- **Rule-based v1.** Ships in `@mailwoman/phrase-grouper`; consumed by the
-  pipeline coordinator in `@mailwoman/core`.
+- `groupPhrasesSync(input, shape, locale?, opts?)` — synchronous, pure boundary proposer returning `PhraseProposal[]`.
+- `groupPhrases(input, shape, locale?, opts?)` — async wrapper matching `@mailwoman/core`'s `RuntimePipelineStages` interface.
+- Individual rules (`scoreStreetPhrase`, `scoreLocalityPhrase`, `scoreVenuePhrase`, `scorePostcode`, `scoreRegionAbbreviation`, `scoreNumeric`, `scoreHyphenatedCompound`, and `tokenizeSegment`) are exported for direct use.
 
 ## Related
 
-- [`@mailwoman/core`](../core) — pipeline coordinator that consumes phrase groups
-- [`@mailwoman/kind-classifier`](../kind-classifier) — preceding stage
-- [The Knowledge Ladder](https://mailwoman.post/articles/concepts/the-knowledge-ladder/) — design rationale
-- [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
+- [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core) — runtime pipeline coordinator that runs phrase grouping and grouper audit
+- [`@mailwoman/kind-classifier`](https://www.npmjs.com/package/@mailwoman/kind-classifier) — classifies overall query kind
+- [`@mailwoman/postcode`](https://www.npmjs.com/package/@mailwoman/postcode) — supplies `computeQueryShape`
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

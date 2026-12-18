@@ -1,73 +1,86 @@
 # @mailwoman/map-tui
 
-A frame-first terminal map renderer. It decodes vector tiles from a
-[PMTiles](https://protomaps.com/) archive, rasterizes the visible layers, and
-resolves the result to a grid of terminal cells — braille-glyph map frames
-suitable for TUIs and other character-grid displays.
+Explore vector maps right in your terminal — or render braille `MapFrame` grids programmatically from any local or remote [PMTiles](https://protomaps.com/) archive.
 
-The unit of output is a `MapFrame`: frames are values rather than side effects.
-The renderer never writes to stdout, an Ink component, or any other presentation
-layer directly — a caller reads the frame's cells and decides how (and
-whether) to draw them.
+`@mailwoman/map-tui` decodes Mapbox Vector Tiles, styles visible basemap layers, and outputs pure character-grid frames without writing directly to `stdout`. Use the interactive terminal browser out of the box or embed frames inside Ink and custom TUIs.
 
-Tiles are never bundled with this package. Every render takes a caller-supplied
-PMTiles path (local file or remote archive), so callers own their own tile
-sourcing and coverage.
+## Quick start
 
-## The browser
-
-The package also ships `map-tui`, a full-screen interactive map for the
-terminal — the library's own frames, driven by a keyboard and a mouse.
+Launch the interactive terminal map browser against any local `.pmtiles` file or `https://` archive:
 
 ```sh
-npx @mailwoman/map-tui --tiles planet.pmtiles
+npx @mailwoman/map-tui --tiles planet.pmtiles --lat 45.5034 --lon -122.6023 --zoom 12
 ```
 
-It opens on the alternate screen, so your scrollback is untouched, and puts the
-terminal back exactly as it found it on the way out — including after `Ctrl+C`.
+Or install it as a library:
 
-### Keys
+```sh
+npm install @mailwoman/map-tui
+```
 
-| Key                  | Does                          |
+Requires Node.js 24+ (`^24.22.3 || >=26.13.1`).
+
+## Programmatic usage
+
+Open a local or remote PMTiles archive with `TileSource.open`, render a viewport with `MapRenderer`, and convert the returned `MapFrame` into ANSI lines (or read its `chars` and `colors` buffers directly):
+
+```ts
+import { frameToANSILines, MapRenderer, TileSource } from "@mailwoman/map-tui"
+
+await using source = await TileSource.open("planet.pmtiles")
+const renderer = new MapRenderer(source)
+
+const frame = await renderer.renderFrame(
+	{
+		centerLon: -122.6023,
+		centerLat: 45.5034,
+		zoom: 12,
+		columns: 80,
+		rows: 24,
+	},
+	{
+		markers: [{ lon: -122.6023, lat: 45.5034, char: "●" }],
+	}
+)
+
+for (const line of frameToANSILines(frame)) {
+	console.log(line)
+}
+```
+
+## Interactive browser controls
+
+The CLI opens on the alternate screen so your terminal scrollback stays intact and restores terminal state on exit.
+
+### Keyboard
+
+| Key                  | Action                        |
 | -------------------- | ----------------------------- |
 | `←` `↑` `↓` `→`      | Pan an eighth of the viewport |
-| `h` `j` `k` `l`      | Pan, for vim hands            |
+| `h` `j` `k` `l`      | Pan (vim bindings)            |
 | `+` `=` `a`          | Zoom in one level             |
 | `-` `_` `z`          | Zoom out one level            |
 | `q`, `Esc`, `Ctrl+C` | Quit                          |
 
 ### Mouse
 
-If your terminal reports mouse events, the wheel zooms toward the pointer,
-dragging pans, and a click centers the map on the cell you clicked.
+In terminals that report mouse events, scroll the wheel to zoom toward the pointer, drag to pan, and click to center the viewport on a cell.
 
-### Flags
+### CLI flags
 
-| Flag                  | Does                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--tiles <path\|url>` | PMTiles archive — a local path or an `https://` URL read via range requests. Defaults to `$MAILWOMAN_TILES`. |
-| `--lat <deg>`         | Initial center latitude (default `0`).                                                                       |
-| `--lon <deg>`         | Initial center longitude (default `0`).                                                                      |
-| `--zoom <level>`      | Initial zoom, 0–24 (default `2` — a world view).                                                             |
-| `--help`, `-h`        | Print the flags and key bindings.                                                                            |
-| `--version`, `-v`     | Print the package version.                                                                                   |
+| Flag                  | Purpose                                                                  |
+| --------------------- | ------------------------------------------------------------------------ |
+| `--tiles <path\|url>` | Local `.pmtiles` path or `https://` URL (defaults to `$MAILWOMAN_TILES`) |
+| `--lat <deg>`         | Initial center latitude (default `0`)                                    |
+| `--lon <deg>`         | Initial center longitude (default `0`)                                   |
+| `--zoom <level>`      | Initial zoom, `0`–`24` (default `2`)                                     |
+| `--help`, `-h`        | Print flags and key bindings                                             |
+| `--version`, `-v`     | Print package version                                                    |
 
-### Where to get an archive
+## Tile archives
 
-Protomaps publishes daily planet builds and a region extractor at
-[protomaps.com/downloads](https://protomaps.com/downloads). Any PMTiles archive
-with the [protomaps-basemap](https://github.com/protomaps/basemaps) layer names
-(`earth`, `water`, `roads`, `boundaries`, `places`, …) renders. Archives with other schemas
-decode, but they draw only the layers this package styles.
+This package bundles zero map tiles so you control your own coverage and hosting. Download daily planet or regional builds from [protomaps.com/downloads](https://protomaps.com/downloads). Any archive matching the [protomaps-basemap](https://github.com/protomaps/basemaps) layer schema (`earth`, `water`, `roads`, `boundaries`, `places`, …) renders automatically.
 
-The committed test fixture, a hand-authored extract of southeast Portland, lets you run the browser
-without downloading anything:
+## License
 
-```sh
-node map-tui/out/cli/main.js \
-  --tiles map-tui/test/fixtures/portland.pmtiles \
-  --lat 45.5034 --lon -122.6023 --zoom 12
-```
-
-The fixture isn't published: `test/` stays out of the tarball, so an installed
-copy needs a real archive.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

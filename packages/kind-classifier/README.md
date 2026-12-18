@@ -1,69 +1,56 @@
 # @mailwoman/kind-classifier
 
-This package is **stage 2.5 of the Mailwoman runtime pipeline**. It classifies
-the query kind.
+Classify geographic inputs by query kind before running full address parsing. Identify structured addresses, bare postcodes, bare localities, intersections, PO boxes, landmarks, and search intent with ranked alternatives.
 
-It assigns an input to one of seven `QueryKind`s by combining rule-based scorers
-over the `QueryShape` output. It returns alternatives alongside the top pick, so
-the coordinator can fall back when the winning kind isn't actionable.
+## Install
 
-```ts
-import { classifyKind } from "@mailwoman/kind-classifier"
-
-const result = await classifyKind(queryShape, localeHint)
-// result.kind → "structured_address"
-// result.alternatives → [{kind: "intersection", confidence: 0.2}, ...]
+```sh
+npm install @mailwoman/kind-classifier @mailwoman/normalize @mailwoman/postcode
 ```
 
-## The seven query kinds
+## Quick start
 
-| Kind                 | Example                                             |
-| -------------------- | --------------------------------------------------- |
-| `structured_address` | `"1600 Amphitheatre Pkwy, Mountain View, CA 94043"` |
-| `postcode_only`      | `"94043"` or `"SW1A 1AA"`                           |
-| `locality_only`      | `"Mountain View"` or `"San Francisco"`              |
-| `intersection`       | `"Market St & Van Ness Ave"`                        |
-| `po_box`             | `"PO Box 12345"`                                    |
-| `landmark`           | `"Eiffel Tower"`                                    |
-| `vague`              | `"somewhere near the river"`                        |
+```ts
+import { classifyKindSync } from "@mailwoman/kind-classifier"
+import { normalize } from "@mailwoman/normalize"
+import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+
+const input = normalize("1600 Amphitheatre Pkwy, Mountain View, CA 94043")
+const shape = computeQueryShape(input)
+const result = classifyKindSync(input, shape)
+
+console.log(result.kind, result.confidence) // "structured_address"
+console.log(result.alternatives)
+```
+
+## Query kinds
+
+| Kind                                    | Example                                                                             |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `structured_address`                    | `"1600 Amphitheatre Pkwy, Mountain View, CA 94043"`                                 |
+| `postcode_only`                         | `"94043"` or `"SW1A 1AA"`                                                           |
+| `locality_only`                         | `"Mountain View"`                                                                   |
+| `intersection`                          | `"Market St & Van Ness Ave"`                                                        |
+| `po_box`                                | `"PO Box 12345"`                                                                    |
+| `landmark`                              | `"Eiffel Tower"`                                                                    |
+| `near_me`, `route_pair`, `bare_toponym` | Spatial and navigational intent markers                                             |
+| `poi_query`, `poi_category`             | Point-of-interest queries when a `poiLexicon` is supplied to `createKindClassifier` |
+| `vague`                                 | Unstructured text with low structural signal                                        |
 
 ## API
 
-```ts
-classifyKind(shape: QueryShapeLike, locale?: LocaleHint): Promise<QueryKindResult>
-classifyKindSync(shape: QueryShapeLike, locale?: LocaleHint): QueryKindResult
-
-// Individual scorers
-scoreStructuredAddress(input: NormalizedInputLite, shape: QueryShapeLike): number
-scorePostcodeOnly(shape: QueryShapeLike): number
-scoreLocalityOnly(shape: QueryShapeLike): number
-scoreIntersection(input: NormalizedInputLite, shape: QueryShapeLike): number
-scorePoBox(input: NormalizedInputLite, shape: QueryShapeLike): number
-scoreLandmark(shape: QueryShapeLike): number
-scoreVague(shape: QueryShapeLike): number
-```
-
-## Pipeline position
-
-```
-locale-hint → kind-classifier → phrase-grouper → classifier → ...
-```
-
-## Design
-
-- **Pure functions without ML.** Version 1 is rule-based, and a trained
-  classifier is deferred.
-- **Returns alternatives.** The coordinator might skip a `locality_only` parse
-  and fall back to a `vague` handler. The alternatives list makes that fallback possible.
-- **Consumes `QueryShape` + `LocaleHint`** from the two preceding stages.
+- `classifyKindSync(input, shape)` — synchronous, pure classifier returning `QueryKindResult` (`kind`, `confidence`, `alternatives`, `intentMarkers`).
+- `classifyKind(input, shape, locale?)` — async variant matching `@mailwoman/core`'s `RuntimePipelineStages` interface.
+- `createKindClassifier({ poiLexicon })` — builds a classifier that also scores `poi_query` and `poi_category` against an injected POI phrase lookup without bundling dictionaries.
+- Individual scorers (`scoreStructuredAddress`, `scorePostcodeOnly`, `scoreLocalityOnly`, `scoreIntersection`, `scorePoBox`, `scoreLandmark`, `scoreVenueLandmark`, `scoreVague`, `scoreNearMe`, `scoreRoutePair`, `scoreBareToponym`) and `deriveIntentMarkers` are exported for custom composition.
 
 ## Related
 
-- [`@mailwoman/postcode`](../postcode): `computeQueryShape` supplies the structural data to this stage.
-- [`@mailwoman/locale-hint`](../locale-hint): supplies locale context.
-- [`@mailwoman/phrase-grouper`](../phrase-grouper): stage 2.7, next in the pipeline.
-- [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
+- [`@mailwoman/postcode`](https://www.npmjs.com/package/@mailwoman/postcode) — `computeQueryShape` feeds structural features into classification
+- [`@mailwoman/locale-hint`](https://www.npmjs.com/package/@mailwoman/locale-hint) — detects query locale
+- [`@mailwoman/phrase-grouper`](https://www.npmjs.com/package/@mailwoman/phrase-grouper) — proposes candidate phrase spans
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

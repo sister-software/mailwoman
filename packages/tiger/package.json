@@ -1,13 +1,18 @@
 {
 	"name": "@mailwoman/tiger",
 	"version": "12.7.0",
-	"description": "US Census TIGER/Line data processing and analysis.",
+	"description": "US Census TIGER/Line GEOID parsers, FIPS state and county registries, and Census gazetteer download utilities.",
 	"keywords": [
 		"census",
+		"fips",
+		"geoid",
 		"geospatial",
-		"tiger"
+		"mailwoman",
+		"shapefile",
+		"tiger",
+		"us-census"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

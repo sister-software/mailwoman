@@ -1,14 +1,18 @@
 {
 	"name": "@mailwoman/dictionaries",
 	"version": "12.7.0",
-	"description": "Vendored libpostal dictionaries, libaddressinput address metadata and curated reference tables, with their path resolvers and download tools",
+	"description": "Bundled libpostal dictionaries, Google libaddressinput country metadata, and curated address reference tables with path resolvers.",
 	"keywords": [
 		"address",
 		"dictionaries",
+		"geocoding",
 		"libaddressinput",
-		"libpostal"
+		"libpostal",
+		"mailwoman",
+		"postal-address",
+		"stopwords"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

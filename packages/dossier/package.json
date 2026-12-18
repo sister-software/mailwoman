@@ -1,14 +1,21 @@
 {
 	"name": "@mailwoman/dossier",
 	"version": "12.7.0",
-	"description": "Building opportunity dossiers: sourced identity, premises, network, access and demand claims over parcels, buildings, entrances and units, projected for an explicit as-of date with every unresolved question and the record that would resolve it.",
+	"description": "As-of building opportunity dossiers combining sourced property claims, layer readings, serviceability checks, and cited Markdown reports.",
 	"keywords": [
 		"building",
 		"dossier",
 		"evidence",
+		"geospatial",
+		"mailwoman",
 		"premises",
-		"provenance"
+		"provenance",
+		"reporting"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

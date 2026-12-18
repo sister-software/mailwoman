@@ -1,7 +1,20 @@
 {
 	"name": "@mailwoman/un-locode-lookup",
 	"version": "12.7.0",
-	"description": "Place → UN/LOCODE (UNECE Code for Trade and Transport Locations), by country + name or nearest coordinate. node:sqlite over the UNECE code list. An @mailwoman/annotations Annotator.",
+	"description": "Offline lookup mapping places and coordinates to UN/LOCODE trade and transport location codes in SQLite.",
+	"keywords": [
+		"annotations",
+		"geocoding",
+		"logistics",
+		"mailwoman",
+		"sqlite",
+		"un-locode",
+		"unece"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,15 +1,18 @@
 {
 	"name": "@mailwoman/bdc",
 	"version": "12.7.0",
-	"description": "FCC Broadband Data Collection (BDC) availability data — fetch/parse/ingest provider and bdc.db layer reader",
+	"description": "FCC Broadband Data Collection (BDC) availability database builder, filing landscape reader, and broadband claim evidence checks.",
 	"keywords": [
 		"bdc",
 		"broadband",
 		"fcc",
 		"geocoding",
-		"geospatial"
+		"geospatial",
+		"h3",
+		"mailwoman",
+		"telecom"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

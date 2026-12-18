@@ -1,71 +1,39 @@
 # @mailwoman/record
 
-This package provides the **record schema and per-field normalizers** for the
-geocode-first entity resolution matcher. The design starts from the address. The
-canonical `PostalAddress` record combines parsed address components, the
-formatter's match key, and a resolved geocode. Organization and contact records build on the same canonical record.
+Build clean, plain-TypeScript records for geocode-first matching and deduplication. Normalize postal addresses, parse person names with titles, suffixes, and surname particles, and strip legal entity designations from organization names with jurisdiction and domain awareness.
 
-```ts
-import { PostalAddress, parsePersonName, canonicalizeOrganizationName } from "@mailwoman/record";
+## Install
 
-// Canonical address record (parser output → canonical form)
-const address: PostalAddress = {
-  components: { house_number: "1600", street: "Amphitheatre Parkway", ... },
-  canonicalKey: "1600 amphitheatre pkwy mountain view ca 94043",
-  coordinate: { lat: 37.4224, lon: -122.0842 },
-};
-
-// Person name parsing
-const name = parsePersonName("Jane L. Smith");
-// → { given: "Jane", middleInitial: "L", surname: "Smith" }
-
-// Organization name canonicalization (for dedup)
-canonicalizeOrganizationName("Baylor University Medical Center");
-// → "baylor university medical center"
-
-canonicalizeOrganizationName("Baylor Univ. Med. Ctr.");
-// → "baylor university medical center"  (same key)
+```sh
+npm install @mailwoman/record
 ```
 
-## API
+## Quick start
 
 ```ts
-// Address record (the core of the record system)
-import { PostalAddress, createPostalAddress } from "@mailwoman/record/address"
-// Person name parsing → structured components
-import { parsePersonName, type ParsedPersonName } from "@mailwoman/record/name"
-// Organization name canonicalization → matchable key
-import { canonicalizeOrganizationName, type CanonicalizeOrgOpts } from "@mailwoman/record/organization"
+import { canonicalizeOrganizationName, parsePersonName, toPostalAddress } from "@mailwoman/record"
+
+const address = toPostalAddress(
+	{ house_number: "1600", road: "Amphitheatre Parkway", city: "Mountain View", state: "CA", postcode: "94043" },
+	{ country: "US" }
+)
+// { canonicalKey: "1600 amphitheatre pkwy mountain view ca 94043", formatted: "…", geocode: null, … }
+
+parsePersonName("Dr. Elena de la Vega, MD")
+// { prefix: "Dr.", given: "Elena", middle: null, family: "Vega", familyParticle: "de la", suffix: "MD", nickname: null }
+
+canonicalizeOrganizationName("Acme Health LLC dba Acme Clinic")
+// { raw: "…", canonical: "acme health", designations: ["llc"], dba: "acme clinic" }
 ```
 
-## What it normalizes
+## Normalizers
 
-| Field            | Normalizer                     | Purpose                                                       |
-| ---------------- | ------------------------------ | ------------------------------------------------------------- |
-| **Address**      | `createPostalAddress`          | Parse components + formatter key + geocode → canonical record |
-| **Person name**  | `parsePersonName`              | "Jane L. Smith" → `{given, middleInitial, surname}`           |
-| **Organization** | `canonicalizeOrganizationName` | "Baylor Univ. Med. Ctr." → "baylor university medical center" |
+- **Address records** (`@mailwoman/record/address`) — `toPostalAddress()` pairs parsed components with a deterministic match key and formatted string from [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex), and `withGeocode()` attaches resolved coordinates and hierarchy metadata.
+- **Person names** (`@mailwoman/record/name`) — `parsePersonName()` splits prefixes, given and middle names, surname particles (`van`, `de la`, `von`), family names, generational and professional suffixes, and nicknames, including `Last, First` inversion.
+- **Organization names** (`@mailwoman/record/organization`) — `canonicalizeOrganizationName()` extracts DBA clauses and strips legal forms (`LLC`, `GmbH`, `SAS`), with optional `{ jurisdiction, domain }` packs (such as `{ domain: "healthcare" }` to preserve medical abbreviations).
 
-## Design
-
-- **Plain data without classes.** Records are plain TypeScript objects with
-  branded types where needed.
-- **Address-first.** `PostalAddress` is the canonical record, because the
-  geocode-first matcher resolves places and not strings.
-- **Domain-scoped.** Organization canonicalization supports jurisdiction and
-  domain context (e.g., `{jurisdiction: "ID"}` for Indonesian legal designations,
-  `{domain: "healthcare"}` to keep PT/SCA from colliding with medical
-  abbreviations).
-- **Lean dependencies.** The package depends only on `@mailwoman/formatter`, for
-  the canonical key.
-
-## Related
-
-- [`@mailwoman/match`](../match): the fuzzy matcher that consumes these records.
-- [`@mailwoman/formatter`](../formatter): provides the `canonicalKey` that `PostalAddress` uses.
-- [`@mailwoman/entity-resolution`](../entity-resolution): the high-level `resolveEntities` that uses records.
-- [Geocode-First Record Matching](https://mailwoman.post/articles/concepts/geocode-first-record-matching/)
+Pair these normalizers with [`@mailwoman/match`](https://www.npmjs.com/package/@mailwoman/match) or [`@mailwoman/entity-resolution`](https://www.npmjs.com/package/@mailwoman/entity-resolution) for end-to-end record linkage.
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

@@ -1,15 +1,18 @@
 {
 	"name": "@mailwoman/flood",
 	"version": "12.7.0",
-	"description": "Environment Agency Flood Map for Planning (England) — acquisition, build, and the flood.db layer reader",
+	"description": "Environment Agency Flood Map for Planning (England) spatial layer builder and H3-indexed SQLite reader.",
 	"keywords": [
+		"england",
 		"environment-agency",
 		"flood",
 		"flood-zone",
 		"geospatial",
-		"h3"
+		"h3",
+		"mailwoman",
+		"sqlite"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

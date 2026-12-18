@@ -1,13 +1,21 @@
 {
 	"name": "@mailwoman/activity-lexicon",
 	"version": "12.7.0",
-	"description": "Reviewed surface forms for activity concepts — the phrases a person types for what they want to do, each carrying the record that attests it and the locales it is used in.",
+	"description": "Reviewed, locale-scoped surface phrases that map what people search for to structured activity concepts.",
 	"keywords": [
-		"activity",
+		"activity-lexicon",
+		"geocoding",
 		"lexicon",
+		"mailwoman",
+		"natural-language",
 		"phrases",
-		"provenance"
+		"provenance",
+		"search"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

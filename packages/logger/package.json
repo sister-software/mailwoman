@@ -3,10 +3,13 @@
 	"version": "12.7.0",
 	"description": "Structured Pino-backed and browser/workerd-safe logging for Mailwoman, including an Ink-compatible transport sink.",
 	"keywords": [
+		"cloudflare-workers",
 		"ink",
 		"logging",
 		"mailwoman",
-		"pino"
+		"pino",
+		"stderr",
+		"structured-logging"
 	],
 	"homepage": "https://mailwoman.post",
 	"bugs": {

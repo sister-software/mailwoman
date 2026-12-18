@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/nominatim",
 	"version": "12.7.0",
-	"description": "Nominatim drop-in — a Nominatim-compatible HTTP geocoding API (search / reverse / lookup / status) over the Mailwoman engine. Run it with `npx @mailwoman/nominatim serve`.",
+	"description": "Nominatim-compatible forward and reverse geocoding HTTP API over Mailwoman — zero PostgreSQL or osm2pgsql setup.",
+	"keywords": [
+		"geocoder",
+		"geocoding",
+		"hono",
+		"mailwoman",
+		"nominatim",
+		"offline",
+		"reverse-geocoding",
+		"self-hosted"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

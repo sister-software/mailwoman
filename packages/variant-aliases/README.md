@@ -1,8 +1,12 @@
 # @mailwoman/variant-aliases
 
-This package maps regional amenity and brand expressions to canonical values using a detected locale.
+Map regional slang and local brand names to canonical amenity categories and brand display names using the caller's locale. Turn `servo` into `fuel` in Australia, `マクド` into `McDonald's` in Japan, and `PFK` into `KFC` in Quebec with zero external dependencies at lookup time.
 
-Public library. Install with `npm install @mailwoman/variant-aliases`.
+## Install
+
+```sh
+npm install @mailwoman/variant-aliases
+```
 
 ## Quick start
 
@@ -17,45 +21,29 @@ for (const { alias, confidence } of matches) {
 }
 ```
 
-An amenity alias supplies a category, such as `fuel`. A brand alias supplies a
-display name, such as `McDonald's`. The caller chooses how to use multiple
-matches.
+An amenity alias resolves to a category such as `fuel`. A brand alias resolves to a display name such as `McDonald's`.
 
-## Lookup behavior
+## Locale matching
 
-The lookup trims surrounding whitespace and lowercases the query. It matches
-the entire resulting phrase against the bundled table. It doesn't extract
-phrases from a longer query or perform fuzzy matching.
+`lookupVariantAliases` trims surrounding whitespace, lowercases the input, and matches the entire phrase against the bundled alias table. It never extracts substrings from a longer query or applies fuzzy matching.
 
-| Locale relationship    | Result            |
-| ---------------------- | ----------------- |
-| Exact locale tag       | Confidence `1`.   |
-| Shared language subtag | Confidence `0.5`. |
-| Different language     | No match.         |
+| Locale relationship    | Confidence |
+| ---------------------- | ---------- |
+| Exact locale tag       | `1`        |
+| Shared language subtag | `0.5`      |
+| Different language     | No match   |
 
-For example, `servo` with `en-US` can still match the Australian entry through
-the language fallback, at confidence `0.5`. Locale comparison is case-sensitive.
-Use consistently cased tags such as `en-AU`. A `regionHint` is descriptive
-metadata and doesn't filter results.
+Locale comparison is case-sensitive, so pass consistently cased BCP 47 tags such as `en-AU` or `fr-CA`. For example, `servo` queried under `en-US` still matches the `en-AU` entry through language fallback at confidence `0.5`.
 
-## API and data
+## API
 
-- `lookupVariantAliases(text, locale)` returns all matches in descending confidence order.
-- `resolveLocaleScope(locales, locale)` exposes the shared locale comparison. A `null` locale list is unrestricted, while a scoped entry with no detected locale returns `null`.
-- `getAllAliases()` returns the bundled records.
-- `VARIANT_ALIAS_VERSION` identifies the data version.
+- `lookupVariantAliases(text, locale)` returns matching aliases ordered from highest to lowest confidence.
+- `resolveLocaleScope(locales, locale)` evaluates locale scope matching directly. A `null` locale list is unrestricted, while a scoped entry with no detected locale returns `null`.
+- `getAllAliases()` returns all bundled read-only alias records.
+- `VARIANT_ALIAS_VERSION` identifies the bundled table version.
 
-The Node entry loads [`data/aliases.json`](data/aliases.json) at module
-initialization. Treat returned table records as read-only. When editing the
-table, update its version and exercise the lookup tests:
-
-```sh
-yarn test --run packages/variant-aliases
-```
-
-The [POI taxonomy package](../poi-taxonomy) provides category and brand lookup
-over its own tables.
+For full category and brand taxonomy lookup, see [`@mailwoman/poi-taxonomy`](https://www.npmjs.com/package/@mailwoman/poi-taxonomy).
 
 ## License
 
-The package declares `AGPL-3.0-only OR LicenseRef-Commercial`.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

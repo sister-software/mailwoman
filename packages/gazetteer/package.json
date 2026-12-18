@@ -1,14 +1,18 @@
 {
 	"name": "@mailwoman/gazetteer",
 	"version": "12.7.0",
-	"description": "Who's On First readers and the gazetteer build pipeline: placetypes, hierarchies, repo sync, and the admin, postcode, POI and address layers the resolver reads.",
+	"description": "Who's On First place readers, placetype specificity helpers, and gazetteer build pipelines for Mailwoman.",
 	"keywords": [
+		"fst",
 		"gazetteer",
+		"geocoding",
+		"geospatial",
+		"mailwoman",
 		"placetype",
 		"whosonfirst",
 		"wof"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

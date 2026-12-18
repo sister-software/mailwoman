@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/browser-runtime",
 	"version": "12.7.0",
-	"description": "Browser-safe Mailwoman release loader, manifest client, offline pack helpers, and Web Worker parser client.",
+	"description": "Browser-safe Mailwoman release loader, Web Worker parser client, and SHA-256 verified offline country packs powered by WASM SIMD.",
+	"keywords": [
+		"address-parser",
+		"browser",
+		"geocoder",
+		"mailwoman",
+		"offline",
+		"wasm",
+		"web-worker",
+		"webassembly"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

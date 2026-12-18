@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/address-id",
 	"version": "12.7.0",
-	"description": "Turn a canonicalized + geocoded address into a stable, parseable primary key (`<state>.<H3-cell>.<hash>`) for deterministic record joins / dedup — the exact-match complement to the fuzzy matcher.",
+	"description": "Turn a normalized, geocoded address into a stable, parseable primary key for deterministic joins and deduplication.",
+	"keywords": [
+		"address-id",
+		"deduplication",
+		"geocoding",
+		"h3",
+		"mailwoman",
+		"postal-address",
+		"primary-key",
+		"record-linkage"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

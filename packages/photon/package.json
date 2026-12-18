@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/photon",
 	"version": "12.7.0",
-	"description": "Photon drop-in — a Photon-compatible autocomplete/type-ahead geocoding API (GeoJSON FeatureCollection over /api + /reverse) on the Mailwoman engine. Run it with `npx @mailwoman/photon serve`.",
+	"description": "Photon-compatible autocomplete and reverse geocoding HTTP API returning GeoJSON FeatureCollections over Mailwoman without Elasticsearch.",
+	"keywords": [
+		"autocomplete",
+		"geocoder",
+		"geocoding",
+		"geojson",
+		"mailwoman",
+		"offline",
+		"photon",
+		"self-hosted"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,7 +1,20 @@
 {
 	"name": "@mailwoman/postcode",
 	"version": "12.7.0",
-	"description": "Postcode evidence: each country's postcode syntax, the spans in a line that have a postcode's shape, and the address systems a postcode's form admits.",
+	"description": "International postcode syntax validation, span detection, completion checks, and compact binary postcode lookup readers.",
+	"keywords": [
+		"address-validation",
+		"international-postcodes",
+		"mailwoman",
+		"postal-code",
+		"postcode",
+		"validation",
+		"zip-code"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

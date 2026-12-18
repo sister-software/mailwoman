@@ -1,112 +1,78 @@
 # @mailwoman/core
 
-**The foundation of the Mailwoman address parser** — types, tokenization,
-classification primitives, solver, decoder, and the staged pipeline coordinator.
-It ships about 9 MB of provenance-tracked reference dictionaries (libpostal, Who's On First,
-and chromium-i18n) consumed by the resolver and classifiers.
+The runtime backbone for the [Mailwoman](https://mailwoman.post) address parser. It provides the staged pipeline coordinator, BIO-to-tree decoder, serializers, tokenization primitives, and data-root path resolution.
+
+Most applications install the top-level [`mailwoman`](https://www.npmjs.com/package/mailwoman) package directly. Use `@mailwoman/core` when you assemble custom parsing pipelines or build tooling around decoded `AddressTree` values.
+
+## Install
+
+```sh
+npm install @mailwoman/core
+```
+
+## Quick start
+
+Decode labeled BIO tokens into a structured `AddressTree` and serialize it to JSON:
 
 ```ts
-import { createRuntimePipeline, AddressParser, ComponentTag, Classification, Span } from "@mailwoman/core"
+import { buildAddressTree, decodeAsJSON } from "@mailwoman/core/decoder"
 
-const pipeline = createRuntimePipeline({ locale: "en-US" })
-const result = pipeline.parse("1600 Amphitheatre Parkway, Mountain View, CA 94043")
+const tree = buildAddressTree("1600 Amphitheatre Pkwy, Mountain View, CA 94043", [
+	{ piece: "1600", label: "B-house_number", start: 0, end: 4, confidence: 0.99 },
+	{ piece: "Amphitheatre", label: "B-street", start: 5, end: 17, confidence: 0.98 },
+	{ piece: "Pkwy", label: "I-street", start: 18, end: 22, confidence: 0.97 },
+	{ piece: "Mountain", label: "B-locality", start: 24, end: 32, confidence: 0.99 },
+	{ piece: "View", label: "I-locality", start: 33, end: 37, confidence: 0.99 },
+	{ piece: "CA", label: "B-region", start: 39, end: 41, confidence: 0.99 },
+	{ piece: "94043", label: "B-postcode", start: 42, end: 47, confidence: 0.99 },
+])
+
+console.log(decodeAsJSON(tree))
 ```
 
-## What's inside
-
-| Module                | Purpose                                                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **`types/`**          | Core type system: `ComponentTag`, `Span`, `Classification`, `ClassificationMap`, `LocaleTag`                                              |
-| **`tokenization/`**   | Tokenizer primitives, whitespace/punctuation rules, token classification                                                                  |
-| **`classification/`** | `Classification` data structure, `ClassificationMap`, span overlap resolution                                                             |
-| **`decoder/`**        | Span proposal → tree projection, BIO decoding, reconcile/merge strategies, confidence calibration                                         |
-| **`pipeline/`**       | `createRuntimePipeline` — the staged pipeline coordinator that wires normalize → query-shape → `locale-hint` → ... → classifier → decoder |
-| **`solver/`**         | Rule-based solver (the v0 rules engine), `Solution`, `Solver`                                                                             |
-| **`parser/`**         | `AddressParser` — high-level parse entry point (consumed by `mailwoman` CLI)                                                              |
-| **`resources/`**      | ~9 MB of shipped reference data: libpostal dictionaries, WOF place data, chromium-i18n address formats                                    |
-
-## Key exports
+Compose your own runtime stages with `runPipeline`:
 
 ```ts
-// Types
-export type { ComponentTag, Span, Classification, ClassificationMap, LocaleTag }
+import { runPipeline } from "@mailwoman/core/pipeline"
+import { normalize } from "@mailwoman/normalize"
 
-// Pipeline
-export { createRuntimePipeline, type RuntimePipeline, type PipelineOpts }
+const result = await runPipeline("1600 Amphitheatre Pkwy, Mountain View, CA 94043", {
+	normalize,
+})
 
-// Classification
-export { Classification, ClassificationMap }
-export { treeToClassification, classificationToTree }
-
-// Decoder
-export { decodeBioSpans, viterbiDecode, reconcileSpans }
-export { createCalibrator, type Calibrator } // isotonic confidence calibration
-
-// Solver (v0 rules)
-export { Solver, Solution }
-
-// Tokenization
-export { tokenize, Token, TokenClass }
-
-// Resources
-export { loadDictionary, getAvailableLanguages }
+console.log(result.normalized.normalized, result.timing)
 ```
 
-## Pipeline architecture
+## Subpath exports
 
-Mailwoman's runtime pipeline is a staged coordinator that chains pure-function
-stages with typed handoffs:
+| Subpath                        | Purpose                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/core/pipeline`     | `runPipeline`, stage runners, `RequestContext`, fault tracking, and pipeline types                          |
+| `@mailwoman/core/decoder`      | `buildAddressTree`, `decodeAsJSON`, `decodeAsTuples`, `decodeAsXML`, `createCalibrator`, and `validateTree` |
+| `@mailwoman/core/tokenization` | `Span`, `Graph`, `TextFragment`, and span normalization helpers                                             |
+| `@mailwoman/core/resolver`     | `ResolverBackend`, `ResolveOpts`, `ResolvedPlace`, and place-ID codecs                                      |
+| `@mailwoman/core/data-root`    | Environment-aware path builders for data, cache, and temporary roots                                        |
+| `@mailwoman/core/layers`       | Spatial layer manifest schemas and provenance helpers                                                       |
+| `@mailwoman/core/types`        | `Classification`, `ClassificationsMatchMap`, and shared mapping types                                       |
 
-```
-normalize → query-shape → locale-hint → kind-classifier → phrase-grouper → classifier → decoder
-```
+## Data roots
 
-Each stage is published as its own `@mailwoman/*` package and wired together by
-the pipeline coordinator in this package. The design ensures every stage is
-independently testable, benchmarkable, and replaceable.
+`@mailwoman/core/data-root` separates data into four roots so builds, caches, and snapshots stay isolated:
 
-## Reference data
-
-This package ships immutable, provenance-tracked dictionaries consumed by the
-resolver and rule-based classifiers:
-
-- **libpostal** — multilingual street types, place names, directional/ordinal tokens
-- **Who's On First** — place hierarchy and geography
-- **chromium-i18n** — per-country address format templates
-
-The dictionaries are ~9 MB total and are loaded lazily.
-
-## Where data lives
-
-`@mailwoman/core/data-root` resolves four kinds of data, and each kind has one root.
-
-| Kind            | Root                                                 | What it promises                                                         | Examples                                        |
-| --------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
-| Temporary       | `$MAILWOMAN_TEMP_ROOT`                               | The system may remove it at any time, including on reboot                | A build's staging database                      |
-| Current source  | `$MAILWOMAN_CACHE_ROOT/sources/<source>/`            | A fetch brings it up to date, and clearing it costs a fetch              | OpenAddresses runs, Who's On First clones, BAN  |
-| Snapshot source | `$MAILWOMAN_DATA_ROOT/snapshots/<source>/<vintage>/` | A dated pull, read-only once written, beside the vintages that follow it | An Overture release, a monthly register extract |
-| Built artifact  | `$MAILWOMAN_DATA_ROOT`                               | A build reproduces it at the cost of compute                             | Gazetteer and address databases, corpora        |
-
-`mailwoman corpus fetch` writes each source under its kind's root. A snapshot fetch refuses to replace a
-vintage already on disk unless you state the vintage with `--vintage` and pass `--force`. A forced fetch
-that fails leaves the existing vintage in place.
-
-A build writes its staging database under `$MAILWOMAN_TEMP_ROOT` and moves only finished files under the
-data root. A RAM-backed `/tmp`, the default on some Linux distributions, holds as much as memory allows,
-so point `$MAILWOMAN_TEMP_ROOT` at a disk when a build's staging is larger than that.
-
-Any subdirectory of the data root or the cache root may be a symbolic link to another volume, such as an
-external drive for snapshots and current sources. Mount that volume before a build. The US address-layer
-build stops with an error naming its OpenAddresses cache when that directory is missing.
+| Kind            | Environment variable   | Role                                                   |
+| --------------- | ---------------------- | ------------------------------------------------------ |
+| Temporary       | `MAILWOMAN_TEMP_ROOT`  | Ephemeral build staging files                          |
+| Current source  | `MAILWOMAN_CACHE_ROOT` | Re-fetchable upstream sources and download caches      |
+| Snapshot source | `MAILWOMAN_DATA_ROOT`  | Dated, read-only upstream snapshots under `snapshots/` |
+| Built artifact  | `MAILWOMAN_DATA_ROOT`  | Reproducible gazetteer, address, and corpus artifacts  |
 
 ## Related
 
-- [`mailwoman`](../mailwoman) — the user-facing CLI + `AddressParser`
-- [`@mailwoman/normalize`](../normalize) — Stage 1 of the pipeline
-- [`@mailwoman/neural`](../neural) — neural classifier (ONNX Runtime in Node, Rust WASM `MWN1` kernel in browsers and Workers)
-- [What Mailwoman Is](https://mailwoman.post/product)
-- [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
+- [`mailwoman`](https://www.npmjs.com/package/mailwoman) — the full CLI and high-level parser API
+- [`@mailwoman/normalize`](https://www.npmjs.com/package/@mailwoman/normalize) — deterministic input normalization
+- [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural) — neural classifier runtime for Node, browsers, and Workers
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

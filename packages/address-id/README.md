@@ -1,22 +1,24 @@
 # @mailwoman/address-id
 
-This package produces stable, parseable primary keys for addresses. It is the
-deterministic, exact-match complement to the fuzzy matcher.
+Turn any normalized, geocoded address into a stable, content-addressed primary key you can `GROUP BY` or `JOIN ON` directly. Two records for the same place produce the same key without a central registry, sequence generator, or fuzzy pass.
 
-`@mailwoman/match` decides whether two messy records are _probably_ the same
-entity. `@mailwoman/address-id` produces a content-addressed key that you can
-`GROUP BY` or `JOIN ON` without running the matcher. The key covers the common
-case where two records share the same canonical address.
+## Install
+
+```sh
+npm install @mailwoman/address-id
+```
+
+## Quick start
 
 ```ts
-import { createPostalAddressConcordance, createPostalAddressID } from "@mailwoman/address-id"
+import { createPostalAddressConcordance, createPostalAddressID, parsePostalAddressID } from "@mailwoman/address-id"
 
 const id = createPostalAddressID({
 	address: "10 Rue de Rivoli, 75001 Paris",
 	coordinate: { latitude: 48.8566, longitude: 2.3522 },
 	country: "FR",
 })
-// → "fr.891fb466257ffff.…"
+// "fr.891fb466257ffff.…"
 
 const concordance = createPostalAddressConcordance({
 	address: "100 Congress Ave, Austin, TX 78701",
@@ -26,63 +28,21 @@ const concordance = createPostalAddressConcordance({
 	externalID: "nad-uuid-1234",
 	externalSource: "usgov-nad",
 })
-// → { id: "us-tx.89489e34677ffff.…", country: "us", region: "tx", externalID: "nad-uuid-1234", externalSource: "usgov-nad", … }
+
+parsePostalAddressID(concordance.id)
+// { country: "us", region: "tx", state: "tx", cell: "89489e34677ffff", hash: "…" }
 ```
 
-## Key structure
+## Key format
 
-```
-<cc>[-<region>].<H3-cell>.<content-hash>
-```
+Keys take the form `<cc>[-<region>].<H3-cell>.<hash>` (or `<state>.<H3-cell>.<hash>` when `country` is omitted):
 
-When `country` is omitted, `createPostalAddressID` preserves the legacy `<state>.<H3-cell>.<content-hash>` form.
+- **Scope prefix** — ISO 3166-1 alpha-2 country code with optional subdivision (`fr`, `us-tx`, `jp-13`), ordered for range scans.
+- **H3 cell** — resolution-9 hexagon (~174 m edge) that absorbs small coordinate jitter across geocoders.
+- **Content hash** — 64-bit SHA-256 prefix over the address canonicalized by [`@mailwoman/normalize`](https://www.npmjs.com/package/@mailwoman/normalize), so casing and punctuation differences hash identically.
 
-| Segment          | Purpose                                                                                                                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Scope prefix** | ISO 3166-1 alpha-2 country code with optional alphanumeric subdivision (`fr`, `us-tx`, `jp-13`, `in-dl`, `br-sp`), or a legacy 2-letter US state prefix (`tx`, `ca`, `xx`) when `country` is omitted.                 |
-| **H3 cell**      | Jitter-stable locality token from the resolved coordinate (`@sister.software/h3` `latLngToCell` at resolution 9). The cell is coarse so that two geocodes of the same place a few meters apart land in the same cell. |
-| **Content hash** | Hash of the address canonicalized by `@mailwoman/normalize`, so `123 Main St` and `123 MAIN ST` hash identically. The hash is the identity. The cell and prefix localize and partition it.                            |
-
-## API
-
-```ts
-// Create a stable address primary key
-createPostalAddressID(input: CreatePostalAddressIDInput): PostalAddressID
-
-// Create a key paired with parsed scope fields and a nullable external persistent ID
-createPostalAddressConcordance(input: CreatePostalAddressIDInput): PostalAddressConcordance
-
-// Parse a key back into its components
-parsePostalAddressID(id: string): ParsedPostalAddressID | null
-// → { country: "us", region: "tx", state: "tx", cell: "89489e34677ffff", hash: "914a2515aefa50ed" }
-```
-
-## Design
-
-- **Self-contained.** The package depends on `@sister.software/h3` rather than
-  `@mailwoman/spatial`, which was not published when `address-id` shipped. The
-  dependency footprint stays small.
-- **Content-addressed rather than assigned.** The key derives from the data
-  itself, so the package needs neither a central registry nor sequence numbers.
-- **Jitter-stable.** The H3 cell at resolution 9 (~0.03 km²) absorbs the
-  small coordinate differences that come from geocoding the same address
-  on different passes.
-
-## Use cases
-
-- **Deduplication.** `GROUP BY address_id` collapses records at the same
-  canonical address without running the fuzzy matcher.
-- **Cross-dataset joins.** The key is a deterministic exact-match join key for
-  linking records across data sources.
-- **Key order.** The keys sort by state prefix to support efficient range scans.
-
-## Related
-
-- [`@mailwoman/match`](../match): the fuzzy matcher. It complements this package.
-- [`@mailwoman/normalize`](../normalize): the canonicalization used by the content hash.
-- [`@mailwoman/codex`](../codex): ZIP → state prefix resolution.
-- [`@mailwoman/formatter`](../formatter): `canonicalKey`, which is also deterministic and is used for blocking.
+Pair `createPostalAddressID` with [`@mailwoman/match`](https://www.npmjs.com/package/@mailwoman/match) when you also need fuzzy matching across misspelled or partial records.
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

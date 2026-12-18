@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/poi-taxonomy",
 	"version": "12.7.0",
-	"description": "POI category taxonomy + phrase lexicon — Overture category snapshot, infrastructure extension namespace, and the synonym table mapping query phrases ('drinking fountain', 'fiber hut') to category ids.",
+	"description": "Point-of-interest category taxonomy, Overture mappings, multilingual phrase lexicon, and brand lookup for Node and browsers.",
+	"keywords": [
+		"brands",
+		"categories",
+		"geocoding",
+		"mailwoman",
+		"overture",
+		"places",
+		"poi",
+		"taxonomy"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

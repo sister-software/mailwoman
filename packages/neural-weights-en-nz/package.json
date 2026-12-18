@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/neural-weights-en-nz",
 	"version": "12.7.0",
-	"description": "Mailwoman neural-classifier weights for locale 'en-nz'. Data-only overlay — shares the base model.onnx + tokenizer.model from @mailwoman/neural-weights-en-us (they are byte-identical); ships only the nz-specific data siblings. Loaded by @mailwoman/neural at runtime.",
+	"description": "New Zealand English (en-NZ) suburb placetype pairs and evidence lexicons overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"en-nz",
+		"mailwoman",
+		"neural-weights",
+		"new-zealand",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

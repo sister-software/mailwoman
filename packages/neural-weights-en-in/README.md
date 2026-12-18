@@ -1,42 +1,42 @@
 # @mailwoman/neural-weights-en-in
 
-Indian English (`en-IN`) weights overlay for [mailwoman](https://mailwoman.post).
-
-**Data-only.** Declares `mailwoman.baseWeights: "@mailwoman/neural-weights-en-us"` and shares that
-package's model and tokenizer. What it adds is the Indian **placetype-pair index** — 175,744
-`(area, city)` pairs from Who's On First — so `12 MG Road, Indiranagar, Bengaluru, Karnataka 560038`
-resolves `Indiranagar` as a dependent locality with `Bengaluru` as the city, instead of fusing the
-two.
-
-It also ships the four evidence lexicons the base model was trained against — `anchor-lexicon-v1.json`,
-`country-surface-lexicon-v1.json`, `street-type-lexicon-v4.json`, `locality-surface-lexicon-v7.json` — and
-its `model-card.json` copies the base card's `requires` block, so a consumer runs the same channels the
-board grades. A data-only overlay without them ran gazetteer, country and both evidence channels off
-against a model trained with them (#2115).
-
-## Two things specific to India
-
-**Renames.** WOF stores `Bangalore`; addresses today say `Bengaluru`. The index stores English name
-variants for parents in this locale so both resolve. The variants are enabled only for India, because
-India is the locale where they were measured.
-
-**Deprecated records.** 53% of WOF's Indian sub-locality nodes have `edtf:deprecated`, against
-0–2.5% for every other shipped locale. Only live records are indexed.
+Indian English (`en-IN`) data-only weights overlay for [Mailwoman](https://mailwoman.post). It unlocks Indian address parsing with area-to-city placetype pairs (including historical and renamed English city forms such as `Bangalore` and `Bengaluru`) while sharing `model.onnx` and `tokenizer.model` from `@mailwoman/neural-weights-en-us` via `mailwoman.baseWeights`.
 
 ## Install
 
-```sh npm2yarn
-npm install @mailwoman/neural-weights-en-in
+```sh
+npm install mailwoman @mailwoman/neural-weights-en-us @mailwoman/neural-weights-en-in
 ```
+
+## Usage
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-IN" })
+const { tree } = await parser.parse("12 MG Road, Indiranagar, Bengaluru, Karnataka 560038")
+console.log(decodeAsJSON(tree))
+```
+
+```sh
+mailwoman parse "12 MG Road, Indiranagar, Bengaluru, Karnataka 560038" --locale en-IN
+```
+
+## What this package includes
+
+- **Indian placetype-pair index:** `pair-index-in.bin`, indexing live Who's On First area-to-city pairs and English city rename variants so sub-localities resolve separately from their parent city.
+- **Street morphology:** `fst-street-morphology.bin` for street-type analysis.
+- **Shared evidence lexicons:** `anchor-lexicon-v1.json`, `country-surface-lexicon-v1.json`, `locality-surface-lexicon-v7.json`, and `street-type-lexicon-v4.json`.
+- **Metadata and provenance:** `model-card.json`, `PROVENANCE.json`, and `LICENSE.md`.
 
 ## Attribution
 
-This overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on
-address rows derived from OpenStreetMap. A consumer who installs only this package receives rows that graph was
-trained to read, so the notice applies here too:
+This weights overlay decodes through the `@mailwoman/neural-weights-en-us` model graph. That graph trained on address rows derived from OpenStreetMap:
 
-> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0
-> (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
+> © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright.
 
-`LICENSE.md` in this package repeats the base graph's required attributions, and
-https://mailwoman.post/resources/osm/attribution explains how Mailwoman reads the license.
+The Indian placetype-pair index (`pair-index-in.bin`) uses place data from Who's On First (https://whosonfirst.org/docs/licenses/). `LICENSE.md` and `PROVENANCE.json` in this package list the full source attributions, and https://mailwoman.post/resources/osm/attribution explains Mailwoman's ODbL compliance statement.
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/fastify",
 	"version": "12.7.0",
-	"description": "Fastify plugin for mailwoman — registers POST /parse, /geocode and /poi plus GET /health, and a fastify.mailwoman decorator, over a geocode session or a parse pipeline built lazily, or an injected pipeline.",
+	"description": "Fastify plugin adding local Mailwoman address parsing, geocoding, POI search routes, and a typed fastify.mailwoman decorator.",
+	"keywords": [
+		"address-parser",
+		"fastify",
+		"fastify-plugin",
+		"geocoder",
+		"geocoding",
+		"mailwoman",
+		"offline",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

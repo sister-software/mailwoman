@@ -1,11 +1,20 @@
 {
 	"name": "@mailwoman/sqlite",
 	"version": "12.7.0",
-	"description": "The one way a Mailwoman SQLite connection is opened: a typed Kysely client over node:sqlite, plus the sealed-artifact lifecycle.",
+	"description": "Typed Kysely SQLite client over node:sqlite with atomic build and read-only sealed-artifact support.",
 	"keywords": [
+		"database",
 		"kysely",
-		"sqlite"
+		"mailwoman",
+		"node-sqlite",
+		"read-only",
+		"sqlite",
+		"typescript"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

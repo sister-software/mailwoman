@@ -1,7 +1,22 @@
 {
 	"name": "@mailwoman/neural-weights-de-de",
 	"version": "12.7.0",
-	"description": "German (de-DE) weights overlay for mailwoman — data-only; shares the base model with @mailwoman/neural-weights-en-us and ships the DE placetype-pair index.",
+	"description": "German (de-DE) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"de-de",
+		"german",
+		"germany",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

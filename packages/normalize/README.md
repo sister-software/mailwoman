@@ -1,69 +1,47 @@
 # @mailwoman/normalize
 
-This package is **stage 1 of the Mailwoman runtime pipeline**. It performs
-deterministic input preprocessing.
+Deterministic text normalization for postal addresses. Clean Unicode forms, punctuation, CJK characters, comma spacing, and whitespace while keeping an exact `offsetMap` back to the original string.
 
-It provides pure-function text normalization that prepares free-text address
-strings for later parsing stages. Every transform produces an `offsetMap`, so
-later stages can map normalized-string spans back to raw-string character
-offsets.
+## Install
+
+```sh
+npm install @mailwoman/normalize
+```
+
+## Quick start
 
 ```ts
 import { normalize } from "@mailwoman/normalize"
 
-const result = normalize("123  Main   St.")
-// result.normalized → "123 Main St."
-// result.offsetMap  → maps each normalized char back to raw
+const result = normalize("123  Main   St.,Mountain View")
+console.log(result.normalized) // "123 Main St., Mountain View"
+console.log(result.offsetMap[4]) // 5 (character index in raw input)
 ```
 
-## What it does
+Every transform updates `offsetMap` so downstream tokenizers and parsers always report spans in the caller's original text.
 
-| Transform                     | Purpose                                                                     |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| **NFC normalization**         | Unicode canonical composition                                               |
-| **Punctuation normalization** | Smart-quotes → straight, fullwidth → ASCII, elision/apostrophe preservation |
-| **Whitespace collapse**       | Multi-space, tab, non-breaking → single space, plus leading/trailing trim   |
-| **Abbreviation expansion**    | Opt-in: `"St."` → `"Street"`, `"Ave"` → `"Avenue"` etc.                     |
-| **CJK normalization**         | CJK-specific whitespace and punctuation handling                            |
+## Transforms
 
-## API
+`normalize(raw, opts?)` composes pure, deterministic passes in order:
 
-```ts
-// Full normalization pipeline (NFC → punctuation → whitespace)
-normalize(input: string, opts?: NormalizeOpts): NormalizedInput
+| Pass                                           | Default | What it does                                                                             |
+| ---------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| Unicode NFC (`applyNFC`)                       | On      | Canonical Unicode composition (`skipNFC: true` disables)                                 |
+| CJK normalization (`applyCjkNormalization`)    | On      | Folds full-width ASCII and ideographic spaces, and handles the Japanese `〒` postal mark |
+| Punctuation (`applyPunctuation`)               | On      | Normalizes smart quotes and dashes while preserving apostrophes                          |
+| Comma spacing                                  | On      | Inserts a space after a comma joined directly to text                                    |
+| Whitespace (`collapseWhitespace`)              | On      | Collapses repeated spaces, tabs, and non-breaking spaces, and trims ends                 |
+| Abbreviation expansion (`expandAbbreviations`) | Opt-in  | Expands standard street and directional abbreviations when `expandAbbreviations: true`   |
+| Case folding                                   | Opt-in  | Applies locale-aware lowercasing when `caseFold: true`                                   |
 
-// Individual transforms (if you need only one)
-applyNfc(input: string): NormalizedInput
-applyPunctuation(input: string): NormalizedInput
-collapseWhitespace(input: string): NormalizedInput
-expandAbbreviations(input: string, opts?: ExpandOpts): NormalizedInput
-applyCjkNormalization(input: string): CjkResult
-
-// Offset map utilities
-composeMaps(inner: OffsetMap, outer: OffsetMap): OffsetMap
-identityMap(length: number): OffsetMap
-```
-
-## Pipeline position
-
-```
-raw string → normalize → query-shape → locale-hint → kind-classifier → phrase-grouper → ...
-```
-
-This package is stage 1 in the [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx). It has no runtime dependencies.
-
-## Design
-
-- **Pure functions without side effects or ML.** The output is byte-for-byte deterministic for the same input.
-- **Every transform maintains `offsetMap`.** Each transform tracks how normalized positions map back to raw input positions. The parser needs this map to report spans in the original string.
-- **Configurable through `NormalizeOpts`:** toggle `expandAbbreviations`, `normalizeCase`, and `cjk`.
+You can also import individual transforms (`applyNFC`, `applyCjkNormalization`, `applyPunctuation`, `collapseWhitespace`, `expandAbbreviations`) and offset utilities (`composeMaps`, `identityMap`) directly from `@mailwoman/normalize`.
 
 ## Related
 
-- [`@mailwoman/recognizer`](../recognizer): stage 1.5, the structural evidence engine that reads the normalized output.
-- [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
-- [Tokenization concepts](https://mailwoman.post/articles/concepts/tokenization/)
+- [`@mailwoman/postcode`](https://www.npmjs.com/package/@mailwoman/postcode) — structural query shape and postcode analysis
+- [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core) — staged runtime pipeline coordinator
+- [Mailwoman documentation](https://mailwoman.post)
 
 ## License
 
-[AGPL-3.0-only](https://www.gnu.org/licenses/AGPL-3.0.html)
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

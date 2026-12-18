@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	commandPathCandidates,
+	declaredCommandDescription,
 	declaredCommandName,
 	isPrefixDirectory,
 	isPrefixDirectoryFor,
@@ -74,5 +75,43 @@ describe("declaredCommandName", () => {
 
 	it("falls back to the filename when no spec is found", () => {
 		expect(declaredCommandName("export const notASpec = {}", "codepoint")).toBe("codepoint")
+	})
+})
+
+describe("declaredCommandDescription", () => {
+	it("preserves apostrophes and backticks inside quoted descriptions", () => {
+		const compiled = [
+			"export const spec = {",
+			'    name: "doctor",',
+			'    description: "Check the Who\'s On First clones with `mw doctor`",',
+			"}",
+		].join("\n")
+
+		expect(declaredCommandDescription(compiled)).toBe("Check the Who's On First clones with `mw doctor`.")
+	})
+
+	it("skips nested option/positional descriptions and reads top-level description after options", () => {
+		const compiled = [
+			"export const spec = {",
+			'    name: "demo",',
+			'    positionals: [{ name: "address", description: "Nested positional" }],',
+			'    options: { port: { type: "number", description: "Nested option" } },',
+			'    description: "Top-level summary.",',
+			"}",
+		].join("\n")
+
+		expect(declaredCommandDescription(compiled)).toBe("Top-level summary.")
+	})
+
+	it("returns empty string when description is an identifier rather than a literal", () => {
+		const compiled = [
+			"export const spec = {",
+			'    name: "parse",',
+			"    description,",
+			'    positionals: [{ name: "address", description: "Formatted postal address" }],',
+			"}",
+		].join("\n")
+
+		expect(declaredCommandDescription(compiled)).toBe("")
 	})
 })

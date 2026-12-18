@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/annotations",
 	"version": "12.7.0",
-	"description": "The annotations composer — a native typed AnnotationSet, the Annotator interface, and OpenCage/native serializers. Each recipe package (timezone, un-locode, coordinate formats, country reference) implements Annotator; this composes them into the block the drop-in APIs return.",
+	"description": "Compose coordinate and place enrichments into typed native, OpenCage, and schema.org JSON-LD outputs.",
+	"keywords": [
+		"annotations",
+		"enrichment",
+		"geocoding",
+		"json-ld",
+		"mailwoman",
+		"opencage",
+		"schema-org",
+		"timezone"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

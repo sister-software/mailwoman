@@ -1,14 +1,21 @@
 {
 	"name": "@mailwoman/license",
 	"version": "12.7.0",
-	"description": "The rights of third-party data sources (license decisions and the operations they permit, SPDX expression obligations, license-string records and the build policies that read them), and the wire format, trust register and entitlement rules of Mailwoman's own product license.",
+	"description": "Evaluate third-party geospatial data rights, SPDX obligations, and Mailwoman product license tokens and entitlements.",
 	"keywords": [
+		"compliance",
 		"data-license",
+		"entitlements",
 		"geocoding",
+		"mailwoman",
 		"obligations",
 		"provenance",
 		"spdx"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

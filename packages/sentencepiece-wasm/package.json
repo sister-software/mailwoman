@@ -1,7 +1,20 @@
 {
 	"name": "@mailwoman/sentencepiece-wasm",
 	"version": "12.7.0",
-	"description": "google/sentencepiece v0.2.2 compiled to WASM with a native-offsets binding — the rollback tokenizer runtime for @mailwoman/neural, which runs on @mailwoman/mtf. An ESM loader with the wasm beside it, no runtime deps; per-piece byte offsets come from SentencePiece itself instead of TS-side reconstruction.",
+	"description": "Google SentencePiece v0.2.2 compiled to WebAssembly with native UTF-8 byte offsets and zero runtime dependencies.",
+	"keywords": [
+		"mailwoman",
+		"nlp",
+		"sentencepiece",
+		"subword",
+		"tokenizer",
+		"wasm",
+		"webassembly"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

@@ -1,7 +1,22 @@
 {
 	"name": "@mailwoman/neural-weights-fr-fr",
 	"version": "12.7.0",
-	"description": "Mailwoman neural-classifier weights for locale 'fr-fr'. Data-only overlay — shares the base model.onnx + tokenizer.model from @mailwoman/neural-weights-en-us (they are byte-identical); ships only the fr-specific data siblings. Loaded by @mailwoman/neural at runtime.",
+	"description": "French (fr-FR) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
+	"keywords": [
+		"address-parser",
+		"fr-fr",
+		"france",
+		"french",
+		"mailwoman",
+		"neural-weights",
+		"nlp",
+		"onnx",
+		"postal-address"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

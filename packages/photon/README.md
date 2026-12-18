@@ -1,78 +1,67 @@
 # @mailwoman/photon
 
-A **Photon-compatible autocomplete geocoding API** over the [Mailwoman](https://mailwoman.post) engine provides search-as-you-type results as GeoJSON `FeatureCollection`s. [`@mailwoman/nominatim`](../nominatim) provides structured lookup. This package provides the type-ahead interface. It runs without Elasticsearch.
+Serve a Photon-compatible autocomplete and reverse geocoding API over Mailwoman returning GeoJSON `FeatureCollection` responses — zero Elasticsearch required.
+
+Drop `@mailwoman/photon` behind map search widgets such as `leaflet-control-geocoder` or [`@mailwoman/maplibre-geocoder`](https://www.npmjs.com/package/@mailwoman/maplibre-geocoder), or pair it with [`@mailwoman/nominatim`](https://www.npmjs.com/package/@mailwoman/nominatim) for structured lookups.
+
+## Quick start
+
+Pull the worldwide places gazetteer once, then start the server:
 
 ```sh
-# One-time data fetch (worldwide places gazetteer, population-first ranking, ~5.1 GB):
-MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" npx mailwoman data pull places
+MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" \
+  npx mailwoman data pull places
 
 MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" \
   npx @mailwoman/photon serve --port 2322
-# The pulled candidate.db is auto-detected at $MAILWOMAN_DATA_ROOT/db/wof/candidate.db — no export needed.
-# Or point at your own data: --candidate-db <path> / $MAILWOMAN_CANDIDATE_DB
 ```
 
-Prefer to try before self-hosting? A hosted trial endpoint runs at
-**https://photon.mailwoman.post** (`/api` + `/reverse`, conservative rate limits).
+Test forward and reverse queries right away:
 
 ```sh
-curl "http://localhost:2322/api?q=1600 penn&limit=5&lat=38.9&lon=-77"
+curl "http://localhost:2322/api?q=1600+penn&limit=5&lat=38.9&lon=-77"
 curl "http://localhost:2322/reverse?lat=38.8977&lon=-77.0365"
+```
+
+Want to try it before self-hosting? Test against the hosted trial endpoint at [https://photon.mailwoman.post](https://photon.mailwoman.post).
+
+Or install it in a Node.js project:
+
+```sh
+npm install @mailwoman/photon @mailwoman/api-kit
 ```
 
 ## Endpoints
 
-| Endpoint        | Photon interface                                     |
-| --------------- | ---------------------------------------------------- |
-| `/`             | HTML landing page (endpoint index + example queries) |
-| `/api`          | forward / autocomplete → GeoJSON FeatureCollection   |
-| `/reverse`      | `lat`/`lon` → GeoJSON FeatureCollection              |
-| `/openapi.json` | emitted OpenAPI 3.1 document for `/api` + `/reverse` |
+| Endpoint        | Behavior                                                          |
+| --------------- | ----------------------------------------------------------------- |
+| `/`             | HTML landing page with endpoint index and example queries         |
+| `/api`          | Forward and type-ahead geocoding as a GeoJSON `FeatureCollection` |
+| `/reverse`      | `lat`/`lon` reverse lookup as a GeoJSON `FeatureCollection`       |
+| `/openapi.json` | Live OpenAPI 3.1 document                                         |
 
-Backed by Mailwoman's FST autocomplete tier (#190/#587) + parse → resolve.
+Queries run through Mailwoman's FST autocomplete tier and parse-then-resolve pipeline.
 
-## Library use
+## Embed in your own server
+
+`@mailwoman/photon` exposes a plain web-standard `fetch` Hono app:
 
 ```ts
 import { serveNode } from "@mailwoman/api-kit"
 import { createPhotonApp, type PhotonEngine } from "@mailwoman/photon"
 
 const engine: PhotonEngine = {/* search, reverse — backed by your Mailwoman pipeline */}
+
 const app = createPhotonApp(engine)
 serveNode({ fetch: app.fetch, port: 2322, hostname: "0.0.0.0" })
 ```
 
-## CORS
+Permissive CORS (`Access-Control-Allow-Origin: *`) is enabled by default for browser map widgets. Turn it off with `--no-cors` (or `createPhotonApp(engine, { cors: false })`) when a reverse proxy manages CORS headers.
 
-Map widgets (`leaflet-control-geocoder`, `@openrunner/photon-geocoder`) call this cross-origin from the browser, so the server sends permissive CORS by default — `Access-Control-Allow-Origin: *` and a `204` answer to preflight `OPTIONS`, matching upstream Photon. Behind a reverse proxy that already sets the headers, turn it off with `--no-cors` (or `createPhotonApp(engine, { cors: false })`).
+## Coordinate provenance and OSM attribution
 
-## Coordinate provenance and the OpenStreetMap credit
+Primary features resolved from an address-point or street-interpolation register include a `mailwoman.coordinate_source` property. When an operator attaches local OpenStreetMap layers under `$MAILWOMAN_DATA_ROOT/db/osm/`, affected features also include `mailwoman.attribution` (`© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright`) for map attribution controls. Deployments without OSM layers never emit OSM data or attribution. See the [HTTP interfaces reference](https://mailwoman.post/reference/http).
 
-A primary feature whose coordinate came from an address-point or interpolation register names that
-row in a `mailwoman` property, verbatim. A row from an OpenStreetMap layer also includes the credit, so a
-client that draws an attribution control can show it:
+## License
 
-```jsonc
-{
-	"mailwoman": {
-		"coordinate_source": { "source": "openstreetmap:nz", "release": "2026-08-06" },
-		"attribution": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
-	},
-}
-```
-
-`serve` opens the OpenStreetMap address-point layers an operator built under
-`$MAILWOMAN_DATA_ROOT/db/osm/` when `@mailwoman/osm` is installed. A feature from any other register
-has that register's stamp and no `attribution`, and a deployment without an OpenStreetMap layer
-serves no OpenStreetMap data and never emits either. The OpenStreetMap Foundation's Geocoding Guideline
-asks a public geocoder serving its data for a service-level credit, so a public deployment with a layer
-attached also states "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
-in its own documentation or map attribution. `format=jsonld` includes neither field. See the
-[HTTP interfaces reference](https://mailwoman.post/reference/http).
-
-## Status
-
-Shipped. `/api` and `/reverse` resolve over the live engine and return Photon GeoJSON. `/api` runs the
-query through the geocoder today. The dedicated prefix-first FST front (the last bit of Photon's tuned
-type-ahead ordering) is a refinement. Pairs with [`@mailwoman/nominatim`](../nominatim) for the
-structured-lookup shape and the OpenCage-style annotations block.
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).

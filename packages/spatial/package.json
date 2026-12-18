@@ -1,11 +1,22 @@
 {
 	"name": "@mailwoman/spatial",
 	"version": "12.7.0",
-	"description": "Spatial analysis, geocoding, and other geo-related utilities.",
+	"description": "Geospatial utilities for great-circle distance, H3 indexing, Spatial ID v1.2 voxels, DIGIPIN, Plus Codes, and GeoJSON.",
 	"keywords": [
+		"digipin",
 		"geo",
-		"spatial"
+		"geojson",
+		"h3",
+		"haversine",
+		"mailwoman",
+		"plus-codes",
+		"spatial",
+		"spatial-id"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

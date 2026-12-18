@@ -1,13 +1,20 @@
 {
 	"name": "@mailwoman/geographic-model",
 	"version": "12.7.0",
-	"description": "Stable geographic concepts, relations, mappings, source observations, derived facts, and their provenance — authored records compiled deterministically into runtime artifacts.",
+	"description": "Provenance-backed geographic concepts, affordance relations, and deterministic compiled lookup artifacts.",
 	"keywords": [
 		"affordance",
-		"geographic",
+		"geocoding",
+		"geographic-model",
+		"mailwoman",
 		"ontology",
-		"provenance"
+		"provenance",
+		"semantics"
 	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"contributors": [
 		{

@@ -1,17 +1,18 @@
 {
 	"name": "@mailwoman/zoning",
 	"version": "12.7.0",
-	"description": "Irish Generalised Zoning Types (MyPlan.ie) — acquisition, build, and the zoning-ireland.db layer reader",
+	"description": "Irish Generalised Zoning Types (MyPlan.ie) spatial layer builder and H3-indexed SQLite reader.",
 	"keywords": [
 		"geospatial",
 		"h3",
 		"ireland",
 		"land-use",
+		"mailwoman",
 		"myplan",
 		"planning",
 		"zoning"
 	],
-	"homepage": "https://github.com/sister-software/mailwoman",
+	"homepage": "https://mailwoman.post",
 	"bugs": {
 		"url": "https://github.com/sister-software/mailwoman/issues"
 	},

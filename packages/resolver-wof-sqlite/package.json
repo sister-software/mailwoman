@@ -1,7 +1,21 @@
 {
 	"name": "@mailwoman/resolver-wof-sqlite",
 	"version": "12.7.0",
-	"description": "Who's On First SQLite resolver — FTS5-backed PlaceLookup that resolves text queries to WOF place IDs + coordinates. Optional dependency for callers who want geocoding.",
+	"description": "SQLite Who's On First place lookup, FST matcher, polygon store, and address-point reader for Node.js.",
+	"keywords": [
+		"fts5",
+		"gazetteer",
+		"geocoding",
+		"mailwoman",
+		"place-lookup",
+		"reverse-geocoding",
+		"sqlite",
+		"whosonfirst"
+	],
+	"homepage": "https://mailwoman.post",
+	"bugs": {
+		"url": "https://github.com/sister-software/mailwoman/issues"
+	},
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"repository": {
 		"type": "git",

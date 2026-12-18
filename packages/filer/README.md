@@ -1,11 +1,47 @@
-# `@mailwoman/filer`
+# @mailwoman/filer
 
-Identity-crosswalk infrastructure for FCC broadband filers: builds and reads `filer.db`, a graph linking a filer's identifiers — FRN, Form 499 filer ID, BDC `provider_id`, holding- and management-company name — across the FCC Form 499 filer database and the BDC provider list. Every relationship is provenanced (`source`, `source_vintage`) and temporally scoped (`valid_from`/`valid_to`); `filerLookup` reads the crosswalk `asOf` a date, reporting authoritative identifiers/clusters and inferred (name-matched) links separately, never conflated. Implements Phase 3a of the identity resolution pipeline.
+Resolve and cross-reference US broadband and telecommunications filers across FCC Registration Numbers (FRNs), Form 499 filer IDs, BDC provider IDs, and corporate holding families as of any date.
 
-## Specification
+## Install
 
-See [`docs/superpowers/specs/2026-07-31-filer-spine-design.md`](../docs/superpowers/specs/2026-07-31-filer-spine-design.md) for the full design reference.
+```sh
+npm install @mailwoman/filer
+```
 
-## Architecture & Design Decisions
+Requires Node.js `^24.22.3 || >=26.13.1`.
 
-**Phase 3a Posture:** `filer.db` is deliberately **not** a layer-interface artifact in Phase 3a (decision 2). It has no coordinate references until ASR arrives in Phase 3c. Because `layer_coverage` is H3-keyed, conforming to the layer interface would require writing coverage rows that assert no fact. Instead, it ships its own `filer_manifest` table — a single-row identity/provenance record (vintage, source, build SHA) — for its own bookkeeping. `filer_manifest` stores no coverage rows and makes no coverage claim. Decision 2 exists specifically to keep this workspace out of the layer-interface's coverage-accounting obligations rather than to reimplement them under a different name.
+## Quick start
+
+```ts
+import { familyRollup, filerLookup, toFRN, type FilerDatabase } from "@mailwoman/filer"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+
+using db = new DatabaseClient<FilerDatabase>("/path/to/filer.db", { readOnly: true })
+
+const frn = toFRN("0001753557")
+
+if (frn) {
+	const result = await filerLookup(db, { frn, asOf: "2026-01-01" })
+	console.log(result.identifiers, result.cluster, result.families)
+
+	const families = await familyRollup(db, { nodeID: result.node.node_id, asOf: "2026-01-01" })
+	console.log(families)
+}
+```
+
+## Capabilities
+
+- **Cross-identifier lookup (`filerLookup`):** Queries by exact `frn`, `form499ID`, or `bdcProviderID`, returning linked same-entity identifiers, latest attributes, authoritative clusters, and derived `primary_frn`.
+- **Authoritative vs. inferred separation:** Keeps official FCC Form 499 and BDC same-entity relationships strictly separate from name-matched or SEC Exhibit 21 inferred links (`inferred_links`), never conflating the two.
+- **Temporal `asOf` scoping:** Evaluates half-open validity intervals (`valid_from` through `valid_to`) on every edge and membership so lookups reconstruct the exact filer graph in force on a historical date.
+- **Corporate family rollups (`familyRollup`):** Inspects holding, parent, subsidiary, and management relationships independently of entity clusters while preserving every source display name and distinct member count.
+- **Branded FRN utilities (`toFRN`, `isFRN`, `pickPrimaryFRN`):** Validates and zero-pads 10-digit FCC Registration Numbers and selects a primary FRN from recent Form 499 filings.
+- **Database build SDK (`@mailwoman/filer/sdk/*`):** Ingests FCC Form 499 filer records, BDC provider lists, and SEC Exhibit 21 disclosures into a sealed, provenance-tracked `filer.db` SQLite crosswalk.
+
+## Data attribution
+
+Source records come from public US government filings published by the Federal Communications Commission (Form 499 Filer Database and Broadband Data Collection Provider List) and the US Securities and Exchange Commission (EDGAR Exhibit 21).
+
+## License
+
+Dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Commercial licensing waives AGPL source-sharing obligations — see [mailwoman.post/license](https://mailwoman.post/license).
