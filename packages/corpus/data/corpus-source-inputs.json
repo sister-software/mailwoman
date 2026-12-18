@@ -1882,6 +1882,15 @@
 				}
 			]
 		},
+		"in-nhp-hospital-directory": {
+			"inputs": [
+				{
+					"registerSource": "in-health-1",
+					"license": "unchecked-access-free-in-ministry-of-health-and-family-welfare",
+					"reads": "the National Health Portal Hospital Directory CSV (`hospital_directory.csv`): street line, urban town/district, state, and PIN code"
+				}
+			]
+		},
 		"it-miur-scuole": {
 			"inputs": [
 				{

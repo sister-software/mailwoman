@@ -1059,6 +1059,24 @@
 				"because": "NPPES Type 1 records name individual providers with their practice and mailing addresses, so the file carries records about identifiable natural persons. On 2026-10-29 the operator decided that the corpus keeps those rows as they are. The basis is HHS's FOIA determination in `HIPAA Administrative Simplification: National Plan and Provider Enumeration System Data Dissemination` (72 FR, document 07-2651, 2007-05-30): HHS reviewed the NPPES data elements under FOIA and the Privacy Act, withholds SSNs, IRS ITINs and dates of birth as `not disclosable under FOIA`, and publishes the remaining elements, the provider's name and addresses among them, in downloadable files. The rows carry only what HHS has determined to publish, and none of the withheld elements.",
 				"record": "internal/strategy/rights-receipts/training-sources-2026-10-17/D/"
 			}
+		},
+		"in-health-1": {
+			"addressRoles": {
+				"Address_Original_First_Line, Town/District, State, Pincode": "facility"
+			},
+			"coverage": "National Health Portal Hospital Directory (`hospital_directory.csv`, 10,341,256 bytes, sha256 `1ddcad9f9b922142a4374c7b89b70fb6cefd8a257448c70a61e1c07d98845134`): 30,273 institutional hospital rows across India, of which 3,571 distinct urban addresses across 24 states and 194 cities segment cleanly through `segmentINStreetLine` with a PIN centroid within 40 km of the matched WOF urban locality (930 of which also carry verified coordinates within 40 km of that locality).",
+			"upstreamLineage": ["https://www.data.gov.in/catalog/hospital-directory-national-health-portal"],
+			"personalDataReview": {
+				"reading": "absent",
+				"because": "Every row is an institutional hospital or health facility listed by the Ministry of Health and Family Welfare. The evaluation reader reads only `Sr_No`, `Address_Original_First_Line`, `Town`, `District`, `State`, `Pincode`, and `Location_Coordinates`; it never reads `Hospital_Name`, `Nodal_Person_Info`, telephone, or email columns."
+			},
+			"reservation": {
+				"use": "evaluation",
+				"scope": "source",
+				"since": "2026-12-18",
+				"because": "A permanent India confirmation and competitive-benchmark pool, unseen by every model. On 2026-12-18 no committed training manifest and no training config read `in-health-1`, and no corpus adapter emits its rows.",
+				"issue": 4014
+			}
 		}
 	}
 }
