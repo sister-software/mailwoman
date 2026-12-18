@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/filer",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "FCC broadband filer identity crosswalk linking FRNs, Form 499 IDs, BDC provider IDs, and corporate families with as-of temporal scoping.",
 	"keywords": [
 		"broadband",

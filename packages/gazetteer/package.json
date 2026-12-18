@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/gazetteer",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Who's On First place readers, placetype specificity helpers, and gazetteer build pipelines for Mailwoman.",
 	"keywords": [
 		"fst",

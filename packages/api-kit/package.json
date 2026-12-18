@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/api-kit",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Shared Hono HTTP utilities, Node server wrapper, OpenAPI emitters, and metrics for Mailwoman API surfaces.",
 	"keywords": [
 		"api",

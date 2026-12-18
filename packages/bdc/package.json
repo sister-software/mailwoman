@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/bdc",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "FCC Broadband Data Collection (BDC) availability database builder, filing landscape reader, and broadband claim evidence checks.",
 	"keywords": [
 		"bdc",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/fastify",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Fastify plugin adding local Mailwoman address parsing, geocoding, POI search routes, and a typed fastify.mailwoman decorator.",
 	"keywords": [
 		"address-parser",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-it-it",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Italian (it-IT) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
 	"keywords": [
 		"address-parser",

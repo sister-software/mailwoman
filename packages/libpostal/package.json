@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/libpostal",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "libpostal-compatible address parse and expand HTTP API powered by Mailwoman's neural parser with zero native C dependencies.",
 	"keywords": [
 		"address-normalization",

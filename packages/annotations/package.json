@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/annotations",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Compose coordinate and place enrichments into typed native, OpenCage, and schema.org JSON-LD outputs.",
 	"keywords": [
 		"annotations",

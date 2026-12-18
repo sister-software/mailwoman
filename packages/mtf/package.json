@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/mtf",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Fast Rust-to-WebAssembly subword tokenizer compatible with SentencePiece unigram models and native UTF-8 byte offsets.",
 	"keywords": [
 		"mailwoman",

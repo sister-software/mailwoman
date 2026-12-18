@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/sqlite",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Typed Kysely SQLite client over node:sqlite with atomic build and read-only sealed-artifact support.",
 	"keywords": [
 		"database",

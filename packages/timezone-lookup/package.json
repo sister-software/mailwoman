@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/timezone-lookup",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Offline point-in-polygon lookup mapping coordinates to IANA timezones and UTC offsets in SQLite.",
 	"keywords": [
 		"annotations",
