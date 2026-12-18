@@ -1,0 +1,45 @@
+---
+title: Eigene regionale und private Modelle
+description: Beauftragen Sie maßgeschneiderte Mailwoman-Adressparser, trainiert auf Ihre regionalen Formate, internen Anlagenbezeichnungen oder gewachsenen ERP-Altdaten – privat ausgeliefert mit vereinbarten Genauigkeitszielen und signierter Herkunft.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Enterprise-Modelle"
+	title="Wenn Standard-Adressparser an Ihrem anspruchsvollsten Markt scheitern"
+	lead="Das standardmäßige 22 MB große globale Modell von Mailwoman deckt mehr als 215 Regionen direkt ab. Wenn Ihr Unternehmen bei regionalen Konventionen, zweisprachigen Eingaben oder proprietären Industrie-Standortnamen Bestellungen oder Entwicklungszeit verliert, trainiert Sister Software ein dediziertes privates Modell exakt für Ihre Adressen."
+	actions={[
+		{ label: "Gespräch vereinbaren", kind: "schedule", primary: true },
+		{ label: "Technisches Trainings-Runbook", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## Warum Unternehmen ein dediziertes Modell beauftragen
+
+Globale Geokodierungsanbieter behandeln regionale Besonderheiten und interne Namenskonventionen als Randfälle, die Sie dauerhaft mit fehleranfälligen regulären Ausdrücken abfangen müssen. Ein eigenes Mailwoman-Modell macht aus diesen Randfällen erstklassige Genauigkeit:
+
+- **Spezialisierte regionale und zweisprachige Märkte:** Verbessern Sie Parsing und Disambiguierung für lokale Schriften, informelle Stadtteilbezeichnungen oder Postformate in Wachstumsmärkten, bei denen globale APIs regelmäßig scheitern.
+- **Proprietäre Anlagen- und Standortkonventionen:** Bringen Sie dem Parser bei, Krankenhausflügel, Telekommunikationsverteiler, Hafenterminals, Versorgungsmasten oder weitläufige Werksgelände zu erkennen, ohne Standard-Straßenadressen zu beeinträchtigen.
+- **Jahrzehntealte, unsaubere ERP-Exporte:** Passen Sie das Modell an wiederkehrende Mainframe-Abschneidungen, interne Abkürzungen und regionale Kurzformen über Millionen historischer Datensätze an.
+- **Vollständige Datenisolation und Offline-Auslieferung:** Ihre Trainingsdaten fließen niemals in öffentliche Mailwoman-Releases ein. Ihr fertiges Modell wird als kompaktes, kryptografisch signiertes Artefakt geliefert, das in Ihrer VPC, in Edge-Workern oder in einem Air-Gap-Netzwerk ohne ausgehende Telemetrie läuft.
+
+## So läuft eine Zusammenarbeit ab
+
+1. **Umfang und Datenprüfung:** Vor Beginn des Trainings prüfen wir gemeinsam Ihre Zielmärkte, fehlerhafte Beispiele, Genauigkeitsziele und Vorgaben zur Datensouveränität.
+2. **Vereinbarte Genauigkeitsziele:** Bevor GPU-Läufe starten, legen beide Seiten konkrete Bestehenskriterien fest, die an ungesehenen Adressen aus Ihrem realen Produktivbestand ausgewertet werden.
+3. **Privates Training und signierte Übergabe:** Sister Software trainiert Ihr dediziertes Modell – oder lizenziert den kommerziellen Trainings-Stack im Rahmen einer schriftlichen Vereinbarung für Ihre eigene Infrastruktur – und liefert kompakte Gewichte mit überprüfbarer Herkunft (`mwp1`) sowie optionalen Nutzungsrechten über die Vertragslaufzeit hinaus.
+
+Öffentliche Open-Source-Trainingskurven finden Sie unter [Modell-Trainingsmetriken](/training). Ingenieurinnen und Ingenieure, die kryptografische Trainingsfreigaben und Evaluationsprotokolle prüfen, finden alle Details im [Runbook für regionales Custom-Training](/guides/custom-regional-training-runbook) sowie in der [Vereinbarung für kommerzielles Training](/license/terms/commercial-training-2026-12).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Einen privaten regionalen oder Enterprise-Parser definieren"
+	lead="Bringen Sie eine Stichprobe Ihrer fehlerhaften Adressen und Ihre Genauigkeitsziele mit. Wir klären Datenisolation, Bestehenskriterien für die Evaluation und die Offline-Auslieferung."
+	links={[
+		{ label: "Runbook für regionales Custom-Training", to: "/guides/custom-regional-training-runbook" },
+		{ label: "Bedingungen für kommerzielles Training", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "Modell-Trainingsmetriken", to: "/training" },
+	]}
+/>

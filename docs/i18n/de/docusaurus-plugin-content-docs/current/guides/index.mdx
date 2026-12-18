@@ -1,0 +1,71 @@
+---
+title: Entwickler-Anleitungen
+description: Wählen Sie eine Mailwoman-Anleitung passend zu der Aufgabe, die Sie umsetzen möchten.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# Entwickler-Anleitungen
+
+Beginnen Sie bei dem Ergebnis, das Ihre Anwendung benötigt. Jede der folgenden Anleitungen löst genau eine Aufgabe und verweist auf die Referenz der zugehörigen Befehle oder Ergebnisfelder. Wenn Sie neu bei Mailwoman sind, [installieren Sie es und prüfen Sie einen ersten Parse](../start.mdx), bevor Sie eine Anleitung auswählen.
+
+## Integration planen und testen
+
+- [Eine Adressintegration planen](./plan-an-integration.mdx), wenn Sie Operation, Laufzeit und Verarbeitungsregel festlegen möchten.
+- [Mailwoman auf Ihren Adressen evaluieren](./evaluate-your-addresses.mdx), wenn Sie unabhängig gelabelte Eingaben besitzen und Parse-Abweichungen untersuchen möchten.
+- [Eine Adressintegration ausrollen](./roll-out-an-integration.mdx), wenn Sie einen Workflow festgelegt haben und eine gestufte Einführung samt Rollback-Pfad benötigen.
+- [Ein Parsing- oder Geokodierungsproblem melden](./report-a-problem.mdx), wenn ein konkretes Ergebnis korrigiert oder untersucht werden muss.
+
+## Eingaben vorbereiten und Parse-Ergebnisse weiterleiten
+
+- [Eine Eingabe normalisieren](./normalize-input.mdx) und dabei die Zuordnung zwischen geändertem Text und Original erhalten.
+- [Ein Land bevorzugen](./prefer-one-country.mdx), wenn Ihre Anwendung das für eine Anfrage maßgebliche Land bereits kennt.
+- [Postfächer verarbeiten](./handle-po-boxes.mdx), wenn die Eingabe ein Postfach statt einer Straßenadresse beschreibt.
+- [Kreuzungen verarbeiten](./handle-intersections.mdx), wenn die Eingabe kreuzende Straßen nennt.
+- [Einzelne Postleitzahlen verarbeiten](./handle-bare-postcodes.mdx), wenn die Eingabe nur eine Postleitzahl ohne vollständige Adresse enthält.
+- [Wahrzeichen-Anfragen verarbeiten](./handle-landmark-queries.mdx), wenn die Anfrage ein Wahrzeichen benennt.
+- [Parse-Ergebnisse zur Prüfung weiterleiten](./review-parse-results.mdx), wenn unvollständige oder fehlerhafte Parses eine eigene Warteschlange benötigen.
+- [Geparste Datensätze gegen eine Anwendungsregel prüfen](./validate-records.mdx), wenn Ihr Workflow bestimmte Komponenten und ein Postleitzahlenformat voraussetzt.
+
+## Orte finden und Geodaten verwalten
+
+- [Datensätze im Batch geokodieren](./batch-geocode.mdx), wenn eine Datei Koordinaten und explizit unaufgelöste Zeilen benötigt.
+- [Eine Koordinate reverse-geokodieren](./reverse-geocode.mdx), wenn Sie die umgebende Ortshierarchie benötigen.
+- [Verwaltungseinheiten innerhalb einer Bounding Box finden](./find-places-in-bbox.mdx), wenn Sie alle Orte benötigen, die einen Kartenausschnitt schneiden – samt Polygon- oder Bounding-Box-Abdeckungsanteilen.
+- [Points of Interest über Städte und Länder hinweg ranken und vergleichen](./aggregate-pois.mdx), wenn Sie beobachtete POI-Rankings, Pro-Kopf-Raten, Kategorieanteile und epistemische Abdeckungsdiagnosen benötigen.
+- [Evidenz eines Geokodierungsergebnisses prüfen](./review-geocode-evidence.mdx), wenn Sie dessen Koordinatenquelle und die installierte Datenidentität benötigen.
+- [Lokale Daten installieren, prüfen, zurückrollen und bereinigen](./operate-data.mdx), wenn Sie die Geodaten verwalten, die ein Deployment liest.
+- [Eigene Adressschichten bauen und Ordnance-Survey-APIs anbinden](./bring-your-own-address-data.mdx), wenn Sie eigene Kunden-CSVs oder OS-AddressBase-Core-Dateien lokal einlesen oder GB-Anfragen an OS-Data-Hub-APIs delegieren.
+- [Adressregister prüfen und Snapshot-Diffs exportieren](./audit-address-registers.mdx), wenn Sie Offline-Qualitätsberichte nach ISO 19160-3 und satzweise GeoJSON-Diffs zwischen Adressregister-Snapshots benötigen.
+- [Adressregister-QS in GitHub Actions und GitLab CI automatisieren](./automate-register-qa-ci.mdx), wenn Pull Requests automatisch Offline-Prüfungen nach ISO 19160-3 ausführen und HTML-/JSON-Berichte veröffentlichen sollen.
+
+Diese Aufgaben setzen eine passende lokale Datenschicht voraus. Lesen Sie [Daten und Locales](../reference/data-and-locales.mdx), bevor Sie ein Paket auswählen. Ein veröffentlichtes Datenpaket und eine installierte Datenbank beantworten unterschiedliche Fragen zur Verfügbarkeit.
+
+## Mailwoman anbinden und betreiben
+
+- [Ein Projekt mit `create-mailwoman` aufsetzen](./scaffold-a-project.mdx), wenn Sie ein direkt lauffähiges Starter-Repository für Browser, Docker, Proxy, Deduplizierung oder eigene Adressschichten benötigen.
+- [Im Browser parsen](./parse-in-browser.mdx), wenn eine Seite Adresskomponenten direkt im Browser-Tab benötigt.
+- [Autovervollständigung hinzufügen](./add-autocomplete.mdx), wenn ein Eingabefeld Ortsnamensvorschläge liefern soll.
+- [Ein MapLibre-Geocoder-Steuerelement hinzufügen](./maplibre-geocoder.mdx), wenn eine MapLibre-GL-JS-Karte ein barrierefreies Suchfeld oder einen `MaplibreGeocoderApi`-Adapter benötigt.
+- [Adressen in QGIS geokodieren, parsen und prüfen](./use-qgis-plugin.mdx), wenn Analystinnen und Analysten in QGIS 3.34–4.x interaktive Kartenprüfungen, Locator-Suche oder Batch-Verarbeitungsalgorithmen gegen einen Mailwoman-Server nutzen möchten.
+- [Python- und Rust-HTTP-Clients verwenden](./use-python-and-rust-clients.mdx), wenn Python- oder Rust-Dienste einen Mailwoman-API-Server über typisierte OpenAPI-Clients oder Starter-Vorlagen ansprechen.
+- [Einen kompatiblen HTTP-Client verwenden](./use-a-compatible-http-client.mdx), wenn ein bestehender Nominatim-, Photon- oder libpostal-Client Mailwoman aufrufen soll.
+- [Die MCP-Integration nutzen](./use-mcp.mdx), wenn ein Tool-Client die Adressoperationen von Mailwoman benötigt.
+- [Den Coding-Skill installieren](./install-coding-skill.mdx), wenn Claude Code die mitgelieferten Mailwoman-Anweisungen benötigt.
+- [Adressen in DuckDB Spatial und GeoParquet parsen](./duckdb-spatial.mdx), wenn analytische SQL-Abfragen In-Process-Adressparsing über Parquet- oder GeoParquet-Dateien benötigen.
+- [Adressen in PostgreSQL und PostGIS parsen und geokodieren](./postgis-enrichment.mdx), wenn PostgreSQL 14–18 datenbankinternes Adressparsing und warteschlangengestützte WGS84-PostGIS-Anreicherung benötigt.
+- [Server im Container betreiben](./deploy.mdx), wenn mehrere Clients einen gemeinsamen HTTP-Dienst nutzen sollen.
+- [Einen souveränen In-Country-Stack betreiben](./sovereign-in-country.mdx), wenn Datenresidenz-Vorgaben oder Air-Gap-Netze Betrieb ohne Datenabfluss, Offline-Lizenzprüfung und Lizenzpflichten-Wächter verlangen.
+
+## Datensätze abgleichen und anreichern
+
+- [Adressdatensätze abgleichen und deduplizieren](./match-records.mdx), wenn Sie Rohadressen parsen, Kandidaten blocken und Paare bewerten möchten, ohne getrennte Wohneinheiten zusammenzuführen.
+- [Ein Ergebnis annotieren](./annotate-results.mdx), wenn Sie bereits eine Koordinate oder einen Ländercode besitzen und abgeleitete Felder benötigen.
+
+## Enterprise-Workflows
+
+- [Glasfaser-MDU-Ausbau mit Gebäudedossiers und Regulierungsdaten planen](./fiber-mdu-planning-pack.mdx), wenn Sie Adressparsing, Eingangs- vs. Hauskoordinate (Rooftop), regulierte Breitband-Layer, Gebäudedossiers und geteilte Trassen-Wirtschaftlichkeit kombinieren.
+- [Eigene regionale Modelle beauftragen und prüfen](./custom-regional-training-runbook.mdx), wenn Sie private, auf Ihren Korpus abgestimmte Parser-Gewichte mit offline prüfbaren `mwt1`-Lizenzzusagen und `mwp1`-Provenienzmanifesten benötigen.
+
+Wenn Sie statt einer Anleitung eine Schnittstellenbeschreibung oder Felddefinition suchen, nutzen Sie die Referenz für [Bibliothek](../reference/library.mdx), [HTTP](../reference/http.mdx) oder das [Ergebnisschema](../reference/schema.mdx). [Wie Mailwoman parst](../explanation/parsing.mdx) erklärt den Mechanismus hinter dem zurückgegebenen Baum.

@@ -1,0 +1,53 @@
+---
+title: Telekommunikation und Glasfaser-MDU-Planung
+description: Planen Sie Glasfaserausbauten nicht mehr auf falschen Flurstückszentroiden, widersprüchlichen Wohneinheitenzahlen und Postleitzahlen-Durchschnitten. Trennen Sie Gebäudeeingänge von Hauskoordinaten (Rooftop), prüfen Sie Objekt-Dossiers und modellieren Sie gemeinsame Tiefbaukosten lokal.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Telekommunikation & Breitband"
+	title="Keine Glasfaserausbauten mehr auf fehlerhafter Adressmathematik freigeben"
+	lead="Ein einziger fehlinterpretierter Flurstückszentroid verfälscht die Hausanschluss-Kabellängen eines ganzen Viertels. Eine unbemerkte Abweichung bei den Wohneinheiten macht aus einem rentablen Mehrfamilienhaus (MDU) eine Capex-Abschreibung. Mailwoman liefert Glasfaserplanern eingangsgenaue Verortung, prüfbare Objekt-Dossiers und Wirtschaftlichkeitsmodelle für gemeinsame Trassen auf Basis realer Regulierungsdaten."
+	actions={[
+		{ label: "Gespräch vereinbaren", kind: "schedule", primary: true },
+		{ label: "Technischen Leitfaden lesen", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## Warum Standard-Geocoder Business Cases im Glasfaserausbau verfälschen
+
+Standard-Geocoder für Endkundenanwendungen sind darauf ausgelegt, für eine Kartenanzeige eine Markierung in der Nähe eines Gebäudes zu setzen. Wenn Ihr Investitionsausschuss Tiefbauarbeiten und MDU-Erschließungen freigibt, kostet eine Markierung in der Mitte eines vier Acre großen Flurstücks oder eine ungeprüfte Anzahl von Wohneinheiten bares Geld.
+
+- **Ein Flurstückszentrum ist kein Trasseneintrittspunkt:** Herkömmliche APIs liefern eine einzelne, undurchsichtige Koordinate. Mailwoman trennt straßenseitige `entrance`-Punkte von `rooftop`-, `parcel`- und `access`-Positionen, sodass Ihre Trassenplaner reale Kabellängen messen, statt von einem Grundstückszentroid zu schätzen.
+- **Konflikte bei Wohneinheitenzahlen dürfen nicht im Durchschnitt verschwinden:** Wenn zwei behördliche Meldungen unterschiedliche Wohnungszahlen für ein Bauprojekt angeben, überschreiben die meisten Pipelines stillschweigend den einen Wert mit dem anderen. Mailwoman markiert das Gebäude als ungeklärt und verweigert Ausbaukosten-Berechnungen, bis eine Ingenieurin oder ein Ingenieur den Konflikt auflöst.
+- **Postleitzahlen-Durchschnitte verbergen unversorgte Gebäude:** Eine Postleitzahl kann aggregiert 100% Gigabit-Verfügbarkeit ausweisen, während einzelne Gebäude innerhalb derselben Postleitzahl vollständig unversorgt sind. Mailwoman verknüpft objektbezogene Regulierungsdateien mit Gebäudekoordinaten, sodass Vertriebs- und Ausbauteams echte Ausbaupotenziale erkennen.
+
+## Was unser London-Audit in 20 Sekunden aufgedeckt hat
+
+Wir ließen Mailwoman gegen 13 öffentliche Datensätze für drei reale Wohnbauprojekte im Großraum London laufen – dabei wurden 4,48 Millionen UPRN-Datensätze über alle 33 Londoner Boroughs hinweg zusammen mit Ofcom-Versorgungsdaten und Hochwasserzonen der Environment Agency in 19,6 Sekunden ausgewertet.
+
+Zwei Befunde fielen sofort auf, die herkömmliche GIS-Tabellen übersehen:
+
+1. **Ein ausbaublockierender Wohneinheiten-Konflikt:** Unter `130-154, 154a Pentonville Road` verzeichnet die London Development Database 119 geplante Wohneinheiten, während die GLA-Vorlage 118 aufführt. Statt stillschweigend einen Wert auszuwählen und das IRR-Modell zu verzerren, markiert Mailwoman das Gebäude als ungeklärt und stoppt nachgelagerte Capex-Berechnungen auf fehlerhaften Stückzahlen.
+2. **Fünf unversorgte Objekte in einer „zu 100% versorgten“ Postleitzahl:** Unter `112-132 Cricklewood Lane` weisen die aggregierten Ofcom-Postleitzahlendaten für `NW2 2DL` 100% Gigabit-Abdeckung aus, während die objektbezogene BDUK-Veröffentlichung zeigt, dass 5 von 77 Objekten im Umkreis von 50 Metern weiterhin Gigabit White sind.
+
+## Gemeinsame Tiefbautrassen einmalig anrechnen und lizenzierte Daten isolieren
+
+Wenn sich zwei MDUs 400 Meter unterirdische Leerrohrtrasse teilen, führt das Aufsummieren isolierter Einzelschätzungen zur Doppelzählung des Tiefbaus und lässt rentable Strecken scheitern. Die Szenario-Engine von Mailwoman rechnet gemeinsam genutzte Außennetzabschnitte über einen ausgewählten Cluster nur einmal an, berechnet diskontierte Cashflows und Break-even-Take-Rates in exakten kleinsten Währungseinheiten und verhindert überlappende Doppelzählungen im Portfolio.
+
+Wenn Ihr Team kommerzielle UK-Exporte von Ordnance Survey AddressBase Core, US-CostQuest-Fabric-Tabellen oder eigene Bestandsdaten hält, müssen diese niemals mit OpenStreetMap vermischt werden. Mailwoman isoliert private Register in gekapselten lokalen SQLite-Ebenen – oder delegiert verbindliche UK-Abfragen erst dann an Ihren eigenen OS-Data-Hub-Schlüssel, nachdem alle anderen Länder verarbeitet und ungültige Eingaben lokal herausgefiltert wurden.
+
+Paketnamen, TypeScript-Beispiele und die vollständigen Testnachweise für London und Brooklyn (FCC BDC) finden Sie in [Glasfaser-MDU-Ausbauten mit Objekt-Dossiers und Regulierungsdaten planen](/guides/fiber-mdu-planning-pack) sowie [Private Adressebenen aufbauen und Ordnance-Survey-APIs integrieren](/guides/bring-your-own-address-data).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Ihren Ausbaubereich auf Basis realer Objektdaten prüfen"
+	lead="Besprechen Sie die Integration von UK OS AddressBase Core, US CostQuest Fabric Overlays oder die MDU-Modellierung gemeinsamer Trassen mit unserem Engineering-Team."
+	links={[
+		{ label: "Leitfaden: Glasfaser-MDU-Planung", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder vs. Mailwoman (UK UPRN)", to: "/compare/postcoder" },
+		{ label: "Eigene Adressdaten einbinden", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

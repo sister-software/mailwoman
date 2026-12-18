@@ -1,0 +1,46 @@
+---
+title: E-Commerce-Checkout und Formularannahme
+description: Akzeptieren Sie einzeilig eingefügte Adressen im Checkout, parsen und validieren Sie Felder direkt im Browser-Tab der Kundschaft ohne API-Schlüssel-Abrechnung, blockieren Sie für Kuriere unzulässige Postfächer und senken Sie kostenpflichtige USPS-CASS-Ausgaben.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="E-Commerce & Handel"
+	title="Schnellerer Checkout ohne API-Gebühren pro Tastenanschlag oder fehlgeschlagene Lieferungen"
+	lead="Kundinnen und Kunden fügen Wohnungsnummern vor Straßennamen ein, lassen Kommas weg und tippen Türcodes in Adresszeilen. Gehostete Checkout-APIs rechnen jeden Tastenanschlag ab und lassen trotzdem fehlerhafte Eingaben durch. Mailwoman parst und validiert einzeilige Adressen direkt im Browser-Tab der Käuferinnen und Käufer – ohne API-Schlüssel, ohne Netzwerklatenz und mit pauschaler Lizenz."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Validierungs-APIs vergleichen", to: "/compare/address-validation-apis" },
+		{ label: "Leitfaden: Browser-Einrichtung", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## Reale Checkout-Eingaben in WebAssembly testen
+
+<ParserPlayground
+	compact
+	heading="Checkout-Parsing direkt im Browser ausprobieren"
+	lead="Klicken Sie auf Storefront + apt, UK postcode, PO box oder Delivery note – oder fügen Sie eine unsaubere Kundenadresse ein, um die sofortige Feldextraktion zu sehen."
+/>
+
+## Keine Marge mehr an Checkout-APIs und Retouren verlieren
+
+- **Kein Kostenschock bei Traffic-Spitzen:** Gehostete Autocomplete- und Checkout-Erfassungs-APIs berechnen 10–41+ USD pro 1.000 Abfragen (und 17 USD/1.000 bei Google Address Validation). Ein Flash-Sale oder Bot-Traffic schlägt direkt in eine ungeplante API-Rechnung durch. Mailwoman liefert statische WebAssembly-Assets über Ihr eigenes CDN unter einer pauschalen kommerziellen Lizenz für 250 USD/Monat (oder kostenlos unter AGPL).
+- **Fehlende Wohneinheiten und Postfächer vor dem Zahlungsabschluss abfangen:** Trennen Sie `house_number`, `street`, `unit` und `postcode` bereits clientseitig, sodass Sie nach einer fehlenden Wohnungsnummer fragen oder für Kuriere unzulässige `po_box`-Eingaben blockieren können, bevor das Versandetikett gedruckt wird.
+- **Keine CASS/DPV-Credits mehr für Tippfehler und Wiederholungen zahlen:** Mailwoman ist kein Zustellpunktdienst für USPS CASS/DPV oder Royal Mail PAF. Wenn Ihr Versanddienstleister weiterhin eine abschließende USPS-DPV-Zertifizierung verlangt, führen Sie Mailwoman zuerst im Browser aus, um Eingaben zu bereinigen, zu strukturieren und ungültige Texte herauszufiltern – und senden Sie nur gültige, abgeschickte Bestellungen an Ihren kostenpflichtigen Validator.
+- **Adressentwürfe der Kundschaft von externen Werbenetzwerken fernhalten:** Noch nicht abgeschickte Checkout-Eingaben verlassen niemals den Browser-Tab der Kundin oder des Kunden, und es gibt keinen clientseitigen API-Schlüssel, den Scraper abgreifen könnten.
+
+Um einen hochfrequentierten Shop von volumenbasierten Checkout-APIs abzulösen, vergleichen Sie die Kosten unter [Smarty, Loqate, Melissa & Lob vs. Mailwoman](/compare/address-validation-apis) oder lesen Sie [Im Browser parsen](/guides/parse-in-browser).
+
+<FeatureCTA
+	heading="Gebühren pro Tastenanschlag im Checkout vor der Hauptsaison abschaffen"
+	lead="Parsen Sie einzeilige Kundeneingaben lokal in WebAssembly, fangen Sie fehlende Wohneinheiten und Postfächer vor der Zahlung ab und zahlen Sie einen pauschalen Lizenzpreis."
+	links={[
+		{ label: "Smarty, Loqate & Lob im Vergleich", to: "/compare/address-validation-apis" },
+		{ label: "Leitfaden: Im Browser parsen", to: "/guides/parse-in-browser" },
+		{ label: "Monatlicher Kostenrechner", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

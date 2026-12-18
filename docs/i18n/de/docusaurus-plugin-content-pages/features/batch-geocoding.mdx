@@ -1,0 +1,45 @@
+---
+title: Stapel-Geokodierung
+description: Geokodieren Sie Millionen von CSV- oder Datenbank-Adresszeilen lokal mit Auflösungsstufen, Quellenherkunft und ohne API-Gebühren pro Adresse.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Stapel-Geokodierung"
+	title="10 Millionen Zeilen über Nacht geokodieren – ohne eine 50.000-USD-Rechnung erklären zu müssen"
+	lead="Bei 5 USD pro tausend Abfragen kostet das Nachladen einer CSV-Datei mit 10 Mio. Zeilen bei Google Maps 50.000 USD – und Self-Serve-APIs drosseln große Läufe auf 5–20 QPS, während sie die dauerhafte Speicherung untersagen. Mailwoman streamt CSV- und Datenbankexporte durch lokale, schreibgeschützte SQLite-Dateien für 0 USD pro Zeile – begrenzt nur durch Ihre CPU-Kerne."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Ersparnis berechnen", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Tutorial: Datei geokodieren", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## Deterministische CLI-Läufe ohne Ratenlimit-Drosselung
+
+Gehostete Geocoder machen aus einem einmaligen Backfill eine nächtliche Retry-Schleife: Ein Limit von 5 QPS bei TomTom oder 10–20 QPS bei Geocode Earth zieht einen Job mit 500.000 Zeilen über Stunden in die Länge, und stille Index-Updates machen die Koordinaten des letzten Quartals unreproduzierbar. Mailwoman läuft direkt gegen fixierte, unveränderliche SQLite-Pakete auf lokalem NVMe-Speicher, sodass ein erneuter Pipelinelauf bitgenau identische Koordinaten liefert.
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## Grobe Rückfallwerte filtern, bevor sie nachgelagerte Jobs erreichen
+
+Wenn ein gehosteter Geocoder keine Hausnummer findet, gibt er einen Orts- oder Postleitzahlen-Zentroid mit einem optimistischen Statuscode zurück. Mailwoman versieht jede Ausgabezeile mit ihrer exakten Auflösungsstufe (`address_point`, `street`, `postcode` oder `locality`) und dem Quelldatensatz, sodass ETL-Jobs Treffer auf Ebene der Hauskoordinate (Rooftop) direkt in die Produktion überführen und grobe Rückfallwerte zur Prüfung aussortieren können ([Geokodierungsnachweise prüfen](/guides/review-geocode-evidence)).
+
+- **Pauschalpreis in jeder Größenordnung:** Geokodieren Sie einmalig 100.000 Zeilen oder jedes Quartal 100 Mio. Zeilen für `0 USD` pro Abfrage.
+- **Kein externer Netzwerkaufruf:** Führen Sie Batch-Jobs in CI-Runnern, Airflow-Workern oder isolierten VPC-Containern ohne API-Schlüssel oder Kontingentverhandlungen aus.
+- **Klare Datenrechte:** Wählen Sie je nach Ihren Weitergaberegeln offene nationale Register, OpenStreetMap-Ebenen oder beides ([Datenquellen und Lizenzierung](/product/data-and-licensing)).
+
+<FeatureCTA
+	heading="Unbegrenzte Stapel-Backfills auf eigener Hardware ausführen"
+	lead="Ersetzen Sie zeilenbasierte Geokodierungsrechnungen und QPS-Drosselungen durch fixierte lokale SQLite-Pakete und dauerhafte Koordinatenspeicherung."
+	links={[
+		{ label: "Tutorial: Datei geokodieren", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM, MDM und Stapelanreicherung", to: "/features/crm-mdm-enrichment" },
+		{ label: "Monatlicher Kostenrechner", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

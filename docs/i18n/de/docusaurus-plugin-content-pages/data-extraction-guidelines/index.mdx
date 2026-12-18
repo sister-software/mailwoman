@@ -1,0 +1,53 @@
+---
+title: Richtlinien zur Datenextraktion
+description: Standards dafür, wie Mailwoman Geodaten und Adressdaten beschafft, filtert und lizenziert, sowie Anforderungen an beigesteuerte Datenquellen.
+---
+
+# Richtlinien zur Datenextraktion
+
+Zuletzt aktualisiert: 1. Dezember 2026.
+
+Diese Richtlinien legen fest, wie Sister Software geografische Referenzdaten und Adress-Trainingskorpora für Mailwoman beschafft, filtert und lizenziert, sowie welche Anforderungen für jede aus der Community beigesteuerte Datenquelle, jeden Adapter und jedes Extraktionsrezept gelten.
+
+## 1. Offizielle Distributionen vor Scraping bevorzugen
+
+Mailwoman bezieht Geo- und Adressdaten nach Möglichkeit aus dokumentierten öffentlichen Distributionen, darunter nationale und subnationale Adressregister, Open-Data-Portale, INSPIRE-Downloaddienste, regionale OpenStreetMap-Extrakte, Who's On First, GeoNames, Overture Maps und Census TIGER.
+
+Offizielle Massendownloads, versionierte Archive und dokumentierte APIs sind automatisiertem HTML-Scraping vorzuziehen.
+
+## 2. Grenzen automatisierter Extraktion
+
+Soweit eine automatisierte Extraktion aus Webquellen vorgeschlagen oder eingesetzt wird, um geografische oder postalische Daten zu erfassen, muss diese innerhalb folgender Grenzen bleiben:
+
+- **Nur öffentlich beobachtbare Fakten:** Erheben Sie ausschließlich öffentlich beobachtbare geografische, postalische und ortsbezogene Fakten, die für Adressparsing und Geokodierung relevant sind (wie Straßennamen, Verwaltungsgrenzen, Postleitzahlen, öffentliche Einrichtungen und veröffentlichte Organisationsadressen). Nicht-öffentliche, zugangsbeschränkte oder private Bereiche sind ausgeschlossen.
+- **Website-Protokolle und Nutzungsbedingungen beachten:** Befolgen Sie das Robots Exclusion Protocol (`robots.txt`), das Sitemaps-Protokoll, veröffentlichte Ratenbegrenzungen sowie die Nutzungsbedingungen der Quell-Website. Umgehen Sie weder Authentifizierung noch Zugriffskontrollen oder Anti-Bot-Maßnahmen.
+- **Datenminimierung:** Rufen Sie nur die Felder ab, die für Adressstruktur, Herkunftsnachweis oder geografische Auflösung erforderlich sind, und lassen Sie nicht zugehörige Seiteninhalte oder Nutzerprofile aus.
+
+## 3. Ausschluss personenbezogener Daten
+
+Nach dem 2026-09-30 erstellte Mailwoman-Korpora enthalten Organisationsadressen und öffentliche Geodatensätze und schließen Adressen identifizierbarer natürlicher Personen aus, wie in unserer [Datenschutzerklärung](/privacy#where-our-training-data-comes-from) beschrieben.
+
+Jede potenzielle Quelle in `packages/corpus/data/address-source-register.json` durchläuft vor dem Ingest eine Prüfung auf personenbezogene Daten. Quellen, die Datensätze zur Identifizierung natürlicher Personen enthalten (etwa Einzelunternehmerregister ohne dokumentierte Abgrenzung auf Adressen öffentlicher Stellen), sowie ungeprüfte Quellen werden von der Korpus-Build-Pipeline abgelehnt.
+
+## 4. Lizenzprüfung und Datenbankrechte
+
+Bevor ein Datensatz in ein Mailwoman-Trainingskorpus oder ein gehostetes Referenzdatenpaket aufgenommen wird, müssen seine Bedingungen in `packages/corpus/data/address-source-register.json` erfasst und freigegeben werden:
+
+- **Ausdrückliche Abdeckung der Vorgänge:** Eine festgehaltene Lizenzentscheidung dokumentiert, ob die Rechteeinräumung des Herausgebers jeden durchgeführten Vorgang abdeckt (`transform`, `train`, `distribute-rows`, `distribute-derived` und `distribute-model`) und ob eine kommerzielle Nutzung zulässig ist.
+- **Rechtsgebietsspezifische Datenbankrechte:** In Rechtsgebieten, die Sui-generis-Datenbankrechte anerkennen (einschließlich der Europäischen Union, des Europäischen Wirtschaftsraums und des Vereinigten Königreichs), erfordern Datensätze eine ausdrückliche Rechteeinräumung des Herausgebers. Regelungen zu Gemeinfreiheit oder Urheberrechtsfreiheit reiner Fakten gelten nur dort, wo sie für das jeweilige Rechtsgebiet dokumentiert sind, und setzen restriktive Bedingungen des Herausgebers niemals außer Kraft.
+- **Prüfung an der Primärquelle:** Prüfen Sie die Lizenz unmittelbar anhand der eigenen Metadaten oder Nutzungsbedingungen des Herausgebers, statt sich allein auf die Kennzeichnung eines sekundären Aggregators zu verlassen.
+- **Erhalt der Herkunftsangaben:** Bewahren Sie Quellenkennungen, Veröffentlichungsstände, Prüfsummen und erforderliche Namensnennungen in Layer-Manifesten, `PROVENANCE.json` und der CycloneDX-Daten-Stückliste (Data Bill of Materials) auf. Das veröffentlichte Paketinventar finden Sie unter [Daten und Lizenzierung](/product/data-and-licensing).
+
+## 5. Beiträge aus der Community für Quellen und Rezepte
+
+Bevor Sie einen Pull Request eröffnen, der einen neuen Datenadapter, einen Quelleneintrag oder ein Extraktionsrezept hinzufügt:
+
+1. Eröffnen Sie ein Issue auf [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) mit Angaben zu Herausgeber, Download-URL, offiziellem Lizenztext und Umfang hinsichtlich personenbezogener Daten.
+2. Bestätigen Sie, dass das Beschaffungsverfahren den Abschnitten 1 bis 4 oben sowie den Beitragsbedingungen in den [Community-Richtlinien](/community-guidelines) und in [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md) entspricht.
+3. Fügen Sie Herkunftsmetadaten bei, damit nachgelagerte Betreiber jedes abgeleitete Artefakt bis zu seinem Herausgeber und Veröffentlichungsstand zurückverfolgen können.
+
+## 6. Meldung von Bedenken zu Extraktion oder Quellen
+
+- Um die Entfernung eines Datensatzes oder einzelner Einträge aus gehosteten Paketen oder bei uns vorgehaltenen Korpora anzufordern, schreiben Sie an [takedown@sister.software](mailto:takedown@sister.software) gemäß unserem Verfahren für [Daten-Löschanfragen](/data-takedown).
+- Um eine Urheberrechtsverletzung zu melden, schreiben Sie an [dmca@sister.software](mailto:dmca@sister.software) gemäß unserem Verfahren für [Urheberrechtsmeldungen](/copyright-takedown).
+- Für allgemeine Fragen zu Lizenzen oder Datenquellen schreiben Sie an [hello@sister.software](mailto:hello@sister.software).

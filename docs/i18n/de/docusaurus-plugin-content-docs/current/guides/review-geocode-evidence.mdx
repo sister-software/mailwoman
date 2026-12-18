@@ -1,0 +1,53 @@
+---
+title: Belege für ein Geokodierungsergebnis prüfen
+description: Ein gespeichertes Ergebnis untersuchen, seine Daten- und Modellversionen bestimmen und Rechte- oder Korrekturfragen weiterleiten.
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# Belege für ein Geokodierungsergebnis prüfen
+
+Erfassen Sie die Koordinatenbelege der Antwort, die zugrunde liegenden installierten Daten sowie die offenen Rechtefragen.
+
+## Voraussetzungen
+
+- Speichern Sie das vollständige `GeocodeResult` als `result.json`. Bewahren Sie die ursprüngliche Anfrage, den Befehl bzw. API-Aufruf sowie eventuelle Resolver-Traces gemeinsam auf. Prüfen Sie diese vor dem Teilen auf private Adressen.
+- Nutzen Sie dieselbe Installation und dasselbe Datenverzeichnis, das das Ergebnis erzeugt hat. Ein in der veröffentlichten Registry gelistetes Datenpaket kann in dieser Installation fehlen.
+- Notieren Sie Paket-, Gewichts- und Datenversionen zum Zeitpunkt der Anfrage. Eine spätere Installation kann andere Dateien auswählen.
+
+## 1. Ausgewählte Koordinatenbelege lesen
+
+Prüfen Sie `lat`, `lon`, `resolution_tier`, `epistemic_status`, `coordinate_source`, `uncertainty_m`, `candidates` und `derivation` in der gespeicherten Antwort. Behalten Sie `null`-Werte unverändert bei. Ein `coordinate_source` mit dem Wert `null` bedeutet, dass diese Antwort keinen Zeilen-Quellstempel für die gewählte Koordinate enthält. Er kennzeichnet weder eine fehlende noch eine unlizenzierte Quelle. Ein `derivation` mit dem Wert `null` bedeutet, dass der Aufrufer keine Resolver-Trace-Senke für diese Projektion bereitgestellt hat.
+
+Nutzen Sie das [Ergebnisschema](../reference/schema.mdx#geocode-result-and-provenance), um jedes Feld einzuordnen. Vergleichen Sie die ursprüngliche Eingabe und die gewählte Koordinate mit dem erwarteten Ergebnis aus einer benannten Referenz. Prüfen Sie `unfollowed_components`, wenn die Antwort eine Koordinate verwendet hat, die nicht jeder geparsten Komponente gefolgt ist.
+
+## 2. Identitäten der installierten Artefakte festhalten
+
+Führen Sie diese Befehle mit demselben Datenverzeichnis aus, das bei der Anfrage verwendet wurde:
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+Speichern Sie die Ausgaben samt Exit-Codes. `data status` meldet die ausgewählten Paketdateien; `doctor --verbose` meldet das aufgelöste Datenverzeichnis und die Datenbankeinstellungen. Kann ein Befehl das Datenverzeichnis nicht prüfen, halten Sie diesen Fehlschlag als unbekannte Artefakt-Identität fest. Siehe [Eine Installation prüfen](../reference/data-and-locales.mdx#check-an-installation) für paketspezifische Syntax und Exit-Codes.
+
+## 3. Quellenbedingungen für den geplanten Einsatz prüfen
+
+Identifizieren Sie das installierte Artefakt und seine Quellendatensätze, bevor Sie dessen Daten nutzen oder weitergeben. Lesen Sie die [veröffentlichten Paketbedingungen](/product/data-and-licensing#data-bundles-and-their-recorded-terms) sowie, sofern vorhanden, das eigene Manifest des Artefakts. Dokumentieren Sie Herausgeber, Quellenstand, Namensnennung, Lizenzausdruck und offene komponentenbezogene Rechte jeweils getrennt. Lassen Sie die Datenverantwortlichen oder die Rechtsprüfung entscheiden, ob diese Bedingungen den geplanten Einsatz erlauben. Das Feld `coordinate_source` einer Zeile stellt keine Lizenzgewährung dar.
+
+Enthält die Installation ein Gewichtspaket, führen Sie `mailwoman license attribution` aus und speichern Sie die Ausgabe. Der Befehl gibt die Namensnennungen aus, die in den Provenienzdateien installierter Pakete hinterlegt sind. Er prüft keine Referenzdatenbanken, die in das Datenverzeichnis heruntergeladen wurden. Für eine installierte OpenStreetMap-Adresspunktschicht verwenden Sie das Schicht-Manifest sowie die Ausgabe von `doctor --verbose` aus Schritt 2, um Quelle, Lizenz und Namensnennung der Nachschlagedatenbank getrennt zu dokumentieren. Der [Hinweis zur OpenStreetMap-Namensnennung](/product/data-and-licensing#openstreetmap-attribution) benennt die Frage der öffentlichen Quellenangabe für Dienste, die diese Schicht nutzen.
+
+## 4. Korrektur mit freigebbaren Belegen einreichen
+
+Weicht das Ergebnis von einer benannten Quelle ab, folgen Sie [Ein Parsing- oder Geokodierungsproblem melden](./report-a-problem.mdx). Fügen Sie die exakte Eingabe, die erwarteten und beobachteten Koordinaten oder Komponenten, die erste sichtbare Abweichung, Paket- und Datenversionen sowie die Quelle der Erwartung bei. Entfernen Sie private Adressdaten aus jedem öffentlichen Bericht. Nutzen Sie bei einer ausnutzbaren Sicherheitslücke den privaten Sicherheitsmeldeweg.
+
+## Prüfung
+
+Das Prüfprotokoll enthält die ursprüngliche Eingabe, die Antwort, Laufzeit- und Modellidentität, die Identität der installierten Artefakte (oder einen expliziten Vermerk als unbekannt), eine Quelle für das erwartete Ergebnis sowie eine zuständige Stelle für die Rechteentscheidung. Eine Antwort ohne gewählte Koordinate oder Quellstempel bleibt ein gültiges Prüfprotokoll, in dem diese Werte als `null` vermerkt sind. Vollständige Geokodierungsbeispiele finden Sie unter [Eine Datei mit Adressen geokodieren](../tutorials/geocode-a-file.mdx).
+
+## Grenzen
+
+Die Antwort enthält keine vollständige Nachweiskette von jeder vorgelagerten Veröffentlichung über jeden einzelnen Kandidaten. Installierte Artefakte und ihre Bedingungen erfordern eine gesonderte Prüfung. Die obigen Befehle belegen weder die Aktualität der Quelle noch die Koordinatengenauigkeit oder die Nutzungsberechtigung für eingeschränkte Daten. Holen Sie vor solchen Zusagen eine artefaktspezifische Prüfung bei den Datenverantwortlichen ein.

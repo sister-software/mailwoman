@@ -1,0 +1,50 @@
+---
+title: Adressvalidierung beim Eingang
+description: Fangen Sie fehlende Hausnummern, länderspezifisch ungültige Postleitzahlen, Postfächer und Lieferhinweis-Zusätze ab, bevor fehlerhafte Bestellungen im Versand landen oder kostenpflichtige Carrier-API-Credits verbrauchen.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Datenqualität"
+	title="Fehlerhafte Adressen stoppen, bevor sie Retouren und manuelle Nacharbeit auslösen"
+	lead="Jede fehlende Wohnungsnummer, jedes vertauschte Ortsfeld und jedes Postfach in einem Kurierformular führt zu einem zurückgesendeten Paket, einem Support-Ticket oder verschwendeten Validierungs-Credits. Mailwoman prüft Adressstruktur und länderspezifische Postleitzahlenformate lokal in Millisekunden – ganz ohne API-Gebühren pro Prüfung."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Leitfaden zur Validierung", to: "/guides/validate-records" },
+		{ label: "Länderformate durchsuchen", to: "/addresses" },
+	]}
+/>
+
+## Die vier Fehler abfangen, an denen der Versand scheitert
+
+Eine fünfstellige Zeichenkette wie `10118` ist in den USA, in Deutschland und in Frankreich gültig, während eine in das Adressfeld kopierte Lieferanweisung einfache reguläre Ausdrücke in die Irre führt. Mailwoman parst zuerst die vollständige Zeichenkette, wendet länderspezifische Postleitzahlenregeln über mehr als 50 dokumentierte nationale Formate an und meldet Ihrem Formular genau, was fehlt oder nicht stimmt, während sich die Kundin oder der Kunde noch auf der Seite befindet.
+
+| Eingabefehler                                | Wie Mailwoman ihn abfängt                                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Fehlende Hausnummer oder Wohneinheit         | Prüft geparste `house_number`- und `unit`-Spans und fragt gezielt nach der fehlenden Angabe.                   |
+| Ungültiges Postleitzahlenformat für das Land | Validiert die geparste `postcode`-Komponente gegen die Postregeln des Ziellands.                               |
+| Postfach im Kurierfeld eingegeben            | Kennzeichnet `po_box` explizit, sodass Expresskuriere niemals an ein Postfach versenden.                       |
+| Lieferhinweise oder ungültiger Text          | Wendet bei 92.75% der Nicht-Adress-Texte Enthaltung an, statt fehlerhafte Daten in Ihr CRM gelangen zu lassen. |
+
+## Keine 10–41 USD pro 1.000 Aufrufe mehr für einfache Tippfehler zahlen
+
+Spezialisierte Postvalidierungsdienste wie Smarty, Loqate und Lob verlangen hohe Gebühren pro Abfrage, weil sie USPS-CASS/DPV- oder Royal-Mail-PAF-Zustellbarkeitsprüfungen bündeln. Dennoch verbrauchen die meisten Teams den Großteil dieser bezahlten Credits für unvollständige Eingaben, wiederholte Importe, fehlende Hausnummern und Nicht-Adress-Texte.
+
+Mailwoman ist kein Zustellpunktdienst für USPS CASS/DPV oder Royal Mail PAF – und genau diese Abgrenzung spart Ihrem Budget gleich doppelt:
+
+- **Wenn Sie keine Zertifizierung für Versandrabatte benötigen:** Ersetzen Sie Rechnungen von 10–41 USD pro 1.000 Validierungen vollständig durch lokales strukturelles Parsing, Postleitzahlen-Syntaxprüfungen und Hauskoordinaten-Abgleich (Rooftop) unter einer pauschalen Lizenz für 250 USD/Monat (oder kostenlos unter AGPL).
+- **Wenn Ihr Versanddienstleister weiterhin USPS DPV verlangt:** Schalten Sie Mailwoman Ihrem kostenpflichtigen Validator vor, um fehlerhafte oder Nicht-Adress-Eingaben lokal zu parsen, zu deduplizieren und auszusortieren, sodass nur eindeutige, strukturell gültige Versandadressen weitergeleitet werden.
+
+Die genaue Kostenaufschlüsselung finden Sie unter [Smarty, Loqate, Melissa & Lob vs. Mailwoman](/compare/address-validation-apis), oder folgen Sie dem Leitfaden [Datensätze validieren](/guides/validate-records), um Eingangsregeln direkt in Ihre Pipeline einzubinden.
+
+<FeatureCTA
+	heading="Keine 10–41 USD pro 1.000 Aufrufe mehr für einfache Eingabefehler ausgeben"
+	lead="Parsen Sie Adressen, prüfen Sie länderspezifische Postleitzahlenformate und weisen Sie Nicht-Adress-Texte lokal ab, bevor fehlerhafte Datensätze den Versand oder kostenpflichtige Carrier-Validatoren erreichen."
+	links={[
+		{ label: "Adressvalidierungs-APIs im Vergleich", to: "/compare/address-validation-apis" },
+		{ label: "Länderspezifische Postleitzahlenformate", to: "/addresses" },
+		{ label: "Leitfaden: Datensätze validieren", to: "/guides/validate-records" },
+	]}
+/>

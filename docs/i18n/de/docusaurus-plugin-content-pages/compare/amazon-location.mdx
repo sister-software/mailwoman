@@ -1,0 +1,229 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. Amazon Location Service
+description: Vergleichen Sie Mailwoman mit AWS Amazon Location Service Places Geocode (Core und Stored) hinsichtlich Gebühren für Koordinatenspeicherung, Multi-Cloud-Portabilität, Datenschutz und eigenständigem Adressparsing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service vs. Mailwoman"
+	subtitle="Amazon Location Service passt zu Teams, die vollständig in AWS IAM bleiben und verwaltete HERE- oder Grab-Daten ohne lokale Dateien nutzen möchten. Teams wechseln zu Mailwoman, um $4/1K-Gebühren für gespeicherte Ergebnisse zu vermeiden, außerhalb von AWS oder in Air-Gap-Netzwerken zu arbeiten und unstrukturierte einzeilige Adressen lokal zu parsen."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "AWS-Ersparnis berechnen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Bei 1M gespeicherten Abfragen/Mo.",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/Mo.",
+			mailwomanValue: "$250/Mo.",
+		},
+		{
+			label: "Speicherung im Core-Tarif",
+			competitorLabel: "Amazon Core",
+			competitorValue: "Untersagt",
+			mailwomanValue: "Dauerhaft speichern",
+		},
+		{
+			label: "Cloud- & Offline-Eignung",
+			competitorLabel: "Amazon Location",
+			competitorValue: "AWS-Cloud-API",
+			mailwomanValue: "Jeder Host / Browser",
+		},
+		{
+			label: "Eigenständiger Parser",
+			competitorLabel: "Amazon Location",
+			competitorValue: "Keiner",
+			mailwomanValue: "22 MB integriert",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Direktvergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"Ihre Workloads laufen ausschließlich in AWS, und Sie wünschen eine konsolidierte AWS-Abrechnung mit IAM-Richtlinien sowie verwalteten GrabMaps-Daten (Südostasien) oder kommerziellen HERE-POI-Daten.",
+		"Sie benötigen verwaltetes Turn-by-Turn-Routing, Geofencing und Geräte-Tracker über eine einzige AWS-API.",
+		"Ihr Volumen an gespeicherten Geokodierungen bleibt so gering, dass $4/1K Aufrufe günstiger sind als eine Pauschallizenz.",
+	]}
+	mailwomanPoints={[
+		"Sie speichern geokodierte Koordinaten in Postgres, Snowflake oder einem CRM und möchten den 8-fachen Preissprung von Amazon Location zwischen Core ($0.50/1K) und Stored ($4/1K) vermeiden.",
+		"Sie betreiben Systeme über mehrere Clouds, in eigenen Rechenzentren, auf Cloudflare Workers oder in abgeschotteten souveränen Netzwerken (Air-Gap).",
+		"Sie benötigen einen eigenständigen neuronalen Adressparser, der in Node.js oder Browser-WebAssembly ohne API-Aufrufe läuft.",
+		"Sie benötigen Herkunftsangaben auf Quellenebene, eigene private Adresstabellen (BYOD) oder offizielle nationale Register getrennt von optionalen OpenStreetMap-Layern.",
+	]}
+/>
+
+## Direktvergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="Vergleich von Amazon Location Service und Mailwoman"
+	groups={[
+		{
+			title: "Kosten und Speicherstufen",
+			rows: [
+				{
+					topic: "Temporäre Abfragen (Core)",
+					competitor: {
+						value: "$0.50/1K (keine Speicherung)",
+						detail:
+							"Der Core-Tarif untersagt das Speichern von Koordinaten oder abgeleiteten Ergebnissen über eine flüchtige Anzeige hinaus.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Monat pauschal",
+						detail: "Unbegrenzte lokale Abfragen bei jedem Volumen. Hosting- und Datenkosten fallen separat an.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Dauerhafte Speicherung (Stored)",
+					competitor: {
+						value: "$4.00/1K ($4,000/Mo. bei 1M)",
+						detail:
+							"Das Speichern von Ergebnissen in Ihrer eigenen Datenbank erfordert die Stored-SKU zum 8-fachen Core-Preis.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Dauerhaft speichern für $250/Monat",
+						detail:
+							"Speichern Sie Koordinaten dauerhaft unter offenen Datenlizenzen ohne Speichergebühr pro Datensatz.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Laufzeitumgebung, Datenschutz und Portabilität",
+			rows: [
+				{
+					topic: "Betriebsgrenze",
+					competitor: {
+						value: "Nur AWS-Regionen",
+						detail: "Erfordert AWS-Zugangsdaten und ausgehende API-Aufrufe an Endpunkte von Amazon Location.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Jede Cloud, Browser oder Air-Gap",
+						detail: "Läuft in Node.js, Docker, Cloudflare Workers oder Browser-WebAssembly mit unter 1 GB RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Eigenständiges Parsing & Müll-Ablehnung",
+					competitor: {
+						value: "✕ Nur Remote-API",
+						detail: "Jede fehlerhafte Zeichenkette oder Liefernotiz verbraucht einen kostenpflichtigen API-Aufruf.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Lokales 22-MB-Globalmodell",
+						detail:
+							"Extrahiert Komponenten offline und enthält sich vor der Abfrage bei 92.75% aller Nicht-Adress-Texte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Private Adress-Layer & Prüfpfad",
+					competitor: {
+						value: "Kommerzielle Anbieter-Blackbox",
+						detail: "Keine Einbindung privater Kunden-CSV-Tabellen und keine Einsicht in Open-Data-Herkunft pro Zeile.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD-SQLite + Provenienz",
+						detail:
+							"Bindet private Kundenregister neben nationalen Datensätzen ein und versieht jedes Ergebnis mit einer Quellenkennzeichnung.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie die Listenpreise von Amazon Location Service für Core (ohne Speicherung) und Stored ($4/1K) über jedes monatliche Volumen mit der Pauschallizenz von Mailwoman.
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="Wie behandelt Amazon Location gespeicherte Geschäftsadressen?"
+	intro="Wenn ein Logistikdatensatz mit vorangestelltem Firmennamen und Suite in Ihr ERP gelangt, löst das Speichern der gefundenen Koordinate einen 8-fachen SKU-Preissprung aus:"
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="Kostenpflichtiger Stored-Aufruf ($4/1K) zum Speichern"
+	competitorMeta="Das Speichern der Koordinate in Ihrem ERP oder CRM erfordert den Stored-API-Tarif und übermittelt unverarbeitete Kundendatensätze an AWS-Endpunkte."
+	mailwomanOutcome="Lokal geparst & geokodiert · Dauerhaft speichern"
+	mailwomanMeta="Trennt den vorangestellten Firmennamen und die Suite lokal ab, gleicht in Ihrer eigenen VPC gegen die United States National Address Database ab und speichert die Koordinate dauerhaft."
+/>
+
+## Warum Teams von Amazon Location Service wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Den 8-fachen Aufpreis für dauerhafte Speicherung abschaffen",
+			body: "Der Core-Einstiegspreis von $0.50/1K bei Amazon Location wirkt günstig, bis Sie eine Koordinate in einer Datenbank speichern: Dann greift der Stored-Tarif von $4.00/1K ($4,000/Monat bei 1M Datensätzen). Mit Mailwoman speichern Sie jede gefundene Koordinate dauerhaft unter einer Pauschallizenz für $250/Monat.",
+		},
+		{
+			title: "Überall ohne AWS-Bindung betreiben",
+			body: "Mailwoman läuft als npm-Paket, zustandsloser Container über schreibgeschütztem SQLite, Cloudflare Worker oder Browser-WebAssembly-Modul. Nutzen Sie dieselbe Adress-Engine auf AWS, GCP, Azure, europäischen souveränen Clouds und Entwickler-Laptops.",
+		},
+		{
+			title: "Unsaubere Formulare parsen und Müll vor der Geokodierung filtern",
+			body: "Statt einen Cloud-Endpunkt dafür zu bezahlen, an Lieferhinweisen oder fehlerhaften Importen zu scheitern, parst Mailwoman einzeiligen Text lokal, meldet fehlende Felder bereits im Browser und enthält sich bei Nicht-Adress-Eingaben.",
+		},
+		{
+			title: "Eigene Adressregister einbinden",
+			body: "Telekommunikations-, Versorgungs- und Logistikunternehmen verfügen oft über private Standorttabellen oder lizenzierte nationale Register. Mailwoman erstellt gekapselte private SQLite-Layer, ohne diese mit offenen Datensätzen zu vermischen.",
+		},
+	]}
+/>
+
+Prüfen Sie die [Preise von Amazon Location Service](https://aws.amazon.com/location/pricing/) und die [GrabMaps-Dokumentation für Amazon Location](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html). Zu den Datenanbieter-Abwägungen in Südostasien (`ap-southeast-1` und `ap-southeast-5`) lesen Sie [GrabMaps vs. Mailwoman](/compare/grabmaps).
+
+<CompareCTA
+	heading="Geokodierte Koordinaten ohne den 8-fachen Stored-Tarif speichern"
+	lead="Führen Sie Adressparsing und Geokodierung lokal in Ihrem eigenen Stack ohne Cloud-Bindung und ohne Speicheraufschlag pro Datensatz aus."
+	links={[
+		{ label: "GrabMaps vs. Mailwoman (AWS APAC)", to: "/compare/grabmaps" },
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Sicherheit & Datensouveränität", to: "/features/security-and-sovereignty" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

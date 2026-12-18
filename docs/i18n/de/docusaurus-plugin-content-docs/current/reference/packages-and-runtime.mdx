@@ -1,0 +1,60 @@
+---
+title: Pakete und Laufzeit
+description: Das passende Paket wählen, installierte Daten auffinden und den Speicherbedarf prüfen.
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# Pakete und Laufzeit
+
+Installieren Sie `mailwoman`, um Adressen zu parsen. Um Koordinaten zu ermitteln, ergänzen Sie einen Resolver und [Geodaten](./data-and-locales.mdx).
+
+## Installation für den ersten Parse
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Das Paket enthält den Klassifikator und das Modell aus [Erste Adresse parsen](../start.mdx). Installieren Sie ein Scoped-Paket separat, wenn Ihre Anwendung es direkt importiert.
+
+## Pakete
+
+| Paket                             | Zweck                  | Hier genutzte öffentliche Oberfläche                                                                                         |
+| --------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI und Bibliothek     | Befehle `mailwoman` und `mw`; `mailwoman` fürs Parsing und `mailwoman/geocode` für die Geokodierung.                         |
+| `@mailwoman/neural`               | Klassifikator          | `NeuralAddressClassifier`.                                                                                                   |
+| `@mailwoman/neural-weights-en-us` | Modelldateien          | Wird vom Klassifikator geladen.                                                                                              |
+| `@mailwoman/codex`                | Postkonventionen       | Komponenten-Tags und länderspezifische Hilfsfunktionen.                                                                      |
+| `create-mailwoman`                | Projekt-Scaffolder     | `npm create mailwoman` (`checkout-browser`, `api-docker`, `drop-in-proxy`, `warehouse-dedupe`, `byod-address-layer`).        |
+| `@mailwoman/browser-runtime`      | Browser-WASM-Laufzeit  | `ParserWorkerClient` sowie gehostete/lokale Browser-Geokodierung ([Anleitung](../guides/parse-in-browser.mdx)).              |
+| `@mailwoman/maplibre-geocoder`    | MapLibre-Steuerelement | Barrierefreies Geokodierungs-Steuerelement und `MaplibreGeocoderApi`-Adapter ([Anleitung](../guides/maplibre-geocoder.mdx)). |
+| `@mailwoman/geocoder-service`     | Geokodierungsdienst    | Lokale Geokodierungs-Engine und OS-Data-Hub-Delegation ([Anleitung](../guides/bring-your-own-address-data.mdx)).             |
+
+## Satelliten-Clients, Plugins und Erweiterungen
+
+| Integration                                                | Distribution                                                                                                                                                                             | Anleitung                                                                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **QGIS-Plugin** (`Mailwoman Address Geocoder`)             | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) & [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [QGIS-Plugin verwenden](../guides/use-qgis-plugin.mdx)                    |
+| **Python- & Rust-HTTP-Clients** (`mailwoman-client`)       | [PyPI](https://pypi.org/project/mailwoman-client/) & [crates.io](https://crates.io/crates/mailwoman-client) (+ `python-starter`, `rust-starter`)                                         | [Python- und Rust-Clients](../guides/use-python-and-rust-clients.mdx)     |
+| **GitHub Action & GitLab CI** (`register-validate-action`) | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) & [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [Register-QS in CI automatisieren](../guides/automate-register-qa-ci.mdx) |
+| **DuckDB-Erweiterung** (`duckdb-mailwoman`)                | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                            | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                            |
+| **PostgreSQL-/PostGIS-Erweiterung** (`pg_mailwoman`)       | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                    | [PostgreSQL und PostGIS](../guides/postgis-enrichment.mdx)                |
+
+## Laufzeitvariablen und Pfadpriorität \{#runtime-variables-and-path-precedence\}
+
+Führen Sie `mailwoman doctor --verbose` aus, um zu sehen, welche Pfade Ihre Installation verwendet.
+
+| Variable                 | Verhalten                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | Wurzelverzeichnis für heruntergeladene Daten und Laufzeitartefakte. Standardmäßig das plattformspezifische Datenverzeichnis.                                                                                                                                                                                                                    |
+| `MAILWOMAN_CANDIDATE_DB` | Pinnt den Pfad zu einer Kandidatendatenbank. Die Kandidatenauflösung prüft zuerst eine explizite Aufrufoption, dann diese Variable, dann die aktive Auswahl und schließlich den Konventionspfad unter dem Datenverzeichnis. Eine fehlende gepinnte Datei liefert keinen Kandidatenpfad. Übergeben Sie `none`, um das WOF-FTS-Backend zu wählen. |
+| `MAILWOMAN_WOF_DB`       | Liefert kommagetrennte Pfade zu WOF-Admin-Datenbanken, wenn `--resolve-db` fehlt. Ohne eines der beiden Pins liest die Geokodierung die WOF-Auszüge der aktiven Auswahl und anschließend die Konventionspfade unter dem Datenverzeichnis, sofern die Auswahl keine nennt.                                                                       |
+| `MW_LOCALE`              | Liefert der Laufzeit-Pipeline einen Umgebungshinweis für das Locale, wenn ein Aufrufer kein Locale übergibt.                                                                                                                                                                                                                                    |
+| `MAILWOMAN_MODEL_CARD`   | Liefert den ersten Modellkarten-Pfad, den der Health-Bericht des nativen Servers prüft. Eine fehlende oder nicht lesbare Datei fällt auf die installierte en-US-Gewichtskarte und anschließend auf die Repository-Kopie zurück.                                                                                                                 |
+
+`MAILWOMAN_DATA_ROOT` wählt ein Verzeichnis aus, während `MAILWOMAN_CANDIDATE_DB` und `MAILWOMAN_WOF_DB` Datenbankpfade pinnen. Ein expliziter Datenbankpfad hat Vorrang vor seiner Umgebungsvariable, sofern der veröffentlichte Resolver einen akzeptiert. Ein fehlender Kandidaten-Pin kann das WOF-FTS-Backend weiterhin verfügbar lassen. Der Geokodierer überspringt fehlende gepinnte WOF-Pfade und meldet einen Fehler, wenn keiner übrig bleibt. Ein nicht lesbares Artefakt in der aktiven Auswahl löst einen Fehler aus. Führen Sie `mailwoman doctor` in jeder Deployment-Umgebung aus, um zu prüfen, welche Pfade und Datenbanken aktiv sind.
+
+## Paketgrößen
+
+Nutzen Sie `npm view mailwoman dist.unpackedSize`, um die Größe des veröffentlichten Pakets in Bytes abzufragen. Fragen Sie `@mailwoman/neural-weights-en-us` separat für das Modellpaket ab. Keine der beiden Angaben enthält Abhängigkeiten oder Geodatenbanken. Paketgrößen der Geodaten finden Sie unter [Herunterladbare Daten](/product/limits-and-status).

@@ -1,0 +1,237 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. OpenGeocoding
+description: Vergleichen Sie Mailwoman mit OpenGeocoding bei selbst gehostetem RAM-Bedarf (unter 1 GB vs. ~6.3 GiB), 22 MB Browser-/Node-Neuralparsing vs. C libpostal, OSI-AGPL vs. PolyForm Shield, gehosteten Preisen und Drop-in-Protokollkompatibilität.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenGeocoding"
+	title="OpenGeocoding vs. Mailwoman"
+	subtitle="OpenGeocoding bietet eine günstige gehostete Open-Data-API ($0–$99/Monat bis 1.5M Credits) auf Basis einer Source-Available-Rust-Engine mit C libpostal. Teams wählen Mailwoman für In-Process-Parsing in Node.js und Browser-WebAssembly ohne libpostal, selbst gehosteten Betrieb unter 1 GB ohne Kubernetes, OSI-AGPL-Lizenzierung und ungedrosselten lokalen Durchsatz über 1.5M Abfragen/Monat."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Monatskosten vergleichen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM (selbst gehostet)",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "~6.3 GiB Pod",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "Adressparser",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "C libpostal (~2 GB)",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+		{
+			label: "Softwarelizenz",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "PolyForm Shield",
+			mailwomanValue: "AGPL / Kommerziell",
+		},
+		{
+			label: "Browser- & Edge-Eignung",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "Nur Server / K8s",
+			mailwomanValue: "Browser & Workers",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Im direkten Vergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams Mailwoman wählen" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenGeocoding"
+	competitorPoints={[
+		"Sie möchten eine günstige gehostete API ($0 für 50K/Mon., $29 für 300K/Mon., $99 für 1.5M/Mon.) mit dauerhafter Open-Data-Speicherung und null Eigenbetrieb.",
+		"Sie wünschen natives gRPC oder kostenlose Autovervollständigungs-Tastenanschläge (Abrechnung erst beim Abruf) unter 50 Req./s und können Adressen an einen in der EU gehosteten Anbieter senden.",
+		"Sie betreiben bereits Kubernetes und wünschen hohen Multi-Core-Rust-Durchsatz pro 6 GiB-Pod unter Einhaltung der Wettbewerbsverbotsklauseln von PolyForm Shield.",
+	]}
+	mailwomanPoints={[
+		"Sie benötigen einen 22 MB großen neuronalen Adressparser in Node.js, Cloudflare Workers oder Browser-WebAssembly ohne C libpostal (~2 GB Modelle) und ohne Kubernetes-Cluster.",
+		"Sie benötigen von der OSI anerkanntes Open Source (AGPL-3.0-only, gelistet auf Interoperable Europe und openCode.de) statt einer Source-Available-Lizenz mit Wettbewerbsverbot (PolyForm Shield).",
+		"Ihr Volumen überschreitet 1.5M Abfragen/Monat oder 50 Req./s, oder Kundenadressen dürfen Ihre VPC, Ihr Air-Gapped-Netzwerk oder den Browser-Tab nicht verlassen.",
+		"Sie benötigen integrierte Enthaltung bei Nicht-Adressen (92.75%), Drop-in-Server für Nominatim/Photon/libpostal oder Self-Service-BYOD-SQLite-Ebenen.",
+	]}
+/>
+
+## Im direkten Vergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="OpenGeocoding"
+	caption="Vergleich OpenGeocoding vs. Mailwoman"
+	groups={[
+		{
+			title: "Preise und Betrieb",
+			rows: [
+				{
+					topic: "Preise der gehosteten API",
+					competitor: {
+						value: "$0 (50K) · $29 (300K) · $99 (1.5M)",
+						detail:
+							"Harter Credit-Stopp ohne Überziehungsgebühren; begrenzt auf 2 / 10 / 50 Req./s; Enterprise-Angebot ab 1.5M/Monat.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Mon. pauschal",
+						detail: "Selbst gehostet mit unbegrenzten Abfragen und ohne Sekundenlimit; Hosting erfolgt separat.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Ressourcenbedarf (selbst gehostet)",
+					competitor: {
+						value: "~6.3 GiB RSS · 16 GB Index + libpostal",
+						detail:
+							"Rust-Serverbinary mit C-libpostal-Modellen (~2 GB); das Helm-Chart fordert standardmäßig 6 GiB RAM pro Pod an.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM · npm install",
+						detail:
+							"Einzelner Node.js-Prozess über vorgefertigten SQLite-Ebenen oder Browser-WebAssembly für datenbankloses Parsing.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Softwarelizenz",
+					competitor: {
+						value: "PolyForm Shield 1.0.0",
+						detail:
+							"Source-Available-Lizenz mit Wettbewerbsverbot (kein OSI-Open-Source; wird nie zu OSS konvertiert).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ AGPL-3.0-only oder Kommerziell",
+						detail:
+							"OSI-anerkanntes Open Source (gelistet auf Interoperable Europe und openCode.de) mit veröffentlichten kommerziellen Bedingungen.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing, Daten und Kompatibilität",
+			rows: [
+				{
+					topic: "Eigenständiger Parser & Enthaltung",
+					competitor: {
+						value: "Kapselt C libpostal",
+						detail:
+							"Kein eigenständiges npm-/Browser-SDK, keine Zeichen-Offset-Spans und keine Enthaltungsklasse für Nicht-Adressen (ergebnislose Abfragen kosten dennoch 1 Credit).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB neuronaler Parser",
+						detail:
+							"Läuft in Node.js und Browsern mit exakten Offset-Spans, Abfragetyp-Klassifizierung und 92.75% Enthaltung bei Nicht-Adressen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Datentrennung & BYOD",
+					competitor: {
+						value: "Zusammengeführter ODbL-Index",
+						detail:
+							"Kombiniert OSM, Overture, OpenAddresses und GeoNames in einem ODbL-Index; eigene Daten nur über Enterprise.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Getrennte SQLite-Ebenen + Self-Serve-BYOD",
+						detail:
+							"Nationale Register stehen vor optionalen OpenStreetMap-Ebenen; erstellen Sie private CSV- oder OS-AddressBase-SQLite-Ebenen lokal.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Drop-in Open-Source-APIs",
+					competitor: {
+						value: "Eigenes JSON- / gRPC- / MCP-Schema",
+						detail: "Erfordert die Anpassung von Client-Anfragen aus Nominatim-, Photon- oder libpostal-Formaten.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Drop-in Nominatim, Photon & libpostal",
+						detail: "Liefert kompatible HTTP-Server neben nativen TypeScript-, CLI-, OGC- und MCP-Schnittstellen.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie die [veröffentlichten gehosteten Tarife von OpenGeocoding](https://opengeocoding.com/pricing) (Free 50K, Starter $29 für 300K, Growth $99 für 1.5M, danach Enterprise-Angebot) mit der pauschalen Lizenz von Mailwoman für selbst gehosteten Betrieb. Unter 1.5M gehosteten Abfragen/Monat ist OpenGeocoding günstiger und einfacher. Mailwoman liegt vorne, sobald Sie 1.5M/Monat überschreiten, null PII-Abfluss benötigen oder lokales Browser-/Node-Parsing wünschen.
+
+<PricingCalculator providerIDs={["opengeocoding"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="Wie gehen beide Engines mit Nicht-Adresstext in einem Eingabefeld um?"
+	intro="Wenn ein Kunde einen Hinweis statt einer Adresse eintippt, besitzt eine C-libpostal-Pipeline keine Enthaltungsklasse, und eine gehostete Credit-API verbraucht selbst bei fehlendem Treffer einen Credit:"
+	input="please leave package with front desk"
+	competitorName="OpenGeocoding"
+	chips={[]}
+	competitorOutcome="Läuft durch C libpostal · 1 Credit"
+	competitorMeta="Kapselt C libpostal (keine Enthaltungsklasse) und verbraucht bei jeder HTTP-2xx-Abfrage einen Credit, auch wenn kein Treffer gefunden wird."
+	mailwomanOutcome="Enthält sich lokal als non_address"
+	mailwomanMeta="Klassifiziert die Zeichenkette offline in 22 MB (Node.js oder Browser-WebAssembly) als non_address, noch bevor eine Datenbankabfrage startet."
+/>
+
+## Warum Teams Mailwoman statt OpenGeocoding wählen {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Im Browser und am Edge parsen – ohne C libpostal",
+			body: "OpenGeocoding kapselt C libpostal (~2 GB Modelle) in einem ~6.3 GiB großen Serverprozess. Der 22 MB große neuronale Parser von Mailwoman läuft direkt in Browser-WebAssembly, Cloudflare Workers und kompakten Node.js-Containern mit exakten Zeichen-Offset-Spans.",
+		},
+		{
+			title: "OSI-Open-Source statt Source-Available mit Wettbewerbsverbot",
+			body: "PolyForm Shield 1.0.0 untersagt jedes Produkt, das mit OpenGeocoding oder seinen Diensten konkurriert (selbst kostenlose), und wird nie zu Open Source. Mailwoman steht unter OSI-anerkannter AGPL-3.0-only mit veröffentlichtem kommerziellem Lizenzpfad.",
+		},
+		{
+			title: "Über 1.5M Abfragen/Monat und 50 Req./s ohne Ratenpausen skalieren",
+			body: "OpenGeocoding stoppt nach Aufbrauchen des monatlichen Kontingents alle Operationen (einschließlich Autovervollständigung) mit HTTP 429 und verweist Volumina über 1.5M/Monat an Enterprise-Angebote. Ein lokales Mailwoman verarbeitet Batch-Nachläufe und Lastspitzen nur begrenzt durch Ihre Hardware.",
+		},
+		{
+			title: "Weltweite Siedlungsabdeckung und Self-Service-BYOD-Register",
+			body: "Mailwoman löst 92.90% aller Siedlungen weltweit in 248 Ländern auf, unterstützt räumliche Codes (Plus Codes, H3, Geohashes) und erlaubt das lokale Einbinden privater CSV- oder OS-AddressBase-Core-SQLite-Tabellen ohne Warten auf einen Anbieter-Build.",
+		},
+	]}
+/>
+
+Siehe auch [OpenGeocoding-Preise](https://opengeocoding.com/pricing), die [OpenGeocoding-Bedingungen](https://opengeocoding.com/legal/terms) und das [OpenGeocoding-Repository](https://github.com/Mokto/opengeocoding).
+
+<CompareCTA
+	heading="Betreiben Sie einen 22 MB-Parser und einen Geocoder unter 1 GB im eigenen Stack"
+	lead="Installieren Sie per npm, betreiben Sie Mailwoman offline in Node.js oder Browser-WebAssembly und skalieren Sie ohne monatliche Credit-Grenzen unter OSI-Open-Source oder pauschaler kommerzieller Lizenz."
+	links={[
+		{ label: "Selbst gehosteten Geocoder auswählen", to: "/compare/self-hosted" },
+		{ label: "C libpostal vs. Mailwoman", to: "/compare/libpostal" },
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,47 @@
+---
+title: Eine Adressintegration ausrollen
+description: Einen gewählten Mailwoman-Workflow schrittweise einführen und dabei Ergebnisbelege sowie einen Rollback-Pfad erhalten.
+role: guide
+source-of-truth: docs/articles/guides/plan-an-integration.mdx, docs/articles/guides/evaluate-your-addresses.mdx, docs/articles/guides/operate-data.mdx, docs/articles/reference/schema.mdx
+verified-with: linked guide and schema pages inspected 2026-11-27. No production rollout was performed for this page.
+---
+
+# Eine Adressintegration ausrollen
+
+Nutzen Sie diese Anleitung nach der [Planung eines Adress-Workflows](./plan-an-integration.mdx). Am Ende steht ein Release-Protokoll, das Paket und eventuell verwendete Daten benennt, die Anwendungsregel festhält, die Beobachtungen an einer gelabelten Stichprobe sowie im Live-Verkehr dokumentiert und die Version angibt, die bei einem fehlgeschlagenen Rollout wiederhergestellt wird. Die Schritte gelten unabhängig davon, ob die Integration die Bibliothek oder einen HTTP-Dienst aufruft. Laufzeitspezifische Befehle finden Sie in den verlinkten Fachanleitungen.
+
+## Voraussetzungen
+
+- Ein Entscheidungsprotokoll, das Eingabe, Operation, Laufzeit, akzeptiertes Ergebnis und das Vorgehen bei unvollständigem Ergebnis oder Fehler festlegt.
+- Eine gelabelte Stichprobe aus den vorgesehenen Eingabequellen. [Eigene Adressen auswerten](./evaluate-your-addresses.mdx) zeigt einen reinen Parser-Vergleich, der exakte Abweichungen auflistet.
+- Eine verantwortliche Stelle für Release- und Rollback-Entscheidungen. Wenn Geokodierung eingesetzt wird, benennen Sie die gewählte lokale Datengeneration und die dafür geltenden Quellenbedingungen.
+
+## 1. Eingangsgrößen des Rollouts festschreiben
+
+Halten Sie Paketversionen, Modellidentität, Laufzeitversion und Konfiguration des Deployment-Kandidaten fest. Dokumentieren Sie bei geografischen Operationen Datenverzeichnis und gewählte Generation als getrennte Eingangsgrößen. Führen Sie [die Prüfungen der Dateninstallation](./operate-data.mdx) auf dem Host aus, der Anfragen bedienen wird. Ist die Auswahl nicht lesbar, beheben Sie diesen Fehler, bevor Sie sich auf Koordinaten stützen. Halten Sie eine Kopie der vorherigen Paket- und Datenauswahl für einen Rollback bereit.
+
+Legen Sie fest, welche Anfrage- und Ergebnisfelder gespeichert werden dürfen. Ein Parser-Trace kann die vollständige Adresse enthalten. Wenden Sie die Aufbewahrungs- und Zugriffsregeln Ihrer Organisation an, bevor Sie die Trace-Erfassung aktivieren. Bewahren Sie die ursprüngliche Eingabe zusammen mit jedem gespeicherten Ergebnis auf, dessen Korrektheit geprüft werden soll. Ein normalisiertes oder projiziertes Ergebnis kann Text- oder Quellenfelder auslassen, die zur Erklärung einer Abweichung nötig sind.
+
+## 2. Abnahmeprüfung definieren
+
+Lassen Sie den Kandidaten auf der gelabelten Stichprobe laufen und notieren Sie für jeden Fehler Eingabe, erwartetes Ergebnis, beobachtetes Ergebnis und erstes abweichendes Feld. Zählen Sie akzeptierte und abgelehnte Zeilen über denselben Nenner gelabelter Zeilen – getrennt nach Eingabequelle und Adressform. Vergleichen Sie mit einem anderen System, bewerten Sie beide auf denselben Zeilen und bewahren Sie die gepaarten Ergebnisse auf. Leiten Sie die Abnahmeregel aus den Kosten falscher Akzeptanz und unnötiger Prüfung in diesem Workflow ab und schreiben Sie sie neben die Zählwerte.
+
+Verwenden Sie bei der Geokodierung unabhängig bekannte Positionen sowie eine explizite Abstands- oder Quellenregel. Eine erfolgreiche HTTP-Antwort oder eine plausibel wirkende Koordinate belegt noch keine Lagegenauigkeit. [Prüfen Sie die Belege des Ergebnisses](./review-geocode-evidence.mdx) und bewahren Sie Auflösungsstufe, Quellstempel (sofern vorhanden) und Identität der installierten Daten auf. Behalten Sie leere Provenienzfelder unverändert als `null` bei.
+
+## 3. Ohne Auswirkung auf das Nutzerergebnis betreiben
+
+Leiten Sie einen begrenzten Anteil realer Eingaben durch den Kandidaten, während der bestehende Anwendungspfad weiterhin über das Ergebnis entscheidet. Speichern Sie ursprüngliche Eingabe, Kandidatenergebnis, Anwendungsentscheidung, Paket- und Datenidentitäten sowie `faults` gemeinsam unter einer stabilen Zeilen-ID. Prüfen Sie dieselben Fehlerklassen wie in der gelabelten Stichprobe – insbesondere Eingabeformen, die darin nicht vorkamen. Beenden Sie diese Phase, wenn der Kandidat sein erforderliches Modell oder seine Daten nicht lesen kann, Stufenfehler liefert oder eine Fehlerklasse erzeugt, für die das Team noch keine Maßnahme festgelegt hat.
+
+Diese Phase liefert Beobachtungen zur Form realer Eingaben. Ihre ungelabelten Zeilen besitzen keine gemessene Genauigkeit. Lassen Sie ausgewählte Abweichungen durch Prüfende labeln, bevor Sie sie zur Anpassung der Abnahmeregel heranziehen.
+
+## 4. Anteil gemäß der festgelegten Regel erhöhen
+
+Aktivieren Sie das neue Ergebnis für einen kleinen, klar abgegrenzten Anteil an Anfragen oder Datensätzen. Halten Sie den bisherigen Pfad verfügbar. Vergleichen Sie die Anzahl akzeptierter, geprüfter, unaufgelöster und fehlerhafter Zeilen mit dem bisherigen Pfad über dasselbe Zeitfenster und dieselben Nenner. Prüfen Sie bei neuen Fehlerklassen die exakten Eingaben. Erhöhen Sie den Anteil nur dann, wenn die vorab formulierte Abnahmeprüfung weiterhin besteht und die verantwortliche Stelle den nächsten Schritt freigibt.
+
+Prüfen Sie bei einem HTTP-Deployment zusätzlich zu `/health` die Route, die Ihre Anwendung tatsächlich aufruft. [Die Container-Deployment-Anleitung](./deploy.mdx) unterscheidet einen erreichbaren Server von einem datengestützten Geokodierungsergebnis. Nutzen Sie bei reinem Parsing die [Weiterleitung zur Prüfung](./review-parse-results.mdx), um Fehler und fehlende Komponenten aus dem akzeptierten Pfad fernzuhalten.
+
+## 5. Übernahme protokollieren oder vorherige Auswahl wiederherstellen
+
+Besteht die Abnahmeprüfung beim vorgesehenen Anteil, speichern Sie die endgültigen Paket-, Modell-, Laufzeit- und Datenidentitäten zusammen mit der Entscheidung und den beobachteten Zählwerten. Schlägt sie fehl, leiten Sie den Verkehr zurück auf den bisherigen Anwendungspfad. Stellen Sie die vorherige Paketversion wieder her und [wählen Sie gegebenenfalls die vorherige Datengeneration](./operate-data.mdx) als separaten Schritt aus. Prüfen Sie nach dem Rollback erneut den tatsächlichen Anfragepfad. Verwandeln Sie eine nicht lesbare Datenauswahl oder einen unbehandelten Fehler niemals in ein erfolgreiches leeres Ergebnis.
+
+Das Rollout-Protokoll ist vollständig, wenn im Betrieb nachvollziehbar ist, welches Release und welche Daten ein Ergebnis erzeugt haben, welche Abnahmeregel auf welcher Stichprobe galt und wie der vorherige Pfad wiederhergestellt wird. [Ein Problem melden](./report-a-problem.mdx) beschreibt, was zu erfassen ist, wenn ein bestimmter Parse oder eine Geokodierung untersucht werden muss.

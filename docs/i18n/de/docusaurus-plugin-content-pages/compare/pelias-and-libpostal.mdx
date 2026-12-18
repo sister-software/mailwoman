@@ -1,0 +1,280 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. Pelias und libpostal
+description: Vergleichen Sie Mailwoman mit Pelias und C libpostal bei Speicherbedarf, Einrichtungszeit, Genauigkeit in der Praxis, Browser-Parsing und Drop-in-Kompatibilität zur libpostal-REST-API.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Pelias und libpostal vs. Mailwoman"
+	subtitle="Pelias kombiniert sechs Container, einen 75 GB großen Elasticsearch-Cluster und einen C-libpostal-Build. Mailwoman ersetzt diesen gesamten Stack durch einen Prozess und schreibgeschützte SQLite-Dateien – mit 95× weniger RAM, Start in Minuten und deutlich höherer weltweiter Genauigkeit."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Speicher- & Einrichtungsdiagramme ↓", to: "#footprint", variant: "secondary" },
+		{ label: "Drop-in-libpostal-Leitfaden", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "RAM (weltweit)", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{ label: "Aufbau Weltindex", competitorLabel: "Pelias", competitorValue: "1–2 Tage", mailwomanValue: "0 Min." },
+		{ label: "Globale Straßenadressen", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
+		{ label: "Nicht-Adressen (Mülltext)", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "Speicher & Einrichtungszeit" },
+		{ id: "accuracy", label: "Genauigkeit" },
+		{ id: "compare", label: "Im direkten Vergleich" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias und libpostal"
+	competitorPoints={[
+		"Sie betreiben Elasticsearch bereits im großen Maßstab und verfügen über Personal für den Sechs-Container-Importer-Stack von Pelias.",
+		"Sie benötigen ausdrücklich MIT-lizenzierten Servercode (prüfen Sie die Lizenz von C libpostal separat).",
+		"Sie möchten verwaltetes Pelias ohne Eigenbetrieb – siehe Geocode Earth vs. Mailwoman.",
+	]}
+	mailwomanPoints={[
+		"Sie möchten einen weltweiten Geocoder in unter 1 GB RAM betreiben, ohne Elasticsearch zu warten.",
+		"Sie benötigen deutlich höhere Straßengenauigkeit weltweit – insbesondere in Japan, Taiwan, Brasilien und Vietnam.",
+		"Sie möchten, dass bei Nicht-Adressen (Mülltext) eine Enthaltung erfolgt, statt falsche Kartenmarker zu setzen.",
+		"Sie wünschen Adressparsing im Browser und in Node.js, ohne C libpostal zu kompilieren oder ein 2 GB großes Modell einzubinden.",
+	]}
+/>
+
+## Speicher, Cloud-Eignung und Einrichtungszeit {/* #footprint */}
+
+Ein weltweiter Pelias-Stack erfordert sechs Container, Hunderte Gigabyte Festplattenspeicher und eine dedizierte speicheroptimierte Maschine für den Elasticsearch-Index. Mailwoman bedient den gesamten Planeten in einem einzigen Prozess unter 1 GB RAM.
+
+<ComparisonBarChart
+	title="Erforderlicher RAM weltweit (weniger ist besser)"
+	unit="GB"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "Sechs Container und ein Elasticsearch-Cluster (~437 GB Speicher) auf einer AWS r7i.4xlarge.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "Einzelner Node.js-Prozess über unveränderlichen SQLite-Dateien.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="Dauer für Weltimport & Indexaufbau (weniger ist besser)"
+	subtitle="Indizierungszeit nach dem Herunterladen der Quelldatensätze."
+	unit="Std."
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ Stunden",
+			note: "Sechs Container verschalten, fünf globale Datensätze laden und auf die Elasticsearch-Indizierung warten.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 Min. Aufbau",
+			note: "Sofort nach npm-Installation parsen; vorgefertigte SQLite-Pakete ohne Elasticsearch-Indizierung öffnen.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## Genauigkeit in der Praxis {/* #accuracy */}
+
+Mailwoman schlägt eine weltweite Pelias-Instanz bei globalen Hauskoordinaten (Rooftop), Firmennamen vor Adressen, Wohnungen, öffentlichen Wahrzeichen und Nicht-Adressen – mit den größten Vorsprüngen in Japan, Taiwan, Vietnam, Brasilien und Finnland.
+
+<AccuracyChart
+	title="Genauigkeit bei identischen globalen Abfragen (höher ist besser)"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "Globale Hauskoordinaten (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "Globale Hauskoordinaten (≤ 1 km)", competitor: 71, mailwoman: 96 },
+		{ scenario: "Firmenname + Adresse", competitor: 61, mailwoman: 96 },
+		{ scenario: "Wohnungen & Suiten", competitor: 70, mailwoman: 90 },
+		{ scenario: "Öffentliche Wahrzeichen", competitor: 37, mailwoman: 79 },
+		{ scenario: "Nicht-Adressen (Mülltext)", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes, H3 & Koordinaten", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+Länderaufschlüsselungen und Methodik finden Sie im [vollständigen Benchmark-Anhang](/evidence/comparisons).
+
+<AddressDiff
+	heading="Wie geht Pelias + C libpostal mit unbekannten Geschäftsnamen um?"
+	intro="Ein vorangestellter Ladenname, der nicht im Index steht, senkt die Pelias-Genauigkeit auf 61% und erfordert zugleich einen C-libpostal-Sidecar neben Elasticsearch:"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="61% bei Firmennamen · C-Build"
+	competitorMeta="Fällt stark ab, sobald ein unbekannter Ladenname vorangestellt wird, und erfordert das Kompilieren von nativem C libpostal neben einem Elasticsearch-Cluster."
+	mailwomanOutcome="96% bei Firmennamen · 8 ms"
+	mailwomanMeta="Trennt Ladenname und Suite sauber in Node.js oder Browser-WebAssembly und löst anschließend die Straßenadresse in einem schlanken Prozess auf."
+/>
+
+## Im direkten Vergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="Vergleich Pelias und libpostal vs. Mailwoman"
+	groups={[
+		{
+			title: "Infrastruktur und Geschwindigkeit",
+			rows: [
+				{
+					topic: "Container-Stack",
+					competitor: {
+						value: "6 Container + Elasticsearch",
+						detail: "Elasticsearch, pip-service, interpolation, libpostal, placeholder und api.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Einzelner Prozess + SQLite",
+						detail: "Ein Node.js-Prozess über schreibgeschützten SQLite-Dateien oder Browser-WebAssembly fürs Parsing.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Ressourcenbedarf (weltweit)",
+					competitor: {
+						value: "75 GB RAM, 437 GB Speicher",
+						detail: "Erfordert große speicheroptimierte Cloud-Instanzen.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "4.65 GB Basis-Kandidatendatenbank plus nur die Länder, die Sie benötigen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Median-Abfragezeit",
+					competitor: {
+						value: "13 ms warm / 42 ms unter Last",
+						detail: "Bietet hohen parallelen Elasticsearch-Durchsatz nach entsprechender Dimensionierung.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "8 ms lokal",
+						detail: "Skaliert horizontal durch Hinzufügen zustandsloser Container über schreibgeschützten Dateien.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Parsing und Lizenzierung",
+			rows: [
+				{
+					topic: "Eigenständiger Parser",
+					competitor: {
+						value: "Nur native C-Bibliothek",
+						detail: "Erfordert einen C-Compiler und ~2 GB Modelldownload; läuft nicht im Browser.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm + Browser-WASM + REST",
+						detail: "Vorgefertigte native Binaries, Browser-Fallback und Drop-in @mailwoman/libpostal.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Datenlizenzierung",
+					competitor: {
+						value: "Erbt jeden Importer",
+						detail: "OpenStreetMap-Importe ziehen ODbL-1.0-Pflichten nach sich.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Nationale Register zuerst, OSM optional",
+						detail:
+							"Halten Sie freizügige nationale Register getrennt von optionalen lokal gebauten OpenStreetMap-Ebenen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Softwarelizenz",
+					competitor: {
+						value: "MIT (Pelias)",
+						detail: "Prüfen Sie die Lizenz von C libpostal separat.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 oder $250/Mon. pauschal",
+						detail: "$2,400/Jahr kommerzielle Jahreslizenz für proprietäre Anwendungen.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Warum Teams von Pelias und libpostal wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Elasticsearch abschalten und den RAM-Bedarf um ~95× senken",
+			body: "Ein weltweites Pelias benötigte 75 GB RAM und 437 GB Speicherplatz über sechs Container. Mailwoman bedient den Planeten in unter 1 GB RAM aus unveränderlichen SQLite-Dateien auf einer kleinen VM.",
+		},
+		{
+			title: "Keine falschen Pins mehr bei Mülltext",
+			body: "Bei Kauderwelsch, Personennamen, SKUs oder Notizen riet Pelias in zwei Dritteln der Fälle dennoch eine Koordinate. Mailwoman übt in 93% der Fälle Enthaltung, statt Ihre Karte zu verunreinigen.",
+		},
+		{
+			title: "Kein Kompilieren von C libpostal mehr",
+			body: "Natives C libpostal bremst Docker-Builds, Apple-Silicon-Laptops und Windows-CI aus und läuft nicht im Browser. Mailwoman wird per npm mit vorgefertigten Binaries, Browser-WebAssembly und einem Drop-in-libpostal-REST-Server installiert.",
+		},
+		{
+			title: "Räumliche Codes neben Straßenadressen verarbeiten",
+			body: "Mailwoman dekodiert Plus Codes, H3-Zellen, Geohashes und Koordinatenpaare automatisch neben Straßenadressen – Pelias erkennt keines davon.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Ersetzen Sie sechs Container und Elasticsearch durch einen Prozess"
+	lead="Wechseln Sie zu SQLite-Geokodierung unter 1 GB und einem 22 MB großen globalen neuronalen Parser mit pauschaler kommerzieller Lizenz für $250/Monat – oder starten Sie kostenlos unter AGPL."
+	links={[
+		{ label: "Alle selbst gehosteten Engines vergleichen", to: "/compare/self-hosted" },
+		{ label: "Migrationsleitfaden für libpostal REST", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Mit gehostetem Geocode Earth vergleichen", to: "/compare/geocode-earth" },
+		{ label: "Vollständige Benchmark-Methodik", to: "/evidence/comparisons" },
+	]}
+/>

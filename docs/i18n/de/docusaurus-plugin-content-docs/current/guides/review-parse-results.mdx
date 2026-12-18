@@ -1,0 +1,124 @@
+---
+title: Parse-Ergebnisse zur Prüfung weiterleiten
+description: Eine explizite zeilenbezogene Annahmeregel anwenden und ihre Entscheidungen anhand gelabelter Beispiele überprüfen.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/types.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Parse-Ergebnisse zur Prüfung weiterleiten
+
+Nutzen Sie diese Anleitung, wenn eine <Country code="US" />-Straßenadressen-Erfassung eine konsistente Regel benötigt, um Parser-Ausgaben in eine Prüfschlange zu leiten. Am Ende markiert das Skript Zeilen mit einem vollständigen Straßenadressen-Parse als `ready` für einen separaten Validierungsschritt und markiert alle übrigen Zeilen als `review`. Legen Sie zuerst fest, was Ihr nachgelagerter Workflow benötigt. Dieses Beispiel verlangt den Typ `structured_address`, ein leeres `faults`-Array sowie Knoten mit den Tags `house_number`, `street`, `locality`, `region` und `postcode`. Ob die Adresse existiert oder postalisch zustellbar ist, erfordert postalische oder geografische Belege über diese Regel hinaus.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie zunächst die benötigten Pakete:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Die sieben Labels im folgenden Skript sind illustrative Anwendungsentscheidungen, die vor der Auswertung dieser Regel festgelegt wurden. Die ersten drei vollständigen Straßenadressen sind als `ready` markiert. Postfach, Kreuzung, isolierte Wohneinheit und die Zeile mit einer nicht unterstützten Regionsangabe sind als `review` markiert. Diese Labels beschreiben die gewünschte Weiterleitung dieser Erfassung – kein Urteil einer Postbehörde und keinen verifizierten Standort. Das Beispiel liest keine Geodatenbank.
+
+## Zeilenregel anwenden
+
+Speichern Sie die folgende Datei als `review-parses.ts`:
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+type Route = "ready" | "review"
+
+const examples: Array<[id: string, expected: Route, input: string]> = [
+	["A1", "ready", "1600 Pennsylvania Avenue NW, Washington, DC 20500"],
+	["A2", "ready", "350 5th Ave, New York, NY 10118"],
+	["A3", "ready", "11 W 53rd St, New York, NY 10019"],
+	["R1", "review", "PO Box 1234, Springfield, IL 62701"],
+	["R2", "review", "5th and Main"],
+	["R3", "review", "Suite 400"],
+	["R4", "review", "42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000"],
+]
+
+const required = ["house_number", "street", "locality", "region", "postcode"] as const
+const rows = []
+let readyCorrect = 0
+let reviewCorrect = 0
+
+await using parser = await createParser()
+
+for (const [id, expected, input] of examples) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	if (result.faults.length) {
+		console.error(`${id}: parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	const route: Route =
+		result.faults.length || result.kind.kind !== "structured_address" || missing.length ? "review" : "ready"
+
+	const [weakest] = flattenTreeNodes(result.tree).toSorted((a, b) => a.confidence - b.confidence)
+
+	if (expected === "ready" && route === "ready") {
+		readyCorrect++
+	}
+
+	if (expected === "review" && route === "review") {
+		reviewCorrect++
+	}
+
+	rows.push({
+		id,
+		expected,
+		route,
+		kind: result.kind.kind,
+		missing: missing.join(", "),
+		weakest: weakest ? `${weakest.tag} ${weakest.confidence.toFixed(3)}` : "",
+	})
+}
+
+console.table(rows)
+
+const readyTotal = examples.filter((example) => example[1] === "ready").length
+const reviewTotal = examples.filter((example) => example[1] === "review").length
+
+console.log(`Labeled ready routed ready: ${readyCorrect}/${readyTotal}`)
+console.log(`Labeled review routed review: ${reviewCorrect}/${reviewTotal}`)
+```
+
+Die Regel prüft den Typ und die Komponenten-Tags über den gesamten Baum. Sie gibt den niedrigsten zurückgegebenen Knoten-Score zur Diagnose aus. Die Weiterleitung hängt von Typ, Tags und `faults` ab. Ein Stufenfehler leitet eine Zeile selbst dann zur Prüfung weiter, wenn der Baum noch Knoten enthält.
+
+## Entscheidungen prüfen
+
+Führen Sie `node review-parses.ts` aus. Beispielausgabe:
+
+```text
+┌─────────┬──────┬──────────┬──────────┬──────────────────────┬────────────────────────────────────────────────────┬────────────────────────────┐
+│ (index) │ id   │ expected │ route    │ kind                 │ missing                                            │ weakest                    │
+├─────────┼──────┼──────────┼──────────┼──────────────────────┼────────────────────────────────────────────────────┼────────────────────────────┤
+│ 0       │ 'A1' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'street_suffix 0.819'      │
+│ 1       │ 'A2' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.910'           │
+│ 2       │ 'A3' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.911'           │
+│ 3       │ 'R1' │ 'review' │ 'review' │ 'po_box'             │ 'house_number, street'                             │ 'postcode 0.910'           │
+│ 4       │ 'R2' │ 'review' │ 'review' │ 'intersection'       │ 'house_number, street, locality, region, postcode' │ 'venue 0.696'              │
+│ 5       │ 'R3' │ 'review' │ 'review' │ 'landmark'           │ 'house_number, street, locality, region, postcode' │ 'unit 0.012'               │
+│ 6       │ 'R4' │ 'review' │ 'review' │ 'structured_address' │ 'region'                                           │ 'dependent_locality 0.681' │
+└─────────┴──────┴──────────┴──────────┴──────────────────────┴────────────────────────────────────────────────────┴────────────────────────────┘
+Labeled ready routed ready: 3/3
+Labeled review routed review: 4/4
+```
+
+Die Regel hat die drei als `ready` markierten Zeilen an die nachgelagerte Validierung und die vier als `review` markierten Zeilen in die Prüfung geleitet. Dies ist ein ausgeführtes Ergebnis für sieben ausgewählte Beispielzeichenketten – ohne Schätzung der Produktionsgenauigkeit und ohne Konfidenzschwelle. Bei `42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000` ist der beobachtete Grund das fehlende `region`-Tag. Der Parser liest den Text und überlässt die Frage, ob diese Adresse existiert, einer nachgelagerten Prüfung.
+
+## Jede Route verwenden
+
+Senden Sie `ready`-Zeilen zusammen mit der ursprünglichen Eingabe und einem von der Anwendung gesetzten <Country code="US" />-Länderfeld an die [Datensatz-Validierungsrichtlinie](./validate-records.mdx). Das Beispielskript speichert kein Länderfeld; ergänzen Sie dieses daher in Ihrem Erfassungsdatensatz, bevor Sie beide Verfahren verbinden. Prüfen Sie bei einer `review`-Zeile zuerst `faults`. Klären Sie Stufenfehler, bevor Sie zurückgegebene Komponenten weiterverwenden. Bei den Typen `po_box` oder `intersection` nutzen Sie die entsprechende Erfassung für [Postfächer](./handle-po-boxes.mdx) oder [Kreuzungen](./handle-intersections.mdx). Fordern Sie beim Absender eine fehlende Komponente an, wenn der Typ wie in `R4` `structured_address` lautet. Bewahren Sie Eingabe sowie beobachteten Typ, fehlende Tags und `faults` zusammen mit dem Prüfdatensatz auf. Die Spalte `weakest` dient der Diagnose; sie bestimmt in dieser Regel keine Route.
+
+Der niedrigste Knoten-Score der Postfachzeile beträgt `0.910` – derselbe gerundete Wert wie bei der `ready`-Zeile `A2`. Ein aus diesen sieben Scores gewählter Schwellenwert würde unterschiedliche Abfragetypen und Score-Herkünfte vermischen. Ein Roh-Score ist keine Wahrscheinlichkeit; [Scores richtig interpretieren](../explanation/confidence-and-limits.mdx) erklärt den Unterschied. Bewerten Sie eine Score-basierte Richtlinie an einem separaten gelabelten Datensatz, der repräsentativ für die Adressen Ihrer Nutzer ist.
+
+Für den produktiven Einsatz labeln Sie Datensätze aus Ihren tatsächlichen Eingabequellen, bevor Sie diese Regel auswerten. Zählen Sie fälschliche `ready`-Entscheidungen und unnötige Prüfungen jeweils mit Nenner, untersuchen Sie die exakten fehlerhaften Eingaben und passen Sie dann die Bedingung an, die den jeweiligen Fehler verursacht hat. Das [Ergebnisschema](../reference/schema.mdx) definiert die hier verwendeten Felder für Typ, Fehler, Tags und Scores.

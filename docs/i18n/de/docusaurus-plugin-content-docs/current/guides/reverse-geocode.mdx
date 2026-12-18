@@ -1,0 +1,226 @@
+---
+title: Eine Koordinate reverse-geokodieren
+description: Breiten- und Längengrad über die Kommandozeile oder ein Skript in die umschließenden Verwaltungseinheiten auflösen und ablesen, ob die Zugehörigkeit per Polygon bestätigt oder geschätzt wurde.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Eine Koordinate reverse-geokodieren
+
+Mit dieser Anleitung ermitteln Sie die Verwaltungseinheiten, die eine Koordinate umschließen – etwa Stadtteil, Ort, Region und Land einer GPS-Messung. Der Reverse-Geokodierer von Mailwoman gibt eine Verwaltungshierarchie aus Who's On First zurück, von der kleinsten umschließenden Einheit bis hinauf zum Land. Straßenadressen und Hausnummern liefert die Vorwärts-Geokodierung.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie zunächst die benötigten Pakete:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+Der Reverse-Geokodierer liest ein Admin-Ortsverzeichnis (Gazetteer): eine Who's-On-First-SQLite-Datenbank mit einem räumlichen Index `place_bbox`. Das herunterladbare `places`-Paket enthält diesen Index nicht. Erstellen Sie `admin-global-priority.db` aus lokalen Klonen der Who's-On-First-Repositories und fügen Sie anschließend Such- und Raumindizes hinzu:
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+Eine globale `admin-global-priority.db` benötigt rund 7.3 GB Speicherplatz.
+
+Verweisen Sie den Reverse-Geokodierer auf das Ergebnis:
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+Eine optionale Polygon-Begleitdatenbank, gelesen über `$MAILWOMAN_WOF_POLYGONS_DB`, speichert Ortsgrenzen. Mit ihr prüft der Geokodierer, ob die Koordinate innerhalb der Grenze jedes Ortes liegt. Ohne sie schätzt er die Zugehörigkeit anhand von Ortszentroiden und Bounding Boxes. Schritt 2 zeigt den Unterschied. Erstellen Sie die Begleitdatenbank mit `mailwoman gazetteer polygons`, wobei das Admin-Ortsverzeichnis (Gazetteer) als `--admin`, die Who's-On-First-GeoJSON-Klone unter `--repos` und die Ausgabedatenbank als `--out` übergeben werden.
+
+Die exakten Orts-IDs und Namen in Ihrer Ausgabe hängen von Ihrem Who's-On-First-Stand ab.
+
+## 1. Eine Koordinate reverse-geokodieren
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+Die obige Ausgabe ist zur besseren Lesbarkeit mit einem Ort pro Eintrag formatiert. `hierarchy` reicht von der kleinsten umschließenden Einheit bis zum Land. Die `id` jedes Eintrags ist seine Who's-On-First-ID, und `lat` sowie `lon` sind der repräsentative Punkt dieses Ortes. `lat` und `lon` auf oberster Ebene geben Ihre Eingabekoordinate wieder.
+
+`containment: "approximate"` bedeutet, dass keine Polygon-Begleitdatenbank gesetzt war. Der feinste Ort wurde anhand seines Zentroids gewählt, und `distanceKm` gibt den Abstand von Ihrer Koordinate zu diesem Zentroid an – hier 0.07 km.
+
+## 2. Ortsgrenzen verwenden
+
+Setzen Sie die Polygon-Begleitdatenbank und wiederholen Sie den Befehl:
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+Die Hierarchie umfasst dieselben sechs Orte. Das Ergebnis lautet nun `containment: "polygon"`, und jeder `distanceKm`-Wert ist `null`, weil jeder Ort anhand seiner Grenze bestätigt statt über seinen Zentroid geschätzt wurde.
+
+`--format text` gibt einen Ort pro Zeile aus. Für eine Koordinate in Arlington, Virginia, zunächst mit und anschließend ohne Begleitdatenbank:
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+Beide Modi liefern für diese Koordinate dieselbe Hierarchie. In Grenznähe wählt der Näherungsmodus jedoch den nächstgelegenen Zentroid und kann einen Nachbarort zurückgeben. Installieren Sie die Polygon-Begleitdatenbank, wenn genaue Grenzprüfung erforderlich ist, und behandeln Sie eine `approximate`-Antwort als Schätzung.
+
+## 3. Koordinaten außerhalb aller Orte behandeln
+
+Ein Punkt im offenen Ozean liefert eine leere Hierarchie:
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+In der JSON-Ausgabe ist `hierarchy` ein leeres Array. Der Befehl endet dennoch mit Exit-Code 0; prüfen Sie daher die Länge von `hierarchy` statt des Exit-Status. Das Ergebnis meldet auch bei gesetzter Begleitdatenbank `approximate`, weil keine Grenze den Punkt umschließt.
+
+## 4. Eine Liste von Punkten in einem Skript reverse-geokodieren
+
+Für eine Liste von Koordinaten – etwa GPS-Messungen einer Flotte – öffnen Sie den Geokodierer einmal und verwenden ihn wieder. Speichern Sie dieses Skript als `reverse-points.ts`:
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+`reverseGeocodeSync` beantwortet jeden Punkt direkt aus der geöffneten Datenbank. `reverseGeocode` ist die Promise-basierte Variante. Schließen Sie den Geokodierer nach dem Durchlauf, damit seine Datenbank-Handles freigegeben werden. Ein Punkt mit leerer Hierarchie wie `ship-1` gibt `-` für Ort und Land aus. Speichern Sie ihn als nicht zugeordnet zusammen mit seiner eigenen Koordinate.
+
+## Weiterführend
+
+Das [Ergebnisschema](../reference/schema.mdx) beschreibt das Ergebnis der Vorwärts-Geokodierung samt seinem eigenen `hierarchy`-Feld. [Wie die Geokodierung eine Koordinate wählt](../explanation/geocoding.mdx) erläutert die Reverse-Zugehörigkeitsprüfung neben der Vorwärtsauflösung.

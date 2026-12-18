@@ -1,0 +1,31 @@
+---
+title: Was ein Adressergebnis belegen kann
+description: Warum Ergebnisherkunft, Datenrechte und unabhängige Genauigkeitsprüfungen unterschiedliche Fragen beantworten.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# Was ein Adressergebnis belegen kann
+
+Zeigt ein Geokodierungsergebnis, dass seine Koordinate genau ist und dass seine Quelle für einen bestimmten Zweck verwendet werden darf? Das Ergebnis nennt, was Mailwoman ausgewählt hat, und kann eine Quellenangabe der passenden Zeile enthalten. Genauigkeit erfordert einen unabhängigen Vergleich. Die Zulässigkeit der Nutzung hängt von den Bedingungen des Datensatzes und dem vorgesehenen Verwendungszweck ab.
+
+## Das Ergebnis dokumentiert eine ausgewählte Aussage
+
+Eine geparste `house_number` hält Text aus der Eingabe fest. Das Feld `resolution_tier` des Geokodierers benennt die Belegart, auf der die ausgewählte Koordinate beruht. Der Punkt kann einen Adresspunkt, eine Straße, eine Postleitzahl oder einen größeren Ort repräsentieren. `epistemic_status` beschreibt, was die Koordinatenbelege stützen. Stufe und Status beantworten unterschiedliche Fragen: wie der Punkt erzeugt wurde und welche Aussage seine Belege erlauben. [Warum eine Geokodierungskoordinate eine Präzisionsstufe hat](./geocoding.mdx) erläutert diese Auswahl.
+
+Bei einer gekennzeichneten Adresspunkt- oder Interpolationszeile übernimmt `coordinate_source` das Feld `source` der Zeile sowie, falls vorhanden, `release`. Ein Wahrzeichen-Ergebnis kann eine Venue-Quelle mit `release: null` ausweisen. Andere Pfade können `null` zurückgeben. Die Kennzeichnung meldet, was in der ausgewählten Zeile vermerkt war. Sie rekonstruiert nicht jede vorgelagerte Transformation. Das [Ergebnisschema](../reference/schema.mdx#geocode-result-and-provenance) legt fest, wann welches Feld erscheint.
+
+Das veröffentlichte [Paketregister](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts) führt Quellen- und Rechtenachweise auf. Das `layer_manifest` eines installierten Artefakts kann Quellenstand, Build-Identität, Attribution und Lizenzausdruck vermerken. Die Paketdeklaration identifiziert jedoch nicht die für einen bestimmten Lauf tatsächlich installierte Datei. [Daten und Locales](../reference/data-and-locales.mdx) beschreibt die installierten Daten, die ein Betreiber prüfen muss.
+
+## Rechte und Kontrolle erfordern eigene Nachweise
+
+Die Quellenangabe erteilt keine Nutzungserlaubnis für die Daten. Die Seite [Daten und Lizenzierung](/product/data-and-licensing) dokumentiert Herausgeberbedingungen und offene Fragen zu veröffentlichten Paketen. Eine rechtliche Prüfung muss das konkrete Artefakt und den geplanten Verwendungszweck berücksichtigen. Ein Lizenznachweis misst keine Koordinatengenauigkeit.
+
+Ein Dateninhaber entscheidet außerdem, ob seine Datensätze abgerufen, für Training verwendet, gespeichert oder weitergegeben werden dürfen. Ein Betreiber, der Mailwoman in seiner eigenen Umgebung ausführt, kontrolliert sein Deployment und seine lokalen Dateien. Dieses Deployment begründet jedoch keine Einwilligung eines Datenlieferanten für jede Verwendung importierter Daten. Solche Befugnisse erfordern Vereinbarungen und betriebliche Kontrollen außerhalb der Ergebnisfelder.
+
+## Genauigkeit erfordert eine unabhängige Prüfung
+
+Eine Genauigkeitsaussage erfordert eine erwartete Adresse oder Koordinate aus einer identifizierten Quelle, die exakte Eingabe, die Laufzeit- und Modellversionen, den ausgewählten Datenstand, die beobachtete Ausgabe und eine Akzeptanzregel. [Was stützt eine Aussage zur Modellqualität?](./data-and-model-quality.mdx) erklärt die gesonderten Nachweise für die Parsing-Qualität.
+
+Die [Anleitung zur Herkunftsprüfung](../guides/review-geocode-evidence.mdx) zeigt, wie Sie das Ergebnis und die zugehörigen Bedingungen prüfen. Die [Anleitung zum Melden eines Problems](../guides/report-a-problem.mdx) dokumentiert Eingabe, erwartetes Ergebnis, beobachtetes Ergebnis und die erste sichtbare Abweichung, wenn eine unabhängige Prüfung fehlschlägt.

@@ -1,0 +1,100 @@
+---
+title: Ein Parsing- oder Geokodierungsproblem melden
+description: Ein exaktes Mailwoman-Ergebnis erfassen, die erste sichtbare Abweichung bestimmen und den richtigen Meldeweg nutzen.
+role: guide
+audience: developers
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, GitHub bug-report.yml and SECURITY.md checked 2026-11-26
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Ein Parsing- oder Geokodierungsproblem melden
+
+Am Ende dieser Anleitung liegt ein reproduzierbarer Bericht mit exakter Eingabe, erwartetem und beobachtetem Ergebnis, erster sichtbarer Abweichung, Paket- und Datenversionen sowie einem sicheren Meldeweg vor.
+
+## Voraussetzungen
+
+- <NodeRequirement />.
+- Eine Mailwoman-Installation, die das Ergebnis reproduziert.
+- Eine Adresse, die Sie veröffentlichen dürfen. Der Parser-Trace enthält die vollständige Eingabe. Wenn der einzige Reproducer eine private Adresse enthält, bewahren Sie den Trace lokal auf und schreiben Sie an [hello@sister.software](mailto:hello@sister.software), um eine vertrauliche Meldung zu vereinbaren.
+- Wenn das Verhalten als Sicherheitslücke ausgenutzt werden könnte, nutzen Sie den [privaten Sicherheitsmeldeweg](#report-a-security-issue), bevor Sie ein öffentliches Issue anlegen.
+
+## 1. Erwartetes und beobachtetes Ergebnis festhalten
+
+Kopieren Sie die Eingabe exakt – einschließlich Schriftsystem, Leerzeichen, Zeichensetzung und Groß-/Kleinschreibung. Stellen Sie die erwartete Komponente oder Koordinate dem beobachteten Wert gegenüber. Geben Sie bei einer falschen Koordinate an, ob die geparsten Komponenten korrekt waren. Ein erwartetes Ergebnis sollte aus einer benennbaren Quelle stammen, etwa der vom Eigentümer angegebenen Adresse oder einem veröffentlichten Referenzdatensatz.
+
+Das durchgehend verwendete Beispiel auf dieser Seite ist fiktiv und demonstriert lediglich das Berichtsformat. Für die erfundenen Ortsnamen gibt es keinen maßgeblichen erwarteten Parse.
+
+| Eingabe                                    | Erwartung für diese Übung                          | Beobachtung im Beispiel                                      |
+| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------ |
+| `17 Imaginary Lane, Exampletown, ZZ 00000` | `Exampletown` als `locality` und `ZZ` als `region` | `Exampletown` als `dependent_locality` und `ZZ` als `region` |
+
+## 2. Parser-Ausgabe speichern
+
+Weisen Sie `ADDRESS` die exakte Eingabe zu. Führen Sie die installierte CLI mit demselben Gebietsschema (Locale) aus, bei dem das Problem auftrat. Der folgende Befehl speichert den vollständigen JSON-Trace und die Diagnosemeldungen von Standard Error in getrennten lokalen Dateien:
+
+```sh
+ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
+npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
+```
+
+Prüfen Sie in `trace.json` die Felder `input`, `normalized`, `locale`, `kind`, `path` und `tree`. Bewahren Sie `parse.stderr` zusammen mit `trace.json` auf, da Laufzeitwarnungen – etwa ein fehlender optionaler Postleitzahl-Präfixindex – beeinflussen, wie Maintainer den Trace einordnen.
+
+Wenn das Problem ein Geokodierungsergebnis betrifft, erfassen Sie zusätzlich den exakten `mailwoman geocode`-Befehl, die vollständige Antwort oder Fehlermeldung sowie das verwendete Datenpaket. Ein Parse-Befehl liefert gelabelte Komponenten zurück. Eine Koordinate erfordert einen Resolver und eine Geodatenbank. Das Beispiel auf dieser Seite testet ausschließlich das Parsing.
+
+## 3. Erste sichtbare Abweichung bestimmen
+
+Vergleichen Sie die Stufen der Reihe nach. Beginnen Sie mit `normalized.normalized`, dann `locale` und `kind`, anschließend den Labels und Spans in `tree`. Bei der Geokodierung vergleichen Sie zuerst den Parse-Baum, bevor Sie die Kandidaten des Resolvers, die gewählte Koordinate und `resolution_tier` prüfen. [Die Schema-Referenz](../reference/schema.mdx) erläutert die einzelnen Felder.
+
+Im fiktiven Beispiel bewahrt `normalized.normalized` die Eingabe, und `kind.kind` ist `structured_address`. Die erste sichtbare Abweichung liegt in `tree`: Der zurückgegebene Top-Level-Knoten versieht `Exampletown` mit dem Tag `dependent_locality`, während die Übung `locality` erwartet. Ein weiterer Top-Level-Knoten versieht `ZZ` wie erwartet mit `region`. Der CLI-Trace zeigt nicht, ob Klassifikation, Dekodierung oder eine anschließende Reparatur zum Label für `Exampletown` geführt hat. Wählen Sie im Issue-Formular für **First stage that diverges** den Wert **Unknown** und beschreiben Sie den sichtbaren Unterschied im Baum unter **Evidence and scope**. Wählen Sie eine konkrete Stufe nur dann aus, wenn die erfassten Belege diese eindeutig identifizieren.
+
+## 4. Umgebung erfassen
+
+Führen Sie diese Befehle in derselben Installation aus:
+
+```sh
+node --version
+node -p "require('mailwoman/package.json').version"
+npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
+```
+
+Übernehmen Sie die von den ersten beiden Befehlen ausgegebenen Versionen in **Artifacts under test**, wie im Beispiel unten gezeigt. Notieren Sie Modell- bzw. Gewichtsversion, konfiguriertes Locale, Betriebssystem, das relevante Datenpaket samt Stand sowie alle Laufzeit-Flags, die den Aufruf beeinflussen. Prüfen Sie `doctor.json` und den Trace vor dem Teilen, da beide lokale Pfade, Konfigurationsdetails und die Eingabeadresse enthalten können.
+
+## 5. Bug-Report-Formular ausfüllen
+
+Öffnen Sie die [Mailwoman-Issue-Auswahl](https://github.com/sister-software/mailwoman/issues/new/choose) und wählen Sie **Bug report**. Das Formular verlangt **Failing input**, **Expected result**, **Observed result**, **First stage that diverges**, **Evidence and scope**, **Artifacts under test** und **Reproduction**. Das Feld **Why chain** erwartet ausschließlich die Kausalschritte, die durch die vorliegenden Belege gestützt werden. Zudem müssen die Pflicht-Kontrollkästchen bestätigt werden.
+
+Für das fiktive Beispiel werden die Kernfelder wie folgt ausgefüllt. Fügen Sie die vollständige `trace.json` unter **Observed result** ein oder hängen Sie sie nach Prüfung auf private Daten an das Issue an.
+
+| Formularfeld              | Beispieleintrag                                                                                                                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                      | `locality`                                                                                                                                                                                                                |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                                                                |
+| Expected result           | Für diese Übung ist `Exampletown` als `locality` und `ZZ` als `region` erwartet. Dies sind Fixture-Erwartungen für erfundene Namen.                                                                                       |
+| Observed result           | `tree.roots[0]` hat `tag: "dependent_locality", value: "Exampletown"`. `tree.roots[1]` hat `tag: "region", value: "ZZ"`. Vollständigen Trace beifügen.                                                                    |
+| First stage that diverges | `Unknown`. Der Baum ist die erste sichtbare Abweichung. Der Trace isoliert weder Modell noch Decoder.                                                                                                                     |
+| Evidence and scope        | Eingabe, normalisierter Text und der Typ `structured_address` erscheinen im Trace. Das Label für `Exampletown` weicht von der Übungserwartung ab. Dies ist eine synthetische Einzelreproduktion ohne Genauigkeitsaussage. |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json` meldet das Ortsverzeichnis (Gazetteer) als fehlend.                                          |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                                                                      |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`                                                   |
+
+Prüfen Sie die Pflicht-Kontrollkästchen des Formulars gegen Ihren tatsächlichen Bericht. Nennen Sie bei Leistungs- oder Genauigkeitsangaben zu jeder Messzahl den Nenner und die Vergleichsbasis. Das fiktive Beispiel trifft keine solche Aussage. Senden Sie das Issue erst ab, wenn Eingabe und angehängte Ausgaben gefahrlos veröffentlicht werden können.
+
+## Sicherheitsproblem melden \{#report-a-security-issue\}
+
+Senden Sie eine vertrauliche E-Mail an [hello@sister.software](mailto:hello@sister.software) mit den Auswirkungen, Reproduktionsschritten oder einem Proof of Concept sowie der betroffenen Version oder dem Commit. Die [Sicherheitsrichtlinie des Repositorys](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) leitet Schwachstellenmeldungen an diese Adresse. Veröffentlichen Sie keine Exploit-Details in einem öffentlichen GitHub-Issue.
+
+## Prüfung
+
+Vergewissern Sie sich vor dem Absenden eines öffentlichen Fehlerberichts, dass das Issue die wortgetreue Eingabe, das erwartete und das beobachtete Ergebnis, die früheste durch Belege gestützte Abweichung, die Paket- und Datenversionen sowie einen für andere ausführbaren Befehl enthält. Prüfen Sie, dass jeder angehängte Trace veröffentlicht werden darf.
+
+## Grenzen
+
+- Der Parser-Trace zeigt den endgültigen Komponentenbaum und die Pipeline-Entscheidungen. Wenn die Ursache eines Knoten-Labels noch unbekannt ist, benennen Sie diese Unsicherheit im Issue. Ein Modell-Trace oder eine Untersuchung durch Maintainer kann Klassifikation und spätere Reparatur voneinander trennen.
+- Das Beispiel verwendet erfundene Ortsnamen und gibt eine Übungserwartung vor. Nennen Sie bei einem echten Bericht stets die Quelle der erwarteten Adresse oder Koordinate.
+- Eine private Eingabe gehört in eine vertrauliche Nachricht, bis eine öffentliche synthetische Eingabe dasselbe Ergebnis reproduziert. Für Sicherheitslücken gilt der oben beschriebene Sicherheitsmeldeweg.
+
+## Weiterführend
+
+- [Die Entscheidungen hinter einem Parse untersuchen](../tutorials/inspect-a-parse.mdx) erklärt die `--debug`-Felder und Spans.
+- [Node-Bibliotheks-API](../reference/library.mdx) listet die Parse- und Geokodierungsaufrufe auf.

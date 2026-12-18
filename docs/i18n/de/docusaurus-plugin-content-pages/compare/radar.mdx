@@ -1,0 +1,222 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. Radar Geocoding und Address Validation
+description: Vergleichen Sie Mailwoman mit den gehosteten Radar-APIs für Geokodierung ($0.50/1K) und Adressvalidierung ($2/1K) bei selbst gehostetem Betrieb, null PII-Abfluss, Browser-WASM-Parsing und pauschaler Lizenzierung.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="Radar vs. Mailwoman"
+	subtitle="Radar bietet eine entwicklerfreundliche gehostete Geofencing- und Standortplattform zu $0.50/1K für Geokodierung und $2/1K für Adressvalidierung. Teams entscheiden sich für Mailwoman, wenn sie selbst gehostete Ausführung ohne Abfluss personenbezogener Daten, Offline-Parsing im Browser und eine pauschale Lizenz für $250/Monat wünschen, die nie mit dem Volumen wächst."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Radar-Ersparnis berechnen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Bei 1M Validierungen/Mon.",
+			competitorLabel: "Radar Validation",
+			competitorValue: "$2,000/Mon.",
+			mailwomanValue: "$250/Mon.",
+		},
+		{
+			label: "Selbst gehostet / Air-Gapped",
+			competitorLabel: "Radar",
+			competitorValue: "Nur Cloud-SaaS",
+			mailwomanValue: "< 1 GB lokal",
+		},
+		{
+			label: "Wohin Kunden-PII fließen",
+			competitorLabel: "Radar",
+			competitorValue: "Radar-Cloud",
+			mailwomanValue: "Ihre VPC / Ihr Tab",
+		},
+		{
+			label: "Quellcode- & Lizenzaudit",
+			competitorLabel: "Radar",
+			competitorValue: "Managed SaaS",
+			mailwomanValue: "SBOM + Herkunft",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Im direkten Vergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"Sie benötigen Mobile-SDK-Geofencing, Abhol- und Lieferfahrtenverfolgung (Curbside Trip Tracking) sowie Betrugs- und Standortprüfung neben Cloud-Geokodierung.",
+		"Sie möchten eine gehostete API ohne lokale SQLite-Dateien und Ihr Volumen bleibt bei einigen hunderttausend Aufrufen im Monat.",
+		"Ihre Compliance-Vorgaben erlauben die Übermittlung von Kundenadressen an einen US-amerikanischen Cloud-Unterauftragsverarbeiter.",
+	]}
+	mailwomanPoints={[
+		"Ihr Volumen bei Geokodierung oder Adressvalidierung überschreitet 500K/Monat und die pauschale Lizenz für $250/Monat schlägt die verbrauchsabhängige Abrechnung pro 1K Aufrufe.",
+		"Kundenadressen müssen ohne Aufruf externer Unterauftragsverarbeiter in Ihrer VPC, bei einem souveränen europäischen Hoster oder im Browser-Tab verbleiben.",
+		"Sie wünschen Open-Source-Prüfbarkeit unter AGPL, CycloneDX-Daten-SBOMs und private BYOD-SQLite-Adressebenen.",
+		"Sie benötigen einen eigenständigen Browser-WebAssembly-Parser oder kompatible Endpunkte für Nominatim, Photon und libpostal.",
+	]}
+/>
+
+## Im direkten Vergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="Vergleich Radar vs. Mailwoman"
+	groups={[
+		{
+			title: "Preise",
+			rows: [
+				{
+					topic: "Geokodierungs-API",
+					competitor: {
+						value: "$0.50/1K Aufrufe ($500/Mon. bei 1M)",
+						detail: "Verbrauchsabhängige Cloud-API für Vorwärts-, Reverse- und IP-Geokodierung.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Mon. pauschal",
+						detail: "Unbegrenzte lokale Abfragen bei jedem Volumen. Hosting erfolgt separat (~$6–$24/Mon. VM).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Adressvalidierung",
+					competitor: {
+						value: "$2.00/1K Aufrufe ($2,000/Mon. bei 1M)",
+						detail: "Verbrauchsabhängige Cloud-Adressvalidierung und -standardisierung.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ In der pauschalen Lizenz enthalten",
+						detail:
+							"Unbegrenztes lokales Parsing, Eingabevalidierung und Hauskoordinaten-Zuordnung (Rooftop; kein CASS).",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Betrieb und Datenkontrolle",
+			rows: [
+				{
+					topic: "Selbst gehostet & Offline-Modus",
+					competitor: {
+						value: "✕ Nur gehostetes SaaS",
+						detail: "Jede Abfrage erfordert eine aktive Internetverbindung zu Radar-Servern.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node, Docker, Worker, Browser",
+						detail: "Läuft vollständig offline in unter 1 GB RAM ganz ohne ausgehenden Netzwerkverkehr.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Drop-in Open-Source-Protokolle",
+					competitor: {
+						value: "Proprietäre Radar-API",
+						detail: "Erfordert die Migration bestehender Nominatim-, Photon- oder libpostal-Clients.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Kompatible HTTP-Server",
+						detail: "Liefert Drop-in-HTTP-Adapter für Nominatim, Photon und libpostal neben nativen /v1- und OGC-APIs.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Eigene private Register (BYOD)",
+					competitor: {
+						value: "Verwalteter Katalog",
+						detail: "Kein lokales schreibgeschütztes SQLite-Overlay für private Kundenstandorte oder OS AddressBase.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Private SQLite-Overlays",
+						detail:
+							"Überführen Sie Kunden-CSVs oder lizenzierte Register in lokale SQLite-Ebenen mit vollständigem Herkunftsnachweis.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie die veröffentlichten Listenpreise von Radar für Geokodierung ($0.50/1K) und Adressvalidierung ($2/1K) mit der pauschalen Lizenz von Mailwoman.
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="Wie geht Radar mit europäischen Kundenadressen um?"
+	intro="Wenn eine europäische Checkout-Adresse über einen gehosteten US-Geocoder läuft, verlassen personenbezogene Kundendaten Ihre VPC bei jeder Abfrage:"
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="Remote-Cloud-Abfrage · Verbrauchsabhängig"
+	competitorMeta="Sendet europäische Kundenadressen an eine Drittanbieter-SaaS-API und rechnet jede Anfrage für Autovervollständigung, Geokodierung und Validierung einzeln ab."
+	mailwomanOutcome="In EU-VPC geparst & geokodiert"
+	mailwomanMeta="Läuft lokal auf Ihrem eigenen europäischen Host oder im Browser-Tab ohne ausgehende personenbezogene Daten und mit dauerhafter Koordinatenspeicherung."
+/>
+
+## Warum Teams von Radar wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Kein externer Unterauftragsverarbeiter im PII-Pfad",
+			body: "Wenn DSGVO, HIPAA oder Sicherheitsprüfungen von Kunden den Versand von Adressen an einen gehosteten Standortanbieter untersagen, läuft Mailwoman vollständig in Ihrer eigenen VPC oder im Browser-Tab mit Offline-Ed25519-Schlüsseln.",
+		},
+		{
+			title: "Pauschale Kostenstruktur ab 500K monatlichen Abfragen",
+			body: "Bei 1M monatlichen Aufrufen liegt Radar Geocoding laut Liste bei $500/Monat und Radar Validation bei $2,000/Monat. Mailwoman bleibt bei $250/Monat – egal ob Sie 1M oder 20M Abfragen ausführen.",
+		},
+		{
+			title: "Keine Ratenlimits bei Batch-Nachläufen",
+			body: "Geokodieren Sie eine CRM- oder Logistikhistorie mit 10M Zeilen über Nacht auf lokalem SQLite neu – ohne API-Drosselung, Kontingent-Upgrades oder Lastspitzen-Zuschläge.",
+		},
+		{
+			title: "Prüfbare Quellenherkunft und Open-Source-Kern",
+			body: "Prüfen Sie das genaue neuronale Modell, die Datensatz-SBOM und Lean-geprüfte Freigabeurteile, statt einer geschlossenen SaaS-Pipeline blind vertrauen zu müssen.",
+		},
+	]}
+/>
+
+Siehe auch die [Radar-Preise](https://radar.com/pricing).
+
+<CompareCTA
+	heading="Parsing und Geokodierung selbst gehostet in Ihrer eigenen VPC betreiben"
+	lead="Betreiben Sie den 22 MB großen globalen neuronalen Parser in Node.js oder Browser-WebAssembly und ergänzen Sie lokale SQLite-Ebenen, sobald Sie Koordinaten benötigen."
+	links={[
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Sicherheit & Datensouveränität", to: "/features/security-and-sovereignty" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

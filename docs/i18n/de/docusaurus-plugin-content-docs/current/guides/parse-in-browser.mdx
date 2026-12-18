@@ -1,0 +1,124 @@
+---
+title: Eine Adresse im Browser parsen
+description: Unstrukturierte einzeilige Checkout- und Formulareingaben direkt im Browser-Tab in strukturierte Adressfelder zerlegen – ohne API-Aufrufe oder Kosten pro Tastenanschlag.
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Eine Adresse im Browser parsen
+
+Parsen Sie Kundenadressen direkt im Browser-Tab, damit einzeilige Checkout-Formulare, eingefügte Versandetiketten und CRM-Eingaben in strukturierte Felder zerlegt werden – ohne API-Anfragen, ohne Abrechnung pro Tastenanschlag und ohne dass personenbezogene Daten das Endgerät verlassen.
+
+Mailwoman lädt ein rund 22 MB großes globales Modell einmalig in den Browser-Cache und führt es in einem 84 KB großen Rust-WebAssembly-Kernel aus. Der Parser extrahiert strukturierte Felder (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`), während Vorwärts-Geokodierung ein eigener Schritt ist.
+
+## Voraussetzungen
+
+- <NodeRequirement /> (wird nur während des Builds benötigt; der Browser führt das erzeugte Bundle aus).
+- Ein <ECMAScriptModuleProject />.
+
+Installieren Sie die Browser-Pakete und Vite:
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. Seite und Parser anlegen
+
+Erstellen Sie `index.html` im Projektwurzelverzeichnis:
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+Erstellen Sie `main.ts` neben `index.html`. Dieses Beispiel lädt die veröffentlichten Modell-Assets per HTTPS, parst eine Straßenadresse mit Wohnungsnummer, gibt die strukturierten Komponenten aus und gibt das Modell anschließend wieder frei:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. Bauen und Ausgabe prüfen
+
+Lokal bauen und in der Vorschau starten:
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+Die Vorschauseite gibt das strukturierte JSON-Ergebnis aus:
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+`diagnostics.backend` meldet auf modernen SIMD-fähigen Browsern `"neural-wasm-simd"` und fällt auf älteren Engines automatisch auf `"neural-wasm-scalar"` zurück. `decodeAsJSON` liefert ein flaches Objekt zum automatischen Ausfüllen von Formularen. Nutzen Sie das [Ergebnisschema](../reference/schema.mdx), wenn Sie Zeichen-Spans oder mehrfach vorkommende Komponenten benötigen.
+
+## 3. Für produktive Checkout-Formulare vorbereiten
+
+Bevor Sie Browser-Parsing für Live-Traffic ausrollen, setzen Sie drei Produktionspraktiken um:
+
+1. **Parsing vom Hauptthread trennen:** Installieren Sie in interaktiven Formularen, in denen Nutzende zeichenweise tippen, `@mailwoman/browser-runtime` und nutzen Sie `ParserWorkerClient` aus `@mailwoman/browser-runtime/parser-worker/client`, damit Modell-Ladevorgang und Inferenz in einem Web Worker laufen und die UI-Eingabe nicht blockieren.
+2. **Unveränderliche Assets auf eigener Origin oder eigenem CDN hosten:** Spiegeln Sie `model.mwn1`, `model-card.json` und die zugehörigen binären Lexika unter einem versionierten Pfad mit langlebigen Headern `Cache-Control: public, max-age=31536000, immutable`. Wiederkehrende Besuche parsen dann sofort ohne Netzwerkanfragen aus dem Browser-Cache.
+3. **Einen geladenen Klassifikator pro Sitzung wiederverwenden:** Rufen Sie `loadNeuralClassifierFromURLs` einmalig beim Einbinden der Checkout-Ansicht (oder beim ersten Fokus auf das Eingabefeld) auf, verwenden Sie `classifier.parse()` über alle Änderungen hinweg weiter und rufen Sie `release()` erst beim Entfernen der Ansicht auf.
+
+## Nächste Schritte
+
+- [Browser-Laufzeit und Binärartefakte](../reference/browser-runtime.mdx) dokumentiert die Formate `MWN1`/`GLX1`/`PCB1`, den Speicherbedarf sowie SQLite-Range-Reads im Browser.
+- [Daten und Locales](../reference/data-and-locales.mdx) erklärt, welche Geodaten Sie ergänzen müssen, wenn Sie zusätzlich Koordinaten benötigen.
+- [E-Commerce-Checkout und Formularerfassung](/features/ecommerce-checkout) fasst Kosten- und Datenschutz-Abwägungen des Browser-Parsings zusammen.

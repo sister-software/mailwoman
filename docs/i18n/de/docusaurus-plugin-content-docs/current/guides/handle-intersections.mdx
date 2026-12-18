@@ -1,0 +1,81 @@
+---
+title: Kreuzungsbeschreibungen zur Prüfung weiterleiten
+description: Beide kreuzenden Straßenkomponenten prüfen, bevor ein Parse als Kreuzungsbeschreibung behandelt wird.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Kreuzungsbeschreibungen zur Prüfung weiterleiten
+
+Verwenden Sie diese Anleitung, wenn ein Standort-Erfassungsworkflow eine mögliche Straßenkreuzung erhält und beide Straßenbeschreibungen benötigt, bevor eine Person den Ort überprüft. Am Ende leitet das Skript ein Parse mit beiden kreuzenden Straßen an die Standortprüfung weiter und fragt nach einer Klärung, sobald einem Kreuzungs-Parse eine der beiden Straßen fehlt. Der Parser erkennt Text-Spans und lässt die Koordinate der Kreuzung unbekannt.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie zunächst die benötigten Pakete:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Diese Übung parst Text und liest keine Geodatenbank. Speichern Sie die folgende Datei als `route-intersection.ts`.
+
+## Beide Straßenkomponenten prüfen
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser()
+
+for (const input of ["5th Avenue and Main Street, Springfield, IL", "5th and Main"]) {
+	const result = await parser.parse(input)
+	const { intersection_a: first, intersection_b: second } = decodeAsJSON(result.tree)
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: first && second
+			? "crossing-description-review"
+			: result.kind.kind === "intersection"
+				? "request-clarification"
+				: "other-address-flow"
+
+	const alternatives = result.kind.alternatives.map((alternative) => alternative.kind).join(", ")
+
+	console.log(`${input}\nkind: ${result.kind.kind} (alternatives: ${alternatives || "none"}), route: ${route}`)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+Diese Anwendungsregel verlangt sowohl den Knoten `intersection_a` als auch `intersection_b` sowie eine leere `faults`-Liste. Zur Diagnose protokolliert sie den Query-Typ und dessen Alternativen. Ist der oberste Typ `intersection` und fehlt im Baum eine der beiden Kreuzungsstraßen-Komponenten, fordert sie eine Klärung an. Die Regel bestimmt die Route aus dem Komponentenbaum und lässt die Koordinate unbekannt.
+
+Führen Sie `node route-intersection.ts` aus. Beispielausgabe:
+
+```text
+5th Avenue and Main Street, Springfield, IL
+kind: structured_address (alternatives: intersection, vague), route: crossing-description-review
+┌─────────┬──────────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag              │ value         │ start │ end │
+├─────────┼──────────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'intersection_a' │ '5th Avenue'  │ 0     │ 10  │
+│ 1       │ 'intersection_b' │ 'Main Street' │ 15    │ 26  │
+│ 2       │ 'locality'       │ 'Springfield' │ 28    │ 39  │
+│ 3       │ 'region'         │ 'IL'          │ 41    │ 43  │
+└─────────┴──────────────────┴───────────────┴───────┴─────┘
+5th and Main
+kind: intersection (alternatives: landmark, structured_address, vague), route: request-clarification
+┌─────────┬─────────┬────────────────┬───────┬─────┐
+│ (index) │ tag     │ value          │ start │ end │
+├─────────┼─────────┼────────────────┼───────┼─────┤
+│ 0       │ 'venue' │ '5th and Main' │ 0     │ 12  │
+└─────────┴─────────┴────────────────┴───────┴─────┘
+```
+
+Für `5th Avenue and Main Street, Springfield, IL` lautet der zurückgegebene Typ `structured_address`, und der Baum enthält `intersection_a: "5th Avenue"` sowie `intersection_b: "Main Street"`. Die Anwendung übergibt diese beiden Zeichenketten an die Prüfung der Kreuzungsbeschreibung. Für `5th and Main` lautet der zurückgegebene Typ `intersection`, und der Baum enthält nur `venue: "5th and Main"`. Die Anwendung bittet um Klärung.
+
+Übergeben Sie bei `crossing-description-review` die ursprüngliche Eingabe sowie beide zurückgegebenen Straßen-Spans an die prüfende Person. Bitten Sie bei `request-clarification` die absendende Person, beide Straßen und den Ort zu nennen. Leiten Sie `other-address-flow` an die reguläre Adresserfassung weiter und untersuchen Sie `review-stage-fault`, bevor Sie zurückgegebene Spans verwenden. Die Route benennt den nächsten Schritt der Anwendung; sie prüft nicht, ob sich die Straßen tatsächlich kreuzen.
+
+Das Skript hat keine geografische Suche ausgeführt, weshalb die Kreuzungskoordinate für beide Ergebnisse unbekannt bleibt. Ein Ort und zwei Straßennamen beschreiben eine Kreuzung. Ein verifizierter Kreuzungspunkt erfordert eine unterstützte Geodatenquelle, eine getestete Suche für die konkrete Eingabe sowie den Nachweis, dass der Punkt tatsächlich die Kreuzung repräsentiert. Prüfen Sie die [Datenvoraussetzungen](../reference/data-and-locales.mdx), das [Ergebnisschema](../reference/schema.mdx) und die [Erläuterung zu Konfidenz und Grenzen](../explanation/confidence-and-limits.mdx), bevor Sie einen solchen Workflow ergänzen.

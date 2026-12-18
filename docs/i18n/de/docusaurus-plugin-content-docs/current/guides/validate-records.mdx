@@ -1,0 +1,111 @@
+---
+title: Geparste Datensätze gegen eine Anwendungsrichtlinie prüfen
+description: Geparste US-Straßenadressen anhand erforderlicher Komponenten und ZIP-Code-Format als pass, fail oder unknown klassifizieren.
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Geparste Datensätze gegen eine Anwendungsrichtlinie prüfen
+
+Nutzen Sie diese Anleitung, wenn eine Anwendung vor der Annahme einer geparsten <Country code="US" />-Straßenadresse eine klar definierte Vollständigkeitsprüfung benötigt. Das Beispiel verlangt jeweils genau eine `house_number`-, `street`-, `locality`-, `region`- und `postcode`-Komponente. Anschließend prüft es, ob die Postleitzahl dem <Country code="US" />-ZIP-Code-Format entspricht. Dies sind Anwendungsanforderungen dieses Beispiels, unabhängig von den Regeln der Postbehörde.
+
+Die Prüfung liefert `pass`, wenn alle erforderlichen Komponenten genau einmal vorkommen und die Postleitzahl dem ZIP-Code-Format entspricht. Sie liefert `fail`, wenn diese Komponenten vorhanden sind, die Postleitzahl jedoch das falsche Format hat. Sie liefert `unknown`, wenn Eingabe, Land, Parse-Belege oder eine erforderliche Komponente fehlen oder mehrdeutig sind. Eine geparste Komponente kann dennoch falsch sein; `pass` belegt daher ausschließlich, dass die Anwesenheits- und Formatprüfungen dieser Richtlinie bestanden wurden.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie den Parser und das Codex-Paket. Das Codex-Paket exportiert die ZIP-Code-Formatprüfung:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+Der Parser und die ZIP-Code-Formatprüfung laufen ohne Geokodierungsdatenbank. Übernehmen Sie `countryCode: "US"` vor Anwendung dieser Richtlinie aus dem eigenen Länderfeld Ihrer Anwendung – ein aus dem Postleitzahlenformat abgeleitetes Land würde die Prüfung zirkulär machen. Passen Sie erforderliche Tags und Postleitzahlprüfung für andere Adresstypen oder Länder an.
+
+## 1. Richtlinie und Beispiele speichern
+
+Speichern Sie diese vollständige Datei als `validate-records.ts`:
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` sammelt jeden Wert unter seinem Tag, einschließlich verschachtelter Knoten und wiederholter Tags. Die Richtlinie behandelt ein fehlendes oder mehrfach vorkommendes Pflicht-Tag als `unknown`, da der Parse dann keinen eindeutigen Wert für diese Anforderung enthält. Ein Parser-Stufenfehler liefert ebenfalls `unknown`. Eine Ausnahme beim Laden oder Ausführen des Parsers bricht das Skript ab, sodass ein Betriebsfehler als Fehler statt als Richtlinienergebnis sichtbar wird.
+
+## 2. Prüfung ausführen
+
+```sh
+node validate-records.ts
+```
+
+Das Skript gibt Folgendes aus:
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+Für `350 5th Ave, New York, NY 10118` lieferte der Parser alle fünf erforderlichen Tags. Für `350 5th Ave, New York, NY 1011` lieferte er `postcode: "1011"`, und `isZipCode("1011")` gab `false` zurück. Für `350 5th Ave, New York, NY` gab es keinen `postcode`-Knoten, sodass die Richtlinie diese Anforderung als `unknown` meldete.
+
+## 3. Ergebnis im Workflow anwenden
+
+Akzeptieren Sie `pass` nur im Rahmen der definierten Anwesenheits- und Postleitzahl-Formatrichtlinie. Leiten Sie `fail` mit der protokollierten Begründung zur Korrektur weiter. Fordern Sie bei `unknown` das fehlende Feld an oder prüfen Sie den Parse. Bewahren Sie die ursprüngliche Eingabe zusammen mit dem Ergebnis auf, damit Prüfende nachvollziehen können, was der Parser gelesen hat.
+
+Ein ZIP Code kann syntaktisch gültig sein und dennoch nicht vergeben sein. Ob ein Gebäude existiert oder Post empfängt, beantworten postalische und geografische Daten. Eine Geokodierung verwendet separate Geodaten und liefert eigene Kandidaten- und Koordinatenbelege. Lesen Sie [Konfidenz und Grenzen](../explanation/confidence-and-limits.mdx), bevor Sie Geokodierungsbelege in eine Annahmerichtlinie aufnehmen, und nutzen Sie das [Ergebnisschema](../reference/schema.mdx), um Komponenten-Tags und `faults` zu prüfen.

@@ -1,0 +1,112 @@
+---
+title: Individuelle regionale Modelle beauftragen und verifizieren
+description: Wie individuelles regionales Parser-Training Ihren Adresskorpus isoliert, Genauigkeitsgewinne auf ungesehenen Holdouts belegt und offline verifizierbare mwt1-Grants sowie mwp1-Herkunftsmanifeste liefert.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Individuelle regionale Modelle beauftragen und verifizieren
+
+Das veröffentlichte globale Modell von Mailwoman deckt Standard-Postformate weltweit ab, doch regionale Zusteller, Versorgungsunternehmen und Unternehmensverzeichnisse stoßen häufig auf proprietäre Standortcodes, lokale ländliche Adressierungen oder mehrsprachige Konventionen, die Standardgewichte verfehlen.
+
+Mit kommerziellem individuellem Training beauftragt Ihre Organisation private Parser-Gewichte, die auf Ihren regionalen oder proprietären Korpus abgestimmt sind – mit strikter Datenisolation, nachgewiesenen Genauigkeitsgewinnen gegenüber der veröffentlichten Baseline und kryptografischem Nachweis jeder Datei, die in Ihre Umgebung ausgeliefert wird.
+
+## So läuft ein individuelles Trainingsprojekt ab
+
+1. **Prüfung von Quellenrechten und Datenhaltung:** Jeder vorgeschlagene Datensatz wird vor der Aufnahme geprüft. Proprietäre Kundendatensätze bleiben in einem isolierten Korpusmanifest und fließen niemals in die öffentlichen Trainingsdaten von Mailwoman ein. Share-Alike-Datensätze (`ODbL-1.0`, `CC-BY-SA`) und Copyleft-Datensätze (`AGPL-3.0-only`) werden aus permissiven kommerziellen Modellen ausgeschlossen, und gesetzliche Gebietsbeschränkungen (etwa rein inländische nationale Register) bleiben an ihre zulässige Rechtsordnung gebunden.
+2. **Saubere Holdout-Evaluierung:** Korpora werden deterministisch nach Datensatzgruppen geteilt, sodass Varianten derselben Adresse niemals sowohl im Training als auch in der Evaluierung auftreten. Vor der Bewertung eines neuen Modells prüft Mailwoman Überschneidungen sowohl mit dem veröffentlichten Baseline-Korpus als auch mit Ihrem Kundenkorpus, sodass jeder Vergleich strikt auf verifiziert ungesehenen Adressen stattfindet.
+3. **Kryptografische Autorisierung und Herkunft:** Plattform-Download-Schlüssel (`mwl1`) gewähren keinerlei Trainingsrechte. Kommerzielles Training läuft unter einem zeitlich begrenzten, signierten **`mwt1`-Trainings-Grant**, der im Rahmen einer schriftlichen Trainingsvereinbarung ausgestellt wird. Jedes exportierte Modell erzeugt ein signiertes **`mwp1`-Herkunftsmanifest** (`<model>.provenance.json`), das die Modellgewichte und jede Begleitdatei über Bytelänge und SHA-256-Hash bindet.
+4. **Souveräne Auslieferung:** Ihre Organisation erhält die signierten int8-Gewichte, das Herkunftsmanifest und das Freigabeurteil für den Betrieb in Ihrer eigenen VPC oder Air-Gap-Infrastruktur – rein offline verifizierbar und ohne ausgehende Telemetrie.
+
+## Voraussetzungen zur Verifizierung gelieferter Modelle
+
+- <NodeRequirement />.
+- Ihr kommerzielles `mwt1`-Trainings-Grant-Token (hinterlegt in `MAILWOMAN_TRAINING_GRANT`).
+- Ihr ausgeliefertes Modellverzeichnis mit den Gewichten und `<model>.provenance.json`.
+
+## 1. Trainings-Grant offline verifizieren
+
+`mailwoman license verify` prüft die Ed25519-Signatur Ihres `mwt1`-Grants gegen das in jedes Mailwoman-Release eincompilierte Register öffentlicher Schlüssel – ganz ohne Netzwerkaufrufe:
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+Der Befehl endet mit `0`, wenn der Grant gültig und nicht abgelaufen ist, oder mit `1` samt strukturiertem Ablehnungsgrund (`missing`, `not_a_training_grant`, `invalid`, `unknown_key`, `expired`, `not_permitted` oder `other_grant`).
+
+## 2. Herkunft eines gelieferten Modells offline verifizieren
+
+Bevor Sie ein geliefertes Modell nach Staging oder Produktion überführen, prüfen Sie dessen signiertes `mwp1`-Herkunftsmanifest mit `--require-signature`:
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+Die Verifizierung prüft:
+
+- **Getrennte Vertrauensschlüssel:** Herkunftssignaturen werden gegen eigene öffentliche Herkunftsschlüssel (`provenance_keys`) geprüft, die von Lizenzschlüsseln getrennt sind.
+- **Exakte Byte-Integrität:** Jede gebundene Datei (Modellgraph und Begleitdateien) muss in relativem Pfad, Bytelänge und SHA-256-Digest übereinstimmen. Jede veränderte oder ausgetauschte Datei schlägt sofort mit `artifact_mismatch` fehl.
+- **Transformationskette:** Schritte nach dem Export wie Quantisierung vermerken ihre übergeordnete `provenance_id`, `manifest_sha256` und die Transformation, sodass Sie die vollständige Abstammung vom trainierten Checkpoint bis zur ausgerollten int8-Binärdatei prüfen können.
+- **Dauerhafte Prüfbarkeit:** Ein verifiziertes Herkunftsmanifest bleibt auch nach Ablauf seines zulassenden Trainings-Grants verifizierbar, da die Herkunft die Durchlaufhistorie und nicht eine laufende Berechtigung dokumentiert.
+
+## 3. Grant- und Herkunftsprüfungen in CI oder Startcode erzwingen
+
+Nutzen Sie die TypeScript-Prüfhilfsfunktionen, um die Modellautorisierung direkt in Ihrer Deployment-Pipeline oder beim Dienststart zu überprüfen:
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## Individuelles regionales Modell abstimmen
+
+Kommerzielle Trainings-Grants (`mwt1`) und attestierte Herkunftsmanifeste (`mwp1`) werden im Rahmen einer schriftlichen Trainingsvereinbarung statt über einen Self-Service-Checkout ausgestellt. Vereinbaren Sie ein Gespräch, um Ihren regionalen Korpus, Ihre Genauigkeitsziele und den Lieferzeitplan abzustimmen.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Gespräch vereinbaren" />
+</p>
+
+## Weiterführende Seiten
+
+- [Übersicht zu individuellen regionalen Modellen](/features/custom-models) für Anwendungsfälle und Beauftragungsoptionen.
+- [Souveränen Stack im eigenen Land betreiben](./sovereign-in-country.mdx) für Deployments ohne ausgehenden Datenverkehr und in Air-Gap-Netzen.
+- [Mailwoman mit eigenen Adressen evaluieren](./evaluate-your-addresses.mdx), um zunächst das veröffentlichte Modell auf Ihren eigenen Daten zu testen.
+- [Was stützt eine Aussage zur Modellqualität?](../explanation/data-and-model-quality.mdx) erklärt, wie Mailwoman Holdout-Release-Vergleiche durchführt.

@@ -1,0 +1,70 @@
+---
+title: Formular-Adressparsing
+description: Verwandeln Sie einzeilige Checkout- und Formulareingaben in Millisekunden in strukturierte Wohneinheiten, Straßen, Orte und Postleitzahlen.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Formular-Adressparsing"
+	title="Keine Bestellungen mehr an siebenstufige Adressformulare verlieren"
+	lead="Jedes zusätzliche Checkout-Feld senkt die Conversion – doch ein einziges Freitextfeld stört den nachgelagerten Versand, sobald Kundinnen und Kunden Wohnungsnummern vor Straßennamen einfügen, Kommas weglassen oder einen Firmennamen in Zeile eins tippen. Mailwoman verwandelt eine unsaubere Zeile in Millisekunden in getaggte Straßen-, Wohneinheits-, Orts- und Postleitzahlenfelder mit exakten Zeichen-Offsets."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Ersten Parse testen", to: "/start" },
+		{ label: "Im Browser ausführen", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## Testen, was Ihre Kundschaft tatsächlich einfügt
+
+<ParserPlayground
+	compact
+	heading="Unsaubere einzeilige Checkout-Adressen parsen"
+	lead="Fügen Sie ein Ladengeschäft, eine Wohnungsnummer, eine internationale Postleitzahl, ein Postfach oder einen Lieferhinweis ein. Das vortrainierte Modell wird über npm ausgeliefert – ohne Datenbank und ohne externe API."
+/>
+
+## Warum Regex-Splitter den Versand stillschweigend beschädigen
+
+Reguläre Ausdrücke bestehen die Qualitätssicherung mit `123 Main St, Austin, TX 78701` und scheitern in der Produktion an realen Kundeneingaben. Eine Kundin schreibt `Apt 4B` an den Anfang, lässt Kommas weg, nennt einen Geschäftsnamen vor der Hausnummer oder gibt ein Postfach für eine reine Kuriersendung an. Das Formular wird ohne Fehlermeldung abgeschickt, das Lager druckt ein verstümmeltes Etikett, und Sie zahlen für eine fehlgeschlagene Zustellung oder ein Support-Ticket.
+
+Mailwoman klassifiziert jede Eingabe nach Abfragetyp (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark` oder Enthaltung bei Nicht-Adress-Text) und extrahiert jede Komponente mit exakten Zeichen-Spans:
+
+| Eingabe der Kundschaft                     | Was Ihre Datenbank speichert                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`, `house_number: 350`, `street: 5th Ave`, `locality: New York`, `region: NY`, `postcode: 10118`                   |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`, `house_number: 221B`, `street: Baker St`, `locality: London`, `postcode: NW1 6XE`                         |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`, `locality: Austin`, `region: TX`, `postcode: 78767` – als Postfach markiert, bevor ein Kurier es ablehnt |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`, `street: W 34th St`, `locality: Manhattan` – als Kreuzung statt als zustellbarer Hauseingang markiert        |
+
+## Tippfehler bei der Eingabe beheben, ohne die Kundenabsicht zu überschreiben
+
+Stille Autokorrektur ist riskant: Einen unbekannten Straßennamen eigenmächtig in eine andere Straße derselben Stadt umzuschreiben verursacht gravierendere Fehler, als die Roheingabe unverändert zu belassen. Da Mailwoman sowohl normalisierte Komponenten als auch eine Zeichen-Offset-Zuordnung zur ursprünglichen Zeichenkette zurückgibt, kann Ihre Benutzeroberfläche exakt die fehlende Hausnummer oder ungültige Postleitzahl direkt hervorheben und vor der Zahlung bestätigen lassen.
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## Die Randfälle abfangen, die Carrier-Zuschläge auslösen
+
+- **Postfächer und Packstationen:** Leiten Sie nicht-physische Adressen vor Abschluss des Checkouts von UPS- oder FedEx-Bodenversandwegen weg ([Postfächer behandeln](/guides/handle-po-boxes)).
+- **Kreuzungen und Wahrzeichen:** Trennen Sie Straßenkreuzungen und öffentliche Wahrzeichen von zustellbaren Hausnummern ([Kreuzungen behandeln](/guides/handle-intersections), [Wahrzeichen-Abfragen behandeln](/guides/handle-landmark-queries)).
+- **Länderspezifische Postleitzahlenprüfungen:** Kombinieren Sie geparste Felder mit länderspezifischer Postleitzahlenvalidierung, um Tippfehler vor dem Absenden zu stoppen ([Adressvalidierung beim Eingang](/features/address-validation), [E-Commerce-Checkout](/features/ecommerce-checkout)).
+
+<FeatureCTA
+	heading="Fehleranfällige Adress-Regexes durch einen 22 MB großen globalen Parser ersetzen"
+	lead="Extrahieren Sie Wohneinheiten, Hausnummern, Straßen, Postleitzahlen und exakte Zeichen-Spans in Node.js oder TypeScript ohne externe API-Aufrufe."
+	links={[
+		{ label: "Tutorial: Erster Parse", to: "/start" },
+		{ label: "E-Commerce-Checkout und Formularannahme", to: "/features/ecommerce-checkout" },
+		{ label: "C libpostal vs. Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

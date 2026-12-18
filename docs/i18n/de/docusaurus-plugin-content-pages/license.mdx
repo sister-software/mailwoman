@@ -1,0 +1,132 @@
+---
+title: Lizenz
+description: Mailwoman steht unter AGPL-3.0-only oder unter einer kostenpflichtigen kommerziellen Lizenz. Diese Seite erläutert die Pflichten beider Zweige, wie Sie eine Lizenz beziehen und wie ein Schlüssel konfiguriert, geprüft und aktuell gehalten wird.
+---
+
+import { BundleObligationsList, BundleRightsTable } from "#components/DataBundles/DataBundles"
+import { BuyLicense } from "#components/License/BuyLicense"
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+
+# Lizenz
+
+Mailwoman ist dual lizenziert: unter **AGPL-3.0-only** oder unter **LicenseRef-Commercial** im Rahmen einer kostenpflichtigen Vereinbarung. Beide Zweige werden für jedes Release angeboten; maßgeblich für eine Installation ist der Zweig, für den sie einen gültigen Schlüssel vorweisen kann. Lizenzgeber ist Nirrius LLC, tätig unter dem Namen Sister Software. Das Angebot umfasst den Code und die Modellartefakte, die Teffen Ellis verfasst hat, sowie die an sie lizenzierten Beiträge, soweit der Lizenzgeber die Rechte daran hält oder kontrolliert. Mit Mailwoman ausgelieferte Drittanbieter-Komponenten sowie separat heruntergeladene Referenzdaten verbleiben unter den Bedingungen ihrer jeweiligen Herausgeber; keiner der beiden Zweige dieses Angebots ändert diese Bedingungen. Die beiden folgenden Abschnitte zu Referenzdaten und zum Inhalt vortrainierter Pakete geben an, wo diese Bedingungen nachzulesen sind.
+
+## Der Open-Source-Zweig
+
+Unter der AGPL gelten drei Pflichten. Sie behalten die Urheberrechtshinweise bei (Namensnennung). Eine veränderte Kopie verbleibt unter derselben Lizenz (Share-Alike). Und wenn Personen Ihre veränderte Kopie über ein Netzwerk nutzen, haben sie Anspruch auf den zugehörigen Quellcode (das Quellcode-Angebot gemäß Abschnitt 13). `mailwoman doctor` weist diese drei Pflichten für die jeweilige Installation namentlich aus.
+
+Ohne Lizenzschlüssel endet jeder `mailwoman`-Befehl mit einem zweizeiligen Hinweis auf `stderr`, der den geltenden Zweig angibt. Jede HTTP-Antwort der nativen API und der kompatiblen Drop-in-Server enthält einen `Server`-Header mit dem Namen des Zweigs sowie einen `Link: rel="license"`-Header, der auf diese Seite verweist. JSON-Antworten enthalten dieselbe Angabe in einem `engine`-Objekt. Der Hinweis dokumentiert, welcher Zweig gilt. Jeder Befehl verhält sich mit und ohne Schlüssel identisch – mit einer Ausnahme: `mailwoman data pull` verweigert ein lizenziertes Paket, sofern kein gültiger Schlüssel die Stufe dieses Pakets freigibt. Die AGPL gewährt ihre Rechte unmittelbar, sodass für deren Ausübung kein Schlüssel erforderlich ist.
+
+## Der kommerzielle Zweig
+
+Eine kommerzielle Lizenz ermöglicht es Ihnen, die Mailwoman-Plattform zu nutzen und unsere vortrainierten Modelle in proprietären Produkten und gehosteten Diensten zu betreiben, ohne den Share-Alike- und Quellcode-Angebotspflichten der AGPL für den von Ihrer Vereinbarung abgedeckten Code und die abgedeckten Modellartefakte zu unterliegen. Die Vereinbarung, der Sie beim Checkout zustimmen, ist die [kommerzielle Lizenzvereinbarung](/license/terms/commercial-2027-01); sie wird unter einer eigenen Adresse veröffentlicht und nach der Veröffentlichung nie geändert. Ihre Rechteeinräumung umfasst die Plattformnutzung und die Inferenz mit unseren vortrainierten Modellen; Abschnitt 1a begrenzt den kommerziellen Self-Service-Tarif auf Unternehmen mit weniger als 250 Beschäftigten und unter 10 Mio. USD Jahresumsatz, und Abschnitt 2a schließt den kommerziellen Trainings-Stack aus. Ein unter einer früheren Fassung ([`commercial-2026-12`](/license/terms/commercial-2026-12), [`commercial-2026-11`](/license/terms/commercial-2026-11) oder [`commercial-2026-10`](/license/terms/commercial-2026-10)) erworbenes Abonnement behält diese Fassung bei. Diese Vereinbarung ist verbindlich und das maßgebliche Dokument für Ihre Pflichten und Ansprüche. Diese Seite sowie die [Nutzungsbedingungen](/terms-of-service) der Website beschreiben lediglich die Website und den Katalog und ersetzen keine Bestimmung der von Ihnen angenommenen Vereinbarung. Den Leistungsumfang der einzelnen Tarife sowie die Enterprise- und OEM-Tarife finden Sie auf der [Preisseite](/pricing).
+
+[`COMMERCIAL-LICENSE.md`](https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md) im Repository ist eine Referenzvorlage; der einleitende Hinweis stellt klar, dass sie nicht selbstausführend ist und für sich genommen keine Rechte einräumt. Sie enthält die zehn Abschnitte der veröffentlichten Vereinbarung in derselben Reihenfolge sowie Abschnitt 2a zum Ausschluss des kommerziellen Trainings-Stacks, Abschnitt 4a zu Datensätzen Dritter und Abschnitt 4b zu vom Lizenznehmer bereitgestellten Daten und Freistellung (entsprechend `commercial-2027-01`, wobei die Berechtigungsgrenze des Self-Service-Tarifs aus Abschnitt 1a der Checkout-Vereinbarung vorbehalten bleibt). Vier der zehn Abschnitte weichen inhaltlich von den veröffentlichten Checkout-Vereinbarungen ab: Die Vorlage definiert den Lizenznehmer allgemein, während die veröffentlichte Vereinbarung die beim Checkout angegebene juristische Person benennt; die Vorlage lässt Entgelte und Laufzeit offen, während die veröffentlichte Vereinbarung den Abonnementpreis und die Mechanik der Schlüsselzeiträume festlegt; und der Namensnennungsverzicht der veröffentlichten Vereinbarung nimmt ausdrücklich die Namensnennung aus, die für vom Lizenznehmer heruntergeladene Datensätze geschuldet ist. Die Abschnitte 2 und 3 unterscheiden sich in wenigen Worten, und Abschnitt 9 trägt in der Vorlage die Überschrift „Governing Law“ und in der veröffentlichten Vereinbarung „Applicable Law“. Lesen Sie für einen darunter getätigten Kauf die veröffentlichte Fassung. Die Vorlage dient als Ausgangspunkt für eine individuell verhandelte Vereinbarung.
+
+### Modelltraining und fortgesetzte Nutzung
+
+Kommerzielle Bedingungen für den Mailwoman-Trainings-Stack bieten wir im Rahmen einer gesonderten schriftlichen Vereinbarung an, die als Bestellformular (Order Form) unter Einbeziehung der [kommerziellen Trainingsvereinbarung](/license/terms/commercial-training-2026-12) (vorherige Fassung: [`commercial-training-2026-11`](/license/terms/commercial-training-2026-11)) unterzeichnet wird. Über den Checkout wird sie nicht verkauft. [Kontaktieren Sie uns für Trainingsbedingungen und Preise](mailto:hello@sister.software?subject=Mailwoman%20training%20licensing). Die Trainingsvereinbarung regelt Ihre Rechte zur Nutzung und Weitergabe der resultierenden Modelle während der Laufzeit sowie das Recht zur fortgesetzten Nutzung nach Vertragsende (Post-Term Deployment Grant), das ein Bestellformular hinzufügen kann.
+
+Im Rahmen einer Trainingsvereinbarung stellen wir eine Trainingsberechtigung (Training Grant) aus: einen signierten Nachweis mit eigener Grant-ID, Vereinbarungsversion und Ablaufdatum. Ein Plattform-Lizenzschlüssel – auch ein solcher mit dem Geltungsbereich `all` – gewährt keine Trainingsberechtigung. Der kommerzielle Trainer prüft die Trainingsberechtigung vor jedem Start, jedem erneuten Versuch und jeder Fortsetzung, und jedes exportierte Modell erhält ein Herkunftsmanifest, das die Bytes des Modells an den Trainingslauf und die zugehörige Berechtigung bindet. Ein Manifest dokumentiert, wie ein Modell entstanden ist, und bleibt auch nach Ablauf der Berechtigung überprüfbar. Es stellt selbst niemals eine Berechtigung dar.
+
+Wenn Sie ein Modell unter der AGPL trainieren oder feinabstimmen, gilt die AGPL weiterhin für den Trainingscode sowie für jedes daraus entstehende Modellartefakt, das als abgedecktes Werk (Covered Work) gilt. Gemäß Abschnitt 2 der [AGPL](https://www.gnu.org/licenses/agpl-3.0.html) hängt die Einbeziehung der Ausgabe davon ab, was diese enthält.
+
+Endet Ihr Plattform-Abonnement, enden die kommerziellen Rechte aus der Checkout-Vereinbarung mit dem Ablauf Ihres letzten Schlüssels. Wenn Sie beispielsweise während eines laufenden Abonnements ein Mailwoman-Modell feinabstimmen, erfordert die weitere Nutzung des feinabgestimmten Modells die Einhaltung der AGPL, sofern das Modell ein abgedecktes Werk ist und keine gesonderte Berechtigung die fortgesetzte Nutzung erlaubt.
+
+### Was die kommerzielle Rechteeinräumung nicht abdeckt
+
+Abschnitt 2 der Vereinbarung beschränkt die Rechteeinräumung auf den Code und die Modellartefakte, über deren Lizenzierung der Lizenzgeber verfügen darf: diejenigen, die Teffen Ellis verfasst hat, sowie die an sie lizenzierten Beiträge. Sie erstreckt sich nicht auf Drittanbieter-Komponenten, die zusammen mit Mailwoman ausgeliefert werden. Diese Komponenten verbleiben unter ihren eigenen Lizenzen, und alle daran geknüpften Namensnennungs- oder Share-Alike-Pflichten gelten weiterhin. Eine kommerzielle Lizenz hebt diese weder auf noch lizenziert sie sie neu. [`THIRD_PARTY_NOTICES.md`](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md) führt die von uns ausgelieferten Komponenten und die jeweils geltenden Bedingungen auf. Referenzdaten, die ein Betreiber separat herunterlädt, unterliegen den Bedingungen ihres jeweiligen Herausgebers; der nächste Abschnitt nennt diese Bedingungen für jedes von uns gehostete Paket.
+
+## Referenzdaten, die Sie herunterladen
+
+Der Resolver benötigt ein Ortsverzeichnis (Gazetteer), und kein npm-Paket enthält eines. Vier Pakete stehen zum Download bereit (`candidate`, `poi`, `fr` und `us`), und jedes enthält Datensätze, die von einer anderen Partei veröffentlicht wurden. Jede Kopie unterliegt den Bedingungen dieses Herausgebers:
+
+<BundleRightsTable />
+
+Die obige Tabelle wird aus der Paket-Registry im `mailwoman`-Paket erzeugt und hier nicht von Hand gepflegt. `mailwoman data bom` schreibt denselben Bestand als CycloneDX 1.5-Dokument mit einer `data`-Komponente pro Artefakt unter `docs/static/sbom/mailwoman-data-<version>.cdx.json`; jede Komponente gibt an, ob ihr Lizenzausdruck aus dem eigenen `layer_manifest` des Artefakts oder aus dieser Registry stammt.
+
+Wozu jedes Paket Sie verpflichtet und was dazu nicht geklärt ist:
+
+<BundleObligationsList />
+
+Kein Befehl lädt ein Paket automatisch für Sie herunter. `mailwoman serve` und `mailwoman geocode` geben ohne Ortsverzeichnis den auszuführenden Befehl aus und beenden sich. Der Download erfolgt erst, wenn Sie `mailwoman data pull <bundle>` ausführen; dieser Befehl gibt vor jeder Datenübertragung die Herausgeber jedes Pakets, seine Bedingungen, die sich daraus ergebenden Pflichten und die ungeklärten Fragen aus. `mailwoman data --list` zeigt Beschreibung, Dateianzahl, Größe und Zielpfad jedes Pakets an und nennt keine Lizenzbedingungen. Zwei andere Pfade laden ohne vorherige Rückfrage: Eine Seite, die die Browser-Engine ausführt, lädt beim Start ihre Modell- und Datenbank-Assets von `public.mailwoman.post`, und eine Kartenoberfläche lädt Schriftarten und Sprites von demselben Ursprung.
+
+Ein kommerzieller Schlüssel deckt nichts davon ab. Jeder oben genannte Herausgeber steht außerhalb Ihrer Vereinbarung mit uns, und dessen Namensnennungs- und Share-Alike-Bedingungen gelten für Sie unabhängig vom gewählten Zweig. [Daten und Lizenzierung](/product/data-and-licensing) dokumentiert die erfassten vorgelagerten Quellbedingungen, die [Richtlinien zur Datenextraktion](/data-extraction-guidelines) legen fest, wie Quellen beschafft und zugelassen werden, und [Daten-Löschanfragen](/data-takedown) sowie [Urheberrechtsmeldungen](/copyright-takedown) beschreiben, wie Lösch- oder Urheberrechtsmeldungen eingereicht werden.
+
+## Was ein vortrainiertes Paket bereits enthält
+
+Die Eingabedaten eines Modells stehen zum Zeitpunkt des Trainings fest. Auch eine Installation von `@mailwoman/neural-weights-en-us` ohne ein einziges Referenzdatenpaket liefert Ihnen Artefakte, die aus den in diesem Paket dokumentierten Quellen erstellt wurden; der Verzicht auf einen Laufzeit-Download ändert daran nichts. Um andere Eingabedaten zu verwenden, installieren Sie ein anderes Paket.
+
+Jedes veröffentlichte Gewichtspaket enthält zwei generierte Dateien in seinem Tarball. `LICENSE.md` gibt die oben genannten Bedingungen wieder. `PROVENANCE.json` dokumentiert jedes enthaltene Artefakt mit seiner Prüfsumme oder dem Wert `unrecorded`, die in seiner Modellkarte genannten Quellen samt der jeweils angegebenen Lizenz, das Basispaket, über das ein reines Daten-Overlay dekodiert, zusammen mit den Quellen dieser Basis sowie die Fragen, die der Nachweis offenlässt. Lesen Sie diese Datei als Wiedergabe dessen, was in der Modellkarte steht: Ein Paket, das keine Namensnennung verzeichnet, ist ein Paket, dessen Modellkarte keine verzeichnet. Das ist eine andere Aussage als die, dass das Paket keine zuordnungsfähigen Eingaben hätte. Keine der beiden Dateien bestätigt, dass ein Artefakt für einen bestimmten Einsatzzweck freigegeben ist.
+
+Für die lokal installierte Umgebung:
+
+```sh
+mailwoman license attribution
+```
+
+Dieser Befehl liest die `PROVENANCE.json` jedes in `node_modules` vorhandenen Gewichtspakets und gibt die Quellen, die geerbte Abstammung sowie die offenen Punkte jedes Nachweises aus. Er nennt zudem, was er nicht abdeckt: separat heruntergeladene Referenzdaten und die Frage, ob ein erfasster Eintrag sämtliche Anforderungen der jeweiligen Quelle vollständig abbildet.
+
+### Lizenz erwerben
+
+<BuyLicense />
+
+Für Enterprise-Bedingungen, Kontingente oder eine individuell verhandelte Vereinbarung vereinbaren Sie ein technisches Vorgespräch oder [schreiben Sie uns eine E-Mail zur Lizenzierung](mailto:hello@sister.software?subject=Mailwoman%20licensing).
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Gespräch vereinbaren" />
+</p>
+
+## Schlüssel per Erklärung oder Evaluation erhalten \{#get-a-key-by-declaration-or-evaluation\}
+
+Drei Wege stellen einen Schlüssel aus. Jeder schreibt ihn zusammen mit dem zugehörigen Aktualisierungsgeheimnis (Refresh Secret) nach `$MAILWOMAN_CONFIG_ROOT/license/key`. Der Kaufweg steht oben. Die anderen beiden bleiben im Open-Source-Zweig: Der Schlüssel schaltet die kostenpflichtigen Datenstufen frei, das Quellcode-Angebot gilt weiterhin und der Hinweis weist dies aus. Falls Ihrer Installation `mailwoman license declare`, `mailwoman license evaluate` oder `mailwoman setup` fehlt, aktualisieren Sie das `mailwoman`-Paket.
+
+**Erklärung (Declare)** einer Open-Source-, gemeinnützigen, akademischen oder studentischen Nutzung. Ein Open-Source-Projekt gibt seine öffentliche Quellcode-URL an und erhält den Schlüssel direkt in der Antwort. Die übrigen Verwendungszwecke geben eine Organisation und eine dortige E-Mail-Adresse an, und der Schlüssel trifft per E-Mail ein, während der Befehl darauf wartet.
+
+```sh
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+mailwoman license declare --intent academic --name "Dr You" --organization "Your University" --email you@example.edu
+```
+
+Ein Open-Source- oder gemeinnütziger Schlüssel läuft am nächsten Quartalsstichtag ab, der mindestens elf Wochen nach der Ausstellung liegt. Die Stichtage sind der 11. März, 10. Juni, 10. September und 11. Dezember. Ab 28 Tagen vor dem Stichtag stellt `mailwoman license refresh` den Schlüssel neu aus, und der Hinweis zählt die verbleibenden Tage herunter. Ein akademischer oder studentischer Schlüssel gilt ein Jahr. Ein abgelaufener Schlüssel lässt alle bereits auf dem Datenträger vorhandenen Artefakte weiterarbeiten und sperrt lediglich neue Downloads lizenzierter Pakete, bis er neu ausgestellt wird.
+
+**Evaluation** für 30 Tage mit einer E-Mail-Adresse. Jede Adresse erhält eine einmalige Evaluation; der Schlüssel wird nicht verlängert. Danach erklären Sie eine berechtigte Nutzung oder erwerben eine Lizenz.
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+```
+
+`mailwoman setup` führt den ersten Parse aus, listet die Datenstufen für die von Ihnen genannten Länder samt Größe und Angabe auf, ob sie kostenlos oder lizenziert sind, und bietet diese Wege direkt an. Eine Geokodierung, die eine Datenstufe weiter hätte auflösen können, nennt diese Stufe sowie den `mailwoman data pull`-Befehl zum Herunterladen.
+
+## Schlüssel konfigurieren und prüfen
+
+Ein Schlüssel ist ein signiertes Token, das offline gegen die mit jedem Release ausgelieferten öffentlichen Schlüssel geprüft wird.
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.…"
+
+mailwoman license verify --online
+mailwoman doctor
+```
+
+`license verify` meldet `valid`, `expired`, `unknown_key` oder `invalid` und mit `--online` zusätzlich, ob `mailwoman.post` die Schlüssel-ID weiterhin als aktiv führt und – bei einer Self-Service-Lizenz – ob die Lizenz noch besteht. `doctor` meldet den geltenden Zweig und die damit verbundenen Pflichten. Mit einem gültigen Schlüssel entfällt der Hinweis auf `stderr` und `engine.license` lautet `LicenseRef-Commercial`.
+
+## Schlüssel aktuell halten
+
+Eine Self-Service-Lizenz verlängert sich mit ihrem Abonnement, und jede Verlängerung stellt einen neuen Schlüssel aus, dessen Ablaufdatum dem Ende des bezahlten Zeitraums zuzüglich 14 Tagen entspricht. Die Kaufseite und die erste E-Mail enthalten ein Aktualisierungsgeheimnis. Übernehmen Sie den Schlüssel einmalig:
+
+```sh
+mailwoman license adopt "mwl1.…" --secret "<refresh secret>"
+```
+
+Dadurch wird der Schlüssel nach `$MAILWOMAN_CONFIG_ROOT/license/key` geschrieben – diesen Pfad liest Mailwoman, wenn `MAILWOMAN_LICENSE_KEY` nicht gesetzt ist – und das Geheimnis daneben mit reinen Eigentümerrechten in `refresh.json` abgelegt. Nach einer Verlängerung rufen Sie den aktuellen Schlüssel ab:
+
+```sh
+mailwoman license refresh
+```
+
+`license verify --online` und `mailwoman doctor` melden den Online-Status der Lizenz als einzelnes Wort: `active`, `lapsed`, `revoked`, `unknown` oder `unreachable`.
+
+## Erstattungen und Zahlungsstreitfälle
+
+Eine vollständige Erstattung oder ein Zahlungsstreitfall (Dispute) setzt den Online-Status der Lizenz sofort auf `revoked`. Ihr vorhandener Schlüssel lässt sich bis zu seinem Ablaufdatum weiterhin offline prüfen: Er ist eine signierte Bestätigung für einen Zeitraum, der bei Ausstellung bezahlt war, und ein vorzeitiger Widerruf würde die Installation eines Kunden unterbrechen, dessen Streitfall später zu seinen Gunsten entschieden wird. Wird ein Streitfall zu Ihren Gunsten entschieden, kehrt die Lizenz in den Status Ihres Abonnements zurück. Online-Prüfungen sind der Weg, auf dem ein Widerruf eine Installation vor dem Ablaufdatum des Schlüssels erreicht.

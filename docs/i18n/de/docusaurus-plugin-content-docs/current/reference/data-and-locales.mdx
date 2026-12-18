@@ -1,0 +1,60 @@
+---
+title: Daten und Locales
+description: Geodatenpakete, Parser-Modelle und Prüfung der eigenen Installation.
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# Daten und Locales
+
+Die Registry listet alle zum Download verfügbaren Geodaten auf. Welche Dateien Ihre Anwendung tatsächlich nutzen kann, prüfen Sie unter [Eine Installation prüfen](#check-an-installation). [Pakete und Laufzeit](./packages-and-runtime.mdx) beschreibt, wie der Resolver diese Dateien auffindet.
+
+## Veröffentlichte Datenpakete
+
+Der Export `mailwoman/data/published/bundles` deklariert diese Pakete. Seine Ländereinträge geben an, wo eine Schicht nach der erforderlichen Ortssuche zusätzliche Auflösung liefern kann. Ob für eine konkrete Adresse ein passender Eintrag existiert, hängt von den Quelldaten der jeweiligen Schicht ab.
+
+| Paket       | Rolle und deklarierte Abdeckung                                                                | Erforderliches Paket | Artefakte und Quelle                                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | Administrative Ortskandidaten und Postleitzahlabdeckung, laut Registry über 244 Länder hinweg. | Keines.              | Eine globale Kandidatendatenbank (`gazetteer/2026-12-11a/candidate.db`), erstellt aus Who's On First, GeoNames, Overture Divisions und OpenStreetMap-Postleitzahlzeilen für Nordirland.  |
+| `poi`       | Points of Interest in <Countries codes="US CA MX FR" />.                                       | Keines deklariert.   | Eine Overture-Places-Datenbank (`poi/2026-07-20a/poi.db`).                                                                                                                               |
+| `fr`        | Französische Adresspunkte.                                                                     | `candidate`.         | Eine Base-Adresse-Nationale-Situs-Datenbank (`street/fr/2026-07-10/situs.db`). Die Registry deklariert keine Interpolationsschicht.                                                      |
+| `us`        | Straßeninterpolation für die Vereinigten Staaten.                                              | `candidate`.         | 51 bundesstaatsbezogene TIGER/Line-Interpolationsdatenbanken (`street/us/<slug>/2026-10-02/interp.db`). Mit `data pull us --only <slug>` wählen Sie einen einzelnen Bundesstaat oder DC. |
+
+Alle vier Registry-Einträge nutzen die Installation per aktiver Auswahl. `data pull` speichert ein versioniertes Artefakt im Baum `db/<role>/<artifact id>/` des Datenverzeichnisses und aktualisiert dessen aktive Auswahl. Das Feld `localPath` der Registry ist ein Konventionspfad, den ein Reader ebenfalls auflösen kann. Die aktive Auswahl bezeichnet die Datei, die nach einem erfolgreichen Abruf verwendet wird. Die [Laufzeitreferenz](./packages-and-runtime.mdx#runtime-variables-and-path-precedence) nennt die Pfadpriorität für Kandidatendatenbanken. [Daten und Lizenzierung](/product/data-and-licensing) beschreibt die dokumentierten Quellenbedingungen, während [Release-Status](/product/limits-and-status#downloadable-data-in-the-published-registry) die Größenschätzungen der Registry enthält.
+
+Die veröffentlichte CLI stellt `osm-address-points` als Build-Rezept für <Countries codes="CA DE FR GB ID NL NZ PK PL VN" /> bereit sowie zwei reine Code-Rezepte für lokale BYOD-Daten: `custom-address-points` (beliebige Länder-CSV mit explizitem `--column-map`) und `os-addressbase` (kundenseitig bereitgestellte <Country code="GB" />-Ordnance-Survey-AddressBase-Core-CSV unter Beibehaltung von `UPRN`, `USRN` und `TOID`; siehe [Private Adressschichten aufbauen](../guides/bring-your-own-address-data.mdx)). Darüber hinaus registrieren die Build-Tools des Repositorys 23 freizügig lizenzierte nationale Overture-Adresspunkt-Länder (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, wobei das japanische MLIT-ISJ-Register auf Blockebene liegt). Ein Rezept oder eine Länderregistrierung kennzeichnet zulässige Eingabeländer; das Ergebnis erfordert einen abgeschlossenen lokalen Build samt Installation. Die vier herunterladbaren Paket-Einträge bilden einen separaten Distributionsweg.
+
+## Modellfamilien und Locale-Pakete
+
+`@mailwoman/neural-weights-en-us` enthält den Parser für lateinische, kyrillische, arabische, indische und CJK-Schriften. Locale-Overlays liefern Nachschlagedaten wie Postleitzahl-Anker. Geodatenbanken werden separat heruntergeladen.
+
+| Familien-Graphpaket               | Eingabe-Encoder                            | Deklarierte Locale-Pakete oder -IDs                                              | Auswahlmechanismus                                                                                                      |
+| --------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | Einheitliches globales `byte-stem`-Modell. | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | Das Locale wählt den primären Graphen und jedes installierte Overlay aus. Der Graph verarbeitet auch CJK-Schriften.     |
+| `@mailwoman/neural-weights-cjk`   | Zeichen-IDs (Legacy-CJK-Familie).          | `cjk`, `ja-jp`, `zh-cn`.                                                         | In `families.ts` beibehalten für Han-, Katakana-, Hiragana- und Hangul-Aufrufer, die explizit den Zeichengraphen laden. |
+
+Jede gelistete Locale-ID entspricht einem Paket `@mailwoman/neural-weights-<id>`. Die ID `cjk` bezeichnet das Legacy-Zeichengraph-Paket. Die Familiendeklaration führt kein `ko-kr`- oder `zh-tw`-Overlay auf. Vortrainierte Modellartefakte werden zusätzlich unter der [Sister-Software-Organisation auf Hugging Face](https://huggingface.co/sister-software) veröffentlicht. [Erster Parse](/start) zeigt den installierten `en-US`-Graphen; [Die Entscheidungen hinter einem Parse untersuchen](/tutorials/inspect-a-parse) zeigt Locale- und Typ-Trace des Parsers.
+
+## Unterstützte Länder und Sprachen
+
+Die [Support-Referenz](./support.mdx) listet Mailwomans Support-Ziele auf: jedes Land, Sprache und Schriftsystem des eingegebenen Textes sowie die tiefste als Ziel getestete Komponente. Die Liste wird in `@mailwoman/codex/support` ausgeliefert. Die [Scope-Deklaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) hält die datierten Nachweise der einzelnen Ländergruppen fest.
+
+Siehe [Abdeckung nach Jurisdiktion](./coverage.mdx) für Datenbestände und [Benchmarks](/evidence/benchmarks) für gemessene Ergebnisse.
+
+## Territoriale Residenz und lokale Builds \{#territorial-residency-and-local-only-builds\}
+
+Einige nationale Adress- oder Straßendatensätze unterliegen gesetzlichen Exportverboten und dürfen daher nicht über öffentliche Buckets verteilt werden. Mailwoman kennzeichnet solche Schichten mit `tier: "build-local"` und `LicenseObligation.DataResidency`, was eine Veröffentlichung blockiert, berechtigten Betreibern jedoch ermöglicht, sie innerhalb der zulässigen Jurisdiktion zu erstellen und bereitzustellen.
+
+Beispielsweise schränken Artikel 25(10) des südkoreanischen Road Name Address Act (`도로명주소법 제25조 제10항`) sowie Artikel 46 der Durchführungsverordnung (`시행령 제46조`) den Export offenlegungsbeschränkter Straßennamen-Basisadresskarten (`주소정보기본도`), Orientierungskarten (`주소정보안내도`), Eingangskoordinaten-Zusammenfassungen und elektronischer Adresskarten aus der Republik Korea ohne ministerielle Genehmigung ein. Betreiber mit autorisierten lokalen MOIS-Auszügen innerhalb der Republik Korea können mithilfe von `buildKRJusoLocalStreets` aus `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local` eine lokale `streets.db` kompilieren (`EPSG:5179`- oder WGS84-Eingabe, gekennzeichnet mit `tier: "build-local"` und `LicenseRef-KR-Juso-Coordinates-Domestic-Only`). Spiegeln Sie `build-local`-Artefakte niemals in grenzüberschreitenden Objektspeicher oder auf öffentliche CI-Runner.
+
+## Eine Installation prüfen \{#check-an-installation\}
+
+Führen Sie diese Befehle in der Umgebung Ihrer Anwendung mit deren Datenverzeichnis aus:
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status` prüft die vier deklarierten Pakete (insgesamt 54 Artefakte) gegen lokale Dateien und endet mit Exit-Code 1, wenn ein angefordertes Paket fehlt. Um ein einzelnes Paket oder ein bestimmtes Datenverzeichnis zu prüfen, führen Sie `mailwoman data status places --data-root /absolute/data/root` aus. `doctor --verbose` liest `$MAILWOMAN_DATA_ROOT` und meldet das aufgelöste Datenverzeichnis, Datenbankpfade und Gewichte. In einem leeren Datenverzeichnis ohne Geodatenbanken endet `mailwoman data status places` mit 1 und listet das fehlende Paket samt erwarteter Größe auf, während `mailwoman doctor --verbose` mit 0 endet, sobald Laufzeit und Modellgewichte für das Parsing bereitstehen. [Eine Datei mit Adressen geokodieren](../tutorials/geocode-a-file.mdx) zeigt die Geokodierung gegen heruntergeladene Pakete.

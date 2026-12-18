@@ -1,0 +1,33 @@
+---
+title: Was ein Konfidenzwert aussagt
+description: Warum ein Parsing-Score weder Ortsidentität noch Koordinatengenauigkeit oder Adressgültigkeit belegt.
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# Was ein Konfidenzwert aussagt
+
+Belegt ein hoher `confidence`-Wert, dass eine Adresse gültig ist? Er beschreibt lediglich, wie ein Komponenten-Label ausgewählt wurde. Eine korrekt als `locality` gekennzeichnete Angabe kann dennoch mehrere Orte benennen, und eine korrekt als `house_number` gekennzeichnete Angabe kann dennoch zu einer Koordinate für eine ganze Straße führen. Diese Fragen erfordern separate Nachweise.
+
+## Der Score gehört zu einer Label-Entscheidung
+
+Der Parser weist jedem zurückgegebenen Knoten in seinem `AddressTree` einen Score zu. Auf dem neuronalen Pfad mittelt der Baum-Builder die Label-Scores der ausgewählten Teile über die gesamte Spanne. Label-Reparaturen können diese Scores vor der Mittelung verändern. Ein Schnellpfad für Postleitzahlen oder Orte verwendet stattdessen die Konfidenz des Abfrageform- oder Typklassifizierers. Ein vorläufiger Phrasengruppierungs-Knoten nutzt einen skalierten Vorschlags-Score. Der Pipeline-`path` und das Feld `source` eines Knotens helfen, soweit vorhanden, dabei zu erkennen, welcher Mechanismus einen Knoten erzeugt hat.
+
+Diese Scores haben unterschiedliche Ursprünge. Ein einziger Schwellenwert über alle hinweg würde verschiedene Messgrößen vermischen. Das [Tutorial zur Analyse eines Parsing-Ergebnisses](../tutorials/inspect-a-parse.mdx) zeigt die Scores für `apt 4b 350 5th ave new york ny 10118`. Dieses eine Ergebnis liefert keine Fehlerrate für andere Adressen.
+
+Die [Anleitung zur Prüfweiterleitung](../guides/review-parse-results.mdx) zeigt einen konkreten Unterschied. Für `350 5th Ave, New York, NY 10118` liefert die dortige Regel `ready`. Für `PO Box 1234, Springfield, IL 62701` liefert sie `review`. Beide Zeilen haben denselben niedrigsten Knoten-Score (`0.910`), dennoch weist die Regel ihnen unterschiedliche Pfade zu, indem sie den Abfragetyp und die erforderlichen Komponenten prüft.
+
+Eine Kalibrierungstabelle kann Roh-Scores auf beobachtete Label-Häufigkeiten für ein festgelegtes Modell und eine Evaluierungspopulation abbilden. Der standardmäßige Node.js-Parser in diesen Anleitungen wendet eine solche Tabelle nicht an. Prüfen Sie, dass jede `calibration.json`, die Sie an `createCalibrator` übergeben, exakt zu der eingesetzten Modellversion passt. Eine für ein älteres Modell angepasste Tabelle kalibriert neuere Gewichte nicht. Ein Entscheidungsschwellenwert setzt eine Evaluierung des exakten Modells, des Locales, der Eingabepopulation und der Kosten einer Fehlentscheidung voraus. [Was stützt eine Aussage zur Modellqualität?](./data-and-model-quality.mdx) erläutert diese Evaluierung.
+
+## Ortsidentität hat eigene Alternativen
+
+Der Parser kann `New York` als `locality` kennzeichnen, bevor ein Resolver einen geografischen Datensatz identifiziert. Ein Geokodierungsergebnis kann mehrere `candidates` für diese Spanne aufführen. Deren Scores ordnen Orte innerhalb dieser Spanne. Sie haben keine gemeinsame Einheit über getrennte Spannen oder Antworten hinweg. Ein `null`-Score geht mit `scoreUnmeasured` einher, das erklärt, warum kein Score erfasst wurde.
+
+Bei einigen reinen Ortsnamen-Abfragen kennzeichnet `declared_ambiguity` ein Ergebnis, wenn zwei unterschiedliche Orte rangierbar sind und der führende Kandidat einen Dominanztest nicht besteht. Der ausgewählte Kandidat bleibt im Ergebnis enthalten. Ein fehlendes Merkmal belegt keinen eindeutigen Ort. Möglicherweise fehlen der Prüfung rangierbare Alternativen, oder die Abfrage nimmt einen anderen Pfad. Prüfen Sie die Kandidaten, wenn es auf die Ortsidentität ankommt.
+
+## Eine Koordinate erfordert geografische Belege
+
+`resolution_tier` gibt an, ob der ausgewählte Punkt von einem Adresspunkt, einer Interpolation, einer Straße, einer Postleitzahl oder einer Verwaltungseinheit stammt. `coordinate_source` vermerkt eine Quellenangabe für ausgewählte Zeilen, die eine solche liefern, und `epistemic_status` beschreibt die Aussage, die durch die Koordinatenbelege gestützt wird. Ein gemeldetes `uncertainty_m` ist ein Radius in Metern; `null` bedeutet, dass kein Radius gemeldet wurde. Keines dieser Felder verwandelt einen Parsing-Knoten-Score in eine gemessene Entfernung zum Ziel. [Warum eine Geokodierungskoordinate eine Präzisionsstufe hat](./geocoding.mdx) erklärt den Auswahlmechanismus.
+
+Wird keine Koordinate ausgewählt, kann das Geokodierungsergebnis `lat: null`, `lon: null` und `epistemic_status: unresolved` zurückgeben. Eine ausgewählte Koordinate kann dennoch einen Hinweis auf Mehrdeutigkeit oder eine grobe Auflösung tragen. Eine Anwendung darf ein Ergebnis erst akzeptieren, nachdem sie festgelegt hat, welche Identitäts-, Stufen-, Quellen- und Fehlernachweise ihre Aufgabe verlangt. Das [Ergebnisschema](../reference/schema.mdx) definiert die Felder. Die [Anleitung zur Herkunftsprüfung](../guides/review-geocode-evidence.mdx) zeigt, wie Sie sie inspizieren.
