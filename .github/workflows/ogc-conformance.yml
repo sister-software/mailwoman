@@ -9,6 +9,7 @@ on:
       - "packages/api/lib/routes.ts"
       - "packages/mailwoman/lib/engine/ogc.ts"
       - "lib/release-kit/release/ogc-ets.ts"
+      - "lib/release-kit/release/ogc-ets/**"
       - ".github/workflows/ogc-conformance.yml"
   workflow_dispatch:
 
@@ -43,6 +44,9 @@ jobs:
 
       - name: Compile workspace outputs
         run: yarn compile
+
+      - name: Fetch release neural weights from Hugging Face
+        run: yarn mwops release fetch-hf-weights
 
       - name: Run OGC TEAM Engine features10 against synthetic fixture
         run: yarn mwops release ogc-ets --fixture --runtime docker --out "${RUNNER_TEMP}/ogc-ets"
