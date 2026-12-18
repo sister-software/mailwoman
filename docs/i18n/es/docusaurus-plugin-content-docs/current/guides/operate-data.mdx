@@ -1,0 +1,153 @@
+---
+title: Instalar, comprobar, revertir y limpiar datos locales
+description: Descarga paquetes de datos en un directorio raíz de datos, consulta qué generación está activa, revierte a la selección anterior, selecciona una instalación por ID y recupera archivos sin usar.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Instalar, comprobar, revertir y limpiar datos locales
+
+Sigue este procedimiento para gestionar los datos geográficos que lee una instalación de Mailwoman. Cada ejecución de `mailwoman data pull` instala archivos en un directorio raíz de datos y registra la nueva selección como una generación numerada. Puedes volver a la generación anterior, seleccionar un archivo instalado por su ID y eliminar los archivos que ninguna generación conservada utiliza.
+
+Esta guía utiliza los archivos más pequeños de <Country code="US" /> para que cada paso termine en segundos. Los mismos comandos se aplican a cualquier paquete.
+
+## Requisitos previos
+
+- <NodeRequirement />.
+
+Empieza instalando los paquetes necesarios:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Elige un directorio raíz de datos. `data pull` crea el directorio si todavía no existe:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+Todos los comandos de `data` leen `$MAILWOMAN_DATA_ROOT`, y cada uno también acepta `--data-root <path>` para una única ejecución. Para practicar estos pasos sin tocar los datos que ya utilizas, apunta `--data-root` a un directorio vacío.
+
+## 1. Previsualizar y descargar un paquete
+
+`data --list` muestra los paquetes disponibles: `candidate`, `poi`, `fr` y `us`. Añade `--dry-run` a una descarga para imprimir su plan, los términos de licencia y el tamaño de descarga sin bajar nada. `--only` limita la descarga a archivos cuya ruta contenga el texto indicado:
+
+```sh
+npx mailwoman data pull us --only us-vi --dry-run
+```
+
+Ejecuta el mismo comando sin `--dry-run` para instalar los puntos de dirección de las Islas Vírgenes de los Estados Unidos. El comando muestra los términos de licencia y un plan de descarga, y finaliza con:
+
+```text
+✓ us: street/us/vi/situs.db: installed: installed and selected at
+$MAILWOMAN_DATA_ROOT/db/address-points/4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e/address-points-us-vi.db
+✓ selection: generation 1 is active ($MAILWOMAN_DATA_ROOT/active.json);
+`mailwoman data status` lists it
+✓ next: mailwoman geocode "<an address in the installed area>" --format text
+PASS (17/17 checks)
+```
+
+La ruta raíz de datos se muestra aquí como `$MAILWOMAN_DATA_ROOT`. Cada archivo se instala en un directorio cuyo nombre es su resumen SHA-256, de modo que una nueva publicación de un archivo se instala junto a la anterior en lugar de sobrescribirla. Si `candidate` aún no está instalado, el plan advierte que `us` depende de él. Los puntos de dirección se instalan sin él, pero la geocodificación también necesita `candidate`.
+
+## 2. Consultar la generación activa
+
+El archivo `active.json` del directorio raíz de datos registra la selección activa. Tras una segunda descarga del archivo de interpolación de DC, `npx mailwoman data pull us --only dc/2026-10-02`, contiene:
+
+```json
+{
+	"format": 1,
+	"generation": 2,
+	"previousGeneration": 1,
+	"createdAt": "2026-11-11T04:18:54.936Z",
+	"entries": [
+		{
+			"role": "address-points",
+			"scope": { "country": "US", "subdivision": "US-VI" },
+			"order": [
+				{
+					"installationID": "inst-c84b9e3fb59c6483",
+					"artifactID": "sha256:4b03016a0e9f9bda35759d3da8ee5f9fadd7cba78caa7fa40f2f28300586023e"
+				}
+			]
+		},
+		{
+			"role": "interpolation",
+			"scope": { "country": "US", "subdivision": "US-DC" },
+			"order": [
+				{
+					"installationID": "inst-ef88aea8b6c19743",
+					"artifactID": "sha256:27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd"
+				}
+			]
+		}
+	]
+}
+```
+
+Los objetos `scope` se han reformateado aquí en una sola línea cada uno. Cada descarga añade sus archivos a la selección y crea la generación siguiente. Cada entrada identifica un archivo instalado mediante `installationID` y el resumen de su contenido en `artifactID`.
+
+`npx mailwoman data status` informa cada artefacto de cada paquete como `active` o `missing`, junto con su ruta. Añade `--json` para obtener el mismo informe en JSON, incluida la `generation` activa. El comando sale con código 1 mientras falte cualquier artefacto solicitado, por lo que conviene indicar los paquetes que has instalado, por ejemplo `npx mailwoman data status us`. El paquete de Estados Unidos sigue saliendo con código 1 si solo has instalado algunos estados. Añade `--check-remote` para comparar los archivos instalados con los tamaños publicados.
+
+`npx mailwoman data inventory` informa de todas las bases de datos bajo el directorio raíz de datos, incluidos los archivos que hayas compilado tú mismo. Para cada base de datos, el informe indica si leyó el `layer_manifest`. Cuando lo lee, muestra la expresión de licencia y sus obligaciones, además de cada fuente registrada y dónde obtenerla. El resumen cuenta las bases de datos leídas y no leídas en cada familia de capas, enumera cada identificador de licencia con sus obligaciones, lista cada fuente con su ubicación e indica cada base de datos no leída con el motivo. Una base de datos sin un manifiesto legible no declara ninguna licencia, por lo que el informe la marca como no leída en lugar de libre de obligaciones. Añade `--all` para imprimir esos campos debajo de cada base de datos. Para obtener todo el informe en JSON, añade `--json` y lee los campos por base de datos bajo `layers`. El comando sale con código 0 cuando el informe se completa, incluso si algunas bases de datos no pudieron leerse.
+
+## 3. Revertir a la selección anterior
+
+```sh
+npx mailwoman data activate --rollback
+```
+
+```text
+generation 3 is active, replacing generation 2
+```
+
+Una reversión registra una nueva generación cuyas entradas son las de la generación que la activa había reemplazado. La generación 3 contiene únicamente la entrada de las Islas Vírgenes de los Estados Unidos, igual que la generación 1. El archivo de interpolación de DC permanece en disco hasta que una limpieza lo elimine.
+
+## 4. Planificar una limpieza
+
+`data prune` elimina los archivos instalados que no utiliza ninguna generación conservada ni ninguna sesión de geocodificador en ejecución. Sin `--yes`, imprime su plan y deja todos los archivos intactos. De forma predeterminada conserva dos generaciones, contando la activa. Con la generación 3 activa, el plan predeterminado conserva las generaciones 2 y 3, de modo que ambos archivos siguen referenciados:
+
+```sh
+npx mailwoman data prune
+```
+
+```text
+generation 3; keeping generations 2, 3 and 0 running session lease(s)
+0 artifact(s), 0 byte reclaimable; run with --yes to delete them
+```
+
+Con `--retain 1`, el plan conserva únicamente la generación activa y marca el archivo de interpolación de DC para su eliminación:
+
+```sh
+npx mailwoman data prune --retain 1
+```
+
+```text
+generation 3; keeping generations 3 and 0 running session lease(s)
+  would delete    7.6 MB  $MAILWOMAN_DATA_ROOT/db/interpolation/27d02570e495da70b57e242e3fc363bdde16382453a43e281f9f81dc30f1a8cd
+1 artifact(s), 7.6 MB reclaimable; run with --yes to delete them
+```
+
+Ninguno de los comandos anteriores elimina archivos. Añade `--yes` para recuperar el espacio listado. Si limpias los archivos de una generación y los necesitas más adelante, vuelve a descargar el paquete.
+
+## 5. Seleccionar una instalación por ID
+
+Para volver a seleccionar un archivo instalado, pasa su ID de instalación a `data activate`. El ID aparece en `active.json`, y la ayuda del comando remite a `data status --json` para consultarlo:
+
+```sh
+npx mailwoman data activate inst-ef88aea8b6c19743
+```
+
+```text
+generation 4 is active, replacing generation 3
+```
+
+La generación 4 vuelve a contener ambas entradas.
+
+## Relacionado
+
+- [Datos y configuraciones regionales](../reference/data-and-locales.mdx) enumera cada paquete y lo que aporta.
+- [Datos y licencias](/product/data-and-licensing) explica los términos que imprime cada descarga.
+- `mailwoman doctor` informa de qué datos faltan en una instalación.

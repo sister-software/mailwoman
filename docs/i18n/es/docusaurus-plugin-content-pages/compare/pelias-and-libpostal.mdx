@@ -1,0 +1,295 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Pelias y libpostal
+description: Compara Mailwoman con Pelias y C libpostal en consumo de memoria, tiempo de configuración, precisión en escenarios reales, análisis en navegador y compatibilidad directa REST con libpostal.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Pelias y libpostal vs Mailwoman"
+	subtitle="Pelias combina seis contenedores, un clúster Elasticsearch de 75 GB y una compilación de C libpostal. Mailwoman sustituye toda esa pila por un único proceso y archivos SQLite de solo lectura, usando 95× menos RAM, arrancando en minutos y ofreciendo una precisión global mucho mayor."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Ver gráficos de memoria y tiempo ↓", to: "#footprint", variant: "secondary" },
+		{
+			label: "Guía compatible directa con libpostal",
+			to: "/guides/use-a-compatible-http-client",
+			variant: "secondary",
+		},
+	]}
+	stats={[
+		{ label: "RAM planeta completo", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "Construcción del índice planetario",
+			competitorLabel: "Pelias",
+			competitorValue: "1–2 días",
+			mailwomanValue: "0 min",
+		},
+		{
+			label: "Direcciones de calle globales",
+			competitorLabel: "Pelias",
+			competitorValue: "71%",
+			mailwomanValue: "96%",
+		},
+		{ label: "Texto que no es dirección", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "Memoria y configuración" },
+		{ id: "accuracy", label: "Precisión" },
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "why-switch", label: "Por qué los equipos migran" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias y libpostal"
+	competitorPoints={[
+		"Ya operas Elasticsearch a gran escala y cuentas con equipo para mantener la pila de importadores de seis contenedores de Pelias.",
+		"Necesitas específicamente código de servidor bajo licencia MIT (revisa por separado la licencia de C libpostal).",
+		"Quieres Pelias gestionado sin carga operativa: consulta Geocode Earth vs Mailwoman.",
+	]}
+	mailwomanPoints={[
+		"Quieres ejecutar un geocodificador de planeta completo en menos de 1 GB de RAM sin mantener Elasticsearch.",
+		"Necesitas mucha mayor precisión en direcciones de calle a escala global, especialmente en Japón, Taiwán, Brasil y Vietnam.",
+		"Quieres que el texto que no es una dirección se abstenga en lugar de devolver marcadores erróneos en el mapa.",
+		"Quieres análisis de direcciones en navegador y Node.js sin compilar C libpostal ni empaquetar un modelo de 2 GB.",
+	]}
+/>
+
+## Memoria, idoneidad en la nube y tiempo de configuración \{#footprint\}
+
+Una pila planetaria completa de Pelias necesita seis contenedores, cientos de gigabytes de disco y una máquina dedicada optimizada para memoria que aloje el índice de Elasticsearch. Mailwoman sirve el planeta en un único proceso por debajo de 1 GB de RAM.
+
+<ComparisonBarChart
+	title="RAM requerida para el planeta completo (menos es mejor)"
+	unit="GB"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "Seis contenedores y un clúster Elasticsearch (~437 GB de disco) en una instancia AWS r7i.4xlarge.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "Un único proceso Node.js sobre archivos SQLite inmutables.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="Tiempo de importación y generación del índice planetario (menos es mejor)"
+	subtitle="Tiempo de indexación una vez descargados los conjuntos de datos fuente."
+	unit="h"
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ horas",
+			note: "Orquestar seis contenedores, cargar cinco conjuntos de datos globales y esperar la indexación en Elasticsearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 min de build",
+			note: "Analiza de inmediato vía npm; abre paquetes SQLite preconstruidos sin indexación en Elasticsearch.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## Precisión en escenarios reales \{#accuracy\}
+
+Mailwoman supera a Pelias planetario en coordenadas globales de edificios, nombres de comercios antepuestos a direcciones, apartamentos, hitos cívicos y texto que no es una dirección, con las mayores ventajas en Japón, Taiwán, Vietnam, Brasil y Finlandia.
+
+<AccuracyChart
+	title="Precisión sobre consultas globales idénticas (más es mejor)"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "Edificios globales (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "Edificios globales (≤ 1 km)", competitor: 71, mailwoman: 96 },
+		{ scenario: "Nombre de comercio + dirección", competitor: 61, mailwoman: 96 },
+		{ scenario: "Apartamentos y oficinas", competitor: 70, mailwoman: 90 },
+		{ scenario: "Hitos cívicos", competitor: 37, mailwoman: 79 },
+		{ scenario: "Texto que no es dirección", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes, H3 y coords", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+Consulta el [apéndice completo de comparativas](/evidence/comparisons) para ver los desgloses por país y la metodología.
+
+<AddressDiff
+	heading="¿Cómo trata Pelias + C libpostal los prefijos de comercios desconocidos?"
+	intro="Anteponer el nombre de un establecimiento que no figura en el índice reduce la precisión de Pelias al 61% y exige un contenedor lateral de C libpostal junto a Elasticsearch:"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="61% con nombres de comercios · Build en C"
+	competitorMeta="Cae con fuerza cuando se antepone el nombre de un local desconocido y obliga a compilar C libpostal nativo junto a un clúster de Elasticsearch."
+	mailwomanOutcome="96% con nombres de comercios · 8 ms"
+	mailwomanMeta="Separa limpiamente el comercio y la oficina en Node.js o WebAssembly de navegador, y resuelve la dirección en un único proceso ligero."
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="Comparativa entre Pelias y libpostal y Mailwoman"
+	groups={[
+		{
+			title: "Infraestructura y velocidad",
+			rows: [
+				{
+					topic: "Pila de contenedores",
+					competitor: {
+						value: "6 contenedores + Elasticsearch",
+						detail: "Elasticsearch, pip-service, interpolation, libpostal, placeholder y api.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Un solo proceso + SQLite",
+						detail:
+							"Un proceso Node.js sobre archivos SQLite de solo lectura, o WebAssembly en navegador para el análisis.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Huella para todo el planeta",
+					competitor: {
+						value: "75 GB RAM, 437 GB disco",
+						detail: "Requiere instancias en la nube grandes optimizadas para memoria.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "Base de candidatos de 4.65 GB más únicamente los países que necesites.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Velocidad mediana de consulta",
+					competitor: {
+						value: "13 ms en caliente / 42 ms bajo carga",
+						detail: "Soporta alto caudal concurrente en Elasticsearch una vez aprovisionado.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "8 ms en local",
+						detail: "Escala horizontalmente añadiendo contenedores sin estado sobre archivos de solo lectura.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Análisis y licencias",
+			rows: [
+				{
+					topic: "Analizador independiente",
+					competitor: {
+						value: "Solo biblioteca nativa en C",
+						detail: "Exige compilador de C y descarga de ~2 GB de modelos; no puede ejecutarse en navegadores.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm + WASM en navegador + REST",
+						detail: "Binarios nativos precompilados, respaldo en navegador y @mailwoman/libpostal compatible directo.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licencia de datos",
+					competitor: {
+						value: "Hereda cada importador",
+						detail: "Las importaciones de OpenStreetMap conllevan obligaciones ODbL 1.0.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Registros nacionales primero, OSM opcional",
+						detail:
+							"Mantiene los registros nacionales permisivos separados de las capas locales opcionales de OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licencia de software",
+					competitor: {
+						value: "MIT (Pelias)",
+						detail: "Comprueba por separado la licencia de C libpostal.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 o tarifa plana de $250/mes",
+						detail: "Licencia comercial anual de $2,400/año para aplicaciones propietarias.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Por qué los equipos migran desde Pelias y libpostal \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Retira Elasticsearch y reduce la RAM unas 95×",
+			body: "Pelias a escala planetaria consumió 75 GB de RAM y 437 GB de disco repartidos en seis contenedores. Mailwoman sirve el planeta en menos de 1 GB de RAM desde archivos SQLite inmutables en una máquina virtual modesta.",
+		},
+		{
+			title: "Deja de colocar marcadores erróneos con texto basura",
+			body: "Al recibir texto sin sentido, nombres de personas, SKU o notas, Pelias seguía devolviendo una coordenada dos tercios de las veces. Mailwoman se abstiene el 93% de las veces en lugar de contaminar tu mapa.",
+		},
+		{
+			title: "Olvídate de compilar C libpostal",
+			body: "C libpostal nativo ralentiza las compilaciones de Docker, los portátiles con Apple Silicon y la CI en Windows, y no se ejecuta en navegadores. Mailwoman se instala desde npm con binarios precompilados, WebAssembly de navegador y un servidor REST compatible directo con libpostal.",
+		},
+		{
+			title: "Resuelve códigos espaciales junto a direcciones postales",
+			body: "Mailwoman decodifica Plus Codes, celdas H3, geohashes y pares de coordenadas automáticamente junto a direcciones de calle, mientras Pelias no reconoce ninguno de ellos.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Sustituye seis contenedores y Elasticsearch por un solo proceso"
+	lead="Pasa a geocodificación SQLite en menos de 1 GB y un analizador neuronal global de 22 MB bajo una licencia comercial fija de $250/mes, o empieza gratis con AGPL."
+	links={[
+		{ label: "Comparar todos los motores autoalojados", to: "/compare/self-hosted" },
+		{ label: "Guía de migración REST de libpostal", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Comparar con Geocode Earth alojado", to: "/compare/geocode-earth" },
+		{ label: "Metodología completa de pruebas", to: "/evidence/comparisons" },
+	]}
+/>

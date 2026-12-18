@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Geoapify
+description: Compara Mailwoman con Geoapify Geocoding API en límites diarios de créditos, privacidad local, registros nacionales de direcciones frente a OpenStreetMap, análisis WebAssembly en el navegador y licencia de tarifa plana.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify vs Mailwoman"
+	subtitle="Geoapify agrupa geocodificación alojada sobre OpenStreetMap, teselas de mapas, rutas e isolíneas en planes SaaS de créditos diarios con almacenamiento permanente. Los equipos migran a Mailwoman para eliminar techos diarios de créditos, mantener las direcciones de clientes dentro de su propia arquitectura, analizar formularios desordenados en el navegador y añadir registros nacionales oficiales más allá de OpenStreetMap."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar coste mensual ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis bajo AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Techo de volumen",
+			competitorLabel: "Geoapify",
+			competitorValue: "Límites diarios de créditos",
+			mailwomanValue: "Local ilimitado",
+		},
+		{
+			label: "Dónde van los datos personales",
+			competitorLabel: "Geoapify",
+			competitorValue: "API SaaS alojada",
+			mailwomanValue: "Tu VPC / pestaña",
+		},
+		{
+			label: "Autoalojamiento dedicado",
+			competitorLabel: "Geoapify",
+			competitorValue: "€700/mes servidor",
+			mailwomanValue: "Contenedor < 1 GB",
+		},
+		{
+			label: "Analizador independiente",
+			competitorLabel: "Geoapify",
+			competitorValue: "Solo API remota",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué migran los equipos" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"Quieres una única clave de API alojada para teselas de mapas, rutas, isolíneas, Places y geocodificación sin ficheros locales.",
+		"Tu tráfico se mantiene dentro del plan gratuito de 3,000 créditos/día (con atribución a Geoapify y OpenStreetMap) o en los planes API 10–50 ($59–$179/mes).",
+		"Enviar direcciones a una API alojada y operar dentro de cuotas diarias de créditos encaja en tu arquitectura.",
+	]}
+	mailwomanPoints={[
+		"Las importaciones por lotes con picos o el crecimiento del tráfico superan los límites diarios de créditos de Geoapify (API 100 a $299/mes, API 250 a $609/mes o servidores dedicados a €700/mes).",
+		"Las direcciones de clientes deben permanecer dentro de tu propia VPC, pestaña del navegador o red aislada sin salida de datos hacia terceros.",
+		"Necesitas registros nacionales oficiales de direcciones (Estados Unidos, Canadá, Australia, Brasil, Japón, Taiwán, Francia, España, Italia) donde la cobertura de edificios de OpenStreetMap es escasa.",
+		"Quieres un analizador neuronal de 22 MB para navegador y Node con un 92.75% de abstención en texto que no es dirección y capas SQLite BYOD privadas.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="Comparativa entre Geoapify y Mailwoman"
+	groups={[
+		{
+			title: "Precios y rendimiento",
+			rows: [
+				{
+					topic: "Modelo de precios",
+					competitor: {
+						value: "3K/día gratis · Planes $59–$609/mes",
+						detail:
+							"API 10 $59 (10K/día), API 25 $109 (25K/día), API 50 $179 (50K/día), API 100 $299 (100K/día), API 250 $609 (250K/día); los créditos diarios no usados no se acumulan.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes tarifa plana",
+						detail:
+							"Consultas locales ilimitadas sin reinicios de cuota diaria ni penalizaciones por picos. El alojamiento es aparte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Opción dedicada / autoalojada",
+					competitor: {
+						value: "€700/mes + €200 configuración",
+						detail: "El servidor dedicado alojado tiene un límite aproximado de 50 req/s para geocodificación.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Contenedor local de menos de 1 GB",
+						detail:
+							"Despliega en tus propias VMs, Kubernetes o Cloudflare Workers y escala horizontalmente sobre ficheros SQLite de solo lectura.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Almacenamiento, datos y análisis",
+			rows: [
+				{
+					topic: "Almacenamiento de coordenadas",
+					competitor: {
+						value: "✓ Permanente (atribución OSM)",
+						detail:
+							"Sin restricción para almacenar resultados; requiere atribución a OpenStreetMap (y a Geoapify en el plan gratuito).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Almacenamiento permanente",
+						detail:
+							"Guarda coordenadas para siempre bajo las licencias de datos abiertos instalados, con registros nacionales por delante de OpenStreetMap opcional.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Fuentes de datos y BYOD",
+					competitor: {
+						value: "Índice alojado basado en OpenStreetMap",
+						detail: "Sin capas SQLite locales privadas desde CSV ni de Ordnance Survey AddressBase.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26 registros nacionales + OSM opcional + BYOD",
+						detail:
+							"Registros gubernamentales oficiales de direcciones más capas SQLite privadas de clientes con procedencia por resultado.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analizador independiente para navegador y Node",
+					competitor: {
+						value: "✕ Solo llamadas remotas",
+						detail: "El autocompletado y el análisis consumen créditos de API remota en cada solicitud.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analizador neuronal integrado de 22 MB",
+						detail:
+							"Analiza sin conexión formularios de una línea, despachos, apartados postales y cadenas CJK con un 92.75% de abstención en texto que no es dirección.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara los [planes públicos de créditos diarios de Geoapify](https://www.geoapify.com/pricing/) (suponiendo un uso diario uniforme a lo largo de un mes de 30 días, ya que los lotes con picos en un solo día alcanzan los topes diarios antes) frente a la licencia de tarifa plana de Mailwoman.
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="¿Cómo gestiona Geoapify los lotes con picos y el análisis de formularios de compra?"
+	intro="Los cupos diarios de créditos se reinician cada 24 horas sin acumulación, de modo que una importación mensual de 200,000 filas o el tráfico ruidoso de formularios obliga a subir a tramos diarios más altos:"
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Consume cuota diaria de créditos · API remota"
+	competitorMeta="Descuenta cada búsqueda y solicitud de autocompletado contra un límite diario no acumulable y envía texto sin procesar de clientes a los servidores de Geoapify."
+	mailwomanOutcome="Analizado en WASM · Geocodificado en local"
+	mailwomanMeta="Aísla el nombre del local y la suite sin conexión en Node.js o en el navegador y resuelve después contra ficheros SQLite locales de registros nacionales sin límites diarios."
+/>
+
+## Por qué los equipos migran desde Geoapify \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Acaba con los techos diarios de créditos en lotes con picos",
+			body: "Geoapify reinicia los créditos no utilizados cada día, por lo que una importación de 250,000 filas un lunes exige el plan API 250 ($609/mes) aunque el resto del mes apenas haya tráfico. Mailwoman ejecuta trabajos por lotes en local a máxima velocidad de CPU sin topes diarios.",
+		},
+		{
+			title: "Registros nacionales oficiales de direcciones más allá de OpenStreetMap",
+			body: "Mailwoman carga registros nacionales oficiales en 26 países (incluidos Estados Unidos, Canadá, Australia, Brasil, Japón, Taiwán, Francia, España e Italia) junto con capas opcionales de OpenStreetMap y capas privadas BYOD.",
+		},
+		{
+			title: "Ningún dato personal sale de tu red ni de la pestaña del navegador",
+			body: "Analiza formularios de compra en el cliente con WebAssembly y geocodifica dentro de tu propia VPC sin incorporar un subencargado externo de geolocalización.",
+		},
+		{
+			title: "Menor coste de infraestructura que los nodos SaaS dedicados",
+			body: "En lugar de pagar €700/mes por servidor dedicado limitado a 50 req/s, ejecuta Mailwoman con menos de 1 GB de RAM por contenedor en tu propia infraestructura.",
+		},
+	]}
+/>
+
+Revisa los [precios de Geoapify](https://www.geoapify.com/pricing/).
+
+<CompareCTA
+	heading="Elimina las cuotas diarias de créditos y ejecuta la geocodificación en local"
+	lead="Analiza direcciones en WebAssembly en el navegador o en Node.js y resuelve contra registros nacionales oficiales sin reinicios diarios de cuota."
+	links={[
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage vs Mailwoman", to: "/compare/opencage" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>

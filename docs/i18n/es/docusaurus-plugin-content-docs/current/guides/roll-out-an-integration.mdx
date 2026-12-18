@@ -1,0 +1,47 @@
+---
+title: Desplegar una integración de direcciones
+description: Introduce un flujo de trabajo de Mailwoman elegido en etapas, conservando la evidencia de resultados y una vía de reversión.
+role: guide
+source-of-truth: docs/articles/guides/plan-an-integration.mdx, docs/articles/guides/evaluate-your-addresses.mdx, docs/articles/guides/operate-data.mdx, docs/articles/reference/schema.mdx
+verified-with: linked guide and schema pages inspected 2026-11-27. No production rollout was performed for this page.
+---
+
+# Desplegar una integración de direcciones
+
+Utiliza esta guía después de [planificar un flujo de trabajo de direcciones](./plan-an-integration.mdx). Termina con un registro de publicación que identifique el paquete y cualquier dato utilizado, enuncie la regla de aplicación, registre lo ocurrido sobre una muestra etiquetada y en tráfico real, e identifique la versión que se debe restaurar si el despliegue falla. Los pasos se aplican tanto si la integración llama a la biblioteca como si llama a un servicio HTTP. Consulta las guías de tareas enlazadas para los comandos específicos de tu entorno de ejecución.
+
+## Requisitos previos
+
+- Un registro de decisión que identifique la entrada, la operación, el entorno de ejecución, el resultado aceptado y la acción ante un resultado incompleto o un fallo.
+- Una muestra etiquetada procedente de las fuentes de entrada previstas. [Evaluar tus direcciones](./evaluate-your-addresses.mdx) muestra una comparación centrada únicamente en el análisis que enumera las diferencias exactas.
+- Un responsable de las decisiones de publicación y reversión. Si se utiliza geocodificación, identifica la generación de datos locales seleccionada y los términos de origen que le aplican.
+
+## 1. Fijar las entradas del despliegue
+
+Registra las versiones de los paquetes, la identidad del modelo, la versión del entorno de ejecución y la configuración utilizada por el despliegue candidato. Para una operación geográfica, registra el directorio raíz de datos y la generación seleccionada como entradas independientes. Ejecuta [las comprobaciones de instalación de datos](./operate-data.mdx) en el anfitrión que atenderá las solicitudes. Si la selección no puede leerse, resuelve ese fallo antes de depender de una coordenada. Conserva una copia del paquete anterior y de la selección de datos anterior para revertir.
+
+Decide qué campos de solicitud y resultado puedes conservar. Una traza del analizador puede contener la dirección completa. Aplica las reglas de retención y acceso de tu organización antes de activar la recopilación de trazas. Conserva la entrada original junto con cualquier resultado guardado cuya corrección vaya a revisarse. Un resultado normalizado o proyectado puede omitir el texto o los campos de origen necesarios para explicar una diferencia.
+
+## 2. Definir la comprobación de aceptación
+
+Ejecuta el candidato sobre la muestra etiquetada y registra la entrada, el resultado esperado, el resultado observado y el primer campo discrepante para cada fallo. Cuenta las filas aceptadas y rechazadas sobre el mismo denominador de filas etiquetadas para cada fuente de entrada y formato de dirección. Si comparas otro sistema, puntúa ambos sobre las mismas filas y conserva los resultados emparejados. Elige la regla de aceptación a partir del coste de aceptar un resultado erróneo frente al de una revisión innecesaria en este flujo de trabajo, y anótala junto a los recuentos.
+
+En geocodificación, utiliza posiciones conocidas de forma independiente y una regla explícita de distancia o de origen. Una respuesta HTTP correcta o una coordenada verosímil no demuestran la precisión de la ubicación. [Revisa la evidencia del resultado](./review-geocode-evidence.mdx) y conserva su nivel de resolución, su marca de origen cuando esté presente y la identidad de los datos instalados. Mantén nulos los campos de procedencia que sean nulos.
+
+## 3. Ejecutar sin alterar el resultado para el usuario
+
+Envía una proporción acotada de entradas reales a través del candidato mientras la ruta existente de la aplicación sigue decidiendo el resultado. Conserva juntos la entrada original, el resultado del candidato, la decisión de la aplicación, las identidades de paquetes y datos, y los fallos bajo un ID de fila estable. Revisa las mismas clases de fallo que en la muestra etiquetada, especialmente los formatos de entrada ausentes en ella. Detén esta etapa si el candidato no puede leer el modelo o los datos requeridos, devuelve fallos de etapa o produce una clase de error a la que el equipo todavía no haya asignado una acción.
+
+Esta etapa recopila observaciones sobre la forma del tráfico real. Sus filas sin etiquetar no tienen una precisión medida. Pide a un revisor que etiquete las discrepancias seleccionadas antes de utilizarlas para modificar la regla de aceptación.
+
+## 4. Aumentar la exposición bajo la regla escrita
+
+Habilita el nuevo resultado para una proporción pequeña e identificada de solicitudes o registros. Mantén disponible la ruta anterior. Compara el número de filas aceptadas, enviadas a revisión, sin resolver y con fallos frente a la ruta anterior usando la misma ventana temporal y los mismos denominadores. Inspecciona entradas exactas para las nuevas clases de error. Incrementa la proporción únicamente cuando la comprobación de aceptación definida previamente siga pasando y el responsable apruebe el siguiente tramo.
+
+En un despliegue HTTP, comprueba además de `/health` la ruta concreta a la que llama tu aplicación. [La guía de despliegue en contenedor](./deploy.mdx) distingue un servidor saludable de un resultado de geocodificación respaldado por datos. Para admisión basada únicamente en análisis, utiliza [el enrutamiento a revisión](./review-parse-results.mdx) para mantener los fallos y los componentes faltantes fuera de la ruta aceptada.
+
+## 5. Registrar la promoción o restaurar la selección anterior
+
+Si la comprobación de aceptación pasa en el nivel de exposición previsto, guarda las identidades finales de paquetes, modelo, entorno de ejecución y datos junto con la decisión y los recuentos observados. Si falla, devuelve el tráfico a la ruta anterior de la aplicación. Restaura la versión anterior del paquete y, cuando proceda, [selecciona la generación de datos anterior](./operate-data.mdx) como una acción independiente. Vuelve a comprobar la ruta real de solicitudes tras la reversión. No conviertas una selección de datos ilegible ni un fallo sin controlar en un resultado vacío correcto.
+
+El registro de despliegue está completo cuando un operador puede reproducir qué versión y qué datos sirvieron un resultado, identificar la regla de aceptación y su muestra medida, y restaurar la ruta anterior. [Informar de un problema](./report-a-problem.mdx) explica qué capturar cuando un análisis o una geocodificación concretos requieran investigación.

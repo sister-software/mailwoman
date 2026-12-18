@@ -1,0 +1,31 @@
+---
+title: Por qué un edificio puede tener varias direcciones útiles
+description: Cómo las unidades, los servicios postales y los códigos postales describen destinos y propósitos distintos.
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# Por qué un edificio puede tener varias direcciones útiles
+
+¿Por qué dos registros de dirección pueden apuntar al mismo edificio y, sin embargo, requerir detalles de entrega distintos? Una coordenada de edificio identifica una ubicación. Una dirección, en cambio, puede identificar una unidad, un apartado postal, un destinatario o una ruta postal. La comprobación adecuada depende de lo que la aplicación necesite que haga la dirección.
+
+## Una unidad distingue destinos dentro de un edificio
+
+La [guía de unidades secundarias](https://pe.usps.com/text/pub28/pub28c2_003.htm) del Servicio Postal de Estados Unidos exige un designador como `APT` o `STE` en el correo dirigido a una ubicación que disponga de uno. Dos unidades pueden compartir el número de calle y el punto del edificio. Una dirección sin la unidad puede localizar el edificio, pero omitir el dato necesario en el envío postal.
+
+Los [roles de dirección del corpus](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts) de Mailwoman distinguen entre inmueble, dirección postal, domicilio social y otras declaraciones de origen. Un domicilio social y la dirección de un local pueden ser registros exactos de una misma organización y cumplir propósitos distintos. Ni su texto ni sus coordenadas permiten establecer si conducen a la misma entrada o al mismo buzón.
+
+## Una dirección postal no tiene por qué localizar el edificio del destinatario
+
+La [Publicación 28 de USPS](https://pe.usps.com/text/pub28/28c2_036.htm) estandariza una línea de apartado postal como `PO BOX` seguida de su identificador. En algunas ubicaciones, USPS también permite la [dirección de calle de la oficina postal con designación de apartado](https://pe.usps.com/text/pub28/28c2_039.htm). Esa forma, con apariencia de dirección de calle, sigue dirigiendo el correo a un apartado en la oficina postal.
+
+Para la entrada sintética `PO Box 1234, Springfield, IL 62701`, el analizador devolvió el tipo `po_box` y un nodo `po_box` que contiene `PO Box 1234`. El análisis identifica la forma. No establece que el apartado exista ni que el operador postal realice entregas en él. La [guía de apartados postales](../guides/handle-po-boxes.mdx) muestra el resultado y una política de revisión para envíos postales.
+
+## Un código postal sirve a un sistema postal
+
+Canada Post [define](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page) un código postal de seis caracteres con la forma `ANA NAN`. Los tres primeros caracteres identifican un área de clasificación previa (_forward sortation area_). Los tres últimos identifican una unidad de entrega local. Esa unidad puede describir una manzana, un edificio, un receptor de gran volumen o una comunidad rural. Un código postal ayuda a enrutar el correo. Su forma no localiza un edificio individual.
+
+En el ejemplo, `10118` por sí solo coincidió con las formas `us_zip`, `fr_postcode` y `de_postcode`. Las tres son coincidencias de formato para los mismos cinco caracteres. La [guía de códigos postales aislados](../guides/handle-bare-postcodes.mdx) mantiene la selección de país separada de esta comprobación de texto.
+
+Mailwoman puede etiquetar componentes y una aplicación puede comprobar si esos componentes cumplen su política definida. Después, un resolvedor geográfico puede identificar un lugar cuando los datos adecuados están instalados. La entrega en una unidad o un apartado concreto requiere evidencia del operador postal. La [guía de comprobación de registros](../guides/validate-records.mdx) muestra una política de aplicación, y [datos y configuraciones regionales](../reference/data-and-locales.mdx) describe los datos geográficos necesarios para la búsqueda.

@@ -1,0 +1,245 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Postcoder (Allies Computing)
+description: Compara Mailwoman con las consultas por créditos de Postcoder para UK Royal Mail PAF y OS AddressBase en coste (£1,261/mes por 50K UK PAF o 22K AddressBase), restricciones de extracción de PAF, reporte multiusuario y OS AddressBase Core BYOD.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Postcoder"
+	title="Postcoder vs Mailwoman"
+	subtitle="Postcoder (Allies Computing) es una API de consulta habitual en Reino Unido e Irlanda para equipos que buscan Royal Mail PAF, Eircode y comprobaciones bancarias o móviles británicas llave en mano sin contratar directamente con Royal Mail. Los equipos eligen Mailwoman para sustituir el gasto de £25–£57/1K en créditos, evitar prohibiciones de extracción de PAF y el reporte SAME de clientes, y alojar en local su propio OS AddressBase Core o capas abiertas."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar costes de Postcoder ↓", to: "#cost", variant: "secondary" },
+		{ label: "Guía de BYOD y OS AddressBase", to: "/guides/bring-your-own-address-data", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "50K consultas UK PAF/mes",
+			competitorLabel: "Postcoder (100K cr)",
+			competitorValue: "£1,261/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "UK AddressBase + UPRN",
+			competitorLabel: "Postcoder (4.5 cr)",
+			competitorValue: "£56.75/1K",
+			mailwomanValue: "BYOD $0/consulta",
+		},
+		{
+			label: "Almacenamiento local y extracción",
+			competitorLabel: "Postcoder (PAF)",
+			competitorValue: "Prohibido",
+			mailwomanValue: "Almacenamiento permanente",
+		},
+		{
+			label: "Royal Mail PAF y Eircode",
+			competitorLabel: "Postcoder",
+			competitorValue: "API llave en mano",
+			mailwomanValue: "BYOD / sin PAF",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué los equipos migran" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Postcoder"
+	competitorPoints={[
+		"Necesitas consultas llave en mano actualizadas a diario de Royal Mail PAF y Multiple Residence en Reino Unido sin firmar contratos directos con Royal Mail u Ordnance Survey.",
+		"Necesitas consultas oficiales de Eircode en Irlanda o validación conjunta de cuentas bancarias del Reino Unido, correo electrónico, móvil y SMS OTP en una misma bolsa de créditos.",
+		"Tu volumen de formularios en Reino Unido se mantiene por debajo de unos pocos miles de consultas al mes y prefieres no gestionar archivos locales.",
+	]}
+	mailwomanPoints={[
+		"Tu volumen en Reino Unido o internacional encarece los paquetes de créditos de £25.22/1K (UK PAF) o £56.75/1K (UK PAF + AddressBase + UPRN) frente a una licencia fija de $250/mes.",
+		"Ya tienes licencia de Ordnance Survey AddressBase Core o OS Data Hub y quieres ejecutar consultas oficiales británicas de UPRN en local sin consumo de créditos por llamada ni mezcla con ODbL.",
+		"Desarrollas SaaS B2B multiinquilino y quieres evitar la administración de regalías y el reporte de clientes SAME (Single Account with Multiple End Users) de Postcoder.",
+		"Necesitas análisis independiente de direcciones de una línea en WebAssembly de navegador, almacenamiento permanente de coordenadas o residencia de datos sin conexión en Reino Unido o la UE.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Postcoder"
+	caption="Comparativa entre Postcoder y Mailwoman"
+	groups={[
+		{
+			title: "Precios por créditos y costes en Reino Unido e Irlanda",
+			rows: [
+				{
+					topic: "Consulta de direcciones UK PAF (2.0 créditos)",
+					competitor: {
+						value: "£46 (1K) · £167 (5K) · £1,261 (50K)",
+						detail:
+							"Los planes mensuales no acumulan créditos no usados (sin IVA). Los paquetes de pago por uso caducan a los 12 meses (£256 por 5K consultas UK, £1,802 por 50K).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes fijos",
+						detail:
+							"Consultas locales ilimitadas a cualquier volumen en Reino Unido y conjuntos globales. El alojamiento es independiente.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "UK AddressBase + UPRN / Eircode (4.5 créditos)",
+					competitor: {
+						value: "£1,261/mes cubren 22,222 consultas",
+						detail:
+							"`/pafaddressbase`, `/reversegeo` e Irlanda Eircode consumen 4.5 créditos por consulta (~£56.75/1K en el plan de 100K créditos).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ OS AddressBase BYOD local ilimitado",
+						detail:
+							"Monta tu exportación licenciada de OS AddressBase Core en una capa SQLite local sellada que devuelve `uprn`, `usrn` y `toid` a $0/consulta.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Cobertura de datos, almacenamiento y condiciones SaaS",
+			rows: [
+				{
+					topic: "Modelo de cobertura en Reino Unido",
+					competitor: {
+						value: "✓ Royal Mail PAF + OS llave en mano",
+						detail: "Puntos de entrega oficiales del Reino Unido sin necesidad de contrato propio con Royal Mail.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Capas abiertas (95.25% +OSM) o OS BYOD",
+						detail:
+							"Los datos permisivos de Reino Unido sin OSM resuelven el 79.00% ≤ 1 km / 64.75% ≤ 100 m (97.00% / 95.25% con OSM), o cobertura oficial completa de inmuebles del Reino Unido mediante OS AddressBase Core BYOD del cliente.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Extracción de datos y almacenamiento permanente",
+					competitor: {
+						value: "✕ Extracción y caché de PAF prohibidas",
+						detail:
+							"Las condiciones de usuario final de Royal Mail PAF prohíben construir una base de datos local o conservar copias de PAF tras cancelar el servicio.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Conserva coordenadas abiertas para siempre",
+						detail:
+							"Almacena de forma permanente coordenadas geocodificadas de registros abiertos y OpenStreetMap, o aplica en local los límites de tu propia licencia OS.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Reporte para SaaS multiinquilino / ISV",
+					competitor: {
+						value: "Requiere reporte de clientes SAME",
+						detail:
+							"Los ISV que prestan servicio a empresas cliente externas deben vincular a cada cliente a los Términos de Usuario Final y reportar nombre, número societario, dirección y uso a Allies Computing.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Sin reporte por cliente",
+						detail:
+							"Una licencia comercial cubre servicios SaaS propietarios sin divulgar listados de clientes (reventa OEM independiente mediante acuerdo Enterprise).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Análisis libre y WASM en navegador",
+					competitor: {
+						value: "API en la nube orientada a código postal",
+						detail:
+							"Requiere peticiones HTTP en directo a servidores de Postcoder; sin analizador WebAssembly sin conexión.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Analizador neuronal local de 22 MB",
+						detail:
+							"Analiza direcciones desordenadas británicas de una línea (localidades dependientes, pisos, códigos postales) sin conexión en Node.js o en la pestaña del navegador.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara los planes mensuales de créditos UK PAF publicados de Postcoder (convertidos desde GBP sin IVA a $1.26/£1; `/pafaddressbase` e Irlanda Eircode consumen 2.25× más créditos) frente a la licencia plana de Mailwoman.
+
+<PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
+
+<AddressDiff
+	heading="¿Cómo gestiona Postcoder las consultas británicas de UPRN y localidad dependiente?"
+	intro="Compara una dirección londinense de una sola línea con localidad dependiente (`East Acton`) cuando necesitas tanto los componentes analizados como un UPRN o coordenada de edificio en Reino Unido:"
+	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
+	competitorName="Postcoder"
+	chips={[
+		{ tag: "house_number", text: "55" },
+		{ tag: "street", text: "Old Oak Common Lane" },
+		{ tag: "dependent_locality", text: "East Acton" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "W3 7BA" },
+	]}
+	competitorOutcome="2.0–4.5 créditos · Extracción PAF vetada"
+	competitorMeta="Consume 2.0 créditos en UK PAF o 4.5 créditos en PAF + OS AddressBase + UPRN por cada llamada, y los planes mensuales hacen caducar los créditos no usados."
+	mailwomanOutcome="Analizada en local · OS BYOD u OSM"
+	mailwomanMeta="Conserva East Acton como dependent_locality sin conexión en WebAssembly o Node.js, y resuelve en local frente a OpenStreetMap o tu capa privada SQLite de OS AddressBase Core."
+/>
+
+## Por qué los equipos del Reino Unido y Europa migran desde Postcoder \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Deja de pagar £56.75 por cada 1,000 consultas de UPRN y coordenadas en Reino Unido",
+			body: "En el plan mensual de 100,000 créditos de Postcoder (£1,261/mes sin IVA), `/pafaddressbase` a 4.5 créditos cubre solo 22,222 consultas. Las operadoras de telecomunicaciones, aseguradoras y organismos públicos británicos con licencia de OS AddressBase Core pueden montarlo en local en Mailwoman y ejecutar millones de consultas UPRN bajo tarifa plana comercial o Enterprise.",
+		},
+		{
+			title: "Elimina el reporte SAME de listados de clientes en SaaS B2B",
+			body: "Los proveedores de software que integran Postcoder para organizaciones cliente externas deben registrar y reportar el número de empresa, la dirección y el volumen de consultas de cada cliente según las reglas SAME de Royal Mail. Mailwoman se ejecuta dentro de tu propia pila sin telemetría por inquilino.",
+		},
+		{
+			title: "Usa delegación híbrida a OS Data Hub solo cuando haga falta",
+			body: "El patrón `@mailwoman/geocoder-service/os` de Mailwoman resuelve primero en local en 248 países fuera de GB y descarta texto que no es dirección antes de invocar jamás tu propia clave de API de Ordnance Survey Data Hub.",
+		},
+		{
+			title: "Almacena coordenadas de forma permanente y opera sin conexión",
+			body: "Conserva coordenadas del Reino Unido y globales en tu almacén de datos sin cláusulas de borrado PAF tras la cancelación y ejecuta en infraestructura aislada de Reino Unido o la UE.",
+		},
+	]}
+/>
+
+Consulta los [precios de Postcoder](https://postcoder.com/pricing) y los [costes por crédito de Postcoder](https://postcoder.com/docs/credit-costs).
+
+<CompareCTA
+	heading="Ejecuta análisis de direcciones británicas y OS AddressBase en local"
+	lead="Analiza localidades dependientes, pisos y códigos postales en milisegundos sin paquetes de créditos ni reporte de regalías por cliente."
+	links={[
+		{ label: "Trae tus propios datos de OS AddressBase", to: "/guides/bring-your-own-address-data" },
+		{ label: "Telecomunicaciones y planificación de fibra MDU en Reino Unido", to: "/features/telecom-fiber-mdu" },
+		{ label: "Todas las API de validación de direcciones comparadas", to: "/compare/address-validation-apis" },
+	]}
+/>

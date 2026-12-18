@@ -1,0 +1,45 @@
+---
+title: Geocodificación por lotes
+description: Geocodifica millones de filas de direcciones desde CSV o bases de datos en local con niveles de resolución, procedencia del origen y cero tarifas de API por dirección.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Geocodificación por lotes"
+	title="Geocodifica 10 millones de filas esta noche sin tener que justificar una factura de $50,000"
+	lead="A $5 por cada mil consultas, completar un CSV de 10M de filas en Google Maps cuesta $50,000, y las API de autoservicio limitan los procesos grandes a 5–20 QPS mientras prohíben el almacenamiento permanente. Mailwoman procesa en streaming exportaciones CSV y de bases de datos mediante archivos SQLite locales de solo lectura a $0 por fila, limitado únicamente por los núcleos de tu CPU."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Calcula tu ahorro", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Tutorial: geocodificar un archivo", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## Ejecuciones deterministas por CLI sin estrangulamiento de cuota
+
+Los geocodificadores alojados convierten una carga puntual en un bucle nocturno de reintentos: topar con 5 QPS en TomTom o 10–20 QPS en Geocode Earth alarga durante horas un trabajo de 500K filas, y las actualizaciones silenciosas de índices hacen irreproducibles las coordenadas del trimestre anterior. Mailwoman se ejecuta directamente contra paquetes SQLite fijados e inmutables en disco NVMe local para que volver a ejecutar una canalización produzca coordenadas idénticas bit a bit.
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## Filtra resultados aproximados antes de que lleguen a procesos posteriores
+
+Cuando un geocodificador alojado no encuentra un número de calle, devuelve un centroide de ciudad o de código postal con un código de estado optimista. Mailwoman marca cada fila de salida con su nivel de resolución exacto (`address_point`, `street`, `postcode` o `locality`) y su conjunto de datos de origen para que los procesos ETL puedan enviar las coincidencias a nivel de edificio directamente a producción y apartar los resultados aproximados para revisión ([revisar la evidencia de geocodificación](/guides/review-geocode-evidence)).
+
+- **Coste fijo a cualquier escala:** Procesa 100K filas una vez o vuelve a geocodificar 100M de filas cada trimestre a `$0` por consulta.
+- **Sin saltos de red externos:** Ejecuta trabajos por lotes dentro de runners de CI, workers de Airflow o contenedores VPC aislados sin claves de API ni negociaciones de cuota.
+- **Derechos de datos explícitos:** Selecciona registros nacionales permisivos, capas de OpenStreetMap o ambos según tus reglas de redistribución ([fuentes de datos y licencias](/product/data-and-licensing)).
+
+<FeatureCTA
+	heading="Ejecuta cargas por lotes ilimitadas en tu propio hardware"
+	lead="Sustituye las facturas por fila y los límites de QPS por paquetes SQLite locales fijados y almacenamiento permanente de coordenadas."
+	links={[
+		{ label: "Tutorial: geocodificar un archivo", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM, MDM y enriquecimiento de almacenes", to: "/features/crm-mdm-enrichment" },
+		{ label: "Calculadora de coste mensual", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,27 @@
+---
+title: Datos y licencias
+description: Licencias de software, condiciones de las fuentes geográficas, atribución y cuestiones de derechos pendientes.
+---
+
+# Datos y licencias
+
+La [licencia de software](/license) cubre el código de Mailwoman y los artefactos de modelo controlados por el licenciante. Puedes utilizarlos bajo AGPL-3.0-only o mediante un acuerdo comercial. Ninguna de las dos opciones modifica las condiciones de los componentes de terceros ni de los datos geográficos descargados. El entrenamiento comercial requiere un acuerdo independiente.
+
+El [registro de procedencia del modelo](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json) identifica las entradas de entrenamiento, incluido OpenStreetMap. Los derechos sobre predicciones, bases de datos de consulta y conjuntos de datos de clientes requieren una revisión aparte.
+
+## Paquetes de datos y sus términos registrados \{#data-bundles-and-their-recorded-terms\}
+
+| Paquete     | Condiciones de origen y comprobaciones antes de redistribuir                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | Combina [Who's On First](https://www.whosonfirst.org/docs/licenses/), [GeoNames](https://www.geonames.org/about.html), [Overture Divisions](https://docs.overturemaps.org/attribution/) y fuentes de códigos postales, incluido OpenStreetMap en Irlanda del Norte. Algunas condiciones de origen y la versión exacta de Divisions siguen sin resolverse. No trates el paquete completo como de licencia permisiva.              |
+| `poi`       | El paquete Overture Places registra CDLA-Permissive-2.0. Revisa los avisos de origen del artefacto: Overture también incluye fuentes bajo licencia Apache.                                                                                                                                                                                                                                                                       |
+| `fr`        | El paquete utiliza [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban) bajo Licence Ouverte 2.0. Confirma la atribución y qué opción de licencia se aplica a la redistribución.                                                                                                                                                                                                                             |
+| `us`        | Los archivos federales de interpolación TIGER/Line solicitan la cita de la Oficina del Censo (Census Bureau). La capa independiente de puntos de dirección de EE. UU. se basa en la [National Address Database](https://www.transportation.gov/gis/national-address-database) y en registros estatales y de condado. Comprueba los términos de cada editor en lugar de asumir que todas las aportaciones son de dominio público. |
+
+Consulta el [inventario de paquetes publicados](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json) y la [lista de materiales de datos (SBOM)](pathname:///sbom/mailwoman-data-12.7.0.cdx.json) del artefacto correspondiente. Cuando falten derechos de origen o un listado de componentes, revisa el uso previsto con el titular de los derechos. Comprueba por separado los permisos de recuperación, entrenamiento y redistribución.
+
+## Atribución de OpenStreetMap \{#openstreetmap-attribution\}
+
+Si tu servicio público utiliza una base de datos de consulta basada en OpenStreetMap, da crédito a [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) y enlaza a la [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Muestra esa atribución donde los usuarios puedan encontrarla, aunque las respuestas individuales incluyan un campo de origen. Las [directrices de atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y la [directriz de geocodificación](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline) distinguen un resultado individual de una extracción sistemática.
+
+La API alojada limita las consultas respaldadas por OSM y excluye los resultados y la corroboración de OSM de las respuestas por lotes. Sus [condiciones](/terms-of-service) prohíben construir una base de datos geográfica o de direcciones a partir de resultados alojados. Para procesamiento masivo con OSM, construye una base de datos local a partir de extractos regionales. Para selección o retirada de fuentes, consulta las [directrices de extracción de datos](/data-extraction-guidelines) y el [proceso de retirada de datos](/data-takedown).

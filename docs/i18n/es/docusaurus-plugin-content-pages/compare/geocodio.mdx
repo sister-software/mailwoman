@@ -1,0 +1,243 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Geocodio
+description: Compara Mailwoman con Geocodio en cobertura global de países (240+ frente a 6 países), precios ($1/1K pago por uso y $1,350/mes Unlimited frente a $250/mes), residencia local de datos personales y análisis independiente.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocodio"
+	title="Geocodio vs Mailwoman"
+	subtitle="Geocodio es un geocodificador muy valorado por equipos de Estados Unidos y Canadá que buscan almacenamiento permanente junto con anexos listos para usar de secciones censales, distritos electorales y husos horarios. Los equipos eligen Mailwoman cuando crecen más allá de los seis países compatibles de Geocodio, superan los planes de $1/1K por uso o $1,350/mes Unlimited, o necesitan análisis local sin salida de datos personales a la nube."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar costes de Geocodio ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis bajo AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Cobertura de países",
+			competitorLabel: "Geocodio",
+			competitorValue: "6 países",
+			mailwomanValue: "240+ países",
+		},
+		{
+			label: "Con 1M consultas PAYG/mes",
+			competitorLabel: "Geocodio PAYG",
+			competitorValue: "$925/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Plan plano Unlimited",
+			competitorLabel: "Geocodio Unlimited",
+			competitorValue: "$1,350/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Analizador independiente",
+			competitorLabel: "Geocodio",
+			competitorValue: "Solo API remota",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué migran los equipos" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocodio"
+	competitorPoints={[
+		"Tus direcciones se limitan a Estados Unidos, Canadá, México, Australia, Nueva Zelanda o Reino Unido (en Flex/Unlimited con un anexo específico para Reino Unido).",
+		"Dependes de los anexos de datos estadounidenses integrados de Geocodio (códigos FIPS/secciones censales, distritos congresuales y legislativos estatales, distritos escolares, demografía ACS y husos horarios).",
+		"Quieres cargas CSV sin mantenimiento y te mantienes dentro de las 2,500 consultas diarias gratuitas o lotes pequeños de pago por uso.",
+	]}
+	mailwomanPoints={[
+		"Tus clientes o envíos abarcan Europa, Asia, América Latina o África, fuera de los seis países compatibles de Geocodio.",
+		"Tu volumen de consultas supera aproximadamente las 325K/mes (donde el pago por uso a $1/1K o los planes Flex/Unlimited de $315–$1,350/mes cuestan más que la licencia de tarifa plana de Mailwoman).",
+		"Las normativas HIPAA, financieras o de privacidad soberana exigen mantener las direcciones dentro de tu propia VPC o navegador sin pagar $3,250/mes por Enterprise Unlimited.",
+		"Necesitas un analizador neuronal de 22 MB para navegador y Node, autocompletado, abstención en texto que no es dirección o registros SQLite BYOD privados.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocodio"
+	caption="Comparativa entre Geocodio y Mailwoman"
+	groups={[
+		{
+			title: "Cobertura y precios",
+			rows: [
+				{
+					topic: "Países compatibles",
+					competitor: {
+						value: "Solo 6 países",
+						detail:
+							"EE. UU., Canadá, México, Australia, Nueva Zelanda y Reino Unido (Reino Unido requiere Flex o Unlimited más un anexo de Reino Unido).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Global (240+ países y 19 escrituras)",
+						detail:
+							"26 registros nacionales oficiales de direcciones, asentamientos de todo el mundo, OpenStreetMap opcional y capas BYOD.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Precios de pago por uso y Unlimited",
+					competitor: {
+						value: "$1/1K PAYG · $1,350/mes Unlimited",
+						detail:
+							"2,500 gratis/día, luego $1/1K (cada anexo de datos suma 1 crédito); Flex $315–$725/mes; Self-Service Unlimited $1,350/mes; Enterprise Unlimited $3,250/mes.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes tarifa plana",
+						detail:
+							"Consultas locales ilimitadas a cualquier volumen en todos los países compatibles. El alojamiento es aparte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Anexos demográficos y políticos de EE. UU.",
+					competitor: {
+						value: "✓ Anexos censales / legislativos listos para usar",
+						detail:
+							"Códigos FIPS, distritos congresuales, demografía ACS y distritos escolares integrados (1 consulta extra por anexo).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Jerarquía administrativa y GeoJSON",
+						detail:
+							"Devuelve jerarquía administrativa de Who's On First, coordenadas y códigos espaciales; no incluye anexos legislativos/ACS de EE. UU.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Almacenamiento, privacidad y entorno de ejecución",
+			rows: [
+				{
+					topic: "Almacenamiento de coordenadas",
+					competitor: {
+						value: "✓ Permanente (con excepciones regionales)",
+						detail:
+							"Permite almacenar y revender la mayoría de resultados, con excepciones para geocodificación inversa en Reino Unido (12 meses tras finalizar), códigos postales de NZ y envíos en AU.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Almacenamiento permanente",
+						detail: "Regido por las licencias de datos abiertos instalados sin cláusulas de borrado tras cancelación.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Autoalojamiento y privacidad HIPAA / VPC",
+					competitor: {
+						value: "Enterprise Unlimited ($3,250/mes) / presupuesto local",
+						detail:
+							"PAYG y Flex estándar se ejecutan en la nube de Geocodio; HIPAA y despliegue local requieren planes Enterprise.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ VPC local, navegador o air-gap",
+						detail:
+							"Se ejecuta dentro de tu propio proceso o contenedor en menos de 1 GB de RAM en todos los planes, incluido AGPL.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Autocompletado y analizador independiente",
+					competitor: {
+						value: "✕ Solo geocodificador y API por lotes",
+						detail: "Sin analizador WebAssembly para navegador ni motor de autocompletado local.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analizador y autocompletado integrados",
+						detail: "Analizador neuronal de 22 MB para Node.js y navegadores más autocompletado local unificado.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara la tarifa Pay-as-you-go de Geocodio (`2,500` gratis/día y luego `$1.00/1K` antes de multiplicadores por anexos de datos, mientras Self-Service Unlimited cuesta `$1,350/mes`) frente a la licencia autoalojada de tarifa plana de Mailwoman.
+
+<PricingCalculator providerIDs={["geocodio"]} compact />
+
+<AddressDiff
+	heading="¿Qué ocurre cuando tu tabla de clientes incluye direcciones internacionales?"
+	intro="Geocodio cubre seis países (con Reino Unido limitado a planes Flex y Unlimited). Las direcciones internacionales fuera de esos seis mercados obligan a mantener un segundo geocodificador:"
+	input="Straußstraße 27, 12623 Berlin, Germany"
+	competitorName="Geocodio"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+		{ tag: "country", text: "Germany" },
+	]}
+	competitorOutcome="Fuera de los países compatibles"
+	competitorMeta="Admite EE. UU., Canadá, México, Australia, Nueva Zelanda y Reino Unido (solo Flex/Unlimited), dejando sin cobertura Europa continental, Asia y Sudamérica."
+	mailwomanOutcome="Analizado y geocodificado en local en todo el mundo"
+	mailwomanMeta="Procesa direcciones alemanas, francesas, japonesas, taiwanesas, brasileñas y estadounidenses en un único modelo global de 22 MB y capas SQLite locales."
+/>
+
+## Por qué los equipos migran desde Geocodio \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Cubre más de 240 países en lugar de mantener dos geocodificadores",
+			body: "En cuanto tu aplicación da servicio a Europa, Japón, Taiwán o América Latina además de Norteamérica, la huella de seis países de Geocodio obliga a integrar un segundo proveedor. Mailwoman cubre Norteamérica y mercados globales en un único motor.",
+		},
+		{
+			title: "Supera el PAYG de $1/1K y el plan Unlimited de $1,350/mes a gran escala",
+			body: "La tarifa PAYG de $1/1K de Geocodio alcanza $925/mes con 1M de consultas (y más aún con anexos de datos), y Self-Service Unlimited cuesta $1,350/mes. Mailwoman mantiene una tarifa plana con una única licencia autoalojada.",
+		},
+		{
+			title: "Mantén HIPAA y datos personales regulados en local sin subir a $3,250/mes",
+			body: "Ejecutar Mailwoman dentro de tu propia VPC o pestaña del navegador mantiene las direcciones de clientes fuera de servidores de terceros desde el primer día, sin tener que pasar al plan Enterprise Unlimited de $3,250/mes de Geocodio.",
+		},
+		{
+			title: "Analiza formularios desordenados de una línea y ejecuta autocompletado en local",
+			body: "Mailwoman analiza nombres de comercios, unidades de apartamentos, apartados postales e intersecciones sin conexión en Node.js o WebAssembly y se abstiene en el 92.75% de texto que no es dirección.",
+		},
+	]}
+/>
+
+Revisa los [precios de Geocodio](https://www.geocod.io/pricing/) y los [países compatibles de Geocodio](https://www.geocod.io/guides/supported-countries/).
+
+<CompareCTA
+	heading="Geocodifica Norteamérica y el resto del mundo en local a tarifa plana"
+	lead="Ejecuta un analizador global de 22 MB y un geocodificador SQLite de menos de 1 GB en más de 240 países con almacenamiento permanente y sin salida de datos personales a la nube."
+	links={[
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Smarty vs Mailwoman", to: "/compare/smarty" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>

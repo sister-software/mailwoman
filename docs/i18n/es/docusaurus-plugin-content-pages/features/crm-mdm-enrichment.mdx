@@ -1,0 +1,40 @@
+---
+title: CRM, MDM y enriquecimiento de direcciones por lotes
+description: Deduplica tablas de clientes, vincula registros desconectados sin identificadores compartidos y geocodifica millones de filas de tu almacén de datos dentro de tu propia VPC, con almacenamiento permanente de coordenadas y sin tarifas por fila.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Ingeniería de datos y MDM"
+	title="Limpia, vincula y geocodifica millones de filas sin factura de API ni caducidad de almacenamiento"
+	lead="Las tablas de direcciones sucias rompen en silencio la atribución, facturan por duplicado a los clientes y bloquean las cargas históricas de analítica, mientras que los geocodificadores alojados prohíben el almacenamiento permanente en base de datos o cobran $4,000–$12,155 por millón de filas. Mailwoman se ejecuta dentro de tu propio data warehouse o VPC en menos de 1 GB de RAM, conserva las coordenadas para siempre y marca cada fila con su origen."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Programar llamada", kind: "schedule" },
+		{ label: "Guía de geocodificación por lotes", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## Resuelve los tres problemas de calidad de datos que frenan a los equipos de analítica
+
+- **Vincula tablas desconectadas sin un ID de cliente compartido:** Los sistemas de facturación, las exportaciones de CRM, los registros estatales de licencias y las listas de marketing rara vez comparten una clave foránea, y los cruces de texto sin procesar pierden coincidencias como `350 5th Ave Ste 4B` frente a `350 Fifth Avenue #4B`. Mailwoman normaliza cada fila en componentes estructurados para que los registros coincidan con precisión sin colapsar apartamentos distintos (`Apt 4A` frente a `Apt 4B`).
+- **Conserva coordenadas en Postgres, Snowflake o BigQuery para siempre:** Google Maps limita la caché de coordenadas a 30 días, Amazon Location aplica un recargo de 8× ($4,000/millón) por almacenar resultados y Smarty exige eliminar los geocódigos de alta precisión en un plazo de 30 días tras la cancelación. Mailwoman resuelve en local contra 26 registros nacionales permisivos más OpenStreetMap para que tus tablas enriquecidas sigan siendo tuyas de forma permanente bajo una licencia fija de $250/mes.
+- **Deja de apilar coincidencias fallidas en el ayuntamiento en silencio:** Cuando una calle no coincide, Mailwoman nunca oculta un resultado aproximado del centro de la ciudad dentro de una columna de nivel de edificio. Cada fila registra su nivel de resolución, ubicación de coordenadas e instantánea del conjunto de datos para que los modelos posteriores y los auditores sepan exactamente qué precisión tiene cada punto.
+
+## Demostración sobre registros gubernamentales reales
+
+En nuestro [estudio sobre el registro de proveedores de Texas](pathname:///research/provider-registry-meets-usf), Mailwoman normalizó y geocodificó tres conjuntos de datos gubernamentales desconectados —un registro nacional de proveedores, un archivo de financiación de la FCC y una tabla estatal de licencias— que no compartían ningún identificador de cruce, vinculando organizaciones reales sobre un único mapa completamente en local. Consulta nuestra [auditoría de fuentes de Nueva York](pathname:///research/keep-the-receipt) para ver en acción la procedencia por fila.
+
+¿Necesitas enriquecer registros frente a tablas privadas de sucursales o registros nacionales con licencia sin mezclarlos con conjuntos de datos abiertos? Mailwoman monta archivos del cliente como capas SQLite locales aisladas ([guía BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="Enriquece y vincula las tablas de tu data warehouse de forma permanente"
+	lead="Deduplica registros de clientes, adjunta recibos de origen por fila y almacena coordenadas en Postgres, Snowflake o BigQuery para siempre."
+	links={[
+		{ label: "Estudio de vinculación de registros de Texas", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "Auditoría de fuentes de Nueva York", to: "pathname:///research/keep-the-receipt" },
+		{ label: "Trae tus propios datos de direcciones", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

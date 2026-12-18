@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Ola Maps
+description: Compara Mailwoman con Ola Maps (Ola Krutrim) en tarifas publicadas en INR para geocodificación y validación, límites de 2,000 req/min, restricciones de ML/IA y copia, cobertura global y análisis sin conexión.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Ola Maps"
+	title="Ola Maps vs Mailwoman"
+	subtitle="Ola Maps (Krutrim) ofrece API en la nube centradas en la India, respaldadas por OpenStreetMap y telemetría de movilidad, con 100,000 llamadas gratuitas por API al mes y tarifas bajas en INR. Los equipos migran a Mailwoman para obtener cobertura global más allá de la India, analítica y flujos de ML sin restricciones, tarifa plana autoalojada a partir de 350K llamadas mensuales y cero salida de PII."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calcular coste de Ola Maps ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis con AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Con 1M geocodificaciones/mes",
+			competitorLabel: "Ola Maps (INR)",
+			competitorValue: "₹89,100 (~$1,044)",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Uso en ML / IA y analítica",
+			competitorLabel: "ToS de Ola Maps",
+			competitorValue: "Prohibido (§6a XV)",
+			mailwomanValue: "Permitido (datos abiertos)",
+		},
+		{
+			label: "Cobertura geográfica",
+			competitorLabel: "Ola Maps",
+			competitorValue: "Centrado en India",
+			mailwomanValue: "215+ regiones",
+		},
+		{
+			label: "Límite de peticiones",
+			competitorLabel: "FUP de Ola Maps",
+			competitorValue: "2,000 req/min",
+			mailwomanValue: "Local sin límite",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué los equipos migran" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Ola Maps"
+	competitorPoints={[
+		"Tu tráfico se mantiene dentro de las 100,000 llamadas mensuales gratuitas por API de Ola Maps y atiendes exclusivamente a usuarios en la India.",
+		"Necesitas rutas giro a giro en la India, matrices de distancia, planificación de flotas o teselas de tráfico en vivo procedentes de telemetría de movilidad india.",
+		"No introduces las salidas geocodificadas en modelos de ML, analítica predictiva ni flujos de terceros restringidos por los Términos de Ola Maps.",
+	]}
+	mailwomanPoints={[
+		"Tu volumen mensual supera ~315K llamadas de Geocoding (o ~163K de Address Validation), punto en el que las facturas en INR de Ola Maps superan la licencia comercial fija de $250/mes de Mailwoman.",
+		"Utilizas coordenadas geocodificadas en detección de fraude, previsión de demanda, PLN o modelos analíticos, usos prohibidos por la Sección 6(a)(XV) de los Términos de 2026 de Ola Maps.",
+		"Necesitas cobertura global más allá de la India (215+ regiones), análisis sin conexión en WebAssembly de navegador o procesamiento por lotes por encima de 2,000 peticiones/minuto.",
+		"Las direcciones reguladas de clientes (KYC financiero, sanidad, seguros) deben permanecer dentro de tu VPC sin llamadas a API externas.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Ola Maps"
+	caption="Comparativa entre Ola Maps y Mailwoman"
+	groups={[
+		{
+			title: "Precios publicados y límites de tasa",
+			rows: [
+				{
+					topic: "Geocodificación directa e inversa",
+					competitor: {
+						value: "100K gratis, luego ₹99/1K → ₹25/1K",
+						detail:
+							"Tarifas públicas en INR: ₹0 hasta 100K/mes, ₹0.099/petición de 100K a 5M (~$1.16/1K a ₹85/$1) y ₹0.025/petición por encima de 5M (~$0.29/1K).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes fijos",
+						detail:
+							"Consultas locales ilimitadas a cualquier volumen en la India y en 215+ regiones. El alojamiento es independiente.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Precios de validación de direcciones",
+					competitor: {
+						value: "100K gratis, luego ₹339/1K → ₹85/1K",
+						detail:
+							"Address Validation cobra ₹0.339/petición entre 100K y 5M (~$3.99/1K a ₹85/$1) y ₹0.085/petición sobre 5M (~₹305,100 o ~$3,591/mes con 1M de llamadas).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Incluida en la tarifa plana de $250/mes",
+						detail:
+							"El análisis estructural local, la comprobación de códigos postales, la decodificación de DIGIPIN y la abstención de entradas no válidas no tienen coste por petición.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Topes de rendimiento",
+					competitor: {
+						value: "2,000 req/min (Geo) · 1,000 (Valid)",
+						detail:
+							"La Política de Uso Justo de Ola Maps (vigente desde 2026-09-01) limita Forward/Reverse Geocoding y Autocomplete a 2,000 req/min y Address Validation a 1,000 req/min.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Velocidad de CPU local (sin tope API)",
+						detail:
+							"Se ejecuta en proceso en Node.js o contenedores sin estado, sin límites de tasa compartidos en la nube.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Condiciones, cobertura y despliegue",
+			rows: [
+				{
+					topic: "Cláusula de ML / IA y analítica predictiva",
+					competitor: {
+						value: "✕ Prohibido en los Términos de 2026",
+						detail:
+							"La Sección 6(a)(XV) prohíbe usar Ola Products con sistemas de ML/IA como PLN, analítica predictiva, entrenamiento o inferencia; la Sección 6(a)(X) impide modificar o entregar Ola Content a terceros.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Salidas de datos abiertos para cualquier pipeline",
+						detail:
+							"Almacena y cruza coordenadas de datos abiertos en almacenes de datos, procesos analíticos o modelos internos bajo licencias abiertas (con modo opcional sin ODbL).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Cobertura y detalle en la India",
+					competitor: {
+						value: "Telemetría en India + OpenStreetMap",
+						detail:
+							"Cobertura centrada en la India basada en OpenStreetMap (con atribución ODbL obligatoria) más telemetría y enrutamiento de Ola.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Global 215+ regiones · Objetivo IN locality",
+						detail:
+							"El objetivo de soporte registrado para `IN` (`en-Latn`) en Mailwoman está actualmente en nivel `locality`, junto con decodificación DIGIPIN determinista sin conexión (~3.8 m), OpenStreetMap opcional y capas SQLite BYOD.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Residencia de PII y análisis sin conexión",
+					competitor: {
+						value: "Endpoints en la nube de Krutrim",
+						detail:
+							"Envía direcciones sin procesar por HTTPS a `api.olamaps.io`; requiere créditos prepago y acceso a internet.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ VPC, red aislada o WASM en navegador",
+						detail:
+							"El analizador neuronal de 22 MB funciona en Node.js o en pestañas del navegador con cero transferencia saliente de PII.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara las tarifas públicas en INR de Ola Maps (convertidas a ₹85/$1: 100,000 llamadas gratuitas/mes por API, luego ₹99/1K en Geocoding y ₹339/1K en Address Validation hasta 5M de llamadas) frente a la licencia comercial fija de Mailwoman.
+
+<PricingCalculator providerIDs={["ola-maps-geocoding", "ola-maps-validation"]} compact />
+
+<AddressDiff
+	heading="¿Cómo gestiona Ola Maps importaciones logísticas masivas en la India?"
+	intro="Compara qué ocurre cuando un pipeline de comercio electrónico o fintech en la India ingiere 1M de direcciones no estructuradas al mes e introduce las coordenadas en modelos de fraude o demanda:"
+	input="B-14, Indiranagar 2nd Stage, 100 Feet Rd, Bengaluru 560038"
+	competitorName="Ola Maps"
+	chips={[
+		{ tag: "house_number", text: "B-14" },
+		{ tag: "neighborhood", text: "Indiranagar 2nd Stage" },
+		{ tag: "street", text: "100 Feet Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "postcode", text: "560038" },
+	]}
+	competitorOutcome="₹89,100/mes Geocode · Uso en ML/IA vetado"
+	competitorMeta="Cobra ₹0.099/petición tras las 100K iniciales (₹0.339/petición en Address Validation), limita el caudal a 1,000–2,000 req/min y prohíbe usar las salidas en pipelines de ML o analítica predictiva según la Sección 6(a)(XV)."
+	mailwomanOutcome="Analizada y geocodificada en local · $250/mes fijos"
+	mailwomanMeta="Analiza sublocalidad, calle, ciudad y código PIN sin conexión en Node.js o WebAssembly de navegador, resuelve capas abiertas o BYOD sin cobro por llamada y permite uso permanente en almacenes de datos y analítica."
+/>
+
+## Por qué los equipos migran desde Ola Maps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Mantén las coordenadas utilizables en analítica y modelos de ML",
+			body: "La Sección 6(a)(XV) de los Términos de 2026 de Ola Maps prohíbe usar Ola Products en relación con PLN, analítica predictiva, entrenamiento o inferencia. Mailwoman resuelve sobre datos abiertos y tus propias tablas BYOD para que tus flujos de ciencia de datos, riesgo y logística no sufran vetos de IA.",
+		},
+		{
+			title: "Coste fijo predecible a partir de 315K consultas mensuales",
+			body: "El nivel gratuito de 100K/mes de Ola Maps resulta amplio para prototipos, pero 1M de llamadas de Geocoding al mes sube a ₹89,100 (~$1,044/mes) y 1M de Address Validation alcanza ₹305,100 (~$3,591/mes). Mailwoman se mantiene en $250/mes fijos ($2,400/año) con 1M o 10M de peticiones.",
+		},
+		{
+			title: "Expándete fuera de la India sin mantener dos motores de direcciones",
+			body: "Ola Maps está diseñado en torno a las carreteras indias y los límites geoespaciales nacionales DST 2021. Mailwoman ofrece un único analizador de 22 MB y un geocodificador SQLite que cubren más de 215 regiones en escrituras latina y CJK.",
+		},
+		{
+			title: "Elimina los topes por lotes de 2,000 req/min y la transferencia de PII a la nube",
+			body: "Procesar millones de filas de CRM bajo un tope FUP de 1,000–2,000 req/min lleva horas y envía cada dirección de cliente a Krutrim Cloud. Mailwoman procesa importaciones por lotes dentro de tu propia VPC con cero llamadas salientes.",
+		},
+	]}
+/>
+
+Consulta los [precios de Ola Maps](https://maps.olakrutrim.com/pricing), los [Términos y Condiciones de Ola Maps (2026)](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf) y la [Política de Uso Justo de Ola Maps (2026)](https://maps.olakrutrim.com/legal-docs/fair-usage-policy-2026.pdf).
+
+<CompareCTA
+	heading="Ejecuta análisis de direcciones de India y globales en local sin restricciones de ML"
+	lead="Sustituye las facturas por petición en INR, los límites FUP y las prohibiciones de IA por un analizador local de 22 MB y geocodificación permanente con datos abiertos."
+	links={[
+		{ label: "Mappls (MapmyIndia) vs Mailwoman", to: "/compare/mappls" },
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Seguridad y soberanía de datos", to: "/features/security-and-sovereignty" },
+	]}
+/>

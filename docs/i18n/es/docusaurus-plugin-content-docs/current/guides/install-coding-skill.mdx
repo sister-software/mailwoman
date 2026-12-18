@@ -1,0 +1,89 @@
+---
+title: Instalar la habilidad de Mailwoman para Claude Code
+description: Instala, verifica, actualiza y restaura la habilidad de proyecto empaquetada de Mailwoman sin perder cambios locales.
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Instalar la habilidad de Mailwoman para Claude Code
+
+El paquete `mailwoman` contiene `skills/mailwoman/SKILL.md`. Su comando `mailwoman skill install` copia ese directorio en el directorio <code>.claude/skills/mailwoman/</code> de un proyecto. La [documentación de habilidades de proyecto de Claude Code](https://code.claude.com/docs/en/skills#choose-where-skills-load) identifica esa ubicación como una habilidad de proyecto.
+
+El instalador **elimina todo el directorio de destino de la habilidad antes de copiar la versión empaquetada**. No fusiona ediciones locales ni incluye un comando integrado de reversión. Haz una copia de seguridad de cualquier directorio <code>.claude/skills/mailwoman/</code> existente antes de instalar o actualizar. Consulta la [explicación de confianza y límites](../explanation/confidence-and-limits.mdx) para tomar decisiones basadas en puntuaciones.
+
+## Requisitos previos
+
+- <NodeRequirement />.
+- Un proyecto que ejecute Claude Code.
+
+Ejecuta los comandos desde la raíz de ese proyecto. Instala el paquete si el proyecto aún no lo tiene:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Si <code>.claude/skills/mailwoman/</code> ya existe, guarda su contenido actual antes de ejecutar el instalador. Este bloque se detiene sin copiar si ya existe una copia de seguridad anterior:
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+Omite esos comandos de copia de seguridad en una primera instalación, cuando <code>.claude/skills/mailwoman/</code> no exista. Conserva la copia de seguridad hasta comprobar el reemplazo. Una copia fallida puede dejar el destino ausente porque la eliminación ocurre primero.
+
+## 1. Instalar la habilidad empaquetada
+
+Desde la raíz del proyecto, ejecuta la CLI instalada:
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest` acepta un directorio de proyecto. El comando escribe en el directorio <code>.claude/skills/mailwoman/</code> de ese proyecto, con independencia del directorio de trabajo actual. Si tiene éxito, sale con código 0, imprime `PASS (1/1 checks)` con la ruta instalada y escribe `SKILL.md` en el destino.
+
+## 2. Verificar la copia
+
+Comprueba que el archivo existe y coincide con la copia del paquete instalado:
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+Ambos comandos devuelven código 0 cuando la copia instalada coincide con el paquete. El archivo instalado comienza con `name: mailwoman` y describe el análisis, la geocodificación, la validación, la configuración y el reporte de errores. Valida el directorio de habilidades del proyecto con Claude Code:
+
+```sh
+claude plugin validate .claude/skills
+```
+
+Una instalación válida imprime `Validation passed`. La validación comprueba la estructura de la habilidad. Claude Code carga la habilidad del proyecto en las sesiones iniciadas en ese proyecto. Haz commit del archivo de habilidad revisado si el proyecto debe compartirlo con otros colaboradores.
+
+## 3. Actualizarla o restaurarla
+
+Tras actualizar el paquete `mailwoman` del proyecto, haz una copia de seguridad de la habilidad existente como se muestra en Requisitos previos y vuelve a ejecutar los comandos de instalación y verificación. El instalador copia la habilidad desde la versión instalada actualmente en `node_modules/mailwoman`, eliminando cualquier archivo añadido localmente en <code>.claude/skills/mailwoman/</code> y restaurando `SKILL.md` a la versión empaquetada. Revisa las ediciones locales antes de decidir si volver a aplicarlas.
+
+Si el reemplazo no resulta adecuado, restaura el directorio guardado desde la raíz del proyecto. El siguiente bloque mueve la habilidad solo cuando existe <code>.claude/skills/mailwoman.before-update/</code> y <code>.claude/skills/mailwoman.updated/</code> está libre:
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+Cuando existe un reemplazo, los comandos lo conservan en <code>.claude/skills/mailwoman.updated/</code> para inspeccionarlo. La habilidad guardada vuelve a la ruta de proyecto de Claude Code tanto si existe un reemplazo como si una copia fallida dejó el destino ausente. Estos comandos mueven únicamente los directorios de habilidades del proyecto y dejan intacto el paquete npm instalado.
+
+## Qué cubre la habilidad
+
+El archivo empaquetado describe `mailwoman doctor`, una llamada de análisis, la configuración de geocodificación y los campos que conviene incluir en un informe de error. Proporciona instrucciones a Claude Code en lugar de una herramienta ejecutable de Mailwoman. [Informar de un problema](./report-a-problem.mdx) recoge el procedimiento vigente para reportar incidencias. Antes de aplicar las recomendaciones de confianza de la habilidad, comprueba si el estudio citado evaluó los pesos que tienes instalados.

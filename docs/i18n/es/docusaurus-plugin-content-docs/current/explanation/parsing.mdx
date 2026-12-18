@@ -1,0 +1,33 @@
+---
+title: Cómo convierte Mailwoman texto en componentes de dirección
+description: Cómo la forma del texto, las puntuaciones contextuales de etiquetas, la evidencia de nombres de lugar y las reglas del decodificador producen un árbol de análisis.
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Cómo convierte Mailwoman texto en componentes de dirección
+
+¿Por qué `New York` pasa a ser una localidad en `apt 4b 350 5th ave new york ny 10118`, mientras que `NY` pasa a ser una región? Sus roles dependen de la dirección que los rodea. Mailwoman utiliza la línea completa para puntuar etiquetas posibles, aplica reglas estructurales para elegir una lectura coherente y devuelve los segmentos etiquetados en forma de árbol. Una búsqueda geográfica separada puede decidir más tarde qué lugar real identifica un nombre.
+
+## El texto aporta pistas antes de que decida el modelo
+
+El entorno de ejecución normaliza la entrada antes de calcular la forma de la consulta. El clasificador también puede ajustar el uso de mayúsculas y minúsculas antes de etiquetar. En el ejemplo, tanto `input` como `normalized.normalized` siguen siendo `apt 4b 350 5th ave new york ny 10118`, mientras que `tree.raw` es `Apt 4B 350 5TH Ave New York NY 10118`. Los nodos devueltos indexan `tree.raw`: `[19, 27)` selecciona `New York` en esa cadena. [El tutorial del primer análisis](../start.mdx) muestra el árbol completo.
+
+La etapa de forma de consulta detecta pistas como grupos de palabras y texto con forma de código postal. En la [traza de esta entrada](../tutorials/inspect-a-parse.mdx), `10118` coincide con `us_zip`, `fr_postcode` y `de_postcode`. Esos son tres formatos posibles para los mismos cinco caracteres, no tres destinos identificados. La entrada en su conjunto se clasifica como `structured_address`, por lo que toma la ruta de análisis completa. En cambio, una consulta clara de solo código postal o solo localidad puede tomar una ruta rápida que construye un resultado más simple sin etiquetado neuronal.
+
+## El modelo puntúa roles en contexto
+
+En la ruta completa, un agrupador de frases propone límites y el clasificador publicado en-US divide la entrada en piezas de SentencePiece. El modelo puntúa las etiquetas de componente de esas piezas mientras lee el texto circundante. `350` aparece antes de `5TH Ave`, mientras que `New York` aparece entre esa calle y `NY 10118`. Esos vecinos contribuyen a las puntuaciones de etiqueta. En esta etapa, el modelo ha puntuado etiquetas posibles. El decodificador todavía no ha seleccionado la secuencia final.
+
+Cada etiqueta de componente tiene una forma de inicio (`B-locality`), una forma de continuación (`I-locality`) y una forma externa (`O`). Un nombre de lugar de varias piezas puede empezar con `B-locality` y continuar con `I-locality` en lugar de dividirse en dos nombres sin relación. El [esquema de resultados](../reference/schema.mdx#component-tags) enumera las etiquetas de componente.
+
+Un índice opcional de nombres de lugar basado en un transductor de estados finitos (FST) puede ajustar las puntuaciones de las etiquetas coincidentes antes de decodificar. El entorno de ejecución carga el índice desde el paquete de pesos cuando está presente. Una coincidencia significa que el texto aparece como nombre de lugar en ese índice. No asigna una identidad de lugar ni una coordenada. El contexto y las demás puntuaciones de etiqueta siguen influyendo en la lectura.
+
+## El decodificador selecciona segmentos y construye un árbol
+
+Si el clasificador eligiera por separado la puntuación más alta de cada pieza, un componente podría empezar con `I-locality` o cambiar de etiqueta a mitad de una palabra. El clasificador predeterminado emplea búsqueda de Viterbi sobre transiciones BIO válidas. La búsqueda compara secuencias completas de etiquetas, por lo que una pieza puede adoptar una puntuación individual menor cuando eso produce la mejor secuencia válida. Después de esa búsqueda, las reparaciones de coherencia de palabras, de código postal y de unidad pueden modificar etiquetas. A continuación, el constructor del árbol convierte las etiquetas seleccionadas en segmentos de caracteres y adjunta cada nodo a un padre compatible.
+
+En el ejemplo, el árbol devuelto coloca `New York` debajo de `NY` y sitúa la calle y el código postal debajo de la localidad. El árbol registra lo que el analizador leyó en el texto. Un nodo `house_number` no demuestra que el edificio exista, y un nodo `locality` no identifica qué registro geográfico nombra. Un resolvedor configurado puede adjuntar identidades de lugar y coordenadas tras el análisis. [Por qué una coordenada de geocodificación tiene un nivel de precisión](./geocoding.mdx) explica esa búsqueda separada.
+
+El índice de nombres de lugar solo puede ayudar en una decisión de etiquetado ajustada cuando su archivo instalado contiene un nombre coincidente. Las transiciones BIO mantienen la secuencia estructuralmente válida, pero no pueden hacer que una etiqueta incorrecta sea factualmente correcta. La confianza de un nodo describe su decisión de etiquetado, con los límites tratados en [confianza y ambigüedad](./confidence-and-limits.mdx). Para conocer las etiquetas exactas, los segmentos y el origen de cada valor, utiliza el [tutorial de inspección de análisis](../tutorials/inspect-a-parse.mdx) y el [esquema de resultados](../reference/schema.mdx).
