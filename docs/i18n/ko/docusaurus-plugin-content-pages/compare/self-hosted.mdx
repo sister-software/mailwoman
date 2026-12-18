@@ -1,0 +1,144 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: 자체 호스팅 지오코더 선택하기
+description: 전 세계 데이터 RAM, 클라우드 호스팅 적합성, 구축 시간 및 실제 주소 정확도 측면에서 Nominatim, Pelias, Photon과 Mailwoman을 비교합니다.
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="자체 호스팅 엔진"
+	title="자체 호스팅 지오코더 선택하기"
+	subtitle="자체 호스팅은 고객 주소를 사내 네트워크 안에 안전하게 보관하지만, 대부분의 오픈 소스 지오코더는 거대한 데이터베이스 서버와 며칠씩 걸리는 인덱스 구축을 요구합니다. Mailwoman은 60초 만에 파싱을 시작하고, 1 GB 미만의 RAM에서 전 세계 검색을 실행하며, 인덱스 구축 없이 사전 빌드된 SQLite 파일을 제공합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "메모리 및 클라우드 적합성 ↓", to: "#memory", variant: "secondary" },
+		{ label: "인덱스 구축 시간 ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "전 세계 데이터 RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
+		{ label: "전 세계 데이터 RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "전 세계 인덱스 구축",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1–3일",
+			mailwomanValue: "0분",
+		},
+		{ label: "상호명 + 주소", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "메모리 및 클라우드 적합성" },
+		{ id: "setup-time", label: "인덱스 구축 시간" },
+		{ id: "accuracy", label: "실제 환경 정확도" },
+		{ id: "deep-dives", label: "엔진별 가이드" },
+	]}
+/>
+
+## 메모리 사용량, 클라우드 컴퓨팅 TCO 및 엔진별 적합 환경 \{#memory\}
+
+메모리는 자체 호스팅 지오코더를 어디서 실행할 수 있는지, 그리고 소프트웨어가 오픈 소스라도 매달 실제로 얼마의 비용이 드는지를 결정합니다. 전 세계 대상 Nominatim(`128 GB+` RAM) 또는 Pelias(`75 GB` RAM) 클러스터는 엔지니어링 인건비를 제외하고도 클라우드 인스턴스만으로 월 `$500–$1,000+`이 듭니다. Mailwoman은 `1 GB` 미만의 RAM에서 불변 SQLite 파일을 직접 읽으므로 월 `$6–$24` 수준의 소형 컨테이너(마운트하는 국가에 맞춘 디스크 포함)로 충분하며, 22 MB 주소 파서는 브라우저 탭 안에서도 실행됩니다.
+
+<ComparisonBarChart
+	title="전 세계 데이터에 필요한 RAM (낮을수록 유리)"
+	subtitle="Pelias, Photon, Mailwoman은 실측 워밍업 메모리이며 Nominatim은 공식 전 세계 최소 사양입니다."
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "PostgreSQL 전 세계 적재를 위해 128 GB 이상 RAM과 1 TB 이상 NVMe가 필요합니다.",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "컨테이너 6개와 Elasticsearch 클러스터(디스크 약 437 GB)가 필요합니다.",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 GB RAM",
+			note: "단일 Java 및 OpenSearch 컨테이너(디스크 약 89 GB)로 실행됩니다.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "읽기 전용 SQLite 파일 위의 단일 Node.js 프로세스로 실행됩니다.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## 인덱스 구축 시간 제로 — 60초 만에 파싱 시작 \{#setup-time\}
+
+대부분의 자체 호스팅 전 세계 지오코더는 고사양 호스트를 프로비저닝하고 원본 OpenStreetMap 데이터를 다운로드한 뒤 데이터베이스 적재가 끝날 때까지 며칠을 기다려야 합니다. Mailwoman은 `npm`으로 설치하면 1분 이내에 신경망 파서를 바로 실행할 수 있으며, 지오코딩은 별도 적재나 인덱싱 단계 없이 사전 빌드된 읽기 전용 SQLite 국가·전 세계 파일을 엽니다.
+
+<ComparisonBarChart
+	title="전 세계 데이터 적재 및 인덱스 구축 시간 (낮을수록 유리)"
+	subtitle="하드웨어 프로비저닝을 제외한 원본 다운로드 후 실제 데이터베이스 적재 및 인덱싱 소요 시간입니다."
+	unit="시간"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72시간+",
+			note: "PostgreSQL 튜닝과 며칠이 걸리는 전 세계 적재 및 인덱스 구축이 필요합니다.",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48시간+",
+			note: "컨테이너 6개를 구성하고 5개 데이터셋을 적재한 뒤 Elasticsearch를 인덱싱합니다.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "구축 0분",
+			note: "npm install 직후 바로 파싱할 수 있으며, 데이터베이스 적재 없이 사전 빌드된 SQLite 번들을 마운트합니다.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 실제 환경 주소 정확도 \{#accuracy\}
+
+깔끔하게 정제된 주소는 쉽습니다. 하지만 실제 사용자는 도로명 앞에 상호명을 붙여넣거나, 아파트 호수를 추가하거나, 쉼표를 생략하거나, 검색창에 주소가 아닌 텍스트를 입력합니다. Mailwoman은 좌표를 조회하기 전에 내장 신경망 모델로 이러한 문자열을 먼저 파싱하며, 26개국 국가 주소 대장과 선택적 OpenStreetMap 레이어를 기반으로 결과를 결정합니다.
+
+<AllSelfHostedAccuracyChart />
+
+원본 표와 국가별 세부 수치가 필요하신가요? [전체 벤치마크 부록](/evidence/comparisons)을 확인해 보세요.
+
+## 엔진별 상세 비교 \{#deep-dives\}
+
+- **[Nominatim vs Mailwoman](/compare/nominatim)** — PostgreSQL 전 세계 리소스 사용량, 비정형 주소 처리 및 즉시 교체 `@mailwoman/nominatim` 호환성.
+- **[Pelias 및 libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — 6개 컨테이너 Elasticsearch 스택 vs. 단일 SQLite 프로세스, 브라우저 파싱 및 즉시 교체 `@mailwoman/libpostal`.
+- **[C libpostal vs Mailwoman](/compare/libpostal)** — 2–4 GB 네이티브 C 파서 사이드카 vs. Node.js 및 WebAssembly용 Mailwoman 22 MB 글로벌 바이트-스템 모델.
+- **[Photon vs Mailwoman](/compare/photon)** — 로컬 속도, 메모리, 글로벌 국가 주소 대장 커버리지 및 즉시 교체 `@mailwoman/photon`.
+- **[MapTiler vs Mailwoman](/compare/maptiler)** — MapTiler 또는 Protomaps 벡터 타일과 Mailwoman 로컬 파서 및 공개 정액 자체 호스팅 라이선스 결합.
+
+<CompareCTA
+	heading="1 GB 미만의 RAM으로 전 세계 지오코딩을 배포하세요"
+	lead="며칠씩 걸리는 PostgreSQL 적재와 6개 컨테이너 Elasticsearch 클러스터를 건너뛰세요. AGPL로 무료 시작하거나 월 $250 정액 상용 라이선스를 이용할 수 있습니다."
+	links={[
+		{ label: "SaaS 지오코딩 API 비교", to: "/compare" },
+		{ label: "호스팅 대비 API 비용 절감 추정", to: "/pricing#monthly-cost-calculator" },
+		{ label: "전체 벤치마크 방법론", to: "/evidence/comparisons" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

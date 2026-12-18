@@ -1,0 +1,40 @@
+---
+title: 호환 HTTP API
+description: 기본 URL 하나만 변경해 기존 Nominatim, Photon 또는 libpostal REST 클라이언트를 Mailwoman에 바로 연결하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="호환 HTTP API"
+	title="모든 마이크로서비스를 다시 작성하지 않고 Nominatim, Photon, libpostal 클러스터를 교체하세요"
+	lead="사내 서비스 열 개가 이미 Nominatim, Photon GeoJSON 또는 libpostal REST 프로토콜을 사용하고 있다면, 클라이언트 재작성은 인프라 업그레이드를 두 분기짜리 마이그레이션으로 키웁니다. 기본 URL 하나만 바꿔 기존 호출 대상을 Mailwoman의 프로토콜 호환 서버로 전환하고, 무거운 PostgreSQL·OpenSearch·C 바인딩 파드를 종료하세요."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "클라이언트 마이그레이션 가이드", to: "/guides/use-a-compatible-http-client" },
+		{ label: "자체 호스팅 지오코더 선택하기", to: "/compare/self-hosted" },
+	]}
+/>
+
+## URL 하나를 바꿀 때 덜어낼 수 있는 부담 \{#what-you-drop-when-you-switch-one-url\}
+
+전 세계 Nominatim이나 Pelias 클러스터는 전용 클라우드 인스턴스 비용만 월 `$500–$1,000+`이 들며, 며칠에 걸친 데이터 적재와 Vacuum 작업이 필요합니다. Mailwoman의 호환 어댑터는 전 세계 지오코딩을 월 `$6–$24` 컨테이너(`< 1 GB` RAM)로 옮기면서 기존 호출 코드가 우회 처리하던 정확도 문제까지 해결합니다.
+
+- **Nominatim 클라이언트 (`@mailwoman/nominatim`):** `/search`, `/reverse`, `/lookup`, `/status` 엔드포인트를 그대로 유지하면서 상호명 + 주소 및 아파트 질의의 정확도를 기본 Nominatim의 `0%`에서 Mailwoman 기준 `96%`와 `90%`로 끌어올립니다.
+- **Photon 클라이언트 (`@mailwoman/photon`):** `/api` 및 `/reverse` GeoJSON 페이로드를 유지하면서 중앙값 질의 지연 시간을 `290 ms`에서 `8 ms`로 단축하고 OpenSearch JVM 힙을 제거합니다.
+- **libpostal REST 클라이언트 (`@mailwoman/libpostal`):** Python, Go, Java, Ruby 서비스를 위해 `/parser` 및 `/expand` 라우트를 유지하면서 파서 메모리 사용량을 네이티브 C 가중치 `2–4 GB`에서 `92.75%` 비주소 판단 보류율을 갖춘 `22 MB` 글로벌 모델로 줄입니다.
+
+## 섀도 트래픽으로 전환 리스크 낮추기 \{#de-risk-the-switchover-with-shadow-traffic\}
+
+지오코더마다 엣지 케이스 순위 산정 방식이 다르고, 내부 호출 서비스가 문서화되지 않은 선택 필드에 의존하고 있을 수 있습니다. 현재 서버와 나란히 실행되는 Mailwoman 호환 엔드포인트에 대표적인 프로덕션 요청 샘플을 재생하여 각 서비스가 소비하는 정확한 필드의 차이를 비교하고, 실제 트래픽이 검증된 뒤에만 DNS나 환경 변수를 전환하세요([클라이언트 마이그레이션 가이드](/guides/use-a-compatible-http-client)).
+
+<FeatureCTA
+	heading="이번 주에 레거시 지오코더 클러스터를 종료하세요"
+	lead="기본 URL 하나만 교체해 Nominatim, Photon, libpostal 트래픽을 정액 비용의 1 GB 미만 SQLite 런타임으로 이전하세요."
+	links={[
+		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon vs Mailwoman", to: "/compare/photon" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

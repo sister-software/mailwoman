@@ -1,0 +1,48 @@
+---
+title: 중복 주소 매칭
+description: 아파트 번호와 동·호수 구분을 유지하면서 정돈되지 않은 주소 레코드를 정규화하고, 후보 쌍을 블로킹하며, 일치 점수를 산출하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="중복 주소 매칭"
+	title="옆집 이웃을 하나로 합치지 않고 고객 레코드 중복을 제거하세요"
+	lead="서로 다른 아파트 호수를 하나의 고객 프로필로 병합하면 다른 세입자의 청구서, 보험 증권 또는 의료 고지서가 엉뚱한 곳에 발송되는 심각한 컴플라이언스 사고가 발생합니다. 반대로 중복을 그대로 두면 마케팅 비용이 낭비되고 분석이 왜곡됩니다. Mailwoman은 구조화된 구성 요소 단위로 주소를 비교하므로 약어는 정확히 매칭하고 서로 다른 동·호수는 절대 충돌시키지 않습니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "레코드 매칭 가이드", to: "/guides/match-records" },
+		{ label: "CRM 및 MDM 보강", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Levenshtein과 트라이그램 매칭이 주소에서 실패하는 이유 \{#why-levenshtein-and-trigram-matching-fail-on-addresses\}
+
+문자열 유사도는 모든 문자를 동일하게 취급합니다. 퍼지 문자열 지표 기준으로 `Apt 4A`와 `Apt 4B`는 97% 동일하므로, 공격적인 임계값을 적용하면 서로 다른 두 세대가 조용히 병합됩니다. 반면 `350 5th Ave Ste 4B`와 `350 Fifth Avenue #4B`는 아홉 글자나 다르기 때문에 엄격한 임계값에서는 명백한 중복을 놓칩니다.
+
+Mailwoman은 점수를 산출하기 전에 두 문자열을 모두 유형별 필드(`house_number`, `street`, `unit`, `locality`, `postcode`)로 먼저 파싱합니다.
+
+| 레코드 A                                    | 레코드 B                                 | 구성 요소 기반 매칭 결과                                                       |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | 건물 번호, 정규화된 도로명, 호수, 도시, 우편번호가 모두 일치하여 매칭됩니다.   |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | 서로 다른 `unit` 값(`4A` vs `4B`)으로 인해 두 세대를 엄격하게 분리 유지합니다. |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | 회계 감사가 유지되도록 원문 텍스트와 용도 주석을 그대로 보존합니다.            |
+
+## O(n²) 연산이나 API 청구서 없이 수백만 행 중복 제거하기 \{#deduplicate-millions-of-rows-without-quadratic-runtimes-or-api-bills\}
+
+500만 행 규모의 고객 웨어하우스를 종량제 보강 API로 처리하면 갱신할 때마다 수만 달러의 비용이 들고 정규화된 키의 영구 저장도 제한됩니다. Mailwoman은 행당 요금 없이 자체 웨어하우스나 ETL 작업 안에서 실행됩니다.
+
+1. **원본 컬럼을 훼손하지 않고 정규화:** 원문 문자열과 문자 오프셋 맵을 그대로 유지하면서 대소문자, 도로명 약어 및 문장 부호를 정리합니다([입력 정규화 가이드](/guides/normalize-input)).
+2. **점수 산출 전 블로킹:** 정규화된 우편번호, 도로명 또는 도시 기준으로 후보 쌍을 묶어 수백만 레코드를 제곱 시간 비교 대신 몇 분 만에 처리합니다.
+3. **자동 병합과 수동 검토 분리:** 직접 레이블링한 샘플 데이터에서 자동 병합 임계값과 수동 검토 임계값을 각각 보정할 수 있습니다([레코드 매칭 가이드](/guides/match-records)).
+
+<FeatureCTA
+	heading="이웃 호수를 합치지 않고 고객 테이블 중복을 제거하세요"
+	lead="영구 저장을 지원하는 정액 비용으로 자체 파이프라인 안에서 수백만 개의 주소 쌍을 정규화, 블로킹 및 점수화하세요."
+	links={[
+		{ label: "레코드 매칭 가이드", to: "/guides/match-records" },
+		{ label: "CRM 및 MDM 보강", to: "/features/crm-mdm-enrichment" },
+		{ label: "텍사스 등록부 통합 사례", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

@@ -1,0 +1,227 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman vs Geoapify"
+description: "일일 크레딧 한도, 로컬 프라이버시, 국가 주소 대장 vs OpenStreetMap, 브라우저 WebAssembly 파싱 및 정액 라이선스 측면에서 Mailwoman과 Geoapify Geocoding API를 비교합니다."
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify vs Mailwoman"
+	subtitle="Geoapify는 호스팅 OpenStreetMap 지오코딩, 지도 타일, 경로 안내, 등시간선(isoline)을 영구 저장이 가능한 일일 크레딧 SaaS 요금제로 묶어 제공합니다. 반면 일일 크레딧 상한을 없애고, 고객 주소를 자체 스택 안에 보관하며, 브라우저에서 비정형 결제 텍스트를 파싱하고, OpenStreetMap을 넘어 공식 국가 주소 대장을 추가하려는 팀은 Mailwoman으로 전환합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "월간 비용 비교하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "처리량 상한",
+			competitorLabel: "Geoapify",
+			competitorValue: "일일 크레딧 제한",
+			mailwomanValue: "로컬 무제한",
+		},
+		{
+			label: "고객 PII 전송 위치",
+			competitorLabel: "Geoapify",
+			competitorValue: "호스팅 SaaS API",
+			mailwomanValue: "자체 VPC / 브라우저 탭",
+		},
+		{
+			label: "전용 자체 호스팅",
+			competitorLabel: "Geoapify",
+			competitorValue: "월 €700 서버",
+			mailwomanValue: "1 GB 미만 컨테이너",
+		},
+		{
+			label: "독립형 파서",
+			competitorLabel: "Geoapify",
+			competitorValue: "원격 API 전용",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"로컬 파일 없이 단일 호스팅 API 키로 지도 타일, 경로 안내, 등시간선, Places 및 지오코딩을 모두 이용하고자 합니다.",
+		"트래픽이 일일 3,000 크레딧 무료 등급(Geoapify 및 OpenStreetMap 출처 표시 포함) 또는 API 10–50 요금제(월 $59–$179) 범위 안에 머뭅니다.",
+		"호스팅 API로 주소를 전송하고 일일 크레딧 할당량 내에서 운영하는 방식이 아키텍처에 맞습니다.",
+	]}
+	mailwomanPoints={[
+		"간헐적인 대량 배치 임포트나 트래픽 증가로 Geoapify의 일일 크레딧 상한(API 100 월 $299, API 250 월 $609, 전용 서버 월 €700)을 넘깁니다.",
+		"제3자 외부 유출 없이 고객 주소를 자체 VPC, 브라우저 탭 또는 에어갭 네트워크 내부에 유지해야 합니다.",
+		"OpenStreetMap 루프톱 데이터가 부족한 국가(미국, 캐나다, 호주, 브라질, 일본, 대만, 프랑스, 스페인, 이탈리아)에서 공식 국가 주소 대장이 필요합니다.",
+		"92.75% 비주소 판단 보류율을 갖춘 22 MB 브라우저/Node 신경망 파서와 프라이빗 BYOD SQLite 오버레이를 원합니다.",
+	]}
+/>
+
+## 상세 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="Geoapify vs Mailwoman 비교"
+	groups={[
+		{
+			title: "가격 및 처리량",
+			rows: [
+				{
+					topic: "가격 모델",
+					competitor: {
+						value: "일 3K 무료 · 월 $59–$609 등급제",
+						detail:
+							"API 10 $59(일 10K), API 25 $109(일 25K), API 50 $179(일 50K), API 100 $299(일 100K), API 250 $609(일 250K)이며, 미사용 일일 크레딧은 이월되지 않습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "무료 (AGPL) 또는 월 $250 정액",
+						detail: "일일 할당량 초기화나 트래픽 급증 페널티 없이 로컬 조회가 무제한입니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "전용 / 자체 호스팅 옵션",
+					competitor: {
+						value: "월 €700 + 초기 설정비 €200",
+						detail: "전용 호스팅 서버의 지오코딩 처리량은 초당 약 50건으로 제한됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 1 GB 미만 로컬 컨테이너",
+						detail:
+							"자체 VM, Kubernetes 또는 Cloudflare Workers에 배포하고 읽기 전용 SQLite 파일 기반으로 수평 확장할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "저장, 데이터 및 파싱",
+			rows: [
+				{
+					topic: "좌표 저장",
+					competitor: {
+						value: "✓ 영구 저장 (OSM 출처 표시)",
+						detail: "결과 저장 제한이 없으며, OpenStreetMap 출처 표시(무료 등급은 Geoapify 출처 포함)가 필요합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 영구 저장",
+						detail:
+							"설치된 오픈 데이터 라이선스 하에 좌표를 영구 보관하며, 선택적 OpenStreetMap보다 국가 주소 대장을 우선 적용합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "데이터 출처 및 BYOD",
+					competitor: {
+						value: "OpenStreetMap 기반 호스팅 인덱스",
+						detail: "로컬 프라이빗 CSV 또는 Ordnance Survey AddressBase SQLite 오버레이를 지원하지 않습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26개 국가 대장 + 선택적 OSM + BYOD",
+						detail: "공식 정부 주소 대장과 함께 결과별 출처 정보가 포함된 프라이빗 고객 SQLite 레이어를 지원합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 브라우저 및 Node 파서",
+					competitor: {
+						value: "✕ 원격 호출 전용",
+						detail: "자동완성과 파싱 시 매 요청마다 원격 API 크레딧이 소모됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 신경망 파서 내장",
+						detail:
+							"한 줄 폼, 호수, 사서함 및 CJK 문자열을 오프라인으로 파싱하며 92.75%의 비주소 판단 보류율을 제공합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+[Geoapify의 공개 일일 크레딧 등급](https://www.geoapify.com/pricing/)(특정 하루에 배치 작업이 몰리면 일일 한도에 더 빨리 도달하므로 30일 균등 사용을 가정)과 Mailwoman의 정액 라이선스를 비교해 보세요.
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="Geoapify는 집중 배치 작업과 결제 파싱을 어떻게 처리할까요?"
+	intro="일일 크레딧은 이월 없이 24시간마다 초기화되므로, 월 200,000행 일괄 임포트나 잡음이 많은 결제 트래픽은 더 높은 일일 요금제를 필요로 합니다."
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="일일 크레딧 할당량 소모 · 원격 API"
+	competitorMeta="모든 검색 및 자동완성 요청이 이월되지 않는 일일 크레딧 한도에서 차감되며 원본 고객 텍스트가 Geoapify 서버로 전송됩니다."
+	mailwomanOutcome="WASM에서 파싱 · 로컬 지오코딩"
+	mailwomanMeta="Node.js나 브라우저에서 오프라인으로 상가명과 호수를 분리한 뒤, 일일 제한 없이 로컬 국가 주소 대장 SQLite 파일로 위치를 결정합니다."
+/>
+
+## Geoapify에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "집중 배치 작업의 일일 크레딧 제한을 없애세요",
+			body: "Geoapify는 미사용 크레딧을 매일 초기화하므로, 월요일에 250,000행을 임포트하려면 나머지 날에 트래픽이 거의 없더라도 API 250(월 $609) 요금제가 필요합니다. Mailwoman은 일일 상한 없이 로컬 CPU 최대 속도로 배치 작업을 실행합니다.",
+		},
+		{
+			title: "OpenStreetMap을 넘어 공식 국가 주소 대장을 활용하세요",
+			body: "Mailwoman은 선택적 OpenStreetMap 및 프라이빗 BYOD 레이어와 함께 미국, 캐나다, 호주, 브라질, 일본, 대만, 프랑스, 스페인, 이탈리아 등 26개국의 공식 국가 주소 대장을 불러옵니다.",
+		},
+		{
+			title: "PII가 네트워크나 브라우저 탭 밖으로 나가지 않습니다",
+			body: "결제 폼은 클라이언트 측 WebAssembly에서 파싱하고 지오코딩은 자체 VPC 안에서 실행하여 외부 위치 하위 처리자를 추가하지 않습니다.",
+		},
+		{
+			title: "전용 SaaS 노드보다 낮은 인프라 비용",
+			body: "초당 50건으로 제한된 전용 서버에 월 €700을 지불하는 대신, 자체 인프라에서 컨테이너당 1 GB 미만 RAM으로 Mailwoman을 운영하세요.",
+		},
+	]}
+/>
+
+자세한 내용은 [Geoapify 요금 정책](https://www.geoapify.com/pricing/)을 참고하세요.
+
+<CompareCTA
+	heading="일일 크레딧 할당량을 없애고 로컬에서 지오코딩을 실행하세요"
+	lead="브라우저 WebAssembly나 Node.js에서 주소를 파싱하고 일일 한도 초기화 없이 공식 국가 주소 대장으로 위치를 결정하세요."
+	links={[
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage vs Mailwoman", to: "/compare/opencage" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

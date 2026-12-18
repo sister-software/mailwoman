@@ -1,0 +1,53 @@
+---
+title: 통신 및 광통신 MDU 계획
+description: 부정확한 필지 중심점, 충돌하는 세대 수, 우편번호 평균치에 의존해 광통신 구축 규모를 산정하지 마세요. 건물 출입구와 루프톱을 구분하고, 시설 현황서를 감사하며, 공용 관로 Capex를 로컬에서 모델링하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="통신 및 광대역"
+	title="잘못된 주소 계산으로 광통신 구축을 승인하지 마세요"
+	lead="잘못 읽은 필지 중심점 하나가 동네 전체의 인입 케이블 견적을 틀어지게 만들고, 걸러내지 못한 세대 수 불일치 하나가 수익성 있는 MDU 사업을 Capex 손실로 바꿉니다. Mailwoman은 실제 규제 신고 데이터를 바탕으로 출입구 단위 위치 배치, 감사 가능한 시설 현황서 및 공용 관로 경제성 모델을 광통신 설계 팀에 제공합니다."
+	actions={[
+		{ label: "상담 예약", kind: "schedule", primary: true },
+		{ label: "기술 가이드 읽기", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## 일반 지오코더가 광통신 사업성 검토를 망치는 이유 \{#why-standard-geocoders-break-fiber-business-cases\}
+
+일반 소비자용 지오코더는 지도에 표시할 건물 근처에 핀을 하나 찍도록 설계되었습니다. 투자 심의 위원회가 지중 굴착 공사와 MDU 구축을 승인할 때, 4에이커 필지 한가운데 찍힌 핀이나 검증되지 않은 세대 수는 곧바로 막대한 비용 손실로 이어집니다.
+
+- **필지 중심점은 관로 인입 지점이 아닙니다:** 일반 API는 불투명한 좌표 하나만 반환합니다. Mailwoman은 도로변 `entrance` 지점을 `rooftop`, `parcel`, `access` 위치와 구분하므로, 선로 엔지니어가 필지 중심점에서 어림짐작하는 대신 실제 케이블 포설 거리를 측정할 수 있습니다.
+- **세대 수 충돌이 평균값 속에 묻혀서는 안 됩니다:** 한 개발 단지의 아파트 세대 수에 대해 두 공공 신고서가 서로 다른 값을 보고할 때, 대부분의 파이프라인은 한 숫자로 다른 숫자를 덮어씁니다. Mailwoman은 해당 건물을 미해결 상태로 표시하고 엔지니어가 충돌을 해소할 때까지 구축 비용 계산 실행을 중단합니다.
+- **우편번호 평균은 미제공 건물을 가립니다:** 우편번호 단위 집계에서는 기가비트 가용률이 100%로 표시되더라도 그 우편번호 내부의 개별 건물은 서비스가 전혀 제공되지 않는 상태일 수 있습니다. Mailwoman은 건물 좌표와 시설 단위 규제 파일을 결합해 영업 팀과 구축 팀이 실제 공백 지역 기회를 찾아낼 수 있게 합니다.
+
+## 런던 감사에서 20초 만에 밝혀낸 사실 \{#what-our-london-audit-uncovered-in-20-seconds\}
+
+그레이터 런던의 실제 주거 개발 단지 세 곳을 대상으로 13개 공공 데이터셋에 Mailwoman을 실행했습니다. 33개 런던 자치구 전체의 448만 UPRN 레코드와 Ofcom 커버리지 및 환경청 홍수 구역 데이터를 19.6초 만에 스캔했습니다.
+
+일반 GIS 스프레드시트에서는 놓치는 두 가지 핵심 사실이 즉시 드러났습니다.
+
+1. **구축을 중단시켜야 할 세대 수 충돌:** `130-154, 154a Pentonville Road`에서 London Development Database는 계획 주거 세대 수를 119세대로 기록한 반면, GLA 회부 문서에는 118세대로 기재되어 있었습니다. Mailwoman은 임의로 하나를 골라 IRR 모델을 왜곡하는 대신 해당 건물을 미해결로 표시하고 잘못된 세대 수로 다운스트림 Capex 계산이 진행되지 않도록 차단했습니다.
+2. **"100% 커버리지" 우편번호 안에 숨은 미제공 시설 5곳:** `112-132 Cricklewood Lane`에서 우편번호 단위 Ofcom 요약은 `NW2 2DL`의 기가비트 커버리지를 100%로 표시했지만, BDUK의 시설 단위 공개 데이터에서는 반경 50미터 내 77개 건물 중 5곳이 여전히 Gigabit White 상태임이 드러났습니다.
+
+## 공용 관로는 한 번만 계산하고 라이선스 데이터는 격리하세요 \{#model-shared-trenches-once-and-isolate-licensed-data\}
+
+두 MDU가 400미터의 지중 관로를 공유할 때 건물별 단독 견적을 그대로 합산하면 관로 비용이 중복 계상되어 타당성 있는 노선까지 탈락하게 됩니다. Mailwoman의 시나리오 엔진은 선택된 클러스터 전체에서 공유 외부 선로 구간을 한 번만 비용에 반영하고, 정확한 최소 통화 단위로 현금흐름할인(DCF)과 손익분기 가입률을 계산하며, 중복되는 포트폴리오 이중 계상을 차단합니다.
+
+상용 UK Ordnance Survey AddressBase Core 내보내기 파일, US CostQuest Fabric 테이블 또는 사내 선로 자산 목록을 보유하고 있더라도 OpenStreetMap과 섞을 필요가 없습니다. Mailwoman은 프라이빗 대장을 봉인된 로컬 SQLite 레이어 안에 격리하며, 나머지 국가 처리와 비주소 필터링을 모두 로컬에서 끝낸 뒤에만 영국 공식 조회를 귀사의 OS Data Hub 키로 위임할 수도 있습니다.
+
+패키지 이름, TypeScript 예제, 그리고 런던 및 브루클린 FCC BDC 전체 테스트 기록은 [시설 현황서와 규제 데이터로 광통신 MDU 구축 계획 수립하기](/guides/fiber-mdu-planning-pack)와 [프라이빗 주소 레이어 구축 및 Ordnance Survey API 연동하기](/guides/bring-your-own-address-data) 가이드에서 확인할 수 있습니다.
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="실제 시설 레코드로 구축 대상 지역을 감사하세요"
+	lead="엔지니어링 팀과 함께 영국 OS AddressBase Core 연동, 미국 CostQuest Fabric 오버레이 또는 공용 관로 MDU 모델링을 검토해 보세요."
+	links={[
+		{ label: "광통신 MDU 계획 가이드", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder vs Mailwoman (영국 UPRN)", to: "/compare/postcoder" },
+		{ label: "자체 주소 데이터 연동하기", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

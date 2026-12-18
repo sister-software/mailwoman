@@ -1,0 +1,60 @@
+---
+title: 데이터 및 로케일
+description: 지리 데이터 번들, 파서 모델 및 설치 상태 확인 방법입니다.
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# 데이터 및 로케일
+
+레지스트리에는 다운로드할 수 있는 지리 파일 목록이 정의되어 있습니다. 애플리케이션에서 어떤 파일을 사용할 수 있는지 확인하려면 [설치 상태를 확인](#check-an-installation)하세요. 리졸버가 해당 파일을 찾는 방식은 [패키지 및 런타임](./packages-and-runtime.mdx)에서 설명합니다.
+
+## 공개된 데이터 번들
+
+`mailwoman/data/published/bundles` 내보내기는 아래 번들들을 선언합니다. 각 번들의 국가 항목은 필수 장소 조회 이후 해당 레이어가 정밀도를 높일 수 있는 범위를 설명합니다. 특정 주소에 일치하는 레코드가 있는지는 해당 레이어의 원본 데이터에 따라 달라집니다.
+
+| 번들        | 역할 및 선언된 적용 범위                                                             | 필수 번들         | 아티팩트 및 출처                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | 레지스트리에서 244개 국가를 포괄한다고 설명하는 행정 구역 후보 및 우편번호 커버리지. | 없음.             | Who's On First, GeoNames, Overture Divisions 및 OpenStreetMap 북아일랜드 우편번호 행으로 구성된 단일 글로벌 후보 데이터베이스(`gazetteer/2026-12-11a/candidate.db`).   |
+| `poi`       | <Countries codes="US CA MX FR" /> 내 관심 지점(POI).                                 | 선언된 항목 없음. | 단일 Overture Places 데이터베이스(`poi/2026-07-20a/poi.db`).                                                                                                           |
+| `fr`        | 프랑스 주소 지점.                                                                    | `candidate`.      | 단일 Base Adresse Nationale 소재지(situs) 데이터베이스(`street/fr/2026-07-10/situs.db`). 레지스트리에 보간(interpolation) 레이어는 선언되어 있지 않습니다.             |
+| `us`        | 미국 도로 보간.                                                                      | `candidate`.      | 주별 TIGER/Line 보간 데이터베이스 51개(`street/us/<slug>/2026-10-02/interp.db`). 특정 주 또는 워싱턴 D.C. 하나만 선택하려면 `data pull us --only <slug>`를 사용하세요. |
+
+네 가지 레지스트리 항목은 모두 활성 선택(active-selection) 방식의 설치를 사용합니다. `data pull`은 데이터 루트의 `db/<role>/<artifact id>/` 트리 아래에 버전이 지정된 아티팩트를 저장하고 활성 선택을 업데이트합니다. 레지스트리의 `localPath`는 리더(reader)가 함께 참조할 수 있는 관례적 경로이며, 활성 선택은 다운로드가 성공한 뒤 실제로 사용되는 파일을 가리킵니다. 후보 경로 우선순위는 [런타임 레퍼런스](./packages-and-runtime.mdx#runtime-variables-and-path-precedence)에서 확인할 수 있습니다. 기록된 원본 이용 약관은 [데이터 및 라이선스](/product/data-and-licensing)에서, 레지스트리의 예상 크기는 [릴리스 상태](/product/limits-and-status#downloadable-data-in-the-published-registry)에서 확인하세요.
+
+공개된 CLI는 <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />용 빌드 레시피인 `osm-address-points`와 코드 전용 로컬 BYOD 레시피 두 가지를 제공합니다. 하나는 명시적 `--column-map`을 사용해 모든 국가의 CSV를 처리하는 `custom-address-points`이고, 다른 하나는 고객이 직접 제공한 <Country code="GB" /> Ordnance Survey AddressBase Core CSV에서 `UPRN`, `USRN`, `TOID`를 보존하는 `os-addressbase`입니다([프라이빗 주소 레이어 구축하기](../guides/bring-your-own-address-data.mdx) 참고). 또한 저장소 빌드 도구는 허용적 라이선스의 국가 Overture 주소 지점 23개국(<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, 일본 MLIT ISJ 대장은 블록 단위)을 등록하고 있습니다. 레시피나 국가 등록은 입력 가능한 국가를 식별할 뿐이며, 결과를 사용하려면 로컬 빌드 및 설치를 완료해야 합니다. 다운로드 가능한 네 가지 번들 항목은 이와 별개의 배포 경로입니다.
+
+## 모델 패밀리 및 로케일 패키지
+
+`@mailwoman/neural-weights-en-us`에는 라틴, 키릴, 아랍, 인도계(Indic) 및 CJK 문자를 처리하는 파서가 포함되어 있습니다. 로케일 오버레이는 우편번호 앵커 같은 조회 데이터를 제공합니다. 지리 데이터베이스는 별도로 다운로드해야 합니다.
+
+| 패밀리 그래프 패키지              | 입력 인코더                   | 선언된 로케일 패키지 또는 ID                                                     | 선택 메커니즘                                                                                                      |
+| --------------------------------- | ----------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `@mailwoman/neural-weights-en-us` | 통합 글로벌 `byte-stem` 모델. | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | 로케일에 따라 기본 그래프와 설치된 오버레이가 선택됩니다. 이 그래프는 CJK 문자도 처리합니다.                       |
+| `@mailwoman/neural-weights-cjk`   | 문자 ID (레거시 CJK 패밀리).  | `cjk`, `ja-jp`, `zh-cn`.                                                         | 한자(Han), 가타카나, 히라가나, 한글 호출자가 문자 그래프를 명시적으로 불러올 수 있도록 `families.ts`에 유지됩니다. |
+
+나열된 각 로케일 ID는 `@mailwoman/neural-weights-<id>` 패키지에 매핑됩니다. `cjk` ID는 레거시 문자 그래프 패키지를 가리킵니다. 패밀리 선언에는 `ko-kr` 또는 `zh-tw` 오버레이가 포함되어 있지 않습니다. 사전 학습 모델 아티팩트는 [Sister Software Hugging Face 조직](https://huggingface.co/sister-software)에도 게시되어 있습니다. 설치된 en-US 그래프 예시는 [첫 번째 파싱](/start)에서, 파서의 로케일 및 유형 트레이스는 [파싱 결과 살펴보기](/tutorials/inspect-a-parse)에서 확인할 수 있습니다.
+
+## 지원 국가 및 언어
+
+[지원 레퍼런스](./support.mdx)에는 Mailwoman의 지원 대상인 각 국가, 입력 텍스트의 언어 및 문자 체계, 지원 대상으로 테스트된 최하위 구성 요소가 나열되어 있습니다. 이 목록은 `@mailwoman/codex/support`에 포함되어 배포됩니다. 각 국가 그룹별로 날짜가 기록된 근거는 [범위 선언(SCOPE.mdx)](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)에 보관되어 있습니다.
+
+보유 데이터 현황은 [관할 구역별 커버리지](./coverage.mdx)에서, 측정 결과는 [벤치마크](/evidence/benchmarks)에서 확인하세요.
+
+## 지역 상주 의무 및 로컬 전용 빌드 \{#territorial-residency-and-local-only-builds\}
+
+일부 국가의 주소 또는 도로 데이터셋은 법령상 국외 반출이 금지되어 있어 공개 버킷을 통해 배포할 수 없습니다. Mailwoman은 이러한 레이어에 `tier: "build-local"`과 `LicenseObligation.DataResidency`를 표시하여 공개 배포를 차단하는 한편, 권한을 보유한 운영자가 허용된 관할 구역 내에서 직접 빌드하고 서비스할 수 있도록 합니다.
+
+예를 들어 대한민국의 「도로명주소법」 제25조 제10항(`도로명주소법 제25조 제10항`)과 같은 법 시행령 제46조(`시행령 제46조`)는 행정안전부 장관의 허가 없이 공개가 제한되는 주소정보기본도(`주소정보기본도`), 주소정보안내도(`주소정보안내도`), 출입구 좌표 요약 및 전자주소지도를 대한민국 국외로 반출하는 행위를 제한합니다. 대한민국 내에서 행정안전부(MOIS)의 인가된 로컬 추출 데이터를 보유한 운영자는 `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local`의 `buildKRJusoLocalStreets`를 사용하여 로컬 `streets.db`(`EPSG:5179` 또는 WGS84 입력, `tier: "build-local"` 및 `LicenseRef-KR-Juso-Coordinates-Domestic-Only` 표기)를 컴파일할 수 있습니다. `build-local` 아티팩트는 국외 오브젝트 스토리지나 공개 CI 러너로 미러링하지 마세요.
+
+## 설치 상태 확인 \{#check-an-installation\}
+
+애플리케이션의 환경과 데이터 루트에서 다음 명령을 실행하세요.
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status`는 선언된 4개 번들(총 54개 아티팩트)을 로컬 파일과 대조하여 요청한 번들 중 누락된 항목이 있으면 종료 코드 1을 반환합니다. 특정 번들이나 지정된 데이터 루트만 확인하려면 `mailwoman data status places --data-root /absolute/data/root`를 실행하세요. `doctor --verbose`는 `$MAILWOMAN_DATA_ROOT`를 읽어 확인된 데이터 루트, 데이터베이스 경로 및 가중치를 보고합니다. 지리 데이터베이스가 없는 새 데이터 루트에서는 `mailwoman data status places`가 종료 코드 1을 반환하고 누락된 번들과 예상 크기를 나열하는 반면, `mailwoman doctor --verbose`는 런타임과 모델 가중치가 파싱할 준비가 되어 있으면 종료 코드 0을 반환합니다. 다운로드한 번들로 지오코딩을 실행하는 방법은 [주소 파일 지오코딩하기](../tutorials/geocode-a-file.mdx)를 참고하세요.

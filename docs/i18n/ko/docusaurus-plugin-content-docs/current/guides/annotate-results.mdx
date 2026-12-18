@@ -1,0 +1,235 @@
+---
+title: 결과에 주석(어노테이션) 추가하기
+description: 좌표 및 국가 어노테이터를 조합하고, 소비자 출력 형식을 선택하며, 출처 근거를 유지하는 방법을 설명합니다.
+role: guide
+source-of-truth: packages/annotations/lib/index.ts, packages/spatial/lib/coordinate/formats.ts, packages/codex/lib/country/reference.ts, packages/core/lib/decoder/serialize/json.ts
+verified-with: published @mailwoman/annotations, spatial, codex, core v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 결과에 주석(어노테이션) 추가하기
+
+소비자가 좌표 형식이나 국가 참조 데이터처럼 좌표에서 파생된 부가 정보를 필요로 할 때 이 절차를 사용합니다. 소비자가 반복된 구성 요소, 좌표 출처 정보, 또는 위치 결정 근거도 함께 필요로 한다면 주소 파싱 결과나 지오코딩 결과를 별도로 보관하세요. 아래 예제는 명시적인 좌표와 주소 필드를 직접 전달하므로 지오코딩 데이터베이스를 설치하지 않고도 실행할 수 있습니다.
+
+## 사전 준비
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install @mailwoman/annotations @mailwoman/spatial @mailwoman/codex @mailwoman/core
+```
+
+아래에서 사용하는 좌표 형식 어노테이터와 국가 참조 어노테이터는 지리 데이터베이스가 필요하지 않습니다. 뒤이어 나오는 반복 구성 요소 검사는 `@mailwoman/core`를 사용합니다.
+
+## 두 어노테이터 조합 및 검증
+
+다음 코드를 `annotate.ts`로 저장하세요. `composeAnnotators`는 각 어노테이터를 실행해 부분 `AnnotationSet`을 병합하며, 예외를 던지는 어노테이터는 건너뜁니다. 두 어노테이터가 같은 키를 반환하면 뒤쪽 값이 앞쪽 값을 덮어씁니다. 아래의 명시적 검사는 기대한 두 필드 중 하나라도 없으면 예제를 중단합니다.
+
+```ts
+import { composeAnnotators, toNative, toOpenCage } from "@mailwoman/annotations"
+import { countryReferenceAnnotator } from "@mailwoman/codex/country"
+import { coordinateFormatAnnotator } from "@mailwoman/spatial"
+
+const annotate = composeAnnotators([coordinateFormatAnnotator, countryReferenceAnnotator])
+
+const set = await annotate({
+	lat: 38.8977,
+	lon: -77.0365,
+	countryCode: "US",
+	date: new Date("2026-11-09T12:00:00Z"),
+})
+
+if (!set.dms || set.iso3166?.alpha2 !== "US") {
+	throw new Error("The coordinate or country annotator returned no expected value")
+}
+
+const native = toNative(set)
+const openCage = toOpenCage(set)
+
+console.log(JSON.stringify({ native, openCage }, null, 2))
+```
+
+`node annotate.ts`를 실행합니다.
+
+```json
+{
+	"native": {
+		"dms": {
+			"lat": "38° 53′ 51.72″ N",
+			"lon": "77° 2′ 11.40″ W"
+		},
+		"mgrs": "18SUJ2339407395",
+		"maidenhead": "FM18lv",
+		"geohash": "dqcjqcpex",
+		"mercator": {
+			"x": -8575663.95249602,
+			"y": 4707028.550805139
+		},
+		"qiblaBearing": 56.561521466160855,
+		"sun": {
+			"rise": 1794224722,
+			"set": 1794261676,
+			"noon": 1794243199
+		},
+		"callingCode": 1,
+		"currency": {
+			"isoCode": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"flag": "🇺🇸",
+		"timezone": null,
+		"iso3166": {
+			"alpha2": "US",
+			"alpha3": null,
+			"numeric": null
+		},
+		"nuts": null,
+		"unLocode": null,
+		"fips": null,
+		"wikidata": null
+	},
+	"openCage": {
+		"DMS": {
+			"lat": "38° 53′ 51.72″ N",
+			"lng": "77° 2′ 11.40″ W"
+		},
+		"MGRS": "18SUJ2339407395",
+		"Maidenhead": "FM18lv",
+		"Mercator": {
+			"x": -8575663.95249602,
+			"y": 4707028.550805139
+		},
+		"geohash": "dqcjqcpex",
+		"qibla": 56.561521466160855,
+		"sun": {
+			"rise": {
+				"apparent": 1794224722
+			},
+			"set": {
+				"apparent": 1794261676
+			}
+		},
+		"callingcode": 1,
+		"currency": {
+			"iso_code": "USD",
+			"name": "United States dollar",
+			"symbol": "$"
+		},
+		"flag": "🇺🇸"
+	}
+}
+```
+
+`toNative(set)`은 어노테이터가 값을 제공하지 않은 키까지 포함한 전체 `AnnotationSet`을 반환합니다. `toOpenCage(set)`은 채워진 필드만 해당 소비자의 키 이름으로 변환해 출력합니다. `dms.lon`을 `DMS.lng`로, `qiblaBearing`을 `qibla`로, `currency.isoCode`를 `currency.iso_code`로 매핑하며, `iso3166`과 `sun.noon`은 제외합니다. 이 예제에는 시간대 어노테이터가 조합되지 않았으므로 네이티브 출력의 `timezone`은 `null`입니다.
+
+## 주소 필드로 schema.org Place 생성하기
+
+`toSchemaOrg`는 전용 `SchemaOrgInput` 타입, 즉 좌표와 애플리케이션이 이미 선택한 주소 필드를 받습니다. 다음 코드를 `place.ts`로 저장하세요.
+
+```ts
+import { composeStreetAddress, toSchemaOrg } from "@mailwoman/annotations"
+
+const place = toSchemaOrg({
+	lat: 38.8977,
+	lon: -77.0365,
+	streetAddress: composeStreetAddress({ houseNumber: "1600", street: "Pennsylvania Avenue NW" }),
+	locality: "Washington",
+	region: "DC",
+	postalCode: "20500",
+	countryCode: "US",
+})
+
+console.log(JSON.stringify(place, null, 2))
+```
+
+`node place.ts`를 실행합니다.
+
+```json
+{
+	"@context": "https://schema.org",
+	"@type": "Place",
+	"geo": {
+		"@type": "GeoCoordinates",
+		"latitude": 38.8977,
+		"longitude": -77.0365
+	},
+	"address": {
+		"@type": "PostalAddress",
+		"streetAddress": "1600 Pennsylvania Avenue NW",
+		"addressLocality": "Washington",
+		"addressRegion": "DC",
+		"postalCode": "20500",
+		"addressCountry": "US"
+	}
+}
+```
+
+이 직렬화 함수는 전달된 번지와 도로명을 하나의 `streetAddress` 문자열로 결합하며, 입력에는 좌표와 주소 필드만 담깁니다. 소비자가 `AnnotationSet`, 반복된 주소 구성 요소, 또는 지오코딩 출처 정보를 필요로 한다면 원본 파싱 트리나 지오코딩 결과를 따로 유지하세요. 지오코딩 결과의 `dropped_components`, `unfollowed_components`, `coordinate_source`는 [결과 스키마](../reference/schema.mdx)에 설명되어 있습니다.
+
+## 트리를 버리기 전에 평탄화 투영 확인하기
+
+아래 픽스처는 알려진 구조에서 `decodeAsJSON`이 어떻게 동작하는지 보여 주기 위해 두 개의 `locality` 노드를 가진 트리를 직접 구성합니다. 다음 코드를 `repeated.ts`로 저장하세요.
+
+```ts
+import { decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+
+const raw = "07691 Portopetro, Illes Balears, Spain"
+
+const node = (tag: AddressNode["tag"], value: string, children: AddressNode[] = []): AddressNode => {
+	const start = raw.indexOf(value)
+
+	return { tag, value, start, end: start + value.length, confidence: 1, children }
+}
+
+const tree: AddressTree = {
+	raw,
+	roots: [
+		node("country", "Spain", [
+			node("locality", "Portopetro", [node("postcode", "07691")]),
+			node("locality", "Illes Balears"),
+		]),
+	],
+}
+
+const flat = decodeAsJSON(tree, { includeDropped: true })
+
+console.log(
+	JSON.stringify(
+		{
+			treeLocalities: tree.roots[0].children.map((child) => child.value),
+			flatLocality: flat.locality,
+			dropped: flat.dropped,
+		},
+		null,
+		2
+	)
+)
+```
+
+`node repeated.ts`를 실행합니다.
+
+```json
+{
+	"treeLocalities": ["Portopetro", "Illes Balears"],
+	"flatLocality": "Portopetro",
+	"dropped": [
+		{
+			"tag": "locality",
+			"value": "Illes Balears",
+			"kept": "Portopetro"
+		}
+	]
+}
+```
+
+평탄화된 객체에는 `locality` 값이 하나만 들어갑니다. `includeDropped: true`를 설정하면 누락된 스팬과 그 자리를 차지한 값이 함께 보고됩니다. 정확한 스팬과 계층 관계가 중요하다면 `tree`를 그대로 유지하세요. 지오코딩 결과에도 출처 필드가 담겨 있지만 이 어노테이션 직렬화 함수들은 이를 제외합니다. 실제 `coordinate_source` 값은 [주소 파일 지오코딩하기](../tutorials/geocode-a-file.mdx)에서 확인할 수 있습니다.
+
+## 데이터베이스 기반 어노테이션 추가하기
+
+조회 패키지들은 `makeTimezoneAnnotator`, `makeUNLocodeAnnotator`, `makeNUTSAnnotator`도 제공합니다. 각 함수는 자체 조회 데이터베이스를 읽습니다. `composeAnnotators`는 예외를 던지는 어노테이터를 건너뛰고 해당 필드를 `null`로 남겨 두므로, 어노테이터를 조합한 뒤에는 기대하는 출력 필드를 각각 확인하세요.
+
+주소 결과를 생성하는 파서 및 지오코더 호출 방법은 [라이브러리 레퍼런스](../reference/library.mdx)에서 다룹니다.

@@ -1,0 +1,31 @@
+---
+title: 한계 및 커버리지
+description: 무료 기본 번들, 라이선스 국가 주소 대장, OpenStreetMap 오버레이 및 평가된 주소 커버리지를 구분해 안내합니다.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 한계 및 커버리지
+
+내장된 22 MB 글로벌 신경망 파서는 별도의 지리 데이터베이스 없이 215개 이상 지역(라틴 및 CJK 문자)의 주소 텍스트에 레이블을 지정합니다. 좌표를 결정하려면 애플리케이션이 요구하는 지역과 정밀도 등급에 맞는 로컬 SQLite 데이터를 설치하세요.
+
+공개된 파서 가중치 정보는 [모델 카드](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)에서 확인할 수 있습니다.
+
+## 게시된 데이터 레이어 \{#downloadable-data-in-the-published-registry\}
+
+| 레이어 등급                                                      | 포함 내용                                                                                                                                                | 이용 조건                                                        |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 기본 번들 (`candidate`, `poi`, `fr`, `us`)                       | 전 세계 장소 후보 및 우편번호, 북미·프랑스 POI(<Countries codes="US CA MX FR" />), 프랑스 BAN 루프톱, 미국 TIGER/Line 도로 범위.                         | `mailwoman data`를 통한 무료 공개 다운로드                       |
+| 국가 주소 대장 (26개국)                                          | 미국 NAD, 프랑스 BAN, 호주, 뉴질랜드, 노르웨이, 일본, 스페인, 이탈리아 및 기타 18개국의 국가 주소 대장으로 구축한 허용적(무-ODbL) 루프톱 및 도로 레이어. | 적격 AGPL 사용 신고, 30일 평가 키 또는 상용 키                   |
+| OpenStreetMap 오버레이 (전 세계 도로 + 5개국 루프톱)             | ODbL 출처 표시 조건으로 제공되는 전 세계 OSM 도로망(`60.3M` 도로) 및 <Countries codes="DE GB ID PK VN" /> OSM 루프톱 레이어.                             | Earth 호스팅 기본 포함, 또는 `mailwoman data` 레시피로 로컬 빌드 |
+| 프라이빗 BYOD 레이어 (`custom-address-points`, `os-addressbase`) | ODbL 데이터 혼입 없이 로컬에서 컴파일하는 고객 전용 CSV 레이어 또는 라이선스 주소 대장(예: Ordnance Survey AddressBase Core).                            | 로컬 빌드 ([BYOD 가이드](/guides/bring-your-own-address-data))   |
+
+다운로드 가능한 번들과 전송 크기는 `mailwoman data --list`로 확인할 수 있습니다. **사용자 머신에 설치된** 파일을 검증하려면 `mailwoman data status`와 `mailwoman doctor`를 실행하세요. 각 레이어의 세부 사항은 [데이터 및 로케일](/reference/data-and-locales)과 [원본 이용 조건](/product/data-and-licensing)을 참고하세요.
+
+## 로케일 지원 범위 및 평가 \{#locale-claims-and-evaluation\}
+
+[지원 레퍼런스](/reference/support)에서는 자동화된 각 지원 대상이 다루는 국가, 입력 언어, 문자 체계 및 가장 세밀한 구성 요소를 명시합니다.
+
+<SupportMatrix />
+
+좌표 정확도는 별도로 측정합니다. 사용된 모델, 입력 및 데이터는 [벤치마크 기록](/evidence/benchmarks), [범위 선언](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx), [평가 원장](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json)에 기록되어 있습니다. 각 결과는 테스트된 모집단에 한정한 정확도를 측정한 값입니다.

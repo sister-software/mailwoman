@@ -1,0 +1,100 @@
+---
+title: 파싱 또는 지오코딩 문제 보고하기
+description: 정확한 Mailwoman 결과를 수집하고, 눈에 띄는 첫 번째 불일치를 식별해 적절한 보고 경로로 제출하는 방법을 안내합니다.
+role: guide
+audience: developers
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, GitHub bug-report.yml and SECURITY.md checked 2026-11-26
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 파싱 또는 지오코딩 문제 보고하기
+
+이 절차를 따르면 정확한 입력, 기대 결과와 관측 결과, 눈에 띄는 첫 번째 불일치, 패키지 및 데이터 버전, 그리고 안전한 제출 경로를 갖춘 재현 가능한 보고서를 작성할 수 있습니다.
+
+## 사전 요구 사항
+
+- <NodeRequirement />.
+- 해당 결과를 재현할 수 있는 Mailwoman 설치 환경.
+- 공개 가능한 주소를 사용하세요. 파서 트레이스에는 전체 입력이 포함됩니다. 유일한 재현 사례가 비공개 주소를 포함하고 있다면 트레이스를 로컬에만 보관하고 [hello@sister.software](mailto:hello@sister.software)로 이메일을 보내 비공개 보고 절차를 협의하세요.
+- 보안 취약점으로 악용될 수 있는 동작이라면 공개 이슈를 작성하기 전에 [비공개 보안 경로](#report-a-security-issue)를 사용하세요.
+
+## 1. 기대 결과와 관측 결과 기록하기
+
+스크립트(문자 체계), 공백, 문장 부호, 대소문자를 포함해 입력을 그대로 복사하세요. 관측 값 옆에 기대하는 구성 요소 또는 좌표를 적습니다. 좌표가 잘못된 경우에는 파싱된 구성 요소가 정확했는지도 함께 밝혀 주세요. 기대 결과는 주소 소유자가 제공한 값이나 공개된 참조 레코드처럼 출처를 특정할 수 있는 근거에서 가져와야 합니다.
+
+이 페이지 전반에서 사용하는 예제는 가상의 주소입니다. 보고서 형식을 설명하기 위한 것이며, 지어낸 지명에는 권위 있는 기대 파싱 결과가 존재하지 않습니다.
+
+| 입력                                       | 이 연습에서의 기대 결과                     | 예제에서의 관측 결과                                  |
+| ------------------------------------------ | ------------------------------------------- | ----------------------------------------------------- |
+| `17 Imaginary Lane, Exampletown, ZZ 00000` | `Exampletown`은 `locality`, `ZZ`는 `region` | `Exampletown`은 `dependent_locality`, `ZZ`는 `region` |
+
+## 2. 파서 출력 저장하기
+
+`ADDRESS`에 정확한 입력을 지정합니다. 문제가 발생했을 때 사용한 로캘로 설치된 CLI를 실행하세요. 다음 명령은 전체 JSON 트레이스와 표준 오류 진단을 별도의 로컬 파일에 저장합니다:
+
+```sh
+ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
+npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
+```
+
+`trace.json`에서 `input`, `normalized`, `locale`, `kind`, `path`, `tree`를 확인하세요. 선택적 우편번호 접두사 인덱스 누락 같은 런타임 경고는 메인테이너가 트레이스를 해석하는 데 영향을 주므로 `parse.stderr`도 `trace.json`과 함께 보관하세요.
+
+지오코딩 결과에 문제가 있다면 정확한 `mailwoman geocode` 명령, 전체 응답 또는 오류, 그리고 사용한 데이터 번들도 함께 수집하세요. 파싱 명령은 레이블이 지정된 구성 요소를 반환하며, 좌표를 얻으려면 리졸버와 지리 데이터베이스가 필요합니다. 이 페이지의 예제는 파싱만 테스트합니다.
+
+## 3. 눈에 띄는 첫 번째 불일치 식별하기
+
+각 단계를 순서대로 비교하세요. `normalized.normalized`부터 시작해 `locale`과 `kind`, 그다음 `tree`의 레이블과 스팬을 확인합니다. 지오코딩의 경우 리졸버의 후보 목록, 선택된 좌표, `resolution_tier`를 보기 전에 파싱 트리를 먼저 비교하세요. 각 필드의 의미는 [스키마 레퍼런스](../reference/schema.mdx)에서 확인할 수 있습니다.
+
+위 가상 예제에서는 `normalized.normalized`가 입력을 그대로 보존하고 `kind.kind`도 `structured_address`입니다. 눈에 띄는 첫 번째 불일치는 `tree`에 있습니다. 반환된 최상위 노드가 `Exampletown`에 `dependent_locality` 태그를 붙였지만, 이 연습에서는 `locality`를 기대했습니다. 별도의 최상위 노드는 기대한 대로 `ZZ`에 `region` 태그를 지정했습니다. CLI 트레이스만으로는 `Exampletown` 레이블의 원인이 분류, 디코딩, 복구(repair) 중 어느 단계인지 단정할 수 없습니다. 따라서 이슈 양식의 **First stage that diverges** 필드에서는 **Unknown**을 선택하고, **Evidence and scope**에 눈에 보이는 트리 차이를 설명하세요. 수집한 근거가 특정 단계를 지목할 때만 해당 단계를 선택하세요.
+
+## 4. 환경 기록하기
+
+동일한 설치 환경에서 다음 명령을 실행합니다:
+
+```sh
+node --version
+node -p "require('mailwoman/package.json').version"
+npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
+```
+
+처음 두 명령이 출력한 버전을 아래 예제처럼 **Artifacts under test**에 복사하세요. 모델 또는 가중치 버전, 설정된 로캘, 운영 체제, 관련 데이터 번들과 시점(vintage), 호출에 영향을 주는 런타임 플래그도 함께 기록하세요. `doctor.json`과 트레이스에는 로컬 경로, 설정 세부 정보, 입력 주소가 포함될 수 있으므로 공유하기 전에 반드시 검토하세요.
+
+## 5. 버그 보고 양식 작성하기
+
+[Mailwoman 이슈 선택 페이지](https://github.com/sister-software/mailwoman/issues/new/choose)를 열고 **Bug report**를 선택하세요. 양식은 **Failing input**, **Expected result**, **Observed result**, **First stage that diverges**, **Evidence and scope**, **Artifacts under test**, **Reproduction**을 필수로 요구합니다. **Why chain** 필드에는 근거가 뒷받침하는 인과 단계만 적으세요. 제출 확인란도 체크해야 합니다.
+
+가상 예제의 핵심 필드는 다음과 같이 작성합니다. 비공개 데이터가 없는지 검토한 뒤 전체 `trace.json`을 **Observed result** 아래에 붙여넣거나 이슈에 첨부하세요.
+
+| 양식 필드                 | 모의 작성 내용                                                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                      | `locality`                                                                                                                                                                      |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                      |
+| Expected result           | 이 연습에서는 `Exampletown`을 `locality`, `ZZ`를 `region`으로 기대합니다. 지어낸 지명에 대한 픽스처 기대값입니다.                                                               |
+| Observed result           | `tree.roots[0]`은 `tag: "dependent_locality", value: "Exampletown"`입니다. `tree.roots[1]`은 `tag: "region", value: "ZZ"`입니다. 전체 트레이스를 포함합니다.                    |
+| First stage that diverges | `Unknown`. 트리가 눈에 띄는 첫 번째 불일치입니다. 트레이스만으로는 모델과 디코더 중 원인을 분리할 수 없습니다.                                                                  |
+| Evidence and scope        | 입력, 정규화 텍스트, `structured_address` 종류가 트레이스에 나타납니다. `Exampletown` 레이블이 연습 기대값과 다릅니다. 단일 합성 재현 사례이며 정확도 수치는 주장하지 않습니다. |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json`에서 지명 사전(가제티어) 누락이 보고됩니다.         |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                            |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`         |
+
+실제 보고서 내용에 맞춰 양식의 필수 체크박스를 확인하세요. 성능이나 정확도 관련 주장을 포함한다면 모든 측정 수치 옆에 분모와 비교 대상을 함께 명시하세요. 이 가상 예제에서는 그러한 주장을 하지 않습니다. 입력과 첨부 출력이 공개하기 안전한지 확인한 뒤 이슈를 제출하세요.
+
+## 보안 문제 보고 \{#report-a-security-issue\}
+
+영향 범위, 재현 단계 또는 개념 증명(PoC), 영향을 받는 버전이나 커밋 정보를 담아 [hello@sister.software](mailto:hello@sister.software)로 비공개 이메일을 보내 주세요. 저장소의 [보안 정책](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md)에 따라 취약점 보고는 해당 주소로 접수합니다. 익스플로잇 세부 내용은 공개 GitHub 이슈에 올리지 마세요.
+
+## 확인
+
+공개 버그 보고서를 제출하기 전에 원문 그대로의 입력, 기대 결과와 관측 결과, 근거가 뒷받침하는 가장 이른 불일치, 패키지 및 데이터 버전, 그리고 다른 사람이 실행할 수 있는 재현 명령이 모두 포함되어 있는지 확인하세요. 첨부하는 모든 트레이스가 공개하기 안전한지도 확인하세요.
+
+## 한계
+
+- 파서 트레이스는 최종 구성 요소 트리와 파이프라인 결정을 보여 줍니다. 특정 노드 레이블의 원인이 여전히 불명확하다면 그 불확실성을 이슈에 그대로 기재하세요. 모델 트레이스나 메인테이너의 조사를 통해 분류 단계와 후속 복구 단계를 구분할 수 있습니다.
+- 이 예제는 지어낸 지명을 사용해 연습용 기대값을 제시했습니다. 실제 보고서에서는 기대하는 주소나 좌표의 출처를 명시하세요.
+- 비공개 입력은 동일한 결과를 재현하는 공개 가능한 합성 입력을 만들기 전까지 비공개 메시지로만 전달해야 합니다. 보안 취약점은 위의 보안 보고 경로를 따르세요.
+
+## 관련 문서
+
+- [파싱 내부의 결정 살펴보기](../tutorials/inspect-a-parse.mdx)에서 `--debug` 필드와 스팬을 설명합니다.
+- [Node 라이브러리 API](../reference/library.mdx)에서 파싱 및 지오코딩 호출을 확인할 수 있습니다.

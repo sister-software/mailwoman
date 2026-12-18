@@ -1,0 +1,285 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman vs Google Geocoding 및 Address Validation API"
+description: "비용, 30일 저장 제한, 프라이버시 및 독립형 파싱 측면에서 Mailwoman과 Google Maps Platform Geocoding API, Address Validation API, Places를 비교합니다."
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Google Maps"
+	title="Google Maps vs Mailwoman"
+	subtitle="Google Maps Platform은 이미 Google Maps를 화면에 표시하고 있고 모든 사용자 주소를 Google로 전송할 수 있을 때 빠르게 프로토타입을 만들기 좋은 선택입니다. 반면 좌표를 영구 저장하고, 고객 데이터를 자체 스택 안에 유지하며, 요청당 과금을 단일 정액 라이선스로 대체하려는 팀은 Mailwoman으로 전환합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Google 절감액 계산하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 조회 기준",
+			competitorLabel: "Google Maps",
+			competitorValue: "월 $3,550",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "좌표 저장",
+			competitorLabel: "Google Maps",
+			competitorValue: "30일 상한",
+			mailwomanValue: "영구 저장",
+		},
+		{
+			label: "주소 전송 위치",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google 클라우드",
+			mailwomanValue: "자체 스택",
+		},
+		{
+			label: "베이스맵 선택",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google 전용",
+			mailwomanValue: "모든 지도",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "apac-coverage", label: "아태 지역 검증 공백" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Google Maps"
+	competitorPoints={[
+		"전 세계 업체 정보 메타데이터(영업시간, 리뷰, 전화번호, 매장 사진)가 필요합니다.",
+		"앱 전반에서 이미 Google Maps를 렌더링하고 있으며 Google의 30일 캐시 및 표시 규정을 준수합니다.",
+		"월 10,000건 무료 호출 범위 근처에서 사용하며 로컬 데이터 호스팅을 원하지 않습니다.",
+	]}
+	mailwomanPoints={[
+		"30일 만료 규정 없이 자체 데이터베이스에 지오코딩 좌표를 영구 저장해야 합니다.",
+		"조회량이 많아 1,000건당 $3–$5 요금이 월 $250 정액 상용 라이선스(또는 무료 AGPL)보다 부담스럽습니다.",
+		"프라이버시나 규정 준수 요건 때문에 고객 주소가 자체 VPC나 브라우저 세션 밖으로 나갈 수 없습니다.",
+		"Google Maps 없이 MapLibre, Protomaps, Leaflet에 렌더링하거나 헤드리스 배치 작업을 실행합니다.",
+		"독립형 로컬 주소 파싱, 폼 검증 및 감사 가능한 출처 이력이 필요합니다.",
+	]}
+/>
+
+## 상세 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Google Maps"
+	caption="Google Maps vs Mailwoman 비교"
+	groups={[
+		{
+			title: "비용",
+			rows: [
+				{
+					topic: "가격 모델",
+					competitor: {
+						value: "10K 무료 후 1,000건당 $5.00",
+						detail:
+							"구간별 Essentials 요율(500K까지 $4/1K, 1M까지 $3/1K)에 별도 Places Autocomplete 요금이 추가됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료 (AGPL) 또는 월 $250 정액",
+						detail: "연간 결제 시 처리량과 무관하게 연 $2,400(월 $200)입니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "월 100만 건 호출 기준",
+					competitor: {
+						value: "월 $3,550 (Geocoding) · 월 $12,155 (Validation)",
+						detail:
+							"Places Autocomplete 세션 요금을 제외한 Geocoding Essentials($3–$5/1K) 및 Address Validation Pro($10.20–$17/1K) 공개 정가 기준입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "월 $250 라이선스",
+						detail: "10만 건, 100만 건, 1,000만 건 조회 모두 동일한 정액 요금이 적용됩니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "데이터 및 저장 권한",
+			rows: [
+				{
+					topic: "좌표 저장",
+					competitor: {
+						value: "✕ 30일 캐시 제한",
+						detail: "Google 서비스 약관은 임시 좌표 캐싱을 연속 30일로 제한합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 영구 저장",
+						detail:
+							"오픈 데이터 라이선스 하에 자체 데이터베이스에 좌표를 보관하며, 국가 주소 대장은 선택적 OpenStreetMap 레이어와 분리되어 유지됩니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "베이스맵 및 경로 안내 스택",
+					competitor: {
+						value: "✕ Google Maps 표시 규정",
+						detail: "약관상 Google Maps 콘텐츠를 비-Google 지도와 함께 표시하는 것이 제한됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ MapLibre + OSRM/Valhalla 조합",
+						detail:
+							"MapLibre, Protomaps 또는 Leaflet에 렌더링하고, 경로 안내는 OSRM이나 Valhalla와 조합하거나 헤드리스 배치 작업을 실행할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "감사 및 맞춤형 데이터",
+					competitor: {
+						value: "독점 블랙박스",
+						detail: "데이터 계보를 확인하거나 사내 프라이빗 주소 테이블을 불러올 수 없습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 전체 출처 이력 및 BYOD",
+						detail: "모든 좌표의 제공 출처를 보고하며 프라이빗 CSV 또는 SQLite 테이블을 추가할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "런타임 및 워크플로",
+			rows: [
+				{
+					topic: "쿼리 실행 위치",
+					competitor: {
+						value: "Google 관리형 클라우드",
+						detail: "모든 조회와 자동완성 키 입력마다 사용자 입력이 Google로 전송됩니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "로컬 (Node, 브라우저, 엣지)",
+						detail: "원본 주소 텍스트가 Node.js 서비스, 브라우저 탭 또는 Cloudflare Worker 밖으로 나가지 않습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 파서",
+					competitor: {
+						value: "✕ 독립형 파서 없음",
+						detail: "Google은 유료 원격 API 호출 내부에서만 주소를 파싱합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 기본 내장, 데이터베이스 불필요",
+						detail: "Node.js나 브라우저에서 도로명, 건물 번호, 동·호수, 도시 및 우편번호를 직접 분리합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "자동완성",
+					competitor: {
+						value: "Places Autocomplete",
+						detail: "요청 또는 세션 단위로 과금되는 광범위한 상용 업체 POI 그래프입니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "로컬 통합 자동완성",
+						detail: "장소, 우편번호, 도로명, 교차로, 주소 및 랜드마크를 로컬에서 검색합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 아시아 태평양 Address Validation API 커버리지 \{#apac-coverage\}
+
+Google의 Geocoding API는 전 세계 쿼리에 응답하지만, Google Maps Platform의 **Address Validation API**(Pro 정가 1,000건당 $10.20–$17)는 남아시아 및 동남아시아 전반에서 커버리지가 균일하지 않습니다(2026-12-18 [Google Address Validation 커버리지 문서](https://developers.google.com/maps/documentation/address-validation/coverage) 기준 확인):
+
+| 국가 / 지역                  | 지역 코드        | Address Validation API 상태 | 주거 / 상업 메타데이터 | 비고                                                                                                              |
+| ---------------------------- | ---------------- | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **인도**                     | `IN`             | **프리뷰 (GA 이전)**        | 지원                   | 제한적 프리뷰 지원이며 변경될 수 있습니다. Google은 성능 향상을 위해 모든 요청에 `region_code` 전달을 권장합니다. |
+| **말레이시아**               | `MY`             | **정식 출시 (GA)**          | 지원                   | Address Validation API 및 응답 메타데이터를 모두 지원합니다.                                                      |
+| **싱가포르**                 | `SG`             | **정식 출시 (GA)**          | 미지원 (`—`)           | 주소 검증은 정식 출시되었으나 주거/상업 메타데이터 필드는 채워지지 않습니다.                                      |
+| **태국, 인도네시아, 베트남** | `TH`, `ID`, `VN` | **미지원**                  | 미지원 (`—`)           | Google의 공식 Address Validation API 커버리지 표에 포함되어 있지 않습니다.                                        |
+
+인도와 동남아시아 전역에서 서비스를 운영하는 팀은 일관된 지역 커버리지를 위해 Google Address Validation API에만 의존할 수 없습니다. Mailwoman의 22 MB 신경망 파서는 215개 이상 지역에서 구성 요소를 로컬로 추출합니다(`targets.json` 기준 `IN` `en-Latn`은 현재 `locality` 깊이이며, 오프라인 DIGIPIN 디코딩, 선택적 OpenStreetMap 및 BYOD SQLite를 함께 사용할 수 있습니다). 지역별 공급자 트레이드오프는 [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [OneMap (싱가포르)](/compare/onemap) 비교 페이지를 참고하세요.
+
+## 대화형 비용 비교 \{#cost\}
+
+월간 조회량을 선택해 Google Maps Platform의 공개 Geocoding API Essentials 및 Address Validation API Pro 요금과 Mailwoman의 정액 라이선스를 비교해 보세요.
+
+<PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
+
+<AddressDiff
+	heading="Google Maps는 저장 대상 주소를 어떻게 처리할까요?"
+	intro="CRM이나 결제 흐름에 입력되는 표준 미국 아파트 주소를 예로 들어 라이선스와 네트워크 경계의 차이를 살펴보세요."
+	input="350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Google Maps"
+	chips={[
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="원격 호출 과금 · 30일 캐시"
+	competitorMeta="원본 사용자 텍스트를 네트워크로 전송하고, 모든 조회 및 자동완성 세션에 과금하며, 좌표 저장을 연속 30일로 제한합니다."
+	mailwomanOutcome="로컬 파싱 · 영구 저장"
+	mailwomanMeta="네트워크 호출 없이 브라우저 WebAssembly나 Node.js에서 파싱한 뒤 미국 National Address Database로 로컬 위치 결정을 수행해 좌표를 영구 저장합니다."
+/>
+
+## Google Maps에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "동일한 주소를 반복 지오코딩하며 중복 과금되는 구조를 끝내세요",
+			body: "물류 거점, 부동산 포털, CRM 파이프라인, 유틸리티 시스템은 매일 동일한 실물 주소를 반복 처리합니다. Google의 30일 캐시 규정 아래에서는 영구 지오코딩 테이블을 유지할 수 없습니다. 오픈 국가 주소 대장 기반의 Mailwoman을 사용하면 한 번 지오코딩한 좌표를 영구 저장할 수 있습니다.",
+		},
+		{
+			title: "지오코딩과 검증 전반의 예측 가능한 정액 비용 구조",
+			body: "Google 공개 정가 기준 월 100만 건의 Geocoding Essentials 호출은 월 $3,550, Address Validation Pro 호출은 월 $12,155이며 Places Autocomplete 세션 요금은 별도입니다. Mailwoman 상용 라이선스는 처리량과 무관하게 월 $250(연간 결제 시 월 $200)로 고정되며, 지도용 MapLibre 및 경로 안내용 OSRM·Valhalla와 깔끔하게 결합됩니다.",
+		},
+		{
+			title: "네트워크 호출 없이 폼을 파싱하고 검증하세요",
+			body: "Mailwoman의 신경망 파서는 지리 데이터베이스를 다운로드하지 않고도 Node.js나 방문자의 브라우저 탭에서 직접 실행됩니다. 서버 요청이 발생하기 전에 결제 텍스트를 필드로 분리하고, 누락된 건물 번호나 잘못된 우편번호를 표시하며 라벨 형식을 정리하세요.",
+		},
+		{
+			title: "프라이빗 데이터 주권과 출처 이력",
+			body: "모든 결과에는 좌표를 제공한 주소 대장과 매칭 정밀도가 기록됩니다. 의료, 공공 및 보험 팀은 민감한 주소를 자체 VPC 내부에 유지하면서 프라이빗 시설 테이블을 로컬로 불러올 수 있습니다.",
+		},
+	]}
+/>
+
+자세한 내용은 [Google 요금 정책](https://developers.google.com/maps/billing-and-pricing/pricing), [Address Validation API 커버리지](https://developers.google.com/maps/documentation/address-validation/coverage) 및 [서비스 약관](https://cloud.google.com/maps-platform/terms/maps-service-terms)을 참고하세요.
+
+<CompareCTA
+	heading="종량제 Google Maps 지오코딩 요금을 대체하세요"
+	lead="영구 좌표 저장과 초과 과금 없는 구조로 로컬에서 정액 비용의 주소 파싱 및 지오코딩을 실행하세요."
+	links={[
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "데이터 출처 및 허용적 라이선스", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

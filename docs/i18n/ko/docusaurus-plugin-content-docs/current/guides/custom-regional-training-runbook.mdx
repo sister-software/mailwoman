@@ -1,0 +1,112 @@
+---
+title: 맞춤형 지역 모델 의뢰 및 검증
+description: 맞춤형 지역 파서 학습이 주소 말뭉치를 격리하고, 미공개 홀드아웃에서 정확도 향상을 입증하며, 오프라인으로 검증 가능한 mwt1 승인 토큰과 mwp1 출처 매니페스트를 제공하는 방법을 알아보세요.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 맞춤형 지역 모델 의뢰 및 검증
+
+Mailwoman의 공개 글로벌 모델은 전 세계 표준 우편 형식을 폭넓게 다루지만, 지역 운송사, 유틸리티 기업 및 엔터프라이즈 디렉터리에서는 표준 가중치가 놓치기 쉬운 독점 현장 코드, 지역 농촌 주소 체계 또는 다국어 관례를 마주하게 됩니다.
+
+상용 맞춤형 학습을 이용하면 엄격한 데이터 격리, 공개 기준 모델 대비 입증된 정확도 향상, 그리고 환경에 배포되는 모든 파일의 암호학적 증명을 갖춘 지역 또는 독점 말뭉치 전용 프라이빗 파서 가중치를 의뢰할 수 있습니다.
+
+## 맞춤형 학습 진행 방식
+
+1. **원본 권리 및 데이터 거주지 검토:** 제안된 모든 데이터셋은 수집 전에 감사를 거칩니다. 고객 독점 레코드는 격리된 말뭉치 매니페스트에 보관되며 Mailwoman의 공개 학습 데이터에는 절대 포함되지 않습니다. 동일조건변경허락(`ODbL-1.0`, `CC-BY-SA`) 및 카피레프트(`AGPL-3.0-only`) 데이터셋은 허용적 상용 모델에서 제외되며, 법정 영토 제한(예: 자국 전용 국가 대장)은 승인된 관할 구역으로 제한됩니다.
+2. **깨끗한 홀드아웃 평가:** 동일 주소의 변형이 학습과 평가에 동시에 나타나지 않도록 말뭉치를 레코드 그룹 기준으로 결정론적으로 분할합니다. 새 모델을 채점하기 전에 Mailwoman은 공개 기준 말뭉치와 고객 말뭉치 모두에 대해 중복 여부를 감사하여 모든 비교가 검증된 미공개 주소에서만 엄격하게 실행되도록 합니다.
+3. **암호학적 인가 및 출처 증명:** 플랫폼 다운로드 키(`mwl1`)는 학습 권한을 전혀 부여하지 않습니다. 상용 학습은 서면 학습 계약 하에 발급된 기간 한정 서명 **`mwt1` 학습 승인 토큰(training grant)**을 통해 실행됩니다. 내보낸 모든 모델은 모델 가중치와 모든 사이드카 파일을 바이트 길이와 SHA-256 해시로 바인딩하는 서명된 **`mwp1` 출처 매니페스트**(`<model>.provenance.json`)를 생성합니다.
+4. **주권형 전달:** 조직은 서명된 int8 가중치, 출처 매니페스트 및 평가 판정 결과를 전달받아 외부 텔레메트리 없이 엄격하게 오프라인으로 검증한 뒤 자체 VPC 또는 에어갭 인프라 내부에 배포합니다.
+
+## 전달된 모델 검증을 위한 사전 요구 사항
+
+- <NodeRequirement />.
+- `MAILWOMAN_TRAINING_GRANT`에 저장된 `mwt1` 상용 학습 승인 토큰.
+- 가중치와 `<model>.provenance.json`이 포함된 전달받은 모델 디렉터리.
+
+## 1. 학습 승인 토큰 오프라인 검증
+
+`mailwoman license verify`는 네트워크 호출 없이 모든 Mailwoman 릴리스에 컴파일되어 있는 공개 키 레지스터를 기준으로 `mwt1` 승인 토큰의 Ed25519 서명을 검증합니다.
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+승인 토큰이 유효하고 만료되지 않았으면 명령이 `0`으로 종료하며, 그렇지 않으면 구조화된 거부 사유(`missing`, `not_a_training_grant`, `invalid`, `unknown_key`, `expired`, `not_permitted`, 또는 `other_grant`)와 함께 `1`로 종료합니다.
+
+## 2. 전달된 모델 출처 오프라인 검증
+
+전달받은 모델을 스테이징 또는 프로덕션으로 승격하기 전에 `--require-signature` 옵션으로 서명된 `mwp1` 출처 매니페스트를 검증하세요.
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+검증 항목은 다음과 같습니다.
+
+- **분리된 신뢰 키:** 출처 서명은 라이선스 키와 분리된 전용 출처 공개 키(`provenance_keys`)를 기준으로 검증됩니다.
+- **정확한 바이트 무결성:** 바인딩된 모든 파일(모델 그래프 및 사이드카)은 기록된 상대 경로, 바이트 길이 및 SHA-256 다이제스트와 일치해야 합니다. 수정되거나 교체된 파일이 있으면 `artifact_mismatch`로 즉시 실패합니다.
+- **변환 계보:** 양자화와 같은 내보내기 이후 단계는 상위 `provenance_id`, `manifest_sha256` 및 변환 내용을 기록하므로, 학습된 체크포인트부터 배포된 int8 바이너리까지의 전체 계보를 감사할 수 있습니다.
+- **영구적인 감사 가능성:** 출처 정보는 활성 권한이 아닌 실행 이력을 기록하므로, 이를 승인한 학습 승인 토큰이 만료된 뒤에도 검증된 출처 매니페스트는 계속 검증할 수 있습니다.
+
+## 3. CI 또는 시작 코드에서 승인 토큰 및 출처 검사 적용
+
+배포 파이프라인이나 서비스 시작 코드 내부에서 모델 인가를 확인하려면 TypeScript 검증 헬퍼를 사용하세요.
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## 맞춤형 지역 모델 범위 협의
+
+상용 학습 승인 토큰(`mwt1`)과 증명된 출처 매니페스트(`mwp1`)는 셀프서비스 결제가 아닌 서면 학습 계약에 따라 발급됩니다. 지역 말뭉치, 정확도 목표 및 납품 일정을 검토하려면 상담을 예약하세요.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="상담 예약" />
+</p>
+
+## 관련 문서
+
+- 도입 효과 및 계약 옵션은 [맞춤형 지역 모델 개요](/features/custom-models)를 참고하세요.
+- 외부 유출 차단 및 에어갭 배포는 [자국 내 주권형 스택 배포하기](./sovereign-in-country.mdx)를 참고하세요.
+- 먼저 보유한 데이터로 공개 모델을 벤치마킹하려면 [보유한 주소로 Mailwoman 평가하기](./evaluate-your-addresses.mdx)를 참고하세요.
+- Mailwoman이 홀드아웃 릴리스 비교를 수행하는 방법은 [모델 품질 주장의 근거는 무엇인가요?](../explanation/data-and-model-quality.mdx)를 참고하세요.

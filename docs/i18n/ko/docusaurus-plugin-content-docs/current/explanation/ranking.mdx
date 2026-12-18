@@ -1,0 +1,91 @@
+---
+title: Mailwoman이 장소, 랜드마크, 시설의 순위를 매기는 방식
+description: Mailwoman이 인지도보다 공간적·구조적 적합성을 우선시하고, 인구는 행정구역 테이블 내에서 사용하며, 레이어 간 비교에는 CC0 QRank를 채택한 이유를 설명합니다.
+role: explanation
+source-of-truth: docs/engineering/reference/place-ranking.mdx, docs/engineering/reference/outcome-kinds.mdx, packages/resolver/lib/resolve.ts, packages/resolver/lib/outcome/ordering.ts, packages/mailwoman/lib/geocode/result/fork-entity.ts, packages/core/lib/resolver/referential.ts
+verified-with: mailwoman main branch source and local Wikidata/QRank measurements, inspected 2026-12-03
+---
+
+# Mailwoman이 장소, 랜드마크, 시설의 순위를 매기는 방식
+
+하나의 이름이 행정구역, 랜드마크, 동네, 시설(venue), 도로명 주소 모두에 속할 수 있습니다. `Alhambra`는 그라나다의 궁전 단지, 캘리포니아의 도시, 시우다드레알의 마을을 모두 가리킵니다. `Mount Tabor`는 이스라엘의 산, 포틀랜드의 화산 구릉, 포틀랜드의 동네, 그리고 그 구릉 위의 공원을 가리킵니다. `Copacabana`는 리우데자네이루의 동네 겸 해변이자 티티카카 호수의 마을 이름이기도 합니다. `30 Rockefeller Plaza`는 도로명 주소이면서 동시에 랜드마크 이름입니다. `Saint-Denis`는 레위니옹과 프랑스 전역에서 65개의 행정구역 레코드를 가리키며, `Kharkiv`는 대도시와 이를 둘러싼 주(oblast) 모두를 가리킵니다.
+
+Mailwoman의 랭커는 이러한 사례들을 단일 전역 인기도 점수로 합쳐 버리지 않습니다. 대신 네 가지 별도의 질문으로 분리합니다. 후보가 입력의 공간적·구조적 근거에 부합하는지, 설치된 아틀라스가 어떤 파싱 가설을 뒷받침하는지, 단일 행정구역 테이블 내에서 정주지(settlement)끼리 어떻게 비교할지, 그리고 단일 테이블에 모든 해석이 담기지 않을 때 레이어 간 레코드를 어떻게 비교할지 각각 다룹니다.
+
+## 인지도보다 적합성이 우선합니다
+
+지리적·구조적 적합성은 전역 인지도(prominence)보다 우선합니다. 인구수나 페이지뷰가 아무리 많더라도, 주소 자체의 제약을 충족하는 후보가 제약을 어기는 후보보다 항상 앞섭니다.
+
+이 순서는 세 가지 구체적인 메커니즘으로 보장됩니다.
+
+- **상위 장소 포함 관계는 분할 기준입니다.** `Weimar, Texas`에서 독일의 바이마르 인구는 65,228명이고 텍사스의 바이마르 인구는 2,152명입니다. 텍사스 행이 파싱된 행정구역 `Texas` 안에 포함되므로, 포함 관계 패스는 같은 매칭 등급 내에서 포함되는 모든 행을 포함되지 않는 모든 행보다 앞에 배치합니다.
+- **우편번호 사후 확률이 일반 인지도보다 먼저 국가 선택을 이끕니다.** 쿼리에 우편번호가 주어지면 리졸버는 전역 중요도나 수도 우대로 넘어가지 않고 우편번호의 국가 사후 확률을 사용해 후보 점수를 매깁니다.
+- **지역 영역(extent)이 시설 및 랜드마크 매칭 범위를 제한합니다.** `Mt. Tabor, Portland, Oregon`에서 포틀랜드의 구릉과 동네는 지정된 도시 내부에 있지만 이스라엘의 산은 그 바깥에 있습니다. 결과 정렬(outcome ordering)은 동일한 적합성 등급 내부에서만 후보 순서를 이동하므로, 명시적 힌트나 모델의 결과 헤드(outcome head)도 영역 밖의 산을 영역 안의 장소보다 앞으로 끌어올릴 수 없습니다.
+
+이러한 적합성 우선 정렬은 Carmen의 2단계 `spatialmatch`·`verifymatch` 아키텍처 및 Nominatim의 매칭 페널티 우선 정렬과 맥을 같이합니다. 이를 통해 단순 가산 부스트 파이프라인에서 흔히 발생하는 오류, 즉 멀리 떨어진 대도시의 인구 가산점이 지역 장소나 호출자 목표 인근의 무인 지형지물을 덮어쓰는 문제를 방지합니다.
+
+## 파서와 SQLite 아틀라스를 분리해 유지하는 이유
+
+Mailwoman은 파싱과 지오코딩을 엄격한 경계로 분리합니다. `mailwoman parse`는 SQLite 데이터베이스를 하나도 열지 않고 신경망 모델, 토크나이저, 경량 유한 상태 어휘집(영어 가중치 번들 기준 약 60 MB)만 불러오므로 브라우저와 소형 배포 환경의 메모리 예산 안에 머뭅니다. `mailwoman geocode`는 그 파서 옆에 로컬 SQLite 아틀라스를 엽니다. 행정구역용 `candidate.db`, Wikidata 및 GeoNames 자연 지물용 `landmarks.db`, Overture Places용 `poi.db`, 빌드 로컬 OpenStreetMap 지물용 선택적 `places-osm.db`, 그리고 건물 수준(루프톱)용 지역·국가 주소 포인트 데이터베이스가 여기에 해당합니다.
+
+파서가 SQLite에 의존하지 않기 때문에, 지오코더가 단일 비터비(Viterbi) 태그 시퀀스를 최종안으로 취급하면 경계 문제가 발생합니다. 표면 텍스트만으로는 풀 수 없고 외부 레코드가 필요한 모호성이 여럿 존재하기 때문입니다.
+
+- `30 Rockefeller Plaza`와 `Number One Church Street`는 모두 선두 숫자, 이름, 도로 유형 단어라는 동일한 표면 패턴을 갖지만, 하나는 주소 포인트 건물 수준(루프톱)으로 해결되고 다른 하나는 시설(venue)을 가리킵니다.
+- `Kharkiv`, `Amman`, `Riyadh`는 행정구역과 그 중심 도시를 모두 가리키므로, 단일 `region` 파싱만 사용하면 두 행정 계층이 경쟁하지 못해 `locality` 레코드가 가려집니다.
+- `St David's, Pembrokeshire`와 `Les Halles, 75001 Paris`는 지역 지명과 상위 행정구역 또는 우편번호가 짝을 이루는 사례로, `venue`나 `street` 해석에서 일치를 찾지 못할 때 아틀라스가 해당 상위 영역 안에 `locality`나 `neighbourhood`가 존재하는지 검증할 수 있습니다.
+- `Alhambra, Spain`과 `Copacabana, Brazil`은 `candidate.db`의 마을 행과 `landmarks.db`의 랜드마크 행을 모두 가지므로, 임의의 패스 순서로 처리하면 랜드마크 레이어가 실행되기도 전에 소규모 마을이 선택될 수 있습니다.
+
+브라우저 배포를 깨뜨리고 모델 가중치를 데이터베이스 갱신에 결합시킬 수 있는 수 기가바이트 규모의 POI·랜드마크 테이블을 파서에 넣는 대신, 지오코더가 아틀라스 경계에서 경쟁 가설들을 중재합니다. `(house_number, street)`를 주소 포인트와 대조하면서 동시에 `(venue)`를 `poi.db` 및 `landmarks.db`와 대조하고, 단독 또는 국가가 명시된 `region` 스팬이 `locality` 행과 경쟁하게 하며, 포함되지 않은 결과나 더 거친 등급으로 내려가기 전에 확인된 상위 영역 안에서 하위 지역 가설을 검증합니다. 앞선 레이블링 단계는 [Mailwoman이 텍스트를 주소 구성 요소로 변환하는 방식](./parsing.mdx)에서 설명합니다.
+
+## 행정구역 내부 순위에서 인구가 기준이 되는 이유
+
+`candidate.db` 내부에서는 단순 백과사전적 유명세가 아니라 인구 순위가 먼저 정주지 간 경쟁을 결정합니다. Mailwoman은 기록된 인구로부터 유계 로그-인구 점수(`referential`)를 계산하고, 인구 기록이 없는 하위 지역에는 이를 포함하는 상위 정주지로부터 보수적으로 산출한 `place_population_estimate`를 보완합니다.
+
+인구를 배제한 백과사전 중요도는 일반적인 행정구역 동명이인에서 실패합니다. `Saint-Denis`의 경우 오드(Aude) 주의 작은 마을은 인구 418명에 백과사전 중요도가 `0.5683`인 반면, 파리 광역권의 센생드니(Seine-Saint-Denis) 교외 도시는 인구 96,128명에 백과사전 중요도가 `0.1173`입니다. Wikipedia 중요도만으로 정렬하면 작은 마을이 대도시보다 앞서게 됩니다. 따라서 Mailwoman은 백과사전 중요도를 혼합 점수의 한 요소로만 저장하고, `0.02` 중요도 대역 안에 있는 동일 국가 행들은 인구순으로 정렬합니다.
+
+결측 데이터 처리 방식도 똑같이 중요합니다. `candidate.db`의 기본 행 중 `population > 0`인 행은 29%, `importance > 0`인 행은 38%에 불과합니다. 영국 Croydon의 지역 행은 인구가 206으로 기록되어 있고 Grimsby는 두 값 모두 기록되어 있지 않습니다. Mailwoman은 누락된 값을 0이 아니라 미상(unknown)으로 취급합니다. 반면 Pelias의 Elasticsearch `function_score`는 인구가 없는 문서에 `missing: 1`을 적용하면서 `population`에 가중치 2~3을 부여합니다. 이런 구성에서는 인구가 없는 시설이나 데이터가 희소한 행정 레코드가 같은 이름을 공유하는 인구 보유 지역에 체계적으로 밀리게 됩니다. Mailwoman은 희소 필드에 대한 크기 컷오프를 피하고, 해석을 제외하거나 검증할 때 해당 이름이 행정 레코드로 존재하는지 확인하는 소속 여부 검사(membership check)를 사용합니다.
+
+## 레이어 간 인지도에서 CC0 `sqrt(QRank)`가 기준이 되는 이유
+
+인구는 도시와 도시를 비교할 수 있지만 산, 기념물, 공원, 교통 허브는 거주 인구가 0명입니다. 레이어 간 순위 지정과 모델의 쿼리 수준 결과 헤드용 소프트 학습 타깃을 만들려면 정주지와 랜드마크 모두에 정의되는 단일 인지도 지표가 필요합니다.
+
+다른 오픈 소스 지오코더와 지도 빌더는 세 가지 다른 접근을 취합니다.
+
+- **Pelias**는 `population`과 선택적 `popularity` 필드에 의존하지만, 네 개의 핵심 업스트림 임포터 중 어느 것도 Wikimedia 데이터로 해당 필드를 채우지 않습니다.
+- **Nominatim과 Photon**은 약 40개 주요 Wikipedia 언어판의 들어오는 링크 수를 로그 정규화해 `wikimedia_importance`(CC-BY-SA Wikipedia 덤프 파생)를 사전 계산하고, 링크가 없는 OpenStreetMap 객체에는 `0.40001 - rank_search / 75`를 대체 적용해 링크 없는 행정구역이 Wikipedia 기반 랜드마크 아래에 오도록 합니다.
+- **Protomaps**는 OpenStreetMap의 `wikidata` 태그를 [QRank](https://qrank.wmcloud.org/)(`QrankDb.java`)와 직접 조인해 주요 랜드마크와 교통 허브를 더 낮은 줌 레벨에서 노출합니다.
+
+Mailwoman은 모든 사이트링크 프로젝트에 걸친 최근 12개월 인간 Wikimedia 페이지뷰 합계인 CC0-1.0 QRank를 채택하고, `log10(sitelinks + 1)` 대신 해석별로 `sqrt(QRank)`를 집계합니다. 이 선택에는 측정된 두 가지 특성이 근거가 되었습니다.
+
+1. **봇 생성 토막글에 대한 내성과 커버리지.** 세부아노어·스웨덴어·와라이어 등의 Lsjbot이나 유럽 자치단체 봇 같은 자동 문서 생성기가 소규모 지자체(`place`)용 토막글을 수백만 건 만들어, 기념물이나 자연 지물(`venue`, `natural`)에 비해 지자체의 Wikidata 사이트링크 수가 부풀려졌습니다. QRank는 Wikimedia의 봇 필터링을 거친 인간 페이지뷰를 집계하므로 토막글이 기여하는 비중이 거의 0에 가깝습니다. Mailwoman의 Who's On First `wd:id` 연계 데이터에서 CC0-1.0 QRank는 98.7%(`709,096 / 718,497`)를 포괄하며(참고: `landmarks.db` 등재 비율은 3.38%, `24,292`건), CC-BY-SA나 ODbL 제약이 전혀 없습니다.
+2. **로그 변환 후 개체 수 왜곡 방지.** 한 해석에 속한 개체들에 대해 로그 변환 후 합산(`sum(log10(sitelinks + 1))` 또는 `sum(log10(QRank + 1))`)하면 개체의 유명도보다 개체 수에 유리해집니다. 예를 들어 사이트링크가 9개인 작은 마을 3곳은 `3 * 1.0 = 3.0`점을 얻어 사이트링크가 100개인 랜드마크 1곳(`2.0`)을 이깁니다. 정규화 전에 `sqrt(QRank)`를 합산하면 선형 페이지뷰 대비 영어권 트래픽 편향을 완화하면서도 랜드마크와 마을 간의 구분을 유지합니다. 실제로 `sum(sqrt(QRank))`는 `Alhambra`를 `venue` 76.9% 대 `place` 23.1%로, `Mount Tabor`를 `natural` 77.7% 대 `place` 22.3%로 가중합니다.
+
+개체에 Wikidata 항목이나 QRank 레코드가 없으면 레이어 간 인지도는 미상(unknown)으로 남습니다. 학습 시 경쟁 해석 중 측정되지 않은 항목이 있는 행은 비중 0을 부여하는 대신 결과 헤드 손실 계산에서 마스킹합니다.
+
+## Overture POI `confidence`에 공간 앵커가 필요한 이유
+
+`poi.db`는 빌드 시 `>= 0.85`로 필터링된 Overture의 실존 신뢰도(`confidence`)만을 행별 점수로 갖는 Overture Places 데이터를 저장합니다. 이 숫자는 해당 사업체나 장소가 실제로 존재하는지를 추정하는 값이지, 전 세계 사용자가 그것을 검색할 가능성을 나타내지 않습니다. 테네시주의 작은 오두막이 `0.92`를, 버킹엄 궁전이 `0.99`를 기록할 수 있습니다.
+
+`confidence`는 검색 인지도가 아니므로, `poi.db` 조회는 QRank 기반 랜드마크나 인구 보유 도시와 전역적으로 경쟁하지 않습니다. 공간 앵커가 없는 개체 조회는 전 세계(또는 명시된 국가 범위 내)에서 정규화된 이름이 정확히 일치하는 물리적 POI가 단 하나뿐일 때만 응답하며, 다지점 체인이나 지역 사업체는 공간 앵커(확인된 지역, 우편번호, 도로), 국가 범위, 또는 교차 검증된 도로 일치가 있어야 합니다. `POILookup`은 행 수 제한을 적용하기 전에 `country`와 앵커 `center`를 모두 후보 검색 조건으로 밀어 넣으므로, 전국 체인의 인근 지점이 먼 지역 행들에 밀려 잘리지 않습니다.
+
+## 출처 간 교차 검증과 허용적 데이터 대 OpenStreetMap 경계
+
+대부분의 지오코더는 빌드 시점에 모든 업스트림 출처를 하나의 통합 인덱스로 합쳐 버립니다. 행이 한 번 병합되면 호출자는 좌표가 국가 지적 대장에서 왔는지 크라우드소싱 편집에서 왔는지 알 수 없고, 허용적 라이선스 데이터셋과 ODbL 제약 데이터셋을 분리할 수 없으며, 같은 주소에 대해 두 출처가 서로 다를 때도 확인할 수 없습니다.
+
+Mailwoman은 국가 주소 대장, 미국 인구조사국 TIGER 구간, `OS Open Roads`, Overture Places, Wikidata를 빌드 로컬 OpenStreetMap 건물 수준(루프톱)·도로·POI 레이어와 별도의 SQLite 데이터베이스로 분리해 유지합니다. 기본 지명 사전(가제티어)인 `candidate.db`는 Who's On First 및 GeoNames 옆에 Overture Divisions와 북아일랜드 OpenStreetMap 우편번호 행을 독립된 Collective Database 테이블로 보관합니다([데이터 및 라이선스](/product/data-and-licensing) 참고). 기본 설정인 `sourceOrder: "registers-first"` 및 `corroborateSources: false`에서는 국가 대장 적중 시 빌드 로컬 OpenStreetMap 레이어를 전혀 읽지 않습니다.
+
+허용적 레이어 옆에 OpenStreetMap 레이어를 함께 설치한 호출자는 빌드 시 병합하지 않고도 쿼리 시점에 두 출처가 경쟁하는 방식을 선택할 수 있습니다.
+
+- **`corroborateSources: true`를 설정한 `registers-first`**는 모든 허용적 좌표를 그대로 유지하면서 주소 포인트, 보간, 도로 테이블, 시설, 지명 전반에 걸쳐 OpenStreetMap을 병행 조회합니다. 그 결과 `50 m` 일치 임계값 대비 측정된 거리 차이 `distance_m`과 함께 `corroborated`, `disputed`, `register_only`, 또는 `observed_only`를 반환합니다.
+- **`osm-first`**는 허용적 레이어와 함께 OpenStreetMap을 조회하여, TIGER 구간보다 OpenStreetMap `addr:interpolation`을, Overture Places보다 OpenStreetMap POI를 우선 응답하도록 합니다. 주소 포인트 및 도로 동점 시에는 지정 국가 대장을 우선 유지하며, OpenStreetMap 장소 행에 연계된 WOF ID를 통해 Who's On First `placeID` 계층을 보존합니다.
+- **`osm-first-strict`**는 OpenStreetMap이 조회 키를 보유하고 있을 때마다 OpenStreetMap이 우선 응답하도록 하며, 허용적 행은 `corroboration.secondary`에 기록합니다.
+
+OpenStreetMap이 제공한 모든 좌표는 `coordinate_source.source`에 `openstreetmap:<cc>`를 스탬프로 남기며(교차 검증 대상인 OpenStreetMap 엔드포인트도 `corroboration.secondary.source`에 기록), 이를 통해 ODbL 저작자 표시와 API 보호 장치가 실제로 각 쿼리에 응답한 행과 정확히 연결되도록 유지합니다.
+
+## 정확한 규칙을 확인할 수 있는 곳
+
+이 페이지는 Mailwoman 순위 설계의 배경을 설명합니다. 각 수식, 상수, 테이블 스키마, 동점 처리 패스는 엔지니어링 레퍼런스에 명시되어 있습니다.
+
+- [장소 순위 레퍼런스](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/place-ranking.mdx) — `resolveNode`의 정확한 정렬 패스, `referential` 수식, `PRIMARY_PREFERENCE_LOG10`, `SAME_COUNTRY_IMPORTANCE_TIE_BAND`, `poi.db` 클러스터링, `landmarks.db` 규칙.
+- [결과 종류 레퍼런스](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/outcome-kinds.mdx) — 닫힌 결과 어휘집, 레코드 소속 검증, `outcomeHint` 및 `outcomeFilter` 계약, 적합성 등급, `sqrt(QRank)` 소프트 타깃 수식.
+- [지오코딩 좌표에 정밀도 등급이 있는 이유](./geocoding.mdx) 및 [신뢰도 점수가 알려 줄 수 있는 것](./confidence-and-limits.mdx) — 선택된 레코드가 `resolution_tier`, `epistemic_status`, `candidates`, `declared_ambiguity`로 매핑되는 방식.

@@ -1,0 +1,71 @@
+---
+title: 개발자 가이드
+description: 완료하려는 작업에 맞는 Mailwoman 절차를 선택하세요.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# 개발자 가이드
+
+애플리케이션에 필요한 결과부터 시작하세요. 아래 각 가이드는 하나의 작업을 완료하며 해당 명령이나 결과 필드의 레퍼런스로 연결됩니다. Mailwoman이 처음이라면 절차를 선택하기 전에 [설치하고 첫 번째 파싱 확인하기](../start.mdx)를 먼저 살펴보세요.
+
+## 통합 계획 및 테스트
+
+- 작업, 런타임 및 처리 규칙을 선택해야 할 때는 [주소 통합 계획하기](./plan-an-integration.mdx)를 참고하세요.
+- 독립적으로 레이블링된 입력을 보유하고 파싱 차이를 검토해야 할 때는 [보유한 주소로 Mailwoman 평가하기](./evaluate-your-addresses.mdx)를 참고하세요.
+- 워크플로를 선택한 뒤 단계적 적용과 롤백 경로가 필요할 때는 [주소 통합 롤아웃하기](./roll-out-an-integration.mdx)를 참고하세요.
+- 특정 결과에 대한 수정이나 조사가 필요할 때는 [파싱 또는 지오코딩 문제 보고하기](./report-a-problem.mdx)를 참고하세요.
+
+## 입력 준비 및 파싱 결과 라우팅
+
+- 변경된 텍스트와 원본의 대응 관계를 유지하면서 정규화하려면 [입력 정규화하기](./normalize-input.mdx)를 참고하세요.
+- 애플리케이션이 요청에 사용할 국가를 이미 알고 있을 때는 [특정 국가 우선 지정하기](./prefer-one-country.mdx)를 참고하세요.
+- 입력이 도로명 주소가 아닌 우편 사서함일 때는 [사서함(PO Box) 처리하기](./handle-po-boxes.mdx)를 참고하세요.
+- 입력이 교차하는 두 도로를 나타낼 때는 [교차로 처리하기](./handle-intersections.mdx)를 참고하세요.
+- 입력에 전체 주소 없이 우편번호만 포함되어 있을 때는 [단독 우편번호 처리하기](./handle-bare-postcodes.mdx)를 참고하세요.
+- 쿼리가 랜드마크를 가리킬 때는 [랜드마크 쿼리 처리하기](./handle-landmark-queries.mdx)를 참고하세요.
+- 불완전하거나 오류가 발생한 파싱 결과를 별도 대기열로 보내야 할 때는 [파싱 결과를 검토 대상으로 라우팅하기](./review-parse-results.mdx)를 참고하세요.
+- 워크플로에서 특정 구성 요소와 우편번호 형식을 요구할 때는 [애플리케이션 정책에 따라 파싱된 레코드 검사하기](./validate-records.mdx)를 참고하세요.
+
+## 장소 찾기 및 지리 데이터 관리
+
+- 파일에 좌표를 부여하고 미확인 행을 명시적으로 기록해야 할 때는 [레코드 파일 대량 지오코딩](./batch-geocode.mdx)을 참고하세요.
+- 좌표를 포함하는 장소 계층 구조가 필요할 때는 [좌표 역지오코딩하기](./reverse-geocode.mdx)를 참고하세요.
+- 폴리곤 또는 바운딩 박스 커버리지 비율과 함께 지도 뷰포트와 교차하는 장소가 필요할 때는 [바운딩 박스 내 행정 구역 찾기](./find-places-in-bbox.mdx)를 참고하세요.
+- 관측된 POI 순위, 인구 대비 비율, 범주 점유율 및 인식론적 커버리지 진단이 필요할 때는 [도시 및 국가별 관심 지점(POI) 순위 매기기 및 비교](./aggregate-pois.mdx)를 참고하세요.
+- 좌표 출처와 설치된 데이터 식별 정보를 확인해야 할 때는 [지오코딩 결과의 근거 검토하기](./review-geocode-evidence.mdx)를 참고하세요.
+- 배포 환경이 읽는 지리 파일을 관리할 때는 [로컬 데이터 설치, 확인 및 롤백하기](./operate-data.mdx)를 참고하세요.
+- 고객 CSV나 OS AddressBase Core 파일을 로컬에서 수집하거나 영국(GB) 쿼리를 OS Data Hub API로 위임할 때는 [프라이빗 주소 레이어 구축 및 Ordnance Survey API 통합](./bring-your-own-address-data.mdx)을 참고하세요.
+- 오프라인 ISO 19160-3 품질 보고서와 주소 대장 스냅샷 간 레코드 단위 GeoJSON diff가 필요할 때는 [주소 대장 감사 및 스냅샷 diff 내보내기](./audit-address-registers.mdx)를 참고하세요.
+- 풀 리퀘스트에서 오프라인 ISO 19160-3 검증을 실행하고 HTML/JSON 보고서를 자동 게시하려면 [GitHub Actions 및 GitLab CI에서 주소 대장 QA 자동화하기](./automate-register-qa-ci.mdx)를 참고하세요.
+
+이러한 작업에는 적절한 로컬 데이터 레이어가 필요합니다. 번들을 선택하기 전에 [데이터 및 로케일](../reference/data-and-locales.mdx)을 읽어 보세요. 공개된 번들과 설치된 데이터베이스는 가용성에 대해 서로 다른 질문에 답합니다.
+
+## Mailwoman 연결 및 배포
+
+- 바로 실행할 수 있는 브라우저, Docker, 프록시, 중복 제거 또는 프라이빗 주소 레이어 스타터 저장소가 필요할 때는 [`create-mailwoman`으로 프로젝트 스캐폴딩하기](./scaffold-a-project.mdx)를 참고하세요.
+- 웹 페이지 탭 안에서 구성 요소를 추출해야 할 때는 [브라우저에서 파싱하기](./parse-in-browser.mdx)를 참고하세요.
+- 텍스트 입력 필드에 장소 이름 추천 기능이 필요할 때는 [자동 완성 추가하기](./add-autocomplete.mdx)를 참고하세요.
+- MapLibre GL JS 지도에 접근성 높은 검색 컨트롤이나 `MaplibreGeocoderApi` 어댑터가 필요할 때는 [MapLibre 지오코더 컨트롤 추가하기](./maplibre-geocoder.mdx)를 참고하세요.
+- QGIS 3.34–4.x 분석가가 Mailwoman 서버를 대상으로 대화형 지도 검사, 로케이터 검색 또는 배치 처리 알고리즘을 실행해야 할 때는 [QGIS에서 주소 지오코딩, 파싱 및 검사하기](./use-qgis-plugin.mdx)를 참고하세요.
+- Python 또는 Rust 서비스가 타입이 지정된 OpenAPI 클라이언트나 스타터 템플릿으로 Mailwoman API 서버를 호출할 때는 [Python 및 Rust HTTP 클라이언트 사용하기](./use-python-and-rust-clients.mdx)를 참고하세요.
+- 기존 Nominatim, Photon 또는 libpostal 클라이언트가 Mailwoman을 호출하도록 연결할 때는 [호환 HTTP 클라이언트 사용하기](./use-a-compatible-http-client.mdx)를 참고하세요.
+- 도구 클라이언트가 Mailwoman의 주소 작업을 호출해야 할 때는 [MCP 통합 사용하기](./use-mcp.mdx)를 참고하세요.
+- Claude Code에 패키지된 Mailwoman 지침이 필요할 때는 [코딩 스킬 설치하기](./install-coding-skill.mdx)를 참고하세요.
+- 분석 SQL 쿼리에서 Parquet 또는 GeoParquet 파일을 대상으로 프로세스 내 주소 파싱이 필요할 때는 [DuckDB Spatial 및 GeoParquet에서 주소 파싱하기](./duckdb-spatial.mdx)를 참고하세요.
+- PostgreSQL 14–18에서 데이터베이스 내 주소 파싱과 큐 기반 WGS84 PostGIS 보강이 필요할 때는 [PostgreSQL 및 PostGIS에서 주소 파싱 및 지오코딩하기](./postgis-enrichment.mdx)를 참고하세요.
+- 여러 클라이언트가 공유 HTTP 서비스를 필요로 할 때는 [컨테이너에 서버 배포하기](./deploy.mdx)를 참고하세요.
+- 데이터 거주지 법규나 에어갭 네트워크로 인해 외부 유출 차단 서빙, 오프라인 라이선스 검증 및 라이선스 의무 가드가 필요할 때는 [자국 내 주권형 스택 배포하기](./sovereign-in-country.mdx)를 참고하세요.
+
+## 레코드 매칭 및 보강
+
+- 원시 주소를 파싱하고 후보를 블로킹한 뒤 서로 다른 아파트 호수를 합치지 않고 쌍을 점수화해야 할 때는 [주소 레코드 매칭 및 중복 제거](./match-records.mdx)를 참고하세요.
+- 이미 좌표나 국가 코드를 보유하고 있으며 파생 필드가 필요할 때는 [결과에 주석 추가하기](./annotate-results.mdx)를 참고하세요.
+
+## 엔터프라이즈 워크플로
+
+- 주소 파싱, 출입구 대 건물 수준(루프톱) 배치, 규제 광대역 레이어, 시설 현황서 및 공동 경로 구축 경제성을 결합할 때는 [시설 현황서와 규제 데이터로 광통신 MDU 구축 계획 세우기](./fiber-mdu-planning-pack.mdx)를 참고하세요.
+- 오프라인으로 검증 가능한 `mwt1` 승인 토큰과 `mwp1` 출처 매니페스트를 갖춘 말뭉치 맞춤형 프라이빗 파서 가중치가 필요할 때는 [맞춤형 지역 모델 의뢰 및 검증](./custom-regional-training-runbook.mdx)을 참고하세요.
+
+절차가 아니라 인터페이스 구조나 필드 정의가 필요하다면 [라이브러리](../reference/library.mdx), [HTTP](../reference/http.mdx) 또는 [결과 스키마](../reference/schema.mdx) 레퍼런스를 참고하세요. 반환된 트리의 동작 원리는 [Mailwoman의 파싱 방식](../explanation/parsing.mdx)에서 설명합니다.

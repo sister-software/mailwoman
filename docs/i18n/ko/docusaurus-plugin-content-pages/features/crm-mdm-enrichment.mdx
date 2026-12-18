@@ -1,0 +1,40 @@
+---
+title: CRM, MDM 및 일괄 주소 보강
+description: 영구 좌표 저장과 행당 요금 제로로 자체 VPC 안에서 고객 테이블의 중복을 제거하고, 공통 ID 없는 분산 등록부를 연결하며, 수백만 웨어하우스 행을 지오코딩하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="데이터 엔지니어링 및 MDM"
+	title="API 청구서나 저장 기한 없이 수백만 행을 정제, 연결, 지오코딩하세요"
+	lead="정돈되지 않은 주소 테이블은 어트리뷰션을 조용히 왜곡하고, 고객 중복 청구를 유발하며, 분석 백필을 지연시킵니다. 반면 호스팅 지오코더는 영구 데이터베이스 저장을 금지하거나 100만 행당 $4,000–$12,155을 부과합니다. Mailwoman은 자체 웨어하우스나 VPC 내부에서 1 GB 미만의 RAM으로 실행되며, 좌표를 영구 저장하고 모든 행에 출처를 기록합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "상담 예약", kind: "schedule" },
+		{ label: "일괄 지오코딩 가이드", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## 분석 팀의 발목을 잡는 세 가지 데이터 품질 문제 해결 \{#solve-the-three-data-quality-headaches-that-block-analytics-teams\}
+
+- **공통 고객 ID 없이 분리된 테이블 연결:** 결제 시스템, CRM 내보내기 파일, 주 정부 면허 목록, 마케팅 목록은 공통 외래 키를 갖는 경우가 드물며, 원시 문자열 조인은 `350 5th Ave Ste 4B`와 `350 Fifth Avenue #4B`를 놓칩니다. Mailwoman은 모든 행을 구조화된 구성 요소로 정규화하여 서로 다른 호수(`Apt 4A` vs `Apt 4B`)를 합치지 않으면서도 레코드를 정확하게 매칭합니다.
+- **Postgres, Snowflake, BigQuery에 좌표 영구 보관:** Google Maps는 좌표 캐싱을 30일로 제한하고, Amazon Location은 결과 저장 시 8배 추가 요금(100만 건당 $4,000)을 부과하며, Smarty는 해지 후 30일 이내에 고정밀 지오코딩 결과를 삭제하도록 요구합니다. Mailwoman은 허용적 라이선스의 26개 국가 주소 대장과 OpenStreetMap을 로컬에서 참조하므로, 보강된 테이블은 월 $250 정액 라이선스 하에서 영구적으로 귀사의 자산으로 남습니다.
+- **실패한 매칭이 시청 좌표에 쌓이는 문제 차단:** 도로명 매칭에 실패하더라도 Mailwoman은 루프톱 컬럼 안에 도시 중심점 폴백 좌표를 숨기지 않습니다. 모든 행에 정밀도 등급, 좌표 배치 유형 및 데이터셋 스냅샷이 기록되므로 다운스트림 모델과 감사자가 각 지점의 정확도를 명확히 파악할 수 있습니다.
+
+## 실제 정부 등록부로 입증된 결과 \{#proof-on-real-government-registries\}
+
+[텍사스 공급자 등록부 통합 사례](pathname:///research/provider-registry-meets-usf)에서 Mailwoman은 공통 조인 식별자가 전혀 없는 세 개의 정부 데이터셋(국가 공급자 등록부, FCC 지원금 파일, 주 정부 면허 테이블)을 완전히 로컬에서 정규화하고 지오코딩하여 실제 기관들을 하나의 지도에 통합했습니다. 행별 출처 추적이 실제로 동작하는 모습은 [뉴욕 원본 데이터 감사 사례](pathname:///research/keep-the-receipt)에서 확인할 수 있습니다.
+
+오픈 데이터셋과 섞지 않고 사내 지점 테이블이나 라이선스 국가 주소 대장을 기준으로 레코드를 보강해야 하나요? Mailwoman은 고객 파일을 격리된 로컬 SQLite 레이어로 마운트합니다([BYOD 가이드](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="웨어하우스 테이블을 영구적으로 보강하고 연결하세요"
+	lead="고객 레코드의 중복을 제거하고, 행별 출처 기록을 부착하며, Postgres, Snowflake 또는 BigQuery에 좌표를 영구 저장하세요."
+	links={[
+		{ label: "텍사스 등록부 통합 사례", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "뉴욕 원본 데이터 감사 사례", to: "pathname:///research/keep-the-receipt" },
+		{ label: "자체 주소 데이터 연동하기", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

@@ -1,0 +1,60 @@
+---
+title: 패키지 및 런타임
+description: 적합한 패키지를 선택하고, 설치된 데이터 경로를 찾으며, 디스크 요구 사항을 확인합니다.
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# 패키지 및 런타임
+
+주소를 파싱하려면 `mailwoman`을 설치하세요. 좌표를 찾으려면 리졸버와 [지리 데이터](./data-and-locales.mdx)를 추가합니다.
+
+## 첫 번째 파싱을 위한 설치
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 패키지에는 [첫 번째 주소 파싱하기](../start.mdx)에서 사용하는 분류기와 모델이 포함되어 있습니다. 애플리케이션에서 스코프 패키지를 직접 임포트하는 경우에는 해당 패키지를 별도로 설치하세요.
+
+## 패키지
+
+| 패키지                            | 용도                 | 여기서 사용하는 공개 인터페이스                                                                                       |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI 및 라이브러리    | `mailwoman` 및 `mw` 명령; 파싱용 `mailwoman`과 지오코딩용 `mailwoman/geocode`.                                        |
+| `@mailwoman/neural`               | 분류기               | `NeuralAddressClassifier`.                                                                                            |
+| `@mailwoman/neural-weights-en-us` | 모델 파일            | 분류기에서 불러옵니다.                                                                                                |
+| `@mailwoman/codex`                | 우편 주소 규약       | 구성 요소 태그 및 국가별 헬퍼.                                                                                        |
+| `create-mailwoman`                | 프로젝트 스캐폴더    | `npm create mailwoman` (`checkout-browser`, `api-docker`, `drop-in-proxy`, `warehouse-dedupe`, `byod-address-layer`). |
+| `@mailwoman/browser-runtime`      | 브라우저 WASM 런타임 | `ParserWorkerClient` 및 호스팅/로컬 브라우저 지오코딩 ([가이드](../guides/parse-in-browser.mdx)).                     |
+| `@mailwoman/maplibre-geocoder`    | MapLibre 컨트롤      | 접근성을 갖춘 지오코더 컨트롤 및 `MaplibreGeocoderApi` 어댑터 ([가이드](../guides/maplibre-geocoder.mdx)).            |
+| `@mailwoman/geocoder-service`     | 지오코더 서비스      | 로컬 지오코더 엔진 및 OS Data Hub 위임 ([가이드](../guides/bring-your-own-address-data.mdx)).                         |
+
+## 위성 클라이언트, 플러그인 및 확장 기능
+
+| 통합 도구                                                   | 배포처                                                                                                                                                                                    | 가이드                                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **QGIS 플러그인** (`Mailwoman Address Geocoder`)            | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) 및 [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [QGIS 플러그인 사용하기](../guides/use-qgis-plugin.mdx)                 |
+| **Python 및 Rust HTTP 클라이언트** (`mailwoman-client`)     | [PyPI](https://pypi.org/project/mailwoman-client/) 및 [crates.io](https://crates.io/crates/mailwoman-client) (+ `python-starter`, `rust-starter`)                                         | [Python 및 Rust 클라이언트](../guides/use-python-and-rust-clients.mdx)  |
+| **GitHub Action 및 GitLab CI** (`register-validate-action`) | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) 및 [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [CI에서 주소 대장 QA 자동화하기](../guides/automate-register-qa-ci.mdx) |
+| **DuckDB 확장** (`duckdb-mailwoman`)                        | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                             | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                          |
+| **PostgreSQL / PostGIS 확장** (`pg_mailwoman`)              | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                     | [PostgreSQL 및 PostGIS](../guides/postgis-enrichment.mdx)               |
+
+## 런타임 변수 및 경로 우선순위 \{#runtime-variables-and-path-precedence\}
+
+설치 환경에서 어떤 경로를 사용하고 있는지 확인하려면 `mailwoman doctor --verbose`를 실행하세요.
+
+| 변수                     | 동작                                                                                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | 다운로드한 데이터와 런타임 아티팩트의 루트 디렉터리입니다. 기본값은 플랫폼 데이터 디렉터리입니다.                                                                                                                                                                                                  |
+| `MAILWOMAN_CANDIDATE_DB` | 후보 데이터베이스 경로를 고정합니다. 후보 경로 탐색은 명시적 호출 옵션을 가장 먼저 확인한 뒤, 이 환경 변수, 활성 선택(active selection), 데이터 루트 아래의 관례적 경로 순서로 확인합니다. 고정된 파일이 존재하지 않으면 후보 경로를 비워 둡니다. WOF FTS 백엔드를 선택하려면 `none`을 전달하세요. |
+| `MAILWOMAN_WOF_DB`       | `--resolve-db`가 지정되지 않았을 때 쉼표로 구분된 WOF 행정 데이터베이스 경로를 제공합니다. 두 설정이 모두 없으면 지오코딩은 활성 선택의 WOF 추출본을 읽고, 활성 선택에 나열된 항목이 없을 때 데이터 루트 아래의 관례적 경로를 읽습니다.                                                            |
+| `MW_LOCALE`              | 호출자가 로케일을 지정하지 않았을 때 런타임 파이프라인에 환경 로케일 힌트를 제공합니다.                                                                                                                                                                                                            |
+| `MAILWOMAN_MODEL_CARD`   | 네이티브 서버의 상태 보고서가 가장 먼저 시도하는 모델 카드 경로를 제공합니다. 파일이 없거나 읽을 수 없으면 설치된 en-US 가중치 카드로 폴백하고, 그다음 저장소 사본을 사용합니다.                                                                                                                   |
+
+`MAILWOMAN_DATA_ROOT`는 디렉터리를 선택하는 반면, `MAILWOMAN_CANDIDATE_DB`와 `MAILWOMAN_WOF_DB`는 데이터베이스 경로를 고정합니다. 공개된 리졸버가 명시적 데이터베이스 경로를 허용하는 곳에서는 해당 경로가 환경 변수보다 우선합니다. 고정된 후보 데이터베이스가 없어도 WOF FTS 백엔드는 계속 사용할 수 있습니다. 지오코더는 존재하지 않는 고정 WOF 경로를 건너뛰며, 사용 가능한 경로가 하나도 남지 않으면 오류를 보고합니다. 활성 선택에 나열된 아티팩트를 읽을 수 없는 경우에도 오류가 발생합니다. 각 배포 환경에서 `mailwoman doctor`를 실행해 어떤 경로와 데이터베이스가 활성화되어 있는지 확인하세요.
+
+## 패키지 크기
+
+공개된 패키지의 바이트 단위 크기를 확인하려면 `npm view mailwoman dist.unpackedSize`를 사용하세요. 모델 패키지는 `@mailwoman/neural-weights-en-us`로 별도 조회합니다. 두 수치 모두 의존성이나 지리 데이터베이스는 포함하지 않습니다. 번들 크기는 [다운로드 가능한 데이터](/product/limits-and-status)를 참고하세요.

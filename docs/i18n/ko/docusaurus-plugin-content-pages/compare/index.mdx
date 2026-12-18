@@ -1,0 +1,67 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "지오코더 비교"
+description: "가격, 결과 저장, 배포 방식 및 정확도 측면에서 Mailwoman과 Google Maps, Amazon Location, Mapbox, Smarty, Postcoder, Loqate, Lob, Radar, OpenGeocoding, HERE, Geoapify, Geocodio, MapTiler, Geocode Earth, OpenCage, TomTom, Azure Maps, LocationIQ, Mappls, Ola Maps, GrabMaps, NextBillion.ai, OneMap, Nominatim, Pelias, libpostal, Photon을 비교합니다."
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="개요"
+	title="Mailwoman과 다른 지오코더 비교"
+	subtitle="Mailwoman은 직접 운영하는 애플리케이션, 브라우저 탭 또는 서버 안에서 비정형 주소를 파싱하고 좌표를 찾습니다. 아래에서 공급자를 선택해 월간 비용, 좌표 저장 권한, 메모리 사용량 및 정확도를 비교해 보세요."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "월간 비용 비교하기 ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "자체 호스팅 상세 비교 →", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 조회 비용",
+			competitorLabel: "Google Maps",
+			competitorValue: "월 $3,550",
+			mailwomanValue: "월 $250",
+		},
+		{ label: "전 세계 데이터 RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "1 GB 미만" },
+		{
+			label: "전 세계 인덱스 빌드",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3일",
+			mailwomanValue: "0분",
+		},
+		{ label: "상호명 + 주소", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## 비교할 지오코더 선택 \{#providers\}
+
+SaaS API 또는 자체 호스팅 엔진으로 필터링하거나, [자체 호스팅 엔진 비교 개요](/compare/self-hosted)에서 Nominatim, Pelias, Photon과 Mailwoman을 한 화면에서 비교해 보세요.
+
+<CompareHub />
+
+## 자체 호스팅 정확도 한눈에 보기 \{#self-hosted-summary\}
+
+<AllSelfHostedAccuracyChart />
+
+국가별 전체 수치나 호스팅 적합성 차트가 필요하신가요? [자체 호스팅 엔진 개요](/compare/self-hosted) 또는 [벤치마크 부록](/evidence/comparisons)을 확인해 보세요.
+
+## 월간 API 비용 비교 \{#cost-comparison\}
+
+월간 조회량을 선택해 종량제 SaaS 지오코딩 요금제와 Mailwoman의 정액 상용 라이선스를 비교해 보세요.
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="종량제 지오코딩 API를 정액 자체 호스팅으로 대체하세요"
+	lead="브라우저 WebAssembly나 Node.js에서 자유 형식 주소를 파싱하고, 오픈 좌표를 영구 저장하며, 모든 고객 주소를 자체 네트워크 안에 보관하세요."
+	links={[
+		{ label: "자체 호스팅 지오코더 선택 가이드", to: "/compare/self-hosted" },
+		{ label: "요금제 및 라이선스 조건 보기", to: "/pricing" },
+		{ label: "데이터 출처 및 허용적 모드", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

@@ -1,0 +1,50 @@
+---
+title: 브라우저 주소 파싱
+description: API 키나 서버 왕복 없이 WebAssembly로 브라우저 탭 안에서 고객 주소를 직접 파싱하고 구조화하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="브라우저 주소 파싱"
+	title="API 키 유출이나 키 입력당 과금 없는 즉각적인 결제 주소 파싱"
+	lead="호스팅 자동완성 스크립트는 세션마다 요금을 부과하고, 모바일 폼에 150 ms의 네트워크 지연을 더하며, 브라우저 API 키를 스크래퍼에 노출하고, 아직 제출되지 않은 고객 주소를 제3자에게 전송합니다. Mailwoman은 자체 CDN에서 직접 배포하는 Web Worker 내부에서 Rust WebAssembly SIMD 파서를 실행합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "브라우저 설정 가이드", to: "/guides/parse-in-browser" },
+		{ label: "지명 자동완성 추가", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## 이 탭에서 WebAssembly 파서 바로 실행하기 \{#run-the-webassembly-parser-in-this-tab\}
+
+<ParserPlayground
+	compact
+	heading="브라우저 내부에서 서버 왕복 0건으로 실행"
+	lead="브라우저에서 실시간 실행 (WASM)을 클릭하면 정적 스토리지에서 압축된 모델을 한 번 불러온 뒤 사용자의 CPU에서 로컬로 추론을 실행합니다."
+/>
+
+## 호스팅 브라우저 주소 위젯의 세 가지 숨은 문제 \{#the-three-hidden-problems-with-hosted-browser-address-widgets\}
+
+1. **키 입력당 과금은 마케팅 트래픽 급증을 예상치 못한 청구서로 바꿉니다.** 바이럴 랜딩 페이지, 결제 화면을 긁어가는 봇, 혹은 백스페이스를 두 번 누르는 방문자만으로도 결제를 완료하지 않았는데 유료 자동완성 세션이 발생합니다. 자체 CDN에서 정적 WASM과 모델 파일을 제공하면 트래픽이 아무리 늘어나도 파싱의 한계 비용은 0으로 유지됩니다.
+2. **클라이언트 측 API 키는 반복되는 보안 사고의 원인입니다.** 브라우저 토큰은 리퍼러 제한, 주기적 교체, 할당량 도용 모니터링이 계속 필요합니다. Mailwoman은 인증할 외부 SaaS 엔드포인트가 없으므로 API 키 자체가 필요하지 않습니다.
+3. **제출 버튼을 누르기도 전에 미제출 PII가 외부로 유출됩니다.** 일반적인 호스팅 위젯은 잠재 고객이 폼 제출에 동의하기도 전에 입력하는 모든 문자를 외부 공급자에게 전송합니다. 로컬 Web Worker를 사용하면 사용자가 제출할 때까지 임시 주소가 브라우저 탭 안에만 머뭅니다.
+
+## 키 입력마다 로컬에서 파싱하고, 제출 시 한 번만 지오코딩하세요 \{#parse-locally-on-every-keystroke-geocode-once-on-submit\}
+
+입력 폼에는 즉각적인 구조화 피드백이 필요하지만, 좌표는 제출 이후에만 필요합니다. 브라우저 안에서 WebAssembly 파서를 실행하면 네트워크 지연 없이 붙여넣은 주소를 분리하고, 누락된 아파트 호수를 안내하며, 우편번호 형식을 검증할 수 있습니다. 폼이 제출되면 [자체 호스팅 지오코딩](/features/self-hosted-geocoding)을 통해 자체 백엔드에서 좌표를 결정하세요.
+
+- **정적 배포:** [브라우저에서 주소 파싱하기](/guides/parse-in-browser) 가이드에서 불변 애셋 배치, Web Worker 시작 및 장기 캐시 헤더 구성을 다룹니다.
+- **로컬 자동완성:** [지명 자동완성 추가하기](/guides/add-autocomplete) 가이드에서 클라이언트 측 파싱과 로컬 지명 제안을 결합하는 방법을 안내합니다.
+
+<FeatureCTA
+	heading="자체 CDN에서 키 입력 요금 제로 파싱을 바로 배포하세요"
+	lead="임시 사용자 주소를 브라우저 탭 안에 보관하고, 노출된 브라우저 API 키를 없애며, WebAssembly SIMD로 로컬 추론을 실행하세요."
+	links={[
+		{ label: "브라우저 파싱 가이드", to: "/guides/parse-in-browser" },
+		{ label: "이커머스 결제 입력", to: "/features/ecommerce-checkout" },
+		{ label: "요금 비교하기", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

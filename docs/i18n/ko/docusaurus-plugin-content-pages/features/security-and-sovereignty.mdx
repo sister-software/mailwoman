@@ -1,0 +1,46 @@
+---
+title: 보안 및 데이터 주권
+description: 제3자 주소 하위 처리자를 추가하지 않고 보안 검토를 통과하세요. 오프라인 Ed25519 키, CycloneDX 데이터 SBOM 및 라이선스 의무 제어를 갖춰 에어갭 컨테이너 또는 브라우저 WebAssembly에서 실행합니다.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="보안 및 컴플라이언스"
+	title="고객 주소를 네트워크 밖으로 보내지 않아 정보 보안 검토를 깔끔하게 통과하세요"
+	lead="모든 호스팅 지오코딩 공급자는 법무팀에 데이터 처리 계약(DPA) 체결을 요구하고, 환자·보험 가입자·시민의 주소가 왜 VPC 밖으로 나가는지 감사자에게 설명하게 만듭니다. Mailwoman은 에어갭 컨테이너나 고객의 브라우저 탭 안에서 로컬로 실행되어 외부 하위 처리자 자체를 없앱니다."
+	actions={[
+		{ label: "상담 예약", kind: "schedule", primary: true },
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license" },
+		{ label: "주권형 배포 가이드", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## 보안 팀이 클라우드 지오코딩 API를 차단하는 이유 \{#why-security-teams-block-cloud-geocoding-apis\}
+
+사용자 세션, 환자 접수 양식 또는 보험 견적과 결합된 주소는 GDPR, HIPAA 및 각국 데이터 레지던시 법률상 개인정보에 해당합니다. 외부 지도 API로 나가는 모든 아웃바운드 호출은 공급자 로그 보관, 국외 이전 검토 질의서 및 지속적인 하위 처리자 감사를 수반합니다.
+
+Mailwoman은 이러한 위험 표면 전체를 제거합니다.
+
+- **프로덕션 네트워크 외부 송신 제로:** 읽기 전용 SQLite 파일 위에서 `--network none` 컨테이너로 Mailwoman을 실행하세요. 아웃바운드 DNS, HTTP, 분석 또는 라이선스 확인 통신이 호스트 밖으로 전혀 나가지 않습니다.
+- **런타임 킬 스위치 없음:** 플랫폼 라이선스 키(`mwl1`), 상용 학습 권한(`mwt1`) 및 모델 출처 매니페스트(`mwp1`)는 각 빌드에 내장된 Ed25519 서명으로 오프라인 검증됩니다. 갱신 청구서 처리가 지연되더라도 이미 설치된 모델과 데이터셋은 중단 없이 계속 서비스됩니다.
+- **자동 라이선스 컴플라이언스 가드레일:** 컨테이너 환경 변수에 `MAILWOMAN_DATA_POLICY="strict"`(또는 `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`)를 설정하면 엔지니어가 실수로 OpenStreetMap ODbL 번들이나 국내 전용 데이터셋을 제한된 배포 환경에 가져오는 것을 자동으로 차단합니다. 허용적 라이선스의 26개 국가 주소 대장과 자체 프라이빗 데이터만 엄격하게 사용할 수 있습니다.
+- **기본 제공되는 감사 가능한 공급망:** 에어갭 경계 내부에서 CycloneDX 1.5 데이터 자재 명세서(`mailwoman data bom`)를 생성하고, 사전 학습 가중치 계보(`mailwoman license attribution`)를 검사하며, 독립 실행형 ISO 19160-3 대장 품질 보고서(`mailwoman register validate`)를 내보낼 수 있습니다.
+
+## 유럽 공공 부문 및 규제 산업 조달 기준에 맞춘 설계 \{#built-for-european-public-sector-and-regulated-enterprise-procurement\}
+
+Mailwoman은 유럽연합 집행위원회의 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)에 등재되어 있으며 독일 공공 부문 포지인 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)에도 미러링되어 있습니다. 모든 후보 모델 릴리스는 승격 전 컴파일된 Lean 4 판정 검증기를 통해 미학습 홀드아웃 주소에서 검증됩니다([신뢰 및 근거](/explanation/trust-and-evidence)).
+
+기밀 시설 테이블이나 Ordnance Survey AddressBase Core 같은 라이선스 국가 주소 대장을 오픈 데이터셋과 섞지 않고 마운트해야 하나요? Mailwoman은 고객 파일을 오픈 테이블이나 공용 학습 말뭉치에 전혀 닿지 않는 격리된 프라이빗 SQLite 레이어로 봉인합니다([BYOD 가이드](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="엔지니어링 팀과 에어갭 또는 주권형 배포를 검토하세요"
+	lead="보안 경계에 맞춰 오프라인 Ed25519 키, CycloneDX 1.5 데이터 SBOM 및 엄격한 비-ODbL 데이터셋 번들을 구성할 수 있습니다."
+	links={[
+		{ label: "주권형 배포 가이드", to: "/guides/sovereign-in-country" },
+		{ label: "데이터 출처 및 라이선스", to: "/product/data-and-licensing" },
+		{ label: "자체 주소 데이터 연동하기", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

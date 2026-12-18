@@ -1,0 +1,242 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman vs Azure Maps"
+description: "결과 저장, 베이스맵 자유도, 가격 투명성, 로컬 파싱 측면에서 Mailwoman과 Azure Maps Search 및 Geocode Autocomplete를 비교합니다."
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Azure Maps"
+	title="Azure Maps vs Mailwoman"
+	subtitle="Azure Maps는 이미 Azure Maps 베이스맵을 표준으로 사용하며 좌표를 저장하지 않는 팀에 적합합니다. 반면 자체 데이터베이스에 지오코딩 레코드를 저장하고, 원하는 베이스맵에 렌더링하거나 헤드리스로 실행하며, 모든 클라우드에서 투명한 정액 요금을 적용하려는 팀은 Mailwoman으로 전환합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "가격 투명성 비교하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "좌표 저장",
+			competitorLabel: "Azure Maps",
+			competitorValue: "지연 단축 캐시만 허용",
+			mailwomanValue: "영구 저장",
+		},
+		{
+			label: "베이스맵 선택",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Azure Maps 전용",
+			mailwomanValue: "모든 지도",
+		},
+		{
+			label: "5,000건 초과 가격",
+			competitorLabel: "Azure Maps",
+			competitorValue: "영업 문의",
+			mailwomanValue: "월 $250 정액",
+		},
+		{
+			label: "클라우드 이식성",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Azure 종속",
+			mailwomanValue: "모든 클라우드 / 엣지",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "cost", label: "비용 비교" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Azure Maps"
+	competitorPoints={[
+		"조직에서 이미 Azure 약정 아래 Azure Maps 베이스맵, 교통 정보 및 경로 안내를 사용하고 있습니다.",
+		"모든 지오코딩 결과가 Azure Maps 베이스맵 위에 표시되며 좌표를 영구 저장하지 않습니다.",
+		"로컬 SQLite 번들을 호스팅하는 대신 Microsoft 관리형 클라우드 엔드포인트를 선호합니다.",
+	]}
+	mailwomanPoints={[
+		"자체 CRM, 분석 웨어하우스 또는 공간 데이터베이스에 지오코딩 좌표를 영구 저장해야 합니다.",
+		"MapLibre, Protomaps 또는 Leaflet에 렌더링하거나, Azure Maps 캔버스 없이 헤드리스 ETL 파이프라인을 실행합니다.",
+		"5,000건 이후 별도 견적을 협상하는 대신 투명하게 공개된 정액 요금(임직원 250명 미만·연 매출 $10M 미만 기업 월 $250, 또는 무료 AGPL)을 원합니다.",
+		"Azure, AWS, GCP 또는 에어갭 호스트에서 브라우저 측 또는 테넌트 내부 Node.js 파싱 및 지오코딩을 실행하고자 합니다.",
+	]}
+/>
+
+## 상세 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Azure Maps"
+	caption="Azure Maps vs Mailwoman 비교"
+	groups={[
+		{
+			title: "비용 및 이식성",
+			rows: [
+				{
+					topic: "가격 모델",
+					competitor: {
+						value: "월 5,000건 무료, 이후 견적",
+						detail: "Gen2 등급에서는 Search 사용량이 늘어날수록 볼륨 요금제나 영업 견적으로 안내됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료 (AGPL) 또는 월 $250 정액",
+						detail: "연 $2,400 상용 라이선스로 로컬 조회를 무제한 이용할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "클라우드 이식성",
+					competitor: {
+						value: "Azure 종속 구독",
+						detail: "Azure Maps 계정과 Microsoft Product Terms에 종속됩니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 모든 클라우드, VM 또는 브라우저",
+						detail:
+							"Azure, AWS, GCP 또는 Cloudflare Workers에서 동일한 npm 패키지와 읽기 전용 SQLite 번들을 사용합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "데이터 및 표시 권한",
+			rows: [
+				{
+					topic: "좌표 저장",
+					competitor: {
+						value: "✕ 지연 단축 캐시만 허용",
+						detail: "Microsoft Product Terms는 영구 좌표 데이터베이스 구축과 다중 사용자 캐시 재사용을 금지합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 영구 저장",
+						detail:
+							"오픈 데이터 라이선스 하에 좌표를 영구 보관하며, 국가 주소 대장은 선택적 OpenStreetMap 레이어와 분리되어 유지됩니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "베이스맵 종속성",
+					competitor: {
+						value: "✕ Azure Maps 베이스맵 필수",
+						detail: "Product Terms에 따라 검색 결과는 Azure Maps 베이스맵 위에 표시해야 합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 모든 베이스맵 또는 헤드리스",
+						detail:
+							"MapLibre, Leaflet, Protomaps, Azure Maps 어디에나 렌더링하거나 지도 UI 없이 헤드리스로 실행할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "런타임 및 파싱",
+			rows: [
+				{
+					topic: "쿼리 실행 위치",
+					competitor: {
+						value: "Microsoft 관리형 엔드포인트",
+						detail: "Azure Maps Search 및 Autocomplete로 원격 HTTP 호출을 보냅니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "자체 테넌트 / 브라우저 내부",
+						detail: "외부 호출 없이 Azure Container App, VM 또는 브라우저 탭 내부에서 실행됩니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 파서",
+					competitor: {
+						value: "✕ 원격 호출 전용",
+						detail: "원격 Search/Geocode 요청 내부에서만 입력을 파싱합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 오프라인 신경망 파서",
+						detail: "데이터베이스 없이 도로명, 건물 번호, 동·호수, 도시, 시/도, 우편번호를 분리합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 가격 투명성 확인 \{#cost\}
+
+[Azure Maps는 공식 요금표](https://azure.microsoft.com/en-us/pricing/details/azure-maps/)에서 월 5,000건의 무료 트랜잭션을 공개하고, 그 이상의 물량은 영업 견적으로 안내합니다. Mailwoman은 무료 AGPL 자체 호스팅과 함께 단일 정액 상용 라이선스를 공개합니다.
+
+<PricingCalculator providerIDs={["azure-maps"]} compact />
+
+<AddressDiff
+	heading="Azure Maps는 영구 저장과 비-Azure 지도를 어떻게 처리할까요?"
+	intro="Azure Maps 화면 대신 CRM 데이터베이스 저장이나 MapLibre 캔버스 표시를 위해 미국 주소를 지오코딩할 때의 차이를 비교해 보세요."
+	input="One Microsoft Way, Redmond, WA 98052"
+	competitorName="Azure Maps"
+	chips={[
+		{ tag: "house_number", text: "One" },
+		{ tag: "street", text: "Microsoft Way" },
+		{ tag: "locality", text: "Redmond" },
+		{ tag: "region", text: "WA" },
+		{ tag: "postcode", text: "98052" },
+	]}
+	competitorOutcome="지연 단축 캐시 전용 · Azure 베이스맵 필수"
+	competitorMeta="영구 데이터베이스에 좌표를 저장하는 것을 금지하고, Azure Maps 베이스맵 위에 결과를 표시하도록 요구하며, 월 5,000건 초과 시 영업 견적이 필요합니다."
+	mailwomanOutcome="영구 저장 · 모든 베이스맵 지원"
+	mailwomanMeta="1 GB 미만 RAM의 Azure Container App이나 VM 내부에서 바로 실행되어 PII를 테넌트 안에 유지하면서 영구 저장과 MapLibre 또는 헤드리스 사용의 자유를 제공합니다."
+/>
+
+## Azure Maps에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "자체 데이터베이스에 지오코딩 주소를 영구 저장하세요",
+			body: "Microsoft Product Terms는 지연 시간 단축 목적의 캐싱만 허용하며 영구 테이블에 좌표를 저장하는 것을 금지합니다. 오픈 국가 주소 대장 기반의 Mailwoman을 사용하면 CRM, 데이터 웨어하우스 및 물류 목록에 좌표를 영구 보관할 수 있습니다.",
+		},
+		{
+			title: "원하는 베이스맵에 렌더링하거나 완전한 헤드리스로 실행하세요",
+			body: "Azure Maps는 검색 결과를 Azure Maps 베이스맵에 묶어 둡니다. Mailwoman은 MapLibre, Protomaps, Leaflet은 물론 헤드리스 ETL 및 이상 탐지 파이프라인에서 활용할 수 있는 오픈 좌표와 GeoJSON 경계를 반환합니다.",
+		},
+		{
+			title: "영업 견적 없는 투명한 정액 요금",
+			body: "월 5,000건 이후 엔터프라이즈 Gen2 등급을 협상하는 대신, Mailwoman은 무료 AGPL 자체 호스팅과 함께 투명한 셀프서비스 정액 요금(자격 요건을 충족하는 기업 기준 월 $250 또는 연 $2,400, 그 이상은 엔터프라이즈 계약)을 공개합니다.",
+		},
+		{
+			title: "로컬 파싱으로 PII를 Azure 테넌트 내부에 유지하세요",
+			body: "외부 공급자 호출 없이 브라우저나 Azure Container App 내부에서 결제 입력을 직접 파싱·검증하며, 전 세계 위치 결정도 1 GB 미만의 RAM으로 처리합니다.",
+		},
+	]}
+/>
+
+자세한 내용은 Microsoft의 [Azure Maps Search API 문서](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP)를 참고하세요.
+
+<CompareCTA
+	heading="자체 테넌트 내부에 지오코딩 좌표를 영구 보관하세요"
+	lead="공개된 정액 요금과 베이스맵 종속 없는 구조로 Azure Container App, VM 또는 브라우저에서 Mailwoman을 실행하세요."
+	links={[
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "데이터 출처 및 허용적 라이선스", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

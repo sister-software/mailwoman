@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Ola Maps
+description: 공개 INR 지오코딩 및 검증 요율, 분당 2,000건 속도 제한, ML/AI 및 복제 금지 조항, 글로벌 커버리지, 오프라인 파싱 측면에서 Mailwoman과 Ola Maps (Ola Krutrim)를 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Ola Maps"
+	title="Ola Maps vs Mailwoman"
+	subtitle="Ola Maps (Krutrim)는 OpenStreetMap과 차량 호출 텔레메트리를 기반으로 API당 월 100,000건의 무료 호출과 저렴한 INR 요율을 제공하는 인도 중심 클라우드 API입니다. 팀이 Mailwoman으로 전환하는 이유는 인도를 넘어선 글로벌 커버리지, 제약 없는 분석 및 ML 워크플로, 월 35만 건을 넘어서는 구간에서의 정액 자체 호스팅 요금, 그리고 PII 외부 유출 차단 때문입니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Ola Maps 비용 계산하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 지오코딩 시",
+			competitorLabel: "Ola Maps (INR)",
+			competitorValue: "₹89,100 (~$1,044)",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "ML / AI 및 분석 활용",
+			competitorLabel: "Ola Maps 약관",
+			competitorValue: "금지 (§6a XV)",
+			mailwomanValue: "허용 (오픈 데이터)",
+		},
+		{
+			label: "지역 커버리지",
+			competitorLabel: "Ola Maps",
+			competitorValue: "인도 중심",
+			mailwomanValue: "215개 이상 지역",
+		},
+		{
+			label: "속도 제한",
+			competitorLabel: "Ola Maps FUP",
+			competitorValue: "분당 2,000건",
+			mailwomanValue: "로컬 무제한",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Ola Maps"
+	competitorPoints={[
+		"트래픽이 Ola Maps의 API당 월 100,000건 무료 범위 안에 머무르며 인도 사용자만을 대상으로 하는 경우.",
+		"인도 차량 호출 텔레메트리를 기반으로 한 호스팅 턴바이턴 경로 안내, 거리 행렬, 배차 계획 또는 실시간 교통 타일이 필요한 경우.",
+		"지오코딩 결과를 Ola Maps 약관에서 제한하는 후속 ML 모델, 예측 분석 또는 제3자 워크플로에 투입하지 않는 경우.",
+	]}
+	mailwomanPoints={[
+		"월간 호출량이 지오코딩 기준 약 31.5만 건(또는 주소 검증 기준 약 16.3만 건)을 넘어 Ola Maps의 종량제 INR 요금이 Mailwoman의 월 $250 정액 상용 라이선스를 초과하는 경우.",
+		"지오코딩 좌표를 사기 탐지, 수요 예측, NLP 또는 분석 모델에 활용해야 하는 경우(Ola Maps 2026년 약관 제6조(a)(XV)에서 금지).",
+		"인도를 넘어선 글로벌 커버리지(215개 이상 지역), 오프라인 브라우저 WebAssembly 파싱, 또는 분당 2,000건을 초과하는 일괄 처리량이 필요한 경우.",
+		"규제 대상 고객 주소(핀테크 KYC, 헬스케어, 보험)가 외부 API 호출 없이 VPC 내부에 머물러야 하는 경우.",
+	]}
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Ola Maps"
+	caption="Ola Maps와 Mailwoman 비교"
+	groups={[
+		{
+			title: "공개 요금 및 속도 제한",
+			rows: [
+				{
+					topic: "정방향 및 역방향 지오코딩",
+					competitor: {
+						value: "10만 건 무료, 이후 1,000건당 ₹99 → ₹25",
+						detail:
+							"공개 INR 정가: 월 10만 건까지 ₹0, 10만–500만 건 구간 요청당 ₹0.099(₹85/$1 기준 1,000건당 약 $1.16), 500만 건 초과 요청당 ₹0.025(1,000건당 약 $0.29).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 월 $250 정액",
+						detail: "인도와 215개 이상 지역에서 처리량 제한 없이 로컬 조회를 실행합니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "주소 검증 요금",
+					competitor: {
+						value: "10만 건 무료, 이후 1,000건당 ₹339 → ₹85",
+						detail:
+							"Address Validation은 10만–500만 건 구간에서 요청당 ₹0.339(₹85/$1 기준 1,000건당 약 $3.99), 500만 건 초과 시 요청당 ₹0.085가 과금됩니다(월 100만 건 기준 약 ₹305,100 또는 약 $3,591).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 월 $250 정액에 포함",
+						detail: "로컬 구조 파싱, 우편번호 검사, DIGIPIN 디코딩, 비주소 판단 보류에 요청당 추가 요금이 없습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "처리량 상한",
+					competitor: {
+						value: "분당 2,000건 (지오코딩) · 1,000건 (검증)",
+						detail:
+							"Ola Maps 공정 사용 정책(2026-09-01 발효)은 정방향·역방향 지오코딩과 자동완성을 분당 2,000건, Address Validation을 분당 1,000건으로 제한합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 로컬 CPU 속도 (API 제한 없음)",
+						detail: "공유 클라우드 속도 제한 없이 Node.js 프로세스 내부나 무상태 컨테이너에서 실행됩니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "약관, 커버리지 및 배포",
+			rows: [
+				{
+					topic: "ML / AI 및 예측 분석 조항",
+					competitor: {
+						value: "✕ 2026년 약관에서 금지",
+						detail:
+							"제6조(a)(XV)는 NLP, 예측 분석, 학습 또는 추론을 포함한 ML/AI 시스템과 함께 Ola 제품을 사용하는 것을 금지하며, 제6조(a)(X)는 Ola 콘텐츠의 수정 또는 제3자 제공을 금지합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 모든 파이프라인에서 오픈 데이터 활용",
+						detail:
+							"오픈 데이터 라이선스 하에서 데이터 웨어하우스, 분석 작업 또는 내부 모델에 좌표를 저장하고 결합할 수 있습니다(선택적 무-ODbL 모드 지원).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "커버리지 및 인도 지원 깊이",
+					competitor: {
+						value: "인도 텔레메트리 + OpenStreetMap",
+						detail:
+							"OpenStreetMap(ODbL 출처 표시 필요)과 Ola 텔레메트리 및 라우팅을 기반으로 구축된 인도 중심 커버리지입니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "글로벌 215개 이상 지역 · IN locality 대상",
+						detail:
+							"Mailwoman에 등록된 `IN` (`en-Latn`) 지원 대상은 현재 `locality` 깊이이며, 결정론적 오프라인 DIGIPIN(약 3.8 m), 선택적 OpenStreetMap, BYOD SQLite 레이어를 함께 지원합니다.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "PII 보관 위치 및 오프라인 파싱",
+					competitor: {
+						value: "Krutrim 클라우드 엔드포인트",
+						detail: "HTTPS로 원본 사용자 주소를 `api.olamaps.io`로 전송하며 선불 크레딧과 인터넷 연결이 필요합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ VPC, 에어갭 또는 브라우저 WASM",
+						detail: "22 MB 신경망 파서가 PII 외부 전송 없이 Node.js나 브라우저 탭에서 실행됩니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+Ola Maps의 공개 INR 요율표(₹85/$1 환산 기준: API당 월 100,000건 무료, 이후 500만 건까지 지오코딩 1,000건당 ₹99, Address Validation 1,000건당 ₹339)와 Mailwoman의 정액 상용 라이선스를 비교해 보세요.
+
+<PricingCalculator providerIDs={["ola-maps-geocoding", "ola-maps-validation"]} compact />
+
+<AddressDiff
+	heading="Ola Maps는 대용량 인도 물류 데이터 적재를 어떻게 처리할까요?"
+	intro="인도 이커머스 또는 핀테크 파이프라인이 매달 비정형 고객 주소 100만 건을 수집하고 좌표를 사기 탐지나 수요 모델에 투입할 때의 차이를 비교해 보세요."
+	input="B-14, Indiranagar 2nd Stage, 100 Feet Rd, Bengaluru 560038"
+	competitorName="Ola Maps"
+	chips={[
+		{ tag: "house_number", text: "B-14" },
+		{ tag: "neighborhood", text: "Indiranagar 2nd Stage" },
+		{ tag: "street", text: "100 Feet Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "postcode", text: "560038" },
+	]}
+	competitorOutcome="월 ₹89,100 지오코딩 · ML/AI 사용 금지"
+	competitorMeta="10만 건 초과 시 요청당 ₹0.099(Address Validation은 ₹0.339)가 과금되고 처리량이 분당 1,000–2,000건으로 제한되며, 제6조(a)(XV)에 따라 ML이나 예측 분석 파이프라인에서의 결과 활용이 금지됩니다."
+	mailwomanOutcome="로컬 파싱 및 지오코딩 · 월 $250 정액"
+	mailwomanMeta="Node.js 또는 브라우저 WebAssembly에서 하위 지역, 도로명, 도시, PIN을 오프라인으로 파싱하고 호출당 과금 없이 오픈 레이어나 BYOD 레이어로 좌표를 결정해 웨어하우스 및 분석에 영구 활용할 수 있습니다."
+/>
+
+## 팀이 Ola Maps에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "지오코딩 좌표를 분석 및 ML 모델에서 자유롭게 활용",
+			body: "Ola Maps 2026년 약관 제6조(a)(XV)는 NLP, 예측 분석, 학습 또는 추론과 연계해 Ola 제품을 사용하는 것을 금지합니다. Mailwoman은 오픈 데이터셋과 자체 BYOD 테이블을 조회하므로 데이터 사이언스, 리스크 평가 및 배송 점수화 파이프라인에 공급업체 AI 제한이 없습니다.",
+		},
+		{
+			title: "월 31.5만 건 이상 조회 시 예측 가능한 정액 비용",
+			body: "Ola Maps의 월 10만 건 무료 티어는 프로토타입에 넉넉하지만, 월 100만 건 지오코딩은 ₹89,100(월 약 $1,044), 월 100만 건 Address Validation은 ₹305,100(월 약 $3,591)에 달합니다. Mailwoman은 100만 건이든 1,000만 건이든 월 $250 정액(연 $2,400)을 유지합니다.",
+		},
+		{
+			title: "두 개의 주소 엔진 없이 인도 외 글로벌 지역으로 확장",
+			body: "Ola Maps는 인도 도로와 DST 2021 국내 공간정보 경계를 중심으로 구축되었습니다. Mailwoman은 라틴 문자와 CJK 문자를 포함해 215개 이상 지역을 지원하는 단일 22 MB 파서와 SQLite 지오코더를 제공합니다.",
+		},
+		{
+			title: "분당 2,000건 일괄 처리 제한과 클라우드 PII 전송 제거",
+			body: "분당 1,000–2,000건의 FUP 제한 아래에서 수백만 건의 CRM 행을 소급 처리하면 몇 시간이 걸리며 모든 고객 주소가 Krutrim Cloud로 전송됩니다. Mailwoman은 외부 네트워크 호출 없이 자체 VPC 내부에서 일괄 적재를 처리합니다.",
+		},
+	]}
+/>
+
+[Ola Maps 요금제](https://maps.olakrutrim.com/pricing), [Ola Maps 이용약관 (2026)](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf) 및 [Ola Maps 공정 사용 정책 (2026)](https://maps.olakrutrim.com/legal-docs/fair-usage-policy-2026.pdf)을 확인해 보세요.
+
+<CompareCTA
+	heading="ML 제약 없이 인도 및 글로벌 주소 파싱을 로컬에서 실행하세요"
+	lead="요청당 INR 과금, FUP 제한, 후속 AI 금지 조항 대신 22 MB 로컬 파서와 영구 오픈 데이터 지오코딩으로 전환하세요."
+	links={[
+		{ label: "Mappls (MapmyIndia) vs Mailwoman", to: "/compare/mappls" },
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "보안 및 데이터 주권", to: "/features/security-and-sovereignty" },
+	]}
+/>

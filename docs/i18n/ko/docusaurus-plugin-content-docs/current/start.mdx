@@ -1,0 +1,70 @@
+---
+title: 첫 번째 주소 파싱하기
+description: Node 라이브러리를 설치해 주소 한 건을 파싱하고, 레이블이 붙은 트리와 원문 스팬을 확인합니다.
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# 첫 번째 주소 파싱하기
+
+Node.js로 로컬에서 주소를 파싱하고 Mailwoman이 인식한 구성 요소를 출력해 봅니다. 지오코딩 데이터베이스는 필요하지 않습니다.
+
+## 1. Mailwoman 설치
+
+빈 디렉터리에서 다음 명령을 실행하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 패키지에는 영어 모델이 포함되어 있습니다.
+
+## 2. 스크립트 작성
+
+같은 디렉터리에 아래 내용을 `parse.mts`로 저장하세요.
+
+```ts file=./start.snippet.mts
+
+```
+
+입력 주소는 모두 소문자이고 쉼표가 없으며, 호수(아파트 번호)가 번지보다 앞에 위치합니다. `createParser`는 여러 `parser.parse` 호출에서 재사용할 수 있도록 영어 모델을 한 번만 불러옵니다. `await using`은 스크립트가 종료될 때 모델 리소스를 해제합니다. `decodeAsOutline`은 반환된 트리를 한 줄에 한 노드씩 출력하며 각 자식 노드를 부모 노드 아래에 들여써 표시합니다.
+
+## 3. 스크립트 실행
+
+Node는 TypeScript 파일을 직접 실행할 수 있습니다.
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+출력된 들여쓰기는 반환된 트리의 구조를 나타냅니다. 각 노드에는 `street`이나 `postcode` 같은 구성 요소 태그와 값이 들어 있습니다. `[start, end)` 스팬은 `result.tree.raw`에서 텍스트 구간을 지정합니다. 예를 들어 `result.tree.raw.slice(19, 27)`은 `"New York"`을 반환합니다. 스팬은 분류기가 트리와 함께 반환하는 대소문자 보정 텍스트인 `tree.raw`를 기준으로 읽어야 합니다. 스크립트는 이 텍스트를 `tree.raw:` 줄에 출력합니다.
+
+`locale`과 `kind` 줄은 파이프라인이 이 입력에 대해 내린 판정 결과를 보고합니다. 이 스크립트는 레이블이 지정된 주소 구성 요소를 반환합니다. 순방향 지오코딩은 별도의 지리 데이터 레이어를 읽으며, [주소 파일 지오코딩하기](./tutorials/geocode-a-file.mdx)에서 해당 레이어를 설치하는 방법을 다룹니다.
+
+## 다음 단계
+
+[파싱 이면의 결정 과정 살펴보기](./tutorials/inspect-a-parse.mdx)에서는 같은 주소를 사용해 이 트리를 만들어 낸 쿼리 형태 매칭, 로케일 및 종류 판정, 노드 점수를 확인합니다.
+
+[파싱 및 지오코딩 결과 스키마](./reference/schema.mdx)는 출력에 사용된 태그와 스팬 필드를 정의합니다.
+
+[라이브러리 API](./reference/library.mdx)는 이 스크립트에서 사용한 import 경로와 호출 옵션을 정리합니다.
+
+[보유 주소로 Mailwoman 평가하기](./guides/evaluate-your-addresses.mdx)는 실제 업무의 레이블이 지정된 행을 사용해 정확한 파싱 차이를 검토하는 방법을 안내합니다.
+
+[주소 연동 계획 수립하기](./guides/plan-an-integration.mdx)는 애플리케이션에 필요한 결과에 맞춰 작업, 런타임, 처리 규칙을 연결하는 방법을 설명합니다.
+
+다른 작업은 [가이드 목록](./guides/index.mdx)에서 살펴보세요.

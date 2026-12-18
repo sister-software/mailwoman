@@ -1,0 +1,31 @@
+---
+title: 주소 결과가 입증할 수 있는 것
+description: 결과 출처 정보, 데이터 이용 권리, 독립적인 정확도 검증이 각각 서로 다른 질문에 답하는 이유를 설명합니다.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# 주소 결과가 입증할 수 있는 것
+
+지오코딩 결과만으로 그 좌표가 정확하고 특정 목적에 사용해도 된다는 점이 입증될까요? 결과는 Mailwoman이 무엇을 선택했는지를 식별하며, 일치한 행의 출처 스탬프를 포함할 수 있습니다. 하지만 정확도에는 독립적인 비교 검증이 필요하며, 사용 허가 여부는 데이터셋 약관과 사용 목적에 따라 결정됩니다.
+
+## 결과는 선택된 주장을 기록합니다
+
+파싱된 `house_number`는 입력 텍스트에 들어 있던 내용을 기록합니다. 지오코더의 `resolution_tier`는 선택된 좌표에 어떤 근거가 사용되었는지를 식별합니다. 이 지점은 주소 포인트, 도로, 우편번호, 또는 더 넓은 행정구역을 대표할 수 있습니다. `epistemic_status`는 좌표 근거가 무엇을 뒷받침하는지 설명합니다. 정밀도 등급과 인식론적 상태는 서로 다른 질문, 즉 지점이 어떻게 산출되었는지와 그 근거가 어떤 주장을 허용하는지에 답합니다. 선택 과정은 [지오코딩 좌표에 정밀도 등급이 있는 이유](./geocoding.mdx)에서 설명합니다.
+
+출처 스탬프가 기록된 주소 포인트나 보간 행의 경우, `coordinate_source`는 해당 행의 `source`와(존재하는 경우) `release`를 그대로 복사합니다. 랜드마크 결과는 `release: null`과 함께 시설 출처를 기록할 수 있으며, 다른 경로에서는 `null`을 반환할 수 있습니다. 이 스탬프는 선택된 행에 기록된 출처를 보고할 뿐, 업스트림의 모든 변환 이력을 재구성하지는 않습니다. 각 필드가 언제 나타나는지는 [결과 스키마](../reference/schema.mdx#geocode-result-and-provenance)에 정의되어 있습니다.
+
+공개된 [번들 레지스트리](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts)에는 출처와 권리 기록이 정리되어 있습니다. 설치된 아티팩트의 `layer_manifest`에는 출처 기준 시점(vintage), 빌드 식별자, 저작자 표시, 라이선스 표현식이 기록될 수 있습니다. 번들 선언만으로 특정 실행에 실제로 설치된 파일이 식별되지는 않습니다. 운영자가 확인해야 할 설치 데이터 정보는 [데이터 및 로케일](../reference/data-and-locales.mdx)에서 다룹니다.
+
+## 권리와 통제에는 별도의 기록이 필요합니다
+
+출처 스탬프가 데이터 사용 권한을 부여하지는 않습니다. 공개 번들의 발행자 약관과 미해결 사항은 [데이터 및 라이선스 페이지](/product/data-and-licensing)에 기록되어 있습니다. 법률 검토 시에는 정확한 아티팩트와 의도된 사용 목적을 함께 고려해야 합니다. 또한 라이선스 기록은 좌표 정확도를 측정하지 않습니다.
+
+데이터 보유자는 자신의 레코드가 조회, 학습, 보관, 공개될 수 있는지도 결정합니다. 자체 환경에서 Mailwoman을 운영하는 조직은 자신의 배포 환경과 로컬 파일을 통제합니다. 그러나 자체 배포 사실만으로 가져온 데이터의 모든 용도에 대한 기여자의 허가가 생기지는 않습니다. 그러한 권한은 결과 필드 이상의 계약과 운영 통제를 필요로 합니다.
+
+## 정확도에는 독립적인 검증이 필요합니다
+
+정확도를 주장하려면 식별된 출처의 기대 주소 또는 좌표, 정확한 입력, 런타임 및 모델 버전, 선택된 데이터 스냅샷, 관측된 출력, 그리고 수용 기준이 필요합니다. 파싱 품질에 대한 별도의 근거는 [모델 품질 주장의 근거는 무엇인가요?](./data-and-model-quality.mdx)에서 설명합니다.
+
+결과와 관련 약관을 점검하는 방법은 [지오코딩 근거 검토 가이드](../guides/review-geocode-evidence.mdx)에서 확인할 수 있습니다. 독립 검증이 실패했을 때 입력, 기대 결과, 관측 결과, 최초 불일치 지점을 기록하는 방법은 [문제 보고 가이드](../guides/report-a-problem.mdx)를 참고하세요.
