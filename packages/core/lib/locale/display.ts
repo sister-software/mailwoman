@@ -170,7 +170,7 @@ function resolveChineseScriptFromText(candidate: string): HanScriptTag {
 export function getBestMatchLocale<T extends string>(
 	candidate: string,
 	supportedLocales: readonly T[],
-	sourceLocale: T = "en" as T
+	sourceLocale?: T
 ): T | null {
 	const normalized = candidate.trim()
 
@@ -183,8 +183,10 @@ export function getBestMatchLocale<T extends string>(
 	const locale = safeParseLocale(normalized)
 	const language = locale?.language ?? normalized.split(/[-_]/)[0]?.toLowerCase() ?? ""
 
-	if (language === "en" && supportedLocales.includes(sourceLocale)) {
-		return sourceLocale
+	if (sourceLocale && supportedLocales.includes(sourceLocale)) {
+		const sourceLanguage = safeParseLocale(sourceLocale)?.language ?? sourceLocale.split(/[-_]/)[0]?.toLowerCase()
+
+		if (language === sourceLanguage) return sourceLocale
 	}
 
 	if (language === "zh") {
@@ -213,7 +215,7 @@ export function getBestMatchLocale<T extends string>(
 export function findSupportedLocale<T extends string>(
 	candidates: readonly string[],
 	supportedLocales: readonly T[],
-	sourceLocale: T = "en" as T
+	sourceLocale?: T
 ): T | null {
 	for (const candidate of candidates) {
 		const match = getBestMatchLocale(candidate, supportedLocales, sourceLocale)
