@@ -1,0 +1,22 @@
+---
+title: Opciones de despliegue
+description: Ejecuta Mailwoman en una aplicación, en el navegador o como servicio HTTP compartido.
+---
+
+# Opciones de despliegue
+
+| Entorno de ejecución                     | Configuración                                                                                                                                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Aplicación Node.js](/reference/library) | Instala `mailwoman` para analizar direcciones en el proceso del llamador. El analizador global de 22 MB incluido cubre más de 215 regiones sin base de datos geográfica. Las consultas de coordenadas requieren un resolvedor y datos locales adecuados. |
+| [Navegador](/guides/parse-in-browser)    | Sirve el modelo, los archivos auxiliares y el entorno WebAssembly desde tu propio origen. El analizador se ejecuta en la pestaña del usuario. Solo la compilación necesita Node.js.                                                                      |
+| [Servicio HTTP](/tutorials/run-a-server) | Instala una base de datos de candidatos válida o de Who's On First antes de iniciar `mailwoman serve`. El servidor nativo requiere una incluso para solicitudes de análisis.                                                                             |
+| Contenedor                               | Proporciona un entorno de ejecución compatible y monta una base de datos legible. Prueba la imagen en la plataforma de destino antes de dimensionar el servidor.                                                                                         |
+| Serverless                               | Comprueba el entorno de ejecución, el acceso al sistema de archivos, el tamaño del paquete, la memoria y los límites de arranque en frío de la plataforma con los archivos que necesita tu operación.                                                    |
+
+## Almacenamiento y memoria
+
+La [referencia del entorno de ejecución](/reference/packages-and-runtime) enumera las versiones compatibles de Node.js y el tamaño de los paquetes. Presupuesta por separado las bases de datos geográficas y la memoria en tiempo de ejecución. El tamaño de transferencia en el navegador depende de los recursos del entorno de ejecución, la compresión y la caché.
+
+## Comprobar una instalación
+
+Ejecuta `mailwoman data status` y `mailwoman doctor --verbose` en el entorno de producción. Prueba una solicitud frente al [esquema HTTP](/reference/http) y mide allí la latencia y la memoria. El operador controla el acceso y la retención. Las [condiciones de las fuentes](/product/data-and-licensing) siguen aplicándose a los datos instalados.

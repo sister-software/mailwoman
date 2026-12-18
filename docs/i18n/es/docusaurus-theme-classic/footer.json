@@ -1,0 +1,142 @@
+{
+	"link.title.Features": {
+		"message": "Funcionalidades",
+		"description": "The title of the footer links column with title=Features in the footer"
+	},
+	"link.title.Developers": {
+		"message": "Desarrolladores",
+		"description": "The title of the footer links column with title=Developers in the footer"
+	},
+	"link.title.Resources": {
+		"message": "Recursos",
+		"description": "The title of the footer links column with title=Resources in the footer"
+	},
+	"link.title.Ecosystem": {
+		"message": "Ecosistema",
+		"description": "The title of the footer links column with title=Ecosystem in the footer"
+	},
+	"link.title.Licensing & Guidelines": {
+		"message": "Licencias y directrices",
+		"description": "The title of the footer links column with title=Licensing & Guidelines in the footer"
+	},
+	"link.title.Legal": {
+		"message": "Legal",
+		"description": "The title of the footer links column with title=Legal in the footer"
+	},
+	"link.item.label.All features": {
+		"message": "Todas las funcionalidades",
+		"description": "The label of footer link with label=All features linking to /features"
+	},
+	"link.item.label.Address parsing and geocoding": {
+		"message": "Análisis y geocodificación de direcciones",
+		"description": "The label of footer link with label=Address parsing and geocoding linking to /product"
+	},
+	"link.item.label.Earth": {
+		"message": "Earth",
+		"description": "The label of footer link with label=Earth linking to https://earth.mailwoman.post/"
+	},
+	"link.item.label.Pricing": {
+		"message": "Precios",
+		"description": "The label of footer link with label=Pricing linking to /pricing"
+	},
+	"link.item.label.Parse your first address": {
+		"message": "Analiza tu primera dirección",
+		"description": "The label of footer link with label=Parse your first address linking to /start"
+	},
+	"link.item.label.Developer guides": {
+		"message": "Guías para desarrolladores",
+		"description": "The label of footer link with label=Developer guides linking to /guides"
+	},
+	"link.item.label.Library API": {
+		"message": "API de la biblioteca",
+		"description": "The label of footer link with label=Library API linking to /reference/library"
+	},
+	"link.item.label.Compare geocoders": {
+		"message": "Comparar geocodificadores",
+		"description": "The label of footer link with label=Compare geocoders linking to /compare"
+	},
+	"link.item.label.Addresses by country": {
+		"message": "Direcciones por país",
+		"description": "The label of footer link with label=Addresses by country linking to /addresses"
+	},
+	"link.item.label.Benchmarks": {
+		"message": "Benchmarks",
+		"description": "The label of footer link with label=Benchmarks linking to /evidence/benchmarks"
+	},
+	"link.item.label.Field notes": {
+		"message": "Notas de campo",
+		"description": "The label of footer link with label=Field notes linking to pathname:///research"
+	},
+	"link.item.label.Model training metrics": {
+		"message": "Métricas de entrenamiento del modelo",
+		"description": "The label of footer link with label=Model training metrics linking to /training"
+	},
+	"link.item.label.GitHub": {
+		"message": "GitHub",
+		"description": "The label of footer link with label=GitHub linking to https://github.com/sister-software/mailwoman"
+	},
+	"link.item.label.openCode (EU Mirror)": {
+		"message": "openCode (réplica UE)",
+		"description": "The label of footer link with label=openCode (EU Mirror) linking to https://gitlab.opencode.de/sister-software/mailwoman"
+	},
+	"link.item.label.npm": {
+		"message": "npm",
+		"description": "The label of footer link with label=npm linking to https://www.npmjs.com/package/mailwoman"
+	},
+	"link.item.label.Hugging Face": {
+		"message": "Hugging Face",
+		"description": "The label of footer link with label=Hugging Face linking to https://huggingface.co/sister-software"
+	},
+	"link.item.label.OpenStreetMap Wiki": {
+		"message": "OpenStreetMap Wiki",
+		"description": "The label of footer link with label=OpenStreetMap Wiki linking to https://wiki.openstreetmap.org/wiki/Mailwoman"
+	},
+	"link.item.label.Interoperable Europe": {
+		"message": "Interoperable Europe",
+		"description": "The label of footer link with label=Interoperable Europe linking to https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman"
+	},
+	"link.item.label.License": {
+		"message": "Licencia",
+		"description": "The label of footer link with label=License linking to /license"
+	},
+	"link.item.label.Data & Licensing": {
+		"message": "Datos y licencias",
+		"description": "The label of footer link with label=Data & Licensing linking to /product/data-and-licensing"
+	},
+	"link.item.label.Community Guidelines": {
+		"message": "Directrices de la comunidad",
+		"description": "The label of footer link with label=Community Guidelines linking to /community-guidelines"
+	},
+	"link.item.label.Data Extraction Guidelines": {
+		"message": "Directrices de extracción de datos",
+		"description": "The label of footer link with label=Data Extraction Guidelines linking to /data-extraction-guidelines"
+	},
+	"link.item.label.Privacy Policy": {
+		"message": "Política de privacidad",
+		"description": "The label of footer link with label=Privacy Policy linking to /privacy"
+	},
+	"link.item.label.Terms of Service": {
+		"message": "Condiciones del servicio",
+		"description": "The label of footer link with label=Terms of Service linking to /terms-of-service"
+	},
+	"link.item.label.Copyright Takedown": {
+		"message": "Retirada por derechos de autor",
+		"description": "The label of footer link with label=Copyright Takedown linking to /copyright-takedown"
+	},
+	"link.item.label.Data Takedown": {
+		"message": "Retirada de datos",
+		"description": "The label of footer link with label=Data Takedown linking to /data-takedown"
+	},
+	"link.item.label.About Sister Software": {
+		"message": "Acerca de Sister Software",
+		"description": "The label of footer link with label=About Sister Software linking to https://sister.software"
+	},
+	"link.item.label.Inquiries": {
+		"message": "Consultas",
+		"description": "The label of footer link with label=Inquiries linking to mailto:hello@sister.software?subject=Hello%20Sister..."
+	},
+	"copyright": {
+		"message": "© 2026 Teffen Ellis. Sister Software es un nombre comercial (DBA) de Nirrius LLC.",
+		"description": "The footer copyright"
+	}
+}

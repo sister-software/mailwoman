@@ -1,0 +1,46 @@
+---
+title: セキュリティとデータ主権
+description: 外部の住所処理サブプロセッサーを追加せずにセキュリティ審査を通過。オフライン Ed25519 キー、CycloneDX データ SBOM、ライセンス義務制御を備え、エアギャップコンテナやブラウザ WebAssembly で実行できます。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="セキュリティとコンプライアンス"
+	title="顧客住所をネットワーク外へ一切送らず、情報セキュリティ審査を通過"
+	lead="ホスト型ジオコーディングベンダーを利用するたびに、法務チームはデータ処理契約（DPA）を締結し、患者・保険契約者・住民の住所が VPC 外へ送信される理由を監査人へ説明する必要があります。Mailwoman はエアギャップコンテナや顧客のブラウザタブ内でローカル実行することで、外部サブプロセッサーそのものを排除します。"
+	actions={[
+		{ label: "相談を予約", kind: "schedule", primary: true },
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license" },
+		{ label: "ソブリン導入ガイド", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## セキュリティチームがクラウド型ジオコーディング API を止める理由
+
+ユーザーセッション、患者受付フォーム、保険見積もりに紐づく住所は、GDPR、HIPAA、および各国のデータ居住法令における個人データに該当します。第三者の地図 API へ外部通信を行うたびに、ベンダー側のログ保持、越境データ移転チェックシート、継続的なサブプロセッサー監査が発生します。
+
+Mailwoman はこのリスク領域そのものを取り除きます。
+
+- **本番環境での外部送信ゼロ：** 読み取り専用 SQLite ファイル上で `--network none` コンテナとして Mailwoman を実行できます。ホストから外部への DNS、HTTP、アナリティクス、ライセンス確認通信は一切発生しません。
+- **実行時キルスイッチなし：** プラットフォームライセンスキー（`mwl1`）、商用学習グラント（`mwt1`）、モデル来歴マニフェスト（`mwp1`）は、各ビルドに組み込まれた Ed25519 署名によってオフライン検証されます。更新請求の処理が遅れても、導入済みのモデルとデータセットは中断なく稼働を続けます。
+- **ライセンス遵守の自動ガードレール：** コンテナ環境に `MAILWOMAN_DATA_POLICY="strict"`（または `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`）を設定すれば、エンジニアが誤って OpenStreetMap の ODbL バンドルや国内限定データセットを制限環境へ取り込むことを防げます。26 の許容型各国住所台帳と自社プライベートデータのみで厳格に運用できます。
+- **標準装備の監査可能なサプライチェーン：** エアギャップ境界内で CycloneDX 1.5 データ部品表（`mailwoman data bom`）を生成し、事前学習重みの系譜を確認し（`mailwoman license attribution`）、自己完結型の ISO 19160-3 台帳品質レポート（`mailwoman register validate`）を出力できます。
+
+## 欧州の公共部門・規制産業の調達要件に対応
+
+Mailwoman は欧州委員会の [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) に登録され、ドイツ公共部門のコードホスティング基盤である [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman) にもミラーリングされています。すべての候補モデルリリースは、昇格前にコンパイル済みの Lean 4 判定検証器を用いて未知のホールドアウト住所で採点されます（[信頼性と検証根拠](/explanation/trust-and-evidence)）。
+
+機密性の高い施設テーブルや Ordnance Survey AddressBase Core のようなライセンス付き公的台帳を、オープンデータセットと混在させずにマウントしたい場合も対応できます。Mailwoman は顧客ファイルを独立したプライベート SQLite レイヤーに封じ込め、オープンテーブルや共有学習コーパスとは一切交差させません（[自社住所データ持ち込みガイド](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="エアギャップ・ソブリン構成をエンジニアリングチームと検討"
+	lead="自社のセキュリティ境界に合わせて、オフライン Ed25519 キー、CycloneDX 1.5 データ SBOM、厳格な ODbL 非依存データセットバンドルを構成します。"
+	links={[
+		{ label: "ソブリン導入ガイド", to: "/guides/sovereign-in-country" },
+		{ label: "データソースとライセンス", to: "/product/data-and-licensing" },
+		{ label: "自社住所データの持ち込み", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

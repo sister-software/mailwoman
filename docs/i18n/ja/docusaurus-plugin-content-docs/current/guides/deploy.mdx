@@ -1,0 +1,111 @@
+---
+title: サーバーをコンテナでデプロイする
+description: 公開済みマルチアーキテクチャ Mailwoman コンテナイメージを読み取り専用データマウントで起動し、署名検証、レディネス確認、リソースサイジングを行います。
+role: guide
+verified-with: mailwoman v12.7.0
+---
+
+# サーバーをコンテナでデプロイする
+
+この手順では、公開コンテナイメージ `ghcr.io/sister-software/mailwoman` からネイティブの Mailwoman HTTP サーバーを起動します。イメージには指定タグバージョンの公開パッケージとモデル重みが同梱されており、地理データは読み取り専用でマウントします。
+
+各リリースではバージョンタグ付きのマルチアーキテクチャイメージ（`linux/amd64` および `linux/arm64`）が公開され、`latest` が更新されます。デプロイ先のバージョンを固定するにはバージョンタグまたはダイジェストを指定してください。以下の例では Podman を使用していますが、`pull` と `run` の引数は共通のため、Docker を利用する場合は `docker` に置き換えられます。
+
+## 前提条件
+
+- `linux/amd64` または `linux/arm64` 上の Podman または Docker。
+- `mailwoman data pull` で構築済みのデータルート。取得手順は[ローカルデータのインストール・検証・ロールバック・整理](./operate-data.mdx)を参照してください。
+
+## 1. データを取得する
+
+次の例では、グローバル地名候補とワシントン D.C. の住所ポイントを専用のデータルートにインストールします。
+
+```sh
+npx mailwoman data pull places --data-root ./mailwoman-data
+npx mailwoman data pull us --only dc --data-root ./mailwoman-data
+```
+
+`--only` は同一コマンド内のすべてのバンドルに適用されるため、`places` は個別に取得してください。ダウンロード容量を事前に確認するには `--dry-run` を付けて実行します。
+
+## 2. イメージを取得する
+
+```sh
+podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+標準イメージはダイジェスト固定の `node:24-slim` をベースとし、非特権ユーザー `node`（UID `1000`）で実行されます。`/data` からデータを読み込み、ポート 9895 でネイティブの Mailwoman HTTP エンドポイントと OGC API ルートの両方を待ち受けます。
+
+攻撃対象領域を最小化したい場合は、シェルやパッケージマネージャを含まないオプトインイメージ `ghcr.io/sister-software/mailwoman:{{release.version}}-distroless`（および `:distroless`）も提供されています。distroless イメージは UID `65532` で動作し、エントリーポイントに `/nodejs/bin/node` を使用します。そのためコマンドを上書きする際は先頭の `node` を省略し、マウントするデータディレクトリを UID `65532` から読み取り可能にしてください。
+
+## 3. 読み取り専用データでコンテナを起動する
+
+ルートファイルシステムを読み取り専用にし、Linux ケーパビリティをすべて削除して一時領域 `/tmp` を割り当てたうえで、データルートを `/data` に読み取り専用でマウントします。
+
+```sh
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$PWD/mailwoman-data":/data:ro \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+サーバーはデータルート内の有効な世代を読み取り、候補データベースを自動でロードします。
+
+```text
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
+```
+
+データなしで起動したコンテナも動作を継続し、住所パースを受け付けます。`/geocode` および `/batch` エンドポイントは地理データを必要とするため 503 を返し、ログに理由を記録します。
+
+```text
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
+```
+
+マウントしたディレクトリ内のシンボリックリンクは、コンテナ内でも存在するパスを指している必要があります。ホスト側のパスを指すリンクはコンテナ内からは存在しないものとして扱われます。
+
+公開データバンドルは SQLite のロールバックジャーナルモードを使用しているため、`:ro` マウントで正常に動作します。WAL（Write-Ahead Log）モードのデータベースは `-shm` ファイル用に書き込み可能なディレクトリを必要とし、`:ro` マウント下では `address_point` ではなく `admin` などの粗いティアへ暗黙的にフォールバックします。独自に構築した SQLite ファイルを読み取り専用でマウントする場合は、事前にロールバックジャーナルモードへ切り替えてください。
+
+## 4. レディネスを確認する
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+`/health` の HTTP 200 はサーバーが応答していることを示しますが、地理データが利用可能になる前でも 200 を返す場合があります。各デプロイ後に既知の住所を 1 件送信し、ジオコーディングが住所ポイントに到達していることを確認してください。
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+ワシントン D.C. の住所データをマウントしていれば、レスポンスに `"resolution_tier":"address_point"` と値が設定された `coordinate_source` が返ります。503 が返る場合は `/data` 配下に地名辞書が見つかっておらず、対象地域の住所で `admin` ティアが返る場合は住所ポイントが読み込まれていません。完全なレスポンス例は[Mailwoman HTTP サーバーを起動する](../tutorials/run-a-server.mdx)を参照してください。
+
+イメージには `HEALTHCHECK` が定義されています。公開 OCI マニフェストはマルチアーキテクチャのアテステーションを保持するため、Podman は組み込みの `HEALTHCHECK` メタデータを無視します。Podman では `podman run` に `--health-cmd` を渡すか、`docker/docker-compose.yml` の明示的な `healthcheck:` ブロックを使用してください。Kubernetes などのオーケストレーターでは `/health` を Readiness プローブおよび Liveness プローブとして構成してください。
+
+## 5. 署名を検証してエアギャップ環境へミラーリングする
+
+公開されるすべてのマルチアーキテクチャインデックスとプラットフォーム別ダイジェストには、Cosign（キーレス OIDC）による署名が付与され、BuildKit の SLSA Provenance（`mode=max`）および SPDX SBOM アテステーションが含まれます。
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+イメージ本体と署名・OCI アテステーションをプライベートレジストリやエアギャップ環境のレジストリへ複製する場合は、`oras copy --recursive` または `skopeo copy --all --preserve-digests` を使用してダイジェスト単位でミラーリングしてください。
+
+## 6. コンテナをサイジングする
+
+読み込まれたモデルとインデックス向けにワーカーあたり約 400〜600 MB のベースラインメモリを見込み、自社負荷に応じた同時リクエスト用の余裕を確保してください。データファイルはマウント先から直接読み取られコピーされないため、コンテナ内のディスク消費量はイメージサイズに留まります。
+
+## 互換サーバーの起動と独自イメージのビルド
+
+このイメージには Nominatim、Photon、libpostal 互換サーバーも同梱されています。これらを起動するには、たとえば `node node_modules/@mailwoman/nominatim/out/cli/main.js` のように起動コマンドを上書きします。各サーバーのコマンドとポートはリポジトリの `Dockerfile` に記載されており、`docker/docker-compose.yml` でまとめて起動できます。チェックアウトしたリポジトリから独自にビルドする場合は、リポジトリルートで `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .` を実行します。
+
+## 次のステップ
+
+各互換サーバーの起動コマンドは[Nominatim・Photon・libpostal クライアントを Mailwoman に向ける](./use-a-compatible-http-client.mdx)を、ライブラリ・ブラウザ・サーバー構成の比較は[デプロイ構成の選択](/product/deployment)を参照してください。

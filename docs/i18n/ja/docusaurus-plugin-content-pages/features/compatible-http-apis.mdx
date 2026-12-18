@@ -1,0 +1,40 @@
+---
+title: 互換 HTTP API
+description: ベース URL を 1 か所変更するだけで、既存の Nominatim、Photon、libpostal の REST クライアントを Mailwoman へ接続できます。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="互換 HTTP API"
+	title="マイクロサービスを書き換えずに Nominatim・Photon・libpostal クラスタを撤去"
+	lead="10 個の社内サービスがすでに Nominatim、Photon GeoJSON、あるいは libpostal REST を話している状況でクライアントを書き換えると、インフラ刷新が 2 四半期がかりの移行案件になります。ベース URL を 1 つ切り替えて既存クライアントを Mailwoman のワイヤ互換サーバーに向けるだけで、重厚な PostgreSQL・OpenSearch・C バインディングの Pod を停止できます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "クライアント移行ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+	]}
+/>
+
+## URL を 1 か所切り替えることで手放せるコストと課題
+
+全世界対応の Nominatim や Pelias クラスタには専用クラウドインスタンスで月額 `$500–$1,000+` のコストに加え、数日単位のインポートとバキューム運用がかかります。Mailwoman の互換アダプターは全世界ジオコーディングを月額 `$6–$24` のコンテナ（RAM `< 1 GB`）へ移行しつつ、呼び出し元がこれまで回避策でしのいできた精度課題も解消します。
+
+- **Nominatim クライアント（`@mailwoman/nominatim`）：** `/search`、`/reverse`、`/lookup`、`/status` を維持したまま、事業者名＋住所および部屋番号付きクエリの精度を標準 Nominatim の `0%` から Mailwoman の `96%`・`90%` へ引き上げます。
+- **Photon クライアント（`@mailwoman/photon`）：** `/api` および `/reverse` の GeoJSON ペイロードを維持したまま、クエリレイテンシ中央値を `290 ms` から `8 ms` へ短縮し、OpenSearch の JVM ヒープを撤去できます。
+- **libpostal REST クライアント（`@mailwoman/libpostal`）：** Python、Go、Java、Ruby サービス向けに `/parser` と `/expand` ルートを維持しつつ、パーサーのメモリ消費をネイティブ C 重みの `2–4 GB` から `22 MB` のグローバルモデルへ削減し、`92.75%` の非住所棄却率を実現します。
+
+## シャドウトラフィックで切り替えリスクを抑える
+
+ジオコーダーごとにエッジケースの順位付けは異なり、社内クライアントが非公開のオプションフィールドに依存している場合もあります。本番リクエストの代表的なサンプルを現行サーバーと Mailwoman 互換エンドポイントへ並行リプレイし、各サービスが参照するフィールドの差分を確認したうえで、実トラフィックが通過してから DNS または環境変数を切り替えてください（[クライアント移行ガイド](/guides/use-a-compatible-http-client)）。
+
+<FeatureCTA
+	heading="レガシーなジオコーダークラスタを今週中に置き換える"
+	lead="ベース URL を 1 か所切り替えるだけで、Nominatim・Photon・libpostal のトラフィックを定額の 1 GB 未満 SQLite ランタイムへ移行できます。"
+	links={[
+		{ label: "Nominatim と Mailwoman の比較", to: "/compare/nominatim" },
+		{ label: "Photon と Mailwoman の比較", to: "/compare/photon" },
+		{ label: "C libpostal と Mailwoman の比較", to: "/compare/libpostal" },
+	]}
+/>

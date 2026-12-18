@@ -3,6 +3,10 @@
 # The Earth, Moon and Mars map apps deploy separately through deploy.yml. This site bundles the
 # runtime embed, the explorers and license pages, and the OpenAPI and CLI references that the
 # `prebuild` script generates. Model and gazetteer binaries load at runtime from the HF bucket.
+#
+# Pull requests build the default English locale plus any locale touched under `docs/i18n/<loc>/`.
+# Push and workflow_dispatch runs on `main` fan out non-default locales across a parallel matrix,
+# merge all built locale outputs into `docs/build/`, and upload the combined GitHub Pages artifact.
 name: Docs
 
 on:
@@ -91,6 +95,16 @@ jobs:
               - "packages/nominatim/**"
               - "packages/photon/**"
               - "*.md"
+            i18n_de:
+              - "docs/i18n/de/**"
+              - "docs/plugins/i18n-manifest/**"
+              - "docs/docusaurus.config.ts"
+            i18n_fr:
+              - "docs/i18n/fr/**"
+            i18n_es:
+              - "docs/i18n/es/**"
+            i18n_ja:
+              - "docs/i18n/ja/**"
 
       - name: Setup Node
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
@@ -134,9 +148,27 @@ jobs:
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: yarn compile
 
-      - name: Build docs
+      - name: Build English docs
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
-        run: yarn workspace @mailwoman/docs build
+        run: |
+          yarn workspace @mailwoman/docs prebuild
+          yarn workspace @mailwoman/docs docusaurus build --locale en
+
+      - name: Build touched non-default locales (pull request)
+        if: github.event_name == 'pull_request' && steps.changes.outputs.docs == 'true'
+        env:
+          TOUCHED_DE: ${{ steps.changes.outputs.i18n_de }}
+          TOUCHED_FR: ${{ steps.changes.outputs.i18n_fr }}
+          TOUCHED_ES: ${{ steps.changes.outputs.i18n_es }}
+          TOUCHED_JA: ${{ steps.changes.outputs.i18n_ja }}
+        run: |
+          for loc in de fr es ja; do
+            var="TOUCHED_$(echo "$loc" | tr '[:lower:]' '[:upper:]')"
+            if [ "${!var}" = "true" ]; then
+              echo "Building touched locale: $loc"
+              DOCUSAURUS_BASE_URL="/${loc}/" yarn workspace @mailwoman/docs docusaurus build --locale "$loc" --out-dir "build/${loc}"
+            fi
+          done
 
       - name: Run the search acceptance queries
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
@@ -153,8 +185,87 @@ jobs:
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
         run: yarn workspace @mailwoman/docs test:search
 
-      - name: Upload Pages artifact
+      - name: Upload English site artifact for Pages merge
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site-en
+          path: docs/build
+          include-hidden-files: true
+          retention-days: 1
+
+  build-locales:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [de, fr, es, ja]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile workspaces
+        run: yarn compile
+
+      - name: Build ${{ matrix.locale }} docs
+        env:
+          DOCUSAURUS_BASE_URL: /${{ matrix.locale }}/
+        run: |
+          yarn workspace @mailwoman/docs prebuild
+          yarn workspace @mailwoman/docs docusaurus build --locale "${{ matrix.locale }}" --out-dir "build/${{ matrix.locale }}"
+
+      - name: Upload ${{ matrix.locale }} site artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site-${{ matrix.locale }}
+          path: docs/build/${{ matrix.locale }}
+          include-hidden-files: true
+          retention-days: 1
+
+  package-pages:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: [build, build-locales]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 10
+    steps:
+      - name: Download English site artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: docs-site-en
+          path: docs/build
+
+      - name: Download localized site artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: docs-site-*
+          path: locale-artifacts
+
+      - name: Merge localized directories into docs/build
+        run: |
+          for loc in de fr es ja; do
+            rm -rf "docs/build/${loc}"
+            mv "locale-artifacts/docs-site-${loc}" "docs/build/${loc}"
+          done
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/build
@@ -164,7 +275,7 @@ jobs:
 
   deploy:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: build
+    needs: package-pages
     runs-on:
       - self-hosted
       - Linux

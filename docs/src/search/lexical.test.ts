@@ -61,4 +61,27 @@ describe("lexicalRows", () => {
 			await expect(lexicalRows(db, queryTokens(text))).resolves.toBeInstanceOf(Array)
 		}
 	)
+
+	test("matches 2-character and 4-character Japanese queries on a trigram index", async () => {
+		const jaDB = fixtureDatabase(
+			[
+				{
+					id: "ja-start",
+					url: "/ja/start",
+					anchor: "",
+					hierarchy: ["最初の住所をパースする", null, null],
+					content: "Node.jsでローカルに住所をパースし、ジオコーディングなしで構造化フィールドを抽出します。",
+					level: 0,
+					position: 0,
+				},
+			],
+			"ja"
+		)
+
+		const shortHits = await lexicalRows(jaDB, queryTokens("住所"))
+		const longHits = await lexicalRows(jaDB, queryTokens("ジオコーディング"))
+
+		expect(shortHits.map((row) => row.url)).toEqual(["/ja/start"])
+		expect(longHits.map((row) => row.url)).toEqual(["/ja/start"])
+	})
 })

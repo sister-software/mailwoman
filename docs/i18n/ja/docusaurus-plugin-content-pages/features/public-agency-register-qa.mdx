@@ -1,0 +1,67 @@
+---
+title: 行政機関向け住所台帳 QA
+description: 自治体・郡・国の住所台帳を、生の CSV または確定済み SQLite スナップショットからオフラインで ISO 19160-3 品質基準に基づき監査し、不良 CI リリースを遮断して GeoJSON 差分フィードを出力します。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="行政機関・GIS チーム向け"
+	title="行政機関向け住所台帳 QA"
+	lead="NAD、OpenAddresses、NENA NG911、または Google Maps Content Partners へ公開する前に、自治体・郡・国の住所台帳をオフラインで監査します。生の CSV または確定済み SQLite スナップショットから、座標欠損、ヌルアイランド座標、重複配置ポイント、ヘッダー混入、重複レコードを 1 コマンドで検出します。"
+	actions={[
+		{ label: "監査ガイドを読む", to: "/guides/audit-address-registers", primary: true },
+		{ label: "AGPL で無料で始める", to: "/start" },
+		{ label: "相談を予約", kind: "schedule" },
+	]}
+/>
+
+## 不良行を切り捨てず、生 CSV エクスポートを 1 ステップで監査
+
+一般的なジオコーダーのインポートスクリプトは、読み込み時に空座標、番地欠落、不正テキストを含むレコードを破棄してしまいます。そのため、GIS リリース管理者が公開前に集計すべき欠陥そのものが隠蔽されてしまいます。
+
+`mailwoman register validate --csv` は生の CSV を損失のない一時 SQLite テーブルにステージングします。欠損座標や非数値座標は SQL の `NULL`、`(0, 0)` 行はそのまま `(0, 0)`、範囲外座標は数値のまま、空の通り名や番地セルは空文字列として保持されます。US DOT NAD、OpenAddresses、Ordnance Survey AddressBase Core の標準ヘッダーは自動推定され、自治体独自のスキーマは `--column-map <json-path>` でマッピングできます。
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+生成される HTML5 レポートはすべてのスタイルをインラインで埋め込み、外部ネットワーク通信を一切行わないため、自治体のオープンデータ公開物に添付したり、エアギャップ環境内でそのまま閲覧したりできます。
+
+## オフラインで検証する ISO 19160-3 の 5 つの品質次元
+
+| 品質次元                                        | 検出される欠陥                                                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 完全性（Completeness）                          | 郵便番号、通り名、番地、配置区分、`source_record_id`、市区町村、`status` の欠落。                    |
+| 座標妥当性（Coordinate validity）               | 空または非数値（`NULL` / `NaN`）座標、WGS84 範囲外座標、および `(0, 0)` ポイント。                   |
+| 重複とスタッキング（Duplicates and stacking）   | 設定しきい値（`--stack-limit`）を超える同一座標の重複配置、および重複住所ペア。                      |
+| 取り込みアーティファクト（Ingestion artifacts） | プレースホルダー接尾辞（`_1`）、混入した CSV ヘッダー、`ancienne commune` 接頭辞、区切り文字の漏れ。 |
+| 行政階層とライセンス（Ancestry and licensing）  | オプションの Who's On First ポリゴン内包不一致、および拒否対象の SPDX ライセンス義務検出。           |
+
+## エラー時に CI パイプラインを停止し、パートナー向け差分フィードを出力
+
+`--strict` を指定すると、エラー重要度の問題（`coordinates-non-finite`、`coordinates-out-of-range`、`coordinates-null-island`、`ancestry-outside-polygon`、または `license-obligation-refused`）が検出された時点で終了ステータス `1` を返します。`--format json` を指定すれば、機械可読な QA メトリクスを CI サマリーや社内ダッシュボードへ出力できます。
+
+地図パートナー向けに定期リリースを配信する際は、`--diff-against <previous-detail.db>` と `--diff-out <feed.geojson>` を指定することで決定論的な `added`・`modified`・`retired` の GeoJSON フィーチャを出力できます。`--profile google-content-partners` を選択すると、`ADD`・`UPDATE`・`DELETE` 形式のパートナーフィードを生成します。
+
+## ソブリンな公共部門ワークフロー向けの設計
+
+すべての監査はローカルで完結し、外部 HTTP 通信も住民住所の外部流出も発生しません。Mailwoman は欧州委員会の [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) に登録され、ドイツ公共部門のコードホスティング基盤である [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman) にもミラーリングされています。
+
+AGPL-3.0-only のもとで無料で利用することも、オフライン Ed25519 キーと CycloneDX 1.5 データ SBOM を含む定額商用ライセンスで導入することも可能です。具体的なコマンド手順、カラムマッピング例、差分フィードスキーマについては[住所台帳を監査しスナップショット差分を出力する](/guides/audit-address-registers)を参照してください。
+
+<FeatureCTA
+	heading="次回の住所台帳リリースを公開前に監査する"
+	lead="生の NAD、OpenAddresses、AddressBase Core、または自治体独自 CSV に対して、オフラインで ISO 19160-3 品質レポートを実行できます。"
+	links={[
+		{ label: "住所台帳監査ガイド", to: "/guides/audit-address-registers" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "CLI リファレンス", to: "/reference/cli" },
+	]}
+/>

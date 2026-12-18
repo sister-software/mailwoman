@@ -1,0 +1,875 @@
+{
+	"home.hero.title": {
+		"message": "住所をパースし、場所を見つける。すべて自社環境で。"
+	},
+	"home.hero.subtitle": {
+		"message": "22 MB のグローバル・ニューラルパーサーを内蔵した Mailwoman を npm からインストール。座標が必要になったらローカルの地理データを追加できます。どちらも自社アプリケーションやサーバー上で動作します。"
+	},
+	"home.hero.next": {
+		"message": "ジオコーディングで Earth を開くか、{playgroundLink}"
+	},
+	"home.hero.playgroundLink": {
+		"message": "下のブラウザパーサーで試す ↓"
+	},
+	"home.proof.rooftopAccuracy": {
+		"message": "ルーフトップ精度（50 m）"
+	},
+	"home.proof.ramFootprint": {
+		"message": "全世界データの RAM 使用量"
+	},
+	"home.proof.abstention": {
+		"message": "非住所の棄却率"
+	},
+	"home.proof.leanVerdicts": {
+		"message": "機械検証済みリリース判定"
+	},
+	"home.proof.euOSS": {
+		"message": "Interoperable Europe & openCode.de"
+	},
+	"home.proof.ariaLabel": {
+		"message": "ベンチマークと検証"
+	},
+	"home.benefits.ariaLabel": {
+		"message": "Mailwoman が選ばれる理由"
+	},
+	"home.benefits.storeForever.title": {
+		"message": "取得した座標を永続保存"
+	},
+	"home.benefits.storeForever.body": {
+		"message": "照合済みの座標を Postgres、Snowflake、BigQuery に永続保存できます。Google の 30 日キャッシュ制限や Amazon Location の 8 倍の保存課金はありません。"
+	},
+	"home.benefits.flatPrice.title": {
+		"message": "件数無制限で月額 {price} 定額"
+	},
+	"home.benefits.flatPrice.body": {
+		"message": "10 万件でも 1 億件でも、リクエスト単位やキー入力単位の従量課金はありません。全世界データのホスティングは月額 $6〜$24 のコンテナに収まり、AGPL なら無料で運用できます。"
+	},
+	"home.benefits.zeroPII.title": {
+		"message": "PII は一切外部に出ません"
+	},
+	"home.benefits.zeroPII.body": {
+		"message": "22 MB のグローバルパーサーと読み取り専用 SQLite ジオコーダーを VPC、エアギャップコンテナ、またはブラウザの WebAssembly 上で実行でき、外部の復処理者（サブプロセッサー）は不要です。"
+	},
+	"home.howItWorks.heading": {
+		"message": "検索の仕組み"
+	},
+	"home.howItWorks.parse.title": {
+		"message": "パース"
+	},
+	"home.howItWorks.parse.body": {
+		"message": "パーサーが住所テキストの各構成要素にラベルを付与し、正規化テキスト内の位置を返します。公開モデルは Node.js でもブラウザでも動作します。"
+	},
+	"home.howItWorks.resolve.title": {
+		"message": "解決"
+	},
+	"home.howItWorks.resolve.body": {
+		"message": "ローカルの地理データを導入すると、ジオコーダーがパース結果をもとに、データで裏付けられた場所や座標を選択します。"
+	},
+	"home.howItWorks.check.title": {
+		"message": "結果の確認"
+	},
+	"home.howItWorks.check.body": {
+		"message": "座標を使用する前に、返却された解決粒度と来歴フィールドを確認します。市区町村や地域レベルの一致では、その場所の代表点が返されます。"
+	},
+	"home.coverage.heading": {
+		"message": "自社の住所データに対応していますか？"
+	},
+	"home.coverage.lead": {
+		"message": "Mailwoman はデータベースなしで世界中の住所をパースできます。検索精度はローカル地図データに依存し、デフォルトで OpenStreetMap が利用でき、オプションで ODbL 非依存の各国公的台帳も選択できます。"
+	},
+	"home.features.formParsing.title": {
+		"message": "フォーム入力のパース"
+	},
+	"home.features.formParsing.body": {
+		"message": "貼り付けられた 1 行の住所から、部屋番号、通り、市区町村、郵便番号を抽出します。"
+	},
+	"home.features.browserParsing.title": {
+		"message": "ブラウザ内パース"
+	},
+	"home.features.browserParsing.body": {
+		"message": "API コールも API キーもなしで、ユーザーのタブ内で WebAssembly パーサーを実行します。"
+	},
+	"home.features.validation.title": {
+		"message": "住所入力のバリデーション"
+	},
+	"home.features.validation.body": {
+		"message": "必須要素と国別の郵便番号パターンを自社ルールに照らして検証します。"
+	},
+	"home.features.dedup.title": {
+		"message": "重複レコードの照合"
+	},
+	"home.features.dedup.body": {
+		"message": "同じ建物の別室を誤って統合することなく、住所ペアを正規化・ブロッキング・スコア化します。"
+	},
+	"home.features.batch.title": {
+		"message": "ファイルの一括ジオコーディング"
+	},
+	"home.features.batch.body": {
+		"message": "数百万行をローカルで処理し、行ごとの精度ティアを従量課金なしで付与します。"
+	},
+	"home.features.compatibleAPIs.title": {
+		"message": "互換 HTTP API の差し替え"
+	},
+	"home.features.compatibleAPIs.body": {
+		"message": "既存の Nominatim、Photon、libpostal クライアントの接続先をローカルの Mailwoman サーバーへ向けられます。"
+	},
+	"home.features.sovereignty.title": {
+		"message": "PII 外部送信ゼロで運用"
+	},
+	"home.features.sovereignty.body": {
+		"message": "Ed25519 キー、CycloneDX SBOM、ライセンス義務制御を備え、エアギャップ VPC 内でオフライン実行できます。"
+	},
+	"home.features.telecom.title": {
+		"message": "光ファイバー・MDU 整備計画"
+	},
+	"home.features.telecom.body": {
+		"message": "建物入口と屋根中心を区別し、施設単位の台帳を監査して FCC BDC や Ofcom データを重ね合わせます。"
+	},
+	"home.features.heading": {
+		"message": "住所処理機能"
+	},
+	"home.features.exploreAll": {
+		"message": "すべての住所処理機能を見る →"
+	},
+	"home.pricingTeaser.title": {
+		"message": "AGPL で無料。商用ライセンスは月額 {price}。"
+	},
+	"home.pricingTeaser.body": {
+		"message": "対象企業にはユーザー数課金も住所件数課金もありません。全世界ホスティングは通常月額 $6〜$24 のコンテナで動作し、ライセンスデータバンドルは 30 日間の無料評価キーでお試しいただけます。"
+	},
+	"home.pricingTeaser.cta": {
+		"message": "料金を見る"
+	},
+	"home.featured.heading": {
+		"message": "実務における住所データ活用"
+	},
+	"home.featured.texas.imageAlt": {
+		"message": "テキサス州の 1 枚の地図上に統合された 3 つの事業者データセット。"
+	},
+	"home.featured.texas.title": {
+		"message": "共通キーなしで 3 つの行政台帳を横断するエンティティ解決"
+	},
+	"home.featured.texas.body": {
+		"message": "全国事業者台帳、FCC 助成ファイル、州の許認可リストという 3 つの公開データセットには共通 ID が 1 つもありません。Mailwoman で各住所をローカルで正規化・ジオコーディングすることで、機密レコードを外部 API に送信せず、該当するすべての組織を 1 枚の地図上に統合できました。"
+	},
+	"home.featured.texas.cta": {
+		"message": "台帳統合の事例を読む"
+	},
+	"home.featured.ny.title": {
+		"message": "すべての照合済み座標について出典データセットを監査"
+	},
+	"home.featured.ny.body": {
+		"message": "すべてのルーフトップ結果には出典データセット、リリース時期、座標配置クラスが記録されます。この例ではニューヨーク州全体の連邦 National Address Database とニューヨーク市の OpenAddresses を識別しています。規制対象チームは本番環境に保存したすべての緯度・経度の監査証跡を保持できます。"
+	},
+	"home.featured.ny.cta": {
+		"message": "ニューヨークの出典マップを見る"
+	},
+	"home.featured.ny.imageAlt": {
+		"message": "出典データセット別に色分けされたニューヨーク州の住所ポイント。"
+	},
+	"home.quickStart.heading": {
+		"message": "クイックスタート"
+	},
+	"home.quickStart.resultHeading": {
+		"message": "実行結果"
+	},
+	"home.quickStart.explanation": {
+		"message": "各行はラベル、正規化テキスト内の位置、および値を示します。スパンの読み方は最初のパースチュートリアルで解説しています。ジオコーディングには別途地理データ層が必要です。"
+	},
+	"home.quickStart.cta": {
+		"message": "最初のパースを試す"
+	},
+	"home.meta.description": {
+		"message": "公開 npm パッケージで住所をパースし、ローカル地理データを追加して場所と座標を検索。Mailwoman を自社アプリケーションやサーバー上で実行できます。"
+	},
+	"home.playground.ariaLabel": {
+		"message": "インタラクティブ・ブラウザ住所パーサー"
+	},
+	"pricing.guides.sovereignty.label": {
+		"message": "セキュリティとデータ主権"
+	},
+	"pricing.guides.sovereignty.summary": {
+		"message": "PII の外部送信ゼロ、オフライン Ed25519 キー、CycloneDX SBOM、ライセンス義務制御。"
+	},
+	"pricing.guides.telecom.label": {
+		"message": "通信・光ファイバー MDU 計画"
+	},
+	"pricing.guides.telecom.summary": {
+		"message": "部屋番号単位のパース、入口と屋根中心の区別、施設台帳、および BDC / Ofcom データ統合。"
+	},
+	"pricing.guides.customModels.label": {
+		"message": "カスタム地域モデル"
+	},
+	"pricing.guides.customModels.summary": {
+		"message": "地域固有または業界固有の住所形式に特化したプライベートモデルを、署名付き来歴とともに学習。"
+	},
+	"pricing.tco.mailwoman.stack": {
+		"message": "Mailwoman（セルフホスト）"
+	},
+	"pricing.tco.mailwoman.compute": {
+		"message": "約 $6〜$24/月（RAM 1〜2 GB の VM）"
+	},
+	"pricing.tco.mailwoman.note": {
+		"message": "読み取り専用 SQLite + 22 MB ニューラルパーサー。構築は約 5 分、データベース運用管理は不要です。"
+	},
+	"pricing.tco.nominatim.stack": {
+		"message": "Nominatim / Pelias（セルフホスト）"
+	},
+	"pricing.tco.nominatim.license": {
+		"message": "$0（オープンソース）"
+	},
+	"pricing.tco.nominatim.compute": {
+		"message": "約 $500〜$1,000+/月（RAM 75〜128 GB）"
+	},
+	"pricing.tco.nominatim.note": {
+		"message": "1 TB 以上の NVMe SSD、数日に及ぶ全世界インポート、PostgreSQL または Elasticsearch の継続運用が必要です。"
+	},
+	"pricing.tco.hosted.stack": {
+		"message": "ホスト型 API（保存対象 100 万件）"
+	},
+	"pricing.tco.hosted.note": {
+		"message": "Amazon Stored、Mapbox Permanent、または Google Address Validation。PII が VPC 外へ送信されます。"
+	},
+	"pricing.faq.eval.q": {
+		"message": "AGPL の義務を発生させずに社内で Mailwoman を評価できますか？"
+	},
+	"pricing.faq.eval.a": {
+		"message": "はい。評価や社内バックオフィス処理のために Mailwoman を内部利用するだけであれば、AGPL 第 13 条の外部ユーザー向けネットワークサービスには該当しません。{cmd} を実行すると、すべてのライセンス対象国別住所データセットを利用できる 1 回限りの 30 日間評価キーを取得できます。"
+	},
+	"pricing.faq.compute.q": {
+		"message": "セルフホストに必要なクラウド計算資源の実コストはどのくらいですか？"
+	},
+	"pricing.faq.compute.a": {
+		"message": "全世界対応の SQLite ジオコーディングと 22 MB のグローバル・ニューラルパーサーは 1 GB 未満の RAM で動作するため、月額 $6〜$24 程度の標準コンテナや小型 VM に収まります。データセットはイミュータブルな読み取り専用 SQLite ファイルのため、PostgreSQL や Elasticsearch クラスタのサイジングや運用は不要です。"
+	},
+	"pricing.faq.expiry.q": {
+		"message": "商用キーの期限が切れた場合、本番サービスはどうなりますか？"
+	},
+	"pricing.faq.expiry.a": {
+		"message": "実行時のキルスイッチや外部への電話確認（phone-home）はないため、更新手続きが遅れても本番環境が停止することはなく、導入済みバンドルは引き続きローカルで読み取れます。期限切れのキーでは新しいライセンスバンドルのダウンロードが停止され、サブスクリプションを解約した場合は 14 日間の猶予期間後に商用ライセンス権が終了し、継続利用は AGPL-3.0-only に戻ります。"
+	},
+	"pricing.faq.odbl.q": {
+		"message": "OpenStreetMap の ODbL 継承義務なしで運用できますか？"
+	},
+	"pricing.faq.odbl.a": {
+		"message": "はい。{envFlag}（または {strictFlag}）を設定すると、ODbL および CC-BY-SA バンドルが自動的にブロックされ、26 の許容型（パーミッシブ）各国住所台帳と自社持ち込みのプライベート住所ファイルのみで厳格に運用できます。"
+	},
+	"pricing.table.included": {
+		"message": "含む"
+	},
+	"pricing.table.byAgreement": {
+		"message": "個別契約"
+	},
+	"pricing.table.row.overlays": {
+		"message": "国別オーバーレイおよび追加アトラスデータ"
+	},
+	"pricing.table.row.overlays.oss": {
+		"message": "対象用途の申告後に利用可能"
+	},
+	"pricing.table.row.proprietary": {
+		"message": "対象コードおよびモデルのプロプライエタリ利用権"
+	},
+	"pricing.table.row.redistribution": {
+		"message": "単体での再配布"
+	},
+	"pricing.table.row.redistribution.oss": {
+		"message": "AGPL に基づく"
+	},
+	"pricing.table.row.redistribution.comm": {
+		"message": "対象外"
+	},
+	"pricing.table.row.support": {
+		"message": "サポート"
+	},
+	"pricing.table.row.support.oss": {
+		"message": "公開トラッカー"
+	},
+	"pricing.table.row.support.comm": {
+		"message": "エンジニアリングサポート"
+	},
+	"pricing.table.row.support.ent": {
+		"message": "専任窓口および合意済み応答時間"
+	},
+	"pricing.table.row.custom": {
+		"message": "カスタムモデルおよび受け入れテスト"
+	},
+	"pricing.meta.title": {
+		"message": "料金"
+	},
+	"pricing.meta.description": {
+		"message": "AGPL なら無料、商用ライセンスは月額 {price} 定額。どの処理件数でも住所あたりの従量課金はありません。"
+	},
+	"pricing.hero.title": {
+		"message": "定額ライセンス。住所あたりの従量課金ゼロ。"
+	},
+	"pricing.hero.lead": {
+		"message": "Mailwoman を AGPL または月額 {price} 定額の商用ライセンスでセルフホストできます。1 万件でも 1,000 万件でも、API 従量課金の膨張を気にせず自社インフラ上で処理できます。"
+	},
+	"pricing.hero.compareBill": {
+		"message": "API 料金を比較する ↓"
+	},
+	"pricing.hero.compareGeocoders": {
+		"message": "ジオコーダーを比較する →"
+	},
+	"pricing.tier.oss.name": {
+		"message": "オープンソース"
+	},
+	"pricing.tier.oss.price": {
+		"message": "無料"
+	},
+	"pricing.tier.oss.audience": {
+		"message": "AGPL の条件のもとで Mailwoman を利用するすべての方向け。"
+	},
+	"pricing.tier.oss.p1": {
+		"message": "パーサー、ジオコーダー、サーバー、およびベースモデル"
+	},
+	"pricing.tier.oss.p2": {
+		"message": "全ライセンス対象データセット向け 30 日間無料評価キー"
+	},
+	"pricing.tier.oss.p3": {
+		"message": "対象キーによるライセンスデータのダウンロード"
+	},
+	"pricing.tier.oss.p4": {
+		"message": "AGPL の帰属表示およびソース公開義務が適用"
+	},
+	"pricing.tier.oss.cta": {
+		"message": "Mailwoman をインストール"
+	},
+	"pricing.tier.comm.name": {
+		"message": "商用"
+	},
+	"pricing.tier.comm.basis": {
+		"message": "1 社あたり月額、または年額 {yearly}（月あたり {yearlyPerMonth}）"
+	},
+	"pricing.tier.comm.audience": {
+		"message": "従業員数 250 名未満かつ年間売上 1,000 万ドル未満の企業向け。"
+	},
+	"pricing.tier.comm.p1": {
+		"message": "プロプライエタリ製品およびホスト型サービスでの利用"
+	},
+	"pricing.tier.comm.p2": {
+		"message": "契約企業内のすべての開発者と環境をカバー"
+	},
+	"pricing.tier.comm.p3": {
+		"message": "すべての国別オーバーレイ、アトラスティア、30 日評価パス"
+	},
+	"pricing.tier.comm.p4": {
+		"message": "公開済み事前学習モデルを用いた推論"
+	},
+	"pricing.tier.comm.cta": {
+		"message": "ライセンスを購入"
+	},
+	"pricing.tier.ent.name": {
+		"message": "エンタープライズ"
+	},
+	"pricing.tier.ent.price": {
+		"message": "個別見積"
+	},
+	"pricing.tier.ent.basis": {
+		"message": "年間契約"
+	},
+	"pricing.tier.ent.audience": {
+		"message": "大企業や個別契約条件が必要なデプロイ向け。"
+	},
+	"pricing.tier.ent.p1": {
+		"message": "個別契約による OEM 再配布"
+	},
+	"pricing.tier.ent.p2": {
+		"message": "個別契約によるカスタムモデルおよび受け入れテスト"
+	},
+	"pricing.tier.ent.p3": {
+		"message": "専任サポート窓口および合意済み応答時間"
+	},
+	"pricing.tier.ent.cta": {
+		"message": "相談を予約"
+	},
+	"pricing.calculator.heading": {
+		"message": "月額 API コスト比較"
+	},
+	"pricing.calculator.lead": {
+		"message": "月間検索件数を選択すると、主要なホスト型ジオコーディングの公開定価と Mailwoman の月額 {price} 定額商用ライセンスを比較できます。ホスティング費用は別途かかります（通常は月額 $6〜$24 のコンテナまたは VM）。"
+	},
+	"pricing.calculator.allComparisons": {
+		"message": "全 {count} 件のジオコーダー比較を読む →"
+	},
+	"pricing.tco.heading": {
+		"message": "総所有コスト（TCO）：ライセンス＋インフラ"
+	},
+	"pricing.tco.lead": {
+		"message": "「無料」のセルフホスト型ジオコーダーでも、毎月のクラウド費用は高額になりがちです。全世界対応のライセンス費用と標準的な VM 計算資源コストを並べて比較してください。"
+	},
+	"pricing.tco.licenseLabel": {
+		"message": "ライセンス：{value}"
+	},
+	"pricing.tco.computeLabel": {
+		"message": "計算資源：{value}"
+	},
+	"pricing.checkout.heading": {
+		"message": "商用ライセンスの購入"
+	},
+	"pricing.checkout.lead": {
+		"message": "対象企業（従業員数 250 名未満かつ年間売上 1,000 万ドル未満）向けのセルフサービス決済です。営業対応を待たずにキーが即時発行されます。"
+	},
+	"pricing.features.heading": {
+		"message": "プラン別の機能"
+	},
+	"pricing.features.lead": {
+		"message": "すべてのプランにパーサー、ジオコーダー、サーバー、ベースモデルの重みが含まれます。"
+	},
+	"pricing.table.col.feature": {
+		"message": "機能"
+	},
+	"pricing.table.col.oss": {
+		"message": "オープンソース"
+	},
+	"pricing.table.col.comm": {
+		"message": "商用"
+	},
+	"pricing.table.col.ent": {
+		"message": "エンタープライズ"
+	},
+	"pricing.table.notIncluded": {
+		"message": "対象外"
+	},
+	"pricing.features.currencyNote": {
+		"message": "表示価格はすべて米ドル建てで、付加価値税（VAT）および消費税等は含まれません。"
+	},
+	"pricing.guides.heading": {
+		"message": "エンタープライズ導入ガイド"
+	},
+	"pricing.faq.heading": {
+		"message": "ライセンスとセルフホストに関するよくある質問"
+	},
+	"pricing.terms.heading": {
+		"message": "ライセンス条件"
+	},
+	"pricing.terms.p1": {
+		"message": "オープンソースプロジェクト、非営利団体、学術機関、学生は AGPL のもとでライセンス済みダウンロードの{declareLink}を行えます。1 回限りの 30 日間評価も利用可能です。期限切れキーに実行時キルスイッチはなく、新規ライセンスデータのダウンロードのみ停止されます。商用サブスクリプションを解約した場合、14 日間の猶予期間後に継続利用は AGPL-3.0-only に戻ります。"
+	},
+	"pricing.terms.declareLink": {
+		"message": "対象用途の申告"
+	},
+	"pricing.terms.p2": {
+		"message": "契約継続中、サブスクリプション料金は固定されます。{commercialAgreementLink}ではセルフサービス対象を従業員数 250 名未満かつ年間売上 1,000 万ドル未満に制限しており、単体再販・サブライセンス・商用学習は対象外です。モデル学習には{trainingAgreementLink}が必要です。"
+	},
+	"pricing.terms.commercialAgreementLink": {
+		"message": "商用ライセンス契約"
+	},
+	"pricing.terms.trainingAgreementLink": {
+		"message": "別途書面による契約"
+	},
+	"pricing.terms.p3": {
+		"message": "サードパーティコンポーネントおよび参照データには、それぞれの{sourceLicensesLink}が適用されます。データ更新の固定スケジュールは設けていません。"
+	},
+	"pricing.terms.sourceLicensesLink": {
+		"message": "元のライセンス"
+	},
+	"pricing.sources.heading": {
+		"message": "価格情報の出典"
+	},
+	"theme.SearchBar.label": {
+		"message": "検索"
+	},
+	"coverageMap.unavailable": {
+		"message": "このブラウザ環境ではインタラクティブカバレッジマップを表示できません。{coverageLink}を閲覧するか、{earthLink}を開いてください。"
+	},
+	"coverageMap.allJurisdictions": {
+		"message": "全 259 の管轄区域"
+	},
+	"heroSearch.label": {
+		"message": "ジオコーディングする住所"
+	},
+	"heroSearch.submit": {
+		"message": "ジオコーディング"
+	},
+	"heroSearch.placesCaption": {
+		"message": "場所"
+	},
+	"license.issued.missingSession": {
+		"message": "このページは決済後に Stripe から遷移する画面です。ライセンスを取得するには、{licenseLink}から開始してください。"
+	},
+	"license.issued.licensePageLink": {
+		"message": "ライセンスページ"
+	},
+	"license.issued.title": {
+		"message": "ライセンスキー"
+	},
+	"license.issued.description": {
+		"message": "決済後に Stripe から戻るページです。お支払いが確認されるとライセンスキーが表示されます。"
+	},
+	"license.issued.heading": {
+		"message": "ライセンスキー"
+	},
+	"license.issued.loading": {
+		"message": "読み込み中…"
+	},
+	"i18n.fallbackNotice": {
+		"message": "このページはまだ{language}に翻訳されていません。英語の原文を表示しています。"
+	},
+	"notFound.destination.start.label": {
+		"message": "はじめに"
+	},
+	"notFound.destination.start.blurb": {
+		"message": "Mailwoman をインストールし、最初のパース結果を確認します。"
+	},
+	"notFound.destination.pricing.label": {
+		"message": "料金"
+	},
+	"notFound.destination.pricing.blurb": {
+		"message": "AGPL なら無料、または定額の商用ライセンス。"
+	},
+	"notFound.destination.reference.label": {
+		"message": "リファレンス"
+	},
+	"notFound.destination.reference.blurb": {
+		"message": "CLI、HTTP API、ランタイムフラグの一覧。"
+	},
+	"notFound.destination.research.label": {
+		"message": "フィールドノート"
+	},
+	"notFound.destination.research.blurb": {
+		"message": "検証記録と設計ログ。"
+	},
+	"notFound.title": {
+		"message": "このアドレスにページは見つかりません"
+	},
+	"notFound.body": {
+		"message": "{path} には公開されたページがありません。ドキュメント構成の変更により移動したか、URL に誤字がある可能性があります。"
+	},
+	"notFound.searchHint": {
+		"message": "{shortcut} を押してサイト内を検索するか、以下のページから開始してください。"
+	},
+	"notFound.report": {
+		"message": "このサイト内のリンクから移動してきた場合は修正対象ですので、{issueLink}から遷移元のページをお知らせください。"
+	},
+	"notFound.openIssue": {
+		"message": "Issue を作成"
+	},
+	"theme.ErrorPageContent.title": {
+		"message": "エラーが発生しました",
+		"description": "The title of the fallback page when the page crashed"
+	},
+	"theme.BackToTopButton.buttonAriaLabel": {
+		"message": "先頭へ戻る",
+		"description": "The ARIA label for the back to top button"
+	},
+	"theme.blog.archive.title": {
+		"message": "アーカイブ",
+		"description": "The page & hero title of the blog archive page"
+	},
+	"theme.blog.archive.description": {
+		"message": "アーカイブ",
+		"description": "The page & hero description of the blog archive page"
+	},
+	"theme.blog.paginator.navAriaLabel": {
+		"message": "ブログ記事一覧のナビゲーション",
+		"description": "The ARIA label for the blog pagination"
+	},
+	"theme.blog.paginator.newerEntries": {
+		"message": "新しい記事",
+		"description": "The label used to navigate to the newer blog posts page (previous page)"
+	},
+	"theme.blog.paginator.olderEntries": {
+		"message": "過去の記事",
+		"description": "The label used to navigate to the older blog posts page (next page)"
+	},
+	"theme.blog.post.paginator.navAriaLabel": {
+		"message": "ブログ記事のナビゲーション",
+		"description": "The ARIA label for the blog posts pagination"
+	},
+	"theme.blog.post.paginator.newerPost": {
+		"message": "新しい記事",
+		"description": "The blog post button label to navigate to the newer/previous post"
+	},
+	"theme.blog.post.paginator.olderPost": {
+		"message": "過去の記事",
+		"description": "The blog post button label to navigate to the older/next post"
+	},
+	"theme.tags.tagsPageLink": {
+		"message": "全てのタグを見る",
+		"description": "The label of the link targeting the tag list page"
+	},
+	"theme.colorToggle.ariaLabel.mode.system": {
+		"message": "システムモード",
+		"description": "The name for the system color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.light": {
+		"message": "ライトモード",
+		"description": "The name for the light color mode"
+	},
+	"theme.colorToggle.ariaLabel.mode.dark": {
+		"message": "ダークモード",
+		"description": "The name for the dark color mode"
+	},
+	"theme.colorToggle.ariaLabel": {
+		"message": "ダークモードを切り替える(現在は{mode})",
+		"description": "The ARIA label for the color mode toggle"
+	},
+	"theme.docs.breadcrumbs.navAriaLabel": {
+		"message": "パンくずリストのナビゲーション",
+		"description": "The ARIA label for the breadcrumbs"
+	},
+	"theme.docs.paginator.navAriaLabel": {
+		"message": "ドキュメントページ",
+		"description": "The ARIA label for the docs pagination"
+	},
+	"theme.docs.paginator.previous": {
+		"message": "前へ",
+		"description": "The label used to navigate to the previous doc"
+	},
+	"theme.docs.paginator.next": {
+		"message": "次へ",
+		"description": "The label used to navigate to the next doc"
+	},
+	"theme.docs.tagDocListPageTitle.nDocsTagged": {
+		"message": "{count}記事",
+		"description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.docs.tagDocListPageTitle": {
+		"message": "「{tagName}」タグのついた{nDocsTagged}",
+		"description": "The title of the page for a docs tag"
+	},
+	"theme.docs.versionBadge.label": {
+		"message": "バージョン: {versionLabel}"
+	},
+	"theme.docs.versions.unreleasedVersionLabel": {
+		"message": "これはリリース前のバージョン{versionLabel}の{siteTitle}のドキュメントです。",
+		"description": "The label used to tell the user that he's browsing an unreleased doc version"
+	},
+	"theme.docs.versions.unmaintainedVersionLabel": {
+		"message": "これはバージョン{versionLabel}の{siteTitle}のドキュメントで現在はメンテナンスされていません",
+		"description": "The label used to tell the user that he's browsing an unmaintained doc version"
+	},
+	"theme.docs.versions.latestVersionSuggestionLabel": {
+		"message": "最新のドキュメントは{latestVersionLink} ({versionLabel}) を見てください",
+		"description": "The label used to tell the user to check the latest version"
+	},
+	"theme.docs.versions.latestVersionLinkLabel": {
+		"message": "最新バージョン",
+		"description": "The label used for the latest version suggestion link label"
+	},
+	"theme.common.editThisPage": {
+		"message": "このページを編集",
+		"description": "The link label to edit the current page"
+	},
+	"theme.common.headingLinkTitle": {
+		"message": "{heading} への直接リンク",
+		"description": "Title for link to heading"
+	},
+	"theme.lastUpdated.atDate": {
+		"message": "{date}に",
+		"description": "The words used to describe on which date a page has been last updated"
+	},
+	"theme.lastUpdated.byUser": {
+		"message": "{user}が",
+		"description": "The words used to describe by who the page has been last updated"
+	},
+	"theme.lastUpdated.lastUpdatedAtBy": {
+		"message": "{atDate}{byUser}最終更新",
+		"description": "The sentence used to display when a page has been last updated, and by who"
+	},
+	"theme.navbar.mobileVersionsDropdown.label": {
+		"message": "他のバージョン",
+		"description": "The label for the navbar versions dropdown on mobile view"
+	},
+	"theme.NotFound.title": {
+		"message": "ページが見つかりません",
+		"description": "The title of the 404 page"
+	},
+	"theme.tags.tagsListLabel": {
+		"message": "タグ:",
+		"description": "The label alongside a tag list"
+	},
+	"theme.admonition.caution": {
+		"message": "注意",
+		"description": "The default label used for the Caution admonition (:::caution)"
+	},
+	"theme.admonition.danger": {
+		"message": "危険",
+		"description": "The default label used for the Danger admonition (:::danger)"
+	},
+	"theme.admonition.info": {
+		"message": "備考",
+		"description": "The default label used for the Info admonition (:::info)"
+	},
+	"theme.admonition.note": {
+		"message": "注記",
+		"description": "The default label used for the Note admonition (:::note)"
+	},
+	"theme.admonition.tip": {
+		"message": "ヒント",
+		"description": "The default label used for the Tip admonition (:::tip)"
+	},
+	"theme.admonition.warning": {
+		"message": "警告",
+		"description": "The default label used for the Warning admonition (:::warning)"
+	},
+	"theme.AnnouncementBar.closeButtonAriaLabel": {
+		"message": "閉じる",
+		"description": "The ARIA label for close button of announcement bar"
+	},
+	"theme.blog.sidebar.navAriaLabel": {
+		"message": "最近のブログ記事のナビゲーション",
+		"description": "The ARIA label for recent posts in the blog sidebar"
+	},
+	"theme.DocSidebarItem.expandCategoryAriaLabel": {
+		"message": "'{label}'の目次を開く",
+		"description": "The ARIA label to expand the sidebar category"
+	},
+	"theme.DocSidebarItem.collapseCategoryAriaLabel": {
+		"message": "'{label}'の目次を隠す",
+		"description": "The ARIA label to collapse the sidebar category"
+	},
+	"theme.IconExternalLink.ariaLabel": {
+		"message": "（新しいタブで開きます）",
+		"description": "The ARIA label for the external link icon"
+	},
+	"theme.NavBar.navAriaLabel": {
+		"message": "ナビゲーション",
+		"description": "The ARIA label for the main navigation"
+	},
+	"theme.navbar.mobileLanguageDropdown.label": {
+		"message": "他の言語",
+		"description": "The label for the mobile language switcher dropdown"
+	},
+	"theme.NotFound.p1": {
+		"message": "お探しのページが見つかりませんでした",
+		"description": "The first paragraph of the 404 page"
+	},
+	"theme.NotFound.p2": {
+		"message": "このページにリンクしているサイトの所有者にリンクが壊れていることを伝えてください",
+		"description": "The 2nd paragraph of the 404 page"
+	},
+	"theme.TOCCollapsible.toggleButtonLabel": {
+		"message": "このページの見出し",
+		"description": "The label used by the button on the collapsible TOC component"
+	},
+	"theme.blog.post.readMore": {
+		"message": "もっと見る",
+		"description": "The label used in blog post item excerpts to link to full blog posts"
+	},
+	"theme.blog.post.readMoreLabel": {
+		"message": "{title}についてもっと見る",
+		"description": "The ARIA label for the link to full blog posts from excerpts"
+	},
+	"theme.blog.post.readingTime.plurals": {
+		"message": "約{readingTime}分",
+		"description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.CodeBlock.copy": {
+		"message": "コピー",
+		"description": "The copy button label on code blocks"
+	},
+	"theme.CodeBlock.copied": {
+		"message": "コピーしました",
+		"description": "The copied button label on code blocks"
+	},
+	"theme.CodeBlock.copyButtonAriaLabel": {
+		"message": "クリップボードにコードをコピー",
+		"description": "The ARIA label for copy code blocks button"
+	},
+	"theme.CodeBlock.wordWrapToggle": {
+		"message": "折り返し",
+		"description": "The title attribute for toggle word wrapping button of code block lines"
+	},
+	"theme.docs.breadcrumbs.home": {
+		"message": "ホームページ",
+		"description": "The ARIA label for the home page in the breadcrumbs"
+	},
+	"theme.docs.sidebar.collapseButtonTitle": {
+		"message": "サイドバーを隠す",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.collapseButtonAriaLabel": {
+		"message": "サイドバーを隠す",
+		"description": "The title attribute for collapse button of doc sidebar"
+	},
+	"theme.docs.sidebar.navAriaLabel": {
+		"message": "ドキュメントのサイドバー",
+		"description": "The ARIA label for the sidebar navigation"
+	},
+	"theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+		"message": "ナビゲーションバーを閉じる",
+		"description": "The ARIA label for close button of mobile sidebar"
+	},
+	"theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+		"message": "← メインメニューに戻る",
+		"description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+	},
+	"theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+		"message": "ナビゲーションバーを開く",
+		"description": "The ARIA label for hamburger menu button of mobile navigation"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+		"message": "ドロップダウンを展開",
+		"description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+	},
+	"theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+		"message": "ドロップダウンを折りたたむ",
+		"description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+	},
+	"theme.docs.sidebar.expandButtonTitle": {
+		"message": "サイドバーを開く",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.docs.sidebar.expandButtonAriaLabel": {
+		"message": "サイドバーを開く",
+		"description": "The ARIA label and title attribute for expand button of doc sidebar"
+	},
+	"theme.blog.post.plurals": {
+		"message": "{count}件",
+		"description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+	},
+	"theme.blog.tagTitle": {
+		"message": "「{tagName}」タグの記事が{nPosts}件あります",
+		"description": "The title of the page for a blog tag"
+	},
+	"theme.blog.author.pageTitle": {
+		"message": "{authorName} - {nPosts}",
+		"description": "The title of the page for a blog author"
+	},
+	"theme.blog.authorsList.pageTitle": {
+		"message": "著者一覧",
+		"description": "The title of the authors page"
+	},
+	"theme.blog.authorsList.viewAll": {
+		"message": "すべての著者を見る",
+		"description": "The label of the link targeting the blog authors page"
+	},
+	"theme.blog.author.noPosts": {
+		"message": "この著者による投稿はまだありません。",
+		"description": "The text for authors with 0 blog post"
+	},
+	"theme.contentVisibility.unlistedBanner.title": {
+		"message": "非公開のページ",
+		"description": "The unlisted content banner title"
+	},
+	"theme.contentVisibility.unlistedBanner.message": {
+		"message": "このページは非公開です。 検索対象外となり、このページのリンクに直接アクセスできるユーザーのみに公開されます。",
+		"description": "The unlisted content banner message"
+	},
+	"theme.contentVisibility.draftBanner.title": {
+		"message": "下書きのページ",
+		"description": "The draft content banner title"
+	},
+	"theme.contentVisibility.draftBanner.message": {
+		"message": "このページは下書きです。開発環境でのみ表示され、本番環境のビルドには含まれません。",
+		"description": "The draft content banner message"
+	},
+	"theme.docs.DocCard.categoryDescription.plurals": {
+		"message": "{count}項目",
+		"description": "The default description for a category card in the generated index about how many items this category includes"
+	},
+	"theme.ErrorPageContent.tryAgain": {
+		"message": "もう一度試してください",
+		"description": "The label of the button to try again rendering when the React error boundary captures an error"
+	},
+	"theme.common.skipToMainContent": {
+		"message": "メインコンテンツまでスキップ",
+		"description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+	},
+	"theme.tags.tagsPageTitle": {
+		"message": "タグ",
+		"description": "The title of the tag list page"
+	}
+}
