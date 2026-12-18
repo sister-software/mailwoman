@@ -9,7 +9,7 @@ import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import type { PathBuilderLike } from "path-ts"
+import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { POPULATION_CORRECTIONS } from "#build/population-corrections"
 import { explodeAliasBags } from "#candidate/alias-bags"
@@ -465,6 +465,61 @@ function stageDerivedNamesAndSupplements(ctx: {
 	}
 }
 
+const DEDICATED_NATIONAL_POSTCODE_DB = /^postalcode-([a-z]{2})-(?!overture\b).+\.db$/iu
+const GEONAMES_MULTI_COUNTRY_POSTCODE_DB = /^postalcode-geonames-(?:tail|intl)\.db$/iu
+
+/**
+ * Stages every postcode extract in order, superseding matching countries inside the multi-country
+ * GeoNames tail/intl extracts whenever an earlier dedicated single-country extract supplied them.
+ */
+function stagePostcodeExtracts(ctx: {
+	out: DatabaseClient<CandidateDatabase>
+	postcodes: readonly PathBuilderLike[]
+	ccID: (code: string | null) => number
+	ptID: (pt: string | null) => number
+	stageRow: Parameters<typeof stageExtractRows>[0]["stageRow"]
+	adminIDs: ReadonlyMap<number, PlaceAttrs>
+	progress: (phase: string, message: string) => void
+}): { primaries: number; aliases: number } {
+	let primaries = 0
+	let aliases = 0
+	const seenPostcodeIDs = new Map<number, string>()
+	const supersededTailCountries = new Set<string>()
+
+	for (const pcDB of ctx.postcodes) {
+		const fileName = PathBuilder.from(pcDB).basename()
+		const isGeoNamesTail = GEONAMES_MULTI_COUNTRY_POSTCODE_DB.test(fileName)
+
+		const staged = stageExtractRows({
+			out: ctx.out,
+			extractPath: pcDB,
+			extractPlacetype: POSTCODE_PLACETYPE,
+			ccID: ctx.ccID,
+			ptID: ctx.ptID,
+			stageRow: ctx.stageRow,
+			adminIDs: ctx.adminIDs,
+			seenPostcodeIDs,
+			...(isGeoNamesTail && supersededTailCountries.size ? { skipCountries: supersededTailCountries } : {}),
+			progress: ctx.progress,
+		})
+
+		const dedicatedMatch = DEDICATED_NATIONAL_POSTCODE_DB.exec(fileName)
+
+		if (dedicatedMatch) {
+			const dedicatedCountry = dedicatedMatch[1]!.toUpperCase()
+
+			if (staged.stagedCountries.has(dedicatedCountry)) {
+				supersededTailCountries.add(dedicatedCountry)
+			}
+		}
+
+		primaries += staged.primaries
+		aliases += staged.aliases
+	}
+
+	return { primaries, aliases }
+}
+
 /**
  * Builds the candidate lookup database from a WOF admin database and replaces any existing output.
  * The builder adds an FTS5 trigram index for fuzzy lookup.
@@ -739,26 +794,15 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		progress,
 	})
 
-	let nPostcode = 0
-	let nPostcodeAlias = 0
-	const seenPostcodeIDs = new Map<number, string>()
-
-	for (const pcDB of opts.postcodes ?? []) {
-		const staged = stageExtractRows({
-			out: kdb,
-			extractPath: pcDB,
-			extractPlacetype: POSTCODE_PLACETYPE,
-			ccID,
-			ptID,
-			stageRow,
-			adminIDs: attrs,
-			seenPostcodeIDs,
-			progress,
-		})
-
-		nPostcode += staged.primaries
-		nPostcodeAlias += staged.aliases
-	}
+	const { primaries: nPostcode, aliases: nPostcodeAlias } = stagePostcodeExtracts({
+		out: kdb,
+		postcodes: opts.postcodes ?? [],
+		ccID,
+		ptID,
+		stageRow,
+		adminIDs: attrs,
+		progress,
+	})
 
 	if (nPostcode > 0) {
 		progress("postcodes", `${nPostcode.toLocaleString()} postcodes; ${nPostcodeAlias.toLocaleString()} aliases`)

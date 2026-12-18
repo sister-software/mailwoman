@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { describe, expect, it } from "vitest"
+
+import { aggregateIndiaPostCSVText, mergeIndiaPostBoundaryGeoJSON } from "#tools/pipeline/in/indiapost"
+
+const SAMPLE_CSV = [
+	"circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude",
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Sahakaranagar S.O",560092,SO,Delivery,"BENGALURU URBAN",KARNATAKA,13.0520556,77.5990833',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Kodigehalli B.O",560092,BO,Delivery,"BENGALURU URBAN",KARNATAKA,12.9751620,77.4673290',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Amruthahalli B.O",560092,BO,Delivery,"BENGALURU URBAN",KARNATAKA,13.0568920,77.5985430',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru West","Malleswaram West S.O",560055,SO,Delivery,"BENGALURU URBAN",KARNATAKA,13.0090490,77.5628670',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Vidyanagara B.O",562157,BO,Delivery,"BENGALURU RURAL",KARNATAKA,13.1600000,77.6600000',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Chikkajala B.O",562157,BO,Delivery,"BENGALURU RURAL",KARNATAKA,13.0900000,77.6500000',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Missing Coord B.O",562157,BO,Delivery,"BENGALURU RURAL",KARNATAKA,NA,NA',
+	'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Swapped Coord B.O",562157,BO,Delivery,"BENGALURU RURAL",KARNATAKA,77.6500000,13.1600000',
+	'"Bad","Row","Bad","Invalid PIN",000123,BO,Delivery,"X",X,13.0,77.5',
+].join("\n")
+
+describe("aggregateIndiaPostCSVText", () => {
+	it("computes distinct median centroids and envelopes for Bengaluru PINs while rejecting NA, swapped, and invalid rows", () => {
+		const { records, stats } = aggregateIndiaPostCSVText(SAMPLE_CSV)
+
+		expect(stats.read).toBe(9)
+		expect(stats.validCoordinates).toBe(6)
+		expect(stats.skippedNoCoordinate).toBe(1)
+		expect(stats.skippedOutOfBounds).toBe(1)
+		expect(stats.skippedInvalidPIN).toBe(1)
+		expect(records).toHaveLength(3)
+
+		const pin560055 = records.find((r) => r.pincode === "560055")!
+		const pin560092 = records.find((r) => r.pincode === "560092")!
+		const pin562157 = records.find((r) => r.pincode === "562157")!
+
+		expect(pin560055.latitude).toBeCloseTo(13.009049, 5)
+		expect(pin560055.longitude).toBeCloseTo(77.562867, 5)
+
+		// Median of [12.975162, 13.0520556, 13.056892] is 13.0520556.
+		expect(pin560092.latitude).toBeCloseTo(13.0520556, 5)
+		expect(pin560092.minLat).toBeCloseTo(12.975162, 5)
+		expect(pin560092.maxLat).toBeCloseTo(13.056892, 5)
+		expect(pin560092.locatedOfficeCount).toBe(3)
+
+		expect(pin562157.latitude).toBeCloseTo(13.125, 4)
+		expect(pin562157.officeCount).toBe(4)
+		expect(pin562157.locatedOfficeCount).toBe(2)
+
+		// All three Bengaluru PINs have distinct centroids (unlike GeoNames's single shared 13.2257, 77.575).
+		expect(pin560055.latitude).not.toBeCloseTo(pin560092.latitude, 2)
+		expect(pin560092.latitude).not.toBeCloseTo(pin562157.latitude, 2)
+	})
+
+	it("merges polygon bounding boxes from India Post Boundary GeoJSON", () => {
+		const { records, stats } = aggregateIndiaPostCSVText(SAMPLE_CSV)
+
+		const geoJSON = stringifyJSON({
+			type: "FeatureCollection",
+			features: [
+				{
+					type: "Feature",
+					properties: { Pincode: "560055", Division: "Bengaluru West", Circle: "Karnataka" },
+					geometry: {
+						type: "Polygon",
+						coordinates: [
+							[
+								[77.54, 12.99],
+								[77.58, 12.99],
+								[77.58, 13.03],
+								[77.54, 13.03],
+								[77.54, 12.99],
+							],
+						],
+					},
+				},
+			],
+		})
+
+		const merged = mergeIndiaPostBoundaryGeoJSON(records, geoJSON, stats)
+		const pin560055 = merged.find((r) => r.pincode === "560055")!
+
+		expect(stats.polygonBboxesApplied).toBe(1)
+		expect(pin560055.hasPolygonBbox).toBe(true)
+		expect(pin560055.minLat).toBe(12.99)
+		expect(pin560055.maxLat).toBe(13.03)
+		expect(pin560055.minLon).toBe(77.54)
+		expect(pin560055.maxLon).toBe(77.58)
+	})
+})

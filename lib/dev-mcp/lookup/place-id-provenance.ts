@@ -71,6 +71,10 @@ export const PlaceIDSource = {
 	 * A synthetic ID from the GeoNames international postcode extract.
 	 */
 	GeoNamesIntlPostal: "geonames-intl-postal",
+	/**
+	 * A synthetic ID from the India Post PIN code database.
+	 */
+	IndiaPostPostal: "indiapost-postal",
 } as const
 
 /**

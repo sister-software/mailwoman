@@ -88,6 +88,8 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	["OGL-UK-3.0", [LicenseObligation.Attribution]],
 	["CDLA-Permissive-2.0", [LicenseObligation.Attribution]],
 	["CC-BY-4.0", [LicenseObligation.Attribution]],
+	// Creative Commons Attribution 3.0 Intergovernmental Organization (used by HDX COD-AB datasets).
+	["CC-BY-3.0-IGO", [LicenseObligation.Attribution]],
 	["CC0-1.0", []],
 	["PDDL-1.0", []],
 	// The Datenlizenz Deutschland pair.
@@ -154,6 +156,14 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`
 	// Recorded at `packages/corpus/data/licenses/br-ibge-cnefe-open-data.md`.
 	["LicenseRef-BR-IBGE-Open-Data", [LicenseObligation.Attribution]],
+	// Government Open Data License – India (GODL-India), Gazette of India Extraordinary
+	// Part I—Section 1 No. 42 (2017-02-13, Notification No. 8 (2)/2013-EG-I).
+	// Section 3 grants a worldwide, royalty-free, non-exclusive license to use, adapt, publish,
+	// translate, add value, and create derivative works (including products and services) for commercial
+	// and non-commercial purposes, conditioned on attribution (Sections 4a–b, 5) and non-endorsement
+	// (Section 4c), with no share-alike term and excluding personal information (Section 6a).
+	// Retrieved 2026-12-18 and retained at `packages/corpus/data/licenses/in-godl-india-2017.md`.
+	["LicenseRef-GODL-India", [LicenseObligation.Attribution]],
 	// The `Singapore Open Data Licence version 1.0`, governing Singapore Land Authority
 	// OneMap address data redistributed through OpenAddresses and Overture.
 	// The license permits commercial use, adaptation, and distribution with no share-alike term,

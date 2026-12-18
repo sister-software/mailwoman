@@ -225,8 +225,23 @@ export function stageExtractRows(ctx: {
 	attrs?: Map<number, PlaceAttrs>
 	adminIDs?: ReadonlyMap<number, PlaceAttrs>
 	seenPostcodeIDs?: Map<number, string>
+	/**
+	 * Uppercase ISO-2 country codes already supplied by an earlier authoritative national extract.
+	 *
+	 * Rows for those countries in this extract are skipped so a multi-country tail database
+	 * (`postalcode-geonames-tail.db`) doesn't duplicate postcodes that a dedicated national extract
+	 * replaced, without altering the tail database's own positional synthetic IDs for other countries.
+	 */
+	skipCountries?: ReadonlySet<string>
 	progress: (phase: string, message: string) => void
-}): { primaries: number; aliases: number; scoped: number; ancestorRows: number } {
+}): {
+	primaries: number
+	aliases: number
+	scoped: number
+	ancestorRows: number
+	stagedCountries: Set<string>
+	skippedByCountry: number
+} {
 	const { out, extractPath, extractPlacetype, ccID, ptID, stageRow, progress } = ctx
 
 	progress(extractPlacetype === "postalcode" ? "postcodes" : "localities", `reading ${extractPath}`)
@@ -297,11 +312,22 @@ export function stageExtractRows(ctx: {
 	let aliases = 0
 	let scoped = 0
 	let ancestorRows = 0
+	let skippedByCountry = 0
+	const stagedCountries = new Set<string>()
+	const skipCountries = ctx.skipCountries
 
 	out.exec("BEGIN")
 
 	try {
 		for (const r of rows) {
+			const ccUpper = (r.country ?? "").trim().toUpperCase()
+
+			if (skipCountries?.size && ccUpper && skipCountries.has(ccUpper)) {
+				skippedByCountry++
+
+				continue
+			}
+
 			const key = normalizeLocalityForKey(r.name)
 
 			if (!key) continue
@@ -362,6 +388,10 @@ export function stageExtractRows(ctx: {
 				}
 			}
 
+			if (ccUpper) {
+				stagedCountries.add(ccUpper)
+			}
+
 			primaries++
 		}
 
@@ -369,6 +399,13 @@ export function stageExtractRows(ctx: {
 	} catch (error) {
 		out.exec("ROLLBACK")
 		throw error
+	}
+
+	if (skippedByCountry > 0) {
+		progress(
+			extractPlacetype === "postalcode" ? "postcodes" : "localities",
+			`skipped ${skippedByCountry.toLocaleString()} superseded rows from ${extractPath} for [${[...(skipCountries ?? [])].join(", ")}]`
+		)
 	}
 
 	const hasNames = tableExists(pc, "names")
@@ -395,5 +432,5 @@ export function stageExtractRows(ctx: {
 		progress("postcode-aliases", `${extractPath} has no \`names\` table — no delivery-city aliases to add`)
 	}
 
-	return { primaries, aliases, scoped, ancestorRows }
+	return { primaries, aliases, scoped, ancestorRows, stagedCountries, skippedByCountry }
 }

@@ -114,6 +114,8 @@ describe("summarizeLicense", () => {
 			"LicenseRef-StatCan-Open-Licence",
 			"LicenseRef-OGL-Yukon-2.0",
 			"LicenseRef-BR-IBGE-Open-Data",
+			"LicenseRef-GODL-India",
+			"CC-BY-3.0-IGO",
 		]) {
 			const summary = summarizeLicense(id)
 
