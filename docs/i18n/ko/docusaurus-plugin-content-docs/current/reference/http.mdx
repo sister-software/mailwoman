@@ -1,0 +1,159 @@
+---
+title: HTTP 인터페이스
+description: 버전별 HTTP 스키마, 네이티브 일괄 파싱(parse-batch) 및 역지오코딩(reverse) 라우트, 현재 네이티브 지오코딩 필드 및 공개된 libpostal 응답 예시입니다.
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# HTTP 인터페이스
+
+이 레퍼런스는 네이티브 HTTP API와 세 가지 호환 API를 다룹니다. 전체 매개변수 및 응답 필드는 아래 스키마 링크에서 확인하거나, 실행 중인 서버에 `GET /openapi.json`을 요청해 정확한 OpenAPI 3.1 문서를 조회하세요.
+
+| 인터페이스     | 패키지                                 | OpenAPI 3.1 문서                                               |
+| -------------- | -------------------------------------- | -------------------------------------------------------------- |
+| 네이티브       | `@mailwoman/api`, `mailwoman`에서 제공 | [네이티브 스키마](pathname:///openapi/v11.0.0/mailwoman.json)  |
+| Nominatim 호환 | `@mailwoman/nominatim`                 | [Nominatim 스키마](pathname:///openapi/v11.0.0/nominatim.json) |
+| Photon 호환    | `@mailwoman/photon`                    | [Photon 스키마](pathname:///openapi/v11.0.0/photon.json)       |
+| libpostal 호환 | `@mailwoman/libpostal`                 | [libpostal 스키마](pathname:///openapi/v11.0.0/libpostal.json) |
+
+각 패키지의 서버는 자체 기본 URL 아래 `GET /openapi.json` 경로로 고유한 OpenAPI 문서를 제공합니다. `mailwoman serve` 플래그는 [CLI 레퍼런스](./cli.mdx)를 참고하세요. `mailwoman serve`는 사전 점검(preflight)에서 후보 데이터베이스나 적합한 Who's On First 데이터베이스를 찾지 못하면 수신 대기를 시작하기 전에 종료됩니다. 데이터 사전 요구 사항과 설치 상태 확인 방법은 [데이터 및 로케일](./data-and-locales.mdx)을 참고하세요.
+
+## 네이티브 라우트
+
+네이티브 스키마는 아래 작업들을 선언합니다. 응답 이름은 [네이티브 OpenAPI 문서](pathname:///openapi/v11.0.0/mailwoman.json)의 `components.schemas` 하위 스키마를 가리킵니다. 상태 코드 열에는 200 이외의 선언된 응답 상태가 표시됩니다. 런타임 오류 시 추가 상태 코드가 반환될 수 있습니다.
+
+| 메서드 및 경로      | 요청 필드                                                       | 200 응답 스키마             | 기타 선언된 상태 코드 |
+| ------------------- | --------------------------------------------------------------- | --------------------------- | --------------------- |
+| `GET /parse`        | 쿼리 `address`, `debug`, `input_mode`.                          | `StampedParseResponse`      | 400, 501              |
+| `POST /parse`       | JSON `address` 필수; `debug`, `input_mode` 선택.                | `StampedParseResponse`      | 400, 501              |
+| `POST /parse/batch` | JSON `addresses` 필수; `debug`, `input_mode` 선택.              | `StampedParseBatchResponse` | 400, 413, 501         |
+| `POST /geocode`     | JSON `address` 필수; `bias`, `include_tree`, `input_mode` 선택. | `StampedGeocodeResponse`    | 400, 429, 503         |
+| `POST /batch`       | JSON `addresses` 필수; `input_mode` 선택.                       | `StampedBatchResponse`      | 400, 413, 503         |
+| `GET /reverse`      | 쿼리 `lat`, `lon` 필수; `layers`, `limit` 선택.                 | `StampedReverseResponse`    | 400, 503              |
+| `POST /reverse`     | JSON `lat`, `lon` 필수; `layers`, `limit` 선택.                 | `StampedReverseResponse`    | 400, 503              |
+| `POST /resolve`     | JSON `tree` 필수; `opts` 선택.                                  | `StampedResolveResponse`    | 400, 503              |
+| `POST /format`      | JSON `components` 및 `country` 필수; `options` 선택.            | `StampedFormatResponse`     | 400                   |
+| `POST /reload`      | 선언된 요청 본문 없음.                                          | `ReloadResponse`            | 503                   |
+| `GET /health`       | 선언된 요청 필드 없음.                                          | `HealthResponse`            | 없음.                 |
+| `GET /metrics`      | 선언된 요청 필드 없음.                                          | `MetricsSnapshot`           | 없음.                 |
+
+파싱 응답 스키마에는 `input`, `components`, `tree`, `debug`가 포함됩니다. `GeocodeResponse` 스키마는 `lat`, `lon`, `resolution_tier` 및 기타 좌표·근거 필드를 정의합니다. 각 인터페이스가 소유한 필드의 상세 설명은 [결과 스키마](./schema.mdx)를 참고하세요. `GET /health`는 `status`와 `uptime_s`를 반환합니다. 상태 확인 응답이 성공하더라도 HTTP 앱이 응답했음을 뜻할 뿐 지오코딩 데이터의 존재를 검증하지는 않습니다.
+
+네이티브 `APIError` 스키마는 문자열 타입의 `error`와 문자열 또는 `null` 타입의 `detail`을 필수로 요구합니다. OpenAPI 문서는 잘못된 네이티브 입력에 400, 설정된 한도를 초과한 배치 요청에 413, 앱에 파싱 메서드가 구성되지 않은 경우 501, 해당 라우트가 선언한 지오코딩 또는 위치 결정 메서드를 사용할 수 없는 경우 503을 할당합니다. 이 표의 네이티브 작업에는 500 응답이 명시되어 있지 않지만, 런타임 장애 시 추가 상태 코드가 반환될 수 있습니다.
+
+### 일괄 파싱 (`POST /parse/batch`)
+
+`POST /parse/batch`는 단일 요청으로 주소 문자열 배열을 파싱하고 `POST /batch` 응답 구조와 동일한 순서대로 결과를 반환합니다.
+
+| 필드         | 타입 및 기본값                                                          | 동작                                                                                             |
+| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `addresses`  | 필수 문자열 배열, 각 항목 최대 1,024자.                                 | 각 입력을 순서대로 파싱합니다. 빈 배열을 전달하면 `200`과 함께 `{ "results": [] }`를 반환합니다. |
+| `debug`      | 선택 불리언, 기본값 `false`.                                            | `true`일 때 성공한 각 행에 XML 진단 보고서를 포함합니다.                                         |
+| `input_mode` | 선택 `"formatted"`, `"fragmented"` 또는 `"auto"`; 기본값 `"formatted"`. | 배치 내 모든 행에 적용할 입력 형식을 선택합니다.                                                 |
+
+`results`의 각 요소는 `ParseResponse`(`input`, `components`, `tree`, `debug`)이거나, 개별 행이 비어 있거나 파싱에 실패한 경우 `BatchRowError`(`input`, `error`)입니다. 오류는 해당 항목에만 격리됩니다. 이 라우트는 `POST /batch`와 동일한 행 수 상한을 적용합니다. 독립 실행형 `@mailwoman/api`에서는 기본값이 `500`이고 `mailwoman serve`에서는 `MAILWOMAN_BATCH_MAX`(기본값 `1,000`)가 적용되며, `addresses.length`가 상한을 초과하면 `413`을, 파싱 메서드가 구성되지 않았으면 `501`을 반환합니다.
+
+### 역지오코딩 (`GET /reverse`, `POST /reverse`)
+
+`GET /reverse`와 `POST /reverse`는 WGS-84 좌표를 포함하는 Who's On First 행정 계층 구조를 가장 세부적인 단위부터(deepest-first) 반환합니다.
+
+| 필드     | `GET /reverse` 쿼리 매개변수              | `POST /reverse` JSON 필드                              | 동작                                                                                    |
+| -------- | ----------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `lat`    | `[-90, 90]` 범위의 필수 유한 십진수.      | `[-90, 90]` 범위의 필수 숫자.                          | WGS-84 십진도 기준 위도.                                                                |
+| `lon`    | `[-180, 180]` 범위의 필수 유한 십진수.    | `[-180, 180]` 범위의 필수 숫자.                        | WGS-84 십진도 기준 경도.                                                                |
+| `layers` | 선택 쉼표 구분 placetype 목록(최대 16개). | 비어 있지 않은 placetype 문자열 최대 16개의 선택 배열. | `hierarchy`를 `locality`, `region` 등 일치하는 Who's On First placetype으로 제한합니다. |
+| `limit`  | `1`에서 `64` 사이의 선택 정수.            | `1`에서 `64` 사이의 선택 정수.                         | 가장 세부적인 단위부터 반환되는 계층 항목 수를 제한합니다.                              |
+
+`200` 응답은 `lat`, `lon`, `containment`(`"polygon"` 또는 `"approximate"`) 및 `hierarchy`(`id`, `name`, `placetype`, `country`, `lat`, `lon`, `distanceKm`를 포함하는 항목 배열)를 반환합니다. 유효하지 않거나 범위를 벗어난 좌표, 잘못된 `limit` 값 또는 16개를 초과하는 `layers` 항목을 전달하면 `400`을 반환합니다.
+
+`mailwoman serve`에서 `/reverse`를 사용하려면 `place_bbox` R\*Tree가 포함된 Who's On First 행정 데이터베이스(`$MAILWOMAN_DATA_ROOT/db/wof/` 아래의 `admin-global-priority.db` 또는 `MAILWOMAN_WOF_ADMIN_DB` 경로)가 필요합니다. 선택적 폴리곤 사이드카(`$MAILWOMAN_DATA_ROOT/db/wof/` 아래의 `wof-polygons.db` 또는 `MAILWOMAN_WOF_POLYGONS_DB`)를 설치하면 폴리곤 경계 검사가 활성화됩니다. 이 파일이 없으면 모든 매칭 결과가 `containment: "approximate"`로 보고됩니다. `place_bbox`가 포함된 행정 데이터베이스가 설치되어 있지 않으면 `GET /reverse`와 `POST /reverse` 모두 HTTP `503`을 반환합니다.
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### 추가 네이티브 지오코딩 필드
+
+`POST /geocode`는 범위 지정, 결과 유형(outcome) 및 트리 옵션도 허용합니다. 전체 스키마는 서버에 `GET /openapi.json`을 요청해 확인하세요.
+
+| 필드             | 타입 및 기본값                                                                                                                       | 동작                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: positive Who's On First integer, scope?: "hard" \| "soft" }` 또는 `null`. 기본값은 `null`이며, `scope` 기본값은 `hard`입니다. | hard 범위는 해당 상위 장소와 그 하위·상위 계층을 허용합니다. soft 범위는 해당 상위 장소와 그 국가 내부의 장소를 우선합니다. 알 수 없는 상위 ID를 전달하면 요청이 실패합니다.                                  |
+| `outcome_hint`   | 선택 outcome-kind 문자열.                                                                                                            | 다른 후보를 제거하지 않고 힌트를 만족하는 후보를 우선 순위에 배치합니다. 입력 텍스트가 다른 결과 유형을 선택하면 응답의 권고(advisories)에 `outcome_hint_unsatisfied`가 포함됩니다.                           |
+| `outcome_filter` | 선택 outcome-kind 문자열 배열.                                                                                                       | 나열된 유형 중 하나 이상을 만족하는 장소만 허용합니다. 일치하는 장소가 없는 필터는 `outcome_filter_empty`를 반환할 수 있습니다. 알 수 없는 유형이거나 필터에 의해 제외되는 힌트를 전달하면 요청이 실패합니다. |
+| `include_tree`   | 기본값이 `false`인 불리언.                                                                                                           | `true`이면 디코딩된 주소 트리를 포함합니다. 그렇지 않으면 `tree`는 `null`입니다.                                                                                                                              |
+
+[요청 선언](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts)은 `address` 길이를 1,024자로 제한하며 `input_mode`의 기본값은 `auto`입니다. `bias` 목록은 기본적으로 비어 있으며 최대 8개의 지점을 허용합니다. 각 지점은 위도, 경도 및 최대 1 이하의 선택적 양수 가중치를 가집니다.
+
+해당 지오코딩 응답에는 결정된 국가와 입력 문자 체계에 일치하는 [지원 대상](./support.mdx)인 `support` 필드가 추가됩니다. 질의가 선언된 지원 대상 범위를 벗어나면 `null`입니다. `POST /batch`도 성공적으로 지오코딩된 각 행에 동일한 필드를 추가합니다. 오류 행은 `input`과 `error` 필드를 유지합니다. [배치 선언](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts)은 입력 순서를 유지하여 결과를 반환하며 `input_mode`의 기본값은 `formatted`입니다. 독립 실행형 API의 기본 상한은 주소 500건입니다. `mailwoman serve`는 자체 `MAILWOMAN_BATCH_MAX` 설정을 제공하며 기본값은 1,000건입니다. 설정된 상한을 초과하는 요청은 413을 반환합니다.
+
+해당 결과 유형(outcome) 요청을 사용할 수 없는 경우 라우트는 `error: "unknown_outcome"`, `"hint_outside_filter"`, `"missing_outcome_tables"` 또는 `"outcome_vocabulary_unavailable"`과 함께 400을 반환합니다. 오류의 `detail` 필드에 구체적인 사유가 표시됩니다. outcome 테이블이 추가되기 전에 빌드된 데이터 세대는 일반 지오코딩은 계속 제공하면서 outcome 요청만 거부할 수 있습니다.
+
+지리 데이터나 지오코딩 엔진이 구성되지 않은 경우 `POST /geocode`는 HTTP `503`을 반환합니다.
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+데이터가 설치된 상태로 시작한 서버의 응답 예시는 [Mailwoman HTTP 서버 실행하기](../tutorials/run-a-server.mdx)를 참고하세요.
+
+## 호환 라우트
+
+공개된 호환 문서는 아래 라우트들을 선언합니다. 핵심 입력 열은 작업을 선택하는 데 사용되는 매개변수를 나타냅니다. 각 링크된 스키마에는 모든 선택 매개변수와 응답 필드가 나열되어 있습니다. 선언된 상태 코드 열에는 200과 해당 라우트가 선언한 기타 상태 코드가 포함됩니다.
+
+| 인터페이스 | 메서드 및 경로 | 핵심 입력                         | 200 응답                              | 선언된 상태 코드   |
+| ---------- | -------------- | --------------------------------- | ------------------------------------- | ------------------ |
+| Nominatim  | `GET /search`  | `q` 또는 구조화된 장소 질의 필드. | Nominatim 결과 배열 또는 요청된 형식. | 200, 500, 501      |
+| Nominatim  | `GET /reverse` | `lat`, `lon`.                     | 단일 결과 또는 `null`.                | 200, 400, 500, 501 |
+| Nominatim  | `GET /lookup`  | `osm_ids`.                        | Nominatim 결과 배열.                  | 200, 500, 501      |
+| Nominatim  | `GET /status`  | 없음.                             | `NominatimStatus`.                    | 200, 500           |
+| Photon     | `GET /api`     | `q`.                              | `PhotonResponse` 피처 컬렉션.         | 200, 400, 500, 501 |
+| Photon     | `GET /reverse` | `lat`, `lon`.                     | `PhotonResponse` 피처 컬렉션.         | 200, 400, 500, 501 |
+| libpostal  | `GET /parse`   | `query` 또는 `address`.           | 순서가 유지된 구성 요소 배열.         | 200, 400, 500      |
+| libpostal  | `POST /parse`  | JSON `query` 또는 `address`.      | 순서가 유지된 구성 요소 배열.         | 200, 400, 500      |
+| libpostal  | `GET /expand`  | `address`.                        | `ExpandResponse`.                     | 200, 400, 500, 501 |
+| libpostal  | `POST /expand` | JSON `address`.                   | `ExpandResponse`.                     | 200, 400, 500, 501 |
+
+각 호환 문서는 상태 코드 200의 HTML 랜딩 페이지로 `GET /`도 선언합니다. 이 스냅샷에서 Nominatim과 libpostal의 오류 스키마는 문자열 타입의 `error`를 필수로 요구합니다. Photon은 선언된 오류 응답에 `type`, `features`, `message` 필드가 필수인 피처 컬렉션을 사용합니다. 각 패키지의 라우트 핸들러는 자체 요청 어댑터를 통해 호환 쿼리 매개변수를 읽으므로 OpenAPI 매개변수 목록은 핸들러가 수용할 수 있는 모든 표기 변형이 아니라 공식 문서화된 인터페이스를 설명합니다.
+
+### libpostal 파싱 응답 예시
+
+지리 데이터베이스 없이 포트 7805에서 `@mailwoman/libpostal`을 시작한 뒤([호환 HTTP 클라이언트 사용 가이드](../guides/use-a-compatible-http-client.mdx) 참고) 파싱 요청을 보냅니다.
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+응답에 `city` 항목이 두 개 포함되어 있습니다. 레이블당 하나의 값만 기대하는 클라이언트는 기본 URL을 전환하기 전에 이러한 배열 형태를 처리할 수 있어야 합니다. 호환 가이드에서는 확장(expand) 라우트도 함께 다룹니다.

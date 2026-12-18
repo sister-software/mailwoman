@@ -1,0 +1,119 @@
+---
+title: MapLibre 지오코더 컨트롤 추가하기
+description: ARIA 콤보박스 탐색, 라이트/다크 테마, 그리고 native·Photon·Nominatim 또는 사용자 지정 백엔드를 지원하는 프레임워크 비의존 Mailwoman 검색 컨트롤을 MapLibre GL JS에 마운트하세요.
+role: guide
+source-of-truth: packages/maplibre-geocoder/lib/api.ts, packages/maplibre-geocoder/lib/control.ts, packages/maplibre-geocoder/lib/styles.css
+verified-with: "@mailwoman/maplibre-geocoder and maplibre-gl verified in Chromium (Playwright) in light and dark modes, checked 2026-12-16"
+---
+
+import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreGeocoderDemo"
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# MapLibre 지오코더 컨트롤 추가하기
+
+`@mailwoman/maplibre-geocoder`를 사용해 모든 MapLibre GL JS 지도에 주소 및 장소 검색 상자를 추가하세요. 이 패키지는 React 의존성이 전혀 없으며, MapLibre의 `IControl` 인터페이스를 직접 구현하고, `@maplibre/maplibre-gl-geocoder`나 사용자 지정 UI에 연결할 수 있는 DOM 비의존 API 모듈(`@mailwoman/maplibre-geocoder/api`)을 제공합니다.
+
+아래 실시간 컨트롤을 직접 사용해 보세요. `New York`, `Downing`, `Paris` 또는 `Tokyo` 같은 검색어를 입력하고 `ArrowDown` 및 `ArrowUp`으로 추천 항목을 이동한 뒤 `Enter`로 확정하거나 호스팅 API로 전환할 수 있습니다.
+
+<MapLibreGeocoderDemo />
+
+## 사전 요구 사항
+
+- 웹 번들을 빌드하기 위한 <NodeRequirement />.
+- `maplibre-gl` v4 이상을 사용하는 <ECMAScriptModuleProject />.
+
+`maplibre-gl`과 함께 `@mailwoman/maplibre-geocoder`를 설치하세요.
+
+```sh npm2yarn
+npm install @mailwoman/maplibre-geocoder maplibre-gl
+```
+
+## 1. 지도에 `MailwomanGeocoderControl` 마운트
+
+`MailwomanGeocoderControl`과 스타일시트를 가져온 뒤 `map.addControl()`로 연결하세요. Mailwoman 네이티브 API의 `apiURL`을 전달하고, 지명 사전(가제티어) 자동 완성 워커(`GET /v1/autocomplete`)를 실행 중이라면 선택적으로 `autocompleteURL`도 전달하세요.
+
+```ts
+import * as maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { MailwomanGeocoderControl } from "@mailwoman/maplibre-geocoder"
+import "@mailwoman/maplibre-geocoder/styles.css"
+
+const map = new maplibregl.Map({
+	container: "map",
+	style: "https://tiles.mailwoman.post/styles/light.json",
+	center: [-73.9857, 40.7484],
+	zoom: 12,
+})
+
+const geocoder = new MailwomanGeocoderControl({
+	apiURL: "https://api.mailwoman.post",
+	autocompleteURL: "https://places.mailwoman.post",
+	includeTree: true,
+	maplibre: maplibregl,
+	onResult(feature) {
+		const meta = feature.properties.mailwoman
+
+		console.log(feature.place_name, feature.center, meta.resolution_tier, meta.coordinate_source)
+	},
+})
+
+map.addControl(geocoder, "top-left")
+```
+
+독립형 `mailwoman serve`는 `/v1/autocomplete` 경로 없이 `/geocode`만 제공합니다. `native` 모드에서 `autocompleteURL`을 생략하면 `getSuggestions`는 `{ suggestions: [] }`을 반환하며 `Enter`를 누르면 `POST /geocode`로 직접 제출됩니다.
+
+## 2. 백엔드 선택 또는 `@maplibre/maplibre-gl-geocoder` 연동
+
+`@mailwoman/maplibre-geocoder/api`는 DOM API나 React 코드를 전혀 가져오지 않습니다. `createMailwomanGeocoderAPI`를 사용하여 네 가지 백엔드 모드 중 하나에 맞는 `MaplibreGeocoderApi` 호환 어댑터를 구성하세요.
+
+- **`native` (기본값):** Mailwoman API의 `POST /geocode`와 선택적 `GET /v1/autocomplete`를 호출합니다. 반환되는 모든 Carmen GeoJSON 피처에는 `properties.mailwoman`(`resolution_tier`, `epistemic_status`, `coordinate_source`, `placement`, `components` 및 선택적 `tree`, `engine`)이 포함됩니다.
+- **`photon`:** `@mailwoman/photon`을 대상으로 정방향 검색 및 입력 자동 완성 추천을 위해 `GET /api`를 호출합니다.
+- **`nominatim`:** `@mailwoman/nominatim`을 대상으로 `GET /search?format=jsonv2&addressdetails=1`을 호출합니다.
+- **`custom`:** `forwardGeocode`와 `getSuggestions`를 브라우저 내 WebAssembly 런타임이나 오프라인 인덱스 같은 사용자 지정 콜백으로 위임합니다.
+
+```ts
+import { createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
+
+const photonAPI = createMailwomanGeocoderAPI({
+	mode: "photon",
+	apiURL: "http://127.0.0.1:2322",
+	limit: 6,
+})
+
+const results = await photonAPI.forwardGeocode({
+	query: "10 Downing Street, London",
+	proximity: [-0.1277, 51.5034],
+})
+
+console.log(results.features[0]?.place_name, results.features[0]?.center)
+```
+
+Carmen GeoJSON 투영 없이 `/geocode`와 `/v1/autocomplete`에 저수준으로 접근하려면 `@mailwoman/maplibre-geocoder/api`에서 `createMailwomanAPIClient`를 호출하세요. Mailwoman Earth는 전체 파싱 트리, 엔진 스탬프 및 단계 진행 콜백을 그대로 유지하기 위해 이 클라이언트를 직접 사용합니다.
+
+## 3. CSS 사용자 지정 속성으로 테마 설정
+
+`@mailwoman/maplibre-geocoder/styles.css`는 `[data-theme="dark"]`와 `prefers-color-scheme: dark`에 자동으로 반응합니다. 애플리케이션의 디자인 토큰에 맞추려면 `.mw-geocoder`에서 `--mw-geocoder-*` 사용자 지정 속성을 재정의하세요.
+
+```css
+.mw-geocoder {
+	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
+	--mw-geocoder-text: #111827;
+	--mw-geocoder-accent: #1d4ed8;
+	--mw-geocoder-radius: 0.5rem;
+	--mw-geocoder-width: min(24rem, calc(100vw - 2rem));
+}
+```
+
+## 4. 키보드 탐색 및 접근성
+
+`MailwomanGeocoderControl`은 WAI-ARIA 1.2 콤보박스 패턴(`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `role="listbox"`, `role="option"`)과 `role="status"` 라이브 영역을 구현합니다.
+
+- **`ArrowDown` / `ArrowUp`:** 열려 있는 추천 목록을 이동하며 `aria-activedescendant`를 업데이트합니다.
+- **`Enter`:** 강조 표시된 추천 항목을 선택하거나, 강조된 항목이 없으면 현재 입력으로 `forwardGeocode`를 실행합니다.
+- **`Escape`:** 처음 누르면 추천 목록을 닫습니다. 두 번째 누르면 입력을 지우고 활성 마커를 제거합니다.
+
+## 다음 단계
+
+- FST 인덱스에서 접두사 추천을 제공하는 방법은 [장소 이름 자동 완성 추가하기](./add-autocomplete.mdx)를 참고하세요.
+- Photon 및 Nominatim 경로 뒤에서 Mailwoman을 실행하는 방법은 [호환 HTTP 클라이언트 사용하기](./use-a-compatible-http-client.mdx)를 참고하세요.
+- `/geocode`, 좌표-장소 변환 엔드포인트 및 요청 편향 옵션은 [HTTP API 레퍼런스](../reference/http.mdx)를 참고하세요.

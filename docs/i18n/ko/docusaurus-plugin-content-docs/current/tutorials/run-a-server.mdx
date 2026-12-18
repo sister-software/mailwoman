@@ -1,0 +1,178 @@
+---
+title: Mailwoman HTTP 서버 실행하기
+description: 로컬 데이터를 연결해 네이티브 서버를 시작하고, 상태를 확인하며, HTTP로 주소 한 건을 파싱 및 지오코딩하고, 오류 응답을 확인한 뒤 서버를 중지합니다.
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Mailwoman HTTP 서버 실행하기
+
+이 튜토리얼에서는 로컬 머신에서 네이티브 Mailwoman HTTP 서버를 실행하고 네 가지 요청(상태 확인, 파싱, 지오코딩, 필수 필드 누락 요청)을 보낸 뒤 서버를 중지합니다. 각 단계에는 서버가 반환한 전체 응답을 함께 표시합니다.
+
+데이터를 내려받기 전에 `--dry-run`으로 다운로드 크기를 확인하세요. 응답에 포함된 정확한 좌표, 릴리스 날짜, 버전은 설치한 패키지와 데이터 스냅샷에 따라 달라집니다. 상태 확인 응답에서 서버가 불러온 모델과 데이터베이스를 확인할 수 있습니다.
+
+## 사전 준비
+
+- <NodeRequirement />.
+- 빈 프로젝트 디렉터리.
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+서버는 지리 데이터 없이는 시작되지 않습니다. 후보 데이터베이스와 Who's On First 데이터베이스를 모두 찾지 못하면 리스닝을 시작하기 전에 종료 코드 1로 종료합니다. 글로벌 장소 후보와 워싱턴 DC의 주소 포인트를 미리 확인하세요.
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+```
+
+다운로드를 실행하기 전에 `--dry-run` 출력에서 현재 다운로드 크기(글로벌 `places` 번들 약 5.1 GB, DC 도로 구간 약 8 MB)를 확인하세요. [주소 파일 지오코딩하기](./geocode-a-file.mdx)를 이미 완료했다면 두 번들 모두 이미 설치되어 있습니다.
+
+```sh
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+## 1. 서버 시작
+
+로컬 머신에만 바인딩하고 워커 프로세스 1개로 포트 7801에서 서버를 시작합니다.
+
+```sh
+npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
+```
+
+서버는 `$MAILWOMAN_DATA_ROOT`에서 데이터를 읽습니다. 워커가 바인딩되면 리스닝 주소, 워커 수, 활성 엔드포인트, 라이선스 안내를 출력합니다.
+
+```text
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
+mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
+A commercial license waives that obligation: https://mailwoman.post/license
+```
+
+프로세스 ID는 환경마다 다릅니다. 이 터미널을 실행 상태로 두고 다음 단계를 위해 두 번째 터미널을 여세요. `--cpus`를 지정하지 않으면 서버는 호스트 CPU 수와 가용 메모리에 따라 최대 8개까지 워커 풀 크기를 자동으로 결정합니다.
+
+## 2. 서버 상태 확인
+
+```sh
+curl -i http://127.0.0.1:7801/health
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 861
+Date: Wed, 11 Nov 2026 04:01:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
+```
+
+`status: "ok"`는 서버가 정상 응답했음을 뜻합니다. `model` 항목에서 불러온 모델의 이름, 버전, 로케일을 확인하고, `data` 항목에서 데이터 루트와 서버가 발견한 장소 데이터베이스 목록을 확인하세요. 이 상태 응답만으로 지오코딩 성공 여부가 보장되지는 않으며, 실제 지오코딩은 4단계에서 확인합니다.
+
+워커가 모델과 인덱스를 불러오는 동안 시작에 몇 초 정도 걸립니다. 워커 1개당 약 600 MB의 메모리를 예상하며, `--cpus` 수에 비례해 늘어납니다.
+
+## 3. 주소 파싱
+
+`GET /parse`로 주소를 전송합니다.
+
+```sh
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1288
+Date: Wed, 11 Nov 2026 04:01:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1 Main St, Burlington, VT 05401","components":[{"tag":"house_number","value":"1"},{"tag":"street","value":"Main"},{"tag":"street_suffix","value":"St"},{"tag":"locality","value":"Burlington"},{"tag":"region","value":"VT"},{"tag":"postcode","value":"05401"}],"tree":{"raw":"1 Main St, Burlington, VT 05401","roots":[{"tag":"region","start":23,"end":25,"value":"VT","confidence":0.9226666048278145,"children":[{"tag":"locality","start":11,"end":21,"value":"Burlington","confidence":0.9404526283967346,"children":[{"tag":"street","start":2,"end":6,"value":"Main","confidence":0.9411343728470462,"children":[{"tag":"house_number","start":0,"end":1,"value":"1","confidence":0.922763171600838,"children":[]},{"tag":"street_suffix","start":7,"end":9,"value":"St","confidence":0.9155597718291063,"children":[]}]},{"tag":"postcode","start":26,"end":31,"value":"05401","confidence":0.9149451157238078,"children":[]}]}]}],"country":"US","localeCountry":{"country":"US","confidence":0.9999990244989009}},"debug":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+`components`는 태그가 붙은 구성 요소를 입력 순서대로 나열합니다. `tree`는 행정구역(`region`)부터 번지(`house_number`)까지 계층적으로 중첩합니다. 각 노드의 `start`와 `end`는 입력 문자열 내 문자 오프셋을 나타냅니다. 파싱은 텍스트만 읽고 장소를 조회하지 않으므로, 이 서버에 버몬트 주소 포인트가 없어도 버몬트 주소를 정상적으로 응답합니다.
+
+## 4. 주소 지오코딩
+
+`POST /geocode`로 JSON 본문을 전송합니다.
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1680
+Date: Wed, 11 Nov 2026 04:01:09 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+서버는 미국 National Address Database(`coordinate_source.source: "overture:NAD"`)에서 가져온 `address_point` 좌표를 반환합니다. 이는 명령줄에서 `mailwoman geocode`가 출력하는 결과와 같은 형식입니다. 각 필드의 의미는 [주소 파일 지오코딩하기](./geocode-a-file.mdx)에서 자세히 다룹니다.
+
+## 5. 오류 응답 읽기
+
+`address` 없이 지오코딩 요청을 보내 봅니다.
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 45
+Date: Wed, 11 Nov 2026 04:01:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"address is required","detail":null}
+```
+
+요청 오류는 `error` 메시지와 함께 4xx 상태 코드를 반환합니다. 클라이언트에서는 본문을 정상 결과로 읽기 전에 반드시 상태 코드를 확인하세요.
+
+## 6. 서버 중지
+
+서버가 시작할 때 출력한 매니저 프로세스에 종료 시그널을 보냅니다.
+
+```sh
+kill 3934763
+```
+
+서버는 워커의 진행 중인 요청을 정리한 뒤 종료 코드 0으로 종료합니다. 서버 터미널에는 다음 메시지가 출력됩니다.
+
+```text
+[serve] worker 3934800 draining
+```
+
+## 지금 갖춘 구성
+
+위에서 구성한 데이터 루트로 `mailwoman serve`를 실행할 수 있습니다. 실행 중인 서버를 점검할 때도 같은 요청을 사용하세요. `GET /health`는 불러온 모델과 데이터베이스를 보고하고, `GET /parse`는 장소 조회 없이 텍스트만 파싱하며, `POST /geocode`는 좌표와 그 출처를 반환합니다. 필수 필드가 누락된 요청은 `error` 메시지와 함께 4xx 상태를 반환하며, 서버를 중지할 때는 매니저 프로세스에 종료 시그널을 보냅니다.
+
+모든 네이티브 라우트와 Nominatim·Photon·libpostal 호환 라우트는 [HTTP 레퍼런스](../reference/http.mdx)에 정리되어 있습니다. 이 서버 방식과 라이브러리·브라우저 옵션의 비교는 [배포 방식 선택하기](/product/deployment)를 참고하세요.

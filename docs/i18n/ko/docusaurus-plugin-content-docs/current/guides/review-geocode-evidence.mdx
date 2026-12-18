@@ -1,0 +1,53 @@
+---
+title: 지오코딩 결과의 근거 검토하기
+description: 저장된 결과를 점검하고, 데이터 및 모델 버전을 식별하며, 권리 또는 수정 관련 질의를 적절한 경로로 전달하는 방법을 안내합니다.
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# 지오코딩 결과의 근거 검토하기
+
+응답의 좌표 근거, 이를 뒷받침하는 설치된 데이터, 그리고 아직 해결되지 않은 권리 관련 질문을 체계적으로 기록하세요.
+
+## 사전 요구 사항
+
+- 전체 `GeocodeResult`를 `result.json`으로 저장합니다. 원본 쿼리, 명령 또는 API 요청, 그리고 리졸버 트레이스가 있다면 함께 보관하세요. 공유하기 전에 비공개 주소가 포함되어 있는지 확인하세요.
+- 해당 결과를 생성한 동일한 설치 환경과 데이터 루트를 사용하세요. 게시된 레지스트리에 있는 번들이라도 현재 설치 환경에는 없을 수 있습니다.
+- 요청 시점의 패키지, 가중치, 데이터 버전을 기록하세요. 나중에 다시 설치하면 다른 파일이 선택될 수 있습니다.
+
+## 1. 선택된 좌표의 근거 확인하기
+
+저장된 응답에서 `lat`, `lon`, `resolution_tier`, `epistemic_status`, `coordinate_source`, `uncertainty_m`, `candidates`, `derivation`을 점검하세요. `null` 값은 그대로 유지하세요. `coordinate_source`가 `null`이면 이 응답이 선택된 좌표에 대한 행 단위 출처 스탬프를 제공하지 않는다는 뜻이지, 출처가 누락되었거나 라이선스가 없다는 의미가 아닙니다. `derivation`이 `null`이면 호출자가 해당 프로젝션에 리졸버 트레이스 싱크를 전달하지 않았다는 뜻입니다.
+
+각 필드를 해석하려면 [결과 스키마](../reference/schema.mdx#geocode-result-and-provenance)를 참고하세요. 원본 입력과 선택된 좌표를 출처가 명확한 참조 데이터의 기대 결과와 비교하세요. 응답이 파싱된 구성 요소 중 일부를 따르지 않는 좌표를 선택했다면 `unfollowed_components`를 확인하세요.
+
+## 2. 설치된 아티팩트 식별 정보 기록하기
+
+요청에 사용된 데이터 루트를 대상으로 다음 명령을 실행하세요:
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+출력과 명령 종료 코드를 함께 저장하세요. `data status`는 선택된 번들 파일을 보고하고, `doctor --verbose`는 확인된 데이터 루트와 데이터베이스 설정을 보고합니다. 명령이 데이터 루트를 검사하지 못한다면 그 실패를 알 수 없는 아티팩트 식별 정보(unknown)로 기록하세요. 번들별 구문과 종료 코드는 [설치 환경 확인하기](../reference/data-and-locales.mdx#check-an-installation)를 참고하세요.
+
+## 3. 사용 목적에 맞는 출처 조건 확인하기
+
+데이터를 사용하거나 재배포하기 전에 설치된 아티팩트와 그 원본 레코드를 확인하세요. [게시된 번들 조건](/product/data-and-licensing#data-bundles-and-their-recorded-terms)과 아티팩트 자체 매니페스트(제공되는 경우)를 읽어 보세요. 게시자, 원본 시점(vintage), 출처 표시(attribution), 라이선스 표현식, 그리고 해결되지 않은 구성 요소 수준의 권리를 각각 분리해 기록하세요. 해당 조건이 의도한 사용을 허용하는지 데이터 소유자나 법무 검토자에게 판단을 요청하세요. 행의 `coordinate_source`는 라이선스 부여가 아닙니다.
+
+설치 환경에 가중치 패키지가 포함되어 있다면 `mailwoman license attribution`을 실행해 출력을 저장하세요. 이 명령은 설치된 패키지 출처(provenance) 파일에 기록된 저작자 표시를 보고하며, 데이터 루트에 다운로드된 참조 데이터베이스는 검사하지 않습니다. 설치된 OpenStreetMap 주소 포인트 레이어의 경우 레이어 매니페스트와 2단계의 `doctor --verbose` 출력을 사용해 조회 데이터베이스의 출처, 라이선스, 크레딧을 별도로 기록하세요. 해당 레이어를 사용하는 서비스의 공개 출처 표시 여부는 [OpenStreetMap 출처 표시 안내](/product/data-and-licensing#openstreetmap-attribution)에서 확인할 수 있습니다.
+
+## 4. 공유 가능한 근거와 함께 수정 요청 제출하기
+
+결과가 확인된 출처와 충돌한다면 [파싱 또는 지오코딩 문제 보고하기](./report-a-problem.mdx) 절차를 따르세요. 정확한 입력, 기대 좌표·구성 요소와 관측 좌표·구성 요소, 눈에 띄는 첫 번째 불일치, 패키지 및 데이터 버전, 그리고 기대 결과의 근거가 된 출처를 포함하세요. 공개 보고서에서는 비공개 주소 데이터를 제거하고, 악용 가능한 보안 취약점이라면 비공개 보안 경로를 사용하세요.
+
+## 확인
+
+검토 기록에는 원본 입력, 응답, 런타임 및 모델 식별 정보, 설치된 아티팩트 식별 정보(또는 명시적인 알 수 없음 표시), 기대 결과의 출처, 그리고 권리 판단 담당자가 모두 포함되어 있어야 합니다. 선택된 좌표나 출처 스탬프가 없는 응답이라도 해당 값을 `null`로 표시해 두면 유효한 검토 기록이 됩니다. 전체 지오코딩 예제는 [주소 파일 지오코딩하기](../tutorials/geocode-a-file.mdx)를 참고하세요.
+
+## 한계
+
+응답에는 모든 업스트림 원본 게시물부터 각 후보까지 이어지는 전체 체인이 담겨 있지 않습니다. 설치된 아티팩트와 그 이용 조건은 별도로 점검해야 합니다. 위의 명령들은 출처의 최신성, 좌표의 정확성, 또는 제한된 데이터의 사용 허가를 입증하지 않습니다. 그러한 주장을 하기 전에는 데이터 소유자에게 아티팩트별 검토를 요청하세요.

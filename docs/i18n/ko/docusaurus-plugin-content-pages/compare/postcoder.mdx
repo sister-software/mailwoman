@@ -1,0 +1,243 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Postcoder (Allies Computing)
+description: 영국 Royal Mail PAF 및 OS AddressBase 크레딧 조회 비용(영국 PAF 5만 건 또는 AddressBase 2.2만 건당 월 £1,261), PAF 추출 금지, 다중 사용자 클라이언트 보고 및 BYOD OS AddressBase Core 측면에서 Mailwoman과 Postcoder를 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Postcoder"
+	title="Postcoder vs Mailwoman"
+	subtitle="Postcoder (Allies Computing)는 Royal Mail과 직접 계약하지 않고도 Royal Mail PAF, Eircode 및 영국 은행·휴대전화 검증을 턴키로 이용하려는 영국·아일랜드 팀에 널리 쓰이는 조회 API입니다. 팀이 Mailwoman을 선택하는 이유는 1,000건당 £25–£57 크레딧 소진을 대체하고, PAF 추출 금지와 SAME 클라이언트 보고를 없애며, 보유한 OS AddressBase Core나 오픈 레이어를 로컬에서 호스팅하기 위해서입니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Postcoder 비용 비교하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "BYOD 및 OS AddressBase 가이드", to: "/guides/bring-your-own-address-data", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 5만 건 영국 PAF 조회 시",
+			competitorLabel: "Postcoder (10만 크레딧)",
+			competitorValue: "월 £1,261",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "영국 AddressBase + UPRN",
+			competitorLabel: "Postcoder (4.5크레딧)",
+			competitorValue: "1,000건당 £56.75",
+			mailwomanValue: "BYOD 조회당 $0",
+		},
+		{
+			label: "로컬 저장 및 추출",
+			competitorLabel: "Postcoder (PAF)",
+			competitorValue: "금지",
+			mailwomanValue: "영구 저장",
+		},
+		{
+			label: "Royal Mail PAF 및 Eircode",
+			competitorLabel: "Postcoder",
+			competitorValue: "턴키 API",
+			mailwomanValue: "BYOD / 비-PAF",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Postcoder"
+	competitorPoints={[
+		"Royal Mail이나 Ordnance Survey와 직접 계약하지 않고 매일 업데이트되는 영국 Royal Mail PAF 및 Multiple Residence 배송 지점 조회를 턴키로 사용해야 하는 경우.",
+		"공식 아일랜드 Eircode 주소 조회나 영국 은행 계좌, 이메일, 휴대전화, SMS OTP 검증을 하나의 크레딧 지갑으로 묶어 써야 하는 경우.",
+		"월간 영국 결제 조회량이 수천 건 미만이며 로컬 파일을 전혀 두고 싶지 않은 경우.",
+	]}
+	mailwomanPoints={[
+		"영국 또는 국제 조회량 때문에 1,000건당 £25.22(영국 PAF) 또는 £56.75(영국 PAF + AddressBase + UPRN) 크레딧 팩 비용이 월 $250 정액 라이선스보다 부담스러운 경우.",
+		"이미 Ordnance Survey AddressBase Core나 OS Data Hub 라이선스를 보유하고 있어 호출당 크레딧 소진이나 ODbL 혼입 없이 공식 영국 UPRN 조회를 로컬에서 실행하고 싶은 경우.",
+		"멀티 테넌트 B2B SaaS를 구축하면서 Postcoder의 SAME(Single Account with Multiple End Users) 클라이언트 보고 및 로열티 관리 부담을 없애고 싶은 경우.",
+		"브라우저 WebAssembly에서의 독립형 한 줄 파싱, 좌표 영구 저장, 또는 에어갭 영국/EU 데이터 레지던시가 필요한 경우.",
+	]}
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Postcoder"
+	caption="Postcoder와 Mailwoman 비교"
+	groups={[
+		{
+			title: "크레딧 요금 및 영국/아일랜드 비용",
+			rows: [
+				{
+					topic: "영국 PAF 주소 조회 (2.0크레딧)",
+					competitor: {
+						value: "£46 (1천) · £167 (5천) · £1,261 (5만)",
+						detail:
+							"월간 플랜은 미사용 크레딧 이월이 불가합니다(VAT 별도). PAYG 팩은 12개월 후 만료됩니다(영국 5천 건 £256, 5만 건 £1,802).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 월 $250 정액",
+						detail: "영국 및 글로벌 데이터셋에서 처리량 제한 없이 로컬 조회를 실행합니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "영국 AddressBase + UPRN / Eircode (4.5크레딧)",
+					competitor: {
+						value: "월 £1,261로 22,222건 조회",
+						detail:
+							"`/pafaddressbase`, `/reversegeo`, 아일랜드 Eircode는 조회당 4.5크레딧을 소모합니다(10만 크레딧 플랜 기준 1,000건당 약 £56.75).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 무제한 로컬 BYOD OS AddressBase",
+						detail:
+							"라이선스 보유 OS AddressBase Core 내보내기 데이터를 독립된 로컬 SQLite 레이어에 마운트해 조회당 $0로 `uprn`, `usrn`, `toid`를 반환합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "데이터 커버리지, 저장 및 SaaS 약관",
+			rows: [
+				{
+					topic: "영국 주소 커버리지 모델",
+					competitor: {
+						value: "✓ 턴키 Royal Mail PAF + OS",
+						detail: "별도 Royal Mail 계약 없이 공식 영국 배송 지점을 제공합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "오픈 레이어(OSM 포함 95.25%) 또는 BYOD OS",
+						detail:
+							"OSM 없는 허용적 영국 데이터는 1 km 이내 79.00% / 100 m 이내 64.75%(OSM 포함 시 97.00% / 95.25%)를 해결하며, 고객 BYOD OS AddressBase Core로 공식 영국 건물 전체를 지원합니다.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "데이터 추출 및 영구 저장",
+					competitor: {
+						value: "✕ PAF 추출 및 캐싱 금지",
+						detail:
+							"Royal Mail PAF 최종 사용자 약관은 로컬 데이터베이스 구축이나 계약 종료 후 PAF 사본 보관을 금지합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 오픈 좌표 영구 저장",
+						detail:
+							"공공 주소 대장과 OpenStreetMap에서 얻은 지오코딩 좌표를 영구 저장하거나 로컬에서 자체 OS 라이선스 경계를 직접 관리합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "멀티 테넌트 SaaS / ISV 보고",
+					competitor: {
+						value: "SAME 클라이언트 보고 필수",
+						detail:
+							"외부 고객사에 서비스를 제공하는 ISV는 각 고객사에 최종 사용자 약관을 적용하고 고객사명, 법인 번호, 주소, 사용량을 Allies Computing에 보고해야 합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 고객사별 보고 불필요",
+						detail:
+							"단일 상용 라이선스로 고객 목록 공개 없이 독점 SaaS 서비스를 운영할 수 있습니다(OEM 단독 재판매는 엔터프라이즈 계약 필요).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "자유 형식 파싱 및 브라우저 WASM",
+					competitor: {
+						value: "우편번호 중심 클라우드 API",
+						detail: "Postcoder 서버로의 실시간 HTTP 요청이 필요하며 오프라인 WebAssembly 파서가 없습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 로컬 신경망 파서",
+						detail:
+							"Node.js나 브라우저 탭에서 하위 지역, 플랫, 우편번호가 섞인 한 줄 영국 주소를 오프라인으로 파싱합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+Postcoder의 공개 영국 PAF 월간 크레딧 요금제(VAT 별도 GBP를 $1.26/£1로 환산; `/pafaddressbase` 및 아일랜드 Eircode는 2.25배 더 많은 크레딧 소모)와 Mailwoman의 정액 라이선스를 비교해 보세요.
+
+<PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
+
+<AddressDiff
+	heading="Postcoder는 영국 UPRN 및 하위 지역 조회를 어떻게 처리할까요?"
+	intro="하위 지역(`East Acton`)이 포함된 한 줄 런던 주소에서 파싱된 구성 요소와 영국 UPRN 또는 루프톱 좌표가 모두 필요할 때의 차이를 비교해 보세요."
+	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
+	competitorName="Postcoder"
+	chips={[
+		{ tag: "house_number", text: "55" },
+		{ tag: "street", text: "Old Oak Common Lane" },
+		{ tag: "dependent_locality", text: "East Acton" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "W3 7BA" },
+	]}
+	competitorOutcome="2.0–4.5크레딧 · PAF 추출 금지"
+	competitorMeta="호출마다 영국 PAF는 2.0크레딧, PAF + OS AddressBase + UPRN은 4.5크레딧을 소모하며 월간 플랜의 미사용 크레딧은 이월되지 않고 소멸합니다."
+	mailwomanOutcome="로컬 파싱 · BYOD OS 또는 OSM"
+	mailwomanMeta="WebAssembly나 Node.js에서 오프라인으로 East Acton을 dependent_locality로 보존하고, OpenStreetMap 또는 프라이빗 OS AddressBase Core SQLite 레이어로 로컬 조회합니다."
+/>
+
+## 영국 및 유럽 팀이 Postcoder에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "영국 UPRN 및 좌표 조회당 1,000건당 £56.75 지출 중단",
+			body: "Postcoder의 월 100,000크레딧 플랜(VAT 별도 월 £1,261)에서 4.5크레딧짜리 `/pafaddressbase`는 고작 22,222건만 처리합니다. OS AddressBase Core를 보유한 영국 통신사, 보험사, 공공기관 팀은 이를 Mailwoman에 로컬 마운트하여 정액 상용 또는 엔터프라이즈 라이선스로 수백만 건의 UPRN 질의를 실행할 수 있습니다.",
+		},
+		{
+			title: "B2B SaaS의 SAME 고객 목록 보고 부담 제거",
+			body: "외부 고객 조직을 위해 Postcoder를 내장하는 소프트웨어 공급업체는 Royal Mail의 SAME 규정에 따라 모든 고객사의 법인 번호, 주소, 조회 횟수를 추적해 보고해야 합니다. Mailwoman은 테넌트별 텔레메트리 없이 자체 스택 안에서 실행됩니다.",
+		},
+		{
+			title: "필요할 때만 하이브리드 OS Data Hub 위임 사용",
+			body: "Mailwoman의 `@mailwoman/geocoder-service/os` 패턴은 영국 외 248개국을 먼저 로컬에서 처리하고 비주소 텍스트도 로컬에서 걸러낸 뒤, 꼭 필요한 경우에만 직접 보유한 Ordnance Survey Data Hub API 키를 호출합니다.",
+		},
+		{
+			title: "좌표 영구 저장 및 완전한 오프라인 운영",
+			body: "PAF 계약 종료 후 삭제 조항 없이 영국 및 글로벌 좌표를 웨어하우스에 보관하고, 에어갭 영국 또는 EU 인프라 내부에서 운영할 수 있습니다.",
+		},
+	]}
+/>
+
+[Postcoder 요금제](https://postcoder.com/pricing) 및 [Postcoder 크레딧 단가](https://postcoder.com/docs/credit-costs)를 확인해 보세요.
+
+<CompareCTA
+	heading="영국 주소 파싱과 OS AddressBase를 로컬에서 실행하세요"
+	lead="크레딧 팩이나 고객사별 로열티 보고 없이 수 밀리초 만에 하위 지역, 플랫, 우편번호를 파싱하세요."
+	links={[
+		{ label: "자체 OS AddressBase 데이터 활용(BYOD)", to: "/guides/bring-your-own-address-data" },
+		{ label: "통신 및 영국 광통신 MDU 계획", to: "/features/telecom-fiber-mdu" },
+		{ label: "모든 주소 검증 API 비교", to: "/compare/address-validation-apis" },
+	]}
+/>

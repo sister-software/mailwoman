@@ -1,0 +1,67 @@
+---
+title: 공공기관 주소 대장 QA
+description: 원시 CSV 또는 봉인된 SQLite 스냅샷을 기반으로 ISO 19160-3 품질 검사에 따라 지자체·광역·국가 주소 대장을 오프라인 감사하고, 오류가 있는 CI 릴리스를 차단하며, GeoJSON 변경분 피드를 내보내세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="공공기관 및 GIS 팀"
+	title="공공기관을 위한 주소 대장 QA"
+	lead="NAD, OpenAddresses, NENA NG911 또는 Google Maps Content Partners에 게시하기 전에 지자체·광역·국가 주소 대장을 오프라인에서 감사하세요. 원시 CSV나 봉인된 SQLite 스냅샷에서 명령어 하나로 누락된 좌표, (0, 0) 오류 지점, 중첩 좌표, 헤더 유출 및 중복 레코드를 모두 찾아냅니다."
+	actions={[
+		{ label: "감사 가이드 읽기", to: "/guides/audit-address-registers", primary: true },
+		{ label: "AGPL로 무료 시작", to: "/start" },
+		{ label: "상담 예약", kind: "schedule" },
+	]}
+/>
+
+## 오염된 행을 버리지 않고 한 번에 원시 CSV 내보내기 감사하기 \{#audit-raw-csv-exports-in-one-step-without-dropping-dirty-rows\}
+
+대부분의 지오코더 임포트 스크립트는 적재 과정에서 좌표가 비어 있거나 건물 번호가 누락되었거나 텍스트 형식이 깨진 레코드를 조용히 버립니다. 그러면 GIS 릴리스 담당자가 대장을 공개하기 전에 반드시 집계해야 하는 결함 자체가 가려집니다.
+
+`mailwoman register validate --csv`는 원시 CSV를 무손실 임시 SQLite 테이블에 스테이징하여 누락되거나 숫자가 아닌 좌표는 SQL `NULL`로, `(0, 0)` 행은 `(0, 0)` 그대로, 범위를 벗어난 좌표는 원래 숫자 값 그대로, 빈 도로명이나 건물 번호 셀은 빈 문자열 그대로 유지합니다. US DOT NAD, OpenAddresses 및 Ordnance Survey AddressBase Core의 표준 헤더는 자동으로 추론되며, 맞춤형 지자체 스키마는 `--column-map <json-path>`로 매핑할 수 있습니다.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+생성된 HTML5 보고서는 모든 스타일을 인라인으로 포함하고 외부 네트워크 요청을 전혀 발생시키지 않으므로, GIS 분석가가 지자체 공공 데이터 릴리스에 첨부하거나 에어갭 망 내부에서도 그대로 열어 볼 수 있습니다.
+
+## 오프라인으로 검사하는 다섯 가지 ISO 19160-3 품질 차원 \{#five-iso-19160-3-quality-dimensions-checked-offline\}
+
+| 품질 차원             | 탐지되는 결함                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| 완전성                | 누락된 우편번호, 도로명, 건물 번호, 좌표 배치 유형, `source_record_id`, 도시 및 `status`. |
+| 좌표 유효성           | 빈 좌표 또는 비수치(`NULL` / `NaN`) 좌표, WGS84 범위 초과 값 및 `(0, 0)` 지점.            |
+| 중복 및 좌표 중첩     | 설정된 임계값(`--stack-limit`)을 초과하는 중첩 좌표 및 중복 주소 쌍.                      |
+| 적재 아티팩트         | 자리표시자 접미사(`_1`), 유출된 CSV 헤더, `ancienne commune` 접두사 및 구분자 유출.       |
+| 상위 구역 및 라이선스 | 선택적 Who's On First 폴리곤 포함 여부 불일치 및 거부된 SPDX 라이선스 의무 항목.          |
+
+## 오류 시 CI 파이프라인을 중단하고 증분 파트너 피드 게시하기 \{#fail-ci-pipelines-on-errors-and-publish-incremental-partner-feeds\}
+
+`--strict` 옵션을 추가하면 오류 심각도 문제(`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon`, 또는 `license-obligation-refused`)가 발생할 때마다 종료 코드 `1`을 반환합니다. `--format json`을 전달하면 기계 판독 가능한 QA 지표를 CI 요약이나 사내 대시보드에 게시할 수 있습니다.
+
+지도 파트너에게 정기 릴리스를 배포할 때는 `--diff-against <previous-detail.db>`와 `--diff-out <feed.geojson>`을 전달해 결정론적인 `added`, `modified`, `retired` GeoJSON 피처를 생성하거나, `--profile google-content-partners`를 선택해 `ADD`, `UPDATE`, `DELETE` 파트너 피드를 내보낼 수 있습니다.
+
+## 주권형 공공 부문 워크플로를 위한 설계 \{#built-for-sovereign-public-sector-workflows\}
+
+모든 감사는 외부 HTTP 요청이나 시민 주소 유출 없이 로컬에서 실행됩니다. Mailwoman은 유럽연합 집행위원회의 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)에 등재되어 있으며 독일 공공 부문 포지인 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)에도 미러링되어 있습니다.
+
+Mailwoman을 AGPL-3.0 하에서 무료로 사용하거나 오프라인 Ed25519 키와 CycloneDX 1.5 데이터 SBOM이 포함된 정액 상용 라이선스로 배포하세요. 단계별 명령어, 컬럼 매핑 예제 및 변경분 피드 스키마는 [주소 대장 감사 및 스냅샷 변경분 내보내기](/guides/audit-address-registers) 가이드에서 확인할 수 있습니다.
+
+<FeatureCTA
+	heading="공개 전에 다음 주소 대장 릴리스를 감사하세요"
+	lead="원시 NAD, OpenAddresses, AddressBase Core 또는 맞춤형 지자체 CSV를 대상으로 오프라인 ISO 19160-3 품질 보고서를 실행하세요."
+	links={[
+		{ label: "주소 대장 감사 가이드", to: "/guides/audit-address-registers" },
+		{ label: "보안 및 데이터 주권", to: "/features/security-and-sovereignty" },
+		{ label: "CLI 레퍼런스", to: "/reference/cli" },
+	]}
+/>

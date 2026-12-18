@@ -1,0 +1,69 @@
+---
+title: create-mailwoman으로 프로젝트 스캐폴딩하기
+description: npm create mailwoman으로 바로 실행할 수 있는 브라우저 결제, Docker API, 드롭인 프록시, 웨어하우스 중복 제거, 또는 프라이빗 BYOD 주소 레이어 프로젝트를 생성합니다.
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# `create-mailwoman`으로 프로젝트 스캐폴딩하기
+
+패키지, TypeScript 설정, Vite 워커 번들, Docker Compose 파일을 직접 구성하는 대신 명령어 하나로 바로 동작하는 Mailwoman 스타터 저장소를 생성하세요.
+
+`create-mailwoman`은 `mailwoman`(`13.0.0`)과 함께 npm에 게시되며, 브라우저 파싱, 자체 호스팅 컨테이너, 호환 드롭인 프록시, 배치 중복 제거, 프라이빗 주소 레이어를 다루는 5가지 템플릿을 제공합니다.
+
+## 사전 요구 사항
+
+- <NodeRequirement /> 및 `npm`(또는 `yarn` / `pnpm`).
+- `api-docker` 템플릿을 선택하는 경우 Docker 또는 Podman.
+
+## 1. 대화형 스캐폴더 실행하기
+
+프로젝트를 생성할 디렉터리에서 `npm create mailwoman`을 실행합니다:
+
+```sh
+npm create mailwoman
+```
+
+프롬프트에서 대상 디렉터리와 템플릿을 선택하면 프로젝트 파일이 생성되고 이어서 실행할 설치 및 구동 명령이 출력됩니다.
+
+스크립트나 CI에서 대화형 프롬프트를 건너뛰려면 디렉터리 이름, `--template`, `--yes`를 함께 전달하세요:
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. 템플릿 선택하기
+
+| 템플릿               | 사용 스택 및 패키지                                                              | 적합한 용도                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD | 웹 결제 또는 가입 폼에서 서버 호출 없이 클라이언트 측 단일 입력창 주소 파싱이 필요할 때.                                    |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, 스모크 테스트 스크립트      | 읽기 전용 데이터 마운트와 `MAILWOMAN_DATA_POLICY`가 설정된 컨테이너형 Mailwoman HTTP 및 OGC 서버가 필요할 때.               |
+| `drop-in-proxy`      | Mailwoman 호환 서버(Nominatim, Photon 또는 libpostal) + diff 스크립트            | 기존 Nominatim, Photon 또는 libpostal 클라이언트를 이전하면서 전환 전에 섀도우 트래픽 비교를 수행하고 싶을 때.              |
+| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                         | 배치 CSV 또는 JSONL CRM 주소 파싱과 Fellegi-Sunter 블로킹 및 쌍 점수화를 함께 실행하고 싶을 때.                             |
+| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (선택적 `--with-os`)      | 사용자 지정 CSV 또는 OS AddressBase 파일로 프라이빗 SQLite 주소 포인트 레이어를 빌드하고 OGC API Features를 제공해야 할 때. |
+
+`byod-address-layer` 템플릿에 Ordnance Survey Data Hub API 위임까지 함께 연결하려면 `--with-os`를 전달하세요.
+
+## 3. 필요 시 비-Node 스타터 선택하기
+
+애플리케이션이 TypeScript나 JavaScript가 아니라 Python 또는 Rust로 작성된 경우에는 `create-mailwoman` 대신 전용 언어 스타터 템플릿을 사용하세요:
+
+- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` ([Python 및 Rust HTTP 클라이언트 사용하기](./use-python-and-rust-clients.mdx) 참고).
+- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` ([Python 및 Rust HTTP 클라이언트 사용하기](./use-python-and-rust-clients.mdx) 참고).
+
+## 라이선스 조건
+
+`create-mailwoman` 자체는 `AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스로 제공됩니다. 생성된 스타터 파일의 기본값은 `UNLICENSED`이므로 스캐폴드 보일러플레이트가 애플리케이션 소스 코드에 AGPL 의무를 부과하지 않습니다. 생성된 프로젝트가 설치하는 런타임 `@mailwoman/*` 패키지는 각자의 라이선스 조건을 유지합니다.
+
+## 관련 문서
+
+- `checkout-browser`에서 사용하는 `@mailwoman/browser-runtime` 세부 정보는 [브라우저에서 주소 파싱하기](./parse-in-browser.mdx)를 참고하세요.
+- `api-docker`에서 사용하는 프로덕션 컨테이너 플래그는 [컨테이너에 서버 배포하기](./deploy.mdx)를 참고하세요.
+- `warehouse-dedupe`에서 사용하는 `@mailwoman/match` 튜닝은 [주소 레코드 매칭 및 중복 제거하기](./match-records.mdx)를 참고하세요.
+- `byod-address-layer`에 대한 자세한 내용은 [프라이빗 주소 레이어 빌드 및 Ordnance Survey API 연동하기](./bring-your-own-address-data.mdx)를 참고하세요.
+- Python 및 Rust 스타터는 [Python 및 Rust HTTP 클라이언트 사용하기](./use-python-and-rust-clients.mdx)를 참고하세요.

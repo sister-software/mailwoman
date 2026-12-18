@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs NextBillion.ai
+description: 견적 전용 요금제, 표준 약관의 30일 캐시 제한, 오픈 소스 검사 가능성 및 로컬 파싱 측면에서 Mailwoman과 NextBillion.ai Places, Geocoding, On-Premise 엔터프라이즈 플랫폼을 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="NextBillion.ai"
+	title="NextBillion.ai vs Mailwoman"
+	subtitle="NextBillion.ai는 동남아시아 및 글로벌 시장을 대상으로 차량·물류 운영자를 위한 맞춤형 엔터프라이즈 라우팅, 사설 도로 편집기, 맞춤형 Places/Geocoding 스택을 구축합니다. 팀이 Mailwoman을 선택하는 이유는 Bespoke 엔터프라이즈 계약을 협상하지 않고도 공개된 정액 자체 호스팅 요금제, 오픈 소스 AGPL 코드, 22 MB 브라우저/Node 주소 파서, 영구 오픈 데이터 좌표 저장을 바로 이용할 수 있기 때문입니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "기능 비교 보기 ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "요금 체계",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "맞춤 견적 전용",
+			mailwomanValue: "AGPL 또는 월 $250",
+		},
+		{
+			label: "표준 약관 캐싱",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "30일 캐시 한도",
+			mailwomanValue: "영구 저장",
+		},
+		{
+			label: "온프레미스 이용",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "Bespoke 등급 전용",
+			mailwomanValue: "셀프서비스 npm / Docker",
+		},
+		{
+			label: "브라우저 WASM 파서",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "없음",
+			mailwomanValue: "22 MB 내장",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="NextBillion.ai"
+	competitorPoints={[
+		"500개 이상의 제약 조건을 반영하는 차량 경로 최적화, 맞춤형 트럭·이륜차 프로필, 사설 도로 제한을 위한 Road Editor App, 또는 운전자 내비게이션 SDK가 핵심 요구 사항인 경우.",
+		"전담 솔루션 엔지니어가 독점 차량 텔레메트리를 수집하고 맞춤형 엔터프라이즈 계약 하에 커스텀 ETA나 맵 매칭 모델을 학습해 주기를 원하는 경우.",
+		"상용 공급업체가 단일 테넌트 프라이빗 클라우드나 맞춤형 온프레미스 라우팅·매핑 클러스터를 대신 운영해 주기를 선호하는 경우.",
+	]}
+	mailwomanPoints={[
+		"해결하려는 과제가 주소 파싱, 입력 검증, 중복 제거, 지오코딩이며 엔터프라이즈 영업 견적 대신 공개된 셀프서비스 요금제(월 $250 또는 무료 AGPL)를 원하는 경우.",
+		"Bespoke 계약 등급으로 업그레이드하지 않고도 npm 패키지, 무상태 컨테이너, Cloudflare Worker, 브라우저 WASM으로 1 GB 미만 RAM에서 자체 호스팅 및 에어갭 배포를 바로 실행하고 싶은 경우.",
+		"표준 약관의 30일 캐시 한도나 별도 MSA 특약 없이 지오코딩된 좌표를 영구적으로 저장해야 하는 경우.",
+		"오픈 소스 코드를 직접 검토하고 CycloneDX 데이터 출처를 검증하며, BYOD SQLite로 사내 배송 지점 CSV 테이블을 직접 마운트하고 싶은 경우.",
+	]}
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="NextBillion.ai"
+	caption="NextBillion.ai와 Mailwoman 비교"
+	groups={[
+		{
+			title: "요금제, 라이선스 및 배포",
+			rows: [
+				{
+					topic: "가격 투명성",
+					competitor: {
+						value: "맞춤형 / 견적 전용",
+						detail:
+							"세 가지 플랜(Basic, Advanced, Bespoke Route Planning) 모두 영업 견적이 필요하며 API 호출당, 자산당 또는 작업당 과금됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 공개 정가 월 $250",
+						detail:
+							"자격 요건을 충족하는 팀을 위한 연 $2,400(월 $200) 셀프서비스 상용 라이선스와 그 이상 규모의 엔터프라이즈 계약을 제공합니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "자체 호스팅 및 온프레미스 배포",
+					competitor: {
+						value: "Bespoke 엔터프라이즈 등급",
+						detail:
+							"멀티 테넌트 클라우드가 기본이며 Private Cloud와 On-Premise 배포에는 최상위 Bespoke 계약 등급이 필요합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 모든 플랜에서 기본 제공",
+						detail:
+							"AGPL과 월 $250 상용 팀을 포함한 모든 사용자가 1 GB 미만 RAM에서 Node.js, Docker(`--network none`) 또는 브라우저 WebAssembly로 로컬 실행할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "표준 저장 및 캐싱 약관",
+					competitor: {
+						value: "✕ 30일 캐시 제한 (표준 약관)",
+						detail:
+							"NextBillion.ai 이용약관은 별도의 협상된 엔터프라이즈 계약으로 변경하지 않는 한 서비스 콘텐츠를 30일 이상 저장, 보관 또는 캐싱하는 것을 금지합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 영구 오픈 데이터 저장",
+						detail:
+							"레코드별 전체 출처 정보와 함께 공공 국가 주소 대장과 선택적 OpenStreetMap에서 매칭된 좌표를 무기한 보관할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "주소 인텔리전스 및 사용자 정의 데이터",
+			rows: [
+				{
+					topic: "프라이빗 POI 및 배송 데이터",
+					competitor: {
+						value: "✓ Multi-Geocode 및 맞춤형 지도",
+						detail:
+							"엔터프라이즈 고객은 Multi-Geocode API로 사용자 정의 POI를 관리하고 NextBillion.ai의 Road Editor App으로 사설 도로를 편집할 수 있습니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 셀프서비스 BYOD SQLite 레이어",
+						detail:
+							"오픈 데이터셋과 섞지 않고 사내 배송 로그나 물류 거점 CSV 테이블을 독립된 로컬 SQLite 레이어로 직접 빌드할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 파서 및 비주소 판단 보류",
+					competitor: {
+						value: "API 중심 지오코딩 제품군",
+						detail:
+							"Forward, Reverse, Structured, Batch, Multi-Geocode HTTP API를 제공하지만 독립형 22 MB 브라우저/Node 신경망 파서는 없습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 오프라인 신경망 파서",
+						detail:
+							"지오코더 조회가 실행되기 전에 92.75%의 비주소 판단 보류율로 215개 이상 지역의 구조화된 주소 구성 요소를 로컬에서 추출합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "라우팅 및 차량 최적화",
+					competitor: {
+						value: "✓ 엔터프라이즈 라우팅 제품군 전체",
+						detail:
+							"다중 거점 경로 최적화, 최대 5,000×5,000 거리 행렬, 운전자 배정 및 맞춤형 ETA 모델에 중점을 둡니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "OSRM / Valhalla / NextBillion과 결합",
+						detail:
+							"Mailwoman은 주소 파싱, 검증, 지오코딩에 집중하며, 산출된 좌표를 원하는 오픈 소스 또는 상용 라우팅 엔진과 결합할 수 있습니다.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="NextBillion.ai는 복잡한 동남아시아 결제 입력을 어떻게 처리할까요?"
+	intro="건물명, 도로명, 골목(`Soi`), 하위 행정 구역, 우편번호가 포함된 방콕 배송 주소가 결제 폼에 입력될 때 엔터프라이즈 클라우드 지오코더와 로컬 파싱을 비교해 보세요."
+	input="Empire Tower, 1 South Sathorn Rd, Soi Narathiwat 1, Yannawa, Sathorn, Bangkok 10120"
+	competitorName="NextBillion.ai"
+	chips={[
+		{ tag: "venue", text: "Empire Tower" },
+		{ tag: "house_number", text: "1" },
+		{ tag: "street", text: "South Sathorn Rd" },
+		{ tag: "dependent_street", text: "Soi Narathiwat 1" },
+		{ tag: "neighborhood", text: "Yannawa" },
+		{ tag: "district", text: "Sathorn" },
+		{ tag: "locality", text: "Bangkok" },
+		{ tag: "postcode", text: "10120" },
+	]}
+	competitorOutcome="맞춤 엔터프라이즈 API · 표준 약관 30일 캐시"
+	competitorMeta="프로덕션 지오코딩이나 온프레미스 배포를 위해 협상된 엔터프라이즈 계약이 필요하며, 표준 이용약관에는 30일 캐시 상한이 적용됩니다."
+	mailwomanOutcome="WASM 로컬 파싱 · BYOD SQLite"
+	mailwomanMeta="22 MB 모델로 시설명, 건물 번호, 도로명, 골목, 하위 구역, 구, 도시, 우편번호를 오프라인에서 추출하고 오픈 데이터셋이나 자체 프라이빗 배송 로그 SQLite 레이어와 매칭해 영구 저장합니다."
+/>
+
+## 팀이 NextBillion.ai와 결합하거나 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Bespoke 엔터프라이즈 계약 없이 첫날부터 자체 호스팅",
+			body: "NextBillion.ai는 Private Cloud와 On-Premise 배포를 Bespoke 등급으로 제한합니다. Mailwoman을 사용하면 모든 팀이 AGPL 또는 월 $250 상용 라이선스로 몇 분 만에 `npm install mailwoman`을 실행하거나 에어갭 VPC 내부에 읽기 전용 SQLite 컨테이너를 배포할 수 있습니다.",
+		},
+		{
+			title: "주소 파싱과 차량 경로 최적화를 분리",
+			body: "배차 라우팅에 이미 OSRM, Valhalla 또는 NextBillion.ai를 사용하고 있다면, 결제 폼 파싱이나 고객 테이블 중복 제거, 일괄 지오코딩까지 엔터프라이즈 위치 플랫폼의 추가 비용을 지불할 필요가 없습니다.",
+		},
+		{
+			title: "별도 MSA 특약 없이 좌표를 영구 저장",
+			body: "NextBillion.ai의 표준 이용약관은 응답 캐싱을 30일로 제한합니다. Mailwoman은 오픈 데이터셋과 자체 BYOD 테이블을 조회하므로 데이터 웨어하우스에 좌표를 기본으로 영구 보관할 수 있습니다.",
+		},
+		{
+			title: "프라이빗 배송 로그를 독립된 로컬 SQLite 레이어로 빌드",
+			body: "독점 배송 이력을 제3자 클라우드에 업로드하는 대신 Mailwoman에서 로컬 프라이빗 BYOD 레이어를 구축하고 PII 외부 유출 없이 공공 주소 대장과 함께 조회하세요.",
+		},
+	]}
+/>
+
+[NextBillion.ai 요금제](https://nextbillion.ai/pricing), [NextBillion.ai 온프레미스 배포](https://nextbillion.ai/on-premise-deployment), [NextBillion.ai 문서](https://docs.nextbillion.ai/) 및 [NextBillion.ai 이용약관](https://nextbillion.ai/terms-of-service)을 확인해 보세요.
+
+<CompareCTA
+	heading="엔터프라이즈 종속 없이 자체 주소 파서와 지오코더를 운영하세요"
+	lead="투명하게 공개된 라이선스 하에서 자체 호스팅 파싱, BYOD 프라이빗 배송 테이블, 영구 오픈 데이터 지오코딩을 배포할 수 있습니다."
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "자체 주소 데이터 활용(BYOD)", to: "/guides/bring-your-own-address-data" },
+		{ label: "자체 호스팅 지오코더 선택하기", to: "/compare/self-hosted" },
+	]}
+/>

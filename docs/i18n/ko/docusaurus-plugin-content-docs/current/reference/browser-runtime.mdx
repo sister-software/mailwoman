@@ -1,0 +1,51 @@
+---
+title: 브라우저 런타임 및 바이너리 아티팩트
+description: Mailwoman의 Rust WebAssembly SIMD 커널, 바이너리 MWN1 가중치, GLX1/PCB1 조회 테이블, Web Worker 실행 및 HTTP 범위 SQLite 읽기에 대한 레퍼런스입니다.
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# 브라우저 런타임 및 바이너리 아티팩트
+
+이 레퍼런스는 브라우저 파싱(`@mailwoman/neural` 및 `@mailwoman/browser-runtime`)과 브라우저 측 SQLite 범위 조회(`@mailwoman/resolver-wof-wasm`)의 기반이 되는 바이너리 형식, 메모리 프로필, 워커 아키텍처를 설명합니다. 단계별 설정 방법은 [브라우저에서 주소 파싱하기](../guides/parse-in-browser.mdx)를 참고하세요.
+
+## Rust WebAssembly 추론 커널
+
+`WebNeuralWASMRunner`(`@mailwoman/neural/web/wasm-runner`)는 ONNX Runtime Web 의존성 없이 Mailwoman의 16바이트 정렬 int8 `model.mwn1` 가중치를 WebAssembly에서 직접 실행합니다.
+
+| 에셋 / 지표              | 측정값 (v12.2.0 빌드)  | 참고                                                                                    |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm` | `83.6 KB` (`85,608 B`) | `wasm32-simd128` 지원 브라우저의 기본 커널 (`diagnostics.backend: "neural-wasm-simd"`). |
+| `neural-infer.wasm`      | `80.3 KB`              | 자동 스칼라 폴백 (`diagnostics.backend: "neural-wasm-scalar"`).                         |
+| `model.mwn1` 가중치      | `21.78 MiB`            | 통합 글로벌 byte-stem int8 파서 가중치.                                                 |
+| WASM 선형 메모리 최대치  | `25.31 MiB`            | 추론 중 선형 메모리 증가가 없는 고정 할당.                                              |
+
+두 WASM 바이너리는 모두 `@mailwoman/neural` 안에 포함되어 배포됩니다. Vite 같은 번들러는 `@mailwoman/neural/wasm/neural-infer-simd.wasm?url`을 통해 해시가 붙은 정적 에셋으로 바이너리를 내보내고, 그 URL을 `wasmRunner.wasmURL`로 전달할 수 있습니다.
+
+## 컴팩트 바이너리 조회 테이블
+
+지원 어휘 사전(lexicon)은 정적 호스트나 CDN에서 `model.mwn1` 옆에 함께 배치하세요. `loadNeuralClassifierFromURLs`는 `modelURL`과 `model-card.json`에서 어휘 사전 URL을 도출하며, `preferBinaryLexicons: true`가 설정된 경우 JSON 폴백보다 바이너리 `.bin` 파일을 먼저 탐색합니다.
+
+| 형식   | 예시 아티팩트                     | 측정 크기   | 용도                                                                   |
+| ------ | --------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB` | `JSON.parse` 메모리 스파이크가 없는 바이너리 지역 및 표층형 어휘 사전. |
+| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB` | 보조 JS 힙 할당이 없는 슬림 v7 디코더 FST.                             |
+| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB` | 이진 탐색 기반 우편번호 및 섹터 접두사 테이블.                         |
+
+## 메인 스레드 외부의 Web Worker 실행
+
+`@mailwoman/browser-runtime`(`@mailwoman/browser-runtime/parser-worker/client`의 `loadReleaseAssets` 및 `ParserWorkerClient`)을 사용하는 애플리케이션은 토큰화, WASM 추론, FST 사전 확률(prior) 및 트레이싱을 전용 Web Worker에서 실행하여 결제 폼 입력 중에도 메인 스레드의 응답성을 유지합니다.
+
+## 다중화(Multiplexed) 브라우저 SQLite 범위 읽기
+
+전체 데이터베이스를 다운로드하지 않고 브라우저 측에서 지리 조회를 수행하기 위해 `openRangeDatabase`(`@mailwoman/resolver-wof-wasm/httpvfs/database`)는 `64 MiB` 청크 LRU 캐시가 뒷받침하는 단일 공유 `@sqlite.org/sqlite-wasm` Web Worker를 통해 열려 있는 `.db` 파일들을 다중화합니다.
+
+- 호스트가 `Cross-Origin-Opener-Policy: same-origin` 및 `Cross-Origin-Embedder-Policy: require-corp` 헤더를 전송하면 중첩된 `fetch-helper.js` 워커가 `SharedArrayBuffer`와 `Atomics`를 통해 HTTP 바이트 범위를 비동기적으로 읽습니다.
+- 교차 출처 격리(cross-origin isolation) 헤더가 없으면 워커는 동기 XHR 범위 읽기로 폴백합니다.
+
+## 관련 문서
+
+- 단계별 Vite 통합 방법은 [브라우저에서 주소 파싱하기](../guides/parse-in-browser.mdx)를 참고하세요.
+- Node.js 패키지 경계 및 환경 변수는 [패키지 및 런타임](./packages-and-runtime.mdx)을 참고하세요.
+- 다운로드 가능한 지리 데이터 번들은 [데이터 및 로케일](./data-and-locales.mdx)을 참고하세요.

@@ -1,0 +1,151 @@
+---
+title: 프라이빗 주소 레이어 구축 및 Ordnance Survey API 통합
+description: 고객 CSV 또는 Ordnance Survey AddressBase Core 파일을 로컬에서 수집하거나, 로컬 우선 기권(보류) 및 OGC 출처 정보와 함께 영국(GB) 조회를 OS Data Hub API로 위임하세요.
+role: guide
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 프라이빗 주소 레이어 구축 및 Ordnance Survey API 통합
+
+조직에서 `ODbL-1.0` OpenStreetMap 레이어와 혼합해서는 안 되는 라이선스 보유 주소 데이터나 독점 주소 데이터를 보유한 경우 이 절차를 사용하세요. Mailwoman은 두 가지 코드 전용 경로를 지원합니다.
+
+1. **로컬 BYOD SQLite 빌드** (`mailwoman data build custom-address-points` 및 `mailwoman data build os-addressbase`): 외부 네트워크 요청이나 외부 바이너리 없이 로컬 CSV 내보내기 파일을 데이터 루트 내의 봉인된 프라이빗 SQLite `address-points-<cc>.db`로 스트리밍합니다.
+2. **Ordnance Survey API 위임** (`@mailwoman/geocoder-service/os`): 영국(GB) 외 `248`개 국가에서는 먼저 로컬에서 Mailwoman을 실행하고 비주소 쿼리에 대해서는 로컬에서 기권(보류)한 뒤, 대상 영국(GB) 쿼리만 보유 중인 OS Data Hub API 키로 위임합니다.
+
+라이선스가 필요한 Ordnance Survey 또는 Royal Mail PAF 데이터는 Mailwoman에 전혀 포함되지 않습니다. 빌드된 모든 데이터베이스는 자체 `layer_manifest` 라이선스 표현식을 기록하며, 프라이빗 고객 행을 공개 오픈 번들 및 OpenStreetMap 오버레이와 분리해 유지합니다.
+
+## 사전 요구 사항
+
+- <NodeRequirement />.
+- 행정 지명 해석을 위해 `candidate`가 설치된 초기화된 데이터 루트:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npx mailwoman data pull places
+```
+
+## 1. 일반 CSV로 프라이빗 레이어 구축 (`custom-address-points`)
+
+Mailwoman의 주소 포인트 필드(`house_number`, `street`, `lat`, `lon` 및 선택적 `unit`, `locality`, `region`, `postcode`, `source_record_id`, `admin_code`, `external_ids`)를 CSV 헤더 이름에 매핑하는 JSON 열 매핑 파일(`column-map.json`)을 만드세요. 각 선택자는 단일 열 이름이나 첫 번째 비어 있지 않은 셀을 선택하는 우선순위 폴백 배열을 받을 수 있습니다.
+
+```json
+{
+	"house_number": ["BUILDING_NUMBER", "HOUSE_NO"],
+	"street": "STREET_NAME",
+	"unit": "SUB_BUILDING",
+	"locality": ["TOWN_NAME", "POST_TOWN"],
+	"postcode": "POSTCODE",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE",
+	"source_record_id": "RECORD_ID",
+	"external_ids": {
+		"uprn": "UPRN",
+		"usrn": "USRN",
+		"toid": "TOID"
+	}
+}
+```
+
+최상위 단축 키인 `uprn`, `usrn`, `toid`도 허용되며 `external_ids`로 병합됩니다.
+
+`--dry-run`을 추가해 파일을 쓰지 않고 빌드 계획을 미리 확인한 뒤, 로컬 빌드를 실행하고 결과 SQLite 데이터베이스를 활성화하세요.
+
+```sh
+npx mailwoman data build custom-address-points \
+  --countries GB \
+  --input /path/to/customer-addresses.csv \
+  --column-map /path/to/column-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:gb \
+  --activate
+```
+
+`--license`를 생략하면 `custom-address-points`는 SQLite `layer_manifest`(`tier: "private"`)에 `LicenseRef-Customer-Private`를 기록합니다. `--source-id`를 생략하면 기본값은 `custom:<cc>`입니다. 모든 행은 도로 범위 키와 H3 스파인으로 인덱싱되어 `$MAILWOMAN_DATA_ROOT/db/address-points/<sha256>/address-points-<cc>.db`에 원자적으로 봉인되고 새 활성 세대로 등록됩니다.
+
+## 2. AddressBase Core로 로컬 영국(GB) 레이어 구축 (`os-addressbase`)
+
+공개 문서화된 27개 열의 `docs.os.uk` 헤더(`UPRN`, `USRN`, `TOID`, `LATITUDE`, `LONGITUDE`, `BUILDING_NUMBER`, `BUILDING_NAME`, `SUB_BUILDING`, `STREET_NAME`, `TOWN_NAME`, `POST_TOWN`, `LOCALITY`, `POSTCODE`, `GSS_CODE`)를 따르는 라이선스 보유 Ordnance Survey AddressBase Core CSV 내보내기를 가지고 있다면 열 매핑 파일 없이 `os-addressbase` 레시피를 사용할 수 있습니다.
+
+```sh
+npx mailwoman data build os-addressbase \
+  --input /path/to/addressbase-core.csv \
+  --activate
+```
+
+`os-addressbase`는 기본값으로 `--countries`를 `GB`, `--license`를 `LicenseRef-OrdnanceSurvey-Customer`, `--source-id`를 `os-addressbase:gb`로 설정하며, `layer_manifest`에 Crown copyright 출처 표시 문구를 기록합니다. 또한 `UPRN`을 `source_record_id`에 매핑하고 `external_ids` 안에 `uprn`, `usrn`, `toid`를 보존합니다. Core가 아닌 AddressBase 내보내기 파일의 열을 재정의하려면 `--column-map <json-path>`를 전달하세요.
+
+설치된 프라이빗 레이어를 검증하고 OpenStreetMap 의무 사항이 함께 나타나지 않는지 확인하세요.
+
+```sh
+npx mailwoman data inventory --all
+```
+
+쿼리가 프라이빗 BYOD 또는 AddressBase SQLite 데이터베이스의 행과 일치하면 `GeocodeResult.rooftop`은 `sourceRecordID`와 `externalIDs`(`uprn`, `usrn`, `toid`)를 반환하며, `@mailwoman/api`의 OGC `/search` 엔드포인트는 해당 필드들을 `source`, `license`, `attribution`과 함께 일치하는 각 GeoJSON 피처에 투영합니다.
+
+## 3. 영국(GB) 조회를 OS Data Hub API로 위임 (`@mailwoman/geocoder-service/os`)
+
+AddressBase Core를 로컬에 호스팅하는 대신, 애플리케이션에 `@mailwoman/geocoder-service`를 설치하고 `@mailwoman/geocoder-service/os`의 `OSHybridGeocoderProvider`로 로컬 Mailwoman `GeocoderProvider`를 래핑할 수 있습니다. 모든 요청은 먼저 Mailwoman의 로컬 엔진을 거칩니다.
+
+- 비주소 입력(`poi_category`, `poi_query`, `near_me` 또는 빈 로컬 신호)은 Ordnance Survey에 HTTP 요청을 전혀 보내지 않고 즉시 반환됩니다(`400`개 쿼리의 비주소 평가 세트에서 불필요한 업스트림 호출의 `92.75%`를 방지).
+- 영국(GB) 외 `248`개 국가로 해석되는 쿼리는 Ordnance Survey에 HTTP 요청을 보내지 않고 로컬 Mailwoman 결과를 반환합니다.
+- 대상 `GB` 쿼리는 `OSPlacesClient.postcode`(단독 영국 우편번호용) 또는 `OSPlacesClient.find`(도로명 주소용, `useParsedAddressQuery: true`인 경우 Mailwoman이 정제한 파싱 구성 요소 사용 가능)를 호출한 뒤, 선택적으로 OpenData `OSLinkedIdentifiersClient.byUPRN`에서 누락된 `USRN` 및 `TOID` 식별자를 보강합니다.
+
+```ts
+import {
+	createOSHybridGeocoderProvider,
+	createOSLinkedIdentifiersClient,
+	createOSPlacesClient,
+	OSAuthMode,
+	OSHybridFallbackPolicy,
+	OSPlacesDataset,
+} from "@mailwoman/geocoder-service/os"
+
+const apiKey = process.env["OS_DATA_HUB_API_KEY"] ?? ""
+
+const placesClient = createOSPlacesClient({
+	apiKey,
+	authMode: OSAuthMode.Header,
+	maxAttempts: 2,
+})
+
+const linkedIdentifiersClient = createOSLinkedIdentifiersClient({ apiKey })
+
+const hybridProvider = createOSHybridGeocoderProvider({
+	local: localMailwomanProvider,
+	placesClient,
+	linkedIdentifiersClient,
+	enrichLinkedIdentifiers: true,
+	useParsedAddressQuery: true,
+	dataset: [OSPlacesDataset.DPA, OSPlacesDataset.LPI],
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+
+const result = await hybridProvider.geocode(
+	{ input: "10 Downing Street, London SW1A 2AA" },
+	{ signal: controller.signal }
+)
+
+console.log(result.rooftop?.externalIDs, result.authoritative?.status)
+```
+
+지오코딩 위임 외에 OS Data Hub 엔드포인트에 직접 접근할 수 있도록 `@mailwoman/geocoder-service/os`는 다음도 내보냅니다.
+
+- `OSPlacesClient` (`/search/places/v1/*` 대상 `find`, `postcode`, `uprn`, `nearest`)
+- `OSLinkedIdentifiersClient` (`/search/links/v1/featureTypes/{featureType}/{id}` 대상 `lookup`, `byUPRN`)
+- `OSNGDFeaturesClient` (동일 출처 `rel="next"` 페이지네이션 강제 적용과 함께 `/features/ngd/ofa/v1/collections/{collectionId}/items` 대상 `fetchPage`, `fetchPageByURL`, `collectItems`)
+
+고객 API 키는 발생한 `OSAPIError` 메시지와 래핑된 Axios 원인 오류에서 가려집니다. `fallbackOnError`가 `OSHybridFallbackPolicy.Local`인 경우 업스트림 `401`, `403`, `429`, `5xx`, 시간 초과 또는 네트워크 실패 시 `authoritative.status = "transport_error"`와 함께 로컬 Mailwoman 결과를 반환하며, 잘못된 형식의 JSON(`OSAPIErrorCode.InvalidResponse`) 및 호출자 취소(`OSAPIErrorCode.Aborted`)는 항상 예외를 발생시킵니다.
+
+## OGC `/search`의 피처별 출처 정보
+
+로컬 BYOD 빌드와 `OSHybridGeocoderProvider` 모두 `GeocodeResult.rooftop`(`sourceRecordID`, `externalIDs`) 및 `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`를 채웁니다. `mailwoman serve`(`@mailwoman/api/ogc`)를 통해 서비스할 때 `geocodeSearchHits`는 `LicenseRef-OrdnanceSurvey-Customer` 또는 `LicenseRef-Customer-Private` 레코드를 `ODbL-1.0` 출처와 섞지 않고 각 건물 등급 또는 도로 등급 `/search` 피처에 `sourceRecordID`, `externalIDs`, `source`, `license`, `attribution`을 투영합니다.
+
+## 관련 문서
+
+- 활성 세대, 롤백 및 `data inventory`는 [로컬 데이터 설치, 확인, 롤백 및 정리](./operate-data.mdx)에서 다룹니다.
+- 공개 번들과 로컬 빌드 레시피 목록은 [데이터 및 로케일](../reference/data-and-locales.mdx)을 참고하세요.
+- `coordinate_source` 및 설치된 아티팩트 감사 방법은 [지오코딩 결과의 근거 검토하기](./review-geocode-evidence.mdx)를 참고하세요.

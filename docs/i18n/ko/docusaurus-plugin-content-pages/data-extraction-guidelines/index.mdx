@@ -1,0 +1,53 @@
+---
+title: 데이터 추출 가이드라인
+description: Mailwoman이 지리 및 주소 데이터를 수집·필터링·라이선싱하는 기준과 커뮤니티 기여 데이터 출처의 요건을 정의합니다.
+---
+
+# 데이터 추출 가이드라인
+
+최종 수정일: 2026년 12월 1일.
+
+이 가이드라인은 Sister Software가 Mailwoman용 지리 참조 데이터와 주소 학습 코퍼스를 수집·필터링·라이선싱하는 기준과, 커뮤니티가 기여하는 모든 데이터 출처·어댑터·추출 레시피에 적용되는 요건을 명시합니다.
+
+## 1. 스크래핑보다 공식 배포본을 우선합니다
+
+Mailwoman은 국가 및 지방 주소 대장, 공공 데이터 포털, INSPIRE 다운로드 서비스, OpenStreetMap 지역 추출본, Who's On First, GeoNames, Overture Maps, Census TIGER 등 문서화된 공식 공개 배포본이 있는 경우 이를 우선적으로 활용합니다.
+
+자동화된 HTML 스크래핑보다 공식 대량 다운로드, 버전 관리된 아카이브, 문서화된 API를 우선 사용합니다.
+
+## 2. 자동화 추출의 경계
+
+지리 정보나 우편 데이터를 수집하기 위해 웹 출처에서 자동화 추출을 제안하거나 사용하는 경우, 추출 작업은 다음 경계를 지켜야 합니다.
+
+- **공개적으로 관찰 가능한 사실만 수집:** 도로명, 행정 경계, 우편번호, 공공 시설, 공개된 기관 주소 등 주소 파싱과 지오코딩에 관련된 공개 지리·우편·장소 사실만 수집합니다. 비공개 영역, 접근 제한 영역 또는 사적 공간은 제외합니다.
+- **사이트 프로토콜 및 약관 준수:** Robots Exclusion Protocol(`robots.txt`), Sitemaps Protocol, 공개된 요청 속도 제한(rate limit), 출처 웹사이트의 이용약관을 준수합니다. 인증, 접근 제어 또는 봇 방지 제한을 우회하지 않습니다.
+- **최소 수집:** 주소 구조, 출처 이력(provenance) 또는 지리적 위치 결정에 필요한 필드만 가져오며, 관련 없는 페이지 본문이나 사용자 프로필은 제외합니다.
+
+## 3. 개인정보 제외 원칙
+
+[개인정보 처리방침](/privacy#where-our-training-data-comes-from)에 명시된 대로, 2026-09-30 이후 구축된 Mailwoman 코퍼스는 기관 주소와 공공 지리 레코드만 포함하며 식별 가능한 자연인의 주소는 제외합니다.
+
+`packages/corpus/data/address-source-register.json`에 등록된 모든 후보 출처는 수집(ingest) 전에 개인정보 검토를 거칩니다. 문서화된 공공기관 주소 경계 없이 개인사업자 등록부 등 자연인을 식별하는 레코드를 포함하는 출처와 아직 검토를 마치지 않은 출처는 코퍼스 빌드 파이프라인에서 거부됩니다.
+
+## 4. 라이선스 채택 및 데이터베이스권
+
+모든 데이터셋은 Mailwoman 학습 코퍼스나 호스팅 참조 데이터 번들에 포함되기 전에 그 약관이 `packages/corpus/data/address-source-register.json`에 기록되고 채택(elected)되어야 합니다.
+
+- **명시적 작업 범위 적용:** 채택된 라이선스 결정에는 게시자의 허가가 수행되는 각 작업(`transform`, `train`, `distribute-rows`, `distribute-derived`, `distribute-model`)을 포괄하는지 여부와 상업적 이용이 허용되는지 여부가 기록됩니다.
+- **관할권별 데이터베이스권:** 유럽연합(EU), 유럽경제지역(EEA), 영국 등 고유 데이터베이스권(sui generis database rights)을 인정하는 관할권에서는 게시자의 명시적 허가가 있는 레코드만 사용할 수 있습니다. 사실 데이터에 대한 퍼블릭 도메인 또는 저작권 비적용 규정은 해당 관할권에 대해 문서화된 경우에만 적용되며, 제한적인 게시자 약관보다 우선하지 않습니다.
+- **원출처 직접 검증:** 2차 집계 사이트의 레이블에만 의존하지 않고 게시자 자체의 메타데이터나 약관 문서를 기준으로 라이선스를 직접 검증합니다.
+- **출처 이력 보존:** 레이어 매니페스트, `PROVENANCE.json`, CycloneDX 데이터 자재 명세서(data bill of materials)에 출처 식별자, 릴리스 기준 시점(vintage), 다이제스트, 필수 저작자 표시 고지를 보존합니다. 공개 번들 목록은 [데이터 및 라이선스](/product/data-and-licensing)에서 확인할 수 있습니다.
+
+## 5. 커뮤니티 기여 출처 및 레시피
+
+새로운 데이터 어댑터, 출처 항목 또는 추출 레시피를 추가하는 풀 리퀘스트를 열기 전에 다음 절차를 따라 주세요.
+
+1. [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose)에 이슈를 열어 게시자, 다운로드 URL, 공식 라이선스 전문, 개인정보 범위를 명시합니다.
+2. 수집 방법이 위의 제1절~제4절 및 [커뮤니티 가이드라인](/community-guidelines)과 [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md)의 기여 약관을 준수하는지 확인합니다.
+3. 하위 운영자가 모든 파생 아티팩트의 게시자와 릴리스 기준 시점을 역추적할 수 있도록 출처 이력 메타데이터를 포함합니다.
+
+## 6. 추출 또는 출처 관련 문제 신고 방법
+
+- 호스팅 번들이나 보유 코퍼스에서 데이터셋 또는 특정 레코드의 삭제를 요청하려면 [데이터 삭제 요청](/data-takedown) 절차에 따라 [takedown@sister.software](mailto:takedown@sister.software)로 이메일을 보내 주세요.
+- 저작권 침해 신고서를 제출하려면 [저작권 침해 신고](/copyright-takedown) 절차에 따라 [dmca@sister.software](mailto:dmca@sister.software)로 이메일을 보내 주세요.
+- 일반적인 라이선스 또는 데이터 출처 관련 문의는 [hello@sister.software](mailto:hello@sister.software)로 이메일을 보내 주세요.

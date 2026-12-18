@@ -1,0 +1,152 @@
+---
+title: 랜드마크 및 상대 위치 쿼리 처리하기
+description: 주소 대신 장소 이름을 입력한 쿼리를 라우팅하고, 좌표를 사용하기 전에 일치한 장소를 확인하며, 상대적 설명에 대해서는 주소를 다시 요청하세요.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 랜드마크 및 상대 위치 쿼리 처리하기
+
+애플리케이션이 주소를 기대하는 곳에 사용자가 `Empire State Building` 같은 장소 이름이나 `Behind the gas station` 같은 상대적 설명을 입력할 때 이 절차를 사용하세요. 지오코더는 두 경우 모두 좌표를 반환할 수 있습니다. 이 가이드는 일치한 장소와 사용자가 요청하지 않은 다른 곳을 가리키는 좌표를 구분하는 방법을 설명합니다.
+
+이 가이드는 한 가지 규칙을 적용합니다. 결과의 `resolution_tier`가 `venue`이고 `entity` 필드에 일치한 장소가 들어 있는지 확인하세요. 좌표를 사용하기 전에 해당 엔티티를 사람에게 보여 주고 확인받으세요. 그 외의 모든 결과에서는 주소를 다시 요청하세요.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+장소 이름은 관심 지점(POI) 데이터베이스에서 확인됩니다. 글로벌 장소 후보와 함께 다운로드하세요.
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places poi
+```
+
+내려받기 전에 `--dry-run`으로 현재 다운로드 크기를 확인하세요. `poi` 번들은 <Country code="US" />, 캐나다, 멕시코, 프랑스를 포함합니다. 정확한 좌표와 신뢰도 점수는 설치된 스냅샷에 따라 달라집니다.
+
+## 1. 쿼리 지오코딩
+
+다음 세 쿼리를 `landmarks.txt`로 저장하세요.
+
+```text
+Empire State Building
+Eiffel Tower, Paris
+Behind the gas station
+```
+
+지오코딩을 실행하세요.
+
+```sh
+npx mailwoman geocode --stdin < landmarks.txt > landmarks.jsonl
+```
+
+파서가 각 쿼리를 장소 이름으로 해석했으므로 `landmarks.jsonl`의 각 줄에는 `components.venue` 값이 들어 있습니다. 지오코더의 응답은 다음과 같이 다릅니다.
+
+| 입력                     | `resolution_tier` | `epistemic_status` | 좌표                      | `entity`                                                           |
+| ------------------------ | ----------------- | ------------------ | ------------------------- | ------------------------------------------------------------------ |
+| `Empire State Building`  | `venue`           | `observed`         | `40.749143, -73.986621`   | `Empire State Building`, category `historic_site`, confidence 0.95 |
+| `Eiffel Tower, Paris`    | `venue`           | `observed`         | `48.87296739, 2.29785971` | `Eiffel tower`, category `monument`, confidence 0.93               |
+| `Behind the gas station` | `admin`           | `unresolved`       | `null`                    | `null`                                                             |
+
+표의 신뢰도(confidence) 값은 소수점 둘째 자리까지 반올림했습니다.
+
+## 2. 반환할 장소가 없는 쿼리 식별
+
+`Behind the gas station`의 경우 파서는 전체 입력을 장소(`venue`)로 읽지만 일치하는 관심 지점이 없습니다. 이어서 지오코더는 입력의 일부와 철자가 일치하는 도시를 찾아 `station`을 켄터키주 Station(`wof:1343272895`)에 매칭합니다. 이 일치는 입력의 나머지 부분을 버리기 때문에 지오코더는 해당 도시 인근에서 일치하는 장소가 응답할 때만 이를 유지합니다. 일치하는 장소가 없으므로 결과는 좌표도 엔티티도 없는 `unresolved` 상태로 남습니다.
+
+사용자는 자신의 위치를 기준으로 상대적인 지점을 설명했습니다. "behind", "near", "across from" 같은 상대적 설명은 사용자의 현재 위치에 따라 달라지므로 장소 이름 기반의 지명 사전(가제티어) 조회로는 확인할 수 없습니다. 쿼리에 `venue` 구성 요소가 있는데 결과 계층이 `venue`가 아닌 경우, null이 아닌 `lat`과 `lon`은 다른 장소를 가리킵니다.
+
+## 3. 일치한 장소 확인
+
+`venue` 결과는 이름이 쿼리와 일치한 관심 지점 레코드입니다. 좌표를 사용하기 전에 `entity`를 확인하세요.
+
+```json
+{
+	"name": "Eiffel tower",
+	"categoryID": "monument",
+	"confidence": 0.9292718768119812,
+	"country": "FR"
+}
+```
+
+일치한 레코드의 이름은 `Eiffel tower`이고 범주는 `monument`입니다. 좌표 `48.87296739, 2.29785971`은 에펠탑에서 북쪽으로 약 1.6 km 떨어진 지점입니다. 실제 에펠탑은 샹 드 마르스(Champ de Mars)의 `48.8583, 2.2945` 부근에 있습니다. `confidence`는 이름이 얼마나 잘 일치했는지를 점수화한 값입니다. 사람이 장소를 확인할 수 있도록 엔티티 이름과 범주를 표시하고, 가능하면 지도 핀도 함께 보여 주세요.
+
+## 4. 각 결과 라우팅
+
+이 스크립트를 `route-landmarks.ts`로 저장하세요. 이 가이드 앞부분의 규칙을 각 결과에 적용합니다.
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	components?: Record<string, string>
+	resolution_tier: string
+	lat: number | null
+	lon: number | null
+	entity: {
+		name: string
+		categoryID: string | null
+		confidence: number
+	} | null
+}
+
+const rows: GeocodeRow[] = readFileSync("landmarks.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+function route(row: GeocodeRow): string {
+	const asked = row.components?.venue
+
+	if (!asked) return "not a place-name query: geocode as an address"
+
+	if (row.resolution_tier === "venue" && row.entity) {
+		const { name, categoryID, confidence } = row.entity
+
+		return `candidate place: ${name} (${categoryID ?? "no category"}, confidence ${confidence.toFixed(2)}) at ${row.lat}, ${row.lon} — confirm before use`
+	}
+
+	const coordinate = row.lat == null ? "no coordinate" : `the ${row.resolution_tier} coordinate locates another place`
+
+	return `no place found for "${asked}": ${coordinate} — ask for an address`
+}
+
+for (const row of rows) {
+	console.log(`${row.input}\n  ${route(row)}`)
+}
+```
+
+```sh
+node route-landmarks.ts
+```
+
+```text
+Empire State Building
+  candidate place: Empire State Building (historic_site, confidence 0.95) at 40.749143, -73.986621 — confirm before use
+Eiffel Tower, Paris
+  candidate place: Eiffel tower (monument, confidence 0.93) at 48.87296739, 2.29785971 — confirm before use
+Behind the gas station
+  no place found for "Behind the gas station": no coordinate — ask for an address
+```
+
+라우팅된 각 결과와 함께 사용자의 원본 텍스트를 유지하세요. 주소를 다시 요청할 때는 사용자가 수정할 수 있도록 입력했던 텍스트를 함께 보여 주세요.
+
+## 랜드마크 레이어가 설치된 경우
+
+지오코더는 `poi.db`가 있는 디렉터리에서 선택적 `landmarks.db` 파일도 읽습니다. 다운로드 가능한 `poi` 번들에는 `landmarks.db`가 포함되어 있지 않습니다. `poi.db` 옆에 로컬 `landmarks.db`를 설치하면 랜드마크 쿼리가 해당 레이어에서 확인되어(`coordinate_source`가 `wikidata` 같은 출처와 `release: null`로 설정됨) 주요 기념물의 좌표가 개선되는 한편 `Behind the gas station` 같은 상대적 설명은 계속 `unresolved`로 유지됩니다. 위의 라우팅 규칙은 좌표 출처가 아니라 `resolution_tier`와 `entity`를 읽으므로 두 구성 모두에 동일하게 적용됩니다.
+
+## 관련 문서
+
+- `resolution_tier`, `entity`, `coordinate_source` 설명은 [결과 스키마](../reference/schema.mdx)를 참고하세요.
+- 도로명 주소와 다른 기타 입력은 [사서함(PO Box) 처리](./handle-po-boxes.mdx), [교차로 처리](./handle-intersections.mdx), [단독 우편번호 처리](./handle-bare-postcodes.mdx)를 참고하세요.
+- 일치 점수가 이름 일치도만 측정하고 좌표는 검증하지 않는 이유는 [신뢰도와 한계](../explanation/confidence-and-limits.mdx)를 참고하세요.

@@ -1,0 +1,124 @@
+---
+title: 브라우저에서 주소 파싱하기
+description: API 호출이나 키 입력당 과금 없이 브라우저 탭 내부에서 정돈되지 않은 단일 입력창 결제 및 폼 주소를 구조화된 주소 필드로 분리합니다.
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 브라우저에서 주소 파싱하기
+
+브라우저 탭 내부에서 고객 주소를 직접 파싱하면 API 요청, 키 입력당 과금, 사용자 기기 외부로의 개인정보 전송 없이도 한 줄짜리 결제 폼, 붙여넣은 송장, CRM 입력값을 구조화된 필드로 변환할 수 있습니다.
+
+Mailwoman은 브라우저 캐시당 약 22 MB의 글로벌 모델을 한 번 다운로드하고 84 KB 크기의 Rust WebAssembly 커널 안에서 실행합니다. 파서는 구조화된 필드(`house_number`, `street`, `unit`, `locality`, `region`, `postcode`)를 추출하며, 정방향 지오코딩은 별도 단계로 수행합니다.
+
+## 사전 요구 사항
+
+- <NodeRequirement /> (빌드 시에만 사용되며, 브라우저에서는 생성된 번들을 실행합니다).
+- <ECMAScriptModuleProject />.
+
+브라우저 패키지와 Vite를 설치합니다:
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. 페이지와 파서 추가하기
+
+프로젝트 루트에 `index.html`을 생성합니다:
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+`index.html` 옆에 `main.ts`를 생성합니다. 이 예제는 HTTPS로 게시된 모델 에셋을 불러와 아파트 호수가 포함된 도로명 주소 하나를 파싱하고, 구조화된 구성 요소를 출력한 뒤 작업이 끝나면 모델을 해제합니다:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. 빌드 및 출력 확인하기
+
+로컬에서 빌드하고 미리 봅니다:
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+미리 보기 페이지에 구조화된 JSON 출력이 표시됩니다:
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+`diagnostics.backend`는 최신 SIMD 지원 브라우저에서 `"neural-wasm-simd"`를 보고하며, 구형 엔진에서는 자동으로 `"neural-wasm-scalar"`로 폴백합니다. `decodeAsJSON`은 폼 자동 완성에 적합한 평면 객체를 반환합니다. 문자 스팬이나 반복되는 구성 요소가 필요하면 [결과 스키마](../reference/schema.mdx)를 참고하세요.
+
+## 3. 프로덕션 결제 폼을 위한 준비
+
+실제 트래픽에 브라우저 파싱을 배포하기 전에 다음 세 가지 프로덕션 권장 사항을 적용하세요:
+
+1. **메인 스레드 외부에서 파싱 실행:** 사용자가 키를 입력할 때마다 반응하는 대화형 폼에서는 `@mailwoman/browser-runtime`을 설치하고 `@mailwoman/browser-runtime/parser-worker/client`의 `ParserWorkerClient`를 사용해 모델 로딩과 추론이 UI 입력을 차단하지 않고 Web Worker 내부에서 실행되도록 하세요.
+2. **자체 오리진 또는 CDN에서 불변 에셋 호스팅:** `model.mwn1`, `model-card.json` 및 일치하는 바이너리 어휘 사전을 버전이 지정된 경로 아래에 미러링하고, 수명이 긴 `Cache-Control: public, max-age=31536000, immutable` 헤더를 설정하세요. 재방문 시 네트워크 요청 없이 브라우저 캐시에서 즉시 파싱됩니다.
+3. **세션당 불러온 분류기 하나를 재사용:** 결제 화면이 마운트될 때(또는 첫 입력 포커스 시) `loadNeuralClassifierFromURLs`를 한 번 호출하고, 수정할 때마다 `classifier.parse()`를 재사용한 뒤 언마운트 시에만 `release()`를 호출하세요.
+
+## 다음 단계
+
+- [브라우저 런타임 및 바이너리 아티팩트](../reference/browser-runtime.mdx)에서 `MWN1`/`GLX1`/`PCB1` 형식, 메모리 사용량, 브라우저 SQLite 범위 읽기를 설명합니다.
+- [데이터 및 로캘](../reference/data-and-locales.mdx)에서 좌표가 함께 필요할 때 어떤 지리 데이터를 추가해야 하는지 안내합니다.
+- [이커머스 결제 및 폼 입력](/features/ecommerce-checkout)에서 브라우저 파싱의 비용 및 개인정보 보호 트레이드오프를 요약합니다.

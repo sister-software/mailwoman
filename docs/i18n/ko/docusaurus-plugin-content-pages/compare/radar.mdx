@@ -1,0 +1,221 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Radar 지오코딩 및 주소 검증
+description: 자체 호스팅, PII 외부 유출 차단, 브라우저 WASM 파싱 및 정액 라이선스 측면에서 Mailwoman과 Radar의 호스팅 지오코딩(1,000건당 $0.50) 및 주소 검증(1,000건당 $2) API를 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="Radar vs Mailwoman"
+	subtitle="Radar는 1,000건당 $0.50 지오코딩과 1,000건당 $2 주소 검증을 제공하는 개발자 친화적인 호스팅 지오펜싱·위치 플랫폼입니다. 팀이 Mailwoman을 선택하는 이유는 PII 외부 유출 없는 자체 호스팅 실행, 오프라인 브라우저 파싱, 그리고 처리량과 무관하게 일정한 월 $250 정액 라이선스 때문입니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Radar 비용 절감 계산하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 검증 호출 시",
+			competitorLabel: "Radar Validation",
+			competitorValue: "월 $2,000",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "자체 호스팅 / 에어갭",
+			competitorLabel: "Radar",
+			competitorValue: "클라우드 SaaS 전용",
+			mailwomanValue: "로컬 < 1 GB",
+		},
+		{
+			label: "고객 PII 처리 위치",
+			competitorLabel: "Radar",
+			competitorValue: "Radar 클라우드",
+			mailwomanValue: "자체 VPC / 탭",
+		},
+		{
+			label: "출처 및 라이선스 감사",
+			competitorLabel: "Radar",
+			competitorValue: "관리형 SaaS",
+			mailwomanValue: "SBOM + 출처 정보",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"클라우드 지오코딩과 함께 모바일 SDK 지오펜싱, 커브사이드 이동 추적, 사기·위치 검증이 필요한 경우.",
+		"로컬 SQLite 파일 없이 호스팅 API를 사용하고 싶고 월간 호출량이 수십만 건 미만인 경우.",
+		"컴플라이언스 규정상 고객 주소를 미국 클라우드 하위 처리자로 전송할 수 있는 경우.",
+	]}
+	mailwomanPoints={[
+		"지오코딩 또는 주소 검증 처리량이 월 50만 건을 넘어 1,000건당 종량제 과금보다 월 $250 정액 라이선스가 유리한 경우.",
+		"고객 주소가 외부 하위 처리자 호출 없이 자체 VPC, 유럽 주권 호스트 또는 브라우저 탭 안에 머물러야 하는 경우.",
+		"오픈 소스 AGPL 검토, CycloneDX 데이터 SBOM 및 프라이빗 BYOD SQLite 주소 레이어를 원하는 경우.",
+		"독립형 브라우저 WebAssembly 파서나 호환 Nominatim, Photon, libpostal 엔드포인트가 필요한 경우.",
+	]}
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="Radar와 Mailwoman 비교"
+	groups={[
+		{
+			title: "요금제",
+			rows: [
+				{
+					topic: "지오코딩 API",
+					competitor: {
+						value: "1,000건당 $0.50 (100만 건당 월 $500)",
+						detail: "정방향, 역방향 및 IP 지오코딩 전반에 적용되는 종량제 클라우드 API입니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 월 $250 정액",
+						detail: "처리량 제한 없는 로컬 조회입니다. 호스팅 비용은 별도입니다(월 약 $6–$24 VM).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "주소 검증",
+					competitor: {
+						value: "1,000건당 $2.00 (100만 건당 월 $2,000)",
+						detail: "종량제 클라우드 주소 검증 및 표준화 API입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 정액 라이선스에 포함",
+						detail: "무제한 로컬 파싱, 입력 검증 및 루프톱 매칭을 제공합니다(비-CASS).",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "배포 및 데이터 통제",
+			rows: [
+				{
+					topic: "자체 호스팅 및 오프라인 모드",
+					competitor: {
+						value: "✕ 호스팅 SaaS 전용",
+						detail: "모든 조회마다 Radar 서버로의 실시간 인터넷 연결이 필요합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node, Docker, Worker, 브라우저",
+						detail: "외부 네트워크 전송 없이 1 GB 미만의 RAM에서 완전히 오프라인으로 실행됩니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "즉시 교체 오픈 소스 프로토콜",
+					competitor: {
+						value: "독점 Radar API",
+						detail: "기존 Nominatim, Photon 또는 libpostal 클라이언트를 마이그레이션해야 합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 호환 HTTP 서버",
+						detail:
+							"기본 `/v1` 및 OGC API와 함께 즉시 교체 가능한 Nominatim, Photon, libpostal HTTP 어댑터를 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "프라이빗 주소 대장 (BYOD)",
+					competitor: {
+						value: "관리형 카탈로그",
+						detail: "사내 고객 사이트나 OS AddressBase를 위한 로컬 읽기 전용 SQLite 오버레이가 없습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 프라이빗 SQLite 오버레이",
+						detail: "고객 CSV나 라이선스 주소 대장을 전체 출처 정보와 함께 로컬 SQLite 레이어로 스트리밍 빌드합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+Radar의 공개 지오코딩(1,000건당 $0.50) 및 주소 검증(1,000건당 $2) 정가와 Mailwoman의 정액 라이선스를 비교해 보세요.
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="Radar는 유럽 고객 주소를 어떻게 처리할까요?"
+	intro="유럽 결제 주소가 미국 호스팅 지오코더를 거치면 조회할 때마다 고객 PII가 VPC 밖으로 전송됩니다."
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="원격 클라우드 조회 · 종량제 과금"
+	competitorMeta="유럽 고객 주소를 제3자 SaaS API로 전송하며 자동완성, 지오코딩, 검증 전반에 걸쳐 요청당 과금합니다."
+	mailwomanOutcome="EU VPC 내부에서 파싱 및 지오코딩"
+	mailwomanMeta="PII 외부 전송 없이 자체 유럽 호스트나 브라우저 탭 내부에서 로컬 실행하며 좌표를 영구 저장할 수 있습니다."
+/>
+
+## 팀이 Radar에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "PII 경로에서 제3자 하위 처리자 완전 제거",
+			body: "GDPR, HIPAA 또는 고객 보안 심사에서 호스팅 위치 공급업체로의 주소 전송이 차단될 때, Mailwoman은 오프라인 Ed25519 키와 함께 자체 VPC나 브라우저 탭 내부에서 완전히 실행됩니다.",
+		},
+		{
+			title: "월 50만 건 이상 조회 시 정액 비용 구조",
+			body: "월 100만 건 호출 시 Radar 지오코딩 정가는 월 $500, Radar 검증은 월 $2,000입니다. Mailwoman은 100만 건이든 2,000만 건이든 월 $250를 유지합니다.",
+		},
+		{
+			title: "일괄 소급 처리 시 속도 제한 없음",
+			body: "API 스로틀링, 할당량 업그레이드, 버스트 추가 요금 없이 로컬 SQLite에서 1,000만 행 규모의 CRM이나 물류 이력 테이블을 하룻밤 사이에 다시 지오코딩할 수 있습니다.",
+		},
+		{
+			title: "검사 가능한 출처 정보와 오픈 소스 코어",
+			body: "폐쇄형 SaaS 파이프라인에 의존하는 대신 정확한 신경망 모델, 데이터셋 SBOM, Lean으로 검증된 릴리스 판정을 직접 감사할 수 있습니다.",
+		},
+	]}
+/>
+
+[Radar 요금제](https://radar.com/pricing)를 확인해 보세요.
+
+<CompareCTA
+	heading="자체 VPC 안에서 파싱과 지오코딩을 직접 호스팅하세요"
+	lead="Node.js나 브라우저 WebAssembly에서 22 MB 글로벌 신경망 파서를 실행하고, 좌표가 필요할 때 로컬 SQLite 레이어를 추가하세요."
+	links={[
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "보안 및 데이터 주권", to: "/features/security-and-sovereignty" },
+		{ label: "Mailwoman 로컬 설치", to: "/start" },
+	]}
+/>

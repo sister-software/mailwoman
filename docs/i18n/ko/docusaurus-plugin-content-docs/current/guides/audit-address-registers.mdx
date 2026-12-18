@@ -1,0 +1,96 @@
+---
+title: 주소 대장 감사 및 스냅샷 차이(diff) 내보내기
+description: 밀봉된 주소 포인트 데이터베이스를 오프라인으로 ISO 19160-3 품질 검사에 따라 검증하고, 연속된 스냅샷 간의 레코드 수준 GeoJSON diff 피드를 내보냅니다.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 주소 대장 감사 및 스냅샷 차이(diff) 내보내기
+
+새로운 국가 주소 대장이나 고객 주소 대장이 프로덕션에 반영되기 전에 손상된 좌표, 중첩된 중복 좌표, 누락된 우편번호, 컬럼 헤더 유출을 미리 찾아낼 수 있습니다.
+
+`mailwoman register validate`는 밀봉된 `detail.db` 또는 원시 주소 CSV(`--csv`)에 대해 오프라인으로 실행되어 자체 완결형 HTML 또는 JSON 형식의 ISO 19160-3 품질 보고서를 생성합니다. 또한 `--strict` 옵션으로 오류 심각도(error-severity) 발견 시 CI를 실패 처리하고, 연속된 스냅샷 간의 레코드 수준 GeoJSON diff 피드를 내보냅니다.
+
+## 사전 준비
+
+- <NodeRequirement /> 및 `mailwoman` 설치.
+- 원시 주소 CSV 파일(NAD, OpenAddresses, OS AddressBase Core, 또는 `--column-map`을 사용한 사용자 정의 헤더) 또는 밀봉된 `detail.db` 주소 포인트 데이터베이스(매니페스트 메타데이터와 폴리곤 내 지점(point-in-polygon) 상위 계층 검사를 위한 선택적 `lookup.db` 및 `wof-polygons.db` 포함).
+
+## 1. 한 단계로 원시 주소 CSV 감사하기
+
+서빙용 데이터베이스를 먼저 빌드하지 않고도 원시 CSV를 바로 감사할 수 있습니다. Mailwoman은 비어 있지 않은 모든 행을 null 허용 좌표를 가진 임시 SQLite 파일에 무손실로 스테이징하므로, 누락되거나 숫자가 아닌 좌표, `(0, 0)` 널 아일랜드(null-island) 행, 범위 초과 좌표, 빈 도로명·번지 셀, 유출된 헤더를 모두 집계합니다.
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+US DOT NAD, OpenAddresses(`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`), OS AddressBase Core(`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`)의 표준 헤더는 자동으로 추론됩니다. 지자체 고유 컬럼명에는 `--column-map <json-path>`를 전달하고, `--policy` 규칙에 따라 라이선스 의무를 감사하려면 `--license <spdx>`를 전달하세요.
+
+## 2. `detail.db`에 대해 오프라인 ISO 19160-3 품질 보고서 실행하기
+
+외부 스타일시트나 CDN 요청이 전혀 없는 자체 완결형 HTML 감사 보고서를 생성하고, 오류 심각도 문제가 있으면 0이 아닌 종료 코드로 종료합니다.
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+모든 감사는 다섯 가지 차원을 점검합니다.
+
+- **완전성(Completeness):** 누락된 우편번호, 도로명, 번지, 배치 등급(placement), `source_record_id`, 지역명, 그리고 수명주기 `status` 분포.
+- **좌표 유효성(Coordinate validity):** WGS84 범위 초과 값, 유한하지 않은 숫자, `(0, 0)` 널 아일랜드 좌표.
+- **중복 및 중첩(Duplicates and stacking):** 중첩 좌표 클러스터와 중복 주소 쌍.
+- **수집 아티팩트(Ingestion artifacts):** 자리표시자 접미사(`_1`), 유출된 CSV 헤더, 중복된 도로명/지역명 값.
+- **상위 계층 및 라이선스(Ancestry and licensing):** 선택적 Who's On First 폴리곤 내 지점 불일치, `layer_manifest` 출처 정보, 라이선스 의무 진단.
+
+결과를 자동화 파이프라인이나 대시보드에 연동하려면 `--format json`을 전달하세요.
+
+## 3. 레코드 수준 GeoJSON 스냅샷 diff 내보내기
+
+연속된 두 대장 스냅샷(`v1`과 `v2`)을 비교하여 증분 GeoJSON 피드(`added`, `modified`, `retired`, 키는 `(source_id, source_record_id)`이며 없을 경우 `address_id`로 대체)를 내보냅니다.
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. Google Maps Content Partners 피드 내보내기
+
+Google Maps Content Partners를 대상으로 하는 파이프라인에는 `--profile google-content-partners`를 설정하세요.
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+각 GeoJSON 피처는 속성을 `operation`(`ADD`, `UPDATE`, `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, 정규화된 `placement`, 그리고 함께 제공되는 `lookup.db` 매니페스트(존재하는 경우)에서 읽은 `snapshot_date`로 매핑합니다.
+
+## 관련 문서
+
+- 풀 리퀘스트에서 `mailwoman/register-validate-action@v1`이나 openCode.de GitLab CI 템플릿을 실행하는 방법은 [GitHub Actions 및 GitLab CI에서 주소 대장 QA 자동화하기](./automate-register-qa-ci.mdx)를 참고하세요.
+- 공공 부문 개요와 CI 워크플로 요약은 [공공 기관을 위한 주소 대장 QA](/features/public-agency-register-qa)에서 확인할 수 있습니다.
+- 에어갭 환경에서 감사를 실행하는 방법은 [국가 내 데이터 주권 스택 배포하기](./sovereign-in-country.mdx)를 참고하세요.
+- 고객 CSV로부터 프라이빗 `detail.db` 레이어를 생성하는 방법은 [프라이빗 주소 레이어 빌드 및 Ordnance Survey API 연동](./bring-your-own-address-data.mdx)에서 다룹니다.
+- `mailwoman register validate`의 모든 플래그는 [CLI 레퍼런스](../reference/cli.mdx)에 정리되어 있습니다.

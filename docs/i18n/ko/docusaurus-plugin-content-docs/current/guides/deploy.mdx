@@ -1,0 +1,111 @@
+---
+title: 컨테이너에 서버 배포하기
+description: 내려받은 데이터를 읽기 전용으로 마운트하여 공개된 Mailwoman 컨테이너 이미지를 실행하고, 준비 상태를 확인하며, 컨테이너 크기를 산정하세요.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+# 컨테이너에 서버 배포하기
+
+공개 컨테이너 이미지 `ghcr.io/sister-software/mailwoman`으로 네이티브 Mailwoman HTTP 서버를 실행할 때 이 절차를 사용하세요. 이 이미지는 해당 태그 버전의 공개 패키지를 설치하고 모델 가중치를 포함합니다. 지리 데이터는 읽기 전용으로 마운트하여 사용합니다.
+
+각 릴리스는 해당 버전 태그가 붙은 이미지를 게시하고 `latest` 태그를 해당 버전으로 이동합니다. 배포를 특정 버전으로 고정하려면 릴리스 태그를 사용하세요. 아래 예제는 Podman을 사용하지만 `pull`과 `run` 인자가 동일하므로 Docker를 사용하는 경우 `docker`로 대체할 수 있습니다.
+
+## 사전 요구 사항
+
+- `linux/amd64` 또는 `linux/arm64` 환경의 Podman 또는 Docker. 두 플랫폼 모두 멀티 아키텍처 OCI 인덱스로 게시되며, WebAssembly SIMD 폴백을 지원하는 Mailwoman 네이티브 Rust N-API 신경망 러너를 사용합니다.
+- `mailwoman data pull`로 데이터를 채운 데이터 루트. 데이터 내려받기는 [로컬 데이터 설치, 확인, 롤백 및 정리](./operate-data.mdx)를 참고하세요.
+
+## 1. 데이터 내려받기
+
+이 예제는 글로벌 장소 후보와 워싱턴 D.C. 주소 포인트를 전용 데이터 루트에 설치합니다.
+
+```sh
+npx mailwoman data pull places --data-root ./mailwoman-data
+npx mailwoman data pull us --only dc --data-root ./mailwoman-data
+```
+
+`--only`는 같은 명령의 모든 번들을 필터링하므로 `candidate`는 별도로 내려받으세요. 내려받기 전에 다운로드 크기를 확인하려면 `--dry-run`을 먼저 전달하세요.
+
+## 2. 이미지 내려받기
+
+```sh
+podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+기본 이미지(`:{{release.version}}` / `:latest`)는 비특권 `node` 사용자(UID `1000`)로 `node:24-slim` 위에서 실행되며, `/data`에서 데이터를 읽고 포트 9895에서 Mailwoman HTTP 엔드포인트와 OGC API 경로를 모두 제공합니다.
+
+런타임 컨테이너에서 셸이나 패키지 관리자를 허용하지 않는 환경이라면 선택 사항인 distroless 태그(`:{{release.version}}-distroless` / `:distroless`)를 내려받으세요. distroless 이미지는 `/nodejs/bin/node`를 엔트리포인트로 하여 UID `65532`로 실행되므로, 명령 재정의 시 앞의 `node`를 생략해야 하며 마운트된 데이터 디렉터리는 UID `65532`에서 읽을 수 있어야 합니다.
+
+## 3. 읽기 전용 데이터로 컨테이너 실행
+
+읽기 전용 루트 파일시스템, Linux 기능(capability) 전체 제거, 임시 `/tmp` 마운트와 함께 데이터 루트를 `/data`에 읽기 전용으로 마운트하세요.
+
+```sh
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$PWD/mailwoman-data":/data:ro \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+서버는 데이터 루트에서 활성 선택 항목을 읽고 후보 데이터베이스를 자동으로 불러옵니다.
+
+```text
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
+```
+
+데이터 없이 시작한 컨테이너도 계속 실행되며 주소 파싱을 수행합니다. 다만 `/geocode`와 `/batch` 엔드포인트는 지리 데이터가 필요하므로 503을 반환하며, 로그에 원인이 기록됩니다.
+
+```text
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
+```
+
+마운트된 디렉터리 내부의 심볼릭 링크는 컨테이너 안에서도 존재하는 경로를 가리켜야 합니다. 호스트 경로를 가리키는 링크는 컨테이너 안에서 찾을 수 없는 것으로 처리됩니다.
+
+공개 데이터 번들은 SQLite의 롤백 저널을 사용하므로 `:ro` 마운트가 정상 동작합니다. 쓰기 전 로깅(WAL) 모드의 데이터베이스는 `-shm` 파일을 위해 쓰기 가능한 디렉터리가 필요합니다. `:ro`로 마운트하면 쿼리가 `address_point` 대신 `admin`과 같은 더 거친 계층으로 조용히 폴백됩니다. 직접 데이터를 빌드하는 경우 읽기 전용으로 마운트하기 전에 각 SQLite 파일을 롤백 저널 모드로 전환하세요.
+
+## 4. 준비 상태 확인
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+`/health`에서 200이 반환되면 서버가 응답하고 있음을 확인한 것입니다. 지리 데이터가 준비되기 전에도 200을 반환할 수 있으므로, 배포할 때마다 알려진 주소 하나를 보내 지오코딩이 주소 포인트에 도달하는지 확인하세요.
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+DC 주소 데이터가 마운트되어 있으면 응답은 `"resolution_tier":"address_point"`와 채워진 `coordinate_source`를 반환합니다. 503 응답은 서버가 `/data` 아래에서 지명 사전(가제티어)을 찾지 못했음을 뜻합니다. 데이터가 포함하는 주소에서 `admin` 계층 결과가 나오면 서버가 주소 포인트를 읽지 못한 것입니다. 전체 응답 예시는 [Mailwoman HTTP 서버 실행하기](../tutorials/run-a-server.mdx)를 참고하세요.
+
+이미지에는 `HEALTHCHECK`가 선언되어 있습니다. 60초의 시작 유예 기간 후 30초마다 `/health`를 요청하며, 3회 연속 실패하면 컨테이너를 비정상(unhealthy)으로 표시합니다. 게시된 OCI 매니페스트가 멀티 아키텍처 증명을 보존하기 때문에 Podman은 내장된 `HEALTHCHECK` 메타데이터를 무시합니다. `podman run`에 `--health-cmd`를 전달하거나 `docker/docker-compose.yml`의 명시적 `healthcheck:` 블록을 사용하세요. Kubernetes와 같은 오케스트레이터에서는 동일한 `/health` 엔드포인트를 readiness 및 liveness 프로브로 구성해야 합니다.
+
+## 5. 서명 검증 및 에어갭 네트워크용 미러링
+
+게시된 모든 멀티 아키텍처 인덱스와 플랫폼 다이제스트는 Cosign 키리스 OIDC로 서명되어 있으며 BuildKit SLSA 출처(`mode=max`)와 SPDX SBOM 증명을 포함합니다.
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+이미지를 서명 및 OCI 증명과 함께 프라이빗 또는 에어갭 레지스트리로 복사하려면 `oras copy --recursive` 또는 `skopeo copy --all --preserve-digests`를 사용해 다이제스트 기준으로 미러링하세요.
+
+## 6. 컨테이너 크기 산정
+
+적재된 모델과 인덱스를 위해 워커당 기본 메모리 약 400–600 MB를 예상하고, 실제 부하의 동시 요청을 처리할 여유 공간을 확보하세요. 데이터 파일은 복사되지 않고 마운트에서 직접 읽히므로 컨테이너 내부 디스크 사용량은 이미지 크기로 유지됩니다.
+
+## 호환 서버 실행 또는 자체 이미지 빌드
+
+이 이미지에는 Nominatim, Photon, libpostal 서버도 설치되어 있습니다. 이를 실행하려면 명령을 재정의하세요(예: `node node_modules/@mailwoman/nominatim/out/cli/main.js`). 저장소의 `Dockerfile`에 각 서버의 명령과 포트가 나열되어 있으며, `docker/docker-compose.yml`에서 이를 실행할 수 있습니다. 체크아웃에서 이미지를 직접 빌드하려면 저장소 루트에서 `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .`를 실행하세요.
+
+## 다음 단계
+
+각 호환성 서버의 실행 명령은 [Nominatim, Photon 또는 libpostal 클라이언트를 Mailwoman에 연결하기](./use-a-compatible-http-client.mdx)를, 라이브러리·브라우저·서버 옵션 비교는 [배포 방식 선택하기](/product/deployment)를 참고하세요.

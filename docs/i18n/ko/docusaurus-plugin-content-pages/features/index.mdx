@@ -1,0 +1,54 @@
+---
+title: 기능
+description: 월 $250 정액 라이선스 또는 무료 AGPL로 브라우저나 Node.js에서 정돈되지 않은 주소를 파싱하고, 웨어하우스 중복을 제거하며, 수백만 행을 로컬에서 지오코딩하고, 보안 검토까지 통과하세요.
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="주요 기능"
+	title="종량제 API 요금이나 128 GB 클러스터 없이 직접 소유하는 주소 인프라"
+	lead="22 MB 글로벌 신경망 파서와 1 GB 미만 SQLite 지오코더를 자체 앱, 브라우저 탭 또는 에어갭 VPC 안에서 실행하세요. 조회당 과금, 30일 좌표 보관 제한, 외부 지도 공급자로의 고객 PII 전송을 모두 끝낼 수 있습니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "요금 비교하기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "AGPL로 무료 시작", to: "/start" },
+	]}
+/>
+
+## 결제, 폼 및 클라이언트 측 파싱 \{#checkout-forms-and-client-side-parsing\}
+
+- **[폼 주소 파싱](/features/form-address-parsing)** — 고객이 7개의 경직된 입력 칸 대신 정돈되지 않은 한 줄 주소를 그대로 붙여넣을 수 있게 하고, 정확한 문자 스팬과 함께 구조화된 필드를 추출합니다.
+- **[브라우저 주소 파싱](/features/browser-address-parsing)** — API 키, 네트워크 지연, 키 입력당 요금 없이 WebAssembly를 통해 사용자의 브라우저 탭 안에서 주소를 직접 파싱합니다.
+- **[이커머스 결제 및 폼 입력](/features/ecommerce-checkout)** — 잘못된 주문이 물류 단계로 넘어가기 전에 누락된 아파트 호수, 택배 발송 불가 사서함, 배송 메모 같은 비주소 텍스트를 미리 표시합니다.
+
+## 데이터 품질, 웨어하우스 및 대량 작업 \{#data-quality-warehouses-and-bulk-jobs\}
+
+- **[주소 입력 검증](/features/address-validation)** — 1,000건당 $10–$41의 택배사 검증 크레딧을 낭비하기 전에 잘못된 우편번호와 불완전한 도로명 주소를 로컬에서 걸러냅니다.
+- **[중복 주소 매칭](/features/record-deduplication)** — 같은 건물의 서로 다른 호수를 합치지 않으면서 노이즈가 많은 CRM 및 ERP 레코드를 연결합니다.
+- **[CRM, MDM 및 일괄 주소 보강](/features/crm-mdm-enrichment)** — 영구 저장과 행별 출처 기록을 지원하면서 자체 VPC 안에서 수백만 행의 웨어하우스 데이터를 정제하고 지오코딩합니다.
+- **[일괄 지오코딩](/features/batch-geocoding)** — 속도 제한 없이 자체 하드웨어에서 행당 약 8 ms 속도로 대규모 CSV와 테이블을 지오코딩합니다.
+
+## 프라이빗 인프라 및 즉시 전환 \{#private-infrastructure-and-drop-in-migration\}
+
+- **[자체 호스팅 지오코딩](/features/self-hosted-geocoding)** — 128 GB PostgreSQL이나 Elasticsearch 클러스터를 운영하는 대신 읽기 전용 SQLite 파일로 1 GB 미만의 RAM에서 전 세계 지오코딩을 제공합니다.
+- **[호환 HTTP API](/features/compatible-http-apis)** — 기본 URL 하나만 교체해 기존 Nominatim, Photon 또는 libpostal HTTP 클라이언트를 Mailwoman에 바로 연결합니다.
+
+## 규제 산업 및 엔터프라이즈 워크플로 \{#regulated-and-enterprise-workflows\}
+
+- **[보안 및 데이터 주권](/features/security-and-sovereignty)** — `--network none` 컨테이너, 오프라인 Ed25519 키, CycloneDX 1.5 데이터 SBOM 및 자동 라이선스 의무 차단으로 정보 보안 검토를 통과합니다.
+- **[공공기관 주소 대장 QA](/features/public-agency-register-qa)** — 원시 NAD, OpenAddresses, AddressBase Core 및 지자체 CSV 대장을 ISO 19160-3 검사 기준으로 오프라인 감사하고, 오류가 있는 CI 릴리스를 차단하며, 증분 GeoJSON 파트너 변경분 피드를 내보냅니다.
+- **[통신 및 광통신 MDU 계획](/features/telecom-fiber-mdu)** — 건물 출입구와 필지 중심점을 구분하고, 세대 수 충돌이 구축 IRR을 왜곡하지 않도록 차단하며, FCC BDC, Ofcom, BDUK 및 프라이빗 OS AddressBase Core를 로컬에서 중첩합니다.
+- **[맞춤형 지역 및 프라이빗 모델](/features/custom-models)** — 특화된 지역 주소 형식, 고유 시설 명명 규칙 또는 노이즈가 많은 레거시 ERP 형식에 맞춘 프라이빗 파서를 의뢰할 수 있습니다.
+
+<FeatureCTA
+	heading="로컬에서 주소 파싱과 지오코딩을 바로 시작하세요"
+	lead="모든 라이선스 국가 데이터셋을 30일간 무료로 평가하거나, 월 $250 정액 상용 라이선스를 사용하거나, AGPL로 배포할 수 있습니다."
+	links={[
+		{ label: "지오코더 비교", to: "/compare" },
+		{ label: "월간 비용 계산기", to: "/pricing#monthly-cost-calculator" },
+		{ label: "국가별 주소 가이드", to: "/addresses" },
+	]}
+/>

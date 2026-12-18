@@ -1,0 +1,91 @@
+---
+title: Claude Code용 Mailwoman 스킬 설치하기
+description: 로컬 편집 내용을 잃지 않고 패키지된 Mailwoman 프로젝트 스킬을 설치, 검증, 업데이트 및 복원하세요.
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Claude Code용 Mailwoman 스킬 설치하기
+
+`mailwoman` 패키지에는 `skills/mailwoman/SKILL.md`가 포함되어 있습니다. `mailwoman skill install` 명령은 해당 디렉터리를 프로젝트의 <code>.claude/skills/mailwoman/</code> 디렉터리로 복사합니다. [Claude Code의 프로젝트 스킬 문서](https://code.claude.com/docs/en/skills#choose-where-skills-load)는 이 위치를 프로젝트 스킬로 정의합니다.
+
+설치 프로그램은 **패키지된 버전을 복사하기 전에 대상 스킬 디렉터리 전체를 삭제합니다**. 로컬 편집 내용을 병합하지 않으며 내장된 롤백 명령도 없습니다. 설치하거나 업데이트하기 전에 기존의 <code>.claude/skills/mailwoman/</code> 디렉터리를 반드시 백업하세요. 점수 관련 판단은 [신뢰도와 한계 설명](../explanation/confidence-and-limits.mdx)을 참고하세요.
+
+## 사전 요구 사항
+
+- <NodeRequirement />.
+- Claude Code를 실행하는 프로젝트.
+
+해당 프로젝트의 루트에서 명령을 실행하세요. 프로젝트에 패키지가 없으면 먼저 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+<code>.claude/skills/mailwoman/</code>이 이미 존재한다면 설치 프로그램을 실행하기 전에 현재 내용을 백업하세요. 이전
+백업이 이미 존재하면 아래 블록은 복사하지 않고 중단됩니다.
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+<code>.claude/skills/mailwoman/</code>이 없는 최초 설치에서는 위 백업 명령을 건너뛰세요. 교체된 내용을 확인할 때까지
+백업을 유지하세요. 삭제가 먼저 실행되므로 복사가 실패하면 대상 디렉터리가 사라질 수 있습니다.
+
+## 1. 패키지된 스킬 설치
+
+프로젝트 루트에서 설치된 CLI를 실행하세요.
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest`는 프로젝트 디렉터리를 받습니다. 이 명령은 현재 작업 디렉터리와 관계없이 지정한 디렉터리의 <code>.claude/skills/mailwoman/</code> 디렉터리에 기록합니다. 성공하면 0으로 종료하고 설치 경로와 함께 `PASS (1/1 checks)`를 출력하며 대상 위치에 `SKILL.md`를 생성합니다.
+
+## 2. 복사본 검증
+
+파일이 존재하고 설치된 패키지의 사본과 일치하는지 확인하세요.
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+설치된 사본이 패키지와 일치하면 두 명령 모두 0으로 종료합니다. 설치된 파일은 `name: mailwoman`으로 시작하며 파싱, 지오코딩, 검증, 설정 및 버그 보고 방법을 설명합니다. Claude Code로 프로젝트 스킬 디렉터리를 검증하세요.
+
+```sh
+claude plugin validate .claude/skills
+```
+
+유효하게 설치되었다면 `Validation passed`가 출력됩니다. 검증 단계는 스킬의 구조를 검사합니다. Claude Code는 해당 프로젝트에서 시작된 세션에서 이 프로젝트 스킬을 불러옵니다. 다른 기여자와 공유하려면 검토된 스킬 파일을 커밋하세요.
+
+## 3. 업데이트 또는 복원
+
+프로젝트의 `mailwoman` 패키지를 업그레이드한 후 사전 요구 사항에 안내된 대로 기존 스킬을 백업하고 설치 및 검증 명령을 다시 실행하세요. 설치 프로그램은 현재 `node_modules/mailwoman`에 설치된 버전에서 스킬을 복사하며, <code>.claude/skills/mailwoman/</code>에 로컬로 추가된 모든 파일을 삭제하고 `SKILL.md`를 패키지된 버전으로 되돌립니다. 로컬 편집 내용을 다시 적용할지 결정하기 전에 변경 사항을 검토하세요.
+
+교체된 버전이 적합하지 않다면 프로젝트 루트에서 백업해 둔 디렉터리를 복원하세요. 다음 블록은 <code>.claude/skills/mailwoman.before-update/</code>가 존재하고 <code>.claude/skills/mailwoman.updated/</code> 경로가 비어 있을 때만 스킬을 이동합니다.
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+교체된 버전이 있으면 이 명령은 검토용으로 <code>.claude/skills/mailwoman.updated/</code>에 보관합니다. 교체된 버전이 존재하든 복사 실패로 대상이 비어 있든 백업된 스킬이 Claude Code의 프로젝트 경로로 복원됩니다. 이 명령은 프로젝트 스킬 디렉터리만 이동하며 설치된 npm 패키지는 그대로 둡니다.
+
+## 스킬에 포함된 내용
+
+패키지된 파일은 `mailwoman doctor`, 파싱 호출, 지오코딩 설정 및 버그 보고서에 포함할 필드를 설명합니다. 실행 가능한 Mailwoman 도구가 아니라 Claude Code에 제공하는 지침입니다. 최신 보고 절차는 [문제 보고하기](./report-a-problem.mdx)를 참고하세요. 스킬의 신뢰도 관련 조언을 따르기 전에, 인용된 평가가 현재 설치한 가중치를 대상으로 한 것인지 확인하세요.

@@ -1,0 +1,271 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Photon
+description: 조회 속도, RAM, 구축 시간, 비정형 주소 정확도, 글로벌 루프톱 커버리지 및 즉시 교체 Photon 호환성 측면에서 Mailwoman과 Photon을 비교합니다.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Photon"
+	title="Photon vs Mailwoman"
+	subtitle="Photon은 OpenStreetMap 위에서 동작하는 단일 Java 및 OpenSearch 컨테이너로, 지도가 잘 구축된 유럽 국가에서 잘 작동합니다. Mailwoman은 더 적은 메모리로 35배 빠르게 응답하고, 전 세계 국가 주소 대장을 추가하며, 사용자가 상호명이나 아파트 호수를 입력해도 정확하게 동작합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "속도 및 정확도 차트 보기 ↓", to: "#performance", variant: "secondary" },
+		{ label: "즉시 교체 Photon 가이드", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "로컬 조회 중앙값", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
+		{ label: "상호명 + 주소", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{ label: "전 세계 데이터 RAM", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "< 1 GB" },
+		{ label: "글로벌 루프톱 (≤ 100 m)", competitorLabel: "Photon", competitorValue: "57%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "performance", label: "속도 및 메모리" },
+		{ id: "accuracy", label: "정확도" },
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Photon"
+	competitorPoints={[
+		"주로 OpenStreetMap 밀도가 높은 유럽 시장이나 파키스탄처럼 OpenStreetMap 단독 지역을 대상으로 서비스하는 경우.",
+		"Komoot의 사전 빌드 전 세계 다운로드를 기반으로 하는 Apache-2.0 단일 Java 컨테이너를 원하는 경우.",
+		"독립형 주소 파싱, 비주소 판단 보류 또는 분리된 국가 주소 대장 레이어가 필요하지 않은 경우.",
+	]}
+	mailwomanPoints={[
+		"OpenStreetMap 루프톱 데이터가 부족한 글로벌 시장(미국, 캐나다, 호주, 브라질, 일본, 대만, 프랑스, 스페인, 이탈리아)을 지원하는 경우.",
+		"사용자가 상호명이나 아파트 호수가 섞인 비정형 주소를 입력하는 경우.",
+		"JVM을 실행하지 않고 1 GB 미만의 RAM에서 중앙값 10 ms 미만의 로컬 조회를 원하는 경우.",
+		"브라우저 또는 Node.js 파싱, 비주소 판단 보류, 또는 OpenStreetMap보다 우선하는 국가 주소 대장이 필요한 경우.",
+	]}
+/>
+
+## 속도, 메모리 및 클라우드 적합성 \{#performance\}
+
+Photon은 Nominatim이나 Pelias보다 가볍지만 여전히 Java 컨테이너 안에서 89 GB OpenSearch 아카이브를 풀어 사용하며 로컬 조회 중앙값이 거의 300 ms에 달합니다. Mailwoman은 1 GB 미만의 RAM에서 중앙값 8 ms 만에 응답합니다.
+
+<ComparisonBarChart
+	title="로컬 조회 시간 중앙값 (낮을수록 유리)"
+	unit="ms"
+	domainMax={310}
+	data={[
+		{
+			engine: "Photon",
+			value: 290,
+			label: "290 ms",
+			note: "Java + OpenSearch 컨테이너에서 글로벌 질의를 실행한 로컬 응답 시간 중앙값입니다.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 ms",
+			note: "단일 Node.js 프로세스에서 약 35배 빠른 중앙값 응답 시간입니다.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## 실제 환경 정확도 \{#accuracy\}
+
+Photon은 전적으로 OpenStreetMap에만 의존합니다. 미국, 캐나다, 브라질, 호주, 일본, 대만처럼 공식 국가 주소 대장에 훨씬 많은 루프톱 데이터가 있는 국가에서는 Mailwoman이 큰 격차로 앞서며, 사용자가 상호명이나 아파트 호수를 입력해도 높은 정확도를 유지합니다.
+
+<AccuracyChart
+	title="동일한 글로벌 질의에서의 정확도 (높을수록 유리)"
+	competitorName="Photon"
+	data={[
+		{ scenario: "글로벌 루프톱 (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "국가 대장 루프톱", competitor: 70, mailwoman: 97 },
+		{ scenario: "상호명 + 주소", competitor: 26, mailwoman: 96 },
+		{ scenario: "아파트 및 동·호수", competitor: 50, mailwoman: 90 },
+		{ scenario: "주요 랜드마크", competitor: 48, mailwoman: 79 },
+		{ scenario: "비주소 텍스트", competitor: 37, mailwoman: 93 },
+		{ scenario: "OSM 단독 시장", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+OpenStreetMap이 유일한 루프톱 출처인 독일과 파키스탄에서는 Photon이 앞섭니다. 모든 국가별 세부 수치는 [전체 벤치마크 부록](/evidence/comparisons)에서 확인하세요.
+
+<AddressDiff
+	heading="Photon은 상호명과 아파트 호수를 어떻게 처리할까요?"
+	intro="고객이 도로명 주소 앞에 매장명을 입력하거나 호수를 포함하면 Photon의 매칭률이 급격히 떨어집니다."
+	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Photon"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="상호명 포함 시 26% · 290 ms"
+	competitorMeta="미등록 상호명 접두어가 붙으면 Photon 정확도는 75%에서 26%로 떨어지고, 아파트 호수가 붙으면 50%로 떨어집니다."
+	mailwomanOutcome="상호명 포함 시 96% · 8 ms"
+	mailwomanMeta="조회 전에 매장명과 호수를 로컬에서 분리하여 10 ms 미만의 응답 시간으로 높은 정확도를 유지합니다."
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Photon"
+	caption="Photon과 Mailwoman 비교"
+	groups={[
+		{
+			title: "런타임 및 속도",
+			rows: [
+				{
+					topic: "런타임 스택",
+					competitor: {
+						value: "Java + OpenSearch",
+						detail: "89 GB 사전 빌드 OpenStreetMap 인덱스 위의 단일 JVM 컨테이너입니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js + 읽기 전용 SQLite",
+						detail: "JVM 힙 튜닝이 필요 없는 네이티브 애드온 또는 브라우저 WebAssembly입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "전 세계 데이터 RAM",
+					competitor: {
+						value: "2.8 GB RAM",
+						detail: "보급형 1–2 GB VM이나 엣지 워커에 올리기에는 너무 큽니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "전 세계 데이터 기준으로 약 3.5배 적은 메모리를 사용합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "로컬 조회 중앙값 속도",
+					competitor: {
+						value: "로컬 290 ms",
+						detail: "순차 글로벌 질의 500건 기준 실측 중앙값입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "로컬 8 ms",
+						detail: "중앙값 응답 시간이 약 35배 빠릅니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "데이터, 파싱 및 마이그레이션",
+			rows: [
+				{
+					topic: "데이터 출처",
+					competitor: {
+						value: "OpenStreetMap 단독",
+						detail: "유럽에서는 강하지만 미국, 캐나다, 브라질, 일본, 대만, 호주에서는 루프톱 데이터가 드뭅니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "국가 주소 대장 + 선택적 OpenStreetMap",
+						detail: "26개국 공식 정부 주소 대장과 선택적 OpenStreetMap 레이어를 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "데이터 라이선스",
+					competitor: {
+						value: "모든 결과에 ODbL 1.0 적용",
+						detail: "모든 좌표가 OpenStreetMap에서 출처합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "국가 대장 우선, OSM 선택",
+						detail:
+							"허용적 국가 주소 대장을 별도 SQLite 파일로 분리해 유지하고 필요한 경우에만 로컬 빌드 OpenStreetMap 레이어를 선택할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 파서",
+					competitor: {
+						value: "✕ 미포함",
+						detail: "파싱된 입력 필드가 아니라 매칭된 장소만 반환합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node 및 브라우저 파서",
+						detail: "도로명, 건물 번호, 호수, 도시, 우편번호를 오프라인으로 레이블링합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "기존 코드 전환",
+					competitor: {
+						value: "기본 Photon GeoJSON API",
+						detail: "Apache-2.0 오픈 소스 Java 서버입니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "즉시 교체용 @mailwoman/photon",
+						detail: "로컬에서 /api 및 /reverse를 서빙하므로 URL 하나만 변경해 기존 클라이언트를 전환할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 팀이 Photon에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "유럽을 넘어선 글로벌 루프톱 커버리지",
+			body: "OpenStreetMap 루프톱이 드문 지역에서는 국가 주소 대장이 큰 차이를 만듭니다. 미국(95% vs. 60%), 캐나다(98% vs. 62%), 브라질(95% vs. 52%), 호주(98% vs. 72%), 일본(95% vs. 0%), 대만(95% vs. 6%)에서 크게 앞섭니다.",
+		},
+		{
+			title: "실제 고객 입력에도 흔들리지 않는 정확도",
+			body: "사용자가 도로명 앞에 상호명을 입력하면 Photon은 26%로 떨어지고 아파트 호수를 추가하면 50%로 떨어집니다. Mailwoman은 이러한 필드를 먼저 분리해 90% 이상을 유지합니다.",
+		},
+		{
+			title: "JVM 없이 35배 빠른 조회",
+			body: "Photon이 2.8 GB 메모리에서 290 ms 걸리는 작업을 Mailwoman은 1 GB 미만의 RAM에서 8 ms 만에 처리하므로 애플리케이션 서버 옆에 바로 배치할 수 있습니다.",
+		},
+		{
+			title: "내장 비주소 판단 보류와 분리된 국가 레이어",
+			body: "Mailwoman은 비주소 텍스트를 93% 비율로 거부하며(Photon은 37%), 데이터베이스 없이 브라우저에서 결제 폼을 파싱하고 국가 주소 대장을 선택적 OpenStreetMap 레이어와 분리해 유지합니다.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="2.8 GB Java 클러스터를 8 ms 로컬 엔진으로 대체하세요"
+	lead="기존 Photon 클라이언트는 그대로 유지하면서 월 $250 정액 상용 라이선스로 35배 빠른 조회 속도와 국가 주소 대장 기반 루프톱 정확도를 확보하세요."
+	links={[
+		{ label: "모든 자체 호스팅 엔진 비교", to: "/compare/self-hosted" },
+		{ label: "Photon 클라이언트 호환 가이드", to: "/guides/use-a-compatible-http-client" },
+		{ label: "데이터 출처 및 허용적 모드", to: "/product/data-and-licensing" },
+		{ label: "전체 벤치마크 방법론", to: "/evidence/comparisons" },
+	]}
+/>

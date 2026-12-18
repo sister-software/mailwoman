@@ -1,0 +1,20 @@
+---
+title: 지원 언어 및 국가
+description: Mailwoman이 각 국가, 언어 및 문자 체계에 대해 지원 대상으로 테스트하는 가장 세밀한 구성 요소를 확인합니다.
+role: reference
+source-of-truth: packages/codex/lib/support/targets.json
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 지원 언어 및 국가
+
+아래 제목은 Mailwoman이 각 국가와 입력 언어에 대해 지원 대상으로 테스트하는 가장 세밀한 구성 요소를 나타냅니다. 지원 대상 깊이 안에서는 잘못된 파싱이나 누락된 결과를 엔지니어링 버그로 취급합니다. 그보다 더 세밀한 깊이에서는 추측하지 않고 해당 구성 요소를 미해결 상태로 둡니다. 이 항목들은 보증이나 서비스 수준 계약(SLA)이 아닌 엔지니어링 테스트 목표를 명시하며, 라이선스의 있는 그대로(as-is) 면책 조항이 그대로 적용됩니다.
+
+예를 들어, 일본어 텍스트로 미국 도시를 식별할 수 있습니다. `ニューヨーク`는 뉴욕시(New York City)로 해석됩니다. 반면 `ブロードウェイ`와 같은 가타카나 도로명은 미해결 상태로 남을 수 있습니다. 같은 국가에 대한 라틴 문자 영어 입력은 주소 지점(address-point) 수준까지 테스트됩니다.
+
+<SupportMatrix />
+
+## `support` 필드 \{#the-support-field\}
+
+`POST /geocode`와 `POST /batch`의 각 지오코딩 행은 해석된 국가 및 입력 문자 체계에 해당하는 `support` 항목을 반환합니다. 값이 `null`이면 해당 조합을 다루는 지원 대상이 없음을 뜻하며, 그렇더라도 결과 자체는 정확할 수 있습니다. `POST /parse`는 국가를 해석하지 않고 파싱된 구성 요소만 반환하므로 응답에서 `support` 필드를 생략합니다.

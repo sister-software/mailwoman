@@ -1,0 +1,91 @@
+---
+title: 단독 우편번호에 국가 컨텍스트 요구하기
+description: 우편번호만 포함된 입력을 파싱하고 지리적 조회를 수행하기 전에 호출자의 국가 컨텍스트를 요청하세요.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/resolver/types.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 단독 우편번호에 국가 컨텍스트 요구하기
+
+사용자가 우편번호만 입력했을 때 지리적 조회를 시도할 충분한 컨텍스트가 있는지 애플리케이션이 판단해야 하는 경우 이 가이드를 사용하세요. 애플리케이션이나 사용자가 제공한 국가 정보를 원본 입력 옆에 함께 보관하세요. 하나의 우편번호 형식은 여러 국가의 형식과 일치할 수 있으므로, 우편번호의 국가를 판별하려면 형태 이상의 컨텍스트가 필요합니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 예제는 텍스트만 파싱하며 지리 데이터베이스를 읽지 않습니다. 다음 파일을 `route-postcodes.ts`로 저장하세요.
+
+## 호출자 국가를 파싱과 분리해 유지
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+
+const cases: Array<{ input: string; applicationCountry: string | null }> = [
+	{ input: "10118", applicationCountry: null },
+	{ input: "10118", applicationCountry: "US" },
+	{ input: "10118-1234", applicationCountry: null },
+]
+
+for (const example of cases) {
+	const result = await parser.parse(example.input)
+	const { postcode } = decodeAsJSON(result.tree)
+
+	const route =
+		result.faults.length || result.kind.kind !== "postcode_only" || !postcode
+			? "review-parse"
+			: example.applicationCountry
+				? "ready-for-country-lookup"
+				: "request-country"
+
+	const formats = result.queryShape.knownFormats.map((match) => match.format).join(", ")
+
+	console.log(
+		`${example.input} (application country: ${example.applicationCountry ?? "none"})\n` +
+			`path: ${result.path}, kind: ${result.kind.kind}, formats: ${formats || "none"}, route: ${route}`
+	)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`applicationCountry`는 애플리케이션이 소유합니다. 파서는 처음 두 사례에서 동일한 입력을 읽습니다. 정책은 애플리케이션 필드를 직접 읽어 국가가 알려진 레코드를 국가 범위 조회로 라우팅하며, 형식 이름이 특정 국가 전용처럼 보이더라도 해당 필드가 없으면 국가를 요청합니다. 조회를 수행할 때는 이 국가를 리졸버 선호 설정으로 전달하세요.
+
+`node route-postcodes.ts`를 실행하세요. 출력 예시는 다음과 같습니다.
+
+```text
+10118 (application country: none)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: request-country
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118 (application country: US)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: ready-for-country-lookup
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118-1234 (application country: none)
+path: fast-path, kind: postcode_only, formats: us_zip4, route: request-country
+┌─────────┬────────────┬──────────────┬───────┬─────┐
+│ (index) │ tag        │ value        │ start │ end │
+├─────────┼────────────┼──────────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118-1234' │ 0     │ 10  │
+└─────────┴────────────┴──────────────┴───────┴─────┘
+```
+
+두 `10118` 입력 모두 `postcode_only` 유형과 동일한 `postcode` 노드를 생성하며, 형식 일치 항목으로 `us_zip`, `fr_postcode`, `de_postcode`를 나열합니다. 국가 `US`는 애플리케이션 레코드에서 온 것이며, 파서는 세 형식 사이의 선택을 열어 둡니다. `us_zip4`에만 일치하고 빠른 경로(fast-path)를 타는 `10118-1234`에 대해서도 이 정책은 애플리케이션에 국가를 요청합니다.
+
+파서는 우편번호 토큰과 형태만 판별합니다. 좌표를 확인하려면 [데이터 번들](../reference/data-and-locales.mdx)을 설치하고 호출자의 국가를 리졸버에 전달한 뒤 후보 근거, `resolution_tier` 및 `epistemic_status`를 확인하세요. 국가 선호 설정은 조회 범위를 좁힐 뿐 그 자체로 좌표를 제공하지는 않습니다. 조회가 `lat`과 `lon`을 `null`로 반환하면 레코드에도 그대로 `null`로 저장하세요. 각 필드의 정의는 [결과 스키마](../reference/schema.mdx)를, 형식·장소·좌표 근거의 구분은 [신뢰도와 한계 설명](../explanation/confidence-and-limits.mdx)을 참고하세요.

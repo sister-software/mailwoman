@@ -1,0 +1,44 @@
+---
+title: 자체 호스팅 지오코딩
+description: 1 GB 미만의 RAM으로 자체 VPC, 서버 또는 에어갭 네트워크 내부에서 전 세계 주소 파싱과 지오코딩을 실행하세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="자체 호스팅 지오코딩"
+	title="전담 데이터베이스 관리자가 되지 않고도 전 세계 지오코딩을 자체 호스팅하세요"
+	lead="비용이나 개인정보 보호 때문에 Google Maps에서 이전한 팀들이 Nominatim의 128 GB PostgreSQL 클러스터, 며칠이 걸리는 전 세계 데이터 적재, 불안정한 Vacuum 작업에 부딪히곤 합니다. Mailwoman은 약 5분 만에 기동되는 사전 빌드된 읽기 전용 SQLite 파일 위에서 1 GB 미만의 RAM으로 전 세계 파싱과 지오코딩을 실행합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "상담 예약", kind: "schedule" },
+		{ label: "자체 호스팅 지오코더 선택하기", to: "/compare/self-hosted" },
+	]}
+/>
+
+## 클러스터를 프로비저닝하기 전에 자체 호스팅 총비용을 비교하세요 \{#compare-total-self-hosted-cost-before-you-provision-a-cluster\}
+
+오픈 소스 지오코더는 SRE 팀이 클라우드 비용과 운영 공수를 합산하기 전까지만 무료로 보입니다. Nominatim은 64–128 GB RAM PostgreSQL 서버(클라우드 컴퓨팅 비용 월 `$500–$1,000+`)와 며칠에 걸친 전 세계 데이터 적재가 필요합니다. Pelias는 Elasticsearch 클러스터(`75 GB` RAM)와 컨테이너 6개가 필요하며, Photon은 `89 GB` 인덱스와 OpenSearch용 JVM 힙 메모리를 요구합니다.
+
+Mailwoman은 월 `$6–$24` 컨테이너에서 전 세계 조회를 실행하는 사전 빌드된 읽기 전용 SQLite 번들을 제공합니다(상용 라이선스 포함 시 월 총 `~$256–$274`, AGPL 하에서는 월 `$6–$24`). 튜닝할 데이터베이스 서버도, 손상될 Write-Ahead Log도, 업데이트 배포 시 며칠 걸리는 재색인 작업도 없습니다. 파일을 읽기 전용으로 마운트하고 `mailwoman doctor`로 체크섬을 검증한 뒤, 무상태 복제본을 추가해 수평 확장하세요.
+
+## 보안 경계에 맞는 배포 방식 선택 \{#match-the-deployment-to-your-security-boundary\}
+
+- **인프로세스 Node.js 또는 TypeScript 라이브러리:** 사이드카나 내부 네트워크 홉 없이 기존 서비스에서 `mailwoman`을 바로 임포트해 실행합니다([첫 파싱 튜토리얼](/start)).
+- **무상태 내부 HTTP 컨테이너:** 외부 인터넷 접속이 차단된 프라이빗 VPC나 에어갭 망 안에서 경량 서버 하나만 실행합니다([서버 실행하기](/tutorials/run-a-server), [국내 주권형 인프라 배포](/guides/sovereign-in-country)).
+- **클라이언트 측 브라우저 워커:** 자체 CDN에서 정적 모델과 WebAssembly 파일을 제공해 임시 폼 입력이 사용자의 탭 밖으로 나가지 않도록 합니다([브라우저 주소 파싱](/features/browser-address-parsing)).
+
+## 보안 및 조달 검토를 통과하도록 설계 \{#built-to-pass-security-and-procurement-review\}
+
+번들에 포함된 모든 데이터셋에는 기계 판독 가능한 출처 및 라이선스 메타데이터가 기록되어 있어 법무·정보 보안 팀이 설치된 데이터와 고객 데이터 흐름을 명확히 검증할 수 있습니다([보안 및 데이터 주권](/features/security-and-sovereignty), [데이터 출처 및 라이선스](/product/data-and-licensing)). 상용 라이선스는 에어갭 네트워크 내부에서도 텔레메트리 비콘이나 외부 라이선스 확인 통신 없이 Ed25519 키로 오프라인 인증됩니다.
+
+<FeatureCTA
+	heading="자체 VPC 내부에 전 세계 지오코딩을 배포하세요"
+	lead="월 $500 이상의 데이터베이스 클러스터와 종량제 API 청구서를 1 GB 미만 읽기 전용 SQLite 런타임으로 대체하세요."
+	links={[
+		{ label: "자체 호스팅 지오코더 선택하기", to: "/compare/self-hosted" },
+		{ label: "보안 및 데이터 주권", to: "/features/security-and-sovereignty" },
+		{ label: "로컬 서버 실행 튜토리얼", to: "/tutorials/run-a-server" },
+	]}
+/>

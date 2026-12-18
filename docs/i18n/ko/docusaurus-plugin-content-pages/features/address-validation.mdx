@@ -1,0 +1,50 @@
+---
+title: 주소 입력 검증
+description: 잘못된 주문이 물류 단계에 도달하거나 유료 택배사 API 크레딧을 소진하기 전에, 누락된 건물 번호, 국가와 맞지 않는 우편번호, 사서함, 배송 메모 같은 비주소 텍스트를 미리 걸러내세요.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="데이터 품질"
+	title="배송 실패와 수동 정리를 유발하기 전에 잘못된 주소를 차단하세요"
+	lead="택배 입력 폼에 아파트 호수가 빠지거나, 도시 필드가 뒤바뀌거나, 사서함이 입력되면 반송, 고객 문의 티켓, 또는 불필요한 검증 크레딧 소진으로 이어집니다. Mailwoman은 조회당 API 요금 없이 주소 구조와 국가별 우편번호 형식을 밀리초 단위로 로컬에서 검사합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "검증 가이드", to: "/guides/validate-records" },
+		{ label: "국가별 주소 형식 보기", to: "/addresses" },
+	]}
+/>
+
+## 배송 실패를 유발하는 네 가지 입력 오류 차단 \{#catch-the-four-mistakes-that-break-fulfillment\}
+
+`10118` 같은 5자리 숫자는 미국, 독일, 프랑스에서 모두 유효할 수 있고, 주소 입력란에 붙여넣은 배송 요청 사항은 단순 정규식을 쉽게 통과합니다. Mailwoman은 전체 문자열을 먼저 파싱한 뒤 50개 이상의 공식 국가별 형식을 바탕으로 국가에 맞는 우편번호 규칙을 적용하여, 고객이 페이지를 떠나기 전에 무엇이 잘못되었는지 정확히 알려 줍니다.
+
+| 입력 오류                      | Mailwoman의 차단 방식                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| 건물 번호 또는 동·호수 누락    | 파싱된 `house_number`와 `unit` 스팬을 검사해 누락된 항목을 안내합니다.             |
+| 국가와 맞지 않는 우편번호 형식 | 파싱된 `postcode`를 도착 국가의 우편번호 규칙에 따라 검증합니다.                   |
+| 택배 주소란에 사서함 입력      | 특송 택배가 사서함으로 발송되지 않도록 `po_box`를 명시적으로 표시합니다.           |
+| 배송 메모 또는 불필요한 텍스트 | 불필요한 텍스트를 CRM에 넣는 대신 비주소 텍스트의 92.75%에 대해 판단을 보류합니다. |
+
+## 오타를 잡기 위해 1,000건당 $10–$41을 지불하지 마세요 \{#stop-paying-1041-per-1000-calls-to-catch-typos\}
+
+Smarty, Loqate, Lob 같은 전용 우편 검증 API는 USPS CASS/DPV 또는 Royal Mail PAF 우편함 배송 가능 여부 검사를 함께 제공하기 때문에 조회당 높은 요금을 부과합니다. 하지만 대부분의 팀은 정돈되지 않은 키 입력, 중복 임포트, 누락된 건물 번호, 비주소 텍스트에 유료 크레딧의 상당 부분을 소진하고 있습니다.
+
+Mailwoman은 USPS CASS/DPV나 Royal Mail PAF 배송 지점 검증 서비스가 아니며, 바로 이 차이 덕분에 예산을 두 가지 방식으로 절감할 수 있습니다.
+
+- **우편 요금 할인 인증이 필요 없는 경우:** 월 $250 정액 라이선스(또는 무료 AGPL) 하에서 로컬 구조 파싱, 우편번호 구문 검사, 루프톱 매칭으로 1,000건당 $10–$41에 달하는 검증 비용을 완전히 대체할 수 있습니다.
+- **배송사가 여전히 USPS DPV를 요구하는 경우:** 유료 검증기 앞단에 Mailwoman을 배치해 잘못되었거나 주소가 아닌 입력을 로컬에서 먼저 파싱·중복 제거·차단하고, 구조적으로 유효한 고유 배송 주소만 다운스트림으로 전송하세요.
+
+정확한 비용 비교는 [Smarty, Loqate, Melissa & Lob vs Mailwoman](/compare/address-validation-apis)에서 확인하고, 파이프라인에 입력 검증 규칙을 연결하는 방법은 [레코드 검증 가이드](/guides/validate-records)를 참고하세요.
+
+<FeatureCTA
+	heading="기본 입력 오류에 1,000건당 $10–$41을 지출하지 마세요"
+	lead="잘못된 레코드가 물류 시스템이나 유료 택배사 검증기에 도달하기 전에 로컬에서 파싱하고, 국가별 우편번호 형식을 확인하며, 비주소 텍스트를 차단하세요."
+	links={[
+		{ label: "주소 검증 API 비교", to: "/compare/address-validation-apis" },
+		{ label: "국가별 우편번호 형식 보기", to: "/addresses" },
+		{ label: "레코드 검증 가이드", to: "/guides/validate-records" },
+	]}
+/>

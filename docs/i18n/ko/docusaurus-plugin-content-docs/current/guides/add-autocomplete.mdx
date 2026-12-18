@@ -1,0 +1,140 @@
+---
+title: 지명 자동완성 추가하기
+description: 지명 추천 엔드포인트를 실행하고 어떤 타이핑 이벤트가 실제 요청을 보내는지 확인합니다.
+role: guide
+source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
+verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 지명 자동완성 추가하기
+
+`@mailwoman/neural-weights-en-us`에 포함된 유한 상태 변환기(FST)를 사용해 사용자가 입력하는 동안 **지명**을 추천합니다. 이 기능은 지리 데이터베이스 없이 동작합니다. 각 추천 항목은 지명과 해당 Who's On First ID로 구성됩니다. 좌표, 도로명 주소, 배달 근거는 다른 출처에서 가져옵니다. 이 가이드에서는 로컬 JSON 엔드포인트를 실행하고 고정된 타이핑 이벤트 시퀀스로 동작을 확인합니다.
+
+## 사전 준비
+
+<CommonPrerequisites />
+
+예제에 필요한 두 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+```
+
+서버를 시작하기 전에 이 프로젝트에 `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin` 파일이 존재하는지 확인하세요. 경로는 프로젝트 디렉터리 기준 상대 경로입니다. 이 지명 인덱스와 좌표 조회에 필요한 지리 데이터베이스의 차이는 [데이터 및 로케일 레퍼런스](../reference/data-and-locales.mdx)에서 설명합니다.
+
+로컬 엔드포인트를 위해 컴퓨터의 3000번 포트가 비어 있어야 합니다.
+
+## 1. 추천 엔드포인트 시작
+
+다음 코드를 `autocomplete-server.ts`로 저장하세요. 이 서버는 FST를 한 번만 불러오고 로컬에서 `GET /suggest?q=...`를 제공합니다. 다음 단계에서 엔드포인트를 점검하는 동안 이 프로세스를 계속 실행해 두세요.
+
+```ts
+import { createServer } from "node:http"
+import { readFile } from "node:fs/promises"
+import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
+
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url ?? "/", "http://localhost")
+
+	if (url.pathname !== "/suggest") {
+		response.writeHead(404).end()
+
+		return
+	}
+
+	const query = url.searchParams.get("q")?.trim() ?? ""
+
+	const entries: Suggestion[] =
+		query.length < 3
+			? []
+			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
+					({ name, placetype, wofID }) => ({ name, placetype, wofID })
+				)
+
+	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
+})
+```
+
+첫 번째 터미널에서 `node autocomplete-server.ts`를 실행하면 서버가 다음을 출력합니다.
+
+```text
+Serving suggestions at http://127.0.0.1:3000/suggest
+```
+
+## 2. 타이핑 입력 확인
+
+같은 프로젝트에 다음 파일을 `autocomplete-check.ts`로 저장하세요. 이 스크립트는 실행 중인 엔드포인트에 일곱 개의 입력 이벤트를 보냅니다. 클라이언트는 앞뒤 공백을 제거했을 때 3자 미만인 입력을 건너뛰고, 공백 제거 후 직전 요청과 쿼리가 같으면 요청을 억제합니다. 이러한 규칙은 애플리케이션이 직접 선택합니다.
+
+```ts
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+let requests = 0
+let lastQuery = ""
+
+for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
+	const query = input.trim()
+
+	if (query.length < 3) {
+		console.log(`${JSON.stringify(input)}: skipped (short)`)
+
+		continue
+	}
+
+	if (query === lastQuery) {
+		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
+
+		continue
+	}
+
+	lastQuery = query
+	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
+
+	requests++
+
+	if (!response.ok) throw new Error(`HTTP ${response.status}`)
+	const data = (await response.json()) as { entries: Suggestion[] }
+
+	console.log(
+		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
+	)
+}
+
+console.log(`HTTP requests: ${requests} of 7 input events`)
+```
+
+서버가 실행 중인 상태에서 두 번째 터미널에서 `node autocomplete-check.ts`를 실행하세요. 예제 실행에서는 클라이언트가 다음을 출력했습니다.
+
+```text
+"s": skipped (short)
+"sa": skipped (short)
+"san": San Antonio (locality); San Diego (locality)
+"san ": skipped (unchanged)
+"san f": San Francisco (locality); San Fernando (locality)
+"san fr": San Francisco (locality); San Francisco Township (localadmin)
+"san franc": San Francisco (locality); San Francisco Township (localadmin)
+HTTP requests: 4 of 7 input events
+```
+
+일곱 개의 입력 이벤트 중 네 건(`san`, `san f`, `san fr`, `san franc`)만 HTTP 요청을 보냈습니다. 앞의 두 이벤트는 이 예제의 3자 규칙보다 짧았고, `san `은 공백을 제거하면 이미 요청한 `san`과 같았습니다. 서버도 짧은 쿼리를 검사하므로 직접 호출에도 클라이언트와 동일한 길이 규칙이 적용됩니다. `dedupeByName: true`는 표시 이름당 하나의 항목만 남기므로 `san franc`의 두 번째 결과가 CLI 기본값과 달라집니다. [기능 안내 페이지](/product/capabilities#place-name-autocomplete)의 CLI 예제는 중복 제거를 꺼 둔 상태를 사용합니다.
+
+클라이언트 확인이 끝난 뒤에도 엔드포인트는 계속 열려 있으므로, 완료하면 Ctrl+C로 중지하세요. 실제 애플리케이션에서는 동일한 공백 제거·길이·중복 쿼리 검사를 거쳐 검색 입력창의 현재 값을 `/suggest`로 전송합니다. 브라우저 페이지에서 호출할 때는 애플리케이션과 같은 출처(origin)에서 엔드포인트를 제공하세요. 반환된 `entries`를 선택 가능한 지명 추천 목록으로 렌더링하고, 각 `wofID`를 장소 식별자로 보관합니다. 이 예제는 고정된 타이핑 시퀀스 한 건의 요청 수를 측정한 것이므로, 디바운스 지연 시간을 정하기 전에 실제 호스트와 입력 분포에서 응답 지연 시간을 측정하세요.
+
+FST는 순위가 매겨진 지명 사전(가제티어) 이름과 각 추천 항목의 `wofID`를 반환합니다. 좌표를 제공하는 별도의 조회 과정은 [지오코딩](/explanation/geocoding)에서, 근거 경계는 [신뢰도와 한계](/explanation/confidence-and-limits)에서 확인하세요.

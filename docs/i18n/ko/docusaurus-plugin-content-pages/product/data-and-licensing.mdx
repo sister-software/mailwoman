@@ -1,0 +1,27 @@
+---
+title: 데이터 및 라이선스
+description: 소프트웨어 라이선스, 지리 데이터 원본 이용 조건, 출처 표시 및 권리 검토가 필요한 항목 안내입니다.
+---
+
+# 데이터 및 라이선스
+
+[소프트웨어 라이선스](/license)는 라이선스 제공자가 권리를 보유한 Mailwoman 코드와 모델 아티팩트에 적용됩니다. AGPL-3.0-only 또는 상용 계약 중 하나를 선택해 사용할 수 있으며, 어느 옵션을 선택하더라도 제3자 구성 요소나 다운로드한 지리 데이터의 이용 조건은 변경되지 않습니다. 상용 모델 학습에는 별도의 계약이 필요합니다.
+
+[모델 출처 기록](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)에는 OpenStreetMap을 포함한 학습 입력 데이터가 명시되어 있습니다. 예측 결과, 조회용 데이터베이스, 고객 데이터셋에 대한 권리는 별도로 검토해야 합니다.
+
+## 데이터 번들과 기록된 이용 조건 \{#data-bundles-and-their-recorded-terms\}
+
+| 번들        | 원본 이용 조건 및 재배포 전 확인 사항                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `candidate` | [Who's On First](https://www.whosonfirst.org/docs/licenses/), [GeoNames](https://www.geonames.org/about.html), [Overture Divisions](https://docs.overturemaps.org/attribution/), 그리고 북아일랜드의 OpenStreetMap을 포함한 우편번호 출처가 혼합되어 있습니다. 일부 입력 데이터의 조건과 정확한 Divisions 릴리스 정보가 확정되지 않았으므로, 번들 전체를 허용적 라이선스로 간주해서는 안 됩니다. |
+| `poi`       | Overture Places 번들에는 CDLA-Permissive-2.0이 기록되어 있습니다. Overture는 Apache 라이선스 출처도 함께 명시하고 있으므로 아티팩트의 출처 고지를 확인하세요.                                                                                                                                                                                                                                    |
+| `fr`        | 이 번들은 Licence Ouverte 2.0 조건의 [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban)을 사용합니다. 출처 표시 요건과 재배포에 적용되는 라이선스 옵션을 확인하세요.                                                                                                                                                                                                       |
+| `us`        | 연방 TIGER/Line 보간 파일은 미국 인구조사국(Census Bureau) 출처 표기를 요청합니다. 별도의 미국 주소 지점(address-point) 레이어는 [National Address Database](https://www.transportation.gov/gis/national-address-database) 및 주·카운티 주소 대장을 활용합니다. 모든 기여 데이터를 퍼블릭 도메인으로 가정하지 말고 각 제공 기관의 이용 조건을 확인하세요.                                        |
+
+해당 아티팩트에 맞는 [게시된 번들 목록](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json)과 [데이터 명세서(SBOM)](pathname:///sbom/mailwoman-data-12.7.0.cdx.json)를 확인하세요. 업스트림 권리 정보나 구성 요소 목록이 누락된 경우에는 권리자와 의도한 사용 범위를 검토해야 합니다. 검색(조회), 학습, 재배포에 대한 허가는 각각 별도로 확인하세요.
+
+## OpenStreetMap 출처 표시 \{#openstreetmap-attribution\}
+
+공개 서비스에서 OpenStreetMap 조회 데이터베이스를 사용하는 경우, [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)를 출처로 명시하고 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) 링크를 제공해야 합니다. 개별 API 응답에 출처 필드가 포함되어 있더라도 사용자가 쉽게 찾을 수 있는 위치에 해당 출처를 표시하세요. [출처 표시 가이드라인](https://osmfoundation.org/wiki/Attribution_Guidelines)과 [지오코딩 가이드라인](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline)은 단일 결과 활용과 체계적인 데이터 추출을 구분하고 있습니다.
+
+호스팅 API는 OSM 기반 조회를 제한하며, 일괄(batch) 응답에서 OSM 결과 및 보강 정보를 제외합니다. [이용 약관](/terms-of-service)에 따라 호스팅 API 결과를 이용해 주소 또는 지리 데이터베이스를 구축하는 행위는 금지됩니다. 대량 OSM 처리가 필요한 경우에는 지역별 추출 파일로 로컬 데이터베이스를 직접 구축하세요. 데이터 출처 선택 또는 제거 절차는 [데이터 추출 가이드라인](/data-extraction-guidelines)과 [데이터 삭제 요청 절차](/data-takedown)를 참고하세요.

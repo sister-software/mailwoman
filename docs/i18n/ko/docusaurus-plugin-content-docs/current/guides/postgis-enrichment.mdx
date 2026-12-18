@@ -1,0 +1,160 @@
+---
+title: PostgreSQL 및 PostGIS에서 주소 파싱 및 지오코딩하기
+description: PostgreSQL 14–18에 pg_mailwoman을 설치해 SQL에서 주소를 파싱하고, 보조 지오코딩 워커를 통해 PostGIS 테이블에 영구 WGS84 포인트를 보강합니다.
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# PostgreSQL 및 PostGIS에서 주소 파싱 및 지오코딩하기
+
+Node.js 의존성 없이 PostgreSQL 14–18 내부에서 우편 주소를 파싱하고, `postgis_tiger_geocoder`의 글로벌 보완 수단으로서 큐 기반 워커를 통해 PostGIS 테이블에 영구 WGS84 포인트 지오메트리를 보강하세요.
+
+[`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) 저장소는 `mailwoman-parse` 위에 `pgrx` `0.19+`로 네이티브 PostgreSQL 확장을 빌드합니다. 신경망 파싱은 PostgreSQL 백엔드 내부에서 동기식으로 실행되며, 글로벌 정방향 지오코딩은 보조 큐(`companion/schema.sql` 및 `companion/worker.mjs`)를 통해 `mailwoman serve`와 비동기식으로 연동되므로 대용량 읽기 전용 공간 데이터베이스가 PostgreSQL 백엔드 메모리를 점유하지 않습니다.
+
+## 사전 요구 사항
+
+- PostgreSQL 14, 15, 16, 17 또는 18 (지오코딩 보조 도구를 사용하는 경우 PostGIS 설치 필요).
+- `postgres` OS 사용자가 마운트하거나 읽을 수 있는 `model.mwn1`과 `model-card.json`이 포함된 로컬 Mailwoman 가중치 디렉터리.
+- 소스에서 빌드하는 경우: Rust 툴체인(edition 2024), `clang` / `libclang-dev`, PostgreSQL 서버 개발 헤더(`postgresql-server-dev-<major>`), 그리고 `Cargo.toml`과 일치하는 `cargo-pgrx`(`0.19.5`).
+- PostGIS 지오코딩 보조 도구를 사용하는 경우: Node.js 24 이상 및 로컬 지리 데이터를 갖춘 실행 중인 `mailwoman serve` 인스턴스.
+
+## 1. `pg_mailwoman` 설치하기
+
+### `cargo-pgrx`로 소스에서 빌드하기
+
+`github.com/mailwoman/pg_mailwoman`을 클론하고, 사용 중인 PostgreSQL 주 버전에 맞춰 `cargo-pgrx`를 초기화한 뒤 컴파일된 확장을 설치합니다:
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### Docker로 실행하기 (`postgis/postgis` + `pg_mailwoman`)
+
+저장소에는 `postgis/postgis` 이미지 위에 `pg_mailwoman`을 빌드하는 Dockerfile이 포함되어 있습니다:
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### PGXN, Apt 또는 RPM용 패키징
+
+- **PGXN:** `META.json`은 소스 배포를 위한 PGXN Meta Spec `v1.0.0`을 준수합니다.
+- **Debian / Ubuntu (Apt) 및 RHEL / Fedora (RPM):** `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config`로 확장 공유 라이브러리, 컨트롤 파일, SQL 스크립트를 스테이징한 뒤 `fpm`, `debhelper` 또는 `rpmbuild`로 `target/release/pg_mailwoman-pg17/`을 패키징하세요.
+
+## 2. 확장 활성화 및 `mailwoman.model_dir` 설정하기
+
+모델 가중치는 디스크에 유지되며 공유 라이브러리에 내장되지 않습니다. `pg_mailwoman`은 다음 순서로 가중치 디렉터리를 찾습니다:
+
+1. `mailwoman.model_dir` GUC (`GucContext::Userset`) — 세션별 `SET`, 데이터베이스나 역할별 `ALTER DATABASE` / `ALTER ROLE`, 또는 클러스터 전체의 `postgresql.conf`로 설정할 수 있습니다.
+2. `MAILWOMAN_MODEL_DIR`.
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` 또는 `MAILWOMAN_DATA_ROOT` (`$MAILWOMAN_DATA_ROOT/weights/en-us`).
+
+확장을 활성화하고 `model-card.json`을 정상적으로 읽는지 확인합니다:
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+재시작 후에도 설정을 유지하려면 `postgresql.conf`에 `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'`를 추가하거나 `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`를 실행하세요. 불러온 파서는 확인된 디렉터리별로 백엔드 메모리에 캐시되므로 이후 호출에서는 디스크에서 가중치를 다시 읽지 않고 재사용합니다.
+
+## 3. SQL에서 주소 파싱 및 정규화하기
+
+| 함수                                                                    | 변동성 및 병렬 처리              | 동작                                                                                                                             |
+| ----------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | `raw`, `normalized_text`, `components`, `spans`, `tokens`, `locale_country`, `outcome_distribution`을 포함한 JSONB를 반환합니다. |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | 가중치를 불러오지 않고 결정론적 대소문자 정규화(`normalize_input_case`)를 적용합니다.                                            |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | `model-card.json`의 `version` 필드를 반환하며, 모델 디렉터리가 설정되지 않았으면 `NULL`을 반환합니다.                            |
+
+로캘 힌트를 비활성화하려면 `locale`에 `NULL`을 전달하세요. `raw` 입력이 `NULL`이면 `NULL`을 반환합니다.
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### `mw_parse_address`가 기본적으로 `STABLE`인 이유 (선택적 `IMMUTABLE` 래퍼)
+
+`mw_parse_address`는 `IMMUTABLE`이 아니라 `STABLE PARALLEL SAFE`로 선언되어 있습니다. `model.mwn1`을 업그레이드하면 동일한 입력 문자열에 대해서도 파싱 스팬과 구성 요소 할당이 달라질 수 있기 때문입니다. PostgreSQL의 표현식 인덱스와 `STORED` 생성 열은 `IMMUTABLE` 함수를 요구합니다. 기본 함수가 `IMMUTABLE`로 표시되어 있다면 디스크의 가중치를 업그레이드했을 때 기존 인덱스 항목이 실시간 쿼리 결과와 조용히 불일치하게 됩니다.
+
+파싱된 구성 요소에 표현식 인덱스가 필요한 경우 저장소의 `sql/immutable-wrapper-example.sql`과 같이 버전을 고정한 `IMMUTABLE` 래퍼 함수를 생성하고, 모델을 업그레이드할 때마다 `REINDEX INDEX CONCURRENTLY`를 필수 단계로 실행하세요:
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. 지오코딩 보조 도구로 PostGIS 테이블 보강하기
+
+PostGIS에는 미국 TIGER/Line 데이터용 `postgis_tiger_geocoder`가 포함되어 있지만, 글로벌 지오코딩은 PostgreSQL 백엔드 내부보다 전용 프로세스에 두는 것이 적합한 읽기 전용 공간 데이터베이스에 의존합니다. `pg_mailwoman`의 `companion/` 디렉터리는 큐 테이블을 로컬 `mailwoman serve` 프로세스와 연결합니다.
+
+1. `companion/schema.sql`을 적용해 `mailwoman_geocode_queue`, `GiST` 공간 인덱스, 알림 트리거 및 `mw_enqueue_geocode()`를 생성합니다:
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. SQL에서 원본 주소를 큐에 등록합니다. 워커가 실행되기 전에 `mw_parse_address`로 `parsed_components`를 동기식으로 채우려면 세 번째 인수로 `true`를 전달하세요:
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. 실행 중인 `mailwoman serve` 인스턴스를 대상으로 보조 워커를 시작합니다(HTTP 서비스 실행 방법은 [컨테이너에 서버 배포하기](./deploy.mdx) 참고):
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:9895
+```
+
+cron 또는 CI 작업에서 큐를 비우고 종료하려면 `--once`를 전달하세요. `companion/worker.mjs`는 `FOR UPDATE SKIP LOCKED`로 대기 중인 행을 점유해 각 주소를 `POST /geocode`로 전송하고, 영구 WGS84 `geometry(Point, 4326)` 값(`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`)을 `parsed_components`(`jsonb`) 및 `resolution_tier`와 함께 기록합니다.
+
+## 한계 및 라이선스
+
+- **파서 범위:** `mailwoman-parse`는 핵심 신경망 파이프라인(대소문자 정규화, 바이트-어간 분할, 7개의 소프트 피드 근거 채널, `locale_hint` 및 `outcome_hint` 조건화, 패킹된 int8 `MWN1` 트랜스포머 추론, 학습된 CRF Viterbi 디코딩)을 TypeScript 및 WASM 런타임과 동등하게 실행합니다. FST 및 페어 인덱스 후처리 단계는 데이터베이스 내부에 포함되지 않으며, 정방향 지오코딩은 PostgreSQL 내부가 아니라 보조 워커를 통해 `mailwoman serve`에서 실행됩니다.
+- **이중 라이선스:** Mailwoman과 `pg_mailwoman`은 `AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스로 제공됩니다. `AGPL-3.0-only` 네트워크 카피레프트 조건을 충족하기 어려운 클라우드 데이터베이스 운영자나 독점 서비스는 `hello@sister.software`로 문의해 상용 라이선스를 이용할 수 있습니다.
+
+## 관련 문서
+
+- Parquet 및 GeoParquet 파일에 대한 분석용 SQL 파싱은 [DuckDB Spatial 및 GeoParquet에서 주소 파싱하기](./duckdb-spatial.mdx)를 참고하세요.
+- `companion/worker.mjs`가 사용하는 `mailwoman serve` 백엔드 실행은 [컨테이너에 서버 배포하기](./deploy.mdx)를 참고하세요.
+- 오프라인 라이선스 검증이 포함된 외부 송신 차단(zero-egress) 환경은 [국가 내 주권 스택 배포하기](./sovereign-in-country.mdx)를 참고하세요.
+- `POST /geocode` 요청 및 응답 필드는 [HTTP 레퍼런스](../reference/http.mdx)를 참고하세요.

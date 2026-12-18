@@ -1,0 +1,231 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman vs GrabMaps"
+description: "동남아시아 커버리지, 1,000건당 $4 저장 결과 요금 및 로컬 파싱 측면에서 Mailwoman과 GrabMaps(ap-southeast-1/ap-southeast-5의 Amazon Location Service 또는 직접 엔터프라이즈 라이선스)를 비교합니다."
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="GrabMaps"
+	title="GrabMaps vs Mailwoman"
+	subtitle="GrabMaps는 좁은 골목(gang, soi), 비공식 POI 및 이륜차 경로를 포착해 라이더가 검증한 동남아시아 8개국 지도 데이터를 구축하며, Amazon Location Service나 직접 엔터프라이즈 계약을 통해 제공됩니다. 반면 1,000건당 $4의 AWS 저장 결과 요금을 없애고, 동남아시아 8개국을 넘어 전 세계로 확장하며, 주소를 로컬에서 파싱하려는 팀은 Mailwoman을 선택합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "AWS GrabMaps 비용 비교하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 100만 건 저장 조회 (AWS)",
+			competitorLabel: "GrabMaps Stored",
+			competitorValue: "월 $4,000",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "직접 라이선스",
+			competitorLabel: "GrabMaps 직접 계약",
+			competitorValue: "엔터프라이즈 견적",
+			mailwomanValue: "AGPL 또는 월 $250",
+		},
+		{
+			label: "국가 커버리지",
+			competitorLabel: "GrabMaps",
+			competitorValue: "동남아 8개국",
+			mailwomanValue: "215개 이상 지역",
+		},
+		{
+			label: "저장 및 캐싱",
+			competitorLabel: "AWS Core 등급",
+			competitorValue: "8× Stored SKU",
+			mailwomanValue: "영구 저장",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "상세 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환하는 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="GrabMaps"
+	competitorPoints={[
+		"싱가포르, 말레이시아, 인도네시아, 태국, 베트남, 필리핀, 미얀마, 캄보디아에서 라스트마일 배송이나 차량 호출 서비스를 운영하며 라이더가 검증한 뒷골목(`gang`, `soi`)과 POI가 필요합니다.",
+		"AWS Location Service(`ap-southeast-1` 또는 `ap-southeast-5`)나 직접 GrabMaps 계약을 통해 이륜차/오토바이 경로 안내 및 동남아시아 실시간 교통 혼잡 모델이 필요합니다.",
+		"모든 조회가 일회성(`IntendedUse=SingleUse`)으로 유지되어 AWS의 1,000건당 $4 Stored 요금이 발생하지 않습니다.",
+	]}
+	mailwomanPoints={[
+		"지오코딩 좌표를 Postgres, Snowflake 또는 CRM에 저장·캐싱해야 하며, Amazon Location Service의 1,000건당 $4.00 `Storage` 등급으로 8배 상승하는 요금을 피하고자 합니다.",
+		"플랫폼이 GrabMaps의 동남아시아 8개국을 넘어 아시아 태평양 및 글로벌 시장 고객을 지원합니다.",
+		"클라우드 API 호출 없이 Node.js나 브라우저 WebAssembly에서 동작하는 독립형 한 줄 신경망 파서와 자체 배송 하차 지점용 프라이빗 BYOD SQLite 레이어를 원합니다.",
+		"AWS IAM과 특정 리전(`ap-southeast-1` / `ap-southeast-5`) 엔드포인트 밖에서 투명한 정액 자체 호스팅 라이선스를 이용하고자 합니다.",
+	]}
+/>
+
+## 상세 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="GrabMaps"
+	caption="GrabMaps vs Mailwoman 비교"
+	groups={[
+		{
+			title: "동남아시아 커버리지 및 API 인터페이스",
+			rows: [
+				{
+					topic: "지리적 커버리지",
+					competitor: {
+						value: "동남아 8개국 (500개 이상 도시)",
+						detail:
+							"싱가포르, 말레이시아, 인도네시아, 태국, 베트남, 필리핀, 미얀마, 캄보디아의 라이더 검증 골목과 현지 POI를 지원하며, 이 8개국 밖에서는 데이터를 반환하지 않습니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "215개 이상 지역 (오픈 데이터 + BYOD)",
+						detail:
+							"동남아시아 및 글로벌 주소를 로컬에서 파싱하고 Who's On First, GeoNames, 선택적 OpenStreetMap, 프라이빗 BYOD SQLite 레이어로 위치를 결정합니다(동남아 도로 깊이 목표나 오토바이 원격 측정은 미포함).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "지원 Places 연산 (AWS)",
+					competitor: {
+						value: "SearchText, ReverseGeocode, Suggest",
+						detail:
+							"Amazon Location Service(`ap-southeast-1` 싱가포르 및 `ap-southeast-5` 말레이시아)에서 GrabMaps는 `SearchText`, `ReverseGeocode`, `Suggest`, `GetPlace`, `SearchNearby`를 지원하며, `Geocode`와 `Autocomplete`는 GrabMaps 지원 목록에 없습니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 파싱, 지오코딩, 역지오코딩, 자동완성",
+						detail:
+							"모든 호스트나 브라우저에서 실행되는 통합 로컬 API와 호환 Nominatim, Photon, libpostal HTTP 어댑터를 제공합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "가격, 저장 약관 및 이식성",
+			rows: [
+				{
+					topic: "AWS 배포 vs 직접 라이선스",
+					competitor: {
+						value: "AWS $0.50–$4/1K · 직접 견적",
+						detail:
+							"AWS Location Service는 Core $0.50/1K(저장 불가), Stored $4.00/1K로 과금하며, GrabMaps 직접 라이선스는 맞춤 엔터프라이즈 견적이 필요합니다. 전체 AWS 등급 세부 사항은 Amazon Location Service 비교 페이지를 참고하세요.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료 (AGPL) 또는 월 $250 정액",
+						detail:
+							"모든 클라우드나 온프레미스 호스트에서 처리량과 무관하게 로컬 조회가 무제한입니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "캐싱 및 영구 저장",
+					competitor: {
+						value: "✕ 캐싱만 해도 Storage 등급 필요",
+						detail:
+							"AWS `IntendedUse` 문서에 따르면 단순 캐싱이라도 결과를 저장하려면 `SingleUse`가 아닌 `IntendedUse=Storage`(1,000건당 $4)가 필요하며 GrabMaps 출처 표시도 필수입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 오픈 좌표 영구 저장",
+						detail:
+							"레코드당 저장 요금이나 필수 지도 캔버스 출처 표시 없이 오픈 데이터셋에서 매칭된 좌표를 영구 보관합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "독립형 파서 및 에어갭 적합성",
+					competitor: {
+						value: "✕ 클라우드 엔드포인트 전용",
+						detail:
+							"AWS `ap-southeast-1` / `ap-southeast-5` 또는 GrabMaps 엔터프라이즈 엔드포인트로의 외부 호출이 필요하며, 비정형 입력도 모두 유료 요청을 발생시킵니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 로컬 파서 및 BYOD",
+						detail:
+							"비정형 주소를 로컬에서 파싱하고 비주소 텍스트의 92.75%를 보류하며, 프라이빗 동남아 배송 로그를 독립된 SQLite 레이어로 마운트할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+GrabMaps 직접 엔터프라이즈 라이선스는 견적 전용입니다. `ap-southeast-1`(싱가포르) 또는 `ap-southeast-5`(말레이시아)에서 [Amazon Location Service](/compare/amazon-location)를 통해 이용할 때는 AWS의 공개 Core(1,000건당 $0.50, 일회성 `SingleUse` 전용) 및 Stored(1,000건당 $4.00, 모든 저장·캐싱에 필수) 요금이 적용됩니다.
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="AWS 경유 GrabMaps는 저장 대상 동남아시아 주소를 어떻게 처리할까요?"
+	intro="물류 시스템이 파싱해 Postgres에 저장해야 하는 좁은 골목(`Gg.`)과 구역 단위(`RT`/`RW`)가 포함된 자카르타 배송 주소를 예로 들어 보겠습니다."
+	input="Jl. Kemang Raya Gg. H. Nawi No. 12, RT 04/RW 02, Jakarta Selatan 12730"
+	competitorName="GrabMaps (AWS)"
+	chips={[
+		{ tag: "street", text: "Jl. Kemang Raya Gg. H. Nawi" },
+		{ tag: "house_number", text: "No. 12" },
+		{ tag: "neighborhood", text: "RT 04/RW 02" },
+		{ tag: "locality", text: "Jakarta Selatan" },
+		{ tag: "postcode", text: "12730" },
+	]}
+	competitorOutcome="저장 시 Stored 호출 과금 (1,000건당 $4)"
+	competitorMeta="AWS Location Service에서 좌표를 확인해 저장하거나 캐싱하려면 `ap-southeast-1` 또는 `ap-southeast-5` 리전에서 `IntendedUse=Storage`(100만 건 기준 월 $4,000)를 사용해야 합니다."
+	mailwomanOutcome="로컬 파싱 · 오픈 또는 BYOD 저장"
+	mailwomanMeta="22 MB 모델로 도로명, 건물 번호, 구역, 도시, 우편번호를 오프라인 분리하고 오픈 레이어나 프라이빗 과거 배송 지점 BYOD SQLite 테이블과 매칭한 뒤 좌표를 영구 저장합니다."
+/>
+
+## GrabMaps와 조합하거나 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "AWS에서 좌표 저장·캐싱을 위해 1,000건당 $4를 지불하지 마세요",
+			body: "Amazon Location Service의 `IntendedUse` 규정에 따라 단기 캐싱에도 1,000건당 $4.00의 `Storage` 등급(100만 건 기준 월 $4,000)이 필요합니다. Mailwoman은 월 $250 정액 라이선스 하나로 오픈 데이터셋과 프라이빗 BYOD 테이블을 로컬에서 처리해 좌표를 영구 보관할 수 있습니다.",
+		},
+		{
+			title: "하나의 엔진으로 아태 지역과 글로벌 시장을 모두 지원하세요",
+			body: "GrabMaps는 동남아시아 8개국만 지원하며 인도, 호주, 일본, 유럽, 북미에 대해서는 결과를 반환하지 않습니다. Mailwoman은 단일 22 MB 모델로 215개 이상 지역을 파싱하며, 로컬 레이어에 없는 동남아 라스트마일 골목에 대해서만 GrabMaps로 위임할 수 있습니다.",
+		},
+		{
+			title: "과거 라이더 배송 좌표를 로컬 BYOD 레이어로 전환하세요",
+			body: "지역 택배사와 이커머스 플랫폼은 이미 완료된 배송에서 수집한 검증된 GPS 하차 좌표를 보유한 경우가 많습니다. Mailwoman은 프라이빗 CSV 테이블을 조회당 요금 없는 독립 로컬 SQLite 레이어로 컴파일합니다.",
+		},
+		{
+			title: "AWS 리전 경계 밖에서도 동일하게 실행하세요",
+			body: "주소 파이프라인을 `ap-southeast-1`이나 `ap-southeast-5` IAM 정책에 묶어 두지 마세요. GCP, Azure, Cloudflare Workers, 온프레미스 Linux 호스트 또는 브라우저 탭에서 Mailwoman을 동일하게 실행할 수 있습니다.",
+		},
+	]}
+/>
+
+자세한 내용은 [GrabMaps](https://grabmaps.grab.com/), [Amazon Location Service GrabMaps 문서](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html), [Amazon Location IntendedUse 규정](https://docs.aws.amazon.com/location/latest/developerguide/places-intended-use.html) 및 [Amazon Location Service vs Mailwoman](/compare/amazon-location) 비교 페이지를 참고하세요.
+
+<CompareCTA
+	heading="동남아시아를 넘어 전 세계에서 1,000건당 $4 저장 요금을 없애세요"
+	lead="지역 및 글로벌 주소를 로컬에서 파싱하고, 검증된 자체 배송 좌표를 BYOD로 연결하며, 정액 비용으로 영구 저장 권한을 확보하세요."
+	links={[
+		{ label: "Amazon Location Service vs Mailwoman", to: "/compare/amazon-location" },
+		{ label: "OneMap (싱가포르) vs Mailwoman", to: "/compare/onemap" },
+		{ label: "NextBillion.ai vs Mailwoman", to: "/compare/nextbillion" },
+	]}
+/>

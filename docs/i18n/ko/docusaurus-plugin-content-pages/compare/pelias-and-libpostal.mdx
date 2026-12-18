@@ -1,0 +1,279 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Pelias 및 libpostal
+description: 메모리 사용량, 구축 시간, 실제 환경 정확도, 브라우저 파싱 및 즉시 교체 가능한 libpostal REST 호환성 측면에서 Mailwoman과 Pelias 및 C libpostal을 비교합니다.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Pelias 및 libpostal vs Mailwoman"
+	subtitle="Pelias는 컨테이너 6개, 75 GB Elasticsearch 클러스터, 그리고 C libpostal 빌드를 함께 조합해야 합니다. Mailwoman은 이 전체 스택을 단일 프로세스와 읽기 전용 SQLite 파일로 대체하여 RAM을 95배 덜 쓰고, 몇 분 만에 시작하며, 훨씬 높은 글로벌 정확도를 제공합니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "메모리 및 구축 시간 차트 보기 ↓", to: "#footprint", variant: "secondary" },
+		{ label: "즉시 교체 libpostal 가이드", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "전 세계 데이터 RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{ label: "전 세계 인덱스 구축", competitorLabel: "Pelias", competitorValue: "1–2일", mailwomanValue: "0분" },
+		{ label: "글로벌 도로명 주소", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
+		{ label: "비주소 텍스트", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "메모리 및 구축 시간" },
+		{ id: "accuracy", label: "정확도" },
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias 및 libpostal"
+	competitorPoints={[
+		"이미 Elasticsearch를 대규모로 운영 중이고 Pelias의 6개 컨테이너 적재 스택을 관리할 인력이 있는 경우.",
+		"MIT 라이선스 서버 코드가 반드시 필요한 경우(C libpostal 라이선스는 별도 확인 필요).",
+		"운영 부담 없는 관리형 Pelias를 원하는 경우 — Geocode Earth vs Mailwoman 문서를 참고하세요.",
+	]}
+	mailwomanPoints={[
+		"Elasticsearch를 유지보수하지 않고 1 GB 미만의 RAM에서 전 세계 지오코더를 실행하고 싶은 경우.",
+		"전 세계, 특히 일본, 대만, 브라질, 베트남에서 훨씬 높은 도로명 주소 정확도가 필요한 경우.",
+		"비주소 텍스트가 잘못된 지도 핀을 찍는 대신 판단 보류를 반환하도록 하고 싶은 경우.",
+		"C libpostal을 컴파일하거나 2 GB 모델을 번들링하지 않고 브라우저와 Node.js에서 주소를 파싱하고 싶은 경우.",
+	]}
+/>
+
+## 메모리, 클라우드 적합성 및 구축 시간 \{#footprint\}
+
+전 세계 대상 Pelias 스택은 컨테이너 6개, 수백 기가바이트의 디스크, 그리고 Elasticsearch 인덱스를 담을 전용 메모리 최적화 머신이 필요합니다. Mailwoman은 1 GB 미만의 RAM에서 단일 프로세스로 전 세계 데이터를 실행합니다.
+
+<ComparisonBarChart
+	title="전 세계 데이터에 필요한 RAM (낮을수록 유리)"
+	unit="GB"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "AWS r7i.4xlarge 기준 컨테이너 6개와 Elasticsearch 클러스터(디스크 약 437 GB).",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "불변 SQLite 파일 위에서 실행되는 단일 Node.js 프로세스입니다.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="전 세계 데이터 적재 및 인덱스 구축 시간 (낮을수록 유리)"
+	subtitle="원본 데이터셋을 다운로드한 뒤 인덱싱에 걸리는 시간입니다."
+	unit="시간"
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48시간+",
+			note: "컨테이너 6개를 연결하고 5개 글로벌 데이터셋을 적재한 뒤 Elasticsearch 인덱싱을 기다려야 합니다.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "구축 0분",
+			note: "npm 설치 후 즉시 파싱할 수 있으며, Elasticsearch 인덱싱 없이 사전 빌드된 SQLite 번들을 엽니다.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 실제 환경 정확도 \{#accuracy\}
+
+Mailwoman은 글로벌 루프톱, 주소 앞 상호명, 아파트, 주요 랜드마크 및 비주소 텍스트 전반에서 전 세계 Pelias를 앞섭니다. 특히 일본, 대만, 베트남, 브라질, 핀란드에서 격차가 가장 큽니다.
+
+<AccuracyChart
+	title="동일한 글로벌 질의에서의 정확도 (높을수록 유리)"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "글로벌 루프톱 (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "글로벌 루프톱 (≤ 1 km)", competitor: 71, mailwoman: 96 },
+		{ scenario: "상호명 + 주소", competitor: 61, mailwoman: 96 },
+		{ scenario: "아파트 및 동·호수", competitor: 70, mailwoman: 90 },
+		{ scenario: "주요 랜드마크", competitor: 37, mailwoman: 79 },
+		{ scenario: "비주소 텍스트", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes·H3·좌표", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+국가별 세부 수치와 방법론은 [전체 벤치마크 부록](/evidence/comparisons)에서 확인하세요.
+
+<AddressDiff
+	heading="Pelias + C libpostal은 미등록 상호명 접두어를 어떻게 처리할까요?"
+	intro="인덱스에 없는 매장명을 앞에 붙이면 Pelias 정확도는 61%로 떨어지며, Elasticsearch와 함께 C libpostal 사이드카가 필요합니다."
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="상호명 포함 시 61% · C 빌드 필요"
+	competitorMeta="미등록 매장명이 앞에 붙으면 정확도가 크게 떨어지며, Elasticsearch 클러스터와 함께 네이티브 C libpostal을 컴파일해야 합니다."
+	mailwomanOutcome="상호명 포함 시 96% · 8 ms"
+	mailwomanMeta="Node.js 또는 브라우저 WebAssembly에서 매장명과 호수를 깔끔하게 분리한 뒤 단일 경량 프로세스에서 도로명 주소를 해결합니다."
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="Pelias 및 libpostal과 Mailwoman 비교"
+	groups={[
+		{
+			title: "인프라 및 속도",
+			rows: [
+				{
+					topic: "컨테이너 스택",
+					competitor: {
+						value: "컨테이너 6개 + Elasticsearch",
+						detail: "Elasticsearch, pip-service, interpolation, libpostal, placeholder, api로 구성됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "단일 프로세스 + SQLite",
+						detail: "읽기 전용 SQLite 파일 위의 단일 Node.js 프로세스 또는 파싱용 브라우저 WebAssembly로 실행됩니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "전 세계 데이터 리소스",
+					competitor: {
+						value: "75 GB RAM, 437 GB 디스크",
+						detail: "대형 메모리 최적화 클라우드 인스턴스가 필요합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "4.65 GB 기본 후보 데이터베이스에 필요한 국가만 선택해 추가합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "중앙값 조회 속도",
+					competitor: {
+						value: "워밍업 13 ms / 부하 시 42 ms",
+						detail: "프로비저닝을 마치면 높은 동시 Elasticsearch 처리량을 감당합니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "로컬 8 ms",
+						detail: "읽기 전용 파일 위에 무상태 컨테이너를 추가해 수평 확장합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "파싱 및 라이선스",
+			rows: [
+				{
+					topic: "독립형 파서",
+					competitor: {
+						value: "네이티브 C 라이브러리 전용",
+						detail: "C 컴파일러와 약 2 GB 모델 다운로드가 필요하며 브라우저에서는 실행할 수 없습니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm + 브라우저 WASM + REST",
+						detail: "사전 빌드된 네이티브 바이너리, 브라우저 폴백 및 즉시 교체용 `@mailwoman/libpostal`을 제공합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "데이터 라이선스",
+					competitor: {
+						value: "모든 임포터 조건 상속",
+						detail: "OpenStreetMap 적재 시 ODbL 1.0 의무가 수반됩니다.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "국가 대장 우선, OSM 선택",
+						detail: "허용적 국가 주소 대장을 선택적 로컬 빌드 OpenStreetMap 레이어와 분리해 유지합니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "소프트웨어 라이선스",
+					competitor: {
+						value: "MIT (Pelias)",
+						detail: "C libpostal 라이선스는 별도로 확인해야 합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 또는 월 $250 정액",
+						detail: "독점 애플리케이션을 위한 연 $2,400 연간 상용 라이선스를 제공합니다.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 팀이 Pelias 및 libpostal에서 전환하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Elasticsearch를 제거하고 RAM을 약 95배 절감",
+			body: "전 세계 Pelias는 컨테이너 6개에 걸쳐 75 GB RAM과 437 GB 디스크를 사용했습니다. Mailwoman은 소형 VM에서 불변 SQLite 파일로 1 GB 미만의 RAM만으로 전 세계 데이터를 서빙합니다.",
+		},
+		{
+			title: "비주소 텍스트에 잘못된 핀이 찍히는 문제 해결",
+			body: "무의미한 문자열, 사람 이름, SKU 또는 메모를 입력해도 Pelias는 3분의 2 확률로 임의의 좌표를 추측했습니다. Mailwoman은 93%의 비율로 판단을 보류해 지도가 오염되지 않도록 합니다.",
+		},
+		{
+			title: "C libpostal 컴파일 과정 생략",
+			body: "네이티브 C libpostal은 Docker 빌드, Apple Silicon 노트북 및 Windows CI를 느리게 만들고 브라우저에서 실행할 수 없습니다. Mailwoman은 사전 빌드된 바이너리, 브라우저 WebAssembly 및 즉시 교체용 libpostal REST 서버와 함께 npm으로 바로 설치됩니다.",
+		},
+		{
+			title: "도로명 주소와 함께 공간 코드 처리",
+			body: "Mailwoman은 도로명 주소와 함께 Plus Codes, H3 셀, 지오해시, 좌표 쌍을 자동으로 디코딩하지만 Pelias는 이를 모두 놓칩니다.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="컨테이너 6개와 Elasticsearch를 단일 프로세스로 대체하세요"
+	lead="월 $250 정액 상용 라이선스로 1 GB 미만 SQLite 지오코딩과 22 MB 글로벌 신경망 파서로 전환하거나 AGPL로 무료 시작해 보세요."
+	links={[
+		{ label: "모든 자체 호스팅 엔진 비교", to: "/compare/self-hosted" },
+		{ label: "libpostal REST 마이그레이션 가이드", to: "/guides/use-a-compatible-http-client" },
+		{ label: "호스팅 Geocode Earth와 비교", to: "/compare/geocode-earth" },
+		{ label: "전체 벤치마크 방법론", to: "/evidence/comparisons" },
+	]}
+/>

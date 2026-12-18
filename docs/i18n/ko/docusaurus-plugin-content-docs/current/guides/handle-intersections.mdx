@@ -1,0 +1,81 @@
+---
+title: 교차로 설명을 검토 대기열로 라우팅하기
+description: 파싱 결과를 교차로 설명으로 처리하기 전에 교차하는 두 도로 구성 요소를 모두 확인하세요.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 교차로 설명을 검토 대기열로 라우팅하기
+
+위치 수집 워크플로가 도로 교차로로 보이는 입력을 받아 담당자가 위치를 확인하기 전에 두 도로 설명을 확보해야 할 때 이 가이드를 사용하세요. 완료하면 스크립트는 교차하는 두 도로가 모두 포함된 파싱 결과를 위치 검토로 보내고, 교차로 파싱 결과에 둘 중 어느 한 도로가 누락된 경우 명확화를 요청합니다. 파서는 텍스트 스팬을 식별할 뿐 교차 지점 좌표는 알 수 없는 상태로 둡니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+먼저 필요한 패키지를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 예제는 텍스트만 파싱하며 지리 데이터베이스를 읽지 않습니다. 다음 파일을 `route-intersection.ts`로 저장하세요.
+
+## 두 도로 구성 요소 확인
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser()
+
+for (const input of ["5th Avenue and Main Street, Springfield, IL", "5th and Main"]) {
+	const result = await parser.parse(input)
+	const { intersection_a: first, intersection_b: second } = decodeAsJSON(result.tree)
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: first && second
+			? "crossing-description-review"
+			: result.kind.kind === "intersection"
+				? "request-clarification"
+				: "other-address-flow"
+
+	const alternatives = result.kind.alternatives.map((alternative) => alternative.kind).join(", ")
+
+	console.log(`${input}\nkind: ${result.kind.kind} (alternatives: ${alternatives || "none"}), route: ${route}`)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+이 애플리케이션 규칙은 `intersection_a`와 `intersection_b` 노드가 모두 존재하고 `faults` 목록이 비어 있어야 합니다. 진단을 위해 쿼리 유형과 대안 유형도 함께 기록합니다. 최상위 유형이 `intersection`이지만 트리에 교차 도로 구성 요소 중 하나라도 없으면 명확화를 요청합니다. 이 규칙은 구성 요소 트리를 기준으로 라우팅을 결정하며 좌표는 알 수 없는 상태로 둡니다.
+
+`node route-intersection.ts`를 실행하세요. 출력 예시는 다음과 같습니다.
+
+```text
+5th Avenue and Main Street, Springfield, IL
+kind: structured_address (alternatives: intersection, vague), route: crossing-description-review
+┌─────────┬──────────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag              │ value         │ start │ end │
+├─────────┼──────────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'intersection_a' │ '5th Avenue'  │ 0     │ 10  │
+│ 1       │ 'intersection_b' │ 'Main Street' │ 15    │ 26  │
+│ 2       │ 'locality'       │ 'Springfield' │ 28    │ 39  │
+│ 3       │ 'region'         │ 'IL'          │ 41    │ 43  │
+└─────────┴──────────────────┴───────────────┴───────┴─────┘
+5th and Main
+kind: intersection (alternatives: landmark, structured_address, vague), route: request-clarification
+┌─────────┬─────────┬────────────────┬───────┬─────┐
+│ (index) │ tag     │ value          │ start │ end │
+├─────────┼─────────┼────────────────┼───────┼─────┤
+│ 0       │ 'venue' │ '5th and Main' │ 0     │ 12  │
+└─────────┴─────────┴────────────────┴───────┴─────┘
+```
+
+`5th Avenue and Main Street, Springfield, IL`의 경우 반환된 유형은 `structured_address`이고 트리에는 `intersection_a: "5th Avenue"`와 `intersection_b: "Main Street"`가 포함됩니다. 애플리케이션은 이 두 문자열을 `crossing-description-review`로 보냅니다. `5th and Main`의 경우 반환된 유형은 `intersection`이고 트리에는 `venue: "5th and Main"`만 포함되므로 애플리케이션이 명확화를 요청합니다.
+
+`crossing-description-review`에서는 검토자에게 원본 입력과 반환된 두 도로 스팬을 모두 제공하세요. `request-clarification`에서는 입력자에게 두 도로명과 도시(locality) 이름을 모두 적어 달라고 요청하세요. `other-address-flow`는 일반 주소 수집 흐름으로 보내고, `review-stage-fault`는 반환된 스팬을 사용하기 전에 원인을 조사하세요. 이 라우트는 애플리케이션의 다음 동작을 결정할 뿐 두 도로가 실제로 교차하는지 검증하지는 않습니다.
+
+이 스크립트는 지리적 조회를 실행하지 않았으므로 두 결과 모두 교차 지점 좌표는 알 수 없는 상태로 남습니다. 도시 이름과 두 도로명의 쌍은 교차로를 설명할 뿐입니다. 검증된 교차 지점을 얻으려면 지원되는 지리 출처, 정확한 입력에 대해 테스트된 조회, 그리고 해당 지점이 교차로를 나타낸다는 근거가 필요합니다. 이 워크플로를 추가하기 전에 [데이터 사전 요구 사항](../reference/data-and-locales.mdx), [결과 스키마](../reference/schema.mdx) 및 [신뢰도와 한계 설명](../explanation/confidence-and-limits.mdx)을 확인하세요.

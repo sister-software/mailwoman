@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Smarty (SmartyStreets)
+description: 구독 연동 삭제 조항, 분리된 제품 SKU, 로컬 프라이버시 및 USPS CASS 범위 측면에서 Mailwoman과 Smarty US Address Verification, Rooftop Geocoding, International Verification을 비교합니다.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="Smarty vs Mailwoman"
+	subtitle="Smarty는 USPS CASS/DPV 우편 배달 가능 여부 검증, RDI 주거용 플래그 또는 SmartyKey 부동산 데이터 보강이 필요한 미국 팀들이 주로 선택하는 클라우드 API입니다. 팀이 Mailwoman으로 전환하는 이유는 검증, 루프톱 지오코딩, 자동완성 및 국제 조회마다 별도의 티어 SKU 비용을 내는 구조를 없애고, 30일 삭제 조항 없이 좌표를 영구 저장하기 위해서입니다."
+	actions={[
+		{ label: "상용 라이선스 구매", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Smarty 비용 비교하기 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL로 무료 시작", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "월 17만 건 미국 검증 시",
+			competitorLabel: "Smarty 미국 전용",
+			competitorValue: "월 $485",
+			mailwomanValue: "월 $250",
+		},
+		{
+			label: "해지 시 루프톱 좌표 처리",
+			competitorLabel: "Smarty 표준",
+			competitorValue: "30일 내 삭제",
+			mailwomanValue: "영구 보관",
+		},
+		{
+			label: "제품 구성",
+			competitorLabel: "Smarty",
+			competitorValue: "4개 이상 별도 SKU",
+			mailwomanValue: "단일 통합 라이선스",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "인증 지원",
+			mailwomanValue: "CASS/DPV 미지원",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "항목별 비교" },
+		{ id: "cost", label: "비용 계산기" },
+		{ id: "why-switch", label: "전환 이유" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"미국 내 실물 우편물을 발송하며 USPS CASS 인증, DPV 우편함 실존 확인, LACSLink/SuiteLink 갱신 또는 RDI 상업용·주거용 배송 플래그가 필수인 경우.",
+		"Smarty의 US Master Address List(`SmartyKey`)와 상업용 미국 부동산 평가 보강 속성에 의존하는 경우.",
+		"월간 조회량이 미국 전용 2.5만 건 미만이고 인프라 운영 없는 클라우드 API를 선호하는 경우.",
+	]}
+	mailwomanPoints={[
+		"별도의 Perpetual Retention Right를 구매하거나 해지 시 40일 이내 파기 증명서를 제출하지 않고도 Postgres나 Snowflake에 루프톱 좌표를 영구 저장하고 싶은 경우.",
+		"조회량이 월 8.5만 건을 넘거나 검증, 루프톱 지오코딩, 자동완성, 국제 주소를 아울러 여러 Smarty SKU를 함께 써야 하는 경우.",
+		"헬스케어, 보험, 핀테크 또는 데이터 주권 정책상 기본 120일 서버 로그 보관이 적용되는 공급업체 API로 고객 주소를 보낼 수 없는 경우.",
+		"로컬에서 파싱, 중복 제거 및 비주소 텍스트 거부(92.75% 비주소 판단 보류)를 먼저 수행하여 구조적으로 유효한 고유 우편 주소만 Smarty CASS로 보내고 싶은 경우.",
+	]}
+/>
+
+## 항목별 비교 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="Smarty와 Mailwoman 비교"
+	groups={[
+		{
+			title: "요금제 및 제품 번들링",
+			rows: [
+				{
+					topic: "미국 검증 요금 등급",
+					competitor: {
+						value: "월 $380 (8.5만) · 월 $485 (17만)",
+						detail:
+							"공개 상한은 월 17만 건까지이며 그 이상은 별도 견적이 필요합니다. 상한을 소진하면 HTTP 402 Payment Required가 반환됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "무료(AGPL) 또는 월 $250 정액",
+						detail: "미국 및 글로벌 주소에서 처리량 제한 없이 로컬 조회를 실행합니다. 호스팅 비용은 별도입니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "루프톱, 자동완성 및 글로벌 SKU",
+					competitor: {
+						value: "별도 구독으로 각각 과금",
+						detail:
+							"US Rooftop Geocoding(월 $125~), US Autocomplete Pro, International Verification(월 $95~), International Geocoding(월 $128~)이 모두 별도 플랜입니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 단일 통합 플랫폼",
+						detail:
+							"22 MB 글로벌 파서, 브라우저 WebAssembly, 로컬 자동완성, 26개 국가 주소 대장 및 OpenStreetMap을 하나의 정액 라이선스로 제공합니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "보관 의무, 프라이버시 및 USPS 범위",
+			rows: [
+				{
+					topic: "해지 시 루프톱 좌표 보관",
+					competitor: {
+						value: "✕ 30일 내 삭제 + 서명 증명서",
+						detail:
+							"Smarty의 High-Accuracy Geocode Data 약관은 별도의 Perpetual Retention Right를 구매하지 않는 한 해지 후 30일 이내 모든 사본 삭제 및 40일 이내 임원 서명 파기 증명서 제출을 요구합니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 영구 저장 포함",
+						detail:
+							"해지 후 삭제 의무 없이 공공 국가 주소 대장과 OpenStreetMap에서 얻은 지오코딩 좌표를 영구 보관할 수 있습니다.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ 공인 USPS 데이터",
+						detail: "활성 미국 배송 지점, 공실 여부, LACSLink, SuiteLink 및 주거용·상업용 RDI를 검증합니다.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/DPV 검증기 아님",
+						detail:
+							"Mailwoman은 USPS 우편함 인증이 아니라 신경망 파싱, 구조 검증, 중복 제거 및 루프톱 지오코딩을 담당합니다.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "고객 PII 및 로그 보관",
+					competitor: {
+						value: "클라우드 API (기본 120일 로그)",
+						detail:
+							"Enhanced Data Privacy를 별도 구성하지 않으면 정제된 입력 데이터가 Smarty 서버에 최대 120일간 보관됩니다.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ PII 외부 유출 제로 (VPC / 브라우저)",
+						detail:
+							"외부 트래픽 없이 Node.js, `--network none` 컨테이너 또는 브라우저 WebAssembly에서 로컬 실행됩니다.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 대화형 비용 비교 \{#cost\}
+
+Smarty의 공개 US Address Verification 등급(월 1천 건–17만 건, 17만 건 초과는 맞춤 견적) 및 기타 검증 API와 Mailwoman의 정액 라이선스를 비교해 보세요.
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	heading="Smarty는 호수 파싱과 루프톱 저장을 어떻게 처리할까요?"
+	intro="구조화된 필드와 영구 저장할 루프톱 좌표가 모두 필요한 워크플로에서 고객이 도로명 앞에 아파트 호수를 붙여넣었을 때의 차이를 확인해 보세요."
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="미국 검증 + 루프톱 별도 SKU"
+	competitorMeta="월간 검증 상한과 루프톱 상한을 각각 소모하고 Smarty 서버에 입력을 기록하며, 고정밀 지오코딩 결과의 해지 후 보관을 제한합니다."
+	mailwomanOutcome="로컬 파싱 및 지오코딩 · 영구 저장"
+	mailwomanMeta="API 호출 없이 브라우저 WebAssembly나 Node.js에서 파싱하고, 미국 National Address Database로 로컬 조회해 좌표를 영구 보관합니다."
+/>
+
+## 팀이 Smarty에서 전환하거나 앞단에 Mailwoman을 배치하는 이유 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "파기 증명서 없이 지오코딩 데이터베이스를 영구 보관",
+			body: "Smarty의 고정밀 지오코딩 약관은 별도의 Perpetual Retention Right를 구매하지 않으면 해지 후 루프톱 좌표 보관을 금지하며, 30일 이내 삭제 및 40일 이내 임원 서명 증명서 제출을 요구합니다. Mailwoman은 영구 저장이 가능한 공공 국가 주소 대장을 기반으로 좌표를 결정합니다.",
+		},
+		{
+			title: "분리된 4개 Smarty 구독을 월 $250 단일 라이선스로 통합",
+			body: "US Verification(8.5만–17만 건 기준 월 $380–$485), US Rooftop Geocoding, US Autocomplete Pro, International Verification을 따로 구독하면 비용이 빠르게 불어나고 상한에 도달하면 HTTP 402가 반환됩니다. Mailwoman은 글로벌 파싱, 자동완성, 로컬 지오코딩을 하나의 정액 라이선스로 묶어 제공합니다.",
+		},
+		{
+			title: "USPS CASS 비용을 내기 전에 비정형 입력을 사전 필터링",
+			body: "배송 워크플로에 Smarty의 USPS DPV나 RDI 플래그가 정말로 필요하다면 그 앞단에 Mailwoman을 배치하세요. Mailwoman이 복잡한 결제 텍스트를 파싱하고 중복을 제거하며 비주소 텍스트를 로컬에서 거부(92.75% 판단 보류)하므로, 정제된 고유 우편 주소에 대해서만 Smarty 비용을 지불하면 됩니다.",
+		},
+		{
+			title: "헬스케어, 보험, 핀테크 PII를 VPC 내부에 유지",
+			body: "고객 주소가 인프라 밖으로 전혀 나가지 않으므로 120일 공급업체 로그 보관과 제3자 하위 처리자 심사 부담을 없앨 수 있습니다.",
+		},
+	]}
+/>
+
+[Smarty US Address Verification 요금제](https://www.smarty.com/pricing/us-address-verification) 및 [Smarty High-Accuracy Geocode Data 약관](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data)을 확인해 보세요.
+
+<CompareCTA
+	heading="정액 비용으로 로컬 파싱, 중복 제거, 지오코딩을 실행하세요"
+	lead="월간 조회 상한 없이 영구 좌표 저장을 지원하는 Mailwoman을 Node.js, 브라우저 WebAssembly 또는 에어갭 컨테이너에서 실행하세요."
+	links={[
+		{ label: "모든 주소 검증 API 비교", to: "/compare/address-validation-apis" },
+		{ label: "이커머스 결제 및 폼 입력", to: "/features/ecommerce-checkout" },
+		{ label: "전체 요금 계산기", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

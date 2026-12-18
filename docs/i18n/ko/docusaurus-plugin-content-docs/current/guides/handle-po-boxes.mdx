@@ -1,0 +1,104 @@
+---
+title: 사서함(PO Box) 레코드를 우편 검토 대기열로 라우팅하기
+description: 사서함(PO Box) 파싱 결과를 식별하고 우편물 수령 처리를 건물 좌표 활용과 분리해 유지하세요.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 사서함(PO Box) 레코드를 우편 검토 대기열로 라우팅하기
+
+<Country code="US" /> 우편 주소 수집 워크플로에서 사서함(PO Box) 레코드를 건물 좌표 워크플로용 레코드와 분리해야 할 때
+이 가이드를 사용하세요. 완료하면 스크립트는 완전한 사서함을 우편 검토 대기열로 보내고, 불완전한 사서함에 대해서는 누락된
+지역 필드를 요청하며, 다른 주소 유형은 각각의 수집 경로로 보냅니다. 파서 오류는 기술 검토로 전달합니다. 이는
+애플리케이션의 정책 결정이며, 사서함의 실존 여부와 우편물 수령 가능 여부는 우정 당국에서 확인해야 합니다.
+
+## 사전 요구 사항
+
+<CommonPrerequisites />
+
+파서를 설치하세요.
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+이 예제는 영어 모델을 사용하며 지리 데이터베이스를 읽지 않습니다. 다음 전체 스크립트를 `route-po-box.ts`로 저장하세요.
+
+## 파싱 및 우편 수집 규칙 적용
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+const required = ["po_box", "locality", "region", "postcode"] as const
+
+await using parser = await createParser()
+
+for (const input of ["PO Box 1234, Springfield, IL 62701", "PO Box 1234", "350 5th Ave, New York, NY 10118"]) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: result.kind.kind !== "po_box"
+			? "other-address-flow"
+			: missing.length
+				? "request-more-input"
+				: "mailing-address-review"
+
+	console.log(
+		`${input}\nkind: ${result.kind.kind}, route: ${route}, missing: ${route === "request-more-input" ? missing.join(", ") : "none"}`
+	)
+
+	if (result.faults.length) {
+		console.error(`parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`decodeAsJSON`은 필수 필드 검사를 위해 태그당 하나의 값을 제공합니다. `flattenTreeNodes`는 반환된 구성 요소를 원본 순서대로 나열하며, `console.table`은 각 구성 요소의 태그, 값, 오프셋을 출력합니다. 이 규칙은 쿼리 유형을 확인하기 전에 먼저 단계 오류(stage fault)를 기술 검토로 보내고 오류 내용을 출력합니다. 사서함이 아닌 유형은 일반 주소 흐름으로 보냅니다. `po_box` 유형의 경우 레코드를 애플리케이션의 우편 검토 대기열에 넣기 전에 `po_box`, `locality`, `region`, `postcode` 구성 요소가 모두 있어야 합니다. 누락된 필드가 있으면 추가 입력을 요청합니다. 애플리케이션은 파서 로케일과 별도로 <Country code="US" /> 우편 수집 컨텍스트를 제공합니다.
+
+`node route-po-box.ts`를 실행하세요. 출력 예시는 다음과 같습니다.
+
+```text
+PO Box 1234, Springfield, IL 62701
+kind: po_box, route: mailing-address-review, missing: none
+┌─────────┬────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag        │ value         │ start │ end │
+├─────────┼────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box'   │ 'PO Box 1234' │ 0     │ 11  │
+│ 1       │ 'locality' │ 'Springfield' │ 13    │ 24  │
+│ 2       │ 'region'   │ 'IL'          │ 26    │ 28  │
+│ 3       │ 'postcode' │ '62701'       │ 29    │ 34  │
+└─────────┴────────────┴───────────────┴───────┴─────┘
+PO Box 1234
+kind: po_box, route: request-more-input, missing: locality, region, postcode
+┌─────────┬──────────┬───────────────┬───────┬─────┐
+│ (index) │ tag      │ value         │ start │ end │
+├─────────┼──────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box' │ 'PO Box 1234' │ 0     │ 11  │
+└─────────┴──────────┴───────────────┴───────┴─────┘
+350 5th Ave, New York, NY 10118
+kind: structured_address, route: other-address-flow, missing: none
+┌─────────┬─────────────────┬────────────┬───────┬─────┐
+│ (index) │ tag             │ value      │ start │ end │
+├─────────┼─────────────────┼────────────┼───────┼─────┤
+│ 0       │ 'house_number'  │ '350'      │ 0     │ 3   │
+│ 1       │ 'street'        │ '5th'      │ 4     │ 7   │
+│ 2       │ 'street_suffix' │ 'Ave'      │ 8     │ 11  │
+│ 3       │ 'locality'      │ 'New York' │ 13    │ 21  │
+│ 4       │ 'region'        │ 'NY'       │ 23    │ 25  │
+│ 5       │ 'postcode'      │ '10118'    │ 26    │ 31  │
+└─────────┴─────────────────┴────────────┴───────┴─────┘
+```
+
+`PO Box 1234, Springfield, IL 62701`의 경우 파서는 `po_box` 유형과 `PO Box 1234`가 담긴 `po_box` 구성 요소를 반환했습니다. 첫 번째 레코드에는 이 수집 절차에 필요한 네 가지 구성 요소가 모두 있으므로 애플리케이션이 우편 주소 검토로 라우팅합니다. `PO Box 1234`의 경우 파싱 결과에 사서함 구성 요소는 있지만 세 가지 지역 필드가 없으므로 애플리케이션이 추가 입력을 요청합니다. `350 5th Ave, New York, NY 10118` 레코드는 `structured_address` 유형이므로 일반 주소 흐름을 따릅니다. 이 레코드들의 배달 가능 여부와 건물 위치는 모두 알 수 없는 상태로 남습니다.
+
+`mailing-address-review`는 사서함 번호와 배달 요구 사항을 확인할 수 있는 검토자에게 보내세요. `request-more-input`에서는 입력자에게 누락된 것으로 나열된 필드를 요청하세요. `other-address-flow`는 도로명 주소 수집 흐름으로 보내고, `review-stage-fault`는 우편 발송 결정을 내리기 전에 원인을 조사하세요. 도로명 주소 정책 예시는 [레코드 검증 가이드](./validate-records.mdx)에서 확인할 수 있습니다.
+
+이 스크립트는 지오코딩을 호출하지 않습니다. 도시나 우체국에 대해 반환된 좌표를 위치 용도로 사용하려면 별도의 출처 및 정밀도 근거가 필요하며, 사서함 파싱 결과나 거친 장소 좌표는 건물 목적지가 아닙니다. 좌표가 필요하다면 먼저 [지리 데이터 번들](../reference/data-and-locales.mdx)을 설치 및 검증한 뒤 [결과 스키마](../reference/schema.mdx)에서 반환된 `resolution_tier`, `epistemic_status` 및 좌표 출처를 확인하세요. 파서 점수가 좌표 문제나 배달 가능성 문제에 답하지 않는 이유는 [신뢰도와 한계 설명](../explanation/confidence-and-limits.mdx)을 참고하세요.
