@@ -91,6 +91,7 @@ const READ_FROM = {
 
 const {
 	attention,
+	po_box,
 	unit,
 	venue,
 	house_number,
@@ -347,6 +348,7 @@ ${country}`,
 	// of their own (`Bangalore` / `Karnataka` / `560082`), where libaddressinput's
 	// `%C %Z%n%S` puts the PIN before the state.
 	IN: addr`${attention}
+${po_box}
 ${unit}
 ${venue}
 ${numberFirstCommaStreetNoUnit}
@@ -540,6 +542,7 @@ export const WRITTEN_LAYOUTS: Readonly<Record<string, readonly WrittenLayout[]>>
 		{
 			// `Bengaluru, Karnataka 560001`: the region before the PIN, as US addresses place a ZIP Code.
 			layout: addr`${attention}
+${po_box}
 ${unit}
 ${venue}
 ${numberFirstCommaStreetNoUnit}
