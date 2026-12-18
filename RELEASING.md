@@ -927,6 +927,19 @@ runs from CI through OIDC, with **no npm credentials anywhere**. The order is:
 > Verify with `curl -s https://public.mailwoman.post/mailwoman/en-us/releases.json | jq .defaultVersion`
 > and an md5 of the served `model.onnx` against the artifact the promotion eval passed. CI's weight fetch reads HF. The
 > demo reads R2. A release is done when both backends agree.
+>
+> **Published data catalog (`catalog/v1.json`):** Whenever bundle definitions, artifact keys, or live object sizes change,
+> regenerate and publish `catalog/v1.json` so `mailwoman data pull` picks up the live manifest without waiting for an npm release:
+>
+> ```sh
+> mkdir -p /tmp/mw-catalog-stage/catalog
+> node packages/mailwoman/tools/dev-tools/data/published-bundles.run.ts \
+>   --write-catalog /tmp/mw-catalog-stage/catalog/v1.json
+> set -a; . ./.env; set +a   # RCLONE_S3_PUBLIC_* creds
+> node packages/mailwoman/tools/dev-tools/data/publish-public-bucket.run.ts --src /tmp/mw-catalog-stage
+> curl -sf -H "X-Mailwoman-Client: mailwoman-release-check" \
+>   https://public.mailwoman.post/mailwoman/catalog/v1.json | jq '{schemaVersion, generatedAt, bundles: (.bundles | keys)}'
+> ```
 
 2. **Publish all packages from CI** by running `publish.yml` at the same version. The "Fetch weight binaries from
    Hugging Face" step pulls `model.onnx` + `tokenizer.model` from the public bucket (no auth) into the

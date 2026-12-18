@@ -33,7 +33,7 @@ npx mailwoman data pull us --only us-dc --dry-run
 npx mailwoman data pull us --only us-vt --dry-run
 ```
 
-Check the `--dry-run` output for current download sizes (roughly 4.7 GB for `candidate`, 7 GB for `fr`, 8 MB for DC, and 60 MB for Vermont) before running the pulls. The `candidate` bundle resolves places worldwide, `fr` supplies French address points, and the US state downloads provide TIGER/Line street ranges for interpolation. [Data and locales](../reference/data-and-locales.mdx) lists every bundle.
+Check the `--dry-run` output for current download sizes (roughly 5.1 GB for `places`, 7 GB for `fr`, 8 MB for DC, and 60 MB for Vermont) before running the pulls. The `places` bundle resolves places worldwide, `fr` supplies French address points, and the US state downloads provide TIGER/Line street ranges for interpolation. [Data and locales](../reference/data-and-locales.mdx) lists every bundle.
 
 ```sh
 npx mailwoman data pull places fr

@@ -74,6 +74,7 @@ export function isPrefixDirectoryFor(directory: string, declaredNames: readonly 
 }
 
 const DECLARED_NAME = /\bspec\s*=\s*\{\s*name\s*:\s*["'`]([^"'`]+)["'`]/u
+const DECLARED_DESCRIPTION = /\bspec\s*=\s*\{[^{}[\]]*\bdescription\s*:\s*["'`]([^"'`]+)["'`]/u
 
 /**
  * The command name a compiled module declares, read from its text rather than imported because
@@ -83,4 +84,15 @@ const DECLARED_NAME = /\bspec\s*=\s*\{\s*name\s*:\s*["'`]([^"'`]+)["'`]/u
  */
 export function declaredCommandName(source: string, fallback: string): string {
 	return DECLARED_NAME.exec(source)?.[1] ?? fallback
+}
+
+/**
+ * Top-level `spec.description` of a compiled command module, read from its text without importing it.
+ */
+export function declaredCommandDescription(source: string): string {
+	const raw = DECLARED_DESCRIPTION.exec(source)?.[1]?.trim()
+
+	if (!raw) return ""
+
+	return raw.endsWith(".") ? raw : `${raw}.`
 }

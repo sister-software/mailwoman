@@ -4,8 +4,8 @@
 #
 # The image installs the published @mailwoman/* packages from npm rather than building the monorepo:
 # mailwoman, the native API and the drop-in servers, with the weights. What runs here is what a consumer
-# installs. docker/package.json lists the packages, and docker/server.ts is the entrypoint, a native /v1
-# API that answers parse requests when no data volume is mounted.
+# installs. docker/package.json lists the packages, and docker/server.ts is the entrypoint, a unified HTTP
+# and OGC API that answers parse requests when no data volume is mounted.
 #
 # MAILWOMAN_VERSION sets the version of every package. The publish workflow passes the release version,
 # so a tagged image holds the packages of that release. A build without the argument installs `latest`.
@@ -67,14 +67,14 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 	CMD ["node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
 LABEL org.opencontainers.image.title="mailwoman" \
-	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — unified /v1 and OGC HTTP API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
+	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
 	org.opencontainers.image.source="https://github.com/sister-software/mailwoman" \
 	org.opencontainers.image.url="https://mailwoman.post" \
 	org.opencontainers.image.documentation="https://mailwoman.post/docs" \
 	org.opencontainers.image.licenses="AGPL-3.0-only OR LicenseRef-Commercial" \
 	org.opencontainers.image.vendor="Sister Software"
 
-# Default: the native /v1 API. Drop-in servers are also installed — override CMD to run one instead:
+# Default: the unified HTTP and OGC API. Drop-in servers are also installed — override CMD to run one instead:
 #   node node_modules/@mailwoman/nominatim/out/cli/main.js   (Nominatim-compatible /search /reverse, port 8080)
 #   node node_modules/@mailwoman/photon/out/cli/main.js       (Photon-compatible /api /reverse, port 2322)
 #   node node_modules/@mailwoman/libpostal/out/cli/main.js    (libpostal-compatible /parse /expand, port 8081)

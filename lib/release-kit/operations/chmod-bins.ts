@@ -52,6 +52,7 @@ export const chmodBinsOperation = defineOperation({
 	options: { workspace: { type: "string" } },
 	inputSchema: z.object({ workspace: text }).strict(),
 	outputSchema: chmodBinsOutput,
+	formatOutput: () => "",
 	async run(input, context) {
 		const workspaces = await WorkspacePackages.read(context.repoRoot)
 

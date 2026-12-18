@@ -49,7 +49,7 @@ Open **Settings -> Options -> Mailwoman** (or **Plugins -> Mailwoman -> Mailwoma
 
 Expand **Advanced: Batching & Concurrency** when you need to tune batch size (`1–500`, default `100`), concurrent workers (`1–8`, default `4`), or request timeout (`30 s`).
 
-Address parsing (`POST /parse`, `POST /parse/batch`) and postal formatting (`POST /format`) work immediately with zero downloaded data. Click **Install Candidate Data** in the dock banner or Settings (or run `mailwoman data pull candidate`) to enable local forward geocoding and reverse lookup.
+Address parsing (`POST /parse`, `POST /parse/batch`) and postal formatting (`POST /format`) work immediately with zero downloaded data. Click **Install Candidate Data** in the dock banner or Settings (or run `mailwoman data pull places`) to enable local forward geocoding and reverse lookup.
 
 ## 4. Use the interactive map tools
 
@@ -80,7 +80,7 @@ Two advanced options help with QA and Model Designer workflows:
 - **Mailwoman CLI not found:** Install Node.js 24+ and run `npm install -g mailwoman`, or browse to your `mailwoman` / `npx` binary in **Settings -> Options -> Mailwoman**, or switch to **Remote or externally managed server**.
 - **Connection refused on `http://127.0.0.1:9895`:** Click **Start** in the Mailwoman panel (or **Settings -> Options -> Mailwoman**) and expand **Show Server Log** if startup fails.
 - **HTTP 403 (`origin not allowed`):** `api.mailwoman.post` is restricted to the browser map demo and refuses desktop clients. Use Local managed mode on port `9895` or point Remote mode at your team's Mailwoman server.
-- **HTTP 503 (`geocoder not available` or `reverse geocoder not available`):** The server booted without geographic data packs. Click **Install Candidate Data** in the panel or Settings (or run `mailwoman data pull candidate`). **Parse** and **Format** algorithms work without data packs.
+- **HTTP 503 (`geocoder not available` or `reverse geocoder not available`):** The server booted without geographic data packs. Click **Install Candidate Data** in the panel or Settings (or run `mailwoman data pull places`). **Parse** and **Format** algorithms work without data packs.
 - **Attribution in `mw_credit`:** Rows resolved from OpenStreetMap-derived data populate `mw_credit` with the required OpenStreetMap attribution notice so map layouts and exports preserve attribution.
 
 ## Related

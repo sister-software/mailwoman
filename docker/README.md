@@ -42,14 +42,14 @@ curl -s -X POST localhost:9895/geocode \
 # → { "lat": 40.74…, "lon": -73.98…, "resolution_tier": "interpolated", … }
 ```
 
-If you do not have a gazetteer yet, pull the worldwide candidate DB (~1.65 GB, population-first
+If you do not have a gazetteer yet, pull the worldwide `places` bundle (~5.1 GB, population-first
 ranking) with the same image. The host doesn't need Node or npm for this step:
 
 ```sh
 mkdir -p mailwoman-data
 docker run --rm -v "$(pwd)/mailwoman-data:/data" \
   ghcr.io/sister-software/mailwoman:latest \
-  node node_modules/mailwoman/out/cli.js data pull candidate
+  node node_modules/mailwoman/out/cli/main.js data pull places
 ```
 
 `data pull` writes the file under the container's `$MAILWOMAN_DATA_ROOT` (`/data`, set by the image),

@@ -45,12 +45,29 @@ describe("published catalog manifest", () => {
 	})
 
 	it("round-trips the bundled registry through buildPublishedCatalog and parsePublishedCatalog", () => {
-		const built = buildPublishedCatalog(BUNDLES, BUNDLE_ALIASES, "2026-12-17T00:00:00Z")
+		const built = buildPublishedCatalog(
+			{
+				...BUNDLES,
+				licensedDemo: {
+					...BUNDLES["places"]!,
+					name: "licensedDemo",
+					access: "licensed",
+					tier: "tier:demo-streets",
+				},
+			},
+			BUNDLE_ALIASES,
+			"2026-12-17T00:00:00Z"
+		)
+
 		const parsed = parsePublishedCatalog(built)
 
 		expect(parsed.schemaVersion).toBe(1)
-		expect(Object.keys(parsed.bundles)).toEqual(Object.keys(BUNDLES))
+		expect(Object.keys(parsed.bundles)).toEqual([...Object.keys(BUNDLES), "licensedDemo"])
 		expect(parsed.aliases).toEqual({ candidate: "places" })
+		expect(parsed.bundles["places"]?.rights.parts).toEqual(BUNDLES["places"]?.rights.parts)
+		expect(parsed.bundles["fr"]?.sourceCensus).toEqual(BUNDLES["fr"]?.sourceCensus)
+		expect(parsed.bundles["licensedDemo"]?.access).toBe("licensed")
+		expect(parsed.bundles["licensedDemo"]?.tier).toBe("tier:demo-streets")
 	})
 
 	it("loads a live catalog from --host when catalog/v1.json is served", async () => {

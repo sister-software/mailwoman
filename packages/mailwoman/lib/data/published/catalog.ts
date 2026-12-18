@@ -15,11 +15,14 @@ import { ResourceError } from "@mailwoman/core/errors"
 import type { ServingRole } from "@mailwoman/core/layers"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { isPlainObject } from "@mailwoman/core/values/objects"
+import { silentLogger } from "@mailwoman/logger"
 
 import {
 	BUNDLE_ALIASES,
 	type BundleArtifact,
+	type BundlePart,
 	BUNDLES,
+	type BundleSourceCensus,
 	type DataBundle,
 	PUBLIC_BUCKET_BASE_URL,
 } from "#data/published/bundles"
@@ -95,6 +98,57 @@ function isStringArray(value: unknown): value is string[] {
 	return Array.isArray(value) && value.every((entry) => typeof entry === "string")
 }
 
+function assertValidRightsParts(key: string, raw: unknown): BundlePart[] {
+	if (!Array.isArray(raw)) {
+		throw new TypeError(`catalog bundle "${key}" has an invalid rights.parts array`)
+	}
+
+	const parts: BundlePart[] = []
+
+	for (const entry of raw) {
+		if (
+			!isPlainObject(entry) ||
+			typeof entry["name"] !== "string" ||
+			!entry["name"] ||
+			typeof entry["publisher"] !== "string" ||
+			typeof entry["expression"] !== "string" ||
+			typeof entry["selects"] !== "string" ||
+			typeof entry["attribution"] !== "string"
+		) {
+			throw new Error(`catalog bundle "${key}" contains an invalid rights.parts entry`)
+		}
+
+		parts.push({
+			name: entry["name"],
+			publisher: entry["publisher"],
+			expression: entry["expression"],
+			selects: entry["selects"],
+			attribution: entry["attribution"],
+			...(typeof entry["offerURL"] === "string" ? { offerURL: entry["offerURL"] } : {}),
+		})
+	}
+
+	return parts
+}
+
+function assertValidSourceCensus(key: string, raw: unknown): BundleSourceCensus {
+	if (
+		!isPlainObject(raw) ||
+		(raw["table"] !== "address_point" && raw["table"] !== "layer_manifest") ||
+		raw["column"] !== "source" ||
+		(raw["shape"] !== "per-row" && raw["shape"] !== "manifest")
+	) {
+		throw new Error(`catalog bundle "${key}" has an invalid sourceCensus block`)
+	}
+
+	return {
+		table: raw["table"],
+		column: raw["column"],
+		shape: raw["shape"],
+		...(raw["family"] === "address-points" || raw["family"] === "interpolation" ? { family: raw["family"] } : {}),
+	}
+}
+
 function assertValidBundle(key: string, raw: unknown): DataBundle {
 	if (!isPlainObject(raw)) {
 		throw new Error(`catalog bundle "${key}" must be an object`)
@@ -151,6 +205,9 @@ function assertValidBundle(key: string, raw: unknown): DataBundle {
 		throw new Error(`catalog bundle "${key}" has an invalid rights block`)
 	}
 
+	const parts = rights["parts"] != null ? assertValidRightsParts(key, rights["parts"]) : null
+	const sourceCensus = raw["sourceCensus"] != null ? assertValidSourceCensus(key, raw["sourceCensus"]) : null
+
 	return {
 		name: raw["name"],
 		description: raw["description"],
@@ -161,12 +218,15 @@ function assertValidBundle(key: string, raw: unknown): DataBundle {
 			terms: rights["terms"],
 			conditions: rights["conditions"],
 			unresolved: rights["unresolved"],
+			...(parts ? { parts } : {}),
 		},
+		...(sourceCensus ? { sourceCensus } : {}),
 		...(typeof raw["role"] === "string" ? { role: raw["role"] as ServingRole } : {}),
 		...(raw["activation"] === "selection" ? { activation: "selection" } : {}),
 		...(isStringArray(raw["dependencies"]) ? { dependencies: raw["dependencies"] } : {}),
 		...(isStringArray(raw["countries"]) ? { countries: raw["countries"] } : {}),
 		...(raw["access"] === "licensed" ? { access: "licensed" } : {}),
+		...(typeof raw["tier"] === "string" && raw["tier"] ? { tier: raw["tier"] } : {}),
 	}
 }
 
@@ -260,6 +320,7 @@ export async function loadPublishedCatalog(
 		new APIClient({
 			displayName: "mailwoman data catalog",
 			retry: false,
+			logger: silentLogger(),
 			axios: { headers: await dataClientHeaders(), timeout: 5000 },
 		})
 

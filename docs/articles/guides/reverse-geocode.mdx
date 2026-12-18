@@ -21,7 +21,7 @@ Start by installing the required packages:
 npm install mailwoman @mailwoman/resolver-wof-sqlite
 ```
 
-The reverse geocoder reads an admin gazetteer: a Who's On First SQLite database with a `place_bbox` spatial index. The downloadable `candidate` bundle doesn't include that index. Build `admin-global-priority.db` from local clones of the Who's On First repositories, then add its search and spatial indexes:
+The reverse geocoder reads an admin gazetteer: a Who's On First SQLite database with a `place_bbox` spatial index. The downloadable `places` bundle doesn't include that index. Build `admin-global-priority.db` from local clones of the Who's On First repositories, then add its search and spatial indexes:
 
 ```sh
 npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db

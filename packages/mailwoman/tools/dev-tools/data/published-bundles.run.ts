@@ -202,7 +202,32 @@ const outputPath = publishedBundlesSnapshotPath()
 await writeLocalJSONFile(snapshot, outputPath)
 
 if (typeof flags["write-catalog"] === "string" && flags["write-catalog"]) {
-	await writeLocalJSONFile(buildPublishedCatalog(BUNDLES, BUNDLE_ALIASES, measuredAt), flags["write-catalog"])
+	const measuredSizes = new Map<string, number>()
+
+	for (const entry of bundles) {
+		for (const artifact of entry.artifacts) {
+			if (artifact.size.status === MeasurementStatus.Measured) {
+				measuredSizes.set(artifact.remotePath, artifact.size.contentLength)
+			}
+		}
+	}
+
+	const refreshedBundles = Object.fromEntries(
+		Object.entries(BUNDLES).map(([name, bundle]) => [
+			name,
+			{
+				...bundle,
+				artifacts: bundle.artifacts.map((artifact) => {
+					const resolved = resolveBundleArtifacts({ ...bundle, artifacts: [artifact] }, releaseManifest)[0] ?? artifact
+					const liveBytes = measuredSizes.get(resolved.remotePath)
+
+					return typeof liveBytes === "number" ? { ...artifact, approxBytes: liveBytes } : artifact
+				}),
+			},
+		])
+	)
+
+	await writeLocalJSONFile(buildPublishedCatalog(refreshedBundles, BUNDLE_ALIASES, measuredAt), flags["write-catalog"])
 
 	console.log(`catalog written to    ${flags["write-catalog"]}`)
 }

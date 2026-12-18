@@ -560,8 +560,8 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 					"`0`",
 				],
 				[
-					"`mailwoman data status candidate`",
-					"Checks whether the `candidate` bundle is installed and exits `1` when missing.",
+					"`mailwoman data status places`",
+					"Checks whether the `places` bundle is installed and exits `1` when missing.",
 					"`0` or `1`",
 				],
 				[

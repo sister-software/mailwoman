@@ -19,6 +19,22 @@ settling, so treat `4.x` as pre-stable.
 
 ## Unreleased
 
+### Changed (breaking) — unified HTTP and OGC API on port `9895` without `/v1` prefix
+
+- **Removed `/v1` route prefix:** `@mailwoman/api`, `mailwoman serve`, `docker/server.ts`, OpenAPI specs, and generated clients now serve `/parse`, `/geocode`, `/batch`, `/format`, `/reverse`, `/health`, `/metrics`, and `/openapi.json` directly at the root instead of under `/v1/*`.
+- **Changed default server port from `3000` to `9895`:** `mailwoman serve`, `Dockerfile`, `docker-compose.yml`, and `create-mailwoman` templates now default to port `9895`.
+- **Retired `@mailwoman/ogc`:** OGC API Common, Features, Search, and DGGS routes are folded into `@mailwoman/api` and enabled by default in `mailwoman serve` without a separate package or opt-in flag. Consumers of `@mailwoman/ogc` should migrate to `@mailwoman/api`.
+
+### Changed (breaking) — `@mailwoman/logger` replaces `@mailwoman/core/logging`
+
+- **Removed `@mailwoman/core/logging`:** Logging moved to its own published package, `@mailwoman/logger`, with conditional `node` (Pino + stderr console fallback), `browser`/`workerd` (zero Node/Pino runtime imports), and `@mailwoman/logger/ink` (Ink-compatible log sink and logger) exports. Repoint imports from `@mailwoman/core/logging` to `@mailwoman/logger`.
+
+### Changed — canonical data bundle `places`, live R2 catalog, and CLI polish
+
+- **Renamed `candidate` bundle to `places`:** The worldwide place-resolution bundle now uses the `places` key across `BUNDLES`, CLI output, `data pull`, `data status`, `data sources`, and docs. CLI commands and installation plans still accept `candidate` as a backwards-compatible alias.
+- **Live R2 catalog manifest and interactive picker:** `mailwoman data pull` fetches `catalog/v1.json` from the public bucket (or `--host`) with explicit fallback to the bundled snapshot when offline or absent (`404`), and opens an interactive terminal bundle picker when invoked with no bundle arguments on a TTY.
+- **CLI and `serve` output polish:** `mailwoman serve` auto-sizes default workers from CPU count and host memory (capped at 8), communicates worker readiness over structured IPC without per-worker stderr noise, and routes lifecycle events through `@mailwoman/logger/ink` on TTYs. Root help and `man mailwoman` include command summaries and a dedicated `data pull` section, and the AGPL notice is omitted on `--help`, usage errors, and cancelled pulls.
+
 ### Changed (breaking) — `@mailwoman/recognizer` names its types for the package
 
 The exported types take the package's name. PR #3219 had already renamed the crates, the wasm file and the format

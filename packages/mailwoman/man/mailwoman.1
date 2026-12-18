@@ -24,35 +24,35 @@ Usage: mailwoman <command> [options]
 
 Commands:
   autocomplete      Complete a place\-name prefix from the FST gazetteer.
-  clients
-  corpus
-  coverage
-  data
-  dev
+  clients           Generate typed HTTP SDK clients from the OpenAPI schema.
+  corpus            Build, inspect, and manage training corpora.
+  coverage          Report per\-jurisdiction data and locale coverage.
+  data              Pull, inspect, build, and prune local geographic data bundles.
+  dev               Developer utilities and artifact generators.
   doctor            Check runtime, model, and optional data readiness.
-  eval
-  filer
-  gazetteer
+  eval              Run parser and geocoder evaluation harnesses.
+  filer             Build and inspect regulatory filing layers.
+  gazetteer         Build and inspect Who's On First and street gazetteers.
   geocode           Turn an address into a coordinate.
-  gnaf
+  gnaf              Inspect and build Australian G\-NAF address layers.
   license           Mint, issue and verify commercial license keys.
   openapi           Emit the native API OpenAPI document.
-  parse
-  placer
+  parse             Parse an address into labeled components without gazetteer lookup.
+  placer            Inspect and probe country\-placement models.
   places            List Who's On First places intersecting a bounding box.
-  poi
+  poi               Parse and execute a POI\-shaped query.
   register          Validate an address register and export snapshot diff feeds.
-  registry
-  release
+  registry          Run and inspect address\-registry batch pipelines.
+  release           Stage and verify model weight releases.
   reverse           Resolve a coordinate to its administrative hierarchy.
-  serve
-  setup
-  situs
-  skill
-  tiger
-  tiles
-  train
-  wof
+  serve             Run the Mailwoman HTTP and OGC API server.
+  setup             The first run as one command: check the roots, parse a sample address, list the tiers for your countries, and get a token by declaring, evaluating or buying.
+  situs             Build and inspect address\-point and interpolation layers.
+  skill             Install or update Mailwoman coding\-agent skills.
+  tiger             Fetch and process US Census TIGER/Line datasets.
+  tiles             Build vector tile overlays and map assets.
+  train             Prepare, audit, and launch model training runs.
+  wof               Inspect and maintain Who's On First source repositories.
 
 Options:
   \-h, \-\-help        Show help
@@ -265,6 +265,38 @@ Options:
   \-h, \-\-help            Show command help
   \-\-list                List every downloadable bundle
 .fi
+.SH DATA PULL
+.nf
+Usage: mailwoman data pull [bundle...] [options]
+
+Install published data bundles (interactive picker when run with no arguments on a terminal)
+
+Arguments:
+  bundle        Bundle name(s) to pull: places, poi, fr, us (omit on a terminal for interactive
+                selection)
+
+Options:
+  \-h, \-\-help            Show command help
+  \-\-dry\-run             Print the installation plan without network access or data writes
+  \-\-only <pattern>      Only pull artifacts whose path or state slug matches this substring (e.g.
+                        \-\-only nh)
+  \-\-force               Re\-download even when a local copy already appears present
+  \-\-data\-root <dir>     Override the data root directory ($MAILWOMAN_DATA_ROOT or built\-in default)
+  \-\-host <url>          Mirror or private\-registry base URL serving the same object keys (default:
+                        public bucket)
+  \-\-policy <rules>      Data\-license policy: standard, strict, or comma\-separated rules
+                        (no\-share\-alike / no\-data\-residency / no\-confidentiality /
+                        no\-deletion\-on\-termination / no\-third\-party\-software\-restriction /
+                        no\-unresolved). Repeatable ($MAILWOMAN_DATA_POLICY)
+  \-\-terms               Print each bundle's full license terms, conditions, and open rights
+                        questions
+  \-\-json                Emit the plan, problems, and per\-artifact outcomes as JSON
+
+Examples:
+  mailwoman data pull places
+  mailwoman data pull us \-\-only nh
+  mailwoman data pull places \-\-dry\-run \-\-terms
+.fi
 .SH SERVE
 .nf
 Usage: mailwoman serve [options]
@@ -289,7 +321,7 @@ Examples:
 .SH ENVIRONMENT
 .TP
 .B MAILWOMAN_DATA_ROOT
-Root directory for the reference data artifacts (candidate gazetteer, POI layer,
+Root directory for the reference data artifacts (places gazetteer, POI layer,
 street extracts). Defaults to a platform data directory; `mailwoman doctor \-\-verbose`
 prints every resolved path.
 .SH SEE ALSO

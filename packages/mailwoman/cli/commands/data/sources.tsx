@@ -8,7 +8,7 @@
 import { Text } from "ink"
 
 import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, writeRawStdout } from "#cli-kit"
-import { BUNDLES } from "#data/published/bundles"
+import { BUNDLES, resolveBundle } from "#data/published/bundles"
 import { censusBundleSources, renderSourceCensus } from "#data/terms/sources"
 
 /**
@@ -39,7 +39,7 @@ const DataSources: CommandComponent<typeof spec> = ({ options, args }) => {
 		]
 
 		for (const name of names) {
-			const bundle = BUNDLES[name]
+			const { bundle } = resolveBundle(name)
 
 			if (!bundle) {
 				lines.push(`${name}: no such bundle. Known: ${Object.keys(BUNDLES).join(", ")}`, "")

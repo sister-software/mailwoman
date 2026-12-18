@@ -35,7 +35,7 @@ Run `mailwoman <command> --help` to confirm the exact flags in your installed ve
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------ |
 | `mailwoman --version`                                              | Prints the installed `mailwoman` version.                                                 | `0`                |
 | `mailwoman parse "1600 Pennsylvania Ave NW, Washington, DC 20500"` | Parses an address into labeled components using the bundled weights.                      | `0`                |
-| `mailwoman data status candidate`                                  | Checks whether the `candidate` bundle is installed and exits `1` when missing.            | `0` or `1`         |
+| `mailwoman data status places`                                     | Checks whether the `places` bundle is installed and exits `1` when missing.               | `0` or `1`         |
 | `mailwoman doctor --verbose`                                       | Checks runtime, weights, and installed geographic databases under `$MAILWOMAN_DATA_ROOT`. | `0`                |
 | `mailwoman serve --port 9895`                                      | Starts the unified HTTP and OGC API server (parse, geocode, search, DGGS).                | Runs until stopped |
 

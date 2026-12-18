@@ -620,6 +620,7 @@ const DataPull: CommandComponent<typeof spec> = ({ options, args }) => {
 				onSubmit={(chosen) => setSelected(chosen)}
 				onCancel={() => {
 					setCancelled(true)
+					process.exitCode = 130
 					setImmediate(() => exit())
 				}}
 			/>

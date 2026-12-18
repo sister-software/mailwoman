@@ -154,7 +154,7 @@ await parser.parse("350 5TH AVE, NEW YORK, NY 10118", {
 
 Resolution turns parsed components into a source-prefixed `placeID` (`wof:<id>` for Who's On First records, or
 `<source>:<id>` for synthetic ranges via `formatPlaceID` in `@mailwoman/core/resolver/synthetic-id-ranges`) and a
-coordinate. It needs a gazetteer SQLite database — pull one with `mailwoman data pull candidate` or build one with
+coordinate. It needs a gazetteer SQLite database — pull one with `mailwoman data pull places` or build one with
 `mailwoman gazetteer build admin` + `mailwoman gazetteer build fts`. Administrative and postcode resolution returns
 place centroids, and installed address-point or interpolation layers (`@mailwoman/resolver-wof-sqlite/address/keys/`)
 resolve delivery-point and interpolated street coordinates.

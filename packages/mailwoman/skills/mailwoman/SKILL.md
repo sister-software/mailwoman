@@ -60,7 +60,7 @@ review, say — wire the calibrator shipped in the weights package first (`creat
 The geocoder needs a gazetteer database on disk. One download is the whole setup:
 
 ```sh
-npx mailwoman data pull candidate
+npx mailwoman data pull places
 npx mailwoman geocode "350 5th Ave, New York, NY 10118"
 ```
 

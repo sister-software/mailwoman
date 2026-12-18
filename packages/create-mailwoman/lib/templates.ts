@@ -148,7 +148,7 @@ function buildProxyScriptLines(adapter: ProxyAdapter): string {
 	}
 
 	scripts.push(
-		["data:pull", "mailwoman data pull candidate && mailwoman data pull us --only us-dc"],
+		["data:pull", "mailwoman data pull places && mailwoman data pull us --only us-dc"],
 		["shadow-diff", "node scripts/shadow-diff.ts"],
 		["typecheck", "tsc --noEmit"]
 	)

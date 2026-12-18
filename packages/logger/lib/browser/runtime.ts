@@ -10,6 +10,16 @@
 import { type CreateLoggerOptions, type Level, pinoLight, type PinoLightLogger } from "#shared"
 
 /**
+ * Environment variable controlling the Node log level threshold.
+ *
+ * Exported here for type and runtime parity with the Node entry point.
+ * Browser and Worker runtimes do not read process environment variables.
+ *
+ * @public
+ */
+export const MAILWOMAN_LOG_LEVEL_ENV = "MAILWOMAN_LOG_LEVEL"
+
+/**
  * Create a browser/workerd-safe logger with level filtering and `.prefix(label)` scoping.
  *
  * @public

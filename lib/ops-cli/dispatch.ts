@@ -287,7 +287,9 @@ async function runOperation<TContext extends OperationContext>(
 			? operation.formatOutput(output)
 			: String(!output ? "ok" : prettyJSON(output))
 
-	io.stdout(`${renderedOutput}\n`)
+	if (renderedOutput) {
+		io.stdout(`${renderedOutput}\n`)
+	}
 
 	return view.exitCode?.(output) ?? 0
 }

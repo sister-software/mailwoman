@@ -8,7 +8,7 @@ import { resolve } from "node:path"
 
 const image = process.env.MAILWOMAN_IMAGE ?? "ghcr.io/sister-software/mailwoman:{{MAILWOMAN_VERSION}}"
 const dataDir = resolve(process.cwd(), process.env.MAILWOMAN_DATA_DIR ?? "./data")
-const packs = (process.env.MAILWOMAN_DATA_PACKS ?? "candidate")
+const packs = (process.env.MAILWOMAN_DATA_PACKS ?? "places")
 	.split(",")
 	.map((entry) => entry.trim())
 	.filter(Boolean)

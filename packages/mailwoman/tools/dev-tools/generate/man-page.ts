@@ -41,7 +41,15 @@ export const CLI_PATH = resolvePackagePath("mailwoman", "out", "cli", "main.js")
  * Their help stays available via `--help`; putting every internal group in the
  * manual buries the six commands an installer runs.
  */
-const USER_COMMANDS = ["parse", "geocode", "autocomplete", "doctor", "data", "serve"] as const
+const USER_COMMANDS: readonly (readonly string[])[] = [
+	["parse"],
+	["geocode"],
+	["autocomplete"],
+	["doctor"],
+	["data"],
+	["data", "pull"],
+	["serve"],
+]
 
 async function help(cliPath: string, args: string[]): Promise<string> {
 	return (await runFile("node", [cliPath, ...args, "--help"])).stdout
@@ -115,7 +123,7 @@ export async function renderManPage(cliPath: string = CLI_PATH): Promise<string>
 
 	for (const command of USER_COMMANDS) {
 		try {
-			sections.push(`.SH ${command.toUpperCase()}`, preformatted(await help(cliPath, [command])))
+			sections.push(`.SH ${command.join(" ").toUpperCase()}`, preformatted(await help(cliPath, [...command])))
 		} catch {
 			// A command absent from this build gets no section.
 		}
@@ -125,7 +133,7 @@ export async function renderManPage(cliPath: string = CLI_PATH): Promise<string>
 		".SH ENVIRONMENT",
 		".TP",
 		".B MAILWOMAN_DATA_ROOT",
-		"Root directory for the reference data artifacts (candidate gazetteer, POI layer,",
+		"Root directory for the reference data artifacts (places gazetteer, POI layer,",
 		"street extracts). Defaults to a platform data directory; `mailwoman doctor \\-\\-verbose`",
 		"prints every resolved path.",
 		".SH SEE ALSO",

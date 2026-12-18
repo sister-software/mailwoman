@@ -137,7 +137,7 @@ async function resolveWOFPath(
 
 	if (!paths.length) {
 		throw new CommandError(
-			`geocode found no resolver database under ${options.dataRoot}. Run \`mailwoman data pull candidate\`, ` +
+			`geocode found no resolver database under ${options.dataRoot}. Run \`mailwoman data pull places\`, ` +
 				"set $MAILWOMAN_DATA_ROOT, or pass --candidate-db / --resolve-db."
 		)
 	}

@@ -10,7 +10,12 @@ import { createElement } from "react"
 import type { ComponentType } from "react"
 import { Globerator } from "spliterator/node/fs"
 
-import { commandPathCandidates, declaredCommandName, isPrefixDirectoryFor } from "#cli/native/command/names"
+import {
+	commandPathCandidates,
+	declaredCommandDescription,
+	declaredCommandName,
+	isPrefixDirectoryFor,
+} from "#cli/native/command/names"
 import { CLIUsageError, type CommandSpec, parseCommand, renderCommandHelp, renderInkCommand } from "#cli/native/spec"
 
 interface CommandModule {
@@ -116,13 +121,58 @@ async function runCommand(module: CommandModule, commandPath: string, argv: read
 	return renderInkCommand(createElement(module.default, { options, args: parsed.positionals, typed: parsed.typed }))
 }
 
+const COMMAND_GROUP_SUMMARIES: Readonly<Record<string, string>> = {
+	clients: "Generate typed HTTP SDK clients from the OpenAPI schema.",
+	corpus: "Build, inspect, and manage training corpora.",
+	coverage: "Report per-jurisdiction data and locale coverage.",
+	data: "Pull, inspect, build, and prune local geographic data bundles.",
+	dev: "Developer utilities and artifact generators.",
+	eval: "Run parser and geocoder evaluation harnesses.",
+	filer: "Build and inspect regulatory filing layers.",
+	gazetteer: "Build and inspect Who's On First and street gazetteers.",
+	gnaf: "Inspect and build Australian G-NAF address layers.",
+	parse: "Parse an address into labeled components without gazetteer lookup.",
+	placer: "Inspect and probe country-placement models.",
+	poi: "Build and query point-of-interest layers.",
+	registry: "Run and inspect address-registry batch pipelines.",
+	release: "Stage and verify model weight releases.",
+	situs: "Build and inspect address-point and interpolation layers.",
+	skill: "Install or update Mailwoman coding-agent skills.",
+	tiger: "Fetch and process US Census TIGER/Line datasets.",
+	tiles: "Build vector tile overlays and map assets.",
+	train: "Prepare, audit, and launch model training runs.",
+	wof: "Inspect and maintain Who's On First source repositories.",
+}
+
+async function readCommandSummary(directory: URL, name: string): Promise<string> {
+	const directFile = new URL(`${name}.js`, directory)
+	const indexFile = new URL(`${name}/index.js`, directory)
+
+	for (const candidate of [directFile, indexFile]) {
+		if (await tryStat(candidate)) {
+			const description = declaredCommandDescription(await readLocalTextFile(candidate))
+
+			if (description) return description
+		}
+	}
+
+	return COMMAND_GROUP_SUMMARIES[name] ?? ""
+}
+
 async function groupHelp(parts: readonly string[]): Promise<number> {
-	const commands = (await listCommandNames(new URL(`${parts.join("/")}/`, COMMANDS_ROOT))).toSorted()
+	const directory = new URL(`${parts.join("/")}/`, COMMANDS_ROOT)
+	const commands = (await listCommandNames(directory)).toSorted()
+
+	const entries = await Promise.all(
+		commands.map(async (command) => [command, await readCommandSummary(directory, command)] as const)
+	)
+
+	const width = Math.max(18, ...entries.map(([name]) => name.length + 2))
 
 	process.stdout.write(`Usage: mailwoman ${parts.join(" ")} <command> [options]\n\nCommands:\n`)
 
-	for (const command of commands) {
-		process.stdout.write(`  ${command}\n`)
+	for (const [command, summary] of entries) {
+		process.stdout.write(summary ? `  ${command.padEnd(width)}${summary}\n` : `  ${command}\n`)
 	}
 
 	return 0
@@ -132,16 +182,24 @@ async function rootHelp(): Promise<number> {
 	const filesystemCommands = await listCommandNames(COMMANDS_ROOT)
 
 	const { nativeCommandRoutes } = await import("#cli/native/router")
-	const commands = new Map(filesystemCommands.map((name) => [name, ""]))
+
+	const summaries = await Promise.all(
+		filesystemCommands.map(async (name) => [name, await readCommandSummary(COMMANDS_ROOT, name)] as const)
+	)
+
+	const commands = new Map<string, string>(summaries)
 
 	for (const [name, route] of Object.entries(nativeCommandRoutes)) {
 		commands.set(name, route.summary)
 	}
 
+	const sorted = [...commands].toSorted(([a], [b]) => a.localeCompare(b))
+	const width = Math.max(18, ...sorted.map(([name]) => name.length + 2))
+
 	process.stdout.write("Usage: mailwoman <command> [options]\n\nCommands:\n")
 
-	for (const [name, summary] of [...commands].toSorted(([a], [b]) => a.localeCompare(b))) {
-		process.stdout.write(`  ${name.padEnd(18)}${summary}\n`)
+	for (const [name, summary] of sorted) {
+		process.stdout.write(summary ? `  ${name.padEnd(width)}${summary}\n` : `  ${name}\n`)
 	}
 
 	process.stdout.write("\nOptions:\n  -h, --help        Show help\n  -v, --version     Show version\n")

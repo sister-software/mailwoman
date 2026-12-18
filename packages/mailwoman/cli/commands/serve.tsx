@@ -6,6 +6,8 @@ import cluster, { type Worker } from "node:cluster"
 import { Spinner, StatusMessage } from "@inkjs/ui"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { createLogger } from "@mailwoman/logger"
+import { createInkLogger, createInkLogSink, type InkLogRecord } from "@mailwoman/logger/ink"
 // Default import rather than `* as process`.
 // The ESM namespace object for `node:process` only reflects the process object's own
 // properties (`pid`, `exit`, `env`, …); EventEmitter methods (`on`, `once`, `emit`)
@@ -94,7 +96,7 @@ interface PrimaryState {
 	ready: WorkerReadyMessage | null
 	bootFailure: { message: string; warnings: readonly string[] } | null
 	licenseLines: readonly string[] | null
-	events: string[]
+	events: readonly InkLogRecord[]
 }
 
 // note(retrofit): long-running — exempt from useCommandTask because `serve` never exits on its own.
@@ -127,15 +129,15 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 		const listened = new Set<number>()
 		let respawns: number[] = []
 
-		const appendEvent = (line: string) => {
-			if (!interactive) {
-				console.error(line)
+		const inkSink = interactive ? createInkLogSink({ maxEntries: 10 }) : null
 
-				return
-			}
+		const unsubscribeLogs = inkSink
+			? inkSink.subscribe(() => setState((prev) => ({ ...prev, events: inkSink.snapshot() })))
+			: null
 
-			setState((prev) => ({ ...prev, events: [...prev.events.slice(-9), line] }))
-		}
+		const lifecycleLogger = inkSink
+			? createInkLogger(inkSink, { name: "serve", level: "info" })
+			: createLogger({ name: "serve", level: "info" })
 
 		const updateWorkerPhase = (worker: Worker, phase: WorkerPhase) => {
 			if (!interactive) return
@@ -241,12 +243,12 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 			if (workerListened && !shuttingDown) {
 				const reason = signal ? `signal ${signal}` : `exit code ${code}`
 
-				appendEvent(`Worker ${worker.process.pid} exited (${reason})`)
+				lifecycleLogger.warn(`Worker ${worker.process.pid} exited (${reason})`)
 			}
 
 			// A serving worker that isn't replaced has reached the bound, and the operator needs the reason.
 			if (workerListened && !shuttingDown && !action?.respawn) {
-				appendEvent(
+				lifecycleLogger.error(
 					`Worker ${worker.process.pid} was not replaced after ${WORKER_RESPAWN_LIMIT} replacements ` +
 						`in ${WORKER_RESPAWN_WINDOW_MS / 1000}s`
 				)
@@ -287,7 +289,7 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 			liveWorkerCount++
 
 			attachWorker(replacement)
-			appendEvent(`Forked replacement worker ${replacement.process.pid}`)
+			lifecycleLogger.info(`Forked replacement worker ${replacement.process.pid}`)
 		})
 
 		// Graceful shutdown: a term/INT delivered to the primary pid (docker stop, systemctl stop)
@@ -332,6 +334,10 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 
 		process.once("SIGINT", () => forward("SIGINT"))
 		process.once("SIGTERM", () => forward("SIGTERM"))
+
+		return () => {
+			unsubscribeLogs?.()
+		}
 	}, [exit, interactive, workerCount])
 
 	if (!interactive) return null
@@ -387,9 +393,14 @@ const ClusterManager: CommandComponent<typeof spec> = ({ options: { cpus, host, 
 
 			{state.events.length ? (
 				<Box flexDirection="column" marginTop={1} marginLeft={2}>
-					{state.events.map((event, index) => (
-						<Text key={`event-${index}`} color="yellow">
-							{event}
+					{state.events.map((event) => (
+						<Text
+							key={`event-${event.id}`}
+							color={
+								event.level === "error" || event.level === "fatal" ? "red" : event.level === "warn" ? "yellow" : "gray"
+							}
+						>
+							{event.msg}
 						</Text>
 					))}
 				</Box>

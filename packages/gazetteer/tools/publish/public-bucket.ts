@@ -40,7 +40,14 @@ export const MUTABLE_CACHE_CONTROL = "public, max-age=60, must-revalidate"
  * to the version rewrites its manifest.
  */
 const MUTABLE_FILES = new Set(["releases.json", "manifest.json"])
-const MUTABLE_PATHS = new Set(["streets/index.json", "addresses/index.json", "interpolation/index.json"])
+
+const MUTABLE_PATHS = new Set([
+	"catalog/v1.json",
+	"streets/index.json",
+	"addresses/index.json",
+	"interpolation/index.json",
+])
+
 const VERSIONED_DIRECTORIES = new Set(["pair-index", "autocomplete"])
 
 /**

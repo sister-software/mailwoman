@@ -3,8 +3,8 @@
 A **Photon-compatible autocomplete geocoding API** over the [Mailwoman](https://mailwoman.post) engine provides search-as-you-type results as GeoJSON `FeatureCollection`s. [`@mailwoman/nominatim`](../nominatim) provides structured lookup. This package provides the type-ahead interface. It runs without Elasticsearch.
 
 ```sh
-# One-time data fetch (worldwide candidate gazetteer, population-first ranking, ~1.65 GB):
-MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" npx mailwoman data pull candidate
+# One-time data fetch (worldwide places gazetteer, population-first ranking, ~5.1 GB):
+MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" npx mailwoman data pull places
 
 MAILWOMAN_DATA_ROOT="${MAILWOMAN_DATA_ROOT:-/tmp/mailwoman-data}" \
   npx @mailwoman/photon serve --port 2322
