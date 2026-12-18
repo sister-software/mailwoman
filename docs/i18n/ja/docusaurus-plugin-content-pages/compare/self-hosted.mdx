@@ -1,0 +1,149 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: セルフホストジオコーダーの選び方
+description: Nominatim、Pelias、Photon、Mailwoman を、全世界対応 RAM、クラウドホスティング適合性、セットアップ時間、実世界での住所精度の観点で比較します。
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="セルフホストエンジン"
+	title="セルフホストジオコーダーの選び方"
+	subtitle="セルフホスト運用なら顧客住所を自社ネットワーク内に留められますが、多くのオープンソースジオコーダーは巨大なデータベースサーバーと数日間のインデックス構築を必要とします。Mailwoman は 60 秒でパースを開始でき、1 GB 未満の RAM で全世界検索を実行し、インデックス構築不要の事前構築済み SQLite ファイルを提供します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "メモリとクラウド適合性 ↓", to: "#memory", variant: "secondary" },
+		{ label: "インデックス構築時間 ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "全世界対応の RAM",
+			competitorLabel: "Nominatim",
+			competitorValue: "128 GB+",
+			mailwomanValue: "1 GB 未満",
+		},
+		{ label: "全世界対応の RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "1 GB 未満" },
+		{
+			label: "全世界インデックス構築",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1〜3 日",
+			mailwomanValue: "0 分",
+		},
+		{ label: "店舗名＋住所", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "メモリとクラウド適合性" },
+		{ id: "setup-time", label: "インデックス構築時間" },
+		{ id: "accuracy", label: "実環境での精度" },
+		{ id: "deep-dives", label: "各エンジンの詳細比較" },
+	]}
+/>
+
+## メモリ使用量、クラウド計算資源の TCO、各エンジンの適合範囲 \{#memory\}
+
+セルフホストジオコーダーがどこで稼働できるか、そしてオープンソースであっても毎月いくらかかるかを決めるのはメモリ要件です。全世界版の Nominatim（`128 GB+` RAM）や Pelias（`75 GB` RAM）クラスタは、エンジニア工数を除くクラウドインスタンス費だけで月額 `$500–$1,000+` に達します。Mailwoman は `1 GB` 未満の RAM でイミュータブルな SQLite ファイルを直接読み込むため、月額 `$6–$24` の小型コンテナ（マウントする国に応じたディスク容量を確保）で運用でき、22 MB の住所パーサーはブラウザタブ内でも動作します。
+
+<ComparisonBarChart
+	title="全世界対応に必要な RAM（低いほど良好）"
+	subtitle="Pelias、Photon、Mailwoman はウォーム起動時の実測値、Nominatim は公式の全世界最小要件です。"
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "PostgreSQL 全世界インポートに 128 GB 以上の RAM と 1 TB 以上の NVMe が必要です。",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "6 コンテナと Elasticsearch クラスタ（ディスク約 437 GB）が必要です。",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 GB RAM",
+			note: "単一の Java＋OpenSearch コンテナ（ディスク約 89 GB）です。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "読み取り専用 SQLite ファイルを扱う単一 Node.js プロセスです。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## インデックス構築ゼロ — 60 秒でパース開始 \{#setup-time\}
+
+大半のセルフホスト型全世界ジオコーダーでは、大型ホストを用意し、生の OpenStreetMap 抽出データをダウンロードして、データベースインポーターの完了を何日も待つ必要があります。Mailwoman は `npm` で導入すれば 1 分以内にニューラルパーサーが稼働し、ジオコーディングもインポートやインデックス構築なしで事前構築済みの読み取り専用 SQLite 国別・全世界ファイルを開くだけで利用できます。
+
+<ComparisonBarChart
+	title="全世界インポートおよびインデックス構築時間（低いほど良好）"
+	subtitle="ハードウェア調達を除き、ソースデータ取得後に要する実測のデータベースインポートおよびインデックス構築時間です。"
+	unit="hrs"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24〜72 時間以上",
+			note: "PostgreSQL のチューニングに加え、数日間の全世界インポートとインデックス構築が必要です。",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18〜48 時間以上",
+			note: "6 コンテナを連携させ、5 つのデータセットを読み込み、Elasticsearch をインデックスします。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "構築時間 0 分",
+			note: "npm インストール直後にパースを開始でき、データベースインポートなしで事前構築済み SQLite バンドルをマウントできます。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 実環境での住所精度 \{#accuracy\}
+
+整った住所を処理するのは容易です。実際のユーザーは通りの前に店舗名を貼り付け、部屋番号を付け、カンマを省き、あるいは検索欄に住所ではない文字列を入力します。Mailwoman は座標検索の前に組み込みニューラルモデルで文字列をパースし、26 か国の公的住所台帳と任意の OpenStreetMap レイヤーで解決します。
+
+<AllSelfHostedAccuracyChart />
+
+生データ表や国別数値を確認したい場合は、[ベンチマーク詳細付録](/evidence/comparisons)を参照してください。
+
+## 各エンジンとの詳細比較 \{#deep-dives\}
+
+- **[Nominatim vs Mailwoman](/compare/nominatim)** — PostgreSQL 全世界構成の規模、表記ゆれ住所への対応、ドロップイン互換 `@mailwoman/nominatim` の比較。
+- **[Pelias・libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — 6 コンテナ Elasticsearch スタックと単一 SQLite プロセスの比較、ブラウザパース、ドロップイン互換 `@mailwoman/libpostal`。
+- **[C libpostal vs Mailwoman](/compare/libpostal)** — 2〜4 GB のネイティブ C パーサーサイドカーと、Node.js・WebAssembly で動作する Mailwoman の 22 MB グローバル byte-stem モデルの比較。
+- **[Photon vs Mailwoman](/compare/photon)** — ローカル応答速度、メモリ、世界各国の公的台帳カバレッジ、ドロップイン互換 `@mailwoman/photon` の比較。
+- **[MapTiler vs Mailwoman](/compare/maptiler)** — MapTiler や Protomaps のベクタータイルと、Mailwoman のローカルパーサーおよび公開価格の定額セルフホストライセンスの組み合わせ。
+
+<CompareCTA
+	heading="1 GB 未満の RAM で全世界対応ジオコーディングをデプロイする"
+	lead="数日間の PostgreSQL インポートも 6 コンテナの Elasticsearch クラスタも不要です。AGPL で無料で始めるか、一律月額 $250 で商用ライセンスを導入できます。"
+	links={[
+		{ label: "SaaS ジオコーディング API を比較", to: "/compare" },
+		{ label: "セルフホストと API のコスト差を試算", to: "/pricing#monthly-cost-calculator" },
+		{ label: "ベンチマーク手法の詳細", to: "/evidence/comparisons" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

@@ -1,0 +1,251 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs TomTom
+description: Mailwoman と TomTom Search・Autocomplete API を、座標の永続保存、料金体系、レート制限、ローカル住所パースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="TomTom"
+	title="TomTom vs Mailwoman"
+	subtitle="TomTom はサードパーティベースマップ表示にも対応する商用自動車向け地図検索を提供しており、結果を一切保存しないリアルタイムナビゲーションに適しています。Mailwoman は自社データベースへの座標永続保存を可能にし、エントリープランの QPS 上限や 2 段階検索課金を解消します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "座標の保存",
+			competitorLabel: "TomTom",
+			competitorValue: "DB 蓄積禁止",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "バッチ処理速度上限",
+			competitorLabel: "TomTom",
+			competitorValue: "エントリー 5 QPS 上限",
+			mailwomanValue: "上限なし",
+		},
+		{ label: "月 100 万回照合時", competitorLabel: "TomTom", competitorValue: "$694/月〜", mailwomanValue: "$250/月" },
+		{
+			label: "単独パーサー",
+			competitorLabel: "TomTom",
+			competitorValue: "なし",
+			mailwomanValue: "Node・ブラウザ対応",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="TomTom"
+	competitorPoints={[
+		"コネクテッドカー向けナビゲーション、交通ルーティング、または商用 POI 検索を構築しており、座標を一切永続保存しない場合。",
+		"トラフィックが TomTom の日次 2,500 件無料枠に収まるか、既存のエンタープライズ契約の範囲内である場合。",
+		"ローカルに SQLite ファイルを配置せず、マネージドの自動車向け地図データを利用したい場合。",
+	]}
+	mailwomanPoints={[
+		"ジオコーディング済み座標を自社の CRM、物件一覧、物流、または分析データベースへ永続保存する必要がある場合。",
+		"セルフサービスプランの 5 QPS 上限に引っかかる夜間バッチを実行している場合、または Autocomplete＋Search の 2 段階課金をやめたい場合。",
+		"顧客住所をネットワーク外へ出さないために、オフラインまたはプライベート VPC 内での実行が必要な場合。",
+		"1 つの定額ライセンスのもとでブラウザおよび Node.js 向けの単独住所パーサーを利用したい場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="TomTom"
+	caption="TomTom と Mailwoman の比較"
+	groups={[
+		{
+			title: "コストとスループット",
+			rows: [
+				{
+					topic: "料金モデル",
+					competitor: {
+						value: "日次 2,500 件無料、以降従量課金",
+						detail:
+							"フォワードジオコーディング $0.75/1K、Search／Places プランは約 $2.50/1K、またはエンタープライズ契約です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "リクエスト単位の従量課金ゼロで年額 $2,400 の商用ライセンスを提供しています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "レート制限",
+					competitor: {
+						value: "✕ セルフサービス QPS 上限",
+						detail:
+							"エントリープランは通常 5 QPS に制限され、高速バッチ処理にはエンタープライズ契約へのアップグレードが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ハードウェア性能が上限",
+						detail: "1 プロセスあたり 10 ms 未満でローカル照合し、CPU コア数に応じて線形にスケールします。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データ権と表示権",
+			rows: [
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✕ 永続保存不可",
+						detail:
+							"座標の倉庫化（DB 蓄積）および派生データベースの構築は禁止されており、キャッシュは HTTP ヘッダーの期限で失効します。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail:
+							"導入済みオープンライセンスのもとで座標を永続保存でき、公的住所台帳は任意の OpenStreetMap レイヤーと分離されます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ベースマップ表示",
+					competitor: {
+						value: "✓ サードパーティ地図可",
+						detail: "TomTom は原則として Search 結果をサードパーティのベースマップへ表示することを認めています。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 任意の地図またはヘッドレス利用",
+						detail:
+							"MapLibre、Leaflet、Protomaps への描画にも、地図を伴わないヘッドレスバックエンド処理にも対応します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ランタイムとパース",
+			rows: [
+				{
+					topic: "クエリの実行場所",
+					competitor: {
+						value: "TomTom マネージドクラウド",
+						detail: "すべての照合とオートコンプリート呼び出しが TomTom のリモートエンドポイントへ到達します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ローカル（Node・ブラウザ・エッジ）",
+						detail: "Node.js、ブラウザ WebAssembly、CLI、またはエアギャップサーバー上で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "✕ リモート呼び出しのみ",
+						detail: "単独動作するローカルパーサーは提供されていません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 組み込み・データベース不要",
+						detail: "生のテキストをオフラインで構造化コンポーネントへ分割します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オートコンプリート",
+					competitor: {
+						value: "2 段階の Autocomplete + Search",
+						detail: "Autocomplete 呼び出しに続いて後続の Search API リクエストが発生します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "単一のローカル照合",
+						detail: "地名、郵便番号、通り、住所、ランドマークを横断する統合ローカルオートコンプリートです。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+TomTom のフォワードジオコーディング定価と Mailwoman の定額商用ライセンスを比較します（TomTom の Places や Search エンドポイントは `$2.50/1K` 付近のより高い単価が適用されます）。
+
+<PricingCalculator providerIDs={["tomtom"]} compact />
+
+<AddressDiff
+	heading="TomTom はバッチ保存と QPS 上限をどう扱いますか？"
+	intro="欧州の住所が夜間バッチパイプラインや CRM テーブルに入る場合、TomTom のキャッシュ制限とローカル SQLite 解決を比較します。"
+	input="De Ruijterkade 154, 1011 AC Amsterdam"
+	competitorName="TomTom"
+	chips={[
+		{ tag: "street", text: "De Ruijterkade" },
+		{ tag: "house_number", text: "154" },
+		{ tag: "postcode", text: "1011 AC" },
+		{ tag: "locality", text: "Amsterdam" },
+	]}
+	competitorOutcome="HTTP ヘッダー期限キャッシュのみ・QPS 上限"
+	competitorMeta="自社データベースへの座標永続保存を禁止し、バッチ処理にエントリー層の QPS 上限を課し、Autocomplete と Search の 2 段階リクエストを課金します。"
+	mailwomanOutcome="永続保存可能・ローカル 10 ms 未満"
+	mailwomanMeta="Node.js またはブラウザ WebAssembly でローカルパースし、レート制限なしで解決して、オープンデータの座標を永続保存できます。"
+/>
+
+## TomTom から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "ジオコーディング済み座標を永続保存して再利用する",
+			body: "TomTom の規約では座標を自社データベースへ蓄積することが禁じられているため、変化しない住所リストでも繰り返し API 料金が発生します。Mailwoman はオープンな公的台帳で動作するため、一度ジオコーディングした座標をそのまま保持できます。",
+		},
+		{
+			title: "2 段階の Autocomplete + Search 課金を廃止する",
+			body: "TomTom の Autocomplete は後続の Search 呼び出しを組み立てる構造になっており、ユーザーセッションごとに課金リクエスト数が増えます。Mailwoman の統合ローカルオートコンプリートとジオコーダーは月額 $250 一律の 1 ライセンスで動作します。",
+		},
+		{
+			title: "QPS ボトルネックなしで大規模バッチを実行する",
+			body: "セルフサービスの 5 QPS 上限では、50 万行の夜間バッチが一晩かかるボトルネックやエンタープライズ交渉の引き金になります。ローカルの Mailwoman は 1 クエリ 10 ms 未満で解決し、CPU コア数に応じてスケールします。",
+		},
+		{
+			title: "フォームをオフラインでパース・検証する",
+			body: "外部 API リクエストを 1 回も送らずに、チェックアウトフォームや ETL ワーカー内で国際住所の正規化・検証・フォーマットを行えます。",
+		},
+	]}
+/>
+
+参考として [TomTom Search API ドキュメント](https://developer.tomtom.com/search-api/documentation/product-information/introduction)も確認してください。
+
+<CompareCTA
+	heading="永続保存と QPS 上限なしでバッチジオコーディングを実行する"
+	lead="一致した座標を自社データベースに永続保存し、定額コストで数百万件の照合をローカル実行できます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "データソースとパーミッシブライセンス", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

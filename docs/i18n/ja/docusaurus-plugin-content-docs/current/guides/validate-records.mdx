@@ -1,0 +1,111 @@
+---
+title: パース済みレコードをアプリケーションポリシーで検証する
+description: 必須コンポーネントと ZIP Code 形式を用いて、パース済みの米国番地住所レコードを pass、fail、または unknown に分類します。
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# パース済みレコードをアプリケーションポリシーで検証する
+
+パース済みの <Country code="US" /> 番地住所を受理する前に、アプリケーション側で明示的な完全性チェックを行いたい場合にこの手順を使用します。この例では、`house_number`、`street`、`locality`、`region`、`postcode` の各コンポーネントが 1 つずつ存在することを要求し、続いて郵便番号が <Country code="US" /> の ZIP Code 形式に合致しているかを検証します。これらは郵便事業者が適用する規則とは別の、この例におけるアプリケーション要件です。
+
+すべての必須コンポーネントが 1 回ずつ出現し、かつ郵便番号が ZIP Code 形式を満たす場合、チェックは `pass` を返します。必須コンポーネントは揃っているものの郵便番号の形式が誤っている場合は `fail` を返します。入力、国、パース根拠、または必須コンポーネントのいずれかが欠落しているか曖昧な場合は `unknown` を返します。パースされたコンポーネント自体が誤っている可能性もあるため、`pass` が保証するのは、このポリシーの存在チェックと形式チェックを通過したことのみです。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+パーサーと codex パッケージをインストールします。codex パッケージは ZIP Code 形式チェック関数をエクスポートしています。
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+パーサーと ZIP Code 形式チェックは、ジオコーディング用データベースなしで動作します。このポリシーを適用する前に、`countryCode: "US"` は必ずアプリケーション自身が保持する国フィールドから取得してください。郵便番号の形式から国を推測すると、ポリシーが循環論法になってしまいます。他の住所種別や国に適用する場合は、必須タグと郵便番号チェックを適宜変更してください。
+
+## 1. ポリシーとサンプルを保存する
+
+次の完全なファイルを `validate-records.ts` として保存します。
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` は入れ子のノードや重複するタグも含め、タグごとにすべての値を収集します。必須タグが欠落している場合や重複している場合、その要件に対する単一の値が得られないため、このポリシーでは `unknown` として扱います。パーサーのステージ障害（fault）が発生した場合も `unknown` になります。パーサーの読み込みや実行時の例外はスクリプトを停止させるため、運用上の障害はポリシー結果ではなくエラーとして表面化します。
+
+## 2. チェックを実行する
+
+```sh
+node validate-records.ts
+```
+
+スクリプトは次の出力を表示します。
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+`350 5th Ave, New York, NY 10118` に対して、パーサーは 5 つの必須タグすべてを返しました。`350 5th Ave, New York, NY 1011` に対しては `postcode: "1011"` を返し、`isZipCode("1011")` が `false` になりました。`350 5th Ave, New York, NY` に対しては `postcode` ノードが返らなかったため、ポリシーはその要件を `unknown` と報告しました。
+
+## 3. 結果をワークフローに適用する
+
+`pass` は、ここで定義した存在チェックおよび郵便番号形式ポリシーに対する合格としてのみ受け入れてください。`fail` は記録された理由とともに修正フローへ送り、`unknown` の場合は不足フィールドの入力を求めるかパース結果をレビューします。レビュー担当者がパーサーの読み取り内容を確認できるよう、元の入力を結果と一緒に保持してください。
+
+ZIP Code は構文が正しくても未割り当ての場合があります。建物が実在するか、あるいは郵便物が届くかは、郵便データと地理データによって判断すべき問題です。ジオコーディングは別の地理データを使用し、独自の候補および座標の根拠を返します。受理ポリシーにジオコーディングの根拠を組み込む前に[信頼度と制限事項](../explanation/confidence-and-limits.mdx)を確認し、コンポーネントタグや `faults` を調べるには[結果スキーマ](../reference/schema.mdx)を参照してください。

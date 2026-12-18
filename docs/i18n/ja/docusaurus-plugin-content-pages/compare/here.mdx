@@ -1,0 +1,240 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と HERE Geocoding and Search の比較
+description: Mailwoman と HERE Geocoding and Search API を、30 日間の座標キャッシュ制限、永続保存オプションの追加費用、スタンドアロンパース、ローカルプライバシー、定額ライセンスの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="HERE"
+	title="HERE Geocoding & Search と Mailwoman の比較"
+	subtitle="HERE は、月間 30,000 トランザクションの Base Plan 無料枠を備え、商用の車載地図、トラック向けルーティング、POI 検索を提供しています。一方で、エンタープライズ向けの Permanent Storage Plan なしで座標を永続保存したい、顧客 PII を自社 VPC 内に留めたい、雑多な 1 行住所をローカルでパースしたいチームが Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "HERE コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "標準の座標保存期間",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "30 日間キャッシュ",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "解約後の利用権",
+			competitorLabel: "HERE 規約",
+			competitorValue: "30 日以内に停止",
+			mailwomanValue: "永続保持可能",
+		},
+		{
+			label: "月間 100 万件照合",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "約 $854/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "スタンドアロンパーサー",
+			competitorLabel: "HERE",
+			competitorValue: "なし",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="HERE Geocoding & Search"
+	competitorPoints={[
+		"HERE の商用車載地図、トラック属性ルーティング、フリートテレマティクス、または豊富な商用 POI 検索を 1 つのベンダー契約でまとめて利用している。",
+		"照合が一時的なナビゲーションや配車表示に限られており、月間 30,000 件の無料枠内に収まる、あるいは 30 日を超えて座標を保存しない。",
+		"ローカルの SQLite レイヤーを運用するよりも、マネージドクラウドの位置情報 API を選びたい。",
+	]}
+	mailwomanPoints={[
+		"ジオコード済みの座標を Postgres、Snowflake、CRM に永続保存しており、HERE の 30 日間キャッシュ制限やエンタープライズ Permanent Storage Plan の追加料金を避けたい。",
+		"将来ベンダーを変更しても、解約後 30 日以内の利用停止条項に縛られず、過去にジオコードした座標をそのまま保持し続けたい。",
+		"顧客住所を自社 VPC、欧州ソブリンクラウド、またはブラウザタブの外へ出せない。",
+		"雑多な入力文字列、部屋番号、私書箱、非住所テキスト棄却に対応したスタンドアロンの 22 MB ニューラルパーサーが必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="HERE"
+	caption="HERE Geocoding & Search と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金と座標の保持条件",
+			rows: [
+				{
+					topic: "料金モデル",
+					competitor: {
+						value: "3 万件無料後、Geocoding 約 $0.88/1,000 件",
+						detail:
+							"HERE Base Plan は Geocoding が約 $0.88〜$1.00/1,000 件、Discover/Search はさらに高額（約 $2.00〜$2.92/1,000 件）で、永続保存にはエンタープライズプランが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail:
+							"パース、ジオコーディング、逆引き、オートコンプリートをローカルで回数無制限に実行できます。ホスティング費用は別です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✕ 30 日間キャッシュ制限（Base Plan）",
+						detail:
+							"標準の HERE 規約では、上位の Permanent Storage Plan を契約しない限り、限定的な監査保持を除いて 30 日を超えるキャッシュが禁止されています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail:
+							"オープンデータライセンスのもとで座標を永続保持でき、国の公式住所台帳はオプションの OpenStreetMap レイヤーと分離されます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "解約後の利用権",
+					competitor: {
+						value: "✕ 30 日以内に利用停止",
+						detail:
+							"HERE Platform 規約では、契約終了後 30 日以内に HERE マテリアルの利用を停止することが求められます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 解約後の削除義務なし",
+						detail: "オープンな公式住所台帳から解決した座標は、削除義務なく永続的に保持できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ランタイム、プライバシー、パース",
+			rows: [
+				{
+					topic: "クエリの実行場所",
+					competitor: {
+						value: "HERE クラウド API",
+						detail: "すべての照合とオートサジェストのキー入力が HERE エンドポイントへ送信されます。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ローカル（Node、ブラウザ、エッジ、エアギャップ）",
+						detail: "自社のコンテナ、Cloudflare Worker、またはブラウザタブ内で 1 GB 未満の RAM で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサーと非住所除外",
+					competitor: {
+						value: "✕ リモート API のみ",
+						detail: "オフラインパーサーがなく、書式崩れや非住所の入力もリモートエンドポイントへ送信されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB グローバルモデル内蔵",
+						detail: "オフラインで構造化フィールドを抽出し、照合前に非住所テキストの 92.75% を棄却します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "プライベート台帳と出典情報",
+					competitor: {
+						value: "プロプライエタリな商用データセット",
+						detail: "ローカルのプライベート CSV/SQLite レイヤーのマウントや、オープンデータ SBOM の確認はできません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite と出典情報",
+						detail:
+							"すべての座標に正確な出典台帳を付与し、独自の顧客レイヤーや OS AddressBase レイヤーもサポートします。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+HERE Base Plan の Geocoding 参考単価（月間 `30,000` 件無料、以降エンタープライズ Permanent Storage Plan の追加料金や Search/Autosuggest 加算前で約 `$0.88/1K`）と Mailwoman の定額セルフホストライセンスを比較できます。
+
+<PricingCalculator providerIDs={["here-geocoding"]} compact />
+
+<AddressDiff
+	heading="HERE は保存対象の欧州顧客住所をどう扱うか"
+	intro="欧州の物流や CRM パイプラインで配車・分析のために一致座標を保存・再利用する場合、HERE 標準の 30 日間キャッシュ規定とローカル公式台帳による解決を比較します。"
+	input="10 Rue de Rivoli, 75004 Paris, France"
+	competitorName="HERE Base Plan"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Rue de Rivoli" },
+		{ tag: "postcode", text: "75004" },
+		{ tag: "locality", text: "Paris" },
+		{ tag: "country", text: "France" },
+	]}
+	competitorOutcome="30 日間キャッシュ制限 · クラウド API"
+	competitorMeta="標準プランでは 30 日を超える座標保存が禁止されており、一致レコードを保持するにはエンタープライズ向け Permanent Storage ライセンスが必要です。"
+	mailwomanOutcome="ローカルでパース・解決 · 永続保存"
+	mailwomanMeta="フランスの公式 Base Adresse Nationale（Licence Ouverte 2.0）に対して 1 GB 未満の RAM でローカル解決し、座標を自社データベースに永続保存します。"
+/>
+
+## HERE から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "エンタープライズ保存オプションなしで座標を永続保存する",
+			body: "HERE の標準規約ではキャッシュが 30 日間に制限され、契約終了後 30 日以内に HERE マテリアルの利用停止が求められます。Mailwoman はオープンな公式住所台帳に対して解決するため、1 度ジオコードした座標を永続的に保持できます。",
+		},
+		{
+			title: "従量制の Geocoding / Search 課金を定額ライセンスへ置き換える",
+			body: "従量課金の Geocoding（約 $0.88〜$1.00/1,000 件）や Autosuggest/Discover ティア（約 $2.00〜$2.92/1,000 件）は、トラフィックや夜間バックフィルに比例して膨らみます。Mailwoman なら照合件数にかかわらずソフトウェアライセンスを定額に維持できます。",
+		},
+		{
+			title: "機密住所を自社 VPC やブラウザ内に留める",
+			body: "医療、保険、フリート管理、公共部門のチームは、外部ベンダーへの通信ゼロかつオフラインの Ed25519 キーにより、プライベート VPC やエアギャップコンテナ内で Mailwoman を運用できます。",
+		},
+		{
+			title: "MapLibre、OSRM、Valhalla と自由に組み合わせる",
+			body: "Mailwoman にはベースマップやルーティングのロックインがありません。ローカルの住所パースおよびルーフトップジオコーディングを、MapLibre GL、Protomaps、オープンソースのルーティングエンジンと自由に組み合わせられます。",
+		},
+	]}
+/>
+
+詳細は [HERE Technologies の料金](https://www.here.com/get-started/pricing)および [HERE Platform 法務規約](https://legal.here.com/)を参照してください。
+
+<CompareCTA
+	heading="クラウドロックインなしでジオコード座標を永続保持する"
+	lead="1 GB 未満の RAM で動作するローカル住所パースと公式台帳ジオコーディングを定額ライセンスで、または AGPL で無料で始められます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "TomTom と Mailwoman の比較", to: "/compare/tomtom" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

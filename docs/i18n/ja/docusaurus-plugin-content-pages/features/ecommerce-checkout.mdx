@@ -1,0 +1,46 @@
+---
+title: EC チェックアウトとフォーム入力受付
+description: チェックアウト画面で 1 行貼り付け住所を受け付け、API キー課金なしで購入者のブラウザタブ内でパース・バリデーション。宅配便不可の私書箱を遮断し、有料の USPS CASS 支出を削減します。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="EC・リテール"
+	title="キー入力課金も誤配送もなく、チェックアウトを高速化"
+	lead="購入者は通り名の前に部屋番号を貼り付けたり、カンマを省いたり、住所欄にオートロック番号を入力したりします。ホスト型チェックアウト API はキー入力のたびに課金しながら、不正な入力を通過させてしまいます。Mailwoman は API キーなし、ネットワーク遅延なし、定額ライセンスで、購入者のブラウザタブ内で 1 行住所をパース・バリデーションします。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "バリデーション API を比較", to: "/compare/address-validation-apis" },
+		{ label: "ブラウザ導入ガイド", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## WebAssembly で実際のチェックアウト入力を試す
+
+<ParserPlayground
+	compact
+	heading="ブラウザ上でチェックアウトパースを体験"
+	lead="Storefront + apt、UK postcode、PO box、Delivery note をクリックするか、乱れた顧客住所を貼り付けて、即時のフィールド抽出を確認できます。"
+/>
+
+## チェックアウト API 課金と返送荷物による利益の流出を止める
+
+- **トラフィック急増時の従量課金ショックをゼロに：** ホスト型のオートコンプリートやチェックアウト入力支援 API は 1,000 件あたり $10〜$41 以上（Google Address Validation では 1,000 件あたり $17）を課金します。タイムセールやボットの集中アクセスがそのまま予定外の API 請求に変わります。Mailwoman は静的 WebAssembly アセットを自社 CDN から配信し、月額 $250 定額の商用ライセンス（または無料の AGPL）で利用できます。
+- **決済完了前に部屋番号の欠落と私書箱を検出：** クライアント側で `house_number`、`street`、`unit`、`postcode` を分離することで、配送ラベルを印刷する前に部屋番号の追加入力を促したり、宅配便で配送できない `po_box` 入力をブロックしたりできます。
+- **タイポや再入力に CASS/DPV クレジットを消費しない：** Mailwoman は USPS CASS/DPV や Royal Mail PAF の配達ポイント認証サービスではありません。配送業者が最終的な USPS DPV 認証を要求する場合は、前段のブラウザ内で Mailwoman を実行してクレンジング・構造化・不要文字の除外を行い、妥当で送信確定された注文のみを有料バリデーターへ送れます。
+- **入力途中の購入者データを外部広告ネットワークに渡さない：** 未送信のチェックアウト入力文字は購入者のブラウザタブ外に出ず、スクレイパーに狙われるクライアントサイド API キーも存在しません。
+
+大規模ストアフロントを従量課金チェックアウト API から移行する際のコスト比較は [Smarty・Loqate・Melissa・Lob と Mailwoman の比較](/compare/address-validation-apis) を、導入手順は [ブラウザでパースする](/guides/parse-in-browser) を参照してください。
+
+<FeatureCTA
+	heading="繁忙期の前にキー入力ごとのチェックアウト課金を解消する"
+	lead="WebAssembly で購入者の 1 行入力をローカルパースし、決済完了前に部屋番号の欠落や私書箱を捕捉して、定額ライセンスで運用できます。"
+	links={[
+		{ label: "Smarty・Loqate・Lob の比較", to: "/compare/address-validation-apis" },
+		{ label: "ブラウザでのパースガイド", to: "/guides/parse-in-browser" },
+		{ label: "月額コスト計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

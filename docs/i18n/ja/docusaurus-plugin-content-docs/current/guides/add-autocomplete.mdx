@@ -1,0 +1,140 @@
+---
+title: 地名のオートコンプリートを追加する
+description: 地名候補のサジェスト用エンドポイントを起動し、どの入力イベントがリクエストを送信するかを確認します。
+role: guide
+source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
+verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 地名のオートコンプリートを追加する
+
+`@mailwoman/neural-weights-en-us` に含まれる有限状態トランスデューサー（FST）を使用すると、ユーザーの入力に合わせて**地名**をサジェストできます。地理データベースなしで動作し、各候補には地名と Who's On First ID が含まれます。座標、街路住所、および配達に関する根拠は別のソースから取得します。このガイドではローカルの JSON エンドポイントを起動し、固定の入力イベント列を使って動作を確認します。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+サンプルで使用する 2 つのパッケージをインストールします。
+
+```sh npm2yarn
+npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+```
+
+サーバーを起動する前に、プロジェクト内に `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin` が存在することを確認してください。このパスはプロジェクトディレクトリからの相対パスです。この地名インデックスと座標解決に必要な地理データベースの違いについては、[データとロケールのリファレンス](../reference/data-and-locales.mdx)を参照してください。
+
+ローカルエンドポイント用に、マシンのポート 3000 が空いている必要があります。
+
+## 1. サジェスト用エンドポイントを起動する
+
+次のコードを `autocomplete-server.ts` として保存します。FST を 1 回だけ読み込み、ローカルマシン上で `GET /suggest?q=...` を提供します。次の手順でエンドポイントを確認する間、このプロセスを起動したままにしておきます。
+
+```ts
+import { createServer } from "node:http"
+import { readFile } from "node:fs/promises"
+import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
+
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url ?? "/", "http://localhost")
+
+	if (url.pathname !== "/suggest") {
+		response.writeHead(404).end()
+
+		return
+	}
+
+	const query = url.searchParams.get("q")?.trim() ?? ""
+
+	const entries: Suggestion[] =
+		query.length < 3
+			? []
+			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
+					({ name, placetype, wofID }) => ({ name, placetype, wofID })
+				)
+
+	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
+})
+```
+
+1 つ目のターミナルで `node autocomplete-server.ts` を実行します。サーバーは次のメッセージを表示します。
+
+```text
+Serving suggestions at http://127.0.0.1:3000/suggest
+```
+
+## 2. 入力イベントを確認する
+
+同じプロジェクトに次のファイルを `autocomplete-check.ts` として保存します。起動中のエンドポイントに対して 7 件の入力イベントを検証します。クライアントはトリム後に 3 文字未満となる入力をスキップし、トリム後のクエリが直前のリクエストと同じになるイベントも抑止します。これらのルールはアプリケーション側で決定します。
+
+```ts
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+let requests = 0
+let lastQuery = ""
+
+for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
+	const query = input.trim()
+
+	if (query.length < 3) {
+		console.log(`${JSON.stringify(input)}: skipped (short)`)
+
+		continue
+	}
+
+	if (query === lastQuery) {
+		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
+
+		continue
+	}
+
+	lastQuery = query
+	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
+
+	requests++
+
+	if (!response.ok) throw new Error(`HTTP ${response.status}`)
+	const data = (await response.json()) as { entries: Suggestion[] }
+
+	console.log(
+		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
+	)
+}
+
+console.log(`HTTP requests: ${requests} of 7 input events`)
+```
+
+サーバーが起動している状態で、2 つ目のターミナルから `node autocomplete-check.ts` を実行します。サンプル実行では次のように出力されます。
+
+```text
+"s": skipped (short)
+"sa": skipped (short)
+"san": San Antonio (locality); San Diego (locality)
+"san ": skipped (unchanged)
+"san f": San Francisco (locality); San Fernando (locality)
+"san fr": San Francisco (locality); San Francisco Township (localadmin)
+"san franc": San Francisco (locality); San Francisco Township (localadmin)
+HTTP requests: 4 of 7 input events
+```
+
+7 件の入力イベントのうち HTTP リクエストを送信したのは `san`、`san f`、`san fr`、`san franc` の 4 件です。最初の 2 件はこの例の 3 文字ルール未満であり、`san ` はトリムするとすでに送信済みの `san` と同一になりました。サーバー側でも短いクエリを検査しているため、直接リクエストした場合でもクライアントと同じ文字数ルールが適用されます。`dedupeByName: true` は表示名ごとに 1 件の候補を保持するため、`san franc` の 2 件目の結果が CLI のデフォルトと異なります。[機能一覧ページ](/product/capabilities#place-name-autocomplete)の CLI 例では重複排除を無効にしています。
+
+クライアント確認が終わってもエンドポイントは起動したままです。終了するときは Ctrl+C で停止してください。実際のアプリケーションでは、検索フィールドの現在値に対して同じトリム・文字数・変更有無チェックを適用したうえで `/suggest` へ送信します。ブラウザページから呼び出す場合は、アプリケーションと同一オリジンでエンドポイントを提供してください。返却された `entries` を選択可能な地名候補として表示し、各 `wofID` を場所の識別子として保持します。この例は固定の入力列に対するリクエスト回数を測定したものです。デバウンス遅延を決める前に、ご自身のホスト環境と入力傾向で応答レイテンシを測定してください。
+
+FST は順位付けされた地名辞典（ガゼティア）の名称と各候補の `wofID` を返します。座標を供給する別個の検索処理については[ジオコーディング](/explanation/geocoding)を、根拠の境界については[信頼度と制約](/explanation/confidence-and-limits)を参照してください。

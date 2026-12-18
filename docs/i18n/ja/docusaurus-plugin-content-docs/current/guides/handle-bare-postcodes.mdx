@@ -1,0 +1,91 @@
+---
+title: 郵便番号のみの入力に国コンテキストを要求する
+description: 郵便番号のみの入力をパースし、地理ルックアップを行う前に呼び出し元へ国コンテキストを要求します。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/resolver/types.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 郵便番号のみの入力に国コンテキストを要求する
+
+ユーザーが郵便番号だけを入力した際に、地理ルックアップを試みるのに十分なコンテキストが揃っているかをアプリケーション側で判断する必要がある場合、このガイドを使用してください。アプリケーションまたはユーザーが指定した国情報は、元の入力と並べて保持してください。1 つの郵便番号の形式が複数国の形式に一致することがあるため、郵便番号の対象国を確定するには形式以外のコンテキストが必要です。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+まず必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+この演習ではテキストをパースするだけで、地理データベースは読み取りません。次のファイルを `route-postcodes.ts` として保存します。
+
+## 呼び出し元の国情報をパース結果と分けて保持する
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+
+const cases: Array<{ input: string; applicationCountry: string | null }> = [
+	{ input: "10118", applicationCountry: null },
+	{ input: "10118", applicationCountry: "US" },
+	{ input: "10118-1234", applicationCountry: null },
+]
+
+for (const example of cases) {
+	const result = await parser.parse(example.input)
+	const { postcode } = decodeAsJSON(result.tree)
+
+	const route =
+		result.faults.length || result.kind.kind !== "postcode_only" || !postcode
+			? "review-parse"
+			: example.applicationCountry
+				? "ready-for-country-lookup"
+				: "request-country"
+
+	const formats = result.queryShape.knownFormats.map((match) => match.format).join(", ")
+
+	console.log(
+		`${example.input} (application country: ${example.applicationCountry ?? "none"})\n` +
+			`path: ${result.path}, kind: ${result.kind.kind}, formats: ${formats || "none"}, route: ${route}`
+	)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`applicationCountry` はアプリケーション側が管理します。最初の 2 ケースではパーサーはまったく同じ入力を読み取ります。このポリシーはアプリケーション側のフィールドを直接参照し、国が判明しているレコードを国指定ルックアップへ振り分けます。ある形式名が特定の国に固有に見える場合でも、そのフィールドが欠落していれば国情報の入力を求めます。実際にルックアップを行う際は、国情報をリゾルバーの優先設定（preference）として渡してください。
+
+`node route-postcodes.ts` を実行します。出力例は次のとおりです。
+
+```text
+10118 (application country: none)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: request-country
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118 (application country: US)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: ready-for-country-lookup
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118-1234 (application country: none)
+path: fast-path, kind: postcode_only, formats: us_zip4, route: request-country
+┌─────────┬────────────┬──────────────┬───────┬─────┐
+│ (index) │ tag        │ value        │ start │ end │
+├─────────┼────────────┼──────────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118-1234' │ 0     │ 10  │
+└─────────┴────────────┴──────────────┴───────┴─────┘
+```
+
+2 つの `10118` 入力はいずれも種別 `postcode_only` と同一の `postcode` ノードを出力し、形式一致として `us_zip`、`fr_postcode`、`de_postcode` を列挙します。国 `US` はアプリケーションレコードから与えられたものであり、パーサー自身はこれら 3 つの形式間の選択を確定しません。`us_zip4` のみに一致してファストパスを通る `10118-1234` についても、このポリシーはアプリケーションに対して国情報を要求します。
+
+パーサーが確定するのは郵便番号のトークンと形式だけです。座標を解決するには、[データバンドル](../reference/data-and-locales.mdx)をインストールし、呼び出し元の国情報をリゾルバーに渡したうえで、候補の根拠、`resolution_tier`、および `epistemic_status` を確認してください。国優先設定は検索対象を絞り込むものであり、それ自体が座標を与えるわけではありません。ルックアップが `lat` と `lon` に `null` を返した場合は、レコードにも `null` として保存してください。各フィールドの定義は[結果スキーマ](../reference/schema.mdx)を、形式・地名・座標それぞれの根拠の違いについては[信頼度と限界の解説](../explanation/confidence-and-limits.mdx)を参照してください。

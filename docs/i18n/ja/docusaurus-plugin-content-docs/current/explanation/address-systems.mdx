@@ -1,0 +1,31 @@
+---
+title: 1 つの建物に複数の有効な住所が存在する理由
+description: 部屋番号や区画、郵便受取サービス、郵便番号がそれぞれ異なる配送先と目的をどのように表すかを解説します。
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# 1 つの建物に複数の有効な住所が存在する理由
+
+2 つの住所レコードが同じ建物を指していながら、異なる配達情報を必要とすることがあるのはなぜでしょうか。建物の座標は物理的な位置を特定します。一方、住所は建物内の区画（ユニット）、私書箱、受取人、あるいは郵便配送ルートを特定することがあります。どのような検証を行うべきかは、アプリケーションがその住所にどのような役割を求めるかによって決まります。
+
+## ユニットは建物内の配送先を区別する
+
+米国郵便公社（USPS）の[副次ユニットに関するガイドライン](https://pe.usps.com/text/pub28/pub28c2_003.htm)では、ユニットを持つ住所宛ての郵便物に `APT` や `STE` などの指示子を記載することを求めています。2 つのユニットが同じ番地と建物ポイントを共有している場合があります。ユニットを省いた住所は建物の位置を特定できても、郵便物に必要な詳細が欠けている可能性があります。
+
+Mailwoman の[コーパス住所ロール](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts)では、事業所所在地（premise）、郵送先住所（mailing address）、登記上の本店所在地（registered office）、およびその他のソース上の区分を区別しています。登記上の本店所在地と事業所所在地は、どちらも同一組織の正確なレコードでありながら異なる目的を果たします。それらのテキストや座標だけでは、同じ入口や郵便受けに届くかどうかを立証することはできません。
+
+## 郵送先住所は受取人の建物を指すとは限らない
+
+USPS の [Publication 28](https://pe.usps.com/text/pub28/28c2_036.htm) では、私書箱の表記行を `PO BOX` に続けて識別番号を記載する形式として標準化しています。また一部の郵便局では、[私書箱指定付きの郵便局街路住所](https://pe.usps.com/text/pub28/28c2_039.htm)の使用も認められています。街路住所のように見える形式であっても、実際には郵便局内の私書箱へ郵便物を届けます。
+
+合成入力 `PO Box 1234, Springfield, IL 62701` に対して、パーサーは kind として `po_box`、および `PO Box 1234` を保持する `po_box` ノードを返しました。このパース結果は表記形式を識別するものであり、その私書箱が実在することや郵便事業者が配達可能であることを立証するものではありません。結果の詳細と郵送レビューのポリシーについては、[私書箱の処理ガイド](../guides/handle-po-boxes.mdx)を参照してください。
+
+## 郵便番号は郵便システムのためのものである
+
+Canada Post は、6 文字の郵便番号を `ANA NAN` 形式として[定義](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page)しています。最初の 3 文字は前方仕分け区域（forward sortation area）を識別し、残りの 3 文字は局地配達単位（local delivery unit）を識別します。この単位は街区、1 棟の建物、大口受取人、あるいは農村地域の集落を表す場合があります。郵便番号は郵便物の仕分けと配送ルート決定に役立ちますが、その形式だけでは個別の建物を特定できません。
+
+例として、郵便番号のみの入力 `10118` は `us_zip`、`fr_postcode`、`de_postcode` の各形状に一致しました。これら 3 つは同じ 5 文字に対するフォーマット一致にすぎません。[郵便番号のみの入力を処理するガイド](../guides/handle-bare-postcodes.mdx)では、国の選択をこのテキスト検査から分離して扱っています。
+
+Mailwoman はコンポーネントにラベルを付与でき、アプリケーションはそれらのコンポーネントが定められたポリシーを満たしているかを確認できます。さらに適切な地理データがインストールされていれば、地理リゾルバーによって場所を特定できます。特定のユニットや私書箱への配達可否を確認するには、郵便事業者からの根拠が必要です。アプリケーション側のポリシー例は[レコード検証ガイド](../guides/validate-records.mdx)を、検索に必要な地理データについては[データとロケール](../reference/data-and-locales.mdx)を参照してください。

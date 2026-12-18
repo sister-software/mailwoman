@@ -1,0 +1,223 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OneMap（シンガポール土地庁）
+description: Mailwoman と OneMap Singapore を、HDB および 6 桁郵便番号の公的グランドトゥルース、無料 250 calls/min のレート制限、3 日ごとのトークン更新、シンガポール限定スコープ、グローバルなローカルパースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OneMap"
+	title="OneMap（シンガポール）vs Mailwoman"
+	subtitle="OneMap はシンガポール土地庁（SLA）が運営する無料の公式地図・ジオコーディングサービスであり、HDB ブロック、建物名、6 桁郵便番号の権威あるグランドトゥルースを提供します。シンガポール国外のユーザーにも対応する場合や、OneMap の 250 calls/min 上限を超える場合、3 日ごとのトークン更新をなくしたい場合、オフラインのブラウザ／Node パースが必要な場合に Mailwoman を併用または移行します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "機能を比較 ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "対応国・地域",
+			competitorLabel: "OneMap（SLA）",
+			competitorValue: "シンガポールのみ",
+			mailwomanValue: "215 以上の地域",
+		},
+		{
+			label: "API 利用料",
+			competitorLabel: "OneMap（SLA）",
+			competitorValue: "無料（トークン認証）",
+			mailwomanValue: "AGPL または $250/月",
+		},
+		{
+			label: "スループット上限",
+			competitorLabel: "OneMap（SLA）",
+			competitorValue: "250 calls/min",
+			mailwomanValue: "ローカル無制限",
+		},
+		{
+			label: "認証とオフライン動作",
+			competitorLabel: "OneMap（SLA）",
+			competitorValue: "3 日トークン・クラウド",
+			mailwomanValue: "トークン不要・オフライン",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "why-switch", label: "併用・移行の判断基準" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OneMap（シンガポール土地庁）"
+	competitorPoints={[
+		"アプリケーションの対象がシンガポール国内のみであり、公式の SLA 建物・HDB ブロック・MRT 駅・6 桁郵便番号の座標（WGS84 および SVY21）を API 無料で取得したい場合。",
+		"トラフィックが OneMap の標準枠である 250 calls/min 以内に余裕をもって収まる場合（または SLA から上限引き上げの許可を得ている場合）。",
+		"OneMap のシンガポール公共交通ルート案内、都市計画区画ポリゴン、政府の主題図レイヤーもあわせて利用している場合。",
+	]}
+	mailwomanPoints={[
+		"顧客の配送や登録がシンガポールだけでなく周辺 APAC やグローバル市場（マレーシア、インドネシア、インド、EU、米国）にも広がっており、215 以上の地域を 1 つの住所スタックで扱いたい場合。",
+		"250 calls/min を超える高スループットのバッチインポート、CRM 重複排除、チェックアウトパースを実行しており、3 日ごとの外部認証情報更新ジョブに依存したくない場合。",
+		"ブラウザ WebAssembly または Node.js で単独動作する 22 MB のニューラルパーサーを使い、シンガポールの部屋番号（`#08-12`）、ブロック（`Blk 123`）、建物名、6 桁郵便番号をオフラインで抽出したい場合。",
+		"医療・金融・行政の要件により、顧客 PII を自社 VPC やエアギャップ環境の外部へ一切送信できない場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OneMap（SLA）"
+	caption="OneMap（シンガポール土地庁）と Mailwoman の比較"
+	groups={[
+		{
+			title: "カバレッジとシンガポール精度",
+			rows: [
+				{
+					topic: "シンガポールの公的グランドトゥルース",
+					competitor: {
+						value: "✓ 公式 SLA 権威データ",
+						detail:
+							"シンガポール土地庁が直接維持管理しており、権威ある HDB ブロック、建物名、道路名、全 6 桁郵便番号を WGS84 と SVY21 の両座標系で提供します。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "オープンレイヤー（OSM / WOF）または BYOD",
+						detail:
+							"シンガポールは Mailwoman の `targets.json` にまだ登録済みサポート対象がありません。Mailwoman はシンガポール住所をローカルでパースし、Who's On First、任意の OpenStreetMap、または顧客の BYOD SQLite データセットで解決します。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "地域・グローバル対応",
+					competitor: {
+						value: "✕ シンガポール（`SG`）限定",
+						detail:
+							"マレーシア、インドネシア、インドなどシンガポール国外の住所は結果を返さないため、複数国対応アプリには別のジオコーダー統合が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 1 エンジンで 215 以上の地域に対応",
+						detail:
+							"単一の 22 MB グローバルモデルと 1 GB 未満の SQLite ジオコーダーで、APAC・欧州・北米の住所を一貫して処理できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "認証、クォータ、ランタイム",
+			rows: [
+				{
+					topic: "料金とライセンス",
+					competitor: {
+						value: "✓ 無料（商用・非商用とも）",
+						detail:
+							"SLA 利用規約、OneMap 開発者契約、および Singapore Open Data Licence のもとで所定のクレジット表記を行えば無料です。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail:
+							"オープンソースの AGPL-3.0-only、またはプロプライエタリな展開向けに利用量無制限の月額 $250 商用ライセンス（年額 $2,400）を提供しています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "認証とレート制限",
+					competitor: {
+						value: "3 日トークン・250 calls/min",
+						detail:
+							"アカウント登録のうえ 3 日ごとに `/api/auth/post/getToken` で認証情報を交換する必要があり、SLA の例外許可がない限り 250 リクエスト/分以内に収める必要があります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ トークン不要・ローカル CPU 速度",
+						detail:
+							"外部トークン更新の cron ジョブや共有行政 API のレート制限がなく、商用ライセンスキーも Ed25519 でオフライン検証されます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "構造化パースと PII 境界",
+					competitor: {
+						value: "ホスト型検索エンドポイント",
+						detail:
+							"`GET /api/common/elastic/search` は SLA サーバーへの常時 HTTPS 通信が必要であり、オフラインのコンポーネントパーサーやブラウザ WASM モジュールではなく検索候補を返します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ローカル 22 MB パーサー（外部送信ゼロ）",
+						detail:
+							"ブロック、通り、部屋番号（`#12-04`）、建物名、6 桁郵便番号を Node.js やブラウザタブでオフライン分割し、92.75% の精度で非住所テキストを棄権します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="1 行のシンガポール部屋番号住所や越境フォームではどう異なりますか？"
+	intro="ブロック番号と階数・部屋番号表記（`#08-214`）を含むシンガポールの HDB 住所が複数国対応のチェックアウト欄に入力された場合、OneMap のホスト型検索とローカルパースを比較します。"
+	input="Blk 418 Bedok North Ave 2 #08-214 Singapore 460418"
+	competitorName="OneMap（SLA）"
+	chips={[
+		{ tag: "house_number", text: "Blk 418" },
+		{ tag: "street", text: "Bedok North Ave 2" },
+		{ tag: "unit", text: "#08-214" },
+		{ tag: "locality", text: "Singapore" },
+		{ tag: "postcode", text: "460418" },
+	]}
+	competitorOutcome="権威ある SG 建物座標・250/min 上限"
+	competitorMeta="3 日期限のベアラートークンを使った HTTPS 通信で `460418` の公式 SLA 建物座標に一致しますが、シンガポール国外の住所は解決できず、ブラウザ上でオフライン動作もしません。"
+	mailwomanOutcome="WASM でローカルパース・グローバル対応"
+	mailwomanMeta="ネットワーク通信ゼロ・ミリ秒単位でブロック、通り、部屋番号 `#08-214`、都市、郵便番号をオフライン抽出し、215 以上の地域をローカル解決するか、`SG` の 6 桁郵便番号のみ OneMap へ委譲できます。"
+/>
+
+## OneMap と Mailwoman を併用するケース・移行するケース \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "APAC アプリでは OneMap の前段に Mailwoman を配置する",
+			body: "シンガポールを拠点としつつマレーシア、インドネシア、タイ、インドなどへ展開する地域アプリでは、すべてのチェックアウト文字列をまず Mailwoman でローカルパースします。国際住所はローカルで処理し、権威あるシンガポール建物照合が必要な場合のみ OneMap を呼び出せます。",
+		},
+		{
+			title: "250 calls/min のバッチ制約と 3 日トークン更新を解消する",
+			body: "10 万行の顧客データを 250 calls/min でバッチジオコーディングすると 7 時間近くかかり、3 日ごとの `getToken` 更新に失敗すれば処理が止まります。Mailwoman は外部セッショントークンなしでローカル CPU 速度でバッチ処理を実行します。",
+		},
+		{
+			title: "シンガポールの部屋番号・ブロック構造をブラウザ内で抽出する",
+			body: "シンガポール住所はブロック番号（`Blk`）、建物名、`#階-部屋` 表記が 1 行に密集します。Mailwoman の 22 MB WebAssembly パーサーを使えば、チェックアウト送信前にクライアント側で構造検証と部屋番号抽出を行えます。",
+		},
+		{
+			title: "金融・医療・公共部門の PII を自社 VPC 内に保持する",
+			body: "社内コンプライアンス上、顧客住所を外部エンドポイントへ送信できない場合でも、Mailwoman はコンテナまたは VPC 内で完全オフライン動作し、独自の BYOD SQLite レイヤーにも対応します。",
+		},
+	]}
+/>
+
+参考として [OneMap API ドキュメント](https://www.onemap.gov.sg/apidocs/)および [OneMap 利用規約](https://www.onemap.gov.sg/legal/termsofuse.html)も確認してください。
+
+<CompareCTA
+	heading="グローバルなローカルパースと地域特化精度を組み合わせる"
+	lead="トークン更新や分単位 API 上限なしで、シンガポールおよび国際住所を Node.js やブラウザ WebAssembly でオフラインパースできます。"
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "Google Maps vs Mailwoman（APAC カバレッジ）", to: "/compare/google-geocoding-api#apac-coverage" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

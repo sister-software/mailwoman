@@ -1,0 +1,261 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Geocode Earth の比較
+description: Mailwoman と Geocode Earth を、月間リクエストティア、レート制限、ローカルデプロイ、精度、および国の公式住所台帳カバレッジの観点で比較します。
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocode Earth"
+	title="Geocode Earth と Mailwoman の比較"
+	subtitle="Geocode Earth は、公正なオープンデータ保存条件とサーバー運用不要の手軽さを備えたマネージド Pelias です。Mailwoman は実行場所を自社アプリ内へ移すことで、月間リクエストティアとレート制限を撤廃しつつ、より高い精度と OpenStreetMap に優先する公式住所台帳を提供します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "Pelias 詳細比較 →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万件照合",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "$500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "スループット上限",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "10〜20 req/s",
+			mailwomanValue: "上限なし",
+		},
+		{
+			label: "グローバル通り住所精度",
+			competitorLabel: "Pelias エンジン",
+			competitorValue: "71%",
+			mailwomanValue: "96%",
+		},
+		{
+			label: "データモデル",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "統合 ODbL インデックス",
+			mailwomanValue: "公式台帳優先 + OSM",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "accuracy", label: "基盤エンジンの精度" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocode Earth"
+	competitorPoints={[
+		"セルフホスティングの手間をかけずに、マネージドな Pelias の検索とオートコンプリートをすぐ使いたい。",
+		"月間利用量が 10 req/s の Lite（15 万回、月額 $100）または Basic（40 万回、月額 $200）に収まっている。",
+		"OpenStreetMap の帰属表示とホスト型 Pelias の挙動が現在の要件を満たしている。",
+	]}
+	mailwomanPoints={[
+		"トラフィックが月間 40 万件（Geocode Earth で月額 $500 へ上がる境界）を超える、または 10〜20 req/s を超えるスパイクが発生する。",
+		"アウトバウンド API 呼び出しを行わず、顧客住所を自社 VPC、エッジ Worker、またはブラウザタブ内に留める必要がある。",
+		"オプションの OpenStreetMap レイヤーとは分離された国の公式住所台帳に加え、独自のカスタム住所テーブルを使いたい。",
+		"スタンドアロンのブラウザ／Node パーサーが必要であり、雑多な施設名、東アジア住所、非住所入力に対して高い精度を求めている。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocode Earth"
+	caption="Geocode Earth と Mailwoman の比較"
+	groups={[
+		{
+			title: "コストとスループット",
+			rows: [
+				{
+					topic: "料金モデル",
+					competitor: {
+						value: "月額 $100〜$500 ティア",
+						detail:
+							"Lite が $100（15 万回）、Basic が $200（40 万回）、Advanced が $500（200 万回）、それ以上は個別見積もりです。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "年額 $2,400 の商用ライセンスでリクエスト上限なく利用できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "レート制限",
+					competitor: {
+						value: "10〜20 req/秒の上限",
+						detail: "標準プランのスループットは 10 req/s（Lite/Basic）または 20 req/s（Advanced）に制限されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ハードウェア性能のみが上限",
+						detail: "読み取り専用 SQLite ファイルにより、人為的な QPS 上限なしで水平スケールできます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データ権と保存条件",
+			rows: [
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✓ 永続保存可能",
+						detail: "オープンデータの帰属表示が必要ですが、ベースマップのロックインはありません。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail:
+							"導入済みオープンデータバンドルの条件に従い、国の公式住所台帳をオプションの OpenStreetMap レイヤーと分離して管理できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データライセンス",
+					competitor: {
+						value: "OpenStreetMap ODbL が適用",
+						detail: "Who's On First、OpenAddresses、GeoNames、OpenStreetMap を統合しています。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公式台帳優先、OSM はオプション",
+						detail:
+							"許容ライセンスの公式住所台帳と、ローカル構築可能なオプション OpenStreetMap レイヤー、さらにプライベート BYOD テーブルを分離できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ランタイムとパース",
+			rows: [
+				{
+					topic: "デプロイ形態",
+					competitor: {
+						value: "マネージド SaaS API",
+						detail: "Pelias メンテナーが運用するためローカル運用は不要です。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "ローカル（Node、ブラウザ、エッジ）",
+						detail: "Node.js サービス、ブラウザタブ、Cloudflare Worker 内で 1 GB 未満の RAM で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "ホスト型 Pelias / libpostal",
+						detail: "リモート API 内部でのみ動作し、スタンドアロンのブラウザパーサーはありません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ローカル・ニューラルパーサー",
+						detail: "Node.js やブラウザ内で雑多な入力をパースし、非住所テキストを棄却します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+[Geocode Earth の公開月額プラン](https://geocode.earth/pricing)と Mailwoman の定額商用ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["geocode-earth"]} compact />
+
+## Pelias エンジンの精度 \{#accuracy\}
+
+Geocode Earth は内部で Pelias を実行しているため、同一のグローバルクエリに対する全世界版 Pelias と Mailwoman の精度比較は以下のとおりです。
+
+<AccuracyChart
+	title="全世界版 Pelias と Mailwoman の精度比較（高いほど優秀）"
+	competitorName="Pelias エンジン"
+	data={[
+		{ scenario: "グローバル通り住所", competitor: 71, mailwoman: 96 },
+		{ scenario: "店舗・企業名 + 住所", competitor: 61, mailwoman: 96 },
+		{ scenario: "集合住宅・部屋番号", competitor: 70, mailwoman: 90 },
+		{ scenario: "非住所テキスト（ジャンク）", competitor: 34, mailwoman: 93 },
+	]}
+/>
+
+詳細は[Pelias および libpostal と Mailwoman の比較](/compare/pelias-and-libpostal)または[ベンチマーク付録](/evidence/comparisons)を参照してください。
+
+<AddressDiff
+	heading="Geocode Earth は先頭の店舗名や部屋番号をどう処理するか"
+	intro="Geocode Earth は内部でホスト型 Pelias を実行しています。未登録の店舗名が通り住所と部屋番号の前に貼り付けられた場合の両エンジンの挙動を比較します。"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geocode Earth (Pelias)"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="店舗名付きで 61% · 10〜20 req/s 上限"
+	competitorMeta="未登録の店舗名が通り名の前に付くと精度が大きく低下し、顧客住所がパブリックインターネット経由で送信され、月間枠と QPS で制限されます。"
+	mailwomanOutcome="店舗名付きで 96% · ローカル SQLite"
+	mailwomanMeta="照合前に自社 VPC やブラウザタブ内で店舗名と部屋番号を分離し、レート制限なしで 95% 超の精度を維持します。"
+/>
+
+## Geocode Earth から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "雑多な入力や東アジア住所でより高い精度を発揮する",
+			body: "未登録の店舗名が通り名の前に付くケースや、日本・台湾の住所でも、Mailwoman のニューラルパーサーは 95% 超の精度を維持し、非住所テキストを 93% の確率で棄却します。",
+		},
+		{
+			title: "月間クォータティアやレート制限の上限がない",
+			body: "オートコンプリートやバッチ補完が月間 40 万件を超えると、Geocode Earth は 20 req/s の月額 $500 プランになり、200 万件超は個別見積もりとなります。Mailwoman なら月額 $250 の単一ライセンスで自社ハードウェア上の無制限処理に対応します。",
+		},
+		{
+			title: "公式住所台帳の優先利用とプライベート住所テーブル",
+			body: "Mailwoman は 26 の国の公式住所台帳をオプションの OpenStreetMap レイヤーより優先される独立した読み取り専用 SQLite ファイルとして保持し、社内 CSV や SQLite の住所テーブルもローカル読み込みできます。",
+		},
+		{
+			title: "ブラウザ側パースとエアギャップ VPC への対応",
+			body: "ネットワーク通信なしでブラウザ上のチェックアウト住所をパース・検証・整形でき、アウトバウンド API 通信が許可されないソブリンネットワーク内にもデプロイできます。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="10〜20 req/s の制限と月間リクエスト上限から解放される"
+	lead="レート制限なしで、OpenStreetMap より公式住所台帳を優先する全世界対応のパースとジオコーディングを自社 VPC 内で実行できます。"
+	links={[
+		{ label: "Pelias および libpostal と Mailwoman の比較", to: "/compare/pelias-and-libpostal" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

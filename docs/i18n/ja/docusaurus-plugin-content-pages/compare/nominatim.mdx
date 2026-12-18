@@ -1,0 +1,322 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Nominatim
+description: Mailwoman と Nominatim を、全世界対応に必要な RAM、セットアップ時間、表記ゆれを含む住所の精度、OpenStreetMap ライセンス、ドロップイン互換性の観点で比較します。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Nominatim"
+	title="Nominatim vs Mailwoman"
+	subtitle="Nominatim は標準的な OpenStreetMap 検索エンジンであり、インポートに数日を要する大規模な PostgreSQL データベース上で動作します。Mailwoman は 1 GB 未満の RAM で全世界に対応し、現実の表記ゆれを含む入力を処理しつつ、Nominatim HTTP API とも互換性があります。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "メモリと構築時間のグラフを見る ↓", to: "#footprint", variant: "secondary" },
+		{ label: "ドロップイン移行ガイド", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "全世界対応の RAM",
+			competitorLabel: "Nominatim",
+			competitorValue: "128 GB+",
+			mailwomanValue: "1 GB 未満",
+		},
+		{
+			label: "全世界インデックス構築",
+			competitorLabel: "Nominatim",
+			competitorValue: "1〜3 日",
+			mailwomanValue: "0 分",
+		},
+		{ label: "店舗名＋住所", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
+		{ label: "部屋番号・棟番号付き", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "メモリとセットアップ時間" },
+		{ id: "accuracy", label: "精度" },
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Nominatim"
+	competitorPoints={[
+		"コード側で OpenStreetMap ネイティブのオブジェクト ID や生の境界ポリゴンが必要な場合。",
+		"分単位の OpenStreetMap 更新が必要で、すでに大規模な PostgreSQL サーバーを運用している場合。",
+		"入力文字列が整った標準化済みの住所であり、OpenStreetMap の ODbL ライセンスがスタックに適合する場合。",
+	]}
+	mailwomanPoints={[
+		"128 GB の PostgreSQL マシンではなく、小型の VM やコンテナで全世界をセルフホストしたい場合。",
+		"実際のユーザーが店舗名、部屋番号、カンマ抜けを含む住所を入力フォームに打ち込む場合。",
+		"任意の OpenStreetMap レイヤーに先立って、公的住所台帳（米国、フランス、オーストラリア、ニュージーランド、日本、台湾など）を優先利用したい場合。",
+		"組み込みオートコンプリート、ブラウザ上でのパース、または @mailwoman/nominatim を使った手軽なドロップイン検証が必要な場合。",
+	]}
+/>
+
+## メモリ、クラウド適合性、セットアップ時間 \{#footprint\}
+
+全世界版の Nominatim をセルフホストするには、専用のデータベースサーバーを用意し、PostgreSQL へのインポート完了まで数日間待つ必要があります。Mailwoman は読み取り専用の SQLite ファイルから 1 GB 未満の RAM で動作するため、エントリークラスのクラウド VM やコンテナに収まります。
+
+<ComparisonBarChart
+	title="全世界対応に必要な RAM（低いほど良好）"
+	subtitle="Nominatim は公式の全世界インポート最小要件、Mailwoman はウォーム起動時の実測メモリ使用量です。"
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "公式の全世界インポート要件では 128 GB 以上の RAM と 1 TB 以上の NVMe ディスクが求められます。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "事前構築済みの読み取り専用 SQLite ファイルを扱う単一 Node.js プロセスです。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="nominatim" />
+
+<ComparisonBarChart
+	title="全世界インポートおよびインデックス構築時間（低いほど良好）"
+	subtitle="ソースファイルをディスクへ配置した後のデータベースインポートとインデックス構築時間です。"
+	unit="hrs"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24〜72 時間以上",
+			note: "PostgreSQL を構築してメモリを調整し、数日がかりで OpenStreetMap 全世界データをインポートします。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "構築時間 0 分",
+			note: "npm 経由で即座にパースを開始でき、データベースインポートなしで事前構築済み SQLite バンドルを開けます。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 実環境での精度 \{#accuracy\}
+
+Nominatim は OpenStreetMap のレコード形式に沿った整った文字列を前提としています。未登録の店舗名や部屋番号が混ざるだけで、ほぼすべてのクエリが一致しなくなります。Mailwoman はそれらの要素を先にパースして分離するため、正しい通りと建物を特定できます。
+
+<AccuracyChart
+	title="同一の実世界クエリに対する精度（高いほど良好）"
+	competitorName="Nominatim"
+	data={[
+		{ scenario: "公的台帳の通り住所", competitor: 62, mailwoman: 97 },
+		{ scenario: "店舗名＋住所", competitor: 0, mailwoman: 94 },
+		{ scenario: "部屋番号・スイート番号", competitor: 0, mailwoman: 90 },
+		{ scenario: "カンマなし・省略表記", competitor: 74, mailwoman: 99 },
+		{ scenario: "公共ランドマーク", competitor: 29, mailwoman: 78 },
+		{ scenario: "非住所ジャンク", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+厳密に OpenStreetMap 形式に沿ったクエリや番地が省略されたケースでは、Nominatim が上回ることもあります。全データ表は[ベンチマーク詳細付録](/evidence/comparisons)を参照してください。
+
+<AddressDiff
+	heading="Nominatim は未登録の店舗名や部屋番号をどう処理しますか？"
+	intro="未登録の店舗名を先頭に付けたり部屋番号を含めたりすると、Nominatim は建物自体をまったく一致させられなくなります。"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Nominatim"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="一致なし（両テストとも 0%）"
+	competitorMeta="Nominatim は OpenStreetMap 形式の整った文字列を想定しています。未登録の店舗名や部屋番号が貼り付けられると空の結果を返します。"
+	mailwomanOutcome="施設名と部屋番号を分離し、建物座標を解決"
+	mailwomanMeta="照合前に Joe's Coffee を施設名（venue）、Apt 4B を部屋番号（unit）としてラベル付けするため、街路住所から正確な建物を特定できます。"
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Nominatim"
+	caption="Nominatim と Mailwoman の比較"
+	groups={[
+		{
+			title: "インフラとセットアップ",
+			rows: [
+				{
+					topic: "データベースとランタイム",
+					competitor: {
+						value: "PostgreSQL + 全世界インポート",
+						detail: "数日間の OpenStreetMap インポート、ディスクチューニング、継続的なデータベース保守が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Node.js + 読み取り専用 SQLite",
+						detail: "データベースサーバーも、インポートジョブも、バキューム運用も不要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全世界対応サーバー規模",
+					competitor: {
+						value: "128 GB+ RAM、1 TB+ SSD",
+						detail: "専用のデータベースハードウェアが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "1 GB 未満の RAM",
+						detail: "エントリークラスのクラウド VM や標準コンテナに収まります。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データとライセンス",
+			rows: [
+				{
+					topic: "データソース",
+					competitor: {
+						value: "OpenStreetMap（＋米国 TIGER）",
+						detail: "ネイティブの OpenStreetMap ID と生のポリゴンジオメトリを保持します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的住所台帳＋任意の OpenStreetMap",
+						detail:
+							"米国、フランス、オーストラリア、ニュージーランド、日本、台湾などの公的台帳に加え、任意で OpenStreetMap を併用できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データライセンス",
+					competitor: {
+						value: "全結果に ODbL 1.0 を適用",
+						detail: "すべての座標が OpenStreetMap に由来します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的台帳優先・OSM は任意",
+						detail:
+							"パーミッシブな公的住所台帳を個別の SQLite ファイルに分離し、必要な場合のみローカル構築の OpenStreetMap レイヤーを追加できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ソフトウェアライセンス",
+					competitor: {
+						value: "GPLv3+",
+						detail: "オープンソースのサーバーライセンスです。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 または $250/月一律",
+						detail: "プロプライエタリなアプリケーション向けの年額 $2,400 商用ライセンスを用意しています。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "機能と移行",
+			rows: [
+				{
+					topic: "オートコンプリート",
+					competitor: {
+						value: "✕ キー入力ごとの検索に不向き",
+						detail: "公開 OpenStreetMap サーバーでは禁止されており、前方一致検索向けには最適化されていません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ オートコンプリート内蔵",
+						detail: "地名、郵便番号、通り、住所、ランドマークを横断した前方一致検索に対応します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "✕ データベースが必須",
+						detail: "PostgreSQL なしでは住所文字列をパースできません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node およびブラウザで動作",
+						detail: "データベースなしで WebAssembly 上から構造化フィールドを抽出できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "既存コードからの移行",
+					competitor: {
+						value: "ネイティブ Nominatim HTTP API",
+						detail: "/search、/reverse、/lookup、/status を提供します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ドロップイン互換 @mailwoman/nominatim",
+						detail: "クライアントを書き換えずにベース URL を差し替えるだけで Mailwoman を評価できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Nominatim から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "128 GB のデータベースを小型コンテナに置き換える",
+			body: "数日間の PostgreSQL インポートや高価な NVMe ホストは不要です。Mailwoman は 1 GB 未満の RAM でイミュータブルな SQLite ファイルを開き、読み取り専用ファイルを複製するだけで水平スケールできます。",
+		},
+		{
+			title: "実際の顧客住所での失敗をなくす",
+			body: "通りの前にカフェ名や部屋番号が貼り付けられると、Nominatim は空の結果を返します。Mailwoman は照合前に施設名と部屋番号を分離するため、表記ゆれのあるチェックアウト入力も正しく解決します。",
+		},
+		{
+			title: "公的台帳優先による高い建物単位カバレッジ",
+			body: "米国、フランス、オーストラリア、ニュージーランド、日本、台湾の公的住所台帳が OpenStreetMap の欠落を大きく補完します。ローカル構築の OpenStreetMap レイヤーは完全に任意のまま維持できます。",
+		},
+		{
+			title: "クライアントを書き換えずに検証できる",
+			body: "@mailwoman/nominatim をローカルで起動し、既存の /search、/reverse、/lookup リクエストを向けるだけで自社トラフィックでの結果を比較できます。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="128 GB の Nominatim サーバーを退役させる"
+	lead="数日間の PostgreSQL 全世界インポートを、1 GB 未満の SQLite コンテナと一律月額 $250 の商用ライセンスに置き換えられます（AGPL なら無料で開始可能）。"
+	links={[
+		{ label: "すべてのセルフホストエンジンを比較", to: "/compare/self-hosted" },
+		{ label: "Nominatim クライアント互換ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "ホスト型 LocationIQ との比較", to: "/compare/locationiq" },
+		{ label: "ベンチマーク手法の詳細", to: "/evidence/comparisons" },
+	]}
+/>

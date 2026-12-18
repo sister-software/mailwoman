@@ -1,0 +1,160 @@
+---
+title: PostgreSQL と PostGIS で住所をパース・ジオコーディングする
+description: PostgreSQL 14〜18 に pg_mailwoman をインストールし、SQL 内で住所をパースするとともに、コンパニオンジオコーディングワーカー経由で PostGIS テーブルに永続的な WGS84 ポイントを付与します。
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# PostgreSQL と PostGIS で住所をパース・ジオコーディングする
+
+Node.js に依存せず PostgreSQL 14〜18 内で郵便住所をパースし、`postgis_tiger_geocoder` をグローバルに補完する形で、キュー駆動ワーカーを通じて PostGIS テーブルに永続的な WGS84 ポイントジオメトリを付与できます。
+
+[`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) リポジトリは、`mailwoman-parse` 上に `pgrx` `0.19+` でネイティブの PostgreSQL 拡張を構築します。ニューラルによる住所パースは PostgreSQL バックエンド内で同期実行され、グローバルな順ジオコーディングはコンパニオンキュー（`companion/schema.sql` と `companion/worker.mjs`）経由で `mailwoman serve` に対して非同期実行されます。これにより、大規模な読み取り専用の空間データベースを PostgreSQL バックエンドのメモリ外に保つことができます。
+
+## 前提条件
+
+- PostgreSQL 14、15、16、17、または 18（ジオコーディングコンパニオンを使用する場合は PostGIS をインストール済みであること）。
+- `model.mwn1` と `model-card.json` を含むローカルの Mailwoman 重みディレクトリ（`postgres` OS ユーザーから読み取り可能、またはマウント済みであること）。
+- ソースからビルドする場合: Rust ツールチェーン（edition 2024）、`clang` / `libclang-dev`、PostgreSQL サーバー開発用ヘッダー（`postgresql-server-dev-<major>`）、および `Cargo.toml` と一致する `cargo-pgrx`（`0.19.5`）。
+- PostGIS ジオコーディングコンパニオンを使用する場合: Node.js 24 以降、およびローカルの地理データを持つ実行中の `mailwoman serve` インスタンス。
+
+## 1. `pg_mailwoman` をインストールする
+
+### `cargo-pgrx` でソースからビルドする
+
+`github.com/mailwoman/pg_mailwoman` をクローンし、使用している PostgreSQL メジャーバージョンに対して `cargo-pgrx` を初期化して、コンパイル済み拡張をインストールします。
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### Docker で実行する（`postgis/postgis` + `pg_mailwoman`）
+
+リポジトリには、`postgis/postgis` 上に `pg_mailwoman` をビルドする Dockerfile が含まれています。
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### PGXN・Apt・RPM 向けにパッケージングする
+
+- **PGXN:** `META.json` はソース配布向けの PGXN Meta Spec `v1.0.0` に準拠しています。
+- **Debian / Ubuntu（Apt）および RHEL / Fedora（RPM）:** `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config` で拡張共有ライブラリ、制御ファイル、SQL スクリプトをステージングしたあと、`target/release/pg_mailwoman-pg17/` を `fpm`、`debhelper`、または `rpmbuild` でパッケージングします。
+
+## 2. 拡張を有効にして `mailwoman.model_dir` を設定する
+
+モデルの重みはディスク上に保持され、共有ライブラリには埋め込まれません。`pg_mailwoman` は次の順序で重みディレクトリを解決します。
+
+1. `mailwoman.model_dir` GUC（`GucContext::Userset`）。セッション単位では `SET`、データベースやロール単位では `ALTER DATABASE` / `ALTER ROLE`、クラスタ全体では `postgresql.conf` で設定できます。
+2. `MAILWOMAN_MODEL_DIR`。
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` または `MAILWOMAN_DATA_ROOT`（`$MAILWOMAN_DATA_ROOT/weights/en-us`）。
+
+拡張を有効にし、`model-card.json` が読み込めることを確認します。
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+再起動後も設定を維持するには、`postgresql.conf` に `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` を追記するか、`ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';` を実行してください。読み込まれたパーサーは解決済みディレクトリごとにバックエンドメモリへキャッシュされるため、2 回目以降の呼び出しではディスクから再読み込みすることなく重みを再利用します。
+
+## 3. SQL で住所をパース・正規化する
+
+| 関数                                                                    | Volatility と並列性              | 動作                                                                                                                          |
+| ----------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | `raw`、`normalized_text`、`components`、`spans`、`tokens`、`locale_country`、`outcome_distribution` を含む JSONB を返します。 |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | 重みを読み込まずに決定的な大文字・小文字正規化（`normalize_input_case`）を適用します。                                        |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | `model-card.json` の `version` フィールドを返します。モデルディレクトリが未設定の場合は `NULL` を返します。                   |
+
+ロケールヒントを無効にするには `locale` に `NULL` を渡します。`raw` 入力が `NULL` の場合は `NULL` を返します。
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### `mw_parse_address` がデフォルトで `STABLE` である理由（任意の `IMMUTABLE` ラッパー）
+
+`mw_parse_address` は `IMMUTABLE` ではなく `STABLE PARALLEL SAFE` として宣言されています。`model.mwn1` をアップグレードすると、同じ入力文字列でもパースされるスパンやコンポーネントの割り当てが変わる可能性があるためです。PostgreSQL の式インデックスや `STORED` 生成列には `IMMUTABLE` 関数が必要です。基本関数を `IMMUTABLE` にしてしまうと、ディスク上の重みをアップグレードした際に既存のインデックスエントリが最新のクエリ結果と静かに食い違うことになります。
+
+パース済みコンポーネントに対する式インデックスが必要な場合は、バージョン固定の `IMMUTABLE` ラッパー関数（リポジトリ内の `sql/immutable-wrapper-example.sql` と同様）を作成し、モデルをアップグレードするたびに `REINDEX INDEX CONCURRENTLY` を必須手順として実行してください。
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. ジオコーディングコンパニオンで PostGIS テーブルを拡充する
+
+PostGIS には米国 TIGER/Line データ向けの `postgis_tiger_geocoder` が含まれていますが、グローバルなジオコーディングは PostgreSQL バックエンド内よりも専用プロセスに配置する方が適した読み取り専用の空間データベースに依存します。`pg_mailwoman` の `companion/` ディレクトリは、キューテーブルとローカルの `mailwoman serve` プロセスを接続します。
+
+1. `companion/schema.sql` を適用し、`mailwoman_geocode_queue`、`GiST` 空間インデックス、通知トリガー、および `mw_enqueue_geocode()` を作成します。
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. SQL で未加工の住所をキューに登録します。第 3 引数に `true` を渡すと、ワーカーの実行前に `mw_parse_address` で `parsed_components` を同期的に格納します。
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. 実行中の `mailwoman serve` インスタンスに向けてコンパニオンワーカーを起動します（HTTP サービスの起動方法は[サーバーをコンテナでデプロイする](./deploy.mdx)を参照してください）。
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:9895
+```
+
+cron や CI ジョブでキューを処理しきって終了させたい場合は `--once` を渡してください。`companion/worker.mjs` は `FOR UPDATE SKIP LOCKED` で保留中の行を取得し、各住所を `POST /geocode` に送信して、`parsed_components`（`jsonb`）および `resolution_tier` とともに永続的な WGS84 `geometry(Point, 4326)` 値（`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`）を書き込みます。
+
+## 制限事項とライセンス
+
+- **パーサーの適用範囲:** `mailwoman-parse` はコアとなるニューラルパイプライン（大文字・小文字正規化、バイト語幹セグメンテーション、7 つのソフトフィード証拠チャネル、`locale_hint` と `outcome_hint` による条件付け、パック済み int8 `MWN1` Transformer 推論、および学習済み CRF Viterbi デコード）を TypeScript および WASM ランタイムと同等に実行します。FST およびペアーインデックスの後段ステージはデータベース内には含まれず、順ジオコーディングは PostgreSQL 内ではなくコンパニオンワーカー経由で `mailwoman serve` に対して実行されます。
+- **デュアルライセンス:** Mailwoman および `pg_mailwoman` は `AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されています。`AGPL-3.0-only` のネットワークコピーレフト条件を満たせないクラウドデータベース事業者やプロプライエタリサービスの場合は、商用ライセンスについて `hello@sister.software` までお問い合わせください。
+
+## 関連ドキュメント
+
+- Parquet や GeoParquet ファイルに対する分析用 SQL での住所パースについては、[DuckDB Spatial と GeoParquet で住所をパースする](./duckdb-spatial.mdx)を参照してください。
+- `companion/worker.mjs` が利用する `mailwoman serve` バックエンドの起動方法は、[サーバーをコンテナでデプロイする](./deploy.mdx)を参照してください。
+- オフラインのライセンス検証を伴うゼロエグレス環境については、[国内完結のソブリンスタックをデプロイする](./sovereign-in-country.mdx)を参照してください。
+- `POST /geocode` のリクエストおよびレスポンスフィールドは、[HTTP リファレンス](../reference/http.mdx)を参照してください。

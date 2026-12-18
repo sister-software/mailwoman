@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Mappls（MapmyIndia）の比較
+description: Mailwoman と Mappls（MapmyIndia）の Search および Geocoding API、Mappls Pin、DIGIPIN 連携を、カスタム見積もり料金、キャッシュ制限、オープンデータ保存、オフラインのローカルパースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mappls"
+	title="Mappls（MapmyIndia）と Mailwoman の比較"
+	subtitle="Mappls（MapmyIndia）は、インド独自の玄関先・村落測量データ、6 文字の Mappls Pin、および車載ナビゲーション SDK を維持管理しています。一方で、Node.js やブラウザでオフラインパースしたい、India Post DIGIPIN コードを決定論的に復号したい、オープン座標を永続保存したい、明確な定額ライセンスを使いたいチームが Mailwoman を選択しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "機能を比較 ↓", to: "#compare", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "本番 API 料金",
+			competitorLabel: "Mappls",
+			competitorValue: "個別見積もり",
+			mailwomanValue: "AGPL または月額 $250",
+		},
+		{
+			label: "座標の保存",
+			competitorLabel: "Mappls",
+			competitorValue: "抽出禁止",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "India Post DIGIPIN",
+			competitorLabel: "Mappls",
+			competitorValue: "ホスト型 API / SDK",
+			mailwomanValue: "オフライン内蔵",
+		},
+		{
+			label: "スタンドアロンパーサー",
+			competitorLabel: "Mappls",
+			competitorValue: "なし",
+			mailwomanValue: "22 MB ローカルモデル",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mappls（MapmyIndia）"
+	competitorPoints={[
+		"インドの都市部・農村部全域にわたる独自の玄関先・建物・村落レベルの測量データ、または 6 文字の Mappls Pin 短縮コードが必要である。",
+		"インド向けの組込み車載ナビゲーション、360 度 RealView 街路画像、または Mappls モバイル地図 SDK が必要である。",
+		"エンタープライズ API ライセンス契約を締結し、Mappls の帰属表示およびデータ抽出禁止条項に準拠する体制がある。",
+	]}
+	mailwomanPoints={[
+		"スターター枠を超えた後に個別エンタープライズ見積もりを交渉する代わりに、明確な定額セルフホスト料金（無料 AGPL または月額 $250 の商用ライセンス）を使いたい。",
+		"課金回避目的のキャッシュ制限に縛られず、オープンデータライセンスのもとで Postgres、Snowflake、CRM に座標を永続保存したい。",
+		"顧客 PII の外部送信ゼロで、22 MB のオフライン・ニューラルパーサーと決定論的な India Post DIGIPIN 復号を自社 VPC、コンテナ、またはブラウザタブ内で実行したい。",
+		"215 以上の地域をカバーする単一のグローバル住所パーサーに加え、インド独自の配送先・拠点テーブルをマウントできる BYOD SQLite レイヤーが必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mappls"
+	caption="Mappls（MapmyIndia）と Mailwoman の比較"
+	groups={[
+		{
+			title: "インドのカバレッジとデジタル住所基盤",
+			rows: [
+				{
+					topic: "インド住所の解決深度",
+					competitor: {
+						value: "✓ 独自の玄関先・村落データ",
+						detail:
+							"C.E. Info Systems は 238 か国向けのグローバル API に加え、インド独自の建物・ランドマーク・村落測量データを保有しています。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "locality 目標 + DIGIPIN / OSM / BYOD",
+						detail:
+							"Mailwoman の登録済み `IN`（`en-Latn`）サポート目標は現在 `locality` 深度であり、オプションの OpenStreetMap および顧客の BYOD SQLite レイヤーと併用できます。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Mappls Pin vs DIGIPIN / DHRUVA",
+					competitor: {
+						value: "独自の 6 文字 Pin + DIGIPIN SDK",
+						detail:
+							"インド郵便局（Department of Posts）との覚書のもと、MapmyIndia 独自の 6 文字 Mappls Pin と India Post の 10 文字 DIGIPIN グリッドを連携しています。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ オフラインのオープン DIGIPIN コーデック",
+						detail:
+							"India Post のオープンな 10 文字 DIGIPIN（約 3.8 m セル、DHRUVA の座標基盤）をベンダーロックインやリモート呼び出しなしでオフライン符号化・復号します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "料金、保存権、ランタイム",
+			rows: [
+				{
+					topic: "価格の透明性",
+					competitor: {
+						value: "開発者向け無料枠、以降個別見積もり",
+						detail:
+							"スターター利用は Mappls Console から可能ですが、本番向けの 1,000 リクエスト単価は非公開であり営業契約が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail:
+							"対象企業向けには年額払い $2,400（月 $200 相当）で件数無制限、それ以上の規模は Enterprise 契約です。ホスティング費用は別です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "保存、抽出、キャッシュ",
+					competitor: {
+						value: "✕ 自動抽出を禁止",
+						detail:
+							"Mappls 利用規約では、書面による許可なく Mappls 製品からデータを自動収集、複製、または抽出することが禁止されています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ オープン座標を永続保存",
+						detail:
+							"オープンな公式住所台帳およびオプションの OpenStreetMap から一致した座標を無期限に保存でき、すべてのレコードに出典情報を保持します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オフラインパースと PII 境界",
+					competitor: {
+						value: "クラウド API エンドポイント",
+						detail:
+							"すべての住所クエリが `apis.mappls.com` へ送信されます。スタンドアロンのブラウザ WebAssembly パーサーやオフラインの非住所フィルターはありません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ローカル Node.js、コンテナ、WASM",
+						detail:
+							"雑多なインド住所や国際住所を 22 MB でローカルパースし、非住所テキストを 92.75% 棄却しつつ顧客 PII の外部送信をゼロに保ちます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Mappls は DIGIPIN が埋め込まれたインド住所をどう処理するか"
+	intro="ランドマーク、小地区、6 桁の PIN コード、および India Post DIGIPIN を含むベンガルールの住所がパイプラインに入った際の、ランタイムとライセンスの違いを比較します。"
+	input="Flat 402, Prestige Shantiniketan, Whitefield Main Rd, Bengaluru, Karnataka 560048 4P3-JK8-52C9"
+	competitorName="Mappls"
+	chips={[
+		{ tag: "unit", text: "Flat 402" },
+		{ tag: "venue", text: "Prestige Shantiniketan" },
+		{ tag: "street", text: "Whitefield Main Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "region", text: "Karnataka" },
+		{ tag: "postcode", text: "560048" },
+	]}
+	competitorOutcome="リモート API 呼び出し · 個別ライセンス規約"
+	competitorMeta="エンタープライズ契約料金のもとで生の顧客テキストを Mappls クラウドエンドポイントへ送信し、レスポンスから永続的な座標ストアを構築することを制限します。"
+	mailwomanOutcome="ローカルでパース・DIGIPIN 復号 · 永続保存"
+	mailwomanMeta="WebAssembly または Node.js で部屋番号、建物、通り、都市、州、PIN をローカル分割し、10 文字の DIGIPIN を約 3.8 m 精度でオフライン復号して、オープンまたは BYOD レイヤーで永続保存できます。"
+/>
+
+## Mappls と併用・乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "独自短縮コードにロックインされずにオープンな DIGIPIN を採用する",
+			body: "Mappls Pin は C.E. Info Systems に帰属し、解決には Mappls API が必要です。India Post のオープンな 10 文字 DIGIPIN 仕様は公開座標グリッドであり、Mailwoman はネットワーク通信やライセンス料なしで決定論的にオフライン符号化・復号します。",
+		},
+		{
+			title: "座標を永続保存し、インド独自のデータセットをマウントする",
+			body: "データウェアハウス、保険システム、物流 ERP でジオコード座標を無期限に保持したい場合や、自社の検証済み配達ポイントテーブルと照合したい場合、Mailwoman はオープン座標を永続保存しつつ BYOD でプライベート CSV / SQLite をマウントできます。",
+		},
+		{
+			title: "個別営業交渉の代わりに公開済みの明確な料金体系を使う",
+			body: "Mappls は本番向けの 1,000 リクエスト単価を公開していません。Mailwoman は AGPL-3.0-only でのセルフホスティングと、215 以上の地域での無制限ローカルパース・ジオコーディングをカバーする月額 $250（年額 $2,400）の定額商用ライセンスを公開しています。",
+		},
+		{
+			title: "雑多な入力文字列をローカルで事前パース・フィルタリングする",
+			body: "農村部の独自測量データ照合のために Mappls を併用し続けるチームでも、まずブラウザや Node.js で Mailwoman を前段に置き、ランドマーク、部屋番号、PIN をローカル分離して非住所テキストを棄却することで、リモート API クォータの消費を抑えられます。",
+		},
+	]}
+/>
+
+詳細は [Mappls API および SDK](https://about.mappls.com/api/)、[Mappls Search and Geocoding](https://about.mappls.com/api/search-and-geocoding/)、[Mappls Pin](https://about.mappls.com/mappls-pin/)、および [Mappls 利用規約](https://about.mappls.com/about/terms-conditions)を参照してください。
+
+<CompareCTA
+	heading="インド住所のパースと DIGIPIN 復号をローカル・定額で実行する"
+	lead="22 MB のグローバル・ニューラルパーサーとオフライン DIGIPIN コーデックを Node.js、コンテナ、ブラウザ WebAssembly 上で動かし、オープンデータを永続保存できます。"
+	links={[
+		{ label: "Ola Maps と Mailwoman の比較", to: "/compare/ola-maps" },
+		{ label: "住所検証 API（インド・東南アジア）", to: "/compare/address-validation-apis#india-sea" },
+		{ label: "独自住所データの持ち込み（BYOD）", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

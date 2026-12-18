@@ -1,0 +1,259 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と LocationIQ の比較
+description: Mailwoman と LocationIQ を、ドロップイン Nominatim 互換性、永続キャッシュ、日次上限、国の公式住所台帳、定額料金の観点で比較します。
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="LocationIQ"
+	title="LocationIQ と Mailwoman の比較"
+	subtitle="LocationIQ は OpenStreetMap ベースの Nominatim 互換エンドポイントをホストし、公開 Nominatim の 1 req/s 制限を緩和します。Mailwoman は同一のドロップイン Nominatim API を 1 GB 未満の RAM でローカル実行でき、日次上限なし、サブスクリプション依存のない永続保存、雑多な住所に対するより高い精度を実現します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "ドロップイン Nominatim ガイド", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "結果キャッシュ",
+			competitorLabel: "LocationIQ",
+			competitorValue: "無料 48 時間 / 契約中のみ",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "日次処理量の上限",
+			competitorLabel: "LocationIQ",
+			competitorValue: "5K〜60K/日ティア",
+			mailwomanValue: "上限なし",
+		},
+		{
+			label: "店舗・企業名 + 住所",
+			competitorLabel: "Nominatim エンジン",
+			competitorValue: "0%",
+			mailwomanValue: "94%",
+		},
+		{
+			label: "クライアント移行",
+			competitorLabel: "LocationIQ",
+			competitorValue: "ベース URL 変更",
+			mailwomanValue: "ローカルへドロップイン",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "accuracy", label: "基盤エンジンの精度" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="LocationIQ"
+	competitorPoints={[
+		"運用不要のホスト型 Nominatim API に加えて、地図タイルやルーティングを 1 つのアカウントでまとめて利用したい。",
+		"トラフィックが 1 日 5,000 回の無料枠（LocationIQ ブランド表示付き）または月額 $100〜$200 プランに収まっている。",
+		"サブスクリプション継続を前提としたキャッシュ条件と OpenStreetMap カバレッジが製品要件に適合している。",
+	]}
+	mailwomanPoints={[
+		"既存の Nominatim HTTP クライアントを維持したまま、日次上限、429 バースト制限、ネットワーク遅延をなくしたい。",
+		"契約継続に依存しない座標の永続保存と、オプションの OpenStreetMap より優先される国の公式住所台帳が必要である。",
+		"ユーザーが店舗名や部屋番号を入力するため、Nominatim 系パーサーでは解決に失敗してしまう。",
+		"処理量が 1 日 60,000 回を超える、あるいはオートコンプリート、ETL バッチ、ブラウザパースを併用している。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="LocationIQ"
+	caption="LocationIQ と Mailwoman の比較"
+	groups={[
+		{
+			title: "コストと上限",
+			rows: [
+				{
+					topic: "料金モデル",
+					competitor: {
+						value: "5K/日無料、月額 $100〜$950+",
+						detail:
+							"無料枠（5K/日、2 req/s、ブランド表示必須）、Developer が $100（25K/日）、Startup が $200（60K/日）、以降上位ティア。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "年額 $2,400 の商用ライセンスで日次リクエスト上限なく利用できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "バッチおよびオートコンプリートのバースト",
+					competitor: {
+						value: "日次上限と QPS 制限",
+						detail: "契約ティアごとに秒間・日次のリクエスト上限が課されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 上限なしのローカルスループット",
+						detail: "スパイク状のバッチ処理やオートコンプリート入力欄でも HTTP 429 制限は発生しません。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "保存権とデータ権",
+			rows: [
+				{
+					topic: "結果のキャッシュ",
+					competitor: {
+						value: "✕ 無料 48 時間 / 有料は契約中のみ",
+						detail: "無料プランではキャッシュは 48 時間に制限され、有料プランのキャッシュ権も契約継続中のみ有効です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永続保存、ロックインなし",
+						detail: "オープンデータライセンスのもとで座標を永続保持でき、商用サポートを解約しても削除は不要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データソースとライセンス",
+					competitor: {
+						value: "OpenStreetMap および OpenAddresses",
+						detail: "ODbL の帰属表示が適用され、無料枠では 'Search by LocationIQ.com' の表示も必須です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公式台帳 + オプションの OpenStreetMap",
+						detail:
+							"米国、フランス、オーストラリア、ニュージーランド、日本、台湾などの公式住所台帳を、オプションの OpenStreetMap レイヤーと分離して利用できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "互換性とパース",
+			rows: [
+				{
+					topic: "Nominatim クライアント",
+					competitor: {
+						value: "✓ ホスト型 Nominatim API",
+						detail: "ベース URL を変更して API キーを付与するだけで利用できます。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ ドロップイン互換のローカルサーバー",
+						detail: "@mailwoman/nominatim が自社ホスト上で /search、/reverse、/lookup、/status を提供します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "✕ リモートジオコーダーのみ",
+						detail: "スタンドアロンのローカルまたはブラウザ住所パーサーはありません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node・ブラウザ対応パーサー",
+						detail: "地理データベースなしで、ニューラルパーサーが雑多な文字列を構造化フィールドへ分割します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+[LocationIQ の公開日次クォータティア](https://locationiq.com/pricing)と Mailwoman の定額商用ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["locationiq"]} compact />
+
+## Nominatim エンジンの精度 \{#accuracy\}
+
+LocationIQ は OpenStreetMap 上で Nominatim 方式の検索をラップしているため、同一の実世界住所に対する全世界版 Nominatim と Mailwoman の精度比較は以下のとおりです。
+
+<AccuracyChart
+	title="全世界版 Nominatim と Mailwoman の精度比較（高いほど優秀）"
+	competitorName="Nominatim エンジン"
+	data={[
+		{ scenario: "公式台帳の通り住所", competitor: 62, mailwoman: 97 },
+		{ scenario: "店舗・企業名 + 住所", competitor: 0, mailwoman: 94 },
+		{ scenario: "集合住宅・部屋番号", competitor: 0, mailwoman: 90 },
+		{ scenario: "非住所テキスト（ジャンク）", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+<AddressDiff
+	heading="LocationIQ は未登録の店舗名付き住所をどう処理するか"
+	intro="LocationIQ は内部でホスト型 Nominatim を実行しています。有効な通り住所の前に未登録の店舗名や部屋番号が入力された場合の違いを比較します。"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="LocationIQ (Nominatim)"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="一致なしを返却"
+	competitorMeta="Nominatim は整形済みの OpenStreetMap 形式文字列を前提とするため、未知の店舗名を先頭に付けたり部屋番号を含めたりすると照合が完全に失敗します。"
+	mailwomanOutcome="店舗名と部屋番号を分離してルーフトップ解決"
+	mailwomanMeta="Mailwoman は照合前に Joe's Coffee と Apt 4B を分離し、正確な建物をローカル解決して Nominatim 互換の /search レスポンスを返します。"
+/>
+
+## LocationIQ から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "日次クォータなしで既存の Nominatim クライアントを使い続ける",
+			body: "@mailwoman/nominatim が自社インフラから /search、/reverse、/lookup、/status を直接提供します。既存のクライアントを維持したまま、日次上限、429 バースト、外部ネットワーク往復を解消できます。",
+		},
+		{
+			title: "サブスクリプション依存のない座標の永続保存",
+			body: "LocationIQ は無料枠のキャッシュを 48 時間に制限し、有料枠のキャッシュ権も契約継続に紐づけています。Mailwoman とオープンな公式住所台帳なら、座標を自社データベースに永続保存できます。",
+		},
+		{
+			title: "実世界の顧客入力に対応できる",
+			body: "Nominatim パイプラインは未知の店舗名や部屋番号を含む住所を取りこぼします。Mailwoman はこれらのフィールドを先に分離し、90% 超の精度を維持します。",
+		},
+		{
+			title: "オートコンプリート、バッチ処理、フォーム検証を単一の定額ランタイムで賄う",
+			body: "オートコンプリートのキー入力や夜間バッチ行ごとに日次クレジットを消費する代わりに、月額 $250 の定額ライセンスでオートコンプリート、バッチジオコーディング、ブラウザパースをまとめて実行できます。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="日次クォータをなくし、座標を永続保持する"
+	lead="Nominatim クライアントの接続先をローカルの Mailwoman へ切り替えるだけで、月額 $250 の定額商用ライセンス、または無料の AGPL で運用できます。"
+	links={[
+		{ label: "Nominatim クライアント互換ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Nominatim と Mailwoman の比較", to: "/compare/nominatim" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

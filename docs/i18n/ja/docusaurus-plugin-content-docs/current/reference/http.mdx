@@ -1,0 +1,159 @@
+---
+title: HTTP インターフェース
+description: バージョン管理された HTTP スキーマ、ネイティブのバッチパース・逆ジオコーディングルート、現行のネイティブジオコードフィールド、および公開済み libpostal レスポンス例のリファレンスです。
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# HTTP インターフェース
+
+このリファレンスでは、ネイティブ HTTP API と 3 つの互換 API を説明します。すべてのパラメータとレスポンスフィールドは各スキーマのリンク先を参照するか、稼働中のサーバーへ `GET /openapi.json` をリクエストして厳密な OpenAPI 3.1 ドキュメントを取得してください。
+
+| インターフェース | パッケージ                               | OpenAPI 3.1 ドキュメント                                         |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| ネイティブ       | `@mailwoman/api`（`mailwoman` から提供） | [ネイティブスキーマ](pathname:///openapi/v11.0.0/mailwoman.json) |
+| Nominatim 互換   | `@mailwoman/nominatim`                   | [Nominatim スキーマ](pathname:///openapi/v11.0.0/nominatim.json) |
+| Photon 互換      | `@mailwoman/photon`                      | [Photon スキーマ](pathname:///openapi/v11.0.0/photon.json)       |
+| libpostal 互換   | `@mailwoman/libpostal`                   | [libpostal スキーマ](pathname:///openapi/v11.0.0/libpostal.json) |
+
+各パッケージのサーバーは、自身のベース URL 配下の `GET /openapi.json` で独自の OpenAPI ドキュメントを提供します。`mailwoman serve` のフラグは [CLI リファレンス](./cli.mdx)を参照してください。`mailwoman serve` は起動前チェックで候補データベースも適切な Who's On First データベースも見つからない場合、待ち受けを開始せずに終了します。データの前提条件とインストール確認手順は[データとロケール](./data-and-locales.mdx)を参照してください。
+
+## ネイティブルート
+
+ネイティブスキーマでは次のオペレーションが宣言されています。レスポンス名は[ネイティブ OpenAPI ドキュメント](pathname:///openapi/v11.0.0/mailwoman.json)の `components.schemas` 配下のスキーマを指します。その他の宣言ステータス列には 200 以外の宣言済みレスポンスを記載しています。実行時エラーではこれ以外のステータスコードが返る場合があります。
+
+| メソッドとパス      | リクエストフィールド                                             | 200 レスポンススキーマ      | その他の宣言ステータス |
+| ------------------- | ---------------------------------------------------------------- | --------------------------- | ---------------------- |
+| `GET /parse`        | クエリ `address`、`debug`、`input_mode`。                        | `StampedParseResponse`      | 400, 501               |
+| `POST /parse`       | JSON `address` 必須、`debug`・`input_mode` 任意。                | `StampedParseResponse`      | 400, 501               |
+| `POST /parse/batch` | JSON `addresses` 必須、`debug`・`input_mode` 任意。              | `StampedParseBatchResponse` | 400, 413, 501          |
+| `POST /geocode`     | JSON `address` 必須、`bias`・`include_tree`・`input_mode` 任意。 | `StampedGeocodeResponse`    | 400, 429, 503          |
+| `POST /batch`       | JSON `addresses` 必須、`input_mode` 任意。                       | `StampedBatchResponse`      | 400, 413, 503          |
+| `GET /reverse`      | クエリ `lat`、`lon` 必須、`layers`・`limit` 任意。               | `StampedReverseResponse`    | 400, 503               |
+| `POST /reverse`     | JSON `lat`、`lon` 必須、`layers`・`limit` 任意。                 | `StampedReverseResponse`    | 400, 503               |
+| `POST /resolve`     | JSON `tree` 必須、`opts` 任意。                                  | `StampedResolveResponse`    | 400, 503               |
+| `POST /format`      | JSON `components` と `country` 必須、`options` 任意。            | `StampedFormatResponse`     | 400                    |
+| `POST /reload`      | リクエストボディの宣言なし。                                     | `ReloadResponse`            | 503                    |
+| `GET /health`       | リクエストフィールドの宣言なし。                                 | `HealthResponse`            | 記載なし。             |
+| `GET /metrics`      | リクエストフィールドの宣言なし。                                 | `MetricsSnapshot`           | 記載なし。             |
+
+パースレスポンススキーマには `input`、`components`、`tree`、および `debug` が含まれます。`GeocodeResponse` スキーマでは `lat`、`lon`、`resolution_tier`、その他の座標および根拠フィールドが定義されています。各フィールドの詳細は[結果スキーマ](./schema.mdx)を参照してください。`GET /health` は `status` と `uptime_s` を宣言しています。ヘルスチェックが成功しても HTTP アプリが応答していることのみを示し、ジオコーディングデータの存在は検証しません。
+
+ネイティブの `APIError` スキーマでは、文字列の `error` と文字列または `null` の `detail` が必須です。OpenAPI ドキュメントでは、不正なネイティブ入力に 400、設定上限を超えるバッチに 413、パースメソッドが未構成の場合に 501、そして該当ルートで宣言されているジオコーディングまたは解決メソッドが利用不可の場合に 503 を割り当てています。表内のネイティブオペレーションに対して 500 レスポンスはスキーマに記載されていませんが、実行時障害では追加のステータスコードが返る場合があります。
+
+### バッチパース（`POST /parse/batch`）
+
+`POST /parse/batch` は 1 回のリクエストで住所文字列の配列をパースし、`POST /batch` と同じエンベロープ形式で入力順の結果を返します。
+
+| フィールド   | 型とデフォルト                                                                        | 動作                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `addresses`  | 必須の文字列配列（各要素は最大 1,024 文字）。                                         | 各入力を順番にパースします。空配列の場合は `{ "results": [] }` で `200` を返します。 |
+| `debug`      | 任意の真偽値（デフォルトは `false`）。                                                | `true` の場合、成功した各行に XML 診断レポートを含めます。                           |
+| `input_mode` | 任意の `"formatted"`、`"fragmented"`、または `"auto"`（デフォルトは `"formatted"`）。 | バッチ内のすべての行に適用する入力モードを選択します。                               |
+
+`results` の各要素は、パースに成功した場合は `ParseResponse`（`input`、`components`、`tree`、`debug`）、個別の行が空またはパースに失敗した場合は `BatchRowError`（`input`、`error`）になります。エラーは該当スロットにのみ隔離されます。このルートは `POST /batch` と同じ行数上限を適用します。スタンドアロンの `@mailwoman/api` ではデフォルト `500`、`mailwoman serve` 下では `MAILWOMAN_BATCH_MAX`（デフォルト `1,000`）となり、`addresses.length` が上限を超えると `413`、パースメソッドが未構成の場合は `501` を返します。
+
+### 逆ジオコーディング（`GET /reverse`、`POST /reverse`）
+
+`GET /reverse` および `POST /reverse` は、WGS-84 座標を含む Who's On First の行政階層を最深階層から順に解決します。
+
+| フィールド | `GET /reverse` クエリパラメータ              | `POST /reverse` JSON フィールド                     | 動作                                                                                            |
+| ---------- | -------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `lat`      | `[-90, 90]` の範囲内の必須有限小数。         | `[-90, 90]` の範囲内の必須数値。                    | WGS-84 の十進度による緯度。                                                                     |
+| `lon`      | `[-180, 180]` の範囲内の必須有限小数。       | `[-180, 180]` の範囲内の必須数値。                  | WGS-84 の十進度による経度。                                                                     |
+| `layers`   | カンマ区切りの任意 placetype（最大 16 件）。 | 空でない placetype 文字列の任意配列（最大 16 件）。 | `hierarchy` を `locality` や `region` など一致する Who's On First の placetype に絞り込みます。 |
+| `limit`    | `1`〜`64` の任意整数。                       | `1`〜`64` の任意整数。                              | 返却する階層エントリ数の上限を最深階層から順に制限します。                                      |
+
+`200` レスポンスは `lat`、`lon`、`containment`（`"polygon"` または `"approximate"`）、および `hierarchy`（`id`、`name`、`placetype`、`country`、`lat`、`lon`、`distanceKm` を持つエントリ）を返します。不正または範囲外の座標、不正な `limit` 値、あるいは 16 件を超える `layers` エントリを指定した場合は `400` を返します。
+
+`mailwoman serve` 下で `/reverse` を使用するには、`place_bbox` R\*Tree を持つ Who's On First 行政データベース（`$MAILWOMAN_DATA_ROOT/db/wof/` 配下の `admin-global-priority.db` または `MAILWOMAN_WOF_ADMIN_DB` で指定したパス）が必要です。任意のポリゴンサイドカー（`$MAILWOMAN_DATA_ROOT/db/wof/` 配下の `wof-polygons.db` または `MAILWOMAN_WOF_POLYGONS_DB`）を配置するとポリゴン境界判定が有効になります。これがない場合、すべての一致結果は `containment: "approximate"` を報告します。`place_bbox` を備えた行政データベースがインストールされていない場合、`GET /reverse` と `POST /reverse` はどちらも HTTP `503` を返します。
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### ネイティブジオコードの追加フィールド
+
+`POST /geocode` では、スコープ指定、アウトカム指定、およびツリー出力のオプションも受け付けます。完全なスキーマは稼働中のサーバーから `GET /openapi.json` をリクエストして確認してください。
+
+| フィールド       | 型とデフォルト                                                                                                                          | 動作                                                                                                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: positive Who's On First integer, scope?: "hard" \| "soft" }` または `null`。デフォルトは `null`、`scope` のデフォルトは `hard`。 | `hard` スコープは親、その子孫、および祖先を許可します。`soft` スコープは親の領域内およびその国内の地名を優先します。不明な親 ID を指定するとリクエストは失敗します。                                                              |
+| `outcome_hint`   | 任意の outcome-kind 文字列。                                                                                                            | 他の候補を除外せず、ヒントを満たす候補を上位に順位付けします。入力テキストが別のアウトカムを選択した場合、レスポンスのアドバイザリに `outcome_hint_unsatisfied` が含まれます。                                                    |
+| `outcome_filter` | outcome-kind 文字列の任意配列。                                                                                                         | 列挙された種別の少なくとも 1 つを満たす地名のみを許可します。一致する地名がない場合は `outcome_filter_empty` を返すことがあります。不明な種別を指定した場合や、フィルターによってヒントが除外される場合はリクエストが失敗します。 |
+| `include_tree`   | 真偽値（デフォルトは `false`）。                                                                                                        | `true` の場合にデコード済み住所ツリーを含めます。それ以外の場合、`tree` は `null` です。                                                                                                                                          |
+
+[リクエスト宣言](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts)では `address` を最大 1,024 文字に制限し、`input_mode` のデフォルトを `auto` としています。`bias` リストのデフォルトは空で、最大 8 地点を受け付けます。各地点には緯度、経度、および最大 1 までの任意の正の重みを指定します。
+
+対応するジオコードレスポンスには、解決された国と入力文字体系に一致する[サポート対象](./support.mdx)を表す `support` が追加されます。クエリが宣言されたサポート対象外の場合は `null` になります。`POST /batch` もジオコーディングに成功した各行に同じフィールドを追加します。エラー行には `input` と `error` フィールドのみが残ります。[バッチ宣言](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts)では結果を入力順に保持し、`input_mode` のデフォルトを `formatted` としています。スタンドアロン API のデフォルト上限は 500 件です。`mailwoman serve` では独自の `MAILWOMAN_BATCH_MAX` 設定（デフォルト 1,000 件）を使用します。設定上限を超えるリクエストは 413 を返します。
+
+対応するアウトカムリクエストを利用できない場合、このルートは `error: "unknown_outcome"`、`"hint_outside_filter"`、`"missing_outcome_tables"`、または `"outcome_vocabulary_unavailable"` とともに 400 を返します。具体的な理由はエラーの `detail` に示されます。アウトカムテーブル導入前にビルドされたデータ世代では、通常のジオコーディングが利用可能であってもアウトカムリクエストが拒否される場合があります。
+
+地理データやジオコーディングエンジンが構成されていない場合、`POST /geocode` は HTTP `503` を返します。
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+インストール済みデータを用いて起動したサーバーからのレスポンス例は[Mailwoman HTTP サーバーを起動する](../tutorials/run-a-server.mdx)を参照してください。
+
+## 互換ルート
+
+公開済みの互換ドキュメントでは次のルートが宣言されています。主要入力列は、オペレーションの選択に使用されるパラメータを示します。すべての任意パラメータとレスポンスフィールドは各リンク先スキーマに記載されています。宣言ステータス列には、200 およびそのルートで宣言されたその他のステータスを含めています。
+
+| インターフェース | メソッドとパス | 主要入力                               | 200 レスポンス                              | 宣言ステータス     |
+| ---------------- | -------------- | -------------------------------------- | ------------------------------------------- | ------------------ |
+| Nominatim        | `GET /search`  | `q` または構造化地名クエリフィールド。 | Nominatim 結果配列または指定形式。          | 200, 500, 501      |
+| Nominatim        | `GET /reverse` | `lat`、`lon`。                         | 1 件の結果または `null`。                   | 200, 400, 500, 501 |
+| Nominatim        | `GET /lookup`  | `osm_ids`。                            | Nominatim 結果配列。                        | 200, 500, 501      |
+| Nominatim        | `GET /status`  | なし。                                 | `NominatimStatus`。                         | 200, 500           |
+| Photon           | `GET /api`     | `q`。                                  | `PhotonResponse` フィーチャーコレクション。 | 200, 400, 500, 501 |
+| Photon           | `GET /reverse` | `lat`、`lon`。                         | `PhotonResponse` フィーチャーコレクション。 | 200, 400, 500, 501 |
+| libpostal        | `GET /parse`   | `query` または `address`。             | 順序付きコンポーネント配列。                | 200, 400, 500      |
+| libpostal        | `POST /parse`  | JSON `query` または `address`。        | 順序付きコンポーネント配列。                | 200, 400, 500      |
+| libpostal        | `GET /expand`  | `address`。                            | `ExpandResponse`。                          | 200, 400, 500, 501 |
+| libpostal        | `POST /expand` | JSON `address`。                       | `ExpandResponse`。                          | 200, 400, 500, 501 |
+
+各互換ドキュメントでは、ステータス 200 の HTML ランディングページとして `GET /` も宣言しています。これらのスナップショットでは、Nominatim と libpostal のエラースキーマは文字列の `error` を必須としています。Photon は宣言済みエラーレスポンスとして、必須フィールド `type`、`features`、および `message` を持つフィーチャーコレクションを使用します。各パッケージのルートハンドラーは独自のリクエストアダプター経由で互換クエリパラメータを読み取るため、OpenAPI のパラメータ一覧はハンドラーが受け付け得るすべての表記揺れではなく、文書化されたインターフェースを記述しています。
+
+### libpostal パースレスポンスの例
+
+地理データベースなしでポート 7805 上に `@mailwoman/libpostal` を起動し（[互換クライアントガイド](../guides/use-a-compatible-http-client.mdx)を参照）、パースリクエストを送信します。
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+このレスポンスには 2 件の `city` エントリが含まれています。1 ラベルにつき 1 値を前提とするクライアントは、ベース URL を切り替える前にこのような配列に対応しておく必要があります。展開ルート（`/expand`）についても互換クライアントガイドで説明しています。

@@ -1,0 +1,50 @@
+---
+title: モデル品質の主張を裏付ける根拠とは
+description: ソース系統、独立した評価用住所データ、ペア比較によるリリース比較がそれぞれ異なる問いに答える理由を解説します。
+role: explanation
+source-of-truth: packages/corpus/data/address-source-register.json, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/PROVENANCE.json, packages/mailwoman/tools/eval-harness/release/current-spec.ts, docs/engineering/HOLDOUT_AND_EVALUATION.mdx, docs/engineering/CONTRIBUTING_MODEL_WORK.mdx
+verified-with: published @mailwoman/neural-weights-en-us v12.7.0 (model 12.6.0) records and registered release requirements v24, inspected 2026-12-16
+---
+
+# モデル品質の主張を裏付ける根拠とは
+
+1 件の住所に対する妥当なパース結果は、その入力に対して Mailwoman が何を返したかを示すにすぎません。学習に使っていない住所に対してパーサーがどの程度の頻度で正しく動作するかを示すものではありません。品質に関する主張には、学習データの系統、独立した評価セット、そして公開済みモデルとの比較が必要です。
+
+## カタログに含まれる住所言語
+
+Mailwoman は [publiccode.yml](https://github.com/sister-software/mailwoman/blob/main/publiccode.yml) に住所入力言語の一覧を記載しています。[サポート対象（support targets）](https://github.com/sister-software/mailwoman/blob/main/packages/codex/lib/support/targets.json)は、英語、オランダ語、フランス語、ドイツ語、イタリア語、日本語、ノルウェー語ブークモール、ポーランド語、ポルトガル語、スペイン語、スウェーデン語を対象としています。各ターゲットでは、Mailwoman がテスト対象とする国、入力言語、文字体系、および最も深い住所コンポーネントを指定しています。たとえば日本語ターゲットは、米国の住所を市区町村（locality）レベルまで対象としています。
+
+カタログには、モデル `v9.4.0` の学習ソースに含まれる言語も記載されています。サンプルは通り名のように短いものも含まれるため、含まれているという事実だけでは完全な住所に対する精度をほとんど示すことはできません。
+
+- [フラグメントレシピ](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/build.ts)では、クロアチア語、チェコ語、デンマーク語、フィンランド語、スロバキア語、スロベニア語の[通り名と市区町村のサンプル](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/sources.ts)を使用しています。[ベニューレシピ](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/sub-venue.ts)にはカタルーニャ語が含まれています。
+- 各国の公的台帳から、アゼルバイジャン語（`opendata-az`）、エストニア語（`ads`）、フェロー語（`adressur-fo`）、ラトビア語（`lv-varis`）、ルーマニア語（`ro-retea-scolara`）が供給されています。
+- OpenStreetMap ソースには、ベラルーシ語およびロシア語の地区名（`osm-by`、`osm-ru`）とウルドゥー語の住所（`osm-pk`）が含まれています。ベトナム語レシピ（`rendered-vn-register`）は、区（ward）、郡（district）、通り名の形式を追加します。
+- [学習設定](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/training-configs/v9.4.0-bytestem-global-v094-s42.yaml)には、簡体字中国語のユニットパターン（`coarse-placer-cn-units`）、台湾の繁体字中国語住所（`gcis-tw`、`overture-tw`）、韓国語住所（`juso-kr`、`localdata-kr`）が含まれています。
+
+学習マニフェストはソースごとにサンプル数を集計しています。1 つのソースに複数言語が混在する場合があるため、その件数から各言語でモデルが学習したサンプル数を知ることはできません。カタログでは、国コードや共通文字体系から推測しただけの言語は除外しています。
+
+## 学習サンプルの出所
+
+[住所ソース台帳](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/address-source-register.json)には、発行元、ソース URL、利用可否の判断、および利用条件が記録されています。コーパス行にはソース識別子、バージョン、ライセンス、住所ロールが保持されます。郵送先住所としてマークされた行は、建物ポイントを特定しない場合でもソースデータとしては正確であり得ます。ソース系統は、モデルがどのような根拠から学習したのか、どの利用条件が適用されるのかを明らかにしますが、学習済みモデルが未知の住所を正しくパースできるかどうかを測定するものではありません。
+
+`@mailwoman/neural-weights-en-us` の[モデルカード](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)は、学習済みモデルとそのコーパス `v0.9.4-compact` を特定しています。[有効学習マニフェスト](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/corpus/data/training-manifests/v0.9.4-compact.effective.json)には、実際にトレーナーへ投入されたソースが記録されています。パッケージの[来歴レコード](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)は、公開された重みとそのコーパスを結び付けています。これらの識別子により、レビュー担当者は後の評価データがモデルの学習入力と重複していないかを確認できます。
+
+この来歴レコードには OpenStreetMap 由来の学習入力が記載されています。モデルの履歴におけるその位置付けは、運用者が地理検索用に OpenStreetMap の住所ポイントデータベースをインストールしているかどうかにかかわらず変わりません。オプションの検索データベースには独自のアーティファクトとソースレコードがあります。したがって、モデルの学習に関する注記から、選択されたジオコーディング座標のソースを特定することはできません。それぞれ別の帰属表記に関する整理は[データとライセンス](/product/data-and-licensing#openstreetmap-attribution)に記載されています。
+
+## 評価用住所が独立していなければならない理由
+
+学習データと評価データに同一住所の表記揺れが含まれていると、未知の入力への汎化ではなく既知サンプルの記憶がスコアに反映されてしまいます。Mailwoman の[ホールドアウト仕様](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/HOLDOUT_AND_EVALUATION.mdx)では、関連する住所行をグループ化し、評価コレクションを凍結し、ラベルを検証したうえで、公開済みモデルおよび候補モデルの学習系統との重複を監査します。重複状態は `verified_unseen`、`unseen_by_candidate`、`known_overlap`、`unknown` に分類されます。モデル間のペア比較には、両モデルがいずれも学習系統外の住所でテストされる `verified_unseen` 行のみを使用します。
+
+また評価では、対象となる地域、住所形式、およびソースを明示する必要があります。ある国や形式の結果から、別の国や形式の精度を導くことはできません。採用行が存在しない国の品質は未測定（unmeasured）であり、スコアがゼロであると言うには採用行が存在し失敗が実測されている必要があります。
+
+## リリース比較によって明らかになること
+
+候補モデルは、ユーザーがインストール可能な既存の重み（公開済み `model.onnx` の SHA-256 ダイジェストで特定）と比較されます。リリース手順では同一の凍結データ行に対して両モデルを採点し、実測された低下を含め、要件として定められた各国・各機能の結果を報告します。そのリリース判定は、その評価に用いた候補アーティファクトと登録済みリリース要件仕様に対して適用されます。手順の詳細は[モデル開発ランブック](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx)に定義されており、日付付きの[評価記録](https://github.com/sister-software/mailwoman/tree/main/docs/records/evals)に実際のアーティファクト、データ行、結果、および判定が保存されています。
+
+[登録済み v24 仕様](https://github.com/sister-software/mailwoman/blob/main/packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v24.json)では、公開済みの `12.2.0` ベースラインと `v9.4.0` seed 42 候補（`12.6.0`）を、それぞれ固有の `model.onnx` SHA-256 ダイジェストによって識別しています。[確認記録](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/2026-12-10-release-requirements-v24.md#4-the-confirmation-read)では、17 項目中 17 項目のチェックに対してその候補のリリース判定が `pass` であり、Lean 4 証明書も検証済みであることが報告されています。上記のモデルカードが示す重みは、これらのチェックを通過した重みと同一です。
+
+この比較では、5 つのコレクションにわたる `20,464` 件の `verified_unseen` 行が使用されました。そのうち目的関数チェックおよびジオコーディングチェックには、9 つの対象国にわたる `8,623` 行が含まれます。登録済みの `12.2.0` ベースラインと比較すると、国均等の完全一致パース目的値は `0.9807` で横ばい（`−0.0000`、95% 信頼区間 `[−0.0039, +0.0039]`）、`geocode` は `0.8606` から `0.8595`（`−0.0011`、`[−0.0042, +0.0019]`）でした。同じ記録では、登録済み下限内に収まる実測低下も報告されています。スペイン語の完全一致パース率は `1,000` 行で `0.9560` から `0.9470`（登録下限 `0.8000`）、ヒントなしのインド向けジオコーディングは `80.54%` から `79.11%` となった一方、ヒントありのインド向け完全一致パース率は `632` 行で `0.9241` から `0.9320`（登録下限 `0.5000`）に上昇しました。このリリース判定が立証するのは、5 つの確認コレクションに対する v24 基準下での候補結果のみであり、それら以外の住所に対する実測精度を与えるものではありません。
+
+ソース台帳は学習データの出所に答え、ホールドアウトコレクションはどの独立した住所がテストされたかに答え、ペア比較リリースレポートは定められた要件のもとで特定の候補モデルが特定の公開済みモデルに対してどのような成績を示したかに答えます。これらの記録が測定しているのは住所パースです。建物の実在性、郵便物の配達可否、および座標精度には別の根拠が必要です。地理的な品質には、固有のデータ識別子と独立して既知の座標位置が必要です。[現在の製品制約](/product/limits-and-status)では、公開機能とリリース照合済みの根拠を区別して整理しています。単一ノードのスコアがこれらの評価に代われない理由については、[信頼度と曖昧性](./confidence-and-limits.mdx)で解説しています。
+
+自身のワークフローで扱う住所に対する性能を確認するには、[ラベル付きサンプルを評価する](../guides/evaluate-your-addresses.mdx)を実行し、アプリケーションにとって重要かどうかを判断する前に各差分を確認してください。

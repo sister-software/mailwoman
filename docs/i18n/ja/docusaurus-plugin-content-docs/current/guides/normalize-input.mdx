@@ -1,0 +1,72 @@
+---
+title: 直接パース前に住所を正規化する
+description: 公開済みノーマライザーで生の入力を整形し、文字列長が変化しても元のソース位置を保持します。
+role: guide
+source-of-truth: packages/normalize/lib/compute.ts, packages/normalize/lib/types.ts, packages/neural/lib/classifier.ts
+verified-with: published @mailwoman/normalize, neural, neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 直接パース前に住所を正規化する
+
+アプリケーションが `NeuralAddressClassifier.parse` を直接呼び出し、かつ呼び出し元のオリジナルテキストを保持する必要がある場合に、この手順を使用してください。分類器は渡された文字列をそのままパースします。入力に余分な空白や句読点が含まれる場合は、先に決定論的ノーマライザーを実行し、その `raw` と `offsetMap` をパース結果と並べて保持してください。ランタイムパイプライン全体については[最初のパースチュートリアル](../start.mdx)を参照してください。フルパイプラインではノーマライザーが内部で自動実行されます。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+この例で使用するパッケージをインストールします。
+
+```sh npm2yarn
+npm install @mailwoman/normalize @mailwoman/neural @mailwoman/neural-weights-en-us
+```
+
+この例は英語モデルを使用し、地理データベースは読み取りません。次のコードブロックを `normalize-address.ts` として保存します。
+
+## 正規化し、ソースマップを保持してパースする
+
+```ts
+import { normalize } from "@mailwoman/normalize"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
+
+const raw = "  350   5th Ave,New York, NY 10118  "
+const result = normalize(raw)
+const wanted = "5th Ave"
+const start = result.normalized.indexOf(wanted)
+
+if (start === -1) throw new Error("The normalized text is missing the expected street substring")
+const end = start + wanted.length
+const rawStart = result.offsetMap[start]
+const rawEnd = result.offsetMap[end - 1] + 1
+
+if (result.offsetMap.length !== result.normalized.length) throw new Error("Offset map length differs")
+
+console.log("raw:", JSON.stringify(result.raw))
+console.log("normalized:", JSON.stringify(result.normalized))
+console.log("transforms:", JSON.stringify(result.transforms))
+console.log("normalized street:", JSON.stringify(result.normalized.slice(start, end)), `[${start},${end})`)
+console.log("raw street:", JSON.stringify(result.raw.slice(rawStart, rawEnd)), `[${rawStart},${rawEnd})`)
+
+const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+const tree = await classifier.parse(result.normalized)
+
+console.log("parser text:", JSON.stringify(tree.raw))
+```
+
+`node normalize-address.ts` を実行します。この入力に対して、次の出力が得られます。
+
+```text
+raw: "  350   5th Ave,New York, NY 10118  "
+normalized: "350 5th Ave, New York, NY 10118"
+transforms: [{"kind":"nfc","changed":false},{"kind":"space_after_comma","inserted":1},{"kind":"collapse_whitespace","runs":3}]
+normalized street: "5th Ave" [4,11)
+raw street: "5th Ave" [8,15)
+parser text: "350 5th Ave, New York, NY 10118"
+```
+
+`normalize` は最初のカンマの後にスペースを 1 つ挿入し、3 か所の連続空白を折りたたみました。`transforms` 配列には `changed: false` の NFC 変換パスも記録されています。返された `normalized` フィールドでは `5th Ave` が `[4,11)` に位置し、`result.normalized.slice(4, 11)` は `"5th Ave"` になります。返された `raw` フィールドは元の入力をそのまま保持しており、`5th Ave` は `[8,15)` に位置し、`result.raw.slice(8, 15)` も `"5th Ave"` になります。`offsetMap` は正規化後の各文字位置を元のソース位置へ対応付けます。この実行では `offsetMap[4]` が 8、`offsetMap[10]` が 14 です。入力に先頭空白と連続空白が含まれていたため、正規化後の位置と元の位置が異なっています。
+
+パース結果を保存するときは、両方の文字列とマップをあわせて保持してください。パーサーノードのスパンは `tree.raw` 内のテキストに対する位置を示すため、ノードを正規化ステージの位置と対応付ける前に `tree.raw` を確認してください。上記の端点マッピングは変更されなかった部分文字列 `5th Ave` に対して成り立ちます。略語の展開では、出力側の複数文字がソース側の 1 文字に対応付けられることがあります。その場合、端点の計算では元の部分文字列の一部しか復元できないことがあります。アプリケーションが正確な元のスパンを再構成できない場合は、ソーススパンを不明として記録し、確認用に元の入力を保持してください。
+
+正規化は住所パースの前処理としてテキストを整える工程です。パーススパンの仕様については[結果スキーマ](../reference/schema.mdx)を、ノードスコアが裏付けられる範囲については[信頼度と限界の解説](../explanation/confidence-and-limits.mdx)を参照してください。

@@ -1,0 +1,135 @@
+---
+title: 物件ドシエと規制データを用いて集合住宅向け光ファイバー敷設を計画する
+description: 建物入口と敷地重心を区別し、設備投資モデリングの前に矛盾する戸数を表面化させ、BDC・Ofcom・BDUK レイヤーを混在させずに統合し、共有ルートの光ファイバー敷設をモデリングします。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 物件ドシエと規制データを用いて集合住宅向け光ファイバー敷設を計画する
+
+光ファイバー敷設チームでは、スプレッドシート上で敷地重心を道路側入口として扱ったり、矛盾する戸数データを平均化したり、郵便番号単位の「ギガビット提供率 100%」という集計を全物件カバーと誤認したりすることで、数か月の工期損失や屋外設備（OSP）の設備投資の誤配分が発生します。
+
+このワークフローでは、Mailwoman の住所パーサー、型付きの配置メタデータ、ブロードバンド規制レイヤー、時点指定の物件ドシエ（premise dossier）、および共有ルートの敷設経済性モデリングを組み合わせ、すべての計画判断を日付付きの検証可能なソースまで遡れるようにします。
+
+## 公開パッケージとエンタープライズ・ブロードバンドパックの比較
+
+| 区分                           | パッケージ                                                                                            | 提供内容                                                                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **npm 公開パッケージ**         | `mailwoman`, `@mailwoman/core`, `@mailwoman/dossier`, `@mailwoman/bdc`, `@mailwoman/geocoder-service` | グローバル住所パース、型付きの入口・建物レベル（ルーフトップ）配置情報、時点指定の監査可能ドシエ、米国 FCC Broadband Data Collection（BDC）リーダー、コードのみの OS Data Hub 委譲。 |
+| **商用エンタープライズパック** | `@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`     | 英国 Ofcom Connected Nations および BDUK UPRN リーダー、建物・地区・ルート単位の機会 GeoJSON、共有トレンチ NPV キャッシュフローモデリング。                                          |
+
+## 前提条件
+
+- <NodeRequirement />。
+- `candidate` がインストールされた初期化済みのデータルート（[ローカルデータのインストール・検証・ロールバック・整理](./operate-data.mdx)を参照）。
+- ローカルに保有する任意の地域規制データセット（米国市場向けの FCC BDC SQLite レイヤー、英国市場向けの Ofcom・BDUK・NSUL・Environment Agency Flood レイヤーなど）。
+
+## アーキテクチャ：未整理のサイト一覧から敷設経済性まで
+
+各ステージはソースの来歴を保持し、欠損している届出データを暗黙のゼロへ変換することを拒否します。
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions)"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(FCC BDC, Ofcom, BDUK, Flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, cash flow, NPV)"]
+    Econ --> Map
+```
+
+## 1. 建物入口と敷地重心を区別する
+
+計画テーブルや外部レジスターと突き合わせる前に、未整理のサイト名や集合住宅の文字列をパースして、`house_number`、`street`、`unit`、`locality`、`postcode` を整形します。
+
+詳細な住所ポイントレイヤーが応答すると、`GeocodeResult` は型付きの座標メタデータを返します。
+
+- **`placement`：** ソースレイヤーに記録されている場合、座標を `entrance`、`rooftop`、`parcel`、`access`、`unknown` に分類します。これにより、引込線ケーブル長の積算で建物裏側の敷地重心を道路側入口と取り違えるのを防ぎます。
+- **`positions`：** 建物に複数の入口や住戸単位の座標がある場合、候補位置の順位付きリスト（`includePositions: true` および `positionPreference` を指定）を任意で返します。
+- **`coordinate_source.source_snapshot_date`：** ソースファイルの正確な作成日（`YYYY-MM-DD`）を記録します。
+
+## 2. 暗黙のゼロを生まずに規制ブロードバンド・ハザードデータを重ねる
+
+各規制データリーダーは、精度を捏造したり欠損届出をゼロに潰したりせず、発行元の正確な地理的粒度に従って読み取ります。
+
+| レイヤー               | 管轄・ソース                                      | 主な計画上の保証                                                                                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`@mailwoman/bdc`**   | 米国 FCC Broadband Data Collection                | 15 桁の国勢調査ブロックごとにケーブル（`40`）および FTTP（`50`）の届出を読み取り、`nearestInfrastructure` の通信系 POI ヒットを H3 カバレッジセルと組み合わせます。制限付きの Fabric ジオメトリを取り込まずに、CostQuest `location_id` を不透明な結合キーとして保持します。 |
+| **`@mailwoman/ofcom`** | 英国 Ofcom Connected Nations                      | 出力区域（Output Area）と郵便番号の粒度を厳格に区別し、郵便番号単位の割合を物件単位の件数と誤読できないようにします。                                                                                                                                                       |
+| **`@mailwoman/bduk`**  | 英国 BDUK UPRN レベル OMR リリース                | `null`（不明）と `false`（未提供）を分離して保持し、取り込み前に重複 UPRN や行数の不一致を検出します。                                                                                                                                                                      |
+| **`@mailwoman/flood`** | イングランド環境庁（Environment Agency）Flood Map | 作成日が記録された封止済み `flood.db` を読み取り、Flood Zone 1 を明示的な指定ゼロ（designated zero）として報告します。                                                                                                                                                      |
+
+## 3. 時点指定の物件ドシエを構築する（`@mailwoman/dossier`）
+
+検証済みのレコードを `buildDossier(records, { asOf })` に渡すと、`asOf` 当日以前に入手可能だった根拠のみを用いてすべての建物を評価でき、後日の届出が過去比較やベースライン比較に混入するのを防ぎます。
+
+- **識別子と配置：** 敷地、建物、入口、住戸、外部識別子（`uk:uprn`、`nyc:bin`、または不透明な CostQuest `location_id`）、および領域帰属（`planning-authority`、`census-block`、`postcode`）を関連付けます。
+- **段階別に分離された戸数：** `planned`（計画中）、`completed`（竣工済み）、`occupied`（入居済み）の各戸数を独立して追跡します。同一の建物・日付に対して 2 つの公的ソースが食い違う場合、ドシエは一方を暗黙的に採用せず、合計を `unresolved` とマークして両方の数値を提示します。
+- **根拠付きの主張とレポート：** すべての主張（claim）には `observed`、`designated`、`derived`、`inferred` の区分に加え、観測日と参照したソース ID が記録されます。
+
+## 4. 機会マップと共有ルート敷設経済性を出力する
+
+`@mailwoman/opportunity-map` はドシエを 3 つのスケールで GeoJSON に出力します。
+
+- **建物スケール（`buildingFeatures`）：** 各建物を `unknown_unit_count`、`zero_premises`、`partial_availability`、`known_unserved`、`unknown_coverage` に分類します。領域レベルの届出だけで集合住宅全体が完全カバー済みと判定されることはありません。
+- **地区スケール（`districtFeatures`）：** 計画当局または国勢調査区ごとに解決済みの建物を集計しつつ、位置未確定・曖昧・戸数未解決の建物を別の件数として分離します。
+- **ルートスケール（`routeFeatures` + `@mailwoman/route-scenarios`）：** 選択された建物クラスター全体で共有されるトレンチや屋外設備区間を 1 回だけ計上し、単独敷設コストの二重計上を防ぎます。すべての計算は正確な整数の最小通貨単位で実行され、戸数未解決の建物や重複するポートフォリオ案件を含む選択に対しては設備投資額の算出を拒否します。
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## 実例での検出：ロンドンとブルックリンのケース
+
+ソースレコードを分離して扱うことで、単一のスプレッドシートでは隠れてしまう計画リスクを可視化できます。
+
+- **未解決の戸数合計が誤った設備投資計算を止める（ロンドン — `130-154, 154a Pentonville Road`, `N1 9JE`）：** GLA の London Development Database は計画戸数を `119` と記録している一方、Stage 2 referral では `118` と記録されています。ドシエはその建物を `unknown_unit_count` とマークし、地区集計では推測せずに未解決建物 `1` 件として報告し、計画担当者が不一致を解消するまでルートシナリオの計算を拒否します。
+- **郵便番号平均に隠れた UPRN 単位のホワイトスポット（ロンドン — `112-132 Cricklewood Lane`, `NW2 2DP`）：** Ofcom は `NW2 2DL` のギガビット提供率を `100%` と報告していますが、BDUK の 2026 年 5 月 UPRN リリースでは半径 `50 m` 以内の `77` 件の UPRN のうち `5` 件が `Gigabit White` に分類されています。ドシエは両方の主張をソース日付付きで並べて表示します。
+- **過去の BDC スナップショットによる提供可否ギャップの解明（ブルックリン — `11 Ocean Parkway`, `11218`）：** `asOf` を `2023-06-30` に設定すると、当該建物の国勢調査ブロックの FTTP レコードは `0` 件である一方、周辺トラクトには `70` 件存在することが示され、建物引込の問題かルート敷設の問題かを切り分けられます。`asOf` を `2026-10-05` に進めると `2025-12-31` 時点の FTTP 届出（`6` 件）が取り込まれ、例外が解消されます。
+- **共有トレンチ経済性による増分敷設価値の定量化：** `400 m` の地下トレンチを共有する 2 棟の建物（竣工戸数 `24` 戸 + `16` 戸）の例では、単独敷設の設備投資額はそれぞれ `$13,000` と `$14,000` ですが、共有ルートモデリングでは `$11,000` の共用トレンチを 1 回だけ計上し、合計 `$16,000`（2 棟目追加の増分コストは `$3,000`）と算出します。
+
+## 制限付きライセンスデータを隔離する
+
+通信事業者のチームは、`ODbL-1.0` の OpenStreetMap データと混在させてはならないライセンス済みの Ordnance Survey AddressBase Core ファイル、CostQuest Fabric テーブル、あるいは独自の設備インベントリを保有していることが多くあります。Mailwoman は[プライベート住所レイヤーを構築して Ordnance Survey API と連携する](./bring-your-own-address-data.mdx)で詳述するコードのみの 2 つの経路で制限付きファイルを隔離します。
+
+1. **プライベートなローカル SQLite レイヤー：** 顧客 CSV や AddressBase Core エクスポートから、オープンレイヤーとは独立した `UPRN`・`USRN`・`TOID` 保持型の封止済みローカル `tier: "private"` SQLite ファイルを構築します。
+2. **公的 API への委譲：** ローカルのジオコーダーを `createOSHybridGeocoderProvider` でラップし、GB 以外のクエリや非住所ノイズをローカルで処理したうえで、お客様自身の API キーで OS Data Hub を呼び出します。
+
+## エンタープライズ・ブロードバンドパックを評価する
+
+`@mailwoman/ofcom`、`@mailwoman/bduk`、`@mailwoman/opportunity-map`、`@mailwoman/route-scenarios` のライセンス取得、または地域光ファイバー展開計画の相談については、通話を予約してください。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="通話を予約する" />
+</p>
+
+## 関連項目
+
+- [通信・集合住宅向け光ファイバー計画の概要](/features/telecom-fiber-mdu)：導入効果と展開経済性をまとめています。
+- [プライベート住所レイヤーを構築して Ordnance Survey API と連携する](./bring-your-own-address-data.mdx)：プライベート BYOD SQLite レイヤーと OS Data Hub 委譲の手順です。
+- [結果スキーマリファレンス](../reference/schema.mdx)：`GeocodeResult`、`AddressPlacement`、`AddressPosition` の仕様です。

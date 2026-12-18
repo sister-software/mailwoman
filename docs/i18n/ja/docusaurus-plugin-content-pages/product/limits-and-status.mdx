@@ -1,0 +1,31 @@
+---
+title: 制限事項とカバレッジ
+description: 無料の基本バンドル、ライセンス対象の各国住所台帳、OpenStreetMap オーバーレイ、評価済みの住所カバレッジの違いを確認できます。
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 制限事項とカバレッジ
+
+同梱の 22 MB グローバル・ニューラルパーサーは、地理データベースなしで 215 以上の地域（ラテン文字および CJK 文字）の住所テキストをラベル付けします。座標を解決するには、アプリケーションに必要な地理範囲と精度階層をカバーするローカル SQLite データをインストールします。
+
+公開されているパーサー重みは [モデルカード](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) で確認できます。
+
+## 公開データレイヤー \{#downloadable-data-in-the-published-registry\}
+
+| レイヤー階層                                                            | 収録内容                                                                                                                                                                                  | 利用条件                                                                            |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 基本バンドル（`candidate`、`poi`、`fr`、`us`）                          | 全世界の地名候補・郵便番号、北米・フランスの POI（<Countries codes="US CA MX FR" />）、フランス BAN ルーフトップ、米国 TIGER/Line 道路区間。                                              | `mailwoman data` による無料公開ダウンロード                                         |
+| 各国住所台帳（26 か国）                                                 | 米国 NAD、フランス BAN、オーストラリア、ニュージーランド、ノルウェー、日本、スペイン、イタリア、ほか 18 か国の公的住所台帳から構築した許容型（ODbL 非依存）のルーフトップ・道路レイヤー。 | 適格な AGPL 宣言、30 日評価版、または商用ライセンスキー                             |
+| OpenStreetMap オーバーレイ（全世界の道路 + 5 か国のルーフトップ）       | 全世界の OSM 道路ネットワーク（`60.3M` 本）および ODbL 帰属表示条件の <Countries codes="DE GB ID PK VN" /> 向け OSM ルーフトップレイヤー。                                                | ホスト版 Earth のデフォルト、または `mailwoman data` レシピで構築                   |
+| プライベート BYOD レイヤー（`custom-address-points`、`os-addressbase`） | ODbL データと一切混在させずにローカルでコンパイルした顧客 CSV レイヤーやライセンス付き台帳（Ordnance Survey AddressBase Core など）。                                                     | ローカル構築（[自社住所データ持ち込みガイド](/guides/bring-your-own-address-data)） |
+
+利用可能なバンドルと転送サイズは `mailwoman data --list` で確認できます。**お手元のマシンにインストール済みのファイル**を検証するには、`mailwoman data status` および `mailwoman doctor` を実行してください。各レイヤーの詳細は [データとロケール](/reference/data-and-locales) および [データソースの利用条件](/product/data-and-licensing) を参照してください。
+
+## ロケール対応宣言と評価
+
+[サポートリファレンス](/reference/support)では、自動化された各サポートターゲットがカバーする国、入力言語、文字体系、および最深のコンポーネントを明示しています。
+
+<SupportMatrix />
+
+座標精度は別途計測しています。[ベンチマーク記録](/evidence/benchmarks)、[スコープ宣言](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)、および[評価台帳](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json)に、使用したモデル・入力・データを記載しています。各結果はテスト対象の母集団に対する精度のみを示します。

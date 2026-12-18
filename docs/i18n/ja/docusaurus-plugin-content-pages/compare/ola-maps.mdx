@@ -1,0 +1,243 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Ola Maps
+description: Mailwoman と Ola Maps（Ola Krutrim）を、公開 INR ジオコーディング・検証単価、2,000 req/min のレート制限、ML/AI および複製制限、グローバル対応、オフラインパースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Ola Maps"
+	title="Ola Maps vs Mailwoman"
+	subtitle="Ola Maps（Krutrim）は OpenStreetMap と配車テレメトリを基盤とするインド向けクラウド API を提供しており、各 API 月 10 万回の無料枠と低廉な INR 単価が特徴です。インド国外へのグローバル展開、制約のない分析・ML ワークフロー、月 35 万件超での定額セルフホスト料金、PII の外部送信ゼロを求めるチームが Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Ola Maps のコストを計算 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月 100 万件ジオコーディング時",
+			competitorLabel: "Ola Maps（INR）",
+			competitorValue: "₹89,100（約 $1,044）",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "ML / AI・分析での利用",
+			competitorLabel: "Ola Maps 規約",
+			competitorValue: "禁止（§6a XV）",
+			mailwomanValue: "利用可能（オープンデータ）",
+		},
+		{
+			label: "対応地域",
+			competitorLabel: "Ola Maps",
+			competitorValue: "インド中心",
+			mailwomanValue: "215 以上の地域",
+		},
+		{
+			label: "レート制限",
+			competitorLabel: "Ola Maps FUP",
+			competitorValue: "2,000 req/min",
+			mailwomanValue: "ローカル無制限",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Ola Maps"
+	competitorPoints={[
+		"トラフィックが Ola Maps の各 API 月 10 万回の無料枠内に収まり、利用対象がインド国内のユーザーに限定されている場合。",
+		"インドの配車テレメトリを活用したターンバイターン経路案内、距離行列、フリート計画、リアルタイム交通タイルが必要な場合。",
+		"ジオコーディング結果を、Ola Maps の利用規約で制限される後段の ML モデルや予測分析、サードパーティ向けワークフローへ投入しない場合。",
+	]}
+	mailwomanPoints={[
+		"月間利用量がジオコーディング約 31.5 万件（または住所検証約 16.3 万件）を超え、Ola Maps の従量 INR 請求が Mailwoman の一律月額 $250 商用ライセンスを上回る場合。",
+		"ジオコーディング済み座標を不正検知、需要予測、NLP、分析モデルに活用したい場合（Ola Maps の 2026 年規約 Section 6(a)(XV) では禁止されています）。",
+		"インド以外のグローバル対応（215 以上の地域）、オフラインのブラウザ WebAssembly パース、または 2,000 リクエスト/分を超えるバッチスループットが必要な場合。",
+		"規制対象の顧客住所（フィンテック KYC、医療、保険）を外部 API へ一切送信せず、自社 VPC 内に留める必要がある場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Ola Maps"
+	caption="Ola Maps と Mailwoman の比較"
+	groups={[
+		{
+			title: "公開料金とレート制限",
+			rows: [
+				{
+					topic: "フォワード・リバースジオコーディング",
+					competitor: {
+						value: "10 万件無料、以降 ₹99/1K → ₹25/1K",
+						detail:
+							"公開 INR 定価：月 10 万件まで ₹0、10 万〜500 万件は ₹0.099/リクエスト（₹85/$1 換算で約 $1.16/1K）、500 万件超は ₹0.025/リクエスト（約 $0.29/1K）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "インドおよび 215 以上の地域で件数無制限にローカル照合できます。ホスティング費用は別途必要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "住所検証の料金",
+					competitor: {
+						value: "10 万件無料、以降 ₹339/1K → ₹85/1K",
+						detail:
+							"Address Validation は 10 万〜500 万件で ₹0.339/リクエスト（₹85/$1 換算で約 $3.99/1K）、500 万件超で ₹0.085/リクエスト（月 100 万件で約 ₹305,100・約 $3,591/月）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 月額 $250 一律に包含",
+						detail:
+							"ローカルの構造パース、郵便番号チェック、DIGIPIN デコード、非住所ジャンク棄権はいずれも従量課金ゼロです。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スループット上限",
+					competitor: {
+						value: "2,000 req/min（Geo）・1,000（Valid）",
+						detail:
+							"Ola Maps の Fair Usage Policy（2026-09-01 発効）は Forward/Reverse Geocoding と Autocomplete を 2,000 req/min、Address Validation を 1,000 req/min に制限しています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ローカル CPU 速度（API 上限なし）",
+						detail: "Node.js インプロセスまたはステートレスコンテナで動作し、共有クラウドのレート制限がありません。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "規約、カバレッジ、デプロイ",
+			rows: [
+				{
+					topic: "ML / AI および予測分析条項",
+					competitor: {
+						value: "✕ 2026 年規約で禁止",
+						detail:
+							"Section 6(a)(XV) は NLP・予測分析・学習・推論を含む ML/AI システムでの Ola Products の利用を禁止し、Section 6(a)(X) は Ola Content の改変や第三者提供を禁じています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 任意パイプラインで利用できるオープンデータ出力",
+						detail:
+							"オープンデータライセンス（任意の ODbL なしモード含む）のもと、データウェアハウス・分析ジョブ・社内モデルで座標を保存・結合できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "カバレッジとインド国内の深度",
+					competitor: {
+						value: "インドのテレメトリ＋OpenStreetMap",
+						detail:
+							"OpenStreetMap（ODbL 表記が必要）と Ola のテレメトリおよびルーティングを基盤とするインド特化カバレッジです。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "世界 215 以上の地域・IN は locality 対象",
+						detail:
+							"Mailwoman の登録済み `IN`（`en-Latn`）サポート対象は現在 `locality` 深度であり、決定的なオフライン DIGIPIN（約 3.8 m）、任意の OpenStreetMap、BYOD SQLite レイヤーを併用できます。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "PII の滞留境界とオフラインパース",
+					competitor: {
+						value: "Krutrim クラウドエンドポイント",
+						detail:
+							"生のユーザー住所を HTTPS で `api.olamaps.io` へ送信します。前払いクレジットとインターネット接続が必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ VPC・エアギャップ・ブラウザ WASM",
+						detail: "22 MB のニューラルパーサーが PII の外部送信ゼロで Node.js またはブラウザタブ上で動作します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+Ola Maps の公開 INR 料金表（₹85/$1 換算：各 API 月 10 万件まで無料、500 万件までは Geocoding が ₹99/1K、Address Validation が ₹339/1K）と、Mailwoman の定額商用ライセンスを比較します。
+
+<PricingCalculator providerIDs={["ola-maps-geocoding", "ola-maps-validation"]} compact />
+
+<AddressDiff
+	heading="インドの大規模物流インポートでは Ola Maps とどう異なりますか？"
+	intro="インドの EC やフィンテックのパイプラインが月 100 万件の非構造化顧客住所を取り込み、座標を不正検知や需要予測モデルへ渡す場合の違いを比較します。"
+	input="B-14, Indiranagar 2nd Stage, 100 Feet Rd, Bengaluru 560038"
+	competitorName="Ola Maps"
+	chips={[
+		{ tag: "house_number", text: "B-14" },
+		{ tag: "neighborhood", text: "Indiranagar 2nd Stage" },
+		{ tag: "street", text: "100 Feet Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "postcode", text: "560038" },
+	]}
+	competitorOutcome="ジオコード ₹89,100/月・ML/AI 利用禁止"
+	competitorMeta="10 万件超で ₹0.099/リクエスト（Address Validation は ₹0.339/リクエスト）が課金され、スループットは 1,000〜2,000 req/min に制限されます。さらに Section 6(a)(XV) により ML や予測分析パイプラインでの出力利用が禁止されています。"
+	mailwomanOutcome="ローカルでパース・ジオコーディング・$250/月一律"
+	mailwomanMeta="地区、通り、都市、PIN コードを Node.js またはブラウザ WebAssembly でオフラインパースし、従量課金なしでオープンまたは BYOD レイヤーを解決して、データウェアハウスや分析用途で永続利用できます。"
+/>
+
+## Ola Maps から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "ジオコーディング座標を分析や ML モデルでも自由に使う",
+			body: "Ola Maps の 2026 年利用規約 Section 6(a)(XV) は、NLP、予測分析、学習、推論に関連する Ola Products の利用を禁止しています。Mailwoman はオープンデータセットと自社 BYOD テーブルで解決するため、データサイエンス、リスク審査、配送スコア算出パイプラインがベンダーの AI 禁止条項に抵触しません。",
+		},
+		{
+			title: "月 31.5 万件超でも予測可能な定額コスト",
+			body: "Ola Maps の月 10 万件無料枠はプロトタイプに便利ですが、月 100 万件の Geocoding で ₹89,100（約 $1,044/月）、Address Validation では ₹305,100（約 $3,591/月）に達します。Mailwoman は 100 万件でも 1,000 万件でも月額 $250 一律（年額 $2,400）です。",
+		},
+		{
+			title: "2 つの住所エンジンを保守せずにインド国外へ展開する",
+			body: "Ola Maps はインド国内の道路網と DST 2021 の国内地理空間境界を中心に構築されています。Mailwoman はラテン文字と CJK 文字を含む 215 以上の地域を、単一の 22 MB パーサーと SQLite ジオコーダーでカバーします。",
+		},
+		{
+			title: "2,000 req/min のバッチ上限とクラウドへの PII 送信を排除する",
+			body: "1,000〜2,000 req/min の FUP 上限のもとで数百万行の CRM データを一括処理すると数時間かかり、全顧客住所が Krutrim Cloud へ送信されます。Mailwoman は外部通信ゼロで自社 VPC 内でバッチインポートを完結できます。",
+		},
+	]}
+/>
+
+参考として [Ola Maps の料金ページ](https://maps.olakrutrim.com/pricing)、[Ola Maps 利用規約（2026 年）](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf)、[Ola Maps Fair Usage Policy（2026 年）](https://maps.olakrutrim.com/legal-docs/fair-usage-policy-2026.pdf)も確認してください。
+
+<CompareCTA
+	heading="ML 制限なしでインドおよび世界の住所パースをローカル実行する"
+	lead="従量 INR 課金、FUP 上限、後段 AI 利用禁止を、22 MB のローカルパーサーと永続利用可能なオープンデータジオコーディングへ置き換えられます。"
+	links={[
+		{ label: "Mappls（MapmyIndia）vs Mailwoman", to: "/compare/mappls" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+	]}
+/>

@@ -1,0 +1,69 @@
+---
+title: create-mailwoman でプロジェクトをひな形生成する
+description: npm create mailwoman を使い、ブラウザチェックアウト、Docker API、ドロップインプロキシ、ウェアハウス重複排除、またはプライベート BYOD 住所レイヤーの実行可能なプロジェクトをすぐ立ち上げます。
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# `create-mailwoman` でプロジェクトをひな形生成する
+
+パッケージの配線、TypeScript 設定、Vite Worker バンドル、Docker Compose ファイルを手作業で組む代わりに、1 つのコマンドで動作する Mailwoman スターターリポジトリを生成できます。
+
+`create-mailwoman` は `mailwoman`（`13.0.0`）と並行して npm に公開されており、ブラウザでの住所パース、セルフホストコンテナ、互換ドロップインプロキシ、バッチ重複排除、およびプライベート住所レイヤーをカバーする 5 つのテンプレートを備えています。
+
+## 前提条件
+
+- <NodeRequirement /> および `npm`（または `yarn` / `pnpm`）。
+- `api-docker` テンプレートを選択する場合は Docker または Podman。
+
+## 1. 対話式スキャフォルダーを実行する
+
+プロジェクトを作成したいディレクトリで `npm create mailwoman` を実行します。
+
+```sh
+npm create mailwoman
+```
+
+プロンプトで作成先ディレクトリとテンプレートを選択すると、プロジェクトファイルが書き出され、次に実行すべきインストール・起動コマンドが表示されます。
+
+スクリプトや CI で対話プロンプトを省略するには、ディレクトリ名、`--template`、および `--yes` を渡します。
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. テンプレートを選択する
+
+| テンプレート         | 使用スタック・パッケージ                                                          | 適したユースケース                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `checkout-browser`   | Vite、TypeScript、`@mailwoman/browser-runtime`（`ParserWorkerClient`）、WASM SIMD | Web のチェックアウトや登録フォームで、サーバー呼び出しなしにクライアント側で単一行の住所パースを行いたい場合。                 |
+| `api-docker`         | Docker Compose、`ghcr.io/sister-software/mailwoman`、スモークテストスクリプト     | 読み取り専用データマウントと `MAILWOMAN_DATA_POLICY` を構成済みのコンテナ版 Mailwoman HTTP・OGC サーバーを立てたい場合。       |
+| `drop-in-proxy`      | Mailwoman 互換サーバー（Nominatim、Photon、または libpostal）+ 差分検証スクリプト | 既存の Nominatim、Photon、または libpostal クライアントを移行し、切り替え前にシャドートラフィックで比較したい場合。            |
+| `warehouse-dedupe`   | Node.js、`mailwoman`、`@mailwoman/match`                                          | CSV や JSONL の CRM 住所をバッチでパースし、Fellegi-Sunter ブロッキングとペア採点で重複排除したい場合。                        |
+| `byod-address-layer` | Node.js、`mailwoman`、`@mailwoman/geocoder-service/os`（任意で `--with-os`）      | 独自の CSV や OS AddressBase ファイルからプライベート SQLite 住所ポイントレイヤーを構築し、OGC API Features を提供したい場合。 |
+
+テンプレートに Ordnance Survey Data Hub API への委譲も組み込みたい場合は、`byod-address-layer` とあわせて `--with-os` を指定してください。
+
+## 3. 必要に応じて Node 以外のスターターを選ぶ
+
+アプリケーションを TypeScript や JavaScript ではなく Python や Rust で開発している場合は、`create-mailwoman` の代わりに言語別のスターターテンプレートを使用してください。
+
+- **Python（`uv` + Copier）:** `uvx copier copy gh:mailwoman/python-starter my-app`（[Python と Rust の HTTP クライアントを使う](./use-python-and-rust-clients.mdx)を参照）。
+- **Rust（`cargo-generate`）:** `cargo generate gh:mailwoman/rust-starter`（[Python と Rust の HTTP クライアントを使う](./use-python-and-rust-clients.mdx)を参照）。
+
+## ライセンス条件
+
+`create-mailwoman` 自体は `AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されています。生成されるスターターファイルのライセンスはデフォルトで `UNLICENSED` となっており、スキャフォールドのボイラープレートによってご自身のアプリケーションソースコードに AGPL が課されることはありません。生成されたプロジェクトがインストールするランタイムの `@mailwoman/*` パッケージには、それぞれのライセンス条件が適用されます。
+
+## 関連ドキュメント
+
+- `checkout-browser` が使用する `@mailwoman/browser-runtime` の詳細は、[ブラウザで住所をパースする](./parse-in-browser.mdx)を参照してください。
+- `api-docker` で使われる本番コンテナのフラグについては、[サーバーをコンテナでデプロイする](./deploy.mdx)を参照してください。
+- `warehouse-dedupe` で使われる `@mailwoman/match` の調整方法は、[住所レコードの照合と重複排除](./match-records.mdx)を参照してください。
+- `byod-address-layer` については、[プライベート住所レイヤーの構築と Ordnance Survey API 連携](./bring-your-own-address-data.mdx)を参照してください。
+- Python および Rust スターターについては、[Python と Rust の HTTP クライアントを使う](./use-python-and-rust-clients.mdx)を参照してください。

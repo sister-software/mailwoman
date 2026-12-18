@@ -1,0 +1,178 @@
+---
+title: Mailwoman HTTP サーバーを起動する
+description: ローカルデータを使ってネイティブサーバーを起動し、ヘルスチェック、HTTP 経由での住所パースとジオコーディング、エラーレスポンスの確認、サーバー停止までを行います。
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Mailwoman HTTP サーバーを起動する
+
+このチュートリアルでは、手元のマシンでネイティブの Mailwoman HTTP サーバーを起動し、ヘルスチェック、住所パース、ジオコーディング、必須フィールド欠落リクエストの 4 つのリクエストを送信します。その後サーバーを停止します。各手順には、サーバーが返した完全なレスポンスを示しています。
+
+データを取得する前に `--dry-run` でダウンロード容量を確認してください。レスポンスに含まれる正確な座標、リリース日、バージョンは、インストールしたパッケージとデータスナップショットに応じて変わります。サーバーが読み込んだモデルとデータベースは、ヘルスレスポンスから確認できます。
+
+## 前提条件
+
+- <NodeRequirement />。
+- 空のプロジェクトディレクトリ。
+
+まず必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+地理データがない状態ではサーバーは起動しません。候補データベースも Who's On First データベースも見つからない場合、待ち受けを開始する前に終了コード 1 で終了します。グローバル地名候補とワシントン D.C. の住所ポイントをダウンロードします。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+```
+
+実際に取得する前に、`--dry-run` の出力で現在のダウンロード容量（目安としてグローバル `places` バンドルが約 5.1 GB、DC の通り範囲が約 8 MB）を確認してください。[住所ファイルをジオコーディングする](./geocode-a-file.mdx)を完了している場合、両バンドルはすでに取得済みです。
+
+```sh
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+## 1. サーバーを起動する
+
+自身のマシン上のみで待ち受ける設定にし、ワーカープロセス数 1、ポート 7801 でサーバーを起動します。
+
+```sh
+npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
+```
+
+サーバーは `$MAILWOMAN_DATA_ROOT` からデータを読み込みます。ワーカーがバインドされると、待ち受けアドレス、ワーカー数、有効なエンドポイント、およびライセンス通知が表示されます。
+
+```text
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
+mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
+A commercial license waives that obligation: https://mailwoman.post/license
+```
+
+プロセス ID は実行ごとに異なります。このターミナルはそのまま残し、次の手順用に別のターミナルを開いてください。`--cpus` を省略すると、サーバーはホストの CPU コア数と利用可能メモリから最大 8 ワーカーまで自動でワーカープールサイズを決定します。
+
+## 2. ヘルスを確認する
+
+```sh
+curl -i http://127.0.0.1:7801/health
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 861
+Date: Wed, 11 Nov 2026 04:01:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
+```
+
+`status: "ok"` はサーバーが応答していることを示します。読み込まれたモデルの名前、バージョン、ロケールは `model` で確認できます。`data` にはデータルートとそこで見つかった地名データベースが一覧表示されます。このヘルスレスポンスだけではジオコーディングが成功することの確認にはならないため、手順 4 でジオコーディングを確認します。
+
+ワーカーがモデルとインデックスを読み込むため、起動には数秒かかります。ワーカー 1 つあたり約 600 MB のメモリを見込み、`--cpus` に比例して増やしてください。
+
+## 3. 住所をパースする
+
+`GET /parse` に住所を送信します。
+
+```sh
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1288
+Date: Wed, 11 Nov 2026 04:01:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1 Main St, Burlington, VT 05401","components":[{"tag":"house_number","value":"1"},{"tag":"street","value":"Main"},{"tag":"street_suffix","value":"St"},{"tag":"locality","value":"Burlington"},{"tag":"region","value":"VT"},{"tag":"postcode","value":"05401"}],"tree":{"raw":"1 Main St, Burlington, VT 05401","roots":[{"tag":"region","start":23,"end":25,"value":"VT","confidence":0.9226666048278145,"children":[{"tag":"locality","start":11,"end":21,"value":"Burlington","confidence":0.9404526283967346,"children":[{"tag":"street","start":2,"end":6,"value":"Main","confidence":0.9411343728470462,"children":[{"tag":"house_number","start":0,"end":1,"value":"1","confidence":0.922763171600838,"children":[]},{"tag":"street_suffix","start":7,"end":9,"value":"St","confidence":0.9155597718291063,"children":[]}]},{"tag":"postcode","start":26,"end":31,"value":"05401","confidence":0.9149451157238078,"children":[]}]}]}],"country":"US","localeCountry":{"country":"US","confidence":0.9999990244989009}},"debug":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+`components` にはタグ付けされた要素が入力順で並びます。`tree` はタグ付けされた要素を地域から番地へと入れ子で表現します。各ノードの `start` と `end` は入力文字列内の文字オフセットです。住所パースはテキストだけを読み取り場所の検索を行わないため、このサーバーにバーモント州の住所ポイントがなくてもバーモント州の住所に対して応答を返します。
+
+## 4. 住所をジオコーディングする
+
+`POST /geocode` に JSON ボディを送信します。
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1680
+Date: Wed, 11 Nov 2026 04:01:09 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+サーバーは米国 National Address Database 由来の `address_point` 座標（`coordinate_source.source: "overture:NAD"`）を返しました。これは `mailwoman geocode` がコマンドラインに出力するのと同じ結果構造です。各フィールドの詳細は[住所ファイルをジオコーディングする](./geocode-a-file.mdx)を参照してください。
+
+## 5. エラーレスポンスを確認する
+
+`address` を含めずにジオコーディングリクエストを送信します。
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 45
+Date: Wed, 11 Nov 2026 04:01:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"address is required","detail":null}
+```
+
+リクエストエラーでは、4xx ステータスコードと `error` メッセージが返されます。クライアント側ではボディを結果として読み取る前にステータスコードを確認してください。
+
+## 6. サーバーを停止する
+
+起動時にサーバーが表示したマネージャープロセスへ終了シグナルを送ります。
+
+```sh
+kill 3934763
+```
+
+サーバーはワーカーをドレインし、終了コード 0 で停止します。サーバー側のターミナルには次のように表示されます。
+
+```text
+[serve] worker 3934800 draining
+```
+
+## 完了した内容
+
+上記で準備したデータルートを使って `mailwoman serve` を起動しました。起動中のサーバーの確認には同じリクエストを使用できます。`GET /health` は読み込み済みのモデルとデータベースを報告し、`GET /parse` は場所検索を行わずにテキストを解析し、`POST /geocode` は座標とそのソースを返します。必須フィールドが欠けたリクエストでは 4xx ステータスと `error` メッセージが返ります。サーバーを停止するにはマネージャープロセスに終了シグナルを送信してください。
+
+ネイティブの全ルートおよび Nominatim・Photon・libpostal 互換ルートは[HTTP リファレンス](../reference/http.mdx)に記載されています。このサーバーの運用とライブラリ構成・ブラウザ構成の比較は[デプロイ構成の選択](/product/deployment)を参照してください。

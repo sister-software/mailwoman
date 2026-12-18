@@ -1,0 +1,50 @@
+---
+title: ブラウザ住所パース
+description: API キーもサーバー往復も不要。WebAssembly によりユーザーのブラウザタブ内で顧客住所を直接パース・構造化します。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="ブラウザ住所パース"
+	title="API キーを露出せず、キー入力課金もなしでチェックアウト住所を即時パース"
+	lead="ホスト型のオートコンプリートスクリプトはセッションごとに課金され、モバイルフォームに 150 ms のネットワーク遅延を加え、ブラウザ上の API キーをスクレイパーに晒し、未送信の顧客住所を第三者へ送信します。Mailwoman は Rust 製 WebAssembly SIMD パーサーを自社 CDN から配信し、Web Worker 内で実行します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "ブラウザ導入ガイド", to: "/guides/parse-in-browser" },
+		{ label: "地名オートコンプリートを追加", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## このタブ内で WebAssembly パーサーを試す
+
+<ParserPlayground
+	compact
+	heading="ブラウザ内でサーバー往復ゼロのパースを実行"
+	lead="Run live in browser (WASM) をクリックすると、静的ストレージからモデルを一度だけ読み込み、お手元の CPU でローカル推論を実行します。"
+/>
+
+## ホスト型ブラウザ住所ウィジェットに潜む 3 つの問題
+
+1. **キー入力課金により、集客スパイクが想定外の請求に直結します。** ランディングページのバズ、チェックアウトへのボット巡回、あるいは購入者が 2 回バックスペースを押しただけでも有料オートコンプリートセッションが計上され、購入に至らなくても課金されます。自社 CDN から静的な WASM とモデルアセットを配信すれば、トラフィックが増えてもパースの限界費用はゼロのままです。
+2. **クライアントサイド API キーは繰り返されるセキュリティインシデントの要因になります。** ブラウザ向けトークンにはリファラー制限、定期ローテーション、クォータ盗用の監視が欠かせません。Mailwoman には認証先となる外部 SaaS エンドポイントが存在しないため、API キー自体が不要です。
+3. **ユーザーが送信ボタンを押す前に未送信の PII が外部へ流出します。** 一般的なホスト型ウィジェットは、見込み顧客がフォームに同意して送信する前から、入力した文字を逐一外部ベンダーへ送信します。ローカルの Web Worker を使えば、入力途中の住所はユーザーが送信するまでブラウザタブ内にとどまります。
+
+## 入力中はローカルでパースし、送信時に一度だけジオコーディングする
+
+フォームでは構造フィードバックが即座に必要ですが、座標が必要になるのは送信後です。ブラウザ内で WebAssembly パーサーを実行すれば、貼り付けられた 1 行の分割、部屋番号欠落の案内、郵便番号構造の確認をネットワーク遅延ゼロで行えます。フォームが送信されたタイミングで、自社バックエンドの [セルフホストジオコーディング](/features/self-hosted-geocoding) を使って座標を解決します。
+
+- **静的デプロイ：** [ブラウザでパースする](/guides/parse-in-browser) では、不変アセットの配置、Web Worker の起動、長期キャッシュヘッダーの設定を解説しています。
+- **ローカル先行入力候補：** [オートコンプリートを追加する](/guides/add-autocomplete) では、クライアントサイドパースとローカル地名候補提示の組み合わせ方を紹介しています。
+
+<FeatureCTA
+	heading="キー入力課金ゼロの住所パースを自社 CDN から配信する"
+	lead="入力途中の顧客住所をブラウザタブ内に留め、露出したブラウザ API キーを廃止し、WebAssembly SIMD でローカル推論を実行できます。"
+	links={[
+		{ label: "ブラウザでのパースガイド", to: "/guides/parse-in-browser" },
+		{ label: "EC チェックアウト入力受付", to: "/features/ecommerce-checkout" },
+		{ label: "料金を比較する", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

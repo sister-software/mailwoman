@@ -1,0 +1,221 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Radar Geocoding・Address Validation
+description: Mailwoman と Radar のホスト型 Geocoding（$0.50/1K）および Address Validation（$2/1K）API を、セルフホスト運用、PII の外部送信ゼロ、ブラウザ WASM パース、定額ライセンスの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="Radar vs Mailwoman"
+	subtitle="Radar は開発者にとって使いやすいホスト型ジオフェンシング・位置情報プラットフォームであり、ジオコーディング $0.50/1K、住所検証 $2/1K で提供しています。PII の外部送信ゼロでのセルフホスト実行、オフラインのブラウザパース、利用量が増えても上がらない一律月額 $250 のライセンスを求めるチームが Mailwoman を選択しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Radar とのコスト差を計算 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月 100 万回の住所検証時",
+			competitorLabel: "Radar Validation",
+			competitorValue: "$2,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "セルフホスト・エアギャップ",
+			competitorLabel: "Radar",
+			competitorValue: "クラウド SaaS のみ",
+			mailwomanValue: "1 GB 未満ローカル",
+		},
+		{
+			label: "顧客 PII の送信先",
+			competitorLabel: "Radar",
+			competitorValue: "Radar クラウド",
+			mailwomanValue: "自社 VPC / タブ内",
+		},
+		{
+			label: "出典・ライセンス監査",
+			competitorLabel: "Radar",
+			competitorValue: "マネージド SaaS",
+			mailwomanValue: "SBOM＋来歴情報",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"クラウドジオコーディングとあわせて、モバイル SDK ジオフェンシング、カーブサイド配送トラッキング、位置情報ベースの不正検知・所在検証が必要な場合。",
+		"ローカル SQLite ファイルを一切置かないホスト型 API を望み、月間利用量が数十万回未満に収まる場合。",
+		"コンプライアンス要件上、米国のクラウド委託先（サブプロセッサ）へ顧客住所を送信することが許容される場合。",
+	]}
+	mailwomanPoints={[
+		"ジオコーディングまたは住所検証の利用量が月 50 万件を超え、1,000 件ごとの従量課金より一律月額 $250 ライセンスの方が有利になる場合。",
+		"外部の委託先を呼び出さず、顧客住所を自社 VPC、欧州ソブリンホスト、またはブラウザタブ内に留める必要がある場合。",
+		"オープンソース AGPL のコード検証、CycloneDX 形式のデータ SBOM、独自の BYOD SQLite 住所レイヤーが必要な場合。",
+		"単独動作するブラウザ WebAssembly パーサー、または Nominatim・Photon・libpostal 互換エンドポイントが必要な場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="Radar と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金",
+			rows: [
+				{
+					topic: "ジオコーディング API",
+					competitor: {
+						value: "$0.50/1K 回（月 100 万回で $500/月）",
+						detail: "フォワード、リバース、IP ジオコーディングにまたがる従量課金クラウド API です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "件数無制限のローカル照合です。ホスティング費用は別途必要です（月額約 $6〜$24 の VM）。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "住所検証",
+					competitor: {
+						value: "$2.00/1K 回（月 100 万回で $2,000/月）",
+						detail: "従量課金型のクラウド住所検証および標準化サービスです。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 定額ライセンスに包含",
+						detail: "無制限のローカルパース、入力検証、建物単位照合を含みます（USPS CASS 非対応）。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "デプロイとデータ統制",
+			rows: [
+				{
+					topic: "セルフホストとオフライン動作",
+					competitor: {
+						value: "✕ ホスト型 SaaS 限定",
+						detail: "すべての照合で Radar サーバーへの常時インターネット接続が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node・Docker・Worker・ブラウザ",
+						detail: "外部ネットワーク通信ゼロ、1 GB 未満の RAM で完全オフライン動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オープンソースプロトコル互換",
+					competitor: {
+						value: "Radar 独自 API",
+						detail: "既存の Nominatim、Photon、libpostal クライアントからの移行作業が必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 互換 HTTP サーバー同梱",
+						detail:
+							"ネイティブの /v1 および OGC API に加えて、ドロップイン互換の Nominatim・Photon・libpostal HTTP アダプターを提供します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独自の社内台帳（BYOD）",
+					competitor: {
+						value: "マネージドカタログ",
+						detail: "自社顧客拠点や OS AddressBase 向けのローカル読み取り専用 SQLite オーバーレイには非対応です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 独自 SQLite オーバーレイ",
+						detail: "顧客 CSV やライセンス済み台帳を、来歴付きでローカル SQLite レイヤーへ取り込めます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+Radar の公開定価である Geocoding（$0.50/1K）および Address Validation（$2/1K）と、Mailwoman の定額ライセンスを比較します。
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="Radar は欧州の顧客住所をどう処理しますか？"
+	intro="欧州のチェックアウト住所を米国ホスト型ジオコーダーへ送ると、照合のたびに顧客 PII が自社 VPC の外へ出ます。"
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="リモートクラウド照合・従量課金"
+	competitorMeta="欧州の顧客住所を第三者 SaaS API へ送信し、オートコンプリート・ジオコーディング・検証の各リクエストごとに課金されます。"
+	mailwomanOutcome="EU VPC 内でローカルパース・ジオコーディング"
+	mailwomanMeta="自社の欧州ホストまたはブラウザタブ内でローカル実行し、PII の外部送信ゼロと座標の永続保存を両立します。"
+/>
+
+## Radar から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "PII 処理経路から外部委託先（サブプロセッサ）を排除",
+			body: "GDPR、HIPAA、または顧客のセキュリティ審査によってホスト型位置情報ベンダーへの住所送信が認められない場合でも、Mailwoman はオフラインの Ed25519 キーを用いて自社 VPC やブラウザタブ内で完結します。",
+		},
+		{
+			title: "月 50 万件超で圧倒的な定額コスト構造",
+			body: "月 100 万回の場合、Radar Geocoding は定価 $500/月、Radar Validation は $2,000/月に達します。Mailwoman は 100 万回でも 2,000 万回でも月額 $250 一律です。",
+		},
+		{
+			title: "バッチ一括処理にレート制限がない",
+			body: "1,000 万行の CRM や物流履歴テーブルの夜間再ジオコーディングも、API スロットリング、クォータ引き上げ、バースト追加料金なしでローカル SQLite 上から処理できます。",
+		},
+		{
+			title: "検証可能な出典来歴とオープンソースコア",
+			body: "ブラックボックスの SaaS パイプラインに依存せず、正確なニューラルモデル、データセット SBOM、Lean で検証済みのリリース判定まで監査できます。",
+		},
+	]}
+/>
+
+参考として [Radar の料金ページ](https://radar.com/pricing)も確認してください。
+
+<CompareCTA
+	heading="パースとジオコーディングを自社 VPC 内でセルフホストする"
+	lead="22 MB のグローバルニューラルパーサーを Node.js やブラウザ WebAssembly で動かし、座標が必要なときだけローカル SQLite レイヤーを追加できます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>
