@@ -28,6 +28,8 @@
 		"directory": "packages/logger"
 	},
 	"files": [
+		"README.md",
+		"README.*.md",
 		"out/",
 		"lib/**/*.ts",
 		"!**/*.test.ts",

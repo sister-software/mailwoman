@@ -33,6 +33,8 @@
 		"out/**/*.js.map",
 		"out/**/*.d.ts",
 		"out/**/*.d.ts.map",
+		"README.md",
+		"README.*.md",
 		"lib/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
