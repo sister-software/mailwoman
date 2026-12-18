@@ -60,6 +60,9 @@ function ftsTokenizerForLocale(locale = "en"): string {
  */
 export function schemaSQLForLocale(locale = "en"): string {
 	const tokenizer = ftsTokenizerForLocale(locale)
+	// FTS5 `trigram` queries of four or more characters compile into trigram phrases.
+	// Phrase queries require `detail=full`.
+	const detail = CJK_LOCALE.test(locale) ? "full" : "column"
 
 	return `
 CREATE TABLE records (
@@ -73,18 +76,13 @@ CREATE TABLE records (
 );
 CREATE VIRTUAL TABLE records_fts USING fts5(
   headings, content, content='records', content_rowid='rowid', tokenize='${tokenizer}',
-  detail=column
+  detail=${detail}
 );
 CREATE TABLE terms (term TEXT PRIMARY KEY, documents INTEGER NOT NULL);
 CREATE VIRTUAL TABLE terms_trigram USING fts5(term, content='terms', content_rowid='rowid', tokenize='trigram');
 CREATE TABLE build (commit_sha TEXT NOT NULL, built_at TEXT NOT NULL, records INTEGER NOT NULL);
 `
 }
-
-/**
- * Default English FTS5 schema SQL for the search index.
- */
-export const SCHEMA_SQL = schemaSQLForLocale("en")
 
 /**
  * Fills both FTS tables and the vocabulary after `records` holds every row.

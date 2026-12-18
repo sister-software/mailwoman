@@ -1,0 +1,99 @@
+---
+title: Desplegar una pila soberana en el país
+description: Ejecuta los servidores HTTP y OGC API de Mailwoman dentro de un enclave air-gapped o con residencia nacional sin salida de red, con verificación sin conexión de claves Ed25519 y controles de obligaciones de licencia.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Desplegar una pila soberana en el país
+
+Ejecuta el análisis de direcciones, la geocodificación directa e inversa y la verificación de licencias íntegramente dentro de una jurisdicción nacional o un enclave aislado de red (air-gapped), con cero peticiones de red salientes.
+
+Mailwoman incluye los pesos del modelo dentro de la imagen de contenedor o del paquete npm, valida las claves de licencia Ed25519 sin conexión frente a un registro compilado de claves públicas y aplica `MAILWOMAN_DATA_POLICY` para bloquear conjuntos de datos restringidos antes de cualquier descarga o carga de capas.
+
+## Requisitos previos
+
+- <NodeRequirement /> o Docker / Podman en `linux/amd64`.
+- Un directorio de datos preparado previamente y transferido a través de tu frontera de medios aprobada, que contenga `candidate.db` y las bases de datos nacionales de direcciones o calles necesarias.
+- Archivos SQLite en modo rollback-journal para montajes de contenedor de solo lectura (`:ro`). Una base de datos SQLite en modo write-ahead-log (WAL) necesita un directorio con permisos de escritura para su archivo `-shm`.
+
+## 1. Bloquear obligaciones de licencia restringidas
+
+Define `MAILWOMAN_DATA_POLICY` en tu entorno antes de descargar o cargar capas de datos:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- Configura `MAILWOMAN_DATA_POLICY=no-share-alike` para bloquear cualquier paquete o capa con obligaciones `ODbL-1.0` o `CC-BY-SA`.
+- Añade `no-data-residency` (o utiliza `MAILWOMAN_DATA_POLICY=strict` para bloquear las seis clases de obligaciones restringidas o sin resolver) en servidores transfronterizos o compartidos. Dentro de un enclave nacional autorizado donde se permita una capa de residencia local, define `MAILWOMAN_DATA_POLICY="no-share-alike"` y mantén `no-data-residency` activo en el resto de entornos.
+
+## 2. Verificar licencias y preparación del entorno sin conexión
+
+Verifica una clave de plataforma (`mwl1…`) o una autorización de entrenamiento comercial (`mwt1…`) sin acceso a red ejecutando `mailwoman license verify` sin `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+Para verificar sin conexión una autorización de entrenamiento comercial, pasa `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Ambos comandos comprueban la firma Ed25519 contra el registro de claves públicas compilado en `@mailwoman/license/product/trust` y no emiten ninguna petición HTTP. Confirma las bases de datos instaladas, el estado activo de la licencia y las obligaciones de las capas conectadas con:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. Servir las API HTTP y OGC sin tráfico saliente
+
+Ejecuta el contenedor en una red aislada (`--network none` o un puente interno sin puerta de enlace predeterminada) con tu directorio de datos preparado montado en modo de solo lectura:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+Si ejecutas directamente sobre Node.js dentro de una VPC air-gapped, inicia el servidor unificado HTTP y OGC API apuntando a tu `MAILWOMAN_DATA_ROOT` de solo lectura:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+El servidor lee únicamente bases de datos SQLite locales y los pesos del modelo incluidos, exponiendo en un solo proceso los endpoints nativos de análisis y geocodificación junto con las rutas de OGC API Common, Search y DGGS (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`). Añade `--serve-items` para exponer `/collections/places/items`, o pasa `--poi-db` para apuntar `/collections/venues` a una base de datos de POI explícita fuera de `MAILWOMAN_DATA_ROOT`.
+
+## Siguientes pasos en un enclave soberano
+
+- **Auditar registros locales sin conexión:** genera informes de calidad ISO 19160-3 y exporta diferencias de instantáneas en GeoJSON a nivel de registro dentro de tu enclave con [Auditar registros de direcciones y exportar diferencias de instantáneas](./audit-address-registers.mdx).
+- **Compilaciones de calles de ámbito exclusivamente nacional:** para conjuntos de datos sujetos a restricciones nacionales de exportación (como la ley Road Name Address Act de Corea del Sur), consulta [Residencia territorial y compilaciones exclusivamente locales](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **Dimensionamiento del contenedor y sondas de salud:** consulta [Desplegar el servidor en un contenedor](./deploy.mdx).
+
+## Soberanía empresarial y licencias sin conexión
+
+Para gestionar claves Ed25519 plurianuales sin conexión, entrega de paquetes para entornos air-gapped o una revisión de arquitectura soberana, programa una llamada.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Programar llamada" />
+</p>
+
+## Relacionado
+
+- [Seguridad y soberanía de datos](/features/security-and-sovereignty) para una visión general dirigida a equipos de compras y cumplimiento normativo.
+- [Crear capas privadas de direcciones e integrar las API de Ordnance Survey](./bring-your-own-address-data.mdx) para capas privadas a partir de archivos CSV propios.
+- [Referencia de la CLI](../reference/cli.mdx) para consultar todas las opciones de `mailwoman license`, `mailwoman doctor` y `mailwoman serve`.

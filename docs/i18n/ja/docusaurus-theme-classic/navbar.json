@@ -1,0 +1,38 @@
+{
+	"title": {
+		"message": "Mailwoman",
+		"description": "The title in the navbar"
+	},
+	"logo.alt": {
+		"message": "Mailwoman 〒 判子ロゴ",
+		"description": "The alt text of navbar logo"
+	},
+	"item.label.Features": {
+		"message": "機能",
+		"description": "Navbar item with label Features"
+	},
+	"item.label.Compare": {
+		"message": "比較",
+		"description": "Navbar item with label Compare"
+	},
+	"item.label.Developers": {
+		"message": "開発者向け",
+		"description": "Navbar item with label Developers"
+	},
+	"item.label.Resources": {
+		"message": "リソース",
+		"description": "Navbar item with label Resources"
+	},
+	"item.label.Pricing": {
+		"message": "料金",
+		"description": "Navbar item with label Pricing"
+	},
+	"item.label.Try the geocoder": {
+		"message": "ジオコーダーを試す",
+		"description": "Navbar item with label Try the geocoder"
+	},
+	"item.label.GitHub": {
+		"message": "GitHub",
+		"description": "Navbar item with label GitHub"
+	}
+}

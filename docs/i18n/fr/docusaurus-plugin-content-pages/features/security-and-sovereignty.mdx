@@ -1,0 +1,46 @@
+---
+title: Sécurité et souveraineté des données
+description: Passez la revue sécurité sans ajouter de sous-traitant tiers pour vos adresses. Exécutez Mailwoman dans des conteneurs air-gap ou en WebAssembly dans le navigateur avec clés Ed25519 hors ligne, SBOM de données CycloneDX et contrôles d'obligations de licence.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Sécurité et conformité"
+	title="Passez la revue sécurité sans jamais envoyer les adresses clients hors de votre réseau"
+	lead="Chaque fournisseur de géocodage hébergé demande à votre service juridique de signer un accord de traitement des données (DPA) et d'expliquer aux auditeurs pourquoi les adresses de patients, d'assurés ou de citoyens quittent votre VPC. Mailwoman supprime totalement le sous-traitant externe — en s'exécutant localement dans des conteneurs air-gap ou dans l'onglet du navigateur client."
+	actions={[
+		{ label: "Planifier un appel", kind: "schedule", primary: true },
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license" },
+		{ label: "Guide de déploiement souverain", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## Pourquoi les équipes sécurité bloquent les API cloud de géocodage
+
+Une adresse associée à une session utilisateur, un dossier d'admission patient ou un devis d'assurance constitue une donnée personnelle au sens du RGPD, de HIPAA et des lois nationales de résidence des données. Chaque appel sortant vers une API cartographique tierce crée une rétention de journaux chez le fournisseur, des questionnaires de transfert transfrontalier et des audits récurrents de sous-traitants.
+
+Mailwoman élimine intégralement cette surface de risque :
+
+- **Zéro sortie réseau en production :** exécutez Mailwoman dans des conteneurs `--network none` sur des fichiers SQLite en lecture seule. Aucun trafic sortant DNS, HTTP, de télémétrie ou de vérification de licence ne quitte votre hôte.
+- **Aucun mécanisme de coupure à distance :** les clés de licence plateforme (`mwl1`), les autorisations d'entraînement commercial (`mwt1`) et les manifestes de provenance de modèle (`mwp1`) sont vérifiés hors ligne via des signatures Ed25519 compilées dans chaque build. Même en cas de retard de renouvellement de facture, les modèles et jeux de données installés continuent de servir sans interruption.
+- **Garde-fous automatiques de conformité des licences :** définissez `MAILWOMAN_DATA_POLICY="strict"` (ou `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`) dans l'environnement de votre conteneur afin qu'aucun ingénieur ne puisse charger par erreur un paquet OpenStreetMap ODbL ou un jeu de données strictement national dans un déploiement restreint. Vous restez strictement sur les 26 registres nationaux d'adresses permissifs ainsi que vos propres données privées.
+- **Chaîne d'approvisionnement auditable prête à l'emploi :** générez un SBOM de données CycloneDX 1.5 (`mailwoman data bom`), inspectez la lignée des poids pré-entraînés (`mailwoman license attribution`) et exportez des rapports autonomes de qualité de registre ISO 19160-3 (`mailwoman register validate`) à l'intérieur de votre périmètre air-gap.
+
+## Conçu pour les achats du secteur public européen et des entreprises réglementées
+
+Mailwoman est référencé dans l'[Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) de la Commission européenne et répliqué sur la forge du secteur public allemand [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman). Chaque modèle candidat est évalué sur des adresses réservées jamais vues avec un vérificateur de verdict compilé en Lean 4 avant toute promotion ([confiance et preuves](/explanation/trust-and-evidence)).
+
+Vous devez monter des tables de sites confidentielles ou des registres nationaux sous licence tels qu'Ordnance Survey AddressBase Core sans les mélanger à des jeux de données ouverts ? Mailwoman scelle les fichiers clients dans des couches SQLite privées isolées qui n'entrent jamais en contact avec les tables ouvertes ni avec les corpus d'entraînement partagés ([guide BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Étudiez votre déploiement air-gap ou souverain avec notre équipe d'ingénierie"
+	lead="Obtenez des clés Ed25519 hors ligne, des SBOM de données CycloneDX 1.5 et des paquets de données strictement sans ODbL configurés pour votre périmètre de sécurité."
+	links={[
+		{ label: "Guide de déploiement souverain", to: "/guides/sovereign-in-country" },
+		{ label: "Sources de données et licences", to: "/product/data-and-licensing" },
+		{ label: "Intégrer vos propres données d'adresses", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

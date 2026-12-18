@@ -1,0 +1,44 @@
+---
+title: Géocodage auto-hébergé
+description: Exécutez l'analyse et le géocodage mondial d'adresses dans votre VPC, votre serveur ou votre réseau air-gap dans moins de 1 Go de RAM.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Géocodage auto-hébergé"
+	title="Auto-hébergez le géocodage mondial sans devenir administrateur de base de données à plein temps"
+	lead="Des équipes quittent Google Maps pour des raisons de coût ou de confidentialité — puis se heurtent au cluster PostgreSQL de 128 Go de Nominatim, aux imports planète sur plusieurs jours et aux opérations de vacuum fragiles. Mailwoman exécute l'analyse et le géocodage planète entière dans moins de 1 Go de RAM sur des fichiers SQLite préconstruits en lecture seule qui démarrent en cinq minutes environ."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Planifier un appel", kind: "schedule" },
+		{ label: "Choisir un géocodeur auto-hébergé", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Comparez le coût total auto-hébergé avant de provisionner un cluster
+
+Les géocodeurs open source semblent gratuits jusqu'à ce que votre équipe SRE additionne la facture cloud et les heures de maintenance. Nominatim exige un serveur PostgreSQL de 64 à 128 Go de RAM (`500–1 000+ $/mois` en calcul cloud) et plusieurs jours d'import planète. Pelias nécessite un cluster Elasticsearch (`75 Go` de RAM) et six conteneurs. Photon demande un index de `89 Go` et un tas JVM dimensionné pour OpenSearch.
+
+Mailwoman distribue des paquets SQLite préconstruits en lecture seule qui exécutent le géocodage planète entière sur un conteneur à `6–24 $/mois` (`~256–274 $/mois` tout compris avec une licence commerciale, ou `6–24 $/mois` sous AGPL). Aucun serveur de base de données à régler, aucun journal WAL susceptible de se corrompre et aucune réindexation de plusieurs jours lors des mises à jour. Montez les fichiers en lecture seule, vérifiez les sommes de contrôle avec `mailwoman doctor` et montez en charge horizontalement en ajoutant des réplicas sans état.
+
+## Adaptez le déploiement à votre périmètre de sécurité
+
+- **Bibliothèque Node.js ou TypeScript en processus :** importez `mailwoman` directement dans votre service existant sans sidecar ni saut réseau interne ([tutoriel de première analyse](/start)).
+- **Conteneur HTTP interne sans état :** exécutez un serveur léger dans votre VPC privé ou votre enclave air-gap sans aucun accès sortant à Internet ([exécuter un serveur](/tutorials/run-a-server), [déploiement souverain dans le pays](/guides/sovereign-in-country)).
+- **Worker navigateur côté client :** servez les fichiers statiques du modèle et de WebAssembly depuis votre propre CDN afin que les saisies de formulaire ne quittent jamais l'onglet de l'utilisateur ([analyse d'adresses dans le navigateur](/features/browser-address-parsing)).
+
+## Conçu pour passer les revues sécurité et achats
+
+Chaque jeu de données du paquet enregistre des métadonnées lisibles par machine de provenance et de licence afin que les équipes juridiques et sécurité vérifient ce qui est installé et par où transitent les données clients ([sécurité et souveraineté des données](/features/security-and-sovereignty), [sources de données et licences](/product/data-and-licensing)). Les licences commerciales s'authentifient hors ligne avec des clés Ed25519, sans balise de télémétrie ni appel réseau de vérification dans les réseaux air-gap.
+
+<FeatureCTA
+	heading="Déployez le géocodage planète entière dans votre VPC"
+	lead="Remplacez les clusters de bases de données à 500+ $/mois et les factures API à l'usage par un runtime SQLite en lecture seule consommant moins de 1 Go de RAM."
+	links={[
+		{ label: "Choisir un géocodeur auto-hébergé", to: "/compare/self-hosted" },
+		{ label: "Sécurité et souveraineté des données", to: "/features/security-and-sovereignty" },
+		{ label: "Tutoriel serveur local", to: "/tutorials/run-a-server" },
+	]}
+/>

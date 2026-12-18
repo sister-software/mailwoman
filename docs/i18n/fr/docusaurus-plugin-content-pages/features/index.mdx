@@ -1,0 +1,54 @@
+---
+title: Fonctionnalités
+description: Analysez des adresses imparfaites dans le navigateur ou Node.js, dédupliquez vos entrepôts, géocodez des millions de lignes localement et passez la revue sécurité — avec une licence forfaitaire à 250 $/mois ou gratuitement sous AGPL.
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Capacités"
+	title="Une infrastructure d'adressage qui vous appartient — sans facturation API à l'usage ni clusters de 128 Go"
+	lead="Exécutez un analyseur neuronal mondial de 22 Mo et un géocodeur SQLite consommant moins de 1 Go de RAM directement dans votre application, un onglet de navigateur ou un VPC air-gap. Cessez de payer par requête, de louer des coordonnées pour 30 jours et d'envoyer les données personnelles de vos clients à des fournisseurs cartographiques tiers."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Comparer les tarifs", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Démarrer gratuitement sous AGPL", to: "/start" },
+	]}
+/>
+
+## Tunnel de commande, formulaires et analyse côté client
+
+- **[Analyse d'adresses de formulaires](/features/form-address-parsing)** — Laissez vos clients coller une ligne brute au lieu de remplir sept champs rigides, et extrayez des champs structurés avec leurs positions exactes au caractère près.
+- **[Analyse d'adresses dans le navigateur](/features/browser-address-parsing)** — Analysez les adresses directement dans l'onglet de l'utilisateur via WebAssembly, sans clé API, sans latence réseau et sans frais par frappe clavier.
+- **[Tunnel de commande e-commerce et saisie](/features/ecommerce-checkout)** — Signalez les appartements manquants, les boîtes postales refusées par le transporteur et les instructions de livraison parasites avant que des commandes erronées n'atteignent la préparation.
+
+## Qualité des données, entrepôts et traitements par lots
+
+- **[Validation des adresses à la saisie](/features/address-validation)** — Détectez localement les codes postaux invalides et les libellés de voie incomplets avant qu'ils ne consomment 10–41 $/1 000 crédits de validation transporteur.
+- **[Détection d'adresses en doublon](/features/record-deduplication)** — Rapprochez des enregistrements CRM et ERP bruités sans fusionner deux appartements distincts d'un même immeuble.
+- **[CRM, MDM et enrichissement par lots](/features/crm-mdm-enrichment)** — Nettoyez et géocodez des millions de lignes d'entrepôt dans votre VPC avec stockage permanent et justificatif de source ligne par ligne.
+- **[Géocodage par lots](/features/batch-geocoding)** — Géocodez d'importants fichiers CSV et tables sur votre propre matériel à ~8 ms par ligne, sans limite de débit.
+
+## Infrastructure privée et migration transparente
+
+- **[Géocodage auto-hébergé](/features/self-hosted-geocoding)** — Servez la planète entière dans moins de 1 Go de RAM à partir de fichiers SQLite en lecture seule, au lieu d'administrer un cluster PostgreSQL ou Elasticsearch de 128 Go.
+- **[API HTTP compatibles](/features/compatible-http-apis)** — Dirigez vos clients HTTP Nominatim, Photon ou libpostal existants vers Mailwoman en ne modifiant qu'une seule URL de base.
+
+## Flux réglementés et entreprise
+
+- **[Sécurité et souveraineté des données](/features/security-and-sovereignty)** — Passez la revue sécurité avec des conteneurs `--network none`, des clés Ed25519 hors ligne, des SBOM de données CycloneDX 1.5 et des refus automatiques d'obligations de licence.
+- **[Contrôle qualité des registres d'adresses pour les organismes publics](/features/public-agency-register-qa)** — Auditez hors ligne vos CSV bruts NAD, OpenAddresses, AddressBase Core et municipaux selon les contrôles ISO 19160-3, bloquez les livraisons CI défectueuses et exportez des flux différentiels GeoJSON pour vos partenaires.
+- **[Télécoms et planification fibre MDU](/features/telecom-fiber-mdu)** — Distinguez les entrées sur rue des centroïdes de parcelle, empêchez les conflits de logements de fausser le TRI de déploiement et superposez localement les données FCC BDC, Ofcom, BDUK et OS AddressBase Core privées.
+- **[Modèles régionaux et privés sur mesure](/features/custom-models)** — Commandez des analyseurs privés ajustés à des conventions régionales spécialisées, des dénominations de sites ou des formats ERP historiques bruités.
+
+<FeatureCTA
+	heading="Commencez à analyser et géocoder vos adresses localement"
+	lead="Évaluez gratuitement chaque jeu de données national sous licence pendant 30 jours, optez pour une licence commerciale forfaitaire à 250 $/mois ou déployez sous AGPL."
+	links={[
+		{ label: "Comparer les géocodeurs", to: "/compare" },
+		{ label: "Calculateur de coût mensuel", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Adresses par pays", to: "/addresses" },
+	]}
+/>

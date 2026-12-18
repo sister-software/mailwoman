@@ -1,0 +1,70 @@
+---
+title: 最初の住所をパースする
+description: Node.js ライブラリをインストールし、1 件の住所をパースしてラベル付きツリーとソーススパンを読み取ります。
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# 最初の住所をパースする
+
+Node.js でローカルに住所をパースし、Mailwoman が認識した構成要素を出力します。ジオコーディング用のデータベースは不要です。
+
+## 1. Mailwoman をインストールする
+
+空のディレクトリで次のコマンドを実行します。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+このパッケージにはグローバルモデルがあらかじめ同梱されています。
+
+## 2. スクリプトを作成する
+
+同じディレクトリに次の内容を `parse.mts` として保存します。
+
+```ts file=./start.snippet.mts
+
+```
+
+この住所はすべて小文字でカンマがなく、番地の前に部屋番号が置かれています。`createParser` はモデルを 1 回だけ読み込み、複数回の `parser.parse` 呼び出しで再利用できるようにします。`await using` によりスクリプト終了時にモデルが解放されます。`decodeAsOutline` は返却されたツリーを 1 行 1 ノードで出力し、各子ノードを親ノードの下にインデントして表示します。
+
+## 3. スクリプトを実行する
+
+Node.js は TypeScript ファイルをそのまま実行できます。
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+出力のインデントが返却されたツリー構造を表しています。各ノードには `street` や `postcode` のようなコンポーネントタグと値が設定されています。`[start, end)` のスパンは `result.tree.raw` 内の位置を指します。たとえば、`result.tree.raw.slice(19, 27)` は `"New York"` を返します。スパンは常に `tree.raw`（分類器がツリーとともに返す大文字・小文字調整済みテキスト）に対して読み取ってください。スクリプトでは `tree.raw:` 行にそのテキストを出力しています。
+
+`locale` と `kind` の行は、この入力に対するパイプラインの判定結果を示します。このスクリプトが返すのはラベル付きの住所構成要素です。正ジオコーディングを行うには別途地理データ層が必要です。[住所ファイルをジオコーディングする](./tutorials/geocode-a-file.mdx)でデータ層を導入する手順を解説しています。
+
+## 次のステップ
+
+[パースの判定根拠を確認する](./tutorials/inspect-a-parse.mdx)では、同じ住所を使ってクエリ形状の一致結果、ロケールと種別の判定、各ノードのスコアを確認します。
+
+[パース・ジオコーディング結果スキーマ](./reference/schema.mdx)では、出力で使われるタグとスパンフィールドを定義しています。
+
+[ライブラリ API](./reference/library.mdx)では、このスクリプトで使用できるインポートパスと呼び出しオプションを一覧で解説しています。
+
+[自社の住所データで Mailwoman を評価する](./guides/evaluate-your-addresses.mdx)では、実際の業務データから作成したラベル付き行を使い、パース結果の差分を精査します。
+
+[住所統合を計画する](./guides/plan-an-integration.mdx)では、アプリケーションが必要とする結果から適切な操作、ランタイム、処理ルールを対応付けます。
+
+その他のタスクについては[開発者ガイド一覧](./guides/index.mdx)を参照してください。

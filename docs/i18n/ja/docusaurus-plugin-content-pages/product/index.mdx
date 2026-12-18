@@ -1,0 +1,20 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-feature-overview
+title: Mailwoman 製品概要
+description: 住所テキストをローカルでパースし、地理データを用いて場所と座標を検索します。
+---
+
+# 住所パースとジオコーディング
+
+## 住所をパースする {/* #parse-an-address */}
+
+`apt 4b 350 5th ave new york ny 10118` に対して、パーサーは `Apt 4B` を部屋番号（`unit`）、`350` を番地（`house_number`）、`New York` を市区町村（`locality`）、`10118` を郵便番号（`postcode`）として識別します。各ラベルには正規化テキスト内での文字位置が含まれます。ラテン文字と CJK 文字にわたる 215 以上の地域をカバーする単一の 22 MB グローバル・ニューラルモデルが `mailwoman` に同梱されており、パース自体に地理データベースは不要です。
+
+完全な出力例は[最初の住所をパースする](/start)を参照してください。番地は入力テキストから抽出されたものであり、建物の実在確認や郵便配達可否の検証は別途行います。
+
+## 座標を検索する {/* #find-coordinates */}
+
+ローカルの地理データベースを追加すると、地名、通り、または住所ポイントに照合できます。座標を使用する前に[解決粒度と出典フィールド](/reference/schema)を確認してください。市区町村レベルの一致では、その都市全体を代表する 1 点が返されます。出典行を持たない結果もあります。
+
+[住所処理機能](/product/capabilities)、[デプロイ構成の選択](/product/deployment)、[データカバレッジ](/product/limits-and-status)もあわせて確認してください。[データライセンス](/product/data-and-licensing)は[ソフトウェアライセンス](/license)とは別個に適用されます。

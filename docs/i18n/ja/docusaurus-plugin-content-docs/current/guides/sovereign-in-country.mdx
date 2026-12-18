@@ -1,0 +1,99 @@
+---
+title: ソブリンな国内完結スタックをデプロイする
+description: 外部へのネットワーク送信ゼロ、オフライン Ed25519 ライセンス検証、ライセンス義務ガードを備え、エアギャップまたは国内データ居住エンクレーブ内で Mailwoman の HTTP および OGC API サーバーを運用します。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# ソブリンな国内完結スタックをデプロイする
+
+住所パース、正・逆ジオコーディング、およびライセンス検証のすべてを、外部へのネットワーク通信を一切発生させずに単一の国境内またはエアギャップ環境で実行できます。
+
+Mailwoman はモデル重みをコンテナイメージまたは npm パッケージ内に同梱し、ビルド時に組み込まれた公開鍵レジスタに対して Ed25519 ライセンスキーをオフライン検証します。また、`MAILWOMAN_DATA_POLICY` を強制することで、制限対象データセットのダウンロードやレイヤー読み込みを事前に遮断します。
+
+## 前提条件
+
+- <NodeRequirement /> または `linux/amd64` 上の Docker / Podman。
+- 承認済みメディア境界を越えて事前配置したデータディレクトリ（`candidate.db` および各国の住所・道路データベースを含む）。
+- コンテナに読み取り専用マウント（`:ro`）するためのロールバックジャーナル形式の SQLite ファイル。WAL（Write-Ahead Log）モードのままの SQLite データベースは `-shm` ファイル作成のために書き込み可能なディレクトリを必要とします。
+
+## 1. 制限対象のライセンス義務をブロックする
+
+データレイヤーの取得や読み込みの前に、環境変数 `MAILWOMAN_DATA_POLICY` を設定します。
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- `MAILWOMAN_DATA_POLICY=no-share-alike` を設定すると、`ODbL-1.0` または `CC-BY-SA` の義務を伴うバンドルやレイヤーがブロックされます。
+- 越境ホストや共有ホストでは `no-data-residency` を追加（または 6 種類の制限付き・未解決義務クラスすべてを遮断する `MAILWOMAN_DATA_POLICY=strict` を使用）します。国内データ居住レイヤーの利用が認可された国内エンクレーブ内では `MAILWOMAN_DATA_POLICY="no-share-alike"` を設定し、それ以外の環境では `no-data-residency` を有効のまま維持します。
+
+## 2. ライセンスとランタイム状態をオフラインで検証する
+
+`--online` を付けずに `mailwoman license verify` を実行すると、ネットワーク接続なしでプラットフォームキー（`mwl1…`）または商用学習グラント（`mwt1…`）を検証できます。
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+商用学習グラントをオフラインで検証するには、`--token` を指定します。
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+どちらのコマンドも `@mailwoman/license/product/trust` にコンパイルされた公開鍵レジスタに対して Ed25519 署名を検証し、HTTP リクエストを一切送信しません。導入済みデータベース、有効なライセンス状態、および接続済みレイヤーの義務は次で確認します。
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. 外部送信ゼロで HTTP および OGC API を提供する
+
+事前配置したデータディレクトリを読み取り専用でマウントし、隔離ネットワーク（`--network none` またはデフォルトゲートウェイを持たない内部専用ブリッジ）上でコンテナを起動します。
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+エアギャップ VPC 内の Node.js 上で直接実行する場合は、読み取り専用の `MAILWOMAN_DATA_ROOT` を指定して統合 HTTP・OGC API サーバーを起動します。
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+サーバーはローカルの SQLite データベースと同梱モデル重みのみを読み取り、ネイティブのパース・ジオコーディングエンドポイントと OGC API Common・Search・DGGS ルート（`/`、`/conformance`、`/api`、`/collections`、`/search`、`/dggs`）を単一プロセスで提供します。`/collections/places/items` を公開するには `--serve-items` を追加し、`/collections/venues` で `MAILWOMAN_DATA_ROOT` 外の明示的な POI データベースを参照するには `--poi-db` を指定します。
+
+## ソブリン環境内での次のステップ
+
+- **ローカル台帳のオフライン監査：** エンクレーブ内で ISO 19160-3 品質レポートの生成とレコード単位の GeoJSON スナップショット差分出力を行う手順は、[住所台帳を監査しスナップショット差分を出力する](./audit-address-registers.mdx)を参照してください。
+- **国内限定道路データのビルド：** 国外持ち出し制限の対象データセット（韓国の道路名住所法など）については、[領土内データ居住とローカル限定ビルド](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds)を参照してください。
+- **コンテナのサイジングとヘルスプローブ：** [サーバーをコンテナでデプロイする](./deploy.mdx)を参照してください。
+
+## エンタープライズ向けデータ主権とオフラインライセンス
+
+複数年対応のオフライン Ed25519 キー、エアギャップ向けバンドル配布、またはソブリンアーキテクチャレビューをご希望の場合は、相談を予約してください。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="相談を予約" />
+</p>
+
+## 関連情報
+
+- 導入検討者およびコンプライアンス担当者向けの概要は[セキュリティとデータ主権](/features/security-and-sovereignty)を参照してください。
+- 自社顧客の CSV レイヤー構築については[プライベート住所レイヤーの構築と Ordnance Survey API 統合](./bring-your-own-address-data.mdx)を参照してください。
+- `mailwoman license`、`mailwoman doctor`、`mailwoman serve` の全オプションは[CLI リファレンス](../reference/cli.mdx)を参照してください。

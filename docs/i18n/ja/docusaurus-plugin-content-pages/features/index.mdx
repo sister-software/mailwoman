@@ -1,0 +1,54 @@
+---
+title: 機能
+description: 乱れた住所をブラウザや Node.js でパースし、データウェアハウスの重複を排除。数百万行をローカルでジオコーディングし、セキュリティ審査もスムーズに通過。月額 $250 定額または AGPL で無料利用できます。
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="機能一覧"
+	title="従量 API 課金も 128 GB クラスタも不要。自社所有の住所インフラ"
+	lead="22 MB のグローバル・ニューラルパーサーと 1 GB 未満で動作する SQLite ジオコーダーを、自社アプリ、ブラウザタブ、またはエアギャップ VPC 内で実行できます。リクエスト課金、30 日キャッシュ制限、第三者地図ベンダーへの顧客 PII 送信から解放されます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "料金を比較する", to: "/pricing#monthly-cost-calculator" },
+		{ label: "AGPL で無料で始める", to: "/start" },
+	]}
+/>
+
+## チェックアウト、フォーム、クライアントサイドパース
+
+- **[フォーム住所パース](/features/form-address-parsing)** — 7 つの固定入力欄に打ち分ける代わりに 1 行の乱れた住所を貼り付けるだけで、正確な文字スパン付きの構造化フィールドを抽出します。
+- **[ブラウザ住所パース](/features/browser-address-parsing)** — API キーなし、ネットワーク遅延なし、キー入力課金なしで、WebAssembly によりユーザーのブラウザタブ内で住所をパースします。
+- **[EC チェックアウトとフォーム入力受付](/features/ecommerce-checkout)** — 配送処理に回る前に、部屋番号の欠落、宅配便で配送不可の私書箱、配送メモの混入を検出します。
+
+## データ品質、データウェアハウス、一括処理
+
+- **[住所入力バリデーション](/features/address-validation)** — 1,000 件あたり $10〜$41 の配送業者バリデーションクレジットを消費する前に、不正な郵便番号や不完全な通り名をローカルで捕捉します。
+- **[重複住所照合](/features/record-deduplication)** — 同じ建物の別室を誤って統合することなく、表記ゆれの多い CRM や ERP のレコードを名寄せします。
+- **[CRM・MDM・バッチデータ補強](/features/crm-mdm-enrichment)** — 数百万行のウェアハウスデータを VPC 内でクレンジング・ジオコーディングし、行ごとの出典情報付きで永続保存します。
+- **[バッチジオコーディング](/features/batch-geocoding)** — 大規模な CSV やテーブルを自社ハードウェア上で 1 行あたり約 8 ms、レート制限なしでジオコーディングします。
+
+## プライベートインフラとドロップイン移行
+
+- **[セルフホストジオコーディング](/features/self-hosted-geocoding)** — 128 GB の PostgreSQL や Elasticsearch クラスタを運用する代わりに、読み取り専用 SQLite ファイルから 1 GB 未満の RAM で全世界に対応します。
+- **[互換 HTTP API](/features/compatible-http-apis)** — ベース URL を 1 か所切り替えるだけで、既存の Nominatim、Photon、libpostal HTTP クライアントを Mailwoman に接続できます。
+
+## 規制産業・エンタープライズワークフロー
+
+- **[セキュリティとデータ主権](/features/security-and-sovereignty)** — `--network none` コンテナ、オフライン Ed25519 キー、CycloneDX 1.5 データ SBOM、ライセンス義務の自動遮断により情報セキュリティ審査をクリアします。
+- **[行政機関向け住所台帳 QA](/features/public-agency-register-qa)** — 生の NAD、OpenAddresses、AddressBase Core、自治体 CSV 台帳をオフラインで ISO 19160-3 チェックにかけ、不良リリースを CI で遮断し、パートナー向け差分 GeoJSON を出力します。
+- **[通信・光ファイバー MDU 計画](/features/telecom-fiber-mdu)** — 道路側入口と敷地中心を分離し、部屋番号の衝突による投資収益率（IRR）の悪化を防ぎ、FCC BDC、Ofcom、BDUK、およびプライベートな OS AddressBase Core データをローカルで統合します。
+- **[カスタム地域・プライベートモデル](/features/custom-models)** — 特殊な地域慣行、施設命名規則、あるいは表記ゆれの多いレガシー ERP 形式に合わせて調整した専用パーサーを構築します。
+
+<FeatureCTA
+	heading="住所パースとジオコーディングをローカルで始める"
+	lead="すべてのライセンス対象国別データセットを 30 日間無料で評価し、月額 $250 定額の商用ライセンスまたは AGPL で運用できます。"
+	links={[
+		{ label: "ジオコーダーを比較する", to: "/compare" },
+		{ label: "月額コスト計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "国別の住所ガイド", to: "/addresses" },
+	]}
+/>

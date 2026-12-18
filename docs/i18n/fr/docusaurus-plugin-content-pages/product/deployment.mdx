@@ -1,0 +1,22 @@
+---
+title: Options de déploiement
+description: Exécutez Mailwoman dans une application, un navigateur ou un service HTTP partagé.
+---
+
+# Options de déploiement
+
+| Environnement                             | Mise en place                                                                                                                                                                                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Application Node.js](/reference/library) | Installez `mailwoman` pour analyser dans le processus appelant. L'analyseur mondial intégré de 22 Mo couvre plus de 215 régions sans base de données géographique. La recherche de coordonnées nécessite un résolveur et des données locales adaptées. |
+| [Navigateur](/guides/parse-in-browser)    | Servez le modèle, les fichiers associés et le runtime WebAssembly depuis votre origine. L'analyseur s'exécute dans l'onglet. Seule la phase de build requiert Node.js.                                                                                 |
+| [Service HTTP](/tutorials/run-a-server)   | Installez une base de candidats ou une base Who's On First valide avant de démarrer `mailwoman serve`. Le serveur natif en exige une même pour les requêtes d'analyse.                                                                                 |
+| Conteneur                                 | Fournissez un runtime compatible et montez une base de données lisible. Testez l'image sur la plateforme cible avant de dimensionner l'hôte.                                                                                                           |
+| Serverless                                | Vérifiez le runtime de la plateforme, l'accès au système de fichiers, la taille du paquet, la mémoire et les limites de démarrage à froid avec les fichiers requis par votre opération.                                                                |
+
+## Stockage et mémoire
+
+La [référence runtime](/reference/packages-and-runtime) recense les versions de Node.js prises en charge et la taille des paquets. Prévoyez séparément l'espace pour les bases géographiques et la mémoire d'exécution. Le volume transféré au navigateur dépend des ressources runtime, de la compression et du cache.
+
+## Vérifier une installation
+
+Exécutez `mailwoman data status` et `mailwoman doctor --verbose` dans l'environnement d'exécution. Testez une requête conformément au [schéma HTTP](/reference/http) et mesurez-y la latence ainsi que la mémoire. L'opérateur contrôle l'accès et la rétention. Les [conditions sources](/product/data-and-licensing) continuent de s'appliquer aux données installées.

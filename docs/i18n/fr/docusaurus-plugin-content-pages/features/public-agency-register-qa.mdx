@@ -1,0 +1,67 @@
+---
+title: Contrôle qualité des registres d'adresses pour les organismes publics
+description: Auditez hors ligne les registres d'adresses municipaux, départementaux et nationaux à partir de CSV bruts ou d'instantanés SQLite scellés selon les contrôles ISO 19160-3, bloquez les livraisons CI défectueuses et exportez des flux différentiels GeoJSON.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Organismes publics et équipes SIG"
+	title="Contrôle qualité des registres d'adresses pour les organismes publics"
+	lead="Auditez hors ligne les registres d'adresses municipaux, départementaux et nationaux avant toute publication vers NAD, OpenAddresses, NENA NG911 ou Google Maps Content Partners. Détectez les coordonnées manquantes, les points sur Null Island, les empilements de coordonnées, les fuites d'en-têtes et les doublons en une seule commande depuis un CSV brut ou un instantané SQLite scellé."
+	actions={[
+		{ label: "Lire le guide d'audit", to: "/guides/audit-address-registers", primary: true },
+		{ label: "Démarrer gratuitement sous AGPL", to: "/start" },
+		{ label: "Planifier un appel", kind: "schedule" },
+	]}
+/>
+
+## Auditer des exports CSV bruts en une étape sans écarter les lignes défectueuses
+
+La plupart des scripts d'import de géocodeurs écartent au chargement les enregistrements présentant des coordonnées vides, un numéro de rue manquant ou un texte mal formé. Cela masque précisément les défauts qu'un responsable de publication SIG doit comptabiliser avant de diffuser un registre.
+
+`mailwoman register validate --csv` charge sans perte votre CSV brut dans une table SQLite transitoire où les coordonnées absentes ou non numériques restent SQL `NULL`, les lignes `(0, 0)` restent `(0, 0)`, les coordonnées hors plage conservent leurs valeurs numériques et les cellules de voie ou de numéro vides restent des chaînes vides. Les en-têtes standards de US DOT NAD, OpenAddresses et Ordnance Survey AddressBase Core sont détectés automatiquement. Les schémas municipaux personnalisés se mappent avec `--column-map <json-path>`.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+Le rapport HTML5 généré intègre l'ensemble de ses styles en ligne et n'effectue aucune requête réseau externe : les analystes SIG peuvent ainsi le joindre à une publication open data municipale ou l'ouvrir dans une enclave air-gap.
+
+## Cinq dimensions qualité ISO 19160-3 vérifiées hors ligne
+
+| Dimension qualité        | Défauts détectés                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Complétude               | Codes postaux, voies, numéros, placements, `source_record_id`, localités et champs `status` absents.                   |
+| Validité des coordonnées | Coordonnées vides ou non numériques (`NULL` / `NaN`), valeurs WGS84 hors plage et points `(0, 0)`.                     |
+| Doublons et empilements  | Coordonnées empilées dépassant le seuil configuré (`--stack-limit`) et paires d'adresses en doublon.                   |
+| Artéfacts d'ingestion    | Suffixes factices (`_1`), en-têtes CSV échappés dans les lignes, préfixes `ancienne commune` et fuites de délimiteurs. |
+| Hiérarchie et licences   | Incohérences optionnelles point-dans-polygone Who's On First et obligations de licence SPDX refusées.                  |
+
+## Bloquer les pipelines CI en cas d'erreur et publier des flux incrémentaux
+
+Ajoutez `--strict` pour quitter avec le code `1` dès qu'une anomalie de gravité erreur apparaît (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon` ou `license-obligation-refused`). Passez `--format json` pour publier des métriques QA lisibles par machine dans les résumés CI ou les tableaux de bord internes.
+
+Lors de publications récurrentes à destination de partenaires cartographiques, passez `--diff-against <previous-detail.db>` et `--diff-out <feed.geojson>` pour émettre des entités GeoJSON déterministes `added`, `modified` et `retired` — ou sélectionnez `--profile google-content-partners` pour produire des flux partenaires `ADD`, `UPDATE` et `DELETE`.
+
+## Conçu pour les flux souverains du secteur public
+
+Chaque audit s'exécute localement sans aucune requête HTTP sortante ni sortie d'adresses de citoyens. Mailwoman est référencé dans l'[Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) de la Commission européenne et répliqué sur la forge du secteur public allemand [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman).
+
+Utilisez Mailwoman gratuitement sous AGPL-3.0 ou déployez-le sous licence commerciale forfaitaire avec des clés Ed25519 hors ligne et des SBOM de données CycloneDX 1.5. Pour les commandes détaillées, des exemples de mappage de colonnes et les schémas de flux différentiels, consultez [Auditer des registres d'adresses et exporter des différentiels d'instantanés](/guides/audit-address-registers).
+
+<FeatureCTA
+	heading="Auditez votre prochaine version de registre d'adresses avant publication"
+	lead="Exécutez hors ligne des rapports qualité ISO 19160-3 sur vos CSV bruts NAD, OpenAddresses, AddressBase Core ou municipaux."
+	links={[
+		{ label: "Guide d'audit des registres d'adresses", to: "/guides/audit-address-registers" },
+		{ label: "Sécurité et souveraineté des données", to: "/features/security-and-sovereignty" },
+		{ label: "Référence CLI", to: "/reference/cli" },
+	]}
+/>

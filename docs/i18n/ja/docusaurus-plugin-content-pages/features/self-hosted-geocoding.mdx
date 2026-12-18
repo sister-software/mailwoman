@@ -1,0 +1,44 @@
+---
+title: セルフホストジオコーディング
+description: 自社の VPC、サーバー、またはエアギャップネットワーク内で、1 GB 未満の RAM により全世界の住所パースとジオコーディングを実行します。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="セルフホストジオコーディング"
+	title="専任の DB 管理者なしで、全世界対応ジオコーディングをセルフホスト"
+	lead="コストやプライバシーのために Google Maps からの移行を決めたチームが、Nominatim の 128 GB PostgreSQL クラスタ、数日に及ぶ全世界インポート、繊細なバキューム運用に直面することは珍しくありません。Mailwoman は約 5 分で起動する事前構築済みの読み取り専用 SQLite ファイルにより、1 GB 未満の RAM で全世界のパースとジオコーディングを実行します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "相談を予約", kind: "schedule" },
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+	]}
+/>
+
+## クラスタを構築する前にセルフホストの総コストを比較する
+
+オープンソースのジオコーダーは無料に見えますが、SRE チームがクラウド請求額と運用工数を合算すると実態が見えてきます。Nominatim は 64〜128 GB RAM の PostgreSQL サーバー（クラウド計算資源で月額 `$500–$1,000+`）と数日間の全世界インポートを要します。Pelias は Elasticsearch クラスタ（`75 GB` RAM）と 6 つのコンテナを、Photon は `89 GB` のインデックスと OpenSearch 向けの JVM ヒープを必要とします。
+
+Mailwoman は事前構築済みの読み取り専用 SQLite バンドルを提供しており、月額 `$6–$24` のコンテナで全世界検索を実行できます（商用ライセンス込みでも合計約 `$256–$274/月`、AGPL なら月額 `$6–$24`）。チューニングが必要なデータベースサーバーも、破損の恐れがある WAL も、更新のたびに数日かかる再インデックスもありません。ファイルを読み取り専用でマウントし、`mailwoman doctor` でチェックサムを検証し、ステートレスなレプリカを追加して水平スケールできます。
+
+## セキュリティ境界に合わせたデプロイ方式を選択する
+
+- **インプロセス Node.js / TypeScript ライブラリ：** サイドカーや内部ネットワークホップなしで、既存サービスから `mailwoman` を直接インポートできます（[最初の住所をパースする](/start)）。
+- **ステートレスな内部 HTTP コンテナ：** 外部インターネットアクセスを遮断したプライベート VPC またはエアギャップ環境内で軽量サーバーを 1 台起動します（[ローカルサーバーを起動する](/tutorials/run-a-server)、[ソブリンな国内完結スタックをデプロイする](/guides/sovereign-in-country)）。
+- **クライアントサイドブラウザワーカー：** 自社 CDN から静的モデルと WebAssembly ファイルを配信し、入力途中のフォーム内容をユーザーのタブから外に出しません（[ブラウザ住所パース](/features/browser-address-parsing)）。
+
+## セキュリティ審査と調達要件を満たす設計
+
+バンドル内のすべてのデータセットには機械可読な来歴情報とライセンスメタデータが記録されており、法務・情報セキュリティ担当者は何が導入され顧客データがどこを流れるかを明確に検証できます（[セキュリティとデータ主権](/features/security-and-sovereignty)、[データソースとライセンス](/product/data-and-licensing)）。商用ライセンスは Ed25519 キーでオフライン認証されるため、エアギャップ環境でもテレメトリ送信やライセンス照会通信は一切発生しません。
+
+<FeatureCTA
+	heading="全世界対応ジオコーディングを自社 VPC 内にデプロイする"
+	lead="月額 $500 以上のデータベースクラスタと従量課金 API を、1 GB 未満で動く読み取り専用 SQLite ランタイムへ置き換えられます。"
+	links={[
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "ローカルサーバー起動チュートリアル", to: "/tutorials/run-a-server" },
+	]}
+/>

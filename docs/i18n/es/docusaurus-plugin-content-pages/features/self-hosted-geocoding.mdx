@@ -1,0 +1,44 @@
+---
+title: Geocodificación autoalojada
+description: Ejecuta análisis global de direcciones y geocodificación dentro de tu propia VPC, servidor o red air-gapped en menos de 1 GB de RAM.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Geocodificación autoalojada"
+	title="Autoaloja geocodificación global sin convertirte en administrador de bases de datos a tiempo completo"
+	lead="Muchos equipos abandonan Google Maps por coste o privacidad y se topan con el clúster PostgreSQL de 128 GB de Nominatim, importaciones planetarias de varios días y tareas frágiles de vacuuming. Mailwoman ejecuta análisis y geocodificación a escala planetaria en menos de 1 GB de RAM sobre archivos SQLite precompilados de solo lectura que arrancan en unos cinco minutos."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Programar llamada", kind: "schedule" },
+		{ label: "Elegir un geocodificador autoalojado", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Compara el coste total autoalojado antes de aprovisionar un clúster
+
+Los geocodificadores de código abierto parecen gratuitos hasta que tu equipo SRE suma las facturas de nube y las horas de mantenimiento. Nominatim requiere un servidor PostgreSQL de 64–128 GB de RAM (`$500–$1,000+/mes` en cómputo en la nube) y varios días para importar el planeta. Pelias exige un clúster de Elasticsearch (`75 GB` de RAM) y seis contenedores. Photon necesita un índice de `89 GB` y un heap de JVM dimensionado para OpenSearch.
+
+Mailwoman distribuye paquetes SQLite precompilados y de solo lectura que resuelven consultas a escala planetaria en un contenedor de `$6–$24/mes` (`~$256–$274/mes` en total con una licencia comercial, o `$6–$24/mes` bajo AGPL). No hay ningún servidor de base de datos que ajustar, ningún write-ahead log que pueda corromperse ni reindexaciones de varios días al desplegar una actualización. Monta los archivos en modo de solo lectura, verifica las sumas de comprobación con `mailwoman doctor` y escala horizontalmente añadiendo réplicas sin estado.
+
+## Ajusta el despliegue a tu perímetro de seguridad
+
+- **Biblioteca en proceso para Node.js o TypeScript:** importa `mailwoman` directamente en tu servicio existente sin sidecars ni saltos de red internos ([tutorial del primer análisis](/start)).
+- **Contenedor HTTP interno sin estado:** ejecuta un servidor ligero dentro de tu VPC privada o enclave air-gapped sin salida a internet ([ejecutar un servidor](/tutorials/run-a-server), [despliegue soberano en el país](/guides/sovereign-in-country)).
+- **Worker en el navegador del cliente:** sirve los archivos estáticos del modelo y WebAssembly desde tu propia CDN para que los borradores de formularios nunca salgan de la pestaña del usuario ([análisis de direcciones en el navegador](/features/browser-address-parsing)).
+
+## Diseñado para superar revisiones de seguridad y compras
+
+Cada conjunto de datos del paquete registra metadatos de procedencia y licencia legibles por máquina para que los equipos legales y de seguridad puedan verificar qué está instalado y hacia dónde fluyen los datos de los clientes ([seguridad y soberanía de datos](/features/security-and-sovereignty), [fuentes de datos y licencias](/product/data-and-licensing)). Las licencias comerciales se autentican sin conexión con claves Ed25519, sin balizas de telemetría ni llamadas de verificación externas en redes air-gapped.
+
+<FeatureCTA
+	heading="Despliega geocodificación a escala planetaria dentro de tu VPC"
+	lead="Sustituye clústeres de bases de datos de más de $500/mes y facturas variables de API por un entorno SQLite de solo lectura por debajo de 1 GB."
+	links={[
+		{ label: "Elegir un geocodificador autoalojado", to: "/compare/self-hosted" },
+		{ label: "Seguridad y soberanía de datos", to: "/features/security-and-sovereignty" },
+		{ label: "Tutorial para ejecutar un servidor local", to: "/tutorials/run-a-server" },
+	]}
+/>

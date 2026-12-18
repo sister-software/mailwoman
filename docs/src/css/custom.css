@@ -326,3 +326,20 @@
 .ss-code pre {
 	tab-size: 2;
 }
+
+/* CJK typography defaults for Japanese pages (`html[lang="ja"]` and inline `:lang(ja)` spans). */
+:lang(ja) {
+	font-family:
+		"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", var(--ifm-font-family-base);
+	line-height: 1.75;
+	line-break: strict;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+:lang(ja) h1,
+:lang(ja) h2,
+:lang(ja) h3,
+:lang(ja) h4 {
+	line-height: 1.4;
+}
