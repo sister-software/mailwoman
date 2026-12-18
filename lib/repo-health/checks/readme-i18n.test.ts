@@ -6,7 +6,7 @@ import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwo
 import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
-import { readmeI18nCheck, renderREADMELanguageBar } from "#repo-health/checks/readme-i18n"
+import { readmeI18nCheck, renderLanguageBar } from "#repo-health/checks/readme-i18n"
 
 const LOCALES = ["en", "de", "es", "fr", "it", "pt-BR", "ar", "zh-Hans", "zh-Hant", "ja", "ko"] as const
 
@@ -24,7 +24,7 @@ async function writeFullREADMESet(
 	await makeDirectories(directory)
 
 	for (const locale of LOCALES) {
-		const bar = renderREADMELanguageBar(locale, locale === "en" ? options.githubDirectory : undefined)
+		const bar = renderLanguageBar(locale, locale === "en" ? options.githubDirectory : undefined)
 		const body = locale === "ar" ? `<div dir="rtl">\n\n# Mailwoman\n\n</div>\n` : `# Mailwoman\n`
 		const content = options.frontmatter ? `---\ntitle: Mailwoman\n---\n\n${bar}\n\n${body}` : `${bar}\n\n${body}`
 
@@ -77,7 +77,7 @@ describe("readmeI18nCheck", () => {
 		const root = dir.path.toString()
 
 		await writeFullREADMESet(root, {})
-		await writeLocalTextFile(`${renderREADMELanguageBar("ar")}\n\n# Mailwoman\n`, resolvePath(root, "README.ar.md"))
+		await writeLocalTextFile(`${renderLanguageBar("ar")}\n\n# Mailwoman\n`, resolvePath(root, "README.ar.md"))
 
 		await writeLocalJSONFile(
 			{
@@ -108,12 +108,12 @@ describe("readmeI18nCheck", () => {
 		await makeDirectories(resolvePath(root, "hf-publish/demo-card"))
 
 		await writeLocalTextFile(
-			`${renderREADMELanguageBar("en")}\n\n---\ntitle: Wrong Order\n---\n`,
+			`${renderLanguageBar("en")}\n\n---\ntitle: Wrong Order\n---\n`,
 			resolvePath(root, "hf-publish/demo-card/README.md")
 		)
 
 		await writeLocalTextFile(
-			`---\ntitle: Valid\n---\n\n${renderREADMELanguageBar("de")}\n`,
+			`---\ntitle: Valid\n---\n\n${renderLanguageBar("de")}\n`,
 			resolvePath(root, "hf-publish/demo-card/README.de.md")
 		)
 

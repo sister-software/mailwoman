@@ -26,6 +26,8 @@ interface READMELocaleSpec {
 	readonly file: string
 	readonly badgeLabel: string
 	readonly alt: string
+	readonly isDefault: boolean
+	readonly isRTL: boolean
 }
 
 const ACTIVE_BADGE_COLOR = "1d40bc"
@@ -33,17 +35,59 @@ const INACTIVE_BADGE_COLOR = "334155"
 const GITHUB_BLOB_BASE = "https://github.com/sister-software/mailwoman/blob/main"
 
 const README_LOCALE_SPECS: readonly READMELocaleSpec[] = [
-	{ locale: "en", file: "README.md", badgeLabel: "English", alt: "English" },
-	{ locale: "de", file: "README.de.md", badgeLabel: "Deutsch", alt: "Deutsch" },
-	{ locale: "es", file: "README.es.md", badgeLabel: "Espa%C3%B1ol", alt: "Español" },
-	{ locale: "fr", file: "README.fr.md", badgeLabel: "Fran%C3%A7ais", alt: "Français" },
-	{ locale: "it", file: "README.it.md", badgeLabel: "Italiano", alt: "Italiano" },
-	{ locale: "pt-BR", file: "README.pt-BR.md", badgeLabel: "Portugu%C3%AAs%20(BR)", alt: "Português (Brasil)" },
-	{ locale: "ar", file: "README.ar.md", badgeLabel: "%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9", alt: "العربية" },
-	{ locale: "zh-Hans", file: "README.zh-Hans.md", badgeLabel: "%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87", alt: "简体中文" },
-	{ locale: "zh-Hant", file: "README.zh-Hant.md", badgeLabel: "%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87", alt: "繁體中文" },
-	{ locale: "ja", file: "README.ja.md", badgeLabel: "%E6%97%A5%E6%9C%AC%E8%AA%9E", alt: "日本語" },
-	{ locale: "ko", file: "README.ko.md", badgeLabel: "%ED%95%9C%EA%B5%AD%EC%96%B4", alt: "한국어" },
+	{ locale: "en", file: "README.md", badgeLabel: "English", alt: "English", isDefault: true, isRTL: false },
+	{ locale: "de", file: "README.de.md", badgeLabel: "Deutsch", alt: "Deutsch", isDefault: false, isRTL: false },
+	{ locale: "es", file: "README.es.md", badgeLabel: "Espa%C3%B1ol", alt: "Español", isDefault: false, isRTL: false },
+	{ locale: "fr", file: "README.fr.md", badgeLabel: "Fran%C3%A7ais", alt: "Français", isDefault: false, isRTL: false },
+	{ locale: "it", file: "README.it.md", badgeLabel: "Italiano", alt: "Italiano", isDefault: false, isRTL: false },
+	{
+		locale: "pt-BR",
+		file: "README.pt-BR.md",
+		badgeLabel: "Portugu%C3%AAs%20(BR)",
+		alt: "Português (Brasil)",
+		isDefault: false,
+		isRTL: false,
+	},
+	{
+		locale: "ar",
+		file: "README.ar.md",
+		badgeLabel: "%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9",
+		alt: "العربية",
+		isDefault: false,
+		isRTL: true,
+	},
+	{
+		locale: "zh-Hans",
+		file: "README.zh-Hans.md",
+		badgeLabel: "%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87",
+		alt: "简体中文",
+		isDefault: false,
+		isRTL: false,
+	},
+	{
+		locale: "zh-Hant",
+		file: "README.zh-Hant.md",
+		badgeLabel: "%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87",
+		alt: "繁體中文",
+		isDefault: false,
+		isRTL: false,
+	},
+	{
+		locale: "ja",
+		file: "README.ja.md",
+		badgeLabel: "%E6%97%A5%E6%9C%AC%E8%AA%9E",
+		alt: "日本語",
+		isDefault: false,
+		isRTL: false,
+	},
+	{
+		locale: "ko",
+		file: "README.ko.md",
+		badgeLabel: "%ED%95%9C%EA%B5%AD%EC%96%B4",
+		alt: "한국어",
+		isDefault: false,
+		isRTL: false,
+	},
 ]
 
 /**
@@ -54,7 +98,7 @@ const README_LOCALE_SPECS: readonly READMELocaleSpec[] = [
  *
  * @public
  */
-export function renderREADMELanguageBar(activeLocale: string, githubDirectory?: string): string {
+export function renderLanguageBar(activeLocale: string, githubDirectory?: string): string {
 	const lines = README_LOCALE_SPECS.map((spec) => {
 		const color = spec.locale === activeLocale ? ACTIVE_BADGE_COLOR : INACTIVE_BADGE_COLOR
 		const href = githubDirectory ? `${GITHUB_BLOB_BASE}/${githubDirectory}/${spec.file}` : `./${spec.file}`
@@ -104,7 +148,7 @@ function findFrontmatterEndOffset(text: string): number | null {
 
 async function hasAnyLocalizedREADME(directory: string): Promise<boolean> {
 	for (const spec of README_LOCALE_SPECS) {
-		if (spec.locale === "en") continue
+		if (spec.isDefault) continue
 
 		if (await pathExists(resolvePath(directory, spec.file))) {
 			return true
@@ -136,8 +180,8 @@ async function checkREADMESet(
 		}
 
 		const content = await readLocalTextFile(absoluteFile)
-		const githubDirectory = options.useGitHubBlobOnEnglish && spec.locale === "en" ? relativeDirectory : undefined
-		const expectedBar = renderREADMELanguageBar(spec.locale, githubDirectory)
+		const githubDirectory = options.useGitHubBlobOnEnglish && spec.isDefault ? relativeDirectory : undefined
+		const expectedBar = renderLanguageBar(spec.locale, githubDirectory)
 		const barIndex = content.indexOf(expectedBar)
 
 		if (barIndex === -1) {
@@ -166,8 +210,8 @@ async function checkREADMESet(
 			}
 		}
 
-		if (spec.locale === "ar" && !content.includes('<div dir="rtl">')) {
-			diagnostics.push(error(relativeFile, `${relativeFile} must wrap Arabic prose in <div dir="rtl">.`))
+		if (spec.isRTL && !content.includes('<div dir="rtl">')) {
+			diagnostics.push(error(relativeFile, `${relativeFile} must wrap RTL prose in <div dir="rtl">.`))
 		}
 	}
 
