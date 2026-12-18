@@ -1,0 +1,96 @@
+---
+title: Verifica i registri di indirizzi ed esporta i diff tra snapshot
+description: Valida database sigillati di punti indirizzo rispetto ai controlli di qualità ISO 19160-3 offline ed esporta feed GeoJSON di diff a livello di record tra snapshot consecutivi.
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Verifica i registri di indirizzi ed esporta i diff tra snapshot
+
+Individua coordinate corrotte, duplicati sovrapposti, codici postali (CAP) mancanti e intestazioni di colonna trapelate prima che un nuovo registro di indirizzi nazionale o aziendale arrivi in produzione.
+
+`mailwoman register validate` viene eseguito offline su qualsiasi `detail.db` sigillato o CSV di indirizzi grezzo (`--csv`), produce un report di qualità ISO 19160-3 autonomo in formato HTML o JSON, fa fallire la CI in presenza di segnalazioni di gravità errore con `--strict` ed esporta feed GeoJSON di diff a livello di record tra snapshot consecutivi.
+
+## Prerequisiti
+
+- <NodeRequirement /> e `mailwoman` installato.
+- Un file CSV grezzo di indirizzi (NAD, OpenAddresses, OS AddressBase Core o intestazioni personalizzate con `--column-map`) oppure un database sigillato di punti indirizzo `detail.db` (più i file opzionali `lookup.db` e `wof-polygons.db` per i metadati del manifest e i controlli di discendenza punto-in-poligono).
+
+## 1. Verifica un CSV grezzo di indirizzi in un solo passaggio
+
+Verifica un CSV grezzo direttamente senza compilare prima un database di servizio. Mailwoman trasferisce senza perdita ogni riga non vuota in un file SQLite temporaneo con coordinate annullabili, così da conteggiare coordinate mancanti o non numeriche, righe `(0, 0)` su Null Island, coordinate fuori intervallo, celle vuote di via o numero civico e intestazioni trapelate:
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Le intestazioni standard di US DOT NAD, OpenAddresses (`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`) e OS AddressBase Core (`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`) vengono riconosciute automaticamente. Passa `--column-map <json-path>` per nomi di colonna comunali personalizzati e `--license <spdx>` per verificare gli obblighi di licenza rispetto alle regole `--policy`.
+
+## 2. Genera un report offline di qualità ISO 19160-3 su `detail.db`
+
+Genera un report di audit HTML autonomo (zero fogli di stile esterni o richieste CDN) ed esci con stato diverso da zero in caso di problemi di gravità errore:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+Ogni audit controlla cinque dimensioni:
+
+- **Completezza:** codici postali (CAP), vie, numeri civici, posizionamenti, `source_record_id`, località mancanti e ripartizioni dello `status` del ciclo di vita.
+- **Validità delle coordinate:** valori WGS84 fuori intervallo, numeri non finiti e coordinate `(0, 0)` su Null Island.
+- **Duplicati e sovrapposizioni:** cluster di coordinate sovrapposte e coppie di indirizzi duplicati.
+- **Artefatti di importazione:** suffissi segnaposto (`_1`), intestazioni CSV trapelate e valori duplicati di via/località.
+- **Discendenza e licenze:** mancate corrispondenze opzionali punto-in-poligono su Who's On First, provenienza in `layer_manifest` e rilievi sugli obblighi di licenza.
+
+Passa `--format json` quando invii i risultati a pipeline automatizzate o dashboard.
+
+## 3. Esporta i diff GeoJSON tra snapshot a livello di record
+
+Confronta due snapshot consecutivi del registro (`v1` e `v2`) per emettere un feed GeoJSON incrementale (`added`, `modified`, `retired`, con chiave `(source_id, source_record_id)` e ripiego su `address_id`):
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. Esporta un feed Google Maps Content Partners
+
+Per le pipeline destinate a Google Maps Content Partners, imposta `--profile google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+Ogni feature GeoJSON mappa le proprietà su `operation` (`ADD`, `UPDATE` o `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, `placement` normalizzato e `snapshot_date` letto dal manifest del file associato `lookup.db` quando presente.
+
+## Argomenti correlati
+
+- [Automatizza la QA dei registri di indirizzi in GitHub Actions e GitLab CI](./automate-register-qa-ci.mdx) per eseguire `mailwoman/register-validate-action@v1` o il template GitLab CI openCode.de sulle pull request.
+- [QA dei registri di indirizzi per enti pubblici](/features/public-agency-register-qa) per la panoramica del settore pubblico e il riepilogo del flusso CI.
+- [Distribuisci uno stack sovrano nel paese](./sovereign-in-country.mdx) per eseguire gli audit in ambienti air-gapped.
+- [Crea strati di indirizzi privati e integra le API Ordnance Survey](./bring-your-own-address-data.mdx) per creare strati privati `detail.db` da file CSV aziendali.
+- [Riferimento CLI](../reference/cli.mdx) per ogni opzione di `mailwoman register validate`.

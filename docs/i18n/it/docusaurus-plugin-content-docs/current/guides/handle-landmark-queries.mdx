@@ -1,0 +1,152 @@
+---
+title: Gestire query su luoghi notevoli e posizioni relative
+description: Instrada una query che indica il nome di un luogo anziché un indirizzo, verifica il luogo trovato prima di usarne la coordinata e richiedi un indirizzo per le descrizioni relative.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Gestire query su luoghi notevoli e posizioni relative
+
+Usa questa procedura quando gli utenti inseriscono il nome di un luogo, come `Empire State Building`, oppure una descrizione, come `Behind the gas station`, in un campo in cui la tua applicazione si aspetta un indirizzo. Il geocodificatore può restituire una coordinata in entrambi i casi. Questa guida mostra come distinguere un luogo realmente individuato da una coordinata che localizza qualcosa di diverso rispetto a quanto richiesto dall'utente.
+
+Questa guida applica una sola regola. Verifica che il campo `resolution_tier` del risultato sia `venue` e che il campo `entity` contenga il luogo trovato. Mostra tale entità a una persona prima di usarne la coordinata. Per qualsiasi altro risultato, chiedi un indirizzo.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Inizia installando i pacchetti richiesti:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+I nomi di luoghi si risolvono sul database dei punti di interesse. Scaricalo insieme ai candidati geografici globali:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places poi
+```
+
+Verifica le dimensioni correnti del download con `--dry-run` prima di scaricare. Il pacchetto `poi` copre <Country code="US" />, Canada, Messico e Francia. Le coordinate esatte e i punteggi di confidenza riflettono lo snapshot installato.
+
+## 1. Geocodificare le query
+
+Salva queste tre query come `landmarks.txt`:
+
+```text
+Empire State Building
+Eiffel Tower, Paris
+Behind the gas station
+```
+
+Geocodificale:
+
+```sh
+npx mailwoman geocode --stdin < landmarks.txt > landmarks.jsonl
+```
+
+Ogni riga di `landmarks.jsonl` ha un valore `components.venue`, perché il parser ha interpretato ogni query come nome di luogo. Le risposte del geocodificatore differiscono:
+
+| Input                    | `resolution_tier` | `epistemic_status` | Coordinate                | `entity`                                                            |
+| ------------------------ | ----------------- | ------------------ | ------------------------- | ------------------------------------------------------------------- |
+| `Empire State Building`  | `venue`           | `observed`         | `40.749143, -73.986621`   | `Empire State Building`, categoria `historic_site`, confidenza 0.95 |
+| `Eiffel Tower, Paris`    | `venue`           | `observed`         | `48.87296739, 2.29785971` | `Eiffel tower`, categoria `monument`, confidenza 0.93               |
+| `Behind the gas station` | `admin`           | `unresolved`       | `null`                    | `null`                                                              |
+
+I valori di confidenza nella tabella sono arrotondati a due cifre decimali.
+
+## 2. Riconoscere una query senza alcun luogo da restituire
+
+Per `Behind the gas station`, il parser legge l'intero input come un luogo (`venue`) e nessun punto di interesse corrisponde. Il geocodificatore cerca quindi una località il cui nome coincide con parte dell'input e abbina `station` a Station, Kentucky (`wof:1343272895`). Poiché tale corrispondenza scarta il resto dell'input, il geocodificatore la mantiene solo se un luogo (`venue`) risponde vicino a quella località. Nessuno risponde, quindi il risultato rimane `unresolved`, senza coordinata e senza entità.
+
+L'utente ha descritto un punto relativo alla propria posizione. Una descrizione relativa come «behind», «near» o «across from» dipende da dove si trova l'utente, quindi una ricerca nel repertorio geografico (gazetteer) per nome di luogo non può risolverla. Quando una query contiene un componente `venue` e il livello del risultato è diverso da `venue`, valori `lat` e `lon` non nulli localizzano un altro luogo.
+
+## 3. Verificare il luogo individuato
+
+Un risultato `venue` è un record di punto di interesse il cui nome corrisponde alla query. Leggi il campo `entity` prima di utilizzare la coordinata:
+
+```json
+{
+	"name": "Eiffel tower",
+	"categoryID": "monument",
+	"confidence": 0.9292718768119812,
+	"country": "FR"
+}
+```
+
+Il record trovato si chiama `Eiffel tower`, nella categoria `monument`. La sua coordinata, `48.87296739, 2.29785971`, si trova circa 1,6 km a nord della Torre Eiffel. La torre sorge sullo Champ de Mars, vicino a `48.8583, 2.2945`. `confidence` misura quanto bene il nome corrisponde. Mostra il nome e la categoria dell'entità, e quando possibile un segnaposto su mappa, affinché una persona possa confermare il luogo.
+
+## 4. Instradare ogni risultato
+
+Salva questo script come `route-landmarks.ts`. Applica a ogni risultato la regola definita all'inizio di questa guida:
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	components?: Record<string, string>
+	resolution_tier: string
+	lat: number | null
+	lon: number | null
+	entity: {
+		name: string
+		categoryID: string | null
+		confidence: number
+	} | null
+}
+
+const rows: GeocodeRow[] = readFileSync("landmarks.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+function route(row: GeocodeRow): string {
+	const asked = row.components?.venue
+
+	if (!asked) return "not a place-name query: geocode as an address"
+
+	if (row.resolution_tier === "venue" && row.entity) {
+		const { name, categoryID, confidence } = row.entity
+
+		return `candidate place: ${name} (${categoryID ?? "no category"}, confidence ${confidence.toFixed(2)}) at ${row.lat}, ${row.lon} — confirm before use`
+	}
+
+	const coordinate = row.lat == null ? "no coordinate" : `the ${row.resolution_tier} coordinate locates another place`
+
+	return `no place found for "${asked}": ${coordinate} — ask for an address`
+}
+
+for (const row of rows) {
+	console.log(`${row.input}\n  ${route(row)}`)
+}
+```
+
+```sh
+node route-landmarks.ts
+```
+
+```text
+Empire State Building
+  candidate place: Empire State Building (historic_site, confidence 0.95) at 40.749143, -73.986621 — confirm before use
+Eiffel Tower, Paris
+  candidate place: Eiffel tower (monument, confidence 0.93) at 48.87296739, 2.29785971 — confirm before use
+Behind the gas station
+  no place found for "Behind the gas station": no coordinate — ask for an address
+```
+
+Conserva il testo originale dell'utente insieme a ciascun risultato instradato. Quando richiedi un indirizzo, mostra ciò che era stato digitato affinché l'utente possa correggerlo.
+
+## Quando è installato uno strato di luoghi notevoli
+
+Il geocodificatore legge anche un file opzionale `landmarks.db` dalla directory che contiene `poi.db`. Il pacchetto scaricabile `poi` non include `landmarks.db`. Quando installi un file locale `landmarks.db` accanto a `poi.db`, le query su luoghi notevoli si risolvono tramite quello strato (impostando `coordinate_source` su una fonte come `wikidata`, con `release: null`), migliorando le coordinate per i principali monumenti e mantenendo irrisolte le descrizioni relative come `Behind the gas station`. La regola di instradamento sopra vale per entrambe le configurazioni perché legge `resolution_tier` ed `entity` anziché la fonte della coordinata.
+
+## Correlati
+
+- [Schema dei risultati](../reference/schema.mdx) descrive `resolution_tier`, `entity` e `coordinate_source`.
+- [Gestire le caselle postali](./handle-po-boxes.mdx), [gli incroci](./handle-intersections.mdx) e [i codici postali isolati](./handle-bare-postcodes.mdx) coprono gli altri input diversi dagli indirizzi stradali.
+- [Confidenza e limiti](../explanation/confidence-and-limits.mdx) spiega perché un punteggio di corrispondenza misura l'abbinamento del nome e non verifica la coordinata.

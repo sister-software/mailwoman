@@ -1,0 +1,53 @@
+---
+title: Pianificazione telecomunicazioni e fibra MDU
+description: Smetti di dimensionare le reti in fibra su centroidi catastali errati, conteggi discordanti delle unità e medie per codice postale. Separa gli ingressi degli edifici dai tetti, verifica i dossier degli immobili e modella localmente il capex degli scavi condivisi.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Telecomunicazioni e banda larga"
+	title="Smetti di approvare progetti in fibra basati su conti di indirizzo sbagliati"
+	lead="Un centroide catastale interpretato male falsa le stime dei cavi di raccordo di un intero quartiere. Una discrepanza non segnalata nel numero di unità trasforma un MDU redditizio in una perdita di capex. Mailwoman fornisce ai pianificatori fibra il posizionamento a livello di ingresso, dossier verificabili degli immobili e modelli economici per scavi condivisi basati su archivi normativi reali."
+	actions={[
+		{ label: "Prenota una chiamata", kind: "schedule", primary: true },
+		{ label: "Leggi la guida tecnica", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## Perché i geocodificatori standard falsano i business case per la fibra
+
+I geocodificatori consumer nascono per posizionare un segnaposto vicino a un edificio su una mappa. Quando il comitato investimenti approva scavi sotterranei e installazioni MDU, un punto al centro di un lotto da quattro acri o un conteggio delle unità non verificato costa denaro reale.
+
+- **Il centro di una particella non è il punto di ingresso dello scavo:** le API standard restituiscono una singola coordinata opaca. Mailwoman separa i punti `entrance` su strada dalle posizioni `rooftop`, `parcel` e `access`, così i progettisti di rete misurano le tratte reali di cavo anziché stimarle dal centroide del lotto.
+- **I conflitti sul numero di unità non devono sparire in una media:** quando due atti pubblici riportano conteggi diversi di appartamenti per lo stesso complesso, la maggior parte delle pipeline sovrascrive un numero con l'altro. Mailwoman contrassegna l'edificio come non risolto e rifiuta di eseguire i calcoli di costo finché un ingegnere non riconcilia il conflitto.
+- **Le medie per codice postale nascondono gli edifici non coperti:** un codice postale può risultare coperto al 100% in gigabit su base aggregata mentre singoli edifici al suo interno restano completamente privi di servizio. Mailwoman abbina gli archivi normativi a livello di immobile alle coordinate degli edifici affinché i team commerciali e di rete individuino le reali opportunità in area bianca.
+
+## Che cosa ha rivelato in 20 secondi il nostro audit su Londra
+
+Abbiamo eseguito Mailwoman su 13 dataset pubblici relativi a tre reali sviluppi residenziali della Greater London, analizzando 4.48 milioni di record UPRN in tutti i 33 borough londinesi insieme alla copertura Ofcom e alle zone alluvionali dell'Environment Agency in 19.6 secondi.
+
+Sono emersi subito due risultati che i fogli di calcolo GIS tradizionali non rilevano:
+
+1. **Un conflitto sulle unità che blocca la costruzione:** per `130-154, 154a Pentonville Road`, il London Development Database indica 119 unità residenziali pianificate mentre il fascicolo GLA ne riporta 118. Invece di scegliere silenziosamente uno dei due valori falsando il modello IRR, Mailwoman segnala l'edificio come non risolto e impedisce l'esecuzione dei calcoli capex a valle su conteggi errati.
+2. **Cinque immobili scoperti nascosti in un codice postale «coperto al 100%»:** per `112-132 Cricklewood Lane`, i riepiloghi Ofcom per codice postale mostrano il 100% di copertura gigabit su `NW2 2DL`, mentre il rilascio BDUK a livello di singolo immobile rivela che 5 proprietà su 77 entro 50 metri risultano ancora Gigabit White.
+
+## Modella una sola volta gli scavi condivisi e isola i dati con licenza
+
+Quando due MDU condividono 400 metri di cavidotto interrato, sommare le stime indipendenti per singolo edificio conteggia due volte lo scavo ed esclude tratte sostenibili. Il motore di scenario di Mailwoman addebita una sola volta i segmenti di rete esterna condivisi su un cluster selezionato, calcola flussi di cassa scontati e tassi di adesione di pareggio in unità monetarie minime esatte e impedisce il doppio conteggio tra portafogli sovrapposti.
+
+Se il tuo team dispone di esportazioni commerciali britanniche Ordnance Survey AddressBase Core, tabelle statunitensi CostQuest Fabric o inventari proprietari di impianto, non deve mai mescolarli con OpenStreetMap. Mailwoman isola i registri privati in strati SQLite locali sigillati — oppure delega le ricerche ufficiali nel Regno Unito alla tua chiave OS Data Hub solo dopo aver gestito localmente tutti gli altri paesi e filtrato gli input non validi.
+
+Per i nomi dei pacchetti, gli esempi TypeScript e i risultati completi dei test su Londra e sul dataset FCC BDC di Brooklyn, consulta [Pianifica reti in fibra MDU con dossier degli immobili e dati normativi](/guides/fiber-mdu-planning-pack) e [Crea strati di indirizzi privati e integra le API Ordnance Survey](/guides/bring-your-own-address-data).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Verifica il tuo perimetro di copertura su record reali degli immobili"
+	lead="Approfondisci con il nostro team di ingegneria l'integrazione di UK OS AddressBase Core, gli strati US CostQuest Fabric o la modellazione MDU a scavo condiviso."
+	links={[
+		{ label: "Guida alla pianificazione fibra MDU", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder vs Mailwoman (UK UPRN)", to: "/compare/postcoder" },
+		{ label: "Porta i tuoi dati di indirizzo", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

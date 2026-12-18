@@ -1,0 +1,31 @@
+---
+title: Cosa può stabilire un risultato di indirizzo
+description: Perché la provenienza del risultato, i diritti sui dati e i controlli indipendenti di accuratezza rispondono a domande distinte.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# Cosa può stabilire un risultato di indirizzo
+
+Un risultato di geocodifica dimostra che la sua coordinata è accurata e che la sua fonte può essere utilizzata per uno scopo specifico? Il risultato identifica ciò che Mailwoman ha selezionato e può includere un timbro di fonte dalla riga corrispondente. L'accuratezza richiede un confronto indipendente. L'autorizzazione dipende dai termini del dataset e dall'uso previsto.
+
+## Il risultato registra un'affermazione selezionata
+
+Un `house_number` estratto dal parser registra il testo presente nell'input. Il campo `resolution_tier` del geocodificatore identifica le evidenze utilizzate per la coordinata selezionata. Il punto può rappresentare un punto indirizzo, una via, un codice postale (CAP) o un luogo più ampio. `epistemic_status` descrive ciò che le evidenze della coordinata supportano. Livello e stato rispondono a domande diverse: come è stato prodotto il punto e quale affermazione consentono le sue evidenze. [Perché una coordinata di geocodifica ha un livello di precisione](./geocoding.mdx) spiega questa selezione.
+
+Per una riga timbrata di punto indirizzo o di interpolazione, `coordinate_source` copia il campo `source` della riga e, quando presente, `release`. Un risultato di punto di riferimento può registrare una fonte della sede con `release: null`. Altri percorsi possono restituire `null`. Il timbro riporta ciò che la riga selezionata ha registrato; non ricostruisce ogni trasformazione a monte. Lo [schema dei risultati](../reference/schema.mdx#geocode-result-and-provenance) definisce quando ciascun campo compare.
+
+Il [registro dei pacchetti pubblicato](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts) elenca i record di fonti e diritti. Il `layer_manifest` di un artefatto installato può registrare datazione della fonte, identità di build, attribuzione ed espressione di licenza. La dichiarazione del pacchetto non identifica il file installato per una specifica esecuzione. [Dati e locale](../reference/data-and-locales.mdx) descrive i dati installati che un operatore deve verificare.
+
+## Diritti e controllo richiedono i propri registri
+
+Il timbro della fonte non concede l'autorizzazione all'uso dei dati. La pagina [dati e licenze](/product/data-and-licensing) registra i termini degli editori e le questioni aperte per i pacchetti pubblicati. Una revisione legale deve valutare l'artefatto esatto e l'uso previsto. Un record di licenza non misura l'accuratezza delle coordinate.
+
+Un titolare dei dati decide inoltre se i propri record possono essere recuperati, utilizzati per l'addestramento, conservati o divulgati. Un operatore che esegue Mailwoman nel proprio ambiente controlla la propria distribuzione e i file locali. Tale distribuzione non crea l'autorizzazione di un contributore per qualsiasi uso dei dati importati. Tali autorizzazioni richiedono accordi e controlli operativi che vanno oltre i campi del risultato.
+
+## L'accuratezza richiede un controllo indipendente
+
+Un'affermazione di accuratezza richiede un indirizzo o una coordinata attesi provenienti da una fonte identificata, l'input esatto, le versioni del runtime e del modello, lo snapshot di dati selezionato, l'output osservato e una regola di accettazione. [Cosa sostiene una dichiarazione sulla qualità del modello?](./data-and-model-quality.mdx) spiega le evidenze distinte relative alla qualità del parsing.
+
+La [guida alla revisione della provenienza](../guides/review-geocode-evidence.mdx) mostra come ispezionare il risultato e i termini associati. La [guida alla segnalazione di un problema](../guides/report-a-problem.mdx) registra input, risultato atteso, risultato osservato e prima discrepanza visibile quando un controllo indipendente fallisce.

@@ -1,0 +1,67 @@
+---
+title: Controllo qualità dei registri di indirizzi per enti pubblici
+description: Esegui audit offline su registri di indirizzi comunali, provinciali e nazionali a partire da CSV grezzi o snapshot SQLite sigillati con controlli qualità ISO 19160-3, blocca le release difettose in CI ed esporta feed diff GeoJSON.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Enti pubblici e team GIS"
+	title="Controllo qualità dei registri di indirizzi per enti pubblici"
+	lead="Esegui audit offline su registri di indirizzi comunali, provinciali e nazionali prima della pubblicazione verso NAD, OpenAddresses, NENA NG911 o Google Maps Content Partners. Individua coordinate mancanti, punti su Null Island, coordinate sovrapposte, intestazioni trapelate e record duplicati con un solo comando da un CSV grezzo o da uno snapshot SQLite sigillato."
+	actions={[
+		{ label: "Leggi la guida all'audit", to: "/guides/audit-address-registers", primary: true },
+		{ label: "Inizia gratis sotto AGPL", to: "/start" },
+		{ label: "Prenota una chiamata", kind: "schedule" },
+	]}
+/>
+
+## Verifica le esportazioni CSV grezze in un solo passaggio senza scartare le righe sporche
+
+La maggior parte degli script di importazione dei geocodificatori scarta durante il caricamento i record privi di coordinate, senza numero civico o con testo malformato. In questo modo nasconde proprio i difetti che un responsabile GIS deve quantificare prima di pubblicare un registro.
+
+`mailwoman register validate --csv` carica il tuo CSV grezzo in una tabella SQLite temporanea senza perdita di dati, dove le coordinate mancanti o non numeriche restano SQL `NULL`, le righe `(0, 0)` restano `(0, 0)`, le coordinate fuori intervallo conservano i loro valori numerici e le celle vuote di via o civico restano stringhe vuote. Le intestazioni standard di US DOT NAD, OpenAddresses e Ordnance Survey AddressBase Core vengono riconosciute automaticamente. Gli schemi comunali personalizzati si mappano tramite `--column-map <json-path>`.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+Il report HTML5 generato incorpora tutti gli stili inline e non effettua alcuna richiesta di rete esterna, così gli analisti GIS possono allegarlo a un rilascio open data comunale o aprirlo dentro un ambiente air-gapped.
+
+## Cinque dimensioni di qualità ISO 19160-3 verificate offline
+
+| Dimensione di qualità       | Difetti rilevati                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Completezza                 | Codici postali, vie, civici, posizionamenti, `source_record_id`, località e `status` assenti.                  |
+| Validità delle coordinate   | Coordinate vuote o non numeriche (`NULL` / `NaN`), valori WGS84 fuori intervallo e punti `(0, 0)`.             |
+| Duplicati e sovrapposizioni | Coordinate impilate oltre la soglia configurata (`--stack-limit`) e coppie di indirizzi duplicati.             |
+| Artefatti di acquisizione   | Suffissi segnaposto (`_1`), intestazioni CSV trapelate, prefissi `ancienne commune` e perdite di delimitatori. |
+| Gerarchia e licenze         | Discrepanze opzionali point-in-polygon con Who's On First e riscontri di obblighi di licenza SPDX rifiutati.   |
+
+## Blocca le pipeline CI sugli errori e pubblica feed incrementali per i partner
+
+Aggiungi `--strict` per uscire con stato `1` ogni volta che compaiono problemi di severità errore (`coordinates-non-finite`, `coordinates-out-of-range`, `coordinates-null-island`, `ancestry-outside-polygon` o `license-obligation-refused`). Passa `--format json` per pubblicare metriche QA leggibili automaticamente nei riepiloghi CI o nelle dashboard interne.
+
+Quando pubblichi rilasci periodici verso partner cartografici, passa `--diff-against <previous-detail.db>` e `--diff-out <feed.geojson>` per generare feature GeoJSON deterministiche `added`, `modified` e `retired`, oppure seleziona `--profile google-content-partners` per feed partner `ADD`, `UPDATE` e `DELETE`.
+
+## Progettato per flussi di lavoro sovrani del settore pubblico
+
+Ogni audit gira in locale con zero richieste HTTP in uscita e zero esportazione di indirizzi dei cittadini. Mailwoman è inserito nell'[Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman) della Commissione Europea ed è disponibile in mirror sulla piattaforma pubblica tedesca [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman).
+
+Usa Mailwoman gratuitamente sotto AGPL-3.0 oppure distribuiscilo con una licenza commerciale a tariffa fissa con chiavi Ed25519 offline e data SBOM CycloneDX 1.5. Per i comandi passo passo, gli esempi di mappatura delle colonne e gli schemi dei feed diff, consulta [Esegui audit sui registri di indirizzi ed esporta diff tra snapshot](/guides/audit-address-registers).
+
+<FeatureCTA
+	heading="Verifica il tuo prossimo rilascio del registro indirizzi prima della pubblicazione"
+	lead="Genera report di qualità ISO 19160-3 offline su CSV grezzi NAD, OpenAddresses, AddressBase Core o comunali personalizzati."
+	links={[
+		{ label: "Guida all'audit dei registri di indirizzi", to: "/guides/audit-address-registers" },
+		{ label: "Sicurezza e sovranità dei dati", to: "/features/security-and-sovereignty" },
+		{ label: "Riferimento CLI", to: "/reference/cli" },
+	]}
+/>

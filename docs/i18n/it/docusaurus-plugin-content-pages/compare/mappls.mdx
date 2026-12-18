@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Mappls (MapmyIndia)
+description: Confronta Mailwoman con le API Search e Geocoding di Mappls (MapmyIndia), Mappls Pin e l'integrazione DIGIPIN su prezzi su preventivo, limiti di caching, archiviazione di dati aperti e analisi locale offline.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mappls"
+	title="Mappls (MapmyIndia) vs Mailwoman"
+	subtitle="Mappls (MapmyIndia) mantiene dati proprietari rilevati sul campo per ingressi e villaggi in India, codici brevi a sei caratteri Mappls Pin e SDK di navigazione automobilistica. I team scelgono Mailwoman per analizzare gli indirizzi offline in Node.js o nei browser, decodificare in modo deterministico i codici India Post DIGIPIN, archiviare in modo permanente coordinate aperte e pagare una licenza a tariffa fissa trasparente."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Confronta le funzionalità ↓", to: "#compare", variant: "secondary" },
+		{ label: "Inizia gratis sotto AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Prezzi API di produzione",
+			competitorLabel: "Mappls",
+			competitorValue: "Preventivo su misura",
+			mailwomanValue: "AGPL o 250 $/mese",
+		},
+		{
+			label: "Archiviazione coordinate",
+			competitorLabel: "Mappls",
+			competitorValue: "Estrazione vietata",
+			mailwomanValue: "Archivia per sempre",
+		},
+		{
+			label: "India Post DIGIPIN",
+			competitorLabel: "Mappls",
+			competitorValue: "API / SDK ospitati",
+			mailwomanValue: "Offline integrato",
+		},
+		{
+			label: "Parser autonomo",
+			competitorLabel: "Mappls",
+			competitorValue: "Nessuno",
+			mailwomanValue: "Modello locale 22 MB",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "why-switch", label: "Perché i team cambiano" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mappls (MapmyIndia)"
+	competitorPoints={[
+		"Ti servono dati proprietari rilevati sul campo in India a livello di ingresso, edificio e villaggio oppure codici brevi a sei caratteri Mappls Pin in tutta l'India urbana e rurale.",
+		"Hai bisogno di navigazione automobilistica integrata per l'India, immagini stradali a 360 gradi RealView o SDK cartografici mobili Mappls.",
+		"Il tuo team è pronto a sottoscrivere una licenza API enterprise e a rispettare i termini Mappls su attribuzione e divieto di estrazione.",
+	]}
+	mailwomanPoints={[
+		"Vuoi una tariffa fissa trasparente auto-ospitata (AGPL gratuita o licenza commerciale da 250 $/mese) invece di preventivi enterprise personalizzati superati i limiti starter.",
+		"Ti serve l'archiviazione permanente delle coordinate in Postgres, Snowflake o nel CRM sotto licenze di dati aperti, senza restrizioni di caching volte a evitare le tariffe.",
+		"Vuoi un parser neurale offline da 22 MB e la decodifica deterministica di India Post DIGIPIN dentro la tua VPC, container o scheda del browser con zero uscita di PII dei clienti.",
+		"Ti serve un unico parser globale di indirizzi per oltre 215 regioni più strati SQLite porta-i-tuoi-dati (BYOD) per tabelle indiane private di consegne o sedi.",
+	]}
+/>
+
+## Come si confrontano \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mappls"
+	caption="Confronto tra Mappls (MapmyIndia) e Mailwoman"
+	groups={[
+		{
+			title: "Copertura in India e indirizzamento digitale",
+			rows: [
+				{
+					topic: "Profondità degli indirizzi in India",
+					competitor: {
+						value: "✓ Dati proprietari di ingressi e villaggi",
+						detail:
+							"C.E. Info Systems mantiene dati proprietari indiani rilevati a livello di civico, punto di riferimento e villaggio accanto ad API globali in 238 nazioni.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Obiettivo locality + DIGIPIN / OSM / BYOD",
+						detail:
+							"L'obiettivo di supporto registrato di Mailwoman per `IN` (`en-Latn`) è attualmente a profondità `locality`, affiancato da OpenStreetMap opzionale e strati SQLite BYOD del cliente.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Mappls Pin vs DIGIPIN / DHRUVA",
+					competitor: {
+						value: "Pin proprietario a 6 caratteri + SDK DIGIPIN",
+						detail:
+							"Abbina il codice proprietario a sei caratteri Mappls Pin di MapmyIndia alla griglia DIGIPIN a 10 caratteri di India Post nell'ambito di un protocollo d'intesa con il Department of Posts.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Codec DIGIPIN aperto offline",
+						detail:
+							"Codifica e decodifica offline lo standard aperto DIGIPIN a 10 caratteri di India Post (cella ~3,8 m, base di coordinate sotto DHRUVA) senza lock-in né chiamate remote.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Prezzi, archiviazione e runtime",
+			rows: [
+				{
+					topic: "Trasparenza dei prezzi",
+					competitor: {
+						value: "Piano developer gratuito, poi preventivo su misura",
+						detail:
+							"L'accesso starter è disponibile tramite la Mappls Console; i prezzi di produzione per 1.000 richieste non sono pubblicati e richiedono contratti commerciali.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) o 250 $/mese fissi",
+						detail:
+							"2.400 $/anno (200 $/mese) con fatturazione annuale a qualsiasi volume per le aziende idonee, con accordi enterprise sopra tale soglia. L'hosting è separato.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Archiviazione, estrazione e caching",
+					competitor: {
+						value: "✕ Estrazione automatizzata vietata",
+						detail:
+							"I Termini e Condizioni di Mappls vietano la raccolta, la copia o l'estrazione automatizzata di dati dai Mappls Products senza consenso scritto.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Archivia per sempre coordinate aperte",
+						detail:
+							"Conserva indefinitamente le coordinate abbinate da registri nazionali aperti e OpenStreetMap opzionale, mantenendo la provenienza della fonte su ogni record.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analisi offline e perimetro PII",
+					competitor: {
+						value: "Endpoint API cloud",
+						detail:
+							"Ogni query di indirizzo viaggia verso `apis.mappls.com`; nessun parser WebAssembly autonomo nel browser né filtro offline per testi non-indirizzo.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Locale in Node.js, container o WASM",
+						detail:
+							"Analizza localmente stringhe indiane e internazionali disordinate in 22 MB con il 92,75% di astensione sui non-indirizzi e zero uscita di PII dei clienti.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Come gestisce Mappls gli indirizzi indiani con codici DIGIPIN incorporati?"
+	intro="Osserva la differenza di runtime e licenza quando un indirizzo di Bengaluru con punto di riferimento, sotto-località, PIN a sei cifre e India Post DIGIPIN entra nella tua pipeline:"
+	input="Flat 402, Prestige Shantiniketan, Whitefield Main Rd, Bengaluru, Karnataka 560048 4P3-JK8-52C9"
+	competitorName="Mappls"
+	chips={[
+		{ tag: "unit", text: "Flat 402" },
+		{ tag: "venue", text: "Prestige Shantiniketan" },
+		{ tag: "street", text: "Whitefield Main Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "region", text: "Karnataka" },
+		{ tag: "postcode", text: "560048" },
+	]}
+	competitorOutcome="Chiamata API remota · Condizioni di licenza su misura"
+	competitorMeta="Invia il testo grezzo del cliente agli endpoint cloud Mappls con prezzi contrattuali enterprise e limita la creazione di un archivio persistente di coordinate dalle risposte."
+	mailwomanOutcome="Analizzato e DIGIPIN decodificato in locale · Archivia per sempre"
+	mailwomanMeta="Segmenta localmente interno, edificio, via, località, stato e PIN in WebAssembly o Node.js, decodifica offline il DIGIPIN a 10 caratteri a ~3,8 m e risolve strati aperti o BYOD con archiviazione permanente."
+/>
+
+## Perché i team affiancano o sostituiscono Mappls \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Adotta lo standard aperto DIGIPIN senza vincoli a codici brevi proprietari",
+			body: "I Mappls Pin appartengono a C.E. Info Systems e richiedono le API Mappls per essere risolti. La specifica aperta DIGIPIN a 10 caratteri di India Post è una griglia di coordinate pubblica che Mailwoman codifica e decodifica offline in modo deterministico, senza chiamate di rete né costi di licenza.",
+		},
+		{
+			title: "Archivia coordinate in modo permanente e monta dataset indiani privati",
+			body: "Quando il tuo data warehouse, la tua compagnia assicurativa o il tuo ERP logistico deve conservare indefinitamente le coordinate geocodificate — oppure effettuare abbinamenti sulla tua tabella verificata dei punti di consegna — Mailwoman archivia per sempre le coordinate aperte e monta dataset privati CSV o SQLite tramite BYOD.",
+		},
+		{
+			title: "Prezzi pubblici trasparenti invece di cicli commerciali su misura",
+			body: "Mappls non pubblica tariffe di produzione per 1.000 richieste. Mailwoman pubblica il self-hosting AGPL-3.0-only e una licenza commerciale fissa da 250 $/mese (2.400 $/anno) che copre analisi e geocodifica locali illimitate in oltre 215 regioni.",
+		},
+		{
+			title: "Pre-analizza e filtra localmente le stringhe di acquisizione sporche",
+			body: "Anche i team che mantengono Mappls per ricerche proprietarie su rilievi rurali possono eseguire prima Mailwoman nel browser o in Node.js per separare localmente punti di riferimento, interni e PIN e astenersi sui testi non-indirizzo prima di consumare quota API remota.",
+		},
+	]}
+/>
+
+Consulta [API e SDK Mappls](https://about.mappls.com/api/), [Mappls Search and Geocoding](https://about.mappls.com/api/search-and-geocoding/), [Mappls Pin](https://about.mappls.com/mappls-pin/) e [Termini e Condizioni Mappls](https://about.mappls.com/about/terms-conditions).
+
+<CompareCTA
+	heading="Analizza indirizzi indiani e codici DIGIPIN in locale a costo fisso"
+	lead="Esegui un parser neurale globale da 22 MB e un codec DIGIPIN offline in Node.js, container o WebAssembly nel browser con archiviazione permanente di dati aperti."
+	links={[
+		{ label: "Ola Maps vs Mailwoman", to: "/compare/ola-maps" },
+		{ label: "API di validazione indirizzi (India e SEA)", to: "/compare/address-validation-apis#india-sea" },
+		{ label: "Porta i tuoi dati di indirizzo (BYOD)", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

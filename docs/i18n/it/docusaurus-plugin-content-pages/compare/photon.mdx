@@ -1,0 +1,272 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Photon
+description: Confronta Mailwoman con Photon su velocità di ricerca, RAM, tempi di configurazione, accuratezza su indirizzi disordinati, copertura globale a livello di edificio e compatibilità drop-in con Photon.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Photon"
+	title="Photon vs Mailwoman"
+	subtitle="Photon è un singolo container Java e OpenSearch basato su OpenStreetMap che funziona bene nei paesi europei riccamente mappati. Mailwoman risponde 35× più velocemente con meno memoria, integra i registri nazionali degli indirizzi nel mondo e continua a funzionare quando gli utenti digitano nomi di attività commerciali o numeri di appartamento."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Vedi grafici di velocità e accuratezza ↓", to: "#performance", variant: "secondary" },
+		{ label: "Guida drop-in per Photon", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "Ricerca locale mediana", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
+		{ label: "Nome attività + indirizzo", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{ label: "RAM intero pianeta", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "< 1 GB" },
+		{ label: "Edifici globali (≤ 100 m)", competitorLabel: "Photon", competitorValue: "57%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "performance", label: "Velocità e memoria" },
+		{ id: "accuracy", label: "Accuratezza" },
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "why-switch", label: "Perché i team migrano" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Photon"
+	competitorPoints={[
+		"Servi principalmente mercati europei densamente mappati su OpenStreetMap oppure territori coperti solo da OpenStreetMap come il Pakistan.",
+		"Vuoi un singolo container Java sotto licenza Apache-2.0 supportato dai download planetari precompilati di Komoot.",
+		"Non hai bisogno di analisi autonoma degli indirizzi, astensione sui non-indirizzi o strati separati di registri nazionali.",
+	]}
+	mailwomanPoints={[
+		"Servi mercati globali — Stati Uniti, Canada, Australia, Brasile, Giappone, Taiwan, Francia, Spagna o Italia — dove la copertura a livello di edificio di OpenStreetMap resta indietro.",
+		"Gli utenti inseriscono indirizzi disordinati con nomi di attività commerciali o numeri di appartamento.",
+		"Vuoi ricerche locali mediane sotto i 10 ms in meno di 1 GB di RAM senza eseguire una JVM.",
+		"Ti servono analisi nel browser o in Node.js, astensione sui non-indirizzi o registri nazionali degli indirizzi prima di OpenStreetMap.",
+	]}
+/>
+
+## Velocità, memoria e compatibilità cloud \{#performance\}
+
+Photon è più leggero di Nominatim o Pelias, ma decomprime comunque un archivio OpenSearch da 89 GB in un container Java e impiega quasi 300 ms mediani per ogni ricerca locale. Mailwoman risponde in 8 ms mediani usando meno di un gigabyte di RAM.
+
+<ComparisonBarChart
+	title="Tempo mediano di ricerca locale (valori più bassi sono migliori)"
+	unit="ms"
+	domainMax={310}
+	data={[
+		{
+			engine: "Photon",
+			value: 290,
+			label: "290 ms",
+			note: "Tempo mediano di risposta locale su query globali in un container Java + OpenSearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 ms",
+			note: "Tempo mediano di risposta circa 35× più veloce in un singolo processo Node.js.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## Accuratezza nel mondo reale \{#accuracy\}
+
+Photon si basa esclusivamente su OpenStreetMap. Nei paesi in cui i registri nazionali ufficiali coprono molti più edifici — come Stati Uniti, Canada, Brasile, Australia, Giappone e Taiwan — Mailwoman prevale con ampio margine e resta accurato quando gli utenti inseriscono nomi di attività o numeri di appartamento.
+
+<AccuracyChart
+	title="Accuratezza su identiche query globali (valori più alti sono migliori)"
+	competitorName="Photon"
+	data={[
+		{ scenario: "Edifici globali (≤ 100 m)", competitor: 57, mailwoman: 90 },
+		{ scenario: "Edifici da registri nazionali", competitor: 70, mailwoman: 97 },
+		{ scenario: "Nome attività + indirizzo", competitor: 26, mailwoman: 96 },
+		{ scenario: "Appartamenti e interni", competitor: 50, mailwoman: 90 },
+		{ scenario: "Punti di riferimento civici", competitor: 48, mailwoman: 79 },
+		{ scenario: "Testo non-indirizzo", competitor: 37, mailwoman: 93 },
+		{ scenario: "Mercati solo OpenStreetMap", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+Photon è in testa in Germania e Pakistan, dove OpenStreetMap è l'unica fonte a livello di edificio. Consulta l'[appendice completa dei benchmark](/evidence/comparisons) per i risultati di tutti i paesi.
+
+<AddressDiff
+	heading="Come gestisce Photon nomi di attività e numeri di appartamento?"
+	intro="Quando un cliente digita il nome di un negozio prima di un indirizzo stradale o include un numero di interno, il tasso di corrispondenza di Photon crolla:"
+	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Photon"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="26% con nomi di attività · 290 ms"
+	competitorMeta="Aggiungere un prefisso di attività sconosciuta fa scendere Photon dal 75% al 26%; aggiungere un numero di appartamento lo porta al 50%."
+	mailwomanOutcome="96% con nomi di attività · 8 ms"
+	mailwomanMeta="Separa localmente negozio e interno prima della ricerca, mantenendo un'accuratezza elevata con tempi di risposta sotto i 10 ms."
+/>
+
+## Come si confrontano \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Photon"
+	caption="Confronto tra Photon e Mailwoman"
+	groups={[
+		{
+			title: "Runtime e velocità",
+			rows: [
+				{
+					topic: "Stack di esecuzione",
+					competitor: {
+						value: "Java + OpenSearch",
+						detail: "Singolo container JVM su un indice OpenStreetMap precompilato da 89 GB.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js + SQLite di sola lettura",
+						detail: "Estensione nativa o WebAssembly nel browser senza heap JVM da calibrare.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "RAM intero pianeta",
+					competitor: {
+						value: "2.8 GB RAM",
+						detail: "Troppo grande per VM base da 1–2 GB o worker sull'edge.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "Circa 3.5× meno memoria per l'intero pianeta.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Velocità mediana di ricerca",
+					competitor: {
+						value: "290 ms in locale",
+						detail: "Mediana misurata su 500 query globali sequenziali.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "8 ms in locale",
+						detail: "Tempo mediano di risposta circa 35× più rapido.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Dati, analisi e migrazione",
+			rows: [
+				{
+					topic: "Fonti dei dati",
+					competitor: {
+						value: "Solo OpenStreetMap",
+						detail:
+							"Forte in Europa; copertura di edifici scarsa in Stati Uniti, Canada, Brasile, Giappone, Taiwan e Australia.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Registri nazionali + OpenStreetMap opzionale",
+						detail: "Registri governativi ufficiali in 26 paesi più strati opzionali di OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licenza dei dati",
+					competitor: {
+						value: "ODbL 1.0 su ogni risultato",
+						detail: "Tutte le coordinate provengono da OpenStreetMap.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Registri nazionali prima, OSM opzionale",
+						detail:
+							"Mantieni i registri nazionali permissivi in file SQLite separati e attiva gli strati OpenStreetMap compilati localmente solo dove necessario.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Parser autonomo",
+					competitor: {
+						value: "✕ Non incluso",
+						detail: "Restituisce luoghi abbinati anziché campi di input analizzati.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Parser Node e browser",
+						detail: "Etichetta via, civico, interno, città e codice postale offline.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Migrazione del codice esistente",
+					competitor: {
+						value: "API GeoJSON nativa di Photon",
+						detail: "Server Java open source con licenza Apache-2.0.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Drop-in @mailwoman/photon",
+						detail: "Espone /api e /reverse localmente così i client esistenti migrano cambiando un solo URL.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Perché i team migrano da Photon \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Copertura globale degli edifici oltre l'Europa",
+			body: "Dove gli edifici su OpenStreetMap sono scarsi, i registri nazionali fanno una differenza enorme: Stati Uniti (95% vs. 60%), Canada (98% vs. 62%), Brasile (95% vs. 52%), Australia (98% vs. 72%), Giappone (95% vs. 0%) e Taiwan (95% vs. 6%).",
+		},
+		{
+			title: "Gestisci gli input reali dei clienti",
+			body: "Quando qualcuno inserisce il nome di un'attività prima della via, Photon crolla al 26%. Aggiungendo un numero di appartamento scende al 50%. Mailwoman isola prima quei campi e resta sopra il 90%.",
+		},
+		{
+			title: "Ricerche 35× più veloci senza JVM",
+			body: "Mailwoman risponde in 8 ms con meno di un gigabyte di RAM, rispetto ai 290 ms e 2.8 GB di Photon — girando comodamente accanto al tuo application server.",
+		},
+		{
+			title: "Astensione integrata sui non-indirizzi e strati nazionali separati",
+			body: "Mailwoman rifiuta il testo non-indirizzo nel 93% dei casi (rispetto al 37% di Photon), analizza i moduli di checkout nel browser senza database e mantiene i registri nazionali separati dagli strati opzionali di OpenStreetMap.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Sostituisci un cluster Java da 2.8 GB con un motore locale da 8 ms"
+	lead="Mantieni il tuo client Photon esistente ottenendo ricerche 35× più veloci e accuratezza a livello di edificio da registri nazionali con una licenza commerciale fissa da $250/mese."
+	links={[
+		{ label: "Confronta tutti i motori auto-ospitati", to: "/compare/self-hosted" },
+		{ label: "Guida alla compatibilità client Photon", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Fonti dei dati e modalità permissiva", to: "/product/data-and-licensing" },
+		{ label: "Metodologia completa dei benchmark", to: "/evidence/comparisons" },
+	]}
+/>

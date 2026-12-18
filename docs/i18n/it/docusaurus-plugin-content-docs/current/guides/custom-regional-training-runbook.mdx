@@ -1,0 +1,112 @@
+---
+title: Commissionare e verificare modelli regionali personalizzati
+description: Come l'addestramento personalizzato di parser regionali isola il tuo corpus di indirizzi, dimostra i guadagni di accuratezza su holdout non visti e fornisce concessioni mwt1 e manifest di provenienza mwp1 verificabili offline.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Commissionare e verificare modelli regionali personalizzati
+
+Il modello globale pubblicato di Mailwoman copre i formati postali standard in tutto il mondo, ma operatori regionali, società di servizi pubblici e anagrafiche aziendali incontrano codici di sito proprietari, indirizzamenti rurali locali o convenzioni multilingue che i pesi standard non riconoscono.
+
+L'addestramento commerciale personalizzato consente alla tua organizzazione di commissionare pesi privati del parser calibrati sul tuo corpus regionale o proprietario, con isolamento rigoroso dei dati, guadagni di accuratezza verificati rispetto al modello di riferimento pubblicato e prova crittografica per ogni file distribuito nel tuo ambiente.
+
+## Come funziona un progetto di addestramento personalizzato
+
+1. **Verifica dei diritti sulle fonti e della residenza dei dati:** Ogni dataset proposto viene esaminato prima dell'acquisizione. I record proprietari del cliente rimangono in un manifest di corpus isolato e non entrano mai nei dati di addestramento pubblici di Mailwoman. I dataset share-alike (`ODbL-1.0`, `CC-BY-SA`) e copyleft (`AGPL-3.0-only`) vengono esclusi dai modelli commerciali permissivi, mentre i limiti territoriali di legge (come i registri nazionali ad uso esclusivamente domestico) restano vincolati alla giurisdizione autorizzata.
+2. **Valutazione su holdout puliti:** I corpus vengono suddivisi in modo deterministico per gruppo di record, così che varianti dello stesso indirizzo non compaiano mai sia nell'addestramento sia nella valutazione. Prima di valutare un nuovo modello, Mailwoman verifica l'eventuale sovrapposizione sia con il corpus pubblico di riferimento sia con il corpus del cliente, garantendo che ogni confronto avvenga esclusivamente su indirizzi non visti e verificati.
+3. **Autorizzazione crittografica e provenienza:** Le chiavi di download della piattaforma (`mwl1`) non concedono alcun permesso di addestramento. L'addestramento commerciale viene eseguito con una **concessione di addestramento `mwt1`** firmata e a durata limitata, emessa nell'ambito di un accordo scritto di addestramento. Ogni modello esportato genera un **manifest di provenienza `mwp1`** firmato (`<model>.provenance.json`) che vincola i pesi del modello e tutti i file accessori mediante lunghezza in byte e hash SHA-256.
+4. **Consegna sovrana:** La tua organizzazione riceve i pesi int8 firmati, il manifest di provenienza e il verdetto di rilascio della valutazione da distribuire nella propria VPC o infrastruttura air-gapped, verificabili completamente offline senza alcuna telemetria in uscita.
+
+## Prerequisiti per verificare i modelli consegnati
+
+- <NodeRequirement />.
+- Il tuo token di concessione commerciale per l'addestramento `mwt1` (memorizzato in `MAILWOMAN_TRAINING_GRANT`).
+- La directory del modello consegnato contenente i pesi e `<model>.provenance.json`.
+
+## 1. Verificare offline la concessione di addestramento
+
+`mailwoman license verify` valida la firma Ed25519 sulla tua concessione `mwt1` rispetto al registro di chiavi pubbliche compilato in ogni versione di Mailwoman, senza alcuna chiamata di rete:
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+Il comando termina con codice `0` quando la concessione è valida e non scaduta, oppure `1` con un motivo di rifiuto strutturato (`missing`, `not_a_training_grant`, `invalid`, `unknown_key`, `expired`, `not_permitted` o `other_grant`).
+
+## 2. Verificare offline la provenienza del modello consegnato
+
+Prima di promuovere un modello consegnato in staging o produzione, verifica il relativo manifest di provenienza `mwp1` firmato con `--require-signature`:
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+La verifica controlla:
+
+- **Chiavi di fiducia separate:** Le firme di provenienza vengono verificate tramite chiavi pubbliche dedicate alla provenienza (`provenance_keys`), distinte dalle chiavi di licenza.
+- **Integrità esatta a livello di byte:** Ogni file vincolato (grafo del modello e file accessori) deve corrispondere al percorso relativo, alla lunghezza in byte e al digest SHA-256 registrati. Qualsiasi file modificato o sostituito fallisce immediatamente con `artifact_mismatch`.
+- **Catena di trasformazione:** I passaggi successivi all'esportazione, come la quantizzazione, registrano `provenance_id`, `manifest_sha256` e la trasformazione del genitore, permettendoti di verificare l'intera genealogia dal checkpoint addestrato al binario int8 distribuito.
+- **Verificabilità permanente:** Un manifest di provenienza verificato resta verificabile anche dopo la scadenza della concessione di addestramento che lo ha autorizzato, poiché la provenienza attesta la cronologia dell'esecuzione e non un diritto attivo.
+
+## 3. Applicare i controlli di concessione e provenienza in CI o all'avvio
+
+Usa gli helper di verifica TypeScript per controllare l'autorizzazione del modello direttamente nella tua pipeline di distribuzione o nel codice di avvio del servizio:
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## Definire un modello regionale personalizzato
+
+Le concessioni di addestramento commerciali (`mwt1`) e i manifest di provenienza attestati (`mwp1`) sono emessi nell'ambito di un accordo scritto di addestramento anziché tramite acquisto self-service. Prenota una chiamata per valutare il tuo corpus regionale, gli obiettivi di accuratezza e le tempistiche di consegna.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Prenota una chiamata" />
+</p>
+
+## Correlati
+
+- [Panoramica sui modelli regionali personalizzati](/features/custom-models) per i risultati aziendali e le opzioni di collaborazione.
+- [Distribuire uno stack sovrano all'interno del paese](./sovereign-in-country.mdx) per distribuzioni senza traffico in uscita e air-gapped.
+- [Valutare Mailwoman sui tuoi indirizzi](./evaluate-your-addresses.mdx) per testare prima il modello pubblicato sui tuoi dati.
+- [Cosa supporta un'affermazione sulla qualità del modello?](../explanation/data-and-model-quality.mdx) per capire come Mailwoman esegue i confronti di rilascio su holdout.

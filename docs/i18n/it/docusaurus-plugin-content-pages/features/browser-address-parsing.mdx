@@ -1,0 +1,50 @@
+---
+title: Analisi degli indirizzi nel browser
+description: Analizza e struttura gli indirizzi dei clienti direttamente nella scheda del browser con WebAssembly, zero chiavi API e zero chiamate al server.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Analisi degli indirizzi nel browser"
+	title="Analisi istantanea al checkout senza esporre chiavi API né pagare a ogni battitura"
+	lead="Gli script di completamento automatico ospitati fatturano ogni sessione, aggiungono 150 ms di latenza di rete ai moduli su mobile, espongono le chiavi API nel browser agli scraper e inviano a terze parti gli indirizzi dei clienti prima ancora dell'invio del modulo. Mailwoman esegue il proprio parser Rust WebAssembly SIMD dentro un Web Worker direttamente dalla tua CDN."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guida alla configurazione nel browser", to: "/guides/parse-in-browser" },
+		{ label: "Aggiungi il completamento automatico dei luoghi", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## Esegui il parser WebAssembly in questa scheda
+
+<ParserPlayground
+	compact
+	heading="Zero round-trip al server dentro il browser"
+	lead="Fai clic su Esegui dal vivo nel browser (WASM) per caricare una sola volta il modello compatto dallo storage statico ed eseguire l'inferenza localmente sulla tua CPU."
+/>
+
+## I tre problemi nascosti dei widget di indirizzi ospitati nel browser
+
+1. **La fatturazione per battitura trasforma i picchi di marketing in fatture impreviste.** Una landing page virale, un bot che effettua scraping sul checkout o un acquirente che cancella due volte attivano sessioni di completamento automatico a pagamento anche se il visitatore non completa l'ordine. Gli asset statici WASM e del modello serviti dalla tua CDN mantengono a zero il costo marginale di analisi indipendentemente dal traffico.
+2. **Le chiavi API lato client sono un incidente di sicurezza ricorrente.** I token nel browser richiedono restrizioni per referrer, rotazioni periodiche e monitoraggio contro il furto di quota. Mailwoman non ha bisogno di alcuna chiave API perché non esiste alcun endpoint SaaS esterno verso cui autenticarsi.
+3. **I dati PII non ancora inviati trapelano prima del clic su invia.** I widget ospitati tradizionali trasmettono a un fornitore esterno ogni carattere digitato da un potenziale cliente prima ancora che acconsenta al modulo. Un Web Worker locale mantiene le bozze degli indirizzi nella scheda del browser finché l'utente non invia il modulo.
+
+## Analizza in locale a ogni battitura, geocodifica una sola volta all'invio
+
+I moduli hanno bisogno di riscontri strutturati immediati e delle coordinate solo dopo l'invio. Esegui il parser WebAssembly nel browser per suddividere le righe incollate, richiedere un numero di interno mancante e verificare la struttura del codice postale con latenza di rete nulla. Quando il modulo viene inviato, risolvi le coordinate sul tuo backend con la [geocodifica auto-ospitata](/features/self-hosted-geocoding).
+
+- **Distribuzione statica:** [Analizza nel browser](/guides/parse-in-browser) descrive la pubblicazione di asset immutabili, l'avvio del Web Worker e le intestazioni di cache a lunga durata.
+- **Suggerimento locale durante la digitazione:** [Aggiungi il completamento automatico](/guides/add-autocomplete) abbina l'analisi lato client ai suggerimenti locali dei nomi di luogo.
+
+<FeatureCTA
+	heading="Offri analisi a costo zero per battitura direttamente dalla tua CDN"
+	lead="Mantieni le bozze degli indirizzi utente nella scheda del browser, elimina le chiavi API esposte nel client ed esegui l'inferenza in locale con WebAssembly SIMD."
+	links={[
+		{ label: "Guida all'analisi nel browser", to: "/guides/parse-in-browser" },
+		{ label: "Acquisizione indirizzi nel checkout e-commerce", to: "/features/ecommerce-checkout" },
+		{ label: "Confronta i prezzi", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

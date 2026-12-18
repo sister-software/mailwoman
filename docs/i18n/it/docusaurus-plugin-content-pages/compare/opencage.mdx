@@ -1,0 +1,255 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OpenCage
+description: Confronta Mailwoman con OpenCage Geocoding API e Geosearch su privacy locale, analisi autonoma, registri nazionali e licenza a tariffa fissa.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenCage"
+	title="OpenCage vs Mailwoman"
+	subtitle="OpenCage condivide l'impegno di Mailwoman per l'archiviazione permanente delle coordinate, erogato come API ospitata su dati aperti. Mailwoman sposta l'esecuzione dentro la tua applicazione Node.js, la scheda del browser o la tua VPC — così nessun dato PII dei clienti lascia il tuo stack, i registri nazionali ufficiali hanno priorità su OpenStreetMap e i carichi ad alto volume mantengono un costo fisso."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Confronta il costo mensile ↓", to: "#cost", variant: "secondary" },
+		{ label: "Inizia gratis sotto AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Dove vanno i PII dei clienti",
+			competitorLabel: "OpenCage",
+			competitorValue: "API esterna",
+			mailwomanValue: "Restano in locale",
+		},
+		{
+			label: "A 1M ricerche/mese",
+			competitorLabel: "OpenCage",
+			competitorValue: "$500/mese",
+			mailwomanValue: "$250/mese",
+		},
+		{
+			label: "Modello dati",
+			competitorLabel: "OpenCage",
+			competitorValue: "OpenStreetMap-first",
+			mailwomanValue: "Registri prima + OSM",
+		},
+		{
+			label: "Parser autonomo",
+			competitorLabel: "OpenCage",
+			competitorValue: "Non incluso",
+			mailwomanValue: "Node e browser",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "cost", label: "Calcolatore dei costi" },
+		{ id: "why-switch", label: "Perché i team migrano" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenCage"
+	competitorPoints={[
+		"Vuoi un'API ospitata su dati aperti senza alcuna infrastruttura, con archiviazione permanente e limiti giornalieri flessibili.",
+		"Il tuo traffico rientra nel piano X-Small ($50/mese, 10K/giorno) o Small ($125/mese, 30K/giorno).",
+		"Inviare gli indirizzi dei clienti a un'API SaaS esterna e mostrare l'attribuzione OpenStreetMap è compatibile con i tuoi requisiti legali.",
+	]}
+	mailwomanPoints={[
+		"Gli indirizzi dei clienti non possono transitare sulla rete pubblica verso un fornitore terzo (sanità, finanza, settore pubblico).",
+		"Vuoi mantenere i registri nazionali ufficiali separati dagli strati opzionali di OpenStreetMap, oppure utilizzare tabelle private interne CSV/SQLite.",
+		"Ti servono analisi offline nel browser o in Node.js, validazione in fase di checkout e deduplicazione senza consumare quota API.",
+		"Il tuo volume mensile supera le 900K chiamate (dove OpenCage passa a $500–$1,000/mese) oppure esegui grandi elaborazioni batch ricorrenti.",
+	]}
+/>
+
+## Come si confrontano \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenCage"
+	caption="Confronto tra OpenCage e Mailwoman"
+	groups={[
+		{
+			title: "Costi e volumi",
+			rows: [
+				{
+					topic: "Modello di prezzo",
+					competitor: {
+						value: "Piani giornalieri $50–$1,000/mese",
+						detail: "XS $50 (10K/giorno), S $125 (30K/giorno), M $500 (125K/giorno), L $1,000 (300K/giorno).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) o $250/mese fissi",
+						detail: "Licenza commerciale annuale da $2,400/anno per volume locale illimitato.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Elaborazioni batch con picchi",
+					competitor: {
+						value: "Limiti flessibili / pacchetti bulk",
+						detail: "Volumi sostenuti richiedono piani superiori o pacchetti bulk una tantum.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Zero costi aggiuntivi",
+						detail: "Ri-geocodifica milioni di righe del data warehouse sul tuo hardware senza cambiare piano.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Privacy e diritti sui dati",
+			rows: [
+				{
+					topic: "Dove girano le query",
+					competitor: {
+						value: "API HTTP ospitata",
+						detail: "Ogni ricerca e ogni battitura Geosearch viaggia verso il cloud di OpenCage.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Locale (Node, browser, VPC)",
+						detail: "Zero trasferimenti dati verso terzi; gira air-gapped o lato client in WebAssembly.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Archiviazione delle coordinate",
+					competitor: {
+						value: "✓ Archiviazione permanente",
+						detail:
+							"Memorizza in cache e conserva per sempre con attribuzione open-data nelle visualizzazioni pubbliche.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Archiviazione permanente",
+						detail:
+							"Conserva per sempre secondo le licenze open-data installate, con i registri nazionali separati dagli strati opzionali OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Fonti dei dati e tabelle personalizzate",
+					competitor: {
+						value: "OpenStreetMap e gazetteer aperti",
+						detail:
+							"Si applica l'attribuzione ODbL di OpenStreetMap; non è possibile interrogare tabelle di indirizzi private.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Registri nazionali + BYOD + OpenStreetMap opzionale",
+						detail:
+							"Registri ufficiali in Stati Uniti, Francia, Australia, Nuova Zelanda, Giappone, Taiwan, più strati privati CSV/SQLite.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Analisi e completamento automatico",
+			rows: [
+				{
+					topic: "Parser autonomo",
+					competitor: {
+						value: "✕ Solo risposte remote",
+						detail: "I campi dell'indirizzo vengono restituiti solo dalle chiamate di geocodifica ospitate.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Integrato, senza database",
+						detail: "Estrae i componenti strutturati dell'indirizzo localmente in Node.js o nei browser.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Completamento automatico",
+					competitor: {
+						value: "Plugin JS Geosearch",
+						detail: "Widget frontend supportato dall'API di ricerca ospitata di OpenCage.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Autocomplete locale unificato",
+						detail: "Cerca luoghi, codici postali, vie, indirizzi e punti di riferimento in locale.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Confronto interattivo dei costi \{#cost\}
+
+Confronta i [piani mensili pubblicati di OpenCage](https://opencagedata.com/pricing) con la licenza commerciale fissa di Mailwoman:
+
+<PricingCalculator providerIDs={["opencage"]} compact />
+
+<AddressDiff
+	heading="Come gestisce OpenCage l'analisi locale e la residenza dei dati?"
+	intro="Entrambi gli strumenti consentono l'archiviazione permanente delle coordinate, quindi la differenza pratica riguarda dove vengono elaborati gli indirizzi dei clienti e se disponi di un parser offline:"
+	input="10 Downing Street, Westminster, London SW1A 2AA"
+	competitorName="OpenCage"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Downing Street" },
+		{ tag: "suburb", text: "Westminster" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "SW1A 2AA" },
+	]}
+	competitorOutcome="Archiviazione permanente · Chiamata remota"
+	competitorMeta="Consente l'archiviazione permanente con attribuzione open-data, ma trasmette ogni query e ogni battitura di autocompletamento all'API ospitata di OpenCage senza un parser locale."
+	competitorTone="neutral"
+	mailwomanOutcome="Analizzato e risolto localmente"
+	mailwomanMeta="Analizza in pochi millisecondi con zero chiamate di rete e risolve in locale da SQLite di sola lettura — con priorità ai registri nazionali e strati di indirizzi privati."
+/>
+
+## Perché i team migrano da OpenCage \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Zero PII lasciano la tua infrastruttura",
+			body: "OpenCage non vende i dati dei clienti, ma ogni ricerca e ogni battitura Geosearch attraversa comunque la rete pubblica. Eseguire Mailwoman dentro la tua VPC o direttamente nel browser elimina completamente il trasferimento di indirizzi a terze parti.",
+		},
+		{
+			title: "Registri nazionali degli indirizzi prima di OpenStreetMap",
+			body: "OpenCage si affida fortemente a OpenStreetMap, dove la copertura a livello di edificio varia sensibilmente da paese a paese. Mailwoman antepone i registri nazionali ufficiali di 26 paesi in strati SQLite separati, mantenendo strettamente opzionali gli overlay OpenStreetMap a livello di edificio.",
+		},
+		{
+			title: "Analizza, valida e deduplica senza chiamate API",
+			body: "Suddividi il testo di checkout in campi strutturati, valida il formato del codice postale prima dell'invio o deduplica le righe CRM in locale in pochi millisecondi senza consumare quota API giornaliera.",
+		},
+		{
+			title: "Tariffa fissa per grandi elaborazioni batch e applicazioni in crescita",
+			body: "Quando il traffico supera le 30,000 richieste/giorno (~900K/mese), OpenCage sale a $500–$1,000/mese. Mailwoman gestisce l'intero pianeta in meno di 1 GB di RAM con un'unica licenza fissa da $250/mese.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Mantieni gli indirizzi dei clienti dentro la tua VPC"
+	lead="Analizza, valida e geocodifica localmente a costo fisso con i registri nazionali ufficiali prima di OpenStreetMap opzionale e zero chiamate API in uscita."
+	links={[
+		{ label: "Calcolatore completo dei prezzi", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Fonti dei dati e licenze permissive", to: "/product/data-and-licensing" },
+		{ label: "Installa Mailwoman in locale", to: "/start" },
+	]}
+/>

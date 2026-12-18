@@ -1,0 +1,40 @@
+---
+title: CRM, MDM e arricchimento in batch degli indirizzi
+description: Deduplica le tabelle clienti, collega registri disconnessi senza ID condivisi e geocodifica milioni di righe di data warehouse nella tua VPC, con archiviazione permanente delle coordinate e zero costi per riga.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Data engineering e MDM"
+	title="Pulisci, collega e geocodifica milioni di righe senza fatture API né scadenze di archiviazione"
+	lead="Le tabelle di indirizzi sporche compromettono silenziosamente l'attribuzione, fatturano due volte gli stessi clienti e bloccano i backfill analitici, mentre i geocodificatori ospitati vietano l'archiviazione permanente nel database o addebitano 4.000–12.155 $ per milione di righe. Mailwoman gira nel tuo warehouse o nella tua VPC in meno di 1 GB di RAM, archivia le coordinate per sempre e registra la fonte su ogni riga."
+	actions={[
+		{ label: "Acquista una licenza commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Prenota una chiamata", kind: "schedule" },
+		{ label: "Guida alla geocodifica in batch", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## Risolvi i tre problemi di qualità dei dati che frenano i team di analytics
+
+- **Collega tabelle disconnesse senza un ID cliente condiviso:** sistemi di fatturazione, esportazioni CRM, elenchi statali di licenze e liste di marketing raramente condividono una chiave esterna, e le join su stringhe grezze mancano la corrispondenza tra `350 5th Ave Ste 4B` e `350 Fifth Avenue #4B`. Mailwoman normalizza ogni riga in componenti strutturati così i record si abbinano con precisione senza fondere appartamenti distinti (`Apt 4A` vs `Apt 4B`).
+- **Conserva le coordinate in Postgres, Snowflake o BigQuery per sempre:** Google Maps limita la cache delle coordinate a 30 giorni, Amazon Location applica un rincaro di 8× (4.000 $/milione) per archiviare i risultati e Smarty impone di eliminare i geocode ad alta precisione entro 30 giorni dalla disdetta. Mailwoman risolve in locale su 26 registri nazionali permissivi più OpenStreetMap, così le tue tabelle arricchite restano tue per sempre con una licenza fissa da 250 $/mese.
+- **Smetti di impilare silenziosamente le corrispondenze fallite sul municipio:** quando una via non trova corrispondenza, Mailwoman non nasconde mai un ripiego sul centro città dentro una colonna a livello di edificio. Ogni riga registra il livello di risoluzione, il tipo di posizionamento della coordinata e lo snapshot del dataset, così modelli a valle e revisori conoscono l'esatta precisione di ciascun punto.
+
+## Dimostrazione su registri pubblici reali
+
+Nel nostro [studio sui registri dei fornitori del Texas](pathname:///research/provider-registry-meets-usf), Mailwoman ha normalizzato e geocodificato tre dataset pubblici disconnessi — un registro nazionale dei fornitori, un archivio di finanziamenti FCC e una tabella statale di licenze — privi di qualsiasi identificatore di join comune, collegando le organizzazioni reali su un'unica mappa interamente in locale. Consulta il nostro [audit delle fonti di New York](pathname:///research/keep-the-receipt) per vedere all'opera la provenienza per riga.
+
+Hai bisogno di arricchire record rispetto a tabelle private di filiali o registri nazionali con licenza senza mescolarli con dataset aperti? Mailwoman monta i file del cliente come strati SQLite locali isolati ([guida BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="Arricchisci e collega in modo permanente le tabelle del tuo warehouse"
+	lead="Deduplica i record clienti, allega ricevute di provenienza per riga e conserva per sempre le coordinate in Postgres, Snowflake o BigQuery."
+	links={[
+		{ label: "Studio sul collegamento dei registri del Texas", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "Audit delle fonti di New York", to: "pathname:///research/keep-the-receipt" },
+		{ label: "Porta i tuoi dati di indirizzo", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

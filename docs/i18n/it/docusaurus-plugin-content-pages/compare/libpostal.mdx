@@ -1,0 +1,264 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs libpostal
+description: Confronta Mailwoman con C libpostal su dimensione del modello (22 MB contro ~2 GB), supporto per Node.js e WebAssembly nel browser, analisi di indirizzi disordinati, astensione sui non-indirizzi e compatibilità REST drop-in.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal vs Mailwoman"
+	subtitle="C libpostal ha definito lo standard open source per l'analisi degli indirizzi dieci anni fa, ma l'impronta di memoria di ~2 GB, la toolchain di compilazione C e l'assenza di supporto per il browser rallentano i team TypeScript e container moderni. Mailwoman distribuisce su npm un parser neurale globale da 22 MB, gira in Node.js e WebAssembly nel browser e fornisce un server HTTP libpostal compatibile drop-in."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Prova il parser nel browser ↓", to: "#try-parser", variant: "secondary" },
+		{ label: "Migrazione REST drop-in", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Impronta del modello",
+			competitorLabel: "C libpostal",
+			competitorValue: "~2 GB RAM",
+			mailwomanValue: "Modello 22 MB",
+		},
+		{
+			label: "Esecuzione nel browser",
+			competitorLabel: "C libpostal",
+			competitorValue: "Non possibile",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "Compilazione e installazione",
+			competitorLabel: "C libpostal",
+			competitorValue: "Compila C + download",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "Rifiuto testo non-indirizzo",
+			competitorLabel: "C libpostal",
+			competitorValue: "Indovina sempre",
+			mailwomanValue: "92,75% astensione",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "Prova nel browser" },
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "why-switch", label: "Perché i team cambiano" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C libpostal"
+	competitorPoints={[
+		"Ti serve tassativamente una libreria C con licenza MIT senza alcuna valutazione di licenza commerciale all'interno di un prodotto closed-source.",
+		"Il tuo host C/Go/Python esistente compila già libpostal e dispone di 2–4 GB di RAM libera per worker.",
+		"Dipendi fortemente dal generatore di espansioni multiple di libpostal (`expand_address`) per l'indicizzazione di ricerca legacy.",
+	]}
+	mailwomanPoints={[
+		"Vuoi che `npm install mailwoman` funzioni subito su Linux, macOS Apple Silicon, Windows, Cloudflare Workers e browser senza compilazione C.",
+		"Non puoi allocare 2–4 GB di RAM per container o isolate Lambda/Worker solo per analizzare stringhe di indirizzi.",
+		"Ti servono astensione sui non-indirizzi, intervalli esatti di offset dei caratteri, classificazione di caselle postali / incroci e geocodifica locale a livello di edificio opzionale in un unico stack.",
+		"Vuoi sostituire un sidecar REST libpostal indirizzando i client HTTP esistenti verso `@mailwoman/libpostal`.",
+	]}
+/>
+
+## Prova qui il parser globale da 22 MB di Mailwoman \{#try-parser\}
+
+<ParserPlayground
+	compact
+	heading="Analizza gli indirizzi direttamente in WebAssembly"
+	lead="C libpostal richiede la compilazione di binding C nativi e il caricamento di ~2 GB di file dati su un server. Mailwoman gira direttamente dentro questa scheda del browser."
+/>
+
+## Come si confrontano \{#compare\}
+
+<ComparisonMatrix
+	competitorName="C libpostal"
+	caption="Confronto tra C libpostal e Mailwoman"
+	groups={[
+		{
+			title: "Impronta e pacchettizzazione",
+			rows: [
+				{
+					topic: "Dimensione del modello e RAM",
+					competitor: {
+						value: "~2 GB dati + 2–4 GB RAM/worker",
+						detail: "Immagini container pesanti e costi di memoria elevati quando si scalano microservizi o worker.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Modello globale unificato da 22 MB",
+						detail: "Gira in normali app Node.js, Cloudflare Workers da 128 MiB e schede del browser.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Installazione e build CI",
+					competitor: {
+						value: "Toolchain C nativa + autoconf",
+						detail:
+							"Build Docker lente, attriti di architettura su Apple Silicon e Windows, rotture dei binding nativi agli aggiornamenti di Node.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Semplice npm install",
+						detail:
+							"Kernel nativi e Rust WASM SIMD precompilati senza alcun compilatore richiesto in fase di installazione.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Supporto browser",
+					competitor: {
+						value: "✕ Solo lato server",
+						detail: "Impossibile inviare ~2 GB di file dati C a una pagina di checkout.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ WebAssembly nel browser",
+						detail: "Analizza moduli di checkout e acquisizione a ogni battitura senza round-trip al server.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Accuratezza e capacità di analisi",
+			rows: [
+				{
+					topic: "Gestione dei testi non-indirizzo",
+					competitor: {
+						value: "Forza ogni stringa in etichette",
+						detail: "Etichetta istruzioni di consegna, nomi o note d'ordine come componenti di via o città.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 92,75% di astensione sui non-indirizzi",
+						detail:
+							"Classifica esplicitamente il tipo di query (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark`) e si astiene sui testi non-indirizzo.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Intervalli di offset e testo originale",
+					competitor: {
+						value: "Solo token normalizzati",
+						detail:
+							"Converte in minuscolo e rimuove la punteggiatura senza restituire gli offset dei caratteri nella stringa grezza.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Intervalli esatti di caratteri",
+						detail:
+							"Preserva maiuscole/minuscole e sistemi di scrittura originali insieme agli indici di carattere per l'evidenziazione nei moduli.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Percorso di geocodifica integrato",
+					competitor: {
+						value: "✕ Solo parser",
+						detail: "Richiede di collegare Pelias, Nominatim o un'API esterna a pagamento per ottenere coordinate.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Geocodificatore SQLite locale opzionale",
+						detail:
+							"Aggiungi strati SQLite nazionali precompilati nello stesso processo per una risoluzione locale a livello di edificio in 8 ms.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Migrazione API HTTP",
+					competitor: {
+						value: "Wrapper REST di libpostal",
+						detail: "Richiede di gestire un container sidecar C separato da 2–4 GB.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ @mailwoman/libpostal drop-in",
+						detail:
+							"Espone endpoint compatibili `/parser` e `/expand` così i client Python, Go o Ruby esistenti cambiano un solo URL.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licenza software",
+					competitor: {
+						value: "MIT",
+						detail:
+							"Codice C permissivo (l'ultimo grande aggiornamento del modello precede le architetture neurali moderne).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 o 250 $/mese fissi",
+						detail:
+							"Rilasci attivi del modello globale verificati con controlli di conferma held-out e verdetti Lean 4.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Come gestisce C libpostal note di consegna e testo non-indirizzo?"
+	intro="Quando un cliente digita un'istruzione di consegna nel campo indirizzo, un parser privo di classe di astensione forza ogni parola nei campi via o città:"
+	input="please call before delivery thank you"
+	competitorName="C libpostal"
+	chips={[]}
+	competitorOutcome="Emette etichette house/road fasulle"
+	competitorMeta="Non ha una classe di astensione, quindi istruzioni di consegna in testo libero finiscono nella tua tabella indirizzi etichettate come token di via o località."
+	mailwomanOutcome="Si astiene come non_address"
+	mailwomanMeta="Classifica la stringa come non_address prima di emettere componenti, tenendo le note sporche fuori dal CRM e dalle etichette di spedizione."
+/>
+
+## Perché i team sostituiscono C libpostal con Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Riduci la memoria dei container da 2–4 GB a meno di 100 MB",
+			body: "Scalare un sidecar C libpostal su pod Kubernetes o funzioni serverless consuma gigabyte di RAM per worker. Il modello byte-stem da 22 MB di Mailwoman entra comodamente nei container applicativi esistenti e negli edge worker.",
+		},
+		{
+			title: "Elimina le complicazioni di compilazione C sulle macchine di sviluppo e in CI",
+			body: "Evita autoconf, toolchain GCC, build Docker di diversi minuti e download di modelli da 2 GB su ogni runner CI. Installa Mailwoman in pochi secondi da npm.",
+		},
+		{
+			title: "Sposta l'analisi degli indirizzi direttamente nel browser",
+			body: "Poiché Mailwoman compila il proprio kernel di inferenza in WebAssembly SIMD, puoi analizzare e validare gli input di checkout su riga singola sul client invece di mantenere un cluster backend dedicato all'analisi.",
+		},
+		{
+			title: "Migra i client REST libpostal esistenti cambiando un solo URL",
+			body: "Esegui l'adattatore HTTP `@mailwoman/libpostal` per esporre endpoint compatibili `/parser` e `/expand` per servizi Python, Go, Java o Ruby mentre dismetti il sidecar C legacy.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Sostituisci il tuo sidecar C libpostal da 2 GB"
+	lead="Distribuisci un parser neurale da 22 MB in Node.js e WebAssembly nel browser con licenza commerciale fissa da 250 $/mese — oppure inizia gratis sotto AGPL."
+	links={[
+		{ label: "Guida alla migrazione REST libpostal", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Confronta Pelias e libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "Analisi degli indirizzi nei moduli", to: "/features/form-address-parsing" },
+		{ label: "Installa Mailwoman in locale", to: "/start" },
+	]}
+/>

@@ -1,0 +1,53 @@
+---
+title: Linee guida per l'estrazione dei dati
+description: Standard che regolano il modo in cui Mailwoman acquisisce, filtra e concede in licenza dati geografici e di indirizzi, e requisiti per le fonti contribuite.
+---
+
+# Linee guida per l'estrazione dei dati
+
+Ultimo aggiornamento: 1° dicembre 2026.
+
+Queste linee guida definiscono il modo in cui Sister Software acquisisce, filtra e gestisce la licenza dei dati geografici di riferimento e dei corpus di addestramento sugli indirizzi per Mailwoman, nonché i requisiti applicabili a qualsiasi fonte di dati, adattatore o ricetta di estrazione contribuiti dalla community.
+
+## 1. Preferire le distribuzioni ufficiali allo scraping
+
+Mailwoman attinge dati geografici e di indirizzi da distribuzioni pubbliche documentate ogniqualvolta disponibili, inclusi registri nazionali e subnazionali degli indirizzi, portali di open data, servizi di download INSPIRE, estratti regionali di OpenStreetMap, Who's On First, GeoNames, Overture Maps e Census TIGER.
+
+Preferisci download massivi ufficiali, archivi con versione e API documentate rispetto allo scraping HTML automatizzato.
+
+## 2. Limiti dell'estrazione automatizzata
+
+Qualora venga proposta o utilizzata un'estrazione automatizzata da fonti web per raccogliere dati geografici o postali, l'estrazione deve rispettare i seguenti limiti:
+
+- **Solo fatti pubblicamente osservabili:** raccogli esclusivamente fatti geografici, postali e relativi a luoghi pubblicamente osservabili e pertinenti all'analisi e alla geocodifica degli indirizzi (come nomi di vie, confini amministrativi, codici postali, sedi pubbliche e indirizzi pubblicati di organizzazioni). Escludi spazi non pubblici, ad accesso riservato o privati.
+- **Rispetto dei protocolli e dei termini dei siti:** rispetta il Robots Exclusion Protocol (`robots.txt`), il Sitemaps Protocol, i limiti di frequenza pubblicati e i termini di servizio del sito di origine. Non aggirare autenticazione, controlli di accesso o misure anti-bot.
+- **Raccolta minimale:** recupera solo i campi necessari per la struttura dell'indirizzo, la provenienza o la risoluzione geografica, omettendo contenuti di pagina non pertinenti o profili utente.
+
+## 3. Esclusione dei dati personali
+
+I corpus di Mailwoman costruiti dopo il 2026-09-30 includono indirizzi di organizzazioni e record geografici pubblici ed escludono indirizzi di persone fisiche identificabili, come indicato nella nostra [Informativa sulla privacy](/privacy#where-our-training-data-comes-from).
+
+Ogni fonte candidata in `packages/corpus/data/address-source-register.json` viene sottoposta a una revisione sui dati personali prima dell'ingestione. Le fonti che contengono record che identificano persone fisiche (come i registri di imprenditori individuali privi di una separazione documentata per gli indirizzi di enti pubblici) e le fonti non ancora esaminate vengono rifiutate dalla pipeline di costruzione del corpus.
+
+## 4. Elezione della licenza e diritti sulle banche dati
+
+Prima che qualsiasi dataset entri in un corpus di addestramento di Mailwoman o in un bundle di dati di riferimento ospitato, i suoi termini devono essere registrati ed eletti in `packages/corpus/data/address-source-register.json`:
+
+- **Copertura esplicita delle operazioni:** una decisione di licenza eletta registra se la concessione dell'editore copre ciascuna operazione eseguita (`transform`, `train`, `distribute-rows`, `distribute-derived` e `distribute-model`) e se è consentito l'uso commerciale.
+- **Diritti sulle banche dati specifici per giurisdizione:** nelle giurisdizioni che riconoscono diritti sui generis sulle banche dati (tra cui l'Unione europea, lo Spazio economico europeo e il Regno Unito), le righe richiedono una concessione esplicita da parte dell'editore. Le regole sul pubblico dominio o sull'assenza di copyright per dati fattuali si applicano solo laddove documentate per quella giurisdizione e non prevalgono mai su termini restrittivi dell'editore.
+- **Verifica della fonte primaria:** verifica la licenza direttamente nei metadati o nel documento dei termini dell'editore anziché fare affidamento esclusivamente sull'etichetta di un aggregatore secondario.
+- **Provenienza preservata:** conserva gli identificatori delle fonti, le date di rilascio (vintage), i digest e gli avvisi di attribuzione richiesti nei manifest degli strati, in `PROVENANCE.json` e nella distinta base dei dati CycloneDX. Consulta [Dati e licenze](/product/data-and-licensing) per l'inventario dei bundle pubblicati.
+
+## 5. Fonti e ricette contribuite dalla community
+
+Prima di aprire una pull request che aggiunge un nuovo adattatore di dati, una voce di fonte o una ricetta di estrazione:
+
+1. Apri una issue su [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) indicando l'editore, l'URL di download, il testo ufficiale della licenza e l'ambito relativo ai dati personali.
+2. Conferma che il metodo di acquisizione è conforme alle sezioni da 1 a 4 sopra riportate e alle condizioni per i contributi indicate nelle [Linee guida della community](/community-guidelines) e in [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md).
+3. Includi i metadati di provenienza in modo che gli operatori a valle possano ricondurre ogni artefatto derivato al relativo editore e alla data di rilascio.
+
+## 6. Come segnalare problemi di estrazione o di fonte
+
+- Per richiedere la rimozione di un dataset o di record specifici dai bundle ospitati o dai corpus conservati, scrivi a [takedown@sister.software](mailto:takedown@sister.software) secondo la nostra procedura di [Rimozione dei dati](/data-takedown).
+- Per inviare una notifica di violazione del copyright, scrivi a [dmca@sister.software](mailto:dmca@sister.software) secondo la nostra procedura di [Rimozione per violazione del copyright](/copyright-takedown).
+- Per domande generali su licenze o fonti di dati, scrivi a [hello@sister.software](mailto:hello@sister.software).

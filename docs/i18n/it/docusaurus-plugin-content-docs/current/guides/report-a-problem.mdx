@@ -1,0 +1,100 @@
+---
+title: Segnalare un problema di parsing o geocodifica
+description: Acquisisci un risultato esatto di Mailwoman, individua la prima discrepanza visibile e usa il canale di segnalazione corretto.
+role: guide
+audience: developers
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, GitHub bug-report.yml and SECURITY.md checked 2026-11-26
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Segnalare un problema di parsing o geocodifica
+
+Otterrai una segnalazione riproducibile con l'input esatto, i risultati attesi e osservati, la prima discrepanza visibile, le versioni dei pacchetti e dei dati e un canale di invio sicuro.
+
+## Prerequisiti
+
+- <NodeRequirement />.
+- Un'installazione di Mailwoman che riproduce il risultato.
+- Usa un indirizzo che puoi pubblicare. La traccia del parser include l'intero input. Se l'unico caso riproducibile contiene un indirizzo privato, mantieni la traccia in locale e scrivi a [hello@sister.software](mailto:hello@sister.software) per concordare una segnalazione privata.
+- Se il comportamento può essere sfruttato come vulnerabilità di sicurezza, usa il [canale privato per la sicurezza](#report-a-security-issue) prima di preparare una segnalazione pubblica.
+
+## 1. Scrivere i risultati attesi e osservati
+
+Copia l'input esattamente com'è, inclusi sistema di scrittura, spazi, punteggiatura e maiuscole/minuscole. Indica il componente o la coordinata attesa accanto al valore osservato. Per una coordinata errata, specifica se i componenti estratti dal parsing erano corretti. Un risultato atteso dovrebbe provenire da una fonte identificabile, come l'indirizzo fornito dal titolare o un record di riferimento pubblicato.
+
+L'esempio usato in questa pagina è fittizio e serve a mostrare il formato della segnalazione. I nomi di luogo inventati non hanno un parsing atteso autorevole.
+
+| Input                                      | Atteso per questo esercizio                        | Osservato nell'esempio                                       |
+| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------ |
+| `17 Imaginary Lane, Exampletown, ZZ 00000` | `Exampletown` come `locality` e `ZZ` come `region` | `Exampletown` come `dependent_locality` e `ZZ` come `region` |
+
+## 2. Salvare l'output del parser
+
+Imposta `ADDRESS` sull'input esatto. Esegui la CLI installata con la localizzazione usata quando si è verificato il problema. Il comando seguente salva la traccia JSON completa e la diagnostica su standard error in file locali separati:
+
+```sh
+ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
+npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
+```
+
+Ispeziona `trace.json` controllando `input`, `normalized`, `locale`, `kind`, `path` e `tree`. Conserva `parse.stderr` accanto a `trace.json` perché gli avvisi a runtime — come la mancanza di un indice opzionale dei prefissi di codice postale — influenzano il modo in cui i manutentori interpretano la traccia.
+
+Se il problema riguarda un risultato di geocodifica, acquisisci anche il comando esatto `mailwoman geocode`, la risposta o l'errore completo e il bundle di dati usato. Un comando `parse` restituisce componenti etichettati; una coordinata richiede un resolver e un database geografico. L'esempio in questa pagina verifica solo il parsing.
+
+## 3. Individuare la prima discrepanza visibile
+
+Confronta le fasi in ordine. Inizia da `normalized.normalized`, poi `locale` e `kind`, quindi le etichette e gli span in `tree`. Per la geocodifica, confronta l'albero di parsing prima dei candidati del resolver, della coordinata selezionata e di `resolution_tier`. Consulta il [riferimento dello schema](../reference/schema.mdx) per identificare ciascun campo.
+
+Nell'esempio fittizio, `normalized.normalized` preserva l'input e `kind.kind` è `structured_address`. La prima discrepanza visibile è in `tree`: il nodo di primo livello restituito etichetta `Exampletown` come `dependent_locality`, mentre l'esercizio si aspetta `locality`. Un nodo di primo livello separato etichetta `ZZ` come `region`, come previsto. La traccia della CLI non stabilisce se l'etichetta `Exampletown` sia stata causata dalla classificazione, dalla decodifica o da una riparazione. Seleziona **Unknown** nel campo **First stage that diverges** del modulo di segnalazione e spiega la differenza visibile nell'albero sotto **Evidence and scope**. Scegli una fase specifica solo quando le evidenze acquisite la identificano.
+
+## 4. Registrare l'ambiente
+
+Esegui questi comandi nella stessa installazione:
+
+```sh
+node --version
+node -p "require('mailwoman/package.json').version"
+npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
+```
+
+Copia le versioni stampate dai primi due comandi in **Artifacts under test**, come nell'esempio seguente. Registra la versione del modello o dei pesi, la localizzazione configurata, il sistema operativo, il bundle di dati pertinente con la sua versione temporale e qualsiasi flag di runtime che influenzi la chiamata. Controlla `doctor.json` e la traccia prima di condividerli, perché possono contenere percorsi locali, dettagli di configurazione e l'indirizzo in input.
+
+## 5. Compilare il modulo di segnalazione bug
+
+Apri il [selettore di issue di Mailwoman](https://github.com/sister-software/mailwoman/issues/new/choose) e seleziona **Bug report**. Il modulo richiede **Failing input**, **Expected result**, **Observed result**, **First stage that diverges**, **Evidence and scope**, **Artifacts under test** e **Reproduction**. Il campo **Why chain** richiede solo i passaggi causali supportati dalle evidenze. Richiede inoltre la selezione delle caselle di conferma prima dell'invio.
+
+L'esempio fittizio compila i campi principali come segue. Incolla il contenuto completo di `trace.json` sotto **Observed result** oppure allegalo alla issue dopo aver verificato che non contenga dati privati.
+
+| Campo del modulo          | Voce di prova                                                                                                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Area                      | `locality`                                                                                                                                                                                                                                                         |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                                                                                                         |
+| Expected result           | Per questo esercizio, `Exampletown` è `locality` e `ZZ` è `region`. Si tratta di valori attesi di prova per nomi inventati.                                                                                                                                        |
+| Observed result           | `tree.roots[0]` ha `tag: "dependent_locality", value: "Exampletown"`. `tree.roots[1]` ha `tag: "region", value: "ZZ"`. Includi la traccia completa.                                                                                                                |
+| First stage that diverges | `Unknown`. L'albero è la prima discrepanza visibile. La traccia non isola il modello o il decoder.                                                                                                                                                                 |
+| Evidence and scope        | L'input, il testo normalizzato e il tipo `structured_address` compaiono nella traccia. L'etichetta di `Exampletown` differisce dal valore atteso dell'esercizio. Questa è una singola riproduzione sintetica, senza alcuna dichiarazione sul tasso di accuratezza. |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json` segnala l'assenza del repertorio geografico (gazetteer).                                                                              |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                                                                                                               |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`                                                                                            |
+
+Verifica le caselle obbligatorie del modulo rispetto alla tua segnalazione effettiva. Inserisci ogni numero misurato accanto al relativo denominatore e confronto quando formuli un'affermazione sulle prestazioni o sull'accuratezza. L'esempio fittizio non fa alcuna affermazione di questo tipo. Invia la issue solo dopo aver confermato che l'input e l'output allegato possono essere pubblicati in sicurezza.
+
+## Segnalare un problema di sicurezza \{#report-a-security-issue\}
+
+Scrivi privatamente a [hello@sister.software](mailto:hello@sister.software) indicando l'impatto, i passaggi di riproduzione o il proof of concept e la versione o il commit interessati. La [politica di sicurezza](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) del repository indirizza le segnalazioni di vulnerabilità a quell'indirizzo. Non pubblicare dettagli di exploit in una issue pubblica di GitHub.
+
+## Verificare
+
+Prima di inviare una segnalazione pubblica di bug, conferma che la issue contenga l'input letterale, i risultati attesi e osservati, la prima discrepanza supportata dalle evidenze, le versioni di pacchetti e dati e un comando eseguibile da un'altra persona. Conferma che ogni traccia allegata possa essere pubblicata senza rischi.
+
+## Limiti
+
+- La traccia del parser mostra l'albero finale dei componenti e le decisioni della pipeline. Se la causa di un'etichetta di un nodo è ancora sconosciuta, includi questa incertezza nella issue. Una traccia del modello o l'indagine di un manutentore possono separare la classificazione dalla riparazione successiva.
+- L'esempio usa nomi di luogo inventati e fornisce un valore atteso di esercizio. Per una segnalazione reale, identifica la fonte dell'indirizzo o della coordinata attesa.
+- Un input privato va inviato tramite messaggio privato finché un input sintetico pubblico non riproduce lo stesso risultato. Una vulnerabilità di sicurezza segue il canale di sicurezza descritto sopra.
+
+## Risorse correlate
+
+- [Ispezionare le decisioni dietro un parsing](../tutorials/inspect-a-parse.mdx) spiega i campi e gli span di `--debug`.
+- [API della libreria Node](../reference/library.mdx) elenca le chiamate di parsing e geocodifica.

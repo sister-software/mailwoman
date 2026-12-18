@@ -1,0 +1,155 @@
+---
+title: Abbinare e deduplicare record di indirizzi
+description: Analizza indirizzi grezzi di CRM o data warehouse con mailwoman, raggruppa i candidati per codice postale e assegna punteggi alle coppie con @mailwoman/match così che le abbreviazioni si uniscano mantenendo distinte le unità abitative.
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Abbinare e deduplicare record di indirizzi
+
+Gli indirizzi duplicati dei clienti entrano nei CRM e nei data warehouse con abbreviazioni differenti (`5th Ave` rispetto a `5th Avenue`, `Apt 4B` rispetto a `Apartment 4B`), mentre vicini distinti condividono lo stesso edificio e lo stesso codice postale (`Apt 4B` rispetto a `Apt 4C`). I confronti tra stringhe grezze mancano duplicati reali, mentre scartare i numeri di interno fonde nuclei familiari separati.
+
+Usa una pipeline a due fasi: esegui il parsing di ogni indirizzo grezzo in campi strutturati con `mailwoman`, quindi raggruppa in blocchi e assegna un punteggio alle coppie candidate con `@mailwoman/match` tramite pesi log-odds di Fellegi-Sunter.
+
+## Prerequisiti
+
+<CommonPrerequisites />
+
+Installa i pacchetti per il parsing e il matching:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/core @mailwoman/match
+```
+
+## 1. Analizzare indirizzi grezzi, raggruppare per codice postale e valutare le coppie
+
+Salva lo script seguente come `match-records.ts`. Esegue il parsing di quattro stringhe di indirizzo grezze, normalizza i prefissi degli appartamenti, propone tramite `block` solo le coppie che condividono il codice postale e assegna un punteggio a `house_number`, `street` e `unit` con `scorePair`:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. Eseguire e verificare le decisioni
+
+Esegui `node match-records.ts`:
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+Osserva cosa ha ottenuto ciascuna fase:
+
+- **Il raggruppamento per codice postale ha filtrato `C1` (`20500`)** prima della valutazione, impedendo che codici postali non correlati consumino confronti a coppie.
+- **Il parsing strutturato + la normalizzazione dell'interno hanno unito `A1` e `A2` (`+10.19 bits`)** anche se uno riportava `5th Ave Apt 4B` e l'altro `5th Avenue, Apartment 4B`.
+- **La divergenza dell'interno ha mantenuto `A1`/`A2` distinti da `B1` (`+0.37 bits`)** anziché fondere erroneamente l'appartamento `4B` e l'appartamento `4C` allo stesso indirizzo stradale.
+
+## 3. Calibrare le soglie sui propri dati
+
+I pesi (`m`, `u`, `lambda`) e le soglie (`6` bit per `auto-merge`, `2` bit per `review`) sopra riportati sono valori iniziali illustrativi. Prima di automatizzare le fusioni su una tabella di produzione:
+
+1. **Etichetta campioni separati di taratura e holdout:** Etichetta manualmente un piccolo campione rappresentativo di coppie dal tuo database, dividilo in un set di taratura e un set di valutazione indipendente e scegli le soglie di `auto-merge` e `review` esclusivamente sul set di taratura.
+2. **Usa più chiavi di blocco quando i codici postali sono rumorosi:** Una singola chiave esatta sul codice postale perde i duplicati che presentano un errore di battitura in una cifra. Combina una seconda chiave di blocco (come località + via normalizzata, oppure celle spaziali H3 dopo la geocodifica) affinché le coppie si incontrino anche quando un codice postale differisce.
+3. **Ispeziona i blocchi scartati e i casi limite:** Controlla `droppedBlocks` per individuare gruppi sovradimensionati (come torri commerciali ad alta densità o codici postali vuoti) e verifica sia le false fusioni sia i duplicati mancati insieme alle stringhe di input originali.
+4. **Separa il matching degli indirizzi dalla risoluzione di persone o aziende:** Due occupanti nello stesso appartamento condividono un indirizzo. Le fusioni di account richiedono evidenze su nome, email o codice fiscale/partita IVA oltre al punteggio dell'indirizzo.
+
+## Passi successivi
+
+- [Panoramica sulla deduplicazione dei record](/features/record-deduplication) per i flussi batch su data warehouse e l'analisi economica.
+- [Pacchetti e runtime](../reference/packages-and-runtime.mdx) e [riferimento della libreria](../reference/library.mdx) per le esportazioni del parser e del matcher.

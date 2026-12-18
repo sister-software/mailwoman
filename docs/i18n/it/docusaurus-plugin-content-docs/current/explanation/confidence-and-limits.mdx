@@ -1,0 +1,33 @@
+---
+title: Cosa può dirti un punteggio di confidenza
+description: Perché un punteggio di parsing non può stabilire l'identità di un luogo, la precisione delle coordinate o la validità di un indirizzo.
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# Cosa può dirti un punteggio di confidenza
+
+Un valore elevato di `confidence` può dirti che un indirizzo è valido? Quel valore descrive come è stata selezionata l'etichetta di un componente. Una `locality` etichettata correttamente può comunque nominare più luoghi diversi, e un `house_number` etichettato correttamente può comunque portare a una coordinata riferita all'intera via. Queste domande richiedono evidenze separate.
+
+## Il punteggio appartiene a una decisione di etichettatura
+
+Il parser assegna un punteggio a ogni nodo restituito nel proprio `AddressTree`. Sul percorso neurale, il costruttore dell'albero calcola la media dei punteggi di etichetta dei frammenti selezionati lungo l'intervallo. Le correzioni di etichetta possono modificare quei punteggi prima del calcolo della media. Un percorso rapido per codice postale (CAP) o località utilizza invece la confidenza della forma della query o del classificatore di tipo. Un nodo provvisorio del raggruppatore di sintagmi utilizza un punteggio di proposta scalato. Il campo `path` della pipeline e il campo `source` di un nodo, quando presenti, aiutano a identificare quale meccanismo ha prodotto quel nodo.
+
+Questi punteggi hanno origini diverse. Applicare un'unica soglia trasversale mescolerebbe misurazioni differenti. Il [tutorial sull'ispezione del parsing](../tutorials/inspect-a-parse.mdx) mostra i punteggi per `apt 4b 350 5th ave new york ny 10118`. Quel singolo risultato non fornisce alcun tasso di errore per altri indirizzi.
+
+La [guida all'instradamento in revisione](../guides/review-parse-results.mdx) offre una distinzione concreta. Per `350 5th Ave, New York, NY 10118`, la sua politica restituisce `ready`. Per `PO Box 1234, Springfield, IL 62701`, restituisce `review`. Entrambe le righe hanno lo stesso punteggio minimo di nodo (`0.910`), ma la politica assegna percorsi diversi controllando il tipo di query e i componenti obbligatori.
+
+Una tabella di calibrazione può mappare i punteggi grezzi sulle frequenze di etichetta osservate per un modello e una popolazione di valutazione specificati. Il parser Node.js predefinito usato in queste guide non applica tale tabella. Verifica che qualunque `calibration.json` passato a `createCalibrator` corrisponda esattamente alla versione del modello distribuita. Una tabella adattata a un modello precedente non calibra pesi più recenti. Una soglia decisionale richiede una valutazione dell'esatto modello, del locale, della popolazione di input e del costo di una decisione errata. [Cosa sostiene una dichiarazione sulla qualità del modello?](./data-and-model-quality.mdx) spiega quella valutazione.
+
+## L'identità del luogo ha le proprie alternative
+
+Il parser può etichettare `New York` come `locality` prima che un risolutore identifichi un record geografico. Un risultato di geocodifica può elencare diversi `candidates` per quell'intervallo. I loro punteggi ordinano i luoghi all'interno dell'intervallo, ma non condividono un'unità comune tra intervalli o risposte differenti. Un punteggio `null` è accompagnato da `scoreUnmeasured`, che spiega perché non è stato registrato alcun punteggio.
+
+Per alcune query costituite dal solo nome del luogo, `declared_ambiguity` contrassegna un risultato quando due luoghi distinti sono classificabili e il candidato in testa non supera un test di dominanza. Il candidato selezionato rimane nel risultato. L'assenza del marcatore non stabilisce un luogo univoco: il controllo potrebbe non disporre di alternative classificabili oppure la query potrebbe seguire un altro percorso. Ispeziona i candidati quando l'identità del luogo è determinante.
+
+## Una coordinata richiede evidenze geografiche
+
+`resolution_tier` indica se il punto selezionato proviene da un punto indirizzo, da interpolazione, da una via, da un codice postale (CAP) o da un luogo amministrativo. `coordinate_source` registra un timbro di origine per le righe selezionate che ne forniscono uno, mentre `epistemic_status` descrive l'affermazione supportata dalle evidenze della coordinata. Un valore `uncertainty_m` riportato rappresenta un raggio in metri; `null` significa che non è stato riportato alcun raggio. Nessuno di questi campi trasforma un punteggio di nodo del parser in una distanza misurata dalla destinazione. [Perché una coordinata di geocodifica ha un livello di precisione](./geocoding.mdx) spiega il meccanismo di selezione.
+
+Quando non viene selezionata alcuna coordinata, il risultato della geocodifica può restituire `lat: null`, `lon: null` ed `epistemic_status: unresolved`. Una coordinata selezionata può comunque includere un avviso di ambiguità o di risposta grossolana. Un'applicazione dovrebbe accettare un risultato solo dopo aver stabilito quali evidenze di identità, livello, fonte ed errore sono richieste dal proprio caso d'uso. Lo [schema dei risultati](../reference/schema.mdx) definisce i campi. La [guida alla revisione della provenienza](../guides/review-geocode-evidence.mdx) mostra come ispezionarli.

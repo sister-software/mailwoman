@@ -1,0 +1,99 @@
+---
+title: Distribuire uno stack sovrano nel paese
+description: Esegui i server HTTP e OGC API di Mailwoman all'interno di un'enclave air-gapped o con residenza nazionale senza uscita di rete, con verifica offline della licenza Ed25519 e controlli sugli obblighi di licenza.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Distribuire uno stack sovrano nel paese
+
+Esegui il parsing degli indirizzi, la geocodifica diretta e inversa e la verifica della licenza interamente all'interno di un confine nazionale o di un'enclave air-gapped con zero richieste di rete in uscita.
+
+Mailwoman distribuisce i pesi del modello all'interno dell'immagine container o del pacchetto npm, convalida offline le chiavi di licenza Ed25519 tramite un registro compilato di chiavi pubbliche e applica `MAILWOMAN_DATA_POLICY` in modo da bloccare i dataset con restrizioni prima di qualsiasi download o caricamento di strati.
+
+## Prerequisiti
+
+- <NodeRequirement /> oppure Docker / Podman su `linux/amd64`.
+- Una directory dati pre-preparata e trasferita attraverso il tuo perimetro approvato contenente `candidate.db` ed eventuali database nazionali di indirizzi o strade.
+- File SQLite in modalità rollback-journal per i volumi container montati in sola lettura (`:ro`). Un database SQLite lasciato in modalità write-ahead-log (WAL) richiede una directory scrivibile per il proprio file `-shm`.
+
+## 1. Bloccare gli obblighi di licenza con restrizioni
+
+Imposta `MAILWOMAN_DATA_POLICY` nel tuo ambiente prima di scaricare o caricare gli strati di dati:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- Imposta `MAILWOMAN_DATA_POLICY=no-share-alike` per bloccare qualsiasi bundle o strato soggetto a obblighi `ODbL-1.0` o `CC-BY-SA`.
+- Aggiungi `no-data-residency` (oppure usa `MAILWOMAN_DATA_POLICY=strict` per bloccare tutte e sei le classi di obblighi con restrizioni o non risolte) sugli host transfrontalieri o condivisi. All'interno di un'enclave nazionale autorizzata in cui è consentito uno strato con obbligo di residenza locale, imposta `MAILWOMAN_DATA_POLICY="no-share-alike"` mantenendo `no-data-residency` attivo ovunque altrove.
+
+## 2. Verificare offline le licenze e la prontezza del runtime
+
+Verifica una chiave piattaforma (`mwl1…`) o un'autorizzazione di addestramento commerciale (`mwt1…`) senza accesso alla rete eseguendo `mailwoman license verify` senza `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+Per verificare offline un'autorizzazione di addestramento commerciale, passa `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Entrambi i comandi verificano la firma Ed25519 rispetto al registro delle chiavi pubbliche compilato in `@mailwoman/license/product/trust` ed emettono zero richieste HTTP. Conferma i database installati, lo stato attivo della licenza e gli obblighi degli strati collegati con:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. Servire le API HTTP e OGC senza traffico in uscita
+
+Esegui il container su una rete isolata (`--network none` oppure un bridge esclusivamente interno senza gateway predefinito) montando in sola lettura la directory dati preparata:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+Quando esegui direttamente su Node all'interno di una VPC air-gapped, avvia il server unificato HTTP e OGC API puntandolo alla tua `MAILWOMAN_DATA_ROOT` in sola lettura:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+Il server legge solo database SQLite locali e i pesi del modello inclusi, esponendo in un unico processo gli endpoint nativi di parsing e geocodifica insieme alle rotte OGC API Common, Search e DGGS (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`). Aggiungi `--serve-items` per esporre `/collections/places/items`, oppure passa `--poi-db` per puntare `/collections/venues` a un database POI esplicito fuori da `MAILWOMAN_DATA_ROOT`.
+
+## Passaggi successivi in un'enclave sovrana
+
+- **Verificare i registri locali offline:** esegui report di qualità ISO 19160-3 e genera diff di snapshot GeoJSON a livello di record nella tua enclave con [Verificare i registri di indirizzi ed esportare diff di snapshot](./audit-address-registers.mdx).
+- **Compilazioni stradali esclusivamente nazionali:** per dataset soggetti a restrizioni nazionali all'esportazione (come il Road Name Address Act della Corea del Sud), consulta [Residenza territoriale e compilazioni esclusivamente locali](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **Dimensionamento dei container e probe di stato:** consulta [Distribuire il server in un container](./deploy.mdx).
+
+## Sovranità enterprise e licenze offline
+
+Per concordare chiavi Ed25519 offline pluriennali, consegna di bundle per ambienti air-gapped o una revisione dell'architettura sovrana, prenota una chiamata.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Prenota una chiamata" />
+</p>
+
+## Risorse correlate
+
+- [Sicurezza e sovranità dei dati](/features/security-and-sovereignty) per una panoramica commerciale e di conformità.
+- [Costruire strati privati di indirizzi e integrare le API Ordnance Survey](./bring-your-own-address-data.mdx) per strati CSV privati dei clienti.
+- [Riferimento CLI](../reference/cli.mdx) per tutte le opzioni di `mailwoman license`, `mailwoman doctor` e `mailwoman serve`.

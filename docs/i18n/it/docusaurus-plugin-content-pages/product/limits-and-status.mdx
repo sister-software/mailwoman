@@ -1,0 +1,31 @@
+---
+title: Limiti e copertura
+description: Distingui tra pacchetti base gratuiti, registri nazionali di indirizzi con licenza, overlay OpenStreetMap e copertura valutata degli indirizzi.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Limiti e copertura
+
+Il parser neurale globale integrato da 22 MB etichetta testi di indirizzi in oltre 215 regioni (scrittura latina e CJK) senza alcun database geografico. Per risolvere le coordinate, installa dati SQLite locali che coprano l'area geografica e il livello di precisione richiesti dalla tua applicazione.
+
+La [scheda del modello](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) identifica i pesi pubblicati del parser.
+
+## Strati di dati pubblicati \{#downloadable-data-in-the-published-registry\}
+
+| Livello di strato                                                   | Contenuto                                                                                                                                                                                                            | Accesso                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Pacchetti base (`candidate`, `poi`, `fr`, `us`)                     | Candidati di luoghi globali e codici postali, POI del Nord America e della Francia (<Countries codes="US CA MX FR" />), edifici francesi BAN e intervalli stradali statunitensi TIGER/Line.                          | Download pubblico gratuito tramite `mailwoman data`                                 |
+| Registri nazionali di indirizzi (26 paesi)                          | Strati permissivi (zero ODbL) a livello di edificio e di via costruiti da registri nazionali di indirizzi tra cui US NAD, France BAN, Australia, Nuova Zelanda, Norvegia, Giappone, Spagna, Italia e altri 18 paesi. | Dichiarazione AGPL idonea, valutazione di 30 giorni o chiave commerciale            |
+| Overlay OpenStreetMap (vie globali + 5 paesi a livello di edificio) | Rete stradale globale OSM (`60.3M` vie) più strati OSM a livello di edificio per <Countries codes="DE GB ID PK VN" /> con attribuzione ODbL.                                                                         | Predefinito su Earth ospitato, oppure build locale tramite ricette `mailwoman data` |
+| Strati privati BYOD (`custom-address-points`, `os-addressbase`)     | Strati CSV riservati del cliente o registri con licenza (come Ordnance Survey AddressBase Core) compilati in locale con zero mescolanza ODbL.                                                                        | Build locale ([guida BYOD](/guides/bring-your-own-address-data))                    |
+
+Esegui `mailwoman data --list` per consultare i pacchetti disponibili e le dimensioni dei trasferimenti. Esegui `mailwoman data status` e `mailwoman doctor` per verificare i file **installati sulla tua macchina**. Consulta [dati e lingue locali](/reference/data-and-locales) e [condizioni delle fonti](/product/data-and-licensing) per ciascuno strato.
+
+## Dichiarazioni sulle lingue locali e valutazione
+
+Il [riferimento di supporto](/reference/support) identifica il paese, la lingua di input, la scrittura e il componente più profondo coperti da ciascun obiettivo di supporto automatizzato.
+
+<SupportMatrix />
+
+L'accuratezza delle coordinate viene misurata separatamente. I [record dei benchmark](/evidence/benchmarks), la [dichiarazione di ambito](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) e il [registro delle valutazioni](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) identificano i modelli, gli input e i dati utilizzati. Ogni risultato misura l'accuratezza solo per la popolazione testata.

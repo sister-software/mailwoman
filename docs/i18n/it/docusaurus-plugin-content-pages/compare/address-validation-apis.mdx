@@ -1,0 +1,262 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs API di validazione indirizzi (Smarty, Loqate, Melissa, Lob)
+description: Confronta Mailwoman con Smarty, Loqate, Melissa, Informatica AddressDoctor, Lob, Delhivery e Shiprocket su analisi degli indirizzi, copertura in India e Sud-est asiatico, costi di geocodifica a livello di edificio (10–41+ $/1K contro 250 $/mese) e limiti di USPS CASS/DPV.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="API di validazione"
+	title="Smarty, Loqate, Melissa e Lob vs Mailwoman"
+	subtitle="I validatori postali dedicati eccellono quando ti serve la certificazione di recapitabilità USPS CASS/DPV o ricerche su Royal Mail PAF per la posta fisica. I team passano a Mailwoman quando pagano 10–41+ $ ogni 1.000 chiamate solo per analizzare stringhe di acquisizione disordinate, deduplicare CRM o ottenere coordinate a livello di edificio."
+	actions={[
+		{ label: "Acquista licenza commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Confronta i costi di validazione ↓", to: "#cost", variant: "secondary" },
+		{ label: "Guida alla validazione degli indirizzi", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "A 1M di record/mese",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "10K–41K $/mese",
+			mailwomanValue: "250 $/mese",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "Certificato",
+			mailwomanValue: "Non CASS/DPV",
+		},
+		{
+			label: "Dove vanno i PII dei clienti",
+			competitorLabel: "Validatori cloud",
+			competitorValue: "SaaS del fornitore",
+			mailwomanValue: "Locale / air-gap",
+		},
+		{
+			label: "Rifiuto testo non-indirizzo",
+			competitorLabel: "Validatori a regole",
+			competitorValue: "Errore fatturato",
+			mailwomanValue: "92,75% astensione locale",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Come si confrontano" },
+		{ id: "india-sea", label: "Copertura India e SEA" },
+		{ id: "cost", label: "Calcolatore dei costi" },
+		{ id: "why-switch", label: "Dove si colloca Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty, Loqate, Melissa o Lob"
+	competitorPoints={[
+		"Stampi posta fisica massiva e richiedi per legge la certificazione USPS CASS, la conferma di recapitabilità DPV o gli aggiornamenti di cambio indirizzo NCOA per accedere agli sconti postali.",
+		"Ti servono verifiche commerciali su Royal Mail PAF o controlli proprietari di esistenza della cassetta postale (ad esempio per confermare se Suite 4B riceve attualmente posta).",
+		"Vuoi un fornitore SaaS ospitato che gestisca per tuo conto i contratti postali nazionali commerciali.",
+	]}
+	mailwomanPoints={[
+		"Stai pagando 10–41 $/1K in crediti di validazione solo per analizzare moduli su riga singola, standardizzare record, deduplicare tabelle CRM o geocodificare edifici.",
+		"Vuoi ripulire, analizzare e filtrare localmente i dati non-indirizzo prima di inviare a un validatore CASS/DPV soltanto gli indirizzi effettivamente destinati alla spedizione postale.",
+		"Normative sanitarie, assicurative, fintech o governative vietano l'invio di nomi e indirizzi dei clienti a API SaaS di validazione di terze parti.",
+		"Disponi già di dataset nazionali su licenza (come OS AddressBase Core) e vuoi eseguirli in locale accanto ai 26 registri nazionali aperti di indirizzi.",
+	]}
+/>
+
+## Come si confrontano \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="Confronto tra API di validazione indirizzi e Mailwoman"
+	groups={[
+		{
+			title: "Ambito e certificazione postale",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ Recapitabilità postale certificata",
+						detail:
+							"Verifica i punti di consegna USPS attivi, gli indicatori di immobile sfitto e l'idoneità agli sconti postali.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ Non è un validatore CASS/DPV",
+						detail:
+							"Mailwoman esegue analisi strutturale, controlli sintattici del codice postale e risoluzione geografica, non certificazione dell'esistenza della cassetta postale USPS.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Analisi di input disordinati e deduplicazione",
+					competitor: {
+						value: "Chiamate remote a consumo",
+						detail: "Addebita ogni ricerca anche in caso di refusi, note di consegna o riesecuzioni ETL interne.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Parser neurale locale illimitato",
+						detail:
+							"Analizza localmente insegne, appartamenti, caselle postali, incroci e stringhe CJK con il 92,75% di astensione sui non-indirizzi.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Geocodifica a livello di edificio e BYOD",
+					competitor: {
+						value: "SKU aggiuntivo premium",
+						detail:
+							"Le coordinate a livello di edificio rientrano spesso in piani più costosi (Smarty Rooftop, Loqate Geocode).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Strati SQLite locali inclusi",
+						detail:
+							"Include 26 registri nazionali aperti più OpenStreetMap e supporta tabelle private dei clienti o OS AddressBase.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Costi e residenza dei dati",
+			rows: [
+				{
+					topic: "Prezzo di listino per 1.000 chiamate",
+					competitor: {
+						value: "10–41+ $/1K di listino",
+						detail:
+							"Lob Growth è vicino a 10 $/1K, Google Address Validation a 17 $/1K, i pacchetti crediti Loqate intorno a 41 $/1K.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) o 250 $/mese fissi",
+						detail: "La stessa tariffa fissa che tu ripulisca 50.000 o 50.000.000 di record al mese.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Residenza dei PII dei clienti",
+					competitor: {
+						value: "SaaS cloud di terze parti",
+						detail:
+							"Ogni indirizzo cliente raggiunge un'API esterna del fornitore (Melissa offre binari on-premise legacy su preventivo personalizzato).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Locale, VPC, browser o air-gap",
+						detail: "Gira interamente nel tuo runtime o nella scheda del browser senza alcuna telemetria in uscita.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Recapitabilità in India e nel Sud-est asiatico \{#india-sea\}
+
+Le API di certificazione postale costruite attorno a USPS CASS negli Stati Uniti o a Royal Mail PAF nel Regno Unito incontrano limiti strutturali in Asia meridionale e nel Sud-est asiatico, dove le poste nazionali non pubblicano archivi dei punti di consegna a livello stradale paragonabili alla copertura PAF occidentale e gli indirizzi reali mescolano punti di riferimento, sotto-località, vicoli (`gang`, `soi`) e suddivisioni amministrative (`RT/RW`, `barangay`, `tambon`).
+
+Copertura pubblicata dei dati di riferimento dei fornitori per **India (`IN`)**, **Indonesia (`ID`)**, **Thailandia (`TH`)**, **Vietnam (`VN`)** e **Filippine (`PH`)** (verificata nella documentazione ufficiale dei fornitori il 2026-12-18):
+
+| Provider                      | India (`IN`)                | Indonesia (`ID`)            | Thailandia (`TH`)           | Vietnam (`VN`)              | Filippine (`PH`)                | Note                                                                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loqate**                    | `L4-` verifica · `L4` geo   | `L4-` verifica · `L4` geo   | `L4-` verifica · `L4` geo   | `L4-` verifica · `L4` geo   | `L3` verifica · `L3` geo        | `L4-` indica copertura dei punti immobile `< 50%`, mentre `L3` è il livello stradale (thoroughfare). I prezzi enterprise a volume richiedono preventivo.                                                                                                                        |
+| **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | `AV-4` è Premises (sotto `AV-5` Delivery Point). `G-5` è Rooftop, `G-4` è Interpolated Rooftop; i prezzi enterprise richiedono preventivo.                                                                                                                                      |
+| **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | Precisione massima pubblicata per indirizzo e geocodifica della International Street API, fatturata come SKU internazionale separato.                                                                                                                                           |
+| **Informatica AddressDoctor** | Pacchetto paese su licenza  | Pacchetto paese su licenza  | Pacchetto paese su licenza  | Pacchetto paese su licenza  | Pacchetto paese su licenza      | Supporta tutti e cinque i paesi tramite i file dati paese di Address Verification. La profondità passa da immobile o via in ambito urbano al fallback su codice postale o località, e le matrici di profondità per paese sono nel portale clienti (solo preventivo enterprise). |
+
+### Intelligenza logistica indiana addestrata sugli esiti vs validazione postale PAF
+
+Poiché India Post non pubblica un file PAF a livello stradale di tipo occidentale, i corrieri e-commerce indiani hanno sviluppato un'**intelligenza degli indirizzi addestrata sugli esiti** invece della validazione su file postali:
+
+- **Delhivery Maps (`GeoNaksha LLM`)** analizza, corregge e geocodifica indirizzi indiani informali ricchi di punti di riferimento sulla base di **oltre 4 miliardi di consegne completate in più di 18.800 codici PIN** (`3M+` consegne giornaliere) e aggiunge una Visit Verification API che conferma se Delhivery ha consegnato fisicamente a un indirizzo entro una determinata finestra temporale (prezzi enterprise personalizzati).
+- **Shiprocket Sense** combina l'analisi NLP degli indirizzi indiani e il punteggio di qualità con la **previsione del rischio di Return-to-Origin** sulla rete dei corrieri, segnalando prima della spedizione gli ordini in contrassegno (Cash-on-Delivery) incompleti, vaghi o ad alto rischio (prezzi enterprise personalizzati).
+
+Queste piattaforme prevedono **se un corriere riuscirà a trovare l'indirizzo e completare una consegna in contrassegno**. Questo compito è diverso sia dalla certificazione delle cassette postali USPS CASS/PAF sia dal motore locale di Mailwoman. L'obiettivo di supporto registrato di Mailwoman per `IN` (`en-Latn`) è attualmente a **profondità `locality`** (affiancato dalla decodifica offline deterministica di India Post DIGIPIN fino a `~3.8 m`, OpenStreetMap opzionale e SQLite BYOD per tabelle private dei punti di consegna). Usa Mailwoman in locale per analizzare testi di checkout indiani e del Sud-est asiatico non strutturati, filtrare il testo spazzatura e montare la tua tabella storica di consegne a costo fisso — e abbinalo a un'API carrier per il rischio Return-to-Origin o a uno specialista regionale quando ti serve lo storico consegne della rete corrieri. Consulta i nostri confronti regionali dedicati per [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [NextBillion.ai](/compare/nextbillion) e [OneMap (Singapore)](/compare/onemap).
+
+## Confronto interattivo dei costi \{#cost\}
+
+Confronta i prezzi di listino pubblicati per Smarty US Address Verification, Postcoder UK PAF, Loqate Address Capture, Lob US Address Verification, Google Address Validation Pro e Radar Validation con la licenza a tariffa fissa di Mailwoman. Consulta anche i nostri approfondimenti dedicati [Smarty vs Mailwoman](/compare/smarty) e [Postcoder vs Mailwoman](/compare/postcoder).
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	heading="Come gestiscono le API cloud di validazione nomi di attività e appartamenti disordinati?"
+	intro="Gli utenti incollano abitualmente nomi di negozi e numeri di appartamento direttamente in un unico campo di checkout. Osserva cosa costa ciascun approccio su un testo di acquisizione rumoroso:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="API di validazione cloud"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Consuma crediti a pagamento a ogni tentativo"
+	competitorMeta="Fattura 0,01–0,04+ $ per ricerca anche quando gli utenti incollano nomi di negozi, campi formattati male o inviano di nuovo moduli invariati."
+	mailwomanOutcome="Ripulito e strutturato in locale a 0 $/chiamata"
+	mailwomanMeta="Analizza e valida la struttura in locale in Node.js o nel browser, riducendo la spesa esterna per CASS/DPV o sostituendola completamente quando la certificazione postale non è necessaria."
+/>
+
+## Dove Mailwoman sostituisce — o precede — un validatore postale \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Smetti di pagare tariffe da certificazione postale per analisi e geocodifica",
+			body: "Molti team acquistano Loqate, Smarty o Lob quando ciò di cui hanno realmente bisogno è l'analisi di moduli su riga singola, la validazione sintattica dei codici postali, la deduplicazione CRM e le coordinate a livello di edificio. Mailwoman gestisce tutte e quattro le funzioni in locale con una licenza a tariffa fissa (250 $/mese per le aziende idonee, oppure accordi Enterprise sopra tale soglia).",
+		},
+		{
+			title: "Usa Mailwoman come pre-filtro locale prima di CASS/DPV",
+			body: "Se hai davvero bisogno della recapitabilità postale USPS DPV sulle etichette di spedizione finali, analizza, deduplica e scarta localmente il testo non-indirizzo (92,75% di astensione) prima con Mailwoman, così paghi i validatori a valle solo per indirizzi univoci, strutturalmente completi e destinati alla spedizione.",
+		},
+		{
+			title: "Mantieni gli indirizzi dei clienti regolamentati nella tua VPC",
+			body: "Cartelle cliniche, polizze assicurative e moduli di onboarding KYC restano entro il perimetro della tua rete o nella scheda del browser dell'utente fino all'invio.",
+		},
+		{
+			title: "Un solo parser per oltre 215 regioni invece di pacchetti crediti per paese",
+			body: "I validatori tradizionali vendono pacchetti di crediti internazionali separati con moltiplicatori elevati per ricerca. Mailwoman include un unico modello globale da 22 MB che copre nativamente alfabeti latini e CJK.",
+		},
+	]}
+/>
+
+Consulta [Prezzi Loqate](https://www.loqate.com/en-us/pricing/), [Copertura dati per paese Loqate](https://docs.loqate.com/data-coverage/introduction), [Copertura per paese Melissa](https://docs.melissa.com/other/data-coverage-by-country-index.html), [Riferimento Smarty International Street API](https://www.smarty.com/docs/apis/international-street-api/reference), [Informatica Address Verification](https://www.informatica.com/products/data-quality/informatica-address-verification.html), [Prezzi Lob](https://www.lob.com/pricing), [Delhivery Maps](https://www.delhivery.com/maps) e [Shiprocket Sense](https://www.shiprocket.in/sense/).
+
+<CompareCTA
+	heading="Valida e struttura gli indirizzi senza alcun costo per record"
+	lead="Esegui localmente analisi di acquisizione e deduplicazione su milioni di righe prima di decidere se una chiamata USPS CASS a valle sia davvero necessaria."
+	links={[
+		{ label: "Validazione degli indirizzi in ingresso", to: "/features/address-validation" },
+		{ label: "Deduplicazione dei record", to: "/features/record-deduplication" },
+		{ label: "Calcolatore dei prezzi completo", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
