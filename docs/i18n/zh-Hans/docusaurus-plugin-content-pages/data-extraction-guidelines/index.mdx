@@ -1,0 +1,53 @@
+---
+title: 数据提取准则
+description: 规范 Mailwoman 获取、筛选和许可地理与地址数据的标准，以及对社区贡献数据源的要求。
+---
+
+# 数据提取准则
+
+最后更新：2026 年 12 月 1 日。
+
+本准则说明 Sister Software 如何为 Mailwoman 获取、筛选和许可地理参考数据与地址训练语料库，以及适用于任何社区贡献数据源、适配器或提取配方的要求。
+
+## 1. 优先使用官方发布源而非网页抓取
+
+只要有公开文档说明的官方发布渠道可用，Mailwoman 一律优先从中获取地理与地址数据，包括国家及地方地址登记库、开放数据门户、INSPIRE 下载服务、OpenStreetMap 区域提取包、Who's On First、GeoNames、Overture Maps 以及 Census TIGER。
+
+优先采用官方批量下载、带版本号的归档文件和公开文档化的 API，而非自动化 HTML 抓取。
+
+## 2. 自动化提取边界
+
+在提议或使用自动化方式从网页来源收集地理或邮政数据时，提取行为必须遵守以下边界：
+
+- **仅限公开可观测事实：** 仅收集与地址解析和地理编码相关的公开可观测地理、邮政和地点事实（例如街道名称、行政区划边界、邮政编码、公共场所及已公开的组织机构地址）。排除非公开、受访问限制或私密空间的数据。
+- **尊重站点协议与条款：** 遵守 Robots 排除协议（`robots.txt`）、Sitemaps 协议、公布的速率限制以及来源网站的服务条款。不得绕过身份验证、访问控制或反爬虫限制。
+- **最小化收集：** 仅抓取地址结构、溯源信息或地理定位所需的字段，剔除无关的页面内容或用户资料。
+
+## 3. 个人数据排除
+
+正如我们的[隐私政策](/privacy#where-our-training-data-comes-from)所述，2026-09-30 之后构建的 Mailwoman 语料库仅包含组织机构地址和公开地理记录，排除可识别自然人的地址。
+
+`packages/corpus/data/address-source-register.json` 中的每一个候选数据源在导入前都必须经过个人数据审查。包含可识别自然人记录的数据源（例如未明确界定公共机构地址边界的个体经营者登记库）以及未经审查的数据源，均会被语料库构建流水线拒绝。
+
+## 4. 许可选定与数据库权利
+
+在任何数据集进入 Mailwoman 训练语料库或托管参考数据包之前，必须在 `packages/corpus/data/address-source-register.json` 中记录并选定其许可条款：
+
+- **明确覆盖各项操作：** 选定的许可决策必须记录发布者的授权是否涵盖实际执行的每一项操作（`transform`、`train`、`distribute-rows`、`distribute-derived` 和 `distribute-model`），以及是否允许商业使用。
+- **特定司法管辖区的数据库权利：** 在承认特殊数据库权利（sui generis database rights）的司法管辖区（包括欧盟、欧洲经济区和英国），数据行必须获得发布者的明确授权。针对事实性数据的公有领域或无版权规则仅在该司法管辖区有明确依据时适用，且绝不覆盖发布者的限制性条款。
+- **原始来源核验：** 直接对照发布者自身的元数据或条款文档核验许可证，而不能仅依赖二级聚合方的标注。
+- **保留溯源信息：** 在图层清单、`PROVENANCE.json` 以及 CycloneDX 数据物料清单（BOM）中保留数据源标识符、发布版本时点、摘要值及必需的署名声明。已发布的数据包清单请参阅[数据与许可](/product/data-and-licensing)。
+
+## 5. 社区贡献的数据源与提取配方
+
+在提交新增数据适配器、数据源条目或提取配方的拉取请求之前：
+
+1. 在 [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) 上提交 Issue，说明数据发布者、下载 URL、官方许可文本以及个人数据范围。
+2. 确认采集方法符合上述第 1 至第 4 节的要求，以及[社区准则](/community-guidelines)和 [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md) 中的贡献条款。
+3. 提供完整的溯源元数据，使下游运营方能够将每一份衍生制品追溯回其发布者及发布版本时点。
+
+## 6. 如何报告数据提取或数据源问题
+
+- 如需申请从托管数据包或持有的语料库中移除数据集或特定记录，请按照[数据删除申请](/data-takedown)流程发送邮件至 [takedown@sister.software](mailto:takedown@sister.software)。
+- 如需提交版权侵权通知，请按照[版权下架申请](/copyright-takedown)流程发送邮件至 [dmca@sister.software](mailto:dmca@sister.software)。
+- 如需咨询一般性许可或数据源问题，请发送邮件至 [hello@sister.software](mailto:hello@sister.software)。

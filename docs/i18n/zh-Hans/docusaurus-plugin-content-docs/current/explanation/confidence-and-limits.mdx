@@ -1,0 +1,33 @@
+---
+title: 置信度分数能说明什么
+description: 为什么解析得分无法证明地点身份、坐标精度或地址有效性。
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# 置信度分数能说明什么
+
+较高的 `confidence` 数值能否说明一条地址有效？它只描述了某个组件标签是如何被选中的。一个被正确标注为 `locality` 的文本仍可能对应多个地点，一个被正确标注为 `house_number` 的文本也仍可能只匹配到整条街道的坐标。这些问题都需要独立的证据来回答。
+
+## 该分数属于标签决策本身 \{#the-score-belongs-to-a-label-decision\}
+
+解析器会为其 `AddressTree` 中返回的每个节点分配一个分数。在神经网络路径上，树构建器会对跨度内所选切分片段的标签分数求平均值；标签修复步骤可能会在求平均之前修改这些分数。邮政编码或地名快速路径则会改用查询形态分类器或查询类别分类器的置信度。临时短语分组节点使用的是经过缩放的候选提议分数。流水线的 `path` 以及节点的 `source`（如存在）有助于判断该节点由哪种机制生成。
+
+这些分数的来源各不相同。如果用单一阈值横跨这些机制进行截断，就会混用不同含义的度量值。[检查解析背后的决策教程](../tutorials/inspect-a-parse.mdx)展示了 `apt 4b 350 5th ave new york ny 10118` 的各节点分数，但这单个结果并不能给出其他地址的错误率。
+
+[复核解析结果指南](../guides/review-parse-results.mdx)提供了一个具体区分。对于 `350 5th Ave, New York, NY 10118`，其策略返回 `ready`；而对于 `PO Box 1234, Springfield, IL 62701`，其策略返回 `review`。两行数据的最低节点分数完全相同（`0.910`），但策略通过检查查询类别与必填组件，将它们分配到了不同的处理路径。
+
+校准表可以将特定模型和特定评估数据集上的原始分数映射为观测到的标签频率。这些指南中使用的默认 Node.js 解析器并未启用此类校准表。如果您向 `createCalibrator` 传入了 `calibration.json`，请确认它与您实际部署的模型版本完全匹配——基于旧版模型拟合的校准表不能用于校准新版权重。确定决策阈值之前，必须针对确切的模型、区域设置、输入分布以及误判代价开展评估。[什么能够支撑模型质量声明？](./data-and-model-quality.mdx)详细解释了这一评估过程。
+
+## 地点身份有其自身的候选集合 \{#place-identity-has-its-own-alternatives\}
+
+在定位器识别出具体地理记录之前，解析器就可以将 `New York` 标注为 `locality`。地理编码结果可能会为该跨度列出多个 `candidates`。它们的分数用于在该跨度内部对候选地点进行排序，在不同跨度或不同查询结果之间没有统一度量单位。当分数为 `null` 时，会附带 `scoreUnmeasured` 说明为何未记录分数。
+
+对于部分纯地名查询，当存在两个不同的可排序地点且排名第一的候选未能通过优势检验时，`declared_ambiguity` 会标记该结果。被选中的候选仍会保留在结果中；没有该标记也并不证明地点唯一，因为可能缺少可排序的备选项，或者查询走了其他路径。当地点身份至关重要时，请直接检查候选列表。
+
+## 坐标需要地理证据支撑 \{#a-coordinate-needs-geographic-evidence\}
+
+`resolution_tier` 指明所选坐标点来源于地址点、插值估算、街道、邮政编码还是行政区划。`coordinate_source` 为提供来源信息的命中记录保存来源标记，`epistemic_status` 则描述现有坐标证据所支持的结论类型。返回的 `uncertainty_m` 是以米为单位的不确定半径；`null` 表示未报告半径。这些字段中的任何一个都不能将解析节点得分转化为到真实目的地的实测距离。[为什么地理编码坐标具有精度等级](./geocoding.mdx)解释了坐标选择机制。
+
+当未能选出任何坐标时，地理编码结果可以返回 `lat: null`、`lon: null` 以及 `epistemic_status: unresolved`。即使选出了坐标，结果中仍可能带有歧义或粗粒度提示。应用程序只有在明确自身业务所需的地点身份、精度等级、数据来源和误差证据之后，才能决定是否接受某条结果。[结果架构](../reference/schema.mdx)定义了这些字段，[复核地理编码证据指南](../guides/review-geocode-evidence.mdx)展示了如何检查它们。

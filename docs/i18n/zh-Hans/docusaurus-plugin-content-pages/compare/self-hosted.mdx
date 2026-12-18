@@ -1,0 +1,144 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: 选择自托管地理编码器
+description: 从全球数据内存占用、云主机适配、搭建耗时与真实地址精度四个维度，对比 Nominatim、Pelias、Photon 与 Mailwoman。
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="自托管引擎"
+	title="选择自托管地理编码器"
+	subtitle="自托管能将客户地址留在您的自有网络内，但绝大多数开源地理编码器都需要庞大的数据库服务器和耗时数天的索引构建。Mailwoman 60 秒即可开始解析，全球检索内存占用不足 1 GB，并直接提供免构建索引的预构建 SQLite 文件。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "内存与云主机适配 ↓", to: "#memory", variant: "secondary" },
+		{ label: "索引构建耗时 ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "全球数据内存", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
+		{ label: "全球数据内存", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "全球索引构建",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1–3 天",
+			mailwomanValue: "0 分钟",
+		},
+		{ label: "商铺名 + 地址", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "内存与云主机适配" },
+		{ id: "setup-time", label: "索引构建耗时" },
+		{ id: "accuracy", label: "真实场景精度" },
+		{ id: "deep-dives", label: "各引擎深度对比" },
+	]}
+/>
+
+## 内存占用、云计算 TCO 与各引擎适用场景 {/* #memory */}
+
+内存大小决定了自托管地理编码器能够部署在哪些环境中——即便软件本身开源免费，硬件规格依然决定了每月的实际云账单。一套全球版 Nominatim（`128 GB+` 内存）或 Pelias（`75 GB` 内存）集群仅云主机费用就高达每月 `$500–$1,000+`，还不算工程运维人力。Mailwoman 直接在不足 `1 GB` 内存中读取不可变 SQLite 文件，只需每月 `$6–$24` 的轻量容器（按挂载国家配置磁盘）即可运行，而 22 MB 地址解析器甚至可以直接运行在浏览器标签页内。
+
+<ComparisonBarChart
+	title="全球数据所需内存（越低越好）"
+	subtitle="Pelias、Photon 与 Mailwoman 为热态服务实测内存；Nominatim 为官方全球最低配置要求。"
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ 内存",
+			note: "PostgreSQL 全球导入需要 128 GB+ 内存与 1 TB+ NVMe 磁盘。",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB 内存",
+			note: "六个容器与一套 Elasticsearch 集群（约 437 GB 磁盘）。",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 GB 内存",
+			note: "单个 Java 与 OpenSearch 容器（约 89 GB 磁盘）。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB 内存",
+			note: "单个 Node.js 进程读取只读 SQLite 文件。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## 零索引构建——60 秒开始解析 {/* #setup-time */}
+
+大多数自托管全球地理编码器都需要先配置高规格主机、下载原始 OpenStreetMap 提取包，然后等待数据库导入工具运行数天。Mailwoman 通过 `npm` 安装，不到一分钟即可启用神经网络解析器；地理编码直接打开预构建的只读 SQLite 国家或全球文件，彻底免去导入与索引构建步骤。
+
+<ComparisonBarChart
+	title="全球数据导入与索引构建耗时（越低越好）"
+	subtitle="源数据下载完成后的实际数据库导入与索引构建耗时，不含硬件采购与配置时间。"
+	unit="hrs"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ 小时",
+			note: "PostgreSQL 参数调优以及耗时数天的全球导入与索引构建。",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ 小时",
+			note: "编排六个容器、加载五份数据集并等待 Elasticsearch 索引完成。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 分钟构建",
+			note: "执行 npm install 后即可解析；直接挂载预构建 SQLite 数据包，无需数据库导入。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 真实场景地址精度 {/* #accuracy */}
+
+处理干净规范的地址很容易，但真实用户会在街道前粘贴商铺名、填写公寓门牌号、漏打逗号，甚至在搜索框里输入非地址文本。Mailwoman 会先用内置神经网络模型解析这些文本，再结合覆盖 26 个国家的官方国家地址名录与可选 OpenStreetMap 图层查询坐标。
+
+<AllSelfHostedAccuracyChart />
+
+想查看原始数据表与分国家指标？请阅读[基准测试完整附录](/evidence/comparisons)。
+
+## 各引擎详细对比 {/* #deep-dives */}
+
+- **[Nominatim vs Mailwoman](/compare/nominatim)** —— PostgreSQL 全球资源占用、非规范地址处理以及即插即用的 `@mailwoman/nominatim` 兼容性。
+- **[Pelias 与 libpostal vs Mailwoman](/compare/pelias-and-libpostal)** —— 六容器 Elasticsearch 技术栈对比单进程 SQLite，以及浏览器端解析与即插即用的 `@mailwoman/libpostal`。
+- **[C libpostal vs Mailwoman](/compare/libpostal)** —— 2–4 GB 原生 C 解析器边车对比 Mailwoman 在 Node.js 与 WebAssembly 中运行的 22 MB 全球字节干模型。
+- **[Photon vs Mailwoman](/compare/photon)** —— 本地查询速度、内存占用、全球国家地址名录覆盖以及即插即用的 `@mailwoman/photon`。
+- **[MapTiler vs Mailwoman](/compare/maptiler)** —— 将 MapTiler 或 Protomaps 矢量瓦片与 Mailwoman 的本地解析器及公开固定费率自托管许可搭配使用。
+
+<CompareCTA
+	heading="以不足 1 GB 内存部署全球地理编码"
+	lead="告别耗时数天的 PostgreSQL 导入与六容器 Elasticsearch 集群。遵循 AGPL 免费开始，或选择固定 $250/月的商业许可证。"
+	links={[
+		{ label: "对比 SaaS 地理编码 API", to: "/compare" },
+		{ label: "测算自托管与 API 成本差额", to: "/pricing#monthly-cost-calculator" },
+		{ label: "完整基准测试方法", to: "/evidence/comparisons" },
+		{ label: "在本地安装 Mailwoman", to: "/start" },
+	]}
+/>

@@ -1,0 +1,89 @@
+---
+title: 为 Claude Code 安装 Mailwoman 技能
+description: 在不丢失本地修改的前提下，安装、校验、更新并恢复随包发布的 Mailwoman 项目技能。
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 为 Claude Code 安装 Mailwoman 技能
+
+`mailwoman` 软件包内置了 `skills/mailwoman/SKILL.md`。执行 `mailwoman skill install` 命令会将该目录复制到项目的 <code>.claude/skills/mailwoman/</code> 目录中。[Claude Code 项目技能文档](https://code.claude.com/docs/en/skills#choose-where-skills-load)将该位置定义为项目级技能目录。
+
+安装器在复制随包版本之前**会删除整个目标技能目录**。它不会合并本地编辑内容，也不提供内置回滚命令。无论执行安装还是更新，都请先备份已有的 <code>.claude/skills/mailwoman/</code> 目录。有关得分判断请参考[置信度与边界说明](../explanation/confidence-and-limits.mdx)。
+
+## 前提条件
+
+- <NodeRequirement />。
+- 一个运行 Claude Code 的项目。
+
+请在该项目根目录下运行以下命令。若项目尚未安装 `mailwoman`，请先安装：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+如果 <code>.claude/skills/mailwoman/</code> 已经存在，请在运行安装器前备份其当前内容。如果此前已存在备份目录，以下命令块会中止而不执行复制：
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+如果是首次安装（<code>.claude/skills/mailwoman/</code> 尚不存在），可跳过上述备份命令。请保留备份直至确认替换版本无误；由于安装器会先删除再复制，复制失败可能导致目标目录为空。
+
+## 1. 安装随包技能
+
+在项目根目录中运行已安装的 CLI：
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest` 接收一个项目目录路径。无论当前工作目录在哪里，命令都会写入该目录下的 <code>.claude/skills/mailwoman/</code>。成功后退出码为 0，输出 `PASS (1/1 checks)` 及安装路径，并在目标位置写入 `SKILL.md`。
+
+## 2. 校验已复制的文件
+
+检查目标文件是否存在且与已安装软件包中的副本完全一致：
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+当安装副本与软件包内容一致时，两条命令均返回退出码 0。安装后的文件以 `name: mailwoman` 开头，涵盖地址解析、地理编码、校验、配置与缺陷报告说明。随后使用 Claude Code 校验项目技能目录：
+
+```sh
+claude plugin validate .claude/skills
+```
+
+校验通过时会打印 `Validation passed`。该校验负责检查技能文件的结构规范。Claude Code 会在该项目中启动的会话里加载该项目技能。如果希望与团队其他贡献者共享此技能，请将审核通过的技能文件提交到代码库中。
+
+## 3. 更新或恢复技能
+
+升级项目中的 `mailwoman` 软件包后，请先按照“前提条件”中的步骤备份现有技能，再重新运行安装与校验命令。安装器会从当前 `node_modules/mailwoman` 中的版本复制技能，删除 <code>.claude/skills/mailwoman/</code> 中本地新增的文件，并将 `SKILL.md` 恢复为随包版本。请先审阅本地改动，再决定是否重新应用。
+
+如果替换后的版本不符合需求，可在项目根目录恢复先前保存的目录。以下命令块仅在 <code>.claude/skills/mailwoman.before-update/</code> 存在且 <code>.claude/skills/mailwoman.updated/</code> 未被占用时执行移动：
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+如果存在替换后的版本，命令会将其保留在 <code>.claude/skills/mailwoman.updated/</code> 供检查。无论替换版本是否存在，还是因复制失败导致目标目录缺失，备份的技能都会恢复到 Claude Code 的项目路径中。这些命令仅移动项目技能目录，不会改动已安装的 npm 软件包。
+
+## 技能涵盖的内容
+
+随包提供的文件介绍了 `mailwoman doctor`、一次解析调用、地理编码配置，以及提交缺陷报告时应附带的字段。它向 Claude Code 提供操作指导，本身并非可执行的 Mailwoman 工具。最新的问题反馈流程请参见[报告问题](./report-a-problem.mdx)。在采纳技能中关于置信度的建议前，请核实其引用的评估研究是否针对您当前安装的模型权重。

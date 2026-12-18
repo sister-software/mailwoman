@@ -1,0 +1,135 @@
+---
+title: 利用物业档案与监管数据规划光纤 MDU 建设
+description: 区分建筑入口与地块质心，在资本支出建模前暴露冲突的户数统计，无混用地融合 BDC/Ofcom/BDUK 图层，并构建共享路由光纤建设模型。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 利用物业档案与监管数据规划光纤 MDU 建设
+
+当电子表格把地块质心当成临街入口、对相互冲突的公寓户数简单取平均，或将邮政编码级别的“100% 千兆覆盖”汇总误认为每一栋物业均已覆盖时，光纤建设团队不仅会白白耗费数月时间，还会导致外部管线资本支出（capex）错配。
+
+本工作流将 Mailwoman 的地址解析器、类型化落位元数据、宽带监管图层、时点物业档案以及共享路由建设经济模型整合在一起，确保每一项规划决策都可追溯至注明日期且可验证的数据源。
+
+## 公开 npm 包与企业宽带扩展包
+
+| 层级             | 软件包                                                                                                | 提供的能力                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **npm 公开包**   | `mailwoman`、`@mailwoman/core`、`@mailwoman/dossier`、`@mailwoman/bdc`、`@mailwoman/geocoder-service` | 全球地址解析、类型化入口/建筑物级（屋顶级）落位、时点可审计档案、美国 FCC Broadband Data Collection (BDC) 读取器与纯代码 OS Data Hub 委托。 |
+| **商业企业套件** | `@mailwoman/ofcom`、`@mailwoman/bduk`、`@mailwoman/opportunity-map`、`@mailwoman/route-scenarios`     | 英国 Ofcom Connected Nations 与 BDUK UPRN 读取器、楼宇/片区/路由商机 GeoJSON，以及共享管沟 NPV 现金流建模。                                 |
+
+## 前提条件
+
+- <NodeRequirement />。
+- 已初始化并安装 `candidate` 数据的本地数据根目录（参见[安装、检查、回滚与清理本地数据](./operate-data.mdx)）。
+- 您在本地持有的可选区域监管数据集（面向美国市场的 FCC BDC SQLite 图层，以及面向英国市场的 Ofcom、BDUK、NSUL 和 Environment Agency 洪水图层）。
+
+## 架构：从杂乱站点清单到建设经济模型
+
+每个阶段都保留数据溯源，并拒绝将缺失的申报记录静默转换为零值：
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions)"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(FCC BDC, Ofcom, BDUK, Flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, cash flow, NPV)"]
+    Econ --> Map
+```
+
+## 1. 区分建筑入口与地块质心
+
+先解析杂乱的站点与公寓地址字符串，确保在关联规划表或外部名录之前提取出干净的 `house_number`、`street`、`unit`、`locality` 和 `postcode`。
+
+当精细地址点图层命中时，`GeocodeResult` 会返回类型化的坐标元数据：
+
+- **`placement`：** 在源图层有记录时将坐标归类为 `entrance`、`rooftop`、`parcel`、`access` 或 `unknown`，避免入户光缆估算把后院地块质心误当作临街入口。
+- **`positions`：** 当建筑物存在多个入口或单元级坐标时，提供可选的排序候选位置列表（搭配 `includePositions: true` 与 `positionPreference`）。
+- **`coordinate_source.source_snapshot_date`：** 记录源文件的确切数据版本日期（`YYYY-MM-DD`）。
+
+## 2. 叠加宽带监管与灾害图层，杜绝静默归零
+
+每个监管图层读取器都严格贴合发布方的原始地理粒度，绝不凭空编造精度，也不会把缺失申报折叠为零：
+
+| 图层                   | 司法管辖区与数据源                  | 核心规划保障                                                                                                                                                                                                              |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`@mailwoman/bdc`**   | 美国 FCC Broadband Data Collection  | 按 15 位人口普查街区（census block）读取有线电视（`40`）与 FTTP（`50`）申报记录，并将 `nearestInfrastructure` 电信兴趣点与 H3 覆盖网格配对。将 CostQuest `location_id` 保留为不透明关联键，不导入受限的 Fabric 几何图形。 |
+| **`@mailwoman/ofcom`** | 英国 Ofcom Connected Nations        | 强制区分输出区（output-area）与邮政编码粒度，防止调用方将邮政编码百分比误读为物业级数量。                                                                                                                                 |
+| **`@mailwoman/bduk`**  | 英国 BDUK UPRN 级 OMR 发布数据      | 明确区分 `null`（未知）与 `false`（未覆盖），并在导入前标记重复 UPRN 或行数不一致问题。                                                                                                                                   |
+| **`@mailwoman/flood`** | 英格兰 Environment Agency Flood Map | 读取带有版本日期记录的已封存 `flood.db`，并将 Flood Zone 1 显式报告为指定的零风险区（designated zero）。                                                                                                                  |
+
+## 3. 构建时点物业档案（`@mailwoman/dossier`）
+
+将校验后的记录传入 `buildDossier(records, { asOf })`，即可严格仅依据 `asOf` 当日或之前可得的证据评估每栋建筑——将后续申报排除在历史基线对比之外：
+
+- **标识与落位：** 关联地块、建筑、入口、单元、外部标识符（`uk:uprn`、`nyc:bin` 或不透明的 CostQuest `location_id`）以及空间范围归属（`planning-authority`、`census-block`、`postcode`）。
+- **分阶段户数统计：** 独立追踪 `planned`、`completed` 和 `occupied` 户数。当两份权威数据源在同一建筑与同一日期上发生冲突时，档案会将总数标记为 `unresolved` 并同时呈现两个数值，而不会静默择一。
+- **可溯源主张与报告：** 每条主张均记录其属于 `observed`、`designated`、`derived` 还是 `inferred`，并附带观测日期和引用的源 ID。
+
+## 4. 导出商机地图与共享路由建设经济模型
+
+`@mailwoman/opportunity-map` 在三个尺度上将档案投影为 GeoJSON：
+
+- **楼宇尺度（`buildingFeatures`）：** 将每栋建筑分类为 `unknown_unit_count`、`zero_premises`、`partial_availability`、`known_unserved` 或 `unknown_coverage`。区域范围级申报绝不会将整栋 MDU 标记为全覆盖。
+- **片区尺度（`districtFeatures`）：** 按规划辖区或人口普查区汇总已确定建筑，同时将未落位、存在歧义及户数未决的建筑单独列示计数。
+- **路由尺度（`routeFeatures` + `@mailwoman/route-scenarios`）：** 对选定建筑集群共用的每段管沟或外部管线仅计费一次，避免按独立建设成本重复计入。所有财务计算均采用精确的最小货币单位整数运算，若所选集群包含户数未决建筑或存在重叠的在建组合项目，系统将拒绝计算 capex。
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## 真实案例拦截：伦敦与布鲁克林示例
+
+独立保留来源记录能够揭示扁平电子表格所掩盖的规划风险：
+
+- **户数未决及时叫停错误的 capex 测算（伦敦 — `130-154, 154a Pentonville Road`、`N1 9JE`）：** GLA 的 London Development Database 记录的规划户数为 `119`，而 Stage 2 转交文件记录为 `118`。档案将该建筑标为 `unknown_unit_count`，片区汇总明确报告存在 `1` 栋未决建筑而非盲目猜测，路由方案建模也会在规划师解决分歧之前拒绝继续计算。
+- **邮政编码平均值掩盖了 UPRN 级空白点（伦敦 — `112-132 Cricklewood Lane`、`NW2 2DP`）：** Ofcom 报告 `NW2 2DL` 的千兆覆盖率为 `100%`，但 BDUK 2026 年 5 月发布的 UPRN 数据显示，`50 m` 范围内的 `77` 个 UPRN 中有 `5` 个属于 `Gigabit White`。档案会将两条主张连同各自来源日期并列展示。
+- **历史 BDC 快照解释可服务性缺口（布鲁克林 — `11 Ocean Parkway`、`11218`）：** 当 `asOf` 日期设为 `2023-06-30` 时，该建筑所在普查街区显示 `0` 条 FTTP 记录，而周边普查区有 `70` 条记录，由此将入户安装问题与干线路由假设区分开来。将 `asOf` 推进至 `2026-10-05` 后，引入了 `2025-12-31` 的 FTTP 申报（`6` 条记录），该异常随之解除。
+- **共享管沟经济模型量化增量建设价值：** 在两栋建筑共用一段 `400 m` 地下管沟（已完工户数分别为 `24` + `16`）的示例中，各自独立建设的 capex 分别为 `$13,000` 和 `$14,000`，而共享路由模型对 `$11,000` 的公共管沟仅计费一次，合并总成本为 `$16,000`（接入第二栋建筑的增量成本仅 `$3,000`）。
+
+## 隔离受限授权数据
+
+电信团队通常持有受许可限制的 Ordnance Survey AddressBase Core 文件、CostQuest Fabric 表或专有管线资产清单，这些数据不能与 `ODbL-1.0` OpenStreetMap 数据混合。Mailwoman 通过[构建私有地址图层并集成 Ordnance Survey API](./bring-your-own-address-data.mdx)中介绍的两条纯代码路径实现隔离：
+
+1. **私有本地 SQLite 图层：** 将客户 CSV 或 AddressBase Core 导出文件构建为独立的本地 `tier: "private"` 已封存 SQLite 文件，在任何开放图层之外完整保留 `UPRN`、`USRN` 和 `TOID`。
+2. **权威 API 委托：** 使用 `createOSHybridGeocoderProvider` 封装本地地理编码器，确保非英国查询和非地址噪声在本地消化，仅用您自己的 API 密钥将符合条件的英国查询发送给 OS Data Hub。
+
+## 评估企业宽带扩展包
+
+如需获取 `@mailwoman/ofcom`、`@mailwoman/bduk`、`@mailwoman/opportunity-map` 或 `@mailwoman/route-scenarios` 的商业授权，或探讨区域光纤部署方案，欢迎预约沟通。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="预约沟通" />
+</p>
+
+## 相关内容
+
+- [电信与光纤 MDU 概览](/features/telecom-fiber-mdu)：了解业务成果与部署经济性。
+- [构建私有地址图层并集成 Ordnance Survey API](./bring-your-own-address-data.mdx)：了解私有 BYOD SQLite 图层与 OS Data Hub 委托。
+- [结果模式参考](../reference/schema.mdx)：查看 `GeocodeResult`、`AddressPlacement` 和 `AddressPosition` 的完整定义。

@@ -1,0 +1,47 @@
+---
+title: 数据删除申请
+description: 如何申请从 Sister Software 维护的参考数据包和训练语料库中移除特定记录或数据集。
+---
+
+# 数据删除申请
+
+最后更新：2026 年 12 月 1 日。
+
+Sister Software 由特拉华州有限责任公司 **Nirrius LLC** 运营。
+
+本页说明个人、组织或数据集发布者如何申请从 Sister Software 托管的地理参考数据包（`public.mailwoman.post`）、我们维护的训练语料库或已发布的数据产物中移除特定记录或源数据集。如需依据 DMCA 提出版权侵权主张，请使用[版权下架申请](/copyright-takedown)页面（`dmca@sister.software`）。
+
+## 如何提交数据删除申请
+
+请将您的申请发送电子邮件至 [takedown@sister.software](mailto:takedown@sister.software)，并提供以下详细信息：
+
+1. **申请人信息：** 您的全名、所属组织（如代表公司、公共机构或数据发布者行事）以及联系电子邮箱地址。
+2. **涉及的数据产物：** 具体的参考数据包、语料库数据源或文件，例如通过 `mailwoman data --list` 查看的数据包标识符及版本时点（`candidate`、`poi`、`fr`、`us`）、`PROVENANCE.json` 或 CycloneDX 数据物料清单中的数据源标识符，或 `mailwoman.post` 上的 URL。
+3. **具体记录：** 能够准确识别受影响记录的信息，例如地址文本、坐标、地点标识符、源数据行标识符或数据集 URL。
+4. **申请理由：** 说明申请移除的原因（例如涉及自然人的个人数据、敏感或不准确的地理信息、已撤回的公开数据发布，或上游许可限制），并附上相关支持参考或通知。
+
+在执行申请前，我们可能会要求对申请人的身份或授权进行合理核验。
+
+## 我们如何处理申请
+
+我们会本着善意审查经过身份验证的申请，并依据适用法律及我们的数据源准入规则采取行动。若我们自行发现不准确、许可不当或超出范围的记录，我们也保留主动移除或屏蔽相关数据的权利。
+
+当移除请求成立时，Sister Software 可在我们控制的系统上采取以下措施：
+
+- 在 `public.mailwoman.post` 托管的参考数据包中移除或屏蔽受影响的记录，或下架受影响的数据包产物。
+- 从我们持有的训练语料库中移除受影响的记录或数据源。
+- 在 `packages/corpus/data/address-source-register.json` 中将该数据源标记为拒绝或排除，以确保未来的语料库构建和训练运行不再包含它。
+
+## 技术与运维限制
+
+Mailwoman 的架构将我们的托管分发与独立运营方及上游发布者相分离：
+
+- **自托管部署：** Mailwoman 运行在各运营方自有的基础设施上。我们无法检查、修改或清除第三方先前已经下载的数据包或软件副本。
+- **已发布的预训练模型权重：** 我们无法从已经公开发布的冻结模型权重中删除单条记录。当某个数据源被排除后，我们会将其从我们持有的语料库中移除，并在未来的训练运行中剔除该数据源。
+- **上游发布者：** 参考数据包汇总了第三方发布的开放数据集，包括 OpenStreetMap、Who's On First、GeoNames、Overture Maps、Base Adresse Nationale、U.S. National Address Database、OpenAddresses 和 Census TIGER。从 Sister Software 托管的副本中移除记录不会改变上游发布者的原始数据库。如果您希望在数据源头修改或移除相关记录，请直接联系对应的上游发布者。
+
+## 相关政策
+
+- 有关 DMCA 版权主张，请参阅[版权下架申请](/copyright-takedown)（`dmca@sister.software`）。
+- 有关数据源获取、许可选定与自然人数据排除规则，请参阅[数据提取准则](/data-extraction-guidelines)和[隐私政策](/privacy)。
+- 有关上游数据集许可证及发布者链接，请参阅[数据与许可](/product/data-and-licensing)。

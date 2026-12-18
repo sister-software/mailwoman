@@ -1,0 +1,283 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Google Geocoding 与 Address Validation API
+description: 从成本、30 天存储限制、数据隐私与独立地址解析等维度，对比 Mailwoman 与 Google Maps Platform Geocoding API、Address Validation API 及 Places。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Google Maps"
+	title="Google Maps 对比 Mailwoman"
+	subtitle="如果您的应用已经展示 Google Maps 且允许将每条用户地址发送给 Google，Google Maps Platform 是快速原型的便捷之选。团队切换至 Mailwoman，是为了永久存储坐标、将客户数据留在自有技术栈内，并用统一固定许可证取代按请求计费的账单。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "测算 Google 节省空间 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次查询",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "坐标存储权",
+			competitorLabel: "Google Maps",
+			competitorValue: "30 天上限",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "地址数据去向",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google 云端",
+			mailwomanValue: "您的自有技术栈",
+		},
+		{
+			label: "底图选择",
+			competitorLabel: "Google Maps",
+			competitorValue: "仅限 Google",
+			mailwomanValue: "任意地图",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "apac-coverage", label: "亚太校验缺口" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Google Maps"
+	competitorPoints={[
+		"您需要全球商业商户元数据（营业时间、用户评价、联系电话与门店照片）。",
+		"您的应用已全面渲染 Google Maps，且能够遵守 Google 的 30 天缓存与地图展示条款。",
+		"您的调用量接近每月 10,000 次免费额度，且不希望托管任何本地地理数据。",
+	]}
+	mailwomanPoints={[
+		"您需要将地理编码坐标永久保存在自有数据库中，摆脱 30 天缓存过期限制。",
+		"您的调用规模令每千次 $3–$5 的按量费用远高于固定 $250/月的商业许可证（或免费 AGPL）。",
+		"受隐私或合规要求限制，客户地址不能离开您的 VPC 或浏览器会话。",
+		"您使用 MapLibre、Protomaps、Leaflet 渲染地图，或在无 Google Maps 界面的情况下运行无头批处理任务。",
+		"您需要独立的本地地址解析、表单校验以及可审计的数据来源溯源。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Google Maps"
+	caption="Google Maps 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "成本",
+			rows: [
+				{
+					topic: "计费模式",
+					competitor: {
+						value: "1 万次免费后 $5.00/千次",
+						detail: "Essentials 分档费率（50 万次内 $4/千次，100 万次内 $3/千次），Places Autocomplete 另行计费。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "按年计费 $2,400/年（折合 $200/月），不限查询量；托管费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "每月 100 万次调用",
+					competitor: {
+						value: "$3,550/月（Geocoding） · $12,155/月（Validation）",
+						detail:
+							"Geocoding Essentials（$3–$5/千次）与 Address Validation Pro（$10.20–$17/千次）公开目录价，尚未计入 Places Autocomplete 会话费用。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "$250/月 许可证",
+						detail: "无论 10 万、100 万还是 1,000 万次查询，费率始终固定。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "数据与存储权",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✕ 30 天缓存限制",
+						detail: "Google 服务条款将临时坐标缓存限制为最多连续 30 天。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "依据开放数据许可将坐标永久保存在自有数据库中，并将国家地址名录与可选 OpenStreetMap 图层分开管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "底图与路径规划生态",
+					competitor: {
+						value: "✕ Google Maps 展示条款约束",
+						detail: "服务条款限制将 Google Maps 内容与非 Google 地图同屏展示。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 自由搭配 MapLibre + OSRM/Valhalla",
+						detail:
+							"可在 MapLibre、Protomaps 或 Leaflet 上渲染，搭配 OSRM 或 Valhalla 进行路径规划，或无头运行批处理作业。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "审计追踪与自定义数据",
+					competitor: {
+						value: "专有黑盒",
+						detail: "无法审查数据血缘，也不支持加载内部私有地址表。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 完整溯源与 BYOD",
+						detail: "逐条标明坐标来源名录，并支持叠加私有 CSV 或 SQLite 数据表。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时与工作流",
+			rows: [
+				{
+					topic: "查询执行位置",
+					competitor: {
+						value: "Google 托管云端",
+						detail: "每次查询及自动补全按键都会将用户输入发送至 Google。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本地（Node、浏览器、边缘）",
+						detail: "原始地址文本永不离开您的 Node.js 服务、浏览器标签页或 Cloudflare Worker。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立地址解析器",
+					competitor: {
+						value: "✕ 无独立解析器",
+						detail: "Google 仅在按次计费的远程 API 请求内部解析地址。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置解析器，无需数据库",
+						detail: "无需地理数据库即可在 Node.js 或浏览器中拆分街道、门牌号、单元、城市与邮编。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自动补全",
+					competitor: {
+						value: "Places Autocomplete",
+						detail: "覆盖广泛的商业 POI 图谱，按请求或会话计费。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "本地统一自动补全",
+						detail: "在本地检索地点、邮编、街道、交叉路口、门牌地址与地标。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 亚太地区 Address Validation API 覆盖情况 \{#apac-coverage\}
+
+尽管 Google Geocoding API 可响应全球查询，但 Google Maps Platform 的 **Address Validation API**（Pro 目录价 $10.20–$17/千次）在南亚与东南亚的覆盖并不均衡（于 2026-12-18 核验自 [Google Address Validation 覆盖范围文档](https://developers.google.com/maps/documentation/address-validation/coverage)）：
+
+| 国家 / 地区                | 区域代码         | Address Validation API 状态 | 住宅 / 商业元数据 | 说明                                                                             |
+| -------------------------- | ---------------- | --------------------------- | ----------------- | -------------------------------------------------------------------------------- |
+| **印度**                   | `IN`             | **预览版（pre-GA）**        | 支持              | 有限预览支持，可能随时调整。Google 建议每次请求都传入 `region_code` 以改善效果。 |
+| **马来西亚**               | `MY`             | **正式可用（GA）**          | 支持              | 完整支持 Address Validation API 及响应元数据。                                   |
+| **新加坡**                 | `SG`             | **正式可用（GA）**          | 不支持（`—`）     | 地址校验已正式可用，但不填充住宅/商业属性元数据字段。                            |
+| **泰国、印度尼西亚、越南** | `TH`、`ID`、`VN` | **不支持**                  | 不支持（`—`）     | 未列入 Google 官方 Address Validation API 覆盖列表。                             |
+
+面向印度与东南亚运营的团队无法指望 Google Address Validation API 提供统一的区域覆盖。Mailwoman 的 22 MB 神经网络解析器可在本地提取 215+ 个国家与地区的地址组件（当前 `targets.json` 中 `IN` `en-Latn` 为 `locality` 深度，同时配备离线 DIGIPIN 解码、可选 OpenStreetMap 与 BYOD SQLite）。更多区域服务商权衡，请参见专项对比页：[Mappls (MapmyIndia)](/compare/mappls)、[Ola Maps](/compare/ola-maps)、[GrabMaps](/compare/grabmaps) 与 [OneMap（新加坡）](/compare/onemap)。
+
+## 交互式成本对比 \{#cost\}
+
+选择您的月查询量，对比 Google Maps Platform 公开的 Geocoding API Essentials 和 Address Validation API Pro 费率与 Mailwoman 固定费率许可证。
+
+<PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
+
+<AddressDiff
+	heading="Google Maps 如何处理需要持久化存储的地址？"
+	intro="以一条进入 CRM 或结账流程的标准美国公寓地址为例，对比两者的许可条款与网络边界差异："
+	input="350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Google Maps"
+	chips={[
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="远程按次计费 · 30 天缓存上限"
+	competitorMeta="经公网传输原始用户输入，对每次查询和自动补全会话计费，并将坐标缓存限制在连续 30 天以内。"
+	mailwomanOutcome="本地解析 · 永久存储"
+	mailwomanMeta="零网络请求即可在浏览器 WebAssembly 或 Node.js 中完成解析，并在本地匹配美国 National Address Database，随后永久保存坐标。"
+/>
+
+## 为什么团队从 Google Maps 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "不再为同一批地址反复付费地理编码",
+			body: "物流枢纽、房产门户、CRM 流水线与公用事业系统每天都在重复处理相同的实体地址。受 Google 30 天缓存条款约束，您无法维护永久地理编码表；借助基于开放国家名录的 Mailwoman，只需编码一次即可永久留存坐标。",
+		},
+		{
+			title: "地理编码与校验均享可预测的固定成本",
+			body: "按 Google 公开目录价计算，每月 100 万次 Geocoding Essentials 需 $3,550/月，100 万次 Address Validation Pro 更达 $12,155/月，且尚未计入 Places Autocomplete 会话费。Mailwoman 商业许可证在任意规模下始终为 $250/月（年付 $200/月），并可轻松搭配 MapLibre 渲染地图、OSRM 或 Valhalla 规划路径。",
+		},
+		{
+			title: "零网络请求完成表单解析与校验",
+			body: "无需下载地理数据库，Mailwoman 神经网络解析器即可直接运行于 Node.js 或访客浏览器标签页。在发起任何服务器请求前，先将结账文本拆分为结构化字段、标出缺失门牌号或非法邮编，并完成格式化。",
+		},
+		{
+			title: "私有数据主权与来源溯源",
+			body: "每条结果均明确标示坐标来源名录与匹配精度等级。医疗、政务与保险团队可将敏感地址严格留在 VPC 内部，并在本地挂载私有机构数据表。",
+		},
+	]}
+/>
+
+参阅 [Google 定价](https://developers.google.com/maps/billing-and-pricing/pricing)、[Address Validation API 覆盖范围](https://developers.google.com/maps/documentation/address-validation/coverage)与[服务条款](https://cloud.google.com/maps-platform/terms/maps-service-terms)。
+
+<CompareCTA
+	heading="取代按量计费的 Google Maps 地理编码账单"
+	lead="以固定费率在本地运行地址解析与地理编码，享有永久坐标存储权，彻底告别超额调用账单。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "数据源与宽松许可", to: "/product/data-and-licensing" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

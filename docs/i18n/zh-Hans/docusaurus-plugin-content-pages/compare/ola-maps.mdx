@@ -1,0 +1,240 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 与 Ola Maps 对比
+description: 从公开印度卢比地理编码与校验费率、2,000 次/分钟速率限制、ML/AI 与复制条款限制、全球覆盖范围及离线解析等方面，对比 Mailwoman 与 Ola Maps（Ola Krutrim）。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Ola Maps"
+	title="Ola Maps vs Mailwoman"
+	subtitle="Ola Maps（Krutrim）基于 OpenStreetMap 与网约车遥测数据提供聚焦印度市场的云端 API，每个 API 每月赠送 100,000 次免费调用并提供低廉的印度卢比费率。当团队需要拓展至印度以外的全球覆盖、无限制的数据分析与 ML 工作流、月调用量超过 35 万次后的固定费率自托管定价以及零 PII 出境时，通常会转向 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "计算 Ola Maps 成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次地理编码",
+			competitorLabel: "Ola Maps（INR）",
+			competitorValue: "₹89,100（约 $1,044）",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "ML / AI 与分析用途",
+			competitorLabel: "Ola Maps 条款",
+			competitorValue: "禁止（§6a XV）",
+			mailwomanValue: "允许（开放数据）",
+		},
+		{
+			label: "地理覆盖范围",
+			competitorLabel: "Ola Maps",
+			competitorValue: "聚焦印度",
+			mailwomanValue: "215+ 个国家与地区",
+		},
+		{
+			label: "速率限制",
+			competitorLabel: "Ola Maps FUP",
+			competitorValue: "2,000 次/分钟",
+			mailwomanValue: "本地不限速",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "核心对比" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为何选择切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Ola Maps"
+	competitorPoints={[
+		"您的流量保持在 Ola Maps 每个 API 每月 100,000 次免费额度内，且仅服务印度用户。",
+		"您需要基于印度网约车遥测数据的托管印度逐向导航路径规划、距离矩阵、车队调度或实时路况瓦片。",
+		"您不会将地理编码结果输入下游 ML 模型、预测分析或受 Ola Maps 条款限制的第三方工作流。",
+	]}
+	mailwomanPoints={[
+		"您的月度地理编码调用量超过约 31.5 万次（或地址校验超过约 16.3 万次），此时 Ola Maps 按量计费的卢比账单已高于 Mailwoman 固定 $250/月的商业许可证。",
+		"您需要将地理编码坐标用于风控反欺诈、需求预测、NLP 或分析模型——这些用途已被 Ola Maps 2026 年条款第 6(a)(XV) 条明确禁止。",
+		"您需要印度以外的全球覆盖（215+ 个国家与地区）、离线浏览器 WebAssembly 解析，或高于 2,000 次/分钟的批处理吞吐量。",
+		"受监管的客户地址（金融科技 KYC、医疗、保险）必须留在您的 VPC 内，不能产生任何外部 API 调用。",
+	]}
+/>
+
+## 核心对比 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Ola Maps"
+	caption="Ola Maps 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "公开定价与速率限制",
+			rows: [
+				{
+					topic: "正向与反向地理编码",
+					competitor: {
+						value: "10 万次免费，随后 ₹99/千次 → ₹25/千次",
+						detail:
+							"公开印度卢比目录价：10 万次/月以内 ₹0，10 万至 500 万次为 ₹0.099/次（按 ₹85/$1 折合约 $1.16/千次），500 万次以上为 ₹0.025/次（约 $0.29/千次）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "覆盖印度及全球 215+ 个国家与地区，任意调用量均无按次费用。托管资源另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "地址校验定价",
+					competitor: {
+						value: "10 万次免费，随后 ₹339/千次 → ₹85/千次",
+						detail:
+							"Address Validation 在 10 万至 500 万次档位收费 ₹0.339/次（按 ₹85/$1 折合约 $3.99/千次），500 万次以上为 ₹0.085/次（100 万次约 ₹305,100 或约 $3,591/月）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 已包含在 $250/月固定费率中",
+						detail: "本地结构解析、邮政编码格式检查、DIGIPIN 解码及非地址垃圾文本拒识均无按次费用。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "吞吐量上限",
+					competitor: {
+						value: "2,000 次/分钟（地理编码）· 1,000（校验）",
+						detail:
+							"Ola Maps 公平使用政策（2026-09-01 生效）将正向/反向地理编码和自动补全限制在 2,000 次/分钟，地址校验限制在 1,000 次/分钟。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 本地 CPU 速度（无 API 上限）",
+						detail: "在 Node.js 进程内或无状态容器中运行，不受共享云端速率限制。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "条款、覆盖范围与部署",
+			rows: [
+				{
+					topic: "ML / AI 与预测分析条款",
+					competitor: {
+						value: "✕ 2026 年条款明确禁止",
+						detail:
+							"第 6(a)(XV) 条禁止将 Ola Products 用于 ML/AI 系统（包括 NLP、预测分析、训练或推理）；第 6(a)(X) 条禁止修改 Ola Content 或将其提供给第三方。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 开放数据输出可用于任意管线",
+						detail:
+							"依据开放数据许可（支持可选的零 ODbL 模式）在数仓、分析作业或内部模型中自由存储和关联开放数据坐标。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "覆盖范围与印度数据深度",
+					competitor: {
+						value: "印度遥测数据 + OpenStreetMap",
+						detail: "聚焦印度市场，基于 OpenStreetMap（需遵守 ODbL 署名）并结合 Ola 遥测与路径数据构建。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "全球 215+ 地区 · IN 城市级目标",
+						detail:
+							"Mailwoman 已注册的 `IN`（`en-Latn`）支持目标当前为 `locality` 深度，同时支持确定性离线 DIGIPIN（约 3.8 m）、可选 OpenStreetMap 以及 BYOD SQLite 图层。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "PII 数据驻留与离线解析",
+					competitor: {
+						value: "Krutrim 云端接口",
+						detail: "通过 HTTPS 将原始用户地址发送至 `api.olamaps.io`；需要预付额度与互联网连接。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ VPC、物理隔离或浏览器 WASM",
+						detail: "22 MB 神经网络解析器可在 Node.js 或浏览器标签页内运行，实现零 PII 出境传输。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 {/* #cost */}
+
+将 Ola Maps 公开的印度卢比价目表（按 ₹85/$1 折算：每个 API 每月免费 100,000 次，之后 500 万次以内地理编码 ₹99/千次、地址校验 ₹339/千次）与 Mailwoman 的固定商业许可证进行对比。
+
+<PricingCalculator providerIDs={["ola-maps-geocoding", "ola-maps-validation"]} compact />
+
+<AddressDiff
+	heading="Ola Maps 如何应对高并发印度物流导入？"
+	intro="对比印度电商或金融科技数据管线每月导入 100 万条非结构化客户地址，并将坐标输入反欺诈或需求预测模型时的表现："
+	input="B-14, Indiranagar 2nd Stage, 100 Feet Rd, Bengaluru 560038"
+	competitorName="Ola Maps"
+	chips={[
+		{ tag: "house_number", text: "B-14" },
+		{ tag: "neighborhood", text: "Indiranagar 2nd Stage" },
+		{ tag: "street", text: "100 Feet Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "postcode", text: "560038" },
+	]}
+	competitorOutcome="地理编码 ₹89,100/月 · 禁止 ML/AI 用途"
+	competitorMeta="超出 10 万次后按 ₹0.099/次计费（地址校验为 ₹0.339/次），吞吐量限制在 1,000–2,000 次/分钟，且第 6(a)(XV) 条禁止将输出用于 ML 或预测分析管线。"
+	mailwomanOutcome="本地解析与地理编码 · 固定 $250/月"
+	mailwomanMeta="在 Node.js 或浏览器 WebAssembly 中离线解析片区、街道、城市与 PIN 码，基于开放或 BYOD 图层无按次计费地完成匹配，并支持在数仓和分析流程中永久使用。"
+/>
+
+## 为何团队从 Ola Maps 切换到 Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "确保地理编码坐标可合法用于分析与 ML 模型",
+			body: "Ola Maps 2026 年条款第 6(a)(XV) 条禁止将 Ola Products 用于 NLP、预测分析、训练或推理。Mailwoman 基于开放数据集与您自有的 BYOD 表解析坐标，使数据科学、风控与配送评分管线不受厂商 AI 禁令掣肘。",
+		},
+		{
+			title: "月查询量超 31.5 万次后享有可预测的固定成本",
+			body: "Ola Maps 每月 10 万次免费额度适合原型开发，但 100 万次月度地理编码调用即达 ₹89,100（约 $1,044/月），100 万次地址校验更达 ₹305,100（约 $3,591/月）。无论 100 万还是 1,000 万次请求，Mailwoman 始终维持固定 $250/月（$2,400/年）。",
+		},
+		{
+			title: "向印度以外扩展时无需维护两套地址引擎",
+			body: "Ola Maps 围绕印度道路与 DST 2021 国内地理空间边界构建。Mailwoman 仅凭单个 22 MB 解析器与 SQLite 地理编码器即可覆盖 215+ 个国家与地区，涵盖拉丁字母及中日韩文字。",
+		},
+		{
+			title: "消除 2,000 次/分钟批处理天花板与云端 PII 传输",
+			body: "在 1,000–2,000 次/分钟的 FUP 上限下回填数百万条 CRM 记录不仅耗时数小时，还会将每一条客户地址发送到 Krutrim Cloud。Mailwoman 直接在您的 VPC 内完成批量导入，零外网请求。",
+		},
+	]}
+/>
+
+参考 [Ola Maps 定价](https://maps.olakrutrim.com/pricing)、[Ola Maps 服务条款（2026）](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf) 及 [Ola Maps 公平使用政策（2026）](https://maps.olakrutrim.com/legal-docs/fair-usage-policy-2026.pdf)。
+
+<CompareCTA
+	heading="在本地运行印度与全球地址解析，摆脱 ML 条款限制"
+	lead="以 22 MB 本地解析器与永久开放数据地理编码，替代按次计费的卢比账单、FUP 限速与下游 AI 禁令。"
+	links={[
+		{ label: "Mappls (MapmyIndia) vs Mailwoman", to: "/compare/mappls" },
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "安全与数据主权", to: "/features/security-and-sovereignty" },
+	]}
+/>

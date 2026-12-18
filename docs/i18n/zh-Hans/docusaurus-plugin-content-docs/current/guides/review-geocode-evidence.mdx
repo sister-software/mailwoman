@@ -1,0 +1,53 @@
+---
+title: 核查地理编码结果的依据
+description: 检查已保存的地理编码结果，确认其数据与模型版本，并将数据权利或纠错问题路由至相应负责人。
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# 核查地理编码结果的依据
+
+记录响应中的坐标依据、支撑该结果的本地安装数据，以及尚未解决的数据权利问题。
+
+## 前置条件
+
+- 将完整的 `GeocodeResult` 保存为 `result.json`。将原始查询、命令行或 API 请求以及所有解析器追踪记录一同保存。分享前请先检查其中是否包含隐私地址。
+- 使用生成该结果的同一 Mailwoman 安装环境与数据根目录。已发布注册表中列出的某个数据包在当前安装中可能并未安装。
+- 记录发起请求时的软件包、模型权重与数据版本。后续安装可能会选用不同的文件。
+
+## 1. 读取选定坐标的依据
+
+检查已保存响应中的 `lat`、`lon`、`resolution_tier`、`epistemic_status`、`coordinate_source`、`uncertainty_m`、`candidates` 与 `derivation`。请原样保留 `null` 值。`coordinate_source` 为 `null` 表示该响应未为所选坐标提供行级来源标记，并不意味着数据缺失或未获许可。`derivation` 为 `null` 表示调用方未为该投影传入解析器追踪接收器。
+
+参照[结果模式](../reference/schema.mdx#geocode-result-and-provenance)解读每个字段。将原始输入和所选坐标与可指明的权威参考结果进行比对。当响应采用了未遵循所有已解析组件的坐标时，请检查 `unfollowed_components`。
+
+## 2. 记录已安装构件的身份信息
+
+使用该次请求对应的数据根目录运行以下命令：
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+保存命令输出与退出状态码。`data status` 会报告选定的数据包文件；`doctor --verbose` 会报告解析出的数据根目录与数据库配置。如果某条命令无法检查数据根目录，请将该失败记为“构件身份未知”。有关特定数据包的语法和退出码，请参阅[检查安装状态](../reference/data-and-locales.mdx#check-an-installation)。
+
+## 3. 核对目标用途对应的来源条款
+
+在使用或再分发其数据前，请先确认已安装的构件及其上游源记录。阅读[已发布数据包条款](/product/data-and-licensing#data-bundles-and-their-recorded-terms)以及构件自身的清单（如有）。分别记录发布方、数据年份版本、署名要求、许可证表达式以及尚未明确的组件级权利问题，并交由数据负责人或法务审阅人判断这些条款是否允许您的目标用途。单行记录中的 `coordinate_source` 并不构成许可授权。
+
+如果当前安装包含权重包，请运行 `mailwoman license attribution` 并保存其输出。该命令报告的是已安装软件包溯源文件中记录的署名信息，不会检查下载到数据根目录中的参考数据库。对于已安装的 OpenStreetMap 地址点图层，请结合图层清单与第 2 步的 `doctor --verbose` 输出，单独记录该查询数据库的来源、许可证与署名要求。[OpenStreetMap 署名声明](/product/data-and-licensing#openstreetmap-attribution)明确了使用该图层的服务所需考虑的公开署名事项。
+
+## 4. 附带可公开的证据提交纠错
+
+如果结果与可指明的权威来源存在冲突，请按照[报告解析或地理编码问题](./report-a-problem.mdx)的步骤提交报告。报告中应包含原始输入、预期与实测的坐标或组件、最早可见的差异、软件包与数据版本，以及预期结果所依据的参考来源。提交公开报告前请移除隐私地址数据；如涉及可利用的安全漏洞，请走私密安全通道。
+
+## 核查
+
+一份完整的核查记录应包含：原始输入、完整响应、运行时与模型身份、已安装构件身份（或明确记为未知）、预期结果的参考来源，以及数据权利决策负责人。即使响应未选定坐标或缺少来源标记，只要将这些字段如实记为 `null`，该记录依然有效。完整的地理编码示例请参阅[对地址文件执行地理编码](../tutorials/geocode-a-file.mdx)。
+
+## 局限性
+
+单条响应并不包含从每一个上游发布源到每一个候选结果的完整链路。已安装构件及其许可条款需要单独核查。上述命令本身不能证明数据新鲜度、坐标精确度或受限数据的使用权限。在作出此类声明前，请向数据负责人申请针对具体构件的专项评审。

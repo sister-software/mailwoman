@@ -1,0 +1,67 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: 地理编码器对比
+description: 从定价、结果存储权、部署方式与定位精度等维度，对比 Mailwoman 与 Google Maps、Amazon Location、Mapbox、Smarty、Postcoder、Loqate、Lob、Radar、OpenGeocoding、HERE、Geoapify、Geocodio、MapTiler、Geocode Earth、OpenCage、TomTom、Azure Maps、LocationIQ、Mappls、Ola Maps、GrabMaps、NextBillion.ai、OneMap、Nominatim、Pelias、libpostal 和 Photon。
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="总览"
+	title="将 Mailwoman 与其他地理编码器对比"
+	subtitle="Mailwoman 可在您自己的应用、浏览器标签页或服务器内解析杂乱地址并定位坐标。从下方选择任意服务商，对比月度账单、坐标存储权、内存占用与精度表现。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比月度账单 ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "自托管方案拆解 →", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次查询费用",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/月",
+			mailwomanValue: "$250/月",
+		},
+		{ label: "全球数据内存占用", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "全球索引构建耗时",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 天",
+			mailwomanValue: "0 分钟",
+		},
+		{ label: "商户名称 + 地址", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## 选择要对比的地理编码器 \{#providers\}
+
+可按 SaaS API 或自托管引擎筛选，也可以打开[自托管引擎对比总览](/compare/self-hosted)，在同一页面并排对比 Nominatim、Pelias、Photon 与 Mailwoman。
+
+<CompareHub />
+
+## 自托管精度一览 \{#self-hosted-summary\}
+
+<AllSelfHostedAccuracyChart />
+
+需要查看各国完整数据或托管适配图表？请浏览[自托管引擎总览](/compare/self-hosted)或[基准测试附录](/evidence/comparisons)。
+
+## 对比月度 API 账单 \{#cost-comparison\}
+
+选择每月的查询量，将按量计费的 SaaS 地理编码方案与 Mailwoman 固定费率商业许可证进行对比。
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="用固定费率自托管替代按量计费的地理编码 API"
+	lead="在浏览器 WebAssembly 或 Node.js 中解析自由格式地址，永久存储开放数据坐标，并将每一条客户地址留在您自己的网络内。"
+	links={[
+		{ label: "如何选择自托管地理编码器", to: "/compare/self-hosted" },
+		{ label: "查看定价与许可条款", to: "/pricing" },
+		{ label: "数据源与宽松许可模式", to: "/product/data-and-licensing" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

@@ -1,0 +1,53 @@
+---
+title: 电信与光纤 MDU 规划
+description: 别再依据错误的地块质心、冲突的户数统计与邮编均值来评估光纤建设。区分建筑入口与屋顶坐标、审计物业档案，并在本地建模共沟资本开支。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="电信与宽带"
+	title="别再基于失真的地址测算批准光纤建设方案"
+	lead="一个误判的地块质心会让整片街区的入户光缆长度估算偏离实际；一处未被标记的户数冲突就可能把原本盈利的多户住宅（MDU）项目变成资本开支亏损。Mailwoman 为光纤规划团队提供入口级落位坐标、可审计的物业档案以及基于真实监管申报数据的共沟经济性模型。"
+	actions={[
+		{ label: "预约沟通", kind: "schedule", primary: true },
+		{ label: "阅读技术指南", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## 为什么通用地理编码器会让光纤商业测算失准 \{#why-standard-geocoders-break-fiber-business-cases\}
+
+消费级地理编码器的设计初衷，只是为了在地图上把图钉大致落在建筑附近。但当投资委员会需要拍板地下挖沟施工与 MDU 接入预算时，落在四英亩地块正中央的坐标点或未经核实的户数，都会造成真金白银的损失。
+
+- **地块中心不是管沟接入点：** 常规 API 只返回一个含义模糊的坐标。Mailwoman 将临街的 `entrance` 入口坐标与 `rooftop`、`parcel` 及 `access` 位置清晰区分，让路由工程师依据真实路径测算缆线长度，而不再对着宗地质心凭空估算。
+- **户数冲突不应被均值掩盖：** 当两份公共申报文件对同一开发项目的公寓套数记载不一致时，大多数数据管线会静默用其一覆盖另一方。Mailwoman 会将该建筑标记为未决状态，并拒绝执行建设成本测算，直至工程师完成核对消歧。
+- **邮编均值掩盖了未覆盖建筑：** 某个邮编区域在汇总统计中可能显示 100% 千兆覆盖，而该邮编内的部分具体建筑却仍处于完全未覆盖状态。Mailwoman 将物业级监管申报文件与建筑坐标精准关联，帮助销售与建设团队识别真正的空白市场机会。
+
+## 我们的伦敦实测在 20 秒内揭示了什么 \{#what-our-london-audit-uncovered-in-20-seconds\}
+
+我们使用 Mailwoman 针对覆盖大伦敦三个真实住宅开发项目的 13 份公开数据集进行了扫描——在 19.6 秒内遍历了伦敦全部 33 个行政区的 448 万条 UPRN 记录，并同步叠加了 Ofcom 宽带覆盖数据与英国环境署洪水风险区图层。
+
+结果立刻浮现出两项常规 GIS 电子表格极易遗漏的关键发现：
+
+1. **一处足以阻断立项的户数冲突：** 在 `130-154, 154a Pentonville Road`，London Development Database 记载规划住宅为 119 户，而 GLA 审批转呈文件记载为 118 户。Mailwoman 没有静默择一而扭曲 IRR 测算模型，而是将该建筑标记为未决状态，阻止下游资本开支计算使用存在冲突的户数。
+2. **隐藏在「100% 覆盖」邮编内的五处未覆盖物业：** 在 `112-132 Cricklewood Lane`，邮编级 Ofcom 汇总显示 `NW2 2DL` 具备 100% 千兆覆盖，但 BDUK 发布的物业级数据显示，方圆 50 米内的 77 处物业中仍有 5 处属于 Gigabit White（无千兆覆盖）。
+
+## 共沟成本只计一次，同时严格隔离授权数据 \{#model-shared-trenches-once-and-isolate-licensed-data\}
+
+当两栋 MDU 共享 400 米地下管道时，把单栋建筑的独立估算简单相加会导致管沟成本被重复计算，进而误杀原本可行的施工路线。Mailwoman 的情景建模引擎在选定片区集群内仅对共享外部管网段计费一次，以精确的最小货币单位计算折现现金流与盈亏平衡装机率，并拒绝存在重叠的资产组合重复计量。
+
+如果您的团队持有商业授权的英国 Ordnance Survey AddressBase Core 导出文件、美国 CostQuest Fabric 数据表或自有管网资产清单，完全无需将其与 OpenStreetMap 混用。Mailwoman 可将私有地址名录隔离在封装的本地 SQLite 图层中——或先在本地处理其余全部国家并过滤杂项输入，仅将英国权威查询委派给您自己的 OS Data Hub 密钥。
+
+如需查看软件包名称、TypeScript 示例以及完整的伦敦与布鲁克林 FCC BDC 测试凭证，请参阅[结合物业档案与监管数据规划光纤 MDU 建设](/guides/fiber-mdu-planning-pack)与[构建私有地址图层并集成 Ordnance Survey API](/guides/bring-your-own-address-data)。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="基于真实物业记录审计您的光纤建设范围"
+	lead="与我们的工程团队深入沟通英国 OS AddressBase Core 集成、美国 CostQuest Fabric 图层叠加或共沟 MDU 建模方案。"
+	links={[
+		{ label: "光纤 MDU 规划指南", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder 对比 Mailwoman（英国 UPRN）", to: "/compare/postcoder" },
+		{ label: "自带地址数据", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

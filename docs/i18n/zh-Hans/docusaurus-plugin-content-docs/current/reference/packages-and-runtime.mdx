@@ -1,0 +1,60 @@
+---
+title: 软件包与运行时
+description: 选择合适的软件包、定位已安装的数据文件，以及检查磁盘空间需求。
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# 软件包与运行时
+
+安装 `mailwoman` 即可解析地址。如需查找坐标，请另行添加地点解析器（resolver）与[地理数据](./data-and-locales.mdx)。
+
+## 首次解析安装 \{#install-for-a-first-parse\}
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+该软件包已内置[解析第一个地址](../start.mdx)所使用的分类器与模型。如果您的应用需要直接导入某个作用域（scoped）软件包，请单独安装该包。
+
+## 软件包 \{#packages\}
+
+| 软件包                            | 用途               | 此处使用的公开接口                                                                                                      |
+| --------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI 与基础库       | `mailwoman` 与 `mw` 命令；`mailwoman` 用于解析，`mailwoman/geocode` 用于地理编码。                                      |
+| `@mailwoman/neural`               | 分类器             | `NeuralAddressClassifier`。                                                                                             |
+| `@mailwoman/neural-weights-en-us` | 模型文件           | 由分类器加载。                                                                                                          |
+| `@mailwoman/codex`                | 邮政规范           | 组件标签与各国家专用辅助函数。                                                                                          |
+| `create-mailwoman`                | 项目脚手架工具     | `npm create mailwoman`（`checkout-browser`、`api-docker`、`drop-in-proxy`、`warehouse-dedupe`、`byod-address-layer`）。 |
+| `@mailwoman/browser-runtime`      | 浏览器 WASM 运行时 | `ParserWorkerClient` 以及托管/本地浏览器地理编码（[指南](../guides/parse-in-browser.mdx)）。                            |
+| `@mailwoman/maplibre-geocoder`    | MapLibre 控件      | 无障碍地理编码控件与 `MaplibreGeocoderApi` 适配器（[指南](../guides/maplibre-geocoder.mdx)）。                          |
+| `@mailwoman/geocoder-service`     | 地理编码服务       | 本地地理编码引擎与 OS Data Hub 委托调用（[指南](../guides/bring-your-own-address-data.mdx)）。                          |
+
+## 周边客户端、插件与扩展 \{#satellite-clients-plugins-and-extensions\}
+
+| 集成方式                                                     | 分发渠道                                                                                                                                                                                  | 指南                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **QGIS 插件**（`Mailwoman Address Geocoder`）                | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) 与 [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [使用 QGIS 插件](../guides/use-qgis-plugin.mdx)                     |
+| **Python 与 Rust HTTP 客户端**（`mailwoman-client`）         | [PyPI](https://pypi.org/project/mailwoman-client/) 与 [crates.io](https://crates.io/crates/mailwoman-client)（另含 `python-starter`、`rust-starter`）                                     | [Python 与 Rust 客户端](../guides/use-python-and-rust-clients.mdx)  |
+| **GitHub Action 与 GitLab CI**（`register-validate-action`） | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) 与 [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [在 CI 中自动化地址名录质检](../guides/automate-register-qa-ci.mdx) |
+| **DuckDB 扩展**（`duckdb-mailwoman`）                        | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                             | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                      |
+| **PostgreSQL / PostGIS 扩展**（`pg_mailwoman`）              | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                     | [PostgreSQL 与 PostGIS](../guides/postgis-enrichment.mdx)           |
+
+## 运行时变量与路径优先级 \{#runtime-variables-and-path-precedence\}
+
+运行 `mailwoman doctor --verbose` 可查看当前安装实际使用的路径。
+
+| 环境变量                 | 行为                                                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | 已下载数据与运行时产物的根目录。默认为当前平台的数据目录。                                                                                                                                          |
+| `MAILWOMAN_CANDIDATE_DB` | 固定候选数据库路径。候选路径解析依次检查：显式调用选项、此环境变量、活动选择（active selection）、数据根目录下的约定路径。若固定指向的文件缺失，则不返回候选路径。传入 `none` 可选用 WOF FTS 后端。 |
+| `MAILWOMAN_WOF_DB`       | 未指定 `--resolve-db` 时，提供以逗号分隔的 WOF 行政区数据库路径。若两者均未固定，地理编码会读取活动选择中的 WOF 导出文件；若活动选择未列出任何文件，则回退至数据根目录下的约定路径。                |
+| `MW_LOCALE`              | 当调用方未传入区域设置时，为运行时管线提供环境变量级区域设置提示。                                                                                                                                  |
+| `MAILWOMAN_MODEL_CARD`   | 指定原生服务器健康报告优先尝试读取的模型卡路径。若文件缺失或不可读，则依次回退至已安装的 en-US 权重模型卡及代码库副本。                                                                             |
+
+`MAILWOMAN_DATA_ROOT` 用于选择目录，而 `MAILWOMAN_CANDIDATE_DB` 与 `MAILWOMAN_WOF_DB` 用于固定具体数据库路径。凡已发布的地点解析器支持显式传入数据库路径之处，显式路径的优先级均高于对应环境变量。若固定的候选数据库缺失，WOF FTS 后端仍可能保持可用。地理编码器会跳过缺失的固定 WOF 路径，若最终无可用路径则报错。若活动选择中列出的产物不可读，系统会直接抛出错误。请在每个部署环境中运行 `mailwoman doctor`，以确认实际生效的路径与数据库。
+
+## 软件包体积 \{#package-sizes\}
+
+运行 `npm view mailwoman dist.unpackedSize` 可查看已发布软件包的字节数。模型包体积请单独查询 `@mailwoman/neural-weights-en-us`。这两个数值均不包含依赖项及地理数据库。各数据包体积请参阅[可下载数据](/product/limits-and-status)。

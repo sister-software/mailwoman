@@ -1,0 +1,161 @@
+---
+title: 使用 Python 和 Rust HTTP 客户端
+description: 从 PyPI 或 crates.io 安装生成的 mailwoman-client 软件包，或使用 python-starter 与 rust-starter 脚手架快速创建可运行项目。
+role: guide
+verified-with: "mailwoman-client 13.0.0 (PyPI and crates.io), mailwoman/python-starter, and mailwoman/rust-starter, checked 2026-12-18"
+---
+
+# 使用 Python 和 Rust HTTP 客户端
+
+使用直接根据 Mailwoman OpenAPI 文档生成的强类型 Python 和 Rust 客户端，调用 Mailwoman HTTP 服务端（或其 Photon、Nominatim 与 libpostal 兼容端点）。
+
+两个软件包同名均为 `mailwoman-client`，并与 `mailwoman` 发布版本保持同步（在 [PyPI](https://pypi.org/project/mailwoman-client/) 与 [crates.io](https://crates.io/crates/mailwoman-client) 上均为 `13.0.0`）。两套采用 MIT 许可证的起步模板——[`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) 与 [`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter)——将客户端与 `ghcr.io/sister-software/mailwoman` 的 Docker Compose 配置开箱集成在一起。
+
+## 前置条件
+
+- **Python：** Python `3.10` 或更高版本（`uv` 或 `pip`）。
+- **Rust：** Rust `1.82` 或更高版本（构建主机需具备 C 编译器与 `cmake`，以编译 `aws-lc-rs`）。
+- **本地 API 调用：** 运行中的 Mailwoman HTTP 服务端（`npx mailwoman serve` 或 `docker compose up -d`）。调用托管的 Photon 试用端点（`https://photon.sister.software`）则无需本地服务端。
+
+## 方案 A：Python（PyPI 上的 `mailwoman-client`）
+
+### 安装到现有项目
+
+```sh
+uv add mailwoman-client
+```
+
+或使用 `pip`：
+
+```sh
+pip install mailwoman-client
+```
+
+### 初始化新的 Python 项目
+
+使用 [Copier](https://copier.readthedocs.io/) 搭配 `mailwoman/python-starter` 生成 `uv` 项目、`docker-compose.yml` 以及带类型标注的 `src/example.py`：
+
+```sh
+uvx copier copy gh:mailwoman/python-starter my-app
+cd my-app
+uv sync
+uv run python src/example.py
+```
+
+传入 `--defaults` 可在非交互模式下接受默认提示值（`project_name`、`mailwoman_port`、`data_policy`）。
+
+### 调用托管 Photon 与本地 Mailwoman API 端点
+
+该 Python 包基于 `httpx` 导出了 `MailwomanClient`、`PhotonClient`、`NominatimClient` 与 `LibpostalClient`：
+
+```python
+from mailwoman_client import MailwomanClient, PhotonClient
+from mailwoman_client.mailwoman.api.geocoding import geocode_address, geocode_batch
+from mailwoman_client.mailwoman.api.parsing import parse_address
+from mailwoman_client.mailwoman.models import BatchRequest, GeocodeRequest, ParseRequest
+from mailwoman_client.photon.api.geocoding import search as photon_search
+
+# 1. Hosted Photon trial (works with no local server)
+photon = PhotonClient.hosted()
+places = photon_search.sync(client=photon, q="berlin", limit=3)
+
+# 2. Local Mailwoman API
+client = MailwomanClient(base_url="http://127.0.0.1:9895")
+parsed = parse_address.sync(
+    client=client,
+    body=ParseRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+geocoded = geocode_address.sync_detailed(
+    client=client,
+    body=GeocodeRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+batched = geocode_batch.sync(
+    client=client,
+    body=BatchRequest(
+        addresses=[
+            "1600 Pennsylvania Ave NW, Washington, DC 20500",
+            "10 Downing Street, London SW1A 2AA, UK",
+        ]
+    ),
+)
+```
+
+每个端点模块都提供 `.sync`、`.sync_detailed`、`.asyncio` 与 `.asyncio_detailed` 四种调用变体。
+
+## 方案 B：Rust（crates.io 上的 `mailwoman-client`）
+
+### 添加到现有 Crate
+
+```sh
+cargo add mailwoman-client
+```
+
+### 初始化新的 Rust 项目
+
+使用 [`cargo-generate`](https://cargo-generate.github.io/cargo-generate/) 搭配 `mailwoman/rust-starter`：
+
+```sh
+cargo install cargo-generate
+cargo generate gh:mailwoman/rust-starter --name my-app --silent
+cd my-app
+cargo run
+```
+
+### 构造并调用强类型异步客户端
+
+该 Rust Crate 基于 `progenitor` 与搭配 `rustls` 的 `reqwest` 构建，并为全部四个接口面导出了辅助构造函数：
+
+```rust
+use anyhow::Result;
+use mailwoman_client::mailwoman::types::{ParseRequest, ParseRequestAddress};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    // 1. Hosted Photon trial (https://photon.sister.software)
+    let photon = mailwoman_client::photon_hosted();
+    let _places = photon
+        .search(None, None, None, None, Some(3), None, None, Some("berlin"))
+        .await?;
+
+    // 2. Local Mailwoman API (http://127.0.0.1:9895)
+    let mailwoman = mailwoman_client::mailwoman_local();
+    let address: ParseRequestAddress =
+        "1600 Pennsylvania Ave NW, Washington, DC 20500".parse()?;
+    let parsed = mailwoman
+        .parse_address(&ParseRequest {
+            address,
+            debug: false,
+            input_mode: None,
+        })
+        .await?
+        .into_inner();
+
+    println!("Parsed {} components", parsed.components.len());
+    Ok(())
+}
+```
+
+对于无缝替换兼容服务端，可使用 `mailwoman_client::nominatim_local()`（`http://127.0.0.1:8080`）与 `mailwoman_client::libpostal_local()`（`http://127.0.0.1:8081`），或向 `mailwoman_client::mailwoman::Client::new(url)` 传入任意自定义 URL。
+
+## 运行配套 Mailwoman 容器
+
+两套起步模板均包含一份 `docker-compose.yml`，以只读方式挂载 `./mailwoman-data:/data:ro` 并配置 `MAILWOMAN_DATA_POLICY` 来运行 `ghcr.io/sister-software/mailwoman`（`platform: linux/amd64`）：
+
+```sh
+mkdir -p mailwoman-data
+npx mailwoman data pull places --data-root ./mailwoman-data
+docker compose up -d
+```
+
+若 `./mailwoman-data` 中没有地理数据，容器将以纯解析模式启动：`/parse` 正常返回，而 `/geocode` 与 `/batch` 返回 HTTP `503`。
+
+## 许可条款
+
+`python-starter` 与 `rust-starter` 模板仓库（以及它们生成的样板文件）采用 MIT 许可证。PyPI 与 crates.io 上的 `mailwoman-client` 软件包及 `ghcr.io/sister-software/mailwoman` 容器镜像采用 `AGPL-3.0-only OR LicenseRef-Commercial` 双重许可。
+
+## 相关文档
+
+- [使用 `create-mailwoman` 初始化项目脚手架](./scaffold-a-project.mdx)：Node.js、TypeScript、浏览器与 Docker 起步模板。
+- [HTTP 参考](../reference/http.mdx)：`mailwoman-client` 背后的全部 OpenAPI 操作。
+- [使用兼容 HTTP 客户端](./use-a-compatible-http-client.mdx)：Nominatim、Photon 与 libpostal 无缝替换服务端。
+- [在容器中部署服务端](./deploy.mdx)：生产 Docker 配置与健康检查。

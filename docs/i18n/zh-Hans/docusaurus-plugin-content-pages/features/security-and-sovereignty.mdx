@@ -1,0 +1,46 @@
+---
+title: 安全与数据主权
+description: 无需引入第三方地址子数据处理方即可通过安全评审。依托离线 Ed25519 密钥、CycloneDX 数据 SBOM 与许可义务管控，在物理隔离容器或浏览器 WebAssembly 中直接运行。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="安全与合规"
+	title="客户地址永不出网，轻松通过信息安全评审"
+	lead="每一家托管地理编码厂商都会要求您的法务团队签署数据处理协议（DPA），并迫使您向审计人员解释为何患者、投保人或公民地址会离开 VPC。Mailwoman 彻底消除了外部子数据处理方——直接在物理隔离容器或客户浏览器标签页内本地运行。"
+	actions={[
+		{ label: "预约沟通", kind: "schedule", primary: true },
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license" },
+		{ label: "境内主权部署指南", to: "/guides/sovereign-in-country" },
+	]}
+/>
+
+## 安全团队为何频频叫停云端地理编码 API \{#why-security-teams-block-cloud-geocoding-apis\}
+
+与用户会话、患者接诊表单或保险报价关联的地址，在 GDPR、HIPAA 以及各国数据驻留法规下均属于个人数据。每一次发往第三方地图 API 的出站请求，都会引入厂商日志留存风险、跨境传输问卷与持续的子数据处理方审计。
+
+Mailwoman 从根源上消除了整片风险面：
+
+- **生产环境零网络出站：** 将 Mailwoman 运行在挂载只读 SQLite 文件的 `--network none` 容器内。没有任何出站 DNS、HTTP、统计分析或许可联网回传流量会离开您的主机。
+- **零运行时熔断开关：** 平台许可证密钥（`mwl1`）、商业训练授权（`mwt1`）与模型溯源清单（`mwp1`）均通过编译进构建产物的 Ed25519 签名进行离线校验。即便续费付款出现延迟，已安装的模型与数据集仍会照常提供服务，绝不中断。
+- **自动化的许可合规护栏：** 在容器环境中设置 `MAILWOMAN_DATA_POLICY="strict"`（或 `MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`），确保工程师绝不会意外将 OpenStreetMap ODbL 数据包或限定境内使用的数据集拉入受限部署环境。系统严格仅使用 26 份宽松许可的国家地址名录以及您自带的私有数据。
+- **开箱即用的可审计供应链：** 在物理隔离边界内直接生成 CycloneDX 1.5 数据物料清单（`mailwoman data bom`）、检查预训练权重血缘（`mailwoman license attribution`），并导出自包含的 ISO 19160-3 名录质量报告（`mailwoman register validate`）。
+
+## 专为欧洲公共部门与受监管企业采购而设计 \{#built-for-european-public-sector-and-regulated-enterprise-procurement\}
+
+Mailwoman 已收录于欧盟委员会的 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)，并镜像托管于德国公共部门代码平台 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)。每一个候选模型在晋升发布前，均会在未见留出地址集上通过编译后的 Lean 4 判定验证器完成评测（参阅[信任与证据](/explanation/trust-and-evidence)）。
+
+需要将机密设施数据表或 Ordnance Survey AddressBase Core 等商业授权国家名录独立挂载、避免与开放数据集混合？Mailwoman 可将客户文件封装为相互隔离的私有 SQLite 图层，绝不触碰开放数据表或共享训练语料（参阅[自带地址数据指南](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="与工程团队共同评估您的物理隔离或主权部署方案"
+	lead="针对您的安全边界配置离线 Ed25519 密钥、CycloneDX 1.5 数据 SBOM 以及严格的零 ODbL 数据集包。"
+	links={[
+		{ label: "境内主权部署指南", to: "/guides/sovereign-in-country" },
+		{ label: "数据源与许可", to: "/product/data-and-licensing" },
+		{ label: "自带地址数据", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

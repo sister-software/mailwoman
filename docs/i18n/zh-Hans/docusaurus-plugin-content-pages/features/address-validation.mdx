@@ -1,0 +1,50 @@
+---
+title: 地址录入校验
+description: 在错误订单进入履约环节或消耗付费承运商 API 额度前，拦截缺失门牌号、国家不匹配的邮政编码、邮政信箱以及配送备注杂项文本。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="数据质量"
+	title="在错误地址引发派送失败与人工善后前将其拦截"
+	lead="每一次漏填公寓号、错填城市字段，或在快递表单中输入邮政信箱，都会演变为退件、客服工单或白白消耗的校验额度。Mailwoman 在本地毫秒级检查地址结构与各国邮政编码格式，无需按次支付 API 费用。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "校验指南", to: "/guides/validate-records" },
+		{ label: "浏览各国地址格式", to: "/addresses" },
+	]}
+/>
+
+## 拦截导致履约失败的四类常见错误 \{#catch-the-four-mistakes-that-break-fulfillment\}
+
+像 `10118` 这样的五位数字在美国、德国和法国都属于有效格式，而粘贴进地址栏的配送说明往往会骗过简单的正则表达式。Mailwoman 会先对完整字符串进行解析，随后依据 50 多个具名国家标准执行国家感知的邮政编码规则校验，在客户仍停留于页面时便准确提示缺失或错误之处。
+
+| 录入问题                 | Mailwoman 的拦截方式                                             |
+| ------------------------ | ---------------------------------------------------------------- |
+| 缺少门牌号或单元号       | 检查解析出的 `house_number` 与 `unit` 跨度，并提示补充缺失部分。 |
+| 邮政编码与目的地国家不符 | 依据目的地国家的邮政规范校验解析出的 `postcode`。                |
+| 在快递字段中输入邮政信箱 | 明确标记 `po_box`，避免快递承运商将包裹派往邮政信箱。            |
+| 配送备注或杂项文本       | 对 92.75% 的非地址文本执行拒识，防止垃圾信息进入 CRM。           |
+
+## 别再为拦截拼写错误支付每千次 $10–$41 的费用 \{#stop-paying-1041-per-1000-calls-to-catch-typos\}
+
+Smarty、Loqate 和 Lob 等专用邮政校验服务按次收费高昂，是因为其打包了 USPS CASS/DPV 或 Royal Mail PAF 投递点可达性核验。然而，大多数团队将绝大部分付费额度消耗在了杂乱的按键输入、重复导入、缺少门牌号以及非地址垃圾文本上。
+
+Mailwoman 并非 USPS CASS/DPV 或 Royal Mail PAF 投递点验证服务——正是这一差异，让您的预算获得双重节省：
+
+- **无需邮政折扣认证的场景：** 以每月 $250 固定商业许可证（或免费 AGPL）的本地结构解析、邮政编码语法校验与屋顶级匹配，完全替代每千次 $10–$41 的校验账单。
+- **承运商仍要求 USPS DPV 的场景：** 将 Mailwoman 部署在付费校验服务之前，先在本地完成解析、去重，并拦截残缺或非地址输入，仅将唯一且结构完整的发货地址送往下游。
+
+详细成本拆解请参阅 [Smarty、Loqate、Melissa 与 Lob 对比 Mailwoman](/compare/address-validation-apis)，或按照 [校验记录](/guides/validate-records) 将录入规则接入您的数据管线。
+
+<FeatureCTA
+	heading="停止为拦截基础录入错误支付每千次 $10–$41 的调用费"
+	lead="在错误记录进入履约流程或付费承运商校验服务前，于本地完成解析、各国邮政编码格式校验与非地址杂项拒识。"
+	links={[
+		{ label: "地址校验 API 对比", to: "/compare/address-validation-apis" },
+		{ label: "浏览各国邮政编码格式", to: "/addresses" },
+		{ label: "记录校验指南", to: "/guides/validate-records" },
+	]}
+/>

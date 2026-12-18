@@ -1,0 +1,69 @@
+---
+title: 使用 create-mailwoman 初始化项目脚手架
+description: 使用 npm create mailwoman 一键生成可运行的浏览器结账、Docker API、无缝替换代理、数仓去重或私有 BYOD 地址层项目。
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 使用 `create-mailwoman` 初始化项目脚手架
+
+只需一条命令即可生成可直接运行的 Mailwoman 起步项目，无需手动拼接依赖包、TypeScript 配置、Vite Worker 打包配置或 Docker Compose 文件。
+
+`create-mailwoman` 与 `mailwoman`（`13.0.0`）同步发布在 npm 上，内置五套模板，涵盖浏览器端解析、自托管容器、兼容无缝替换代理、批量去重以及私有地址层。
+
+## 前置条件
+
+- <NodeRequirement /> 及 `npm`（或 `yarn` / `pnpm`）。
+- 如选择 `api-docker` 模板，需要 Docker 或 Podman。
+
+## 1. 运行交互式脚手架
+
+在希望创建项目的目录下运行 `npm create mailwoman`：
+
+```sh
+npm create mailwoman
+```
+
+交互提示会询问目标目录和模板，随后写入项目文件，并打印后续的安装与运行命令。
+
+如需在脚本或 CI 中跳过交互提示，可直接传入目录名、`--template` 与 `--yes`：
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. 选择模板
+
+| 模板                 | 技术栈与所用软件包                                                                | 适用场景                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite、TypeScript、`@mailwoman/browser-runtime`（`ParserWorkerClient`）、WASM SIMD | 网页结账或注册表单需要在客户端实现单框地址解析，且零服务端调用。                                            |
+| `api-docker`         | Docker Compose、`ghcr.io/sister-software/mailwoman`、冒烟测试脚本                 | 需要容器化的 Mailwoman HTTP 与 OGC 服务端，并配好只读数据挂载与 `MAILWOMAN_DATA_POLICY`。                   |
+| `drop-in-proxy`      | Mailwoman 兼容服务端（Nominatim、Photon 或 libpostal）+ 差异对比脚本              | 正在迁移现有的 Nominatim、Photon 或 libpostal 客户端，希望在正式切流前进行影子流量对比。                    |
+| `warehouse-dedupe`   | Node.js、`mailwoman`、`@mailwoman/match`                                          | 需要对 CSV 或 JSONL 格式的 CRM 地址进行批量解析，并结合 Fellegi-Sunter 分块与记录对评分完成去重。           |
+| `byod-address-layer` | Node.js、`mailwoman`、`@mailwoman/geocoder-service/os`（可选 `--with-os`）        | 需要基于自定义 CSV 或 OS AddressBase 文件构建私有 SQLite 地址点图层，并通过 OGC API Features 对外提供服务。 |
+
+如果同时希望在模板中接入 Ordnance Survey Data Hub API 代理，请在使用 `byod-address-layer` 时附加 `--with-os`。
+
+## 3. 按需选用非 Node 起步模板
+
+如果您的应用使用 Python 或 Rust 而非 TypeScript / JavaScript，请直接使用对应语言的专用起步模板，而无需通过 `create-mailwoman`：
+
+- **Python（`uv` + Copier）：** `uvx copier copy gh:mailwoman/python-starter my-app`（请参阅[使用 Python 和 Rust HTTP 客户端](./use-python-and-rust-clients.mdx)）。
+- **Rust（`cargo-generate`）：** `cargo generate gh:mailwoman/rust-starter`（请参阅[使用 Python 和 Rust HTTP 客户端](./use-python-and-rust-clients.mdx)）。
+
+## 许可条款
+
+`create-mailwoman` 本身采用 `AGPL-3.0-only OR LicenseRef-Commercial` 双重许可。生成的起步模板文件默认标记为 `UNLICENSED`，因此脚手架样板代码不会将 AGPL 强加给您的应用源码。生成项目所安装的运行时 `@mailwoman/*` 软件包仍受其各自的许可条款约束。
+
+## 相关文档
+
+- [在浏览器中解析地址](./parse-in-browser.mdx)：深入了解 `checkout-browser` 所使用的 `@mailwoman/browser-runtime`。
+- [在容器中部署服务端](./deploy.mdx)：了解 `api-docker` 所用的生产容器参数。
+- [匹配与去重地址记录](./match-records.mdx)：了解如何调优 `warehouse-dedupe` 所用的 `@mailwoman/match`。
+- [构建私有地址层并集成 Ordnance Survey API](./bring-your-own-address-data.mdx)：面向 `byod-address-layer` 模板。
+- [使用 Python 和 Rust HTTP 客户端](./use-python-and-rust-clients.mdx)：Python 与 Rust 起步模板说明。

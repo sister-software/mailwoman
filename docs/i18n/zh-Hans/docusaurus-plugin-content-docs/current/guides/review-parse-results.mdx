@@ -1,0 +1,124 @@
+---
+title: 将解析结果路由至人工复核
+description: 应用显式的行级录入规则，并对照已标注示例检查路由决策。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/types.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 将解析结果路由至人工复核
+
+当 <Country code="US" /> 街道地址录入流程需要一条一致的规则来决定哪些解析输出进入复核队列时，请使用此流程。完成后，脚本会将具备完整街道地址解析结果的记录标记为 `ready` 以送入后续独立校验步骤，并将其余记录标记为复核。请先明确下游工作流的必要条件。本示例要求输入类型为 `structured_address`、`faults` 数组为空，并且存在标注为 `house_number`、`street`、`locality`、`region` 和 `postcode` 的节点。至于该地址是否真实存在或可投递邮件，则需要超出本规则之外的邮政或地理依据。
+
+## 前置条件
+
+<CommonPrerequisites />
+
+首先安装所需的软件包：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+下方脚本中的七个标签是在评测本规则前预先设定的示意性业务决策：前三条完整街道地址标为 `ready`，而邮政信箱、交叉路口、孤立单元号以及含无效州代码的记录标为 `review`。这些标签代表该录入流程期望的路由归属，而非邮政机构的判定或经验证的真实地点。本示例不读取任何地理数据库。
+
+## 应用行级规则
+
+将以下内容保存为 `review-parses.ts`：
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+type Route = "ready" | "review"
+
+const examples: Array<[id: string, expected: Route, input: string]> = [
+	["A1", "ready", "1600 Pennsylvania Avenue NW, Washington, DC 20500"],
+	["A2", "ready", "350 5th Ave, New York, NY 10118"],
+	["A3", "ready", "11 W 53rd St, New York, NY 10019"],
+	["R1", "review", "PO Box 1234, Springfield, IL 62701"],
+	["R2", "review", "5th and Main"],
+	["R3", "review", "Suite 400"],
+	["R4", "review", "42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000"],
+]
+
+const required = ["house_number", "street", "locality", "region", "postcode"] as const
+const rows = []
+let readyCorrect = 0
+let reviewCorrect = 0
+
+await using parser = await createParser()
+
+for (const [id, expected, input] of examples) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	if (result.faults.length) {
+		console.error(`${id}: parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	const route: Route =
+		result.faults.length || result.kind.kind !== "structured_address" || missing.length ? "review" : "ready"
+
+	const [weakest] = flattenTreeNodes(result.tree).toSorted((a, b) => a.confidence - b.confidence)
+
+	if (expected === "ready" && route === "ready") {
+		readyCorrect++
+	}
+
+	if (expected === "review" && route === "review") {
+		reviewCorrect++
+	}
+
+	rows.push({
+		id,
+		expected,
+		route,
+		kind: result.kind.kind,
+		missing: missing.join(", "),
+		weakest: weakest ? `${weakest.tag} ${weakest.confidence.toFixed(3)}` : "",
+	})
+}
+
+console.table(rows)
+
+const readyTotal = examples.filter((example) => example[1] === "ready").length
+const reviewTotal = examples.filter((example) => example[1] === "review").length
+
+console.log(`Labeled ready routed ready: ${readyCorrect}/${readyTotal}`)
+console.log(`Labeled review routed review: ${reviewCorrect}/${reviewTotal}`)
+```
+
+该规则检查整棵解析树的类型与组件标签，并打印得分最低的返回节点以供诊断。路由结果由 `kind`、必需标签与 `faults` 共同决定。只要出现阶段故障，即使解析树中仍然包含节点，该行也会被送往复核队列。
+
+## 检查路由决策
+
+运行 `node review-parses.ts`。示例输出如下：
+
+```text
+┌─────────┬──────┬──────────┬──────────┬──────────────────────┬────────────────────────────────────────────────────┬────────────────────────────┐
+│ (index) │ id   │ expected │ route    │ kind                 │ missing                                            │ weakest                    │
+├─────────┼──────┼──────────┼──────────┼──────────────────────┼────────────────────────────────────────────────────┼────────────────────────────┤
+│ 0       │ 'A1' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'street_suffix 0.819'      │
+│ 1       │ 'A2' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.910'           │
+│ 2       │ 'A3' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.911'           │
+│ 3       │ 'R1' │ 'review' │ 'review' │ 'po_box'             │ 'house_number, street'                             │ 'postcode 0.910'           │
+│ 4       │ 'R2' │ 'review' │ 'review' │ 'intersection'       │ 'house_number, street, locality, region, postcode' │ 'venue 0.696'              │
+│ 5       │ 'R3' │ 'review' │ 'review' │ 'landmark'           │ 'house_number, street, locality, region, postcode' │ 'unit 0.012'               │
+│ 6       │ 'R4' │ 'review' │ 'review' │ 'structured_address' │ 'region'                                           │ 'dependent_locality 0.681' │
+└─────────┴──────┴──────────┴──────────┴──────────────────────┴────────────────────────────────────────────────────┴────────────────────────────┘
+Labeled ready routed ready: 3/3
+Labeled review routed review: 4/4
+```
+
+该规则将三条标注为 `ready` 的记录送往下游校验，将四条标注为 `review` 的记录送往复核。这是七条选定示例字符串的实际运行结果，并不构成生产准确率估计，也没有使用置信度截断阈值。对于 `42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000`，实测触发复核的原因是缺少 `region` 标签。解析器只负责解读文本，该地址是否真实存在则留待后续校验环节判断。
+
+## 处理各条路由
+
+将 `ready` 记录连同原始输入以及由应用程序确立的 <Country code="US" /> 国家字段一同送入[记录校验策略](./validate-records.mdx)。上述示例脚本未保存国家字段，因此在串联这两个流程前，请先为录入记录添加国家字段。对于 `review` 记录，请首先检查 `faults`；若存在阶段故障，应先排查故障再使用返回的组件。如果类型为 `po_box` 或 `intersection`，请分别转交[邮政信箱](./handle-po-boxes.mdx)或[交叉路口](./handle-intersections.mdx)录入流程。当类型为 `structured_address` 但缺少组件时（如 `R4`），请向提交方补充缺失字段。在复核记录中一并保存原始输入以及实测的 `kind`、缺失标签与 `faults`。`weakest` 列仅作诊断信息，不参与本规则的路由判定。
+
+邮政信箱记录的最低节点分数为 `0.910`，四舍五入后与 `ready` 记录 `A2` 相同。若仅依据这七条记录的分数设定截断阈值，就会把不同的查询类型与分数来源混为一谈。原始分数并非概率；[如何解读分数](../explanation/confidence-and-limits.mdx)解释了其中区别。如需采用基于分数的策略，请在代表真实用户地址的独立标注集上进行评测。
+
+用于生产录入前，请先对覆盖实际输入来源的记录进行标注，再评测本规则。按对应分母统计误判为 `ready` 的数量与不必要复核的数量，逐条检查失败输入，然后修改引发各类错误的具体条件。[结果模式](../reference/schema.mdx)定义了此处使用的 `kind`、`faults`、标签与分数字段。

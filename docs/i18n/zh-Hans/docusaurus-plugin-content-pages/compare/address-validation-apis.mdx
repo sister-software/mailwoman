@@ -1,0 +1,255 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比地址校验 API（Smarty、Loqate、Melissa、Lob）
+description: 从地址解析、印度与东南亚覆盖率、屋顶级地理编码成本（$10–$41+/千次对比 $250/月）以及 USPS CASS/DPV 适用边界等维度，对比 Mailwoman 与 Smarty、Loqate、Melissa、Informatica AddressDoctor、Lob、Delhivery 及 Shiprocket。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="地址校验 API"
+	title="Smarty、Loqate、Melissa 与 Lob 对比 Mailwoman"
+	subtitle="当您需要为实体邮寄办理 USPS CASS/DPV 投递认证或查询 Royal Mail PAF 时，专用邮政校验服务优势明显。但如果您只是为了解析杂乱的录入文本、为 CRM 去重或获取屋顶坐标，却按每千次 $10–$41+ 付费，很多团队会选择切换至 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比校验成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "地址校验指南", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万条记录",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "$10K–$41K/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "官方认证",
+			mailwomanValue: "非 CASS/DPV",
+		},
+		{
+			label: "客户 PII 去向",
+			competitorLabel: "云端校验服务",
+			competitorValue: "服务商 SaaS",
+			mailwomanValue: "本地 / 物理隔离",
+		},
+		{
+			label: "非地址杂项拒识",
+			competitorLabel: "规则校验器",
+			competitorValue: "失败仍计费",
+			mailwomanValue: "92.75% 本地拒识",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "india-sea", label: "印度与东南亚覆盖" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "Mailwoman 适用场景" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty、Loqate、Melissa 或 Lob"
+	competitorPoints={[
+		"您需要大批量打印实体邮件，且在合规或邮资折扣上必须依赖 USPS CASS 认证、DPV 可投递确认或 NCOA 地址变更更新。",
+		"您需要商业版 Royal Mail PAF 或运营商专有的信箱存在性核验（例如确认 Suite 4B 当前是否正常收信）。",
+		"您希望由托管 SaaS 服务商代为持有商业国家邮政数据授权合同。",
+	]}
+	mailwomanPoints={[
+		"您仅仅为了解析单行表单、标准化记录、对 CRM 数据表去重或获取屋顶坐标，却在支付每千次 $10–$41 的校验额度费用。",
+		"您希望先在本地完成预清洗、解析与非地址垃圾过滤，仅将最终需要邮寄的地址发送给 CASS/DPV 校验服务。",
+		"医疗、保险、金融科技或政务合规要求禁止将客户姓名与地址发送至第三方校验 SaaS API。",
+		"您已自行获得国家数据集授权（例如 OS AddressBase Core），希望将其与 26 份开放国家地址名录一并在本地运行。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="地址校验 API 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "适用范围与邮政认证",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 邮政投递认证",
+						detail: "核验有效的 USPS 投递点、空置标记以及邮政资费折扣资格。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ 非 CASS/DPV 校验器",
+						detail: "Mailwoman 执行结构化解析、邮政编码语法检查与地理定位，而不提供 USPS 信箱存在性认证。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "杂乱输入解析与去重",
+					competitor: {
+						value: "按次计费的远程调用",
+						detail: "即便输入包含拼写错误、配送备注或内部 ETL 重跑，每次查询同样计费。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 不限量的本地神经网络解析器",
+						detail: "在本地解析包含商铺名、公寓、邮政信箱、交叉路口及中日韩文的地址文本，非地址拒识率达 92.75%。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "屋顶级地理编码与 BYOD",
+					competitor: {
+						value: "高价附加 SKU",
+						detail: "屋顶坐标通常属于更高价位档位（如 Smarty Rooftop、Loqate Geocode）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置本地 SQLite 图层",
+						detail: "内置 26 份开放国家地址名录与可选 OpenStreetMap，并支持挂载私有客户数据表或 OS AddressBase。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "成本结构与数据驻留",
+			rows: [
+				{
+					topic: "每千次调用公开目录价",
+					competitor: {
+						value: "$10–$41+/千次目录价",
+						detail: "Lob Growth 约 $10/千次，Google Address Validation 为 $17/千次，Loqate 额度包接近 $41/千次。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "无论每月清洗 5 万条还是 5,000 万条记录，许可费用始终不变。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "客户 PII 驻留边界",
+					competitor: {
+						value: "第三方云端 SaaS",
+						detail: "每一条客户地址都会传输至外部服务商 API（Melissa 另提供定制报价的传统本地部署二进制程序）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本地、VPC、浏览器或物理隔离",
+						detail: "完全在您自己的运行时或浏览器标签页内执行，零外发遥测。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 印度与东南亚可投递性覆盖 \{#india-sea\}
+
+围绕美国 USPS CASS 或英国 Royal Mail PAF 构建的邮政认证 API，在南亚与东南亚普遍面临结构性局限：当地国家邮政部门并未公开发布覆盖深度媲美欧美 PAF 的街道级投递点名录，且真实地址常混杂地标、次级片区、小巷（`gang`、`soi`）及基层行政单元（`RT/RW`、`barangay`、`tambon`）。
+
+以下为各服务商在**印度（`IN`）**、**印度尼西亚（`ID`）**、**泰国（`TH`）**、**越南（`VN`）**与**菲律宾（`PH`）**公开披露的参考数据覆盖等级（于 2026-12-18 核验自各服务商官方文档）：
+
+| 服务商                        | 印度（`IN`）                | 印度尼西亚（`ID`）          | 泰国（`TH`）                | 越南（`VN`）                | 菲律宾（`PH`）                  | 说明                                                                                                                                                         |
+| ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Loqate**                    | `L4-` 校验 · `L4` 定位      | `L4-` 校验 · `L4` 定位      | `L4-` 校验 · `L4` 定位      | `L4-` 校验 · `L4` 定位      | `L3` 校验 · `L3` 定位           | `L4-` 表示物业点位覆盖率 `< 50%`，`L3` 为道路（街道）级。企业大流量定价需商务询价。                                                                          |
+| **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | `AV-4` 为物业级（低于 `AV-5` 投递点级）。`G-5` 为屋顶级，`G-4` 为插值屋顶级，企业定价需商务询价。                                                            |
+| **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | 公开标注的 International Street API 最高地址与地理编码精度，按独立国际 SKU 计费。                                                                            |
+| **Informatica AddressDoctor** | 授权国家数据包              | 授权国家数据包              | 授权国家数据包              | 授权国家数据包              | 授权国家数据包                  | 通过 Address Verification 国家数据文件支持上述五国。覆盖深度会从城区物业或街道级回退至邮编或城市级，各国细分深度矩阵仅在客户门户提供（企业仅支持定制报价）。 |
+
+### 基于履约结果训练的印度物流智能 vs 邮政 PAF 校验
+
+由于 India Post 未发布欧美式的街道级 PAF 文件，印度电商物流企业发展出的是**基于履约结果训练的地址智能**，而非邮政名录校验：
+
+- **Delhivery Maps（`GeoNaksha LLM`）**基于**覆盖 18,800+ 个 PIN 码的 40 亿+ 笔已完成派送记录**（日均 `3M+` 单），解析、纠错并地理编码富含地标的非规范印度地址，并提供 Visit Verification API 以确认 Delhivery 是否在指定时间窗口内实地派送过该地址（定制企业报价）。
+- **Shiprocket Sense** 将印度语境 NLP 地址解析、质量评分与承运商网络的**退回发件人（Return-to-Origin）风险预测**结合，在发货前识别残缺、模糊或高风险的货到付款（COD）订单（定制企业报价）。
+
+这类平台预测的是**快递员能否找到收件地并完成 COD 派送**，其目标既不同于 USPS CASS/PAF 信箱认证，也不同于 Mailwoman 的本地引擎。目前 Mailwoman 在 `targets.json` 中注册的 `IN`（`en-Latn`）支持目标为 **`locality` 深度**（同时内置离线确定性 India Post DIGIPIN 解码，精度约 `~3.8 m`，并可搭配可选 OpenStreetMap 及用于私有投递点表的 BYOD SQLite）。您可以以固定成本在本地使用 Mailwoman 解析非结构化的印度与东南亚结账地址、过滤杂项文本并挂载自有历史派送表；当确实需要承运商网络的历史派送记录时，再将其与退件风险 API 或区域专精服务搭配使用。相关区域深度对比请参见 [Mappls (MapmyIndia)](/compare/mappls)、[Ola Maps](/compare/ola-maps)、[GrabMaps](/compare/grabmaps)、[NextBillion.ai](/compare/nextbillion) 以及 [OneMap（新加坡）](/compare/onemap)。
+
+## 交互式成本对比 \{#cost\}
+
+将 Smarty US Address Verification、Postcoder UK PAF、Loqate Address Capture、Lob US Address Verification、Google Address Validation Pro 与 Radar Validation 的公开目录价，与 Mailwoman 固定费率许可证进行对比。也可参阅专项对比页：[Smarty 对比 Mailwoman](/compare/smarty) 与 [Postcoder 对比 Mailwoman](/compare/postcoder)。
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	heading="云端校验 API 如何处理夹杂商铺与公寓号的杂乱输入？"
+	intro="用户经常在单个结账输入框中同时粘贴商铺名称和公寓门牌号。对比两种方案在噪点录入文本上的代价："
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="云端校验 API"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="每次尝试均消耗付费额度"
+	competitorMeta="即便用户粘贴了商铺名称、格式混乱，或重复提交未改动的表单，每次查询仍按 $0.01–$0.04+ 计费。"
+	mailwomanOutcome="本地以 $0/次 完成清洗与结构化"
+	mailwomanMeta="在 Node.js 或浏览器本地完成解析与结构校验，无需邮件认证时可直接替代外部 CASS/DPV，必要时也能大幅削减外部调用开销。"
+/>
+
+## Mailwoman 在哪些场景下可替代——或前置过滤——邮政校验器 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "不再为解析和地理编码支付邮政认证级价格",
+			body: "许多团队采购 Loqate、Smarty 或 Lob，实际需求只是单行表单解析、邮编语法校验、CRM 去重与屋顶坐标。Mailwoman 在固定费率许可下即可在本地完成全部四项任务（符合条件的团队 $250/月，超出规模可签企业协议）。",
+		},
+		{
+			title: "将 Mailwoman 用作 CASS/DPV 之前的本地预过滤器",
+			body: "如果最终面单确实需要 USPS DPV 投递确认，可先用 Mailwoman 在本地完成解析、去重并拦截非地址杂项（非地址拒识率 92.75%），只为去重后且结构完整的待邮寄地址支付下游校验费用。",
+		},
+		{
+			title: "将受监管的客户地址留在您的 VPC 内",
+			body: "患者档案、保单记录与 KYC 尽调表单始终停留在您的网络边界或用户浏览器标签页内，直至正式提交。",
+		},
+		{
+			title: "单个解析器覆盖 215+ 国家与地区，无需分国购买额度包",
+			body: "传统校验服务商往往以高倍率单价按国家单独售卖国际额度包。Mailwoman 仅需一个 22 MB 全球模型，即可开箱支持拉丁与中日韩等多种文字体系。",
+		},
+	]}
+/>
+
+参阅 [Loqate 定价](https://www.loqate.com/en-us/pricing/)、[Loqate 国家数据覆盖范围](https://docs.loqate.com/data-coverage/introduction)、[Melissa 国家覆盖范围](https://docs.melissa.com/other/data-coverage-by-country-index.html)、[Smarty International Street API 参考](https://www.smarty.com/docs/apis/international-street-api/reference)、[Informatica Address Verification](https://www.informatica.com/products/data-quality/informatica-address-verification.html)、[Lob 定价](https://www.lob.com/pricing)、[Delhivery Maps](https://www.delhivery.com/maps) 以及 [Shiprocket Sense](https://www.shiprocket.in/sense/)。
+
+<CompareCTA
+	heading="零按条计费，实现地址校验与结构化"
+	lead="先在本地对数百万行记录完成录入解析与去重，再决定是否真的需要调用下游 USPS CASS 接口。"
+	links={[
+		{ label: "录入地址校验", to: "/features/address-validation" },
+		{ label: "记录去重匹配", to: "/features/record-deduplication" },
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

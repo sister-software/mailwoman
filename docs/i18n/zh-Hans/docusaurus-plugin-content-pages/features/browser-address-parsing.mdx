@@ -1,0 +1,50 @@
+---
+title: 浏览器端地址解析
+description: 借助 WebAssembly 直接在浏览器标签页内解析并结构化客户地址，零 API 密钥、零服务端往返。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="浏览器端地址解析"
+	title="无需暴露 API 密钥或按按键付费的即时结账解析"
+	lead="托管自动补全脚本会按每次会话计费，为移动端表单带来 150 ms 网络抖动，将浏览器端 API 密钥暴露给爬虫，并在提交前把客户地址发往第三方。Mailwoman 直接从您自己的 CDN 加载，并在 Web Worker 中运行 Rust WebAssembly SIMD 解析器。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "浏览器集成指南", to: "/guides/parse-in-browser" },
+		{ label: "集成地名自动补全", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## 在当前标签页中运行 WebAssembly 解析器 \{#run-the-webassembly-parser-in-this-tab\}
+
+<ParserPlayground
+	compact
+	heading="浏览器内零服务端往返"
+	lead="点击「在浏览器中实时运行（WASM）」，从静态存储一次性加载打包模型，并在您的本地 CPU 上执行推理。"
+/>
+
+## 托管浏览器地址组件的三大隐患 \{#the-three-hidden-problems-with-hosted-browser-address-widgets\}
+
+1. **按按键计费会让流量高峰演变为意外账单。** 一次刷屏营销落地页、爬取结账页的机器人，或反复退格修改的买家，即便从未下单也会触发付费自动补全会话。通过您自己的 CDN 分发静态 WASM 与模型资产，无论访问量多高，边际解析成本始终为零。
+2. **客户端 API 密钥是反复出现的安全隐患。** 浏览器令牌需要持续配置 Referer 限制、定期轮换并监控配额盗刷。Mailwoman 不依赖任何上游 SaaS 接口，因此根本无需 API 密钥。
+3. **未提交的 PII 在用户点击提交前便已外泄。** 标准托管组件会在潜在客户尚未同意表单条款前，就将键入的每一个字符发往外部供应商。本地 Web Worker 则将草稿地址牢牢保留在浏览器标签页内，直到用户主动提交。
+
+## 每次按键本地解析，提交时统一地理编码 \{#parse-locally-on-every-keystroke-geocode-once-on-submit\}
+
+表单需要即时呈现结构化反馈，而经纬度坐标只需在提交后计算。在浏览器内运行 WebAssembly 解析器，以零网络延迟拆分粘贴文本、提示缺失的公寓号并校验邮政编码结构。待表单提交后，再在您的后端通过[自托管地理编码](/features/self-hosted-geocoding)解析坐标。
+
+- **静态部署：** [在浏览器中解析地址](/guides/parse-in-browser)详细说明了不可变资源发布、Web Worker 启动以及长效缓存头配置。
+- **本地联想输入：** [集成地名自动补全](/guides/add-autocomplete)将客户端解析与本地地名推荐结合起来。
+
+<FeatureCTA
+	heading="从您的 CDN 直接交付零按键成本的地址解析"
+	lead="将草稿地址保留在浏览器标签页内，移除暴露的客户端 API 密钥，并通过 WebAssembly SIMD 在本地运行推理。"
+	links={[
+		{ label: "浏览器端解析指南", to: "/guides/parse-in-browser" },
+		{ label: "电商结账与表单录入", to: "/features/ecommerce-checkout" },
+		{ label: "对比定价", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

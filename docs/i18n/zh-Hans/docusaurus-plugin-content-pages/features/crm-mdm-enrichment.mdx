@@ -1,0 +1,40 @@
+---
+title: CRM、MDM 与批量地址数据增强
+description: 在您的 VPC 内对客户表去重、在无共享 ID 下关联孤立名录并对数百万行数仓记录执行地理编码——支持永久存储坐标且零按行费用。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="数据工程与 MDM"
+	title="无需 API 账单与存储时限，清洗、关联并地理编码数百万行记录"
+	lead="杂乱的地址表会悄无声息地破坏归因分析、导致重复扣费并拖慢分析回填——而托管地理编码器要么禁止永久入库存储，要么按每百万行收取 $4,000–$12,155。Mailwoman 以不足 1 GB 内存直接运行在您的数仓或 VPC 中，支持永久保存坐标，并为每一行标注数据来源。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "预约沟通", kind: "schedule" },
+		{ label: "批量地理编码指南", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## 解决阻碍分析团队的三大数据质量难题 \{#solve-the-three-data-quality-headaches-that-block-analytics-teams\}
+
+- **在无共享客户 ID 下关联孤立数据表：** 计费系统、CRM 导出表、州级许可清单与营销名单很少共享外键，而原始字符串连接又会漏掉 `350 5th Ave Ste 4B` 与 `350 Fifth Avenue #4B` 之间的对应关系。Mailwoman 将每一行规范化为结构化组件，既能准确匹配同一记录，又不会将不同户室（`Apt 4A` 与 `Apt 4B`）误合并。
+- **在 Postgres、Snowflake 或 BigQuery 中永久保存坐标：** Google Maps 将坐标缓存限制在 30 天以内，Amazon Location 对可存储结果加收 8 倍费用（每百万次 $4,000），Smarty 则要求取消订阅后 30 天内删除高精度地理编码结果。Mailwoman 在本地基于 26 份宽松许可的国家地址名录与 OpenStreetMap 解析坐标，在每月 $250 固定许可证下，增强后的数据表永久归您所有。
+- **不再将失败匹配静默堆叠到市政厅坐标：** 街道未命中时，Mailwoman 绝不会把市中心回退点伪装进屋顶坐标列。每一行都会记录精度等级、坐标落位方式与数据集快照版本，让下游模型与审计人员清楚掌握每个点位的确切精度。
+
+## 真实政府名录的实战验证 \{#proof-on-real-government-registries\}
+
+在我们的[得克萨斯州服务机构名录研究](pathname:///research/provider-registry-meets-usf)中，Mailwoman 对三份互不连通的政府数据集——国家服务机构名录、FCC 资助文件与州级许可表——完成了完全本地化的规范化与地理编码，在零共享连接键的前提下将真实机构统一关联到了同一张地图上。您也可以查看[纽约数据源审计](pathname:///research/keep-the-receipt)，了解逐行数据溯源的实际效果。
+
+需要在不混入开放数据集的前提下，依据私有分支机构表或商业授权国家名录增强记录？Mailwoman 可将客户文件挂载为相互隔离的本地 SQLite 图层（参阅[自带地址数据指南](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	heading="永久增强并关联您的数仓数据表"
+	lead="对客户记录去重、附加逐行数据来源凭证，并将坐标永久保存在 Postgres、Snowflake 或 BigQuery 中。"
+	links={[
+		{ label: "得克萨斯州名录关联研究", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "纽约数据源审计", to: "pathname:///research/keep-the-receipt" },
+		{ label: "自带地址数据", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

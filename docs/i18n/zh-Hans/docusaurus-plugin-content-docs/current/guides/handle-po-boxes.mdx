@@ -1,0 +1,101 @@
+---
+title: 将邮政信箱记录路由至邮寄复核
+description: 识别邮政信箱解析结果，并将邮寄地址录入与建筑物坐标工作流分开处理。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 将邮政信箱记录路由至邮寄复核
+
+当<Country code="US" />邮寄地址录入流程需要将邮政信箱（PO box）记录与用于建筑物坐标的工作流区分开来时，请参考本指南。完成后，脚本会将字段完整的邮政信箱路由至邮寄复核，对缺少地点字段的不完整邮政信箱请求补充输入，并将其他类型的地址送入各自对应的录入流程。若出现解析器故障，则交由技术排查。这些路由规则均属于应用层决策；该信箱是否真实存在并可接收邮件，须由邮政机构确认。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+安装解析器：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+本示例使用英文模型，不读取任何地理数据库。将以下完整脚本保存为 `route-po-box.ts`。
+
+## 解析并应用邮寄地址录入规则
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+const required = ["po_box", "locality", "region", "postcode"] as const
+
+await using parser = await createParser()
+
+for (const input of ["PO Box 1234, Springfield, IL 62701", "PO Box 1234", "350 5th Ave, New York, NY 10118"]) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: result.kind.kind !== "po_box"
+			? "other-address-flow"
+			: missing.length
+				? "request-more-input"
+				: "mailing-address-review"
+
+	console.log(
+		`${input}\nkind: ${result.kind.kind}, route: ${route}, missing: ${route === "request-more-input" ? missing.join(", ") : "none"}`
+	)
+
+	if (result.faults.length) {
+		console.error(`parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`decodeAsJSON` 为每个标签提供单个值，便于执行必填字段检查；`flattenTreeNodes` 按原文顺序列出返回的组件，并由 `console.table` 打印各组件的标签、值与偏移量。该规则会在判断查询类型之前先将阶段故障送去技术复核并打印故障详情；非邮政信箱类型会被送入常规地址流程。对于 `po_box` 类型，规则要求同时具备 `po_box`、`locality`、`region` 和 `postcode` 四个组件后才放入本应用的邮寄复核队列；若缺少任一字段，则触发补充输入请求。应用本身负责提供<Country code="US" />邮寄录入上下文，这与解析器的区域设置相互独立。
+
+运行 `node route-po-box.ts`，示例输出如下：
+
+```text
+PO Box 1234, Springfield, IL 62701
+kind: po_box, route: mailing-address-review, missing: none
+┌─────────┬────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag        │ value         │ start │ end │
+├─────────┼────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box'   │ 'PO Box 1234' │ 0     │ 11  │
+│ 1       │ 'locality' │ 'Springfield' │ 13    │ 24  │
+│ 2       │ 'region'   │ 'IL'          │ 26    │ 28  │
+│ 3       │ 'postcode' │ '62701'       │ 29    │ 34  │
+└─────────┴────────────┴───────────────┴───────┴─────┘
+PO Box 1234
+kind: po_box, route: request-more-input, missing: locality, region, postcode
+┌─────────┬──────────┬───────────────┬───────┬─────┐
+│ (index) │ tag      │ value         │ start │ end │
+├─────────┼──────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box' │ 'PO Box 1234' │ 0     │ 11  │
+└─────────┴──────────┴───────────────┴───────┴─────┘
+350 5th Ave, New York, NY 10118
+kind: structured_address, route: other-address-flow, missing: none
+┌─────────┬─────────────────┬────────────┬───────┬─────┐
+│ (index) │ tag             │ value      │ start │ end │
+├─────────┼─────────────────┼────────────┼───────┼─────┤
+│ 0       │ 'house_number'  │ '350'      │ 0     │ 3   │
+│ 1       │ 'street'        │ '5th'      │ 4     │ 7   │
+│ 2       │ 'street_suffix' │ 'Ave'      │ 8     │ 11  │
+│ 3       │ 'locality'      │ 'New York' │ 13    │ 21  │
+│ 4       │ 'region'        │ 'NY'       │ 23    │ 25  │
+│ 5       │ 'postcode'      │ '10118'    │ 26    │ 31  │
+└─────────┴─────────────────┴────────────┴───────┴─────┘
+```
+
+对于 `PO Box 1234, Springfield, IL 62701`，解析器返回类型 `po_box` 以及值为 `PO Box 1234` 的 `po_box` 组件。该记录集齐了本录入流程所需的四个组件，因此应用将其路由至邮寄地址复核。对于 `PO Box 1234`，解析结果仅包含信箱组件而缺少三个地点字段，因此应用请求补充输入。对于 `350 5th Ave, New York, NY 10118`，返回类型为 `structured_address`，因此走常规地址流程。以上记录的投递状态与建筑位置均保持未知。
+
+对于 `mailing-address-review`，请交由复核人员核查信箱号与投递要求；对于 `request-more-input`，请向提交方收集缺失的字段；对于 `other-address-flow`，则转入街道地址录入流程；对于 `review-stage-fault`，应在作出任何邮寄决策前排查故障。[记录校验指南](./validate-records.mdx)给出了一个街道地址校验策略示例。
+
+本脚本未执行地理编码调用。针对城市或邮局返回的坐标在用于位置业务之前，都需要具备独立的来源与精度依据；邮政信箱解析结果或粗粒度地点坐标绝不能当作建筑物目的地使用。若确实需要坐标，请先安装并验证[地理数据包](../reference/data-and-locales.mdx)，然后依据[结果模式](../reference/schema.mdx)检查返回的 `resolution_tier`、`epistemic_status` 与坐标溯源信息。[置信度与边界说明](../explanation/confidence-and-limits.mdx)解释了为什么解析器得分既不能回答坐标问题，也不能回答可投递性问题。

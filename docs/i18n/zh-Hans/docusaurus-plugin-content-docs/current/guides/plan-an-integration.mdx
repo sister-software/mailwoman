@@ -1,0 +1,75 @@
+---
+title: 规划地址集成方案
+description: 为单个地址工作流选择 Mailwoman 操作、运行环境及结果处理规则。
+role: guide
+source-of-truth: docs/src/pages/product/capabilities.mdx, docs/src/pages/product/deployment.mdx, docs/articles/reference/schema.mdx
+verified-with: linked product and schema pages inspected 2026-11-27. The checkout decision record is an illustrative plan.
+---
+
+# 规划地址集成方案
+
+当团队已经明确要解决的地址问题，但尚未选定具体的 Mailwoman 操作时，请使用本指南。完成本指南后，您将形成一份单页决策记录，明确输入来源、所需结果、运行环境、失败处理路径以及下一步实现指南。请为每个工作流分别编制一份记录。结账表单与夜间重复记录排查任务可能需要不同的操作与失败规则。
+
+## 1. 明确工作流所需的结果
+
+用一句话说明应用程序将如何使用返回结果，然后选择能够提供对应依据的操作：
+
+| 所需结果                           | 选择方案                                   | 后续指南                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 地址字符串中带标签的各个组成部分   | 解析                                       | [首次解析](../start.mdx)，随后查阅[库 API](../reference/library.mdx)                                                                                    |
+| 判断解析字段是否符合自有录入规则   | 先解析，再应用业务策略                     | [按策略校验已解析记录](./validate-records.mdx)或[将解析结果路由至人工复核](./review-parse-results.mdx)                                                  |
+| 候选重复记录                       | 在业务匹配策略下比对记录                   | [匹配候选记录](./match-records.mdx)                                                                                                                     |
+| 坐标或所属行政区划                 | 结合适配的本地数据执行地理编码或逆地理编码 | [数据与区域设置](../reference/data-and-locales.mdx)，随后查阅[对文件执行地理编码](../tutorials/geocode-a-file.mdx)或[逆地理编码](./reverse-geocode.mdx) |
+| 基于已有坐标或国家代码补充附加字段 | 对给定值进行注解                           | [注解结果](./annotate-results.mdx)                                                                                                                      |
+
+解析出的邮政编码仅表明解析器从文本中读取了该内容，并不证明建筑物真实存在或能够收发邮件。坐标需要与其使用场景相匹配的数据层和来源依据。[选择 Mailwoman 操作](/product/capabilities)列出了已发布的接口及其当前的验证状态。
+
+## 2. 选择操作的运行位置
+
+当现有 Node.js 应用能够自行承载模型并调用库时，可将解析直接嵌入该应用。如果页面需要在标签页内提取地址组件，请参考[浏览器端解析指南](./parse-in-browser.mdx)。当多个客户端需要共用一个已部署端点时，请使用共享 HTTP 服务；原生服务的地理路由需要配套的本地数据。[选择部署形态](/product/deployment)记录了每种方案的前置要求与已验证状态。
+
+记录您计划部署的软件版本和运行环境。如果工作流使用地理数据，还应一并记录数据根目录、选定的数据代次以及所覆盖的国家或地区。[限制与发布状态](/product/limits-and-status)区分了接口可用性与已安装或已评测的数据层。
+
+## 3. 确定每种结果的处理动作
+
+分别定义可用结果、不完整或存在歧义的结果以及运行故障时的后续动作。将解析器阶段故障与“解析成功但未通过业务策略”的地址区分开来。对于地理编码，应将未解析出结果与较粗粒度的坐标结果区分开来。明确该行记录应交由人工复核、要求提交方补充字段，还是由应用保留原值。[结果模式](../reference/schema.mdx)定义了可供检查的字段，[核查地理编码依据](./review-geocode-evidence.mdx)涵盖了数据与坐标记录的核查方法。
+
+在选择分数阈值之前，请先完成上述定义。节点分数描述的是单次模型输出，本身并不代表地址正确的概率。[置信度与歧义性](../explanation/confidence-and-limits.mdx)解释了两者之间的区别。对于解析决策，请[评测您自己的已标注地址](./evaluate-your-addresses.mdx)，并审查工作流将会接受或拒绝的具体错误。
+
+## 4. 保存决策记录
+
+在团队的设计或部署记录中使用以下字段：
+
+```text
+Workflow and owner:
+Input source, countries, and address forms:
+Required application action:
+Mailwoman operation and interface:
+Runtime and package version:
+Geographic data generation and area, if used:
+Accepted result and required fields:
+Ambiguous or unresolved result action:
+Parser fault or service failure action:
+Source for expected results and acceptance rule:
+```
+
+以下示例计划针对 <Country code="US" /> 结账表单，在应用现有的校验步骤之前引入解析操作：
+
+```text
+Workflow and owner: US checkout form, checkout team
+Input source, countries, and address forms: customer-entered US street addresses
+Required application action: send complete parsed fields to the existing validation step
+Mailwoman operation and interface: Node.js library parser.parse
+Runtime and package version: record the deployed Node.js and mailwoman versions from the checkout service
+Geographic data generation and area: none (no coordinate requested)
+Accepted result and required fields: structured_address with house_number, street,
+  locality, region, and postcode, and no parser fault
+Ambiguous or unresolved result action: keep the original text and ask for review
+Parser fault or service failure action: keep the original text and report a failure
+Source for expected results and acceptance rule: reviewed checkout examples
+  and the checkout team's required-field policy
+```
+
+[复核路由指南](./review-parse-results.mdx)展示了上述组件存在性规则，[记录校验指南](./validate-records.mdx)在此基础上增加了 ZIP Code 格式检查。两篇指南均不验证邮件可投递性。
+
+当另一位实现人员能够据其明确说出操作类型、定位具体接口，并无需臆造产品保证即可解释每一类结果的处理动作时，这份记录即告完成。接下来请使用[分阶段上线地址集成](./roll-out-an-integration.mdx)将选定方案推进至生产环境。

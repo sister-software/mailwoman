@@ -1,0 +1,226 @@
+---
+title: 对坐标执行逆地理编码
+description: 通过命令行或脚本将经纬度转换为包含该坐标的行政区划层级，并查看包含关系是由多边形边界确认还是近似估算。
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 对坐标执行逆地理编码
+
+使用此流程查找包含给定坐标的行政地点，例如一条 GPS 读数所在的社区、城市、州省和国家。Mailwoman 的逆地理编码器会返回 Who's On First 行政层级，按包含范围从小到大一直排列到国家。街道地址与门牌号则由正向地理编码提供。
+
+## 前置条件
+
+<CommonPrerequisites />
+
+首先安装所需的软件包：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+逆地理编码器需要读取行政区划地名词典：即带有 `place_bbox` 空间索引的 Who's On First SQLite 数据库。可下载的 `places` 数据包不包含该索引。请从本地克隆的 Who's On First 仓库构建 `admin-global-priority.db`，然后为其建立全文搜索与空间索引：
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+全球范围的 `admin-global-priority.db` 约需 7.3 GB 磁盘空间。
+
+将逆地理编码器指向构建产物：
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+可选的多边形附属库（通过 `$MAILWOMAN_WOF_POLYGONS_DB` 读取）存储地点边界。配置该附属库后，地理编码器会检验坐标是否真正位于每个地点的多边形边界内；未配置时，则根据地点质心与外接矩形估算包含关系。第 2 步展示了两者差异。可使用 `mailwoman gazetteer polygons` 构建该附属库，并通过 `--admin` 传入行政区划地名词典、通过 `--repos` 传入 Who's On First GeoJSON 克隆目录、通过 `--out` 指定输出数据库路径。
+
+输出中的具体地点 ID 与名称取决于您使用的 Who's On First 快照版本。
+
+## 1. 对单个坐标执行逆地理编码
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+以上输出为了便于展示已按每个地点分块格式化。`hierarchy` 从最小包含地点依次排列至国家。每个条目的 `id` 为其 Who's On First ID，`lat` 与 `lon` 为该地点自身的代表点坐标；结果顶层的 `lat` 与 `lon` 则回显您输入的坐标。
+
+`containment: "approximate"` 表示未设置多边形附属库。最精细层级的地点是根据质心选出的，`distanceKm` 给出了您的坐标到该质心的距离（此处为 0.07 km）。
+
+## 2. 启用地点多边形边界
+
+配置多边形附属库并重新执行命令：
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+返回的层级依然包含相同的六个地点，但此时结果显示 `containment: "polygon"`，且每条记录的 `distanceKm` 均为 `null`，因为每个地点都由其多边形边界确认，而非依据质心估算。
+
+`--format text` 会按每行一个地点打印输出。以下分别为弗吉尼亚州阿灵顿某坐标在启用和未启用多边形附属库时的输出：
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+对于这个坐标，两种模式返回了相同的行政层级。但在边界附近，近似模式会选择距离最近的质心，因而可能返回相邻行政区。如果业务要求精确的边界包含判定，请安装多边形附属库，并将 `approximate` 结果视为估算值。
+
+## 3. 处理不在任何行政区内的坐标
+
+位于公海上的点位会返回空的行政层级：
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+在 JSON 输出中，`hierarchy` 是一个空数组。该命令的退出码仍为 0，因此请检查 `hierarchy` 的长度而非退出码。即使配置了多边形附属库，结果仍会显示 `approximate`，因为没有任何多边形边界包含该点。
+
+## 4. 在脚本中批量逆地理编码多个点位
+
+处理一批坐标（例如车队 GPS 读数）时，请打开一次地理编码器并持续复用。将以下脚本保存为 `reverse-points.ts`：
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+`reverseGeocodeSync` 直接从已打开的数据库同步查询每个点位；`reverseGeocode` 是其返回 Promise 的异步版本。批处理结束后请关闭地理编码器，以释放其数据库句柄。行政层级为空的点位（如 `ship-1`）在城市和国家位置输出 `-`，应将其记录为未落入任何行政区并保留原始坐标。
+
+## 相关文档
+
+[结果模式](../reference/schema.mdx)描述了正向地理编码结果及其 `hierarchy` 字段。[地理编码如何选择坐标](../explanation/geocoding.mdx)对比解释了逆向包含判定与正向定位机制。

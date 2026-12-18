@@ -1,0 +1,218 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Mappls (MapmyIndia)
+description: 从定制商务报价、缓存限制、开放数据存储以及离线本地解析等维度，对比 Mailwoman 与 Mappls (MapmyIndia) Search 和 Geocoding API、Mappls Pin 以及 DIGIPIN 集成。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mappls"
+	title="Mappls (MapmyIndia) 对比 Mailwoman"
+	subtitle="Mappls (MapmyIndia) 维护着印度专有的入户门牌与乡村实测数据、6 位字符 Mappls Pin 短码以及车载导航 SDK。团队选择 Mailwoman，是为了在 Node.js 或浏览器中离线解析地址、离线确定性解码 India Post DIGIPIN 编码、永久存储开放坐标，并享受透明的固定费率许可。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比功能特性 ↓", to: "#compare", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "生产环境 API 定价",
+			competitorLabel: "Mappls",
+			competitorValue: "定制商务报价",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "坐标存储权",
+			competitorLabel: "Mappls",
+			competitorValue: "禁止数据提取",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "India Post DIGIPIN",
+			competitorLabel: "Mappls",
+			competitorValue: "托管 API / SDK",
+			mailwomanValue: "内置离线编解码",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "Mappls",
+			competitorValue: "无",
+			mailwomanValue: "22 MB 本地模型",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mappls (MapmyIndia)"
+	competitorPoints={[
+		"您需要覆盖印度城乡的专有入户门牌、建筑及乡村实测数据，或 6 位字符 Mappls Pin 短码。",
+		"您需要面向印度市场的嵌入式车载导航、360 度 RealView 街景影像或 Mappls 移动端地图 SDK。",
+		"您的团队准备签署企业级 API 授权合同，并遵守 Mappls 署名与反数据提取条款。",
+	]}
+	mailwomanPoints={[
+		"您希望享有透明的固定费率自托管定价（免费 AGPL 或 $250/月商业许可证），而不是超出入门额度后走定制企业报价。",
+		"您需要在开放数据许可下将坐标永久存储到 Postgres、Snowflake 或 CRM 中，不受防规避计费缓存条款限制。",
+		"您需要在自有 VPC、容器或浏览器标签页内运行 22 MB 离线神经网络解析器与确定性 India Post DIGIPIN 解码，实现客户 PII 零出境。",
+		"您需要一套覆盖 215+ 个国家与地区的全球地址解析器，并可通过自带 SQLite 图层（BYOD）挂载私有印度派送点或机构表。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mappls"
+	caption="Mappls (MapmyIndia) 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "印度覆盖与数字地址编码",
+			rows: [
+				{
+					topic: "印度地址深度",
+					competitor: {
+						value: "✓ 专有入户与乡村实测数据",
+						detail:
+							"C.E. Info Systems 维护印度专有的门牌、地标与乡村测绘数据，同时提供覆盖 238 个国家与地区的全球 API。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Locality 目标 + DIGIPIN / OSM / BYOD",
+						detail:
+							"目前 Mailwoman 注册的 `IN`（`en-Latn`）支持目标处于 `locality` 深度，同时可搭配可选 OpenStreetMap 与客户 BYOD SQLite 图层。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Mappls Pin 对比 DIGIPIN / DHRUVA",
+					competitor: {
+						value: "专有 6 位 Pin + DIGIPIN SDK",
+						detail:
+							"在印度邮政部合作备忘录框架下，将 MapmyIndia 专有 6 位 Mappls Pin 与 India Post 10 位 DIGIPIN 网格结合提供。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 离线开放 DIGIPIN 编解码器",
+						detail:
+							"离线编解码 India Post 开放 10 位 DIGIPIN（约 3.8 m 网格，即 DHRUVA 底层坐标体系），零厂商锁定且零远程调用。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "定价、存储与运行时",
+			rows: [
+				{
+					topic: "定价透明度",
+					competitor: {
+						value: "免费开发档，超出需定制报价",
+						detail: "可通过 Mappls Console 开通入门访问；生产环境每千次请求费率未公开，需签署商务合同。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "符合条件的企业按年支付 $2,400/年（折合 $200/月）不限查询量，超出规模可签企业协议；托管费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "存储、提取与缓存",
+					competitor: {
+						value: "✕ 禁止自动化数据提取",
+						detail: "Mappls 条款明确禁止在未经书面许可的情况下从 Mappls 产品中自动化采集、复制或提取数据。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储开放数据坐标",
+						detail: "无限期保存开放国家地址名录与可选 OpenStreetMap 匹配到的坐标，并在每条记录上保留数据来源溯源。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "离线解析与 PII 边界",
+					competitor: {
+						value: "云端 API 端点",
+						detail: "每条地址查询均发送至 `apis.mappls.com`；无独立浏览器 WebAssembly 解析器或离线杂项过滤器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本地 Node.js、容器或 WASM",
+						detail: "使用 22 MB 本地模型解析杂乱的印度与国际地址，非地址拒识率达 92.75%，零客户 PII 外发。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Mappls 如何处理内嵌 DIGIPIN 编码的印度地址？"
+	intro="当一条包含地标、次级片区、6 位 PIN 码与 India Post DIGIPIN 的班加罗尔地址进入流水线时，对比两者的运行时与许可差异："
+	input="Flat 402, Prestige Shantiniketan, Whitefield Main Rd, Bengaluru, Karnataka 560048 4P3-JK8-52C9"
+	competitorName="Mappls"
+	chips={[
+		{ tag: "unit", text: "Flat 402" },
+		{ tag: "venue", text: "Prestige Shantiniketan" },
+		{ tag: "street", text: "Whitefield Main Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "region", text: "Karnataka" },
+		{ tag: "postcode", text: "560048" },
+	]}
+	competitorOutcome="远程 API 调用 · 定制许可条款"
+	competitorMeta="按企业合同价将原始客户文本传输至 Mappls 云端端点，并限制基于响应构建持久化坐标库。"
+	mailwomanOutcome="本地解析并解码 DIGIPIN · 永久存储"
+	mailwomanMeta="在 WebAssembly 或 Node.js 中本地拆分单元、建筑、街道、城市、邦与 PIN 码，离线将 10 位 DIGIPIN 解码至约 3.8 m 精度，并结合开放或 BYOD 图层永久存储坐标。"
+/>
+
+## 为什么团队将 Mailwoman 与 Mappls 搭配或直接切换 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "拥抱开放 DIGIPIN，避免专有短码绑定",
+			body: "Mappls Pin 归属 C.E. Info Systems 且必须通过 Mappls API 解析。India Post 开放的 10 位 DIGIPIN 规范是公共坐标网格，Mailwoman 内置离线确定性编解码器，零网络调用、零许可费。",
+		},
+		{
+			title: "永久存储坐标并挂载私有印度数据集",
+			body: "当数仓、保险或物流 ERP 需要长期留存地理编码坐标，或匹配自有校验投递点表时，Mailwoman 支持永久保存开放数据坐标，并通过 BYOD 挂载私有 CSV 或 SQLite 数据集。",
+		},
+		{
+			title: "公开透明的定价，省去漫长商务流程",
+			body: "Mappls 不公开生产环境每千次请求费率。Mailwoman 公开 AGPL-3.0-only 自托管与固定 $250/月商业许可证（$2,400/年），覆盖 215+ 个国家与地区的不限量本地解析与地理编码。",
+		},
+		{
+			title: "先在本地预解析并过滤脏录入文本",
+			body: "即便团队保留 Mappls 用于印度乡村专有实测查询，也可先在浏览器或 Node.js 中用 Mailwoman 本地拆分地标、单元与 PIN 码并拦截非地址文本，避免白白消耗远程 API 额度。",
+		},
+	]}
+/>
+
+参阅 [Mappls API 与 SDK](https://about.mappls.com/api/)、[Mappls Search 与 Geocoding](https://about.mappls.com/api/search-and-geocoding/)、[Mappls Pin](https://about.mappls.com/mappls-pin/) 与 [Mappls 服务条款](https://about.mappls.com/about/terms-conditions)。
+
+<CompareCTA
+	heading="以固定成本在本地解析印度地址与 DIGIPIN 编码"
+	lead="在 Node.js、容器或浏览器 WebAssembly 中运行 22 MB 全球神经网络解析器与离线 DIGIPIN 编解码器，享永久开放数据存储权。"
+	links={[
+		{ label: "Ola Maps 对比 Mailwoman", to: "/compare/ola-maps" },
+		{ label: "地址校验 API（印度与东南亚）", to: "/compare/address-validation-apis#india-sea" },
+		{ label: "自带地址数据指南（BYOD）", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

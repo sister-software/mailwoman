@@ -1,0 +1,91 @@
+---
+title: 为纯邮政编码要求国家上下文
+description: 解析仅包含邮政编码的输入，并在执行地理查询前要求调用方提供国家上下文。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/resolver/types.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 为纯邮政编码要求国家上下文
+
+当用户仅输入邮政编码，且您的应用需要判断当前上下文是否足以发起地理查询时，请参考本指南。请将应用或用户提供的国家信息与原始输入并列保存。同一邮政编码格式往往同时匹配多个国家的规则，因此确定其所属国家需要格式之外的上下文。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+首先安装所需软件包：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+本练习仅解析文本，不读取任何地理数据库。将以下文件保存为 `route-postcodes.ts`。
+
+## 将调用方国家信息与解析结果分开维护
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+
+const cases: Array<{ input: string; applicationCountry: string | null }> = [
+	{ input: "10118", applicationCountry: null },
+	{ input: "10118", applicationCountry: "US" },
+	{ input: "10118-1234", applicationCountry: null },
+]
+
+for (const example of cases) {
+	const result = await parser.parse(example.input)
+	const { postcode } = decodeAsJSON(result.tree)
+
+	const route =
+		result.faults.length || result.kind.kind !== "postcode_only" || !postcode
+			? "review-parse"
+			: example.applicationCountry
+				? "ready-for-country-lookup"
+				: "request-country"
+
+	const formats = result.queryShape.knownFormats.map((match) => match.format).join(", ")
+
+	console.log(
+		`${example.input} (application country: ${example.applicationCountry ?? "none"})\n` +
+			`path: ${result.path}, kind: ${result.kind.kind}, formats: ${formats || "none"}, route: ${route}`
+	)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`applicationCountry` 由应用程序自身持有。在前两个样例中，解析器读取的文本完全相同。路由策略直接检查应用字段，将已明确国家的记录送入限定国家的查询；当该字段缺失时，即便某个格式名看上去只属于特定国家，策略也会要求补充国家信息。实际发起地理查询时，请将该国家作为解析器偏好项传入。
+
+运行 `node route-postcodes.ts`，示例输出如下：
+
+```text
+10118 (application country: none)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: request-country
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118 (application country: US)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: ready-for-country-lookup
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118-1234 (application country: none)
+path: fast-path, kind: postcode_only, formats: us_zip4, route: request-country
+┌─────────┬────────────┬──────────────┬───────┬─────┐
+│ (index) │ tag        │ value        │ start │ end │
+├─────────┼────────────┼──────────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118-1234' │ 0     │ 10  │
+└─────────┴────────────┴──────────────┴───────┴─────┘
+```
+
+两条 `10118` 输入均返回类型 `postcode_only` 和相同的 `postcode` 节点，并且都列出了 `us_zip`、`fr_postcode` 和 `de_postcode` 三个格式匹配。国家 `US` 来自应用记录，而解析器本身不对这三种格式作出排他性选择。即便对于仅匹配 `us_zip4` 并走快速路径的 `10118-1234`，此策略也仍然要求由应用提供国家信息。
+
+解析器仅负责确定邮政编码词元及其格式形态。如需解析坐标，请先安装[数据包](../reference/data-and-locales.mdx)，将调用方国家传给地理编码解析服务，并检查其候选依据、`resolution_tier` 与 `epistemic_status`。国家偏好只用于收窄检索范围，本身并不提供坐标。如果查询返回的 `lat` 和 `lon` 为 `null`，请在您的记录中如实保存为 `null`。[结果模式](../reference/schema.mdx)定义了相关字段，[置信度与边界说明](../explanation/confidence-and-limits.mdx)解释了格式依据、地点依据与坐标依据之间的区别。

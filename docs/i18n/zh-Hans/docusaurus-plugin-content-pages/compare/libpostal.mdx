@@ -1,0 +1,256 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 libpostal
+description: 从模型体积（22 MB 对比约 2 GB）、Node.js 与浏览器 WebAssembly 支持、杂乱地址解析、非地址拒识以及无缝兼容的 REST 接口等维度，对比 Mailwoman 与 C 版 libpostal。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal 对比 Mailwoman"
+	subtitle="十年前，C 版 libpostal 确立了开源地址解析的行业标杆；但约 2 GB 的内存占用、繁琐的 C 编译工具链以及无法在浏览器中运行，让现代 TypeScript 与容器化团队举步维艰。Mailwoman 通过 npm 分发单个 22 MB 全球神经网络解析器，同时支持 Node.js 与浏览器 WebAssembly，并提供无缝兼容的 libpostal HTTP 服务。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "体验浏览器端解析器 ↓", to: "#try-parser", variant: "secondary" },
+		{ label: "无缝 REST 迁移指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "模型体积与占用",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "约 2 GB 内存",
+			mailwomanValue: "22 MB 模型",
+		},
+		{
+			label: "浏览器端执行",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "不可行",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "构建与安装",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "C 编译 + 数据下载",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "非地址杂项拒识",
+			competitorLabel: "C 版 libpostal",
+			competitorValue: "始终强行猜测",
+			mailwomanValue: "92.75% 拒识",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "浏览器端试玩" },
+		{ id: "compare", label: "对比详情" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C 版 libpostal"
+	competitorPoints={[
+		"您的闭源产品严格要求使用 MIT 许可的 C 库，不考虑任何商业许可协议。",
+		"您现有的 C/Go/Python 主机已经配置好 libpostal 编译环境，且每个工作进程拥有 2–4 GB 富余内存。",
+		"您深度依赖 libpostal 的多扩展字符串生成器（`expand_address`）来支撑传统搜索索引。",
+	]}
+	mailwomanPoints={[
+		"您希望执行 `npm install mailwoman` 即可在 Linux、macOS Apple Silicon、Windows、Cloudflare Workers 与浏览器中立即可用，零 C 代码编译。",
+		"您无法仅为解析地址字符串，就为每个容器或 Lambda/Worker 实例分配 2–4 GB 内存。",
+		"您需要在同一技术栈内同时获得非地址拒识、精确字符偏移区间、邮政信箱/交叉路口分类，以及可选的本地屋顶级地理编码。",
+		"您希望将现有 HTTP 客户端直接指向 `@mailwoman/libpostal`，平滑替换 libpostal REST 边车容器。",
+	]}
+/>
+
+## 在此直接体验 Mailwoman 的 22 MB 全球解析器 \{#try-parser\}
+
+<ParserPlayground
+	compact
+	heading="在 WebAssembly 中直接解析地址"
+	lead="C 版 libpostal 需要在服务器上编译原生 C 绑定并加载约 2 GB 数据文件；Mailwoman 可直接在当前浏览器标签页中运行。"
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="C 版 libpostal"
+	caption="C 版 libpostal 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "资源占用与分发方式",
+			rows: [
+				{
+					topic: "模型体积与内存",
+					competitor: {
+						value: "约 2 GB 数据 + 2–4 GB 内存/进程",
+						detail: "微服务或工作节点扩容时，镜像庞大且内存开销居高不下。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "22 MB 统一全球模型",
+						detail: "轻松运行于常规 Node.js 应用、128 MiB Cloudflare Workers 与浏览器标签页内。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "安装与 CI 构建",
+					competitor: {
+						value: "原生 C 工具链 + autoconf",
+						detail: "Docker 构建耗时漫长，Apple Silicon 与 Windows 平台兼容摩擦多，Node 升级易导致原生绑定失效。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 纯 npm install",
+						detail: "预编译原生与 Rust WASM SIMD 内核，安装时无需任何编译器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "浏览器支持",
+					competitor: {
+						value: "✕ 仅限服务端",
+						detail: "不可能将约 2 GB 的 C 数据文件下发到结账页面。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 浏览器端 WebAssembly",
+						detail: "随每次按键即时解析结账与录入表单，零服务端往返。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析精度与能力",
+			rows: [
+				{
+					topic: "非地址杂项处理",
+					competitor: {
+						value: "强行为每段文本分配标签",
+						detail: "会将配送说明、人名或订单备注误标为街道或城市字段。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 92.75% 非地址拒识率",
+						detail:
+							"显式区分查询类型（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`），并对非地址文本主动拒识。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "偏移区间与原文保留",
+					competitor: {
+						value: "仅输出规范化词元",
+						detail: "转为小写并剥离标点，不返回原始字符串中的字符偏移位置。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 精确字符区间",
+						detail: "同时保留原始大小写与文字，并返回精确字符索引以便表单高亮提示。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "内置地理编码路径",
+					competitor: {
+						value: "✕ 仅地址解析",
+						detail: "获取坐标还需自行对接 Pelias、Nominatim 或外部付费 API。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 可选本地 SQLite 地理编码器",
+						detail: "在同一进程中按需加载预构建 SQLite 国家图层，实现 8 ms 本地屋顶级定位。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "HTTP API 迁移",
+					competitor: {
+						value: "libpostal REST 封装服务",
+						detail: "需要单独运维一个占用 2–4 GB 内存的 C 边车容器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 无缝替换 @mailwoman/libpostal",
+						detail: "提供兼容的 `/parser` 与 `/expand` 端点，现有 Python、Go 或 Ruby 客户端仅需修改一个 URL。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "软件许可协议",
+					competitor: {
+						value: "MIT",
+						detail: "宽松许可的 C 代码库（上一次主要模型更新早于现代神经网络架构）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 或固定 $250/月",
+						detail: "持续迭代全球模型版本，经留出集确认核验与 Lean 4 机器验证发布判定。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="C 版 libpostal 如何处理配送备注和非地址文本？"
+	intro="当用户在地址输入框中键入一条配送说明时，缺乏拒识类别的解析器会强行将每个词塞入街道或城市字段："
+	input="please call before delivery thank you"
+	competitorName="C 版 libpostal"
+	chips={[]}
+	competitorOutcome="输出错误的门牌/道路标签"
+	competitorMeta="没有拒识类别，自由文本配送说明会被打上街道或城市标签并污染地址表。"
+	mailwomanOutcome="拒识为 non_address"
+	mailwomanMeta="在输出任何组件前先将其分类为 non_address，阻止脏备注进入 CRM 和发货面单。"
+/>
+
+## 为什么团队用 Mailwoman 替代 C 版 libpostal \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "将容器内存从 2–4 GB 降至不足 100 MB",
+			body: "在 Kubernetes Pod 或无服务器函数中扩展 C 版 libpostal 边车时，每个工作节点都要消耗数 GB 内存。Mailwoman 的 22 MB 字节级主干模型可轻松嵌入现有应用容器与边缘 Worker。",
+		},
+		{
+			title: "彻底消除开发机与 CI 中的 C 编译困扰",
+			body: "告别 autoconf、GCC 工具链、耗时数分钟的 Docker 分层构建，以及每次 CI 运行器下载 2 GB 模型文件的烦恼。通过 npm 数秒即可完成 Mailwoman 安装。",
+		},
+		{
+			title: "把地址解析直接前移至浏览器端",
+			body: "由于 Mailwoman 将推理内核编译为 WebAssembly SIMD，您可以在客户端即时解析并校验单行结账输入，无需再维护后端解析集群。",
+		},
+		{
+			title: "仅改一个 URL，平滑迁移现有 libpostal REST 客户端",
+			body: "启动 `@mailwoman/libpostal` HTTP 适配器，为 Python、Go、Java 或 Ruby 服务提供兼容的 `/parser` 与 `/expand` 端点，顺利下线老旧的 C 边车容器。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="替换 2 GB 的 C 版 libpostal 边车容器"
+	lead="以固定 $250/月 商业许可证（或遵循 AGPL 免费开始），在 Node.js 与浏览器 WebAssembly 中部署 22 MB 神经网络解析器。"
+	links={[
+		{ label: "libpostal REST 迁移指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Pelias 与 libpostal 对比 Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "表单地址解析", to: "/features/form-address-parsing" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

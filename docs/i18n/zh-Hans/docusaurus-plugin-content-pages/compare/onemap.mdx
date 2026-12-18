@@ -1,0 +1,218 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 与 OneMap（新加坡土地管理局）对比
+description: 从权威组屋（HDB）与六位邮编基准数据、免费 250 次/分钟速率限制、3 天令牌轮换、仅限新加坡的覆盖范围以及全球本地解析等方面，对比 Mailwoman 与新加坡 OneMap。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OneMap"
+	title="OneMap（新加坡）vs Mailwoman"
+	subtitle="OneMap 是由新加坡土地管理局（SLA）运营的新加坡官方免费地图与地理编码服务，提供权威的 HDB 组屋楼栋、建筑物与六位邮政编码基准数据。当团队服务新加坡以外的用户、突破 OneMap 每分钟 250 次的调用上限、希望省去每三天一次的令牌轮换，或需要离线浏览器/Node 地址解析时，通常会将其与 Mailwoman 搭配或切换到 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比核心能力 ↓", to: "#compare", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "国家覆盖范围",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "仅限新加坡",
+			mailwomanValue: "215+ 个国家与地区",
+		},
+		{
+			label: "API 费用",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "免费（令牌鉴权）",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "吞吐量限制",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "250 次/分钟",
+			mailwomanValue: "本地不限速",
+		},
+		{
+			label: "鉴权与离线模式",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "3 天令牌 · 云端",
+			mailwomanValue: "无令牌 · 离线",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "核心对比" },
+		{ id: "why-switch", label: "何时搭配或切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OneMap（新加坡土地管理局）"
+	competitorPoints={[
+		"您的应用仅在新加坡境内运营，需要零 API 成本的官方 SLA 建筑、HDB 楼栋、地铁站及六位邮编坐标（WGS84 与 SVY21）。",
+		"您的调用量稳定处于 OneMap 标准 250 次/分钟配额以内（或已向 SLA 申请更高限额）。",
+		"您同时需要使用 OneMap 的新加坡公共交通路径规划、规划区多边形或政府专题地图图层。",
+	]}
+	mailwomanPoints={[
+		"您的客户跨越新加坡及周边亚太或全球市场（马来西亚、印度尼西亚、印度、欧盟、美国）发货或注册，希望用一套地址技术栈覆盖 215+ 个国家与地区。",
+		"您需要运行高吞吐量批量导入、CRM 去重或结账解析，吞吐量高于 250 次/分钟，或不能依赖外部每三天刷新一次的凭证任务。",
+		"您需要在浏览器 WebAssembly 或 Node.js 中运行独立的 22 MB 神经网络解析器，离线提取新加坡单元号（`#08-12`）、楼栋（`Blk 123`）、楼宇名称和六位邮政编码。",
+		"医疗、银行或政务合规要求客户 PII 绝对不得离开您的 VPC 或物理隔离环境。",
+	]}
+/>
+
+## 核心对比 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="OneMap (SLA)"
+	caption="OneMap（新加坡土地管理局）与 Mailwoman 对比"
+	groups={[
+		{
+			title: "覆盖范围与新加坡精度",
+			rows: [
+				{
+					topic: "新加坡基准数据",
+					competitor: {
+						value: "✓ 官方 SLA 权威数据源",
+						detail:
+							"由新加坡土地管理局直接维护，涵盖权威 HDB 楼栋、建筑名称、道路名及全部新加坡六位邮政编码的 WGS84 与 SVY21 坐标。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "开放图层（OSM / WOF）或 BYOD",
+						detail:
+							"新加坡尚未在 Mailwoman 的 `targets.json` 中注册支持目标；Mailwoman 在本地解析新加坡地址，并基于 Who's On First、可选 OpenStreetMap 或客户自建 BYOD SQLite 数据集完成定位。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "区域与全球覆盖",
+					competitor: {
+						value: "✕ 仅限新加坡（`SG`）",
+						detail: "对马来西亚、印度尼西亚、印度及任何新加坡以外的地址均无结果；跨国应用必须集成第二套地理编码器。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 单引擎覆盖 215+ 地区",
+						detail: "单个 22 MB 全球模型与不足 1 GB 内存的 SQLite 地理编码器，统一处理亚太、欧洲与北美地址。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "鉴权、配额与运行时",
+			rows: [
+				{
+					topic: "成本与许可",
+					competitor: {
+						value: "✓ 免费（商业与非商业皆可）",
+						detail: "依据 SLA 使用条款、OneMap 开发者协议及 Singapore Open Data Licence 免费使用，需履行署名要求。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "提供开源 AGPL-3.0-only，或面向闭源部署的 $250/月商业许可证（$2,400/年），不限调用量。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "鉴权与速率限制",
+					competitor: {
+						value: "3 天令牌 · 250 次/分钟",
+						detail:
+							"需注册账号，每三天调用 `/api/auth/post/getToken` 换取令牌，除非获 SLA 豁免，否则限制为 250 次请求/分钟。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 无令牌 · 本地 CPU 速度",
+						detail: "无需外部令牌定时刷新任务，不受共享政府速率限制，商业密钥支持离线 Ed25519 校验。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "结构化解析与 PII 边界",
+					competitor: {
+						value: "托管搜索接口",
+						detail:
+							"`GET /api/common/elastic/search` 需要实时 HTTPS 调用 SLA 服务器，返回搜索匹配而非离线组件解析器或浏览器 WASM 模块。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本地 22 MB 解析器（零出境）",
+						detail:
+							"在 Node.js 或浏览器标签页内离线拆分楼栋、街道、单元（`#12-04`）、楼宇和六位邮编，非地址拒识率达 92.75%。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="OneMap 如何处理单行新加坡单元地址与跨境表单？"
+	intro="当客户在跨国结账输入框中填写带有楼栋号与楼层单元号（`#08-214`）的完整新加坡 HDB 地址时，对比 OneMap 托管查询与本地解析："
+	input="Blk 418 Bedok North Ave 2 #08-214 Singapore 460418"
+	competitorName="OneMap (SLA)"
+	chips={[
+		{ tag: "house_number", text: "Blk 418" },
+		{ tag: "street", text: "Bedok North Ave 2" },
+		{ tag: "unit", text: "#08-214" },
+		{ tag: "locality", text: "Singapore" },
+		{ tag: "postcode", text: "460418" },
+	]}
+	competitorOutcome="权威新加坡建筑坐标 · 250 次/分钟上限"
+	competitorMeta="通过 HTTPS 与三天有效期的 Bearer 令牌匹配 `460418` 对应的官方 SLA 建筑坐标，但无法处理非新加坡地址，也无法在浏览器中离线运行。"
+	mailwomanOutcome="WASM 本地解析 · 全球就绪"
+	mailwomanMeta="零网络请求即可在毫秒级离线提取楼栋、街道、单元 `#08-214`、城市与邮编——既可在本地直接匹配 215+ 个国家与地区，也可仅将 `SG` 六位邮编委派给 OneMap。"
+/>
+
+## 何时将 OneMap 与 Mailwoman 搭配使用——或直接切换 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "在亚太应用中将 Mailwoman 部署于 OneMap 前端",
+			body: "对于总部设在新加坡、同时服务马来西亚、印度尼西亚、泰国、印度及海外市场的区域应用，先由 Mailwoman 在本地解析每一条结账文本。全球地址直接在本地完成处理，仅针对需要权威新加坡建筑核验的请求再调用 OneMap。",
+		},
+		{
+			title: "消除 250 次/分钟批处理瓶颈与 3 天令牌刷新隐患",
+			body: "以 250 次/分钟的速度批量地理编码 10 万条客户记录需要近七个小时，且一旦每三天一次的 `getToken` 刷新失败就会中断作业。Mailwoman 以本地 CPU 速度处理批量导入，无需任何外部会话令牌。",
+		},
+		{
+			title: "直接在浏览器端提取新加坡单元与楼栋结构",
+			body: "新加坡地址常将楼栋号（`Blk`）、楼宇名称与 `#楼层-单元` 挤在同一行中。Mailwoman 的 22 MB WebAssembly 解析器可在结账提交前于客户端校验结构并提取单元号。",
+		},
+		{
+			title: "将银行、医疗与公共部门 PII 留在您的 VPC 内",
+			body: "当内部合规禁止将客户地址传输至任何外部接口时，Mailwoman 可在您的容器或 VPC 中完全离线运行，并支持私有 BYOD SQLite 图层。",
+		},
+	]}
+/>
+
+参考 [OneMap API 文档](https://www.onemap.gov.sg/apidocs/) 与 [OneMap 使用条款](https://www.onemap.gov.sg/legal/termsofuse.html)。
+
+<CompareCTA
+	heading="将全球本地解析与区域权威精度有机结合"
+	lead="在 Node.js 或浏览器 WebAssembly 中离线解析新加坡及国际地址，告别令牌轮换与每分钟 API 限额。"
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "Google Maps vs Mailwoman（亚太覆盖）", to: "/compare/google-geocoding-api#apac-coverage" },
+		{ label: "在本地安装 Mailwoman", to: "/start" },
+	]}
+/>

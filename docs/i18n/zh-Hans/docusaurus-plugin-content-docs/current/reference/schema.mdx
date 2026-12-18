@@ -1,0 +1,217 @@
+---
+title: 解析与地理编码结果模式
+description: 查询组件标签、解析跨度、查询类型、坐标层级与溯源字段的完整定义。
+role: reference
+source-of-truth: packages/codex/lib/component.ts, packages/core/lib/decoder/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/geocode/result.ts, packages/annotations/lib/geo.ts, packages/evidence/lib/status.ts, packages/neural-weights-en-us/model-card.json
+verified-with: mailwoman, @mailwoman/codex, and @mailwoman/core v12.3.0 with model card v12.2.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 解析与地理编码结果模式
+
+本页定义解析器与地理编码器使用的组件词汇表与结果类型。解析操作返回包含 `AddressTree` 的 `PipelineResult`；地理编码操作返回独立的 `GeocodeResult`。下文按所属接口分组说明各字段。
+
+## 组件标签 \{#component-tags\}
+
+`ComponentTag` 是 `@mailwoman/codex/component` 以 `COMPONENT_TAGS` 导出的 26 个字符串组成的联合类型。标签用于标识一段文本跨度的角色。本模式列出了全部可用标签，而每个具体模型支持的标签列表以该模型的模型卡为准。最后一列标示了 `@mailwoman/neural-weights-en-us` 中统一全球模型所支持的 24 个标签；基于规则的处理阶段拥有各自独立的能力集。
+
+| 标签                     | 组件含义                                   | en-US 模型输出头 |
+| ------------------------ | ------------------------------------------ | ---------------- |
+| `country`                | 国家名称或国家代码                         | 是               |
+| `region`                 | 一级行政区（省、州等）                     | 是               |
+| `locality`               | 城市或其他主要聚落                         | 是               |
+| `dependent_locality`     | 城镇或城市下属的聚落、社区或街区           | 是               |
+| `postcode`               | 邮政编码                                   | 是               |
+| `subregion`              | 隶属于 `region` 的次级行政区               | 是               |
+| `house_number`           | 街道门牌号                                 | 是               |
+| `street`                 | 基础街道名称                               | 是               |
+| `street_prefix`          | 街道类型前缀或方位前缀                     | 是               |
+| `street_prefix_particle` | 街道前缀中的连接虚词或冠词                 | 否               |
+| `street_suffix`          | 街道类型后缀或方位后缀                     | 是               |
+| `intersection_a`         | 交叉路口的第一条街道                       | 是               |
+| `intersection_b`         | 交叉路口的第二条街道                       | 是               |
+| `unit`                   | 公寓号、套房号或其他单元标识               | 是               |
+| `venue`                  | 作为目的地的场所或建筑物                   | 是               |
+| `attention`              | 收件人或经办人行（attention line）         | 否               |
+| `po_box`                 | 邮政信箱                                   | 是               |
+| `cedex`                  | 法国 CEDEX 邮件路由标识                    | 是               |
+| `prefecture`             | 特定区域地址体系中的都道府县/地级行政区    | 是               |
+| `municipality`           | 特定区域地址体系中的市町村/市级行政区      | 是               |
+| `district`               | 特定区域地址体系中的区/町目行政区          | 是               |
+| `block`                  | 特定区域地址体系中的街块/番地              | 是               |
+| `sub_block`              | 特定区域地址体系中的次级街块/号            | 是               |
+| `building_number`        | 特定区域地址体系中的楼栋编号               | 是               |
+| `building_name`          | 特定区域地址体系中的建筑物名称             | 是               |
+| `locality_unit`          | 中国乡村地址中的基层聚落单元（如村、组等） | 是               |
+
+`BIO_LABELS` 包含表示组件外部文本的 `O`，以及每个标签对应的起始标签 `B-<tag>` 与延续标签 `I-<tag>`。其 53 个标签由 1 个 `O` 加上 26 个组件标签各 2 个 BIO 标签构成。`@mailwoman/neural-weights-en-us` 模型声明了 49 个标签，即 `O` 加上其支持的 24 个标签各自的 `B-` 和 `I-` 标签。
+
+## 解析结果 \{#parse-result\}
+
+`parse` 返回一个 `PipelineResult`。下表为其顶层字段，调用选项详见[库 API](./library.mdx)。
+
+| 字段              | 类型                         | 含义                                                                                                                              |
+| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | `string`                     | 传入解析器的原始输入文本。                                                                                                        |
+| `normalized`      | 规范化输入对象               | 流水线使用的规范化文本及规范化细节。                                                                                              |
+| `queryShape`      | 查询形态对象                 | 检测到的格式匹配、分段、书写系统与词元类别。格式匹配仅描述文本形态，并不能据此确定国家。                                          |
+| `locale`          | `LocaleHint`                 | 选定的 BCP-47 区域设置、置信度、备选项及 `source`。`source` 取值为 `caller`、`environment`、`machine`、`detected` 或 `ensemble`。 |
+| `kind`            | `QueryKindResult`            | 选定的查询类型、置信度、备选项及可选提示信息。                                                                                    |
+| `phraseProposals` | 数组                         | 短语候选提议；未运行短语分组器或经由快速路径跳过时为空数组。                                                                      |
+| `tree`            | `AddressTree`                | 带标签的组件树。                                                                                                                  |
+| `poiIntent`       | 对象或 `null`                | 兴趣点意图识别阶段产出的结果（若该阶段产生了结果）。                                                                              |
+| `timing`          | 对象                         | 本次运行各阶段的耗时统计。                                                                                                        |
+| `faults`          | 数组                         | 按发生顺序列出的已捕获阶段故障；空数组表示没有阶段发生故障。                                                                      |
+| `intentMarkers`   | 数组                         | 查询意图提示标记；空数组表示未命中任何标记。                                                                                      |
+| `path`            | `fast-path`、`full` 或 `poi` | 本次输入实际执行的流水线分支。                                                                                                    |
+
+`AddressTree.raw` 是返回节点偏移量所索引的基准文本。当分类器调整字母大小写后，它可能与 `PipelineResult.input` 不同，如[首次解析教程](../start.mdx)中的示例所示。`AddressTree.roots` 包含所有顶层节点；该树还包含可选的 `system`、`country` 和 `localeCountry` 字段。
+
+| `AddressNode` 字段                | 类型                          | 含义                                                         |
+| --------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| `tag`                             | `ComponentTag`                | 该文本跨度的组件角色。                                       |
+| `value`                           | `string`                      | 赋予该组件的文本值。                                         |
+| `start`、`end`                    | `number`                      | 在 `tree.raw` 中的左闭右开字符偏移量。                       |
+| `confidence`                      | `number`                      | 返回的节点置信度分数。该分数并不证明对应现实地址真实存在。   |
+| `children`                        | `AddressNode[]`               | 嵌套的子组件；空数组表示无子节点。                           |
+| `source`、`sourceID`              | 可选字符串或 `null`           | 节点来源及在该来源中的标识符（若已记录）。                   |
+| `lat`、`lon`、`placeID`           | 可选数值、数值、字符串        | 已定位地点的代表点坐标及规范化地点 URI（若定位阶段已提供）。 |
+| `alternatives`、`interpretations` | 可选数组                      | 该跨度的候补地点或次选标签解释。                             |
+| `metadata`、`script`              | 可选对象或 `null`、可选字符串 | 诊断元数据与 ISO 15924 书写系统代码（若可用）。              |
+
+半开区间 `[start, end)` 对应 `tree.raw.slice(start, end)`。例如，输入 `apt 4b 350 5th ave new york ny 10118` 得到的 `tree.raw` 为 `Apt 4B 350 5TH Ave New York NY 10118`，其中 `locality` 节点的跨度为 `[19, 27)`、值为 `New York`，表达式 `tree.raw.slice(19, 27)` 的返回值正是 `New York`。
+
+## 查询类型
+
+`QueryKindResult.kind` 的取值为 `@mailwoman/core/pipeline` 中 `QueryKindSchema` 导出的以下 12 种之一：
+
+| 类型                 | 输入特征或请求的操作                                 |
+| -------------------- | ---------------------------------------------------- |
+| `postcode_only`      | 仅含邮政编码，无更完整地址。                         |
+| `locality_only`      | 仅含城镇/城市名，无更完整地址。                      |
+| `structured_address` | 包含街道或其他结构化组件的地址。                     |
+| `intersection`       | 两条相交街道的路口描述。                             |
+| `po_box`             | 邮政信箱查询。                                       |
+| `landmark`           | 地标查询。                                           |
+| `poi_query`          | 兴趣点查询。                                         |
+| `vague`              | 缺乏足够地址结构、无法归入更具体类型的输入。         |
+| `bare_toponym`       | 孤立地名；定位时可能会报告同名歧义。                 |
+| `route_pair`         | 两个地名组合；流水线仅返回解析读法，不执行路线规划。 |
+| `near_me`            | 需要调用方当前位置的相对位置查询。                   |
+| `poi_category`       | 不带搜索锚点的兴趣点类别查询。                       |
+
+## 地理编码结果与溯源 \{#geocode-result-and-provenance\}
+
+`GeocodeResult` 是独立的投影结果对象。下表字段用于描述选定坐标、匹配的组件与支撑证据。坐标为 `null` 表示结果未选出任何坐标；`coordinate_source` 为 `null` 表示选定坐标没有附带来源印记。
+
+当匹配到的地址点或插值数据行包含非空的 `source` 字段时，来源印记会直接从该行复制；若该行没有发布版本值，则 `release` 为 `null`。地标（`venue`）结果同样可以记录其地标来源，且 `release` 为 `null`。其他层级以及后续偏离匹配行的坐标，其 `coordinate_source` 均为 `null`。来源印记仅标明所选数据行中记录的来源，并不代表对每一条经转换输入的原始发布方作出认定，也不构成数据使用授权。关于这些问题的区分，请参阅[信任与证据说明](../explanation/trust-and-evidence.mdx)。
+
+| 字段                    | 类型                                     | 含义                                                                                                                                                                                           |
+| ----------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                 | `string`                                 | 参与地理编码的输入文本。                                                                                                                                                                       |
+| `components`            | 从 `ComponentTag` 到 `string` 的部分记录 | 每个保留的解析标签对应一个值。                                                                                                                                                                 |
+| `dropped_components`    | 数组或 `null`                            | 在单标签单值投影中被省略的跨度；无省略跨度时为 `null`。                                                                                                                                        |
+| `unfollowed_components` | 数组或 `null`                            | 选定坐标未能遵循的已解析组件。                                                                                                                                                                 |
+| `lat`、`lon`            | 数值或 `null`                            | 选定坐标的纬度与经度（若已选出坐标）。                                                                                                                                                         |
+| `resolution_tier`       | `ResolutionTier`                         | 提供坐标的定位机制。初始值为 `admin`，仅在更精细的机制产出坐标时才会更新，因此 `lat` 和 `lon` 为 `null` 的结果仍可能报告 `admin`。                                                             |
+| `epistemic_status`      | `EpistemicStatus`                        | 坐标背后证据所能支撑的断言等级，与 `resolution_tier` 相互独立。                                                                                                                                |
+| `coordinate_source`     | 对象或 `null`                            | 匹配到的地址点或插值行的 `source` 与 `release`（若存在来源印记）。已发布的地标 `venue` 分支也可写入来源，此时 `release: null`。其他路径可能返回 `null`。                                       |
+| `uncertainty_m`         | 数值或 `null`                            | 报告的不确定性半径，单位为米（若可用）。                                                                                                                                                       |
+| `hierarchy`             | 数组                                     | 已定位的行政区划层级条目，按从最具体到最宏观排序。                                                                                                                                             |
+| `candidates`            | 数组                                     | 定位器评估过的候选地点，按解析跨度分组：最前面是主跨度选中的地点，随后是各已定位跨度落选的候选地点。详见[候选地点](#place-candidates)。                                                        |
+| `derivation`            | 对象或 `null`                            | 当调用方提供了定位器追踪接收器（trace sink）时生成的推导过程投影。                                                                                                                             |
+| `entity`、`rooftop`     | 对象或 `null`                            | 适用时分别记录匹配到的兴趣点或地址点行详情。                                                                                                                                                   |
+| `corroboration`         | 对象（可选）                             | 当启用 `corroborateSources` 或 `sourceOrder` 优先读取 OpenStreetMap 时，记录宽松许可名录/地名录与 OpenStreetMap 的跨源比对结果。详见[跨源印证](#cross-source-corroboration-and-source-order)。 |
+| `diagnostics`           | 对象（可选）                             | 可选的非行为性诊断信息，例如启用 `--shape-exposure` 时包含的 `shape_exposure`。                                                                                                                |
+| `authoritative`         | 对象或 `null`                            | 配置了权威数据提供方时由其返回的应答结果。                                                                                                                                                     |
+
+### 候选地点 \{#place-candidates\}
+
+`candidates` 中的每一项都在 `tag` 与 `value` 中记录其对应的解析跨度，并给出该地点在地名录中的 `placetype`。在单个跨度内，定位器排序后的候补项排在前面，随后是旁路探测返回的地点以及被后续定位轮次替换掉的地点。按 `placeID` 识别，每个地点只出现一次，归属到首个评估过它的跨度下。位于同一坐标的两个不同地点（例如一座城市及其重合的乡镇行政区）会同时列出。每个跨度最多列出 10 个地点，整个数组最多保留 25 项。
+
+候选地点的 `score` 仅用于对同一跨度内的地点排序，跨跨度或跨响应之间不具备统一量纲。当 `score` 为 `null` 时，会同时附带 `scoreUnmeasured` 说明原因：`population_unrecorded` 表示地名录按人口排序但未记录该地点的人口数据；`population_estimated` 表示排序依据是由所属聚落推算的人口；`unrecorded` 表示定位器未记录分数。
+
+本结果对象不包含所选数据库的内容摘要、完整的“候选到来源”血缘、训练行归因、数据使用许可授权或加密签名。如果审计场景需要这些信息，调用方必须单独记录已安装的数据制品与请求上下文。`derivation` 为 `null` 表示没有定位器追踪接收器为该投影提供事件。运维核查步骤请参阅[地理编码证据复核指南](../guides/review-geocode-evidence.mdx)。
+
+结果中还提供以下可空便捷字段：`locality`、`region`、`postcode`、`house_number`、`street`、`venue`、`dependent_locality`、`unit` 与 `countryCode`。即使处于较粗的定位层级，`house_number` 仍可能非空；但只有 `address_point` 与 `interpolated` 层级才会将坐标精确落位到门牌号。其他字段用于记录查询意图标记、行政区划一致性与定位决策，其余字段详见 `@mailwoman/core/geocode` 导出的 `GeocodeResultSchema`。
+
+| `resolution_tier` | 坐标定位机制                              |
+| ----------------- | ----------------------------------------- |
+| `address_point`   | 匹配到地址点记录行。                      |
+| `interpolated`    | 基于名录记录行插值计算的门牌号位置。      |
+| `intersection`    | 匹配到两条街道的交叉路口。                |
+| `street`          | 街道级结果。                              |
+| `postcode`        | 邮政编码级结果。                          |
+| `admin`           | 行政区划地点结果。                        |
+| `venue`           | 兴趣点（POI）结果。                       |
+| `plus_code`       | Plus Code 网格编码结果。                  |
+| `coordinate`      | 直接坐标对、`geo:` URI 或 GeoJSON Point。 |
+| `h3`              | 解码后的 H3 六边形网格索引。              |
+| `geohash`         | 解码后的带前缀 Geohash 网格单元。         |
+
+| `epistemic_status` | 证据支撑的断言类型                               |
+| ------------------ | ------------------------------------------------ |
+| `designated`       | 由权威机构正式指定的取值。                       |
+| `observed`         | 由已识别来源在特定时间版本观测并记录的取值。     |
+| `derived`          | 按明确规则从观测数据推算得出的取值。             |
+| `inferred`         | 在未匹配具体数据行的情况下由约束条件推断的取值。 |
+| `unresolved`       | 现有证据不足以支撑任何取值断言。                 |
+
+`AddressNode.source` 描述单个解析节点或定位树节点的来源。当匹配到的地址点、插值或街道中心点记录行带有来源印记时，`GeocodeResult.coordinate_source` 会记录该名录行；已发布的地标分支以及 OpenStreetMap 的场所或地名层级也会将来源印记写入同一字段。`epistemic_status` 则声明选定坐标对应的证据断言等级。
+
+### 跨源印证与数据源顺序 \{#cross-source-corroboration-and-source-order\}
+
+Mailwoman 将宽松许可名录（国家地址名录、美国人口普查局 TIGER 门牌区间、`OS Open Roads`、Overture Places、Who's On First 及 Wikidata）与本地构建的 OpenStreetMap 数据层分别存放在独立的只读 SQLite 数据库中。未安装 OpenStreetMap 数据库的部署可在零 ODbL 依赖下运行；当 OpenStreetMap 数据层与宽松许可数据库并排安装时，两组数据作为 ODbL 集合数据库（Collective Database）保持物理分离，构建期绝不合并数据行。
+
+三种 `sourceOrder` 模式控制着地址点、`addr:interpolation` 路径、街道表、场所及地名各层级的检索顺序：
+
+| `sourceOrder`      | 检索行为                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registers-first`  | 默认模式。优先查询宽松许可名录与地名录。在 `corroborateSources: false` 时，只要宽松许可来源已给出答案，就不会产生任何额外的 OpenStreetMap 读取。                                                                          |
+| `osm-first`        | 并行探测 OpenStreetMap 与宽松许可来源并附加 `corroboration`。在地址点、街道和已对齐地点的平局中维持权威指定名录优先；同时优先采用 OpenStreetMap `addr:interpolation`（高于 TIGER）和 OpenStreetMap POI（高于 Overture）。 |
+| `osm-first-strict` | 只要 OpenStreetMap 包含所查键值，就由 OpenStreetMap 作答，并将宽松许可来源记录在 `corroboration.secondary` 中。                                                                                                           |
+
+在 `registers-first` 模式下启用 `corroborateSources: true` 时，Mailwoman 会在查询宽松许可来源的同时探测 OpenStreetMap 以填充 `corroboration`，但不会改变由哪个来源提供最终的 `lat` 和 `lon`。当存在 `corroboration` 对象时，其字段含义如下：
+
+| 字段                    | 类型          | 含义                                                                                                                  |
+| ----------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `status`                | 枚举          | `corroborated`（一致印证）、`disputed`（存在分歧）、`register_only`（仅名录命中）或 `observed_only`（仅观测源命中）。 |
+| `agreement_threshold_m` | 数值          | 用于区分 `corroborated` 与 `disputed` 的距离阈值，单位为米（`50`）。                                                  |
+| `distance_m`            | 数值或 `null` | `primary` 与 `secondary` 之间的大圆距离（单位：米）；仅有一个来源命中时为 `null`。                                    |
+| `primary`               | 对象          | 胜出的坐标端点：`{ source, epistemic_status, lat, lon }`。                                                            |
+| `secondary`             | 对象或 `null` | 用于印证或存在分歧的第二来源端点；在 `register_only` 和 `observed_only` 状态下为 `null`。                             |
+
+凡是由 OpenStreetMap 提供胜出坐标的响应，其 `coordinate_source.source` 都会写入 `openstreetmap:<cc>`（或 `openstreetmap:planet`）印记；凡是由 OpenStreetMap 印证宽松许可坐标的响应，其 `corroboration.secondary.source.source` 都会写入该印记，从而使下游署名逻辑与 API 合规钩子能够准确识别每一条触及 OpenStreetMap 的响应。
+
+## 示例：查看已发布的词汇表
+
+运行本示例需要 <NodeRequirement /> 及 <ECMAScriptModuleProject />。先安装所需软件包：
+
+```sh npm2yarn
+npm install @mailwoman/codex @mailwoman/core
+```
+
+将以下完整代码保存为 `schema.ts`：
+
+```ts
+import { COMPONENT_TAGS, BIO_LABELS } from "@mailwoman/codex/component"
+import { QueryKindSchema } from "@mailwoman/core/pipeline"
+
+console.log("component tags:", COMPONENT_TAGS.join(", "))
+console.log("BIO labels:", BIO_LABELS.length)
+console.log("query kinds:", QueryKindSchema.options.join(", "))
+```
+
+运行 `node schema.ts`：
+
+```text
+component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit
+BIO labels: 53
+query kinds: postcode_only, locality_only, structured_address, intersection, po_box, landmark, poi_query, vague, bare_toponym, route_pair, near_me, poi_category
+```
+
+## 参阅
+
+- [安装 Mailwoman 并查看首次解析结果](../start.mdx) 演示如何运行本地解析器并打印解析树。
+- [检查解析背后的决策过程](../tutorials/inspect-a-parse.mdx) 演示如何核对返回的各个跨度并阅读调试追踪。

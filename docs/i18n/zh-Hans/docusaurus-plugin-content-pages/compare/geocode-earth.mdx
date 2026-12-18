@@ -1,0 +1,258 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Geocode Earth
+description: 从月度请求档位、速率限制、本地部署、定位精度与国家地址名录覆盖等维度，对比 Mailwoman 与 Geocode Earth。
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocode Earth"
+	title="Geocode Earth 对比 Mailwoman"
+	subtitle="Geocode Earth 是由 Pelias 团队托管的云服务，提供合理的开放数据存储条款且无需运维服务器。Mailwoman 将执行迁入您自己的应用内部——消除月度请求档位与速率限制，同时带来更高的精度以及优先于 OpenStreetMap 的官方国家地址名录。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比月度成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "Pelias 深度对比 →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次查询",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "$500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "吞吐上限",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "10–20 req/s",
+			mailwomanValue: "无上限",
+		},
+		{
+			label: "全球街道精度",
+			competitorLabel: "Pelias 引擎",
+			competitorValue: "71%",
+			mailwomanValue: "96%",
+		},
+		{
+			label: "数据架构",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "混合 ODbL 索引",
+			mailwomanValue: "国家名录优先 + OSM",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "accuracy", label: "底层引擎精度" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocode Earth"
+	competitorPoints={[
+		"您希望立刻使用托管 Pelias 搜索与自动补全，且完全不承担自托管运维工作。",
+		"您的月度调用量落在 Lite（15 万次，$100/月）或 Basic（40 万次，$200/月）档位以内，且 10 req/s 足够使用。",
+		"OpenStreetMap 署名要求以及托管 Pelias 的匹配表现已经满足您的业务需求。",
+	]}
+	mailwomanPoints={[
+		"您的月查询量超过 40 万次（Geocode Earth 将跳升至 $500/月），或峰值流量突破 10–20 req/s。",
+		"客户地址需要留在您的 VPC、边缘 Worker 或浏览器标签页内，零外发 API 请求。",
+		"您希望将官方国家地址名录与可选 OpenStreetMap 图层分开管理，并支持挂载私有自定义地址表。",
+		"您需要独立的浏览器/Node 解析器，以及在杂乱商铺名、东亚地址与非地址输入上的更高精度。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocode Earth"
+	caption="Geocode Earth 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "成本与吞吐量",
+			rows: [
+				{
+					topic: "计费模式",
+					competitor: {
+						value: "$100–$500/月 阶梯档位",
+						detail: "Lite $100（15 万次）、Basic $200（40 万次）、Advanced $500（200 万次），更高需定制报价。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "商业许可证按年支付 $2,400/年，不设请求数量上限。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "速率限制",
+					competitor: {
+						value: "10–20 次/秒 上限",
+						detail: "标准方案将吞吐限制在 10 req/s（Lite/Basic）或 20 req/s（Advanced）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 仅受硬件性能制约",
+						detail: "基于只读 SQLite 文件自由水平扩展，无人为 QPS 天花板。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "数据与存储权",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✓ 永久存储",
+						detail: "需遵守开放数据署名要求；无底图绑定限制。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "受所安装的开放数据包许可约束，并将国家地址名录与可选 OpenStreetMap 图层隔离管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "数据许可",
+					competitor: {
+						value: "适用 OpenStreetMap ODbL",
+						detail: "融合了 Who's On First、OpenAddresses、GeoNames 与 OpenStreetMap。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "国家名录优先，OSM 可选",
+						detail: "将宽松许可的国家地址名录与可选本地构建的 OpenStreetMap 图层分离，并支持私有 BYOD 数据表。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时与解析能力",
+			rows: [
+				{
+					topic: "部署方式",
+					competitor: {
+						value: "托管 SaaS API",
+						detail: "由 Pelias 核心维护者代为运营，零本地运维。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "本地运行（Node、浏览器、边缘）",
+						detail: "在不足 1 GB 内存下运行于您的 Node.js 服务、浏览器标签页或 Cloudflare Worker。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立地址解析器",
+					competitor: {
+						value: "托管 Pelias / libpostal",
+						detail: "仅在远程 API 内部运行，不提供独立浏览器端解析器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本地神经网络解析器",
+						detail: "在 Node.js 或浏览器中解析杂乱输入，并主动拒识非地址杂项。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+将 [Geocode Earth 公开的月度方案](https://geocode.earth/pricing)与 Mailwoman 固定费率商业许可证进行对比：
+
+<PricingCalculator providerIDs={["geocode-earth"]} compact />
+
+## Pelias 引擎精度对比 \{#accuracy\}
+
+由于 Geocode Earth 底层运行的是 Pelias，以下是全量全球 Pelias 与 Mailwoman 在相同全球查询集上的精度对比：
+
+<AccuracyChart
+	title="全量全球 Pelias 与 Mailwoman 精度对比（越高越好）"
+	competitorName="Pelias 引擎"
+	data={[
+		{ scenario: "全球街道地址", competitor: 71, mailwoman: 96 },
+		{ scenario: "商户名称 + 地址", competitor: 61, mailwoman: 96 },
+		{ scenario: "公寓与套间", competitor: 70, mailwoman: 90 },
+		{ scenario: "非地址杂项", competitor: 34, mailwoman: 93 },
+	]}
+/>
+
+完整细节请参阅 [Pelias 与 libpostal 对比 Mailwoman](/compare/pelias-and-libpostal) 或[基准测试附录](/evidence/comparisons)。
+
+<AddressDiff
+	heading="Geocode Earth 如何处理前置商户名称与公寓号？"
+	intro="Geocode Earth 底层运行托管版 Pelias。当用户在街道地址与套间号之前粘贴未收录的商铺名称时，对比两个引擎的表现："
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geocode Earth (Pelias)"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="含商户名精度 61% · 10–20 req/s 上限"
+	competitorMeta="当未收录商户名位于街道之前时精度大幅下降，且客户地址需经公网传输，并受月度档位和 QPS 限制。"
+	mailwomanOutcome="含商户名精度 96% · 本地 SQLite"
+	mailwomanMeta="在查询前先于您的 VPC 或浏览器标签页内剥离商铺名与套间号，将精度稳定维持在 95% 以上且无速率限制。"
+/>
+
+## 为什么团队从 Geocode Earth 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "在杂乱输入与东亚地址上精度显著领先",
+			body: "当街道前附带未知商铺名，或地址来自日本、台湾等地区时，Mailwoman 的神经网络解析器仍能保持 95% 以上精度，并以 93% 的比率拒识非地址杂项。",
+		},
+		{
+			title: "告别月度配额档位与速率天花板",
+			body: "一旦自动补全或批量增强超过每月 40 万次请求，Geocode Earth 便升至 $500/月（限 20 req/s），超过 200 万次则需定制报价。Mailwoman 凭借一份 $250/月的许可证，即可在自有硬件上不限量处理。",
+		},
+		{
+			title: "国家地址名录优先，并支持私有地址表",
+			body: "Mailwoman 将 26 份官方国家地址名录存放在独立的只读 SQLite 文件中，优先级高于可选 OpenStreetMap 图层，同时支持在本地加载内部 CSV 或 SQLite 地址表。",
+		},
+		{
+			title: "支持浏览器端解析与物理隔离 VPC 部署",
+			body: "可在浏览器中零网络请求地完成结账地址解析、校验与格式化，并能直接部署在禁止外网 API 访问的主权网络内部。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="突破 10–20 req/s 限速与月度请求上限"
+	lead="在自有 VPC 内运行全球地址解析与地理编码，零速率限制，并以国家地址名录优先于 OpenStreetMap。"
+	links={[
+		{ label: "Pelias 与 libpostal 对比 Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

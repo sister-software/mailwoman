@@ -1,0 +1,159 @@
+---
+title: HTTP 接口
+description: 版本化 HTTP 模式、原生批量解析与反向地理编码路由、当前原生地理编码字段，以及已发布的 libpostal 响应示例。
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# HTTP 接口
+
+本参考文档涵盖原生 HTTP API 及三种兼容 API。点击下表中的模式（Schema）链接可查看完整的参数与响应字段，或直接向运行中的服务器请求 `GET /openapi.json` 以获取其精确的 OpenAPI 3.1 文档。
+
+| 接口面         | 软件包                                | OpenAPI 3.1 文档                                             |
+| -------------- | ------------------------------------- | ------------------------------------------------------------ |
+| 原生接口       | `@mailwoman/api`，由 `mailwoman` 提供 | [原生模式](pathname:///openapi/v11.0.0/mailwoman.json)       |
+| Nominatim 兼容 | `@mailwoman/nominatim`                | [Nominatim 模式](pathname:///openapi/v11.0.0/nominatim.json) |
+| Photon 兼容    | `@mailwoman/photon`                   | [Photon 模式](pathname:///openapi/v11.0.0/photon.json)       |
+| libpostal 兼容 | `@mailwoman/libpostal`                | [libpostal 模式](pathname:///openapi/v11.0.0/libpostal.json) |
+
+每个软件包对应的服务器都会在各自的基础 URL 下通过 `GET /openapi.json` 提供自身的 OpenAPI 文档。关于 `mailwoman serve` 的命令行标志，请参阅 [CLI 命令参考](./cli.mdx)。当启动前检查既未找到候选数据库，也未找到可用的 Who's On First 数据库时，`mailwoman serve` 会在开始监听之前直接退出。[数据与区域设置](./data-and-locales.mdx)列出了数据前置条件与安装检查方法。
+
+## 原生路由 \{#native-routes\}
+
+原生模式声明了以下操作。响应模式名称对应[原生 OpenAPI 文档](pathname:///openapi/v11.0.0/mailwoman.json)中 `components.schemas` 下的定义。状态码列列出除 200 之外的已声明状态码；运行时故障可能返回其他状态码。
+
+| 方法与路径          | 请求字段                                                               | 200 响应模式                | 其他已声明状态码 |
+| ------------------- | ---------------------------------------------------------------------- | --------------------------- | ---------------- |
+| `GET /parse`        | 查询参数 `address`、`debug`、`input_mode`。                            | `StampedParseResponse`      | 400, 501         |
+| `POST /parse`       | JSON `address`（必填）；`debug`、`input_mode`（可选）。                | `StampedParseResponse`      | 400, 501         |
+| `POST /parse/batch` | JSON `addresses`（必填）；`debug`、`input_mode`（可选）。              | `StampedParseBatchResponse` | 400, 413, 501    |
+| `POST /geocode`     | JSON `address`（必填）；`bias`、`include_tree`、`input_mode`（可选）。 | `StampedGeocodeResponse`    | 400, 429, 503    |
+| `POST /batch`       | JSON `addresses`（必填）；`input_mode`（可选）。                       | `StampedBatchResponse`      | 400, 413, 503    |
+| `GET /reverse`      | 查询参数 `lat`、`lon`（必填）；`layers`、`limit`（可选）。             | `StampedReverseResponse`    | 400, 503         |
+| `POST /reverse`     | JSON `lat`、`lon`（必填）；`layers`、`limit`（可选）。                 | `StampedReverseResponse`    | 400, 503         |
+| `POST /resolve`     | JSON `tree`（必填）；`opts`（可选）。                                  | `StampedResolveResponse`    | 400, 503         |
+| `POST /format`      | JSON `components` 与 `country`（必填）；`options`（可选）。            | `StampedFormatResponse`     | 400              |
+| `POST /reload`      | 未声明请求体。                                                         | `ReloadResponse`            | 503              |
+| `GET /health`       | 未声明请求字段。                                                       | `HealthResponse`            | 未列出。         |
+| `GET /metrics`      | 未声明请求字段。                                                       | `MetricsSnapshot`           | 未列出。         |
+
+解析响应模式包含 `input`、`components`、`tree` 与 `debug`。`GeocodeResponse` 模式定义了 `lat`、`lon`、`resolution_tier` 以及其他坐标与匹配依据字段。[结果模式](./schema.mdx)在各字段所属接口层面进行了详细说明。`GET /health` 声明返回 `status` 与 `uptime_s`；健康检查返回成功仅表示 HTTP 应用能够正常响应，并不验证地理编码数据是否存在。
+
+原生 `APIError` 模式要求 `error` 为字符串，`detail` 为字符串或 `null`。OpenAPI 文档将 400 指定为无效的原生输入，413 指定为批量请求超出配置上限，501 指定为应用未配置解析方法，503 指定为对应路由所声明的地理编码或地点解析方法不可用。表中原生操作未声明 500 响应，但运行时故障仍可能返回其他状态码。
+
+### 批量解析（`POST /parse/batch`） \{#batch-parsing-post-parsebatch\}
+
+`POST /parse/batch` 在单次请求中解析地址字符串数组，并按输入顺序返回与 `POST /batch` 外层结构一致的结果。
+
+| 字段         | 类型与默认值                                                           | 作用                                                            |
+| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `addresses`  | 必填字符串数组，每条字符串最长 1,024 个字符。                          | 按顺序解析每一条输入。空数组返回 `200` 及 `{ "results": [] }`。 |
+| `debug`      | 可选布尔值，默认为 `false`。                                           | 设为 `true` 时，在每条成功解析的行中附带 XML 诊断报告。         |
+| `input_mode` | 可选 `"formatted"`、`"fragmented"` 或 `"auto"`；默认为 `"formatted"`。 | 为批次中的每一行指定输入风格模式。                              |
+
+`results` 中的每个元素要么是 `ParseResponse`（`input`、`components`、`tree`、`debug`），要么在单行输入为空或解析失败时为 `BatchRowError`（`input`、`error`）。单行失败仅局限于对应位置，不影响其余行。该路由执行与 `POST /batch` 相同的行数上限：独立运行 `@mailwoman/api` 时默认上限为 `500`，在 `mailwoman serve` 下由 `MAILWOMAN_BATCH_MAX` 控制（默认 `1,000`）；当 `addresses.length` 超出上限时返回 `413`，未配置解析方法时返回 `501`。
+
+### 反向地理编码（`GET /reverse`、`POST /reverse`） \{#reverse-geocoding-get-reverse-post-reverse\}
+
+`GET /reverse` 与 `POST /reverse` 将 WGS-84 坐标解析为其所属的 Who's On First 行政区划层级，并按由细到粗（最深层优先）的顺序排列。
+
+| 字段     | `GET /reverse` 查询参数                      | `POST /reverse` JSON 字段                      | 作用                                                                               |
+| -------- | -------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `lat`    | 必填，位于 `[-90, 90]` 内的有限十进制数。    | 必填，位于 `[-90, 90]` 内的数值。              | WGS-84 十进制度表示的纬度。                                                        |
+| `lon`    | 必填，位于 `[-180, 180]` 内的有限十进制数。  | 必填，位于 `[-180, 180]` 内的数值。            | WGS-84 十进制度表示的经度。                                                        |
+| `layers` | 可选，逗号分隔的地点类型列表（最多 16 项）。 | 可选，最多 16 个非空地点类型字符串组成的数组。 | 将 `hierarchy` 限定为匹配的 Who's On First 地点类型，例如 `locality` 与 `region`。 |
+| `limit`  | 可选，`1` 到 `64` 之间的整数。               | 可选，`1` 到 `64` 之间的整数。                 | 限制返回的行政层级条目数量（最深层优先）。                                         |
+
+`200` 响应返回 `lat`、`lon`、`containment`（`"polygon"` 或 `"approximate"`）以及 `hierarchy`（每项包含 `id`、`name`、`placetype`、`country`、`lat`、`lon` 与 `distanceKm`）。若坐标无效或越界、`limit` 非法，或 `layers` 条目超过 16 项，则返回 `400`。
+
+在 `mailwoman serve` 下，`/reverse` 需要包含 `place_bbox` R\*Tree 索引的 Who's On First 行政区数据库（位于 `$MAILWOMAN_DATA_ROOT/db/wof/` 下的 `admin-global-priority.db`，或由 `MAILWOMAN_WOF_ADMIN_DB` 指定的路径）。可选的多边形边车数据库（位于 `$MAILWOMAN_DATA_ROOT/db/wof/` 下的 `wof-polygons.db`，或由 `MAILWOMAN_WOF_POLYGONS_DB` 指定）用于启用精确多边形边界判定；若未安装该文件，所有匹配结果均报告 `containment: "approximate"`。当未安装包含 `place_bbox` 的行政区数据库时，`GET /reverse` 与 `POST /reverse` 均返回 HTTP `503`：
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### 其他原生地理编码字段 \{#additional-native-geocode-fields\}
+
+`POST /geocode` 还支持作用域限定、结果类型引导与地址树返回选项。如需完整模式，请向您的服务器请求 `GET /openapi.json`。
+
+| 字段             | 类型与默认值                                                                                                          | 作用                                                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: positive Who's On First integer, scope?: "hard" \| "soft" }` 或 `null`。默认为 `null`，`scope` 默认为 `hard`。 | `hard` 作用域仅接纳该父级、其下级与上级；`soft` 作用域优先匹配位于该父级及其所属国家内的地点。传入未知的父级 ID 会导致请求失败。          |
+| `outcome_hint`   | 可选的结果类型（outcome-kind）字符串。                                                                                | 将满足该提示的候选结果排在前面，而不移除其他候选。若文本最终指向另一种结果类型，响应的 advisories 中会包含 `outcome_hint_unsatisfied`。   |
+| `outcome_filter` | 可选的结果类型字符串数组。                                                                                            | 仅接纳至少满足所列类型之一的地点。若过滤器未匹配到任何地点，可能返回 `outcome_filter_empty`。未知类型或被过滤器排除的提示会导致请求失败。 |
+| `include_tree`   | 布尔值，默认为 `false`。                                                                                              | 为 `true` 时在响应中包含解码后的地址树；否则 `tree` 为 `null`。                                                                           |
+
+[请求声明](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts)将 `address` 限制为最多 1,024 个字符，并将 `input_mode` 默认设为 `auto`。`bias` 列表默认为空，最多接受 8 个偏置点，每个点包含纬度、经度以及可选的不超过 1 的正权重。
+
+对应的地理编码响应会新增 `support` 字段，表示与解析国家及输入文字匹配的[支持目标](./support.mdx)；若查询落在已声明的支持目标之外，则该字段为 `null`。`POST /batch` 也会在每条成功的地理编码结果行中包含同一字段，错误行则保留其 `input` 与 `error` 字段。[批量请求声明](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts)按输入顺序保留结果，其 `input_mode` 默认为 `formatted`。独立 API 的默认上限为 500 条地址；`mailwoman serve` 提供独立的 `MAILWOMAN_BATCH_MAX` 设置（默认 1,000）。超出配置上限的请求会返回 413。
+
+当对应的结果类型请求无法执行时，路由会返回 400 及以下 `error` 值之一：`"unknown_outcome"`、`"hint_outside_filter"`、`"missing_outcome_tables"` 或 `"outcome_vocabulary_unavailable"`，并在 `detail` 中说明具体原因。在结果类型表引入之前构建的数据版本可能会拒绝带 outcome 参数的请求，但普通地理编码仍可正常使用。
+
+未配置地理数据或地理编码引擎时，`POST /geocode` 返回 HTTP `503`：
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+关于已安装数据后服务器返回的完整数据响应示例，请参阅[运行 Mailwoman HTTP 服务](../tutorials/run-a-server.mdx)。
+
+## 兼容路由 \{#compatibility-routes\}
+
+已发布的兼容文档声明了以下路由。“核心输入”列标明用于确定操作的参数；完整的可选参数与响应字段见各链接指向的模式文档。“已声明状态码”列包含 200 及该路由声明的其他状态码。
+
+| 接口面    | 方法与路径     | 核心输入                    | 200 响应                             | 已声明状态码       |
+| --------- | -------------- | --------------------------- | ------------------------------------ | ------------------ |
+| Nominatim | `GET /search`  | `q` 或结构化地点查询字段。  | Nominatim 结果数组或请求指定的格式。 | 200, 500, 501      |
+| Nominatim | `GET /reverse` | `lat`、`lon`。              | 单条结果或 `null`。                  | 200, 400, 500, 501 |
+| Nominatim | `GET /lookup`  | `osm_ids`。                 | Nominatim 结果数组。                 | 200, 500, 501      |
+| Nominatim | `GET /status`  | 无。                        | `NominatimStatus`。                  | 200, 500           |
+| Photon    | `GET /api`     | `q`。                       | `PhotonResponse` 要素集合。          | 200, 400, 500, 501 |
+| Photon    | `GET /reverse` | `lat`、`lon`。              | `PhotonResponse` 要素集合。          | 200, 400, 500, 501 |
+| libpostal | `GET /parse`   | `query` 或 `address`。      | 有序组件数组。                       | 200, 400, 500      |
+| libpostal | `POST /parse`  | JSON `query` 或 `address`。 | 有序组件数组。                       | 200, 400, 500      |
+| libpostal | `GET /expand`  | `address`。                 | `ExpandResponse`。                   | 200, 400, 500, 501 |
+| libpostal | `POST /expand` | JSON `address`。            | `ExpandResponse`。                   | 200, 400, 500, 501 |
+
+各兼容文档还将 `GET /` 声明为返回状态码 200 的 HTML 落地页。在这些快照中，Nominatim 与 libpostal 的错误模式要求包含 `error` 字符串；Photon 在声明的错误响应中使用包含必填字段 `type`、`features` 与 `message` 的要素集合（feature collection）。各软件包的路由处理器通过各自的请求适配器读取兼容查询参数，因此 OpenAPI 参数列表描述的是文档化的标准接口，而非处理器可能接受的每一种拼写变体。
+
+### libpostal 解析响应示例 \{#example-libpostal-parse-response\}
+
+在端口 7805 上启动 `@mailwoman/libpostal`（无需任何地理数据库；参阅[兼容客户端指南](../guides/use-a-compatible-http-client.mdx)）并发送解析请求：
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+该响应包含两条 `city` 条目。如果现有客户端假定每个标签只出现一次，在切换基础 URL 之前需要先适配此类数组结构。兼容客户端指南同时涵盖了扩展（expand）路由的用法。

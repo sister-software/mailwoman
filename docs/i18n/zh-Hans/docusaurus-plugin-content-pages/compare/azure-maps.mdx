@@ -1,0 +1,239 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Azure Maps
+description: 从结果存储权、底图选择自由度、定价透明度与本地解析能力等维度，对比 Mailwoman 与 Azure Maps Search 及 Geocode Autocomplete。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Azure Maps"
+	title="Azure Maps 对比 Mailwoman"
+	subtitle="如果您的团队已全面采用 Azure Maps 底图且从不存储坐标，Azure Maps 十分契合。团队切换至 Mailwoman，是为了将地理编码记录持久化保存到自有数据库、自由搭配任意底图或无界面运行，并在任意云平台上享受透明的固定费率。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比定价透明度 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "坐标存储权",
+			competitorLabel: "Azure Maps",
+			competitorValue: "仅限延迟缓存",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "底图选择",
+			competitorLabel: "Azure Maps",
+			competitorValue: "仅限 Azure Maps",
+			mailwomanValue: "任意地图",
+		},
+		{
+			label: "超出 5 千次后的定价",
+			competitorLabel: "Azure Maps",
+			competitorValue: "需联系销售",
+			mailwomanValue: "固定 $250/月",
+		},
+		{
+			label: "云端可移植性",
+			competitorLabel: "Azure Maps",
+			competitorValue: "绑定 Azure",
+			mailwomanValue: "任意云 / 边缘",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本对比" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Azure Maps"
+	competitorPoints={[
+		"您的企业已在 Azure 采购承诺下使用 Azure Maps 底图、路况与路径规划服务。",
+		"所有地理编码结果均展示在 Azure Maps 底图之上，且从不持久化保存坐标。",
+		"您更倾向于使用微软托管的云端接口，而不希望托管本地 SQLite 数据包。",
+	]}
+	mailwomanPoints={[
+		"您需要将地理编码坐标永久存储在自有 CRM、分析数仓或空间数据库中。",
+		"您使用 MapLibre、Protomaps 或 Leaflet 渲染地图，或在没有 Azure Maps 画布的情况下运行无界面 ETL 流水线。",
+		"您希望享有公开透明的固定定价（员工少于 250 人且年营收低于 $10M 的企业为 $250/月，或免费使用 AGPL），而不是超过 5,000 次调用后就必须走商务询价。",
+		"您需要在浏览器端或租户内的 Node.js 环境中完成解析与地理编码，并跨 Azure、AWS、GCP 或物理隔离主机运行。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Azure Maps"
+	caption="Azure Maps 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "成本与可移植性",
+			rows: [
+				{
+					topic: "计费模式",
+					competitor: {
+						value: "每月 5 千次免费，超出需询价",
+						detail: "Gen2 档位将更高的 Search 调用量引导至大流量阶梯价或销售报价。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "商业许可证按年支付 $2,400/年，不限本地查询次数。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "云平台可移植性",
+					competitor: {
+						value: "绑定 Azure 订阅",
+						detail: "与 Azure Maps 账户及 Microsoft Product Terms 强绑定。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 任意云、虚拟机或浏览器",
+						detail: "同一套 npm 包与只读 SQLite 数据包可直接运行于 Azure、AWS、GCP 或 Cloudflare Workers。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "数据与展示权利",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✕ 仅允许延迟缓存",
+						detail: "Microsoft Product Terms 禁止构建持久化坐标数据库以及跨多用户复用缓存。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "依据开放数据许可永久保存坐标，并将国家地址名录与可选 OpenStreetMap 图层分开管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "底图绑定",
+					competitor: {
+						value: "✕ 强制使用 Azure Maps 底图",
+						detail: "产品条款要求搜索结果必须叠加显示在 Azure Maps 底图之上。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 任意底图或无界面运行",
+						detail: "可渲染于 MapLibre、Leaflet、Protomaps、Azure Maps，或在无地图界面的后台任务中无头运行。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时与解析能力",
+			rows: [
+				{
+					topic: "查询执行位置",
+					competitor: {
+						value: "微软托管云端点",
+						detail: "通过远程 HTTP 调用访问 Azure Maps Search 与 Autocomplete。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "您的租户内部 / 浏览器端",
+						detail: "在 Azure Container App、虚拟机或浏览器标签页内运行，零外发调用。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立地址解析器",
+					competitor: {
+						value: "✕ 仅支持远程调用",
+						detail: "仅在远程 Search/Geocode 请求内部执行地址解析。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 离线神经网络解析器",
+						detail: "无需数据库即可拆分街道、门牌号、单元、城市、州省与邮政编码。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 定价透明度对比 \{#cost\}
+
+[Azure Maps 公开提供](https://azure.microsoft.com/en-us/pricing/details/azure-maps/)每月 5,000 次免费事务，更高调用量需转入销售询价流程。Mailwoman 则公开提供统一固定费率商业许可证与免费 AGPL 自托管方案：
+
+<PricingCalculator providerIDs={["azure-maps"]} compact />
+
+<AddressDiff
+	heading="Azure Maps 如何处理永久存储与非 Azure 底图？"
+	intro="对比将一条美国地址地理编码后写入 CRM 数据库或在 MapLibre 画布中展示（而非 Azure Maps 视图）时的差异："
+	input="One Microsoft Way, Redmond, WA 98052"
+	competitorName="Azure Maps"
+	chips={[
+		{ tag: "house_number", text: "One" },
+		{ tag: "street", text: "Microsoft Way" },
+		{ tag: "locality", text: "Redmond" },
+		{ tag: "region", text: "WA" },
+		{ tag: "postcode", text: "98052" },
+	]}
+	competitorOutcome="仅限延迟缓存 · 绑定 Azure 底图"
+	competitorMeta="禁止将坐标保存至持久化数据库、要求结果必须展示在 Azure Maps 底图上，且每月超过 5,000 次事务即需商务报价。"
+	mailwomanOutcome="永久存储 · 任意底图"
+	mailwomanMeta="在不足 1 GB 内存下直接运行于您的 Azure Container App 或虚拟机内，将 PII 留在租户内部，同时享有永久存储权以及 MapLibre 或无头运行自由。"
+/>
+
+## 为什么团队从 Azure Maps 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "将地理编码地址持久化保存在自有数据库",
+			body: "微软产品条款仅允许为降低延迟而短暂缓存 Azure Maps 响应，禁止将坐标写入持久化表。基于开放国家地址名录运行 Mailwoman，可让 CRM、数仓和物流清单永久保留坐标。",
+		},
+		{
+			title: "自由选用任意底图——或完全无头运行",
+			body: "Azure Maps 将搜索结果与 Azure Maps 底图绑定。Mailwoman 返回开放坐标与 GeoJSON 边界，可无缝用于 MapLibre、Protomaps、Leaflet，或无界面的 ETL 与风控流水线。",
+		},
+		{
+			title: "公开透明的固定费率，无需漫长商务询价",
+			body: "不必在月调用量超过 5,000 次后去谈判企业 Gen2 档位，Mailwoman 公开自助固定定价（符合条件团队 $250/月 或 $2,400/年，超出规模另签企业协议）并提供免费 AGPL 自托管版本。",
+		},
+		{
+			title: "借助本地解析将 PII 完整留在 Azure 租户内",
+			body: "直接在浏览器或 Azure Container App 内解析并校验结账输入，零外部服务商请求，全球解析与定位总内存占用不到 1 GB。",
+		},
+	]}
+/>
+
+参阅微软 [Azure Maps Search API 文档](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP)。
+
+<CompareCTA
+	heading="在您的租户内部永久存储地理编码坐标"
+	lead="在 Azure Container App、虚拟机或浏览器中运行 Mailwoman，享受透明固定定价，无底图绑定限制。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "数据源与宽松许可", to: "/product/data-and-licensing" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>
