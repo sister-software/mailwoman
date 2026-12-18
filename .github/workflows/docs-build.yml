@@ -105,6 +105,11 @@ jobs:
               - "docs/i18n/es/**"
             i18n_ja:
               - "docs/i18n/ja/**"
+              - "docs/docusaurus.config.ts"
+              - "docs/src/css/custom.css"
+              - "docs/src/components/LocaleSuggestionBanner/**"
+              - "docs/src/shared/locale-path.ts"
+              - "docs/src/theme/NavbarItem/LocaleDropdownNavbarItem/**"
 
       - name: Setup Node
         if: github.event_name != 'pull_request' || steps.changes.outputs.docs == 'true'
@@ -166,7 +171,7 @@ jobs:
             var="TOUCHED_$(echo "$loc" | tr '[:lower:]' '[:upper:]')"
             if [ "${!var}" = "true" ]; then
               echo "Building touched locale: $loc"
-              DOCUSAURUS_BASE_URL="/${loc}/" yarn workspace @mailwoman/docs docusaurus build --locale "$loc" --out-dir "build/${loc}"
+              yarn workspace @mailwoman/docs docusaurus build --locale "$loc"
             fi
           done
 
@@ -223,11 +228,9 @@ jobs:
         run: yarn compile
 
       - name: Build ${{ matrix.locale }} docs
-        env:
-          DOCUSAURUS_BASE_URL: /${{ matrix.locale }}/
         run: |
           yarn workspace @mailwoman/docs prebuild
-          yarn workspace @mailwoman/docs docusaurus build --locale "${{ matrix.locale }}" --out-dir "build/${{ matrix.locale }}"
+          yarn workspace @mailwoman/docs docusaurus build --locale "${{ matrix.locale }}"
 
       - name: Upload ${{ matrix.locale }} site artifact
         uses: actions/upload-artifact@v7

@@ -12,6 +12,7 @@ import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
+import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import { type ReactNode, useSyncExternalStore } from "react"
 
 import rawMessages from "./messages.json"
@@ -54,22 +55,6 @@ function readServerBannerState(): string {
 	return "ssr"
 }
 
-function normalizeCanonicalPath(pathname: string, currentLocale: string, defaultLocale: string): string {
-	let path = pathname
-
-	if (currentLocale !== defaultLocale) {
-		const prefix = `/${currentLocale}`
-
-		if (path === prefix || path === `${prefix}/`) {
-			path = "/"
-		} else if (path.startsWith(`${prefix}/`)) {
-			path = path.slice(prefix.length)
-		}
-	}
-
-	return path !== "/" ? path.replace(/\/+$/, "") : "/"
-}
-
 function resolveSuggestedLocale(
 	preferredHeader: string,
 	currentLocale: string,
@@ -105,7 +90,7 @@ export function LocaleSuggestionBanner(): ReactNode {
 	const manifest = usePluginData("mailwoman-i18n-manifest") as I18nManifestGlobalData | undefined
 	const clientState = useSyncExternalStore(subscribeBannerStore, readClientBannerState, readServerBannerState)
 
-	const canonicalPath = normalizeCanonicalPath(pathname, currentLocale, defaultLocale)
+	const canonicalPath = stripLocalePrefix(pathname, currentLocale, defaultLocale)
 	const translatedMap = manifest?.translatedRoutesByLocale ?? {}
 
 	const suggestedLocale = resolveSuggestedLocale(
@@ -119,12 +104,7 @@ export function LocaleSuggestionBanner(): ReactNode {
 
 	if (!suggestedLocale) return null
 
-	const targetHref =
-		suggestedLocale === defaultLocale
-			? canonicalPath
-			: canonicalPath === "/"
-				? `/${suggestedLocale}`
-				: `/${suggestedLocale}${canonicalPath}`
+	const targetHref = buildLocalePathname(suggestedLocale, defaultLocale, canonicalPath)
 
 	// country-branch: banner copy defaults to English when a locale lacks a custom prompt entry
 	const copy = SUGGESTION_COPY[suggestedLocale] ?? SUGGESTION_COPY["en"]!
@@ -143,7 +123,6 @@ export function LocaleSuggestionBanner(): ReactNode {
 
 	return (
 		<aside className={styles.banner} lang={suggestedLocale} role="region" aria-label={copy.prompt}>
-			<span>{copy.prompt}</span>
 			<a className={styles.bannerLink} href={targetHref}>
 				{copy.action}
 			</a>
