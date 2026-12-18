@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع OpenGeocoding
+description: قارن Mailwoman مع OpenGeocoding من حيث استهلاك RAM للاستضافة الذاتية (أقل من 1 جيجابايت مقابل ~6.3 GiB)، والمحلل العصبي بحجم 22 ميجابايت للمتصفح وNode مقابل C libpostal، وترخيص OSI AGPL مقابل PolyForm Shield، والتسعير المُستضاف، وتوافق البروتوكولات المباشر.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenGeocoding"
+	title="مقارنة OpenGeocoding مع Mailwoman"
+	subtitle="تقدّم OpenGeocoding واجهة API مُستضافة منخفضة التكلفة للبيانات المفتوحة ($0–$99/شهريًا حتى 1.5 مليون رصيد) مدعومة بمحرك Rust متاح المصدر يستخدم C libpostal. وتختار الفرق Mailwoman للتحليل داخل عملية Node.js وWebAssembly في المتصفح دون libpostal، والاستضافة الذاتية بأقل من 1 جيجابايت دون Kubernetes، وترخيص OSI AGPL، وقدرة المعالجة المحلية غير المقيّدة بعد 1.5 مليون استعلام/شهريًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن التكلفة الشهرية ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "ذاكرة التشغيل للاستضافة الذاتية",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "حاوية ~6.3 GiB",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "محلل العناوين",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "C libpostal (~2 جيجابايت)",
+			mailwomanValue: "22 ميجابايت WASM / Node",
+		},
+		{
+			label: "ترخيص البرمجية",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "PolyForm Shield",
+			mailwomanValue: "AGPL / تجاري",
+		},
+		{
+			label: "ملاءمة المتصفح والحافة",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "خادم / K8s فقط",
+			mailwomanValue: "المتصفح وWorkers",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تختار الفرق Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenGeocoding"
+	competitorPoints={[
+		"تريد API مُستضافة منخفضة التكلفة ($0 لـ 50 ألفًا/شهريًا، و$29 لـ 300 ألف/شهريًا، و$99 لـ 1.5 مليون/شهريًا) مع تخزين دائم للبيانات المفتوحة ودون أي عمل للاستضافة الذاتية.",
+		"تريد دعم gRPC الأصلي أو ضغطات مفاتيح مجانية للإكمال التلقائي (بالدفع عند الاسترجاع فقط) تحت 50 طلبًا/ثانية ولا مانع لديك من إرسال العناوين إلى مزوّد مُستضاف في الاتحاد الأوروبي.",
+		"تشغّل Kubernetes بالفعل وتريد إنتاجية عالية متعددة الأنوية بـ Rust لكل حاوية بحجم 6 GiB مع الالتزام بشروط عدم المنافسة في PolyForm Shield.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى محلل عناوين عصبي بحجم 22 ميجابايت في Node.js أو Cloudflare Workers أو WebAssembly في المتصفح دون C libpostal (نماذج بحجم ~2 جيجابايت) ودون عنقود Kubernetes.",
+		"تحتاج إلى برمجية مفتوحة المصدر معتمدة من OSI (AGPL-3.0-only، ومُدرجة في Interoperable Europe وopenCode.de) بدلًا من ترخيص متاح المصدر يتضمن حظر منافسة (PolyForm Shield).",
+		"يتجاوز حجم طلباتك 1.5 مليون استعلام/شهريًا أو 50 طلبًا/ثانية، أو لا يمكن لعناوين العملاء مغادرة شبكتك VPC أو بيئتك المعزولة أو تبويب المتصفح.",
+		"تريد امتناعًا مدمجًا عن النصوص غير العناوين (92.75%)، أو خوادم بديلة مباشرة لـ Nominatim وPhoton وlibpostal، أو طبقات BYOD SQLite خاصة ذاتية الخدمة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenGeocoding"
+	caption="مقارنة OpenGeocoding مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير والنشر",
+			rows: [
+				{
+					topic: "تسعير API المُستضافة",
+					competitor: {
+						value: "$0 (50K) · $29 (300K) · $99 (1.5M)",
+						detail:
+							"توقف صارم للرصيد دون رسوم تجاوز؛ محدودة بمعدل 2 / 10 / 50 طلبًا/ثانية؛ عرض سعر للمؤسسات فوق 1.5 مليون/شهريًا.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "مُستضاف ذاتيًا مع استعلامات غير محدودة ودون سقف لكل ثانية؛ الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "بصمة الاستضافة الذاتية",
+					competitor: {
+						value: "~6.3 GiB RSS · فهرس 16 جيجابايت + libpostal",
+						detail:
+							"ملف خادم Rust ثنائي مع نماذج C libpostal (~2 جيجابايت)؛ يطلب مخطط Helm افتراضيًا 6 GiB من RAM لكل حاوية (pod).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 جيجابايت RAM · npm install",
+						detail: "عملية Node.js واحدة فوق طبقات SQLite جاهزة، أو WebAssembly في المتصفح للتحليل دون قاعدة بيانات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البرمجية",
+					competitor: {
+						value: "PolyForm Shield 1.0.0",
+						detail: "ترخيص متاح المصدر يتضمن عدم منافسة (ليس مفتوح المصدر وفق OSI ولا يتحول أبدًا إلى OSS).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ AGPL-3.0-only أو تجاري",
+						detail: "مفتوح المصدر معتمد من OSI (مُدرج في Interoperable Europe وopenCode.de) مع شروط تجارية معلنة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التحليل والبيانات والتوافق",
+			rows: [
+				{
+					topic: "المحلل المستقل والامتناع",
+					competitor: {
+						value: "يغلّف C libpostal",
+						detail:
+							"لا توجد حزمة SDK مستقلة لـ npm أو المتصفح، ولا نطاقات إزاحة للأحرف، ولا فئة امتناع للنصوص غير العناوين (تستهلك الاستعلامات بلا تطابق رصيدًا واحدًا).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي بحجم 22 ميجابايت",
+						detail:
+							"يعمل في Node.js والمتصفحات مع نطاقات إزاحة دقيقة، وتصنيف نوع الاستعلام، وامتناع بنسبة 92.75% عن النصوص غير العناوين.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "فصل البيانات وBYOD",
+					competitor: {
+						value: "فهرس مشتق مدمج تحت ODbL",
+						detail:
+							"يدمج OSM وOverture وOpenAddresses وGeoNames في فهرس ODbL واحد؛ وتتطلب البيانات المخصصة باقة المؤسسات.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "طبقات SQLite منفصلة + BYOD ذاتي الخدمة",
+						detail:
+							"تتقدم السجلات الوطنية على طبقات OpenStreetMap الاختيارية؛ ابنِ طبقات SQLite خاصة من ملفات CSV أو OS AddressBase محليًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "واجهات API مفتوحة المصدر بديلة مباشرة",
+					competitor: {
+						value: "مخطط JSON / gRPC / MCP خاص",
+						detail: "يتطلب تحويل طلبات العملاء من صيغ Nominatim أو Photon أو libpostal.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ بديل مباشر لـ Nominatim وPhoton وlibpostal",
+						detail: "يشحن خوادم HTTP متوافقة إلى جانب واجهات TypeScript وCLI وOGC وMCP الأصلية.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن [باقات OpenGeocoding المُستضافة المعلنة](https://opengeocoding.com/pricing) (المجانية 50K، وStarter بـ $29 لـ 300K، وGrowth بـ $99 لـ 1.5M، ثم عرض سعر للمؤسسات) مع الترخيص الثابت المُستضاف ذاتيًا لـ Mailwoman. تحت 1.5 مليون استعلام مُستضاف شهريًا تكون OpenGeocoding أرخص وأبسط. ويتفوق Mailwoman بمجرد تجاوز 1.5 مليون/شهريًا، أو الحاجة لعدم تسرب أي بيانات PII، أو الرغبة في التحليل المحلي بالمتصفح وNode.
+
+<PricingCalculator providerIDs={["opengeocoding"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="كيف يتعامل المحركان مع النصوص غير العناوين في حقل الإدخال؟"
+	intro="عندما يكتب عميل ملاحظة بدلًا من عنوان، لا يمتلك مسار C libpostal فئة امتناع، وتستمر API الأرصدة المُستضافة في خصم رصيد عند الاستعلام بلا تطابق:"
+	input="please leave package with front desk"
+	competitorName="OpenGeocoding"
+	chips={[]}
+	competitorOutcome="يمر عبر C libpostal · رصيد 1"
+	competitorMeta="يغلّف C libpostal (دون فئة امتناع) ويستهلك رصيدًا واحدًا في كل استعلام يعيد HTTP 2xx، حتى عندما لا يُعثر على أي تطابق."
+	mailwomanOutcome="يمتنع محليًا بوصفه non_address"
+	mailwomanMeta="يصنّف النص على أنه non_address دون اتصال ضمن 22 ميجابايت (في Node.js أو WebAssembly بالمتصفح) قبل تشغيل أي بحث في قاعدة البيانات."
+/>
+
+## لماذا تختار الفرق Mailwoman بدلًا من OpenGeocoding \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "حلّل في المتصفح وعلى الحافة دون C libpostal",
+			body: "تغلّف OpenGeocoding مكتبة C libpostal (نماذج بحجم ~2 جيجابايت) داخل عملية خادم تستهلك ~6.3 GiB. بينما يعمل المحلل العصبي بحجم 22 ميجابايت في Mailwoman مباشرةً في WebAssembly بالمتصفح وCloudflare Workers وحاويات Node.js المتواضعة مع نطاقات إزاحة دقيقة للأحرف.",
+		},
+		{
+			title: "مصدر مفتوح معتمد من OSI بدلًا من ترخيص متاح المصدر بحظر منافسة",
+			body: "يقيّد ترخيص PolyForm Shield 1.0.0 أي منتج ينافس OpenGeocoding أو خدماتها (حتى المجانية منها) ولا يتحول أبدًا إلى مصدر مفتوح. أما Mailwoman فمرخّص بموجب AGPL-3.0-only المعتمد من OSI مع مسار تجاري معلن.",
+		},
+		{
+			title: "توسّع فوق 1.5 مليون استعلام/شهريًا و50 طلبًا/ثانية دون توقفات معدل",
+			body: "توقف OpenGeocoding كل عملية (بما في ذلك الإكمال التلقائي) برمز HTTP 429 فور نفاد الرصيد الشهري وتحيل الأحجام فوق 1.5 مليون/شهريًا إلى عروض المؤسسات. ويعالج Mailwoman المحلي عمليات إعادة الملء الدفعية وذروات الطلب بحدود عتادك فقط.",
+		},
+		{
+			title: "تغطية عالمية للتجمعات السكانية وسجلات BYOD ذاتية الخدمة",
+			body: "يطابق Mailwoman 92.90% من التجمعات السكانية حول العالم عبر 248 بلدًا، ويدعم الرموز المكانية (Plus Codes وH3 وgeohashes)، ويتيح لك تركيب جداول CSV خاصة أو OS AddressBase Core في SQLite محليًا دون انتظار بناء من المزوّد.",
+		},
+	]}
+/>
+
+راجع [أسعار OpenGeocoding](https://opengeocoding.com/pricing)، و[شروط OpenGeocoding](https://opengeocoding.com/legal/terms)، و[مستودع OpenGeocoding](https://github.com/Mokto/opengeocoding).
+
+<CompareCTA
+	heading="شغّل محللًا بحجم 22 ميجابايت ومُرمِّزًا جغرافيًا بأقل من 1 جيجابايت داخل منظومتك"
+	lead="ثبّت عبر npm، وشغّل دون اتصال في Node.js أو WebAssembly بالمتصفح، وتجاوز سقوف الأرصدة الشهرية بمصدر مفتوح معتمد من OSI أو ترخيص تجاري ثابت."
+	links={[
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "مقارنة C libpostal مع Mailwoman", to: "/compare/libpostal" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

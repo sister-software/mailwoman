@@ -1,0 +1,161 @@
+---
+title: استخدام عملاء HTTP لـ Python وRust
+description: ثبّت حزم mailwoman-client المُولَّدة من PyPI أو crates.io، أو أنشئ مشروعًا جاهزًا للتشغيل باستخدام python-starter أو rust-starter.
+role: guide
+verified-with: "mailwoman-client 13.0.0 (PyPI and crates.io), mailwoman/python-starter, and mailwoman/rust-starter, checked 2026-12-18"
+---
+
+# استخدام عملاء HTTP لـ Python وRust
+
+استدعِ خادم Mailwoman HTTP (أو نقاط نهاية التوافق لـ Photon وNominatim وlibpostal) من عملاء Python وRust ذوي الأنواع الصارمة والمولَّدين مباشرةً من مستندات Mailwoman OpenAPI.
+
+تشترك كلتا الحزمتين في الاسم `mailwoman-client` وتتبعان إصدار `mailwoman` (`13.0.0` على [PyPI](https://pypi.org/project/mailwoman-client/) و[crates.io](https://crates.io/crates/mailwoman-client)). ويقرن قالبا بداية مرخَّصان بموجب MIT — هما [`mailwoman/python-starter`](https://github.com/mailwoman/python-starter) و[`mailwoman/rust-starter`](https://github.com/mailwoman/rust-starter) — العملاء بإعداد Docker Compose لـ `ghcr.io/sister-software/mailwoman`.
+
+## المتطلبات الأساسية
+
+- **Python:** الإصدار `3.10` من Python أو أحدث (`uv` أو `pip`).
+- **Rust:** الإصدار `1.82` من Rust أو أحدث (مع مصرّف C و`cmake` على مضيف البناء من أجل `aws-lc-rs`).
+- **استدعاءات API المحلية:** خادم Mailwoman HTTP قيد التشغيل (`npx mailwoman serve` أو `docker compose up -d`). أما الاستدعاءات إلى نقطة نهاية Photon التجريبية المُستضافة (`https://photon.sister.software`) فتعمل دون خادم محلي.
+
+## الخيار أ: Python (`mailwoman-client` على PyPI)
+
+### التثبيت في مشروع قائم
+
+```sh
+uv add mailwoman-client
+```
+
+أو باستخدام `pip`:
+
+```sh
+pip install mailwoman-client
+```
+
+### إنشاء هيكل مشروع Python جديد
+
+استخدم [Copier](https://copier.readthedocs.io/) مع `mailwoman/python-starter` لتوليد مشروع `uv` وملف `docker-compose.yml` وملف `src/example.py` ذي الأنواع الصارمة:
+
+```sh
+uvx copier copy gh:mailwoman/python-starter my-app
+cd my-app
+uv sync
+uv run python src/example.py
+```
+
+مرّر `--defaults` لقبول القيم الافتراضية (`project_name` و`mailwoman_port` و`data_policy`) بصورة غير تفاعلية.
+
+### استدعاء نقاط نهاية Photon المُستضافة وMailwoman API المحلية
+
+تكشف حزمة Python عن `MailwomanClient` و`PhotonClient` و`NominatimClient` و`LibpostalClient` المعتمدة على `httpx`:
+
+```python
+from mailwoman_client import MailwomanClient, PhotonClient
+from mailwoman_client.mailwoman.api.geocoding import geocode_address, geocode_batch
+from mailwoman_client.mailwoman.api.parsing import parse_address
+from mailwoman_client.mailwoman.models import BatchRequest, GeocodeRequest, ParseRequest
+from mailwoman_client.photon.api.geocoding import search as photon_search
+
+# 1. Hosted Photon trial (works with no local server)
+photon = PhotonClient.hosted()
+places = photon_search.sync(client=photon, q="berlin", limit=3)
+
+# 2. Local Mailwoman API
+client = MailwomanClient(base_url="http://127.0.0.1:9895")
+parsed = parse_address.sync(
+    client=client,
+    body=ParseRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+geocoded = geocode_address.sync_detailed(
+    client=client,
+    body=GeocodeRequest(address="1600 Pennsylvania Ave NW, Washington, DC 20500"),
+)
+batched = geocode_batch.sync(
+    client=client,
+    body=BatchRequest(
+        addresses=[
+            "1600 Pennsylvania Ave NW, Washington, DC 20500",
+            "10 Downing Street, London SW1A 2AA, UK",
+        ]
+    ),
+)
+```
+
+توفّر كل وحدة نقطة نهاية الصيغ `.sync` و`.sync_detailed` و`.asyncio` و`.asyncio_detailed`.
+
+## الخيار ب: Rust (`mailwoman-client` على crates.io)
+
+### الإضافة إلى حزمة Rust قائمة
+
+```sh
+cargo add mailwoman-client
+```
+
+### إنشاء هيكل مشروع Rust جديد
+
+استخدم [`cargo-generate`](https://cargo-generate.github.io/cargo-generate/) مع `mailwoman/rust-starter`:
+
+```sh
+cargo install cargo-generate
+cargo generate gh:mailwoman/rust-starter --name my-app --silent
+cd my-app
+cargo run
+```
+
+### بناء عملاء غير متزامنين ذوي أنواع صارمة واستدعاؤهم
+
+تعتمد حزمة Rust على `progenitor` و`reqwest` مع `rustls` وتصدّر بناة مساعدين لجميع الواجهات الأربع:
+
+```rust
+use anyhow::Result;
+use mailwoman_client::mailwoman::types::{ParseRequest, ParseRequestAddress};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    // 1. Hosted Photon trial (https://photon.sister.software)
+    let photon = mailwoman_client::photon_hosted();
+    let _places = photon
+        .search(None, None, None, None, Some(3), None, None, Some("berlin"))
+        .await?;
+
+    // 2. Local Mailwoman API (http://127.0.0.1:9895)
+    let mailwoman = mailwoman_client::mailwoman_local();
+    let address: ParseRequestAddress =
+        "1600 Pennsylvania Ave NW, Washington, DC 20500".parse()?;
+    let parsed = mailwoman
+        .parse_address(&ParseRequest {
+            address,
+            debug: false,
+            input_mode: None,
+        })
+        .await?
+        .into_inner();
+
+    println!("Parsed {} components", parsed.components.len());
+    Ok(())
+}
+```
+
+استخدم `mailwoman_client::nominatim_local()` (`http://127.0.0.1:8080`) و`mailwoman_client::libpostal_local()` (`http://127.0.0.1:8081`) للخوادم البديلة، أو مرّر أي عنوان URL مخصص إلى `mailwoman_client::mailwoman::Client::new(url)`.
+
+## تشغيل حاوية Mailwoman المرافقة
+
+يتضمن كلا قالبي البداية ملف `docker-compose.yml` يشغّل `ghcr.io/sister-software/mailwoman` (`platform: linux/amd64`) مع ربط للقراءة فقط `./mailwoman-data:/data:ro` وتعيين `MAILWOMAN_DATA_POLICY`:
+
+```sh
+mkdir -p mailwoman-data
+npx mailwoman data pull places --data-root ./mailwoman-data
+docker compose up -d
+```
+
+ومن دون بيانات جغرافية داخل `./mailwoman-data`، تبدأ الحاوية في وضع التحليل فقط: ينجح `/parse` بينما يعيد `/geocode` و`/batch` الرمز HTTP `503`.
+
+## شروط الترخيص
+
+يُرخَّص مستودعا قالبي `python-starter` و`rust-starter` (والملفات النموذجية التي يولّدانها) بموجب ترخيص MIT. أما حزمتا `mailwoman-client` على PyPI وcrates.io وصورة الحاوية `ghcr.io/sister-software/mailwoman` فمرخَّصة ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial`.
+
+## مواضيع ذات صلة
+
+- [إنشاء هيكل مشروع باستخدام `create-mailwoman`](./scaffold-a-project.mdx) لقوالب بداية Node.js وTypeScript والمتصفح وDocker.
+- [مرجع HTTP](../reference/http.mdx) لعمليات OpenAPI الكامنة وراء `mailwoman-client`.
+- [استخدام عميل HTTP متوافق](./use-a-compatible-http-client.mdx) لخوادم Nominatim وPhoton وlibpostal البديلة.
+- [نشر الخادم في حاوية](./deploy.mdx) لتهيئة Docker الإنتاجية وفحوص السلامة.

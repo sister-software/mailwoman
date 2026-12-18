@@ -1,0 +1,51 @@
+---
+title: وقت تشغيل المتصفح والملفات الثنائية
+description: مرجع لنواة Rust WebAssembly SIMD في Mailwoman، وأوزان MWN1 الثنائية، وجداول البحث GLX1/PCB1، والتنفيذ عبر Web Worker، وقراءات SQLite عبر نطاقات HTTP.
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# وقت تشغيل المتصفح والملفات الثنائية
+
+يوثّق هذا المرجع التنسيقات الثنائية وبصمة الذاكرة ومعمارية العمال (Workers) وراء تحليل العناوين في المتصفح (`@mailwoman/neural` و`@mailwoman/browser-runtime`) وعمليات بحث SQLite عبر نطاقات البايت من جهة المتصفح (`@mailwoman/resolver-wof-wasm`). وللاطلاع على إعداد خطوة بخطوة، راجع [حلّل عنوانًا في المتصفح](../guides/parse-in-browser.mdx).
+
+## نواة الاستدلال Rust WebAssembly
+
+ينفّذ `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) أوزان `model.mwn1` من نوع int8 المحاذاة على 16 بايت في Mailwoman مباشرةً داخل WebAssembly دون أي اعتماد على ONNX Runtime Web.
+
+| الملف / المقياس             | القياس المرصود (إصدار v12.2.0) | ملاحظات                                                                                                  |
+| --------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `neural-infer-simd.wasm`    | `83.6 KB` (`85,608 B`)         | النواة الافتراضية على المتصفحات الداعمة لـ `wasm32-simd128` (`diagnostics.backend: "neural-wasm-simd"`). |
+| `neural-infer.wasm`         | `80.3 KB`                      | بديل قياسي تلقائي (`diagnostics.backend: "neural-wasm-scalar"`).                                         |
+| أوزان `model.mwn1`          | `21.78 MiB`                    | أوزان محلل عالمي موحّد بتشفير byte-stem ودقة int8.                                                        |
+| ذروة الذاكرة الخطية لـ WASM | `25.31 MiB`                    | تخصيص ثابت دون أي نمو في الذاكرة الخطية أثناء الاستدلال.                                                 |
+
+يُشحن كلا ملفي WASM الثنائيين داخل `@mailwoman/neural`. ويمكن لأدوات التجميع مثل Vite إخراج الملف الثنائي كملف ساكن مُجزَّأ عبر `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` وتمرير عنوان URL الخاص به عبر `wasmRunner.wasmURL`.
+
+## جداول البحث الثنائية المدمجة
+
+احتفظ بالمعاجم الداعمة بجانب `model.mwn1` على المضيف الساكن أو شبكة CDN. تشتق الدالة `loadNeuralClassifierFromURLs` عناوين URL للمعاجم من `modelURL` و`model-card.json`، وتفحص ملفات `.bin` الثنائية قبل الرجوع إلى ملفات JSON عند تعيين `preferBinaryLexicons: true`.
+
+| التنسيق | مثال على الملف                    | الحجم المرصود | الغرض                                                                      |
+| ------- | --------------------------------- | ------------- | -------------------------------------------------------------------------- |
+| `GLX1`  | `locality-surface-lexicon-v7.bin` | `10.23 MiB`   | معجم ثنائي للمدن والأشكال السطحية دون ذروة ذاكرة ناجمة عن `JSON.parse`.    |
+| `PSM1`  | `fst-en-US-slim.bin`              | `12.51 MiB`   | محوّل حالات منتهية (FST) مضغوط v7 لمفكّك الترميز دون تخصيص إضافي في كومة JS. |
+| `PCB1`  | `postcode-gb-sectors.bin`         | `126.1 KiB`   | جداول بحث ثنائي لبادئات الرموز البريدية والقطاعات.                         |
+
+## التنفيذ خارج الخيط الرئيسي عبر Web Worker
+
+تقوم التطبيقات التي تستخدم `@mailwoman/browser-runtime` (`loadReleaseAssets` و`ParserWorkerClient` في `@mailwoman/browser-runtime/parser-worker/client`) بتشغيل التقطيع (tokenization) واستدلال WASM والمرجّحات الأولية لـ FST والتتبّع داخل Web Worker مخصص، بحيث تبقى الكتابة في نماذج الدفع سلسة ومستجيبة على الخيط الرئيسي.
+
+## قراءات SQLite المتعددة عبر نطاقات HTTP في المتصفح
+
+لإجراء عمليات البحث الجغرافي في المتصفح دون تنزيل قاعدة بيانات كاملة، تقوم الدالة `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) بتعدد إرسال ملفات `.db` المفتوحة عبر Web Worker واحد مشترك من `@sqlite.org/sqlite-wasm` مدعوم بذاكرة تخزين مؤقت LRU للكتل بسعة `64 MiB`.
+
+- عندما يرسل المضيف ترويستَي `Cross-Origin-Opener-Policy: same-origin` و`Cross-Origin-Embedder-Policy: require-corp`، يقرأ عامل متداخل `fetch-helper.js` نطاقات بايت HTTP بشكل غير متزامن عبر `SharedArrayBuffer` و`Atomics`.
+- وفي حال غياب ترويسات العزل عبر الأصول (cross-origin isolation)، يرجع العامل تلقائيًا إلى قراءات نطاق XHR المتزامنة.
+
+## مواضيع ذات صلة
+
+- [حلّل عنوانًا في المتصفح](../guides/parse-in-browser.mdx) للتكامل مع Vite خطوة بخطوة.
+- [الحزم ووقت التشغيل](./packages-and-runtime.mdx) لحدود حزم Node.js ومتغيرات البيئة.
+- [البيانات والإعدادات المحلية](./data-and-locales.mdx) لحزم البيانات الجغرافية القابلة للتنزيل.

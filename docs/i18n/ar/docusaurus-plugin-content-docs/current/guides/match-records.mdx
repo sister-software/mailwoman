@@ -1,0 +1,155 @@
+---
+title: مطابقة سجلات العناوين وإزالة تكرارها
+description: حلّل عناوين CRM أو مستودعات البيانات الخام باستخدام mailwoman، واحجب المرشحين حسب الرمز البريدي، واحسب درجات الأزواج عبر @mailwoman/match بحيث تندمج الاختصارات بينما تبقى الشقق المنفصلة متمايزة.
+role: guide
+source-of-truth: packages/match/lib/blocking.ts, packages/match/lib/fellegi-sunter.ts, packages/match/lib/comparators.ts
+verified-with: mailwoman and @mailwoman/match v12.6.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-15
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# مطابقة سجلات العناوين وإزالة تكرارها
+
+تدخل عناوين العملاء المكررة إلى أنظمة CRM ومستودعات البيانات باختصارات مختلفة (`5th Ave` مقابل `5th Avenue`، و`Apt 4B` مقابل `Apartment 4B`)، بينما يتشارك الجيران المختلفون المبنى والرمز البريدي نفسيهما (`Apt 4B` مقابل `Apt 4C`). وتفوت المقارنات النصية الخام التكرارات الحقيقية، بينما يؤدي إسقاط أرقام الشقق إلى دمج أسر منفصلة.
+
+استخدم خط أنابيب من مرحلتين: حلّل كل عنوان خام إلى حقول منظّمة باستخدام `mailwoman`، ثم احجب الأزواج المرشحة واحسب درجاتها باستخدام `@mailwoman/match` عبر أوزان احتمالية لوغاريتمية وفق Fellegi-Sunter.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ثبّت حزم المحلل والمطابقة:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/core @mailwoman/match
+```
+
+## 1. تحليل العناوين الخام، والحجب حسب الرمز البريدي، وحساب درجات الأزواج
+
+احفظ السكربت التالي باسم `match-records.ts`. وهو يحلّل أربع سلاسل عناوين خام، ويطبّع بادئات الشقق، ولا يقترح عبر `block` سوى الأزواج التي تشترك في الرمز البريدي، ويحسب درجات `house_number` و`street` و`unit` باستخدام `scorePair`:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import { block, exactKey, nameSimilarity, scorePair, similarityComparison } from "@mailwoman/match"
+import { createParser } from "mailwoman"
+
+interface CRMRecord {
+	id: string
+	raw: string
+	houseNumber: string
+	street: string
+	unit: string
+	postcode: string
+}
+
+const normalizeUnit = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/^(apt|apartment|ste|suite|unit|#)\s*/i, "")
+		.trim()
+
+const rows = [
+	{ id: "A1", raw: "350 5th Ave Apt 4B, New York, NY 10118" },
+	{ id: "A2", raw: "350 5th Avenue, Apartment 4B, New York, NY 10118" },
+	{ id: "B1", raw: "350 5th Ave Apt 4C, New York, NY 10118" },
+	{ id: "C1", raw: "1600 Pennsylvania Ave NW, Washington, DC 20500" },
+]
+
+await using parser = await createParser()
+
+const parsed: CRMRecord[] = []
+
+for (const row of rows) {
+	const { tree } = await parser.parse(row.raw)
+	const c = decodeAsJSON(tree)
+
+	parsed.push({
+		id: row.id,
+		raw: row.raw,
+		houseNumber: String(c.house_number ?? ""),
+		street: String(c.street ?? "").toLowerCase(),
+		unit: normalizeUnit(String(c.unit ?? "")),
+		postcode: String(c.postcode ?? ""),
+	})
+}
+
+const model = {
+	lambda: 0.1,
+	comparisons: [
+		similarityComparison({
+			name: "house_number",
+			extract: (r: CRMRecord) => r.houseNumber,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.92, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.08, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a !== "" && a === b),
+		}),
+		similarityComparison({
+			name: "street",
+			extract: (r: CRMRecord) => r.street,
+			levels: [
+				{ label: "exact", minSimilarity: 0.95, m: 0.9, u: 0.03 },
+				{ label: "close", minSimilarity: 0.78, m: 0.08, u: 0.07 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.9 },
+			],
+			similarity: nameSimilarity,
+		}),
+		similarityComparison({
+			name: "unit",
+			extract: (r: CRMRecord) => r.unit,
+			levels: [
+				{ label: "exact", minSimilarity: 1, m: 0.95, u: 0.05 },
+				{ label: "different", minSimilarity: 0, m: 0.02, u: 0.95 },
+			],
+			similarity: (a, b) => Number(a === b),
+		}),
+	],
+}
+
+const { pairs, droppedBlocks } = block(
+	parsed,
+	exactKey((r: CRMRecord) => r.postcode)
+)
+
+if (droppedBlocks.length) {
+	console.warn(`Dropped ${droppedBlocks.length} oversized blocks`)
+}
+
+for (const [left, right] of pairs) {
+	const result = scorePair(model, left, right)
+	const decision = result.weight >= 6 ? "auto-merge" : result.weight >= 2 ? "review" : "distinct"
+
+	console.log(`${left.id} <-> ${right.id}: weight=${result.weight.toFixed(2)} bits (${decision})`)
+}
+```
+
+## 2. التشغيل والتحقق من القرارات
+
+شغّل `node match-records.ts`:
+
+```text
+A1 <-> A2: weight=10.19 bits (auto-merge)
+A1 <-> B1: weight=0.37 bits (distinct)
+A2 <-> B1: weight=0.37 bits (distinct)
+```
+
+لاحظ ما أنجزته كل مرحلة:
+
+- **الحجب حسب الرمز البريدي استبعد `C1` (`20500`)** قبل حساب الدرجات بحيث لا تستهلك الرموز البريدية غير المتصلة مقارنات ثنائية.
+- **التحليل المنظّم + تطبيع الوحدة دمجا `A1` و`A2` (`+10.19 bits`)** رغم أن أحدهما كُتب `5th Ave Apt 4B` وكُتب الآخر `5th Avenue, Apartment 4B`.
+- **اختلاف الوحدة أبقى `A1`/`A2` منفصلين عن `B1` (`+0.37 bits`)** بدل دمج الشقة `4B` والشقة `4C` خطأً في عنوان الشارع نفسه.
+
+## 3. معايرة العتبات على بياناتك الخاصة
+
+الأوزان (`m` و`u` و`lambda`) والعتبات (`6` بت للدمج التلقائي و`2` بت للمراجعة) أعلاه قيم مبدئية توضيحية. قبل أتمتة عمليات الدمج على جدول إنتاجي:
+
+1. **صنّف عينتي ضبط وتقييم محجوب منفصلتين:** صنّف يدويًا عينة تمثيلية صغيرة من الأزواج من قاعدة بياناتك، وقسّمها إلى مجموعة ضبط ومجموعة تقييم مستقلة، واختر عتبتي `auto-merge` و`review` على مجموعة الضبط وحدها.
+2. **استخدم عدة مفاتيح حجب عندما تكون الرموز البريدية مشوشة:** يفوّت مفتاح الرمز البريدي المطابق الواحد التكرارات التي تتضمن خطأً مطبعيًا في رقم واحد. اجمع معه مفتاح حجب ثانيًا (مثل المدينة + الشارع المُطبَّع، أو خلايا H3 المكانية بعد الترميز الجغرافي) حتى تلتقي الأزواج حتى عند اختلاف الرمز البريدي.
+3. **افحص الكتل المُسقَطة والحالات الحدية:** راجع `droppedBlocks` بحثًا عن المجموعات شديدة الضخامة (مثل الأبراج التجارية الكثيفة أو الرموز البريدية الفارغة)، ودقّق كلًا من عمليات الدمج الخاطئة والتكرارات الفائتة مع نصوص مدخلاتها الأصلية.
+4. **افصل مطابقة العنوان عن مطابقة الشخص أو الشركة:** يتشارك قاطنان في الشقة نفسها العنوان عينه؛ لذا تتطلب عمليات دمج الحسابات أدلة الاسم أو البريد الإلكتروني أو الرقم الضريبي إلى جانب درجة العنوان.
+
+## الخطوة التالية
+
+- [نظرة عامة على إزالة تكرار السجلات](/features/record-deduplication) لسير عمل مستودعات البيانات الدُفعية واقتصادياتها.
+- [الحزم وبيئة التشغيل](../reference/packages-and-runtime.mdx) و[مرجع المكتبة](../reference/library.mdx) لصادرات المحلل والمطابقة.

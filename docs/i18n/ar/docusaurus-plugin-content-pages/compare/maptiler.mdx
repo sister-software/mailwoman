@@ -1,0 +1,218 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع MapTiler Cloud وMapTiler Server
+description: قارن Mailwoman مع MapTiler Cloud Geocoding وMapTiler Server المحلي من حيث ترخيص الاستضافة الذاتية، والمحلل العصبي المستقل، وحقوق التخزين، والتكامل مع MapLibre.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="مقارنة MapTiler مع Mailwoman"
+	subtitle="تتميّز MapTiler ببلاطات الخرائط المتجهية، والصور الفضائية، واستضافة البلاطات محليًا لفرق MapLibre. أما في تحليل العناوين والترميز الجغرافي، فيتكامل Mailwoman بسلاسة مع خرائط أساس MapTiler، مع منحك ترخيص AGPL مفتوح المصدر أو ترخيصًا تجاريًا شفافًا بقيمة $250/شهريًا، ومحللًا عصبيًا مدمجًا، وترميزًا جغرافيًا عبر SQLite بأقل من 1 جيجابايت من RAM."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "عرض الأسعار", to: "/pricing", variant: "secondary" },
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تسعير الاستضافة الذاتية",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "عرض سعر للمؤسسات",
+			mailwomanValue: "AGPL أو $250/شهريًا",
+		},
+		{
+			label: "محلل عناوين مستقل",
+			competitorLabel: "MapTiler",
+			competitorValue: "غير متوفر",
+			mailwomanValue: "22 ميجابايت مدمج",
+		},
+		{
+			label: "وقت تشغيل WASM في المتصفح",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "HTTP API",
+			mailwomanValue: "0 طلبات شبكة",
+		},
+		{
+			label: "خرائط أساس MapTiler",
+			competitorLabel: "MapTiler",
+			competitorValue: "بلاطات أصلية",
+			mailwomanValue: "يتكامل عبر MapLibre",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تدمجهما الفرق أو تنتقل" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud أو MapTiler Server"
+	competitorPoints={[
+		"حاجتك الأساسية هي خرائط الأساس المتجهية العالمية، أو تظليل التضاريس، أو نماذج الارتفاع الرقمية (DEM)، أو بلاطات الصور الفضائية لـ MapLibre.",
+		"تريد مزوّد بلاطات تجاريًا واحدًا لاستضافة الخرائط النقطية/المتجهية والبحث البسيط عن الأماكن في شريط الخريطة معًا.",
+		"لديك بالفعل عقد مؤسسي لـ MapTiler Server يتضمن حزم بيانات الترميز الجغرافي لموقعك المعزول عن الشبكة.",
+	]}
+	mailwomanPoints={[
+		"تريد تسعيرًا معلنًا وشفافًا للاستضافة الذاتية (AGPL مجانًا أو $250/شهريًا ثابتًا) بدلًا من عروض أسعار خوادم المؤسسات المخصصة.",
+		"تحتاج إلى تحليل عميق لعناوين السطر الواحد، واستخراج أرقام الوحدات، واكتشاف صناديق البريد، وإزالة التكرار في أنظمة CRM — وهي قدرات تفتقر إليها مُرمِّزات بلاطات الخرائط.",
+		"تريد تخزين الإحداثيات المُرمَّزة جغرافيًا بشكل دائم من السجلات الوطنية المفتوحة، وتركيب جداول CSV الخاصة بالعملاء (BYOD).",
+		"تحتفظ بـ MapTiler أو Protomaps لبلاطات خرائط الأساس وتقرنهما بـ Mailwoman للتحليل والترميز الجغرافي.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="مقارنة MapTiler مع Mailwoman"
+	groups={[
+		{
+			title: "الترخيص والشفافية",
+			rows: [
+				{
+					topic: "الترخيص التجاري للاستضافة الذاتية",
+					competitor: {
+						value: "عرض سعر مؤسسي مخصص",
+						detail: "يتطلب MapTiler Server وحزم بيانات الترميز الجغرافي دون اتصال عقود مبيعات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا معلن",
+						detail: "ترخيص تجاري ذاتي الخدمة ($2,400/سنويًا) بالإضافة إلى اتفاقيات المؤسسات لعمليات النشر الكبرى.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "إتاحة الشيفرة والفهرس الأوروبي",
+					competitor: {
+						value: "خادم وAPI مملوكة",
+						detail: "الشيفرة المصدرية وآليات فهرس الترميز الجغرافي مغلقة المصدر.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ مفتوح المصدر ومُدرج أوروبيًا",
+						detail: "مُدرج في Interoperable Europe ومتاح على openCode.de مع ملفات CycloneDX SBOM للبيانات.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ذكاء العناوين والنشر",
+			rows: [
+				{
+					topic: "محلل عصبي للعناوين غير المنسّقة",
+					competitor: {
+						value: "✕ لا يوجد محلل مستقل",
+						detail:
+							"مصمَّم لاستعلامات البحث عن الأماكن في شريط الخريطة بدلًا من استخراج المكوّنات المنظّمة أو إزالة التكرار.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي عالمي بحجم 22 ميجابايت",
+						detail:
+							"يفصل المنشآت والوحدات والشوارع والرموز البريدية وصناديق البريد وعناوين CJK في Node.js أو WASM بالمتصفح.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تخزين الإحداثيات وإثبات المصدر",
+					competitor: {
+						value: "شروط تعتمد على الباقة",
+						detail: "يتطلب الترميز الجغرافي الدائم في MapTiler Cloud باقات مدفوعة أو اتفاقيات مؤسسية مخصصة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم مع ختوم المصدر",
+						detail:
+							"26 سجلًا وطنيًا رسميًا محفوظة بمعزل عن طبقات OpenStreetMap الاختيارية، بالإضافة إلى طبقات BYOD الخاصة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "البصمة والتشغيل دون اتصال",
+					competitor: {
+						value: "خادم مخصص للبلاطات والبيانات",
+						detail: "يعمل بوصفه عملية نشر مستقلة لـ MapTiler Server.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ مكتبة أو حاوية أو Worker أو WASM",
+						detail:
+							"يُدمَج داخل عملية Node.js أو يعمل في حاوية عديمة الحالة بذاكرة < 1 جيجابايت مع مفاتيح Ed25519 دون اتصال.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="كيف تتعامل MapTiler مع العناوين اليابانية غير المفصولة بمسافات؟"
+	intro="عندما يدخل عنوان بلغة CJK دون مسافات مع اسم مبنى ورقم طابق إلى نموذجك، قارن بين نقطة نهاية بحث البلاطات والمحلل العصبي المحلي:"
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="بحث أماكن عبر HTTP · دون محلل مكوّنات"
+	competitorMeta="يعيد مرشّحي البحث على الخريطة عبر HTTP دون إخراج نطاقات منظّمة للوحدة والمبنى والمكوّنات دون اتصال."
+	mailwomanOutcome="تحليل ومطابقة محليًا · تخزين دائم"
+	mailwomanMeta="يقطّع المحافظة والحي والمربع والمبنى والطابق الياباني غير المفصول بمسافات محليًا ضمن 22 ميجابايت، ويطابق إحداثيات مستوى المبنى مع إثبات مصدر كامل لمجموعة البيانات."
+/>
+
+## لماذا تقرن فرق MapLibre بلاطات MapTiler مع Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "أفضل بلاطات خرائط مع أفضل ذكاء لمعالجة العناوين",
+			body: "لا يفرض Mailwoman أي تقييد بخريطة أساس معيّنة. احتفظ بـ MapTiler Cloud أو MapTiler Server للبلاطات المتجهية وطبقات الصور الفضائية بينما تشغّل Mailwoman محليًا لتحليل العناوين والتحقق من المدخلات والترميز الجغرافي على مستوى المبنى.",
+		},
+		{
+			title: "تسعير ذاتي الخدمة للاستضافة الذاتية دون تعقيدات المبيعات",
+			body: "ابدأ فورًا بموجب AGPL أو قيّم كل مجموعة بيانات وطنية مرخّصة لمدة 30 يومًا عبر `mailwoman license evaluate`، ثم انتقل إلى $250/شهريًا دون انتظار عرض سعر لخادم مؤسسي.",
+		},
+		{
+			title: "مسارات عمل حقيقية لبيانات العناوين تتجاوز شريط البحث",
+			body: "نفّذ الترميز الجغرافي الدفعي لملايين صفوف مستودع البيانات، وأزل تكرار جداول العملاء، وميّز مداخل المباني عن مراكز الأسطح، وركّب سجلات CSV الخاصة في SQLite.",
+		},
+		{
+			title: "مصمَّم للشبكات السيادية والمعزولة عن الإنترنت",
+			body: "تحقق من مفاتيح Ed25519 دون اتصال بالكامل، وطبّق سياسات التزامات الطبقات عبر متغير بيئة، وصدّر تقارير تدقيق جودة السجلات وفق ISO 19160-3 داخل حاويات `--network none`.",
+		},
+	]}
+/>
+
+راجع [أسعار MapTiler](https://www.maptiler.com/cloud/pricing/).
+
+<CompareCTA
+	heading="أضف التحليل والترميز الجغرافي المحلي إلى منظومة MapLibre لديك"
+	lead="احتفظ بخرائط أساس MapTiler أو Protomaps بينما تتولى تحليل العناوين والتحقق من المدخلات والترميز الجغرافي على مستوى المبنى بتكلفة ثابتة."
+	links={[
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "الأمان وسيادة البيانات", to: "/features/security-and-sovereignty" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

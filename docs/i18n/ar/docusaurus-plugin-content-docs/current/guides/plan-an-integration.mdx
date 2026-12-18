@@ -1,0 +1,75 @@
+---
+title: التخطيط لتكامل معالجة العناوين
+description: اختر عملية Mailwoman وبيئة التشغيل وقاعدة معالجة النتائج لسير عمل واحد للعناوين.
+role: guide
+source-of-truth: docs/src/pages/product/capabilities.mdx, docs/src/pages/product/deployment.mdx, docs/articles/reference/schema.mdx
+verified-with: linked product and schema pages inspected 2026-11-27. The checkout decision record is an illustrative plan.
+---
+
+# التخطيط لتكامل معالجة العناوين
+
+استخدم هذا الدليل عندما يعرف الفريق مشكلة العناوين التي يحتاج إلى حلها لكنه لم يختر بعد عملية Mailwoman المناسبة. أنهِ العمل بسجل قرار من صفحة واحدة يحدّد المدخلات، والنتيجة المطلوبة، وبيئة التشغيل، ومسار التعامل مع الفشل، ودليل التنفيذ التالي. أنشئ سجلًا واحدًا لكل سير عمل؛ فنموذج الدفع ومهمة مطابقة السجلات المكررة الليلية قد يحتاجان إلى عمليات وقواعد فشل مختلفة.
+
+## 1. حدّد النتيجة التي يحتاجها سير العمل
+
+اكتب جملة واحدة تصف ما سيفعله التطبيق بالنتيجة، ثم اختر العملية التي تنتج الأدلة اللازمة لذلك الإجراء:
+
+| النتيجة المطلوبة                                          | اختر                                                             | تابع مع                                                                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| أجزاء مصنَّفة من سلسلة عنوان نصية                           | التحليل                                                          | [أول عملية تحليل](../start.mdx)، ثم [واجهة المكتبة](../reference/library.mdx)                                                                                                  |
+| قرار بشأن استيفاء الحقول المحلَّلة لقواعد الإدخال الخاصة بك | التحليل، ثم تطبيق سياسة على مستوى التطبيق                        | [فحص السجلات المحلَّلة](./validate-records.mdx) أو [توجيه النتائج للمراجعة](./review-parse-results.mdx)                                                                          |
+| السجلات المرشّحة للتكرار                                   | مقارنة السجلات وفق سياسة مطابقة على مستوى التطبيق                | [مطابقة السجلات المرشّحة](./match-records.mdx)                                                                                                                                  |
+| إحداثية أو مكان مُحتوٍ                                      | الترميز الجغرافي أو الترميز الجغرافي العكسي ببيانات محلية مناسبة | [البيانات واللغات المحلية](../reference/data-and-locales.mdx)، ثم [الترميز الجغرافي لملف](../tutorials/geocode-a-file.mdx) أو [الترميز الجغرافي العكسي](./reverse-geocode.mdx) |
+| حقول إضافية من إحداثية أو رمز بلد متوفر لديك بالفعل       | إضافة تعليقات توضيحية على القيمة المزوَّدة                         | [إضافة تعليقات توضيحية إلى النتيجة](./annotate-results.mdx)                                                                                                                    |
+
+يُثبت الرمز البريدي المحلَّل ما قرأه المحلل من النص، لكنه لا يُثبت أن مبنىً ما موجود أو أنه يتلقى بريدًا. وتحتاج الإحداثية إلى طبقة البيانات وأدلة المصدر المناسبة للقرار الذي سيعتمد عليها. وتسرد صفحة [اختيار عملية Mailwoman](/product/capabilities) الواجهات المنشورة وحالة الأدلة الحالية لكل منها.
+
+## 2. اختر مكان تشغيل العملية
+
+ضع التحليل داخل تطبيق Node.js قائم عندما يستطيع ذلك التطبيق امتلاك النموذج واستدعاء المكتبة مباشرةً. واستخدم [دليل التحليل في المتصفح](./parse-in-browser.mdx) عندما تحتاج الصفحة إلى المكوّنات داخل التبويب. واستخدم خدمة HTTP مشتركة عندما يحتاج عدة عملاء إلى نقطة نهاية منشورة واحدة؛ وتتطلب المسارات الجغرافية للخادم الأصلي بيانات محلية مناسبة. وتسجّل صفحة [اختيار شكل النشر](/product/deployment) المتطلبات والحالة المُتحقَّق منها لكل خيار.
+
+سجّل الإصدار وبيئة التشغيل التي تنوي نشرها. وإذا كان سير العمل يستخدم بيانات جغرافية، فسجّل أيضًا جذر البيانات والجيل المختار والبلدان أو المناطق التي يحتويها. وتوضّح صفحة [الحدود وحالة الإصدار](/product/limits-and-status) الفرق بين الواجهة المتاحة وطبقة البيانات المثبّتة أو المُقيَّمة.
+
+## 3. قرّر ما تفعله كل نتيجة
+
+حدّد الإجراء التالي لكل من النتيجة القابلة للاستخدام، والنتيجة الناقصة أو الغامضة، والفشل التشغيلي. افصل بين عطل مرحلة المحلل وبين عنوان جرى تحليله لكنه أخفق في اجتياز سياسة تطبيقك. وفي الترميز الجغرافي، افصل بين نتيجة غير مطابَقة وإحداثية عند مستوى دقة خشن. وحدّد ما إذا كان شخص سيراجع الصف، أم سيقدّم المرسِل حقلًا آخر، أم سيبقي التطبيق القيمة الأصلية في مكانها. يحدّد [مخطط النتيجة](../reference/schema.mdx) الحقول التي يمكنك فحصها، ويغطي دليل [مراجعة أدلة الترميز الجغرافي](./review-geocode-evidence.mdx) سجل البيانات والإحداثيات.
+
+قم بهذه الخطوة قبل اختيار عتبة للدرجة. فدرجة العقدة تصف مخرجًا واحدًا للنموذج ولا تعطي بحد ذاتها احتمال صحة العنوان؛ ويشرح دليل [الثقة والغموض](../explanation/confidence-and-limits.mdx) هذا التمييز. ولاتخاذ قرار بشأن المحلل، راجع [تقييم عناوينك المصنَّفة بنفسك](./evaluate-your-addresses.mdx) وافحص الأخطاء التي يقبلها سير عملك أو يرفضها.
+
+## 4. احفظ سجل القرار
+
+استخدم هذه الحقول في سجل التصميم أو النشر الخاص بالفريق:
+
+```text
+Workflow and owner:
+Input source, countries, and address forms:
+Required application action:
+Mailwoman operation and interface:
+Runtime and package version:
+Geographic data generation and area, if used:
+Accepted result and required fields:
+Ambiguous or unresolved result action:
+Parser fault or service failure action:
+Source for expected results and acceptance rule:
+```
+
+فيما يلي مثال خطة لنموذج دفع في <Country code="US" /> يختار التحليل قبل خطوة التحقق القائمة في التطبيق:
+
+```text
+Workflow and owner: US checkout form, checkout team
+Input source, countries, and address forms: customer-entered US street addresses
+Required application action: send complete parsed fields to the existing validation step
+Mailwoman operation and interface: Node.js library parser.parse
+Runtime and package version: record the deployed Node.js and mailwoman versions from the checkout service
+Geographic data generation and area: none (no coordinate requested)
+Accepted result and required fields: structured_address with house_number, street,
+  locality, region, and postcode, and no parser fault
+Ambiguous or unresolved result action: keep the original text and ask for review
+Parser fault or service failure action: keep the original text and report a failure
+Source for expected results and acceptance rule: reviewed checkout examples
+  and the checkout team's required-field policy
+```
+
+يوضّح [دليل توجيه المراجعة](./review-parse-results.mdx) قاعدة التحقق من وجود المكوّنات هذه، ويضيف [دليل التحقق من السجلات](./validate-records.mdx) فحص شكل الرمز البريدي (ZIP Code). ولا يتحقق أي من الدليلين من قابلية التسليم.
+
+يكتمل السجل عندما يستطيع منفّذ آخر تسمية العملية، والإشارة إلى واجهتها الدقيقة، وشرح الإجراء الخاص بكل فئة نتائج دون اختراع ضمان غير موجود في المنتج. استخدم [دليل طرح تكامل معالجة العناوين](./roll-out-an-integration.mdx) لنقل المسار المختار إلى بيئة الإنتاج.

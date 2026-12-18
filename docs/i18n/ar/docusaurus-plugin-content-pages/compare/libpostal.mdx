@@ -1,0 +1,259 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل libpostal
+description: قارن Mailwoman مع مكتبة C libpostal من حيث حجم النموذج (22 ميجابايت مقابل ~2 جيجابايت) ودعم Node.js وWebAssembly في المتصفح وتحليل العناوين غير المنسّقة والامتناع عن النصوص غير العناوين والتوافق المباشر مع REST.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal مقابل Mailwoman"
+	subtitle="أرست مكتبة C libpostal المعيار مفتوح المصدر لتحليل العناوين قبل عقد من الزمن، لكن استهلاكها البالغ ~2 جيجابايت من الذاكرة، وسلسلة أدوات بناء لغة C، وغياب دعم المتصفح تبطئ فرق TypeScript والحاويات الحديثة. بينما يقدّم Mailwoman محللًا عصبيًا عالميًا بحجم 22 ميجابايت عبر npm، ويعمل في Node.js وWebAssembly في المتصفح، ويوفر خادم HTTP بديلًا مباشرًا لـ libpostal."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "جرّب محلل المتصفح ↓", to: "#try-parser", variant: "secondary" },
+		{ label: "دليل الترحيل المباشر لـ REST", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "حجم النموذج في الذاكرة",
+			competitorLabel: "C libpostal",
+			competitorValue: "~2 جيجابايت RAM",
+			mailwomanValue: "نموذج 22 ميجابايت",
+		},
+		{
+			label: "التشغيل في المتصفح",
+			competitorLabel: "C libpostal",
+			competitorValue: "غير ممكن",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "البناء والتثبيت",
+			competitorLabel: "C libpostal",
+			competitorValue: "تجميع C + تنزيل",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "رفض النصوص غير العناوين",
+			competitorLabel: "C libpostal",
+			competitorValue: "يخمّن دائمًا",
+			mailwomanValue: "امتناع 92.75%",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "جرّب في المتصفح" },
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C libpostal"
+	competitorPoints={[
+		"تحتاج بصرامة إلى مكتبة C بترخيص MIT دون أي اعتبارات للترخيص التجاري داخل منتج مغلق المصدر.",
+		"يقوم مضيف C/Go/Python لديك بالفعل بتجميع libpostal ويتوفر على 2–4 جيجابايت من RAM الفائضة لكل عامل.",
+		"تعتمد بدرجة كبيرة على مولّد التوسيعات المتعددة في libpostal (`expand_address`) لفهرسة البحث التقليدية.",
+	]}
+	mailwomanPoints={[
+		"تريد أن يعمل `npm install mailwoman` فورًا على Linux وmacOS Apple Silicon وWindows وCloudflare Workers والمتصفحات دون أي تجميع C.",
+		"لا يمكنك تخصيص 2–4 جيجابايت من RAM لكل حاوية أو بيئة Lambda/Worker لمجرد تحليل نصوص العناوين.",
+		"تحتاج إلى الامتناع عن النصوص غير العناوين، ومواضع الأحرف الدقيقة، وتصنيف صناديق البريد والتقاطعات، وترميز جغرافي محلي اختياري على مستوى المبنى ضمن منظومة واحدة.",
+		"تريد استبدال حاوية libpostal REST الجانبية بتوجيه عملاء HTTP الحاليين إلى `@mailwoman/libpostal`.",
+	]}
+/>
+
+## جرّب المحلل العالمي بحجم 22 ميجابايت في Mailwoman هنا مباشرةً \{#try-parser\}
+
+<ParserPlayground
+	compact
+	heading="حلّل العناوين مباشرة عبر WebAssembly"
+	lead="تتطلب مكتبة C libpostal تجميع روابط C الأصلية وتحميل نحو 2 جيجابايت من ملفات البيانات على خادم. بينما يعمل Mailwoman داخل تبويب المتصفح هذا."
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="C libpostal"
+	caption="مقارنة C libpostal مع Mailwoman"
+	groups={[
+		{
+			title: "الحجم والتغليف",
+			rows: [
+				{
+					topic: "حجم النموذج وذاكرة RAM",
+					competitor: {
+						value: "~2 جيجابايت بيانات + 2–4 جيجابايت RAM/عامل",
+						detail: "صور حاويات ضخمة وفواتير ذاكرة مرتفعة عند توسيع الخدمات المصغّرة أو العمال.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "نموذج عالمي موحّد بحجم 22 ميجابايت",
+						detail: "يعمل داخل تطبيقات Node.js القياسية وCloudflare Workers بسعة 128 MiB وتبويبات المتصفح.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التثبيت وبناء CI",
+					competitor: {
+						value: "سلسلة أدوات C الأصلية + autoconf",
+						detail:
+							"بناء Docker بطيء، وعقبات معمارية على Apple Silicon وWindows، وتعطّل الروابط الأصلية عند ترقية Node.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تثبيت npm خالص",
+						detail: "نوى أصلية ونوى Rust WASM SIMD مجمَّعة مسبقًا دون الحاجة إلى مُصرِّف وقت التثبيت.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "دعم المتصفح",
+					competitor: {
+						value: "✕ على الخادم فقط",
+						detail: "يستحيل شحن ~2 جيجابايت من ملفات بيانات C إلى صفحة إتمام الطلب.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ WebAssembly داخل المتصفح",
+						detail: "يحلّل نماذج إتمام الطلب والإدخال مع كل ضغطة مفتاح دون أي رحلة ذهاب وعودة إلى الخادم.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "دقة التحليل والقدرات",
+			rows: [
+				{
+					topic: "معالجة النصوص غير العناوين",
+					competitor: {
+						value: "يُقحم كل نص في وسوم عنوان",
+						detail: "يصنّف تعليمات التوصيل أو الأسماء أو ملاحظات الطلب كمكوّنات شارع أو مدينة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ امتناع بنسبة 92.75% عن النصوص غير العناوين",
+						detail:
+							"يصنّف نوع الاستعلام صراحةً (`structured_address` و`po_box` و`intersection` و`postcode_only` و`locality_only` و`landmark`) ويمتنع عن النصوص التي ليست عناوين.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مواضع الأحرف والنص الأصلي",
+					competitor: {
+						value: "رموز مُطبَّعة فقط",
+						detail: "يحوّل الأحرف إلى صغيرة ويزيل علامات الترقيم دون إعادة مواضع الأحرف في النص الأصلي.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ مواضع أحرف دقيقة",
+						detail: "يحافظ على حالة الأحرف وأنظمة الكتابة الأصلية مع فهارس الأحرف لإبراز الحقول في النماذج.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مسار ترميز جغرافي مدمج",
+					competitor: {
+						value: "✕ محلل فقط",
+						detail: "يتطلب ربط Pelias أو Nominatim أو API مدفوعة خارجية للحصول على الإحداثيات.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ مُرمِّز جغرافي محلي اختياري عبر SQLite",
+						detail:
+							"أضف طبقات البلدان الجاهزة بصيغة SQLite في العملية نفسها لمطابقة محلية على مستوى المبنى خلال 8 مللي ثانية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الترحيل عبر HTTP API",
+					competitor: {
+						value: "أغلفة libpostal REST",
+						detail: "يتطلب تشغيل حاوية C جانبية منفصلة بسعة 2–4 جيجابايت.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ بديل مباشر عبر @mailwoman/libpostal",
+						detail:
+							"يخدم نقطتي النهاية المتوافقتين `/parser` و`/expand` بحيث لا يغيّر عملاء Python أو Go أو Ruby الحاليون سوى عنوان URL واحد.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البرمجيات",
+					competitor: {
+						value: "MIT",
+						detail: "شيفرة C بترخيص متساهل (آخر تحديث رئيسي للنموذج يسبق المعماريات العصبية الحديثة).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 أو $250/شهريًا ثابت",
+						detail: "إصدارات نشطة للنموذج العالمي مُتحقَّق منها بفحوص تأكيد محجوبة وقرارات Lean 4.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="كيف تتعامل C libpostal مع ملاحظات التوصيل والنصوص غير العناوين؟"
+	intro="عندما يكتب عميل تعليمات توصيل داخل خانة العنوان، يجبر المحلل الذي يفتقر إلى فئة امتناع كل كلمة على الدخول في حقول الشارع أو المدينة:"
+	input="please call before delivery thank you"
+	competitorName="C libpostal"
+	chips={[]}
+	competitorOutcome="يُصدر وسوم مبنى/شارع زائفة"
+	competitorMeta="لا يملك فئة امتناع، فتدخل تعليمات التوصيل الحرة إلى جدول العناوين لديك موسومة كرموز شارع أو مدينة."
+	mailwomanOutcome="يمتنع بتصنيف non_address"
+	mailwomanMeta="يصنّف النص كـ non_address قبل إصدار أي مكوّنات، مما يُبقي الملاحظات العشوائية خارج نظام CRM وملصقات الشحن."
+/>
+
+## لماذا تستبدل الفرق C libpostal بـ Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "خفّض ذاكرة الحاوية من 2–4 جيجابايت إلى أقل من 100 ميجابايت",
+			body: "يستهلك توسيع حاوية C libpostal الجانبية عبر عقد Kubernetes أو الدوال الخادمة دون خادم عدة جيجابايت من RAM لكل عامل. بينما يناسب نموذج Mailwoman بحجم 22 ميجابايت حاويات التطبيقات الحالية وعمال الحافة بسهولة.",
+		},
+		{
+			title: "تخلّص من عناء تجميع C على أجهزة المطورين وبيئات CI",
+			body: "تجاوز autoconf وسلاسل أدوات GCC وبناء طبقات Docker الذي يستغرق دقائق وتنزيل نماذج بحجم 2 جيجابايت على كل منفّذ CI. ثبّت Mailwoman خلال ثوانٍ من npm.",
+		},
+		{
+			title: "انقل تحليل العناوين مباشرة إلى المتصفح",
+			body: "نظرًا لأن Mailwoman يجمّع نواة الاستدلال لديه إلى WebAssembly SIMD، يمكنك تحليل مدخلات إتمام الطلب أحادية السطر والتحقق منها على جانب العميل بدلًا من تشغيل عنقود خلفي للتحليل.",
+		},
+		{
+			title: "استبدل عملاء libpostal REST الحاليين بتغيير عنوان URL واحد",
+			body: "شغّل محوّل HTTP `@mailwoman/libpostal` لتقديم نقطتي النهاية المتوافقتين `/parser` و`/expand` لخدمات Python أو Go أو Java أو Ruby مع الاستغناء عن حاوية C القديمة.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="استبدل حاوية C libpostal الجانبية البالغة 2 جيجابايت"
+	lead="شغّل محللًا عصبيًا بحجم 22 ميجابايت في Node.js وWebAssembly في المتصفح بترخيص تجاري ثابت قدره $250/شهريًا — أو ابدأ مجانًا بموجب AGPL."
+	links={[
+		{ label: "دليل ترحيل libpostal REST", to: "/guides/use-a-compatible-http-client" },
+		{ label: "قارن Pelias وlibpostal مقابل Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "تحليل عناوين النماذج", to: "/features/form-address-parsing" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

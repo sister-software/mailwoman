@@ -1,0 +1,40 @@
+---
+title: واجهات HTTP API متوافقة
+description: اربط عملاء Nominatim وPhoton وlibpostal REST الحاليين بـ Mailwoman عبر تغيير عنوان URL أساسي واحد فقط.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="واجهات HTTP API متوافقة"
+	title="استغنِ عن عنقود Nominatim أو Photon أو libpostal دون إعادة كتابة كل خدمة مصغّرة"
+	lead="عندما تتواصل عشر خدمات داخلية بالفعل عبر Nominatim أو Photon GeoJSON أو libpostal REST، فإن إعادة كتابة العملاء تحوّل ترقية البنية التحتية إلى عملية ترحيل تمتد لربعين سنويين. وجّه تلك الخدمات الحالية إلى خوادم Mailwoman المتوافقة على مستوى البروتوكول عبر تغيير عنوان URL أساسي واحد — وأوقف حاويات PostgreSQL أو OpenSearch أو ربط C الثقيلة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "دليل ترحيل العملاء", to: "/guides/use-a-compatible-http-client" },
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+	]}
+/>
+
+## ما الذي تتخلص منه عند تبديل عنوان URL واحد \{#what-you-drop-when-you-switch-one-url\}
+
+يكلّف عنقود Nominatim أو Pelias على مستوى الكوكب نحو `$500–$1,000+/month` من الخوادم السحابية المخصصة، إلى جانب أيام من أعمال الاستيراد وتنظيف قواعد البيانات. تنقل محوّلات التوافق في Mailwoman الترميز الجغرافي للكوكب كاملًا إلى حاوية بتكلفة `$6–$24/month` (بذاكرة `< 1 GB` RAM)، مع معالجة إخفاقات الدقة التي يضطر عملاؤك بالفعل إلى التحايل عليها:
+
+- **عملاء Nominatim (`@mailwoman/nominatim`):** يحافظ على المسارات `/search` و`/reverse` و`/lookup` و`/status` كما هي، مع رفع الدقة في استعلامات اسم النشاط التجاري + العنوان واستعلامات الشقق من `0%` في Nominatim القياسي إلى `96%` و`90%` في Mailwoman.
+- **عملاء Photon (`@mailwoman/photon`):** يحافظ على حمولات GeoJSON في `/api` و`/reverse`، مع خفض زمن الاستجابة الوسيط من `290 ms` إلى `8 ms` والاستغناء عن كومة JVM الخاصة بـ OpenSearch.
+- **عملاء libpostal REST (`@mailwoman/libpostal`):** يحافظ على مسارَي `/parser` و`/expand` لخدمات Python وGo وJava وRuby، مع تقليص ذاكرة المحلل من `2–4 GB` لأوزان C الأصلية إلى نموذج عالمي بحجم `22 MB` مع امتناع بنسبة `92.75%` عن النصوص غير العناوين.
+
+## قلّل مخاطر الانتقال عبر حركة مرور ظلّية \{#de-risk-the-switchover-with-shadow-traffic\}
+
+ترتّب المُرمِّزات الجغرافية المختلفة الحالات الحدية بطرق متباينة، وقد يعتمد بعض العملاء الداخليين على حقول اختيارية غير موثّقة. أعد تشغيل عينة ممثّلة من طلبات الإنتاج ضد نقطة نهاية التوافق في Mailwoman بالتوازي مع خادمك الحالي، وقارن الحقول الفعلية التي تستهلكها كل خدمة، ثم بدّل DNS أو متغيرات البيئة فقط بعد اجتياز حركة المرور الحقيقية بنجاح ([دليل ترحيل العملاء](/guides/use-a-compatible-http-client)).
+
+<FeatureCTA
+	heading="أوقف عناقيد المُرمِّزات الجغرافية القديمة هذا الأسبوع"
+	lead="بدّل عنوان URL أساسي واحد لنقل حركة مرور Nominatim أو Photon أو libpostal إلى وقت تشغيل SQLite بأقل من 1 جيجابايت RAM وبتكلفة ثابتة."
+	links={[
+		{ label: "Nominatim مقابل Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon مقابل Mailwoman", to: "/compare/photon" },
+		{ label: "C libpostal مقابل Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

@@ -1,0 +1,238 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل HERE Geocoding and Search
+description: قارن Mailwoman مع HERE Geocoding and Search API من حيث قيود التخزين المؤقت للإحداثيات لـ 30 يومًا وزيادات التخزين الدائم والتحليل المستقل والخصوصية المحلية والترخيص الثابت.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="HERE"
+	title="HERE Geocoding & Search مقابل Mailwoman"
+	subtitle="تقدم HERE خرائط سيارات تجارية وتوجيهًا للشاحنات وبحثًا عن نقاط الاهتمام مع حصة شهرية قدرها 30,000 معاملة في باقة Base Plan. وتنتقل الفرق إلى Mailwoman لتخزين الإحداثيات المُرمَّزة جغرافيًا بشكل دائم دون باقات Permanent Storage Plans المؤسسية، وإبقاء بيانات PII للعملاء داخل شبكتها الخاصة VPC، وتحليل العناوين أحادية السطر غير المنسّقة محليًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكاليف HERE ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تخزين الإحداثيات القياسي",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "تخزين مؤقت لـ 30 يومًا",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "بعد الإلغاء",
+			competitorLabel: "شروط HERE",
+			competitorValue: "إيقاف خلال 30 يومًا",
+			mailwomanValue: "احتفاظ دائم",
+		},
+		{
+			label: "عند مليون استعلام/شهريًا",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "~$854/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "HERE",
+			competitorValue: "لا يوجد",
+			mailwomanValue: "22 ميجابايت WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="HERE Geocoding & Search"
+	competitorPoints={[
+		"تعتمد على خرائط السيارات التجارية لدى HERE أو التوجيه وفق خصائص الشاحنات أو تتبّع الأساطيل أو البحث الغني عن نقاط الاهتمام التجارية ضمن عقد مزوّد واحد.",
+		"تقتصر استعلاماتك على شاشات ملاحة أو توزيع عابرة تبقى ضمن 30,000 معاملة مجانية شهريًا ولا تحتفظ بالإحداثيات لأكثر من 30 يومًا.",
+		"تفضّل واجهة موقع سحابية مُدارة على استضافة طبقات SQLite محلية.",
+	]}
+	mailwomanPoints={[
+		"تخزّن الإحداثيات المُرمَّزة جغرافيًا بشكل دائم في Postgres أو Snowflake أو نظام CRM وتريد تجنّب حد التخزين المؤقت لـ 30 يومًا لدى HERE وتكلفة باقة Permanent Storage Plan المؤسسية.",
+		"تريد الاحتفاظ بالإحداثيات المُرمَّزة مسبقًا إلى الأبد حتى لو غيّرت المزوّد لاحقًا، دون شرط إيقاف الاستخدام خلال 30 يومًا بعد الإنهاء.",
+		"لا يجوز أن تغادر عناوين العملاء شبكتك الخاصة VPC أو السحابة الأوروبية السيادية أو تبويب المتصفح.",
+		"تحتاج إلى محلل عصبي مستقل بحجم 22 ميجابايت لمدخلات الإدخال غير المنسّقة والشقق وصناديق البريد والامتناع عن النصوص غير العناوين.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="HERE"
+	caption="مقارنة HERE Geocoding & Search مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير والاحتفاظ بالإحداثيات",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "30 ألفًا مجانًا، ثم ~$0.88 لكل 1,000 (Geocoding)",
+						detail:
+							"تحسب باقة HERE Base Plan خدمة Geocoding بنحو $0.88–$1.00 لكل 1,000 وDiscover/Search بسعر أعلى (~$2.00–$2.92 لكل 1,000)؛ ويتطلب التخزين الدائم خطة مؤسسية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail:
+							"استعلامات محلية غير محدودة تشمل التحليل والترميز الجغرافي والبحث العكسي والإكمال التلقائي. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✕ حد تخزين مؤقت لـ 30 يومًا (Base Plan)",
+						detail:
+							"تحظر شروط HERE القياسية التخزين المؤقت للنتائج بعد 30 يومًا (باستثناء احتفاظ تدقيقي ضيق) ما لم ترخّص خطة Permanent Storage Plan بتكلفة أعلى.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"احتفظ بالإحداثيات إلى الأبد بموجب تراخيص البيانات المفتوحة، مع فصل السجلات الوطنية عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الحقوق بعد الإلغاء",
+					competitor: {
+						value: "✕ إيقاف الاستخدام خلال 30 يومًا",
+						detail: "تشترط شروط HERE Platform التوقف عن استخدام مواد HERE خلال 30 يومًا بعد انتهاء الاتفاقية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ لا حذف بعد الإلغاء",
+						detail: "تبقى الإحداثيات المطابَقة من السجلات المفتوحة ملكًا لك بشكل دائم دون أي متطلب للحذف.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "وقت التشغيل والخصوصية والتحليل",
+			rows: [
+				{
+					topic: "أين تُنفّذ الاستعلامات",
+					competitor: {
+						value: "HERE cloud API",
+						detail: "ينتقل كل استعلام وكل ضغطة مفتاح في الاقتراح التلقائي إلى نقاط نهاية HERE.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "محلي (Node والمتصفح والحافة والمعزول)",
+						detail: "يعمل داخل حاويتك أو Cloudflare Worker أو تبويب المتصفح بأقل من 1 جيجابايت RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "المحلل المستقل ورفض النصوص العشوائية",
+					competitor: {
+						value: "✕ API عن بُعد فقط",
+						detail: "لا يوجد محلل دون اتصال؛ وتصل المدخلات المشوّهة أو غير العناوين إلى نقاط النهاية عن بُعد.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ نموذج عالمي مدمج بحجم 22 ميجابايت",
+						detail: "يستخرج المكوّنات المنظّمة دون اتصال ويمتنع عن 92.75% من النصوص غير العناوين قبل البحث.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "السجلات الخاصة وإثبات المصدر",
+					competitor: {
+						value: "مجموعة بيانات تجارية مملوكة",
+						detail: "لا يمكن ربط طبقات CSV/SQLite خاصة محليًا أو فحص ملفات SBOM للبيانات المفتوحة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + إثبات المصدر",
+						detail: "يوضح السجل المصدري الدقيق لكل إحداثية ويدعم طبقات العملاء الخاصة أو OS AddressBase.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن التسعير المرجعي لخدمة Geocoding في باقة HERE Base Plan (`30,000` مجانًا/شهريًا، ثم `~$0.88` لكل 1,000، قبل أي زيادة لخطة Permanent Storage Plan المؤسسية أو رسوم Search/Autosuggest) مقابل الترخيص الثابت المُستضاف ذاتيًا لـ Mailwoman.
+
+<PricingCalculator providerIDs={["here-geocoding"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل HERE مع عناوين العملاء الأوروبية المُخزَّنة؟"
+	intro="عندما يخزّن مسار لوجستيات أو نظام CRM أوروبي الإحداثيات المطابَقة لإعادة استخدامها في التوزيع والتحليلات، قارن قاعدة التخزين المؤقت القياسية لـ 30 يومًا لدى HERE بالمطابقة المحلية عبر السجلات المفتوحة:"
+	input="10 Rue de Rivoli, 75004 Paris, France"
+	competitorName="HERE Base Plan"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Rue de Rivoli" },
+		{ tag: "postcode", text: "75004" },
+		{ tag: "locality", text: "Paris" },
+		{ tag: "country", text: "France" },
+	]}
+	competitorOutcome="حد تخزين مؤقت لـ 30 يومًا · API سحابية"
+	competitorMeta="يحظر تخزين الإحداثيات لأكثر من 30 يومًا في الباقات القياسية ويتطلب ترخيص Permanent Storage مؤسسيًا للاحتفاظ بالسجلات المطابَقة."
+	mailwomanOutcome="تحليل ومطابقة محلية · تخزين دائم"
+	mailwomanMeta="يطابق العنوان محليًا مع السجل الرسمي الفرنسي Base Adresse Nationale (Licence Ouverte 2.0) بأقل من 1 جيجابايت RAM لتبقى الإحداثيات بشكل دائم في قاعدة بياناتك."
+/>
+
+## لماذا تنتقل الفرق من HERE \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "خزّن الإحداثيات بشكل دائم دون زيادات التخزين المؤسسية",
+			body: "تحصر شروط HERE القياسية التخزين المؤقت في 30 يومًا وتشترط التوقف عن استخدام مواد HERE خلال 30 يومًا من الإنهاء. بينما يطابق Mailwoman العناوين أمام السجلات الوطنية المفتوحة لتُرمِّز مرة واحدة وتحتفظ بالإحداثيات إلى الأبد.",
+		},
+		{
+			title: "استبدل فواتير Geocoding وSearch لكل معاملة بترخيص ثابت",
+			body: "تنمو تكاليف Geocoding المحسوبة بالمعاملة (~$0.88–$1.00 لكل 1,000) وشرائح Autosuggest/Discover (~$2.00–$2.92 لكل 1,000) طرديًا مع حركة الاستخدام وعمليات التعبئة الليلية. بينما يُبقي Mailwoman ترخيص البرمجيات ثابتًا مهما بلغ حجم الاستعلامات.",
+		},
+		{
+			title: "أبقِ العناوين الحساسة داخل شبكتك الخاصة VPC أو المتصفح",
+			body: "تشغّل فرق الرعاية الصحية والتأمين والأساطيل والقطاع العام Mailwoman داخل شبكات VPC خاصة أو حاويات معزولة دون أي استدعاءات صادرة للمزوّدين وبمفاتيح Ed25519 دون اتصال.",
+		},
+		{
+			title: "تكامل بحرية مع MapLibre أو OSRM أو Valhalla",
+			body: "لا يفرض Mailwoman أي تقييد بخريطة أساس أو محرك توجيه. اجمع بين التحليل المحلي والترميز الجغرافي على مستوى المبنى وبين MapLibre GL وProtomaps ومحركات التوجيه مفتوحة المصدر وفق شروطك.",
+		},
+	]}
+/>
+
+راجع [أسعار HERE Technologies](https://www.here.com/get-started/pricing) و[الشروط القانونية لـ HERE Platform](https://legal.here.com/).
+
+<CompareCTA
+	heading="احتفظ بالإحداثيات المُرمَّزة جغرافيًا بشكل دائم دون أي تقييد سحابي"
+	lead="شغّل تحليل العناوين والترميز الجغرافي عبر السجلات المفتوحة بأقل من 1 جيجابايت RAM بترخيص ثابت — أو ابدأ مجانًا بموجب AGPL."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "TomTom مقابل Mailwoman", to: "/compare/tomtom" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

@@ -1,0 +1,69 @@
+---
+title: إنشاء هيكل مشروع باستخدام create-mailwoman
+description: أنشئ مشروعًا جاهزًا للتشغيل لتحليل عناوين الدفع في المتصفح، أو واجهة API في Docker، أو وكيل بديل متوافق، أو إزالة التكرارات في المستودع، أو طبقة عناوين خاصة BYOD عبر npm create mailwoman.
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# إنشاء هيكل مشروع باستخدام `create-mailwoman`
+
+أنشئ مستودع بداية عاملًا لـ Mailwoman بأمر واحد بدلًا من تهيئة الحزم وإعدادات TypeScript وحزم عمّال Vite أو ملفات Docker Compose يدويًا.
+
+تُنشر حزمة `create-mailwoman` على npm إلى جانب `mailwoman` (`13.0.0`) وتضم خمسة قوالب تغطي التحليل في المتصفح، والحاويات المستضافة ذاتيًا، والوكلاء البدلاء المتوافقين، وإزالة التكرارات بالدفعات، وطبقات العناوين الخاصة.
+
+## المتطلبات الأساسية
+
+- <NodeRequirement /> و`npm` (أو `yarn` / `pnpm`).
+- Docker أو Podman إذا اخترت القالب `api-docker`.
+
+## 1. تشغيل أداة إنشاء الهيكل التفاعلية
+
+شغّل `npm create mailwoman` في المجلد الذي تريد إنشاء المشروع فيه:
+
+```sh
+npm create mailwoman
+```
+
+يطلب الموجّه المجلد الهدف والقالب، ويكتب ملفات المشروع، ويطبع أوامر التثبيت والتشغيل التالية.
+
+لتخطي الأسئلة التفاعلية في السكربتات أو CI، مرّر اسم المجلد والخيارين `--template` و`--yes`:
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. اختيار قالب
+
+| القالب               | الحزم والتقنيات المستخدمة                                                           | متى يُستخدم                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite، وTypeScript، و`@mailwoman/browser-runtime` (`ParserWorkerClient`)، وWASM SIMD | عندما يحتاج نموذج دفع أو تسجيل على الويب إلى تحليل عناوين في حقل واحد من جهة العميل دون أي استدعاءات خادم.            |
+| `api-docker`         | Docker Compose، و`ghcr.io/sister-software/mailwoman`، وسكربت اختبار سريع            | عندما تريد خادم Mailwoman لـ HTTP وOGC داخل حاوية مع ربط بيانات للقراءة فقط وتهيئة `MAILWOMAN_DATA_POLICY`.           |
+| `drop-in-proxy`      | خادم توافق Mailwoman (Nominatim أو Photon أو libpostal) + سكربت مقارنة الفروقات     | عندما ترحّل عميل Nominatim أو Photon أو libpostal قائمًا وتريد مقارنة حركة مرور ظلّية قبل الانتقال الكامل.               |
+| `warehouse-dedupe`   | Node.js، و`mailwoman`، و`@mailwoman/match`                                          | عندما تريد تحليل عناوين CRM من ملفات CSV أو JSONL بالدفعات مقترنًا بتجميع Fellegi-Sunter وحساب درجات الأزواج.          |
+| `byod-address-layer` | Node.js، و`mailwoman`، و`@mailwoman/geocoder-service/os` (مع `--with-os` اختياريًا)  | عندما تحتاج إلى بناء طبقة نقاط عناوين SQLite خاصة من ملفات CSV مخصصة أو OS AddressBase وتقديمها عبر OGC API Features. |
+
+مرّر `--with-os` مع `byod-address-layer` عندما تريد أيضًا ربط التفويض إلى Ordnance Survey Data Hub API داخل القالب.
+
+## 3. اختيار قالب بداية لغير Node عند الحاجة
+
+إذا كان تطبيقك مكتوبًا بلغة Python أو Rust بدلًا من TypeScript أو JavaScript، فاستخدم قوالب البداية المخصصة للغتك بدلًا من `create-mailwoman`:
+
+- **Python (`uv` + Copier):** `uvx copier copy gh:mailwoman/python-starter my-app` (راجع [استخدام عملاء HTTP لـ Python وRust](./use-python-and-rust-clients.mdx)).
+- **Rust (`cargo-generate`):** `cargo generate gh:mailwoman/rust-starter` (راجع [استخدام عملاء HTTP لـ Python وRust](./use-python-and-rust-clients.mdx)).
+
+## شروط الترخيص
+
+تُرخَّص `create-mailwoman` نفسها ترخيصًا مزدوجًا بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. وتُضبط ملفات البداية المُولَّدة افتراضيًا على `UNLICENSED` حتى لا يفرض الهيكل النموذجي شروط AGPL على الشيفرة المصدرية لتطبيقك. أما حزم التشغيل `@mailwoman/*` التي يثبّتها المشروع المُولَّد فتحتفظ بشروط تراخيصها الخاصة.
+
+## مواضيع ذات صلة
+
+- [التحليل في المتصفح](./parse-in-browser.mdx) لتفاصيل `@mailwoman/browser-runtime` المستخدم في `checkout-browser`.
+- [نشر الخادم في حاوية](./deploy.mdx) لخيارات حاوية الإنتاج المستخدمة في `api-docker`.
+- [مطابقة سجلات العناوين وإزالة التكرارات](./match-records.mdx) لضبط `@mailwoman/match` المستخدم في `warehouse-dedupe`.
+- [بناء طبقات عناوين خاصة وتكامل واجهات Ordnance Survey APIs](./bring-your-own-address-data.mdx) للقالب `byod-address-layer`.
+- [استخدام عملاء HTTP لـ Python وRust](./use-python-and-rust-clients.mdx) لقوالب بداية Python وRust.

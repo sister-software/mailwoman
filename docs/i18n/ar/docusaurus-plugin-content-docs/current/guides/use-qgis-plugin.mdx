@@ -1,0 +1,91 @@
+---
+title: الترميز الجغرافي للعناوين وتحليلها وفحصها في QGIS
+description: ثبّت إضافة Mailwoman Address Geocoder لبرنامج QGIS، ودع QGIS يدير خادم Mailwoman محليًا على المنفذ 9895 أو اتصل بخادم فريقك، ونفّذ عمليات بحث تفاعلية أو خوارزميات معالجة بالدفعات.
+role: guide
+verified-with: "github.com/mailwoman/qgis v2.1.0 and mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# الترميز الجغرافي للعناوين وتحليلها وفحصها في QGIS
+
+اربط QGIS من الإصدار 3.34 حتى 4.x بخادم Mailwoman محلي يديره QGIS أو بواجهة Mailwoman HTTP API الخاصة بفريقك، من أجل الفحص التفاعلي للعناوين، والترميز الجغرافي العكسي بالنقر على الخريطة، والبحث من شريط Locator، والترميز الجغرافي والتحليل والتنسيق والترميز الجغرافي العكسي بالدفعات بنمط التدفّق.
+
+إضافة **Mailwoman Address Geocoder** ([`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis)، المنشورة في [مستودع إضافات QGIS](https://plugins.qgis.org/plugins/mailwoman/)) هي عميل HTTP خالص ومشغّل عمليات خارجي مرخَّص بموجب `GPL-2.0-or-later`. ولا تحتوي على أي شيفرة من محرك Mailwoman، ولا تتطلب أي حزم Python إضافية داخل QGIS، وتعمل على كل من Qt5 (QGIS 3.34–3.44) وQt6 (QGIS 4.x).
+
+## المتطلبات الأساسية
+
+- QGIS `3.34` أو أحدث (بما في ذلك QGIS 4.x).
+- لوضع الخادم المحلي المُدار افتراضيًا: <NodeRequirement /> مع تثبيت `mailwoman` عالميًا (`npm install -g mailwoman`)، أو توفر `npx` على جهازك.
+- لنشر مشترك أو بعيد: عنوان HTTPS URL (وبيانات الاعتماد الاختيارية) لخادم Mailwoman الخاص بفريقك.
+
+## 1. تثبيت واجهة سطر الأوامر Mailwoman (الوضع المحلي)
+
+ثبّت واجهة سطر الأوامر `mailwoman` مرةً واحدة حتى يتمكن QGIS من بدء الخادم المحلي وإيقافه تلقائيًا دون نافذة طرفية:
+
+```sh
+npm install -g mailwoman
+```
+
+إذا تخطّيت التثبيت العالمي وكان لديك Node.js (`npx`) بالفعل، فستتراجع الإضافة تلقائيًا إلى `npx --yes mailwoman`.
+
+## 2. تثبيت إضافة QGIS
+
+ثبّت **Mailwoman Address Geocoder** عبر أحد المسارين التاليين:
+
+- **مستودع إضافات QGIS:** افتح **Plugins -> Manage and Install Plugins -> All**، وابحث عن **Mailwoman Address Geocoder**، ثم انقر على **Install Plugin**.
+- **ملف ZIP للإصدار:** نزّل `mailwoman-2.1.0.zip` من [إصدارات GitHub](https://github.com/mailwoman/qgis/releases)، ثم افتح **Plugins -> Manage and Install Plugins -> Install from ZIP**.
+
+بعد التثبيت، يضيف QGIS شريط أدوات **Mailwoman** بأيقونتين مميزتين — ختم Mailwoman الأرجواني (**Search & Inspect Panel**) وأيقونة الدبوس المتقاطع (**Reverse Geocode on Map Click**) — إلى جانب قائمة **Plugins -> Mailwoman**، ومرشّح شريط Locator المسمى `mw`، ومجموعة **Mailwoman -> Addresses** في صندوق أدوات المعالجة (Processing Toolbox).
+
+في الوضع الافتراضي **Local server (managed automatically by QGIS)**، تكتشف الإضافة الملف التنفيذي `mailwoman` أو `npx` (بما في ذلك مسارات `nvm` و`volta` و`fnm` وHomebrew ومسارات npm على Windows)، وتُطلق `mailwoman serve --host 127.0.0.1 --port 9895 --cpus 1` في الخلفية، وتتبنّى أي خادم يعمل بالفعل على المنفذ `9895` دون التأثير فيه، وتُوقف العمليات التي بدأها QGIS عند إغلاقه.
+
+## 3. تهيئة الوضع المحلي أو البعيد
+
+افتح **Settings -> Options -> Mailwoman** (أو **Plugins -> Mailwoman -> Mailwoman Settings…**) واختر أحد الوضعين:
+
+- **Local server (managed automatically by QGIS):** ابدأ الخادم المحلي أو أوقفه أو أعد تشغيله، وغيّر المنفذ (الافتراضي `9895`)، وفعّل التشغيل التلقائي مع QGIS أو عطّله، واختر مجلد `MAILWOMAN_DATA_ROOT` اختياريًا أو مسار الملف التنفيذي لواجهة سطر الأوامر، وانقر على **Install Places Data** لتنزيل حزم المعجم الجغرافي (Gazetteer)، وافحص **Server Log** القابل للطي.
+- **Remote or externally managed server:** أدخل **Server URL** الخاص بخادمك، واختر ملف **QGIS Authentication** يديره `QgsAuthManager` (`APIHeader` أو `OAuth2` أو تهيئة رمز مميز) أو **Bearer Token** احتياطيًا، ثم انقر على **Test Connection**.
+
+وسّع قسم **Advanced: Batching & Concurrency** عندما تحتاج إلى ضبط حجم الدفعة (`1–500`، الافتراضي `100`)، أو عدد العمّال المتزامنين (`1–8`، الافتراضي `4`)، أو مهلة الطلب (`30 s`).
+
+يعمل تحليل العناوين (`POST /parse` و`POST /parse/batch`) والتنسيق البريدي (`POST /format`) فورًا دون تنزيل أي بيانات. انقر على **Install Places Data** في الشريط المثبّت أو الإعدادات (أو شغّل `mailwoman data pull places`) لتفعيل الترميز الجغرافي الأمامي والبحث العكسي محليًا.
+
+## 4. استخدام أدوات الخريطة التفاعلية
+
+تثبّت الإضافة ثلاث أدوات تفاعلية للاستكشاف الفوري:
+
+- **Search & Inspect Panel** (أيقونة الختم الأرجواني في شريط الأدوات): تعرض شريط حالة حيًا للخادم مع أزرار بنقرة واحدة **Start / Stop** و**Install Places Data** و**Settings…**. أدخل عنوانًا واحدًا لتنفيذ **Geocode** أو **Parse Only** بصورة غير متزامنة، وفعّل **Bias to map center**، واختر الملف `functional` أو `legal`، وحدّد تفضيل موضع الإحداثية (`auto` أو `rooftop` أو `entrance` أو `parcel` أو `access`)، ثم استخدم **Zoom & Pin** على الخريطة، أو **Add to Pins Layer** (للإضافة إلى طبقة ذاكرة مؤقتة `Mailwoman Pins` بنظام WGS 84)، أو **Copy Coordinates**، أو **Copy Formatted** عبر `POST /format`.
+- **Reverse Geocode on Map Click** (أيقونة الدبوس المتقاطع في شريط الأدوات): فعّل الأداة وانقر على أي موقع في لوحة الخريطة. تحوّل الإضافة النقطة المنقورة من نظام الإحداثيات (CRS) الخاص بالمشروع إلى WGS 84 (`EPSG:4326`)، وتستدعي `GET /reverse`، وتضع علامة مؤقتة، وتفتح تبويب **Reverse Inspect** الذي يعرض التسلسل الهرمي الإداري الكامل وزر **Add Point to Pins Layer**.
+- **شريط Locator (`Ctrl+K`)**: اكتب `mw ` متبوعًا بعنوان أو اسم مكان. تستعلم النتائج عن `GET /v1/autocomplete` عندما يوفّره الخادم وتتراجع تلقائيًا إلى `POST /geocode`. وعندما تختار نتيجة، تحوّل الإضافة النقطة إلى CRS المشروع، وتُحرّك لوحة الخريطة وتقرّبها، وتضع علامة دبوس.
+
+## 5. تشغيل خوارزميات المعالجة بالدفعات
+
+افتح **Processing Toolbox -> Mailwoman -> Addresses** (أو أطلق أي نافذة من **Plugins -> Mailwoman**). تدفّق جميع الخوارزميات الأربع المعالم ضمن أجزاء محدودة مع طلبات HTTP متزامنة دائمة الاتصال (keep-alive) وذاكرة تخزين مؤقت LRU في الذاكرة لإزالة التكرارات:
+
+| الخوارزمية                            | نقطة النهاية        | الهندسة الناتجة والأعمدة الرئيسية المُضافة                                                                                                                                                                                                                |
+| ------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**                 | `POST /batch`       | نقاط WGS 84 (`EPSG:4326`). تضيف `mw_status` و`mw_lat` و`mw_lon` والمكوّنات المحلَّلة و`mw_resolution_tier` و`mw_epistemic_status` و`mw_source` و`mw_credit` و`mw_error`.                                                                                    |
+| **Parse addresses into components**   | `POST /parse/batch` | تحافظ على هندسة المدخلات ونظام CRS الخاص بها. تضيف `mw_house_number` و`mw_street` و`mw_unit` و`mw_locality` و`mw_region` و`mw_postcode` و`mw_country` و`mw_other` و`mw_error`.                                                                           |
+| **Reverse geocode points**            | `GET /reverse`      | تحوّل أي نظام CRS للنقاط إلى WGS 84 أثناء النقل مع الحفاظ على CRS المخرجات. تضيف `mw_wof_id` و`mw_place_name` و`mw_placetype` و`mw_neighbourhood` و`mw_locality` و`mw_county` و`mw_region` و`mw_country` و`mw_containment` و`mw_distance_km` و`mw_error`. |
+| **Format and canonicalize addresses** | `POST /format`      | تحافظ على هندسة المدخلات ونظام CRS الخاص بها. تطابق تلقائيًا أعمدة `mw_*` وتكتب `mw_formatted` و`mw_canonical_key` و`mw_error`.                                                                                                                           |
+
+يساعد خياران متقدمان في سير عمل ضمان الجودة (QA) ومصمّم النماذج (Model Designer):
+
+- **تعبيرات الترميز الجغرافي وأعمدة QA:** مرّر عمودًا واحدًا (`"address"`) أو تعبير QGIS (`concat("street", ', ', "city", ' ', "postcode")`). وفعّل **Include provenance & QA columns** لإصدار الأعمدة الإضافية `mw_dependent_locality` و`mw_placement` و`mw_kind` و`mw_altitude_m` و`mw_admin_coherence` و`mw_corroboration_status` و`mw_corroboration_m` و`mw_support_depth`.
+- **مرشّحات طبقة الترميز الجغرافي العكسي:** اضبط **WOF placetypes** (مثل `locality,region,country`) و**Maximum hierarchy levels** تحت Advanced Parameters لاختصار نتائج الترميز الجغرافي العكسي.
+
+## الأخطاء الشائعة وإصلاحاتها
+
+- **لم يُعثَر على Mailwoman CLI:** ثبّت Node.js 24+ وشغّل `npm install -g mailwoman`، أو استعرض لتحديد الملف التنفيذي `mailwoman` / `npx` في **Settings -> Options -> Mailwoman**، أو بدّل إلى **Remote or externally managed server**.
+- **تم رفض الاتصال على `http://127.0.0.1:9895`:** انقر على **Start** في لوحة Mailwoman (أو في **Settings -> Options -> Mailwoman**) ووسّع **Show Server Log** إذا فشل بدء التشغيل.
+- **HTTP 403 (`origin not allowed`):** يقتصر `api.mailwoman.post` على عرض الخريطة في المتصفح ويرفض عملاء سطح المكتب. استخدم الوضع المحلي المُدار على المنفذ `9895` أو وجّه الوضع البعيد إلى خادم Mailwoman الخاص بفريقك.
+- **HTTP 503 (`geocoder not available` أو `reverse geocoder not available`):** بدأ الخادم دون حزم بيانات جغرافية. انقر على **Install Places Data** في اللوحة أو الإعدادات (أو شغّل `mailwoman data pull places`). وتعمل خوارزميتا **Parse** و**Format** دون حزم بيانات.
+- **الإسناد في `mw_credit`:** تملأ الصفوف المطابَقة من بيانات مشتقة من OpenStreetMap العمود `mw_credit` بإشعار إسناد OpenStreetMap المطلوب حتى تحافظ تخطيطات الخرائط والتصديرات على الإسناد.
+
+## مواضيع ذات صلة
+
+- [مرجع HTTP](../reference/http.mdx) لكل حقل طلب واستجابة تستدعيه الإضافة.
+- [الترميز الجغرافي للسجلات بالدفعات](./batch-geocode.mdx) للترميز الجغرافي لملفات CSV من سطر الأوامر خارج QGIS.
+- [الترميز الجغرافي العكسي لإحداثية](./reverse-geocode.mdx) لدلالات الاحتواء ومرشّحات نوع المكان في `GET /reverse`.
+- [البيانات واللغات المحلية](../reference/data-and-locales.mdx) لاختيار حزم المعجم الجغرافي (Gazetteer) ونقاط العناوين القابلة للتنزيل.

@@ -1,0 +1,67 @@
+---
+title: ضمان جودة سجلات العناوين للجهات العامة
+description: دقّق سجلات العناوين البلدية والمحلية والوطنية دون اتصال من ملفات CSV خام أو لقطات SQLite مغلقة وفق فحوصات الجودة ISO 19160-3، وأوقف إصدارات CI المعيبة، وصدّر تغذيات فروق GeoJSON.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="الجهات العامة وفرق نظم المعلومات الجغرافية (GIS)"
+	title="ضمان جودة سجلات العناوين للجهات العامة"
+	lead="دقّق سجلات العناوين البلدية والمحلية والوطنية دون اتصال قبل نشرها إلى NAD أو OpenAddresses أو NENA NG911 أو Google Maps Content Partners. اكتشف الإحداثيات المفقودة، ونقاط جزيرة الصفر (0, 0)، والنقاط المتكدّسة، وتسرّب ترويسات CSV، والسجلات المكررة بأمر واحد من ملف CSV خام أو لقطة SQLite مغلقة."
+	actions={[
+		{ label: "اقرأ دليل التدقيق", to: "/guides/audit-address-registers", primary: true },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start" },
+		{ label: "احجز مكالمة", kind: "schedule" },
+	]}
+/>
+
+## دقّق تصديرات CSV الخام في خطوة واحدة دون إسقاط الصفوف المعيبة \{#audit-raw-csv-exports-in-one-step-without-dropping-dirty-rows\}
+
+تسقط معظم نصوص استيراد المُرمِّزات الجغرافية السجلات ذات الإحداثيات الفارغة أو أرقام المباني المفقودة أو النصوص المشوّهة أثناء التحميل. ويُخفي ذلك العيوب الدقيقة التي يحتاج مدير إصدارات GIS إلى إحصائها قبل نشر السجل.
+
+يُعدّ الأمر `mailwoman register validate --csv` ملف CSV الخام داخل جدول SQLite مؤقت دون فقدان أي بيانات، حيث تبقى الإحداثيات المفقودة أو غير الرقمية بقيمة SQL `NULL`، وتبقى صفوف `(0, 0)` بقيمة `(0, 0)`، وتحتفظ الإحداثيات الخارجة عن النطاق بقيمها الرقمية، وتبقى خلايا الشارع أو رقم المبنى الفارغة سلاسل فارغة. وتُستنتج الترويسات القياسية من US DOT NAD وOpenAddresses وOrdnance Survey AddressBase Core تلقائيًا، بينما تُربَط مخططات البلديات المخصصة عبر `--column-map <json-path>`.
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+يُضمّن تقرير HTML5 المُولَّد جميع أنماطه داخليًا ولا يجري أي طلبات شبكة خارجية، بحيث يمكن لمحللي GIS إرفاقه مع إصدار بيانات بلدية مفتوحة أو فتحه داخل بيئة معزولة عن الشبكة.
+
+## خمسة أبعاد جودة وفق ISO 19160-3 تُفحَص دون اتصال \{#five-iso-19160-3-quality-dimensions-checked-offline\}
+
+| بُعد الجودة                 | العيوب المكتشفة                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| الاكتمال                   | غياب الرموز البريدية والشوارع وأرقام المباني ومواضع الإحداثيات و`source_record_id` والمدن وحقل `status`. |
+| صلاحية الإحداثيات          | الإحداثيات الفارغة أو غير الرقمية (`NULL` / `NaN`)، وقيم WGS84 الخارجة عن النطاق، ونقاط `(0, 0)`.        |
+| التكرارات والتكدّس          | الإحداثيات المتكدّسة التي تتجاوز الحد المضبوط (`--stack-limit`) وأزواج العناوين المكررة.                  |
+| شوائب الإدخال              | اللواحق البديلة (`_1`)، وتسرّب ترويسات CSV، وبادئات `ancienne commune`، وتسرّب الفواصل.                    |
+| التسلسل الجغرافي والتراخيص | عدم تطابق النقطة داخل المضلع في Who's On First (اختياريًا) ومخالفات التزامات تراخيص SPDX المرفوضة.        |
+
+## أوقف مسارات CI عند الأخطاء وانشر تغذيات تزايدية للشركاء \{#fail-ci-pipelines-on-errors-and-publish-incremental-partner-feeds\}
+
+أضف `--strict` للخروج بحالة `1` كلما ظهرت مشكلات بدرجة خطأ (`coordinates-non-finite` أو `coordinates-out-of-range` أو `coordinates-null-island` أو `ancestry-outside-polygon` أو `license-obligation-refused`). ومرّر `--format json` لنشر مقاييس ضمان الجودة القابلة للقراءة آليًا في ملخصات CI أو لوحات المتابعة الداخلية.
+
+وعند نشر إصدارات دورية لشركاء الخرائط، مرّر `--diff-against <previous-detail.db>` و`--diff-out <feed.geojson>` لإنتاج معالم GeoJSON حتمية بحالات `added` و`modified` و`retired` — أو اختر `--profile google-content-partners` لإصدار تغذيات شركاء بصيغة `ADD` و`UPDATE` و`DELETE`.
+
+## مصمّم لسير عمل القطاع العام السيادي \{#built-for-sovereign-public-sector-workflows\}
+
+يجري كل تدقيق محليًا دون أي طلبات HTTP صادرة ودون خروج أي عنوان لمواطن من الشبكة. ويُدرَج Mailwoman في [دليل Interoperable Europe OSS التابع للمفوضية الأوروبية](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)، كما تتوفر نسخة مطابقة له على منصة القطاع العام الألمانية [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman).
+
+استخدم Mailwoman مجانًا بموجب AGPL-3.0 أو انشره بموجب ترخيص تجاري ثابت مع مفاتيح Ed25519 دون اتصال وملفات CycloneDX 1.5 data SBOM. للاطلاع على الأوامر خطوة بخطوة وأمثلة ربط الأعمدة ومخططات تغذيات الفروق، راجع [تدقيق سجلات العناوين وتصدير فروق اللقطات](/guides/audit-address-registers).
+
+<FeatureCTA
+	heading="دقّق إصدار سجل العناوين القادم قبل نشره"
+	lead="أنشئ تقارير جودة ISO 19160-3 دون اتصال لملفات NAD أو OpenAddresses أو AddressBase Core أو ملفات CSV البلدية المخصصة."
+	links={[
+		{ label: "دليل تدقيق سجلات العناوين", to: "/guides/audit-address-registers" },
+		{ label: "الأمان وسيادة البيانات", to: "/features/security-and-sovereignty" },
+		{ label: "مرجع CLI", to: "/reference/cli" },
+	]}
+/>

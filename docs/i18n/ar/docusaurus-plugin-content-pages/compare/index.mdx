@@ -1,0 +1,72 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنات المُرمِّزات الجغرافية
+description: قارن Mailwoman مع Google Maps وAmazon Location وMapbox وSmarty وPostcoder وLoqate وLob وRadar وOpenGeocoding وHERE وGeoapify وGeocodio وMapTiler وGeocode Earth وOpenCage وTomTom وAzure Maps وLocationIQ وMappls وOla Maps وGrabMaps وNextBillion.ai وOneMap وNominatim وPelias وlibpostal وPhoton من حيث التسعير وتخزين النتائج والنشر والدقة.
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="نظرة عامة"
+	title="قارن Mailwoman مع المُرمِّزات الجغرافية الأخرى"
+	subtitle="يحلّل Mailwoman العناوين غير المنسّقة ويعثر على الإحداثيات داخل تطبيقك أو تبويب المتصفح أو خادمك الخاص. اختر مزوّدًا أدناه لمقارنة الفواتير الشهرية وحقوق تخزين الإحداثيات واستهلاك الذاكرة والدقة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن الفواتير الشهرية ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "تفاصيل الاستضافة الذاتية ←", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "الفاتورة الشهرية لمليون استعلام",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "ذاكرة RAM للكوكب كاملًا",
+			competitorLabel: "Pelias",
+			competitorValue: "75 جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "بناء فهرس الكوكب",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 أيام",
+			mailwomanValue: "0 دقيقة",
+		},
+		{ label: "اسم نشاط تجاري + عنوان", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## اختر مُرمِّزًا جغرافيًا للمقارنة \{#providers\}
+
+صفِّ النتائج حسب واجهات SaaS API أو المحركات المُستضافة ذاتيًا، أو افتح [نظرة عامة على مقارنة المحركات المُستضافة ذاتيًا](/compare/self-hosted) لمقارنة Nominatim وPelias وPhoton وMailwoman على شاشة واحدة.
+
+<CompareHub />
+
+## دقة المحركات المُستضافة ذاتيًا في لمحة \{#self-hosted-summary\}
+
+<AllSelfHostedAccuracyChart />
+
+هل تريد الأرقام الكاملة لكل بلد أو مخططات ملاءمة الاستضافة؟ استكشف [نظرة عامة على المحركات المُستضافة ذاتيًا](/compare/self-hosted) أو [ملحق اختبارات الأداء](/evidence/comparisons).
+
+## قارن فواتير API الشهرية \{#cost-comparison\}
+
+اختر حجم الاستعلامات الشهري لتعرف كيف تُقارن باقات الترميز الجغرافي السحابية المحسوبة بالاستعلام مع الترخيص التجاري الثابت لـ Mailwoman.
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="استبدل واجهات الترميز الجغرافي المحسوبة بالاستعلام باستضافة ذاتية بسعر ثابت"
+	lead="حلّل العناوين ذات النص الحر عبر WebAssembly في المتصفح أو في Node.js، وخزّن الإحداثيات المفتوحة بشكل دائم، وأبقِ كل عنوان عميل داخل شبكتك."
+	links={[
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "مراجعة الأسعار وشروط الترخيص", to: "/pricing" },
+		{ label: "مصادر البيانات والوضع المتساهل", to: "/product/data-and-licensing" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

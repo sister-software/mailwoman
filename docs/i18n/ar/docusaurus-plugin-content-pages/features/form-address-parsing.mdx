@@ -1,0 +1,70 @@
+---
+title: تحليل عناوين النماذج
+description: حوّل مدخلات السطر الواحد في نماذج الدفع والإدخال إلى وحدات وشوارع ومدن ورموز بريدية منظّمة خلال أجزاء من الثانية.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="تحليل عناوين النماذج"
+	title="توقف عن خسارة الطلبات بسبب نماذج العناوين ذات السبع خانات"
+	lead="كل حقل إضافي عند إتمام الطلب يخفض معدل التحويل، ومع ذلك فإن قبول عنوان نصي حر في سطر واحد يعطّل عمليات التنفيذ اللاحقة عندما يلصق العملاء أرقام الشقق قبل الشوارع أو يحذفون الفواصل أو يكتبون اسم نشاط تجاري في السطر الأول. يحوّل Mailwoman سطرًا غير منسّق واحدًا إلى حقول مصنّفة للشارع والوحدة والمدينة والرمز البريدي مع مواضع محارف دقيقة خلال أجزاء من الثانية."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "جرّب أول عملية تحليل", to: "/start" },
+		{ label: "التشغيل في المتصفح", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## اختبر ما يلصقه عملاؤك فعليًا \{#test-what-your-customers-paste\}
+
+<ParserPlayground
+	compact
+	heading="حلّل عناوين السطر الواحد غير المنسّقة عند إتمام الطلب"
+	lead="الصق اسم متجر أو رقم شقة أو رمزًا بريديًا دوليًا أو صندوق بريد أو ملاحظة توصيل. يأتي النموذج المدرَّب مسبقًا مضمّنًا في npm دون الحاجة إلى قاعدة بيانات أو API خارجية."
+/>
+
+## لماذا تُعطّل مقسّمات التعبيرات النمطية التنفيذ بصمت \{#why-regex-splitters-silently-break-fulfillment\}
+
+تنجح التعبيرات النمطية في اختبارات الجودة على عنوان مثل `123 Main St, Austin, TX 78701` لكنها تفشل في الإنتاج مع مدخلات المشترين الحقيقية. إذ يضع العميل `Apt 4B` في البداية، أو يسقط الفواصل، أو يكتب اسم متجر قبل رقم المبنى، أو يدخل صندوق بريد في شحنة لا تقبل إلا الشحن السريع. فيُرسَل النموذج دون خطأ، ويطبع المستودع ملصقًا مشوّهًا، وتتحمل أنت تكلفة توصيل فاشل أو تذكرة دعم.
+
+يصنّف Mailwoman كل إدخال حسب نوع الاستعلام (`structured_address` أو `po_box` أو `intersection` أو `postcode_only` أو `locality_only` أو `landmark` أو الامتناع عن النصوص غير العناوين) ويستخرج كل مكوّن مع نطاقات المحارف الدقيقة:
+
+| ما كتبه العميل                             | ما تخزّنه قاعدة بياناتك                                                                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`، `house_number: 350`، `street: 5th Ave`، `locality: New York`، `region: NY`، `postcode: 10118`                     |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`، `house_number: 221B`، `street: Baker St`، `locality: London`، `postcode: NW1 6XE`                           |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`، `locality: Austin`، `region: TX`، `postcode: 78767` — يُميَّز بوصفه صندوق بريد قبل أن ترفضه شركة الشحن السريع |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`، `street: W 34th St`، `locality: Manhattan` — يُميَّز بوصفه تقاطعًا لا بابًا قابلًا للتسليم                           |
+
+## صحّح الأخطاء الإملائية عند الإدخال دون طمس قصد العميل \{#fix-typos-at-intake-without-overwriting-customer-intent\}
+
+التصحيح التلقائي الصامت خطير: فإعادة كتابة اسم شارع غير مألوف أدخله العميل إلى طريق خاطئ في المدينة نفسها تسبّب إخفاقات أسوأ من إبقاء الإدخال الأصلي كما هو. وبما أن Mailwoman يعيد المكوّنات المُطبَّعة مع خريطة مواضع المحارف العائدة إلى النص الأصلي، تستطيع واجهتك تمييز رقم المبنى الناقص أو الرمز البريدي غير الصالح في موضعه مباشرة وإتاحة تأكيد العميل قبل الدفع.
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## اكتشف الحالات الحدية التي تولّد رسومًا إضافية من شركات الشحن \{#catch-the-edge-cases-that-generate-carrier-surcharges\}
+
+- **صناديق البريد وخزائن الطرود:** وجّه العناوين غير الفعلية بعيدًا عن مسارات الشحن الأرضي لدى UPS أو FedEx قبل إغلاق عملية الدفع ([التعامل مع صناديق البريد](/guides/handle-po-boxes)).
+- **التقاطعات والمعالم:** افصل نواصي الشوارع والمعالم العامة عن أرقام المباني القابلة للتسليم ([التعامل مع التقاطعات](/guides/handle-intersections)، [التعامل مع استعلامات المعالم](/guides/handle-landmark-queries)).
+- **فحوصات الرموز البريدية لكل بلد:** اجمع بين الحقول المحلَّلة والتحقق من الرمز البريدي الخاص بالبلد لمنع الرموز المكتوبة خطأً قبل الإرسال ([التحقق من العناوين المدخلة](/features/address-validation)، [إتمام الطلب في التجارة الإلكترونية](/features/ecommerce-checkout)).
+
+<FeatureCTA
+	heading="استبدل تعبيرات العناوين النمطية الهشّة بمحلل عالمي بحجم 22 ميجابايت"
+	lead="استخرج الوحدات وأرقام المباني والشوارع والرموز البريدية ونطاقات المحارف الدقيقة في Node.js أو TypeScript دون أي استدعاءات API خارجية."
+	links={[
+		{ label: "درس التحليل الأول", to: "/start" },
+		{ label: "إتمام الطلب في التجارة الإلكترونية", to: "/features/ecommerce-checkout" },
+		{ label: "C libpostal مقابل Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

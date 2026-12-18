@@ -1,0 +1,253 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع TomTom
+description: قارن Mailwoman مع واجهتي TomTom Search وAutocomplete API من حيث التخزين الدائم للإحداثيات، والتسعير، وحدود معدل الطلبات، وتحليل العناوين المحلي.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="TomTom"
+	title="مقارنة TomTom مع Mailwoman"
+	subtitle="تقدّم TomTom بحث خرائط تجاريًا مخصصًا للسيارات مع دعم خرائط الأساس من أطراف ثالثة — وهو خيار ممتاز للملاحة الفورية عندما لا تخزّن النتائج أبدًا. أما Mailwoman فيتيح لك حفظ الإحداثيات بشكل دائم في قاعدة بياناتك الخاصة، ويزيل سقوف QPS في الباقات الابتدائية، ويلغي الفوترة ذات الخطوتين للبحث."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن التكلفة الشهرية ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تخزين الإحداثيات",
+			competitorLabel: "TomTom",
+			competitorValue: "لا يُسمح بالتخزين الدائم",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "سقف سرعة الدفعات",
+			competitorLabel: "TomTom",
+			competitorValue: "سقف 5 QPS للباقة الابتدائية",
+			mailwomanValue: "بلا سقف",
+		},
+		{
+			label: "عند مليون استعلام/شهريًا",
+			competitorLabel: "TomTom",
+			competitorValue: "$694+/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "TomTom",
+			competitorValue: "غير مشمول",
+			mailwomanValue: "Node والمتصفح",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="TomTom"
+	competitorPoints={[
+		"تبني ملاحة للسيارات المتصلة، أو توجيهًا مروريًا، أو بحثًا تجاريًا عن نقاط الاهتمام ولا تحتفظ بالإحداثيات أبدًا.",
+		"يبقى حجم طلباتك ضمن الحصة اليومية المجانية لـ TomTom البالغة 2,500 طلب أو يندرج تحت عقد مؤسسي قائم.",
+		"تريد بيانات خرائط سيارات مُدارة دون استضافة ملفات SQLite محليًا.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى تخزين الإحداثيات المُرمَّزة جغرافيًا بشكل دائم في قاعدة بيانات CRM أو القوائم أو اللوجستيات أو التحليلات الخاصة بك.",
+		"تشغّل مهام دفعية ليلية تصطدم بحدود 5 QPS للباقات الذاتية أو تريد التخلص من عدّ الخطوتين لـ Autocomplete + Search.",
+		"تحتاج إلى تنفيذ دون اتصال أو داخل شبكة VPC خاصة حتى لا تغادر عناوين العملاء شبكتك أبدًا.",
+		"تريد تحليلًا مستقلًا للعناوين في المتصفح وNode.js تحت ترخيص ثابت واحد.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="TomTom"
+	caption="مقارنة TomTom مع Mailwoman"
+	groups={[
+		{
+			title: "التكلفة ومعدل المعالجة",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "2.5 ألف/يوميًا مجانًا، ثم بالاستخدام",
+						detail: "$0.75/1K للترميز الجغرافي الأمامي، ونحو $2.50/1K لشرائح Search/Places، أو عقود مؤسسية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا دون أي رسوم لكل طلب.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "حدود معدل الطلبات",
+					competitor: {
+						value: "✕ سقوف QPS للباقات الذاتية",
+						detail: "تضع الباقات الابتدائية عادةً سقفًا عند 5 QPS؛ وتتطلب المهام الدفعية الأسرع ترقيات مؤسسية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محدود بالعتاد فقط",
+						detail: "استعلامات محلية بأقل من 10 مللي ثانية لكل عملية؛ توسّع خطي عبر أنوية المعالج.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "حقوق البيانات والعرض",
+			rows: [
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✕ لا يُسمح بالتخزين الدائم",
+						detail:
+							"يُحظر تخزين الإحداثيات في مستودعات البيانات وبناء قواعد بيانات مشتقة؛ وتنتهي صلاحية التخزين المؤقت وفق ترويسات HTTP.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"خزّن الإحداثيات إلى الأبد بموجب التراخيص المفتوحة المثبّتة، مع إبقاء السجلات الوطنية منفصلة عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "العرض على خرائط الأساس",
+					competitor: {
+						value: "✓ يُسمح بخرائط أطراف ثالثة",
+						detail: "تسمح TomTom عمومًا بعرض نتائج البحث على خرائط أساس من أطراف ثالثة.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ أي خريطة أساس أو تشغيل دون واجهة",
+						detail: "اعرض على MapLibre أو Leaflet أو Protomaps، أو شغّل مهام خلفية دون خريطة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "وقت التشغيل والتحليل",
+			rows: [
+				{
+					topic: "مكان تنفيذ الاستعلامات",
+					competitor: {
+						value: "سحابة TomTom المُدارة",
+						detail: "يصل كل استعلام وطلب إكمال تلقائي إلى نقاط النهاية البعيدة لـ TomTom.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "محلي (Node والمتصفح والحافة)",
+						detail: "يعمل في Node.js أو WebAssembly بالمتصفح أو CLI أو خوادم معزولة عن الشبكة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ استدعاءات عن بُعد فقط",
+						detail: "غير متوفر بوصفه محللًا محليًا مستقلًا.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ مدمج ودون قاعدة بيانات",
+						detail: "يقسّم النص الخام إلى مكوّنات منظّمة دون اتصال.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإكمال التلقائي",
+					competitor: {
+						value: "خطوتان: Autocomplete + Search",
+						detail: "تغذّي استدعاءات Autocomplete طلبات لاحقة إلى Search API.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "استعلام محلي واحد",
+						detail: "إكمال تلقائي محلي موحّد عبر الأماكن والرموز البريدية والشوارع والعناوين والمعالم.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن السعر المعلن للترميز الجغرافي الأمامي لدى TomTom مع الترخيص التجاري الثابت لـ Mailwoman (تُحسب نقاط Places وSearch لدى TomTom بسعر أعلى يقارب `$2.50/1K`):
+
+<PricingCalculator providerIDs={["tomtom"]} compact />
+
+<AddressDiff
+	heading="كيف تتعامل TomTom مع التخزين الدفعي وحدود QPS؟"
+	intro="عندما يدخل عنوان أوروبي إلى مسار معالجة دفعية ليلي أو جدول CRM، قارن قيود التخزين المؤقت في TomTom مع المطابقة المحلية عبر SQLite:"
+	input="De Ruijterkade 154, 1011 AC Amsterdam"
+	competitorName="TomTom"
+	chips={[
+		{ tag: "street", text: "De Ruijterkade" },
+		{ tag: "house_number", text: "154" },
+		{ tag: "postcode", text: "1011 AC" },
+		{ tag: "locality", text: "Amsterdam" },
+	]}
+	competitorOutcome="تخزين مؤقت بترويسات HTTP فقط · سقف QPS"
+	competitorMeta="تحظر حفظ الإحداثيات بشكل دائم في قاعدة بياناتك الخاصة، وتفرض حدود QPS للباقات الابتدائية على الدفعات، وتحاسب على خطوتي Autocomplete ثم Search."
+	mailwomanOutcome="تخزين دائم · أقل من 10 مللي ثانية محليًا"
+	mailwomanMeta="يحلّل محليًا في Node.js أو WebAssembly بالمتصفح، ويطابق دون أي حدود معدل، ويتيح لك تخزين الإحداثيات المفتوحة بشكل دائم."
+/>
+
+## لماذا تنتقل الفرق من TomTom \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "خزّن الإحداثيات المُرمَّزة جغرافيًا وأعد استخدامها بشكل دائم",
+			body: "تحظر شروط TomTom تخزين الإحداثيات في قاعدة بياناتك الخاصة، مما يحوّل قوائم العناوين الثابتة إلى فواتير API متكررة. يعمل Mailwoman على السجلات المفتوحة بحيث ترمّز العنوان مرة واحدة وتحتفظ بإحداثياته.",
+		},
+		{
+			title: "تخلّص من فوترة الخطوتين لـ Autocomplete + Search",
+			body: "يبني Autocomplete في TomTom استدعاءً لاحقًا إلى Search، مما يضاعف الطلبات القابلة للفوترة في كل جلسة مستخدم. بينما يعمل الإكمال التلقائي المحلي والمُرمِّز الجغرافي الموحّد في Mailwoman تحت ترخيص ثابت واحد بقيمة $250/شهريًا.",
+		},
+		{
+			title: "نفّذ دفعات كبيرة دون اختناقات QPS",
+			body: "تحوّل سقوف 5 QPS للباقات الذاتية دفعة ليلية من 500,000 صف إلى عنق زجاجة يستغرق الليل كاملًا أو يستلزم تفاوضًا مؤسسيًا. يطابق Mailwoman المحلي بأقل من 10 مللي ثانية لكل استعلام ويتوسّع عبر أنوية المعالج.",
+		},
+		{
+			title: "حلّل النماذج وتحقق منها دون اتصال",
+			body: "طبّع العناوين الدولية وتحقق منها ونسّقها في نماذج الدفع أو عمّال ETL دون طلب API خارجي واحد.",
+		},
+	]}
+/>
+
+راجع [توثيق TomTom Search API](https://developer.tomtom.com/search-api/documentation/product-information/introduction).
+
+<CompareCTA
+	heading="رمّز الدفعات جغرافيًا بتخزين دائم ودون حدود QPS"
+	lead="خزّن الإحداثيات المطابَقة إلى الأبد في قاعدة بياناتك الخاصة ونفّذ ملايين الاستعلامات محليًا بتكلفة ثابتة."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "مصادر البيانات والتراخيص المتساهلة", to: "/product/data-and-licensing" },
+		{ label: "ثبّت Mailwoman محليًا", to: "/start" },
+	]}
+/>

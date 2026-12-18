@@ -1,0 +1,146 @@
+---
+title: أتمتة ضمان جودة سجلات العناوين في GitHub Actions وGitLab CI
+description: شغّل عمليات تدقيق ISO 19160-3 لسجلات العناوين دون اتصال وتصدير فروقات اللقطات في كل طلب سحب باستخدام mailwoman/register-validate-action أو قالب GitLab CI.
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# أتمتة ضمان جودة سجلات العناوين في GitHub Actions وGitLab CI
+
+دقّق سجلات العناوين البلدية أو سجلات عناوين العملاء تلقائيًا في كل طلب سحب قبل وصول ملف CSV معيب أو لقطة `detail.db` تالفة إلى الأنظمة اللاحقة.
+
+يُغلّف المستودع [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) الأمر `mailwoman register validate` لبيئة GitHub Actions (منشور على [GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)) ويتضمن قالب GitLab CI مطابقًا لمنصة [openCode.de](https://opencode.de) ومُشغّلات GitLab المستضافة ذاتيًا. يعمل التدقيق على ملف CSV أو لقطة SQLite المختومة لديك دون استدعاء أي واجهات API خارجية للترميز الجغرافي. ولا يزال إعداد CI القياسي قادرًا على تنزيل القالب أو صورة الحاوية أو أداة CLI.
+
+## المتطلبات الأساسية
+
+- مستودع GitHub Actions أو GitLab CI يحتوي إما على ملف CSV خام للعناوين (بتنسيق US DOT NAD أو NENA NG911 أو OpenAddresses أو OS AddressBase Core أو ترويسات مخصصة مع ملف JSON لربط الأعمدة) وإما على لقطة Mailwoman `detail.db` مختومة.
+- لتصدير فروقات اللقطات: ملف `detail.db` المختوم من الإصدار السابق.
+
+## 1. إضافة إجراء GitHub Action لسجل CSV خام
+
+أضف خطوة سير عمل تستخدم `mailwoman/register-validate-action@v1`. في كل تشغيل، يُنشئ الإجراء تقريرًا بتنسيق JSON وتقرير HTML مكتفيًا ذاتيًا وفق معيار ISO 19160-3، ويكتب جدولًا بملخص العيوب في `$GITHUB_STEP_SUMMARY`، ويرفع حزمة التقرير عبر `actions/upload-artifact@v4`، ثم يطبّق `strict` بحيث تُرفق عمليات التشغيل الفاشلة تقريرها التشخيصي أيضًا:
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+تُكتشف ترويسات NAD وOpenAddresses وOS AddressBase Core القياسية تلقائيًا. مرّر `column-map: path/to/columns.json` لترويسات الأعمدة البلدية المخصصة.
+
+## 2. تدقيق ملف `detail.db` مختوم وإصدار موجزات فروقات اللقطات
+
+للتحقق من صحة طبقة نقاط عناوين SQLite مختومة مقابل لقطتها السابقة وإصدار فرق GeoJSON تراكمي (`added` و`modified` و`retired`)، مرّر `input-detail` و`diff-against` وقيمة `profile` اختيارية (`standard` أو `google-content-partners`):
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. مدخلات ومخرجات الإجراء
+
+### المدخلات
+
+| المدخل              | القيمة الافتراضية      | الوصف                                                                                                     |
+| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `input-csv`         | `""`                   | المسار إلى سجل عناوين CSV خام. يتنافى مع `input-detail`.                                                  |
+| `input-detail`      | `""`                   | المسار إلى قاعدة بيانات SQLite `detail.db` مختومة. يتنافى مع `input-csv`.                                 |
+| `country`           | `""`                   | رمز البلد وفق ISO 3166-1 alpha-2 (مثل `US` أو `GB` أو `FR` أو `DE`) يُختم على صفوف CSV.                    |
+| `column-map`        | `""`                   | المسار إلى ملف JSON لربط الأعمدة لـ `input-csv`.                                                          |
+| `license`           | `""`                   | تعبير الترخيص وفق SPDX لـ `input-csv`، يُكتب في بيان اصطناعي لفحوصات الالتزامات.                           |
+| `strict`            | `"true"`               | الإنهاء برمز خروج غير صفري عند وجود عيوب ISO 19160-3 بدرجة خطأ (`"true"` أو `"false"`).                   |
+| `diff-against`      | `""`                   | المسار إلى لقطة `detail.db` مختومة سابقة لإصدار موجز فروقات GeoJSON.                                      |
+| `profile`           | `""`                   | مخطط معالم موجز الفروقات (`"standard"` أو `"google-content-partners"`). يتطلب `diff-against`.             |
+| `report-name`       | `"register-qa-report"` | الاسم الأساسي للملفات المُنشأة (`<name>.html` و`<name>.json` و`<name>.diff.geojson` اختياريًا) ورفع الحزمة. |
+| `mailwoman-version` | `"latest"`             | إصدار npm من `mailwoman` الذي يُثبّت عندما يكون `mailwoman-ref` فارغًا.                                      |
+| `mailwoman-ref`     | `""`                   | مرجع Git على `sister-software/mailwoman` للبناء من الشيفرة المصدرية بدلًا من التثبيت من npm.               |
+
+يجب تعيين واحد بالضبط من `input-csv` أو `input-detail`.
+
+### المخرجات
+
+| المخرج           | الوصف                                                                             |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `verdict`        | نتيجة التدقيق: `pass` أو `fail`.                                                  |
+| `report-html`    | المسار إلى تقرير ISO 19160-3 بتنسيق HTML المكتفي ذاتيًا.                           |
+| `report-json`    | المسار إلى تقرير ISO 19160-3 بتنسيق JSON.                                         |
+| `report-summary` | المسار إلى ملخص Markdown المكتوب في `$GITHUB_STEP_SUMMARY`.                       |
+| `diff-geojson`   | المسار إلى موجز فروقات GeoJSON عند تعيين `diff-against` (ويكون فارغًا في غير ذلك). |
+| `error-count`    | عدد فئات مشكلات ISO 19160-3 بدرجة خطأ المكتشفة.                                   |
+| `warning-count`  | عدد فئات مشكلات ISO 19160-3 بدرجة تحذير المكتشفة.                                 |
+
+## 4. تشغيل قالب GitLab CI / openCode.de
+
+يمكن للجهات العامة العاملة على [openCode.de](https://opencode.de) أو نسخ GitLab المستضافة ذاتيًا تضمين `templates/.gitlab-ci.yml`. يشغّل القالب الأمر `mailwoman register validate`، ويكتب تقارير JSON وHTML وJUnit XML (لأداة اختبارات Merge Request في GitLab)، ويرفع جميع التقارير ضمن `artifacts: when: always`، ويطبّق `REGISTER_STRICT`:
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+يعمل التحديد الصريح لـ `image:` في المثال المستضاف أيضًا مع قوالب `v1` الأقدم. ومع القالب المُصحّح، تستخدم المهام التي تغفل `image:` الصورة `node:24-slim` افتراضيًا ويمكنها تجاوزها عبر `MAILWOMAN_NODE_IMAGE`.
+
+### التشغيل دون اتصال بالإنترنت العام
+
+انسخ القالب من إيداع مراجَع إلى `.gitlab/mailwoman-register-validate.yml` وأودعه في المستودع المستهلِك. استخدم مُشغّل Docker قادرًا على الوصول إلى سجلك الداخلي، وصورة تحتوي مسبقًا على Node.js 24 وBash وأداة Mailwoman CLI المثبّتة الإصدار ضمن `PATH`. استبدل مرجع الصورة في المثال بصورتك الداخلية، ويُفضّل تثبيتها ببصمة digest.
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+يتجنّب `include:local` الجلب من GitHub عند إنشاء GitLab لخط الأنابيب. وتتجاوز المهمة التمهيد التلقائي في القالب بحيث تفشل إذا كانت أداة CLI مفقودة بدلًا من محاولة استخدام npm. يجب أن تكون خدمة GitLab والمُشغّل والسجل قابلة للوصول داخل الشبكة المعزولة.
+
+## 5. معاينة مستودع مثال عملي
+
+استنسخ أو تصفّح [`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example) للاطلاع على مستودع عملي كامل يضم لقطات سجلات عناوين بلدية اصطناعية سليمة ومعيبة مُتحقَّقًا منها على GitHub Actions.
+
+## مواضيع ذات صلة
+
+- [تدقيق سجلات العناوين وتصدير فروقات اللقطات](./audit-address-registers.mdx) لتشغيل `mailwoman register validate` محليًا من CLI.
+- [ضمان جودة سجلات العناوين للجهات العامة](/features/public-agency-register-qa) لنظرة عامة على القطاع العام وتفصيل فحوصات ISO 19160-3.
+- [بناء طبقات عناوين خاصة ودمج واجهات Ordnance Survey APIs](./bring-your-own-address-data.mdx) لبناء لقطات `detail.db` مختومة من ملفات CSV.
+- [نشر بنية سيادية داخل البلد](./sovereign-in-country.mdx) للبيئات المعزولة عن الشبكة وقواعد التزامات الترخيص.

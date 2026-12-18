@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل GrabMaps
+description: قارن Mailwoman مع GrabMaps (عبر Amazon Location Service في ap-southeast-1/ap-southeast-5 أو الترخيص المؤسسي المباشر) من حيث تغطية جنوب شرق آسيا ورسوم التخزين البالغة $4 لكل 1,000 طلب والتحليل المحلي.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="GrabMaps"
+	title="GrabMaps مقابل Mailwoman"
+	subtitle="يطوّر GrabMaps خرائط جنوب شرق آسيا المُتحقَّق منها عبر المناديب في ثمانية بلدان — تشمل الأزقّة الضيقة (gang وsoi) ونقاط الاهتمام غير الرسمية ومسارات الدراجات النارية — وتُوزَّع عبر Amazon Location Service أو بعقود مؤسسية مباشرة. وتختار الفرق Mailwoman للتخلص من رسوم AWS للنتائج المُخزَّنة البالغة $4 لكل 1,000 طلب، والتوسع عالميًا خارج بلدان جنوب شرق آسيا الثمانية، وتحليل العناوين محليًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكلفة AWS GrabMaps ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "مليون استعلام مُخزَّن (AWS)",
+			competitorLabel: "GrabMaps Stored",
+			competitorValue: "$4,000/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "الترخيص المباشر",
+			competitorLabel: "GrabMaps مباشر",
+			competitorValue: "عرض سعر مؤسسي",
+			mailwomanValue: "AGPL أو $250/شهريًا",
+		},
+		{
+			label: "النطاق الجغرافي",
+			competitorLabel: "GrabMaps",
+			competitorValue: "8 بلدان في SEA",
+			mailwomanValue: "أكثر من 215 منطقة",
+		},
+		{
+			label: "التخزين والتخزين المؤقت",
+			competitorLabel: "شريحة AWS Core",
+			competitorValue: "وحدة Stored بمقدار 8×",
+			mailwomanValue: "تخزين دائم",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="GrabMaps"
+	competitorPoints={[
+		"تدير خدمات توصيل الميل الأخير أو نقل الركاب في سنغافورة أو ماليزيا أو إندونيسيا أو تايلاند أو فيتنام أو الفلبين أو ميانمار أو كمبوديا وتحتاج إلى الأزقّة الخلفية (`gang` و`soi`) ونقاط الاهتمام المُتحقَّق منها عبر المناديب.",
+		"تحتاج إلى توجيه الدراجات النارية ونماذج الازدحام المروري الحية في جنوب شرق آسيا عبر AWS Location Service (`ap-southeast-1` أو `ap-southeast-5`) أو عقد مباشر مع GrabMaps.",
+		"تبقى استعلاماتك عابرة (`IntendedUse=SingleUse`) بحيث لا تتحمل رسوم AWS Stored البالغة $4 لكل 1,000 طلب.",
+	]}
+	mailwomanPoints={[
+		"تخزّن أو تحتفظ مؤقتًا بالإحداثيات المُرمَّزة جغرافيًا في Postgres أو Snowflake أو نظام CRM وتريد تجنّب القفزة بمقدار 8× إلى شريحة `Storage` في Amazon Location Service بسعر $4.00 لكل 1,000 طلب.",
+		"تخدم منصتك عملاء عبر آسيا والمحيط الهادئ والأسواق العالمية خارج بلدان جنوب شرق آسيا الثمانية لدى GrabMaps.",
+		"تريد تحليلًا عصبيًا مستقلًا أحادي السطر في Node.js أو عبر WebAssembly في المتصفح دون أي استدعاءات سحابية، مع طبقات BYOD SQLite خاصة لنقاط التسليم الخاصة بك.",
+		"تريد ترخيص استضافة ذاتية ثابتًا وشفافًا خارج AWS IAM ونقاط النهاية الإقليمية `ap-southeast-1` / `ap-southeast-5`.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="GrabMaps"
+	caption="مقارنة GrabMaps مع Mailwoman"
+	groups={[
+		{
+			title: "تغطية جنوب شرق آسيا وواجهة API",
+			rows: [
+				{
+					topic: "التغطية الجغرافية",
+					competitor: {
+						value: "8 بلدان في SEA (أكثر من 500 مدينة)",
+						detail:
+							"يغطي سنغافورة وماليزيا وإندونيسيا وتايلاند وفيتنام والفلبين وميانمار وكمبوديا بأزقّة مُتحقَّق منها عبر المناديب ونقاط اهتمام محلية؛ ولا يعيد أي بيانات خارج هذه الدول الثماني.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "أكثر من 215 منطقة (بيانات مفتوحة + BYOD)",
+						detail:
+							"يحلّل عناوين جنوب شرق آسيا والعالم محليًا ويطابقها مع Who's On First وGeoNames وOpenStreetMap الاختياري وطبقات BYOD SQLite الخاصة (دون هدف دعم على مستوى الشارع في SEA أو بيانات قياس الدراجات النارية).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "عمليات Places المدعومة (AWS)",
+					competitor: {
+						value: "SearchText, ReverseGeocode, Suggest",
+						detail:
+							"في Amazon Location Service (`ap-southeast-1` سنغافورة و`ap-southeast-5` ماليزيا)، يدعم GrabMaps عمليات `SearchText` و`ReverseGeocode` و`Suggest` و`GetPlace` و`SearchNearby`؛ ولا ترد `Geocode` و`Autocomplete` ضمن عمليات GrabMaps.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ تحليل وترميز وعكسي وإكمال تلقائي",
+						detail:
+							"واجهة محلية موحّدة ومحوّلات HTTP بديلة مباشرة لـ Nominatim وPhoton وlibpostal تعمل على أي مضيف أو متصفح.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التسعير وشروط التخزين وقابلية النقل",
+			rows: [
+				{
+					topic: "التوزيع عبر AWS مقابل الترخيص المباشر",
+					competitor: {
+						value: "AWS $0.50–$4 لكل 1,000 · عرض سعر مباشر",
+						detail:
+							"يحسب AWS Location Service شريحة Core بـ $0.50 لكل 1,000 (دون تخزين) وStored بـ $4.00 لكل 1,000؛ بينما يتطلب الترخيص المباشر من GrabMaps عرض سعر مؤسسي مخصص. راجع مقارنتنا مع Amazon Location Service لتفاصيل شرائح AWS.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة لأي حجم عبر أي سحابة أو مضيف محلي. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التخزين المؤقت والدائم",
+					competitor: {
+						value: "✕ شريحة Storage مطلوبة حتى للتخزين المؤقت",
+						detail:
+							"تنص وثائق `IntendedUse` في AWS على أن حفظ النتائج — حتى لغرض التخزين المؤقت — يتطلب `IntendedUse=Storage` ($4 لكل 1,000) بدلًا من `SingleUse`، بالإضافة إلى إسناد ظاهر لـ GrabMaps.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم للإحداثيات المفتوحة",
+						detail:
+							"احتفظ بالإحداثيات المطابَقة من مجموعات البيانات المفتوحة إلى أجل غير مسمى دون أي رسوم تخزين لكل سجل ودون إلزام بإسناد على لوحة الخريطة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "المحلل المستقل والملاءمة للبيئات المعزولة",
+					competitor: {
+						value: "✕ نقاط نهاية سحابية فقط",
+						detail:
+							"يتطلب استدعاءات صادرة إلى مناطق AWS `ap-southeast-1` / `ap-southeast-5` أو نقاط نهاية GrabMaps المؤسسية؛ وكل مدخل غير منسّق يطلق طلبًا مدفوعًا.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل محلي بحجم 22 ميجابايت وBYOD",
+						detail:
+							"يحلّل العناوين غير المنسّقة محليًا، ويمتنع عن 92.75% من النصوص غير العناوين، ويربط سجلات التوصيل الخاصة بجنوب شرق آسيا داخل طبقات SQLite معزولة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+يعتمد الترخيص المؤسسي المباشر لـ GrabMaps على عروض الأسعار فقط. وعند الوصول إليه عبر [Amazon Location Service](/compare/amazon-location) في `ap-southeast-1` (سنغافورة) أو `ap-southeast-5` (ماليزيا)، يستخدم GrabMaps أسعار AWS المُعلَنة لشريحة Core ($0.50 لكل 1,000، للاستخدام العابر `SingleUse` فقط) وشريحة Stored ($4.00 لكل 1,000، المطلوبة لأي تخزين أو تخزين مؤقت):
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل GrabMaps عبر AWS مع عناوين جنوب شرق آسيا المُخزَّنة؟"
+	intro="لنتأمل عنوان توصيل في جاكرتا يتضمن زقاقًا ضيقًا (`Gg.`) ووحدة حي (`RT`/`RW`) يحتاج نظام اللوجستيات لديك إلى تحليله وتخزينه في Postgres:"
+	input="Jl. Kemang Raya Gg. H. Nawi No. 12, RT 04/RW 02, Jakarta Selatan 12730"
+	competitorName="GrabMaps (AWS)"
+	chips={[
+		{ tag: "street", text: "Jl. Kemang Raya Gg. H. Nawi" },
+		{ tag: "house_number", text: "No. 12" },
+		{ tag: "neighborhood", text: "RT 04/RW 02" },
+		{ tag: "locality", text: "Jakarta Selatan" },
+		{ tag: "postcode", text: "12730" },
+	]}
+	competitorOutcome="يُفوتر كاستدعاء Stored ($4 لكل 1,000) لحفظه"
+	competitorMeta="يتطلب مطابقة الإحداثية وحفظها أو تخزينها مؤقتًا عبر AWS Location Service تفعيل `IntendedUse=Storage` ($4,000/شهريًا لمليون استدعاء) داخل `ap-southeast-1` أو `ap-southeast-5`."
+	mailwomanOutcome="تحليل محلي · تخزين مفتوح أو BYOD"
+	mailwomanMeta="يفصل الشارع ورقم المبنى والحي والمدينة والرمز البريدي دون اتصال بحجم 22 ميجابايت، ويطابق الطبقات المفتوحة أو جدول نقاط التوصيل التاريخية الخاص بك عبر BYOD SQLite، ويخزّن الإحداثيات بشكل دائم."
+/>
+
+## لماذا تجمع الفرق بينهما أو تنتقل من GrabMaps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "توقّف عن دفع $4 لكل 1,000 لتخزين الإحداثيات أو حفظها مؤقتًا على AWS",
+			body: "بموجب قواعد `IntendedUse` في Amazon Location Service، يتطلب حتى التخزين المؤقت قصير الأمد شريحة `Storage` البالغة $4.00 لكل 1,000 طلب ($4,000/شهريًا لمليون استدعاء). بينما يطابق Mailwoman مجموعات البيانات المفتوحة وجداول BYOD الخاصة محليًا تحت ترخيص ثابت واحد بقيمة $250/شهريًا للاحتفاظ بالإحداثيات بشكل دائم.",
+		},
+		{
+			title: "اخدم أسواق APAC والعالم من محرك واحد",
+			body: "يغطي GrabMaps ثمانية بلدان في جنوب شرق آسيا ولا يعيد نتائج للهند أو أستراليا أو اليابان أو أوروبا أو أمريكا الشمالية. يحلّل Mailwoman أكثر من 215 منطقة في نموذج واحد بحجم 22 ميجابايت ويتيح لك الاستعانة بـ GrabMaps فقط عندما يغيب زقاق ميل أخير في SEA عن طبقاتك المحلية.",
+		},
+		{
+			title: "حوّل نقاط التسليم التاريخية للمناديب إلى طبقة BYOD محلية",
+			body: "غالبًا ما تمتلك شركات التوصيل ومنصات التجارة الإلكترونية الإقليمية إحداثيات GPS مُتحقَّقًا منها من توصيلاتها المكتملة. يحوّل Mailwoman جداول CSV الخاصة إلى طبقات SQLite محلية معزولة دون أي رسوم لكل استعلام.",
+		},
+		{
+			title: "شغّل خارج الحدود الإقليمية لـ AWS",
+			body: "تجنّب ربط مسار العناوين لديك بسياسات IAM في `ap-southeast-1` أو `ap-southeast-5`. شغّل Mailwoman بالطريقة نفسها على GCP أو Azure أو Cloudflare Workers أو خوادم Linux المحلية أو داخل تبويبات المتصفح.",
+		},
+	]}
+/>
+
+راجع [GrabMaps](https://grabmaps.grab.com/)، و[وثائق GrabMaps في Amazon Location Service](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html)، و[قواعد IntendedUse في Amazon Location](https://docs.aws.amazon.com/location/latest/developerguide/places-intended-use.html)، ومقارنتنا المخصصة [Amazon Location Service مقابل Mailwoman](/compare/amazon-location).
+
+<CompareCTA
+	heading="تجنّب رسوم النتائج المُخزَّنة البالغة $4 لكل 1,000 عبر جنوب شرق آسيا وما بعدها"
+	lead="حلّل العناوين الإقليمية والعالمية محليًا، واربط إحداثيات التوصيل المُتحقَّق منها الخاصة بك عبر BYOD، واحتفظ بحقوق التخزين الدائم بتكلفة ثابتة."
+	links={[
+		{ label: "Amazon Location Service مقابل Mailwoman", to: "/compare/amazon-location" },
+		{ label: "OneMap (سنغافورة) مقابل Mailwoman", to: "/compare/onemap" },
+		{ label: "NextBillion.ai مقابل Mailwoman", to: "/compare/nextbillion" },
+	]}
+/>

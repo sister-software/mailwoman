@@ -1,0 +1,111 @@
+---
+title: نشر الخادم في حاوية
+description: شغّل صورة حاوية Mailwoman المنشورة مع ربط البيانات المسحوبة للقراءة فقط، وتحقق من الجاهزية، وحدّد حجم موارد الحاوية.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+# نشر الخادم في حاوية
+
+استخدم هذا الإجراء لتشغيل خادم Mailwoman HTTP الأصيل من صورة الحاوية المنشورة `ghcr.io/sister-software/mailwoman`. تثبّت الصورة الحزم المنشورة بإصدار الوسم الخاص بها وتتضمن أوزان النموذج، بينما تربط البيانات الجغرافية داخلها للقراءة فقط.
+
+ينشر كل إصدار صورة موسومة برقمه وينقل الوسم `latest` إليها. استخدم وسم الإصدار لتثبيت النشر على إصدار واحد. تستخدم الأمثلة أدناه Podman؛ استبدلها بـ `docker` إذا كنت تستخدم Docker، فكلاهما يقبل معاملات `pull` و`run` نفسها.
+
+## المتطلبات الأساسية
+
+- Podman أو Docker على معمارية `linux/amd64` أو `linux/arm64`. تُنشر كلتا المنصتين في فهرس OCI متعدد المعماريات، باستخدام مشغّل الاستدلال العصبي الأصيل Rust N-API في Mailwoman مع بديل احتياطي عبر WebAssembly SIMD.
+- جذر بيانات معبّأ عبر `mailwoman data pull`. يغطي دليل [تثبيت البيانات المحلية وفحصها والتراجع عنها وتقليصها](./operate-data.mdx) عملية السحب.
+
+## 1. سحب البيانات
+
+يثبّت المثال مرشحي الأماكن العالمية ونقاط عناوين واشنطن العاصمة في جذر بيانات مستقل:
+
+```sh
+npx mailwoman data pull places --data-root ./mailwoman-data
+npx mailwoman data pull us --only dc --data-root ./mailwoman-data
+```
+
+يُصفّي الخيار `--only` كل حزمة في الأمر نفسه، لذا اسحب `candidate` على حدة. مرّر `--dry-run` أولًا للتحقق من أحجام التنزيل قبل السحب.
+
+## 2. سحب الصورة
+
+```sh
+podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+تعمل الصورة الافتراضية (`:{{release.version}}` / `:latest`) على `node:24-slim` بصلاحية المستخدم غير المميّز `node` (UID `1000`)، وتقرأ بياناتها من `/data`، وتخدم كلًا من نقاط نهاية Mailwoman HTTP ومسارات OGC API على المنفذ 9895.
+
+للبيئات التي تمنع وجود أغلفة الأوامر (shells) أو مديري الحزم في حاويات التشغيل، اسحب وسم distroless الاختياري (`:{{release.version}}-distroless` / `:distroless`). تعمل صورة distroless بمعرّف المستخدم UID `65532` ومع نقطة الدخول `/nodejs/bin/node`، لذا تحذف أوامر التجاوز البادئة `node` ويجب أن تكون أدلة البيانات المربوطة قابلة للقراءة من قِبل UID `65532`.
+
+## 3. تشغيل الحاوية مع بيانات للقراءة فقط
+
+اربط جذر البيانات للقراءة فقط عند `/data` مع نظام ملفات جذر للقراءة فقط، وإسقاط إمكانات Linux، وربط مؤقت لـ `/tmp`:
+
+```sh
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$PWD/mailwoman-data":/data:ro \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+يقرأ الخادم الاختيار النشط من جذر البيانات ويحمّل قاعدة بيانات المرشحين تلقائيًا:
+
+```text
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
+```
+
+تواصل الحاوية التي تبدأ دون بيانات عملها وتحلّل العناوين، غير أن نقطتي النهاية `/geocode` و`/batch` تجيبان بالرمز 503 لأن كلتيهما تحتاجان إلى بيانات جغرافية. ويبيّن السجل السبب:
+
+```text
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
+```
+
+يجب أن يشير أي رابط رمزي داخل الدليل المربوط إلى مسار موجود أيضًا داخل الحاوية؛ فالرابط الذي يشير إلى مسار على المضيف يظهر مفقودًا داخل الحاوية.
+
+يعمل الخيار `:ro` مع حزم البيانات المنشورة لأنها تستخدم يومية التراجع (rollback journal) في SQLite. أما قاعدة البيانات العاملة بوضع write-ahead-log (WAL) فتتطلب دليلًا قابلًا للكتابة لملف `-shm` الخاص بها، وعند ربطها بالخيار `:ro` تتراجع الاستعلامات بصمت إلى مستوى أخشن مثل `admin` بدلًا من `address_point`. إذا كنت تبني بياناتك بنفسك، فحوّل كل ملف SQLite إلى وضع rollback journal قبل ربطه للقراءة فقط.
+
+## 4. التحقق من الجاهزية
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+يؤكد الرمز 200 من `/health` أن الخادم استجاب، وقد يعود الرمز 200 حتى قبل توفر البيانات الجغرافية. أرسل عنوانًا معروفًا واحدًا بعد كل عملية نشر للتحقق من وصول الترميز الجغرافي إلى نقاط العناوين:
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+مع ربط بيانات عناوين واشنطن العاصمة، تعيد الاستجابة `"resolution_tier":"address_point"` مع حقل `coordinate_source` معبّأ. يعني الرمز 503 أن الخادم لم يعثر على معجم جغرافي (Gazetteer) ضمن `/data`. أما النتيجة على مستوى `admin` لعنوان تغطيه بياناتك فتعني أن الخادم لم يقرأ نقاط العناوين. يعرض دليل [تشغيل خادم Mailwoman HTTP](../tutorials/run-a-server.mdx) استجابات كاملة.
+
+تُعرّف الصورة فحص `HEALTHCHECK`. وبعد فترة بدء مدتها 60 ثانية، يطلب فحص الصحة `/health` كل 30 ثانية ويعدّ الحاوية غير سليمة بعد 3 طلبات فاشلة. وبسبب احتفاظ بيان OCI المنشور بشهادات متعددة المعماريات، يتجاهل Podman بيانات `HEALTHCHECK` المضمّنة؛ مرّر `--health-cmd` في `podman run` أو استخدم كتلة `healthcheck:` الصريحة في `docker/docker-compose.yml`. وتتطلب أدوات التنسيق مثل Kubernetes تهيئة نقطة النهاية `/health` نفسها كمسباري الجاهزية (readiness) والحيوية (liveness).
+
+## 5. التحقق من التواقيع والمرايا للشبكات المعزولة
+
+يُوقَّع كل فهرس متعدد المعماريات وكل بصمة منصة منشورة عبر Cosign keyless OIDC وتتضمن شهادات BuildKit SLSA provenance (`mode=max`) وSPDX SBOM:
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+لنسخ صورة مع تواقيعها وشهادات OCI الخاصة بها إلى سجل خاص أو شبكة معزولة عن الإنترنت، انسخها بالبصمة عبر `oras copy --recursive` أو `skopeo copy --all --preserve-digests`.
+
+## 6. تحديد حجم الحاوية
+
+توقّع نحو 400–600 ميجابايت من الذاكرة الأساسية لكل عامل لتحميل النموذج والفهارس، وخصّص هامشًا إضافيًا للطلبات المتزامنة وفق حملك الفعلي. تُقرأ ملفات البيانات مباشرةً من مسار الربط بدل نسخها، لذا يبقى استهلاك القرص داخل الحاوية عند حجم الصورة فقط.
+
+## تشغيل خادم متوافق أو بناء صورتك الخاصة
+
+تثبّت الصورة أيضًا خوادم Nominatim وPhoton وlibpostal. لتشغيل أحدها، تجاوز الأمر، مثلًا عبر `node node_modules/@mailwoman/nominatim/out/cli/main.js`. يسرد ملف `Dockerfile` في المستودع أمر كل خادم ومنفذه، ويشغّلها `docker/docker-compose.yml`. ولبناء صورة من نسخة مستنسَخة للمستودع، شغّل `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .` في جذر المستودع.
+
+## الخطوة التالية
+
+يقدّم دليل [توجيه عميل Nominatim أو Photon أو libpostal إلى Mailwoman](./use-a-compatible-http-client.mdx) أمر تشغيل كل خادم توافق، ويقارن دليل [اختيار نمط النشر](/product/deployment) بين خيارات المكتبة والمتصفح والخادم.

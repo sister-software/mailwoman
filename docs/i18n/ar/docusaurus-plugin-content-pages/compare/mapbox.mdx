@@ -1,0 +1,223 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل Mapbox Geocoding v6
+description: قارن Mailwoman مع Mapbox Geocoding API v6 (Temporary وPermanent) من حيث رسوم التخزين البالغة $5 لكل 1,000 طلب والتوافق مع MapLibre وتحليل العناوين غير المنسّقة والخصوصية المحلية.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mapbox"
+	title="Mapbox Geocoding مقابل Mailwoman"
+	subtitle="يجمع Mapbox بين الخرائط المتجهية الأنيقة وواجهات Search Box وGeocoding v6 للتطبيقات الاستهلاكية. وتنتقل الفرق إلى Mailwoman عندما تتجاوز شريحة التخزين الدائم لدى Mapbox البالغة $5 لكل 1,000 طلب ميزانيتها، أو عند الانتقال إلى MapLibre GL، أو عندما يجب أن تبقى عناوين العملاء داخل بنيتها التحتية."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "احسب وفورات Mapbox ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون استعلام مُخزَّن/شهريًا",
+			competitorLabel: "Mapbox Permanent",
+			competitorValue: "$4,500/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "التخزين في الشريحة المؤقتة",
+			competitorLabel: "Mapbox Temp",
+			competitorValue: "محظور",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "الارتباط بخريطة الأساس",
+			competitorLabel: "Mapbox SDK",
+			competitorValue: "مملوك",
+			mailwomanValue: "MapLibre / أي خريطة",
+		},
+		{
+			label: "محلل WASM في المتصفح",
+			competitorLabel: "Mapbox",
+			competitorValue: "API عن بُعد",
+			mailwomanValue: "0 طلبات شبكة",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mapbox"
+	competitorPoints={[
+		"ترخّص بالفعل Mapbox GL JS أو حزم Navigation SDK للهواتف وتريد بحثًا تجاريًا عن نقاط الاهتمام وحركة مرور خطوة بخطوة في فاتورة مزوّد واحد.",
+		"تقتصر استعلاماتك على شريط بحث عابر بأقل من 100 ألف طلب/شهريًا دون حفظ الإحداثيات في قاعدة بياناتك مطلقًا.",
+		"لا تريد إدارة أي حزم SQLite محلية.",
+	]}
+	mailwomanPoints={[
+		"تحتفظ بالإحداثيات في قاعدة بياناتك وتريد تجنّب شريحة Permanent Geocoding لدى Mapbox البالغة $5 لكل 1,000 طلب ($4,500/شهريًا لمليون استدعاء).",
+		"انتقلت من Mapbox GL JS إلى MapLibre GL أو Protomaps وتريد منظومة ترميز جغرافي وتحليل مفتوحة المصدر متوافقة.",
+		"تشغّل ترميزًا جغرافيًا دفعيًا أو إزالة تكرار في CRM أو تحليلًا عند إتمام الطلب حيث لا يجوز لعناوين العملاء مغادرة شبكتك الخاصة VPC أو المتصفح.",
+		"تريد تحليلًا عصبيًا مدمجًا يتعامل مع أسماء الأنشطة التجارية والشقق ونصوص CJK وصناديق البريد قبل البحث.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mapbox"
+	caption="مقارنة Mapbox Geocoding v6 مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير وتخزين الإحداثيات",
+			rows: [
+				{
+					topic: "الاستعلامات المؤقتة",
+					competitor: {
+						value: "100 ألف مجانًا، ثم $0.75 لكل 1,000",
+						detail: "تحظر شريحة Temporary Geocoding تخزين الإحداثيات أو حفظها مؤقتًا في قاعدة بياناتك.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة عبر Node.js والحاويات وجلسات المتصفح.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التخزين الدائم للإحداثيات",
+					competitor: {
+						value: "$5 لكل 1,000 حتى 500 ألف، ثم $4 لكل 1,000",
+						detail: "لا توجد حصة مجانية في Permanent Geocoding ($4,500/شهريًا لمليون سجل).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ التخزين الدائم مشمول",
+						detail:
+							"رمّز جغرافيًا مرة واحدة أمام السجلات الوطنية المفتوحة أو OpenStreetMap واحتفظ بالإحداثيات إلى الأبد.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "المعمارية والتحليل",
+			rows: [
+				{
+					topic: "التكامل مع المنظومة",
+					competitor: {
+						value: "حزم Mapbox SDK المملوكة",
+						detail: "واجهات API سحابية مفوترة بالرموز ومرتبطة بشروط Mapbox التجارية.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ مبني لـ MapLibre والاستضافة الذاتية",
+						detail: "يتكامل بسلاسة مع MapLibre GL وProtomaps وPMTiles وOSRM أو Valhalla.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل على جانب العميل",
+					competitor: {
+						value: "✕ استدعاءات API لكل ضغطة مفتاح",
+						detail: "يفوتر Search Box وAutofill لكل جلسة أو طلب ويرسلان مسودة مدخلات المستخدم.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ WebAssembly داخل المتصفح",
+						detail: "يحلّل النماذج أحادية السطر دون اتصال داخل التبويب دون مفاتيح API أو فوترة لكل طلب.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "شفافية المصدر وBYOD",
+					competitor: {
+						value: "مجموعة بيانات مدمجة غير شفافة",
+						detail: "لا يوجد سجل مصدر لكل صف ولا طبقات SQLite محلية لملفات CSV الخاصة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ إثبات مصدر قابل للتدقيق + BYOD",
+						detail: "تسجّل كل نتيجة مجموعة البيانات وإصدارها وفئة موضعها، مع دعم الطبقات الخاصة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن أسعار Mapbox Geocoding v6 Permanent ($5 لكل 1,000 حتى 500 ألف، و$4 لكل 1,000 لما فوق ذلك) مقابل الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator providerIDs={["mapbox-permanent"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Mapbox مع عناوين الشقق المُخزَّنة؟"
+	intro="يؤدي حفظ إحداثية مطابَقة واحدة إلى نقلك خارج شريحة Mapbox المؤقتة المجانية إلى شريحة Permanent Geocoding البالغة $5 لكل 1,000 طلب:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Mapbox Permanent"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="يُفوتر بسعر $5 لكل 1,000 لتخزين الإحداثية"
+	competitorMeta="يتطلب نقطة النهاية Permanent دون أي حصة مجانية متى خزّن خادمك الخلفي خط العرض والطول المطابَقين."
+	mailwomanOutcome="تحليل عبر WASM · ترميز جغرافي محلي"
+	mailwomanMeta="يستخرج رقم الشقة المتقدّم بدقة في المتصفح أو Node.js، ويطابق العنوان محليًا مع السجل الوطني الأمريكي US National Address Database، ويخزّن الإحداثية بشكل دائم."
+/>
+
+## لماذا تنتقل الفرق من Mapbox \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "أنهِ فواتير Permanent Geocoding البالغة $5 لكل 1,000",
+			body: "ينقلك تخزين الإحداثيات لمحطات اللوجستيات أو قوائم العقارات أو جداول التحليلات خارج شريحة Mapbox المؤقتة المجانية إلى Permanent Geocoding بسعر $5 لكل 1,000 ($4,500/شهريًا لمليون صف). بينما يبقى الترخيص الثابت لـ Mailwoman عند $250/شهريًا بأي حجم.",
+		},
+		{
+			title: "أكمل الانتقال إلى MapLibre وProtomaps",
+			body: "غالبًا ما تظل الفرق التي استبدلت Mapbox GL JS بمكتبة MapLibre GL مفتوحة المصدر تدفع لـ Mapbox مقابل الترميز الجغرافي. ويستبدل Mailwoman القطعة المملوكة الأخيرة بمُرمِّز جغرافي عبر SQLite بأقل من 1 جيجابايت ومحلل عصبي.",
+		},
+		{
+			title: "أبقِ عناوين إتمام الطلب وCRM داخل حدود شبكتك",
+			body: "حلّل العناوين عبر WebAssembly في المتصفح قبل الإرسال ونفّذ الترميز الجغرافي داخل شبكتك الخاصة VPC دون كشف مفاتيح API عامة أو إرسال بيانات PII إلى طرف ثالث.",
+		},
+		{
+			title: "افحص مصدر البيانات الدقيق وفئة الموضع",
+			body: "يميّز Mailwoman بين مطابقات سطح المبنى والمدخل والشارع والرمز البريدي، ويعيد السجل الوطني المصدري أو لقطة OpenStreetMap في كل نتيجة.",
+		},
+	]}
+/>
+
+راجع [أسعار Mapbox](https://www.mapbox.com/pricing).
+
+<CompareCTA
+	heading="اقرن Mailwoman مع MapLibre بتكلفة ثابتة"
+	lead="استبدل فواتير Permanent Geocoding البالغة $5 لكل 1,000 بالتحليل المحلي والسجلات الوطنية المفتوحة والتخزين الدائم للإحداثيات."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "تحليل العناوين في المتصفح", to: "/features/browser-address-parsing" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

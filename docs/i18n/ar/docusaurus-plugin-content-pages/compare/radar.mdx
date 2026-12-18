@@ -1,0 +1,220 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Radar للترميز الجغرافي والتحقق من العناوين
+description: قارن Mailwoman مع واجهتي Radar المُستضافتين للترميز الجغرافي ($0.50/1K) والتحقق من العناوين ($2/1K) من حيث الاستضافة الذاتية، وعدم تسرب PII، والتحليل عبر WASM في المتصفح، والترخيص الثابت.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="مقارنة Radar مع Mailwoman"
+	subtitle="تقدّم Radar منصة تحديد مواقع وسياج جغرافي مُستضافة ملائمة للمطورين بتكلفة $0.50/1K للترميز الجغرافي و$2/1K للتحقق من العناوين. وتختار الفرق Mailwoman عندما تريد تنفيذًا مُستضافًا ذاتيًا دون تسرب أي بيانات PII، وتحليلًا دون اتصال في المتصفح، وترخيصًا ثابتًا بقيمة $250/شهريًا لا يرتفع أبدًا مع زيادة الحجم."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "احسب الوفر مقابل Radar ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون استدعاء تحقق/شهريًا",
+			competitorLabel: "Radar Validation",
+			competitorValue: "$2,000/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "الاستضافة الذاتية / البيئة المعزولة",
+			competitorLabel: "Radar",
+			competitorValue: "سحابة SaaS فقط",
+			mailwomanValue: "< 1 جيجابايت محليًا",
+		},
+		{
+			label: "مسار بيانات PII للعملاء",
+			competitorLabel: "Radar",
+			competitorValue: "سحابة Radar",
+			mailwomanValue: "شبكتك VPC / التبويب",
+		},
+		{
+			label: "تدقيق المصدر والترخيص",
+			competitorLabel: "Radar",
+			competitorValue: "خدمة SaaS مُدارة",
+			mailwomanValue: "SBOM + إثبات مصدر",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"تحتاج إلى السياج الجغرافي عبر حزم SDK للجوال، وتتبع رحلات الاستلام عند الرصيف، والتحقق من الاحتيال والموقع إلى جانب الترميز الجغرافي السحابي.",
+		"تريد API مُستضافة دون ملفات SQLite محلية ويبقى حجمك دون بضع مئات الآلاف من الاستدعاءات شهريًا.",
+		"تسمح قواعد الامتثال لديك بإرسال عناوين العملاء إلى معالج فرعي سحابي في الولايات المتحدة.",
+	]}
+	mailwomanPoints={[
+		"يتجاوز حجم الترميز الجغرافي أو التحقق من العناوين لديك 500 ألف استدعاء/شهريًا، حيث يتفوق الترخيص الثابت بقيمة $250/شهريًا على الفوترة المحسوبة لكل 1,000 استدعاء.",
+		"يجب أن تبقى عناوين العملاء داخل شبكتك الخاصة VPC أو خادم سيادي أوروبي أو تبويب المتصفح دون أي استدعاءات لمعالجين فرعيين خارجيين.",
+		"تريد إمكانية فحص شيفرة AGPL مفتوحة المصدر، وملفات CycloneDX SBOM للبيانات، وطبقات عناوين BYOD SQLite خاصة.",
+		"تحتاج إلى محلل WebAssembly مستقل للمتصفح أو نقاط نهاية متوافقة مع Nominatim وPhoton وlibpostal.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="مقارنة Radar مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير",
+			rows: [
+				{
+					topic: "API الترميز الجغرافي",
+					competitor: {
+						value: "$0.50/1K استدعاء ($500/شهريًا عند مليون)",
+						detail: "واجهة API سحابية محسوبة بالاستخدام للترميز الجغرافي الأمامي والعكسي وعبر IP.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة بأي حجم. الاستضافة منفصلة (خادم VM بتكلفة ~$6–$24/شهريًا).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحقق من العناوين",
+					competitor: {
+						value: "$2.00/1K استدعاء ($2,000/شهريًا عند مليون)",
+						detail: "تحقق وتوحيد سحابي للعناوين محسوب بالاستخدام.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ مشمول ضمن الترخيص الثابت",
+						detail: "تحليل محلي غير محدود وتحقق من المدخلات ومطابقة على مستوى المبنى (غير CASS).",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "النشر والتحكم بالبيانات",
+			rows: [
+				{
+					topic: "الاستضافة الذاتية والوضع دون اتصال",
+					competitor: {
+						value: "✕ سحابة SaaS مُستضافة فقط",
+						detail: "يتطلب كل استعلام اتصالًا مباشرًا بالإنترنت مع خوادم Radar.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node وDocker وWorker والمتصفح",
+						detail: "يعمل دون اتصال بالكامل بأقل من 1 جيجابايت RAM ودون أي حركة شبكة صادرة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "بروتوكولات مفتوحة المصدر بديلة مباشرة",
+					competitor: {
+						value: "واجهة Radar API مملوكة",
+						detail: "يتطلب ترحيل عملاء Nominatim أو Photon أو libpostal الحاليين.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ خوادم HTTP متوافقة",
+						detail: "يشحن محوّلات HTTP بديلة مباشرة لـ Nominatim وPhoton وlibpostal إلى جانب واجهات /v1 وOGC الأصلية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "السجلات الخاصة المخصصة (BYOD)",
+					competitor: {
+						value: "فهرس مُدار",
+						detail: "لا توجد طبقة SQLite محلية للقراءة فقط لمواقع العملاء الخاصة أو OS AddressBase.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ طبقات SQLite خاصة",
+						detail: "حوّل ملفات CSV الخاصة بالعملاء أو السجلات المرخّصة إلى طبقات SQLite محلية مع إثبات مصدر كامل.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن الأسعار المعلنة لـ Radar في الترميز الجغرافي ($0.50/1K) والتحقق من العناوين ($2/1K) مع الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="كيف تتعامل Radar مع عناوين العملاء الأوروبيين؟"
+	intro="عندما يمر عنوان دفع أوروبي عبر مُرمِّز جغرافي سحابي أمريكي، تغادر بيانات PII للعملاء شبكتك VPC مع كل استعلام:"
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="بحث سحابي عن بُعد · محسوب بالاستخدام"
+	competitorMeta="يرسل عناوين العملاء الأوروبيين إلى SaaS API تابعة لطرف ثالث ويحاسب لكل طلب عبر الإكمال التلقائي والترميز الجغرافي والتحقق."
+	mailwomanOutcome="تحليل وترميز داخل شبكة VPC أوروبية"
+	mailwomanMeta="يعمل محليًا على خادمك الأوروبي أو داخل تبويب المتصفح دون تسرب أي بيانات PII للخارج ومع تخزين دائم للإحداثيات."
+/>
+
+## لماذا تنتقل الفرق من Radar \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "صفر معالجين فرعيين خارجيين في مسار بيانات PII لديك",
+			body: "عندما تمنع لوائح GDPR أو HIPAA أو مراجعات أمان العملاء إرسال العناوين إلى مزوّد مواقع مُستضاف، يعمل Mailwoman بالكامل داخل شبكتك الخاصة VPC أو تبويب المتصفح مع مفاتيح Ed25519 دون اتصال.",
+		},
+		{
+			title: "اقتصاديات ثابتة بعد 500 ألف استعلام شهري",
+			body: "عند مليون استدعاء شهريًا، يُسعَّر Radar Geocoding بـ $500/شهريًا وRadar Validation بـ $2,000/شهريًا. ويبقى Mailwoman بسعر $250/شهريًا سواء نفّذت مليونًا أم 20 مليون استعلام.",
+		},
+		{
+			title: "لا حدود معدل على عمليات إعادة الملء الدفعية",
+			body: "أعد الترميز الجغرافي لجدول CRM أو سجل لوجستيات يضم 10 ملايين صف خلال ليلة واحدة على SQLite محلية دون تقييد API أو ترقيات حصص أو رسوم ذروة.",
+		},
+		{
+			title: "إثبات مصدر قابل للتدقيق ونواة مفتوحة المصدر",
+			body: "دقّق النموذج العصبي الدقيق وملف SBOM لمجموعات البيانات وقرارات الإصدار المُتحقَّق منها عبر Lean بدلًا من الوثوق بمسار SaaS مغلق.",
+		},
+	]}
+/>
+
+راجع [أسعار Radar](https://radar.com/pricing).
+
+<CompareCTA
+	heading="استضف التحليل والترميز الجغرافي ذاتيًا داخل شبكتك الخاصة VPC"
+	lead="شغّل المحلل العصبي العالمي بحجم 22 ميجابايت في Node.js أو WebAssembly بالمتصفح، ثم أضف طبقات SQLite محلية عندما تحتاج إلى إحداثيات."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "الأمان وسيادة البيانات", to: "/features/security-and-sovereignty" },
+		{ label: "ثبّت Mailwoman محليًا", to: "/start" },
+	]}
+/>

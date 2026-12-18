@@ -1,0 +1,226 @@
+---
+title: الترميز الجغرافي العكسي لإحداثية
+description: حوّل خط عرض وخط طول إلى الأماكن الإدارية التي تحتويهما من سطر الأوامر أو عبر سكربت، واقرأ ما إذا كان الاحتواء مؤكدًا بمضلع أم تقريبيًا.
+role: guide
+verified-with: mailwoman v11.0.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# الترميز الجغرافي العكسي لإحداثية
+
+استخدم هذا الإجراء للعثور على الأماكن التي تحتوي إحداثية معيّنة، مثل الحي والمدينة والإقليم والبلد لقراءة GPS. يعيد المُرمِّز الجغرافي العكسي في Mailwoman تسلسلًا هرميًا إداريًا من Who's On First، بدءًا من أصغر مكان مُحتوٍ وصولًا إلى البلد. أما عناوين الشوارع وأرقام المباني فتأتي من الترميز الجغرافي الأمامي.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ابدأ بتثبيت الحزم المطلوبة:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite
+```
+
+يقرأ المُرمِّز الجغرافي العكسي معجمًا جغرافيًا إداريًا (Gazetteer): وهو قاعدة بيانات SQLite من Who's On First مزوّدة بفهرس مكاني `place_bbox`. لا تتضمن حزمة `places` القابلة للتنزيل هذا الفهرس. ابنِ `admin-global-priority.db` من نسخ محلية لمستودعات Who's On First، ثم أضف فهارس البحث والفهارس المكانية:
+
+```sh
+npx mailwoman gazetteer build admin --data /path/to/whosonfirst-repos --out admin-global-priority.db
+npx mailwoman gazetteer build fts admin-global-priority.db
+```
+
+يتطلب ملف `admin-global-priority.db` عالمي نحو 7.3 جيجابايت من مساحة القرص.
+
+وجّه المُرمِّز الجغرافي العكسي إلى الناتج:
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$PWD/admin-global-priority.db"
+```
+
+يحتفظ ملف جانبي اختياري للمضلعات، يُقرأ من `$MAILWOMAN_WOF_POLYGONS_DB`، بحدود الأماكن. وبوجوده يختبر المُرمِّز الجغرافي ما إذا كانت الإحداثية تقع داخل حدود كل مكان. ومن دونه يقدّر المُرمِّز الجغرافي الاحتواء انطلاقًا من مراكز الأماكن والمربعات المحيطة بها. وتوضح الخطوة 2 الفرق بين الوضعين. ابنِ الملف الجانبي باستخدام `mailwoman gazetteer polygons` مع تمرير المعجم الجغرافي الإداري في `--admin`، ونسخ GeoJSON لـ Who's On First في `--repos`، وقاعدة البيانات الناتجة في `--out`.
+
+تعتمد معرّفات الأماكن وأسماؤها الدقيقة في مخرجاتك على لقطة Who's On First لديك.
+
+## 1. الترميز الجغرافي العكسي لإحداثية واحدة
+
+```sh
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+```json
+{
+	"lat": 38.8977,
+	"lon": -77.0365,
+	"containment": "approximate",
+	"hierarchy": [
+		{
+			"id": 1108724059,
+			"name": "White House Grounds",
+			"placetype": "neighbourhood",
+			"country": "US",
+			"lat": 38.897087,
+			"lon": -77.036539,
+			"distanceKm": 0.0682459965296924
+		},
+		{
+			"id": 1108723661,
+			"name": "Northwest Washington",
+			"placetype": "macrohood",
+			"country": "US",
+			"lat": 38.94299,
+			"lon": -77.052654,
+			"distanceKm": null
+		},
+		{
+			"id": 85931779,
+			"name": "Washington",
+			"placetype": "locality",
+			"country": "US",
+			"lat": 38.904831,
+			"lon": -77.016216,
+			"distanceKm": null
+		},
+		{
+			"id": 1377370667,
+			"name": "District of Columbia",
+			"placetype": "county",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85688741,
+			"name": "District of Columbia",
+			"placetype": "region",
+			"country": "US",
+			"lat": 38.912097,
+			"lon": -77.014683,
+			"distanceKm": null
+		},
+		{
+			"id": 85633793,
+			"name": "United States",
+			"placetype": "country",
+			"country": "US",
+			"lat": 39.71614,
+			"lon": -96.999246,
+			"distanceKm": null
+		}
+	],
+	"engine": {
+		"name": "mailwoman",
+		"version": "11.0.0",
+		"license": "AGPL-3.0-only",
+		"license_url": "https://mailwoman.post/license",
+		"notice": "mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."
+	}
+}
+```
+
+أُعيد تنسيق المخرجات أعلاه لعرض مكان واحد في كل سطر. تمتد `hierarchy` من أصغر مكان مُحتوٍ إلى البلد. ويمثل `id` لكل إدخال معرّفه في Who's On First، بينما يمثل `lat` و`lon` النقطة التمثيلية لذلك المكان نفسه. أما `lat` و`lon` في أعلى النتيجة فيردّدان إحداثيتك المدخلة.
+
+تعني `containment: "approximate"` عدم تعيين ملف مضلعات جانبي. فقد اختير أدق مكان بناءً على مركزه، وتعطي `distanceKm` المسافة من إحداثيتك إلى ذلك المركز، وهي 0.07 كم هنا.
+
+## 2. استخدام حدود الأماكن
+
+اضبط ملف المضلعات الجانبي وكرّر الأمر:
+
+```sh
+export MAILWOMAN_WOF_POLYGONS_DB="$PWD/wof-polygons.db"
+
+npx mailwoman reverse 38.8977 -77.0365
+```
+
+التسلسل الهرمي هو الأماكن الستة نفسها، غير أن النتيجة تقرأ الآن `containment: "polygon"` وتكون كل قيمة `distanceKm` هي `null`، لأن كل مكان تأكد عبر حدوده بدلًا من تقديره من مركزه.
+
+يطبع `--format text` مكانًا واحدًا في كل سطر. وفيما يلي نتيجة إحداثية في أرلينغتون بولاية فرجينيا، أولًا مع الملف الجانبي ثم من دونه:
+
+```sh
+npx mailwoman reverse 38.8816 -77.0910 --format text
+```
+
+```text
+containment: polygon
+  neighbourhood    Lyon Park [wof:420546549]
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+```text
+containment: approximate
+  neighbourhood    Lyon Park [wof:420546549] (~0.3 km from centroid)
+  locality         Arlington [wof:101729469]
+  county           Arlington [wof:102085953]
+  region           Virginia [wof:85688747]
+  country          United States [wof:85633793]
+```
+
+يعيد كلا الوضعين التسلسل الهرمي نفسه لهذه الإحداثية. أما بالقرب من الحدود، فيختار الوضع التقريبي أقرب مركز وقد يعيد مكانًا مجاورًا. ثبّت ملف المضلعات الجانبي عندما يكون الاحتواء الدقيق بالحدود مهمًا، وتعامل مع إجابة `approximate` بوصفها تقديرًا.
+
+## 3. التعامل مع الإحداثيات خارج جميع الأماكن
+
+تعيد نقطة في عرض المحيط تسلسلًا هرميًا فارغًا:
+
+```sh
+npx mailwoman reverse 35 -40 --format text
+```
+
+```text
+containment: approximate
+(no admin hierarchy — point may be in open ocean or outside the gazetteer coverage)
+```
+
+في مخرجات JSON، تكون `hierarchy` مصفوفة فارغة. ويظل الأمر يخرج بالرمز 0، لذا افحص طول التسلسل الهرمي بدلًا من رمز الخروج. وتقرأ النتيجة `approximate` حتى مع تعيين الملف الجانبي، لأنه لم تحتوِ أي حدود تلك النقطة.
+
+## 4. الترميز الجغرافي العكسي لقائمة نقاط داخل سكربت
+
+عند معالجة قائمة من الإحداثيات، مثل قراءات GPS لأسطول مركبات، افتح المُرمِّز الجغرافي مرةً واحدة وأعد استخدامه. احفظ هذا السكربت باسم `reverse-points.ts`:
+
+```ts
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
+
+const geocoder = new WOFReverseGeocoder({
+	adminDBPath: process.env.MAILWOMAN_WOF_ADMIN_DB,
+	polygonDBPath: process.env.MAILWOMAN_WOF_POLYGONS_DB,
+})
+
+const points = [
+	{ id: "truck-1", lat: 38.8977, lon: -77.0365 },
+	{ id: "truck-2", lat: 38.8816, lon: -77.091 },
+	{ id: "truck-3", lat: 48.8584, lon: 2.2945 },
+	{ id: "ship-1", lat: 35, lon: -40 },
+]
+
+try {
+	for (const point of points) {
+		const result = geocoder.reverseGeocodeSync(point.lat, point.lon)
+		const locality = result.hierarchy.find((place) => place.placetype === "locality")
+		const country = result.hierarchy.find((place) => place.placetype === "country")
+
+		console.log(
+			`${point.id}: ${locality?.name ?? "-"}, ${country?.name ?? "-"} (${result.containment}, ${result.hierarchy.length} places)`
+		)
+	}
+} finally {
+	geocoder[Symbol.dispose]()
+}
+```
+
+```sh
+node reverse-points.ts
+```
+
+```text
+truck-1: Washington, United States (polygon, 6 places)
+truck-2: Arlington, United States (polygon, 5 places)
+truck-3: Paris, France (polygon, 7 places)
+ship-1: -, - (approximate, 0 places)
+```
+
+تُجيب `reverseGeocodeSync` عن كل نقطة من قاعدة البيانات المفتوحة، بينما تمثّل `reverseGeocode` صورتها التي تعيد وعدًا (Promise). أغلق المُرمِّز الجغرافي عند انتهاء الدفعة لتحرير مقابض قاعدة البيانات. أما النقطة ذات التسلسل الهرمي الفارغ مثل `ship-1` فتطبع `-` للمدينة والبلد؛ سجّلها كنقطة غير مُصنَّفة مع إحداثيتها الخاصة.
+
+## مواضيع ذات صلة
+
+يصف [مخطط النتيجة](../reference/schema.mdx) نتيجة الترميز الجغرافي الأمامي وحقل `hierarchy` الخاص بها. ويشرح دليل [كيف يختار الترميز الجغرافي الإحداثية](../explanation/geocoding.mdx) الاحتواء العكسي إلى جانب المطابقة الأمامية.

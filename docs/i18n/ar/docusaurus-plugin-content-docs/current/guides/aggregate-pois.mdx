@@ -1,0 +1,142 @@
+---
+title: ترتيب نقاط الاهتمام ومقارنتها عبر المدن والبلدان
+description: ابنِ poi-rollups.db من poi.db، ورتّب المدن والبلدان حسب عدد نقاط الاهتمام المرصودة أو المعدل لكل فرد أو حصة الفئة، وافحص تشخيصات التغطية المعرفية.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# ترتيب نقاط الاهتمام ومقارنتها عبر المدن والبلدان
+
+استخدم هذا الإجراء للإجابة عن أسئلة المقارنة الخاصة بنقاط الاهتمام مثل «ما المدن في المملكة المتحدة التي تضم أكبر عدد من المطاعم الصينية؟» أو «ما البلدان الأوروبية التي تضم أكبر عدد من المطاعم الصينية لكل فرد؟». يجيب Mailwoman عن تلك الاستعلامات من `poi-rollups.db`، وهي قاعدة بيانات جانبية مختومة تُبنى بجانب `poi.db`، بدلًا من مسح عشرات الملايين من الصفوف وقت الاستعلام.
+
+يأتي كل عدد من Overture Maps Places على أساس تغطية `source_present`. وتفصل كل استجابة بين الحدود الدنيا المرصودة والمعدلات المشتقة لكل فرد، وتضيف حصة الفئة النظيرة لتمكين المستدعين من مقارنة التركّز مقابل تفاوت اكتمال رسم الخرائط، وتُرفق فرضيات استنباطية منظّمة كلما أمكن للتغطية الشحيحة أو دقة التصنيف أو عدم تطابق المقام أن تشوّه الترتيب.
+
+## المتطلبات المسبقة
+
+<CommonPrerequisites />
+
+ثبّت حزم وقت التشغيل:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+وجّه `$MAILWOMAN_DATA_ROOT` إلى مجلد يحتوي على `db/poi/poi.db` و`db/wof/admin-global-priority.db`، واختياريًا قاعدة مضلعات Who's On First الجانبية (`db/wof/wof-polygons.db` أو `db/wof/wof-polygons-*.db`):
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. ابنِ القاعدة الجانبية المختومة `poi-rollups.db`
+
+شغّل أداة بناء التجميعات مرة واحدة بعد بناء `poi.db` أو تحديثها:
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+يقرأ الأمر `$MAILWOMAN_DATA_ROOT/db/poi/poi.db` و`$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` وقاعدة المضلعات الجانبية المكتشَفة تلقائيًا تحت `$MAILWOMAN_DATA_ROOT/db/wof/`، ثم يكتب عنصرًا مختومًا للقراءة فقط في `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`. مرّر `--db` أو `--admin-db` أو `--polygons-db` أو `--out` لتجاوز أي مسار.
+
+يُسند كل صف نقطة اهتمام إلى `locality` منفصل واحد على الأكثر و`region` منفصل واحد باستخدام `WOFPolygonStore`، مع التراجع إلى أصغر صندوق محيط إداري متقاطع (`containment_basis: "bbox"`) عندما يفتقر مكان ما إلى صف مضلع. ويوسّع الباني كل فئة أساسية في Overture عبر أسلافها في `@mailwoman/poi-taxonomy` بحيث يتحقق `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`، ويكتب `layer_coverage`، ويختم `poi_md5` و`admin_md5` و`polygons_md5` في `layer_manifest`.
+
+على لقطة Overture العالمية بتاريخ 2026-11-18.0 (`32,729,464` نقطة اهتمام عبر `439,657` خلية H3 بدقة 6)، أنتج البناء ملف `poi-rollups.db` مختومًا بحجم `1.7 GB` مع `125,962` صف تجميع للبلدان (`246` بلدًا) و`13,079,647` صف تجميع للأماكن (`260,861` مكانًا)، وأسند `98.25%` من عضويات الأماكن عبر احتواء المضلعات.
+
+## 2. رتّب المدن والبلدان برمجيًا
+
+احفظ هذا السكربت باسم `poi-rankings.ts` لترتيب مدن المملكة المتحدة حسب عدد المطاعم الصينية المرصود، وترتيب البلدان الأوروبية حسب المواقع المرصودة لكل 100,000 نسمة:
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+شغّل السكربت:
+
+```sh
+node poi-rankings.ts
+```
+
+المخرجات المرصودة مقابل قاعدتَي `poi-rollups.db` و`admin-global-priority.db` العالميتين بتاريخ 2026-11-18.0:
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+مرّر `includeTranscontinental: false` لاستبعاد الدول العابرة للقارات (`AZ`, `CY`, `ES`, `FR`, `GE`, `IT`, `KZ`, `NL`, `NO`, `RU`, `TR`) من تجميعات القارات. وعند إبقائه مفعّلًا (الإعداد الافتراضي)، يتضمن كل صف عابر للقارات الحقل `transcontinental: { transcontinental: true, continents, evidence }` ليتمكّن المستدعون من الفحص أو التصفية دون حذف صامت.
+
+## 3. اقرأ الطبقات المعرفية الثلاث في الاستجابة
+
+تفصل كل نتيجة `POIAggregateResult` بين ثلاثة ادعاءات متمايزة:
+
+| الحقل                                                                                                                            | الدور                     | ما الذي يثبته                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `poiCount`, `lowerBound`, `per100kResidents`, `population`, `regionClaim`                                                        | **الاستنتاج (Deduction)** | الأعداد المرصودة الدقيقة (`poiCountStatus: "observed"`, `lowerBound: true`)، والمعدلات المشتقة لكل 100,000 نسمة (`per100kStatus: "derived"` أو `"unresolved"` عند غياب عدد السكان)، ومصدر عدد السكان القياسي في Who's On First (`conflictCount`)، وكائن `RegionClaim` يلخّص الأماكن المُقيَّمة مقابل `coverage_basis: "source_present"`.                                      |
+| `induction` (`parentCategoryShare`, `allPOIShare`, `mappedParentPer100kResidents`, percentiles, `rankDivergence`), `peerSummary` | **الاستقراء (Induction)** | تركّز الفئة المحلي (`chinese_restaurant / restaurant`) مقارنةً بالوسيط والمدى الربيعي للنظراء. ويشير ارتفاع `parentCategoryShare` مع انخفاض `per100kResidents` إلى تفاوت اكتمال رسم الخرائط لا إلى ندرة فعلية.                                                                                                                                                              |
+| `diagnostics` (`triggers`, `facts`, `deductions`, `hypotheses`)                                                                  | **الاستنباط (Abduction)** | يُملأ في الصفوف الشاذة (صفر مطابقات، أو معدل لكل فرد في الربع الأدنى، أو تباعد كبير في الرتبة، أو غياب/تعارض عدد السكان، أو التراجع إلى احتواء `bbox`). ويقيّم أربع فرضيات متنافسة (`lower_local_density`, `sparse_source_coverage`, `taxonomy_granularity`, `boundary_or_denominator_mismatch`) موسومة بـ `StatementKind` (`fact`, `deduction`, `estimate`, `hypothesis`). |
+
+## 4. الاستعلام من عميل MCP
+
+عند وجود `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`، يكتشفها `@mailwoman/mcp` تلقائيًا ويعرض `mailwoman_poi_aggregate` كأداة افتراضية للقراءة فقط. سجّل الخادم باتباع [استخدام خادم Mailwoman MCP](./use-mcp.mdx)، ثم اطرح أسئلة مقارنة مباشرةً في Codex CLI أو Claude Code أو أي عميل MCP آخر:
+
+- يستدعي السؤال `"which cities in the uk have the most Chinese restaurants?"` الأداة `mailwoman_poi_aggregate` بالمعاملات `category: "chinese_restaurant"` و`group_by: "locality"` و`country: "GB"` و`metric: "count"`.
+- يستدعي السؤال `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` الأداة `mailwoman_poi_aggregate` بالمعاملات `group_by: "country"` و`grouping: "europe"` و`metric: "count"` / `"per_capita"`.
+
+## مواضيع ذات صلة
+
+- يضبط [استخدام خادم Mailwoman MCP](./use-mcp.mdx) الخادم `mailwoman-mcp` لكل من Codex CLI وعملاء `mcpServers` بصيغة JSON.
+- يشرح [العثور على الأماكن الإدارية داخل صندوق محيط](./find-places-in-bbox.mdx) واجهتَي `WOFPolygonStore` و`placesIntersecting` المشتركتين وراء احتواء المضلعات.
+- يشرح [ما الذي يمكن لنتيجة عنوان أن تثبته](../explanation/trust-and-evidence.mdx) الحالات المعرفية وأسس التغطية وأختام المصدر.

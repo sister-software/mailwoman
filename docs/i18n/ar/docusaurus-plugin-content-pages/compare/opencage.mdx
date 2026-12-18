@@ -1,0 +1,254 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع OpenCage
+description: قارن Mailwoman مع OpenCage Geocoding API وGeosearch من حيث الخصوصية المحلية، والمحلل المستقل، والسجلات الوطنية، والترخيص بسعر ثابت.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenCage"
+	title="مقارنة OpenCage مع Mailwoman"
+	subtitle="تشارك OpenCage التزام Mailwoman بالتخزين الدائم للإحداثيات، لكن عبر API مُستضافة للبيانات المفتوحة. أما Mailwoman فينقل التنفيذ إلى داخل تطبيق Node.js الخاص بك أو تبويب المتصفح أو شبكتك VPC — فلا تغادر أي بيانات PII للعملاء بنيتك، وتتقدم السجلات الوطنية الرسمية على OpenStreetMap، وتبقى المهام عالية الحجم بسعر ثابت."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن التكلفة الشهرية ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "مسار بيانات PII للعملاء",
+			competitorLabel: "OpenCage",
+			competitorValue: "API خارجية",
+			mailwomanValue: "تبقى محلية",
+		},
+		{
+			label: "عند مليون استعلام/شهريًا",
+			competitorLabel: "OpenCage",
+			competitorValue: "$500/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "نموذج البيانات",
+			competitorLabel: "OpenCage",
+			competitorValue: "OpenStreetMap أولًا",
+			mailwomanValue: "السجلات أولًا + OSM",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "OpenCage",
+			competitorValue: "غير مشمول",
+			mailwomanValue: "Node والمتصفح",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenCage"
+	competitorPoints={[
+		"تريد API مُستضافة للبيانات المفتوحة دون إدارة بنية تحتية مع تخزين دائم وحدود يومية مرنة.",
+		"يتلاءم حجم طلباتك ضمن باقة X-Small ($50/شهريًا، 10 آلاف/يوميًا) أو Small ($125/شهريًا، 30 ألفًا/يوميًا).",
+		"يناسب وضعك القانوني إرسال عناوين العملاء إلى SaaS API خارجية وعرض إسناد OpenStreetMap.",
+	]}
+	mailwomanPoints={[
+		"لا يمكن لعناوين العملاء عبور الإنترنت العام إلى مزوّد خارجي (الرعاية الصحية، المالية، القطاع العام).",
+		"تريد إبقاء سجلات العناوين الوطنية الرسمية منفصلة عن طبقات OpenStreetMap الاختيارية، أو استخدام جداول عناوين CSV/SQLite داخلية خاصة.",
+		"تحتاج إلى تحليل دون اتصال في المتصفح أو Node.js والتحقق عند الدفع وإزالة التكرار دون استهلاك حصة API.",
+		"يتجاوز حجمك الشهري 900 ألف استدعاء (حيث ترتفع OpenCage إلى $500–$1,000/شهريًا) أو تشغّل مهام دفعية دورية كبيرة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenCage"
+	caption="مقارنة OpenCage مع Mailwoman"
+	groups={[
+		{
+			title: "التكلفة والحجم",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "باقات يومية بقيمة $50–$1,000/شهريًا",
+						detail:
+							"باقة XS بـ $50 (10 آلاف/يوميًا)، وS بـ $125 (30 ألفًا/يوميًا)، وM بـ $500 (125 ألفًا/يوميًا)، وL بـ $1,000 (300 ألف/يوميًا).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا لحجم استعلامات محلي غير محدود.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "المهام الدفعية المتقطعة",
+					competitor: {
+						value: "حدود مرنة / حزم دفعية",
+						detail: "يتطلب الحجم المستمر ترقية باقة الاشتراك أو شراء حزم دفعية لمرة واحدة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ صفر رسوم إضافية",
+						detail: "أعد الترميز الجغرافي لملايين صفوف مستودع البيانات على عتادك الخاص دون ترقية الباقات.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "الخصوصية وحقوق البيانات",
+			rows: [
+				{
+					topic: "مكان تنفيذ الاستعلامات",
+					competitor: {
+						value: "HTTP API مُستضافة",
+						detail: "ينتقل كل استعلام وكل ضغطة مفتاح في Geosearch إلى سحابة OpenCage.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "محلي (Node والمتصفح وVPC)",
+						detail: "دون أي نقل بيانات لطرف ثالث؛ يعمل معزولًا عن الشبكة أو لدى العميل عبر WebAssembly.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✓ تخزين دائم",
+						detail: "خزّن مؤقتًا واحتفظ بالإحداثيات إلى الأبد مع إسناد البيانات المفتوحة عند العرض العام.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"خزّن إلى الأبد بموجب تراخيص البيانات المفتوحة المثبّتة، مع إبقاء السجلات الوطنية منفصلة عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مصادر البيانات والجداول المخصصة",
+					competitor: {
+						value: "OpenStreetMap ومعاجم جغرافية مفتوحة",
+						detail: "ينطبق إسناد OpenStreetMap ODbL؛ ولا يمكن الاستعلام من جداول عناوين خاصة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية + BYOD + OpenStreetMap اختياريًا",
+						detail:
+							"سجلات رسمية في الولايات المتحدة وفرنسا وأستراليا ونيوزيلندا واليابان وتايوان، بالإضافة إلى طبقات CSV/SQLite خاصة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التحليل والإكمال التلقائي",
+			rows: [
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ استجابات عن بُعد فقط",
+						detail: "لا تعود حقول العنوان إلا من استدعاءات الترميز الجغرافي المُستضافة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ مدمج ودون قاعدة بيانات",
+						detail: "يستخرج مكوّنات العنوان المنظّمة محليًا في Node.js أو المتصفحات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإكمال التلقائي",
+					competitor: {
+						value: "إضافة Geosearch JS",
+						detail: "أداة واجهة أمامية مدعومة بواجهة البحث المُستضافة لـ OpenCage.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "إكمال تلقائي محلي موحّد",
+						detail: "يبحث محليًا في الأماكن والرموز البريدية والشوارع والعناوين والمعالم.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن [باقات OpenCage الشهرية المعلنة](https://opencagedata.com/pricing) مع الترخيص التجاري الثابت لـ Mailwoman:
+
+<PricingCalculator providerIDs={["opencage"]} compact />
+
+<AddressDiff
+	heading="كيف تتعامل OpenCage مع التحليل المحلي وإقامة البيانات؟"
+	intro="تسمح كلتا الأداتين بالتخزين الدائم للإحداثيات، لذا يكمن الفارق العملي في مكان معالجة عناوين العملاء وما إذا كان لديك محلل دون اتصال:"
+	input="10 Downing Street, Westminster, London SW1A 2AA"
+	competitorName="OpenCage"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Downing Street" },
+		{ tag: "suburb", text: "Westminster" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "SW1A 2AA" },
+	]}
+	competitorOutcome="تخزين دائم · استدعاء عن بُعد"
+	competitorMeta="تتيح التخزين الدائم مع إسناد البيانات المفتوحة، لكنها تنقل كل استعلام وكل ضغطة مفتاح في الإكمال التلقائي إلى API المُستضافة لـ OpenCage دون محلل محلي."
+	competitorTone="neutral"
+	mailwomanOutcome="تحليل ومطابقة محليًا"
+	mailwomanMeta="يحلّل خلال أجزاء من الثانية دون أي اتصال شبكي ويطابق محليًا من قاعدة SQLite للقراءة فقط — بتقديم السجلات الوطنية أولًا مع طبقات عناوين خاصة."
+/>
+
+## لماذا تنتقل الفرق من OpenCage \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "لا تغادر أي بيانات PII بنيتك التحتية",
+			body: "لا تبيع OpenCage بيانات العملاء، غير أن كل استعلام وكل ضغطة مفتاح في Geosearch لا تزال تعبر الإنترنت العام. ويزيل تشغيل Mailwoman داخل شبكتك الخاصة VPC أو مباشرةً في المتصفح نقل العناوين إلى طرف ثالث بالكامل.",
+		},
+		{
+			title: "سجلات العناوين الوطنية قبل OpenStreetMap",
+			body: "تعتمد OpenCage بدرجة كبيرة على OpenStreetMap، حيث تتفاوت تغطية مستوى المبنى بشكل واسع من بلد لآخر. يضع Mailwoman السجلات الوطنية الرسمية في 26 بلدًا أولًا ضمن طبقات SQLite منفصلة، مع إبقاء طبقات OpenStreetMap لمستوى المبنى اختيارية تمامًا.",
+		},
+		{
+			title: "حلّل وتحقق وأزل التكرار دون استدعاءات API",
+			body: "قسّم نص الدفع إلى حقول منظّمة، وتحقق من أنماط الرموز البريدية قبل الإرسال، أو أزل تكرار صفوف CRM محليًا خلال أجزاء من الثانية دون استنزاف حصة API اليومية.",
+		},
+		{
+			title: "تسعير ثابت للمهام الدفعية الكبرى والتطبيقات النامية",
+			body: "بمجرد تجاوز حركة المرور 30,000 طلب/يوميًا (~900 ألف/شهريًا)، تنتقل OpenCage إلى $500–$1,000/شهريًا. أما Mailwoman فيشغّل الكوكب كاملًا بأقل من 1 جيجابايت RAM تحت ترخيص ثابت واحد بقيمة $250/شهريًا.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="أبقِ عناوين العملاء داخل شبكتك الخاصة VPC"
+	lead="حلّل وتحقق ورمّز جغرافيًا محليًا بتكلفة ثابتة مع تقديم السجلات الوطنية الرسمية على OpenStreetMap الاختيارية ودون أي استدعاءات API خارجية."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "مصادر البيانات والتراخيص المتساهلة", to: "/product/data-and-licensing" },
+		{ label: "ثبّت Mailwoman محليًا", to: "/start" },
+	]}
+/>

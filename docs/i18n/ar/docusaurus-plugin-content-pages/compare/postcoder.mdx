@@ -1,0 +1,243 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Postcoder (Allies Computing)
+description: قارن Mailwoman مع استعلامات رصيد Royal Mail PAF وOS AddressBase لدى Postcoder في المملكة المتحدة من حيث التكلفة (£1,261/شهريًا لـ 50 ألف PAF أو 22 ألف AddressBase)، وقيود استخراج PAF، وتقارير العملاء متعددي المستخدمين، وOS AddressBase Core بنظام BYOD.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Postcoder"
+	title="مقارنة Postcoder مع Mailwoman"
+	subtitle="Postcoder (Allies Computing) واجهة API شائعة للبحث في المملكة المتحدة وأيرلندا للفرق التي تريد Royal Mail PAF وEircode وفحوص الحسابات المصرفية والهواتف البريطانية جاهزة دون التعاقد المباشر مع Royal Mail. وتختار الفرق Mailwoman لاستبدال استنزاف الأرصدة البالغ £25–£57/1K، وتجنّب حظر استخراج PAF وتقارير SAME للعملاء، واستضافة OS AddressBase Core أو الطبقات المفتوحة محليًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكاليف Postcoder ↓", to: "#cost", variant: "secondary" },
+		{ label: "دليل BYOD وOS AddressBase", to: "/guides/bring-your-own-address-data", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "50 ألف استعلام UK PAF/شهريًا",
+			competitorLabel: "Postcoder (100 ألف رصيد)",
+			competitorValue: "£1,261/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "UK AddressBase + UPRN",
+			competitorLabel: "Postcoder (4.5 رصيد)",
+			competitorValue: "£56.75/1K",
+			mailwomanValue: "BYOD بـ $0/استعلام",
+		},
+		{
+			label: "التخزين المحلي والاستخراج",
+			competitorLabel: "Postcoder (PAF)",
+			competitorValue: "محظور",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "Royal Mail PAF وEircode",
+			competitorLabel: "Postcoder",
+			competitorValue: "API جاهزة",
+			mailwomanValue: "BYOD / غير PAF",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Postcoder"
+	competitorPoints={[
+		"تحتاج إلى بحث جاهز ومحدَّث يوميًا في Royal Mail PAF وMultiple Residence لنقاط التسليم في المملكة المتحدة دون التعاقد المباشر مع Royal Mail أو Ordnance Survey.",
+		"تحتاج إلى البحث الرسمي لعناوين Ireland Eircode أو التحقق المجمع من الحسابات المصرفية البريطانية والبريد الإلكتروني والهاتف المحمول ورموز SMS OTP ضمن محفظة أرصدة واحدة.",
+		"يبقى حجم طلبات الدفع في المملكة المتحدة دون بضعة آلاف استعلام شهريًا ولا تريد الاحتفاظ بأي ملفات محلية.",
+	]}
+	mailwomanPoints={[
+		"يجعل حجم طلباتك في المملكة المتحدة أو دوليًا حزم الأرصدة بتكلفة £25.22/1K (UK PAF) أو £56.75/1K (UK PAF + AddressBase + UPRN) باهظة مقارنةً بترخيص ثابت قيمته $250/شهريًا.",
+		"لديك بالفعل ترخيص لـ Ordnance Survey AddressBase Core أو OS Data Hub وتريد تشغيل استعلامات UPRN البريطانية المعتمدة محليًا دون استنزاف رصيد لكل استدعاء ودون اختلاط مع ODbL.",
+		"تبني خدمة B2B SaaS متعددة المستأجرين وتريد تجنّب تقارير العملاء SAME (حساب واحد بعدة مستخدمين نهائيين) وإدارة العوائد لدى Postcoder.",
+		"تحتاج إلى تحليل مستقل لعناوين السطر الواحد في WebAssembly بالمتصفح، أو تخزين دائم للإحداثيات، أو إقامة بيانات معزولة في المملكة المتحدة والاتحاد الأوروبي.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Postcoder"
+	caption="مقارنة Postcoder مع Mailwoman"
+	groups={[
+		{
+			title: "تسعير الأرصدة وتكاليف المملكة المتحدة وأيرلندا",
+			rows: [
+				{
+					topic: "بحث عناوين UK PAF (2.0 رصيد)",
+					competitor: {
+						value: "£46 (1K) · £167 (5K) · £1,261 (50K)",
+						detail:
+							"لا ترحّل الباقات الشهرية الرصيد المتبقي (دون ضريبة القيمة المضافة). وتنتهي صلاحية حزم PAYG بعد 12 شهرًا (£256 لـ 5 آلاف استعلام بريطاني، و£1,802 لـ 50 ألفًا).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة بأي حجم عبر مجموعات بيانات المملكة المتحدة والعالم. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "UK AddressBase + UPRN / Eircode (4.5 رصيد)",
+					competitor: {
+						value: "تغطي £1,261/شهريًا 22,222 استعلامًا",
+						detail:
+							"تستهلك نقاط `/pafaddressbase` و`/reversegeo` وIreland Eircode مقدار 4.5 رصيد لكل استعلام (~£56.75/1K على باقة 100 ألف رصيد).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ BYOD محلي غير محدود لـ OS AddressBase",
+						detail:
+							"ركّب تصدير OS AddressBase Core المرخّص لديك في طبقة SQLite محلية مغلقة تعيد `uprn` و`usrn` و`toid` بتكلفة $0/استعلام.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "تغطية البيانات والتخزين وشروط SaaS",
+			rows: [
+				{
+					topic: "نموذج تغطية عناوين المملكة المتحدة",
+					competitor: {
+						value: "✓ Royal Mail PAF + OS جاهزة",
+						detail: "نقاط تسليم بريطانية معتمدة دون الحاجة لعقد خاص مع Royal Mail.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "طبقات مفتوحة (95.25% مع OSM) أو BYOD OS",
+						detail:
+							"تطابق بيانات المملكة المتحدة المتساهلة دون OSM نسبة 79.00% ≤ 1 كم / 64.75% ≤ 100 م (و97.00% / 95.25% مع OSM)، أو عقارات بريطانية معتمدة كاملة عبر OS AddressBase Core بنظام BYOD للعميل.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "استخراج البيانات والتخزين الدائم",
+					competitor: {
+						value: "✕ استخراج PAF وتخزينه المؤقت محظوران",
+						detail:
+							"تحظر شروط المستخدم النهائي لـ Royal Mail PAF بناء قاعدة بيانات محلية أو الاحتفاظ بنسخ PAF بعد إنهاء التعاقد.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ خزّن الإحداثيات المفتوحة إلى الأبد",
+						detail:
+							"احتفظ بالإحداثيات المُرمَّزة جغرافيًا من السجلات المفتوحة وOpenStreetMap بشكل دائم، أو طبّق حدود ترخيص OS الخاص بك محليًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تقارير SaaS متعددة المستأجرين / ISV",
+					competitor: {
+						value: "تقارير عملاء SAME مطلوبة",
+						detail:
+							"يجب على مزوّدي البرمجيات الذين يخدمون شركات عملاء خارجية إلزام كل عميل بشروط المستخدم النهائي والإبلاغ عن اسم كل عميل ورقم شركته وعنوانه واستخدامه إلى Allies Computing.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ لا تقارير لكل عميل",
+						detail:
+							"يغطي ترخيص تجاري واحد خدمات SaaS المملوكة دون الإفصاح عن قوائم العملاء (إعادة البيع المستقلة OEM عبر اتفاقية المؤسسات).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل الحر وWASM بالمتصفح",
+					competitor: {
+						value: "API سحابية تعتمد على الرمز البريدي أولًا",
+						detail: "تتطلب طلبات HTTP مباشرة إلى خوادم Postcoder؛ دون محلل WebAssembly دون اتصال.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي محلي بحجم 22 ميجابايت",
+						detail:
+							"يحلّل عناوين السطر الواحد البريطانية غير المنسّقة (الضواحي التابعة والشقق والرموز البريدية) دون اتصال في Node.js أو تبويب المتصفح.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن باقات الأرصدة الشهرية المعلنة لـ UK PAF لدى Postcoder (محوّلة من الجنيه الإسترليني دون ضريبة القيمة المضافة بسعر $1.26/£1؛ وتستهلك `/pafaddressbase` وIreland Eircode أرصدة أكثر بـ 2.25 مرة) مع الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Postcoder مع استعلامات UPRN البريطانية والضواحي التابعة؟"
+	intro="قارن عنوانًا بسطر واحد في لندن يتضمن ضاحية تابعة (`East Acton`) عندما تحتاج إلى المكوّنات المحلَّلة ومعرّف UPRN بريطاني أو إحداثية على مستوى المبنى معًا:"
+	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
+	competitorName="Postcoder"
+	chips={[
+		{ tag: "house_number", text: "55" },
+		{ tag: "street", text: "Old Oak Common Lane" },
+		{ tag: "dependent_locality", text: "East Acton" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "W3 7BA" },
+	]}
+	competitorOutcome="2.0–4.5 رصيد · استخراج PAF محظور"
+	competitorMeta="يستهلك 2.0 رصيد لـ UK PAF أو 4.5 رصيد لـ PAF + OS AddressBase + UPRN في كل استدعاء، مع انتهاء صلاحية الأرصدة غير المستخدمة في الباقات الشهرية."
+	mailwomanOutcome="تحليل محلي · BYOD OS أو OSM"
+	mailwomanMeta="يحافظ على East Acton بوصفها dependent_locality دون اتصال في WebAssembly أو Node.js، ويطابق محليًا مع OpenStreetMap أو طبقة SQLite الخاصة بك من OS AddressBase Core."
+/>
+
+## لماذا تنتقل الفرق البريطانية والأوروبية من Postcoder \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "توقّف عن دفع £56.75 لكل 1,000 استعلام للحصول على معرّفات UPRN والإحداثيات البريطانية",
+			body: "على باقة Postcoder الشهرية بـ 100,000 رصيد (£1,261/شهريًا دون ضريبة القيمة المضافة)، لا تغطي `/pafaddressbase` بمعدل 4.5 رصيد سوى 22,222 استعلامًا. يمكن لفرق الاتصالات والتأمين والقطاع العام في المملكة المتحدة التي تمتلك OS AddressBase Core تركيبه محليًا في Mailwoman وتشغيل ملايين استعلامات UPRN بترخيص تجاري أو مؤسسي ثابت.",
+		},
+		{
+			title: "تخلّص من تقارير قوائم العملاء SAME في تطبيقات B2B SaaS",
+			body: "يجب على مزوّدي البرمجيات الذين يدمجون Postcoder لصالح مؤسسات عملاء خارجية تتبع وإبلاغ رقم شركة كل عميل وعنوانه وعدد استعلاماته بموجب قواعد SAME الخاصة بـ Royal Mail. أما Mailwoman فيعمل داخل منظومتك دون أي تتبع لكل مستأجر.",
+		},
+		{
+			title: "استخدم التفويض الهجين إلى OS Data Hub عند الحاجة فقط",
+			body: "يعمل نمط `@mailwoman/geocoder-service/os` في Mailwoman محليًا أولًا عبر 248 بلدًا خارج بريطانيا ويرفض النصوص غير العناوين محليًا قبل استدعاء مفتاح Ordnance Survey Data Hub API الخاص بك.",
+		},
+		{
+			title: "خزّن الإحداثيات بشكل دائم وشغّل دون اتصال بالكامل",
+			body: "احتفظ بإحداثيات المملكة المتحدة والعالم في مستودع بياناتك دون بنود حذف ما بعد الإنهاء الخاصة بـ PAF، وشغّل النظام داخل بنية تحتية معزولة في المملكة المتحدة أو الاتحاد الأوروبي.",
+		},
+	]}
+/>
+
+راجع [أسعار Postcoder](https://postcoder.com/pricing) و[تكاليف أرصدة Postcoder](https://postcoder.com/docs/credit-costs).
+
+<CompareCTA
+	heading="شغّل تحليل العناوين البريطانية وOS AddressBase محليًا"
+	lead="حلّل الضواحي التابعة والشقق والرموز البريدية خلال أجزاء من الثانية دون حزم أرصدة أو تقارير عوائد لكل عميل."
+	links={[
+		{ label: "اجلب بيانات OS AddressBase الخاصة بك", to: "/guides/bring-your-own-address-data" },
+		{ label: "الاتصالات وتخطيط ألياف MDU في المملكة المتحدة", to: "/features/telecom-fiber-mdu" },
+		{ label: "مقارنة جميع واجهات API للتحقق من العناوين", to: "/compare/address-validation-apis" },
+	]}
+/>

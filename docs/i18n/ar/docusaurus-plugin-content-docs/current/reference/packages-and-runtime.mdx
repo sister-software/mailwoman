@@ -1,0 +1,60 @@
+---
+title: الحزم ووقت التشغيل
+description: اختر الحزمة المناسبة، وحدّد موقع بياناتها المثبّتة، وتحقق من متطلبات القرص.
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# الحزم ووقت التشغيل
+
+ثبّت `mailwoman` لتحليل العناوين. وللعثور على الإحداثيات، أضف مُطابِقًا و[بيانات جغرافية](./data-and-locales.mdx).
+
+## التثبيت لأول عملية تحليل
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+تتضمن الحزمة المصنّف والنموذج المستخدَمين في [حلّل أول عنوان لك](../start.mdx). ثبّت أي حزمة ذات نطاق (`@mailwoman/*`) بشكل منفصل إذا كان تطبيقك يستوردها مباشرةً.
+
+## الحزم
+
+| الحزمة                            | الغرض                  | الواجهة العامة المستخدمة هنا                                                                                          |
+| --------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | واجهة CLI ومكتبة       | أمرا `mailwoman` و`mw`؛ وحزمة `mailwoman` للتحليل و`mailwoman/geocode` للترميز الجغرافي.                              |
+| `@mailwoman/neural`               | المصنّف                 | `NeuralAddressClassifier`.                                                                                            |
+| `@mailwoman/neural-weights-en-us` | ملفات النموذج          | يحمّلها المصنّف تلقائيًا.                                                                                                |
+| `@mailwoman/codex`                | الأعراف البريدية       | تصنيفات المكوّنات والدوال المساعدة الخاصة بكل بلد.                                                                     |
+| `create-mailwoman`                | منشئ هياكل المشاريع    | `npm create mailwoman` (`checkout-browser`, `api-docker`, `drop-in-proxy`, `warehouse-dedupe`, `byod-address-layer`). |
+| `@mailwoman/browser-runtime`      | وقت تشغيل WASM للمتصفح | `ParserWorkerClient` والترميز الجغرافي المستضاف أو المحلي في المتصفح ([الدليل](../guides/parse-in-browser.mdx)).      |
+| `@mailwoman/maplibre-geocoder`    | أداة تحكم MapLibre     | أداة ترميز جغرافي ميسَّرة الاستخدام ومحوّل `MaplibreGeocoderApi` ([الدليل](../guides/maplibre-geocoder.mdx)).            |
+| `@mailwoman/geocoder-service`     | خدمة الترميز الجغرافي  | محرك الترميز الجغرافي المحلي وتفويض OS Data Hub ([الدليل](../guides/bring-your-own-address-data.mdx)).                |
+
+## العملاء والإضافات والملحقات المرافقة
+
+| التكامل                                                         | التوزيع                                                                                                                                                                                 | الدليل                                                                 |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **إضافة QGIS** (`Mailwoman Address Geocoder`)                   | [مستودع إضافات QGIS](https://plugins.qgis.org/plugins/mailwoman/) و[`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                                | [استخدام إضافة QGIS](../guides/use-qgis-plugin.mdx)                    |
+| **عملاء HTTP لـ Python وRust** (`mailwoman-client`)             | [PyPI](https://pypi.org/project/mailwoman-client/) و[crates.io](https://crates.io/crates/mailwoman-client) (+ `python-starter`, `rust-starter`)                                         | [عملاء Python وRust](../guides/use-python-and-rust-clients.mdx)        |
+| **إجراء GitHub Action وGitLab CI** (`register-validate-action`) | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) و[`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [أتمتة ضمان جودة السجلات في CI](../guides/automate-register-qa-ci.mdx) |
+| **ملحق DuckDB** (`duckdb-mailwoman`)                            | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                           | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                         |
+| **ملحق PostgreSQL / PostGIS** (`pg_mailwoman`)                  | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                   | [PostgreSQL وPostGIS](../guides/postgis-enrichment.mdx)                |
+
+## متغيرات وقت التشغيل وأولوية المسارات \{#runtime-variables-and-path-precedence\}
+
+شغّل `mailwoman doctor --verbose` لمعرفة المسارات التي يستخدمها التثبيت لديك.
+
+| المتغير                  | السلوك                                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | الجذر المخصص للبيانات المُنزَّلة وملفات وقت التشغيل. القيمة الافتراضية هي دليل بيانات المنصة.                                                                                                                                                                        |
+| `MAILWOMAN_CANDIDATE_DB` | يثبّت مسار قاعدة بيانات المرشّحين. يفحص مسار مطابقة المرشّحين خيار الاستدعاء الصريح أولًا، ثم هذا المتغير، ثم التحديد النشط، ثم المسار التقليدي تحت جذر البيانات. ويؤدي ملف مثبّت مفقود إلى عدم وجود مسار لقاعدة المرشّحين. مرّر `none` لاختيار الواجهة الخلفية WOF FTS. |
+| `MAILWOMAN_WOF_DB`       | يوفّر مسارات قواعد البيانات الإدارية لـ WOF مفصولة بفواصل عند غياب `--resolve-db`. وفي غياب كليهما، يقرأ الترميز الجغرافي مستخرجات WOF من التحديد النشط، ثم المسارات التقليدية تحت جذر البيانات إذا لم يسرد التحديد أي مستخرجات.                                   |
+| `MW_LOCALE`              | يوفّر تلميح إعدادات محلية من البيئة لمسار وقت التشغيل عندما لا يمرّر المستدعي إعدادات محلية.                                                                                                                                                                        |
+| `MAILWOMAN_MODEL_CARD`   | يوفّر أول مسار لبطاقة النموذج يحاول تقرير الصحة في الخادم الأصلي قراءته. وفي حال كان الملف مفقودًا أو غير مقروء، يرجع إلى بطاقة أوزان en-US المثبّتة، ثم إلى نسخة المستودع.                                                                                          |
+
+يحدّد `MAILWOMAN_DATA_ROOT` دليلًا، بينما يثبّت `MAILWOMAN_CANDIDATE_DB` و`MAILWOMAN_WOF_DB` مسارات قواعد البيانات. ويحظى مسار قاعدة البيانات الصريح بأولوية على متغير البيئة المقابل حيثما يقبل المُطابِق المنشور مسارًا صريحًا. وقد يترك تثبيت قاعدة مرشّحين مفقودة الواجهة الخلفية WOF FTS متاحةً. يتخطى المُرمِّز الجغرافي مسارات WOF المثبّتة المفقودة ويعيد خطأً إذا لم يبقَ أي مسار صالح. كما يرفع أي ملف غير مقروء مدرَج في التحديد النشط خطأً. شغّل `mailwoman doctor` في كل بيئة نشر للتأكد من المسارات وقواعد البيانات النشطة.
+
+## أحجام الحزم
+
+استخدم `npm view mailwoman dist.unpackedSize` لمعرفة حجم الحزمة المنشورة بالبايت، واستعلم عن `@mailwoman/neural-weights-en-us` بشكل منفصل لمعرفة حجم حزمة النموذج. لا يتضمن أي من الرقمين الاعتماديات أو قواعد البيانات الجغرافية. راجع [البيانات القابلة للتنزيل](/product/limits-and-status) للاطلاع على أحجام الحزم.

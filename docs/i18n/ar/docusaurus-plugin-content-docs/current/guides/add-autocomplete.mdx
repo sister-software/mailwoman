@@ -1,0 +1,140 @@
+---
+title: إضافة الإكمال التلقائي لأسماء الأماكن
+description: شغّل نقطة نهاية لاقتراح أسماء الأماكن وتحقّق من أحداث الكتابة التي ترسل طلبات.
+role: guide
+source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
+verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# إضافة الإكمال التلقائي لأسماء الأماكن
+
+استخدم محوّل الحالات المنتهية (FST) الموجود في `@mailwoman/neural-weights-en-us` لاقتراح **أسماء الأماكن** أثناء الكتابة. يعمل هذا المحوّل دون قاعدة بيانات جغرافية. وكل اقتراح عبارة عن اسم مكان مع معرّفه في Who's On First. أما الإحداثيات وعناوين الشوارع وأدلة التسليم فتأتي من مصادر أخرى. يشغّل هذا الدليل نقطة نهاية JSON محلية ويتحقق منها باستخدام تسلسل ثابت من أحداث الكتابة.
+
+## المتطلبات المسبقة
+
+<CommonPrerequisites />
+
+ثبّت الحزمتين اللتين يستخدمهما المثال:
+
+```sh npm2yarn
+npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+```
+
+تحقّق من وجود الملف `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin` في هذا المشروع قبل بدء تشغيل الخادم. المسار نسبي بالنسبة إلى مجلد المشروع. ويميّز [مرجع البيانات والأقاليم](../reference/data-and-locales.mdx) بين فهرس أسماء الأماكن هذا وقواعد البيانات الجغرافية اللازمة لمطابقة الإحداثيات.
+
+يجب أن يكون المنفذ 3000 على جهازك متاحًا لنقطة النهاية المحلية.
+
+## 1. شغّل نقطة نهاية للاقتراحات
+
+احفظ هذه الشيفرة باسم `autocomplete-server.ts`. تقوم بتحميل ملف FST مرة واحدة وتخدم `GET /suggest?q=...` على جهازك. أبقِ هذه العملية قيد التشغيل أثناء فحص نقطة النهاية في الخطوة التالية.
+
+```ts
+import { createServer } from "node:http"
+import { readFile } from "node:fs/promises"
+import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
+
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url ?? "/", "http://localhost")
+
+	if (url.pathname !== "/suggest") {
+		response.writeHead(404).end()
+
+		return
+	}
+
+	const query = url.searchParams.get("q")?.trim() ?? ""
+
+	const entries: Suggestion[] =
+		query.length < 3
+			? []
+			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
+					({ name, placetype, wofID }) => ({ name, placetype, wofID })
+				)
+
+	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
+})
+```
+
+شغّل `node autocomplete-server.ts` في الطرفية الأولى. يطبع الخادم:
+
+```text
+Serving suggestions at http://127.0.0.1:3000/suggest
+```
+
+## 2. افحص المدخلات المكتوبة
+
+احفظ هذا الملف باسم `autocomplete-check.ts` في المشروع نفسه. يرسل سبعة أحداث إدخال إلى نقطة النهاية قيد التشغيل. يتخطّى العميل المدخلات الأقصر من ثلاثة محارف بعد التشذيب، ويكبح الحدث عندما يُبقي التشذيب الاستعلام مطابقًا للطلب السابق. يختار التطبيق هذه القواعد بنفسه.
+
+```ts
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+let requests = 0
+let lastQuery = ""
+
+for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
+	const query = input.trim()
+
+	if (query.length < 3) {
+		console.log(`${JSON.stringify(input)}: skipped (short)`)
+
+		continue
+	}
+
+	if (query === lastQuery) {
+		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
+
+		continue
+	}
+
+	lastQuery = query
+	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
+
+	requests++
+
+	if (!response.ok) throw new Error(`HTTP ${response.status}`)
+	const data = (await response.json()) as { entries: Suggestion[] }
+
+	console.log(
+		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
+	)
+}
+
+console.log(`HTTP requests: ${requests} of 7 input events`)
+```
+
+شغّل `node autocomplete-check.ts` في طرفية ثانية أثناء تشغيل الخادم. في تشغيل المثال، طبع العميل:
+
+```text
+"s": skipped (short)
+"sa": skipped (short)
+"san": San Antonio (locality); San Diego (locality)
+"san ": skipped (unchanged)
+"san f": San Francisco (locality); San Fernando (locality)
+"san fr": San Francisco (locality); San Francisco Township (localadmin)
+"san franc": San Francisco (locality); San Francisco Township (localadmin)
+HTTP requests: 4 of 7 input events
+```
+
+أرسلت أربعة من أحداث الإدخال السبعة طلبات HTTP: وهي `san` و`san f` و`san fr` و`san franc`. كان الحدثان الأولان أقل من قاعدة المحارف الثلاثة في هذا المثال، وأدّى تشذيب `san ` إلى الاستعلام `san` المطلوب مسبقًا. كما يتحقق الخادم من الاستعلامات القصيرة أيضًا، بحيث يخضع الطلب المباشر لقاعدة الطول نفسها التي يطبّقها العميل. ويُبقي الخيار `dedupeByName: true` مدخلًا واحدًا لكل اسم معروض، وهو ما يغيّر النتيجة الثانية لـ `san franc` عن الإعداد الافتراضي في واجهة سطر الأوامر؛ إذ يترك مثال واجهة سطر الأوامر في [صفحة القدرات](/product/capabilities#place-name-autocomplete) إزالة التكرار متوقفة.
+
+تبقى نقطة النهاية متاحة بعد فحص العميل؛ أوقفها بالضغط على Ctrl+C عند الانتهاء. في تطبيق فعلي، أرسل القيمة الحالية لحقل البحث إلى `/suggest` مع فحوصات التشذيب والطول وعدم تغيّر الاستعلام نفسها. قدّم نقطة النهاية من الأصل (origin) نفسه للتطبيق عندما تستدعيها صفحة متصفح. اعرض العناصر المُعادة في `entries` كاقتراحات أسماء أماكن قابلة للاختيار واحتفظ بكل `wofID` كمعرّف لمكانه. يقيس المثال عدد الطلبات لتسلسل كتابة ثابت واحد؛ فقِس زمن استجابة الخادم على مضيفك ومع مزيج مدخلاتك قبل اختيار مدة تأخير الإرسال (debounce).
+
+يعيد محوّل FST أسماءً مرتّبة من المعجم الجغرافي (Gazetteer) ومعرّف `wofID` لكل اقتراح. راجع [الترميز الجغرافي](/explanation/geocoding) للاطلاع على عملية البحث المنفصلة التي توفّر إحداثية، و[الثقة والحدود](/explanation/confidence-and-limits) للاطلاع على حدود الأدلة.
