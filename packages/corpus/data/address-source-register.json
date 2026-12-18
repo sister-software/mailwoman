@@ -1,7 +1,7 @@
 {
 	"registerID": "address-source-register",
 	"version": "0.1.0",
-	"contentDigest": "35da53846329c35534bfd5d0d6108f51c54defa2399ea22b104c8b8f4f9d751c",
+	"contentDigest": "ffff43421a9119317df9ef2c89038f5d192d78cf945cf3864088d8b593d707cf",
 	"provenance": {
 		"source": "mailwoman-research",
 		"sourceVersion": "global-address-corpus-spec-v3",
@@ -3226,6 +3226,84 @@
 			"note": "An access label from the original memo: the download costs nothing. It states no grant. The research pass recorded no publisher, so this decision is scoped to ie-mixed-regulatory-1 alone."
 		},
 		{
+			"state": "elected",
+			"electedTerms": "Government Open Data License – India (GODL-India)",
+			"spdx": "LicenseRef-GODL-India",
+			"termsVersion": "2017-02-13",
+			"retrievedCopy": "packages/corpus/data/licenses/in-godl-india-2017.md",
+			"retrievedAt": "2026-12-18",
+			"electedBecause": "Ministry of Panchayati Raj, Government of India publishes the Local Government Directory (LGD) via data.gov.in and lgdirectory.gov.in under Government Open Data License – India (The Gazette of India: Extraordinary, Part I—Section 1, No. 42, 2017-02-13, `Gazette_Notification_OGDL.pdf`, 1,179,227 bytes, sha256 `b338e0cfacc9cdc83a40950feaaf5ac9d2396b43d3105f99f7d494921c7e3ebe`). Section 3 grants a worldwide, royalty-free, non-exclusive license to use, adapt, publish, add value, and create derivative works for all lawful commercial and non-commercial purposes, conditioned on attribution and non-endorsement (Sections 4–5), with zero share-alike and excluding personal information (Section 6).",
+			"obligations": [
+				{
+					"obligation": "attribution",
+					"strength": "required",
+					"quote": "The user must acknowledge the provider, source, and license of data by explicitly publishing the attribution statement, including the DOI (Digital Object Identifier), or the URL (Uniform Resource Locator), or the URI (Uniform Resource Identifier) of the data concerned.",
+					"text": "Ministry of Panchayati Raj, Government of India, Local Government Directory (LGD), https://lgdirectory.gov.in/. Published under Government Open Data License – India: https://www.data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf.",
+					"because": "GODL-India Sections 4(a)–(c) and 5 require attribution with URL and non-endorsement."
+				}
+			],
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Published under GODL-India Section 3."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to use and adapt the dataset."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to adapt, translate, add value, and create derivative works."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits creating derivative works, products, and services for commercial and non-commercial purposes with zero share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits publishing the data in original or adapted form subject to Section 4 attribution and non-endorsement."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits distributing derivative products and services with zero share-alike."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits all lawful commercial and non-commercial purposes."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits commercial products and services under attribution and non-endorsement."
+				}
+			},
+			"licenseID": "unchecked-access-free-in-ministry-of-panchayati-raj"
+		},
+		{
 			"licenseID": "unchecked-access-free-it-it-mixed-regulatory-1",
 			"state": "unchecked",
 			"publisherStatement": "Free",
@@ -4402,6 +4480,84 @@
 			"state": "unchecked",
 			"publisherStatement": "Free-reg",
 			"note": "An access label: free after registration. It states no grant. The research pass recorded no publisher, so this decision is scoped to ie-business-legal-1 alone."
+		},
+		{
+			"state": "elected",
+			"electedTerms": "Government Open Data License – India (GODL-India)",
+			"spdx": "LicenseRef-GODL-India",
+			"termsVersion": "2017-02-13",
+			"retrievedCopy": "packages/corpus/data/licenses/in-godl-india-2017.md",
+			"retrievedAt": "2026-12-18",
+			"electedBecause": "Department of Posts (India Post), Ministry of Communications, Government of India publishes the All India Pincode Directory (data.gov.in resource `5c2f62fe-5afa-4119-a499-fec9d604d5bd`) and All India Pincode Boundary GeoJSON under Government Open Data License – India (The Gazette of India: Extraordinary, Part I—Section 1, No. 42, 2017-02-13, `Gazette_Notification_OGDL.pdf`, 1,179,227 bytes, sha256 `b338e0cfacc9cdc83a40950feaaf5ac9d2396b43d3105f99f7d494921c7e3ebe`). Section 3 grants a worldwide, royalty-free, non-exclusive license to use, adapt, publish, add value, and create derivative works for all lawful commercial and non-commercial purposes, conditioned on attribution and non-endorsement (Sections 4–5), with zero share-alike and excluding personal information (Section 6).",
+			"obligations": [
+				{
+					"obligation": "attribution",
+					"strength": "required",
+					"quote": "The user must acknowledge the provider, source, and license of data by explicitly publishing the attribution statement, including the DOI (Digital Object Identifier), or the URL (Uniform Resource Locator), or the URI (Uniform Resource Identifier) of the data concerned.",
+					"text": "Department of Posts (India Post), Ministry of Communications, Government of India, All India Pincode Directory and Pincode Boundary GeoJSON, Open Government Data Platform India (data.gov.in), https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month. Published under Government Open Data License – India: https://www.data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf.",
+					"because": "GODL-India Sections 4(a)–(c) and 5 require attribution with URL and non-endorsement."
+				}
+			],
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Published on data.gov.in under GODL-India Section 3."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to use and adapt the dataset."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 grants the right to adapt, translate, add value, and create derivative works."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits creating derivative works, products, and services for commercial and non-commercial purposes with zero share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits publishing the data in original or adapted form subject to Section 4 attribution and non-endorsement."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 permits distributing derivative products and services with zero share-alike."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits all lawful commercial and non-commercial purposes."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "GODL-India Section 3 explicitly permits commercial products and services under attribution and non-endorsement."
+				}
+			},
+			"licenseID": "unchecked-access-free-registration-in-department-of-posts-india-post"
 		},
 		{
 			"licenseID": "unchecked-access-free-registration-in-in-mixed-regulatory-1",
@@ -122492,6 +122648,38 @@
 			"publisher": "Federal Administration for Geodetic and Real Property Affairs",
 			"sourceURL": "https://www.katastar.ba/koristenje",
 			"note": "No corpus source or shipped layer reads FGU FBiH data. Refused for corpus ingest and public distribution because IPP FBiH metadata and katastar.ba/koristenje restrict public access to viewing only and require written purpose-limited applications plus municipal fee tariffs (and cover only the FBiH entity). packages/corpus/lib/ba/address-records/fbih-inspire.ts is strictly a build-local or private adapter for authorized operators. See internal/records/evidence/rights/ba-fgu-fbih-2026-12-11/README.md."
+		},
+		{
+			"sourceID": "in-postal-1",
+			"iso2": "IN",
+			"sector": "postal",
+			"name": "All India Pincode Directory and Pincode Boundary GeoJSON (data.gov.in resource 5c2f62fe-5afa-4119-a499-fec9d604d5bd)",
+			"status": "verified-authority",
+			"asserts": ["observation"],
+			"authorityBasis": "The Department of Posts, Ministry of Communications, Government of India publishes the All India Pincode Directory and All India Pincode Boundary GeoJSON on Open Government Data Platform India (data.gov.in)",
+			"geometry": "present",
+			"license": "unchecked-access-free-registration-in-department-of-posts-india-post",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Free public open-data release on data.gov.in (bulk CSV download requires registered data.gov.in API key or portal login)",
+			"publisher": "Department of Posts (India Post)",
+			"sourceURL": "https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month",
+			"note": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Attribution required with non-endorsement; commercial use, adaptation, and redistribution permitted with zero share-alike."
+		},
+		{
+			"sourceID": "in-public-administration-1",
+			"iso2": "IN",
+			"sector": "public-administration",
+			"name": "Local Government Directory (LGD)",
+			"status": "verified-authority",
+			"asserts": ["observation"],
+			"authorityBasis": "The Ministry of Panchayati Raj, Government of India maintains the Local Government Directory (LGD) of states, districts, sub-districts, blocks, gram panchayats, villages, and urban local bodies published via data.gov.in",
+			"geometry": "absent",
+			"license": "unchecked-access-free-in-ministry-of-panchayati-raj",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Free public open-data release via lgdirectory.gov.in and data.gov.in",
+			"publisher": "Ministry of Panchayati Raj",
+			"sourceURL": "https://lgdirectory.gov.in/",
+			"note": "Published under Government Open Data License - India (Gazette of India, 2017-02-13, archived in packages/corpus/data/licenses/in-godl-india-2017.md). Attribution required with non-endorsement; commercial use, adaptation, and redistribution permitted with zero share-alike."
 		}
 	]
 }
