@@ -1,0 +1,31 @@
+---
+title: Por que uma coordenada de geocodificação tem um nível de precisão
+description: Como a identidade do lugar, os registros geográficos disponíveis e a seleção de coordenadas determinam o que um ponto pode representar.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/resolver/lib/street/tier.ts, packages/resolver-wof-sqlite/lib/lookup/reverse.ts
+verified-with: published mailwoman and @mailwoman/resolver-wof-sqlite v11.0.0 source, inspected 2026-11-24. Geographic output awaits a versioned data run
+---
+
+# Por que uma coordenada de geocodificação tem um nível de precisão
+
+Por que o Mailwoman pode retornar uma coordenada para um endereço completo de rua sem localizar o edifício correspondente? O analisador identifica trechos de texto como rua, número do imóvel e localidade. O geocodificador pesquisa registros geográficos para esses componentes. Ele pode encontrar um ponto de endereço, um ponto estimado em uma rua ou apenas um ponto representativo de um código postal (CEP) ou de um lugar. `resolution_tier` indica qual tipo de registro forneceu a coordenada selecionada.
+
+## O resolvedor identifica lugares antes de selecionar um ponto \{#the-resolver-identifies-places-before-selecting-a-point\}
+
+Um analisador consegue rotular `New York` como localidade sem um banco de dados geográfico. Já um resolvedor consulta o índice de lugares instalado para saber quais registros de localidade têm esse nome. Ele pode usar um país informado, um código postal (CEP), um lugar pai ou uma preferência de proximidade para filtrar e ordenar candidatos. Uma correspondência de nome pode identificar uma cidade e ainda assim deixar a rua e o edifício sem resolução. [A explicação sobre análise de endereços](./parsing.mdx) descreve a decisão anterior de rotulagem.
+
+O resolvedor anexa identidades e alternativas à árvore analisada. O extrator de geocodificação então seleciona uma coordenada a partir das evidências resolvidas. A pontuação de ranqueamento de um candidato compara lugares possíveis para aquela resposta. Ela não mede a distância até o destino real. [Como o Mailwoman classifica lugares, marcos e estabelecimentos](./ranking.mdx) explica por que conformidade espacial, população e proeminência via QRank regem essa ordenação entre camadas. A [referência de dados e localidades](../reference/data-and-locales.mdx) lista os pacotes geográficos publicados. Um pacote listado não comprova que ele esteja instalado nem que contenha uma linha para o endereço de entrada.
+
+## O registro selecionado determina o nível \{#the-selected-record-determines-the-tier\}
+
+O extrator de resultados dá preferência a um ponto de endereço correspondido. Se não houver um ponto adequado, ele pode usar um ponto interpolado de número do imóvel, um ponto de rua ou um código postal (CEP) ou lugar administrativo resolvido. Um estabelecimento (_venue_) correspondido pode fornecer outro ponto. Um endereço com `house_number` analisado pode, portanto, retornar uma coordenada `admin` ou `postcode` quando nenhum registro mais fino corresponder. O texto analisado permanece no resultado; `resolution_tier` descreve a coordenada.
+
+Um ponto de endereço vem de uma linha registrada. A interpolação calcula uma posição a partir de uma faixa de numeração de rua. Um ponto de rua ou de lugar representa uma área maior. O campo `coordinate_source` retornado identifica uma linha carimbada de ponto de endereço ou interpolação quando essa linha registra fonte e versão de lançamento. O ramo de marcos publicado também pode carimbar uma fonte de estabelecimento. O campo pode ser `null` quando o nível ou a linha selecionada não fornece carimbo. `epistemic_status` informa que tipo de afirmação a evidência selecionada sustenta, independentemente do nível. O [esquema de resultado](../reference/schema.mdx#geocode-result-and-provenance) define esses campos e suas condições.
+
+O mecanismo selecionado pode reportar `uncertainty_m`, um raio em metros. Um valor `null` significa que nenhum raio foi informado. Um raio pequeno ou muitas casas decimais não estabelecem precisão observada para a entrada. Comprovar precisão requer comparação com posições conhecidas de forma independente para uma instalação de dados identificada e uma população de entradas específica.
+
+## O que uma coordenada não pode estabelecer \{#what-a-coordinate-cannot-establish\}
+
+A geocodificação reversa parte de uma coordenada fornecida pelo chamador. O resolvedor reverso publicado pesquisa caixas delimitadoras administrativas e pode verificar polígonos quando os dados de polígono estão disponíveis. Se nenhum polígono confirmar um lugar, ele pode retornar um resultado aproximado do centroide mais próximo. A contenção relatada descreve a relação entre o ponto fornecido e a geometria administrativa disponível. Ela não consegue estabelecer que o ponto fornecido marque um edifício nem um endereço entregável. O [guia de geocodificação reversa](../guides/reverse-geocode.mdx) mostra a tarefa do chamador e o campo de contenção retornado.
+
+Consulte [Geocodifique um arquivo de endereços](../tutorials/geocode-a-file.mdx) para consultas diretas de ponta a ponta, [Limites atuais do produto](/product/limits-and-status) para disponibilidade de pacotes e [Confiança e ambiguidade](./confidence-and-limits.mdx) para usar em conjunto o nível, a fonte, as alternativas e o estado não resolvido.

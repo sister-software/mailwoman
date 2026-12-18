@@ -1,0 +1,130 @@
+---
+title: Inspecione as decisões por trás de uma análise
+description: Capture um rastreamento do analisador, verifique seus intervalos rotulados e leia os campos de localidade, tipo de consulta e pontuação.
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Inspecione as decisões por trás de uma análise
+
+Você salvará um rastreamento (_trace_) do analisador para o mesmo endereço usado no [tutorial da primeira análise](../start.mdx) e depois executará um pequeno script que verifica cada intervalo retornado e imprime as decisões que levaram à árvore. O exercício leva cerca de dez minutos depois que os pacotes daquele tutorial estiverem instalados.
+
+## Pré-requisitos \{#prerequisites\}
+
+- <NodeRequirement />.
+- O diretório de projeto criado em [Instale o Mailwoman e inspecione uma primeira análise](../start.mdx), com `mailwoman` instalado.
+- A entrada exata `apt 4b 350 5th ave new york ny 10118`. Os intervalos e pontuações impressos pertencem a essa entrada e às versões de pacote indicadas.
+
+## 1. Salve o rastreamento do analisador \{#1-save-the-parser-trace\}
+
+Execute o comando instalado a partir do diretório do projeto:
+
+```sh
+npx mailwoman parse --debug "apt 4b 350 5th ave new york ny 10118" > trace.json
+```
+
+O comando grava o rastreamento JSON completo em `trace.json`. Ele também imprime um aviso na saída de erro padrão quando não encontra um índice de prefixos de código postal (CEP), informando que o prior de região âncora está desativado. A análise abaixo foi capturada com esse aviso visível. Mantenha as mensagens de diagnóstico visíveis ao executar o comando.
+
+## 2. Escreva um leitor de rastreamento \{#2-write-a-trace-reader\}
+
+Salve este arquivo como `inspect-trace.ts` ao lado de `trace.json`:
+
+```ts
+import { readFile } from "node:fs/promises"
+
+interface TraceNode {
+	tag: string
+	value: string
+	start: number
+	end: number
+	confidence: number
+	children: TraceNode[]
+}
+
+interface Trace {
+	input: string
+	path: string
+	locale: { locale: string; source: string }
+	kind: { kind: string }
+	queryShape: { knownFormats: Array<{ format: string; span: { start: number; end: number; body: string } }> }
+	tree: { raw: string; roots: TraceNode[] }
+}
+
+const trace: Trace = JSON.parse(await readFile("trace.json", "utf8"))
+const raw = trace.tree.raw
+
+console.log("input:", trace.input)
+console.log("tree.raw:", raw)
+console.log("path:", trace.path)
+console.log("locale:", trace.locale.locale, `(${trace.locale.source})`)
+console.log("kind:", trace.kind.kind)
+
+for (const match of trace.queryShape.knownFormats) {
+	const { start, end, body } = match.span
+
+	console.log(`shape: ${match.format} [${start}, ${end}): ${JSON.stringify(body)}`)
+}
+
+function printNode(node: TraceNode, depth = 0): void {
+	const source = raw.slice(node.start, node.end)
+
+	if (source !== node.value) throw new Error(`Unexpected span for ${node.tag}`)
+	const indent = "  ".repeat(depth)
+
+	console.log(
+		`${indent}${node.tag} [${node.start}, ${node.end}): ${JSON.stringify(node.value)} score ${node.confidence.toFixed(3)}`
+	)
+
+	for (const child of node.children) {
+		printNode(child, depth + 1)
+	}
+}
+
+for (const root of trace.tree.roots) {
+	printNode(root)
+}
+```
+
+A interface `Trace` declara os campos que este leitor utiliza, dentre o documento de rastreamento maior. A verificação `raw.slice` compara o valor de cada nó com o texto em seus deslocamentos em `tree.raw`, o texto retornado junto com a árvore. Para esta entrada, cada substring selecionada corresponde exatamente ao valor exibido do nó.
+
+## 3. Leia o resultado \{#3-read-the-result\}
+
+```sh
+node inspect-trace.ts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+path: full
+locale: en-US (detected)
+kind: structured_address
+shape: postcode [31, 36): "10118"
+region [28, 30): "NY" score 0.962
+  locality [19, 27): "New York" score 0.972
+    street [11, 14): "5TH" score 0.970
+      unit [0, 6): "Apt 4B" score 0.963
+      house_number [7, 10): "350" score 0.967
+      street_suffix [15, 18): "Ave" score 0.961
+    postcode [31, 36): "10118" score 0.961
+```
+
+Encontre `"New York"` em `tree.raw`. Seu intervalo `[19, 27)` começa em 19 e termina antes de 27. O script verifica se o recorte nessas posições retorna o valor exibido. Todos os outros nós passam na mesma verificação nesta execução.
+
+A linha `shape` registra uma correspondência de formato postal no intervalo de cinco dígitos `"10118"`. Essa correspondência descreve a forma do token sem decidir seu país. O campo `locale` registra a escolha do analisador para a entrada completa, e o nó `postcode` final é a tag selecionada para esse intervalo.
+
+`path: full` registra que a entrada utilizou o caminho completo do analisador. `kind: structured_address` é a decisão de tipo de consulta. Esta execução da CLI não forneceu localidade. Com `MW_LOCALE` não definida, o analisador selecionou `en-US` a partir da entrada e registrou `locale.source` como `detected`. A chamada de biblioteca no primeiro tutorial também não passou localidade e retornou `en-US`.
+
+O `score` de cada nó é seu `confidence` retornado arredondado para três casas decimais para exibição. Esses valores descrevem a saída deste modelo para este endereço, e não a fração de rótulos corretos em outros endereços. O rastreamento também contém tempos por etapa. Como esses tempos dependem da máquina e das condições de execução, este exercício os omite da saída fixa.
+
+## O que você tem agora \{#what-you-have-now\}
+
+`trace.json` registra a entrada, as decisões de cada etapa e a árvore completa de componentes para uma análise. `inspect-trace.ts` verifica os intervalos e imprime os campos necessários para explicar esse resultado.
+
+## Próximos passos \{#next\}
+
+- [Esquema de resultado de análise e geocodificação](../reference/schema.mdx) lista os rótulos disponíveis e define os campos do resultado.
+- [API da biblioteca](../reference/library.mdx) lista os caminhos de importação e as opções de análise.
+- [Como o Mailwoman transforma texto em uma análise](../explanation/parsing.mdx) explica como as etapas e o decodificador produzem esta árvore.

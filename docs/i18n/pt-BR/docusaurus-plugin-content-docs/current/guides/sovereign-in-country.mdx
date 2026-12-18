@@ -1,0 +1,99 @@
+---
+title: Implantar uma pilha soberana no país
+description: Execute servidores HTTP e OGC API do Mailwoman dentro de um enclave isolado (air-gapped) ou de residência nacional com zero saída de rede, verificação offline de licença Ed25519 e guardas de obrigações de licença.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Implantar uma pilha soberana no país
+
+Execute análise de endereços, geocodificação direta e geocodificação reversa e verificação de licença inteiramente dentro de uma fronteira nacional ou enclave isolado (air-gapped) com zero requisições de rede de saída.
+
+O Mailwoman inclui os pesos do modelo dentro da imagem de contêiner ou do pacote npm, valida chaves de licença Ed25519 offline contra um registro compilado de chaves públicas e aplica `MAILWOMAN_DATA_POLICY` para que conjuntos de dados restritos sejam bloqueados antes de qualquer download ou carregamento de camada.
+
+## Pré-requisitos
+
+- <NodeRequirement /> ou Docker / Podman em `linux/amd64`.
+- Um diretório de dados pré-preparado transferido através da sua fronteira de mídia aprovada contendo `candidate.db` e quaisquer bancos de dados nacionais de endereços ou ruas.
+- Arquivos SQLite no modo rollback-journal para montagens de contêiner somente leitura (`:ro`). Um banco de dados SQLite deixado em modo write-ahead-log (WAL) precisa de um diretório gravável para seu arquivo `-shm`.
+
+## 1. Bloquear obrigações de licença restritas
+
+Defina `MAILWOMAN_DATA_POLICY` no seu ambiente antes de baixar ou carregar camadas de dados:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- Defina `MAILWOMAN_DATA_POLICY=no-share-alike` para bloquear qualquer pacote ou camada com obrigações `ODbL-1.0` ou `CC-BY-SA`.
+- Adicione `no-data-residency` (ou use `MAILWOMAN_DATA_POLICY=strict` para bloquear todas as seis classes de obrigações restritas ou não resolvidas) em hosts transfronteiriços ou compartilhados. Dentro de um enclave doméstico autorizado onde uma camada de residência local é permitida, defina `MAILWOMAN_DATA_POLICY="no-share-alike"` mantendo `no-data-residency` ativo em todos os outros lugares.
+
+## 2. Verificar licenças e prontidão do ambiente offline
+
+Verifique uma chave de plataforma (`mwl1…`) ou uma concessão de treinamento comercial (`mwt1…`) sem acesso à rede executando `mailwoman license verify` sem `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+Para verificar uma concessão de treinamento comercial offline, passe `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Ambos os comandos verificam a assinatura Ed25519 contra o registro de chaves públicas compilado em `@mailwoman/license/product/trust` e emitem zero requisições HTTP. Confirme os bancos de dados instalados, o estado ativo da licença e as obrigações das camadas anexadas com:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. Servir APIs HTTP e OGC com zero saída de rede
+
+Execute o contêiner em uma rede isolada (`--network none` ou uma bridge apenas interna sem gateway padrão) com seu diretório de dados preparado montado somente para leitura:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+Ao executar diretamente no Node dentro de uma VPC isolada (air-gapped), inicie o servidor unificado de API HTTP e OGC apontando para o seu `MAILWOMAN_DATA_ROOT` somente leitura:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+O servidor lê apenas bancos de dados SQLite locais e os pesos de modelo empacotados, expondo os endpoints nativos de análise/geocodificação e as rotas OGC API Common, Search e DGGS (`/`, `/conformance`, `/api`, `/collections`, `/search`, `/dggs`) em um único processo. Adicione `--serve-items` para expor `/collections/places/items` ou passe `--poi-db` para apontar `/collections/venues` para um banco de dados POI explícito fora de `MAILWOMAN_DATA_ROOT`.
+
+## Próximos passos dentro de um enclave soberano
+
+- **Auditar cadastros locais offline:** Execute relatórios de qualidade ISO 19160-3 e gere diffs de snapshot GeoJSON em nível de registro dentro do seu enclave com [Auditar cadastros de endereços e exportar diffs de snapshot](./audit-address-registers.mdx).
+- **Compilações de ruas somente domésticas:** Para conjuntos de dados sujeitos a restrições nacionais de exportação (como o Road Name Address Act da Coreia do Sul), consulte [Residência territorial e compilações somente locais](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **Dimensionamento de contêineres e sondas de integridade:** Consulte [Implantar o servidor em um contêiner](./deploy.mdx).
+
+## Soberania corporativa e licenciamento offline
+
+Para combinar chaves Ed25519 offline plurianuais, entrega de pacotes para ambientes isolados (air-gapped) ou uma revisão de arquitetura soberana, agende uma conversa.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Agendar conversa" />
+</p>
+
+## Relacionados
+
+- [Segurança e soberania de dados](/features/security-and-sovereignty) para visão geral de compras e conformidade.
+- [Criar camadas privadas de endereços e integrar APIs do Ordnance Survey](./bring-your-own-address-data.mdx) para camadas CSV privadas de clientes.
+- [Referência da CLI](../reference/cli.mdx) para todas as opções de `mailwoman license`, `mailwoman doctor` e `mailwoman serve`.

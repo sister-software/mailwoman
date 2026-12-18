@@ -1,0 +1,322 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Nominatim
+description: Compare o Mailwoman com o Nominatim em consumo de RAM para o planeta inteiro, tempo de configuração, precisão em endereços desorganizados, licenciamento do OpenStreetMap e compatibilidade drop-in.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Nominatim"
+	title="Nominatim vs Mailwoman"
+	subtitle="O Nominatim é o motor de busca padrão do OpenStreetMap, apoiado em um banco PostgreSQL pesado que leva dias para ser importado. O Mailwoman atende o planeta inteiro em menos de um gigabyte de RAM, lida com entradas reais desorganizadas e fala a API HTTP do Nominatim."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Ver gráficos de memória e configuração ↓", to: "#footprint", variant: "secondary" },
+		{ label: "Guia de migração drop-in", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM para o planeta inteiro",
+			competitorLabel: "Nominatim",
+			competitorValue: "128 GB+",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "Construção do índice global",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 dias",
+			mailwomanValue: "0 min",
+		},
+		{ label: "Nome comercial + endereço", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
+		{ label: "Apartamentos e salas", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "Memória e tempo de configuração" },
+		{ id: "accuracy", label: "Precisão" },
+		{ id: "compare", label: "Como eles se comparam" },
+		{ id: "why-switch", label: "Por que equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Nominatim"
+	competitorPoints={[
+		"Seu código exige IDs nativos de objetos do OpenStreetMap ou polígonos brutos de fronteiras do OpenStreetMap.",
+		"Você precisa de atualizações minuto a minuto do OpenStreetMap e já opera servidores PostgreSQL de grande porte.",
+		"Suas entradas são textos de endereço limpos e padronizados, e o licenciamento ODbL do OpenStreetMap se encaixa na sua stack.",
+	]}
+	mailwomanPoints={[
+		"Você quer auto-hospedar o planeta inteiro em uma VM ou contêiner pequeno em vez de uma máquina PostgreSQL de 128 GB.",
+		"Usuários reais digitam nomes comerciais, números de apartamento ou omitem vírgulas no campo de endereço.",
+		"Você quer cadastros nacionais de endereços (Estados Unidos, França, Austrália, Nova Zelândia, Japão, Taiwan) à frente de camadas opcionais do OpenStreetMap.",
+		"Você precisa de preenchimento automático integrado, análise no navegador ou um teste rápido drop-in usando @mailwoman/nominatim.",
+	]}
+/>
+
+## Memória, adequação à nuvem e tempo de configuração \{#footprint\}
+
+Auto-hospedar o Nominatim para o planeta inteiro significa provisionar um servidor de banco de dados dedicado e esperar dias até a importação no PostgreSQL terminar. O Mailwoman roda a partir de arquivos SQLite somente leitura em menos de um gigabyte de RAM — pequeno o bastante para uma VM de entrada ou contêiner na nuvem.
+
+<ComparisonBarChart
+	title="RAM necessária para o planeta inteiro (menor é melhor)"
+	subtitle="Mínimo oficial de importação global do Nominatim; memória aquecida medida em operação para o Mailwoman."
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "O dimensionamento oficial para importação do planeta inteiro exige 128 GB+ de RAM e disco NVMe de 1 TB+.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "Um único processo Node.js sobre arquivos SQLite somente leitura pré-compilados.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="nominatim" />
+
+<ComparisonBarChart
+	title="Tempo de importação global e construção do índice (menor é melhor)"
+	subtitle="Tempo de importação no banco de dados e indexação após os arquivos de origem estarem em disco."
+	unit="h"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ horas",
+			note: "Provisione o PostgreSQL, ajuste a memória e execute uma importação global do OpenStreetMap que leva vários dias.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 min de build",
+			note: "Analise imediatamente via npm; abra pacotes SQLite pré-compilados sem importação de banco de dados.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## Precisão no mundo real \{#accuracy\}
+
+O Nominatim espera textos limpos no formato dos registros do OpenStreetMap. Basta adicionar um nome comercial desconhecido ou um número de apartamento para o Nominatim falhar em quase todas as consultas. O Mailwoman analisa esses campos antes para que a busca ainda encontre a rua e o edifício corretos.
+
+<AccuracyChart
+	title="Precisão em consultas reais idênticas (maior é melhor)"
+	competitorName="Nominatim"
+	data={[
+		{ scenario: "Ruas de cadastros nacionais", competitor: 62, mailwoman: 97 },
+		{ scenario: "Nome comercial + endereço", competitor: 0, mailwoman: 94 },
+		{ scenario: "Apartamentos e salas", competitor: 0, mailwoman: 90 },
+		{ scenario: "Sem vírgulas ou abreviações", competitor: 74, mailwoman: 99 },
+		{ scenario: "Marcos cívicos", competitor: 29, mailwoman: 78 },
+		{ scenario: "Texto não endereço", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+O Nominatim pode ficar ligeiramente à frente em consultas estritamente no formato do OpenStreetMap ou quando o número do imóvel é omitido. Consulte o [apêndice completo de benchmarks](/evidence/comparisons) para ver todas as tabelas.
+
+<AddressDiff
+	heading="Como o Nominatim lida com estabelecimentos desconhecidos e apartamentos?"
+	intro="Coloque o nome de uma loja não listada na frente ou inclua um número de apartamento, e o Nominatim não consegue encontrar o edifício:"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Nominatim"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Não retorna correspondência (0% em ambos os testes)"
+	competitorMeta="O Nominatim espera textos limpos no formato dos registros do OpenStreetMap. Quando um usuário cola o nome de uma loja não listada ou um número de apartamento, o Nominatim retorna vazio."
+	mailwomanOutcome="Separa estabelecimento e unidade, depois resolve o telhado"
+	mailwomanMeta="O Mailwoman rotula Joe's Coffee como estabelecimento e Apt 4B como unidade antes da consulta, de modo que o endereço de rua ainda resolve para o edifício exato."
+/>
+
+## Como eles se comparam \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Nominatim"
+	caption="Comparação entre Nominatim e Mailwoman"
+	groups={[
+		{
+			title: "Infraestrutura e configuração",
+			rows: [
+				{
+					topic: "Banco de dados e runtime",
+					competitor: {
+						value: "PostgreSQL + importação global",
+						detail: "Importação de vários dias do OpenStreetMap, ajuste de disco e manutenção contínua do banco.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Node.js + SQLite somente leitura",
+						detail: "Sem servidor de banco de dados, sem jobs de importação e sem vacuum.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Tamanho do servidor para o planeta inteiro",
+					competitor: {
+						value: "128 GB+ RAM, 1 TB+ SSD",
+						detail: "Exige hardware dedicado para banco de dados.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "Cabe em uma VM de entrada na nuvem ou contêiner padrão.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Dados e licenciamento",
+			rows: [
+				{
+					topic: "Fontes de dados",
+					competitor: {
+						value: "OpenStreetMap (+ TIGER dos Estados Unidos)",
+						detail: "IDs nativos do OpenStreetMap e geometrias brutas de polígonos.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Cadastros nacionais + OpenStreetMap opcional",
+						detail:
+							"Estados Unidos, França, Austrália, Nova Zelândia, Japão, Taiwan e mais — além do OpenStreetMap opcional.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licença dos dados",
+					competitor: {
+						value: "ODbL 1.0 em todos os resultados",
+						detail: "Todas as coordenadas derivam do OpenStreetMap.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Cadastros nacionais primeiro, OSM opcional",
+						detail:
+							"Mantenha cadastros nacionais permissivos em arquivos SQLite separados e ative camadas locais do OpenStreetMap apenas onde necessário.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licença de software",
+					competitor: {
+						value: "GPLv3+",
+						detail: "Licença de servidor de código aberto.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 ou $250/mês fixos",
+						detail: "Licença comercial anual de $2,400/ano para aplicações proprietárias.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "Recursos e migração",
+			rows: [
+				{
+					topic: "Preenchimento automático",
+					competitor: {
+						value: "✕ Não projetado para digitação em tempo real",
+						detail: "Proibido no servidor público do OpenStreetMap e não otimizado para busca por prefixo.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Preenchimento automático integrado",
+						detail: "Busca por prefixo em lugares, códigos postais, ruas, endereços e pontos de referência.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analisador independente",
+					competitor: {
+						value: "✕ Exige o banco de dados",
+						detail: "Não consegue analisar textos de endereço sem PostgreSQL.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Roda em Node e navegadores",
+						detail: "Extrai campos estruturados em WebAssembly sem banco de dados.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Migração de código existente",
+					competitor: {
+						value: "API HTTP nativa do Nominatim",
+						detail: "Atende /search, /reverse, /lookup e /status.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "@mailwoman/nominatim drop-in",
+						detail: "Troque sua URL base para testar o Mailwoman sem reescrever o cliente.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Por que equipes migram do Nominatim \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Substitua um banco de 128 GB por um contêiner compacto",
+			body: "Dispense importações de vários dias no PostgreSQL e servidores NVMe caros. O Mailwoman abre arquivos SQLite imutáveis em menos de um gigabyte de RAM e escala horizontalmente copiando arquivos somente leitura.",
+		},
+		{
+			title: "Pare de falhar em endereços reais de clientes",
+			body: "Quando alguém cola o nome de um café ou o número do apartamento antes da rua, o Nominatim retorna vazio. O Mailwoman separa os campos de estabelecimento e unidade antes da busca para que checkouts desorganizados continuem sendo resolvidos.",
+		},
+		{
+			title: "Maior cobertura de telhado com cadastros nacionais em primeiro lugar",
+			body: "Cadastros nacionais oficiais nos Estados Unidos, França, Austrália, Nova Zelândia, Japão e Taiwan preenchem grandes lacunas do OpenStreetMap — mantendo as camadas locais do OpenStreetMap estritamente opcionais.",
+		},
+		{
+			title: "Teste sem reescrever seu cliente",
+			body: "Inicie o @mailwoman/nominatim localmente e aponte suas chamadas existentes para /search, /reverse e /lookup para comparar os resultados com o seu próprio tráfego.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Aposente seu servidor Nominatim de 128 GB"
+	lead="Substitua importações globais de vários dias no PostgreSQL por um contêiner SQLite abaixo de 1 GB e licença comercial fixa de $250/mês — ou comece grátis sob AGPL."
+	links={[
+		{ label: "Comparar todos os motores auto-hospedados", to: "/compare/self-hosted" },
+		{ label: "Guia de compatibilidade com cliente Nominatim", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Comparar com o LocationIQ hospedado", to: "/compare/locationiq" },
+		{ label: "Metodologia completa de benchmarks", to: "/evidence/comparisons" },
+	]}
+/>

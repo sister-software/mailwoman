@@ -1,0 +1,162 @@
+---
+title: Analise endereços no DuckDB Spatial e GeoParquet
+description: Carregue a extensão Rust duckdb-mailwoman no DuckDB, configure pesos MWN1 locais e analise endereços dentro de consultas DuckDB Spatial e GeoParquet.
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/duckdb-mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# Analise endereços no DuckDB Spatial e GeoParquet
+
+Execute o analisador neural de endereços postais do Mailwoman diretamente em consultas SQL do DuckDB sobre tabelas GeoParquet e DuckDB Spatial, sem iniciar um processo Node.js.
+
+O repositório [`duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman) distribui uma extensão carregável via C-API escrita inteiramente em Rust sobre `mailwoman-parse`. Ela tem como alvo builds nativos do DuckDB para `linux_amd64`, `linux_arm64`, `osx_amd64`, `osx_arm64` e `windows_amd64` na ABI `C_STRUCT` (`v1.2.0`). Alvos WebAssembly de navegador (`wasm_eh`, `wasm_mvp` e `wasm_threads`) ficam adiados porque os navegadores não oferecem acesso ao sistema de arquivos local para carregar pesos `MWN1` de 22+ MB e léxicos binários.
+
+## Pré-requisitos
+
+- DuckDB `v1.2` ou mais recente (CLI ou cliente embarcado) em Linux, macOS ou Windows.
+- Um diretório local contendo os pesos do modelo do Mailwoman (`model.mwn1` e `model-card.json`), como os pesos instalados com `@mailwoman/neural-weights-en-us` ou baixados em `MAILWOMAN_DATA_ROOT`.
+- Se você compilar a extensão a partir do código-fonte antes de ela entrar no repositório DuckDB Community Extensions: um toolchain Rust estável e Python 3.
+
+## 1. Instale ou compile a extensão
+
+Uma vez publicada no DuckDB Community Extensions, instale e carregue a extensão em uma sessão do DuckDB:
+
+```sql
+INSTALL mailwoman FROM community;
+LOAD mailwoman;
+```
+
+Para compilar e carregar a extensão localmente a partir de `github.com/mailwoman/duckdb-mailwoman`, compile a biblioteca de release e anexe o rodapé de metadados `C_STRUCT` de 512 bytes do DuckDB:
+
+```sh
+git clone https://github.com/mailwoman/duckdb-mailwoman.git
+cd duckdb-mailwoman
+cargo build --release
+mkdir -p build
+python3 scripts/append_extension_metadata.py \
+	--library-file target/release/libmailwoman.so \
+	--extension-name mailwoman \
+	--out-file build/mailwoman.duckdb_extension \
+	--duckdb-platform linux_amd64 \
+	--duckdb-version v1.2.0 \
+	--extension-version 0.1.0
+```
+
+Substitua `libmailwoman.so` e `linux_amd64` por `libmailwoman.dylib` junto com `osx_arm64` ou `osx_amd64` no macOS, ou por `target/release/mailwoman.dll` junto com `windows_amd64` no Windows. Inicie o DuckDB com `-unsigned` para carregar um build local:
+
+```sql
+LOAD 'build/mailwoman.duckdb_extension';
+```
+
+## 2. Configure o diretório de pesos do modelo
+
+Os pesos do modelo não ficam embutidos no binário da extensão. Quando `mw_parse_address` é executado, `duckdb-mailwoman` resolve o diretório de pesos nesta ordem:
+
+1. Um terceiro argumento explícito: `mw_parse_address(raw, locale, '/path/to/weights')`.
+2. O padrão do processo definido com `SELECT mw_set_model_dir('/path/to/weights')`.
+3. `MAILWOMAN_MODEL_DIR`, apontando diretamente para a pasta que contém `model.mwn1` e `model-card.json`.
+4. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` (verificado diretamente quanto a `model.mwn1` e, em seguida, `<overlay>/en-us`).
+5. `MAILWOMAN_DATA_ROOT` (`$MAILWOMAN_DATA_ROOT/weights/en-us`, com fallback automático de léxico em `$MAILWOMAN_DATA_ROOT/gazetteer`).
+
+Chame `mw_set_model_dir` no início de uma sessão para validar e pré-carregar o diretório uma única vez:
+
+```sql
+SELECT mw_set_model_dir('/var/lib/mailwoman/weights/en-us');
+```
+
+`mw_set_model_dir(path)` carrega `model.mwn1` e `model-card.json` em um cache de processo compartilhado e seguro para múltiplas threads, retornando o caminho canonizado do diretório. Threads concorrentes do DuckDB compartilham um único analisador carregado e reutilizam buffers temporários (scratchpads) em pool por chamada ao longo de milhões de linhas. Um diretório ausente ou inválido gera um erro SQL em vez de derrubar o processo.
+
+## 3. Analise e normalize endereços em SQL
+
+A extensão expõe três funções escalares:
+
+- `mw_set_model_dir(path VARCHAR) -> VARCHAR` define e valida o diretório padrão do modelo para o processo DuckDB atual.
+- `mw_normalize_address(raw VARCHAR) -> VARCHAR` executa normalização determinística de maiúsculas e minúsculas (`normalize_input_case`) sem carregar pesos do modelo.
+- `mw_parse_address(raw [, locale [, model_dir]]) -> STRUCT(...)` analisa uma string bruta de endereço e retorna uma `STRUCT` fixa com onze campos `VARCHAR`:
+
+| Campo                | Descrição                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `house_number`       | Número do edifício ou da casa                                                                   |
+| `street`             | Nome da via principal                                                                           |
+| `unit`               | Apartamento, sala, andar ou unidade secundária                                                  |
+| `locality`           | Cidade, município ou vila                                                                       |
+| `dependent_locality` | Bairro, distrito ou subúrbio                                                                    |
+| `region`             | Estado, província ou região administrativa                                                      |
+| `postcode`           | Código postal ou ZIP Code                                                                       |
+| `country`            | Nome ou código do país                                                                          |
+| `venue`              | Nome de ponto de interesse, estabelecimento ou ponto de referência                              |
+| `normalized_text`    | Entrada normalizada enviada ao codificador neural (não nulo para entradas não nulas)            |
+| `locale_country`     | Predição de país ISO 3166-1 alpha-2 da cabeça de localidade (probabilidade de pelo menos `0.8`) |
+
+Todos os campos além de `normalized_text` são `VARCHAR` anuláveis. Passe um `locale` vazio ou contendo apenas espaços (por exemplo `COALESCE(country_col, '')`) para analisar sem dica de localidade.
+
+```sql
+SELECT mw_normalize_address('1600 PENNSYLVANIA AVE NW, WASHINGTON DC 20500');
+
+SELECT mw_parse_address(
+	'1600 Pennsylvania Ave NW, Washington, DC 20500',
+	'US'
+);
+```
+
+## 4. Combine com DuckDB Spatial e GeoParquet
+
+Carregue a extensão `spatial` do DuckDB junto com `mailwoman` para materializar geometrias de ponto em GeoParquet com `ST_Point(lon, lat)` e consultar componentes analisados diretamente via `read_parquet(...)`:
+
+```sql
+INSTALL spatial;
+LOAD spatial;
+
+-- Write a GeoParquet file with WGS84 point geometries.
+COPY (
+	SELECT
+		id,
+		raw_address,
+		country_hint,
+		ST_Point(lon, lat) AS geom
+	FROM (
+		VALUES
+			(1, '1600 Pennsylvania Ave NW, Washington, DC 20500', 'US', -77.0365, 38.8977),
+			(2, '10 Rue de la Paix, 75002 Paris', 'FR', 2.3311, 48.8698)
+	) AS rows(id, raw_address, country_hint, lon, lat)
+) TO 'addresses.parquet' (FORMAT PARQUET);
+
+-- Read the GeoParquet file back and parse each address in-process.
+WITH parsed_points AS (
+	SELECT
+		id,
+		mw_normalize_address(raw_address) AS normalized_address,
+		mw_parse_address(raw_address, country_hint) AS parsed,
+		geom
+	FROM read_parquet('addresses.parquet')
+)
+SELECT
+	id,
+	normalized_address,
+	parsed.house_number,
+	parsed.street,
+	parsed.locality,
+	parsed.region,
+	parsed.postcode,
+	parsed.locale_country,
+	ROUND(ST_X(geom), 4) AS lon,
+	ROUND(ST_Y(geom), 4) AS lat,
+	ST_AsText(geom) AS wkt
+FROM parsed_points
+ORDER BY id;
+```
+
+Para varreduras de vários milhões de linhas sobre o Overture ou cadastros nacionais de endereços, limite as configurações `threads` e `memory_limit` do DuckDB para que threads concorrentes não aloquem mais buffers de inferência do que o host suporta.
+
+## Limites e licenciamento
+
+- **Escopo do analisador:** `mailwoman-parse` executa o pipeline neural principal — normalização de caixa, segmentação por byte-stem, todos os sete canais de evidência soft-feed, condicionamento por `locale_hint` e `outcome_hint`, inferência transformer `MWN1` int8 compactada e decodificação CRF Viterbi aprendida — com paridade em relação aos runtimes TypeScript e WASM. Ele não executa pós-estágios FST ou de índice de pares nem geocodificação direta dentro do DuckDB. Para resolução completa de coordenadas, execute a [geocodificação em lote](./batch-geocode.mdx) ou o [servidor HTTP](./deploy.mdx).
+- **DuckDB-Wasm no navegador:** `wasm_eh` não é suportado porque abas do navegador não conseguem ler pesos `MWN1` locais de 22+ MB do disco. Para analisar endereços em uma aba do navegador, use o runtime de navegador em [Analise no navegador](./parse-in-browser.mdx).
+- **Licenciamento duplo:** O Mailwoman e `duckdb-mailwoman` têm licença dupla sob `AGPL-3.0-only OR LicenseRef-Commercial`. O `description.yml` do Community Extensions declara `AGPL-3.0-only` para satisfazer a validação SPDX de identificador único. Operadores de nuvem, SaaS e BI proprietário que não possam cumprir os termos de copyleft de rede da `AGPL-3.0-only` podem solicitar uma licença comercial em `hello@sister.software`.
+
+## Relacionados
+
+- [Analisar e geocodificar endereços no PostgreSQL e PostGIS](./postgis-enrichment.mdx) para análise dentro do banco com `pg_mailwoman` e geocodificação PostGIS baseada em fila.
+- [Geocodificar um arquivo de registros em lote](./batch-geocode.mdx) para resolver coordenadas localmente a partir de arquivos CSV.
+- [Analisar no navegador](./parse-in-browser.mdx) para análise no cliente quando o DuckDB-Wasm não for uma opção.
+- [Esquema de resultados](../reference/schema.mdx) para a definição de cada `ComponentTag`.

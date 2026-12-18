@@ -1,0 +1,33 @@
+---
+title: O que uma pontuação de confiança pode informar
+description: Por que uma pontuação de análise não estabelece a identidade do lugar, a precisão da coordenada nem a validade do endereço.
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# O que uma pontuação de confiança pode informar
+
+Um valor alto em `confidence` pode indicar que um endereço é válido? Ele descreve como um rótulo de componente foi selecionado. Uma `locality` rotulada corretamente ainda pode nomear vários lugares, e um `house_number` rotulado corretamente ainda pode levar a uma coordenada que representa uma rua inteira. Essas questões exigem evidências separadas.
+
+## A pontuação pertence a uma decisão de rótulo \{#the-score-belongs-to-a-label-decision\}
+
+O analisador atribui uma pontuação a cada nó retornado em sua `AddressTree`. No caminho neural, o construtor da árvore calcula a média das pontuações de rótulo das peças selecionadas ao longo do intervalo. Reparos de rótulo podem alterar essas pontuações antes do cálculo da média. Já um caminho rápido de código postal (CEP) ou localidade usa a confiança do formato de consulta ou do classificador de tipo. Um nó provisório do agrupador de sintagmas usa uma pontuação de proposta escalonada. O campo `path` do pipeline e o `source` de um nó, quando presente, ajudam a identificar qual mecanismo produziu aquele nó.
+
+Essas pontuações têm origens diferentes. Um único limiar aplicado a todas elas misturaria medições distintas. O [tutorial de inspeção de análise](../tutorials/inspect-a-parse.mdx) mostra as pontuações para `apt 4b 350 5th ave new york ny 10118`. Esse resultado isolado não fornece taxa de erro para outros endereços.
+
+O [guia de roteamento para revisão](../guides/review-parse-results.mdx) traz uma distinção concreta. Para `350 5th Ave, New York, NY 10118`, sua política retorna `ready`. Para `PO Box 1234, Springfield, IL 62701`, retorna `review`. Ambas as linhas têm a mesma menor pontuação de nó (`0.910`), mas a política atribui rotas diferentes ao verificar o tipo de consulta e os componentes obrigatórios.
+
+Uma tabela de calibração pode mapear pontuações brutas para frequências observadas de rótulos para um modelo específico e uma população de avaliação determinada. O analisador Node.js padrão usado nestes guias não aplica essa tabela. Verifique se qualquer `calibration.json` passado para `createCalibrator` corresponde exatamente à versão do modelo que você implanta. Uma tabela ajustada a um modelo anterior não calibra pesos mais novos. Um limiar de decisão requer a avaliação do modelo exato, da localidade, da população de entradas e do custo de uma decisão incorreta. [O que sustenta uma afirmação de qualidade de modelo?](./data-and-model-quality.mdx) explica essa avaliação.
+
+## A identidade do lugar tem suas próprias alternativas \{#place-identity-has-its-own-alternatives\}
+
+O analisador pode rotular `New York` como uma `locality` antes de um resolvedor identificar um registro geográfico. Um resultado de geocodificação pode listar vários `candidates` para aquele intervalo. Suas pontuações ordenam lugares dentro daquele intervalo. Elas não possuem uma unidade comum entre intervalos ou respostas separadas. Uma pontuação `null` vem acompanhada de `scoreUnmeasured`, que explica por que nenhuma pontuação foi registrada.
+
+Para algumas consultas apenas com nome de lugar, `declared_ambiguity` marca um resultado quando dois lugares distintos são classificáveis e o candidato líder não passa em um teste de dominância. O candidato selecionado permanece no resultado. A ausência desse marcador não estabelece um lugar único. A verificação pode não ter alternativas classificáveis, ou a consulta pode seguir outro caminho. Inspecione os candidatos quando a identidade do lugar for importante.
+
+## Uma coordenada precisa de evidência geográfica \{#a-coordinate-needs-geographic-evidence\}
+
+`resolution_tier` identifica se o ponto selecionado veio de um ponto de endereço, de interpolação, de rua, de código postal (CEP) ou de lugar administrativo. `coordinate_source` registra um carimbo de fonte para linhas selecionadas que fornecem um, e `epistemic_status` descreve a afirmação sustentada pela evidência da coordenada. Um valor reportado em `uncertainty_m` é um raio em metros; `null` significa que nenhum raio foi informado. Nenhum desses campos transforma a pontuação de um nó de análise em uma distância medida até o destino. [Por que uma coordenada de geocodificação tem um nível de precisão](./geocoding.mdx) explica o mecanismo de seleção.
+
+Quando nenhuma coordenada é selecionada, o resultado da geocodificação pode retornar `lat: null`, `lon: null` e `epistemic_status: unresolved`. Uma coordenada selecionada ainda pode trazer um aviso de ambiguidade ou de resposta grosseira. Uma aplicação só deve aceitar um resultado depois de declarar qual identidade, nível, fonte e evidência de erro sua tarefa exige. O [esquema de resultado](../reference/schema.mdx) define os campos. O [guia de revisão de proveniência](../guides/review-geocode-evidence.mdx) mostra como inspecioná-los.

@@ -1,0 +1,31 @@
+---
+title: Por que um mesmo edifício pode ter vários endereços úteis
+description: Como unidades, serviços de correspondência e códigos postais (CEPs) descrevem destinos e finalidades diferentes.
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# Por que um mesmo edifício pode ter vários endereços úteis
+
+Por que dois registros de endereço podem apontar para o mesmo edifício, mas exigir detalhes de entrega diferentes? Uma coordenada de edifício identifica uma localização. Um endereço, em vez disso, pode identificar uma unidade, uma caixa postal, um destinatário ou uma rota postal. A verificação adequada depende do que a aplicação precisa que o endereço faça.
+
+## Uma unidade distingue destinos dentro de um edifício \{#a-unit-distinguishes-destinations-inside-a-building\}
+
+A [orientação sobre unidades secundárias](https://pe.usps.com/text/pub28/pub28c2_003.htm) do United States Postal Service exige um designador como `APT` ou `STE` em correspondências destinadas a um local de endereço que possua unidade. Duas unidades podem compartilhar o mesmo número de rua e o mesmo ponto do edifício. Um endereço sem a unidade pode localizar o edifício, mas omitir o detalhe necessário na correspondência.
+
+Os [papéis de endereço do corpus](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts) do Mailwoman distinguem imóvel físico (`premise`), endereço de correspondência (`mailing address`), sede registrada (`registered office`) e outras declarações de origem. Uma sede registrada e o endereço de um imóvel podem ser ambos registros precisos de uma mesma organização, atendendo a finalidades diferentes. Nem o texto nem as coordenadas conseguem estabelecer se ambos levam à mesma entrada ou caixa postal.
+
+## Um endereço de correspondência não precisa localizar o edifício do destinatário \{#a-mailing-address-need-not-locate-the-recipients-building\}
+
+A [Publication 28](https://pe.usps.com/text/pub28/28c2_036.htm) do USPS padroniza uma linha de caixa postal como `PO BOX` seguida de seu identificador. Em alguns locais, o USPS também permite o [endereço de rua da agência dos correios com uma designação de caixa postal](https://pe.usps.com/text/pub28/28c2_039.htm). Esse formato com aparência de rua continua direcionando a correspondência para uma caixa na agência dos correios.
+
+Para a entrada sintética `PO Box 1234, Springfield, IL 62701`, o analisador retornou o tipo `po_box` e um nó `po_box` contendo `PO Box 1234`. A análise identifica o formato. Ela não estabelece que a caixa exista nem que o operador postal realizará entregas nela. O [guia de caixas postais](../guides/handle-po-boxes.mdx) mostra o resultado e uma política de revisão de correspondência.
+
+## Um código postal (CEP) atende a um sistema postal \{#a-postcode-serves-a-postal-system\}
+
+O Canada Post [define](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page) um código postal (CEP) de seis caracteres no formato `ANA NAN`. Os três primeiros caracteres identificam uma área de triagem direta (_forward sortation area_). Os três últimos identificam uma unidade local de entrega. Essa unidade pode descrever um quarteirão, um único edifício, um destinatário de grande volume ou uma comunidade rural. Um código postal auxilia no roteamento de correspondências. Seu formato não localiza um edifício individual.
+
+No exemplo, o valor isolado `10118` correspondeu aos formatos `us_zip`, `fr_postcode` e `de_postcode`. Todos os três são correspondências de formato para os mesmos cinco caracteres. O [guia de códigos postais isolados](../guides/handle-bare-postcodes.mdx) mantém a escolha do país separada dessa verificação textual.
+
+O Mailwoman consegue rotular componentes e a aplicação pode verificar se esses componentes atendem à política definida. Um resolvedor geográfico pode então identificar um lugar quando dados adequados estiverem instalados. A entrega em uma unidade ou caixa específica exige evidência do operador postal. O [guia de verificação de registros](../guides/validate-records.mdx) mostra uma política de aplicação, e [dados e localidades](../reference/data-and-locales.mdx) descreve os dados geográficos necessários para a consulta.

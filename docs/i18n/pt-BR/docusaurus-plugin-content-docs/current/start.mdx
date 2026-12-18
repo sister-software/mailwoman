@@ -1,0 +1,70 @@
+---
+title: Analise seu primeiro endereço
+description: Instale a biblioteca Node, analise um endereço e leia sua árvore rotulada e seus intervalos no texto de origem.
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# Analise seu primeiro endereço
+
+Faça a análise de endereços (parsing) localmente com Node.js e imprima as partes que o Mailwoman reconhece. Você não precisa de um banco de dados de geocodificação.
+
+## 1. Instale o Mailwoman \{#1-install-mailwoman\}
+
+Em um diretório vazio, execute:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+O pacote inclui o modelo em inglês.
+
+## 2. Escreva o script \{#2-write-the-script\}
+
+Salve este arquivo como `parse.mts` no mesmo diretório:
+
+```ts file=./start.snippet.mts
+
+```
+
+O endereço está em letras minúsculas, não tem vírgulas e coloca o apartamento antes do número do imóvel. `createParser` carrega o modelo em inglês uma única vez para reutilização entre chamadas a `parser.parse`. `await using` libera o modelo quando o script termina. `decodeAsOutline` imprime a árvore retornada com um nó por linha e recua cada filho sob seu pai.
+
+## 3. Execute o script \{#3-run-the-script\}
+
+O Node executa o arquivo TypeScript diretamente:
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+O recuo impresso mostra a árvore retornada. Cada nó tem uma tag de componente, como `street` ou `postcode`, e um valor. O intervalo `[start, end)` seleciona o texto a partir de `result.tree.raw`. Por exemplo, `result.tree.raw.slice(19, 27)` retorna `"New York"`. Leia os intervalos em relação a `tree.raw`, o texto com ajuste de maiúsculas e minúsculas que o classificador retorna junto com a árvore. O script imprime esse texto na linha `tree.raw:`.
+
+As linhas `locale` e `kind` relatam as decisões do pipeline para esta entrada. Este script retorna componentes de endereço rotulados. A geocodificação direta lê uma camada separada de dados geográficos. [Geocodifique um arquivo de endereços](./tutorials/geocode-a-file.mdx) instala uma dessas camadas.
+
+## Próximos passos \{#next\}
+
+[Inspecione as decisões por trás de uma análise](./tutorials/inspect-a-parse.mdx) usa o mesmo endereço para mostrar as correspondências de formato de consulta, as decisões de localidade e tipo, e as pontuações dos nós por trás desta árvore.
+
+[Esquema de resultado de análise e geocodificação](./reference/schema.mdx) define as tags e os campos de intervalo usados na saída.
+
+[API da biblioteca](./reference/library.mdx) lista os caminhos de importação e as opções de chamada para este script.
+
+[Avalie o Mailwoman nos seus endereços](./guides/evaluate-your-addresses.mdx) usa linhas rotuladas do seu fluxo de trabalho para inspecionar diferenças exatas na análise.
+
+[Planeje uma integração de endereços](./guides/plan-an-integration.mdx) conecta o resultado de que sua aplicação precisa a uma operação, um runtime e uma regra de tratamento.
+
+[Explore os guias](./guides/index.mdx) para outras tarefas.

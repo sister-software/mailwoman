@@ -1,0 +1,33 @@
+---
+title: Como o Mailwoman transforma texto em componentes de endereço
+description: Como formato de texto, pontuações contextuais de rótulo, evidência de nomes de lugares e regras do decodificador produzem uma árvore de análise.
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Como o Mailwoman transforma texto em componentes de endereço
+
+Por que `New York` vira uma localidade em `apt 4b 350 5th ave new york ny 10118`, enquanto `NY` vira uma região? O papel de cada termo depende do endereço ao redor. O Mailwoman usa a linha inteira para pontuar rótulos possíveis, aplica regras estruturais para escolher uma leitura coerente e retorna os intervalos rotulados em forma de árvore. Uma consulta geográfica separada pode decidir mais tarde qual lugar real um nome identifica.
+
+## O texto fornece pistas antes de o modelo decidir \{#the-text-supplies-clues-before-the-model-decides\}
+
+O runtime normaliza a entrada antes de calcular o formato da consulta. O classificador também pode ajustar maiúsculas e minúsculas antes da rotulagem. No exemplo, `input` e `normalized.normalized` permanecem ambos como `apt 4b 350 5th ave new york ny 10118`, enquanto `tree.raw` é `Apt 4B 350 5TH Ave New York NY 10118`. Os nós retornados indexam `tree.raw`: `[19, 27)` seleciona `New York` nessa string. [O tutorial da primeira análise](../start.mdx) mostra a árvore completa.
+
+A etapa de formato de consulta encontra pistas como grupos de palavras e trechos em formato de código postal (CEP). No [rastreamento desta entrada](../tutorials/inspect-a-parse.mdx), `10118` corresponde a `us_zip`, `fr_postcode` e `de_postcode`. Esses são três formatos possíveis para os mesmos cinco caracteres, e não três destinos identificados. A entrada como um todo é classificada como `structured_address`, portanto segue o caminho completo de análise. Uma consulta clara contendo apenas um código postal ou apenas uma localidade pode, em vez disso, seguir um caminho rápido que constrói um resultado mais simples sem rotulagem neural.
+
+## O modelo pontua papéis em contexto \{#the-model-scores-roles-in-context\}
+
+No caminho completo, um agrupador de sintagmas propõe fronteiras e o classificador en-US publicado divide a entrada em peças SentencePiece. O modelo pontua rótulos de componente para essas peças enquanto lê o texto ao redor. `350` aparece antes de `5TH Ave`, enquanto `New York` aparece entre essa rua e `NY 10118`. Esses vizinhos contribuem para as pontuações de rótulo. Nessa etapa, o modelo apenas pontuou rótulos possíveis. O decodificador ainda não selecionou a sequência final.
+
+Cada rótulo de componente tem uma forma inicial (`B-locality`), uma forma de continuação (`I-locality`) e uma forma externa (`O`). Um nome de lugar com várias peças pode começar com `B-locality` e continuar com `I-locality` em vez de se tornar dois nomes sem relação. O [esquema de resultado](../reference/schema.mdx#component-tags) lista as tags de componente.
+
+Um índice opcional de nomes de lugares baseado em transdutor de estados finitos (FST) pode ajustar as pontuações dos rótulos correspondentes antes da decodificação. O runtime carrega o índice a partir do pacote de pesos quando ele está presente. Uma correspondência significa que o texto ocorre como nome de lugar naquele índice. Ela não atribui uma identidade de lugar nem uma coordenada. O contexto e as demais pontuações de rótulo continuam influenciando a leitura.
+
+## O decodificador seleciona intervalos e constrói uma árvore \{#the-decoder-selects-spans-and-builds-a-tree\}
+
+Se o classificador escolhesse a maior pontuação de cada peça isoladamente, um componente poderia começar com `I-locality` ou trocar de tag no meio de uma palavra. O classificador padrão usa busca de Viterbi sobre transições BIO válidas. A busca compara sequências completas de rótulos, de modo que uma peça pode assumir uma pontuação individual menor quando isso produz uma sequência válida melhor. Reparos de consistência de palavra, código postal e unidade podem alterar rótulos após essa busca. O construtor da árvore então transforma os rótulos selecionados em intervalos de caracteres e anexa cada nó a um pai compatível.
+
+No exemplo, a árvore retornada posiciona `New York` abaixo de `NY` e posiciona a rua e o código postal abaixo da localidade. A árvore registra o que o analisador leu no texto. Um nó `house_number` não comprova que o edifício exista, e um nó `locality` não identifica qual registro geográfico ele nomeia. Um resolvedor configurado pode anexar identidades de lugar e coordenadas após a análise de endereços (parsing). [Por que uma coordenada de geocodificação tem um nível de precisão](./geocoding.mdx) explica essa consulta separada.
+
+O índice de nomes de lugares só ajuda uma decisão de rótulo apertada quando o arquivo instalado contém um nome correspondente. As transições BIO mantêm a sequência estruturalmente válida, mas não tornam factualmente correto um rótulo incorreto. A confiança de um nó descreve sua decisão de rótulo, com os limites discutidos em [confiança e ambiguidade](./confidence-and-limits.mdx). Para ver os rótulos exatos, os intervalos e a origem de cada valor, consulte o [tutorial de inspeção de análise](../tutorials/inspect-a-parse.mdx) e o [esquema de resultado](../reference/schema.mdx).

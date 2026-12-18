@@ -1,0 +1,31 @@
+---
+title: Limites e cobertura
+description: Diferencie pacotes base gratuitos, cadastros nacionais de endereços licenciados, camadas do OpenStreetMap e cobertura avaliada de endereços.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Limites e cobertura
+
+O analisador neural global integrado de 22 MB rotula textos de endereços em mais de 215 regiões (alfabetos latino e CJK) sem precisar de banco de dados geográfico. Para resolver coordenadas, instale dados SQLite locais que cubram a geografia e o nível de precisão que sua aplicação exige.
+
+O [cartão do modelo](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) identifica os pesos publicados do analisador.
+
+## Camadas de dados publicadas \{#downloadable-data-in-the-published-registry\}
+
+| Nível da camada                                                   | O que contém                                                                                                                                                                                                                 | Acesso                                                                  |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Pacotes base (`candidate`, `poi`, `fr`, `us`)                     | Candidatos globais de lugares e códigos postais, POIs da América do Norte e da França (<Countries codes="US CA MX FR" />), telhados do BAN da França e faixas de ruas do US TIGER/Line.                                      | Download público gratuito via `mailwoman data`                          |
+| Cadastros nacionais de endereços (26 países)                      | Camadas permissivas (zero ODbL) de telhados e ruas construídas a partir de cadastros nacionais de endereços, incluindo US NAD, França BAN, Austrália, Nova Zelândia, Noruega, Japão, Espanha, Itália e 18 países adicionais. | Declaração AGPL elegível, avaliação de 30 dias ou chave comercial       |
+| Camadas do OpenStreetMap (ruas globais + 5 países com telhados)   | Rede global de ruas OSM (`60.3M` ruas) mais camadas OSM de telhados para <Countries codes="DE GB ID PK VN" /> sob atribuição ODbL.                                                                                           | Padrão do Earth hospedado, ou build local via receitas `mailwoman data` |
+| Camadas privadas BYOD (`custom-address-points`, `os-addressbase`) | Camadas CSV seladas de clientes ou cadastros licenciados (como Ordnance Survey AddressBase Core) compilados localmente sem mistura com ODbL.                                                                                 | Build local ([guia BYOD](/guides/bring-your-own-address-data))          |
+
+Execute `mailwoman data --list` para ver os pacotes disponíveis e os tamanhos de transferência. Execute `mailwoman data status` e `mailwoman doctor` para verificar os arquivos **instalados na sua máquina**. Consulte [dados e localidades](/reference/data-and-locales) e os [termos das fontes](/product/data-and-licensing) de cada camada.
+
+## Declarações de suporte regional e avaliação
+
+A [referência de suporte](/reference/support) identifica o país, o idioma de entrada, o alfabeto e o componente mais profundo coberto por cada alvo de suporte automatizado.
+
+<SupportMatrix />
+
+A precisão de coordenadas é medida separadamente. Os [registros de benchmarks](/evidence/benchmarks), a [declaração de escopo](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) e o [registro de avaliações](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) identificam os modelos, as entradas e os dados utilizados. Cada resultado mede a precisão apenas para a população testada.

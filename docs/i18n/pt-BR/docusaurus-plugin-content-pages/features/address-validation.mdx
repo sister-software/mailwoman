@@ -1,0 +1,50 @@
+---
+title: Validação de endereços na entrada
+description: Detecte números ausentes, códigos postais de países incorretos, caixas postais e notas de entrega antes que pedidos com erro cheguem à expedição ou consumam créditos pagos de APIs de transportadoras.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Qualidade de dados"
+	title="Interrompa endereços incorretos antes que causem entregas frustradas e retrabalho manual"
+	lead="Cada número de apartamento ausente, campo de cidade invertido ou caixa postal informada em um formulário de entrega expressa vira uma encomenda devolvida, um chamado de suporte ou créditos de validação desperdiçados. O Mailwoman verifica a estrutura do endereço e os formatos de código postal por país localmente em milissegundos — sem taxas de API por consulta."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guia de validação", to: "/guides/validate-records" },
+		{ label: "Explorar formatos por país", to: "/addresses" },
+	]}
+/>
+
+## Detecte os quatro erros que quebram a expedição
+
+Uma sequência de cinco dígitos como `10118` é válida nos Estados Unidos, na Alemanha e na França, enquanto uma instrução de entrega colada em um campo de endereço engana expressões regulares simples. O Mailwoman analisa primeiro o texto completo, aplica regras de código postal por país em mais de 50 formatos nacionais documentados e informa ao seu formulário exatamente o que está errado enquanto o cliente ainda está na página.
+
+| Falha na entrada                               | Como o Mailwoman detecta                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Número ou unidade ausente                      | Inspeciona os trechos analisados de `house_number` e `unit` e solicita a informação que falta.         |
+| Formato de código postal incorreto para o país | Valida o `postcode` analisado contra as regras postais do país de destino.                             |
+| Caixa postal informada em campo de entrega     | Sinaliza `po_box` explicitamente para que transportadoras expressas nunca despachem para caixa postal. |
+| Notas de entrega ou texto inválido             | Abstém-se em 92.75% dos textos que não são endereços em vez de deixar lixo entrar no seu CRM.          |
+
+## Pare de pagar $10–$41 por 1.000 chamadas para detectar erros de digitação
+
+Validadores postais dedicados como Smarty, Loqate e Lob cobram tarifas altas por consulta porque embutem verificações de entregabilidade em caixa de correio via USPS CASS/DPV ou Royal Mail PAF. Ainda assim, a maioria das equipes queima boa parte desses créditos pagos com digitações desorganizadas, importações repetidas, números prediais ausentes e textos que nem são endereços.
+
+O Mailwoman não é um serviço de ponto de entrega USPS CASS/DPV nem Royal Mail PAF — e é justamente nessa diferença que seu orçamento ganha em dobro:
+
+- **Quando você não precisa de certificação postal com desconto:** Substitua totalmente faturas de validação de $10–$41/1K por análise estrutural local, verificação de sintaxe de código postal e correspondência em nível de telhado sob uma licença fixa de $250/mês (ou gratuita sob AGPL).
+- **Quando sua transportadora ainda exige USPS DPV:** Coloque o Mailwoman à frente do validador pago para analisar, remover duplicatas e rejeitar localmente entradas inválidas ou que não sejam endereços, enviando adiante apenas endereços de entrega únicos e estruturalmente válidos.
+
+Veja [Smarty, Loqate, Melissa e Lob vs. Mailwoman](/compare/address-validation-apis) para o detalhamento completo de custos ou siga [Validar registros](/guides/validate-records) para integrar regras de entrada no seu pipeline.
+
+<FeatureCTA
+	heading="Pare de gastar $10–$41 por 1.000 chamadas com erros básicos de entrada"
+	lead="Analise, valide formatos de código postal por país e rejeite textos que não são endereços localmente antes que registros inválidos cheguem à expedição ou a validadores pagos."
+	links={[
+		{ label: "APIs de validação de endereços comparadas", to: "/compare/address-validation-apis" },
+		{ label: "Explorar formatos de código postal por país", to: "/addresses" },
+		{ label: "Guia de validação de registros", to: "/guides/validate-records" },
+	]}
+/>

@@ -1,0 +1,44 @@
+---
+title: Geocodificação auto-hospedada
+description: Execute análise e geocodificação global de endereços dentro da sua própria VPC, servidor ou rede isolada (air-gapped) em menos de 1 GB de RAM.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Geocodificação auto-hospedada"
+	title="Auto-hospede geocodificação global sem virar administrador de banco de dados em tempo integral"
+	lead="Equipes deixam o Google Maps por custo ou privacidade — e acabam surpreendidas pelo cluster PostgreSQL de 128 GB do Nominatim, por importações planetárias de vários dias e por rotinas frágeis de vacuum. O Mailwoman executa análise e geocodificação para o planeta inteiro em menos de 1 GB de RAM sobre arquivos SQLite pré-compilados e somente leitura que sobem em cerca de cinco minutos."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Agendar conversa", kind: "schedule" },
+		{ label: "Como escolher um geocodificador auto-hospedado", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Compare o custo total de auto-hospedagem antes de provisionar um cluster
+
+Geocodificadores de código aberto parecem gratuitos até a equipe de SRE somar as faturas de nuvem e as horas de manutenção. O Nominatim exige um servidor PostgreSQL com 64–128 GB de RAM (`$500–$1,000+/mês` em computação na nuvem) e dias para importar o planeta. O Pelias exige um cluster Elasticsearch (`75 GB` de RAM) e seis contêineres. O Photon exige um índice de `89 GB` e uma heap da JVM dimensionada para OpenSearch.
+
+O Mailwoman distribui pacotes SQLite pré-compilados e somente leitura que executam consultas para o planeta inteiro em um contêiner de `$6–$24/mês` (`~$256–$274/mês` no total com licença comercial, ou `$6–$24/mês` sob AGPL). Não há servidor de banco de dados para ajustar, write-ahead log para corromper nem reindexação de vários dias ao publicar uma atualização. Monte os arquivos como somente leitura, valide os checksums com `mailwoman doctor` e escale horizontalmente adicionando réplicas sem estado.
+
+## Escolha a implantação adequada ao seu perímetro de segurança
+
+- **Biblioteca em processo para Node.js ou TypeScript:** Importe `mailwoman` diretamente no seu serviço existente sem sidecars nem saltos de rede internos ([tutorial da primeira análise](/start)).
+- **Contêiner HTTP interno sem estado:** Execute um único servidor leve dentro da sua VPC privada ou ambiente isolado (air-gapped) sem acesso externo à internet ([executar um servidor](/tutorials/run-a-server), [implantação soberana dentro do país](/guides/sovereign-in-country)).
+- **Worker no navegador do cliente:** Sirva os arquivos estáticos do modelo e do WebAssembly pela sua própria CDN para que rascunhos digitados no formulário nunca saiam da aba do usuário ([análise de endereços no navegador](/features/browser-address-parsing)).
+
+## Projetado para passar na revisão de segurança e compras
+
+Cada conjunto de dados no pacote registra proveniência e metadados de licença legíveis por máquina para que equipes jurídicas e de segurança verifiquem exatamente o que está instalado e por onde circulam os dados dos clientes ([segurança e soberania de dados](/features/security-and-sovereignty), [fontes de dados e licenciamento](/product/data-and-licensing)). Licenças comerciais autenticam offline com chaves Ed25519 sem beacons de telemetria nem comunicação externa de licença em redes isoladas (air-gapped).
+
+<FeatureCTA
+	heading="Implante geocodificação para o planeta inteiro dentro da sua VPC"
+	lead="Substitua clusters de banco de dados de $500+/mês e faturas de API tarifadas por uso por um ambiente SQLite somente leitura abaixo de 1 GB."
+	links={[
+		{ label: "Como escolher um geocodificador auto-hospedado", to: "/compare/self-hosted" },
+		{ label: "Segurança e soberania de dados", to: "/features/security-and-sovereignty" },
+		{ label: "Tutorial: executar um servidor local", to: "/tutorials/run-a-server" },
+	]}
+/>

@@ -1,0 +1,40 @@
+---
+title: CRM, MDM e enriquecimento de endereços em lote
+description: Remova duplicatas de tabelas de clientes, vincule cadastros desconectados sem IDs compartilhados e geocodifique milhões de linhas do data warehouse dentro da sua própria VPC — com armazenamento permanente de coordenadas e zero taxas por linha.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Engenharia de dados e MDM"
+	title="Limpe, vincule e geocodifique milhões de linhas sem fatura de API nem prazo de expiração de armazenamento"
+	lead="Tabelas de endereços sujas quebram silenciosamente a atribuição, geram cobranças duplicadas e travam cargas analíticas — enquanto geocodificadores hospedados proíbem o armazenamento permanente em banco de dados ou cobram $4,000–$12,155 por milhão de linhas. O Mailwoman roda dentro do seu próprio data warehouse ou VPC com menos de 1 GB de RAM, armazena coordenadas para sempre e registra a fonte em cada linha."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Agendar conversa", kind: "schedule" },
+		{ label: "Guia de geocodificação em lote", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## Resolva os três problemas de qualidade de dados que travam equipes de analytics
+
+- **Vincule tabelas desconectadas sem ID de cliente compartilhado:** Sistemas de faturamento, exportações de CRM, listas estaduais de licenciamento e bases de marketing raramente compartilham uma chave estrangeira — e junções por texto bruto falham entre `350 5th Ave Ste 4B` e `350 Fifth Avenue #4B`. O Mailwoman normaliza cada linha em componentes estruturados para que registros correspondam com precisão sem fundir apartamentos distintos (`Apt 4A` vs. `Apt 4B`).
+- **Mantenha coordenadas no Postgres, Snowflake ou BigQuery para sempre:** O Google Maps limita o cache de coordenadas a 30 dias, o Amazon Location aplica um acréscimo de 8× ($4,000/milhão) para armazenar resultados e o Smarty exige a exclusão de geocodificações de alta precisão em até 30 dias após o cancelamento. O Mailwoman resolve localmente usando 26 cadastros nacionais permissivos mais OpenStreetMap, mantendo suas tabelas enriquecidas permanentemente sob seu controle com licença fixa de $250/mês.
+- **Pare de empilhar silenciosamente falhas no centro da cidade:** Quando uma rua não corresponde, o Mailwoman nunca esconde um fallback de centro de cidade dentro de uma coluna de telhado. Cada linha registra seu nível de resolução, posicionamento da coordenada e snapshot do conjunto de dados para que modelos analíticos e auditores saibam a precisão exata de cada ponto.
+
+## Comprovação em cadastros governamentais reais
+
+Em nosso [estudo de cadastros de provedores do Texas](pathname:///research/provider-registry-meets-usf), o Mailwoman normalizou e geocodificou três conjuntos de dados governamentais desconectados — um cadastro nacional de provedores, um arquivo de financiamento da FCC e uma tabela estadual de licenciamento — que não compartilhavam nenhum identificador de junção, vinculando organizações reais em um único mapa totalmente de forma local. Veja nossa [auditoria de fontes de Nova York](pathname:///research/keep-the-receipt) para inspecionar a proveniência por linha na prática.
+
+Precisa enriquecer registros contra tabelas privadas de filiais ou cadastros nacionais licenciados sem misturá-los com conjuntos de dados abertos? O Mailwoman monta arquivos do cliente como camadas SQLite locais isoladas ([guia BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="Enriqueça e vincule as tabelas do seu data warehouse de forma permanente"
+	lead="Remova duplicatas de registros de clientes, anexe comprovantes de fonte por linha e armazene coordenadas no Postgres, Snowflake ou BigQuery para sempre."
+	links={[
+		{ label: "Estudo de vínculo de cadastros do Texas", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "Auditoria de fontes de Nova York", to: "pathname:///research/keep-the-receipt" },
+		{ label: "Traga seus próprios dados de endereços", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

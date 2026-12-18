@@ -1,0 +1,262 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs LocationIQ
+description: Compare o Mailwoman com o LocationIQ em compatibilidade direta com Nominatim, cache permanente, limites diários, cadastros nacionais e preço fixo.
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="LocationIQ"
+	title="LocationIQ vs Mailwoman"
+	subtitle="O LocationIQ hospeda endpoints compatíveis com Nominatim sobre o OpenStreetMap, removendo o limite de 1 req/s do Nominatim público. O Mailwoman oferece a mesma API compatível com Nominatim localmente em menos de 1 GB de RAM — sem limites diários, com armazenamento permanente sem vínculo de assinatura e maior precisão em endereços desorganizados."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar custo mensal ↓", to: "#cost", variant: "secondary" },
+		{ label: "Guia de substituição do Nominatim", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Cache de resultados",
+			competitorLabel: "LocationIQ",
+			competitorValue: "48h grátis / assinatura ativa",
+			mailwomanValue: "Armazene para sempre",
+		},
+		{
+			label: "Teto diário de volume",
+			competitorLabel: "LocationIQ",
+			competitorValue: "Faixas de 5K–60K/dia",
+			mailwomanValue: "Sem limite",
+		},
+		{
+			label: "Nome comercial + endereço",
+			competitorLabel: "Motor Nominatim",
+			competitorValue: "0%",
+			mailwomanValue: "94%",
+		},
+		{
+			label: "Migração do cliente",
+			competitorLabel: "LocationIQ",
+			competitorValue: "Trocar URL base",
+			mailwomanValue: "Substituição local direta",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como se comparam" },
+		{ id: "cost", label: "Calculadora de custos" },
+		{ id: "accuracy", label: "Precisão do motor subjacente" },
+		{ id: "why-switch", label: "Por que as equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="LocationIQ"
+	competitorPoints={[
+		"Você quer uma API Nominatim hospedada sem operação própria com tiles de mapa e roteamento reunidos em uma única conta.",
+		"Seu tráfego permanece dentro do plano gratuito de 5,000/dia (com marca do LocationIQ) ou dos planos de $100–$200/mês.",
+		"O cache vinculado à assinatura e a cobertura do OpenStreetMap já atendem ao seu produto.",
+	]}
+	mailwomanPoints={[
+		"Você quer manter seu cliente HTTP Nominatim existente eliminando limites diários, erros 429 em picos e latência de rede.",
+		"Você precisa de armazenamento permanente de coordenadas independente de assinatura ativa e de cadastros nacionais oficiais à frente do OpenStreetMap opcional.",
+		"Usuários digitam nomes comerciais ou números de apartamento que quebram analisadores no estilo Nominatim.",
+		"Seu volume ultrapassa 60,000 requisições/dia ou combina preenchimento automático, lotes ETL e análise no navegador.",
+	]}
+/>
+
+## Como se comparam \{#compare\}
+
+<ComparisonMatrix
+	competitorName="LocationIQ"
+	caption="Comparação entre LocationIQ e Mailwoman"
+	groups={[
+		{
+			title: "Custos e limites",
+			rows: [
+				{
+					topic: "Modelo de preço",
+					competitor: {
+						value: "5K/dia grátis, $100–$950+/mês",
+						detail:
+							"Plano gratuito (5K/dia a 2 req/s com marca obrigatória); Developer $100 (25K/dia), Startup $200 (60K/dia) e faixas superiores.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) ou $250/mês fixo",
+						detail: "Licença comercial anual de $2,400/ano sem limites diários de requisições.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Picos em lote e preenchimento automático",
+					competitor: {
+						value: "Limites diários e de QPS",
+						detail: "Impõe tetos por segundo e por dia conforme o plano assinado.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Vazão local sem limite",
+						detail: "Zero limitação HTTP 429 em cargas em lote com picos ou campos de preenchimento automático.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Armazenamento e direitos de dados",
+			rows: [
+				{
+					topic: "Cache de resultados",
+					competitor: {
+						value: "✕ 48h grátis / assinatura ativa nos pagos",
+						detail:
+							"O plano gratuito limita o cache a 48 horas; os direitos pagos de cache permanecem vinculados a uma assinatura ativa.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Permanente, sem aprisionamento",
+						detail:
+							"Mantenha coordenadas para sempre sob licenças de dados abertos — mesmo se cancelar o suporte comercial.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Fontes de dados e licenciamento",
+					competitor: {
+						value: "OpenStreetMap e OpenAddresses",
+						detail: "Aplica-se atribuição ODbL; o plano gratuito também exige a marca 'Search by LocationIQ.com'.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Cadastros nacionais + OpenStreetMap opcional",
+						detail:
+							"Cadastros oficiais nos Estados Unidos, França, Austrália, Nova Zelândia, Japão, Taiwan e mais — separados de camadas opcionais do OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Compatibilidade e análise",
+			rows: [
+				{
+					topic: "Clientes Nominatim",
+					competitor: {
+						value: "✓ API Nominatim hospedada",
+						detail: "Troque a URL base e anexe uma chave de API.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Servidor local compatível",
+						detail: "@mailwoman/nominatim serve /search, /reverse, /lookup e /status no seu próprio host.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analisador independente",
+					competitor: {
+						value: "✕ Somente geocodificador remoto",
+						detail: "Sem analisador de endereços independente local ou no navegador.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analisador em Node e navegador",
+						detail:
+							"O analisador neural divide strings bagunçadas em campos estruturados sem banco de dados geográfico.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparação interativa de custos \{#cost\}
+
+Compare as [faixas de cota diária publicadas pelo LocationIQ](https://locationiq.com/pricing) com a licença comercial fixa do Mailwoman:
+
+<PricingCalculator providerIDs={["locationiq"]} compact />
+
+## Precisão do motor Nominatim \{#accuracy\}
+
+Como o LocationIQ encapsula busca no estilo Nominatim sobre o OpenStreetMap, veja como o Nominatim para o planeta inteiro se compara ao Mailwoman em endereços reais idênticos:
+
+<AccuracyChart
+	title="Precisão do Nominatim global vs Mailwoman (maior é melhor)"
+	competitorName="Motor Nominatim"
+	data={[
+		{ scenario: "Ruas de cadastros nacionais", competitor: 62, mailwoman: 97 },
+		{ scenario: "Nome comercial + endereço", competitor: 0, mailwoman: 94 },
+		{ scenario: "Apartamentos e salas", competitor: 0, mailwoman: 90 },
+		{ scenario: "Lixo que não é endereço", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+<AddressDiff
+	heading="Como o LocationIQ lida com endereços desconhecidos?"
+	intro="O LocationIQ roda Nominatim hospedado nos bastidores. Veja o que acontece quando um cliente coloca um nome comercial não listado ou um número de apartamento antes de um endereço de rua válido:"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="LocationIQ (Nominatim)"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Não retorna correspondência"
+	competitorMeta="Como o Nominatim espera strings limpas no estilo do OpenStreetMap, antepor um nome comercial desconhecido ou incluir um número de apartamento faz a consulta falhar por completo."
+	mailwomanOutcome="Extrai estabelecimento e unidade, e resolve o telhado"
+	mailwomanMeta="O Mailwoman isola Joe's Coffee e Apt 4B antes da consulta, resolve o edifício exato localmente e retorna uma resposta /search compatível com Nominatim."
+/>
+
+## Por que as equipes migram do LocationIQ \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Mantenha seu cliente Nominatim sem cotas diárias",
+			body: "O @mailwoman/nominatim serve /search, /reverse, /lookup e /status diretamente da sua própria infraestrutura. Mantenha seu cliente existente eliminando limites diários, erros 429 em picos e chamadas externas.",
+		},
+		{
+			title: "Armazenamento permanente de coordenadas sem vínculo com assinatura",
+			body: "O LocationIQ limita o cache gratuito a 48 horas e vincula direitos pagos de cache a uma assinatura ativa. Com o Mailwoman sobre cadastros nacionais abertos, as coordenadas permanecem no seu banco de dados para sempre.",
+		},
+		{
+			title: "Sobreviva às entradas reais de clientes",
+			body: "Pipelines Nominatim perdem endereços com nomes comerciais desconhecidos ou números de apartamento. O Mailwoman isola esses campos primeiro e mantém a precisão acima de 90%.",
+		},
+		{
+			title: "Um único ambiente fixo para preenchimento automático, lotes e formulários",
+			body: "Em vez de consumir créditos diários a cada tecla digitada no preenchimento automático e em cada linha de lote noturno, rode preenchimento automático, geocodificação em lote e análise no navegador sob uma licença fixa de $250/mês.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Elimine cotas diárias e mantenha coordenadas permanentemente"
+	lead="Aponte seu cliente Nominatim para o Mailwoman local com licença comercial fixa de $250/mês — ou comece grátis sob AGPL."
+	links={[
+		{ label: "Guia de compatibilidade com clientes Nominatim", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Nominatim vs Mailwoman", to: "/compare/nominatim" },
+		{ label: "Calculadora completa de preços", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Instalar o Mailwoman localmente", to: "/start" },
+	]}
+/>

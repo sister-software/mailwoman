@@ -1,0 +1,222 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Radar Geocoding e Address Validation
+description: Compare o Mailwoman com as APIs hospedadas do Radar de Geocoding ($0.50/1K) e Address Validation ($2/1K) em auto-hospedagem, zero saída de PII, análise WASM no navegador e licenciamento fixo.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Radar"
+	title="Radar vs Mailwoman"
+	subtitle="O Radar oferece uma plataforma hospedada de geofencing e localização voltada a desenvolvedores por $0.50/1K em geocodificação e $2/1K em validação de endereços. Equipes escolhem o Mailwoman quando querem execução auto-hospedada com zero saída de PII, análise offline no navegador e uma licença fixa de $250/mês que nunca cresce com o volume."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calcular economia vs. Radar ↓", to: "#cost", variant: "secondary" },
+		{ label: "Começar grátis sob AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Em 1M de validações/mês",
+			competitorLabel: "Radar Validation",
+			competitorValue: "$2,000/mês",
+			mailwomanValue: "$250/mês",
+		},
+		{
+			label: "Auto-hospedado / isolado (air-gapped)",
+			competitorLabel: "Radar",
+			competitorValue: "Somente SaaS na nuvem",
+			mailwomanValue: "< 1 GB local",
+		},
+		{
+			label: "Para onde vai o PII do cliente",
+			competitorLabel: "Radar",
+			competitorValue: "Nuvem do Radar",
+			mailwomanValue: "Sua VPC / aba",
+		},
+		{
+			label: "Auditoria de fontes e licenças",
+			competitorLabel: "Radar",
+			competitorValue: "SaaS gerenciado",
+			mailwomanValue: "SBOM + proveniência",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como eles se comparam" },
+		{ id: "cost", label: "Calculadora de custos" },
+		{ id: "why-switch", label: "Por que equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Radar"
+	competitorPoints={[
+		"Você precisa de geofencing via SDK móvel, rastreamento de retirada na calçada (curbside) e verificação de localização/fraude junto com geocodificação na nuvem.",
+		"Você quer uma API hospedada sem arquivos SQLite locais e seu volume permanece abaixo de algumas centenas de milhares de chamadas por mês.",
+		"Suas regras de conformidade permitem enviar endereços de clientes a um subprocessador em nuvem nos EUA.",
+	]}
+	mailwomanPoints={[
+		"Seu volume de geocodificação ou validação de endereços ultrapassa 500K/mês e o licenciamento fixo de $250/mês supera a cobrança tarifada por 1K.",
+		"Endereços de clientes precisam permanecer dentro da sua VPC, servidor soberano europeu ou aba do navegador sem nenhuma chamada a subprocessadores externos.",
+		"Você quer inspeção de código aberto AGPL, SBOMs de dados CycloneDX e camadas SQLite privadas em modo BYOD.",
+		"Você precisa de um analisador WebAssembly independente no navegador ou endpoints compatíveis com Nominatim, Photon e libpostal.",
+	]}
+/>
+
+## Como eles se comparam \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Radar"
+	caption="Comparação entre Radar e Mailwoman"
+	groups={[
+		{
+			title: "Preços",
+			rows: [
+				{
+					topic: "API de geocodificação",
+					competitor: {
+						value: "$0.50/1K chamadas ($500/mês em 1M)",
+						detail: "API em nuvem tarifada para geocodificação direta, reversa e por IP.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) ou $250/mês fixos",
+						detail: "Consultas locais ilimitadas em qualquer volume. Hospedagem à parte (VM de ~$6–$24/mês).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Validação de endereços",
+					competitor: {
+						value: "$2.00/1K chamadas ($2,000/mês em 1M)",
+						detail: "Validação e padronização de endereços tarifadas na nuvem.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Incluído na licença fixa",
+						detail: "Análise local ilimitada, validação na entrada e correspondência de telhado (sem CASS).",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Implantação e controle de dados",
+			rows: [
+				{
+					topic: "Auto-hospedagem e modo offline",
+					competitor: {
+						value: "✕ Somente SaaS hospedado",
+						detail: "Cada consulta exige conectividade ativa com a internet até os servidores do Radar.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node, Docker, Worker, navegador",
+						detail: "Roda completamente offline em menos de 1 GB de RAM com zero tráfego de rede externo.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Protocolos de código aberto drop-in",
+					competitor: {
+						value: "API proprietária do Radar",
+						detail: "Exige migrar clientes existentes de Nominatim, Photon ou libpostal.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Servidores HTTP compatíveis",
+						detail:
+							"Inclui adaptadores HTTP drop-in para Nominatim, Photon e libpostal ao lado das APIs nativas /v1 e OGC.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Cadastros privados personalizados (BYOD)",
+					competitor: {
+						value: "Catálogo gerenciado",
+						detail: "Sem camada SQLite local somente leitura para locais privados de clientes ou OS AddressBase.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Sobreposições privadas em SQLite",
+						detail:
+							"Carregue CSVs de clientes ou cadastros licenciados em camadas SQLite locais com proveniência completa.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparação interativa de custos \{#cost\}
+
+Compare os preços de tabela publicados do Radar para Geocoding ($0.50/1K) e Address Validation ($2/1K) com a licença fixa do Mailwoman.
+
+<PricingCalculator providerIDs={["radar-validation", "radar-core"]} compact />
+
+<AddressDiff
+	heading="Como o Radar lida com endereços de clientes europeus?"
+	intro="Quando um endereço de checkout europeu passa por um geocodificador hospedado nos EUA, o PII do cliente sai da sua VPC em cada consulta:"
+	input="Straußstraße 27, 12623 Berlin"
+	competitorName="Radar"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+	]}
+	competitorOutcome="Consulta remota na nuvem · Tarifada"
+	competitorMeta="Envia endereços de clientes europeus a uma API SaaS terceirizada e cobra por requisição em preenchimento automático, geocodificação e validação."
+	mailwomanOutcome="Analisado e geocodificado dentro de VPC na UE"
+	mailwomanMeta="Roda localmente no seu próprio servidor europeu ou dentro da aba do navegador com zero saída de PII e armazenamento permanente de coordenadas."
+/>
+
+## Por que equipes migram do Radar \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Zero subprocessador terceiro no caminho do seu PII",
+			body: "Quando GDPR, HIPAA ou revisões de segurança de clientes impedem o envio de endereços a um fornecedor hospedado de localização, o Mailwoman roda inteiramente dentro da sua própria VPC ou aba do navegador com chaves Ed25519 offline.",
+		},
+		{
+			title: "Economia fixa acima de 500K consultas mensais",
+			body: "Em 1M de chamadas mensais, o Radar Geocoding custa $500/mês e o Radar Validation chega a $2,000/mês na tabela. O Mailwoman continua em $250/mês quer você execute 1M ou 20M de consultas.",
+		},
+		{
+			title: "Sem limites de taxa em reprocessamentos em lote",
+			body: "Regeocodifique da noite para o dia uma tabela de CRM ou histórico logístico de 10M de linhas em SQLite local sem limitação de API, upgrade de cota nem sobretaxas de pico.",
+		},
+		{
+			title: "Proveniência de fontes auditável e núcleo de código aberto",
+			body: "Audite o modelo neural exato, o SBOM dos conjuntos de dados e os vereditos de lançamento verificados em Lean em vez de confiar em um pipeline SaaS fechado.",
+		},
+	]}
+/>
+
+Consulte os [preços do Radar](https://radar.com/pricing).
+
+<CompareCTA
+	heading="Auto-hospede análise e geocodificação dentro da sua própria VPC"
+	lead="Execute o analisador neural global de 22 MB em Node.js ou WebAssembly no navegador e adicione camadas SQLite locais quando precisar de coordenadas."
+	links={[
+		{ label: "Calculadora completa de preços", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Segurança e soberania de dados", to: "/features/security-and-sovereignty" },
+		{ label: "Instalar o Mailwoman localmente", to: "/start" },
+	]}
+/>

@@ -1,0 +1,806 @@
+---
+title: Referência de comandos da CLI
+description: Comandos da CLI, flags, exemplos e códigos de saída.
+role: reference
+source-of-truth: generated — docs/scripts/generate-cli-reference.mts
+---
+
+{/* Gerado por docs/scripts/generate-cli-reference.mts. Edite as especificações de comandos. O gerador sobrescreve este arquivo. */}
+
+# Referência de comandos da CLI
+
+## Escopo
+
+Esta referência documenta a interface de linha de comando `mailwoman`, gerada diretamente a partir das especificações de comandos da CLI. Execute `mailwoman <command> --help` para ver as flags exatas suportadas pela versão instalada.
+
+A CLI define 205 comandos. Esta página cobre todas as flags dos 34 comandos usados para analisar, geocodificar, gerenciar dados locais, executar servidores e auditar cadastros. Os outros 171 comandos de construção de conjuntos de dados e treinamento de modelos aparecem agrupados em [Comandos omitidos nesta página](#commands-this-page-omits).
+
+Três convenções aplicam-se a todas as tabelas abaixo.
+
+- Uma flag escrita como `--no-<name>` está ativada por padrão. Passe-a para desativar o comportamento.
+- Um padrão exibido como `depende do ambiente` é resolvido a partir do ambiente em tempo de execução. A descrição da flag informa qual variável ela lê.
+- Um valor entre colchetes angulares na sinopse é obrigatório. Um valor entre colchetes quadrados é opcional.
+
+Esta página lista a sinopse e as flags de cada comando. Para execuções reais com suas saídas, siga os tutoriais e guias práticos vinculados em [Veja também](#see-also).
+
+## Comandos comuns
+
+Execute `mailwoman <command> --help` para confirmar as flags exatas na sua versão instalada.
+
+| Comando                                                            | O que faz                                                                                           | Código de saída        |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ---------------------- |
+| `mailwoman --version`                                              | Imprime a versão instalada do `mailwoman`.                                                          | `0`                    |
+| `mailwoman parse "1600 Pennsylvania Ave NW, Washington, DC 20500"` | Analisa um endereço em componentes rotulados usando os pesos embutidos.                             | `0`                    |
+| `mailwoman data status places`                                     | Verifica se o pacote `places` está instalado e sai com `1` quando ausente.                          | `0` ou `1`             |
+| `mailwoman doctor --verbose`                                       | Verifica o runtime, os pesos e os bancos de dados geográficos instalados em `$MAILWOMAN_DATA_ROOT`. | `0`                    |
+| `mailwoman serve --port 9895`                                      | Inicia o servidor unificado HTTP e OGC API (análise, geocodificação, busca e DGGS).                 | Executa até ser parado |
+
+[Executar o servidor HTTP do Mailwoman](/tutorials/run-a-server) mostra passo a passo como iniciar e consultar o `mailwoman serve`. [Dados e localidades](/reference/data-and-locales) lista os pré-requisitos de pacotes, e [Pacotes e runtime](/reference/packages-and-runtime) lista os requisitos do Node e as variáveis de ambiente.
+
+## Comandos de nível superior
+
+### `mailwoman autocomplete`
+
+Retorna sugestões ranqueadas no mundo todo para lugares, logradouros, cruzamentos, endereços, códigos postais e pontos de referência.
+
+```
+mailwoman autocomplete [options] [prefix...]
+```
+
+| Argumento     | Obrigatório | Descrição                      |
+| ------------- | ----------- | ------------------------------ |
+| `[prefix...]` | Não         | String de prefixo a completar. |
+
+| Flag                            | Tipo    | Padrão  | Descrição                                                                                                                                 |
+| ------------------------------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--limit [limit]`               | number  | `10`    | Número máximo de sugestões.                                                                                                               |
+| `--near [near]`                 | string  | —       | Ponto opcional de viés de visualização (lat,lon) que prioriza lugares, logradouros e códigos postais mais próximos.                       |
+| `--zoom [zoom]`                 | number  | —       | Nível opcional de zoom do mapa (0–24) que controla a intensidade do decaimento por proximidade.                                           |
+| `--country [country]`           | string  | —       | Viés opcional de país em ISO 3166-1 alfa-2.                                                                                               |
+| `--candidate-db [candidate-db]` | string  | —       | Caminho do SQLite de gazetteer de candidatos. Padrão: $MAILWOMAN_DATA_ROOT/db/wof/candidate.db.                                           |
+| `--fst [fst]`                   | string  | —       | Substituição opcional de binário FST legado. Quando definido, executa preenchimento automático somente por FST em vez do motor unificado. |
+| `--json`                        | boolean | `false` | Emite &#123; engine, entries &#125; (ou &#123; engine, shape, suggestions, usesOSM &#125;) em JSON.                                       |
+
+### `mailwoman doctor`
+
+Verifica se esta máquina pode executar o `mailwoman` e qual o impacto de cada componente ausente. As verificações cobrem primeiro o runtime (Node, ONNX), depois os pesos do modelo e, por fim, as camadas opcionais de dados necessárias para geocodificação. Uma camada de dados ausente é relatada sem fazer o comando falhar. Cada componente ausente e cada verificação essencial que falhar imprime uma linha de correção. O relatório termina com a licença aplicável: o ramo da licença do `mailwoman` para esta instalação e as obrigações impostas pela licença registrada de cada camada anexada (atribuição, compartilhamento igual, oferta de código-fonte).
+
+```
+mailwoman doctor [options]
+```
+
+| Flag        | Tipo    | Padrão  | Descrição                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--json`    | boolean | `false` | Emite o relatório em JSON em vez de uma lista de verificação: &#123; checks: [&#123; id, label, status, detail, consequence?, fix?, core &#125;], exitCode &#125; — um superconjunto de &#123; id, status, detail, fix? &#125; (label + core + consequence auxiliam consumidores automatizados). Com --verbose, adiciona um array `environment` de &#123; key, value, source &#125;. |
+| `--verbose` | boolean | `false` | Também imprime cada caminho e variável de ambiente resolvidos pelas verificações (raiz de dados, candidate.db, bancos WOF, pesos) para que um veredito inesperado possa ser rastreado até a configuração que o causou. Sem forma curta -v: o programa raiz reserva -v para --version.                                                                                                |
+
+### `mailwoman geocode`
+
+Converte um endereço em uma coordenada: analisa o endereço e depois resolve as partes no gazetteer e nos bancos de dados de telhado/interpolação.
+
+```
+mailwoman geocode [options] [address...]
+```
+
+| Argumento      | Obrigatório | Descrição                                                              |
+| -------------- | ----------- | ---------------------------------------------------------------------- |
+| `[address...]` | Não         | Um endereço postal formatado para geocodificar. Omita ao usar --stdin. |
+
+| Flag                                                  | Tipo                                                      | Padrão            | Descrição                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------- | --------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--config [config]`                                   | string                                                    | —                 | Arquivo de configuração cuja chave `geocode` define opções de sessão. Sem ela, o arquivo mailwoman.config.\* no diretório de trabalho é lido. Uma flag explícita prevalece sobre o arquivo.                                                                                                    |
+| `--locale [locale]`                                   | string                                                    | `en-US`           | Tag de localidade correspondente a um pacote de pesos, como en-US ou fr-FR.                                                                                                                                                                                                                    |
+| `--bias [bias]`                                       | string                                                    | —                 | Pontos suaves de viés de proximidade: lat,lon[:weight];lat,lon.                                                                                                                                                                                                                                |
+| `--default-country [default-country]`                 | string                                                    | —                 | Escopo de país ISO-3166 para o resolvedor. Passe `none` para desativá-lo.                                                                                                                                                                                                                      |
+| `--country-scope [country-scope]`                     | `auto` \| `locale` \| `none`                              | `auto`            | Restringe o resolvedor ao país da localidade: `auto` cede diante de evidência de outro país no endereço, `locale` sempre restringe e `none` nunca restringe.                                                                                                                                   |
+| `--resolve-db [resolve-db]`                           | string                                                    | —                 | Distribuição SQLite administrativa do WOF.                                                                                                                                                                                                                                                     |
+| `--candidate-db [candidate-db]`                       | string                                                    | —                 | Banco de dados de candidatos por intervalo de bytes com paridade de demonstração.                                                                                                                                                                                                              |
+| `--data-root [data-root]`                             | string                                                    | —                 | Diretório raiz contendo os bancos de pontos de endereço, interpolação, WOF, POI e demais dados.                                                                                                                                                                                                |
+| `--address-points-db [address-points-db]`             | string                                                    | —                 | Banco de dados SQLite explícito de pontos de endereço, ignorando a seleção por região.                                                                                                                                                                                                         |
+| `--interpolation-db [interpolation-db]`               | string                                                    | —                 | Banco de dados SQLite explícito de interpolação, ignorando a seleção por região.                                                                                                                                                                                                               |
+| `--interp-calibration [interp-calibration]`           | number                                                    | —                 | Força um único multiplicador de calibração de incerteza de interpolação.                                                                                                                                                                                                                       |
+| `--no-gazetteer-prior`                                | boolean                                                   | `true`            | Fornece o _prior_ FST do gazetteer à análise; --no-gazetteer-prior desativa esse comportamento.                                                                                                                                                                                                |
+| `--no-place-country`                                  | boolean                                                   | `true`            | Usa o _prior_ de país do estimador grosseiro (_coarse placer_); --no-place-country desativa esse comportamento.                                                                                                                                                                                |
+| `--no-fork-entity`                                    | boolean                                                   | `true`            | Consulta dados de POI para entidades exatas quando uma bifurcação da análise não resolve.                                                                                                                                                                                                      |
+| `--county-designator-fallback`                        | boolean                                                   | `false`           | Resolve um trecho de localidade escrito com o designador de condado do país (Harris County, TX) como o condado da região quando não existe localidade com esse nome ali.                                                                                                                       |
+| `--former-divisions`                                  | boolean                                                   | `false`           | Aceita um condado ou região que seja uma divisão antiga vinculada à localidade resolvida (Avon em 34 Coldharbour Rd, Redland, Avon, Bristol BS6 7NA), sem deixá-la restringir o resultado.                                                                                                     |
+| `--scope-country-retrieval`                           | boolean                                                   | `false`           | Recupera as próprias linhas de um escopo suave de país e as promove após a reclassificação por importância. Um escopo rígido também relata os lugares homônimos excluídos.                                                                                                                     |
+| `--extent-admin-winner`                               | boolean                                                   | `false`           | Escolhe o candidato coerente de menor extensão (logradouro, código postal ou localidade) contido dentro de uma caixa delimitadora mais ampla já resolvida quando telhado e interpolação falham.                                                                                                |
+| `--pair-prior-word-pieces`                            | boolean                                                   | `false`           | Deixa a vírgula após um filho de par de lugares sem viés, aplicando viés apenas às peças com letras ou dígitos.                                                                                                                                                                                |
+| `--pair-prior-child-postcode-strip`                   | boolean                                                   | `false`           | Mantém o viés do filho de um par de lugares fora do código postal em seu próprio segmento (Sutton Coldfield B72 1PU).                                                                                                                                                                          |
+| `--parent [parent]`                                   | number                                                    | —                 | Um lugar pai que restringe toda busca, como um ID WOF de distrito, cidade, região ou país.                                                                                                                                                                                                     |
+| `--parent-scope [parent-scope]`                       | `hard` \| `soft`                                          | `hard`            | Como --parent atua. `hard` mantém apenas lugares compatíveis com sua linhagem, e `soft` classifica primeiro os lugares contidos nele.                                                                                                                                                          |
+| `--outcome-hint [outcome-hint]`                       | string                                                    | —                 | Tipo de lugar esperado na resposta, como `natural.mountain` ou `venue`. Ordena os candidatos sem remover nenhum.                                                                                                                                                                               |
+| `--outcome-filter [outcome-filter]`                   | string                                                    | —                 | Tipos de lugar permitidos na resposta separados por vírgula, como `natural,place`. Um lugar fora de todos esses tipos nunca é retornado.                                                                                                                                                       |
+| `--outcome-head-ordering`                             | boolean                                                   | `false`           | Ordena os candidatos de um nome isolado pela cabeça de resultado (_outcome head_) do modelo quando --outcome-hint não está definido. Desligado por padrão até haver veredito de lançamento, e exige um modelo com cabeça de resultado.                                                         |
+| `--venue-whole-name-with-street-generic`              | boolean                                                   | `false`           | Permite que a sonda de POI de entrada completa responda a uma consulta com palavra genérica de logradouro quando uma única entidade física de POI possui toda a entrada normalizada como chave de nome.                                                                                        |
+| `--source-order [source-order]`                       | `registers-first` \| `osm-first` \| `osm-first-strict`    | `registers-first` | Ordem das fontes de busca entre os níveis do resolvedor. `registers-first` mantém cadastros permissivos antes do OpenStreetMap, `osm-first` sonda ambos com precedência do cadastro designado e corroboração, e `osm-first-strict` deixa o OpenStreetMap responder sempre que possuir a chave. |
+| `--corroborate-sources`                               | boolean                                                   | `false`           | Sonda o OpenStreetMap em paralelo aos cadastros permissivos sob `registers-first` e anexa evidências de corroboração entre fontes aos resultados de ponto de endereço.                                                                                                                         |
+| `--shape-exposure`                                    | boolean                                                   | `false`           | Anexa `diagnostics.shape_exposure` a cada `GeocodeResult` e carrega um `shape-exposure-index.json` colocalizado ao lado do modelo quando presente.                                                                                                                                             |
+| `--shape-exposure-index [shape-exposure-index]`       | string                                                    | —                 | Caminho para um artefato `shape-exposure-index.json` vinculado ao modelo. Esta flag também habilita `diagnostics.shape_exposure`.                                                                                                                                                              |
+| `--resolver-cache`                                    | boolean                                                   | `false`           | Memoriza consultas repetidas ao gazetteer administrativo em um cache LRU limitado em processo com admissão na segunda ocorrência.                                                                                                                                                              |
+| `--position-preference [position-preference]`         | `entrance` \| `rooftop` \| `parcel` \| `access`           | —                 | Classe preferida de posicionamento de ponto de endereço quando múltiplos candidatos compartilham uma chave: `entrance`, `rooftop`, `parcel` ou `access`.                                                                                                                                       |
+| `--include-positions`                                 | boolean                                                   | `false`           | Anexa candidatos ranqueados de posições de ponto de endereço em cada `GeocodeResult`.                                                                                                                                                                                                          |
+| `--profile [profile]`                                 | `functional` \| `legal`                                   | —                 | Perfil de resposta: `functional` (padrão) resolve referências de grade, e `legal` omite coordenadas para referências puras de grade espacial.                                                                                                                                                  |
+| `--place-country-threshold [place-country-threshold]` | number                                                    | `0.9`             | Limiar de abstenção do estimador grosseiro de país.                                                                                                                                                                                                                                            |
+| `--format [format]`                                   | `json` \| `text` \| `jsonld` \| `geojson` \| `geojsonseq` | `json`            | Formato de saída: `json`, `text`, `jsonld`, `geojson` (Feature RFC 7946) ou `geojsonseq` (GeoJSON Text Sequences RFC 8142, compatível com Tippecanoe). Entradas não resolvidas sem coordenadas são omitidas em `geojson` e `geojsonseq`.                                                       |
+| `--json`                                              | boolean                                                   | `false`           | Atalho para --format json.                                                                                                                                                                                                                                                                     |
+| `--text`                                              | boolean                                                   | `false`           | Atalho para --format text.                                                                                                                                                                                                                                                                     |
+| `--jsonld`                                            | boolean                                                   | `false`           | Atalho para --format jsonld.                                                                                                                                                                                                                                                                   |
+| `--debug`                                             | boolean                                                   | `false`           | Abre a visualização interativa de análise, resolução e mapa.                                                                                                                                                                                                                                   |
+| `--debug-size [debug-size]`                           | string                                                    | `120x36`          | Tamanho do quadro para renderização de depuração fora de TTY.                                                                                                                                                                                                                                  |
+| `--stdin`                                             | boolean                                                   | `false`           | Lê um endereço por linha e transmite um registro por linha (`json`, `jsonld`, `geojson` ou `geojsonseq` RFC 8142) usando uma única sessão aquecida.                                                                                                                                            |
+| `--workers [workers]`                                 | number                                                    | `1`               | Com --stdin, número de threads _worker_ que geocodificam as linhas, cada uma com suas próprias sessões. Os resultados são impressos na ordem de entrada.                                                                                                                                       |
+| `--timing`                                            | boolean                                                   | `false`           | Escreve em stderr os tempos de inicialização, carregamento e de cada fase por endereço.                                                                                                                                                                                                        |
+| `--mask-profile [mask-profile]`                       | string                                                    | —                 | Grava o instantâneo do perfil de máscara em execução neste arquivo JSON ao concluir.                                                                                                                                                                                                           |
+| `--tiles [tiles]`                                     | string                                                    | —                 | Arquivo PMTiles para o painel de mapa de depuração.                                                                                                                                                                                                                                            |
+
+### `mailwoman license`
+
+Gera, emite, verifica, adota e renova chaves de licença comercial e concessões de treinamento. `keygen` grava um par de assinatura Ed25519 em `$MAILWOMAN_CONFIG_ROOT/license` e imprime a chave pública com seu identificador. `issue` assina uma chave de plataforma para um licenciado. `grant-training` assina uma concessão de treinamento comercial sob um acordo de treinamento por escrito — checkout e declarações nunca emitem uma. `verify` verifica offline uma chave de plataforma ou concessão de treinamento contra as chaves públicas confiáveis desta compilação. `provenance` verifica o manifesto de proveniência de um modelo contra os arquivos ao lado dele, e `attest` assina um manifesto submetido por cliente após verificar seus bytes. `register` imprime o arquivo de chaves well-known derivado do registro distribuído. `adopt &lt;token&gt; --secret &lt;s&gt;` grava uma chave adquirida em `$MAILWOMAN_CONFIG_ROOT/license/key` e seu segredo de renovação ao lado dela. `refresh` busca a chave atual após uma renovação. Sem uma chave, aplica-se o ramo AGPL-3.0-only — `mailwoman doctor` informa qual ramo se aplica e por quê.
+
+```
+mailwoman license [options] <action> [argument]
+```
+
+| Argumento    | Obrigatório | Descrição                                                                                                                       |
+| ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `<action>`   | Sim         | Uma entre: keygen, issue, grant-training, verify, provenance, attest, register, adopt, refresh, declare, evaluate, attribution. |
+| `[argument]` | Não         | adopt: o token a ser adotado.                                                                                                   |
+
+| Flag                            | Tipo    | Padrão         | Descrição                                                                                                                                                                                                    |
+| ------------------------------- | ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--lid [lid]`                   | string  | —              | refresh: ID da licença, quando não lido de $MAILWOMAN_CONFIG_ROOT/license/refresh.json.                                                                                                                      |
+| `--secret [secret]`             | string  | —              | adopt: segredo de renovação da página de compra ou do primeiro e-mail, armazenado ao lado da chave. refresh: segredo, quando não lido do arquivo de credenciais.                                             |
+| `--licensee [licensee]`         | string  | —              | issue: titular da licença, conforme deve ser impresso pelo `doctor`.                                                                                                                                         |
+| `--intent [intent]`             | string  | —              | declare: finalidade da declaração. `open-source` usa --project. As demais usam --organization e --email.                                                                                                     |
+| `--name [name]`                 | string  | —              | declare, evaluate: nome do projeto ou da pessoa para quem o token é emitido, conforme impresso pelo `doctor`.                                                                                                |
+| `--project [project]`           | string  | —              | declare --intent open-source: URL pública do código-fonte do projeto.                                                                                                                                        |
+| `--organization [organization]` | string  | —              | declare: organização sem fins lucrativos, universidade ou escola.                                                                                                                                            |
+| `--email [email]`               | string  | —              | declare, evaluate: endereço de e-mail para o qual o token é enviado. Em uma declaração, deve ser um endereço da organização.                                                                                 |
+| `--expires [expires]`           | string  | —              | issue: último dia de validade da chave, inclusive. Omita para uma chave sem expiração.                                                                                                                       |
+| `--scope [scope]`               | string  | `all`          | issue: `all`, ou lista separada por vírgulas dos pacotes cobertos pelo acordo.                                                                                                                               |
+| `--major [major]`               | string  | —              | keygen: versão principal do `mailwoman` usada como prefixo do ID da chave. Padrão: versão desta compilação.                                                                                                  |
+| `--key [key]`                   | string  | —              | verify: token a verificar. Padrão: $MAILWOMAN_LICENSE_KEY.                                                                                                                                                   |
+| `--signing-key [signing-key]`   | string  | —              | issue: chave privada em PEM. Padrão: $MAILWOMAN_CONFIG_ROOT/license/signing-key.pem.                                                                                                                         |
+| `--online`                      | boolean | `false`        | verify: também consulta o registro well-known de mailwoman.post para saber se o ID da chave continua listado, e o worker de licenças para saber se uma licença self-service continua ativa.                  |
+| `--write`                       | boolean | `false`        | register: grava o arquivo well-known em `docs/static` em vez de imprimi-lo.                                                                                                                                  |
+| `--holder [holder]`             | string  | —              | grant-training: parte com a qual o acordo de treinamento foi assinado. A proveniência do modelo nunca copia esse valor.                                                                                      |
+| `--grant [grant]`               | string  | —              | grant-training: ID de concessão preservado em uma renovação, para que uma execução continuada sob a concessão renovada mantenha um único registro. Omita para gerar um novo ID.                              |
+| `--permits [permits]`           | string  | `train,deploy` | grant-training: permissões registradas na concessão. `train` autoriza execuções comerciais de treinamento e suas exportações, e `deploy` autoriza o uso comercial dos modelos treinados sob a concessão.     |
+| `--agreement [agreement]`       | string  | —              | grant-training: versão do acordo de treinamento por escrito. Padrão: versão atual.                                                                                                                           |
+| `--manifest [manifest]`         | string  | —              | provenance, attest: manifesto `&lt;graph&gt;.provenance.json`.                                                                                                                                               |
+| `--out [out]`                   | string  | —              | attest: caminho onde gravar o manifesto atestado.                                                                                                                                                            |
+| `--use [use]`                   | string  | `license`      | keygen: `license` gera uma chave que assina chaves de plataforma e concessões de treinamento; `provenance` gera uma chave que assina manifestos de proveniência de modelos, no arquivo `provenance-key.pem`. |
+| `--require-signature`           | boolean | `false`        | provenance: recusa um manifesto não atestado, assim como faz o caminho comercial de produção.                                                                                                                |
+| `--json`                        | boolean | `false`        | Emite o resultado em JSON.                                                                                                                                                                                   |
+
+### `mailwoman openapi`
+
+Emite o documento OpenAPI nativo de `@mailwoman/api`.
+
+```
+mailwoman openapi [options]
+```
+
+| Flag                | Tipo           | Padrão | Descrição                                                   |
+| ------------------- | -------------- | ------ | ----------------------------------------------------------- |
+| `--flavor [flavor]` | `3.1` \| `3.0` | `3.1`  | Documento OpenAPI 3.1.0 ou 3.0.3 voltado à compatibilidade. |
+| `--out [out]`       | string         | —      | Grava neste caminho em vez de enviar para stdout.           |
+
+### `mailwoman parse`
+
+Rotula as partes de um endereço — como número predial, logradouro, localidade e código postal — sem consultar bancos externos. A saída é a sua entrada segmentada e rotulada. `mailwoman geocode` executa esta mesma análise e depois resolve essas partes no gazetteer para produzir uma coordenada.
+
+```
+mailwoman parse [options] <address...>
+```
+
+| Argumento      | Obrigatório | Descrição                 |
+| -------------- | ----------- | ------------------------- |
+| `<address...>` | Sim         | Endereço postal formatado |
+
+| Flag                                  | Tipo                                    | Padrão  | Descrição                                                                                      |
+| ------------------------------------- | --------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `--debug`                             | boolean                                 | `false` | Habilita saída detalhada                                                                       |
+| `--input-mode [input-mode]`           | `fragmented` \| `formatted`             | —       | Registro da entrada                                                                            |
+| `--locale [locale]`                   | string                                  | `en-US` | Localidade BCP-47                                                                              |
+| `--default-country [default-country]` | string                                  | —       | Escopo de país do resolvedor                                                                   |
+| `--country-scope [country-scope]`     | `auto` \| `locale` \| `none`            | `auto`  | Política de escopo de país pela localidade                                                     |
+| `--neural`                            | boolean                                 | `false` | Usa apenas o caminho neural                                                                    |
+| `--no-poi`                            | boolean                                 | `true`  | Habilita detecção de consultas de POI                                                          |
+| `--download-weights`                  | boolean                                 | `false` | Baixa pesos ausentes                                                                           |
+| `--degraded`                          | boolean                                 | `false` | Executa somente estágios estruturais                                                           |
+| `--format [format]`                   | `json` \| `tuple` \| `xml` \| `outline` | `json`  | Projeção da saída                                                                              |
+| `--model [model]`                     | string                                  | —       | Caminho explícito do modelo                                                                    |
+| `--tokenizer [tokenizer]`             | string                                  | —       | Caminho explícito do tokenizador                                                               |
+| `--policy [policy...]`                | string[]                                | —       | Substituição repetível de política por componente, &lt;component&gt;=&lt;neural_only\|both&gt; |
+| `--resolve`                           | boolean                                 | `false` | Resolve nós analisados contra o WOF                                                            |
+| `--resolve-db [resolve-db]`           | string                                  | —       | Distribuição SQLite do WOF                                                                     |
+| `--no-street-evidence-rerank`         | boolean                                 | `true`  | Reclassifica logradouros com base em evidências do atlas                                       |
+| `--candidates [candidates]`           | number                                  | —       | Resoluções alternativas por nó                                                                 |
+| `--benchmark [benchmark]`             | number                                  | —       | Contagem de iterações de benchmark                                                             |
+
+### `mailwoman places`
+
+Lista lugares administrativos do Who's On First que intersectam uma caixa delimitadora WGS-84.
+
+```
+mailwoman places [options]
+```
+
+| Flag                          | Tipo             | Padrão     | Descrição                                                                                          |
+| ----------------------------- | ---------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `--bbox [bbox]`               | string           | —          | Caixa delimitadora WGS-84 como quatro números separados por vírgula (minLon,minLat,maxLon,maxLat). |
+| `--depth [depth]`             | string           | `locality` | Profundidade mais fina de tipo administrativo de lugar a incluir (de `country` até `microhood`).   |
+| `--placetypes [placetypes]`   | string           | —          | Lista opcional de tipos de lugar permitidos separados por vírgula (substitui --depth).             |
+| `--limit [limit]`             | string           | `50`       | Máximo de lugares a retornar (padrão 50).                                                          |
+| `--admin-db [admin-db]`       | string           | —          | Banco SQLite do gazetteer administrativo contendo a R\*Tree `place_bbox`.                          |
+| `--polygons-db [polygons-db]` | string           | —          | Banco auxiliar opcional de polígonos. Sem ele, a continência usa apenas a caixa delimitadora.      |
+| `--format [format]`           | `json` \| `text` | `json`     | JSON legível por máquina ou tabela legível por humanos.                                            |
+
+### `mailwoman poi`
+
+Analisa e executa uma consulta no formato de ponto de interesse (POI).
+
+```
+mailwoman poi [options] <query...>
+```
+
+| Argumento    | Obrigatório | Descrição       |
+| ------------ | ----------- | --------------- |
+| `<query...>` | Sim         | Consulta de POI |
+
+| Flag                            | Tipo    | Padrão  | Descrição                                    |
+| ------------------------------- | ------- | ------- | -------------------------------------------- |
+| `--locale [locale]`             | string  | `en-US` | Localidade BCP-47                            |
+| `--db [db]`                     | string  | —       | Camada selada `poi.db`                       |
+| `--overpass`                    | boolean | `false` | Imprime um bloco de exportação em OverpassQL |
+| `--json`                        | boolean | `false` | Emite JSON bruto                             |
+| `--resolve-db [resolve-db]`     | string  | —       | Banco WOF para resolução de âncora           |
+| `--candidate-db [candidate-db]` | string  | —       | Banco de candidatos para resolução de âncora |
+
+### `mailwoman register`
+
+Audita um cadastro de endereços selado (`detail.db`) ou um CSV bruto segundo a norma ISO 19160-3 e, opcionalmente, exporta um feed GeoJSON de diferenças por registro em relação a um instantâneo anterior.
+
+```
+mailwoman register [options] <action>
+```
+
+| Argumento  | Obrigatório | Descrição                  |
+| ---------- | ----------- | -------------------------- |
+| `<action>` | Sim         | Ação a executar: validate. |
+
+| Flag                            | Tipo                                    | Padrão     | Descrição                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | --------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--detail [detail]`             | string                                  | —          | Caminho para o banco SQLite selado `detail.db` a auditar. Mutuamente exclusivo com --csv.                                                                                                                                                                                                                     |
+| `--csv [csv]`                   | string                                  | —          | Caminho para um arquivo CSV bruto de endereços para preparação sem perdas e auditoria em uma única etapa. Mutuamente exclusivo com --detail.                                                                                                                                                                  |
+| `--country [country]`           | string                                  | —          | Código opcional de país ISO 3166-1 alfa-2 gravado nas linhas ao auditar entrada --csv.                                                                                                                                                                                                                        |
+| `--column-map [column-map]`     | string                                  | —          | Arquivo JSON opcional de mapeamento de colunas para entrada --csv. Omita para inferir cabeçalhos NAD, OpenAddresses ou OS AddressBase Core.                                                                                                                                                                   |
+| `--license [license]`           | string                                  | —          | Expressão opcional de licença SPDX para entrada --csv, gravada em um manifesto auxiliar temporário para verificações de obrigações.                                                                                                                                                                           |
+| `--lookup [lookup]`             | string                                  | —          | Caminho opcional do banco auxiliar `lookup.db`. Padrão: `lookup.db` ao lado de --detail quando presente.                                                                                                                                                                                                      |
+| `--polygons [polygons]`         | string                                  | —          | Caminho opcional de `wof-polygons.db` do Who's On First para verificação de ancestralidade por ponto-em-polígono.                                                                                                                                                                                             |
+| `--format [format]`             | `json` \| `html`                        | `json`     | Formato de saída do relatório de auditoria (`json` ou `html`).                                                                                                                                                                                                                                                |
+| `--out [out]`                   | string                                  | —          | Grava o relatório de auditoria neste arquivo em vez de enviá-lo para stdout.                                                                                                                                                                                                                                  |
+| `--diff-against [diff-against]` | string                                  | —          | Instantâneo selado anterior de `detail.db` contra o qual calcular um feed GeoJSON de diferenças (`added`/`modified`/`retired`).                                                                                                                                                                               |
+| `--diff-out [diff-out]`         | string                                  | —          | Grava o feed GeoJSON de diferenças neste arquivo.                                                                                                                                                                                                                                                             |
+| `--profile [profile]`           | `standard` \| `google-content-partners` | `standard` | Esquema de propriedades de feições do feed de diferenças (`standard` ou `google-content-partners`).                                                                                                                                                                                                           |
+| `--policy [policy...]`          | string[]                                | —          | Política de licença de dados a verificar nos achados de proveniência (`standard`, `strict` ou `no-share-alike` / `no-data-residency` / `no-confidentiality` / `no-deletion-on-termination` / `no-third-party-software-restriction` / `no-unresolved`). Repetível. Padrão: $MAILWOMAN_DATA_POLICY ou `strict`. |
+| `--stack-limit [stack-limit]`   | number                                  | `5`        | Número de endereços distintos em uma mesma coordenada antes de sinalizar ponto empilhado (_stacked point_).                                                                                                                                                                                                   |
+| `--strict`                      | boolean                                 | `false`    | Encerra com código de saída 1 quando a auditoria registra qualquer problema de qualidade com severidade de erro.                                                                                                                                                                                              |
+
+### `mailwoman reverse`
+
+Resolve uma coordenada WGS-84 para a hierarquia administrativa do Who's On First que a contém.
+
+```
+mailwoman reverse [options] <lat> <lon>
+```
+
+| Argumento | Obrigatório | Descrição                           |
+| --------- | ----------- | ----------------------------------- |
+| `<lat>`   | Sim         | Latitude em graus decimais WGS-84.  |
+| `<lon>`   | Sim         | Longitude em graus decimais WGS-84. |
+
+| Flag                          | Tipo             | Padrão | Descrição                                                                  |
+| ----------------------------- | ---------------- | ------ | -------------------------------------------------------------------------- |
+| `--admin-db [admin-db]`       | string           | —      | Banco SQLite do gazetteer administrativo contendo a R\*Tree `place_bbox`.  |
+| `--polygons-db [polygons-db]` | string           | —      | Banco auxiliar opcional de polígonos. Sem ele, a continência é aproximada. |
+| `--format [format]`           | `json` \| `text` | `json` | JSON legível por máquina ou hierarquia legível por humanos.                |
+
+### `mailwoman serve`
+
+Executa o servidor HTTP e OGC API do Mailwoman.
+
+```
+mailwoman serve [options]
+```
+
+| Flag                    | Tipo    | Padrão    | Descrição                                                                              |
+| ----------------------- | ------- | --------- | -------------------------------------------------------------------------------------- |
+| `--port [port]`         | number  | `9895`    | Porta de escuta                                                                        |
+| `--host [host]`         | string  | `0.0.0.0` | Interface de rede à qual se vincular                                                   |
+| `--cpus [cpus]`         | number  | —         | Processos _worker_ (padrão: dimensionado automaticamente até 8 conforme CPU e memória) |
+| `--base-url [base-url]` | string  | —         | URL base pública para links `href` OGC atrás de um proxy reverso                       |
+| `--poi-db [poi-db]`     | string  | —         | Banco de dados SQLite de POI para correspondência de locais e coleção OGC `venues`     |
+| `--serve-items`         | boolean | `false`   | Serve rotas em lote OGC API Features `/collections/&#123;collectionId&#125;/items`     |
+| `--no-cors`             | boolean | `true`    | Envia cabeçalhos CORS permissivos                                                      |
+
+### `mailwoman setup`
+
+Primeira execução em um único comando: verifica as raízes, analisa um endereço de exemplo, lista os níveis para seus países e obtém um token por declaração, avaliação ou compra.
+
+```
+mailwoman setup [options]
+```
+
+| Flag                         | Tipo     | Padrão | Descrição                                                                                          |
+| ---------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `--no-interactive`           | boolean  | `true` | Pergunta quais países importam e qual rota seguir. --no-interactive imprime o relatório e encerra. |
+| `--countries [countries...]` | string[] | —      | Códigos ISO 3166-1 alfa-2 dos países cujos níveis devem ser listados, como GB ou US.               |
+
+## `mailwoman data`
+
+### `mailwoman data`
+
+Obtém os bancos de dados de referência necessários para geocodificação. Eles são grandes demais para serem distribuídos dentro do pacote npm. `data --list` mostra o que existe, `data pull &lt;bundle&gt;` baixa um pacote, `data status` informa o que já está em disco e `mailwoman doctor` indica quais pacotes ainda faltam.
+
+```
+mailwoman data [options]
+```
+
+| Flag     | Tipo    | Padrão  | Descrição                        |
+| -------- | ------- | ------- | -------------------------------- |
+| `--list` | boolean | `false` | Lista todos os pacotes baixáveis |
+
+### `mailwoman data activate`
+
+Seleciona uma instalação instalada ou restaura a seleção anterior com --rollback.
+
+```
+mailwoman data activate [options] [installation]
+```
+
+| Argumento        | Obrigatório | Descrição                                                                         |
+| ---------------- | ----------- | --------------------------------------------------------------------------------- |
+| `[installation]` | Não         | Identificador de instalação, inst-&lt;16 hex&gt;, obtido via `data status --json` |
+
+| Flag                      | Tipo    | Padrão  | Descrição                                 |
+| ------------------------- | ------- | ------- | ----------------------------------------- |
+| `--rollback`              | boolean | `false` | Restaura a geração substituída pela atual |
+| `--data-root [data-root]` | string  | —       | Substitui a raiz de dados                 |
+
+### `mailwoman data bom`
+
+Gera a lista de materiais de dados (BOM): um componente CycloneDX 1.5 por artefato que um lançamento pode entregar, contendo sua expressão de licença, a base dessa expressão e as condições dos publicadores.
+
+```
+mailwoman data bom [options]
+```
+
+| Flag                                          | Tipo    | Padrão   | Descrição                                                                                                                                                                                                                                   |
+| --------------------------------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--json`                                      | boolean | `false`  | Escreve o documento em stdout em vez de gravar em arquivo                                                                                                                                                                                   |
+| `--out [out]`                                 | string  | —        | Substitui o caminho de saída                                                                                                                                                                                                                |
+| `--data-root [data-root]`                     | string  | —        | Substitui a raiz de dados                                                                                                                                                                                                                   |
+| `--skip-inventory`                            | boolean | `false`  | Omite os bancos de dados com manifesto da raiz de dados. O documento lista então apenas os quatro pacotes, e nenhum componente registra atribuição, safra da fonte ou revisão de build                                                      |
+| `--address-layers-from [address-layers-from]` | string  | `bucket` | Onde ler as camadas de endereços servidas que `addressLayers` em `release.config.json` fixa: o bucket público ou o diretório `db/` da raiz de dados. As fontes de cada camada são listadas em seu componente com os termos dos publicadores |
+
+### `mailwoman data build`
+
+Constrói uma camada de dados a partir de dados de origem, instala-a e, opcionalmente, ativa-a.
+
+```
+mailwoman data build [options] <recipe>
+```
+
+| Argumento  | Obrigatório | Descrição                                                                   |
+| ---------- | ----------- | --------------------------------------------------------------------------- |
+| `<recipe>` | Sim         | Receita de build: osm-address-points, custom-address-points, os-addressbase |
+
+| Flag                                        | Tipo    | Padrão  | Descrição                                                                                                                                                                                                      |
+| ------------------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--countries [countries]`                   | string  | —       | Códigos ISO 3166-1 alfa-2 separados por vírgula a construir (ex.: --countries DE,NL)                                                                                                                           |
+| `--region [region]`                         | string  | —       | Uma única região de publicador da qual todos os países solicitados são derivados (ex.: europe/dach). Padrão: a região própria de cada país                                                                     |
+| `--input [input]`                           | string  | —       | Caminho para um arquivo CSV local do cliente para uma receita de build BYOD (`custom-address-points`, `os-addressbase`)                                                                                        |
+| `--column-map [column-map]`                 | string  | —       | Caminho para um arquivo JSON de mapeamento de colunas para `custom-address-points` (ou para substituir colunas de `os-addressbase`)                                                                            |
+| `--license [license]`                       | string  | —       | Identificador SPDX ou `LicenseRef-` gravado no manifesto da camada construída (padrão: `LicenseRef-Customer-Private` para `custom-address-points`, `LicenseRef-OrdnanceSurvey-Customer` para `os-addressbase`) |
+| `--source-id [source-id]`                   | string  | —       | Identificador de fonte carimbado nas linhas de ponto de endereço construídas e no manifesto da camada                                                                                                          |
+| `--dry-run`                                 | boolean | `false` | Imprime o plano e a verificação de pré-requisitos sem acesso à rede nem gravação de dados                                                                                                                      |
+| `--activate`                                | boolean | `false` | Seleciona cada camada construída após a instalação, depois de qualquer fonte que o país já selecione                                                                                                           |
+| `--data-root [data-root]`                   | string  | —       | Substitui a raiz de dados (padrão: $MAILWOMAN_DATA_ROOT ou o padrão embutido)                                                                                                                                  |
+| `--geofabrik-host [geofabrik-host]`         | string  | —       | Espelho que serve os caminhos de região da Geofabrik. Padrão: https://download.geofabrik.de/                                                                                                                   |
+| `--geoboundaries-host [geoboundaries-host]` | string  | —       | Espelho que serve os caminhos da API geoBoundaries. Padrão: https://www.geoboundaries.org/                                                                                                                     |
+| `--json`                                    | boolean | `false` | Emite o plano, seus problemas por tipo e o resultado do build em JSON                                                                                                                                          |
+
+### `mailwoman data coverage`
+
+O que o `mailwoman` analisa e geocodifica, por país.
+
+```
+mailwoman data coverage [options]
+```
+
+| Flag                      | Tipo    | Padrão  | Descrição                                                                                                                                                                      |
+| ------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--countries [countries]` | string  | —       | Códigos ISO alfa-2 separados por vírgula. Omita para listar os países usados no treinamento.                                                                                   |
+| `--config [config]`       | string  | —       | Configuração que controla a admissão de países por meio de `country_weights`. Padrão: configuração registrada em `scope.config.json` para o grafo publicado da família latina. |
+| `--refresh`               | boolean | `false` | Reconta o corpus em vez de ler o cache (leva minutos)                                                                                                                          |
+| `--manifest [manifest]`   | string  | —       | `MANIFEST.json` do corpus a contar com --refresh. Padrão: manifesto mais recente em `corpus/versioned/` sob a raiz de dados.                                                   |
+| `--json`                  | boolean | `false` | Emite o relatório completo em JSON                                                                                                                                             |
+
+### `mailwoman data inventory`
+
+Relata todos os bancos de dados na raiz de dados e se eles registram como foram construídos. `layer_manifest` é a interface (`docs/engineering/reference/layer-interface.mdx`). Este relatório mostra quanto da raiz a implementa, cada licença registrada nos manifestos com suas obrigações e onde o usuário obtém cada fonte.
+
+```
+mailwoman data inventory [options]
+```
+
+| Flag                      | Tipo    | Padrão  | Descrição                                                                                                                |
+| ------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--data-root [data-root]` | string  | —       | Substitui a raiz de dados                                                                                                |
+| `--depth [depth]`         | string  | —       | Níveis de diretório a percorrer. Padrão 3. O grupo `db/` é percorrido em 4 níveis, ou até esta profundidade quando maior |
+| `--all`                   | boolean | `false` | Lista cada artefato com seu comando de build, licença, obrigações e locais de origem. O padrão exibe apenas o resumo     |
+| `--json`                  | boolean | `false` | Emite o relatório em JSON, com a licença, obrigações e locais de origem de cada banco de dados em `layers`               |
+
+### `mailwoman data migrate`
+
+Planeja o registro de arquivos de dados existentes na seleção ativa (apenas simulação).
+
+```
+mailwoman data migrate [options]
+```
+
+| Flag                      | Tipo    | Padrão  | Descrição                                 |
+| ------------------------- | ------- | ------- | ----------------------------------------- |
+| `--dry-run`               | boolean | `false` | Imprime o plano. Obrigatório nesta versão |
+| `--data-root [data-root]` | string  | —       | Substitui a raiz de dados                 |
+| `--json`                  | boolean | `false` | Emite o plano em JSON                     |
+
+### `mailwoman data prune`
+
+Exclui artefatos instalados que não são referenciados por nenhuma geração retida nem por sessões em execução.
+
+```
+mailwoman data prune [options]
+```
+
+| Flag                      | Tipo    | Padrão  | Descrição                                                                            |
+| ------------------------- | ------- | ------- | ------------------------------------------------------------------------------------ |
+| `--yes`                   | boolean | `false` | Exclui os artefatos planejados. Sem ela, o comando imprime o plano e não exclui nada |
+| `--retain [retain]`       | string  | —       | Gerações a manter, contando a ativa. Padrão 2                                        |
+| `--data-root [data-root]` | string  | —       | Substitui a raiz de dados                                                            |
+| `--json`                  | boolean | `false` | Emite o plano ou o resultado em JSON                                                 |
+
+### `mailwoman data pull`
+
+Instala pacotes de dados publicados (seletor interativo quando executado sem argumentos em um terminal).
+
+```
+mailwoman data pull [options] [bundle...]
+```
+
+| Argumento     | Obrigatório | Descrição                                                                                         |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `[bundle...]` | Não         | Nome(s) do(s) pacote(s) a baixar: places, poi, fr, us (omita no terminal para seleção interativa) |
+
+| Flag                      | Tipo     | Padrão  | Descrição                                                                                                                                                                                                                                                                       |
+| ------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dry-run`               | boolean  | `false` | Imprime o plano de instalação sem acesso à rede nem gravação de dados                                                                                                                                                                                                           |
+| `--only [only]`           | string   | —       | Baixa apenas artefatos cujo caminho ou slug de estado corresponda a esta substring (ex.: --only nh)                                                                                                                                                                             |
+| `--force`                 | boolean  | `false` | Baixa novamente mesmo quando uma cópia local já parece presente                                                                                                                                                                                                                 |
+| `--data-root [data-root]` | string   | —       | Substitui o diretório raiz de dados ($MAILWOMAN_DATA_ROOT ou padrão embutido)                                                                                                                                                                                                   |
+| `--host [host]`           | string   | —       | URL base de espelho ou registro privado que serve as mesmas chaves de objeto (padrão: bucket público)                                                                                                                                                                           |
+| `--policy [policy...]`    | string[] | —       | Política de licença de dados: `standard`, `strict` ou regras separadas por vírgula (`no-share-alike` / `no-data-residency` / `no-confidentiality` / `no-deletion-on-termination` / `no-third-party-software-restriction` / `no-unresolved`). Repetível ($MAILWOMAN_DATA_POLICY) |
+| `--terms`                 | boolean  | `false` | Imprime os termos completos de licença, condições e questões de direitos em aberto de cada pacote                                                                                                                                                                               |
+| `--json`                  | boolean  | `false` | Emite o plano, problemas e resultados por artefato em JSON                                                                                                                                                                                                                      |
+
+### `mailwoman data sources`
+
+Lê o carimbo do publicador nas linhas de um pacote baixado.
+
+```
+mailwoman data sources [options] [bundle...]
+```
+
+| Argumento     | Obrigatório | Descrição                                      |
+| ------------- | ----------- | ---------------------------------------------- |
+| `[bundle...]` | Não         | Nomes dos pacotes. Padrão: places, poi, fr, us |
+
+| Flag                      | Tipo   | Padrão | Descrição                 |
+| ------------------------- | ------ | ------ | ------------------------- |
+| `--data-root [data-root]` | string | —      | Substitui a raiz de dados |
+
+### `mailwoman data status`
+
+Relata o status dos pacotes de dados.
+
+```
+mailwoman data status [options] [bundle...]
+```
+
+| Argumento     | Obrigatório | Descrição                                      |
+| ------------- | ----------- | ---------------------------------------------- |
+| `[bundle...]` | Não         | Nomes dos pacotes. Padrão: places, poi, fr, us |
+
+| Flag                      | Tipo    | Padrão  | Descrição                           |
+| ------------------------- | ------- | ------- | ----------------------------------- |
+| `--check-remote`          | boolean | `false` | Verifica os tamanhos remotos atuais |
+| `--data-root [data-root]` | string  | —       | Substitui a raiz de dados           |
+| `--json`                  | boolean | `false` | Emite o status em JSON              |
+
+## `mailwoman skill`
+
+### `mailwoman skill install`
+
+Instala a skill empacotada do Mailwoman.
+
+```
+mailwoman skill install [options]
+```
+
+| Flag            | Tipo   | Padrão | Descrição                       |
+| --------------- | ------ | ------ | ------------------------------- |
+| `--dest [dest]` | string | —      | Diretório do projeto de destino |
+
+## `mailwoman clients`
+
+### `mailwoman clients generate`
+
+Gera e verifica os clientes de API em Python e Rust a partir das especificações OpenAPI emitidas.
+
+```
+mailwoman clients generate [options]
+```
+
+| Flag                  | Tipo    | Padrão  | Descrição                                                            |
+| --------------------- | ------- | ------- | -------------------------------------------------------------------- |
+| `--out-dir [out-dir]` | string  | —       | Raiz de saída. Padrão &lt;repo&gt;/clients-build (ignorado pelo git) |
+| `--skip-verify`       | boolean | `false` | Pula a verificação de build dos clientes (apenas desenvolvimento)    |
+
+## `mailwoman registry`
+
+### `mailwoman registry address-pair-sample`
+
+Amostra pares de pontos de endereço entre fontes de uma camada de endereços para adjudicação.
+
+```
+mailwoman registry address-pair-sample [options]
+```
+
+| Flag                              | Tipo   | Padrão | Descrição                                       |
+| --------------------------------- | ------ | ------ | ----------------------------------------------- |
+| `--layer-version [layer-version]` | string | —      | Versão da camada de endereços, como 2026-11-08  |
+| `--regions [regions]`             | string | —      | Regiões separadas por vírgula, como us-ny,us-co |
+| `--per-stratum [per-stratum]`     | number | `60`   | Pares mantidos por estrato em todas as regiões  |
+| `--seed [seed]`                   | number | `1`    | Seleciona quais grupos de chaves são lidos      |
+| `--out-jsonl [out-jsonl]`         | string | —      | Grava os pares amostrados aqui em JSONL         |
+
+### `mailwoman registry convert tx-hhsc`
+
+Converte o TSV de instituições de longa permanência do TX HHSC para JSONL no formato `OaRow`.
+
+```
+mailwoman registry convert tx-hhsc [options]
+```
+
+| Flag          | Tipo   | Padrão              | Descrição                                                                                               |
+| ------------- | ------ | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `--src [src]` | string | —                   | TSV de instituições de longa permanência TX HHSC (padrão $MAILWOMAN_DATA_ROOT/record-matcher/sources/…) |
+| `--out [out]` | string | depende do ambiente | Caminho de saída JSONL no formato `OaRow`                                                               |
+
+### `mailwoman registry dedup-ceiling`
+
+Mede a taxa irredutível de fusão excessiva (_over-merge_) para provedores colocalizados.
+
+```
+mailwoman registry dedup-ceiling [options]
+```
+
+| Flag                  | Tipo   | Padrão  | Descrição                                                                                  |
+| --------------------- | ------ | ------- | ------------------------------------------------------------------------------------------ |
+| `--sources [sources]` | string | —       | Diretório de fontes do record-matcher (padrão $MAILWOMAN_DATA_ROOT/record-matcher/sources) |
+| `--cap [cap]`         | number | `50000` | Provedores amostrados do cadastro                                                          |
+| `--state [state]`     | string | `TX`    | Filtro de estado                                                                           |
+| `--tau [tau]`         | number | `0.7`   | Limiar de colisão Jaccard de nomes de organizações                                         |
+| `--out-md [out-md]`   | string | —       | Também grava o relatório Markdown aqui                                                     |
+
+### `mailwoman registry gold-set-sample`
+
+Amostra colisões difíceis de nomes colocalizados para adjudicação.
+
+```
+mailwoman registry gold-set-sample [options]
+```
+
+| Flag                      | Tipo   | Padrão   | Descrição                                                                                  |
+| ------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------ |
+| `--sources [sources]`     | string | —        | Diretório de fontes do record-matcher (padrão $MAILWOMAN_DATA_ROOT/record-matcher/sources) |
+| `--cap [cap]`             | number | `200000` | Provedores amostrados do cadastro                                                          |
+| `--state [state]`         | string | `TX`     | Filtro de estado                                                                           |
+| `--tau [tau]`             | number | `0.7`    | Limiar de colisão Jaccard de nomes de organizações                                         |
+| `--n [n]`                 | number | `300`    | Tamanho da amostra de adjudicação (amostra determinística com passo fixo)                  |
+| `--out-jsonl [out-jsonl]` | string | —        | Grava os pares amostrados aqui em JSONL                                                    |
+
+### `mailwoman registry matcher-scale`
+
+Mede a vazão e o pico de memória do _matcher_ em diferentes tamanhos de corpus.
+
+```
+mailwoman registry matcher-scale [options]
+```
+
+| Flag                | Tipo    | Padrão                             | Descrição                                                      |
+| ------------------- | ------- | ---------------------------------- | -------------------------------------------------------------- |
+| `--sizes [sizes]`   | string  | `10000,50000,100000,250000,500000` | Contagens de registros separadas por vírgula a avaliar         |
+| `--dup [dup]`       | number  | `3`                                | Média de registros por lugar distinto                          |
+| `--em`              | boolean | `false`                            | Ajusta os parâmetros m/u de FS com EM por tamanho (mais lento) |
+| `--out-md [out-md]` | string  | —                                  | Também grava o relatório Markdown aqui                         |
+
+### `mailwoman registry run`
+
+Resolve registros em entidades correspondidas.
+
+```
+mailwoman registry run [options] [csv...]
+```
+
+| Argumento  | Obrigatório | Descrição               |
+| ---------- | ----------- | ----------------------- |
+| `[csv...]` | Não         | Caminhos de entrada CSV |
+
+| Flag                                  | Tipo    | Padrão              | Descrição                                   |
+| ------------------------------------- | ------- | ------------------- | ------------------------------------------- |
+| `--mapping [mapping]`                 | string  | —                   | JSON ou caminho de mapeamento de colunas    |
+| `--infer-mapping`                     | boolean | `false`             | Infere o mapeamento a partir dos cabeçalhos |
+| `--sources [sources]`                 | string  | —                   | JSON ou caminho de especificação multifonte |
+| `--out [out]`                         | string  | —                   | Saída GeoJSON                               |
+| `--map-out [map-out]`                 | string  | —                   | Saída de mapa HTML independente             |
+| `--no-train-em`                       | boolean | `true`              | Treina parâmetros Fellegi-Sunter            |
+| `--threshold [threshold]`             | number  | `0`                 | Limiar de vínculo de entidades              |
+| `--max-block-size [max-block-size]`   | number  | —                   | Tamanho máximo de bloco verificado          |
+| `--reconcile`                         | boolean | `false`             | Executa reconciliação de cobertura          |
+| `--source [source]`                   | string  | —                   | Rótulo de proveniência                      |
+| `--locale [locale]`                   | string  | `en-US`             | Localidade BCP-47                           |
+| `--default-country [default-country]` | string  | —                   | Escopo de país do resolvedor                |
+| `--no-place-country`                  | boolean | `true`              | Habilita _prior_ grosseiro de país          |
+| `--resolve-db [resolve-db]`           | string  | —                   | Banco administrativo do WOF                 |
+| `--data-root [data-root]`             | string  | depende do ambiente | Raiz dos bancos de dados por estado         |
+
+### `mailwoman registry scorer-eval`
+
+Executa uma avaliação de pontuador (_scorer_) de cadastro.
+
+```
+mailwoman registry scorer-eval [options] <kind>
+```
+
+| Argumento | Obrigatório | Descrição         |
+| --------- | ----------- | ----------------- |
+| `<kind>`  | Sim         | Tipo de avaliação |
+
+| Flag                                  | Tipo    | Padrão  | Descrição                               |
+| ------------------------------------- | ------- | ------- | --------------------------------------- |
+| `--sources [sources]`                 | string  | —       | Diretório de fontes do record-matcher   |
+| `--wof [wof]`                         | string  | —       | Caminho do SQLite administrativo do WOF |
+| `--data-root [data-root]`             | string  | —       | Raiz dos bancos de dados por estado     |
+| `--out-md [out-md]`                   | string  | —       | Caminho do relatório Markdown           |
+| `--state [state]`                     | string  | —       | Filtro de estado                        |
+| `--npis [npis]`                       | number  | —       | NPIs amostrados                         |
+| `--cap [cap]`                         | number  | —       | Limite da amostra                       |
+| `--max [max]`                         | number  | —       | Instalações geocodificadas              |
+| `--max-npis [max-npis]`               | number  | —       | Tamanho da amostra NPPES                |
+| `--tau [tau]`                         | number  | —       | Limiar de colisão                       |
+| `--seed [seed]`                       | number  | —       | Semente PRNG                            |
+| `--seeds [seeds]`                     | number  | —       | Divisões médias                         |
+| `--split [split]`                     | number  | —       | Fração de treinamento                   |
+| `--train-state [train-state]`         | string  | —       | Estado usado para ajuste do modelo      |
+| `--eval-state [eval-state]`           | string  | —       | Estado de avaliação                     |
+| `--no-train-em`                       | boolean | `true`  | Treina braços FS com EM                 |
+| `--legacy-join`                       | boolean | `false` | Usa junção legada                       |
+| `--candidate [candidate]`             | string  | —       | Módulo GBT                              |
+| `--dump-overmerges [dump-overmerges]` | string  | —       | Caminho do pacote de adjudicação        |
+| `--h3-res [h3-res]`                   | number  | —       | Resolução H3                            |
+| `--parallel-geocode`                  | boolean | `false` | Usa pool de _workers_ de geocodificação |
+| `--geo-concurrency [geo-concurrency]` | number  | —       | Concorrência de geocodificação          |
+| `--model [model]`                     | string  | —       | Caminho do modelo                       |
+| `--tokenizer [tokenizer]`             | string  | —       | Caminho do tokenizador                  |
+| `--model-card [model-card]`           | string  | —       | Caminho do _model card_                 |
+| `--no-corpus-frequency`               | boolean | `true`  | Constrói tabela de frequência do corpus |
+| `--out-geojson [out-geojson]`         | string  | —       | Caminho do artefato GeoJSON             |
+
+### `mailwoman registry train-scorer`
+
+Treina um pontuador (_scorer_) aprendido de cadastro.
+
+```
+mailwoman registry train-scorer [options] <variant>
+```
+
+| Argumento   | Obrigatório | Descrição          |
+| ----------- | ----------- | ------------------ |
+| `<variant>` | Sim         | Variante do modelo |
+
+| Flag                              | Tipo   | Padrão  | Descrição                           |
+| --------------------------------- | ------ | ------- | ----------------------------------- |
+| `--sources [sources]`             | string | —       | Fontes do record-matcher            |
+| `--state [state]`                 | string | —       | Filtro de estado                    |
+| `--npis [npis]`                   | number | —       | NPIs amostrados                     |
+| `--cap [cap]`                     | number | —       | Limite de instalações               |
+| `--cost [cost]`                   | number | —       | Peso da classe negativa             |
+| `--precision-bar [precision-bar]` | number | —       | Barra de precisão em dados retidos  |
+| `--out [out]`                     | string | —       | Módulo de saída                     |
+| `--locale [locale]`               | string | `en-US` | Localidade dos pesos                |
+| `--date [date]`                   | string | —       | Data do ajuste do modelo            |
+| `--wof [wof]`                     | string | —       | Banco de dados WOF                  |
+| `--data-root [data-root]`         | string | —       | Raiz dos bancos de dados por estado |
+
+### `mailwoman registry viz`
+
+Renderiza figuras do _record-matcher_.
+
+```
+mailwoman registry viz [options] <figure>
+```
+
+| Argumento  | Obrigatório | Descrição    |
+| ---------- | ----------- | ------------ |
+| `<figure>` | Sim         | ID da figura |
+
+| Flag                    | Tipo    | Padrão  | Descrição                                    |
+| ----------------------- | ------- | ------- | -------------------------------------------- |
+| `--in [in]`             | string  | —       | GeoJSON de vínculos entre conjuntos de dados |
+| `--cross-agency-only`   | boolean | `false` | Mantém apenas entidades entre agências       |
+| `--lambda [lambda]`     | number  | —       | Lambda ilustrativo do _prior_                |
+| `--state [state]`       | string  | —       | Código postal do estado                      |
+| `--db [db]`             | string  | —       | Banco de dados de pontos de endereço         |
+| `--nad-mod [nad-mod]`   | number  | —       | Módulo de amostragem do NAD                  |
+| `--oa-mod [oa-mod]`     | number  | —       | Módulo de amostragem do OpenAddresses        |
+| `--cap [cap]`           | number  | —       | Limite de marcadores por fonte               |
+| `--out-html [out-html]` | string  | —       | Caminho HTML de saída                        |
+| `--out-svg [out-svg]`   | string  | —       | Caminho SVG de saída                         |
+
+## Códigos de saída
+
+Todo comando `mailwoman` usa estes códigos de saída.
+
+| Código | Significado                                                                                      | Próximo passo                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | O comando foi concluído. Um comando com veredito retorna `0` em caso de aprovação.               | Nenhum.                                                                                                                                     |
+| `1`    | O comando falhou ou retornou um veredito de reprovação. Verifique stdout e stderr para detalhes. | Leia a mensagem. Uma falha esperada (um `CommandError`) imprime apenas sua mensagem. Qualquer outro erro imprime seu rastreamento de pilha. |
+
+Dois comandos saem com `0` em estados que podem parecer falhas:
+
+- `mailwoman doctor` sai com `0` quando as verificações essenciais passam, mesmo que todas as camadas opcionais de dados estejam ausentes. O analisador funciona sem as camadas opcionais de dados.
+- `mailwoman parse` degrada para os estágios estruturais quando os pesos neurais estão ausentes, imprime um aviso em `stderr` e ainda sai com `0`. A saída padrão permanece analisável por máquina.
+
+## Comandos omitidos nesta página \{#commands-this-page-omits\}
+
+Estes grupos constroem conjuntos de dados e modelos a partir de entradas do repositório e são resumidos por grupo aqui.
+
+| Grupo                 | Comandos | Finalidade                                                                                              |
+| --------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `mailwoman corpus`    | 28       | Constrói e audita o corpus de treinamento com rótulos BIO.                                              |
+| `mailwoman coverage`  | 2        | Constrói os blocos vetoriais de sobreposição de cobertura de endereços do mapa de demonstração.         |
+| `mailwoman dev`       | 13       | Manutenção do repositório: geração de fontes, captura de fixtures e passagens de lint.                  |
+| `mailwoman eval`      | 27       | Executa as avaliações que decidem se um modelo pode ser publicado.                                      |
+| `mailwoman filer`     | 2        | Avaliação de vinculação de registros em arquivamentos regulatórios.                                     |
+| `mailwoman gazetteer` | 71       | Constrói todos os artefatos do gazetteer, incluindo os bancos de candidatos e administrativos.          |
+| `mailwoman gnaf`      | 1        | Monta o cadastro australiano de endereços G-NAF.                                                        |
+| `mailwoman placer`    | 5        | Treina e avalia o estimador grosseiro de país (_coarse country placer_).                                |
+| `mailwoman release`   | 4        | Prepara os pesos de modelo para lançamento e faz merge administrativo de um PR atrás de suas proteções. |
+| `mailwoman situs`     | 6        | Constrói os bancos de pontos de endereço de telhado e interpolação dos EUA.                             |
+| `mailwoman tiger`     | 4        | Processa dados viários e de limites do US Census TIGER/Line.                                            |
+| `mailwoman tiles`     | 2        | Publica blocos vetoriais (_vector tiles_) no bucket do mapa de demonstração.                            |
+| `mailwoman train`     | 1        | Resolve as configurações de treinamento lidas pelo treinador de modelos.                                |
+| `mailwoman wof`       | 5        | Prepara e inspeciona a árvore de fontes do gazetteer Who's On First.                                    |
+
+## Veja também \{#see-also\}
+
+- [API da biblioteca](./library.mdx) — interfaces TypeScript invocáveis.
+- [Interfaces HTTP](./http.mdx) — rotas nativas, OGC e de compatibilidade do servidor.
+- [Pacotes e runtime](./packages-and-runtime.mdx) — requisitos do Node e variáveis de ambiente.
+- [Dados e localidades](./data-and-locales.mdx) — dependências de pacotes e opções de localidade.
+- [Inspecionar uma análise](../tutorials/inspect-a-parse.mdx) — passo a passo de um rastreamento de análise.

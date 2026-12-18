@@ -1,0 +1,20 @@
+---
+title: Idiomas e países suportados
+description: Veja o componente mais específico que o Mailwoman testa como alvo de suporte para cada país, idioma e sistema de escrita.
+role: reference
+source-of-truth: packages/codex/lib/support/targets.json
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Idiomas e países suportados
+
+Os títulos abaixo mostram o componente mais específico que o Mailwoman testa como alvo de suporte para cada país e idioma de entrada. Dentro da profundidade de um alvo, o Mailwoman trata uma análise incorreta ou um resultado ausente como um bug de engenharia. Abaixo dessa profundidade, o Mailwoman deixa os componentes sem resolução em vez de adivinhar. Essas entradas declaram metas de teste de engenharia, e não uma garantia ou acordo de nível de serviço (SLA), e permanecem sujeitas à isenção de responsabilidade no estado em que se encontra (_as-is_) prevista na licença.
+
+Por exemplo, um texto em japonês pode identificar uma cidade dos EUA: `ニューヨーク` resolve para a cidade de Nova York. Um nome de rua em katakana, como `ブロードウェイ`, pode permanecer sem resolução. Já uma entrada em inglês no alfabeto latino para o mesmo país é testada até o nível de ponto de endereço.
+
+<SupportMatrix />
+
+## O campo `support`
+
+`POST /geocode` e cada linha geocodificada de `POST /batch` retornam a entrada `support` correspondente ao país resolvido e ao sistema de escrita da entrada. Um valor `null` significa que nenhum alvo de suporte cobre essa combinação. O resultado ainda pode estar correto. `POST /parse` retorna componentes analisados sem resolver um país, portanto sua resposta omite `support`.
