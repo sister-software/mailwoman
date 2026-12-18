@@ -1,0 +1,47 @@
+---
+title: Colocar uma integração de endereços em produção
+description: Introduza um fluxo de trabalho escolhido do Mailwoman em etapas, preservando as evidências dos resultados e um caminho de reversão.
+role: guide
+source-of-truth: docs/articles/guides/plan-an-integration.mdx, docs/articles/guides/evaluate-your-addresses.mdx, docs/articles/guides/operate-data.mdx, docs/articles/reference/schema.mdx
+verified-with: linked guide and schema pages inspected 2026-11-27. No production rollout was performed for this page.
+---
+
+# Colocar uma integração de endereços em produção
+
+Use este guia após [planejar um fluxo de trabalho de endereços](./plan-an-integration.mdx). Conclua com um registro de lançamento que identifique o pacote e quaisquer dados utilizados, declare a regra da aplicação, registre o que ocorreu em uma amostra rotulada e no tráfego real e identifique a versão a restaurar caso a implantação falhe. As etapas se aplicam tanto se a integração chamar a biblioteca quanto um serviço HTTP. Use os guias de tarefas vinculados para comandos específicos do seu ambiente de execução.
+
+## Pré-requisitos
+
+- Um registro de decisão que identifique a entrada, a operação, o ambiente de execução, o resultado aceito e a ação para um resultado incompleto ou com falha.
+- Uma amostra rotulada proveniente das fontes de entrada pretendidas. [Avalie seus endereços](./evaluate-your-addresses.mdx) mostra uma comparação somente do analisador que lista diferenças exatas.
+- Um responsável pelas decisões de lançamento e reversão. Se a geocodificação for usada, identifique a geração de dados locais selecionada e os termos das fontes aplicáveis a ela.
+
+## 1. Fixar as entradas da implantação
+
+Registre as versões dos pacotes, a identidade do modelo, a versão do ambiente de execução e a configuração usadas pela implantação candidata. Para uma operação geográfica, registre a raiz de dados e a geração selecionada como entradas separadas. Execute [as verificações de instalação de dados](./operate-data.mdx) no host que atenderá às requisições. Se a seleção não puder ser lida, resolva essa falha antes de confiar em uma coordenada. Mantenha uma cópia do pacote anterior e da seleção de dados anterior para reversão.
+
+Decida quais campos de requisição e resposta você pode reter. Um rastreamento do analisador pode conter o endereço completo. Aplique as regras de retenção e acesso da sua organização antes de habilitar a coleta de rastreamentos. Mantenha a entrada original junto a qualquer resultado salvo cuja correção venha a ser revisada. Um resultado normalizado ou projetado pode omitir o texto ou os campos de origem necessários para explicar uma diferença.
+
+## 2. Definir a verificação de aceitação
+
+Execute o candidato sobre a amostra rotulada e registre a entrada, o resultado esperado, o resultado observado e o primeiro campo divergente de cada falha. Conte linhas aceitas e rejeitadas sobre o mesmo denominador de linhas rotuladas para cada fonte de entrada e formato de endereço. Se você comparar outro sistema, pontue ambos nas mesmas linhas e mantenha os desfechos pareados. Escolha a regra de aceitação com base nos custos de aceitação incorreta e de revisão desnecessária nesse fluxo de trabalho e escreva-a ao lado das contagens.
+
+Para geocodificação, use posições conhecidas de forma independente e uma regra explícita de distância ou fonte. Uma resposta HTTP bem-sucedida ou uma coordenada plausível não estabelece precisão de localização. [Revise as evidências do resultado](./review-geocode-evidence.mdx) e preserve seu nível de resolução, o carimbo de fonte quando presente e a identidade dos dados instalados. Mantenha campos nulos de proveniência como nulos.
+
+## 3. Executar sem alterar o desfecho para o usuário
+
+Envie uma parcela limitada de entradas reais pelo candidato enquanto o caminho existente da aplicação ainda decide o resultado. Mantenha a entrada original, o resultado do candidato, a decisão da aplicação, as identidades de pacotes e dados e as falhas juntos sob um ID de linha estável. Revise as mesmas classes de falha da amostra rotulada, especialmente formatos de entrada ausentes dela. Interrompa esta etapa se o candidato não conseguir ler o modelo ou os dados necessários, retornar falhas de etapa ou produzir uma classe de erro à qual a equipe não tenha atribuído uma ação.
+
+Esta etapa coleta observações sobre o formato das entradas reais. Suas linhas não rotuladas não têm precisão medida. Peça a um revisor para rotular divergências selecionadas antes de usá-las para alterar a regra de aceitação.
+
+## 4. Aumentar a exposição sob a regra escrita
+
+Ative o novo resultado para uma parcela pequena e identificada de requisições ou registros. Mantenha o caminho anterior disponível. Compare o número de linhas aceitas, revisadas, não resolvidas e com falha em relação ao caminho anterior usando a mesma janela de tempo e os mesmos denominadores. Inspecione entradas exatas para novas classes de erro. Aumente a parcela apenas quando a verificação de aceitação escrita previamente continuar aprovada e o responsável aprovar a próxima etapa.
+
+Para uma implantação HTTP, verifique a rota que sua aplicação chama além de `/health`. [O guia de implantação em contêiner](./deploy.mdx) distingue um servidor saudável de um resultado de geocodificação respaldado por dados. Para entrada somente com analisador, use o [encaminhamento para revisão](./review-parse-results.mdx) para manter falhas e componentes ausentes fora do caminho aceito.
+
+## 5. Registrar a promoção ou restaurar a seleção anterior
+
+Se a verificação de aceitação passar na exposição pretendida, salve as identidades finais de pacote, modelo, ambiente de execução e dados junto com a decisão e as contagens observadas. Se falhar, retorne o tráfego para o caminho anterior da aplicação. Restaure a versão anterior do pacote e, quando aplicável, [selecione a geração de dados anterior](./operate-data.mdx) como uma ação separada. Verifique novamente o caminho real de requisições após a reversão. Não transforme uma seleção de dados ilegível ou uma falha não tratada em um resultado vazio bem-sucedido.
+
+O registro de implantação está completo quando um operador consegue reproduzir qual lançamento e quais dados atenderam um resultado, identificar a regra de aceitação e sua amostra medida e restaurar o caminho anterior. [Reportar um problema](./report-a-problem.mdx) explica o que capturar quando uma análise ou geocodificação específica precisar de investigação.

@@ -1,0 +1,45 @@
+---
+title: Modelos regionais e privados personalizados
+description: Encomende analisadores de endereços Mailwoman personalizados treinados nos seus formatos regionais, nomenclaturas proprietárias de instalações ou convenções legadas de ERP — entregues de forma privada com metas de precisão acordadas e proveniência assinada.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Modelos corporativos"
+	title="Quando analisadores de endereços prontos falham no seu mercado mais difícil"
+	lead="O modelo global padrão de 22 MB do Mailwoman atende mais de 215 regiões desde o início. Quando sua operação perde pedidos ou horas de engenharia com convenções regionais, entradas bilíngues ou nomes proprietários de instalações industriais, a Sister Software treina um modelo privado dedicado ajustado aos seus endereços reais."
+	actions={[
+		{ label: "Agendar conversa", kind: "schedule", primary: true },
+		{ label: "Manual técnico de treinamento", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## Por que empresas encomendam um modelo dedicado
+
+Fornecedores globais de geocodificação tratam particularidades regionais e convenções internas de nomenclatura como casos extremos que você precisa contornar para sempre com expressões regulares frágeis. Um modelo Mailwoman personalizado transforma esses casos extremos em precisão de primeira classe:
+
+- **Mercados regionais especializados e bilíngues:** Melhore a análise e a desambiguação em escritas locais, referências informais de bairros ou layouts postais de mercados emergentes onde APIs globais falham com frequência.
+- **Convenções proprietárias de instalações e locais:** Ensine o analisador a reconhecer alas hospitalares, armários de telecomunicações, terminais portuários, postes de concessionárias ou campi com múltiplos edifícios sem comprometer endereços de rua padrão.
+- **Décadas de exportações ruidosas de ERP legado:** Adapte o modelo a truncamentos recorrentes de mainframe, abreviações internas e taquigrafia regional em milhões de registros históricos.
+- **Isolamento completo de dados e entrega offline:** Seus dados de treinamento nunca entram em lançamentos públicos do Mailwoman. O modelo concluído é entregue como um artefato compacto e assinado criptograficamente que roda na sua VPC, em edge workers ou em rede isolada (air-gapped) com zero telemetria de saída.
+
+## Como funciona o projeto
+
+1. **Escopo e verificação de dados:** Analisamos seus mercados-alvo, exemplos com falha, metas de precisão e requisitos de residência de dados antes de iniciar qualquer treinamento.
+2. **Metas de precisão acordadas:** Antes do início das execuções em GPU, ambas as partes definem critérios objetivos de aprovação avaliados em endereços inéditos da sua carga de trabalho real.
+3. **Treinamento privado e entrega assinada:** A Sister Software treina seu modelo dedicado — ou licencia a stack comercial de treinamento para sua própria infraestrutura sob acordo por escrito — e entrega pesos compactos com proveniência verificável (`mwp1`) e direitos opcionais de implantação após o término do contrato.
+
+Se você procura curvas públicas de treinamento de código aberto, elas estão em [Métricas de treinamento do modelo](/training). Engenheiros que avaliam concessões criptográficas de treinamento e protocolos de avaliação podem consultar o [Manual de treinamento regional personalizado](/guides/custom-regional-training-runbook) e o [contrato de treinamento comercial](/license/terms/commercial-training-2026-12).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Defina o escopo de um analisador regional ou corporativo privado"
+	lead="Traga uma amostra dos seus endereços com falha e suas metas de precisão. Vamos definir o isolamento do conjunto de dados, os critérios de aprovação na avaliação e a entrega offline."
+	links={[
+		{ label: "Manual de treinamento regional personalizado", to: "/guides/custom-regional-training-runbook" },
+		{ label: "Termos de treinamento comercial", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "Métricas de treinamento do modelo", to: "/training" },
+	]}
+/>

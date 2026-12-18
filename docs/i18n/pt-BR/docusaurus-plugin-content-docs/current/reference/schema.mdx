@@ -1,0 +1,217 @@
+---
+title: Esquema de resultado de análise e geocodificação
+description: Consulte rótulos de componentes, trechos de análise, tipos de consulta, níveis de coordenadas e campos de proveniência.
+role: reference
+source-of-truth: packages/codex/lib/component.ts, packages/core/lib/decoder/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/geocode/result.ts, packages/annotations/lib/geo.ts, packages/evidence/lib/status.ts, packages/neural-weights-en-us/model-card.json
+verified-with: mailwoman, @mailwoman/codex, and @mailwoman/core v12.3.0 with model card v12.2.0 on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Esquema de resultado de análise e geocodificação
+
+Esta página descreve o vocabulário de componentes e os tipos de resultado usados pelo analisador e pelo geocodificador. Uma análise retorna um `PipelineResult` com uma `AddressTree`. Uma geocodificação retorna um `GeocodeResult` separado. Os campos abaixo estão agrupados pela interface à qual pertencem.
+
+## Rótulos de componentes \{#component-tags\}
+
+`ComponentTag` é a união das 26 strings exportadas como `COMPONENT_TAGS` por `@mailwoman/codex/component`. Um rótulo identifica o papel de um trecho. O esquema lista todos os rótulos possíveis, e o _model card_ de um modelo lista os rótulos que esse modelo suporta. A coluna final mostra os 24 rótulos suportados pelo modelo global unificado em `@mailwoman/neural-weights-en-us`. Estágios baseados em regras têm suas próprias capacidades.
+
+| Rótulo                   | Componente                                                    | Cabeça do modelo en-US |
+| ------------------------ | ------------------------------------------------------------- | ---------------------- |
+| `country`                | Nome ou código do país                                        | Sim                    |
+| `region`                 | Região administrativa de primeiro nível                       | Sim                    |
+| `locality`               | Cidade ou outro assentamento principal                        | Sim                    |
+| `dependent_locality`     | Assentamento ou bairro abaixo de uma localidade               | Sim                    |
+| `postcode`               | Código postal                                                 | Sim                    |
+| `subregion`              | Região administrativa abaixo de `region`                      | Sim                    |
+| `house_number`           | Número do endereço na via                                     | Sim                    |
+| `street`                 | Nome base do logradouro                                       | Sim                    |
+| `street_prefix`          | Tipo de logradouro ou prefixo direcional                      | Sim                    |
+| `street_prefix_particle` | Partícula dentro de um prefixo de logradouro                  | Não                    |
+| `street_suffix`          | Tipo de logradouro ou sufixo direcional                       | Sim                    |
+| `intersection_a`         | Primeiro logradouro de um cruzamento                          | Sim                    |
+| `intersection_b`         | Segundo logradouro de um cruzamento                           | Sim                    |
+| `unit`                   | Apartamento, sala ou outra unidade                            | Sim                    |
+| `venue`                  | Lugar ou edifício usado como destino                          | Sim                    |
+| `attention`              | Destinatário ou linha de "aos cuidados de"                    | Não                    |
+| `po_box`                 | Caixa postal                                                  | Sim                    |
+| `cedex`                  | Detalhe de roteamento CEDEX francês                           | Sim                    |
+| `prefecture`             | Prefeitura em uma hierarquia específica de localidade         | Sim                    |
+| `municipality`           | Município em uma hierarquia específica de localidade          | Sim                    |
+| `district`               | Distrito em uma hierarquia específica de localidade           | Sim                    |
+| `block`                  | Quadra ou bloco em uma hierarquia específica de localidade    | Sim                    |
+| `sub_block`              | Sub-bloco em uma hierarquia específica de localidade          | Sim                    |
+| `building_number`        | Número do edifício em uma hierarquia específica de localidade | Sim                    |
+| `building_name`          | Nome do edifício em uma hierarquia específica de localidade   | Sim                    |
+| `locality_unit`          | Unidade de assentamento em um endereço rural chinês           | Sim                    |
+
+`BIO_LABELS` contém `O` para texto fora de um componente, além de `B-<tag>` para o início e `I-<tag>` para a continuação de cada rótulo. Seus 53 rótulos compreendem um `O` e dois rótulos para cada um dos 26 rótulos de componentes. O modelo `@mailwoman/neural-weights-en-us` declara 49 rótulos: `O` mais `B-` e `I-` para cada um de seus 24 rótulos suportados.
+
+## Resultado da análise \{#parse-result\}
+
+`parse` retorna um `PipelineResult`. Estes são seus campos de nível superior. A [API da biblioteca](./library.mdx) descreve as opções de chamada.
+
+| Campo             | Tipo                          | Significado                                                                                                                                                                  |
+| ----------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | `string`                      | Entrada fornecida ao analisador.                                                                                                                                             |
+| `normalized`      | objeto de entrada normalizada | Texto e detalhes de normalização usados pelo pipeline.                                                                                                                       |
+| `queryShape`      | objeto de formato da consulta | Correspondências de formato detectadas, segmentos, sistemas de escrita e classes de tokens. Uma correspondência de formato descreve a estrutura, mas não estabelece um país. |
+| `locale`          | `LocaleHint`                  | Localidade BCP-47 escolhida, confiança, alternativas e `source`. `source` é `caller`, `environment`, `machine`, `detected` ou `ensemble`.                                    |
+| `kind`            | `QueryKindResult`             | Tipo de consulta escolhido, confiança, alternativas e avisos opcionais.                                                                                                      |
+| `phraseProposals` | array                         | Propostas de frase, vazio quando nenhum agrupador foi executado ou um caminho rápido o ignorou.                                                                              |
+| `tree`            | `AddressTree`                 | Árvore de componentes rotulados.                                                                                                                                             |
+| `poiIntent`       | objeto ou `null`              | Resultado de intenção de ponto de interesse quando esse estágio produziu um.                                                                                                 |
+| `timing`          | objeto                        | Tempos de execução de cada estágio nesta chamada.                                                                                                                            |
+| `faults`          | array                         | Falhas de estágio capturadas em ordem. Um array vazio indica que nenhum estágio falhou.                                                                                      |
+| `intentMarkers`   | array                         | Avisos de intenção da consulta. Um array vazio indica que nenhum correspondeu.                                                                                               |
+| `path`            | `fast-path`, `full` ou `poi`  | Ramo do pipeline percorrido para esta entrada.                                                                                                                               |
+
+`AddressTree.raw` é o texto cujos deslocamentos indexam os nós retornados. Ele pode diferir de `PipelineResult.input` depois que o classificador ajusta maiúsculas e minúsculas, como mostra o exemplo no [tutorial da primeira análise](../start.mdx). `AddressTree.roots` contém os nós de nível superior. A árvore também possui os campos opcionais `system`, `country` e `localeCountry`.
+
+| Campo de `AddressNode`            | Tipo                                       | Significado                                                                              |
+| --------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `tag`                             | `ComponentTag`                             | Papel do trecho.                                                                         |
+| `value`                           | `string`                                   | Texto atribuído ao componente.                                                           |
+| `start`, `end`                    | `number`                                   | Deslocamentos inicial (inclusivo) e final (exclusivo) em `tree.raw`.                     |
+| `confidence`                      | `number`                                   | Pontuação retornada do nó. Não é evidência de que um endereço exista.                    |
+| `children`                        | `AddressNode[]`                            | Componentes aninhados. Um array vazio indica ausência de nós filhos.                     |
+| `source`, `sourceID`              | string opcional ou `null`                  | Origem do nó e identificador dentro dessa origem, quando registrados.                    |
+| `lat`, `lon`, `placeID`           | number, number, string opcionais           | Centroide do lugar resolvido e URI de lugar normalizado, quando a resolução os forneceu. |
+| `alternatives`, `interpretations` | arrays opcionais                           | Lugares alternativos (segundos colocados) ou rótulos secundários para este trecho.       |
+| `metadata`, `script`              | objeto opcional ou `null`, string opcional | Metadados de diagnóstico e sistema de escrita ISO 15924, quando disponíveis.             |
+
+O intervalo semiaberto `[start, end)` seleciona `tree.raw.slice(start, end)`. Por exemplo, a entrada `apt 4b 350 5th ave new york ny 10118` produz `tree.raw` como `Apt 4B 350 5TH Ave New York NY 10118`. Seu nó `locality` tem `[19, 27)` e valor `New York`. A expressão `tree.raw.slice(19, 27)` retorna `New York`.
+
+## Tipos de consulta
+
+`QueryKindResult.kind` é um dos 12 valores abaixo exportados por `QueryKindSchema` em `@mailwoman/core/pipeline`:
+
+| Tipo                 | Entrada ou operação solicitada                                             |
+| -------------------- | -------------------------------------------------------------------------- |
+| `postcode_only`      | Código postal sem um endereço mais completo.                               |
+| `locality_only`      | Localidade sem um endereço mais completo.                                  |
+| `structured_address` | Endereço com logradouro ou outros componentes estruturados.                |
+| `intersection`       | Descrição de cruzamento entre dois logradouros.                            |
+| `po_box`             | Consulta de caixa postal.                                                  |
+| `landmark`           | Consulta de ponto de referência (_landmark_).                              |
+| `poi_query`          | Consulta de ponto de interesse (POI).                                      |
+| `vague`              | Entrada sem estrutura de endereço suficiente para um tipo mais específico. |
+| `bare_toponym`       | Nome de lugar isolado. A resolução pode relatar ambiguidade.               |
+| `route_pair`         | Dois nomes de lugares. O pipeline relata interpretações sem calcular rota. |
+| `near_me`            | Consulta de localização relativa que exige a posição do chamador.          |
+| `poi_category`       | Categoria de ponto de interesse sem uma âncora de busca.                   |
+
+## Resultado da geocodificação e proveniência \{#geocode-result-and-provenance\}
+
+`GeocodeResult` é um resultado projetado separado. Os campos a seguir descrevem sua coordenada, os componentes correspondidos e as evidências. Uma coordenada `null` indica que o resultado não possui coordenada selecionada. Um `coordinate_source` com valor `null` indica que o resultado não contém carimbo de origem para a coordenada selecionada.
+
+O carimbo de origem é copiado da linha de ponto de endereço ou de interpolação correspondida quando essa linha possui um `source` não vazio. Seu campo `release` é `null` quando a linha não possui valor de versão. Uma resposta de `venue` por ponto de referência também pode registrar sua fonte de ponto de referência com `release` igual a `null`. Outros níveis e uma coordenada posteriormente deslocada da linha correspondida têm `coordinate_source` igual a `null`. O carimbo identifica o que a linha selecionada registrou. Ele não estabelece o publicador original de toda entrada transformada nem concede permissão para uso dos dados. A [explicação sobre confiança e evidências](../explanation/trust-and-evidence.mdx) separa essas questões.
+
+| Campo                   | Tipo                                             | Significado                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                 | `string`                                         | Entrada geocodificada.                                                                                                                                                                                                                                                             |
+| `components`            | registro parcial de `ComponentTag` para `string` | Um valor por rótulo analisado mantido.                                                                                                                                                                                                                                             |
+| `dropped_components`    | array ou `null`                                  | Trechos omitidos pela projeção de um valor por rótulo, ou `null` quando nenhum foi descartado.                                                                                                                                                                                     |
+| `unfollowed_components` | array ou `null`                                  | Componentes analisados que a coordenada selecionada não seguiu.                                                                                                                                                                                                                    |
+| `lat`, `lon`            | number ou `null`                                 | Coordenada retornada quando uma foi selecionada.                                                                                                                                                                                                                                   |
+| `resolution_tier`       | `ResolutionTier`                                 | Mecanismo que forneceu a coordenada. O valor começa como `admin` e só muda quando um mecanismo mais fino fornece a coordenada; assim, um resultado com `lat` e `lon` iguais a `null` ainda pode relatar `admin`.                                                                   |
+| `epistemic_status`      | `EpistemicStatus`                                | Afirmação sustentada pela evidência da coordenada, independentemente do nível.                                                                                                                                                                                                     |
+| `coordinate_source`     | objeto ou `null`                                 | `source` e `release` da linha de ponto de endereço ou de interpolação correspondida, quando carimbados. O ramo publicado de ponto de referência `venue` também pode definir uma fonte, com `release: null`. Outros caminhos podem retornar `null`.                                 |
+| `uncertainty_m`         | number ou `null`                                 | Raio de incerteza relatado em metros, quando disponível.                                                                                                                                                                                                                           |
+| `hierarchy`             | array                                            | Entradas administrativas resolvidas, da mais específica para a mais ampla.                                                                                                                                                                                                         |
+| `candidates`            | array                                            | Lugares ponderados pelo resolvedor, agrupados por trecho analisado: primeiro o lugar selecionado do trecho primário, depois os lugares descartados por cada trecho resolvido. Veja [candidatos a lugares](#place-candidates).                                                      |
+| `derivation`            | objeto ou `null`                                 | Projeção de derivação quando o chamador forneceu um coletor de rastreamento do resolvedor.                                                                                                                                                                                         |
+| `entity`, `rooftop`     | objeto ou `null`                                 | Detalhes da linha de ponto de interesse ou ponto de endereço correspondida, quando aplicável.                                                                                                                                                                                      |
+| `corroboration`         | objeto (opcional)                                | Registro de concordância entre fontes comparando um cadastro permissivo ou gazetteer com o OpenStreetMap quando `corroborateSources` está habilitado ou `sourceOrder` lê o OpenStreetMap primeiro. Veja [corroboração entre fontes](#cross-source-corroboration-and-source-order). |
+| `diagnostics`           | objeto (opcional)                                | Diagnósticos opcionais não comportamentais, incluindo `shape_exposure` quando `--shape-exposure` está habilitado.                                                                                                                                                                  |
+| `authoritative`         | objeto ou `null`                                 | Resposta de um provedor autoritativo configurado, quando houver um configurado.                                                                                                                                                                                                    |
+
+### Candidatos a lugares \{#place-candidates\}
+
+Cada entrada de `candidates` registra o trecho analisado ao qual responde em `tag` e `value`, além do `placetype` do lugar no gazetteer. Dentro de um trecho, os segundos colocados classificados pelo resolvedor aparecem primeiro. Em seguida vêm os lugares retornados por uma sonda auxiliar e os lugares substituídos por uma passagem posterior do resolvedor. Um lugar aparece uma única vez, sob o primeiro trecho que o ponderou, identificado por `placeID`. Dois lugares na mesma coordenada, como uma cidade e seu município coincidente, são ambos listados. Um trecho lista no máximo 10 lugares, e o array contém no máximo 25.
+
+O campo `score` de um candidato classifica lugares dentro de um mesmo trecho. Ele não tem unidade comparável entre trechos ou respostas diferentes. Uma pontuação `null` vem acompanhada de `scoreUnmeasured`, que informa o motivo: `population_unrecorded` quando o gazetteer ordena por uma população não registrada para aquele lugar, `population_estimated` quando a pontuação ordena por uma população estimada a partir do assentamento que contém o lugar e `unrecorded` quando o resolvedor não registrou pontuação.
+
+Este resultado não possui campo para o resumo criptográfico (_digest_) de conteúdo do banco de dados selecionado, a linhagem completa de candidato para fonte, a atribuição de linhas de treinamento, concessões de permissão de fonte ou assinatura criptográfica. O chamador deve registrar separadamente o artefato instalado e o contexto da requisição caso esses detalhes sejam necessários para auditoria. Um campo `derivation` nulo significa que nenhum coletor de rastreamento do resolvedor forneceu eventos para essa projeção. O [guia de revisão de evidências](../guides/review-geocode-evidence.mdx) apresenta as etapas operacionais.
+
+O resultado também possui campos de conveniência anuláveis para `locality`, `region`, `postcode`, `house_number`, `street`, `venue`, `dependent_locality`, `unit` e `countryCode`. `house_number` pode estar presente em um nível mais amplo. Somente `address_point` e `interpolated` posicionam a coordenada no imóvel. Outros campos registram marcadores de intenção de consulta, coerência administrativa e decisões de resolução. Consulte `GeocodeResultSchema` exportado em `@mailwoman/core/geocode` para os demais campos.
+
+| `resolution_tier` | Mecanismo da coordenada                                 |
+| ----------------- | ------------------------------------------------------- |
+| `address_point`   | Linha de ponto de endereço correspondida.               |
+| `interpolated`    | Número interpolado a partir de uma linha de cadastro.   |
+| `intersection`    | Cruzamento correspondido entre dois logradouros.        |
+| `street`          | Resultado em nível de logradouro.                       |
+| `postcode`        | Resultado em nível de código postal.                    |
+| `admin`           | Resultado de lugar administrativo.                      |
+| `venue`           | Resultado de ponto de interesse.                        |
+| `plus_code`       | Resultado de Plus Code.                                 |
+| `coordinate`      | Par de coordenadas direto, URI `geo:` ou GeoJSON Point. |
+| `h3`              | Índice de célula hexagonal H3 decodificado.             |
+| `geohash`         | Célula geohash com prefixo decodificada.                |
+
+| `epistemic_status` | Afirmação sustentada pela evidência                                        |
+| ------------------ | -------------------------------------------------------------------------- |
+| `designated`       | Uma autoridade atribuiu o valor.                                           |
+| `observed`         | Uma fonte identificada registrou o valor em determinada safra (_vintage_). |
+| `derived`          | Uma regra declarada calculou o valor a partir de observações.              |
+| `inferred`         | O valor decorre de restrições sem uma linha correspondida.                 |
+| `unresolved`       | A evidência não sustenta nenhuma afirmação de valor.                       |
+
+`AddressNode.source` descreve a origem de um nó da análise ou da árvore resolvida. `GeocodeResult.coordinate_source` registra a linha de cadastro correspondida para um ponto de endereço, interpolação ou centroide de logradouro quando essa linha tem um carimbo de origem. O ramo publicado de ponto de referência e os níveis de ponto de interesse ou nome de lugar do OpenStreetMap gravam seu carimbo de origem no mesmo campo. `epistemic_status` declara a afirmação de evidência para a coordenada selecionada.
+
+### Corroboração entre fontes e ordem das fontes \{#cross-source-corroboration-and-source-order\}
+
+O Mailwoman mantém os cadastros permissivos (cadastros nacionais de endereços, faixas US Census TIGER, `OS Open Roads`, Overture Places, Who's On First e Wikidata) em bancos SQLite somente leitura separados das camadas do OpenStreetMap construídas localmente. Uma implantação sem bancos de dados do OpenStreetMap executa com zero dependência de ODbL. Quando camadas do OpenStreetMap são instaladas ao lado de bancos permissivos, os dois conjuntos permanecem separados como um _Collective Database_ sob a ODbL e nunca mesclam linhas em tempo de build.
+
+Três modos de `sourceOrder` controlam a ordem de consulta por nível entre pontos de endereço, vias `addr:interpolation`, tabelas de logradouros, locais (_venues_) e nomes de lugares:
+
+| `sourceOrder`      | Comportamento de recuperação                                                                                                                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registers-first`  | Padrão. Consulta primeiro cadastros permissivos e gazetteers. Com `corroborateSources: false`, não faz nenhuma leitura adicional no OpenStreetMap quando uma fonte permissiva responde.                                                                                                               |
+| `osm-first`        | Sonda o OpenStreetMap em paralelo às fontes permissivas e anexa `corroboration`. Mantém precedência do cadastro designado em empates de ponto de endereço, logradouro e lugar concordado, mas prefere `addr:interpolation` do OpenStreetMap antes do TIGER e POIs do OpenStreetMap antes do Overture. |
+| `osm-first-strict` | Responde pelo OpenStreetMap sempre que o OpenStreetMap possuir a chave consultada e registra a fonte permissiva em `corroboration.secondary`.                                                                                                                                                         |
+
+Com `corroborateSources: true` sob `registers-first`, o Mailwoman sonda o OpenStreetMap em paralelo à fonte permissiva para preencher `corroboration` sem alterar qual fonte fornece `lat` e `lon`. Quando presente, `corroboration` informa:
+
+| Campo                   | Tipo             | Significado                                                                                                    |
+| ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `status`                | enum             | `corroborated`, `disputed`, `register_only` ou `observed_only`.                                                |
+| `agreement_threshold_m` | number           | Limiar de distância em metros usado para separar `corroborated` de `disputed` (`50`).                          |
+| `distance_m`            | number ou `null` | Distância ortodrômica em metros entre `primary` e `secondary`, ou `null` quando apenas uma fonte correspondeu. |
+| `primary`               | object           | Ponto vencedor: `{ source, epistemic_status, lat, lon }`.                                                      |
+| `secondary`             | object ou `null` | Ponto da segunda fonte que corrobora ou diverge, ou `null` para `register_only` e `observed_only`.             |
+
+Sempre que o OpenStreetMap fornece a coordenada vencedora, `coordinate_source.source` armazena um carimbo `openstreetmap:<cc>` (ou `openstreetmap:planet`). Sempre que o OpenStreetMap corrobora uma coordenada permissiva, `corroboration.secondary.source.source` armazena esse carimbo, para que ganchos posteriores de atribuição e política de API detectem toda resposta tocada pelo OpenStreetMap.
+
+## Exemplo: inspecionar o vocabulário publicado
+
+O exemplo exige <NodeRequirement /> e um <ECMAScriptModuleProject />. Comece instalando os pacotes necessários:
+
+```sh npm2yarn
+npm install @mailwoman/codex @mailwoman/core
+```
+
+Salve este arquivo completo como `schema.ts`:
+
+```ts
+import { COMPONENT_TAGS, BIO_LABELS } from "@mailwoman/codex/component"
+import { QueryKindSchema } from "@mailwoman/core/pipeline"
+
+console.log("component tags:", COMPONENT_TAGS.join(", "))
+console.log("BIO labels:", BIO_LABELS.length)
+console.log("query kinds:", QueryKindSchema.options.join(", "))
+```
+
+Execute `node schema.ts`:
+
+```text
+component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit
+BIO labels: 53
+query kinds: postcode_only, locality_only, structured_address, intersection, po_box, landmark, poi_query, vague, bare_toponym, route_pair, near_me, poi_category
+```
+
+## Veja também
+
+- [Instalar o Mailwoman e inspecionar uma primeira análise](../start.mdx) executa um analisador local e imprime sua árvore.
+- [Inspecionar as decisões por trás de uma análise](../tutorials/inspect-a-parse.mdx) verifica cada trecho retornado e lê um rastreamento de depuração.

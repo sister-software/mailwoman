@@ -1,0 +1,47 @@
+---
+title: Remoção de dados
+description: Como solicitar a remoção de registros específicos ou conjuntos de dados dos pacotes de dados de referência e corpora mantidos pela Sister Software.
+---
+
+# Remoção de dados
+
+Última atualização: 1º de dezembro de 2026.
+
+A Sister Software é operada pela **Nirrius LLC**, uma sociedade de responsabilidade limitada (limited liability company) constituída em Delaware.
+
+Esta página explica como uma pessoa física, organização ou publicador de conjuntos de dados pode solicitar a remoção de registros específicos ou conjuntos de dados de origem dos pacotes de dados geográficos de referência hospedados pela Sister Software (`public.mailwoman.post`), dos corpora de treinamento mantidos por nós ou de artefatos de dados publicados. Para reclamações de violação de direitos autorais sob o DMCA, use a página de [Remoção por direitos autorais](/copyright-takedown) (`dmca@sister.software`).
+
+## Como enviar um pedido de remoção de dados
+
+Envie seu pedido por e-mail para [takedown@sister.software](mailto:takedown@sister.software) com as seguintes informações:
+
+1. **Dados do solicitante:** Seu nome completo, organização (se estiver agindo em nome de uma empresa, órgão público ou publicador de dados) e endereço de e-mail para contato.
+2. **Artefato afetado:** O pacote específico, fonte de corpus ou arquivo envolvido, como o identificador e a edição do pacote em `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), um identificador de fonte em `PROVENANCE.json` ou na lista de materiais de dados (BOM) CycloneDX, ou a URL em `mailwoman.post`.
+3. **Registros específicos:** Informações exatas que identifiquem os registros afetados, como a string do endereço, coordenadas, identificador de lugar, identificador da linha na fonte ou URL do conjunto de dados.
+4. **Motivo do pedido:** Uma explicação do porquê a remoção está sendo solicitada (por exemplo, dados pessoais sobre uma pessoa física, informações de localização sensíveis ou imprecisas, um lançamento público retirado de circulação ou uma restrição de licenciamento na fonte original), acompanhada de qualquer referência ou aviso comprobatório.
+
+Podemos solicitar verificação razoável de identidade ou autorização antes de atender a um pedido.
+
+## Como tratamos os pedidos
+
+Analisamos pedidos autenticados de boa-fé e agimos em conformidade com a legislação aplicável e nossas regras de admissão de fontes. Também nos reservamos o direito de remover ou suprimir dados proativamente quando identificarmos registros imprecisos, licenciados incorretamente ou fora de escopo.
+
+Quando a remoção for cabível, a Sister Software pode tomar as seguintes medidas nos sistemas sob nosso controle:
+
+- Remover ou suprimir os registros afetados nos pacotes de dados de referência hospedados em `public.mailwoman.post` ou retirar de circulação o artefato do pacote afetado.
+- Remover os registros afetados ou a fonte dos corpora de treinamento mantidos por nós.
+- Registrar a fonte como recusada ou excluída em `packages/corpus/data/address-source-register.json` para que futuras construções de corpus e execuções de treinamento a omitam.
+
+## Limites técnicos e operacionais
+
+A arquitetura do Mailwoman separa nossa distribuição hospedada de operadores independentes e publicadores originais:
+
+- **Instalações auto-hospedadas:** O Mailwoman é executado na infraestrutura de cada operador. Não podemos inspecionar, modificar ou eliminar cópias de pacotes ou software que terceiros já tenham baixado.
+- **Pesos de modelos pré-treinados publicados:** Não podemos excluir um registro individual de pesos de modelos congelados que já foram publicados. Quando uma fonte é excluída, nós a removemos dos corpora que mantemos e a omitimos de futuras execuções de treinamento.
+- **Publicadores originais:** Os pacotes de dados de referência compilam conjuntos de dados abertos publicados por terceiros, incluindo OpenStreetMap, Who's On First, GeoNames, Overture Maps, Base Adresse Nationale, U.S. National Address Database, OpenAddresses e Census TIGER. A remoção da cópia hospedada pela Sister Software mantém intacto o banco de dados do publicador original. Entre em contato diretamente com o publicador original se desejar que o registro seja alterado ou removido na fonte.
+
+## Políticas relacionadas
+
+- Para reclamações de direitos autorais sob o DMCA, veja [Remoção por direitos autorais](/copyright-takedown) (`dmca@sister.software`).
+- Para nossas regras sobre aquisição de fontes, eleição de licenças e exclusão de pessoas físicas, veja as [Diretrizes de extração de dados](/data-extraction-guidelines) e a [Política de privacidade](/privacy).
+- Para licenças de conjuntos de dados originais e links dos publicadores, veja [Dados e licenciamento](/product/data-and-licensing).

@@ -1,0 +1,71 @@
+---
+title: Guias para desenvolvedores
+description: Escolha um procedimento do Mailwoman de acordo com a tarefa que você precisa concluir.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# Guias para desenvolvedores
+
+Comece pelo resultado de que sua aplicação precisa. Cada guia abaixo conclui uma tarefa específica e remete à referência dos respectivos comandos ou campos de resultado. Se você está começando com o Mailwoman, [instale-o e inspecione sua primeira análise](../start.mdx) antes de escolher um procedimento.
+
+## Planeje e teste uma integração
+
+- [Planejar uma integração de endereços](./plan-an-integration.mdx) quando você precisar escolher operação, runtime e regra de tratamento.
+- [Avaliar o Mailwoman nos seus endereços](./evaluate-your-addresses.mdx) quando você tiver entradas rotuladas de forma independente e precisar inspecionar diferenças de análise.
+- [Implantar gradualmente uma integração de endereços](./roll-out-an-integration.mdx) quando você já escolheu um fluxo de trabalho e precisa de exposição em etapas e caminho de reversão.
+- [Reportar um problema de análise ou geocodificação](./report-a-problem.mdx) quando um resultado exato precisar de correção ou investigação.
+
+## Prepare entradas e encaminhe resultados de análise
+
+- [Normalizar uma entrada](./normalize-input.mdx) mantendo uma forma de relacionar o texto alterado ao original.
+- [Dar preferência a um país](./prefer-one-country.mdx) quando sua aplicação já conhece o país a usar em uma requisição.
+- [Tratar caixas postais](./handle-po-boxes.mdx) quando a entrada descreve uma caixa postal em vez de um endereço de rua.
+- [Tratar cruzamentos](./handle-intersections.mdx) quando a entrada informa ruas que se cruzam.
+- [Tratar códigos postais isolados](./handle-bare-postcodes.mdx) quando a entrada contém apenas um código postal sem um endereço completo.
+- [Tratar consultas de pontos de referência](./handle-landmark-queries.mdx) quando a consulta identifica um ponto de referência.
+- [Encaminhar resultados de análise para revisão](./review-parse-results.mdx) quando análises incompletas ou com falha precisarem de uma fila separada.
+- [Verificar registros analisados segundo uma política da aplicação](./validate-records.mdx) quando seu fluxo de trabalho exigir componentes específicos e um formato de código postal.
+
+## Encontre lugares e gerencie dados geográficos
+
+- [Geocodificar registros em lote](./batch-geocode.mdx) quando um arquivo precisar de coordenadas e linhas não resolvidas explícitas.
+- [Geocodificação reversa de uma coordenada](./reverse-geocode.mdx) quando você precisar da hierarquia de lugares que contém o ponto.
+- [Encontrar lugares administrativos dentro de uma caixa delimitadora](./find-places-in-bbox.mdx) quando você precisar dos lugares que intersectam a área visível de um mapa com frações de cobertura por polígono ou caixa delimitadora.
+- [Ranquear e comparar pontos de interesse entre cidades e países](./aggregate-pois.mdx) quando você precisar de rankings observados de POIs, taxas per capita, participação por categoria e diagnósticos epistêmicos de cobertura.
+- [Revisar as evidências de um resultado de geocodificação](./review-geocode-evidence.mdx) quando você precisar da fonte da coordenada e da identidade dos dados instalados.
+- [Instalar, verificar e reverter dados locais](./operate-data.mdx) quando você gerencia os arquivos geográficos lidos por uma implantação.
+- [Construir camadas privadas de endereços e integrar APIs do Ordnance Survey](./bring-your-own-address-data.mdx) quando você ingere arquivos CSV de clientes ou OS AddressBase Core localmente ou delega consultas de GB às APIs do OS Data Hub.
+- [Auditar cadastros de endereços e exportar diffs de snapshots](./audit-address-registers.mdx) quando você precisar de relatórios offline ISO 19160-3 de qualidade e diffs GeoJSON em nível de registro entre snapshots de cadastros de endereços.
+- [Automatizar a garantia de qualidade de cadastros de endereços no GitHub Actions e GitLab CI](./automate-register-qa-ci.mdx) quando pull requests precisarem executar validação offline ISO 19160-3 e publicar relatórios HTML/JSON automaticamente.
+
+Essas tarefas exigem uma camada local de dados apropriada. Leia [dados e localidades](../reference/data-and-locales.mdx) antes de escolher um pacote. Um pacote publicado e um banco de dados instalado respondem a perguntas diferentes sobre disponibilidade.
+
+## Conecte e implante o Mailwoman
+
+- [Criar um projeto inicial com `create-mailwoman`](./scaffold-a-project.mdx) quando você quiser um repositório inicial pronto para navegador, Docker, proxy, deduplicação ou camada privada de endereços.
+- [Analisar no navegador](./parse-in-browser.mdx) quando uma página precisar extrair componentes diretamente na aba.
+- [Adicionar preenchimento automático](./add-autocomplete.mdx) quando um campo de texto precisar de sugestões de nomes de lugares.
+- [Adicionar um controle de geocodificação no MapLibre](./maplibre-geocoder.mdx) quando um mapa MapLibre GL JS precisar de um controle de busca acessível ou de um adaptador `MaplibreGeocoderApi`.
+- [Geocodificar, analisar e inspecionar endereços no QGIS](./use-qgis-plugin.mdx) quando analistas no QGIS 3.34–4.x precisarem de inspeção interativa no mapa, busca via Locator ou algoritmos de processamento em lote contra um servidor Mailwoman.
+- [Usar os clientes HTTP em Python e Rust](./use-python-and-rust-clients.mdx) quando serviços Python ou Rust chamam um servidor da API Mailwoman com clientes OpenAPI tipados ou modelos iniciais.
+- [Usar um cliente HTTP compatível](./use-a-compatible-http-client.mdx) quando um cliente existente de Nominatim, Photon ou libpostal passar a chamar o Mailwoman.
+- [Usar a integração MCP](./use-mcp.mdx) quando um cliente de ferramentas precisar das operações de endereço do Mailwoman.
+- [Instalar a skill de programação](./install-coding-skill.mdx) quando o Claude Code precisar das instruções empacotadas do Mailwoman.
+- [Analisar endereços no DuckDB Spatial e GeoParquet](./duckdb-spatial.mdx) quando consultas SQL analíticas precisarem de análise de endereços em processo sobre arquivos Parquet ou GeoParquet.
+- [Analisar e geocodificar endereços no PostgreSQL e PostGIS](./postgis-enrichment.mdx) quando o PostgreSQL 14–18 precisar de análise de endereços no banco e enriquecimento PostGIS WGS84 baseado em fila.
+- [Implantar o servidor em um contêiner](./deploy.mdx) quando vários clientes precisarem de um serviço HTTP compartilhado.
+- [Implantar uma pilha soberana no país](./sovereign-in-country.mdx) quando leis de residência de dados ou redes isoladas (air-gapped) exigirem operação sem saída de dados, verificação offline de licença e controles de obrigações de licença.
+
+## Combine e enriqueça registros
+
+- [Corresponder e deduplicar registros de endereços](./match-records.mdx) quando você precisar analisar endereços brutos, bloquear candidatos e pontuar pares sem mesclar unidades de apartamentos diferentes.
+- [Anotar um resultado](./annotate-results.mdx) quando você já tiver uma coordenada ou um código de país e precisar de campos derivados.
+
+## Fluxos de trabalho corporativos
+
+- [Planejar implantações de fibra MDU com dossiês de imóveis e dados regulatórios](./fiber-mdu-planning-pack.mdx) quando você combinar análise de endereços, posicionamento de entrada vs. coordenada de edificação (rooftop), camadas regulatórias de banda larga, dossiês de imóveis e economia de construção em rotas compartilhadas.
+- [Encomendar e verificar modelos regionais personalizados](./custom-regional-training-runbook.mdx) quando você precisar de pesos privados do analisador ajustados ao seu corpus com concessões `mwt1` e manifestos de proveniência `mwp1` verificáveis offline.
+
+Se você precisar da definição de uma interface ou de um campo em vez de um procedimento, consulte a referência da [biblioteca](../reference/library.mdx), [HTTP](../reference/http.mdx) ou do [esquema de resultados](../reference/schema.mdx). [Como o Mailwoman analisa endereços](../explanation/parsing.mdx) explica o mecanismo por trás da árvore retornada.

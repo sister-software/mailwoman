@@ -1,0 +1,75 @@
+---
+title: Planejar uma integração de endereços
+description: Escolha a operação do Mailwoman, o ambiente de execução e a regra de tratamento de resultados para um fluxo de trabalho de endereços.
+role: guide
+source-of-truth: docs/src/pages/product/capabilities.mdx, docs/src/pages/product/deployment.mdx, docs/articles/reference/schema.mdx
+verified-with: linked product and schema pages inspected 2026-11-27. The checkout decision record is an illustrative plan.
+---
+
+# Planejar uma integração de endereços
+
+Use este guia quando uma equipe já conhece o problema de endereços que precisa resolver, mas ainda precisa escolher uma operação do Mailwoman. Conclua com um registro de decisão de uma página que identifique a entrada, o resultado necessário, o ambiente de execução, a rota de falha e o próximo guia de implementação. Faça um registro por fluxo de trabalho. Um formulário de checkout e uma rotina noturna de deduplicação podem precisar de operações e regras de falha diferentes.
+
+## 1. Definir o resultado que o fluxo de trabalho precisa
+
+Escreva uma frase descrevendo o que a aplicação fará com o resultado. Em seguida, escolha a operação que produz as evidências para essa ação:
+
+| Resultado necessário                                                        | Escolha                                                                 | Continue com                                                                                                                                                                    |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Partes rotuladas de uma string de endereço                                  | Analisar                                                                | [Primeira análise](../start.mdx) e depois [API da biblioteca](../reference/library.mdx)                                                                                         |
+| Uma decisão sobre se os campos analisados atendem às suas regras de entrada | Analisar e depois aplicar uma política da aplicação                     | [Validar registros analisados](./validate-records.mdx) ou [encaminhar resultados para revisão](./review-parse-results.mdx)                                                      |
+| Registros candidatos a duplicados                                           | Comparar registros sob uma política de correspondência                  | [Corresponder registros candidatos](./match-records.mdx)                                                                                                                        |
+| Uma coordenada ou lugar que contém o endereço                               | Geocodificar ou fazer geocodificação reversa com dados locais adequados | [Dados e localidades](../reference/data-and-locales.mdx) e depois [geocodificar um arquivo](../tutorials/geocode-a-file.mdx) ou [geocodificação reversa](./reverse-geocode.mdx) |
+| Campos adicionais a partir de uma coordenada ou código de país já existente | Anotar o valor fornecido                                                | [Anotar um resultado](./annotate-results.mdx)                                                                                                                                   |
+
+Um código postal analisado estabelece o que o analisador leu no texto. Ele não estabelece que um edifício exista ou receba correspondência. Uma coordenada exige a camada de dados e a evidência de origem adequadas à decisão que irá utilizá-la. [Escolher uma operação do Mailwoman](/product/capabilities) lista as interfaces publicadas e seu status atual de evidência.
+
+## 2. Escolher onde a operação é executada
+
+Coloque a análise de endereços em uma aplicação Node.js existente quando essa aplicação puder hospedar o modelo e chamar a biblioteca. Use o [guia de análise no navegador](./parse-in-browser.mdx) quando a página precisar dos componentes na própria aba. Use um serviço HTTP compartilhado quando vários clientes precisarem de um único endpoint implantado. As rotas geográficas do servidor nativo exigem dados locais adequados. [Escolher um formato de implantação](/product/deployment) registra os requisitos e o status verificado de cada opção.
+
+Registre a versão e o ambiente de execução que você pretende implantar. Se o fluxo de trabalho usar dados geográficos, registre também a raiz de dados, a geração selecionada e os países ou áreas que ela contém. [Limites e status de lançamento](/product/limits-and-status) distingue uma interface disponível de uma camada de dados instalada ou avaliada.
+
+## 3. Decidir o que cada desfecho faz
+
+Defina a próxima ação para um resultado utilizável, um resultado incompleto ou ambíguo e uma falha operacional. Mantenha uma falha na etapa do analisador separada de um endereço que foi analisado, mas falhou na política da aplicação. Para geocodificação, mantenha um resultado não resolvido separado de uma coordenada em um nível grosseiro. Informe se uma pessoa revisa a linha, se o remetente fornece outro campo ou se a aplicação mantém o valor original no lugar. [O esquema de resultados](../reference/schema.mdx) define os campos que você pode inspecionar. [Revisar evidências de geocodificação](./review-geocode-evidence.mdx) aborda o registro de dados e coordenadas.
+
+Faça isso antes de escolher um limiar de pontuação. Uma pontuação de nó descreve uma saída do modelo e não fornece por si só a probabilidade de o endereço estar correto. [Confiança e ambiguidade](../explanation/confidence-and-limits.mdx) explica essa distinção. Para uma decisão de análise, [avalie seus próprios endereços rotulados](./evaluate-your-addresses.mdx) e inspecione os erros que seu fluxo de trabalho aceitaria ou rejeitaria.
+
+## 4. Salvar o registro de decisão
+
+Use estes campos no registro de design ou implantação da equipe:
+
+```text
+Workflow and owner:
+Input source, countries, and address forms:
+Required application action:
+Mailwoman operation and interface:
+Runtime and package version:
+Geographic data generation and area, if used:
+Accepted result and required fields:
+Ambiguous or unresolved result action:
+Parser fault or service failure action:
+Source for expected results and acceptance rule:
+```
+
+Este plano de exemplo é para um formulário de checkout dos <Country code="US" />. Ele escolhe a análise antes da etapa de validação existente da aplicação:
+
+```text
+Workflow and owner: US checkout form, checkout team
+Input source, countries, and address forms: customer-entered US street addresses
+Required application action: send complete parsed fields to the existing validation step
+Mailwoman operation and interface: Node.js library parser.parse
+Runtime and package version: record the deployed Node.js and mailwoman versions from the checkout service
+Geographic data generation and area: none (no coordinate requested)
+Accepted result and required fields: structured_address with house_number, street,
+  locality, region, and postcode, and no parser fault
+Ambiguous or unresolved result action: keep the original text and ask for review
+Parser fault or service failure action: keep the original text and report a failure
+Source for expected results and acceptance rule: reviewed checkout examples
+  and the checkout team's required-field policy
+```
+
+O [guia de encaminhamento para revisão](./review-parse-results.mdx) mostra essa regra de presença de componentes, e o [guia de validação de registros](./validate-records.mdx) adiciona uma verificação de formato de ZIP Code. Nenhum dos guias verifica entregabilidade.
+
+O registro está completo quando outro implementador consegue nomear a operação, apontar para sua interface exata e explicar a ação para cada classe de resultado sem inventar uma garantia do produto. Use [colocar uma integração de endereços em produção](./roll-out-an-integration.mdx) para levar o caminho escolhido à produção.

@@ -1,0 +1,111 @@
+---
+title: Implante o servidor em um contêiner
+description: Execute a imagem de contêiner publicada do Mailwoman com dados baixados montados em modo somente leitura, verifique a prontidão e dimensione o contêiner.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+# Implante o servidor em um contêiner
+
+Use este procedimento para executar o servidor HTTP nativo do Mailwoman a partir da imagem de contêiner publicada `ghcr.io/sister-software/mailwoman`. A imagem instala os pacotes publicados na versão da sua tag e inclui os pesos do modelo. Você monta os dados geográficos nela em modo somente leitura.
+
+Cada versão publica uma imagem marcada com seu número de versão e move `latest` para ela. Use a tag de versão para fixar uma implantação em uma versão específica. Os exemplos abaixo usam Podman. Substitua por `docker` se você usar Docker, pois ambos aceitam os mesmos argumentos para `pull` e `run`.
+
+## Pré-requisitos
+
+- Podman ou Docker em `linux/amd64` ou `linux/arm64`. Ambas as plataformas são publicadas no índice OCI multiarquitetura, usando o executor neural nativo em Rust N-API do Mailwoman com fallback para WebAssembly SIMD.
+- Uma raiz de dados preenchida com `mailwoman data pull`. [Instalar, verificar, reverter e limpar dados locais](./operate-data.mdx) explica como fazer o download.
+
+## 1. Baixe os dados
+
+O exemplo instala os candidatos globais de lugares e os pontos de endereço de Washington, DC em uma raiz de dados própria:
+
+```sh
+npx mailwoman data pull places --data-root ./mailwoman-data
+npx mailwoman data pull us --only dc --data-root ./mailwoman-data
+```
+
+`--only` filtra todos os pacotes no mesmo comando, portanto baixe `candidate` separadamente. Passe `--dry-run` primeiro para verificar o tamanho do download antes de baixar.
+
+## 2. Baixe a imagem
+
+```sh
+podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+A imagem padrão (`:{{release.version}}` / `:latest`) executa sobre `node:24-slim` como o usuário sem privilégios `node` (UID `1000`), lê seus dados em `/data` e serve tanto os endpoints HTTP do Mailwoman quanto as rotas OGC API na porta 9895.
+
+Para ambientes que proíbem shells ou gerenciadores de pacotes em contêineres de execução, baixe a tag opcional distroless (`:{{release.version}}-distroless` / `:distroless`). A imagem distroless roda como UID `65532` com `/nodejs/bin/node` como entrypoint, portanto substituições de comando omitem o `node` inicial e os diretórios de dados montados devem ser legíveis pelo UID `65532`.
+
+## 3. Execute o contêiner com dados somente leitura
+
+Monte a raiz de dados em modo somente leitura em `/data`, com sistema de arquivos raiz somente leitura, capacidades Linux removidas e um ponto de montagem `/tmp` efêmero:
+
+```sh
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$PWD/mailwoman-data":/data:ro \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+O servidor lê a seleção ativa na raiz de dados e carrega automaticamente o banco de candidatos:
+
+```text
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
+```
+
+Um contêiner iniciado sem dados continua em execução e analisa endereços. Seus endpoints `/geocode` e `/batch` respondem 503 porque ambos exigem dados geográficos. O log informa a causa:
+
+```text
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
+```
+
+Qualquer link simbólico dentro do diretório montado deve apontar para um caminho que também exista dentro do contêiner. Um link para um caminho do host aparece como ausente dentro do contêiner.
+
+`:ro` funciona com os pacotes de dados publicados porque eles usam o rollback journal do SQLite. Um banco em modo write-ahead-log (WAL) exige um diretório gravável para seu arquivo `-shm`. Quando montado com `:ro`, as consultas recuam silenciosamente para um nível mais amplo, como `admin` em vez de `address_point`. Se você compilar seus próprios dados, altere cada arquivo SQLite para o modo rollback journal antes de montá-lo como somente leitura.
+
+## 4. Verifique a prontidão
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+Um código 200 em `/health` confirma que o servidor respondeu. Ele pode retornar 200 antes de os dados geográficos estarem disponíveis. Envie um endereço conhecido após cada implantação para confirmar que a geocodificação alcança os pontos de endereço:
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+Com os dados de DC montados, a resposta retorna `"resolution_tier":"address_point"` com `coordinate_source` preenchido. Um 503 significa que o servidor não encontrou nenhum nomenclátor (gazetteer) em `/data`. Um resultado no nível `admin` para um endereço coberto pelos seus dados indica que o servidor não leu os pontos de endereço. [Execute o servidor HTTP do Mailwoman](../tutorials/run-a-server.mdx) mostra respostas completas.
+
+A imagem declara um `HEALTHCHECK`. Após um período inicial de 60 segundos, a verificação de integridade consulta `/health` a cada 30 segundos e marca o contêiner como não íntegro após 3 falhas consecutivas. Como o manifesto OCI publicado preserva atestações multiarquitetura, o Podman ignora os metadados `HEALTHCHECK` incorporados. Passe `--health-cmd` em `podman run` ou use o bloco explícito `healthcheck:` em `docker/docker-compose.yml`. Orquestradores como o Kubernetes exigem o mesmo endpoint `/health` configurado como probes de readiness e liveness.
+
+## 5. Verifique assinaturas e faça espelhamento para redes isoladas (air-gapped)
+
+Cada índice multiarquitetura e cada digest de plataforma publicados são assinados com Cosign OIDC sem chave e incluem proveniência BuildKit SLSA (`mode=max`) e atestações SPDX SBOM:
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+Para copiar uma imagem junto com suas assinaturas e atestações OCI para um registro privado ou isolado (air-gapped), faça o espelhamento por digest com `oras copy --recursive` ou `skopeo copy --all --preserve-digests`.
+
+## 6. Dimensione o contêiner
+
+Considere cerca de 400–600 MB de memória base por worker para o modelo carregado e os índices, e reserve margem adicional para requisições simultâneas conforme sua carga. Os arquivos de dados são lidos diretamente do volume montado em vez de copiados, portanto o uso de disco dentro do contêiner permanece no tamanho da imagem.
+
+## Execute um servidor compatível ou compile sua própria imagem
+
+A imagem também instala os servidores Nominatim, Photon e libpostal. Para executar um deles, sobrescreva o comando, por exemplo com `node node_modules/@mailwoman/nominatim/out/cli/main.js`. O `Dockerfile` do repositório lista o comando e a porta de cada servidor, e `docker/docker-compose.yml` executa todos eles. Para compilar uma imagem a partir de um checkout, execute `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .` na raiz do repositório.
+
+## Próximos passos
+
+[Apontar um cliente Nominatim, Photon ou libpostal para o Mailwoman](./use-a-compatible-http-client.mdx) informa o comando de cada servidor de compatibilidade, e [Escolher uma implantação](/product/deployment) compara as opções de biblioteca, navegador e servidor.

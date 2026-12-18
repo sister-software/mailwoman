@@ -1,0 +1,50 @@
+---
+title: Análise de endereços no navegador
+description: Analise e estruture endereços de clientes diretamente na aba do navegador com WebAssembly, sem chaves de API e sem idas e vindas ao servidor.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Análise de endereços no navegador"
+	title="Análise instantânea no checkout sem vazar chaves de API nem pagar por tecla digitada"
+	lead="Scripts hospedados de preenchimento automático cobram por sessão, adicionam 150 ms de latência de rede em formulários móveis, expõem chaves de API do navegador a scrapers e enviam endereços ainda não enviados a terceiros. O Mailwoman executa seu analisador Rust em WebAssembly SIMD dentro de um Web Worker direto da sua própria CDN."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guia de configuração no navegador", to: "/guides/parse-in-browser" },
+		{ label: "Adicionar preenchimento automático de locais", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## Execute o analisador WebAssembly nesta aba
+
+<ParserPlayground
+	compact
+	heading="Zero idas e vindas ao servidor dentro do navegador"
+	lead="Clique em Executar ao vivo no navegador (WASM) para carregar o modelo empacotado uma única vez a partir de armazenamento estático e executar a inferência localmente na sua CPU."
+/>
+
+## Os três problemas ocultos dos widgets hospedados de endereço no navegador
+
+1. **A cobrança por tecla digitada transforma picos de marketing em faturas inesperadas.** Uma landing page viral, um bot raspando seu checkout ou um comprador que apaga o campo duas vezes dispara sessões pagas de preenchimento automático mesmo quando o visitante nunca conclui o pedido. Servir os arquivos estáticos de WASM e do modelo pela sua própria CDN mantém o custo marginal de análise em zero independentemente do tráfego.
+2. **Chaves de API no lado do cliente são um incidente de segurança recorrente.** Tokens de navegador precisam ser restringidos por referrer, rotacionados e monitorados contra roubo de cota. O Mailwoman não precisa de chave de API porque não existe nenhum endpoint SaaS externo para autenticar.
+3. **PII ainda não enviado vaza antes de o usuário clicar em enviar.** Widgets hospedados tradicionais transmitem cada caractere digitado por um cliente potencial para um fornecedor externo antes mesmo do consentimento no formulário. Um Web Worker local mantém os rascunhos de endereço dentro da aba do navegador até o envio do formulário.
+
+## Analise localmente a cada tecla digitada e geocodifique uma vez no envio
+
+Formulários precisam de retorno estruturado imediatamente e de coordenadas apenas após o envio. Execute o analisador WebAssembly no navegador para separar linhas coladas, solicitar um número de apartamento ausente e verificar o formato do código postal com latência de rede zero. Assim que o formulário for enviado, resolva as coordenadas no seu próprio backend com [geocodificação auto-hospedada](/features/self-hosted-geocoding).
+
+- **Implantação estática:** [Analise um endereço no navegador](/guides/parse-in-browser) detalha a publicação imutável de ativos, a inicialização em Web Worker e cabeçalhos de cache de longa duração.
+- **Sugestão local enquanto digita:** [Adicione preenchimento automático de locais](/guides/add-autocomplete) combina a análise no cliente com sugestões locais de nomes de lugares.
+
+<FeatureCTA
+	heading="Entregue análise com custo zero por tecla digitada direto da sua CDN"
+	lead="Mantenha rascunhos de endereços dentro da aba do navegador, elimine chaves de API expostas no cliente e execute inferência localmente em WebAssembly SIMD."
+	links={[
+		{ label: "Guia: analisar no navegador", to: "/guides/parse-in-browser" },
+		{ label: "Checkout de e-commerce", to: "/features/ecommerce-checkout" },
+		{ label: "Comparar preços", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

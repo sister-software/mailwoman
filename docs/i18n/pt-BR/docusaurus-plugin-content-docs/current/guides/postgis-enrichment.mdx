@@ -1,0 +1,160 @@
+---
+title: Analisar e geocodificar endereços no PostgreSQL e PostGIS
+description: Instale pg_mailwoman no PostgreSQL 14–18 para analisar endereços em SQL e enriquecer tabelas PostGIS com pontos WGS84 permanentes por meio do worker complementar de geocodificação.
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# Analisar e geocodificar endereços no PostgreSQL e PostGIS
+
+Analise endereços postais dentro do PostgreSQL 14–18 sem depender do Node.js e enriqueça tabelas PostGIS com geometrias pontuais WGS84 permanentes por meio de um worker apoiado em fila, como um complemento global ao `postgis_tiger_geocoder`.
+
+O repositório [`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) compila uma extensão nativa do PostgreSQL com `pgrx` `0.19+` sobre `mailwoman-parse`. A análise neural roda de forma síncrona dentro dos backends do PostgreSQL, enquanto a geocodificação direta global roda de forma assíncrona por meio de uma fila complementar (`companion/schema.sql` e `companion/worker.mjs`) contra `mailwoman serve`, mantendo os grandes bancos de dados espaciais somente leitura fora da memória do backend do PostgreSQL.
+
+## Pré-requisitos
+
+- PostgreSQL 14, 15, 16, 17 ou 18 (com PostGIS instalado caso você use o complemento de geocodificação).
+- Um diretório local de pesos do Mailwoman contendo `model.mwn1` e `model-card.json` montado ou legível pelo usuário de sistema operacional `postgres`.
+- Para compilar a partir do código-fonte: toolchain Rust (edição 2024), `clang` / `libclang-dev`, cabeçalhos de desenvolvimento do servidor PostgreSQL (`postgresql-server-dev-<major>`) e `cargo-pgrx` compatível com `Cargo.toml` (`0.19.5`).
+- Para o complemento de geocodificação PostGIS: Node.js 24 ou superior e uma instância `mailwoman serve` em execução com dados geográficos locais.
+
+## 1. Instalar `pg_mailwoman`
+
+### Compilar a partir do código-fonte com `cargo-pgrx`
+
+Clone `github.com/mailwoman/pg_mailwoman`, inicialize `cargo-pgrx` para a sua versão principal do PostgreSQL e instale a extensão compilada:
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### Executar com Docker (`postgis/postgis` + `pg_mailwoman`)
+
+O repositório inclui um Dockerfile que compila `pg_mailwoman` sobre `postgis/postgis`:
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### Empacotar para PGXN, Apt ou RPM
+
+- **PGXN:** `META.json` segue a especificação PGXN Meta Spec `v1.0.0` para distribuição em código-fonte.
+- **Debian / Ubuntu (Apt) e RHEL / Fedora (RPM):** Prepare a biblioteca compartilhada da extensão, o arquivo de controle e os scripts SQL com `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config` e depois empacote `target/release/pg_mailwoman-pg17/` com `fpm`, `debhelper` ou `rpmbuild`.
+
+## 2. Ativar a extensão e configurar `mailwoman.model_dir`
+
+Os pesos do modelo permanecem no disco e não são embutidos na biblioteca compartilhada. `pg_mailwoman` resolve o diretório de pesos nesta ordem:
+
+1. A GUC `mailwoman.model_dir` (`GucContext::Userset`), configurável por sessão com `SET`, por banco de dados ou role com `ALTER DATABASE` / `ALTER ROLE`, ou em todo o cluster no `postgresql.conf`.
+2. `MAILWOMAN_MODEL_DIR`.
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` ou `MAILWOMAN_DATA_ROOT` (`$MAILWOMAN_DATA_ROOT/weights/en-us`).
+
+Ative a extensão e verifique se ela lê `model-card.json`:
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+Para tornar a configuração persistente entre reinicializações, adicione `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'` ao `postgresql.conf` ou execute `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`. Os analisadores carregados ficam em cache por diretório resolvido na memória do backend, de modo que chamadas subsequentes reutilizam os pesos sem reler do disco.
+
+## 3. Analisar e normalizar endereços em SQL
+
+| Função                                                                  | Volatilidade e paralelismo       | Comportamento                                                                                                           |
+| ----------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | Retorna JSONB com `raw`, `normalized_text`, `components`, `spans`, `tokens`, `locale_country` e `outcome_distribution`. |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | Aplica normalização determinística de caixa (`normalize_input_case`) sem carregar pesos.                                |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | Retorna o campo `version` de `model-card.json`, ou `NULL` quando nenhum diretório de modelo está configurado.           |
+
+Passe `NULL` para `locale` para desativar a dica de localidade. Uma entrada `raw` igual a `NULL` retorna `NULL`.
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### Por que `mw_parse_address` é `STABLE` por padrão (wrapper `IMMUTABLE` opcional)
+
+`mw_parse_address` é declarada como `STABLE PARALLEL SAFE` em vez de `IMMUTABLE`. Uma atualização de `model.mwn1` pode alterar os intervalos analisados e as atribuições de componentes para a mesma string de entrada. Índices de expressão e colunas geradas `STORED` no PostgreSQL exigem funções `IMMUTABLE`. Se a função base fosse marcada como `IMMUTABLE`, atualizar os pesos em disco deixaria silenciosamente as entradas de índice existentes dessincronizadas em relação aos resultados das consultas ao vivo.
+
+Quando você precisar de um índice de expressão em um componente analisado, crie uma função wrapper `IMMUTABLE` fixada na versão (seguindo `sql/immutable-wrapper-example.sql` no repositório) e trate `REINDEX INDEX CONCURRENTLY` como etapa obrigatória de toda atualização de modelo:
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. Enriquecer tabelas PostGIS com o complemento de geocodificação
+
+O PostGIS inclui `postgis_tiger_geocoder` para dados US TIGER/Line, enquanto a geocodificação global depende de bancos de dados espaciais somente leitura que se adequam melhor a um processo dedicado do que dentro dos backends do PostgreSQL. O diretório `companion/` em `pg_mailwoman` conecta uma tabela de fila a um processo local `mailwoman serve`.
+
+1. Aplique `companion/schema.sql` para criar `mailwoman_geocode_queue`, seu índice espacial `GiST`, os gatilhos de notificação e `mw_enqueue_geocode()`:
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. Enfileire endereços brutos em SQL. Passe `true` como terceiro argumento para preencher `parsed_components` de forma síncrona com `mw_parse_address` antes de o worker rodar:
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. Inicie o worker complementar apontando para uma instância `mailwoman serve` em execução (consulte [Implantar o servidor em um contêiner](./deploy.mdx) para iniciar o serviço HTTP):
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:9895
+```
+
+Passe `--once` para esvaziar a fila e encerrar em tarefas cron ou CI. `companion/worker.mjs` reivindica linhas pendentes com `FOR UPDATE SKIP LOCKED`, envia cada endereço para `POST /geocode` e grava valores permanentes WGS84 `geometry(Point, 4326)` (`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`) ao lado de `parsed_components` (`jsonb`) e `resolution_tier`.
+
+## Limites e licenciamento
+
+- **Escopo do analisador:** `mailwoman-parse` executa o pipeline neural principal (normalização de caixa, segmentação por byte-stem, sete canais de evidência soft-feed, condicionamento por `locale_hint` e `outcome_hint`, inferência do transformer int8 compactado `MWN1` e decodificação Viterbi CRF aprendida) com paridade em relação ao runtime TypeScript e WASM. Etapas posteriores de FST e pair-index não estão incluídas no banco de dados, e a geocodificação direta roda por meio do worker complementar contra `mailwoman serve` em vez de dentro do PostgreSQL.
+- **Licenciamento duplo:** Mailwoman e `pg_mailwoman` possuem licença dupla sob `AGPL-3.0-only OR LicenseRef-Commercial`. Operadores de bancos de dados em nuvem e serviços proprietários que não podem cumprir os termos de copyleft de rede da `AGPL-3.0-only` podem escrever para `hello@sister.software` para obter uma licença comercial.
+
+## Relacionados
+
+- [Analisar endereços no DuckDB Spatial e GeoParquet](./duckdb-spatial.mdx) para análise SQL analítica sobre arquivos Parquet e GeoParquet.
+- [Implantar o servidor em um contêiner](./deploy.mdx) para executar o backend `mailwoman serve` usado por `companion/worker.mjs`.
+- [Implantar uma pilha soberana no país](./sovereign-in-country.mdx) para ambientes com zero saída de dados e verificação offline de licença.
+- [Referência HTTP](../reference/http.mdx) para os campos de requisição e resposta de `POST /geocode`.

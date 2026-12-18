@@ -1,0 +1,48 @@
+---
+title: Correspondência de endereços duplicados
+description: Normalize registros de endereços desorganizados, agrupe pares candidatos e pontue correspondências preservando números de apartamentos e distinções de unidades.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Correspondência de endereços duplicados"
+	title="Remova duplicatas de registros de clientes sem mesclar vizinhos de porta"
+	lead="Mesclar dois apartamentos diferentes em um único perfil de cliente é um pesadelo de conformidade — enviando a fatura, apólice ou documento médico de um morador para outro. Deixar duplicatas separadas desperdiça verba de marketing e distorce análises. O Mailwoman compara endereços por componentes estruturados para que abreviações coincidam e números de unidade diferentes nunca colidam."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guia de correspondência de registros", to: "/guides/match-records" },
+		{ label: "CRM, MDM e enriquecimento", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Por que correspondências por Levenshtein e trigramas falham em endereços
+
+A similaridade textual trata todos os caracteres com o mesmo peso. Para uma métrica difusa de strings, `Apt 4A` e `Apt 4B` são 97% idênticos — de modo que um limiar agressivo mescla silenciosamente dois domicílios distintos. Enquanto isso, `350 5th Ave Ste 4B` e `350 Fifth Avenue #4B` diferem em nove caracteres, então um limiar restrito deixa passar uma duplicata óbvia.
+
+O Mailwoman analisa ambas as strings em campos tipados (`house_number`, `street`, `unit`, `locality`, `postcode`) antes de pontuar:
+
+| Registro A                                  | Registro B                               | Resultado ciente de componentes                                                                         |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Corresponde em número, rua normalizada, unidade, cidade e código postal.                                |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Valores diferentes em `unit` (`4A` vs `4B`) mantêm os dois domicílios estritamente separados.           |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Preserva o texto original de origem e as anotações de função para manter intactas auditorias contábeis. |
+
+## Remova duplicatas de milhões de linhas sem tempo quadrático nem faturas de API
+
+Enviar uma base de 5 milhões de clientes por uma API de enriquecimento tarifada por uso custa dezenas de milhares de dólares a cada atualização e restringe o armazenamento permanente das chaves normalizadas. O Mailwoman roda dentro do seu próprio data warehouse ou job de ETL com taxa zero por linha:
+
+1. **Normalize sem destruir colunas brutas:** Limpe capitalização, abreviações de logradouros e pontuação preservando o texto original e o mapa de deslocamento de caracteres ([normalizar entrada](/guides/normalize-input)).
+2. **Agrupe em blocos antes de pontuar:** Agrupe pares candidatos por código postal, rua ou localidade normalizados para resolver milhões de registros em minutos em vez de comparações quadráticas.
+3. **Separe mesclagem automática de revisão humana:** Calibre limiares distintos para mesclagem automática e revisão manual usando sua própria amostra rotulada ([corresponder registros](/guides/match-records)).
+
+<FeatureCTA
+	heading="Remova duplicatas de tabelas de clientes sem mesclar unidades vizinhas"
+	lead="Normalize, agrupe em blocos e pontue milhões de pares de endereços dentro do seu próprio pipeline com custo fixo e armazenamento permanente."
+	links={[
+		{ label: "Guia de correspondência de registros", to: "/guides/match-records" },
+		{ label: "CRM, MDM e enriquecimento", to: "/features/crm-mdm-enrichment" },
+		{ label: "Estudo de vínculo de cadastros do Texas", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

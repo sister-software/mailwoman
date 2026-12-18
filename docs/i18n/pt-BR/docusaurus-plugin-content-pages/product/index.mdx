@@ -1,0 +1,20 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-feature-overview
+title: Visão geral do produto Mailwoman
+description: Analise textos de endereços localmente e use dados geográficos para encontrar lugares e coordenadas.
+---
+
+# Análise e geocodificação de endereços
+
+## Analisar um endereço \{#parse-an-address\}
+
+Para `apt 4b 350 5th ave new york ny 10118`, o analisador identifica `Apt 4B` como unidade, `350` como número do imóvel, `New York` como localidade e `10118` como código postal. Cada rótulo inclui sua posição no texto normalizado. Um único modelo neural global de 22 MB (cobrindo mais de 215 regiões nos alfabetos latino e CJK) acompanha `mailwoman`; a análise não exige banco de dados geográfico.
+
+O [tutorial da primeira análise](/start) mostra o resultado completo. O número do imóvel vem do texto de entrada. Verifique a existência do edifício e a entregabilidade postal separadamente.
+
+## Encontrar coordenadas \{#find-coordinates\}
+
+Adicione um banco de dados geográfico local para corresponder lugares, ruas ou pontos de endereço. Inspecione o [nível de resolução e os campos de origem](/reference/schema) antes de usar a coordenada. Uma correspondência em nível de cidade retorna um ponto que representa a cidade inteira. Alguns resultados não trazem uma linha de origem.
+
+Compare as [operações de endereço](/product/capabilities), as [opções de implantação](/product/deployment) e a [cobertura de dados](/product/limits-and-status). As [licenças de dados](/product/data-and-licensing) são separadas da [licença de software](/license).

@@ -1,0 +1,22 @@
+---
+title: Opções de implantação
+description: Execute o Mailwoman em uma aplicação, no navegador ou em um serviço HTTP compartilhado.
+---
+
+# Opções de implantação
+
+| Ambiente de execução                    | Configuração                                                                                                                                                                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Aplicação Node.js](/reference/library) | Instale `mailwoman` para analisar no processo chamador. O analisador global integrado de 22 MB cobre mais de 215 regiões sem banco de dados geográfico. Consultas de coordenadas exigem um resolvedor e dados locais adequados. |
+| [Navegador](/guides/parse-in-browser)   | Sirva o modelo, os arquivos auxiliares e o runtime WebAssembly a partir da sua origem. O analisador roda na aba. Apenas o build precisa de Node.js.                                                                             |
+| [Serviço HTTP](/tutorials/run-a-server) | Instale um banco de dados `candidate` ou Who's On First válido antes de iniciar `mailwoman serve`. O servidor nativo exige um deles mesmo para requisições de análise.                                                          |
+| Contêiner                               | Forneça um ambiente de execução compatível e monte um banco de dados legível. Teste a imagem na plataforma de destino antes de dimensionar o host.                                                                              |
+| Serverless                              | Verifique os limites de runtime, acesso ao sistema de arquivos, tamanho do pacote, memória e cold start da plataforma com os arquivos que a sua operação precisa.                                                               |
+
+## Armazenamento e memória
+
+A [referência de runtime](/reference/packages-and-runtime) lista as versões suportadas do Node.js e os tamanhos dos pacotes. Planeje separadamente o espaço para os bancos de dados geográficos e a memória em tempo de execução. O tamanho da transferência no navegador depende dos ativos de runtime, da compressão e do cache.
+
+## Verificar uma instalação
+
+Execute `mailwoman data status` e `mailwoman doctor --verbose` no ambiente de produção. Teste uma requisição contra o [esquema HTTP](/reference/http) e meça a latência e a memória diretamente lá. Quem opera o serviço controla o acesso e a retenção. Os [termos das fontes](/product/data-and-licensing) continuam válidos para os dados instalados.

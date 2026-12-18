@@ -1,0 +1,46 @@
+---
+title: Checkout de e-commerce e captura em formulários
+description: Aceite endereços colados em uma única linha no checkout, analise e valide campos dentro da aba do navegador do comprador sem cobrança por chave de API, bloqueie caixas postais inválidas para transportadoras e reduza gastos pagos com USPS CASS.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="E-commerce e varejo"
+	title="Checkout mais rápido sem faturas de API por tecla digitada nem entregas frustradas"
+	lead="Compradores colam números de apartamento antes da rua, omitem vírgulas e digitam códigos de portaria nos campos de endereço. APIs hospedadas de checkout cobram por cada tecla digitada e ainda deixam entradas ruins passarem. O Mailwoman analisa e valida endereços em linha única direto na aba do navegador do cliente — sem chaves de API, sem latência de rede e com licenciamento fixo."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Comparar APIs de validação", to: "/compare/address-validation-apis" },
+		{ label: "Guia de configuração no navegador", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## Teste entradas reais de checkout em WebAssembly
+
+<ParserPlayground
+	compact
+	heading="Experimente a análise de checkout direto no seu navegador"
+	lead="Clique em Loja + apto, Código postal do Reino Unido, Caixa postal ou Nota de entrega — ou cole um endereço desorganizado de cliente para ver a extração instantânea de campos."
+/>
+
+## Pare de perder margem com APIs de checkout e encomendas devolvidas
+
+- **Zero surpresa na fatura em picos de tráfego:** APIs hospedadas de preenchimento automático e captura no checkout cobram $10–$41+ por 1.000 consultas (e $17/1K no Google Address Validation). Uma promoção relâmpago ou um pico de bots vira imediatamente uma fatura inesperada de API. O Mailwoman serve ativos estáticos em WebAssembly pela sua própria CDN com licença comercial fixa de $250/mês (ou gratuita sob AGPL).
+- **Detecte unidades ausentes e caixas postais antes de confirmar o pagamento:** Separe `house_number`, `street`, `unit` e `postcode` no cliente para solicitar um número de apartamento ausente ou bloquear entradas `po_box` restritas pela transportadora antes da emissão da etiqueta de envio.
+- **Pare de gastar créditos CASS/DPV com erros de digitação e tentativas repetidas:** O Mailwoman não é um serviço de ponto de entrega USPS CASS/DPV nem Royal Mail PAF. Quando sua transportadora ainda exige certificação USPS DPV final, execute o Mailwoman primeiro no navegador para limpar, estruturar e filtrar entradas inválidas — enviando ao validador pago apenas pedidos válidos e confirmados.
+- **Mantenha dados de rascunho fora de redes de anúncios de terceiros:** Teclas digitadas antes do envio no checkout nunca saem da aba do navegador do comprador, e não existe nenhuma chave de API no cliente que scrapers possam roubar.
+
+Para migrar uma loja virtual de alto volume de APIs de checkout tarifadas por uso, compare custos em [Smarty, Loqate, Melissa e Lob vs. Mailwoman](/compare/address-validation-apis) ou leia [Analise um endereço no navegador](/guides/parse-in-browser).
+
+<FeatureCTA
+	heading="Elimine taxas por tecla digitada no checkout antes da alta temporada"
+	lead="Analise entradas de compradores em linha única localmente em WebAssembly, detecte unidades ausentes e caixas postais antes da conclusão do pagamento e pague uma única tarifa fixa de licença."
+	links={[
+		{ label: "Smarty, Loqate e Lob comparados", to: "/compare/address-validation-apis" },
+		{ label: "Guia: analisar no navegador", to: "/guides/parse-in-browser" },
+		{ label: "Calculadora de custo mensal", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

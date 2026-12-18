@@ -1,0 +1,53 @@
+---
+title: Planejamento de telecom e fibra MDU
+description: Pare de dimensionar implantações de fibra com centroides de lotes incorretos, contagens conflitantes de unidades e médias por código postal. Separe entradas de edifícios de telhados, audite dossiês de imóveis e modele o capex de valas compartilhadas localmente.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Telecom e banda larga"
+	title="Pare de aprovar implantações de fibra com matemática de endereços quebrada"
+	lead="Um centroide de lote lido errado distorce estimativas de cabo drop em todo um bairro. Uma divergência de unidades não sinalizada transforma um MDU rentável em prejuízo de capex. O Mailwoman entrega aos planejadores de fibra posicionamento em nível de entrada, dossiês de imóveis auditáveis e economia de valas compartilhadas baseados em registros regulatórios reais."
+	actions={[
+		{ label: "Agendar conversa", kind: "schedule", primary: true },
+		{ label: "Ler o guia técnico", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## Por que geocodificadores comuns quebram estudos de viabilidade de fibra
+
+Geocodificadores voltados ao consumidor existem para colocar um pino perto de um edifício em um mapa. Quando seu comitê de investimentos aprova escavação subterrânea e instalações em MDUs, um pino no meio de um terreno de quatro acres ou uma contagem de unidades não verificada custa dinheiro real.
+
+- **O centro de um lote não é o ponto de entrada da vala:** APIs padrão retornam uma única coordenada opaca. O Mailwoman separa pontos de `entrance` voltados para a rua de posições de `rooftop`, `parcel` e `access` para que engenheiros de rede meçam lances reais de cabo em vez de chutar a partir do centroide do terreno.
+- **Conflitos na contagem de unidades não podem desaparecer em médias:** Quando dois registros públicos divergem sobre o número de apartamentos de um empreendimento, a maioria dos pipelines sobrescreve um número pelo outro. O Mailwoman marca o edifício como não resolvido e se recusa a executar cálculos de custo de construção até que um engenheiro reconcilie o conflito.
+- **Médias por código postal escondem edifícios sem cobertura:** Um código postal pode reportar 100% de disponibilidade gigabit no agregado enquanto edifícios individuais dentro desse mesmo código permanecem totalmente sem atendimento. O Mailwoman cruza arquivos regulatórios em nível de imóvel com coordenadas de edifícios para que equipes comerciais e de engenharia identifiquem oportunidades reais de área branca.
+
+## O que nossa auditoria em Londres revelou em 20 segundos
+
+Executamos o Mailwoman sobre 13 conjuntos de dados públicos cobrindo três empreendimentos residenciais reais da Grande Londres — varrendo 4.48 milhões de registros UPRN em todos os 33 distritos de Londres junto à cobertura da Ofcom e às zonas de inundação da Environment Agency em 19.6 segundos.
+
+Dois achados surgiram imediatamente que planilhas GIS comuns deixam passar:
+
+1. **Um conflito de unidades que bloqueia a obra:** Em `130-154, 154a Pentonville Road`, os registros do London Development Database listam 119 unidades residenciais planejadas, enquanto o encaminhamento da GLA lista 118. Em vez de escolher um número silenciosamente e distorcer o modelo de TIR (IRR), o Mailwoman sinaliza o edifício como não resolvido e impede que o cálculo de capex rode sobre contagens incorretas.
+2. **Cinco imóveis sem cobertura escondidos em um código postal "100% coberto":** Em `112-132 Cricklewood Lane`, os resumos da Ofcom por código postal mostram 100% de cobertura gigabit em `NW2 2DL`, enquanto o conjunto em nível de imóvel do BDUK revela que 5 de 77 propriedades em um raio de 50 metros continuam classificadas como Gigabit White.
+
+## Modele valas compartilhadas uma única vez e isole dados licenciados
+
+Quando dois MDUs compartilham 400 metros de dutos subterrâneos, somar estimativas individuais por edifício conta a vala em dobro e inviabiliza rotas rentáveis. O motor de cenários do Mailwoman contabiliza segmentos compartilhados de rede externa uma única vez no cluster selecionado, calcula fluxo de caixa descontado e taxas de adesão de ponto de equilíbrio em unidades monetárias fracionárias exatas e bloqueia contagens duplicadas sobrepostas no portfólio.
+
+Se sua equipe possui exportações comerciais do Ordnance Survey AddressBase Core no Reino Unido, tabelas US CostQuest Fabric ou inventários proprietários de rede, você nunca precisa misturá-los com o OpenStreetMap. O Mailwoman isola cadastros privados em camadas SQLite locais seladas — ou delega consultas autoritativas do Reino Unido à sua própria chave do OS Data Hub somente após tratar todos os demais países e filtrar entradas inválidas localmente.
+
+Para nomes de pacotes, exemplos em TypeScript e os registros completos dos testes de Londres e do FCC BDC do Brooklyn, consulte [Planeje implantações de fibra MDU com dossiês de imóveis e dados regulatórios](/guides/fiber-mdu-planning-pack) e [Crie camadas privadas de endereços e integre APIs do Ordnance Survey](/guides/bring-your-own-address-data).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Audite sua área de implantação em registros reais de imóveis"
+	lead="Revise com nossa equipe de engenharia a integração com o UK OS AddressBase Core, sobreposições do US CostQuest Fabric ou modelagem de MDUs com valas compartilhadas."
+	links={[
+		{ label: "Guia de planejamento de fibra MDU", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder vs. Mailwoman (UK UPRN)", to: "/compare/postcoder" },
+		{ label: "Traga seus próprios dados de endereços", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

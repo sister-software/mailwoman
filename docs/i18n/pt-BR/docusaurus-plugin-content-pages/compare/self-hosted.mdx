@@ -1,0 +1,154 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Escolhendo um geocodificador auto-hospedado
+description: Compare Nominatim, Pelias, Photon e Mailwoman em RAM para o planeta inteiro, adequação à hospedagem em nuvem, tempo de configuração e precisão em endereços reais.
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Motores auto-hospedados"
+	title="Escolhendo um geocodificador auto-hospedado"
+	subtitle="A auto-hospedagem mantém os endereços dos clientes dentro da sua própria rede, mas a maioria dos geocodificadores de código aberto exige servidores de banco de dados gigantes e dias de construção de índices. O Mailwoman começa a analisar em 60 segundos, executa buscas para o planeta inteiro em menos de um gigabyte de RAM e distribui arquivos SQLite pré-compilados com zero tempo de indexação."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Memória e adequação à nuvem ↓", to: "#memory", variant: "secondary" },
+		{ label: "Tempo de construção do índice ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM para o planeta inteiro",
+			competitorLabel: "Nominatim",
+			competitorValue: "128 GB+",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "RAM para o planeta inteiro",
+			competitorLabel: "Pelias",
+			competitorValue: "75 GB",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "Construção do índice global",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1–3 dias",
+			mailwomanValue: "0 min",
+		},
+		{ label: "Nome comercial + endereço", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "Memória e adequação à nuvem" },
+		{ id: "setup-time", label: "Tempo de construção do índice" },
+		{ id: "accuracy", label: "Precisão no mundo real" },
+		{ id: "deep-dives", label: "Guias por motor" },
+	]}
+/>
+
+## Consumo de memória, TCO de computação em nuvem e onde cada motor se encaixa \{#memory\}
+
+A memória define onde um geocodificador auto-hospedado pode rodar — e quanto custa todo mês mesmo quando o software é de código aberto. Um cluster global do Nominatim (`128 GB+` de RAM) ou do Pelias (`75 GB` de RAM) custa `$500–$1,000+/mês` em instâncias na nuvem antes mesmo de contar horas de engenharia. O Mailwoman lê arquivos SQLite imutáveis diretamente em menos de `1 GB` de RAM, de modo que a hospedagem roda em um contêiner modesto de `$6–$24/mês` (dimensionado com disco para os países montados), e o analisador de endereços de 22 MB roda dentro de uma aba do navegador.
+
+<ComparisonBarChart
+	title="RAM necessária para o planeta inteiro (menor é melhor)"
+	subtitle="Memória aquecida medida para Pelias, Photon e Mailwoman; mínimo oficial para o planeta inteiro no Nominatim."
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "Exige 128 GB+ de RAM e 1 TB+ NVMe para importações globais no PostgreSQL.",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "Seis contêineres e um cluster Elasticsearch (~437 GB de disco).",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 GB RAM",
+			note: "Um único contêiner Java e OpenSearch (~89 GB de disco).",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "Um único processo Node.js sobre arquivos SQLite somente leitura.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## Zero construção de índices — analise em 60 segundos \{#setup-time\}
+
+A maioria dos geocodificadores globais auto-hospedados exige provisionar um servidor robusto, baixar extrações brutas do OpenStreetMap e aguardar dias até os importadores de banco de dados terminarem. O Mailwoman instala via `npm` para que o analisador neural fique ativo em menos de um minuto, e a geocodificação abre arquivos SQLite somente leitura pré-compilados por país ou para o planeta inteiro sem nenhuma etapa de importação ou indexação.
+
+<ComparisonBarChart
+	title="Tempo de importação global e construção do índice (menor é melhor)"
+	subtitle="Tempo de relógio de importação no banco de dados e indexação após os downloads de origem, sem contar provisionamento de hardware."
+	unit="h"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ horas",
+			note: "Ajuste do PostgreSQL somado a uma importação global e construção de índice de vários dias.",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ horas",
+			note: "Orquestre seis contêineres, carregue cinco conjuntos de dados e indexe no Elasticsearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 min de build",
+			note: "Analise imediatamente após npm install; monte pacotes SQLite pré-compilados sem importação de banco.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## Precisão de endereços no mundo real \{#accuracy\}
+
+Endereços limpos são fáceis. Usuários reais colam nomes comerciais na frente da rua, adicionam números de apartamento, omitem vírgulas ou digitam textos que não são endereços em campos de busca. O Mailwoman analisa esses textos com um modelo neural integrado antes de buscar coordenadas, apoiado por cadastros nacionais de endereços em 26 países mais camadas opcionais do OpenStreetMap.
+
+<AllSelfHostedAccuracyChart />
+
+Quer as tabelas brutas e os números por país? Leia o [apêndice completo de benchmarks](/evidence/comparisons).
+
+## Compare cada motor em detalhes \{#deep-dives\}
+
+- **[Nominatim vs Mailwoman](/compare/nominatim)** — Consumo global do PostgreSQL, tratamento de endereços desorganizados e compatibilidade drop-in com `@mailwoman/nominatim`.
+- **[Pelias e libpostal vs Mailwoman](/compare/pelias-and-libpostal)** — Stack Elasticsearch de seis contêineres vs. um único processo SQLite, além de análise no navegador e `@mailwoman/libpostal` drop-in.
+- **[libpostal em C vs Mailwoman](/compare/libpostal)** — Sidecars nativos em C de 2–4 GB vs. modelo global byte-stem de 22 MB do Mailwoman em Node.js e WebAssembly.
+- **[Photon vs Mailwoman](/compare/photon)** — Velocidade local, memória, cobertura global de cadastros nacionais e `@mailwoman/photon` drop-in.
+- **[MapTiler vs Mailwoman](/compare/maptiler)** — Combinação de blocos vetoriais do MapTiler ou Protomaps com o analisador local e o licenciamento auto-hospedado fixo publicado do Mailwoman.
+
+<CompareCTA
+	heading="Implante geocodificação para o planeta inteiro em menos de 1 GB de RAM"
+	lead="Dispense importações globais de vários dias no PostgreSQL e clusters Elasticsearch de seis contêineres. Comece grátis sob AGPL ou licencie comercialmente por $250/mês fixos."
+	links={[
+		{ label: "Comparar APIs SaaS de geocodificação", to: "/compare" },
+		{ label: "Estimar economia de hospedagem vs. API", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Metodologia completa de benchmarks", to: "/evidence/comparisons" },
+		{ label: "Instalar o Mailwoman localmente", to: "/start" },
+	]}
+/>

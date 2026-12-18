@@ -1,0 +1,53 @@
+---
+title: Diretrizes de extração de dados
+description: Padrões que regem como o Mailwoman adquire, filtra e licencia dados geográficos e de endereços, além dos requisitos para fontes de dados contribuídas.
+---
+
+# Diretrizes de extração de dados
+
+Última atualização: 1º de dezembro de 2026.
+
+Estas diretrizes definem como a Sister Software adquire, filtra e licencia dados geográficos de referência e corpora de treinamento de endereços para o Mailwoman, bem como quais requisitos se aplicam a qualquer fonte de dados, adaptador ou receita de extração contribuída pela comunidade.
+
+## 1. Preferir distribuições oficiais a scraping
+
+O Mailwoman obtém dados geográficos e de endereços de distribuições públicas documentadas sempre que disponíveis, incluindo cadastros nacionais e subnacionais de endereços, portais de dados abertos, serviços de download INSPIRE, extratos regionais do OpenStreetMap, Who's On First, GeoNames, Overture Maps e Census TIGER.
+
+Dê preferência a downloads oficiais em lote, arquivos versionados e APIs documentadas em vez de scraping automatizado de HTML.
+
+## 2. Limites para extração automatizada
+
+Quando a extração automatizada de fontes na web for proposta ou utilizada para coletar dados geográficos ou postais, ela deverá permanecer dentro destes limites:
+
+- **Apenas fatos publicamente observáveis:** Colete somente fatos geográficos, postais e de localização publicamente observáveis que sejam relevantes para análise e geocodificação de endereços (como nomes de logradouros, limites administrativos, códigos postais, estabelecimentos públicos e endereços publicados de organizações). Exclua espaços não públicos, de acesso restrito ou privados.
+- **Respeitar protocolos e termos do site:** Siga o Robots Exclusion Protocol (`robots.txt`), o Sitemaps Protocol, os limites de taxa publicados e os termos de serviço do site de origem. Não contorne autenticação, controles de acesso ou restrições anti-bot.
+- **Coleta mínima:** Obtenha apenas os campos necessários para estrutura de endereço, proveniência ou resolução geográfica, omitindo conteúdo de página não relacionado ou perfis de usuários.
+
+## 3. Exclusão de dados pessoais
+
+Os corpora do Mailwoman construídos após 2026-09-30 incluem endereços de organizações e registros geográficos públicos e excluem endereços de pessoas físicas identificáveis, conforme declarado em nossa [Política de privacidade](/privacy#where-our-training-data-comes-from).
+
+Cada fonte candidata em `packages/corpus/data/address-source-register.json` passa por uma revisão de dados pessoais antes da ingestão. Fontes que contêm registros que identificam pessoas físicas (como cadastros de empresários individuais sem um limite documentado de endereços de órgãos públicos) e fontes que não foram revisadas são recusadas pelo pipeline de construção do corpus.
+
+## 4. Eleição de licença e direitos de banco de dados
+
+Antes que qualquer conjunto de dados entre em um corpus de treinamento do Mailwoman ou em um pacote de dados de referência hospedado, seus termos devem ser registrados e eleitos em `packages/corpus/data/address-source-register.json`:
+
+- **Cobertura explícita de operações:** Uma decisão de licença eleita registra se a concessão do publicador cobre cada operação realizada (`transform`, `train`, `distribute-rows`, `distribute-derived` e `distribute-model`) e se o uso comercial é permitido.
+- **Direitos de banco de dados específicos por jurisdição:** Em jurisdições que reconhecem direitos sui generis sobre bancos de dados (incluindo a União Europeia, o Espaço Econômico Europeu e o Reino Unido), os registros exigem uma concessão explícita do publicador. Regras de domínio público ou ausência de direitos autorais para dados factuais aplicam-se somente quando documentadas para aquela jurisdição e nunca prevalecem sobre termos restritivos do publicador.
+- **Verificação na fonte primária:** Verifique a licença diretamente nos metadados ou no documento de termos do próprio publicador, em vez de depender apenas do rótulo de um agregador secundário.
+- **Proveniência preservada:** Mantenha identificadores de fonte, edições de lançamento, digests e avisos de atribuição obrigatórios nos manifestos de camada, em `PROVENANCE.json` e na lista de materiais de dados (BOM) CycloneDX. Veja [Dados e licenciamento](/product/data-and-licensing) para o inventário dos pacotes publicados.
+
+## 5. Fontes e receitas contribuídas pela comunidade
+
+Antes de abrir um pull request que adicione um novo adaptador de dados, entrada de fonte ou receita de extração:
+
+1. Abra uma issue no [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) identificando o publicador, a URL de download, o texto oficial da licença e o escopo de dados pessoais.
+2. Confirme que o método de aquisição cumpre as Seções 1 a 4 acima e os termos de contribuição em [Diretrizes da comunidade](/community-guidelines) e [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md).
+3. Inclua metadados de proveniência para que operadores subsequentes possam rastrear cada artefato derivado até seu publicador e edição de lançamento.
+
+## 6. Como relatar preocupações sobre extração ou fontes
+
+- Para solicitar a remoção de um conjunto de dados ou de registros específicos de pacotes hospedados ou corpora mantidos por nós, envie um e-mail para [takedown@sister.software](mailto:takedown@sister.software), conforme nosso procedimento de [Remoção de dados](/data-takedown).
+- Para enviar uma notificação de violação de direitos autorais, envie um e-mail para [dmca@sister.software](mailto:dmca@sister.software), conforme nosso procedimento de [Remoção por direitos autorais](/copyright-takedown).
+- Para dúvidas gerais sobre licenciamento ou fontes de dados, envie um e-mail para [hello@sister.software](mailto:hello@sister.software).

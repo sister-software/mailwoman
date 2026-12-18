@@ -1,0 +1,231 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs GrabMaps
+description: Compare o Mailwoman com o GrabMaps (via Amazon Location Service em ap-southeast-1/ap-southeast-5 ou licenciamento corporativo direto) em cobertura no Sudeste Asiático, taxas de $4/1K por resultados armazenados e análise local.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="GrabMaps"
+	title="GrabMaps vs Mailwoman"
+	subtitle="O GrabMaps mantém mapas do Sudeste Asiático validados por entregadores em oito países — cobrindo vielas estreitas (gang e soi), POIs informais e rotas para veículos de duas rodas — distribuídos pelo Amazon Location Service ou contratos corporativos diretos. As equipes escolhem o Mailwoman para eliminar taxas AWS de $4/1K por resultados armazenados, expandir globalmente além dos oito países do Sudeste Asiático e analisar endereços localmente."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar custo do GrabMaps na AWS ↓", to: "#cost", variant: "secondary" },
+		{ label: "Começar grátis sob AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "1M consultas armazenadas (AWS)",
+			competitorLabel: "GrabMaps Stored",
+			competitorValue: "$4,000/mês",
+			mailwomanValue: "$250/mês",
+		},
+		{
+			label: "Licenciamento direto",
+			competitorLabel: "GrabMaps direto",
+			competitorValue: "Cotação Enterprise",
+			mailwomanValue: "AGPL ou $250/mês",
+		},
+		{
+			label: "Abrangência de países",
+			competitorLabel: "GrabMaps",
+			competitorValue: "8 países do Sudeste Asiático",
+			mailwomanValue: "215+ regiões",
+		},
+		{
+			label: "Armazenamento e cache",
+			competitorLabel: "Camada AWS Core",
+			competitorValue: "SKU Stored 8×",
+			mailwomanValue: "Armazene para sempre",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como se comparam" },
+		{ id: "cost", label: "Calculadora de custos" },
+		{ id: "why-switch", label: "Por que as equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="GrabMaps"
+	competitorPoints={[
+		"Você opera entregas de última milha ou transporte por aplicativo em Singapura, Malásia, Indonésia, Tailândia, Vietnã, Filipinas, Mianmar ou Camboja e precisa de vielas validadas por entregadores (`gang`, `soi`) e POIs.",
+		"Você precisa de roteamento para motocicletas/veículos de duas rodas e modelos de congestionamento em tempo real no Sudeste Asiático via AWS Location Service (`ap-southeast-1` ou `ap-southeast-5`) ou contrato direto com o GrabMaps.",
+		"Suas consultas permanecem transitórias (`IntendedUse=SingleUse`), evitando a taxa AWS Stored de $4/1K.",
+	]}
+	mailwomanPoints={[
+		"Você armazena ou faz cache de coordenadas geocodificadas no Postgres, Snowflake ou CRM e quer evitar o salto de 8× para a camada `Storage` de $4.00/1K do Amazon Location Service.",
+		"Sua plataforma atende clientes na Ásia-Pacífico e em mercados globais além dos oito países do Sudeste Asiático do GrabMaps.",
+		"Você quer análise neural independente de linha única em Node.js ou WebAssembly no navegador sem chamadas de API na nuvem, além de camadas SQLite privadas BYOD para seus próprios pontos de entrega.",
+		"Você quer licenciamento auto-hospedado fixo e transparente fora do AWS IAM e dos endpoints regionais `ap-southeast-1` / `ap-southeast-5`.",
+	]}
+/>
+
+## Como se comparam \{#compare\}
+
+<ComparisonMatrix
+	competitorName="GrabMaps"
+	caption="Comparação entre GrabMaps e Mailwoman"
+	groups={[
+		{
+			title: "Cobertura no Sudeste Asiático e superfície de API",
+			rows: [
+				{
+					topic: "Cobertura geográfica",
+					competitor: {
+						value: "8 países do Sudeste Asiático (500+ cidades)",
+						detail:
+							"Cobre Singapura, Malásia, Indonésia, Tailândia, Vietnã, Filipinas, Mianmar e Camboja com vielas validadas por entregadores e POIs locais; não retorna dados fora dessas oito nações.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "215+ regiões (dados abertos + BYOD)",
+						detail:
+							"Analisa endereços do Sudeste Asiático e globais localmente e resolve Who's On First, GeoNames, OpenStreetMap opcional e camadas SQLite privadas BYOD (sem alvo de profundidade de rua no Sudeste Asiático nem telemetria de motos).",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Operações Places suportadas (AWS)",
+					competitor: {
+						value: "SearchText, ReverseGeocode, Suggest",
+						detail:
+							"No Amazon Location Service (`ap-southeast-1` Singapura e `ap-southeast-5` Malásia), o GrabMaps suporta `SearchText`, `ReverseGeocode`, `Suggest`, `GetPlace` e `SearchNearby`; `Geocode` e `Autocomplete` não constam para o GrabMaps.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Análise, geocodificação, reversa e preenchimento automático",
+						detail:
+							"API local unificada e adaptadores HTTP compatíveis com Nominatim, Photon e libpostal rodando em qualquer host ou navegador.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Preços, termos de armazenamento e portabilidade",
+			rows: [
+				{
+					topic: "Distribuição AWS vs licenciamento direto",
+					competitor: {
+						value: "AWS $0.50–$4/1K · Cotação direta",
+						detail:
+							"O AWS Location Service cobra Core a $0.50/1K (sem armazenamento) e Stored a $4.00/1K; o licenciamento direto do GrabMaps exige cotação corporativa personalizada. Veja nossa comparação do Amazon Location Service para os detalhes completos das camadas AWS.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) ou $250/mês fixo",
+						detail:
+							"Consultas locais ilimitadas em qualquer volume, em qualquer nuvem ou host on-premises. A hospedagem é à parte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Cache e armazenamento permanente",
+					competitor: {
+						value: "✕ Camada Storage exigida até para cache",
+						detail:
+							"A documentação de `IntendedUse` da AWS afirma que armazenar resultados — mesmo para cache — exige `IntendedUse=Storage` ($4/1K) em vez de `SingleUse`, além de atribuição visível ao GrabMaps.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Armazene coordenadas abertas para sempre",
+						detail:
+							"Persista coordenadas correspondidas de conjuntos de dados abertos indefinidamente sem taxa de armazenamento por registro nem atribuição obrigatória na tela do mapa.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analisador independente e adequação air-gap",
+					competitor: {
+						value: "✕ Somente endpoints na nuvem",
+						detail:
+							"Exige chamadas de saída para AWS `ap-southeast-1` / `ap-southeast-5` ou endpoints corporativos do GrabMaps; cada entrada bagunçada gera uma requisição cobrada.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analisador local de 22 MB e BYOD",
+						detail:
+							"Analisa endereços bagunçados localmente, se abstém em 92.75% dos textos que não são endereços e monta históricos privados de entrega no Sudeste Asiático em camadas SQLite isoladas.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparação interativa de custos \{#cost\}
+
+O licenciamento corporativo direto do GrabMaps é somente sob cotação. Quando acessado pelo [Amazon Location Service](/compare/amazon-location) em `ap-southeast-1` (Singapura) ou `ap-southeast-5` (Malásia), o GrabMaps usa as tarifas publicadas pela AWS de Core ($0.50/1K, apenas `SingleUse` transitório) e Stored ($4.00/1K, exigido para qualquer armazenamento ou cache):
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="Como o GrabMaps via AWS lida com endereços armazenados no Sudeste Asiático?"
+	intro="Considere um endereço de entrega em Jacarta com uma viela estreita (`Gg.`) e unidade de vizinhança (`RT`/`RW`) que seu sistema logístico precisa analisar e armazenar no Postgres:"
+	input="Jl. Kemang Raya Gg. H. Nawi No. 12, RT 04/RW 02, Jakarta Selatan 12730"
+	competitorName="GrabMaps (AWS)"
+	chips={[
+		{ tag: "street", text: "Jl. Kemang Raya Gg. H. Nawi" },
+		{ tag: "house_number", text: "No. 12" },
+		{ tag: "neighborhood", text: "RT 04/RW 02" },
+		{ tag: "locality", text: "Jakarta Selatan" },
+		{ tag: "postcode", text: "12730" },
+	]}
+	competitorOutcome="Chamada Stored cobrada ($4/1K) para salvar"
+	competitorMeta="Resolver e persistir ou fazer cache da coordenada pelo AWS Location Service exige `IntendedUse=Storage` ($4,000/mês em 1M chamadas) em `ap-southeast-1` ou `ap-southeast-5`."
+	mailwomanOutcome="Analisado localmente · Armazenamento aberto ou BYOD"
+	mailwomanMeta="Separa rua, número, bairro, cidade e código postal offline em 22 MB, corresponde com camadas abertas ou com sua tabela privada de entregas anteriores via SQLite BYOD e armazena coordenadas permanentemente."
+/>
+
+## Por que as equipes combinam ou migram do GrabMaps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Pare de pagar $4/1K para armazenar ou fazer cache de coordenadas na AWS",
+			body: "Pelas regras de `IntendedUse` do Amazon Location Service, até mesmo cache de curto prazo exige a camada `Storage` de $4.00/1K ($4,000/mês em 1M chamadas). O Mailwoman resolve conjuntos de dados abertos e tabelas privadas BYOD localmente sob uma licença fixa de $250/mês para você persistir coordenadas permanentemente.",
+		},
+		{
+			title: "Atenda APAC e mercados globais em um único motor",
+			body: "O GrabMaps cobre oito países do Sudeste Asiático e não retorna resultados para Índia, Austrália, Japão, Europa ou América do Norte. O Mailwoman analisa mais de 215 regiões em um modelo de 22 MB e permite delegar ao GrabMaps apenas quando uma viela de última milha do Sudeste Asiático não constar nas suas camadas locais.",
+		},
+		{
+			title: "Transforme entregas históricas de motoboys em uma camada BYOD local",
+			body: "Transportadoras regionais e plataformas de e-commerce frequentemente já possuem coordenadas GPS verificadas de entregas concluídas. O Mailwoman compila tabelas CSV privadas em camadas SQLite locais isoladas sem taxas por consulta.",
+		},
+		{
+			title: "Rode fora dos limites regionais da AWS",
+			body: "Evite prender seu pipeline de endereços às políticas IAM de `ap-southeast-1` ou `ap-southeast-5`. Execute o Mailwoman de forma idêntica em GCP, Azure, Cloudflare Workers, servidores Linux on-premises ou dentro de abas do navegador.",
+		},
+	]}
+/>
+
+Consulte o [GrabMaps](https://grabmaps.grab.com/), a [documentação do GrabMaps no Amazon Location Service](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html), as [regras de IntendedUse do Amazon Location](https://docs.aws.amazon.com/location/latest/developerguide/places-intended-use.html) e nossa comparação dedicada [Amazon Location Service vs Mailwoman](/compare/amazon-location).
+
+<CompareCTA
+	heading="Evite taxas de $4/1K por resultados armazenados no Sudeste Asiático e além"
+	lead="Analise endereços regionais e globais localmente, monte suas próprias coordenadas de entrega verificadas via BYOD e mantenha direitos de armazenamento permanente por valor fixo."
+	links={[
+		{ label: "Amazon Location Service vs Mailwoman", to: "/compare/amazon-location" },
+		{ label: "OneMap (Singapura) vs Mailwoman", to: "/compare/onemap" },
+		{ label: "NextBillion.ai vs Mailwoman", to: "/compare/nextbillion" },
+	]}
+/>

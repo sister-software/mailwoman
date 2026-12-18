@@ -1,0 +1,288 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs APIs Google Geocoding e Address Validation
+description: Compare o Mailwoman com Google Maps Platform Geocoding API, Address Validation API e Places em custos, limites de armazenamento de 30 dias, privacidade e análise independente.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Google Maps"
+	title="Google Maps vs Mailwoman"
+	subtitle="A Google Maps Platform é uma forma rápida de prototipar quando você já exibe Google Maps e pode enviar cada endereço de usuário ao Google. As equipes migram para o Mailwoman para armazenar coordenadas permanentemente, manter dados de clientes na própria stack e substituir faturas por requisição por uma licença fixa."
+	actions={[
+		{ label: "Comprar licença comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calcular economia no Google ↓", to: "#cost", variant: "secondary" },
+		{ label: "Começar grátis sob AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Com 1M consultas/mês",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/mês",
+			mailwomanValue: "$250/mês",
+		},
+		{
+			label: "Armazenamento de coordenadas",
+			competitorLabel: "Google Maps",
+			competitorValue: "Limite de 30 dias",
+			mailwomanValue: "Armazene para sempre",
+		},
+		{
+			label: "Para onde vão os endereços",
+			competitorLabel: "Google Maps",
+			competitorValue: "Nuvem do Google",
+			mailwomanValue: "Sua stack",
+		},
+		{
+			label: "Escolha de mapa base",
+			competitorLabel: "Google Maps",
+			competitorValue: "Somente Google",
+			mailwomanValue: "Qualquer mapa",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Como se comparam" },
+		{ id: "apac-coverage", label: "Lacunas de validação em APAC" },
+		{ id: "cost", label: "Calculadora de custos" },
+		{ id: "why-switch", label: "Por que as equipes migram" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Google Maps"
+	competitorPoints={[
+		"Você precisa de metadados globais de estabelecimentos comerciais (horários de funcionamento, avaliações, telefones, fotos de fachadas).",
+		"Você já renderiza Google Maps em toda a aplicação e cumpre as regras de cache de 30 dias e exibição do Google.",
+		"Você permanece perto das 10,000 chamadas mensais gratuitas e não quer hospedar dados locais.",
+	]}
+	mailwomanPoints={[
+		"Você precisa armazenar coordenadas geocodificadas permanentemente no seu próprio banco de dados sem regras de expiração em 30 dias.",
+		"Seu volume de consultas torna $3–$5 por 1,000 chamadas caro frente a uma licença comercial fixa de $250/mês (ou AGPL gratuita).",
+		"Endereços de clientes não podem sair da sua VPC ou sessão do navegador devido a regras de privacidade ou conformidade.",
+		"Você renderiza em MapLibre, Protomaps, Leaflet ou executa lotes headless sem o Google Maps.",
+		"Você quer análise local independente de endereços, validação de formulários e proveniência de fonte auditável.",
+	]}
+/>
+
+## Como se comparam \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Google Maps"
+	caption="Comparação entre Google Maps e Mailwoman"
+	groups={[
+		{
+			title: "Custo",
+			rows: [
+				{
+					topic: "Modelo de preço",
+					competitor: {
+						value: "$5.00/1K após 10K grátis",
+						detail:
+							"Tarifas Essentials em faixas ($4/1K até 500K, $3/1K até 1M) mais taxas separadas do Places Autocomplete.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuito (AGPL) ou $250/mês fixo",
+						detail: "$2,400/ano ($200/mês) faturados anualmente em qualquer volume. A hospedagem é à parte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Com 1M chamadas/mês",
+					competitor: {
+						value: "$3,550/mês (Geocoding) · $12,155/mês (Validation)",
+						detail:
+							"Preços de tabela publicados para Geocoding Essentials ($3–$5/1K) e Address Validation Pro ($10.20–$17/1K) antes das sessões de Places Autocomplete.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Licença de $250/mês",
+						detail: "O mesmo valor fixo em 100K, 1M ou 10M consultas.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Direitos de dados e armazenamento",
+			rows: [
+				{
+					topic: "Armazenamento de coordenadas",
+					competitor: {
+						value: "✕ Limite de cache de 30 dias",
+						detail: "Os termos de serviço do Google limitam o cache temporário de coordenadas a 30 dias consecutivos.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Armazene permanentemente",
+						detail:
+							"Mantenha coordenadas no seu próprio banco de dados sob licenças de dados abertos, com cadastros nacionais mantidos separados de camadas opcionais do OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Mapa base e stack de roteamento",
+					competitor: {
+						value: "✕ Regras de exibição do Google Maps",
+						detail: "Os termos restringem exibir conteúdo do Google Maps ao lado de mapas que não sejam do Google.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Combina com MapLibre + OSRM/Valhalla",
+						detail:
+							"Renderize em MapLibre, Protomaps ou Leaflet, combine com OSRM ou Valhalla para roteamento ou execute lotes headless.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Auditoria e dados personalizados",
+					competitor: {
+						value: "Caixa-preta proprietária",
+						detail: "Não permite inspecionar a linhagem dos dados nem carregar tabelas internas privadas de endereços.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Proveniência completa e BYOD",
+						detail:
+							"Informa qual fonte forneceu cada coordenada e permite adicionar tabelas privadas em CSV ou SQLite.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Execução e fluxo de trabalho",
+			rows: [
+				{
+					topic: "Onde as consultas rodam",
+					competitor: {
+						value: "Nuvem gerenciada do Google",
+						detail: "Cada consulta e cada tecla digitada no autocomplete envia a entrada do usuário ao Google.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Local (Node, navegador, edge)",
+						detail:
+							"O texto bruto do endereço nunca sai do seu serviço Node.js, aba do navegador ou Cloudflare Worker.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analisador independente",
+					competitor: {
+						value: "✕ Sem analisador independente",
+						detail: "O Google analisa endereços apenas dentro de uma chamada remota cobrada da API.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Integrado, sem banco de dados",
+						detail: "Separa logradouro, número, unidade, cidade e código postal diretamente em Node.js ou navegadores.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Preenchimento automático",
+					competitor: {
+						value: "Places Autocomplete",
+						detail: "Amplo grafo comercial de POIs de empresas cobrado por requisição ou por sessão.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Preenchimento automático unificado local",
+						detail:
+							"Pesquisa lugares, códigos postais, ruas, cruzamentos, endereços e pontos de referência localmente.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Cobertura da Address Validation API na Ásia-Pacífico \{#apac-coverage\}
+
+Embora a Geocoding API do Google responda a consultas globalmente, a **Address Validation API** da Google Maps Platform ($10.20–$17/1K nas tarifas de tabela Pro) tem cobertura desigual no Sul e Sudeste Asiático (verificada na [documentação de cobertura da Address Validation do Google](https://developers.google.com/maps/documentation/address-validation/coverage) em 2026-12-18):
+
+| País / Região                    | Código da região | Status da Address Validation API | Metadados residenciais / comerciais | Observações                                                                                                                                |
+| -------------------------------- | ---------------- | -------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Índia**                        | `IN`             | **Preview (pré-GA)**             | Suportado                           | Suporte limitado em preview e sujeito a alterações. O Google recomenda enviar `region_code` em cada requisição para melhorar o desempenho. |
+| **Malásia**                      | `MY`             | **Disponibilidade geral (GA)**   | Suportado                           | Suporte completo à Address Validation API e aos metadados de resposta.                                                                     |
+| **Singapura**                    | `SG`             | **Disponibilidade geral (GA)**   | Não suportado (`—`)                 | A validação de endereços está em GA, mas os campos de metadados residenciais/comerciais não são preenchidos.                               |
+| **Tailândia, Indonésia, Vietnã** | `TH`, `ID`, `VN` | **Não suportado**                | Não suportado (`—`)                 | Ausentes da tabela oficial de cobertura da Address Validation API do Google.                                                               |
+
+Equipes que operam na Índia e no Sudeste Asiático não podem depender da Address Validation API do Google para cobertura regional uniforme. O analisador neural de 22 MB do Mailwoman extrai componentes localmente em mais de 215 regiões (com `IN` `en-Latn` atualmente em profundidade `locality` em `targets.json`, ao lado da decodificação offline de DIGIPIN, OpenStreetMap opcional e SQLite BYOD). Para os compromissos de provedores regionais, veja nossas comparações dedicadas para [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps) e [OneMap (Singapura)](/compare/onemap).
+
+## Comparação interativa de custos \{#cost\}
+
+Escolha seu volume mensal de consultas para ver como as tarifas publicadas da Geocoding API Essentials e da Address Validation API Pro da Google Maps Platform se comparam à licença fixa do Mailwoman.
+
+<PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
+
+<AddressDiff
+	heading="Como o Google Maps lida com endereços armazenados?"
+	intro="Considere um endereço padrão de apartamento nos EUA entrando no seu CRM ou fluxo de checkout. Veja a diferença de licenciamento e limite de rede:"
+	input="350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Google Maps"
+	chips={[
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="Chamada remota cobrada · Cache de 30 dias"
+	competitorMeta="Envia texto bruto do usuário pela rede, tarifa cada consulta e sessão de autocomplete e restringe o armazenamento de coordenadas a 30 dias consecutivos."
+	mailwomanOutcome="Analisado localmente · Armazene para sempre"
+	mailwomanMeta="Analisa em WebAssembly no navegador ou Node.js sem chamadas de rede e resolve localmente contra o National Address Database dos EUA para você armazenar a coordenada permanentemente."
+/>
+
+## Por que as equipes migram do Google Maps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Pare de pagar repetidamente para geocodificar os mesmos endereços",
+			body: "Centros logísticos, portais imobiliários, pipelines de CRM e concessionárias reprocessam os mesmos endereços físicos todos os dias. Pela regra de cache de 30 dias do Google, não é possível manter uma tabela geocodificada permanente. Com o Mailwoman sobre cadastros nacionais abertos, você geocodifica uma vez e armazena coordenadas permanentemente.",
+		},
+		{
+			title: "Economia fixa previsível em geocodificação e validação",
+			body: "Nos preços de tabela publicados do Google, 1M chamadas mensais de Geocoding Essentials custam $3,550/mês e 1M chamadas de Address Validation Pro custam $12,155/mês antes das sessões de Places Autocomplete. A licença comercial do Mailwoman permanece em $250/mês ($200/mês no plano anual) em qualquer volume e combina bem com MapLibre para mapas e OSRM ou Valhalla para roteamento.",
+		},
+		{
+			title: "Analise e valide formulários sem chamadas de rede",
+			body: "O analisador neural do Mailwoman roda diretamente em Node.js ou na aba do navegador do visitante sem baixar banco de dados geográfico. Divida texto de checkout em campos, sinalize números ausentes ou códigos postais inválidos e formate etiquetas antes de disparar qualquer requisição ao servidor.",
+		},
+		{
+			title: "Soberania de dados privados e proveniência de origem",
+			body: "Cada resultado informa qual cadastro forneceu a coordenada e qual é a precisão da correspondência. Equipes de saúde, governo e seguros mantêm endereços sensíveis dentro da sua VPC e carregam tabelas privadas de unidades localmente.",
+		},
+	]}
+/>
+
+Consulte os [preços do Google](https://developers.google.com/maps/billing-and-pricing/pricing), a [cobertura da Address Validation API](https://developers.google.com/maps/documentation/address-validation/coverage) e os [termos de serviço](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+
+<CompareCTA
+	heading="Substitua faturas tarifadas de geocodificação do Google Maps"
+	lead="Execute análise e geocodificação de endereços localmente por valor fixo, com armazenamento permanente de coordenadas e zero cobranças excedentes por chamada."
+	links={[
+		{ label: "Calculadora completa de preços", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Fontes de dados e licenciamento permissivo", to: "/product/data-and-licensing" },
+		{ label: "Instalar o Mailwoman localmente", to: "/start" },
+	]}
+/>
