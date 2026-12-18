@@ -1,0 +1,31 @@
+---
+title: 为什么同一栋建筑可以有多个有效地址
+description: 单元号、邮寄服务和邮政编码如何描述不同的投递目的地与用途。
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# 为什么同一栋建筑可以有多个有效地址
+
+为什么两条地址记录可以指向同一栋建筑，却需要不同的投递细节？建筑坐标标识的是一个地理位置，而地址标识的可能是某个单元、某个信箱、某位收件人或某条邮路。应当执行哪种检查，取决于您的应用希望该地址完成什么任务。
+
+## 单元号用于区分建筑内部的不同目的地 \{#a-unit-distinguishes-destinations-inside-a-building\}
+
+美国邮政署（USPS）的[次级单元指南](https://pe.usps.com/text/pub28/pub28c2_003.htm)要求，凡是包含次级单元的地址，邮件上都必须标注诸如 `APT` 或 `STE` 之类的指示词。两个单元可能共享同一个门牌号和建筑坐标点。省略单元号的地址或许能够定位到建筑本身，却缺少邮件投递所需的关键信息。
+
+Mailwoman 的[语料地址角色](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts)区分了经营场所地址、邮寄地址、注册办公地址以及其他来源声明。对于同一个机构，注册办公地址和经营场所地址都可以是准确记录，只是服务于不同用途。仅凭它们的文本或坐标，无法证明两者指向同一个入口或信箱。
+
+## 邮寄地址不一定定位到收件人所在建筑 \{#a-mailing-address-need-not-locate-the-recipients-building\}
+
+USPS [第 28 号出版物](https://pe.usps.com/text/pub28/28c2_036.htm)将邮政信箱行标准化为 `PO BOX` 后接信箱编号。在部分网点，USPS 还允许采用[带信箱编号的邮局街道地址格式](https://pe.usps.com/text/pub28/28c2_039.htm)。这种看似街道地址的形式仍然把邮件投递到邮局内的信箱。
+
+对于合成输入 `PO Box 1234, Springfield, IL 62701`，解析器返回了查询类别 `po_box` 以及包含 `PO Box 1234` 的 `po_box` 节点。该解析识别出了地址形态，但并不能证明该信箱真实存在，也不能证明邮政运营商能够向其投递。[处理邮政信箱指南](../guides/handle-po-boxes.mdx)展示了该结果以及相应的邮寄复核策略。
+
+## 邮政编码服务于邮政系统 \{#a-postcode-serves-a-postal-system\}
+
+加拿大邮政[规定](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page)六字符邮政编码采用 `ANA NAN` 格式。前三个字符标识前向分拣区（forward sortation area），后三个字符标识本地投递单元（local delivery unit）。一个本地投递单元可能对应一个街区、一栋建筑、一个大宗收件方或一个乡村社区。邮政编码用于辅助邮件路由，仅凭其形态并不能定位到单栋建筑。
+
+在示例中，单独输入的 `10118` 同时匹配了 `us_zip`、`fr_postcode` 和 `de_postcode` 三种格式。这三者只是对同一组五个字符的格式匹配。[处理纯邮政编码指南](../guides/handle-bare-postcodes.mdx)将国家选择与这项文本格式检查分离开来。
+
+Mailwoman 可以为地址组件打上标签，应用程序可以据此检验这些组件是否符合既定策略。在安装了合适地理数据的前提下，地理定位器随后可以识别对应地点。而向特定单元或信箱投递的可行性，则需要来自邮政运营商的证据。[校验记录指南](../guides/validate-records.mdx)展示了一种应用层策略，[数据与区域设置](../reference/data-and-locales.mdx)说明了查询所需的地理数据。

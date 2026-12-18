@@ -1,0 +1,48 @@
+---
+title: 社区准则
+description: 如何在 Mailwoman 项目空间中报告缺陷、提出变更建议、贡献代码或数据以及参与协作。
+---
+
+# 社区准则
+
+最后更新：2026 年 12 月 1 日。
+
+Mailwoman 由 Sister Software 及其贡献者以开源方式共同开发。本准则说明如何报告问题、贡献代码或数据，以及如何在项目各渠道中高效协作。
+
+## 项目协作渠道
+
+- **主代码仓库与问题追踪器：** [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
+- **官方欧盟镜像：** [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman)
+- **一般咨询、许可事宜及私密报告：** [hello@sister.software](mailto:hello@sister.software)
+
+## 缺陷报告与功能请求
+
+请使用 [GitHub 问题表单](https://github.com/sister-software/mailwoman/issues/new/choose)提交可复现的缺陷报告与功能提案。
+
+- 请提供完整的输入地址、预期结果、实际观察结果、首次可见偏差以及所安装的软件包和数据版本。[报告解析或地理编码问题](/guides/report-a-problem)指南详细说明了如何采集追踪信息。
+- 请勿在公开 Issue 中包含私人客户地址、个人数据或凭据。如果唯一可复现的样例包含私密数据，请将追踪信息保留在本地，并发送邮件至 [hello@sister.software](mailto:hello@sister.software) 以安排私密提交。
+- 对于超出小型缺陷修复或文档勘误范围的较大变更，请先提交 Issue，在开始实现前就变更范围与设计达成一致。
+
+## 代码、模型与数据贡献
+
+Mailwoman 采用 `AGPL-3.0-only` 与 `LicenseRef-Commercial` 双重许可（参见[许可证](/license)）。
+
+- **贡献条款：** 提交拉取请求（PR）或补丁即表示您确认遵守开发者原创证书（DCO 1.1），并向 Sister Software 授予在 AGPL 和商业许可条款下提供该项目所需的许可权利，同时您仍保留对自己贡献内容的著作权。完整条款请参阅 [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md)。如需签署企业贡献者许可协议（CLA），请发送邮件至 [hello@sister.software](mailto:hello@sister.software)。
+- **模型与评估工作：** 任何涉及训练数据、模型架构或解码器行为的变更，均须满足 [CONTRIBUTING_MODEL_WORK.mdx](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx) 中的评估与发布判定要求。
+- **数据源与提取配方：** 提议新增地理或地址数据源时，必须遵守[数据提取准则](/data-extraction-guidelines)，包括许可证核验与个人数据审查。
+
+## 行为准则与社区管理
+
+项目空间旨在构建、评估和维护地址处理软件。所有参与者应当：
+
+- 保持技术讨论直接、具体，并以可复现的证据为依据；针对代码、测试数据和设计方案提出批评，而非针对个人。
+- 尊重维护者与其他贡献者的时间，发帖前先搜索已有 Issue、紧扣主题，并遵循仓库模板。
+- 禁止骚扰、人身攻击、歧视性言论、垃圾信息，以及未经明确许可公开他人的私密信息。
+
+维护者有权编辑、关闭、移除或拒绝违反上述标准的评论、Issue 或拉取请求，并可限制屡犯者访问项目空间。如需私下报告不当行为，请发送邮件至 [hello@sister.software](mailto:hello@sister.software)。本仓库亦在 [CODE_OF_CONDUCT.md](https://github.com/sister-software/mailwoman/blob/main/CODE_OF_CONDUCT.md) 中完整维护了 Contributor Covenant 2.1 参考文本。
+
+## 安全漏洞与下架渠道
+
+- **安全漏洞：** 请按照 [SECURITY.md](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) 的说明，私下发送邮件至 [hello@sister.software](mailto:hello@sister.software)，附上漏洞影响、复现步骤及受影响版本。切勿在公开 Issue 中披露漏洞利用细节。
+- **版权侵权通知：** 请按照[版权下架申请](/copyright-takedown)的流程发送邮件至 [dmca@sister.software](mailto:dmca@sister.software)。
+- **数据集或记录移除申请：** 请按照[数据删除申请](/data-takedown)的流程发送邮件至 [takedown@sister.software](mailto:takedown@sister.software)。

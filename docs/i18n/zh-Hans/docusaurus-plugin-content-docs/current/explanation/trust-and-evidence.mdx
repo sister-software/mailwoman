@@ -1,0 +1,31 @@
+---
+title: 地址结果能够证明什么
+description: 为什么结果溯源、数据权利与独立精度检验分别回答不同的问题。
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# 地址结果能够证明什么
+
+一条地理编码结果能否证明其坐标准确，且其数据源可用于特定业务用途？结果本身指明了 Mailwoman 选中的记录，并可能附带来自命中行的来源标记。但坐标准确性需要独立对比验证，而使用权限则取决于数据集条款和具体用途。
+
+## 结果记录的是一项选定的声明 \{#the-result-records-a-selected-claim\}
+
+解析出的 `house_number` 记录的是输入中的文本。地理编码器的 `resolution_tier` 标识选定坐标所使用的证据类型：该坐标点可能代表地址点、街道、邮政编码或更大范围的行政区划。`epistemic_status` 说明该坐标证据支持何种程度的结论。精度等级与认识论状态回答的是两个不同问题：坐标点是如何产生的，以及现有证据允许作出什么论断。[为什么地理编码坐标具有精度等级](./geocoding.mdx)解释了这一选择过程。
+
+对于带有来源标记的地址点或插值数据行，`coordinate_source` 会复制该行的 `source` 以及（如存在）`release`。地标结果可以记录场所来源并将 `release` 设为 `null`；其他路径则可能直接返回 `null`。来源标记反映的是所选记录中保存的标注，并不会重建上游的全部加工变换过程。[结果架构](../reference/schema.mdx#geocode-result-and-provenance)定义了每个字段的出现条件。
+
+已发布的[数据包注册表](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts)列出了数据来源和权利记录。已安装产物的 `layer_manifest` 可以记录其数据源年代、构建标识、署名要求和许可证表达式。但数据包声明本身无法证明某次具体运行所安装的究竟是哪一份文件。[数据与区域设置](../reference/data-and-locales.mdx)说明了运维人员需要核查的已安装数据信息。
+
+## 权利与控制需要各自的独立记录 \{#rights-and-control-require-their-own-records\}
+
+来源标记并不等同于数据使用授权。[数据与许可页面](/product/data-and-licensing)记录了已发布数据包的发布方条款及尚未解决的权属问题。法律审查必须针对确切的数据产物与预期用途展开；同时，许可证记录也无法衡量坐标精度。
+
+数据持有方还决定其记录是否允许被检索、用于模型训练、持久化留存或对外披露。在自有环境中运行 Mailwoman 的运营方可以控制其部署和本地文件，但这并不意味着数据贡献方授权了对导入数据的所有用途。这些权限需要结果字段之外的协议与运营管控。
+
+## 精度需要独立检验 \{#accuracy-requires-an-independent-check\}
+
+一项精度声明必须具备：来自明确数据源的预期地址或坐标、确切输入、运行时与模型版本、所选数据快照、实测输出以及验收规则。[什么能够支撑模型质量声明？](./data-and-model-quality.mdx)解释了地址解析质量的独立证据体系。
+
+[复核地理编码证据指南](../guides/review-geocode-evidence.mdx)展示了如何检查结果及其关联条款；当独立检验失败时，[提交问题报告指南](../guides/report-a-problem.mdx)说明了如何记录输入、预期结果、实测结果以及首个可见分歧点。

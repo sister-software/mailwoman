@@ -1,0 +1,48 @@
+---
+title: 重复地址匹配
+description: 对杂乱地址记录执行规范化、候选分块与匹配评分，同时严格保留公寓号与单元差异。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="重复地址匹配"
+	title="清理重复客户记录，同时绝不误合并隔壁邻居"
+	lead="把两间不同公寓误合并为同一客户档案是一场合规灾难——它会导致一名住户的账单、保单或医疗通知被发给另一位住户；而放任重复记录不合并又会浪费营销预算并扭曲分析结果。Mailwoman 基于结构化组件比对地址，让缩写变体准确匹配，同时确保不同单元号永不冲突。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "记录匹配指南", to: "/guides/match-records" },
+		{ label: "CRM 与 MDM 数据增强", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## 为什么 Levenshtein 编辑距离与三元组匹配在地址上会失效 \{#why-levenshtein-and-trigram-matching-fail-on-addresses\}
+
+字符串相似度对每个字符一视同仁。在模糊字符串指标看来，`Apt 4A` 与 `Apt 4B` 的相似度高达 97%，激进的阈值会悄然把两个完全不同的家庭合并在一起；与此同时，`350 5th Ave Ste 4B` 与 `350 Fifth Avenue #4B` 相差九个字符，严格的阈值反而会漏掉这对显而易见的重复记录。
+
+Mailwoman 在打分前会先将两条文本解析为具名类型的结构化字段（`house_number`、`street`、`unit`、`locality`、`postcode`）：
+
+| 记录 A                                      | 记录 B                                   | 组件感知匹配结果                                             |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | 门牌号、规范化街道、单元、城市与邮政编码全面一致，判定匹配。 |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | `unit` 取值不同（`4A` 与 `4B`），将两户严格区分开。          |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | 完整保留原始源文本与用途标注，确保财务审计追踪不受破坏。     |
+
+## 无需平方级耗时或 API 账单，即可去重数百万行数据 \{#deduplicate-millions-of-rows-without-quadratic-runtimes-or-api-bills\}
+
+将 500 万行客户数仓送入按量计费的数据增强 API，每次全量刷新都要花费数万美元，且受条款限制无法永久保存规范化匹配键。Mailwoman 以零按行费用直接运行在您的数仓或 ETL 作业内部：
+
+1. **规范化同时不破坏原始列：** 统一大小写、街道缩写与标点符号，同时保留原始字符串及字符偏移映射（参阅[规范化输入](/guides/normalize-input)）。
+2. **先分块、再评分：** 按规范化邮政编码、街道或城市对候选记录分组，数百万条记录在数分钟内即可完成解析匹配，避免平方级两两比对。
+3. **区分自动合并与人工复核：** 在您自有标注样本上分别校准自动合并与人工复核阈值（参阅[匹配记录](/guides/match-records)）。
+
+<FeatureCTA
+	heading="在不误合并相邻单元的前提下为客户表去重"
+	lead="在自有数据管线内以固定成本完成数百万对地址的规范化、分块与评分，并永久保存结果。"
+	links={[
+		{ label: "记录匹配指南", to: "/guides/match-records" },
+		{ label: "CRM 与 MDM 数据增强", to: "/features/crm-mdm-enrichment" },
+		{ label: "得克萨斯州名录关联研究", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

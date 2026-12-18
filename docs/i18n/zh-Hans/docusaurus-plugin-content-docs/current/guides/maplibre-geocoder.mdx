@@ -1,0 +1,119 @@
+---
+title: 添加 MapLibre 地理编码控件
+description: 在 MapLibre GL JS 地图上挂载与框架无关的 Mailwoman 搜索控件，支持 ARIA 组合框键盘导航、明暗主题，以及原生、Photon、Nominatim 或自定义后端。
+role: guide
+source-of-truth: packages/maplibre-geocoder/lib/api.ts, packages/maplibre-geocoder/lib/control.ts, packages/maplibre-geocoder/lib/styles.css
+verified-with: "@mailwoman/maplibre-geocoder and maplibre-gl verified in Chromium (Playwright) in light and dark modes, checked 2026-12-16"
+---
+
+import { MapLibreGeocoderDemo } from "#components/MapLibreGeocoderDemo/MapLibreGeocoderDemo"
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# 添加 MapLibre 地理编码控件
+
+使用 `@mailwoman/maplibre-geocoder` 为任意 MapLibre GL JS 地图添加地址与地点搜索框。该软件包零 React 依赖，直接实现 MapLibre 的 `IControl` 接口，并额外导出一个零 DOM 依赖的 API 模块（`@mailwoman/maplibre-geocoder/api`），可接入 `@maplibre/maplibre-gl-geocoder` 或自定义界面。
+
+您可以直接试用下方的在线控件：输入 `New York`、`Downing`、`Paris` 或 `Tokyo` 等查询词，用 `ArrowDown` 与 `ArrowUp` 切换候选建议，按 `Enter` 确认，或切换至托管 API。
+
+<MapLibreGeocoderDemo />
+
+## 前提条件
+
+- 构建 Web 产物所需的 <NodeRequirement />。
+- 使用 `maplibre-gl` v4 或更新版本的 <ECMAScriptModuleProject />。
+
+将 `@mailwoman/maplibre-geocoder` 与 `maplibre-gl` 一并安装：
+
+```sh npm2yarn
+npm install @mailwoman/maplibre-geocoder maplibre-gl
+```
+
+## 1. 在地图上挂载 `MailwomanGeocoderControl`
+
+导入 `MailwomanGeocoderControl` 及其样式表，然后通过 `map.addControl()` 挂载。通过 `apiURL` 指定您的 Mailwoman 原生 API；如果您还运行了地名词典自动补全 Worker（`GET /v1/autocomplete`），可同时传入 `autocompleteURL`。
+
+```ts
+import * as maplibregl from "maplibre-gl"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { MailwomanGeocoderControl } from "@mailwoman/maplibre-geocoder"
+import "@mailwoman/maplibre-geocoder/styles.css"
+
+const map = new maplibregl.Map({
+	container: "map",
+	style: "https://tiles.mailwoman.post/styles/light.json",
+	center: [-73.9857, 40.7484],
+	zoom: 12,
+})
+
+const geocoder = new MailwomanGeocoderControl({
+	apiURL: "https://api.mailwoman.post",
+	autocompleteURL: "https://places.mailwoman.post",
+	includeTree: true,
+	maplibre: maplibregl,
+	onResult(feature) {
+		const meta = feature.properties.mailwoman
+
+		console.log(feature.place_name, feature.center, meta.resolution_tier, meta.coordinate_source)
+	},
+})
+
+map.addControl(geocoder, "top-left")
+```
+
+独立运行的 `mailwoman serve` 提供 `/geocode` 路由，但不包含 `/v1/autocomplete`。在 `native` 模式下省略 `autocompleteURL` 时，`getSuggestions` 会返回 `{ suggestions: [] }`，按下 `Enter` 则直接向 `POST /geocode` 提交查询。
+
+## 2. 选择后端或接入 `@maplibre/maplibre-gl-geocoder`
+
+`@mailwoman/maplibre-geocoder/api` 不导入任何 DOM API 或 React 代码。使用 `createMailwomanGeocoderAPI` 可为以下四种后端模式之一构建兼容 `MaplibreGeocoderApi` 的适配器：
+
+- **`native`（默认）：** 调用 Mailwoman API 的 `POST /geocode` 及可选的 `GET /v1/autocomplete`。返回的每条 Carmen GeoJSON 要素均带有 `properties.mailwoman`（包含 `resolution_tier`、`epistemic_status`、`coordinate_source`、`placement`、`components`，以及可选的 `tree` 和 `engine`）。
+- **`photon`：** 调用 `@mailwoman/photon` 的 `GET /api` 完成正向检索与输入联想。
+- **`nominatim`：** 调用 `@mailwoman/nominatim` 的 `GET /search?format=jsonv2&addressdetails=1`。
+- **`custom`：** 将 `forwardGeocode` 与 `getSuggestions` 委托给您自己的回调函数，例如浏览器内 WebAssembly 运行时或离线索引。
+
+```ts
+import { createMailwomanGeocoderAPI } from "@mailwoman/maplibre-geocoder/api"
+
+const photonAPI = createMailwomanGeocoderAPI({
+	mode: "photon",
+	apiURL: "http://127.0.0.1:2322",
+	limit: 6,
+})
+
+const results = await photonAPI.forwardGeocode({
+	query: "10 Downing Street, London",
+	proximity: [-0.1277, 51.5034],
+})
+
+console.log(results.features[0]?.place_name, results.features[0]?.center)
+```
+
+如需在不做 Carmen GeoJSON 投影的情况下直接访问 `/geocode` 与 `/v1/autocomplete`，请从 `@mailwoman/maplibre-geocoder/api` 调用 `createMailwomanAPIClient`。Mailwoman Earth 直接使用该客户端，以完整保留解析树、引擎版本戳与阶段进度回调。
+
+## 3. 使用 CSS 自定义属性定制主题
+
+`@mailwoman/maplibre-geocoder/styles.css` 会自动响应 `[data-theme="dark"]` 与 `prefers-color-scheme: dark`。在 `.mw-geocoder` 上覆写任意 `--mw-geocoder-*` 自定义属性，即可贴合您应用的视觉设计变量：
+
+```css
+.mw-geocoder {
+	--mw-geocoder-bg: rgba(255, 255, 255, 0.96);
+	--mw-geocoder-text: #111827;
+	--mw-geocoder-accent: #1d4ed8;
+	--mw-geocoder-radius: 0.5rem;
+	--mw-geocoder-width: min(24rem, calc(100vw - 2rem));
+}
+```
+
+## 4. 键盘导航与无障碍支持
+
+`MailwomanGeocoderControl` 实现了 WAI-ARIA 1.2 组合框模式（`role="combobox"`、`aria-expanded`、`aria-controls`、`aria-activedescendant`、`role="listbox"`、`role="option"`）以及温和提醒型 `role="status"` 实时播报区域：
+
+- **`ArrowDown` / `ArrowUp`：** 在展开的建议列表中移动并更新 `aria-activedescendant`。
+- **`Enter`：** 选中当前高亮的建议项；若无高亮项，则对当前输入执行 `forwardGeocode`。
+- **`Escape`：** 首次按下关闭建议列表；再次按下清空输入框并移除当前地图标记。
+
+## 下一步
+
+- [添加地名自动补全](./add-autocomplete.mdx)：说明如何基于 FST 索引提供前缀联想建议。
+- [使用兼容 HTTP 客户端](./use-a-compatible-http-client.mdx)：介绍如何在 Photon 与 Nominatim 路由后方运行 Mailwoman。
+- [HTTP API 参考](../reference/http.mdx)：详细记录 `/geocode`、坐标反查地点接口及请求偏置选项。

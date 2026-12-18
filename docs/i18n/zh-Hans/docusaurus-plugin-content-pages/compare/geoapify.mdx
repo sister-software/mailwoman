@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Geoapify
+description: 从每日额度上限、本地隐私边界、国家地址名录与 OpenStreetMap 覆盖差异、浏览器 WebAssembly 解析以及固定费率许可等维度，对比 Mailwoman 与 Geoapify Geocoding API。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify 对比 Mailwoman"
+	subtitle="Geoapify 将托管 OpenStreetMap 地理编码、地图瓦片、路径规划与等时圈打包为按日额度计费的 SaaS 方案，并支持永久存储。团队切换至 Mailwoman，是为了摆脱每日额度上限、将客户地址留在自有技术栈中、在浏览器端解析杂乱结账文本，并引入超越 OpenStreetMap 的官方国家地址名录。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比月度成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "调用量上限",
+			competitorLabel: "Geoapify",
+			competitorValue: "每日额度封顶",
+			mailwomanValue: "本地不限量",
+		},
+		{
+			label: "客户 PII 去向",
+			competitorLabel: "Geoapify",
+			competitorValue: "托管 SaaS API",
+			mailwomanValue: "您的 VPC / 浏览器",
+		},
+		{
+			label: "独享自托管方案",
+			competitorLabel: "Geoapify",
+			competitorValue: "€700/月 服务器",
+			mailwomanValue: "< 1 GB 容器",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "Geoapify",
+			competitorValue: "仅限远程 API",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"您希望只用一个托管 API 密钥同时获取地图瓦片、路径规划、等时圈、Places 与地理编码，且无需管理本地文件。",
+		"您的流量稳定在每日 3,000 额度的免费档（附带 Geoapify 与 OpenStreetMap 署名）或 API 10–50 方案（$59–$179/月）以内。",
+		"将地址发送至托管 API 并在每日额度配额内运行符合您的架构要求。",
+	]}
+	mailwomanPoints={[
+		"突发批量导入或业务增长突破了 Geoapify 的每日额度上限（API 100 为 $299/月、API 250 为 $609/月，或 €700/月的独享服务器）。",
+		"客户地址必须严格留在您的 VPC、浏览器标签页或物理隔离网络中，零第三方数据出境。",
+		"在 OpenStreetMap 屋顶数据薄弱的国家，您需要官方国家地址名录（美国、加拿大、澳大利亚、巴西、日本、台湾、法国、西班牙、意大利等）。",
+		"您需要 22 MB 浏览器/Node 神经网络解析器、92.75% 非地址拒识率以及私有 BYOD SQLite 覆盖层。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="Geoapify 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "定价与吞吐量",
+			rows: [
+				{
+					topic: "计费模式",
+					competitor: {
+						value: "3 千/日免费 · $59–$609/月档位",
+						detail:
+							"API 10 为 $59（1 万/日）、API 25 为 $109（2.5 万/日）、API 50 为 $179（5 万/日）、API 100 为 $299（10 万/日）、API 250 为 $609（25 万/日）；当日未用完的额度不结转。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "本地查询不限量，无每日配额重置或突发流量惩罚；托管费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独享 / 自托管选项",
+					competitor: {
+						value: "€700/月 + €200 部署费",
+						detail: "托管独享服务器的地理编码吞吐上限约为 50 req/s。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 不足 1 GB 的本地容器",
+						detail: "可部署在自有虚拟机、Kubernetes 或 Cloudflare Workers 上，并基于只读 SQLite 文件自由水平扩展。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "存储、数据与解析能力",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✓ 永久存储（需 OSM 署名）",
+						detail: "不限制结果存储；需保留 OpenStreetMap 署名（免费版还需附带 Geoapify 署名）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "依据所安装的开放数据许可永久保存坐标，且国家地址名录优先于可选 OpenStreetMap。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "数据源与 BYOD",
+					competitor: {
+						value: "基于 OpenStreetMap 的托管索引",
+						detail: "不支持挂载本地私有 CSV 或 Ordnance Survey AddressBase SQLite 覆盖层。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26 份国家名录 + 可选 OSM + BYOD",
+						detail: "官方政府地址名录叠加私有客户 SQLite 图层，每条结果均附带来源溯源。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立浏览器与 Node 解析器",
+					competitor: {
+						value: "✕ 仅支持远程调用",
+						detail: "每次自动补全与解析请求均消耗远程 API 额度。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置 22 MB 神经网络解析器",
+						detail: "离线解析单行表单、套间号、邮政信箱与中日韩地址，非地址拒识率达 92.75%。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+将 [Geoapify 公开的每日额度档位](https://www.geoapify.com/pricing/)（按 30 天均匀分布估算；若单日出现批量高峰，会更早触及日上限）与 Mailwoman 固定费率许可证进行对比。
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="Geoapify 如何应对突发批处理与结账表单解析？"
+	intro="每日额度桶每 24 小时重置且不结转，因此一次 20 万行的月度导入或高频结账输入都会迫使您升级更高日档位："
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="消耗每日额度 · 远程 API"
+	competitorMeta="每次搜索与自动补全请求均从不结转的每日额度中扣减，且原始客户文本会发送至 Geoapify 服务器。"
+	mailwomanOutcome="WASM 解析 · 本地地理编码"
+	mailwomanMeta="在 Node.js 或浏览器中离线剥离商铺名与套间号，随后在本地国家地址名录 SQLite 文件中解析定位，无任何每日限额。"
+/>
+
+## 为什么团队从 Geoapify 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "告别突发批处理任务撞上每日额度天花板",
+			body: "Geoapify 每天清零未用额度，哪怕整月其余时间流量极低，仅周一跑一次 25 万行批量导入也必须购买 API 250（$609/月）。Mailwoman 在本地以全速 CPU 执行批处理，完全没有每日上限。",
+		},
+		{
+			title: "超越 OpenStreetMap 的官方国家地址名录",
+			body: "Mailwoman 预置 26 个国家与地区的官方国家地址名录（含美国、加拿大、澳大利亚、巴西、日本、台湾、法国、西班牙与意大利），并可搭配可选 OpenStreetMap 与私有 BYOD 图层。",
+		},
+		{
+			title: "零 PII 离开您的网络或浏览器标签页",
+			body: "在客户端 WebAssembly 中解析结账表单，并在自有 VPC 内执行地理编码，无需引入外部位置数据处理方。",
+		},
+		{
+			title: "基础设施成本远低于托管独享 SaaS 节点",
+			body: "不必为单台上限 50 req/s 的独享服务器支付 €700/月，在您自己的基础设施上仅需不足 1 GB 内存的容器即可运行 Mailwoman。",
+		},
+	]}
+/>
+
+参阅 [Geoapify 定价](https://www.geoapify.com/pricing/)。
+
+<CompareCTA
+	heading="摆脱每日额度限制，在本地运行地理编码"
+	lead="在浏览器 WebAssembly 或 Node.js 中解析地址，基于官方国家地址名录定位，彻底告别每日限额重置。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage 对比 Mailwoman", to: "/compare/opencage" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

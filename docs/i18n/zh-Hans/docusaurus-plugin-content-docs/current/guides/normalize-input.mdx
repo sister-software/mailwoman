@@ -1,0 +1,72 @@
+---
+title: 在直接解析前规范化地址
+description: 使用已发布的规范化器清理原始输入，并在字符串长度变化时保留原始位置映射。
+role: guide
+source-of-truth: packages/normalize/lib/compute.ts, packages/normalize/lib/types.ts, packages/neural/lib/classifier.ts
+verified-with: published @mailwoman/normalize, neural, neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 在直接解析前规范化地址
+
+当您的应用程序直接调用 `NeuralAddressClassifier.parse` 且必须保留调用方的原始文本时，请使用此流程。分类器会原样解析您传入的字符串。如果输入包含多余的空格或标点符号，请先运行确定性规范化器，并将返回的 `raw` 与 `offsetMap` 一同保存在解析结果旁。[首次解析教程](../start.mdx)展示了完整的运行时流水线，该流水线内部会自动运行规范化器。
+
+## 前置条件
+
+<CommonPrerequisites />
+
+安装本示例使用的软件包：
+
+```sh npm2yarn
+npm install @mailwoman/normalize @mailwoman/neural @mailwoman/neural-weights-en-us
+```
+
+本示例使用英文模型，不读取任何地理数据库。将下一段代码保存为 `normalize-address.ts`。
+
+## 规范化、保留源位置映射并解析
+
+```ts
+import { normalize } from "@mailwoman/normalize"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
+
+const raw = "  350   5th Ave,New York, NY 10118  "
+const result = normalize(raw)
+const wanted = "5th Ave"
+const start = result.normalized.indexOf(wanted)
+
+if (start === -1) throw new Error("The normalized text is missing the expected street substring")
+const end = start + wanted.length
+const rawStart = result.offsetMap[start]
+const rawEnd = result.offsetMap[end - 1] + 1
+
+if (result.offsetMap.length !== result.normalized.length) throw new Error("Offset map length differs")
+
+console.log("raw:", JSON.stringify(result.raw))
+console.log("normalized:", JSON.stringify(result.normalized))
+console.log("transforms:", JSON.stringify(result.transforms))
+console.log("normalized street:", JSON.stringify(result.normalized.slice(start, end)), `[${start},${end})`)
+console.log("raw street:", JSON.stringify(result.raw.slice(rawStart, rawEnd)), `[${rawStart},${rawEnd})`)
+
+const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+const tree = await classifier.parse(result.normalized)
+
+console.log("parser text:", JSON.stringify(tree.raw))
+```
+
+运行 `node normalize-address.ts`。对于此输入，示例输出如下：
+
+```text
+raw: "  350   5th Ave,New York, NY 10118  "
+normalized: "350 5th Ave, New York, NY 10118"
+transforms: [{"kind":"nfc","changed":false},{"kind":"space_after_comma","inserted":1},{"kind":"collapse_whitespace","runs":3}]
+normalized street: "5th Ave" [4,11)
+raw street: "5th Ave" [8,15)
+parser text: "350 5th Ave, New York, NY 10118"
+```
+
+`normalize` 在第一个逗号后插入了一个空格，并折叠了三处连续空白。其 `transforms` 数组还记录了 `changed: false` 的 NFC 处理阶段。在返回的 `normalized` 字段中，`5th Ave` 占据 `[4,11)`，且 `result.normalized.slice(4, 11)` 为 `"5th Ave"`。返回的 `raw` 字段完整保留了原始输入；其中 `5th Ave` 占据 `[8,15)`，`result.raw.slice(8, 15)` 同样为 `"5th Ave"`。`offsetMap` 将规范化后的每个字符位置映射到原始文本中的位置。在本次运行中，`offsetMap[4]` 为 8，`offsetMap[10]` 为 14。规范化位置与原始位置不同，是因为原始输入包含前导空格和重复空格。
+
+存储解析结果时，请同时保留这两个字符串和位置映射。解析器节点的跨度对应于 `tree.raw` 中的文本，因此在将节点关联到规范化阶段的位置之前，请先核对该字段。上述端点映射适用于未发生变化的 `5th Ave` 子串。缩写展开可能会将多个输出字符映射到单个源字符；在这种情况下，端点计算可能只能还原原始子串的一部分。当应用程序无法精确还原原始跨度时，请将其源跨度记为未知，并保留原始输入以供人工复核。
+
+规范化阶段负责为解析准备文本。有关解析跨度请查阅[结果模式](../reference/schema.mdx)，有关节点分数的适用范围请查阅[置信度与局限性说明](../explanation/confidence-and-limits.mdx)。

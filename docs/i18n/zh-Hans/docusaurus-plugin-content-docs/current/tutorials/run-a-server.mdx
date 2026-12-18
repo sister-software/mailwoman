@@ -1,0 +1,178 @@
+---
+title: 运行 Mailwoman HTTP 服务器
+description: 基于本地数据启动原生服务器，检查健康状态，通过 HTTP 解析和地理编码一条地址，读取错误响应，然后停止服务器。
+role: tutorial
+verified-with: mailwoman v11.0.0
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 运行 Mailwoman HTTP 服务器
+
+在本教程中，您将在本机启动原生 Mailwoman HTTP 服务器并向其发送四个请求：健康检查、地址解析、地理编码以及缺少必填字段的请求，随后停止服务器。每个步骤都会展示服务器返回的完整响应。
+
+拉取数据前请先用 `--dry-run` 检查下载大小。您收到的确切坐标、发布日期和版本号会反映本地安装的软件包与数据快照。健康检查响应会标明服务器实际加载的模型和数据库。
+
+## 前置条件 \{#prerequisites\}
+
+- <NodeRequirement />。
+- 一个空的项目目录。
+
+首先安装所需的软件包：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+服务器在没有地理数据时无法启动。如果既未找到候选地点数据库也未找到 Who's On First 数据库，它会在开始监听之前以退出码 1 退出。先查看全球候选地点和华盛顿特区地址点的下载大小：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places --dry-run
+npx mailwoman data pull us --only us-dc --dry-run
+```
+
+在实际拉取前，请先查看 `--dry-run` 输出的当前下载大小（全球 `places` 数据包约 5.1 GB，DC 街道号段约 8 MB）。如果您已完成[对地址文件进行地理编码](./geocode-a-file.mdx)，本地已经包含这两个数据包。
+
+```sh
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+## 1. 启动服务器 \{#1-start-the-server\}
+
+在端口 7801 上启动服务器，配置一个工作进程，并仅绑定到本机回环地址：
+
+```sh
+npx mailwoman serve --port 7801 --host 127.0.0.1 --cpus 1
+```
+
+服务器会从 `$MAILWOMAN_DATA_ROOT` 读取数据。工作进程绑定端口后，终端会打印监听地址、工作进程数量、已启用端点和许可证声明：
+
+```text
+✔ Mailwoman API listening on http://127.0.0.1:7801
+  Workers: 1/1 listening (manager PID 3934763, 1 live)
+  Endpoints: /geocode  /batch  /parse  /reverse  /search  /collections  /dggs  /health
+
+mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source.
+A commercial license waives that obligation: https://mailwoman.post/license
+```
+
+您机器上的进程 ID 会有所不同。保持当前终端运行，再打开第二个终端执行后续步骤。如果不指定 `--cpus`，服务器会根据宿主机 CPU 核数与可用内存自动设定工作进程池大小，最多 8 个工作进程。
+
+## 2. 检查健康状态 \{#2-check-its-health\}
+
+```sh
+curl -i http://127.0.0.1:7801/health
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 861
+Date: Wed, 11 Nov 2026 04:01:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
+```
+
+`status: "ok"` 表示服务器已正常响应。在 `model` 下可以查看已加载模型的名称、版本和区域设置；`data` 列出了数据根目录以及服务器在其中找到的地点数据库。健康检查响应本身并不代表地理编码必然成功，第 4 步会对此进行验证。
+
+工作进程加载模型和索引需要几秒钟启动时间。单个工作进程大约需要预留 600 MB 内存，并随 `--cpus` 线性增长。
+
+## 3. 解析一条地址 \{#3-parse-an-address\}
+
+向 `GET /parse` 发送一条地址：
+
+```sh
+curl -i --get http://127.0.0.1:7801/parse --data-urlencode "address=1 Main St, Burlington, VT 05401"
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1288
+Date: Wed, 11 Nov 2026 04:01:15 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1 Main St, Burlington, VT 05401","components":[{"tag":"house_number","value":"1"},{"tag":"street","value":"Main"},{"tag":"street_suffix","value":"St"},{"tag":"locality","value":"Burlington"},{"tag":"region","value":"VT"},{"tag":"postcode","value":"05401"}],"tree":{"raw":"1 Main St, Burlington, VT 05401","roots":[{"tag":"region","start":23,"end":25,"value":"VT","confidence":0.9226666048278145,"children":[{"tag":"locality","start":11,"end":21,"value":"Burlington","confidence":0.9404526283967346,"children":[{"tag":"street","start":2,"end":6,"value":"Main","confidence":0.9411343728470462,"children":[{"tag":"house_number","start":0,"end":1,"value":"1","confidence":0.922763171600838,"children":[]},{"tag":"street_suffix","start":7,"end":9,"value":"St","confidence":0.9155597718291063,"children":[]}]},{"tag":"postcode","start":26,"end":31,"value":"05401","confidence":0.9149451157238078,"children":[]}]}]}],"country":"US","localeCountry":{"country":"US","confidence":0.9999990244989009}},"debug":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+`components` 按输入顺序列出标注好的组件；`tree` 从行政区（`region`）逐层向下嵌套到门牌号（`house_number`）。每个节点的 `start` 和 `end` 给出了它在输入文本中的字符偏移量。解析操作只读取文本而不查询任何地点数据库，因此即使当前服务器没有安装佛蒙特州地址点，也照样能返回这条佛蒙特州地址的解析结果。
+
+## 4. 对一条地址进行地理编码 \{#4-geocode-an-address\}
+
+向 `POST /geocode` 发送 JSON 请求体：
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+```http
+HTTP/1.1 200 OK
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 1680
+Date: Wed, 11 Nov 2026 04:01:09 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"input":"1600 Pennsylvania Ave NW, Washington, DC 20500","components":{"region":"DC","locality":"Washington","postcode":"20500","street":"Pennsylvania Ave NW","house_number":"1600"},"dropped_components":null,"unfollowed_components":null,"lat":38.89767510742324,"lon":-77.03654697024702,"resolution_tier":"address_point","epistemic_status":"observed","uncertainty_m":1,"locality":"Washington","region":"DC","postcode":"20500","house_number":"1600","street":"Pennsylvania Ave NW","venue":null,"dependent_locality":null,"unit":null,"countryCode":"US","hierarchy":[{"tag":"locality","value":"Washington","name":"Washington","lat":38.904831,"lon":-77.016216,"placeID":"wof:85931779","in_winner_lineage":true},{"tag":"region","value":"DC","name":"District of Columbia","lat":38.912097,"lon":-77.014683,"placeID":"wof:85688741","in_winner_lineage":true}],"candidates":[{"name":"District of Columbia","tag":"region","lat":38.912097,"lon":-77.014683,"countryCode":"US","placeID":"wof:85688741","score":5.831852504495296,"matchedAlias":true}],"rooftop":{"localityNorm":"washington","postcode":"20500"},"coordinate_source":{"source":"overture:NAD","release":"2026-05-20.0"},"admin_coherence":{"region":"confirmed","country":"unstated"},"postcode_country_scope":"US","capital_promotion":null,"variant_alias_exemption":"not_applied","intent_markers":[],"derivation":null,"entity":null,"authoritative":null,"tree":null,"engine":{"name":"mailwoman","version":"11.0.0","license":"AGPL-3.0-only","license_url":"https://mailwoman.post/license","notice":"mailwoman is licensed AGPL-3.0-only: modified or network-served copies must offer their source. A commercial license waives that obligation."}}
+```
+
+服务器返回了来自美国国家地址数据库（`coordinate_source.source: "overture:NAD"`）的 `address_point` 坐标。其响应结构与命令行 `mailwoman geocode` 输出的完全一致。[对地址文件进行地理编码](./geocode-a-file.mdx)逐一说明了各个字段的含义。
+
+## 5. 读取错误响应 \{#5-read-an-error-response\}
+
+发送一个不包含 `address` 字段的地理编码请求：
+
+```sh
+curl -i -X POST http://127.0.0.1:7801/geocode -H "content-type: application/json" -d '{}'
+```
+
+```http
+HTTP/1.1 400 Bad Request
+access-control-allow-origin: *
+content-type: application/json
+link: <https://mailwoman.post/license>; rel="license"
+server: mailwoman/11.0.0 (AGPL-3.0-only)
+content-length: 45
+Date: Wed, 11 Nov 2026 04:01:17 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"address is required","detail":null}
+```
+
+请求错误会返回 4xx 状态码及包含 `error` 说明的响应体。在客户端中，请先检查 HTTP 状态码，再把响应体当作正常结果解析。
+
+## 6. 停止服务器 \{#6-stop-the-server\}
+
+向服务器启动时打印的管理进程（manager PID）发送终止信号：
+
+```sh
+kill 3934763
+```
+
+服务器会排空工作进程并以状态码 0 退出。其所在终端会打印：
+
+```text
+[serve] worker 3934800 draining
+```
+
+## 您现在拥有的成果 \{#what-you-have-now\}
+
+您已经使用前面配置的数据根目录启动了 `mailwoman serve`，并可通过相同的请求检查运行中的服务器：`GET /health` 报告已加载的模型与数据库，`GET /parse` 仅读取文本而不查询地点，`POST /geocode` 返回坐标及其来源；缺少字段的请求返回 4xx 状态码和 `error` 消息；向管理进程发送终止信号即可平稳停止服务器。
+
+[HTTP 参考](../reference/http.mdx)列出了所有原生路由以及 Nominatim、Photon 和 libpostal 兼容路由。[选择部署方式](/product/deployment)对比了运行此服务器与使用库或浏览器端方案的差异。

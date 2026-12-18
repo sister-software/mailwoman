@@ -1,0 +1,70 @@
+---
+title: 解析您的第一条地址
+description: 安装 Node 库，解析一条地址，并读取其带标签的解析树与源文本跨度。
+role: tutorial
+verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
+---
+
+# 解析您的第一条地址
+
+在本地使用 Node.js 解析一条地址，并输出 Mailwoman 识别出的各个组成部分。此过程不需要地理编码数据库。
+
+## 1. 安装 Mailwoman \{#1-install-mailwoman\}
+
+在空目录中运行：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+该软件包已包含英语模型。
+
+## 2. 编写脚本 \{#2-write-the-script\}
+
+在同一目录下将以下内容保存为 `parse.mts`：
+
+```ts file=./start.snippet.mts
+
+```
+
+该地址全部为小写、不含逗号，并且将公寓号放在门牌号之前。`createParser` 会加载一次英语模型，以供后续多次 `parser.parse` 调用复用。`await using` 会在脚本结束时释放模型资源。`decodeAsOutline` 将返回的解析树按每行一个节点的方式输出，并将每个子节点缩进在其父节点下方。
+
+## 3. 运行脚本 \{#3-run-the-script\}
+
+Node 可以直接运行该 TypeScript 文件：
+
+```sh
+node parse.mts
+```
+
+```text
+input: apt 4b 350 5th ave new york ny 10118
+tree.raw: Apt 4B 350 5TH Ave New York NY 10118
+locale: en-US
+kind: structured_address
+region [28, 30): "NY"
+  locality [19, 27): "New York"
+    street [11, 14): "5TH"
+      unit [0, 6): "Apt 4B"
+      house_number [7, 10): "350"
+      street_suffix [15, 18): "Ave"
+    postcode [31, 36): "10118"
+```
+
+输出的缩进结构展示了返回的解析树。每个节点都有一个组件标签（例如 `street` 或 `postcode`）以及对应的取值。`[start, end)` 跨度用于在 `result.tree.raw` 中截取文本。例如，`result.tree.raw.slice(19, 27)` 会返回 `"New York"`。请始终针对 `tree.raw` 读取跨度——它是分类器随解析树一同返回的、经过大小写调整的文本，脚本会在 `tree.raw:` 这一行将其打印出来。
+
+`locale` 和 `kind` 两行报告了流水线针对该输入作出的判定。该脚本返回的是带标签的地址组件；正向地理编码则会读取单独的地理数据层。[对地址文件进行地理编码](./tutorials/geocode-a-file.mdx)会演示如何安装地理数据层。
+
+## 下一步 \{#next\}
+
+[检查解析背后的决策](./tutorials/inspect-a-parse.mdx)使用同一条地址，展示该解析树背后的查询形态匹配、区域设置与查询类别判定，以及各节点得分。
+
+[解析与地理编码结果架构](./reference/schema.mdx)定义了输出中使用的标签与跨度字段。
+
+[库 API](./reference/library.mdx)列出了本脚本所使用的导入路径与调用选项。
+
+[在您的地址数据上评估 Mailwoman](./guides/evaluate-your-addresses.mdx)使用来自您业务流程的已标注数据行，检查精确的解析差异。
+
+[规划地址集成方案](./guides/plan-an-integration.mdx)将您的应用所需的结果与相应操作、运行时和处理规则对应起来。
+
+[浏览指南目录](./guides/index.mdx)以查找其他任务。

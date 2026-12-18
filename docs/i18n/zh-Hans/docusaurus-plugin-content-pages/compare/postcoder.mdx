@@ -1,0 +1,239 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 与 Postcoder（Allies Computing）对比
+description: 从按额度计费成本（5 万次英国 PAF 或 2.2 万次 AddressBase 达 £1,261/月）、PAF 提取禁令、多用户客户端申报及自带 OS AddressBase Core 等方面，对比 Mailwoman 与 Postcoder。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Postcoder"
+	title="Postcoder vs Mailwoman"
+	subtitle="Postcoder（Allies Computing）是备受欢迎的英国与爱尔兰地址查询 API，适合希望无需直接与 Royal Mail 签约即可开箱使用 Royal Mail PAF、Eircode 以及英国银行/手机号校验的团队。团队转向 Mailwoman，是为了告别 £25–£57/千次的额度消耗、规避 PAF 提取禁令与 SAME 客户申报，并在本地托管自带的 OS AddressBase Core 或开放图层。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比 Postcoder 成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "BYOD 与 OS AddressBase 指南", to: "/guides/bring-your-own-address-data", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 5 万次英国 PAF 查询",
+			competitorLabel: "Postcoder（10 万额度）",
+			competitorValue: "£1,261/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "英国 AddressBase + UPRN",
+			competitorLabel: "Postcoder（4.5 额度）",
+			competitorValue: "£56.75/千次",
+			mailwomanValue: "BYOD $0/次",
+		},
+		{
+			label: "本地存储与数据提取",
+			competitorLabel: "Postcoder（PAF）",
+			competitorValue: "禁止",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "Royal Mail PAF 与 Eircode",
+			competitorLabel: "Postcoder",
+			competitorValue: "开箱即用 API",
+			mailwomanValue: "BYOD / 非 PAF",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "核心对比" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为何选择切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Postcoder"
+	competitorPoints={[
+		"您需要每日更新、开箱即用的英国 Royal Mail PAF 与 Multiple Residence 投递点查询，且不想直接与 Royal Mail 或 Ordnance Survey 签约。",
+		"您需要在同一个额度钱包内完成官方爱尔兰 Eircode 地址查询，以及英国银行账户、邮箱、手机号和短信 OTP 校验。",
+		"您的英国结账查询量每月仅在数千次以下，且希望完全不维护本地文件。",
+	]}
+	mailwomanPoints={[
+		"您的英国或国际查询规模使 £25.22/千次（英国 PAF）或 £56.75/千次（英国 PAF + AddressBase + UPRN）的额度包远高于固定 $250/月的商业许可证。",
+		"您已经持有 Ordnance Survey AddressBase Core 或 OS Data Hub 许可，希望在本地零按次消耗地执行权威英国 UPRN 查询，且不与 ODbL 数据混用。",
+		"您构建多租户 B2B SaaS，希望摆脱 Postcoder 的 SAME（Single Account with Multiple End Users）客户名单申报与版权费管理负担。",
+		"您需要浏览器 WebAssembly 中的独立单行解析、永久坐标存储或英国/欧盟物理隔离的数据驻留能力。",
+	]}
+/>
+
+## 核心对比 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Postcoder"
+	caption="Postcoder 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "额度定价与英国/爱尔兰成本",
+			rows: [
+				{
+					topic: "英国 PAF 地址查询（2.0 额度）",
+					competitor: {
+						value: "£46（1 千次）· £167（5 千次）· £1,261（5 万次）",
+						detail:
+							"月度套餐未使用额度不结转（不含 VAT）。按量充值包（PAYG）有效期 12 个月（5 千次英国查询 £256，5 万次 £1,802）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "覆盖英国与全球数据集，本地不限调用量。托管资源另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "英国 AddressBase + UPRN / Eircode（4.5 额度）",
+					competitor: {
+						value: "£1,261/月 仅覆盖 22,222 次查询",
+						detail:
+							"`/pafaddressbase`、`/reversegeo` 及爱尔兰 Eircode 每次消耗 4.5 额度（按 10 万额度套餐折合约 £56.75/千次）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 不限量本地 BYOD OS AddressBase",
+						detail:
+							"将您已获授权的 OS AddressBase Core 导出文件挂载为独立封装的本地 SQLite 图层，零按次费用返回 `uprn`、`usrn` 与 `toid`。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "数据覆盖、存储与 SaaS 条款",
+			rows: [
+				{
+					topic: "英国地址覆盖模式",
+					competitor: {
+						value: "✓ 开箱即用 Royal Mail PAF + OS",
+						detail: "无需另签 Royal Mail 合同即可使用权威英国投递点数据。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "开放图层（含 OSM 95.25%）或 BYOD OS",
+						detail:
+							"不含 OSM 的宽松英国数据精度为 ≤ 1 km 79.00% / ≤ 100 m 64.75%（启用 OSM 后为 97.00% / 95.25%），也可通过客户 BYOD OS AddressBase Core 获得完整权威英国物业数据。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "数据提取与永久存储",
+					competitor: {
+						value: "✕ 禁止 PAF 提取与缓存",
+						detail: "Royal Mail PAF 最终用户条款禁止构建本地数据库，也不允许在协议终止后保留 PAF 副本。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储开放坐标",
+						detail: "永久留存来自开放国家名录和 OpenStreetMap 的地理编码坐标，或在本地严格执行您自有的 OS 许可边界。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "多租户 SaaS / ISV 申报",
+					competitor: {
+						value: "强制要求 SAME 客户申报",
+						detail:
+							"面向外部企业客户提供服务的 ISV 必须让每个客户签署最终用户条款，并向 Allies Computing 报送各客户的公司名称、注册号、地址与用量。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 无需按客户申报",
+						detail: "一份商业许可证即可覆盖闭源 SaaS 服务，无需披露客户名单（独立 OEM 转售另签企业协议）。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自由格式解析与浏览器 WASM",
+					competitor: {
+						value: "邮编优先的云端 API",
+						detail: "必须实时发起 HTTP 请求至 Postcoder 服务器；无离线 WebAssembly 解析器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 本地神经网络解析器",
+						detail: "在 Node.js 或浏览器标签页内离线解析杂乱的单行英国地址（附属片区、公寓、邮编）。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 {/* #cost */}
+
+将 Postcoder 公开的英国 PAF 月度额度套餐（按 $1.26/£1 折算，不含 VAT；`/pafaddressbase` 与爱尔兰 Eircode 消耗的额度为 2.25 倍）与 Mailwoman 的固定费率许可进行对比。
+
+<PricingCalculator providerIDs={["postcoder-uk-address", "loqate-capture"]} defaultRequests={50000} compact />
+
+<AddressDiff
+	heading="Postcoder 如何处理英国 UPRN 与附属片区查询？"
+	intro="当您需要从包含附属片区（`East Acton`）的单行伦敦地址中同时提取解析字段并获取英国 UPRN 或屋顶坐标时，对比两者表现："
+	input="55 Old Oak Common Lane, East Acton, London, W3 7BA"
+	competitorName="Postcoder"
+	chips={[
+		{ tag: "house_number", text: "55" },
+		{ tag: "street", text: "Old Oak Common Lane" },
+		{ tag: "dependent_locality", text: "East Acton" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "W3 7BA" },
+	]}
+	competitorOutcome="2.0–4.5 额度 · 禁止 PAF 提取"
+	competitorMeta="每次英国 PAF 查询消耗 2.0 额度，PAF + OS AddressBase + UPRN 消耗 4.5 额度，且月度套餐未用完额度到期清零。"
+	mailwomanOutcome="本地解析 · BYOD OS 或 OSM"
+	mailwomanMeta="在 WebAssembly 或 Node.js 中离线将 East Acton 准确保留为 dependent_locality，并在本地匹配 OpenStreetMap 或您私有的 OS AddressBase Core SQLite 图层。"
+/>
+
+## 为何英国与欧洲团队从 Postcoder 切换到 Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "告别 £56.75/千次的英国 UPRN 与坐标查询费",
+			body: "在 Postcoder 的 10 万额度月付方案（£1,261/月，不含 VAT）下，每次消耗 4.5 额度的 `/pafaddressbase` 仅够查询 22,222 次。已持有 OS AddressBase Core 的英国电信、保险和公共部门团队可将其挂载至本地 Mailwoman，在固定商业或企业许可下执行数百万次 UPRN 查询。",
+		},
+		{
+			title: "消除 B2B SaaS 中的 SAME 客户名单申报负担",
+			body: "面向外部企业客户集成 Postcoder 的软件厂商必须依据 Royal Mail SAME 规则追踪并上报每位客户的公司注册号、地址与查询量。Mailwoman 在您自有技术栈内运行，零按租户遥测与报送。",
+		},
+		{
+			title: "仅在必要时混合委派至 OS Data Hub",
+			body: "Mailwoman 的 `@mailwoman/geocoder-service/os` 模式会优先在本地处理 248 个非英国国家，并在本地拦截非地址垃圾文本，仅在确有必要时才调用您自己的 Ordnance Survey Data Hub API 密钥。",
+		},
+		{
+			title: "永久存储坐标并支持完全离线运行",
+			body: "在您的数仓中长期保存英国与全球坐标，无需担心 PAF 终止后的强制清除条款，并可在物理隔离的英国或欧盟基础设施中稳定运行。",
+		},
+	]}
+/>
+
+参考 [Postcoder 定价](https://postcoder.com/pricing) 与 [Postcoder 额度消耗说明](https://postcoder.com/docs/credit-costs)。
+
+<CompareCTA
+	heading="在本地运行英国地址解析与 OS AddressBase"
+	lead="毫秒级解析附属片区、公寓与邮编，告别额度包消耗与逐客户版权申报。"
+	links={[
+		{ label: "自带 OS AddressBase 数据", to: "/guides/bring-your-own-address-data" },
+		{ label: "电信与英国光纤 MDU 规划", to: "/features/telecom-fiber-mdu" },
+		{ label: "全部地址校验 API 对比", to: "/compare/address-validation-apis" },
+	]}
+/>

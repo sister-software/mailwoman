@@ -1,0 +1,44 @@
+---
+title: 自托管地理编码
+description: 以不足 1 GB 内存，在您的 VPC、服务器或物理隔离网络中运行全球地址解析与地理编码。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="自托管地理编码"
+	title="自托管全球地理编码，不必沦为全职数据库管理员"
+	lead="许多团队因成本或隐私问题迁出 Google Maps，却被 Nominatim 的 128 GB PostgreSQL 集群、耗时数天的全球数据导入以及脆弱的表清理运维打了个措手不及。Mailwoman 基于预构建的只读 SQLite 文件，在不足 1 GB 内存中运行全球解析与地理编码，约五分钟即可启动就绪。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "预约沟通", kind: "schedule" },
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted" },
+	]}
+/>
+
+## 采购集群前，先算清自托管的总拥有成本 \{#compare-total-self-hosted-cost-before-you-provision-a-cluster\}
+
+开源地理编码器看似免费，直到 SRE 团队把云主机账单和运维工时加总起来才发现真相。Nominatim 需要 64–128 GB 内存的 PostgreSQL 服务器（云算力每月 `$500–$1,000+`）以及数天时间导入全球数据；Pelias 需要 Elasticsearch 集群（`75 GB` 内存）和六个容器；Photon 则需要 `89 GB` 索引与面向 OpenSearch 配置的 JVM 堆内存。
+
+Mailwoman 直接分发预构建的只读 SQLite 数据包，在每月 `$6–$24` 的容器上即可承载全球查询（加上商业许可证总计约 `$256–$274/月`，依据 AGPL 部署则仅需 `$6–$24/月`）。无需调优数据库服务，不会发生预写日志损坏，发布更新时也不必耗时数天重建索引。只需只读挂载文件、运行 `mailwoman doctor` 校验完整性，并通过增加无状态副本轻松横向扩展。
+
+## 按您的安全边界灵活选择部署形态 \{#match-the-deployment-to-your-security-boundary\}
+
+- **进程内 Node.js 或 TypeScript 库：** 在现有服务中直接导入 `mailwoman`，零边车容器、零内网网络跃点（参阅[首次解析教程](/start)）。
+- **无状态内部 HTTP 容器：** 在私有 VPC 或物理隔离网段内运行单个轻量级服务，零外部互联网访问（参阅[运行本地服务](/tutorials/run-a-server)、[境内主权合规部署](/guides/sovereign-in-country)）。
+- **客户端浏览器 Worker：** 从您自己的 CDN 分发静态模型与 WebAssembly 文件，确保表单草稿输入永不离开用户标签页（参阅[浏览器端地址解析](/features/browser-address-parsing)）。
+
+## 为顺利通过安全与采购评审而构建 \{#built-to-pass-security-and-procurement-review\}
+
+数据包中的每一份数据集均记录了机器可读的数据溯源与许可元数据，方便法务与信息安全团队核验已安装的数据来源及客户数据流向（参阅[安全与数据主权](/features/security-and-sovereignty)、[数据源与许可](/product/data-and-licensing)）。商业许可证采用 Ed25519 密钥进行离线认证，在物理隔离网络中无任何遥测信标或许可联网回传。
+
+<FeatureCTA
+	heading="在您的 VPC 内一键部署全球地理编码"
+	lead="用不足 1 GB 内存的只读 SQLite 运行时，替代每月 $500+ 的数据库集群与按量计费的 API 账单。"
+	links={[
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted" },
+		{ label: "安全与数据主权", to: "/features/security-and-sovereignty" },
+		{ label: "运行本地服务教程", to: "/tutorials/run-a-server" },
+	]}
+/>

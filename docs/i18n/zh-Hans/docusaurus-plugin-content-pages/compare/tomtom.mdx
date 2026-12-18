@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 与 TomTom 对比
+description: 从永久坐标存储、定价、速率限制与本地地址解析等方面，对比 Mailwoman 与 TomTom Search 及 Autocomplete API。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="TomTom"
+	title="TomTom vs Mailwoman"
+	subtitle="TomTom 提供支持第三方底图的商业车载地图搜索——非常适合无需存储结果的实时导航场景。Mailwoman 允许您将坐标永久保存在自己的数据库中、打破入门级 QPS 限速，并消除自动补全与搜索两步叠加计费。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比月度成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "坐标存储权",
+			competitorLabel: "TomTom",
+			competitorValue: "禁止入库留存",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "批处理速率上限",
+			competitorLabel: "TomTom",
+			competitorValue: "入门版 5 QPS 上限",
+			mailwomanValue: "无上限",
+		},
+		{ label: "每月 100 万次查询", competitorLabel: "TomTom", competitorValue: "$694/月起", mailwomanValue: "$250/月" },
+		{
+			label: "独立解析器",
+			competitorLabel: "TomTom",
+			competitorValue: "不含",
+			mailwomanValue: "Node 与浏览器",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "核心对比" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为何选择切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="TomTom"
+	competitorPoints={[
+		"您正在开发车联网导航、实时路况规划或商业 POI 搜索，且绝不持久化存储坐标。",
+		"您的查询量保持在 TomTom 每日 2,500 次免费额度内，或已签署现有企业合同。",
+		"您偏好托管的车载地图数据，不想在本地维护 SQLite 文件。",
+	]}
+	mailwomanPoints={[
+		"您需要在自己的 CRM、房源列表、物流或分析数据库中永久存储地理编码坐标。",
+		"您的夜间批处理任务受限于自助版 5 QPS 上限，或希望取消 Autocomplete + Search 两步计费。",
+		"您需要离线或私有 VPC 执行，确保客户地址绝不离开您的网络。",
+		"您希望在一份固定费率许可下同时获得独立的浏览器与 Node.js 地址解析器。",
+	]}
+/>
+
+## 核心对比 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="TomTom"
+	caption="TomTom 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "成本与吞吐量",
+			rows: [
+				{
+					topic: "定价模式",
+					competitor: {
+						value: "2.5 千次/天免费，随后按量计费",
+						detail: "正向地理编码 $0.75/千次，Search/Places 档位约 $2.50/千次，或签署企业合同。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "年付 $2,400 的商业许可证，零按次请求费用。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "速率限制",
+					competitor: {
+						value: "✕ 自助版 QPS 上限",
+						detail: "入门方案通常限速 5 QPS；更快的批处理需要升级企业合同。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 仅受硬件限制",
+						detail: "单进程本地查询耗时低于 10 ms，可随 CPU 核心数线性扩展。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "数据与展示权利",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✕ 禁止永久存储",
+						detail: "禁止将坐标入库留存或构建衍生数据库；缓存随 HTTP 响应头过期。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "依据已安装的开放数据许可永久存储坐标，国家地址名录与可选 OpenStreetMap 图层严格隔离。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "底图展示",
+					competitor: {
+						value: "✓ 允许第三方地图",
+						detail: "TomTom 通常允许在第三方底图上展示 Search 查询结果。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 任意底图或无界面后端",
+						detail: "支持在 MapLibre、Leaflet、Protomaps 上渲染，或直接用于无界面后端批处理。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时与解析",
+			rows: [
+				{
+					topic: "查询运行位置",
+					competitor: {
+						value: "TomTom 托管云端",
+						detail: "每一次查询与自动补全请求都发往 TomTom 远程接口。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本地（Node、浏览器、边缘）",
+						detail: "支持 Node.js、浏览器 WebAssembly、CLI 或物理隔离服务器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立解析器",
+					competitor: {
+						value: "✕ 仅限远程调用",
+						detail: "不提供独立的本地地址解析器。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置，无需数据库",
+						detail: "离线将原始地址文本拆分为结构化组件。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自动补全",
+					competitor: {
+						value: "Autocomplete + Search 两步调用",
+						detail: "自动补全调用需要继续发起后续 Search API 请求。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "单次本地查询",
+						detail: "跨地点、邮政编码、街道、地址与地标的统一本地自动补全。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 {/* #cost */}
+
+将 TomTom 的正向地理编码目录价与 Mailwoman 固定费率商业许可证进行对比（TomTom 的 Places 与 Search 接口费率更高，接近 `$2.50/1K`）：
+
+<PricingCalculator providerIDs={["tomtom"]} compact />
+
+<AddressDiff
+	heading="TomTom 如何处理批量存储与 QPS 限制？"
+	intro="当一条欧洲地址进入夜间批处理管线或 CRM 表时，对比 TomTom 的缓存限制与本地 SQLite 解析定位："
+	input="De Ruijterkade 154, 1011 AC Amsterdam"
+	competitorName="TomTom"
+	chips={[
+		{ tag: "street", text: "De Ruijterkade" },
+		{ tag: "house_number", text: "154" },
+		{ tag: "postcode", text: "1011 AC" },
+		{ tag: "locality", text: "Amsterdam" },
+	]}
+	competitorOutcome="仅限 HTTP 头缓存 · 受 QPS 限制"
+	competitorMeta="禁止将坐标永久保存至自有数据库、对批处理施加入门级 QPS 限速，并对 Autocomplete 与 Search 两步调用分别计费。"
+	mailwomanOutcome="永久存储 · 本地 < 10 ms"
+	mailwomanMeta="在 Node.js 或浏览器 WebAssembly 中本地解析、无速率限制地完成定位，并允许永久存储开放数据坐标。"
+/>
+
+## 为何团队从 TomTom 切换到 Mailwoman {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "永久存储并复用地理编码坐标",
+			body: "TomTom 条款禁止将坐标入库留存至您自己的数据库，使静态地址名册演变为持续产生的 API 账单。Mailwoman 运行于开放国家名录之上，只需地理编码一次即可永久保留坐标。",
+		},
+		{
+			title: "取消 Autocomplete + Search 两步叠加计费",
+			body: "TomTom 的自动补全需要衔接后续 Search 请求，使每次用户会话的计费请求翻倍。Mailwoman 将统一本地自动补全与地理编码全部纳入同一份 $250/月固定许可证。",
+		},
+		{
+			title: "无 QPS 瓶颈地运行大规模批处理",
+			body: "自助版 5 QPS 上限会让 50 万行夜间批处理演变为漫长的性能瓶颈或企业商务谈判。本地 Mailwoman 单次查询耗时低于 10 ms，并可随 CPU 核心数线性扩展。",
+		},
+		{
+			title: "离线解析与校验表单地址",
+			body: "在结账表单或 ETL 工作节点中规范化、校验并格式化国际地址，全程零外部 API 请求。",
+		},
+	]}
+/>
+
+参考 [TomTom Search API 文档](https://developer.tomtom.com/search-api/documentation/product-information/introduction)。
+
+<CompareCTA
+	heading="以永久存储与零 QPS 限制运行批量地理编码"
+	lead="将匹配到的坐标永久保存在您自己的数据库中，以固定成本在本地完成数百万次查询。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "数据源与宽松许可", to: "/product/data-and-licensing" },
+		{ label: "在本地安装 Mailwoman", to: "/start" },
+	]}
+/>

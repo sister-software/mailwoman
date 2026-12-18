@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Amazon Location Service
+description: 从坐标存储附加费、多云可移植性、PII 驻留与独立地址解析等维度，对比 Mailwoman 与 AWS Amazon Location Service Places Geocode（Core 与 Stored 档位）。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service 对比 Mailwoman"
+	subtitle="如果您的业务完全部署在 AWS IAM 体系内，并希望免维护地使用托管 HERE 或 Grab 数据，Amazon Location Service 非常顺手。团队切换至 Mailwoman，是为了省去每千次 $4 的存储结果附加费、在 AWS 之外或物理隔离网络中运行，并在本地解析杂乱单行地址。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "测算 AWS 节省空间 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次可存储查询",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "Core 档位存储权",
+			competitorLabel: "Amazon Core",
+			competitorValue: "禁止存储",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "云端与离线适配",
+			competitorLabel: "Amazon Location",
+			competitorValue: "仅限 AWS 云 API",
+			mailwomanValue: "任意主机 / 浏览器",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "Amazon Location",
+			competitorValue: "无",
+			mailwomanValue: "内置 22 MB 模型",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"您的工作负载严格运行在 AWS 内部，希望通过统一 AWS 账单与 IAM 策略直接使用托管 GrabMaps（东南亚）或 HERE 商业 POI 数据。",
+		"您需要在一个 AWS API 体系内同时获得托管逐向路径规划、地理围栏与设备追踪功能。",
+		"您的持久化地理编码调用量足够小，以至于按 $4/千次 计费低于固定费率许可证。",
+	]}
+	mailwomanPoints={[
+		"您需要将地理编码坐标保存到 Postgres、Snowflake 或 CRM 中，不愿承担 Amazon Location 从 Core（$0.50/千次）跃升至 Stored（$4/千次）的高达 8 倍溢价。",
+		"您的系统跨多云、本地数据中心、Cloudflare Workers 或物理隔离的主权网络运行。",
+		"您需要能在 Node.js 或浏览器 WebAssembly 中零 API 调用运行的独立神经网络地址解析器。",
+		"您需要行级数据溯源、私有地址数据表（BYOD），或希望将官方国家地址名录与可选 OpenStreetMap 图层隔离管理。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="Amazon Location Service 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "成本与存储档位",
+			rows: [
+				{
+					topic: "临时查询（Core）",
+					competitor: {
+						value: "$0.50/千次（禁止存储）",
+						detail: "Core 档位禁止在瞬时展示之外存储任何坐标或派生结果。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "任意调用量下均享不限量本地查询；托管与数据费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "永久存储（Stored）",
+					competitor: {
+						value: "$4.00/千次（100 万次为 $4,000/月）",
+						detail: "将结果写入自有数据库必须使用 Stored SKU，单价为 Core 档位的 8 倍。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ $250/月即可永久存储",
+						detail: "依据开放数据许可永久保存坐标，无按条存储附加费。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时、隐私与可移植性",
+			rows: [
+				{
+					topic: "部署边界",
+					competitor: {
+						value: "仅限 AWS 区域",
+						detail: "需要配置 AWS 凭证并向 Amazon Location 端点发起外网 API 调用。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 任意云、浏览器或物理隔离",
+						detail: "在不足 1 GB 内存下运行于 Node.js、Docker、Cloudflare Workers 或浏览器 WebAssembly。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立解析与杂项拒识",
+					competitor: {
+						value: "✕ 仅支持远程 API",
+						detail: "每条格式错误的文本或配送备注都会消耗一次计费 API 请求。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 本地 22 MB 全球模型",
+						detail: "离线拆分地址组件，并在查询前拦截 92.75% 的非地址杂项。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "私有地址图层与审计追踪",
+					competitor: {
+						value: "商业服务商黑盒",
+						detail: "无法挂载私有客户 CSV 数据表，也无法核查逐行开放数据来源。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + 数据溯源",
+						detail: "将私有客户名录与国家数据集并行挂载，并为每条结果附带来源标记。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+在任意月查询量下，对比 Amazon Location Service 的 Core（不可存储）和 Stored（$4/千次）公开目录价与 Mailwoman 固定费率许可证。
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="Amazon Location 如何处理需要落库存储的企业地址？"
+	intro="当一条带有前置公司名和套间号的物流记录进入 ERP 时，保存匹配坐标就会触发 8 倍 SKU 跳档："
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="持久化需按 Stored 档位计费（$4/千次）"
+	competitorMeta="将坐标存入 ERP 或 CRM 必须调用 Stored API 档位，且原始客户记录会传输至 AWS 端点。"
+	mailwomanOutcome="本地解析与地理编码 · 永久存储"
+	mailwomanMeta="在您的 VPC 内本地剥离前置公司名与套间号，匹配美国 National Address Database，并永久保存坐标。"
+/>
+
+## 为什么团队从 Amazon Location Service 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "彻底消除 8 倍永久存储溢价",
+			body: "Amazon Location 的 $0.50/千次 Core 标价看似低廉，但一旦需要将坐标写入数据库，就会触发 $4.00/千次的 Stored 费率（100 万条记录高达 $4,000/月）。使用 Mailwoman，一份 $250/月的许可证即可永久保存每一条匹配坐标。",
+		},
+		{
+			title: "随处运行，摆脱 AWS 供应商锁定",
+			body: "Mailwoman 可作为 npm 包、基于只读 SQLite 的无状态容器、Cloudflare Worker 或浏览器 WebAssembly 模块运行。无论部署在 AWS、GCP、Azure、欧洲主权云还是开发者的笔记本电脑，地址引擎始终一致。",
+		},
+		{
+			title: "在地理编码前本地解析杂乱表单并过滤垃圾输入",
+			body: "无需再为配送备注或脏数据导入向云端接口付费试错：Mailwoman 在本地解析单行文本，在浏览器中即时提示缺失字段，并自动拒识非地址输入。",
+		},
+		{
+			title: "自带专属地址名录",
+			body: "电信、公用事业与物流企业通常维护着私有站点表或已获授权的国家名录。Mailwoman 可将其构建为独立的私有 SQLite 图层，而不会与开放数据集混用。",
+		},
+	]}
+/>
+
+参阅 [Amazon Location Service 定价](https://aws.amazon.com/location/pricing/)与 [Amazon Location GrabMaps 文档](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html)。关于东南亚地区（`ap-southeast-1` 与 `ap-southeast-5`）数据源的权衡，请阅读 [GrabMaps 对比 Mailwoman](/compare/grabmaps)。
+
+<CompareCTA
+	heading="无需 8 倍 Stored 档位，自由存储地理编码坐标"
+	lead="在您自己的技术栈中运行本地地址解析与地理编码，告别云厂商锁定和按条存储附加费。"
+	links={[
+		{ label: "GrabMaps 对比 Mailwoman（AWS 亚太）", to: "/compare/grabmaps" },
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "安全与数据主权", to: "/features/security-and-sovereignty" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

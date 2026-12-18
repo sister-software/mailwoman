@@ -1,0 +1,40 @@
+---
+title: 兼容 HTTP API
+description: 仅需修改一个基础 URL，即可将现有的 Nominatim、Photon 或 libpostal REST 客户端接入 Mailwoman。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="兼容 HTTP API"
+	title="无需重写全部微服务，即可下线 Nominatim、Photon 或 libpostal 集群"
+	lead="当十个内部服务都已经对接了 Nominatim、Photon GeoJSON 或 libpostal REST，全面重写客户端会把一次基础设施升级拖成长达两个季度的迁移工程。只需更改一个基础 URL，即可将这些现有调用方指向 Mailwoman 协议兼容的服务端，并直接关停沉重的 PostgreSQL、OpenSearch 或 C 语言绑定 Pod。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "客户端迁移指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted" },
+	]}
+/>
+
+## 更改一个 URL 即可卸下的运维负担 \{#what-you-drop-when-you-switch-one-url\}
+
+一套全球范围的 Nominatim 或 Pelias 集群每月需要花费 `$500–$1,000+` 的专用云实例费用，外加数天的数据导入与表清理运维。Mailwoman 的兼容适配器可将全球地理编码迁至每月 `$6–$24` 的容器（内存 `< 1 GB`），同时修复调用方长期以来不得不绕行应对的精度缺陷：
+
+- **Nominatim 调用方（`@mailwoman/nominatim`）：** 完整保留 `/search`、`/reverse`、`/lookup` 与 `/status` 接口，同时将「商户名 + 地址」和公寓地址查询的准确率分别从原生 Nominatim 的 `0%` 提升至 Mailwoman 的 `96%` 和 `90%`。
+- **Photon 调用方（`@mailwoman/photon`）：** 保持 `/api` 与 `/reverse` 的 GeoJSON 响应结构不变，将中位查询延迟从 `290 ms` 降至 `8 ms`，并彻底下线 OpenSearch JVM 堆内存开销。
+- **libpostal REST 调用方（`@mailwoman/libpostal`）：** 为 Python、Go、Java 和 Ruby 服务保留 `/parser` 与 `/expand` 路由，同时将解析器内存占用从 `2–4 GB` 的原生 C 权重缩减为 `22 MB` 全球模型，并提供 `92.75%` 的非地址拒识率。
+
+## 通过影子流量平稳降低切换风险 \{#de-risk-the-switchover-with-shadow-traffic\}
+
+不同地理编码器对边界案例的排序策略各有差异，内部调用方有时也会依赖未公开的可选字段。可将具有代表性的生产请求样本同步回放到 Mailwoman 兼容端点与现有服务，逐项比对各服务实际消费的字段，待真实流量全部验证通过后再切换 DNS 或环境变量（参阅[客户端迁移指南](/guides/use-a-compatible-http-client)）。
+
+<FeatureCTA
+	heading="本周即可关停旧式地理编码器集群"
+	lead="修改一个基础 URL，即可将 Nominatim、Photon 或 libpostal 流量以固定成本迁至不足 1 GB 内存的 SQLite 运行时。"
+	links={[
+		{ label: "Nominatim 对比 Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon 对比 Mailwoman", to: "/compare/photon" },
+		{ label: "C 版 libpostal 对比 Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

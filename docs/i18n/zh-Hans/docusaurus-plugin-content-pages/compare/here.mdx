@@ -1,0 +1,236 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 HERE Geocoding and Search
+description: 从 30 天坐标缓存限制、永久存储企业加价、独立解析能力、本地隐私边界与固定费率许可等维度，对比 Mailwoman 与 HERE Geocoding and Search API。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="HERE"
+	title="HERE Geocoding & Search 对比 Mailwoman"
+	subtitle="HERE 提供商业车载地图、卡车路径规划与 POI 搜索，其 Base Plan 包含每月 30,000 次免费事务额度。团队切换至 Mailwoman，是为了在不升级企业 Permanent Storage Plan 的情况下永久存储坐标、将客户 PII 留在自有 VPC 内，并在本地解析杂乱单行地址。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比 HERE 成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "标准坐标存储权",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "30 天缓存",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "解约后的数据权益",
+			competitorLabel: "HERE 条款",
+			competitorValue: "30 天内停用",
+			mailwomanValue: "永久保留",
+		},
+		{
+			label: "每月 100 万次查询",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "约 $854/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "HERE",
+			competitorValue: "无",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="HERE Geocoding & Search"
+	competitorPoints={[
+		"您需要在同一份供应商合同内同时获得 HERE 商业车载地图、卡车属性路径规划、车队遥测或丰富的商业 POI 搜索。",
+		"您的查询仅用于瞬时导航或调度展示，用量处于每月 30,000 次免费额度内，或从不将坐标保留超过 30 天。",
+		"您更倾向于托管云端定位 API，而不愿托管本地 SQLite 图层。",
+	]}
+	mailwomanPoints={[
+		"您需要将地理编码坐标永久保存在 Postgres、Snowflake 或 CRM 中，不愿受限于 HERE 的 30 天缓存上限或支付企业 Permanent Storage Plan 溢价。",
+		"即便日后更换供应商，您也希望永久保留历史已编码坐标，不受解约后 30 天停用条款约束。",
+		"客户地址必须严格留在您的 VPC、欧洲主权云或浏览器标签页内部。",
+		"您需要独立的 22 MB 神经网络解析器，用于处理杂乱录入文本、公寓单元、邮政信箱以及非地址拒识。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="HERE"
+	caption="HERE Geocoding & Search 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "定价与坐标留存权",
+			rows: [
+				{
+					topic: "计费模式",
+					competitor: {
+						value: "3 万次免费，超出 Geocoding 约 $0.88/千次",
+						detail:
+							"HERE Base Plan 的 Geocoding 约 $0.88–$1.00/千次，Discover/Search 更高（约 $2.00–$2.92/千次）；永久存储需另购企业方案。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "不限量本地调用，覆盖解析、地理编码、反向查询与自动补全；托管费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✕ 30 天缓存上限（Base Plan）",
+						detail:
+							"标准 HERE 条款禁止将结果缓存超过 30 天（极窄范围的审计留存除外），除非升级加价的 Permanent Storage Plan。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "依据开放数据许可永久保留坐标，并将国家地址名录与可选 OpenStreetMap 图层隔离管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "取消订阅后的权利",
+					competitor: {
+						value: "✕ 30 天内停止使用",
+						detail: "HERE Platform 条款要求在协议终止后的 30 天内停止使用全部 HERE 数据资料。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 无需解约清除",
+						detail: "基于开放国家名录解析的坐标永久归您保留，无任何删除义务。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "运行时、隐私与解析能力",
+			rows: [
+				{
+					topic: "查询执行位置",
+					competitor: {
+						value: "HERE 云端 API",
+						detail: "每次查询及自动联想按键均传输至 HERE 服务端点。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本地（Node、浏览器、边缘、物理隔离）",
+						detail: "在不足 1 GB 内存下运行于自有容器、Cloudflare Worker 或浏览器标签页。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "独立解析器与杂项拒识",
+					competitor: {
+						value: "✕ 仅限远程 API",
+						detail: "无离线解析器；格式混乱或非地址文本依然会发送到远程接口。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置 22 MB 全球模型",
+						detail: "离线提取结构化地址组件，并在查询前拦截 92.75% 的非地址文本。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "私有地址名录与溯源",
+					competitor: {
+						value: "专有商业数据集",
+						detail: "无法挂载本地私有 CSV/SQLite 图层，也不提供开放数据 SBOM 审查。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + 数据溯源",
+						detail: "为每条坐标注明精确来源名录，并支持叠加私有客户表或 OS AddressBase 图层。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+将 HERE Base Plan Geocoding 参考定价（每月 `30,000` 次免费，超出约 `$0.88/千次`，尚未计入企业 Permanent Storage Plan 溢价或 Search/Autosuggest 附加费）与 Mailwoman 固定费率自托管许可证进行对比。
+
+<PricingCalculator providerIDs={["here-geocoding"]} compact />
+
+<AddressDiff
+	heading="HERE 如何处理需要存储的欧洲客户地址？"
+	intro="当欧洲物流或 CRM 流水线需要保存匹配坐标以便在调度与分析中复用时，对比 HERE 标准 30 天缓存条款与本地开放名录解析："
+	input="10 Rue de Rivoli, 75004 Paris, France"
+	competitorName="HERE Base Plan"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Rue de Rivoli" },
+		{ tag: "postcode", text: "75004" },
+		{ tag: "locality", text: "Paris" },
+		{ tag: "country", text: "France" },
+	]}
+	competitorOutcome="30 天缓存限制 · 云端 API"
+	competitorMeta="标准方案禁止缓存坐标超过 30 天，长期保留匹配记录必须另行采购企业 Permanent Storage 授权。"
+	mailwomanOutcome="本地解析与定位 · 永久存储"
+	mailwomanMeta="在不足 1 GB 内存下基于法国官方 Base Adresse Nationale（Licence Ouverte 2.0）本地定位，坐标可永久保存在您的数据库中。"
+/>
+
+## 为什么团队从 HERE 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "无需企业存储加价即可永久保存坐标",
+			body: "标准 HERE 条款将缓存限制在 30 天内，并要求在解约后 30 天内停用全部 HERE 资料。Mailwoman 基于开放国家名录解析定位，只需一次地理编码即可永久留存坐标。",
+		},
+		{
+			title: "用固定费率取代按次计费的 Geocoding 与 Search 账单",
+			body: "按量计费的 Geocoding（约 $0.88–$1.00/千次）与 Autosuggest/Discover（约 $2.00–$2.92/千次）会随业务流量与夜间回溯同步攀升。Mailwoman 无论查询量多大，软件许可费始终固定。",
+		},
+		{
+			title: "将敏感地址留在自有 VPC 或浏览器中",
+			body: "医疗、保险、车队与公共部门团队可在私有 VPC 或物理隔离容器中运行 Mailwoman，零外发供应商请求，并支持离线 Ed25519 密钥校验。",
+		},
+		{
+			title: "自由搭配 MapLibre、OSRM 或 Valhalla",
+			body: "Mailwoman 没有任何底图或路径规划绑定。您可按需将本地解析和屋顶级地理编码与 MapLibre GL、Protomaps 及开源路由引擎自由组合。",
+		},
+	]}
+/>
+
+参阅 [HERE Technologies 定价](https://www.here.com/get-started/pricing)与 [HERE Platform 法律条款](https://legal.here.com/)。
+
+<CompareCTA
+	heading="永久留存地理编码坐标，告别云端锁定"
+	lead="以固定费率许可（或遵循 AGPL 免费开始）在不足 1 GB 内存下运行本地地址解析与开放名录地理编码。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "TomTom 对比 Mailwoman", to: "/compare/tomtom" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

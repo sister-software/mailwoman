@@ -1,0 +1,71 @@
+---
+title: 开发者指南
+description: 按您需要完成的任务选择对应的 Mailwoman 操作流程。
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# 开发者指南
+
+从您的应用所需的结果出发。下方每篇指南聚焦完成一项具体任务，并链接至对应命令或结果字段的参考文档。如果您是初次接触 Mailwoman，请先[安装并查看首次地址解析结果](../start.mdx)，再挑选适合的操作指南。
+
+## 规划与测试集成
+
+- [规划地址集成方案](./plan-an-integration.mdx)：需要选择操作类型、运行时与处理规则时阅读。
+- [用您自己的地址评测 Mailwoman](./evaluate-your-addresses.mdx)：手头有独立标注的输入数据并需要排查解析差异时阅读。
+- [上线地址集成方案](./roll-out-an-integration.mdx)：已选定工作流并需要分阶段灰度放量与回滚方案时阅读。
+- [报告解析或地理编码问题](./report-a-problem.mdx)：某条具体结果需要修正或排查时阅读。
+
+## 预处理输入与路由解析结果
+
+- [规范化输入文本](./normalize-input.mdx)：在规范化文本的同时保留将改动后文本关联回原文的能力。
+- [指定优先国家](./prefer-one-country.mdx)：应用在发起请求时已明确目标国家。
+- [处理邮政信箱](./handle-po-boxes.mdx)：输入描述的是邮政信箱而非街道地址。
+- [处理路口描述](./handle-intersections.mdx)：输入包含相交道路名称。
+- [处理纯邮政编码](./handle-bare-postcodes.mdx)：输入仅包含邮政编码而非完整地址。
+- [处理地标查询](./handle-landmark-queries.mdx)：查询指向地标或相对位置描述。
+- [将解析结果路由至复核](./review-parse-results.mdx)：不完整或存在故障的解析结果需要单独排队处理。
+- [按应用策略校验解析记录](./validate-records.mdx)：工作流要求具备特定组件及邮政编码格式。
+
+## 地点查询与地理数据管理
+
+- [批量地理编码记录文件](./batch-geocode.mdx)：为文件批量获取坐标并显式记录未解析行。
+- [对坐标执行逆地理编码](./reverse-geocode.mdx)：根据坐标查询其所属的行政区划层级。
+- [查找边界框内的行政区划地点](./find-places-in-bbox.mdx)：查找与地图视口相交的地点，并计算多边形或边界框覆盖占比。
+- [跨城市与国家对兴趣点进行排名与对比](./aggregate-pois.mdx)：需要实测 POI 排名、人均密度、类别占比与覆盖完备度诊断时阅读。
+- [审查地理编码结果的依据](./review-geocode-evidence.mdx)：需要核对坐标来源与已安装的数据标识时阅读。
+- [安装、检查、回滚与清理本地数据](./operate-data.mdx)：管理部署环境读取的本地地理数据文件。
+- [构建私有地址图层并集成 Ordnance Survey API](./bring-your-own-address-data.mdx)：在本地导入客户 CSV 或 OS AddressBase Core 文件，或将英国查询委托给 OS Data Hub API。
+- [审计地址名录并导出快照差异](./audit-address-registers.mdx)：需要离线 ISO 19160-3 质量报告及地址名录快照之间的记录级 GeoJSON 差异时阅读。
+- [在 GitHub Actions 和 GitLab CI 中自动化地址名录质量检查](./automate-register-qa-ci.mdx)：需要在每次拉取请求中自动运行离线 ISO 19160-3 校验并发布 HTML/JSON 报告时阅读。
+
+以上任务均需配合合适的本地数据图层。选择数据包前请先阅读[数据与区域设置](../reference/data-and-locales.mdx)。已发布数据包与本地已安装数据库回答的是不同层面的可用性问题。
+
+## 连接与部署 Mailwoman
+
+- [使用 `create-mailwoman` 初始化项目脚手架](./scaffold-a-project.mdx)：需要开箱即用的浏览器、Docker、代理、去重或私有地址图层起始模板仓库时阅读。
+- [在浏览器中解析](./parse-in-browser.mdx)：页面需要在浏览器标签页内直接提取地址组件时阅读。
+- [添加自动补全](./add-autocomplete.mdx)：文本框需要地名输入联想提示时阅读。
+- [添加 MapLibre 地理编码控件](./maplibre-geocoder.mdx)：MapLibre GL JS 地图需要无障碍搜索控件或 `MaplibreGeocoderApi` 适配器时阅读。
+- [在 QGIS 中地理编码、解析并检视地址](./use-qgis-plugin.mdx)：QGIS 3.34–4.x 分析师需要针对 Mailwoman 服务端使用交互式地图检视、Locator 搜索或批处理算法时阅读。
+- [使用 Python 与 Rust HTTP 客户端](./use-python-and-rust-clients.mdx)：Python 或 Rust 服务需要通过强类型 OpenAPI 客户端或起始模板调用 Mailwoman API 服务端时阅读。
+- [使用兼容 HTTP 客户端](./use-a-compatible-http-client.mdx)：需要将现有 Nominatim、Photon 或 libpostal 客户端对接至 Mailwoman 时阅读。
+- [使用 MCP 集成](./use-mcp.mdx)：工具客户端需要调用 Mailwoman 的地址能力时阅读。
+- [安装编码技能](./install-coding-skill.mdx)：需要为 Claude Code 安装打包好的 Mailwoman 使用说明时阅读。
+- [在 DuckDB Spatial 与 GeoParquet 中解析地址](./duckdb-spatial.mdx)：分析型 SQL 查询需要对 Parquet 或 GeoParquet 文件执行进程内地址解析时阅读。
+- [在 PostgreSQL 与 PostGIS 中解析和地理编码地址](./postgis-enrichment.mdx)：PostgreSQL 14–18 需要库内地址解析与队列驱动的 WGS84 PostGIS 空间增强时阅读。
+- [在容器中部署服务端](./deploy.mdx)：多个客户端需要共享同一个 HTTP 服务时阅读。
+- [部署境内主权技术栈](./sovereign-in-country.mdx)：受数据驻留法规或物理隔离网络约束，需要零出站服务、离线许可证校验与许可义务防护时阅读。
+
+## 匹配与增强记录
+
+- [匹配与去重地址记录](./match-records.mdx)：需要解析原始地址、对候选记录分块并对记录对打分，同时避免误合并不同公寓单元时阅读。
+- [为结果补充派生注释](./annotate-results.mdx)：已有坐标或国家代码并需要补充派生字段时阅读。
+
+## 企业级工作流
+
+- [利用物业档案与监管数据规划光纤 MDU 建设](./fiber-mdu-planning-pack.mdx)：结合地址解析、入口与建筑物级（屋顶级）落位、宽带监管图层、物业档案与共享路由建设经济模型时阅读。
+- [委托定制与验证区域专属模型](./custom-regional-training-runbook.mdx)：需要针对自有语料微调的私有解析器权重，并附带支持离线验证的 `mwt1` 训练授权与 `mwp1` 溯源清单时阅读。
+
+如果您需要查阅接口结构或字段定义而非操作步骤，请参考[编程库](../reference/library.mdx)、[HTTP](../reference/http.mdx) 或[结果模式](../reference/schema.mdx)参考文档。[Mailwoman 解析原理](../explanation/parsing.mdx)解释了返回解析树背后的工作机制。

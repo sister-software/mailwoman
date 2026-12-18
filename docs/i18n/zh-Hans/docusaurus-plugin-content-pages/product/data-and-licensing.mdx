@@ -1,0 +1,27 @@
+---
+title: 数据与许可
+description: 软件许可证、地理数据源条款、署名要求以及尚未解决的权利问题。
+---
+
+# 数据与许可
+
+[软件许可证](/license)适用于许可方所控制的 Mailwoman 代码与模型产物。您可以依据 AGPL-3.0-only 或商业许可协议使用上述内容。两种选择均不改变第三方组件或已下载地理数据的原始许可条款。商业模型训练需另行签订协议。
+
+[模型溯源记录](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)列明了训练所用的输入数据源，其中包括 OpenStreetMap。预测输出、查询数据库以及客户自有数据集的相关权利需另行审查。
+
+## 数据包及其已记录条款 \{#data-bundles-and-their-recorded-terms\}
+
+| 数据包      | 原始数据源条款与再分发前核查事项                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | 混合整合了 [Who's On First](https://www.whosonfirst.org/docs/licenses/)、[GeoNames](https://www.geonames.org/about.html)、[Overture Divisions](https://docs.overturemaps.org/attribution/) 以及多份邮政编码数据源（包括北爱尔兰的 OpenStreetMap 数据）。部分输入源条款及所采用的精确 Divisions 版本尚未明确，切勿将整个数据包视为宽松许可。 |
+| `poi`       | Overture Places 数据包登记的许可证为 CDLA-Permissive-2.0。请核查产物中的来源声明：Overture 同时列出了采用 Apache 许可证的上游数据源。                                                                                                                                                                                                       |
+| `fr`        | 该数据包采用依据 Licence Ouverte 2.0 发布的 [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban)。再分发前请确认署名要求及适用的许可选项。                                                                                                                                                                              |
+| `us`        | 美国联邦 TIGER/Line 插值文件要求注明美国人口普查局（Census Bureau）来源。独立的美国地址点位图层综合采用了 [National Address Database](https://www.transportation.gov/gis/national-address-database) 与各州及县级地址名录，请逐一核查各发布方条款，切勿假定所有贡献数据均属公有领域。                                                        |
+
+请查阅对应版本的[已发布数据包清单](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json)与[数据物料清单（SBOM）](pathname:///sbom/mailwoman-data-12.7.0.cdx.json)。若缺少上游权利信息或组件列表，请在预期使用前与权利人确认。请分别核实检索、模型训练与再分发各自所需的授权。
+
+## OpenStreetMap 署名要求 \{#openstreetmap-attribution\}
+
+如果您的公开服务使用了基于 OpenStreetMap 的查询数据库，请向 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 署名，并附上 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) 的链接。即使单条响应中已包含来源字段，也应在用户易于查看的位置展示上述署名。[署名指南](https://osmfoundation.org/wiki/Attribution_Guidelines)与[地理编码指南](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline)对单条查询结果与系统性提取作出了区分。
+
+托管 API 对基于 OSM 的查询实施限制，并在批量响应中排除 OSM 结果与佐证信息。其[服务条款](/terms-of-service)禁止利用托管服务返回的结果构建地址或地理数据库。如需对 OSM 数据进行大规模批量处理，请基于区域提取文件构建本地数据库。有关数据源筛选或移除流程，请参阅[数据提取指南](/data-extraction-guidelines)与[数据下架流程](/data-takedown)。

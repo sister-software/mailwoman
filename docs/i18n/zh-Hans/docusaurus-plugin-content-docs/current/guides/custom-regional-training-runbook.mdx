@@ -1,0 +1,112 @@
+---
+title: 委托定制与验证区域专属模型
+description: 了解定制区域解析器训练如何隔离您的地址语料、在未见留出集上证明准确率提升，并交付支持离线验证的 mwt1 训练授权与 mwp1 溯源清单。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# 委托定制与验证区域专属模型
+
+Mailwoman 发布的全球模型覆盖世界各地的标准邮政地址格式，但区域承运商、公用事业公司及企业名录常会遇到标准权重未能覆盖的专有站点编码、地方乡村编址或特定多语言习惯。
+
+商业定制训练让您的组织可以委托训练针对自有区域或专有语料微调的私有解析器权重——确保严格的数据隔离、经验证的高于已发布基线的准确率提升，以及为交付至您环境的每一个文件提供密码学证明。
+
+## 定制训练合作流程
+
+1. **数据源权利与驻留审查：** 每份拟用数据集在导入前均会接受审计。客户专有记录保留在独立的语料清单中，绝不进入 Mailwoman 的公开训练数据。相同方式共享（`ODbL-1.0`、`CC-BY-SA`）与强著佐权（`AGPL-3.0-only`）数据集会被排除在宽松商业模型之外，法定地域限制（例如仅限境内使用的国家地址名录）则会严格绑定在其获授权的司法管辖区内。
+2. **洁净的留出集评测：** 语料按记录分组进行确定性拆分，确保同一地址的不同变体绝不同时出现在训练集与评测集中。在评定新模型前，Mailwoman 会同时核查其与已发布基线语料及客户语料的重叠度，确保每一次对比均严格在经验证的未见地址上进行。
+3. **密码学授权与溯源：** 平台下载密钥（`mwl1`）不授予任何训练权限。商业训练必须在书面训练协议下签发的、具时效限制的签名 **`mwt1` 训练授权（training grant）** 许可范围内运行。每个导出的模型都会生成一份已签名的 **`mwp1` 溯源清单（provenance manifest）**（`<model>.provenance.json`），通过字节长度与 SHA-256 哈希绑定模型权重及所有附属文件。
+4. **自主可控交付：** 您的组织将收到签名后的 int8 权重、溯源清单及评测发布判定，可直接部署在自有 VPC 或物理隔离基础设施中——全程支持严格离线校验，零出站遥测。
+
+## 验证交付模型的前提条件
+
+- <NodeRequirement />。
+- 您的 `mwt1` 商业训练授权令牌（存放在 `MAILWOMAN_TRAINING_GRANT` 环境变量中）。
+- 包含模型权重与 `<model>.provenance.json` 的交付模型目录。
+
+## 1. 离线验证训练授权
+
+`mailwoman license verify` 使用编译进每个 Mailwoman 发布版本的公钥登记表，对您的 `mwt1` 授权进行 Ed25519 签名验证，全程零网络请求：
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+当授权有效且未过期时，命令以退出码 `0` 退出；否则以退出码 `1` 退出，并给出结构化拒绝原因（`missing`、`not_a_training_grant`、`invalid`、`unknown_key`、`expired`、`not_permitted` 或 `other_grant`）。
+
+## 2. 离线验证交付模型的溯源清单
+
+在将交付模型升级至预发布或生产环境之前，使用 `--require-signature` 验证其已签名的 `mwp1` 溯源清单：
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+验证检查包括：
+
+- **独立信任密钥：** 溯源签名使用专用的溯源公钥（`provenance_keys`）验证，与许可证密钥完全分离。
+- **精确字节完整性：** 每个绑定的文件（模型计算图及附属文件）都必须与其记录的相对路径、字节长度和 SHA-256 摘要完全一致。任何被篡改或替换的文件都会立即触发 `artifact_mismatch` 失败。
+- **转换链路：** 量化等导出后处理步骤会记录父级的 `provenance_id`、`manifest_sha256` 及转换方式，方便您审计从训练检查点到部署用 int8 二进制文件的完整血缘。
+- **永久可审计性：** 即使签发它的训练授权已经过期，已验证的溯源清单依然可以持续通过校验，因为溯源记录的是历史训练运行，而非当前生效权限。
+
+## 3. 在 CI 或启动代码中强制执行授权与溯源校验
+
+使用 TypeScript 验证辅助函数，在您自己的部署流水线或服务启动流程中校验模型授权状态：
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## 规划您的定制区域模型
+
+商业训练授权（`mwt1`）与经认证的溯源清单（`mwp1`）需依据书面训练协议签发，不通过自助结账购买。预约沟通以共同评估您的区域语料、准确率目标及交付时间表。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="预约沟通" />
+</p>
+
+## 相关内容
+
+- [定制区域模型概览](/features/custom-models)：了解业务收益与合作方案。
+- [部署境内主权技术栈](./sovereign-in-country.mdx)：了解零出站流量与物理隔离部署方案。
+- [用您自己的地址评测 Mailwoman](./evaluate-your-addresses.mdx)：先在自有数据上基准测试已发布的公开模型。
+- [模型质量主张的支撑依据是什么？](../explanation/data-and-model-quality.mdx)：了解 Mailwoman 如何开展留出集发布对比评测。

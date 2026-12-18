@@ -1,0 +1,214 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 与 MapTiler Cloud 及 MapTiler Server 对比
+description: 从自托管许可、独立神经网络地址解析、坐标存储权与 MapLibre 集成等方面，对比 Mailwoman 与 MapTiler Cloud Geocoding 及 MapTiler Server 本地部署方案。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="MapTiler vs Mailwoman"
+	subtitle="MapTiler 擅长为 MapLibre 团队提供矢量地图瓦片、卫星影像和本地化瓦片托管。在地址解析与地理编码场景下，Mailwoman 可与 MapTiler 底图无缝配合，同时提供开源 AGPL 或透明的 $250/月商业许可证、内置神经网络解析器以及不足 1 GB 内存的 SQLite 地理编码。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "查看定价", to: "/pricing", variant: "secondary" },
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "自托管定价",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "企业定制报价",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "MapTiler",
+			competitorValue: "无",
+			mailwomanValue: "内置 22 MB 模型",
+		},
+		{
+			label: "浏览器 WASM 运行时",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "HTTP API",
+			mailwomanValue: "0 次网络请求",
+		},
+		{
+			label: "MapTiler 底图",
+			competitorLabel: "MapTiler",
+			competitorValue: "原生瓦片",
+			mailwomanValue: "通过 MapLibre 配合",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "核心对比" },
+		{ id: "why-switch", label: "为何选择搭配或切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud 或 MapTiler Server"
+	competitorPoints={[
+		"您的核心需求是为 MapLibre 提供全球矢量底图、山体阴影、地形 DEM 或卫星影像瓦片。",
+		"您希望由同一家商业瓦片厂商同时提供栅格/矢量地图托管以及简单的地图搜索框地名查询。",
+		"您已签署企业级 MapTiler Server 合同，其中已为您的物理隔离站点打包了地理编码数据。",
+	]}
+	mailwomanPoints={[
+		"您希望采用公开透明的自托管定价（免费 AGPL 或固定 $250/月），而非定制企业服务器报价。",
+		"您需要深度的单行地址解析、单元号提取、邮政信箱识别与 CRM 去重，而这些能力是地图瓦片地理编码器所欠缺的。",
+		"您希望永久存储来自开放国家地址名录的地理编码坐标，并挂载私有客户 CSV 表（BYOD）。",
+		"您继续使用 MapTiler 或 Protomaps 提供底图瓦片，同时搭配 Mailwoman 负责地址解析与地理编码。",
+	]}
+/>
+
+## 核心对比 {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="MapTiler 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "许可与透明度",
+			rows: [
+				{
+					topic: "自托管商业许可",
+					competitor: {
+						value: "定制企业报价",
+						detail: "MapTiler Server 及离线地理编码数据包需要签署商务销售合同。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或公开 $250/月",
+						detail: "提供自助商业许可证（$2,400/年），大型部署可另签企业协议。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "开源审查与欧盟目录",
+					competitor: {
+						value: "闭源服务端与 API",
+						detail: "源代码和地理编码索引内部实现均不公开。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 开源并入选欧盟 OSS 目录",
+						detail: "已收录于 Interoperable Europe 并在 openCode.de 提供镜像，附带 CycloneDX 数据 SBOM。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "地址智能与部署方式",
+			rows: [
+				{
+					topic: "杂乱地址神经网络解析器",
+					competitor: {
+						value: "✕ 无独立解析器",
+						detail: "面向地图搜索框的地点查询设计，而非结构化地址组件提取或记录去重。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 全球神经网络解析器",
+						detail: "在 Node.js 或浏览器 WASM 中拆分场所、单元、街道、邮政编码、邮政信箱以及中日韩（CJK）地址。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "坐标存储与数据溯源",
+					competitor: {
+						value: "视套餐条款而定",
+						detail: "MapTiler Cloud 永久地理编码需订阅付费档位或签署定制企业协议。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 永久存储并附带来源标注",
+						detail: "26 份官方国家地址名录与可选 OpenStreetMap 图层严格隔离，并支持私有 BYOD 图层。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "资源占用与离线运行",
+					competitor: {
+						value: "专用瓦片与数据服务器",
+						detail: "以独立的 MapTiler Server 形态部署运行。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 代码库、容器、Worker、WASM",
+						detail: "可直接嵌入 Node.js 进程，或在不足 1 GB 内存的无状态容器中配合离线 Ed25519 密钥运行。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="MapTiler 如何处理无空格日文地址？"
+	intro="当一条包含楼宇名称与楼层号的无空格中日韩地址进入您的表单时，对比瓦片搜索接口与本地神经网络解析器的差异："
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="HTTP 地点查询 · 无组件解析器"
+	competitorMeta="通过 HTTP 返回地图搜索候选结果，无法离线输出结构化的单元、楼宇及组件位置区间。"
+	mailwomanOutcome="本地解析并匹配 · 永久存储"
+	mailwomanMeta="在 22 MB 本地模型中切分无空格日文都道府县、区、街区、楼宇与楼层，并解析出附带完整数据集溯源信息的屋顶坐标。"
+/>
+
+## 为何 MapLibre 团队将 MapTiler 瓦片与 Mailwoman 搭配使用 {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "一流地图瓦片搭配一流地址智能",
+			body: "Mailwoman 没有任何底图绑定。您可以继续使用 MapTiler Cloud 或 MapTiler Server 提供矢量瓦片和卫星图层，同时在本地运行 Mailwoman 负责地址解析、录入校验与屋顶级地理编码。",
+		},
+		{
+			title: "自助式自托管定价，告别漫长商务流程",
+			body: "立即基于 AGPL 启动使用，或通过 `mailwoman license evaluate` 免费评估全部授权国家数据集 30 天，随后即可直接升级至 $250/月商业许可证，无需等待企业服务器报价。",
+		},
+		{
+			title: "超越搜索框的完整地址数据工作流",
+			body: "批量地理编码数百万行数仓记录、对客户数据表去重、区分建筑入口与屋顶质心，并在 SQLite 中挂载私有 CSV 地址名录。",
+		},
+		{
+			title: "专为数据主权与物理隔离网络打造",
+			body: "完全离线校验 Ed25519 密钥、通过环境变量强制执行图层许可义务策略，并在 `--network none` 容器内导出 ISO 19160-3 名录质量审计报告。",
+		},
+	]}
+/>
+
+参考 [MapTiler 官方定价](https://www.maptiler.com/cloud/pricing/)。
+
+<CompareCTA
+	heading="为您的 MapLibre 技术栈增添本地解析与地理编码"
+	lead="继续沿用您的 MapTiler 或 Protomaps 底图，同时以固定成本在本地完成地址解析、录入校验与屋顶级地理编码。"
+	links={[
+		{ label: "选择自托管地理编码器", to: "/compare/self-hosted" },
+		{ label: "安全与数据主权", to: "/features/security-and-sovereignty" },
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

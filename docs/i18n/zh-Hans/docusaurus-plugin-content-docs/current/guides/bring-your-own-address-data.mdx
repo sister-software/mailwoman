@@ -1,0 +1,151 @@
+---
+title: 构建私有地址图层并集成 Ordnance Survey API
+description: 在本地导入客户 CSV 或 Ordnance Survey AddressBase Core 文件，或通过本地优先弃权（拒识）与 OGC 溯源机制将英国查询委托给 OS Data Hub API。
+role: guide
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 构建私有地址图层并集成 Ordnance Survey API
+
+当您的组织持有不应与 `ODbL-1.0` OpenStreetMap 图层混合的商业授权或专有地址数据时，请采用本流程。Mailwoman 提供两条纯代码路径：
+
+1. **本地自带数据（BYOD）SQLite 构建**（`mailwoman data build custom-address-points` 与 `mailwoman data build os-addressbase`）：无需任何网络请求或外部二进制文件，直接将本地 CSV 导出文件流式构建为数据根目录中独立的已封存私有 SQLite 文件 `address-points-<cc>.db`。
+2. **Ordnance Survey API 委托**（`@mailwoman/geocoder-service/os`）：首先在本地通过 Mailwoman 处理 `248` 个非英国国家/地区的查询，并在本地对非地址查询执行弃权（拒识），仅将符合条件的英国查询使用您自己的 OS Data Hub API 密钥委托至上游接口。
+
+Mailwoman 本身不随包分发任何受许可约束的 Ordnance Survey 或 Royal Mail PAF 数据。每个构建出的数据库都会在 `layer_manifest` 中记录专属的许可证表达式，并将私有客户记录与已发布的开放数据包及 OpenStreetMap 覆盖层彻底隔离。
+
+## 前提条件
+
+- <NodeRequirement />。
+- 已初始化的数据根目录，并已安装用于行政区划地点解析的 `candidate` 数据：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npx mailwoman data pull places
+```
+
+## 1. 从任意 CSV 构建私有图层（`custom-address-points`）
+
+创建一个 JSON 列映射文件（`column-map.json`），将 Mailwoman 的地址点字段（`house_number`、`street`、`lat`、`lon`，以及可选的 `unit`、`locality`、`region`、`postcode`、`source_record_id`、`admin_code` 和 `external_ids`）映射到您的 CSV 表头名称。每个选择器既可以是单个列名，也可以是有序回退数组，按顺序取第一个非空单元格：
+
+```json
+{
+	"house_number": ["BUILDING_NUMBER", "HOUSE_NO"],
+	"street": "STREET_NAME",
+	"unit": "SUB_BUILDING",
+	"locality": ["TOWN_NAME", "POST_TOWN"],
+	"postcode": "POSTCODE",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE",
+	"source_record_id": "RECORD_ID",
+	"external_ids": {
+		"uprn": "UPRN",
+		"usrn": "USRN",
+		"toid": "TOID"
+	}
+}
+```
+
+同时支持顶层简写键 `uprn`、`usrn` 和 `toid`，它们会自动合并到 `external_ids` 中。
+
+可先添加 `--dry-run` 预览构建计划而不写入任何文件，随后执行本地构建并激活生成的 SQLite 数据库：
+
+```sh
+npx mailwoman data build custom-address-points \
+  --countries GB \
+  --input /path/to/customer-addresses.csv \
+  --column-map /path/to/column-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:gb \
+  --activate
+```
+
+省略 `--license` 时，`custom-address-points` 会在 SQLite 的 `layer_manifest` 中写入 `LicenseRef-Customer-Private`（`tier: "private"`）。省略 `--source-id` 时，默认使用 `custom:<cc>`。每行记录都会建立街道范围键与 H3 空间主干索引，以原子方式封存到 `$MAILWOMAN_DATA_ROOT/db/address-points/<sha256>/address-points-<cc>.db`，并注册为新的生效版本。
+
+## 2. 从 AddressBase Core 构建本地英国图层（`os-addressbase`）
+
+如果您持有符合公开文档 `docs.os.uk` 27 列表头规范（`UPRN`、`USRN`、`TOID`、`LATITUDE`、`LONGITUDE`、`BUILDING_NUMBER`、`BUILDING_NAME`、`SUB_BUILDING`、`STREET_NAME`、`TOWN_NAME`、`POST_TOWN`、`LOCALITY`、`POSTCODE`、`GSS_CODE`）的授权 Ordnance Survey AddressBase Core CSV 导出文件，可以直接使用 `os-addressbase` 配方，无需编写列映射文件：
+
+```sh
+npx mailwoman data build os-addressbase \
+  --input /path/to/addressbase-core.csv \
+  --activate
+```
+
+`os-addressbase` 默认将 `--countries` 设为 `GB`、`--license` 设为 `LicenseRef-OrdnanceSurvey-Customer`、`--source-id` 设为 `os-addressbase:gb`，并在 `layer_manifest` 中记录 Crown copyright 署名声明。它会将 `UPRN` 映射到 `source_record_id`，并在 `external_ids` 中保留 `uprn`、`usrn` 和 `toid`。对于非 Core 版本的 AddressBase 导出文件，可传入 `--column-map <json-path>` 覆盖列映射。
+
+验证已安装的私有图层，并确认未混入任何 OpenStreetMap 义务项：
+
+```sh
+npx mailwoman data inventory --all
+```
+
+当查询命中私有 BYOD 或 AddressBase SQLite 数据库中的记录时，`GeocodeResult.rooftop` 会返回 `sourceRecordID` 和 `externalIDs`（`uprn`、`usrn`、`toid`），且 `@mailwoman/api` 中的 OGC `/search` 接口会将这些字段连同 `source`、`license` 和 `attribution` 一并映射到对应的 GeoJSON 要素上。
+
+## 3. 将英国查询委托给 OS Data Hub API（`@mailwoman/geocoder-service/os`）
+
+如果不想在本地托管 AddressBase Core，应用可以安装 `@mailwoman/geocoder-service`，并使用 `@mailwoman/geocoder-service/os` 中的 `OSHybridGeocoderProvider` 封装本地 Mailwoman `GeocoderProvider`。每次请求都会先经过 Mailwoman 本地引擎：
+
+- 非地址输入（`poi_category`、`poi_query`、`near_me` 或无本地有效信号）会立即返回，不向 Ordnance Survey 发送任何 HTTP 请求（在包含 `400` 条非地址查询的评测集中，可避免 `92.75%` 的不必要上游调用）。
+- 解析至其余 `248` 个非英国国家/地区的查询直接返回 Mailwoman 本地结果，不向 Ordnance Survey 发送任何 HTTP 请求。
+- 符合条件的 `GB` 查询会调用 `OSPlacesClient.postcode`（针对纯英国邮政编码）或 `OSPlacesClient.find`（针对街道地址；设置 `useParsedAddressQuery: true` 时可选使用 Mailwoman 清洗后的解析组件），并可按需调用 OpenData 的 `OSLinkedIdentifiersClient.byUPRN` 补全缺失的 `USRN` 和 `TOID` 标识符。
+
+```ts
+import {
+	createOSHybridGeocoderProvider,
+	createOSLinkedIdentifiersClient,
+	createOSPlacesClient,
+	OSAuthMode,
+	OSHybridFallbackPolicy,
+	OSPlacesDataset,
+} from "@mailwoman/geocoder-service/os"
+
+const apiKey = process.env["OS_DATA_HUB_API_KEY"] ?? ""
+
+const placesClient = createOSPlacesClient({
+	apiKey,
+	authMode: OSAuthMode.Header,
+	maxAttempts: 2,
+})
+
+const linkedIdentifiersClient = createOSLinkedIdentifiersClient({ apiKey })
+
+const hybridProvider = createOSHybridGeocoderProvider({
+	local: localMailwomanProvider,
+	placesClient,
+	linkedIdentifiersClient,
+	enrichLinkedIdentifiers: true,
+	useParsedAddressQuery: true,
+	dataset: [OSPlacesDataset.DPA, OSPlacesDataset.LPI],
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+
+const result = await hybridProvider.geocode(
+	{ input: "10 Downing Street, London SW1A 2AA" },
+	{ signal: controller.signal }
+)
+
+console.log(result.rooftop?.externalIDs, result.authoritative?.status)
+```
+
+若需在地理编码委托之外直接访问 OS Data Hub 端点，`@mailwoman/geocoder-service/os` 还导出了以下客户端：
+
+- `OSPlacesClient`（针对 `/search/places/v1/*` 提供 `find`、`postcode`、`uprn` 与 `nearest`）
+- `OSLinkedIdentifiersClient`（针对 `/search/links/v1/featureTypes/{featureType}/{id}` 提供 `lookup` 与 `byUPRN`）
+- `OSNGDFeaturesClient`（针对 `/features/ngd/ofa/v1/collections/{collectionId}/items` 提供 `fetchPage`、`fetchPageByURL` 与 `collectItems`，并强制执行同源 `rel="next"` 分页校验）
+
+在抛出的 `OSAPIError` 错误信息及封装的 Axios 异常原因中，客户的 API 密钥均会自动脱敏。当 `fallbackOnError` 设为 `OSHybridFallbackPolicy.Local` 时，上游返回 `401`、`403`、`429`、`5xx`、超时或网络故障都会回退到 Mailwoman 本地结果，并将 `authoritative.status` 标记为 `"transport_error"`；而格式错误的 JSON（`OSAPIErrorCode.InvalidResponse`）和调用方主动取消（`OSAPIErrorCode.Aborted`）始终会抛出异常。
+
+## OGC `/search` 的逐要素溯源
+
+本地 BYOD 构建与 `OSHybridGeocoderProvider` 都会填充 `GeocodeResult.rooftop`（`sourceRecordID`、`externalIDs`）以及 `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`。当通过 `mailwoman serve`（`@mailwoman/api/ogc`）对外提供服务时，`geocodeSearchHits` 会将 `sourceRecordID`、`externalIDs`、`source`、`license` 和 `attribution` 映射到每个门牌级或街道级 `/search` 要素中，且不会将 `LicenseRef-OrdnanceSurvey-Customer` 或 `LicenseRef-Customer-Private` 记录与 `ODbL-1.0` 数据源混用。
+
+## 相关内容
+
+- [安装、检查、回滚与清理本地数据](./operate-data.mdx)：了解生效版本、回滚机制及 `data inventory`。
+- [数据与区域设置](../reference/data-and-locales.mdx)：查看已发布的数据包与本地构建配方。
+- [审查地理编码结果的依据](./review-geocode-evidence.mdx)：说明如何审计 `coordinate_source` 与已安装的数据制品。

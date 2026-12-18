@@ -1,0 +1,67 @@
+---
+title: 公共机构地址名录质量保障
+description: 离线基于原始 CSV 或封装的 SQLite 快照，依据 ISO 19160-3 质量检查项审计市、县及国家级地址名录，拦截不合格的 CI 发布并导出 GeoJSON 差异推送流。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="公共机构与 GIS 团队"
+	title="公共机构地址名录质量保障"
+	lead="在向 NAD、OpenAddresses、NENA NG911 或 Google Maps Content Partners 发布数据前，离线审计市、县及国家级地址名录。只需一条命令，即可直接从原始 CSV 或封装的 SQLite 快照中捕获缺失坐标、空岛（0, 0）点位、堆叠坐标、表头泄漏与重复记录。"
+	actions={[
+		{ label: "阅读审计指南", to: "/guides/audit-address-registers", primary: true },
+		{ label: "遵循 AGPL 免费开始", to: "/start" },
+		{ label: "预约沟通", kind: "schedule" },
+	]}
+/>
+
+## 一步审计原始 CSV 导出，不丢弃任何脏数据行 \{#audit-raw-csv-exports-in-one-step-without-dropping-dirty-rows\}
+
+大多数地理编码器导入脚本在加载阶段就会丢弃坐标为空、缺少门牌号或格式损坏的记录，反而掩盖了 GIS 发布负责人在对外发布名录前最需要统计的缺陷。
+
+`mailwoman register validate --csv` 会将您的原始 CSV 无损暂存至临时 SQLite 表中：缺失或非数值坐标保留为 SQL `NULL`，`(0, 0)` 行原样保留为 `(0, 0)`，越界坐标保留其原始数值，空白街道或门牌号单元格保留为空字符串。系统自动识别 US DOT NAD、OpenAddresses 与 Ordnance Survey AddressBase Core 的标准表头，自定义市政字段结构则可通过 `--column-map <json-path>` 映射。
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+生成的 HTML5 报告将所有样式内联嵌入且不发起任何外部网络请求，GIS 分析师可直接将其随市政开放数据一同发布，或在物理隔离涉密网段中打开查阅。
+
+## 五项 ISO 19160-3 质量维度离线核查 \{#five-iso-19160-3-quality-dimensions-checked-offline\}
+
+| 质量维度       | 检测出的缺陷                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| 完整性         | 缺失邮政编码、街道、门牌号、落位类型、`source_record_id`、城市及 `status`。                      |
+| 坐标有效性     | 空白或非数值（`NULL` / `NaN`）坐标、超出 WGS84 合法范围的数值以及 `(0, 0)` 点位。                |
+| 重复与坐标堆叠 | 超出配置阈值（`--stack-limit`）的堆叠坐标以及重复地址对。                                        |
+| 采集与导入瑕疵 | 占位后缀（`_1`）、混入数据行的 CSV 表头、`ancienne commune` 前缀以及分隔符泄漏。                 |
+| 行政归属与许可 | 可选的 Who's On First 点在多边形内（point-in-polygon）错配检测，以及被拒的 SPDX 许可义务发现项。 |
+
+## 发现错误即阻断 CI 流水线并发布增量合作方数据流 \{#fail-ci-pipelines-on-errors-and-publish-incremental-partner-feeds\}
+
+加上 `--strict` 参数后，一旦出现错误级别问题（`coordinates-non-finite`、`coordinates-out-of-range`、`coordinates-null-island`、`ancestry-outside-polygon` 或 `license-obligation-refused`），命令将以退出码 `1` 终止。传入 `--format json` 即可将机器可读的质检指标输出至 CI 摘要或内部看板。
+
+向地图合作方定期发布更新时，可传入 `--diff-against <previous-detail.db>` 与 `--diff-out <feed.geojson>`，生成确定性的 `added`、`modified` 与 `retired` GeoJSON 要素；或选择 `--profile google-content-partners` 导出符合规范的 `ADD`、`UPDATE` 与 `DELETE` 合作方增量数据流。
+
+## 专为公共部门数据主权工作流打造 \{#built-for-sovereign-public-sector-workflows\}
+
+所有审计均在本地运行，零出站 HTTP 请求，零公民地址外流。Mailwoman 已收录于欧盟委员会的 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)，并镜像托管于德国公共部门代码平台 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)。
+
+您可依据 AGPL-3.0 免费使用 Mailwoman，或采用固定费率商业许可证部署，配套离线 Ed25519 密钥与 CycloneDX 1.5 数据 SBOM。完整分步命令、列映射示例与差异推送模式定义，请参阅[审计地址名录并导出快照差异](/guides/audit-address-registers)。
+
+<FeatureCTA
+	heading="在对外发布前审计您的下一版地址名录"
+	lead="针对原始 NAD、OpenAddresses、AddressBase Core 或自定义市政 CSV 离线运行 ISO 19160-3 质量报告。"
+	links={[
+		{ label: "地址名录审计指南", to: "/guides/audit-address-registers" },
+		{ label: "安全与数据主权", to: "/features/security-and-sovereignty" },
+		{ label: "CLI 命令参考", to: "/reference/cli" },
+	]}
+/>

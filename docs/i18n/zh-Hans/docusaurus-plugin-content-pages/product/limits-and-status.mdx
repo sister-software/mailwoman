@@ -1,0 +1,31 @@
+---
+title: 能力边界与覆盖范围
+description: 区分免费基础数据包、授权国家地址名录、OpenStreetMap 覆盖层与已评测的地址覆盖范围。
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 能力边界与覆盖范围
+
+内置的 22 MB 全球神经网络解析器可为覆盖 215+ 个国家与地区（拉丁字母与中日韩文字体系）的地址文本标注结构化标签，无需依赖任何地理数据库。如需解析经纬度坐标，请按应用所需的地理范围与精度等级安装本地 SQLite 数据。
+
+[模型卡](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)记录了已发布解析器权重的详细信息。
+
+## 已发布的数据图层 \{#downloadable-data-in-the-published-registry\}
+
+| 图层分级                                                    | 包含内容                                                                                                                                        | 获取方式                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 基础数据包（`candidate`、`poi`、`fr`、`us`）                | 全球候选地点与邮政编码、北美与法国兴趣点（<Countries codes="US CA MX FR" />）、法国 BAN 屋顶坐标以及美国 TIGER/Line 街道门牌号区间。            | 通过 `mailwoman data` 免费公开下载                                |
+| 国家地址名录（26 个国家）                                   | 基于国家地址名录构建的宽松许可（零 ODbL）屋顶与街道图层，涵盖美国 NAD、法国 BAN、澳大利亚、新西兰、挪威、日本、西班牙、意大利及其他 18 个国家。 | 合规 AGPL 用途声明、30 天评估密钥或商业许可证密钥                 |
+| OpenStreetMap 覆盖层（全球街道 + 5 国屋顶）                 | 全球 OSM 街道网络（`60.3M` 条街道）以及遵循 ODbL 署名要求的 <Countries codes="DE GB ID PK VN" /> OSM 屋顶图层。                                 | Earth 托管服务默认启用，或通过 `mailwoman data` 配方本地构建      |
+| 私有 BYOD 图层（`custom-address-points`、`os-addressbase`） | 在本地编译的封闭客户 CSV 图层或授权商业名录（例如 Ordnance Survey AddressBase Core），严格做到零 ODbL 混入。                                    | 本地构建（参阅 [BYOD 指南](/guides/bring-your-own-address-data)） |
+
+运行 `mailwoman data --list` 可查看可用数据包及其下载体积。运行 `mailwoman data status` 与 `mailwoman doctor` 可核验**本机已安装**的数据文件。各图层的详情请参阅[数据与区域设置](/reference/data-and-locales)和[数据源条款](/product/data-and-licensing)。
+
+## 区域支持声明与评测
+
+[支持参考文档](/reference/support)列明了每项自动化支持目标所覆盖的国家、输入语言、文字体系以及最深地址组件层级。
+
+<SupportMatrix />
+
+坐标精度采用独立体系进行评测。[基准测试记录](/evidence/benchmarks)、[范围声明](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)与[评测台账](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json)明确列出了各次测试所用的模型、输入集与数据。每一项结果仅衡量其所测样本群体的精度表现。

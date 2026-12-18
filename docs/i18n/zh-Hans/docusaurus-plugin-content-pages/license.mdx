@@ -1,0 +1,132 @@
+---
+title: 许可证
+description: Mailwoman 采用 AGPL-3.0-only 开源许可，或根据付费协议提供商业许可。本页说明各许可分支的要求、如何提供许可证，以及如何配置、校验和续期密钥。
+---
+
+import { BundleObligationsList, BundleRightsTable } from "#components/DataBundles/DataBundles"
+import { BuyLicense } from "#components/License/BuyLicense"
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+
+# 许可证
+
+Mailwoman 采用双重许可：**AGPL-3.0-only**，或依据付费协议提供的 **LicenseRef-Commercial**。每个发布版本均同时提供这两个许可分支，某个部署实例适用哪一分支取决于其能否出示相应密钥。许可方为以 Sister Software 名义开展业务的 Nirrius LLC。本许可要约涵盖由 Teffen Ellis 创作的代码与模型产物，以及已向其授予许可的贡献内容，但以许可方对该等内容享有或控制的权利范围为限。随 Mailwoman 一同分发的第三方组件以及您单独下载的参考数据仍受各自发布者的条款约束，本许可的两个分支均不改变这些条款。下文关于参考数据及预训练包内容的两节说明了查阅这些条款的位置。
+
+## 开源分支
+
+在 AGPL 下适用三项义务：保留著作权声明（署名）；修改后的副本须继续采用同一许可证（相同方式共享）；如果他人通过网络使用您的修改副本，您必须向其提供相应的源代码（源代码提供义务，第 13 条）。`mailwoman doctor` 会按名称报告当前运行实例所适用的这三项义务。
+
+在未配置许可密钥的情况下，每条 `mailwoman` 命令都会在 stderr 末尾输出两行声明，说明当前适用的许可分支。原生 API 及兼容替代服务返回的每个 HTTP 响应均包含标明分支的 `Server` 标头，以及指向本页的 `Link: rel="license"` 标头。JSON 响应亦在 `engine` 对象中记录相同信息。该声明用于记录适用的许可分支。除一项例外之外，有无密钥时所有命令的运行方式完全一致：除非有效密钥允许访问对应层级，否则 `mailwoman data pull` 会拒绝拉取受许可的数据包。AGPL 直接授予开源使用权利，因此行使这些权利无需密钥。
+
+## 商业分支
+
+商业许可证允许您在专有产品和托管服务中使用 Mailwoman 平台并运行我们的预训练模型，而无需就协议所涵盖的代码和模型产物承担 AGPL 的相同方式共享与源代码提供义务。您在结账时接受的协议为[商业许可协议](/license/terms/commercial-2027-01)，该协议发布于独立地址且发布后永不修改。其授权涵盖平台使用及我们预训练模型的推理；第 1a 条将自助商业层级限定于员工少于 250 人且年收入低于 $10 million（1,000 万美元）的企业；第 2a 条排除了商业训练栈。依据早期版本（[`commercial-2026-12`](/license/terms/commercial-2026-12)、[`commercial-2026-11`](/license/terms/commercial-2026-11) 或 [`commercial-2026-10`](/license/terms/commercial-2026-10)）购买的订阅继续适用所购版本。该协议具有法律约束力，您应查阅该文件以了解您的权利与义务。本页及网站[服务条款](/terms-of-service)用于说明本网站与服务目录，均不替代您所接受协议中的任何条款。各层级涵盖的内容以及企业版与 OEM 层级详见[定价页面](/pricing)。
+
+代码仓库中的 [`COMMERCIAL-LICENSE.md`](https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md) 为参考模板，其开头声明明确指出该模板不自行生效，亦不单独授予任何权利。该模板按相同顺序包含已发布协议的十个条款，并附加了排除商业训练栈的第 2a 条、关于第三方数据集的第 4a 条以及关于被许可方提供数据与赔偿的第 4b 条（与 `commercial-2027-01` 一致，但将第 1a 条的自助层级资格上限留待结账协议约定）。十个条款中有四项在实质内容上与已发布的结账协议存在差异：模板对被许可方作泛化定义，而已发布协议明确指明结账时填写的实体；模板留空了费用与期限，而已发布协议载明了订阅价格与密钥周期机制；已发布协议中的署名豁免同样排除了被许可方下载数据集所应承担的署名义务。第 2 条和第 3 条有少量措辞差异；第 9 条在模板中的标题为“Governing Law”，而在已发布协议中为“Applicable Law”。如已通过结账购买，请查阅对应已发布版本；协商签署协议时则以该模板为起点。
+
+### 模型训练与持续使用
+
+我们通过另行签署的书面协议为 Mailwoman 训练栈提供商业条款，具体形式为纳入[商业训练协议](/license/terms/commercial-training-2026-12)（早期版本：[`commercial-training-2026-11`](/license/terms/commercial-training-2026-11)）的订单表。自助结账不出售该授权。如需了解训练许可条款与定价，请[联系我们](mailto:hello@sister.software?subject=Mailwoman%20training%20licensing)。训练协议规定了您在协议期内使用和分发所得模型的权利，以及订单表可附加的协议期满后继续部署授权。
+
+在训练协议下，我们会签发一份训练授权凭据（training grant）：一份带有独立授权 ID、协议版本及有效期的签名凭据。平台许可密钥（即使其范围为 `all`）不授予任何训练权限。商业训练器在每次启动、重试和恢复前都会核验该授权凭据，其导出的每个模型都会附带一份溯源清单（provenance manifest），将模型字节与产生它的训练运行及授权凭据绑定。溯源清单记录模型的构建方式，即使授权凭据过期后仍可验证，但清单本身绝非授权凭据。
+
+如果您在 AGPL 下训练或微调模型，AGPL 将继续适用于训练代码以及任何构成受覆盖作品（covered work）的结果模型产物。[AGPL](https://www.gnu.org/licenses/agpl-3.0.html) 第 2 条规定，输出是否受该许可证覆盖取决于输出所包含的内容。
+
+当您的平台订阅结束时，结账协议下的商业权利将在您最后一个密钥过期时终止。例如，若您在订阅期间微调了一个 Mailwoman 模型，如果该模型属于受覆盖作品且您没有另行获得允许持续使用的授权，继续使用该微调模型就需要遵守 AGPL。
+
+### 商业授权不涵盖的内容
+
+协议第 2 条将授权限定于许可方有权许可的代码和模型产物：即 Teffen Ellis 创作的内容以及已向其授予许可的贡献。该授权不延伸至随 Mailwoman 一同分发的第三方组件。这些组件仍受各自许可证约束，其附带的任何署名或相同方式共享义务继续有效。商业许可证不会豁免或重新许可这些组件。[`THIRD_PARTY_NOTICES.md`](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md) 列出了我们分发的组件及各自适用的条款。运营方单独下载的参考数据受其发布者条款约束，下一节列明了我们托管的各个数据包所适用的条款。
+
+## 您下载的参考数据
+
+解析定位器需要地名词典，而任何 npm 包都不包含地名词典。我们公开发布了四个可供下载的数据包（`candidate`、`poi`、`fr` 和 `us`），每个数据包均包含由第三方发布的数据行。每份副本都会触发对应发布者的条款：
+
+<BundleRightsTable />
+
+上表直接由 `mailwoman` 软件包中的数据包注册表渲染生成，而非手工录入。`mailwoman data bom` 会将同一份记录导出为 CycloneDX 1.5 文档，位于 `docs/static/sbom/mailwoman-data-<version>.cdx.json`，其中每个产物对应一个 `data` 组件，并标明其许可表达式来自产物自身的 `layer_manifest` 还是来自本注册表。
+
+每个数据包对您施加的义务，以及目前尚无定论的事项如下：
+
+<BundleObligationsList />
+
+没有任何命令会自动为您下载数据包。若未安装地名词典，`mailwoman serve` 和 `mailwoman geocode` 只会打印应运行的命令并停止。只有在您运行 `mailwoman data pull <bundle>` 时才会执行下载，且在任何字节传输之前，该命令都会打印每个数据包的发布者、条款、对您施加的义务以及尚无定论的事项。`mailwoman data --list` 仅打印各数据包的说明、文件数、大小和目标路径，不列出条款。除该命令外，有两条路径会在无提示的情况下发起拉取：运行浏览器引擎的页面在启动时会从 `public.mailwoman.post` 加载模型与数据库资产，地图界面也会从同一来源加载字体与图标精灵。
+
+商业密钥不涵盖上述任何数据。上述每一位发布者均不在您与我们的协议范围之内，无论您处于哪个许可分支，其署名及相同方式共享条件均对您适用。[数据与许可](/product/data-and-licensing)详述了记录在案的上游数据源条款，[数据提取准则](/data-extraction-guidelines)说明了数据源的获取与准入方式，[数据删除申请](/data-takedown)和[版权下架申请](/copyright-takedown)说明了如何提交移除或侵权通知。
+
+## 预训练包已包含的内容
+
+模型的输入在训练时即已固定。即使未下载任何参考数据包，仅安装 `@mailwoman/neural-weights-en-us` 仍会为您提供基于该包所记录数据源构建的产物，跳过运行时下载不会改变这些产物。如需使用不同的输入来源，请安装不同的软件包。
+
+每个已发布的权重包在其压缩包内都包含两个自动生成的文件。`LICENSE.md` 载明上述条款。`PROVENANCE.json` 记录其分发的每个产物及其摘要值（或 `unrecorded`）、模型卡中署名的数据源及其各自的许可证名称、纯数据叠加层所依赖解码的基础包及其自身数据源，以及该记录尚未解决的问题。请将其视为模型卡所载内容的记录：一份未记录署名的软件包仅表示其模型卡未记录署名，这并不等同于该包没有可归属的数据输入。两个文件均不表明任何产物已针对特定用途完成合规清理。
+
+要查看当前安装环境的溯源信息，请运行：
+
+```sh
+mailwoman license attribution
+```
+
+该命令会读取 `node_modules` 中所有权重包的 `PROVENANCE.json`，打印数据源、继承谱系以及每条记录尚未厘清的事项。它同时说明其未覆盖的范围：您单独拉取的参考数据，以及某条记录是否已囊括该数据源的全部要求。
+
+### 购买许可证
+
+<BuyLicense />
+
+如需企业条款、多席位授权或定制协商协议，请预约一次技术范围沟通通话，或[发邮件向我们咨询许可事宜](mailto:hello@sister.software?subject=Mailwoman%20licensing)。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="预约通话" />
+</p>
+
+## 通过声明或评估获取密钥 \{#get-a-key-by-declaration-or-evaluation\}
+
+获取密钥有三条途径。每条途径都会将密钥写入 `$MAILWOMAN_CONFIG_ROOT/license/key`，并在同目录写入其刷新密钥。付费购买途径见上文。其余两条途径仍属于开源分支：密钥允许拉取付费层级的数据包，但源代码提供义务仍然适用，且输出声明会明确标示这一点。如果您的安装版本缺少 `mailwoman license declare`、`mailwoman license evaluate` 或 `mailwoman setup`，请更新 `mailwoman` 软件包。
+
+**声明用途**适用于开源项目、非营利组织、学术研究或学生使用。开源项目提供其公开源码 URL 即可在响应中直接获取密钥；其他用途需提供所属机构名称及该机构邮箱地址，密钥将通过邮件发送，命令会等待接收完成。
+
+```sh
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+mailwoman license declare --intent academic --name "Dr You" --organization "Your University" --email you@example.edu
+```
+
+开源或非营利密钥将在签发日期至少 11 周后的下一个季度前置日到期。季度前置日为 3 月 11 日、6 月 10 日、9 月 10 日和 12 月 11 日。在到期前 28 天起，运行 `mailwoman license refresh` 即可重新签发密钥，且声明信息会倒计时提示剩余天数。学术或学生密钥有效期为一年。密钥过期后，磁盘上已有的所有产物仍可继续运行，但在重新签发前将无法新下载受许可的数据包。
+
+**评估试用**可通过电子邮箱申请 30 天试用。每个邮箱仅可获得一次评估机会，且该密钥不可续期。试用期满后，请通过声明或购买获取正式密钥。
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+```
+
+`mailwoman setup` 会执行首次地址解析，列出您所指定国家对应的各数据层级、大小及免费或受许可状态，并提供上述获取途径。若某次地理编码本可借助某一层级获得更高精度，输出会提示该层级以及用于拉取它的 `mailwoman data pull` 命令。
+
+## 配置与校验密钥
+
+密钥是一枚经过签名的令牌，可利用每个发布版本内置的公钥进行离线校验。
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.…"
+
+mailwoman license verify --online
+mailwoman doctor
+```
+
+`license verify` 会返回 `valid`、`expired`、`unknown_key` 或 `invalid`；加上 `--online` 后，还会检查 `mailwoman.post` 是否仍将该密钥 ID 列为有效，以及对于自助许可证，该许可证是否依然有效。`doctor` 会报告当前适用的许可分支及该分支施加的义务。配置有效商业密钥后，stderr 声明将不再输出，且 `engine.license` 显示为 `LicenseRef-Commercial`。
+
+## 保持密钥有效
+
+自助许可证随订阅自动续期，每次续期都会签发一枚新密钥，其有效期为已付周期结束日再加 14 天。购买页面及首封确认邮件中均包含刷新密钥（refresh secret）。首次配置时执行一次接管命令：
+
+```sh
+mailwoman license adopt "mwl1.…" --secret "<refresh secret>"
+```
+
+该命令会将密钥写入 `$MAILWOMAN_CONFIG_ROOT/license/key`（当未设置 `MAILWOMAN_LICENSE_KEY` 时 Mailwoman 会自动读取该路径），并以仅所有者可读写的权限将刷新密钥写入同目录下的 `refresh.json`。续期后，运行以下命令拉取最新密钥：
+
+```sh
+mailwoman license refresh
+```
+
+`license verify --online` 和 `mailwoman doctor` 会以单个状态词报告许可证的在线状态：`active`、`lapsed`、`revoked`、`unknown` 或 `unreachable`。
+
+## 退款与支付争议
+
+全额退款或支付争议会立即在线将该许可证标记为 `revoked`。您持有的密钥在到期日前仍可通过离线校验：因为该密钥是签发时对已付费周期的签名凭证，提前使其离线失效会中断后续争议胜诉客户的正常部署。若争议最终裁定支持您，许可证将恢复至对应订阅状态。在密钥到期前，在线校验是吊销状态传达到部署实例的途径。

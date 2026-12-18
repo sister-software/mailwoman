@@ -1,0 +1,50 @@
+---
+title: 什么能够支撑模型质量声明？
+description: 为什么数据来源谱系、独立评估地址以及配对发布对比分别回答不同的问题。
+role: explanation
+source-of-truth: packages/corpus/data/address-source-register.json, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/PROVENANCE.json, packages/mailwoman/tools/eval-harness/release/current-spec.ts, docs/engineering/HOLDOUT_AND_EVALUATION.mdx, docs/engineering/CONTRIBUTING_MODEL_WORK.mdx
+verified-with: published @mailwoman/neural-weights-en-us v12.7.0 (model 12.6.0) records and registered release requirements v24, inspected 2026-12-16
+---
+
+# 什么能够支撑模型质量声明？
+
+对单条地址给出看似合理的解析结果，只能说明 Mailwoman 针对该输入返回了什么，而无法说明解析器在未学习过的地址上有多少概率能够解析正确。一项可靠的质量声明需要三部分支撑：训练数据谱系、独立评估集，以及与已发布模型的对比结果。
+
+## 目录中的地址语言 \{#address-languages-in-the-catalogue\}
+
+Mailwoman 在 [publiccode.yml](https://github.com/sister-software/mailwoman/blob/main/publiccode.yml) 中列出了地址输入语言。[支持目标](https://github.com/sister-software/mailwoman/blob/main/packages/codex/lib/support/targets.json)涵盖英语、荷兰语、法语、德语、意大利语、日语、书面挪威语（Norwegian Bokmål）、波兰语、葡萄牙语、西班牙语和瑞典语。每项支持目标都明确了 Mailwoman 实际测试的国家/地区、输入语言、书写文字以及最深地址组件层级。例如，日语目标覆盖的是美国地址中直至 `locality` 的层级。
+
+目录中还包含模型 `v9.4.0` 训练数据源所涉及的其他语言。这些训练样本可能短至一条街道名称，因此仅仅出现在训练源中，并不能说明模型在完整地址上的准确率。
+
+- [片段配方](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/build.ts)使用了克罗地亚语、捷克语、丹麦语、芬兰语、斯洛伐克语和斯洛文尼亚语的[街道与城市样本](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/sources.ts)；[场所配方](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/sub-venue.ts)包含加泰罗尼亚语。
+- 国家级地址名录提供了阿塞拜疆语（`opendata-az`）、爱沙尼亚语（`ads`）、法罗语（`adressur-fo`）、拉脱维亚语（`lv-varis`）和罗马尼亚语（`ro-retea-scolara`）。
+- OpenStreetMap 数据源包含白俄罗斯语和俄语区名（`osm-by`、`osm-ru`）以及乌尔都语地址（`osm-pk`）；越南语配方（`rendered-vn-register`）补充了坊（ward）、郡/县（district）和街道格式。
+- [训练配置](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/training-configs/v9.4.0-bytestem-global-v094-s42.yaml)包含简体中文单元模式（`coarse-placer-cn-units`）、来自台湾的繁体中文地址（`gcis-tw`、`overture-tw`）以及韩语地址（`juso-kr`、`localdata-kr`）。
+
+训练清单按数据源统计样本数。由于单个数据源可能包含多种语言，这些统计值无法告诉我们模型在每种语言上具体见过多少条样本。目录排除了仅根据国家代码或共用文字推断出来的语言。
+
+## 训练样本从何而来 \{#where-the-training-examples-came-from\}
+
+[地址数据源登记册](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/address-source-register.json)记录了各数据源的发布方、源 URL、使用决策以及许可条款。语料库中的每一行都保留了来源标识符、版本、许可证和地址角色。标记为邮寄地址的数据行可以是准确的源数据，但不一定指向某栋建筑的坐标点。来源谱系向读者说明了模型从哪些证据中学习以及适用哪些条款，却无法衡量训练出的模型能否正确解析新地址。
+
+`@mailwoman/neural-weights-en-us` 的[模型卡](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)指明了已训练模型及其语料版本 `v0.9.4-compact`。[有效训练清单](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/corpus/data/training-manifests/v0.9.4-compact.effective.json)记录了实际进入训练器的数据源。该软件包的[溯源记录](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)将已发布的权重文件与该语料关联起来。借助这些标识符，审查者可以核查后续评估集是否与模型的训练输入存在重叠。
+
+该溯源记录列明了源自 OpenStreetMap 的训练输入。无论运营方是否为地理查询安装了 OpenStreetMap 地址点数据库，这些输入在模型训练历史中的位置都不会改变。可选的查询数据库拥有各自的产物和来源记录，因此模型的训练声明不能用来标识某个选定地理编码坐标的来源。[数据与许可](/product/data-and-licensing#openstreetmap-attribution)记录了各自独立的署名问题。
+
+## 为什么评估地址必须相互独立 \{#why-evaluation-addresses-must-be-independent\}
+
+如果训练集和评估集包含同一条地址的不同变体，得分就可能奖励模型对熟悉样本的记忆。Mailwoman 的[留出集与评估规范](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/HOLDOUT_AND_EVALUATION.mdx)会将相关地址行分组、冻结评估集合、核验标注，并审计评估集与已发布模型及候选模型训练谱系之间的重叠情况。它将样本划分为 `verified_unseen`、`unseen_by_candidate`、`known_overlap` 和 `unknown`。模型之间的配对比较仅使用 `verified_unseen` 数据行，以确保两个模型都在各自训练谱系之外的地址上接受检验。
+
+评估还必须说明其数据行覆盖了哪些地区、地址形式和数据源。某一个国家或某种地址形式上的结果，不能推导出另一国家或另一种形式的准确率。没有准入评估行的国家处于“未测量”状态；要得出零分结论，则需要存在准入评估行并且实际测得失败结果。
+
+## 发布对比增加了什么证据 \{#what-a-release-comparison-adds\}
+
+候选模型会与用户实际可安装的已发布权重进行对比，两者均通过已发布 `model.onnx` 的 SHA-256 摘要加以标识。发布流程会在同一组冻结数据行上对两个模型评分，并报告各项必需的国家与能力指标，包括实测退步项。其发布判定仅适用于该候选产物以及本次读取所使用的注册发布规范。[模型开发操作手册](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx)定义了这一流程，带日期的[评估记录](https://github.com/sister-software/mailwoman/tree/main/docs/records/evals)则给出了具体的产物、数据行、结果与发布判定。
+
+[已注册的 v24 规范](https://github.com/sister-software/mailwoman/blob/main/packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v24.json)通过各自不同的 `model.onnx` SHA-256 摘要，标识了已发布的 `12.2.0` 基线模型和 `v9.4.0` seed 42 候选模型（`12.6.0`）。[确认记录](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/2026-12-10-release-requirements-v24.md#4-the-confirmation-read)报告了该候选模型在 17 项检查中全部获得 `pass` 发布判定，且其 Lean 4 证明证书已通过验证。上文模型卡所标识的权重文件，正是通过这些检查的同一份权重。
+
+本次对比在五个集合上使用了 `20,464` 条 `verified_unseen` 数据行，其中包括覆盖九个目标国家的 `8,623` 条数据行，用于精确解析目标与地理编码检查。与已注册的 `12.2.0` 基线相比，各国等权精确解析目标值持平在 `0.9807`（`−0.0000`，95% 置信区间 `[−0.0039, +0.0039]`），`geocode` 指标从 `0.8606` 变为 `0.8595`（`−0.0011`，`[−0.0042, +0.0019]`）。同一份记录也报告了处于注册最低标准之内的实测下降项：西班牙语精确解析率在 `1,000` 条数据上从 `0.9560` 降至 `0.9470`（注册最低要求为 `0.8000`）；无提示印度地理编码率在 `632` 条数据上从 `80.54%` 降至 `79.11%`，而有提示印度精确解析率从 `0.9241` 升至 `0.9320`（注册最低要求为 `0.5000`）。该发布判定确立了候选模型在 v24 规范下于这五个确认集合上的表现，但不代表这些集合之外地址的实测指标。
+
+数据源登记册回答训练数据来自何处；留出评估集合回答测试了哪些独立地址；配对发布报告回答特定候选模型在既定要求下相对于特定已发布模型的表现。这些记录衡量的都是地址解析能力。建筑物是否存在、邮件是否可投递以及坐标是否精确，均需要其他证据。地理质量本身需要独立的数据版本标识以及独立已知的位置基准。[当前产品边界](/product/limits-and-status)区分了已发布功能与已匹配发布版本的评估证据，[置信度与歧义](./confidence-and-limits.mdx)则解释了为什么单个节点得分无法替代上述评估。
+
+如需检验模型在您自身业务地址上的表现，请[评估一组已标注样本](../guides/evaluate-your-addresses.mdx)，并在决定某项差异是否影响您的应用之前逐条复核。

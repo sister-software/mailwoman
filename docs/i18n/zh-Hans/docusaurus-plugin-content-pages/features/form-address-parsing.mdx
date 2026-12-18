@@ -1,0 +1,70 @@
+---
+title: 表单地址解析
+description: 在毫秒内将结账页和录入表单中的单行地址拆分为结构化的单元、街道、城市与邮政编码字段。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="表单地址解析"
+	title="别再让七个输入框的地址表单流失订单"
+	lead="结账页每多一个输入框都会拉低转化率；但如果直接接收单行自由文本，一旦客户把公寓号贴在街道前面、省略逗号或在第一行输入商铺名称，下游履约就会出错。Mailwoman 在毫秒内将杂乱的单行文本转换为带标签的街道、单元、城市和邮政编码字段，并附带精确的字符偏移位置。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "运行首次解析", to: "/start" },
+		{ label: "在浏览器中运行", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## 测试客户实际粘贴的地址 \{#test-what-your-customers-paste\}
+
+<ParserPlayground
+	compact
+	heading="解析杂乱的单行结账地址"
+	lead="粘贴商铺地址、公寓单元、国际邮政编码、邮政信箱或配送备注。预训练模型随 npm 包直接分发，无需任何数据库或外部 API。"
+/>
+
+## 为什么正则表达式拆分器会在履约时悄然失效 \{#why-regex-splitters-silently-break-fulfillment\}
+
+正则表达式在测试环境面对 `123 Main St, Austin, TX 78701` 时表现良好，却会在生产环境中栽在真实买家的输入上。客户可能把 `Apt 4B` 写在开头、省略逗号、在门牌号前加上店名，或在仅支持快递的订单里填写邮政信箱。表单照常提交且不报错，仓库打出残缺的面单，最终由您承担派送失败或客服工单成本。
+
+Mailwoman 会先对每条输入进行查询类型分类（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`，或对非地址文本执行拒识），再提取带有精确字符跨度的各个组件：
+
+| 客户输入内容                               | 数据库存储结果                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`、`house_number: 350`、`street: 5th Ave`、`locality: New York`、`region: NY`、`postcode: 10118` |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`、`house_number: 221B`、`street: Baker St`、`locality: London`、`postcode: NW1 6XE`       |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`、`locality: Austin`、`region: TX`、`postcode: 78767` —— 在快递拒收前即标记为邮政信箱    |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`、`street: W 34th St`、`locality: Manhattan` —— 标记为交叉路口而非可投递门牌                 |
+
+## 在录入环节修正拼写错误，而不擅自覆盖客户意图 \{#fix-typos-at-intake-without-overwriting-customer-intent\}
+
+静默自动改写极具风险：将客户输入的生僻街道名擅自替换成同城另一条道路，造成的后果往往比保留原始输入更严重。由于 Mailwoman 同时返回规范化组件以及映射回原始字符串的字符偏移表，您的前端界面可以原地高亮缺失的门牌号或无效的邮政编码，让客户在支付前亲自确认。
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## 拦截引发承运商附加费的边界场景 \{#catch-the-edge-cases-that-generate-carrier-surcharges\}
+
+- **邮政信箱与包裹柜：** 在结账完成前将非实体街道地址从 UPS 或 FedEx 陆运渠道中分流出去（参阅[处理邮政信箱](/guides/handle-po-boxes)）。
+- **交叉路口与地标：** 将街角路口和公共地标与可投递的建筑门牌区分开来（参阅[处理交叉路口](/guides/handle-intersections)、[处理地标查询](/guides/handle-landmark-queries)）。
+- **国家邮政编码校验：** 将解析字段与各国邮政编码规则结合，在提交前拦截输错的邮编（参阅[地址录入校验](/features/address-validation)、[电商结账](/features/ecommerce-checkout)）。
+
+<FeatureCTA
+	heading="用 22 MB 全球解析器替代脆弱的地址正则表达式"
+	lead="在 Node.js 或 TypeScript 中零外部 API 调用地提取单元、门牌号、街道、邮政编码及精确字符跨度。"
+	links={[
+		{ label: "首次解析教程", to: "/start" },
+		{ label: "电商结账与表单录入", to: "/features/ecommerce-checkout" },
+		{ label: "C 版 libpostal 对比 Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

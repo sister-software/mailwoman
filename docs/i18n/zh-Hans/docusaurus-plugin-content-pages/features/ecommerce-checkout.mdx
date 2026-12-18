@@ -1,0 +1,46 @@
+---
+title: 电商结账与表单录入
+description: 在结账页支持单行粘贴地址，在买家浏览器标签页内零 API 密钥计费完成解析与校验，拦截快递不可达的邮政信箱，并削减付费 USPS CASS 开支。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="电商与零售"
+	title="更快捷的结账体验，零按按键 API 账单，大幅减少派送失败"
+	lead="买家常会把公寓号贴在街道前面、漏掉逗号，或在地址栏里填入门禁密码。托管结账 API 不仅对每一次按键计费，仍会放行大量错误录入。Mailwoman 直接在买家的浏览器标签页内完成单行地址解析与校验——零 API 密钥、零网络延迟、固定许可费用。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "对比校验 API", to: "/compare/address-validation-apis" },
+		{ label: "浏览器集成指南", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## 在 WebAssembly 中测试真实结账输入 \{#test-real-checkout-inputs-in-webassembly\}
+
+<ParserPlayground
+	compact
+	heading="直接在浏览器中体验结账地址解析"
+	lead="点击「商铺 + 公寓」、「英国邮编」、「邮政信箱」或「配送备注」——或粘贴任意杂乱的客户地址，即时查看字段提取效果。"
+/>
+
+## 止住结账 API 与退件造成的利润流失 \{#stop-bleeding-margin-on-checkout-apis-and-returned-parcels\}
+
+- **流量高峰零账单惊吓：** 托管自动补全与结账采集 API 每千次查询收费 $10–$41+（Google Address Validation 为每千次 $17）。一次限时秒杀或爬虫突增就会直接演变为计划外的巨额 API 账单。Mailwoman 从您自己的 CDN 分发静态 WebAssembly 资源，商业许可证固定为每月 $250（或免费 AGPL）。
+- **在扣款前拦截缺失单元号与邮政信箱：** 在客户端准确拆分 `house_number`、`street`、`unit` 与 `postcode`，以便在打印面单前提示补充漏填的房间号，或拦截快递禁寄的 `po_box` 地址。
+- **不再为拼写错误与重复提交消耗 CASS/DPV 额度：** Mailwoman 并非 USPS CASS/DPV 或 Royal Mail PAF 投递点验证服务。若承运商仍要求最终的 USPS DPV 认证，可先在浏览器端运行 Mailwoman 清洗、结构化并过滤杂项文本，仅将有效且已提交的订单送往付费校验服务。
+- **防止未提交的买家数据流向第三方广告网络：** 尚未提交的结账按键输入绝不会离开买家的浏览器标签页，也不存在可供爬虫窃取的客户端 API 密钥。
+
+若计划将高流量电商站点从按量计费的结账 API 迁出，可在 [Smarty、Loqate、Melissa 与 Lob 对比 Mailwoman](/compare/address-validation-apis) 中核算成本，或阅读[在浏览器中解析地址](/guides/parse-in-browser)。
+
+<FeatureCTA
+	heading="在大促旺季前消除按按键结账费用"
+	lead="通过 WebAssembly 在本地解析单行买家输入，在支付完成前拦截缺失单元号与邮政信箱，并享受统一固定许可费率。"
+	links={[
+		{ label: "Smarty、Loqate 与 Lob 对比", to: "/compare/address-validation-apis" },
+		{ label: "浏览器端解析指南", to: "/guides/parse-in-browser" },
+		{ label: "月度成本计算器", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

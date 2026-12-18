@@ -1,0 +1,222 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Mapbox Geocoding v6
+description: 从每千次 $5 的永久存储费用、MapLibre 兼容性、杂乱地址解析与本地隐私边界等维度，对比 Mailwoman 与 Mapbox Geocoding API v6（Temporary 与 Permanent 档位）。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mapbox"
+	title="Mapbox Geocoding 对比 Mailwoman"
+	subtitle="Mapbox 为消费级应用提供精美的矢量地图以及 Search Box 和 Geocoding v6 API。当每千次 $5 的永久存储档位超出预算、团队迁移至 MapLibre GL，或客户地址必须留在自有基础设施内时，团队通常会切换至 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "测算 Mapbox 节省空间 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 万次可存储查询",
+			competitorLabel: "Mapbox Permanent",
+			competitorValue: "$4,500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "Temporary 档位存储权",
+			competitorLabel: "Mapbox Temp",
+			competitorValue: "禁止存储",
+			mailwomanValue: "永久存储",
+		},
+		{
+			label: "底图绑定",
+			competitorLabel: "Mapbox SDK",
+			competitorValue: "专有生态",
+			mailwomanValue: "MapLibre / 任意底图",
+		},
+		{
+			label: "浏览器 WASM 解析器",
+			competitorLabel: "Mapbox",
+			competitorValue: "远程 API",
+			mailwomanValue: "0 次网络请求",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mapbox"
+	competitorPoints={[
+		"您已采购 Mapbox GL JS 或移动端 Navigation SDK，希望在同一供应商账单中打包商业 POI 搜索与实时路况导航。",
+		"您的查询仅限每月 10 万次以内的瞬时搜索框请求，从不在数据库中持久化保存坐标。",
+		"您不希望管理任何本地 SQLite 数据包。",
+	]}
+	mailwomanPoints={[
+		"您需要在数据库中持久化保存坐标，不愿承担 Mapbox 每千次 $5 的 Permanent Geocoding 费用（100 万次达 $4,500/月）。",
+		"您已从 Mapbox GL JS 迁移至 MapLibre GL 或 Protomaps，希望配套一套开源的地理编码与解析技术栈。",
+		"您运行批量地理编码、CRM 去重或结账解析，且客户地址不能离开您的 VPC 或浏览器。",
+		"您希望在查询前由内置神经网络解析器先行处理商户名称、套间号、中日韩文本与邮政信箱。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mapbox"
+	caption="Mapbox Geocoding v6 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "定价与坐标存储",
+			rows: [
+				{
+					topic: "临时查询",
+					competitor: {
+						value: "10 万次免费，超出 $0.75/千次",
+						detail: "Temporary Geocoding 禁止在数据库中存储或缓存任何坐标。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "跨 Node.js、容器与浏览器会话的不限量本地查询。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "永久坐标存储",
+					competitor: {
+						value: "50 万次内 $5/千次，超出 $4/千次",
+						detail: "Permanent Geocoding 无免费额度（100 万条记录高达 $4,500/月）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内含永久存储权",
+						detail: "基于开放国家名录或 OpenStreetMap 编码一次，即可永久留存坐标。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "架构与解析能力",
+			rows: [
+				{
+					topic: "生态契合度",
+					competitor: {
+						value: "专有 Mapbox SDK",
+						detail: "按 Token 计费的云端 API，受 Mapbox 商业条款约束。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 为 MapLibre 与自托管而生",
+						detail: "与 MapLibre GL、Protomaps、PMTiles 及 OSRM/Valhalla 天然契合。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "客户端解析",
+					competitor: {
+						value: "✕ 按按键调用 API",
+						detail: "Search Box 与 Autofill 按会话或请求计费，并实时上传用户输入草稿。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 浏览器端 WebAssembly",
+						detail: "在浏览器标签页内离线解析单行表单，无需 API 密钥，零按次计费。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "来源透明度与 BYOD",
+					competitor: {
+						value: "不透明混合数据集",
+						detail: "不提供逐行数据血缘，也无法叠加本地私有 CSV SQLite 图层。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 可审计溯源 + BYOD",
+						detail: "每条结果均记录来源数据集、版本日期与坐标落位等级，并支持挂载私有图层。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+将 Mapbox Geocoding v6 Permanent 费率（50 万次以内 $5/千次，超出部分 $4/千次）与 Mailwoman 固定费率许可证进行对比。
+
+<PricingCalculator providerIDs={["mapbox-permanent"]} compact />
+
+<AddressDiff
+	heading="Mapbox 如何处理需要存储的公寓地址？"
+	intro="只要持久化保存哪怕一条匹配坐标，就必须离开 Mapbox 免费临时档位，改用 $5/千次的 Permanent Geocoding："
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Mapbox Permanent"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="存储坐标按 $5/千次 计费"
+	competitorMeta="只要后端保存匹配到的经纬度，就必须调用零免费额度的 Permanent 端点。"
+	mailwomanOutcome="WASM 解析 · 本地地理编码"
+	mailwomanMeta="在浏览器或 Node.js 中干净拆分前置公寓单元，在本地匹配美国 National Address Database，并永久保存坐标。"
+/>
+
+## 为什么团队从 Mapbox 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "终结每千次 $5 的 Permanent Geocoding 账单",
+			body: "为物流站点、房源列表或分析数据表存储坐标，会让您脱离 Mapbox 免费临时档位并进入 $5/千次的 Permanent Geocoding（100 万行达 $4,500/月）。Mailwoman 固定许可证在任意规模下始终为 $250/月。",
+		},
+		{
+			title: "彻底完成向 MapLibre 与 Protomaps 的迁移",
+			body: "许多已将 Mapbox GL JS 替换为开源 MapLibre GL 的团队，仍在为地理编码向 Mapbox 付费。Mailwoman 用不足 1 GB 的 SQLite 地理编码器与神经网络解析器替换这最后一块专有拼图。",
+		},
+		{
+			title: "将结账与 CRM 地址严格留在自有边界内",
+			body: "提交前在浏览器 WebAssembly 中完成地址解析，并在自有 VPC 内执行地理编码，无需暴露公开 API Token，也不向第三方传输 PII。",
+		},
+		{
+			title: "审查精确的数据来源血缘与落位等级",
+			body: "Mailwoman 明确区分屋顶、入口、街道与邮编级匹配，并在每条结果中返回对应的国家地址名录或 OpenStreetMap 快照来源。",
+		},
+	]}
+/>
+
+参阅 [Mapbox 定价](https://www.mapbox.com/pricing)。
+
+<CompareCTA
+	heading="以固定成本将 Mailwoman 与 MapLibre 完美搭配"
+	lead="用本地解析、开放国家名录与永久坐标存储，取代每千次 $5 的 Permanent Geocoding 账单。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "浏览器端地址解析", to: "/features/browser-address-parsing" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

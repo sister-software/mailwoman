@@ -1,0 +1,140 @@
+---
+title: 添加地名自动补全
+description: 运行一个地名建议端点，并检查哪些输入事件会触发请求。
+role: guide
+source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
+verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 添加地名自动补全
+
+使用 `@mailwoman/neural-weights-en-us` 中的有限状态转换器（FST），在用户输入时实时推荐**地名**。该功能无需地理数据库即可运行。每条建议都包含一个地名及其 Who's On First ID；坐标、街道地址和投递证据则需要其他数据源提供。本指南将启动一个本地 JSON 端点，并用一组固定的键入事件对其进行验证。
+
+## 前置条件 \{#prerequisites\}
+
+<CommonPrerequisites />
+
+安装示例所需的两个软件包：
+
+```sh npm2yarn
+npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+```
+
+启动服务器前，请确认当前项目中存在 `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin`（该路径相对于项目目录）。[数据与区域设置参考](../reference/data-and-locales.mdx)区分了此地名索引与用于解析坐标的地理数据库。
+
+本机的 3000 端口必须处于空闲状态，以供本地端点监听。
+
+## 1. 启动建议端点 \{#1-start-a-suggestion-endpoint\}
+
+将以下代码保存为 `autocomplete-server.ts`。它只加载一次 FST，并在本机提供 `GET /suggest?q=...` 接口。在下一步验证端点时，请保持此进程运行。
+
+```ts
+import { createServer } from "node:http"
+import { readFile } from "node:fs/promises"
+import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
+
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url ?? "/", "http://localhost")
+
+	if (url.pathname !== "/suggest") {
+		response.writeHead(404).end()
+
+		return
+	}
+
+	const query = url.searchParams.get("q")?.trim() ?? ""
+
+	const entries: Suggestion[] =
+		query.length < 3
+			? []
+			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
+					({ name, placetype, wofID }) => ({ name, placetype, wofID })
+				)
+
+	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
+})
+```
+
+在第一个终端中运行 `node autocomplete-server.ts`，服务器会输出：
+
+```text
+Serving suggestions at http://127.0.0.1:3000/suggest
+```
+
+## 2. 检查键入事件 \{#2-check-typed-inputs\}
+
+在同一项目中将以下文件保存为 `autocomplete-check.ts`。它会向运行中的端点发送七个输入事件。客户端会跳过去除首尾空白后长度不足三个字符的输入，并在去除空白后与上一次请求相同时抑制重复请求。这些规则由应用程序自行决定。
+
+```ts
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+let requests = 0
+let lastQuery = ""
+
+for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
+	const query = input.trim()
+
+	if (query.length < 3) {
+		console.log(`${JSON.stringify(input)}: skipped (short)`)
+
+		continue
+	}
+
+	if (query === lastQuery) {
+		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
+
+		continue
+	}
+
+	lastQuery = query
+	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
+
+	requests++
+
+	if (!response.ok) throw new Error(`HTTP ${response.status}`)
+	const data = (await response.json()) as { entries: Suggestion[] }
+
+	console.log(
+		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
+	)
+}
+
+console.log(`HTTP requests: ${requests} of 7 input events`)
+```
+
+在服务器运行的同时，在第二个终端运行 `node autocomplete-check.ts`。在示例运行中，客户端输出如下：
+
+```text
+"s": skipped (short)
+"sa": skipped (short)
+"san": San Antonio (locality); San Diego (locality)
+"san ": skipped (unchanged)
+"san f": San Francisco (locality); San Fernando (locality)
+"san fr": San Francisco (locality); San Francisco Township (localadmin)
+"san franc": San Francisco (locality); San Francisco Township (localadmin)
+HTTP requests: 4 of 7 input events
+```
+
+七个输入事件中只有四个发起了 HTTP 请求：`san`、`san f`、`san fr` 和 `san franc`。前两个事件未达到本示例设定的三字符长度要求，`san ` 在去除尾部空格后与已经请求过的 `san` 相同。服务端同样会检查过短的查询，因此直接访问端点时也遵循相同的长度规则。`dedupeByName: true` 会为每个展示名称仅保留一条记录，这使得 `san franc` 的第二条建议与 CLI 的默认输出不同——[功能能力页面](/product/capabilities#place-name-autocomplete)上的 CLI 示例未开启按名称去重。
+
+客户端检查结束后，端点仍会继续运行，完成后可按 Ctrl+C 停止。在实际应用中，可以采用相同的去空白、最小长度和防重复规则将搜索框当前值发送至 `/suggest`。当由浏览器页面调用时，请从应用同源提供该端点，将返回的 `entries` 渲染为可选地名建议，并保留每项的 `wofID` 作为其地点标识。本示例统计了一组固定键入序列的请求次数；在选定防抖延迟前，请结合您的宿主机与真实输入分布实测响应延迟。
+
+FST 返回的是经过排序的地名词典名称及每条建议对应的 `wofID`。有关提供坐标的独立查询过程，请参阅[为什么地理编码坐标具有精度等级](/explanation/geocoding)；有关证据边界，请参阅[置信度分数能说明什么](/explanation/confidence-and-limits)。

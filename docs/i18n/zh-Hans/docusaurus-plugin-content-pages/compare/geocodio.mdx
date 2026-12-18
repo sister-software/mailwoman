@@ -1,0 +1,236 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 对比 Geocodio
+description: 从全球国家覆盖范围（240+ 国对比 6 国）、定价（$1/千次按量与 $1,350/月 Unlimited 对比 $250/月）、本地 PII 驻留以及独立解析能力等维度，对比 Mailwoman 与 Geocodio。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocodio"
+	title="Geocodio 对比 Mailwoman"
+	subtitle="对于需要永久存储以及开箱即用的美国人口普查区、国会选区和时区附加字段的美加团队而言，Geocodio 广受好评。当业务扩展到 Geocodio 支持的 6 个国家之外、调用量超出 $1/千次按量或 $1,350/月 Unlimited 预算，或需要本地解析与零云端 PII 出境时，团队会选择 Mailwoman。"
+	actions={[
+		{ label: "购买商业许可证", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "对比 Geocodio 成本 ↓", to: "#cost", variant: "secondary" },
+		{ label: "遵循 AGPL 免费开始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "国家覆盖范围",
+			competitorLabel: "Geocodio",
+			competitorValue: "6 个国家",
+			mailwomanValue: "240+ 个国家与地区",
+		},
+		{
+			label: "每月 100 万次按量查询",
+			competitorLabel: "Geocodio PAYG",
+			competitorValue: "$925/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "不限量固定方案",
+			competitorLabel: "Geocodio Unlimited",
+			competitorValue: "$1,350/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "独立地址解析器",
+			competitorLabel: "Geocodio",
+			competitorValue: "仅限远程 API",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "对比详情" },
+		{ id: "cost", label: "成本计算器" },
+		{ id: "why-switch", label: "为什么切换" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocodio"
+	competitorPoints={[
+		"您的地址范围仅限美国、加拿大、墨西哥、澳大利亚、新西兰或英国（英国需订阅 Flex/Unlimited 并签署英国附加协议）。",
+		"您高度依赖 Geocodio 开箱即用的美国附加数据字段（人口普查 FIPS/普查区、国会与州议会选区、学区、ACS 人口统计与时区）。",
+		"您希望零运维上传 CSV，且用量停留在每日 2,500 次免费查询或小规模按量计费范围内。",
+	]}
+	mailwomanPoints={[
+		"您的客户或货运覆盖欧洲、亚洲、拉丁美洲或非洲——超出 Geocodio 支持的 6 个国家。",
+		"您的月查询量超过约 32.5 万次（此时 $1/千次 PAYG 或 $315–$1,350/月的 Flex/Unlimited 方案已高于 Mailwoman 固定许可证）。",
+		"HIPAA、金融或数据主权合规要求将地址保留在您的 VPC 或浏览器内，且不愿为 Enterprise Unlimited 支付 $3,250/月。",
+		"您需要 22 MB 浏览器/Node 神经网络解析器、本地自动补全、非地址拒识或私有 BYOD SQLite 名录。",
+	]}
+/>
+
+## 对比详情 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocodio"
+	caption="Geocodio 与 Mailwoman 对比"
+	groups={[
+		{
+			title: "覆盖范围与定价",
+			rows: [
+				{
+					topic: "支持的国家",
+					competitor: {
+						value: "仅限 6 个国家",
+						detail: "美国、加拿大、墨西哥、澳大利亚、新西兰与英国（英国需 Flex 或 Unlimited 方案另加英国附加协议）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 全球（240+ 国家与地区、19 种文字）",
+						detail: "26 份官方国家地址名录、全球聚落数据、可选 OpenStreetMap 以及 BYOD 私有图层。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "按量计费与不限量方案",
+					competitor: {
+						value: "$1/千次 PAYG · $1,350/月 Unlimited",
+						detail:
+							"每日 2,500 次免费，超出 $1/千次（每增加 1 项数据附加字段多扣 1 次额度）；Flex $315–$725/月；Self-Service Unlimited $1,350/月；Enterprise Unlimited $3,250/月。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免费（AGPL）或固定 $250/月",
+						detail: "覆盖全部支持国家的不限量本地查询；托管费用另计。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "美国人口与选区附加字段",
+					competitor: {
+						value: "✓ 开箱即用的普查 / 选区附加数据",
+						detail: "内置 FIPS 编码、国会选区、ACS 人口统计与学区信息（每项附加字段多计 1 次查询）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "行政区划层级与 GeoJSON",
+						detail: "返回 Who's On First 行政区划层级、坐标与空间编码；不内置美国选区或 ACS 人口附加字段。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "存储、隐私与运行时",
+			rows: [
+				{
+					topic: "坐标存储",
+					competitor: {
+						value: "✓ 永久存储（含部分地区例外）",
+						detail:
+							"允许存储和转售大多数结果，但英国反向地理编码（合同终止后 12 个月）、新西兰邮编与澳大利亚邮寄数据存在例外限制。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永久存储",
+						detail: "受所安装的开放数据许可约束，无取消订阅后的删除条款。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自托管与 HIPAA / VPC 隐私",
+					competitor: {
+						value: "Enterprise Unlimited（$3,250/月）/ 本地部署需询价",
+						detail: "标准 PAYG 与 Flex 运行在 Geocodio 云端；HIPAA 与本地部署需升级企业档位。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 本地 VPC、浏览器或物理隔离",
+						detail: "包括 AGPL 在内的所有方案均在您自己的进程或容器中以不足 1 GB 内存运行。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自动补全与独立解析器",
+					competitor: {
+						value: "✕ 仅提供地理编码与批量 API",
+						detail: "无浏览器 WebAssembly 解析器或本地自动补全引擎。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 内置解析器与自动补全",
+						detail: "面向 Node.js 与浏览器的 22 MB 神经网络解析器，以及本地统一自动补全引擎。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 交互式成本对比 \{#cost\}
+
+将 Geocodio 的按量计费费率（每日 `2,500` 次免费，超出部分在不计数据附加字段倍率前为 `$1.00/千次`；Self-Service Unlimited 标价 `$1,350/月`）与 Mailwoman 固定费率自托管许可证进行对比。
+
+<PricingCalculator providerIDs={["geocodio"]} compact />
+
+<AddressDiff
+	heading="当客户数据表中出现国际地址时会发生什么？"
+	intro="Geocodio 仅覆盖 6 个国家（其中英国还仅限 Flex 与 Unlimited 方案）。一旦遇到这六个市场之外的国际地址，就不得不接入第二家地理编码器："
+	input="Straußstraße 27, 12623 Berlin, Germany"
+	competitorName="Geocodio"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+		{ tag: "country", text: "Germany" },
+	]}
+	competitorOutcome="超出支持国家范围"
+	competitorMeta="仅支持美国、加拿大、墨西哥、澳大利亚、新西兰及英国（仅 Flex/Unlimited），欧洲大陆、亚洲与南美洲均不在覆盖范围内。"
+	mailwomanOutcome="全球地址本地解析与地理编码"
+	mailwomanMeta="借助单个 22 MB 全球模型与本地 SQLite 图层，统一处理德国、法国、日本、台湾、巴西与美国地址。"
+/>
+
+## 为什么团队从 Geocodio 切换至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "一个引擎覆盖 240+ 国家与地区，无需维护两套系统",
+			body: "当应用在北美之外开始服务欧洲、日本、台湾或拉美用户时，Geocodio 的六国覆盖范围会迫使您引入第二家服务商。Mailwoman 用单个引擎同时覆盖北美与全球市场。",
+		},
+		{
+			title: "规模化后成本远低于 $1/千次 PAYG 与 $1,350/月 Unlimited",
+			body: "Geocodio 的 $1/千次 PAYG 在 100 万次查询时已达 $925/月（附加字段还会进一步翻倍），Self-Service Unlimited 标价 $1,350/月。Mailwoman 始终维持单一自托管固定许可费。",
+		},
+		{
+			title: "无需升级 $3,250/月方案即可满足 HIPAA 与受监管 PII 本地化",
+			body: "从第一天起即可在自有 VPC 或浏览器标签页内运行 Mailwoman，确保客户地址永不触及第三方服务器，无需升级至 Geocodio 的 $3,250/月 Enterprise Unlimited 方案。",
+		},
+		{
+			title: "本地解析杂乱单行表单并运行自动补全",
+			body: "Mailwoman 在 Node.js 或 WebAssembly 中离线解析商铺名、公寓单元、邮政信箱与交叉路口，并能拒识 92.75% 的非地址杂项。",
+		},
+	]}
+/>
+
+参阅 [Geocodio 定价](https://www.geocod.io/pricing/)与 [Geocodio 支持的国家](https://www.geocod.io/guides/supported-countries/)。
+
+<CompareCTA
+	heading="以固定成本在本地完成北美与全球地理编码"
+	lead="运行单个 22 MB 全球解析器与不足 1 GB 的 SQLite 地理编码器，覆盖 240+ 国家与地区，享永久存储权且零云端 PII 出境。"
+	links={[
+		{ label: "完整定价计算器", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Smarty 对比 Mailwoman", to: "/compare/smarty" },
+		{ label: "本地安装 Mailwoman", to: "/start" },
+	]}
+/>

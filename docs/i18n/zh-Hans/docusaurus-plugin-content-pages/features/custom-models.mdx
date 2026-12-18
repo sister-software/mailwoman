@@ -1,0 +1,45 @@
+---
+title: 定制区域与私有模型
+description: 委托定制针对您的区域地址习惯、专有设施命名或老旧 ERP 导出格式训练的 Mailwoman 私有解析器——按约定准确率目标交付并附带签名溯源信息。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="企业级模型"
+	title="当通用地址解析器难以攻克您的核心区域市场"
+	lead="Mailwoman 默认内置的 22 MB 全球模型开箱即支持 215+ 个国家与地区。当您的业务因区域地址习惯、双语混输或专有工业厂区命名而流失订单、消耗工程人力时，Sister Software 可为您训练面向实际地址数据深度调优的专属私有模型。"
+	actions={[
+		{ label: "预约沟通", kind: "schedule", primary: true },
+		{ label: "技术训练操作手册", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## 企业为何选择委托定制专属模型 \{#why-enterprises-commission-a-dedicated-model\}
+
+通用地理编码厂商往往将区域特例与企业内部命名约定视作边缘情况，迫使您的团队长期用脆弱的正则表达式打补丁。定制 Mailwoman 模型能将这些边界场景直接转化为一等精度能力：
+
+- **特定区域与双语市场：** 针对通用 API 频频失准的本地文字、非正式街区称呼或新兴市场邮政格式，显著提升解析与消歧准确率。
+- **专有设施与厂区命名约定：** 让解析器准确识别医院病区、电信机柜、港口码头、电线杆编号或多栋园区，同时不破坏标准街道地址的解析效果。
+- **数十年积累的嘈杂老旧 ERP 导出：** 适配数百万条历史记录中反复出现的大型机截断字段、内部缩写以及区域简写习惯。
+- **彻底的数据隔离与离线交付：** 您的训练数据绝不会进入公开版 Mailwoman 发布物。成品模型以紧凑且经加密签名的产物形式交付，可直接运行在您的 VPC、边缘节点或物理隔离网络中，零出站遥测。
+
+## 合作交付流程 \{#how-an-engagement-works\}
+
+1. **范围界定与数据核查：** 在启动任何训练前，我们共同梳理目标市场、失败样本、准确率目标与数据驻留边界。
+2. **约定准确率验收标准：** 在启动 GPU 训练前，双方基于您真实业务中的未见留出地址明确具体的通过标准。
+3. **私有训练与签名交付：** 由 Sister Software 为您训练专属模型——或按书面协议授权您在自有基础设施上运行商业训练栈——并交付附带可验证溯源信息（`mwp1`）的紧凑权重文件，可选配期满后继续部署权限。
+
+如需查看公开开源模型的训练曲线，请前往[模型训练指标](/training)。评估加密训练授权与评测协议的工程师可查阅[定制区域模型训练手册](/guides/custom-regional-training-runbook)及[商业训练许可协议](/license/terms/commercial-training-2026-12)。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="规划私有区域或企业专属解析器"
+	lead="带上您的失败地址样本与目标准确率要求，我们将与您共同制定数据隔离方案、评测验收标准及离线交付方式。"
+	links={[
+		{ label: "定制区域模型训练手册", to: "/guides/custom-regional-training-runbook" },
+		{ label: "商业训练条款", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "模型训练指标", to: "/training" },
+	]}
+/>

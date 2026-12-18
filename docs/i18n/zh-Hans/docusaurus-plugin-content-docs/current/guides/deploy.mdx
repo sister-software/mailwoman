@@ -1,0 +1,111 @@
+---
+title: 在容器中部署服务端
+description: 使用已发布的 Mailwoman 容器镜像并以只读方式挂载拉取的地理数据，检查服务就绪状态并合理规划容器资源。
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+# 在容器中部署服务端
+
+按照本流程使用官方发布的容器镜像 `ghcr.io/sister-software/mailwoman` 运行原生 Mailwoman HTTP 服务端。该镜像已预装对应标签版本的全部已发布软件包以及模型权重，您只需将地理数据以只读方式挂载到容器中即可。
+
+每次发布都会推送一个以版本号标记的镜像，并将 `latest` 指向该版本。建议在部署中使用具体的发布版本号以锁定版本。以下示例使用 Podman，如果您使用 Docker，直接将命令中的 `podman` 替换为 `docker` 即可，两者的 `pull` 和 `run` 参数完全兼容。
+
+## 前提条件
+
+- 运行在 `linux/amd64` 或 `linux/arm64` 架构上的 Podman 或 Docker。多架构 OCI 索引同时发布了两个平台，默认使用 Mailwoman 原生 Rust N-API 神经网络推理引擎，并在需要时回退至 WebAssembly SIMD。
+- 一个通过 `mailwoman data pull` 填充的数据根目录。拉取步骤请参阅[安装、检查、回滚与清理本地数据](./operate-data.mdx)。
+
+## 1. 拉取地理数据
+
+本示例将全球地点候选库与华盛顿特区地址点安装到独立的数据根目录中：
+
+```sh
+npx mailwoman data pull places --data-root ./mailwoman-data
+npx mailwoman data pull us --only dc --data-root ./mailwoman-data
+```
+
+`--only` 会过滤同一命令中的所有数据包，因此需要单独拉取 `candidate`（即 `places`）。建议拉取前先加上 `--dry-run` 查看下载体积。
+
+## 2. 拉取容器镜像
+
+```sh
+podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+默认镜像（`:{{release.version}}` / `:latest`）基于 `node:24-slim` 构建，以非特权用户 `node`（UID `1000`）运行，从 `/data` 读取数据，并在 9895 端口同时提供 Mailwoman HTTP 接口和 OGC API 路由。
+
+如果运行环境禁止在容器内包含 Shell 或包管理器，可以拉取可选的 distroless 标签（`:{{release.version}}-distroless` / `:distroless`）。distroless 镜像以 UID `65532` 运行，入口点为 `/nodejs/bin/node`，因此覆写启动命令时需省略开头的 `node`，且挂载的数据目录必须对 UID `65532` 可读。
+
+## 3. 使用只读数据运行容器
+
+将数据根目录以只读模式挂载到 `/data`，同时启用只读根文件系统、移除所有 Linux 权能并挂载临时 `/tmp` 目录：
+
+```sh
+podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+	-v "$PWD/mailwoman-data":/data:ro \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+服务端会自动读取数据根目录中的生效版本并加载候选数据库：
+
+```text
+[mailwoman] gazetteer found — /geocode + /batch enabled (data root: /data)
+[mailwoman] HTTP + OGC API listening on http://0.0.0.0:9895
+```
+
+如果在未挂载数据的情况下启动容器，服务仍会保持运行并执行地址解析，但 `/geocode` 和 `/batch` 接口会返回 503，因为它们依赖地理数据。日志中会说明原因：
+
+```text
+[mailwoman] no gazetteer at /data — booting parse-only (/geocode + /batch answer 503).
+```
+
+挂载目录内的符号链接必须指向容器内同样存在的路径；指向宿主机路径的符号链接在容器内部会显示为缺失。
+
+已发布的数据包均采用 SQLite 回滚日志模式，因此可以直接使用 `:ro` 挂载。处于预写日志（WAL）模式的数据库需要可写目录来创建 `-shm` 文件，若以 `:ro` 挂载，查询会静默回退至 `admin` 等更粗粒度层级而非 `address_point`。如果您自行构建数据，请在只读挂载前先将每个 SQLite 文件切换为回滚日志模式。
+
+## 4. 检查就绪状态
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9895/health
+```
+
+```text
+200
+```
+
+`/health` 返回 200 表示服务端已开始响应，但在地理数据可用之前也可能返回 200。每次部署完成后，请发送一条已知地址以确认地理编码已命中地址点数据：
+
+```sh
+curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json" -d '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}'
+```
+
+挂载华盛顿特区地址数据后，响应会返回 `"resolution_tier":"address_point"` 以及完整的 `coordinate_source`。返回 503 说明服务端未在 `/data` 下找到地名词典；如果本应覆盖的地址只返回了 `admin` 层级，则说明服务端未能读取地址点数据。完整响应示例请参阅[运行 Mailwoman HTTP 服务端](../tutorials/run-a-server.mdx)。
+
+镜像内声明了 `HEALTHCHECK`：在 60 秒启动宽限期后，每 30 秒请求一次 `/health`，连续 3 次失败后将容器标记为不健康。由于已发布的 OCI 清单保留了多架构认证信息，Podman 会忽略内嵌的 `HEALTHCHECK` 元数据；请在 `podman run` 中传入 `--health-cmd`，或使用 `docker/docker-compose.yml` 中的显式 `healthcheck:` 配置块。Kubernetes 等编排平台同样需要将 `/health` 配置为就绪探针（readiness probe）和存活探针（liveness probe）。
+
+## 5. 验证签名并镜像至物理隔离网络
+
+每个已发布的多架构索引及各平台摘要均使用 Cosign 无密钥 OIDC 签名，并附带 BuildKit SLSA 溯源信息（`mode=max`）和 SPDX SBOM 认证：
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+如需将镜像连同其签名与 OCI 认证一并复制到私有或物理隔离镜像仓库，请使用 `oras copy --recursive` 或 `skopeo copy --all --preserve-digests` 按摘要镜像。
+
+## 6. 规划容器资源
+
+每个工作进程加载模型与索引的基线内存占用约为 400–600 MB，请结合自身并发负载额外预留裕量。数据文件直接从挂载卷读取而不会复制进容器，因此容器内部磁盘占用基本等于镜像体积。
+
+## 运行兼容服务端或自行构建镜像
+
+镜像中同时安装了 Nominatim、Photon 和 libpostal 兼容服务端。如需运行其中之一，请覆盖容器启动命令，例如 `node node_modules/@mailwoman/nominatim/out/cli/main.js`。仓库根目录的 `Dockerfile` 列出了每个服务端的命令和端口，`docker/docker-compose.yml` 展示了如何同时运行它们。如需从代码检出目录自行构建镜像，请在仓库根目录执行 `podman build --build-arg MAILWOMAN_VERSION={{release.version}} -t mailwoman:{{release.version}} .`。
+
+## 下一步
+
+[将 Nominatim、Photon 或 libpostal 客户端指向 Mailwoman](./use-a-compatible-http-client.mdx)给出了各兼容服务端的启动命令，[选择部署方式](/product/deployment)对比了库嵌入、浏览器端和服务端等部署方案。

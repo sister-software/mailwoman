@@ -1,0 +1,33 @@
+---
+title: Mailwoman 如何将文本转化为地址组件
+description: 文本形态、上下文标签得分、地名证据和解码器规则如何共同生成解析树。
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Mailwoman 如何将文本转化为地址组件
+
+在 `apt 4b 350 5th ave new york ny 10118` 中，为什么 `New York` 会被识别为 `locality`，而 `NY` 会被识别为 `region`？它们的角色取决于周围的地址上下文。Mailwoman 会结合整行文本为候选标签打分，运用结构规则选出连贯的解读，并将带标签的文本跨度以树结构返回。之后再由独立的地理查询来决定某个名称究竟指向哪一个真实地点。
+
+## 在模型决策前，文本本身已提供线索 \{#the-text-supplies-clues-before-the-model-decides\}
+
+运行时会先对输入执行规范化，再计算查询形态。分类器在标注之前也可以调整字母大小写。在该示例中，`input` 和 `normalized.normalized` 均保持为 `apt 4b 350 5th ave new york ny 10118`，而 `tree.raw` 为 `Apt 4B 350 5TH Ave New York NY 10118`。返回节点的偏移量均以 `tree.raw` 为基准：`[19, 27)` 从该字符串中截取出的正是 `New York`。[首次解析教程](../start.mdx)展示了完整的解析树。
+
+查询形态阶段会提取词组结构、邮政编码形态文本等线索。在[该输入的解析追踪](../tutorials/inspect-a-parse.mdx)中，`10118` 同时匹配了 `us_zip`、`fr_postcode` 和 `de_postcode`。这代表同一组五个字符符合三种可能的编码格式，而非指向三个目的地。整行输入随后被归类为 `structured_address`，从而进入完整解析路径。而明确的纯邮政编码或纯地名查询则会走快速路径，无需神经网络标注即可构造出更简洁的结果。
+
+## 模型在上下文中为组件角色打分 \{#the-model-scores-roles-in-context\}
+
+在完整路径中，短语分组器会提出候选边界，已发布的 en-US 分类器会将输入切分为 SentencePiece 片段。模型在读取周边上下文的同时，为这些片段的各个组件标签打分：`350` 位于 `5TH Ave` 之前，而 `New York` 位于街道与 `NY 10118` 之间，这些相邻内容都会影响标签得分。在这一阶段，模型仅给出各候选标签的分数，解码器尚未选定最终标签序列。
+
+每个组件标签都具有起始形式（`B-locality`）、延续形式（`I-locality`）和外部形式（`O`）。多片段地名因此可以由 `B-locality` 开始、以 `I-locality` 延续，而不会裂成两个无关名称。[结果架构](../reference/schema.mdx#component-tags)列出了所有组件标签。
+
+可选的有限状态转换器（FST）地名索引可以在解码前调整匹配标签的得分。当权重包中存在该索引时，运行时会自动加载它。命中该索引表示相应文本作为地名出现在索引中，并不为其分配地点身份或坐标；上下文和其他标签得分仍然会影响最终解读。
+
+## 解码器选择跨度并构建解析树 \{#the-decoder-selects-spans-and-builds-a-tree\}
+
+如果分类器孤立地为每个片段选取最高分标签，就可能出现以 `I-locality` 开头的组件，或者在单词中间切换标签。默认分类器在合法的 BIO 转移约束下运行 Viterbi 搜索。该搜索比较的是完整标签序列的总分，因此某个片段可能会选用单独得分略低的标签，以换取更优的合法整句序列。搜索结束后，词内一致性修复、邮政编码修复和单元号修复还可能进一步调整标签。最后，树构建器将选定的标签转换为字符跨度，并将每个节点挂载到兼容的父节点下。
+
+在该示例中，返回的解析树将 `New York` 置于 `NY` 之下，并将街道和邮政编码置于 `locality` 之下。解析树记录的是解析器对文本的解读：存在 `house_number` 节点并不证明该建筑物真实存在，存在 `locality` 节点也不指明它对应哪条地理记录。配置好的定位器可以在解析之后为其附加地点身份和坐标。[为什么地理编码坐标具有精度等级](./geocoding.mdx)解释了这一独立的查询过程。
+
+地名索引只能在本地索引文件包含匹配名称时辅助接近的标签决策；BIO 转移约束保证序列结构合法，但无法将错误的标签变成事实正确的标签。节点的置信度描述的是其标签决策，其局限性详见[置信度与歧义](./confidence-and-limits.mdx)。如需查看确切的标签、跨度及各值来源，请参阅[检查解析背后的决策教程](../tutorials/inspect-a-parse.mdx)和[结果架构](../reference/schema.mdx)。
