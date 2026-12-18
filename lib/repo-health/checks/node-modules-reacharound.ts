@@ -139,6 +139,9 @@ const ALLOWED: Record<string, string> = {
 	// `weightsCachePackageDir` is the inverse of a resolution rather than a substitute for one:
 	// the directory doesn't exist yet when the layout is needed, so there's no path to resolve.
 	"packages/neural/lib/weights.ts": "weightsCachePackageDir — the single home for the npm-prefix cache layout",
+	// Inspects /app/node_modules inside the built container image and launches its installed drop-in CLI.
+	"lib/release-kit/release/smoke/container.ts":
+		"inspects /app/node_modules inside the built container image and launches the image's installed drop-in CLI",
 }
 
 /**
