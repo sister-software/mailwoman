@@ -1,0 +1,48 @@
+---
+title: Dublettenerkennung für Adressen
+description: Normalisieren Sie unsaubere Adressdatensätze, bilden Sie Kandidatenblöcke und bewerten Sie Übereinstimmungen, während Wohnungsnummern und Wohneinheiten zuverlässig getrennt bleiben.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Dublettenerkennung für Adressen"
+	title="Kundendatensätze deduplizieren, ohne direkte Nachbarn zusammenzuführen"
+	lead="Zwei verschiedene Wohnungen zu einem Kundenprofil zusammenzuführen ist ein Compliance-Albtraum – Rechnungen, Policen oder medizinische Unterlagen landen bei einer anderen Mietpartei. Unbereinigte Dubletten verschwenden hingegen Marketingbudget und verfälschen Auswertungen. Mailwoman vergleicht Adressen anhand strukturierter Komponenten, sodass Abkürzungen übereinstimmen und unterschiedliche Wohnungsnummern niemals kollidieren."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Leitfaden: Datensätze abgleichen", to: "/guides/match-records" },
+		{ label: "CRM- und MDM-Anreicherung", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Warum Levenshtein- und Trigramm-Abgleich bei Adressen versagen
+
+Zeichenkettenähnlichkeit behandelt jedes Zeichen gleich. Für eine Fuzzy-Metrik sind `Apt 4A` und `Apt 4B` zu 97% identisch – ein strenger Schwellenwert führt daher stillschweigend zwei verschiedene Haushalte zusammen. Gleichzeitig unterscheiden sich `350 5th Ave Ste 4B` und `350 Fifth Avenue #4B` um neun Zeichen, sodass ein enger Schwellenwert die offensichtliche Dublette übersieht.
+
+Mailwoman parst beide Zeichenketten vor dem Scoring in typisierte Felder (`house_number`, `street`, `unit`, `locality`, `postcode`):
+
+| Datensatz A                                 | Datensatz B                              | Komponentenbasiertes Ergebnis                                                                        |
+| ------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Stimmt über Hausnummer, normalisierte Straße, Wohneinheit, Ort und Postleitzahl überein.             |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Unterschiedliche `unit`-Werte (`4A` vs. `4B`) halten die beiden Haushalte strikt getrennt.           |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Bewahrt den ursprünglichen Quelltext und Rollenzusätze, sodass Buchhaltungsprüfungen intakt bleiben. |
+
+## Millionen Zeilen ohne quadratische Laufzeiten oder API-Rechnungen deduplizieren
+
+Ein Kunden-Warehouse mit 5 Millionen Zeilen durch eine volumenbasierte Anreicherungs-API zu schicken kostet bei jedem Lauf Zehntausende Dollar und schränkt die dauerhafte Speicherung der normalisierten Schlüssel ein. Mailwoman läuft direkt in Ihrem eigenen Warehouse oder ETL-Job ohne Gebühren pro Zeile:
+
+1. **Normalisieren, ohne Rohspalten zu zerstören:** Bereinigen Sie Groß-/Kleinschreibung, Straßenabkürzungen und Interpunktion, während die ursprüngliche Zeichenkette und die Zeichen-Offset-Zuordnung erhalten bleiben ([Eingaben normalisieren](/guides/normalize-input)).
+2. **Vor dem Scoring blocken:** Gruppieren Sie Kandidatenpaare nach normalisierter Postleitzahl, Straße oder Ortschaft, sodass Millionen Datensätze in Minuten statt mit quadratischen Vergleichen aufgelöst werden.
+3. **Auto-Merge von manueller Prüfung trennen:** Kalibrieren Sie getrennte Schwellenwerte für automatisches Zusammenführen und manuelle Prüfung an Ihrer eigenen gelabelten Stichprobe ([Datensätze abgleichen](/guides/match-records)).
+
+<FeatureCTA
+	heading="Kundentabellen deduplizieren, ohne benachbarte Wohneinheiten zusammenzuführen"
+	lead="Normalisieren, blocken und bewerten Sie Millionen Adresspaare in Ihrer eigenen Pipeline zu pauschalen Kosten mit dauerhafter Speicherung."
+	links={[
+		{ label: "Leitfaden: Datensätze abgleichen", to: "/guides/match-records" },
+		{ label: "CRM- & MDM-Anreicherung", to: "/features/crm-mdm-enrichment" },
+		{ label: "Texas-Register-Verknüpfungsstudie", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

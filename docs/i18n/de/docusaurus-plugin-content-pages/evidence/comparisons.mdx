@@ -1,0 +1,264 @@
+---
+title: Benchmark-Ergebnisse nach Geocoder
+description: Vollständige Tabellen des globalen Option-2-Benchmarks vom Dezember 2026 mit 32,000 Abfragen, 95%-Wilson-Konfidenzintervallen, Holm-Bonferroni-p-Werten und länderspezifischen Aufschlüsselungen über fünf Geocoder.
+---
+
+import "@site/src/pages/evidence/evidence-tables.css"
+
+# Benchmark-Ergebnisse nach Geocoder
+
+Unter [Mailwoman mit anderen Geocodern vergleichen](/compare) finden Sie direkte Kaufberatungen, Speicherbedingungen und interaktive Kostenrechner.
+
+Dieser Anhang dokumentiert den vollständigen globalen Option-2-Benchmark vom Dezember 2026 (`v12.5.0`, `32,000` Hauptabfragen ohne Hinweis über `249` Länder und `19` Schriften plus eine gepaarte Fünf-Engine-Teilstichprobe mit `2,000` Abfragen) über fünf Full-Planet-Geocoder-Konfigurationen hinweg, einschließlich [aussagekräftiger Aufschlüsselungen nach Ländern und Kontinenten](#per-country-breakdowns).
+
+## Auswahl nach Betriebsanforderungen
+
+- **Wählen Sie Mailwoman**, wenn Adressen in Ihrem Prozess, Browser-Tab oder Server verbleiben müssen, wenn Sie eine einzige Node.js- und WebAssembly-Laufzeit für Parsing und Geokodierung wünschen und wenn Sie freizügig lizenzierte nationale Register mit optionalen OpenStreetMap-, Kunden-BYOD-CSV- oder Ordnance-Survey-Datenebenen kombinieren möchten. Prüfen Sie die Bedingungen jedes Pakets unter [Daten und Lizenzierung](/product/data-and-licensing) und folgen Sie [Einen Server betreiben](/tutorials/run-a-server) für die lokale Einrichtung.
+- **Wählen Sie Googles Geocoding API**, wenn Sie einen [verwalteten Adresse-zu-Koordinate-Dienst](https://developers.google.com/maps/documentation/geocoding/overview) benötigen und Abfragen zu Googles [Preisen](https://developers.google.com/maps/billing-and-pricing/pricing) und Speicherbedingungen an Google senden dürfen.
+- **Wählen Sie Nominatim**, wenn OpenStreetMap Ihre gewünschte Quelle ist und Sie dessen [PostgreSQL-Import](https://nominatim.org/release-docs/latest/admin/Installation/) betreiben können. Die [Nutzungsrichtlinie der OpenStreetMap Foundation](https://operations.osmfoundation.org/policies/nominatim/) begrenzt den öffentlichen Endpunkt auf eine Anfrage pro Sekunde und schränkt selbst gehostete Server nicht ein.
+- **Wählen Sie Pelias mit libpostal**, wenn Sie bereits Elasticsearch betreiben und den modularen Importer-Stack von Pelias nutzen möchten ([Systemanforderungen](https://github.com/pelias/documentation/blob/master/requirements.md)).
+- **Wählen Sie Photon**, wenn OpenStreetMap Ihre gewünschte Quelle ist und Sie einen Einzelcontainer-Server auf Basis von Java und OpenSearch über einem vorgefertigten Planeten-Index wünschen.
+
+## Unterschiede im Überblick
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Funktionsvergleich der Geocoder" tabIndex="0">
+
+| Frage                                                           | Mailwoman                                                                                                                                                                                                                                                             | Google Geocoding API                                                                                                                                                                                                                                                                                                                                 | Nominatim 5.3.0                                                                                                                                                                                            | Pelias mit libpostal                                                                                                                                                                                                                                            | Photon 1.3.0                                                                                                                            |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Wohin übermittelte Adressen gesendet werden                     | Ihr Prozess, Browser-Tab oder Server.                                                                                                                                                                                                                                 | Googles Dienst.                                                                                                                                                                                                                                                                                                                                      | Ihr Server (oder der ratenbegrenzte öffentliche OSMF-Dienst).                                                                                                                                              | Ihr Server.                                                                                                                                                                                                                                                     | Ihr Server (oder ein gehosteter Drittanbieter-Endpunkt).                                                                                |
+| Hauptdatenquellen                                               | Who's On First, Overture Maps, GeoNames, offene nationale Adressregister (US NAD, Frankreich BAN, Australien G-NAF, NZ LINZ, JP MLIT ISJ, TW), optionale OpenStreetMap-Ebenen oder Kunden-BYOD-Register. Siehe [Daten und Lizenzierung](/product/data-and-licensing). | Googles eigene Daten.                                                                                                                                                                                                                                                                                                                                | OpenStreetMap.                                                                                                                                                                                             | Die von Ihnen importierten Quellen (Who's On First, GeoNames, Valhalla-Polylines, OpenAddresses, OpenStreetMap, Placeholder, Interpolation).                                                                                                                    | OpenStreetMap.                                                                                                                          |
+| Ressourcenbedarf im Selbstbetrieb (gemessen Full Planet & Doku) | Node.js, npm-Pakete und SQLite-Pakete. `candidate-global-2026-12-06a.db` ist `4.65 GB` groß. Der Peak-RAM über `32,000` Abfragen betrug `744.27 MiB` permissiv und `794.54 MiB` mit `+OSM 2026-10-26`.                                                                | Nicht selbst gehostet.                                                                                                                                                                                                                                                                                                                               | PostgreSQL über OpenStreetMap. Für einen vollständigen Planeten empfiehlt der [Installationsleitfaden](https://nominatim.org/release-docs/latest/admin/Installation/) 128 GB+ RAM und 1 TB+ Speicherplatz. | Sechs Container (Elasticsearch, pip-service, interpolation, libpostal, placeholder, API). Der Full-Planet-Import (`763.7M` ES-Dokumente) belegte `75.33 GiB` warmes Container-RAM und `437 GiB` Speicherplatz (`237 GiB` ES-Index) auf einer AWS `r7i.4xlarge`. | Java- und OpenSearch-Container. Lokales Full-Planet `1.3.0` (`planet-1.0-2026-08-03`) belegte `2.798 GB` RAM und `89 GB` Speicherplatz. |
+| Was Sie aus Ergebnissen dauerhaft behalten dürfen               | Geregelt durch die offenen Datenpakete in Ihrem Datenverzeichnis (kein ODbL im permissiven Modus).                                                                                                                                                                    | Googles Bedingungen für [Nicht-EWR](https://cloud.google.com/maps-platform/terms/maps-service-terms) und [EWR](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) erlauben temporäres Caching von Koordinaten für bis zu 30 aufeinanderfolgende Kalendertage und verlangen danach die Löschung, mit engen Ausnahmen für Endnutzer. | Ergebnisse stammen aus OpenStreetMap unter der Open Database License (ODbL 1.0).                                                                                                                           | Ergebnisse erben die Lizenz jeder importierten Quelle.                                                                                                                                                                                                          | Ergebnisse stammen aus OpenStreetMap unter ODbL 1.0.                                                                                    |
+| Eigenständiger Adressparser                                     | Enthalten (Node.js, Browser-WebAssembly, CLI und `@mailwoman/libpostal`).                                                                                                                                                                                             | Nicht separat angeboten.                                                                                                                                                                                                                                                                                                                             | Nicht separat angeboten.                                                                                                                                                                                   | Separater C-`libpostal`-Dienst.                                                                                                                                                                                                                                 | Nicht separat angeboten.                                                                                                                |
+| Softwarelizenz                                                  | AGPL-3.0-only oder eine [kommerzielle Lizenz](/pricing).                                                                                                                                                                                                              | Proprietärer Dienst.                                                                                                                                                                                                                                                                                                                                 | [GPLv3+](https://github.com/osm-search/Nominatim) (mit weiteren Dateien unter GPLv2 oder Apache 2.0).                                                                                                      | [MIT](https://github.com/pelias/pelias) für Pelias (`libpostal` separat prüfen).                                                                                                                                                                                | Apache 2.0.                                                                                                                             |
+
+</div>
+
+Mailwoman liefert zudem Nominatim-, Photon- und libpostal-kompatible HTTP-Server mit (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`). Lesen Sie [Einen kompatiblen Client auf Mailwoman umstellen](/guides/use-a-compatible-http-client), um vor der Umstellung die Feldabdeckung zu prüfen.
+
+## Globaler Option-2-Benchmark vom Dezember 2026 (`v12.5.0`, `32,000` Abfragen)
+
+Der [Bericht zum globalen Option-2-Benchmark vom Dezember 2026](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-09-v12-5-0-option2-global-benchmark.md) vergleicht fünf Full-Planet-Geocoder-Konfigurationen anhand identischer bloßer Top-1-Abfragen ohne Länderhinweis (`countryScope: "none"`). Er ersetzt die früheren `v12.4.0`-Ländertabellen mit `n = 4` bis `n = 8` durch aussagekräftige Stichproben (`n = 150` bis `n = 1,275` über `31` Rooftop-Länder), trennt `shared_national_register` von `independent_or_osm_only`, trennt Hauskoordinaten (Rooftop), zivile POIs und Siedlungen und weist exakte `95%`-Wilson-Konfidenzintervalle sowie Holm-Bonferroni-korrigierte `p`-Werte aus. Googles Geocoding API wurde nicht gemessen.
+
+Die folgenden Konfigurations- und Umfangsangaben gelten für jede nachstehende Tabelle:
+
+- **Mailwoman (`12.5.0`, gemessen auf dem code-identischen Eltern-Commit `47bf082173` von `068f96e447`, Modell `12.2.0`) lief in zwei Full-Planet-Datenkonfigurationen** auf dem Labor-Host: **rein permissiv** (`mailwoman-permissive`, `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`, ohne OpenStreetMap-Daten) und **mit OpenStreetMap** (`mailwoman-plus-osm`, zusätzlich mit dem OpenStreetMap-SQLite-Overlay `2026-10-26`: `places-osm.db`, `poi-osm.db`, `streets.db` und `address/{de,gb,id,pk,vn}/`).
+- **Full-Planet-Pelias (`pelias-planet`)** lief als Sechs-Container-Full-Planet-Stack (`763,714,835` Elasticsearch-Dokumente aus Who's On First, GeoNames, Valhalla-Polylines, globalem OpenAddresses, globalem OpenStreetMap, Placeholder und Interpolation) über Loopback (`http://127.0.0.1:4000`) auf einer dedizierten AWS `r7i.4xlarge` (`75.33 GiB` warmes RAM, `437 GiB` Speicherplatz).
+- **Photon `1.3.0`** lief lokal über einem vollständigen OpenStreetMap-Planetenindex (`planet-1.0-2026-08-03`, `2.798 GB` RAM, `89 GB` Speicherplatz).
+- **Nominatim `5.3.0`** (`nominatim-osmf-planet`) lief planetenweit auf dem öffentlichen OSMF-Dienst (`nominatim.openstreetmap.org`, `data_updated: 2026-12-08T05:33:49+00:00`, Data © OpenStreetMap contributors, ODbL 1.0) über die vorab registrierte, gepaarte Fünf-Engine-Teilstichprobe mit `2,000` Abfragen. Seine HTTP-Zeiten (`209.95 ms` p50) enthalten Remote-WAN-RTT und sind nicht mit lokaler Latenz vergleichbar.
+
+### Tier A1: Hauskoordinaten-Genauigkeit (Rooftop) getrennt nach Herkunftsarm (`n = 10,465`, `31` Länder)
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Tier A1 Hauskoordinaten-Genauigkeit nach Herkunftsarm" tabIndex="0">
+
+| Herkunftsarm und Umfang                                                               | Engine                 |     `≤ 100 m` (95% Wilson CI) |      `≤ 1 km` (95% Wilson CI) |   `≤ 5 km` |  `≤ 25 km` |      Leer | Medianfehler |
+| ------------------------------------------------------------------------------------- | ---------------------- | ----------------------------: | ----------------------------: | ---------: | ---------: | --------: | -----------: |
+| **Alle Tier A1** (`n = 10,465`, `31` Länder)                                          | `mailwoman-plus-osm`   | **90.30%** `[89.72%, 90.85%]` | **95.58%** `[95.16%, 95.95%]` | **97.53%** | **98.83%** | **0.05%** |    **0.0 m** |
+| Alle Tier A1 (`n = 10,465`)                                                           | `mailwoman-permissive` |     81.58% `[80.82%, 82.31%]` |     88.81% `[88.19%, 89.40%]` |     94.77% |     98.12% |     0.08% |    **0.0 m** |
+| Alle Tier A1 (`n = 10,465`)                                                           | `photon-1.3.0`         |     56.90% `[55.95%, 57.85%]` |     73.28% `[72.43%, 74.12%]` |     78.74% |     80.82% |    17.50% |       14.1 m |
+| Alle Tier A1 (`n = 10,465`)                                                           | `pelias-planet`        |     57.22% `[56.27%, 58.16%]` |     70.58% `[69.70%, 71.44%]` |     81.08% |     87.58% |     2.52% |       26.0 m |
+| **`shared_national_register`** (`n = 9,065`, `26` Länder)                             | `mailwoman-plus-osm`   | **91.15%** `[90.55%, 91.72%]` | **96.55%** `[96.15%, 96.90%]` | **98.16%** | **98.94%** | **0.06%** |    **0.0 m** |
+| `shared_national_register` (`n = 9,065`)                                              | `mailwoman-permissive` |     91.03% `[90.43%, 91.60%]` |     96.40% `[96.00%, 96.77%]` |     98.11% |     98.91% | **0.06%** |    **0.0 m** |
+| `shared_national_register` (`n = 9,065`)                                              | `pelias-planet`        |     57.96% `[56.94%, 58.97%]` |     71.57% `[70.63%, 72.49%]` |     81.90% |     87.90% |     2.86% |       25.6 m |
+| `shared_national_register` (`n = 9,065`)                                              | `photon-1.3.0`         |     51.85% `[50.82%, 52.88%]` |     70.13% `[69.18%, 71.06%]` |     76.16% |     78.33% |    20.00% |       26.8 m |
+| **`independent_or_osm_only`** (`n = 1,400`, `5` Länder: `DE`, `GB`, `ID`, `PK`, `VN`) | `photon-1.3.0`         | **89.64%** `[87.94%, 91.13%]` | **93.71%** `[92.32%, 94.87%]` | **95.43%** |     96.93% |     1.29% |    **0.0 m** |
+| `independent_or_osm_only` (`n = 1,400`)                                               | `mailwoman-plus-osm`   |     84.79% `[82.81%, 86.57%]` |     89.29% `[87.56%, 90.80%]` |     93.43% | **98.14%** | **0.00%** |    **0.0 m** |
+| `independent_or_osm_only` (`n = 1,400`)                                               | `pelias-planet`        |     52.43% `[49.81%, 55.03%]` |     64.14% `[61.60%, 66.61%]` |     75.79% |     85.50% |     0.36% |       32.6 m |
+| `independent_or_osm_only` (`n = 1,400`)                                               | `mailwoman-permissive` |     20.36% `[18.33%, 22.55%]` |     39.64% `[37.11%, 42.23%]` |     73.14% |     93.00% |     0.21% |    1,644.3 m |
+
+</div>
+
+Gegenüber der `v12.4.0`-Baseline auf denselben `10,465` Abfragen steigerte `v12.5.0` `mailwoman-plus-osm` um `+10.19 pp` bei `≤ 1 km` (`85.39%` auf `95.58%`) und um `+10.41 pp` bei `≤ 100 m` (`79.89%` auf `90.30%`), getragen durch Korrekturen für Japan (`8.09%` auf `95.11%`), Italien (`24.36%` auf `93.82%`), Indonesien (`20.50%` auf `91.00%`), Taiwan (`76.50%` auf `95.00%`) und Mexiko (`88.00%` auf `97.50%`). Über `7,575` Cluster auf Tier A1 liegt `mailwoman-plus-osm` bei `≤ 1 km` um `+25.00 pp` (`[+23.74, +26.22]`) vor `pelias-planet`, um `+22.29 pp` (`[+21.08, +23.54]`) vor `photon-1.3.0` und um `+6.77 pp` (`711` Siege vs. `3` Niederlagen) vor `mailwoman-permissive`.
+
+### Tier A2: Disjunkte gepaarte Perturbationen (`n = 6,000`, `1,200` Basen, `0%` Überschneidung mit Tier A1)
+
+Gepaarte Deltas und `95%`-Konfidenzintervalle stammen aus `1,000` clustergepaarten Bootstrap-Resamples über zugeordnete `base_id`-Zeilen (Seed `20261208`) bei `≤ 1 km`. Kish-Clusterdiagnostik über die `1,200` Fünf-Varianten-Cluster (`≤ 1 km`): `mailwoman-plus-osm` `ICC = 0.310`, `Deff = 2.24` (`n_eff = 2,677.0`); `mailwoman-permissive` `ICC = 0.604`, `Deff = 3.42` (`n_eff = 1,756.6`); `photon-1.3.0` `ICC = 0.393`, `Deff = 2.57` (`n_eff = 2,331.3`); `pelias-planet` `ICC = 0.704`, `Deff = 3.81` (`n_eff = 1,572.8`).
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Tier A2 Perturbations-Ablationsergebnisse" tabIndex="0">
+
+| Perturbation (gepaarte Paare `n`) | `mailwoman-permissive` (`≤ 1 km`)       | `mailwoman-plus-osm` (`≤ 1 km`)            | `pelias-planet` (`≤ 1 km`)              | `photon-1.3.0` (`≤ 1 km`)               |
+| --------------------------------- | --------------------------------------- | ------------------------------------------ | --------------------------------------- | --------------------------------------- |
+| `canonical` (`1,200`)             | 91.42% `[89.70, 92.87]`                 | **98.08%** `[97.14, 98.72]`                | 71.67% `[69.05, 74.14]`                 | 75.25% `[72.73, 77.61]`                 |
+| `plus_unknown_venue` (`1,200`)    | 89.92% (**-1.50 pp**, `[-2.33, -0.75]`) | **96.33%** (-1.75 pp, `[-2.58, -0.92]`)    | 60.67% (-11.00 pp, `[-12.92, -9.08]`)   | 26.33% (-48.92 pp, `[-51.75, -46.08]`)  |
+| `plus_secondary_unit` (`1,200`)   | 83.67% (-7.75 pp, `[-9.25, -6.25]`)     | **90.17%** (-7.92 pp, `[-9.50, -6.42]`)    | 69.83% (**-1.83 pp**, `[-3.33, -0.25]`) | 50.25% (-25.00 pp, `[-27.42, -22.33]`)  |
+| `no_commas_abbreviated` (`1,200`) | 89.58% (-1.83 pp, `[-2.75, -0.92]`)     | **95.83%** (-2.25 pp, `[-3.17, -1.25]`)    | 73.08% (+1.42 pp, `[-0.25, +3.17]`)     | 78.25% (**+3.00 pp**, `[+1.58, +4.50]`) |
+| `drop_postcode` (`974`)           | 89.12% (-5.03 pp, `[-6.88, -3.39]`)     | **97.13%** (-2.26 pp, `[-3.18, -1.44]`)    | 77.41% (+0.10 pp, `[-0.82, +1.23]`)     | 81.93% (**+1.13 pp**, `[-0.52, +2.87]`) |
+| `drop_house_number` (`226`)       | 59.29% (-20.35 pp, `[-26.55, -14.59]`)  | **74.78%** (-17.70 pp, `[-23.89, -11.95]`) | 42.48% (**-4.87 pp**, `[-8.41, -1.33]`) | 42.04% (-9.29 pp, `[-13.72, -5.31]`)    |
+
+</div>
+
+### Tiers B, C und D: Siedlungen, zivile POIs, Mehrsprachigkeit, Gauntlet, Enthaltung und Raumeingaben
+
+Siedlungen (`≤ 5 km`), zivile POIs (`≤ 1 km`), mehrsprachige Adressen (`≤ 1 km`), mehrsprachige Orte (`≤ 5 km`), Gauntlet, Drittanbieter-Akzeptanz, Enthaltung und esoterische Raumeingaben werden getrennt mit `95%`-Wilson-Konfidenzintervallen bewertet.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Zusammenfassung der Ergebnisse für Tiers B, C und D" tabIndex="0">
+
+| Tier und Umfang                                                                  | Metrik                     |                     `mailwoman-permissive` |                       `mailwoman-plus-osm` |           `pelias-planet` (`763.7M`) |                  `photon-1.3.0` (Planet) |
+| -------------------------------------------------------------------------------- | -------------------------- | -----------------------------------------: | -----------------------------------------: | -----------------------------------: | ---------------------------------------: |
+| **Tier B1:** `B1_settlement` (`n = 6,776`, `248` Länder)                         | `≤ 5 km` / `≤ 25 km`       |           90.75% `[90.03, 91.41]` / 93.61% |   **92.90%** `[92.27, 93.49]` / **95.47%** |     79.49% `[78.51, 80.43]` / 86.50% |         69.78% `[68.67, 70.86]` / 81.60% |
+| **Tier B2:** `B2_civic_poi` (`n = 5,000`, `222` Länder)                          | `≤ 1 km` / `≤ 5 km`        |           78.66% `[77.50, 79.77]` / 81.84% |   **79.32%** `[78.18, 80.42]` / **82.46%** |     37.18% `[35.85, 38.53]` / 50.68% |         48.18% `[46.80, 49.57]` / 59.90% |
+| **Tier B3a:** `B3a_multilingual_address` (`n = 750`, `26` Länder)                | `≤ 1 km` / `≤ 25 km`       |           27.20% `[24.14, 30.49]` / 82.27% |   **42.93%** `[39.44, 46.50]` / **83.07%** |     21.87% `[19.06, 24.96]` / 59.07% |         29.33% `[26.19, 32.69]` / 46.67% |
+| **Tier B3b:** `B3b_multilingual_place` (`n = 750`, `55` Länder)                  | `≤ 5 km` / `≤ 25 km`       |           94.27% `[92.37, 95.72]` / 96.80% |   **94.40%** `[92.52, 95.83]` / **96.93%** |     50.13% `[46.56, 53.70]` / 56.67% |         60.40% `[56.86, 63.84]` / 72.40% |
+| **Tier C1:** `C1_gauntlet_all` (`n = 1,159`, `229` Länder)                       | Innerhalb Zeilentoleranz   |                    90.16% `[88.31, 91.75]` |                **91.54%** `[89.80, 93.01]` |              72.56% `[69.92, 75.05]` |                  68.59% `[65.86, 71.20]` |
+| **Tier C2:** `C2_pelias_acceptance` (`n = 500`, OSM-abgeleitet)                  | `≤ 1 km` / `≤ 5 km`        |           60.20% `[55.85, 64.40]` / 78.00% |           66.20% `[61.94, 70.21]` / 82.00% |     58.00% `[53.63, 62.25]` / 71.60% | **80.40%** `[76.69, 83.64]` / **88.40%** |
+| **Tier D1:** `D1_abstention` (`n = 400`, Nicht-Adresse)                          | Enthaltung (keine Halluz.) |   **92.75%** (`371/400`, `[89.78, 94.90]`) |       92.50% (`370/400`, `[89.50, 94.70]`) | 33.75% (`135/400`, `[29.29, 38.52]`) |     37.25% (`149/400`, `[32.65, 42.09]`) |
+| **Tier D2:** `D2_esoteric_coord` (`n = 150`, Plus Codes / H3 / Geohash / Koord.) | Innerhalb Toleranz         | **100.00%** (`150/150`, `[97.50, 100.00]`) | **100.00%** (`150/150`, `[97.50, 100.00]`) |      0.00% (`0/150`, `[0.00, 2.50]`) |          0.00% (`0/150`, `[0.00, 2.50]`) |
+| **Tier D2:** `D2_esoteric_spatial_abstain` (`n = 50`)                            | Enthaltung                 |     **94.00%** (`47/50`, `[83.78, 97.94]`) |     **94.00%** (`47/50`, `[83.78, 97.94]`) |   30.00% (`15/50`, `[19.10, 43.75]`) |       64.00% (`32/50`, `[50.14, 75.86]`) |
+
+</div>
+
+### Gepaarte Fünf-Engine-Teilstichprobe (`n = 2,000`, einschließlich OSMF Nominatim `5.3.0`)
+
+Jede Zeile der vorab registrierten Teilstichprobe mit `2,000` Abfragen ist über alle fünf Engines hinweg per ID abgeglichen. Gruppen mit `n < 50` geben exakte Werte `k/n [lo%, hi%]` an.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Gepaarte Fünf-Engine-Teilstichprobe mit 2,000 Abfragen" tabIndex="0">
+
+| Teilstichproben-Gruppe (`n`)                  | Metrik     |               `mw-permissive` |                 `mw-plus-osm` |          `pelias-planet` |               `photon-1.3.0` |      `nominatim-osmf-planet` |      `mw+osm` vs Nominatim |
+| --------------------------------------------- | ---------- | ----------------------------: | ----------------------------: | -----------------------: | ---------------------------: | ---------------------------: | -------------------------: |
+| `A1_shared_national_register` (`563`)         | `≤ 1 km`   |                    **97.16%** |                    **97.16%** |                   71.58% |                       68.92% |                       61.99% | +35.17 pp (`p = 7.55e-51`) |
+| `A1_independent_or_osm_only` (`87`)           | `≤ 1 km`   |                        33.33% |                        88.51% |                   66.67% |                   **93.10%** |                       75.86% |  +12.64 pp (`p = 1.27e-2`) |
+| `A2_canonical` (`80`)                         | `≤ 1 km`   |                        90.00% |                    **93.75%** |                   67.50% |                       77.50% |                       71.25% |  +22.50 pp (`p = 5.34e-4`) |
+| `A2_plus_unknown_venue` (`80`)                | `≤ 1 km`   |                        88.75% |                    **93.75%** |                   48.75% |                       26.25% |               0.00% (`0/80`) | +93.75 pp (`p = 5.29e-23`) |
+| `A2_plus_secondary_unit` (`80`)               | `≤ 1 km`   |                        85.00% |                    **90.00%** |                   65.00% |                       57.50% |               0.00% (`0/80`) | +90.00 pp (`p = 4.24e-22`) |
+| `A2_no_commas_abbreviated` (`80`)             | `≤ 1 km`   |                        92.50% |                    **98.75%** |                   71.25% |                       78.75% |                       73.75% |  +25.00 pp (`p = 1.91e-6`) |
+| `A2_drop_postcode` (`66`)                     | `≤ 1 km`   |                        90.91% |                    **96.97%** |                   69.70% |                       83.33% |                       75.76% |  +21.21 pp (`p = 1.22e-4`) |
+| `A2_drop_house_number` (`14`, kleines `n`)    | `≤ 1 km`   |       6/14 `[21.38%, 67.41%]` |       7/14 `[26.80%, 73.20%]` |  6/14 `[21.38%, 67.41%]` |      6/14 `[21.38%, 67.41%]` | **10/14** `[45.35%, 88.28%]` |    -21.43 pp (`p = 0.250`) |
+| `B1_settlement` (`350`)                       | `≤ 5 km`   |                        86.86% |                    **90.29%** |                   78.29% |                       68.86% |                       68.29% | +22.00 pp (`p = 2.21e-14`) |
+| `B2_civic_poi` (`250`)                        | `≤ 1 km`   |                    **78.40%** |                    **78.40%** |                   36.40% |                       42.40% |                       29.20% | +49.20 pp (`p = 3.60e-29`) |
+| `B3a_multilingual_address` (`75`)             | `≤ 1 km`   |                        30.67% |                    **49.33%** |                   24.00% |                       30.67% |                       24.00% |  +25.33 pp (`p = 5.46e-4`) |
+| `B3b_multilingual_place` (`75`)               | `≤ 5 km`   |                    **92.00%** |                    **92.00%** |                   53.33% |                       60.00% |                       68.00% |  +24.00 pp (`p = 4.01e-5`) |
+| `C1_gauntlet` (`80`)                          | In Tol.    |                        95.00% |                    **96.25%** |                   75.00% |                       65.00% |                       66.25% |  +30.00 pp (`p = 1.19e-7`) |
+| `C2_pelias_acceptance` (`40`, kleines `n`)    | `≤ 1 km`   |      28/40 `[54.57%, 81.93%]` |      30/40 `[59.81%, 85.81%]` | 23/40 `[42.20%, 71.49%]` | **35/40** `[73.89%, 94.54%]` |     33/40 `[68.05%, 91.25%]` |     -7.50 pp (`p = 0.508`) |
+| `D1_abstention` (`50`)                        | Enthaltung |          **92.00%** (`46/50`) |          **92.00%** (`46/50`) |         30.00% (`15/50`) |             42.00% (`21/50`) |             60.00% (`30/50`) |  +32.00 pp (`p = 4.02e-4`) |
+| `D2_esoteric_coord` (`20`, kleines `n`)       | In Tol.    | **20/20** `[83.89%, 100.00%]` | **20/20** `[83.89%, 100.00%]` |   0/20 `[0.00%, 16.11%]` |       0/20 `[0.00%, 16.11%]` |      6/20 `[14.55%, 51.90%]` |  +70.00 pp (`p = 1.22e-4`) |
+| `D2_esoteric_spatial_abstain` (`10`, kl. `n`) | Enthaltung |   **9/10** `[59.58%, 98.21%]` |   **9/10** `[59.58%, 98.21%]` |   2/10 `[5.67%, 50.98%]` |      7/10 `[39.68%, 89.22%]` |  **9/10** `[59.58%, 98.21%]` |       0.00 pp (`p = 1.00`) |
+
+</div>
+
+### Full-Planet-Betriebsressourcen (`32,000` Abfragen)
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Full-Planet-Betriebsressourcen" tabIndex="0">
+
+| Engine                  | Umfang                                           | Peak- / Warm-RAM | Speicherbedarf auf Disk                                                                                  |                                                Latenz `p50` / `p95` |                              Durchsatz |
+| ----------------------- | ------------------------------------------------ | ---------------: | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------: | -------------------------------------: |
+| `mailwoman-permissive`  | Full Planet permissiv (`47bf082173` / `v12.5.0`) |   **744.27 MiB** | `4.65 GB` Kandidaten-DB + `479 MB` Gewichte + `9.8 GB` POI/Wahrzeichen + permissive nationale Register   |                              **8.71 ms** / 378.85 ms (`32,000` seq) |                      `15.50 qps` (seq) |
+| `mailwoman-plus-osm`    | Full Planet permissiv + OSM `2026-10-26`         |   **794.54 MiB** | Permissiv + `37.5 GB` OSM-Overlay                                                                        |                              **8.32 ms** / 373.60 ms (`32,000` seq) |                      `15.92 qps` (seq) |
+| `pelias-planet`         | Full Planet (`6` Container, `763.7M` Dokumente)  |        75.33 GiB | `437 GiB` (`237 GiB` ES-Index, `68 GiB` WOF, `56 GiB` Interpolation, `47 GiB` OA, `5.6 GiB` Placeholder) |   13.04 ms / 44.62 ms (`500` warm seq); 42.01 ms / 262.11 ms (`8w`) | `49.66 qps` (seq) / `95.73 qps` (`8w`) |
+| `photon-1.3.0`          | Full Planet (`1` Container, `2026-08-03`)        |         2.798 GB | `89 GB`                                                                                                  | 289.68 ms / 1,007.28 ms (`500` seq); 292.84 ms / 1,539.75 ms (`4w`) |   `2.68 qps` (seq) / `8.41 qps` (`4w`) |
+| `nominatim-osmf-planet` | Full Planet (Remote-OSMF `5.3.0`, `n = 2,000`)   |   `128 GB+` Doku | `1 TB+` Doku (Planeten-Import)                                                                           |                              209.95 ms / 751.46 ms (Remote-WAN-RTT) |       `0.89 qps` (richtlinienbegrenzt) |
+
+</div>
+
+Mailwoman und Photon liefen lokal auf dem Labor-Host, Full-Planet-Pelias lief über Loopback (`http://127.0.0.1:4000`) auf einer dedizierten AWS `r7i.4xlarge`, und Nominatim lief über HTTPS gegen `nominatim.openstreetmap.org`. Nach den Korrekturen benötigt Mailwoman rund `~95x` weniger warmes RAM als Full-Planet-Pelias und rund `~3.5x` weniger RAM als Full-Planet-Photon.
+
+### Gemessene Grenzen
+
+- **Hierarchische Wohngebietsadressen in Pakistan (`PK`, `#1744`):** `mailwoman-plus-osm` löst `66.50%` (`133/200`) bei `≤ 1 km` auf gegenüber `89.50%` bei `photon-1.3.0` (`-23.00 pp`, `p_holm = 6.32e-9`) und `36.50%` bei `pelias-planet`.
+- **Permissiver Modus für Großbritannien (`GB`, `os-open-roads`):** Ohne OpenStreetMap löst `mailwoman-permissive` `79.00%` (`≤ 1 km`) und `64.75%` (`≤ 100 m`) auf `GB` (`n = 400`) auf, weil Ordnance Survey Open Roads keine Hausnummern enthält. Das `+OSM`-Overlay hebt `GB` auf `97.00%` / `95.25%`, und Kundinnen und Kunden mit lizenzierten Ordnance-Survey-Daten können AddressBase Core lokal einlesen oder GB-Abfragen über Mailwomans Ordnance-Survey-Adapter delegieren.
+- **Photons Vorsprung bei OSM-abgeleitetem `C2_pelias_acceptance` und `independent_or_osm_only`:** Photon führt auf `C2_pelias_acceptance` (`80.40%` vs. `66.20%` `+OSM` und `58.00%` `pelias-planet`) sowie bei `independent_or_osm_only`-Hauskoordinaten (Rooftop) (`93.71%` vs. `89.29%` `+OSM`, getrieben durch `PK` und einen Abstand von `-3.25 pp` in `DE`).
+
+## Aufschlüsselung nach Ländern \{#per-country-breakdowns\}
+
+Jede nachstehende Tabelle mit 10 oder mehr Zeilen unterstützt sofortige Textfilterung (nach Landesname, ISO-Code oder Herkunftsarm) und numerische Spaltensortierung.
+
+### Tier A1 nach Land: alle `31` aussagekräftigen Rooftop-Länder (`n = 150` bis `1,275`, insgesamt `10,465`)
+
+Gegenüber `pelias-planet` führt `mailwoman-plus-osm` in `28/31` Ländern bei `≤ 1 km` (`p_holm < 0.05`, `0` Niederlagen) und in `30/31` Ländern bei `≤ 100 m` (`0` Niederlagen). Gegenüber `photon-1.3.0` bei `≤ 1 km` führt `mailwoman-plus-osm` in `15/31` Ländern, liegt in `14/31` Ländern innerhalb von `p_holm >= 0.05` gleichauf und liegt in `2/31` Ländern (`DE` und `PK`) zurück.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Tier A1 Aufschlüsselung aller 31 Rooftop-Länder" tabIndex="0">
+
+| Land                   | Code | Arm      |   `n` | `mw-permissive` (`≤ 1 km` / `≤ 100 m`) | `mw-plus-osm` (`≤ 1 km` `[95% CI]` / `≤ 100 m`) | `pelias-planet` (`≤ 1 km` / `≤ 100 m`) | `photon-1.3.0` (`≤ 1 km` / `≤ 100 m`) | `mw+osm` vs Pelias (`p_holm`) | `mw+osm` vs Photon (`p_holm`) |
+| ---------------------- | ---- | -------- | ----: | -------------------------------------: | ----------------------------------------------: | -------------------------------------: | ------------------------------------: | ----------------------------: | ----------------------------: |
+| Australien             | `AU` | shared   |   400 |                        98.00% / 93.25% |                98.00% `[96.10, 98.98]` / 93.25% |                        93.50% / 86.25% |                       72.00% / 38.50% |          +4.50 pp (`3.73e-3`) |        +26.00 pp (`5.71e-26`) |
+| Österreich             | `AT` | shared   |   250 |                        95.60% / 92.40% |                95.60% `[92.29, 97.53]` / 92.80% |                        88.00% / 82.00% |                       97.20% / 85.60% |          +7.60 pp (`9.16e-3`) |             -1.60 pp (`1.00`) |
+| Belgien                | `BE` | shared   |   250 |                        97.20% / 94.00% |                97.20% `[94.33, 98.64]` / 94.00% |                        72.40% / 62.80% |                       93.20% / 81.60% |        +24.80 pp (`9.58e-14`) |            +4.00 pp (`0.735`) |
+| Brasilien              | `BR` | shared   |   450 |                        95.11% / 90.22% |                95.33% `[92.97, 96.93]` / 90.22% |                        54.67% / 38.89% |                       52.44% / 22.89% |        +40.67 pp (`8.43e-47`) |        +42.89 pp (`3.42e-47`) |
+| Kanada                 | `CA` | shared   |   400 |                        98.25% / 96.75% |                98.25% `[96.43, 99.15]` / 96.75% |                        67.25% / 48.75% |                       61.50% / 43.25% |        +31.00 pp (`1.26e-33`) |        +36.75 pp (`2.82e-39`) |
+| Tschechien             | `CZ` | shared   |   250 |                        94.40% / 92.00% |                94.40% `[90.82, 96.64]` / 92.00% |                        78.80% / 66.00% |                       91.20% / 50.80% |         +15.60 pp (`8.07e-7`) |             +3.20 pp (`1.00`) |
+| Dänemark               | `DK` | shared   |   250 |                        97.60% / 95.60% |                97.60% `[94.86, 98.90]` / 95.60% |                        64.80% / 50.40% |                       97.60% / 92.00% |        +32.80 pp (`2.13e-21`) |              0.00 pp (`1.00`) |
+| Finnland               | `FI` | shared   |   250 |                        97.60% / 87.20% |                97.60% `[94.86, 98.90]` / 87.20% |                        57.60% / 47.60% |                       55.60% / 34.80% |        +40.00 pp (`1.02e-27`) |        +42.00 pp (`4.22e-27`) |
+| Frankreich             | `FR` | shared   |   550 |                        99.45% / 96.00% |                99.45% `[98.41, 99.81]` / 96.00% |                        87.82% / 79.45% |                       94.36% / 70.73% |        +11.64 pp (`2.86e-16`) |          +5.09 pp (`1.46e-5`) |
+| Deutschland            | `DE` | osm-only |   400 |                         30.75% / 1.75% |                95.25% `[92.70, 96.94]` / 91.25% |                        89.25% / 73.75% |                       98.50% / 93.00% |          +6.00 pp (`4.30e-3`) |          -3.25 pp (`3.52e-2`) |
+| Indonesien             | `ID` | osm-only |   200 |                         13.00% / 1.00% |                91.00% `[86.22, 94.23]` / 87.00% |                        55.00% / 43.00% |                       89.00% / 83.50% |        +36.00 pp (`2.17e-14`) |             +2.00 pp (`1.00`) |
+| Italien                | `IT` | shared   |   550 |                        93.82% / 91.45% |                93.82% `[91.49, 95.54]` / 91.45% |                        75.64% / 45.45% |                       72.73% / 46.55% |        +18.18 pp (`1.95e-16`) |        +21.09 pp (`2.07e-20`) |
+| Japan                  | `JP` | shared   |   470 |                        95.11% / 81.91% |                95.11% `[92.76, 96.72]` / 81.91% |                         10.43% / 7.66% |                         0.21% / 0.00% |       +84.68 pp (`9.63e-117`) |       +94.89 pp (`3.41e-133`) |
+| Lettland               | `LV` | shared   |   150 |                        99.33% / 96.67% |                99.33% `[96.32, 99.88]` / 96.67% |                        84.67% / 64.67% |                       98.00% / 95.33% |         +14.67 pp (`4.29e-6`) |             +1.33 pp (`1.00`) |
+| Liechtenstein          | `LI` | shared   |   150 |                        99.33% / 96.67% |                99.33% `[96.32, 99.88]` / 96.67% |                        91.33% / 55.33% |                       99.33% / 94.00% |          +8.00 pp (`9.16e-3`) |              0.00 pp (`1.00`) |
+| Luxemburg              | `LU` | shared   |   150 |                        96.67% / 92.00% |                96.67% `[92.43, 98.57]` / 92.00% |                        92.67% / 44.67% |                       99.33% / 86.67% |            +4.00 pp (`0.630`) |             -2.67 pp (`1.00`) |
+| Mexiko                 | `MX` | shared   |   400 |                        97.50% / 92.50% |                97.50% `[95.46, 98.64]` / 92.50% |                        60.00% / 52.00% |                       62.00% / 30.50% |        +37.50 pp (`3.74e-40`) |        +35.50 pp (`7.29e-37`) |
+| Niederlande            | `NL` | shared   |   250 |                        98.40% / 94.80% |                98.40% `[95.96, 99.38]` / 94.80% |                        67.60% / 64.00% |                       99.20% / 94.40% |        +30.80 pp (`3.94e-19`) |             -0.80 pp (`1.00`) |
+| Neuseeland             | `NZ` | shared   |   250 |                        98.40% / 94.80% |                98.40% `[95.96, 99.38]` / 94.80% |                        90.00% / 84.00% |                       96.80% / 93.60% |          +8.40 pp (`4.58e-5`) |             +1.60 pp (`1.00`) |
+| Norwegen               | `NO` | shared   |   250 |                        96.00% / 93.20% |                96.00% `[92.79, 97.81]` / 93.20% |                        75.60% / 64.00% |                       96.00% / 92.40% |        +20.40 pp (`2.38e-11`) |              0.00 pp (`1.00`) |
+| Pakistan               | `PK` | osm-only |   200 |                         14.00% / 7.00% |                66.50% `[59.70, 72.68]` / 62.50% |                        36.50% / 31.50% |                       89.50% / 87.50% |         +30.00 pp (`1.19e-9`) |         -23.00 pp (`6.32e-9`) |
+| Polen                  | `PL` | shared   |   400 |                        96.00% / 94.50% |                96.00% `[93.60, 97.52]` / 94.50% |                        83.50% / 70.50% |                       95.75% / 86.50% |         +12.50 pp (`4.70e-9`) |             +0.25 pp (`1.00`) |
+| Portugal               | `PT` | shared   |   250 |                        97.60% / 92.80% |                97.60% `[94.86, 98.90]` / 92.80% |                        74.40% / 62.80% |                       59.20% / 36.80% |        +23.20 pp (`7.59e-14`) |        +38.40 pp (`1.54e-24`) |
+| Singapur               | `SG` | shared   |   150 |                        96.00% / 94.67% |                96.00% `[91.55, 98.15]` / 94.67% |                        92.67% / 84.00% |                       82.67% / 63.33% |            +3.33 pp (`0.630`) |         +13.33 pp (`9.63e-3`) |
+| Slowenien              | `SI` | shared   |   150 |                        98.67% / 94.67% |                98.67% `[95.27, 99.63]` / 94.67% |                        77.33% / 24.67% |                       92.00% / 70.00% |         +21.33 pp (`2.14e-7`) |          +6.67 pp (`3.13e-2`) |
+| Spanien                | `ES` | shared   |   520 |                        96.73% / 87.12% |                96.54% `[94.59, 97.80]` / 86.92% |                        74.42% / 56.54% |                       69.04% / 43.27% |        +22.12 pp (`1.53e-27`) |        +27.50 pp (`3.17e-39`) |
+| Schweiz                | `CH` | shared   |   250 |                        95.60% / 89.20% |                96.00% `[92.79, 97.81]` / 89.60% |                        95.60% / 84.40% |                       87.20% / 68.40% |             +0.40 pp (`1.00`) |          +8.80 pp (`1.60e-2`) |
+| Taiwan                 | `TW` | shared   |   400 |                        94.25% / 86.25% |                95.00% `[92.40, 96.74]` / 87.75% |                        26.75% / 18.25% |                         6.00% / 5.25% |        +68.25 pp (`9.51e-78`) |       +89.00 pp (`3.55e-104`) |
+| Vereinigtes Königreich | `GB` | osm-only |   400 |                        79.00% / 64.75% |                97.00% `[94.83, 98.28]` / 95.25% |                        71.25% / 60.50% |                       97.75% / 95.00% |        +25.75 pp (`1.10e-25`) |             -0.75 pp (`1.00`) |
+| Vereinigte Staaten     | `US` | shared   | 1,275 |                        94.59% / 86.04% |                95.29% `[93.99, 96.33]` / 86.35% |                        79.45% / 68.94% |                       59.84% / 36.94% |        +15.84 pp (`2.20e-41`) |       +35.45 pp (`1.47e-112`) |
+| Vietnam                | `VN` | osm-only |   200 |                         31.00% / 1.50% |                83.00% `[77.18, 87.57]` / 71.00% |                        36.50% / 24.00% |                       85.00% / 80.50% |        +46.50 pp (`8.95e-20`) |             -2.00 pp (`1.00`) |
+
+</div>
+
+### Tier B nach Kontinent: Siedlungen (`B1`, `≤ 5 km`) und zivile POIs (`B2`, `≤ 1 km`) über alle sechs bewohnten Kontinente
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Tier B Siedlungen und zivile POIs nach Kontinent" tabIndex="0">
+
+| Kontinent   | `B1` (`n`, Länder) | `B1` `mw-permissive` / `mw+osm` (`≤ 5 km`) | `B1` `pelias-planet` / `photon-1.3.0` (`≤ 5 km`) | `B2` (`n`, Länder) | `B2` `mw-permissive` / `mw+osm` (`≤ 1 km`) | `B2` `pelias-planet` / `photon-1.3.0` (`≤ 1 km`) |
+| ----------- | -----------------: | -----------------------------------------: | -----------------------------------------------: | -----------------: | -----------------------------------------: | -----------------------------------------------: |
+| Afrika      |       1,695 (`58`) |                        87.91% / **91.45%** |                                  77.05% / 64.90% |       1,226 (`56`) |                        81.40% / **81.73%** |                                  41.03% / 45.19% |
+| Asien       |       1,522 (`54`) |                        89.49% / **91.46%** |                                  78.38% / 57.36% |       1,357 (`50`) |                        76.05% / **76.34%** |                                  28.22% / 43.18% |
+| Europa      |       1,557 (`52`) |                        94.80% / **95.95%** |                                  87.03% / 83.49% |       1,215 (`50`) |                        77.53% / **78.52%** |                                  38.60% / 56.30% |
+| Nordamerika |       1,018 (`41`) |                        90.37% / **91.85%** |                                  79.86% / 74.85% |         521 (`32`) |                        76.20% / **77.93%** |                                  38.00% / 44.72% |
+| Ozeanien    |         557 (`26`) |                        97.13% / **97.31%** |                                  75.94% / 69.12% |         321 (`21`) |                        92.83% / **93.46%** |                                  56.07% / 56.39% |
+| Südamerika  |         409 (`14`) |                        83.86% / **89.24%** |                                  69.93% / 72.37% |         360 (`13`) |                        73.89% / **74.44%** |                                  35.00% / 47.50% |
+
+</div>
+
+Unbewohnte Gruppen mit kleinem `n` in `B1_settlement`: `Antarctica` (`6/7 [48.69%, 97.43%]` in beiden Mailwoman-Modi und bei Photon bei `≤ 5 km`, `2/7 [8.22%, 64.11%]` bei Pelias) und `Other` (`11/11 [74.12%, 100.00%]` in beiden Mailwoman-Modi, `8/11` bei Pelias, `6/11` bei Photon). Vollständige länderspezifische Metriken über alle `248` Länder und alle `51` US-Bundesstaaten sind in [/benchmarks/v12.5.0/scores-summary.json](pathname:///benchmarks/v12.5.0/scores-summary.json) veröffentlicht.
+
+## Vergleich reproduzieren
+
+Der Offline-Scorer berechnet jede Tabelle, jedes exakte `95%`-Wilson-KI, jeden Holm-Bonferroni-`p`-Wert, jede Kish-Clusterdiagnostik und jedes clustergepaarte Bootstrap-KI aus den committeten gzip-komprimierten Panels und eingefrorenen Antworten unter `docs/static/benchmarks/v12.5.0/` ohne Netzwerkzugriff neu:
+
+```sh
+node docs/static/benchmarks/v12.5.0/score-benchmarks.mjs --require-all
+```
+
+Das `v12.4.0`-Archiv (`docs/static/benchmarks/v12.4.0/`), das `v12.3.0`-Archiv (`docs/static/benchmarks/v12.3.0/`) und das historische Drei-Arm-Archiv vom August 2026 (`docs/static/benchmarks/open-truth-three-arm.mjs`, Modell `9.1.0`) bleiben daneben erhalten. Den vollständigen Artefaktbestand und die Metrikdefinitionen finden Sie im [Benchmark-Nachweisverzeichnis](/evidence/benchmarks).
+
+## Einzelne Geocoder-Vergleiche
+
+Für eine gezielte Gegenüberstellung einer einzelnen Alternative mit Mailwoman lesen Sie:
+
+- [Mailwoman vs. Google Geocoding API](/compare/google-geocoding-api)
+- [Mailwoman vs. Amazon Location Service](/compare/amazon-location)
+- [Mailwoman vs. Mapbox Geocoding](/compare/mapbox)
+- [Mailwoman vs. HERE Geocoding & Search](/compare/here)
+- [Mailwoman vs. OpenGeocoding](/compare/opengeocoding)
+- [Mailwoman vs. Geoapify](/compare/geoapify)
+- [Mailwoman vs. Geocodio](/compare/geocodio)
+- [Mailwoman vs. Smarty](/compare/smarty)
+- [Mailwoman vs. Postcoder](/compare/postcoder)
+- [Mailwoman vs. Adressvalidierungs-APIs](/compare/address-validation-apis)
+- [Mailwoman vs. Radar](/compare/radar)
+- [Mailwoman vs. Geocode Earth](/compare/geocode-earth)
+- [Mailwoman vs. OpenCage](/compare/opencage)
+- [Mailwoman vs. TomTom](/compare/tomtom)
+- [Mailwoman vs. Azure Maps](/compare/azure-maps)
+- [Mailwoman vs. LocationIQ](/compare/locationiq)
+- [Mailwoman vs. Mappls (MapmyIndia)](/compare/mappls)
+- [Mailwoman vs. Ola Maps](/compare/ola-maps)
+- [Mailwoman vs. GrabMaps](/compare/grabmaps)
+- [Mailwoman vs. NextBillion.ai](/compare/nextbillion)
+- [Mailwoman vs. OneMap (Singapur)](/compare/onemap)
+- [Mailwoman vs. Nominatim](/compare/nominatim)
+- [Mailwoman vs. Pelias und libpostal](/compare/pelias-and-libpostal)
+- [Mailwoman vs. libpostal](/compare/libpostal)
+- [Mailwoman vs. Photon](/compare/photon)
+- [Mailwoman vs. MapTiler](/compare/maptiler)
+- [Vergleich selbst gehosteter Geocoder](/compare/self-hosted)
+- [Alle Geocoder-Vergleiche](/compare)

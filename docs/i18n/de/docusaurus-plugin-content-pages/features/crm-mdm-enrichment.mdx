@@ -1,0 +1,40 @@
+---
+title: CRM, MDM und Stapelanreicherung von Adressen
+description: Deduplizieren Sie Kundentabellen, verknüpfen Sie getrennte Register ohne gemeinsame IDs und geokodieren Sie Millionen Warehouse-Zeilen in Ihrer eigenen VPC – mit dauerhafter Koordinatenspeicherung und ohne Gebühren pro Zeile.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Data Engineering & MDM"
+	title="Millionen Zeilen bereinigen, verknüpfen und geokodieren – ohne API-Rechnung oder Speicherfrist"
+	lead="Unsaubere Adresstabellen verfälschen unbemerkt die Attribution, führen zu doppelten Abrechnungen und bremsen Analytics-Backfills aus – während gehostete Geocoder die dauerhafte Speicherung in Datenbanken untersagen oder 4.000–12.155 USD pro Million Zeilen verlangen. Mailwoman läuft in Ihrem eigenen Warehouse oder Ihrer VPC mit unter 1 GB RAM, speichert Koordinaten dauerhaft und kennzeichnet jede Zeile mit ihrer Quelle."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Gespräch vereinbaren", kind: "schedule" },
+		{ label: "Leitfaden: Stapel-Geokodierung", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## Die drei Datenqualitätsprobleme lösen, die Analytics-Teams blockieren
+
+- **Getrennte Tabellen ohne gemeinsame Kunden-ID verknüpfen:** Abrechnungssysteme, CRM-Exporte, staatliche Zulassungslisten und Marketing-Listen teilen selten einen Fremdschlüssel – und einfache String-Joins übersehen `350 5th Ave Ste 4B` gegenüber `350 Fifth Avenue #4B`. Mailwoman normalisiert jede Zeile in strukturierte Komponenten, sodass Datensätze zuverlässig zusammenfinden, ohne unterschiedliche Wohnungen (`Apt 4A` vs. `Apt 4B`) zusammenzuführen.
+- **Koordinaten dauerhaft in Postgres, Snowflake oder BigQuery speichern:** Google Maps begrenzt das Caching von Koordinaten auf 30 Tage, Amazon Location verlangt für das Speichern von Ergebnissen einen achtfachen Aufschlag (4.000 USD pro Million) und Smarty schreibt das Löschen hochgenauer Geokodierungen innerhalb von 30 Tagen nach Kündigung vor. Mailwoman löst lokal gegen 26 freizügig lizenzierte nationale Register sowie OpenStreetMap auf, sodass Ihre angereicherten Tabellen unter einer pauschalen Lizenz für 250 USD/Monat dauerhaft in Ihrem Bestand bleiben.
+- **Fehlgeschlagene Treffer nicht mehr unbemerkt am Rathaus stapeln:** Wenn eine Straße nicht gefunden wird, versteckt Mailwoman niemals einen Stadtzentrums-Rückfallwert in einer Spalte für Hauskoordinaten (Rooftop). Jede Zeile dokumentiert Auflösungsstufe, Koordinatenplatzierung und Datensatz-Snapshot, sodass nachgelagerte Modelle und Prüfer genau erkennen, wie präzise jeder Punkt ist.
+
+## Beleg an realen Behördenregistern
+
+In unserer [Texas-Anbieterregister-Studie](pathname:///research/provider-registry-meets-usf) normalisierte und geokodierte Mailwoman drei voneinander getrennte Behördendatensätze – ein nationales Anbieterregister, eine FCC-Förderdatei und eine bundesstaatliche Zulassungstabelle – ohne gemeinsame Join-Schlüssel und führte reale Organisationen vollständig lokal auf einer Karte zusammen. Unser [New-York-Quellen-Audit](pathname:///research/keep-the-receipt) zeigt den Herkunftsnachweis pro Zeile im Detail.
+
+Sie möchten Datensätze gegen interne Filialtabellen oder lizenzierte nationale Register anreichern, ohne sie mit offenen Datensätzen zu vermischen? Mailwoman bindet Kundendateien als isolierte lokale SQLite-Ebenen ein ([BYOD-Leitfaden](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="Ihre Warehouse-Tabellen dauerhaft anreichern und verknüpfen"
+	lead="Deduplizieren Sie Kundendatensätze, hängen Sie Herkunftsnachweise pro Zeile an und speichern Sie Koordinaten dauerhaft in Postgres, Snowflake oder BigQuery."
+	links={[
+		{ label: "Texas-Register-Verknüpfungsstudie", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "New-York-Quellen-Audit", to: "pathname:///research/keep-the-receipt" },
+		{ label: "Eigene Adressdaten einbinden", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

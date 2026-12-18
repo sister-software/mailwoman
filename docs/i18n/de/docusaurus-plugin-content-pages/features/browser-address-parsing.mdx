@@ -1,0 +1,50 @@
+---
+title: Adressparsing im Browser
+description: Parsen und strukturieren Sie Kundenadressen direkt im Browser-Tab mit WebAssembly – ohne API-Schlüssel und ohne Server-Roundtrips.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Adressparsing im Browser"
+	title="Sofortiges Checkout-Parsing ohne geleakte API-Schlüssel oder Kosten pro Tastenanschlag"
+	lead="Gehostete Autocomplete-Skripte rechnen jede Sitzung ab, fügen mobilen Formularen 150 ms Netzwerk-Jitter hinzu, setzen Browser-API-Schlüssel Scrapern aus und übertragen noch nicht abgeschickte Kundenadressen an Dritte. Mailwoman führt seinen Rust-WebAssembly-SIMD-Parser in einem Web Worker direkt von Ihrem eigenen CDN aus."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Leitfaden: Browser-Einrichtung", to: "/guides/parse-in-browser" },
+		{ label: "Orts-Autocomplete hinzufügen", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## Den WebAssembly-Parser direkt in diesem Tab testen
+
+<ParserPlayground
+	compact
+	heading="Keine Server-Roundtrips im Browser"
+	lead="Klicken Sie auf „Run live in browser (WASM)“, um das gepackte Modell einmalig aus statischem Speicher zu laden und die Inferenz lokal auf Ihrer CPU auszuführen."
+/>
+
+## Die drei versteckten Probleme gehosteter Browser-Adress-Widgets
+
+1. **Abrechnung pro Tastenanschlag macht Marketing-Spitzen zu unerwarteten Rechnungen.** Eine virale Landingpage, ein Bot, der Ihren Checkout abgrast, oder eine Käuferin, die zweimal korrigiert, löst kostenpflichtige Autocomplete-Sitzungen aus – selbst wenn kein Kauf zustande kommt. Statische WASM- und Modell-Assets von Ihrem eigenen CDN halten die Grenzkosten pro Parsing unabhängig vom Traffic bei null.
+2. **Clientseitige API-Schlüssel sind ein wiederkehrendes Sicherheitsrisiko.** Browser-Tokens müssen per Referrer eingeschränkt, rotiert und gegen Kontingentdiebstahl überwacht werden. Mailwoman benötigt keinen API-Schlüssel, weil es keinen vorgeschalteten SaaS-Endpunkt gibt, gegen den authentifiziert werden müsste.
+3. **Nicht abgeschickte personenbezogene Daten fließen ab, bevor Nutzer auf „Absenden“ klicken.** Standardmäßige gehostete Widgets übertragen jedes eingetippte Zeichen an einen externen Anbieter, noch bevor die Interessentin oder der Interessent Ihrem Formular zugestimmt hat. Ein lokaler Web Worker hält Adressentwürfe im Browser-Tab, bis das Formular tatsächlich abgesendet wird.
+
+## Bei jedem Tastenanschlag lokal parsen, beim Absenden einmal geokodieren
+
+Formulare benötigen sofortiges strukturiertes Feedback, Koordinaten jedoch erst nach dem Absenden. Führen Sie den WebAssembly-Parser im Browser aus, um eingefügte Zeilen aufzuteilen, nach fehlenden Wohnungsnummern zu fragen und die Postleitzahlenstruktur ohne Netzwerklatenz zu prüfen. Sobald das Formular abgeschickt wird, lösen Sie die Koordinaten in Ihrem eigenen Backend mit [selbst gehosteter Geokodierung](/features/self-hosted-geocoding) auf.
+
+- **Statische Bereitstellung:** [Im Browser parsen](/guides/parse-in-browser) beschreibt das unveränderliche Ausliefern von Assets, den Start des Web Workers und langlebige Cache-Header.
+- **Lokale Vorschlagsliste:** [Autocomplete hinzufügen](/guides/add-autocomplete) kombiniert clientseitiges Parsing mit lokalen Ortsnamenvorschlägen.
+
+<FeatureCTA
+	heading="Parsing ohne Tastenanschlag-Gebühren direkt über Ihr CDN ausliefern"
+	lead="Halten Sie Adressentwürfe im Browser-Tab, verzichten Sie auf exponierte Browser-API-Schlüssel und führen Sie Inferenz lokal in WebAssembly SIMD aus."
+	links={[
+		{ label: "Leitfaden: Im Browser parsen", to: "/guides/parse-in-browser" },
+		{ label: "E-Commerce-Checkout und Formularannahme", to: "/features/ecommerce-checkout" },
+		{ label: "Preise vergleichen", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,254 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. TomTom
+description: Vergleichen Sie Mailwoman mit der TomTom Search und Autocomplete API bei dauerhafter Koordinatenspeicherung, Preisen, Ratenlimits und lokalem Adressparsing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="TomTom"
+	title="TomTom vs. Mailwoman"
+	subtitle="TomTom bietet kommerzielle Automotive-Kartensuche mit Unterstützung für Drittanbieter-Basiskarten – ideal für Live-Navigation, wenn Sie Ergebnisse niemals speichern. Mit Mailwoman speichern Sie Koordinaten dauerhaft in Ihrer eigenen Datenbank, beseitigen QPS-Obergrenzen im Einstiegstarif und verzichten auf zweistufige Suchabrechnung."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Monatskosten vergleichen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Koordinatenspeicherung",
+			competitorLabel: "TomTom",
+			competitorValue: "Kein Warehousing",
+			mailwomanValue: "Dauerhaft speichern",
+		},
+		{
+			label: "Batch-Tempo-Obergrenze",
+			competitorLabel: "TomTom",
+			competitorValue: "5 QPS Einstiegslimit",
+			mailwomanValue: "Kein Limit",
+		},
+		{
+			label: "Bei 1M Abfragen/Monat",
+			competitorLabel: "TomTom",
+			competitorValue: "$694/Mon.+",
+			mailwomanValue: "$250/Mon.",
+		},
+		{
+			label: "Eigenständiger Parser",
+			competitorLabel: "TomTom",
+			competitorValue: "Nicht enthalten",
+			mailwomanValue: "Node & Browser",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Im direkten Vergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="TomTom"
+	competitorPoints={[
+		"Sie entwickeln Connected-Car-Navigation, Verkehrs-Routing oder kommerzielle POI-Suche und speichern Koordinaten niemals dauerhaft.",
+		"Ihr Datenverkehr bleibt im kostenlosen TomTom-Tageskontingent von 2,500 Aufrufen oder passt in einen bestehenden Enterprise-Vertrag.",
+		"Sie wünschen verwaltete Automotive-Kartendaten, ohne lokal SQLite-Dateien zu hosten.",
+	]}
+	mailwomanPoints={[
+		"Sie müssen geokodierte Koordinaten dauerhaft in Ihrer eigenen CRM-, Immobilien-, Logistik- oder Analysedatenbank speichern.",
+		"Sie führen nächtliche Batch-Jobs aus, die an Self-Serve-Limits von 5 QPS stoßen, oder möchten die zweistufige Abrechnung von Autocomplete + Search abschaffen.",
+		"Sie benötigen Offline- oder Private-VPC-Ausführung, damit Kundenadressen Ihr Netzwerk nie verlassen.",
+		"Sie wünschen eigenständiges Browser- und Node.js-Adressparsing unter einer pauschalen Lizenz.",
+	]}
+/>
+
+## Im direkten Vergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="TomTom"
+	caption="Vergleich TomTom vs. Mailwoman"
+	groups={[
+		{
+			title: "Kosten und Durchsatz",
+			rows: [
+				{
+					topic: "Preismodell",
+					competitor: {
+						value: "2.5K/Tag frei, dann verbrauchsabhängig",
+						detail: "$0.75/1K Vorwärts-Geokodierung, ~$2.50/1K für Search-/Places-Stufen oder Enterprise-Verträge.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Mon. pauschal",
+						detail: "$2,400/Jahr kommerzielle Jahreslizenz ganz ohne Gebühren pro Anfrage.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Ratenlimits",
+					competitor: {
+						value: "✕ Self-Serve-QPS-Limits",
+						detail: "Einstiegstarife drosseln häufig auf 5 QPS; schnellere Batch-Jobs erfordern Enterprise-Upgrades.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Nur durch Hardware begrenzt",
+						detail: "Lokale Abfragen unter 10 ms pro Prozess; skaliert linear über CPU-Kerne.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Daten- und Anzeigerechte",
+			rows: [
+				{
+					topic: "Koordinatenspeicherung",
+					competitor: {
+						value: "✕ Keine dauerhafte Speicherung",
+						detail:
+							"Das dauerhafte Speichern (Warehousing) von Koordinaten und der Aufbau abgeleiteter Datenbanken sind untersagt; der Cache läuft gemäß HTTP-Headern ab.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Dauerhaft speichern",
+						detail:
+							"Speichern Sie Koordinaten dauerhaft unter installierten offenen Lizenzen, wobei nationale Register von optionalen OpenStreetMap-Ebenen getrennt bleiben.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Basiskarten-Anzeige",
+					competitor: {
+						value: "✓ Drittanbieter-Karten erlaubt",
+						detail: "TomTom erlaubt grundsätzlich die Anzeige von Search-Ergebnissen auf Drittanbieter-Basiskarten.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Jede Basiskarte oder Headless",
+						detail: "Darstellung auf MapLibre, Leaflet, Protomaps oder Ausführung in Headless-Backend-Jobs.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Laufzeit und Parsing",
+			rows: [
+				{
+					topic: "Wo Abfragen laufen",
+					competitor: {
+						value: "TomTom Managed Cloud",
+						detail: "Jeder Geokodierungs- und Autovervollständigungsaufruf geht an externe TomTom-Endpunkte.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Lokal (Node, Browser, Edge)",
+						detail: "Läuft in Node.js, Browser-WebAssembly, CLI oder auf Air-Gapped-Servern.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Eigenständiger Parser",
+					competitor: {
+						value: "✕ Nur Remote-Aufrufe",
+						detail: "Wird nicht als eigenständiger lokaler Parser angeboten.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Integriert, ohne Datenbank",
+						detail: "Zerlegt Rohtext offline in strukturierte Komponenten.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Autovervollständigung",
+					competitor: {
+						value: "Zweistufig: Autocomplete + Search",
+						detail: "Autocomplete-Aufrufe lösen nachgelagerte Search-API-Anfragen aus.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Einzelne lokale Abfrage",
+						detail:
+							"Einheitliche lokale Autovervollständigung über Orte, Postleitzahlen, Straßen, Adressen und Wahrzeichen.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie den Listenpreis von TomTom für Vorwärts-Geokodierung mit der pauschalen kommerziellen Lizenz von Mailwoman (TomToms Places- und Search-Endpunkte liegen preislich höher bei rund `$2.50/1K`):
+
+<PricingCalculator providerIDs={["tomtom"]} compact />
+
+<AddressDiff
+	heading="Wie geht TomTom mit Batch-Speicherung und QPS-Limits um?"
+	intro="Wenn eine europäische Adresse in eine nächtliche Batch-Pipeline oder CRM-Tabelle einläuft, zeigt sich der Unterschied zwischen TomToms Caching-Beschränkungen und lokaler SQLite-Auflösung:"
+	input="De Ruijterkade 154, 1011 AC Amsterdam"
+	competitorName="TomTom"
+	chips={[
+		{ tag: "street", text: "De Ruijterkade" },
+		{ tag: "house_number", text: "154" },
+		{ tag: "postcode", text: "1011 AC" },
+		{ tag: "locality", text: "Amsterdam" },
+	]}
+	competitorOutcome="Nur HTTP-Header-Cache · QPS-Limit"
+	competitorMeta="Untersagt das dauerhafte Speichern von Koordinaten in Ihrer eigenen Datenbank, drosselt Batches über Einstiegs-QPS-Limits und rechnet zweistufige Autocomplete- plus Search-Aufrufe ab."
+	mailwomanOutcome="Dauerhaft speichern · < 10 ms lokal"
+	mailwomanMeta="Parst lokal in Node.js oder Browser-WebAssembly, löst ohne Ratenlimits auf und erlaubt das dauerhafte Speichern offener Koordinaten."
+/>
+
+## Warum Teams von TomTom wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Geokodierte Koordinaten dauerhaft speichern und wiederverwenden",
+			body: "Die TomTom-Bedingungen verbieten das Warehousing von Koordinaten in Ihrer eigenen Datenbank und machen statische Adressbestände zu wiederkehrenden API-Kosten. Mailwoman nutzt offene Register, sodass Sie einmal geokodieren und die Koordinaten behalten.",
+		},
+		{
+			title: "Zweistufige Abrechnung aus Autocomplete + Search abschaffen",
+			body: "TomToms Autocomplete erzeugt einen nachgelagerten Search-Aufruf und vervielfacht so die abrechenbaren Anfragen pro Nutzersitzung. Die einheitliche lokale Autovervollständigung und Geokodierung von Mailwoman laufen unter einer pauschalen Lizenz für $250/Monat.",
+		},
+		{
+			title: "Große Batches ohne QPS-Engpässe ausführen",
+			body: "Self-Serve-Limits von 5 QPS machen einen nächtlichen 500,000-Zeilen-Batch zum Engpass oder zu einer Enterprise-Verhandlung. Ein lokales Mailwoman löst in unter 10 ms pro Abfrage auf und skaliert über alle CPU-Kerne.",
+		},
+		{
+			title: "Formulare offline parsen und validieren",
+			body: "Normalisieren, validieren und formatieren Sie internationale Adressen in Checkout-Formularen oder ETL-Workern ganz ohne einen einzigen externen API-Aufruf.",
+		},
+	]}
+/>
+
+Siehe auch die [TomTom Search API Dokumentation](https://developer.tomtom.com/search-api/documentation/product-information/introduction).
+
+<CompareCTA
+	heading="Batches mit dauerhafter Speicherung und ohne QPS-Limits geokodieren"
+	lead="Speichern Sie zugeordnete Koordinaten dauerhaft in Ihrer eigenen Datenbank und führen Sie Millionen Abfragen lokal zum Festpreis aus."
+	links={[
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Datenquellen und freizügige Lizenzierung", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

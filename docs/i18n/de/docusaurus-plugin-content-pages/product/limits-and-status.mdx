@@ -1,0 +1,31 @@
+---
+title: Grenzen und Abdeckung
+description: Unterscheiden Sie kostenlose Basispakete, lizenzierte nationale Adressregister, OpenStreetMap-Overlays und evaluierte Adressabdeckung.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Grenzen und Abdeckung
+
+Der mitgelieferte, 22 MB große globale neuronale Parser taggt Adresstexte aus mehr als 215 Regionen (lateinische und CJK-Schriften) ohne geografische Datenbank. Um Koordinaten aufzulösen, installieren Sie lokale SQLite-Daten für die Region und Auflösungsstufe, die Ihre Anwendung benötigt.
+
+Die [Model Card](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) dokumentiert die veröffentlichten Parser-Gewichte.
+
+## Veröffentlichte Datenebenen {/* #downloadable-data-in-the-published-registry */}
+
+| Ebene                                                           | Inhalt                                                                                                                                                                                                                             | Zugang                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Basispakete (`candidate`, `poi`, `fr`, `us`)                    | Globale Ortskandidaten und Postleitzahlen, nordamerikanische und französische POIs (<Countries codes="US CA MX FR" />), französische BAN-Hauskoordinaten (Rooftop) und US-TIGER/Line-Straßenabschnitte.                            | Kostenloser öffentlicher Download über `mailwoman data`                        |
+| Nationale Adressregister (26 Länder)                            | Freizügig lizenzierte (ODbL-freie) Hauskoordinaten- (Rooftop-) und Straßenebenen aus nationalen Adressregistern, darunter US NAD, Frankreich BAN, Australien, Neuseeland, Norwegen, Japan, Spanien, Italien und 18 weitere Länder. | Zulässige AGPL-Erklärung, 30-Tage-Testphase oder kommerzieller Lizenzschlüssel |
+| OpenStreetMap-Overlays (globale Straßen + 5 Rooftop-Länder)     | Globales OSM-Straßennetz (`60.3M` Straßen) sowie OSM-Hauskoordinaten-Ebenen (Rooftop) für <Countries codes="DE GB ID PK VN" /> unter ODbL-Namensnennung.                                                                           | Gehosteter Earth-Standard oder lokaler Build über `mailwoman data`-Rezepte     |
+| Private BYOD-Ebenen (`custom-address-points`, `os-addressbase`) | Gekapselte Kunden-CSV-Ebenen oder lizenzierte Register (etwa Ordnance Survey AddressBase Core), lokal kompiliert ohne Vermischung mit ODbL-Daten.                                                                                  | Lokaler Build ([BYOD-Leitfaden](/guides/bring-your-own-address-data))          |
+
+Führen Sie `mailwoman data --list` aus, um verfügbare Pakete und Übertragungsgrößen anzuzeigen. Führen Sie `mailwoman data status` und `mailwoman doctor` aus, um die **auf Ihrem Rechner installierten** Dateien zu prüfen. Weitere Details zu jeder Ebene finden Sie unter [Daten und Gebietsschemata](/reference/data-and-locales) sowie [Quellenbedingungen](/product/data-and-licensing).
+
+## Gebietsschema-Zusagen und Evaluation
+
+Die [Support-Referenz](/reference/support) nennt für jedes automatisierte Support-Ziel das Land, die Eingabesprache, die Schrift und die tiefste abgedeckte Komponente.
+
+<SupportMatrix />
+
+Die Koordinatengenauigkeit wird gesondert gemessen. Die [Benchmark-Protokolle](/evidence/benchmarks), die [Scope-Erklärung](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) und das [Evaluationsverzeichnis](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) weisen die verwendeten Modelle, Eingaben und Daten aus. Jedes Ergebnis misst die Genauigkeit ausschließlich für die jeweils geprüfte Grundgesamtheit.

@@ -1,0 +1,31 @@
+---
+title: Warum eine Geokodierungskoordinate eine Präzisionsstufe hat
+description: Wie Ortsidentität, verfügbare Geodatensätze und Koordinatenauswahl bestimmen, wofür ein Punkt stehen kann.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/resolver/lib/street/tier.ts, packages/resolver-wof-sqlite/lib/lookup/reverse.ts
+verified-with: published mailwoman and @mailwoman/resolver-wof-sqlite v11.0.0 source, inspected 2026-11-24. Geographic output awaits a versioned data run
+---
+
+# Warum eine Geokodierungskoordinate eine Präzisionsstufe hat
+
+Warum kann Mailwoman für eine vollständige Straßenadresse eine Koordinate zurückgeben, ohne das zugehörige Gebäude zu lokalisieren? Der Parser erkennt Textbestandteile wie Straße, Hausnummer und Ort. Der Geokodierer sucht in Geodatensätzen nach diesen Komponenten. Er findet dabei möglicherweise einen Adresspunkt, einen geschätzten Punkt auf einer Straße oder lediglich einen repräsentativen Punkt für eine Postleitzahl oder einen Ort. `resolution_tier` gibt an, welche Art von Datensatz die ausgewählte Koordinate geliefert hat.
+
+## Der Resolver identifiziert Orte vor der Punktauswahl
+
+Ein Parser kann `New York` auch ohne geografische Datenbank als `locality` kennzeichnen. Ein Resolver fragt den installierten Ortsindex, welche Ortsdatensätze diesen Namen tragen. Er kann ein übergebenes Land, eine Postleitzahl, einen übergeordneten Ort oder eine Nähepräferenz heranziehen, um Kandidaten einzugrenzen und zu ordnen. Eine Namensübereinstimmung kann eine Stadt identifizieren, während Straße und Gebäude unaufgelöst bleiben. Die [Erklärung zum Parsing](./parsing.mdx) beschreibt die vorgelagerte Label-Entscheidung.
+
+Der Resolver hängt Identitäten und Alternativen an den geparsten Baum. Der Geokodierungs-Extraktor wählt anschließend eine Koordinate aus den aufgelösten Belegen aus. Der Ranking-Score eines Kandidaten vergleicht mögliche Orte für diese Antwort. Er misst keine Entfernung zum tatsächlichen Ziel. [Wie Mailwoman Orte, Wahrzeichen und Venues bewertet](./ranking.mdx) erläutert, warum räumliche Konformität, Einwohnerzahl und QRank-Prominenz diese Reihenfolge über Schichten hinweg bestimmen. Die [Referenz zu Daten und Locales](../reference/data-and-locales.mdx) listet die veröffentlichten Geodatenpakete auf. Ein aufgeführtes Paket belegt weder, dass es installiert ist, noch, dass es eine Zeile für die eingegebene Adresse enthält.
+
+## Der ausgewählte Datensatz bestimmt die Stufe
+
+Der Ergebnis-Extraktor bevorzugt einen passenden Adresspunkt. Ist kein passender Punkt vorhanden, kann er einen interpolierten Hausnummernpunkt, einen Straßenpunkt oder eine aufgelöste Postleitzahl beziehungsweise Verwaltungseinheit verwenden. Ein passendes Venue kann einen weiteren Punkt liefern. Eine Adresse mit geparster `house_number` kann daher eine `admin`- oder `postcode`-Koordinate zurückgeben, wenn kein feinerer Datensatz passt. Der geparste Text bleibt im Ergebnis erhalten; `resolution_tier` beschreibt die Koordinate.
+
+Ein Adresspunkt stammt aus einer gespeicherten Zeile. Interpolation berechnet eine Position aus einem Straßenabschnitt. Ein Straßen- oder Ortspunkt repräsentiert ein größeres Gebiet. Das zurückgegebene `coordinate_source` identifiziert eine gekennzeichnete Adresspunkt- oder Interpolationszeile, sofern diese Quelle und Release vermerkt. Der veröffentlichte Wahrzeichen-Zweig kann ebenfalls eine Venue-Quelle vermerken. Das Feld kann `null` sein, wenn die gewählte Stufe oder Zeile keine Quellenangabe mitführt. `epistemic_status` beschreibt unabhängig von der Stufe, welche Art von Aussage die ausgewählten Belege stützen. Das [Ergebnisschema](../reference/schema.mdx#geocode-result-and-provenance) definiert diese Felder und ihre Bedingungen.
+
+Der gewählte Mechanismus kann `uncertainty_m`, einen Radius in Metern, melden. Ein `null`-Wert bedeutet, dass kein Radius gemeldet wurde. Ein kleiner Radius oder viele Nachkommastellen belegen keine beobachtete Genauigkeit für die Eingabe. Genauigkeit erfordert einen Vergleich mit unabhängig bekannten Positionen für eine identifizierte Dateninstallation und Eingabepopulation.
+
+## Was eine Koordinate nicht belegen kann
+
+Reverse-Geokodierung beginnt mit einer vom Aufrufer übergebenen Koordinate. Der veröffentlichte Reverse-Resolver durchsucht administrative Bounding Boxes und kann Polygone prüfen, sofern seine Polygondaten verfügbar sind. Bestätigt kein Polygon einen Ort, kann er ein angenähertes Ergebnis nach dem nächstgelegenen Schwerpunkt zurückgeben. Die gemeldete Zugehörigkeit beschreibt das Verhältnis zwischen dem übergebenen Punkt und der verfügbaren Verwaltungsgeometrie. Sie belegt nicht, dass der übergebene Punkt ein Gebäude oder eine zustellbare Adresse markiert. Die [Anleitung zur Reverse-Geokodierung](../guides/reverse-geocode.mdx) zeigt den Aufruf und das zurückgegebene Zugehörigkeitsfeld.
+
+Siehe [Adressdatei geokodieren](../tutorials/geocode-a-file.mdx) für durchgängige Vorwärts-Abfragen, [Aktuelle Produktgrenzen](/product/limits-and-status) für Paketverfügbarkeiten sowie [Konfidenz und Mehrdeutigkeit](./confidence-and-limits.mdx) für den gemeinsamen Einsatz von Stufe, Quelle, Alternativen und unaufgelöstem Zustand.

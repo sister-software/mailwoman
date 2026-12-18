@@ -1,0 +1,27 @@
+---
+title: Daten und Lizenzierung
+description: Softwarelizenzen, Bedingungen geografischer Datenquellen, Namensnennung und offene Rechtsfragen.
+---
+
+# Daten und Lizenzierung
+
+Die [Softwarelizenz](/license) regelt Mailwoman-Code und Modellartefakte, über die der Lizenzgeber verfügt. Sie können diese unter AGPL-3.0-only oder im Rahmen einer kommerziellen Vereinbarung nutzen. Keine der beiden Optionen ändert die Bedingungen von Drittkomponenten oder heruntergeladenen Geodaten. Kommerzielles Training erfordert eine gesonderte Vereinbarung.
+
+Der [Modell-Herkunftsnachweis](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json) weist die Trainingsdaten aus, einschließlich OpenStreetMap. Rechte an Vorhersagen, Nachschlagedatenbanken und Kundendatensätzen erfordern eine gesonderte Prüfung.
+
+## Datenpakete und ihre dokumentierten Bedingungen \{#data-bundles-and-their-recorded-terms\}
+
+| Paket       | Quellenbedingungen und Prüfungen vor einer Weitergabe                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | Kombiniert [Who's On First](https://www.whosonfirst.org/docs/licenses/), [GeoNames](https://www.geonames.org/about.html), [Overture Divisions](https://docs.overturemaps.org/attribution/) sowie Postleitzahlenquellen, einschließlich OpenStreetMap in Nordirland. Einige Eingangsbedingungen und das exakte Divisions-Release sind weiterhin ungeklärt. Behandeln Sie das gesamte Paket nicht als freizügig lizenziert. |
+| `poi`       | Das Overture-Places-Paket verzeichnet CDLA-Permissive-2.0. Prüfen Sie die Quellenhinweise des Artefakts: Overture listet zusätzlich unter Apache lizenzierte Quellen.                                                                                                                                                                                                                                                     |
+| `fr`        | Das Paket nutzt [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban) unter Licence Ouverte 2.0. Prüfen Sie die Namensnennung und welche Lizenzoption für die Weitergabe gilt.                                                                                                                                                                                                                         |
+| `us`        | TIGER/Line-Interpolationsdateien des US-Bundes verlangen eine Quellenangabe des Census Bureau. Die separate US-Adresspunktebene stützt sich auf die [National Address Database](https://www.transportation.gov/gis/national-address-database) sowie Register einzelner Bundesstaaten und Countys. Prüfen Sie die Bedingungen jedes Herausgebers, statt alle Beiträge als gemeinfrei anzunehmen.                           |
+
+Verwenden Sie das [Verzeichnis der veröffentlichten Pakete](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json) und die [Daten-Stückliste (SBOM)](pathname:///sbom/mailwoman-data-12.7.0.cdx.json) für das passende Artefakt. Wo vorgelagerte Rechte oder eine Komponentenliste fehlen, klären Sie die geplante Nutzung mit dem jeweiligen Rechteinhaber. Prüfen Sie die Berechtigungen für Abruf, Training und Weitergabe getrennt.
+
+## OpenStreetMap-Namensnennung \{#openstreetmap-attribution\}
+
+Wenn Ihr öffentlicher Dienst eine OpenStreetMap-Nachschlagedatenbank nutzt, nennen Sie die [OpenStreetMap-Mitwirkenden](https://www.openstreetmap.org/copyright) und verlinken Sie die [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Zeigen Sie diesen Hinweis an einer für Nutzerinnen und Nutzer auffindbaren Stelle an, selbst wenn einzelne Antworten ein Quellenfeld enthalten. Die [Richtlinien zur Namensnennung](https://osmfoundation.org/wiki/Attribution_Guidelines) und die [Geokodierungsrichtlinie](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline) unterscheiden zwischen einem Einzelergebnis und systematischer Extraktion.
+
+Die gehostete API begrenzt OSM-gestützte Abfragen und schließt OSM-Ergebnisse sowie OSM-Bestätigungen aus Batch-Antworten aus. Ihre [Nutzungsbedingungen](/terms-of-service) untersagen den Aufbau einer Adress- oder Geodatenbank aus gehosteten Ergebnissen. Für die Massenverarbeitung von OSM-Daten erstellen Sie eine lokale Datenbank aus regionalen Extrakten. Informationen zur Quellenauswahl oder -entfernung finden Sie in den [Richtlinien zur Datenextraktion](/data-extraction-guidelines) und im [Verfahren zur Datenentfernung](/data-takedown).

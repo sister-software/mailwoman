@@ -1,0 +1,101 @@
+---
+title: Postfach-Datensätze zur Postprüfung weiterleiten
+description: Einen Postfach-Parse erkennen und die Postadress-Erfassung getrennt von Workflows für Gebäudekoordinaten halten.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Postfach-Datensätze zur Postprüfung weiterleiten
+
+Verwenden Sie diese Anleitung, wenn eine <Country code="US" />-Postadress-Erfassung Postfach-Datensätze von Datensätzen trennen muss, die für einen Workflow mit Gebäudekoordinaten vorgesehen sind. Am Ende leitet das Skript ein vollständiges Postfach an die Postprüfung weiter, fordert bei einem unvollständigen Postfach fehlende Ortsfelder an und schickt andere Adresstypen in ihren jeweiligen Erfassungsfluss. Ein Parser-Fehler geht in die technische Prüfung. Dabei handelt es sich um Anwendungsentscheidungen; ob das Postfach tatsächlich existiert und Sendungen annimmt, klärt allein der Postdienstleister.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie den Parser:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Das Beispiel verwendet das englische Modell und liest keine Geodatenbank. Speichern Sie das folgende vollständige Skript als `route-po-box.ts`.
+
+## Parsen und eine Erfassungsregel für Postsendungen anwenden
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+const required = ["po_box", "locality", "region", "postcode"] as const
+
+await using parser = await createParser()
+
+for (const input of ["PO Box 1234, Springfield, IL 62701", "PO Box 1234", "350 5th Ave, New York, NY 10118"]) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: result.kind.kind !== "po_box"
+			? "other-address-flow"
+			: missing.length
+				? "request-more-input"
+				: "mailing-address-review"
+
+	console.log(
+		`${input}\nkind: ${result.kind.kind}, route: ${route}, missing: ${route === "request-more-input" ? missing.join(", ") : "none"}`
+	)
+
+	if (result.faults.length) {
+		console.error(`parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`decodeAsJSON` liefert genau einen Wert pro Tag für die Pflichtfeldprüfung. `flattenTreeNodes` listet die zurückgegebenen Komponenten in Quellreihenfolge auf, und `console.table` gibt für jede Komponente Tag, Wert und Offsets aus. Die Regel schickt einen Stufenfehler in die technische Prüfung und gibt den Fehler aus, bevor sie den Query-Typ betrachtet. Nicht-Postfach-Typen leitet sie in den regulären Adressfluss. Beim Typ `po_box` verlangt sie die Komponenten `po_box`, `locality`, `region` und `postcode`, bevor ein Datensatz in die Postprüfungs-Warteschlange dieser Anwendung gelangt. Fehlt ein Feld, wird eine Nachfrage nach weiteren Angaben ausgelöst. Den <Country code="US" />-Kontext der Postadress-Erfassung liefert die Anwendung getrennt von der Parser-Locale.
+
+Führen Sie `node route-po-box.ts` aus. Beispielausgabe:
+
+```text
+PO Box 1234, Springfield, IL 62701
+kind: po_box, route: mailing-address-review, missing: none
+┌─────────┬────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag        │ value         │ start │ end │
+├─────────┼────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box'   │ 'PO Box 1234' │ 0     │ 11  │
+│ 1       │ 'locality' │ 'Springfield' │ 13    │ 24  │
+│ 2       │ 'region'   │ 'IL'          │ 26    │ 28  │
+│ 3       │ 'postcode' │ '62701'       │ 29    │ 34  │
+└─────────┴────────────┴───────────────┴───────┴─────┘
+PO Box 1234
+kind: po_box, route: request-more-input, missing: locality, region, postcode
+┌─────────┬──────────┬───────────────┬───────┬─────┐
+│ (index) │ tag      │ value         │ start │ end │
+├─────────┼──────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box' │ 'PO Box 1234' │ 0     │ 11  │
+└─────────┴──────────┴───────────────┴───────┴─────┘
+350 5th Ave, New York, NY 10118
+kind: structured_address, route: other-address-flow, missing: none
+┌─────────┬─────────────────┬────────────┬───────┬─────┐
+│ (index) │ tag             │ value      │ start │ end │
+├─────────┼─────────────────┼────────────┼───────┼─────┤
+│ 0       │ 'house_number'  │ '350'      │ 0     │ 3   │
+│ 1       │ 'street'        │ '5th'      │ 4     │ 7   │
+│ 2       │ 'street_suffix' │ 'Ave'      │ 8     │ 11  │
+│ 3       │ 'locality'      │ 'New York' │ 13    │ 21  │
+│ 4       │ 'region'        │ 'NY'       │ 23    │ 25  │
+│ 5       │ 'postcode'      │ '10118'    │ 26    │ 31  │
+└─────────┴─────────────────┴────────────┴───────┴─────┘
+```
+
+Für `PO Box 1234, Springfield, IL 62701` lieferte der Parser den Typ `po_box` und eine `po_box`-Komponente mit dem Wert `PO Box 1234`. Der erste Datensatz enthält alle vier für diese Erfassung erforderlichen Komponenten, weshalb die Anwendung ihn an die Postadressprüfung weiterleitet. Bei `PO Box 1234` enthält der Parse zwar die Postfach-Komponente, es fehlen jedoch die drei Ortsfelder, sodass die Anwendung weitere Eingaben anfordert. Der Datensatz `350 5th Ave, New York, NY 10118` hat den Typ `structured_address` und durchläuft daher den regulären Adressfluss. Zustellbarkeit und Gebäudestandort bleiben für diese Datensätze unbekannt.
+
+Übergeben Sie `mailing-address-review` an eine prüfende Person, die Postfachnummer und Versandbedingungen kontrollieren kann. Fragen Sie bei `request-more-input` die absendende Person nach den aufgelisteten Feldern. Leiten Sie `other-address-flow` an die Straßenadress-Erfassung weiter und untersuchen Sie `review-stage-fault`, bevor Sie eine Versandentscheidung treffen. Die [Anleitung zur Datensatz-Validierung](./validate-records.mdx) zeigt eine beispielhafte Regel für Straßenadressen.
+
+Das Skript führt keinen Geokodierungsaufruf aus. Eine für eine Stadt oder ein Postamt zurückgegebene Koordinate benötigt vor jeder Standortverwendung eigene Quellen- und Präzisionsnachweise; weder ein Postfach-Parse noch eine grobe Ortskoordinate ist ein Gebäudeziel. Wenn Sie eine Koordinate benötigen, installieren und prüfen Sie zunächst ein [Geodatenpaket](../reference/data-and-locales.mdx) und kontrollieren Sie anschließend `resolution_tier`, `epistemic_status` und die Koordinatenherkunft im [Ergebnisschema](../reference/schema.mdx). Die [Erläuterung zu Konfidenz und Grenzen](../explanation/confidence-and-limits.mdx) beschreibt, warum ein Parser-Score weder die Koordinatenfrage noch die Zustellbarkeit beantwortet.

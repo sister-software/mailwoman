@@ -1,0 +1,47 @@
+---
+title: Daten-Löschanfragen
+description: Wie Sie die Entfernung bestimmter Datensätze oder Datenbestände aus Referenzdatenpaketen und Korpora anfordern, die von Sister Software gepflegt werden.
+---
+
+# Daten-Löschanfragen
+
+Zuletzt aktualisiert: 1. Dezember 2026.
+
+Sister Software wird betrieben von **Nirrius LLC**, einer Limited Liability Company nach dem Recht des US-Bundesstaates Delaware.
+
+Diese Seite erläutert, wie Einzelpersonen, Organisationen oder Datenherausgeber die Entfernung bestimmter Datensätze oder Quelldatenbestände aus geografischen Referenzdatenpaketen, die Sister Software hostet (`public.mailwoman.post`), aus von uns gepflegten Trainingskorpora oder aus veröffentlichten Datenartefakten anfordern können. Für Urheberrechtsansprüche nach dem DMCA nutzen Sie bitte die Seite [Urheberrechtsmeldungen](/copyright-takedown) (`dmca@sister.software`).
+
+## So reichen Sie eine Daten-Löschanfrage ein
+
+Senden Sie Ihre Anfrage per E-Mail an [takedown@sister.software](mailto:takedown@sister.software) mit folgenden Angaben:
+
+1. **Angaben zur anfragenden Person:** Ihr vollständiger Name, Ihre Organisation (sofern Sie für ein Unternehmen, eine öffentliche Stelle oder einen Datenherausgeber handeln) sowie eine Kontakt-E-Mail-Adresse.
+2. **Betroffenes Artefakt:** Das konkrete Paket, die Korpusquelle oder die betroffene Datei, etwa die Paketkennung und der Veröffentlichungsstand aus `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), eine Quellenkennung aus `PROVENANCE.json` oder der CycloneDX-Daten-Stückliste oder die URL auf `mailwoman.post`.
+3. **Konkrete Datensätze:** Präzise Angaben, anhand derer sich die betroffenen Einträge eindeutig identifizieren lassen, etwa die Adresszeichenfolge, Koordinaten, Ortskennung, Quellzeilenkennung oder Datensatz-URL.
+4. **Grund der Anfrage:** Eine Erläuterung, warum die Entfernung angefordert wird (zum Beispiel personenbezogene Daten einer natürlichen Person, sensible oder unzutreffende Standortangaben, eine zurückgezogene öffentliche Veröffentlichung oder eine vorgelagerte Lizenzbeschränkung), zusammen mit etwaigen Nachweisen oder Mitteilungen.
+
+Vor der Bearbeitung einer Anfrage können wir einen angemessenen Nachweis Ihrer Identität oder Berechtigung anfordern.
+
+## Wie wir Anfragen bearbeiten
+
+Wir prüfen verifizierte Anfragen nach Treu und Glauben und handeln im Einklang mit geltendem Recht sowie unseren Regeln für die Quellenaufnahme. Wir behalten uns zudem vor, Daten proaktiv zu entfernen oder zu unterdrücken, wenn wir unzutreffende, nicht ordnungsgemäß lizenzierte oder außerhalb unseres Geltungsbereichs liegende Datensätze feststellen.
+
+Ist eine Entfernung gerechtfertigt, kann Sister Software auf von uns kontrollierten Systemen folgende Maßnahmen ergreifen:
+
+- Die betroffenen Datensätze in gehosteten Referenzdatenpaketen auf `public.mailwoman.post` entfernen oder unterdrücken oder das betroffene Paketartefakt zurückziehen.
+- Die betroffenen Datensätze oder die Quelle aus von uns vorgehaltenen Trainingskorpora entfernen.
+- Die Quelle in `packages/corpus/data/address-source-register.json` als abgelehnt oder ausgeschlossen vermerken, sodass künftige Korpus-Builds und Trainingsläufe sie auslassen.
+
+## Technische und betriebliche Grenzen
+
+Die Architektur von Mailwoman trennt unsere gehostete Bereitstellung von unabhängigen Betreibern und vorgelagerten Herausgebern:
+
+- **Selbst gehostete Installationen:** Mailwoman läuft auf der eigenen Infrastruktur jedes Betreibers. Kopien von Paketen oder Software, die Dritte bereits heruntergeladen haben, können wir weder einsehen noch ändern oder löschen.
+- **Veröffentlichte vortrainierte Modellgewichte:** Aus bereits veröffentlichten, eingefrorenen Modellgewichten können wir keinen einzelnen Datensatz löschen. Wird eine Quelle ausgeschlossen, entfernen wir sie aus den bei uns vorgehaltenen Korpora und lassen sie bei künftigen Trainingsläufen aus.
+- **Vorgelagerte Herausgeber:** Referenzdatenpakete fassen offene Datensätze Dritter zusammen, darunter OpenStreetMap, Who's On First, GeoNames, Overture Maps, Base Adresse Nationale, die U.S. National Address Database, OpenAddresses und Census TIGER. Die Entfernung aus der von Sister Software gehosteten Kopie lässt die Datenbank des vorgelagerten Herausgebers unberührt. Wenden Sie sich direkt an den vorgelagerten Herausgeber, wenn der Datensatz an der Quelle geändert oder entfernt werden soll.
+
+## Verwandte Richtlinien
+
+- Für DMCA-Urheberrechtsansprüche siehe [Urheberrechtsmeldungen](/copyright-takedown) (`dmca@sister.software`).
+- Unsere Regeln zu Quellenbeschaffung, Lizenzprüfung und Ausschluss natürlicher Personen finden Sie in den [Richtlinien zur Datenextraktion](/data-extraction-guidelines) und der [Datenschutzerklärung](/privacy).
+- Informationen zu Lizenzen vorgelagerter Datensätze und Links zu den Herausgebern finden Sie unter [Daten und Lizenzierung](/product/data-and-licensing).

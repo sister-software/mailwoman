@@ -1,0 +1,177 @@
+---
+title: Datenschutzerklärung
+description: Wie Sister Software mit personenbezogenen Daten im Zusammenhang mit Mailwoman umgeht.
+---
+
+# Datenschutzerklärung
+
+Zuletzt aktualisiert: 1. Dezember 2026.
+
+Sister Software wird derzeit betrieben von **Nirrius LLC**, einer Limited Liability Company nach dem Recht des US-Bundesstaates Delaware.
+
+Mailwoman ist selbst gehostete Software. Wir betreiben keinen gehosteten Geocoding-Dienst, und die reguläre Nutzung von Mailwoman übermittelt weder Ihre Adressen noch Koordinaten, Abfragen, Kundendatensätze oder sonstige Anwendungsdaten an uns.
+
+## Ihre Arbeitsdaten bleiben in Ihrer Infrastruktur
+
+Die veröffentlichten Bibliotheken, die CLI, die Browser-Engine und die selbst gehosteten API-Server enthalten weder Nutzungstelemetrie noch Verhaltensanalysen, Absturzberichte oder Abfrageerfassung, und keine dieser Komponenten überträgt den Inhalt einer Parse- oder Geokodierungsanfrage an Sister Software.
+
+Wenn Sie eine Adresse mit Mailwoman parsen oder geokodieren, findet dieser Vorgang lokal auf Ihrem Computer, in Ihrem Browser, auf Ihrem Server oder in Ihrer sonstigen Infrastruktur statt.
+
+Daher erhalten und speichern wir nicht:
+
+- Adressen, die Sie geokodieren;
+- Koordinaten, die Mailwoman zurückgibt;
+- Kunden- oder Abonnentendatensätze, die über Mailwoman verarbeitet werden;
+- Verläufe von Geokodierungsabfragen;
+- Nutzungsvolumina oder
+- Datensätze, die Sie lokal verarbeiten.
+
+Wenn Informationen Ihre Infrastruktur nie verlassen, empfängt und verarbeitet Sister Software diese Informationen nicht.
+
+## Anfragen, die Ihre Infrastruktur verlassen
+
+Vier Vorgänge senden eine Anfrage an einen Server. Jeder davon übermittelt die technischen Metadaten, die jede Webanfrage enthält, etwa eine IP-Adresse, einen Anfragezeitpunkt und eine angeforderte URL. Keiner dieser Vorgänge übermittelt den Inhalt einer Parse- oder Geokodierungsanfrage.
+
+- **Paketinstallation.** npm oder die von Ihnen konfigurierte Registry empfängt die Anfrage. Es gilt die Datenschutzerklärung des jeweiligen Betreibers.
+- **Downloads von Referenzdaten.** `mailwoman data pull` ruft die Objekte des Pakets von `public.mailwoman.post` ab, das über Cloudflare R2 bereitgestellt wird. Ausschließlich dieser Befehl lädt ein Paket herunter. Ein ohne Ortsverzeichnis gestarteter Mailwoman-Server gibt den Befehl aus und beendet sich.
+- **Nutzung der Browser-Engine oder von Karten.** Eine Seite, die die Browser-Engine lädt, ruft beim Start ihre Modell- und Datenbank-Assets von `public.mailwoman.post` ab, und eine Kartenoberfläche lädt Schriftarten und Sprites von demselben Ursprung. Diese Abrufe erfolgen ohne Rückfrage und lassen erkennen, welche Assets eine von einem Besucher aufgerufene Seite geladen hat.
+- **Optionale Online-Lizenzaktionen.** `mailwoman license verify --online` und `mailwoman license refresh` kontaktieren die Infrastruktur von Sister Software und senden die für die jeweilige Anfrage erforderlichen Lizenzinformationen. Ein Schlüssel wird auch ohne diese Aktionen offline geprüft.
+
+Ein zwischengeschalteter Netzwerkanbieter oder ein Content-Delivery-Network vor einem dieser Endpunkte kann nach seiner eigenen Richtlinie eigene Anfrageprotokolle führen.
+
+## Woher unsere Trainingsdaten stammen \{#where-our-training-data-comes-from\}
+
+Die Datensätze, auf denen Mailwoman trainiert wird, sind von allem getrennt, was Sie uns senden; dieser Abschnitt betrifft ausschließlich erstere.
+
+Wir beziehen Adressdatensätze aus öffentlichen Quellen und Drittquellen, um Trainingskorpora und die von uns veröffentlichten vortrainierten Modelle zu erstellen. Diese Datensätze stammen aus diesen Quellen, und keiner davon ist eine Kundenabfrage. Die reguläre selbst gehostete Nutzung übermittelt keine Abfrage an uns, sodass keine Kundenabfrage in ein Korpus gelangen kann. Diese Tatsache allein belegt nicht, dass ein Korpus keine personenbezogenen Daten enthält; daher stellt dieser Abschnitt beide Aussagen getrennt dar.
+
+Das Register der potenziellen Quellen ist öffentlich unter `packages/corpus/data/address-source-register.json` einsehbar. Es umfasst 426 Quellen. Zum Stand dieser Aktualisierung verzeichnet das Register für 54 davon eine geprüfte Lizenzentscheidung und markiert 29 der 426 Quellen als für den Ingest zulässig. Die Zulässigkeit erlaubt einem künftigen Korpus, auf eine Quelle zuzugreifen, und beschreibt deren Bedingungen und Felder – nicht den Inhalt eines bereits erstellten Korpus. Keine Quelle aus diesem Register ist in ein bereits veröffentlichtes Modell eingeflossen.
+
+**Ein Korpus, das wir ab sofort erstellen, enthält Organisationsadressen und keine Adresse einer identifizierbaren natürlichen Person.** Diese Entscheidung haben wir am 2026-09-30 getroffen, und das Register setzt sie durch. Einige potenzielle Register, wie das französische Unternehmensregister SIRENE, enthalten Einträge zu Einzelunternehmern, die eine natürliche Person unter einer Geschäftsadresse identifizierbar machen. Diese Quellenklasse wird ausgeschlossen statt analysiert: Wir haben dafür keine Analyse zu Zweck, Datenkategorien, Rollen, Rechtsgrundlage, Speicherdauer und Betroffenenrechten abgeschlossen, und diese Datenschutzerklärung behauptet keine solche.
+
+Der Ingest-Prozess setzt diesen Ausschluss durch. Jede Quelle im Register besitzt eine Prüfung auf personenbezogene Daten mit einem von drei Ergebnissen: eine Prüfung, die keinen Datensatz zu einer identifizierbaren Person festgestellt hat; eine Prüfung, die solche Datensätze festgestellt hat; oder eine abgeschlossene Analyse mit Angabe ihres Ablageorts. Das erste und das dritte Ergebnis lassen eine Quelle für den Ingest zu. Das zweite lehnt sie ab, ebenso eine fehlende Prüfung, da eine ungeprüfte Veröffentlichung nicht als unbedenklich festgestellt wurde. 394 der 426 Quellen werden heute aus diesem Grund abgelehnt: Bei 15 hat eine Prüfung Datensätze zu identifizierbaren Personen ergeben, und 379 wurden überhaupt nicht geprüft. Für eine Quelle liegt eine abgeschlossene Analyse vor: die italienische Datenbank für öffentliche Aufträge. Zu ihren Auftragnehmern gehören identifizierte Einzelpersonen, während sämtliche veröffentlichten Adressen zu öffentlichen Stellen gehören. Diese Regel hält Quellen mit Privatadressen aus jedem ab sofort erstellten Korpus fern. Sie trifft keine Aussage über ein bereits veröffentlichtes Modell.
+
+Wir können derzeit keinen einzelnen Datensatz aus den trainierten Gewichten eines veröffentlichten Modells wiederherstellen, das auf Adressdatensätzen trainiert wurde. Wir behaupten nicht, dass die Gewichte im Sinne eines bestimmten Gesetzes anonym seien.
+
+## Informationen, die Sie uns direkt bereitstellen
+
+Wir können in begrenztem Umfang personenbezogene Daten erhalten, wenn Sie direkt mit uns in Kontakt treten.
+
+Dazu können gehören:
+
+- Ihr Name und Ihre E-Mail-Adresse;
+- Angaben zu Ihrem Unternehmen oder Ihrer Organisation;
+- Korrespondenz mit uns;
+- Supportanfragen;
+- Angaben im Rahmen einer kommerziellen Anfrage oder eines Pilotprojekts sowie
+- Abrechnungs- oder Lizenzinformationen im Zusammenhang mit einer kommerziellen Lizenz.
+
+Wir verwenden diese Informationen nur in dem Umfang, der vernünftigerweise erforderlich ist, um Ihnen zu antworten, angeforderte Leistungen zu erbringen, Geschäftsbeziehungen zu verwalten, gesetzlichen Pflichten nachzukommen und Geschäftsunterlagen zu führen.
+
+## Kommerzielle Lizenzierung
+
+Das kommerzielle Lizenzsystem von Mailwoman ist von der Geocoding-Engine getrennt.
+
+Wenn Sie eine kommerzielle Lizenz erwerben, können wir Unterlagen speichern wie:
+
+- Name des Lizenznehmers;
+- E-Mail-Adresse;
+- Unternehmensname;
+- Abonnement- und Tarifdaten;
+- Lizenzkennungen und -status;
+- Rechnungs- und Transaktionskennungen sowie
+- Angaben, die zur Ausstellung, Verlängerung, Prüfung oder Betreuung einer kommerziellen Lizenz erforderlich sind.
+
+Die Zahlungsabwicklung erfolgt über Drittanbieter wie Stripe.
+
+Diese Systeme erhalten weder Ihre Mailwoman-Geokodierungsabfragen noch Ihre Datensätze.
+
+Mailwoman-Lizenzschlüssel werden lokal geprüft. Optionale Online-Aktionen zur Lizenzverwaltung, wie das Prüfen des Lizenzstatus oder das Aktualisieren einer Lizenz, können die Infrastruktur von Sister Software kontaktieren und die dafür erforderlichen Lizenzinformationen übermitteln.
+
+## Website und Infrastruktur
+
+Unsere Websites und die zugehörige Infrastruktur können übliche technische Daten verarbeiten, die für Bereitstellung und Sicherheit eines Webdienstes erforderlich sind, etwa IP-Adresse, Anfragezeitpunkt, angeforderte URL und vergleichbare Netzwerk-Metadaten.
+
+Wir nutzen Mailwoman-Websites nicht, um Werbeprofile zu erstellen oder Nutzer über fremde Dienste hinweg zu verfolgen.
+
+Wir verwenden weder Tracking-Cookies noch Cookies für verhaltensbasierte Werbung.
+
+## Kundenprojekte und Pilotphasen
+
+Wenn Sie an einem Design-Partner-Programm, einem Support-Einsatz, einer Evaluation oder einem anderen kommerziellen Projekt teilnehmen, können Sie uns Daten direkt und getrennt vom regulären Mailwoman-Betrieb bereitstellen.
+
+Alle Kundendaten, die für eine solche Zusammenarbeit bereitgestellt werden, unterliegen der jeweils geltenden Vereinbarung. Wir erwerben kein Eigentum an Adresslisten, Abonnentendatensätzen, Netzwerkdaten oder sonstigen Geschäftsinformationen von Kunden allein dadurch, dass sie uns für ein Projekt überlassen werden.
+
+Für Projekte, die personenbezogene Daten in erheblichem Umfang betreffen, können wir zusätzliche Vertraulichkeits-, Sicherheits-, Aufbewahrungs- oder Auftragsverarbeitungsbedingungen vereinbaren.
+
+## Wie wir Informationen verwenden
+
+Wir können direkt an uns übermittelte Informationen verwenden, um:
+
+- Anfragen zu beantworten;
+- Support zu leisten;
+- kommerzielle Lizenzen zu verwalten;
+- Käufe und Abonnements abzuwickeln;
+- vereinbarte Evaluationen oder kommerzielle Leistungen durchzuführen;
+- Buchhaltungs- und Geschäftsunterlagen zu führen;
+- Betrug oder Missbrauch zu verhindern;
+- gesetzlichen Pflichten nachzukommen und
+- unsere Vereinbarungen durchzusetzen.
+
+Wir verkaufen keine personenbezogenen Daten.
+
+Wir verkaufen keine Mailwoman-Abfragedaten.
+
+Wir verwenden Geokodierungsabfragen von Kunden weder für Werbung noch für Modelltraining, weil die reguläre Nutzung von Mailwoman keine Abfrage an uns übermittelt. Diese Aussage bezieht sich auf Kundenabfragen. Woraus unsere Trainingskorpora bestehen, ist im Abschnitt „Woher unsere Trainingsdaten stammen“ beschrieben.
+
+## Dienstleister
+
+Soweit für den Betrieb unseres Geschäfts und unserer Infrastruktur erforderlich, setzen wir Drittanbieter ein.
+
+Dazu können Anbieter gehören für:
+
+- Zahlungsabwicklung;
+- Website- und Netzwerkinfrastruktur;
+- E-Mail-Zustellung sowie
+- Verwaltung kommerzieller Lizenzen.
+
+Diese Dienstleister erhalten nur die Informationen, die zur Erbringung der jeweiligen Leistung erforderlich sind.
+
+## Datenspeicherung
+
+Wir speichern direkt an uns übermittelte Informationen nur so lange, wie es für den jeweiligen Erhebungszweck vernünftigerweise erforderlich ist oder aus gesetzlichen, buchhalterischen, sicherheitsbezogenen oder vertraglichen Gründen verlangt wird.
+
+Mailwoman-Arbeitsdaten, die vollständig auf Ihrer Infrastruktur verarbeitet werden, unterliegen nicht unseren Aufbewahrungsregeln, da wir sie niemals erhalten.
+
+## Ihre Rechte
+
+Das geltende Recht kann Ihnen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung oder Widerspruch hinsichtlich der Verarbeitung Ihrer personenbezogenen Daten einräumen.
+
+Diese Rechte gelten nur für Informationen, die sich in unserem Besitz befinden.
+
+Da Mailwoman Ihre Arbeitsdaten im Normalfall lokal verarbeitet, können wir Adressen oder Abfragen, die nie an uns übermittelt wurden, weder einsehen noch exportieren, berichtigen oder löschen. Über Daten innerhalb einer von Ihnen betriebenen Installation verfügen allein Sie. Wir haben keinen Zugriff darauf und können nicht an Ihrer Stelle darüber verfügen.
+
+Für einen Datensatz aus einer öffentlichen Quelle, die wir zum Aufbau eines Korpus verwendet haben, nutzen Sie das Verfahren unter [Daten-Löschanfragen](/data-takedown) (`takedown@sister.software`) oder schreiben Sie an die im Abschnitt „Kontakt“ angegebene Adresse. Wir klären, welche Daten wir vorhalten, was wir aus einem noch bei uns vorhandenen Korpus entfernen können und was ein veröffentlichtes Modell enthält. Wir behaupten nicht, einen Datensatz aus bereits veröffentlichten Modellgewichten löschen zu können.
+
+## Internationale Verarbeitung
+
+Sister Software wird derzeit von Nirrius LLC in den Vereinigten Staaten betrieben.
+
+Informationen, die Sie uns direkt bereitstellen, können in den Vereinigten Staaten oder an anderen Standorten verarbeitet werden, an denen unsere Dienstleister tätig sind.
+
+Soweit geltendes Recht Schutzmaßnahmen für internationale Datenübermittlungen vorschreibt, nutzen wir einen geeigneten rechtlichen Mechanismus.
+
+## Änderungen dieser Datenschutzerklärung
+
+Wir können diese Datenschutzerklärung aktualisieren, wenn sich unsere Dienste, Dienstleister oder gesetzlichen Pflichten ändern.
+
+Geht die Verantwortung für die von dieser Datenschutzerklärung abgedeckten Dienste von Nirrius LLC auf eine andere juristische Person über, aktualisieren wir diese Datenschutzerklärung entsprechend.
+
+## Kontakt
+
+Für Fragen oder Anfragen zum Datenschutz:
+
+**Sister Software**
+derzeit betrieben von **Nirrius LLC**, einer Limited Liability Company nach dem Recht des US-Bundesstaates Delaware
+
+[hello@sister.software](mailto:hello@sister.software)

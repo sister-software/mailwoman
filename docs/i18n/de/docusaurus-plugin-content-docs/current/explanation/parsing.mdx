@@ -1,0 +1,33 @@
+---
+title: Wie Mailwoman Text in Adresskomponenten zerlegt
+description: Wie Textform, kontextbezogene Label-Scores, Ortsnamen-Belege und Decoder-Regeln einen Parse-Baum erzeugen.
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Wie Mailwoman Text in Adresskomponenten zerlegt
+
+Warum wird `New York` in `apt 4b 350 5th ave new york ny 10118` zu einer `locality`, während `NY` zu einer `region` wird? Ihre Rollen hängen von der umgebenden Adresse ab. Mailwoman bewertet mithilfe der gesamten Zeile mögliche Labels, wendet Strukturregeln an, um eine stimmige Lesart zu wählen, und gibt die gekennzeichneten Spannen als Baum zurück. Eine separate geografische Suche kann später festlegen, welchen realen Ort ein Name bezeichnet.
+
+## Der Text liefert Hinweise, bevor das Modell entscheidet
+
+Die Laufzeit normalisiert die Eingabe, bevor sie die Abfrageform berechnet. Der Klassifizierer kann vor der Kennzeichnung zudem die Groß- und Kleinschreibung anpassen. Im Beispiel bleiben `input` und `normalized.normalized` beide `apt 4b 350 5th ave new york ny 10118`, während `tree.raw` `Apt 4B 350 5TH Ave New York NY 10118` lautet. Die zurückgegebenen Knoten indizieren `tree.raw`: `[19, 27)` wählt `New York` aus dieser Zeichenfolge. Das [erste Parsing-Tutorial](../start.mdx) zeigt den vollständigen Baum.
+
+Die Abfrageform-Stufe erkennt Hinweise wie Wortgruppen und postleitzahlförmigen Text. Im [Trace für diese Eingabe](../tutorials/inspect-a-parse.mdx) passt `10118` zu `us_zip`, `fr_postcode` und `de_postcode`. Das sind drei mögliche Formate für dieselben fünf Zeichen, nicht drei identifizierte Ziele. Die Eingabe insgesamt wird als `structured_address` klassifiziert und durchläuft daher den vollständigen Parsing-Pfad. Eine eindeutige reine Postleitzahl- oder reine Ortsabfrage kann stattdessen einen Schnellpfad nehmen, der ohne neuronales Labeling ein einfacheres Ergebnis erzeugt.
+
+## Das Modell bewertet Rollen im Kontext
+
+Auf dem vollständigen Pfad schlägt ein Phrasengruppierer Grenzen vor, und der veröffentlichte en-US-Klassifizierer zerlegt seine Eingabe in SentencePiece-Teile. Das Modell bewertet Komponenten-Labels für diese Teile unter Berücksichtigung des umgebenden Texts. `350` steht vor `5TH Ave`, während `New York` zwischen dieser Straße und `NY 10118` steht. Diese Nachbarn fließen in die Label-Scores ein. In dieser Phase hat das Modell mögliche Labels bewertet. Der Decoder hat die endgültige Sequenz noch nicht ausgewählt.
+
+Jedes Komponenten-Label besitzt eine Anfangsform (`B-locality`), eine Fortsetzungsform (`I-locality`) und eine Außenform (`O`). Ein mehrteiliger Ortsname kann mit `B-locality` beginnen und mit `I-locality` fortgesetzt werden, statt in zwei unzusammenhängende Namen zu zerfallen. Das [Ergebnisschema](../reference/schema.mdx#component-tags) listet die Komponententags auf.
+
+Ein optionaler Finite-State-Transducer (FST) als Ortsnamenindex kann die Scores passender Labels vor dem Dekodieren anpassen. Die Laufzeit lädt den Index aus dem Gewichtepaket, sofern vorhanden. Ein Treffer bedeutet, dass der Text als Ortsname in diesem Index vorkommt. Er weist weder eine Ortsidentität noch eine Koordinate zu. Kontext und die übrigen Label-Scores beeinflussen die Lesart weiterhin.
+
+## Der Decoder wählt Spannen und baut einen Baum
+
+Würde der Klassifizierer für jedes Teil isoliert den höchsten Score wählen, könnte eine Komponente mit `I-locality` beginnen oder mitten im Wort das Tag wechseln. Der Standardklassifizierer verwendet eine Viterbi-Suche über zulässige BIO-Übergänge. Die Suche vergleicht vollständige Label-Sequenzen, sodass ein Teil einen niedrigeren Einzel-Score annehmen kann, wenn dadurch die bessere zulässige Sequenz entsteht. Nach dieser Suche können Wortkonsistenz-, Postleitzahl- und Einheiten-Reparaturen Labels noch ändern. Der Baum-Builder wandelt die ausgewählten Labels anschließend in Zeichenspannen um und hängt jeden Knoten an einen kompatiblen Elternknoten.
+
+Im Beispiel ordnet der zurückgegebene Baum `New York` unter `NY` ein und Straße sowie Postleitzahl unter dem Ort. Der Baum dokumentiert, was der Parser im Text gelesen hat. Ein `house_number`-Knoten zeigt nicht, dass das Gebäude existiert, und ein `locality`-Knoten legt nicht fest, welchen geografischen Datensatz er bezeichnet. Ein konfigurierter Resolver kann nach dem Parsing Ortsidentitäten und Koordinaten ergänzen. [Warum eine Geokodierungskoordinate eine Präzisionsstufe hat](./geocoding.mdx) erklärt diese getrennte Suche.
+
+Der Ortsnamenindex kann eine knappe Label-Entscheidung nur dort unterstützen, wo seine installierte Datei einen passenden Namen enthält. BIO-Übergänge halten die Sequenz strukturell gültig, können ein falsches Label aber nicht sachlich richtig machen. Die Konfidenz eines Knotens beschreibt dessen Label-Entscheidung, mit den in [Konfidenz und Mehrdeutigkeit](./confidence-and-limits.mdx) erläuterten Grenzen. Für die genauen Labels, Spannen und die Herkunft jedes Werts nutzen Sie das [Tutorial zur Analyse eines Parsing-Ergebnisses](../tutorials/inspect-a-parse.mdx) und das [Ergebnisschema](../reference/schema.mdx).

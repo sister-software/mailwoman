@@ -1,0 +1,20 @@
+---
+title: Unterstützte Sprachen und Länder
+description: Die tiefste Komponente nachschlagen, die Mailwoman für jedes Land, jede Sprache und jedes Schriftsystem als Support-Ziel testet.
+role: reference
+source-of-truth: packages/codex/lib/support/targets.json
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Unterstützte Sprachen und Länder
+
+Die folgenden Überschriften zeigen die tiefste Komponente, die Mailwoman für jedes Land und jede Eingabesprache als Support-Ziel testet. Bis zu dieser Zieltiefe behandelt Mailwoman ein falsches Parse-Ergebnis oder einen fehlenden Treffer als Softwarefehler. Unterhalb dieser Tiefe lässt Mailwoman Komponenten unaufgelöst, statt zu raten. Diese Einträge beschreiben technische Testziele und stellen weder eine Gewährleistung noch eine Dienstleistungsvereinbarung (SLA) dar; sie unterliegen dem Gewährleistungsausschluss („as-is“) der Lizenz.
+
+Beispielsweise kann japanischer Text eine US-amerikanische Stadt identifizieren: `ニューヨーク` wird zu New York City aufgelöst. Ein Straßenname in Katakana wie `ブロードウェイ` kann dagegen unaufgelöst bleiben. Eine englische Eingabe in lateinischer Schrift für dasselbe Land wird bis auf die Ebene eines Adresspunkts getestet.
+
+<SupportMatrix />
+
+## Das Feld `support`
+
+`POST /geocode` und jede geokodierte Zeile aus `POST /batch` geben den passenden `support`-Eintrag für das aufgelöste Land und das Schriftsystem der Eingabe zurück. Der Wert `null` bedeutet, dass kein Support-Ziel diese Kombination abdeckt; das Ergebnis kann dennoch korrekt sein. `POST /parse` gibt geparste Komponenten zurück, ohne ein Land aufzulösen, und lässt `support` daher in der Antwort aus.

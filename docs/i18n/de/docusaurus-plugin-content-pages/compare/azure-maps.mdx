@@ -1,0 +1,244 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. Azure Maps
+description: Vergleichen Sie Mailwoman mit Azure Maps Search und Geocode Autocomplete hinsichtlich Ergebnisspeicherung, Basiskarten-Freiheit, Preistransparenz und lokalem Parsing.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Azure Maps"
+	title="Azure Maps vs. Mailwoman"
+	subtitle="Azure Maps eignet sich für Teams, die bereits auf Azure-Maps-Basiskarten setzen und niemals Koordinaten speichern. Teams wechseln zu Mailwoman, um geokodierte Datensätze in ihrer eigenen Datenbank zu speichern, beliebige Basiskarten zu nutzen oder headless zu arbeiten und über jede Cloud hinweg transparente Pauschalpreise zu zahlen."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Preistransparenz vergleichen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Koordinatenspeicherung",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Nur Latenz-Cache",
+			mailwomanValue: "Dauerhaft speichern",
+		},
+		{
+			label: "Wahl der Basiskarte",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Nur Azure Maps",
+			mailwomanValue: "Jede Karte",
+		},
+		{
+			label: "Preise ab 5K Aufrufen",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Vertrieb kontaktieren",
+			mailwomanValue: "$250/Mo. pauschal",
+		},
+		{
+			label: "Cloud-Portabilität",
+			competitorLabel: "Azure Maps",
+			competitorValue: "An Azure gebunden",
+			mailwomanValue: "Jede Cloud / Edge",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Direktvergleich" },
+		{ id: "cost", label: "Kostenvergleich" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Azure Maps"
+	competitorPoints={[
+		"Ihre Organisation nutzt bereits Azure-Maps-Basiskarten, Verkehrsdaten und Routing im Rahmen einer bestehenden Azure-Vereinbarung.",
+		"Jedes geokodierte Ergebnis wird auf einer Azure-Maps-Basiskarte angezeigt und Koordinaten werden niemals dauerhaft gespeichert.",
+		"Sie bevorzugen einen von Microsoft verwalteten Cloud-Endpunkt gegenüber dem Betrieb lokaler SQLite-Pakete.",
+	]}
+	mailwomanPoints={[
+		"Sie müssen geokodierte Koordinaten dauerhaft in Ihrem eigenen CRM, Analyse-Warehouse oder Ihrer Geodatenbank speichern.",
+		"Sie rendern auf MapLibre, Protomaps oder Leaflet — oder betreiben Headless-ETL-Pipelines ohne Azure-Maps-Kartenansicht.",
+		"Sie möchten transparente, veröffentlichte Pauschalpreise ($250/Monat für Teams unter 250 Mitarbeitenden und $10M Umsatz oder kostenlos unter AGPL), statt ab 5,000 Aufrufen Angebote zu verhandeln.",
+		"Sie wünschen browserseitiges oder im eigenen Mandanten laufendes Node.js-Parsing und Geokodierung auf Azure, AWS, GCP oder Air-Gap-Hosts.",
+	]}
+/>
+
+## Direktvergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Azure Maps"
+	caption="Vergleich von Azure Maps und Mailwoman"
+	groups={[
+		{
+			title: "Kosten und Portabilität",
+			rows: [
+				{
+					topic: "Preismodell",
+					competitor: {
+						value: "5K/Mo. frei, danach Angebot",
+						detail: "Gen2-Tarife verweisen höhere Search-Volumina auf Staffelpreise oder Vertriebsangebote.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Monat pauschal",
+						detail: "$2,400/Jahr bei jährlicher Abrechnung für unbegrenzte lokale Abfragen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Cloud-Portabilität",
+					competitor: {
+						value: "An Azure-Abonnement gebunden",
+						detail: "Gebunden an Azure-Maps-Konten und Microsoft Product Terms.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Jede Cloud, VM oder Browser",
+						detail:
+							"Identische npm-Pakete und schreibgeschützte SQLite-Bundles auf Azure, AWS, GCP oder Cloudflare Workers.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Daten- und Darstellungsrechte",
+			rows: [
+				{
+					topic: "Koordinatenspeicherung",
+					competitor: {
+						value: "✕ Nur Latenz-Caching",
+						detail:
+							"Microsoft Product Terms untersagen dauerhafte Koordinatendatenbanken und die mandantenübergreifende Cache-Wiederverwendung.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Dauerhaft speichern",
+						detail:
+							"Speichern Sie Koordinaten dauerhaft unter offenen Datenlizenzen, wobei nationale Register von optionalen OpenStreetMap-Layern getrennt bleiben.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Basiskarten-Bindung",
+					competitor: {
+						value: "✕ Azure-Maps-Basiskarte erforderlich",
+						detail:
+							"Die Produktbedingungen verlangen die Darstellung von Suchergebnissen auf einer Azure-Maps-Basiskarte.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Jede Basiskarte oder headless",
+						detail:
+							"Rendern Sie auf MapLibre, Leaflet, Protomaps, Azure Maps oder arbeiten Sie komplett headless ohne Karten-UI.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Laufzeitumgebung und Parsing",
+			rows: [
+				{
+					topic: "Wo Abfragen ausgeführt werden",
+					competitor: {
+						value: "Von Microsoft verwaltete Endpunkte",
+						detail: "Remote-HTTP-Aufrufe an Azure Maps Search und Autocomplete.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "In Ihrem Mandanten / Browser",
+						detail: "Läuft in einer Azure Container App, VM oder im Browser-Tab ohne ausgehende Aufrufe.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Eigenständiger Parser",
+					competitor: {
+						value: "✕ Nur Remote-Aufrufe",
+						detail: "Parst Eingaben ausschließlich innerhalb von Remote-Search/Geocode-Anfragen.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Offline-Neuronales Parsing",
+						detail: "Zerlegt Straße, Hausnummer, Einheit, Ort, Bundesland und Postleitzahl ganz ohne Datenbank.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Preistransparenz im Vergleich {/* #cost */}
+
+[Azure Maps veröffentlicht](https://azure.microsoft.com/en-us/pricing/details/azure-maps/) 5,000 kostenlose monatliche Transaktionen und verweist höhere Volumina an Vertriebsangebote. Mailwoman veröffentlicht eine pauschale kommerzielle Lizenz neben kostenlosem AGPL-Self-Hosting:
+
+<PricingCalculator providerIDs={["azure-maps"]} compact />
+
+<AddressDiff
+	heading="Wie geht Azure Maps mit dauerhafter Speicherung und Nicht-Azure-Karten um?"
+	intro="Vergleichen Sie, was passiert, wenn Sie eine US-Adresse für eine CRM-Datenbank oder eine MapLibre-Ansicht statt für eine Azure-Maps-Karte geokodieren:"
+	input="One Microsoft Way, Redmond, WA 98052"
+	competitorName="Azure Maps"
+	chips={[
+		{ tag: "house_number", text: "One" },
+		{ tag: "street", text: "Microsoft Way" },
+		{ tag: "locality", text: "Redmond" },
+		{ tag: "region", text: "WA" },
+		{ tag: "postcode", text: "98052" },
+	]}
+	competitorOutcome="Nur Latenz-Cache · Azure-Basiskarte"
+	competitorMeta="Untersagt das Speichern von Koordinaten in einer dauerhaften Datenbank, erfordert die Anzeige über einer Azure-Maps-Basiskarte und verlangt ab 5,000 monatlichen Transaktionen ein Vertriebsangebot."
+	mailwomanOutcome="Dauerhaft speichern · Jede Basiskarte"
+	mailwomanMeta="Läuft direkt in Ihrer Azure Container App oder VM mit unter 1 GB RAM — personenbezogene Daten bleiben in Ihrem Mandanten mit dauerhafter Speicherung und voller MapLibre- oder Headless-Freiheit."
+/>
+
+## Warum Teams von Azure Maps wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Geokodierte Adressen in der eigenen Datenbank speichern",
+			body: "Microsofts Product Terms erlauben das Zwischenspeichern von Azure-Maps-Antworten nur zur Latenzreduzierung und untersagen das Speichern von Koordinaten in einer dauerhaften Tabelle. Mailwoman über offenen nationalen Registern ermöglicht CRMs, Data Warehouses und Logistikverzeichnissen die dauerhafte Speicherung.",
+		},
+		{
+			title: "Auf jeder Basiskarte rendern — oder vollständig headless arbeiten",
+			body: "Azure Maps bindet Suchergebnisse an Azure-Maps-Basiskarten. Mailwoman liefert offene Koordinaten und GeoJSON-Grenzen für MapLibre, Protomaps, Leaflet oder Headless-ETL- und Betrugsprüfungs-Pipelines.",
+		},
+		{
+			title: "Transparente Pauschalpreise ohne Vertriebsangebote",
+			body: "Statt ab 5,000 monatlichen Aufrufen Enterprise-Gen2-Tarife auszuhandeln, bietet Mailwoman veröffentlichte Self-Service-Pauschalpreise ($250/Monat oder $2,400/Jahr für qualifizierte Teams plus Enterprise-Verträge darüber) sowie kostenloses AGPL-Self-Hosting.",
+		},
+		{
+			title: "Personenbezogene Daten mit lokalem Parsing im Azure-Mandanten behalten",
+			body: "Parsen und validieren Sie Checkout-Eingaben direkt im Browser oder in einer Azure Container App ohne ausgehende Anbieteraufrufe — bei unter 1 GB RAM für weltweite Auflösung.",
+		},
+	]}
+/>
+
+Prüfen Sie Microsofts [Dokumentation der Azure Maps Search API](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP).
+
+<CompareCTA
+	heading="Geokodierte Koordinaten dauerhaft im eigenen Mandanten speichern"
+	lead="Betreiben Sie Mailwoman in Ihrer Azure Container App, VM oder im Browser mit veröffentlichten Pauschalpreisen und ohne Basiskarten-Bindung."
+	links={[
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Datenquellen und permissive Lizenzierung", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

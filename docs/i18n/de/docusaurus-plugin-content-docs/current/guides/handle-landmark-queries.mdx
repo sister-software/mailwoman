@@ -1,0 +1,152 @@
+---
+title: Wahrzeichen- und relative Ortsanfragen verarbeiten
+description: Anfragen weiterleiten, die einen Ortsnamen statt einer Adresse nennen, den gefundenen Ort vor Nutzung seiner Koordinate prüfen und relative Beschreibungen zur Angabe einer Adresse zurückweisen.
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Wahrzeichen- und relative Ortsanfragen verarbeiten
+
+Verwenden Sie dieses Verfahren, wenn Nutzende einen Ortsnamen wie `Empire State Building` oder eine Beschreibung wie `Behind the gas station` eingeben, wo Ihre Anwendung eine Adresse erwartet. Der Geokodierer kann für beides eine Koordinate zurückgeben. Diese Anleitung zeigt, wie Sie einen gefundenen Ort von einer Koordinate unterscheiden, die etwas anderes verortet als das, wonach gefragt wurde.
+
+Diese Anleitung wendet eine einzige Regel an: Prüfen Sie, ob `resolution_tier` im Ergebnis `venue` ist und das Feld `entity` den gefundenen Ort enthält. Zeigen Sie diese Entität einer Person, bevor Sie deren Koordinate verwenden. Fragen Sie bei jedem anderen Ergebnis nach einer Adresse.
+
+## Voraussetzungen
+
+<CommonPrerequisites />
+
+Installieren Sie zunächst die benötigten Pakete:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Ortsnamen werden gegen die Point-of-Interest-Datenbank aufgelöst. Laden Sie diese zusammen mit den globalen Ortskandidaten herunter:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places poi
+```
+
+Prüfen Sie die aktuellen Downloadgrößen vor dem Abruf mit `--dry-run`. Das Paket `poi` deckt <Country code="US" />, Kanada, Mexiko und Frankreich ab. Exakte Koordinaten und Konfidenzwerte richten sich nach Ihrem installierten Snapshot.
+
+## 1. Anfragen geokodieren
+
+Speichern Sie diese drei Anfragen als `landmarks.txt`:
+
+```text
+Empire State Building
+Eiffel Tower, Paris
+Behind the gas station
+```
+
+Geokodieren Sie die Datei:
+
+```sh
+npx mailwoman geocode --stdin < landmarks.txt > landmarks.jsonl
+```
+
+Jede Zeile von `landmarks.jsonl` enthält einen Wert in `components.venue`, da der Parser jede Anfrage als Ortsnamen interpretiert hat. Die Antworten des Geokodierers unterscheiden sich jedoch:
+
+| Eingabe                  | `resolution_tier` | `epistemic_status` | Koordinate                | `entity`                                                           |
+| ------------------------ | ----------------- | ------------------ | ------------------------- | ------------------------------------------------------------------ |
+| `Empire State Building`  | `venue`           | `observed`         | `40.749143, -73.986621`   | `Empire State Building`, Kategorie `historic_site`, Konfidenz 0.95 |
+| `Eiffel Tower, Paris`    | `venue`           | `observed`         | `48.87296739, 2.29785971` | `Eiffel tower`, Kategorie `monument`, Konfidenz 0.93               |
+| `Behind the gas station` | `admin`           | `unresolved`       | `null`                    | `null`                                                             |
+
+Die Konfidenzwerte in der Tabelle sind auf zwei Nachkommastellen gerundet.
+
+## 2. Eine Anfrage ohne passenden Ort erkennen
+
+Bei `Behind the gas station` liest der Parser die gesamte Eingabe als `venue`, und kein Point of Interest passt dazu. Der Geokodierer prüft anschließend, ob ein Teil der Eingabe dem Namen eines Ortes entspricht, und ordnet `station` dem Ort Station, Kentucky (`wof:1343272895`) zu. Da diese Zuordnung den Rest der Eingabe verwirft, behält der Geokodierer sie nur bei, wenn ein passender Veranstaltungsort oder POI in der Nähe dieses Ortes gefunden wird. Das ist hier nicht der Fall, sodass das Ergebnis `unresolved` bleibt – ohne Koordinate und ohne Entität.
+
+Die nutzende Person hat einen Punkt relativ zur eigenen Position beschrieben. Eine relative Angabe wie „behind“, „near“ oder „across from“ hängt vom jeweiligen Standort ab, sodass eine Suche im Ortsverzeichnis (Gazetteer) nach Ortsnamen sie nicht auflösen kann. Besitzt eine Anfrage eine `venue`-Komponente und liegt die Auflösungsstufe (`resolution_tier`) nicht auf `venue`, dann zeigen nicht-leere Werte für `lat` und `lon` auf einen anderen Ort.
+
+## 3. Den gefundenen Ort prüfen
+
+Ein `venue`-Ergebnis ist ein Point-of-Interest-Datensatz, dessen Name zur Anfrage passt. Lesen Sie dessen `entity`-Objekt aus, bevor Sie die Koordinate verwenden:
+
+```json
+{
+	"name": "Eiffel tower",
+	"categoryID": "monument",
+	"confidence": 0.9292718768119812,
+	"country": "FR"
+}
+```
+
+Der gefundene Datensatz heißt `Eiffel tower` in der Kategorie `monument`. Seine Koordinate `48.87296739, 2.29785971` liegt rund 1,6 km nördlich des Eiffelturms; der Turm selbst steht auf dem Champ de Mars nahe `48.8583, 2.2945`. `confidence` bewertet lediglich, wie gut der Name übereinstimmte. Zeigen Sie Name und Kategorie der Entität – und nach Möglichkeit eine Kartenmarkierung –, damit eine Person den Ort bestätigen kann.
+
+## 4. Jedes Ergebnis weiterleiten
+
+Speichern Sie dieses Skript als `route-landmarks.ts`. Es wendet die Regel vom Anfang dieser Anleitung auf jedes Ergebnis an:
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	components?: Record<string, string>
+	resolution_tier: string
+	lat: number | null
+	lon: number | null
+	entity: {
+		name: string
+		categoryID: string | null
+		confidence: number
+	} | null
+}
+
+const rows: GeocodeRow[] = readFileSync("landmarks.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+function route(row: GeocodeRow): string {
+	const asked = row.components?.venue
+
+	if (!asked) return "not a place-name query: geocode as an address"
+
+	if (row.resolution_tier === "venue" && row.entity) {
+		const { name, categoryID, confidence } = row.entity
+
+		return `candidate place: ${name} (${categoryID ?? "no category"}, confidence ${confidence.toFixed(2)}) at ${row.lat}, ${row.lon} — confirm before use`
+	}
+
+	const coordinate = row.lat == null ? "no coordinate" : `the ${row.resolution_tier} coordinate locates another place`
+
+	return `no place found for "${asked}": ${coordinate} — ask for an address`
+}
+
+for (const row of rows) {
+	console.log(`${row.input}\n  ${route(row)}`)
+}
+```
+
+```sh
+node route-landmarks.ts
+```
+
+```text
+Empire State Building
+  candidate place: Empire State Building (historic_site, confidence 0.95) at 40.749143, -73.986621 — confirm before use
+Eiffel Tower, Paris
+  candidate place: Eiffel tower (monument, confidence 0.93) at 48.87296739, 2.29785971 — confirm before use
+Behind the gas station
+  no place found for "Behind the gas station": no coordinate — ask for an address
+```
+
+Bewahren Sie den ursprünglichen Text der Nutzenden zusammen mit jedem weitergeleiteten Ergebnis auf. Wenn Sie nach einer Adresse fragen, zeigen Sie die ursprüngliche Eingabe an, damit Nutzende sie korrigieren können.
+
+## Wenn eine Wahrzeichen-Schicht installiert ist
+
+Der Geokodierer liest außerdem eine optionale Datei `landmarks.db` aus demselben Verzeichnis, in dem `poi.db` liegt. Das herunterladbare `poi`-Paket enthält keine `landmarks.db`. Wenn Sie lokal eine `landmarks.db` neben `poi.db` installieren, lösen Wahrzeichen-Anfragen gegen diese Schicht auf (wobei `coordinate_source` auf eine Quelle wie `wikidata` mit `release: null` gesetzt wird). Das verbessert die Koordinaten großer Wahrzeichen, während relative Beschreibungen wie `Behind the gas station` weiterhin unaufgelöst bleiben. Die obige Routing-Regel gilt für beide Konfigurationen, da sie `resolution_tier` und `entity` statt der Koordinatenquelle auswertet.
+
+## Verwandte Themen
+
+- [Ergebnisschema](../reference/schema.mdx) beschreibt `resolution_tier`, `entity` und `coordinate_source`.
+- [Postfächer verarbeiten](./handle-po-boxes.mdx), [Kreuzungen](./handle-intersections.mdx) und [einzelne Postleitzahlen](./handle-bare-postcodes.mdx) behandeln weitere Eingaben, die von Straßenadressen abweichen.
+- [Konfidenz und Grenzen](../explanation/confidence-and-limits.mdx) erklärt, warum ein Match-Score nur die Namensübereinstimmung misst und die Koordinate ungeprüft lässt.

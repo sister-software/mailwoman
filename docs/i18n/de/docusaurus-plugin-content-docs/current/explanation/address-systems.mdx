@@ -1,0 +1,31 @@
+---
+title: Warum ein Gebäude mehrere gültige Adressen haben kann
+description: Wie Einheiten, Postdienste und Postleitzahlen unterschiedliche Ziele und Zwecke beschreiben.
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# Warum ein Gebäude mehrere gültige Adressen haben kann
+
+Warum können zwei Adressdatensätze auf dasselbe Gebäude verweisen, aber unterschiedliche Zustellangaben erfordern? Eine Gebäudekoordinate bezeichnet einen Ort. Eine Adresse kann dagegen eine Einheit, ein Postfach, einen Empfänger oder eine Zustellroute bezeichnen. Welche Prüfung sinnvoll ist, hängt davon ab, welchen Zweck die Adresse in Ihrer Anwendung erfüllen soll.
+
+## Eine Einheit unterscheidet Ziele innerhalb eines Gebäudes
+
+Die [Richtlinien für Untereinheiten (Secondary Units)](https://pe.usps.com/text/pub28/pub28c2_003.htm) des United States Postal Service schreiben für Sendungen an Adressen mit Untereinheiten eine Kennzeichnung wie `APT` oder `STE` vor. Zwei Einheiten können dieselbe Hausnummer und denselben Gebäudepunkt teilen. Eine Adresse ohne Einheit lokalisiert möglicherweise das Gebäude, lässt aber die auf der Sendung erforderliche Angabe weg.
+
+Die [Korpus-Adressrollen](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts) in Mailwoman unterscheiden zwischen Standortadresse (Premise), Postanschrift, eingetragenem Firmensitz und weiteren Quellenangaben. Ein eingetragener Firmensitz und eine Standortadresse können für dieselbe Organisation beide korrekt sein und dennoch unterschiedlichen Zwecken dienen. Weder ihr Text noch ihre Koordinaten belegen, ob sie zu demselben Eingang oder Briefkasten führen.
+
+## Eine Postanschrift muss nicht das Gebäude des Empfängers bezeichnen
+
+Die USPS [Publication 28](https://pe.usps.com/text/pub28/28c2_036.htm) normiert eine Postfachzeile als `PO BOX` gefolgt von der zugehörigen Kennung. An bestimmten Standorten erlaubt USPS außerdem die [Straßenanschrift der Postfiliale mit Postfachangabe](https://pe.usps.com/text/pub28/28c2_039.htm). Diese wie eine Straßenadresse wirkende Form leitet Sendungen dennoch an ein Postfach in der Postfiliale.
+
+Für die synthetische Eingabe `PO Box 1234, Springfield, IL 62701` lieferte der Parser den Abfragetyp `po_box` und einen `po_box`-Knoten mit dem Inhalt `PO Box 1234`. Das Parsing erkennt die Form. Es belegt nicht, dass das Postfach existiert oder der Postdienstleister dorthin zustellt. Die [Anleitung für Postfächer](../guides/handle-po-boxes.mdx) zeigt das Ergebnis sowie eine Prüfregel für Postanschriften.
+
+## Eine Postleitzahl dient einem Postsystem
+
+Canada Post [definiert](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page) eine sechsstellige Postleitzahl im Format `ANA NAN`. Die ersten drei Zeichen bezeichnen einen Forward Sortation Area. Die letzten drei bezeichnen eine Local Delivery Unit. Diese Einheit kann einen Straßenblock, ein einzelnes Gebäude, einen Großempfänger oder eine ländliche Gemeinde beschreiben. Eine Postleitzahl hilft bei der Postleitung. Ihre Form lokalisiert kein einzelnes Gebäude.
+
+Im Beispiel passte die bloße Zeichenfolge `10118` zu den Mustern `us_zip`, `fr_postcode` und `de_postcode`. Alle drei sind Formatübereinstimmungen für dieselben fünf Zeichen. Die [Anleitung für reine Postleitzahlen](../guides/handle-bare-postcodes.mdx) trennt die Länderwahl von dieser Textprüfung.
+
+Mailwoman kann Komponenten klassifizieren, und eine Anwendung kann prüfen, ob diese Komponenten ihrer festgelegten Regel entsprechen. Ein geografischer Resolver kann anschließend einen Ort identifizieren, sofern passende Daten installiert sind. Die Zustellung an eine bestimmte Einheit oder ein Postfach erfordert Nachweise des Postdienstleisters. Die [Anleitung zur Datensatzprüfung](../guides/validate-records.mdx) zeigt eine Anwendungsregel, und [Daten und Locales](../reference/data-and-locales.mdx) beschreibt die für die Auflösung benötigten Geodaten.

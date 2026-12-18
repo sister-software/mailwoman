@@ -1,0 +1,225 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. Mapbox Geocoding v6
+description: Vergleichen Sie Mailwoman mit der Mapbox Geocoding API v6 (Temporary und Permanent) hinsichtlich $5/1K-Speichergebühren, MapLibre-Kompatibilität, Parsing unsauberer Adressen und lokalem Datenschutz.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mapbox"
+	title="Mapbox Geocoding vs. Mailwoman"
+	subtitle="Mapbox kombiniert hochwertige Vektorkarten mit Search Box und Geocoding-v6-APIs für Endkunden-Apps. Teams wechseln zu Mailwoman, wenn Mapbox' Permanent-Storage-Tarif von $5/1K das Budget sprengt, wenn sie zu MapLibre GL migrieren oder wenn Kundenadressen in der eigenen Infrastruktur bleiben müssen."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Mapbox-Ersparnis berechnen ↓", to: "#cost", variant: "secondary" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Bei 1M gespeicherten Abfragen/Mo.",
+			competitorLabel: "Mapbox Permanent",
+			competitorValue: "$4,500/Mo.",
+			mailwomanValue: "$250/Mo.",
+		},
+		{
+			label: "Speicherung im Temporary-Tarif",
+			competitorLabel: "Mapbox Temp",
+			competitorValue: "Untersagt",
+			mailwomanValue: "Dauerhaft speichern",
+		},
+		{
+			label: "Basiskarten-Bindung",
+			competitorLabel: "Mapbox SDK",
+			competitorValue: "Proprietär",
+			mailwomanValue: "MapLibre / beliebig",
+		},
+		{
+			label: "Browser-WASM-Parser",
+			competitorLabel: "Mapbox",
+			competitorValue: "Remote-API",
+			mailwomanValue: "0 Netzwerkaufrufe",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Direktvergleich" },
+		{ id: "cost", label: "Kostenrechner" },
+		{ id: "why-switch", label: "Warum Teams wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mapbox"
+	competitorPoints={[
+		"Sie lizenzieren bereits Mapbox GL JS oder mobile Navigation SDKs und wünschen gebündelte kommerzielle POI-Suche sowie Turn-by-Turn-Verkehrsdaten auf einer Rechnung.",
+		"Ihre Abfragen sind flüchtige Suchfeld-Anfragen unter 100K/Monat, bei denen niemals Koordinaten in Ihrer Datenbank gespeichert werden.",
+		"Sie möchten keinerlei lokale SQLite-Pakete verwalten.",
+	]}
+	mailwomanPoints={[
+		"Sie speichern Koordinaten in Ihrer Datenbank und möchten den Mapbox-Tarif Permanent Geocoding zu $5/1K ($4,500/Monat bei 1M Aufrufen) vermeiden.",
+		"Sie sind von Mapbox GL JS zu MapLibre GL oder Protomaps gewechselt und wünschen einen passenden Open-Source-Stack für Geokodierung und Parsing.",
+		"Sie betreiben Batch-Geokodierung, CRM-Dublettenerkennung oder Checkout-Parsing, bei dem Kundenadressen Ihre VPC oder den Browser nicht verlassen dürfen.",
+		"Sie benötigen integriertes neuronales Parsing, das Firmennamen, Suites, CJK-Text und Postfächer bereits vor der Abfrage verarbeitet.",
+	]}
+/>
+
+## Direktvergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="Mapbox"
+	caption="Vergleich von Mapbox Geocoding v6 und Mailwoman"
+	groups={[
+		{
+			title: "Preise und Koordinatenspeicherung",
+			rows: [
+				{
+					topic: "Temporäre Abfragen",
+					competitor: {
+						value: "100K frei, dann $0.75/1K",
+						detail: "Temporary Geocoding untersagt das Speichern oder Cachen von Koordinaten in Ihrer Datenbank.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Monat pauschal",
+						detail: "Unbegrenzte lokale Abfragen über Node.js, Container und Browser-Sitzungen hinweg.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Dauerhafte Koordinatenspeicherung",
+					competitor: {
+						value: "$5/1K bis 500K, danach $4/1K",
+						detail: "Kein Freikontingent bei Permanent Geocoding ($4,500/Monat bei 1M Datensätzen).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Dauerhafte Speicherung inklusive",
+						detail:
+							"Einmal gegen offene nationale Register oder OpenStreetMap geokodieren und Koordinaten dauerhaft behalten.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Architektur und Parsing",
+			rows: [
+				{
+					topic: "Ökosystem-Passung",
+					competitor: {
+						value: "Proprietäre Mapbox-SDKs",
+						detail: "Token-basierte Cloud-APIs unter den kommerziellen Bedingungen von Mapbox.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Gemacht für MapLibre & Self-Hosting",
+						detail: "Harmoniert nahtlos mit MapLibre GL, Protomaps, PMTiles sowie OSRM oder Valhalla.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Clientseitiges Parsing",
+					competitor: {
+						value: "✕ API-Aufrufe pro Tastendruck",
+						detail:
+							"Search Box und Autofill rechnen pro Sitzung oder Anfrage ab und übertragen unfertige Nutzereingaben.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ WebAssembly im Browser",
+						detail: "Parst einzeilige Formulare offline im Tab ganz ohne API-Schlüssel oder Anfrageabrechnung.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Quellentransparenz & BYOD",
+					competitor: {
+						value: "Intransparenter Mischdatensatz",
+						detail: "Keine Quellenherkunft pro Zeile und keine lokalen privaten CSV-SQLite-Overlays.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Prüfbare Provenienz + BYOD",
+						detail:
+							"Jedes Ergebnis dokumentiert Datensatz, Stand und Platzierungsklasse — inklusive Unterstützung für private Layer.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Interaktiver Kostenvergleich {/* #cost */}
+
+Vergleichen Sie die Mapbox-Geocoding-v6-Permanent-Preise ($5/1K bis 500K, $4/1K darüber) mit der Pauschallizenz von Mailwoman.
+
+<PricingCalculator providerIDs={["mapbox-permanent"]} compact />
+
+<AddressDiff
+	heading="Wie geht Mapbox mit gespeicherten Wohnungsadressen um?"
+	intro="Bereits das Speichern einer einzigen zugeordneten Koordinate verdrängt Sie aus Mapbox' kostenlosem Temporary-Kontingent in das $5/1K-Permanent-Geocoding:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Mapbox Permanent"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="$5/1K für das Speichern der Koordinate"
+	competitorMeta="Erfordert den Permanent-Endpunkt ohne Freikontingent, sobald Ihr Backend zugeordnete Breiten- und Längengrade speichert."
+	mailwomanOutcome="In WASM geparst · Lokal geokodiert"
+	mailwomanMeta="Extrahiert die vorangestellte Wohneinheit sauber im Browser oder in Node.js, löst lokal gegen die US National Address Database auf und speichert die Koordinate dauerhaft."
+/>
+
+## Warum Teams von Mapbox wechseln {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Schluss mit $5/1K-Rechnungen für Permanent Geocoding",
+			body: "Das Speichern von Koordinaten für Logistikstopps, Immobilieninserate oder Analysetabellen bringt Sie aus Mapbox' kostenlosem Temporary-Tarif direkt in Permanent Geocoding zu $5/1K ($4,500/Monat bei 1M Zeilen). Die Pauschallizenz von Mailwoman bleibt bei jeder Größenordnung bei $250/Monat.",
+		},
+		{
+			title: "Den Wechsel zu MapLibre und Protomaps vollenden",
+			body: "Teams, die Mapbox GL JS durch Open-Source-MapLibre-GL ersetzt haben, zahlen häufig noch immer für die Geokodierung an Mapbox. Mailwoman ersetzt diesen letzten proprietären Baustein durch einen SQLite-Geokodierer unter 1 GB und einen neuronalen Parser.",
+		},
+		{
+			title: "Checkout- und CRM-Adressen innerhalb Ihrer Systemgrenze behalten",
+			body: "Parsen Sie Adressen vor dem Absenden in Browser-WebAssembly und geokodieren Sie in Ihrer eigenen VPC, ohne öffentliche API-Tokens preiszugeben oder personenbezogene Daten an Dritte zu übertragen.",
+		},
+		{
+			title: "Exakte Quellenherkunft und Platzierung prüfen",
+			body: "Mailwoman unterscheidet zwischen Hauskoordinate (Rooftop), Eingang, Straße und Postleitzahl und gibt zu jedem Ergebnis das zugrunde liegende nationale Register oder den OpenStreetMap-Snapshot zurück.",
+		},
+	]}
+/>
+
+Prüfen Sie die [Mapbox-Preise](https://www.mapbox.com/pricing).
+
+<CompareCTA
+	heading="Mailwoman zum Pauschalpreis mit MapLibre kombinieren"
+	lead="Ersetzen Sie $5/1K-Permanent-Geocoding-Rechnungen durch lokales Parsing, offene nationale Register und dauerhafte Koordinatenspeicherung."
+	links={[
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Adressparsing im Browser", to: "/features/browser-address-parsing" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

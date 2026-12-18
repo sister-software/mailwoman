@@ -1,0 +1,67 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Geokodierer-Vergleiche
+description: Vergleichen Sie Mailwoman mit Google Maps, Amazon Location, Mapbox, Smarty, Postcoder, Loqate, Lob, Radar, OpenGeocoding, HERE, Geoapify, Geocodio, MapTiler, Geocode Earth, OpenCage, TomTom, Azure Maps, LocationIQ, Mappls, Ola Maps, GrabMaps, NextBillion.ai, OneMap, Nominatim, Pelias, libpostal und Photon hinsichtlich Preisen, Ergebnisspeicherung, Betrieb und Genauigkeit.
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="Übersicht"
+	title="Mailwoman mit anderen Geokodierern vergleichen"
+	subtitle="Mailwoman parst unstrukturierte Adressen und ermittelt Koordinaten direkt in Ihrer eigenen Anwendung, im Browser-Tab oder auf Ihrem Server. Wählen Sie unten einen Anbieter, um monatliche Kosten, Rechte zur Koordinatenspeicherung, Speicherbedarf und Genauigkeit zu vergleichen."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Monatskosten vergleichen ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "Selbst gehostete Engines im Detail →", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Monatsrechnung bei 1M Abfragen",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/Mo.",
+			mailwomanValue: "$250/Mo.",
+		},
+		{ label: "RAM für die ganze Welt", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "Aufbau des Weltindex",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 Tage",
+			mailwomanValue: "0 min",
+		},
+		{ label: "Firmenname + Adresse", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## Geokodierer zum Vergleichen auswählen {/* #providers */}
+
+Filtern Sie nach SaaS-APIs oder selbst gehosteten Engines, oder öffnen Sie die [Übersicht selbst gehosteter Geokodierer](/compare/self-hosted), um Nominatim, Pelias, Photon und Mailwoman auf einem Bildschirm zu vergleichen.
+
+<CompareHub />
+
+## Genauigkeit selbst gehosteter Engines auf einen Blick {/* #self-hosted-summary */}
+
+<AllSelfHostedAccuracyChart />
+
+Sie suchen vollständige Zahlen je Land oder Grafiken zur Hosting-Eignung? Öffnen Sie die [Übersicht selbst gehosteter Engines](/compare/self-hosted) oder den [Benchmark-Anhang](/evidence/comparisons).
+
+## Monatliche API-Rechnungen vergleichen {/* #cost-comparison */}
+
+Wählen Sie ein monatliches Abfragevolumen, um nutzungsabhängige SaaS-Geokodierungstarife mit der kommerziellen Pauschallizenz von Mailwoman zu vergleichen.
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="Nutzungsabhängige Geokodierungs-APIs durch pauschales Self-Hosting ersetzen"
+	lead="Parsen Sie Freitext-Adressen in Browser-WebAssembly oder Node.js, speichern Sie offene Koordinaten dauerhaft und behalten Sie jede Kundenadresse in Ihrem eigenen Netzwerk."
+	links={[
+		{ label: "Selbst gehosteten Geokodierer auswählen", to: "/compare/self-hosted" },
+		{ label: "Preise und Lizenzbedingungen prüfen", to: "/pricing" },
+		{ label: "Datenquellen und permissiver Modus", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman lokal installieren", to: "/start" },
+	]}
+/>

@@ -1,0 +1,219 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs. MapTiler Cloud und MapTiler Server
+description: Vergleichen Sie Mailwoman mit MapTiler Cloud Geocoding und MapTiler Server On-Premises bei selbst gehosteter Lizenzierung, eigenständigem neuronalem Parsing, Speicherrechten und MapLibre-Integration.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="MapTiler vs. Mailwoman"
+	subtitle="MapTiler überzeugt bei Vektor-Kartenkacheln, Satellitenbildern und On-Premises-Kachelhosting für MapLibre-Teams. Für Adressparsing und Geokodierung lässt sich Mailwoman nahtlos mit MapTiler-Basiskarten kombinieren und bietet Open-Source-AGPL oder eine transparente kommerzielle Lizenz für $250/Monat, einen integrierten neuronalen Parser und SQLite-Geokodierung unter 1 GB RAM."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Preise ansehen", to: "/pricing", variant: "secondary" },
+		{ label: "Selbst gehosteten Geocoder auswählen", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Preise (selbst gehostet)",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "Enterprise-Angebot",
+			mailwomanValue: "AGPL oder $250/Mon.",
+		},
+		{
+			label: "Eigenständiger Adressparser",
+			competitorLabel: "MapTiler",
+			competitorValue: "Keiner",
+			mailwomanValue: "22 MB integriert",
+		},
+		{
+			label: "Browser-WASM-Laufzeit",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "HTTP-API",
+			mailwomanValue: "0 Netzwerkaufrufe",
+		},
+		{
+			label: "MapTiler-Basiskarten",
+			competitorLabel: "MapTiler",
+			competitorValue: "Native Kacheln",
+			mailwomanValue: "Kombination via MapLibre",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Im direkten Vergleich" },
+		{ id: "why-switch", label: "Warum Teams kombinieren oder wechseln" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud oder MapTiler Server"
+	competitorPoints={[
+		"Ihr Hauptbedarf sind globale Vektor-Basiskarten, Schummerung, Geländemodelle (DEMs) oder Satellitenbild-Kacheln für MapLibre.",
+		"Sie möchten einen kommerziellen Kachelanbieter für Raster-/Vektorkarten-Hosting und einfache Ortssuche in der Kartensuchleiste aus einer Hand.",
+		"Sie verfügen bereits über einen Enterprise-Vertrag für MapTiler Server, der Geokodierungsdaten für Ihre Air-Gapped-Umgebung bündelt.",
+	]}
+	mailwomanPoints={[
+		"Sie möchten veröffentlichte, transparente Preise für selbst gehosteten Betrieb (kostenlose AGPL oder pauschal $250/Monat) statt individueller Enterprise-Serverangebote.",
+		"Sie benötigen tiefgehendes einzeiliges Adressparsing, Extraktion von Wohneinheiten, Postfach-Erkennung und CRM-Deduplizierung, die Kartenkachel-Geocodern fehlen.",
+		"Sie möchten geokodierte Koordinaten aus offenen nationalen Registern dauerhaft speichern und private Kunden-CSV-Tabellen (BYOD) einbinden.",
+		"Sie behalten MapTiler oder Protomaps für Basiskartenkacheln bei und kombinieren diese mit Mailwoman für Parsing und Geokodierung.",
+	]}
+/>
+
+## Im direkten Vergleich {/* #compare */}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="Vergleich MapTiler vs. Mailwoman"
+	groups={[
+		{
+			title: "Lizenzierung und Transparenz",
+			rows: [
+				{
+					topic: "Selbst gehostete kommerzielle Lizenzierung",
+					competitor: {
+						value: "Individuelles Enterprise-Angebot",
+						detail: "MapTiler Server und Offline-Geokodierungsdatenpakete erfordern Vertriebsverträge.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Kostenlos (AGPL) oder $250/Mon. veröffentlicht",
+						detail: "Self-Service-Kommerzlizenz ($2,400/Jahr) sowie Enterprise-Vereinbarungen für große Deployments.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Open-Source-Prüfbarkeit & EU-Katalog",
+					competitor: {
+						value: "Proprietärer Server & API",
+						detail: "Quellcode und interne Geokodierungsindizes sind geschlossen.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Open Source + EU-OSS-gelistet",
+						detail: "Gelistet bei Interoperable Europe und gespiegelt auf openCode.de mit CycloneDX-Daten-SBOMs.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Adressintelligenz und Betrieb",
+			rows: [
+				{
+					topic: "Neuronaler Parser für unsaubere Adressen",
+					competitor: {
+						value: "✕ Kein eigenständiger Parser",
+						detail:
+							"Konzipiert für Suchleisten-Ortsabfragen statt strukturierter Komponentenextraktion oder Deduplizierung.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB globaler neuronaler Parser",
+						detail:
+							"Zerlegt Orte/Venues, Einheiten, Straßen, Postleitzahlen, Postfächer und CJK-Adressen in Node.js oder Browser-WASM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Koordinatenspeicherung & Herkunftsnachweis",
+					competitor: {
+						value: "Tarifabhängige Bedingungen",
+						detail:
+							"Dauerhafte Geokodierung in MapTiler Cloud erfordert kostenpflichtige Tarife oder individuelle Enterprise-Verträge.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Dauerhaft speichern + Quellenstempel",
+						detail:
+							"26 offizielle nationale Register getrennt von optionalen OpenStreetMap-Ebenen sowie private BYOD-Ebenen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Ressourcenbedarf & Offline-Betrieb",
+					competitor: {
+						value: "Dedizierter Kachel- + Datenserver",
+						detail: "Läuft als eigenständiges MapTiler-Server-Deployment.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Bibliothek, Container, Worker, WASM",
+						detail:
+							"Läuft In-Process in Node.js oder in einem zustandslosen Container unter 1 GB mit Offline-Ed25519-Schlüsseln.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Wie geht MapTiler mit japanischen Adressen ohne Leerzeichen um?"
+	intro="Wenn eine CJK-Adresse ohne Leerzeichen samt Gebäudenamen und Etagenangabe in Ihr Formular eingegeben wird, zeigt sich der Unterschied zwischen einem Kachel-Suchendpunkt und einem lokalen neuronalen Parser:"
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="HTTP-Ortsabfrage · Kein Komponentenparser"
+	competitorMeta="Liefert Kartensuchkandidaten über HTTP zurück, ohne strukturierte Einheiten-, Gebäude- und Komponenten-Spans offline auszugeben."
+	mailwomanOutcome="Lokal geparst & zugeordnet · Dauerhaft speichern"
+	mailwomanMeta="Segmentiert japanische Präfektur, Bezirk, Block, Gebäude und Etage ohne Leerzeichen lokal in 22 MB und löst Hauskoordinaten (Rooftop) mit vollständigem Datensatz-Herkunftsnachweis auf."
+/>
+
+## Warum MapLibre-Teams MapTiler-Kacheln mit Mailwoman kombinieren {/* #why-switch */}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Erstklassige Kacheln plus erstklassige Adressintelligenz",
+			body: "Mailwoman kennt keinen Basiskarten-Lock-in. Behalten Sie MapTiler Cloud oder MapTiler Server für Vektorkacheln und Satellitenebenen bei und betreiben Sie Mailwoman lokal für Adressparsing, Eingabevalidierung und Hauskoordinaten-Geokodierung (Rooftop).",
+		},
+		{
+			title: "Self-Service-Preise für selbst gehosteten Betrieb ohne Vertriebshürden",
+			body: "Starten Sie sofort unter AGPL oder testen Sie alle lizenzierten nationalen Datensätze 30 Tage lang über `mailwoman license evaluate`, und wechseln Sie dann für $250/Monat auf die kommerzielle Lizenz, ohne auf ein Enterprise-Serverangebot zu warten.",
+		},
+		{
+			title: "Echte Adressdaten-Workflows jenseits von Suchleisten",
+			body: "Geokodieren Sie Millionen von Data-Warehouse-Zeilen im Batch, deduplizieren Sie Kundentabellen, trennen Sie Gebäudeeingänge von Dachflächen-Zentroiden (Hauskoordinaten (Rooftop)) und binden Sie private CSV-Register in SQLite ein.",
+		},
+		{
+			title: "Gebaut für souveräne und Air-Gapped-Netzwerke",
+			body: "Prüfen Sie Ed25519-Schlüssel vollständig offline, erzwingen Sie Ebenen-Lizenzpflichten per Umgebungsvariable und exportieren Sie Register-Qualitätsaudits nach ISO 19160-3 in `--network none`-Containern.",
+		},
+	]}
+/>
+
+Siehe auch die [MapTiler-Preise](https://www.maptiler.com/cloud/pricing/).
+
+<CompareCTA
+	heading="Ergänzen Sie Ihren MapLibre-Stack um lokales Parsing und Geokodierung"
+	lead="Behalten Sie Ihre MapTiler- oder Protomaps-Basiskarten bei und erledigen Sie Adressparsing, Eingabevalidierung und Hauskoordinaten-Geokodierung (Rooftop) zum Festpreis."
+	links={[
+		{ label: "Selbst gehosteten Geocoder auswählen", to: "/compare/self-hosted" },
+		{ label: "Sicherheit & Datensouveränität", to: "/features/security-and-sovereignty" },
+		{ label: "Vollständiger Preisrechner", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
