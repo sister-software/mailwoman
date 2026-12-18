@@ -27,10 +27,12 @@
 		"out/**/*.js.map",
 		"out/**/*.d.ts",
 		"out/**/*.d.ts.map",
+		"out/**/*.json",
 		"README.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
 		"lib/**/*.css",
+		"lib/**/*.json",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
@@ -49,6 +51,7 @@
 	"exports": {
 		"./package.json": "./package.json",
 		"./styles.css": "./lib/styles.css",
+		"./locales/*": "./lib/locales/*.json",
 		".": {
 			"types": "./out/index.d.ts",
 			"node": "./lib/index.ts",

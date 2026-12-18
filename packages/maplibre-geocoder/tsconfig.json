@@ -4,10 +4,11 @@
 		"rootDir": "./lib",
 		"outDir": "./out",
 		"emitDeclarationOnly": false,
+		"resolveJsonModule": true,
 		"rewriteRelativeImportExtensions": true,
 		"erasableSyntaxOnly": true
 	},
-	"include": ["./lib/**/*"],
+	"include": ["./lib/**/*", "./lib/**/*.json"],
 	"exclude": ["./out/**/*", "./test/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
 	"references": [{ "path": "../api" }, { "path": "../core" }]
 }

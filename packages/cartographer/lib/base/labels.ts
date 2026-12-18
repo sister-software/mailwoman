@@ -12,14 +12,46 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec"
 import { get_country_name, get_multiline_name } from "@protomaps/basemaps"
 
-import { POILabelLayers } from "#base/poi-labels"
+import { createPOILabelLayers } from "#base/poi-labels"
 import { ASPHALT_END_ZOOM, ASPHALT_START_ZOOM } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
-const MULTILINE_NAME = get_multiline_name("en", undefined, MAP_FONT_REGULAR) as ExpressionSpecification
-const COUNTRY_NAME = get_country_name("en") as ExpressionSpecification
+function hasLocalizedName(language: string): ExpressionSpecification {
+	if (language === "en") return ["any", ["has", "name:en"], ["has", "name"]]
+
+	return ["any", ["has", `name:${language}`], ["has", "name:en"], ["has", "name"]]
+}
+
+function trailNameExpression(language: string): ExpressionSpecification {
+	if (language === "en") {
+		return [
+			"coalesce",
+			["get", "name:en"],
+			["get", "name"],
+			["get", "route_name"],
+			["concat", "Trail #", ["get", "route_ref"]],
+		]
+	}
+
+	return [
+		"coalesce",
+		["get", `name:${language}`],
+		["get", "name:en"],
+		["get", "name"],
+		["get", "route_name"],
+		["concat", "Trail #", ["get", "route_ref"]],
+	]
+}
+
+function regionRefExpression(language: string, multilineName: ExpressionSpecification): ExpressionSpecification {
+	if (language === "en") {
+		return ["coalesce", ["get", "ref:en"], ["get", "ref"], multilineName]
+	}
+
+	return ["coalesce", ["get", `ref:${language}`], ["get", "ref:en"], ["get", "ref"], multilineName]
+}
 
 const EVEN_MULTI_LANE_EXPRESSION: ExpressionSpecification = [
 	"all",
@@ -81,70 +113,72 @@ export const OneWayArrowLayer: LayerSpecification = {
 	},
 }
 
-const minorStreetLabelLayer: SymbolLayerSpecification = {
-	id: "roads_labels_minor",
-	type: "symbol",
-	source: MailwomanBaseTileSetID,
-	"source-layer": "roads",
-	minzoom: 15,
-	filter: [
-		"any",
-		["in", ["get", "kind"], ["literal", ["minor_road", "other"]]],
-		[
-			"all",
-			["==", ["get", "kind"], "path"],
+function buildMinorStreetLabelLayer(multilineName: ExpressionSpecification): SymbolLayerSpecification {
+	return {
+		id: "roads_labels_minor",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: 15,
+		filter: [
+			"any",
+			["in", ["get", "kind"], ["literal", ["minor_road", "other"]]],
 			[
-				"in",
-				["coalesce", ["get", "kind_detail"], ""],
-				["literal", ["sidewalk", "pedestrian", "steps", "cycleway", "corridor"]],
+				"all",
+				["==", ["get", "kind"], "path"],
+				[
+					"in",
+					["coalesce", ["get", "kind_detail"], ""],
+					["literal", ["sidewalk", "pedestrian", "steps", "cycleway", "corridor"]],
+				],
 			],
 		],
-	],
-	layout: {
-		"symbol-sort-key": ["get", "min_zoom"],
-		"symbol-placement": "line",
-		"text-font": [MAP_FONT_MEDIUM],
-		"text-field": MULTILINE_NAME,
-		"text-size": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			15,
-			11.5,
-			16.5,
-			13.5,
-			17.5,
-			["case", ["==", ["get", "kind"], "path"], 12, 15.5],
-			19,
-			["case", ["==", ["get", "kind"], "path"], 13, 18],
-			20.5,
-			["case", ["==", ["get", "kind"], "path"], 14, 20.5],
-		],
-		"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
-		"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
-	},
-	paint: {
-		"text-color": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			ASPHALT_START_ZOOM,
-			"#444444",
-			ASPHALT_END_ZOOM,
-			["case", ["==", ["get", "kind"], "path"], "#444444", "#ffffff"],
-		],
-		"text-halo-color": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			ASPHALT_START_ZOOM,
-			"#ffffff",
-			ASPHALT_END_ZOOM,
-			["case", ["==", ["get", "kind"], "path"], "#ffffff", "rgba(32, 38, 44, 0.92)"],
-		],
-		"text-halo-width": 1.85,
-		"text-halo-blur": 0.25,
-	},
+		layout: {
+			"symbol-sort-key": ["get", "min_zoom"],
+			"symbol-placement": "line",
+			"text-font": [MAP_FONT_MEDIUM],
+			"text-field": multilineName,
+			"text-size": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				15,
+				11.5,
+				16.5,
+				13.5,
+				17.5,
+				["case", ["==", ["get", "kind"], "path"], 12, 15.5],
+				19,
+				["case", ["==", ["get", "kind"], "path"], 13, 18],
+				20.5,
+				["case", ["==", ["get", "kind"], "path"], 14, 20.5],
+			],
+			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
+			"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
+		},
+		paint: {
+			"text-color": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				ASPHALT_START_ZOOM,
+				"#444444",
+				ASPHALT_END_ZOOM,
+				["case", ["==", ["get", "kind"], "path"], "#444444", "#ffffff"],
+			],
+			"text-halo-color": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				ASPHALT_START_ZOOM,
+				"#ffffff",
+				ASPHALT_END_ZOOM,
+				["case", ["==", ["get", "kind"], "path"], "#ffffff", "rgba(32, 38, 44, 0.92)"],
+			],
+			"text-halo-width": 1.85,
+			"text-halo-blur": 0.25,
+		},
+	}
 }
 
 const roadShieldsLayer: SymbolLayerSpecification = {
@@ -185,404 +219,437 @@ const roadShieldsLayer: SymbolLayerSpecification = {
 	},
 }
 
-const majorStreetLabelLayer: SymbolLayerSpecification = {
-	id: "roads_labels_major",
-	type: "symbol",
-	source: MailwomanBaseTileSetID,
-	"source-layer": "roads",
-	minzoom: 11,
-	filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]],
-	layout: {
-		"symbol-sort-key": ["get", "min_zoom"],
-		"symbol-placement": "line",
-		"text-font": [MAP_FONT_MEDIUM],
-		"text-field": MULTILINE_NAME,
-		"text-size": ["interpolate", ["linear"], ["zoom"], 12, 10.5, 15, 12.5, 16.5, 14.5, 17.5, 16.5, 19, 19.5, 20.5, 22],
-		"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
-		"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
-	},
-	paint: {
-		"text-color": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, "#333333", ASPHALT_END_ZOOM, "#ffffff"],
-		"text-halo-color": [
-			"interpolate",
-			["linear"],
-			["zoom"],
-			ASPHALT_START_ZOOM,
-			"#ffffff",
-			ASPHALT_END_ZOOM,
-			"rgba(32, 38, 44, 0.92)",
-		],
-		"text-halo-width": 1.85,
-		"text-halo-blur": 0.25,
-	},
+function buildMajorStreetLabelLayer(multilineName: ExpressionSpecification): SymbolLayerSpecification {
+	return {
+		id: "roads_labels_major",
+		type: "symbol",
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		minzoom: 11,
+		filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]],
+		layout: {
+			"symbol-sort-key": ["get", "min_zoom"],
+			"symbol-placement": "line",
+			"text-font": [MAP_FONT_MEDIUM],
+			"text-field": multilineName,
+			"text-size": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				12,
+				10.5,
+				15,
+				12.5,
+				16.5,
+				14.5,
+				17.5,
+				16.5,
+				19,
+				19.5,
+				20.5,
+				22,
+			],
+			"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 16.5, 0.12],
+			"text-transform": ["step", ["zoom"], "none", ASPHALT_END_ZOOM, "uppercase"],
+		},
+		paint: {
+			"text-color": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, "#333333", ASPHALT_END_ZOOM, "#ffffff"],
+			"text-halo-color": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				ASPHALT_START_ZOOM,
+				"#ffffff",
+				ASPHALT_END_ZOOM,
+				"rgba(32, 38, 44, 0.92)",
+			],
+			"text-halo-width": 1.85,
+			"text-halo-blur": 0.25,
+		},
+	}
+}
+
+/**
+ * Builds street name and route-shield layers localized for `language` (defaults to `"en"`).
+ */
+export function createPavementLabelLayers(language = "en"): LayerSpecification[] {
+	const multilineName = get_multiline_name(language, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+
+	return [buildMinorStreetLabelLayer(multilineName), roadShieldsLayer, buildMajorStreetLabelLayer(multilineName)]
 }
 
 /**
  * Street name and route-shield layers partitioned into surface and bridge road passes.
  */
-export const PavementLabelLayers: LayerSpecification[] = [
-	minorStreetLabelLayer,
-	roadShieldsLayer,
-	majorStreetLabelLayer,
-]
+export const PavementLabelLayers: LayerSpecification[] = createPavementLabelLayers("en")
 
 const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
+
+/**
+ * Builds map-top symbol layers localized for `language` (defaults to `"en"`).
+ */
+export function createOverlayLabelLayers(language = "en"): LayerSpecification[] {
+	const multilineName = get_multiline_name(language, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+	const countryName = get_country_name(language) as ExpressionSpecification
+
+	const trailFilter: ExpressionSpecification =
+		language === "en"
+			? ["any", ["has", "name:en"], ["has", "name"], ["has", "route_name"], ["has", "route_ref"]]
+			: [
+					"any",
+					["has", `name:${language}`],
+					["has", "name:en"],
+					["has", "name"],
+					["has", "route_name"],
+					["has", "route_ref"],
+				]
+
+	return [
+		{
+			id: "address_label",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "buildings",
+			minzoom: 17,
+			filter: ["==", ["get", "kind"], "address"],
+			layout: {
+				"symbol-placement": "point",
+				"text-field": ["coalesce", ["get", "addr_housenumber"], ["get", "addr_block_number"]],
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 17, 11, 18.5, 12.5, 20, 14],
+			},
+			paint: {
+				"text-color": "#5c3b28",
+				"text-opacity": ["interpolate", ["linear"], ["zoom"], 17, 0, 17.5, 1],
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "roads_labels_trails",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 12.5,
+			filter: [
+				"all",
+				["==", ["get", "kind"], "path"],
+				[
+					"!",
+					["in", ["coalesce", ["get", "kind_detail"], ""], ["literal", ["sidewalk", "crossing", "corridor", "pier"]]],
+				],
+				trailFilter,
+			],
+			layout: {
+				"symbol-placement": "line",
+				"symbol-spacing": 180,
+				"symbol-sort-key": ["coalesce", ["get", "min_zoom"], 13],
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-field": trailNameExpression(language),
+				"text-max-angle": 85,
+				"text-padding": 2,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 14, 12, 16, 13.5],
+				"text-letter-spacing": 0.04,
+			},
+			paint: {
+				"text-color": "#5a4230",
+				"text-halo-color": "rgba(255, 253, 248, 0.94)",
+				"text-halo-width": 2.2,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "roads_labels_ferry",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "roads",
+			minzoom: 10,
+			filter: ["all", ["==", ["get", "kind"], "ferry"], hasLocalizedName(language)],
+			layout: {
+				"symbol-placement": "line",
+				"symbol-spacing": 320,
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5, 14, 12.5],
+				"text-letter-spacing": 0.08,
+			},
+			paint: {
+				"text-color": "#1a568a",
+				"text-halo-color": "rgba(255, 255, 255, 0.9)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "earth_labels_cliff",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "earth",
+			minzoom: 12.5,
+			filter: ["all", ["==", ["get", "kind"], "cliff"], hasLocalizedName(language)],
+			layout: {
+				"symbol-placement": "line",
+				"symbol-spacing": 280,
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 15, 12.5],
+				"text-letter-spacing": 0.08,
+			},
+			paint: {
+				"text-color": "#5d5247",
+				"text-halo-color": "rgba(255, 255, 255, 0.9)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "water_label_coastal",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			minzoom: 11,
+			filter: ["in", ["get", "kind"], ["literal", ["bay", "strait", "fjord"]]],
+			layout: {
+				"symbol-sort-key": ["+", 100, ["coalesce", ["get", "min_zoom"], 12]],
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 11, 10.5, 13, 12, 16, 13.5],
+				"text-letter-spacing": 0.08,
+				"text-max-width": 8,
+				"text-transform": "none",
+			},
+			paint: {
+				"text-color": "#1d5b92",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 1.6,
+				"text-halo-blur": 0.3,
+			},
+		},
+		{
+			id: "water_waterway_label",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			minzoom: 9,
+			filter: ["in", ["get", "kind"], ["literal", ["river", "canal", "stream"]]],
+			layout: {
+				"symbol-placement": "line",
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 9, 10.5, 12, 11.5, 15, 13.5, 18, 15],
+				"text-letter-spacing": 0.2,
+			},
+			paint: {
+				"text-color": "#1a568a",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.3,
+			},
+		},
+		{
+			id: "water_label_ocean",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			filter: ["in", ["get", "kind"], ["literal", ["sea", "ocean"]]],
+			layout: {
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 2, 12, 6, 14.5, 10, 17],
+				"text-letter-spacing": 0.16,
+				"text-max-width": 9,
+				"text-transform": "uppercase",
+			},
+			paint: {
+				"text-color": "#f4fbff",
+				"text-halo-color": "rgba(14, 58, 112, 0.78)",
+				"text-halo-width": 1.5,
+				"text-halo-blur": 0.5,
+			},
+		},
+		{
+			id: "earth_label_islands",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "earth",
+			filter: ["==", ["get", "kind"], "island"],
+			layout: {
+				"symbol-sort-key": ["-", 10, ["coalesce", ["get", "area_rank"], 5]],
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					4,
+					["step", ["coalesce", ["get", "area_rank"], 5], 11, 8, 13, 10, 15],
+					8,
+					["step", ["coalesce", ["get", "area_rank"], 5], 12, 6, 14.5, 8, 17, 10, 19.5],
+					10,
+					["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15.5, 7, 18.5, 9, 21],
+					13,
+					["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15, 7, 18],
+				],
+				"text-letter-spacing": 0.08,
+				"text-max-width": 8,
+				"text-transform": "none",
+			},
+			paint: {
+				"text-color": "#343e37",
+				"text-halo-color": "rgba(255, 255, 255, 0.9)",
+				"text-halo-width": 2.4,
+				"text-halo-blur": 0.35,
+			},
+		},
+		{
+			id: "water_label_lakes",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "water",
+			filter: ["in", ["get", "kind"], ["literal", ["lake", "water"]]],
+			layout: {
+				"text-font": [MAP_FONT_ITALIC],
+				"text-field": multilineName,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 5, 11.5, 9, 13, 12, 14.5, 15, 16],
+				"text-letter-spacing": 0.1,
+				"text-max-width": 9,
+			},
+			paint: {
+				"text-color": "#17538a",
+				"text-halo-color": "rgba(255, 255, 255, 0.88)",
+				"text-halo-width": 1.8,
+				"text-halo-blur": 0.3,
+			},
+		},
+		...createPOILabelLayers(language),
+		{
+			id: "places_subplace",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "places",
+			filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "macrohood"]]],
+			layout: {
+				"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
+				"text-field": multilineName,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-max-width": 7,
+				"text-letter-spacing": 0.1,
+				"text-padding": ["interpolate", ["linear"], ["zoom"], 5, 2, 8, 4, 12, 18, 15, 20],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 11, 11.5, 14, 15.5, 18, 22],
+				"text-transform": "uppercase",
+			},
+			paint: {
+				"text-color": "#45423d",
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.2,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "places_region",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "places",
+			filter: ["==", ["get", "kind"], "region"],
+			layout: {
+				"symbol-sort-key": ["get", "sort_key"],
+				"text-field": ["step", ["zoom"], regionRefExpression(language, multilineName), 6, multilineName],
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-letter-spacing": 0.14,
+				"text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 6, 16, 9, 20],
+				"text-radial-offset": 0.2,
+				"text-anchor": "center",
+				"text-transform": "uppercase",
+			},
+			paint: {
+				"text-color": "#4a4f54",
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.2,
+				"text-halo-blur": 0.3,
+			},
+		},
+		{
+			id: "places_locality",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "places",
+			filter: ["==", ["get", "kind"], "locality"],
+			layout: {
+				"icon-image": ["step", ["zoom"], ["case", ["==", ["get", "capital"], "yes"], "capital", "townspot"], 8, ""],
+				"icon-size": 0.7,
+				"text-field": multilineName,
+				"text-font": ["case", [">=", popRank, 6], ["literal", [MAP_FONT_MEDIUM]], ["literal", [MAP_FONT_REGULAR]]],
+				"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
+				"text-padding": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 7, 12, 11],
+				"text-size": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					4,
+					["step", popRank, 11, 10, 13.5, 12, 16, 13, 19],
+					8,
+					["step", popRank, 12, 5, 13.5, 6, 15, 7, 17.5, 9, 20, 11, 23],
+					10,
+					["step", popRank, 13, 5, 14.5, 6, 16.5, 7, 19.5, 9, 22, 11, 25],
+					14,
+					["step", popRank, 14, 5, 16, 6, 18, 7, 21, 9, 24, 11, 26],
+				],
+				"icon-padding": ["interpolate", ["linear"], ["zoom"], 0, 0, 8, 4, 10, 8, 12, 6, 22, 2],
+				"text-justify": "auto",
+				"text-variable-anchor": [
+					"step",
+					["zoom"],
+					["literal", ["bottom", "left", "right", "top"]],
+					8,
+					["literal", ["center"]],
+				],
+				"text-radial-offset": 0.3,
+			},
+			paint: {
+				"text-color": ["step", popRank, "#3c4247", 6, "#262b30", 7, "#171a1d"],
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.4,
+				"text-halo-blur": 0.25,
+			},
+		},
+		{
+			id: "places_country",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "places",
+			filter: ["==", ["get", "kind"], "country"],
+			layout: {
+				"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
+				"text-field": countryName,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-letter-spacing": 0.12,
+				"text-size": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					2,
+					["step", popRank, 10, 10, 14],
+					5,
+					["step", popRank, 13, 8, 19],
+					8,
+					["step", popRank, 15, 7, 23],
+				],
+				"icon-padding": ["interpolate", ["linear"], ["zoom"], 0, 2, 14, 2, 16, 20, 17, 2, 22, 2],
+				"text-transform": "uppercase",
+			},
+			paint: {
+				"text-color": "#24282c",
+				"text-halo-color": "#ffffff",
+				"text-halo-width": 2.3,
+				"text-halo-blur": 0.3,
+			},
+		},
+	]
+}
 
 /**
  * Map-top symbol layers drawn above buildings, trees, and water fills: house numbers,
  * waterways, oceans, islands, lakes, tiered POIs, landmarks, and place hierarchy labels.
  */
-export const OverlayLabelLayers: LayerSpecification[] = [
-	{
-		id: "address_label",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "buildings",
-		minzoom: 17,
-		filter: ["==", ["get", "kind"], "address"],
-		layout: {
-			"symbol-placement": "point",
-			"text-field": ["coalesce", ["get", "addr_housenumber"], ["get", "addr_block_number"]],
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-size": ["interpolate", ["linear"], ["zoom"], 17, 11, 18.5, 12.5, 20, 14],
-		},
-		paint: {
-			"text-color": "#5c3b28",
-			"text-opacity": ["interpolate", ["linear"], ["zoom"], 17, 0, 17.5, 1],
-			"text-halo-color": "#ffffff",
-			"text-halo-width": 2,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "roads_labels_trails",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 12.5,
-		filter: [
-			"all",
-			["==", ["get", "kind"], "path"],
-			[
-				"!",
-				["in", ["coalesce", ["get", "kind_detail"], ""], ["literal", ["sidewalk", "crossing", "corridor", "pier"]]],
-			],
-			["any", ["has", "name:en"], ["has", "name"], ["has", "route_name"], ["has", "route_ref"]],
-		],
-		layout: {
-			"symbol-placement": "line",
-			"symbol-spacing": 180,
-			"symbol-sort-key": ["coalesce", ["get", "min_zoom"], 13],
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-field": [
-				"coalesce",
-				["get", "name:en"],
-				["get", "name"],
-				["get", "route_name"],
-				["concat", "Trail #", ["get", "route_ref"]],
-			],
-			"text-max-angle": 85,
-			"text-padding": 2,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 14, 12, 16, 13.5],
-			"text-letter-spacing": 0.04,
-		},
-		paint: {
-			"text-color": "#5a4230",
-			"text-halo-color": "rgba(255, 253, 248, 0.94)",
-			"text-halo-width": 2.2,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "roads_labels_ferry",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		minzoom: 10,
-		filter: ["all", ["==", ["get", "kind"], "ferry"], ["any", ["has", "name:en"], ["has", "name"]]],
-		layout: {
-			"symbol-placement": "line",
-			"symbol-spacing": 320,
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5, 14, 12.5],
-			"text-letter-spacing": 0.08,
-		},
-		paint: {
-			"text-color": "#1a568a",
-			"text-halo-color": "rgba(255, 255, 255, 0.9)",
-			"text-halo-width": 1.8,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "earth_labels_cliff",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "earth",
-		minzoom: 12.5,
-		filter: ["all", ["==", ["get", "kind"], "cliff"], ["any", ["has", "name:en"], ["has", "name"]]],
-		layout: {
-			"symbol-placement": "line",
-			"symbol-spacing": 280,
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10.5, 15, 12.5],
-			"text-letter-spacing": 0.08,
-		},
-		paint: {
-			"text-color": "#5d5247",
-			"text-halo-color": "rgba(255, 255, 255, 0.9)",
-			"text-halo-width": 1.8,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "water_label_coastal",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		minzoom: 11,
-		filter: ["in", ["get", "kind"], ["literal", ["bay", "strait", "fjord"]]],
-		layout: {
-			"symbol-sort-key": ["+", 100, ["coalesce", ["get", "min_zoom"], 12]],
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 11, 10.5, 13, 12, 16, 13.5],
-			"text-letter-spacing": 0.08,
-			"text-max-width": 8,
-			"text-transform": "none",
-		},
-		paint: {
-			"text-color": "#1d5b92",
-			"text-halo-color": "rgba(255, 255, 255, 0.88)",
-			"text-halo-width": 1.6,
-			"text-halo-blur": 0.3,
-		},
-	},
-	{
-		id: "water_waterway_label",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		minzoom: 9,
-		filter: ["in", ["get", "kind"], ["literal", ["river", "canal", "stream"]]],
-		layout: {
-			"symbol-placement": "line",
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 9, 10.5, 12, 11.5, 15, 13.5, 18, 15],
-			"text-letter-spacing": 0.2,
-		},
-		paint: {
-			"text-color": "#1a568a",
-			"text-halo-color": "rgba(255, 255, 255, 0.88)",
-			"text-halo-width": 1.8,
-			"text-halo-blur": 0.3,
-		},
-	},
-	{
-		id: "water_label_ocean",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		filter: ["in", ["get", "kind"], ["literal", ["sea", "ocean"]]],
-		layout: {
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 2, 12, 6, 14.5, 10, 17],
-			"text-letter-spacing": 0.16,
-			"text-max-width": 9,
-			"text-transform": "uppercase",
-		},
-		paint: {
-			"text-color": "#f4fbff",
-			"text-halo-color": "rgba(14, 58, 112, 0.78)",
-			"text-halo-width": 1.5,
-			"text-halo-blur": 0.5,
-		},
-	},
-	{
-		id: "earth_label_islands",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "earth",
-		filter: ["==", ["get", "kind"], "island"],
-		layout: {
-			"symbol-sort-key": ["-", 10, ["coalesce", ["get", "area_rank"], 5]],
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				4,
-				["step", ["coalesce", ["get", "area_rank"], 5], 11, 8, 13, 10, 15],
-				8,
-				["step", ["coalesce", ["get", "area_rank"], 5], 12, 6, 14.5, 8, 17, 10, 19.5],
-				10,
-				["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15.5, 7, 18.5, 9, 21],
-				13,
-				["step", ["coalesce", ["get", "area_rank"], 5], 13, 5, 15, 7, 18],
-			],
-			"text-letter-spacing": 0.08,
-			"text-max-width": 8,
-			"text-transform": "none",
-		},
-		paint: {
-			"text-color": "#343e37",
-			"text-halo-color": "rgba(255, 255, 255, 0.9)",
-			"text-halo-width": 2.4,
-			"text-halo-blur": 0.35,
-		},
-	},
-	{
-		id: "water_label_lakes",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "water",
-		filter: ["in", ["get", "kind"], ["literal", ["lake", "water"]]],
-		layout: {
-			"text-font": [MAP_FONT_ITALIC],
-			"text-field": MULTILINE_NAME,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 5, 11.5, 9, 13, 12, 14.5, 15, 16],
-			"text-letter-spacing": 0.1,
-			"text-max-width": 9,
-		},
-		paint: {
-			"text-color": "#17538a",
-			"text-halo-color": "rgba(255, 255, 255, 0.88)",
-			"text-halo-width": 1.8,
-			"text-halo-blur": 0.3,
-		},
-	},
-	...POILabelLayers,
-	{
-		id: "places_subplace",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "places",
-		filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "macrohood"]]],
-		layout: {
-			"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
-			"text-field": MULTILINE_NAME,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-max-width": 7,
-			"text-letter-spacing": 0.1,
-			"text-padding": ["interpolate", ["linear"], ["zoom"], 5, 2, 8, 4, 12, 18, 15, 20],
-			"text-size": ["interpolate", ["linear"], ["zoom"], 11, 11.5, 14, 15.5, 18, 22],
-			"text-transform": "uppercase",
-		},
-		paint: {
-			"text-color": "#45423d",
-			"text-halo-color": "#ffffff",
-			"text-halo-width": 2.2,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "places_region",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "places",
-		filter: ["==", ["get", "kind"], "region"],
-		layout: {
-			"symbol-sort-key": ["get", "sort_key"],
-			"text-field": [
-				"step",
-				["zoom"],
-				["coalesce", ["get", "ref:en"], ["get", "ref"], MULTILINE_NAME],
-				6,
-				MULTILINE_NAME,
-			],
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-letter-spacing": 0.14,
-			"text-size": ["interpolate", ["linear"], ["zoom"], 3, 12, 6, 16, 9, 20],
-			"text-radial-offset": 0.2,
-			"text-anchor": "center",
-			"text-transform": "uppercase",
-		},
-		paint: {
-			"text-color": "#4a4f54",
-			"text-halo-color": "#ffffff",
-			"text-halo-width": 2.2,
-			"text-halo-blur": 0.3,
-		},
-	},
-	{
-		id: "places_locality",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "places",
-		filter: ["==", ["get", "kind"], "locality"],
-		layout: {
-			"icon-image": ["step", ["zoom"], ["case", ["==", ["get", "capital"], "yes"], "capital", "townspot"], 8, ""],
-			"icon-size": 0.7,
-			"text-field": MULTILINE_NAME,
-			"text-font": ["case", [">=", popRank, 6], ["literal", [MAP_FONT_MEDIUM]], ["literal", [MAP_FONT_REGULAR]]],
-			"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
-			"text-padding": ["interpolate", ["linear"], ["zoom"], 5, 3, 8, 7, 12, 11],
-			"text-size": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				4,
-				["step", popRank, 11, 10, 13.5, 12, 16, 13, 19],
-				8,
-				["step", popRank, 12, 5, 13.5, 6, 15, 7, 17.5, 9, 20, 11, 23],
-				10,
-				["step", popRank, 13, 5, 14.5, 6, 16.5, 7, 19.5, 9, 22, 11, 25],
-				14,
-				["step", popRank, 14, 5, 16, 6, 18, 7, 21, 9, 24, 11, 26],
-			],
-			"icon-padding": ["interpolate", ["linear"], ["zoom"], 0, 0, 8, 4, 10, 8, 12, 6, 22, 2],
-			"text-justify": "auto",
-			"text-variable-anchor": [
-				"step",
-				["zoom"],
-				["literal", ["bottom", "left", "right", "top"]],
-				8,
-				["literal", ["center"]],
-			],
-			"text-radial-offset": 0.3,
-		},
-		paint: {
-			"text-color": ["step", popRank, "#3c4247", 6, "#262b30", 7, "#171a1d"],
-			"text-halo-color": "#ffffff",
-			"text-halo-width": 2.4,
-			"text-halo-blur": 0.25,
-		},
-	},
-	{
-		id: "places_country",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "places",
-		filter: ["==", ["get", "kind"], "country"],
-		layout: {
-			"symbol-sort-key": ["case", ["has", "sort_key"], ["get", "sort_key"], ["get", "min_zoom"]],
-			"text-field": COUNTRY_NAME,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-letter-spacing": 0.12,
-			"text-size": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				2,
-				["step", popRank, 10, 10, 14],
-				5,
-				["step", popRank, 13, 8, 19],
-				8,
-				["step", popRank, 15, 7, 23],
-			],
-			"icon-padding": ["interpolate", ["linear"], ["zoom"], 0, 2, 14, 2, 16, 20, 17, 2, 22, 2],
-			"text-transform": "uppercase",
-		},
-		paint: {
-			"text-color": "#24282c",
-			"text-halo-color": "#ffffff",
-			"text-halo-width": 2.3,
-			"text-halo-blur": 0.3,
-		},
-	},
-]
+export const OverlayLabelLayers: LayerSpecification[] = createOverlayLabelLayers("en")

@@ -29,6 +29,7 @@ import {
 } from "react"
 
 import { useDebouncedValue } from "#common/useDebouncedValue"
+import { type MailwomanUIMessages, useMailwomanI18n } from "#i18n"
 
 import { queryTokens } from "./tokens.ts"
 import type { SearchHit, SearchResponse } from "./types.ts"
@@ -53,6 +54,10 @@ export interface SearchModalProps {
 	 * Absent, recent hits are not kept.
 	 */
 	recentKey?: string
+	/**
+	 * Optional per-instance localized message overrides.
+	 */
+	messages?: Partial<MailwomanUIMessages>
 }
 
 /**
@@ -204,7 +209,8 @@ const Spinner = () => (
 	</svg>
 )
 
-export function SearchModal({ open, onClose, onNavigate, search, recentKey }: SearchModalProps) {
+export function SearchModal({ open, onClose, onNavigate, search, recentKey, messages }: SearchModalProps) {
+	const { t } = useMailwomanI18n(messages)
 	const dialogRef = useRef<HTMLDialogElement>(null)
 	const inputRef = useRef<HTMLInputElement>(null)
 	const baseID = useId()
@@ -462,7 +468,7 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 		<dialog
 			ref={dialogRef}
 			className="mw-search"
-			aria-label="Search the documentation"
+			aria-label={t("search.dialogLabel")}
 			onClose={() => {
 				// The next open starts on the recent hits rather than the last query.
 				setQuery("")
@@ -480,7 +486,7 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 						type="search"
 						className="mw-search__input"
 						role="combobox"
-						aria-label="Search the documentation"
+						aria-label={t("search.dialogLabel")}
 						aria-autocomplete="list"
 						aria-expanded={ordered.length > 0}
 						aria-controls={ordered.length ? listboxID : undefined}
@@ -488,7 +494,7 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 						autoComplete="off"
 						spellCheck={false}
 						maxLength={MAX_QUERY_LENGTH}
-						placeholder="Search the documentation"
+						placeholder={t("search.placeholder")}
 						value={query}
 						onChange={(event) => {
 							// A further keystroke replaces the query an earlier Enter waited for.
@@ -499,26 +505,22 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 					/>
 				</label>
 				<button type="button" className="mw-search__cancel" onClick={() => dialogRef.current?.close()}>
-					Cancel
+					{t("common.cancel")}
 				</button>
 			</form>
 
 			{response?.corrected != null && (
-				<p className="mw-search__corrected">Showing results for “{response.corrected}”</p>
+				<p className="mw-search__corrected">{t("search.corrected", { query: response.corrected })}</p>
 			)}
 
 			<div className="mw-search__body">
-				{noResults && (
-					<p className="mw-search__empty">
-						No results for “{response.query}”. Try a different spelling or a shorter query.
-					</p>
-				)}
+				{noResults && <p className="mw-search__empty">{t("search.noResults", { query: response.query })}</p>}
 
-				<div id={listboxID} role="listbox" aria-label="Search results" className="mw-search__results">
+				<div id={listboxID} role="listbox" aria-label={t("search.resultsLabel")} className="mw-search__results">
 					{showRecent ? (
 						<div role="group" aria-labelledby={`${baseID}-recent`} className="mw-search__group">
 							<div id={`${baseID}-recent`} className="mw-search__category">
-								Recent
+								{t("search.recent")}
 							</div>
 							{recent.map((hit, order) => {
 								const { title, path } = headings(hit)
@@ -569,21 +571,21 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 				<p aria-live="polite" className="mw-search__status">
 					{statusText(announced)}
 				</p>
-				<ul className="mw-search__hints" aria-label="Keyboard shortcuts">
+				<ul className="mw-search__hints" aria-label={t("search.shortcutsLabel")}>
 					<li>
-						<kbd>↵</kbd> open
+						<kbd>↵</kbd> {t("search.shortcutOpen")}
 					</li>
 					<li>
 						<kbd>↑</kbd>
-						<kbd>↓</kbd> move
+						<kbd>↓</kbd> {t("search.shortcutMove")}
 					</li>
 					{showRecent && (
 						<li>
-							<kbd>del</kbd> remove
+							<kbd>del</kbd> {t("search.shortcutRemove")}
 						</li>
 					)}
 					<li>
-						<kbd>esc</kbd> close
+						<kbd>esc</kbd> {t("search.shortcutClose")}
 					</li>
 				</ul>
 			</footer>
