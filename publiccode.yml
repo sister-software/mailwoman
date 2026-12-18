@@ -455,7 +455,7 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
-  "no":
+  nb:
     genericName: Adresseparser & geokoder
     shortDescription: >-
       Suveren åpen kildekode-infrastruktur for flerspråklig adresseparsing,
@@ -540,7 +540,7 @@ description:
       - .opencode/screenshots/03-earth-alps-chamonix.png
       - .opencode/screenshots/04-earth-europe-globe.png
 
-  zh:
+  zh-hans:
     genericName: 地址解析与地理编码器
     shortDescription: >-
       自主可控的开源地址基础设施，支持多语言邮政地址解析、离线地理编码、记录匹配与数据 SBOM，无需依赖云端 API。
@@ -647,7 +647,7 @@ localisation:
     - pl
     - pt
     - sv
-    - "no"
+    - nb
     - ja
-    - zh
+    - zh-hans
     - ko
