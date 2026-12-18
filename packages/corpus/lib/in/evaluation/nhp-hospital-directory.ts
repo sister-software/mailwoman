@@ -44,12 +44,12 @@ import { segmentINStreetLine } from "#in/street-line/segment"
 /**
  * The data.gov.in catalog page for the National Health Portal Hospital Directory.
  */
-export const IN_NHP_HOSPITAL_DIRECTORY_URL = "https://www.data.gov.in/catalog/hospital-directory-national-health-portal"
+const IN_NHP_HOSPITAL_DIRECTORY_URL = "https://www.data.gov.in/catalog/hospital-directory-national-health-portal"
 
 /**
  * The CSV file stored under `<sources-root>/in-nhp-hospital-directory/`.
  */
-export const IN_NHP_HOSPITAL_DIRECTORY_FILENAME = "hospital_directory.csv"
+const IN_NHP_HOSPITAL_DIRECTORY_FILENAME = "hospital_directory.csv"
 
 /**
  * Minimum WOF locality population required to treat a town or district as an urban city.
@@ -82,7 +82,7 @@ const CANONICAL_IN_STATES: ReadonlyMap<string, string> = new Map(
 /**
  * Indian district and legacy municipal names mapped to their served city's folded WOF name.
  */
-export const IN_NHP_DISTRICT_CITY_ALIASES: ReadonlyMap<string, string> = new Map([
+const IN_NHP_DISTRICT_CITY_ALIASES: ReadonlyMap<string, string> = new Map([
 	["allahabad", "prayagraj"],
 	["bangalore", "bengaluru"],
 	["bangalore urban", "bengaluru"],
@@ -128,7 +128,7 @@ export const IN_NHP_DISTRICT_CITY_ALIASES: ReadonlyMap<string, string> = new Map
 /**
  * One WOF urban locality reference point used to validate hospital town/district assignments.
  */
-export interface INUrbanCityPoint {
+interface INUrbanCityPoint {
 	name: string
 	latitude: number
 	longitude: number
@@ -137,7 +137,7 @@ export interface INUrbanCityPoint {
 /**
  * Spatial reference tables used to validate urban city and PIN proximity for NHP rows.
  */
-export interface INUrbanReference {
+interface INUrbanReference {
 	citiesByKey: ReadonlyMap<string, readonly INUrbanCityPoint[]>
 	pinCentroids: ReadonlyMap<string, { latitude: number; longitude: number }>
 }
@@ -145,7 +145,7 @@ export interface INUrbanReference {
 /**
  * One raw CSV record from `hospital_directory.csv`.
  */
-export interface NHPHospitalCSVRow {
+interface NHPHospitalCSVRow {
 	Sr_No?: string
 	Location_Coordinates?: string
 	Address_Original_First_Line?: string
@@ -158,7 +158,7 @@ export interface NHPHospitalCSVRow {
 /**
  * Normalizes an Indian state or union territory name to its canonical form, or `null` when unknown.
  */
-export function normalizeINState(raw: string): string | null {
+function normalizeINState(raw: string): string | null {
 	const trimmed = raw.trim()
 
 	if (!trimmed || trimmed === "0") return null
@@ -176,7 +176,7 @@ export function normalizeINState(raw: string): string | null {
  *
  * @throws When either database is absent on the host.
  */
-export async function loadINUrbanReference(options?: {
+async function loadINUrbanReference(options?: {
 	candidateDBPath?: PathBuilderLike
 	indiaPostDBPath?: PathBuilderLike
 }): Promise<INUrbanReference> {
@@ -239,7 +239,7 @@ export async function loadINUrbanReference(options?: {
  * Matches an NHP hospital row to its urban city, PIN centroid, optional coordinate,
  * and segmented street line.
  */
-export function readNHPHospitalRecord(row: NHPHospitalCSVRow, reference: INUrbanReference): EvaluationRecordReading {
+function readNHPHospitalRecord(row: NHPHospitalCSVRow, reference: INUrbanReference): EvaluationRecordReading {
 	const id = (row.Sr_No ?? "").trim()
 
 	if (!id) return { refused: "row:identifier-absent" }
@@ -322,7 +322,7 @@ export function readNHPHospitalRecord(row: NHPHospitalCSVRow, reference: INUrban
 /**
  * Streams every row of `hospital_directory.csv` at `csvPath` through {@linkcode readNHPHospitalRecord}.
  */
-export async function* readNHPHospitalDirectory(
+async function* readNHPHospitalDirectory(
 	csvPath: PathBuilderLike,
 	reference: INUrbanReference
 ): AsyncGenerator<EvaluationRecordReading> {
