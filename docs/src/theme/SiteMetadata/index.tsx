@@ -15,23 +15,8 @@ import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
+import { stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import type { ReactNode } from "react"
-
-function stripLocalePrefix(pathname: string, locale: string, defaultLocale: string): string {
-	let path = pathname
-
-	if (locale !== defaultLocale) {
-		const prefix = `/${locale}`
-
-		if (path === prefix || path === `${prefix}/`) {
-			path = "/"
-		} else if (path.startsWith(`${prefix}/`)) {
-			path = path.slice(prefix.length)
-		}
-	}
-
-	return path !== "/" ? path.replace(/\/+$/, "") : "/"
-}
 
 function localizedURL(origin: string, locale: string, defaultLocale: string, canonicalPath: string): string {
 	if (locale === defaultLocale) {

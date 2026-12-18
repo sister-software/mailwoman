@@ -4,9 +4,9 @@
 .banner {
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: space-between;
 	gap: 0.75rem;
-	padding: 0.5rem 1rem;
+	padding: 0.5rem var(--ss-page-gutter, 1rem);
 	background: var(--ss-color-background-raised, #f4f6fb);
 	border-bottom: 1px solid var(--ss-color-edge, #d9dfeb);
 	font-size: 0.9rem;
@@ -18,10 +18,13 @@
 }
 
 .dismiss {
+	flex-shrink: 0;
+	white-space: nowrap;
 	background: transparent;
 	border: 1px solid currentColor;
 	border-radius: 4px;
-	padding: 0.1rem 0.5rem;
+	padding: 0.15rem 0.6rem;
 	cursor: pointer;
 	font-size: 0.8rem;
+	line-height: 1.3;
 }

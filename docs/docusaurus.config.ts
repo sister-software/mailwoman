@@ -66,8 +66,6 @@ const buildTimeDisplay = (() => {
 // country-branch: Docusaurus sets DOCUSAURUS_CURRENT_LOCALE per UI language build, defaulting to English.
 // oxlint-disable-next-line sister-software/no-process-globals -- Docusaurus injects DOCUSAURUS_CURRENT_LOCALE per locale build.
 const currentLocale = process.env.DOCUSAURUS_CURRENT_LOCALE ?? "en"
-// oxlint-disable-next-line sister-software/no-process-globals -- Single-locale CI matrix jobs pass DOCUSAURUS_BASE_URL="/<locale>/".
-const configuredBaseURL = process.env.DOCUSAURUS_BASE_URL ?? "/"
 // country-branch: English glossary auto-linking applies exclusively to English docs pages.
 const isDefaultLocale = currentLocale === "en"
 
@@ -281,7 +279,7 @@ const config: Config = {
 	},
 
 	url: "https://mailwoman.post",
-	baseUrl: configuredBaseURL,
+	baseUrl: "/",
 	trailingSlash: false,
 
 	organizationName: "sister-software",
@@ -294,11 +292,13 @@ const config: Config = {
 		defaultLocale: "en",
 		locales: ["en", "de", "fr", "es", "ja"],
 		localeConfigs: {
-			en: { label: "English", htmlLang: "en" },
-			de: { label: "Deutsch", htmlLang: "de" },
-			fr: { label: "Français", htmlLang: "fr" },
-			es: { label: "Español", htmlLang: "es" },
-			ja: { label: "日本語", htmlLang: "ja" },
+			// Single-locale CI builds (`--locale <loc>`) disable automatic baseUrl localization.
+			// Explicit `baseUrl` entries preserve switcher links and emit each locale under `build/<loc>/`.
+			en: { label: "English", htmlLang: "en", baseUrl: "/" },
+			de: { label: "Deutsch", htmlLang: "de", baseUrl: "/de/" },
+			fr: { label: "Français", htmlLang: "fr", baseUrl: "/fr/" },
+			es: { label: "Español", htmlLang: "es", baseUrl: "/es/" },
+			ja: { label: "日本語", htmlLang: "ja", baseUrl: "/ja/" },
 		},
 	},
 

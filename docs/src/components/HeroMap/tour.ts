@@ -42,6 +42,15 @@ export const TourStops = [
 		recordedOn: "2026-12-14",
 	},
 	{
+		landmark: "Brandenburger Tor",
+		query: "Pariser Platz, 10117 Berlin",
+		lang: "de",
+		coordinates: [13.3777, 52.5163],
+		tier: "address point, ≤10 m",
+		zoom: 16,
+		recordedOn: "2026-12-18",
+	},
+	{
 		landmark: "Buckingham Palace",
 		query: "Buckingham Palace, London SW1A 1AA",
 		lang: "en",
@@ -62,3 +71,15 @@ export const TourStops = [
 ] as const
 
 export type TourStop = (typeof TourStops)[number]
+
+/**
+ * Picks the first tour stop matching the active site locale.
+ *
+ * Falls back to index `0` when no stop declares that language.
+ */
+export function initialTourStopIndex(locale: string): number {
+	const primary = locale.toLowerCase().split("-")[0]
+	const index = TourStops.findIndex((stop) => stop.lang === primary)
+
+	return index === -1 ? 0 : index
+}

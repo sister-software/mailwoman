@@ -3,6 +3,7 @@
 
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
 import CodeBlock from "@theme/CodeBlock"
 import Heading from "@theme/Heading"
@@ -11,7 +12,7 @@ import clsx from "clsx"
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 
 import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
-import { TourStops } from "../components/HeroMap/tour.ts"
+import { initialTourStopIndex, TourStops } from "../components/HeroMap/tour.ts"
 import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
 import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
@@ -30,11 +31,16 @@ const HERO_MAP_MEDIA_QUERY = "(min-width: 997px)"
 const HeroMap = lazy(() => import("#components/HeroMap/HeroMap"))
 
 function HomepageHeader(): ReactNode {
+	const {
+		i18n: { currentLocale },
+	} = useDocusaurusContext()
+
+	const defaultIndex = initialTourStopIndex(currentLocale)
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
 	const [mapReady, setMapReady] = useState(false)
-	const [index, setIndex] = useState(0)
+	const [index, setIndex] = useState(defaultIndex)
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
-	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[0]
+	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[defaultIndex]!
 
 	useEffect(() => {
 		if (!showMap || !mapReady || reducedMotion) return
