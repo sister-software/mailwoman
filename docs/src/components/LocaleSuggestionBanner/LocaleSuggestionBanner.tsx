@@ -11,9 +11,9 @@
 import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
+import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import { type ReactNode, useSyncExternalStore } from "react"
 
-import type { I18nManifestGlobalData } from "../../../plugins/i18n-manifest/plugin.ts"
 import rawMessages from "./messages.json"
 
 import styles from "./styles.module.css"

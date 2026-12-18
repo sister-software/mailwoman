@@ -3,7 +3,7 @@
 # Uses `[assets]` with no `main` Worker script: unlimited free static requests and bandwidth,
 # zero Worker invocation billing, 20,000-file Free cap, and 25 MiB per-file limit.
 #
-# Cutover checklist (operator-gated):
+# Cutover checklist (requires operator confirmation):
 #   1. Confirm DNS routing for `mailwoman.post` and `mailwoman.sister.software` in the Cloudflare dashboard.
 #   2. Attach custom domain `mailwoman.post` to this Worker (`mailwoman-docs`) and keep `mailwoman.sister.software` redirecting to `mailwoman.post`.
 #   3. Remove `@docusaurus/plugin-client-redirects` from `docs/docusaurus.config.ts` so static HTML meta-refresh stubs do not shadow `static/_redirects`.

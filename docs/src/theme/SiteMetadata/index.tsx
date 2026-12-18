@@ -14,9 +14,8 @@ import Head from "@docusaurus/Head"
 import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
+import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import type { ReactNode } from "react"
-
-import type { I18nManifestGlobalData } from "../../../plugins/i18n-manifest/plugin.ts"
 
 function stripLocalePrefix(pathname: string, locale: string, defaultLocale: string): string {
 	let path = pathname
