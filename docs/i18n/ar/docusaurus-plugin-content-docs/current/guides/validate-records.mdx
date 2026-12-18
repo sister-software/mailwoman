@@ -1,0 +1,111 @@
+---
+title: فحص السجلات المحلَّلة وفق سياسة تطبيق
+description: صنّف سجلات عناوين الشوارع الأمريكية المحلَّلة إلى pass أو fail أو unknown باستخدام المكوّنات المطلوبة وشكل الرمز البريدي (ZIP Code).
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# فحص السجلات المحلَّلة وفق سياسة تطبيق
+
+استخدم هذا الإجراء عندما يحتاج التطبيق إلى فحص اكتمال مُصرَّح به قبل قبول عنوان شارع محلَّل في <Country code="US" />. يتطلب المثال مكوّنًا واحدًا من كل من `house_number` و`street` و`locality` و`region` و`postcode`، ثم يتحقق من مطابقة الرمز البريدي لشكل الرمز البريدي الأمريكي (ZIP Code) في <Country code="US" />. هذه متطلبات تطبيقية خاصة بهذا المثال، وهي منفصلة عن القواعد التي تطبقها الخدمة البريدية.
+
+يعيد الفحص `pass` عندما تظهر جميع المكوّنات المطلوبة مرة واحدة ويطابق الرمز البريدي شكل ZIP Code. ويعيد `fail` عندما تظهر تلك المكوّنات ويكون للرمز البريدي شكل خاطئ. ويعيد `unknown` عندما تكون المدخلة أو البلد أو أدلة التحليل أو أحد المكوّنات المطلوبة مفقودة أو غامضة. وقد يكون أحد المكوّنات المحلَّلة غير صحيح، لذا لا تُثبت نتيجة `pass` سوى أن فحوص الوجود والشكل في هذه السياسة قد نجحت.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ثبّت المحلل وحزمة codex. وتصدّر حزمة codex دالة فحص شكل ZIP Code:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+يعمل المحلل وفحص شكل ZIP Code دون قاعدة بيانات ترميز جغرافي. خذ `countryCode: "US"` من حقل البلد الخاص بتطبيقك قبل تطبيق هذه السياسة، لأن استنتاج البلد من شكل الرمز البريدي سيجعل السياسة دائرية. عدّل الوسوم المطلوبة وفحص الرمز البريدي لأنواع العناوين أو البلدان الأخرى.
+
+## 1. حفظ السياسة والأمثلة
+
+احفظ هذا الملف الكامل باسم `validate-records.ts`:
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+تجمع `groupTuplesByTag` كل قيمة تحت وسمها، بما في ذلك العقد المتداخلة والوسوم المكررة. وتتعامل السياسة مع الوسم المطلوب المفقود أو المكرر بوصفه `unknown`، لأن التحليل حينها لا يحمل قيمة مفردة لذلك المتطلب. كما ينتج عن أي عطل في مرحلة من مراحل المحلل النتيجة `unknown`. ويؤدي حدوث استثناء أثناء تحميل المحلل أو تشغيله إلى إيقاف السكربت بحيث يظهر الفشل التشغيلي كخطأ بدلًا من نتيجة سياسة.
+
+## 2. تشغيل الفحص
+
+```sh
+node validate-records.ts
+```
+
+يطبع السكربت هذه المخرجات:
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+أعاد المحلل الوسوم الخمسة المطلوبة كلها للعنوان `350 5th Ave, New York, NY 10118`. وأعاد `postcode: "1011"` للعنوان `350 5th Ave, New York, NY 1011`، وأعادت `isZipCode("1011")` القيمة `false`. ولم يُعِد أي عقدة `postcode` للعنوان `350 5th Ave, New York, NY`، ولذلك أبلغت السياسة عن ذلك المتطلب بوصفه `unknown`.
+
+## 3. تطبيق النتيجة على سير العمل لديك
+
+اقبل `pass` لسياسة الوجود وشكل الرمز البريدي المُصرَّح بهما فقط. وأرسل `fail` إلى التصحيح مع السبب المسجّل. واطلب الحقل المفقود أو راجع التحليل عندما تكون النتيجة `unknown`. واحتفظ بالمدخلة الأصلية مع النتيجة حتى يتمكن المراجع من التحقق مما قرأه المحلل.
+
+قد يتمتع الرمز البريدي (ZIP Code) بصيغة صحيحة ويظل غير مخصَّص فعليًا. وتبقى مسألة ما إذا كان مبنىً ما موجودًا أو يتلقى بريدًا من اختصاص البيانات البريدية والجغرافية. ويستخدم الترميز الجغرافي بيانات جغرافية منفصلة ويعرض أدلة المرشّحين والإحداثيات الخاصة به. اقرأ [الثقة والحدود](../explanation/confidence-and-limits.mdx) قبل إضافة أدلة الترميز الجغرافي إلى سياسة قبول، واستخدم [مخطط النتيجة](../reference/schema.mdx) لفحص وسوم المكوّنات وحقل `faults`.

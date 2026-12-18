@@ -1,0 +1,223 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman مقابل Mappls (MapmyIndia)"
+description: قارن Mailwoman مع واجهات Mappls (MapmyIndia) للبحث والترميز الجغرافي وMappls Pin وتكامل DIGIPIN من حيث التسعير المخصص وحدود التخزين المؤقت وتخزين البيانات المفتوحة والتحليل المحلي دون اتصال.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mappls"
+	title="Mappls (MapmyIndia) مقابل Mailwoman"
+	subtitle="تحتفظ Mappls (MapmyIndia) ببيانات مسح هندية مملوكة على مستوى عتبة الباب والقرى، ورموز Mappls Pins السداسية، وحزم SDK لملاحة السيارات. وتختار الفرق Mailwoman لتحليل العناوين دون اتصال في Node.js أو المتصفحات، وفك ترميز رموز India Post DIGIPIN بصورة حتمية، وتخزين الإحداثيات المفتوحة بشكل دائم، والدفع وفق ترخيص ثابت وشفاف."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن الميزات ↓", to: "#compare", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تسعير API للإنتاج",
+			competitorLabel: "Mappls",
+			competitorValue: "عرض سعر مخصص",
+			mailwomanValue: "AGPL أو $250/شهريًا",
+		},
+		{
+			label: "تخزين الإحداثيات",
+			competitorLabel: "Mappls",
+			competitorValue: "الاستخراج محظور",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "India Post DIGIPIN",
+			competitorLabel: "Mappls",
+			competitorValue: "API / SDK مُستضاف",
+			mailwomanValue: "مدمج دون اتصال",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "Mappls",
+			competitorValue: "لا يوجد",
+			mailwomanValue: "نموذج محلي 22 ميجابايت",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mappls (MapmyIndia)"
+	competitorPoints={[
+		"تحتاج إلى بيانات مسح هندية مملوكة على مستوى عتبة الباب والمبنى والقرية أو رموز Mappls Pin المختصرة من ستة محارف في أنحاء الهند الحضرية والريفية.",
+		"تحتاج إلى ملاحة سيارات هندية مدمجة، أو صور شوارع 360 درجة RealView، أو حزم خرائط Mappls للهواتف.",
+		"فريقك مستعد لإبرام ترخيص API مؤسسي والالتزام بشروط الإسناد وحظر الاستخراج لدى Mappls.",
+	]}
+	mailwomanPoints={[
+		"تريد تسعيرًا ثابتًا وشفافًا للاستضافة الذاتية (AGPL مجانًا أو ترخيص تجاري بقيمة $250/شهريًا) بدلًا من عروض الأسعار المؤسسية المخصصة بعد حدود البداية.",
+		"تحتاج إلى تخزين دائم للإحداثيات في Postgres أو Snowflake أو نظام CRM بموجب تراخيص البيانات المفتوحة دون قيود تخزين مؤقت مرتبطة بتجنّب الرسوم.",
+		"تريد محللًا عصبيًا دون اتصال بحجم 22 ميجابايت وفك ترميز حتميًا لرموز India Post DIGIPIN داخل شبكتك الخاصة VPC أو حاويتك أو تبويب المتصفح دون خروج أي بيانات PII للعملاء.",
+		"تحتاج إلى محلل عناوين عالمي واحد يغطي أكثر من 215 منطقة مع طبقات SQLite خاصة بك (BYOD) لجداول التوصيل أو المنشآت الهندية الخاصة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mappls"
+	caption="مقارنة Mappls (MapmyIndia) مع Mailwoman"
+	groups={[
+		{
+			title: "تغطية الهند والعنونة الرقمية",
+			rows: [
+				{
+					topic: "عمق العناوين الهندية",
+					competitor: {
+						value: "✓ بيانات مملوكة لعتبة الباب والقرى",
+						detail:
+							"تحتفظ C.E. Info Systems ببيانات مسح هندية مملوكة على مستوى المنزل والمعالم والقرى إلى جانب واجهات API عالمية عبر 238 دولة.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "هدف locality + DIGIPIN / OSM / BYOD",
+						detail:
+							"يقف هدف الدعم المسجّل لـ Mailwoman للهند `IN` (`en-Latn`) حاليًا عند عمق `locality`، مقترنًا بـ OpenStreetMap الاختياري وطبقات BYOD SQLite الخاصة بالعميل.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Mappls Pin مقابل DIGIPIN / DHRUVA",
+					competitor: {
+						value: "رمز Pin مملوك من 6 محارف + DIGIPIN SDK",
+						detail:
+							"يقرن رمز Mappls Pin المملوك من ستة محارف لدى MapmyIndia بشبكة DIGIPIN ذات 10 محارف من India Post بموجب مذكرة تفاهم مع إدارة البريد.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ مُرمِّز ومُفكّك DIGIPIN مفتوح دون اتصال",
+						detail:
+							"يرمّز ويفكّ ترميز شبكة DIGIPIN المفتوحة ذات 10 محارف من India Post (خلية ~3.8 m، القاعدة الإحداثية ضمن DHRUVA) دون اتصال ودون تقييد بمزوّد أو استدعاءات عن بُعد.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التسعير والتخزين ووقت التشغيل",
+			rows: [
+				{
+					topic: "شفافية التسعير",
+					competitor: {
+						value: "شريحة مطورين مجانية، ثم عرض سعر مخصص",
+						detail: "يتاح وصول مبدئي عبر Mappls Console؛ ولا تُنشر أسعار الإنتاج لكل 1,000 طلب بل تتطلب عقود مبيعات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail:
+							"$2,400/سنويًا ($200/شهريًا) عند الدفع السنوي لأي حجم استخدام للشركات المؤهلة، مع اتفاقيات مؤسسية لما فوق ذلك. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التخزين والاستخراج والتخزين المؤقت",
+					competitor: {
+						value: "✕ الاستخراج الآلي محظور",
+						detail:
+							"تحظر شروط وأحكام Mappls الجمع الآلي أو النسخ أو استخراج البيانات من منتجات Mappls دون موافقة خطية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم للإحداثيات المفتوحة",
+						detail:
+							"احتفظ بالإحداثيات المطابَقة من السجلات الوطنية المفتوحة وOpenStreetMap الاختياري إلى أجل غير مسمى، مع إثبات المصدر على كل سجل.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل دون اتصال وحدود PII",
+					competitor: {
+						value: "نقاط نهاية API سحابية",
+						detail:
+							"ينتقل كل استعلام عنوان إلى `apis.mappls.com`؛ ولا يوجد محلل WebAssembly مستقل للمتصفح أو مرشّح نصوص عشوائية دون اتصال.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ محلي في Node.js أو حاوية أو WASM",
+						detail:
+							"يحلّل النصوص الهندية والدولية غير المنسّقة محليًا بحجم 22 ميجابايت مع امتناع بنسبة 92.75% عن النصوص غير العناوين ودون خروج أي بيانات PII للعملاء.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="كيف يتعامل Mappls مع العناوين الهندية التي تتضمن رموز DIGIPIN؟"
+	intro="انظر إلى الفرق في وقت التشغيل والترخيص عندما يدخل إلى مسارك عنوان في بنغالورو يتضمن معلمًا وحيًا فرعيًا ورمز PIN من ستة أرقام ورمز India Post DIGIPIN:"
+	input="Flat 402, Prestige Shantiniketan, Whitefield Main Rd, Bengaluru, Karnataka 560048 4P3-JK8-52C9"
+	competitorName="Mappls"
+	chips={[
+		{ tag: "unit", text: "Flat 402" },
+		{ tag: "venue", text: "Prestige Shantiniketan" },
+		{ tag: "street", text: "Whitefield Main Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "region", text: "Karnataka" },
+		{ tag: "postcode", text: "560048" },
+	]}
+	competitorOutcome="استدعاء API عن بُعد · شروط ترخيص مخصصة"
+	competitorMeta="يرسل نص العميل الخام إلى نقاط نهاية Mappls السحابية ضمن تسعير عقود مؤسسية ويقيّد بناء مخزن إحداثيات دائم من الاستجابات."
+	mailwomanOutcome="تحليل وفك ترميز DIGIPIN محليًا · تخزين دائم"
+	mailwomanMeta="يقسّم الوحدة والمبنى والشارع والمدينة والولاية ورمز PIN محليًا في WebAssembly أو Node.js، ويفكّ ترميز DIGIPIN ذي 10 محارف دون اتصال بدقة ~3.8 m، ويطابق الطبقات المفتوحة أو BYOD مع تخزين دائم."
+/>
+
+## لماذا تجمع الفرق بينهما أو تنتقل من Mappls \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "اعتمد DIGIPIN المفتوح دون تقييد برموز مختصرة مملوكة",
+			body: "تعود ملكية Mappls Pins إلى C.E. Info Systems وتتطلب واجهات Mappls API لمطابقتها. بينما تُعد مواصفة DIGIPIN المفتوحة ذات 10 محارف من India Post شبكة إحداثيات عامة يقوم Mailwoman بترميزها وفكّ ترميزها حتميًا دون اتصال ودون أي استدعاءات شبكية أو رسوم ترخيص.",
+		},
+		{
+			title: "خزّن الإحداثيات بشكل دائم واربط مجموعات البيانات الهندية الخاصة بك",
+			body: "عندما يحتاج مستودع البيانات أو شركة التأمين أو نظام ERP اللوجستي لديك إلى الاحتفاظ بالإحداثيات المُرمَّزة جغرافيًا إلى أجل غير مسمى — أو المطابقة مع جدول نقاط التوصيل المُتحقَّق منها الخاص بك — يخزّن Mailwoman الإحداثيات المفتوحة بشكل دائم ويربط مجموعات CSV أو SQLite الخاصة عبر BYOD.",
+		},
+		{
+			title: "تسعير مُعلَن وشفاف بدلًا من دورات المبيعات المخصصة",
+			body: "لا تنشر Mappls أسعار الإنتاج لكل 1,000 طلب. بينما يعلن Mailwoman عن الاستضافة الذاتية بموجب AGPL-3.0-only وترخيص تجاري ثابت قدره $250/شهريًا ($2,400/سنويًا) يغطي تحليلًا وترميزًا جغرافيًا محليًا غير محدود عبر أكثر من 215 منطقة.",
+		},
+		{
+			title: "حلّل مدخلات الإدخال غير النظيفة مسبقًا وصفِّها محليًا",
+			body: "حتى الفرق التي تحتفظ بـ Mappls لعمليات البحث الريفية المملوكة يمكنها تشغيل Mailwoman أولًا في المتصفح أو Node.js لفصل المعالم والوحدات ورموز PIN محليًا والامتناع عن النصوص غير العناوين قبل استهلاك حصة API عن بُعد.",
+		},
+	]}
+/>
+
+راجع [واجهات وحزم Mappls APIs and SDKs](https://about.mappls.com/api/)، و[Mappls Search and Geocoding](https://about.mappls.com/api/search-and-geocoding/)، و[Mappls Pin](https://about.mappls.com/mappls-pin/)، و[شروط وأحكام Mappls](https://about.mappls.com/about/terms-conditions).
+
+<CompareCTA
+	heading="حلّل العناوين الهندية ورموز DIGIPIN محليًا بتكلفة ثابتة"
+	lead="شغّل محللًا عصبيًا عالميًا بحجم 22 ميجابايت ومُرمِّز DIGIPIN دون اتصال في Node.js أو الحاويات أو WebAssembly في المتصفح مع تخزين دائم للبيانات المفتوحة."
+	links={[
+		{ label: "Ola Maps مقابل Mailwoman", to: "/compare/ola-maps" },
+		{ label: "واجهات API للتحقق من العناوين (الهند وجنوب شرق آسيا)", to: "/compare/address-validation-apis#india-sea" },
+		{ label: "إحضار بيانات العناوين الخاصة بك (BYOD)", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

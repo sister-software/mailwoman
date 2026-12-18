@@ -1,0 +1,81 @@
+---
+title: توجيه أوصاف التقاطعات للمراجعة
+description: تحقق من وجود مكوّني الشارعين المتقاطعين كليهما قبل التعامل مع نتيجة التحليل بوصفها وصف تقاطع.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# توجيه أوصاف التقاطعات للمراجعة
+
+استخدم هذا الدليل عندما يستقبل سير عمل إدخال مواقع احتمالًا لتقاطع شوارع ويحتاج إلى وصفي الشارعين قبل أن يتحقق شخص من الموقع. عند الانتهاء، يرسل السكربت التحليل الذي يضم كلا الشارعين المتقاطعين إلى مراجعة الموقع، ويطلب توضيحًا عندما يفتقر تحليل التقاطع إلى أيٍّ من الشارعين. يحدّد المحلل مقاطع النص فقط ويترك إحداثية التقاطع غير معروفة.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ابدأ بتثبيت الحزم المطلوبة:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+يحلّل هذا التمرين نصًا فقط ولا يقرأ أي قاعدة بيانات جغرافية. احفظ الملف التالي باسم `route-intersection.ts`.
+
+## التحقق من مكوّني الشارعين
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser()
+
+for (const input of ["5th Avenue and Main Street, Springfield, IL", "5th and Main"]) {
+	const result = await parser.parse(input)
+	const { intersection_a: first, intersection_b: second } = decodeAsJSON(result.tree)
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: first && second
+			? "crossing-description-review"
+			: result.kind.kind === "intersection"
+				? "request-clarification"
+				: "other-address-flow"
+
+	const alternatives = result.kind.alternatives.map((alternative) => alternative.kind).join(", ")
+
+	console.log(`${input}\nkind: ${result.kind.kind} (alternatives: ${alternatives || "none"}), route: ${route}`)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+تشترط قاعدة التطبيق هذه وجود عقدتي `intersection_a` و`intersection_b` معًا وقائمة `faults` فارغة، وتسجّل نوع الاستعلام والبدائل لأغراض التشخيص. وعندما يكون النوع الأعلى هو `intersection` وتفتقر الشجرة إلى أي من مكوّني الشارعين المتقاطعين، تطلب القاعدة توضيحًا. وتقرّر القاعدة المسار من شجرة المكوّنات وتترك الإحداثية غير معروفة.
+
+شغّل `node route-intersection.ts`. مثال على المخرجات:
+
+```text
+5th Avenue and Main Street, Springfield, IL
+kind: structured_address (alternatives: intersection, vague), route: crossing-description-review
+┌─────────┬──────────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag              │ value         │ start │ end │
+├─────────┼──────────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'intersection_a' │ '5th Avenue'  │ 0     │ 10  │
+│ 1       │ 'intersection_b' │ 'Main Street' │ 15    │ 26  │
+│ 2       │ 'locality'       │ 'Springfield' │ 28    │ 39  │
+│ 3       │ 'region'         │ 'IL'          │ 41    │ 43  │
+└─────────┴──────────────────┴───────────────┴───────┴─────┘
+5th and Main
+kind: intersection (alternatives: landmark, structured_address, vague), route: request-clarification
+┌─────────┬─────────┬────────────────┬───────┬─────┐
+│ (index) │ tag     │ value          │ start │ end │
+├─────────┼─────────┼────────────────┼───────┼─────┤
+│ 0       │ 'venue' │ '5th and Main' │ 0     │ 12  │
+└─────────┴─────────┴────────────────┴───────┴─────┘
+```
+
+بالنسبة إلى `5th Avenue and Main Street, Springfield, IL`، يكون النوع المُعاد `structured_address`، وتحتوي الشجرة على `intersection_a: "5th Avenue"` و`intersection_b: "Main Street"`. ويرسل التطبيق هاتين السلسلتين إلى مراجعة وصف التقاطع. أما بالنسبة إلى `5th and Main`، فيكون النوع المُعاد `intersection`، وتحتوي الشجرة على `venue: "5th and Main"` فقط، ولذلك يطلب التطبيق توضيحًا.
+
+زوّد المراجع بالمدخل الأصلي وبمقطعي الشارعين المُعادين في حالة `crossing-description-review`. واطلب من المرسل تسمية الشارعين والمدينة في حالة `request-clarification`. وجّه `other-address-flow` إلى مسار استقبال العناوين المعتاد، وحقّق في `review-stage-fault` قبل استخدام أي مقاطع مُعادة. يحدّد المسار الإجراء التالي للتطبيق ولا يتحقق من أن الشارعين يتقاطعان فعلًا.
+
+لم يجرِ السكربت أي بحث جغرافي، لذا تظل إحداثية التقاطع غير معروفة لكلتا النتيجتين. فالمدينة وزوج أسماء الشوارع يصفان تقاطعًا فحسب، بينما تتطلب نقطة تقاطع مُتحقَّق منها مصدرًا جغرافيًا مدعومًا وبحثًا مختبرًا للمدخل نفسه ودليلًا على أن النقطة تمثّل التقاطع. راجع [متطلبات البيانات](../reference/data-and-locales.mdx) و[مخطط النتائج](../reference/schema.mdx) وشرح [الثقة والحدود](../explanation/confidence-and-limits.mdx) قبل إضافة سير العمل ذلك.

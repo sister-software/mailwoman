@@ -1,0 +1,287 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Photon
+description: قارن Mailwoman مع Photon من حيث سرعة البحث، واستهلاك RAM، ووقت الإعداد، والدقة على العناوين غير المنسّقة، وتغطية مستوى المبنى عالميًا، والتوافق المباشر مع Photon.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Photon"
+	title="مقارنة Photon مع Mailwoman"
+	subtitle="Photon هو حاوية واحدة بـ Java وOpenSearch فوق OpenStreetMap تعمل بكفاءة في البلدان الأوروبية ذات التغطية الكثيفة. أما Mailwoman فيجيب أسرع بـ 35 مرة بذاكرة أقل، ويضيف سجلات العناوين الوطنية حول العالم، ويواصل العمل بدقة عندما يكتب المستخدمون أسماء منشآت أو أرقام شقق."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "مخططات السرعة والدقة ↓", to: "#performance", variant: "secondary" },
+		{ label: "دليل البديل المباشر لـ Photon", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "الزمن الوسيط للبحث المحلي",
+			competitorLabel: "Photon",
+			competitorValue: "290 مللي ثانية",
+			mailwomanValue: "8 مللي ثانية",
+		},
+		{ label: "اسم منشأة + عنوان", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{
+			label: "RAM للكوكب كاملًا",
+			competitorLabel: "Photon",
+			competitorValue: "2.8 جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "مستوى المبنى عالميًا (≤ 100 م)",
+			competitorLabel: "Photon",
+			competitorValue: "57%",
+			mailwomanValue: "90%",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "performance", label: "السرعة والذاكرة" },
+		{ id: "accuracy", label: "الدقة" },
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Photon"
+	competitorPoints={[
+		"تخدم بالأساس أسواقًا أوروبية كثيفة التغطية في OpenStreetMap أو مناطق تعتمد على OpenStreetMap وحده مثل باكستان.",
+		"تريد حاوية Java واحدة مرخّصة بـ Apache-2.0 مدعومة بتنزيلات الكوكب الجاهزة من Komoot.",
+		"لا تحتاج إلى محلل عناوين مستقل، أو امتناع عن النصوص غير العناوين، أو طبقات سجلات وطنية منفصلة.",
+	]}
+	mailwomanPoints={[
+		"تخدم أسواقًا عالمية — الولايات المتحدة وكندا وأستراليا والبرازيل واليابان وتايوان وفرنسا وإسبانيا وإيطاليا — حيث تتراجع تغطية مباني OpenStreetMap.",
+		"يُدخل المستخدمون عناوين غير منسّقة تتضمن أسماء منشآت أو أرقام شقق.",
+		"تريد زمن بحث محلي وسيطًا أقل من 10 مللي ثانية بذاكرة أقل من 1 جيجابايت RAM دون تشغيل JVM.",
+		"تحتاج إلى تحليل في المتصفح أو Node.js، أو امتناع عن النصوص غير العناوين، أو تقديم سجلات العناوين الوطنية على OpenStreetMap.",
+	]}
+/>
+
+## السرعة والذاكرة والملاءمة السحابية \{#performance\}
+
+يُعد Photon أخف من Nominatim أو Pelias، لكنه لا يزال يفك أرشيف OpenSearch بحجم 89 جيجابايت داخل حاوية Java ويستغرق نحو 300 مللي ثانية للبحث المحلي عند الوسيط. بينما يجيب Mailwoman خلال 8 مللي ثانية وسيطيًا بذاكرة أقل من جيجابايت واحد.
+
+<ComparisonBarChart
+	title="الزمن الوسيط للبحث المحلي (الأقل أفضل)"
+	unit="مللي ثانية"
+	domainMax={310}
+	data={[
+		{
+			engine: "Photon",
+			value: 290,
+			label: "290 مللي ثانية",
+			note: "الزمن الوسيط للاستجابة المحلية عبر الاستعلامات العالمية في حاوية Java + OpenSearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 مللي ثانية",
+			note: "زمن استجابة وسيط أسرع بنحو 35 مرة داخل عملية Node.js واحدة.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## الدقة في الواقع العملي \{#accuracy\}
+
+يعتمد Photon حصريًا على OpenStreetMap. وفي البلدان التي تضم سجلاتها الوطنية الرسمية عددًا أكبر بكثير من المباني — مثل الولايات المتحدة وكندا والبرازيل وأستراليا واليابان وتايوان — يتقدم Mailwoman بفوارق واسعة، ويحافظ على دقته عندما يكتب المستخدمون أسماء منشآت أو أرقام شقق.
+
+<AccuracyChart
+	title="الدقة على استعلامات عالمية متطابقة (الأعلى أفضل)"
+	competitorName="Photon"
+	data={[
+		{ scenario: "مستوى المبنى عالميًا (≤ 100 م)", competitor: 57, mailwoman: 90 },
+		{ scenario: "مباني السجلات الوطنية", competitor: 70, mailwoman: 97 },
+		{ scenario: "اسم منشأة + عنوان", competitor: 26, mailwoman: 96 },
+		{ scenario: "الشقق والأجنحة", competitor: 50, mailwoman: 90 },
+		{ scenario: "معالم مدنية", competitor: 48, mailwoman: 79 },
+		{ scenario: "نصوص ليست عناوين", competitor: 37, mailwoman: 93 },
+		{ scenario: "أسواق OpenStreetMap فقط", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+يتقدم Photon في ألمانيا وباكستان حيث يُعد OpenStreetMap المصدر الوحيد لمستوى المبنى. راجع [ملحق اختبارات الأداء الكامل](/evidence/comparisons) للاطلاع على نتائج كل بلد.
+
+<AddressDiff
+	heading="كيف يتعامل Photon مع أسماء المنشآت وأرقام الشقق؟"
+	intro="عندما يكتب عميل اسم متجر قبل عنوان الشارع أو يدرج رقم جناح، ينخفض معدل المطابقة في Photon بحدة:"
+	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Photon"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="26% مع أسماء المنشآت · 290 مللي ثانية"
+	competitorMeta="تؤدي إضافة بادئة منشأة غير معروفة إلى هبوط Photon من 75% إلى 26%؛ كما يؤدي إدراج رقم شقة إلى هبوطه إلى 50%."
+	mailwomanOutcome="96% مع أسماء المنشآت · 8 مللي ثانية"
+	mailwomanMeta="يفصل المتجر والوحدة محليًا قبل البحث، محافظًا على دقة عالية وزمن استجابة أقل من 10 مللي ثانية."
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Photon"
+	caption="مقارنة Photon مع Mailwoman"
+	groups={[
+		{
+			title: "وقت التشغيل والسرعة",
+			rows: [
+				{
+					topic: "بيئة وقت التشغيل",
+					competitor: {
+						value: "Java + OpenSearch",
+						detail: "حاوية JVM واحدة فوق فهرس OpenStreetMap جاهز بحجم 89 جيجابايت.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js + SQLite للقراءة فقط",
+						detail: "إضافة أصلية أو WebAssembly في المتصفح دون كومة ذاكرة JVM تحتاج إلى ضبط.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "RAM للكوكب كاملًا",
+					competitor: {
+						value: "2.8 جيجابايت RAM",
+						detail: "كبيرة جدًا لخوادم VM الابتدائية بذاكرة 1–2 جيجابايت أو عمّال الحافة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 جيجابايت RAM",
+						detail: "ذاكرة أقل بنحو 3.5 مرات للكوكب كاملًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الزمن الوسيط للبحث",
+					competitor: {
+						value: "290 مللي ثانية محليًا",
+						detail: "الوسيط المُقاس عبر 500 استعلام عالمي متتابع.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "8 مللي ثانية محليًا",
+						detail: "زمن استجابة وسيط أسرع بنحو 35 مرة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "البيانات والتحليل والانتقال",
+			rows: [
+				{
+					topic: "مصادر البيانات",
+					competitor: {
+						value: "OpenStreetMap فقط",
+						detail:
+							"قوي في أوروبا؛ وتغطية مباني محدودة في الولايات المتحدة وكندا والبرازيل واليابان وتايوان وأستراليا.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية + OpenStreetMap اختياريًا",
+						detail: "سجلات حكومية رسمية في 26 بلدًا بالإضافة إلى طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البيانات",
+					competitor: {
+						value: "ODbL 1.0 على كل نتيجة",
+						detail: "تأتي جميع الإحداثيات من OpenStreetMap.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية أولًا، وOSM اختياريًا",
+						detail:
+							"احتفظ بالسجلات الوطنية ذات التراخيص المتساهلة في ملفات SQLite منفصلة وفعّل طبقات OpenStreetMap المحلية عند الحاجة فقط.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ غير مشمول",
+						detail: "يعيد الأماكن المطابَقة بدلًا من حقول الإدخال المحلَّلة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل لـ Node والمتصفح",
+						detail: "يصنّف الشارع ورقم المبنى والوحدة والمدينة والرمز البريدي دون اتصال.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تحويل الشيفرة الحالية",
+					competitor: {
+						value: "واجهة Photon GeoJSON API الأصلية",
+						detail: "خادم Java مفتوح المصدر بموجب Apache-2.0.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "بديل مباشر @mailwoman/photon",
+						detail: "يخدم /api و/reverse محليًا بحيث يتحول العملاء الحاليون بتغيير عنوان URL واحد.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## لماذا تنتقل الفرق من Photon \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "تغطية عالمية لمستوى المبنى تتجاوز أوروبا",
+			body: "حيث تكون تغطية مباني OpenStreetMap محدودة، تُحدث السجلات الوطنية فرقًا حاسمًا: الولايات المتحدة (95% مقابل 60%)، وكندا (98% مقابل 62%)، والبرازيل (95% مقابل 52%)، وأستراليا (98% مقابل 72%)، واليابان (95% مقابل 0%)، وتايوان (95% مقابل 6%).",
+		},
+		{
+			title: "صمود أمام مدخلات العملاء الحقيقية",
+			body: "عندما يكتب أحدهم اسم منشأة قبل الشارع، يهبط Photon إلى 26%. وعند إضافة رقم شقة يهبط إلى 50%. يعزل Mailwoman تلك الحقول أولًا ويبقى فوق 90%.",
+		},
+		{
+			title: "استعلامات أسرع بـ 35 مرة دون JVM",
+			body: "يجيب Mailwoman في 8 مللي ثانية بأقل من جيجابايت واحد من RAM، مقارنةً بـ 290 مللي ثانية و2.8 جيجابايت لـ Photon — مما يسمح بتشغيله بجانب خادم تطبيقك مباشرةً.",
+		},
+		{
+			title: "امتناع مدمج عن النصوص غير العناوين وطبقات وطنية منفصلة",
+			body: "يرفض Mailwoman النصوص غير العناوين في 93% من الحالات (مقابل 37% لـ Photon)، ويحلّل نماذج الدفع في المتصفح دون قاعدة بيانات، ويبقي السجلات الوطنية منفصلة عن طبقات OpenStreetMap الاختيارية.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="استبدل عنقود Java بذاكرة 2.8 جيجابايت بمحرك محلي بسرعة 8 مللي ثانية"
+	lead="احتفظ بعميل Photon الحالي لديك مع اكتساب بحث أسرع بـ 35 مرة ودقة السجلات الوطنية لمستوى المبنى تحت ترخيص تجاري ثابت بقيمة $250/شهريًا."
+	links={[
+		{ label: "مقارنة جميع المحركات المُستضافة ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "دليل التوافق مع عميل Photon", to: "/guides/use-a-compatible-http-client" },
+		{ label: "مصادر البيانات والوضع المتساهل", to: "/product/data-and-licensing" },
+		{ label: "منهجية اختبارات الأداء الكاملة", to: "/evidence/comparisons" },
+	]}
+/>

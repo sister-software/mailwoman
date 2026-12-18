@@ -1,0 +1,239 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل Geocodio
+description: قارن Mailwoman مع Geocodio من حيث تغطية البلدان العالمية (أكثر من 240 بلدًا مقابل 6 بلدان) والتسعير ($1 لكل 1,000 طلب PAYG و$1,350/شهريًا لباقة Unlimited مقابل $250/شهريًا) وبقاء بيانات PII محليًا والتحليل المستقل.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocodio"
+	title="Geocodio مقابل Mailwoman"
+	subtitle="يُعد Geocodio مُرمِّزًا جغرافيًا مفضلًا للفرق في الولايات المتحدة وكندا التي تريد تخزينًا دائمًا مع إضافات جاهزة لقطاعات التعداد السكاني والدوائر الانتخابية والمناطق الزمنية. وتختار الفرق Mailwoman عندما تتوسع خارج البلدان الستة المدعومة لدى Geocodio، أو تتجاوز تسعير $1 لكل 1,000 طلب بنظام الدفع حسب الاستخدام أو $1,350/شهريًا لباقة Unlimited، أو تحتاج إلى تحليل محلي دون خروج لبيانات PII إلى السحابة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكاليف Geocodio ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تغطية البلدان",
+			competitorLabel: "Geocodio",
+			competitorValue: "6 بلدان",
+			mailwomanValue: "أكثر من 240 بلدًا",
+		},
+		{
+			label: "عند مليون استعلام PAYG/شهريًا",
+			competitorLabel: "Geocodio PAYG",
+			competitorValue: "$925/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "الباقة الثابتة غير المحدودة",
+			competitorLabel: "Geocodio Unlimited",
+			competitorValue: "$1,350/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "Geocodio",
+			competitorValue: "API عن بُعد فقط",
+			mailwomanValue: "22 ميجابايت WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocodio"
+	competitorPoints={[
+		"تبقى عناوينك داخل الولايات المتحدة أو كندا أو المكسيك أو أستراليا أو نيوزيلندا أو المملكة المتحدة (ضمن Flex/Unlimited مع ملحق المملكة المتحدة).",
+		"تعتمد على إضافات البيانات الأمريكية الجاهزة لدى Geocodio (رموز وقطاعات Census FIPS، والدوائر الكونغرسية والتشريعية للولايات، والمناطق التعليمية، وبيانات ACS الديموغرافية، والمناطق الزمنية).",
+		"تريد رفع ملفات CSV دون أي أعباء تشغيل وتبقى ضمن 2,500 استعلام مجاني يوميًا أو دفعات صغيرة بالدفع حسب الاستخدام.",
+	]}
+	mailwomanPoints={[
+		"يمتد عملاؤك أو شحناتك إلى أوروبا أو آسيا أو أمريكا اللاتينية أو أفريقيا — خارج البلدان الستة المدعومة في Geocodio.",
+		"يتجاوز حجم الاستعلامات لديك نحو 325 ألفًا/شهريًا (حيث تتجاوز تكلفة PAYG بسعر $1 لكل 1,000 أو باقات Flex/Unlimited البالغة $315–$1,350/شهريًا الترخيص الثابت لـ Mailwoman).",
+		"تتطلب لوائح HIPAA أو اللوائح المالية أو السيادية إبقاء العناوين داخل شبكتك الخاصة VPC أو المتصفح دون دفع $3,250/شهريًا لباقة Enterprise Unlimited.",
+		"تحتاج إلى محلل عصبي للمتصفح/Node بحجم 22 ميجابايت وإكمال تلقائي وامتناع عن النصوص غير العناوين أو سجلات BYOD SQLite خاصة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocodio"
+	caption="مقارنة Geocodio مع Mailwoman"
+	groups={[
+		{
+			title: "التغطية والتسعير",
+			rows: [
+				{
+					topic: "البلدان المدعومة",
+					competitor: {
+						value: "6 بلدان فقط",
+						detail:
+							"الولايات المتحدة وكندا والمكسيك وأستراليا ونيوزيلندا والمملكة المتحدة (تتطلب المملكة المتحدة باقة Flex أو Unlimited مع ملحق خاص).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ عالمي (أكثر من 240 بلدًا و19 نظام كتابة)",
+						detail: "26 سجل عناوين وطنيًا رسميًا، وتجمعات سكنية عالمية، وOpenStreetMap اختياريًا، وطبقات BYOD.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تسعير PAYG وUnlimited",
+					competitor: {
+						value: "$1 لكل 1,000 PAYG · $1,350/شهريًا Unlimited",
+						detail:
+							"2,500 مجانًا/يوميًا ثم $1 لكل 1,000 (كل إضافة بيانات تضيف رصيدًا واحدًا)؛ Flex بسعر $315–$725/شهريًا؛ Self-Service Unlimited بسعر $1,350/شهريًا؛ Enterprise Unlimited بسعر $3,250/شهريًا.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة لأي حجم عبر كل بلد مدعوم. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإضافات الديموغرافية والسياسية الأمريكية",
+					competitor: {
+						value: "✓ إضافات Census / تشريعية جاهزة",
+						detail:
+							"رموز FIPS والدوائر الكونغرسية وديموغرافيات ACS والمناطق التعليمية مدمجة (استعلام إضافي لكل إضافة).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "التسلسل الإداري وGeoJSON",
+						detail:
+							"يعيد التسلسل الإداري من Who's On First والإحداثيات والرموز المكانية؛ ولا يتضمن إضافات الدوائر التشريعية أو ACS الأمريكية.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "التخزين والخصوصية ووقت التشغيل",
+			rows: [
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✓ دائم (مع استثناءات إقليمية)",
+						detail:
+							"يسمح بتخزين معظم النتائج وإعادة بيعها، مع استثناءات للترميز العكسي في المملكة المتحدة (12 شهرًا بعد انتهاء العقد) ورموز البريد في نيوزيلندا والبريد في أستراليا.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail: "محكوم بتراخيص البيانات المفتوحة المثبّتة دون أي شروط حذف بعد الإلغاء.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الاستضافة الذاتية وخصوصية HIPAA / VPC",
+					competitor: {
+						value: "Enterprise Unlimited ($3,250/شهريًا) / عرض سعر محلي",
+						detail: "تعمل باقات PAYG وFlex القياسية على سحابة Geocodio؛ وتتطلب HIPAA والتشغيل المحلي شرائح Enterprise.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلي في VPC أو المتصفح أو معزول",
+						detail: "يعمل داخل عمليتك أو حاويتك بأقل من 1 جيجابايت RAM في جميع الخطط بما فيها AGPL.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإكمال التلقائي والمحلل المستقل",
+					competitor: {
+						value: "✕ مُرمِّز جغرافي وAPI دفعية فقط",
+						detail: "لا يوجد محلل WebAssembly للمتصفح ولا محرك إكمال تلقائي محلي.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل وإكمال تلقائي مدمجان",
+						detail: "محلل عصبي بحجم 22 ميجابايت لـ Node.js والمتصفحات مع إكمال تلقائي محلي موحّد.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن سعر الدفع حسب الاستخدام لدى Geocodio (`2,500` مجانًا/يوميًا، ثم `$1.00` لكل 1,000 قبل مضاعفات إضافات البيانات، بينما يبلغ سعر Self-Service Unlimited المُعلَن `$1,350/شهريًا`) مقابل الترخيص الثابت المُستضاف ذاتيًا لـ Mailwoman.
+
+<PricingCalculator providerIDs={["geocodio"]} compact />
+
+<AddressDiff
+	heading="ماذا يحدث عندما يضم جدول عملائك عناوين دولية؟"
+	intro="يغطي Geocodio ستة بلدان (مع قصر المملكة المتحدة على خطتي Flex وUnlimited). وتتطلب العناوين الدولية خارج تلك الأسواق الستة مُرمِّزًا جغرافيًا ثانيًا:"
+	input="Straußstraße 27, 12623 Berlin, Germany"
+	competitorName="Geocodio"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+		{ tag: "country", text: "Germany" },
+	]}
+	competitorOutcome="خارج البلدان المدعومة"
+	competitorMeta="يدعم الولايات المتحدة وكندا والمكسيك وأستراليا ونيوزيلندا والمملكة المتحدة (في Flex/Unlimited فقط) — تاركًا أوروبا القارية وآسيا وأمريكا الجنوبية دون تغطية."
+	mailwomanOutcome="تحليل وترميز جغرافي محلي حول العالم"
+	mailwomanMeta="يعالج العناوين الألمانية والفرنسية واليابانية والتايوانية والبرازيلية والأمريكية داخل نموذج عالمي واحد بحجم 22 ميجابايت وطبقات SQLite محلية."
+/>
+
+## لماذا تنتقل الفرق من Geocodio \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "غطِّ أكثر من 240 بلدًا بدلًا من صيانة مُرمِّزَين جغرافيَّين",
+			body: "بمجرد أن يخدم تطبيقك أوروبا أو اليابان أو تايوان أو أمريكا اللاتينية إلى جانب أمريكا الشمالية، تفرض تغطية Geocodio المقتصرة على ستة بلدان الاعتماد على مزوّد ثانٍ. بينما يغطي Mailwoman أمريكا الشمالية والأسواق العالمية في محرك واحد.",
+		},
+		{
+			title: "تغلّب على تسعير $1 لكل 1,000 PAYG و$1,350/شهريًا Unlimited عند التوسع",
+			body: "يصل سعر Geocodio PAYG البالغ $1 لكل 1,000 إلى $925/شهريًا عند مليون استعلام (وأكثر عند إضافة بيانات)، ويُعلَن سعر Self-Service Unlimited عند $1,350/شهريًا. بينما يبقى Mailwoman بسعر ثابت تحت ترخيص واحد مُستضاف ذاتيًا.",
+		},
+		{
+			title: "أبقِ بيانات HIPAA والبيانات التنظيمية محلية دون ترقية بقيمة $3,250/شهريًا",
+			body: "يحفظ تشغيل Mailwoman داخل شبكتك الخاصة VPC أو تبويب المتصفح عناوين العملاء بعيدًا عن خوادم الطرف الثالث منذ اليوم الأول، دون الحاجة للترقية إلى خطة Geocodio Enterprise Unlimited البالغة $3,250/شهريًا.",
+		},
+		{
+			title: "حلّل النماذج أحادية السطر غير المنسّقة وشغّل الإكمال التلقائي محليًا",
+			body: "يحلّل Mailwoman أسماء المتاجر ووحدات الشقق وصناديق البريد والتقاطعات دون اتصال في Node.js أو WebAssembly، ويمتنع عن 92.75% من النصوص غير العناوين.",
+		},
+	]}
+/>
+
+راجع [أسعار Geocodio](https://www.geocod.io/pricing/) و[البلدان المدعومة في Geocodio](https://www.geocod.io/guides/supported-countries/).
+
+<CompareCTA
+	heading="رمّز أمريكا الشمالية والعالم جغرافيًا محليًا بتكلفة ثابتة"
+	lead="شغّل محللًا عالميًا واحدًا بحجم 22 ميجابايت ومُرمِّزًا جغرافيًا عبر SQLite بأقل من 1 جيجابايت عبر أكثر من 240 بلدًا مع تخزين دائم ودون أي خروج لبيانات PII إلى السحابة."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Smarty مقابل Mailwoman", to: "/compare/smarty" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

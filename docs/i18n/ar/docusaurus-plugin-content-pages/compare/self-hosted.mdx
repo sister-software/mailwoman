@@ -1,0 +1,154 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: اختيار مُرمِّز جغرافي مُستضاف ذاتيًا
+description: قارن Nominatim وPelias وPhoton وMailwoman من حيث استهلاك RAM للكوكب كاملًا، والملاءمة للاستضافة السحابية، ووقت الإعداد، ودقة العناوين في الواقع العملي.
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="المحركات المُستضافة ذاتيًا"
+	title="اختيار مُرمِّز جغرافي مُستضاف ذاتيًا"
+	subtitle="تحافظ الاستضافة الذاتية على عناوين العملاء داخل شبكتك الخاصة، لكن معظم المُرمِّزات الجغرافية مفتوحة المصدر تتطلب خوادم قواعد بيانات عملاقة وأيامًا لبناء الفهارس. يبدأ Mailwoman التحليل خلال 60 ثانية، ويشغّل الاسترجاع للكوكب كاملًا بأقل من جيجابايت واحد من RAM، ويوفّر ملفات SQLite جاهزة دون أي بناء فهارس."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "الذاكرة والملاءمة السحابية ↓", to: "#memory", variant: "secondary" },
+		{ label: "وقت بناء الفهرس ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM للكوكب كاملًا",
+			competitorLabel: "Nominatim",
+			competitorValue: "128+ جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "RAM للكوكب كاملًا",
+			competitorLabel: "Pelias",
+			competitorValue: "75 جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "بناء فهرس الكوكب",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1–3 أيام",
+			mailwomanValue: "0 دقيقة",
+		},
+		{ label: "اسم منشأة + عنوان", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "الذاكرة والملاءمة السحابية" },
+		{ id: "setup-time", label: "وقت بناء الفهرس" },
+		{ id: "accuracy", label: "الدقة في الواقع العملي" },
+		{ id: "deep-dives", label: "أدلة المحركات" },
+	]}
+/>
+
+## بصمة الذاكرة والتكلفة الإجمالية للحوسبة السحابية وملاءمة كل محرك \{#memory\}
+
+تحدّد الذاكرة أين يمكن للمُرمِّز الجغرافي المُستضاف ذاتيًا أن يعمل — وكم يكلّف شهريًا حتى عندما تكون البرمجية مفتوحة المصدر. يكلّف عنقود Nominatim للكوكب كاملًا (`128 GB+` RAM) أو Pelias (`75 GB` RAM) نحو `$500–$1,000+/month` في الخوادم السحابية قبل احتساب الوقت الهندسي. بينما يقرأ Mailwoman ملفات SQLite الثابتة مباشرةً بأقل من `1 GB` من RAM، فتعمل الاستضافة على حاوية متواضعة بتكلفة `$6–$24/month` (بسعة قرص تناسب البلدان التي تركّبها)، ويعمل محلل العناوين بحجم 22 ميجابايت داخل تبويب المتصفح.
+
+<ComparisonBarChart
+	title="ذاكرة RAM المطلوبة للكوكب كاملًا (الأقل أفضل)"
+	subtitle="الذاكرة الدافئة المُقاسة لـ Pelias وPhoton وMailwoman؛ والحد الأدنى الرسمي للكوكب كاملًا لـ Nominatim."
+	unit="جيجابايت"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128+ جيجابايت RAM",
+			note: "يتطلب 128+ جيجابايت RAM وقرص NVMe بسعة 1+ تيرابايت لاستيراد كوكب PostgreSQL.",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 جيجابايت RAM",
+			note: "ست حاويات وعنقود Elasticsearch (~437 جيجابايت قرص).",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 جيجابايت RAM",
+			note: "حاوية واحدة بـ Java وOpenSearch (~89 جيجابايت قرص).",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 جيجابايت RAM",
+			note: "عملية Node.js واحدة فوق ملفات SQLite للقراءة فقط.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## صفر عمليات بناء فهارس — ابدأ التحليل خلال 60 ثانية \{#setup-time\}
+
+تتطلب معظم مُرمِّزات الكوكب المُستضافة ذاتيًا توفير خادم ضخم، وتنزيل مستخرجات OpenStreetMap الخام، والانتظار أيامًا حتى تنتهي مستوردات قواعد البيانات. أما Mailwoman فيُثبَّت عبر `npm` ليصبح المحلل العصبي جاهزًا خلال أقل من دقيقة، ويفتح الترميز الجغرافي ملفات SQLite الجاهزة للقراءة فقط لكل بلد أو للكوكب دون أي خطوة استيراد أو فهرسة.
+
+<ComparisonBarChart
+	title="وقت استيراد الكوكب وبناء الفهرس (الأقل أفضل)"
+	subtitle="الوقت الفعلي لاستيراد قاعدة البيانات والفهرسة بعد تنزيل المصادر، دون احتساب وقت توفير العتاد."
+	unit="ساعة"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ ساعة",
+			note: "ضبط PostgreSQL بالإضافة إلى استيراد الكوكب وبناء الفهرس على مدى أيام.",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ ساعة",
+			note: "تنسيق ست حاويات وتحميل خمس مجموعات بيانات وفهرسة Elasticsearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 دقيقة بناء",
+			note: "حلّل فورًا بعد npm install؛ ركّب حزم SQLite الجاهزة دون أي استيراد لقاعدة بيانات.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## الدقة على العناوين في الواقع العملي \{#accuracy\}
+
+العناوين النظيفة سهلة. لكن المستخدمين الحقيقيين يلصقون أسماء المنشآت قبل الشوارع، ويضيفون أرقام الشقق، ويتجاهلون الفواصل، أو يكتبون نصوصًا ليست عناوين في مربعات البحث. يحلّل Mailwoman تلك النصوص بنموذج عصبي مدمج قبل البحث عن الإحداثيات، مستندًا إلى سجلات العناوين الوطنية في 26 بلدًا بالإضافة إلى طبقات OpenStreetMap الاختيارية.
+
+<AllSelfHostedAccuracyChart />
+
+هل تريد الجداول الخام وأرقام كل بلد؟ اقرأ [ملحق اختبارات الأداء الكامل](/evidence/comparisons).
+
+## قارن كل محرك بالتفصيل \{#deep-dives\}
+
+- **[مقارنة Nominatim مع Mailwoman](/compare/nominatim)** — بصمة كوكب PostgreSQL، ومعالجة العناوين غير المنسّقة، والتوافق المباشر عبر `@mailwoman/nominatim`.
+- **[مقارنة Pelias وlibpostal مع Mailwoman](/compare/pelias-and-libpostal)** — منظومة Elasticsearch ذات الست حاويات مقابل عملية SQLite واحدة، بالإضافة إلى التحليل في المتصفح والبديل المباشر `@mailwoman/libpostal`.
+- **[مقارنة C libpostal مع Mailwoman](/compare/libpostal)** — حاويات محلل C الأصلية بحجم 2–4 جيجابايت مقابل نموذج Mailwoman العالمي بحجم 22 ميجابايت في Node.js وWebAssembly.
+- **[مقارنة Photon مع Mailwoman](/compare/photon)** — السرعة المحلية، والذاكرة، وتغطية السجلات الوطنية العالمية، والبديل المباشر `@mailwoman/photon`.
+- **[مقارنة MapTiler مع Mailwoman](/compare/maptiler)** — إقران بلاطات MapTiler أو Protomaps المتجهية مع المحلل المحلي لـ Mailwoman والترخيص الثابت المعلن للاستضافة الذاتية.
+
+<CompareCTA
+	heading="انشر الترميز الجغرافي للكوكب كاملًا بأقل من 1 جيجابايت من RAM"
+	lead="تجاوز استيراد PostgreSQL الذي يستغرق أيامًا وعناقيد Elasticsearch ذات الست حاويات. ابدأ مجانًا بموجب AGPL أو احصل على ترخيص تجاري بسعر ثابت قدره $250/شهريًا."
+	links={[
+		{ label: "مقارنة واجهات SaaS API للترميز الجغرافي", to: "/compare" },
+		{ label: "احسب الوفر بين الاستضافة وواجهات API", to: "/pricing#monthly-cost-calculator" },
+		{ label: "منهجية اختبارات الأداء الكاملة", to: "/evidence/comparisons" },
+		{ label: "ثبّت Mailwoman محليًا", to: "/start" },
+	]}
+/>

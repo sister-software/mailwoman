@@ -1,0 +1,112 @@
+---
+title: طلب نماذج إقليمية مخصصة والتحقق منها
+description: كيف يعزل تدريب المحلل الإقليمي المخصص مجموعة عناوينك، ويثبت مكاسب الدقة على عينات محجوبة غير مرئية، ويسلّم منح mwt1 وبيانات مصدر mwp1 القابلة للتحقق دون اتصال.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# طلب نماذج إقليمية مخصصة والتحقق منها
+
+يغطي النموذج العالمي المنشور من Mailwoman تنسيقات العناوين البريدية القياسية حول العالم، غير أن شركات النقل الإقليمية والمرافق ودلائل المؤسسات تواجه رموز مواقع مملوكة أو عنونة ريفية محلية أو أعرافًا متعددة اللغات لا تغطيها الأوزان القياسية.
+
+يتيح التدريب التجاري المخصص لمؤسستك طلب أوزان محلل خاصة مضبوطة على مجموعة بياناتك الإقليمية أو المملوكة — مع عزل صارم للبيانات، ومكاسب دقة مُثبتة فوق خط الأساس المنشور، وإثبات تشفيري لكل ملف يُسلَّم إلى بيئتك.
+
+## كيف تسير عملية التدريب المخصص
+
+1. **مراجعة حقوق المصادر ومقر البيانات:** تُدقَّق كل مجموعة بيانات مقترحة قبل استيعابها. وتبقى السجلات المملوكة للعميل في بيان مجموعة بيانات معزول ولا تدخل أبدًا في بيانات التدريب العامة لـ Mailwoman. وتُستبعد مجموعات بيانات المشاركة بالمثل (`ODbL-1.0` و`CC-BY-SA`) والحقوق المتروكة (`AGPL-3.0-only`) من النماذج التجارية ذات التراخيص المتساهلة، وتظل القيود الإقليمية القانونية (مثل السجلات الوطنية للاستخدام المحلي فقط) مقيدة بالنطاق الجغرافي المصرّح به.
+2. **تقييم نظيف على بيانات محجوبة:** تُقسَّم مجموعات البيانات حتميًا حسب مجموعة السجلات بحيث لا تظهر صيغ مختلفة للعنوان نفسه في التدريب والتقييم معًا. وقبل تقييم نموذج جديد، يدقّق Mailwoman التداخل مقابل كلٍّ من مجموعة خط الأساس المنشورة ومجموعة بيانات العميل بحيث تجري كل مقارنة حصريًا على عناوين غير مرئية مُتحقَّق منها.
+3. **التفويض التشفيري وإثبات المصدر:** لا تمنح مفاتيح تنزيل المنصة (`mwl1`) أي أذونات تدريب. يجري التدريب التجاري بموجب **منحة تدريب `mwt1`** موقّعة ومحددة المدة تصدر بموجب اتفاقية تدريب مكتوبة. ويُنتج كل نموذج مُصدَّر **بيان مصدر `mwp1`** موقّعًا (`<model>.provenance.json`) يربط أوزان النموذج وكل ملف مرافق بطول البايت وبصمة SHA-256.
+4. **التسليم السيادي:** تتلقى مؤسستك أوزان int8 الموقّعة وبيان المصدر وحكم الإصدار لنشرها داخل شبكتك الخاصة VPC أو بنيتك التحتية المعزولة عن الشبكة — مع تحقق كامل دون اتصال ودون أي قياسات صادرة.
+
+## المتطلبات الأساسية للتحقق من النماذج المُسلَّمة
+
+- <NodeRequirement />.
+- رمز منحة التدريب التجارية `mwt1` الخاص بك (مخزَّن في `MAILWOMAN_TRAINING_GRANT`).
+- دليل النموذج المُسلَّم الذي يحتوي على الأوزان وملف `<model>.provenance.json`.
+
+## 1. التحقق من منحة التدريب دون اتصال
+
+يتحقق الأمر `mailwoman license verify` من توقيع Ed25519 على منحة `mwt1` مقابل سجل المفاتيح العامة المدمج في كل إصدار من Mailwoman، دون أي استدعاءات شبكة:
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+يخرج الأمر برمز `0` عندما تكون المنحة صالحة وغير منتهية الصلاحية، أو `1` مع سبب رفض منظَّم (`missing` أو `not_a_training_grant` أو `invalid` أو `unknown_key` أو `expired` أو `not_permitted` أو `other_grant`).
+
+## 2. التحقق من مصدر النموذج المُسلَّم دون اتصال
+
+قبل ترقية نموذج مُسلَّم إلى بيئة التجهيز أو الإنتاج، تحقق من بيان المصدر `mwp1` الموقّع باستخدام `--require-signature`:
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+يفحص التحقق ما يلي:
+
+- **مفاتيح ثقة منفصلة:** تُتحقَّق تواقيع المصدر مقابل مفاتيح عامة مخصصة للمصدر (`provenance_keys`) منفصلة تمامًا عن مفاتيح الترخيص.
+- **سلامة دقيقة على مستوى البايت:** يجب أن يطابق كل ملف مرتبط (مخطط النموذج والملفات المرافقة) مساره النسبي المسجَّل وطول البايت وبصمة SHA-256. وأي ملف معدَّل أو مستبدَل يفشل فورًا بالسبب `artifact_mismatch`.
+- **سلسلة التحويلات:** تسجّل الخطوات اللاحقة للتصدير مثل التكميم (quantization) معرّف الأصل `provenance_id` وبصمة `manifest_sha256` ونوع التحويل، مما يتيح لك تدقيق النسب الكامل من نقطة الفحص المدرَّبة حتى الملف الثنائي int8 المنشور.
+- **قابلية تدقيق دائمة:** يظل بيان المصدر المُتحقَّق منه قابلًا للتحقق حتى بعد انتهاء صلاحية منحة التدريب التي أذنت به، لأن بيان المصدر يوثّق تاريخ التشغيل وليس الاستحقاق النشط.
+
+## 3. فرض فحوصات المنحة والمصدر في CI أو شيفرة بدء التشغيل
+
+استخدم دوال التحقق المساعدة في TypeScript للتحقق من تفويض النموذج داخل خط أنابيب النشر أو شيفرة بدء تشغيل الخدمة لديك:
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## تحديد نطاق نموذج إقليمي مخصص
+
+تصدر منح التدريب التجارية (`mwt1`) وبيانات المصدر المصدَّقة (`mwp1`) بموجب اتفاقية تدريب مكتوبة لا عبر الدفع الذاتي. احجز مكالمة لمراجعة مجموعة بياناتك الإقليمية وأهداف الدقة والجدول الزمني للتسليم.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="احجز مكالمة" />
+</p>
+
+## مواضيع ذات صلة
+
+- [نظرة عامة على النماذج الإقليمية المخصصة](/features/custom-models) لنتائج المشترين وخيارات التعاقد.
+- [نشر بنية سيادية داخل البلد](./sovereign-in-country.mdx) للنشر دون تسرب بيانات وفي الشبكات المعزولة.
+- [تقييم Mailwoman على عناوينك](./evaluate-your-addresses.mdx) لقياس أداء النموذج المنشور على بياناتك أولًا.
+- [ما الذي يدعم ادعاء جودة النموذج؟](../explanation/data-and-model-quality.mdx) لكيفية إجراء Mailwoman لمقارنات الإصدار على البيانات المحجوبة.

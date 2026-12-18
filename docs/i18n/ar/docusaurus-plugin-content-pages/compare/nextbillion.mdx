@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع NextBillion.ai
+description: قارن Mailwoman مع منصة NextBillion.ai Places وGeocoding والنشر المحلي للمؤسسات من حيث التسعير المعتمد على عروض الأسعار فقط، وحد التخزين المؤقت البالغ 30 يومًا في الشروط القياسية، وقابلية فحص الشيفرة المفتوحة، والتحليل المحلي.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="NextBillion.ai"
+	title="مقارنة NextBillion.ai مع Mailwoman"
+	subtitle="تبني NextBillion.ai حلول توجيه مؤسسية مخصصة، ومحررات طرق خاصة، ومنظومات Places وGeocoding مُفصّلة لمشغّلي الأساطيل والخدمات اللوجستية في جنوب شرق آسيا والأسواق العالمية. وتختار الفرق Mailwoman عندما تحتاج إلى تسعير معلن وثابت للاستضافة الذاتية، وشيفرة AGPL مفتوحة المصدر، ومحلل عناوين بحجم 22 ميجابايت للمتصفح وNode، وتخزين دائم لإحداثيات البيانات المفتوحة دون التفاوض على عقد مؤسسي مخصص (Bespoke)."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن القدرات ↓", to: "#compare", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "نموذج التسعير",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "عرض سعر مخصص فقط",
+			mailwomanValue: "AGPL أو $250/شهريًا",
+		},
+		{
+			label: "التخزين المؤقت في الشروط القياسية",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "سقف 30 يومًا",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "النشر المحلي (On-Premise)",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "باقة Bespoke فقط",
+			mailwomanValue: "ذاتي الخدمة عبر npm / Docker",
+		},
+		{
+			label: "محلل WASM في المتصفح",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "غير متوفر",
+			mailwomanValue: "22 ميجابايت مدمج",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="NextBillion.ai"
+	competitorPoints={[
+		"متطلبك الأساسي هو تحسين مسارات الأساطيل مع أكثر من 500 قيد، أو ملفات تعريف مخصصة للشاحنات والدراجات النارية، أو تطبيق Road Editor App لقيود الطرق الخاصة، أو حزم SDK لملاحة السائقين.",
+		"تريد مهندسي حلول مخصصين لاستيعاب بيانات قياس عن بُعد خاصة بأسطولك وتدريب نماذج مخصصة للوقت المقدر للوصول (ETA) أو مطابقة الخرائط بموجب اتفاقية مؤسسية مخصصة.",
+		"تفضل أن يتولى مزوّد تجاري تشغيل سحابة خاصة أحادية المستأجر أو عنقود توجيه وخرائط محلي مخصص نيابةً عنك.",
+	]}
+	mailwomanPoints={[
+		"مشكلتك هي تحليل العناوين، والتحقق من المدخلات، وإزالة التكرار، والترميز الجغرافي — وتريد تسعيرًا معلنًا ذاتي الخدمة ($250/شهريًا أو AGPL مجانًا) بدلًا من عروض مبيعات المؤسسات.",
+		"تريد نشرًا مُستضافًا ذاتيًا ومعزولًا عن الشبكة جاهزًا فورًا (حزمة npm، أو حاوية عديمة الحالة، أو Cloudflare Worker، أو WASM في المتصفح بأقل من 1 جيجابايت RAM) دون الترقية إلى باقة عقود Bespoke.",
+		"تحتاج إلى تخزين دائم للإحداثيات المُرمَّزة جغرافيًا دون سقف تخزين مؤقت لـ 30 يومًا في الشروط القياسية أو ملاحق MSA مخصصة.",
+		"تريد فحص الشيفرة مفتوحة المصدر، والتحقق من إثبات مصدر البيانات عبر CycloneDX، وتركيب جداول CSV الخاصة بنقاط التسليم عبر BYOD SQLite بنفسك.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="NextBillion.ai"
+	caption="مقارنة NextBillion.ai مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير والترخيص والنشر",
+			rows: [
+				{
+					topic: "شفافية التسعير",
+					competitor: {
+						value: "مخصص / بعرض سعر فقط",
+						detail:
+							"تتطلب الباقات الثلاث جميعها (Basic وAdvanced وBespoke Route Planning) عروض أسعار من المبيعات، وتُسعَّر لكل استدعاء API أو لكل أصل أو لكل مهمة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا معلن",
+						detail:
+							"ترخيص تجاري ذاتي الخدمة بقيمة $2,400/سنويًا ($200/شهريًا) للفرق المؤهلة، بالإضافة إلى اتفاقيات المؤسسات لما فوق ذلك. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الاستضافة الذاتية والنشر المحلي",
+					competitor: {
+						value: "باقة مؤسسية Bespoke",
+						detail:
+							"السحابة متعددة المستأجرين هي الخيار القياسي؛ أما السحابة الخاصة والنشر المحلي (On-Premise) فيتطلبان أعلى باقة عقود (Bespoke).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ افتراضي في كل باقة",
+						detail:
+							"يشغّل كل مستخدم — بمن فيهم فرق AGPL وفرق الترخيص التجاري بـ $250/شهريًا — النظام محليًا في Node.js أو Docker (`--network none`) أو WebAssembly في المتصفح بأقل من 1 جيجابايت RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "شروط التخزين والتخزين المؤقت القياسية",
+					competitor: {
+						value: "✕ حد تخزين مؤقت 30 يومًا (الشروط القياسية)",
+						detail:
+							"تحظر شروط خدمة NextBillion.ai تخزين محتوى الخدمة أو حفظه أو تخزينه مؤقتًا لأكثر من 30 يومًا ما لم تُعدَّل عبر اتفاقية مؤسسية تفاوضية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم للبيانات المفتوحة",
+						detail:
+							"احتفظ بالإحداثيات المطابَقة من السجلات الوطنية المفتوحة وطبقة OpenStreetMap الاختيارية إلى الأبد مع إثبات مصدر كامل لكل سجل.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ذكاء العناوين والبيانات المخصصة",
+			rows: [
+				{
+					topic: "نقاط الاهتمام الخاصة وبيانات التسليم",
+					competitor: {
+						value: "✓ Multi-Geocode وخرائط مخصصة",
+						detail:
+							"يمكن لعملاء المؤسسات إدارة نقاط الاهتمام المخصصة عبر واجهات Multi-Geocode API وتعديل الطرق الخاصة عبر تطبيق Road Editor App من NextBillion.ai.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ طبقات BYOD SQLite ذاتية الخدمة",
+						detail:
+							"حوّل جداول CSV لسجلات التسليم أو المستودعات الخاصة إلى طبقات SQLite محلية مغلقة بنفسك دون خلطها بمجموعات البيانات المفتوحة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل والامتناع عن النصوص غير الصالحة",
+					competitor: {
+						value: "حزمة ترميز جغرافي تعتمد على API",
+						detail:
+							"تقدّم واجهات HTTP API للترميز الجغرافي الأمامي والعكسي والمنظّم والدفعي وMulti-Geocode؛ دون محلل عصبي مستقل بحجم 22 ميجابايت للمتصفح وNode.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي دون اتصال بحجم 22 ميجابايت",
+						detail:
+							"يستخرج مكوّنات العناوين المنظّمة محليًا عبر أكثر من 215 منطقة مع نسبة امتناع 92.75% عن النصوص غير العناوين قبل تنفيذ أي بحث جغرافي.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التوجيه وتحسين الأساطيل",
+					competitor: {
+						value: "✓ حزمة توجيه مؤسسية متكاملة",
+						detail:
+							"تركيز أساسي على تحسين المسارات متعددة المستودعات، ومصفوفات المسافة حتى 5,000×5,000، وتوزيع السائقين، ونماذج ETA المخصصة.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "يتكامل مع OSRM / Valhalla / NextBillion",
+						detail:
+							"يركّز Mailwoman حصريًا على تحليل العناوين والتحقق منها والترميز الجغرافي؛ اقرن إحداثياته مع أي محرك توجيه مفتوح أو تجاري.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="كيف تقارن NextBillion.ai في مدخلات الدفع غير المنسّقة في جنوب شرق آسيا؟"
+	intro="عندما يدخل عنوان توصيل في بانكوك يحتوي على اسم مبنى وطريق وزقاق (`Soi`) ومنطقة فرعية ورمز بريدي إلى نموذج دفع، قارن بين مُرمِّز سحابي مؤسسي والتحليل المحلي:"
+	input="Empire Tower, 1 South Sathorn Rd, Soi Narathiwat 1, Yannawa, Sathorn, Bangkok 10120"
+	competitorName="NextBillion.ai"
+	chips={[
+		{ tag: "venue", text: "Empire Tower" },
+		{ tag: "house_number", text: "1" },
+		{ tag: "street", text: "South Sathorn Rd" },
+		{ tag: "dependent_street", text: "Soi Narathiwat 1" },
+		{ tag: "neighborhood", text: "Yannawa" },
+		{ tag: "district", text: "Sathorn" },
+		{ tag: "locality", text: "Bangkok" },
+		{ tag: "postcode", text: "10120" },
+	]}
+	competitorOutcome="API مؤسسية مخصصة · تخزين مؤقت 30 يومًا"
+	competitorMeta="تتطلب عقدًا مؤسسيًا تفاوضيًا للترميز الجغرافي الإنتاجي أو النشر المحلي، مع سقف تخزين مؤقت يبلغ 30 يومًا في شروط الخدمة القياسية."
+	mailwomanOutcome="تحليل محلي عبر WASM · طبقة BYOD SQLite"
+	mailwomanMeta="يستخرج المنشأة ورقم المبنى والشارع والزقاق والحي والمنطقة والمدينة والرمز البريدي دون اتصال ضمن 22 ميجابايت، ويطابق مجموعات البيانات المفتوحة أو طبقة SQLite الخاصة بسجلات التسليم لديك مع تخزين دائم."
+/>
+
+## لماذا تقرن الفرق NextBillion.ai بـ Mailwoman أو تنتقل منه \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "استضف ذاتيًا من اليوم الأول دون عقد مؤسسي Bespoke",
+			body: "تقصر NextBillion.ai النشر على السحابة الخاصة والنشر المحلي (On-Premise) على باقة Bespoke. أما مع Mailwoman، فيمكن لأي فريق تنفيذ `npm install mailwoman` أو نشر حاوية SQLite للقراءة فقط داخل شبكة VPC معزولة خلال دقائق بموجب AGPL أو ترخيص تجاري بقيمة $250/شهريًا.",
+		},
+		{
+			title: "افصل تحليل العناوين عن تحسين مسارات الأساطيل",
+			body: "إذا كنت تشغّل بالفعل OSRM أو Valhalla أو NextBillion.ai لتوجيه رحلات التوصيل، فلست بحاجة لدفع مضاعفات منصات المواقع المؤسسية لتحليل نماذج الدفع أو إزالة تكرار جداول العملاء أو تنفيذ الترميز الجغرافي الدفعي.",
+		},
+		{
+			title: "خزّن الإحداثيات بشكل دائم دون استثناءات MSA مخصصة",
+			body: "تقيّد شروط الخدمة القياسية لـ NextBillion.ai التخزين المؤقت للاستجابات بـ 30 يومًا. ويطابق Mailwoman مجموعات البيانات المفتوحة وجداول BYOD الخاصة بك بحيث يحتفظ مستودع البيانات لديك بالإحداثيات بشكل دائم افتراضيًا.",
+		},
+		{
+			title: "حوّل سجلات التسليم الخاصة إلى طبقات SQLite محلية مغلقة",
+			body: "بدلًا من رفع سجلات التسليم المملوكة إلى سحابة طرف ثالث، ابنِ طبقة BYOD خاصة محليًا في Mailwoman واستعلم منها إلى جانب السجلات المفتوحة دون تسرب أي بيانات PII للخارج.",
+		},
+	]}
+/>
+
+راجع [أسعار NextBillion.ai](https://nextbillion.ai/pricing)، و[النشر المحلي لـ NextBillion.ai](https://nextbillion.ai/on-premise-deployment)، و[توثيق NextBillion.ai](https://docs.nextbillion.ai/)، و[شروط خدمة NextBillion.ai](https://nextbillion.ai/terms-of-service).
+
+<CompareCTA
+	heading="امتلك محلل العناوين والمُرمِّز الجغرافي دون تقييد مؤسسي"
+	lead="انشر التحليل المُستضاف ذاتيًا وجداول التسليم الخاصة BYOD والترميز الجغرافي الدائم على البيانات المفتوحة بترخيص شفاف ومعلن."
+	links={[
+		{ label: "مقارنة GrabMaps مع Mailwoman", to: "/compare/grabmaps" },
+		{ label: "جلب بيانات العناوين الخاصة بك (BYOD)", to: "/guides/bring-your-own-address-data" },
+		{ label: "اختيار مُرمِّز جغرافي مُستضاف ذاتيًا", to: "/compare/self-hosted" },
+	]}
+/>

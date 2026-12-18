@@ -1,0 +1,159 @@
+---
+title: واجهات HTTP
+description: مخططات HTTP مُرقّمة الإصدار، ومسارات التحليل الدفعي والترميز الجغرافي العكسي الأصلية، وحقول الترميز الجغرافي الأصلية الحالية، ومثال لاستجابة libpostal منشورة.
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# واجهات HTTP
+
+يغطي هذا المرجع واجهة HTTP API الأصلية وثلاث واجهات توافقية. اتبع رابط المخطط للاطلاع على كامل المعاملات وحقول الاستجابة، أو اطلب `GET /openapi.json` من خادم قيد التشغيل للحصول على مستند OpenAPI 3.1 الدقيق الخاص به.
+
+| الواجهة                | الحزمة                                 | مستند OpenAPI 3.1                                            |
+| ---------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| الأصلية (Native)       | `@mailwoman/api`، تُقدَّم عبر `mailwoman` | [المخطط الأصلي](pathname:///openapi/v11.0.0/mailwoman.json)  |
+| المتوافقة مع Nominatim | `@mailwoman/nominatim`                 | [مخطط Nominatim](pathname:///openapi/v11.0.0/nominatim.json) |
+| المتوافقة مع Photon    | `@mailwoman/photon`                    | [مخطط Photon](pathname:///openapi/v11.0.0/photon.json)       |
+| المتوافقة مع libpostal | `@mailwoman/libpostal`                 | [مخطط libpostal](pathname:///openapi/v11.0.0/libpostal.json) |
+
+يقدّم خادم كل حزمة مستند OpenAPI الخاص به على المسار `GET /openapi.json` ضمن عنوان URL الأساسي الخاص به. راجع [مرجع CLI](./cli.mdx) للاطلاع على خيارات `mailwoman serve`. يخرج الأمر `mailwoman serve` قبل الاستماع للطلبات إذا لم يجد فحصه التمهيدي قاعدة بيانات مرشّحين ولا قواعد بيانات Who's On First مناسبة. وتسرد صفحة [البيانات والإعدادات المحلية](./data-and-locales.mdx) المتطلبات المسبقة للبيانات وفحوص التثبيت.
+
+## المسارات الأصلية
+
+يُصرّح المخطط الأصلي عن هذه العمليات. ويشير اسم الاستجابة إلى مخطط تحت `components.schemas` في [مستند OpenAPI الأصلي](pathname:///openapi/v11.0.0/mailwoman.json). ويسرد عمود الحالات الاستجابات المُعلَنة بخلاف 200، وقد تُعيد أعطال وقت التشغيل رموز حالة إضافية.
+
+| الطريقة والمسار     | حقول الطلب                                                                | مخطط استجابة 200            | حالات أخرى مُعلَنة |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------- | ---------------- |
+| `GET /parse`        | معاملات الاستعلام `address` و`debug` و`input_mode`.                       | `StampedParseResponse`      | 400, 501         |
+| `POST /parse`       | حقل JSON `address` مطلوب؛ و`debug` و`input_mode` اختياريان.               | `StampedParseResponse`      | 400, 501         |
+| `POST /parse/batch` | حقل JSON `addresses` مطلوب؛ و`debug` و`input_mode` اختياريان.             | `StampedParseBatchResponse` | 400, 413, 501    |
+| `POST /geocode`     | حقل JSON `address` مطلوب؛ و`bias` و`include_tree` و`input_mode` اختيارية. | `StampedGeocodeResponse`    | 400, 429, 503    |
+| `POST /batch`       | حقل JSON `addresses` مطلوب؛ و`input_mode` اختياري.                        | `StampedBatchResponse`      | 400, 413, 503    |
+| `GET /reverse`      | معاملا الاستعلام `lat` و`lon` مطلوبان؛ و`layers` و`limit` اختياريان.      | `StampedReverseResponse`    | 400, 503         |
+| `POST /reverse`     | حقلا JSON `lat` و`lon` مطلوبان؛ و`layers` و`limit` اختياريان.             | `StampedReverseResponse`    | 400, 503         |
+| `POST /resolve`     | حقل JSON `tree` مطلوب؛ و`opts` اختياري.                                   | `StampedResolveResponse`    | 400, 503         |
+| `POST /format`      | حقلا JSON `components` و`country` مطلوبان؛ و`options` اختياري.            | `StampedFormatResponse`     | 400              |
+| `POST /reload`      | لم يُصرّح عن جسم طلب.                                                       | `ReloadResponse`            | 503              |
+| `GET /health`       | لم يُصرّح عن حقول طلب.                                                      | `HealthResponse`            | غير مدرج.        |
+| `GET /metrics`      | لم يُصرّح عن حقول طلب.                                                      | `MetricsSnapshot`           | غير مدرج.        |
+
+يحتوي مخطط استجابة التحليل على `input` و`components` و`tree` و`debug`. ويعرّف مخطط `GeocodeResponse` الحقول `lat` و`lon` و`resolution_tier` وغيرها من حقول الإحداثيات والأدلة. وتشير صفحة [مخطط النتائج](./schema.mdx) إلى شرح هذه الحقول في واجهاتها المالكة. ويُصرّح `GET /health` عن `status` و`uptime_s`؛ وتدل استجابة الصحة الناجحة على أن تطبيق HTTP استجاب فقط، ولا تتحقق من وجود بيانات الترميز الجغرافي.
+
+يتطلب مخطط `APIError` الأصلي الحقل `error` كنص والحقل `detail` كنص أو `null`. يخصّص مستند OpenAPI الرمز 400 للمدخلات الأصلية غير الصالحة، والرمز 413 للدفعة التي تتجاوز حدّها المضبوط، والرمز 501 عندما لا تكون هناك طريقة تحليل مضبوطة في التطبيق، والرمز 503 عندما تكون طرق الترميز الجغرافي أو المطابقة غير متاحة في المسارات التي تصرّح عنه. ولا يسرد المخطط أي استجابة 500 للعمليات الأصلية في الجدول، غير أن إخفاقات وقت التشغيل قد تُعيد رموز حالة إضافية.
+
+### التحليل الدفعي (`POST /parse/batch`)
+
+يحلّل `POST /parse/batch` مصفوفةً من نصوص العناوين في طلب واحد ويعيد نتائج مرتّبة تطابق غلاف `POST /batch`.
+
+| الحقل        | النوع والقيمة الافتراضية                                                       | الأثر                                                                       |
+| ------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `addresses`  | مصفوفة نصوص مطلوبة، بحد أقصى 1,024 حرفًا لكل نص.                                | يحلّل كل مدخل بالترتيب. وتُعيد المصفوفة الفارغة `200` مع `{ "results": [] }`. |
+| `debug`      | قيمة منطقية اختيارية، افتراضيًا `false`.                                        | يضمّن تقرير التشخيص بصيغة XML في كل صف ناجح عند تعيينها إلى `true`.          |
+| `input_mode` | اختياري: `"formatted"` أو `"fragmented"` أو `"auto"`؛ الافتراضي `"formatted"`. | يحدّد نمط الإدخال لكل صف في الدفعة.                                          |
+
+يكون كل عنصر في `results` إما `ParseResponse` (`input` و`components` و`tree` و`debug`) أو `BatchRowError` (`input` و`error`) عندما يكون صف فردي فارغًا أو يفشل تحليله، وتبقى الإخفاقات معزولة ضمن موضعها. ويفرض المسار الحد نفسه لعدد الصفوف كما في `POST /batch`، وهو `500` افتراضيًا في `@mailwoman/api` المستقلة و`MAILWOMAN_BATCH_MAX` (افتراضيًا `1,000`) تحت `mailwoman serve`، مع إعادة `413` عند تجاوز `addresses.length` للحد و`501` عند عدم ضبط طريقة تحليل.
+
+### الترميز الجغرافي العكسي (`GET /reverse` و`POST /reverse`)
+
+يطابق `GET /reverse` و`POST /reverse` إحداثية WGS-84 مع التسلسل الهرمي الإداري الحاوي لها في Who's On First، مرتّبًا من الأعمق أولًا.
+
+| الحقل    | معامل استعلام `GET /reverse`                      | حقل JSON في `POST /reverse`                             | الأثر                                                                             |
+| -------- | ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `lat`    | عدد عشري منتهٍ مطلوب ضمن `[-90, 90]`.              | عدد مطلوب ضمن `[-90, 90]`.                              | خط العرض بالدرجات العشرية وفق WGS-84.                                             |
+| `lon`    | عدد عشري منتهٍ مطلوب ضمن `[-180, 180]`.            | عدد مطلوب ضمن `[-180, 180]`.                            | خط الطول بالدرجات العشرية وفق WGS-84.                                             |
+| `layers` | أنواع أماكن اختيارية مفصولة بفواصل (16 بحد أقصى). | مصفوفة اختيارية تضم حتى 16 نصًا غير فارغ لأنواع الأماكن. | يحصر `hierarchy` في أنواع أماكن Who's On First المطابقة مثل `locality` و`region`. |
+| `limit`  | عدد صحيح اختياري من `1` إلى `64`.                 | عدد صحيح اختياري من `1` إلى `64`.                       | يحدّد أقصى عدد لمدخلات التسلسل الهرمي المُعادة، من الأعمق أولًا.                     |
+
+تُعيد استجابة `200` الحقول `lat` و`lon` و`containment` (`"polygon"` أو `"approximate"`) و`hierarchy` (مدخلات تحتوي على `id` و`name` و`placetype` و`country` و`lat` و`lon` و`distanceKm`). وتُعيد الإحداثيات غير الصالحة أو الخارجة عن النطاق، أو قيم `limit` غير الصالحة، أو أكثر من 16 مدخلًا في `layers` الرمز `400`.
+
+تحت `mailwoman serve`، يتطلب المسار `/reverse` قاعدة بيانات إدارية من Who's On First تحتوي على فهرس `place_bbox` من نوع R\*Tree (`admin-global-priority.db` ضمن `$MAILWOMAN_DATA_ROOT/db/wof/` أو المسار المحدد في `MAILWOMAN_WOF_ADMIN_DB`). كما يتيح ملف المضلّعات الجانبي الاختياري (`wof-polygons.db` ضمن `$MAILWOMAN_DATA_ROOT/db/wof/` أو `MAILWOMAN_WOF_POLYGONS_DB`) التحقق من حدود المضلّعات؛ ودونه تُبلغ كل مطابقة عن `containment: "approximate"`. وعند عدم تثبيت قاعدة بيانات إدارية تحتوي على `place_bbox`، يُعيد كل من `GET /reverse` و`POST /reverse` رمز HTTP `503`:
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### حقول الترميز الجغرافي الأصلية الإضافية
+
+يقبل `POST /geocode` أيضًا خيارات النطاق والنتيجة والشجرة. اطلب `GET /openapi.json` من خادمك للحصول على المخطط الكامل.
+
+| الحقل            | النوع والقيمة الافتراضية                                                                                                                                             | الأثر                                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: positive Who's On First integer, scope?: "hard" \| "soft" }` أو `null` (حيث `id` عدد صحيح موجب في Who's On First). الافتراضي `null`، والنطاق افتراضيًا `hard`. | يقبل النطاق الصارم (hard) الكيان الأب وأحفاده وأسلافه، بينما يفضّل النطاق المرن (soft) الأماكن الواقعة داخل الأب وبلده. ويؤدي معرّف أب غير معروف إلى فشل الطلب.                                                 |
+| `outcome_hint`   | نص اختياري لنوع النتيجة.                                                                                                                                             | يرتّب المرشّحين الذين يستوفون التلميح أولًا دون استبعاد الباقين. وإذا اختار النص نتيجة أخرى، تتضمّن الاستجابة `outcome_hint_unsatisfied` في التنبيهات (advisories).                                               |
+| `outcome_filter` | مصفوفة اختيارية من نصوص أنواع النتائج.                                                                                                                               | يقبل الأماكن التي تستوفي نوعًا واحدًا على الأقل من الأنواع المدرجة. وقد يعيد عامل التصفية الذي لا يطابق أي مكان القيمة `outcome_filter_empty`. ويؤدي نوع غير معروف أو تلميح مستبعد بعامل التصفية إلى فشل الطلب. |
+| `include_tree`   | قيمة منطقية افتراضيًا `false`.                                                                                                                                        | يضمّن شجرة العنوان المفكّكة عند تعيينها إلى `true`، وإلا تكون قيمة `tree` هي `null`.                                                                                                                            |
+
+يحدّد [تصريح الطلب](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts) طول `address` بـ 1,024 حرفًا ويضبط `input_mode` افتراضيًا على `auto`. وتكون قائمة `bias` فارغة افتراضيًا وتقبل ثماني نقاط كحد أقصى، ولكل نقطة خط عرض وخط طول ووزن موجب اختياري لا يتجاوز 1.
+
+تضيف استجابة الترميز الجغرافي المقابلة الحقل `support`، وهو [هدف الدعم](./support.mdx) المطابق للبلد المُطابَق ونظام كتابة الإدخال، ويكون `null` عندما يقع الاستعلام خارج أهداف الدعم المُعلَنة. ويضيف `POST /batch` الحقل نفسه إلى كل صف تم ترميزه جغرافيًا بنجاح، بينما يحتفظ صف الخطأ بحقلَي `input` و`error`. ويحافظ [تصريح الدفعة](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts) على ترتيب المدخلات، وتكون قيمة `input_mode` الافتراضية فيه `formatted`. يبلغ الحد الافتراضي في واجهة API المستقلة 500 عنوان، بينما يوفّر `mailwoman serve` إعداد `MAILWOMAN_BATCH_MAX` الخاص به والذي يبلغ افتراضيًا 1,000. ويعيد أي طلب يتجاوز الحد المضبوط الرمز 413.
+
+يُعيد المسار الرمز 400 مع `error: "unknown_outcome"` أو `"hint_outside_filter"` أو `"missing_outcome_tables"` أو `"outcome_vocabulary_unavailable"` عندما يتعذّر استخدام طلب النتيجة المقابل، ويوضّح حقل `detail` السبب الدقيق. وقد يرفض جيل بيانات بُني قبل جداول النتائج طلب النتيجة بينما يبقى الترميز الجغرافي الاعتيادي متاحًا.
+
+عند عدم تهيئة بيانات جغرافية أو محرك ترميز جغرافي، يُعيد `POST /geocode` رمز HTTP `503`:
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+يوضّح دليل [شغّل خادم HTTP الخاص بـ Mailwoman](../tutorials/run-a-server.mdx) استجابات مدعومة بالبيانات من خادم يعمل ببيانات مثبّتة.
+
+## مسارات التوافق
+
+تُصرّح مستندات التوافق المنشورة عن هذه المسارات. ويحدّد عمود المدخل الرئيسي المعامل المستخدَم لاختيار العملية، بينما يسرد كل مخطط مرتبط كامل المعاملات الاختيارية وحقول الاستجابة. ويتضمن عمود حالات الاستجابة الرمز 200 وبقية الحالات المُعلَنة لذلك المسار.
+
+| الواجهة   | الطريقة والمسار | المدخل الرئيسي                  | استجابة 200                                | الحالات المُعلَنة    |
+| --------- | --------------- | ------------------------------- | ------------------------------------------ | ------------------ |
+| Nominatim | `GET /search`   | `q` أو حقول استعلام مكان منظّمة. | مصفوفة نتائج Nominatim أو التنسيق المطلوب. | 200, 500, 501      |
+| Nominatim | `GET /reverse`  | `lat`، `lon`.                   | نتيجة واحدة أو `null`.                     | 200, 400, 500, 501 |
+| Nominatim | `GET /lookup`   | `osm_ids`.                      | مصفوفة نتائج Nominatim.                    | 200, 500, 501      |
+| Nominatim | `GET /status`   | لا يوجد.                        | `NominatimStatus`.                         | 200, 500           |
+| Photon    | `GET /api`      | `q`.                            | مجموعة معالم `PhotonResponse`.             | 200, 400, 500, 501 |
+| Photon    | `GET /reverse`  | `lat`، `lon`.                   | مجموعة معالم `PhotonResponse`.             | 200, 400, 500, 501 |
+| libpostal | `GET /parse`    | `query` أو `address`.           | مصفوفة مكوّنات مرتّبة.                       | 200, 400, 500      |
+| libpostal | `POST /parse`   | حقل JSON `query` أو `address`.  | مصفوفة مكوّنات مرتّبة.                       | 200, 400, 500      |
+| libpostal | `GET /expand`   | `address`.                      | `ExpandResponse`.                          | 200, 400, 500, 501 |
+| libpostal | `POST /expand`  | حقل JSON `address`.             | `ExpandResponse`.                          | 200, 400, 500, 501 |
+
+يُصرّح كل مستند توافق أيضًا عن `GET /` كصفحة ترحيب HTML برمز حالة 200. وفي هذه اللقطات، يتطلب مخططا الأخطاء في Nominatim وlibpostal نص `error`، بينما يستخدم Photon مجموعة معالم بحقول مطلوبة هي `type` و`features` و`message` لاستجابات الأخطاء المُعلَنة. وتقرأ معالجات المسارات في الحزم معاملات استعلام التوافق عبر محوّلات الطلبات الخاصة بها، لذا تصف قوائم معاملات OpenAPI الواجهة الموثّقة وليس كل صيغة كتابية ممكنة قد يقبلها المعالج.
+
+### مثال على استجابة تحليل libpostal
+
+شغّل `@mailwoman/libpostal` على المنفذ 7805 دون الحاجة إلى قاعدة بيانات جغرافية (راجع [دليل التوافق](../guides/use-a-compatible-http-client.mdx)) وأرسل طلب تحليل:
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+تحتوي الاستجابة على مدخلَين من نوع `city`. ويحتاج العميل الذي يتوقع قيمة واحدة لكل تصنيف إلى التعامل مع هذه المصفوفة قبل تبديل عنوان URL الأساسي الخاص به. كما يغطي دليل التوافق مسار التوسيع (expansion).

@@ -1,0 +1,89 @@
+---
+title: تثبيت مهارة Mailwoman لـ Claude Code
+description: ثبّت مهارة مشروع Mailwoman المُحزَّمة وتحقق منها وحدّثها واستعدها دون فقدان التعديلات المحلية.
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# تثبيت مهارة Mailwoman لـ Claude Code
+
+تحتوي حزمة `mailwoman` على الملف `skills/mailwoman/SKILL.md`. وينسخ الأمر `mailwoman skill install` ذلك الدليل إلى الدليل <code>.claude/skills/mailwoman/</code> داخل المشروع. ويحدّد [توثيق مهارات المشاريع في Claude Code](https://code.claude.com/docs/en/skills#choose-where-skills-load) ذلك المسار بوصفه مهارة مشروع.
+
+**يزيل المثبّت دليل المهارة الوجهة بالكامل قبل نسخ الإصدار المُحزَّم.** وهو لا يدمج التعديلات المحلية ولا يملك أمر تراجع مدمجًا. انسخ دليل <code>.claude/skills/mailwoman/</code> القائم احتياطيًا قبل التثبيت أو التحديث. وراجع مقال [الثقة والحدود](../explanation/confidence-and-limits.mdx) للقرارات المتعلقة بالدرجات.
+
+## المتطلبات الأساسية
+
+- <NodeRequirement />.
+- مشروع يعمل مع Claude Code.
+
+شغّل الأوامر من جذر ذلك المشروع. وثبّت الحزمة إذا كان المشروع يفتقر إليها:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+إذا كان <code>.claude/skills/mailwoman/</code> موجودًا بالفعل، فاحفظ محتوياته الحالية قبل تشغيل المثبّت. يتوقف المقطع التالي دون نسخ إذا كانت هناك نسخة احتياطية سابقة:
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+تخطَّ أوامر النسخ الاحتياطي هذه في التثبيت الأول عندما لا يكون <code>.claude/skills/mailwoman/</code> موجودًا. واحتفظ بالنسخة الاحتياطية حتى تتحقق من النسخة البديلة؛ فقد يترك فشل النسخ الوجهة مفقودة لأن الإزالة تحدث أولًا.
+
+## 1. تثبيت المهارة المُحزَّمة
+
+من جذر المشروع، شغّل أداة CLI المثبّتة:
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+يأخذ `--dest` دليل المشروع، ويكتب الأمر في دليل <code>.claude/skills/mailwoman/</code> داخل ذلك المشروع بغض النظر عن دليل العمل الحالي. وعند النجاح يخرج برمز 0، ويطبع `PASS (1/1 checks)` مع المسار المثبّت، ويكتب `SKILL.md` في الوجهة.
+
+## 2. التحقق من النسخة
+
+تأكد من وجود الملف وتطابقه مع النسخة الموجودة في الحزمة المثبّتة:
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+يخرج كلا الأمرين برمز 0 عندما تطابق النسخة المثبّتة الحزمة. يبدأ الملف المثبّت بالسطر `name: mailwoman` ويصف تحليل العناوين والترميز الجغرافي والتحقق والإعداد والإبلاغ عن الأخطاء. تحقّق من صحة دليل مهارات المشروع باستخدام Claude Code:
+
+```sh
+claude plugin validate .claude/skills
+```
+
+يطبع التثبيت السليم `Validation passed`. يفحص التحقق بنية المهارة، ويحمّل Claude Code مهارة المشروع في الجلسات التي تبدأ داخل ذلك المشروع. أودع ملف المهارة المراجَع في Git إذا كان ينبغي للمشروع مشاركته مع بقية المساهمين.
+
+## 3. تحديثها أو استعادتها
+
+بعد ترقية حزمة `mailwoman` في المشروع، انسخ المهارة القائمة احتياطيًا كما هو موضح في المتطلبات الأساسية، ثم أعد تشغيل أوامر التثبيت والتحقق. ينسخ المثبّت المهارة من الإصدار المثبّت حاليًا في `node_modules/mailwoman`، مما يزيل أي ملفات مضافة محليًا في <code>.claude/skills/mailwoman/</code> ويعيد `SKILL.md` إلى الإصدار المُحزَّم. راجع التعديلات المحلية قبل تقرير إعادة تطبيقها.
+
+إذا لم تكن النسخة البديلة مناسبة، فاستعد الدليل المحفوظ من جذر المشروع. لا ينقل المقطع التالي المهارة إلا عندما يكون <code>.claude/skills/mailwoman.before-update/</code> موجودًا ويكون <code>.claude/skills/mailwoman.updated/</code> غير مشغول:
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+عند وجود نسخة بديلة، تحتفظ بها الأوامر في <code>.claude/skills/mailwoman.updated/</code> للفحص. وتعود المهارة المحفوظة إلى مسار المشروع الخاص بـ Claude Code سواء وُجدت النسخة البديلة أم ترك فشل النسخ الوجهة مفقودة. ولا تنقل هذه الأوامر سوى أدلة مهارة المشروع وتُبقي حزمة npm المثبّتة كما هي.
+
+## ما تغطيه المهارة
+
+يصف الملف المُحزَّم الأمر `mailwoman doctor`، واستدعاء التحليل، وإعداد الترميز الجغرافي، والحقول الواجب تضمينها في تقرير خطأ. وهو يوفّر تعليمات لـ Claude Code وليس أداة Mailwoman تنفيذية. ويوضّح دليل [الإبلاغ عن مشكلة](./report-a-problem.mdx) إجراء الإبلاغ الحالي. وقبل الاعتماد على إرشادات الثقة الواردة في المهارة، تحقق مما إذا كانت الدراسة المستشهد بها قد قيّمت الأوزان التي ثبّتها.

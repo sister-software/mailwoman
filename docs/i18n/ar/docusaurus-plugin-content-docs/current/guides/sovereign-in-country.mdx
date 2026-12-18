@@ -1,0 +1,99 @@
+---
+title: نشر حزمة سيادية داخل البلد
+description: شغّل خوادم Mailwoman لـ HTTP وOGC API داخل بيئة معزولة عن الشبكة أو خاضعة لإقامة البيانات الوطنية دون أي تسرب شبكي خارجي، مع التحقق من تراخيص Ed25519 دون اتصال وضوابط التزامات التراخيص.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/api, mailwoman license verify, and mailwoman doctor)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# نشر حزمة سيادية داخل البلد
+
+شغّل تحليل العناوين والترميز الجغرافي الأمامي والترميز الجغرافي العكسي والتحقق من الترخيص بالكامل داخل حدود وطنية واحدة أو بيئة معزولة عن الشبكة دون أي طلبات شبكية صادرة.
+
+يشحن Mailwoman أوزان النموذج داخل صورة الحاوية أو حزمة npm، ويتحقق من مفاتيح ترخيص Ed25519 دون اتصال مقابل سجل مفاتيح عامة مُجمَّع، ويفرض `MAILWOMAN_DATA_POLICY` بحيث تُحظر مجموعات البيانات المقيدة قبل أي تنزيل أو تحميل لطبقة بيانات.
+
+## المتطلبات الأساسية
+
+- <NodeRequirement /> أو Docker / Podman على `linux/amd64`.
+- مجلد بيانات مُجهَّز مسبقًا ومُنقول عبر حدود الوسائط المعتمدة لديك يحتوي على `candidate.db` وأي قواعد بيانات عناوين أو شوارع خاصة بالبلدان.
+- ملفات SQLite بوضع rollback-journal لربط الحاويات للقراءة فقط (`:ro`). إذ تحتاج قاعدة بيانات SQLite متروكة في وضع write-ahead-log (WAL) إلى مجلد قابل للكتابة لملف `-shm` الخاص بها.
+
+## 1. حظر التزامات التراخيص المقيدة
+
+اضبط `MAILWOMAN_DATA_POLICY` في بيئتك قبل سحب طبقات البيانات أو تحميلها:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"
+```
+
+- اضبط `MAILWOMAN_DATA_POLICY=no-share-alike` لحظر أي حزمة أو طبقة تحمل التزامات `ODbL-1.0` أو `CC-BY-SA`.
+- أضف `no-data-residency` (أو استخدم `MAILWOMAN_DATA_POLICY=strict` لحظر جميع فئات الالتزامات الست المقيدة أو غير المحسومة) على المضيفات العابرة للحدود أو المشتركة. وداخل بيئة محلية مصرَّح لها حيث يُسمح بطبقة إقامة بيانات محلية، اضبط `MAILWOMAN_DATA_POLICY="no-share-alike"` مع إبقاء `no-data-residency` مفعلًا في كل مكان آخر.
+
+## 2. التحقق من التراخيص وجاهزية بيئة التشغيل دون اتصال
+
+تحقق من مفتاح منصة (`mwl1…`) أو منحة تدريب تجارية (`mwt1…`) دون وصول إلى الشبكة عبر تشغيل `mailwoman license verify` دون `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+وللتحقق من منحة تدريب تجارية دون اتصال، مرّر `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+يفحص كلا الأمرين توقيع Ed25519 مقابل سجل المفاتيح العامة المُجمَّع داخل `@mailwoman/license/product/trust` ولا يُصدران أي طلبات HTTP. أكّد قواعد البيانات المثبّتة وحالة الترخيص النشط والتزامات الطبقات المرفقة عبر:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 3. تقديم واجهات HTTP وOGC API دون أي تسرب خارجي
+
+شغّل الحاوية على شبكة معزولة (`--network none` أو جسر داخلي فقط دون بوابة افتراضية) مع ربط مجلد البيانات المُجهَّز للقراءة فقط:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+وعند التشغيل مباشرةً على Node داخل شبكة VPC معزولة عن الشبكة، ابدأ خادم HTTP وOGC API الموحّد مقابل `MAILWOMAN_DATA_ROOT` للقراءة فقط:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_DATA_POLICY=no-share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 9895
+```
+
+يقرأ الخادم قواعد بيانات SQLite المحلية وأوزان النموذج المدمجة فقط، ويكشف نقاط نهاية التحليل والترميز الجغرافي الأصلية ومسارات OGC API Common وSearch وDGGS (`/` و`/conformance` و`/api` و`/collections` و`/search` و`/dggs`) ضمن عملية واحدة. أضف `--serve-items` لإتاحة `/collections/places/items`، أو مرّر `--poi-db` لتوجيه `/collections/venues` إلى قاعدة بيانات POI صريحة خارج `MAILWOMAN_DATA_ROOT`.
+
+## الخطوات التالية داخل بيئة سيادية
+
+- **تدقيق السجلات المحلية دون اتصال:** شغّل تقارير جودة ISO 19160-3 وأنشئ فروقات لقطات GeoJSON على مستوى السجل داخل بيئتك المعزولة عبر [تدقيق سجلات العناوين وتصدير فروقات اللقطات](./audit-address-registers.mdx).
+- **بناءات الشوارع المحلية فقط:** لمجموعات البيانات الخاضعة لقيود التصدير الوطنية (مثل قانون عناوين أسماء الطرق في كوريا الجنوبية)، راجع [الإقامة الإقليمية والبناءات المحلية فقط](../reference/data-and-locales.mdx#territorial-residency-and-local-only-builds).
+- **تحجيم الحاويات وفحوص السلامة:** راجع [نشر الخادم في حاوية](./deploy.mdx).
+
+## سيادة المؤسسات والترخيص دون اتصال
+
+لترتيب مفاتيح Ed25519 متعددة السنوات دون اتصال، أو تسليم الحزم للبيئات المعزولة، أو مراجعة معمارية سيادية، احجز مكالمة.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="احجز مكالمة" />
+</p>
+
+## مواضيع ذات صلة
+
+- [الأمان وسيادة البيانات](/features/security-and-sovereignty) لنظرة عامة للمشترين وفرق الامتثال.
+- [بناء طبقات عناوين خاصة وتكامل واجهات Ordnance Survey APIs](./bring-your-own-address-data.mdx) لطبقات CSV الخاصة بالعملاء.
+- [مرجع سطر الأوامر (CLI)](../reference/cli.mdx) لجميع خيارات `mailwoman license` و`mailwoman doctor` و`mailwoman serve`.

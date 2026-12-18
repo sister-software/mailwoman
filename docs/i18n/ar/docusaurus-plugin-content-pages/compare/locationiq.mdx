@@ -1,0 +1,260 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل LocationIQ
+description: قارن Mailwoman مع LocationIQ من حيث التوافق المباشر مع Nominatim والتخزين المؤقت الدائم والحدود اليومية والسجلات الوطنية والتسعير الثابت.
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="LocationIQ"
+	title="LocationIQ مقابل Mailwoman"
+	subtitle="يستضيف LocationIQ نقاط نهاية متوافقة مع Nominatim فوق OpenStreetMap، رافعًا حد الطلب الواحد في الثانية لدى Nominatim العام. ويمنحك Mailwoman واجهة Nominatim البديلة المباشرة نفسها محليًا بأقل من 1 جيجابايت RAM — دون سقوف يومية، ومع تخزين دائم غير مقيد باشتراك نشط، ودقة أعلى بكثير على العناوين غير المنسّقة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن التكلفة الشهرية ↓", to: "#cost", variant: "secondary" },
+		{ label: "دليل التوافق المباشر مع Nominatim", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "التخزين المؤقت للنتائج",
+			competitorLabel: "LocationIQ",
+			competitorValue: "48 ساعة مجانًا / اشتراك نشط",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "سقف الحجم اليومي",
+			competitorLabel: "LocationIQ",
+			competitorValue: "شرائح 5K–60K/يوميًا",
+			mailwomanValue: "بلا سقف",
+		},
+		{
+			label: "اسم نشاط تجاري + عنوان",
+			competitorLabel: "محرك Nominatim",
+			competitorValue: "0%",
+			mailwomanValue: "94%",
+		},
+		{
+			label: "ترحيل العميل",
+			competitorLabel: "LocationIQ",
+			competitorValue: "تبديل عنوان URL الأساسي",
+			mailwomanValue: "بديل محلي مباشر",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "accuracy", label: "دقة المحرك الأساسي" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="LocationIQ"
+	competitorPoints={[
+		"تريد واجهة Nominatim API مُستضافة دون أي أعباء تشغيل مع بلاطات خرائط وتوجيه مجمّعة في حساب واحد.",
+		"يبقى حجم حركتك ضمن الباقة المجانية البالغة 5,000 طلب/يوميًا (مع إظهار شعار LocationIQ) أو باقات $100–$200/شهريًا.",
+		"يناسب منتجك التخزين المؤقت المرتبط بالاشتراك وتغطية OpenStreetMap.",
+	]}
+	mailwomanPoints={[
+		"تريد الاحتفاظ بعميل Nominatim HTTP الحالي لديك مع التخلص من السقوف اليومية وأخطاء 429 المفاجئة وكمون الشبكة.",
+		"تحتاج إلى تخزين دائم للإحداثيات لا يرتبط ببقاء اشتراك نشط، وسجلات عناوين وطنية رسمية قبل طبقة OpenStreetMap الاختيارية.",
+		"يدخل المستخدمون أسماء أنشطة تجارية أو أرقام شقق تعطل المحللات الشبيهة بـ Nominatim.",
+		"يتجاوز حجمك 60,000 طلب/يوميًا أو يجمع بين الإكمال التلقائي ودفعات ETL والتحليل في المتصفح.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="LocationIQ"
+	caption="مقارنة LocationIQ مع Mailwoman"
+	groups={[
+		{
+			title: "التكلفة والحدود",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "5 آلاف/يوميًا مجانًا، و$100–$950+/شهريًا",
+						detail:
+							"باقة مجانية (5 آلاف/يوميًا بمعدل طلبين/ثانية مع إلزام بالعلامة التجارية)؛ Developer بسعر $100 (25 ألفًا/يوميًا)، وStartup بسعر $200 (60 ألفًا/يوميًا)، ثم شرائح أعلى.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا دون أي سقوف يومية للطلبات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الدفعات المفاجئة والإكمال التلقائي",
+					competitor: {
+						value: "سقوف يومية وحدود QPS",
+						detail: "يفرض حدودًا لكل ثانية ولكل يوم وفق شريحة الاشتراك.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ قدرة محلية غير محدودة",
+						detail: "صفر اختناقات HTTP 429 أثناء مهام الدفعات المفاجئة أو أشرطة الإكمال التلقائي.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "حقوق التخزين والبيانات",
+			rows: [
+				{
+					topic: "التخزين المؤقت للنتائج",
+					competitor: {
+						value: "✕ 48 ساعة مجانًا / اشتراك نشط للمدفوع",
+						detail:
+							"تقيّد الباقة المجانية التخزين المؤقت بـ 48 ساعة؛ وتظل حقوق التخزين المؤقت المدفوعة مرتبطة باشتراك نشط.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ دائم ودون تقييد",
+						detail: "احتفظ بالإحداثيات إلى الأبد بموجب تراخيص البيانات المفتوحة — حتى لو ألغيت الدعم التجاري.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مصادر البيانات والترخيص",
+					competitor: {
+						value: "OpenStreetMap وOpenAddresses",
+						detail: "ينطبق إسناد ODbL؛ كما تتطلب الباقة المجانية إظهار عبارة 'Search by LocationIQ.com'.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "سجلات وطنية + OpenStreetMap اختياري",
+						detail:
+							"سجلات رسمية في الولايات المتحدة وفرنسا وأستراليا ونيوزيلندا واليابان وتايوان وغيرها — مفصولة عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التوافق والتحليل",
+			rows: [
+				{
+					topic: "عملاء Nominatim",
+					competitor: {
+						value: "✓ واجهة Nominatim API مُستضافة",
+						detail: "بدّل عنوان URL الأساسي وأرفق مفتاح API.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ خادم محلي بديل مباشر",
+						detail: "يخدم @mailwoman/nominatim نقاط /search و/reverse و/lookup و/status على مضيفك الخاص.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ مُرمِّز جغرافي عن بُعد فقط",
+						detail: "لا يوجد محلل عناوين محلي أو للمتصفح بشكل مستقل.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل لـ Node والمتصفح",
+						detail: "يفصل المحلل العصبي النصوص غير المنسّقة إلى حقول منظّمة دون قاعدة بيانات جغرافية.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن [شرائح الحصص اليومية المُعلَنة لدى LocationIQ](https://locationiq.com/pricing) مقابل الترخيص التجاري الثابت لـ Mailwoman:
+
+<PricingCalculator providerIDs={["locationiq"]} compact />
+
+## دقة محرك Nominatim \{#accuracy\}
+
+نظرًا لأن LocationIQ يغلف بحثًا على نمط Nominatim فوق OpenStreetMap، إليك كيف يُقارن Nominatim للكوكب كاملًا مع Mailwoman على العناوين الواقعية المتطابقة:
+
+<AccuracyChart
+	title="دقة Nominatim للكوكب كاملًا مقابل Mailwoman (الأعلى أفضل)"
+	competitorName="محرك Nominatim"
+	data={[
+		{ scenario: "شوارع السجلات الوطنية", competitor: 62, mailwoman: 97 },
+		{ scenario: "اسم نشاط تجاري + عنوان", competitor: 0, mailwoman: 94 },
+		{ scenario: "الشقق والمكاتب", competitor: 0, mailwoman: 90 },
+		{ scenario: "نصوص غير عناوين", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+<AddressDiff
+	heading="كيف يتعامل LocationIQ مع العناوين غير المعروفة؟"
+	intro="يشغّل LocationIQ نسخة مُستضافة من Nominatim في الخلفية. إليك ما يحدث عندما يضع عميل اسم نشاط تجاري غير مدرج أو رقم شقة قبل عنوان شارع صحيح:"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="LocationIQ (Nominatim)"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="لا يعيد أي مطابقة"
+	competitorMeta="لأن Nominatim يتوقع نصوصًا نظيفة على نمط OpenStreetMap، فإن إضافة اسم نشاط تجاري غير معروف أو رقم شقة تؤدي إلى فشل عملية البحث بالكامل."
+	mailwomanOutcome="يستخرج المنشأة والوحدة ثم يطابق المبنى"
+	mailwomanMeta="يعزل Mailwoman كلًا من Joe's Coffee وApt 4B قبل البحث، ويطابق المبنى الدقيق محليًا، ويعيد استجابة /search متوافقة مع Nominatim."
+/>
+
+## لماذا تنتقل الفرق من LocationIQ \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "احتفظ بعميل Nominatim لديك دون حصص يومية",
+			body: "يخدم @mailwoman/nominatim نقاط /search و/reverse و/lookup و/status مباشرة من بنيتك التحتية الخاصة. احتفظ بعميلك الحالي مع التخلص من السقوف اليومية وأخطاء 429 المفاجئة والرحلات الشبكية الخارجية.",
+		},
+		{
+			title: "تخزين دائم للإحداثيات دون أي ارتباط باشتراك",
+			body: "يقيّد LocationIQ التخزين المؤقت المجاني بـ 48 ساعة ويربط حقوق التخزين المؤقت المدفوعة ببقاء الاشتراك نشطًا. أما مع Mailwoman فوق السجلات الوطنية المفتوحة، فتبقى الإحداثيات بشكل دائم في قاعدة بياناتك.",
+		},
+		{
+			title: "تجاوُز مدخلات العملاء الواقعية بنجاح",
+			body: "تخفق مسارات Nominatim مع العناوين التي تحتوي على أسماء أنشطة تجارية غير معروفة أو أرقام شقق. بينما يعزل Mailwoman هذه الحقول أولًا ويحافظ على دقة تتجاوز 90%.",
+		},
+		{
+			title: "بيئة تشغيل ثابتة واحدة للإكمال التلقائي ومهام الدفعات والنماذج",
+			body: "بدلًا من استنزاف الأرصدة اليومية مع كل ضغطة مفتاح في الإكمال التلقائي وكل صف في الدفعات الليلية، شغّل الإكمال التلقائي والترميز الجغرافي الدفعي والتحليل في المتصفح بترخيص ثابت واحد قدره $250/شهريًا.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="تخلّص من الحصص اليومية واحتفظ بالإحداثيات إلى الأبد"
+	lead="حوّل عميل Nominatim لديك إلى Mailwoman محليًا بترخيص تجاري ثابت قدره $250/شهريًا — أو ابدأ مجانًا بموجب AGPL."
+	links={[
+		{ label: "دليل التوافق مع عملاء Nominatim", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Nominatim مقابل Mailwoman", to: "/compare/nominatim" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

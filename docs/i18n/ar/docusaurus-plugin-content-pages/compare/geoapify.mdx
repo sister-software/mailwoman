@@ -1,0 +1,229 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل Geoapify
+description: قارن Mailwoman مع Geoapify Geocoding API من حيث سقوف الأرصدة اليومية والخصوصية المحلية وسجلات العناوين الوطنية مقابل OpenStreetMap والتحليل عبر WebAssembly في المتصفح والترخيص الثابت.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify مقابل Mailwoman"
+	subtitle="يجمع Geoapify بين الترميز الجغرافي المُستضاف المعتمد على OpenStreetMap وبلاطات الخرائط والتوجيه وخطوط تساوي الزمن ضمن باقات SaaS بأرصدة يومية مع تخزين دائم. وتنتقل الفرق إلى Mailwoman لإزالة سقوف الأرصدة اليومية، وإبقاء عناوين العملاء داخل بنيتها التحتية، وتحليل نصوص إتمام الطلب غير المنسّقة في المتصفح، وإضافة سجلات العناوين الوطنية الرسمية إلى جانب OpenStreetMap."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن التكلفة الشهرية ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "سقف حجم الطلبات",
+			competitorLabel: "Geoapify",
+			competitorValue: "سقوف أرصدة يومية",
+			mailwomanValue: "محلي غير محدود",
+		},
+		{
+			label: "وجهة بيانات PII للعملاء",
+			competitorLabel: "Geoapify",
+			competitorValue: "API سحابية مُستضافة",
+			mailwomanValue: "VPC / تبويب المتصفح",
+		},
+		{
+			label: "الاستضافة الذاتية المخصصة",
+			competitorLabel: "Geoapify",
+			competitorValue: "خادم بـ €700/شهريًا",
+			mailwomanValue: "حاوية < 1 جيجابايت",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "Geoapify",
+			competitorValue: "API عن بُعد فقط",
+			mailwomanValue: "22 ميجابايت WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"تريد مفتاح API مُستضافًا واحدًا لبلاطات الخرائط والتوجيه وخطوط تساوي الزمن والأماكن والترميز الجغرافي دون أي ملفات محلية.",
+		"يبقى حجم حركتك ضمن الباقة المجانية البالغة 3,000 رصيد/يوميًا (مع إسناد Geoapify وOpenStreetMap) أو باقات API 10–50 ($59–$179/شهريًا).",
+		"يناسب معماريتك إرسال العناوين إلى API مُستضافة والعمل ضمن حصص أرصدة يومية.",
+	]}
+	mailwomanPoints={[
+		"تتجاوز مهام الاستيراد الدفعية المفاجئة أو النمو المتسارع سقوف الأرصدة اليومية لدى Geoapify (API 100 بسعر $299/شهريًا، وAPI 250 بسعر $609/شهريًا، أو الخوادم المخصصة بسعر €700/شهريًا).",
+		"يجب أن تبقى عناوين العملاء داخل شبكتك الخاصة VPC أو تبويب المتصفح أو شبكة معزولة دون أي خروج لبيانات إلى طرف ثالث.",
+		"تحتاج إلى سجلات العناوين الوطنية الرسمية (الولايات المتحدة وكندا وأستراليا والبرازيل واليابان وتايوان وفرنسا وإسبانيا وإيطاليا) حيث تكون تغطية المباني في OpenStreetMap محدودة.",
+		"تريد محللًا عصبيًا للمتصفح/Node بحجم 22 ميجابايت مع امتناع بنسبة 92.75% عن النصوص غير العناوين وطبقات BYOD SQLite خاصة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="مقارنة Geoapify مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير والقدرة الاستيعابية",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "3 آلاف/يوميًا مجانًا · شرائح $59–$609/شهريًا",
+						detail:
+							"API 10 بسعر $59 (10 آلاف/يوميًا)، وAPI 25 بسعر $109 (25 ألفًا/يوميًا)، وAPI 50 بسعر $179 (50 ألفًا/يوميًا)، وAPI 100 بسعر $299 (100 ألف/يوميًا)، وAPI 250 بسعر $609 (250 ألفًا/يوميًا)؛ الأرصدة اليومية غير المستخدمة لا تُرحَّل.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail:
+							"استعلامات محلية غير محدودة دون إعادة ضبط يومية للحصص أو غرامات للدفعات المفاجئة. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "خيار الخادم المخصص / الاستضافة الذاتية",
+					competitor: {
+						value: "€700/شهريًا + €200 إعداد",
+						detail: "يبلغ سقف الخادم المُستضاف المخصص نحو 50 طلبًا/ثانية للترميز الجغرافي.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ حاوية محلية بأقل من 1 جيجابايت",
+						detail:
+							"انشر على خوادم VM الخاصة بك أو Kubernetes أو Cloudflare Workers وتوسّع أفقيًا فوق ملفات SQLite للقراءة فقط.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التخزين والبيانات والتحليل",
+			rows: [
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✓ دائم (مع إسناد OSM)",
+						detail:
+							"لا توجد قيود على تخزين النتائج؛ يتطلب إسناد OpenStreetMap (إضافةً إلى إسناد Geoapify في الباقة المجانية).",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"خزّن الإحداثيات إلى الأبد بموجب تراخيص البيانات المفتوحة المثبّتة، مع أولوية السجلات الوطنية قبل OpenStreetMap الاختياري.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مصادر البيانات وBYOD",
+					competitor: {
+						value: "فهرس مُستضاف قائم على OpenStreetMap",
+						detail: "لا يدعم طبقات CSV خاصة محلية أو طبقة SQLite لـ Ordnance Survey AddressBase.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26 سجلًا وطنيًا + OSM اختياري + BYOD",
+						detail: "سجلات عناوين حكومية رسمية بالإضافة إلى طبقات SQLite خاصة بالعملاء مع إثبات المصدر لكل نتيجة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل للمتصفح وNode",
+					competitor: {
+						value: "✕ استدعاءات عن بُعد فقط",
+						detail: "يستهلك الإكمال التلقائي والتحليل أرصدة API عن بُعد في كل طلب.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي مدمج بحجم 22 ميجابايت",
+						detail:
+							"يحلّل النماذج أحادية السطر والشقق وصناديق البريد ونصوص CJK دون اتصال مع امتناع بنسبة 92.75% عن النصوص غير العناوين.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن [شرائح الأرصدة اليومية المُعلَنة لدى Geoapify](https://www.geoapify.com/pricing/) (بافتراض استخدام يومي متساوٍ على مدار شهر من 30 يومًا، لأن مهام الدفعات المركّزة في يوم واحد تبلغ السقف اليومي أبكر) مقابل الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Geoapify مع الدفعات المفاجئة وتحليل نماذج إتمام الطلب؟"
+	intro="تُعاد تصفير حصص الأرصدة اليومية كل 24 ساعة دون ترحيل، لذا فإن استيرادًا شهريًا من 200,000 صف أو حركة إتمام طلب مليئة بالتشويش تستنزف الشرائح اليومية الأعلى:"
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="يستهلك حصة الرصيد اليومية · API عن بُعد"
+	competitorMeta="يحسب كل طلب بحث أو إكمال تلقائي من سقف رصيد يومي لا يُرحَّل ويرسل نص العميل الخام إلى خوادم Geoapify."
+	mailwomanOutcome="تحليل عبر WASM · ترميز جغرافي محلي"
+	mailwomanMeta="يعزل اسم المتجر ورقم المكتب دون اتصال في Node.js أو المتصفح، ثم يطابق العنوان أمام ملفات SQLite المحلية للسجلات الوطنية دون أي حدود يومية."
+/>
+
+## لماذا تنتقل الفرق من Geoapify \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "أنهِ سقوف الأرصدة اليومية على مهام الدفعات المفاجئة",
+			body: "يصفر Geoapify الأرصدة غير المستخدمة كل يوم، مما يجعل استيراد 250,000 صف يوم الاثنين يتطلب باقة API 250 ($609/شهريًا) حتى لو كان بقية الشهر هادئًا. يشغّل Mailwoman مهام الدفعات محليًا بكامل سرعة المعالج ودون أي سقوف يومية.",
+		},
+		{
+			title: "سجلات عناوين وطنية رسمية تتجاوز OpenStreetMap",
+			body: "يحمّل Mailwoman السجلات الوطنية الرسمية في 26 بلدًا (بما فيها الولايات المتحدة وكندا وأستراليا والبرازيل واليابان وتايوان وفرنسا وإسبانيا وإيطاليا) جنبًا إلى جنب مع OpenStreetMap الاختياري وطبقات BYOD الخاصة.",
+		},
+		{
+			title: "لا تغادر أي بيانات PII شبكتك أو تبويب المتصفح",
+			body: "حلّل نماذج إتمام الطلب على جانب العميل عبر WebAssembly ونفّذ الترميز الجغرافي داخل شبكتك الخاصة VPC دون إضافة معالج فرعي خارجي لبيانات الموقع.",
+		},
+		{
+			title: "تكلفة بنية تحتية أقل من عقد SaaS المخصصة",
+			body: "بدلًا من دفع €700/شهريًا لكل خادم مخصص بسقف 50 طلبًا/ثانية، شغّل Mailwoman بأقل من 1 جيجابايت RAM لكل حاوية على بنيتك التحتية الخاصة.",
+		},
+	]}
+/>
+
+راجع [أسعار Geoapify](https://www.geoapify.com/pricing/).
+
+<CompareCTA
+	heading="تخلّص من حصص الأرصدة اليومية وشغّل الترميز الجغرافي محليًا"
+	lead="حلّل العناوين عبر WebAssembly في المتصفح أو في Node.js وطابقها مع السجلات الوطنية الرسمية دون إعادة ضبط يومية لمعدلات الاستخدام."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage مقابل Mailwoman", to: "/compare/opencage" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

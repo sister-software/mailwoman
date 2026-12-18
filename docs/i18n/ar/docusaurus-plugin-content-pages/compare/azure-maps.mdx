@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل Azure Maps
+description: قارن Mailwoman مع Azure Maps Search وGeocode Autocomplete من حيث تخزين النتائج وحرية اختيار خريطة الأساس وشفافية التسعير والتحليل المحلي.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Azure Maps"
+	title="Azure Maps مقابل Mailwoman"
+	subtitle="يناسب Azure Maps الفرق المعتمدة أصلًا على خرائط أساس Azure Maps ولا تخزّن الإحداثيات مطلقًا. وتنتقل الفرق إلى Mailwoman لحفظ السجلات المُرمَّزة جغرافيًا في قاعدة بياناتها الخاصة، والعرض على أي خريطة أساس أو التشغيل دون واجهة خرائط، والدفع وفق تسعير ثابت وشفاف عبر أي سحابة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن شفافية التسعير ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "تخزين الإحداثيات",
+			competitorLabel: "Azure Maps",
+			competitorValue: "تخزين مؤقت للكمون فقط",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "اختيار خريطة الأساس",
+			competitorLabel: "Azure Maps",
+			competitorValue: "Azure Maps فقط",
+			mailwomanValue: "أي خريطة",
+		},
+		{
+			label: "التسعير بعد 5 آلاف طلب",
+			competitorLabel: "Azure Maps",
+			competitorValue: "تواصل مع المبيعات",
+			mailwomanValue: "$250/شهريًا ثابت",
+		},
+		{
+			label: "قابلية النقل السحابي",
+			competitorLabel: "Azure Maps",
+			competitorValue: "مرتبط بـ Azure",
+			mailwomanValue: "أي سحابة / حافة",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "مقارنة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Azure Maps"
+	competitorPoints={[
+		"تستخدم مؤسستك بالفعل خرائط أساس Azure Maps وبيانات حركة المرور والتوجيه ضمن التزام تعاقدي مع Azure.",
+		"تُعرض كل نتيجة مُرمَّزة جغرافيًا فوق خريطة أساس Azure Maps ولا يتم حفظ الإحداثيات بشكل دائم مطلقًا.",
+		"تفضّل نقطة نهاية سحابية مُدارة من Microsoft على استضافة حزم SQLite محلية.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى تخزين الإحداثيات المُرمَّزة جغرافيًا بشكل دائم في نظام CRM أو مستودع التحليلات أو قاعدة البيانات المكانية لديك.",
+		"تعرض الخرائط عبر MapLibre أو Protomaps أو Leaflet — أو تشغّل خطوط ETL دون واجهة خريطة Azure Maps.",
+		"تريد تسعيرًا ثابتًا مُعلَنًا وشفافًا ($250/شهريًا للفرق التي تضم أقل من 250 موظفًا وإيرادات أقل من 10 ملايين دولار، أو AGPL مجانًا) بدلًا من التفاوض على عروض أسعار بعد 5,000 استدعاء.",
+		"تريد تحليلًا وترميزًا جغرافيًا في المتصفح أو عبر Node.js داخل مستأجر السحابة لديك في Azure أو AWS أو GCP أو المضيفين المعزولين عن الشبكة.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Azure Maps"
+	caption="مقارنة Azure Maps مع Mailwoman"
+	groups={[
+		{
+			title: "التكلفة وقابلية النقل",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "5 آلاف مجانًا/شهريًا، ثم عرض سعر",
+						detail: "توجّه شرائح Gen2 أحجام Search الأعلى إلى تسعير الأحجام أو عروض أسعار المبيعات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا لاستعلامات محلية غير محدودة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "قابلية النقل السحابي",
+					competitor: {
+						value: "اشتراك مرتبط بـ Azure",
+						detail: "مقيّد بحسابات Azure Maps وشروط منتجات Microsoft.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ أي سحابة أو VM أو متصفح",
+						detail: "حزم npm وحزم SQLite للقراءة فقط متطابقة عبر Azure وAWS وGCP وCloudflare Workers.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "حقوق البيانات والعرض",
+			rows: [
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✕ تخزين مؤقت لتقليل الكمون فقط",
+						detail:
+							"تحظر شروط منتجات Microsoft بناء قواعد بيانات دائمة للإحداثيات وإعادة استخدام التخزين المؤقت لعدة مستخدمين.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"خزّن الإحداثيات إلى الأبد بموجب تراخيص البيانات المفتوحة، مع فصل السجلات الوطنية عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الارتباط بخريطة الأساس",
+					competitor: {
+						value: "✕ يشترط خريطة أساس Azure Maps",
+						detail: "تشترط شروط المنتج عرض نتائج البحث فوق خريطة أساس Azure Maps.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ أي خريطة أساس أو تشغيل بلا واجهة",
+						detail: "اعرض على MapLibre أو Leaflet أو Protomaps أو Azure Maps، أو شغّل دون واجهة خرائط.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "وقت التشغيل والتحليل",
+			rows: [
+				{
+					topic: "أين تُنفّذ الاستعلامات",
+					competitor: {
+						value: "نقاط نهاية مُدارة من Microsoft",
+						detail: "استدعاءات HTTP عن بُعد إلى Azure Maps Search وAutocomplete.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "داخل مستأجر السحابة / المتصفح",
+						detail: "يعمل داخل Azure Container App أو VM أو تبويب المتصفح دون أي استدعاءات صادرة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ استدعاءات عن بُعد فقط",
+						detail: "يحلّل المدخلات داخل طلبات Search/Geocode عن بُعد فقط.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي دون اتصال",
+						detail: "يفصل الشارع ورقم المبنى والوحدة والمدينة والولاية والرمز البريدي دون قاعدة بيانات.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## فحص شفافية التكلفة \{#cost\}
+
+[تعلن Azure Maps](https://azure.microsoft.com/en-us/pricing/details/azure-maps/) عن 5,000 معاملة مجانية شهريًا وتحيل الأحجام الأكبر إلى عروض أسعار المبيعات. بينما يعلن Mailwoman عن ترخيص تجاري ثابت واحد إلى جانب الاستضافة الذاتية المجانية بموجب AGPL:
+
+<PricingCalculator providerIDs={["azure-maps"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Azure Maps مع التخزين الدائم والخرائط غير التابعة لـ Azure؟"
+	intro="قارن ما يحدث عندما ترمّز عنوانًا أمريكيًا جغرافيًا لقاعدة بيانات CRM أو لخريطة MapLibre بدلًا من عرض Azure Maps:"
+	input="One Microsoft Way, Redmond, WA 98052"
+	competitorName="Azure Maps"
+	chips={[
+		{ tag: "house_number", text: "One" },
+		{ tag: "street", text: "Microsoft Way" },
+		{ tag: "locality", text: "Redmond" },
+		{ tag: "region", text: "WA" },
+		{ tag: "postcode", text: "98052" },
+	]}
+	competitorOutcome="تخزين مؤقت للكمون فقط · خريطة أساس Azure"
+	competitorMeta="يحظر حفظ الإحداثيات في قاعدة بيانات دائمة، ويشترط عرض النتائج فوق خريطة أساس Azure Maps، ويتطلب عرض سعر من المبيعات بعد 5,000 معاملة شهرية."
+	mailwomanOutcome="تخزين دائم · أي خريطة أساس"
+	mailwomanMeta="يعمل مباشرة داخل Azure Container App أو VM بأقل من 1 جيجابايت RAM — مع إبقاء بيانات PII داخل مستأجر السحابة لديك وتخزين دائم وحرية كاملة مع MapLibre أو التشغيل بلا واجهة."
+/>
+
+## لماذا تنتقل الفرق من Azure Maps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "احتفظ بالعناوين المُرمَّزة جغرافيًا في قاعدة بياناتك الخاصة",
+			body: "تسمح شروط منتجات Microsoft بالتخزين المؤقت لاستجابات Azure Maps فقط لتقليل الكمون وتحظر حفظ الإحداثيات في جدول دائم. بينما يتيح Mailwoman فوق السجلات الوطنية المفتوحة لأنظمة CRM ومستودعات البيانات وجداول اللوجستيات تخزين الإحداثيات بشكل دائم.",
+		},
+		{
+			title: "اعرض على أي خريطة أساس — أو شغّل بالكامل دون واجهة خرائط",
+			body: "يربط Azure Maps نتائج البحث بخرائط أساس Azure Maps. بينما يعيد Mailwoman إحداثيات مفتوحة وحدود GeoJSON لـ MapLibre أو Protomaps أو Leaflet أو خطوط ETL وكشف الاحتيال دون واجهة خرائط.",
+		},
+		{
+			title: "تسعير ثابت وشفاف دون عروض أسعار المبيعات",
+			body: "بدلًا من التفاوض على شرائح Gen2 للمؤسسات بعد 5,000 استدعاء شهري، يعلن Mailwoman عن تسعير ذاتي ثابت ($250/شهريًا أو $2,400/سنويًا للفرق المؤهلة، إضافةً إلى اتفاقيات Enterprise لما فوق ذلك) إلى جانب الاستضافة الذاتية المجانية بموجب AGPL.",
+		},
+		{
+			title: "أبقِ بيانات PII داخل مستأجر Azure لديك مع التحليل المحلي",
+			body: "حلّل مدخلات إتمام الطلب وتحقق منها مباشرة في المتصفح أو داخل Azure Container App دون أي استدعاءات صادرة للمزوّدين — باستخدام أقل من 1 جيجابايت RAM لمطابقة الكوكب كاملًا.",
+		},
+	]}
+/>
+
+راجع [وثائق Azure Maps Search API من Microsoft](https://learn.microsoft.com/en-us/rest/api/maps/search/get-geocode-autocomplete?view=rest-maps-2026-01-01&tabs=HTTP).
+
+<CompareCTA
+	heading="خزّن الإحداثيات المُرمَّزة جغرافيًا بشكل دائم داخل مستأجر السحابة لديك"
+	lead="شغّل Mailwoman داخل Azure Container App أو VM أو المتصفح بتسعير ثابت مُعلَن ودون تقييد بخريطة أساس."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "مصادر البيانات والتراخيص المتساهلة", to: "/product/data-and-licensing" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

@@ -1,0 +1,284 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Pelias وlibpostal
+description: قارن Mailwoman مع Pelias وC libpostal من حيث استهلاك الذاكرة، ووقت الإعداد، والدقة في الواقع العملي، والتحليل في المتصفح، والتوافق المباشر مع واجهة libpostal REST.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias وlibpostal"
+	title="مقارنة Pelias وlibpostal مع Mailwoman"
+	subtitle="يجمع Pelias بين ست حاويات وعنقود Elasticsearch بذاكرة 75 جيجابايت وتجميع C libpostal. ويستبدل Mailwoman تلك المنظومة بالكامل بعملية واحدة وملفات SQLite للقراءة فقط — باستهلاك أقل للذاكرة بـ 95 مرة، وتشغيل خلال دقائق، ودقة عالمية أقوى بكثير."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "مخططات الذاكرة ووقت الإعداد ↓", to: "#footprint", variant: "secondary" },
+		{ label: "دليل البديل المباشر لـ libpostal", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM للكوكب كاملًا",
+			competitorLabel: "Pelias",
+			competitorValue: "75 جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{ label: "بناء فهرس الكوكب", competitorLabel: "Pelias", competitorValue: "1–2 يوم", mailwomanValue: "0 دقيقة" },
+		{ label: "عناوين الشوارع العالمية", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
+		{ label: "نصوص ليست عناوين", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "الذاكرة ووقت الإعداد" },
+		{ id: "accuracy", label: "الدقة" },
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias وlibpostal"
+	competitorPoints={[
+		"تشغّل Elasticsearch على نطاق واسع بالفعل ولديك فريق لإدارة منظومة مستوردات Pelias المكوّنة من ست حاويات.",
+		"تحتاج تحديدًا إلى شيفرة خادم مرخّصة بـ MIT (راجع ترخيص C libpostal بشكل منفصل).",
+		"تريد Pelias مُدارًا دون عمليات تشغيلية — راجع مقارنة Geocode Earth مع Mailwoman.",
+	]}
+	mailwomanPoints={[
+		"تريد تشغيل مُرمِّز جغرافي للكوكب كاملًا بأقل من 1 جيجابايت RAM دون صيانة Elasticsearch.",
+		"تحتاج إلى دقة أعلى بكثير لعناوين الشوارع حول العالم — لا سيما في اليابان وتايوان والبرازيل وفيتنام.",
+		"تريد الامتناع عن النصوص غير العناوين بدلًا من إعادة دبابيس خريطة خاطئة.",
+		"تريد تحليل العناوين في المتصفح وNode.js دون تجميع C libpostal أو تضمين نموذج بحجم 2 جيجابايت.",
+	]}
+/>
+
+## الذاكرة والملاءمة السحابية ووقت الإعداد \{#footprint\}
+
+تحتاج منظومة Pelias للكوكب كاملًا إلى ست حاويات ومئات الجيجابايت من القرص وجهاز مخصص مُحسَّن للذاكرة لاحتواء فهرس Elasticsearch. أما Mailwoman فيشغّل الكوكب في عملية واحدة بأقل من 1 جيجابايت RAM.
+
+<ComparisonBarChart
+	title="ذاكرة RAM المطلوبة للكوكب كاملًا (الأقل أفضل)"
+	unit="جيجابايت"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 جيجابايت RAM",
+			note: "ست حاويات وعنقود Elasticsearch (~437 جيجابايت قرص) على خادم AWS r7i.4xlarge.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 جيجابايت RAM",
+			note: "عملية Node.js واحدة فوق ملفات SQLite ثابتة.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="وقت استيراد الكوكب وبناء الفهرس (الأقل أفضل)"
+	subtitle="وقت الفهرسة بعد تنزيل مجموعات البيانات المصدرية."
+	unit="ساعة"
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ ساعة",
+			note: "ربط ست حاويات وتحميل خمس مجموعات بيانات عالمية وانتظار فهرسة Elasticsearch.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 دقيقة بناء",
+			note: "حلّل فورًا عبر npm؛ افتح حزم SQLite الجاهزة دون فهرسة Elasticsearch.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## الدقة في الواقع العملي \{#accuracy\}
+
+يتفوق Mailwoman على Pelias للكوكب كاملًا في إحداثيات مستوى المبنى العالمية، وأسماء المنشآت قبل العناوين، والشقق، والمعالم المدنية، والنصوص غير العناوين — وتظهر أوسع الفجوات في اليابان وتايوان وفيتنام والبرازيل وفنلندا.
+
+<AccuracyChart
+	title="الدقة على استعلامات عالمية متطابقة (الأعلى أفضل)"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "مستوى المبنى عالميًا (≤ 100 م)", competitor: 57, mailwoman: 90 },
+		{ scenario: "مستوى المبنى عالميًا (≤ 1 كم)", competitor: 71, mailwoman: 96 },
+		{ scenario: "اسم منشأة + عنوان", competitor: 61, mailwoman: 96 },
+		{ scenario: "الشقق والأجنحة", competitor: 70, mailwoman: 90 },
+		{ scenario: "معالم مدنية", competitor: 37, mailwoman: 79 },
+		{ scenario: "نصوص ليست عناوين", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes وH3 والإحداثيات", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+راجع [ملحق اختبارات الأداء الكامل](/evidence/comparisons) للاطلاع على التفاصيل لكل بلد والمنهجية.
+
+<AddressDiff
+	heading="كيف يتعامل Pelias مع C libpostal عند وجود بادئات لمنشآت غير معروفة؟"
+	intro="يؤدي إدراج اسم متجر غير موجود في الفهرس قبل العنوان إلى خفض دقة Pelias إلى 61%، مع تطلب حاوية C libpostal جانبية إلى جانب Elasticsearch:"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="61% مع أسماء المنشآت · تجميع C"
+	competitorMeta="ينخفض الأداء بشدة عند سبق العنوان باسم متجر غير معروف، ويتطلب تجميع مكتبة C libpostal الأصلية إلى جانب عنقود Elasticsearch."
+	mailwomanOutcome="96% مع أسماء المنشآت · 8 مللي ثانية"
+	mailwomanMeta="يفصل المتجر والجناح بدقة في Node.js أو WebAssembly بالمتصفح، ثم يطابق عنوان الشارع في عملية واحدة خفيفة الوزن."
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="مقارنة Pelias وlibpostal مع Mailwoman"
+	groups={[
+		{
+			title: "البنية التحتية والسرعة",
+			rows: [
+				{
+					topic: "منظومة الحاويات",
+					competitor: {
+						value: "6 حاويات + Elasticsearch",
+						detail: "خدمات Elasticsearch وpip-service وinterpolation وlibpostal وplaceholder وapi.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "عملية واحدة + SQLite",
+						detail: "عملية Node.js واحدة فوق ملفات SQLite للقراءة فقط، أو WebAssembly في المتصفح للتحليل.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "بصمة الكوكب كاملًا",
+					competitor: {
+						value: "75 جيجابايت RAM، و437 جيجابايت قرص",
+						detail: "يتطلب خوادم سحابية كبيرة مُحسَّنة للذاكرة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 جيجابايت RAM",
+						detail: "قاعدة مرشحين أساسية بحجم 4.65 جيجابايت بالإضافة إلى البلدان التي تحتاجها فقط.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "متوسط زمن البحث الوسيط",
+					competitor: {
+						value: "13 مللي ثانية دافئ / 42 مللي ثانية تحت الحمل",
+						detail: "يتعامل مع إنتاجية Elasticsearch المتزامنة العالية بمجرد تهيئته.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "8 مللي ثانية محليًا",
+						detail: "يتوسّع أفقيًا بإضافة حاويات عديمة الحالة فوق ملفات للقراءة فقط.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التحليل والترخيص",
+			rows: [
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "مكتبة C أصلية فقط",
+						detail: "يتطلب مترجم C وتنزيل نماذج بحجم ~2 جيجابايت؛ ولا يمكنه العمل في المتصفحات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm + WASM بالمتصفح + REST",
+						detail: "ملفات ثنائية أصلية جاهزة، ووضع للمتصفح، وخادم بديل مباشر @mailwoman/libpostal.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البيانات",
+					competitor: {
+						value: "يرث ترخيص كل مستورد",
+						detail: "تجلب عمليات استيراد OpenStreetMap التزامات ODbL 1.0.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية أولًا، وOSM اختياريًا",
+						detail: "أبقِ السجلات الوطنية ذات التراخيص المتساهلة منفصلة عن طبقات OpenStreetMap المحلية الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البرمجية",
+					competitor: {
+						value: "MIT (Pelias)",
+						detail: "راجع ترخيص C libpostal بشكل منفصل.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا للتطبيقات المملوكة.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## لماذا تنتقل الفرق من Pelias وlibpostal \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "استغنِ عن Elasticsearch وخفّض RAM بنحو 95 مرة",
+			body: "استهلك Pelias للكوكب كاملًا 75 جيجابايت من RAM و437 جيجابايت من القرص عبر ست حاويات. بينما يخدم Mailwoman الكوكب بأقل من 1 جيجابايت من RAM من ملفات SQLite ثابتة على خادم VM متواضع.",
+		},
+		{
+			title: "توقّف عن إسقاط دبابيس خاطئة للنصوص غير العناوين",
+			body: "عند تغذيته بنصوص عشوائية أو أسماء أشخاص أو رموز SKU أو ملاحظات، خمّن Pelias إحداثية في ثلثي الحالات. بينما يمتنع Mailwoman في 93% من الحالات بدلًا من تلويث خريطتك.",
+		},
+		{
+			title: "تجاوز تجميع C libpostal",
+			body: "يُبطئ C libpostal الأصلي بناء حاويات Docker وأجهزة Apple Silicon وخطوط CI على Windows، ولا يعمل في المتصفحات. يُثبَّت Mailwoman من npm مع ملفات ثنائية جاهزة وWebAssembly للمتصفح وخادم libpostal REST بديل مباشر.",
+		},
+		{
+			title: "عالج الرموز المكانية إلى جانب عناوين الشوارع",
+			body: "يفك Mailwoman ترميز Plus Codes وخلايا H3 وgeohashes وأزواج الإحداثيات تلقائيًا إلى جانب عناوين الشوارع، في حين يفشل Pelias في مطابقة أي منها.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="استبدل ست حاويات وElasticsearch بعملية واحدة"
+	lead="انتقل إلى الترميز الجغرافي عبر SQLite بأقل من 1 جيجابايت ومحلل عصبي عالمي بحجم 22 ميجابايت تحت ترخيص تجاري ثابت بقيمة $250/شهريًا — أو ابدأ مجانًا بموجب AGPL."
+	links={[
+		{ label: "مقارنة جميع المحركات المُستضافة ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "دليل الانتقال من libpostal REST", to: "/guides/use-a-compatible-http-client" },
+		{ label: "المقارنة مع Geocode Earth المُستضافة", to: "/compare/geocode-earth" },
+		{ label: "منهجية اختبارات الأداء الكاملة", to: "/evidence/comparisons" },
+	]}
+/>

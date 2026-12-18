@@ -1,0 +1,285 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل واجهات Google للترميز الجغرافي والتحقق من العناوين
+description: قارن Mailwoman مع Google Maps Platform Geocoding API وAddress Validation API وPlaces من حيث التكلفة وقيود التخزين لـ 30 يومًا والخصوصية والتحليل المستقل.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Google Maps"
+	title="Google Maps مقابل Mailwoman"
+	subtitle="تُعد Google Maps Platform طريقة سريعة لبناء النماذج الأولية عندما تعرض خرائط Google بالفعل ويمكنك إرسال كل عنوان مستخدم إلى Google. وتنتقل الفرق إلى Mailwoman لتخزين الإحداثيات بشكل دائم، وإبقاء بيانات العملاء داخل بنيتها التحتية، واستبدال الفواتير لكل طلب بترخيص ثابت واحد."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "احسب وفورات Google ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون استعلام/شهريًا",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "تخزين الإحداثيات",
+			competitorLabel: "Google Maps",
+			competitorValue: "حد 30 يومًا",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "وجهة العناوين",
+			competitorLabel: "Google Maps",
+			competitorValue: "سحابة Google",
+			mailwomanValue: "بنيتك التحتية",
+		},
+		{
+			label: "اختيار خريطة الأساس",
+			competitorLabel: "Google Maps",
+			competitorValue: "Google فقط",
+			mailwomanValue: "أي خريطة",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "apac-coverage", label: "فجوات التحقق في APAC" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Google Maps"
+	competitorPoints={[
+		"تحتاج إلى البيانات الوصفية العالمية للأنشطة التجارية (ساعات العمل، التقييمات، أرقام الهواتف، صور الواجهات).",
+		"تعرض بالفعل خرائط Google في أنحاء تطبيقك وتلتزم بقواعد Google للتخزين المؤقت لمدة 30 يومًا وشروط العرض.",
+		"تبقى قريبًا من 10,000 استدعاء مجاني شهريًا ولا تريد استضافة أي بيانات محلية.",
+	]}
+	mailwomanPoints={[
+		"تحتاج إلى تخزين الإحداثيات المُرمَّزة جغرافيًا بشكل دائم في قاعدة بياناتك دون قيود انتهاء الصلاحية بعد 30 يومًا.",
+		"يجعل حجم استعلاماتك تسعير $3–$5 لكل 1,000 استدعاء باهظًا مقارنةً بترخيص تجاري ثابت قدره $250/شهريًا (أو AGPL مجانًا).",
+		"لا يجوز أن تغادر عناوين العملاء شبكتك الخاصة VPC أو جلسة المتصفح بسبب قواعد الخصوصية أو الامتثال.",
+		"تعرض الخرائط عبر MapLibre أو Protomaps أو Leaflet أو تشغّل مهام دفعية دون واجهة خرائط Google.",
+		"تريد تحليل عناوين محليًا مستقلًا، والتحقق من النماذج، وإثبات مصدر قابل للتدقيق.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Google Maps"
+	caption="مقارنة Google Maps مع Mailwoman"
+	groups={[
+		{
+			title: "التكلفة",
+			rows: [
+				{
+					topic: "نموذج التسعير",
+					competitor: {
+						value: "$5.00 لكل 1,000 بعد 10 آلاف مجانية",
+						detail:
+							"أسعار متدرجة لباقة Essentials ($4 لكل 1,000 حتى 500 ألف، و$3 لكل 1,000 حتى مليون) إضافةً إلى رسوم منفصلة لـ Places Autocomplete.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "$2,400/سنويًا ($200/شهريًا) عند الدفع السنوي لأي حجم استخدام. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "عند مليون استدعاء/شهريًا",
+					competitor: {
+						value: "$3,550/شهريًا (الترميز) · $12,155/شهريًا (التحقق)",
+						detail:
+							"الأسعار المُعلَنة لـ Geocoding Essentials ($3–$5 لكل 1,000) وAddress Validation Pro ($10.20–$17 لكل 1,000) قبل جلسات Places Autocomplete.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "ترخيص بقيمة $250/شهريًا",
+						detail: "السعر الثابت نفسه عند 100 ألف أو مليون أو 10 ملايين استعلام.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "حقوق البيانات والتخزين",
+			rows: [
+				{
+					topic: "تخزين الإحداثيات",
+					competitor: {
+						value: "✕ حد تخزين مؤقت لـ 30 يومًا",
+						detail: "تقيّد شروط خدمة Google التخزين المؤقت للإحداثيات بـ 30 يومًا متتاليًا.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم",
+						detail:
+							"احتفظ بالإحداثيات في قاعدة بياناتك بموجب تراخيص البيانات المفتوحة، مع فصل السجلات الوطنية عن طبقات OpenStreetMap الاختيارية.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "خريطة الأساس ومنظومة التوجيه",
+					competitor: {
+						value: "✕ قواعد عرض Google Maps",
+						detail: "تقيّد الشروط عرض محتوى Google Maps إلى جانب خرائط غير تابعة لـ Google.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ يتكامل مع MapLibre + OSRM/Valhalla",
+						detail:
+							"اعرض على MapLibre أو Protomaps أو Leaflet، وتكامل مع OSRM أو Valhalla للتوجيه، أو شغّل مهام دفعية دون واجهة خرائط.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التدقيق والبيانات المخصصة",
+					competitor: {
+						value: "صندوق أسود مملوك",
+						detail: "لا يمكن فحص مصدر البيانات أو تحميل جداول عناوين داخلية خاصة.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ إثبات مصدر كامل وBYOD",
+						detail: "يبلّغ عن المصدر الذي زوّد كل إحداثية ويتيح لك إضافة جداول CSV أو SQLite خاصة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "وقت التشغيل وسير العمل",
+			rows: [
+				{
+					topic: "أين تُنفّذ الاستعلامات",
+					competitor: {
+						value: "سحابة Google المُدارة",
+						detail: "يرسل كل استعلام وكل ضغطة مفتاح في الإكمال التلقائي مدخلات المستخدم إلى Google.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "محلي (Node والمتصفح والحافة)",
+						detail: "لا يغادر نص العنوان الخام أبدًا خدمة Node.js أو تبويب المتصفح أو Cloudflare Worker لديك.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ لا يوجد محلل مستقل",
+						detail: "يحلّل Google العناوين فقط داخل استدعاء API عن بُعد مدفوع.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ مدمج ودون قاعدة بيانات",
+						detail: "يفصل الشارع ورقم المبنى والوحدة والمدينة والرمز البريدي مباشرة في Node.js أو المتصفحات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الإكمال التلقائي",
+					competitor: {
+						value: "Places Autocomplete",
+						detail: "رسم بياني واسع لنقاط الاهتمام التجارية يُفوتر لكل طلب أو جلسة.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "إكمال تلقائي محلي موحّد",
+						detail: "يبحث في الأماكن والرموز البريدية والشوارع والتقاطعات والعناوين والمعالم محليًا.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## تغطية Address Validation API في آسيا والمحيط الهادئ \{#apac-coverage\}
+
+بينما تجيب Google Geocoding API عن الاستعلامات عالميًا، فإن **Address Validation API** ضمن Google Maps Platform (بأسعار Pro المُعلَنة $10.20–$17 لكل 1,000 طلب) ذات تغطية غير متكافئة عبر جنوب آسيا وجنوب شرقها (تم التحقق منها من [وثائق تغطية Address Validation لدى Google](https://developers.google.com/maps/documentation/address-validation/coverage) بتاريخ 2026-12-18):
+
+| البلد / المنطقة                | رمز المنطقة      | حالة Address Validation API | بيانات سكنية / تجارية | ملاحظات                                                                                   |
+| ------------------------------ | ---------------- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
+| **الهند**                      | `IN`             | **معاينة (قبل GA)**         | مدعوم                 | دعم معاينة محدود وقابل للتغيير. توصي Google بتمرير `region_code` في كل طلب لتحسين الأداء. |
+| **ماليزيا**                    | `MY`             | **متاح عمومًا (GA)**         | مدعوم                 | دعم كامل لـ Address Validation API والبيانات الوصفية للاستجابة.                           |
+| **سنغافورة**                   | `SG`             | **متاح عمومًا (GA)**         | غير مدعوم (`—`)       | التحقق من العناوين متاح عمومًا (GA)، لكن حقول البيانات الوصفية السكنية/التجارية لا تُملأ.   |
+| **تايلاند، إندونيسيا، فيتنام** | `TH`, `ID`, `VN` | **غير مدعوم**               | غير مدعوم (`—`)       | غير مدرجة في جدول التغطية الرسمي لـ Google Address Validation API.                        |
+
+لا تستطيع الفرق العاملة عبر الهند وجنوب شرق آسيا الاعتماد على Google Address Validation API للحصول على تغطية إقليمية متجانسة. يستخرج المحلل العصبي بحجم 22 ميجابايت في Mailwoman المكوّنات محليًا عبر أكثر من 215 منطقة (مع وجود `IN` `en-Latn` حاليًا عند عمق `locality` في `targets.json` جنبًا إلى جنب مع فك ترميز DIGIPIN دون اتصال وOpenStreetMap الاختياري وBYOD SQLite). وللاطلاع على موازنات المزوّدين الإقليميين، راجع مقارناتنا المخصصة لكل من [Mappls (MapmyIndia)](/compare/mappls) و[Ola Maps](/compare/ola-maps) و[GrabMaps](/compare/grabmaps) و[OneMap (سنغافورة)](/compare/onemap).
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+اختر حجم استعلاماتك الشهري لتعرف كيف تُقارن الأسعار المُعلَنة لكل من Google Maps Platform Geocoding API Essentials وAddress Validation API Pro مقابل الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator providerIDs={["google-geocoding-api", "google-address-validation"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Google Maps مع العناوين المُخزَّنة؟"
+	intro="لنفترض دخول عنوان شقة أمريكي قياسي إلى نظام CRM أو مسار إتمام الطلب لديك. انظر إلى الفرق في الترخيص وحدود الشبكة:"
+	input="350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Google Maps"
+	chips={[
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="استدعاء عن بُعد مدفوع · تخزين مؤقت لـ 30 يومًا"
+	competitorMeta="يرسل نص المستخدم الخام عبر الشبكة، ويحسب كل استعلام وجلسة إكمال تلقائي، ويقيّد تخزين الإحداثيات بـ 30 يومًا متتاليًا."
+	mailwomanOutcome="تحليل محلي · تخزين دائم"
+	mailwomanMeta="يحلّل العنوان عبر WebAssembly في المتصفح أو في Node.js دون أي استدعاء شبكي، ثم يطابقه محليًا مع United States National Address Database لتخزين الإحداثية إلى الأبد."
+/>
+
+## لماذا تنتقل الفرق من Google Maps \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "توقّف عن الدفع مرارًا للترميز الجغرافي للعناوين نفسها",
+			body: "تعيد مراكز اللوجستيات وبوابات العقارات وخطوط CRM والمرافق معالجة العناوين الفعلية نفسها يوميًا. وبموجب قاعدة التخزين المؤقت لـ 30 يومًا لدى Google، لا يمكنك الاحتفاظ بجدول دائم مُرمَّز جغرافيًا. أما مع Mailwoman فوق السجلات الوطنية المفتوحة، فترمّز مرة واحدة وتحتفظ بالإحداثيات إلى الأبد.",
+		},
+		{
+			title: "تكاليف ثابتة متوقّعة للترميز الجغرافي والتحقق",
+			body: "وفق أسعار Google المُعلَنة، يكلّف مليون استدعاء شهري لـ Geocoding Essentials نحو $3,550/شهريًا ومليون استدعاء لـ Address Validation Pro نحو $12,155/شهريًا قبل جلسات Places Autocomplete. بينما يبقى الترخيص التجاري لـ Mailwoman ثابتًا عند $250/شهريًا ($200/شهريًا عند الدفع السنوي) لأي حجم استخدام، ويتكامل بسلاسة مع MapLibre للخرائط وOSRM أو Valhalla للتوجيه.",
+		},
+		{
+			title: "حلّل النماذج وتحقق منها دون أي استدعاءات شبكية",
+			body: "يعمل المحلل العصبي في Mailwoman مباشرة في Node.js أو داخل تبويب متصفح الزائر دون تنزيل قاعدة بيانات جغرافية. قسّم نص إتمام الطلب إلى حقول، ونبّه إلى أرقام المباني الناقصة أو الرموز البريدية الخاطئة، ونسّق الملصقات قبل إرسال أي طلب إلى الخادم.",
+		},
+		{
+			title: "سيادة البيانات الخاصة وإثبات المصدر",
+			body: "توضح كل نتيجة السجل الذي زوّد الإحداثية ومستوى دقة المطابقة. وتُبقي فرق الرعاية الصحية والجهات الحكومية وشركات التأمين العناوين الحساسة داخل شبكتها الخاصة VPC وتحمّل جداول المنشآت الخاصة محليًا.",
+		},
+	]}
+/>
+
+راجع [أسعار Google](https://developers.google.com/maps/billing-and-pricing/pricing)، و[تغطية Address Validation API](https://developers.google.com/maps/documentation/address-validation/coverage)، و[شروط الخدمة](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+
+<CompareCTA
+	heading="استبدل فواتير Google Maps المحسوبة بالاستعلام للترميز الجغرافي"
+	lead="شغّل تحليل العناوين والترميز الجغرافي محليًا بتكلفة ثابتة مع تخزين دائم للإحداثيات ودون رسوم تجاوز لكل استدعاء."
+	links={[
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "مصادر البيانات والتراخيص المتساهلة", to: "/product/data-and-licensing" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

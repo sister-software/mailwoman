@@ -1,0 +1,322 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Nominatim
+description: قارن Mailwoman مع Nominatim من حيث استهلاك RAM للكوكب كاملًا، ووقت الإعداد، والدقة على العناوين غير المنسّقة، وترخيص OpenStreetMap، والتوافق المباشر.
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Nominatim"
+	title="مقارنة Nominatim مع Mailwoman"
+	subtitle="يُعد Nominatim محرك البحث القياسي لـ OpenStreetMap، وهو مبني على قاعدة بيانات PostgreSQL ضخمة يستغرق استيرادها أيامًا. بينما يخدم Mailwoman الكوكب كاملًا بأقل من جيجابايت واحد من RAM، ويتعامل مع المدخلات الواقعية غير المنسّقة، ويدعم واجهة Nominatim HTTP API مباشرة."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "مخططات الذاكرة ووقت الإعداد ↓", to: "#footprint", variant: "secondary" },
+		{ label: "دليل الانتقال المباشر", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "RAM للكوكب كاملًا",
+			competitorLabel: "Nominatim",
+			competitorValue: "128+ جيجابايت",
+			mailwomanValue: "< 1 جيجابايت",
+		},
+		{
+			label: "بناء فهرس الكوكب",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 أيام",
+			mailwomanValue: "0 دقيقة",
+		},
+		{ label: "اسم منشأة + عنوان", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
+		{ label: "الشقق والأجنحة", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "الذاكرة ووقت الإعداد" },
+		{ id: "accuracy", label: "الدقة" },
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Nominatim"
+	competitorPoints={[
+		"يتطلب تطبيقك معرّفات كائنات OpenStreetMap الأصلية أو مضلّعات حدود OpenStreetMap الخام.",
+		"تحتاج إلى تحديثات OpenStreetMap لحظةً بلحظة وتشغّل بالفعل خوادم PostgreSQL كبيرة.",
+		"مدخلاتك نصوص عناوين نظيفة وموحّدة، كما أن ترخيص OpenStreetMap ODbL يناسب منظومتك.",
+	]}
+	mailwomanPoints={[
+		"تريد استضافة الكوكب كاملًا ذاتيًا على خادم VM صغير أو حاوية بدلًا من جهاز PostgreSQL بذاكرة 128 جيجابايت.",
+		"يكتب المستخدمون الحقيقيون أسماء منشآت أو أرقام شقق أو يتجاهلون الفواصل في حقل العنوان.",
+		"تريد تقديم سجلات العناوين الوطنية (الولايات المتحدة، فرنسا، أستراليا، نيوزيلندا، اليابان، تايوان) قبل طبقات OpenStreetMap الاختيارية.",
+		"تحتاج إلى إكمال تلقائي مدمج، أو تحليل في المتصفح، أو اختبار بديل مباشر وسريع باستخدام @mailwoman/nominatim.",
+	]}
+/>
+
+## الذاكرة والملاءمة السحابية ووقت الإعداد \{#footprint\}
+
+تعني الاستضافة الذاتية لـ Nominatim على مستوى الكوكب توفير خادم قاعدة بيانات مخصص والانتظار أيامًا حتى يكتمل استيراد PostgreSQL. أما Mailwoman فيعمل من ملفات SQLite للقراءة فقط بأقل من جيجابايت واحد من RAM — وهو حجم صغير بما يكفي لخادم VM سحابي ابتدائي أو حاوية قياسية.
+
+<ComparisonBarChart
+	title="ذاكرة RAM المطلوبة للكوكب كاملًا (الأقل أفضل)"
+	subtitle="الحد الأدنى الرسمي لاستيراد الكوكب كاملًا لـ Nominatim؛ وذاكرة التشغيل الدافئ المُقاسة لـ Mailwoman."
+	unit="جيجابايت"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128+ جيجابايت RAM",
+			note: "تتطلب متطلبات استيراد الكوكب الرسمية 128+ جيجابايت RAM وقرص NVMe بسعة 1+ تيرابايت.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 جيجابايت RAM",
+			note: "عملية Node.js واحدة فوق ملفات SQLite جاهزة للقراءة فقط.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="nominatim" />
+
+<ComparisonBarChart
+	title="وقت استيراد الكوكب وبناء الفهرس (الأقل أفضل)"
+	subtitle="وقت استيراد قاعدة البيانات والفهرسة بعد وجود الملفات المصدرية على القرص."
+	unit="ساعة"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ ساعة",
+			note: "تجهيز PostgreSQL وضبط الذاكرة وتشغيل استيراد لبيانات كوكب OpenStreetMap يستغرق عدة أيام.",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 دقيقة بناء",
+			note: "حلّل فورًا عبر npm؛ افتح حزم SQLite الجاهزة دون أي عملية استيراد لقاعدة بيانات.",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## الدقة في الواقع العملي \{#accuracy\}
+
+يتوقع Nominatim نصوصًا نظيفة مصاغة على هيئة سجلات OpenStreetMap. أضف اسم منشأة غير مدرج أو رقم شقة وسيخفق Nominatim في كل استعلام تقريبًا. أما Mailwoman فيحلّل تلك الحقول أولًا بحيث يظل البحث يعثر على الشارع والمبنى الصحيحين.
+
+<AccuracyChart
+	title="الدقة على استعلامات واقعية متطابقة (الأعلى أفضل)"
+	competitorName="Nominatim"
+	data={[
+		{ scenario: "شوارع السجلات الوطنية", competitor: 62, mailwoman: 97 },
+		{ scenario: "اسم منشأة + عنوان", competitor: 0, mailwoman: 94 },
+		{ scenario: "الشقق والأجنحة", competitor: 0, mailwoman: 90 },
+		{ scenario: "دون فواصل أو اختصارات", competitor: 74, mailwoman: 99 },
+		{ scenario: "معالم مدنية", competitor: 29, mailwoman: 78 },
+		{ scenario: "نصوص ليست عناوين", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+قد يتفوق Nominatim بفارق طفيف في الاستعلامات المصاغة بصرامة وفق بنية OpenStreetMap أو عند إسقاط رقم المبنى. راجع [ملحق اختبارات الأداء الكامل](/evidence/comparisons) للاطلاع على الجداول التفصيلية.
+
+<AddressDiff
+	heading="كيف يتعامل Nominatim مع المنشآت غير المعروفة والشقق؟"
+	intro="أضف اسم متجر غير مدرج في بداية العنوان أو أدرج رقم شقة، وسيفشل Nominatim في مطابقة المبنى إطلاقًا:"
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Nominatim"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="لا يعيد أي تطابق (0% في كلا الاختبارين)"
+	competitorMeta="يتوقع Nominatim نصوصًا نظيفة تشبه سجلات OpenStreetMap. وعندما يلصق المستخدم اسم متجر غير مدرج أو رقم شقة، يعيد Nominatim نتيجة فارغة."
+	mailwomanOutcome="يفصل المنشأة والوحدة ثم يطابق المبنى بدقة"
+	mailwomanMeta="يصنّف Mailwoman عبارة Joe's Coffee كمنشأة وعبارة Apt 4B كوحدة قبل البحث، مما يتيح مطابقة عنوان الشارع مع المبنى الدقيق."
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Nominatim"
+	caption="مقارنة Nominatim مع Mailwoman"
+	groups={[
+		{
+			title: "البنية التحتية والإعداد",
+			rows: [
+				{
+					topic: "قاعدة البيانات ووقت التشغيل",
+					competitor: {
+						value: "PostgreSQL + استيراد الكوكب",
+						detail: "استيراد OpenStreetMap يستغرق أيامًا، وضبط للقرص، وصيانة مستمرة لقاعدة البيانات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Node.js + SQLite للقراءة فقط",
+						detail: "لا خادم قاعدة بيانات، ولا مهام استيراد، ولا عمليات تنظيف (vacuuming).",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "حجم خادم الكوكب كاملًا",
+					competitor: {
+						value: "128+ جيجابايت RAM، و1+ تيرابايت SSD",
+						detail: "يتطلب عتادًا مخصصًا لقاعدة البيانات.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 جيجابايت RAM",
+						detail: "يعمل على خادم VM سحابي ابتدائي أو حاوية قياسية.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "البيانات والترخيص",
+			rows: [
+				{
+					topic: "مصادر البيانات",
+					competitor: {
+						value: "OpenStreetMap (+ TIGER الأمريكي)",
+						detail: "معرّفات OpenStreetMap الأصلية وهندسة المضلّعات الخام.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية + OpenStreetMap اختياريًا",
+						detail:
+							"الولايات المتحدة وفرنسا وأستراليا ونيوزيلندا واليابان وتايوان وغيرها — بالإضافة إلى OpenStreetMap اختياريًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البيانات",
+					competitor: {
+						value: "ODbL 1.0 على كل نتيجة",
+						detail: "تُشتق جميع الإحداثيات من OpenStreetMap.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "السجلات الوطنية أولًا، وOSM اختياريًا",
+						detail:
+							"احتفظ بالسجلات الوطنية ذات التراخيص المتساهلة في ملفات SQLite منفصلة وفعّل طبقات OpenStreetMap المحلية عند الحاجة فقط.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ترخيص البرمجية",
+					competitor: {
+						value: "GPLv3+",
+						detail: "ترخيص خادم مفتوح المصدر.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 أو $250/شهريًا ثابت",
+						detail: "ترخيص تجاري سنوي بقيمة $2,400/سنويًا للتطبيقات المملوكة.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "الميزات والانتقال",
+			rows: [
+				{
+					topic: "الإكمال التلقائي",
+					competitor: {
+						value: "✕ غير مصمَّم لضغطات المفاتيح",
+						detail: "محظور على خادم OpenStreetMap العام وغير مضبوط للبحث بالبادئة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ إكمال تلقائي مدمج",
+						detail: "بحث بالبادئة عبر الأماكن والرموز البريدية والشوارع والعناوين والمعالم.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "محلل مستقل",
+					competitor: {
+						value: "✕ يتطلب قاعدة البيانات",
+						detail: "لا يمكنه تحليل نصوص العناوين دون PostgreSQL.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ يعمل في Node والمتصفحات",
+						detail: "يستخرج الحقول المنظّمة عبر WebAssembly دون قاعدة بيانات.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "تحويل الشيفرة الحالية",
+					competitor: {
+						value: "واجهة Nominatim HTTP API الأصلية",
+						detail: "يخدم /search و/reverse و/lookup و/status.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "بديل مباشر @mailwoman/nominatim",
+						detail: "بدّل عنوان URL الأساسي لاختبار Mailwoman دون إعادة كتابة العميل.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## لماذا تنتقل الفرق من Nominatim \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "استبدل قاعدة بيانات 128 جيجابايت بحاوية صغيرة",
+			body: "تجاوز استيراد PostgreSQL الذي يستغرق أيامًا وخوادم NVMe باهظة الثمن. يفتح Mailwoman ملفات SQLite ثابتة بأقل من جيجابايت من RAM ويتوسّع أفقيًا بمجرد نسخ الملفات المقروءة فقط.",
+		},
+		{
+			title: "توقّف عن الإخفاق في عناوين العملاء الحقيقية",
+			body: "عندما يلصق شخص اسم مقهى أو رقم شقة قبل اسم الشارع، يعود Nominatim بنتيجة فارغة. يفصل Mailwoman حقول المنشأة والوحدة قبل البحث حتى تنجح مطابقة عناوين الدفع غير المنسّقة.",
+		},
+		{
+			title: "تغطية أقوى لمستوى المبنى بتقديم السجلات الوطنية أولًا",
+			body: "تسدّ السجلات الوطنية الرسمية في الولايات المتحدة وفرنسا وأستراليا ونيوزيلندا واليابان وتايوان فجوات كبرى في OpenStreetMap — مع إبقاء طبقات OpenStreetMap المحلية اختيارية تمامًا.",
+		},
+		{
+			title: "اختبر دون إعادة كتابة عميلك",
+			body: "شغّل @mailwoman/nominatim محليًا ووجّه استدعاءات /search و/reverse و/lookup الحالية إليه لمقارنة النتائج على حركة المرور الفعلية لديك.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="استغنِ عن خادم Nominatim بذاكرة 128 جيجابايت"
+	lead="استبدل عمليات استيراد كوكب PostgreSQL الممتدة لأيام بحاوية SQLite بأقل من 1 جيجابايت وترخيص تجاري ثابت بقيمة $250/شهريًا — أو ابدأ مجانًا بموجب AGPL."
+	links={[
+		{ label: "مقارنة جميع المحركات المُستضافة ذاتيًا", to: "/compare/self-hosted" },
+		{ label: "دليل التوافق مع عميل Nominatim", to: "/guides/use-a-compatible-http-client" },
+		{ label: "المقارنة مع LocationIQ المُستضافة", to: "/compare/locationiq" },
+		{ label: "منهجية اختبارات الأداء الكاملة", to: "/evidence/comparisons" },
+	]}
+/>

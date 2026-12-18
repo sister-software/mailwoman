@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: مقارنة Mailwoman مع Smarty (SmartyStreets)
+description: قارن Mailwoman مع خدمات Smarty للتحقق من العناوين الأمريكية والترميز الجغرافي لمستوى المبنى والتحقق الدولي من حيث بنود الحذف المرتبطة بالاشتراك، وحزم المنتجات المنفصلة، والخصوصية المحلية، وحدود USPS CASS.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="مقارنة Smarty مع Mailwoman"
+	subtitle="تُعد Smarty واجهة API سحابية شائعة للفرق الأمريكية التي تتطلب فحوص قابلية التوصيل البريدي USPS CASS/DPV، أو علامات العقار السكني RDI، أو إثراء العقارات عبر SmartyKey. وتنتقل الفرق إلى Mailwoman للتوقف عن دفع اشتراكات منفصلة لكل منتج — التحقق، والترميز الجغرافي لمستوى المبنى، والإكمال التلقائي، والاستعلامات الدولية — وتخزين الإحداثيات بشكل دائم دون شرط الحذف خلال 30 يومًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكاليف Smarty ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "التحقق الأمريكي عند 170 ألف/شهريًا",
+			competitorLabel: "Smarty (الولايات المتحدة فقط)",
+			competitorValue: "$485/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "إحداثيات المباني عند الإلغاء",
+			competitorLabel: "شروط Smarty القياسية",
+			competitorValue: "حذف خلال 30 يومًا",
+			mailwomanValue: "احتفاظ دائم",
+		},
+		{
+			label: "تغليف المنتجات",
+			competitorLabel: "Smarty",
+			competitorValue: "4+ منتجات SKU منفصلة",
+			mailwomanValue: "ترخيص واحد موحّد",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "معتمد",
+			mailwomanValue: "ليس CASS/DPV",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"ترسل بريدًا ورقيًا داخل الولايات المتحدة وتحتاج إلى اعتماد USPS CASS، وفحوص وجود صندوق البريد DPV، وتحديثات LACSLink/SuiteLink، أو علامات الشحن التجاري مقابل السكني RDI.",
+		"تعتمد على قائمة العناوين الرئيسية الأمريكية من Smarty (`SmartyKey`) وسمات إثراء تقييم العقارات التجارية الأمريكية.",
+		"يبقى حجمك الشهري دون 25 ألف استعلام أمريكي فقط وتفضل واجهة API سحابية دون بنية تحتية.",
+	]}
+	mailwomanPoints={[
+		"تريد تخزين إحداثيات مستوى المبنى بشكل دائم في Postgres أو Snowflake دون شراء حق احتفاظ دائم منفصل (Perpetual Retention Right) أو توقيع شهادة إتلاف خلال 40 يومًا عند الإلغاء.",
+		"يتجاوز حجمك 85 ألف استعلام/شهريًا أو يشمل التحقق والترميز الجغرافي لمستوى المبنى والإكمال التلقائي والعناوين الدولية عبر عدة منتجات Smarty SKU.",
+		"تحظر سياسات الرعاية الصحية أو التأمين أو التقنية المالية أو السيادة إرسال عناوين العملاء إلى واجهة API خارجية تحتفظ بسجلات الخادم افتراضيًا لمدة 120 يومًا.",
+		"تريد التحليل وإزالة التكرار ورفض النصوص غير العناوين محليًا (بنسبة امتناع 92.75%) بحيث لا ترسل إلى Smarty CASS إلا العناوين الفريدة الصالحة بنيويًا والموجهة للبريد.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="مقارنة Smarty مع Mailwoman"
+	groups={[
+		{
+			title: "التسعير وتجميع المنتجات",
+			rows: [
+				{
+					topic: "شرائح التحقق الأمريكي",
+					competitor: {
+						value: "$380/شهريًا (85K) · $485/شهريًا (170K)",
+						detail:
+							"تتوقف الحدود المعلنة عند 170 ألف/شهريًا (عرض سعر لما فوق ذلك)؛ ويعيد استنفاد الحد رمز HTTP 402 Payment Required.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة بأي حجم للعناوين الأمريكية والعالمية. الاستضافة منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "حزم مستوى المبنى والإكمال التلقائي والعالمي",
+					competitor: {
+						value: "تُفوتر كاشتراكات منفصلة",
+						detail:
+							"لكل من US Rooftop Geocoding (بدءًا من $125/شهريًا) وUS Autocomplete Pro وInternational Verification (بدءًا من $95/شهريًا) وInternational Geocoding (بدءًا من $128/شهريًا) باقة مستقلة.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ منصة واحدة موحّدة",
+						detail:
+							"محلل عالمي بحجم 22 ميجابايت، وWebAssembly للمتصفح، وإكمال تلقائي محلي، و26 سجلًا وطنيًا بالإضافة إلى OpenStreetMap تحت ترخيص ثابت واحد.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "الاحتفاظ والخصوصية ونطاق USPS",
+			rows: [
+				{
+					topic: "الاحتفاظ بإحداثيات مستوى المبنى عند الإلغاء",
+					competitor: {
+						value: "✕ حذف خلال 30 يومًا + شهادة موقّعة",
+						detail:
+							"تتطلب شروط High-Accuracy Geocode Data لدى Smarty حذف جميع النسخ خلال 30 يومًا وتقديم شهادة إتلاف موقّعة من مسؤول خلال 40 يومًا ما لم تشترِ Perpetual Retention Right.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ التخزين الدائم مشمول",
+						detail:
+							"احتفظ بالإحداثيات المُرمَّزة جغرافيًا من السجلات الوطنية المفتوحة وOpenStreetMap بشكل دائم دون أي شرط حذف بعد الإلغاء.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ بيانات USPS معتمدة",
+						detail:
+							"تتحقق من نقاط التسليم الأمريكية النشطة، وحالة الشغور، وLACSLink وSuiteLink، وتصنيف RDI السكني مقابل التجاري.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ ليس أداة تحقق CASS/DPV",
+						detail:
+							"يتولى Mailwoman التحليل العصبي، والتحقق البنيوي، وإزالة التكرار، والترميز الجغرافي لمستوى المبنى بدلًا من اعتماد صناديق بريد USPS.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "بيانات PII للعملاء والاحتفاظ بالسجلات",
+					competitor: {
+						value: "API سحابية (سجلات 120 يومًا افتراضيًا)",
+						detail:
+							"تبقى المدخلات المنظّفة على خوادم Smarty لمدة تصل إلى 120 يومًا ما لم يتم تفعيل Enhanced Data Privacy.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ دون تسرب PII (VPC / المتصفح)",
+						detail: "يعمل محليًا في Node.js أو حاويات `--network none` أو WebAssembly بالمتصفح دون أي حركة شبكة صادرة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة تفاعلية للتكلفة \{#cost\}
+
+قارن شرائح التحقق من العناوين الأمريكية المعلنة لدى Smarty (من 1 ألف إلى 170 ألف/شهريًا، مع عروض أسعار مخصصة فوق 170 ألفًا) إلى جانب واجهات تحقق أخرى مع الترخيص الثابت لـ Mailwoman.
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	heading="كيف تتعامل Smarty مع تحليل الوحدات وتخزين إحداثيات المباني؟"
+	intro="شاهد ما يحدث عندما يلصق عميل رقم شقة قبل اسم الشارع في مسار عمل يحتاج إلى الحقول المنظّمة وإحداثيات مستوى المبنى المخزّنة معًا:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="حزمتان منفصلتان: التحقق الأمريكي + مستوى المبنى"
+	competitorMeta="يُحتسب ضمن حصتي التحقق ومستوى المبنى الشهريتين بشكل منفصل، ويسجّل المدخلات على خوادم Smarty، ويقيّد الاحتفاظ بإحداثيات الدقة العالية بعد الإلغاء."
+	mailwomanOutcome="تحليل وترميز محليًا · تخزين دائم"
+	mailwomanMeta="يحلّل في WebAssembly بالمتصفح أو Node.js دون أي استدعاء API، ويطابق محليًا مع US National Address Database، ويحتفظ بالإحداثيات بشكل دائم."
+/>
+
+## لماذا تنتقل الفرق من Smarty — أو تضع Mailwoman أمامها \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "احتفظ بقاعدة بياناتك المُرمَّزة جغرافيًا إلى الأبد دون شهادة إتلاف",
+			body: "تحظر شروط الترميز الجغرافي عالي الدقة لدى Smarty الاحتفاظ بإحداثيات مستوى المبنى بعد الإلغاء ما لم تشترِ Perpetual Retention Right منفصلًا — مع اشتراط الحذف خلال 30 يومًا وشهادة موقّعة من مسؤول خلال 40 يومًا. يطابق Mailwoman السجلات الوطنية المفتوحة التي يمكنك تخزينها بشكل دائم.",
+		},
+		{
+			title: "ادمج أربعة اشتراكات Smarty منفصلة في ترخيص واحد بقيمة $250/شهريًا",
+			body: "تتراكم تكلفة شراء US Verification ($380–$485/شهريًا عند 85K–170K) وUS Rooftop Geocoding وUS Autocomplete Pro وInternational Verification بسرعة — ويعيد بلوغ حد الشريحة رمز HTTP 402. يجمع Mailwoman التحليل العالمي والإكمال التلقائي والترميز الجغرافي المحلي تحت ترخيص ثابت واحد.",
+		},
+		{
+			title: "صفِّ المدخلات غير النظيفة مسبقًا قبل الدفع لـ USPS CASS",
+			body: "إذا كان مسار الشحن لديك يتطلب فعلًا علامات USPS DPV أو RDI من Smarty، فشغّل Mailwoman أمامه. يحلّل Mailwoman نصوص الدفع غير المنسّقة ويزيل التكرارات ويرفض النصوص غير العناوين محليًا (بنسبة امتناع 92.75%) فلا تدفع لـ Smarty إلا مقابل العناوين البريدية الفريدة والنظيفة.",
+		},
+		{
+			title: "أبقِ بيانات PII الصحية والتأمينية والمالية داخل شبكتك الخاصة VPC",
+			body: "لا يغادر أي عنوان عميل بنيتك التحتية، مما يلغي الاحتفاظ بسجلات المزوّد لمدة 120 يومًا ومراجعات المعالجين الفرعيين الخارجيين.",
+		},
+	]}
+/>
+
+راجع [أسعار Smarty US Address Verification](https://www.smarty.com/pricing/us-address-verification) و[شروط Smarty High-Accuracy Geocode Data](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data).
+
+<CompareCTA
+	heading="حلّل وأزل التكرار ورمّز جغرافيًا محليًا بتكلفة ثابتة"
+	lead="شغّل Mailwoman في Node.js أو WebAssembly بالمتصفح أو حاوية معزولة عن الشبكة مع تخزين دائم للإحداثيات ودون سقوف استعلام شهرية."
+	links={[
+		{ label: "مقارنة جميع واجهات API للتحقق من العناوين", to: "/compare/address-validation-apis" },
+		{ label: "إتمام الطلب في التجارة الإلكترونية وإدخال النماذج", to: "/features/ecommerce-checkout" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

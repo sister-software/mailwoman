@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman مقابل Amazon Location Service
+description: قارن Mailwoman مع AWS Amazon Location Service Places Geocode (Core وStored) من حيث رسوم تخزين الإحداثيات وقابلية النقل عبر السحب ومكان بقاء بيانات PII وتحليل العناوين المستقل.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service مقابل Mailwoman"
+	subtitle="يناسب Amazon Location Service الفرق التي تعمل بالكامل داخل AWS IAM وتريد بيانات HERE أو Grab مُدارة دون ملفات محلية. وتنتقل الفرق إلى Mailwoman للتخلص من رسوم النتائج المُخزَّنة البالغة $4 لكل 1,000 طلب، والتشغيل خارج AWS أو داخل شبكات معزولة، وتحليل العناوين أحادية السطر غير المنسّقة محليًا."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "احسب وفورات AWS ↓", to: "#cost", variant: "secondary" },
+		{ label: "ابدأ مجانًا بموجب AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون استعلام مُخزَّن/شهريًا",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "التخزين في شريحة Core",
+			competitorLabel: "Amazon Core",
+			competitorValue: "محظور",
+			mailwomanValue: "تخزين دائم",
+		},
+		{
+			label: "التشغيل السحابي ودون اتصال",
+			competitorLabel: "Amazon Location",
+			competitorValue: "AWS cloud API",
+			mailwomanValue: "أي مضيف / متصفح",
+		},
+		{
+			label: "محلل مستقل",
+			competitorLabel: "Amazon Location",
+			competitorValue: "لا يوجد",
+			mailwomanValue: "22 ميجابايت مدمج",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "لماذا تنتقل الفرق" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"يعمل عبء العمل لديك حصريًا داخل AWS وتريد فوترة AWS موحدة مع سياسات IAM وبيانات GrabMaps (جنوب شرق آسيا) أو نقاط الاهتمام التجارية من HERE مُدارة بالكامل.",
+		"تحتاج إلى التوجيه المُدار خطوة بخطوة والسياج الجغرافي ومتتبّعات الأجهزة ضمن واجهة AWS API واحدة.",
+		"يبقى حجم الترميز الجغرافي المُخزَّن لديك صغيرًا بما يكفي لتكون تكلفة $4 لكل 1,000 استدعاء أقل من ترخيص ثابت.",
+	]}
+	mailwomanPoints={[
+		"تخزّن الإحداثيات المُرمَّزة جغرافيًا في Postgres أو Snowflake أو نظام CRM وتريد تجنّب قفزة Amazon Location بمقدار 8x من شريحة Core ($0.50 لكل 1,000 طلب) إلى شريحة Stored ($4 لكل 1,000 طلب).",
+		"تشغّل خدماتك عبر عدة مزوّدي سحابة أو مراكز بيانات محلية أو Cloudflare Workers أو شبكات سيادية معزولة عن الإنترنت.",
+		"تحتاج إلى محلل عناوين عصبي مستقل يعمل في Node.js أو عبر WebAssembly في المتصفح دون أي استدعاءات API.",
+		"تحتاج إلى إثبات مصدر على مستوى السجل، أو جداول عناوين خاصة بك (BYOD)، أو سجلات وطنية رسمية مفصولة عن طبقات OpenStreetMap الاختيارية.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="مقارنة Amazon Location Service مع Mailwoman"
+	groups={[
+		{
+			title: "شرائح التكلفة والتخزين",
+			rows: [
+				{
+					topic: "الاستعلامات المؤقتة (Core)",
+					competitor: {
+						value: "$0.50 لكل 1,000 (دون تخزين)",
+						detail: "تحظر شريحة Core تخزين الإحداثيات أو النتائج المشتقة بعد العرض العابر.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "استعلامات محلية غير محدودة لأي حجم استخدام. تكاليف الاستضافة والبيانات منفصلة.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التخزين الدائم (Stored)",
+					competitor: {
+						value: "$4.00 لكل 1,000 ($4,000/شهريًا لمليون طلب)",
+						detail: "يتطلب حفظ النتائج في قاعدة بياناتك استخدام وحدة Stored SKU بسعر يعادل 8 أضعاف شريحة Core.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ تخزين دائم بسعر $250/شهريًا",
+						detail: "خزّن الإحداثيات بشكل دائم بموجب تراخيص البيانات المفتوحة دون أي رسوم تخزين لكل سجل.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "وقت التشغيل والخصوصية وقابلية النقل",
+			rows: [
+				{
+					topic: "حدود النشر",
+					competitor: {
+						value: "مناطق AWS فقط",
+						detail: "يتطلب بيانات اعتماد AWS واستدعاءات API صادرة إلى نقاط نهاية Amazon Location.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ أي سحابة أو متصفح أو بيئة معزولة",
+						detail: "يعمل في Node.js وDocker وCloudflare Workers أو عبر WebAssembly في المتصفح بأقل من 1 جيجابايت RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "التحليل المستقل ورفض النصوص العشوائية",
+					competitor: {
+						value: "✕ API عن بُعد فقط",
+						detail: "كل نص مشوّه أو ملاحظة توصيل يستهلك طلب API مدفوعًا.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ نموذج عالمي محلي بحجم 22 ميجابايت",
+						detail: "يستخرج المكوّنات دون اتصال ويمتنع عن 92.75% من النصوص غير العناوين قبل البحث.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "طبقات العناوين الخاصة وسجل التدقيق",
+					competitor: {
+						value: "صندوق أسود لمزوّد تجاري",
+						detail: "لا يمكن ربط جداول CSV خاصة بالعملاء أو فحص إثبات مصدر البيانات المفتوحة لكل صف.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite + إثبات المصدر",
+						detail: "اربط سجلات العملاء الخاصة جنبًا إلى جنب مع مجموعات البيانات الوطنية مع ختم المصدر لكل نتيجة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن الأسعار المُعلَنة لشريحتي Core (دون تخزين) وStored ($4 لكل 1,000 طلب) في Amazon Location Service مقابل الترخيص الثابت لـ Mailwoman عبر أي حجم شهري.
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="كيف يتعامل Amazon Location مع عناوين الأعمال المُخزَّنة؟"
+	intro="عندما يدخل سجل لوجستي يبدأ باسم شركة ورقم مكتب إلى نظام ERP لديك، يؤدي حفظ الإحداثية المطابَقة إلى قفزة بمقدار 8 أضعاف في وحدة SKU:"
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="يُفوتر كاستدعاء Stored ($4 لكل 1,000) لحفظه"
+	competitorMeta="يتطلب حفظ الإحداثية في نظام ERP أو CRM شريحة Stored API وينقل سجلات العملاء الخام إلى نقاط نهاية AWS."
+	mailwomanOutcome="تحليل وترميز جغرافي محلي · تخزين دائم"
+	mailwomanMeta="يفصل اسم الشركة ورقم المكتب محليًا، ويطابق السجل مع United States National Address Database داخل شبكتك الخاصة VPC، ويخزّن الإحداثية بشكل دائم."
+/>
+
+## لماذا تنتقل الفرق من Amazon Location Service \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "ألغِ مضاعفة التخزين الدائم بمقدار 8x",
+			body: "يبدو سعر شريحة Core البالغ $0.50 لكل 1,000 طلب منخفضًا حتى تحفظ إحداثية في قاعدة بيانات، مما يفعّل سعر Stored البالغ $4.00 لكل 1,000 طلب ($4,000/شهريًا لمليون سجل). يتيح لك Mailwoman تخزين كل إحداثية مطابَقة بشكل دائم تحت ترخيص واحد بقيمة $250/شهريًا.",
+		},
+		{
+			title: "شغّله في أي مكان دون تقييد بـ AWS",
+			body: "يعمل Mailwoman كحزمة npm أو حاوية عديمة الحالة فوق SQLite للقراءة فقط أو Cloudflare Worker أو وحدة WebAssembly في المتصفح. احتفظ بمحرك العناوين نفسه عبر AWS وGCP وAzure والسحب الأوروبية السيادية وأجهزة المطورين.",
+		},
+		{
+			title: "حلّل النماذج غير المنسّقة وصفِّ النصوص العشوائية قبل الترميز الجغرافي",
+			body: "بدلًا من الدفع لنقطة نهاية سحابية كي تفشل عند ملاحظات التوصيل أو ملفات الاستيراد المشوّهة، يحلّل Mailwoman النص أحادي السطر محليًا وينبّه إلى الحقول الناقصة في المتصفح ويمتنع عن المدخلات التي ليست عناوين.",
+		},
+		{
+			title: "أحضر سجلات العناوين الخاصة بك",
+			body: "غالبًا ما تحتفظ شركات الاتصالات والمرافق واللوجستيات بجداول مواقع خاصة أو سجلات وطنية مرخّصة. يبني Mailwoman طبقات SQLite خاصة ومعزولة دون خلطها بمجموعات البيانات المفتوحة.",
+		},
+	]}
+/>
+
+راجع [أسعار Amazon Location Service](https://aws.amazon.com/location/pricing/) و[وثائق GrabMaps في Amazon Location](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html). وللاطلاع على موازنات مزوّدي البيانات في جنوب شرق آسيا (`ap-southeast-1` و`ap-southeast-5`)، اقرأ [GrabMaps مقابل Mailwoman](/compare/grabmaps).
+
+<CompareCTA
+	heading="خزّن الإحداثيات المُرمَّزة جغرافيًا دون شريحة Stored المضاعفة 8x"
+	lead="شغّل تحليل العناوين والترميز الجغرافي محليًا داخل بنيتك التحتية دون تقييد سحابي أو رسوم إضافية لتخزين السجلات."
+	links={[
+		{ label: "GrabMaps مقابل Mailwoman (AWS APAC)", to: "/compare/grabmaps" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+		{ label: "الأمان وسيادة البيانات", to: "/features/security-and-sovereignty" },
+		{ label: "تثبيت Mailwoman محليًا", to: "/start" },
+	]}
+/>

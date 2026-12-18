@@ -1,0 +1,170 @@
+---
+title: استخدام خادم Mailwoman MCP
+description: ثبّت خادم MCP عبر stdio، وسجّله في Codex CLI أو عميل MCP، وتحقق من استدعاءات التحليل والترميز الجغرافي والبحث عن نقاط الاهتمام، وتعرّف على الأدوات التي تحتاج إلى بيانات محلية.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# استخدام خادم Mailwoman MCP
+
+استخدم هذا الإجراء لتزويد عميل MCP، مثل Codex CLI أو Claude Code أو أي وكيل آخر، بأدوات التحليل والترميز الجغرافي ونقاط الاهتمام في Mailwoman. يعمل `@mailwoman/mcp` كخادم stdio: يبدأه العميل كعملية فرعية ويتبادل معه رسائل JSON-RPC عبر الإدخال والإخراج القياسيين.
+
+## المتطلبات الأساسية
+
+<CommonPrerequisites />
+
+ثبّت الخادم إلى جانب `mailwoman`:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/mcp
+```
+
+يعمل `mailwoman_parse` دون تثبيت أي قواعد بيانات جغرافية. أما `mailwoman_geocode` و`mailwoman_poi_search` و`mailwoman_overpass_export` فتحتاج إلى قاعدة بيانات مرشّحي الأماكن، إضافةً إلى قواعد بيانات نقاط العناوين ونقاط الاهتمام الاختيارية تحت `$MAILWOMAN_DATA_ROOT`:
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull poi
+npx mailwoman data pull us --only us-dc
+```
+
+تغطي حزمة `poi` المنشورة الولايات المتحدة وكندا والمكسيك وفرنسا. وتوسّع البناءات المحلية العالمية لملف `poi.db` تغطية نقاط الاهتمام لتشمل العالم كله عند وضعها في `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`.
+
+## 1. تسجيل الخادم لدى عميلك
+
+الملف التنفيذي للخادم هو `mailwoman-mcp`. وتضبط كل أداة مسجَّلة تلميحات MCP التالية: `readOnlyHint: true` و`destructiveHint: false` و`idempotentHint: true` و`openWorldHint: false`. شغّل `npx mailwoman-mcp --help` لفحص خيارات سطر الأوامر.
+
+### Codex CLI
+
+أضف إدخال خادم إلى `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.mailwoman]
+command = "npx"
+args = ["mailwoman-mcp"]
+
+[mcp_servers.mailwoman.env]
+MAILWOMAN_DATA_ROOT = "/home/you/mailwoman-data"
+```
+
+### العملاء الذين يستخدمون JSON بصيغة `mcpServers`
+
+تقبل العملاء التي تقرأ تهيئة JSON بصيغة `mcpServers` (مثل Claude Code وClaude Desktop وCursor) إدخالًا بهذا الشكل:
+
+```json
+{
+	"mcpServers": {
+		"mailwoman": {
+			"command": "npx",
+			"args": ["mailwoman-mcp"],
+			"env": { "MAILWOMAN_DATA_ROOT": "/home/you/mailwoman-data" }
+		}
+	}
+}
+```
+
+اضبط `MAILWOMAN_DATA_ROOT` على مسار مطلق، لأن العميل قد يبدأ الخادم دون متغيرات بيئة الصدفة لديك. وإذا كان العميل يبدأ الخادم خارج المشروع الذي ثبّتّه فيه، فأعطِ المسار الكامل إلى `node_modules/.bin/mailwoman-mcp` كقيمة لـ `command`.
+
+عند وجود `$MAILWOMAN_DATA_ROOT/db/poi/poi.db` (أو اختيار POI نشط)، تكتشفه أداة `mailwoman_poi_search` تلقائيًا. وعند وجود `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` (المبني عبر `mailwoman gazetteer build poi rollups`)، تكتشفه أداة `mailwoman_poi_aggregate` تلقائيًا. ولا تمرّر `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` أو `["mailwoman-mcp", "--poi-rollups-db", "/path/to/poi-rollups.db"]` في `args` إلا عندما تريد الإشارة إلى قواعد بيانات POI مختلفة. ومرّر `"--telecom"` لإتاحة أدوات FCC الأمريكية الأربع الخاصة بالنطاق العريض والجهات المقدّمة للتقارير أيضًا.
+
+## 2. فحص الخادم باستدعاء واحد
+
+ثبّت حزمة MCP TypeScript SDK واحفظ هذا السكربت باسم `mcp-check.ts`. يبدأ السكربت الخادم بالطريقة نفسها التي يبدأه بها العميل، ويسرد الأدوات الافتراضية، ويستدعي التحليل والترميز الجغرافي والبحث عن نقاط الاهتمام:
+
+```sh npm2yarn
+npm install @modelcontextprotocol/sdk
+```
+
+استخدم الفحص أدناه الإصدار 1.32.2 من `@modelcontextprotocol/sdk`. وقد يحسم تثبيت غير مثبّت الإصدار على إصدار أحدث من SDK.
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js"
+
+// Pass the shell's environment, including MAILWOMAN_DATA_ROOT, to the server.
+const env: Record<string, string> = {}
+
+for (const [key, value] of Object.entries(process.env))
+	if (value != null) {
+		env[key] = value
+	}
+
+const transport = new StdioClientTransport({ command: "npx", args: ["mailwoman-mcp"], env, stderr: "ignore" })
+const client = new Client({ name: "mcp-check", version: "1.0.0" })
+
+await client.connect(transport)
+
+const { tools } = await client.listTools()
+
+console.log(`tools: ${tools.map((tool) => tool.name).join(", ")}`)
+
+for (const [name, args] of [
+	["mailwoman_parse", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_geocode", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_poi_search", { query: "find all the Chinese restaurants in London", limit: 20 }],
+	[
+		"mailwoman_poi_aggregate",
+		{ category: "Chinese restaurants", group_by: "locality", country: "GB", metric: "count", limit: 10 },
+	],
+] as const) {
+	const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }))
+
+	console.log(`\n${name} isError: ${result.isError ?? false}`)
+
+	for (const part of result.content)
+		if (part.type === "text") {
+			console.log(part.text)
+		}
+}
+
+await client.close()
+```
+
+شغّل سكربت الفحص:
+
+```sh
+node mcp-check.ts
+```
+
+يسرد السطر الأول الأدوات الافتراضية السبع:
+
+```text
+tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_poi_search, mailwoman_poi_aggregate, mailwoman_overpass_export, mailwoman_layer_manifest
+```
+
+تعيد `mailwoman_parse` حمولة تحليل مدمجة (`input` و`normalized` و`locale` و`kind` و`tree` و`faults`). مرّر `verbose: true` لتضمين `offsetMap` و`tokenClasses` وتوقيتات المراحل.
+
+وتعيد `mailwoman_geocode` كائن النتيجة نفسه الذي يعيده `mailwoman geocode`، مضافًا إليه `applied` الذي يصف اللغة المحلية ونطاق البلد النشطين.
+
+تقبل `mailwoman_poi_search` استعلامات باللغة الطبيعية أو استعلامات مهيكلة (`"find all the Chinese restaurants in London"` أو `"Chinese restaurants in London"`). تمسح الاستعلامات التي تستخدم `in <place>` المربع المحيط بنقطة الارتكاز المحسومة، بينما تبحث الاستعلامات التي تستخدم `near <place>` شعاعيًا حول إحداثية نقطة الارتكاز. وتتضمن كل استجابة مُنفَّذة `results` (مع الإحداثيات و`street` والمسافة والتسلسل الهرمي في Who's On First عند توفره) وبيانات `search` الوصفية (`scope` و`totalMatched` و`returned` و`offset` و`limit` و`truncated`) لترقيم الصفحات.
+
+ترتّب `mailwoman_poi_aggregate` المدن أو الأقاليم أو البلدان حسب عدد نقاط الاهتمام المرصودة، أو المعدل المشتق لكل 100 ألف نسمة، أو الحصة من الفئة الأم (مثل `chinese_restaurant / restaurant`) باستخدام `poi-rollups.db`. وتُبلغ كل استجابة عن `coverage_basis: "source_present"`، ومصدر أعداد السكان المعيارية وتعارضاتها، وبيانات `transcontinental` صريحة لتجميعات القارات (`"europe"` و`"asia"`)، و`regionClaim`، وفرضيات استنتاجية مهيكلة (`fact` و`deduction` و`estimate` و`hypothesis`) كلما أمكن لتغطية المصادر المتفرقة أو دقة التصنيف أن تشوّه الترتيب.
+
+تستعلم `mailwoman_places_in_bbox` عن الأماكن الإدارية في Who's On First المتقاطعة مع مربع محيط WGS-84 (`min_lon` و`min_lat` و`max_lon` و`max_lat`)، وتعيد مساحة تقاطع المضلعات الدقيقة عند وجود `wof-polygons*.db` أو تشير إلى `containment: "bbox"` عندما يفتقر المكان إلى مضلع.
+
+## 3. تعرّف على الأدوات التي تحتاج إلى بيانات محلية
+
+تستخدم رسالة خطأ الخادم كلمة "gazetteer" للإشارة إلى أي قاعدة بيانات محلّل: قاعدة بيانات المرشّحين أو مستخرجات Who's On First. وإذا لم يعثر الخادم على أي منهما، تعيد أدوات `mailwoman_geocode` و`mailwoman_poi_search` و`mailwoman_overpass_export` القيمة `isError: true` مع الأمر `mailwoman data pull places` بينما تبقى عملية الخادم قيد التشغيل.
+
+| الأداة                                                                                                               | الوضع الافتراضي        | البيانات التي تحتاجها                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman_parse`                                                                                                    | مفعّلة                  | لا شيء للتحليل العادي. تحتاج إلى المعجم الجغرافي (Gazetteer) عند ضبط `poi: true`.                                                         |
+| `mailwoman_geocode`                                                                                                  | مفعّلة                  | المعجم الجغرافي (Gazetteer) في `$MAILWOMAN_DATA_ROOT`، بالإضافة إلى نقاط عناوين للوصول إلى دقة مستوى المبنى (Rooftop).                    |
+| `mailwoman_places_in_bbox`                                                                                           | مفعّلة                  | `admin-global-priority.db` (إضافةً إلى `wof-polygons*.db` اختياريًا للاحتواء الدقيق بالمضلع).                                               |
+| `mailwoman_poi_search`                                                                                               | مفعّلة                  | المعجم الجغرافي (Gazetteer) بالإضافة إلى `poi.db` (يُكتشَف تلقائيًا من `$MAILWOMAN_DATA_ROOT` أو يُمرَّر عبر `--poi-db` / `poi_database_path`). |
+| `mailwoman_poi_aggregate`                                                                                            | مفعّلة                  | `poi-rollups.db` بالإضافة إلى `admin-global-priority.db` (يُكتشَف تلقائيًا من `$MAILWOMAN_DATA_ROOT` أو يُمرَّر عبر `--poi-rollups-db`).        |
+| `mailwoman_overpass_export`                                                                                          | مفعّلة                  | المعجم الجغرافي (Gazetteer) لحسم نقطة الارتكاز. تطبع استعلام OverpassQL مقيَّدًا بالبلد ولا تنفّذه أبدًا.                                      |
+| `mailwoman_layer_manifest`                                                                                           | مفعّلة                  | المسار (`database_path`) إلى قاعدة بيانات طبقة تحتوي على `layer_manifest`. تعيد `coverage: null` عند غياب `layer_coverage`.               |
+| `mailwoman_bdc_filing_landscape` و`mailwoman_plausibility_check` و`mailwoman_filer_lookup` و`mailwoman_filer_family` | اختيارية (`--telecom`) | مسار `bdc.db` أو `filer.db` الخاص بـ US FCC (والمعجم الجغرافي (Gazetteer) عندما ترمّز `mailwoman_plausibility_check` الحقل `address`).     |
+
+## مواضيع ذات صلة
+
+- يشرح [ترتيب نقاط الاهتمام ومقارنتها عبر المدن والبلدان](./aggregate-pois.mdx) كيفية بناء `poi-rollups.db` وقراءة الحقول المعرفية التي تعيدها `mailwoman_poi_aggregate`.
+- يشرح [العثور على الأماكن الإدارية داخل مربع محيط](./find-places-in-bbox.mdx) كلًا من `mailwoman places --bbox` و`placesIntersecting` و`mailwoman_places_in_bbox`.
+- يشرح [الترميز الجغرافي لملف من العناوين](../tutorials/geocode-a-file.mdx) حقول نتيجة الترميز الجغرافي.
+- يشرح [فحص عملية تحليل](../tutorials/inspect-a-parse.mdx) شجرة التحليل وإزاحاتها.
+- يسرد [البيانات واللغات المحلية](../reference/data-and-locales.mdx) حزم البيانات المنشورة.

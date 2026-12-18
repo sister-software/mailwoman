@@ -1,0 +1,261 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: "Mailwoman مقابل واجهات API للتحقق من العناوين (Smarty وLoqate وMelissa وLob)"
+description: قارن Mailwoman مع Smarty وLoqate وMelissa وInformatica AddressDoctor وLob وDelhivery وShiprocket من حيث التحليل وتغطية الهند وجنوب شرق آسيا وتكلفة الترميز الجغرافي على مستوى المبنى ($10–$41+ لكل 1,000 طلب مقابل $250/شهريًا) وحدود USPS CASS/DPV.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="واجهات التحقق"
+	title="Smarty وLoqate وMelissa وLob مقابل Mailwoman"
+	subtitle="تتألق أدوات التحقق البريدي المتخصصة عندما تحتاج إلى شهادة قابلية التسليم البريدي USPS CASS/DPV أو عمليات بحث Royal Mail PAF للمراسلات الورقية. وتنتقل الفرق إلى Mailwoman عندما تدفع $10–$41+ لكل 1,000 استدعاء لمجرد تحليل نصوص الإدخال غير المنسّقة، أو إزالة التكرار من أنظمة CRM، أو الحصول على إحداثيات على مستوى المبنى."
+	actions={[
+		{ label: "اشترِ ترخيصًا تجاريًا", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "قارن تكاليف التحقق ↓", to: "#cost", variant: "secondary" },
+		{ label: "دليل التحقق من العناوين", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "عند مليون سجل/شهريًا",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "$10K–$41K/شهريًا",
+			mailwomanValue: "$250/شهريًا",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "معتمد",
+			mailwomanValue: "ليس CASS/DPV",
+		},
+		{
+			label: "وجهة بيانات PII للعملاء",
+			competitorLabel: "أدوات التحقق السحابية",
+			competitorValue: "سحابة المزوّد",
+			mailwomanValue: "محلي / معزول",
+		},
+		{
+			label: "رفض النصوص العشوائية",
+			competitorLabel: "أدوات تحقق قائمة على القواعد",
+			competitorValue: "فشل مدفوع",
+			mailwomanValue: "امتناع محلي 92.75%",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "أوجه المقارنة" },
+		{ id: "india-sea", label: "تغطية الهند وجنوب شرق آسيا" },
+		{ id: "cost", label: "حاسبة التكلفة" },
+		{ id: "why-switch", label: "أين يناسبك Mailwoman" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty أو Loqate أو Melissa أو Lob"
+	competitorPoints={[
+		"تطبع مراسلات ورقية بكميات كبيرة وتحتاج قانونيًا إلى شهادة USPS CASS أو تأكيد قابلية التسليم DPV أو تحديثات تغيير العنوان NCOA للحصول على خصومات البريد.",
+		"تحتاج إلى فحوص Royal Mail PAF التجارية أو التحقق من وجود صناديق البريد لدى شركات النقل (مثل التأكد مما إذا كانت الوحدة Suite 4B تستقبل البريد حاليًا).",
+		"تريد مزوّد SaaS مُستضاف يتولى عقود البيانات البريدية الوطنية التجارية نيابةً عنك.",
+	]}
+	mailwomanPoints={[
+		"تدفع $10–$41 لكل 1,000 رصيد تحقق فقط لتحليل النماذج أحادية السطر أو توحيد السجلات أو إزالة التكرار في جداول CRM أو الترميز الجغرافي على مستوى المبنى.",
+		"تريد تنظيف المدخلات وتحليلها وتصفية النصوص غير العناوين محليًا أولًا، بحيث لا ترسل إلى أداة التحقق CASS/DPV إلا العناوين النهائية المعدّة للإرسال البريدي.",
+		"تمنع لوائح الرعاية الصحية أو التأمين أو التقنية المالية أو الجهات الحكومية إرسال أسماء العملاء وعناوينهم إلى واجهات SaaS خارجية للتحقق.",
+		"ترخّص بالفعل مجموعات بيانات وطنية (مثل OS AddressBase Core) وتريد تشغيلها محليًا جنبًا إلى جنب مع 26 سجل عناوين وطنيًا مفتوحًا.",
+	]}
+/>
+
+## أوجه المقارنة \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="مقارنة واجهات API للتحقق من العناوين مع Mailwoman"
+	groups={[
+		{
+			title: "النطاق والاعتماد البريدي",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ قابلية تسليم بريدي معتمدة",
+						detail: "يتحقق من نقاط التسليم النشطة لدى USPS وحالات الشغور وأهلية خصومات البريد.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ ليس أداة تحقق CASS/DPV",
+						detail:
+							"ينفّذ Mailwoman التحليل الهيكلي وفحص صيغة الرموز البريدية والمطابقة الجغرافية بدلًا من اعتماد وجود صناديق البريد لدى USPS.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "تحليل المدخلات غير المنسّقة وإزالة التكرار",
+					competitor: {
+						value: "استدعاءات عن بُعد محسوبة بالاستعلام",
+						detail:
+							"يفرض رسومًا على كل عملية بحث حتى عند الأخطاء الإملائية أو ملاحظات التوصيل أو إعادة تشغيل مهام ETL الداخلية.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ محلل عصبي محلي غير محدود",
+						detail:
+							"يحلّل أسماء المتاجر والشقق وصناديق البريد والتقاطعات ونصوص CJK محليًا مع امتناع بنسبة 92.75% عن النصوص غير العناوين.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "الترميز الجغرافي على مستوى المبنى وBYOD",
+					competitor: {
+						value: "إضافة مدفوعة في باقات أعلى",
+						detail: "غالبًا ما تتطلب إحداثيات مستوى المبنى شرائح أعلى سعرًا (مثل Smarty Rooftop وLoqate Geocode).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ طبقات SQLite محلية مشمولة",
+						detail:
+							"يتضمن 26 سجلًا وطنيًا مفتوحًا بالإضافة إلى OpenStreetMap، ويدعم جداول العملاء الخاصة أو OS AddressBase.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "التكلفة ومكان بقاء البيانات",
+			rows: [
+				{
+					topic: "السعر المُعلَن لكل 1,000 استدعاء",
+					competitor: {
+						value: "$10–$41+ لكل 1,000 استدعاء",
+						detail:
+							"يبلغ السعر المُعلَن لباقة Lob Growth نحو $10 لكل 1,000 استدعاء، وGoogle Address Validation عند $17 لكل 1,000، وحزم أرصدة Loqate قرابة $41 لكل 1,000.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "مجاني (AGPL) أو $250/شهريًا ثابت",
+						detail: "السعر الثابت نفسه سواء نظّفت 50 ألف سجل أو 50 مليون سجل شهريًا.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "مكان بقاء بيانات PII للعملاء",
+					competitor: {
+						value: "سحابة SaaS تابعة لطرف ثالث",
+						detail:
+							"ينتقل كل عنوان عميل إلى API خارجية تابعة للمزوّد (تقدم Melissa ملفات تنفيذية تقليدية للتثبيت المحلي بعرض سعر مخصص).",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ محلي أو VPC أو المتصفح أو معزول",
+						detail: "يعمل بالكامل داخل بيئة التشغيل الخاصة بك أو تبويب المتصفح دون أي قياسات صادرة.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## قابلية التسليم في الهند وجنوب شرق آسيا \{#india-sea\}
+
+تواجه واجهات الاعتماد البريدي المبنية حول USPS CASS الأمريكي أو Royal Mail PAF البريطاني قيودًا بنيوية في جنوب آسيا وجنوب شرقها، حيث لا تنشر هيئات البريد الوطنية ملفات نقاط تسليم على مستوى الشارع مماثلة لتغطية PAF الغربية، وتختلط العناوين الفعلية بالمعالم والأحياء الفرعية والأزقّة (`gang` و`soi`) والتقسيمات الإدارية (`RT/RW` و`barangay` و`tambon`).
+
+تغطية البيانات المرجعية المُعلَنة لدى المزوّدين عبر **الهند (`IN`)** و**إندونيسيا (`ID`)** و**تايلاند (`TH`)** و**فيتنام (`VN`)** و**الفلبين (`PH`)** (تم التحقق منها من الوثائق الرسمية للمزوّدين بتاريخ 2026-12-18):
+
+| المزوّد                        | الهند (`IN`)                | إندونيسيا (`ID`)            | تايلاند (`TH`)              | فيتنام (`VN`)               | الفلبين (`PH`)                  | ملاحظات                                                                                                                                                                                                          |
+| ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loqate**                    | تحقق `L4-` · جغرافي `L4`    | تحقق `L4-` · جغرافي `L4`    | تحقق `L4-` · جغرافي `L4`    | تحقق `L4-` · جغرافي `L4`    | تحقق `L3` · جغرافي `L3`         | يشير `L4-` إلى تغطية `< 50%` على مستوى نقاط العقار، بينما يمثل `L3` مستوى الشارع. يتطلب تسعير الأحجام للمؤسسات عرض سعر.                                                                                          |
+| **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | يمثل `AV-4` مستوى العقار (أدنى من `AV-5` لنقطة التسليم). ويمثل `G-5` مستوى المبنى و`G-4` مستوى المبنى المُقدَّر بالاستيفاء، ويتطلب تسعير المؤسسات عرض سعر.                                                          |
+| **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | أعلى دقة مُعلَنة للعناوين والترميز الجغرافي في International Street API، وتُفوتر بوصفها وحدات SKU دولية منفصلة.                                                                                                     |
+| **Informatica AddressDoctor** | حزمة بلد مرخّصة              | حزمة بلد مرخّصة              | حزمة بلد مرخّصة              | حزمة بلد مرخّصة              | حزمة بلد مرخّصة                  | يدعم البلدان الخمسة عبر ملفات بيانات البلدان في Address Verification. يتدرّج العمق من العقار أو الشارع الحضري إلى الرمز البريدي أو المدينة، وتُتاح مصفوفات العمق لكل بلد في بوابة العملاء (بعرض سعر للمؤسسات فقط). |
+
+### ذكاء اللوجستيات الهندي المدرَّب على نتائج التوصيل مقابل التحقق البريدي PAF
+
+بما أن India Post لا ينشر ملف PAF على مستوى الشارع على النمط الغربي، طوّرت شركات لوجستيات التجارة الإلكترونية الهندية **ذكاء عناوين مدرَّبًا على نتائج التوصيل الفعلية** بدلًا من التحقق عبر الملفات البريدية:
+
+- **Delhivery Maps (`GeoNaksha LLM`)** يحلّل العناوين الهندية غير الرسمية المعتمدة على المعالم ويصحّحها ويرمّزها جغرافيًا بالاعتماد على **أكثر من 4 مليارات عملية توصيل مكتملة عبر أكثر من 18,800 رمز PIN** (أكثر من `3M+` توصيلة يوميًا)، ويضيف Visit Verification API التي تؤكد ما إذا كانت Delhivery قد سلّمت فعليًا إلى عنوان معيّن خلال نافذة زمنية محددة (بتسعير مؤسسي مخصص).
+- **Shiprocket Sense** يجمع بين تحليل العناوين الهندية بمعالجة اللغة الطبيعية وتقييم جودتها مع **التنبؤ بمخاطر الإرجاع إلى المصدر (Return-to-Origin)** عبر شبكة شركات النقل، لتحديد الطلبات الناقصة أو الغامضة أو عالية المخاطر عند الدفع عند الاستلام قبل الشحن (بتسعير مؤسسي مخصص).
+
+تتنبأ تلك المنصات **بإمكانية عثور المندوب على العنوان وإتمام توصيل الدفع عند الاستلام**. وتختلف هذه المهمة عن كلٍّ من اعتماد صناديق البريد USPS CASS/PAF وعن محرك Mailwoman المحلي. يقف هدف الدعم المسجّل لـ Mailwoman للهند `IN` (`en-Latn`) حاليًا عند **عمق `locality`** (مقرونًا بفك ترميز حتمي دون اتصال لرموز India Post DIGIPIN بدقة `~3.8 m`، مع OpenStreetMap اختياريًا، وطبقات BYOD SQLite لجداول نقاط التسليم الخاصة بك). استخدم Mailwoman محليًا لتحليل نصوص إتمام الطلب غير المهيكلة في الهند وجنوب شرق آسيا وتصفية النصوص العشوائية وربط جدول التوصيلات التاريخي الخاص بك بتكلفة ثابتة — واقرنه بواجهة تنبؤ بمخاطر الإرجاع لدى شركة نقل أو مزوّد إقليمي متخصص عندما تحتاج إلى سجل التوصيل التاريخي لشبكات التوصيل. اطّلع على مقارناتنا الإقليمية المخصصة لكل من [Mappls (MapmyIndia)](/compare/mappls) و[Ola Maps](/compare/ola-maps) و[GrabMaps](/compare/grabmaps) و[NextBillion.ai](/compare/nextbillion) و[OneMap (سنغافورة)](/compare/onemap).
+
+## مقارنة التكلفة التفاعلية \{#cost\}
+
+قارن الأسعار المُعلَنة لكل من Smarty US Address Verification وPostcoder UK PAF وLoqate Address Capture وLob US Address Verification وGoogle Address Validation Pro وRadar Validation مقابل الترخيص الثابت لـ Mailwoman. راجع أيضًا المقارنتين التفصيليتين: [Smarty مقابل Mailwoman](/compare/smarty) و[Postcoder مقابل Mailwoman](/compare/postcoder).
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	heading="كيف تتعامل واجهات التحقق السحابية مع مدخلات المتاجر والشقق غير المنسّقة؟"
+	intro="يلصق المستخدمون باستمرار أسماء المتاجر وأرقام الشقق مباشرة داخل خانة واحدة عند إتمام الطلب. انظر إلى تكلفة كل نهج على نص إدخال مليء بالتشويش:"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="واجهة تحقق سحابية"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="تستهلك رصيدًا مدفوعًا مع كل محاولة"
+	competitorMeta="تفوتر $0.01–$0.04+ لكل عملية بحث حتى عندما يلصق المستخدمون أسماء متاجر أو حقولًا غير منسّقة أو يعيدون إرسال نماذج لم تتغير."
+	mailwomanOutcome="تنظيف وهيكلة محلية بتكلفة $0 لكل استدعاء"
+	mailwomanMeta="يحلّل البنية ويتحقق منها محليًا في Node.js أو المتصفح، مما يقلّل الإنفاق الخارجي على CASS/DPV أو يستبدله بالكامل عندما لا تكون الشهادة البريدية مطلوبة."
+/>
+
+## متى يستبدل Mailwoman أداة التحقق البريدي — أو يسبقها \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "توقّف عن دفع أسعار الاعتماد البريدي مقابل التحليل والترميز الجغرافي",
+			body: "تشتري فرق كثيرة Loqate أو Smarty أو Lob حين لا تحتاج فعليًا إلا إلى تحليل النماذج أحادية السطر والتحقق من صيغة الرموز البريدية وإزالة التكرار من CRM والحصول على إحداثيات مستوى المبنى. يتولى Mailwoman المهام الأربع محليًا بترخيص ثابت ($250/شهريًا للفرق المؤهلة، أو اتفاقيات Enterprise لما فوق ذلك).",
+		},
+		{
+			title: "استخدم Mailwoman كمرشّح محلي قبل CASS/DPV",
+			body: "إذا كنت تحتاج فعلًا إلى تأكيد قابلية التسليم USPS DPV على ملصقات الشحن النهائية، فحلّل السجلات وأزل المكرر منها وارفض النصوص العشوائية محليًا أولًا عبر Mailwoman (بنسبة امتناع 92.75% عن النصوص غير العناوين)، بحيث لا تدفع لأدوات التحقق اللاحقة إلا مقابل العناوين الفريدة المكتملة هيكليًا والمعدّة للبريد.",
+		},
+		{
+			title: "أبقِ عناوين العملاء الخاضعة للتنظيم داخل شبكتك الخاصة VPC",
+			body: "تبقى سجلات المرضى ووثائق التأمين ونماذج التحقق من الهوية KYC داخل حدود شبكتك أو داخل تبويب متصفح المستخدم حتى لحظة الإرسال.",
+		},
+		{
+			title: "محلل واحد لأكثر من 215 منطقة بدلًا من حزم أرصدة لكل بلد",
+			body: "تبيع أدوات التحقق التقليدية حزم أرصدة دولية منفصلة بمضاعفات سعرية مرتفعة لكل عملية بحث. بينما يقدّم Mailwoman نموذجًا عالميًا واحدًا بحجم 22 ميجابايت يغطي أنظمة الكتابة اللاتينية وCJK جاهزًا فورًا.",
+		},
+	]}
+/>
+
+راجع [أسعار Loqate](https://www.loqate.com/en-us/pricing/)، و[تغطية بيانات البلدان لدى Loqate](https://docs.loqate.com/data-coverage/introduction)، و[تغطية البلدان لدى Melissa](https://docs.melissa.com/other/data-coverage-by-country-index.html)، و[مرجع Smarty International Street API](https://www.smarty.com/docs/apis/international-street-api/reference)، و[Informatica Address Verification](https://www.informatica.com/products/data-quality/informatica-address-verification.html)، و[أسعار Lob](https://www.lob.com/pricing)، و[Delhivery Maps](https://www.delhivery.com/maps)، و[Shiprocket Sense](https://www.shiprocket.in/sense/).
+
+<CompareCTA
+	heading="تحقق من العناوين وهيكِلها دون أي رسوم لكل سجل"
+	lead="شغّل تحليل المدخلات وإزالة التكرار محليًا عبر ملايين الصفوف قبل أن تقرر ما إذا كان هناك داعٍ أصلًا لاستدعاء USPS CASS لاحقًا."
+	links={[
+		{ label: "التحقق من العناوين المدخلة", to: "/features/address-validation" },
+		{ label: "إزالة تكرار السجلات", to: "/features/record-deduplication" },
+		{ label: "حاسبة الأسعار الكاملة", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

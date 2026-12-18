@@ -1,0 +1,253 @@
+---
+title: واجهة برمجة مكتبة Node
+description: استدعاءات المحلّل والمُرمِّز الجغرافي والخيارات وأنواع القيم المُعادة والأخطاء.
+role: reference
+source-of-truth: packages/mailwoman/lib/index.ts, packages/mailwoman/lib/engine/parser.ts, packages/mailwoman/lib/engine/runtime-pipeline.ts, packages/mailwoman/lib/geocode.ts, packages/mailwoman/lib/geocode/core.ts, packages/mailwoman/lib/geocode/batch/stream.ts, packages/entity-resolution/lib/geocode-handler.ts, packages/neural/lib/classifier.ts, packages/neural/lib/classifier/loader.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/serialize/json.ts
+verified-with: mailwoman v12.3.0 (model 12.2.0) first-parse and library runs on Node.js v26.2.0 and Linux x64, checked 2026-12-06, with dated 11.0.0 error checks retained in the neural and geocode sections
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# واجهة برمجة مكتبة Node
+
+تصف هذه الصفحة الاستدعاءات الرئيسية لمكتبة Node. يقوم المحلّل المُنشأ عبر `createParser` بتحليل العنوان إلى شجرة مصنَّفة. أما الترميز الجغرافي فيتطلب أيضًا أداة مطابقة وقواعد بيانات جغرافية. يعرّف [مخطط نتائج التحليل والترميز الجغرافي](./schema.mdx) حقول النتائج والوسوم ومستويات دقة الإحداثيات وقيم مصدر البيانات.
+
+## الواردات
+
+| مسار الاستيراد                      | نقاط الدخول العامة المشمولة هنا                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `mailwoman`                         | `createParser`، وقارئات الشجرة أدناه، والنوعان `AddressNode` و`PipelineResult`       |
+| `mailwoman/engine/runtime-pipeline` | `createRuntimePipeline`                                                              |
+| `mailwoman/geocode`                 | `parseForGeocode` و`geocodeAddress` و`geocodeStream` و`createRegionDatabaseProvider` |
+| `@mailwoman/neural`                 | `NeuralAddressClassifier`                                                            |
+| `@mailwoman/core/decoder`           | `createCalibrator`                                                                   |
+
+يثبّت الأمر `npm install mailwoman` المصنّف ونموذجه الافتراضي.
+
+## استدعاءات التحليل
+
+استورد `createParser` وقارئات الشجرة من `mailwoman`. راجع [حلّل أول عنوان لك](../start.mdx) للحصول على مثال قابل للتشغيل.
+
+```ts fragment
+function createParser(options?: ParserOptions): Promise<Parser>
+
+interface Parser extends AsyncDisposable {
+	parse(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+	readonly scope: ServiceRegistry
+}
+```
+
+تحمّل الدالة `createParser` محللًا بالخيارات المبيّنة أدناه، وتستخدم `en-US` عند عدم تحديد خيارات. يملك المستدعي هذا المحلّل، ويحتفظ المحلّل بنموذجه محمّلًا عبر استدعاءات `parse` المتتالية، بينما لا تحتفظ الحزمة بأي محلّل بين الاستدعاءات. يحرّر التعبير `await using` النموذج عند انتهاء النطاق المحيط به. وفي العمليات طويلة الأمد، احتفظ بمحلّل واحد واستدعِ `await parser[Symbol.asyncDispose]()` عند إيقاف التشغيل.
+
+```ts fragment
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+const result = await parser.parse("10118")
+```
+
+يُوجَّه الإدخال المكتوب بنظام كتابة آخر، مثل النص الصيني أو الياباني، إلى نموذج ذلك النظام عند تثبيت حزمة أوزانه. وبخلاف ذلك، يسجّل المحلّل تحذيرًا واحدًا ويحلّل الإدخال باستخدام نموذج الإعداد المحلي.
+
+| خيار المحلّل          | النوع والقيمة الافتراضية                 | الأثر                                                                             |
+| -------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `locale`             | إعداد محلي بصيغة BCP-47؛ `en-US`         | يحدّد حزمة أوزان النموذج الأساسي.                                                  |
+| `dataRoot`           | مسار، غير محدد                           | يركّب مجلد `weights/` داخل جذر البيانات فوق الأوزان المثبّتة.                       |
+| `weightsCacheRoot`   | مسار، غير محدد                           | يحمّل الأوزان من هذا الذاكرة المؤقتة حصريًا.                                        |
+| `machinePreferences` | `auto` أو `none` أو تفضيلات؛ `auto`      | يوفّر تفضيلات الإعداد المحلي للجهاز المضيف عند عدم تقديمها من المستدعي أو الإدخال. |
+| `caseNormalization`  | `title-case` أو `preserve`؛ `title-case` | يضبط المعالجة الافتراضية لحالة الأحرف في الاستدعاءات.                             |
+| `placerCountryUse`   | `filter` أو `prior`؛ `filter`            | يحدّد كيفية تقييد التخمين التقريبي الواثق للبلد لعملية المطابقة.                   |
+| `poiQueryKind`       | `extract` أو `none`؛ `extract`           | يكتشف استعلامات نقاط الاهتمام (POI).                                              |
+| `scope`              | `ServiceRegistry`، غير محدد              | يعيد استخدام المصنّف المحفوظ بالفعل ضمن نطاق عملية ترميز جغرافي.                   |
+
+تقرأ الدوال التالية الشجرة التي يعيدها التحليل:
+
+| الدالة                   | القيمة المُعادة                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `decodeAsJSON(tree)`     | قيمة واحدة لكل وسم. يصف قسم [المصنّف العصبي](#neural-classifier) خياراتها.                       |
+| `decodeAsTuples(tree)`   | أزواج `[tag, value]` بترتيب ورودها في النص الأصلي، بما يشمل الوسوم المكررة.                     |
+| `groupTuplesByTag(tree)` | خريطة `Map` تربط كل وسم بجميع قيمه بترتيب ورودها في النص الأصلي.                                |
+| `flattenTreeNodes(tree)` | كل عقدة بترتيب المصدر مع وسمها وقيمتها ونطاقها ودرجتها وحقول المكان المطابَق.                    |
+| `decodeAsOutline(tree)`  | نص يحتوي على عقدة واحدة في كل سطر بصيغة `tag [start, end): "value"`، مع إزاحة كل ابن أسفل أصله. |
+| `walkNodes(roots)`       | مولّد يمرّ على كل عقدة بترتيب البحث بالعمق أولًا، حيث يسبق كل أصل أبناءه.                          |
+
+يطبع التعبير `console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])` المكوّنات مع نطاقاتها النصية.
+
+## مسار التشغيل
+
+```ts fragment
+interface RuntimePipeline extends AsyncDisposable {
+	(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+}
+
+function createRuntimePipeline(opts?: CreateRuntimePipelineOpts, scope?: { parent?: ServiceRegistry }): RuntimePipeline
+```
+
+تصدّر الوحدة `mailwoman/engine/runtime-pipeline` دالة المصنع التي يبني عليها `createParser`. استخدمها لتزويد المسار بمصنّف خاص بك أو أداة مطابقة أو قاعدة بيانات نقاط اهتمام. تعيد دالة المصنع دالة تحليل بشكل متزامن، بينما تنفّذ الدالة المُعادة المسار غير المتزامن.
+
+يمتلك المسار كل ما يحمّله لمراحل `auto`: محدّد البلد التقريبي المدمج وفهرس الشوارع وقاعدة بيانات نقاط الاهتمام. وهو يحمّل كل مكوّن عند أول استدعاء ويغلقه عند التخلص من المسار، لذلك احتفظ بالمسار باستخدام `await using` أو استدعِ `Symbol.asyncDispose` بعد آخر عملية تحليل. لا تحتفظ العملية بأي نسخة مشتركة من هذه الموارد. وإذا كان المستدعي يبني عدة مسارات، فعليه استدعاء `registerRuntimePipelineServices(registry)` على `ServiceRegistry` واحد من `async-init` وتمرير `{ parent: registry }` لكل مسار، بحيث يحمّل السجل كل مورد افتراضي مرة واحدة ويغلقه عند التخلص من السجل نفسه. ويُبقي حذف المصنّف المراحل البنيوية متاحة، لكن المصنّف العصبي مطلوب للحصول على تحليل مصنَّف. ويمكن للمسار إضافة الأماكن المطابَقة إلى الشجرة عند تمرير `resolver`.
+
+تُعدّ خيارات المصنع التالية الإعدادات التي يستخدمها المستدعي لاختيار المراحل وقيمها الافتراضية. كما يكشف النوع `CreateRuntimePipelineOpts` عن دوال استبدال المراحل وضوابط الاحتمالات المسبقة للمسارات المخصصة؛ راجع تصريح TypeScript المُصدَّر للاطلاع على تلك الحقول المتقدمة.
+
+| خيار المصنع           | النوع والقيمة الافتراضية                                | الأثر                                                                             |
+| --------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `classifier`          | مرحلة تصنيف، غير محدد                                   | توفّر نطاقات العنوان المصنَّفة. ينفّذ المصنّف العصبي المنشور هذه المرحلة.              |
+| `resolver`            | `Resolver`، غير محدد                                    | يطابق الأماكن المحلَّلة عندما تدعمه قاعدة بيانات جغرافية.                           |
+| `fst`                 | `auto` أو `none` أو أداة مطابقة؛ `auto`                 | يحمّل أداة مطابقة المعجم الجغرافي الخاصة بالمصنّف عند توفرها.                       |
+| `streetMorphology`    | `auto` أو `none` أو أداة مطابقة؛ `auto`                 | يوفّر شواهد بنية أسماء الشوارع عند توفر أداة مطابقة.                               |
+| `anchorRegions`       | `auto` أو `none` أو أداة بحث؛ `auto`                    | يوفّر التسلسل الإداري للرمز البريدي المرتكز إلى جانب معجم جغرافي بوضع `auto`.      |
+| `streetEvidence`      | `auto` أو `none` أو فهرس شواهد؛ `auto`                  | يوفّر فهرس إعادة ترتيب الشوارع عند توفره.                                          |
+| `placeCountry`        | `auto` أو `none` أو دالة؛ `auto`                        | يوفّر التخمين التقريبي للبلد.                                                      |
+| `machinePreferences`  | `auto` أو `none` أو تفضيلات؛ `auto`                     | يوفّر تفضيلات الإعداد المحلي للجهاز المضيف عند عدم تقديمها من المستدعي أو الإدخال. |
+| `poiQueryKind`        | `extract` أو `none` أو `{ poiDatabasePath }`؛ `extract` | يكتشف استعلامات نقاط الاهتمام. وتفتح الصيغة الكائنية أيضًا أداة بحث للتنفيذ.       |
+| `caseNormalization`   | `title-case` أو `preserve`؛ `title-case`                | يضبط المعالجة الافتراضية لحالة الأحرف في الاستدعاءات.                             |
+| `placerCountryUse`    | `filter` أو `prior`؛ `filter`                           | يحدّد كيفية تقييد التخمين التقريبي الواثق للبلد لعملية المطابقة.                   |
+| `hardCountrySafelist` | `ReadonlySet<string>`، من الحزمة أو القائمة الافتراضية  | يستبدل قائمة البلدان المؤهلة لتطبيق تصفية بلد صارمة.                              |
+
+تقبل دالة `Parser.parse` والدالة المُعادة من `createRuntimePipeline` حقول `PipelineOpts` التالية في كل استدعاء. وتستبدل القيمة الممرَّرة في الاستدعاء لكل من `caseNormalization` أو `placerCountryUse` أو `hardCountrySafelist` قيمة المصنع لذلك الاستدعاء فقط.
+
+| خيار الاستدعاء        | النوع والقيمة الافتراضية                           | الأثر                                                                                 |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `locale`              | إعداد محلي بصيغة BCP-47، يُكتشَف تلقائيًا عند حذفه    | يوفّر تلميحًا للإعداد المحلي.                                                           |
+| `userLocation`        | إحداثية أو بلد أو إقليم وبلد. غائب افتراضيًا.       | يزوّد أداة المطابقة بموقع المستدعي.                                                    |
+| `inputMode`           | `auto` أو `fragmented` أو `formatted`؛ `auto`      | يختار نمط الإدخال من نوع الاستعلام عند الضبط على `auto`.                              |
+| `forceFullPipeline`   | `boolean`، القيمة `false`                          | يعطّل المسارات السريعة للرمز البريدي والمنطقة المحلية. يبقى توجيه نقاط الاهتمام فعّالًا. |
+| `resolveOpts`         | `ResolveOpts`، غير محدد                            | يمرّر الخيارات الخاصة بأداة المطابقة.                                                  |
+| `caseNormalization`   | `title-case` أو `preserve`؛ قيمة المصنع الافتراضية | يحدّد معالجة حالة الأحرف.                                                              |
+| `placetypePair`       | `inherit` أو `off` أو كائن احتمال مسبق؛ `inherit`  | يختار الاحتمال المسبق لأزواج أنواع الأماكن.                                           |
+| `placerCountryUse`    | `filter` أو `prior`؛ قيمة المصنع الافتراضية        | يحدّد كيفية استخدام التخمين التقريبي للبلد.                                            |
+| `hardCountrySafelist` | `ReadonlySet<string>`، قيمة المصنع الافتراضية      | يستبدل مجموعة البلدان الخاضعة للتصفية الصارمة.                                        |
+| `signal`              | `AbortSignal`، غير محدد                            | يتيح إلغاء الاستدعاء.                                                                 |
+
+يتضمّن الكائن `PipelineResult` الحقول `input` و`normalized` و`queryShape` و`locale` و`kind` و`phraseProposals` و`tree` و`poiIntent` و`timing` و`faults` و`intentMarkers` و`path`. يسجّل الحقل `faults` إخفاقات المراحل التي التقطها المنسّق وتابع التنفيذ بعدها؛ وتشير مصفوفة `faults` الفارغة إلى عدم تعطل أي مرحلة في ذلك الاستدعاء. يوضّح [مخطط النتيجة](./schema.mdx#parse-result) نوع كل حقل ومعناه.
+
+## المصنّف العصبي \{#neural-classifier\}
+
+```ts fragment
+NeuralAddressClassifier.loadFromWeights(
+  ...args: Parameters<typeof loadClassifierFromWeights>
+): Promise<NeuralAddressClassifier>
+```
+
+تحمّل الدالة `loadFromWeights` نموذجًا لإعداد محلي واحد. ولتطبيق مثال `en-US`، ثبّت `@mailwoman/neural-weights-en-us` ومرّر `{ locale: "en-US" }`. يقبل المُحمِّل أيضًا خيارات صريحة مثل `modelPath` و`tokenizerPath` أو `charVocabPath` و`modelCardPath` و`tier` و`cacheRoot`. تكون قيمة `tier` هي `server` افتراضيًا، بينما يستبعد المستوى `pocket` المعاجم ويحتفظ بمرتكز الرمز البريدي. راجع النوع المُصدَّر `ResolveWeightsOpts` في `@mailwoman/neural` للاطلاع على المجموعة الكاملة لخيارات التحميل والاستدلال والتشخيص.
+
+| الدالة                         | نوع القيمة المُعادة                               | الإسقاط                                                                                                                    |
+| ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `parse(text, opts?)`           | `Promise<AddressTree>`                           | شجرة متداخلة مصنَّفة.                                                                                                        |
+| `parseJSON(text, opts?)`       | `Promise<Partial<Record<ComponentTag, string>>>` | سلسلة نصية واحدة لكل وسم مُحتفَظ به. ومع خيارات التسلسل، قد تتضمّن النتيجة أيضًا مصفوفتَي `unknown` و`dropped`.                 |
+| `parseTuples(text, opts?)`     | `Promise<Array<[ComponentTag, string]>>`         | أزواج الوسم والقيمة بترتيب المصدر، بما يشمل الوسوم المكررة. ومع `includeUnknown`، يمكن أن يكون وسم الزوج `"unknown"` أيضًا. |
+| `parseXML(text, opts?)`        | `Promise<string>`                                | تسلسل بصيغة XML.                                                                                                           |
+| `parseWithLogits(text, opts?)` | `Promise<ParseWithLogitsResult>`                 | الشجرة المحلَّلة، وقيم logits الخام للنموذج قبل الاحتمالات المسبقة والإصلاحات، وإزاحات المقاطع.                              |
+| `traceParse(text, opts?)`      | `Promise<NeuralParseTrace>`                      | أثر فكّ ترميز قابل للتسلسل. يغفل هذا الأثر الخيار `opts.calibrate`.                                                         |
+
+تقبل كل دالة خيار `ParseOpts` حيثما ذُكر. تشمل الإعدادات الشائعة `inputMode` و`caseNormalization` و`queryShape` و`fst` و`calibrate` و`placetypePair`. وللاستدعاءات المباشرة للمصنّف قيمها الافتراضية الخاصة وتغفل المراحل المحيطة في مسار التشغيل. استخدم `createParser` لمسار التحليل الكامل، واستخدم دوال المصنّف عند الحاجة إلى النتيجة المباشرة للنموذج أو قيم logits.
+
+تسطّح الدالة `decodeAsJSON(tree, opts?)` شجرة `AddressTree` إلى قيمة واحدة لكل وسم. وتضيف خياراها `includeUnknown` و`includeDropped` مصفوفات تشخيصية، بما في ذلك مصفوفات فارغة عند طلبها وعدم تأهل أي نطاقات. وعندما يحمل نطاقان الوسم نفسه، يحتفظ الإسقاط بالنطاق المُثبَت أولًا، ثم يعتمد ترتيب المستند للوسوم الإدارية والبريدية أو ثقة التصنيف للوسوم الأخرى. وتحدّد مصفوفة `dropped` القيمة المستبعدة والقيمة التي حلّت محلّها. اقرأ `tree` عندما تكون النطاقات المكررة أو تداخل الشجرة مهمًا.
+
+## استدعاءات الترميز الجغرافي والمعالجة الدفعية
+
+```ts fragment
+function parseForGeocode(
+	input: string,
+	deps: Pick<
+		GeocodeDeps,
+		| "classifier"
+		| "normalizeInput"
+		| "caseNormalization"
+		| "inputMode"
+		| "fst"
+		| "streetMorphology"
+		| "streetMorphologyPrior"
+		| "anchorRegions"
+		| "venueHead"
+		| "venueHeadOpts"
+	>
+): Promise<AddressTree>
+function geocodeAddress(input: string, deps: GeocodeDeps): Promise<GeocodeResult>
+function geocodeStream(
+	records: AsyncIterable<SourceRecord> | Iterable<SourceRecord>,
+	opts: GeocodeStreamOptions
+): AsyncIterableIterator<SourceRecord>
+function geocodeInputs(
+	inputs: AsyncIterable<GeocodeBatchInput> | Iterable<GeocodeBatchInput>,
+	config: GeocodeBatchConfig,
+	opts?: GeocodeBatchPoolOptions
+): AsyncIterableIterator<GeocodeBatchOutput>
+```
+
+استورد هذه الدوال من `mailwoman/geocode`. يتطلب النوع `GeocodeDeps` وجود `classifier` و`resolver` و`placeCountry`. ويمثّل `placeCountry` موجّه البلد التقريبي الكامن خلف الاحتمال المسبق المرن للبلد، أو `"none"` لتعطيل الاحتمال المسبق. وتعتمد `geocodeAddress` على المستدعي لتزويدها بالموجّه؛ لاستخدام الموجّه المدمج، استدعِ `loadBundledPlaceCountry()` من `mailwoman/default/placer` مرة واحدة ومرّر الدالة الناتجة إلى كل استدعاء لـ `geocodeAddress`. يرمي الاستدعاء الذي لا يحدّد أيًا منهما خطأ `TypeError`. كما يتطلب الترميز الجغرافي بيانات جغرافية خلف أداة المطابقة. وتختار الحقول الاختيارية `databases` و`nationalDatabases` و`osmDatabases` طبقات إضافية للأقاليم ونقاط العناوين. تقبل `parseForGeocode` المجموعة الفرعية الخاصة بالتحليل من `GeocodeDeps` وتعيد شجرة دون تشغيل تسلسل الإحداثيات الكامل. وتعيد `createRegionDatabaseProvider(factory, dataRoot, catalog?)` مزوّدًا قابلًا للتخلص لقواعد بيانات نقاط العناوين والاستيفاء لكل إقليم، مفهرسًا برمز ISO 3166-2 للإقليم مثل `US-TX`. يقرأ هذا المزوّد بيان طبقة العناوين لكل بلد يمتلك بيانًا تحت جذر البيانات، ثم بيان الإصدار ومسارات قواعد البيانات لكل ولاية في <Country code="US" /> قبل أن يعود. يعيد المزوّد حزمة فارغة للإقليم الذي لا يملك ملفًا، ويرمي خطأً إذا تعذّر فتح ملف مُدرَج. يستخدم لقطة `catalog` الممرَّرة عند وجودها وإلا يقرأ الاختيار النشط، بينما توفّر دالة `factory` أصناف البحث في SQLite.
+
+تُطلق `geocodeStream` عمّالًا بهذه الحقول من `GeocodeStreamOptions`. يبني كل عامل جلسات الترميز الجغرافي وفق تهيئة `geocode` القابلة للتسلسل من النوع `GeocodeBatchConfig`، وهي الجلسات نفسها التي يبنيها `mailwoman geocode`. عند غياب `geocode.session.defaultCountry`، يستخدم العامل `"US"` بلدًا افتراضيًا لأداة المطابقة، وعند غياب `geocode.session.placeCountry` يبقى محدّد البلد التقريبي متوقفًا. وتقوم `geocodeInputs(inputs, config, pool?)` بترميز سلاسل العناوين جغرافيًا عبر العمّال أنفسهم وتُخرج `id` لكل مدخل مع كائن `GeocodeResult` الخاص به. يختار الحقل `country` للمدخل الإعداد المحلي للأوزان المُدرَج له في `config.localeByCountry`. يتلقى السجل الذي يحتوي على مدخل `raw` وعنوان مُعيَّن نتيجة الترميز الجغرافي في حقله `address`، أو `null` عندما لا يعيد المُرمِّز الجغرافي أي عنوان. أما السجل الذي يخلو من مدخل `raw` أو عنوان مُعيَّن فيمر دون تغيير. يُخرج التدفق السجلات بترتيب إتمام العمّال لها؛ وعلى المستدعي الذي يحتاج إلى ترتيب الإدخال أن يحتفظ بموضع إدخال كل سجل ويعيد ترتيب النتائج حسب `SourceRecord.id`.
+
+| خيار التدفق   | النوع والقيمة الافتراضية                                              | الأثر                                                                                                              |
+| ------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `mapping`     | `ColumnMapping`، مطلوب                                                | يعيد حساب عنوان كل سجل داخل العامل. استخدم التعيين نفسه الذي استُخدم لتطبيع الإدخال.                                |
+| `geocode`     | `GeocodeBatchConfig`، مطلوب                                           | يوفّر `dataRoot` وخيارات `session` التي يحملها مفتاح `geocode` في ملف التهيئة، والجدول الاختياري `localeByCountry`. |
+| `concurrency` | `number`؛ `Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | يحدّد حجم تجمّع العمّال. يحمّل كل عامل النموذج ويفتح قاعدة البيانات.                                                   |
+| `batchSize`   | `number`؛ `16`                                                        | يحدّد عدد السجلات في كل دفعة مُرسَلة.                                                                                 |
+| `worker`      | `string` أو `URL`؛ عامل الترميز الجغرافي المُترجَم                      | يستبدل وحدة عامل الترميز الجغرافي المُترجَمة الافتراضية.                                                             |
+
+يفصل النوع `GeocodeResult` بين `components` المحلَّلة وبين `lat` و`lon` و`resolution_tier` و`epistemic_status` و`coordinate_source`. يعرّف [مخطط النتيجة](./schema.mdx#geocode-result-and-provenance) هذه الحقول. راجع [الترميز الجغرافي لملف عناوين](../tutorials/geocode-a-file.mdx) و[الترميز الجغرافي الدفعي لملف سجلات](../guides/batch-geocode.mdx) للاطلاع على أمثلة كاملة للترميز الجغرافي.
+
+## معايرة درجة الثقة
+
+```ts fragment
+function createCalibrator(table: CalibrationTable | CalibrationBin[]): Calibrator
+type Calibrator = (rawConfidence: number) => number
+```
+
+تُنشئ الدالة `createCalibrator` من `@mailwoman/core/decoder` دالةً انطلاقًا من جدول معايرة مُمرَّر. ترتّب هذه الدالة الفئات حسب المركز، وتجري استيفاءً بين المراكز المتجاورة، وتقيّد المدخلات الواقعة خارج الجدول بقيمتَي طرفَيه. مرّر تلك الدالة في الخيار `ParseOpts.calibrate` عند استدعاء المصنّف مباشرةً. لا يطبّق مسار التحليل الافتراضي جدول معايرة؛ بل يزوّد المستدعي جدولًا مُعايَرًا للنموذج المستخدَم، ولا تختار هذه الدالة جدولًا من تلقاء نفسها.
+
+## الأخطاء وحالات الغياب
+
+| الاستدعاء أو الحقل                              | السلوك                                                                        | إجراء المستدعي                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `loadFromWeights` مع مسار `modelPath` غير موجود | يرمي الخطأ `Explicit modelPath does not exist: <path>`.                       | وفّر مسار نموذج قائمًا أو ثبّت حزمة الأوزان الخاصة بالإعداد المحلي. |
+| `createCalibrator([])`                          | يرمي الخطأ `createCalibrator: empty calibration table`.                       | وفّر فئة معايرة واحدة على الأقل.                                  |
+| `geocodeAddress`                                | يرفض الوعد عند حدوث أخطاء قاتلة في التحليل أو المطابقة أو فتح قاعدة البيانات. | افحص المصنّف وأداة المطابقة ومسارات البيانات للاستدعاء الذي أخفق. |
+| `PipelineResult.faults`                         | يسرد إخفاقات المراحل الملتقطة بالترتيب، ويكون فارغًا عند نجاح كل مرحلة.        | افحص كل مرحلة واسم ورسالة مُبلَّغ عنها قبل استخدام شجرة جزئية.      |
+
+## مثال: تحليل عنوان واحد
+
+يتطلب المثال <NodeRequirement /> ومشروع <ECMAScriptModuleProject />. ثبّت الحزمة:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+احفظ هذا الملف الكامل باسم `library.ts`:
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("apt 4b 350 5th ave new york ny 10118")
+
+console.log("kind:", result.kind.kind)
+console.log("path:", result.path)
+console.log("faults:", result.faults.length)
+console.table(decodeAsJSON(result.tree))
+```
+
+شغّل `node library.ts`:
+
+```text
+kind: structured_address
+path: full
+faults: 0
+┌───────────────┬────────────┐
+│ (index)       │ Values     │
+├───────────────┼────────────┤
+│ region        │ 'NY'       │
+│ locality      │ 'New York' │
+│ postcode      │ '10118'    │
+│ street        │ '5TH'      │
+│ house_number  │ '350'      │
+│ unit          │ 'Apt 4B'   │
+│ street_suffix │ 'Ave'      │
+└───────────────┴────────────┘
+```
+
+## انظر أيضًا
+
+- [تثبيت Mailwoman وفحص أول عملية تحليل](../start.mdx) يشرح كيفية قراءة الشجرة.
+- [فحص القرارات خلف عملية التحليل](../tutorials/inspect-a-parse.mdx) يلتقط أثر المحلّل.
+- [مخطط نتائج التحليل والترميز الجغرافي](./schema.mdx) يعرّف حقول النتائج وقيمها.
