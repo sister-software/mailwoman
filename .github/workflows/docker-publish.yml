@@ -1,15 +1,16 @@
-# Builds and pushes the ghcr.io/sister-software/mailwoman container image.
+# Builds, signs, scans, and pushes the ghcr.io/sister-software/mailwoman container images.
 #
-# The Dockerfile installs the published @mailwoman/* packages from npm instead of building the
-# monorepo, at the version the image is tagged with, through the MAILWOMAN_VERSION build argument.
-# The image bakes in the model weights. The gazetteer is mounted as a volume at /data.
+# Both multi-arch targets (`linux/amd64` and `linux/arm64`) are published from the root Dockerfile:
+#   - default slim runtime (`:<version>`, `:latest`)
+#   - opt-in distroless runtime (`:<version>-distroless`, `:distroless`)
 #
 # publish.yml dispatches this workflow with the release version once npm serves the release, and a
-# manual run takes the same explicit `tag` input. A GitHub release created with a personal token also
-# triggers it and tags the image with the release version. The `latest` tag is skipped for prereleases.
+# manual run takes the same explicit `tag` input. A GitHub release also triggers it and tags the
+# image with the release version. The `:latest` and `:distroless` moving tags are skipped for prereleases.
 #
-# The image is linux/amd64 only because onnxruntime-node ships glibc x64 prebuilds.
-# The job authenticates with the runtime GITHUB_TOKEN. That token needs packages:write.
+# Every published index and per-platform digest receives BuildKit SLSA provenance (`mode=max`),
+# SPDX SBOM attestations, keyless Cosign OIDC signatures, Trivy CVSS >= 7.0 scanning, and optional
+# CycloneDX VEX attestations when `docker/vex/<version>.vex.json` exists.
 
 name: Docker publish
 
@@ -17,15 +18,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Image version tag (e.g. 7.2.1). Also pushed as :latest."
+        description: "Image version tag (e.g. 13.0.0). Also pushed as :latest and :distroless."
         required: true
         type: string
   release:
     types: [published]
 
-permissions:
-  contents: read
-  packages: write
+permissions: {}
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -37,13 +36,19 @@ concurrency:
 
 jobs:
   build-push:
-    # A GitHub-hosted runner, because the build, login and push actions call `docker`, and the self-hosted
-    # runners have Podman only.
+    # A GitHub-hosted runner, because buildx, QEMU, Cosign, and Trivy run against Docker directly.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The dispatch input wins. Otherwise the release tag is used without its leading "v".
       - name: Resolve version
@@ -62,21 +67,51 @@ jobs:
             exit 1
           fi
           echo "value=$value" >> "$GITHUB_OUTPUT"
+          if [ -f "docker/vex/${value}.vex.json" ]; then
+            echo "vex_file=docker/vex/${value}.vex.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "vex_file=" >> "$GITHUB_OUTPUT"
+          fi
           echo "Resolved image version: $value"
 
+      - name: Validate release VEX document if present
+        if: steps.version.outputs.vex_file != ''
+        env:
+          VEX_FILE: ${{ steps.version.outputs.vex_file }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const doc = JSON.parse(fs.readFileSync(process.env.VEX_FILE, "utf8"));
+            if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
+              throw new Error("Invalid CycloneDX VEX document: " + process.env.VEX_FILE);
+            }
+            for (const v of doc.vulnerabilities) {
+              if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
+                throw new Error("Incomplete VEX vulnerability entry: " + JSON.stringify(v));
+              }
+            }
+            console.log("Validated CycloneDX VEX:", process.env.VEX_FILE, "entries:", doc.vulnerabilities.length);
+          '
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
-      - name: Docker metadata (labels)
-        id: meta
-        uses: docker/metadata-action@v6
+      - name: Docker metadata (default slim)
+        id: meta-slim
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
@@ -91,19 +126,162 @@ jobs:
             org.opencontainers.image.vendor=Sister Software
             org.opencontainers.image.version=${{ steps.version.outputs.value }}
 
-      - name: Build and push
-        uses: docker/build-push-action@v7
+      - name: Build and push default slim image (linux/amd64, linux/arm64)
+        id: build-slim
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
-          platforms: linux/amd64
-          # Docker media types, because Podman ignores the HEALTHCHECK an OCI-typed config records.
-          outputs: type=registry,oci-mediatypes=false
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # The image installs the npm packages of the version it is tagged with.
+          target: runtime
+          platforms: linux/amd64,linux/arm64
+          push: true
+          outputs: type=registry,oci-mediatypes=true
+          tags: ${{ steps.meta-slim.outputs.tags }}
+          labels: ${{ steps.meta-slim.outputs.labels }}
           build-args: |
             MAILWOMAN_VERSION=${{ steps.version.outputs.value }}
-          provenance: false
+          provenance: mode=max
+          sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Docker metadata (opt-in distroless)
+        id: meta-distroless
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.value }}-distroless
+            type=raw,value=distroless,enable=${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+          labels: |
+            org.opencontainers.image.title=mailwoman
+            org.opencontainers.image.source=https://github.com/sister-software/mailwoman
+            org.opencontainers.image.url=https://mailwoman.post
+            org.opencontainers.image.documentation=https://mailwoman.post/docs
+            org.opencontainers.image.licenses=AGPL-3.0-only OR LicenseRef-Commercial
+            org.opencontainers.image.vendor=Sister Software
+            org.opencontainers.image.version=${{ steps.version.outputs.value }}
+
+      - name: Build and push opt-in distroless image (linux/amd64, linux/arm64)
+        id: build-distroless
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime-distroless
+          platforms: linux/amd64,linux/arm64
+          push: true
+          outputs: type=registry,oci-mediatypes=true
+          tags: ${{ steps.meta-distroless.outputs.tags }}
+          labels: ${{ steps.meta-distroless.outputs.labels }}
+          build-args: |
+            MAILWOMAN_VERSION=${{ steps.version.outputs.value }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Sign image indexes and per-platform digests with Cosign keyless OIDC
+        env:
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+          VEX_FILE: ${{ steps.version.outputs.vex_file }}
+        run: |
+          set -euo pipefail
+          sign_tree() {
+            local index_digest="$1"
+            local index_ref="${IMAGE_NAME}@${index_digest}"
+            echo "Signing index ${index_ref}"
+            cosign sign --yes "${index_ref}"
+            if [ -n "${VEX_FILE}" ]; then
+              cosign attest --yes --type https://cyclonedx.org/vex --predicate "${VEX_FILE}" "${index_ref}"
+            fi
+
+            mapfile -t platform_digests < <(
+              docker buildx imagetools inspect --raw "${index_ref}" | node -e '
+                const fs = require("node:fs");
+                const raw = JSON.parse(fs.readFileSync(0, "utf8"));
+                for (const m of raw.manifests ?? []) {
+                  if (m.annotations?.["vnd.docker.reference.type"] === "attestation-manifest") continue;
+                  if (m.platform?.architecture === "unknown") continue;
+                  if (m.digest) console.log(m.digest);
+                }
+              '
+            )
+
+            for pdigest in "${platform_digests[@]}"; do
+              local pref="${IMAGE_NAME}@${pdigest}"
+              echo "Signing platform manifest ${pref}"
+              cosign sign --yes "${pref}"
+              if [ -n "${VEX_FILE}" ]; then
+                cosign attest --yes --type https://cyclonedx.org/vex --predicate "${VEX_FILE}" "${pref}"
+              fi
+            done
+          }
+
+          sign_tree "${SLIM_DIGEST}"
+          sign_tree "${DISTROLESS_DIGEST}"
+
+      - name: Scan slim image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
+          format: sarif
+          output: trivy-slim.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Scan distroless image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
+          format: sarif
+          output: trivy-distroless.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Upload Trivy SARIF reports
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-slim.sarif
+          category: container-slim
+
+      - name: Upload distroless Trivy SARIF report
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-distroless.sarif
+          category: container-distroless
+
+      - name: Write and upload digest manifest
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = {
+              version: process.env.VERSION,
+              image: process.env.IMAGE_NAME,
+              platforms: ["linux/amd64", "linux/arm64"],
+              slim: {
+                digest: process.env.SLIM_DIGEST,
+                ref: `${process.env.IMAGE_NAME}@${process.env.SLIM_DIGEST}`,
+              },
+              distroless: {
+                digest: process.env.DISTROLESS_DIGEST,
+                ref: `${process.env.IMAGE_NAME}@${process.env.DISTROLESS_DIGEST}`,
+              },
+            };
+            fs.writeFileSync("digest-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - name: Upload digest manifest artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-digests-${{ steps.version.outputs.value }}
+          path: |
+            digest-manifest.json
+            trivy-slim.sarif
+            trivy-distroless.sarif
+          retention-days: 30

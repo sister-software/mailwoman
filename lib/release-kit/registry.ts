@@ -36,6 +36,7 @@ import { rightsAudit } from "#release-kit/operations/rights-audit"
 import { sbom } from "#release-kit/operations/sbom"
 import { scaffoldWeightsOverlayOperation } from "#release-kit/operations/scaffold-weights-overlay"
 import { smokeCleanInstallOperation } from "#release-kit/operations/smoke/clean-install"
+import { smokeContainerOperation } from "#release-kit/operations/smoke/container"
 import { smokeGetStartedOperation } from "#release-kit/operations/smoke/get-started"
 import { smokeTemplatesOperation } from "#release-kit/operations/smoke/templates"
 import { stageWeightsCacheOperation } from "#release-kit/operations/stage-weights-cache"
@@ -64,6 +65,7 @@ export const operations: ReadonlyArray<ReleaseOperation<unknown, unknown>> = [
 	fetchHFWeightsOperation,
 	preflight,
 	smokeCleanInstallOperation,
+	smokeContainerOperation,
 	smokeGetStartedOperation,
 	smokeTemplatesOperation,
 	ogcETSOperation,
