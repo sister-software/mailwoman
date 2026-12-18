@@ -43,12 +43,20 @@ if (serveEngine.preflight.ok) {
 	)
 }
 
-// The image serves parse, geocode, batch, health, and OGC API Common, Search, and DGGS.
+// The image serves parse, parse-batch, geocode, batch, reverse, and health endpoints.
+// It also mounts OGC API Common, Search, and DGGS.
 // The engine's tree-resolve and reload operations stay unrouted here.
-const { parse, geocode, batch, health } = serveEngine.engine
+const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
 
 const app = createMailwomanAPI(
-	{ health, ...(parse ? { parse } : {}), ...(geocode ? { geocode } : {}), ...(batch ? { batch } : {}) },
+	{
+		health,
+		...(parse ? { parse } : {}),
+		...(parseBatch ? { parseBatch } : {}),
+		...(geocode ? { geocode } : {}),
+		...(batch ? { batch } : {}),
+		...(reverse ? { reverse } : {}),
+	},
 	{
 		batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
 		docInfo: MAILWOMAN_API_DOC_INFO,
