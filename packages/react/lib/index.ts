@@ -9,6 +9,10 @@
  */
 export * from "#common"
 /**
+ * Re-exports `<MailwomanI18nProvider>`, `useMailwomanI18n`, and JSON-catalog locale helpers.
+ */
+export * from "#i18n"
+/**
  * Re-exports `POIExplorer`, a POI-intent tester that needs no weights or network, with its related exports.
  */
 export * from "#poi"

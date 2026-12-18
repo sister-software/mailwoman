@@ -4,10 +4,11 @@
 		"rootDir": "./lib",
 		"outDir": "./out",
 		"emitDeclarationOnly": false,
+		"resolveJsonModule": true,
 		"rewriteRelativeImportExtensions": true,
 		"erasableSyntaxOnly": true
 	},
-	"include": ["./lib/**/*"],
+	"include": ["./lib/**/*", "./lib/**/*.json"],
 	"exclude": [
 		"./out/**/*",
 		"./storybook-static/**",

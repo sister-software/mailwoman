@@ -5,6 +5,7 @@ import { CopyButton } from "@mailwoman/react/common/CopyButton"
 import { KindBadge } from "@mailwoman/react/common/KindBadge"
 import { LoadingIndicator } from "@mailwoman/react/common/LoadingIndicator"
 import { PresetChips } from "@mailwoman/react/common/PresetChips"
+import { MailwomanI18nProvider, resolveBrowserMailwomanLocale } from "@mailwoman/react/i18n"
 import { VersionPicker } from "@mailwoman/react/map/geocoder/VersionPicker"
 import { type AddressRibbonAnnotations, AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
 import { ComponentTable } from "@mailwoman/react/pipeline/ComponentTable"
@@ -36,6 +37,7 @@ function useSystemTheme(): void {
 
 export function App(): ReactNode {
 	useSystemTheme()
+	const locale = useMemo(() => resolveBrowserMailwomanLocale(), [])
 
 	const statusID = useId()
 	const [selection, setSelection] = useState<ModelSelection>("auto")
@@ -64,7 +66,7 @@ export function App(): ReactNode {
 		: null
 
 	return (
-		<>
+		<MailwomanI18nProvider locale={locale}>
 			<header className="hf-demo-masthead">
 				<nav className="hf-demo-container hf-demo-nav" aria-label="Mailwoman">
 					<a className="hf-demo-brand" href="https://mailwoman.post">
@@ -197,6 +199,6 @@ export function App(): ReactNode {
 				</nav>
 				<p>AGPL-3.0-only OR LicenseRef-Commercial</p>
 			</footer>
-		</>
+		</MailwomanI18nProvider>
 	)
 }

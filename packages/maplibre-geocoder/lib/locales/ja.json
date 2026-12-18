@@ -1,0 +1,8 @@
+{
+	"placeholder": "住所または場所を検索",
+	"ariaLabel": "住所または場所を検索",
+	"clearLabel": "検索をクリア",
+	"resultsLabel": "検索結果",
+	"noResults": "「{query}」に一致する結果はありません",
+	"errorMessage": "ジオコーディング要求に失敗しました。"
+}

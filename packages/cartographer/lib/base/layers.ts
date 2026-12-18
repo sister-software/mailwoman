@@ -7,7 +7,7 @@ import { NationalBoundaryLayer, SubNationalBoundaryLayers } from "#base/boundari
 import { BuildingFootprintLayer, BuildingLayers } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
 import { NonRoadInfrastructureLayers, RoadMarkingLayers } from "#base/infrastructure"
-import { OneWayArrowLayer, OverlayLabelLayers, PavementLabelLayers } from "#base/labels"
+import { createOverlayLabelLayers, createPavementLabelLayers, OneWayArrowLayer } from "#base/labels"
 import {
 	AboveOceanLanduseLayers,
 	AirportLanduseLayer,
@@ -116,21 +116,6 @@ function withBridgePartition(layer: LayerSpecification, isBridge: boolean): Laye
 	}
 }
 
-const surfaceRoadPavementLayers: LayerSpecification[] = [
-	...RoadMarkingLayers.map((layer) => withBridgePartition(layer, false)),
-	withBridgePartition(OneWayArrowLayer, false),
-	...PavementLabelLayers.map((layer) => withBridgePartition(layer, false)),
-]
-
-const bridgeRoadPavementLayers: LayerSpecification[] = [
-	// Omit 0.16 m curb-side bike buffer stripes on bridges to save three per-tile line passes.
-	...RoadMarkingLayers.filter((layer) => !layer.id.includes("bike-lanes-buffer")).map((layer) =>
-		withBridgePartition(layer, true)
-	),
-	withBridgePartition(OneWayArrowLayer, true),
-	...PavementLabelLayers.map((layer) => withBridgePartition(layer, true)),
-]
-
 /**
  * Source layers that move to the separate streets tileset when the basemap splits into
  * geography (`earth`, `water`, `landcover`, `boundaries`) and streets archives.
@@ -154,48 +139,73 @@ function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
 	return layer
 }
 
-const subplaceIndex = OverlayLabelLayers.findIndex((layer) => layer.id === "places_subplace")
+/**
+ * Builds the base map layers for Mailwoman's native guide-map style with localized labels.
+ */
+export function createBaseLayers(language = "en"): LayerSpecification[] {
+	const pavementLabels = createPavementLabelLayers(language)
+	const overlayLabels = createOverlayLabelLayers(language)
 
-const overlayLabelsWithDistricts: LayerSpecification[] =
-	subplaceIndex !== -1
-		? [...OverlayLabelLayers.slice(0, subplaceIndex), DistrictLabelLayer, ...OverlayLabelLayers.slice(subplaceIndex)]
-		: [...OverlayLabelLayers, DistrictLabelLayer]
+	const surfaceRoadPavementLayers: LayerSpecification[] = [
+		...RoadMarkingLayers.map((layer) => withBridgePartition(layer, false)),
+		withBridgePartition(OneWayArrowLayer, false),
+		...pavementLabels.map((layer) => withBridgePartition(layer, false)),
+	]
 
-const rawBaseLayers: LayerSpecification[] = [
-	BackgroundLayer,
-	...LandUnderlayLayers,
-	EarthFillLayer,
-	LandcoverOverviewLayer,
-	...BelowOceanLanduseLayers,
-	...AirportRunwayLayers,
-	AirportLanduseLayer,
-	HillsLayer,
-	HillsSlopeLayer,
-	EarthCliffLayer,
-	DistrictBoundaryLayer,
-	...SubNationalBoundaryLayers,
-	...OceanLayers,
-	...OceanCoastLayers,
-	InlandWaterFillLayer,
-	FerryLayer,
-	...WaterLineLayers,
-	...AboveOceanLanduseLayers,
-	...TunnelRoadLayers,
-	BuildingFootprintLayer,
-	...SurfaceRoadLayers,
-	NationalBoundaryLayer,
-	...surfaceRoadPavementLayers,
-	...BridgeRoadLayers,
-	WaterOutlineLayer,
-	...NonRoadInfrastructureLayers,
-	...bridgeRoadPavementLayers,
-	...BuildingLayers,
-	TreePointsAnchorLayer,
-	...TreeLayers,
-	FerryDashesLayer,
-	...OceanIsobathLabelLayers,
-	...overlayLabelsWithDistricts,
-]
+	const bridgeRoadPavementLayers: LayerSpecification[] = [
+		// Omit 0.16 m curb-side bike buffer stripes on bridges to save three per-tile line passes.
+		...RoadMarkingLayers.filter((layer) => !layer.id.includes("bike-lanes-buffer")).map((layer) =>
+			withBridgePartition(layer, true)
+		),
+		withBridgePartition(OneWayArrowLayer, true),
+		...pavementLabels.map((layer) => withBridgePartition(layer, true)),
+	]
+
+	const subplaceIndex = overlayLabels.findIndex((layer) => layer.id === "places_subplace")
+
+	const overlayLabelsWithDistricts: LayerSpecification[] =
+		subplaceIndex !== -1
+			? [...overlayLabels.slice(0, subplaceIndex), DistrictLabelLayer, ...overlayLabels.slice(subplaceIndex)]
+			: [...overlayLabels, DistrictLabelLayer]
+
+	const rawBaseLayers: LayerSpecification[] = [
+		BackgroundLayer,
+		...LandUnderlayLayers,
+		EarthFillLayer,
+		LandcoverOverviewLayer,
+		...BelowOceanLanduseLayers,
+		...AirportRunwayLayers,
+		AirportLanduseLayer,
+		HillsLayer,
+		HillsSlopeLayer,
+		EarthCliffLayer,
+		DistrictBoundaryLayer,
+		...SubNationalBoundaryLayers,
+		...OceanLayers,
+		...OceanCoastLayers,
+		InlandWaterFillLayer,
+		FerryLayer,
+		...WaterLineLayers,
+		...AboveOceanLanduseLayers,
+		...TunnelRoadLayers,
+		BuildingFootprintLayer,
+		...SurfaceRoadLayers,
+		NationalBoundaryLayer,
+		...surfaceRoadPavementLayers,
+		...BridgeRoadLayers,
+		WaterOutlineLayer,
+		...NonRoadInfrastructureLayers,
+		...bridgeRoadPavementLayers,
+		...BuildingLayers,
+		TreePointsAnchorLayer,
+		...TreeLayers,
+		FerryDashesLayer,
+		...OceanIsobathLabelLayers,
+		...overlayLabelsWithDistricts,
+	]
+
+	return rawBaseLayers.map(assignStreetsSource)
+}
 
 /**
  * Base map layers for Mailwoman's native guide-map style.
@@ -203,4 +213,4 @@ const rawBaseLayers: LayerSpecification[] = [
  * Street-network layers target `MailwomanStreetsTileSetID` by default.
  * Single-archive styles remap them back to `MailwomanBaseTileSetID`.
  */
-export const BaseLayers: LayerSpecification[] = rawBaseLayers.map(assignStreetsSource)
+export const BaseLayers: LayerSpecification[] = createBaseLayers("en")

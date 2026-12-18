@@ -11,6 +11,7 @@
 import type { ReactNode } from "react"
 
 import { useClipboard } from "#common/useClipboard"
+import { useMailwomanI18n } from "#i18n"
 
 export interface CopyButtonProps {
 	/**
@@ -22,27 +23,24 @@ export interface CopyButtonProps {
 	/**
 	 * Label in the idle state.
 	 *
-	 * @defaultValue `"Copy"`
+	 * @defaultValue `"Copy"` (localized via `MailwomanI18nProvider`)
 	 */
 	label?: ReactNode
 	/**
 	 * Label shown briefly after a successful copy.
 	 *
-	 * @defaultValue `"✓ Copied"`
+	 * @defaultValue `"✓ Copied"` (localized via `MailwomanI18nProvider`)
 	 */
 	copiedLabel?: ReactNode
 	className?: string
 	disabled?: boolean
 }
 
-export function CopyButton({
-	value,
-	label = "Copy",
-	copiedLabel = "✓ Copied",
-	className = "mw-btn",
-	disabled,
-}: CopyButtonProps): ReactNode {
+export function CopyButton({ value, label, copiedLabel, className = "mw-btn", disabled }: CopyButtonProps): ReactNode {
 	const { copied, copy } = useClipboard()
+	const { t } = useMailwomanI18n()
+	const resolvedLabel = label ?? t("common.copy")
+	const resolvedCopiedLabel = copiedLabel ?? t("common.copied")
 
 	return (
 		<button
@@ -51,7 +49,7 @@ export function CopyButton({
 			disabled={disabled}
 			onClick={() => copy(typeof value === "function" ? value() : value)}
 		>
-			{copied ? copiedLabel : label}
+			{copied ? resolvedCopiedLabel : resolvedLabel}
 		</button>
 	)
 }

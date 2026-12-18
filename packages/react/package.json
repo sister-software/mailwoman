@@ -27,6 +27,7 @@
 		"out/**/*.js.map",
 		"out/**/*.d.ts",
 		"out/**/*.d.ts.map",
+		"out/**/*.json",
 		"README.md",
 		"styles.css",
 		"fonts.css",
@@ -36,6 +37,7 @@
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
 		"lib/**/*.css",
+		"lib/**/*.json",
 		"!**/*.test.ts",
 		"!**/*.test.tsx",
 		"!**/*.stories.ts",
@@ -61,6 +63,11 @@
 			"node": "./lib/index.ts",
 			"default": "./out/index.js"
 		},
+		"#i18n": {
+			"types": "./out/i18n.d.ts",
+			"node": "./lib/i18n.tsx",
+			"default": "./out/i18n.js"
+		},
 		"#map": {
 			"types": "./out/map.d.ts",
 			"node": "./lib/map.ts",
@@ -83,6 +90,12 @@
 			"node": "./lib/index.ts",
 			"default": "./out/index.js"
 		},
+		"./i18n": {
+			"types": "./out/i18n.d.ts",
+			"node": "./lib/i18n.tsx",
+			"default": "./out/i18n.js"
+		},
+		"./locales/*": "./lib/locales/*.json",
 		"./common/CopyButton": {
 			"types": "./out/common/CopyButton.d.ts",
 			"node": "./lib/common/CopyButton.tsx",

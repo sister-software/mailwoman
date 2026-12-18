@@ -13,7 +13,13 @@ import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/font
 
 const STREET_FURNITURE_MIN_ZOOM = 19.5
 
-const MULTILINE_NAME = get_multiline_name("en", undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+function localizedNameExpression(language: string): ExpressionSpecification {
+	if (language === "en") {
+		return ["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]]
+	}
+
+	return ["coalesce", ["get", `name:${language}`], ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]]
+}
 
 const STANDARD_POI_KINDS = [
 	"beach",
@@ -446,20 +452,18 @@ const landmarkIconImage: ExpressionSpecification = [
 	poiIconImage,
 ]
 
-const landmarkTextField: ExpressionSpecification = [
-	"case",
-	["all", ["==", ["get", "kind"], "aerodrome"], ["has", "iata"]],
-	["concat", ["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]], " (", ["get", "iata"], ")"],
-	["all", ["in", ["get", "kind"], ["literal", ["peak", "volcano", "saddle"]]], ["has", "elevation"]],
-	[
-		"concat",
-		["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
-		"\n",
-		["to-string", ["round", ["to-number", ["get", "elevation"]]]],
-		" m",
-	],
-	["coalesce", ["get", "name:en"], ["get", "name"], ["get", "pgf:name"]],
-]
+function buildLandmarkTextField(language: string): ExpressionSpecification {
+	const nameExpr = localizedNameExpression(language)
+
+	return [
+		"case",
+		["all", ["==", ["get", "kind"], "aerodrome"], ["has", "iata"]],
+		["concat", nameExpr, " (", ["get", "iata"], ")"],
+		["all", ["in", ["get", "kind"], ["literal", ["peak", "volcano", "saddle"]]], ["has", "elevation"]],
+		["concat", nameExpr, "\n", ["to-string", ["round", ["to-number", ["get", "elevation"]]]], " m"],
+		nameExpr,
+	]
+}
 
 const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
 const isLandmark: ExpressionSpecification = ["in", ["get", "kind"], ["literal", LANDMARK_POI_KINDS]]
@@ -508,78 +512,83 @@ const poiCrispHaloPaint = {
 } as const
 
 /**
- * Tiered POI symbol layers: micro street furniture, standard POIs, and regional landmarks.
+ * Builds tiered POI symbol layers localized for `language` (defaults to `"en"`).
  */
-export const POILabelLayers: LayerSpecification[] = [
-	{
-		id: "pois_street_furniture",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		minzoom: STREET_FURNITURE_MIN_ZOOM,
-		filter: ["all", isMicroFurniture, poiMinZoomFilter],
-		layout: {
-			"icon-image": poiIconImage,
-			"icon-size": 0.78,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-justify": "auto",
-			"text-field": MULTILINE_NAME,
-			"text-size": poiTextSize,
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"symbol-sort-key": poiSortKey,
+export function createPOILabelLayers(language = "en"): LayerSpecification[] {
+	const multilineName = get_multiline_name(language, undefined, MAP_FONT_REGULAR) as ExpressionSpecification
+	const landmarkTextField = buildLandmarkTextField(language)
+
+	return [
+		{
+			id: "pois_street_furniture",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "pois",
+			minzoom: STREET_FURNITURE_MIN_ZOOM,
+			filter: ["all", isMicroFurniture, poiMinZoomFilter],
+			layout: {
+				"icon-image": poiIconImage,
+				"icon-size": 0.78,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-justify": "auto",
+				"text-field": multilineName,
+				"text-size": poiTextSize,
+				"text-max-width": 8,
+				"text-offset": [1.1, 0],
+				"text-variable-anchor": ["left", "right"],
+				"symbol-sort-key": poiSortKey,
+			},
+			paint: poiCrispHaloPaint,
 		},
-		paint: poiCrispHaloPaint,
-	},
-	{
-		id: "pois",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		filter: ["all", isStandardPOI, poiMinZoomFilter, ["!", isMicroFurniture], ["!", isLandmark]],
-		layout: {
-			"icon-image": poiIconImage,
-			"icon-padding": 14,
-			"text-padding": 8,
-			"text-font": [MAP_FONT_MEDIUM],
-			"text-justify": "auto",
-			"text-field": MULTILINE_NAME,
-			"text-size": poiTextSize,
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"symbol-sort-key": poiSortKey,
+		{
+			id: "pois",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "pois",
+			filter: ["all", isStandardPOI, poiMinZoomFilter, ["!", isMicroFurniture], ["!", isLandmark]],
+			layout: {
+				"icon-image": poiIconImage,
+				"icon-padding": 14,
+				"text-padding": 8,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-justify": "auto",
+				"text-field": multilineName,
+				"text-size": poiTextSize,
+				"text-max-width": 8,
+				"text-offset": [1.1, 0],
+				"text-variable-anchor": ["left", "right"],
+				"symbol-sort-key": poiSortKey,
+			},
+			paint: poiCrispHaloPaint,
 		},
-		paint: poiCrispHaloPaint,
-	},
-	{
-		id: "pois_landmarks",
-		type: "symbol",
-		source: MailwomanBaseTileSetID,
-		"source-layer": "pois",
-		filter: ["all", isLandmark, poiMinZoomFilter, ["any", ["has", "name"], ["has", "pgf:name"]]],
-		layout: {
-			"icon-image": landmarkIconImage,
-			"icon-padding": 6,
-			"text-field": landmarkTextField,
-			"text-padding": 5,
-			"text-justify": "auto",
-			"text-max-width": 8,
-			"text-offset": [1.1, 0],
-			"text-variable-anchor": ["left", "right"],
-			"text-font": [
-				"case",
-				["in", ["get", "kind"], ["literal", ITALIC_LANDMARK_KINDS]],
-				["literal", [MAP_FONT_ITALIC]],
-				["literal", [MAP_FONT_MEDIUM]],
-			],
-			"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12.5, 10, 13.5, 12, 14.5, 15, 15.5, 19, 16.5],
-			"symbol-sort-key": poiSortKey,
+		{
+			id: "pois_landmarks",
+			type: "symbol",
+			source: MailwomanBaseTileSetID,
+			"source-layer": "pois",
+			filter: ["all", isLandmark, poiMinZoomFilter, ["any", ["has", "name"], ["has", "pgf:name"]]],
+			layout: {
+				"icon-image": landmarkIconImage,
+				"icon-padding": 6,
+				"text-field": landmarkTextField,
+				"text-padding": 5,
+				"text-justify": "auto",
+				"text-max-width": 8,
+				"text-offset": [1.1, 0],
+				"text-variable-anchor": ["left", "right"],
+				"text-font": [
+					"case",
+					["in", ["get", "kind"], ["literal", ITALIC_LANDMARK_KINDS]],
+					["literal", [MAP_FONT_ITALIC]],
+					["literal", [MAP_FONT_MEDIUM]],
+				],
+				"text-size": ["interpolate", ["linear"], ["zoom"], 8, 12.5, 10, 13.5, 12, 14.5, 15, 15.5, 19, 16.5],
+				"symbol-sort-key": poiSortKey,
+			},
+			paint: {
+				...poiCrispHaloPaint,
+				"text-color": landmarkTextColor,
+			},
 		},
-		paint: {
-			...poiCrispHaloPaint,
-			"text-color": landmarkTextColor,
-		},
-	},
-]
+	]
+}

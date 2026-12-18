@@ -17,6 +17,7 @@ import {
 	type MapLibreGeocoderSuggestion,
 } from "#api"
 import { BBOX_2D_LENGTH } from "#backends"
+import { type MapLibreGeocoderMessages, resolveGeocoderMessages } from "#i18n"
 
 /**
  * MapLibre GL JS control corner positions.
@@ -93,6 +94,8 @@ export interface MailwomanGeocoderControlOptions extends MailwomanGeocoderAPIOpt
 	geocoderAPI?: MapLibreGeocoderAPI
 	placeholder?: string
 	ariaLabel?: string
+	locale?: string
+	messages?: Partial<MapLibreGeocoderMessages>
 	debounceMs?: number
 	minLength?: number
 	proximity?: "map-center" | [number, number] | false
@@ -326,17 +329,18 @@ export class MailwomanGeocoderControl {
 
 		const icon = createSearchIcon(doc)
 
+		const localized = resolveGeocoderMessages(this.#options.locale, this.#options.messages)
 		const input = doc.createElement("input")
 		input.type = "text"
 		input.className = "mw-geocoder-input"
-		input.placeholder = this.#options.placeholder ?? "Search an address or place"
+		input.placeholder = this.#options.placeholder ?? localized.placeholder
 		input.autocomplete = "off"
 		input.spellcheck = false
 		input.setAttribute("role", "combobox")
 		input.setAttribute("aria-autocomplete", "list")
 		input.setAttribute("aria-expanded", "false")
 		input.setAttribute("aria-controls", this.#listboxID)
-		input.setAttribute("aria-label", this.#options.ariaLabel ?? "Search for an address or place")
+		input.setAttribute("aria-label", this.#options.ariaLabel ?? localized.ariaLabel)
 
 		const spinner = doc.createElement("span")
 		spinner.className = "mw-geocoder-spinner"
@@ -346,7 +350,7 @@ export class MailwomanGeocoderControl {
 		const clearButton = doc.createElement("button")
 		clearButton.type = "button"
 		clearButton.className = "mw-geocoder-clear"
-		clearButton.setAttribute("aria-label", "Clear search")
+		clearButton.setAttribute("aria-label", localized.clearLabel)
 		clearButton.hidden = true
 		clearButton.append(createClearIcon(doc))
 
@@ -356,7 +360,7 @@ export class MailwomanGeocoderControl {
 		listbox.id = this.#listboxID
 		listbox.className = "mw-geocoder-listbox"
 		listbox.setAttribute("role", "listbox")
-		listbox.setAttribute("aria-label", "Search results")
+		listbox.setAttribute("aria-label", localized.resultsLabel)
 		listbox.hidden = true
 
 		const statusRegion = doc.createElement("div")

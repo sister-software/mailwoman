@@ -12,6 +12,7 @@ import "@mailwoman/react/styles.css"
 import "./styles/app.css"
 import { EXAMPLE_ADDRESSES } from "@mailwoman/browser-runtime/classify"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
+import { MailwomanI18nProvider, resolveBrowserMailwomanLocale } from "@mailwoman/react/i18n"
 import { Geocoder, type GeocoderPanels, type PlaceTarget } from "@mailwoman/react/map"
 import { makeFakeGeocoderRuntime } from "@mailwoman/react/map/geocoder/fake-runtime"
 import { ReachabilityProvider } from "@mailwoman/react/network/ReachabilityProvider"
@@ -317,36 +318,46 @@ function FakeGeocoder({ query }: { query: string | null }) {
 }
 
 export function App() {
+	const locale = useMemo(() => resolveBrowserMailwomanLocale(), [])
 	const route = routeForPath(location.pathname)
 	const url = useURLQuery()
 	const { query } = url
 	const mode = runtimeModeFromSearch(location.search)
 	const apiURL = remoteGeocoderURL(PRODUCTION_CONFIG)
 
-	if (!route) return <NotFound pathname={location.pathname} />
+	if (!route)
+		return (
+			<MailwomanI18nProvider locale={locale}>
+				<NotFound pathname={location.pathname} />
+			</MailwomanI18nProvider>
+		)
 
 	// The gazette reads the gazetteer without the classifier and has no canned runtime, so it ignores the runtime mode.
 	if (route === Route.Gazette) {
 		return (
-			<main className={`${panelStyles.demoRoot} ${geocoderStyles.geocoderRoot}`} data-route={route}>
-				<div className="gazette">
-					<GazettePage config={PRODUCTION_CONFIG} query={query} place={gazettePlaceFromPath(location.pathname)} />
-				</div>
-			</main>
+			<MailwomanI18nProvider locale={locale}>
+				<main className={`${panelStyles.demoRoot} ${geocoderStyles.geocoderRoot}`} data-route={route}>
+					<div className="gazette">
+						<GazettePage config={PRODUCTION_CONFIG} query={query} place={gazettePlaceFromPath(location.pathname)} />
+					</div>
+				</main>
+			</MailwomanI18nProvider>
 		)
 	}
 
 	return (
-		<main className={`${panelStyles.demoRoot} ${geocoderStyles.geocoderRoot}`} data-route={route} data-runtime={mode}>
-			{mode === "fake" ? (
-				<FakeGeocoder query={query} />
-			) : route === Route.Trace ? (
-				<TracePage query={query} />
-			) : apiURL ? (
-				<RemoteGeocoder apiURL={apiURL} route={route} url={url} />
-			) : (
-				<LocalGeocoder route={route} url={url} />
-			)}
-		</main>
+		<MailwomanI18nProvider locale={locale}>
+			<main className={`${panelStyles.demoRoot} ${geocoderStyles.geocoderRoot}`} data-route={route} data-runtime={mode}>
+				{mode === "fake" ? (
+					<FakeGeocoder query={query} />
+				) : route === Route.Trace ? (
+					<TracePage query={query} />
+				) : apiURL ? (
+					<RemoteGeocoder apiURL={apiURL} route={route} url={url} />
+				) : (
+					<LocalGeocoder route={route} url={url} />
+				)}
+			</main>
+		</MailwomanI18nProvider>
 	)
 }
