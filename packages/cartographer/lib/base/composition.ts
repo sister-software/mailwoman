@@ -10,7 +10,7 @@ import type {
 	TerrainSpecification,
 } from "@maplibre/maplibre-gl-style-spec"
 
-import { BaseLayers } from "#base/layers"
+import { BaseLayers, createBaseLayers } from "#base/layers"
 import { createLandUnderlaySource, LandUnderlayTileSetID } from "#base/ocean"
 import {
 	BathymetryContoursTileSetID,
@@ -88,6 +88,10 @@ export interface StyleSpecificationComposition {
 	 */
 	baseLayers?: LayerSpecification[]
 	/**
+	 * Language tag used for localized map labels when `baseLayers` is omitted.
+	 */
+	language?: string
+	/**
 	 * The `hillshade` source.
 	 *
 	 * Earth's terrarium DEM by default; `null` adds no such source.
@@ -153,7 +157,9 @@ export class StyleSpecificationComposer {
 					}),
 		}
 
-		this.layersList = new LayerSpecificationList(spec.baseLayers ?? BaseLayers)
+		this.layersList = new LayerSpecificationList(
+			spec.baseLayers ?? (spec.language ? createBaseLayers(spec.language) : BaseLayers)
+		)
 
 		for (const layer of spec.layers || []) {
 			this.layersList.insert(layer)

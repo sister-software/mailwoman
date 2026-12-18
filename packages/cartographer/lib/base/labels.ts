@@ -278,11 +278,6 @@ export function createPavementLabelLayers(language = "en"): LayerSpecification[]
 	return [buildMinorStreetLabelLayer(multilineName), roadShieldsLayer, buildMajorStreetLabelLayer(multilineName)]
 }
 
-/**
- * Street name and route-shield layers partitioned into surface and bridge road passes.
- */
-export const PavementLabelLayers: LayerSpecification[] = createPavementLabelLayers("en")
-
 const popRank: ExpressionSpecification = ["coalesce", ["get", "population_rank"], 0]
 
 /**
@@ -647,9 +642,3 @@ export function createOverlayLabelLayers(language = "en"): LayerSpecification[] 
 		},
 	]
 }
-
-/**
- * Map-top symbol layers drawn above buildings, trees, and water fills: house numbers,
- * waterways, oceans, islands, lakes, tiered POIs, landmarks, and place hierarchy labels.
- */
-export const OverlayLabelLayers: LayerSpecification[] = createOverlayLabelLayers("en")

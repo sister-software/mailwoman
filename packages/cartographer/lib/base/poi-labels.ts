@@ -592,8 +592,3 @@ export function createPOILabelLayers(language = "en"): LayerSpecification[] {
 		},
 	]
 }
-
-/**
- * Tiered POI symbol layers: micro street furniture, standard POIs, and regional landmarks.
- */
-export const POILabelLayers: LayerSpecification[] = createPOILabelLayers("en")
