@@ -108,6 +108,11 @@ const MIN_NAME_WORDS = 2
 const NUMBERED_HIGHWAY = /^(?:NH|SH)[\s-]?\d+[A-Z]?$/i
 
 /**
+ * A numbered South Asian thoroughfare such as Hyderabad's `Road No. 12` or Dhaka's `Road 4`.
+ */
+const NUMBERED_THOROUGHFARE = /^(?:road|rd|street|st|lane|ln|cross|main)\s+(?:no\.?\s*)?\d+[A-Za-z]?$/i
+
+/**
  * A premise number, optionally after the label a line writes before it
  * (`No.`, `Door No`, `Plot No`, `H.No`, `#`).
  *
@@ -116,7 +121,7 @@ const NUMBERED_HIGHWAY = /^(?:NH|SH)[\s-]?\d+[A-Z]?$/i
  * Group 1 is the number without the label.
  */
 const PREMISE_NUMBER =
-	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|house\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:\s?[/-]\s?[0-9A-Za-z]{1,6}){0,3})$/i
+	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|house\s*no|holding\s*(?:no)?|#)\.?\s*)?(\d+[A-Za-z]?(?:\s?[/-]\s?[0-9A-Za-z]{1,6}){0,3})$/i
 
 /**
  * A street part that opens with its premise number: `No 14 Muthuvelapa Street`, `318 DB Road`.
@@ -125,7 +130,7 @@ const PREMISE_NUMBER =
  * A number followed by a measure belongs to the street's name (`100 Ft. Road`), so it isn't split off.
  */
 const NUMBER_THEN_STREET =
-	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:[/-][0-9A-Za-z]{1,6}){0,3})\s+(?!(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b)(\S.*)$/i
+	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|holding\s*(?:no)?|#)\.?\s*)?(\d+[A-Za-z]?(?:[/-][0-9A-Za-z]{1,6}){0,3})\s+(?!(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b)(\S.*)$/i
 
 /**
  * A floor, shop, flat, suite or mall-unit designator.
@@ -134,6 +139,13 @@ const NUMBER_THEN_STREET =
  */
 const DESIGNATOR =
 	/^(?:(?:ground|gr\.?|grd\.?|upper|lower|first|second|third|fourth|fifth|top|\d+(?:st|nd|rd|th)?)\s*(?:floor|flr)\b|(?:shop|flat|office|unit|suite|room|stall|apartment|apt)\b|(?:UG|LG|GF|FF|SF|TF|B[1-3])-[A-Z]?\d+[A-Z]?$)/i
+
+/**
+ * A building wing, tower or block designator written ahead of the street (`Block B`, `Tower A`, `Wing 2`).
+ *
+ * After the street, `Block 3` or `8th Block` is a planning sub-locality rather than a unit.
+ */
+const LEADING_BLOCK_DESIGNATOR = /^(?:block|tower|wing)\s+[A-Z0-9-]+$/i
 
 /**
  * A landmark phrase.
@@ -202,7 +214,7 @@ const SUB_LOCALITY = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{2,}$/u
  * a measure (`100 Ft. Road`, `12th KM`) and a sector, phase or stage (`Sector 11 Road`).
  */
 const NUMBER_IN_STREET_NAME =
-	/\b\d+(?:st|nd|rd|th)\b|\b(?:NH|SH)[\s-]?\d+[A-Z]?\b|\b\d+\s*(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b|\b(?:sector|phase|stage)[\s-]?\d+[A-Z]?\b/giu
+	/\b\d+(?:st|nd|rd|th)\b|\b(?:NH|SH)[\s-]?\d+[A-Z]?\b|\b\d+\s*(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b|\b(?:sector|phase|stage)[\s-]?\d+[A-Z]?\b|\b(?:road|rd|street|st|lane|ln|cross|main)\s+(?:no\.?\s*)?\d+[A-Za-z]?\b/giu
 
 /**
  * Whether a street holds a digit its name doesn't account for,
@@ -305,7 +317,9 @@ function foldedWords(part: string): string[] {
  * Whether a part is a street: its last word is a thoroughfare word, or it is a numbered highway.
  */
 function isINThoroughfare(part: string): boolean {
-	if (NUMBERED_HIGHWAY.test(part.trim())) return true
+	const trimmed = part.trim()
+
+	if (NUMBERED_HIGHWAY.test(trimmed) || NUMBERED_THOROUGHFARE.test(trimmed)) return true
 
 	const words = foldedWords(part)
 
@@ -408,7 +422,17 @@ export function segmentINStreetLine(
 
 	let street = kept[streetAt]!
 	let houseNumber: string | undefined
-	const before = kept.slice(0, streetAt)
+	const beforeRaw = kept.slice(0, streetAt)
+	const before: string[] = []
+
+	for (const part of beforeRaw) {
+		if (LEADING_BLOCK_DESIGNATOR.test(part)) {
+			units.push(part)
+		} else {
+			before.push(part)
+		}
+	}
+
 	const after = kept.slice(streetAt + 1)
 	const leading = NUMBER_THEN_STREET.exec(street)
 

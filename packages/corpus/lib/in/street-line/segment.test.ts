@@ -39,11 +39,39 @@ describe("segmentINStreetLine", () => {
 			omitted: 1,
 		})
 
-		expect(segmentINStreetLine("UG-K06, Orion Mall, Dr Rajkumar Rd, Malleshwaram")).toEqual({
+		expect(segmentINStreetLine("UG-K06,ORION MALL, Dr Rajkumar Rd, Malleshwaram")).toEqual({
 			unit: "UG-K06",
-			venue: "Orion Mall",
+			venue: "ORION MALL",
 			street: "Dr Rajkumar Rd",
 			dependent_locality: "Malleshwaram",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("Block B, 12-4-56/A, MG Road, Indiranagar")).toEqual({
+			unit: "Block B",
+			house_number: "12-4-56/A",
+			street: "MG Road",
+			dependent_locality: "Indiranagar",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("No. 42/A, 2nd Main Road")).toEqual({
+			house_number: "42/A",
+			street: "2nd Main Road",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("Holding 12, Road 4, Uttara")).toEqual({
+			house_number: "12",
+			street: "Road 4",
+			dependent_locality: "Uttara",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("8-2-293/A, Road No. 12, Banjara Hills")).toEqual({
+			house_number: "8-2-293/A",
+			street: "Road No. 12",
+			dependent_locality: "Banjara Hills",
 			omitted: 0,
 		})
 	})
