@@ -100,6 +100,11 @@ test("Japanese pages keep monospace code font and render a compact single-line m
 		await page.goto("/ja/")
 		await page.evaluate(() => document.fonts.ready)
 
+		// The Japanese homepage starts on the Shibuya hero example rather than the English default.
+		const heroAddress = page.locator('[class*="heroIn_"]')
+		await expect(heroAddress).toHaveAttribute("title", "〒150-0043 東京都渋谷区道玄坂1丁目")
+		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("Shibuya")
+
 		// The locale suggestion banner keeps the switch link on the left and a single-line Dismiss button on the right.
 		const banner = page.getByRole("region", { name: /This page is also available in English/i })
 		await expect(banner).toBeVisible()

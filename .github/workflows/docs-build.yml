@@ -107,7 +107,9 @@ jobs:
               - "docs/i18n/ja/**"
               - "docs/docusaurus.config.ts"
               - "docs/src/css/custom.css"
+              - "docs/src/components/HeroMap/tour.ts"
               - "docs/src/components/LocaleSuggestionBanner/**"
+              - "docs/src/pages/index.tsx"
               - "docs/src/shared/locale-path.ts"
               - "docs/src/theme/NavbarItem/LocaleDropdownNavbarItem/**"
 
