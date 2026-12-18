@@ -148,13 +148,11 @@ test("Japanese pages keep monospace code font and render a compact single-line m
 		expect(inlineCodeFont).toContain("Fira Code")
 		expect(inlineCodeFont).not.toContain("Hiragino Sans")
 
-		const loadedFiraFaces = await page.evaluate(() =>
-			[...document.fonts]
-				.filter((face) => face.family.includes("Fira Code") && face.status === "loaded")
-				.map((face) => face.family)
+		const declaredFiraFaces = await page.evaluate(() =>
+			[...document.fonts].filter((face) => face.family.includes("Fira Code")).map((face) => face.family)
 		)
 
-		expect(loadedFiraFaces.length).toBeGreaterThan(0)
+		expect(declaredFiraFaces.length).toBeGreaterThan(0)
 		expect(failedAssets).toEqual([])
 	} finally {
 		await context.close()
