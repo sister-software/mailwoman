@@ -1,0 +1,47 @@
+---
+title: Retrait de données
+description: Comment demander la suppression d'enregistrements spécifiques ou de jeux de données dans les lots de données de référence et les corpus maintenus par Sister Software.
+---
+
+# Retrait de données
+
+Dernière mise à jour : 1er décembre 2026.
+
+Sister Software est exploitée par **Nirrius LLC**, une société à responsabilité limitée du Delaware (Delaware limited liability company).
+
+Cette page explique comment une personne physique, une organisation ou un éditeur de jeu de données peut demander la suppression d'enregistrements spécifiques ou de jeux de données sources dans les lots de données géographiques de référence hébergés par Sister Software (`public.mailwoman.post`), dans les corpus d'entraînement que nous maintenons ou dans les artefacts de données publiés. Pour les réclamations pour atteinte au droit d'auteur au titre du DMCA, utilisez la page [Retrait pour atteinte au droit d'auteur](/copyright-takedown) (`dmca@sister.software`).
+
+## Comment soumettre une demande de suppression de données
+
+Envoyez votre demande par courriel à [takedown@sister.software](mailto:takedown@sister.software) en incluant les informations suivantes :
+
+1. **Coordonnées du demandeur :** Votre nom complet, votre organisation (si vous agissez au nom d'une entreprise, d'un organisme public ou d'un éditeur de données) et votre adresse électronique de contact.
+2. **Artefact concerné :** Le lot, la source de corpus ou le fichier précis en cause, tel que l'identifiant et le millésime du lot indiqués par `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), un identifiant de source tiré de `PROVENANCE.json` ou de la nomenclature de données CycloneDX, ou l'URL sur `mailwoman.post`.
+3. **Enregistrements concernés :** Les éléments exacts permettant d'identifier les enregistrements visés, tels que la chaîne d'adresse, les coordonnées, l'identifiant de lieu, l'identifiant de ligne source ou l'URL du jeu de données.
+4. **Motif de la demande :** Une explication des raisons motivant la suppression (par exemple, données personnelles concernant une personne physique, informations de localisation sensibles ou inexactes, publication publique retirée ou restriction de licence en amont) accompagnée de toute référence ou notification justificative.
+
+Nous pouvons demander une vérification raisonnable de votre identité ou de votre qualité pour agir avant de donner suite à une demande.
+
+## Traitement des demandes
+
+Nous examinons les demandes authentifiées de bonne foi et agissons conformément au droit applicable et à nos règles d'admission des sources. Nous nous réservons également le droit de supprimer ou de masquer des données de manière proactive lorsque nous identifions des enregistrements inexacts, mal licenciés ou hors périmètre.
+
+Lorsque la suppression est justifiée, Sister Software peut prendre les mesures suivantes sur les systèmes qu'elle contrôle :
+
+- supprimer ou masquer les enregistrements concernés dans les lots de données de référence hébergés sur `public.mailwoman.post`, ou retirer l'artefact de lot concerné ;
+- supprimer les enregistrements ou la source concernés des corpus d'entraînement que nous détenons ;
+- enregistrer la source comme refusée ou exclue dans `packages/corpus/data/address-source-register.json` afin que les futures constructions de corpus et campagnes d'entraînement l'omettent.
+
+## Limites techniques et opérationnelles
+
+L'architecture de Mailwoman sépare notre distribution hébergée des opérateurs indépendants et des éditeurs en amont :
+
+- **Installations auto-hébergées :** Mailwoman s'exécute sur l'infrastructure propre à chaque opérateur. Nous ne pouvons ni inspecter, ni modifier, ni purger les copies de lots ou de logiciels que des tiers ont déjà téléchargées.
+- **Poids de modèles pré-entraînés publiés :** Nous ne pouvons pas supprimer un enregistrement individuel dans des poids de modèle figés déjà publiés. Lorsqu'une source est exclue, nous la retirons des corpus que nous détenons et l'omettons des futurs entraînements.
+- **Éditeurs en amont :** Les lots de données de référence compilent des jeux de données ouverts publiés par des tiers, notamment OpenStreetMap, Who's On First, GeoNames, Overture Maps, la Base Adresse Nationale, la U.S. National Address Database, OpenAddresses et Census TIGER. La suppression dans la copie hébergée par Sister Software laisse intacte la base de données de l'éditeur en amont. Contactez directement l'éditeur en amont si vous souhaitez que l'enregistrement soit modifié ou supprimé à la source.
+
+## Politiques associées
+
+- Pour les réclamations DMCA relatives au droit d'auteur, consultez [Retrait pour atteinte au droit d'auteur](/copyright-takedown) (`dmca@sister.software`).
+- Pour nos règles relatives à l'acquisition de sources, au choix de licence et à l'exclusion des personnes physiques, consultez les [Règles d'extraction de données](/data-extraction-guidelines) et la [Politique de confidentialité](/privacy).
+- Pour les licences des jeux de données en amont et les liens vers les éditeurs, consultez [Données et licences](/product/data-and-licensing).

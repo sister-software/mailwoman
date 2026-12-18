@@ -1,0 +1,33 @@
+---
+title: Comment Mailwoman transforme un texte en composants d'adresse
+description: Comment la forme du texte, les scores d'étiquettes contextuels, les indices de noms de lieux et les règles du décodeur produisent un arbre d'analyse.
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Comment Mailwoman transforme un texte en composants d'adresse
+
+Pourquoi `New York` devient-il une localité dans `apt 4b 350 5th ave new york ny 10118`, tandis que `NY` devient une région ? Leurs rôles dépendent de l'adresse qui les entoure. Mailwoman exploite la ligne entière pour attribuer un score aux étiquettes possibles, applique des règles structurelles afin de choisir une lecture cohérente et renvoie les segments étiquetés sous forme d'arbre. Une recherche géographique distincte peut décider ensuite quel lieu réel un nom identifie.
+
+## Le texte fournit des indices avant que le modèle ne tranche
+
+Le moteur normalise l'entrée avant de calculer la forme de la requête. Le classifieur peut également ajuster la casse des lettres avant l'étiquetage. Dans l'exemple, `input` et `normalized.normalized` restent tous deux `apt 4b 350 5th ave new york ny 10118`, alors que `tree.raw` vaut `Apt 4B 350 5TH Ave New York NY 10118`. Les nœuds renvoyés indexent `tree.raw` : `[19, 27)` sélectionne `New York` dans cette chaîne. Le [tutoriel de première analyse](../start.mdx) montre l'arbre complet.
+
+L'étape de forme de requête repère des indices tels que les groupes de mots et les segments ayant la forme d'un code postal. Dans la [trace pour cette entrée](../tutorials/inspect-a-parse.mdx), `10118` correspond à `us_zip`, `fr_postcode` et `de_postcode`. Il s'agit de trois formats possibles pour les mêmes cinq caractères, et non de trois destinations identifiées. L'entrée dans son ensemble est classée comme `structured_address`, si bien qu'elle emprunte le chemin d'analyse complet. Une requête clairement limitée à un code postal ou à une localité peut plutôt emprunter un chemin rapide qui construit un résultat plus simple sans étiquetage neuronal.
+
+## Le modèle évalue les rôles en contexte
+
+Sur le chemin complet, un regroupeur syntagmatique propose des frontières et le classifieur en-US publié découpe son entrée en segments SentencePiece. Le modèle attribue un score aux étiquettes de composants pour ces segments tout en lisant le texte environnant. `350` apparaît avant `5TH Ave`, tandis que `New York` se trouve entre cette rue et `NY 10118`. Ces voisins contribuent aux scores des étiquettes. À ce stade, le modèle a évalué les étiquettes possibles ; le décodeur n'a pas encore sélectionné la séquence finale.
+
+Chaque étiquette de composant possède une forme de début (`B-locality`), une forme de continuation (`I-locality`) et une forme extérieure (`O`). Un nom de lieu composé de plusieurs segments peut commencer par `B-locality` et se poursuivre avec `I-locality` au lieu de se scinder en deux noms indépendants. Le [schéma de résultat](../reference/schema.mdx#component-tags) répertorie les étiquettes de composants.
+
+Un index optionnel de noms de lieux sous forme de transducteur à états finis (FST) peut ajuster les scores des étiquettes correspondantes avant le décodage. Le moteur charge cet index depuis le paquet de poids lorsqu'il est présent. Une correspondance signifie que le texte figure comme nom de lieu dans cet index. Elle n'attribue ni identité de lieu ni coordonnée. Le contexte et les autres scores d'étiquettes continuent d'influencer la lecture.
+
+## Le décodeur sélectionne les segments et construit un arbre
+
+Si le classifieur retenait séparément le score maximal de chaque segment, un composant pourrait débuter par `I-locality` ou changer d'étiquette au milieu d'un mot. Le classifieur par défaut effectue une recherche de Viterbi sur les transitions BIO licites. La recherche compare des séquences d'étiquettes complètes, de sorte qu'un segment peut recevoir un score individuel plus bas si cela produit une meilleure séquence licite. Des corrections de cohérence de mot, de code postal et d'unité peuvent modifier les étiquettes après cette recherche. Le constructeur d'arbre convertit ensuite les étiquettes sélectionnées en segments de caractères et rattache chaque nœud à un parent compatible.
+
+Dans l'exemple, l'arbre renvoyé place `New York` sous `NY`, et place la rue et le code postal sous la localité. L'arbre consigne ce que l'analyseur a lu dans le texte. Un nœud `house_number` ne prouve pas que le bâtiment existe, et un nœud `locality` n'identifie pas l'enregistrement géographique qu'il désigne. Un résolveur configuré peut rattacher des identités de lieux et des coordonnées après l'analyse. [Pourquoi une coordonnée géocodée possède un niveau de précision](./geocoding.mdx) explique cette recherche distincte.
+
+L'index de noms de lieux ne peut éclairer une décision d'étiquetage serrée que lorsque son fichier installé contient un nom correspondant. Les transitions BIO garantissent une séquence structurellement valide, mais ne peuvent rendre factuellement exacte une étiquette erronée. La confiance d'un nœud décrit sa décision d'étiquetage, avec les limites présentées dans [Confiance et ambiguïté](./confidence-and-limits.mdx). Pour les étiquettes exactes, les segments et la source de chaque valeur, consultez le [tutoriel d'inspection d'une analyse](../tutorials/inspect-a-parse.mdx) et le [schéma de résultat](../reference/schema.mdx).

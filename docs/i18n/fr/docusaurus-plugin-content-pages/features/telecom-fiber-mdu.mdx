@@ -1,0 +1,53 @@
+---
+title: Télécoms et planification fibre MDU
+description: Cessez de dimensionner vos déploiements fibre sur des centroïdes de parcelle erronés, des décomptes de logements contradictoires et des moyennes par code postal. Distinguez les entrées sur rue des toitures, auditez les dossiers d'immeubles et modélisez localement le capex de tranchée partagée.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Télécoms & haut débit"
+	title="Cessez de valider des déploiements fibre sur des calculs d'adresses faux"
+	lead="Un seul centroïde de parcelle mal interprété fausse les estimations de câble de raccordement sur tout un quartier. Un seul écart de nombre de logements non signalé transforme un MDU rentable en perte capex. Mailwoman fournit aux planificateurs fibre un positionnement au niveau de l'entrée, des dossiers de locaux auditables et une économie de tranchée partagée appuyée sur de vrais dossiers réglementaires."
+	actions={[
+		{ label: "Planifier un appel", kind: "schedule", primary: true },
+		{ label: "Lire le guide technique", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## Pourquoi les géocodeurs standards faussent les dossiers économiques fibre
+
+Les géocodeurs grand public sont conçus pour poser une épingle près d'un bâtiment sur une carte. Lorsque votre comité d'investissement approuve des tranchées souterraines et des raccordements d'immeubles collectifs (MDU), une épingle au milieu d'une parcelle d'un hectare et demi ou un décompte de logements non vérifié coûte très cher.
+
+- **Un centre de parcelle n'est pas un point d'entrée de tranchée :** Les API standards renvoient une coordonnée opaque unique. Mailwoman distingue les points `entrance` côté rue des positions `rooftop`, `parcel` et `access` afin que vos ingénieurs tracé mesurent de vraies longueurs de câble au lieu d'estimer à partir d'un centroïde de lot.
+- **Les conflits de nombre de logements ne doivent pas disparaître dans une moyenne :** Lorsque deux déclarations publiques divergent sur le nombre d'appartements d'un programme immobilier, la plupart des pipelines écrasent un chiffre par l'autre. Mailwoman marque l'immeuble comme non résolu et refuse de lancer le calcul de coût de déploiement tant qu'un ingénieur n'a pas arbitré l'écart.
+- **Les moyennes par code postal masquent des immeubles non desservis :** Un code postal peut afficher 100 % de disponibilité gigabit en agrégé alors que des bâtiments précis de ce même code postal restent totalement sans couverture. Mailwoman associe les fichiers réglementaires au local aux coordonnées de bâtiment afin que vos équipes commerciales et déploiement repèrent les véritables zones blanches.
+
+## Ce que notre audit de Londres a révélé en 20 secondes
+
+Nous avons exécuté Mailwoman sur 13 jeux de données publics couvrant trois véritables programmes résidentiels du Grand Londres — en parcourant 4,48 millions d'enregistrements UPRN répartis sur les 33 arrondissements londoniens ainsi que la couverture Ofcom et les zones inondables de l'Environment Agency en 19,6 secondes.
+
+Deux constats majeurs sont apparus immédiatement là où les feuilles de calcul SIG ordinaires ne voient rien :
+
+1. **Un conflit de logements bloquant le déploiement :** Au `130-154, 154a Pentonville Road`, la London Development Database recense 119 logements résidentiels prévus tandis que la saisine GLA en recense 118. Au lieu d'en choisir un silencieusement et de fausser le modèle de TRI, Mailwoman signale l'immeuble comme non résolu et empêche les calculs capex aval de tourner sur des effectifs erronés.
+2. **Cinq locaux non desservis cachés dans un code postal « couvert à 100 % » :** Au `112-132 Cricklewood Lane`, les synthèses Ofcom par code postal indiquent 100 % de couverture gigabit sur `NW2 2DL`, alors que la publication au local du BDUK révèle que 5 propriétés sur 77 dans un rayon de 50 mètres restent en zone blanche gigabit (Gigabit White).
+
+## Modélisez les tranchées partagées une seule fois et isolez les données sous licence
+
+Lorsque deux MDU partagent 400 mètres de fourreaux souterrains, additionner des estimations indépendantes par bâtiment compte la tranchée deux fois et écarte des itinéraires pourtant rentables. Le moteur de scénarios de Mailwoman impute les tronçons d'infrastructure extérieure partagés une seule fois à l'échelle d'une grappe sélectionnée, calcule les flux de trésorerie actualisés et les taux de pénétration d'équilibre en unités monétaires mineures exactes, et refuse les doubles comptages sur des portefeuilles qui se chevauchent.
+
+Si votre équipe détient des exports commerciaux UK Ordnance Survey AddressBase Core, des tables américaines CostQuest Fabric ou des inventaires de réseau propriétaires, vous n'avez jamais à les mélanger à OpenStreetMap. Mailwoman isole les registres privés dans des couches SQLite locales étanches — ou délègue les recherches britanniques faisant foi à votre propre clé OS Data Hub uniquement après avoir traité tous les autres pays et filtré localement les saisies parasites.
+
+Pour les noms de paquets, les exemples TypeScript et les justificatifs complets des tests Londres et Brooklyn FCC BDC, consultez [Planifier des déploiements fibre MDU avec des dossiers de locaux et des données réglementaires](/guides/fiber-mdu-planning-pack) et [Construire des couches d'adresses privées et intégrer les API Ordnance Survey](/guides/bring-your-own-address-data).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Auditez votre empreinte de déploiement sur de vrais enregistrements de locaux"
+	lead="Parcourez avec notre équipe d'ingénierie l'intégration UK OS AddressBase Core, les superpositions US CostQuest Fabric ou la modélisation MDU à tranchée partagée."
+	links={[
+		{ label: "Guide de planification fibre MDU", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder face à Mailwoman (UK UPRN)", to: "/compare/postcoder" },
+		{ label: "Apporter vos propres données d'adresses", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

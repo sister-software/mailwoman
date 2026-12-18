@@ -1,0 +1,221 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs MapTiler Cloud et MapTiler Server
+description: Comparez Mailwoman avec MapTiler Cloud Geocoding et MapTiler Server sur site en matière de licences auto-hébergées, d'analyse neuronale autonome, de droits de stockage et d'intégration MapLibre.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="MapTiler vs Mailwoman"
+	subtitle="MapTiler excelle dans les tuiles vectorielles, l'imagerie satellite et l'hébergement de tuiles sur site pour les équipes MapLibre. Pour l'analyse d'adresses et le géocodage, Mailwoman s'associe naturellement aux fonds de carte MapTiler tout en offrant une licence open source AGPL ou une licence commerciale transparente à 250 $/mois, un analyseur neuronal intégré et un géocodage SQLite consommant moins de 1 Go de RAM."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Voir les tarifs", to: "/pricing", variant: "secondary" },
+		{ label: "Choisir un géocodeur auto-hébergé", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Tarif auto-hébergé",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "Sur devis entreprise",
+			mailwomanValue: "AGPL ou 250 $/mois",
+		},
+		{
+			label: "Analyseur d'adresses autonome",
+			competitorLabel: "MapTiler",
+			competitorValue: "Aucun",
+			mailwomanValue: "22 Mo intégré",
+		},
+		{
+			label: "Exécution WASM navigateur",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "API HTTP",
+			mailwomanValue: "0 appel réseau",
+		},
+		{
+			label: "Fonds de carte MapTiler",
+			competitorLabel: "MapTiler",
+			competitorValue: "Tuiles natives",
+			mailwomanValue: "Compatible via MapLibre",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Comparaison" },
+		{ id: "why-switch", label: "Pourquoi associer ou migrer" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud ou MapTiler Server"
+	competitorPoints={[
+		"Votre besoin principal porte sur des fonds de carte vectoriels mondiaux, l'ombrage de relief, les modèles numériques de terrain (DEM) ou des tuiles d'imagerie satellite pour MapLibre.",
+		"Vous souhaitez un fournisseur unique de tuiles commerciales pour l'hébergement cartographique raster/vectoriel et une recherche de lieux simple dans une barre de carte.",
+		"Vous disposez déjà d'un contrat entreprise MapTiler Server incluant des données de géocodage pour votre site isolé du réseau.",
+	]}
+	mailwomanPoints={[
+		"Vous voulez des tarifs auto-hébergés publics et transparents (AGPL gratuit ou forfait à 250 $/mois) plutôt que des devis serveur entreprise sur mesure.",
+		"Vous avez besoin d'une analyse approfondie d'adresses sur une seule ligne, de l'extraction d'unités, de la détection des boîtes postales et de la déduplication CRM qui manquent aux géocodeurs de tuiles.",
+		"Vous souhaitez conserver définitivement les coordonnées géocodées issues de registres nationaux ouverts et monter des tables CSV clients privées (BYOD).",
+		"Vous conservez MapTiler ou Protomaps pour les fonds de carte et les associez à Mailwoman pour l'analyse et le géocodage.",
+	]}
+/>
+
+## Comparaison \{#compare\}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="Comparaison entre MapTiler et Mailwoman"
+	groups={[
+		{
+			title: "Licences et transparence",
+			rows: [
+				{
+					topic: "Licence commerciale auto-hébergée",
+					competitor: {
+						value: "Devis entreprise sur mesure",
+						detail: "MapTiler Server et les packs de données de géocodage hors ligne exigent un contrat commercial.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuit (AGPL) ou 250 $/mois public",
+						detail:
+							"Licence commerciale en libre-service (2 400 $/an) ainsi que des accords entreprise pour les grands déploiements.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Audit open source et catalogue UE",
+					competitor: {
+						value: "Serveur et API propriétaires",
+						detail: "Le code source et les mécanismes internes de l'index de géocodage sont fermés.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Open source + référencé OSS UE",
+						detail:
+							"Référencé sur Interoperable Europe et répliqué sur openCode.de avec des SBOM de données CycloneDX.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Intelligence d'adresse et déploiement",
+			rows: [
+				{
+					topic: "Analyseur neuronal pour adresses bruitées",
+					competitor: {
+						value: "✕ Aucun analyseur autonome",
+						detail:
+							"Conçu pour des requêtes de recherche de lieux dans une barre plutôt que pour l'extraction structurée de composants ou la déduplication.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Analyseur neuronal mondial de 22 Mo",
+						detail:
+							"Sépare lieux, unités, rues, codes postaux, boîtes postales et adresses CJK dans Node.js ou en WASM navigateur.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Stockage des coordonnées et provenance",
+					competitor: {
+						value: "Conditions selon l'offre",
+						detail:
+							"Le géocodage permanent sur MapTiler Cloud requiert des formules payantes ou des accords entreprise.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Stockage permanent + marqueurs de source",
+						detail:
+							"26 registres nationaux officiels séparés des couches OpenStreetMap optionnelles, plus des couches privées BYOD.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Empreinte et fonctionnement hors ligne",
+					competitor: {
+						value: "Serveur dédié de tuiles et de données",
+						detail: "S'exécute via un déploiement MapTiler Server autonome.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Bibliothèque, conteneur, Worker, WASM",
+						detail:
+							"S'intègre in-process dans Node.js ou tourne dans un conteneur sans état de < 1 Go avec des clés Ed25519 hors ligne.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Comment MapTiler traite-t-il les adresses japonaises sans espaces ?"
+	intro="Lorsqu'une adresse CJK sans espaces comportant un nom d'immeuble et un étage arrive dans votre formulaire, observez la différence entre un point de terminaison de recherche sur tuiles et un analyseur neuronal local :"
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="Recherche de lieux HTTP · Aucun analyseur de composants"
+	competitorMeta="Renvoie des candidats de recherche cartographique via HTTP sans produire hors ligne de segments structurés pour l'unité, le bâtiment et chaque composant."
+	mailwomanOutcome="Analysé et résolu localement · Stockage permanent"
+	mailwomanMeta="Segmente localement préfecture, arrondissement, bloc, bâtiment et étage japonais sans espaces en 22 Mo et résout les coordonnées au bâtiment avec la provenance complète du jeu de données."
+/>
+
+## Pourquoi les équipes MapLibre associent les tuiles MapTiler à Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Les meilleures tuiles associées à la meilleure intelligence d'adresse",
+			body: "Mailwoman n'impose aucun verrouillage sur le fond de carte. Conservez MapTiler Cloud ou MapTiler Server pour vos tuiles vectorielles et couches satellite tout en exécutant Mailwoman localement pour l'analyse d'adresses, la validation à la saisie et le géocodage au bâtiment.",
+		},
+		{
+			title: "Tarification auto-hébergée en libre-service sans friction commerciale",
+			body: "Démarrez immédiatement sous AGPL ou évaluez chaque jeu de données national sous licence pendant 30 jours via `mailwoman license evaluate`, puis passez à 250 $/mois sans attendre un devis serveur entreprise.",
+		},
+		{
+			title: "De vrais pipelines de données d'adresses au-delà des barres de recherche",
+			body: "Géocodez par lots des millions de lignes d'entrepôt, dédupliquez vos tables clients, distinguez les entrées de bâtiment des centroïdes au toit et montez vos registres CSV privés dans SQLite.",
+		},
+		{
+			title: "Conçu pour les réseaux souverains et isolés du réseau",
+			body: "Vérifiez les clés Ed25519 entièrement hors ligne, appliquez des politiques d'obligations par couche via variable d'environnement et exportez des audits qualité de registre ISO 19160-3 dans des conteneurs `--network none`.",
+		},
+	]}
+/>
+
+Consultez les [tarifs MapTiler](https://www.maptiler.com/cloud/pricing/).
+
+<CompareCTA
+	heading="Ajoutez l'analyse et le géocodage locaux à votre pile MapLibre"
+	lead="Conservez vos fonds de carte MapTiler ou Protomaps tout en gérant l'analyse d'adresses, la validation à la saisie et le géocodage au bâtiment à coût forfaitaire."
+	links={[
+		{ label: "Choisir un géocodeur auto-hébergé", to: "/compare/self-hosted" },
+		{ label: "Sécurité et souveraineté des données", to: "/features/security-and-sovereignty" },
+		{ label: "Calculateur complet de tarification", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

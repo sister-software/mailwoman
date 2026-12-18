@@ -1,0 +1,146 @@
+---
+title: Automatiser l'assurance qualité des registres d'adresses dans GitHub Actions et GitLab CI
+description: Exécuter hors ligne des audits ISO 19160-3 de registres d'adresses et des exports de différentiels d'instantanés sur chaque pull request avec mailwoman/register-validate-action ou le modèle GitLab CI.
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# Automatiser l'assurance qualité des registres d'adresses dans GitHub Actions et GitLab CI
+
+Auditez automatiquement vos registres d'adresses municipaux ou clients à chaque pull request avant qu'un fichier CSV ou un instantané `detail.db` défectueux ne soit livré en aval.
+
+Le dépôt [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) encapsule `mailwoman register validate` pour GitHub Actions (publié sur [GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)) et inclut un modèle GitLab CI correspondant pour [openCode.de](https://opencode.de) et les exécuteurs GitLab auto-hébergés. L'audit s'exécute sur votre CSV ou votre instantané SQLite scellé sans appeler aucune API de géocodage externe. La configuration CI standard peut toutefois toujours télécharger le modèle, l'image de conteneur ou la CLI.
+
+## Prérequis
+
+- Un dépôt GitHub Actions ou GitLab CI contenant soit un CSV brut d'adresses (US DOT NAD, NENA NG911, OpenAddresses, OS AddressBase Core ou en-têtes personnalisés avec une table de correspondance JSON), soit un instantané Mailwoman scellé `detail.db`.
+- Pour les exports de différentiels d'instantanés : le fichier `detail.db` scellé de la version précédente.
+
+## 1. Ajouter la GitHub Action pour un registre CSV brut
+
+Ajoutez une étape de workflow utilisant `mailwoman/register-validate-action@v1`. À chaque exécution, l'action génère un rapport JSON et un rapport HTML ISO 19160-3 autonome, écrit un tableau récapitulatif des anomalies dans `$GITHUB_STEP_SUMMARY`, téléverse l'artefact de rapport via `actions/upload-artifact@v4`, puis applique `strict` afin que les exécutions en échec joignent tout de même leur rapport de diagnostic :
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+Les en-têtes standard NAD, OpenAddresses et OS AddressBase Core sont détectés automatiquement. Passez `column-map: path/to/columns.json` pour des en-têtes de colonnes municipaux personnalisés.
+
+## 2. Auditer un fichier `detail.db` scellé et émettre des flux de différentiels d'instantanés
+
+Pour valider une couche SQLite scellée de points d'adresse par rapport à son instantané précédent et émettre un différentiel GeoJSON incrémental (`added`, `modified`, `retired`), passez `input-detail`, `diff-against` et un `profile` optionnel (`standard` ou `google-content-partners`) :
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. Entrées et sorties de l'action
+
+### Entrées
+
+| Entrée              | Valeur par défaut      | Description                                                                                                                  |
+| ------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `input-csv`         | `""`                   | Chemin vers un registre d'adresses CSV brut. Mutuellement exclusif avec `input-detail`.                                      |
+| `input-detail`      | `""`                   | Chemin vers une base SQLite `detail.db` scellée. Mutuellement exclusif avec `input-csv`.                                     |
+| `country`           | `""`                   | Code pays ISO 3166-1 alpha-2 (par exemple `US`, `GB`, `FR`, `DE`) estampillé sur les lignes CSV.                             |
+| `column-map`        | `""`                   | Chemin vers un fichier JSON de correspondance de colonnes pour `input-csv`.                                                  |
+| `license`           | `""`                   | Expression de licence SPDX pour `input-csv`, écrite dans un manifeste synthétique pour les vérifications d'obligations.      |
+| `strict`            | `"true"`               | Terminer avec un code non nul en présence d'anomalies ISO 19160-3 de sévérité erreur (`"true"` ou `"false"`).                |
+| `diff-against`      | `""`                   | Chemin vers un instantané scellé `detail.db` antérieur pour émettre un flux GeoJSON de différentiel.                         |
+| `profile`           | `""`                   | Schéma d'entités du flux de différentiel (`"standard"` ou `"google-content-partners"`). Requiert `diff-against`.             |
+| `report-name`       | `"register-qa-report"` | Nom de base des fichiers générés (`<name>.html`, `<name>.json`, `<name>.diff.geojson` en option) et de l'artefact téléversé. |
+| `mailwoman-version` | `"latest"`             | Version npm de `mailwoman` installée lorsque `mailwoman-ref` est vide.                                                       |
+| `mailwoman-ref`     | `""`                   | Référence Git sur `sister-software/mailwoman` à compiler depuis les sources au lieu d'installer depuis npm.                  |
+
+Exactement un des paramètres `input-csv` ou `input-detail` doit être défini.
+
+### Sorties
+
+| Sortie           | Description                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `verdict`        | Verdict d'audit : `pass` ou `fail`.                                                         |
+| `report-html`    | Chemin vers le rapport HTML ISO 19160-3 autonome.                                           |
+| `report-json`    | Chemin vers le rapport JSON ISO 19160-3.                                                    |
+| `report-summary` | Chemin vers le résumé Markdown écrit dans `$GITHUB_STEP_SUMMARY`.                           |
+| `diff-geojson`   | Chemin vers le flux GeoJSON de différentiel lorsque `diff-against` est défini (vide sinon). |
+| `error-count`    | Nombre de catégories d'anomalies ISO 19160-3 de sévérité erreur détectées.                  |
+| `warning-count`  | Nombre de catégories d'anomalies ISO 19160-3 de sévérité avertissement détectées.           |
+
+## 4. Exécuter le modèle GitLab CI / openCode.de
+
+Les organismes publics opérant sur [openCode.de](https://opencode.de) ou sur des instances GitLab auto-hébergées peuvent inclure `templates/.gitlab-ci.yml`. Le modèle exécute `mailwoman register validate`, produit les rapports JSON, HTML et JUnit XML (pour le widget de tests des Merge Requests GitLab), téléverse tous les rapports sous `artifacts: when: always` et applique `REGISTER_STRICT` :
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+La directive `image:` explicite dans l'exemple hébergé fonctionne également avec les anciens modèles `v1`. Avec un modèle corrigé, les tâches qui omettent `image:` utilisent `node:24-slim` par défaut et peuvent surcharger `MAILWOMAN_NODE_IMAGE`.
+
+### Exécuter sans accès public à Internet
+
+Copiez le modèle depuis un commit audité dans `.gitlab/mailwoman-register-validate.yml` et committez-le dans le dépôt consommateur. Utilisez un exécuteur Docker ayant accès à votre registre interne, ainsi qu'une image disposant déjà de Node.js 24, de Bash et de la CLI Mailwoman figée dans `PATH`. Remplacez la référence d'image d'exemple par votre image interne, idéalement figée par digest.
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+`include:local` évite toute récupération depuis GitHub lorsque GitLab crée le pipeline. La tâche surcharge l'amorçage du modèle afin d'échouer si la CLI est absente au lieu de tenter un téléchargement npm. GitLab, l'exécuteur et le registre doivent être joignables à l'intérieur du réseau isolé.
+
+## 5. Inspecter un dépôt d'exemple fonctionnel
+
+Clonez ou parcourez [`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example) pour disposer d'un dépôt complet et fonctionnel contenant des instantanés synthétiques propres et défectueux de registres d'adresses municipaux vérifiés sur GitHub Actions.
+
+## Ressources associées
+
+- [Auditer des registres d'adresses et exporter des différentiels d'instantanés](./audit-address-registers.mdx) pour exécuter `mailwoman register validate` localement depuis la CLI.
+- [Assurance qualité des registres d'adresses pour les organismes publics](/features/public-agency-register-qa) pour la présentation dédiée au secteur public et le détail des contrôles ISO 19160-3.
+- [Construire des couches d'adresses privées et intégrer les API Ordnance Survey](./bring-your-own-address-data.mdx) pour compiler des instantanés scellés `detail.db` à partir de CSV.
+- [Déployer une pile souveraine dans le pays](./sovereign-in-country.mdx) pour les environnements air-gap et les règles d'obligations de licence.

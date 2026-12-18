@@ -1,0 +1,70 @@
+---
+title: Analyse d'adresses de formulaires
+description: Transformez en quelques millisecondes les saisies sur une seule ligne des formulaires et tunnels de commande en champs structurés de logement, rue, ville et code postal.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Analyse d'adresses de formulaires"
+	title="Cessez de perdre des commandes à cause des formulaires d'adresse à sept champs"
+	lead="Chaque champ supplémentaire au paiement réduit la conversion, mais accepter une adresse en texte libre perturbe la préparation lorsque les clients collent un numéro d'appartement avant la rue, omettent les virgules ou saisissent un nom d'entreprise sur la première ligne. Mailwoman transforme une ligne désordonnée en champs étiquetés rue, logement, ville et code postal avec leurs positions exactes au caractère près en quelques millisecondes."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Essayer votre première analyse", to: "/start" },
+		{ label: "Exécuter dans le navigateur", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## Testez ce que collent vos clients
+
+<ParserPlayground
+	compact
+	heading="Analysez des adresses de paiement imparfaites sur une ligne"
+	lead="Collez une enseigne, un numéro d'appartement, un code postal international, une boîte postale ou une instruction de livraison. Le modèle pré-entraîné est livré dans npm sans base de données ni API externe."
+/>
+
+## Pourquoi les découpages par expressions régulières cassent silencieusement la préparation
+
+Les expressions régulières passent les tests QA sur `123 Main St, Austin, TX 78701` et échouent en production sur les vraies saisies d'acheteurs. Un client place `Apt 4B` en tête, omet les virgules, saisit une enseigne devant le numéro de rue ou indique une boîte postale sur un envoi exclusivement pris en charge par messagerie. Le formulaire passe sans erreur, l'entrepôt imprime une étiquette tronquée et vous payez un échec de livraison ou un ticket de support.
+
+Mailwoman classe chaque saisie par type de requête (`structured_address`, `po_box`, `intersection`, `postcode_only`, `locality_only`, `landmark`, ou abstention sur du texte hors adresse) et extrait chaque composant avec ses positions exactes en caractères :
+
+| Ce que le client a saisi                   | Ce que votre base de données enregistre                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`, `house_number: 350`, `street: 5th Ave`, `locality: New York`, `region: NY`, `postcode: 10118`                                |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`, `house_number: 221B`, `street: Baker St`, `locality: London`, `postcode: NW1 6XE`                                      |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`, `locality: Austin`, `region: TX`, `postcode: 78767` — signalée comme boîte postale avant qu'un transporteur ne refuse |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`, `street: W 34th St`, `locality: Manhattan` — signalée comme intersection plutôt que porte livrable                        |
+
+## Corrigez les fautes à la saisie sans écraser l'intention du client
+
+La correction automatique silencieuse est risquée : réécrire un nom de rue inhabituel en une autre voie de la même ville provoque des échecs pires que de conserver la saisie brute telle quelle. Parce que Mailwoman renvoie à la fois les composants normalisés et une table de correspondance des positions vers la chaîne brute, votre interface peut surligner directement le numéro de rue manquant ou le code postal invalide et laisser le client confirmer avant de payer.
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## Interceptez les cas limites qui génèrent des suppléments transporteur
+
+- **Boîtes postales et consignes colis :** Écartez les adresses non physiques des flux UPS ou FedEx avant la clôture du paiement ([gérer les boîtes postales](/guides/handle-po-boxes)).
+- **Intersections et points de repère :** Distinguez les carrefours et lieux publics des numéros d'immeubles livrables ([gérer les intersections](/guides/handle-intersections), [gérer les requêtes de points de repère](/guides/handle-landmark-queries)).
+- **Contrôles de code postal par pays :** Associez les champs analysés à une validation de code postal spécifique au pays pour bloquer les fautes de frappe avant soumission ([validation des adresses à la saisie](/features/address-validation), [tunnel de commande e-commerce](/features/ecommerce-checkout)).
+
+<FeatureCTA
+	heading="Remplacez les regex d'adresses fragiles par un analyseur mondial de 22 Mo"
+	lead="Extrayez logements, numéros de rue, voies, codes postaux et positions exactes en caractères dans Node.js ou TypeScript sans aucun appel API externe."
+	links={[
+		{ label: "Tutoriel : première analyse", to: "/start" },
+		{ label: "Tunnel de commande e-commerce", to: "/features/ecommerce-checkout" },
+		{ label: "C libpostal face à Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

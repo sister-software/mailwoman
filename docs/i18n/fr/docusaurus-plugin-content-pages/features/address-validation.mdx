@@ -1,0 +1,50 @@
+---
+title: Validation des adresses à la saisie
+description: Détectez les numéros de rue manquants, les codes postaux incohérents avec le pays, les boîtes postales et les instructions de livraison parasites avant que des commandes erronées n'atteignent la préparation ou ne consomment des crédits API transporteur payants.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Qualité des données"
+	title="Bloquez les adresses défectueuses avant qu'elles ne déclenchent des échecs de livraison et des reprises manuelles"
+	lead="Chaque numéro d'appartement manquant, champ de ville inversé ou boîte postale saisie dans un formulaire de messagerie se traduit par un colis retourné, un ticket de support ou des crédits de validation gaspillés. Mailwoman vérifie localement la structure de l'adresse et le format du code postal national en quelques millisecondes — sans aucun frais API par vérification."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guide de validation", to: "/guides/validate-records" },
+		{ label: "Parcourir les formats par pays", to: "/addresses" },
+	]}
+/>
+
+## Interceptez les quatre erreurs qui perturbent la préparation
+
+Une chaîne de cinq chiffres comme `10118` est valide aux États-Unis, en Allemagne et en France, tandis qu'une instruction de livraison collée dans un champ d'adresse trompe les expressions régulières naïves. Mailwoman analyse d'abord la chaîne complète, applique des règles de code postal adaptées au pays sur plus de 50 formats nationaux référencés, et indique précisément à votre formulaire ce qui manque tant que le client est encore sur la page.
+
+| Anomalie à la saisie                             | Comment Mailwoman la détecte                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Numéro de voie ou de logement absent             | Inspecte les segments analysés `house_number` et `unit` et invite à renseigner l'élément manquant.           |
+| Format de code postal inadapté au pays           | Valide le champ `postcode` analysé par rapport aux règles postales du pays de destination.                   |
+| Boîte postale saisie dans un champ de messagerie | Signale explicitement `po_box` afin que les transporteurs express n'expédient jamais vers une boîte postale. |
+| Instructions de livraison ou texte parasite      | S'abstient sur 92.75% des textes hors adresse au lieu de laisser des données bruitées entrer dans votre CRM. |
+
+## Cessez de payer 10–41 $ pour 1 000 appels pour détecter des fautes de frappe
+
+Les validateurs postaux dédiés comme Smarty, Loqate et Lob facturent des tarifs élevés par requête car ils incluent la vérification de distribuabilité boîte aux lettres USPS CASS/DPV ou Royal Mail PAF. Pourtant, la plupart des équipes consomment l'essentiel de ces crédits payants sur des frappes maladroites, des imports répétés, des numéros de rue absents et du texte qui n'est pas une adresse.
+
+Mailwoman n'est pas un service de point de distribution USPS CASS/DPV ou Royal Mail PAF — et cette distinction profite doublement à votre budget :
+
+- **Lorsque vous n'avez pas besoin de certification pour remises postales :** Remplacez entièrement vos factures de validation à 10–41 $/1 000 par une analyse structurelle locale, des contrôles syntaxiques de code postal et un appariement au bâtiment sous une licence forfaitaire à 250 $/mois (ou gratuitement sous AGPL).
+- **Lorsque votre transporteur exige toujours USPS DPV :** Placez Mailwoman en amont de votre validateur payant pour analyser, dédupliquer et rejeter localement les saisies cassées ou hors adresse, en ne transmettant en aval que des adresses de livraison uniques et structurellement valides.
+
+Consultez [Smarty, Loqate, Melissa & Lob face à Mailwoman](/compare/address-validation-apis) pour le détail exact des coûts, ou suivez le guide [Valider des enregistrements](/guides/validate-records) pour intégrer des règles de saisie dans votre pipeline.
+
+<FeatureCTA
+	heading="Cessez de dépenser 10–41 $ par millier d'appels pour des erreurs de saisie basiques"
+	lead="Analysez, vérifiez les formats de code postal nationaux et rejetez localement les textes hors adresse avant que les enregistrements défectueux n'atteignent la préparation ou les validateurs transporteur payants."
+	links={[
+		{ label: "Comparatif des API de validation d'adresses", to: "/compare/address-validation-apis" },
+		{ label: "Parcourir les formats de codes postaux par pays", to: "/addresses" },
+		{ label: "Guide de validation des enregistrements", to: "/guides/validate-records" },
+	]}
+/>

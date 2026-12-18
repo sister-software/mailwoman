@@ -1,0 +1,53 @@
+---
+title: Examiner les preuves d'un résultat de géocodage
+description: Inspecter un résultat enregistré, identifier ses versions de données et de modèle, et orienter les questions de droits ou de correction.
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# Examiner les preuves d'un résultat de géocodage
+
+Consignez les preuves de coordonnée de la réponse, les données installées qui l'ont produite et les questions de droits qui restent ouvertes.
+
+## Prérequis
+
+- Enregistrez le `GeocodeResult` complet dans `result.json`. Conservez ensemble la requête d'origine, la commande ou l'appel API, ainsi que toute trace du résolveur. Vérifiez l'absence d'adresses privées avant tout partage.
+- Utilisez la même installation et le même répertoire de données que ceux qui ont produit le résultat. Un paquet listé dans le registre publié peut être absent de cette installation.
+- Notez les versions du paquet, des poids et des données au moment de la requête : une installation ultérieure peut sélectionner d'autres fichiers.
+
+## 1. Lire les preuves de la coordonnée retenue
+
+Inspectez `lat`, `lon`, `resolution_tier`, `epistemic_status`, `coordinate_source`, `uncertainty_m`, `candidates` et `derivation` dans la réponse enregistrée. Conservez les valeurs nulles telles quelles. Un `coordinate_source` à `null` signifie que cette réponse ne fournit aucun marqueur de source de ligne pour la coordonnée retenue ; cela ne signale ni une source manquante ni une source sans licence. Un `derivation` à `null` signifie que l'appelant n'a fourni aucun collecteur de trace du résolveur pour cette projection.
+
+Consultez le [schéma de résultat](../reference/schema.mdx#geocode-result-and-provenance) pour interpréter chaque champ. Comparez l'entrée d'origine et la coordonnée retenue avec le résultat attendu issu d'une référence identifiée. Vérifiez `unfollowed_components` lorsque la réponse a retenu une coordonnée qui ne suit pas tous les composants analysés.
+
+## 2. Consigner l'identité des artefacts installés
+
+Exécutez ces commandes avec le répertoire de données utilisé lors de la requête :
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+Enregistrez la sortie ainsi que les codes de retour des commandes. `data status` indique les fichiers de paquets sélectionnés ; `doctor --verbose` indique le répertoire de données résolu et les paramètres des bases de données. Si une commande ne parvient pas à inspecter le répertoire de données, consignez cet échec comme une identité d'artefact inconnue. Consultez [Vérifier une installation](../reference/data-and-locales.mdx#check-an-installation) pour la syntaxe par paquet et les codes de sortie.
+
+## 3. Vérifier les conditions des sources pour l'usage prévu
+
+Identifiez l'artefact installé et ses enregistrements sources avant d'utiliser ou de redistribuer ses données. Lisez les [conditions publiées des paquets](/product/data-and-licensing#data-bundles-and-their-recorded-terms) ainsi que le manifeste propre à l'artefact lorsqu'il est disponible. Consignez séparément l'éditeur, le millésime de la source, l'attribution, l'expression de licence et les droits non résolus au niveau des composants. Demandez au responsable des données ou au juriste de décider si ces conditions autorisent l'usage envisagé. Le champ `coordinate_source` d'une ligne ne constitue pas un octroi de licence.
+
+Si l'installation inclut un paquet de poids, exécutez `mailwoman license attribution` et enregistrez sa sortie. Cette commande rapporte les attributions consignées dans les fichiers de provenance des paquets installés ; elle n'inspecte pas les bases de référence téléchargées dans le répertoire de données. Pour une couche installée de points d'adresse OpenStreetMap, utilisez le manifeste de couche et la sortie de `doctor --verbose` de l'étape 2 afin de consigner séparément la source, la licence et le crédit de la base de consultation. L'[avis d'attribution OpenStreetMap](/product/data-and-licensing#openstreetmap-attribution) précise la question du crédit public pour un service utilisant cette couche.
+
+## 4. Déposer une correction avec les preuves partageables
+
+Si le résultat contredit une source identifiée, suivez [Signaler un problème d'analyse ou de géocodage](./report-a-problem.mdx). Incluez l'entrée exacte, les coordonnées ou composants attendus et observés, le premier écart visible, les versions des paquets et des données, ainsi que la source fondant le résultat attendu. Retirez toute adresse privée d'un rapport public. Utilisez la voie de sécurité privée pour toute vulnérabilité exploitable.
+
+## Vérification
+
+Le dossier d'examen rassemble l'entrée d'origine, la réponse, l'identité du runtime et du modèle, l'identité des artefacts installés ou une mention explicite d'inconnu, une source pour le résultat attendu et un responsable de la décision sur les droits. Une réponse dépourvue de coordonnée retenue ou de marqueur de source demeure un dossier d'examen valide, avec ces champs conservés à `null`. Consultez [Géocoder un fichier d'adresses](../tutorials/geocode-a-file.mdx) pour des exemples complets de géocodage.
+
+## Limites
+
+La réponse ne contient pas une chaîne complète depuis chaque publication amont jusqu'à chaque candidat. Un artefact installé et ses conditions exigent un examen distinct. Les commandes ci-dessus ne prouvent ni la fraîcheur des sources, ni la précision des coordonnées, ni le droit d'exploiter des données soumises à restriction. Demandez un examen propre à l'artefact au responsable des données avant de formuler de telles affirmations.

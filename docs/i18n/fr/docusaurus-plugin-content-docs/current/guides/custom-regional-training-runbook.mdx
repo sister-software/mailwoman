@@ -1,0 +1,112 @@
+---
+title: Commander et vérifier des modèles régionaux personnalisés
+description: Comment l'entraînement personnalisé d'un analyseur régional isole votre corpus d'adresses, démontre les gains de précision sur des jeux de test inédits et fournit des autorisations mwt1 et des manifestes de provenance mwp1 vérifiables hors ligne.
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# Commander et vérifier des modèles régionaux personnalisés
+
+Le modèle mondial publié de Mailwoman couvre les formats postaux standard à travers le monde, mais les transporteurs régionaux, les services publics et les annuaires d'entreprise rencontrent des codes de site propriétaires, un adressage rural local ou des conventions multilingues que les poids standard ne couvrent pas.
+
+L'entraînement personnalisé commercial permet à votre organisation de commander des poids d'analyseur privés ajustés à votre corpus régional ou propriétaire — avec une isolation stricte des données, des gains de précision vérifiés par rapport à la référence publiée et une preuve cryptographique pour chaque fichier livré dans votre environnement.
+
+## Déroulement d'un projet d'entraînement personnalisé
+
+1. **Examen des droits sur les sources et de la résidence des données :** Chaque jeu de données proposé est audité avant ingestion. Les enregistrements propriétaires du client restent dans un manifeste de corpus isolé et n'entrent jamais dans les données d'entraînement publiques de Mailwoman. Les jeux de données à partage à l'identique (`ODbL-1.0`, `CC-BY-SA`) et copyleft (`AGPL-3.0-only`) sont exclus des modèles commerciaux permissifs, et les limites territoriales légales (telles que les registres nationaux à usage strictement national) restent liées à leur juridiction autorisée.
+2. **Évaluation sur jeu de test indépendant et propre :** Les corpus sont découpés de manière déterministe par groupe d'enregistrements afin que les variantes d'une même adresse n'apparaissent jamais à la fois en entraînement et en évaluation. Avant de noter un nouveau modèle, Mailwoman audite le chevauchement par rapport au corpus de référence publié et à votre corpus client, afin que chaque comparaison porte strictement sur des adresses inédites vérifiées.
+3. **Autorisation cryptographique et provenance :** Les clés de téléchargement de la plateforme (`mwl1`) n'accordent aucune permission d'entraînement. L'entraînement commercial s'exécute sous une **autorisation d'entraînement `mwt1`** signée et limitée dans le temps, émise dans le cadre d'un accord d'entraînement écrit. Chaque modèle exporté produit un **manifeste de provenance `mwp1`** signé (`<model>.provenance.json`) qui lie les poids du modèle et chaque fichier annexe par taille en octets et empreinte SHA-256.
+4. **Livraison souveraine :** Votre organisation reçoit les poids int8 signés, le manifeste de provenance et le verdict d'évaluation pour les déployer dans son propre VPC ou son infrastructure air-gap — vérifiés strictement hors ligne, sans aucune télémétrie sortante.
+
+## Prérequis pour vérifier les modèles livrés
+
+- <NodeRequirement />.
+- Votre jeton d'autorisation d'entraînement commercial `mwt1` (stocké dans `MAILWOMAN_TRAINING_GRANT`).
+- Votre répertoire de modèle livré contenant les poids et `<model>.provenance.json`.
+
+## 1. Vérifier votre autorisation d'entraînement hors ligne
+
+`mailwoman license verify` valide la signature Ed25519 de votre autorisation `mwt1` par rapport au registre de clés publiques compilé dans chaque version de Mailwoman, sans aucun appel réseau :
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+La commande retourne `0` lorsque l'autorisation est valide et non expirée, ou `1` avec un motif de refus structuré (`missing`, `not_a_training_grant`, `invalid`, `unknown_key`, `expired`, `not_permitted` ou `other_grant`).
+
+## 2. Vérifier hors ligne la provenance du modèle livré
+
+Avant de promouvoir un modèle livré en préproduction ou en production, vérifiez son manifeste de provenance signé `mwp1` avec `--require-signature` :
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+La vérification contrôle les points suivants :
+
+- **Clés de confiance distinctes :** Les signatures de provenance sont vérifiées avec des clés publiques dédiées à la provenance (`provenance_keys`), disjointes des clés de licence.
+- **Intégrité exacte à l'octet près :** Chaque fichier lié (graphe du modèle et fichiers annexes) doit correspondre exactement à son chemin relatif, à sa taille en octets et à son empreinte SHA-256 enregistrés. Tout fichier modifié ou remplacé échoue immédiatement avec `artifact_mismatch`.
+- **Chaîne de transformation :** Les étapes post-export telles que la quantification enregistrent leur `provenance_id` parent, `manifest_sha256` et la transformation effectuée afin que vous puissiez auditer la lignée complète du point de contrôle entraîné jusqu'au binaire int8 déployé.
+- **Auditabilité permanente :** Un manifeste de provenance vérifié reste vérifiable après l'expiration de l'autorisation d'entraînement qui l'a admis, car la provenance consigne l'historique d'exécution plutôt qu'un droit actif.
+
+## 3. Appliquer les vérifications d'autorisation et de provenance en CI ou au démarrage
+
+Utilisez les utilitaires de vérification TypeScript pour contrôler l'autorisation du modèle dans votre propre pipeline de déploiement ou au démarrage de votre service :
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## Définir le périmètre d'un modèle régional personnalisé
+
+Les autorisations d'entraînement commercial (`mwt1`) et les manifestes de provenance attestés (`mwp1`) sont délivrés dans le cadre d'un accord d'entraînement écrit plutôt que par achat en libre-service. Planifiez un appel pour examiner votre corpus régional, vos objectifs de précision et votre calendrier de livraison.
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Planifier un appel" />
+</p>
+
+## Voir aussi
+
+- [Présentation des modèles régionaux personnalisés](/features/custom-models) pour les bénéfices métier et les modalités d'engagement.
+- [Déployer une pile souveraine dans le pays](./sovereign-in-country.mdx) pour les déploiements sans flux sortant et air-gap.
+- [Évaluer Mailwoman sur vos adresses](./evaluate-your-addresses.mdx) pour mesurer d'abord les performances du modèle publié sur vos propres données.
+- [Qu'est-ce qui fonde une affirmation de qualité de modèle ?](../explanation/data-and-model-quality.mdx) pour comprendre comment Mailwoman réalise les comparaisons de publication sur jeux de test indépendants.

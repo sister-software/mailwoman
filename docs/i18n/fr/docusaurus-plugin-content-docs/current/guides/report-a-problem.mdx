@@ -1,0 +1,100 @@
+---
+title: Signaler un problème d'analyse ou de géocodage
+description: Capturer un résultat Mailwoman exact, identifier le premier écart visible et emprunter la bonne voie de signalement.
+role: guide
+audience: developers
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, GitHub bug-report.yml and SECURITY.md checked 2026-11-26
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Signaler un problème d'analyse ou de géocodage
+
+Cette procédure vous permet de constituer un rapport reproductible contenant l'entrée exacte, les résultats attendus et observés, le premier écart visible, les versions des paquets et des données, ainsi qu'un canal de soumission sûr.
+
+## Prérequis
+
+- <NodeRequirement />.
+- Une installation Mailwoman qui reproduit le résultat.
+- Une adresse que vous êtes autorisé à publier. La trace de l'analyseur inclut l'intégralité de l'entrée. Si le seul cas reproductible contient une adresse privée, conservez sa trace en local et écrivez à [hello@sister.software](mailto:hello@sister.software) pour organiser un signalement privé.
+- Si le comportement peut être exploité comme une vulnérabilité de sécurité, empruntez la [voie de signalement privé de sécurité](#report-a-security-issue) avant de préparer un ticket public.
+
+## 1. Consigner les résultats attendus et observés
+
+Copiez l'entrée telle quelle, en conservant son écriture, ses espaces, sa ponctuation et sa casse. Indiquez le composant ou la coordonnée attendus à côté de la valeur observée. Pour une coordonnée erronée, précisez si les composants analysés étaient corrects. Le résultat attendu doit provenir d'une source identifiable, telle que l'adresse fournie par son propriétaire ou un enregistrement de référence publié.
+
+L'exemple utilisé sur toute cette page est fictif. Il illustre le format du rapport : les noms de lieux inventés n'ont aucune analyse attendue faisant autorité.
+
+| Entrée                                     | Attendu pour cet exercice                       | Observé dans l'exemple                                    |
+| ------------------------------------------ | ----------------------------------------------- | --------------------------------------------------------- |
+| `17 Imaginary Lane, Exampletown, ZZ 00000` | `Exampletown` en `locality` et `ZZ` en `region` | `Exampletown` en `dependent_locality` et `ZZ` en `region` |
+
+## 2. Enregistrer la sortie de l'analyseur
+
+Affectez l'entrée exacte à `ADDRESS`. Lancez la CLI installée avec la locale utilisée lorsque le problème s'est produit. La commande suivante enregistre la trace JSON complète et les diagnostics d'erreur standard dans deux fichiers locaux distincts :
+
+```sh
+ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
+npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
+```
+
+Inspectez `input`, `normalized`, `locale`, `kind`, `path` et `tree` dans `trace.json`. Conservez `parse.stderr` avec `trace.json`, car les avertissements d'exécution — par exemple un index optionnel de préfixes de codes postaux manquant — influencent l'interprétation de la trace par les mainteneurs.
+
+Si le problème porte sur un résultat de géocodage, capturez également la commande `mailwoman geocode` exacte, sa réponse complète ou son erreur, ainsi que le paquet de données utilisé. Une commande `parse` renvoie des composants étiquetés ; une coordonnée nécessite un résolveur et une base de données géographique. L'exemple de cette page teste uniquement l'analyse.
+
+## 3. Identifier le premier écart visible
+
+Comparez les étapes dans l'ordre : commencez par `normalized.normalized`, puis `locale` et `kind`, et enfin les étiquettes et plages dans `tree`. Pour le géocodage, vérifiez l'arbre d'analyse avant les candidats du résolveur, la coordonnée retenue et `resolution_tier`. Consultez la [référence du schéma](../reference/schema.mdx) pour identifier chaque champ.
+
+Dans l'exemple fictif, `normalized.normalized` conserve l'entrée et `kind.kind` vaut `structured_address`. Le premier écart visible apparaît dans `tree` : le nœud de premier niveau renvoyé étiquette `Exampletown` en `dependent_locality`, alors que l'exercice attend `locality`. Un autre nœud de premier niveau étiquette `ZZ` en `region`, comme attendu. La trace CLI ne permet pas d'établir si l'étiquette de `Exampletown` provient de la classification, du décodage ou d'une réparation. Sélectionnez **Unknown** dans le champ **First stage that diverges** du formulaire et décrivez la différence visible dans l'arbre sous **Evidence and scope**. Ne choisissez une étape précise que si les preuves capturées l'identifient clairement.
+
+## 4. Consigner l'environnement
+
+Exécutez ces commandes dans la même installation :
+
+```sh
+node --version
+node -p "require('mailwoman/package.json').version"
+npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
+```
+
+Copiez les versions affichées par les deux premières commandes dans **Artifacts under test**, comme dans l'exemple ci-dessous. Consignez la version du modèle ou des poids, la locale configurée, le système d'exploitation, le paquet de données concerné et son millésime, ainsi que toute option d'exécution affectant l'appel. Relisez `doctor.json` et la trace avant de les partager, car ils peuvent contenir des chemins locaux, des détails de configuration et l'adresse en entrée.
+
+## 5. Remplir le formulaire de rapport de bogue
+
+Ouvrez le [sélecteur de tickets Mailwoman](https://github.com/sister-software/mailwoman/issues/new/choose) et choisissez **Bug report**. Le formulaire exige **Failing input**, **Expected result**, **Observed result**, **First stage that diverges**, **Evidence and scope**, **Artifacts under test** et **Reproduction**. Son champ **Why chain** ne demande que les étapes causales étayées par les preuves. Il exige également de cocher les cases de soumission.
+
+L'exemple fictif renseigne les champs principaux comme suit. Collez l'intégralité de `trace.json` sous **Observed result** ou joignez-le au ticket après avoir vérifié qu'il ne contient aucune donnée privée.
+
+| Champ du formulaire       | Saisie d'exemple                                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                      | `locality`                                                                                                                                                                                                                                |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                                                                                |
+| Expected result           | Pour cet exercice, `Exampletown` est `locality` et `ZZ` est `region`. Il s'agit d'attentes de test pour des noms inventés.                                                                                                                |
+| Observed result           | `tree.roots[0]` contient `tag: "dependent_locality", value: "Exampletown"`. `tree.roots[1]` contient `tag: "region", value: "ZZ"`. Joindre la trace complète.                                                                             |
+| First stage that diverges | `Unknown`. L'arbre constitue le premier écart visible. La trace n'isole pas le modèle ni le décodeur.                                                                                                                                     |
+| Evidence and scope        | L'entrée, le texte normalisé et le type `structured_address` figurent dans la trace. L'étiquette de `Exampletown` diffère de l'attente de l'exercice. Il s'agit d'une reproduction synthétique isolée, sans taux de précision revendiqué. |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json` signale que le répertoire géographique (gazetteer) est absent.                                               |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                                                                                      |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`                                                                   |
+
+Vérifiez chaque case obligatoire du formulaire par rapport à votre rapport réel. Indiquez chaque valeur mesurée accompagnée de son dénominateur et de son point de comparaison lorsque vous formulez une affirmation de performance ou de précision. L'exemple fictif ne formule aucune affirmation de ce type. Ne soumettez le ticket qu'une fois certain que l'entrée et les sorties jointes peuvent être publiées sans risque.
+
+## Signaler un problème de sécurité \{#report-a-security-issue\}
+
+Envoyez un message privé à [hello@sister.software](mailto:hello@sister.software) en indiquant l'impact, les étapes de reproduction ou la preuve de concept, ainsi que la version ou le commit concerné. La [politique de sécurité](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) du dépôt oriente les signalements de vulnérabilité vers cette adresse. Ne publiez aucun détail d'exploitation dans un ticket GitHub public.
+
+## Vérification
+
+Avant de soumettre un rapport de bogue public, confirmez que le ticket contient l'entrée textuelle exacte, les résultats attendus et observés, le premier écart étayé par les preuves, les versions des paquets et des données, ainsi qu'une commande reproductible par un tiers. Vérifiez que chaque trace jointe peut être rendue publique.
+
+## Limites
+
+- La trace de l'analyseur montre l'arbre de composants final et les décisions du pipeline. Si la cause de l'étiquette d'un nœud reste inconnue, mentionnez cette incertitude dans le ticket. Une trace du modèle ou une analyse par un mainteneur permet ensuite de distinguer la classification d'une réparation ultérieure.
+- L'exemple emploie des noms de lieux inventés et une attente d'exercice. Pour un vrai rapport, indiquez la source de l'adresse ou de la coordonnée attendue.
+- Une entrée privée doit rester dans un échange privé tant qu'une entrée synthétique publique ne reproduit pas le même résultat. Une vulnérabilité de sécurité suit la voie de sécurité décrite ci-dessus.
+
+## Voir aussi
+
+- [Inspecter les décisions derrière une analyse](../tutorials/inspect-a-parse.mdx) explique les champs et les plages de `--debug`.
+- [API de la bibliothèque Node](../reference/library.mdx) répertorie les appels d'analyse et de géocodage.

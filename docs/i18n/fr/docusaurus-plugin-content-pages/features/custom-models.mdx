@@ -1,0 +1,45 @@
+---
+title: Modèles régionaux et privés sur mesure
+description: Commandez des analyseurs d'adresses Mailwoman sur mesure entraînés sur vos formats régionaux, vos dénominations de sites propriétaires ou vos conventions ERP historiques — livrés en privé avec des objectifs de précision convenus et une provenance signée.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Modèles entreprise"
+	title="Quand les analyseurs d'adresses standards échouent sur votre marché le plus exigeant"
+	lead="Le modèle mondial par défaut de 22 Mo de Mailwoman couvre plus de 215 régions prêtes à l'emploi. Lorsque votre activité perd des commandes ou des heures d'ingénierie sur des conventions régionales, des saisies bilingues ou des noms de sites industriels propriétaires, Sister Software entraîne un modèle privé dédié ajusté exactement à vos adresses."
+	actions={[
+		{ label: "Planifier un appel", kind: "schedule", primary: true },
+		{ label: "Manuel technique d'entraînement", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## Pourquoi les entreprises commandent un modèle dédié
+
+Les fournisseurs mondiaux de géocodage traitent les particularités régionales et les conventions internes comme des cas marginaux que vous devez contourner indéfiniment à coups d'expressions régulières fragiles. Un modèle Mailwoman sur mesure transforme ces cas particuliers en précision de premier ordre :
+
+- **Marchés régionaux spécialisés et bilingues :** Améliorez l'analyse et la désambiguïsation sur des écritures locales, des références informelles de quartier ou des mises en page postales de marchés émergents où les API mondiales échouent régulièrement.
+- **Conventions propriétaires d'installations et de sites :** Apprenez à l'analyseur à reconnaître des ailes hospitalières, des armoires télécoms, des terminaux portuaires, des poteaux de réseaux ou des campus multi-bâtiments sans dégrader les adresses de rue classiques.
+- **Décennies d'exports ERP historiques bruités :** Adaptez le modèle aux troncatures mainframe récurrentes, aux abréviations internes et aux raccourcis régionaux sur des millions d'enregistrements historiques.
+- **Isolement total des données et livraison hors ligne :** Vos données d'entraînement n'entrent jamais dans les versions publiques de Mailwoman. Votre modèle final est livré sous forme d'artefact compact et signé cryptographiquement, exécutable dans votre VPC, sur des edge workers ou sur un réseau air-gap sans aucune télémétrie sortante.
+
+## Déroulement d'une mission
+
+1. **Cadrage et vérification des données :** Nous examinons vos marchés cibles, vos exemples en échec, vos objectifs de précision et vos contraintes de résidence des données avant le lancement de tout entraînement.
+2. **Objectifs de précision convenus :** Avant le démarrage des exécutions GPU, les deux parties conviennent de critères de réussite concrets évalués sur des adresses inédites issues de votre charge réelle.
+3. **Entraînement privé et livraison signée :** Sister Software entraîne votre modèle dédié — ou vous concède une licence sur la pile d'entraînement commerciale pour votre propre infrastructure dans le cadre d'un accord écrit — et livre des poids compacts accompagnés d'une provenance vérifiable (`mwp1`) et de droits optionnels de déploiement post-contrat.
+
+Si vous recherchez les courbes d'entraînement open-source publiques, elles figurent dans [Métriques d'entraînement des modèles](/training). Les ingénieurs qui évaluent les autorisations cryptographiques d'entraînement et les protocoles d'évaluation peuvent consulter le [Manuel d'entraînement régional sur mesure](/guides/custom-regional-training-runbook) ainsi que le [contrat d'entraînement commercial](/license/terms/commercial-training-2026-12).
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="Cadrez un analyseur privé régional ou entreprise"
+	lead="Apportez un échantillon de vos adresses en échec et vos objectifs de précision. Nous cadrerons l'isolement du jeu de données, les critères de validation et la livraison hors ligne."
+	links={[
+		{ label: "Manuel d'entraînement régional sur mesure", to: "/guides/custom-regional-training-runbook" },
+		{ label: "Conditions d'entraînement commercial", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "Métriques d'entraînement des modèles", to: "/training" },
+	]}
+/>

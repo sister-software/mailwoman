@@ -1,0 +1,159 @@
+---
+title: Interfaces HTTP
+description: Schémas HTTP versionnés, routes natives d'analyse par lot et de géocodage inverse, champs natifs actuels de géocodage et exemple de réponse libpostal publiée.
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# Interfaces HTTP
+
+Cette référence couvre l'API HTTP native et trois API de compatibilité. Suivez un lien vers un schéma pour consulter l'ensemble des paramètres et champs de réponse, ou interrogez `GET /openapi.json` sur un serveur en cours d'exécution pour obtenir son document OpenAPI 3.1 exact.
+
+| Interface            | Paquet                                  | Document OpenAPI 3.1                                           |
+| -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Native               | `@mailwoman/api`, servi par `mailwoman` | [Schéma natif](pathname:///openapi/v11.0.0/mailwoman.json)     |
+| Compatible Nominatim | `@mailwoman/nominatim`                  | [Schéma Nominatim](pathname:///openapi/v11.0.0/nominatim.json) |
+| Compatible Photon    | `@mailwoman/photon`                     | [Schéma Photon](pathname:///openapi/v11.0.0/photon.json)       |
+| Compatible libpostal | `@mailwoman/libpostal`                  | [Schéma libpostal](pathname:///openapi/v11.0.0/libpostal.json) |
+
+Le serveur de chaque paquet expose son propre document OpenAPI sur `GET /openapi.json` sous sa propre URL de base. Consultez la [référence CLI](./cli.mdx) pour les options de `mailwoman serve`. `mailwoman serve` quitte avant d'écouter lorsque sa vérification préalable ne trouve ni base de candidats ni bases Who's On First adaptées. [Données et locales](./data-and-locales.mdx) répertorie les prérequis de données et les vérifications d'installation.
+
+## Routes natives
+
+Le schéma natif déclare les opérations ci-dessous. Chaque nom de réponse désigne un schéma sous `components.schemas` dans le [document OpenAPI natif](pathname:///openapi/v11.0.0/mailwoman.json). La colonne des autres statuts répertorie les réponses déclarées autres que 200. Des incidents d'exécution peuvent renvoyer des statuts supplémentaires.
+
+| Méthode et chemin   | Champs de requête                                                          | Schéma de réponse 200       | Autres statuts déclarés |
+| ------------------- | -------------------------------------------------------------------------- | --------------------------- | ----------------------- |
+| `GET /parse`        | Paramètres de requête `address`, `debug`, `input_mode`.                    | `StampedParseResponse`      | 400, 501                |
+| `POST /parse`       | JSON `address` requis ; `debug`, `input_mode` facultatifs.                 | `StampedParseResponse`      | 400, 501                |
+| `POST /parse/batch` | JSON `addresses` requis ; `debug`, `input_mode` facultatifs.               | `StampedParseBatchResponse` | 400, 413, 501           |
+| `POST /geocode`     | JSON `address` requis ; `bias`, `include_tree`, `input_mode` facultatifs.  | `StampedGeocodeResponse`    | 400, 429, 503           |
+| `POST /batch`       | JSON `addresses` requis ; `input_mode` facultatif.                         | `StampedBatchResponse`      | 400, 413, 503           |
+| `GET /reverse`      | Paramètres de requête `lat`, `lon` requis ; `layers`, `limit` facultatifs. | `StampedReverseResponse`    | 400, 503                |
+| `POST /reverse`     | JSON `lat`, `lon` requis ; `layers`, `limit` facultatifs.                  | `StampedReverseResponse`    | 400, 503                |
+| `POST /resolve`     | JSON `tree` requis ; `opts` facultatif.                                    | `StampedResolveResponse`    | 400, 503                |
+| `POST /format`      | JSON `components` et `country` requis ; `options` facultatif.              | `StampedFormatResponse`     | 400                     |
+| `POST /reload`      | Aucun corps de requête déclaré.                                            | `ReloadResponse`            | 503                     |
+| `GET /health`       | Aucun champ de requête déclaré.                                            | `HealthResponse`            | Aucun listé.            |
+| `GET /metrics`      | Aucun champ de requête déclaré.                                            | `MetricsSnapshot`           | Aucun listé.            |
+
+Le schéma de réponse d'analyse contient `input`, `components`, `tree` et `debug`. Le schéma `GeocodeResponse` définit `lat`, `lon`, `resolution_tier` ainsi que d'autres champs de coordonnées et de preuves. [Schéma de résultat](./schema.mdx) explique ces champs au niveau des interfaces qui les définissent. `GET /health` déclare `status` et `uptime_s`. Une réponse de santé réussie indique uniquement que l'application HTTP a répondu ; elle ne vérifie pas la présence des données de géocodage.
+
+Le schéma natif `APIError` impose `error` sous forme de chaîne et `detail` sous forme de chaîne ou `null`. Le document OpenAPI attribue 400 aux entrées natives invalides, 413 à un lot dépassant son plafond configuré, 501 lorsque l'application n'a aucune méthode d'analyse configurée et 503 aux méthodes de géocodage ou de résolution indisponibles lorsque la route concernée le déclare. Le schéma ne mentionne aucune réponse 500 pour les opérations natives du tableau. Les erreurs d'exécution peuvent renvoyer d'autres codes de statut.
+
+### Analyse par lot (`POST /parse/batch`)
+
+`POST /parse/batch` analyse un tableau de chaînes d'adresse en une seule requête et renvoie des résultats ordonnés reprenant l'enveloppe de `POST /batch`.
+
+| Champ        | Type et valeur par défaut                                                          | Effet                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `addresses`  | Tableau de chaînes requis, chacune de 1,024 caractères maximum.                    | Analyse chaque entrée dans l'ordre. Un tableau vide renvoie `200` avec `{ "results": [] }`. |
+| `debug`      | Booléen facultatif, `false` par défaut.                                            | Inclut le rapport de diagnostic XML sur chaque ligne réussie lorsqu'il vaut `true`.         |
+| `input_mode` | `"formatted"`, `"fragmented"` ou `"auto"` (facultatif) ; `"formatted"` par défaut. | Sélectionne le registre d'entrée pour chaque ligne du lot.                                  |
+
+Chaque élément de `results` est soit une `ParseResponse` (`input`, `components`, `tree`, `debug`), soit une `BatchRowError` (`input`, `error`) lorsqu'une ligne individuelle est vide ou échoue à l'analyse. Les erreurs restent isolées dans leur propre emplacement. La route applique le même plafond de lignes que `POST /batch` : `500` par défaut dans `@mailwoman/api` autonome et `MAILWOMAN_BATCH_MAX` (`1,000` par défaut) sous `mailwoman serve`, en renvoyant `413` lorsque `addresses.length` dépasse ce plafond et `501` lorsqu'aucune méthode d'analyse n'est configurée.
+
+### Géocodage inverse (`GET /reverse`, `POST /reverse`)
+
+`GET /reverse` et `POST /reverse` résolvent une coordonnée WGS-84 vers la hiérarchie administrative Who's On First qui la contient, classée du niveau le plus fin au plus large.
+
+| Champ    | Paramètre de requête `GET /reverse`                            | Champ JSON `POST /reverse`                                           | Effet                                                                                                   |
+| -------- | -------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `lat`    | Nombre décimal fini requis dans `[-90, 90]`.                   | Nombre requis dans `[-90, 90]`.                                      | Latitude en degrés décimaux WGS-84.                                                                     |
+| `lon`    | Nombre décimal fini requis dans `[-180, 180]`.                 | Nombre requis dans `[-180, 180]`.                                    | Longitude en degrés décimaux WGS-84.                                                                    |
+| `layers` | Types de lieux séparés par des virgules (facultatif, 16 max.). | Tableau facultatif d'au plus 16 chaînes de types de lieux non vides. | Restreint `hierarchy` aux types de lieux Who's On First correspondants tels que `locality` et `region`. |
+| `limit`  | Entier facultatif de `1` à `64`.                               | Entier facultatif de `1` à `64`.                                     | Plafonne le nombre d'entrées de hiérarchie renvoyées, du niveau le plus fin au plus large.              |
+
+Une réponse `200` renvoie `lat`, `lon`, `containment` (`"polygon"` ou `"approximate"`) et `hierarchy` (entrées comportant `id`, `name`, `placetype`, `country`, `lat`, `lon` et `distanceKm`). Des coordonnées invalides ou hors plage, des valeurs `limit` invalides ou plus de 16 entrées dans `layers` renvoient `400`.
+
+Sous `mailwoman serve`, `/reverse` nécessite une base administrative Who's On First contenant le R\*Tree `place_bbox` (`admin-global-priority.db` sous `$MAILWOMAN_DATA_ROOT/db/wof/` ou le chemin défini dans `MAILWOMAN_WOF_ADMIN_DB`). Une base annexe facultative de polygones (`wof-polygons.db` sous `$MAILWOMAN_DATA_ROOT/db/wof/` ou `MAILWOMAN_WOF_POLYGONS_DB`) active la vérification des limites polygonales. Sans elle, chaque correspondance renvoie `containment: "approximate"`. Lorsqu'aucune base administrative dotée de `place_bbox` n'est installée, `GET /reverse` et `POST /reverse` renvoient toutes deux HTTP `503` :
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### Champs natifs supplémentaires de géocodage
+
+`POST /geocode` accepte également des options de portée, de résultat attendu et d'arbre. Interrogez `GET /openapi.json` sur votre serveur pour consulter le schéma complet.
+
+| Champ            | Type et valeur par défaut                                                                                                           | Effet                                                                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: positive Who's On First integer, scope?: "hard" \| "soft" }` ou `null`. `null` par défaut, avec `scope` à `hard` par défaut. | Une portée `hard` admet le parent, ses descendants et ses ancêtres. Une portée `soft` privilégie les lieux situés dans le parent et son pays. Un identifiant parent inconnu fait échouer la requête.          |
+| `outcome_hint`   | Chaîne facultative de type de résultat (`outcome-kind`).                                                                            | Classe en premier les candidats qui satisfont l'indice sans écarter les autres. Si le texte sélectionne un autre résultat, la réponse inclut `outcome_hint_unsatisfied` dans ses avis.                        |
+| `outcome_filter` | Tableau facultatif de chaînes de types de résultat.                                                                                 | Admet les lieux qui satisfont au moins un des types listés. Un filtre sans lieu correspondant peut renvoyer `outcome_filter_empty`. Un type inconnu ou un indice exclu par le filtre fait échouer la requête. |
+| `include_tree`   | Booléen, `false` par défaut.                                                                                                        | Inclut l'arbre d'adresse décodé lorsqu'il vaut `true`. Sinon, `tree` vaut `null`.                                                                                                                             |
+
+La [déclaration de requête](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts) limite `address` à 1,024 caractères et fixe `input_mode` par défaut à `auto`. La liste `bias` est vide par défaut et accepte au plus huit points. Chaque point comporte une latitude, une longitude et un poids positif facultatif allant jusqu'à 1.
+
+La réponse de géocodage correspondante ajoute `support`, la [cible de prise en charge](./support.mdx) correspondant au pays résolu et à l'écriture de l'entrée. Ce champ vaut `null` lorsque la requête se situe hors des cibles déclarées. `POST /batch` ajoute ce même champ à chaque ligne géocodée avec succès. Une ligne en erreur conserve ses champs `input` et `error`. La [déclaration de lot](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts) préserve l'ordre des entrées. Son `input_mode` vaut `formatted` par défaut. Le plafond par défaut de l'API autonome est de 500 adresses. `mailwoman serve` fournit son propre paramètre `MAILWOMAN_BATCH_MAX`, fixé à 1,000 par défaut. Une requête dépassant le plafond configuré renvoie 413.
+
+La route renvoie 400 avec `error: "unknown_outcome"`, `"hint_outside_filter"`, `"missing_outcome_tables"` ou `"outcome_vocabulary_unavailable"` lorsque la requête de type de résultat correspondante ne peut pas être exploitée. Le champ `detail` de l'erreur précise la raison exacte. Une génération de données construite avant l'introduction des tables de résultats peut rejeter une requête portant sur un résultat tout en conservant le géocodage ordinaire disponible.
+
+Lorsqu'aucune donnée géographique ni aucun moteur de géocodage n'est configuré, `POST /geocode` renvoie HTTP `503` :
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+[Exécuter le serveur HTTP Mailwoman](../tutorials/run-a-server.mdx) présente des réponses appuyées sur des données provenant d'un serveur démarré avec des données installées.
+
+## Routes de compatibilité
+
+Les documents de compatibilité publiés déclarent ces routes. La colonne d'entrée clé indique le paramètre utilisé pour choisir une opération. Chaque schéma lié recense l'ensemble des paramètres facultatifs et champs de réponse. La colonne des statuts déclarés inclut 200 ainsi que les autres statuts déclarés pour cette route.
+
+| Interface | Méthode et chemin | Entrée clé                                   | Réponse 200                                       | Statuts déclarés   |
+| --------- | ----------------- | -------------------------------------------- | ------------------------------------------------- | ------------------ |
+| Nominatim | `GET /search`     | `q` ou champs structurés de requête de lieu. | Tableau de résultats Nominatim ou format demandé. | 200, 500, 501      |
+| Nominatim | `GET /reverse`    | `lat`, `lon`.                                | Un résultat ou `null`.                            | 200, 400, 500, 501 |
+| Nominatim | `GET /lookup`     | `osm_ids`.                                   | Tableau de résultats Nominatim.                   | 200, 500, 501      |
+| Nominatim | `GET /status`     | Aucune.                                      | `NominatimStatus`.                                | 200, 500           |
+| Photon    | `GET /api`        | `q`.                                         | Collection d'entités `PhotonResponse`.            | 200, 400, 500, 501 |
+| Photon    | `GET /reverse`    | `lat`, `lon`.                                | Collection d'entités `PhotonResponse`.            | 200, 400, 500, 501 |
+| libpostal | `GET /parse`      | `query` ou `address`.                        | Tableau ordonné de composants.                    | 200, 400, 500      |
+| libpostal | `POST /parse`     | JSON `query` ou `address`.                   | Tableau ordonné de composants.                    | 200, 400, 500      |
+| libpostal | `GET /expand`     | `address`.                                   | `ExpandResponse`.                                 | 200, 400, 500, 501 |
+| libpostal | `POST /expand`    | JSON `address`.                              | `ExpandResponse`.                                 | 200, 400, 500, 501 |
+
+Chaque document de compatibilité déclare également `GET /` en tant que page d'accueil HTML avec le statut 200. Dans ces instantanés, les schémas d'erreur Nominatim et libpostal exigent une chaîne `error`. Photon utilise une collection d'entités comportant les champs requis `type`, `features` et `message` pour ses réponses d'erreur déclarées. Les gestionnaires de routes des paquets lisent les paramètres de requête de compatibilité via leurs propres adaptateurs de requête ; les listes de paramètres OpenAPI décrivent donc l'interface documentée plutôt que toutes les variantes orthographiques qu'un gestionnaire peut accepter.
+
+### Exemple de réponse d'analyse libpostal
+
+Démarrez `@mailwoman/libpostal` sur le port 7805 sans aucune base géographique requise (voir le [guide de compatibilité](../guides/use-a-compatible-http-client.mdx)) et envoyez une requête d'analyse :
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+La réponse contient deux entrées `city`. Un client qui attend une seule valeur par étiquette doit prendre en charge ce tableau avant de modifier son URL de base. Le guide de compatibilité couvre également la route d'expansion.

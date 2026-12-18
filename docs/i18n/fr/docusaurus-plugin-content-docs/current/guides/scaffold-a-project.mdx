@@ -1,0 +1,69 @@
+---
+title: Générer un projet avec create-mailwoman
+description: Initialiser un projet prêt à l'emploi pour le tunnel de commande navigateur, l'API Docker, le proxy de remplacement, la déduplication d'entrepôt ou une couche d'adresses privée BYOD avec npm create mailwoman.
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Générer un projet avec `create-mailwoman`
+
+Créez un dépôt de démarrage Mailwoman fonctionnel en une seule commande plutôt que d'assembler à la main les paquets, la configuration TypeScript, les bundles de Web Worker Vite ou les fichiers Docker Compose.
+
+`create-mailwoman` est publié sur npm aux côtés de `mailwoman` (`13.0.0`) et fournit cinq modèles couvrant l'analyse dans le navigateur, les conteneurs auto-hébergés, les proxys de compatibilité prêts à l'emploi, la déduplication par lots et les couches d'adresses privées.
+
+## Prérequis
+
+- <NodeRequirement /> et `npm` (ou `yarn` / `pnpm`).
+- Docker ou Podman si vous choisissez le modèle `api-docker`.
+
+## 1. Lancer le générateur interactif
+
+Exécutez `npm create mailwoman` dans le répertoire où vous souhaitez créer le projet :
+
+```sh
+npm create mailwoman
+```
+
+L'invite demande le répertoire cible et le modèle, écrit les fichiers du projet, puis affiche les commandes d'installation et de lancement suivantes.
+
+Pour éviter les invites interactives dans un script ou en CI, passez le nom du répertoire, `--template` et `--yes` :
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. Choisir un modèle
+
+| Modèle               | Pile et paquets utilisés                                                          | Cas d'usage                                                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite, TypeScript, `@mailwoman/browser-runtime` (`ParserWorkerClient`), WASM SIMD  | Un formulaire de commande ou d'inscription web nécessite une analyse d'adresse sur une ligne côté client, sans aucun appel serveur.                     |
+| `api-docker`         | Docker Compose, `ghcr.io/sister-software/mailwoman`, script de test de fumée      | Vous souhaitez un serveur HTTP et OGC Mailwoman conteneurisé avec des montages de données en lecture seule et `MAILWOMAN_DATA_POLICY` configuré.        |
+| `drop-in-proxy`      | Serveur de compatibilité Mailwoman (Nominatim, Photon ou libpostal) + script diff | Vous migrez un client Nominatim, Photon ou libpostal existant et souhaitez comparer du trafic miroir avant bascule.                                     |
+| `warehouse-dedupe`   | Node.js, `mailwoman`, `@mailwoman/match`                                          | Vous souhaitez analyser des adresses CRM CSV ou JSONL par lots avec blocage et calcul de score par paires de Fellegi-Sunter.                            |
+| `byod-address-layer` | Node.js, `mailwoman`, `@mailwoman/geocoder-service/os` (`--with-os` optionnel)    | Vous devez construire une couche privée SQLite de points d'adresse à partir de fichiers CSV personnalisés ou OS AddressBase et servir OGC API Features. |
+
+Passez `--with-os` avec `byod-address-layer` si vous souhaitez également préconfigurer la délégation vers l'API Ordnance Survey Data Hub dans le modèle.
+
+## 3. Choisir un modèle hors Node si nécessaire
+
+Si votre application est écrite en Python ou en Rust plutôt qu'en TypeScript ou JavaScript, utilisez les modèles dédiés à ces langages plutôt que `create-mailwoman` :
+
+- **Python (`uv` + Copier) :** `uvx copier copy gh:mailwoman/python-starter my-app` (voir [Utiliser les clients HTTP Python et Rust](./use-python-and-rust-clients.mdx)).
+- **Rust (`cargo-generate`) :** `cargo generate gh:mailwoman/rust-starter` (voir [Utiliser les clients HTTP Python et Rust](./use-python-and-rust-clients.mdx)).
+
+## Conditions de licence
+
+`create-mailwoman` lui-même est distribué sous double licence `AGPL-3.0-only OR LicenseRef-Commercial`. Les fichiers générés utilisent par défaut `UNLICENSED` afin que le squelette généré n'impose pas la licence AGPL au code source de votre application. Les paquets d'exécution `@mailwoman/*` installés par le projet généré conservent leurs propres conditions de licence.
+
+## Voir aussi
+
+- [Analyser dans le navigateur](./parse-in-browser.mdx) pour les détails sur `@mailwoman/browser-runtime` utilisé par `checkout-browser`.
+- [Déployer le serveur dans un conteneur](./deploy.mdx) pour les options de conteneur en production utilisées par `api-docker`.
+- [Rapprocher et dédupliquer des enregistrements d'adresses](./match-records.mdx) pour le réglage de `@mailwoman/match` utilisé par `warehouse-dedupe`.
+- [Construire des couches d'adresses privées et intégrer les API Ordnance Survey](./bring-your-own-address-data.mdx) pour `byod-address-layer`.
+- [Utiliser les clients HTTP Python et Rust](./use-python-and-rust-clients.mdx) pour les modèles de démarrage Python et Rust.

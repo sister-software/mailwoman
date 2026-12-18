@@ -1,0 +1,31 @@
+---
+title: Limites et couverture
+description: Distinguez les ensembles de base gratuits, les registres nationaux d'adresses sous licence, les surcouches OpenStreetMap et la couverture d'adresses évaluée.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Limites et couverture
+
+L'analyseur neuronal mondial intégré de 22 Mo étiquette les textes d'adresses dans plus de 215 régions (écritures latine et CJK) sans base géographique. Pour résoudre des coordonnées, installez des données SQLite locales couvrant la zone géographique et le niveau de précision requis par votre application.
+
+La [fiche modèle](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) identifie les poids publiés de l'analyseur.
+
+## Couches de données publiées {/* #downloadable-data-in-the-published-registry */}
+
+| Niveau de couche                                                 | Contenu                                                                                                                                                                                                      | Accès                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Ensembles de base (`candidate`, `poi`, `fr`, `us`)               | Candidats de lieux mondiaux et codes postaux, POI d'Amérique du Nord et de France (<Countries codes="US CA MX FR" />), points d'adresses français BAN et plages de rues américaines TIGER/Line.              | Téléchargement public gratuit via `mailwoman data`                                 |
+| Registres nationaux d'adresses (26 pays)                         | Couches permissives (zéro ODbL) au bâtiment et à la rue construites à partir de registres nationaux dont US NAD, France BAN, Australie, Nouvelle-Zélande, Norvège, Japon, Espagne, Italie et 18 autres pays. | Déclaration AGPL éligible, évaluation 30 jours ou clé commerciale                  |
+| Surcouches OpenStreetMap (rues mondiales + 5 pays au bâtiment)   | Réseau routier mondial OSM (`60.3M` voies) plus couches au bâtiment OSM pour <Countries codes="DE GB ID PK VN" /> sous attribution ODbL.                                                                     | Par défaut sur Earth hébergé, ou construction locale via recettes `mailwoman data` |
+| Couches privées BYOD (`custom-address-points`, `os-addressbase`) | Couches CSV clients étanches ou registres sous licence (tels qu'Ordnance Survey AddressBase Core) compilés localement sans aucun mélange ODbL.                                                               | Construction locale ([guide BYOD](/guides/bring-your-own-address-data))            |
+
+Exécutez `mailwoman data --list` pour afficher les ensembles disponibles et leurs volumes de transfert. Exécutez `mailwoman data status` et `mailwoman doctor` pour vérifier les fichiers **installés sur votre machine**. Consultez [données et locales](/reference/data-and-locales) et [conditions des sources](/product/data-and-licensing) pour chaque couche.
+
+## Engagements par locale et évaluation
+
+La [référence de support](/reference/support) indique le pays, la langue de saisie, l'écriture et le composant le plus profond couverts par chaque cible de support automatisée.
+
+<SupportMatrix />
+
+La précision des coordonnées est mesurée séparément. Les [rapports de benchmarks](/evidence/benchmarks), la [déclaration de périmètre](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) et le [registre d'évaluation](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) précisent les modèles, les entrées et les données utilisés. Chaque résultat mesure la précision uniquement sur la population testée.

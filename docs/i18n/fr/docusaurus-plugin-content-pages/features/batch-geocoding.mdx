@@ -1,0 +1,45 @@
+---
+title: Géocodage par lots
+description: Géocodez localement des millions de lignes d'adresses CSV ou de base de données avec niveaux de résolution, traçabilité des sources et zéro frais API par adresse.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Géocodage par lots"
+	title="Géocodez 10 millions de lignes cette nuit sans avoir à justifier une facture de 50 000 $"
+	lead="À 5 $ par millier de requêtes, rattraper un fichier CSV de 10 millions de lignes sur Google Maps coûte 50 000 $ — et les API en libre-service brident les gros traitements à 5–20 QPS tout en interdisant le stockage permanent. Mailwoman traite en flux vos exports CSV et tables sur des fichiers SQLite locaux en lecture seule à 0 $ par ligne, avec pour seule limite vos cœurs CPU."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Calculer vos économies", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Tutoriel : géocoder un fichier", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## Des exécutions CLI déterministes sans aucun bridage de débit
+
+Les géocodeurs hébergés transforment un rattrapage ponctuel en boucle de réessais nocturne : plafonner à 5 QPS sur TomTom ou à 10–20 QPS sur Geocode Earth étire un traitement de 500 000 lignes sur des heures, et des mises à jour silencieuses d'index rendent les coordonnées du trimestre précédent impossibles à reproduire. Mailwoman s'exécute directement sur des ensembles SQLite versionnés et immuables sur disque NVMe local, si bien que relancer un pipeline produit des coordonnées strictement identiques au bit près.
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## Filtrez les repliements grossiers avant qu'ils n'atteignent les traitements aval
+
+Lorsqu'un géocodeur hébergé ne trouve pas un numéro de rue, il renvoie un centroïde de ville ou de code postal accompagné d'un code de statut optimiste. Mailwoman marque chaque ligne en sortie avec son niveau de résolution exact (`address_point`, `street`, `postcode` ou `locality`) et son jeu de données source afin que les traitements ETL orientent directement les correspondances au bâtiment vers la production et placent les résultats grossiers en quarantaine pour vérification ([examiner les justificatifs de géocodage](/guides/review-geocode-evidence)).
+
+- **Coût forfaitaire à toute échelle :** Rattrapez 100 000 lignes une fois ou regéocodez 100 millions de lignes chaque trimestre à `$0` par requête.
+- **Aucun appel réseau externe :** Exécutez des traitements par lots dans des runners CI, des workers Airflow ou des conteneurs VPC isolés sans clé API ni négociation de quota.
+- **Droits sur les données explicites :** Sélectionnez des registres nationaux permissifs, des couches OpenStreetMap ou les deux selon vos règles de redistribution ([sources de données et licences](/product/data-and-licensing)).
+
+<FeatureCTA
+	heading="Exécutez des rattrapages par lots illimités sur votre propre matériel"
+	lead="Remplacez les factures de géocodage à la ligne et le bridage QPS par des ensembles SQLite locaux figés et un stockage permanent des coordonnées."
+	links={[
+		{ label: "Tutoriel : géocoder un fichier", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM, MDM et enrichissement d'entrepôt", to: "/features/crm-mdm-enrichment" },
+		{ label: "Calculateur de coût mensuel", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

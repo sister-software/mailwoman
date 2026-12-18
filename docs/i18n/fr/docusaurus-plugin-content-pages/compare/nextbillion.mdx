@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs NextBillion.ai
+description: Comparez Mailwoman avec NextBillion.ai Places, Geocoding et sa plateforme entreprise sur site en matière de tarification sur devis, de limite de cache de 30 jours dans les conditions standard, d'auditabilité open source et d'analyse locale.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="NextBillion.ai"
+	title="NextBillion.ai vs Mailwoman"
+	subtitle="NextBillion.ai conçoit des solutions sur mesure de routage entreprise, d'éditeurs de voiries privées et de piles Places/Geocoding dédiées aux opérateurs de flottes et de logistique en Asie du Sud-Est et dans le monde. Les équipes choisissent Mailwoman lorsqu'elles ont besoin d'une tarification auto-hébergée forfaitaire publique, d'un code open source AGPL, d'un analyseur d'adresses de 22 Mo pour navigateur/Node et d'un stockage permanent des coordonnées issues de données ouvertes sans négocier de contrat entreprise Bespoke."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparer les capacités ↓", to: "#compare", variant: "secondary" },
+		{ label: "Démarrer gratuitement sous AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Modèle tarifaire",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "Sur devis uniquement",
+			mailwomanValue: "AGPL ou 250 $/mois",
+		},
+		{
+			label: "Cache selon les CGU standard",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "Plafond de 30 jours",
+			mailwomanValue: "Stockage permanent",
+		},
+		{
+			label: "Accès sur site (on-premise)",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "Offre Bespoke uniquement",
+			mailwomanValue: "Libre-service npm / Docker",
+		},
+		{
+			label: "Analyseur WASM navigateur",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "Aucun",
+			mailwomanValue: "22 Mo intégré",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Comparaison" },
+		{ id: "why-switch", label: "Pourquoi les équipes migrent" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="NextBillion.ai"
+	competitorPoints={[
+		"Votre besoin central est l'optimisation de tournées de flotte avec plus de 500 contraintes, des profils personnalisés poids lourds/deux-roues, une Road Editor App pour les restrictions routières privées ou des SDK de navigation chauffeur.",
+		"Vous souhaitez des ingénieurs solutions dédiés pour ingérer la télémétrie propriétaire de votre flotte et entraîner des modèles d'ETA ou de map-matching personnalisés sous contrat entreprise sur mesure.",
+		"Vous préférez qu'un fournisseur commercial exploite pour votre compte un cloud privé mono-tenant ou un cluster de routage et de cartographie sur site.",
+	]}
+	mailwomanPoints={[
+		"Votre problématique concerne l'analyse d'adresses, la validation à la saisie, la déduplication et le géocodage — et vous voulez des tarifs publics en libre-service (250 $/mois ou AGPL gratuit) plutôt que des devis entreprise.",
+		"Vous voulez un déploiement auto-hébergé et isolé du réseau prêt à l'emploi (paquet npm, conteneur sans état, Cloudflare Worker ou WASM navigateur en moins de 1 Go de RAM) sans passer à un contrat Bespoke.",
+		"Vous avez besoin d'un stockage permanent des coordonnées géocodées sans plafond de cache de 30 jours dans les conditions standard ni avenant MSA spécifique.",
+		"Vous souhaitez auditer un code open source, vérifier la provenance des données CycloneDX et monter vous-même vos tables CSV privées de points de livraison via BYOD SQLite.",
+	]}
+/>
+
+## Comparaison \{#compare\}
+
+<ComparisonMatrix
+	competitorName="NextBillion.ai"
+	caption="Comparaison entre NextBillion.ai et Mailwoman"
+	groups={[
+		{
+			title: "Tarification, licences et déploiement",
+			rows: [
+				{
+					topic: "Transparence tarifaire",
+					competitor: {
+						value: "Sur mesure / sur devis uniquement",
+						detail:
+							"Les trois offres (Basic, Advanced et Bespoke Route Planning) nécessitent un devis commercial, facturé à l'appel API, par actif ou par tâche.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratuit (AGPL) ou 250 $/mois public",
+						detail:
+							"Licence commerciale en libre-service à 2 400 $/an (200 $/mois) pour les équipes éligibles, plus accords Enterprise au-delà. Hébergement séparé.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Déploiement auto-hébergé et sur site",
+					competitor: {
+						value: "Offre entreprise Bespoke",
+						detail:
+							"Le cloud multi-tenant est l'offre standard ; les déploiements Private Cloud et On-Premise exigent le palier contractuel Bespoke.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Par défaut sur chaque formule",
+						detail:
+							"Chaque utilisateur — y compris en AGPL et en licence commerciale à 250 $/mois — exécute l'outil localement dans Node.js, Docker (`--network none`) ou WebAssembly navigateur en moins de 1 Go de RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Conditions standard de stockage et de cache",
+					competitor: {
+						value: "✕ Limite de cache de 30 jours (CGU standard)",
+						detail:
+							"Les conditions d'utilisation de NextBillion.ai interdisent de stocker, sauvegarder ou mettre en cache le contenu du Service au-delà de 30 jours, sauf modification par contrat entreprise négocié.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Stockage permanent des données ouvertes",
+						detail:
+							"Conservez indéfiniment les coordonnées résolues depuis les registres nationaux ouverts et OpenStreetMap optionnel, avec provenance complète par enregistrement.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Intelligence d'adresse et données personnalisées",
+			rows: [
+				{
+					topic: "POI privés et données de livraison personnalisées",
+					competitor: {
+						value: "✓ Multi-Geocode et cartes personnalisées",
+						detail:
+							"Les clients entreprise peuvent gérer des POI personnalisés via les API Multi-Geocode et éditer des routes privées avec la Road Editor App de NextBillion.ai.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Couches SQLite BYOD en libre-service",
+						detail:
+							"Compilez vous-même vos tables CSV privées de dépôts ou d'historiques de livraison en couches SQLite locales scellées sans les mélanger aux jeux de données ouverts.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analyseur autonome et abstention sur les entrées invalides",
+					competitor: {
+						value: "Suite de géocodage orientée API",
+						detail:
+							"Propose des API HTTP Forward, Reverse, Structured, Batch et Multi-Geocode ; aucun analyseur neuronal autonome de 22 Mo pour navigateur ou Node.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Analyseur neuronal hors ligne de 22 Mo",
+						detail:
+							"Extrait localement les composants d'adresse dans plus de 215 régions avec 92,75 % d'abstention sur les textes non-adresses avant toute requête au géocodeur.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Routage et optimisation de flotte",
+					competitor: {
+						value: "✓ Suite complète de routage entreprise",
+						detail:
+							"Spécialisé dans l'optimisation multi-dépôts, les matrices de distance jusqu'à 5 000×5 000, l'affectation des chauffeurs et les modèles d'ETA personnalisés.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Compatible avec OSRM / Valhalla / NextBillion",
+						detail:
+							"Mailwoman se concentre exclusivement sur l'analyse, la validation et le géocodage d'adresses ; associez ses coordonnées à n'importe quel moteur de routage ouvert ou commercial.",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Comment NextBillion.ai se comporte-t-il sur une saisie de commande bruitée en Asie du Sud-Est ?"
+	intro="Lorsqu'une adresse de livraison à Bangkok contenant un nom de tour, une avenue, une ruelle (`Soi`), un sous-district et un code postal arrive dans un formulaire de commande, comparez un géocodeur cloud entreprise à l'analyse locale :"
+	input="Empire Tower, 1 South Sathorn Rd, Soi Narathiwat 1, Yannawa, Sathorn, Bangkok 10120"
+	competitorName="NextBillion.ai"
+	chips={[
+		{ tag: "venue", text: "Empire Tower" },
+		{ tag: "house_number", text: "1" },
+		{ tag: "street", text: "South Sathorn Rd" },
+		{ tag: "dependent_street", text: "Soi Narathiwat 1" },
+		{ tag: "neighborhood", text: "Yannawa" },
+		{ tag: "district", text: "Sathorn" },
+		{ tag: "locality", text: "Bangkok" },
+		{ tag: "postcode", text: "10120" },
+	]}
+	competitorOutcome="API entreprise sur mesure · Cache CGU de 30 jours"
+	competitorMeta="Nécessite un contrat entreprise négocié pour le géocodage en production ou le déploiement sur site, avec un plafond de cache de 30 jours dans les conditions d'utilisation standard."
+	mailwomanOutcome="Analysé localement en WASM · BYOD SQLite"
+	mailwomanMeta="Extrait lieu, numéro, rue, ruelle, sous-district, district, ville et code postal hors ligne en 22 Mo et fait correspondre des jeux de données ouverts ou votre propre couche SQLite d'historique de livraison avec stockage permanent."
+/>
+
+## Pourquoi les équipes associent ou quittent NextBillion.ai \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Auto-hébergez dès le premier jour sans contrat entreprise Bespoke",
+			body: "NextBillion.ai réserve les déploiements Private Cloud et On-Premise à son offre Bespoke. Avec Mailwoman, chaque équipe peut exécuter `npm install mailwoman` ou déployer un conteneur SQLite en lecture seule dans un VPC isolé du réseau en quelques minutes sous AGPL ou avec une licence commerciale à 250 $/mois.",
+		},
+		{
+			title: "Séparez l'analyse d'adresses de l'optimisation de tournées",
+			body: "Si vous utilisez déjà OSRM, Valhalla ou NextBillion.ai pour le routage de livraison, vous n'avez pas besoin de payer des paliers de plateforme de géolocalisation entreprise pour analyser des formulaires de commande, dédupliquer des tables clients ou exécuter du géocodage par lots.",
+		},
+		{
+			title: "Stockez les coordonnées définitivement sans dérogation MSA sur mesure",
+			body: "Les conditions d'utilisation standard de NextBillion.ai plafonnent la mise en cache des réponses à 30 jours. Mailwoman résout des jeux de données ouverts et vos propres tables BYOD afin que votre entrepôt de données conserve les coordonnées par défaut de manière permanente.",
+		},
+		{
+			title: "Compilez vos journaux de livraison privés en couches SQLite locales scellées",
+			body: "Au lieu de téléverser des historiques de livraison propriétaires vers un cloud tiers, construisez localement une couche BYOD privée dans Mailwoman et interrogez-la aux côtés des registres ouverts sans aucune sortie de données personnelles.",
+		},
+	]}
+/>
+
+Consultez les [tarifs NextBillion.ai](https://nextbillion.ai/pricing), le [déploiement sur site NextBillion.ai](https://nextbillion.ai/on-premise-deployment), la [documentation NextBillion.ai](https://docs.nextbillion.ai/) et les [conditions d'utilisation NextBillion.ai](https://nextbillion.ai/terms-of-service).
+
+<CompareCTA
+	heading="Maîtrisez votre analyseur d'adresses et votre géocodeur sans verrouillage entreprise"
+	lead="Déployez l'analyse auto-hébergée, vos tables privées de livraison BYOD et un géocodage permanent sur données ouvertes sous licence publique transparente."
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "Importer vos propres données d'adresses (BYOD)", to: "/guides/bring-your-own-address-data" },
+		{ label: "Choisir un géocodeur auto-hébergé", to: "/compare/self-hosted" },
+	]}
+/>

@@ -1,0 +1,170 @@
+---
+title: Utiliser le serveur MCP Mailwoman
+description: Installer le serveur MCP stdio, l'enregistrer dans Codex CLI ou un client MCP, vérifier les appels d'analyse, de géocodage et de recherche de POI, et savoir quels outils nécessitent des données locales.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Utiliser le serveur MCP Mailwoman
+
+Suivez cette procédure pour doter un client MCP — tel que Codex CLI, Claude Code ou un autre agent — des outils Mailwoman d'analyse, de géocodage et de points d'intérêt. `@mailwoman/mcp` fonctionne comme un serveur stdio : le client le lance en tant que processus enfant et échange des messages JSON-RPC sur l'entrée et la sortie standards.
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Installez le serveur aux côtés de `mailwoman` :
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/mcp
+```
+
+`mailwoman_parse` fonctionne sans aucune base de données géographique installée. `mailwoman_geocode`, `mailwoman_poi_search` et `mailwoman_overpass_export` nécessitent la base des candidats de lieux, plus les bases optionnelles de points d'adresse et de POI sous `$MAILWOMAN_DATA_ROOT` :
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull poi
+npx mailwoman data pull us --only us-dc
+```
+
+Le paquet publié `poi` couvre les États-Unis, le Canada, le Mexique et la France. Des constructions locales mondiales de `poi.db` étendent la couverture POI à l'échelle mondiale lorsqu'elles sont placées dans `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`.
+
+## 1. Enregistrer le serveur auprès de votre client
+
+L'exécutable du serveur est `mailwoman-mcp`. Chaque outil enregistré positionne les indicateurs MCP `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` et `openWorldHint: false`. Exécutez `npx mailwoman-mcp --help` pour consulter les options CLI.
+
+### Codex CLI
+
+Ajoutez une entrée de serveur dans `~/.codex/config.toml` :
+
+```toml
+[mcp_servers.mailwoman]
+command = "npx"
+args = ["mailwoman-mcp"]
+
+[mcp_servers.mailwoman.env]
+MAILWOMAN_DATA_ROOT = "/home/you/mailwoman-data"
+```
+
+### Clients utilisant `mcpServers` en JSON
+
+Les clients qui lisent une configuration JSON `mcpServers` (tels que Claude Code, Claude Desktop et Cursor) acceptent une entrée de cette forme :
+
+```json
+{
+	"mcpServers": {
+		"mailwoman": {
+			"command": "npx",
+			"args": ["mailwoman-mcp"],
+			"env": { "MAILWOMAN_DATA_ROOT": "/home/you/mailwoman-data" }
+		}
+	}
+}
+```
+
+Définissez `MAILWOMAN_DATA_ROOT` avec un chemin absolu, car un client peut démarrer le serveur sans l'environnement de votre shell. Si le client démarre le serveur en dehors du projet où vous l'avez installé, indiquez le chemin complet vers `node_modules/.bin/mailwoman-mcp` dans `command`.
+
+Lorsque `$MAILWOMAN_DATA_ROOT/db/poi/poi.db` (ou une sélection POI active) est présent, `mailwoman_poi_search` le détecte automatiquement. Lorsque `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` est présent (construit via `mailwoman gazetteer build poi rollups`), `mailwoman_poi_aggregate` le détecte automatiquement. Ne passez `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` ou `["mailwoman-mcp", "--poi-rollups-db", "/path/to/poi-rollups.db"]` dans `args` que si vous souhaitez pointer vers d'autres bases POI. Passez `"--telecom"` pour exposer également les quatre outils américains FCC relatifs au haut débit et aux déclarants.
+
+## 2. Vérifier le serveur avec un premier appel
+
+Installez le SDK TypeScript MCP et enregistrez ce script sous `mcp-check.ts`. Il démarre le serveur comme le fait un client, liste les outils par défaut et appelle l'analyse, le géocodage et la recherche de POI :
+
+```sh npm2yarn
+npm install @modelcontextprotocol/sdk
+```
+
+La vérification ci-dessous a utilisé `@modelcontextprotocol/sdk` 1.32.2 ; une installation non figée peut résoudre une version plus récente du SDK.
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js"
+
+// Pass the shell's environment, including MAILWOMAN_DATA_ROOT, to the server.
+const env: Record<string, string> = {}
+
+for (const [key, value] of Object.entries(process.env))
+	if (value != null) {
+		env[key] = value
+	}
+
+const transport = new StdioClientTransport({ command: "npx", args: ["mailwoman-mcp"], env, stderr: "ignore" })
+const client = new Client({ name: "mcp-check", version: "1.0.0" })
+
+await client.connect(transport)
+
+const { tools } = await client.listTools()
+
+console.log(`tools: ${tools.map((tool) => tool.name).join(", ")}`)
+
+for (const [name, args] of [
+	["mailwoman_parse", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_geocode", { text: "10 Downing St, London SW1A 2AA" }],
+	["mailwoman_poi_search", { query: "find all the Chinese restaurants in London", limit: 20 }],
+	[
+		"mailwoman_poi_aggregate",
+		{ category: "Chinese restaurants", group_by: "locality", country: "GB", metric: "count", limit: 10 },
+	],
+] as const) {
+	const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }))
+
+	console.log(`\n${name} isError: ${result.isError ?? false}`)
+
+	for (const part of result.content)
+		if (part.type === "text") {
+			console.log(part.text)
+		}
+}
+
+await client.close()
+```
+
+Exécutez le script de vérification :
+
+```sh
+node mcp-check.ts
+```
+
+La première ligne énumère les sept outils actifs par défaut :
+
+```text
+tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_poi_search, mailwoman_poi_aggregate, mailwoman_overpass_export, mailwoman_layer_manifest
+```
+
+`mailwoman_parse` renvoie une charge utile d'analyse compacte (`input`, `normalized`, `locale`, `kind`, `tree` et `faults`). Passez `verbose: true` pour inclure `offsetMap`, `tokenClasses` et les durées par étape.
+
+`mailwoman_geocode` renvoie le même objet de résultat que `mailwoman geocode`, complété par `applied` qui décrit la locale et la portée pays actives.
+
+`mailwoman_poi_search` accepte des requêtes en langage naturel ou structurées (`"find all the Chinese restaurants in London"` ou `"Chinese restaurants in London"`). Les requêtes utilisant `in <place>` parcourent la boîte englobante du lieu d'ancrage résolu. Les requêtes utilisant `near <place>` effectuent une recherche radiale autour de la coordonnée d'ancrage. Chaque réponse exécutée inclut `results` (avec les coordonnées, `street`, la distance et l'ascendance Who's On First lorsqu'elle est disponible) ainsi que les métadonnées `search` (`scope`, `totalMatched`, `returned`, `offset`, `limit` et `truncated`) pour la pagination.
+
+`mailwoman_poi_aggregate` classe des villes, régions ou pays par nombre de POI observés, par taux dérivé pour 100 000 habitants ou par part dans une catégorie parente (telle que `chinese_restaurant / restaurant`) à l'aide de `poi-rollups.db`. Chaque réponse renvoie `coverage_basis: "source_present"`, la provenance et les conflits de population canonique, les métadonnées explicites `transcontinental` pour les regroupements continentaux (`"europe"`, `"asia"`), un `regionClaim`, ainsi que des hypothèses abductives structurées (`fact`, `deduction`, `estimate`, `hypothesis`) dès lors qu'une couverture source lacunaire ou la granularité taxonomique risque de biaiser le classement.
+
+`mailwoman_places_in_bbox` interroge les lieux administratifs Who's On First qui intersectent une boîte englobante WGS-84 (`min_lon`, `min_lat`, `max_lon`, `max_lat`), en renvoyant la surface exacte d'intersection de polygone lorsque `wof-polygons*.db` est présent ou en signalant `containment: "bbox"` lorsqu'un lieu ne dispose pas de polygone.
+
+## 3. Identifier les outils nécessitant des données locales
+
+Le message d'erreur du serveur emploie « gazetteer » pour désigner toute base de résolveur : la base des candidats ou les extraits Who's On First. Si le serveur ne trouve ni l'une ni l'autre, `mailwoman_geocode`, `mailwoman_poi_search` et `mailwoman_overpass_export` renvoient `isError: true` avec la commande `mailwoman data pull places` tout en laissant le processus serveur actif.
+
+| Outil                                                                                                                | Mode par défaut         | Données requises                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman_parse`                                                                                                    | Activé                  | Aucune pour une analyse simple. Nécessite un répertoire géographique (gazetteer) lorsque `poi: true`.                                                           |
+| `mailwoman_geocode`                                                                                                  | Activé                  | Répertoire géographique (gazetteer) dans `$MAILWOMAN_DATA_ROOT`, plus des points d'adresse pour la résolution aux coordonnées au bâtiment (rooftop).            |
+| `mailwoman_places_in_bbox`                                                                                           | Activé                  | `admin-global-priority.db` (plus `wof-polygons*.db` optionnel pour l'inclusion exacte par polygone).                                                            |
+| `mailwoman_poi_search`                                                                                               | Activé                  | Répertoire géographique (gazetteer) plus `poi.db` (détecté automatiquement dans `$MAILWOMAN_DATA_ROOT` ou passé via `--poi-db` / `poi_database_path`).          |
+| `mailwoman_poi_aggregate`                                                                                            | Activé                  | `poi-rollups.db` plus `admin-global-priority.db` (détecté automatiquement dans `$MAILWOMAN_DATA_ROOT` ou passé via `--poi-rollups-db`).                         |
+| `mailwoman_overpass_export`                                                                                          | Activé                  | Répertoire géographique (gazetteer) pour la résolution du lieu d'ancrage. Affiche du OverpassQL limité au pays sans jamais l'exécuter.                          |
+| `mailwoman_layer_manifest`                                                                                           | Activé                  | Chemin (`database_path`) vers une base de couche contenant `layer_manifest`. Renvoie `coverage: null` lorsque `layer_coverage` est absent.                      |
+| `mailwoman_bdc_filing_landscape`, `mailwoman_plausibility_check`, `mailwoman_filer_lookup`, `mailwoman_filer_family` | Optionnel (`--telecom`) | Chemin vers les bases américaines FCC `bdc.db` ou `filer.db` (et répertoire géographique (gazetteer) lorsque `mailwoman_plausibility_check` géocode `address`). |
+
+## Voir aussi
+
+- [Classer et comparer les points d'intérêt entre villes et pays](./aggregate-pois.mdx) explique comment construire `poi-rollups.db` et interpréter les champs épistémiques renvoyés par `mailwoman_poi_aggregate`.
+- [Trouver les lieux administratifs dans une boîte englobante](./find-places-in-bbox.mdx) explique `mailwoman places --bbox`, `placesIntersecting` et `mailwoman_places_in_bbox`.
+- [Géocoder un fichier d'adresses](../tutorials/geocode-a-file.mdx) détaille les champs d'un résultat de géocodage.
+- [Inspecter une analyse](../tutorials/inspect-a-parse.mdx) explique l'arbre d'analyse et ses décalages.
+- [Données et locales](../reference/data-and-locales.mdx) liste les paquets de données publiés.

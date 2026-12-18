@@ -1,0 +1,20 @@
+---
+title: Langues et pays pris en charge
+description: Trouvez le composant le plus fin que Mailwoman teste comme cible de prise en charge pour chaque pays, langue et système d'écriture.
+role: reference
+source-of-truth: packages/codex/lib/support/targets.json
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Langues et pays pris en charge
+
+Les rubriques ci-dessous indiquent le composant le plus fin que Mailwoman teste comme cible de prise en charge pour chaque pays et chaque langue d'entrée. Jusqu'à cette profondeur cible, Mailwoman traite une analyse erronée ou un résultat manqué comme un bogue d'ingénierie. Au-delà de cette profondeur, Mailwoman laisse les composants non résolus plutôt que de deviner. Ces entrées énoncent des objectifs de test d'ingénierie et non une garantie ou un accord de niveau de service (SLA) ; elles demeurent soumises à la clause d'exclusion de garantie « en l'état » de la licence.
+
+Par exemple, une entrée en japonais peut identifier une ville des États-Unis : `ニューヨーク` se résout en New York City. Un nom de rue en katakana, tel que `ブロードウェイ`, peut rester non résolu. Une entrée en anglais en écriture latine pour le même pays est testée jusqu'au point d'adresse.
+
+<SupportMatrix />
+
+## Le champ `support`
+
+`POST /geocode` et chaque ligne géocodée renvoyée par `POST /batch` retournent l'entrée `support` correspondant au pays résolu et à l'écriture de l'entrée. Une valeur `null` signifie qu'aucune cible de prise en charge ne couvre cette combinaison. Le résultat peut néanmoins être exact. `POST /parse` renvoie les composants analysés sans résoudre de pays ; sa réponse omet donc `support`.

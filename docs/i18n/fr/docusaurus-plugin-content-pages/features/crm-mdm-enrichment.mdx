@@ -1,0 +1,40 @@
+---
+title: CRM, MDM et enrichissement d'adresses par lots
+description: Dédupliquez vos tables clients, reliez des registres cloisonnés sans identifiant partagé et géocodez des millions de lignes d'entrepôt dans votre propre VPC — avec stockage permanent des coordonnées et zéro frais par ligne.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Ingénierie des données & MDM"
+	title="Nettoyez, reliez et géocodez des millions de lignes sans facture API ni délai d'expiration de stockage"
+	lead="Les tables d'adresses sales faussent silencieusement l'attribution, facturent des clients en double et bloquent les rattrapages analytiques — tandis que les géocodeurs hébergés interdisent le stockage permanent en base ou facturent 4 000–12 155 $ par million de lignes. Mailwoman tourne dans votre propre entrepôt ou VPC avec moins de 1 Go de RAM, conserve les coordonnées indéfiniment et horodate chaque ligne avec sa source."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Planifier un appel", kind: "schedule" },
+		{ label: "Guide de géocodage par lots", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## Résolvez les trois problèmes de qualité de données qui bloquent les équipes analytiques
+
+- **Reliez des tables déconnectées sans identifiant client commun :** Les systèmes de facturation, exports CRM, registres d'agrément publics et listes marketing partagent rarement une clé étrangère — et les jointures textuelles brutes manquent `350 5th Ave Ste 4B` face à `350 Fifth Avenue #4B`. Mailwoman normalise chaque ligne en composants structurés afin que les enregistrements concordent avec précision sans fusionner des appartements distincts (`Apt 4A` vs `Apt 4B`).
+- **Conservez vos coordonnées dans Postgres, Snowflake ou BigQuery indéfiniment :** Google Maps limite la mise en cache des coordonnées à 30 jours, Amazon Location applique un coefficient multiplicateur de 8× (4 000 $/million) pour stocker les résultats, et Smarty impose de supprimer les géocodes haute précision dans les 30 jours suivant la résiliation. Mailwoman résout localement sur 26 registres nationaux permissifs plus OpenStreetMap afin que vos tables enrichies vous appartiennent définitivement sous une licence forfaitaire à 250 $/mois.
+- **Cessez d'empiler silencieusement les échecs sur l'hôtel de ville :** Lorsqu'une rue échoue à correspondre, Mailwoman ne dissimule jamais un repli au centre-ville dans une colonne bâtiment. Chaque ligne consigne son niveau de résolution, le positionnement de la coordonnée et l'instantané du jeu de données afin que les modèles aval et les auditeurs connaissent la précision exacte de chaque point.
+
+## Preuve sur de vrais registres publics
+
+Dans notre [étude sur le registre des prestataires du Texas](pathname:///research/provider-registry-meets-usf), Mailwoman a normalisé et géocodé trois jeux de données gouvernementaux cloisonnés — un registre national de prestataires, un fichier de financement FCC et une table d'agrément d'État — sans aucun identifiant de jointure commun, en reliant de véritables organisations sur une seule carte entièrement localement. Consultez notre [audit des sources de New York](pathname:///research/keep-the-receipt) pour observer la traçabilité ligne par ligne en pratique.
+
+Besoin d'enrichir des enregistrements par rapport à des tables d'agences privées ou des registres nationaux sous licence sans les mélanger à des jeux ouverts ? Mailwoman monte les fichiers clients comme couches SQLite locales isolées ([guide BYOD](/guides/bring-your-own-address-data)).
+
+<FeatureCTA
+	heading="Enrichissez et reliez durablement les tables de votre entrepôt"
+	lead="Dédupliquez les fiches clients, joignez des justificatifs de source ligne par ligne et conservez définitivement vos coordonnées dans Postgres, Snowflake ou BigQuery."
+	links={[
+		{ label: "Étude de rapprochement du registre du Texas", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "Audit des sources de New York", to: "pathname:///research/keep-the-receipt" },
+		{ label: "Apporter vos propres données d'adresses", to: "/guides/bring-your-own-address-data" },
+	]}
+/>
