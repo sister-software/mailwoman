@@ -30,6 +30,7 @@
 		"out/**/*.d.ts.map",
 		"templates/**/*",
 		"README.md",
+		"README.*.md",
 		"lib/**/*.ts",
 		"cli/**/*.ts",
 		"!**/*.test.ts",

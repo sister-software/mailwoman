@@ -64,7 +64,9 @@
 		"tools/**/*.ts",
 		"!**/*.test.ts",
 		"!**/*.test.tsx",
-		"man/mailwoman.1"
+		"man/mailwoman.1",
+		"README.md",
+		"README.*.md"
 	],
 	"type": "module",
 	"imports": {

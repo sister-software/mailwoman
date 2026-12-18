@@ -34,7 +34,9 @@
 		"lib/us/street-suffix.json",
 		"out/us/street-suffix.json",
 		"lib/support/targets.json",
-		"out/support/targets.json"
+		"out/support/targets.json",
+		"README.md",
+		"README.*.md"
 	],
 	"type": "module",
 	"sideEffects": false,

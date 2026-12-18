@@ -38,7 +38,9 @@
 		"native/neural-infer-node.linux-x64-musl.node",
 		"native/neural-infer-node.win32-x64.node",
 		"!**/*.test.ts",
-		"!**/*.test.tsx"
+		"!**/*.test.tsx",
+		"README.md",
+		"README.*.md"
 	],
 	"type": "module",
 	"sideEffects": [
