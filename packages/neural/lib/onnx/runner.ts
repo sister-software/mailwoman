@@ -3,7 +3,7 @@
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import ort from "onnxruntime-node"
+import type ort from "onnxruntime-node"
 import type { PathBuilderLike } from "path-ts"
 
 import { INPUTS_EMBEDS, type EmbeddingTable } from "#embedding/rows"
@@ -107,6 +107,24 @@ export const DEFAULT_FIXED_SEQ_LEN = 128
  * A multi-worker server should set the override to about the core count divided by the worker count.
  */
 export const DEFAULT_INTRA_OP_THREADS = 2
+
+let cachedONNXRuntime: Promise<typeof ort> | null = null
+
+async function loadONNXRuntime(): Promise<typeof ort> {
+	cachedONNXRuntime ??= import("onnxruntime-node")
+		.then((mod) => (mod.default ?? mod) as typeof ort)
+		.catch((error: unknown) => {
+			cachedONNXRuntime = null
+
+			throw new Error(
+				"onnxruntime-node is an optional peer dependency required only for legacy char, SentencePiece, or fp32 ONNX models " +
+					"and non-CPU execution providers. Install it with `npm install onnxruntime-node`.",
+				{ cause: error }
+			)
+		})
+
+	return cachedONNXRuntime
+}
 
 function outputTensor(tensor: ort.Tensor): OutputTensor {
 	return { data: tensor.data as Float32Array, dims: tensor.dims }
@@ -218,8 +236,10 @@ export class ONNXRunner {
 	 * CPU if they fail to initialize.
 	 */
 	private async createSession(bytes: Uint8Array): Promise<ort.InferenceSession> {
+		const runtime = await loadONNXRuntime()
+
 		try {
-			return await ort.InferenceSession.create(bytes, {
+			return await runtime.InferenceSession.create(bytes, {
 				executionProviders: this.executionProviders,
 				graphOptimizationLevel: "all",
 				...(this.intraOpNumThreads ? { intraOpNumThreads: this.intraOpNumThreads } : {}),
@@ -233,7 +253,7 @@ export class ONNXRunner {
 					`(${(error as Error).message.split("\n")[0]}); falling back to CPU.`
 			)
 
-			return ort.InferenceSession.create(bytes, {
+			return runtime.InferenceSession.create(bytes, {
 				executionProviders: ["cpu"],
 				graphOptimizationLevel: "all",
 				...(this.intraOpNumThreads ? { intraOpNumThreads: this.intraOpNumThreads } : {}),
@@ -249,7 +269,7 @@ export class ONNXRunner {
 	 * A declared channel that the caller omits is zero-filled.
 	 */
 	infer: InferFunction = async (tokenIDs, anchor, gazetteer, country, evidence, runOpts) => {
-		const session = await this.ensureSession()
+		const [session, runtime] = await Promise.all([this.ensureSession(), loadONNXRuntime()])
 
 		const { inputIDs, attentionMask, seqLen, tensorSeqLen } = packTokenFeed(
 			tokenIDs,
@@ -258,7 +278,7 @@ export class ONNXRunner {
 		)
 
 		const feeds: Record<string, ort.Tensor> = {
-			attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
+			attention_mask: new runtime.Tensor("int64", attentionMask.data, attentionMask.dims),
 		}
 
 		if (session.inputNames.includes(INPUTS_EMBEDS)) {
@@ -268,27 +288,27 @@ export class ONNXRunner {
 
 			const embeds = await this.embeddings.embed(tokenIDs, tensorSeqLen)
 
-			feeds[INPUTS_EMBEDS] = new ort.Tensor("float32", embeds.data, embeds.dims)
+			feeds[INPUTS_EMBEDS] = new runtime.Tensor("float32", embeds.data, embeds.dims)
 		} else {
-			feeds["input_ids"] = new ort.Tensor("int64", inputIDs.data, inputIDs.dims)
+			feeds["input_ids"] = new runtime.Tensor("int64", inputIDs.data, inputIDs.dims)
 		}
 
 		const packed = packSoftChannelFeeds(session.inputNames, tensorSeqLen, seqLen, anchor, gazetteer, country, evidence)
 
 		for (const [name, feed] of packed) {
-			feeds[name] = new ort.Tensor("float32", feed.data, feed.dims)
+			feeds[name] = new runtime.Tensor("float32", feed.data, feed.dims)
 		}
 
 		const hint = packLocaleHintFeed(session.inputNames, evidence?.localeHint)
 
 		if (hint) {
-			feeds["locale_hint"] = new ort.Tensor("int64", hint.data, hint.dims)
+			feeds["locale_hint"] = new runtime.Tensor("int64", hint.data, hint.dims)
 		}
 
 		const outcomeHint = packOutcomeHintFeed(session.inputNames, evidence?.outcomeHint)
 
 		if (outcomeHint) {
-			feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
+			feeds["outcome_hint"] = new runtime.Tensor("int64", outcomeHint.data, outcomeHint.dims)
 		}
 
 		const fetches = selectOutputFetches(session.outputNames, runOpts)
@@ -312,7 +332,7 @@ export class ONNXRunner {
 	 * any declared soft-feature channels and hint inputs.
 	 */
 	inferByteStem: InferByteStemFunction = async (units, byteWindow, anchor, gazetteer, country, evidence, runOpts) => {
-		const session = await this.ensureSession()
+		const [session, runtime] = await Promise.all([this.ensureSession(), loadONNXRuntime()])
 
 		const { byteIDs, attentionMask, seqLen, tensorSeqLen } = packByteStemFeed(
 			units,
@@ -322,26 +342,26 @@ export class ONNXRunner {
 		)
 
 		const feeds: Record<string, ort.Tensor> = {
-			byte_ids: new ort.Tensor("int64", byteIDs.data, byteIDs.dims),
-			attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
+			byte_ids: new runtime.Tensor("int64", byteIDs.data, byteIDs.dims),
+			attention_mask: new runtime.Tensor("int64", attentionMask.data, attentionMask.dims),
 		}
 
 		const packed = packSoftChannelFeeds(session.inputNames, tensorSeqLen, seqLen, anchor, gazetteer, country, evidence)
 
 		for (const [name, feed] of packed) {
-			feeds[name] = new ort.Tensor("float32", feed.data, feed.dims)
+			feeds[name] = new runtime.Tensor("float32", feed.data, feed.dims)
 		}
 
 		const hint = packLocaleHintFeed(session.inputNames, evidence?.localeHint)
 
 		if (hint) {
-			feeds["locale_hint"] = new ort.Tensor("int64", hint.data, hint.dims)
+			feeds["locale_hint"] = new runtime.Tensor("int64", hint.data, hint.dims)
 		}
 
 		const outcomeHint = packOutcomeHintFeed(session.inputNames, evidence?.outcomeHint)
 
 		if (outcomeHint) {
-			feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
+			feeds["outcome_hint"] = new runtime.Tensor("int64", outcomeHint.data, outcomeHint.dims)
 		}
 
 		const fetches = selectOutputFetches(session.outputNames, runOpts)
@@ -366,12 +386,12 @@ export class ONNXRunner {
 	 * The character path takes no soft-feature channels.
 	 */
 	inferChars: InferCharsFunction = async (charIDs, attentionMask) => {
-		const session = await this.ensureSession()
+		const [session, runtime] = await Promise.all([this.ensureSession(), loadONNXRuntime()])
 		const packed = packCharFeed(charIDs, attentionMask)
 
 		const output = await session.run({
-			char_ids: new ort.Tensor("int64", packed.charIDs.data, packed.charIDs.dims),
-			attention_mask: new ort.Tensor("int64", packed.attentionMask.data, packed.attentionMask.dims),
+			char_ids: new runtime.Tensor("int64", packed.charIDs.data, packed.charIDs.dims),
+			attention_mask: new runtime.Tensor("int64", packed.attentionMask.data, packed.attentionMask.dims),
 		})
 
 		return decodeInferOutput(

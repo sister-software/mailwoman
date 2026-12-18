@@ -1,14 +1,14 @@
 # @mailwoman/neural
 
-The neural address classifier runtime for [Mailwoman](https://mailwoman.post). It pairs subword tokenization, soft-feature channels, and Viterbi or semi-Markov decoding with ONNX Runtime in Node and a Rust `wasm32-simd128` kernel for browsers and Cloudflare Workers.
+The neural address classifier runtime for [Mailwoman](https://mailwoman.post). It pairs byte-stem or subword encoding, soft-feature channels, and Viterbi or semi-Markov decoding with a prebuilt Rust N-API addon (`neural-infer-node`) and embedded Rust `wasm32-simd128` fallback for Node, browsers, and Cloudflare Workers, plus optional `onnxruntime-node` support for legacy char, fp32, and non-CPU models.
 
 ## Install
 
 ```sh
-npm install @mailwoman/neural @mailwoman/neural-weights-en-us onnxruntime-node
+npm install @mailwoman/neural @mailwoman/neural-weights-en-us
 ```
 
-`onnxruntime-node` is optional when you run the WebAssembly kernel in browsers or Workers.
+`onnxruntime-node` is optional. Default byte-stem weights run on the bundled Rust N-API addon (with automatic WebAssembly SIMD fallback). Install `onnxruntime-node` only if you load legacy character-level weights (`@mailwoman/neural-weights-cjk`, `ja-jp`, `zh-cn`), unquantized fp32 checkpoints, or non-CPU execution providers.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ const tree = await classifier.parse("10 Downing Street, London SW1A 2AA")
 
 ## Runtimes
 
-- **Node.js (`@mailwoman/neural/onnx-runner`, `@mailwoman/neural/native/runner`):** Runs ONNX models through `onnxruntime-node` or the native byte-stem runner.
+- **Node.js (`@mailwoman/neural/native/runner`, `@mailwoman/neural/onnx-runner`):** Runs byte-stem models by default through the bundled `neural-infer-node` Rust N-API addon (with automatic WebAssembly SIMD fallback), or through optional `onnxruntime-node` for legacy char, fp32, and non-CPU graphs.
 - **Browsers and Cloudflare Workers (`@mailwoman/neural/web/wasm-runner`, `@mailwoman/neural/wasm/source`):** Runs packed `MWN1` int8 weights in `neural-infer-simd.wasm` with an automatic scalar fallback (`neural-infer.wasm`). Under Cloudflare Workers (`workerd`), `@mailwoman/neural/wasm/source` resolves to a static `.wasm` import.
 
 ## Public exports

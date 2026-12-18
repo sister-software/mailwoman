@@ -22935,6 +22935,7 @@ __metadata:
   peerDependencies:
     "@duckdb/node-api": ^2.0.0-r.1
     "@mailwoman/osm": "workspace:*"
+    onnxruntime-node: ^1.26.0
   dependenciesMeta:
     "@mailwoman/tiger":
       optional: true
@@ -22946,6 +22947,8 @@ __metadata:
     "@mailwoman/osm":
       optional: true
     ink:
+      optional: true
+    onnxruntime-node:
       optional: true
     react:
       optional: true

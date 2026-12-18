@@ -9,8 +9,8 @@
 # the dependency set is parse-plus-geocode rather than every drop-in server, and the entrypoint is
 # yours.
 #
-# linux/amd64 only. onnxruntime-node ships glibc x64 prebuilds, so the base is Debian slim — an Alpine
-# (musl) base has no prebuild to install.
+# Multi-arch capable. @mailwoman/neural ships prebuilt Rust N-API addons for linux x64 and arm64
+# (both glibc and musl) with an embedded WebAssembly SIMD fallback, so no libgomp1 or ONNX Runtime is required.
 
 # ---- install stage: fetch the published npm packages ----
 FROM node:24-slim AS install
@@ -20,29 +20,16 @@ WORKDIR /app
 # Pin the published line you tested against. Check `npm view mailwoman version` before building if you
 # want a newer release.
 RUN npm init -y >/dev/null \
-	&& npm install --omit=dev --no-audit --no-fund --loglevel=error \
-		mailwoman@12.1.0 \
-		@mailwoman/neural@12.1.0 \
-		@mailwoman/neural-weights-en-us@12.1.0 \
-		@mailwoman/resolver@12.1.0 \
-		@mailwoman/resolver-wof-sqlite@12.1.0 \
+	&& npm install --omit=dev --no-audit --no-fund --ignore-scripts --loglevel=error \
+		mailwoman@13.0.0 \
+		@mailwoman/neural@13.0.0 \
+		@mailwoman/neural-weights-en-us@13.0.0 \
+		@mailwoman/resolver@13.0.0 \
+		@mailwoman/resolver-wof-sqlite@13.0.0 \
 	&& npm cache clean --force
-
-# Remove unused ONNX Runtime platform binaries and GPU providers (saves ~440 MB in node_modules;
-# CPU inference loads only libonnxruntime.so.1 and onnxruntime_binding.node).
-RUN rm -rf node_modules/onnxruntime-node/bin/napi-v6/win32 \
-		node_modules/onnxruntime-node/bin/napi-v6/darwin \
-	&& rm -f node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so \
-		node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so
 
 # ---- runtime stage ----
 FROM node:24-slim AS runtime
-
-# libgomp1 is the OpenMP runtime onnxruntime-node links for threaded inference. Everything else the
-# prebuilt binary needs (libstdc++6, libc) is already in node:24-slim.
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends libgomp1 \
-	&& rm -rf /var/lib/apt/lists/*
 
 # Mount your data root at /data; the resolver discovers /data/db/wof/candidate.db automatically.
 # Set MAILWOMAN_CANDIDATE_DB only when the database lives outside /data (pointing at the real file,
