@@ -2,7 +2,7 @@
 summary: Write the street name before the house number. The four-digit postcode comes before the town.
 relatedResearch:
   - title: "The model knew it was Austria, and the resolver sent it to West Virginia"
-    to: "/research/2026/06/30/the-model-knew-it-was-austria"
+    to: "pathname:///research/2026/06/30/the-model-knew-it-was-austria"
 ---
 
 ## Staircases, flats and villages

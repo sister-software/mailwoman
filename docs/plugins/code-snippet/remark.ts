@@ -15,6 +15,7 @@
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { dirname, resolvePath } from "path-ts"
 import type { Node } from "unist"
 import { visit } from "unist-util-visit"
@@ -49,6 +50,27 @@ export function snippetReference(meta: string | null | undefined): { path: strin
 }
 
 /**
+ * Maps a localized i18n page directory back to its English source directory so translated
+ * MDX pages reuse the single typechecked `.snippet.mts` file rather than duplicating it.
+ */
+function fallbackEnglishSnippetPath(pagePath: string, snippetPath: string): string | null {
+	const normalized = pagePath.replaceAll("\\", "/")
+	const docsMatch = /^(.+\/docs)\/i18n\/[^/]+\/docusaurus-plugin-content-docs\/current\/(.+)$/.exec(normalized)
+
+	if (docsMatch) {
+		return resolvePath(dirname(`${docsMatch[1]}/articles/${docsMatch[2]}`), snippetPath)
+	}
+
+	const pagesMatch = /^(.+\/docs)\/i18n\/[^/]+\/docusaurus-plugin-content-pages\/(.+)$/.exec(normalized)
+
+	if (pagesMatch) {
+		return resolvePath(dirname(`${pagesMatch[1]}/src/pages/${pagesMatch[2]}`), snippetPath)
+	}
+
+	return null
+}
+
+/**
  * The remark plugin that fills each `file=` fence from its snippet file.
  */
 export default function remarkCodeSnippet() {
@@ -72,7 +94,10 @@ export default function remarkCodeSnippet() {
 				)
 			}
 
-			const text = await readLocalTextFile(resolvePath(dirname(file.path), path))
+			const localTarget = resolvePath(dirname(file.path), path)
+			const fallbackTarget = !isFileSync(localTarget) ? fallbackEnglishSnippetPath(file.path, path) : null
+			const resolved = fallbackTarget && isFileSync(fallbackTarget) ? fallbackTarget : localTarget
+			const text = await readLocalTextFile(resolved)
 
 			node.value = text.replace(/\n$/, "")
 			node.meta = meta

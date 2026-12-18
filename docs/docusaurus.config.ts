@@ -4,8 +4,10 @@
 import type * as Preset from "@docusaurus/preset-classic"
 import remarkPluginNPM2Yarn from "@docusaurus/remark-plugin-npm2yarn"
 import type { Config } from "@docusaurus/types"
+import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { gitSync } from "@mailwoman/core/repo/git"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { dirname, normalize, resolvePath } from "path-ts"
 import { themes as prismThemes } from "prism-react-renderer"
 
 import type { CodeSnippetPluginOptions } from "#plugins/code-snippet/plugin"
@@ -96,6 +98,52 @@ const prismCodeTheme = {
 
 		return replacement ? { ...entry, style: { ...entry.style, color: replacement } } : entry
 	}),
+}
+
+/**
+ * Resolves cross-boundary relative `.mdx` links during non-default locale builds.
+ *
+ * Docusaurus resolves `./` and `../` links only inside a file's own content root.
+ * Links crossing `i18n/<locale>/...` and `articles/` miss `sourceToPermalink`.
+ *
+ * The returned localized route keeps `onBrokenLinks: "throw"` enforced.
+ */
+function resolveCrossBoundaryDocLink(sourceFilePath: string, url: string): string {
+	const hashIndex = url.indexOf("#")
+	const linkPath = hashIndex !== -1 ? url.slice(0, hashIndex) : url
+	const hash = hashIndex !== -1 ? url.slice(hashIndex) : ""
+
+	if (isDefaultLocale || !/^\.\.?\//.test(linkPath) || !/\.mdx?$/i.test(linkPath)) {
+		throw new Error(`Broken markdown link ${url} in ${sourceFilePath}`)
+	}
+
+	const normalizedSource = sourceFilePath.replaceAll("\\", "/")
+
+	const relMatch =
+		/(?:^|\/)i18n\/[^/]+\/docusaurus-plugin-content-docs\/current\/(.+)$/.exec(normalizedSource) ??
+		/(?:^|\/)articles\/(.+)$/.exec(normalizedSource)
+
+	if (!relMatch) {
+		throw new Error(`Broken markdown link ${url} in ${sourceFilePath}`)
+	}
+
+	const sourceDir = dirname(relMatch[1]!).replace(/^\.$/, "")
+	const targetRel = normalize(sourceDir ? `${sourceDir}/${linkPath}` : linkPath).replace(/^\/+/, "")
+
+	const existsInEnglish = isFileSync(resolvePath(__dirname, "articles", targetRel))
+
+	const existsInLocale = isFileSync(
+		resolvePath(__dirname, "i18n", currentLocale, "docusaurus-plugin-content-docs", "current", targetRel)
+	)
+
+	if (!existsInEnglish && !existsInLocale) {
+		throw new Error(`Broken markdown link ${url} in ${sourceFilePath} (missing ${targetRel})`)
+	}
+
+	const withoutExt = targetRel.replace(/\.mdx?$/i, "")
+	const route = withoutExt === "index" ? "" : withoutExt.replace(/\/index$/, "")
+
+	return route ? `/${currentLocale}/${route}${hash}` : `/${currentLocale}${hash}`
 }
 
 const config: Config = {
@@ -242,10 +290,15 @@ const config: Config = {
 
 	i18n: {
 		defaultLocale: "en",
-		locales: ["en"],
+		locales: ["en", "de"],
+		localeConfigs: {
+			en: { label: "English", htmlLang: "en" },
+			de: { label: "Deutsch", htmlLang: "de" },
+		},
 	},
 
 	plugins: [
+		"./plugins/i18n-manifest/plugin.ts",
 		[
 			// Docs serve from `/` (`routeBasePath: "/"`), so redirect `/docs` and `/docs/*`.
 			// Legacy `/solutions/*` routes moved to dedicated `/features/*` pages.
@@ -304,6 +357,11 @@ const config: Config = {
 
 	markdown: {
 		mermaid: true,
+		hooks: {
+			onBrokenMarkdownLinks({ sourceFilePath, url }) {
+				return resolveCrossBoundaryDocLink(sourceFilePath, url)
+			},
+		},
 	},
 
 	clientModules: ["./src/client/trust-policies.ts"],
@@ -345,34 +403,37 @@ const config: Config = {
 					remarkPlugins: [remarkPluginNPM2Yarn, remarkCodeSnippet, remarkReleaseVersion],
 					// Co-located `.ts` helpers are not pages and SSG-fail ("no default export")
 					// if routed, so exclude them.
-					// The other entries reproduce Docusaurus's defaults.
+					// Non-default locales also exclude internal English-only debug/trace workbenches.
 					exclude: [
 						"**/_*.{js,jsx,ts,tsx,md,mdx}",
 						"**/_*/**",
 						"**/*.test.{js,jsx,ts,tsx}",
 						"**/__tests__/**",
 						"**/*.ts",
+						...(isDefaultLocale ? [] : ["**/debug/**", "**/trace/**"]),
 					],
 				},
-				blog: {
-					path: "research",
-					routeBasePath: "research",
-					tags: "../tags.yml",
-					onInlineTags: "throw",
-					blogTitle: "Field notes",
-					blogDescription: "Iteration notes, ship retrospectives, design log entries.",
-					blogSidebarTitle: "All posts",
-					blogSidebarCount: "ALL",
-					showReadingTime: true,
-					postsPerPage: 10,
-					remarkPlugins: [remarkPluginNPM2Yarn],
+				blog: isDefaultLocale
+					? {
+							path: "research",
+							routeBasePath: "research",
+							tags: "../tags.yml",
+							onInlineTags: "throw",
+							blogTitle: "Field notes",
+							blogDescription: "Iteration notes, ship retrospectives, design log entries.",
+							blogSidebarTitle: "All posts",
+							blogSidebarCount: "ALL",
+							showReadingTime: true,
+							postsPerPage: 10,
+							remarkPlugins: [remarkPluginNPM2Yarn],
 
-					feedOptions: {
-						type: ["rss", "atom"],
-						title: "Mailwoman Research Log",
-						copyright: `Copyright © ${new Date().getFullYear()} Teffen Ellis.`,
-					},
-				},
+							feedOptions: {
+								type: ["rss", "atom"],
+								title: "Mailwoman Research Log",
+								copyright: `Copyright © ${new Date().getFullYear()} Teffen Ellis.`,
+							},
+						}
+					: false,
 				sitemap: {
 					// Internal utility pages stay reachable but out of the sitemap.
 					// Patterns cover both slash forms.
@@ -450,6 +511,10 @@ const config: Config = {
 					to: "/pricing",
 					label: "Pricing",
 					position: "left",
+				},
+				{
+					type: "localeDropdown",
+					position: "right",
 				},
 				{
 					// The call to action, styled as a button rather than a nav label.

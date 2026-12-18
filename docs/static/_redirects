@@ -1,0 +1,20 @@
+# Unprefixed default English locale: strip explicit /en/ links cleanly.
+/en / 301
+/en/* /:splat 301
+
+# Legacy /docs/* and /solutions/* paths (replaces @docusaurus/plugin-client-redirects at Cloudflare cutover).
+/docs /start 301
+/docs/start /start 301
+/docs/guides/* /guides/:splat 301
+/docs/reference/* /reference/:splat 301
+/docs/tutorials/* /tutorials/:splat 301
+/docs/explanation/* /explanation/:splat 301
+/docs/tags/* /tags/:splat 301
+/solutions /features 301
+/solutions/form-address-parsing /features/form-address-parsing 301
+/solutions/browser-address-parsing /features/browser-address-parsing 301
+/solutions/address-validation /features/address-validation 301
+/solutions/record-deduplication /features/record-deduplication 301
+/solutions/batch-geocoding /features/batch-geocoding 301
+/solutions/private-self-hosted-geocoding /features/self-hosted-geocoding 301
+/solutions/drop-in-api-migration /features/compatible-http-apis 301

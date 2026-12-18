@@ -1,0 +1,54 @@
+---
+title: Funktionen
+description: Unstrukturierte Adressen im Browser oder in Node.js parsen, Data Warehouses deduplizieren, Millionen Zeilen lokal geokodieren und die Sicherheitsprüfung bestehen – pauschal für 250 USD/Monat oder kostenlos unter AGPL.
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Funktionen"
+	title="Adressinfrastruktur in eigener Hand – ohne nutzungsabhängige API-Rechnungen oder 128-GB-Cluster"
+	lead="Betreiben Sie einen 22 MB großen globalen neuronalen Parser und einen SQLite-Geocoder mit unter 1 GB RAM direkt in Ihrer eigenen Anwendung, im Browser-Tab oder in einer Air-Gap-VPC. Schluss mit Gebühren pro Abfrage, 30-Tage-Cache-Fristen und der Übermittlung personenbezogener Kundendaten an externe Kartenanbieter."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Preise vergleichen", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Kostenlos unter AGPL starten", to: "/start" },
+	]}
+/>
+
+## Checkout, Formulare und clientseitiges Parsing
+
+- **[Formular-Adressparsing](/features/form-address-parsing)** — Lassen Sie Kundinnen und Kunden eine einzige Zeile einfügen statt sieben starre Textfelder auszufüllen, und extrahieren Sie strukturierte Felder mit exakten Zeichen-Spans.
+- **[Parsing im Browser](/features/browser-address-parsing)** — Parsen Sie Adressen per WebAssembly direkt im Browser-Tab ohne API-Schlüssel, ohne Netzwerklatenz und ohne Gebühren pro Tastenanschlag.
+- **[E-Commerce-Checkout und Formularannahme](/features/ecommerce-checkout)** — Erkennen Sie fehlende Wohnungsnummern, unzulässige Postfächer und Lieferhinweis-Zusätze, bevor fehlerhafte Bestellungen im Versand landen.
+
+## Datenqualität, Data Warehouses und Stapelverarbeitung
+
+- **[Adressvalidierung beim Eingang](/features/address-validation)** — Fangen Sie ungültige Postleitzahlen und unvollständige Straßenzeilen lokal ab, bevor sie 10–41 USD pro 1.000 Validierungs-Credits kosten.
+- **[Dublettenerkennung für Adressen](/features/record-deduplication)** — Verknüpfen Sie unsaubere CRM- und ERP-Datensätze, ohne unterschiedliche Wohnungen im selben Gebäude zusammenzuführen.
+- **[CRM, MDM und Stapelanreicherung](/features/crm-mdm-enrichment)** — Bereinigen und geokodieren Sie Millionen Warehouse-Zeilen innerhalb Ihrer VPC mit dauerhafter Speicherung und Herkunftsnachweis pro Zeile.
+- **[Stapel-Geokodierung](/features/batch-geocoding)** — Geokodieren Sie große CSV-Dateien und Tabellen auf eigener Hardware mit ~8 ms pro Zeile und ohne Ratenlimits.
+
+## Private Infrastruktur und Drop-in-Migration
+
+- **[Self-Hosted-Geokodierung](/features/self-hosted-geocoding)** — Betreiben Sie weltweite Geokodierung mit unter 1 GB RAM aus schreibgeschützten SQLite-Dateien statt ein 128-GB-PostgreSQL- oder Elasticsearch-Cluster zu verwalten.
+- **[Kompatible HTTP-APIs](/features/compatible-http-apis)** — Leiten Sie bestehende Nominatim-, Photon- oder libpostal-HTTP-Clients durch Änderung einer einzigen Basis-URL auf Mailwoman um.
+
+## Regulierte und Enterprise-Workflows
+
+- **[Sicherheit und Datensouveränität](/features/security-and-sovereignty)** — Bestehen Sie die Informationssicherheitsprüfung mit `--network none`-Containern, Offline-Ed25519-Schlüsseln, CycloneDX-1.5-Daten-SBOMs und automatischer Durchsetzung von Lizenzpflichten.
+- **[Adressregister-QS für Behörden](/features/public-agency-register-qa)** — Prüfen Sie rohe NAD-, OpenAddresses-, AddressBase-Core- und kommunale CSV-Register offline gegen ISO-19160-3-Prüfungen, blockieren Sie fehlerhafte CI-Releases und exportieren Sie inkrementelle GeoJSON-Partner-Diffs.
+- **[Telekommunikation und Glasfaser-MDU-Planung](/features/telecom-fiber-mdu)** — Trennen Sie Straßeneingänge von Flurstückszentroiden, vermeiden Sie Wohneinheiten-Konflikte in der Ausbauplanung und binden Sie FCC-BDC-, Ofcom-, BDUK- sowie private OS-AddressBase-Core-Daten lokal ein.
+- **[Eigene regionale und private Modelle](/features/custom-models)** — Beauftragen Sie private Parser für spezialisierte regionale Konventionen, Anlagenbezeichnungen oder gewachsene ERP-Altdatenformate.
+
+<FeatureCTA
+	heading="Adressparsing und Geokodierung lokal betreiben"
+	lead="Testen Sie alle lizenzierten nationalen Datensätze 30 Tage kostenlos, lizenzieren Sie kommerziell für 250 USD/Monat pauschal oder betreiben Sie Mailwoman unter AGPL."
+	links={[
+		{ label: "Geocoder vergleichen", to: "/compare" },
+		{ label: "Monatlicher Kostenrechner", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Adressen nach Land", to: "/addresses" },
+	]}
+/>

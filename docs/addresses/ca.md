@@ -2,7 +2,7 @@
 summary: Write the municipality, two-letter province or territory abbreviation, and postcode on the last domestic line.
 relatedResearch:
   - title: "843,000 postcodes and no Canada"
-    to: "/research/843000-postcodes-and-no-canada"
+    to: "pathname:///research/843000-postcodes-and-no-canada"
 ---
 
 ## Unit numbers and street names

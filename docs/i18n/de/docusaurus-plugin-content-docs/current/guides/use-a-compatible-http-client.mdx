@@ -1,0 +1,192 @@
+---
+title: Nominatim-, Photon- oder libpostal-Client auf Mailwoman umstellen
+description: Bestehende Nominatim-, Photon- oder libpostal-REST-Clients durch Änderung einer Basis-URL auf Mailwoman umstellen und alle gelesenen Antwortfelder prüfen.
+role: guide
+verified-with: "@mailwoman/libpostal, @mailwoman/nominatim, and @mailwoman/photon source and live libpostal component projection on Node.js v26.2.0, checked 2026-12-15"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Nominatim-, Photon- oder libpostal-Client auf Mailwoman umstellen
+
+Ersetzen Sie einen Nominatim-, Photon- oder libpostal-Server, ohne Ihren HTTP-Client umzuschreiben. Jedes Mailwoman-Kompatibilitätspaket stellt die jeweiligen REST-Routen lokal bereit, sodass ein Wechsel der Basis-URL genügt – ohne 128-GB-PostgreSQL-Server, 75-GB-Elasticsearch-Cluster oder 2 GB kompilierte C-libpostal-Daten.
+
+## Passenden Kompatibilitätsserver wählen
+
+| Client-Typ    | Installationsbefehl                          | Startbefehl                       | Hauptrouten                                  | Geodaten erforderlich                    |
+| ------------- | -------------------------------------------- | --------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| **Nominatim** | `npm install mailwoman @mailwoman/nominatim` | `npx nominatim serve --port 7803` | `GET /search`, `GET /reverse`, `GET /status` | Ja (`places` + Regionalschichten)        |
+| **Photon**    | `npm install mailwoman @mailwoman/photon`    | `npx photon serve --port 7804`    | `GET /api`, `GET /reverse`                   | Ja (`places` + Regionalschichten)        |
+| **libpostal** | `npm install @mailwoman/libpostal`           | `npx libpostal serve --port 7805` | `GET`/`POST /parse`, `GET`/`POST /expand`    | Nein (Parsing nutzt gebündelte Gewichte) |
+
+Jeder Server stellt zusätzlich sein aktuelles OpenAPI-3.1-Schema unter `GET /openapi.json` bereit.
+
+## Voraussetzungen
+
+- <NodeRequirement />.
+- Für **Nominatim**- und **Photon**-Clients laden Sie die globale Kandidatendatenbank sowie die gewünschten Länder-Adressschichten (z. B. Washington, DC):
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places
+npx mailwoman data pull us --only us-dc
+```
+
+**libpostal**-Clients benötigen keine Geodatenbank.
+
+## Nominatim-Clients
+
+Starten Sie den Server und setzen Sie die Basis-URL Ihres Clients auf `http://127.0.0.1:7803`:
+
+```sh
+npx nominatim serve --port 7803 --host 127.0.0.1 --candidate-db "$MAILWOMAN_DATA_ROOT/db/wof/candidate.db"
+```
+
+Abfrage über `GET /search` mit `format=jsonv2` und `addressdetails=1`:
+
+```sh
+curl --get http://127.0.0.1:7803/search \
+  --data-urlencode "q=1600 Pennsylvania Ave NW, Washington, DC 20500" \
+  --data-urlencode "format=jsonv2" \
+  --data-urlencode "addressdetails=1"
+```
+
+```json
+[
+	{
+		"place_id": 2734451821,
+		"lat": "38.89767510742324",
+		"lon": "-77.03654697024702",
+		"display_name": "1600, Pennsylvania Ave NW, Washington, DC, 20500",
+		"class": "place",
+		"type": "house",
+		"address": {
+			"house_number": "1600",
+			"road": "Pennsylvania Ave NW",
+			"city": "Washington",
+			"state": "DC",
+			"postcode": "20500"
+		},
+		"mailwoman": {
+			"coordinate_source": { "source": "overture:NAD", "release": "2026-05-20.0" }
+		}
+	}
+]
+```
+
+_(Antworten enthalten zusätzlich `licence`, `annotations` und `engine`. Prüfen Sie `/openapi.json` für alle Felder.)_
+
+### Nominatim-Unterschiede vor der Umstellung prüfen
+
+- **Vorhandene Felder:** `place_id`, `lat`, `lon` (Strings), `display_name`, `class`, `type`, `address` und `mailwoman.coordinate_source`. Beachten Sie, dass `jsonv2` `class` statt `category` liefert und `address.state` Eingabeabkürzungen wie `"DC"` beibehält.
+- **Ausgelassene OSM-spezifische Felder:** `osm_type`, `osm_id`, `boundingbox`, `importance` und `place_rank` werden nicht ausgegeben. Strukturierte Abfragen (`city` + `state`) liefern Ortszentroide ohne `class`, `type` oder `address`.
+- **`/lookup` liefert `501`:** OSM-ID-Abfragen (`GET /lookup?osm_ids=...`) werden nicht unterstützt und antworten mit HTTP `501 Not Implemented`.
+- **`/reverse` benötigt einen Admin-Gazetteer:** Legen Sie `db/wof/admin-global-priority.db` in `MAILWOMAN_DATA_ROOT` ab (siehe [Eine Koordinate reverse-geokodieren](./reverse-geocode.mdx)); andernfalls antwortet `/reverse` mit HTTP `200` und `null`.
+
+## Photon-Clients
+
+Starten Sie den Server und verweisen Sie Ihren Client auf `http://127.0.0.1:7804`:
+
+```sh
+npx photon serve --port 7804 --host 127.0.0.1 --candidate-db "$MAILWOMAN_DATA_ROOT/db/wof/candidate.db"
+```
+
+Abfrage über `GET /api`:
+
+```sh
+curl --get http://127.0.0.1:7804/api \
+  --data-urlencode "q=1600 Pennsylvania Ave NW, Washington, DC 20500" \
+  --data-urlencode "limit=1"
+```
+
+```json
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"geometry": { "type": "Point", "coordinates": [-77.03654697024702, 38.89767510742324] },
+			"properties": {
+				"osm_key": "place",
+				"osm_value": "house",
+				"type": "house",
+				"housenumber": "1600",
+				"street": "Pennsylvania Ave NW",
+				"city": "Washington",
+				"state": "District of Columbia",
+				"postcode": "20500",
+				"country": "United States",
+				"countrycode": "us",
+				"mailwoman": {
+					"coordinate_source": { "source": "overture:NAD", "release": "2026-05-20.0" }
+				}
+			}
+		}
+	]
+}
+```
+
+### Photon-Unterschiede vor der Umstellung prüfen
+
+- **Vorhandene Eigenschaften:** `osm_key`, `osm_value`, `type`, Adressfelder, `country`, `countrycode` sowie `limit`. `state` liefert den vollständigen Namen (`"District of Columbia"`).
+- **Ausgelassene Eigenschaften:** `osm_id`, `osm_type` und `extent` werden nicht ausgegeben, und Haustreffer enthalten kein `name`-Feld.
+- **`/reverse` ohne Admin-Gazetteer:** Liefert HTTP `200` mit leerem GeoJSON-Array `features: []`, bis `db/wof/admin-global-priority.db` installiert ist.
+
+## libpostal-Clients
+
+Starten Sie den Parser-Server (keine Geodatenbank erforderlich):
+
+```sh
+npx libpostal serve --port 7805 --host 127.0.0.1
+```
+
+Parse-Anfrage an `POST /parse`:
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse \
+  -H "content-type: application/json" \
+  -d '{"query":"350 5th Ave Apt 4B, New York, NY 10118"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "350" },
+	{ "label": "road", "value": "5th Ave" },
+	{ "label": "unit", "value": "Apt 4B" },
+	{ "label": "city", "value": "New York" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "10118" }
+]
+```
+
+Expansions-Anfrage an `POST /expand`:
+
+```sh
+curl -X POST http://127.0.0.1:7805/expand \
+  -H "content-type: application/json" \
+  -d '{"address":"781 Franklin Ave Brooklyn NY"}'
+```
+
+```json
+{
+	"expansions": ["781 Franklin Ave Brooklyn NY", "781 Franklin Avenue Brooklyn NY"]
+}
+```
+
+### libpostal-Unterschiede vor der Umstellung prüfen
+
+- **Originale Groß-/Kleinschreibung bleibt erhalten:** Werte behalten die Schreibweise der Eingabe statt Kleinbuchstaben zu erzwingen.
+- **Wiederholte Labels sind zulässig:** Mehrteilige Eingaben können mehrere Einträge mit demselben `label` liefern (etwa zwei `city`- oder `road`-Segmente). Prüfen Sie, dass Ihr Client geordnete Arrays verarbeitet und nicht stillschweigend einen Map-Schlüssel überschreibt.
+
+## Checkliste für eine sichere Umstellung
+
+1. **Repräsentativen Verkehr im Staging abspielen:** Senden Sie eine Stichprobe produktiver Abfragen an beide Endpunkte.
+2. **Gelesene Felder vergleichen:** Bestätigen Sie alle benötigten JSON-Schlüssel und Typen und schließen Sie Abhängigkeiten von `osm_id` oder `boundingbox` aus.
+3. **Leerzustände prüfen:** Vergewissern Sie sich, dass Ihr Client `null` bei Nominatim `/reverse`, `features: []` bei Photon `/reverse` und `501` bei Nominatim `/lookup` sauber behandelt.
+4. **Basis-URL umschalten:** Stellen Sie Client-Konfiguration oder Reverse-Proxy auf Mailwoman um.
+
+## Nächste Schritte
+
+- [HTTP-Schnittstellenreferenz](../reference/http.mdx) listet alle Kompatibilitätsrouten, Parameter und Statuscodes.
+- [Kompatible HTTP-APIs](/features/compatible-http-apis) fasst die Migrationsabwägungen für Nominatim-, Photon- und libpostal-Teams zusammen.

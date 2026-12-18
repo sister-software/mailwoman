@@ -40,6 +40,13 @@ jobs:
       - name: List pages past review-by
         run: node docs/scripts/list-stale-docs.ts > sweep-body.md
 
+      - name: Report stale i18n translations
+        run: |
+          i18n_report=$(node docs/scripts/check/i18n-sync.mts --staleness | sed -n '/^i18n-sync staleness:/,$p')
+          if echo "$i18n_report" | grep -q 'behind their English source'; then
+            printf '\n## Stale i18n translations\n\n%s\n' "$i18n_report" >> sweep-body.md
+          fi
+
       - name: Open or update the sweep issue
         env:
           GH_TOKEN: ${{ github.token }}

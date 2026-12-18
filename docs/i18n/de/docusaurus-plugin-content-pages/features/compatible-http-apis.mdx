@@ -1,0 +1,40 @@
+---
+title: Kompatible HTTP-APIs
+description: Bestehende Nominatim-, Photon- oder libpostal-REST-Clients durch Ändern einer einzigen Basis-URL an Mailwoman anbinden.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Kompatible HTTP-APIs"
+	title="Nominatim-, Photon- oder libpostal-Cluster ablösen, ohne jeden Microservice umzuschreiben"
+	lead="Wenn zehn interne Dienste bereits Nominatim, Photon-GeoJSON oder libpostal-REST sprechen, macht ein Client-Neuschrieb aus einem Infrastruktur-Upgrade eine Zwei-Quartals-Migration. Leiten Sie diese bestehenden Aufrufer durch Änderung einer einzigen Basis-URL auf die protokollkompatiblen Server von Mailwoman um – und schalten Sie die schweren PostgreSQL-, OpenSearch- oder C-Binding-Pods ab."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Client-Migrationsleitfaden", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Self-Hosted-Geocoder wählen", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Was Sie durch den Wechsel einer URL einsparen
+
+Ein weltweites Nominatim- oder Pelias-Cluster kostet `500–1.000+ USD/Monat` für dedizierte Cloud-Instanzen plus Tage für Importe und Vacuuming. Die Kompatibilitätsadapter von Mailwoman verlagern weltweite Geokodierung auf einen `6–24-USD/Monat`-Container (`< 1 GB` RAM) und beheben zugleich Genauigkeitslücken, die Ihre Clients bisher abfangen mussten:
+
+- **Nominatim-Clients (`@mailwoman/nominatim`):** Behält `/search`, `/reverse`, `/lookup` und `/status` bei und steigert die Trefferquote bei Firmennamen + Adresse sowie Wohnungsabfragen von `0 %` im Standard-Nominatim auf `96 %` bzw. `90 %` mit Mailwoman.
+- **Photon-Clients (`@mailwoman/photon`):** Behält `/api`- und `/reverse`-GeoJSON-Antworten bei, senkt die Medianlatenz von `290 ms` auf `8 ms` und macht den OpenSearch-JVM-Heap überflüssig.
+- **libpostal-REST-Clients (`@mailwoman/libpostal`):** Behält `/parser`- und `/expand`-Routen für Python-, Go-, Java- und Ruby-Dienste bei und reduziert den Speicherbedarf des Parsers von `2–4 GB` nativer C-Gewichte auf ein `22 MB` großes globales Modell mit `92,75 %` Nicht-Adress-Enthaltung.
+
+## Risikoarmer Umstieg mit Schattenverkehr
+
+Unterschiedliche Geocoder gewichten Grenzfälle verschieden, und interne Clients stützen sich mitunter auf undokumentierte optionale Felder. Spielen Sie eine repräsentative Stichprobe produktiver Anfragen parallel gegen Ihren bisherigen Server und den Mailwoman-Kompatibilitätsendpunkt ab, vergleichen Sie genau die von jedem Dienst gelesenen Felder und schalten Sie DNS oder Umgebungsvariablen erst um, wenn Ihr echter Datenverkehr passt ([Client-Migrationsleitfaden](/guides/use-a-compatible-http-client)).
+
+<FeatureCTA
+	heading="Alte Geocoder-Cluster noch diese Woche ablösen"
+	lead="Eine Basis-URL tauschen, um Nominatim-, Photon- oder libpostal-Verkehr zu Pauschalpreisen auf eine SQLite-Laufzeit unter 1 GB RAM zu verlagern."
+	links={[
+		{ label: "Nominatim vs. Mailwoman", to: "/compare/nominatim" },
+		{ label: "Photon vs. Mailwoman", to: "/compare/photon" },
+		{ label: "C-libpostal vs. Mailwoman", to: "/compare/libpostal" },
+	]}
+/>

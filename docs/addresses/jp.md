@@ -2,7 +2,7 @@
 summary: Japanese addresses use area, block and building numbers. In Japanese script, the largest area comes first.
 relatedResearch:
   - title: "Why Japanese addresses break Western parsers"
-    to: "/research/2026/05/28/japanese-address-hierarchy"
+    to: "pathname:///research/2026/05/28/japanese-address-hierarchy"
 ---
 
 ## Postal marks, blocks and wards

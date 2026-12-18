@@ -1,0 +1,38 @@
+{
+	"title": {
+		"message": "Mailwoman",
+		"description": "The title in the navbar"
+	},
+	"logo.alt": {
+		"message": "Mailwoman 〒 Hanko-Siegel",
+		"description": "The alt text of navbar logo"
+	},
+	"item.label.Features": {
+		"message": "Funktionen",
+		"description": "Navbar item with label Features"
+	},
+	"item.label.Compare": {
+		"message": "Vergleich",
+		"description": "Navbar item with label Compare"
+	},
+	"item.label.Developers": {
+		"message": "Entwickler",
+		"description": "Navbar item with label Developers"
+	},
+	"item.label.Resources": {
+		"message": "Ressourcen",
+		"description": "Navbar item with label Resources"
+	},
+	"item.label.Pricing": {
+		"message": "Preise",
+		"description": "Navbar item with label Pricing"
+	},
+	"item.label.Try the geocoder": {
+		"message": "Geocoder testen",
+		"description": "Navbar item with label Try the geocoder"
+	},
+	"item.label.GitHub": {
+		"message": "GitHub",
+		"description": "Navbar item with label GitHub"
+	}
+}

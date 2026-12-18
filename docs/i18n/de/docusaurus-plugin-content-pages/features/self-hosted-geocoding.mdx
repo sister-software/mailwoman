@@ -1,0 +1,44 @@
+---
+title: Self-Hosted-Geokodierung
+description: Globales Adressparsing und Geokodierung in der eigenen VPC, auf dem eigenen Server oder im Air-Gap-Netz mit unter 1 GB RAM betreiben.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Self-Hosted-Geokodierung"
+	title="Globale Geokodierung selbst betreiben – ohne Vollzeit-Datenbankadministration"
+	lead="Teams wechseln aus Kosten- oder Datenschutzgründen von Google Maps weg und stoßen dann auf Nominatims 128-GB-PostgreSQL-Cluster, mehrtägige Planet-Importe und wartungsintensive Vacuum-Läufe. Mailwoman führt weltweites Parsing und Geokodierung mit unter 1 GB RAM über vorgefertigte, schreibgeschützte SQLite-Dateien aus, die in etwa fünf Minuten betriebsbereit sind."
+	actions={[
+		{ label: "Kommerzielle Lizenz kaufen", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Gespräch vereinbaren", kind: "schedule" },
+		{ label: "Self-Hosted-Geocoder vergleichen", to: "/compare/self-hosted" },
+	]}
+/>
+
+## Gesamtkosten vor dem Aufbau eines Clusters vergleichen
+
+Open-Source-Geocoder wirken kostenlos, bis Ihr SRE-Team Cloud-Rechnungen und Betriebsaufwand addiert. Nominatim benötigt einen PostgreSQL-Server mit 64–128 GB RAM (`500–1.000+ USD/Monat` an Cloud-Compute) und Tage für den Planet-Import. Pelias erfordert ein Elasticsearch-Cluster (`75 GB` RAM) und sechs Container. Photon benötigt einen `89 GB`-Index und einen entsprechend dimensionierten OpenSearch-JVM-Heap.
+
+Mailwoman liefert vorgefertigte, schreibgeschützte SQLite-Pakete für weltweite Abfragen auf einem `6–24-USD/Monat`-Container (`~256–274 USD/Monat` inklusive kommerzieller Lizenz oder `6–24 USD/Monat` unter AGPL). Es gibt keinen Datenbankserver zu tunen, kein Write-Ahead-Log zu reparieren und keine mehrtägige Neuindizierung bei Updates. Mounten Sie die Dateien schreibgeschützt, prüfen Sie Prüfsummen mit `mailwoman doctor` und skalieren Sie horizontal über zustandslose Replikate.
+
+## Passendes Betriebsmodell für Ihre Sicherheitsgrenze
+
+- **In-Process-Bibliothek für Node.js oder TypeScript:** Importieren Sie `mailwoman` direkt in Ihren bestehenden Dienst ohne Sidecars oder interne Netzwerksprünge ([Tutorial zum ersten Parse](/start)).
+- **Zustandsloser interner HTTP-Container:** Betreiben Sie einen schlanken Server in Ihrer privaten VPC oder Air-Gap-Zone ohne ausgehenden Internetzugang ([Server starten](/tutorials/run-a-server), [souveräner Betrieb](/guides/sovereign-in-country)).
+- **Clientseitiger Browser-Worker:** Liefern Sie statische Modell- und WebAssembly-Dateien über Ihr eigenes CDN aus, sodass Formulareingaben den Tab nicht verlassen ([Parsing im Browser](/features/browser-address-parsing)).
+
+## Vorbereitet für Sicherheits- und Beschaffungsprüfungen
+
+Jeder Datensatz im Paket enthält maschinenlesbare Herkunfts- und Lizenzmetadaten, damit Rechts- und Informationssicherheitsteams nachvollziehen können, welche Daten installiert sind und wohin Kundendaten fließen ([Sicherheit und Datensouveränität](/features/security-and-sovereignty), [Datenquellen und Lizenzierung](/product/data-and-licensing)). Kommerzielle Lizenzen authentifizieren offline über Ed25519-Schlüssel ohne Telemetrie oder Lizenz-Phone-Home in abgeschotteten Netzen.
+
+<FeatureCTA
+	heading="Weltweite Geokodierung in Ihrer VPC betreiben"
+	lead="Ersetzen Sie Datenbank-Cluster ab 500 USD/Monat und nutzungsabhängige API-Rechnungen durch eine schreibgeschützte SQLite-Laufzeit mit unter 1 GB RAM."
+	links={[
+		{ label: "Self-Hosted-Geocoder wählen", to: "/compare/self-hosted" },
+		{ label: "Sicherheit & Datensouveränität", to: "/features/security-and-sovereignty" },
+		{ label: "Tutorial: Lokalen Server starten", to: "/tutorials/run-a-server" },
+	]}
+/>
