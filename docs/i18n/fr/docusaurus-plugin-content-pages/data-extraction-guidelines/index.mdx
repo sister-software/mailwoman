@@ -1,0 +1,53 @@
+---
+title: Règles d'extraction de données
+description: Normes régissant la manière dont Mailwoman acquiert, filtre et licencie les données géographiques et d'adresses, ainsi que les exigences applicables aux sources de données contribuées.
+---
+
+# Règles d'extraction de données
+
+Dernière mise à jour : 1er décembre 2026.
+
+Ces règles définissent la manière dont Sister Software acquiert, filtre et licencie les données géographiques de référence et les corpus d'entraînement d'adresses pour Mailwoman, ainsi que les exigences applicables à toute source de données, adaptateur ou recette d'extraction contribué par la communauté.
+
+## 1. Privilégier les distributions officielles plutôt que le scraping
+
+Mailwoman puise ses données géographiques et d'adresses dans des distributions publiques documentées dès lors qu'elles existent, notamment les registres nationaux et infranationaux d'adresses, les portails de données ouvertes, les services de téléchargement INSPIRE, les extraits régionaux OpenStreetMap, Who's On First, GeoNames, Overture Maps et Census TIGER.
+
+Privilégiez les téléchargements officiels en masse, les archives versionnées et les API documentées plutôt que le scraping HTML automatisé.
+
+## 2. Limites de l'extraction automatisée
+
+Lorsqu'une extraction automatisée depuis des sources web est proposée ou utilisée pour collecter des données géographiques ou postales, cette extraction doit rester dans les limites suivantes :
+
+- **Faits publiquement observables uniquement :** Collectez uniquement des faits géographiques, postaux et topographiques publiquement observables utiles à l'analyse d'adresses et au géocodage (tels que les noms de rues, limites administratives, codes postaux, lieux publics et adresses publiées d'organisations). Excluez les espaces non publics, à accès restreint ou privés.
+- **Respect des protocoles et conditions des sites :** Respectez le protocole d'exclusion des robots (`robots.txt`), le protocole Sitemaps, les limites de débit publiées et les conditions d'utilisation du site source. Ne contournez ni l'authentification, ni les contrôles d'accès, ni les restrictions anti-bots.
+- **Collecte minimale :** Ne récupérez que les champs nécessaires à la structure d'adresse, à la provenance ou à la résolution géographique, et omettez le contenu de page sans rapport ou les profils d'utilisateurs.
+
+## 3. Exclusion des données personnelles
+
+Les corpus Mailwoman construits après le 2026-09-30 contiennent des adresses d'organisations et des enregistrements géographiques publics et excluent les adresses de personnes physiques identifiables, comme indiqué dans notre [Politique de confidentialité](/privacy#where-our-training-data-comes-from).
+
+Chaque source candidate recensée dans `packages/corpus/data/address-source-register.json` fait l'objet d'un examen relatif aux données personnelles avant ingestion. Les sources contenant des enregistrements identifiant des personnes physiques (comme les registres d'entreprises individuelles dépourvus de séparation documentée limitant les adresses à des organismes publics) ainsi que les sources non examinées sont refusées par le pipeline de construction de corpus.
+
+## 4. Choix de licence et droits sur les bases de données
+
+Avant qu'un jeu de données n'entre dans un corpus d'entraînement Mailwoman ou dans un lot de données de référence hébergé, ses conditions doivent être consignées et retenues dans `packages/corpus/data/address-source-register.json` :
+
+- **Couverture explicite des opérations :** Une décision de licence retenue consigne si l'autorisation de l'éditeur couvre chaque opération effectuée (`transform`, `train`, `distribute-rows`, `distribute-derived` et `distribute-model`) et si l'utilisation commerciale est autorisée.
+- **Droits sur les bases de données propres à chaque juridiction :** Dans les juridictions qui reconnaissent un droit sui generis sur les bases de données (notamment l'Union européenne, l'Espace économique européen et le Royaume-Uni), les lignes requièrent une autorisation explicite de l'éditeur. Les règles de domaine public ou d'absence de droit d'auteur sur les données factuelles ne s'appliquent que lorsqu'elles sont documentées pour cette juridiction et ne prévalent jamais sur des conditions restrictives de l'éditeur.
+- **Vérification à la source primaire :** Vérifiez la licence directement sur les métadonnées ou le texte des conditions de l'éditeur plutôt que de vous fier uniquement à l'étiquette d'un agrégateur secondaire.
+- **Conservation de la provenance :** Conservez les identifiants de source, les millésimes de publication, les empreintes cryptographiques et les mentions d'attribution requises dans les manifestes de couches, dans `PROVENANCE.json` et dans la nomenclature de données CycloneDX. Consultez [Données et licences](/product/data-and-licensing) pour l'inventaire des lots publiés.
+
+## 5. Sources et recettes contribuées par la communauté
+
+Avant d'ouvrir une pull request ajoutant un nouvel adaptateur de données, une entrée de source ou une recette d'extraction :
+
+1. Ouvrez un ticket sur [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) précisant l'éditeur, l'URL de téléchargement, le texte officiel de la licence et le périmètre relatif aux données personnelles.
+2. Confirmez que la méthode d'acquisition respecte les sections 1 à 4 ci-dessus ainsi que les conditions de contribution énoncées dans les [Règles de la communauté](/community-guidelines) et [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md).
+3. Incluez les métadonnées de provenance afin que les opérateurs en aval puissent remonter de chaque artefact dérivé jusqu'à son éditeur et son millésime.
+
+## 6. Comment signaler un problème lié à une extraction ou à une source
+
+- Pour demander la suppression d'un jeu de données ou d'enregistrements spécifiques des lots hébergés ou des corpus détenus, écrivez à [takedown@sister.software](mailto:takedown@sister.software) selon notre procédure [Retrait de données](/data-takedown).
+- Pour soumettre une notification pour atteinte au droit d'auteur, écrivez à [dmca@sister.software](mailto:dmca@sister.software) selon notre procédure [Retrait pour atteinte au droit d'auteur](/copyright-takedown).
+- Pour toute question générale sur les licences ou les sources de données, écrivez à [hello@sister.software](mailto:hello@sister.software).

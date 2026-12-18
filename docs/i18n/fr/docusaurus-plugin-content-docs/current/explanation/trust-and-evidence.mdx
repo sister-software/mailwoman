@@ -1,0 +1,31 @@
+---
+title: Ce qu'un résultat d'adresse peut établir
+description: Pourquoi la provenance d'un résultat, les droits sur les données et les vérifications indépendantes de précision répondent à des questions distinctes.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# Ce qu'un résultat d'adresse peut établir
+
+Un résultat de géocodage démontre-t-il que sa coordonnée est exacte et que sa source peut être utilisée pour un usage précis ? Le résultat identifie ce que Mailwoman a sélectionné et peut inclure un timbre de source issu de la ligne correspondante. La précision exige une comparaison indépendante. L'autorisation d'usage dépend des conditions du jeu de données et de la finalité envisagée.
+
+## Le résultat consigne une affirmation sélectionnée
+
+Un `house_number` analysé consigne un texte présent dans l'entrée. Le champ `resolution_tier` du géocodeur identifie la preuve utilisée pour sa coordonnée sélectionnée. Le point peut représenter un point d'adresse, une rue, un code postal ou un lieu plus vaste. `epistemic_status` décrit ce que les preuves de coordonnée étayent. Le niveau et le statut répondent à deux questions distinctes : la manière dont le point a été produit et l'affirmation que sa preuve autorise. [Pourquoi une coordonnée géocodée possède un niveau de précision](./geocoding.mdx) explique cette sélection.
+
+Pour une ligne estampillée de point d'adresse ou d'interpolation, `coordinate_source` copie le champ `source` de la ligne et, lorsqu'il est présent, `release`. Un résultat de repère peut consigner une source d'établissement avec `release: null`. D'autres chemins peuvent renvoyer `null`. Le timbre rapporte ce que la ligne sélectionnée a enregistré. Il ne reconstruit pas l'ensemble des transformations en amont. Le [schéma de résultat](../reference/schema.mdx#geocode-result-and-provenance) précise quand chaque champ apparaît.
+
+Le [registre des paquets](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts) publié répertorie les enregistrements de sources et de droits. Le `layer_manifest` d'un artefact installé peut consigner le millésime de sa source, l'identité de sa construction, son attribution et son expression de licence. La déclaration d'un paquet n'identifie pas le fichier effectivement installé lors d'une exécution donnée. [Données et locales](../reference/data-and-locales.mdx) décrit les données installées qu'un opérateur doit vérifier.
+
+## Les droits et le contrôle exigent leurs propres enregistrements
+
+Le timbre de source n'accorde pas d'autorisation d'utilisation des données. La page [Données et licences](/product/data-and-licensing) consigne les conditions des éditeurs et les questions non résolues concernant les paquets publiés. Une analyse juridique doit porter sur l'artefact exact et l'usage envisagé. Un enregistrement de licence ne mesure pas la précision d'une coordonnée.
+
+Un détenteur de données décide également si ses enregistrements peuvent être extraits, utilisés pour l'entraînement, conservés ou divulgués. Un opérateur qui exécute Mailwoman dans son propre environnement maîtrise son déploiement et ses fichiers locaux. Ce déploiement ne crée pas d'autorisation de la part d'un contributeur pour tout usage des données importées. Ces autorisations requièrent des accords et des contrôles opérationnels au-delà des champs du résultat.
+
+## La précision exige une vérification indépendante
+
+Une affirmation de précision nécessite une adresse ou une coordonnée attendue issue d'une source identifiée, l'entrée exacte, les versions du moteur et du modèle, l'instantané de données sélectionné, la sortie observée et une règle d'acceptation. [Qu'est-ce qui étaye une affirmation sur la qualité d'un modèle ?](./data-and-model-quality.mdx) explique les preuves distinctes propres à la qualité d'analyse.
+
+Le [guide de revue de provenance](../guides/review-geocode-evidence.mdx) montre comment inspecter le résultat et les conditions associées. Le [guide de signalement d'un problème](../guides/report-a-problem.mdx) permet de consigner l'entrée, le résultat attendu, le résultat observé et le premier écart visible lorsqu'une vérification indépendante échoue.

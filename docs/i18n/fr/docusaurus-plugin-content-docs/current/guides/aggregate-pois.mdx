@@ -1,0 +1,142 @@
+---
+title: Classer et comparer des points d'intérêt par ville et par pays
+description: Construire poi-rollups.db à partir de poi.db, classer les villes et pays selon le nombre observé de POI, le taux par habitant ou la part de catégorie, et inspecter les diagnostics de couverture épistémique.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Classer et comparer des points d'intérêt par ville et par pays
+
+Suivez cette procédure pour répondre à des questions comparatives portant sur les points d'intérêt, telles que « quelles villes du Royaume-Uni comptent le plus de restaurants chinois ? » ou « quels pays européens comptent le plus de restaurants chinois par habitant ? ». Mailwoman répond à ces requêtes à partir de `poi-rollups.db`, une base auxiliaire scellée construite à côté de `poi.db`, plutôt que de parcourir des dizaines de millions de lignes au moment de la requête.
+
+Chaque décompte provient d'Overture Maps Places selon une base de couverture `source_present`. Chaque réponse sépare les bornes inférieures observées des taux dérivés par habitant, ajoute la part dans la catégorie parente afin que les appelants puissent comparer la concentration face à un rappel cartographique inégal, et joint des hypothèses abductives structurées dès qu'une couverture clairsemée, la granularité taxonomique ou un décalage de dénominateur risque de fausser un classement.
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Installez les paquets d'exécution :
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+Faites pointer `$MAILWOMAN_DATA_ROOT` vers un répertoire contenant `db/poi/poi.db`, `db/wof/admin-global-priority.db` et, en option, une base auxiliaire de polygones Who's On First (`db/wof/wof-polygons.db` ou `db/wof/wof-polygons-*.db`) :
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. Construire la base auxiliaire scellée `poi-rollups.db`
+
+Exécutez une fois le constructeur d'agrégats après avoir construit ou rafraîchi `poi.db` :
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+La commande lit `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`, `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` ainsi que la base de polygones détectée automatiquement sous `$MAILWOMAN_DATA_ROOT/db/wof/`, puis écrit un artefact scellé en lecture seule dans `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`. Passez `--db`, `--admin-db`, `--polygons-db` ou `--out` pour surcharger n'importe quel chemin.
+
+Chaque ligne de POI est affectée à au plus une `locality` disjointe et une `region` disjointe à l'aide de `WOFPolygonStore`, en se rabattant sur la plus petite boîte englobante administrative intersectée (`containment_basis: "bbox"`) lorsqu'un lieu ne dispose pas de ligne polygonale. Le constructeur étend chaque catégorie principale Overture à travers ses ancêtres `@mailwoman/poi-taxonomy` afin que `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`, écrit `layer_coverage` et inscrit `poi_md5`, `admin_md5` et `polygons_md5` dans `layer_manifest`.
+
+Sur l'instantané mondial Overture 2026-11-18.0 (`32,729,464` POI répartis sur `439,657` cellules H3 de résolution 6), la construction a produit un fichier scellé `poi-rollups.db` de `1.7 GB` contenant `125,962` lignes d'agrégats par pays (`246` pays) et `13,079,647` lignes d'agrégats par lieu (`260,861` lieux), avec `98.25%` des appartenances aux lieux attribuées par inclusion polygonale.
+
+## 2. Classer les villes et pays par programme
+
+Enregistrez ce script sous `poi-rankings.ts` pour classer les villes britanniques par nombre observé de restaurants chinois et les pays européens par nombre observé d'établissements pour 100,000 habitants :
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+Exécutez le script :
+
+```sh
+node poi-rankings.ts
+```
+
+Sortie observée sur les fichiers mondiaux `poi-rollups.db` et `admin-global-priority.db` 2026-11-18.0 :
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+Passez `includeTranscontinental: false` pour exclure les États transcontinentaux (`AZ`, `CY`, `ES`, `FR`, `GE`, `IT`, `KZ`, `NL`, `NO`, `RU`, `TR`) des regroupements continentaux. Lorsque l'option reste activée (comportement par défaut), chaque ligne transcontinentale inclut `transcontinental: { transcontinental: true, continents, evidence }` afin que les appelants puissent l'inspecter ou la filtrer sans omission silencieuse.
+
+## 3. Lire les trois couches épistémiques d'une réponse
+
+Chaque `POIAggregateResult` sépare trois affirmations distinctes :
+
+| Champ                                                                                                                            | Rôle          | Ce qu'il établit                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `poiCount`, `lowerBound`, `per100kResidents`, `population`, `regionClaim`                                                        | **Déduction** | Décomptes exacts observés (`poiCountStatus: "observed"`, `lowerBound: true`), taux dérivés pour 100,000 habitants (`per100kStatus: "derived"` ou `"unresolved"` lorsque la population est absente), provenance canonique de la population Who's On First (`conflictCount`), et un `RegionClaim` résumant les lieux évalués selon `coverage_basis: "source_present"`.                                                                   |
+| `induction` (`parentCategoryShare`, `allPOIShare`, `mappedParentPer100kResidents`, percentiles, `rankDivergence`), `peerSummary` | **Induction** | Concentration locale de la catégorie (`chinese_restaurant / restaurant`) comparée à la médiane et à l'écart interquartile des pairs. Un `parentCategoryShare` élevé associé à un faible `per100kResidents` signale un rappel cartographique inégal plutôt qu'une rareté physique.                                                                                                                                                      |
+| `diagnostics` (`triggers`, `facts`, `deductions`, `hypotheses`)                                                                  | **Abduction** | Renseigné sur les lignes atypiques (zéro résultat, taux par habitant dans le quartile inférieur, forte divergence de rang, population absente ou conflictuelle, ou repli d'inclusion par `bbox`). Évalue quatre hypothèses concurrentes (`lower_local_density`, `sparse_source_coverage`, `taxonomy_granularity`, `boundary_or_denominator_mismatch`) étiquetées avec `StatementKind` (`fact`, `deduction`, `estimate`, `hypothesis`). |
+
+## 4. Interroger depuis un client MCP
+
+Lorsque `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` existe, `@mailwoman/mcp` le détecte automatiquement et expose `mailwoman_poi_aggregate` comme outil par défaut en lecture seule. Enregistrez le serveur en suivant [Utiliser le serveur MCP Mailwoman](./use-mcp.mdx), puis posez des questions comparatives directement dans Codex CLI, Claude Code ou un autre client MCP :
+
+- `"which cities in the uk have the most Chinese restaurants?"` appelle `mailwoman_poi_aggregate` avec `category: "chinese_restaurant"`, `group_by: "locality"`, `country: "GB"` et `metric: "count"`.
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` appelle `mailwoman_poi_aggregate` avec `group_by: "country"`, `grouping: "europe"` et `metric: "count"` / `"per_capita"`.
+
+## Ressources associées
+
+- [Utiliser le serveur MCP Mailwoman](./use-mcp.mdx) configure `mailwoman-mcp` pour Codex CLI et les clients JSON `mcpServers`.
+- [Trouver les lieux administratifs dans une boîte englobante](./find-places-in-bbox.mdx) présente les API partagées `WOFPolygonStore` et `placesIntersecting` derrière l'inclusion polygonale.
+- [Ce qu'un résultat d'adresse peut établir](../explanation/trust-and-evidence.mdx) explique les statuts épistémiques, les bases de couverture et les timbres de provenance.

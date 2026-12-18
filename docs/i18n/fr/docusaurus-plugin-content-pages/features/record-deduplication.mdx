@@ -1,0 +1,48 @@
+---
+title: Détection d'adresses en doublon
+description: Normalisez des enregistrements d'adresses bruités, bloquez les paires candidates et évaluez les correspondances tout en préservant les numéros d'appartement et les distinctions de logements.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Détection d'adresses en doublon"
+	title="Dédupliquez vos fiches clients sans fusionner des voisins de palier"
+	lead="Fusionner deux appartements différents en un seul profil client est un cauchemar de conformité — cela envoie la facture, la police ou le relevé médical d'un locataire à un autre. Laisser des doublons non fusionnés gaspille vos dépenses marketing et fausse vos analyses. Mailwoman compare les adresses par composants structurés afin que les abréviations concordent sans jamais faire entrer en collision deux numéros de logement distincts."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guide de rapprochement d'enregistrements", to: "/guides/match-records" },
+		{ label: "Enrichissement CRM et MDM", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Pourquoi Levenshtein et les trigrammes échouent sur les adresses
+
+La similarité textuelle traite chaque caractère de la même manière. Pour une métrique de chaîne floue, `Apt 4A` et `Apt 4B` sont identiques à 97 % — un seuil agressif fusionne donc silencieusement deux foyers distincts. À l'inverse, `350 5th Ave Ste 4B` et `350 Fifth Avenue #4B` diffèrent de neuf caractères, si bien qu'un seuil strict laisse passer un doublon évident.
+
+Mailwoman analyse d'abord les deux chaînes en champs typés (`house_number`, `street`, `unit`, `locality`, `postcode`) avant le calcul du score :
+
+| Enregistrement A                            | Enregistrement B                         | Résultat tenant compte des composants                                                                        |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Concordance sur le numéro de voie, la rue normalisée, le logement, la ville et le code postal.               |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Des valeurs `unit` différentes (`4A` vs `4B`) maintiennent strictement séparés les deux foyers.              |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Préserve le texte source d'origine et les annotations de rôle afin que les audits comptables restent clairs. |
+
+## Dédupliquez des millions de lignes sans complexité quadratique ni facture API
+
+Faire passer un entrepôt clients de 5 millions de lignes par une API d'enrichissement facturée à l'usage coûte des dizaines de milliers de dollars à chaque actualisation et restreint la conservation permanente des clés normalisées. Mailwoman tourne dans votre propre entrepôt ou traitement ETL sans aucun frais par ligne :
+
+1. **Normalisez sans détruire les colonnes brutes :** Nettoyez la casse, les abréviations de voies et la ponctuation tout en conservant la chaîne d'origine et la carte de correspondance des positions ([normaliser les saisies](/guides/normalize-input)).
+2. **Bloquez avant d'évaluer :** Regroupez les paires candidates par code postal, rue ou localité normalisés afin que des millions d'enregistrements se résolvent en quelques minutes plutôt qu'en comparaisons quadratiques.
+3. **Séparez fusion automatique et revue humaine :** Calibrez des seuils distincts de fusion automatique et de revue manuelle sur votre propre échantillon annoté ([rapprocher des enregistrements](/guides/match-records)).
+
+<FeatureCTA
+	heading="Dédupliquez vos tables clients sans fusionner des logements voisins"
+	lead="Normalisez, bloquez et évaluez des millions de paires d'adresses dans votre propre pipeline à coût forfaitaire avec stockage permanent."
+	links={[
+		{ label: "Guide de rapprochement d'enregistrements", to: "/guides/match-records" },
+		{ label: "Enrichissement CRM & MDM", to: "/features/crm-mdm-enrichment" },
+		{ label: "Étude de rapprochement du registre du Texas", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

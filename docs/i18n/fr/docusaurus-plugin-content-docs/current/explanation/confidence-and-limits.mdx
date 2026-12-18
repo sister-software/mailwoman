@@ -1,0 +1,33 @@
+---
+title: Ce qu'un score de confiance peut vous indiquer
+description: Pourquoi un score d'analyse ne peut établir ni l'identité d'un lieu, ni la précision d'une coordonnée, ni la validité d'une adresse.
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# Ce qu'un score de confiance peut vous indiquer
+
+Une valeur `confidence` élevée permet-elle d'affirmer qu'une adresse est valide ? Elle décrit la manière dont une étiquette de composant a été sélectionnée. Un composant `locality` correctement étiqueté peut encore désigner plusieurs lieux, et un `house_number` correctement étiqueté peut tout de même mener à une coordonnée couvrant une rue entière. Ces questions exigent des preuves distinctes.
+
+## Le score appartient à une décision d'étiquetage
+
+L'analyseur attribue un score à chaque nœud renvoyé dans son `AddressTree`. Sur le chemin neuronal, le constructeur d'arbre calcule la moyenne des scores d'étiquette des segments sélectionnés sur le segment de texte. Des corrections d'étiquettes peuvent modifier ces scores avant le calcul de la moyenne. Un chemin rapide de code postal ou de localité utilise à la place la confiance du classifieur de forme ou de type de requête. Un nœud provisoire issu du regroupeur syntagmatique utilise un score de proposition mis à l'échelle. Le champ `path` du pipeline et le champ `source` d'un nœud, lorsqu'il est présent, permettent d'identifier le mécanisme qui a produit le nœud.
+
+Ces scores ont des origines différentes. Appliquer un seuil unique à l'ensemble reviendrait à mélanger des mesures hétérogènes. Le [tutoriel d'inspection d'une analyse](../tutorials/inspect-a-parse.mdx) présente les scores obtenus pour `apt 4b 350 5th ave new york ny 10118`. Ce résultat isolé ne fournit aucun taux d'erreur pour d'autres adresses.
+
+Le [guide de routage vers la revue](../guides/review-parse-results.mdx) donne une distinction concrète. Pour `350 5th Ave, New York, NY 10118`, sa politique renvoie `ready`. Pour `PO Box 1234, Springfield, IL 62701`, elle renvoie `review`. Les deux lignes présentent pourtant le même score minimal de nœud (`0.910`), mais la politique les oriente différemment en vérifiant le type de requête et les composants requis.
+
+Une table de calibration peut associer les scores bruts aux fréquences d'étiquettes observées pour un modèle et une population d'évaluation donnés. L'analyseur Node.js par défaut utilisé dans ces guides n'applique pas une telle table. Vérifiez que tout fichier `calibration.json` passé à `createCalibrator` correspond exactement à la version du modèle déployée. Une table ajustée sur un modèle antérieur ne calibre pas des poids plus récents. Définir un seuil de décision exige une évaluation portant exactement sur le modèle, la locale, la population d'entrées et le coût d'une erreur. [Qu'est-ce qui étaye une affirmation sur la qualité d'un modèle ?](./data-and-model-quality.mdx) explique cette évaluation.
+
+## L'identité d'un lieu comporte ses propres alternatives
+
+L'analyseur peut étiqueter `New York` comme `locality` avant qu'un résolveur n'identifie un enregistrement géographique. Un résultat de géocodage peut lister plusieurs `candidates` pour ce segment. Leurs scores classent les lieux au sein de ce segment. Ils ne partagent pas d'unité commune entre segments ou réponses distincts. Un score `null` est accompagné de `scoreUnmeasured`, qui indique pourquoi aucun score n'a été enregistré.
+
+Pour certaines requêtes composées uniquement d'un nom de lieu, `declared_ambiguity` marque le résultat lorsque deux lieux distincts peuvent être classés et que le candidat de tête échoue à un test de dominance. Le candidat sélectionné reste dans le résultat. L'absence de marqueur n'établit pas l'unicité du lieu : la vérification peut manquer d'alternatives classables, ou la requête peut emprunter un autre chemin. Inspectez la liste des candidats lorsque l'identité du lieu importe.
+
+## Une coordonnée requiert des preuves géographiques
+
+`resolution_tier` indique si le point sélectionné provient d'un point d'adresse, d'une interpolation, d'une rue, d'un code postal ou d'un lieu administratif. `coordinate_source` enregistre un timbre de source pour les lignes sélectionnées qui en fournissent un, et `epistemic_status` décrit l'affirmation étayée par la preuve de coordonnée. Une valeur `uncertainty_m` signalée est un rayon en mètres ; `null` signifie qu'aucun rayon n'a été communiqué. Aucun de ces champs ne transforme un score de nœud d'analyse en distance mesurée par rapport à la destination. [Pourquoi une coordonnée géocodée possède un niveau de précision](./geocoding.mdx) détaille le mécanisme de sélection.
+
+Lorsqu'aucune coordonnée n'est sélectionnée, le résultat de géocodage peut renvoyer `lat: null`, `lon: null` et `epistemic_status: unresolved`. Une coordonnée sélectionnée peut tout de même comporter un avertissement d'ambiguïté ou de réponse grossière. Une application ne peut accepter un résultat qu'après avoir précisé l'identité, le niveau, la source et les preuves d'erreur exigés par sa tâche. Le [schéma de résultat](../reference/schema.mdx) définit ces champs. Le [guide de revue de provenance](../guides/review-geocode-evidence.mdx) montre comment les inspecter.

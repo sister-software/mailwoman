@@ -1,0 +1,75 @@
+---
+title: Planifier une intégration d'adresses
+description: Choisir l'opération Mailwoman, l'environnement d'exécution et la règle de traitement des résultats pour un flux d'adresses.
+role: guide
+source-of-truth: docs/src/pages/product/capabilities.mdx, docs/src/pages/product/deployment.mdx, docs/articles/reference/schema.mdx
+verified-with: linked product and schema pages inspected 2026-11-27. The checkout decision record is an illustrative plan.
+---
+
+# Planifier une intégration d'adresses
+
+Suivez ce guide lorsqu'une équipe connaît le problème d'adresses à résoudre mais n'a pas encore choisi d'opération Mailwoman. Terminez par une fiche de décision d'une page identifiant l'entrée, le résultat requis, l'environnement d'exécution, le circuit de gestion des échecs et le guide d'implémentation suivant. Rédigez une fiche par flux de travail : un formulaire de commande et un traitement nocturne de déduplication peuvent exiger des opérations et des règles d'échec différentes.
+
+## 1. Définir le résultat attendu par le flux
+
+Formulez en une phrase ce que l'application fera du résultat, puis choisissez l'opération qui produit les preuves nécessaires à cette action :
+
+| Résultat requis                                                                             | Choisir                                                                 | Poursuivre avec                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parties étiquetées d'une chaîne d'adresse                                                   | Analyse (parse)                                                         | [Première analyse](../start.mdx), puis [API de la bibliothèque](../reference/library.mdx)                                                                                 |
+| Décision indiquant si les champs analysés respectent vos propres règles d'admission         | Analyse, puis application d'une politique applicative                   | [Vérifier des enregistrements analysés](./validate-records.mdx) ou [orienter des résultats en revue](./review-parse-results.mdx)                                          |
+| Enregistrements candidats doublons                                                          | Comparaison d'enregistrements selon une politique applicative           | [Rapprocher des enregistrements candidats](./match-records.mdx)                                                                                                           |
+| Une coordonnée ou un lieu englobant                                                         | Géocodage direct ou géocodage inverse avec des données locales adaptées | [Données et locales](../reference/data-and-locales.mdx), puis [géocoder un fichier](../tutorials/geocode-a-file.mdx) ou [géocoder en sens inverse](./reverse-geocode.mdx) |
+| Champs complémentaires à partir d'une coordonnée ou d'un code pays déjà en votre possession | Annotation de la valeur fournie                                         | [Annoter un résultat](./annotate-results.mdx)                                                                                                                             |
+
+Un code postal analysé établit ce que l'analyseur a lu dans le texte ; il ne prouve pas qu'un bâtiment existe ou reçoit du courrier. Une coordonnée requiert la couche de données et les preuves de source adaptées à la décision qui l'exploitera. [Choisir une opération Mailwoman](/product/capabilities) répertorie les interfaces publiées et leur état de preuve actuel.
+
+## 2. Choisir le lieu d'exécution de l'opération
+
+Intégrez l'analyse directement dans une application Node.js existante lorsque celle-ci peut embarquer le modèle et appeler la bibliothèque. Utilisez le [guide d'analyse dans le navigateur](./parse-in-browser.mdx) lorsque la page a besoin des composants directement dans l'onglet. Déployez un service HTTP partagé lorsque plusieurs clients doivent interroger un même point de terminaison. Les routes géographiques du serveur natif exigent des données locales adaptées. [Choisir un mode de déploiement](/product/deployment) consigne les prérequis et l'état de vérification de chaque option.
+
+Notez la version et l'environnement d'exécution que vous prévoyez de déployer. Si le flux utilise des données géographiques, consignez aussi le répertoire de données, la génération sélectionnée et les pays ou zones couverts. [Limites et état des versions](/product/limits-and-status) distingue une interface disponible d'une couche de données installée ou évaluée.
+
+## 3. Décider du traitement de chaque issue
+
+Définissez l'action à entreprendre pour un résultat exploitable, un résultat incomplet ou ambigu et une défaillance opérationnelle. Séparez clairement une erreur d'étape de l'analyseur d'une adresse correctement analysée mais refusée par votre politique applicative. Pour le géocodage, distinguez un résultat non résolu d'une coordonnée obtenue à un niveau de résolution grossier. Précisez si un opérateur vérifie la ligne, si l'expéditeur doit fournir un champ supplémentaire ou si l'application conserve la valeur d'origine telle quelle. [Le schéma de résultat](../reference/schema.mdx) définit les champs inspectables. [Examiner les preuves d'un géocodage](./review-geocode-evidence.mdx) couvre les données et l'enregistrement des coordonnées.
+
+Faites ce choix avant de fixer un seuil de score. Un score de nœud décrit une sortie du modèle et ne donne pas à lui seul la probabilité qu'une adresse soit exacte. [Confiance et ambiguïté](../explanation/confidence-and-limits.mdx) explique cette distinction. Pour une décision d'analyse, [évaluez vos propres adresses étiquetées](./evaluate-your-addresses.mdx) et inspectez les erreurs que votre flux accepterait ou rejetterait.
+
+## 4. Enregistrer la fiche de décision
+
+Utilisez ces champs dans le dossier de conception ou de déploiement de l'équipe :
+
+```text
+Workflow and owner:
+Input source, countries, and address forms:
+Required application action:
+Mailwoman operation and interface:
+Runtime and package version:
+Geographic data generation and area, if used:
+Accepted result and required fields:
+Ambiguous or unresolved result action:
+Parser fault or service failure action:
+Source for expected results and acceptance rule:
+```
+
+Cet exemple de plan concerne un formulaire de commande <Country code="US" />. Il place l'analyse en amont de l'étape de validation existante de l'application :
+
+```text
+Workflow and owner: US checkout form, checkout team
+Input source, countries, and address forms: customer-entered US street addresses
+Required application action: send complete parsed fields to the existing validation step
+Mailwoman operation and interface: Node.js library parser.parse
+Runtime and package version: record the deployed Node.js and mailwoman versions from the checkout service
+Geographic data generation and area: none (no coordinate requested)
+Accepted result and required fields: structured_address with house_number, street,
+  locality, region, and postcode, and no parser fault
+Ambiguous or unresolved result action: keep the original text and ask for review
+Parser fault or service failure action: keep the original text and report a failure
+Source for expected results and acceptance rule: reviewed checkout examples
+  and the checkout team's required-field policy
+```
+
+Le [guide d'orientation vers une revue](./review-parse-results.mdx) illustre cette règle de présence des composants, et le [guide de vérification des enregistrements](./validate-records.mdx) y ajoute un contrôle de format ZIP Code. Aucun des deux guides ne vérifie la distribuabilité postale.
+
+La fiche est complète lorsqu'un autre développeur peut nommer l'opération, désigner son interface exacte et expliquer l'action prévue pour chaque catégorie de résultat sans inventer de garantie produit. Suivez [Déployer une intégration d'adresses](./roll-out-an-integration.mdx) pour mettre en production le chemin retenu.

@@ -1,0 +1,71 @@
+---
+title: Guides développeur
+description: Choisir une procédure Mailwoman selon la tâche à accomplir.
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# Guides développeur
+
+Partez du résultat dont votre application a besoin. Chaque guide ci-dessous accomplit une tâche précise et renvoie à la référence de ses commandes ou de ses champs de résultat. Si vous découvrez Mailwoman, [installez-le et examinez une première analyse](../start.mdx) avant de choisir une procédure.
+
+## Planifier et tester une intégration
+
+- [Planifier une intégration d'adresses](./plan-an-integration.mdx) lorsque vous devez choisir une opération, un environnement d'exécution et une règle de traitement.
+- [Évaluer Mailwoman sur vos adresses](./evaluate-your-addresses.mdx) lorsque vous disposez d'entrées étiquetées indépendamment et devez inspecter les différences d'analyse.
+- [Déployer progressivement une intégration d'adresses](./roll-out-an-integration.mdx) une fois votre flux défini, pour une exposition par étapes et un plan de retour arrière.
+- [Signaler un problème d'analyse ou de géocodage](./report-a-problem.mdx) lorsqu'un résultat exact demande une correction ou une investigation.
+
+## Préparer les entrées et orienter les résultats d'analyse
+
+- [Normaliser une entrée](./normalize-input.mdx) tout en conservant le moyen de relier le texte modifié à l'original.
+- [Privilégier un pays](./prefer-one-country.mdx) lorsque votre application connaît déjà le pays à utiliser pour une requête.
+- [Traiter les boîtes postales](./handle-po-boxes.mdx) lorsque l'entrée décrit une boîte postale plutôt qu'une adresse de rue.
+- [Traiter les intersections](./handle-intersections.mdx) lorsque l'entrée nomme des rues qui se croisent.
+- [Traiter les codes postaux isolés](./handle-bare-postcodes.mdx) lorsque l'entrée contient un code postal sans adresse complète.
+- [Traiter les requêtes de lieux emblématiques](./handle-landmark-queries.mdx) lorsque la requête identifie un lieu emblématique.
+- [Diriger les résultats d'analyse vers une revue](./review-parse-results.mdx) lorsque les analyses incomplètes ou en erreur nécessitent une file dédiée.
+- [Vérifier des enregistrements analysés selon une politique applicative](./validate-records.mdx) lorsque votre flux exige des composants particuliers et un format de code postal donné.
+
+## Trouver des lieux et gérer les données géographiques
+
+- [Géocoder des enregistrements par lots](./batch-geocode.mdx) lorsqu'un fichier nécessite des coordonnées et un marquage explicite des lignes non résolues.
+- [Géocoder en inverse une coordonnée](./reverse-geocode.mdx) lorsque vous avez besoin de la hiérarchie administrative englobante.
+- [Trouver les lieux administratifs dans une boîte englobante](./find-places-in-bbox.mdx) lorsque vous avez besoin des lieux intersectant une fenêtre cartographique avec leurs parts de couverture par polygone ou par boîte englobante.
+- [Classer et comparer les points d'intérêt entre villes et pays](./aggregate-pois.mdx) lorsque vous avez besoin de classements observés de POI, de ratios par habitant, de parts par catégorie et de diagnostics de couverture épistémique.
+- [Examiner les preuves d'un résultat de géocodage](./review-geocode-evidence.mdx) lorsque vous avez besoin de sa source de coordonnées et de l'identité des données installées.
+- [Installer, vérifier et restaurer les données locales](./operate-data.mdx) lorsque vous gérez les fichiers géographiques lus par un déploiement.
+- [Construire des couches d'adresses privées et intégrer les API Ordnance Survey](./bring-your-own-address-data.mdx) lorsque vous ingérez localement des fichiers CSV clients ou OS AddressBase Core, ou déléguez les requêtes GB aux API OS Data Hub.
+- [Auditer des registres d'adresses et exporter des différentiels d'instantanés](./audit-address-registers.mdx) lorsque vous avez besoin de rapports qualité ISO 19160-3 hors ligne et de différentiels GeoJSON au niveau de l'enregistrement entre instantanés.
+- [Automatiser le contrôle qualité des registres d'adresses dans GitHub Actions et GitLab CI](./automate-register-qa-ci.mdx) lorsque les pull requests doivent exécuter la validation ISO 19160-3 hors ligne et publier automatiquement des rapports HTML/JSON.
+
+Ces tâches nécessitent une couche de données locale adaptée. Consultez [Données et paramètres régionaux](../reference/data-and-locales.mdx) avant de choisir un paquet. Un paquet publié et une base installée répondent à des questions différentes en matière de disponibilité.
+
+## Connecter et déployer Mailwoman
+
+- [Initialiser un projet avec `create-mailwoman`](./scaffold-a-project.mdx) lorsque vous souhaitez un dépôt de démarrage prêt à l'emploi pour le navigateur, Docker, un proxy, la déduplication ou une couche d'adresses privée.
+- [Analyser dans le navigateur](./parse-in-browser.mdx) lorsqu'une page doit extraire des composants directement dans l'onglet.
+- [Ajouter l'autocomplétion](./add-autocomplete.mdx) lorsqu'un champ texte doit proposer des suggestions de noms de lieux.
+- [Ajouter un contrôle de géocodage MapLibre](./maplibre-geocoder.mdx) lorsqu'une carte MapLibre GL JS nécessite un champ de recherche accessible ou un adaptateur `MaplibreGeocoderApi`.
+- [Géocoder, analyser et inspecter des adresses dans QGIS](./use-qgis-plugin.mdx) lorsque les analystes QGIS 3.34–4.x ont besoin d'une inspection cartographique interactive, de la recherche Locator ou d'algorithmes de traitement par lots connectés à un serveur Mailwoman.
+- [Utiliser les clients HTTP Python et Rust](./use-python-and-rust-clients.mdx) lorsque des services Python ou Rust appellent un serveur API Mailwoman avec des clients OpenAPI typés ou des modèles de démarrage.
+- [Utiliser un client HTTP compatible](./use-a-compatible-http-client.mdx) lorsqu'un client Nominatim, Photon ou libpostal existant doit appeler Mailwoman.
+- [Utiliser l'intégration MCP](./use-mcp.mdx) lorsqu'un client d'outils a besoin des opérations d'adresses de Mailwoman.
+- [Installer la compétence de codage](./install-coding-skill.mdx) lorsque Claude Code a besoin des instructions Mailwoman fournies dans le paquet.
+- [Analyser des adresses dans DuckDB Spatial et GeoParquet](./duckdb-spatial.mdx) lorsque des requêtes SQL analytiques nécessitent une analyse d'adresses en processus sur des fichiers Parquet ou GeoParquet.
+- [Analyser et géocoder des adresses dans PostgreSQL et PostGIS](./postgis-enrichment.mdx) lorsque PostgreSQL 14–18 nécessite une analyse d'adresses en base et un enrichissement PostGIS WGS84 par file d'attente.
+- [Déployer le serveur dans un conteneur](./deploy.mdx) lorsque plusieurs clients ont besoin d'un service HTTP partagé.
+- [Déployer une pile souveraine dans le pays](./sovereign-in-country.mdx) lorsque les réglementations de résidence des données ou les réseaux air-gap exigent un service sans flux sortant, une vérification hors ligne de licence et des garde-fous d'obligations de licence.
+
+## Rapprocher et enrichir des enregistrements
+
+- [Rapprocher et dédupliquer des enregistrements d'adresses](./match-records.mdx) lorsque vous devez analyser des adresses brutes, bloquer les candidats et noter les paires sans fusionner des appartements distincts.
+- [Annoter un résultat](./annotate-results.mdx) lorsque vous disposez déjà d'une coordonnée ou d'un code pays et avez besoin de champs dérivés.
+
+## Flux entreprise
+
+- [Planifier les déploiements fibre MDU avec des dossiers d'immeubles et des données réglementaires](./fiber-mdu-planning-pack.mdx) lorsque vous combinez analyse d'adresses, placement entrée ou coordonnées au bâtiment (rooftop), couches réglementaires haut débit, dossiers d'immeubles et économie de déploiement à itinéraire partagé.
+- [Commander et vérifier des modèles régionaux personnalisés](./custom-regional-training-runbook.mdx) lorsque vous avez besoin de poids d'analyseur privés ajustés à votre corpus avec des autorisations `mwt1` et des manifestes de provenance `mwp1` vérifiables hors ligne.
+
+Si vous recherchez la forme d'une interface ou la définition d'un champ plutôt qu'une procédure, consultez la référence de la [bibliothèque](../reference/library.mdx), de l'[API HTTP](../reference/http.mdx) ou du [schéma de résultat](../reference/schema.mdx). [Comment Mailwoman analyse les adresses](../explanation/parsing.mdx) explique le mécanisme qui produit l'arbre renvoyé.

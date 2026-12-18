@@ -1,0 +1,89 @@
+---
+title: Installer la compétence Mailwoman pour Claude Code
+description: Installer, vérifier, mettre à jour et restaurer la compétence de projet Mailwoman fournie dans le paquet sans perdre vos modifications locales.
+role: guide
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64 with Claude Code v2.1.332, checked 2026-11-25
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Installer la compétence Mailwoman pour Claude Code
+
+Le paquet `mailwoman` contient `skills/mailwoman/SKILL.md`. Sa commande `mailwoman skill install` copie ce répertoire dans le répertoire <code>.claude/skills/mailwoman/</code> d'un projet. [La documentation des compétences de projet de Claude Code](https://code.claude.com/docs/en/skills#choose-where-skills-load) désigne cet emplacement comme une compétence de projet.
+
+L'installateur **supprime l'intégralité du répertoire de compétence de destination avant de copier la version empaquetée**. Il ne fusionne pas les modifications locales et ne dispose d'aucune commande de retour arrière intégrée. Sauvegardez tout répertoire <code>.claude/skills/mailwoman/</code> existant avant toute installation ou mise à jour. Consultez [Confiance et limites](../explanation/confidence-and-limits.mdx) pour les décisions basées sur les scores.
+
+## Prérequis
+
+- <NodeRequirement />.
+- Un projet utilisant Claude Code.
+
+Exécutez les commandes depuis la racine de ce projet. Installez le paquet s'il n'est pas encore présent :
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Si <code>.claude/skills/mailwoman/</code> existe déjà, sauvegardez son contenu actuel avant d'exécuter l'installateur. Le bloc suivant s'arrête sans copier si une sauvegarde précédente existe déjà :
+
+```sh
+if test -d .claude/skills/mailwoman && test ! -e .claude/skills/mailwoman.before-update; then
+	cp -R .claude/skills/mailwoman .claude/skills/mailwoman.before-update
+else
+	printf '%s\n' 'Backup stopped: skill missing or backup path occupied.' >&2
+	false
+fi
+```
+
+Ignorez ces commandes de sauvegarde lors d'une première installation, lorsque <code>.claude/skills/mailwoman/</code> n'existe pas encore. Conservez la sauvegarde jusqu'à avoir vérifié le remplacement. Une copie qui échoue peut laisser la destination absente, car la suppression intervient en premier.
+
+## 1. Installer la compétence fournie dans le paquet
+
+Depuis la racine du projet, exécutez la CLI installée :
+
+```sh
+npx --no-install mailwoman skill install --dest "$PWD"
+```
+
+`--dest` prend le répertoire d'un projet. La commande écrit dans le répertoire <code>.claude/skills/mailwoman/</code> de ce projet, quel que soit le répertoire de travail courant. En cas de succès, elle retourne `0`, affiche `PASS (1/1 checks)` avec le chemin installé et écrit `SKILL.md` dans la destination.
+
+## 2. Vérifier la copie
+
+Vérifiez que le fichier existe et correspond à la copie présente dans le paquet installé :
+
+```sh
+test -s .claude/skills/mailwoman/SKILL.md
+cmp node_modules/mailwoman/skills/mailwoman/SKILL.md .claude/skills/mailwoman/SKILL.md
+```
+
+Les deux commandes retournent `0` lorsque la copie installée correspond au paquet. Le fichier installé commence par `name: mailwoman` et décrit l'analyse, le géocodage, la validation, la configuration et le signalement d'anomalies. Validez le répertoire des compétences du projet avec Claude Code :
+
+```sh
+claude plugin validate .claude/skills
+```
+
+Une installation valide affiche `Validation passed`. La validation contrôle la structure de la compétence. Claude Code charge la compétence de projet dans les sessions démarrées dans ce projet. Commitez le fichier de compétence relu si le projet doit le partager avec d'autres contributeurs.
+
+## 3. Mettre à jour ou restaurer la compétence
+
+Après avoir mis à niveau le paquet `mailwoman` du projet, sauvegardez la compétence existante comme indiqué dans les prérequis, puis relancez les commandes d'installation et de vérification. L'installateur copie la compétence depuis la version actuellement installée dans `node_modules/mailwoman`, en supprimant tout fichier ajouté localement dans <code>.claude/skills/mailwoman/</code> et en restaurant `SKILL.md` à sa version empaquetée. Passez en revue vos modifications locales avant de décider de les réappliquer.
+
+Si le remplacement ne convient pas, restaurez le répertoire sauvegardé depuis la racine du projet. Le bloc suivant ne déplace la compétence que lorsque <code>.claude/skills/mailwoman.before-update/</code> existe et que <code>.claude/skills/mailwoman.updated/</code> est libre :
+
+```sh
+if test -d .claude/skills/mailwoman.before-update && test ! -e .claude/skills/mailwoman.updated; then
+	if test -e .claude/skills/mailwoman; then
+		mv .claude/skills/mailwoman .claude/skills/mailwoman.updated
+	fi
+	mv .claude/skills/mailwoman.before-update .claude/skills/mailwoman
+else
+	printf '%s\n' 'Restore stopped: backup missing or updated path occupied.' >&2
+	false
+fi
+```
+
+Lorsqu'un remplacement existe, les commandes le conservent dans <code>.claude/skills/mailwoman.updated/</code> pour inspection. La compétence sauvegardée revient à l'emplacement de projet de Claude Code, qu'un remplacement existe ou qu'une copie échouée ait laissé la destination absente. Ces commandes déplacent uniquement les répertoires de compétences du projet et laissent le paquet npm installé intact.
+
+## Ce que couvre la compétence
+
+Le fichier empaqueté décrit `mailwoman doctor`, un appel d'analyse, la configuration du géocodage et les champs à inclure dans un rapport d'anomalie. Il fournit des instructions à Claude Code plutôt qu'un outil Mailwoman exécutable. [Signaler un problème](./report-a-problem.mdx) présente la procédure de signalement actuelle. Avant de suivre les recommandations de la compétence concernant les scores de confiance, vérifiez si l'étude citée a évalué les poids que vous avez installés.

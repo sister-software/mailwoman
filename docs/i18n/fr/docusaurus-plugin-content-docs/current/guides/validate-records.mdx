@@ -1,0 +1,111 @@
+---
+title: Vérifier des enregistrements analysés selon une politique applicative
+description: Classer des enregistrements d'adresses de rue américaines en pass, fail ou unknown à partir des composants requis et du format ZIP Code.
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Vérifier des enregistrements analysés selon une politique applicative
+
+Suivez cette procédure lorsqu'une application a besoin d'un contrôle explicite de complétude avant d'accepter une adresse de rue <Country code="US" /> analysée. L'exemple exige un composant unique de chacun des types `house_number`, `street`, `locality`, `region` et `postcode`, puis vérifie que le code postal correspond au format ZIP Code <Country code="US" />. Il s'agit d'exigences applicatives propres à cet exemple, distinctes des règles appliquées par le service postal.
+
+Le contrôle renvoie `pass` lorsque tous les composants requis apparaissent exactement une fois et que le code postal respecte le format ZIP Code. Il renvoie `fail` lorsque ces composants sont présents mais que le code postal n'a pas le bon format. Il renvoie `unknown` lorsque l'entrée, le pays, les preuves d'analyse ou un composant requis manquent ou sont ambigus. Un composant analysé pouvant être inexact, `pass` établit uniquement que les contrôles de présence et de forme définis par cette politique ont réussi.
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Installez l'analyseur et le paquet codex. Le paquet codex exporte le contrôle de format ZIP Code :
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+L'analyseur et le contrôle de format ZIP Code fonctionnent sans base de données de géocodage. Récupérez `countryCode: "US"` depuis le champ pays propre à votre application avant d'appliquer cette politique, car déduire le pays de la forme du code postal rendrait le contrôle circulaire. Adaptez les étiquettes requises et le contrôle de code postal pour d'autres types d'adresses ou d'autres pays.
+
+## 1. Enregistrer la politique et les exemples
+
+Enregistrez ce fichier complet sous `validate-records.ts` :
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` rassemble chaque valeur sous son étiquette, nœuds imbriqués et étiquettes répétées inclus. La politique traite une étiquette requise absente ou répétée comme `unknown`, car l'analyse ne fournit alors aucune valeur unique pour cette exigence. Une erreur d'étape de l'analyseur produit également `unknown`. Une exception lors du chargement ou de l'exécution de l'analyseur interrompt le script afin qu'une défaillance opérationnelle remonte comme erreur plutôt que comme résultat de politique.
+
+## 2. Exécuter la vérification
+
+```sh
+node validate-records.ts
+```
+
+Le script affiche la sortie suivante :
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+L'analyseur a renvoyé les cinq étiquettes requises pour `350 5th Ave, New York, NY 10118`. Il a renvoyé `postcode: "1011"` pour `350 5th Ave, New York, NY 1011`, et `isZipCode("1011")` a renvoyé `false`. Il n'a renvoyé aucun nœud `postcode` pour `350 5th Ave, New York, NY`, de sorte que la politique a classé cette exigence en `unknown`.
+
+## 3. Appliquer le résultat à votre flux
+
+N'acceptez `pass` que pour la politique explicite de présence et de format de code postal. Envoyez `fail` en correction avec la raison consignée. Demandez le champ manquant ou examinez l'analyse lorsque le résultat est `unknown`. Conservez l'entrée d'origine avec le résultat afin qu'un relecteur puisse vérifier ce que l'analyseur a lu.
+
+Un ZIP Code peut avoir une syntaxe valide tout en n'étant pas attribué. Déterminer si un bâtiment existe ou reçoit du courrier relève des données postales et géographiques. Un géocodage s'appuie sur des données géographiques distinctes et rapporte ses propres preuves de candidats et de coordonnées. Lisez [Confiance et limites](../explanation/confidence-and-limits.mdx) avant d'intégrer des preuves de géocodage à une politique d'acceptation, et utilisez le [schéma de résultat](../reference/schema.mdx) pour inspecter les étiquettes de composants et `faults`.

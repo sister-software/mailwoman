@@ -1,0 +1,253 @@
+---
+title: API de la bibliothèque Node
+description: Appels d'analyse et de géocodage, options, types de retour et erreurs.
+role: reference
+source-of-truth: packages/mailwoman/lib/index.ts, packages/mailwoman/lib/engine/parser.ts, packages/mailwoman/lib/engine/runtime-pipeline.ts, packages/mailwoman/lib/geocode.ts, packages/mailwoman/lib/geocode/core.ts, packages/mailwoman/lib/geocode/batch/stream.ts, packages/entity-resolution/lib/geocode-handler.ts, packages/neural/lib/classifier.ts, packages/neural/lib/classifier/loader.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/serialize/json.ts
+verified-with: mailwoman v12.3.0 (model 12.2.0) first-parse and library runs on Node.js v26.2.0 and Linux x64, checked 2026-12-06, with dated 11.0.0 error checks retained in the neural and geocode sections
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# API de la bibliothèque Node
+
+Cette page décrit les principaux appels de la bibliothèque Node. Un analyseur créé par `createParser` découpe une adresse en un arbre étiqueté. Un géocodage nécessite en outre un résolveur et des bases de données géographiques. Le [schéma des résultats d'analyse et de géocodage](./schema.mdx) définit les champs de résultat, les étiquettes, les niveaux de coordonnées et les valeurs de provenance.
+
+## Imports
+
+| Import                              | Points d'entrée publics couverts ici                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                         | `createParser`, les fonctions de lecture d'arbre ci-dessous et les types `AddressNode` et `PipelineResult` |
+| `mailwoman/engine/runtime-pipeline` | `createRuntimePipeline`                                                                                    |
+| `mailwoman/geocode`                 | `parseForGeocode`, `geocodeAddress`, `geocodeStream`, `createRegionDatabaseProvider`                       |
+| `@mailwoman/neural`                 | `NeuralAddressClassifier`                                                                                  |
+| `@mailwoman/core/decoder`           | `createCalibrator`                                                                                         |
+
+`npm install mailwoman` installe le classificateur et son modèle par défaut.
+
+## Appels d'analyse
+
+Importez `createParser` et les fonctions de lecture d'arbre depuis `mailwoman`. Consultez [Analyser votre première adresse](../start.mdx) pour un exemple exécutable.
+
+```ts fragment
+function createParser(options?: ParserOptions): Promise<Parser>
+
+interface Parser extends AsyncDisposable {
+	parse(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+	readonly scope: ServiceRegistry
+}
+```
+
+`createParser` charge un analyseur avec les options ci-dessous, ou `en-US` par défaut si aucune n'est précisée. L'appelant est propriétaire de l'analyseur. Celui-ci conserve son modèle chargé entre les appels à `parse`. Le paquet ne garde aucun analyseur en mémoire entre les appels. `await using` libère le modèle à la sortie de la portée englobante. Dans un processus de longue durée, conservez un seul analyseur et appelez `await parser[Symbol.asyncDispose]()` à l'arrêt.
+
+```ts fragment
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+const result = await parser.parse("10118")
+```
+
+Une entrée dans un autre système d'écriture, tel que du texte chinois ou japonais, est acheminée vers le modèle de cette écriture lorsque son paquet de poids est installé. Dans le cas contraire, l'analyseur émet un avertissement unique et analyse l'entrée avec le modèle de la locale.
+
+| Option d'analyseur   | Type et valeur par défaut                 | Effet                                                                                               |
+| -------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `locale`             | locale BCP-47 ; `en-US`                   | Sélectionne le paquet de poids du modèle principal.                                                 |
+| `dataRoot`           | chemin, absent                            | Superpose aux poids installés le répertoire `weights/` de la racine de données.                     |
+| `weightsCacheRoot`   | chemin, absent                            | Charge les poids uniquement depuis ce cache.                                                        |
+| `machinePreferences` | `auto`, `none` ou préférences ; `auto`    | Fournit les préférences de locale de l'hôte lorsque l'appelant et l'entrée n'en fournissent aucune. |
+| `caseNormalization`  | `title-case` ou `preserve` ; `title-case` | Définit le traitement de la casse par défaut pour les appels.                                       |
+| `placerCountryUse`   | `filter` ou `prior` ; `filter`            | Définit la manière dont une estimation fiable du pays contraint la résolution.                      |
+| `poiQueryKind`       | `extract` ou `none` ; `extract`           | Détecte les requêtes de points d'intérêt.                                                           |
+| `scope`              | `ServiceRegistry`, absent                 | Réutilise le classificateur déjà détenu par une portée de processus de géocodage.                   |
+
+Ces fonctions lisent l'arbre renvoyé par une analyse :
+
+| Fonction                 | Valeur de retour                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `decodeAsJSON(tree)`     | Une valeur par étiquette. La section [classificateur neuronal](#neural-classifier) décrit ses options.                     |
+| `decodeAsTuples(tree)`   | Paires `[tag, value]` dans l'ordre du texte source, étiquettes répétées incluses.                                          |
+| `groupTuplesByTag(tree)` | Une `Map` associant chaque étiquette à toutes ses valeurs, dans l'ordre du texte source.                                   |
+| `flattenTreeNodes(tree)` | Chaque nœud dans l'ordre du texte source avec son étiquette, sa valeur, son empan, son score et ses champs de lieu résolu. |
+| `decodeAsOutline(tree)`  | Texte à raison d'un nœud par ligne, `tag [start, end): "value"`, chaque enfant indenté sous son parent.                    |
+| `walkNodes(roots)`       | Un générateur parcourant chaque nœud en profondeur d'abord, chaque parent avant ses enfants.                               |
+
+`console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])` affiche les composants avec leurs empans.
+
+## Pipeline d'exécution
+
+```ts fragment
+interface RuntimePipeline extends AsyncDisposable {
+	(raw: string, runOpts?: PipelineOpts): Promise<PipelineResult>
+}
+
+function createRuntimePipeline(opts?: CreateRuntimePipelineOpts, scope?: { parent?: ServiceRegistry }): RuntimePipeline
+```
+
+`mailwoman/engine/runtime-pipeline` exporte la fabrique sur laquelle repose `createParser`. Utilisez-la pour fournir votre propre classificateur, un résolveur ou une base de points d'intérêt. La fabrique renvoie une fonction d'analyse de manière synchrone. La fonction renvoyée exécute le pipeline asynchrone.
+
+Le pipeline est propriétaire de ce qu'il charge pour une étape `auto` : le localisateur grossier embarqué, l'index de voies et la base de points d'intérêt. Il charge chaque ressource au premier appel et la ferme lors de sa libération ; conservez donc un pipeline avec `await using` ou appelez son `Symbol.asyncDispose` après la dernière analyse. Un processus ne maintient aucune copie partagée de ces ressources. Un appelant construisant plusieurs pipelines appelle `registerRuntimePipelineServices(registry)` sur un unique `ServiceRegistry` issu de `async-init` et passe `{ parent: registry }` à chacun, afin que le registre charge chaque ressource par défaut une seule fois et la ferme à sa propre libération. L'omission du classificateur laisse les étapes structurelles disponibles, mais un classificateur neuronal reste nécessaire pour obtenir une analyse étiquetée. Le pipeline peut enrichir l'arbre avec des lieux résolus lorsqu'un `resolver` est fourni.
+
+Les options de fabrique suivantes permettent de choisir les étapes et leurs valeurs par défaut. `CreateRuntimePipelineOpts` expose également des rappels de remplacement d'étapes et des contrôles d'a priori pour les pipelines personnalisés. Consultez la déclaration TypeScript exportée pour ces champs avancés.
+
+| Option de fabrique    | Type et valeur par défaut                              | Effet                                                                                                            |
+| --------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `classifier`          | étape de classification, absente                       | Fournit les empans d'adresse étiquetés. Le classificateur neuronal publié implémente cette étape.                |
+| `resolver`            | `Resolver`, absent                                     | Résout les lieux analysés lorsqu'une base de données géographique l'alimente.                                    |
+| `fst`                 | `auto`, `none` ou matcher ; `auto`                     | Charge le matcher FST du répertoire géographique du classificateur lorsqu'il est disponible.                     |
+| `streetMorphology`    | `auto`, `none` ou matcher ; `auto`                     | Fournit des indices morphologiques de voirie lorsqu'un matcher est disponible.                                   |
+| `anchorRegions`       | `auto`, `none` ou lookup ; `auto`                      | Fournit la lignée administrative d'un code postal d'ancrage aux côtés d'un répertoire `auto`.                    |
+| `streetEvidence`      | `auto`, `none` ou index d'indices ; `auto`             | Fournit un index de reclassement de voies lorsqu'il est disponible.                                              |
+| `placeCountry`        | `auto`, `none` ou fonction ; `auto`                    | Fournit l'estimation grossière du pays.                                                                          |
+| `machinePreferences`  | `auto`, `none` ou préférences ; `auto`                 | Fournit les préférences de locale de l'hôte lorsque l'appelant et l'entrée n'en fournissent aucune.              |
+| `poiQueryKind`        | `extract`, `none` ou `{ poiDatabasePath }` ; `extract` | Détecte les requêtes de points d'intérêt. La forme objet ouvre également un index de recherche pour l'exécution. |
+| `caseNormalization`   | `title-case` ou `preserve` ; `title-case`              | Définit le traitement de la casse par défaut pour les appels.                                                    |
+| `placerCountryUse`    | `filter` ou `prior` ; `filter`                         | Définit la manière dont une estimation fiable du pays contraint la résolution.                                   |
+| `hardCountrySafelist` | `ReadonlySet<string>`, artefact ou valeur intégrée     | Remplace la liste des pays admissibles à un filtrage strict par pays.                                            |
+
+`Parser.parse` et la fonction renvoyée par `createRuntimePipeline` acceptent les champs `PipelineOpts` suivants à chaque appel. Une valeur fournie par appel pour `caseNormalization`, `placerCountryUse` ou `hardCountrySafelist` remplace la valeur de la fabrique pour cet appel.
+
+| Option par appel      | Type et valeur par défaut                                | Effet                                                                                                     |
+| --------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `locale`              | locale BCP-47, détectée si omise                         | Fournit un indice de locale.                                                                              |
+| `userLocation`        | coordonnée, pays, ou région et pays ; absente par défaut | Fournit au résolveur la position de l'appelant.                                                           |
+| `inputMode`           | `auto`, `fragmented` ou `formatted` ; `auto`             | Sélectionne le registre d'entrée à partir du type de requête lorsque la valeur est `auto`.                |
+| `forceFullPipeline`   | `boolean`, `false`                                       | Désactive les chemins rapides de code postal et de localité. Le routage des points d'intérêt reste actif. |
+| `resolveOpts`         | `ResolveOpts`, absent                                    | Transmet les options propres au résolveur.                                                                |
+| `caseNormalization`   | `title-case` ou `preserve` ; valeur de la fabrique       | Définit le traitement de la casse des lettres.                                                            |
+| `placetypePair`       | `inherit`, `off` ou objet d'a priori ; `inherit`         | Sélectionne l'a priori de paire de types de lieux.                                                        |
+| `placerCountryUse`    | `filter` ou `prior` ; valeur de la fabrique              | Définit l'usage de l'estimation grossière du pays.                                                        |
+| `hardCountrySafelist` | `ReadonlySet<string>`, valeur de la fabrique             | Remplace l'ensemble des pays pour le filtrage strict.                                                     |
+| `signal`              | `AbortSignal`, absent                                    | Permet l'annulation de l'appel.                                                                           |
+
+`PipelineResult` comprend `input`, `normalized`, `queryShape`, `locale`, `kind`, `phraseProposals`, `tree`, `poiIntent`, `timing`, `faults`, `intentMarkers` et `path`. `faults` consigne les défaillances d'étapes que le coordinateur a interceptées avant de poursuivre. Un tableau `faults` vide signifie qu'aucune étape n'a échoué lors de cet appel. Le [schéma des résultats](./schema.mdx#parse-result) donne le type et la signification de chaque champ.
+
+## Classificateur neuronal \{#neural-classifier\}
+
+```ts fragment
+NeuralAddressClassifier.loadFromWeights(
+  ...args: Parameters<typeof loadClassifierFromWeights>
+): Promise<NeuralAddressClassifier>
+```
+
+`loadFromWeights` charge un modèle pour une locale donnée. Pour l'exemple en-US, installez `@mailwoman/neural-weights-en-us` et passez `{ locale: "en-US" }`. Le chargeur accepte également les options explicites `modelPath`, `tokenizerPath` ou `charVocabPath`, `modelCardPath`, `tier` et `cacheRoot`. `tier` vaut `server` par défaut ; `pocket` omet les lexiques et conserve l'ancre de code postal. Consultez le type `ResolveWeightsOpts` exporté dans `@mailwoman/neural` pour la liste complète des options de chargement, d'inférence et de diagnostic.
+
+| Méthode                        | Type de retour                                   | Projection                                                                                                                                              |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parse(text, opts?)`           | `Promise<AddressTree>`                           | Arbre étiqueté imbriqué.                                                                                                                                |
+| `parseJSON(text, opts?)`       | `Promise<Partial<Record<ComponentTag, string>>>` | Une chaîne par étiquette conservée. Avec les options de sérialisation, le résultat peut aussi inclure les tableaux `unknown` et `dropped`.              |
+| `parseTuples(text, opts?)`     | `Promise<Array<[ComponentTag, string]>>`         | Paires étiquette/valeur dans l'ordre du texte source, étiquettes répétées incluses. Avec `includeUnknown`, une étiquette peut aussi valoir `"unknown"`. |
+| `parseXML(text, opts?)`        | `Promise<string>`                                | Sérialisation XML.                                                                                                                                      |
+| `parseWithLogits(text, opts?)` | `Promise<ParseWithLogitsResult>`                 | Arbre analysé, logits bruts du modèle avant application des a priori et réparations, et décalages des sous-mots.                                        |
+| `traceParse(text, opts?)`      | `Promise<NeuralParseTrace>`                      | Trace de décodage sérialisable. La trace omet `opts.calibrate`.                                                                                         |
+
+Chaque méthode accepte `ParseOpts` lorsque indiqué. Les réglages courants incluent `inputMode`, `caseNormalization`, `queryShape`, `fst`, `calibrate` et `placetypePair`. Les appels directs au classificateur possèdent leurs propres valeurs par défaut et omettent les étapes périphériques du pipeline d'exécution. Utilisez `createParser` pour le parcours d'analyse complet et les méthodes du classificateur lorsque vous avez besoin du résultat direct du modèle ou des logits.
+
+`decodeAsJSON(tree, opts?)` aplatit un `AddressTree` à une seule valeur par étiquette. Ses options `includeUnknown` et `includeDropped` ajoutent des tableaux de diagnostic, y compris des tableaux vides lorsqu'elles sont demandées et qu'aucun empan ne correspond. Lorsque deux empans portent la même étiquette, la projection conserve en priorité l'empan ancré, puis applique l'ordre du document pour les étiquettes administratives et postales ou la confiance d'étiquetage pour les autres étiquettes. Le tableau `dropped` identifie la valeur écartée ainsi que celle qui a pris sa place. Lisez `tree` lorsque les empans répétés ou l'imbrication de l'arbre importent.
+
+## Appels de géocodage et traitement par lots
+
+```ts fragment
+function parseForGeocode(
+	input: string,
+	deps: Pick<
+		GeocodeDeps,
+		| "classifier"
+		| "normalizeInput"
+		| "caseNormalization"
+		| "inputMode"
+		| "fst"
+		| "streetMorphology"
+		| "streetMorphologyPrior"
+		| "anchorRegions"
+		| "venueHead"
+		| "venueHeadOpts"
+	>
+): Promise<AddressTree>
+function geocodeAddress(input: string, deps: GeocodeDeps): Promise<GeocodeResult>
+function geocodeStream(
+	records: AsyncIterable<SourceRecord> | Iterable<SourceRecord>,
+	opts: GeocodeStreamOptions
+): AsyncIterableIterator<SourceRecord>
+function geocodeInputs(
+	inputs: AsyncIterable<GeocodeBatchInput> | Iterable<GeocodeBatchInput>,
+	config: GeocodeBatchConfig,
+	opts?: GeocodeBatchPoolOptions
+): AsyncIterableIterator<GeocodeBatchOutput>
+```
+
+Importez ces fonctions depuis `mailwoman/geocode`. `GeocodeDeps` requiert un `classifier`, un `resolver` et un `placeCountry`. `placeCountry` est le routeur grossier de pays qui alimente l'a priori souple de pays, ou `"none"` pour désactiver cet a priori. `geocodeAddress` s'en remet à l'appelant pour fournir ce routeur. Pour utiliser le routeur embarqué, appelez `loadBundledPlaceCountry()` depuis `mailwoman/default/placer` une seule fois et passez la fonction obtenue à chaque appel à `geocodeAddress`. Un appel qui n'indique ni fonction ni `"none"` lève une `TypeError`. Un géocodage exige également des données géographiques derrière le résolveur. Les champs facultatifs `databases`, `nationalDatabases` et `osmDatabases` sélectionnent des couches régionales et de points d'adresse supplémentaires. `parseForGeocode` accepte le sous-ensemble de `GeocodeDeps` lié à l'analyse et renvoie un arbre sans exécuter la cascade complète de coordonnées. `createRegionDatabaseProvider(factory, dataRoot, catalog?)` renvoie un fournisseur jetable des bases de points d'adresse et d'interpolation de chaque région, indexées par code ISO 3166-2, tel que `US-TX`. Avant de rendre la main, il lit le manifeste de couche d'adresses de chaque pays qui en dispose sous la racine de données, puis le manifeste de version et les chemins de bases par État de <Country code="US" />. Le fournisseur renvoie un ensemble vide pour une région sans fichier. Il lève une erreur s'il ne parvient pas à ouvrir un fichier répertorié. Il utilise l'instantané `catalog` fourni lorsqu'il est présent et lit la sélection active dans le cas contraire. Sa fabrique fournit les classes de recherche SQLite.
+
+`geocodeStream` démarre des workers avec les champs `GeocodeStreamOptions` ci-dessous. Chaque worker construit les sessions de géocodage de la configuration sérialisable `geocode`, un `GeocodeBatchConfig`, qui correspondent aux sessions construites par `mailwoman geocode`. Lorsque `geocode.session.defaultCountry` est absent, le worker utilise `"US"` comme pays par défaut du résolveur, et lorsque `geocode.session.placeCountry` est absent, le localisateur grossier reste désactivé. `geocodeInputs(inputs, config, pool?)` géocode des chaînes d'adresses à l'aide des mêmes workers et émet l'`id` de chaque entrée avec son `GeocodeResult`. Le champ `country` d'une entrée sélectionne la locale de poids associée dans `config.localeByCountry`. Un enregistrement comportant une entrée `raw` et une adresse mappée reçoit le résultat de géocodage dans son champ `address`, ou `null` lorsque le géocodeur ne renvoie aucune adresse. Un enregistrement sans entrée `raw` ni adresse mappée transite sans modification. Le flux émet les enregistrements dans l'ordre d'achèvement des workers. Un appelant qui a besoin de l'ordre d'entrée doit conserver la position initiale de chaque enregistrement et réordonner les résultats selon `SourceRecord.id`.
+
+| Option de flux | Type et valeur par défaut                                              | Effet                                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mapping`      | `ColumnMapping`, requis                                                | Recalcule l'adresse de chaque enregistrement dans le worker. Utilisez le mappage employé pour normaliser l'entrée.                                 |
+| `geocode`      | `GeocodeBatchConfig`, requis                                           | Fournit `dataRoot`, les options `session` contenues sous la clé `geocode` d'un fichier de configuration et la table facultative `localeByCountry`. |
+| `concurrency`  | `number` ; `Math.min(DEFAULT_GEOCODE_WORKERS, availableParallelism())` | Définit la taille du pool de workers. Chaque worker charge le modèle et ouvre la base de données.                                                  |
+| `batchSize`    | `number` ; `16`                                                        | Définit le nombre d'enregistrements par lot distribué.                                                                                             |
+| `worker`       | `string` ou `URL` ; worker de géocodage compilé                        | Remplace le module worker de géocodage compilé par défaut.                                                                                         |
+
+`GeocodeResult` sépare les `components` analysés de `lat`, `lon`, `resolution_tier`, `epistemic_status` et `coordinate_source`. Le [schéma des résultats](./schema.mdx#geocode-result-and-provenance) définit ces champs. Consultez [Géocoder un fichier d'adresses](../tutorials/geocode-a-file.mdx) et [Géocoder par lots un fichier d'enregistrements](../guides/batch-geocode.mdx) pour des exemples complets de géocodage.
+
+## Calibration de la confiance
+
+```ts fragment
+function createCalibrator(table: CalibrationTable | CalibrationBin[]): Calibrator
+type Calibrator = (rawConfidence: number) => number
+```
+
+`createCalibrator` de `@mailwoman/core/decoder` construit une fonction à partir d'une table de calibration fournie. Elle trie les classes par centre, interpole entre centres adjacents et borne les valeurs situées hors de la table aux valeurs de ses extrémités. Passez cette fonction à `ParseOpts.calibrate` lors d'un appel direct au classificateur. Le parcours d'analyse par défaut n'applique pas de table de calibration. L'appelant fournit une table ajustée au modèle utilisé ; cette fonction n'en sélectionne aucune.
+
+## Erreurs et absences
+
+| Appel ou champ                                 | Comportement                                                                                | Action de l'appelant                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `loadFromWeights` avec un `modelPath` manquant | Lève `Explicit modelPath does not exist: <path>`.                                           | Fournissez un chemin de modèle existant ou installez le paquet de poids de la locale.   |
+| `createCalibrator([])`                         | Lève `createCalibrator: empty calibration table`.                                           | Fournissez au moins une classe de calibration.                                          |
+| `geocodeAddress`                               | Rejette la promesse en cas d'erreur fatale d'analyse, de résolution ou d'ouverture de base. | Vérifiez le classificateur, le résolveur et les chemins de données de l'appel en échec. |
+| `PipelineResult.faults`                        | Énumère dans l'ordre les défaillances d'étapes interceptées. Vide si toutes réussissent.    | Examinez chaque étape, nom et message signalé avant d'exploiter un arbre partiel.       |
+
+## Exemple : analyser une adresse
+
+Cet exemple nécessite <NodeRequirement /> et un <ECMAScriptModuleProject />. Installez le paquet :
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Enregistrez ce fichier complet sous `library.ts` :
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("apt 4b 350 5th ave new york ny 10118")
+
+console.log("kind:", result.kind.kind)
+console.log("path:", result.path)
+console.log("faults:", result.faults.length)
+console.table(decodeAsJSON(result.tree))
+```
+
+Exécutez `node library.ts` :
+
+```text
+kind: structured_address
+path: full
+faults: 0
+┌───────────────┬────────────┐
+│ (index)       │ Values     │
+├───────────────┼────────────┤
+│ region        │ 'NY'       │
+│ locality      │ 'New York' │
+│ postcode      │ '10118'    │
+│ street        │ '5TH'      │
+│ house_number  │ '350'      │
+│ unit          │ 'Apt 4B'   │
+│ street_suffix │ 'Ave'      │
+└───────────────┴────────────┘
+```
+
+## Voir aussi
+
+- [Installer Mailwoman et inspecter une première analyse](../start.mdx) explique comment lire l'arbre.
+- [Inspecter les décisions derrière une analyse](../tutorials/inspect-a-parse.mdx) capture une trace d'analyse.
+- [Schéma des résultats d'analyse et de géocodage](./schema.mdx) définit les champs et les valeurs des résultats.

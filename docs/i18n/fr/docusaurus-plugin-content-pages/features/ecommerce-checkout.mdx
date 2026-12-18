@@ -1,0 +1,46 @@
+---
+title: Tunnel de commande e-commerce et saisie de formulaires
+description: Acceptez des adresses collées sur une seule ligne au paiement, analysez et validez les champs dans l'onglet du navigateur de l'acheteur sans facturation par clé API, bloquez les boîtes postales refusées par le transporteur et réduisez vos dépenses USPS CASS.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="E-commerce & retail"
+	title="Un tunnel de commande plus rapide sans factures API à la frappe ni échecs de livraison"
+	lead="Les acheteurs collent des numéros d'appartement avant la rue, omettent les virgules et saisissent des digicodes dans les lignes d'adresse. Les API de paiement hébergées facturent chaque frappe clavier tout en laissant passer des saisies erronées. Mailwoman analyse et valide les adresses sur une seule ligne directement dans l'onglet du navigateur de l'acheteur — sans clé API, sans latence réseau et avec une licence forfaitaire."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Comparer les API de validation", to: "/compare/address-validation-apis" },
+		{ label: "Guide d'intégration navigateur", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## Testez de vraies saisies de paiement en WebAssembly
+
+<ParserPlayground
+	compact
+	heading="Essayez l'analyse de paiement directement dans votre navigateur"
+	lead="Cliquez sur Storefront + apt, UK postcode, PO box ou Delivery note — ou collez une adresse client imparfaite pour observer l'extraction instantanée des champs."
+/>
+
+## Cessez d'éroder vos marges avec les API de paiement et les colis retournés
+
+- **Aucune surprise sur la facture lors des pics de trafic :** Les API hébergées d'autocomplétion et de saisie au paiement facturent 10–41 $+ pour 1 000 requêtes (et 17 $/1 000 sur Google Address Validation). Une vente flash ou un pic de bots se transforme immédiatement en facture API imprévue. Mailwoman sert des actifs WebAssembly statiques depuis votre propre CDN pour une licence commerciale forfaitaire à 250 $/mois (ou gratuitement sous AGPL).
+- **Détectez les logements manquants et boîtes postales avant l'encaissement :** Séparez `house_number`, `street`, `unit` et `postcode` côté client afin d'inviter l'acheteur à renseigner un numéro d'appartement manquant ou de bloquer les saisies `po_box` refusées par les transporteurs avant l'impression de l'étiquette d'expédition.
+- **Cessez de consommer des crédits CASS/DPV sur des fautes de frappe et des réessais :** Mailwoman n'est pas un service de point de distribution USPS CASS/DPV ou Royal Mail PAF. Lorsque votre transporteur exige toujours une certification USPS DPV finale, exécutez d'abord Mailwoman dans le navigateur pour nettoyer, structurer et filtrer les saisies parasites — en n'envoyant à votre validateur payant que les commandes valides et soumises.
+- **Gardez les brouillons de saisie hors des réseaux publicitaires tiers :** Les frappes non soumises au paiement ne quittent jamais l'onglet du navigateur de l'acheteur, et aucune clé API côté client n'est exposée au vol par des scrapers.
+
+Pour migrer une boutique à fort volume hors des API de paiement facturées à l'usage, comparez les coûts dans [Smarty, Loqate, Melissa & Lob face à Mailwoman](/compare/address-validation-apis) ou consultez [Analyser dans le navigateur](/guides/parse-in-browser).
+
+<FeatureCTA
+	heading="Supprimez les frais de paiement à la frappe avant la haute saison"
+	lead="Analysez localement en WebAssembly les saisies client sur une ligne, interceptez les logements manquants et boîtes postales avant l'encaissement et payez un seul forfait de licence."
+	links={[
+		{ label: "Comparatif Smarty, Loqate & Lob", to: "/compare/address-validation-apis" },
+		{ label: "Guide : analyser dans le navigateur", to: "/guides/parse-in-browser" },
+		{ label: "Calculateur de coût mensuel", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

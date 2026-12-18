@@ -1,0 +1,74 @@
+---
+title: Fonctionnalités d'adressage
+description: Analysez, localisez, formatez et enrichissez des adresses, puis nettoyez et rapprochez vos enregistrements directement dans votre application.
+---
+
+# Fonctionnalités d'adressage
+
+Intégrez la recherche d'adresses, le retour en temps réel dans les formulaires et le traitement d'enregistrements directement dans votre application. Mailwoman associe un analyseur local à une résolution géographique, au formatage postal et à des outils de préparation d'enregistrements d'adresses.
+
+## Analyse d'adresses
+
+Transformez une adresse en texte libre en champs structurés : logements, numéros de voie, rues, localités, régions et codes postaux. Chaque composant conserve sa position dans le texte normalisé. Un modèle neuronal mondial unifié de 22 Mo (plus de 215 régions en écritures latine et CJK) est inclus dans le paquet npm et ne nécessite aucune base géographique.
+
+[Analyser une saisie de formulaire](/features/form-address-parsing) ou [essayer une première analyse](/start).
+
+## Géocodage d'adresses
+
+Associez un texte d'adresse à un lieu ou à des coordonnées à l'aide de données géographiques locales. Les résultats indiquent leur niveau de résolution afin que votre application distingue une correspondance au point d'adresse d'un résultat au niveau de la ville.
+
+[Trouver des coordonnées](/product#find-coordinates) ou [géocoder un fichier](/features/batch-geocoding).
+
+## Géocodage inversé
+
+Ajoutez le contexte de ville, de région et de pays à une coordonnée via une hiérarchie de lieux Who's On First. Les résultats décrivent des entités administratives. L'appartenance est approximative sans données de polygones.
+
+[Ajouter un contexte géographique à des coordonnées](/guides/reverse-geocode).
+
+## Suggestions de noms de lieux {/* #place-name-autocomplete */}
+
+Suggérez des lieux au fil de la saisie. Un préfixe tel que `san franc` peut renvoyer à la fois une localité et un comté. Les noms, types de lieux et identifiants permettent à votre application de les distinguer.
+
+[Mettre en place l'autocomplétion de noms de lieux](/guides/add-autocomplete).
+
+## Formatage d'adresses postales
+
+Disposez les champs d'adresse structurés selon l'ordre de lignes du pays de destination. Les guides par pays associent le formateur à des exemples issus de documents postaux référencés afin que vous puissiez tester la mise en page avant l'intégration.
+
+[Essayer le formateur d'adresses d'un pays](/addresses).
+
+## Enrichissement de coordonnées
+
+Ajoutez des formats de coordonnées et des champs de référence pays à un enregistrement existant. Conservez le résultat d'analyse ou de géocodage d'origine aux côtés des champs dérivés lorsque votre application a besoin des informations de source.
+
+[Enrichir un résultat](/guides/annotate-results).
+
+## Normalisation de texte
+
+Nettoyez les espaces et la ponctuation tout en conservant l'entrée d'origine et une correspondance entre les positions source et normalisées. Votre application peut ainsi afficher un texte nettoyé sans perdre la saisie reçue.
+
+[Normaliser un texte d'adresse](/guides/normalize-input).
+
+## Validation d'adresses
+
+Appliquez votre politique de saisie aux composants d'adresse requis et aux formats de codes postaux propres à chaque pays. Utilisez ces contrôles pour signaler les enregistrements incomplets en revue, plutôt que de considérer une analyse comme une preuve de distribuabilité postale.
+
+[Vérifier des enregistrements d'adresses](/features/address-validation).
+
+## Détection de doublons
+
+Regroupez les doublons candidats et évaluez les paires d'adresses selon vos règles de comparaison. Passez en revue les correspondances incertaines plutôt que de supposer qu'une adresse partagée implique une même personne ou entreprise.
+
+[Comparer des enregistrements d'adresses](/features/record-deduplication).
+
+## Traitement par lots
+
+Géocodez des fichiers d'adresses avec des données locales, inspectez les résultats ligne par ligne et conservez les échecs accessibles pour examen. La licence commerciale ne comporte aucun frais par adresse.
+
+[Traiter un fichier](/features/batch-geocoding) ou [comparer les options de licence](/pricing).
+
+## Exécutez-le là où vous en avez besoin
+
+Utilisez les paquets JavaScript et TypeScript dans votre application, analysez dans un onglet de navigateur, lancez des traitements en ligne de commande ou exposez des API HTTP compatibles sur votre propre infrastructure.
+
+[Analyse dans le navigateur](/features/browser-address-parsing), [géocodage auto-hébergé](/features/self-hosted-geocoding) et [clients API compatibles](/features/compatible-http-apis) décrivent ces options. [Données et locales](/reference/data-and-locales) recense les fichiers requis par chaque recherche. [Couverture](/product/limits-and-status) explique où les données géographiques sont disponibles.

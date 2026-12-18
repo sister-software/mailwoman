@@ -1,0 +1,91 @@
+---
+title: Exiger un contexte de pays pour un code postal isolé
+description: Analyser une entrée ne contenant qu'un code postal et demander le contexte de pays à l'appelant avant toute recherche géographique.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/resolver/types.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Exiger un contexte de pays pour un code postal isolé
+
+Utilisez ce guide lorsqu'un utilisateur saisit uniquement un code postal et que votre application doit décider si elle dispose d'un contexte suffisant pour tenter une recherche géographique. Conservez le pays fourni par votre application ou par l'utilisateur à côté de l'entrée d'origine. La forme d'un code postal pouvant correspondre à plusieurs formats nationaux, la détermination de son pays nécessite un contexte qui dépasse sa seule forme.
+
+## Prérequis
+
+<CommonPrerequisites />
+
+Commencez par installer les paquets requis :
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Cet exercice analyse du texte sans lire aucune base de données géographique. Enregistrez le fichier suivant sous le nom `route-postcodes.ts`.
+
+## Séparer le pays de l'appelant de l'analyse syntaxique
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+await using parser = await createParser({ locale: "en-US", machinePreferences: "none" })
+
+const cases: Array<{ input: string; applicationCountry: string | null }> = [
+	{ input: "10118", applicationCountry: null },
+	{ input: "10118", applicationCountry: "US" },
+	{ input: "10118-1234", applicationCountry: null },
+]
+
+for (const example of cases) {
+	const result = await parser.parse(example.input)
+	const { postcode } = decodeAsJSON(result.tree)
+
+	const route =
+		result.faults.length || result.kind.kind !== "postcode_only" || !postcode
+			? "review-parse"
+			: example.applicationCountry
+				? "ready-for-country-lookup"
+				: "request-country"
+
+	const formats = result.queryShape.knownFormats.map((match) => match.format).join(", ")
+
+	console.log(
+		`${example.input} (application country: ${example.applicationCountry ?? "none"})\n` +
+			`path: ${result.path}, kind: ${result.kind.kind}, formats: ${formats || "none"}, route: ${route}`
+	)
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+L'application est propriétaire de `applicationCountry`. L'analyseur lit exactement la même entrée dans les deux premiers cas. La règle lit directement le champ applicatif et dirige les enregistrements disposant d'un pays connu vers une recherche restreinte au pays. Elle demande un pays lorsque ce champ est absent, même lorsqu'un nom de format semble propre à un pays particulier. Transmettez ce pays comme préférence du résolveur au moment d'effectuer la recherche.
+
+Exécutez `node route-postcodes.ts`. Exemple de sortie :
+
+```text
+10118 (application country: none)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: request-country
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118 (application country: US)
+path: full, kind: postcode_only, formats: us_zip, fr_postcode, de_postcode, route: ready-for-country-lookup
+┌─────────┬────────────┬─────────┬───────┬─────┐
+│ (index) │ tag        │ value   │ start │ end │
+├─────────┼────────────┼─────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118' │ 0     │ 5   │
+└─────────┴────────────┴─────────┴───────┴─────┘
+10118-1234 (application country: none)
+path: fast-path, kind: postcode_only, formats: us_zip4, route: request-country
+┌─────────┬────────────┬──────────────┬───────┬─────┐
+│ (index) │ tag        │ value        │ start │ end │
+├─────────┼────────────┼──────────────┼───────┼─────┤
+│ 0       │ 'postcode' │ '10118-1234' │ 0     │ 10  │
+└─────────┴────────────┴──────────────┴───────┴─────┘
+```
+
+Les deux entrées `10118` produisent le type `postcode_only` et le même nœud `postcode`, et listent toutes deux `us_zip`, `fr_postcode` et `de_postcode` comme formats correspondants. Le pays `US` provient de l'enregistrement applicatif, tandis que l'analyseur laisse le choix ouvert entre ces trois formes. Même pour `10118-1234`, qui ne correspond qu'à `us_zip4` et emprunte le chemin rapide, cette règle demande un pays à l'application.
+
+L'analyseur n'établit que le jeton de code postal et sa forme. Pour résoudre une coordonnée, installez un [paquet de données](../reference/data-and-locales.mdx), transmettez le pays de l'appelant au résolveur et examinez les preuves des candidats, `resolution_tier` et `epistemic_status`. Une préférence de pays restreint la recherche sans fournir de coordonnée par elle-même. Lorsqu'une recherche renvoie `lat` et `lon` à `null`, enregistrez-les à `null` dans votre enregistrement. Le [schéma de résultat](../reference/schema.mdx) définit ces champs, et [Confiance et limites](../explanation/confidence-and-limits.mdx) distingue les preuves de format, de lieu et de coordonnées.

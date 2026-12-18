@@ -1,0 +1,50 @@
+---
+title: Analyse d'adresses dans le navigateur
+description: Analysez et structurez les adresses clients directement dans l'onglet du navigateur via WebAssembly, sans clé API et sans aller-retour serveur.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Analyse d'adresses dans le navigateur"
+	title="Analyse instantanée au paiement sans exposer de clés API ni payer à la frappe clavier"
+	lead="Les scripts d'autocomplétion hébergés facturent chaque session, ajoutent 150 ms de gigue réseau aux formulaires mobiles, exposent des clés API navigateur aux scrapers et transmettent les adresses non soumises des clients à un tiers. Mailwoman exécute son analyseur Rust WebAssembly SIMD dans un Web Worker directement depuis votre propre CDN."
+	actions={[
+		{ label: "Acheter une licence commerciale", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guide d'intégration navigateur", to: "/guides/parse-in-browser" },
+		{ label: "Ajouter l'autocomplétion de lieux", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## Exécutez l'analyseur WebAssembly dans cet onglet
+
+<ParserPlayground
+	compact
+	heading="Zéro aller-retour serveur dans le navigateur"
+	lead="Cliquez sur Exécuter en direct dans le navigateur (WASM) pour charger une seule fois le modèle empaqueté depuis un stockage statique et lancer l'inférence localement sur votre CPU."
+/>
+
+## Les trois problèmes cachés des widgets d'adresse hébergés
+
+1. **La facturation à la frappe transforme les pics marketing en factures surprises.** Une page virale, un bot qui parcourt votre tunnel de commande ou un acheteur qui efface deux fois déclenchent des sessions d'autocomplétion payantes même lorsque le visiteur ne finalise jamais sa commande. Des ressources WASM et modèles statiques servis depuis votre propre CDN maintiennent le coût marginal d'analyse à zéro quel que soit le trafic.
+2. **Les clés API côté client constituent un incident de sécurité récurrent.** Les jetons navigateur doivent être verrouillés par `Referer`, renouvelés périodiquement et surveillés contre le vol de quota. Mailwoman n'a besoin d'aucune clé API puisqu'il n'existe aucun point de terminaison SaaS amont auprès duquel s'authentifier.
+3. **Les données personnelles non soumises fuient avant même le clic sur Valider.** Les widgets hébergés classiques transmettent chaque caractère saisi par un prospect à un fournisseur externe avant même qu'il ne consente à votre formulaire. Un Web Worker local conserve les brouillons d'adresses dans l'onglet du navigateur jusqu'à la soumission.
+
+## Analysez localement à chaque frappe, géocodez une seule fois à la soumission
+
+Les formulaires ont besoin d'un retour structuré immédiat et de coordonnées uniquement après validation. Exécutez l'analyseur WebAssembly dans le navigateur pour découper les lignes collées, demander un numéro d'appartement manquant et vérifier la structure du code postal sans latence réseau. Une fois le formulaire soumis, résolvez les coordonnées sur votre propre backend avec le [géocodage auto-hébergé](/features/self-hosted-geocoding).
+
+- **Déploiement statique :** [Analyser dans le navigateur](/guides/parse-in-browser) couvre le déploiement d'actifs immuables, le démarrage du Web Worker et les en-têtes de cache longue durée.
+- **Suggestions locales :** [Ajouter l'autocomplétion](/guides/add-autocomplete) associe l'analyse côté client à des suggestions locales de noms de lieux.
+
+<FeatureCTA
+	heading="Déployez une analyse sans coût à la frappe directement depuis votre CDN"
+	lead="Conservez les brouillons d'adresses dans l'onglet du navigateur, supprimez les clés API exposées et exécutez l'inférence localement en WebAssembly SIMD."
+	links={[
+		{ label: "Guide : analyser dans le navigateur", to: "/guides/parse-in-browser" },
+		{ label: "Tunnel de commande e-commerce", to: "/features/ecommerce-checkout" },
+		{ label: "Comparer les tarifs", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>
