@@ -1,0 +1,262 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と libpostal の比較
+description: Mailwoman と C 版 libpostal を、モデルサイズ（22 MB vs 約 2 GB）、Node.js およびブラウザ WebAssembly 対応、雑多な住所のパース、非住所テキスト棄却、ドロップイン REST 互換性の観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="libpostal"
+	title="libpostal と Mailwoman の比較"
+	subtitle="C 版 libpostal は 10 年前にオープンソース住所パースの標準を築きましたが、約 2 GB のメモリ消費、C ビルドツールチェーン、ブラウザ非対応といった制約が現代の TypeScript やコンテナ開発チームの足かせになっています。Mailwoman は 22 MB のグローバル・ニューラルパーサーを npm で配布し、Node.js とブラウザ WebAssembly の両方で動作し、ドロップイン互換の libpostal HTTP サーバーも提供します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "ブラウザパーサーを試す ↓", to: "#try-parser", variant: "secondary" },
+		{ label: "ドロップイン REST 移行", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "モデルフットプリント",
+			competitorLabel: "C libpostal",
+			competitorValue: "約 2 GB RAM",
+			mailwomanValue: "22 MB モデル",
+		},
+		{
+			label: "ブラウザ実行",
+			competitorLabel: "C libpostal",
+			competitorValue: "不可",
+			mailwomanValue: "WASM SIMD",
+		},
+		{
+			label: "ビルド・インストール",
+			competitorLabel: "C libpostal",
+			competitorValue: "C コンパイル + ダウンロード",
+			mailwomanValue: "npm install",
+		},
+		{
+			label: "非住所テキストの棄却",
+			competitorLabel: "C libpostal",
+			competitorValue: "常に推測出力",
+			mailwomanValue: "92.75% 棄却",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "try-parser", label: "ブラウザで試す" },
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="C libpostal"
+	competitorPoints={[
+		"クローズドソース製品内で商用ライセンスを検討せず、MIT ライセンスの C ライブラリを使うことが絶対条件である。",
+		"既存の C/Go/Python ホストで libpostal をすでにビルド済みであり、ワーカーあたり 2〜4 GB の余剰 RAM を確保できている。",
+		"レガシーな検索インデックス構築のために libpostal の複数展開文字列生成器（`expand_address`）へ強く依存している。",
+	]}
+	mailwomanPoints={[
+		"C コンパイルなしで Linux、macOS Apple Silicon、Windows、Cloudflare Workers、ブラウザ上で `npm install mailwoman` を即座に動かしたい。",
+		"住所文字列をパースするだけのためにコンテナや Lambda / Worker アイソレートごとに 2〜4 GB の RAM を割けない。",
+		"非住所テキストの棄却、正確な文字オフセット位置、私書箱／交差点の分類、およびオプションのローカルルーフトップジオコーディングを単一スタックで使いたい。",
+		"既存の HTTP クライアントの接続先を `@mailwoman/libpostal` に切り替えるだけで、libpostal REST サイドカーを置き換えたい。",
+	]}
+/>
+
+## 22 MB のグローバルパーサーをこの場で試す \{#try-parser\}
+
+<ParserPlayground
+	compact
+	heading="WebAssembly 上で直接住所をパースする"
+	lead="C 版 libpostal ではサーバー側でネイティブ C バインディングをコンパイルし、約 2 GB のデータファイルを読み込む必要があります。Mailwoman はこのブラウザタブ内でそのまま動作します。"
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="C libpostal"
+	caption="C libpostal と Mailwoman の比較"
+	groups={[
+		{
+			title: "フットプリントとパッケージング",
+			rows: [
+				{
+					topic: "モデルサイズと RAM",
+					competitor: {
+						value: "約 2 GB データ + ワーカーあたり 2〜4 GB RAM",
+						detail: "マイクロサービスやワーカーをスケールさせる際にコンテナイメージとメモリ費用が大きく膨らみます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "22 MB 統合グローバルモデル",
+						detail: "標準的な Node.js アプリ、128 MiB の Cloudflare Workers、ブラウザタブ内で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "インストールと CI ビルド",
+					competitor: {
+						value: "ネイティブ C ツールチェーン + autoconf",
+						detail:
+							"Docker ビルドが遅く、Apple Silicon や Windows でアーキテクチャ依存の摩擦が生じ、Node 更新時にネイティブバインディングが壊れやすくなります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 純粋な npm install",
+						detail:
+							"ビルド済みのネイティブおよび Rust WASM SIMD カーネルを同梱し、インストール時のコンパイラが不要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ブラウザ対応",
+					competitor: {
+						value: "✕ サーバーサイドのみ",
+						detail: "約 2 GB の C データファイルをチェックアウトページへ配信することは不可能です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ブラウザ内 WebAssembly",
+						detail: "サーバー通信なしでキー入力ごとにチェックアウト・入力フォームをパースできます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "パース精度と機能",
+			rows: [
+				{
+					topic: "非住所テキストの処理",
+					competitor: {
+						value: "すべての文字列を無理にタグ付け",
+						detail: "配達指示、氏名、注文メモなども通り名や市区町村の構成要素としてラベル付けしてしまいます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 92.75% の非住所テキスト棄却",
+						detail:
+							"クエリ種別を明示的に分類（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`）し、非住所テキストを棄却します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オフセットスパンと原文保持",
+					competitor: {
+						value: "正規化トークンのみ",
+						detail: "小文字化と記号除去のみを行い、元の文字列に対する文字オフセットを返しません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 正確な文字スパン",
+						detail:
+							"フォームのハイライト表示に使える文字インデックスとともに、原文の大文字・小文字や文字体系を保持します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "組み込みジオコーディングへの拡張",
+					competitor: {
+						value: "✕ パーサーのみ",
+						detail: "座標取得には Pelias、Nominatim、または外部の有料 API を別途接続する必要があります。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ オプションのローカル SQLite ジオコーダー",
+						detail:
+							"ビルド済みの国別 SQLite レイヤーを同一プロセスに追加するだけで、8 ms のローカルルーフトップ解決ができます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "HTTP API 移行",
+					competitor: {
+						value: "libpostal REST ラッパー",
+						detail: "2〜4 GB の C サイドカーコンテナを別途運用する必要があります。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ドロップイン互換の @mailwoman/libpostal",
+						detail:
+							"互換の `/parser` および `/expand` エンドポイントを提供し、既存の Python、Go、Ruby クライアントは URL を 1 つ変更するだけで移行できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ソフトウェアライセンス",
+					competitor: {
+						value: "MIT",
+						detail:
+							"許容ライセンスの C コードベースです（最終の主要モデル更新は現代のニューラルアーキテクチャ以前です）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 または月額 $250 定額",
+						detail: "ホールドアウト検証と Lean 4 判定で品質検証されたグローバルモデルを継続リリースしています。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="C libpostal は配達メモや非住所テキストをどう処理するか"
+	intro="顧客が住所欄に配達指示を入力したとき、棄却クラスを持たないパーサーはすべての単語を通りや市区町村のフィールドへ無理に割り当ててしまいます。"
+	input="please call before delivery thank you"
+	competitorName="C libpostal"
+	chips={[]}
+	competitorOutcome="誤った house/road タグを出力"
+	competitorMeta="棄却クラスを持たないため、自由記述の配達指示が通りや市区町村のトークンとして住所テーブルへ混入します。"
+	mailwomanOutcome="non_address として棄却"
+	mailwomanMeta="構成要素を出力する前に文字列を non_address と分類し、不適切なメモが CRM や配送ラベルへ混入するのを防ぎます。"
+/>
+
+## C libpostal から Mailwoman へ乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "コンテナメモリを 2〜4 GB から 100 MB 未満へ削減する",
+			body: "Kubernetes Pod やサーバーレス関数で C 版 libpostal サイドカーをスケールさせると、ワーカーごとに数 GB の RAM を消費します。Mailwoman の 22 MB バイトステムモデルは既存のアプリコンテナやエッジワーカー内に余裕で収まります。",
+		},
+		{
+			title: "開発機や CI での C コンパイルの手間をなくす",
+			body: "autoconf、GCC ツールチェーン、数分かかる Docker レイヤービルド、CI ランナーごとの 2 GB モデルダウンロードが不要になります。npm から数秒でインストールできます。",
+		},
+		{
+			title: "住所パースをブラウザ側へ直接移行する",
+			body: "Mailwoman の推論カーネルは WebAssembly SIMD へコンパイルされているため、バックエンドのパースクラスタを運用する代わりにクライアント側で 1 行チェックアウト入力をパース・検証できます。",
+		},
+		{
+			title: "既存の libpostal REST クライアントを URL 1 行変更で切り替える",
+			body: "`@mailwoman/libpostal` HTTP アダプターを起動すると、Python、Go、Java、Ruby サービス向けに互換の `/parser` および `/expand` エンドポイントを提供でき、レガシーな C サイドカーを廃止できます。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="2 GB の C libpostal サイドカーを置き換える"
+	lead="Node.js とブラウザ WebAssembly で動作する 22 MB のニューラルパーサーを、月額 $250 の定額商用ライセンス、または無料の AGPL で導入できます。"
+	links={[
+		{ label: "libpostal REST 移行ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "Pelias および libpostal と Mailwoman の比較", to: "/compare/pelias-and-libpostal" },
+		{ label: "フォーム住所パース", to: "/features/form-address-parsing" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

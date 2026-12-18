@@ -1,0 +1,40 @@
+---
+title: CRM・MDM・バッチデータ補強
+description: 顧客テーブルの重複を排除し、共通 ID のない分断された台帳を突合し、数百万行のウェアハウスデータを自社 VPC 内でジオコーディング。座標の永続保存が可能で、1 行ごとの課金もありません。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="データエンジニアリング・MDM"
+	title="API 課金も保存期限もなく、数百万行をクレンジング・突合・ジオコーディング"
+	lead="乱れた住所テーブルはアトリビューション分析を密かに歪め、二重請求を引き起こし、分析用バックフィルを停滞させます。一方、ホスト型ジオコーダーはデータベースへの永続保存を禁じていたり、100 万行あたり $4,000〜$12,155 を請求したりします。Mailwoman は自社のウェアハウスや VPC 内で 1 GB 未満の RAM で動作し、座標を永続保存でき、すべての行に出典情報を付与します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "相談を予約", kind: "schedule" },
+		{ label: "バッチジオコーディングガイド", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## 分析チームを足止めする 3 つのデータ品質課題を解消する
+
+- **共通の顧客 ID がない分断テーブルを突合する：** 請求システム、CRM エクスポート、州の許認可リスト、マーケティングリストの間で外部キーが共有されていることは稀であり、生の文字列結合では `350 5th Ave Ste 4B` と `350 Fifth Avenue #4B` を見逃します。Mailwoman は各行を構造化コンポーネントへ正規化するため、別の部屋（`Apt 4A` と `Apt 4B`）を誤って統合することなく高精度に名寄せできます。
+- **Postgres、Snowflake、BigQuery に座標を永続保存する：** Google Maps は座標のキャッシュを 30 日間に制限し、Amazon Location は結果の保存に 8 倍の割増料金（100 万件あたり $4,000）を課し、Smarty は解約後 30 日以内の高精度ジオコード削除を求めています。Mailwoman は 26 の許容型各国住所台帳と OpenStreetMap に対してローカルで解決するため、月額 $250 定額の商用ライセンスのもとでデータ補強済みテーブルを永続的に自社保有できます。
+- **失敗した照合を市役所へ密かに積み上げない：** 通りの照合に失敗した際、Mailwoman は市区町村中心へのフォールバックをルーフトップ列に紛れ込ませません。すべての行に解決粒度、座標配置区分、データセットスナップショットを記録するため、下流モデルや監査担当者は各座標の精度を正確に把握できます。
+
+## 実在する公的台帳での実証事例
+
+[テキサス州事業者台帳の研究事例](pathname:///research/provider-registry-meets-usf) では、共通の結合キーを一切持たない 3 つの分断された政府データセット（全米事業者登録簿、FCC 補助金ファイル、州許認可テーブル）を Mailwoman で完全にローカルにて正規化・ジオコーディングし、実在する組織を 1 つの地図上へ突合しました。行単位の出典証明の具体例は [ニューヨーク州ソース監査](pathname:///research/keep-the-receipt) を参照してください。
+
+非公開の拠点テーブルやライセンス付き公的台帳をオープンデータセットと混在させずにデータ補強したい場合も、Mailwoman は顧客ファイルを独立したローカル SQLite レイヤーとしてマウントできます（[自社住所データ持ち込みガイド](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	heading="ウェアハウス テーブルを永続的に補強・突合する"
+	lead="顧客レコードの重複を排除し、行ごとの出典レシートを付与し、Postgres、Snowflake、BigQuery に座標を永続保存できます。"
+	links={[
+		{ label: "テキサス州台帳突合の研究事例", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "ニューヨーク州ソース監査", to: "pathname:///research/keep-the-receipt" },
+		{ label: "自社住所データの持ち込み", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

@@ -1,0 +1,234 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Smarty（SmartyStreets）
+description: Mailwoman と Smarty の US Address Verification・Rooftop Geocoding・International Verification を、解約時削除条項、分割された製品 SKU、ローカルプライバシー、USPS CASS の境界の観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="Smarty vs Mailwoman"
+	subtitle="Smarty は、USPS CASS／DPV による郵便配達可否チェック、RDI 住宅・商業判定フラグ、SmartyKey 物件エンリッチメントを必要とする米国チーム向けの定番クラウド API です。検証・建物単位ジオコーディング・オートコンプリート・国際照合ごとに分かれた段階別 SKU 課金をやめ、30 日削除条項なしで座標を永続保存するために Mailwoman へ移行するチームが増えています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Smarty のコストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月 17 万件の米国検証時",
+			competitorLabel: "Smarty 米国のみ",
+			competitorValue: "$485/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "解約時の建物単位座標",
+			competitorLabel: "Smarty 標準規約",
+			competitorValue: "30 日以内に削除",
+			mailwomanValue: "永続保持可能",
+		},
+		{
+			label: "製品パッケージ構成",
+			competitorLabel: "Smarty",
+			competitorValue: "4 種以上の別 SKU",
+			mailwomanValue: "単一の統合ライセンス",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "認証済み",
+			mailwomanValue: "CASS/DPV 非対応",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"米国で物理郵便物を発送しており、USPS CASS 認証、DPV 郵便受け実在確認、LACSLink／SuiteLink 更新、または RDI 商業・住宅配送フラグが必須である場合。",
+		"Smarty の US Master Address List（`SmartyKey`）および商用の米国不動産評価エンリッチメント属性に依存している場合。",
+		"月間利用量が米国のみ 2.5 万件未満に収まり、インフラ管理不要のクラウド API を好む場合。",
+	]}
+	mailwomanPoints={[
+		"別途 Perpetual Retention Right を購入したり解約時に 40 日以内の破棄証明書へ署名したりせず、Postgres や Snowflake に建物単位座標を永続保存したい場合。",
+		"利用量が月 8.5 万件を超える場合、または検証・建物単位ジオコーディング・オートコンプリート・国際住所にわたって複数の Smarty SKU を契約している場合。",
+		"医療、保険、フィンテック、データ主権ポリシーにより、既定で 120 日間サーバーログを保持するベンダー API へ顧客住所を送信できない場合。",
+		"ローカルでパース・重複排除・非住所ジャンク拒否（92.75% の非住所棄権）を行い、構造上有効な郵便発送対象の一意住所だけを Smarty CASS へ送りたい場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="Smarty と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金と製品バンドル",
+			rows: [
+				{
+					topic: "米国検証プラン",
+					competitor: {
+						value: "$380/月（8.5 万）・$485/月（17 万）",
+						detail:
+							"公開プランの上限は月 17 万件まで（超過分は要見積り）。上限に達すると HTTP 402 Payment Required が返ります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "米国および世界の住所に対して件数無制限でローカル照合できます。ホスティング費用は別途必要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "建物単位・オートコンプリート・国際 SKU",
+					competitor: {
+						value: "別々のサブスクリプションとして課金",
+						detail:
+							"US Rooftop Geocoding（月額 $125〜）、US Autocomplete Pro、International Verification（月額 $95〜）、International Geocoding（月額 $128〜）がそれぞれ独立した契約になります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 単一の統合プラットフォーム",
+						detail:
+							"22 MB グローバルパーサー、ブラウザ WebAssembly、ローカルオートコンプリート、26 か国の公的住所台帳＋OpenStreetMap を 1 つの定額ライセンスに含みます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データ保持、プライバシー、USPS の適用範囲",
+			rows: [
+				{
+					topic: "解約時の建物単位座標保持",
+					competitor: {
+						value: "✕ 30 日以内に削除＋署名済み証明書",
+						detail:
+							"Smarty の High-Accuracy Geocode Data 規約では、Perpetual Retention Right を購入しない限り 30 日以内の全コピー削除と 40 日以内の役員署名済み破棄証明書の提出が義務付けられます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永続保存を標準で許可",
+						detail:
+							"解約後のデータ破棄義務なしで、公的住所台帳および OpenStreetMap のジオコーディング座標を永続保持できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ 認証済み USPS データ",
+						detail: "有効な米国配達ポイント、空き家判定、LACSLink、SuiteLink、住宅／商業の RDI 区分を検証します。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/DPV 検証器ではない",
+						detail:
+							"Mailwoman は USPS 郵便受け認証ではなく、ニューラルパース、構造検証、重複排除、建物単位ジオコーディングを担います。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "顧客 PII とログ保持期間",
+					competitor: {
+						value: "クラウド API（既定 120 日ログ保持）",
+						detail:
+							"Enhanced Data Privacy を構成しない限り、クレンジング済み入力が最大 120 日間 Smarty サーバー上に保持されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ PII 外部送信ゼロ（VPC / ブラウザ）",
+						detail:
+							"外部通信ゼロで Node.js、`--network none` コンテナ、またはブラウザ WebAssembly 上でローカル動作します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+Smarty の公開 US Address Verification プラン（月 1 千〜17 万件、17 万件超は個別見積り）および他の検証 API と、Mailwoman の定額ライセンスを比較します。
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	heading="Smarty は部屋番号パースと建物単位座標の保存をどう扱いますか？"
+	intro="通りの前に部屋番号が貼り付けられた入力について、構造化フィールドと永続保存する建物単位座標の両方が必要なワークフローを比較します。"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="米国検証と建物単位は別 SKU"
+	competitorMeta="検証と建物単位ジオコーディングの月間上限をそれぞれ個別に消費し、Smarty サーバーに入力ログが残り、解約後の高精度ジオコード保持が制限されます。"
+	mailwomanOutcome="ローカルでパース・ジオコーディング・永続保存可能"
+	mailwomanMeta="API 呼び出しゼロでブラウザ WebAssembly または Node.js 上でパースし、米国 National Address Database に対してローカル解決して座標を永続保存できます。"
+/>
+
+## Smarty から移行する理由 — または前段に Mailwoman を置く理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "破棄証明書なしでジオコーディング済みデータベースを永続保持する",
+			body: "Smarty の高精度ジオコード規約では、別途 Perpetual Retention Right を購入しない限り解約後に建物単位座標を保持できず、30 日以内の削除と 40 日以内の役員署名済み証明書が求められます。Mailwoman は永続保存可能な公的住所台帳に対して解決します。",
+		},
+		{
+			title: "4 つの個別 Smarty 契約を月額 $250 の 1 ライセンスへ統合",
+			body: "US Verification（8.5 万〜17 万件で $380〜$485/月）、US Rooftop Geocoding、US Autocomplete Pro、International Verification を個別に契約すると急速に費用が膨らみ、上限超過時には HTTP 402 が返ります。Mailwoman はグローバルパース、オートコンプリート、ローカルジオコーディングを単一の定額ライセンスに統合しています。",
+		},
+		{
+			title: "USPS CASS 課金の前に不正入力をローカルで前処理する",
+			body: "配送業務で Smarty の USPS DPV や RDI フラグが真に必要な場合は、前段に Mailwoman を配置してください。表記ゆれチェックアウト文字列のパース、重複排除、非住所ジャンク拒否（92.75% 棄権）をローカルで行い、重複のない有効な郵便対象住所だけに Smarty を呼び出せます。",
+		},
+		{
+			title: "医療・保険・フィンテックの PII を自社 VPC 内に留める",
+			body: "顧客住所がインフラの外へ一切出ないため、120 日間のベンダー側ログ保持や第三者サブプロセッサ審査の懸念を解消できます。",
+		},
+	]}
+/>
+
+参考として [Smarty US Address Verification の料金ページ](https://www.smarty.com/pricing/us-address-verification)および [Smarty High-Accuracy Geocode Data 規約](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data)も確認してください。
+
+<CompareCTA
+	heading="パース、重複排除、ジオコーディングを定額でローカル実行する"
+	lead="月間照合上限や解約時削除条項なしで、Node.js、ブラウザ WebAssembly、またはエアギャップコンテナ上で Mailwoman を運用できます。"
+	links={[
+		{ label: "住所検証 API の総合比較", to: "/compare/address-validation-apis" },
+		{ label: "EC チェックアウトとフォーム入力処理", to: "/features/ecommerce-checkout" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

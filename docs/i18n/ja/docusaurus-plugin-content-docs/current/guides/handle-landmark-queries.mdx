@@ -1,0 +1,152 @@
+---
+title: ランドマークや相対的な場所のクエリを扱う
+description: 住所の代わりに地名・施設名が入力されたクエリを振り分け、座標を使用する前に一致した施設を確認し、相対的な位置表現には住所の再入力を求めます。
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# ランドマークや相対的な場所のクエリを扱う
+
+アプリケーションが住所を期待している入力欄に、ユーザーが `Empire State Building` のような施設名や `Behind the gas station` のような相対表現を入力する場合に、この手順を使用してください。ジオコーダーはどちらに対しても座標を返すことがあります。このガイドでは、要求どおりの施設に一致した座標と、ユーザーが意図したものとは別の場所を指す座標を見分ける方法を説明します。
+
+このガイドで適用するルールは 1 つです。結果の `resolution_tier` が `venue` であり、`entity` フィールドに一致した施設が入っていることを確認します。座標を使用する前に、その `entity` を人間に提示して確認を取ります。それ以外のすべての結果では、住所の入力を求めます。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+まず必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+施設名は POI（Point of Interest）データベースに対して解決されます。グローバル地名候補とあわせてダウンロードします。
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places poi
+```
+
+取得前に `--dry-run` で現在のダウンロードサイズを確認してください。`poi` バンドルは <Country code="US" />、カナダ、メキシコ、フランスをカバーしています。正確な座標や信頼度スコアはインストールしたスナップショットを反映します。
+
+## 1. クエリをジオコーディングする
+
+次の 3 件のクエリを `landmarks.txt` として保存します。
+
+```text
+Empire State Building
+Eiffel Tower, Paris
+Behind the gas station
+```
+
+これらをジオコーディングします。
+
+```sh
+npx mailwoman geocode --stdin < landmarks.txt > landmarks.jsonl
+```
+
+パーサーがいずれのクエリも施設名として解釈したため、`landmarks.jsonl` の各行には `components.venue` の値が含まれます。一方、ジオコーダーの回答は次のように異なります。
+
+| 入力                     | `resolution_tier` | `epistemic_status` | 座標                      | `entity`                                                       |
+| ------------------------ | ----------------- | ------------------ | ------------------------- | -------------------------------------------------------------- |
+| `Empire State Building`  | `venue`           | `observed`         | `40.749143, -73.986621`   | `Empire State Building`、カテゴリ `historic_site`、信頼度 0.95 |
+| `Eiffel Tower, Paris`    | `venue`           | `observed`         | `48.87296739, 2.29785971` | `Eiffel tower`、カテゴリ `monument`、信頼度 0.93               |
+| `Behind the gas station` | `admin`           | `unresolved`       | `null`                    | `null`                                                         |
+
+表中の信頼度スコアは小数第 2 位に丸めています。
+
+## 2. 返すべき場所が存在しないクエリを見分ける
+
+`Behind the gas station` では、パーサーが入力全体を施設（venue）として解釈しますが、一致する POI が見つかりません。次にジオコーダーは入力の一部と綴りが一致する町を探し、`station` をケンタッキー州 Station（`wof:1343272895`）に一致させます。この一致は入力の残りの部分を切り捨てているため、ジオコーダーはその町の近傍で施設が一致した場合にのみ採用します。該当する施設がないため、結果は座標もエンティティもない `unresolved` のままとなります。
+
+ユーザーは自身の現在位置を基準とした相対的な場所を記述しています。「behind（裏）」「near（近く）」「across from（向かい）」といった相対表現はユーザーの現在地に依存するため、施設名による地名辞典（ガゼティア）検索では解決できません。クエリに `venue` コンポーネントが含まれているにもかかわらず結果のティアが `venue` 以外である場合、非 NULL の `lat` と `lon` は別の場所を指しています。
+
+## 3. 一致した施設を確認する
+
+`venue` 結果は、名前がクエリに一致した POI レコードです。座標を使用する前に `entity` を確認してください。
+
+```json
+{
+	"name": "Eiffel tower",
+	"categoryID": "monument",
+	"confidence": 0.9292718768119812,
+	"country": "FR"
+}
+```
+
+一致したレコードの名称は `Eiffel tower`、カテゴリは `monument` です。しかし、その座標 `48.87296739, 2.29785971` は実際のエッフェル塔から北へ約 1.6 km 離れています（実際の塔はシャン・ド・マルス公園の `48.8583, 2.2945` 付近にあります）。`confidence` は名称の一致度を採点したものです。担当者が場所を確認できるよう、エンティティの名称とカテゴリ、可能であれば地図ピンを表示してください。
+
+## 4. 各結果を振り分ける
+
+次のスクリプトを `route-landmarks.ts` として保存します。冒頭で示したルールを各結果に適用します。
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	components?: Record<string, string>
+	resolution_tier: string
+	lat: number | null
+	lon: number | null
+	entity: {
+		name: string
+		categoryID: string | null
+		confidence: number
+	} | null
+}
+
+const rows: GeocodeRow[] = readFileSync("landmarks.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+function route(row: GeocodeRow): string {
+	const asked = row.components?.venue
+
+	if (!asked) return "not a place-name query: geocode as an address"
+
+	if (row.resolution_tier === "venue" && row.entity) {
+		const { name, categoryID, confidence } = row.entity
+
+		return `candidate place: ${name} (${categoryID ?? "no category"}, confidence ${confidence.toFixed(2)}) at ${row.lat}, ${row.lon} — confirm before use`
+	}
+
+	const coordinate = row.lat == null ? "no coordinate" : `the ${row.resolution_tier} coordinate locates another place`
+
+	return `no place found for "${asked}": ${coordinate} — ask for an address`
+}
+
+for (const row of rows) {
+	console.log(`${row.input}\n  ${route(row)}`)
+}
+```
+
+```sh
+node route-landmarks.ts
+```
+
+```text
+Empire State Building
+  candidate place: Empire State Building (historic_site, confidence 0.95) at 40.749143, -73.986621 — confirm before use
+Eiffel Tower, Paris
+  candidate place: Eiffel tower (monument, confidence 0.93) at 48.87296739, 2.29785971 — confirm before use
+Behind the gas station
+  no place found for "Behind the gas station": no coordinate — ask for an address
+```
+
+振り分けた各結果には、ユーザーの元の入力テキストを保持してください。住所の入力を改めて求めるときは、ユーザーが修正しやすいように元の入力内容を表示してください。
+
+## ランドマークレイヤーがインストールされている場合
+
+ジオコーダーは、`poi.db` と同じディレクトリに任意の `landmarks.db` ファイルがあればそれも読み込みます。ダウンロード可能な `poi` バンドルには `landmarks.db` は含まれていません。`poi.db` の横にローカルの `landmarks.db` を配置すると、ランドマーククエリはそのレイヤーに対して解決され（`coordinate_source` には `wikidata` などのソースが `release: null` とともに設定されます）、主要な記念建造物の座標精度が向上する一方で、`Behind the gas station` のような相対表現は引き続き未解決のままとなります。上記の振り分けルールは座標ソースではなく `resolution_tier` と `entity` を参照するため、どちらの構成でもそのまま適用できます。
+
+## 関連項目
+
+- [結果スキーマ](../reference/schema.mdx)：`resolution_tier`、`entity`、`coordinate_source` について説明しています。
+- [私書箱の扱い](./handle-po-boxes.mdx)、[交差点の扱い](./handle-intersections.mdx)、および[郵便番号のみの扱い](./handle-bare-postcodes.mdx)：通常の番地付き住所とは異なるその他の入力を扱います。
+- [信頼度と限界](../explanation/confidence-and-limits.mdx)：一致スコアが名称の一致度のみを測り、座標の正しさは検証していない理由を説明しています。

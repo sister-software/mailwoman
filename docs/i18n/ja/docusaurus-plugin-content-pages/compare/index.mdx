@@ -1,0 +1,72 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: ジオコーダー比較一覧
+description: Mailwoman と Google Maps、Amazon Location、Mapbox、Smarty、Postcoder、Loqate、Lob、Radar、OpenGeocoding、HERE、Geoapify、Geocodio、MapTiler、Geocode Earth、OpenCage、TomTom、Azure Maps、LocationIQ、Mappls、Ola Maps、GrabMaps、NextBillion.ai、OneMap、Nominatim、Pelias、libpostal、Photon を、料金、結果保存権、デプロイ形態、精度で比較します。
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="概要"
+	title="Mailwoman と他のジオコーダーを比較する"
+	subtitle="Mailwoman は自社アプリ、ブラウザタブ、サーバー内で雑多な住所をパースして座標を検索します。下のプロバイダーから比較対象を選び、月額コスト、座標の保存権、メモリ使用量、精度を確認できます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額料金を比較 ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "セルフホスト型の詳細比較 →", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万件照合時の月額",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "全世界データ実行時の RAM",
+			competitorLabel: "Pelias",
+			competitorValue: "75 GB",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "全世界インデックス構築",
+			competitorLabel: "Nominatim",
+			competitorValue: "1〜3 日",
+			mailwomanValue: "0 分",
+		},
+		{ label: "店舗・企業名 + 住所", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## 比較するジオコーダーを選択する \{#providers\}
+
+SaaS API またはセルフホスト型エンジンで絞り込むか、[セルフホスト型ジオコーダー比較概要](/compare/self-hosted)を開いて Nominatim、Pelias、Photon、Mailwoman を 1 画面で比較できます。
+
+<CompareHub />
+
+## セルフホスト型エンジンの精度一覧 \{#self-hosted-summary\}
+
+<AllSelfHostedAccuracyChart />
+
+国別の詳細スコアやホスティング要件のグラフは、[セルフホスト型エンジン概要](/compare/self-hosted)または[ベンチマーク付録](/evidence/comparisons)を参照してください。
+
+## 月額 API コストを比較する \{#cost-comparison\}
+
+月間の照合件数を選択して、従量課金の SaaS ジオコーディングプランと Mailwoman の定額商用ライセンスを比較できます。
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="従量課金のジオコーディング API を定額セルフホスティングへ置き換える"
+	lead="ブラウザの WebAssembly や Node.js で自由記述の住所をパースし、オープン座標を永続保存しながら、すべての顧客住所を自社ネットワーク内に留められます。"
+	links={[
+		{ label: "セルフホスト型ジオコーダーの選び方", to: "/compare/self-hosted" },
+		{ label: "料金とライセンス条件を確認", to: "/pricing" },
+		{ label: "データソースと許容モード", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

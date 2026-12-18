@@ -1,0 +1,71 @@
+---
+title: 開発者ガイド
+description: 達成したいタスクに応じて Mailwoman の手順を選択します。
+role: landing
+audience: Developers and operators using Mailwoman in an application
+slug: /guides
+---
+
+# 開発者ガイド
+
+アプリケーションで必要とする結果から手順を選んでください。以下の各ガイドは 1 つのタスクを完結させており、使用するコマンドや結果フィールドのリファレンスへリンクしています。Mailwoman を初めて使う場合は、手順を選ぶ前に[インストールして最初のパース結果を確認する](../start.mdx)を参照してください。
+
+## 連携を計画・テストする
+
+- [住所連携を計画する](./plan-an-integration.mdx)：操作、ランタイム、および処理ルールを選定する場合。
+- [手元の住所データで Mailwoman を評価する](./evaluate-your-addresses.mdx)：独立してラベル付けした入力を用いて住所パースの差分を確認する場合。
+- [住所連携を段階的にロールアウトする](./roll-out-an-integration.mdx)：ワークフローを決定し、段階的な公開とロールバック手順を設計する場合。
+- [パースまたはジオコーディングの問題を報告する](./report-a-problem.mdx)：具体的な出力結果の修正や調査が必要な場合。
+
+## 入力を整え、パース結果を振り分ける
+
+- [直接パース前に入力を正規化する](./normalize-input.mdx)：変更後のテキストと元のテキストの対応関係を保持したまま正規化する場合。
+- [特定の国を優先する](./prefer-one-country.mdx)：リクエストの対象国をアプリケーション側がすでに把握している場合。
+- [私書箱レコードを郵送レビューへ振り分ける](./handle-po-boxes.mdx)：入力が番地付き住所ではなく私書箱を表している場合。
+- [交差点の記述をレビューへ振り分ける](./handle-intersections.mdx)：入力が交差する 2 本の通り名を表している場合。
+- [郵便番号のみの入力に国コンテキストを要求する](./handle-bare-postcodes.mdx)：完全な住所ではなく郵便番号のみが入力された場合。
+- [ランドマークや相対的な場所のクエリを扱う](./handle-landmark-queries.mdx)：クエリがランドマークや施設名を指定している場合。
+- [パース結果をレビューへ振り分ける](./review-parse-results.mdx)：不完全またはフォールトを含むパース結果を別キューへ送る場合。
+- [パース済みレコードをアプリケーションポリシーで検証する](./validate-records.mdx)：ワークフローで特定のコンポーネントや郵便番号形式を必須とする場合。
+
+## 場所を検索し、地理データを管理する
+
+- [レコードのファイルをバッチジオコーディングする](./batch-geocode.mdx)：ファイルに対して座標を付与し、未解決行を明示的に記録する場合。
+- [座標を逆ジオコーディングする](./reverse-geocode.mdx)：座標を包含する行政地名階層を取得する場合。
+- [バウンディングボックス内の行政地名を検索する](./find-places-in-bbox.mdx)：ポリゴンまたはバウンディングボックスの被覆率付きで地図ビューポートと交差する地名を取得する場合。
+- [都市・国単位で POI を順位付け・比較する](./aggregate-pois.mdx)：実測 POI ランキング、人口あたり件数、カテゴリ構成比、および認識論的カバレッジ診断が必要な場合。
+- [ジオコーディング結果の根拠を確認する](./review-geocode-evidence.mdx)：座標ソースやインストール済みデータの識別情報を確認する場合。
+- [ローカルデータのインストール・検証・ロールバック・整理](./operate-data.mdx)：デプロイ環境が読み込む地理データファイルを管理する場合。
+- [プライベート住所レイヤーを構築して Ordnance Survey API と連携する](./bring-your-own-address-data.mdx)：顧客 CSV や OS AddressBase Core ファイルをローカルに取り込む、または英国（GB）クエリを OS Data Hub API へ委譲する場合。
+- [住所レジスターを監査しスナップショット差分を出力する](./audit-address-registers.mdx)：オフラインの ISO 19160-3 品質レポートや住所レジスターのスナップショット間レコード単位 GeoJSON 差分が必要な場合。
+- [GitHub Actions と GitLab CI で住所レジスター QA を自動化する](./automate-register-qa-ci.mdx)：プルリクエストごとにオフライン ISO 19160-3 検証を実行し HTML・JSON レポートを自動公開する場合。
+
+これらのタスクには適切なローカルデータレイヤーが必要です。バンドルを選ぶ前に[データとロケール](../reference/data-and-locales.mdx)を読んでください。公開されているバンドルとインストール済みのデータベースでは、利用可能性に関して示す内容が異なります。
+
+## Mailwoman を接続・デプロイする
+
+- [`create-mailwoman` でプロジェクトの雛形を作成する](./scaffold-a-project.mdx)：すぐ実行できるブラウザ、Docker、プロキシ、重複排除、またはプライベート住所レイヤー用のスターターリポジトリが必要な場合。
+- [ブラウザでパースする](./parse-in-browser.mdx)：ページ上のタブ内で住所コンポーネントが必要な場合。
+- [オートコンプリートを追加する](./add-autocomplete.mdx)：テキスト入力欄に地名候補の補完を追加する場合。
+- [MapLibre ジオコーダーコントロールを追加する](./maplibre-geocoder.mdx)：MapLibre GL JS の地図にアクセシブルな検索コントロールや `MaplibreGeocoderApi` アダプターを組み込む場合。
+- [QGIS で住所をジオコーディング・パース・検査する](./use-qgis-plugin.mdx)：QGIS 3.34–4.x のアナリストが Mailwoman サーバーに対して対話的マップ検査、Locator 検索、またはバッチ Processing アルゴリズムを使う場合。
+- [Python および Rust HTTP クライアントを使用する](./use-python-and-rust-clients.mdx)：Python または Rust サービスから型付き OpenAPI クライアントやスターターテンプレートで Mailwoman API サーバーを呼び出す場合。
+- [Nominatim・Photon・libpostal クライアントを Mailwoman に向ける](./use-a-compatible-http-client.mdx)：既存の Nominatim、Photon、または libpostal クライアントから Mailwoman を呼び出す場合。
+- [Mailwoman MCP サーバーを使う](./use-mcp.mdx)：ツールクライアントから Mailwoman の住所操作を利用する場合。
+- [Claude Code 向けに Mailwoman スキルをインストールする](./install-coding-skill.mdx)：パッケージ同梱の Mailwoman 指示を Claude Code に導入する場合。
+- [DuckDB Spatial と GeoParquet で住所をパースする](./duckdb-spatial.mdx)：Parquet や GeoParquet ファイルに対する分析 SQL クエリ内でインプロセス住所パースを実行する場合。
+- [PostgreSQL と PostGIS で住所をパース・ジオコーディングする](./postgis-enrichment.mdx)：PostgreSQL 14–18 でデータベース内住所パースおよびキュー方式の WGS84 PostGIS エンリッチメントを行う場合。
+- [サーバーをコンテナでデプロイする](./deploy.mdx)：複数のクライアントから共有 HTTP サービスを利用する場合。
+- [国内完結型のソブリンスタックをデプロイする](./sovereign-in-country.mdx)：データレジデンシー法令やエアギャップネットワークにより、外部通信ゼロのサービング、オフラインライセンス検証、およびライセンス義務ガードが必要な場合。
+
+## レコードを照合・エンリッチする
+
+- [住所レコードを照合・重複排除する](./match-records.mdx)：生の住所をパースして候補をブロッキングし、別の部屋番号を誤って統合せずにペアをスコアリングする場合。
+- [結果に派生フィールドを注釈付与する](./annotate-results.mdx)：すでに座標や国コードを持っていて派生フィールドが必要な場合。
+
+## エンタープライズワークフロー
+
+- [物件ドシエと規制データを用いて集合住宅向け光ファイバー敷設を計画する](./fiber-mdu-planning-pack.mdx)：住所パース、建物入口と建物レベル（ルーフトップ）配置の区別、ブロードバンド規制レイヤー、物件ドシエ、および共有ルートの敷設経済性を組み合わせる場合。
+- [カスタム地域モデルを委託・検証する](./custom-regional-training-runbook.mdx)：オフライン検証可能な `mwt1` グラントと `mwp1` 来歴マニフェストを備えた、自社コーパス向けのプライベートパーサー重みが必要な場合。
+
+手順ではなくインターフェース形状やフィールド定義を確認したい場合は、[ライブラリ](../reference/library.mdx)、[HTTP](../reference/http.mdx)、または[結果スキーマ](../reference/schema.mdx)の各リファレンスを参照してください。返されるツリーの仕組みについては[Mailwoman のパースの仕組み](../explanation/parsing.mdx)で解説しています。

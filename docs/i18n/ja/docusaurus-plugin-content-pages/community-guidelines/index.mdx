@@ -1,0 +1,48 @@
+---
+title: コミュニティガイドライン
+description: Mailwoman プロジェクトにおけるバグ報告、変更提案、コードやデータのコントリビューション、コミュニティ参加の方法について説明します。
+---
+
+# コミュニティガイドライン
+
+最終更新日: 2026 年 12 月 1 日
+
+Mailwoman は Sister Software とコントリビューターによってオープンに開発されています。このガイドラインでは、問題の報告、コードやデータのコントリビューション、およびプロジェクトの各チャネルにおける建設的な参加方法を定めています。
+
+## プロジェクトの活動場所
+
+- **メインリポジトリおよび Issue トラッカー:** [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
+- **公式 EU ミラー:** [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman)
+- **一般のお問い合わせ、ライセンス、非公開の報告:** [hello@sister.software](mailto:hello@sister.software)
+
+## バグ報告と機能リクエスト
+
+再現可能なバグ報告や機能提案には [GitHub の Issue フォーム](https://github.com/sister-software/mailwoman/issues/new/choose)を使用してください。
+
+- 正確な入力住所、期待される結果、実際に観測された結果、最初に確認された差異、およびインストール済みのパッケージとデータのバージョンを記載してください。トレースの取得手順については、[パースまたはジオコーディングの問題を報告する](/guides/report-a-problem)を参照してください。
+- 顧客の非公開住所、個人データ、認証情報は公開 Issue に記載しないでください。唯一の確認可能な再現データに非公開データが含まれる場合は、トレースを手元に保持したうえで [hello@sister.software](mailto:hello@sister.software) にメールを送り、非公開での報告方法をご相談ください。
+- 小規模なバグ修正やドキュメントの訂正を超える変更を行う場合は、実装を始める前に Issue を作成し、スコープと設計について合意を得てください。
+
+## コード、モデル、データのコントリビューション
+
+Mailwoman は `AGPL-3.0-only` と `LicenseRef-Commercial` のデュアルライセンスで提供されています（[ライセンス](/license)を参照）。
+
+- **コントリビューション規約:** プルリクエストまたはパッチを提出することで、Developer Certificate of Origin（DCO 1.1）に同意し、コントリビューションの著作権をご自身で保持したまま、Sister Software が AGPL および商用ライセンスの両方の条件でプロジェクトを提供するために必要なライセンス権を許諾したことになります。全文は [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md) をご確認ください。署名済みの法人 CLA が必要な組織は、[hello@sister.software](mailto:hello@sister.software) までご連絡ください。
+- **モデルと評価に関する作業:** 学習データ、モデルアーキテクチャ、またはデコーダーの挙動に対する変更は、[CONTRIBUTING_MODEL_WORK.mdx](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx) に定められた評価およびリリース判定要件を満たす必要があります。
+- **データソースと抽出レシピ:** 新たな地理データまたは住所データソースの提案は、ライセンス確認および個人データ審査を含め、[データ抽出ガイドライン](/data-extraction-guidelines)に従う必要があります。
+
+## 行動規範とモデレーション
+
+プロジェクトの場は、住所処理ソフトウェアの構築、評価、保守のために存在します。参加者には以下を求めます。
+
+- 技術的な議論を率直かつ具体的に保ち、再現可能な根拠に基づかせること。個人ではなく、コード、測定結果、設計に対して批評を行うこと。
+- 既存の Issue を検索し、話題に沿った投稿を行い、リポジトリのテンプレートに従うことで、メンテナーや他のコントリビューターの時間を尊重すること。
+- ハラスメント、個人攻撃、差別的表現、スパム、および明示的な許可なく他者の個人情報を公開する行為を行わないこと。
+
+メンテナーは、これらの基準に違反するコメント、Issue、またはプルリクエストを編集、クローズ、削除、または却下することができ、違反を繰り返す参加者のプロジェクト空間へのアクセスを制限できます。行動規範に関する問題は、[hello@sister.software](mailto:hello@sister.software) まで非公開でご報告ください。リポジトリには Contributor Covenant 2.1 の全文も [CODE_OF_CONDUCT.md](https://github.com/sister-software/mailwoman/blob/main/CODE_OF_CONDUCT.md) に収録されています。
+
+## セキュリティおよび削除申し立て窓口
+
+- **セキュリティ脆弱性:** [SECURITY.md](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) に従い、影響範囲、再現手順、対象バージョンを添えて [hello@sister.software](mailto:hello@sister.software) に非公開でメールしてください。悪用の詳細は公開 Issue に記載しないでください。
+- **著作権侵害の通知:** [著作権侵害申し立て](/copyright-takedown)に従い、[dmca@sister.software](mailto:dmca@sister.software) にメールしてください。
+- **データセットまたはレコードの削除依頼:** [データ削除依頼](/data-takedown)に従い、[takedown@sister.software](mailto:takedown@sister.software) にメールしてください。

@@ -1,0 +1,237 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OpenGeocoding
+description: Mailwoman と OpenGeocoding を、セルフホスト RAM（1 GB 未満 vs 約 6.3 GiB）、22 MB のブラウザ／Node ニューラルパース vs C libpostal、OSI AGPL vs PolyForm Shield、ホスト料金、ドロップインプロトコル互換性の観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenGeocoding"
+	title="OpenGeocoding vs Mailwoman"
+	subtitle="OpenGeocoding は C libpostal を組み込んだソース公開型 Rust エンジンを基盤に、安価なホスト型オープンデータ API（月 150 万クレジットまで $0〜$99/月）を提供しています。libpostal なしで動く Node.js インプロセス／ブラウザ WebAssembly パース、Kubernetes 不要の 1 GB 未満セルフホスト、OSI 承認の AGPL ライセンス、月 150 万件超の無制限ローカルスループットを求めるチームが Mailwoman を選択しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "セルフホスト実行 RAM",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "約 6.3 GiB Pod",
+			mailwomanValue: "1 GB 未満",
+		},
+		{
+			label: "住所パーサー",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "C libpostal（約 2 GB）",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+		{
+			label: "ソフトウェアライセンス",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "PolyForm Shield",
+			mailwomanValue: "AGPL / 商用",
+		},
+		{
+			label: "ブラウザ・エッジ適合性",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "サーバー / K8s 限定",
+			mailwomanValue: "ブラウザ・Workers 対応",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "Mailwoman を選ぶ理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenGeocoding"
+	competitorPoints={[
+		"セルフホストの手間をかけず、永続保存可能なオープンデータ対応の低価格ホスト API（5 万件/月 $0、30 万件/月 $29、150 万件/月 $99）を求める場合。",
+		"50 req/s 未満の範囲でネイティブ gRPC や取得時のみ課金される無料オートコンプリート入力を使いたく、EU ホスト型ベンダーへの住所送信が許容される場合。",
+		"すでに Kubernetes を運用しており、PolyForm Shield の競業避止条項に準拠したうえで 6 GiB Pod あたりのマルチコア Rust スループットを活用したい場合。",
+	]}
+	mailwomanPoints={[
+		"C libpostal（約 2 GB のモデル）や Kubernetes クラスタなしで、Node.js、Cloudflare Workers、またはブラウザ WebAssembly 上で 22 MB のニューラル住所パーサーを実行したい場合。",
+		"ソース公開型の競業避止ライセンス（PolyForm Shield）ではなく、OSI 承認のオープンソース（Interoperable Europe および openCode.de 掲載の AGPL-3.0-only）が必要な場合。",
+		"トラフィックが月 150 万件または 50 req/s を超える場合、あるいは顧客住所を自社 VPC・エアギャップネットワーク・ブラウザタブの外へ出せない場合。",
+		"組み込みの非住所ジャンク棄権（92.75%）、ドロップイン互換の Nominatim／Photon／libpostal サーバー、セルフサービスの独自 BYOD SQLite レイヤーが必要な場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenGeocoding"
+	caption="OpenGeocoding と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金とデプロイ",
+			rows: [
+				{
+					topic: "ホスト API 料金",
+					competitor: {
+						value: "$0（5 万）・$29（30 万）・$99（150 万）",
+						detail:
+							"超過課金なしのクレジット上限停止方式。レート上限は 2 / 10 / 50 req/s、月 150 万件超はエンタープライズ見積りです。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "秒間上限なし・件数無制限のセルフホスト運用です。ホスティング費用は別途必要です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "セルフホスト時のリソース規模",
+					competitor: {
+						value: "約 6.3 GiB RSS・16 GB インデックス＋libpostal",
+						detail:
+							"C libpostal モデル（約 2 GB）を伴う Rust サーバーバイナリで、Helm チャートは 1 Pod あたり 6 GiB の RAM 要求が既定です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "1 GB 未満の RAM・npm install",
+						detail:
+							"事前構築済み SQLite レイヤーを扱う単一 Node.js プロセス、またはデータベース不要のブラウザ WebAssembly パースに対応します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ソフトウェアライセンス",
+					competitor: {
+						value: "PolyForm Shield 1.0.0",
+						detail:
+							"ソース公開型の競業避止ライセンスであり、OSI オープンソースではなく将来 OSS へ転換することもありません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ AGPL-3.0-only または商用",
+						detail:
+							"OSI 承認のオープンソース（Interoperable Europe・openCode.de 掲載）と公開価格の商用ライセンスを提供しています。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "パース、データ、互換性",
+			rows: [
+				{
+					topic: "単独パーサーと棄権機能",
+					competitor: {
+						value: "C libpostal をラップ",
+						detail:
+							"単独の npm／ブラウザ SDK、文字オフセットスパン、非住所棄権クラスがなく、一致ゼロの照合でも 1 クレジットを消費します。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB ニューラルパーサー",
+						detail:
+							"Node.js とブラウザで動作し、正確なオフセットスパン、クエリ種別分類、92.75% の非住所棄権を備えています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データ分離と BYOD",
+					competitor: {
+						value: "統合済み ODbL 派生インデックス",
+						detail:
+							"OSM、Overture、OpenAddresses、GeoNames を単一の ODbL インデックスに統合しており、カスタムデータは Enterprise 対応です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "分離 SQLite レイヤー＋セルフサービス BYOD",
+						detail:
+							"任意の OpenStreetMap レイヤーより先に公的住所台帳を優先し、自社 CSV や OS AddressBase の SQLite レイヤーをローカルでビルドできます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オープンソース API ドロップイン互換",
+					competitor: {
+						value: "独自の JSON / gRPC / MCP スキーマ",
+						detail: "Nominatim、Photon、libpostal 形式からのクライアントリクエスト変換が必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Nominatim・Photon・libpostal 互換",
+						detail: "ネイティブ TypeScript、CLI、OGC、MCP インターフェースに加えて互換 HTTP サーバーを同梱しています。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+[OpenGeocoding の公開ホストプラン](https://opengeocoding.com/pricing)（Free 5 万件、Starter $29 で 30 万件、Growth $99 で 150 万件、それ以上は Enterprise 見積り）と Mailwoman の定額セルフホストライセンスを比較します。月 150 万件未満のホスト型利用では OpenGeocoding の方が安価かつ手軽です。月 150 万件を超える場合、PII の外部送信をゼロにしたい場合、またはローカルのブラウザ／Node パースが必要な場合に Mailwoman が優位に立ちます。
+
+<PricingCalculator providerIDs={["opengeocoding"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="入力欄の非住所テキストを両エンジンはどう処理しますか？"
+	intro="顧客が住所ではなくメモを入力した場合、C libpostal パイプラインには棄権クラスがなく、ホスト型クレジット API は一致ゼロの照合でも 1 クレジットを消費します。"
+	input="please leave package with front desk"
+	competitorName="OpenGeocoding"
+	chips={[]}
+	competitorOutcome="C libpostal を通過・1 クレジット消費"
+	competitorMeta="棄権クラスを持たない C libpostal をラップしており、一致が見つからない場合でも HTTP 2xx の照合ごとに 1 クレジットを消費します。"
+	mailwomanOutcome="ローカルで non_address として棄権"
+	mailwomanMeta="データベース照合を実行する前に、22 MB のモデル（Node.js またはブラウザ WebAssembly）でオフラインのまま non_address と分類します。"
+/>
+
+## OpenGeocoding ではなく Mailwoman を選ぶ理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "C libpostal なしでブラウザとエッジ上でパースする",
+			body: "OpenGeocoding は約 6.3 GiB のサーバープロセス内で C libpostal（約 2 GB モデル）をラップしています。Mailwoman の 22 MB ニューラルパーサーは、正確な文字オフセットスパン付きでブラウザ WebAssembly、Cloudflare Workers、軽量 Node.js コンテナ上で直接動作します。",
+		},
+		{
+			title: "ソース公開型競業避止ではなく OSI オープンソースを採用",
+			body: "PolyForm Shield 1.0.0 は OpenGeocoding やそのサービスと競合するあらゆる製品（無料のものを含む）を制限し、将来オープンソースへ移行することもありません。Mailwoman は OSI 承認の AGPL-3.0-only であり、公開された商用ライセンス経路を備えています。",
+		},
+		{
+			title: "レート停止なしで月 150 万件・50 req/s を超えてスケールする",
+			body: "OpenGeocoding は月間クレジットを使い切るとオートコンプリートを含む全操作を HTTP 429 で停止し、月 150 万件超は Enterprise 見積りへ移行します。ローカルの Mailwoman は自社ハードウェア性能のみを上限としてバッチ補完やバーストを処理します。",
+		},
+		{
+			title: "全世界の集落カバレッジとセルフサービスの BYOD 台帳",
+			body: "Mailwoman は 248 か国の集落の 92.90% を解決し、空間コード（Plus Codes、H3、ジオハッシュ）に対応します。さらにベンダーのビルド待ちなしに、独自の CSV や OS AddressBase Core の SQLite テーブルをローカルでマウントできます。",
+		},
+	]}
+/>
+
+参考として [OpenGeocoding の料金ページ](https://opengeocoding.com/pricing)、[OpenGeocoding 利用規約](https://opengeocoding.com/legal/terms)、[OpenGeocoding リポジトリ](https://github.com/Mokto/opengeocoding)も確認してください。
+
+<CompareCTA
+	heading="22 MB のパーサーと 1 GB 未満のジオコーダーを自社スタックで動かす"
+	lead="npm でインストールして Node.js やブラウザ WebAssembly でオフライン実行し、OSI オープンソースまたは定額商用ライセンスで月間クレジット上限を超えてスケールできます。"
+	links={[
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

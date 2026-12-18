@@ -1,0 +1,130 @@
+---
+title: パース結果をレビューへ振り分ける
+description: 明示的な行単位の受付ルールを適用し、ラベル付きサンプルに対してその判定結果を確認します。
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/types.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# パース結果をレビューへ振り分ける
+
+<Country code="US" />
+の番地住所の受付処理において、パーサー出力をレビューキューへ送る一貫したルールが必要な場合にこの手順を使用します。完了すると、完全な番地住所としてパースされた行を後続の検証ステップ向けに
+`ready` とし、その他の行を `review`
+に振り分けるスクリプトが得られます。最初に後段のワークフローが何を必要とするかを定義してください。この例では、`kind` が
+`structured_address` であること、`faults` 配列が空であること、および
+`house_number`・`street`・`locality`・`region`・`postcode`
+のタグ付きノードが存在することを条件としています。その住所が実在するか、あるいは郵便物が届くかの確認には、このルールを超えた郵便データまたは地理データによる根拠が必要です。
+
+## 前提条件
+
+<CommonPrerequisites />
+
+まず、必要なパッケージをインストールします。
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+以下のスクリプトに含まれる 7 件のラベルは、このルールを評価する前に設定した説明用のアプリケーション判定例です。最初の 3 件の完全な番地住所文字列には `ready` を割り当て、私書箱（PO Box）、交差点、単独の部屋番号、および未対応の州文字列を含む行には `review` を割り当てています。これらのラベルはこの受付処理で望む振り分けを表すものであり、郵便事業者の判定や検証済みの所在地を示すものではありません。この例では地理データベースを一切読み込みません。
+
+## 行ルールを適用する
+
+次の内容を `review-parses.ts` として保存します。
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+type Route = "ready" | "review"
+
+const examples: Array<[id: string, expected: Route, input: string]> = [
+	["A1", "ready", "1600 Pennsylvania Avenue NW, Washington, DC 20500"],
+	["A2", "ready", "350 5th Ave, New York, NY 10118"],
+	["A3", "ready", "11 W 53rd St, New York, NY 10019"],
+	["R1", "review", "PO Box 1234, Springfield, IL 62701"],
+	["R2", "review", "5th and Main"],
+	["R3", "review", "Suite 400"],
+	["R4", "review", "42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000"],
+]
+
+const required = ["house_number", "street", "locality", "region", "postcode"] as const
+const rows = []
+let readyCorrect = 0
+let reviewCorrect = 0
+
+await using parser = await createParser()
+
+for (const [id, expected, input] of examples) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	if (result.faults.length) {
+		console.error(`${id}: parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	const route: Route =
+		result.faults.length || result.kind.kind !== "structured_address" || missing.length ? "review" : "ready"
+
+	const [weakest] = flattenTreeNodes(result.tree).toSorted((a, b) => a.confidence - b.confidence)
+
+	if (expected === "ready" && route === "ready") {
+		readyCorrect++
+	}
+
+	if (expected === "review" && route === "review") {
+		reviewCorrect++
+	}
+
+	rows.push({
+		id,
+		expected,
+		route,
+		kind: result.kind.kind,
+		missing: missing.join(", "),
+		weakest: weakest ? `${weakest.tag} ${weakest.confidence.toFixed(3)}` : "",
+	})
+}
+
+console.table(rows)
+
+const readyTotal = examples.filter((example) => example[1] === "ready").length
+const reviewTotal = examples.filter((example) => example[1] === "review").length
+
+console.log(`Labeled ready routed ready: ${readyCorrect}/${readyTotal}`)
+console.log(`Labeled review routed review: ${reviewCorrect}/${reviewTotal}`)
+```
+
+このルールはツリー全体の `kind` とコンポーネントタグを検査し、診断用に返却されたノードの中で最も低いスコアを出力します。振り分け先自体は `kind`、タグ、`faults` によって決まります。ツリーにノードが含まれていても、ステージ障害（fault）が発生した行は `review` へ送られます。
+
+## 判定結果を確認する
+
+`node review-parses.ts` を実行します。出力例は次のとおりです。
+
+```text
+┌─────────┬──────┬──────────┬──────────┬──────────────────────┬────────────────────────────────────────────────────┬────────────────────────────┐
+│ (index) │ id   │ expected │ route    │ kind                 │ missing                                            │ weakest                    │
+├─────────┼──────┼──────────┼──────────┼──────────────────────┼────────────────────────────────────────────────────┼────────────────────────────┤
+│ 0       │ 'A1' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'street_suffix 0.819'      │
+│ 1       │ 'A2' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.910'           │
+│ 2       │ 'A3' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.911'           │
+│ 3       │ 'R1' │ 'review' │ 'review' │ 'po_box'             │ 'house_number, street'                             │ 'postcode 0.910'           │
+│ 4       │ 'R2' │ 'review' │ 'review' │ 'intersection'       │ 'house_number, street, locality, region, postcode' │ 'venue 0.696'              │
+│ 5       │ 'R3' │ 'review' │ 'review' │ 'landmark'           │ 'house_number, street, locality, region, postcode' │ 'unit 0.012'               │
+│ 6       │ 'R4' │ 'review' │ 'review' │ 'structured_address' │ 'region'                                           │ 'dependent_locality 0.681' │
+└─────────┴──────┴──────────┴──────────┴──────────────────────┴────────────────────────────────────────────────────┴────────────────────────────┘
+Labeled ready routed ready: 3/3
+Labeled review routed review: 4/4
+```
+
+このルールは、`ready` とラベル付けした 3 行を後続の検証へ、`review` とラベル付けした 4 行をレビューへ振り分けました。これは選定した 7 件のサンプル文字列に対する実行結果であり、本番での精度推定値や信頼度しきい値ではありません。`42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000` が `review` になった実測上の理由は `region` タグの欠落です。パーサーはテキストを読み取るだけであり、その住所が実在するかどうかは後段のチェックに委ねます。
+
+## 各ルートを活用する
+
+`ready` 行は、元の入力とアプリケーション側で確定した <Country code="US" /> の国フィールドを添えて[パース済みレコードの検証ポリシー](./validate-records.mdx)へ渡します。上記のサンプルスクリプトは国フィールドを保持していないため、2 つの手順を接続する前に受付レコードへ国フィールドを追加してください。`review` 行については、まず `faults` を確認し、返却されたコンポーネントを使う前にステージ障害を調査します。`kind` が `po_box` または `intersection` の場合は、それぞれ[私書箱（PO Box）の扱い](./handle-po-boxes.mdx)または[交差点の扱い](./handle-intersections.mdx)の受付処理を使用してください。`R4` のように `kind` が `structured_address` である場合は、送信者に不足コンポーネントの入力を求めます。レビュー記録には、元の入力に加えて実測の `kind`、不足タグ、`faults` を一緒に保存してください。`weakest` 列は診断用の情報であり、このルールでルート選択には使っていません。
+
+私書箱の行（`R1`）の最低ノードスコアは `0.910` であり、`ready` 行の `A2` の丸め値と同じです。これら 7 件のスコアからしきい値を決めてしまうと、異なるクエリ種別やスコアの由来を混同することになります。生のスコアは確率ではありません。この違いは[スコアの解釈方法](../explanation/confidence-and-limits.mdx)で解説しています。スコアに基づくポリシーを採用する場合は、実際のユーザー住所を代表する別のラベル付きデータセットで評価してください。
+
+本番の受付処理では、このルールを評価する前に実際の入力ソースを網羅したレコードにラベル付けを行ってください。誤って `ready` にした件数と不要なレビュー件数を母数付きで集計し、失敗した正確な入力を確認したうえで、各エラーの原因となった条件を調整してください。ここで使用した `kind`、`fault`、タグ、およびスコアの各フィールドは[結果スキーマ](../reference/schema.mdx)で定義されています。

@@ -1,0 +1,223 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Mapbox Geocoding v6 の比較
+description: Mailwoman と Mapbox Geocoding API v6（Temporary および Permanent）を、$5/1,000 件の保存課金、MapLibre 互換性、雑多な住所のパース、ローカルプライバシーの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mapbox"
+	title="Mapbox Geocoding と Mailwoman の比較"
+	subtitle="Mapbox はコンシューマー向けアプリ向けに高品質なベクター地図と Search Box / Geocoding v6 API を組み合わせて提供しています。一方で、$5/1,000 件の永続保存ティアが予算を超えたチーム、MapLibre GL へ移行したチーム、顧客住所を自社インフラ内に留める必要があるチームが Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Mapbox コスト削減額を計算 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万件の保存照合",
+			competitorLabel: "Mapbox Permanent",
+			competitorValue: "$4,500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "Temporary ティアでの保存",
+			competitorLabel: "Mapbox Temp",
+			competitorValue: "禁止",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "ベースマップのロックイン",
+			competitorLabel: "Mapbox SDK",
+			competitorValue: "プロプライエタリ",
+			mailwomanValue: "MapLibre / 任意",
+		},
+		{
+			label: "ブラウザ WASM パーサー",
+			competitorLabel: "Mapbox",
+			competitorValue: "リモート API",
+			mailwomanValue: "通信 0 回",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mapbox"
+	competitorPoints={[
+		"すでに Mapbox GL JS やモバイル Navigation SDK を契約しており、商用 POI 検索やターンバイターン交通情報を 1 社の請求にまとめたい。",
+		"照合が一時的な検索バー利用（月間 10 万件未満）に限られており、座標を自社データベースに保存しない。",
+		"ローカルの SQLite バンドルを一切管理したくない。",
+	]}
+	mailwomanPoints={[
+		"座標を自社データベースに永続保存しており、Mapbox の $5/1,000 件 Permanent Geocoding ティア（100 万件で月額 $4,500）を避けたい。",
+		"Mapbox GL JS から MapLibre GL や Protomaps へ移行済みで、それに合うオープンソースのジオコーディングおよびパース基盤を求めている。",
+		"顧客住所を自社 VPC やブラウザの外へ出せない条件で、バッチジオコーディング、CRM 重複排除、チェックアウトパースを実行している。",
+		"照合前に店舗名、部屋番号、CJK 文字列、私書箱を処理できる内蔵ニューラルパーサーが必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mapbox"
+	caption="Mapbox Geocoding v6 と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金と座標の保存",
+			rows: [
+				{
+					topic: "一時照合（Temporary）",
+					competitor: {
+						value: "10 万件無料、以降 $0.75/1,000 件",
+						detail: "Temporary Geocoding では、座標を自社データベースに保存・キャッシュすることが禁止されています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "Node.js、コンテナ、ブラウザセッションにわたってローカルで無制限に照合できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "座標の永続保存（Permanent）",
+					competitor: {
+						value: "50 万件まで $5/1,000 件、以降 $4/1,000 件",
+						detail: "Permanent Geocoding には無料枠がありません（100 万件で月額 $4,500）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永続保存を標準で許可",
+						detail: "オープンな公式住所台帳や OpenStreetMap に対して 1 度ジオコードすれば、座標を永続保持できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "アーキテクチャとパース",
+			rows: [
+				{
+					topic: "エコシステム適合性",
+					competitor: {
+						value: "プロプライエタリな Mapbox SDK",
+						detail: "Mapbox の商用規約に紐づくトークン課金型クラウド API です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ MapLibre・セルフホスト向けに設計",
+						detail: "MapLibre GL、Protomaps、PMTiles、および OSRM や Valhalla と自然に連携できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "クライアントサイドパース",
+					competitor: {
+						value: "✕ キー入力ごとに API 呼び出し",
+						detail:
+							"Search Box や Autofill はセッションまたはリクエスト単位で課金され、入力途中のユーザー文字も送信されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ブラウザ内 WebAssembly",
+						detail: "API キーやリクエスト課金なしで、タブ内で 1 行フォームをオフラインパースします。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "出典の透明性と BYOD",
+					competitor: {
+						value: "不透明な統合データセット",
+						detail: "行単位のデータ来歴確認や、ローカルのプライベート CSV SQLite オーバーレイには非対応です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 監査可能な出典情報と BYOD",
+						detail: "すべての結果にデータセット、収録時期、配置クラスを記録し、プライベートレイヤーにも対応します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+Mapbox Geocoding v6 Permanent 単価（50 万件まで $5/1,000 件、以降 $4/1,000 件）と Mailwoman の定額ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["mapbox-permanent"]} compact />
+
+<AddressDiff
+	heading="Mapbox は保存対象の集合住宅住所をどう扱うか"
+	intro="一致した座標を 1 件でも永続保存する場合、Mapbox の無料一時ティアは使えず、$5/1,000 件の Permanent Geocoding が必要になります。"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Mapbox Permanent"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="座標保存には $5/1,000 件の課金"
+	competitorMeta="バックエンドで一致した緯度・経度を保存する場合、無料枠のない Permanent エンドポイントを使用する必要があります。"
+	mailwomanOutcome="WASM でパース · ローカルでジオコード"
+	mailwomanMeta="ブラウザまたは Node.js 内で先頭の部屋番号を正確に抽出し、US National Address Database に対してローカル解決して座標を永続保存します。"
+/>
+
+## Mapbox から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "$5/1,000 件の Permanent Geocoding 課金を終わらせる",
+			body: "配送拠点、物件一覧、分析テーブルに座標を保存した時点で Mapbox の無料一時ティアから外れ、$5/1,000 件の Permanent Geocoding（100 万行で月額 $4,500）が課金されます。Mailwoman の定額ライセンスはどの規模でも月額 $250 のままです。",
+		},
+		{
+			title: "MapLibre と Protomaps への移行を完結させる",
+			body: "Mapbox GL JS をオープンソースの MapLibre GL へ置き換えたチームでも、ジオコーディングだけ Mapbox に課金し続けているケースが多くあります。Mailwoman は最後に残るプロプライエタリ部分を 1 GB 未満の SQLite ジオコーダーとニューラルパーサーへ置き換えます。",
+		},
+		{
+			title: "チェックアウトと CRM の住所を自社境界内に保つ",
+			body: "送信前にブラウザ WebAssembly で住所をパースし、自社 VPC 内でジオコーディングすることで、公開 API トークンの露出や第三者への PII 送信を防ぎます。",
+		},
+		{
+			title: "正確な出典来歴と配置粒度を検証できる",
+			body: "Mailwoman はルーフトップ、入口、通り、郵便番号の一致を明確に区別し、すべての結果に由来する公式住所台帳または OpenStreetMap スナップショットを返します。",
+		},
+	]}
+/>
+
+詳細は [Mapbox の料金](https://www.mapbox.com/pricing)を参照してください。
+
+<CompareCTA
+	heading="MapLibre と Mailwoman を定額コストで組み合わせる"
+	lead="$5/1,000 件の Permanent Geocoding 課金を、ローカルパース、オープンな公式住所台帳、永続的な座標保存へ置き換えられます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "ブラウザ住所パース", to: "/features/browser-address-parsing" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

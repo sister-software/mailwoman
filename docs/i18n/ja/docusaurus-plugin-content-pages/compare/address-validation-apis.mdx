@@ -1,0 +1,260 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と住所検証 API（Smarty、Loqate、Melissa、Lob）の比較
+description: Mailwoman と Smarty、Loqate、Melissa、Informatica AddressDoctor、Lob、Delhivery、Shiprocket を、住所パース、インドおよび東南アジアのカバレッジ、ルーフトップジオコーディングのコスト（$10〜$41+/1,000 件 vs $250/月）、USPS CASS/DPV の適用範囲で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="検証 API"
+	title="Smarty、Loqate、Melissa、Lob と Mailwoman の比較"
+	subtitle="専用の郵便住所検証サービスは、物理郵便物の発送に USPS CASS/DPV の配達可否認証や Royal Mail PAF の照合が必要な場合に強みを発揮します。一方で、雑多な入力文字列のパース、CRM の重複排除、ルーフトップ座標の取得だけのために 1,000 回あたり $10〜$41+ を支払っているチームが、Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "検証コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "住所検証ガイド", to: "/features/address-validation", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万件の場合",
+			competitorLabel: "Loqate / Lob",
+			competitorValue: "$10K–$41K/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty / Lob",
+			competitorValue: "認証済み",
+			mailwomanValue: "CASS/DPV 非対応",
+		},
+		{
+			label: "顧客 PII の送信先",
+			competitorLabel: "クラウド検証サービス",
+			competitorValue: "ベンダー SaaS",
+			mailwomanValue: "ローカル / エアギャップ",
+		},
+		{
+			label: "自由記述の非住所データ除外",
+			competitorLabel: "ルール型検証サービス",
+			competitorValue: "課金対象エラー",
+			mailwomanValue: "92.75% ローカル棄却",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "india-sea", label: "インド・東南アジアのカバレッジ" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "Mailwoman が適する用途" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty、Loqate、Melissa、または Lob"
+	competitorPoints={[
+		"大量の物理郵便物を印刷・発送しており、郵便割引の適用条件として USPS CASS 認証、DPV 配達可否確認、または NCOA 住所変更更新が法的に必要である。",
+		"商用の Royal Mail PAF や、配送事業者独自の郵便受け実在確認（例: Suite 4B で現在郵便物を受け取れるかの確認）が必要である。",
+		"各国の商用郵便データ契約をホスト型 SaaS ベンダーに代行してもらいたい。",
+	]}
+	mailwomanPoints={[
+		"1 行フォームのパース、レコードの標準化、CRM テーブルの重複排除、ルーフトップのジオコーディングのためだけに、1,000 件あたり $10〜$41 の検証クレジットを支払っている。",
+		"ローカルで事前クレンジング、パース、非住所テキストの除外を行い、実際に郵便発送する最終住所だけを CASS/DPV 検証サービスへ送信したい。",
+		"医療、保険、フィンテック、行政などの規定により、顧客の氏名や住所をサードパーティの検証 SaaS API へ送信できない。",
+		"OS AddressBase Core などの国内データセットをすでにライセンス保有しており、26 の国のオープンな公式住所台帳と並べてローカルで運用したい。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty / Loqate / Lob"
+	caption="住所検証 API と Mailwoman の比較"
+	groups={[
+		{
+			title: "適用範囲と郵便認証",
+			rows: [
+				{
+					topic: "USPS CASS / DPV / NCOA",
+					competitor: {
+						value: "✓ 配達可否の公式認証",
+						detail: "有効な USPS 配達ポイント、空き家フラグ、郵便割引の適用可否を検証します。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ CASS/DPV 認証には非対応",
+						detail:
+							"Mailwoman は USPS の郵便受け実在認証ではなく、構造パース、郵便番号の構文チェック、地理的位置の解決を行います。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "雑多な入力のパースと重複排除",
+					competitor: {
+						value: "従量課金のリモート呼び出し",
+						detail: "誤記、配達メモ、社内 ETL の再実行でも照合ごとに課金されます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 回数無制限のローカル・ニューラルパーサー",
+						detail:
+							"店舗名、集合住宅、私書箱、交差点、CJK 文字列をローカルでパースし、非住所テキストを 92.75% の精度で棄却します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ルーフトップジオコーディングと BYOD",
+					competitor: {
+						value: "上位アドオン SKU",
+						detail: "ルーフトップ座標は上位プラン（Smarty Rooftop、Loqate Geocode など）に含まれることが多くなります。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ローカル SQLite レイヤーを同梱",
+						detail:
+							"26 の国のオープン公式住所台帳と OpenStreetMap に対応し、独自の顧客テーブルや OS AddressBase テーブルも併用できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "コスト構造とデータ所在地",
+			rows: [
+				{
+					topic: "1,000 回あたりの公開単価",
+					competitor: {
+						value: "$10〜$41+/1,000 回（公開単価）",
+						detail:
+							"Lob Growth は約 $10/1,000 回、Google Address Validation は $17/1,000 回、Loqate のクレジットパックは約 $41/1,000 回です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "月間 5 万件でも 5,000 万件でも、同じ定額料金でクレンジングを実行できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "顧客 PII のデータ所在地",
+					competitor: {
+						value: "サードパーティのクラウド SaaS",
+						detail:
+							"顧客住所はすべて外部ベンダーの API へ送信されます（Melissa は個別見積もりで従来のオンプレミスバイナリも提供しています）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ローカル、VPC、ブラウザ、エアギャップ",
+						detail: "外部テレメトリを一切送信せず、自社のランタイムまたはブラウザタブ内で完結します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インドおよび東南アジアにおける配達可否検証 \{#india-sea\}
+
+米国の USPS CASS や英国の Royal Mail PAF を前提に設計された郵便認証 API は、南アジアおよび東南アジアでは構造的な制約に直面します。これらの地域では、国の郵便事業者が欧米の PAF に相当する通りレベルの配達ポイントデータを公開しておらず、実際の住所にはランドマーク、小地区、路地（`gang`、`soi`）、行政区画（`RT/RW`、`barangay`、`tambon`）が混在しています。
+
+**インド（`IN`）**、**インドネシア（`ID`）**、**タイ（`TH`）**、**ベトナム（`VN`）**、**フィリピン（`PH`）**における各ベンダーの公開参照データカバレッジは以下のとおりです（2026-12-18 時点で各社公式ドキュメントを確認）。
+
+| プロバイダー                  | インド（`IN`）              | インドネシア（`ID`）        | タイ（`TH`）                | ベトナム（`VN`）            | フィリピン（`PH`）              | 備考                                                                                                                                                                                                                                     |
+| ----------------------------- | --------------------------- | --------------------------- | --------------------------- | --------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loqate**                    | `L4-` 検証 · `L4` ジオ      | `L4-` 検証 · `L4` ジオ      | `L4-` 検証 · `L4` ジオ      | `L4-` 検証 · `L4` ジオ      | `L3` 検証 · `L3` ジオ           | `L4-` は敷地ポイントカバレッジが `< 50%` であることを示し、`L3` は通り（thoroughfare）レベルです。エンタープライズ向けボリューム料金は個別見積もりです。                                                                                 |
+| **Melissa**                   | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-5`              | `AV-4` · `G-4`                  | `AV-4` は敷地レベル（`AV-5` の配達ポイントより 1 段下）です。`G-5` はルーフトップ、`G-4` は補間ルーフトップであり、エンタープライズ料金は個別見積もりです。                                                                              |
+| **Smarty**                    | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `DeliveryPoint` · `Premise` | `Thoroughfare` · `Thoroughfare` | International Street API の公開最大住所精度およびジオコード精度です。国際向け別 SKU として課金されます。                                                                                                                                 |
+| **Informatica AddressDoctor** | 国別ライセンスパック        | 国別ライセンスパック        | 国別ライセンスパック        | 国別ライセンスパック        | 国別ライセンスパック            | Address Verification の国別データファイルを通じて 5 か国すべてに対応しています。精度は都市部の敷地・通りから郵便番号・市区町村フォールバックまで変動し、国別の詳細表は顧客ポータル上で提供されます（エンタープライズ個別見積もりのみ）。 |
+
+### 配送実績に基づくインド物流インテリジェンスと郵便 PAF 検証の比較 \{#outcome-trained-indian-logistics-intelligence-vs-postal-paf-validation\}
+
+India Post は欧米型の通りレベル PAF を公開していないため、インドの EC 物流事業者は郵便ファイル検証ではなく、**配送実績で学習した住所インテリジェンス**を構築しています。
+
+- **Delhivery Maps（`GeoNaksha LLM`）** は、**18,800 以上の PIN コードにわたる 40 億件以上の配送完了実績**（1 日あたり `3M+` 件の配送）を用いて、ランドマークを多く含む非定型なインド住所のパース、補正、ジオコーディングを行います。さらに、指定期間内に Delhivery がその住所へ実際に配送したかを確認する Visit Verification API も提供しています（エンタープライズ個別見積もり）。
+- **Shiprocket Sense** は、インド向け NLP 住所パースと品質スコアリングに、配送ネットワーク上の**返送（Return-to-Origin）リスク予測**を組み合わせ、不完全・曖昧・高リスクな代金引換（COD）注文を発送前に検出します（エンタープライズ個別見積もり）。
+
+これらのプラットフォームが予測するのは、**配達員がその場所を見つけて代金引換配送を完了できるかどうか**です。この役割は USPS CASS/PAF の郵便受け認証とも、Mailwoman のローカルエンジンとも異なります。Mailwoman の登録済み `IN`（`en-Latn`）サポート目標は現在 **`locality` 深度**であり、オフラインで決定論的に `~3.8 m` 精度へ復号できる India Post DIGIPIN、オプションの OpenStreetMap、および独自の配達ポイントテーブル向け BYOD SQLite と組み合わせて利用できます。非構造化なインドおよび東南アジアのチェックアウト文字列のパース、ジャンク入力の除外、自社の配送履歴テーブルのマウントを定額コストでローカル実行し、配送ネットワークの配達履歴が必要な場合は物流事業者の返送リスク API や地域特化プロバイダーと併用してください。各地域の詳細比較については、[Mappls（MapmyIndia）](/compare/mappls)、[Ola Maps](/compare/ola-maps)、[GrabMaps](/compare/grabmaps)、[NextBillion.ai](/compare/nextbillion)、[OneMap（シンガポール）](/compare/onemap)を参照してください。
+
+## インタラクティブなコスト比較 \{#cost\}
+
+Smarty US Address Verification、Postcoder UK PAF、Loqate Address Capture、Lob US Address Verification、Google Address Validation Pro、および Radar Validation の公開単価と Mailwoman の定額ライセンスを比較できます。[Smarty と Mailwoman の比較](/compare/smarty)や [Postcoder と Mailwoman の比較](/compare/postcoder)の詳細ページもあわせて参照してください。
+
+<PricingCalculator
+	providerIDs={[
+		"smarty-us-verification",
+		"postcoder-uk-address",
+		"loqate-capture",
+		"google-address-validation",
+		"lob-verification",
+		"radar-validation",
+	]}
+	compact
+/>
+
+<AddressDiff
+	heading="クラウド検証 API は店舗名や部屋番号が混在した入力をどう処理するか"
+	intro="ユーザーは店舗名と部屋番号を 1 つのチェックアウト入力欄にそのまま貼り付けることがよくあります。ノイズを含む入力テキストに対する各アプローチのコストを比較します。"
+	input="Joe's Coffee 350 5th Ave Apt 4B NY 10118"
+	competitorName="クラウド検証 API"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="試行のたびに有料クレジットを消費"
+	competitorMeta="店舗名の混入、書式崩れ、変更のないフォームの再送信でも 1 回あたり $0.01〜$0.04+ が課金されます。"
+	mailwomanOutcome="ローカルで 0 円のままクレンジング・構造化"
+	mailwomanMeta="Node.js やブラウザ内で構造をパース・検証するため、外部 CASS/DPV への支出を抑えられます。郵便認証が不要な場合は完全に置き換えられます。"
+/>
+
+## Mailwoman が郵便検証サービスを置き換える（または前段に配置する）ケース \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "パースとジオコーディングに郵便認証の単価を払わない",
+			body: "多くのチームは、実際に必要なのが 1 行フォームのパース、郵便番号の構文検証、CRM の重複排除、ルーフトップ座標の取得だけであるにもかかわらず、Loqate、Smarty、Lob を契約しています。Mailwoman はこれら 4 つすべてをローカルの定額ライセンス（条件を満たすチームは月額 $250、それ以上は Enterprise 契約）で処理します。",
+		},
+		{
+			title: "CASS/DPV の前段フィルターとして Mailwoman をローカル配置する",
+			body: "最終的な配送ラベルに USPS DPV の配達可否確認がどうしても必要な場合でも、まず Mailwoman でローカルにパース・重複排除し、非住所テキストを棄却（92.75%）することで、構造的に完全な一意の発送対象住所だけを後段の検証サービスへ送信できます。",
+		},
+		{
+			title: "規制対象の顧客住所を VPC 内に留める",
+			body: "患者記録、保険契約、KYC オンボーディングフォームなどの情報は、自社のネットワーク境界内、またはフォーム送信前であればユーザーのブラウザタブ内に留まります。",
+		},
+		{
+			title: "国別クレジットパックではなく 215 以上の地域を 1 つのパーサーでカバーする",
+			body: "従来の検証サービスでは高額な従量倍率の国際クレジットパックを別途購入する必要があります。Mailwoman はラテン文字と CJK 文字をカバーする単一の 22 MB グローバルモデルを標準で同梱しています。",
+		},
+	]}
+/>
+
+詳細は [Loqate の料金](https://www.loqate.com/en-us/pricing/)、[Loqate の国別データカバレッジ](https://docs.loqate.com/data-coverage/introduction)、[Melissa の国別カバレッジ](https://docs.melissa.com/other/data-coverage-by-country-index.html)、[Smarty International Street API リファレンス](https://www.smarty.com/docs/apis/international-street-api/reference)、[Informatica Address Verification](https://www.informatica.com/products/data-quality/informatica-address-verification.html)、[Lob の料金](https://www.lob.com/pricing)、[Delhivery Maps](https://www.delhivery.com/maps)、[Shiprocket Sense](https://www.shiprocket.in/sense/) を参照してください。
+
+<CompareCTA
+	heading="レコード単位の課金なしで住所を検証・構造化する"
+	lead="数百万行に対してローカルで入力パースと重複排除を実行してから、後段の USPS CASS 呼び出しが本当に必要かを判断できます。"
+	links={[
+		{ label: "入力時の住所検証", to: "/features/address-validation" },
+		{ label: "レコード重複排除", to: "/features/record-deduplication" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

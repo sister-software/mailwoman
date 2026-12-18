@@ -1,0 +1,146 @@
+---
+title: GitHub Actions と GitLab CI で住所台帳の QA を自動化する
+description: mailwoman/register-validate-action または GitLab CI テンプレートを使用して、すべてのプルリクエストでオフラインの ISO 19160-3 住所台帳監査とスナップショット差分エクスポートを実行します。
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# GitHub Actions と GitLab CI で住所台帳の QA を自動化する
+
+破損した CSV や `detail.db` スナップショットが下流へ出荷される前に、自治体や顧客の住所台帳をすべてのプルリクエストで自動監査します。
+
+[`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) リポジトリは、`mailwoman register validate` を GitHub Actions 向けにラップしており（[GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) で公開）、[openCode.de](https://opencode.de) およびセルフホスト GitLab ランナー向けの対応する GitLab CI テンプレートも同梱しています。監査は外部ジオコーディング API を一切呼び出さず、CSV または封印済み SQLite スナップショットに対して実行されます。なお標準の CI 構成では、テンプレート、コンテナイメージ、または CLI のダウンロードが発生します。
+
+## 前提条件
+
+- 生の住所 CSV（US DOT NAD、NENA NG911、OpenAddresses、OS AddressBase Core、または JSON 列マップ付きのカスタムヘッダー）、あるいは封印済みの Mailwoman `detail.db` スナップショットを含む GitHub Actions または GitLab CI リポジトリ。
+- スナップショット差分エクスポートを行う場合：前回リリースの封印済み `detail.db` ファイル。
+
+## 1. 生 CSV 台帳向けに GitHub Action を追加する
+
+`mailwoman/register-validate-action@v1` を使用するワークフローステップを追加します。このアクションは実行ごとに JSON レポートと自己完結型の HTML ISO 19160-3 レポートを生成し、欠陥サマリー表を `$GITHUB_STEP_SUMMARY` へ書き込み、`actions/upload-artifact@v4` でレポートアーティファクトをアップロードした後に `strict` 判定を適用するため、失敗した実行でも診断レポートが確実に添付されます。
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+NAD、OpenAddresses、および OS AddressBase Core の標準ヘッダーは自動検出されます。自治体独自の列ヘッダーを使用する場合は `column-map: path/to/columns.json` を指定してください。
+
+## 2. 封印済み `detail.db` を監査しスナップショット差分フィードを出力する
+
+封印済み SQLite 住所ポイントレイヤーを前回スナップショットと比較して検証し、増分 GeoJSON 差分（`added`、`modified`、`retired`）を出力するには、`input-detail`、`diff-against`、および任意で `profile`（`standard` または `google-content-partners`）を指定します。
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. アクションの入力と出力
+
+### 入力
+
+| 入力                | デフォルト             | 説明                                                                                                                     |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `input-csv`         | `""`                   | 生 CSV 住所台帳へのパス。`input-detail` と排他です。                                                                     |
+| `input-detail`      | `""`                   | 封印済み `detail.db` SQLite データベースへのパス。`input-csv` と排他です。                                               |
+| `country`           | `""`                   | CSV 行に記録する ISO 3166-1 alpha-2 国コード（例：`US`、`GB`、`FR`、`DE`）。                                             |
+| `column-map`        | `""`                   | `input-csv` 用の JSON 列マッピングファイルへのパス。                                                                     |
+| `license`           | `""`                   | `input-csv` の SPDX ライセンス式。義務チェック用の合成マニフェストに書き込まれます。                                     |
+| `strict`            | `"true"`               | エラー深刻度の ISO 19160-3 欠陥が存在する場合に非ゼロ終了するかどうか（`"true"` または `"false"`）。                     |
+| `diff-against`      | `""`                   | GeoJSON 差分フィードを出力するための、前回封印済み `detail.db` スナップショットへのパス。                                |
+| `profile`           | `""`                   | 差分フィードのフィーチャスキーマ（`"standard"` または `"google-content-partners"`）。`diff-against` が必須です。         |
+| `report-name`       | `"register-qa-report"` | 生成ファイル（`<name>.html`、`<name>.json`、任意の `<name>.diff.geojson`）およびアーティファクトアップロードのベース名。 |
+| `mailwoman-version` | `"latest"`             | `mailwoman-ref` が空の場合にインストールする `mailwoman` の npm バージョン。                                             |
+| `mailwoman-ref`     | `""`                   | npm からインストールする代わりに `sister-software/mailwoman` のソースからビルドする Git ref。                            |
+
+`input-csv` と `input-detail` は、どちらか一方のみを必ず指定してください。
+
+### 出力
+
+| 出力             | 説明                                                                   |
+| ---------------- | ---------------------------------------------------------------------- |
+| `verdict`        | 監査判定（`pass` または `fail`）。                                     |
+| `report-html`    | 自己完結型の HTML ISO 19160-3 レポートへのパス。                       |
+| `report-json`    | JSON 形式の ISO 19160-3 レポートへのパス。                             |
+| `report-summary` | `$GITHUB_STEP_SUMMARY` に書き込まれた Markdown サマリーへのパス。      |
+| `diff-geojson`   | `diff-against` 指定時の GeoJSON 差分フィードへのパス（未指定時は空）。 |
+| `error-count`    | 検出されたエラー深刻度の ISO 19160-3 問題カテゴリ数。                  |
+| `warning-count`  | 検出された警告深刻度の ISO 19160-3 問題カテゴリ数。                    |
+
+## 4. GitLab CI / openCode.de テンプレートを実行する
+
+[openCode.de](https://opencode.de) またはセルフホスト GitLab インスタンスを運用する公的機関は、`templates/.gitlab-ci.yml` をインクルードできます。このテンプレートは `mailwoman register validate` を実行し、JSON・HTML・JUnit XML レポート（GitLab のマージリクエストテストウィジェット用）を書き出し、`artifacts: when: always` ですべてのレポートをアップロードしたうえで `REGISTER_STRICT` を適用します。
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+上記のホステッド例にある明示的な `image:` 指定は、古い `v1` テンプレートでも動作します。修正版テンプレートでは、`image:` を省略したジョブはデフォルトで `node:24-slim` を使用し、`MAILWOMAN_NODE_IMAGE` で上書きできます。
+
+### パブリックインターネット接続なしで実行する
+
+レビュー済みコミットからテンプレートを `.gitlab/mailwoman-register-validate.yml` へコピーし、利用側リポジトリにコミットしてください。内部レジストリへアクセスできる Docker ランナーと、Node.js 24、Bash、およびバージョン固定された Mailwoman CLI がすでに `PATH` 上に入っているイメージを使用します。例の image 参照は、できればダイジェストで固定した社内イメージに置き換えてください。
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+`include:local` を使うことで、GitLab がパイプラインを作成する際の GitHub 取得を回避できます。このジョブはテンプレートのブートストラップを上書きし、CLI が見つからない場合に npm を試行するのではなく即座に失敗させます。GitLab、ランナー、およびレジストリは、隔離ネットワーク内から相互に到達可能である必要があります。
+
+## 5. 動作するサンプルリポジトリを確認する
+
+GitHub Actions 上で検証済みの、正常データと欠陥データを含む合成自治体住所台帳スナップショットを備えた完全なサンプルリポジトリについては、[`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example) をクローンまたは閲覧してください。
+
+## 関連ドキュメント
+
+- [住所台帳を監査しスナップショット差分をエクスポートする](./audit-address-registers.mdx) — ローカルの CLI から `mailwoman register validate` を実行する手順。
+- [公的機関向け住所台帳 QA](/features/public-agency-register-qa) — 公共部門向けの概要と ISO 19160-3 チェック項目の詳細。
+- [独自住所レイヤーの構築と Ordnance Survey API 連携](./bring-your-own-address-data.mdx) — CSV から封印済み `detail.db` スナップショットをコンパイルする手順。
+- [国内主権スタックをデプロイする](./sovereign-in-country.mdx) — エアギャップ環境とライセンス義務ルール。

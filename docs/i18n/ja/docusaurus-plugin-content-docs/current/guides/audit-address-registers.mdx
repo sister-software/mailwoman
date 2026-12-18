@@ -1,0 +1,97 @@
+---
+title: 住所台帳を監査しスナップショット差分をエクスポートする
+description: 封印済み住所ポイントデータベースに対して ISO 19160-3 品質チェックをオフラインで実行し、連続するスナップショット間のレコード単位 GeoJSON 差分フィードを出力します。
+role: guide
+verified-with: mailwoman v12.6.0 (mailwoman register validate)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 住所台帳を監査しスナップショット差分をエクスポートする
+
+新しい国の公的住所台帳や顧客の住所台帳を本番環境へ投入する前に、破損した座標、同一座標への重複集積（スタッキング）、欠落した郵便番号、および列ヘッダーの混入を検出します。
+
+`mailwoman register validate` は任意の封印済み `detail.db` または生の住所 CSV（`--csv`）に対してオフラインで実行でき、自己完結型の HTML または JSON による ISO 19160-3 品質レポートを生成し、`--strict` 指定時はエラー深刻度の検出で CI を失敗させ、さらに連続するスナップショット間のレコード単位 GeoJSON 差分フィードをエクスポートします。
+
+## 前提条件
+
+- <NodeRequirement />
+  、および `mailwoman` のインストール。
+- 生の住所 CSV ファイル（NAD、OpenAddresses、OS AddressBase Core、または `--column-map` を用いたカスタムヘッダー）、あるいは封印済み `detail.db` 住所ポイントデータベース（マニフェストメタデータおよびポリゴン包含による上位地域チェックを行う場合は、任意で付随する `lookup.db` および `wof-polygons.db`）。
+
+## 1. 生の住所 CSV を 1 ステップで監査する
+
+サービング用データベースを先に構築しなくても、生の CSV を直接監査できます。Mailwoman は空行以外のすべての行を、座標を NULL 許容とした一時 SQLite ファイルへ可逆的にステージングするため、欠損・非数値の座標、`(0, 0)` のヌルアイランド行、範囲外の座標、空の通り・番地セル、および混入したヘッダー行を漏れなく集計できます。
+
+```sh
+npx mailwoman register validate \
+	--csv /srv/exports/city-addresses-v2.csv \
+	--country US \
+	--license CC0-1.0 \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+US DOT NAD、OpenAddresses（`NUMBER,STREET,UNIT,CITY,DISTRICT,REGION,POSTCODE,LON,LAT`）、および OS AddressBase Core（`BUILDING_NUMBER,STREET_NAME,SUB_BUILDING,TOWN_NAME,POSTCODE,LATITUDE,LONGITUDE,UPRN`）の標準ヘッダーは自動推論されます。自治体独自の列名を使用する場合は `--column-map <json-path>` を指定し、`--policy` ルールに対してライセンス義務を監査する場合は `--license <spdx>` を指定してください。
+
+## 2. `detail.db` に対してオフライン ISO 19160-3 品質レポートを実行する
+
+外部スタイルシートや CDN リクエストを一切含まない自己完結型の HTML 監査レポートを生成し、エラー深刻度の問題がある場合は非ゼロで終了します。
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+各監査では、次の 5 つの観点を検査します。
+
+- **完全性（Completeness）：** 郵便番号、通り、番地、配置種別（placement）、`source_record_id`、市区町村の欠損、およびライフサイクル `status` の内訳。
+- **座標妥当性（Coordinate validity）：** WGS84 の範囲外の値、非有限数、および `(0, 0)` ヌルアイランド座標。
+- **重複とスタッキング（Duplicates and stacking）：** 同一座標に重なったクラスタおよび重複住所ペア。
+- **取り込み時の混入物（Ingestion artifacts）：** プレースホルダー接尾辞（`_1`）、混入した CSV ヘッダー、および通り・市区町村の重複値。
+- **上位地域とライセンス（Ancestry and licensing）：** オプションの Who's On First ポイントインポリゴン不一致、`layer_manifest` の来歴、およびライセンス義務に関する検出結果。
+
+結果を自動パイプラインやダッシュボードへ取り込む場合は `--format json` を指定します。
+
+## 3. レコード単位の GeoJSON スナップショット差分をエクスポートする
+
+連続する 2 つの台帳スナップショット（`v1` と `v2`）を比較し、差分 GeoJSON フィード（`added`、`modified`、`retired`。キーは `(source_id, source_record_id)`、フォールバックは `address_id`）を出力します。
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+## 4. Google Maps Content Partners 向けフィードをエクスポートする
+
+Google Maps Content Partners を対象とするパイプラインでは、`--profile google-content-partners` を指定します。
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+各 GeoJSON フィーチャのプロパティは、`operation`（`ADD`、`UPDATE`、または `DELETE`）、`source_record_id`、`country`、`street`、`house_number`、`unit`、`postcode`、`locality`、正規化済み `placement`、および付随する `lookup.db` マニフェストが存在する場合はそこから読み取った `snapshot_date` へマッピングされます。
+
+## 関連ドキュメント
+
+- [GitHub Actions と GitLab CI で住所台帳の QA を自動化する](./automate-register-qa-ci.mdx) — プルリクエストごとに `mailwoman/register-validate-action@v1` または openCode.de 向け GitLab CI テンプレートを実行する手順。
+- [公的機関向け住所台帳 QA](/features/public-agency-register-qa) — 公共部門向けの概要と CI ワークフローのまとめ。
+- [国内主権スタックをデプロイする](./sovereign-in-country.mdx) — エアギャップ環境内で監査を実行する構成。
+- [独自住所レイヤーの構築と Ordnance Survey API 連携](./bring-your-own-address-data.mdx) — 顧客 CSV からプライベート `detail.db` レイヤーを作成する手順。
+- [CLI リファレンス](../reference/cli.mdx) — `mailwoman register validate` の全フラグ一覧。

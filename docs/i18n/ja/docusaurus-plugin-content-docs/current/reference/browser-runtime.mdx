@@ -1,0 +1,51 @@
+---
+title: ブラウザランタイムとバイナリアーティファクト
+description: Mailwoman の Rust WebAssembly SIMD カーネル、バイナリ MWN1 重み、GLX1/PCB1 ルックアップテーブル、Web Worker 実行、および HTTP Range による SQLite 読み取りのリファレンスです。
+role: reference
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+# ブラウザランタイムとバイナリアーティファクト
+
+このリファレンスでは、ブラウザ上での住所パース（`@mailwoman/neural` および `@mailwoman/browser-runtime`）とブラウザ側での SQLite Range ルックアップ（`@mailwoman/resolver-wof-wasm`）を支えるバイナリ形式、メモリプロファイル、およびワーカーアーキテクチャを説明します。手順に沿った導入方法は[ブラウザで住所をパースする](../guides/parse-in-browser.mdx)を参照してください。
+
+## Rust WebAssembly 推論カーネル
+
+`WebNeuralWASMRunner`（`@mailwoman/neural/web/wasm-runner`）は、ONNX Runtime Web に依存せず、16 バイトアラインメントされた Mailwoman の int8 `model.mwn1` 重みを WebAssembly 上で直接実行します。
+
+| アセット / 指標          | 実測値（v12.2.0 ビルド） | 備考                                                                                             |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `neural-infer-simd.wasm` | `83.6 KB`（`85,608 B`）  | `wasm32-simd128` 対応ブラウザのデフォルトカーネル（`diagnostics.backend: "neural-wasm-simd"`）。 |
+| `neural-infer.wasm`      | `80.3 KB`                | スカラー版への自動フォールバック（`diagnostics.backend: "neural-wasm-scalar"`）。                |
+| `model.mwn1` 重み        | `21.78 MiB`              | 統一グローバル byte-stem int8 パーサー重み。                                                     |
+| WASM リニアメモリピーク  | `25.31 MiB`              | 固定割り当てで、推論中にリニアメモリの拡張は発生しません。                                       |
+
+両方の WASM バイナリは `@mailwoman/neural` に同梱されています。Vite などのバンドラーでは、`@mailwoman/neural/wasm/neural-infer-simd.wasm?url` 経由でハッシュ付き静的アセットとしてバイナリを出力し、その URL を `wasmRunner.wasmURL` に渡せます。
+
+## コンパクトなバイナリルックアップテーブル
+
+補助レキシコンは静的ホストまたは CDN 上で `model.mwn1` と同じ場所に配置してください。`loadNeuralClassifierFromURLs` は `modelURL` と `model-card.json` からレキシコンの URL を導出し、`preferBinaryLexicons: true` が設定されている場合は JSON フォールバックより先にバイナリ `.bin` ファイルを探索します。
+
+| 形式   | アーティファクト例                | 実測サイズ  | 用途                                                                          |
+| ------ | --------------------------------- | ----------- | ----------------------------------------------------------------------------- |
+| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB` | `JSON.parse` によるメモリピークを生じないバイナリの地域名・表層語レキシコン。 |
+| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB` | 補助的な JS ヒープ割り当てを行わないスリム v7 デコーダー FST。                |
+| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB` | 二分探索用の郵便番号およびセクタープレフィックステーブル。                    |
+
+## メインスレッド外での Web Worker 実行
+
+`@mailwoman/browser-runtime`（`@mailwoman/browser-runtime/parser-worker/client` の `loadReleaseAssets` および `ParserWorkerClient`）を使用するアプリケーションでは、トークン化、WASM 推論、FST 事前確率、およびトレース処理を専用の Web Worker 内で実行するため、チェックアウトフォームでの入力中もメインスレッドの応答性が保たれます。
+
+## ブラウザでの多重化 SQLite Range 読み取り
+
+データベース全体をダウンロードせずにブラウザ側で地理ルックアップを行うため、`openRangeDatabase`（`@mailwoman/resolver-wof-wasm/httpvfs/database`）は開いている `.db` ファイルを `64 MiB` のチャンク LRU キャッシュを備えた単一の共有 `@sqlite.org/sqlite-wasm` Web Worker 上に多重化します。
+
+- ホストが `Cross-Origin-Opener-Policy: same-origin` および `Cross-Origin-Embedder-Policy: require-corp` を送信している場合、ネストされた `fetch-helper.js` ワーカーが `SharedArrayBuffer` と `Atomics` を介して HTTP バイトレンジを非同期で読み取ります。
+- クロスオリジン分離ヘッダーがない場合、ワーカーは同期 XHR による Range 読み取りにフォールバックします。
+
+## 関連項目
+
+- 段階的な Vite 統合手順については、[ブラウザで住所をパースする](../guides/parse-in-browser.mdx)を参照してください。
+- Node.js のパッケージ境界と環境変数については、[パッケージとランタイム](./packages-and-runtime.mdx)を参照してください。
+- ダウンロード可能な地理データバンドルについては、[データとロケール](./data-and-locales.mdx)を参照してください。

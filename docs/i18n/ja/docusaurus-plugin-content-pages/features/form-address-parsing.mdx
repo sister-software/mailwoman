@@ -1,0 +1,70 @@
+---
+title: フォーム住所パース
+description: チェックアウトや受付フォームの 1 行入力を、数ミリ秒で構造化された部屋番号、通り名、市区町村、郵便番号へ変換します。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="フォーム住所パース"
+	title="7 つの住所入力欄による注文離脱をなくす"
+	lead="チェックアウトの入力欄が増えるほどコンバージョン率は低下します。一方で 1 行の自由入力を受け付けると、顧客が通り名の前に部屋番号を貼り付けたり、カンマを省いたり、1 行目に店舗名を書いたりしたときに後続の配送処理が破綻します。Mailwoman は乱れた 1 行を数ミリ秒で、正確な文字オフセット付きの通り名・部屋番号・市区町村・郵便番号フィールドへ変換します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "最初のパースを試す", to: "/start" },
+		{ label: "ブラウザで実行する", to: "/features/browser-address-parsing" },
+	]}
+/>
+
+## 顧客が貼り付ける入力をそのまま試す
+
+<ParserPlayground
+	compact
+	heading="乱れた 1 行のチェックアウト住所をパース"
+	lead="店舗名付き住所、部屋番号、海外の郵便番号、私書箱、配送メモなどを貼り付けて試せます。事前学習済みモデルは npm パッケージに同梱されており、データベースも外部 API も不要です。"
+/>
+
+## 正規表現による分割が配送処理を密かに壊す理由
+
+正規表現は `123 Main St, Austin, TX 78701` のようなテストケースでは QA を通過しますが、本番の購入者入力で破綻します。顧客が先頭に `Apt 4B` と書いたり、カンマを省いたり、番地の前に店舗名を入れたり、宅配便限定の荷物に私書箱を指定したりしても、フォームはエラーなしで送信され、倉庫で崩れた配送ラベルが印刷され、誤配送コストやサポート対応が発生します。
+
+Mailwoman は各入力をクエリ種別（`structured_address`、`po_box`、`intersection`、`postcode_only`、`locality_only`、`landmark`、または非住所テキストでの棄権）に分類し、すべての要素を正確な文字スパン付きで抽出します。
+
+| 顧客が入力した文字列                       | データベースに保存される構造化データ                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `Apt 4B 350 5th Ave New York NY 10118`     | `unit: Apt 4B`、`house_number: 350`、`street: 5th Ave`、`locality: New York`、`region: NY`、`postcode: 10118`       |
+| `Acme Coffee 221B Baker St London NW1 6XE` | `venue: Acme Coffee`、`house_number: 221B`、`street: Baker St`、`locality: London`、`postcode: NW1 6XE`             |
+| `PO Box 1420 Austin TX 78767`              | `po_box: PO Box 1420`、`locality: Austin`、`region: TX`、`postcode: 78767` — 宅配便で却下される前に私書箱として検出 |
+| `5th Ave & W 34th St, Manhattan`           | `street: 5th Ave`、`street: W 34th St`、`locality: Manhattan` — 配達可能な建物ではなく交差点として検出              |
+
+## 顧客の意図を上書きせずに入力時点でタイポを修正する
+
+無断の自動修正には危険があります。顧客が入力した見慣れない通り名を同じ市区町村内の別の道路へ書き換えてしまうと、元の入力をそのまま残すより深刻な誤配送を引き起こします。Mailwoman は正規化済みコンポーネントとあわせて元の文字列に対する文字オフセットマップを返すため、UI 上で欠落した番地や不正な郵便番号の箇所だけをハイライトし、決済前に顧客へ確認を促せます。
+
+```ts
+import { createParser } from "mailwoman"
+
+const parser = await createParser()
+const result = parser.parse("Apt 4B 350 5th Ave New York NY 10118")
+
+console.log(result.kind.kind) // "structured_address"
+console.log(result.components)
+```
+
+## 配送業者の追加手数料を招くエッジケースを捕捉する
+
+- **私書箱・宅配ロッカー：** チェックアウト完了前に、UPS や FedEx の陸送レーンから非物理住所を切り離せます（[私書箱を処理する](/guides/handle-po-boxes)）。
+- **交差点・ランドマーク：** 街角や公共のランドマークを、配達可能な建物番地から分離できます（[交差点を処理する](/guides/handle-intersections)、[ランドマーククエリを処理する](/guides/handle-landmark-queries)）。
+- **国別郵便番号チェック：** パース済みフィールドと国別郵便番号バリデーションを組み合わせ、送信前に誤入力された郵便番号を止められます（[住所入力バリデーション](/features/address-validation)、[EC チェックアウト](/features/ecommerce-checkout)）。
+
+<FeatureCTA
+	heading="壊れやすい住所正規表現を 22 MB のグローバルパーサーに置き換える"
+	lead="外部 API を一切呼ばずに、Node.js や TypeScript で部屋番号、番地、通り名、郵便番号、正確な文字スパンを抽出できます。"
+	links={[
+		{ label: "最初のパースチュートリアル", to: "/start" },
+		{ label: "EC チェックアウト入力受付", to: "/features/ecommerce-checkout" },
+		{ label: "C 版 libpostal と Mailwoman の比較", to: "/compare/libpostal" },
+	]}
+/>

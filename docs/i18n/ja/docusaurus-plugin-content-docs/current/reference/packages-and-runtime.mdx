@@ -1,0 +1,60 @@
+---
+title: パッケージとランタイム
+description: パッケージの選択、インストール済みデータの探索、およびディスク要件の確認方法を説明します。
+role: reference
+source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
+---
+
+# パッケージとランタイム
+
+住所をパースするには `mailwoman` をインストールしてください。座標を取得するには、リゾルバーと[地理データ](./data-and-locales.mdx)を追加します。
+
+## 最初のパースに向けたインストール
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+このパッケージには[最初の住所をパースする](../start.mdx)で使用する分類器とモデルが含まれています。アプリケーションからスコープ付きパッケージを直接インポートする場合は、別途インストールしてください。
+
+## パッケージ
+
+| パッケージ                        | 用途                         | 主な公開インターフェース                                                                                                     |
+| --------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI およびライブラリ         | `mailwoman`・`mw` コマンド、パース用の `mailwoman`、ジオコーディング用の `mailwoman/geocode`。                               |
+| `@mailwoman/neural`               | 分類器                       | `NeuralAddressClassifier`。                                                                                                  |
+| `@mailwoman/neural-weights-en-us` | モデルファイル               | 分類器によってロードされます。                                                                                               |
+| `@mailwoman/codex`                | 郵便規約                     | コンポーネントタグおよび国別ヘルパー。                                                                                       |
+| `create-mailwoman`                | プロジェクトスキャフォルダー | `npm create mailwoman`（`checkout-browser`、`api-docker`、`drop-in-proxy`、`warehouse-dedupe`、`byod-address-layer`）。      |
+| `@mailwoman/browser-runtime`      | ブラウザ WASM ランタイム     | `ParserWorkerClient` およびホスト型／ローカル型のブラウザジオコーディング（[ガイド](../guides/parse-in-browser.mdx)）。      |
+| `@mailwoman/maplibre-geocoder`    | MapLibre コントロール        | アクセシブルなジオコーダーコントロールおよび `MaplibreGeocoderApi` アダプター（[ガイド](../guides/maplibre-geocoder.mdx)）。 |
+| `@mailwoman/geocoder-service`     | ジオコーダーサービス         | ローカルジオコーダーエンジンおよび OS Data Hub 委譲（[ガイド](../guides/bring-your-own-address-data.mdx)）。                 |
+
+## サテライトクライアント・プラグイン・拡張機能
+
+| 連携                                                       | 配布元                                                                                                                                                                                   | ガイド                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **QGIS プラグイン**（`Mailwoman Address Geocoder`）        | [QGIS Plugins Repository](https://plugins.qgis.org/plugins/mailwoman/) & [`mailwoman/qgis`](https://github.com/mailwoman/qgis)                                                           | [QGIS プラグインを使う](../guides/use-qgis-plugin.mdx)                       |
+| **Python・Rust HTTP クライアント**（`mailwoman-client`）   | [PyPI](https://pypi.org/project/mailwoman-client/) & [crates.io](https://crates.io/crates/mailwoman-client)（+ `python-starter`、`rust-starter`）                                        | [Python および Rust クライアント](../guides/use-python-and-rust-clients.mdx) |
+| **GitHub Action・GitLab CI**（`register-validate-action`） | [GitHub Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate) & [`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) | [CI でレジスター QA を自動化する](../guides/automate-register-qa-ci.mdx)     |
+| **DuckDB 拡張機能**（`duckdb-mailwoman`）                  | [`mailwoman/duckdb-mailwoman`](https://github.com/mailwoman/duckdb-mailwoman)                                                                                                            | [DuckDB Spatial](../guides/duckdb-spatial.mdx)                               |
+| **PostgreSQL / PostGIS 拡張機能**（`pg_mailwoman`）        | [`mailwoman/pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman)                                                                                                                    | [PostgreSQL と PostGIS](../guides/postgis-enrichment.mdx)                    |
+
+## ランタイム変数とパス優先順位 \{#runtime-variables-and-path-precedence\}
+
+インストール環境で使用されているパスを確認するには `mailwoman doctor --verbose` を実行してください。
+
+| 変数                     | 動作                                                                                                                                                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAILWOMAN_DATA_ROOT`    | ダウンロード済みデータおよびランタイムアーティファクトのルートディレクトリ。デフォルトはプラットフォームのデータディレクトリです。                                                                                                                                               |
+| `MAILWOMAN_CANDIDATE_DB` | 候補データベースのパスを固定します。候補解決は、明示的な呼び出しオプション、この環境変数、アクティブ選択、データルート配下の慣例パスの順に確認します。固定したファイルが存在しない場合、候補パスは解決されません。WOF FTS バックエンドを選択するには `none` を指定してください。 |
+| `MAILWOMAN_WOF_DB`       | `--resolve-db` が指定されていない場合に、カンマ区切りの WOF 行政データベースパスを指定します。どちらも指定されていない場合、ジオコーディングはアクティブ選択の WOF 抽出データを読み込み、アクティブ選択に一覧がない場合はデータルート配下の慣例パスを読み込みます。              |
+| `MW_LOCALE`              | 呼び出し元がロケールを指定しない場合に、ランタイムパイプラインへ環境ロケールヒントを提供します。                                                                                                                                                                                 |
+| `MAILWOMAN_MODEL_CARD`   | ネイティブサーバーのヘルスレポートが最初に参照するモデルカードパスを指定します。ファイルが存在しないか読み取れない場合は、インストール済みの en-US 重みカード、次にリポジトリ内のコピーへフォールバックします。                                                                  |
+
+`MAILWOMAN_DATA_ROOT` はディレクトリを選択し、`MAILWOMAN_CANDIDATE_DB` と `MAILWOMAN_WOF_DB` はデータベースパスを固定します。公開リゾルバーが明示的なデータベースパスを受け付ける箇所では、明示的なパスが環境変数より優先されます。候補データベースの固定先が存在しない場合でも、WOF FTS バックエンドは利用可能なままになることがあります。ジオコーダーは存在しない固定 WOF パスをスキップし、有効なパスが 1 つも残らない場合にエラーを報告します。アクティブ選択に記載されたアーティファクトが読み取れない場合はエラーが発生します。各デプロイ環境で `mailwoman doctor` を実行し、有効なパスとデータベースを確認してください。
+
+## パッケージサイズ
+
+公開パッケージのバイト単位のサイズは `npm view mailwoman dist.unpackedSize` で確認できます。モデルパッケージについては `@mailwoman/neural-weights-en-us` を別途照会してください。いずれの数値にも依存パッケージや地理データベースは含まれません。バンドルサイズについては[ダウンロード可能なデータ](/product/limits-and-status)を参照してください。

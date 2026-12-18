@@ -1,0 +1,224 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Amazon Location Service の比較
+description: Mailwoman と AWS Amazon Location Service Places Geocode（Core および Stored）を、座標保存の課金、マルチクラウド可搬性、PII のデータ所在地、スタンドアロン住所パースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service と Mailwoman の比較"
+	subtitle="Amazon Location Service は、AWS IAM 内で完結し、ローカルファイルを持たずにマネージドな HERE や Grab のデータを利用したいチームに適しています。一方で、1,000 件あたり $4 の保存課金をなくしたい、AWS 外やエアギャップ環境で動かしたい、雑多な 1 行住所をローカルでパースしたいチームが Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "AWS コスト削減額を計算 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "月間 100 万件の保存照合",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "Core ティアでの保存",
+			competitorLabel: "Amazon Core",
+			competitorValue: "禁止",
+			mailwomanValue: "永続保存可能",
+		},
+		{
+			label: "クラウド・オフライン対応",
+			competitorLabel: "Amazon Location",
+			competitorValue: "AWS クラウド API",
+			mailwomanValue: "任意のホスト / ブラウザ",
+		},
+		{
+			label: "スタンドアロンパーサー",
+			competitorLabel: "Amazon Location",
+			competitorValue: "なし",
+			mailwomanValue: "22 MB 内蔵",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"ワークロードが AWS 内に限定されており、IAM ポリシーによる制御や AWS への請求統合のもとで、マネージドな GrabMaps（東南アジア）や HERE の商用 POI データを利用したい。",
+		"ターンバイターン経路検索、ジオフェンシング、デバイストラッカーを単一の AWS API でまとめて利用したい。",
+		"保存を伴うジオコーディング件数が少なく、1,000 件あたり $4 の従量課金が定額ライセンスより安価に収まる。",
+	]}
+	mailwomanPoints={[
+		"ジオコード済みの座標を Postgres、Snowflake、CRM に保存しており、Amazon Location の Core（$0.50/1,000 件）から Stored（$4/1,000 件）への 8 倍の単価上昇を避けたい。",
+		"マルチクラウド、オンプレミスデータセンター、Cloudflare Workers、またはエアギャップのソブリンネットワークで運用している。",
+		"外部 API を一切呼び出さず、Node.js やブラウザの WebAssembly 上で動作するスタンドアロンのニューラル住所パーサーが必要である。",
+		"出典レベルの来歴情報、独自のプライベート住所テーブル（BYOD）、およびオプションの OpenStreetMap レイヤーと分離された各国の公式住所台帳が必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="Amazon Location Service と Mailwoman の比較"
+	groups={[
+		{
+			title: "コストと保存ティア",
+			rows: [
+				{
+					topic: "一時照合（Core）",
+					competitor: {
+						value: "$0.50/1,000 件（保存不可）",
+						detail: "Core ティアでは、一時表示を超えて座標や派生結果を保存することが禁止されています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "件数にかかわらずローカルで無制限に照合できます。ホスティングおよびデータ費用は別です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "永続保存（Stored）",
+					competitor: {
+						value: "$4.00/1,000 件（100 万件で月額 $4,000）",
+						detail: "自社データベースへ結果を保存するには、Core の 8 倍の単価となる Stored SKU が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 月額 $250 で永続保存",
+						detail: "オープンデータライセンスのもと、レコード単位の保存課金なしで座標を永続保存できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "ランタイム、プライバシー、可搬性",
+			rows: [
+				{
+					topic: "デプロイ境界",
+					competitor: {
+						value: "AWS リージョンのみ",
+						detail: "AWS 認証情報と Amazon Location エンドポイントへのアウトバウンド API 呼び出しが必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 任意のクラウド、ブラウザ、エアギャップ",
+						detail: "Node.js、Docker、Cloudflare Workers、ブラウザの WebAssembly 上で 1 GB 未満の RAM で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパースと非住所除外",
+					competitor: {
+						value: "✕ リモート API のみ",
+						detail: "書式崩れの文字列や配達メモであっても、すべて課金対象の API リクエストを消費します。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ローカル 22 MB グローバルモデル",
+						detail: "オフラインで構成要素を抽出し、照合前に非住所テキストの 92.75% を棄却します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "プライベート住所レイヤーと監査証跡",
+					competitor: {
+						value: "商用プロバイダーのブラックボックス",
+						detail: "独自の顧客 CSV テーブルのマウントや、行単位のオープンデータ出典の確認はできません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ BYOD SQLite と出典情報",
+						detail: "国の公式データセットと並べて独自の顧客台帳をマウントし、結果ごとに出典スタンプを付与できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+任意の月間処理件数において、Amazon Location Service の Core（保存不可）および Stored（$4/1,000 件）の公開単価と Mailwoman の定額ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="Amazon Location は保存対象の法人住所をどう処理するか"
+	intro="先頭に会社名と部屋番号が付いた物流レコードが ERP に入力され、一致した座標を保存しようとすると、8 倍の SKU へ移行する必要があります。"
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="永続化には Stored 課金（$4/1,000 件）が必要"
+	competitorMeta="ERP や CRM に座標を保存するには Stored API ティアが必要となり、生の顧客レコードも AWS エンドポイントへ送信されます。"
+	mailwomanOutcome="ローカルでパース・ジオコード · 永続保存"
+	mailwomanMeta="先頭の会社名と部屋番号をローカルで分離し、自社 VPC 内で United States National Address Database と照合して座標を永続保存します。"
+/>
+
+## Amazon Location Service から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "永続保存に伴う 8 倍の単価ペナルティをなくす",
+			body: "Amazon Location の Core 単価（$0.50/1,000 件）は安価に見えますが、座標をデータベースに永続化した時点で $4.00/1,000 件の Stored 単価（100 万件で月額 $4,000）が適用されます。Mailwoman なら月額 $250 の単一ライセンスで、一致したすべての座標を永続保存できます。",
+		},
+		{
+			title: "AWS ロックインなしでどこでも実行する",
+			body: "Mailwoman は npm パッケージ、読み取り専用 SQLite を使うステートレスコンテナ、Cloudflare Worker、またはブラウザの WebAssembly モジュールとして動作します。AWS、GCP、Azure、欧州のソブリンクラウド、開発者のノート PC まで同じ住所エンジンで統一できます。",
+		},
+		{
+			title: "ジオコーディング前に雑多なフォームをパースしてノイズを除外する",
+			body: "配達メモや不備のあるインポートデータでクラウドエンドポイントに課金されるのではなく、Mailwoman が 1 行テキストをローカルでパースし、ブラウザ上で欠落項目を警告して、非住所入力を棄却します。",
+		},
+		{
+			title: "独自の住所台帳を持ち込む",
+			body: "通信・公益事業・物流事業者の多くは、独自の拠点テーブルやライセンス取得済みの国内住所台帳を保有しています。Mailwoman はオープンデータセットと混在させることなく、独立したプライベート SQLite レイヤーを構築できます。",
+		},
+	]}
+/>
+
+詳細は [Amazon Location Service の料金](https://aws.amazon.com/location/pricing/)および [Amazon Location GrabMaps ドキュメント](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html)を参照してください。東南アジア（`ap-southeast-1` および `ap-southeast-5`）のデータプロバイダー選定については、[GrabMaps と Mailwoman の比較](/compare/grabmaps)を参照してください。
+
+<CompareCTA
+	heading="8 倍の Stored ティアなしでジオコード座標を保存する"
+	lead="クラウドロックインやレコード単位の保存課金なしで、自社スタック内でローカルに住所パースとジオコーディングを実行できます。"
+	links={[
+		{ label: "GrabMaps と Mailwoman の比較（AWS APAC）", to: "/compare/grabmaps" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

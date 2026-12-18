@@ -1,0 +1,45 @@
+---
+title: バッチジオコーディング
+description: 数百万行の CSV やデータベース住所レコードを、解決粒度と出典情報付きでローカルにてジオコーディングします。1 件ごとの API 課金は発生しません。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="バッチジオコーディング"
+	title="$50,000 の請求書を心配せず、今夜のうちに 1,000 万行をジオコーディング"
+	lead="1,000 件あたり $5 の従量課金では、1,000 万行の CSV を Google Maps でバックフィルするだけで $50,000 がかかります。さらにセルフサーブ型 API では 5〜20 QPS のレート制限がかかり、座標の永続保存も禁止されています。Mailwoman はローカルの読み取り専用 SQLite ファイルに対して 1 行 $0 で CSV やデータベースエクスポートを処理でき、上限は自社マシンの CPU コア数だけです。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "削減コストを試算する", to: "/pricing#monthly-cost-calculator" },
+		{ label: "ファイルのジオコーディングチュートリアル", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## レート制限のない決定的な CLI 実行
+
+ホスト型ジオコーダーでは、一度きりのバックフィルであっても夜通しのリトライ処理になりがちです。TomTom の 5 QPS や Geocode Earth の 10〜20 QPS の制限に当たれば、50 万行の処理に何時間もかかり、インデックスのサイレント更新によって前四半期の座標を再現できなくなります。Mailwoman はローカル NVMe ディスク上に固定配置された不変の SQLite バンドルへ直接アクセスするため、パイプラインを再実行してもビット単位で同一の座標を返します。
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## 粗いフォールバック結果を下流ジョブへ流す前に切り分ける
+
+ホスト型ジオコーダーは番地を見つけられないとき、楽観的なステータスコードのまま市区町村や郵便番号の中心点を返すことがあります。Mailwoman はすべての出力行に正確な解決粒度（`address_point`、`street`、`postcode`、`locality`）と出典データセットを記録するため、ETL ジョブでルーフトップ一致をそのまま本番へ流し、粗いフォールバックのみを確認キューへ隔離できます（[ジオコード根拠の確認](/guides/review-geocode-evidence)）。
+
+- **どの規模でも定額コスト：** 10 万行の一括バックフィルでも、四半期ごとの 1 億行の再ジオコーディングでも、1 件あたりの検索費用は `$0` です。
+- **外部ネットワークホップなし：** API キーの管理やクォータ交渉なしに、CI ランナー、Airflow ワーカー、分離された VPC コンテナ内でバッチジョブを実行できます。
+- **明確なデータ利用条件：** 自社の再配布ルールに応じて、許容型の各国住所台帳、OpenStreetMap レイヤー、またはその両方を選択できます（[データソースとライセンス](/product/data-and-licensing)）。
+
+<FeatureCTA
+	heading="自社ハードウェア上で無制限にバッチバックフィルを実行する"
+	lead="従量課金の請求書や QPS 制限を、固定されたローカル SQLite バンドルと永続的な座標保存へ置き換えられます。"
+	links={[
+		{ label: "ファイルのジオコーディングチュートリアル", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM・MDM・ウェアハウスデータ補強", to: "/features/crm-mdm-enrichment" },
+		{ label: "月額コスト計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

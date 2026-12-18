@@ -1,0 +1,27 @@
+---
+title: データとライセンス
+description: ソフトウェアライセンス、地理データソースの利用条件、出典表示（帰属表示）、および未解決の権利確認事項。
+---
+
+# データとライセンス
+
+[ソフトウェアライセンス](/license)は、ライセンサーが管理する Mailwoman のコードおよびモデルアーティファクトに適用されます。AGPL-3.0-only または商用契約のいずれかで利用できます。どちらを選択しても、サードパーティ製コンポーネントやダウンロードした地理データの利用条件は変わりません。商用学習には別途契約が必要です。
+
+[モデル来歴レコード](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)には、OpenStreetMap を含む学習入力が記録されています。推論結果、検索データベース、顧客データセットに関する権利は別途確認が必要です。
+
+## データバンドルと記録されている利用条件 \{#data-bundles-and-their-recorded-terms\}
+
+| バンドル    | 出典条件および再配布前の確認事項                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | [Who's On First](https://www.whosonfirst.org/docs/licenses/)、[GeoNames](https://www.geonames.org/about.html)、[Overture Divisions](https://docs.overturemaps.org/attribution/)、および北アイルランドの OpenStreetMap を含む郵便番号ソースが混在しています。一部の入力条件および正確な Divisions リリース版は未確定です。バンドル全体を許容型ライセンスとみなさないでください。 |
+| `poi`       | Overture Places バンドルには CDLA-Permissive-2.0 が記録されています。アーティファクトのソース通知も確認してください。Overture には Apache ライセンスのソースも含まれます。                                                                                                                                                                                                      |
+| `fr`        | Licence Ouverte 2.0 のもとで [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban) を使用しています。出典表示および再配布に適用されるライセンス選択肢を確認してください。                                                                                                                                                                                    |
+| `us`        | 連邦 TIGER/Line 補間ファイルは米国勢調査局（Census Bureau）の引用を求めています。別の米国住所ポイントレイヤーは [National Address Database](https://www.transportation.gov/gis/national-address-database) および州・郡の台帳に基づいています。すべての提供元がパブリックドメインであると仮定せず、各発行元の条件を確認してください。                                            |
+
+該当アーティファクトについては、[公開バンドル一覧](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json)と[データ部品表（SBOM）](pathname:///sbom/mailwoman-data-12.7.0.cdx.json)を参照してください。上流の権利情報やコンポーネント一覧が不足している場合は、想定用途について権利者と確認してください。検索利用、学習、再配布それぞれの許諾を個別に確認する必要があります。
+
+## OpenStreetMap の出典表示 \{#openstreetmap-attribution\}
+
+公開サービスで OpenStreetMap ベースの検索データベースを使用する場合は、[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) へのクレジット表示と [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) へのリンクを明記してください。個々のレスポンスにソースフィールドが含まれている場合でも、ユーザーが確認できる場所にクレジットを表示する必要があります。[帰属表示ガイドライン](https://osmfoundation.org/wiki/Attribution_Guidelines)および[ジオコーディングガイドライン](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline)では、単一結果の利用と体系的な抽出が区別されています。
+
+ホスト型 API では OSM ベースの検索に制限を設けており、バッチレスポンスから OSM 結果および OSM による裏付けを除外しています。[利用規約](/terms-of-service)により、ホスト型 API の結果から住所データベースや地理データベースを構築することは禁止されています。OSM の一括処理が必要な場合は、地域別抽出ファイルからローカルデータベースを構築してください。データソースの選択や除外については、[データ抽出ガイドライン](/data-extraction-guidelines)および[データ削除申請プロセス](/data-takedown)を参照してください。

@@ -1,0 +1,112 @@
+---
+title: カスタム地域モデルを委託・検証する
+description: カスタム地域パーサー学習によってお客様の住所コーパスを隔離し、未知のホールドアウトで精度向上を実証し、オフライン検証可能な mwt1 グラントと mwp1 来歴マニフェストを受け取る手順を説明します。
+role: guide
+verified-with: mailwoman v12.6.0 (@mailwoman/license, @mailwoman/core/license, and mailwoman license CLI)
+---
+
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+import { NodeRequirement } from "#partials/runtime"
+
+# カスタム地域モデルを委託・検証する
+
+Mailwoman の公開グローバルモデルは世界中の標準的な郵便住所形式に対応していますが、地域の配送事業者、インフラ事業者、企業ディレクトリでは、標準の重みでは捉えきれない独自のサイトコード、地域の農村部住所、または多言語の慣習が頻出します。
+
+商用のカスタム学習を利用すると、厳格なデータ隔離、公開ベースラインに対する検証済みの精度向上、そして環境へ納品されるすべてのファイルに対する暗号学的証明を備えた、お客様の地域・独自コーパス向けのプライベートなパーサー重みを委託できます。
+
+## カスタム学習プロジェクトの進め方
+
+1. **ソース権利とデータレジデンシーの審査：** 提案されたすべてのデータセットは取り込み前に監査されます。お客様独自のレコードは隔離されたコーパスマニフェストに保持され、Mailwoman の公開学習データに入ることはありません。継承型ライセンス（`ODbL-1.0`、`CC-BY-SA`）およびコピーレフト（`AGPL-3.0-only`）のデータセットは許容的な商用モデルから除外され、法令上の領域制限（国内限定の国家レジスターなど）は許可された管轄区域内に留められます。
+2. **クリーンなホールドアウト評価：** 同じ住所のバリエーションが学習と評価の両方に現れないように、コーパスはレコードグループ単位で決定論的に分割されます。新しいモデルを採点する前に、Mailwoman は公開ベースラインコーパスとお客様コーパスの両方に対する重複監査を実行し、すべての比較が検証済みの未知住所のみで実施されるようにします。
+3. **暗号学的認可と来歴証明：** プラットフォームダウンロードキー（`mwl1`）には学習権限は一切付与されていません。商用学習は、書面の学習契約に基づいて発行される期限付き署名入りの **`mwt1` 学習グラント** の下で実行されます。エクスポートされたすべてのモデルは、モデル重みとすべてのサイドカーファイルをバイト長および SHA-256 ハッシュで紐づける署名入りの **`mwp1` 来歴マニフェスト**（`<model>.provenance.json`）を生成します。
+4. **ソブリン納品：** お客様は署名済みの int8 重み、来歴マニフェスト、および評価判定を受け取り、外部へのテレメトリ送信を一切行わずに完全オフラインで検証したうえで、自社 VPC またはエアギャップ環境にデプロイできます。
+
+## 納品モデルを検証するための前提条件
+
+- <NodeRequirement />。
+- お客様の `mwt1` 商用学習グラントトークン（`MAILWOMAN_TRAINING_GRANT` に格納）。
+- モデル重みと `<model>.provenance.json` を含む納品モデルディレクトリ。
+
+## 1. 学習グラントをオフラインで検証する
+
+`mailwoman license verify` は、ネットワーク通信を一切行わずに、すべての Mailwoman リリースに組み込まれた公開鍵レジスターと照合して `mwt1` グラントの Ed25519 署名を検証します。
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+グラントが有効かつ期限内であれば終了コード `0` で終了します。それ以外の場合は終了コード `1` と構造化された拒否理由（`missing`、`not_a_training_grant`、`invalid`、`unknown_key`、`expired`、`not_permitted`、`other_grant`）を出力します。
+
+## 2. 納品モデルの来歴をオフラインで検証する
+
+納品されたモデルをステージング環境や本番環境へ昇格する前に、`--require-signature` を指定して署名済み `mwp1` 来歴マニフェストを検証します。
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+検証では次の項目を確認します。
+
+- **独立した信頼鍵：** 来歴署名は、ライセンス鍵とは分離された専用の来歴公開鍵（`provenance_keys`）に対して検証されます。
+- **厳密なバイト完全性：** 紐づけられたすべてのファイル（モデルグラフおよびサイドカー）は、記録された相対パス、バイト長、および SHA-256 ダイジェストと一致している必要があります。改変や差し替えられたファイルは即座に `artifact_mismatch` で失敗します。
+- **変換チェーン：** 量子化などのエクスポート後工程では、親の `provenance_id`、`manifest_sha256`、および変換内容が記録されるため、学習済みチェックポイントからデプロイされる int8 バイナリまでの完全な系譜を監査できます。
+- **永続的な監査可能性：** 来歴マニフェストは現在有効な権利ではなく実行履歴を記録するため、許可に用いた学習グラントの有効期限が切れた後も、検証済みの来歴マニフェストは引き続き検証可能です。
+
+## 3. CI や起動コードでグラントと来歴の検証を強制する
+
+TypeScript の検証ヘルパーを使用すると、自社のデプロイパイプラインやサービス起動処理の中でモデル認可を検査できます。
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training grant refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## カスタム地域モデルの要件を相談する
+
+商用学習グラント（`mwt1`）および証明付き来歴マニフェスト（`mwp1`）は、セルフサービスの決済ではなく書面の学習契約に基づいて発行されます。地域コーパス、精度目標、および納品スケジュールについて、通話を予約してご相談ください。
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="通話を予約する" />
+</p>
+
+## 関連項目
+
+- [カスタム地域モデルの概要](/features/custom-models)：導入効果と契約オプションをまとめています。
+- [国内完結型のソブリンスタックをデプロイする](./sovereign-in-country.mdx)：外部通信ゼロおよびエアギャップ環境へのデプロイ手順です。
+- [手元の住所データで Mailwoman を評価する](./evaluate-your-addresses.mdx)：まず自社データで公開モデルをベンチマークする手順です。
+- [モデル品質の主張を支える根拠とは](../explanation/data-and-model-quality.mdx)：Mailwoman がホールドアウトによるリリース比較をどのように実施しているかを説明しています。

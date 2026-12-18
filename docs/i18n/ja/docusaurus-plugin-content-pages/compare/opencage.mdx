@@ -1,0 +1,253 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OpenCage
+description: Mailwoman と OpenCage Geocoding API・Geosearch を、ローカルのプライバシー保護、スタンドアロンパース、公的住所台帳、定額ライセンスの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenCage"
+	title="OpenCage vs Mailwoman"
+	subtitle="OpenCage は永続的な座標保存を重視する姿勢を Mailwoman と共有しており、ホスト型のオープンデータ API として提供されています。Mailwoman は実行環境を自社の Node.js アプリ、ブラウザタブ、または VPC 内に移すことで、顧客 PII の外部送信をゼロにし、OpenStreetMap より先に公的住所台帳を優先しつつ、大規模ジョブも定額で運用できます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料で始める", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "顧客 PII の送信先",
+			competitorLabel: "OpenCage",
+			competitorValue: "外部 API",
+			mailwomanValue: "ローカル完結",
+		},
+		{
+			label: "月 100 万回照合時",
+			competitorLabel: "OpenCage",
+			competitorValue: "$500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "データモデル",
+			competitorLabel: "OpenCage",
+			competitorValue: "OpenStreetMap 中心",
+			mailwomanValue: "公的台帳優先＋OSM",
+		},
+		{
+			label: "単独パーサー",
+			competitorLabel: "OpenCage",
+			competitorValue: "なし",
+			mailwomanValue: "Node・ブラウザ対応",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenCage"
+	competitorPoints={[
+		"永続保存が可能で緩やかな日次ソフト上限を持つ、インフラ管理不要のホスト型オープンデータ API を求める場合。",
+		"トラフィックが X-Small（$50/月、1 万件/日）または Small（$125/月、3 万件/日）の範囲内に収まる場合。",
+		"顧客住所を外部 SaaS API へ送信すること、および OpenStreetMap の帰属表示を行うことが法務要件に適合する場合。",
+	]}
+	mailwomanPoints={[
+		"顧客住所を公衆インターネット経由で第三者ベンダーへ送信できない場合（医療、金融、公共部門など）。",
+		"公的住所台帳を任意の OpenStreetMap レイヤーから分離して管理したい場合、または社内の独自 CSV／SQLite 住所テーブルを照会したい場合。",
+		"API クォータを消費せずに、オフラインのブラウザや Node.js で住所パース、チェックアウト検証、重複排除を行いたい場合。",
+		"月間利用量が 90 万件を超え OpenCage が月額 $500〜$1,000 のレンジに入る場合や、定期的な大規模バッチジョブを実行する場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenCage"
+	caption="OpenCage と Mailwoman の比較"
+	groups={[
+		{
+			title: "コストと利用量",
+			rows: [
+				{
+					topic: "料金体系",
+					competitor: {
+						value: "月額 $50〜$1,000 の日次プラン",
+						detail: "XS $50（1 万件/日）、S $125（3 万件/日）、M $500（12.5 万件/日）、L $1,000（30 万件/日）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月一律",
+						detail: "年額 $2,400 の商用ライセンスでローカル利用量は無制限です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スパイクのあるバッチ処理",
+					competitor: {
+						value: "ソフト上限・バルクパック購入",
+						detail: "継続的な高負荷には上位サブスクリプションプランや都度バルクパックが必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 追加料金ゼロ",
+						detail: "プラン変更なしで、自社ハードウェア上で数百万行のデータウェアハウスを再ジオコーディングできます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "プライバシーとデータ権利",
+			rows: [
+				{
+					topic: "クエリの実行場所",
+					competitor: {
+						value: "ホスト型 HTTP API",
+						detail: "すべての照合と Geosearch のキー入力が OpenCage のクラウドへ送信されます。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ローカル（Node・ブラウザ・VPC）",
+						detail: "第三者へのデータ転送は一切発生せず、エアギャップ環境や WebAssembly 上でクライアント実行できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✓ 永続保存可能",
+						detail: "公開表示時のオープンデータ帰属表示のもとで無期限にキャッシュ・保存できます。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail:
+							"導入済みオープンデータライセンスのもとで永続保存でき、公的住所台帳は任意の OpenStreetMap レイヤーと分離されます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データソースと独自テーブル",
+					competitor: {
+						value: "OpenStreetMap およびオープン地名辞典",
+						detail: "OpenStreetMap の ODbL 帰属表示が適用され、社内の非公開住所テーブルは照会できません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的台帳＋BYOD＋任意の OpenStreetMap",
+						detail:
+							"米国、フランス、オーストラリア、ニュージーランド、日本、台湾の公的台帳に加え、独自の CSV／SQLite レイヤーに対応します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "パースとオートコンプリート",
+			rows: [
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "✕ リモート応答のみ",
+						detail: "住所フィールドはホスト型ジオコーディングの呼び出し結果からのみ取得できます。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 組み込み・データベース不要",
+						detail: "Node.js またはブラウザ内で構造化住所コンポーネントをローカル抽出します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オートコンプリート",
+					competitor: {
+						value: "Geosearch JS プラグイン",
+						detail: "OpenCage のホスト型検索 API をバックエンドとするフロントエンドウィジェットです。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ローカル統合オートコンプリート",
+						detail: "地名、郵便番号、通り、住所、ランドマークをローカルで横断検索します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブ・コスト比較 \{#cost\}
+
+[OpenCage の公開月額プラン](https://opencagedata.com/pricing)と Mailwoman の定額商用ライセンスを比較します。
+
+<PricingCalculator providerIDs={["opencage"]} compact />
+
+<AddressDiff
+	heading="ローカルパースとデータ滞留性では OpenCage とどう異なりますか？"
+	intro="どちらのツールも永続的な座標保存を認めているため、実務上の分岐点は顧客住所がどこで処理されるかとオフラインパーサーの有無になります。"
+	input="10 Downing Street, Westminster, London SW1A 2AA"
+	competitorName="OpenCage"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Downing Street" },
+		{ tag: "suburb", text: "Westminster" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "SW1A 2AA" },
+	]}
+	competitorOutcome="永続保存可能・リモート呼び出し"
+	competitorMeta="オープンデータの帰属表示を条件に永続保存を認めますが、すべての照合とオートコンプリート入力を OpenCage のホスト API へ送信し、ローカルパーサーは備えていません。"
+	competitorTone="neutral"
+	mailwomanOutcome="ローカルでパース・解決"
+	mailwomanMeta="ネットワーク通信ゼロ・ミリ秒単位でパースし、公的住所台帳優先および独自住所レイヤー対応の読み取り専用 SQLite からローカル解決します。"
+/>
+
+## OpenCage から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "自社インフラから PII を一切外に出さない",
+			body: "OpenCage は顧客データを販売しませんが、すべての照合と Geosearch のキー入力は公衆インターネットを通過します。Mailwoman を自社 VPC 内またはブラウザ上で直接実行すれば、第三者への住所送信自体をなくせます。",
+		},
+		{
+			title: "OpenStreetMap より先に公的住所台帳を参照する",
+			body: "OpenCage は OpenStreetMap への依存度が高く、建物単位のカバレッジは国によって大きくばらつきます。Mailwoman は 26 か国の公的住所台帳を独立した SQLite レイヤーで優先参照し、OpenStreetMap の建物オーバーレイは完全に任意のままにします。",
+		},
+		{
+			title: "API を呼ばずにパース・検証・重複排除を行う",
+			body: "日次 API クォータを消費せずに、チェックアウト文字列の構造化、送信前の郵便番号形式チェック、CRM レコードの重複排除をローカルでミリ秒単位に実行できます。",
+		},
+		{
+			title: "大規模バッチと成長するアプリ向けの定額料金",
+			body: "トラフィックが日次 3 万リクエスト（月約 90 万件）を超えると OpenCage は月額 $500〜$1,000 に上がります。Mailwoman は 1 GB 未満の RAM で全世界を処理しつつ、一律月額 $250 のライセンスに収まります。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="顧客住所を自社 VPC 内に留める"
+	lead="外部 API 通信ゼロ、任意の OpenStreetMap に先立つ公的住所台帳、定額コストでローカルのパース・検証・ジオコーディングを運用できます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "データソースとパーミッシブライセンス", to: "/product/data-and-licensing" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

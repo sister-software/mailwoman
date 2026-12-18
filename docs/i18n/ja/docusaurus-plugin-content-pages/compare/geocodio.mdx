@@ -1,0 +1,241 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Geocodio の比較
+description: Mailwoman と Geocodio を、グローバル対応国数（240 か国以上 vs 6 か国）、料金（$1/1,000 件の従量課金および月額 $1,350 の Unlimited vs 月額 $250）、ローカル PII 保護、スタンドアロンパースの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocodio"
+	title="Geocodio と Mailwoman の比較"
+	subtitle="Geocodio は、永続保存に加えて国勢調査区、連邦議会選挙区、タイムゾーンなどの付加情報を手軽に取得できる米国・カナダ向けジオコーダーとして高く評価されています。一方で、Geocodio の対象 6 か国を超えて展開するチーム、$1/1,000 件の従量課金や月額 $1,350 の Unlimited プランを上回る規模になったチーム、ローカルパースや外部への PII 送信ゼロを求めるチームが Mailwoman を選択しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Geocodio コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "対応国数",
+			competitorLabel: "Geocodio",
+			competitorValue: "6 か国",
+			mailwomanValue: "240 か国以上",
+		},
+		{
+			label: "月間 100 万件（従量課金）",
+			competitorLabel: "Geocodio PAYG",
+			competitorValue: "$925/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "無制限の定額プラン",
+			competitorLabel: "Geocodio Unlimited",
+			competitorValue: "$1,350/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "スタンドアロンパーサー",
+			competitorLabel: "Geocodio",
+			competitorValue: "リモート API のみ",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocodio"
+	competitorPoints={[
+		"対象住所が米国、カナダ、メキシコ、オーストラリア、ニュージーランド、または英国（Flex/Unlimited かつ英国向け追加契約が必要）の範囲内に収まっている。",
+		"Geocodio 標準の米国データ付加機能（Census FIPS／国勢調査区、連邦・州議会選挙区、学区、ACS 人口統計、タイムゾーン）に依存している。",
+		"運用不要の CSV アップロードを重視しており、1 日 2,500 件の無料枠や小規模な従量課金実行に収まっている。",
+	]}
+	mailwomanPoints={[
+		"顧客や配送先が欧州、アジア、中南米、アフリカに広がっており、Geocodio の対象 6 か国を超えている。",
+		"月間照合数が約 32.5 万件を超え、$1/1,000 件の従量課金や月額 $315〜$1,350 の Flex/Unlimited プランが Mailwoman の定額ライセンスより高くなっている。",
+		"HIPAA、金融、またはソブリン・プライバシー規制により、月額 $3,250 の Enterprise Unlimited を契約せずに自社 VPC やブラウザ内で住所を処理したい。",
+		"22 MB のブラウザ／Node ニューラルパーサー、オートコンプリート、非住所テキスト棄却、またはプライベート BYOD SQLite 台帳が必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocodio"
+	caption="Geocodio と Mailwoman の比較"
+	groups={[
+		{
+			title: "カバレッジと料金",
+			rows: [
+				{
+					topic: "対応国",
+					competitor: {
+						value: "6 か国のみ",
+						detail:
+							"米国、カナダ、メキシコ、オーストラリア、ニュージーランド、英国（英国は Flex または Unlimited と英国追加契約が必要）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ グローバル（240 か国以上・19 文字体系）",
+						detail:
+							"26 の国の公式住所台帳、全世界の集落データ、オプションの OpenStreetMap、および BYOD レイヤーに対応します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "従量課金と Unlimited の料金",
+					competitor: {
+						value: "$1/1,000 件 PAYG · 月額 $1,350 Unlimited",
+						detail:
+							"1 日 2,500 件無料、以降 $1/1,000 件（データ付加ごとに +1 クレジット）。Flex は月額 $315〜$725、Self-Service Unlimited は月額 $1,350、Enterprise Unlimited は月額 $3,250。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail: "すべての対応国で件数無制限にローカル照合できます。ホスティング費用は別です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "米国の人口統計・選挙区付加データ",
+					competitor: {
+						value: "✓ 国勢調査・選挙区データを標準付加",
+						detail:
+							"FIPS コード、連邦議会選挙区、ACS 人口統計、学区を内蔵しています（付加項目ごとに 1 件分の追加課金）。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "行政階層と GeoJSON",
+						detail:
+							"Who's On First の行政階層、座標、空間コードを返します。米国の選挙区・ACS 付加データは同梱していません。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "保存権、プライバシー、ランタイム",
+			rows: [
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✓ 永続保存可能（地域例外あり）",
+						detail:
+							"大半の結果は保存・再販が可能ですが、英国のリバースジオコーディング（契約終了後 12 か月）、ニュージーランドの郵便番号、オーストラリアの郵送用途に例外があります。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail: "導入済みオープンデータライセンスに従い、解約後の削除条項はありません。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "セルフホスティングと HIPAA / VPC プライバシー",
+					competitor: {
+						value: "Enterprise Unlimited（月額 $3,250）/ オンプレ見積もり",
+						detail:
+							"標準の PAYG および Flex は Geocodio クラウド上で動作し、HIPAA やオンプレミスには Enterprise ティアが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ ローカル VPC、ブラウザ、エアギャップ",
+						detail: "AGPL を含むすべての形態で、自社プロセスまたはコンテナ内で 1 GB 未満の RAM で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オートコンプリートとスタンドアロンパーサー",
+					competitor: {
+						value: "✕ ジオコーダーおよびバッチ API のみ",
+						detail: "ブラウザ WebAssembly パーサーやローカルのオートコンプリートエンジンはありません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ パーサーおよびオートコンプリート内蔵",
+						detail: "Node.js・ブラウザ対応の 22 MB ニューラルパーサーとローカル統合オートコンプリートを備えます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+Geocodio の従量課金（1 日 `2,500` 件無料、以降データ付加倍率前で `$1.00/1K`、Self-Service Unlimited は月額 `$1,350`）と Mailwoman の定額セルフホストライセンスを比較できます。
+
+<PricingCalculator providerIDs={["geocodio"]} compact />
+
+<AddressDiff
+	heading="顧客テーブルに国際住所が含まれるとどうなるか"
+	intro="Geocodio は 6 か国のみをカバーします（英国は Flex と Unlimited プラン限定）。これら 6 市場以外の国際住所を扱うには別のジオコーダーが必要になります。"
+	input="Straußstraße 27, 12623 Berlin, Germany"
+	competitorName="Geocodio"
+	chips={[
+		{ tag: "street", text: "Straußstraße" },
+		{ tag: "house_number", text: "27" },
+		{ tag: "postcode", text: "12623" },
+		{ tag: "locality", text: "Berlin" },
+		{ tag: "country", text: "Germany" },
+	]}
+	competitorOutcome="対象国エリア外"
+	competitorMeta="米国、カナダ、メキシコ、オーストラリア、ニュージーランド、英国（Flex/Unlimited 限定）のみ対応しており、欧州大陸、アジア、南米はカバーされません。"
+	mailwomanOutcome="全世界の住所をローカルでパース・ジオコード"
+	mailwomanMeta="ドイツ、フランス、日本、台湾、ブラジル、米国の住所を単一の 22 MB グローバルモデルとローカル SQLite レイヤーで処理します。"
+/>
+
+## Geocodio から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "2 つのジオコーダーを維持する代わりに 240 か国以上を 1 つでカバーする",
+			body: "北米に加えて欧州、日本、台湾、中南米へ展開すると、Geocodio の 6 か国対応では 2 つ目のベンダー契約が必要になります。Mailwoman は北米とグローバル市場を単一エンジンで処理します。",
+		},
+		{
+			title: "規模拡大時に $1/1,000 件の従量課金と月額 $1,350 の Unlimited より安く抑える",
+			body: "Geocodio の $1/1,000 件従量課金は月間 100 万件で月額 $925 に達し（データ付加があるとさらに上昇）、Self-Service Unlimited は月額 $1,350 です。Mailwoman は単一のセルフホストライセンスで定額のまま運用できます。",
+		},
+		{
+			title: "月額 $3,250 のアップグレードなしで HIPAA・規制対象 PII をローカル保持する",
+			body: "自社 VPC やブラウザタブ内で Mailwoman を実行すれば、月額 $3,250 の Geocodio Enterprise Unlimited へ上げることなく、初日から顧客住所を外部サーバーへ出さずに済みます。",
+		},
+		{
+			title: "雑多な 1 行フォームのパースとオートコンプリートをローカル実行する",
+			body: "Mailwoman は Node.js または WebAssembly で店舗名、部屋番号、私書箱、交差点をオフラインでパースし、非住所テキストの 92.75% を棄却します。",
+		},
+	]}
+/>
+
+詳細は [Geocodio の料金](https://www.geocod.io/pricing/)および [Geocodio の対応国一覧](https://www.geocod.io/guides/supported-countries/)を参照してください。
+
+<CompareCTA
+	heading="北米から全世界までローカル・定額でジオコーディングする"
+	lead="22 MB のグローバルパーサーと 1 GB 未満の SQLite ジオコーダーを 240 か国以上で実行し、永続保存とクラウドへの PII 送信ゼロを両立できます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Smarty と Mailwoman の比較", to: "/compare/smarty" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

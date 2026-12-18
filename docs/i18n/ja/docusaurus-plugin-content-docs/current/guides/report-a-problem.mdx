@@ -1,0 +1,100 @@
+---
+title: パースやジオコーディングの問題を報告する
+description: 正確な Mailwoman の出力を記録し、最初に現れる不一致を特定して、適切な窓口から報告します。
+role: guide
+audience: developers
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, GitHub bug-report.yml and SECURITY.md checked 2026-11-26
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# パースやジオコーディングの問題を報告する
+
+この手順に沿うことで、正確な入力、期待結果と実測結果、最初に現れる不一致、パッケージとデータのバージョン、および安全な提出経路を備えた再現可能なレポートを作成できます。
+
+## 前提条件
+
+- <NodeRequirement />。
+- 問題の事象を再現できる Mailwoman のインストール環境。
+- 公開しても問題ない住所を使用してください。パーサートレースには入力全体が含まれます。再現データに非公開の住所しか使えない場合は、トレースをローカルに留め、[hello@sister.software](mailto:hello@sister.software) 宛てにメールして非公開報告の手順を調整してください。
+- セキュリティ脆弱性として悪用され得る挙動の場合は、公開 Issue を作成する前に[非公開のセキュリティ窓口](#report-a-security-issue)を使用してください。
+
+## 1. 期待結果と実測結果を書き出す
+
+入力は、文字種、空白、句読点、大文字・小文字を含めてそのままコピーします。実測値の横に期待されるコンポーネントまたは座標を記載してください。座標が誤っている場合は、パースされたコンポーネントが正しかったかどうかも明記します。期待結果は、住所の所有者による提示や公開リファレンス記録など、出典を特定できる情報に基づいている必要があります。
+
+このページ全体で使用する例は架空のものです。レポート形式を示すためのものであり、創作した地名に権威ある期待パース結果は存在しません。
+
+| 入力                                       | この演習における期待結果                           | 例での実測結果                                               |
+| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------ |
+| `17 Imaginary Lane, Exampletown, ZZ 00000` | `Exampletown` が `locality`、かつ `ZZ` が `region` | `Exampletown` が `dependent_locality`、かつ `ZZ` が `region` |
+
+## 2. パーサー出力を保存する
+
+`ADDRESS` に正確な入力を設定し、問題が発生したときと同じロケールでインストール済み CLI を実行します。次のコマンドは、完全な JSON トレースと標準エラー出力の診断情報を別々のローカルファイルに保存します。
+
+```sh
+ADDRESS='17 Imaginary Lane, Exampletown, ZZ 00000'
+npx --no-install mailwoman parse --locale en-US --debug "$ADDRESS" > trace.json 2> parse.stderr
+```
+
+`trace.json` の `input`、`normalized`、`locale`、`kind`、`path`、`tree` を確認します。オプションの郵便番号プレフィックスインデックスが欠落している場合などのランタイム警告はメンテナがトレースを解釈する材料になるため、`parse.stderr` も `trace.json` と一緒に保管してください。
+
+ジオコーディング結果に関する問題の場合は、正確な `mailwoman geocode` コマンド、完全なレスポンスまたはエラー、および使用したデータバンドルも記録してください。`parse` コマンドはラベル付けされたコンポーネントを返し、座標の取得にはリゾルバーと地理データベースが必要です。このページの例ではパースのみを扱っています。
+
+## 3. 最初に現れる不一致を特定する
+
+ステージを順番に比較します。最初に `normalized.normalized`、次に `locale` と `kind`、その次に `tree` 内のラベルとスパンを確認します。ジオコーディングの場合は、リゾルバーの候補、選択された座標、`resolution_tier` を確認する前にパースツリーを比較してください。各フィールドの意味は[スキーマリファレンス](../reference/schema.mdx)を参照してください。
+
+架空の例では、`normalized.normalized` は入力をそのまま保持しており、`kind.kind` は `structured_address` です。最初に現れる不一致は `tree` にあります。返されたトップレベルノードが `Exampletown` を `dependent_locality` とタグ付けしているのに対し、この演習では `locality` を期待しています。別のトップレベルノードは期待どおり `ZZ` を `region` とタグ付けしています。CLI トレースだけでは、`Exampletown` のラベルが分類、デコード、修復のいずれによって生じたのかは確定できません。Issue フォームの **First stage that diverges** には **Unknown** を選択し、**Evidence and scope** にツリー上で確認できた差分を記載してください。特定のステージを選択するのは、取得した証拠からそのステージを特定できた場合のみにしてください。
+
+## 4. 環境情報を記録する
+
+同じインストール環境で次のコマンドを実行します。
+
+```sh
+node --version
+node -p "require('mailwoman/package.json').version"
+npx --no-install mailwoman doctor --json > doctor.json 2> doctor.stderr
+```
+
+最初の 2 つのコマンドが出力したバージョンを、下の例のように **Artifacts under test** へ転記します。モデルまたは重みのバージョン、設定したロケール、OS、関係するデータバンドルとその基準時期（vintage）、および呼び出しに影響するランタイムフラグも記録してください。`doctor.json` やトレースにはローカルパス、設定詳細、入力住所が含まれる場合があるため、共有する前に必ず内容を確認してください。
+
+## 5. バグレポートフォームに入力する
+
+[Mailwoman Issue 選択画面](https://github.com/sister-software/mailwoman/issues/new/choose)を開き、**Bug report** を選択します。フォームでは **Failing input**、**Expected result**、**Observed result**、**First stage that diverges**、**Evidence and scope**、**Artifacts under test**、および **Reproduction** の入力が必須です。**Why chain** フィールドには、証拠が裏付ける因果ステップだけを記載してください。提出前のチェックボックスへのチェックも必要です。
+
+架空の例では、主要フィールドを次のように記入します。非公開データが含まれていないことを確認したうえで、`trace.json` の全文を **Observed result** に貼り付けるか、Issue に添付してください。
+
+| フォーム項目              | 記入例（ドライラン）                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                      | `locality`                                                                                                                                                                                                       |
+| `Failing input`           | `17 Imaginary Lane, Exampletown, ZZ 00000`                                                                                                                                                                       |
+| Expected result           | For this exercise, `Exampletown` is `locality` and `ZZ` is `region`. These are fixture expectations for invented names.                                                                                          |
+| Observed result           | `tree.roots[0]` has `tag: "dependent_locality", value: "Exampletown"`. `tree.roots[1]` has `tag: "region", value: "ZZ"`. Include the full trace.                                                                 |
+| First stage that diverges | `Unknown`. The tree is the first visible mismatch. The trace doesn't isolate the model or decoder.                                                                                                               |
+| Evidence and scope        | The input, normalized text, and `structured_address` kind appear in the trace. The `Exampletown` label differs from the exercise expectation. This is one synthetic reproduction, with no accuracy rate claimed. |
+| Artifacts under test      | `mailwoman@11.3.0`, `@mailwoman/neural-weights-en-us@11.3.0`, Node.js `v24.22.3`, Linux x64, `--locale en-US`. `doctor.json` reports the gazetteer missing.                                                      |
+| Reproduction              | `npx --no-install mailwoman parse --locale en-US --debug '17 Imaginary Lane, Exampletown, ZZ 00000'`                                                                                                             |
+| Why chain                 | `1. Observed: the returned tree assigns Exampletown to dependent_locality. 2. Unknown: this trace doesn't identify the model or decode decision that produced the tag.`                                          |
+
+フォームの必須チェックボックスを実際のレポート内容と照らし合わせて確認します。性能や精度に関する主張を含める場合は、すべての実測値の横に母数と比較対象を明記してください（この架空の例ではそのような主張を行っていません）。入力と添付出力が公開可能であることを確認したうえで Issue を提出してください。
+
+## セキュリティ上の問題を報告する \{#report-a-security-issue\}
+
+影響範囲、再現手順または概念実証（PoC）、および影響を受けるバージョンまたはコミットを添えて、[hello@sister.software](mailto:hello@sister.software) へ非公開でメール送信してください。リポジトリの[セキュリティポリシー](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md)では、脆弱性報告の送付先としてこのアドレスを指定しています。悪用方法の詳細は公開の GitHub Issue に記載しないでください。
+
+## 提出前の確認
+
+公開のバグレポートを提出する前に、そのままの入力、期待結果と実測結果、証拠から言える最も早い段階の不一致、パッケージとデータのバージョン、および第三者が実行できる再現コマンドが含まれていることを確認してください。添付するすべてのトレースが公開可能であることも確認してください。
+
+## 制限事項
+
+- パーサートレースに表示されるのは、最終的なコンポーネントツリーとパイプライン上の判定です。ノードラベルの原因が依然として不明な場合は、その不確実性をそのまま Issue に記載してください。分類と後段の修復を切り分けるには、モデルトレースやメンテナによる調査が必要になる場合があります。
+- このページの例では創作した地名と演習用の期待値を使用しています。実際の報告では、期待される住所や座標の出典を明記してください。
+- 非公開の入力は、同じ事象を再現する公開可能な合成入力を用意できるまで非公開メッセージで共有してください。セキュリティ脆弱性については上記のセキュリティ報告経路に従ってください。
+
+## 関連ドキュメント
+
+- [パースの判断内容を確認する](../tutorials/inspect-a-parse.mdx)では、`--debug` のフィールドとスパンを解説しています。
+- [Node ライブラリ API](../reference/library.mdx)では、パースとジオコーディングの呼び出し一覧を掲載しています。

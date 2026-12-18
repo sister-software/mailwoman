@@ -1,0 +1,219 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs MapTiler Cloud・MapTiler Server
+description: Mailwoman と MapTiler Cloud Geocoding およびオンプレミス版 MapTiler Server を、セルフホストのライセンス体系、スタンドアロン型ニューラルパーサー、座標の保存権、MapLibre 連携の観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="MapTiler"
+	title="MapTiler vs Mailwoman"
+	subtitle="MapTiler は、MapLibre を使うチーム向けのベクター地図タイル、衛星画像、オンプレミスのタイルホスティングに優れています。住所パースとジオコーディングについては、Mailwoman を MapTiler のベースマップと無理なく組み合わせつつ、オープンソースの AGPL または明朗な月額 $250 の商用ライセンス、組み込みニューラルパーサー、1 GB 未満の SQLite ジオコーディングを利用できます。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "料金を見る", to: "/pricing", variant: "secondary" },
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "セルフホスト料金",
+			competitorLabel: "MapTiler Server",
+			competitorValue: "エンタープライズ見積り",
+			mailwomanValue: "AGPL または $250/月",
+		},
+		{
+			label: "単独の住所パーサー",
+			competitorLabel: "MapTiler",
+			competitorValue: "なし",
+			mailwomanValue: "22 MB 組み込み",
+		},
+		{
+			label: "ブラウザ WASM 実行",
+			competitorLabel: "MapTiler Geocoding",
+			competitorValue: "HTTP API",
+			mailwomanValue: "ネットワーク通信 0 回",
+		},
+		{
+			label: "MapTiler ベースマップ",
+			competitorLabel: "MapTiler",
+			competitorValue: "ネイティブタイル",
+			mailwomanValue: "MapLibre で併用可能",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "why-switch", label: "併用・移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="MapTiler Cloud または MapTiler Server"
+	competitorPoints={[
+		"MapLibre 向けの全世界ベクターベースマップ、陰影起伏、標高 DEM、衛星画像タイルが主な要件である場合。",
+		"ラスター／ベクター地図ホスティングとシンプルな地図検索バーの場所検索を、1 社の商用タイルベンダーで完結させたい場合。",
+		"エアギャップ環境向けにジオコーディングデータを同梱したエンタープライズ MapTiler Server 契約をすでに保有している場合。",
+	]}
+	mailwomanPoints={[
+		"個別のエンタープライズサーバー見積りではなく、公開された明朗なセルフホスト料金（無料 AGPL または一律月額 $250）を求める場合。",
+		"地図タイル系ジオコーダーにはない、高度な 1 行住所パース、部屋番号抽出、私書箱（PO box）検出、CRM 重複排除が必要な場合。",
+		"オープンな公的住所台帳からジオコーディングした座標を永続保存し、社内の顧客 CSV テーブル（BYOD）をマウントしたい場合。",
+		"ベースマップタイルには MapTiler や Protomaps を使い続けながら、パースとジオコーディングだけを Mailwoman と組み合わせたい場合。",
+	]}
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="MapTiler"
+	caption="MapTiler と Mailwoman の比較"
+	groups={[
+		{
+			title: "ライセンスと透明性",
+			rows: [
+				{
+					topic: "セルフホスト商用ライセンス",
+					competitor: {
+						value: "個別エンタープライズ見積り",
+						detail: "MapTiler Server とオフラインのジオコーディングデータパッケージには営業経由の契約が必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または $250/月（公開価格）",
+						detail:
+							"セルフサービスの商用ライセンス（年額 $2,400）に加え、大規模導入向けのエンタープライズ契約も用意しています。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "オープンソース検証と EU カタログ掲載",
+					competitor: {
+						value: "プロプライエタリのサーバーおよび API",
+						detail: "ソースコードとジオコーディングインデックスの内部実装は非公開です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ オープンソース・EU OSS 掲載済み",
+						detail:
+							"Interoperable Europe に掲載され、CycloneDX 形式のデータ SBOM とともに openCode.de にもミラー公開されています。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "住所解析機能とデプロイ構成",
+			rows: [
+				{
+					topic: "表記ゆれ対応ニューラルパーサー",
+					competitor: {
+						value: "✕ スタンドアロンパーサーなし",
+						detail: "構造化コンポーネントの抽出や重複排除ではなく、検索バーでの場所クエリ向けに設計されています。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB グローバルニューラルパーサー",
+						detail:
+							"施設名、部屋番号、通り名、郵便番号、私書箱、CJK 住所を Node.js またはブラウザ WASM でローカル分割します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "座標の保存権と来歴管理",
+					competitor: {
+						value: "プラン依存の利用条件",
+						detail: "MapTiler Cloud での永続ジオコーディングには有料プランまたは個別のエンタープライズ契約が必要です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能・出典スタンプ付き",
+						detail:
+							"26 か国の公的住所台帳を任意の OpenStreetMap レイヤーと分離して管理し、自社 BYOD レイヤーにも対応します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "フットプリントとオフライン動作",
+					competitor: {
+						value: "専用のタイル＋データサーバー",
+						detail: "独立した MapTiler Server 構成として運用します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ ライブラリ・コンテナ・Worker・WASM",
+						detail:
+							"Node.js にインプロセスで組み込むか、オフラインの Ed25519 キーを用いて 1 GB 未満のステートレスコンテナで実行できます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="MapTiler はスペースなしの日本語住所をどう処理しますか？"
+	intro="建物名と階数を含むスペースなしの CJK 住所がフォームに入力された場合、タイル検索エンドポイントとローカルニューラルパーサーの違いは次の通りです。"
+	input="東京都渋谷区道玄坂1-2-3 渋谷フクラス 8F"
+	competitorName="MapTiler Geocoding"
+	chips={[
+		{ tag: "region", text: "東京都" },
+		{ tag: "locality", text: "渋谷区" },
+		{ tag: "neighborhood", text: "道玄坂" },
+		{ tag: "house_number", text: "1-2-3" },
+		{ tag: "venue", text: "渋谷フクラス" },
+		{ tag: "unit", text: "8F" },
+	]}
+	competitorOutcome="HTTP 場所検索・コンポーネントパーサーなし"
+	competitorMeta="HTTP 経由で地図検索候補を返しますが、部屋番号・建物名・各構成要素のスパンをオフラインで構造化出力しません。"
+	mailwomanOutcome="ローカルでパース・照合・永続保存可能"
+	mailwomanMeta="スペースなしの日本語住所から都道府県・区・番地・建物名・階数を 22 MB のモデルでローカル分割し、データセット来歴付きで建物単位の座標を解決します。"
+/>
+
+## MapLibre チームが MapTiler タイルと Mailwoman を併用する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "最適な地図タイルと最適な住所解析の組み合わせ",
+			body: "Mailwoman にはベースマップのロックインがありません。ベクタータイルや衛星レイヤーには MapTiler Cloud や MapTiler Server を使い続けながら、住所パース、入力検証、建物単位ジオコーディングだけをローカルの Mailwoman で処理できます。",
+		},
+		{
+			title: "営業見積り待ちのないセルフサービス型セルフホスト料金",
+			body: "AGPL で即座に利用開始でき、`mailwoman license evaluate` でライセンス対象の各公的データセットを 30 日間評価したうえで、エンタープライズサーバー見積りを待たずに月額 $250 へ移行できます。",
+		},
+		{
+			title: "検索バーを超えた本格的な住所データワークフロー",
+			body: "数百万行のデータウェアハウスに対するバッチジオコーディング、顧客テーブルの重複排除、建物入口と屋根中心点の分離、SQLite への自社 CSV 台帳マウントまで対応します。",
+		},
+		{
+			title: "データ主権とエアギャップ環境を前提とした設計",
+			body: "Ed25519 キーを完全オフラインで検証し、環境変数でレイヤー義務ポリシーを強制でき、`--network none` のコンテナ内で ISO 19160-3 台帳品質監査レポートを出力できます。",
+		},
+	]}
+/>
+
+参考として [MapTiler の料金ページ](https://www.maptiler.com/cloud/pricing/)も確認してください。
+
+<CompareCTA
+	heading="MapLibre スタックにローカルのパースとジオコーディングを追加する"
+	lead="MapTiler や Protomaps のベースマップを維持したまま、住所パース、入力検証、建物単位ジオコーディングを一律料金で運用できます。"
+	links={[
+		{ label: "セルフホストジオコーダーの選び方", to: "/compare/self-hosted" },
+		{ label: "セキュリティとデータ主権", to: "/features/security-and-sovereignty" },
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

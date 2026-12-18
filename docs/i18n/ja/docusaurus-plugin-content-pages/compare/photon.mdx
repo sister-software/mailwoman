@@ -1,0 +1,271 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Photon
+description: Mailwoman と Photon を、照合速度、RAM、セットアップ時間、表記ゆれ住所の精度、全世界の建物単位カバレッジ、ドロップイン Photon 互換性の観点で比較します。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Photon"
+	title="Photon vs Mailwoman"
+	subtitle="Photon は OpenStreetMap を基盤とする単一の Java＋OpenSearch コンテナであり、地図整備が進んだ欧州諸国で良好に動作します。Mailwoman はより少ないメモリで約 35 倍高速に応答し、世界各国の公的住所台帳を追加して、ユーザーが店舗名や部屋番号を入力した場合でも高い精度を維持します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "速度と精度のグラフを見る ↓", to: "#performance", variant: "secondary" },
+		{ label: "ドロップイン Photon ガイド", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "ローカル照合の中央値", competitorLabel: "Photon", competitorValue: "290 ms", mailwomanValue: "8 ms" },
+		{ label: "店舗名＋住所", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+		{ label: "全世界対応の RAM", competitorLabel: "Photon", competitorValue: "2.8 GB", mailwomanValue: "1 GB 未満" },
+		{ label: "全世界の建物単位（≤ 100 m）", competitorLabel: "Photon", competitorValue: "57%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "performance", label: "速度とメモリ" },
+		{ id: "accuracy", label: "精度" },
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Photon"
+	competitorPoints={[
+		"主に OpenStreetMap の密度が高い欧州市場、またはパキスタンのように OpenStreetMap のみが利用可能な地域を対象としている場合。",
+		"Komoot の事前構築済み全世界ダウンロードを基盤とした Apache-2.0 の単一 Java コンテナを使いたい場合。",
+		"単独の住所パース、ジャンク棄権、分離された公的台帳レイヤーを必要としない場合。",
+	]}
+	mailwomanPoints={[
+		"米国、カナダ、オーストラリア、ブラジル、日本、台湾、フランス、スペイン、イタリアなど、OpenStreetMap の建物データが不足しがちな世界市場を扱う場合。",
+		"ユーザーが店舗名や部屋番号を含む表記ゆれ住所を入力する場合。",
+		"JVM を動かさずに、1 GB 未満の RAM で中央値 10 ms 未満のローカル照合を実現したい場合。",
+		"ブラウザや Node.js でのパース、非住所棄権、または OpenStreetMap より優先される公的住所台帳が必要な場合。",
+	]}
+/>
+
+## 速度、メモリ、クラウド適合性 \{#performance\}
+
+Photon は Nominatim や Pelias より軽量ですが、Java コンテナ内に 89 GB の OpenSearch アーカイブを展開する必要があり、ローカル照合の中央値は約 300 ms かかります。Mailwoman は 1 GB 未満の RAM で中央値 8 ms にて応答します。
+
+<ComparisonBarChart
+	title="ローカル照合時間の中央値（低いほど良好）"
+	unit="ms"
+	domainMax={310}
+	data={[
+		{
+			engine: "Photon",
+			value: 290,
+			label: "290 ms",
+			note: "Java + OpenSearch コンテナにおけるグローバルクエリのローカル応答時間中央値です。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 8.3,
+			label: "8 ms",
+			note: "単一 Node.js プロセスで約 35 倍高速な中央値応答時間を実現します。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="photon" />
+
+## 実環境での精度 \{#accuracy\}
+
+Photon は OpenStreetMap のみに依存しています。米国、カナダ、ブラジル、オーストラリア、日本、台湾のように公的住所台帳が圧倒的に多くの建物データを保持する国では Mailwoman が大きくリードし、ユーザーが店舗名や部屋番号を入力した場合でも精度を保ちます。
+
+<AccuracyChart
+	title="同一のグローバルクエリに対する精度（高いほど良好）"
+	competitorName="Photon"
+	data={[
+		{ scenario: "全世界の建物単位（≤ 100 m）", competitor: 57, mailwoman: 90 },
+		{ scenario: "公的台帳の建物単位", competitor: 70, mailwoman: 97 },
+		{ scenario: "店舗名＋住所", competitor: 26, mailwoman: 96 },
+		{ scenario: "部屋番号・スイート番号", competitor: 50, mailwoman: 90 },
+		{ scenario: "公共ランドマーク", competitor: 48, mailwoman: 79 },
+		{ scenario: "非住所ジャンク", competitor: 37, mailwoman: 93 },
+		{ scenario: "OpenStreetMap 単独市場", competitor: 94, mailwoman: 89 },
+	]}
+/>
+
+OpenStreetMap が唯一の建物データ源であるドイツやパキスタンでは Photon が上回ります。すべての国別内訳は[ベンチマーク詳細付録](/evidence/comparisons)を参照してください。
+
+<AddressDiff
+	heading="Photon は店舗名や部屋番号をどう処理しますか？"
+	intro="通りの前に店舗名が入力されたりスイート番号が含まれたりすると、Photon の一致率は大きく落ち込みます。"
+	input="Corner Bakery, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Photon"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="店舗名付きで 26%・290 ms"
+	competitorMeta="未登録の店舗名を先頭に付けると Photon は 75% から 26% へ低下し、部屋番号を加えると 50% まで下がります。"
+	mailwomanOutcome="店舗名付きで 96%・8 ms"
+	mailwomanMeta="照合前に店舗名と部屋番号をローカルで分離するため、10 ms 未満の応答速度で高い精度を維持します。"
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Photon"
+	caption="Photon と Mailwoman の比較"
+	groups={[
+		{
+			title: "ランタイムと速度",
+			rows: [
+				{
+					topic: "ランタイム構成",
+					competitor: {
+						value: "Java + OpenSearch",
+						detail: "89 GB の事前構築済み OpenStreetMap インデックスを扱う単一 JVM コンテナです。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Node.js + 読み取り専用 SQLite",
+						detail: "JVM ヒープ調整不要のネイティブアドオンまたはブラウザ WebAssembly で動作します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全世界対応の RAM",
+					competitor: {
+						value: "2.8 GB RAM",
+						detail: "エントリークラスの 1〜2 GB VM やエッジワーカーには収まりません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "1 GB 未満の RAM",
+						detail: "全世界対応に必要なメモリを約 3.5 分の 1 に抑えます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "照合速度の中央値",
+					competitor: {
+						value: "ローカル 290 ms",
+						detail: "500 件の逐次グローバルクエリに対する実測中央値です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "ローカル 8 ms",
+						detail: "約 35 倍高速な中央値応答時間です。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "データ、パース、移行",
+			rows: [
+				{
+					topic: "データソース",
+					competitor: {
+						value: "OpenStreetMap のみ",
+						detail: "欧州では強力ですが、米国、カナダ、ブラジル、日本、台湾、オーストラリアでは建物データが疎です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的住所台帳＋任意の OpenStreetMap",
+						detail: "26 か国の公的住所台帳に加えて任意の OpenStreetMap レイヤーを利用できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データライセンス",
+					competitor: {
+						value: "全結果に ODbL 1.0 を適用",
+						detail: "すべての座標が OpenStreetMap に由来します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的台帳優先・OSM は任意",
+						detail:
+							"パーミッシブな公的住所台帳を個別の SQLite ファイルに保ち、必要な場合のみローカル構築の OpenStreetMap レイヤーを追加できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "✕ 含まれない",
+						detail: "入力テキストのパース結果ではなく、一致した地物のみを返します。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Node・ブラウザ両対応パーサー",
+						detail: "通り名、番地、部屋番号、市区町村、郵便番号をオフラインでラベル付けします。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "既存コードからの移行",
+					competitor: {
+						value: "ネイティブ Photon GeoJSON API",
+						detail: "Apache-2.0 のオープンソース Java サーバーです。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "ドロップイン互換 @mailwoman/photon",
+						detail: "/api と /reverse をローカル提供するため、既存クライアントは URL の変更 1 か所で切り替えられます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Photon から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "欧州以外にも広がる全世界の建物単位カバレッジ",
+			body: "OpenStreetMap の建物データが疎な国では、公的住所台帳が圧倒的な差を生みます。米国（95% vs 60%）、カナダ（98% vs 62%）、ブラジル（95% vs 52%）、オーストラリア（98% vs 72%）、日本（95% vs 0%）、台湾（95% vs 6%）で大きく上回ります。",
+		},
+		{
+			title: "実際の顧客入力でも精度を落とさない",
+			body: "通りの前に店舗名が入力されると Photon は 26% に低下し、部屋番号が加わると 50% に低下します。Mailwoman はそれらの要素を先に分離するため 90% 以上を維持します。",
+		},
+		{
+			title: "JVM なしで約 35 倍高速な照合",
+			body: "Photon の 2.8 GB・290 ms に対し、Mailwoman は 1 GB 未満の RAM で 8 ms にて応答するため、アプリケーションサーバーのすぐ隣に配置できます。",
+		},
+		{
+			title: "組み込みのジャンク棄権と分離された公的台帳レイヤー",
+			body: "Mailwoman は非住所ジャンクを 93% の確率で拒否し（Photon は 37%）、データベースなしでブラウザ上のチェックアウトフォームをパースでき、公的住所台帳と任意の OpenStreetMap レイヤーを明確に分離します。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="2.8 GB の Java クラスタを 8 ms のローカルエンジンに置き換える"
+	lead="既存の Photon クライアントをそのまま使いながら、一律月額 $250 の商用ライセンスで 35 倍高速な照合と公的台帳ベースの建物単位精度を得られます。"
+	links={[
+		{ label: "すべてのセルフホストエンジンを比較", to: "/compare/self-hosted" },
+		{ label: "Photon クライアント互換ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "データソースとパーミッシブモード", to: "/product/data-and-licensing" },
+		{ label: "ベンチマーク手法の詳細", to: "/evidence/comparisons" },
+	]}
+/>

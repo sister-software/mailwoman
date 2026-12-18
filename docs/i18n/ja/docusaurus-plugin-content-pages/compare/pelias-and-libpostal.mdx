@@ -1,0 +1,281 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Pelias・libpostal
+description: Mailwoman と Pelias および C libpostal を、メモリ使用量、セットアップ時間、実世界での精度、ブラウザパース、ドロップイン libpostal REST 互換性の観点で比較します。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Pelias・libpostal vs Mailwoman"
+	subtitle="Pelias は 6 つのコンテナ、75 GB の Elasticsearch クラスタ、および C libpostal のビルドを組み合わせます。Mailwoman はそのスタック全体を 1 つのプロセスと読み取り専用 SQLite ファイルに置き換え、RAM を約 95 分の 1 に削減しつつ数分で起動し、世界規模で大幅に高い精度を実現します。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "メモリと構築時間のグラフを見る ↓", to: "#footprint", variant: "secondary" },
+		{ label: "ドロップイン libpostal ガイド", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "全世界対応の RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "1 GB 未満" },
+		{ label: "全世界インデックス構築", competitorLabel: "Pelias", competitorValue: "1〜2 日", mailwomanValue: "0 分" },
+		{ label: "世界の街路住所", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
+		{ label: "非住所ジャンク", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "メモリとセットアップ時間" },
+		{ id: "accuracy", label: "精度" },
+		{ id: "compare", label: "機能・仕様の比較" },
+		{ id: "why-switch", label: "移行する理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias および libpostal"
+	competitorPoints={[
+		"すでに Elasticsearch を大規模運用しており、Pelias の 6 コンテナ構成インポーターを保守できる要員がいる場合。",
+		"MIT ライセンスのサーバーコードが特に必要な場合（C libpostal のライセンスは別途確認してください）。",
+		"運用不要のマネージド Pelias を望む場合（Geocode Earth vs Mailwoman を参照してください）。",
+	]}
+	mailwomanPoints={[
+		"Elasticsearch を保守せずに、1 GB 未満の RAM で全世界対応ジオコーダーを動かしたい場合。",
+		"世界中で大幅に高い街路精度が必要な場合（特に日本、台湾、ブラジル、ベトナム）。",
+		"非住所のジャンクテキストに対して誤った地図ピンを返すのではなく、適切に棄権させたい場合。",
+		"C libpostal のコンパイルや 2 GB モデルの同梱なしで、ブラウザと Node.js で住所パースを実行したい場合。",
+	]}
+/>
+
+## メモリ、クラウド適合性、セットアップ時間 \{#footprint\}
+
+全世界対応の Pelias スタックには、6 つのコンテナ、数百ギガバイトのディスク、そして Elasticsearch インデックスを保持するためのメモリ最適化専用マシンが必要です。Mailwoman は 1 GB 未満の RAM、単一プロセスで全世界を扱います。
+
+<ComparisonBarChart
+	title="全世界対応に必要な RAM（低いほど良好）"
+	unit="GB"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "AWS r7i.4xlarge 上の 6 コンテナと Elasticsearch クラスタ（ディスク約 437 GB）。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "イミュータブルな SQLite ファイルを扱う単一 Node.js プロセスです。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="全世界インポートおよびインデックス構築時間（低いほど良好）"
+	subtitle="ソースデータセットのダウンロード後にかかるインデックス構築時間です。"
+	unit="hrs"
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18〜48 時間以上",
+			note: "6 コンテナを連携させ、5 つのグローバルデータセットを読み込み、Elasticsearch のインデックス完了を待ちます。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "構築時間 0 分",
+			note: "npm 経由で即座にパースでき、Elasticsearch のインデックス構築なしで事前構築済み SQLite バンドルを開けます。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 実環境での精度 \{#accuracy\}
+
+Mailwoman は全世界の建物単位住所、店舗名付き住所、部屋番号付き住所、公共ランドマーク、非住所ジャンクのすべてで全世界版 Pelias を上回っており、特に日本、台湾、ベトナム、ブラジル、フィンランドで大きな差がついています。
+
+<AccuracyChart
+	title="同一のグローバルクエリに対する精度（高いほど良好）"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "全世界の建物単位（≤ 100 m）", competitor: 57, mailwoman: 90 },
+		{ scenario: "全世界の建物単位（≤ 1 km）", competitor: 71, mailwoman: 96 },
+		{ scenario: "店舗名＋住所", competitor: 61, mailwoman: 96 },
+		{ scenario: "部屋番号・スイート番号", competitor: 70, mailwoman: 90 },
+		{ scenario: "公共ランドマーク", competitor: 37, mailwoman: 79 },
+		{ scenario: "非住所ジャンク", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes・H3・座標", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+国別の内訳と検証手法は[ベンチマーク詳細付録](/evidence/comparisons)を参照してください。
+
+<AddressDiff
+	heading="Pelias + C libpostal は未登録の店舗名付き住所をどう処理しますか？"
+	intro="インデックスにない店舗名を先頭に付けると Pelias の精度は 61% まで低下し、さらに Elasticsearch と並行して C libpostal のサイドカー運用も必要になります。"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="店舗名付きで 61%・C ビルドが必要"
+	competitorMeta="未登録の店舗名が先頭に付くと精度が大きく低下し、Elasticsearch クラスタに加えてネイティブの C libpostal をコンパイルする必要があります。"
+	mailwomanOutcome="店舗名付きで 96%・8 ms"
+	mailwomanMeta="Node.js またはブラウザ WebAssembly で店舗名とスイート番号を正確に分離し、単一の軽量プロセスで街路住所を解決します。"
+/>
+
+## 機能・仕様の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="Pelias・libpostal と Mailwoman の比較"
+	groups={[
+		{
+			title: "インフラと速度",
+			rows: [
+				{
+					topic: "コンテナ構成",
+					competitor: {
+						value: "6 コンテナ + Elasticsearch",
+						detail: "Elasticsearch、pip-service、interpolation、libpostal、placeholder、api の 6 構成です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "単一プロセス + SQLite",
+						detail:
+							"読み取り専用 SQLite ファイルを扱う単一 Node.js プロセス、またはパース用のブラウザ WebAssembly です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全世界対応のリソース規模",
+					competitor: {
+						value: "75 GB RAM、437 GB ディスク",
+						detail: "大型のメモリ最適化クラウドインスタンスが必要です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "1 GB 未満の RAM",
+						detail: "4.65 GB のベース候補データベースに加え、必要な国だけを追加できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "照合速度の中央値",
+					competitor: {
+						value: "ウォーム時 13 ms / 負荷時 42 ms",
+						detail: "適切に構築すれば Elasticsearch の高い同時実行スループットを処理できます。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "ローカル 8 ms",
+						detail: "読み取り専用ファイル上にステートレスコンテナを追加するだけで水平スケールします。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "パースとライセンス",
+			rows: [
+				{
+					topic: "スタンドアロンパーサー",
+					competitor: {
+						value: "ネイティブ C ライブラリのみ",
+						detail: "C コンパイラと約 2 GB のモデルダウンロードが必要で、ブラウザでは実行できません。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm + ブラウザ WASM + REST",
+						detail:
+							"事前ビルド済みネイティブバイナリ、ブラウザフォールバック、ドロップイン互換 @mailwoman/libpostal を備えます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データライセンス",
+					competitor: {
+						value: "全インポーターの条件を継承",
+						detail: "OpenStreetMap を取り込むと ODbL 1.0 の義務が発生します。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "公的台帳優先・OSM は任意",
+						detail: "パーミッシブな公的住所台帳を、任意のローカル構築 OpenStreetMap レイヤーと分離して保持できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "ソフトウェアライセンス",
+					competitor: {
+						value: "MIT（Pelias）",
+						detail: "C libpostal のライセンスは別途確認が必要です。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 または $250/月一律",
+						detail: "プロプライエタリなアプリケーション向けの年額 $2,400 商用ライセンスを用意しています。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Pelias と libpostal から移行する理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Elasticsearch を廃止し RAM を約 95 分の 1 に削減",
+			body: "全世界版 Pelias には 6 コンテナで 75 GB の RAM と 437 GB のディスクが必要でした。Mailwoman は小型 VM 上のイミュータブルな SQLite ファイルから 1 GB 未満の RAM で全世界を配信します。",
+		},
+		{
+			title: "ジャンクテキストへの誤ったピン配置を防ぐ",
+			body: "意味のない文字列、人名、SKU、メモを入力すると、Pelias は約 3 分の 2 のケースで推測座標を返してしまいます。Mailwoman は 93% のケースで棄権し、地図データの汚染を防ぎます。",
+		},
+		{
+			title: "C libpostal のコンパイルを不要にする",
+			body: "ネイティブの C libpostal は Docker ビルド、Apple Silicon の開発機、Windows CI を重くし、ブラウザでは動作しません。Mailwoman は事前ビルド済みバイナリ、ブラウザ WebAssembly、ドロップイン libpostal REST サーバー付きで npm から導入できます。",
+		},
+		{
+			title: "街路住所と並べて空間コードも自動処理する",
+			body: "Mailwoman は街路住所に加えて Plus Codes、H3 セル、ジオハッシュ、座標ペアを自動的にデコードします。Pelias はこれらに一切対応していません。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="6 つのコンテナと Elasticsearch を 1 プロセスに置き換える"
+	lead="一律月額 $250 の商用ライセンス（または無料の AGPL）で、1 GB 未満の SQLite ジオコーディングと 22 MB のグローバルニューラルパーサーへ移行できます。"
+	links={[
+		{ label: "すべてのセルフホストエンジンを比較", to: "/compare/self-hosted" },
+		{ label: "libpostal REST 移行ガイド", to: "/guides/use-a-compatible-http-client" },
+		{ label: "ホスト型 Geocode Earth との比較", to: "/compare/geocode-earth" },
+		{ label: "ベンチマーク手法の詳細", to: "/evidence/comparisons" },
+	]}
+/>

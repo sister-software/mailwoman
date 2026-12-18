@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman と Geoapify の比較
+description: Mailwoman と Geoapify Geocoding API を、1 日あたりのクレジット上限、ローカルプライバシー、国の公式住所台帳と OpenStreetMap の違い、ブラウザ WebAssembly パース、定額ライセンスの観点で比較します。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geoapify"
+	title="Geoapify と Mailwoman の比較"
+	subtitle="Geoapify は、ホスト型 OpenStreetMap ジオコーディング、地図タイル、ルーティング、到達圏（アイソライン）を、永続保存可能な日次クレジット制 SaaS プランにまとめて提供しています。一方で、日次クレジット上限をなくしたい、顧客住所を自社スタック内に留めたい、ブラウザ上で雑多なチェックアウト文字列をパースしたい、OpenStreetMap に加えて各国の公式住所台帳を使いたいチームが Mailwoman へ移行しています。"
+	actions={[
+		{ label: "商用ライセンスを購入", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "月額コストを比較 ↓", to: "#cost", variant: "secondary" },
+		{ label: "AGPL で無料開始", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "処理量の上限",
+			competitorLabel: "Geoapify",
+			competitorValue: "日次クレジット上限",
+			mailwomanValue: "ローカル無制限",
+		},
+		{
+			label: "顧客 PII の送信先",
+			competitorLabel: "Geoapify",
+			competitorValue: "ホスト型 SaaS API",
+			mailwomanValue: "自社 VPC / タブ内",
+		},
+		{
+			label: "専用セルフホスティング",
+			competitorLabel: "Geoapify",
+			competitorValue: "€700/月サーバー",
+			mailwomanValue: "< 1 GB コンテナ",
+		},
+		{
+			label: "スタンドアロンパーサー",
+			competitorLabel: "Geoapify",
+			competitorValue: "リモート API のみ",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "機能・条件の比較" },
+		{ id: "cost", label: "コスト計算ツール" },
+		{ id: "why-switch", label: "乗り換えられる理由" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geoapify"
+	competitorPoints={[
+		"ローカルファイルを持たずに、地図タイル、ルーティング、到達圏、Places、ジオコーディングを 1 つのホスト型 API キーで利用したい。",
+		"トラフィックが 1 日 3,000 クレジットの無料枠（Geoapify および OpenStreetMap の帰属表示付き）または API 10〜50 プラン（月額 $59〜$179）に収まっている。",
+		"ホスト型 API への住所送信と日次クレジット枠内での運用がアーキテクチャに適合している。",
+	]}
+	mailwomanPoints={[
+		"スパイク状のバッチ取り込みやトラフィック増により、Geoapify の日次クレジット上限（API 100 は月額 $299、API 250 は月額 $609、専用サーバーは月額 €700）を超えてしまう。",
+		"外部送信ゼロの要件があり、顧客住所を自社 VPC、ブラウザタブ、またはエアギャップネットワーク内に留める必要がある。",
+		"OpenStreetMap のルーフトップ密度が低い地域向けに、国の公式住所台帳（米国、カナダ、オーストラリア、ブラジル、日本、台湾、フランス、スペイン、イタリア）が必要である。",
+		"非住所テキストを 92.75% 棄却できる 22 MB のブラウザ／Node ニューラルパーサーと、プライベートな BYOD SQLite オーバーレイが必要である。",
+	]}
+/>
+
+## 機能・条件の比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geoapify"
+	caption="Geoapify と Mailwoman の比較"
+	groups={[
+		{
+			title: "料金とスループット",
+			rows: [
+				{
+					topic: "料金モデル",
+					competitor: {
+						value: "3K/日無料 · 月額 $59〜$609 ティア",
+						detail:
+							"API 10 が $59（10K/日）、API 25 が $109（25K/日）、API 50 が $179（50K/日）、API 100 が $299（100K/日）、API 250 が $609（250K/日）。未使用の日次クレジットは繰り越されません。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無料（AGPL）または月額 $250 定額",
+						detail:
+							"日次クォータのリセットやバースト課金なしでローカル照合を無制限に実行できます。ホスティング費用は別です。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "専用／セルフホスト構成",
+					competitor: {
+						value: "月額 €700 + 初期費用 €200",
+						detail: "専用ホストサーバーのジオコーディング上限は約 50 req/s です。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 1 GB 未満のローカルコンテナ",
+						detail:
+							"自社の VM、Kubernetes、Cloudflare Workers にデプロイし、読み取り専用 SQLite ファイルで水平スケールできます。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "保存権、データ、パース",
+			rows: [
+				{
+					topic: "座標の保存",
+					competitor: {
+						value: "✓ 永続保存可能（OSM 帰属表示あり）",
+						detail:
+							"結果の保存制限はありません。OpenStreetMap のクレジット表示（無料プランでは Geoapify 表示も）が必要です。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 永続保存可能",
+						detail:
+							"導入済みオープンデータライセンスのもとで座標を永続保存でき、国の公式住所台帳をオプションの OpenStreetMap より優先できます。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "データソースと BYOD",
+					competitor: {
+						value: "OpenStreetMap ベースのホスト型インデックス",
+						detail: "ローカルのプライベート CSV や Ordnance Survey AddressBase の SQLite オーバーレイには非対応です。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "26 の公式台帳 + オプション OSM + BYOD",
+						detail:
+							"政府公式の住所台帳に加えてプライベートな顧客 SQLite レイヤーを扱え、結果ごとに出典情報を付与します。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "スタンドアロン・ブラウザ／Node パーサー",
+					competitor: {
+						value: "✕ リモート呼び出しのみ",
+						detail: "オートコンプリートやパースもリクエストごとにリモート API クレジットを消費します。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB ニューラルパーサー内蔵",
+						detail:
+							"1 行フォーム、部屋番号、私書箱、CJK 文字列をオフラインでパースし、非住所テキストを 92.75% 棄却します。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## インタラクティブなコスト比較 \{#cost\}
+
+[Geoapify の公開日次クレジットティア](https://www.geoapify.com/pricing/)（1 か月 30 日間で均等に利用した場合の試算。単日に集中するスパイクバッチではさらに早く日次上限に達します）と Mailwoman の定額ライセンスを比較できます。
+
+<PricingCalculator providerIDs={["geoapify"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="Geoapify はスパイクバッチやチェックアウト入力のパースをどう処理するか"
+	intro="日次クレジット枠は繰り越しなしで 24 時間ごとにリセットされるため、月次 20 万行の一括取り込みやノイズの多いチェックアウト入力では上位の日次プランが必要になります。"
+	input="Corner Bakery, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geoapify"
+	chips={[
+		{ tag: "venue", text: "Corner Bakery" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="日次クレジット枠を消費 · リモート API"
+	competitorMeta="すべての検索およびオートコンプリート要求が繰り越し不可の日次クレジット枠から消費され、生の顧客テキストが Geoapify サーバーへ送信されます。"
+	mailwomanOutcome="WASM でパース · ローカルでジオコード"
+	mailwomanMeta="Node.js やブラウザ内で店舗名と部屋番号をオフライン分離したうえで、日次上限のないローカルの公式住所台帳 SQLite と照合します。"
+/>
+
+## Geoapify から乗り換えられる理由 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "スパイクバッチにおける日次クレジット上限を解消する",
+			body: "Geoapify では未使用クレジットが毎日リセットされるため、月曜日に 25 万行を一括取り込みすると、月の残りが静かであっても API 250（月額 $609）が必要になります。Mailwoman なら日次上限なしでローカル CPU の最大速度でバッチ処理できます。",
+		},
+		{
+			title: "OpenStreetMap に加えて各国の公式住所台帳を活用する",
+			body: "Mailwoman はオプションの OpenStreetMap やプライベートな BYOD レイヤーに加えて、26 か国（米国、カナダ、オーストラリア、ブラジル、日本、台湾、フランス、スペイン、イタリアなど）の公式住所台帳を読み込めます。",
+		},
+		{
+			title: "PII をネットワークやブラウザタブの外へ出さない",
+			body: "チェックアウトフォームのパースをクライアント側の WebAssembly で完結させ、ジオコーディングを自社 VPC 内で実行することで、外部の位置情報サブプロセッサを追加せずに済みます。",
+		},
+		{
+			title: "専用 SaaS ノードよりインフラコストを抑える",
+			body: "上限 50 req/s の専用サーバーに 1 台あたり月額 €700 を支払う代わりに、自社インフラ上でコンテナあたり 1 GB 未満の RAM で Mailwoman を運用できます。",
+		},
+	]}
+/>
+
+詳細は [Geoapify の料金](https://www.geoapify.com/pricing/)を参照してください。
+
+<CompareCTA
+	heading="日次クレジット枠をなくし、ジオコーディングをローカル実行する"
+	lead="ブラウザの WebAssembly または Node.js で住所をパースし、日次レートリセットなしで国の公式住所台帳に照合できます。"
+	links={[
+		{ label: "詳細な料金計算ツール", to: "/pricing#monthly-cost-calculator" },
+		{ label: "OpenCage と Mailwoman の比較", to: "/compare/opencage" },
+		{ label: "Mailwoman をローカルにインストール", to: "/start" },
+	]}
+/>

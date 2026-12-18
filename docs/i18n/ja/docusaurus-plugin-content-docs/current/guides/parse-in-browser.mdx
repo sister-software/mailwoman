@@ -1,0 +1,125 @@
+---
+title: ブラウザで住所をパースする
+description: 雑多な単一行のチェックアウトやフォーム入力を、API 呼び出しやキーストローク課金なしでブラウザタブ内にて構造化住所フィールドへ分割します。
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# ブラウザで住所をパースする
+
+顧客の住所をブラウザタブ内で直接パースすることで、単一行のチェックアウトフォーム、貼り付けられた配送ラベル、CRM の入力内容などを、API リクエストなし、キーストローク課金なし、かつ個人データをユーザーの端末外へ送信することなく構造化フィールドへ変換できます。
+
+Mailwoman は約 22 MB のグローバルモデルをブラウザキャッシュごとに 1 回だけダウンロードし、84 KB の Rust WebAssembly カーネル上で実行します。パーサーは構造化フィールド（`house_number`、`street`、`unit`、`locality`、`region`、`postcode`）を抽出します。順ジオコーディングは別のステップです。
+
+## 前提条件
+
+- <NodeRequirement />
+  （ビルド時のみ使用し、ブラウザは生成されたバンドルを実行します）。
+- <ECMAScriptModuleProject />。
+
+ブラウザ向けパッケージと Vite をインストールします。
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. ページとパーサーを追加する
+
+プロジェクトルートに `index.html` を作成します。
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+`index.html` と同じ場所に `main.ts` を作成します。この例では、公開済みのモデルアセットを HTTPS 経由で読み込み、アパート番号付きの番地住所を 1 件パースして構造化コンポーネントを出力し、完了後にモデルを解放します。
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. ビルドして出力を確認する
+
+ローカルでビルドしてプレビューします。
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+プレビューページに構造化 JSON が出力されます。
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+`diagnostics.backend` は SIMD 対応の最新ブラウザでは `"neural-wasm-simd"` を返し、古いエンジンでは自動的に `"neural-wasm-scalar"` へフォールバックします。`decodeAsJSON` はフォームの自動入力に適したフラットなオブジェクトを返します。文字スパンや重複するコンポーネントが必要な場合は、[結果スキーマ](../reference/schema.mdx)を参照してください。
+
+## 3. 本番チェックアウトフォーム向けに準備する
+
+ブラウザでの住所パースを本番トラフィックへ導入する前に、次の 3 つの本番運用プラクティスを適用してください。
+
+1. **パース処理をメインスレッドから分離する:** ユーザーがキー入力するたびに動作するインタラクティブなフォームでは、`@mailwoman/browser-runtime` をインストールし、`@mailwoman/browser-runtime/parser-worker/client` の `ParserWorkerClient` を使用します。これにより、モデルの読み込みと推論が Web Worker 内で実行され、UI 入力をブロックしません。
+2. **不変アセットを自社オリジンまたは CDN でホストする:** `model.mwn1`、`model-card.json`、および対応するバイナリ辞書をバージョン付きパス配下にミラーリングし、長期の `Cache-Control: public, max-age=31536000, immutable` ヘッダーを付与します。再訪時はネットワークリクエストなしでブラウザキャッシュから即座にパースできます。
+3. **セッションごとに読み込み済みの分類器を 1 つ再利用する:** チェックアウト画面のマウント時（または最初の入力フォーカス時）に `loadNeuralClassifierFromURLs` を 1 回だけ呼び出し、編集のたびに `classifier.parse()` を再利用して、アンマウント時にのみ `release()` を呼び出します。
+
+## 次のステップ
+
+- [ブラウザランタイムとバイナリアーティファクト](../reference/browser-runtime.mdx)では、`MWN1`/`GLX1`/`PCB1` 形式、メモリフットプリント、ブラウザでの SQLite レンジ読み取りを解説しています。
+- [データとロケール](../reference/data-and-locales.mdx)では、座標も必要な場合に追加すべき地理データを説明しています。
+- [EC チェックアウトとフォーム受付](/features/ecommerce-checkout)では、ブラウザでの住所パースにおけるコストとプライバシーのトレードオフをまとめています。
