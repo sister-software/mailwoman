@@ -1,0 +1,113 @@
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/lang-English-334155?style=flat-square" alt="English"></a>
+  <a href="./README.de.md"><img src="https://img.shields.io/badge/lang-Deutsch-334155?style=flat-square" alt="Deutsch"></a>
+  <a href="./README.es.md"><img src="https://img.shields.io/badge/lang-Espa%C3%B1ol-334155?style=flat-square" alt="Español"></a>
+  <a href="./README.fr.md"><img src="https://img.shields.io/badge/lang-Fran%C3%A7ais-334155?style=flat-square" alt="Français"></a>
+  <a href="./README.it.md"><img src="https://img.shields.io/badge/lang-Italiano-334155?style=flat-square" alt="Italiano"></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-334155?style=flat-square" alt="Português (Brasil)"></a>
+  <a href="./README.ar.md"><img src="https://img.shields.io/badge/lang-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-1d40bc?style=flat-square" alt="العربية"></a>
+  <a href="./README.zh-Hans.md"><img src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="简体中文"></a>
+  <a href="./README.zh-Hant.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="繁體中文"></a>
+  <a href="./README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-334155?style=flat-square" alt="日本語"></a>
+  <a href="./README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-334155?style=flat-square" alt="한국어"></a>
+</p>
+
+<div dir="rtl">
+
+# @mailwoman/browser-runtime
+
+شغّل محلّل العناوين العصبي والمُرمّز الجغرافي من Mailwoman مباشرة داخل المتصفح أو ضمن Web Worker — دون أي رحلات ذهاب وإياب إلى الخادم، بدعم من WebAssembly SIMD وحزم الدول غير المتصلة بالإنترنت المُتحقَّق منها عبر SHA-256.
+
+يجلب `@mailwoman/browser-runtime` بيانات الإصدارات المُرقَّمة، ويبث أوزان `model.mwn1` المضغوطة ومحولات FST المدمجة والمعاجم الثنائية مع فحوصات السلامة، ويبقي الاستدلال خارج الخيط الرئيسي.
+
+## التثبيت
+
+```sh
+npm install @mailwoman/browser-runtime
+```
+
+## البدء السريع (محلّل Web Worker)
+
+أبقِ استدلال WASM خارج الخيط الرئيسي باستخدام `ParserWorkerClient`. أنشئ ملف دخول للـ worker من سطر واحد:
+
+```ts
+// parser.worker.ts
+import "@mailwoman/browser-runtime/parser-worker/worker"
+```
+
+ثم شغّل الـ worker من تطبيقك، وحمّل بيان الإصدار الافتراضي، وحلّل العناوين محلياً:
+
+```ts
+import { fetchReleasesManifest } from "@mailwoman/browser-runtime"
+import { GLOBAL_RELEASE_LOCALE } from "@mailwoman/browser-runtime/classify"
+import { ParserWorkerClient } from "@mailwoman/browser-runtime/parser-worker/client"
+
+const worker = new Worker(new URL("./parser.worker.ts", import.meta.url), { type: "module" })
+using client = new ParserWorkerClient(worker)
+
+const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
+const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
+
+if (manifest && release) {
+	const controller = new AbortController()
+	await client.loadRelease(
+		release,
+		{
+			signal: controller.signal,
+			setProgress: (message) => console.log(message),
+			setStepLabels: () => {},
+			setStepIndex: () => {},
+			setBackend: () => {},
+		},
+		{ locale: manifest.locale }
+	)
+
+	const result = await client.classify("1600 Amphitheatre Parkway, Mountain View, CA 94043")
+	console.log(result.nodes)
+}
+```
+
+هل تريد قالب بداية كامل بـ Vite + TypeScript موصولاً بهذا الـ worker؟ شغّل `npm create mailwoman -- --template checkout-browser`.
+
+## حزم الدول دون اتصال
+
+خزّن مسبقاً في ذاكرة التخزين المؤقت للمتصفح (Cache API) النموذج ونواة WASM ومحول FST المدمج والملفات الثنائية للرموز البريدية وطبقات SQLite الاختيارية لدولة واحدة مع التحقق عبر SHA-256:
+
+```ts
+import {
+	buildOfflineCountryPackManifest,
+	createOfflineCacheFetch,
+	fetchReleasesManifest,
+	precacheOfflineCountryPack,
+} from "@mailwoman/browser-runtime"
+
+const manifest = await fetchReleasesManifest()
+const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
+
+if (release) {
+	const pack = buildOfflineCountryPackManifest({ release, country: "GB" })
+	const receipt = await precacheOfflineCountryPack(pack, globalThis.caches, globalThis.fetch)
+	console.log(`Cached ${receipt.assetCount} verified assets (${receipt.totalBytes} bytes)`)
+
+	// Strict offline fetch wrapper — answers from cache or throws NetworkOfflineError
+	const offlineFetch = createOfflineCacheFetch(globalThis.caches, pack.cacheName)
+}
+```
+
+## الصادرات الرئيسية
+
+| الصادر / المسار الفرعي                            | الغرض                                                                            |
+| ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `fetchReleasesManifest`                           | يجلب بيان `releases.json` الخاص بلغة/منطقة ويُوحّد تنسيقه                          |
+| `loadReleaseAssets`                               | يحمّل المصنّف والمُعاير ومحولات FST وفهارس الأزواج ودليل الأماكن الاختياري بنطاقات HTTP |
+| `buildOfflineCountryPackManifest`                 | يبني بيان أصول حتمي لدولة واحدة وفق معيار ISO 3166-1 alpha-2                     |
+| `precacheOfflineCountryPack`                      | ينزّل حزمة دولة ويتحقق منها عبر SHA-256 ويخزنها في `CacheStorage`                 |
+| `createOfflineCacheFetch`                         | يغلّف مخزناً مخزّناً مسبقاً كدالة `fetch` ويطلق `NetworkOfflineError` عند عدم العثور  |
+| `@mailwoman/browser-runtime/parser-worker/client` | غلاف RPC لـ `ParserWorkerClient` مع تمرير التقدّم ودعم `Symbol.dispose`            |
+| `@mailwoman/browser-runtime/parser-worker/worker` | معالج Web Worker ذاتي التسجيل للاستدلال العصبي والإكمال التلقائي عبر FST            |
+
+## الترخيص
+
+مرخّص بترخيص مزدوج تحت `AGPL-3.0-only OR LicenseRef-Commercial`. يُعفي الترخيص التجاري من التزامات مشاركة الشيفرة المصدرية في AGPL — راجع [mailwoman.post/license](https://mailwoman.post/license).
+
+</div>

@@ -29,6 +29,8 @@
 	},
 	"files": [
 		"out/",
+		"README.md",
+		"README.*.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
 		"!**/*.test.ts",

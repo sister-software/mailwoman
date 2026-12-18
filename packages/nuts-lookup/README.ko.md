@@ -1,0 +1,53 @@
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/lang-English-334155?style=flat-square" alt="English"></a>
+  <a href="./README.de.md"><img src="https://img.shields.io/badge/lang-Deutsch-334155?style=flat-square" alt="Deutsch"></a>
+  <a href="./README.es.md"><img src="https://img.shields.io/badge/lang-Espa%C3%B1ol-334155?style=flat-square" alt="Español"></a>
+  <a href="./README.fr.md"><img src="https://img.shields.io/badge/lang-Fran%C3%A7ais-334155?style=flat-square" alt="Français"></a>
+  <a href="./README.it.md"><img src="https://img.shields.io/badge/lang-Italiano-334155?style=flat-square" alt="Italiano"></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-334155?style=flat-square" alt="Português (Brasil)"></a>
+  <a href="./README.ar.md"><img src="https://img.shields.io/badge/lang-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-334155?style=flat-square" alt="العربية"></a>
+  <a href="./README.zh-Hans.md"><img src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="简体中文"></a>
+  <a href="./README.zh-Hant.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="繁體中文"></a>
+  <a href="./README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-334155?style=flat-square" alt="日本語"></a>
+  <a href="./README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-1d40bc?style=flat-square" alt="한국어"></a>
+</p>
+
+# @mailwoman/nuts-lookup
+
+유럽연합(EU)의 모든 위도와 경도를 오프라인에서 밀리초 단위로 Eurostat NUTS 통계 지역 계층(레벨 1, 2, 3)으로 해석합니다. 로컬 `node:sqlite` 데이터베이스에서 폴리곤 내부 점 판별(point-in-polygon) 쿼리를 실행하며 [`@mailwoman/annotations`](https://www.npmjs.com/package/@mailwoman/annotations)에 바로 연결됩니다.
+
+## 설치
+
+```sh
+npm install @mailwoman/nuts-lookup
+```
+
+## 빠른 시작
+
+[Eurostat GISCO](https://ec.europa.eu/eurostat/web/gisco) NUTS GeoJSON 파일에서 SQLite 조회 데이터베이스를 생성한 뒤 CLI 또는 Node에서 조회합니다:
+
+```sh
+npx @mailwoman/nuts-lookup build --geojson NUTS_RG_03M_2021_4326.geojson --out nuts.db
+npx @mailwoman/nuts-lookup --db nuts.db -- 52.52 13.405
+# {"nuts":{"level1":"DE3","level2":"DE30","level3":"DE300"}}
+```
+
+```ts
+import { NUTSLookup, makeNUTSAnnotator } from "@mailwoman/nuts-lookup"
+
+using lookup = new NUTSLookup({ databasePath: "nuts.db" })
+lookup.explore(52.52, 13.405)
+// { level1: "DE3", level2: "DE30", level3: "DE300" }
+
+const annotator = makeNUTSAnnotator(lookup)
+```
+
+NUTS 코드는 접두사로 중첩되므로(`DE3` → `DE30` → `DE300`), `explore()`는 좌표를 포함하는 가장 하위 폴리곤을 찾고 상위 레벨을 자동으로 도출합니다. EU NUTS 범위를 벗어나는 좌표는 `null`을 반환합니다.
+
+## 데이터 출처
+
+Eurostat GISCO NUTS 경계 파일을 기반으로 구축됩니다(행정 경계 저작권 © EuroGeographics). 이 패키지에는 경계 데이터가 포함되어 있지 않습니다. Eurostat에서 다운로드한 GeoJSON 파일로 데이터베이스를 빌드하세요.
+
+## 라이선스
+
+`AGPL-3.0-only OR LicenseRef-Commercial` 이중 라이선스가 적용됩니다. 상업용 라이선스는 AGPL 소스 코드 공개 의무를 면제합니다 — [mailwoman.post/license](https://mailwoman.post/license)를 참고하세요.
