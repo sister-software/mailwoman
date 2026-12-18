@@ -15,15 +15,16 @@ import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
-import { stripLocalePrefix } from "@site/src/shared/locale-path.ts"
+import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import type { ReactNode } from "react"
 
-function localizedURL(origin: string, locale: string, defaultLocale: string, canonicalPath: string): string {
-	if (locale === defaultLocale) {
-		return canonicalPath === "/" ? `${origin}/` : `${origin}${canonicalPath}`
-	}
+const OG_LOCALE_OVERRIDES: Readonly<Record<string, string>> = {
+	"zh-Hans": "zh_CN",
+	"zh-Hant": "zh_TW",
+}
 
-	return canonicalPath === "/" ? `${origin}/${locale}` : `${origin}/${locale}${canonicalPath}`
+function localizedURL(origin: string, locale: string, defaultLocale: string, canonicalPath: string): string {
+	return `${origin}${buildLocalePathname(locale, defaultLocale, canonicalPath)}`
 }
 
 export default function SiteMetadata(): ReactNode {
@@ -42,6 +43,7 @@ export default function SiteMetadata(): ReactNode {
 	const isTranslated = currentLocale === defaultLocale || (translatedMap[currentLocale] ?? []).includes(canonicalPath)
 
 	const htmlLang = localeConfigs[currentLocale]?.htmlLang ?? currentLocale
+	const ogLocale = OG_LOCALE_OVERRIDES[htmlLang] ?? htmlLang.replaceAll("-", "_")
 	const dir = localeConfigs[currentLocale]?.direction ?? "ltr"
 
 	const canonicalHref = isTranslated
@@ -55,7 +57,7 @@ export default function SiteMetadata(): ReactNode {
 	return (
 		<Head>
 			<html lang={htmlLang} dir={dir} />
-			<meta property="og:locale" content={htmlLang.replaceAll("-", "_")} />
+			<meta property="og:locale" content={ogLocale} />
 			<meta property="og:site_name" content={title} />
 			<link rel="canonical" href={canonicalHref} />
 			{!isTranslated ? <meta name="robots" content="noindex, follow" /> : null}

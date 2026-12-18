@@ -124,6 +124,7 @@ const BUNDLE_ROWS: readonly BundleRow[] = [
 	},
 	browserRow("@mailwoman/core/values/objects"),
 	browserRow("@mailwoman/core/values/json"),
+	browserRow("@mailwoman/core/locale/display"),
 	browserRow("@mailwoman/core/resolver"),
 	browserRow("@mailwoman/core/decoder"),
 	browserRow("@mailwoman/core/decoder/types"),
