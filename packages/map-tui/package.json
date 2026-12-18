@@ -30,6 +30,8 @@
 	},
 	"bin": "./out/cli/main.js",
 	"files": [
+		"README.md",
+		"README.*.md",
 		"out/",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
