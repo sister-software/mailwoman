@@ -26,6 +26,7 @@ import { deployTargets } from "#release-kit/operations/deploy-targets"
 import { fetchHFWeightsOperation } from "#release-kit/operations/fetch-hf-weights"
 import { generatedSurfaces } from "#release-kit/operations/generated-surfaces"
 import { linkWeightsOverlayOperation } from "#release-kit/operations/link-weights-overlay"
+import { ogcETSOperation } from "#release-kit/operations/ogc-ets"
 import { launchOverlayBuild } from "#release-kit/operations/overlay-build"
 import { plan } from "#release-kit/operations/plan"
 import { preflight } from "#release-kit/operations/preflight"
@@ -65,6 +66,7 @@ export const operations: ReadonlyArray<ReleaseOperation<unknown, unknown>> = [
 	smokeCleanInstallOperation,
 	smokeGetStartedOperation,
 	smokeTemplatesOperation,
+	ogcETSOperation,
 	sbom,
 	linkWeightsOverlayOperation,
 	stageWeightsCacheOperation,

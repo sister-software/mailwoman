@@ -1,0 +1,60 @@
+# Run OGC TEAM Engine `ets-ogcapi-features10` conformance tests against `mailwoman serve --serve-items`
+# using a self-contained synthetic SQLite fixture data root.
+name: OGC CITE conformance
+
+on:
+  pull_request:
+    paths:
+      - "packages/api/lib/ogc/**"
+      - "packages/api/lib/routes.ts"
+      - "packages/mailwoman/lib/engine/ogc.ts"
+      - "lib/release-kit/release/ogc-ets.ts"
+      - "lib/release-kit/release/ogc-ets/**"
+      - ".github/workflows/ogc-conformance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  ets-ogcapi-features10:
+    name: OGC API Features 1.0 (TEAM Engine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable Corepack and Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.22.3"
+
+      - name: Install dependencies
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Compile workspace outputs
+        run: yarn compile
+
+      - name: Fetch release neural weights from Hugging Face
+        run: yarn mwops release fetch-hf-weights
+
+      - name: Run OGC TEAM Engine features10 against synthetic fixture
+        run: yarn mwops release ogc-ets --fixture --runtime docker --out "${RUNNER_TEMP}/ogc-ets"
+
+      - name: Upload TestNG and EARL reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ogc-cite-features10-report
+          path: ${{ runner.temp }}/ogc-ets
+          retention-days: 14
