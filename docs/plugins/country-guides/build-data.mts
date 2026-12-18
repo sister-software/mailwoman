@@ -45,9 +45,15 @@ import type {
 	SerializedAddressLayout,
 } from "./types.ts"
 
-const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" })
-const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" })
-const SCRIPT_NAMES = new Intl.DisplayNames(["en"], { type: "script" })
+function displayNamesForLocale(locale: string) {
+	const fallbacks = locale === "en" ? ["en"] : [locale, "en"]
+
+	return {
+		regions: new Intl.DisplayNames(fallbacks, { type: "region" }),
+		languages: new Intl.DisplayNames(fallbacks, { type: "language" }),
+		scripts: new Intl.DisplayNames(fallbacks, { type: "script" }),
+	}
+}
 
 const DEPTH_LABELS: Readonly<Record<SupportDepth, string>> = {
 	"address-point": "Address point",
@@ -93,16 +99,12 @@ function searchTermsForCountry(code: string, name: string): readonly string[] {
 	return [...new Set([code, name, ...alpha3, ...surface, ...abbreviations])]
 }
 
-function countryName(code: string): string {
-	return REGION_NAMES.of(code) ?? code
-}
-
-function describeInputTag(tag: string): string {
+function describeInputTag(tag: string, languages: Intl.DisplayNames, scripts: Intl.DisplayNames): string {
 	const [language, script] = tag.split("-")
 
 	if (!language || !script) return tag
 
-	return `${LANGUAGE_NAMES.of(language) ?? language} (${SCRIPT_NAMES.of(script) ?? script} script)`
+	return `${languages.of(language) ?? language} (${scripts.of(script) ?? script})`
 }
 
 function serializeAtom(atom: AddressAtom): SerializedAddressAtom {
@@ -178,7 +180,9 @@ function parseEditorialMarkdown(raw: string): ParsedEditorial {
 /**
  * Builds the complete set of country address guides for the Docusaurus site.
  */
-export async function buildCountryGuides(siteDir: string): Promise<CountryGuidesBuildOutput> {
+export async function buildCountryGuides(siteDir: string, locale = "en"): Promise<CountryGuidesBuildOutput> {
+	const displayNames = displayNamesForLocale(locale)
+	const countryName = (code: string): string => displayNames.regions.of(code) ?? code
 	const codexRoot = resolvePackagePath("@mailwoman/codex")
 	const codexEntries = await sortedGlob(resolvePath(codexRoot, "lib"), "*", { onlyFiles: false })
 
@@ -188,7 +192,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 		.map((name) => name.toUpperCase())
 
 	const selectedCodes = [...new Set([...codexCountryCodes, ...SUPPORT_TARGETS.map((row) => row.country)])].toSorted(
-		(left, right) => countryName(left).localeCompare(countryName(right))
+		(left, right) => countryName(left).localeCompare(countryName(right), locale)
 	)
 
 	const countries: CountryGuide[] = []
@@ -223,7 +227,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 
 		const supportTargets = SUPPORT_TARGETS.filter((row) => row.country === code).map((row) => ({
 			input: row.input,
-			inputLabel: describeInputTag(row.input),
+			inputLabel: describeInputTag(row.input, displayNames.languages, displayNames.scripts),
 			depthLabel: DEPTH_LABELS[row.depth],
 		}))
 
@@ -246,7 +250,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 			postcodeBeforeLocality: layoutPrintsPostcodeBeforeLocality(localLayout),
 			callingCode: reference?.callingCode ?? null,
 			currency: reference?.currency?.isoCode ?? null,
-			officialLanguages: [...new Set(languages.map((id) => LANGUAGE_NAMES.of(id) ?? id))],
+			officialLanguages: [...new Set(languages.map((id) => displayNames.languages.of(id) ?? id))],
 			lineJoinLocal: lineJoinForCountry(code, "local"),
 			lineJoinLatin: hasDistinctLatin ? lineJoinForCountry(code, "latin") : null,
 			localLayout: serializeLayout(localLayout),
@@ -262,7 +266,7 @@ export async function buildCountryGuides(siteDir: string): Promise<CountryGuides
 
 	const postcodePatterns = Object.entries(COUNTRY_POSTCODE_FORMAT_SOURCES)
 		.map(([code, source]) => ({ name: countryName(code), pattern: source.pattern, prefix: source.prefix ?? null }))
-		.toSorted((left, right) => left.name.localeCompare(right.name))
+		.toSorted((left, right) => left.name.localeCompare(right.name, locale))
 
 	return { countries, summaries, postcodePatterns }
 }

@@ -30,6 +30,7 @@
  */
 
 import type { LoadContext, Plugin } from "@docusaurus/types"
+import { normalizeUrl } from "@docusaurus/utils"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type {
@@ -189,7 +190,8 @@ function stripUnlinkableMarkdown(source: string): string {
 export default function mailwomanGlossaryPlugin(context: LoadContext, options: MailwomanGlossaryPluginOptions): Plugin {
 	const { noAutoLink = [], ...baseOptions } = options
 	const base = baseGlossaryPlugin(context, baseOptions as BaseGlossaryPluginOptions) as Plugin
-	const { routePath = "/glossary" } = options
+	const { routePath: rawRoutePath = "/glossary" } = options
+	const routePath = normalizeUrl([context.baseUrl, rawRoutePath])
 	const tagsPath = resolvePath(context.siteDir, "tags.yml")
 
 	// Computed in contentLoaded, consumed in allContentLoaded (lifecycle order guarantees this).

@@ -8,6 +8,7 @@
  */
 
 import type { LoadContext, Plugin } from "@docusaurus/types"
+import { normalizeUrl } from "@docusaurus/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 
@@ -19,6 +20,8 @@ import type { CountryGuidesBuildOutput } from "./types.ts"
 const { createRequire } = process.getBuiltinModule("node:module")
 
 export default function countryGuidesPlugin(context: LoadContext): Plugin<CountryGuidesBuildOutput> {
+	const locale = context.i18n.currentLocale
+
 	return {
 		name: "mailwoman-country-guides",
 
@@ -33,7 +36,7 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 				"./plugins/country-guides/build-data.mts"
 			) as typeof import("./build-data.mts")
 
-			return buildCountryGuides(context.siteDir)
+			return buildCountryGuides(context.siteDir, locale)
 		},
 
 		async contentLoaded({ content, actions }) {
@@ -46,7 +49,7 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 			)
 
 			addRoute({
-				path: "/addresses",
+				path: normalizeUrl([context.baseUrl, "addresses"]),
 				component: resolvePath(context.siteDir, "src/components/CountryGuides/CountryIndexPage.tsx").toString(),
 				exact: true,
 				modules: {
@@ -58,7 +61,7 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 				const countryPath = await createData(`country-${country.slug}.json`, stringifyJSON(country))
 
 				addRoute({
-					path: `/addresses/${country.slug}`,
+					path: normalizeUrl([context.baseUrl, "addresses", country.slug]),
 					component: resolvePath(context.siteDir, "src/components/CountryGuides/CountryDetailPage.tsx").toString(),
 					exact: true,
 					modules: {

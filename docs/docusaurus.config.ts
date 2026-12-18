@@ -61,6 +61,10 @@ const buildTimeDisplay = (() => {
 	return `${Y}-${M}-${D} ${h}:${m} UTC`
 })()
 
+// oxlint-disable-next-line sister-software/no-process-globals -- Docusaurus injects DOCUSAURUS_CURRENT_LOCALE per locale build.
+const currentLocale = process.env.DOCUSAURUS_CURRENT_LOCALE ?? "en"
+const isDefaultLocale = currentLocale === "en"
+
 // Docusaurus loads this file as CommonJS through jiti, so `__dirname` is the docs workspace.
 const sidebarMegaMenu = createSidebarMegaMenu(__dirname)
 
@@ -319,15 +323,20 @@ const config: Config = {
 						[remarkPluginNPM2Yarn, { sync: true }],
 						remarkCodeSnippet,
 						remarkReleaseVersion,
-						[
-							glossaryRemarkPlugin,
-							{
-								glossaryPath: "glossary/glossary.json",
-								routePath: "/glossary",
-								siteDir: __dirname,
-								noAutoLink: GLOSSARY_NO_AUTO_LINK,
-							},
-						],
+						// Auto-linking English glossary terms inside translated prose produces false-positive English tooltips.
+						...(isDefaultLocale
+							? [
+									[
+										glossaryRemarkPlugin,
+										{
+											glossaryPath: "glossary/glossary.json",
+											routePath: "/glossary",
+											siteDir: __dirname,
+											noAutoLink: GLOSSARY_NO_AUTO_LINK,
+										},
+									] as const,
+								]
+							: []),
 					],
 				},
 				pages: {
@@ -481,7 +490,7 @@ const config: Config = {
 						{ label: "Compare geocoders", to: "/compare" },
 						{ label: "Addresses by country", to: "/addresses" },
 						{ label: "Benchmarks", to: "/evidence/benchmarks" },
-						{ label: "Field notes", to: "/research" },
+						{ label: "Field notes", to: "pathname:///research" },
 						{ label: "Model training metrics", to: "/training" },
 					],
 				},

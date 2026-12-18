@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import "#shared/maplibre/worker/index"
+import Link from "@docusaurus/Link"
 import { useColorMode } from "@docusaurus/theme-common"
+import Translate from "@docusaurus/Translate"
 import { MapControlButton, MapControlGroup, MapControlStack, OverlayLayers } from "@mailwoman/react/map"
 import clsx from "clsx"
 import type { MapLayerMouseEvent } from "maplibre-gl"
@@ -240,12 +242,25 @@ export default function CoverageMap({
 		return (
 			<div className={styles.fallbackNotice} role="status">
 				<p>
-					The interactive coverage map is unavailable in this browser environment. Browse{" "}
-					<a href="/reference/coverage">all 259 jurisdictions</a> or open{" "}
-					<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
-						Earth
-					</a>
-					.
+					<Translate
+						id="coverageMap.unavailable"
+						values={{
+							coverageLink: (
+								<Link to="/reference/coverage">
+									<Translate id="coverageMap.allJurisdictions">all 259 jurisdictions</Translate>
+								</Link>
+							),
+							earthLink: (
+								<a href="https://earth.mailwoman.post/" target="_blank" rel="noopener noreferrer">
+									Earth
+								</a>
+							),
+						}}
+					>
+						{
+							"The interactive coverage map is unavailable in this browser environment. Browse {coverageLink} or open {earthLink}."
+						}
+					</Translate>
 				</p>
 			</div>
 		)

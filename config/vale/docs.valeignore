@@ -11,3 +11,5 @@ packages/structures/data/licenses/**
 # License instruments and vendored upstream prose preserve their publishers' wording.
 packages/corpus/data/licenses/**
 packages/dictionaries/data/**
+# Translated Docusaurus trees contain non-English prose and are checked by docs/scripts/check/i18n-sync.mts.
+docs/i18n/**

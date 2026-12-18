@@ -29,8 +29,24 @@ export interface SearchIndexDatabase {
 	build: { commit_sha: string; built_at: string; records: number }
 }
 
+const CJK_LOCALE = /^(?:ja|zh|ko)(?:-|$)/i
+
 /**
- * Creates the tables and the FTS5 virtual tables, all empty.
+ * Returns the FTS5 tokenizer for a docs locale.
+ *
+ * English uses the Porter stemmer.
+ * Other Latin locales use `unicode61`, and CJK locales use `trigram`.
+ */
+function ftsTokenizerForLocale(locale = "en"): string {
+	if (locale === "en" || locale.startsWith("en-")) return "porter unicode61"
+
+	if (CJK_LOCALE.test(locale)) return "trigram"
+
+	return "unicode61"
+}
+
+/**
+ * Creates the tables and the FTS5 virtual tables for a given locale, all empty.
  *
  * A record is identified by its rowid.
  * The extractor's hash id serves the duplicate check at build time and isn't stored,
@@ -42,7 +58,10 @@ export interface SearchIndexDatabase {
  * Phrase and NEAR queries are the only queries that read them.
  * The query code issues neither.
  */
-export const SCHEMA_SQL = `
+export function schemaSQLForLocale(locale = "en"): string {
+	const tokenizer = ftsTokenizerForLocale(locale)
+
+	return `
 CREATE TABLE records (
   url       TEXT NOT NULL,
   anchor    TEXT NOT NULL,
@@ -53,13 +72,19 @@ CREATE TABLE records (
   position  INTEGER NOT NULL
 );
 CREATE VIRTUAL TABLE records_fts USING fts5(
-  headings, content, content='records', content_rowid='rowid', tokenize='porter unicode61',
+  headings, content, content='records', content_rowid='rowid', tokenize='${tokenizer}',
   detail=column
 );
 CREATE TABLE terms (term TEXT PRIMARY KEY, documents INTEGER NOT NULL);
 CREATE VIRTUAL TABLE terms_trigram USING fts5(term, content='terms', content_rowid='rowid', tokenize='trigram');
 CREATE TABLE build (commit_sha TEXT NOT NULL, built_at TEXT NOT NULL, records INTEGER NOT NULL);
 `
+}
+
+/**
+ * Default English FTS5 schema SQL for the search index.
+ */
+export const SCHEMA_SQL = schemaSQLForLocale("en")
 
 /**
  * Fills both FTS tables and the vocabulary after `records` holds every row.

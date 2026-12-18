@@ -10,6 +10,8 @@
 
 import "@mailwoman/react/styles.css"
 import { useHistory } from "@docusaurus/router"
+import useBaseUrl from "@docusaurus/useBaseUrl"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { SearchModal } from "@mailwoman/react/search/SearchModal"
 import type { SearchResponse } from "@mailwoman/react/search/types"
 import { openWholeDatabase, type RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
@@ -19,7 +21,7 @@ import { SEARCH_INDEX_PATH, SQLITE_RUNTIME_PATH } from "../search/constants.ts"
 import { search } from "../search/search.ts"
 
 /**
- * Recent queries are kept per viewer under this `localStorage` key.
+ * Recent queries are kept per viewer under this `localStorage` key prefix.
  */
 const RECENT_KEY = "mailwoman.docs-search.recent"
 
@@ -30,17 +32,24 @@ export interface SearchModalHostProps {
 
 export default function SearchModalHost({ open, onClose }: SearchModalHostProps) {
 	const history = useHistory()
+
+	const {
+		i18n: { currentLocale, defaultLocale },
+	} = useDocusaurusContext()
+
+	const indexURL = useBaseUrl(SEARCH_INDEX_PATH)
+	const recentKey = currentLocale === defaultLocale ? RECENT_KEY : `${RECENT_KEY}.${currentLocale}`
 	const database = useRef<Promise<RangeDatabase> | null>(null)
 
 	const openDatabase = useCallback((): Promise<RangeDatabase> => {
 		// A failed open clears the memo so the next open retries.
-		database.current ??= openWholeDatabase(SEARCH_INDEX_PATH, SQLITE_RUNTIME_PATH).catch((error: unknown) => {
+		database.current ??= openWholeDatabase(indexURL, SQLITE_RUNTIME_PATH).catch((error: unknown) => {
 			database.current = null
 			throw error
 		})
 
 		return database.current
-	}, [])
+	}, [indexURL])
 
 	// The index download starts when the modal opens, so the first query need not wait for all of it.
 	useEffect(() => {
@@ -66,7 +75,7 @@ export default function SearchModalHost({ open, onClose }: SearchModalHostProps)
 			onClose={onClose}
 			onNavigate={(href) => history.push(href)}
 			search={runSearch}
-			recentKey={RECENT_KEY}
+			recentKey={recentKey}
 		/>
 	)
 }

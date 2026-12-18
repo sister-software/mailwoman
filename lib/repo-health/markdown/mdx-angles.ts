@@ -23,9 +23,9 @@ import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-healt
 import { fencedLineIndexes, pageLines } from "./fences.ts"
 
 /**
- * The trees Docusaurus compiles: the docs, the site pages and the research blog.
+ * The trees Docusaurus compiles: the docs, the site pages, the research blog, and translated locale trees.
  */
-const COMPILED_ROOTS = ["docs/articles/", "docs/src/pages/", "docs/research/"]
+const COMPILED_ROOTS = ["docs/articles/", "docs/src/pages/", "docs/research/", "docs/i18n/"]
 
 const PAGE_EXTENSION = /\.mdx?$/
 

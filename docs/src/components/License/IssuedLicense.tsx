@@ -7,6 +7,8 @@
  *   Every answer the worker returns lives only in the DOM.
  */
 
+import Link from "@docusaurus/Link"
+import Translate from "@docusaurus/Translate"
 import type { IssuedClaim } from "@mailwoman/license-worker/claim-interface"
 import {
 	CLAIM_INTERVAL_MS,
@@ -171,8 +173,18 @@ export const IssuedLicense: React.FC<{ sessionID: string | null }> = ({ sessionI
 	if (!sessionID) {
 		return (
 			<p>
-				This page is where Stripe sends you after payment. To provide a license, start at{" "}
-				<a href="/license">the license page</a>.
+				<Translate
+					id="license.issued.missingSession"
+					values={{
+						licenseLink: (
+							<Link to="/license">
+								<Translate id="license.issued.licensePageLink">the license page</Translate>
+							</Link>
+						),
+					}}
+				>
+					{"This page is where Stripe sends you after payment. To provide a license, start at {licenseLink}."}
+				</Translate>
 			</p>
 		)
 	}

@@ -7,6 +7,7 @@
  *   and stay mounted for the page's lifetime so the opened index stays warm.
  */
 
+import Translate from "@docusaurus/Translate"
 import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react"
 
 const SearchModalHost = lazy(() => import("#theme/SearchModalHost"))
@@ -61,7 +62,9 @@ export default function SearchBar() {
 					<circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
 					<path d="M13 13l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
 				</svg>
-				<span className="navbar__search-label">Search</span>
+				<span className="navbar__search-label">
+					<Translate id="theme.SearchBar.label">Search</Translate>
+				</span>
 				<kbd className="navbar__search-keys" aria-hidden="true">
 					{modifier} K
 				</kbd>
