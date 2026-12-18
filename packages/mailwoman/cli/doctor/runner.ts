@@ -15,6 +15,8 @@ import { confirmLicenseKeyPublished, type LicenseKeyPublication } from "@mailwom
 import { checkLicenseStatus, type LicenseStatusAnswer } from "@mailwoman/core/license/status"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
 import { DATA_POLICY_RULES, type ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
+import { tryLoadNativeNeuralAddon } from "@mailwoman/neural/native/addon"
+import { defaultNeuralWASMSource } from "@mailwoman/neural/wasm/source"
 import { resolveWeights, weightsPackageName } from "@mailwoman/neural/weights"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
@@ -28,6 +30,7 @@ import {
 	layerLicenseCheck,
 	localeOverlayCheck,
 	mixedLayerCheck,
+	nativeRuntimeCheck,
 	nodeVersionCheck,
 	obligationPostureCheck,
 	onnxRuntimeCheck,
@@ -39,6 +42,7 @@ import {
 	type LayerIdentity,
 	type LayerLicenseObservation,
 	type MixedLayerObservation,
+	type NativeRuntimeObservation,
 	type POIObservation,
 	type WeightsObservation,
 } from "#cli/doctor/checks"
@@ -154,7 +158,11 @@ export interface DoctorDeps {
 	 */
 	refusedObligations(): string[]
 	/**
-	 * Attempt to load the ONNX native binding (throws when unavailable).
+	 * Probe whether the built-in Rust native addon or WebAssembly fallback is available.
+	 */
+	probeNativeRuntime(): Promise<NativeRuntimeObservation>
+	/**
+	 * Attempt to load the optional ONNX native binding (throws when unavailable).
 	 */
 	loadONNX(): Promise<void>
 	/**
@@ -250,6 +258,18 @@ export async function defaultDoctorDeps(): Promise<DoctorDeps> {
 		confirmLicenseKeyPublished: (kid) => confirmLicenseKeyPublished(kid),
 		checkLicenseStatus: (lid) => checkLicenseStatus(lid),
 		refusedObligations: () => ($public.MAILWOMAN_DATA_POLICY ?? "").split(",").filter((value) => value.trim()),
+		probeNativeRuntime: async () => {
+			const addon = await tryLoadNativeNeuralAddon()
+			let wasmAvailable: boolean
+
+			try {
+				wasmAvailable = "WebAssembly" in globalThis && defaultNeuralWASMSource() != null
+			} catch {
+				wasmAvailable = false
+			}
+
+			return { nativeLoadable: addon !== null, wasmAvailable }
+		},
 		loadONNX: async () => {
 			await import("onnxruntime-node")
 		},
@@ -448,14 +468,14 @@ async function gatherOverlay(deps: DoctorDeps, locale: string): Promise<DoctorCh
 }
 
 /**
- * Runs every diagnostic and assembles the report in runtime-first render order: node version,
- * the ONNX binding, the model weights, the optional data layers and the informational locale overlays.
+ * Runs every diagnostic and assembles the report in runtime-first render order.
  */
 export async function runDoctor(overrides?: Partial<DoctorDeps>): Promise<DoctorReport> {
 	const deps: DoctorDeps = { ...(await defaultDoctorDeps()), ...overrides }
 
 	const weights = weightsCheck(await gatherWeights(deps))
 	const nodeCheck = nodeVersionCheck({ nodeVersion: deps.nodeVersion, enginesFloor: deps.enginesFloor })
+	const nativeRuntime = nativeRuntimeCheck(await deps.probeNativeRuntime())
 
 	let onnxLoadable = false
 	let onnxError: string | null = null
@@ -519,6 +539,7 @@ export async function runDoctor(overrides?: Partial<DoctorDeps>): Promise<Doctor
 
 	return assembleReport([
 		nodeCheck,
+		nativeRuntime,
 		onnx,
 		weights,
 		dataRoot,

@@ -4,8 +4,10 @@ Base character-level neural address-parser weights for [Mailwoman](https://mailw
 
 ## Install
 
+The default global `@mailwoman/neural-weights-en-us` byte-stem model already handles CJK scripts natively on the built-in Rust runtime without `onnxruntime-node`. Install this legacy character-level weights package together with the optional `onnxruntime-node` peer dependency only when you explicitly target the standalone CJK character graph:
+
 ```sh
-npm install mailwoman @mailwoman/neural-weights-cjk
+npm install mailwoman @mailwoman/neural-weights-cjk onnxruntime-node
 ```
 
 ## Usage

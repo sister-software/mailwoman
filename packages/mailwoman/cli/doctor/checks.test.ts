@@ -15,6 +15,7 @@ import {
 	layerLicenseCheck,
 	localeOverlayCheck,
 	mixedLayerCheck,
+	nativeRuntimeCheck,
 	nodeVersionCheck,
 	obligationPostureCheck,
 	onnxRuntimeCheck,
@@ -279,17 +280,31 @@ describe("runtime checks (core)", () => {
 		expect(c.fix).toContain(">=24.18.0")
 	})
 
-	it("onnxRuntimeCheck ok when loadable", () => {
-		const c = onnxRuntimeCheck({ loadable: true, error: null })
-		expect(c.status).toBe(CheckStatus.OK)
-		expect(c.core).toBe(true)
+	it("nativeRuntimeCheck ok when native addon or WASM fallback is available", () => {
+		const native = nativeRuntimeCheck({ nativeLoadable: true, wasmAvailable: true })
+		expect(native.status).toBe(CheckStatus.OK)
+		expect(native.core).toBe(true)
+
+		const wasm = nativeRuntimeCheck({ nativeLoadable: false, wasmAvailable: true })
+		expect(wasm.status).toBe(CheckStatus.OK)
+		expect(wasm.core).toBe(true)
+		expect(wasm.detail).toContain("WebAssembly")
+
+		const degraded = nativeRuntimeCheck({ nativeLoadable: false, wasmAvailable: false })
+		expect(degraded.status).toBe(CheckStatus.Degraded)
+		expect(degraded.core).toBe(true)
+		expect(degraded.consequence).toBeTruthy()
 	})
 
-	it("onnxRuntimeCheck degraded when the binding fails", () => {
-		const c = onnxRuntimeCheck({ loadable: false, error: "Cannot find module 'onnxruntime-node'" })
-		expect(c.status).toBe(CheckStatus.Degraded)
-		expect(c.core).toBe(true)
-		expect(c.fix).toContain("onnxruntime-node")
+	it("onnxRuntimeCheck ok when loadable and optional missing when absent", () => {
+		const ok = onnxRuntimeCheck({ loadable: true, error: null })
+		expect(ok.status).toBe(CheckStatus.OK)
+		expect(ok.core).toBe(false)
+
+		const missing = onnxRuntimeCheck({ loadable: false, error: "Cannot find module 'onnxruntime-node'" })
+		expect(missing.status).toBe(CheckStatus.Missing)
+		expect(missing.core).toBe(false)
+		expect(missing.fix).toContain("onnxruntime-node")
 	})
 })
 
@@ -320,7 +335,8 @@ describe("computeExitCode + assembleReport (meaning-of-zero)", () => {
 		const checks = [
 			ok("weights", true),
 			ok("node-version", true),
-			ok("onnxruntime", true),
+			ok("neural-runtime", true),
+			bad("onnxruntime", false, CheckStatus.Missing),
 			bad("gazetteer", false, CheckStatus.Missing),
 			bad("poi-layer", false, CheckStatus.Degraded),
 		]
@@ -330,12 +346,12 @@ describe("computeExitCode + assembleReport (meaning-of-zero)", () => {
 	})
 
 	it("exits 1 when a core check is missing", () => {
-		const checks = [bad("weights", true, CheckStatus.Missing), ok("node-version", true), ok("onnxruntime", true)]
+		const checks = [bad("weights", true, CheckStatus.Missing), ok("node-version", true), ok("neural-runtime", true)]
 		expect(computeExitCode(checks)).toBe(1)
 	})
 
 	it("exits 1 when a core check is degraded", () => {
-		const checks = [ok("weights", true), bad("onnxruntime", true, CheckStatus.Degraded)]
+		const checks = [ok("weights", true), bad("neural-runtime", true, CheckStatus.Degraded)]
 		expect(computeExitCode(checks)).toBe(1)
 	})
 })

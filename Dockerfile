@@ -14,8 +14,8 @@
 # resolver DBs are volume-mounted read-only at $MAILWOMAN_DATA_ROOT (=/data): `-v <host-data>:/data:ro`.
 # Parse works with no volume; geocode lights up when /data holds a gazetteer.
 #
-# linux/amd64 only for now — onnxruntime-node ships glibc x64 prebuilds and the runtime base is Debian
-# slim (glibc, NOT musl/alpine). arm64 is a follow-up (needs the arm64 ORT prebuild verified).
+# Multi-arch capable — @mailwoman/neural ships prebuilt Rust N-API addons for linux x64 and arm64
+# (both glibc and musl) with an embedded WebAssembly SIMD fallback, so no ONNX Runtime or libgomp1 is required.
 
 # ---- install stage: resolve + fetch the published npm packages ----
 FROM node:24.22.3-slim AS install
@@ -28,19 +28,12 @@ COPY docker/package.json ./package.json
 
 # Every package in docker/package.json is set to MAILWOMAN_VERSION before the install. The release
 # moves all @mailwoman/* packages in lockstep, so one version names a consistent set.
-# onnxruntime-node's postinstall downloads its native binary here, which needs network at build time.
 RUN node -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8')); for (const name of Object.keys(manifest.dependencies)) manifest.dependencies[name] = process.env.MAILWOMAN_VERSION; fs.writeFileSync('package.json', JSON.stringify(manifest, null, 2))" \
-	&& npm install --omit=dev --no-audit --no-fund --loglevel=error \
+	&& npm install --omit=dev --no-audit --no-fund --ignore-scripts --loglevel=error \
 	&& npm cache clean --force
 
 # ---- runtime stage ----
 FROM node:24.22.3-slim AS runtime
-
-# libgomp1 = the OpenMP runtime onnxruntime-node links for threaded ONNX inference. Everything else the
-# prebuilt ORT binary needs (libstdc++6, libc) is already in node:24.22.3-slim.
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends libgomp1 \
-	&& rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
 	MAILWOMAN_DATA_ROOT=/data

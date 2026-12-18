@@ -46,6 +46,7 @@ function healthyDeps(): DoctorDeps {
 		confirmLicenseKeyPublished: async () => "unreachable",
 		checkLicenseStatus: async () => "unknown",
 		refusedObligations: () => [],
+		probeNativeRuntime: async () => ({ nativeLoadable: true, wasmAvailable: true }),
 		loadONNX: async () => {},
 		mixedLayers: async () => [],
 		nodeVersion: "24.18.0",
@@ -63,12 +64,13 @@ const byID = (checks: DoctorCheck[], id: string): DoctorCheck => {
 }
 
 describe("runDoctor (injected boundaries)", () => {
-	it("All-healthy → every check ok, exit 0, 9 checks in render order", async () => {
+	it("All-healthy → every check ok, exit 0, 10 checks in render order", async () => {
 		const report = await runDoctor(healthyDeps())
 		expect(report.exitCode).toBe(0)
 
 		expect(report.checks.map((c) => c.id)).toEqual([
 			"node-version",
+			"neural-runtime",
 			"onnxruntime",
 			"weights",
 			"data-root",
@@ -102,7 +104,7 @@ describe("runDoctor (injected boundaries)", () => {
 		expect(byID(report.checks, "gazetteer").status).toBe(CheckStatus.OK)
 	})
 
-	it("ONNX binding unavailable → core degraded, exit 1", async () => {
+	it("ONNX binding unavailable → optional missing, exit 0 when native runtime is available", async () => {
 		const report = await runDoctor({
 			...healthyDeps(),
 			loadONNX: async () => {
@@ -110,8 +112,19 @@ describe("runDoctor (injected boundaries)", () => {
 			},
 		})
 
+		expect(report.exitCode).toBe(0)
+		expect(byID(report.checks, "neural-runtime").status).toBe(CheckStatus.OK)
+		expect(byID(report.checks, "onnxruntime").status).toBe(CheckStatus.Missing)
+	})
+
+	it("Native addon and WASM unavailable → core degraded, exit 1", async () => {
+		const report = await runDoctor({
+			...healthyDeps(),
+			probeNativeRuntime: async () => ({ nativeLoadable: false, wasmAvailable: false }),
+		})
+
 		expect(report.exitCode).toBe(1)
-		expect(byID(report.checks, "onnxruntime").status).toBe(CheckStatus.Degraded)
+		expect(byID(report.checks, "neural-runtime").status).toBe(CheckStatus.Degraded)
 	})
 
 	it("gazetteer discovery falls back to a WOF database only when NO candidate.db is reachable", async () => {

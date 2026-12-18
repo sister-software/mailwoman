@@ -461,7 +461,49 @@ export function nodeVersionCheck(o: NodeRuntimeObservation): DoctorCheck {
 }
 
 /**
- * Records whether `onnxruntime-node` loaded.
+ * Records whether the built-in Rust N-API addon or WebAssembly fallback is available.
+ */
+export interface NativeRuntimeObservation {
+	nativeLoadable: boolean
+	wasmAvailable: boolean
+}
+
+/**
+ * Checks whether the built-in neural inference runtime can execute on this host.
+ */
+export function nativeRuntimeCheck(o: NativeRuntimeObservation): DoctorCheck {
+	const base = {
+		id: "neural-runtime",
+		label: "Neural runtime",
+		core: true,
+		consequence: null,
+		fix: null,
+		license: null,
+	}
+
+	if (o.nativeLoadable) {
+		return { ...base, status: CheckStatus.OK, detail: "neural-infer-node native addon loadable" }
+	}
+
+	if (o.wasmAvailable) {
+		return {
+			...base,
+			status: CheckStatus.OK,
+			detail: "WebAssembly SIMD fallback available (no prebuilt native addon for this host)",
+		}
+	}
+
+	return {
+		...base,
+		status: CheckStatus.Degraded,
+		detail: "neither neural-infer-node nor WebAssembly fallback is available",
+		consequence: "Byte-stem neural inference cannot execute without either the native addon or WebAssembly support.",
+		fix: "reinstall @mailwoman/neural on a Node runtime with WebAssembly enabled",
+	}
+}
+
+/**
+ * Records whether optional `onnxruntime-node` loaded.
  */
 export interface ONNXRuntimeObservation {
 	loadable: boolean
@@ -469,23 +511,30 @@ export interface ONNXRuntimeObservation {
 }
 
 /**
- * Checks whether `onnxruntime-node` can load.
+ * Checks whether optional `onnxruntime-node` can load for legacy char, fp32, or non-CPU models.
  */
 export function onnxRuntimeCheck(o: ONNXRuntimeObservation): DoctorCheck {
-	const base = { id: "onnxruntime", label: "ONNX runtime", core: true, consequence: null, fix: null, license: null }
+	const base = {
+		id: "onnxruntime",
+		label: "ONNX runtime (optional)",
+		core: false,
+		consequence: null,
+		fix: null,
+		license: null,
+	}
 
 	if (o.loadable) {
-		return { ...base, status: CheckStatus.OK, detail: "onnxruntime-node loadable" }
+		return { ...base, status: CheckStatus.OK, detail: "onnxruntime-node loadable (legacy/non-CPU backend)" }
 	}
 
 	return {
 		...base,
-		status: CheckStatus.Degraded,
-		detail: `onnxruntime-node failed to load${o.error ? `: ${firstLine(o.error)}` : ""}`,
+		status: CheckStatus.Missing,
+		detail: `onnxruntime-node not installed${o.error ? ` (${firstLine(o.error)})` : ""}`,
 		consequence:
-			"This is the native binding that runs the model. Installed weights are unusable without it, so every " +
-			"parse degrades to the structural pipeline no matter what else this report says is green.",
-		fix: "npm install onnxruntime-node   (or reinstall @mailwoman/neural)",
+			"Default byte-stem parsing runs on the built-in Rust or WebAssembly runtime. Install onnxruntime-node only " +
+			"for legacy char/CJK weights, fp32 checkpoints, or non-CPU execution providers.",
+		fix: "npm install onnxruntime-node",
 	}
 }
 
