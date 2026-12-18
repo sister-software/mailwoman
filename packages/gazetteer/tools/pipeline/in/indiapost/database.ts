@@ -76,6 +76,11 @@ export interface BuildIndiaPostPINDatabaseOptions {
 	 */
 	boundaryGeoJSONPath?: PathBuilderLike
 	/**
+	 * Optional WOF admin SQLite database used to validate India Post office coordinates
+	 * against their declared Indian state (`region`) and district (`county`) extents.
+	 */
+	adminDBPath?: PathBuilderLike
+	/**
 	 * Output artifact path, defaulting to `<data-root>/db/wof/postalcode-in-indiapost-<YYYY-MM-DD>.db`.
 	 */
 	out?: PathBuilderLike
@@ -121,6 +126,7 @@ export async function buildIndiaPostPINDatabase(
 	const { records, stats } = await readIndiaPostPINRecords({
 		csvPath: options.csvPath,
 		...(options.boundaryGeoJSONPath ? { boundaryGeoJSONPath: options.boundaryGeoJSONPath } : {}),
+		...(options.adminDBPath ? { adminDBPath: options.adminDBPath } : {}),
 	})
 
 	if (!records.length) {
@@ -200,6 +206,8 @@ export async function buildIndiaPostPINDatabase(
 			["distinct_pins", String(records.length)],
 			["offices_read", String(stats.read)],
 			["offices_located", String(stats.validCoordinates)],
+			["offices_dropped_outside_state", String(stats.skippedOutsideState)],
+			["offices_dropped_outside_district", String(stats.skippedOutsideDistrict)],
 			["polygon_bboxes_applied", String(stats.polygonBboxesApplied)],
 		])
 

@@ -37,33 +37,12 @@ export function stampNameVariants(ctx: {
 
 	const hasScript = hasColumn(src, "names", "script")
 
+	// Scan grouped by `id` (indexed by `names_by_id`) so each place resolves its strongest
+	// `(spr_id, name_key)` provenance in a tiny per-place map instead of holding all ~15M
+	// pairs simultaneously in V8 heap (which approaches V8's 2^24 Map entry limit).
 	const selectSQL = hasScript
-		? "SELECT id, name, script, kind, attestation FROM names WHERE kind != '' AND attestation != ''"
-		: "SELECT id, name, '' AS script, kind, attestation FROM names WHERE kind != '' AND attestation != ''"
-
-	const bestByPair = new Map<string, { sprID: number; key: string; match: NameMatch }>()
-
-	for (const row of src.prepare(selectSQL).iterate()) {
-		const sprID = Number(row.id)
-
-		if (!attrs.has(sprID)) continue
-
-		const key = normalizeLocalityForKey(String(row.name ?? ""))
-
-		if (!key) continue
-
-		const parsed = parseStoredNameMatch(row.kind, row.attestation, row.script)
-
-		if (!parsed) continue
-
-		const pairKey = `${sprID}\0${key}`
-		const prev = bestByPair.get(pairKey)
-		const winner = selectStrongerNameMatch(prev?.match, parsed)
-
-		bestByPair.set(pairKey, { sprID, key, match: winner })
-	}
-
-	if (!bestByPair.size) return 0
+		? "SELECT id, name, script, kind, attestation FROM names WHERE kind != '' AND attestation != '' ORDER BY id"
+		: "SELECT id, name, '' AS script, kind, attestation FROM names WHERE kind != '' AND attestation != '' ORDER BY id"
 
 	out.exec(
 		"CREATE TEMP TABLE variant_meta (" +
@@ -73,14 +52,63 @@ export function stampNameVariants(ctx: {
 	)
 
 	const insMeta = out.prepare("INSERT OR REPLACE INTO variant_meta VALUES (?, ?, ?, ?, ?)")
+	const perPlaceBest = new Map<string, NameMatch>()
+	let currentSprID: number | null = null
+	let stagedPairs = 0
+
+	const flushPlace = (): void => {
+		if (currentSprID === null || !perPlaceBest.size) return
+
+		for (const [key, match] of perPlaceBest) {
+			insMeta.run(currentSprID, key, match.script, match.kind, match.attestation)
+
+			stagedPairs++
+		}
+
+		perPlaceBest.clear()
+	}
 
 	out.exec("BEGIN")
 
-	for (const entry of bestByPair.values()) {
-		insMeta.run(entry.sprID, entry.key, entry.match.script, entry.match.kind, entry.match.attestation)
+	try {
+		for (const row of src.prepare(selectSQL).iterate()) {
+			const sprID = Number(row.id)
+
+			if (!attrs.has(sprID)) continue
+
+			if (currentSprID !== null && sprID !== currentSprID) {
+				flushPlace()
+			}
+
+			currentSprID = sprID
+
+			const key = normalizeLocalityForKey(String(row.name ?? ""))
+
+			if (!key) continue
+
+			const parsed = parseStoredNameMatch(row.kind, row.attestation, row.script)
+
+			if (!parsed) continue
+
+			const prev = perPlaceBest.get(key)
+			const winner = selectStrongerNameMatch(prev, parsed)
+
+			perPlaceBest.set(key, winner)
+		}
+
+		flushPlace()
+		out.exec("COMMIT")
+	} catch (error) {
+		out.exec("ROLLBACK")
+		out.exec("DROP TABLE IF EXISTS variant_meta")
+		throw error
 	}
 
-	out.exec("COMMIT")
+	if (!stagedPairs) {
+		out.exec("DROP TABLE variant_meta")
+
+		return 0
+	}
 
 	const stamped = Number(
 		out

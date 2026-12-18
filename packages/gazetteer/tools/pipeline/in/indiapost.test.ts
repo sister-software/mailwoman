@@ -60,7 +60,11 @@ describe("aggregateIndiaPostCSVText", () => {
 			features: [
 				{
 					type: "Feature",
-					properties: { Pincode: "560055", Division: "Bengaluru West", Circle: "Karnataka" },
+					properties: {
+						Pincode: "560055",
+						Division: "Bengaluru West",
+						Circle: "Karnataka",
+					},
 					geometry: {
 						type: "Polygon",
 						coordinates: [
@@ -86,5 +90,55 @@ describe("aggregateIndiaPostCSVText", () => {
 		expect(pin560055.maxLat).toBe(13.03)
 		expect(pin560055.minLon).toBe(77.54)
 		expect(pin560055.maxLon).toBe(77.58)
+	})
+
+	it("prefers Delivery offices over Non Delivery branch office outliers and falls back when only Non Delivery rows exist", () => {
+		const csv = [
+			"circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude",
+			'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Sahakaranagar S.O",560092,PO,Delivery,"BENGALURU URBAN",KARNATAKA,13.0520556,77.5990833',
+			'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Byatarayanapura B.O",560092,BO,Non Delivery,"BENGALURU URBAN",KARNATAKA,12.9497880,77.5411620',
+			'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Kodigehalli B.O",560092,BO,Non Delivery,"BENGALURU URBAN",KARNATAKA,12.9751620,77.4673290',
+			'"Karnataka Circle","Bengaluru HQ","Bengaluru West","Counter Only S.O",560099,PO,Non Delivery,"BENGALURU URBAN",KARNATAKA,12.8399000,77.6770000',
+		].join("\n")
+
+		const { records } = aggregateIndiaPostCSVText(csv)
+		const pin560092 = records.find((r) => r.pincode === "560092")!
+		const pin560099 = records.find((r) => r.pincode === "560099")!
+
+		// Non Delivery namesake B.O. rows mustn't pull 560092 away from its Delivery S.O.
+		expect(pin560092.latitude).toBeCloseTo(13.0520556, 5)
+		expect(pin560092.longitude).toBeCloseTo(77.5990833, 5)
+		expect(pin560092.locatedOfficeCount).toBe(1)
+
+		// A PIN with zero Delivery offices still falls back to its Non Delivery office.
+		expect(pin560099.latitude).toBeCloseTo(12.8399, 4)
+		expect(pin560099.locatedOfficeCount).toBe(1)
+	})
+
+	it("rejects office coordinates outside their declared WOF state or district extent", () => {
+		const csv = [
+			"circlename,regionname,divisionname,officename,pincode,officetype,delivery,district,statename,latitude,longitude",
+			'"Karnataka Circle","Bengaluru HQ","Bengaluru East","Sahakaranagar S.O",560092,PO,Delivery,"BENGALURU URBAN",KARNATAKA,13.0520556,77.5990833',
+			'"Gujarat Circle","North Gujarat","Patan","Corrupted Patan B.O",384241,BO,Delivery,"PATAN",GUJARAT,15.5930000,72.6680000',
+			'"Uttar Pradesh Circle","Lucknow HQ","Ghaziabad","Corrupted Noida H.O",201301,HO,Delivery,"GAUTAM BUDDHA NAGAR",UTTAR PRADESH,26.5487200,78.5489700',
+		].join("\n")
+
+		const adminBounds = {
+			states: new Map([
+				["karnataka", { minLat: 11.5, maxLat: 18.5, minLon: 74, maxLon: 78.6 }],
+				["gujarat", { minLat: 20.1, maxLat: 24.7, minLon: 68.1, maxLon: 74.5 }],
+				["uttar pradesh", { minLat: 23.8, maxLat: 30.4, minLon: 77, maxLon: 84.6 }],
+			]),
+			districts: new Map([
+				["bengaluru urban", { minLat: 12.6, maxLat: 13.2, minLon: 77.3, maxLon: 77.9 }],
+				["gautam buddha nagar", { minLat: 28.1, maxLat: 28.7, minLon: 77.3, maxLon: 77.8 }],
+			]),
+		}
+
+		const { records, stats } = aggregateIndiaPostCSVText(csv, { adminBounds })
+
+		expect(stats.skippedOutsideState).toBe(1)
+		expect(stats.skippedOutsideDistrict).toBe(1)
+		expect(records.map((r) => r.pincode)).toEqual(["560092"])
 	})
 })

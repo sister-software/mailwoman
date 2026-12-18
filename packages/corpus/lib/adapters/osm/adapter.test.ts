@@ -328,6 +328,55 @@ describe("componentsForOSMRow", () => {
 			locality: "Kampong Kiulap",
 		})
 	})
+
+	it("promotes non-city Indian state names in addr:city to region while keeping city-states as locality", () => {
+		expect(
+			componentsForOSMRow(
+				{ street: "Medical College Road", number: "17", city: "Kozhikode, Kerala", postcode: "673008" },
+				"IN"
+			)
+		).toEqual({
+			street: "Medical College Road",
+			house_number: "17",
+			locality: "Kozhikode",
+			region: "Kerala",
+			postcode: "673008",
+		})
+
+		expect(
+			componentsForOSMRow(
+				{ street: "5th Main Rd", number: "4", city: "Indiranagar, Bengaluru, Karnataka", postcode: "560038" },
+				"IN"
+			)
+		).toEqual({
+			street: "5th Main Rd",
+			house_number: "4",
+			dependent_locality: "Indiranagar",
+			locality: "Bengaluru",
+			region: "Karnataka",
+			postcode: "560038",
+		})
+
+		// Bare state in addr:city becomes region and uses boundary_locality when present.
+		expect(
+			componentsForOSMRow({ street: "MG Road", number: "10", city: "Karnataka", boundary_locality: "Bengaluru" }, "IN")
+		).toEqual({
+			street: "MG Road",
+			house_number: "10",
+			locality: "Bengaluru",
+			region: "Karnataka",
+		})
+
+		// City-states stay in locality.
+		expect(
+			componentsForOSMRow({ street: "Sansad Marg", number: "1", city: "Delhi", postcode: "110001" }, "IN")
+		).toEqual({
+			street: "Sansad Marg",
+			house_number: "1",
+			locality: "Delhi",
+			postcode: "110001",
+		})
+	})
 })
 
 describe("osm adapter", () => {

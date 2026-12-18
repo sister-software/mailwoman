@@ -11,6 +11,8 @@
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 
 /**
@@ -54,6 +56,106 @@ const INDIA_LON_MIN = 68
 const INDIA_LON_MAX = 98
 
 /**
+ * Margin in degrees added around WOF state (`region`) and district (`county`) extents
+ * when validating India Post office coordinates against their declared administrative unit.
+ */
+const STATE_BBOX_PAD_DEG = 0.25
+const DISTRICT_BBOX_PAD_DEG = 0.5
+
+/**
+ * Axis-aligned geographic bounding box in WGS 84 degrees.
+ */
+export interface IndiaPostExtentBounds {
+	readonly minLat: number
+	readonly maxLat: number
+	readonly minLon: number
+	readonly maxLon: number
+}
+
+/**
+ * State (`region`) and district (`county`) bounding boxes loaded from the WOF admin
+ * gazetteer to reject India Post coordinates outside their declared state or district.
+ */
+export interface IndiaPostAdminBounds {
+	readonly states: ReadonlyMap<string, IndiaPostExtentBounds>
+	readonly districts: ReadonlyMap<string, IndiaPostExtentBounds>
+}
+
+const INDIA_POST_STATE_ALIASES: Readonly<Record<string, string>> = {
+	orissa: "odisha",
+	pondicherry: "puducherry",
+	"nct of delhi": "delhi",
+	"national capital territory of delhi": "delhi",
+	"the dadra and nagar haveli and daman and diu": "dadra and nagar haveli and daman and diu",
+	"dadra and nagar haveli": "dadra and nagar haveli and daman and diu",
+	"daman and diu": "dadra and nagar haveli and daman and diu",
+	"jammu kashmir": "jammu and kashmir",
+}
+
+function normalizeIndiaPostAdminKey(name: string): string {
+	return name
+		.toLowerCase()
+		.replaceAll(/[^a-z0-9]+/gu, " ")
+		.trim()
+}
+
+function withinExtent(lat: number, lon: number, bounds: IndiaPostExtentBounds, padDeg: number): boolean {
+	return (
+		lat >= bounds.minLat - padDeg &&
+		lat <= bounds.maxLat + padDeg &&
+		lon >= bounds.minLon - padDeg &&
+		lon <= bounds.maxLon + padDeg
+	)
+}
+
+/**
+ * Loads active Indian state (`region`) and district (`county`) bounding boxes from a WOF admin
+ * SQLite database for validating India Post office coordinates against their declared geography.
+ */
+export function loadIndiaPostAdminBounds(adminDBPath: PathBuilderLike): IndiaPostAdminBounds {
+	using db = new DatabaseClient<WOFDatabase>(adminDBPath, { readOnly: true })
+	const states = new Map<string, IndiaPostExtentBounds>()
+	const districts = new Map<string, IndiaPostExtentBounds>()
+
+	const stmt = db.prepare(
+		`SELECT placetype, name, min_latitude, max_latitude, min_longitude, max_longitude
+		 FROM spr
+		 WHERE country = 'IN' AND placetype IN ('region', 'county') AND is_deprecated = 0
+		   AND min_latitude IS NOT NULL AND max_latitude IS NOT NULL
+		   AND min_longitude IS NOT NULL AND max_longitude IS NOT NULL`
+	)
+
+	for (const row of stmt.iterate()) {
+		const key = normalizeIndiaPostAdminKey(String(row.name ?? ""))
+
+		if (!key) continue
+
+		const bounds: IndiaPostExtentBounds = {
+			minLat: Number(row.min_latitude),
+			maxLat: Number(row.max_latitude),
+			minLon: Number(row.min_longitude),
+			maxLon: Number(row.max_longitude),
+		}
+
+		const target = row.placetype === "region" ? states : districts
+		const existing = target.get(key)
+
+		if (existing) {
+			target.set(key, {
+				minLat: Math.min(existing.minLat, bounds.minLat),
+				maxLat: Math.max(existing.maxLat, bounds.maxLat),
+				minLon: Math.min(existing.minLon, bounds.minLon),
+				maxLon: Math.max(existing.maxLon, bounds.maxLon),
+			})
+		} else {
+			target.set(key, bounds)
+		}
+	}
+
+	return { states, districts }
+}
+
+/**
  * Validates that a candidate coordinate pair falls inside India's geographic bounds.
  */
 function isValidIndiaCoordinate(lat: number, lon: number): boolean {
@@ -94,6 +196,8 @@ export interface IndiaPostParseStats {
 	skippedInvalidPIN: number
 	skippedNoCoordinate: number
 	skippedOutOfBounds: number
+	skippedOutsideState: number
+	skippedOutsideDistrict: number
 	distinctPINs: number
 	polygonBboxesApplied: number
 }
@@ -148,8 +252,10 @@ function medianCoordinate(values: readonly number[]): number {
 }
 
 interface PINAccumulator {
-	lats: number[]
-	lons: number[]
+	deliveryLats: number[]
+	deliveryLons: number[]
+	nonDeliveryLats: number[]
+	nonDeliveryLons: number[]
 	officeCount: number
 	district: string | null
 	state: string | null
@@ -159,10 +265,15 @@ interface PINAccumulator {
  * Parses India Post All India Pincode Directory CSV text and aggregates post offices
  * into one spatial record per distinct six-digit PIN code.
  *
- * Uses the median post-office coordinate per PIN so one miscoded branch office cannot pull a
- * PIN centroid across a state, while recording the full located office envelope as its bbox.
+ * Prefers `Delivery` offices over `Non Delivery` counter and branch offices,
+ * falling back to `Non Delivery` rows only when a PIN has zero valid `Delivery` offices.
+ * When `adminBounds` is provided, rejects office coordinates outside their declared
+ * state (`region`) or district (`county`) extent.
  */
-export function aggregateIndiaPostCSVText(csvText: string): {
+export function aggregateIndiaPostCSVText(
+	csvText: string,
+	options: { adminBounds?: IndiaPostAdminBounds } = {}
+): {
 	records: IndiaPostPINRecord[]
 	stats: IndiaPostParseStats
 } {
@@ -172,6 +283,8 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 		skippedInvalidPIN: 0,
 		skippedNoCoordinate: 0,
 		skippedOutOfBounds: 0,
+		skippedOutsideState: 0,
+		skippedOutsideDistrict: 0,
 		distinctPINs: 0,
 		polygonBboxesApplied: 0,
 	}
@@ -189,6 +302,7 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 	const colPIN = headers.indexOf("pincode")
 	const colLat = headers.indexOf("latitude")
 	const colLon = headers.indexOf("longitude")
+	const colDelivery = headers.indexOf("delivery")
 	const colDistrict = headers.indexOf("district")
 	const colState = headers.indexOf("statename")
 
@@ -198,6 +312,7 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 		)
 	}
 
+	const adminBounds = options.adminBounds
 	const byPIN = new Map<string, PINAccumulator>()
 
 	for (let i = headerIndex + 1; i < lines.length; i++) {
@@ -215,15 +330,20 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 			continue
 		}
 
+		const rowDistrict = colDistrict !== -1 ? fields[colDistrict]?.trim() || null : null
+		const rowState = colState !== -1 ? fields[colState]?.trim() || null : null
+
 		let acc = byPIN.get(pin)
 
 		if (!acc) {
 			acc = {
-				lats: [],
-				lons: [],
+				deliveryLats: [],
+				deliveryLons: [],
+				nonDeliveryLats: [],
+				nonDeliveryLons: [],
 				officeCount: 0,
-				district: colDistrict !== -1 ? fields[colDistrict]?.trim() || null : null,
-				state: colState !== -1 ? fields[colState]?.trim() || null : null,
+				district: rowDistrict,
+				state: rowState,
 			}
 
 			byPIN.set(pin, acc)
@@ -249,8 +369,41 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 			continue
 		}
 
-		acc.lats.push(lat)
-		acc.lons.push(lon)
+		if (adminBounds) {
+			if (rowState) {
+				const normState = normalizeIndiaPostAdminKey(rowState)
+				const canonicalState = INDIA_POST_STATE_ALIASES[normState] ?? normState
+				const stateExtent = adminBounds.states.get(canonicalState)
+
+				if (stateExtent && !withinExtent(lat, lon, stateExtent, STATE_BBOX_PAD_DEG)) {
+					stats.skippedOutsideState++
+
+					continue
+				}
+			}
+
+			if (rowDistrict) {
+				const normDistrict = normalizeIndiaPostAdminKey(rowDistrict)
+				const districtExtent = adminBounds.districts.get(normDistrict)
+
+				if (districtExtent && !withinExtent(lat, lon, districtExtent, DISTRICT_BBOX_PAD_DEG)) {
+					stats.skippedOutsideDistrict++
+
+					continue
+				}
+			}
+		}
+
+		const deliveryStatus = colDelivery !== -1 ? (fields[colDelivery] ?? "").trim().toLowerCase() : "delivery"
+		const isDeliveryOffice = deliveryStatus === "" || deliveryStatus === "delivery"
+
+		if (isDeliveryOffice) {
+			acc.deliveryLats.push(lat)
+			acc.deliveryLons.push(lon)
+		} else {
+			acc.nonDeliveryLats.push(lat)
+			acc.nonDeliveryLons.push(lon)
+		}
 
 		stats.validCoordinates++
 	}
@@ -259,17 +412,19 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 
 	for (const pin of [...byPIN.keys()].toSorted()) {
 		const acc = byPIN.get(pin)!
+		const lats = acc.deliveryLats.length ? acc.deliveryLats : acc.nonDeliveryLats
+		const lons = acc.deliveryLats.length ? acc.deliveryLons : acc.nonDeliveryLons
 
-		if (!acc.lats.length) continue
+		if (!lats.length) continue
 
-		let minLat = acc.lats[0]!
-		let maxLat = acc.lats[0]!
-		let minLon = acc.lons[0]!
-		let maxLon = acc.lons[0]!
+		let minLat = lats[0]!
+		let maxLat = lats[0]!
+		let minLon = lons[0]!
+		let maxLon = lons[0]!
 
-		for (let i = 1; i < acc.lats.length; i++) {
-			const lat = acc.lats[i]!
-			const lon = acc.lons[i]!
+		for (let i = 1; i < lats.length; i++) {
+			const lat = lats[i]!
+			const lon = lons[i]!
 
 			minLat = Math.min(minLat, lat)
 			maxLat = Math.max(maxLat, lat)
@@ -279,14 +434,14 @@ export function aggregateIndiaPostCSVText(csvText: string): {
 
 		records.push({
 			pincode: pin,
-			latitude: medianCoordinate(acc.lats),
-			longitude: medianCoordinate(acc.lons),
+			latitude: medianCoordinate(lats),
+			longitude: medianCoordinate(lons),
 			minLat,
 			maxLat,
 			minLon,
 			maxLon,
 			officeCount: acc.officeCount,
-			locatedOfficeCount: acc.lats.length,
+			locatedOfficeCount: lats.length,
 			hasPolygonBbox: false,
 			district: acc.district,
 			state: acc.state,
@@ -308,7 +463,13 @@ interface GeoJSONFeatureCollection {
 
 function collectCoordsBbox(
 	coords: unknown,
-	bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number; count: number }
+	bounds: {
+		minLat: number
+		maxLat: number
+		minLon: number
+		maxLon: number
+		count: number
+	}
 ): void {
 	if (!Array.isArray(coords) || !coords.length) return
 
@@ -412,9 +573,11 @@ export function mergeIndiaPostBoundaryGeoJSON(
 export async function readIndiaPostPINRecords(options: {
 	csvPath: PathBuilderLike
 	boundaryGeoJSONPath?: PathBuilderLike
+	adminDBPath?: PathBuilderLike
 }): Promise<{ records: IndiaPostPINRecord[]; stats: IndiaPostParseStats }> {
 	const csvText = await readLocalTextFile(options.csvPath)
-	const { records, stats } = aggregateIndiaPostCSVText(csvText)
+	const adminBounds = options.adminDBPath ? loadIndiaPostAdminBounds(options.adminDBPath) : undefined
+	const { records, stats } = aggregateIndiaPostCSVText(csvText, adminBounds ? { adminBounds } : {})
 
 	if (!options.boundaryGeoJSONPath) {
 		return { records, stats }
@@ -422,5 +585,8 @@ export async function readIndiaPostPINRecords(options: {
 
 	const geoJSONText = await readLocalTextFile(options.boundaryGeoJSONPath)
 
-	return { records: mergeIndiaPostBoundaryGeoJSON(records, geoJSONText, stats), stats }
+	return {
+		records: mergeIndiaPostBoundaryGeoJSON(records, geoJSONText, stats),
+		stats,
+	}
 }

@@ -33,6 +33,10 @@ export const spec = {
 			type: "string",
 			description: "Optional local path to the India Post All India Pincode Boundary GeoJSON",
 		},
+		admin: {
+			type: "string",
+			description: "Optional WOF admin DB for validating India Post office coordinates against state/district extents",
+		},
 		out: {
 			type: "string",
 			description: "Output path. Default <data-root>/db/wof/postalcode-in-indiapost-<YYYY-MM-DD>.db",
@@ -57,6 +61,7 @@ const GazetteerBuildPostcodeIndiaPost: CommandComponent<typeof spec> = ({ option
 		const result = await buildIndiaPostPINDatabase({
 			csvPath: options.csv,
 			...(options.geojson ? { boundaryGeoJSONPath: options.geojson } : {}),
+			...(options.admin ? { adminDBPath: options.admin } : {}),
 			...(options.out ? { out: options.out } : {}),
 			...(options.layerVersion ? { version: options.layerVersion } : {}),
 			onPhase: progress.report,
@@ -67,7 +72,7 @@ const GazetteerBuildPostcodeIndiaPost: CommandComponent<typeof spec> = ({ option
 		return [
 			`postcode indiapost: ${result.out} (${await formatFileSize(result.out)})`,
 			`${result.inserted.toLocaleString()} distinct Indian PINs (${stats.polygonBboxesApplied.toLocaleString()} polygon bboxes applied)`,
-			`read ${stats.read.toLocaleString()} offices · ${stats.validCoordinates.toLocaleString()} located · dropped ${stats.skippedNoCoordinate.toLocaleString()} no-coord · ${stats.skippedOutOfBounds.toLocaleString()} out-of-bounds · ${stats.skippedInvalidPIN.toLocaleString()} invalid PIN`,
+			`read ${stats.read.toLocaleString()} offices · ${stats.validCoordinates.toLocaleString()} located · dropped ${stats.skippedNoCoordinate.toLocaleString()} no-coord · ${stats.skippedOutOfBounds.toLocaleString()} out-of-bounds · ${stats.skippedOutsideState.toLocaleString()} outside-state · ${stats.skippedOutsideDistrict.toLocaleString()} outside-district · ${stats.skippedInvalidPIN.toLocaleString()} invalid PIN`,
 			`fts ${result.ftsRows.toLocaleString()} · bbox ${result.bboxRows.toLocaleString()} · ancestors ${result.ancestorRows.toLocaleString()}`,
 			"license: LicenseRef-GODL-India (attribution + non-endorsement, no share-alike)",
 			"sealed 0444",

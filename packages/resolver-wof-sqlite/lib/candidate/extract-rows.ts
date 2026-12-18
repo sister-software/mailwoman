@@ -37,7 +37,9 @@ interface ExtractSPRRow {
 }
 
 function sprHasSourceColumn(db: DatabaseClient<WOFDatabase>): boolean {
-	const cols = db.prepare("PRAGMA table_info(spr)").all() as Array<{ name: string }>
+	const cols = db.prepare("PRAGMA table_info(spr)").all() as Array<{
+		name: string
+	}>
 
 	return cols.some((col) => col.name === "source")
 }
@@ -226,21 +228,22 @@ export function stageExtractRows(ctx: {
 	adminIDs?: ReadonlyMap<number, PlaceAttrs>
 	seenPostcodeIDs?: Map<number, string>
 	/**
-	 * Uppercase ISO-2 country codes already supplied by an earlier authoritative national extract.
+	 * Normalized postcode keys already supplied by an earlier national extract,
+	 * keyed by uppercase ISO-2 country code.
 	 *
-	 * Rows for those countries in this extract are skipped so a multi-country tail database
-	 * (`postalcode-geonames-tail.db`) doesn't duplicate postcodes that a dedicated national extract
-	 * replaced, without altering the tail database's own positional synthetic IDs for other countries.
+	 * The builder skips rows whose `(country, key)` appears here so a multi-country
+	 * tail database (`postalcode-geonames-tail.db`) omits duplicates while keeping
+	 * fallback rows for codes the national extract dropped.
 	 */
-	skipCountries?: ReadonlySet<string>
+	skipCodesByCountry?: ReadonlyMap<string, ReadonlySet<string>>
 	progress: (phase: string, message: string) => void
 }): {
 	primaries: number
 	aliases: number
 	scoped: number
 	ancestorRows: number
-	stagedCountries: Set<string>
-	skippedByCountry: number
+	stagedCodesByCountry: Map<string, Set<string>>
+	skippedSuperseded: number
 } {
 	const { out, extractPath, extractPlacetype, ccID, ptID, stageRow, progress } = ctx
 
@@ -292,7 +295,11 @@ export function stageExtractRows(ctx: {
 	const legacyRemap =
 		extractPlacetype === "postalcode"
 			? buildLegacyPostcodeRemap(rows)
-			: { remapped: new Map<number, number>(), overtureCount: 0, geonamesIntlCount: 0 }
+			: {
+					remapped: new Map<number, number>(),
+					overtureCount: 0,
+					geonamesIntlCount: 0,
+				}
 
 	if (legacyRemap.overtureCount > 0) {
 		progress(
@@ -312,25 +319,24 @@ export function stageExtractRows(ctx: {
 	let aliases = 0
 	let scoped = 0
 	let ancestorRows = 0
-	let skippedByCountry = 0
-	const stagedCountries = new Set<string>()
-	const skipCountries = ctx.skipCountries
+	let skippedSuperseded = 0
+	const stagedCodesByCountry = new Map<string, Set<string>>()
+	const skipCodesByCountry = ctx.skipCodesByCountry
 
 	out.exec("BEGIN")
 
 	try {
 		for (const r of rows) {
 			const ccUpper = (r.country ?? "").trim().toUpperCase()
-
-			if (skipCountries?.size && ccUpper && skipCountries.has(ccUpper)) {
-				skippedByCountry++
-
-				continue
-			}
-
 			const key = normalizeLocalityForKey(r.name)
 
 			if (!key) continue
+
+			if (ccUpper && skipCodesByCountry?.get(ccUpper)?.has(key)) {
+				skippedSuperseded++
+
+				continue
+			}
 
 			const rawID = r.id
 			const id = legacyRemap.remapped.get(rawID) ?? rawID
@@ -389,7 +395,14 @@ export function stageExtractRows(ctx: {
 			}
 
 			if (ccUpper) {
-				stagedCountries.add(ccUpper)
+				let codes = stagedCodesByCountry.get(ccUpper)
+
+				if (!codes) {
+					codes = new Set<string>()
+					stagedCodesByCountry.set(ccUpper, codes)
+				}
+
+				codes.add(key)
 			}
 
 			primaries++
@@ -401,10 +414,10 @@ export function stageExtractRows(ctx: {
 		throw error
 	}
 
-	if (skippedByCountry > 0) {
+	if (skippedSuperseded > 0) {
 		progress(
 			extractPlacetype === "postalcode" ? "postcodes" : "localities",
-			`skipped ${skippedByCountry.toLocaleString()} superseded rows from ${extractPath} for [${[...(skipCountries ?? [])].join(", ")}]`
+			`skipped ${skippedSuperseded.toLocaleString()} superseded rows from ${extractPath} for [${[...(skipCodesByCountry?.keys() ?? [])].join(", ")}]`
 		)
 	}
 
@@ -432,5 +445,12 @@ export function stageExtractRows(ctx: {
 		progress("postcode-aliases", `${extractPath} has no \`names\` table — no delivery-city aliases to add`)
 	}
 
-	return { primaries, aliases, scoped, ancestorRows, stagedCountries, skippedByCountry }
+	return {
+		primaries,
+		aliases,
+		scoped,
+		ancestorRows,
+		stagedCodesByCountry,
+		skippedSuperseded,
+	}
 }
