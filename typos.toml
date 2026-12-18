@@ -658,7 +658,7 @@ check-filename = false
 [type.ogc-ets]
 # The OGC test suite runs on TestNG, which writes its report as `testng/<run>/testng-results.xml`,
 # and the tool that reads the report spells those paths verbatim.
-extend-glob = ["ogc-ets.run.ts"]
+extend-glob = ["ogc-ets.run.ts", "ogc-ets.ts", "ogc-ets.test.ts"]
 extend-words = { testng = "testng" }
 
 [type.publiccode]
