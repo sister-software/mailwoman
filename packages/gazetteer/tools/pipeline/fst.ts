@@ -337,14 +337,30 @@ function scanSurfaceCountryCounts(dbPath: string): Map<string, number> {
 		set.add(country)
 	}
 
+	const sprCols = new Set(
+		(db.prepare("SELECT name FROM pragma_table_info('spr')").all() as Array<{ name: string }>).map(
+			(column) => column.name
+		)
+	)
+
+	const hasBboxCols =
+		sprCols.has("min_latitude") &&
+		sprCols.has("max_latitude") &&
+		sprCols.has("min_longitude") &&
+		sprCols.has("max_longitude")
+
 	const hasPop =
 		db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'place_population'").all().length > 0
+
+	const bboxSelect = hasBboxCols
+		? ", s.min_latitude, s.max_latitude, s.min_longitude, s.max_longitude"
+		: ", NULL AS min_latitude, NULL AS max_latitude, NULL AS min_longitude, NULL AS max_longitude"
 
 	const popSelect = hasPop ? ", COALESCE(pp.population, 0) AS population" : ", 0 AS population"
 	const popJoin = hasPop ? " LEFT JOIN place_population pp ON pp.id = s.id" : ""
 
 	const primary = db.prepare(
-		`SELECT s.id, s.country, s.name, s.placetype, s.min_latitude, s.max_latitude, s.min_longitude, s.max_longitude${popSelect}
+		`SELECT s.id, s.country, s.name, s.placetype${bboxSelect}${popSelect}
 		 FROM spr s${popJoin}
 		 WHERE s.is_current = 1 AND s.placetype IN (${ph})`
 	)
