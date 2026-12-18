@@ -7,7 +7,7 @@
  */
 
 import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
@@ -18,7 +18,7 @@ import { CommandError } from "@mailwoman/core/scripting/command"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { basename, resolvePath, type PathBuilderLike } from "path-ts"
+import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import {
 	formatLocaleBCP47,
@@ -396,6 +396,16 @@ export async function planHFModelRepoFiles(
 		{ remoteName: "model-card.json", localPath: options.modelCard, required: true },
 		{ remoteName: "README.md", localPath: options.readme, required: true },
 	]
+
+	const readmeDirectory = dirname(resolvePath(options.readme))
+
+	if (await pathExists(readmeDirectory)) {
+		const localizedREADMEs = await sortedGlob(readmeDirectory, "README.*.md")
+
+		for (const siblingPath of localizedREADMEs) {
+			entries.push({ remoteName: basename(siblingPath), localPath: siblingPath, required: false })
+		}
+	}
 
 	const optionalNamed: Array<[string, string | undefined]> = [
 		["model.mwn1", options.packedModel],
