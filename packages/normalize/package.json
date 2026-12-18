@@ -23,6 +23,8 @@
 		"directory": "packages/normalize"
 	},
 	"files": [
+		"README.md",
+		"README.*.md",
 		"out/**/*.js",
 		"out/**/*.js.map",
 		"out/**/*.d.ts",

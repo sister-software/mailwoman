@@ -35,6 +35,7 @@
 		"out/**/*.d.ts.map",
 		"data/**/*",
 		"README.md",
+		"README.*.md",
 		"THIRD_PARTY_NOTICES.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",

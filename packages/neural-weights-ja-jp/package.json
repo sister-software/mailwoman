@@ -29,6 +29,7 @@
 		"PROVENANCE.json",
 		"fst-ja-jp.bin",
 		"README.md",
+		"README.*.md",
 		"*.ts",
 		"**/*.ts",
 		"!*.test.ts",

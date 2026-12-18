@@ -34,6 +34,8 @@
 		"out/**/*.d.ts",
 		"out/**/*.d.ts.map",
 		"data/**/*.json",
+		"README.md",
+		"README.*.md",
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
 		"!**/*.test.ts",

@@ -29,7 +29,8 @@
 		"model-card.json",
 		"LICENSE.md",
 		"PROVENANCE.json",
-		"README.md"
+		"README.md",
+		"README.*.md"
 	],
 	"exports": {
 		"./*": "./*"

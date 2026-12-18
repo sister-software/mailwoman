@@ -27,6 +27,8 @@
 		"index.d.ts",
 		"binding.cpp",
 		"LICENSE.sentencepiece",
+		"README.md",
+		"README.*.md",
 		"!test/**"
 	],
 	"type": "module",
