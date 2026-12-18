@@ -7,7 +7,7 @@
 		"email": "hello@sister.software",
 		"description": "Creator and maintainer of Mailwoman, publishing as Sister Software. I build open, self-hostable address infrastructure: a small neural address parser plus geocoder that runs from reproducible, open-data artifacts — no cloud dependency, no per-query cost.",
 		"webpageUrl": {
-			"url": "https://mailwoman.sister.software"
+			"url": "https://mailwoman.post"
 		}
 	},
 	"projects": [
@@ -16,7 +16,7 @@
 			"name": "Mailwoman",
 			"description": "An open-source (AGPL-3.0, dual-licensed) geocoder and postal-address parser. A ~29M-parameter neural model parses messy multilingual addresses; readonly SQLite artifacts built from open data (OpenStreetMap, Who's On First, Overture, national open address registers such as France's BAN) resolve them to coordinates — on a server, offline, or entirely in the browser via WebAssembly. Drop-in compatible with the Nominatim, Photon, and libpostal APIs. Every data artifact is reproducible and checksummed; every model release must pass a published evaluation methodology.",
 			"webpageUrl": {
-				"url": "https://mailwoman.sister.software"
+				"url": "https://mailwoman.post"
 			},
 			"repositoryUrl": {
 				"url": "https://github.com/sister-software/mailwoman",

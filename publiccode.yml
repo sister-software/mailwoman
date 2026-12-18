@@ -82,13 +82,13 @@ description:
 
       - **Mehrsprachiges 22-MB-Globalmodell:** Strukturiert unformatierte Adressen, Firmennamen, Wohnungsnummern, Postfächer und Kreuzungen über 215+ Regionen in lateinischen und CJK-Schriften – ohne generatives LLM und mit 92,75 % Rückweisung von Nicht-Adressen.
       - **Leichtgewichtige Offline-Geokodierung:** Vorwärts-, Rückwärts-Geokodierung und Autovervollständigung über unveränderliche SQLite-Dateien in unter 1 GB RAM – ohne 128-GB-PostgreSQL- oder Elasticsearch-Cluster.
-      - **Kompatible HTTP-Schnittstellen:** Drop-in-Server für bestehende **Nominatim**-, **Photon**- und **libpostal**-Clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`) inklusive EU-NUTS-Codes, Zeitzonen und UN/LOCODE.
+      - **Kompatible HTTP- und OGC-Schnittstellen:** Einheitliche **OGC API Common (Teil 1 & 2)**, **Features (Teil 1)**, **Search** und **DGGS (Teil 1)** sowie Drop-in-Server für bestehende **Nominatim**-, **Photon**- und **libpostal**-Clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`) inklusive EU-NUTS-Codes, Zeitzonen und UN/LOCODE.
       - **Datenqualität und Fachregister:** Dublettenabgleich ohne Zusammenführung benachbarter Wohnungen, ISO-19160-3-Registerprüfung sowie isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer).
       - **Mailwoman Earth:** Interaktive Open-Data-Kartenoberfläche mit 3D-Gebäuden, Geländemodell und präziser Adressprüfung.
 
       ## Sicherheit, Lieferkette und Daten-Compliance
 
-      Mailwoman erzeugt CycloneDX-1.5-Daten-SBOMs (`mailwoman data bom`), setzt automatische Lizenz-Guardrails durch (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` über 26 permissive nationale Adressregister ohne ODbL-Pflichten) und prüft jede Modellfreigabe formal mit Lean 4 auf ungesehenen Testadressen. Lizenzschlüssel werden vollständig offline per Ed25519 verifiziert – ohne Telemetrie oder Kill-Switch.
+      Mailwoman erzeugt CycloneDX-1.5-Daten-SBOMs (`mailwoman data bom`), setzt automatische Lizenz-Guardrails durch (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` über 26 permissive nationale Adressregister ohne ODbL-Pflichten) und prüft jede Modellfreigabe formal mit Lean 4 auf ungesehenen Testadressen. Lizenzschlüssel werden vollständig offline per Ed25519 verifiziert – ohne Telemetrie oder Kill-Switch.
 
       ## Lizenzierung
 
@@ -98,7 +98,7 @@ description:
     features:
       - Mehrsprachiges Adressparsing (22 MB Modell, 215+ Regionen, Latein & CJK)
       - Vollständig offline und Air-Gap-fähig (--network none, ohne Cloud-Egress)
-      - Kompatible Drop-in-HTTP-APIs für Nominatim, Photon und libpostal
+      - Einheitliche OGC API (Common, Features, Search, DGGS) sowie Drop-in-HTTP-APIs für Nominatim, Photon und libpostal
       - Ausführung in Node.js, Container (< 1 GB RAM) oder Browser (WebAssembly SIMD)
       - CycloneDX-1.5-Daten-SBOMs und automatische ODbL-/Lizenz-Guardrails
       - Isolierte Einbindung eigener Adressregister (BYOD-SQLite-Layer)
@@ -126,13 +126,13 @@ description:
 
       - **Unified 22 MB global neural parser:** Extracts streets, house numbers, units, venues, PO boxes, and intersections across 215+ regions in Latin and CJK scripts—no generative LLM and 92.75% non-address abstention.
       - **Lightweight offline geocoding:** Forward, reverse, and autocomplete over read-only SQLite files in under 1 GB RAM—without 128 GB PostgreSQL or Elasticsearch planet clusters.
-      - **Drop-in compatible HTTP servers:** Wire-compatible adapters for existing **Nominatim**, **Photon**, and **libpostal** clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), plus EU NUTS codes, timezones, and UN/LOCODE annotations.
+      - **Interoperable OGC and drop-in HTTP servers:** Unified **OGC API Common (Parts 1 & 2)**, **Features (Part 1)**, **Search**, and **DGGS (Part 1)** alongside wire-compatible adapters for existing **Nominatim**, **Photon**, and **libpostal** clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), plus EU NUTS codes, timezones, and UN/LOCODE annotations.
       - **Record matching and private registers:** Deduplicate address tables without merging neighboring apartments, run ISO 19160-3 register quality audits, and mount confidential address tables as isolated BYOD SQLite layers.
       - **Mailwoman Earth:** Open-data web map showcasing 3D buildings, alpine terrain, and live rooftop address inspection.
 
       ## Security, supply chain, and licensing compliance
 
-      Generate CycloneDX 1.5 data SBOMs (`mailwoman data bom`), enforce automatic license guardrails (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` over 26 permissive national address registers with optional zero-ODbL mode), and verify every model release with Lean 4 formal verdict checks on unseen held-out addresses. Keys verify offline via Ed25519 with zero telemetry and no runtime kill-switch.
+      Generate CycloneDX 1.5 data SBOMs (`mailwoman data bom`), enforce automatic license guardrails (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` over 26 permissive national address registers with optional zero-ODbL mode), and verify every model release with Lean 4 formal verdict checks on unseen held-out addresses. Keys verify offline via Ed25519 with zero telemetry and no runtime kill-switch.
 
       ## Licensing
 
@@ -142,7 +142,7 @@ description:
     features:
       - Multilingual address parsing (22 MB model, 215+ regions, Latin & CJK)
       - Fully offline and air-gap ready (--network none, zero cloud egress)
-      - Drop-in HTTP compatibility for Nominatim, Photon, and libpostal clients
+      - Unified OGC API (Common, Features, Search, DGGS) plus drop-in HTTP compatibility for Nominatim, Photon, and libpostal clients
       - Runs in Node.js, containers (< 1 GB RAM), or browsers (WebAssembly SIMD)
       - CycloneDX 1.5 data SBOMs and automatic ODbL/license obligation guardrails
       - Isolated private address registers via BYOD read-only SQLite layers
@@ -170,12 +170,12 @@ description:
 
       - **Modèle neuronal global de 22 Mo :** Extrait rues, numéros, appartements, lieux, boîtes postales et intersections dans plus de 215 régions (écritures latines et CJC), sans LLM génératif et avec 92,75 % de rejet des textes hors adresse.
       - **Géocodage hors ligne léger :** Géocodage direct, inverse et autocomplétion sur fichiers SQLite en lecture seule dans moins de 1 Go de RAM, sans cluster PostgreSQL ou Elasticsearch de 128 Go.
-      - **Serveurs HTTP compatibles :** Remplacement direct des clients **Nominatim**, **Photon** et **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), avec codes NUTS de l'UE, fuseaux horaires et UN/LOCODE.
+      - **Serveurs HTTP et OGC interopérables :** **OGC API Common (Parties 1 et 2)**, **Features (Partie 1)**, **Search** et **DGGS (Partie 1)** unifiés avec remplacement direct des clients **Nominatim**, **Photon** et **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), avec codes NUTS de l'UE, fuseaux horaires et UN/LOCODE.
       - **Déduplication et registres privés :** Rapprochement d'adresses sans fusionner des logements voisins, contrôle qualité ISO 19160-3 et montage de bases privées en couches SQLite isolées (BYOD), y compris les registres ouverts comme la BAN française.
 
       ## Sécurité, chaîne d'approvisionnement et conformité
 
-      Génération de SBOM de données CycloneDX 1.5 (`mailwoman data bom`), garde-fous de licence automatiques (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` sur 26 registres nationaux permissifs sans ODbL), vérification hors ligne des clés Ed25519 et validation formelle Lean 4 de chaque version du modèle.
+      Génération de SBOM de données CycloneDX 1.5 (`mailwoman data bom`), garde-fous de licence automatiques (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` sur 26 registres nationaux permissifs sans ODbL), vérification hors ligne des clés Ed25519 et validation formelle Lean 4 de chaque version du modèle.
 
       ## Licence
 
@@ -185,7 +185,7 @@ description:
     features:
       - Analyse d'adresses multilingue (modèle 22 Mo, 215+ régions, latin et CJC)
       - Fonctionnement hors ligne et isolé (--network none, aucun flux sortant)
-      - Serveurs HTTP compatibles Nominatim, Photon et libpostal
+      - OGC API unifiée (Common, Features, Search, DGGS) et serveurs HTTP compatibles Nominatim, Photon et libpostal
       - Exécution dans Node.js, conteneur (< 1 Go RAM) ou navigateur (WebAssembly)
       - SBOM de données CycloneDX 1.5 et garde-fous de licence ODbL automatiques
       - Intégration isolée de registres d'adresses privés en couches SQLite (BYOD)
@@ -213,12 +213,12 @@ description:
 
       - **Modelo neuronal global de 22 MB:** Extrae calles, números, apartamentos, comercios, apartados postales e intersecciones en más de 215 regiones con alfabetos latino y CJK, sin LLM generativo y con 92,75 % de abstención ante texto que no es dirección.
       - **Geocodificación ligera sin conexión:** Geocodificación directa, inversa y autocompletado sobre archivos SQLite de solo lectura con menos de 1 GB de RAM, sin clústeres PostgreSQL o Elasticsearch de 128 GB.
-      - **APIs HTTP compatibles:** Adaptadores directos para clientes existentes de **Nominatim**, **Photon** y **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), con códigos NUTS de la UE, zonas horarias y UN/LOCODE.
+      - **APIs HTTP y OGC interoperables:** **OGC API Common (Partes 1 y 2)**, **Features (Parte 1)**, **Search** y **DGGS (Parte 1)** unificados junto con adaptadores directos para clientes existentes de **Nominatim**, **Photon** y **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), con códigos NUTS de la UE, zonas horarias y UN/LOCODE.
       - **Calidad de datos y registros privados:** Deduplicación sin mezclar viviendas vecinas, validación de registros ISO 19160-3 y capas SQLite aisladas para tablas privadas de direcciones (BYOD).
 
       ## Seguridad, cadena de suministro y cumplimiento
 
-      Generación de SBOM de datos CycloneDX 1.5 (`mailwoman data bom`), controles automáticos de licencia (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` sobre 26 registros nacionales permisivos sin ODbL), verificación offline de claves Ed25519 sin telemetría y verificación formal con Lean 4 en direcciones de evaluación no vistas.
+      Generación de SBOM de datos CycloneDX 1.5 (`mailwoman data bom`), controles automáticos de licencia (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` sobre 26 registros nacionales permisivos sin ODbL), verificación offline de claves Ed25519 sin telemetría y verificación formal con Lean 4 en direcciones de evaluación no vistas.
 
       ## Licencia
 
@@ -228,7 +228,7 @@ description:
     features:
       - Análisis multilingüe de direcciones (modelo 22 MB, 215+ regiones, latín y CJK)
       - Operación sin conexión y en entornos air-gap (--network none, cero egresos)
-      - Servidores HTTP compatibles con Nominatim, Photon y libpostal
+      - OGC API unificada (Common, Features, Search, DGGS) y servidores HTTP compatibles con Nominatim, Photon y libpostal
       - Ejecución en Node.js, contenedor (< 1 GB RAM) o navegador (WebAssembly SIMD)
       - SBOM de datos CycloneDX 1.5 y controles automáticos de licencia ODbL
       - Capas SQLite privadas aisladas para registros propios (BYOD)
@@ -256,12 +256,12 @@ description:
 
       - **Modello neurale globale da 22 MB:** Estrae vie, numeri civici, interni, attività, caselle postali e incroci in oltre 215 regioni in caratteri latini e CJK, senza LLM generativi e con il 92,75 % di esclusione di testi non validi.
       - **Geocodifica offline leggera:** Geocodifica diretta, inversa e completamento automatico su database SQLite di sola lettura in meno di 1 GB di RAM, senza cluster PostgreSQL o Elasticsearch da 128 GB.
-      - **Server HTTP compatibili:** Adattatori pronti all'uso per client **Nominatim**, **Photon** e **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), con codici UE NUTS, fusi orari e UN/LOCODE.
+      - **Server HTTP e OGC interoperabili:** **OGC API Common (Parti 1 e 2)**, **Features (Parte 1)**, **Search** e **DGGS (Parte 1)** unificati insieme ad adattatori pronti all'uso per client **Nominatim**, **Photon** e **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), con codici UE NUTS, fusi orari e UN/LOCODE.
       - **Qualità dei dati e registri privati:** Riconciliazione degli indirizzi senza fondere appartamenti adiacenti, audit dei registri ISO 19160-3 e livelli SQLite isolati per banche dati interne (BYOD).
 
       ## Sicurezza, supply chain e conformità
 
-      Generazione di SBOM dei dati CycloneDX 1.5 (`mailwoman data bom`), vincoli automatici di licenza (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` su 26 registri nazionali permissivi senza ODbL), verifica offline delle chiavi Ed25519 e verifica formale Lean 4 su indirizzi di test mai visti.
+      Generazione di SBOM dei dati CycloneDX 1.5 (`mailwoman data bom`), vincoli automatici di licenza (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` su 26 registri nazionali permissivi senza ODbL), verifica offline delle chiavi Ed25519 e verifica formale Lean 4 su indirizzi di test mai visti.
 
       ## Licenza
 
@@ -271,7 +271,7 @@ description:
     features:
       - Parsing multilingue degli indirizzi (modello 22 MB, 215+ regioni, latino e CJK)
       - Completamente offline e pronto per reti air-gap (--network none)
-      - API HTTP compatibili con client Nominatim, Photon e libpostal
+      - OGC API unificata (Common, Features, Search, DGGS) e API HTTP compatibili con client Nominatim, Photon e libpostal
       - Esecuzione in Node.js, container (< 1 GB RAM) o browser (WebAssembly SIMD)
       - SBOM dei dati CycloneDX 1.5 e controlli automatici sugli obblighi ODbL
       - Integrazione isolata di registri privati tramite livelli SQLite (BYOD)
@@ -299,12 +299,12 @@ description:
 
       - **Globaal neuraal model van 22 MB:** Herkent straten, huisnummers, toevoegingen, bedrijven, postbussen en kruisingen in meer dan 215 regio's (Latijns schrift en CJK), zonder generatief LLM en met 92,75 % afwijzing van ongeldige invoer.
       - **Lichte offline geocodering:** Voorwaartse en omgekeerde geocodering plus autocomplete op alleen-lezen SQLite-bestanden in minder dan 1 GB RAM, zonder PostgreSQL- of Elasticsearch-clusters van 128 GB.
-      - **Compatibele HTTP-servers:** Directe vervanging voor **Nominatim**-, **Photon**- en **libpostal**-clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), met EU-NUTS-codes, tijdzones en UN/LOCODE.
+      - **Interoperabele HTTP- en OGC-servers:** Geïntegreerde **OGC API Common (deel 1 & 2)**, **Features (deel 1)**, **Search** en **DGGS (deel 1)** naast directe vervanging voor **Nominatim**-, **Photon**- en **libpostal**-clients (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), met EU-NUTS-codes, tijdzones en UN/LOCODE.
       - **Datakwaliteit en eigen registers:** Ontdubbeling zonder aangrenzende woningen samen te voegen, ISO 19160-3 registercontroles en geïsoleerde BYOD-SQLite-lagen voor eigen adresbestanden.
 
       ## Beveiliging, toeleveringsketen en naleving
 
-      Genereer CycloneDX 1.5 data-SBOM's (`mailwoman data bom`), handhaaf automatische licentiegrenzen (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` over 26 permissieve nationale adresregisters zonder ODbL), verifieer Ed25519-sleutels offline zonder telemetrie en controleer elke modelrelease formeel met Lean 4.
+      Genereer CycloneDX 1.5 data-SBOM's (`mailwoman data bom`), handhaaf automatische licentiegrenzen (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` over 26 permissieve nationale adresregisters zonder ODbL), verifieer Ed25519-sleutels offline zonder telemetrie en controleer elke modelrelease formeel met Lean 4.
 
       ## Licentie
 
@@ -314,7 +314,7 @@ description:
     features:
       - Meertalige adresparsing (22 MB model, 215+ regio's, Latijn & CJK)
       - Volledig offline en geschikt voor air-gap (--network none, geen uitgaand verkeer)
-      - Compatibele HTTP-API's voor Nominatim-, Photon- en libpostal-clients
+      - Geïntegreerde OGC API (Common, Features, Search, DGGS) en compatibele HTTP-API's voor Nominatim-, Photon- en libpostal-clients
       - Draait in Node.js, container (< 1 GB RAM) of browser (WebAssembly SIMD)
       - CycloneDX 1.5 data-SBOM's en automatische ODbL-licentiecontroles
       - Geïsoleerde eigen adresregisters via BYOD-SQLite-lagen
@@ -342,12 +342,12 @@ description:
 
       - **Globalny model neuronowy 22 MB:** Wyodrębnia ulice, numery budynków i lokali, obiekty, skrytki pocztowe oraz skrzyżowania w ponad 215 regionach (pisma łacińskie i CJK), bez generatywnego LLM i z 92,75 % odrzucaniem tekstów niebędących adresami.
       - **Lekkie geokodowanie offline:** Geokodowanie w przód, wstecz i autouzupełnianie na plikach SQLite tylko do odczytu przy zużyciu poniżej 1 GB RAM — bez 128 GB klastrów PostgreSQL ani Elasticsearch.
-      - **Kompatybilne serwery HTTP:** Bezpośrednie zamienniki dla klientów **Nominatim**, **Photon** i **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), wraz z kodami UE NUTS, strefami czasowymi i UN/LOCODE.
+      - **Interoperacyjne serwery HTTP i OGC:** Zintegrowane **OGC API Common (Części 1 i 2)**, **Features (Część 1)**, **Search** oraz **DGGS (Część 1)** obok bezpośrednich zamienników dla klientów **Nominatim**, **Photon** i **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), wraz z kodami UE NUTS, strefami czasowymi i UN/LOCODE.
       - **Jakość danych i rejestry własne:** Deduplikacja bez łączenia sąsiednich mieszkań, audyty jakości rejestrów ISO 19160-3 oraz izolowane prywatne warstwy SQLite (BYOD).
 
       ## Bezpieczeństwo, łańcuch dostaw i zgodność licencyjna
 
-      Generowanie SBOM danych CycloneDX 1.5 (`mailwoman data bom`), automatyczne blokowanie niechcianych obowiązków licencyjnych (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` dla 26 permisywnych rejestrów krajowych bez ODbL), weryfikacja kluczy Ed25519 offline oraz formalna weryfikacja każdego wydania modelu w Lean 4.
+      Generowanie SBOM danych CycloneDX 1.5 (`mailwoman data bom`), automatyczne blokowanie niechcianych obowiązków licencyjnych (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` dla 26 permisywnych rejestrów krajowych bez ODbL), weryfikacja kluczy Ed25519 offline oraz formalna weryfikacja każdego wydania modelu w Lean 4.
 
       ## Licencjonowanie
 
@@ -357,7 +357,7 @@ description:
     features:
       - Wielojęzyczne parsowanie adresów (model 22 MB, 215+ regionów, łacinka i CJK)
       - Praca w pełni offline i w sieciach air-gap (--network none, brak ruchu wychodzącego)
-      - Zgodne serwery HTTP dla klientów Nominatim, Photon i libpostal
+      - Zintegrowane OGC API (Common, Features, Search, DGGS) oraz zgodne serwery HTTP dla klientów Nominatim, Photon i libpostal
       - Działanie w Node.js, kontenerach (< 1 GB RAM) i przeglądarce (WebAssembly SIMD)
       - SBOM danych CycloneDX 1.5 oraz automatyczne reguły licencyjne ODbL
       - Izolowane własne rejestry adresowe jako warstwy SQLite (BYOD)
@@ -385,12 +385,12 @@ description:
 
       - **Modelo neural global de 22 MB:** Extrai ruas, números, unidades, estabelecimentos, caixas postais e cruzamentos em mais de 215 regiões nos alfabetos latino e CJK, sem LLM generativo e com 92,75 % de abstenção para entradas inválidas.
       - **Geocodificação offline leve:** Geocodificação direta, reversa e autocompletar sobre arquivos SQLite somente leitura em menos de 1 GB de RAM, dispensando clusters PostgreSQL ou Elasticsearch de 128 GB.
-      - **Servidores HTTP compatíveis:** Substituição direta para clientes **Nominatim**, **Photon** e **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), com códigos NUTS da UE, fusos horários e UN/LOCODE.
+      - **Servidores HTTP e OGC interoperáveis:** **OGC API Common (Partes 1 e 2)**, **Features (Parte 1)**, **Search** e **DGGS (Parte 1)** unificados junto à substituição direta para clientes **Nominatim**, **Photon** e **libpostal** (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), com códigos NUTS da UE, fusos horários e UN/LOCODE.
       - **Qualidade de dados e bases próprias:** Deduplicação sem misturar apartamentos vizinhos, auditoria de cadastros ISO 19160-3 e camadas SQLite isoladas para registros privados (BYOD).
 
       ## Segurança, cadeia de suprimentos e conformidade
 
-      Gere SBOMs de dados CycloneDX 1.5 (`mailwoman data bom`), aplique barreiras automáticas de licença (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` sobre 26 cadastros nacionais permissivos sem ODbL), valide chaves Ed25519 offline sem telemetria e audite cada versão do modelo com verificação formal em Lean 4.
+      Gere SBOMs de dados CycloneDX 1.5 (`mailwoman data bom`), aplique barreiras automáticas de licença (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` sobre 26 cadastros nacionais permissivos sem ODbL), valide chaves Ed25519 offline sem telemetria e audite cada versão do modelo com verificação formal em Lean 4.
 
       ## Licenciamento
 
@@ -400,7 +400,7 @@ description:
     features:
       - Análise multilíngue de endereços (modelo 22 MB, 215+ regiões, latim e CJK)
       - Operação offline e em redes isoladas (--network none, zero tráfego externo)
-      - APIs HTTP compatíveis com clientes Nominatim, Photon e libpostal
+      - OGC API unificada (Common, Features, Search, DGGS) e APIs HTTP compatíveis com clientes Nominatim, Photon e libpostal
       - Execução em Node.js, contêiner (< 1 GB RAM) ou navegador (WebAssembly SIMD)
       - SBOMs de dados CycloneDX 1.5 e guardrails automáticos de licença ODbL
       - Camadas SQLite privadas e isoladas para registros próprios (BYOD)
@@ -428,12 +428,12 @@ description:
 
       - **Global neural modell på 22 MB:** Extraherar gator, husnummer, lägenhetsnummer, verksamheter, postboxar och korsningar i över 215 regioner med latinska och CJK-skriftsystem – utan generativ LLM och med 92,75 % avvisning av ogiltig text.
       - **Lättviktig offline-geokodning:** Framåt- och bakåtgeokodning samt autoslutförande över skrivskyddade SQLite-filer i under 1 GB RAM, utan 128 GB PostgreSQL- eller Elasticsearch-kluster.
-      - **Kompatibla HTTP-servrar:** Direkt ersättning för befintliga **Nominatim**-, **Photon**- och **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), inklusive EU-NUTS-koder, tidszoner och UN/LOCODE.
+      - **Interoperabla HTTP- och OGC-servrar:** Enhetlig **OGC API Common (del 1 och 2)**, **Features (del 1)**, **Search** och **DGGS (del 1)** tillsammans med direkt ersättning för befintliga **Nominatim**-, **Photon**- och **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), inklusive EU-NUTS-koder, tidszoner och UN/LOCODE.
       - **Datakvalitet och egna register:** Dubblettmatchning utan att slå ihop grannlägenheter, ISO 19160-3-registergranskning och isolerade BYOD-SQLite-lager för interna adressregister.
 
       ## Säkerhet, spårbarhet och licensefterlevnad
 
-      Skapa CycloneDX 1.5 data-SBOM:er (`mailwoman data bom`), tillämpa automatiska licensspärrar (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` över 26 permissiva nationella adressregister utan ODbL), verifiera Ed25519-nycklar offline och granska varje modellversion med formell Lean 4-verifiering.
+      Skapa CycloneDX 1.5 data-SBOM:er (`mailwoman data bom`), tillämpa automatiska licensspärrar (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` över 26 permissiva nationella adressregister utan ODbL), verifiera Ed25519-nycklar offline och granska varje modellversion med formell Lean 4-verifiering.
 
       ## Licensiering
 
@@ -443,7 +443,7 @@ description:
     features:
       - Flerspråkig adressparsning (22 MB modell, 215+ regioner, latin & CJK)
       - Helt offline och redo för air-gap (--network none, noll utgående trafik)
-      - Kompatibla HTTP-API:er för Nominatim-, Photon- och libpostal-klienter
+      - Enhetlig OGC API (Common, Features, Search, DGGS) samt kompatibla HTTP-API:er för Nominatim-, Photon- och libpostal-klienter
       - Kör i Node.js, container (< 1 GB RAM) eller webbläsare (WebAssembly SIMD)
       - CycloneDX 1.5 data-SBOM och automatiska ODbL-licensspärrar
       - Isolerade egna adressregister via BYOD-SQLite-lager
@@ -471,12 +471,12 @@ description:
 
       - **Global nevral modell på 22 MB:** Trekker ut gater, husnummer, bruksenheter, virksomheter, postbokser og veikryss i over 215 regioner på latinsk og CJK-skrift – uten generativ LLM og med 92,75 % avvisning av ugyldig tekst.
       - **Lettvekt offline geokoding:** Forover- og reversgeokoding samt autofullføring over skrivebeskyttede SQLite-filer i under 1 GB RAM, uten 128 GB PostgreSQL- eller Elasticsearch-klynger.
-      - **Kompatible HTTP-servere:** Direkte erstatning for eksisterende **Nominatim**-, **Photon**- og **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), med EU NUTS-koder, tidssoner og UN/LOCODE.
+      - **Interoperable HTTP- og OGC-servere:** Enhetlig **OGC API Common (del 1 og 2)**, **Features (del 1)**, **Search** og **DGGS (del 1)** sammen med direkte erstatning for eksisterende **Nominatim**-, **Photon**- og **libpostal**-klienter (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`), med EU NUTS-koder, tidssoner og UN/LOCODE.
       - **Datakvalitet og egne registre:** Duplikatmatching uten å slå sammen naboleiligheter, ISO 19160-3 registerrevisjon og isolerte BYOD-SQLite-lag for egne adresseregistre.
 
       ## Sikkerhet, forsyningskjede og lisensetterlevelse
 
-      Generer CycloneDX 1.5 data-SBOM (`mailwoman data bom`), håndhev automatiske lisensregler (`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"` over 26 åpne nasjonale adresseregistre uten ODbL), verifiser Ed25519-nøkler offline uten telemetri og kontroller hver modellutgivelse formelt med Lean 4.
+      Generer CycloneDX 1.5 data-SBOM (`mailwoman data bom`), håndhev automatiske lisensregler (`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"` over 26 åpne nasjonale adresseregistre uten ODbL), verifiser Ed25519-nøkler offline uten telemetri og kontroller hver modellutgivelse formelt med Lean 4.
 
       ## Lisensiering
 
@@ -486,7 +486,7 @@ description:
     features:
       - Flerspråklig adresseparsing (22 MB modell, 215+ regioner, latin & CJK)
       - Helt offline og klar for air-gap (--network none, null utgående trafikk)
-      - Kompatible HTTP-API-er for Nominatim-, Photon- og libpostal-klienter
+      - Enhetlig OGC API (Common, Features, Search, DGGS) samt kompatible HTTP-API-er for Nominatim-, Photon- og libpostal-klienter
       - Kjører i Node.js, container (< 1 GB RAM) eller nettleser (WebAssembly SIMD)
       - CycloneDX 1.5 data-SBOM og automatiske ODbL-lisenskontroller
       - Isolerte private adresseregistre via BYOD-SQLite-lag
@@ -513,12 +513,12 @@ description:
 
       - **22 MBの統合グローバルニューラル住所パーサー:** 日本語・中国語・韓国語（CJK）や欧文を含む215以上の国・地域に対応し、都道府県・市区町村・町丁目・番地・建物名・部屋番号・施設名・私書箱・交差点を文字オフセット付きで構造化します。生成LLMを使わず高速かつ決定論的に動作し、住所ではない自由記述や配送メモを92.75%の精度で適切に棄却します。
       - **1 GB未満のRAMで動く軽量オフラインジオコーディング:** 読み取り専用のSQLiteデータファイルを用いることで、128 GB規模のPostgreSQLやElasticsearchクラスターを構築することなく、正引き・逆引きジオコーディングおよびオートコンプリートを数分で立ち上げ可能です。
-      - **既存クライアント向け互換HTTPサーバー:** 既存の **Nominatim**・**Photon**・**libpostal** クライアントの接続先URLを変更するだけで移行できる互換サーバー（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`）を提供し、EU NUTSコード、タイムゾーン、UN/LOCODE注釈もローカル付与できます。
+      - **相互運用可能なOGCおよび互換HTTPサーバー:** 統合された **OGC API Common (Part 1・2)**・**Features (Part 1)**・**Search**・**DGGS (Part 1)** に加え、既存の **Nominatim**・**Photon**・**libpostal** クライアントの接続先URLを変更するだけで移行できる互換サーバー（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`）を提供し、EU NUTSコード、タイムゾーン、UN/LOCODE注釈もローカル付与できます。
       - **高精度な名寄せと独自台帳の安全な統合:** 同じマンションの別号室を誤統合しない構造化コンポーネント単位の重複判定、ISO 19160-3準拠の住所台帳品質検証、および機密施設台帳をオープンデータと混在させずに隔離参照できるBYOD SQLiteレイヤーを備えています。
 
       ## セキュリティ、サプライチェーン管理、ライセンス準拠
 
-      CycloneDX 1.5形式のデータSBOM生成（`mailwoman data bom`）、環境変数一つでODbLなどの継承義務データセットを自動除外するガードレール（`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"`、26か国の許容的な公的住所台帳に対応）、テレメトリやキルスイッチのないオフラインEd25519鍵検証、および未見の検証住所に対するLean 4形式検証によるモデルリリース判定を標準搭載しています。
+      CycloneDX 1.5形式のデータSBOM生成（`mailwoman data bom`）、環境変数一つでODbLなどの継承義務データセットを自動除外するガードレール（`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`、26か国の許容的な公的住所台帳に対応）、テレメトリやキルスイッチのないオフラインEd25519鍵検証、および未見の検証住所に対するLean 4形式検証によるモデルリリース判定を標準搭載しています。
 
       ## ライセンス
 
@@ -528,7 +528,7 @@ description:
     features:
       - 多言語住所解析（22 MBモデル、215以上の地域、日本語・CJK・欧文対応）
       - 完全オフライン・エアギャップ対応（--network none、外部送信ゼロ）
-      - Nominatim・Photon・libpostal互換HTTPサーバーを同梱
+      - 統合OGC API（Common・Features・Search・DGGS）およびNominatim・Photon・libpostal互換HTTPサーバーを同梱
       - Node.js・軽量コンテナ（1 GB未満RAM）・ブラウザ（WebAssembly SIMD）で動作
       - CycloneDX 1.5データSBOM生成とODbLライセンス自動ガードレール
       - 機密・商用住所台帳を隔離利用できるBYOD SQLiteレイヤー
@@ -555,12 +555,12 @@ description:
 
       - **22 MB 统一全球神经地址解析模型：** 覆盖全球 215 个以上国家与地区的拉丁文与中日韩（CJK）地址，精准切分省市区、街道、门牌号、楼栋与单元、商户名称、邮政信箱及交叉路口并返回原始字符偏移量；不依赖生成式大语言模型，对非地址自由文本和配送备注的拒识率达 92.75%。
       - **轻量级离线地理编码：** 基于只读 SQLite 数据文件在 1 GB 以下内存中提供全球正向、逆向地理编码和自动补全，无需部署 128 GB 内存的 PostgreSQL 或 Elasticsearch 集群，几分钟内即可启动服务。
-      - **兼容现有协议的 HTTP 服务器：** 内置 **Nominatim**、**Photon** 与 **libpostal** 协议兼容适配器（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`），仅需修改服务地址即可平滑替换旧集群，并支持本地附加欧盟 NUTS 编码、时区和 UN/LOCODE 注释。
+      - **互操作 OGC 与协议兼容 HTTP 服务器：** 统一提供 **OGC API Common（第 1、2 部分）**、**Features（第 1 部分）**、**Search** 与 **DGGS（第 1 部分）**，并内置 **Nominatim**、**Photon** 与 **libpostal** 协议兼容适配器（`@mailwoman/nominatim`、`@mailwoman/photon`、`@mailwoman/libpostal`），仅需修改服务地址即可平滑替换旧集群，并支持本地附加欧盟 NUTS 编码、时区和 UN/LOCODE 注释。
       - **数据质量治理与私有台账挂载：** 按结构化字段精准去重而不误合并相邻单元，内置 ISO 19160-3 地址名录质量审计，并支持将涉密或商业私有地址表封装为独立的 BYOD SQLite 图层。
 
       ## 安全合规、供应链透明与形式化验证
 
-      支持生成 CycloneDX 1.5 格式的数据物料清单（`mailwoman data bom`），通过环境变量自动拦截 ODbL 等传染性许可数据（`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"`，基于 26 个宽松许可的国家级公开地址库），采用无遥测、无远程熔断的离线 Ed25519 密钥校验，并在每次模型发布前对未见测试集执行 Lean 4 形式化验证。
+      支持生成 CycloneDX 1.5 格式的数据物料清单（`mailwoman data bom`），通过环境变量自动拦截 ODbL 等传染性许可数据（`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`，基于 26 个宽松许可的国家级公开地址库），采用无遥测、无远程熔断的离线 Ed25519 密钥校验，并在每次模型发布前对未见测试集执行 Lean 4 形式化验证。
 
       ## 许可协议
 
@@ -570,7 +570,7 @@ description:
     features:
       - 多语言地址解析（22 MB 全球模型，覆盖 215+ 地区，支持拉丁文与 CJK）
       - 完全离线与断网隔离部署（--network none，零外部数据外传）
-      - 原生提供 Nominatim、Photon 与 libpostal 兼容 HTTP 接口
+      - 统一 OGC API（Common、Features、Search、DGGS）以及 Nominatim、Photon 与 libpostal 兼容 HTTP 接口
       - 支持 Node.js、轻量容器（< 1 GB 内存）与浏览器 WebAssembly SIMD 运行
       - 生成 CycloneDX 1.5 数据 SBOM 并自动执行 ODbL 许可隔离护栏
       - 通过 BYOD 只读 SQLite 图层隔离加载私有或商业地址库
@@ -597,12 +597,12 @@ description:
 
       - **22 MB 통합 글로벌 신경망 주소 파서:** 한국어·일본어·중국어(CJK) 및 라틴 문자권 215개 이상 지역의 도로명, 건물번호, 동·호수, 상호명, 사서함, 교차로를 원본 문자 오프셋과 함께 구조화합니다. 생성형 LLM 없이 결정론적으로 동작하며 비주소 자유 텍스트의 92.75%를 정확히 기각합니다.
       - **1 GB 미만 메모리 기반 경량 오프라인 지오코딩:** 읽기 전용 SQLite 데이터 파일을 사용해 128 GB급 PostgreSQL이나 Elasticsearch 클러스터 없이도 정방향·역방향 지오코딩 및 자동 완성을 수 분 내에 가동할 수 있습니다.
-      - **기존 클라이언트 호환 HTTP 서버:** 기존 **Nominatim**, **Photon**, **libpostal** 클라이언트의 엔드포인트 URL만 교체하면 전환 가능한 호환 서버(`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`)를 제공하며 EU NUTS 코드, 시간대, UN/LOCODE 주석을 로컬에서 부여합니다.
+      - **상호운용 가능한 OGC 및 호환 HTTP 서버:** 통합 **OGC API Common(Part 1·2)**, **Features(Part 1)**, **Search**, **DGGS(Part 1)**와 함께 기존 **Nominatim**, **Photon**, **libpostal** 클라이언트의 엔드포인트 URL만 교체하면 전환 가능한 호환 서버(`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`)를 제공하며 EU NUTS 코드, 시간대, UN/LOCODE 주석을 로컬에서 부여합니다.
       - **주소 데이터 품질 관리 및 내부 대장 통합:** 같은 건물의 다른 호실을 잘못 병합하지 않는 구성요소 기반 중복 매칭, ISO 19160-3 주소 대장 품질 감사, 공개 데이터와 섞이지 않는 격리형 BYOD SQLite 레이어를 지원합니다.
 
       ## 보안, 공급망 투명성 및 라이선스 준수
 
-      CycloneDX 1.5 데이터 SBOM 생성(`mailwoman data bom`), 환경 변수 하나로 ODbL 등 전파성 라이선스 데이터를 자동 차단하는 가드레일(`MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"`, 26개 허용적 국가 공개 주소 등록부 지원), 텔레메트리와 킬스위치가 없는 오프라인 Ed25519 키 검증, 그리고 미공개 평가 주소에 대한 Lean 4 형식 검증을 제공합니다.
+      CycloneDX 1.5 데이터 SBOM 생성(`mailwoman data bom`), 환경 변수 하나로 ODbL 등 전파성 라이선스 데이터를 자동 차단하는 가드레일(`MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency"`, 26개 허용적 국가 공개 주소 등록부 지원), 텔레메트리와 킬스위치가 없는 오프라인 Ed25519 키 검증, 그리고 미공개 평가 주소에 대한 Lean 4 형식 검증을 제공합니다.
 
       ## 라이선스
 
@@ -612,7 +612,7 @@ description:
     features:
       - 다국어 주소 파싱 (22 MB 글로벌 모델, 215+ 지역, 라틴 및 CJK 문자 지원)
       - 완전 오프라인 및 에어갭 배포 지원 (--network none, 외부 전송 제로)
-      - Nominatim·Photon·libpostal 클라이언트 호환 HTTP 서버 제공
+      - 통합 OGC API(Common·Features·Search·DGGS) 및 Nominatim·Photon·libpostal 클라이언트 호환 HTTP 서버 제공
       - Node.js, 경량 컨테이너(1 GB 미만 RAM), 브라우저(WebAssembly SIMD) 실행
       - CycloneDX 1.5 데이터 SBOM 생성 및 자동 ODbL 라이선스 가드레일
       - BYOD 읽기 전용 SQLite 레이어를 통한 내부·상용 주소 대장 격리 연동

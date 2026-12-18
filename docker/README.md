@@ -73,15 +73,21 @@ issues can affect a mount:
 
 ## The HTTP API surface (default server)
 
-| Route           | Method    | Needs data | Notes                                   |
-| --------------- | --------- | ---------- | --------------------------------------- |
-| `/parse`        | GET, POST | no         | weights-only                            |
-| `/geocode`      | POST      | yes        | `503` when no gazetteer                 |
-| `/batch`        | POST      | yes        | per-row error isolation; `503` when dry |
-| `/format`       | POST      | no         | always available                        |
-| `/health`       | GET       | no         | the HEALTHCHECK target                  |
-| `/metrics`      | GET       | no         | in-process latency/tier snapshot        |
-| `/openapi.json` | GET       | no         | emitted OpenAPI document                |
+| Route                                                        | Method    | Needs data | Notes                                                                                |
+| ------------------------------------------------------------ | --------- | ---------- | ------------------------------------------------------------------------------------ |
+| `/parse`                                                     | GET, POST | no         | weights-only                                                                         |
+| `/parse/batch`                                               | POST      | no         | weights-only batch parse with per-row error isolation                                |
+| `/geocode`                                                   | POST      | yes        | `503` when no gazetteer                                                              |
+| `/batch`                                                     | POST      | yes        | per-row error isolation; `503` when no gazetteer                                     |
+| `/reverse`                                                   | GET, POST | yes        | reverse geocode; `503` when no admin DB with `place_bbox` is mounted                 |
+| `/format`                                                    | POST      | no         | always available                                                                     |
+| `/health`                                                    | GET       | no         | the HEALTHCHECK target                                                               |
+| `/metrics`                                                   | GET       | no         | in-process latency and tier snapshot                                                 |
+| `/openapi.json`                                              | GET       | no         | emitted OpenAPI 3.1 document                                                         |
+| `/`, `/conformance`, `/api`                                  | GET       | no         | OGC API Common Part 1 landing page, conformance, and OpenAPI                         |
+| `/collections`, `/collections/{collectionId}`                | GET       | no         | OGC API Common Part 2 collection metadata (`items` is disabled in the default image) |
+| `/search`                                                    | GET       | yes        | OGC API Search (`503` when no gazetteer)                                             |
+| `/dggs`, `/dggs/{dggrsId}`, `/dggs/{dggrsId}/zones/{zoneId}` | GET       | no         | OGC API - DGGS Part 1 discrete global grid routes                                    |
 
 The container always listens on port **9895** internally. Remap it with `-p <host>:9895`.
 
