@@ -1,0 +1,160 @@
+---
+title: 在 PostgreSQL 與 PostGIS 中解析並地理編碼地址
+description: 在 PostgreSQL 14–18 上安裝 pg_mailwoman 以於 SQL 中解析地址，並透過配套地理編碼工作程序以永久 WGS84 點位充實 PostGIS 資料表。
+role: guide
+verified-with: "mailwoman-parse v0.1.0 and github.com/mailwoman/pg_mailwoman v0.1.0, checked 2026-12-16"
+---
+
+# 在 PostgreSQL 與 PostGIS 中解析並地理編碼地址
+
+無須安裝 Node.js 相依套件，即可在 PostgreSQL 14–18 內部直接解析郵政地址；並可透過佇列驅動的工作程序，以永久 WGS84 點位幾何充實 PostGIS 資料表，作為 `postgis_tiger_geocoder` 的全球互補方案。
+
+[`pg_mailwoman`](https://github.com/mailwoman/pg_mailwoman) 儲存庫使用 `pgrx` `0.19+` 在 `mailwoman-parse` 之上建置原生 PostgreSQL 擴充套件。神經網路地址解析在 PostgreSQL 後端程序內同步執行，全球正向地理編碼則透過配套佇列（`companion/schema.sql` 與 `companion/worker.mjs`）非同步呼叫 `mailwoman serve`，讓大型唯讀空間資料庫無須佔用 PostgreSQL 後端記憶體。
+
+## 前置需求
+
+- PostgreSQL 14、15、16、17 或 18（若要使用地理編碼配套工作程序，須已安裝 PostGIS）。
+- 本機 Mailwoman 權重目錄，內含 `model.mwn1` 與 `model-card.json`，且已掛載或可供 `postgres` 作業系統使用者讀取。
+- 若需從原始碼建置：Rust 工具鏈（edition 2024）、`clang` / `libclang-dev`、PostgreSQL 伺服器開發標頭檔（`postgresql-server-dev-<major>`），以及與 `Cargo.toml` 版本相符的 `cargo-pgrx`（`0.19.5`）。
+- 若需使用 PostGIS 地理編碼配套工作程序：Node.js 24 以上版本，以及一個具備本機地理資料、執行中的 `mailwoman serve` 執行個體。
+
+## 1. 安裝 `pg_mailwoman`
+
+### 使用 `cargo-pgrx` 從原始碼建置
+
+複製 `github.com/mailwoman/pg_mailwoman`，針對您的 PostgreSQL 主版本初始化 `cargo-pgrx`，然後安裝編譯好的擴充套件：
+
+```sh
+git clone https://github.com/mailwoman/pg_mailwoman.git
+cd pg_mailwoman
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg17=/usr/lib/postgresql/17/bin/pg_config
+cargo pgrx install --release --pg-config /usr/lib/postgresql/17/bin/pg_config
+```
+
+### 使用 Docker 執行（`postgis/postgis` + `pg_mailwoman`）
+
+儲存庫內附 Dockerfile，可在 `postgis/postgis` 映像檔之上建置 `pg_mailwoman`：
+
+```sh
+docker build \
+	--build-arg PG_MAJOR=17 \
+	--build-arg POSTGIS_VERSION=3.5 \
+	-t pg-mailwoman:17 .
+
+docker run -d --name pg-mailwoman \
+	-e POSTGRES_PASSWORD=postgres \
+	-e MAILWOMAN_MODEL_DIR=/var/lib/mailwoman/weights/en-us \
+	-v /path/to/mailwoman/weights:/var/lib/mailwoman/weights:ro \
+	-p 127.0.0.1:5432:5432 \
+	pg-mailwoman:17
+```
+
+### 封裝為 PGXN、Apt 或 RPM
+
+- **PGXN：** `META.json` 符合 PGXN Meta Spec `v1.0.0`，可供原始碼散布。
+- **Debian / Ubuntu（Apt）與 RHEL / Fedora（RPM）：** 執行 `cargo pgrx package --pg-config /usr/lib/postgresql/17/bin/pg_config` 暫存擴充套件共用函式庫、控制檔與 SQL 指令碼，再使用 `fpm`、`debhelper` 或 `rpmbuild` 將 `target/release/pg_mailwoman-pg17/` 打包。
+
+## 2. 啟用擴充套件並設定 `mailwoman.model_dir`
+
+模型權重保留於磁碟上，不會嵌入共用函式庫中。`pg_mailwoman` 會依以下順序解析權重目錄：
+
+1. `mailwoman.model_dir` GUC（`GucContext::Userset`），可透過 `SET` 針對單一工作階段設定、透過 `ALTER DATABASE` / `ALTER ROLE` 針對特定資料庫或角色設定，或在 `postgresql.conf` 中為整個叢集設定。
+2. `MAILWOMAN_MODEL_DIR`。
+3. `MAILWOMAN_WEIGHTS_OVERLAY_ROOT` 或 `MAILWOMAN_DATA_ROOT`（`$MAILWOMAN_DATA_ROOT/weights/en-us`）。
+
+啟用擴充套件並驗證其可正常讀取 `model-card.json`：
+
+```sql
+CREATE EXTENSION pg_mailwoman;
+
+SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';
+
+SELECT mw_model_version();
+```
+
+若要讓設定在重啟後持續生效，請在 `postgresql.conf` 中加入 `mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us'`，或執行 `ALTER DATABASE mydb SET mailwoman.model_dir = '/var/lib/mailwoman/weights/en-us';`。已載入的解析器會依解析後的目錄快取於後端記憶體中，後續呼叫將直接重複使用權重而無須再次讀取磁碟。
+
+## 3. 在 SQL 中解析與正規化地址
+
+| 函式                                                                    | 變動性與平行處理能力             | 行為                                                                                                                      |
+| ----------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mw_parse_address(raw text, locale text DEFAULT 'en-US') RETURNS jsonb` | `STABLE PARALLEL SAFE`           | 回傳包含 `raw`、`normalized_text`、`components`、`spans`、`tokens`、`locale_country` 與 `outcome_distribution` 的 JSONB。 |
+| `mw_normalize_address(raw text) RETURNS text`                           | `IMMUTABLE PARALLEL SAFE STRICT` | 套用決定性大小寫正規化（`normalize_input_case`），不需載入模型權重。                                                      |
+| `mw_model_version() RETURNS text`                                       | `STABLE PARALLEL SAFE`           | 回傳 `model-card.json` 中的 `version` 欄位；若未設定模型目錄則回傳 `NULL`。                                               |
+
+將 `locale` 傳入 `NULL` 可停用語系提示。若 `raw` 輸入為 `NULL`，則回傳 `NULL`。
+
+```sql
+SELECT mw_parse_address('350 5th Ave, New York, NY 10118');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+SELECT mw_parse_address('10 Rue de la Paix, 75002 Paris', NULL);
+SELECT mw_normalize_address('350 5TH AVE, NEW YORK, NY 10118');
+```
+
+### 為何 `mw_parse_address` 預設為 `STABLE`（選用的 `IMMUTABLE` 包裝函式）
+
+`mw_parse_address` 宣告為 `STABLE PARALLEL SAFE` 而非 `IMMUTABLE`。升級 `model.mwn1` 時，相同輸入字串的解析區間與元件指派可能會改變。PostgreSQL 的運算式索引與 `STORED` 產生資料行要求使用 `IMMUTABLE` 函式；若基礎函式被標記為 `IMMUTABLE`，升級磁碟上的權重後，既有的索引項目將悄然與即時查詢結果脫節。
+
+當您需要為解析後的元件建立運算式索引時，請建立一個釘選版本的 `IMMUTABLE` 包裝函式（對應儲存庫中的 `sql/immutable-wrapper-example.sql`），並將 `REINDEX INDEX CONCURRENTLY` 視為每次模型升級的必要步驟：
+
+```sql
+CREATE OR REPLACE FUNCTION mw_parse_address_pinned(
+	raw text,
+	locale text DEFAULT 'en-US'
+)
+RETURNS jsonb
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+	SELECT mw_parse_address(raw, locale);
+$$;
+
+CREATE INDEX customer_addresses_postcode_idx
+	ON customer_addresses (
+		(mw_parse_address_pinned(raw_address)->'components'->>'postcode')
+	);
+
+-- Run after every model.mwn1 upgrade:
+REINDEX INDEX CONCURRENTLY customer_addresses_postcode_idx;
+```
+
+## 4. 透過地理編碼配套工作程序充實 PostGIS 資料表
+
+PostGIS 內建的 `postgis_tiger_geocoder` 適用於美國 TIGER/Line 資料，而全球地理編碼仰賴唯讀空間資料庫，放在獨立程序中執行比放在 PostgreSQL 後端更合適。`pg_mailwoman` 中的 `companion/` 目錄會將佇列資料表串接至本機的 `mailwoman serve` 程序。
+
+1. 套用 `companion/schema.sql` 以建立 `mailwoman_geocode_queue`、其 `GiST` 空間索引、通知觸發器與 `mw_enqueue_geocode()`：
+
+```sh
+psql "$DATABASE_URL" -f companion/schema.sql
+```
+
+2. 在 SQL 中將原始地址加入佇列。將第三個參數設為 `true`，即可在工作程序執行前先以 `mw_parse_address` 同步填入 `parsed_components`：
+
+```sql
+SELECT mw_enqueue_geocode('350 5th Ave, New York, NY 10118', 'en-US', true);
+SELECT mw_enqueue_geocode('10 Rue de la Paix, 75002 Paris', 'fr-FR');
+```
+
+3. 針對執行中的 `mailwoman serve` 執行個體啟動配套工作程序（啟動 HTTP 服務的方式請參閱[在容器中部署伺服器](./deploy.mdx)）：
+
+```sh
+node companion/worker.mjs \
+	--database-url "$DATABASE_URL" \
+	--mailwoman-url http://127.0.0.1:9895
+```
+
+在 cron 或 CI 作業中可傳入 `--once`，以在清空佇列後自動結束。`companion/worker.mjs` 會透過 `FOR UPDATE SKIP LOCKED` 領取待處理列，將每筆地址傳送至 `POST /geocode`，並寫入永久的 WGS84 `geometry(Point, 4326)` 值（`ST_SetSRID(ST_MakePoint(lon, lat), 4326)`），同時附上 `parsed_components`（`jsonb`）與 `resolution_tier`。
+
+## 限制與授權條款
+
+- **解析器涵蓋範圍：** `mailwoman-parse` 執行核心神經網路管線（大小寫正規化、位元組詞幹切分、七個軟饋送證據通道、`locale_hint` 與 `outcome_hint` 條件化、封裝 int8 `MWN1` Transformer 推論，以及習得式 CRF Viterbi 解碼），結果與 TypeScript 及 WASM 執行環境一致。FST 與配對索引後處理階段不包含在資料庫內執行，正向地理編碼則是透過配套工作程序對接 `mailwoman serve`，而非在 PostgreSQL 內部執行。
+- **雙重授權：** Mailwoman 與 `pg_mailwoman` 採用 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權。若雲端資料庫營運商或專有服務無法符合 `AGPL-3.0-only` 的網路著佐權條款，請聯繫 `hello@sister.software` 取得商業授權。
+
+## 相關資源
+
+- [在 DuckDB Spatial 與 GeoParquet 中解析地址](./duckdb-spatial.mdx)說明如何對 Parquet 與 GeoParquet 檔案執行分析型 SQL 解析。
+- [在容器中部署伺服器](./deploy.mdx)說明如何運行 `companion/worker.mjs` 所使用的 `mailwoman serve` 後端。
+- [部署境內主權堆疊](./sovereign-in-country.mdx)說明零對外連線環境與離線授權驗證部署。
+- [HTTP 參考文件](../reference/http.mdx)列出 `POST /geocode` 的請求與回應欄位。

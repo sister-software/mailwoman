@@ -1,0 +1,31 @@
+---
+title: 限制與覆蓋範圍
+description: 區分免費基礎資料包、授權國家地址名錄、OpenStreetMap 補充圖層與已評估的地址覆蓋範圍。
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# 限制與覆蓋範圍
+
+內建的 22 MB 全球神經網路解析器無須地理資料庫，即可為 215+ 個地區（拉丁與中日韓文字符系統）的地址文字加上欄位標籤。若要解析座標，請安裝符合您應用程式地理範圍與精度層級需求的本機 SQLite 資料。
+
+[模型卡（Model Card）](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)載明了已發行的解析器權重版本。
+
+## 已發佈資料圖層 \{#downloadable-data-in-the-published-registry\}
+
+| 圖層層級                                                    | 內容說明                                                                                                                                    | 存取方式                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 基礎資料包（`candidate`、`poi`、`fr`、`us`）                | 全球地點候選集與郵遞區號、北美與法國興趣點（<Countries codes="US CA MX FR" />）、法國 BAN 屋頂座標，以及美國 TIGER/Line 街道門牌區間。      | 透過 `mailwoman data` 免費公開下載                            |
+| 國家地址名錄（26 個國家）                                   | 採用寬鬆授權（零 ODbL）的屋頂與街道圖層，建構自美國 NAD、法國 BAN、澳洲、紐西蘭、挪威、日本、西班牙、義大利及其他 18 個國家的官方地址名錄。 | 符合資格的 AGPL 申報、30 天評估金鑰或商業授權金鑰             |
+| OpenStreetMap 補充圖層（全球街道＋5 個屋頂座標國家）        | 全球 OSM 街道網路（`60.3M` 條街道），外加依 ODbL 出處標示條款提供之 <Countries codes="DE GB ID PK VN" /> OSM 屋頂座標圖層。                 | 託管版 Earth 預設啟用，或透過 `mailwoman data` 配方於本機建置 |
+| 私有 BYOD 圖層（`custom-address-points`、`os-addressbase`） | 客戶自有 CSV 圖層或經授權的地址名錄（如 Ordnance Survey AddressBase Core），於本機編譯封裝且零 ODbL 混用。                                  | 本機建置（[BYOD 指南](/guides/bring-your-own-address-data)）  |
+
+執行 `mailwoman data --list` 可檢視可用資料包與傳輸大小；執行 `mailwoman data status` 與 `mailwoman doctor` 則可驗證**您本機已安裝的檔案**。各圖層詳情請參閱[資料與語系設定](/reference/data-and-locales)及[來源條款](/product/data-and-licensing)。
+
+## 語系支援聲明與評估 \{#locale-claims-and-evaluation\}
+
+[支援參考文件](/reference/support)載明了每一項自動化支援目標所涵蓋的國家、輸入語言、文字符系統與最深支援元件層級。
+
+<SupportMatrix />
+
+座標準確度為獨立量測項目。[基準測試紀錄](/evidence/benchmarks)、[範圍宣告](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)與[評估總帳](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json)載明了各項測試所使用的模型、輸入資料與圖資。每項結果僅代表受測樣本群體上的準確度。

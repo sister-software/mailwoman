@@ -1,0 +1,246 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs TomTom
+description: 從永久座標儲存、定價、速率限制與本機地址解析等面向，比較 Mailwoman 與 TomTom Search 及 Autocomplete API。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="TomTom"
+	title="TomTom vs Mailwoman"
+	subtitle="TomTom 提供支援第三方底圖顯示的商業車用級地圖搜尋，非常適合不需儲存查詢結果的即時導航場景。Mailwoman 則讓您在自有資料庫中永久保存座標、移除入門方案的 QPS 上限，並免除兩階段搜尋的重複計費。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月費用 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "座標儲存權",
+			competitorLabel: "TomTom",
+			competitorValue: "禁止入庫儲存",
+			mailwomanValue: "永久儲存",
+		},
+		{
+			label: "批次速度上限",
+			competitorLabel: "TomTom",
+			competitorValue: "入門上限 5 QPS",
+			mailwomanValue: "無上限",
+		},
+		{ label: "每月 100 萬次查詢", competitorLabel: "TomTom", competitorValue: "$694/月起", mailwomanValue: "$250/月" },
+		{
+			label: "獨立解析器",
+			competitorLabel: "TomTom",
+			competitorValue: "未包含",
+			mailwomanValue: "Node 與瀏覽器",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "cost", label: "費用試算表" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="TomTom"
+	competitorPoints={[
+		"您正在建置聯網汽車導航、即時路況路徑規劃或商業興趣點（POI）搜尋，且從不持久化儲存座標。",
+		"您的流量維持在 TomTom 每日 2,500 次免費額度內，或已涵蓋於既有企業合約中。",
+		"您需要託管的車用級地圖資料，且不想在本機託管 SQLite 檔案。",
+	]}
+	mailwomanPoints={[
+		"您必須將地理編碼座標永久儲存於自有的 CRM、物件清單、物流或分析資料庫中。",
+		"您有夜間批次作業會觸及自助方案的 5 QPS 限制，或希望免除 Autocomplete ＋ Search 兩階段計費。",
+		"您需要離線或私有 VPC 執行環境，確保客戶地址絕不離開您的網路。",
+		"您希望以單一固定授權取得獨立的瀏覽器與 Node.js 地址解析器。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="TomTom"
+	caption="TomTom 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "費用與吞吐量",
+			rows: [
+				{
+					topic: "定價模式",
+					competitor: {
+						value: "每日 2.5K 次免費，超過後計量",
+						detail: "正向地理編碼 $0.75/1K、Search／Places 方案約 $2.50/1K，或另簽企業合約。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月固定 $250",
+						detail: "年繳 $2,400 的商業授權，零單次請求費用。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "速率限制",
+					competitor: {
+						value: "✕ 自助方案設有 QPS 上限",
+						detail: "入門方案通常限制為 5 QPS；更快的批次處理需要升級企業方案。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 僅受限於自有硬體",
+						detail: "單一處理程序本機查詢低於 10 毫秒，可隨 CPU 核心數線性擴展。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "資料與顯示權利",
+			rows: [
+				{
+					topic: "座標儲存",
+					competitor: {
+						value: "✕ 禁止永久儲存",
+						detail: "明文禁止將座標存入資料倉儲或建立衍生資料庫；快取效期受 HTTP 標頭限制。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 可永久儲存",
+						detail: "依所安裝的開放授權永久儲存座標，並將國家地址名錄與選用的 OpenStreetMap 圖層分離管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "底圖顯示",
+					competitor: {
+						value: "✓ 允許搭配第三方地圖",
+						detail: "TomTom 原則上允許將 Search 結果顯示於第三方底圖上。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 任意底圖或無頭背景作業",
+						detail: "可繪製於 MapLibre、Leaflet、Protomaps，或於無頭（headless）後端排程中運作。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "執行環境與解析",
+			rows: [
+				{
+					topic: "查詢執行位置",
+					competitor: {
+						value: "TomTom 託管雲端",
+						detail: "每次查詢與自動完成呼叫皆須連線至 TomTom 遠端端點。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本機（Node、瀏覽器、邊緣節點）",
+						detail: "可執行於 Node.js、瀏覽器 WebAssembly、CLI 或離線隔離伺服器。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立解析器",
+					competitor: {
+						value: "✕ 僅限遠端呼叫",
+						detail: "未提供獨立的本機地址解析器。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內建且免資料庫",
+						detail: "可離線將原始地址文字拆分為結構化元件。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自動完成",
+					competitor: {
+						value: "兩階段 Autocomplete ＋ Search",
+						detail: "自動完成呼叫後須再串接後續的 Search API 請求。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "單次本機查詢",
+						detail: "於本機統一提供地點、郵遞區號、街道、地址與地標的自動完成功能。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 TomTom 正向地理編碼公開牌價與 Mailwoman 固定費率商業授權進行比較（TomTom 的 Places 與 Search 端點單價更高，接近 `$2.50/1K`）：
+
+<PricingCalculator providerIDs={["tomtom"]} compact />
+
+<AddressDiff
+	heading="TomTom 如何面對批次儲存與 QPS 限制？"
+	intro="當歐洲地址進入夜間批次管線或 CRM 資料表時，請比較 TomTom 的快取限制與本機 SQLite 定位："
+	input="De Ruijterkade 154, 1011 AC Amsterdam"
+	competitorName="TomTom"
+	chips={[
+		{ tag: "street", text: "De Ruijterkade" },
+		{ tag: "house_number", text: "154" },
+		{ tag: "postcode", text: "1011 AC" },
+		{ tag: "locality", text: "Amsterdam" },
+	]}
+	competitorOutcome="僅限 HTTP 標頭快取 · QPS 上限"
+	competitorMeta="禁止將座標永久儲存至自有資料庫、對批次作業施加入門級 QPS 限制，並對兩階段 Autocomplete 加 Search 呼叫分別計費。"
+	mailwomanOutcome="永久儲存 · 本機 < 10 毫秒"
+	mailwomanMeta="於 Node.js 或瀏覽器 WebAssembly 本機解析、以零速率限制完成定位，並讓您永久保存開放資料座標。"
+/>
+
+## 為什麼團隊從 TomTom 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "永久儲存並重複利用地理編碼座標",
+			body: "TomTom 條款禁止將座標存入自有資料庫，導致靜態地址名冊不斷產生重複的 API 帳單。Mailwoman 採用開放地址名錄，讓您只需地理編碼一次即可永久保存座標。",
+		},
+		{
+			title: "告別兩階段 Autocomplete ＋ Search 重複計費",
+			body: "TomTom 的 Autocomplete 必須銜接後續的 Search 呼叫，使單一使用者工作階段的計費請求數倍增。Mailwoman 的整合式本機自動完成與地理編碼皆包含在單一每月 $250 授權中。",
+		},
+		{
+			title: "執行大型批次作業不受 QPS 瓶頸阻礙",
+			body: "自助方案的 5 QPS 上限會讓 50 萬筆夜間批次作業淪為整夜瓶頸，或迫使團隊進入企業議價。本機運行的 Mailwoman 單次查詢低於 10 毫秒，並可跨 CPU 核心水平擴展。",
+		},
+		{
+			title: "離線解析並驗證表單輸入",
+			body: "在結帳表單或 ETL 背景工作程式中正規化、驗證並格式化國際地址，完全不需要發起任何外部 API 請求。",
+		},
+	]}
+/>
+
+參閱 [TomTom Search API 技術文件](https://developer.tomtom.com/search-api/documentation/product-information/introduction)。
+
+<CompareCTA
+	heading="以永久儲存與零 QPS 限制執行批次地理編碼"
+	lead="將比對後的座標永久保存於您的自有資料庫中，並以固定成本在本機執行數百萬次查詢。"
+	links={[
+		{ label: "完整定價試算表", to: "/pricing#monthly-cost-calculator" },
+		{ label: "資料來源與寬鬆授權", to: "/product/data-and-licensing" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

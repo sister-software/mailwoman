@@ -1,0 +1,53 @@
+---
+title: 電信與光纖 MDU 規劃
+description: 別再依據失準的地籍中心點、互相衝突的戶數與郵遞區號平均值來評估光纖建置規模。區分建物入口與屋頂定位、稽核建物檔案，並於本機模擬共構管溝資本支出。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="電信與寬頻網路"
+	title="別再拿錯誤的地址數據核准光纖建置案"
+	lead="只要誤判一個地籍中心點，整個街區的引入線長度估算就會全面失真；只要漏查一筆戶數落差，原本獲利的集合住宅（MDU）建案就會變成資本支出呆帳。Mailwoman 為光纖規劃團隊提供入口級座標定位、可稽核的建物檔案，以及建構於真實監管申報資料之上的共構管溝經濟模型。"
+	actions={[
+		{ label: "預約諮詢通話", kind: "schedule", primary: true },
+		{ label: "閱讀技術指南", to: "/guides/fiber-mdu-planning-pack" },
+	]}
+/>
+
+## 為什麼一般地理編碼器會拖垮光纖商業評估
+
+消費級地理編碼器的設計目標只是在地圖上於建物附近插上一根圖釘。然而當資本審議委員會要核准地下開挖管溝與 MDU 佈建預算時，落在四英畝地籍正中央的圖釘或未經核實的戶數，都會直接造成實質金錢損失。
+
+- **地籍中心點不等於管溝接入點：** 標準 API 只會回傳一組不透明的座標。Mailwoman 明確區分臨街 `entrance` 入口點與 `rooftop`、`parcel` 及 `access` 定位類型，讓路由工程師量測真實佈纜距離，不再憑空猜測地塊中心。
+- **戶數衝突絕不能用平均值糊弄過去：** 當兩份官方申報文件對同一建案的公寓戶數記載不一致時，多數資料管線會直接以其中一方覆蓋另一方。Mailwoman 會將該建物標記為待釐清狀態，並在工程師完成核對前拒絕執行建置成本試算。
+- **郵遞區號平均值會掩蓋未覆蓋建物：** 某個郵遞區號在彙總統計上可能顯示 100% Gigabit 覆蓋率，但該區號內的個別建物卻仍完全無服務可用。Mailwoman 將建物層級的監管檔案與建物座標配對，協助業務與建置團隊精準鎖定真正的空白商機。
+
+## 我們的倫敦稽核在 20 秒內揭露了什麼
+
+我們以 Mailwoman 針對涵蓋大倫敦地區三個真實住宅建案的 13 份公開資料集進行測試——在 19.6 秒內掃描了全倫敦 33 個行政區的 448 萬筆 UPRN 紀錄，並同步結合 Ofcom 覆蓋率與 Environment Agency 淹水潛勢區資料。
+
+兩項一般 GIS 試算表完全漏看的關鍵發現立刻浮現：
+
+1. **足以卡關建案的戶數衝突：** 位於 `130-154, 154a Pentonville Road` 的建案，在 London Development Database 紀錄中列示為 119 戶規劃住宅，但 GLA 審查轉介文件卻記載為 118 戶。Mailwoman 不會擅自擇一採用而扭曲 IRR 財務模型，而是將該建物標示為待釐清並攔截下游資本支出試算，避免拿錯誤戶數跑出失真數據。
+2. **藏身在「100% 覆蓋」郵遞區號中的五棟未覆蓋建物：** 位於 `112-132 Cricklewood Lane` 的區域，郵遞區號層級的 Ofcom 摘要顯示 `NW2 2DL` 達到 100% Gigabit 覆蓋，但 BDUK 的建物層級開放資料揭露方圓 50 公尺內的 77 處物業中，仍有 5 處屬於 Gigabit White 未覆蓋狀態。
+
+## 共構管溝只計費一次，並嚴格隔離授權資料
+
+當兩棟 MDU 共用 400 公尺的地下管道時，直接加總單棟建置估算會重複計算管溝費用，進而誤殺原本具投資價值的路線。Mailwoman 的情境模擬引擎會針對選定聚落僅計入一次共用外部管線區段，以精確的最小貨幣單位計算折現現金流與損益兩平申裝率，並主動拒絕重疊投資組合的重複計費。
+
+若您的團隊持有商業授權的英國 Ordnance Survey AddressBase Core 匯出檔、美國 CostQuest Fabric 資料表或自有網路資產清冊，完全無須將其與 OpenStreetMap 混合。Mailwoman 可將私有地址名錄隔離於封裝的本機 SQLite 圖層中——或僅在處理完所有其他國家並於本機過濾雜訊後，才透過您自有的 OS Data Hub 金鑰委派英國官方查詢。
+
+如需套件名稱、TypeScript 程式碼範例，以及完整的倫敦與布魯克林 FCC BDC 測試實證紀錄，請參閱[以建物檔案與監管資料規劃光纖 MDU 建置](/guides/fiber-mdu-planning-pack)與[建置私有地址圖層並整合 Ordnance Survey API](/guides/bring-your-own-address-data)。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="依據真實建物紀錄稽核您的光纖建置版圖"
+	lead="與我們的工程團隊深入探討英國 OS AddressBase Core 整合、美國 CostQuest Fabric 圖層疊加，或共構管溝 MDU 經濟模型。"
+	links={[
+		{ label: "光纖 MDU 規劃指南", to: "/guides/fiber-mdu-planning-pack" },
+		{ label: "Postcoder 對比 Mailwoman（英國 UPRN）", to: "/compare/postcoder" },
+		{ label: "匯入自有地址資料", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

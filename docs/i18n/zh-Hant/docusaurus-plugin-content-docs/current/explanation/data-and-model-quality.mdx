@@ -1,0 +1,50 @@
+---
+title: 什麼能支撐模型品質主張？
+description: 說明為什麼來源血統、獨立評估地址與成對發佈比較各自回答不同的問題。
+role: explanation
+source-of-truth: packages/corpus/data/address-source-register.json, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/PROVENANCE.json, packages/mailwoman/tools/eval-harness/release/current-spec.ts, docs/engineering/HOLDOUT_AND_EVALUATION.mdx, docs/engineering/CONTRIBUTING_MODEL_WORK.mdx
+verified-with: published @mailwoman/neural-weights-en-us v12.7.0 (model 12.6.0) records and registered release requirements v24, inspected 2026-12-16
+---
+
+# 什麼能支撐模型品質主張？
+
+單一筆地址看起來合理的解析結果，只能說明 Mailwoman 對該筆輸入回傳了什麼，無法說明解析器在從未學過的地址上有多高的正確率。要提出模型品質主張，必須具備訓練來源血統、獨立評估資料集，以及與已發佈模型之間的比較結果。
+
+## 目錄中的地址語言
+
+Mailwoman 在 [publiccode.yml](https://github.com/sister-software/mailwoman/blob/main/publiccode.yml) 中列出了地址輸入語言。[支援目標](https://github.com/sister-software/mailwoman/blob/main/packages/codex/lib/support/targets.json)涵蓋英文、荷蘭文、法文、德文、義大利文、日文、書面挪威文、波蘭文、葡萄牙文、西班牙文與瑞典文。每個目標都明確規定了 Mailwoman 測試的國家、輸入語言、文字系統以及最深支援的地址元件層級。例如，日文目標涵蓋美國地址至 `locality` 層級。
+
+該目錄也收錄了出現在 `v9.4.0` 模型訓練來源中的語言。但訓練範例可能短至僅有一個街名，因此單純收錄於訓練來源，幾乎無法說明模型對完整地址的準確率。
+
+- [片段配方](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/build.ts)使用了克羅埃西亞文、捷克文、丹麥文、芬蘭文、斯洛伐克文與斯洛維尼亞文的[街道與城市樣本](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/sources.ts)；[場所配方](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/sub-venue.ts)則包含加泰隆尼亞文。
+- 國家地址名錄提供了亞塞拜然文（`opendata-az`）、愛沙尼亞文（`ads`）、法羅文（`adressur-fo`）、拉脫維亞文（`lv-varis`）與羅馬尼亞文（`ro-retea-scolara`）。
+- OpenStreetMap 來源包含白俄羅斯文與俄文的區名（`osm-by`、`osm-ru`）以及烏爾都文地址（`osm-pk`）。越南文配方（`rendered-vn-register`）則加入了坊（ward）、郡（district）與街道形式。
+- [訓練設定檔](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/training-configs/v9.4.0-bytestem-global-v094-s42.yaml)包含簡體中文單位格式（`coarse-placer-cn-units`）、來自台灣的繁體中文地址（`gcis-tw`、`overture-tw`）以及韓文地址（`juso-kr`、`localdata-kr`）。
+
+訓練清單是依來源統計範例筆數。單一來源可能混雜多種語言，因此這些筆數無法告訴我們模型在每種語言中看過多少範例。目錄中亦排除了僅能從國家代碼或共用文字系統推斷出的語言。
+
+## 訓練範例的來源
+
+[地址來源登錄簿](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/address-source-register.json)記錄了資料發布者、來源 URL、採用決策與授權條件。語料列會保留來源識別碼、版本、授權條款與地址角色。標記為通訊地址的資料列本身可以是正確的來源資料，但並不代表它對應到建築物座標點。來源血統告訴讀者模型從哪些證據學習以及適用哪些條款，但並無法衡量訓練完成的模型能否正確解析新的地址。
+
+`@mailwoman/neural-weights-en-us` 的[模型卡](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json)標明了已訓練模型及其語料 `v0.9.4-compact`。[有效訓練清單](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/corpus/data/training-manifests/v0.9.4-compact.effective.json)記錄了實際送入訓練器的所有來源。該套件的[來源證明紀錄](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)將已發佈的權重與該語料連結起來。這些識別碼讓審查者能檢查後續評估是否與模型的訓練輸入有所重疊。
+
+該來源證明紀錄列出了源自 OpenStreetMap 的訓練輸入。無論維運人員是否額外安裝 OpenStreetMap 地址點資料庫來進行地理查詢，這項紀錄在模型訓練歷史中的事實都不會改變。選用的查詢資料庫擁有各自獨立的構件與來源紀錄，因此模型的訓練聲明並無法用來識別某個已選地理編碼座標的來源。[資料與授權條款](/product/data-and-licensing#openstreetmap-attribution)分別記錄了相關的署名問題。
+
+## 為什麼評估地址必須保持獨立
+
+如果訓練集與評估集包含同一筆地址的變體，評估分數就可能只是在獎勵模型記住了熟悉的範例。Mailwoman 的[留出資料規格](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/HOLDOUT_AND_EVALUATION.mdx)會將相關地址列分群、凍結評估集合、查核其標籤，並稽核其與已發佈模型及候選模型訓練血統之間的重疊情形。它將資料列區分為 `verified_unseen`、`unseen_by_candidate`、`known_overlap` 與 `unknown`。模型間的成對比較僅使用 `verified_unseen` 資料列，確保兩個模型都在各自訓練血統之外的地址上接受測試。
+
+評估報告也必須註明其資料列涵蓋哪些地區、地址格式與來源。單一國家或格式的評估結果不能推論出其他國家或格式的正確率。沒有納入合格資料列的國家屬於「未量測品質」；要得出零分，必須先有合格資料列並實測全部失敗。
+
+## 發佈比較所增加的證據
+
+候選模型會與使用者實際可安裝的已發佈權重進行比較，兩者皆以已發佈 `model.onnx` 的 SHA-256 雜湊值識別。發佈程序會在同一組凍結資料列上為兩個模型評分，並報告各項必備國家與能力的結果，包括所有實測到的退步。其發佈判定僅適用於該次讀取所使用的候選構件與已登錄發佈規格。[模型開發操作手冊](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx)定義了完整程序，而附有日期的[評估紀錄](https://github.com/sister-software/mailwoman/tree/main/docs/records/evals)則保存了實際的構件、資料列、結果與發佈判定。
+
+[已登錄的 v24 規格](https://github.com/sister-software/mailwoman/blob/main/packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v24.json)透過各自的 `model.onnx` SHA-256 雜湊值，標明了已發佈的 `12.2.0` 基準版本與 `v9.4.0` seed 42 候選版本（`12.6.0`）。[確認紀錄](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/2026-12-10-release-requirements-v24.md#4-the-confirmation-read)報告該候選版本在 17 項檢查中全數通過（17/17），獲得 `pass` 發佈判定，且其 Lean 4 證明已驗證無誤。上述模型卡所指向的權重，正是通過這些檢查的同一組權重。
+
+該次比較使用了橫跨五個集合的 `20,464` 筆 `verified_unseen` 資料列，其中包括用於目標與地理編碼檢查的九個目標國家共 `8,623` 筆資料列。與已登錄的 `12.2.0` 基準相比，等權國家完全解析目標維持在 `0.9807`（`−0.0000`，95% 信賴區間 `[−0.0039, +0.0039]`），`geocode` 則從 `0.8606` 變動至 `0.8595`（`−0.0011`，`[−0.0042, +0.0019]`）。同一份紀錄也報告了落在已登錄最低門檻內的實測下降：西班牙文完全解析率在 `1,000` 筆資料列上從 `0.9560` 變動至 `0.9470`（登錄下限 `0.8000`）；印度無提示地理編碼從 `80.54%` 變動至 `79.11%`，而有提示的印度完全解析率則在 `632` 筆資料列上從 `0.9241` 上升至 `0.9320`（登錄下限 `0.5000`）。這項發佈判定確立了該候選模型在 v24 規格下於五個確認集合中的表現，但未提供這些集合以外地址的實測比率。
+
+來源登錄簿回答了訓練資料從何而來；留出集合回答了測試過哪些獨立地址；成對發佈報告回答了特定候選模型在明定要求下相較於特定已發佈模型的表現。這些紀錄衡量的都是解析能力。至於建築物是否存在、郵件能否投遞以及座標是否精準，則需要其他證據。地理品質需要獨立的資料身分識別與已知的獨立位置。[目前產品限制](/product/limits-and-status)區分了已發佈功能與對應發佈版本的證據，而[信賴度與歧義](./confidence-and-limits.mdx)說明了為什麼單一節點分數無法取代這些評估。
+
+若要檢視模型在您自身工作流程地址上的表現，請[評估一組已標記樣本](../guides/evaluate-your-addresses.mdx)，並逐一檢視每項差異，再判斷是否影響您的應用程式。

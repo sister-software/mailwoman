@@ -1,0 +1,60 @@
+---
+title: 資料與語系設定
+description: 地理資料包、解析器模型，以及如何檢查您的安裝狀態。
+role: reference
+source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/targets.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
+verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
+---
+
+# 資料與語系設定
+
+資料登錄檔（registry）列出了可供下載的地理資料檔案。若要確認您的應用程式目前可使用哪些檔案，請[檢查安裝狀態](#check-an-installation)。[套件與執行環境](./packages-and-runtime.mdx)說明定位解析器如何尋找這些檔案。
+
+## 已發行的資料包
+
+`mailwoman/data/published/bundles` 匯出項目宣告了下列資料包。其中的國家項目說明某個圖層在完成必要地點查詢後，能夠於哪些地區提供額外的定位解析。特定地址是否具備相符紀錄，則取決於該圖層的原始資料。
+
+| 資料包      | 角色與宣告涵蓋範圍                                        | 相依資料包    | 產物與資料來源                                                                                                                                               |
+| ----------- | --------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `candidate` | 行政區地點候選與郵遞區號覆蓋，登錄檔描述涵蓋 244 個國家。 | 無。          | 單一全球候選資料庫（`gazetteer/2026-12-11a/candidate.db`），彙整自 Who's On First、GeoNames、Overture Divisions，以及 OpenStreetMap 北愛爾蘭郵遞區號資料列。 |
+| `poi`       | <Countries codes="US CA MX FR" /> 的興趣點（POI）。       | 未宣告。      | 單一 Overture Places 資料庫（`poi/2026-07-20a/poi.db`）。                                                                                                    |
+| `fr`        | 法國地址座標點。                                          | `candidate`。 | 單一 Base Adresse Nationale 門牌資料庫（`street/fr/2026-07-10/situs.db`）。登錄檔未宣告街道內插圖層。                                                        |
+| `us`        | 美國街道內插定位。                                        | `candidate`。 | 51 個各州 TIGER/Line 內插資料庫（`street/us/<slug>/2026-10-02/interp.db`）。使用 `data pull us --only <slug>` 可單獨選取特定州或華盛頓哥倫比亞特區（DC）。   |
+
+這四個登錄檔項目皆採用「啟用中選取項目（active-selection）」安裝機制。`data pull` 會將帶版本號的產物儲存於資料根目錄的 `db/<role>/<artifact id>/` 目錄樹下，並更新其啟用中選取項目。登錄檔中的 `localPath` 是讀取器亦可解析的慣例路徑，而啟用中選取項目則標示成功下載後實際使用的檔案。關於候選路徑的優先順序，請參閱[執行環境參考文件](./packages-and-runtime.mdx#runtime-variables-and-path-precedence)。已記錄的原始資料條款請見[資料來源與授權](/product/data-and-licensing)，登錄檔的檔案大小估計則見[發行狀態](/product/limits-and-status#downloadable-data-in-the-published-registry)。
+
+已發行的 CLI 提供適用於 <Countries codes="CA DE FR GB ID NL NZ PK PL VN" /> 的 `osm-address-points` 建置配方，另提供兩個純程式碼的本機自備資料（BYOD）配方：`custom-address-points`（任意國家的 CSV，搭配明確的 `--column-map`）與 `os-addressbase`（由客戶自備的 <Country code="GB" /> Ordnance Survey AddressBase Core CSV，完整保留 `UPRN`、`USRN` 與 `TOID`；參閱[建置私有地址圖層](../guides/bring-your-own-address-data.mdx)）。此外，程式碼庫中的建置工具另登錄了 23 個採寬鬆授權的國家 Overture 地址座標點資料（<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />，其中日本國土交通省 MLIT ISJ 名錄為街廓層級）。配方或國家登錄僅標示符合資格的輸入國家，實際輸出仍須在本機完成建置與安裝；上述四個可下載資料包則屬於獨立的發布途徑。
+
+## 模型家族與語系套件
+
+`@mailwoman/neural-weights-en-us` 內含支援拉丁字母、西里爾字母、阿拉伯字母、印度系文字與中日韓（CJK）文字的解析器。語系覆蓋套件（locale overlay）提供郵遞區號錨點等查詢輔助資料。地理資料庫則須另行下載。
+
+| 家族圖形套件                      | 輸入編碼器                  | 已宣告的語系套件或 ID                                                             | 選取機制                                                                              |
+| --------------------------------- | --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | 統一全球 `byte-stem` 模型。 | `en-us`、`en-gb`、`en-au`、`en-in`、`en-nz`、`de-de`、`es-es`、`fr-fr`、`it-it`。 | 語系會選取主要模型圖與任何已安裝的覆蓋套件；該模型圖亦同時處理 CJK 文字。             |
+| `@mailwoman/neural-weights-cjk`   | 字元 ID（舊版 CJK 家族）。  | `cjk`、`ja-jp`、`zh-cn`。                                                         | 保留於 `families.ts` 中，供明確載入字元模型圖的漢字、片假名、平假名與諺文呼叫端使用。 |
+
+上列每個語系 ID 均對應一個 `@mailwoman/neural-weights-<id>` 套件。`cjk` ID 對應其舊版字元模型圖套件。家族宣告中並未列出 `ko-kr` 或 `zh-tw` 覆蓋套件。預訓練模型產物亦同步發佈於 [Sister Software Hugging Face 組織](https://huggingface.co/sister-software)。[首次解析](/start)示範已安裝的 en-US 模型圖；[檢視解析結果](/tutorials/inspect-a-parse)則說明解析器的語系與地址類型追蹤資訊。
+
+## 支援的國家與語言
+
+[支援參考文件](./support.mdx)列出 Mailwoman 的支援目標，包括每個國家、輸入文字的語言與書寫系統，以及作為測試目標的最深層地址元件。該清單隨 `@mailwoman/codex/support` 一併發佈。[範疇宣告](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx)則保存各國家分組所記錄的歷次佐證資料。
+
+如需查看各地區的資料持有狀況，請參閱[各司法管轄區覆蓋率](./coverage.mdx)；如需查看實測數據，請參閱[基準測試](/evidence/benchmarks)。
+
+## 境內資料落地與本機專用建置 \{#territorial-residency-and-local-only-builds\}
+
+部分國家的地址或街道資料集受法定出口禁令限制，因此無法透過公開儲存桶分發。Mailwoman 會將這些圖層標記為 `tier: "build-local"` 並附加 `LicenseObligation.DataResidency`，藉此阻擋公開發佈，同時允許取得授權的維運人員於許可的司法管轄區內自行建置並提供服務。
+
+例如，韓國《道路名地址法》第 25 條第 10 項（`도로명주소법 제25조 제10항`）及其施行細則第 46 條（`시행령 제46조`）禁止在未經主管部會核准的情況下，將限制公開的道路名地址基本圖（`주소정보기본도`）、指引圖（`주소정보안내도`）、入口座標摘要與電子地址圖攜出大韓民國境外。於大韓民國境內持有合法本機行政安全部（MOIS）匯出檔的維運人員，可使用 `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local` 中的 `buildKRJusoLocalStreets` 編譯本機 `streets.db`（支援 `EPSG:5179` 或 WGS84 輸入，並標記為 `tier: "build-local"` 與 `LicenseRef-KR-Juso-Coordinates-Domestic-Only`）。請勿將 `build-local` 產物鏡像備份至跨境物件儲存空間或公開 CI 執行器。
+
+## 檢查安裝狀態 \{#check-an-installation\}
+
+請在應用程式的執行環境中搭配其資料根目錄執行下列指令：
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+`data status` 會比對這四個已宣告資料包（共 54 個產物）與本機檔案，若任何要求的資料包缺失則以結束代碼 1 退出。若要檢查單一資料包或特定資料根目錄，請執行 `mailwoman data status places --data-root /absolute/data/root`。`doctor --verbose` 會讀取 `$MAILWOMAN_DATA_ROOT` 並回報解析後的資料根目錄、資料庫路徑與模型權重。在尚未下載地理資料庫的全新資料根目錄中，`mailwoman data status places` 會以代碼 1 退出並列出缺失的資料包及其預期大小；而只要執行環境與模型權重就緒可進行解析，`mailwoman doctor --verbose` 就會以代碼 0 退出。[對地址檔案進行地理編碼](../tutorials/geocode-a-file.mdx)示範如何使用下載後的資料包執行地理編碼。

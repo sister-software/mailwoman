@@ -1,0 +1,67 @@
+---
+title: 公部門地址名錄品質稽核
+description: 從原始 CSV 或封裝 SQLite 快照出發，依據 ISO 19160-3 品質規範離線稽核市、縣與國家級地址名錄，阻擋異常 CI 發行並匯出 GeoJSON 差異摘要。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="公部門與 GIS 團隊"
+	title="公部門地址名錄品質稽核"
+	lead="在將市、縣或國家級地址名錄發佈至 NAD、OpenAddresses、NENA NG911 或 Google Maps Content Partners 之前，先於離線環境完成全面稽核。僅需一道指令，即可直接針對原始 CSV 或封裝 SQLite 快照揪出缺漏座標、零度經緯度點位、重疊堆疊點、外洩標頭與重複紀錄。"
+	actions={[
+		{ label: "閱讀稽核指南", to: "/guides/audit-address-registers", primary: true },
+		{ label: "依 AGPL 免費開始使用", to: "/start" },
+		{ label: "預約諮詢通話", kind: "schedule" },
+	]}
+/>
+
+## 單一步驟稽核原始 CSV 匯出檔，不遺漏任何異常資料列
+
+多數地理編碼匯入腳本會在載入階段直接丟棄空白座標、漏填門牌或格式異常的紀錄，反而掩蓋了 GIS 發行管理員在發佈名錄前必須統計的確切缺陷。
+
+`mailwoman register validate --csv` 會將原始 CSV 無損暫存至臨時 SQLite 資料表：缺漏或非數值座標維持為 SQL `NULL`，`(0, 0)` 資料列保持為 `(0, 0)`，超出範圍的座標保留原始數值，空白街道或門牌儲存格則維持空字串。系統會自動推斷 US DOT NAD、OpenAddresses 與 Ordnance Survey AddressBase Core 的標準欄位標頭；自訂市政格式亦可透過 `--column-map <json-path>` 對應。
+
+```sh
+npx mailwoman register validate \
+	--csv ./city-addresses-2026-q4.csv \
+	--country US \
+	--format html \
+	--out ./register-qa-report.html \
+	--strict
+```
+
+產出的 HTML5 報告將所有樣式內嵌於單一檔案中且零外部網路請求，GIS 分析師可直接附於市政開放資料發行包中，或在離線隔離區內安心開啟檢視。
+
+## 離線檢查五大 ISO 19160-3 品質維度
+
+| 品質維度       | 偵測的缺陷類型                                                                          |
+| -------------- | --------------------------------------------------------------------------------------- |
+| 完整性         | 缺漏郵遞區號、街道、門牌號碼、座標定位類型、`source_record_id`、城市及 `status` 欄位。  |
+| 座標有效性     | 空白或非數值（`NULL` / `NaN`）座標、超出 WGS84 合法範圍的數值，以及 `(0, 0)` 無效點位。 |
+| 重複與重疊堆疊 | 超出設定上限（`--stack-limit`）的座標堆疊點，以及重複的地址配對。                       |
+| 匯入殘留雜訊   | 佔位後綴（`_1`）、混入資料列的外洩 CSV 標頭、`ancienne commune` 前綴與分隔符號外洩。    |
+| 行政歸屬與授權 | 選用的 Who's On First 點位多邊形歸屬不符，以及違反政策的 SPDX 授權義務檢出。            |
+
+## 在發現錯誤時中斷 CI 管線，並發佈漸進式合作夥伴差異檔
+
+加上 `--strict` 參數後，只要檢出錯誤層級的問題（`coordinates-non-finite`、`coordinates-out-of-range`、`coordinates-null-island`、`ancestry-outside-polygon` 或 `license-obligation-refused`），指令便會以退出碼 `1` 結束。搭配 `--format json` 即可將機器可讀的品質稽核指標輸出至 CI 摘要或內部儀表板。
+
+定期向地圖合作夥伴發佈更新時，傳入 `--diff-against <previous-detail.db>` 與 `--diff-out <feed.geojson>` 即可產出具決定性的 `added`、`modified` 與 `retired` GeoJSON 圖徵——或指定 `--profile google-content-partners`，直接輸出對應 `ADD`、`UPDATE` 與 `DELETE` 規格的合作夥伴摘要。
+
+## 專為公部門主權工作流程打造
+
+每一項稽核作業皆於本機執行，零對外 HTTP 請求，零公民地址資料外流。Mailwoman 已收錄於歐盟執委會的 [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)，並同步鏡像於德國公部門程式碼平台 [openCode.de](https://gitlab.opencode.de/sister-software/mailwoman)。
+
+您可依 AGPL-3.0 免費使用 Mailwoman，或選用固定費率商業授權，搭配離線 Ed25519 金鑰與 CycloneDX 1.5 資料 SBOM。如需詳細指令步驟、欄位對應範例與差異摘要結構說明，請參閱[稽核地址名錄並匯出快照差異](/guides/audit-address-registers)。
+
+<FeatureCTA
+	heading="在發佈下一版地址名錄前完成全面品質稽核"
+	lead="針對原始 NAD、OpenAddresses、AddressBase Core 或自訂市政 CSV 離線產出 ISO 19160-3 品質報告。"
+	links={[
+		{ label: "地址名錄稽核指南", to: "/guides/audit-address-registers" },
+		{ label: "安全性與資料主權", to: "/features/security-and-sovereignty" },
+		{ label: "CLI 指令參考", to: "/reference/cli" },
+	]}
+/>

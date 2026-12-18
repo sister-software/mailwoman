@@ -1,0 +1,47 @@
+---
+title: 資料下架
+description: 如何請求從 Sister Software 維護的參考資料套件包與語料庫中移除特定紀錄或資料集。
+---
+
+# 資料下架
+
+最後更新日期：2026 年 12 月 1 日。
+
+Sister Software 由美國德拉瓦州有限責任公司 **Nirrius LLC** 營運。
+
+本頁說明個人、機構或資料集發布者如何請求從 Sister Software 託管的地理參考資料套件包（`public.mailwoman.post`）、我們維護的訓練語料庫或已發布的資料構件中，移除特定紀錄或來源資料集。如屬美國《數位千禧年著作權法》（DMCA）下的著作權侵權主張，請使用[著作權下架](/copyright-takedown)頁面（`dmca@sister.software`）。
+
+## 如何提交資料移除請求
+
+請將您的請求以電子郵件寄至 [takedown@sister.software](mailto:takedown@sister.software)，並提供以下詳情：
+
+1. **請求人資訊：** 您的全名、所屬機構（若代表公司、公共機關或資料發布者提出）及聯絡電子郵件地址。
+2. **受影響構件：** 所涉及的特定資料套件包、語料庫來源或檔案，例如來自 `mailwoman data --list` 的套件包識別碼與資料版本年份（`candidate`、`poi`、`fr`、`us`）、來自 `PROVENANCE.json` 或 CycloneDX 資料物料清單的來源識別碼，或 `mailwoman.post` 上的網址。
+3. **特定紀錄：** 足以識別受影響紀錄的確切資訊，例如地址字串、座標、地點識別碼、來源資料列識別碼或資料集網址。
+4. **請求理由：** 說明請求移除的原因（例如涉及自然人的個人資料、敏感或不正確的位置資訊、已撤回的公開發行資料，或上游授權限制），並附上任何佐證參考資料或通知。
+
+在處理請求前，我們可能會要求合理驗證您的身分或代理權限。
+
+## 我們如何處理請求
+
+我們會基於善意審查經驗證的請求，並依據適用法律及我們的來源准入規則採取行動。當我們發現不正確、授權不當或超出範圍的紀錄時，我們亦保留主動移除或隱藏相關資料的權利。
+
+經認定有理由移除時，Sister Software 可在我們控制的系統上採取以下措施：
+
+- 在 `public.mailwoman.post` 託管的參考資料套件包中移除或隱藏受影響的紀錄，或撤回受影響的資料套件包構件。
+- 從我們持有的訓練語料庫中移除受影響的紀錄或來源。
+- 在 `packages/corpus/data/address-source-register.json` 中將該來源標記為拒絕或排除，使未來的語料庫建置與訓練執行不再納入該來源。
+
+## 技術與營運限制
+
+Mailwoman 的架構將我們託管的發布渠道與獨立營運者及上游發布者相互區隔：
+
+- **自託管安裝環境：** Mailwoman 運作於各營運者的自有基礎架構上。我們無法檢視、修改或清除第三方先前已下載的資料套件包或軟體複本。
+- **已發布的預訓練模型權重：** 我們無法從已發布的凍結模型權重中刪除單一紀錄。當某項來源遭排除時，我們會將其自我們持有的語料庫移除，並在未來的訓練執行中予以排除。
+- **上游發布者：** 參考資料套件包彙整了由第三方發布的開放資料集，包含 OpenStreetMap、Who's On First、GeoNames、Overture Maps、Base Adresse Nationale、美國國家地址資料庫（U.S. National Address Database）、OpenAddresses 及 Census TIGER。從 Sister Software 託管的複本中移除資料，並不會變更上游發布者的資料庫。若您希望從源頭修改或移除該紀錄，請直接聯繫上游發布者。
+
+## 相關政策
+
+- 如屬 DMCA 著作權主張，請參閱[著作權下架](/copyright-takedown)（`dmca@sister.software`）。
+- 關於我們在來源取得、授權選擇與自然人資料排除方面的規則，請參閱[資料擷取準則](/data-extraction-guidelines)與[隱私權政策](/privacy)。
+- 關於上游資料集授權與發布者連結，請參閱[資料與授權](/product/data-and-licensing)。

@@ -1,0 +1,33 @@
+---
+title: 信賴分數能告訴您什麼
+description: 說明為什麼解析分數無法單獨證明地點身分、座標精準度或地址有效性。
+role: explanation
+source-of-truth: packages/core/lib/decoder/build-tree.ts, packages/neural/lib/classifier.ts, packages/neural-weights-en-us/model-card.json, packages/neural-weights-en-us/calibration.json, packages/mailwoman/lib/geocode/result.ts, docs/articles/reference/schema.mdx
+verified-with: mailwoman v12.3.0 (model v12.2.0) parser and model records, plus geocode source, inspected 2026-12-06
+---
+
+# 信賴分數能告訴您什麼
+
+高 `confidence` 數值能否證明一筆地址有效？它所描述的其實是元件標籤是如何被選出來的。正確標記為 `locality` 的文字仍可能對應多個同名地點，而正確標記的 `house_number` 也可能只解析到整條街道的座標。這些問題都需要各自獨立的證據來回答。
+
+## 分數屬於標籤判斷本身
+
+解析器會為 `AddressTree` 中的每個回傳節點指派一個分數。在神經網路路徑中，建樹器會計算所選詞元在該區段上的標籤分數平均值；標籤修復步驟可能會在取平均之前調整這些分數。相對地，郵遞區號或城市快速路徑使用的是查詢格式或種類分類器的信賴度，而暫時性片語分群器節點則使用經過縮放的提案分數。當結果中包含管線 `path` 與節點的 `source` 時，可用於辨識該節點由哪一種機制產生。
+
+這些分數來自不同的計算來源，若對它們套用單一門檻，就會把不同性質的量測混為一談。[檢視解析背後的判斷過程](../tutorials/inspect-a-parse.mdx)展示了 `apt 4b 350 5th ave new york ny 10118` 的各節點分數，但單一結果無法推估其他地址的錯誤率。
+
+[審查解析結果指南](../guides/review-parse-results.mdx)提供了一個具體對照。對於 `350 5th Ave, New York, NY 10118`，其規則回傳 `ready`；對於 `PO Box 1234, Springfield, IL 62701`，則回傳 `review`。這兩筆資料列的最低節點分數完全相同（`0.910`），但該規則透過檢查查詢種類與必要元件，將兩者分派到不同的處理路徑。
+
+校準表（calibration table）可將原始分數對應到特定模型與評估母體上的實測標籤正確頻率。這些指南所使用的預設 Node.js 解析器並未套用校準表。若您將 `calibration.json` 傳給 `createCalibrator`，請確認其與您部署的模型版本完全相符；針對舊版模型擬合的校準表無法校準較新的權重。設定決策門檻之前，必須針對確切的模型、語系、輸入母體以及誤判成本進行評估。[什麼能支撐模型品質主張？](./data-and-model-quality.mdx)詳細說明了此評估流程。
+
+## 地點身分各有其候選選項
+
+在定位解析器辨識出具體的地理紀錄之前，解析器會先將 `New York` 標記為 `locality`。地理編碼結果可以為該區段列出多個 `candidates`。這些候選者的分數僅用於在該區段內排序地點，在不同區段或不同查詢結果之間並沒有統一的衡量單位。若分數為 `null`，則會伴隨 `scoreUnmeasured` 說明為何未記錄分數。
+
+對於部分純地名查詢，當存在兩個可排序的不同地點且領先候選者未通過優勢檢定時，結果會標上 `declared_ambiguity`。所選的候選者仍會保留在結果中。沒有此標記並不代表該地點必然唯一：可能是系統缺乏其他可排序的候選者，或是該查詢走了其他處理路徑。當地點身分對業務很重要時，請務必檢視所有候選清單。
+
+## 座標需要地理證據
+
+`resolution_tier` 指出所選座標點來自地址點、內插法、街道、郵遞區號或行政區地點。`coordinate_source` 會為提供來源標記的資料列記錄來源戳記，而 `epistemic_status` 則說明該座標證據足以支持哪一種主張。回報的 `uncertainty_m` 是以公尺為單位的半徑；`null` 代表未回報半徑。這些欄位都不會把解析節點的分數轉換成與實際目的地之間的實測距離。[為什麼地理編碼座標有精度層級](./geocoding.mdx)說明了座標的選取機制。
+
+當系統未選出任何座標時，地理編碼結果可回傳 `lat: null`、`lon: null` 以及 `epistemic_status: unresolved`。即使選出了座標，結果仍可能附帶歧義或粗粒度回答的提示。應用程式必須先明確定義其任務所需的身分、層級、來源與誤差證據，再決定是否採用該結果。[結果結構描述](../reference/schema.mdx)定義了相關欄位，而[審查地理編碼證據指南](../guides/review-geocode-evidence.mdx)則示範如何檢視這些欄位。

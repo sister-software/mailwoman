@@ -1,0 +1,33 @@
+---
+title: Mailwoman 如何將文字轉換為地址元件
+description: 說明文字格式、上下文標籤分數、地名證據與解碼器規則如何產出解析樹。
+role: explanation
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/neural/lib/classifier.ts, docs/engineering/reference/decoder-grammar.mdx
+verified-with: published mailwoman v11.3.0 parse and trace on Node.js v24.22.3 and Linux x64, with decoder source reviewed 2026-11-26
+---
+
+# Mailwoman 如何將文字轉換為地址元件
+
+在 `apt 4b 350 5th ave new york ny 10118` 中，為什麼 `New York` 會成為 `locality`，而 `NY` 會成為 `region`？它們的角色取決於前後文。Mailwoman 會依據整行輸入為候選標籤評分，套用結構規則以選出連貫的解讀，並將已標記的區段回傳為一棵解析樹。後續獨立的地理查詢步驟，才能決定這個名稱實際對應哪一個真實地點。
+
+## 文字會在模型判斷前提供線索
+
+執行環境會在計算查詢格式前先正規化輸入文字；分類器在進行標記前也可能會調整字母大小寫。在此範例中，`input` 與 `normalized.normalized` 均保持 `apt 4b 350 5th ave new york ny 10118`，而 `tree.raw` 則為 `Apt 4B 350 5TH Ave New York NY 10118`。回傳節點的索引基準是 `tree.raw`：`[19, 27)` 會從該字串中選出 `New York`。[首次解析教學](../start.mdx)展示了完整的解析樹。
+
+查詢格式階段會找出詞組分群與類郵遞區號文字等線索。在[此輸入的追蹤紀錄](../tutorials/inspect-a-parse.mdx)中，`10118` 同時符合 `us_zip`、`fr_postcode` 與 `de_postcode`。這代表同一組五個字元有三種可能的郵遞區號格式，並非三個已識別的目的地。整體輸入被分類為 `structured_address`，因此進入完整解析路徑。相對地，明確的純郵遞區號或純地名查詢可以改走快速路徑，不經神經網路標記即直接建構較精簡的結果。
+
+## 模型在上下文中為各角色評分
+
+在完整路徑中，片語分群器會先提議邊界，接著已發佈的 `en-US` 分類器會將輸入切分為 SentencePiece 詞元。模型會在閱讀前後文的同時，為每個詞元的各類元件標籤評分：`350` 位於 `5TH Ave` 之前，而 `New York` 夾在該街道與 `NY 10118` 之間，這些相鄰文字都會影響標籤分數。在此階段，模型只是完成了可能標籤的評分，解碼器尚未選出最終序列。
+
+每個元件標籤都有開頭形式（`B-locality`）、延續形式（`I-locality`）與外部形式（`O`）。多詞元的地名可以由 `B-locality` 開頭並以 `I-locality` 延續，而不會被拆成兩個無關的名稱。[結果結構描述](../reference/schema.mdx#component-tags)列出了所有元件標籤。
+
+選用的有限狀態轉換器（FST）地名索引可在解碼前調整相符標籤的分數。當權重套件中存在此索引時，執行環境會自動載入它。索引命中代表該文字曾以地名形式收錄於該索引中，但不會因此指派地點身分或座標；上下文與其他標籤分數依然會影響最終解讀。
+
+## 解碼器選出區段並建立解析樹
+
+如果分類器為每個詞元各自獨立選出最高分的標籤，元件就可能以 `I-locality` 開頭，或在同一個詞的中間切換標籤。預設分類器會對合法的 BIO 轉移執行 Viterbi 搜尋。該搜尋比較的是完整的標籤序列，因此即使某個詞元單獨來看分數較低，只要能讓整體合法序列得分更高，仍可能被選中。搜尋完成後，字詞一致性、郵遞區號與戶號修復步驟可能會再調整標籤。最後，建樹器將選出的標籤轉換為字元區段，並將每個節點掛載到相容的父節點下。
+
+在此範例中，回傳的解析樹將 `New York` 置於 `NY` 下方，再將街道與郵遞區號置於城市下方。解析樹記錄的是解析器從文字中讀出的結構：`house_number` 節點並不證明該建築物存在，`locality` 節點也尚未指出它對應哪一筆地理紀錄。設定定位解析器後，即可在解析完成後附加地點身分與座標。[為什麼地理編碼座標有精度層級](./geocoding.mdx)說明了該獨立查詢步驟。
+
+地名索引僅在已安裝檔案包含相符名稱時，才有助於分辨分數接近的標籤判斷。BIO 轉移能確保序列結構合法，卻無法讓錯誤的標籤在事實上變成正確。節點的信賴度僅描述其標籤判斷，相關限制可參閱[信賴度與歧義](./confidence-and-limits.mdx)。若要查看各數值的確切標籤、區段與來源，請參閱[檢視解析背後的判斷過程](../tutorials/inspect-a-parse.mdx)與[結果結構描述](../reference/schema.mdx)。

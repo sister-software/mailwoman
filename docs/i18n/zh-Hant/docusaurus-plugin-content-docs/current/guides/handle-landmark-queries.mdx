@@ -1,0 +1,152 @@
+---
+title: 處理地標與相對位置查詢
+description: 導流提供地點名稱而非地址的查詢、使用座標前先確認配對地點，並將相對描述退回以要求正式地址。
+role: guide
+verified-with: mailwoman v11.1.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 處理地標與相對位置查詢
+
+當使用者在應用程式預期收到地址的欄位中輸入地點名稱（例如 `Empire State Building`）或描述性文字（例如 `Behind the gas station`）時，請採用本程序。地理編碼器可能對兩者都回傳座標；本指南說明如何區分確實命中的地點，以及實際上指向其他位置的座標。
+
+本指南套用單一規則：檢查結果的 `resolution_tier` 是否為 `venue` 且 `entity` 欄位包含配對到的地點；使用該座標前先將實體呈現給使用者確認；其餘所有結果一律要求輸入正式地址。
+
+## 先決條件
+
+<CommonPrerequisites />
+
+先安裝所需套件：
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+地點名稱是透過興趣點資料庫進行解析。將它與全球地點候選資料一併下載：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+
+npx mailwoman data pull places poi
+```
+
+拉取前可先以 `--dry-run` 確認目前下載大小。`poi` 資料包涵蓋<Country code="US" />、加拿大、墨西哥與法國。確切座標與信心分數反映您安裝的資料快照。
+
+## 1. 對查詢進行地理編碼
+
+將以下三筆查詢儲存為 `landmarks.txt`：
+
+```text
+Empire State Building
+Eiffel Tower, Paris
+Behind the gas station
+```
+
+執行地理編碼：
+
+```sh
+npx mailwoman geocode --stdin < landmarks.txt > landmarks.jsonl
+```
+
+`landmarks.jsonl` 的每一行都帶有 `components.venue` 值，因為解析器將每筆查詢都判讀為地點名稱；但地理編碼器的回應各不相同：
+
+| 輸入                     | `resolution_tier` | `epistemic_status` | 座標                      | `entity`                                                     |
+| ------------------------ | ----------------- | ------------------ | ------------------------- | ------------------------------------------------------------ |
+| `Empire State Building`  | `venue`           | `observed`         | `40.749143, -73.986621`   | `Empire State Building`，類別 `historic_site`，信心分數 0.95 |
+| `Eiffel Tower, Paris`    | `venue`           | `observed`         | `48.87296739, 2.29785971` | `Eiffel tower`，類別 `monument`，信心分數 0.93               |
+| `Behind the gas station` | `admin`           | `unresolved`       | `null`                    | `null`                                                       |
+
+表中的信心分數四捨五入至小數點後兩位。
+
+## 2. 辨識沒有地點可回傳的查詢
+
+針對 `Behind the gas station`，解析器將整段輸入讀作場地名稱，但沒有任何興趣點與之相符。地理編碼器接著會檢查輸入中是否有部分字詞拼出城鎮名稱，結果將 `station` 配對到肯塔基州的 Station（`wof:1343272895`）。由於該配對捨棄了其餘輸入文字，地理編碼器僅在該城鎮附近找到相符場地時才會保留它；因查無結果，最終維持 `unresolved`，無座標也無實體。
+
+使用者描述的是相對於自身位置的地點。諸如「behind」、「near」或「across from」等相對描述取決於使用者當下所在位置，因此無法透過地名詞典依地名解析。當查詢含有 `venue` 元件但結果層級不是 `venue` 時，任何非空的 `lat` 與 `lon` 指向的都是其他地點。
+
+## 3. 檢查配對到的地點
+
+`venue` 結果是一筆名稱與查詢相符的興趣點紀錄。使用座標前，請先讀取其 `entity`：
+
+```json
+{
+	"name": "Eiffel tower",
+	"categoryID": "monument",
+	"confidence": 0.9292718768119812,
+	"country": "FR"
+}
+```
+
+配對到的紀錄名稱為 `Eiffel tower`，類別為 `monument`。其座標 `48.87296739, 2.29785971` 位於艾菲爾鐵塔北方約 1.6 公里處（鐵塔本體位於戰神廣場，接近 `48.8583, 2.2945`）。`confidence` 衡量的是名稱相符程度。請向使用者顯示實體的名稱與類別，並盡可能附上地圖標記，由人工確認該地點無誤。
+
+## 4. 導流每一筆結果
+
+將下列指令碼儲存為 `route-landmarks.ts`，對每筆結果套用本指南開頭的規則：
+
+```ts
+import { readFileSync } from "node:fs"
+
+interface GeocodeRow {
+	input: string
+	components?: Record<string, string>
+	resolution_tier: string
+	lat: number | null
+	lon: number | null
+	entity: {
+		name: string
+		categoryID: string | null
+		confidence: number
+	} | null
+}
+
+const rows: GeocodeRow[] = readFileSync("landmarks.jsonl", "utf8")
+	.trim()
+	.split("\n")
+	.map((line) => JSON.parse(line))
+
+function route(row: GeocodeRow): string {
+	const asked = row.components?.venue
+
+	if (!asked) return "not a place-name query: geocode as an address"
+
+	if (row.resolution_tier === "venue" && row.entity) {
+		const { name, categoryID, confidence } = row.entity
+
+		return `candidate place: ${name} (${categoryID ?? "no category"}, confidence ${confidence.toFixed(2)}) at ${row.lat}, ${row.lon} — confirm before use`
+	}
+
+	const coordinate = row.lat == null ? "no coordinate" : `the ${row.resolution_tier} coordinate locates another place`
+
+	return `no place found for "${asked}": ${coordinate} — ask for an address`
+}
+
+for (const row of rows) {
+	console.log(`${row.input}\n  ${route(row)}`)
+}
+```
+
+```sh
+node route-landmarks.ts
+```
+
+```text
+Empire State Building
+  candidate place: Empire State Building (historic_site, confidence 0.95) at 40.749143, -73.986621 — confirm before use
+Eiffel Tower, Paris
+  candidate place: Eiffel tower (monument, confidence 0.93) at 48.87296739, 2.29785971 — confirm before use
+Behind the gas station
+  no place found for "Behind the gas station": no coordinate — ask for an address
+```
+
+為每筆導流結果保留使用者的原始輸入文字。向使用者要求地址時，請一併顯示其先前輸入的內容以便修正。
+
+## 安裝地標圖層時的行為
+
+地理編碼器也會從存放 `poi.db` 的目錄讀取選用的 `landmarks.db`。可下載的 `poi` 資料包不含 `landmarks.db`；若您在 `poi.db` 旁安裝本機 `landmarks.db`，地標查詢會優先針對該圖層解析（將 `coordinate_source` 設為如 `wikidata` 且 `release: null`），提升主要紀念建築的座標精準度，同時仍將 `Behind the gas station` 等相對描述維持為未解析。由於上述導流規則讀取的是 `resolution_tier` 與 `entity` 而非座標來源，因此適用於兩種設定。
+
+## 相關資源
+
+- [結果結構描述](../reference/schema.mdx)：說明 `resolution_tier`、`entity` 與 `coordinate_source`。
+- [處理郵政信箱](./handle-po-boxes.mdx)、[路口](./handle-intersections.mdx)與[單獨郵遞區號](./handle-bare-postcodes.mdx)：涵蓋其他不同於街道地址的輸入類型。
+- [信心分數與限制](../explanation/confidence-and-limits.mdx)：解釋為何配對分數僅衡量名稱相符度，並未驗證座標正確性。

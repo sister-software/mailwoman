@@ -1,0 +1,31 @@
+---
+title: 地址結果能夠證明什麼
+description: 說明為什麼結果來源脈絡、資料使用權利與獨立精準度查核分別回答不同的問題。
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# 地址結果能夠證明什麼
+
+地理編碼結果能否同時證明其座標準確無誤，以及其來源資料可用於特定用途？結果只會指出 Mailwoman 選取了哪一筆紀錄，並可能附上該相符資料列的來源戳記。精準度需要透過獨立比對來驗證，而使用權限則取決於資料集授權條款與預期用途。
+
+## 結果記錄的是所選的主張
+
+解析出的 `house_number` 記錄的是輸入文字中的內容；地理編碼器的 `resolution_tier` 則指出所選座標採用的證據類型。該座標點可能代表地址點、街道、郵遞區號或更大範圍的地點。`epistemic_status` 說明這項座標證據能支持哪一種主張。精度層級與認識論狀態回答的是兩個不同問題：座標點是如何產生的，以及該證據允許我們做出什麼主張。[為什麼地理編碼座標有精度層級](./geocoding.mdx)詳細解釋了選取過程。
+
+對於附有來源戳記的地址點或內插資料列，`coordinate_source` 會複製該列的 `source` 以及（若有提供）`release`。地標結果可以記錄場所來源，其 `release` 為 `null`。其他路徑則可能回傳 `null`。這個戳記只反映所選資料列本身的紀錄，並不會重現每一層上游資料轉換。[結果結構描述](../reference/schema.mdx#geocode-result-and-provenance)定義了各欄位的出現條件。
+
+已發佈的[資料包登錄表](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts)列出了來源與權利紀錄。已安裝構件的 `layer_manifest` 可記錄其來源年份、建置識別碼、署名資訊與授權條款運算式。但資料包宣告本身無法識別某一次執行實際安裝了哪個檔案；[資料與語系](../reference/data-and-locales.mdx)說明維運人員應如何核對已安裝資料。
+
+## 權利與控制需要獨立紀錄
+
+來源戳記並不等於資料使用授權。[資料與授權條款頁面](/product/data-and-licensing)記錄了各已發佈資料包的發布者條款與尚未釐清的法律議題。法務審查必須以確切的構件與預期用途為依據；授權紀錄本身也無法衡量座標精準度。
+
+資料持有者同樣保有決定權，規範其紀錄是否允許檢索、用於訓練、保存或揭露。在自有環境中執行 Mailwoman 的維運人員雖掌控自身部署與本機檔案，但這項部署本身並不會賦予您對匯入資料執行任何用途的權限。這些權限必須仰賴結果欄位以外的合約與維運控管機制。
+
+## 精準度需要獨立查核
+
+要提出精準度主張，必須具備來自明確來源的預期地址或座標、確切的輸入文字、執行期與模型版本、所選資料快照、實測輸出以及驗收規則。[什麼能支撐模型品質主張？](./data-and-model-quality.mdx)說明了針對解析品質的獨立證據。
+
+[審查地理編碼證據指南](../guides/review-geocode-evidence.mdx)示範如何檢視結果與相關條款；當獨立查核失敗時，[回報問題指南](../guides/report-a-problem.mdx)會引導您記錄輸入、預期結果、實測結果以及第一個可見的偏差位置。

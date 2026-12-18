@@ -1,0 +1,54 @@
+---
+title: 功能
+description: 在瀏覽器或 Node.js 中解析雜亂地址、為資料倉儲去重、在本機對數百萬筆資料列進行地理編碼並輕鬆通過資安審查——每月固定 $250 商業授權或依 AGPL 免費使用。
+hide_table_of_contents: true
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="核心能力"
+	title="完全自主掌控的地址基礎設施——無按量計費 API 帳單，也無須 128 GB 叢集"
+	lead="在您的應用程式、瀏覽器分頁或離線隔離 VPC 內執行 22 MB 全球神經網路解析器與低於 1 GB 的 SQLite 地理編碼器。不再按次付費、不再受限於 30 天座標快取租期，也不再把顧客 PII 傳送給第三方地圖供應商。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "比較定價", to: "/pricing#monthly-cost-calculator" },
+		{ label: "依 AGPL 免費開始使用", to: "/start" },
+	]}
+/>
+
+## 結帳、表單與用戶端解析
+
+- **[表單地址解析](/features/form-address-parsing)** — 讓顧客只需貼上一行雜亂地址而不必填寫七個僵化欄位，即時擷取結構化欄位與精確字元區間。
+- **[瀏覽器端地址解析](/features/browser-address-parsing)** — 透過 WebAssembly 直接在使用者瀏覽器分頁內解析地址，零 API 金鑰、零網路延遲、零按鍵計費。
+- **[電子商務結帳與表單輸入](/features/ecommerce-checkout)** — 在錯誤訂單流入出貨前，即時標記漏填的公寓戶號、快遞禁送的郵政信箱與配送備註雜訊。
+
+## 資料品質、資料倉儲與大量批次作業
+
+- **[地址輸入驗證](/features/address-validation)** — 在本機先攔截錯誤郵遞區號與殘缺街道資訊，避免浪費每千筆 $10–$41 的物流驗證額度。
+- **[重複地址比對](/features/record-deduplication)** — 串聯雜亂的 CRM 與 ERP 紀錄，同時避免誤將同一棟大樓內的不同公寓戶號合併。
+- **[CRM、MDM 與批次地址擴充](/features/crm-mdm-enrichment)** — 在您的 VPC 內清理並地理編碼數百萬筆資料倉儲紀錄，享有永久儲存與逐列來源憑證。
+- **[批次地理編碼](/features/batch-geocoding)** — 在自有硬體上以每列約 8 ms 的速度地理編碼大型 CSV 與資料表，零速率限制。
+
+## 私有基礎設施與無痛遷移
+
+- **[自架地理編碼](/features/self-hosted-geocoding)** — 以不到 1 GB RAM 讀取唯讀 SQLite 檔案即可提供全球查詢服務，免除維運 128 GB PostgreSQL 或 Elasticsearch 叢集的負擔。
+- **[相容的 HTTP API](/features/compatible-http-apis)** — 只需更換單一基礎 URL，即可讓既有的 Nominatim、Photon 或 libpostal HTTP 用戶端直接介接 Mailwoman。
+
+## 受監管產業與企業工作流程
+
+- **[安全性與資料主權](/features/security-and-sovereignty)** — 支援 `--network none` 容器、離線 Ed25519 金鑰、CycloneDX 1.5 資料 SBOM 與自動授權義務控管，輕鬆通過資安審查。
+- **[公部門地址名錄品質稽核](/features/public-agency-register-qa)** — 以 ISO 19160-3 標準離線稽核原始 NAD、OpenAddresses、AddressBase Core 與市政 CSV 名錄，阻擋異常 CI 發行並匯出漸進式 GeoJSON 合作夥伴差異檔。
+- **[電信與光纖 MDU 規劃](/features/telecom-fiber-mdu)** — 區分建物街道入口與地籍中心點、避免戶數衝突破壞建置 IRR 試算，並於本機疊加 FCC BDC、Ofcom、BDUK 與私有 OS AddressBase Core 資料。
+- **[自訂區域與私有模型](/features/custom-models)** — 委託建置專為特定區域格式、專屬設施命名或雜亂老舊 ERP 資料調校的私有解析模型。
+
+<FeatureCTA
+	heading="立即於本機啟動地址解析與地理編碼"
+	lead="免費 30 天評估所有授權國家資料集、選用每月固定 $250 商業授權，或依 AGPL 免費部署。"
+	links={[
+		{ label: "比較地理編碼器", to: "/compare" },
+		{ label: "每月 API 成本比較", to: "/pricing#monthly-cost-calculator" },
+		{ label: "各國地址指南", to: "/addresses" },
+	]}
+/>

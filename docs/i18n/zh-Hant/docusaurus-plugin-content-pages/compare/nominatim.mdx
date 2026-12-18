@@ -1,0 +1,315 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Nominatim
+description: 從全球資料 RAM 佔用量、建置時間、雜亂地址準確度、OpenStreetMap 授權與無縫相容性等面向，比較 Mailwoman 與 Nominatim。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Nominatim"
+	title="Nominatim vs Mailwoman"
+	subtitle="Nominatim 是標準的 OpenStreetMap 搜尋引擎，架構於龐大的 PostgreSQL 資料庫之上，匯入全球資料往往需要數天。Mailwoman 僅用不到 1 GB RAM 即可提供全球地理編碼服務，能穩定處理雜亂的實務地址輸入，並支援相容的 Nominatim HTTP API。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "檢視記憶體與建置時間圖表 ↓", to: "#footprint", variant: "secondary" },
+		{ label: "無縫相容遷移指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "全球資料 RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
+		{
+			label: "全球索引建置",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 天",
+			mailwomanValue: "0 分鐘",
+		},
+		{ label: "商家名稱＋地址", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "94%" },
+		{ label: "公寓與套房編號", competitorLabel: "Nominatim", competitorValue: "0%", mailwomanValue: "90%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "記憶體與建置時間" },
+		{ id: "accuracy", label: "準確度" },
+		{ id: "compare", label: "項目比較" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Nominatim"
+	competitorPoints={[
+		"您的程式必須取得原生 OpenStreetMap 物件 ID 或原始 OpenStreetMap 邊界多邊形。",
+		"您需要逐分鐘同步 OpenStreetMap 更新，且團隊已長期維運大型 PostgreSQL 伺服器。",
+		"您的輸入資料為乾淨且標準化的地址字串，且 OpenStreetMap ODbL 授權符合您的系統需求。",
+	]}
+	mailwomanPoints={[
+		"您希望在小型虛擬機或容器上自架全球地理編碼服務，而非配置 128 GB 記憶體的 PostgreSQL 主機。",
+		"實際使用者會在地址欄位輸入商家名稱、公寓房號，或漏掉逗號分隔。",
+		"您希望優先採用各國官方國家地址名錄（美國、法國、澳洲、紐西蘭、日本、台灣），並將 OpenStreetMap 圖層保持為選用。",
+		"您需要內建自動完成、瀏覽器端解析，或希望透過 `@mailwoman/nominatim` 快速進行無縫替換測試。",
+	]}
+/>
+
+## 記憶體佔用、雲端環境適配與建置時間 \{#footprint\}
+
+自架全球版 Nominatim 意味著必須準備專用資料庫伺服器，並耗費數天等待 PostgreSQL 匯入完成。Mailwoman 直接讀取唯讀 SQLite 檔案且佔用不到 1 GB RAM，足以在入門雲端虛擬機或標準容器中順暢運行。
+
+<ComparisonBarChart
+	title="全球資料所需 RAM（越低越好）"
+	subtitle="Nominatim 採官方全球匯入最低規格；Mailwoman 採暖機服務實測記憶體。"
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "官方全球資料匯入規格要求 128 GB+ RAM 與 1 TB+ NVMe 磁碟空間。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "單一 Node.js 處理程序讀取預先建置的唯讀 SQLite 檔案。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="nominatim" />
+
+<ComparisonBarChart
+	title="全球資料匯入與索引建置時間（越低越好）"
+	subtitle="來源檔案就緒於磁碟後的資料庫匯入與索引建立耗時。"
+	unit="小時"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ 小時",
+			note: "建置 PostgreSQL、調校記憶體參數，並執行耗時數日的 OpenStreetMap 全球匯入作業。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 分鐘建置",
+			note: "透過 npm 安裝後立即解析；直接開啟預先建置的 SQLite 資料包，無須匯入資料庫。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 實務環境準確度 \{#accuracy\}
+
+Nominatim 預期收到結構貼近 OpenStreetMap 紀錄的乾淨字串。一旦加入未收錄的商家名稱或公寓房號，Nominatim 幾乎會遺漏所有查詢。Mailwoman 會先解析這些欄位，讓後續地理定位依然能精準找到正確街道與建物。
+
+<AccuracyChart
+	title="相同實務查詢之準確度（越高越好）"
+	competitorName="Nominatim"
+	data={[
+		{ scenario: "國家名錄街道", competitor: 62, mailwoman: 97 },
+		{ scenario: "商家名稱＋地址", competitor: 0, mailwoman: 94 },
+		{ scenario: "公寓與套房編號", competitor: 0, mailwoman: 90 },
+		{ scenario: "無逗號或簡寫格式", competitor: 74, mailwoman: 99 },
+		{ scenario: "公共地標", competitor: 29, mailwoman: 78 },
+		{ scenario: "非地址雜訊", competitor: 60, mailwoman: 92 },
+	]}
+/>
+
+在嚴格符合 OpenStreetMap 格式或省略門牌號碼的查詢上，Nominatim 有時可略占優勢。完整數據表請參閱[完整基準測試附錄](/evidence/comparisons)。
+
+<AddressDiff
+	heading="Nominatim 如何處理未收錄的商家名稱與公寓房號？"
+	intro="只要在地址前加上未收錄的店名或包含公寓編號，Nominatim 就完全無法比對到建物："
+	input="Joe's Coffee, 350 5th Ave Apt 4B, New York, NY 10118"
+	competitorName="Nominatim"
+	chips={[
+		{ tag: "venue", text: "Joe's Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="回傳空結果（兩項測試皆為 0%）"
+	competitorMeta="Nominatim 預期收到符合 OpenStreetMap 結構的乾淨字串。當使用者貼上未收錄的店名或公寓房號時，Nominatim 會直接回傳無相符結果。"
+	mailwomanOutcome="先拆分場所與戶號，再精準定位屋頂座標"
+	mailwomanMeta="Mailwoman 在查詢前即先將 Joe's Coffee 標記為 venue、將 Apt 4B 標記為 unit，因此街道地址依然能精準定位至對應建物。"
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Nominatim"
+	caption="Nominatim 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "基礎設施與建置",
+			rows: [
+				{
+					topic: "資料庫與執行環境",
+					competitor: {
+						value: "PostgreSQL ＋ 全球資料匯入",
+						detail: "須進行耗時數日的 OpenStreetMap 匯入、磁碟調校與持續性的資料庫維護。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Node.js ＋ 唯讀 SQLite",
+						detail: "免維運資料庫伺服器、無須執行匯入作業，也不必進行 vacuum 清理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全球資料伺服器規格",
+					competitor: {
+						value: "128 GB+ RAM、1 TB+ SSD",
+						detail: "需要專用的高規格資料庫硬體。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "入門雲端虛擬機或標準容器即可勝任。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "資料與授權",
+			rows: [
+				{
+					topic: "資料來源",
+					competitor: {
+						value: "OpenStreetMap（＋美國 TIGER）",
+						detail: "提供原生 OpenStreetMap ID 與原始多邊形幾何圖資。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "國家地址名錄＋選用 OpenStreetMap",
+						detail: "涵蓋美國、法國、澳洲、紐西蘭、日本、台灣等國家官方名錄，另可選用 OpenStreetMap。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料授權",
+					competitor: {
+						value: "每一筆結果皆適用 ODbL 1.0",
+						detail: "所有座標皆衍生自 OpenStreetMap。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "優先採用國家名錄，OSM 為選用",
+						detail: "將寬鬆授權的國家名錄獨立存放於個別 SQLite 檔案中，僅在需要時才啟用本機建置的 OpenStreetMap 圖層。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "軟體授權",
+					competitor: {
+						value: "GPLv3+",
+						detail: "開源伺服器授權條款。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 或每月固定 $250",
+						detail: "專有應用程式可選購年繳 $2,400 的商業授權。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+		{
+			title: "功能與遷移",
+			rows: [
+				{
+					topic: "自動完成",
+					competitor: {
+						value: "✕ 非針對即時按鍵輸入設計",
+						detail: "公開 OpenStreetMap 伺服器明令禁止用於自動完成，且引擎未針對前綴搜尋最佳化。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內建自動完成",
+						detail: "支援跨地點、郵遞區號、街道、地址與地標的前綴即時搜尋。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立解析器",
+					competitor: {
+						value: "✕ 須依賴資料庫",
+						detail: "若沒有 PostgreSQL 資料庫即無法解析地址字串。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 支援 Node 與瀏覽器執行",
+						detail: "無須資料庫即可在 WebAssembly 中擷取結構化欄位。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "既有程式碼切換",
+					competitor: {
+						value: "原生 Nominatim HTTP API",
+						detail: "提供 `/search`、`/reverse`、`/lookup` 與 `/status` 端點。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "無縫相容 `@mailwoman/nominatim`",
+						detail: "只需切換基礎 URL 即可測試 Mailwoman，無須重寫用戶端程式碼。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 為什麼團隊從 Nominatim 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "以輕量容器取代 128 GB 資料庫主機",
+			body: "省去耗時數日的 PostgreSQL 匯入作業與昂貴的 NVMe 主機。Mailwoman 在不到 1 GB RAM 內直接讀取不可變的 SQLite 檔案，只需複製唯讀檔案即可水平擴展。",
+		},
+		{
+			title: "不再因真實客戶地址格式而查詢失敗",
+			body: "當使用者在街道名稱前貼上咖啡廳名稱或公寓編號時，Nominatim 會回傳空結果。Mailwoman 在查詢前即先區分場所與戶號欄位，確保雜亂的結帳地址依然能順利解析。",
+		},
+		{
+			title: "以國家地址名錄為先，大幅提升屋頂級覆蓋率",
+			body: "美國、法國、澳洲、紐西蘭、日本與台灣的官方國家地址名錄補齊了 OpenStreetMap 的主要缺口，同時讓本機建置的 OpenStreetMap 圖層嚴格保持選用。",
+		},
+		{
+			title: "無須重寫用戶端即可實際驗證",
+			body: "在本機啟動 `@mailwoman/nominatim`，將現有的 `/search`、`/reverse` 與 `/lookup` 請求直接指向它，即可使用真實流量比較兩者結果。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="汰換您的 128 GB Nominatim 伺服器"
+	lead="以低於 1 GB 的 SQLite 容器與每月固定 $250 商業授權（或依 AGPL 免費起步），取代耗時數日的 PostgreSQL 全球匯入作業。"
+	links={[
+		{ label: "比較所有自架引擎", to: "/compare/self-hosted" },
+		{ label: "Nominatim 用戶端相容指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "與託管服務 LocationIQ 比較", to: "/compare/locationiq" },
+		{ label: "完整基準測試方法", to: "/evidence/comparisons" },
+	]}
+/>

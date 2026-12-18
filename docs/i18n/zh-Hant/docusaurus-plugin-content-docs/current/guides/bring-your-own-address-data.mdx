@@ -1,0 +1,151 @@
+---
+title: 建置私有地址圖層並整合 Ordnance Survey API
+description: 在本機匯入客戶 CSV 或 Ordnance Survey AddressBase Core 檔案，或透過本機優先棄權（拒識）與 OGC 來源證明將英國查詢委派給 OS Data Hub API。
+role: guide
+verified-with: mailwoman v12.5.0 source inspected 2026-12-09 (custom-address-points, os-addressbase, @mailwoman/geocoder-service/os, and @mailwoman/api)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 建置私有地址圖層並整合 Ordnance Survey API
+
+當您的組織持有受授權保護或專有的地址資料，且不應與 `ODbL-1.0` OpenStreetMap 圖層混用時，請使用本程序。Mailwoman 提供兩條純程式碼路徑：
+
+1. **本機 BYOD SQLite 建置**（`mailwoman data build custom-address-points` 與 `mailwoman data build os-addressbase`）：將本機 CSV 匯出檔串流轉換為資料根目錄內的私有封存 SQLite `address-points-<cc>.db`，全程零網路請求且不依賴任何外部二進位檔。
+2. **Ordnance Survey API 委派**（`@mailwoman/geocoder-service/os`）：針對英國以外的 `248` 個國家優先於本機執行 Mailwoman，並對非地址查詢於本機執行棄權（拒識），僅在符合條件的大不列顛查詢時才使用您的 OS Data Hub API 金鑰委派查詢。
+
+Mailwoman 本身不包含任何受授權保護的 Ordnance Survey 或 Royal Mail PAF 資料。每個建置出的資料庫都會在自身的 `layer_manifest` 中記錄授權條款運算式，並將私有客戶資料列與公開發佈的開放資料包及 OpenStreetMap 疊加層隔離。
+
+## 先決條件
+
+- <NodeRequirement />。
+- 已初始化且已安裝 `candidate`（用於行政區地點解析）的資料根目錄：
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+npx mailwoman data pull places
+```
+
+## 1. 從任意 CSV 建置私有圖層（`custom-address-points`）
+
+建立 JSON 欄位對應檔（`column-map.json`），將 Mailwoman 的地址點欄位（`house_number`、`street`、`lat`、`lon`，以及選用的 `unit`、`locality`、`region`、`postcode`、`source_record_id`、`admin_code` 與 `external_ids`）對應至您的 CSV 標頭名稱。每個選取器可接受單一欄位名稱，或依序備援的陣列（取第一個非空儲存格）：
+
+```json
+{
+	"house_number": ["BUILDING_NUMBER", "HOUSE_NO"],
+	"street": "STREET_NAME",
+	"unit": "SUB_BUILDING",
+	"locality": ["TOWN_NAME", "POST_TOWN"],
+	"postcode": "POSTCODE",
+	"lat": "LATITUDE",
+	"lon": "LONGITUDE",
+	"source_record_id": "RECORD_ID",
+	"external_ids": {
+		"uprn": "UPRN",
+		"usrn": "USRN",
+		"toid": "TOID"
+	}
+}
+```
+
+亦支援在頂層使用 `uprn`、`usrn` 與 `toid` 簡寫鍵，系統會將其合併至 `external_ids`。
+
+先加上 `--dry-run` 預覽建置計畫而不寫入檔案，接著執行本機建置並啟用產生的 SQLite 資料庫：
+
+```sh
+npx mailwoman data build custom-address-points \
+  --countries GB \
+  --input /path/to/customer-addresses.csv \
+  --column-map /path/to/column-map.json \
+  --license LicenseRef-Customer-Private \
+  --source-id acme:gb \
+  --activate
+```
+
+省略 `--license` 時，`custom-address-points` 會在 SQLite `layer_manifest` 中標記 `LicenseRef-Customer-Private`（`tier: "private"`）。省略 `--source-id` 時，預設為 `custom:<cc>`。每一筆資料列都會建立街道範圍鍵與 H3 主幹索引、以原子操作封存至 `$MAILWOMAN_DATA_ROOT/db/address-points/<sha256>/address-points-<cc>.db`，並註冊為新的啟用世代。
+
+## 2. 從 AddressBase Core 建置本機英國圖層（`os-addressbase`）
+
+若您持有符合公開文件 `docs.os.uk` 27 欄標頭（`UPRN`、`USRN`、`TOID`、`LATITUDE`、`LONGITUDE`、`BUILDING_NUMBER`、`BUILDING_NAME`、`SUB_BUILDING`、`STREET_NAME`、`TOWN_NAME`、`POST_TOWN`、`LOCALITY`、`POSTCODE`、`GSS_CODE`）的合法授權 Ordnance Survey AddressBase Core CSV 匯出檔，可直接套用 `os-addressbase` 配方，無須撰寫欄位對應表：
+
+```sh
+npx mailwoman data build os-addressbase \
+  --input /path/to/addressbase-core.csv \
+  --activate
+```
+
+`os-addressbase` 預設將 `--countries` 設為 `GB`、`--license` 設為 `LicenseRef-OrdnanceSurvey-Customer`、`--source-id` 設為 `os-addressbase:gb`，並在 `layer_manifest` 寫入 Crown copyright 署名標示。它會將 `UPRN` 對應至 `source_record_id`，並在 `external_ids` 中保留 `uprn`、`usrn` 與 `toid`。若使用非 Core 版本的 AddressBase 匯出檔，可傳入 `--column-map <json-path>` 覆寫欄位對應。
+
+驗證已安裝的私有圖層，並確認其中未夾帶任何 OpenStreetMap 授權條款義務：
+
+```sh
+npx mailwoman data inventory --all
+```
+
+當查詢命中私有 BYOD 或 AddressBase SQLite 資料庫中的資料列時，`GeocodeResult.rooftop` 會回傳 `sourceRecordID` 與 `externalIDs`（`uprn`、`usrn`、`toid`），而 `@mailwoman/api` 中的 OGC `/search` 端點也會將這些欄位連同 `source`、`license` 與 `attribution` 一併投射到每個相符的 GeoJSON 圖徵上。
+
+## 3. 將英國查詢委派至 OS Data Hub API（`@mailwoman/geocoder-service/os`）
+
+若不想在本機託管 AddressBase Core，應用程式可安裝 `@mailwoman/geocoder-service`，並使用 `@mailwoman/geocoder-service/os` 中的 `OSHybridGeocoderProvider` 包裝本機 Mailwoman `GeocoderProvider`。每筆請求都會優先交由 Mailwoman 本機引擎處理：
+
+- 非地址輸入（`poi_category`、`poi_query`、`near_me` 或本機無訊號）會立即回傳，對 Ordnance Survey 發出零次 HTTP 請求（在 `400` 筆非地址評估集上可避免 `92.75%` 不必要的上游呼叫）。
+- 解析至英國以外 `248` 個國家的查詢會直接回傳本機 Mailwoman 結果，對 Ordnance Survey 發出零次 HTTP 請求。
+- 符合條件的 `GB` 查詢會呼叫 `OSPlacesClient.postcode`（針對單純英國郵遞區號）或 `OSPlacesClient.find`（針對街道地址；設定 `useParsedAddressQuery: true` 時可選用 Mailwoman 清理後的解析元件），接著可視需要透過開放資料的 `OSLinkedIdentifiersClient.byUPRN` 補齊缺失的 `USRN` 與 `TOID` 識別碼。
+
+```ts
+import {
+	createOSHybridGeocoderProvider,
+	createOSLinkedIdentifiersClient,
+	createOSPlacesClient,
+	OSAuthMode,
+	OSHybridFallbackPolicy,
+	OSPlacesDataset,
+} from "@mailwoman/geocoder-service/os"
+
+const apiKey = process.env["OS_DATA_HUB_API_KEY"] ?? ""
+
+const placesClient = createOSPlacesClient({
+	apiKey,
+	authMode: OSAuthMode.Header,
+	maxAttempts: 2,
+})
+
+const linkedIdentifiersClient = createOSLinkedIdentifiersClient({ apiKey })
+
+const hybridProvider = createOSHybridGeocoderProvider({
+	local: localMailwomanProvider,
+	placesClient,
+	linkedIdentifiersClient,
+	enrichLinkedIdentifiers: true,
+	useParsedAddressQuery: true,
+	dataset: [OSPlacesDataset.DPA, OSPlacesDataset.LPI],
+	fallbackOnError: OSHybridFallbackPolicy.Local,
+})
+
+const controller = new AbortController()
+
+const result = await hybridProvider.geocode(
+	{ input: "10 Downing Street, London SW1A 2AA" },
+	{ signal: controller.signal }
+)
+
+console.log(result.rooftop?.externalIDs, result.authoritative?.status)
+```
+
+若需在地理編碼委派之外直接存取 OS Data Hub 端點，`@mailwoman/geocoder-service/os` 亦匯出以下用戶端：
+
+- `OSPlacesClient`（針對 `/search/places/v1/*` 提供 `find`、`postcode`、`uprn` 與 `nearest`）
+- `OSLinkedIdentifiersClient`（針對 `/search/links/v1/featureTypes/{featureType}/{id}` 提供 `lookup` 與 `byUPRN`）
+- `OSNGDFeaturesClient`（針對 `/features/ngd/ofa/v1/collections/{collectionId}/items` 提供 `fetchPage`、`fetchPageByURL` 與 `collectItems`，並強制執行同源 `rel="next"` 分頁）
+
+擲出的 `OSAPIError` 訊息與包裝的 Axios 錯誤原因均會自動遮蔽客戶 API 金鑰。當 `fallbackOnError` 設為 `OSHybridFallbackPolicy.Local` 時，上游的 `401`、`403`、`429`、`5xx`、逾時或網路失敗會回傳本機 Mailwoman 結果並將 `authoritative.status` 設為 `"transport_error"`；而格式錯誤的 JSON（`OSAPIErrorCode.InvalidResponse`）與呼叫端取消（`OSAPIErrorCode.Aborted`）一律擲出例外。
+
+## OGC `/search` 的逐圖徵來源證明
+
+本機 BYOD 建置與 `OSHybridGeocoderProvider` 皆會填入 `GeocodeResult.rooftop`（`sourceRecordID`、`externalIDs`）以及 `GeocodeResult.coordinate_source` / `GeocodeResult.authoritative`。透過 `mailwoman serve`（`@mailwoman/api/ogc`）提供服務時，`geocodeSearchHits` 會將 `sourceRecordID`、`externalIDs`、`source`、`license` 與 `attribution` 投射到每個門牌級或街道級 `/search` 圖徵上，而不會將 `LicenseRef-OrdnanceSurvey-Customer` 或 `LicenseRef-Customer-Private` 紀錄與 `ODbL-1.0` 來源混合。
+
+## 相關資源
+
+- [安裝、檢查、回滾與清理本機資料](./operate-data.mdx)：涵蓋啟用世代、回滾與 `data inventory`。
+- [資料與地區設定](../reference/data-and-locales.mdx)：列出已發佈的資料包與本機建置配方。
+- [檢視地理編碼結果的佐證資訊](./review-geocode-evidence.mdx)：說明如何稽核 `coordinate_source` 與已安裝的產物。

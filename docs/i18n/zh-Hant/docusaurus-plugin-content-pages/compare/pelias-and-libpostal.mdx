@@ -1,0 +1,279 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Pelias 與 libpostal
+description: 從記憶體佔用量、建置時間、實務環境準確度、瀏覽器端解析與無縫相容 libpostal REST 介面等面向，比較 Mailwoman 與 Pelias 及 C 版 libpostal。
+---
+
+import { AccuracyChart, ComparisonBarChart, HostingFitGrid } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="Pelias & libpostal"
+	title="Pelias 與 libpostal vs Mailwoman"
+	subtitle="Pelias 需要結合六個容器、一個 75 GB Elasticsearch 叢集，以及原生編譯的 C 版 libpostal。Mailwoman 以單一處理程序與唯讀 SQLite 檔案取代整套架構——記憶體佔用降低 95 倍、數分鐘內即可啟動，並在全球各地提供大幅領先的準確度。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "檢視記憶體與建置時間圖表 ↓", to: "#footprint", variant: "secondary" },
+		{ label: "無縫相容 libpostal 指南", to: "/guides/use-a-compatible-http-client", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "全球資料 RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{ label: "全球索引建置", competitorLabel: "Pelias", competitorValue: "1–2 天", mailwomanValue: "0 分鐘" },
+		{ label: "全球街道地址", competitorLabel: "Pelias", competitorValue: "71%", mailwomanValue: "96%" },
+		{ label: "非地址雜訊", competitorLabel: "Pelias", competitorValue: "34%", mailwomanValue: "93%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "footprint", label: "記憶體與建置時間" },
+		{ id: "accuracy", label: "準確度" },
+		{ id: "compare", label: "項目比較" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Pelias 與 libpostal"
+	competitorPoints={[
+		"您已經在大規模維運 Elasticsearch，且具備人力維護 Pelias 的六容器資料匯入架構。",
+		"您明確需要 MIT 授權的伺服器程式碼（請另行確認 C 版 libpostal 的授權條款）。",
+		"您想要免維運的託管 Pelias 服務——請參閱 Geocode Earth vs Mailwoman。",
+	]}
+	mailwomanPoints={[
+		"您希望在不到 1 GB RAM 內運行全球地理編碼器，且無須維護 Elasticsearch。",
+		"您在全球各地需要大幅提升的街道地址準確度——尤其是日本、台灣、巴西與越南。",
+		"您希望系統對非地址雜訊主動棄權，而非在地圖上標出錯誤座標。",
+		"您需要在瀏覽器與 Node.js 中執行地址解析，而無須編譯 C 版 libpostal 或打包 2 GB 模型。",
+	]}
+/>
+
+## 記憶體佔用、雲端環境適配與建置時間 \{#footprint\}
+
+一套全球版 Pelias 架構需要六個容器、數百 GB 磁碟空間，以及專屬的高記憶體規格主機來承載 Elasticsearch 索引。Mailwoman 則僅需單一處理程序與不到 1 GB RAM 即可服務全球資料。
+
+<ComparisonBarChart
+	title="全球資料所需 RAM（越低越好）"
+	unit="GB"
+	domainMax={80}
+	data={[
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "於 AWS r7i.4xlarge 上運行六個容器與 Elasticsearch 叢集（約 437 GB 磁碟空間）。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "單一 Node.js 處理程序讀取不可變的 SQLite 檔案。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid competitor="pelias" />
+
+<ComparisonBarChart
+	title="全球資料匯入與索引建置時間（越低越好）"
+	subtitle="來源資料集下載完成後的索引建立耗時。"
+	unit="小時"
+	domainMax={40}
+	data={[
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ 小時",
+			note: "串接六個容器、載入五份全球資料集，並等待 Elasticsearch 建立索引。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 分鐘建置",
+			note: "透過 npm 安裝後立即解析；直接開啟預先建置的 SQLite 資料包，無須建立 Elasticsearch 索引。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 實務環境準確度 \{#accuracy\}
+
+Mailwoman 在全球屋頂定位、地址前冠商家名稱、公寓房號、公共地標與非地址雜訊等項目上全面勝過全球版 Pelias，其中又以日本、台灣、越南、巴西與芬蘭的領先幅度最大。
+
+<AccuracyChart
+	title="相同全球查詢之準確度（越高越好）"
+	competitorName="Pelias"
+	data={[
+		{ scenario: "全球屋頂定位（≤ 100 公尺）", competitor: 57, mailwoman: 90 },
+		{ scenario: "全球屋頂定位（≤ 1 公里）", competitor: 71, mailwoman: 96 },
+		{ scenario: "商家名稱＋地址", competitor: 61, mailwoman: 96 },
+		{ scenario: "公寓與套房編號", competitor: 70, mailwoman: 90 },
+		{ scenario: "公共地標", competitor: 37, mailwoman: 79 },
+		{ scenario: "非地址雜訊", competitor: 34, mailwoman: 93 },
+		{ scenario: "Plus Codes、H3 與座標", competitor: 0, mailwoman: 100 },
+	]}
+/>
+
+各國細部數據與測試方法請參閱[完整基準測試附錄](/evidence/comparisons)。
+
+<AddressDiff
+	heading="Pelias + C 版 libpostal 如何處理未收錄的商家名稱前綴？"
+	intro="在地址前加上索引中未收錄的店名會讓 Pelias 準確度驟降至 61%，且須在 Elasticsearch 旁另行維運 C 版 libpostal 邊車服務："
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Pelias + C libpostal"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="含商家名稱僅 61% · 須編譯 C 函式庫"
+	competitorMeta="加上未收錄的店名後準確度大幅下滑，且須在 Elasticsearch 叢集之外額外編譯原生 C 版 libpostal。"
+	mailwomanOutcome="含商家名稱達 96% · 8 毫秒"
+	mailwomanMeta="於 Node.js 或瀏覽器 WebAssembly 中俐落拆分店名與套房編號，接著在單一輕量處理程序中完成街道地址定位。"
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Pelias + libpostal"
+	caption="Pelias 與 libpostal 對比 Mailwoman"
+	groups={[
+		{
+			title: "基礎設施與速度",
+			rows: [
+				{
+					topic: "容器架構",
+					competitor: {
+						value: "6 個容器＋Elasticsearch",
+						detail: "包含 elasticsearch、pip-service、interpolation、libpostal、placeholder 與 api。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "單一處理程序＋SQLite",
+						detail: "單一 Node.js 處理程序讀取唯讀 SQLite 檔案，或以瀏覽器 WebAssembly 執行解析。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "全球資料資源佔用",
+					competitor: {
+						value: "75 GB RAM、437 GB 磁碟",
+						detail: "需要大型記憶體最佳化雲端執行個體。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM",
+						detail: "4.65 GB 基礎候選資料庫，加上您實際需要的國家圖層即可。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "中位數查詢速度",
+					competitor: {
+						value: "暖機 13 毫秒／高負載 42 毫秒",
+						detail: "配置完成後可承受高並行 Elasticsearch 吞吐量。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本機 8 毫秒",
+						detail: "直接新增讀取唯讀檔案的無狀態容器即可水平擴展。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析與授權",
+			rows: [
+				{
+					topic: "獨立解析器",
+					competitor: {
+						value: "僅提供原生 C 函式庫",
+						detail: "需要 C 編譯器與約 2 GB 模型下載；無法在瀏覽器中執行。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "npm ＋ 瀏覽器 WASM ＋ REST",
+						detail: "提供預編譯原生二進位檔、瀏覽器備援與無縫相容的 `@mailwoman/libpostal`。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料授權",
+					competitor: {
+						value: "繼承所有匯入來源條款",
+						detail: "匯入 OpenStreetMap 會連帶產生 ODbL 1.0 授權義務。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "優先採用國家名錄，OSM 為選用",
+						detail: "將寬鬆授權的國家名錄與選用的本機建置 OpenStreetMap 圖層獨立分離。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "軟體授權",
+					competitor: {
+						value: "MIT（Pelias）",
+						detail: "C 版 libpostal 授權須另行檢視。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "AGPL-3.0 或每月固定 $250",
+						detail: "專有應用程式可選購年繳 $2,400 的商業授權。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 為什麼團隊從 Pelias 與 libpostal 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "汰換 Elasticsearch，將 RAM 用量縮減約 95 倍",
+			body: "全球版 Pelias 跨六個容器佔用了 75 GB RAM 與 437 GB 磁碟空間。Mailwoman 僅需不到 1 GB RAM，即可在平價虛擬機上從不可變的 SQLite 檔案提供全球服務。",
+		},
+		{
+			title: "不再對雜訊文字誤標錯誤座標",
+			body: "面對亂碼、人名、商品料號（SKU）或備註文字時，Pelias 仍有三分之二的機率強行猜測座標。Mailwoman 則有 93% 的機率主動棄權，避免汙染您的地圖資料。",
+		},
+		{
+			title: "免去編譯 C 版 libpostal 的繁瑣流程",
+			body: "原生 C 版 libpostal 會拖慢 Docker 建置、Apple Silicon 筆電開發與 Windows CI 流程，且無法在瀏覽器中運行。Mailwoman 直接透過 npm 安裝，提供預編譯執行檔、瀏覽器 WebAssembly 與無縫相容的 libpostal REST 伺服器。",
+		},
+		{
+			title: "同時支援街道地址與各類空間編碼",
+			body: "Mailwoman 除了街道地址外，亦能自動解碼 Plus Codes、H3 網格、geohash 與經緯度座標對，而這些格式 Pelias 全數無法處理。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="以單一處理程序取代六個容器與 Elasticsearch"
+	lead="改用低於 1 GB RAM 的 SQLite 地理編碼與 22 MB 全球神經網路解析器，享有每月固定 $250 商業授權——或依 AGPL 免費開始使用。"
+	links={[
+		{ label: "比較所有自架引擎", to: "/compare/self-hosted" },
+		{ label: "libpostal REST 遷移指南", to: "/guides/use-a-compatible-http-client" },
+		{ label: "與託管服務 Geocode Earth 比較", to: "/compare/geocode-earth" },
+		{ label: "完整基準測試方法", to: "/evidence/comparisons" },
+	]}
+/>

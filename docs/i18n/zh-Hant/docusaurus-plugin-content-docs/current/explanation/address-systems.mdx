@@ -1,0 +1,31 @@
+---
+title: 為什麼同一棟建築物會有多個實用的地址
+description: 說明戶號、郵寄服務與郵遞區號如何描述不同的目的地與用途。
+role: explanation
+source-of-truth: packages/corpus/lib/types.ts, packages/codex/lib/country/postal-regimes.ts, packages/postcode/lib/legacy-formats/table.ts
+verified-with: USPS Publication 28 and Canada Post guidance checked 2026-11-25, and published mailwoman v11.3.0 parse examples on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# 為什麼同一棟建築物會有多個實用的地址
+
+為什麼兩筆地址紀錄指向同一棟建築物，卻需要不同的投遞細節？建築物座標標示的是一個地點，而地址標示的可能是戶號、信箱、收件人或郵遞路線。應該進行哪種檢查，取決於應用程式需要這筆地址達成什麼用途。
+
+## 戶號用以區分建築物內部的不同目的地
+
+美國郵政署（USPS）的[次要單位指引](https://pe.usps.com/text/pub28/pub28c2_003.htm)規定，若地址位置包含次要單位，郵件上必須標示如 `APT` 或 `STE` 等單位代碼。兩個戶號可能共用同一個門牌號碼與建築物座標點。省略戶號的地址雖然能定位到建築物，卻缺少郵件投遞所需的關鍵資訊。
+
+Mailwoman 的[語料地址角色](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/types.ts)區分了營業場所（premise）、通訊地址（mailing address）、登記地址（registered office）與其他來源宣告。對同一家機構而言，登記地址與實際營業場所地址各自都是正確的紀錄，只是用途不同。單憑其文字或座標，並無法確認兩者是否通往同一個入口或信箱。
+
+## 通訊地址未必定位到收件人的建築物
+
+USPS [Publication 28](https://pe.usps.com/text/pub28/28c2_036.htm) 將郵政信箱行標準化為 `PO BOX` 後接編號。在部分郵局據點，USPS 也允許使用[附帶信箱編號的郵局街道地址](https://pe.usps.com/text/pub28/28c2_039.htm)。這種看似街道地址的格式，實際上仍是將郵件投遞到郵局內的信箱。
+
+對於合成輸入 `PO Box 1234, Springfield, IL 62701`，解析器會回傳種類 `po_box`，以及值為 `PO Box 1234` 的 `po_box` 節點。解析只能辨識格式，並不能證明該信箱確實存在或郵政業者能夠投遞。[處理郵政信箱指南](../guides/handle-po-boxes.mdx)示範了此結果與通訊地址審查原則。
+
+## 郵遞區號是為郵政系統而設
+
+加拿大郵政（Canada Post）[定義](https://www.canadapost-postescanada.ca/cpc/en/support/articles/addressing-guidelines/postal-codes.page)六字元郵遞區號為 `ANA NAN` 格式。前三碼代表分揀分區（forward sortation area），後三碼代表在地投遞單元（local delivery unit）。該單元可能涵蓋整個街區、單一建築物、大宗收件單位或鄉村聚落。郵遞區號有助於郵件分流，但其格式本身並無法定位到單一建築物。
+
+在此範例中，單獨輸入 `10118` 會同時符合 `us_zip`、`fr_postcode` 與 `de_postcode` 三種格式。這三者都是這五個字元的格式比對結果。[處理純郵遞區號指南](../guides/handle-bare-postcodes.mdx)會將國家選擇與此文字格式檢查分開處理。
+
+Mailwoman 可以標記各個地址元件，而應用程式可以檢查這些元件是否符合自訂的規則。安裝適當的地理資料後，地理定位解析器即可進一步辨識對應地點。至於能否投遞至特定戶號或信箱，仍須仰賴郵政業者的證據。[驗證紀錄指南](../guides/validate-records.mdx)示範了一套應用程式驗證策略，而[資料與語系](../reference/data-and-locales.mdx)則說明查詢所需的地理資料。

@@ -1,0 +1,20 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-feature-overview
+title: Mailwoman 產品總覽
+description: 在本機解析地址文字，並搭配地理資料尋找地點與座標。
+---
+
+# 地址解析與地理編碼
+
+## 解析地址 \{#parse-an-address\}
+
+對於 `apt 4b 350 5th ave new york ny 10118`，解析器會將 `Apt 4B` 標記為戶號／樓層、`350` 標記為門牌號碼、`New York` 標記為城市，並將 `10118` 標記為郵遞區號。每個標籤都附帶其在正規化文字中的位置。`mailwoman` 內建單一 22 MB 全球神經網路模型（涵蓋 215+ 個地區，支援拉丁與中日韓文字符系統）；解析過程無須任何地理資料庫。
+
+[首次解析教學](/start)展示了完整的輸出結果。門牌號碼直接擷取自輸入文字，請另行驗證建物是否存在以及郵件是否可投遞。
+
+## 尋找座標 \{#find-coordinates\}
+
+加入本機地理資料庫即可比對地點、街道或地址座標點。使用座標前，請先檢視[精度層級與來源欄位](/reference/schema)。城市層級的比對會回傳代表整座城市的座標點，部分結果則可能不含來源資料列。
+
+進一步比較[地址處理功能](/product/capabilities)、[部署選項](/product/deployment)與[資料覆蓋範圍](/product/limits-and-status)。[資料授權](/product/data-and-licensing)與[軟體授權](/license)分屬不同規範。

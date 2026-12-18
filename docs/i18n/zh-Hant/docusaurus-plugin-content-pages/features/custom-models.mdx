@@ -1,0 +1,45 @@
+---
+title: 自訂區域與私有模型
+description: 委託訓練專為您的區域地址格式、專屬設施命名規則或老舊 ERP 慣例打造的私有 Mailwoman 地址解析模型——以約定準確度目標與簽章來源證明私密交付。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="企業專屬模型"
+	title="當通用地址解析器搞不定您最棘手的目標市場時"
+	lead="Mailwoman 預設的 22 MB 全球模型開箱即支援 215+ 個地區。但若您的業務因在地格式慣例、雙語混寫輸入或專屬工業設施命名而流失訂單或耗費大量工程工時，Sister Software 可為您訓練專為您實際地址調校的私有模型。"
+	actions={[
+		{ label: "預約諮詢通話", kind: "schedule", primary: true },
+		{ label: "技術訓練執行手冊", to: "/guides/custom-regional-training-runbook" },
+	]}
+/>
+
+## 為什麼企業選擇委託建置專屬模型
+
+全球地理編碼供應商往往把區域特例與內部命名規則視為邊界案例，迫使您長期以脆弱的正規表示式修修補補。自訂的 Mailwoman 模型則能將這些邊界案例轉化為原生等級的解析準確度：
+
+- **特定區域與雙語市場：** 強化在地書寫系統、非正式街區稱呼或新興市場郵政格式下的解析與消歧能力，補齊通用 API 經常失準的盲區。
+- **專屬設施與場域命名慣例：** 教導解析器辨識醫院院區棟別、電信機櫃、港口碼頭、電線桿編號或大型多棟園區，同時不破壞標準街道地址的解析表現。
+- **數十年累積的雜亂老舊 ERP 匯出資料：** 針對數百萬筆歷史紀錄中反覆出現的大型主機截斷字元、內部縮寫與地區簡稱進行專門調適。
+- **完整資料隔離與離線交付：** 您的訓練資料絕不會進入公開的 Mailwoman 發行版本。訓練完成的模型將封裝為精簡且附帶加密簽章的產物，可於您的 VPC、邊緣運算節點或離線隔離網路中獨立執行，零對外遙測回傳。
+
+## 合作專案進行方式
+
+1. **範疇界定與資料檢視：** 在開始任何訓練前，我們會共同檢視您的目標市場、目前解析失敗的案例、準確度目標與資料落地規範。
+2. **約定明確的準確度驗收標準：** 在啟動 GPU 訓練前，雙方會就實際業務中未曾見過的地址樣本訂定具體的通過門檻。
+3. **私密訓練與簽章交付：** Sister Software 會為您訓練專屬模型——或依書面協議授權商業訓練套件於您自有基礎設施執行——並交付體積精簡、附帶可驗證來源證明（`mwp1`）的模型權重，亦可依需求議定合約期滿後的部署權利。
+
+若您想檢視公開開源模型的訓練曲線，請前往[模型訓練指標](/training)。若工程團隊正在評估加密訓練憑證與評估流程，可查閱[自訂區域模型訓練手冊](/guides/custom-regional-training-runbook)與[商業訓練協議條款](/license/terms/commercial-training-2026-12)。
+
+<FeatureCTA
+	primaryAction="schedule"
+	heading="規劃專屬的區域或企業私有解析模型"
+	lead="攜帶您目前解析失敗的地址樣本與目標準確度前來洽談，我們將與您確認資料隔離邊界、驗收門檻與離線交付方式。"
+	links={[
+		{ label: "自訂區域模型訓練手冊", to: "/guides/custom-regional-training-runbook" },
+		{ label: "商業訓練授權條款", to: "/license/terms/commercial-training-2026-12" },
+		{ label: "模型訓練指標", to: "/training" },
+	]}
+/>

@@ -1,0 +1,146 @@
+---
+title: 在 GitHub Actions 與 GitLab CI 中自動化地址名錄品保
+description: 使用 mailwoman/register-validate-action 或 GitLab CI 範本，在每個 pull request 上執行離線 ISO 19160-3 地址名錄稽核與快照差異匯出。
+role: guide
+verified-with: "github.com/mailwoman/register-validate-action v1.0.1 and mailwoman v12.7.0, checked 2026-12-17"
+---
+
+# 在 GitHub Actions 與 GitLab CI 中自動化地址名錄品保
+
+在受損的 CSV 或 `detail.db` 快照流向下游之前，於每個 pull request 自動稽核市政或客戶地址名錄。
+
+[`mailwoman/register-validate-action`](https://github.com/mailwoman/register-validate-action) 儲存庫將 `mailwoman register validate` 封裝為 GitHub Actions（已發佈於 [GitHub Actions Marketplace](https://github.com/marketplace/actions/mailwoman-register-validate)），並附帶適用於 [openCode.de](https://opencode.de) 與自託管 GitLab Runner 的對應 GitLab CI 範本。此稽核直接針對您的 CSV 或已封存的 SQLite 快照執行，無須呼叫外部地理編碼 API。標準 CI 設定仍可下載該範本、容器映像檔或 CLI。
+
+## 先決條件
+
+- 包含原始地址 CSV（US DOT NAD、NENA NG911、OpenAddresses、OS AddressBase Core，或搭配 JSON 欄位對應表的自訂標頭）或已封存 Mailwoman `detail.db` 快照的 GitHub Actions 或 GitLab CI 儲存庫。
+- 若需匯出快照差異：前一發行版本已封存的 `detail.db` 檔案。
+
+## 1. 為原始 CSV 名錄新增 GitHub Action
+
+使用 `mailwoman/register-validate-action@v1` 新增工作流程步驟。每次執行時，此 Action 會產生 JSON 報告與獨立的 HTML ISO 19160-3 報告、將缺陷摘要表寫入 `$GITHUB_STEP_SUMMARY`、透過 `actions/upload-artifact@v4` 上傳報告產物，接著再套用 `strict` 檢查，確保失敗的執行依然會附上診斷報告：
+
+```yaml
+name: Register QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate municipal address CSV
+        uses: mailwoman/register-validate-action@v1
+        with:
+          input-csv: data/addresses.csv
+          country: US
+          license: CC0-1.0
+          strict: "true"
+          report-name: municipal-register-qa
+```
+
+系統會自動偵測標準的 NAD、OpenAddresses 與 OS AddressBase Core 標頭。若使用自訂市政欄位標頭，請傳入 `column-map: path/to/columns.json`。
+
+## 2. 稽核已封存的 `detail.db` 並輸出快照差異摘要
+
+若要將已封存的 SQLite 地址點圖層與先前的快照進行驗證比對，並輸出增量 GeoJSON 差異（`added`、`modified`、`retired`），請傳入 `input-detail`、`diff-against` 以及選用的 `profile`（`standard` 或 `google-content-partners`）：
+
+```yaml
+- name: Validate detail.db and export snapshot diff
+  uses: mailwoman/register-validate-action@v1
+  with:
+    input-detail: build/2026-12/detail.db
+    diff-against: build/2026-11/detail.db
+    profile: google-content-partners
+    strict: "true"
+    report-name: monthly-register-qa
+```
+
+## 3. Action 輸入與輸出
+
+### 輸入
+
+| 輸入                | 預設值                 | 說明                                                                                             |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `input-csv`         | `""`                   | 原始 CSV 地址名錄的路徑。與 `input-detail` 互斥。                                                |
+| `input-detail`      | `""`                   | 已封存的 `detail.db` SQLite 資料庫路徑。與 `input-csv` 互斥。                                    |
+| `country`           | `""`                   | 標記在 CSV 資料列上的 ISO 3166-1 alpha-2 國家代碼（例如 `US`、`GB`、`FR`、`DE`）。               |
+| `column-map`        | `""`                   | 供 `input-csv` 使用的 JSON 欄位對應檔路徑。                                                      |
+| `license`           | `""`                   | 供 `input-csv` 使用的 SPDX 授權條款運算式，會寫入合成清單以供義務檢查。                          |
+| `strict`            | `"true"`               | 偵測到錯誤嚴重等級的 ISO 19160-3 缺陷時以非零狀態碼結束（`"true"` 或 `"false"`）。               |
+| `diff-against`      | `""`                   | 用於輸出 GeoJSON 差異摘要的先前已封存 `detail.db` 快照路徑。                                     |
+| `profile`           | `""`                   | 差異摘要的圖徵結構（`"standard"` 或 `"google-content-partners"`）。需搭配 `diff-against` 使用。  |
+| `report-name`       | `"register-qa-report"` | 產生檔案（`<name>.html`、`<name>.json`，以及選用的 `<name>.diff.geojson`）與上傳產物的基本名稱。 |
+| `mailwoman-version` | `"latest"`             | 當 `mailwoman-ref` 為空時所安裝的 `mailwoman` npm 版本。                                         |
+| `mailwoman-ref`     | `""`                   | `sister-software/mailwoman` 上的 Git ref，改以從原始碼建置而非從 npm 安裝。                      |
+
+`input-csv` 與 `input-detail` 必須且僅能設定其中一項。
+
+### 輸出
+
+| 輸出             | 說明                                                            |
+| ---------------- | --------------------------------------------------------------- |
+| `verdict`        | 稽核判定結果：`pass` 或 `fail`。                                |
+| `report-html`    | 獨立 HTML 格式 ISO 19160-3 報告的路徑。                         |
+| `report-json`    | JSON 格式 ISO 19160-3 報告的路徑。                              |
+| `report-summary` | 寫入 `$GITHUB_STEP_SUMMARY` 的 Markdown 摘要路徑。              |
+| `diff-geojson`   | 設定 `diff-against` 時輸出的 GeoJSON 差異摘要路徑（否則為空）。 |
+| `error-count`    | 偵測到的錯誤嚴重等級 ISO 19160-3 問題類別數量。                 |
+| `warning-count`  | 偵測到的警告嚴重等級 ISO 19160-3 問題類別數量。                 |
+
+## 4. 執行 GitLab CI / openCode.de 範本
+
+在 [openCode.de](https://opencode.de) 或自託管 GitLab 執行個體上運作的公部門機構可引入 `templates/.gitlab-ci.yml`。此範本會執行 `mailwoman register validate`、寫入 JSON、HTML 與 JUnit XML 報告（供 GitLab Merge Request 測試小工具使用）、在 `artifacts: when: always` 設定下上傳所有報告，並套用 `REGISTER_STRICT`：
+
+```yaml
+include:
+  - remote: "https://raw.githubusercontent.com/mailwoman/register-validate-action/v1/templates/.gitlab-ci.yml"
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: node:24-slim
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+    REGISTER_REPORT_NAME: "municipal-register-qa"
+```
+
+託管範例中明確指定的 `image:` 也相容於舊版 `v1` 範本。使用修正後的範本時，省略 `image:` 的工作預設會使用 `node:24-slim`，並可覆寫 `MAILWOMAN_NODE_IMAGE`。
+
+### 在無公開網際網路存取的環境中執行
+
+從經過審查的提交中將範本複製到 `.gitlab/mailwoman-register-validate.yml`，並提交至使用端儲存庫。使用可存取內部登錄檔的 Docker Runner，以及已預裝 Node.js 24、Bash 且 `PATH` 中已固定版本 Mailwoman CLI 的映像檔。請將範例映像檔參考替換為您的內部映像檔，建議以摘要（digest）鎖定版本。
+
+```yaml
+include:
+  - local: /.gitlab/mailwoman-register-validate.yml
+
+register:validate:
+  extends: .mailwoman_register_validate
+  image: registry.internal/ci/mailwoman-register-qa:12.7.0
+  before_script:
+    - command -v mailwoman
+  variables:
+    REGISTER_INPUT_CSV: "data/addresses.csv"
+    REGISTER_COUNTRY: "DE"
+    REGISTER_STRICT: "true"
+```
+
+使用 `include:local` 可避免 GitLab 建立管線時向 GitHub 擷取檔案。此工作會覆寫範本的初始化步驟，若缺少 CLI 會直接失敗，而不會嘗試透過 npm 安裝。在隔離網路中，GitLab、Runner 與映像檔登錄檔之間必須可互相連線。
+
+## 5. 檢視可運作的範例儲存庫
+
+複製或瀏覽 [`mailwoman/municipal-register-qa-example`](https://github.com/mailwoman/municipal-register-qa-example)，查看完整的可運作儲存庫，內含已在 GitHub Actions 上驗證過的合成正常與缺陷市政地址名錄快照。
+
+## 相關資源
+
+- [稽核地址名錄並匯出快照差異](./audit-address-registers.mdx)：了解如何從本機 CLI 執行 `mailwoman register validate`。
+- [公部門地址名錄品保](/features/public-agency-register-qa)：公部門應用概覽與 ISO 19160-3 檢查項目說明。
+- [建置私有地址圖層並整合 Ordnance Survey API](./bring-your-own-address-data.mdx)：了解如何從 CSV 編譯已封存的 `detail.db` 快照。
+- [部署主權境內架構](./sovereign-in-country.mdx)：離線隔離環境與授權條款義務規則。

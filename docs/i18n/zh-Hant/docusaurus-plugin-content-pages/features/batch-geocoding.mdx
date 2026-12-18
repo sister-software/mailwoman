@@ -1,0 +1,45 @@
+---
+title: 批次地理編碼
+description: 於本機對數百萬筆 CSV 或資料庫地址資料列進行地理編碼，附帶解析精度層級與資料來源資訊，零單筆地址 API 費用。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="批次地理編碼"
+	title="今晚就完成 1,000 萬筆地理編碼，不必向主管解釋 $50,000 的帳單"
+	lead="以每千筆查詢 $5 計算，在 Google Maps 上回填 1,000 萬列 CSV 檔案要價 $50,000——而且自助 API 還會將大型作業限速在 5–20 QPS 並禁止永久儲存結果。Mailwoman 直接透過本機唯讀 SQLite 檔案串流處理 CSV 與資料庫匯出檔，單筆費用為 $0，效能僅受限於您的 CPU 核心數。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "計算可節省的費用", to: "/pricing#monthly-cost-calculator" },
+		{ label: "對地址檔案進行地理編碼教學", to: "/tutorials/geocode-a-file" },
+	]}
+/>
+
+## 具決定性的 CLI 執行，零速率限制節流
+
+託管地理編碼器會把一次性的資料回填拖成徹夜重試的迴圈：TomTom 的 5 QPS 或 Geocode Earth 的 10–20 QPS 上限，會讓 50 萬列的作業拉長到數小時，而背景靜默的索引更新更會使上一季產出的座標無法重現。Mailwoman 直接針對本機 NVMe 磁碟上鎖定版本的不可變 SQLite 資料包執行，重跑管線即可產出逐位元完全一致的座標。
+
+```bash
+mailwoman data status
+mailwoman geocode --input customers.csv --output geocoded.csv
+```
+
+## 在粗略回退結果進入下游作業前先加以過濾
+
+當託管地理編碼器找不到門牌號碼時，往往會回傳城市或郵遞區號中心點，卻仍附帶看似正常的狀態碼。Mailwoman 會為每一筆輸出資料列標記確切的解析精度層級（`address_point`、`street`、`postcode` 或 `locality`）與來源資料集，讓 ETL 作業能將屋頂級命中結果直接送入正式環境，並把粗略回退結果隔離以供人工審核（[檢視地理編碼結果的佐證資訊](/guides/review-geocode-evidence)）。
+
+- **任何規模皆為固定成本：** 無論一次性回填 10 萬列，或每季重新編碼 1 億列，單次查詢費用皆為 `$0`。
+- **零外部網路跳轉：** 直接在 CI Runner、Airflow Worker 或隔離的 VPC 容器內執行批次作業，無須申請 API 金鑰或洽談配額。
+- **明確的資料使用權限：** 依據您的再散布規範，自由選用寬鬆授權的國家地址名錄、OpenStreetMap 圖層，或兩者並用（[資料來源與授權](/product/data-and-licensing)）。
+
+<FeatureCTA
+	heading="在您自有的硬體上執行不限量的批次回填"
+	lead="以鎖定版本的本機 SQLite 資料包與永久座標儲存，取代按列計費的地理編碼帳單與 QPS 限速。"
+	links={[
+		{ label: "對地址檔案進行地理編碼教學", to: "/tutorials/geocode-a-file" },
+		{ label: "CRM、MDM 與資料倉儲擴充", to: "/features/crm-mdm-enrichment" },
+		{ label: "每月 API 成本比較", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,46 @@
+---
+title: 電子商務結帳與表單輸入
+description: 在結帳頁接受顧客貼上的單行地址，於瀏覽器分頁內完成解析與驗證、零 API 金鑰計費、攔截快遞無法投遞的郵政信箱，並大幅降低付費 USPS CASS 開銷。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="電子商務與零售"
+	title="更順暢的結帳體驗，告別按鍵計費 API 帳單與配送退件"
+	lead="消費者常把公寓戶號貼在路名前方、漏打逗號，或把大門密碼打在地址欄裡。託管結帳 API 按每一次按鍵計費，卻依然會漏放錯誤地址。Mailwoman 直接在消費者的瀏覽器分頁內解析並驗證單行地址——零 API 金鑰、零網路延遲，並採固定費率授權。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "比較驗證 API", to: "/compare/address-validation-apis" },
+		{ label: "瀏覽器端設定指南", to: "/guides/parse-in-browser" },
+	]}
+/>
+
+## 使用 WebAssembly 實測真實結帳輸入
+
+<ParserPlayground
+	compact
+	heading="直接在瀏覽器體驗結帳地址解析"
+	lead="點擊「店面＋公寓」、「英國郵遞區號」、「郵政信箱」或「配送備註」——或直接貼上雜亂的顧客地址，立即檢視欄位擷取結果。"
+/>
+
+## 停止讓結帳 API 費用與退件包裹侵蝕毛利
+
+- **流量高峰零帳單衝擊：** 託管自動完成與結帳地址擷取 API 每千次查詢收費 $10–$41+（Google Address Validation 則為每千次 $17）。一場限時搶購或機器人流量高峰，立刻就會演變成計畫外的巨額 API 帳單。Mailwoman 透過您自有的 CDN 提供靜態 WebAssembly 資源，商業授權每月固定 $250（或依 AGPL 免費使用）。
+- **在完成付款前攔截漏填戶號與郵政信箱：** 於用戶端即時拆出 `house_number`、`street`、`unit` 與 `postcode`，在列印出貨標籤前就提示補填公寓戶號，或擋下快遞禁送的 `po_box` 地址。
+- **別再把 CASS/DPV 額度浪費在錯字與重試上：** Mailwoman 並非 USPS CASS/DPV 或 Royal Mail PAF 投遞點認證服務。若物流商仍要求最終的 USPS DPV 認證，請先於瀏覽器端以 Mailwoman 清理、結構化並過濾雜訊，僅將有效且已提交的訂單送交付費驗證器。
+- **不讓消費者草稿資料流向第三方廣告網路：** 結帳時尚未送出的按鍵輸入絕不離開消費者的瀏覽器分頁，也沒有暴露在用戶端的 API 金鑰可供爬蟲竊取。
+
+若您準備將高流量電商站點從按量計費的結帳 API 遷移出來，可參閱 [Smarty、Loqate、Melissa 與 Lob 對比 Mailwoman](/compare/address-validation-apis) 進行成本試算，或閱讀[在瀏覽器中解析地址](/guides/parse-in-browser)。
+
+<FeatureCTA
+	heading="在銷售旺季前徹底消除按鍵計費的結帳 API 成本"
+	lead="透過 WebAssembly 於本機解析單行顧客輸入，在付款完成前攔截漏填戶號與郵政信箱，並享有單一固定授權費率。"
+	links={[
+		{ label: "Smarty、Loqate 與 Lob 比較", to: "/compare/address-validation-apis" },
+		{ label: "在瀏覽器中解析地址指南", to: "/guides/parse-in-browser" },
+		{ label: "每月 API 成本比較", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

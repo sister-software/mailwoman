@@ -1,0 +1,115 @@
+---
+title: 查詢邊界框內的行政區地點
+description: 透過 CLI、TypeScript 函式庫或 MCP 伺服器查詢與 WGS-84 邊界框相交的 Who's On First 行政區地點，附帶精確多邊形裁切與覆蓋占比。
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 查詢邊界框內的行政區地點
+
+使用本程序列出與地圖可視範圍或 WGS-84 邊界框相交的 Who's On First 行政區地點（國家、地區、郡縣、城市或鄰里）。Mailwoman 會依各地點覆蓋查詢框的比例（`boxCoverageShare`）對相符結果排序，為每筆結果標記 `relation`（`"contains"`、`"within"` 或 `"overlaps"`），並記錄包含關係是來自精確多邊形裁切（`"polygon"`）還是邊界框備援（`"bbox"`）。
+
+## 先決條件
+
+<CommonPrerequisites />
+
+安裝套件：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+此操作會讀取包含 `place_bbox` R*Tree 索引的行政區地名詞典（`admin-global-priority.db`，先執行 `mailwoman gazetteer build admin` 再執行 `mailwoman gazetteer build fts` 建置），以及選用的 Who's On First 多邊形附屬資料庫（`wof-polygons.db` 或 `wof-polygons-*.db`）：
+
+```sh
+export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"
+export MAILWOMAN_WOF_POLYGONS_DB="$HOME/mailwoman-data/db/wof/wof-polygons.db"
+```
+
+即使沒有多邊形附屬資料庫，`placesIntersecting` 與 `mailwoman places` 仍可正常運作，並將每一列標記為 `containment: "bbox"`。
+
+## 1. 從 CLI 查詢邊界框
+
+將 `--bbox=minLon,minLat,maxLon,maxLat` 傳給 `mailwoman places`。當 `minLon` 為負數時，請使用 `=` 寫法，避免 Node 的旗標解析器將開頭的 `-` 誤判為另一個旗標：
+
+```sh
+npx mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --limit 5 --format text
+```
+
+使用 `admin-global-priority.db` 與 `wof-polygons-world-t0001-2026-11-25.db` 的實測輸出：
+
+```text
+bbox: [-0.2, 51.45, 0.05, 51.55] (5 places)
+  locality       London [wof:101750367] (contains, box=100.0%, place=12.1%, polygon)
+  region         Greater London [wof:1880762729] (contains, box=100.0%, place=12.1%, polygon)
+  macroregion    England [wof:404227469] (contains, box=100.0%, place=0.1%, polygon)
+  country        United Kingdom [wof:85633159] (contains, box=100.0%, place=0.1%, polygon)
+  macrocounty    Greater London [wof:1880762179] (overlaps, box=98.4%, place=11.9%, polygon)
+```
+
+省略 `--format text`（或傳入 `--format json`）可取得機器可讀的 JSON，其中包含各地點的 `ancestors` 層級譜系。傳入 `--placetypes locality,region` 可改以明確的地點類型清單覆寫 `--depth`。
+
+## 2. 在 TypeScript 中呼叫 `placesIntersecting` 與 `WOFPolygonStore`
+
+將此指令碼儲存為 `places-in-bbox.ts`：
+
+```ts
+import { placesIntersecting } from "@mailwoman/resolver-wof-sqlite/extent"
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+
+using adminDB = new DatabaseClient<WOFDatabase>(wofExtractPathsByName().adminGlobalPriority, { readOnly: true })
+const polygonsPath = await resolveDefaultPolygonsDatabasePath()
+using polygonStore = polygonsPath ? new WOFPolygonStore({ path: polygonsPath }) : null
+
+const places = placesIntersecting(
+	adminDB,
+	{ minLon: -0.2, minLat: 51.45, maxLon: 0.05, maxLat: 51.55 },
+	{ depth: "locality", limit: 5, polygonStore }
+)
+
+for (const place of places) {
+	console.log(
+		`${place.placetype} ${place.name} (wof:${place.id}) relation=${place.relation} ` +
+			`box=${(place.boxCoverageShare * 100).toFixed(1)}% containment=${place.containment}`
+	)
+}
+```
+
+`placesIntersecting` 的主要行為：
+
+- **跨越國際換日線的邊界框：** 當 `minLon > maxLon`（例如橫跨斐濟）時，查詢會自動沿 `±180°` 拆分並合併去重後的相符地點。
+- **單點查詢：** 零面積邊界框（`minLat === maxLat && minLon === maxLon`）會對 `WOFPolygonStore` 執行點在多邊形內測試，並將 `boxCoverageShare` 設為 `1`、`placeShareInBox` 設為 `0`。
+- **共用多邊形快取：** 單一 `WOFPolygonStore` 執行個體可在 `placesIntersecting`、`WOFReverseGeocoder` 與自訂空間檢查之間共用，預設快取最多 `4096` 筆（可由 `cacheCap` 設定）已解析的幾何圖形與球面面積。
+
+## 3. 使用選用的 `focus` 讓地址解析偏向可視範圍
+
+已掌握使用者地圖可視範圍或錨點座標的應用程式，可將選用的 `focus` 物件傳給 `parser.parse`：
+
+```ts
+import { createParser } from "mailwoman"
+
+await using parser = await createParser()
+
+const result = await parser.parse("Springfield", {
+	focus: { lat: 39.7817, lon: -89.6501, radiusKm: 50 },
+})
+
+console.log(result.kind.kind)
+```
+
+`focus` 接受 `{ lat, lon, radiusKm? }` 或 `{ bbox: { minLon, minLat, maxLon, maxLat } }`。省略時，解析器與定位器的行為維持不變。
+
+## 4. 從 MCP 用戶端查詢
+
+`@mailwoman/mcp` 預設將 `mailwoman_places_in_bbox` 註冊為唯讀工具。它會自動探索 `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db` 與 `wof-polygons*.db`，接受 `min_lon`、`min_lat`、`max_lon`、`max_lat`、選用的 `depth` 或 `placetypes` 以及 `limit`，並回傳附帶包含關係來源證明的排序地點清單。
+
+## 相關資源
+
+- [逆向地理編碼座標](./reverse-geocode.mdx)：將單一 `(lat, lon)` 座標解析為其所屬的行政層級。
+- [跨城市與國家排名並比較興趣點](./aggregate-pois.mdx)：在 `WOFPolygonStore` 之上建置依多邊形歸屬彙總的 POI 統計。
+- [使用 Mailwoman MCP 伺服器](./use-mcp.mdx)：將 `mailwoman_places_in_bbox` 與其他 MCP 工具一併註冊使用。

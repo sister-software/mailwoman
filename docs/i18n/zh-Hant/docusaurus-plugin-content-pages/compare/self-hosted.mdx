@@ -1,0 +1,144 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: 選擇自架地理編碼器
+description: 從全球資料 RAM 佔用、雲端託管適配性、建置時間與實務地址準確度等面向，比較 Nominatim、Pelias、Photon 與 Mailwoman。
+---
+
+import {
+	AllSelfHostedAccuracyChart,
+	ComparisonBarChart,
+	HostingFitGrid,
+} from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="self-hosted"
+	competitorName="自架引擎"
+	title="選擇自架地理編碼器"
+	subtitle="自架部署能將客戶地址保留在自有網路中，但多數開源地理編碼器都需要龐大的資料庫伺服器與耗時數日的索引建置。Mailwoman 在 60 秒內即可開始解析、以不到 1 GB RAM 執行全球檢索，並直接提供免建置索引的預建置 SQLite 檔案。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "記憶體與雲端適配 ↓", to: "#memory", variant: "secondary" },
+		{ label: "索引建置時間 ↓", to: "#setup-time", variant: "secondary" },
+	]}
+	stats={[
+		{ label: "全球資料 RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
+		{ label: "全球資料 RAM", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "全球索引建置",
+			competitorLabel: "Nominatim / Pelias",
+			competitorValue: "1–3 天",
+			mailwomanValue: "0 分鐘",
+		},
+		{ label: "商家名稱＋地址", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "94%" },
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "memory", label: "記憶體與雲端適配" },
+		{ id: "setup-time", label: "索引建置時間" },
+		{ id: "accuracy", label: "實務環境準確度" },
+		{ id: "deep-dives", label: "各引擎詳細指南" },
+	]}
+/>
+
+## 記憶體佔用、雲端運算總持有成本與各引擎適用場景 \{#memory\}
+
+記憶體需求決定了自架地理編碼器能部署在哪種環境，也決定了即便軟體本身免費開源，每個月實際須支付多少基礎設施成本。全球版 Nominatim（`128 GB+` RAM）或 Pelias（`75 GB` RAM）叢集光是雲端執行個體費用就高達每月 `$500–$1,000+`，尚未計入工程維運工時。Mailwoman 在不到 `1 GB` RAM 內直接讀取不可變的 SQLite 檔案，因此僅需每月 `$6–$24` 的輕量容器（依掛載國家配置對應磁碟空間）即可託管，而 22 MB 地址解析器更可直接於瀏覽器分頁內執行。
+
+<ComparisonBarChart
+	title="全球資料所需 RAM（越低越好）"
+	subtitle="Pelias、Photon 與 Mailwoman 採暖機實測記憶體；Nominatim 採官方全球最低規格。"
+	unit="GB"
+	domainMax={135}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 128,
+			label: "128 GB+ RAM",
+			note: "PostgreSQL 全球匯入要求 128 GB+ RAM 與 1 TB+ NVMe 磁碟。",
+		},
+		{
+			engine: "Pelias",
+			value: 75.3,
+			label: "75 GB RAM",
+			note: "六個容器與一個 Elasticsearch 叢集（約 437 GB 磁碟空間）。",
+		},
+		{
+			engine: "Photon",
+			value: 2.8,
+			label: "2.8 GB RAM",
+			note: "單一 Java 與 OpenSearch 容器（約 89 GB 磁碟空間）。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0.8,
+			label: "0.8 GB RAM",
+			note: "單一 Node.js 處理程序讀取唯讀 SQLite 檔案。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+<HostingFitGrid />
+
+## 零索引建置——60 秒內開始解析 \{#setup-time\}
+
+多數自架全球地理編碼器都需要先配置高規格主機、下載原始 OpenStreetMap 匯出檔，並耗費數天等待資料庫匯入工具完成。Mailwoman 透過 `npm` 安裝後不到一分鐘即可啟用神經網路解析器，地理編碼則直接開啟預先建置的唯讀 SQLite 國家或全球檔案，完全免去資料匯入與索引建置步驟。
+
+<ComparisonBarChart
+	title="全球資料匯入與索引建置時間（越低越好）"
+	subtitle="來源資料下載完成後的實際資料庫匯入與索引建立時間，不含硬體採購耗時。"
+	unit="小時"
+	domainMax={52}
+	data={[
+		{
+			engine: "Nominatim",
+			value: 48,
+			label: "24–72+ 小時",
+			note: "PostgreSQL 參數調校，外加耗時數日的全球資料匯入與索引建置。",
+		},
+		{
+			engine: "Pelias",
+			value: 36,
+			label: "18–48+ 小時",
+			note: "編排六個容器、載入五份資料集並建立 Elasticsearch 索引。",
+		},
+		{
+			engine: "Mailwoman",
+			value: 0,
+			label: "0 分鐘建置",
+			note: "npm install 後即可立即解析；掛載預建置 SQLite 資料包，無須匯入資料庫。",
+			isMailwoman: true,
+		},
+	]}
+/>
+
+## 實務環境地址準確度 \{#accuracy\}
+
+乾淨整齊的地址很容易處理，但真實使用者常會在街道前貼上商家名稱、加上公寓房號、省略逗號，或在搜尋框中輸入非地址文字。Mailwoman 在查詢座標前先以內嵌神經網路模型解析字串，並結合 26 國官方國家地址名錄與選用的 OpenStreetMap 圖層提供定位。
+
+<AllSelfHostedAccuracyChart />
+
+需要原始數據表與各國細部成績嗎？請閱讀[完整基準測試附錄](/evidence/comparisons)。
+
+## 深入比較各款引擎 \{#deep-dives\}
+
+- **[Nominatim vs Mailwoman](/compare/nominatim)** —— PostgreSQL 全球資源佔用、雜亂地址處理能力，以及無縫相容的 `@mailwoman/nominatim`。
+- **[Pelias 與 libpostal vs Mailwoman](/compare/pelias-and-libpostal)** —— 六容器 Elasticsearch 架構對比單一 SQLite 處理程序，加上瀏覽器解析與無縫相容的 `@mailwoman/libpostal`。
+- **[C libpostal vs Mailwoman](/compare/libpostal)** —— 2–4 GB 原生 C 解析器邊車服務對比 Mailwoman 可執行於 Node.js 與 WebAssembly 的 22 MB 全球位元組詞幹模型。
+- **[Photon vs Mailwoman](/compare/photon)** —— 本機速度、記憶體佔用、全球國家名錄覆蓋率，以及無縫相容的 `@mailwoman/photon`。
+- **[MapTiler vs Mailwoman](/compare/maptiler)** —— 將 MapTiler 或 Protomaps 向量圖磚與 Mailwoman 的本機解析器及公開固定費率自架授權搭配使用。
+
+<CompareCTA
+	heading="以不到 1 GB RAM 部署全球地理編碼"
+	lead="告別耗時數日的 PostgreSQL 匯入與六容器 Elasticsearch 叢集。依 AGPL 免費開始使用，或以每月固定 $250 取得商業授權。"
+	links={[
+		{ label: "比較 SaaS 地理編碼 API", to: "/compare" },
+		{ label: "估算自架與 API 節省金額", to: "/pricing#monthly-cost-calculator" },
+		{ label: "完整基準測試方法", to: "/evidence/comparisons" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

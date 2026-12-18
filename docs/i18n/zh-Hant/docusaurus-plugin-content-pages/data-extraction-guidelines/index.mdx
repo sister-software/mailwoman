@@ -1,0 +1,53 @@
+---
+title: 資料擷取準則
+description: 規範 Mailwoman 如何取得、篩選與授權地理及地址資料，以及社群貢獻資料來源所需符合的要求。
+---
+
+# 資料擷取準則
+
+最後更新日期：2026 年 12 月 1 日。
+
+本準則說明 Sister Software 如何為 Mailwoman 取得、篩選並授權地理參考資料與地址訓練語料庫，以及社群貢獻任何資料來源、配接器或擷取流程時必須符合的要求。
+
+## 1. 優先採用官方發布管道而非網頁爬蟲
+
+只要存在公開記錄的官方發布管道，Mailwoman 就會優先從中取得地理與地址資料，包含國家與地方層級的地址名錄、開放資料入口網站、INSPIRE 下載服務、OpenStreetMap 區域擷取檔、Who's On First、GeoNames、Overture Maps 及 Census TIGER。
+
+相較於自動化 HTML 爬蟲，應優先採用官方批次下載、附版本標記的封存檔及具文件說明的 API。
+
+## 2. 自動化擷取邊界
+
+若提案或實作使用自動化方式自網路來源擷取地理或郵政資料，擷取作業必須遵守以下邊界：
+
+- **僅限公開可觀察的事實資料：** 僅蒐集與地址解析及地理編碼相關之公開可觀察地理、郵政與地點事實（例如街道名稱、行政區界、郵遞區號、公共場館及公開機構地址）。排除非公開、受存取限制或私人空間的資料。
+- **遵守網站協議與條款：** 遵守《機器人排除協議》（`robots.txt`）、《網站地圖協議》（Sitemaps Protocol）、公開的速率限制及來源網站的服務條款。避免繞過驗證機制、存取控制或反爬蟲限制。
+- **最小化蒐集原則：** 僅擷取地址結構、來源出處或地理定位解析所需的欄位，並略過無關的頁面內容或使用者個人檔案。
+
+## 3. 排除個人資料
+
+如我們的[隱私權政策](/privacy#where-our-training-data-comes-from)所述，2026-09-30 之後建置的 Mailwoman 語料庫僅納入機構地址與公開地理紀錄，排除可識別自然人的地址。
+
+`packages/corpus/data/address-source-register.json` 中的每一項候選來源在匯入前都必須經過個人資料審查。語料庫建置管線會拒絕包含可識別自然人紀錄的來源（例如未明定公共機關地址邊界的獨資商號名錄），以及尚未經過審查的來源。
+
+## 4. 授權選擇與資料庫權利
+
+在任何資料集進入 Mailwoman 訓練語料庫或託管參考資料套件包之前，其授權條款必須先記錄並完成選擇登記於 `packages/corpus/data/address-source-register.json`：
+
+- **明確的操作授權涵蓋範圍：** 經選擇的授權決策須記錄發布者授予的權利是否涵蓋所執行的每一項操作（`transform`、`train`、`distribute-rows`、`distribute-derived` 與 `distribute-model`），以及是否允許商業使用。
+- **特定司法管轄區的資料庫權利：** 在承認特殊資料庫權利（sui generis database rights）的司法管轄區（包括歐盟、歐洲經濟區與英國），資料列必須取得發布者的明確授權。針對事實資料的公有領域或無著作權規則僅在該司法管轄區有明確文件依據時適用，且絕不得覆蓋發布者的限制性條款。
+- **原始來源驗證：** 應直接對照發布者自身的中繼資料或條款文件驗證授權，而非僅依賴次級彙整平台的標示。
+- **保留來源出處：** 於圖層清單、`PROVENANCE.json` 及 CycloneDX 資料物料清單中保留來源識別碼、發行版本年份、摘要雜湊值及必要的歸屬聲明。已發布的資料套件包清單請參閱[資料與授權](/product/data-and-licensing)。
+
+## 5. 社群貢獻的來源與擷取流程
+
+在開啟拉取請求以新增資料配接器、來源項目或擷取流程之前，請完成以下步驟：
+
+1. 在 [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) 開啟議題，載明發布者、下載網址、官方授權條款全文及個人資料範圍。
+2. 確認資料取得方式符合上述第 1 至第 4 節的規定，並符合[社群準則](/community-guidelines)與 [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md) 的貢獻條款。
+3. 納入來源出處中繼資料，使下游營運者能將每一項衍生構件追溯至其原始發布者與資料版本年份。
+
+## 6. 如何回報擷取或資料來源疑慮
+
+- 若欲請求從託管資料套件包或我們持有的語料庫中移除資料集或特定紀錄，請依[資料下架](/data-takedown)程序寄信至 [takedown@sister.software](mailto:takedown@sister.software)。
+- 若欲提交著作權侵權通知，請依[著作權下架](/copyright-takedown)程序寄信至 [dmca@sister.software](mailto:dmca@sister.software)。
+- 如對一般授權或資料來源有疑問，請寄信至 [hello@sister.software](mailto:hello@sister.software)。

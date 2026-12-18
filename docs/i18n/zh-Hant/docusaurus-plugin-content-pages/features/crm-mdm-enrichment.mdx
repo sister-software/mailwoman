@@ -1,0 +1,40 @@
+---
+title: CRM、MDM 與批次地址擴充
+description: 在您自有的 VPC 內對顧客資料表進行去重、在無共通識別碼的情況下串聯獨立名錄，並為數百萬筆資料倉儲紀錄進行地理編碼——享有永久座標儲存與零單筆計費。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="資料工程與 MDM"
+	title="清理、串聯並地理編碼數百萬筆資料列，告別 API 帳單與儲存期限"
+	lead="雜亂的地址資料表會悄悄破壞歸因分析、導致顧客重複帳單並卡住分析回填作業——而託管地理編碼器不是禁止永久儲存於資料庫，就是每百萬筆收取 $4,000–$12,155。Mailwoman 可在您自有的資料倉儲或 VPC 內以不到 1 GB RAM 運行，永久保存座標，並為每一列標註資料來源。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "預約諮詢通話", kind: "schedule" },
+		{ label: "批次地理編碼指南", to: "/guides/batch-geocode" },
+	]}
+/>
+
+## 解決阻礙分析團隊的三大資料品質難題
+
+- **在缺乏共通顧客識別碼的情況下串聯獨立資料表：** 帳務系統、CRM 匯出檔、州政府執照清單與行銷名單之間鮮少擁有共通外部鍵，而單純的字串比對無法配對 `350 5th Ave Ste 4B` 與 `350 Fifth Avenue #4B`。Mailwoman 會將每一列正規化為結構化元件，讓相同地址精準配對，同時絕不誤將不同公寓戶號（例如 `Apt 4A` 與 `Apt 4B`）合併。
+- **在 Postgres、Snowflake 或 BigQuery 中永久保存座標：** Google Maps 限制座標快取不得超過 30 天，Amazon Location 對永久儲存收取高達 8× 的加價（每百萬筆 $4,000），Smarty 則要求在取消訂閱後 30 天內刪除高精度地理編碼結果。Mailwoman 在本機結合 26 份寬鬆授權的國家地址名錄與 OpenStreetMap 進行解析，在每月固定 $250 授權下，擴充後的資料表永久歸您所有。
+- **不再默默將比對失敗的紀錄全部堆在市政府座標上：** 當街道無法命中時，Mailwoman 絕不會把城市中心點回退結果偽裝成屋頂級座標。每一筆資料列都會明確記錄解析精度層級、座標定位類型與資料集快照版本，讓下游模型與稽核人員確切掌握每一個座標點的精準度。
+
+## 真實政府名錄的實證案例
+
+在我們的[德州服務商名錄整合研究](pathname:///research/provider-registry-meets-usf)中，Mailwoman 在完全本機執行的環境下，對三份完全沒有共通串聯鍵值的政府公開資料集——國家服務商名錄、FCC 補助檔案與州政府執照清單——進行正規化與地理編碼，成功將真實機構對應至同一張地圖。您也可以透過[紐約資料來源稽核案例](pathname:///research/keep-the-receipt)，檢視逐列資料來源證明如何實際運作。
+
+若需要對照私有分店資料表或授權國家名錄進行資料擴充，且不得與開放資料集混用，Mailwoman 可將您的檔案掛載為獨立隔離的本機 SQLite 圖層（[建置私有地址圖層指南](/guides/bring-your-own-address-data)）。
+
+<FeatureCTA
+	heading="永久擴充並串聯您的資料倉儲表格"
+	lead="在 Postgres、Snowflake 或 BigQuery 中去除重複顧客紀錄、附加逐列來源憑證，並永久儲存地理座標。"
+	links={[
+		{ label: "德州名錄整合研究", to: "pathname:///research/provider-registry-meets-usf" },
+		{ label: "紐約資料來源稽核案例", to: "pathname:///research/keep-the-receipt" },
+		{ label: "匯入自有地址資料", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

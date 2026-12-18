@@ -1,0 +1,27 @@
+---
+title: 資料與授權
+description: 軟體授權、地理資料來源條款、出處標示要求，以及尚未釐清的權利議題。
+---
+
+# 資料與授權
+
+[軟體授權](/license)涵蓋授權人所控制的 Mailwoman 程式碼與模型產物。您可依 AGPL-3.0-only 或商業授權合約使用這些項目。無論選擇哪一種授權，均不會變更第三方元件或已下載地理資料的原定條款。商業模型訓練則需另簽合約。
+
+[模型來源證明紀錄](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/PROVENANCE.json)載明了各項訓練輸入資料，其中包含 OpenStreetMap。針對模型預測結果、查詢資料庫與客戶資料集的相關權利，仍須另行審查。
+
+## 資料包與其記錄條款 \{#data-bundles-and-their-recorded-terms\}
+
+| 資料包      | 資料來源條款與再散布前應確認事項                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `candidate` | 混合了 [Who's On First](https://www.whosonfirst.org/docs/licenses/)、[GeoNames](https://www.geonames.org/about.html)、[Overture Divisions](https://docs.overturemaps.org/attribution/) 與郵遞區號資料來源，其中包含北愛爾蘭的 OpenStreetMap 資料。部分輸入來源條款與確切的 Divisions 發行版本仍未釐清，請勿將整份資料包視為完全採寬鬆授權。 |
+| `poi`       | Overture Places 資料包記錄的授權為 CDLA-Permissive-2.0。請檢視該產物的來源聲明：Overture 亦列出採 Apache 授權的資料來源。                                                                                                                                                                                                                   |
+| `fr`        | 本資料包採用依 Licence Ouverte 2.0 授權的 [Base Adresse Nationale](https://adresse.data.gouv.fr/contenu-de-la-ban)。再散布前請確認出處標示方式及適用的授權選項。                                                                                                                                                                            |
+| `us`        | 聯邦 TIGER/Line 內插檔案要求註明美國人口普查局（Census Bureau）出處。獨立的美國地址座標點圖層則取材自 [National Address Database](https://www.transportation.gov/gis/national-address-database) 以及各州與各郡名錄。請逐一確認各發佈單位的條款，切勿假設所有貢獻資料皆屬公有領域。                                                          |
+
+請參閱對應產物的[已發佈資料包清單](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/mailwoman/data/published-bundles.json)與[資料物料清單（SBOM）](pathname:///sbom/mailwoman-data-12.7.0.cdx.json)。若缺少上游權利聲明或元件清單，請直接與權利人確認您的預計用途，並分別檢視檢索、訓練與再散布的授權許可。
+
+## OpenStreetMap 出處標示 \{#openstreetmap-attribution\}
+
+若您的公開服務使用 OpenStreetMap 查詢資料庫，請標註 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 並附上 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) 的連結。即使個別回應中已包含來源欄位，仍應將出處標示顯示於使用者容易找到的位置。[出處標示準則](https://osmfoundation.org/wiki/Attribution_Guidelines)與[地理編碼準則](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline)明確區分了單筆查詢結果與系統性擷取的差異。
+
+託管 API 對採用 OSM 資料的查詢設有上限，且批次回應不會包含 OSM 結果與佐證資訊。其[服務條款](/terms-of-service)禁止利用託管結果建置地址或地理資料庫。如需進行大量 OSM 資料處理，請從區域擷取檔在本機建置資料庫。如需選擇或移除特定來源，請參閱[資料擷取準則](/data-extraction-guidelines)與[資料下架流程](/data-takedown)。

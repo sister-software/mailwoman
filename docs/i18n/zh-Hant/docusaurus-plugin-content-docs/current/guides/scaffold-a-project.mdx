@@ -1,0 +1,69 @@
+---
+title: 使用 create-mailwoman 建立專案鷹架
+description: 透過 npm create mailwoman 一鍵初始化可立即執行的瀏覽器結帳、Docker API、無縫相容代理、資料倉儲去重或私有 BYOD 地址圖層專案。
+role: guide
+verified-with: "create-mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# 使用 `create-mailwoman` 建立專案鷹架
+
+一行指令即可產生可直接運行的 Mailwoman 起始儲存庫，省去手動串接套件、設定 TypeScript 組態、打包 Vite Worker 或撰寫 Docker Compose 檔案的繁瑣步驟。
+
+`create-mailwoman` 與 `mailwoman`（`13.0.0`）同步發佈於 npm，內建五套範本，涵蓋瀏覽器端地址解析、自託管容器、相容 API 無縫代理、批次去重以及私有地址圖層。
+
+## 前置需求
+
+- <NodeRequirement /> 與 `npm`（或 `yarn` / `pnpm`）。
+- 若選擇 `api-docker` 範本，須備妥 Docker 或 Podman。
+
+## 1. 執行互動式專案產生器
+
+在您想建立專案的目錄中執行 `npm create mailwoman`：
+
+```sh
+npm create mailwoman
+```
+
+系統會詢問目標目錄與範本，寫入專案檔案，並印出接下來的安裝與啟動指令。
+
+若要在指令碼或 CI 中略過互動提示，請直接傳入目錄名稱、`--template` 與 `--yes`：
+
+```sh
+npm create mailwoman my-app -- --template checkout-browser --yes
+cd my-app
+npm install
+npm run dev
+```
+
+## 2. 選擇範本
+
+| 範本                 | 使用技術堆疊與套件                                                                | 適用情境                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `checkout-browser`   | Vite、TypeScript、`@mailwoman/browser-runtime`（`ParserWorkerClient`）、WASM SIMD | 網頁結帳或註冊表單需要在用戶端執行單欄地址解析，零伺服器呼叫。                                      |
+| `api-docker`         | Docker Compose、`ghcr.io/sister-software/mailwoman`、煙霧測試指令碼               | 需要容器化的 Mailwoman HTTP 與 OGC 伺服器，搭配唯讀資料掛載與 `MAILWOMAN_DATA_POLICY` 設定。        |
+| `drop-in-proxy`      | Mailwoman 相容伺服器（Nominatim、Photon 或 libpostal）與差異比對指令碼            | 正在從現有 Nominatim、Photon 或 libpostal 用戶端遷移，並希望在正式切換前進行影子流量比對。          |
+| `warehouse-dedupe`   | Node.js、`mailwoman`、`@mailwoman/match`                                          | 需要對批次 CSV 或 JSONL CRM 地址執行解析，並搭配 Fellegi-Sunter 分群與成對評分進行去重。            |
+| `byod-address-layer` | Node.js、`mailwoman`、`@mailwoman/geocoder-service/os`（選用 `--with-os`）        | 需要從自訂 CSV 或 OS AddressBase 檔案建置私有 SQLite 地址點圖層，並透過 OGC API Features 提供服務。 |
+
+若希望範本同時接好 Ordnance Survey Data Hub API 委派功能，請在使用 `byod-address-layer` 時一併傳入 `--with-os`。
+
+## 3. 需要時選擇非 Node 起始範本
+
+若您的應用程式採用 Python 或 Rust 而非 TypeScript 或 JavaScript，請使用對應語言的專用起始範本，而非 `create-mailwoman`：
+
+- **Python（`uv` + Copier）：** `uvx copier copy gh:mailwoman/python-starter my-app`（參閱[使用 Python 與 Rust HTTP 用戶端](./use-python-and-rust-clients.mdx)）。
+- **Rust（`cargo-generate`）：** `cargo generate gh:mailwoman/rust-starter`（參閱[使用 Python 與 Rust HTTP 用戶端](./use-python-and-rust-clients.mdx)）。
+
+## 授權條款
+
+`create-mailwoman` 工具本身採用 `AGPL-3.0-only OR LicenseRef-Commercial` 雙重授權。其產生的起始樣板檔案預設標示為 `UNLICENSED`，以免鷹架樣板程式碼將 AGPL 條款加諸於您的應用程式原始碼。由產生專案所安裝的執行期 `@mailwoman/*` 套件仍保留其各自的授權條款。
+
+## 相關資源
+
+- [在瀏覽器中解析地址](./parse-in-browser.mdx)說明 `checkout-browser` 所使用的 `@mailwoman/browser-runtime` 細節。
+- [在容器中部署伺服器](./deploy.mdx)說明 `api-docker` 所使用的正式環境容器旗標。
+- [比對與去除重複地址紀錄](./match-records.mdx)說明如何調校 `warehouse-dedupe` 使用的 `@mailwoman/match`。
+- [建置私有地址圖層與整合 Ordnance Survey API](./bring-your-own-address-data.mdx)適用於 `byod-address-layer`。
+- [使用 Python 與 Rust HTTP 用戶端](./use-python-and-rust-clients.mdx)說明 Python 與 Rust 起始範本。

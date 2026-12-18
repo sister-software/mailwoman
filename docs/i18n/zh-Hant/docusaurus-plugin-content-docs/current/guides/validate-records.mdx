@@ -1,0 +1,111 @@
+---
+title: 依應用程式原則檢查已解析紀錄
+description: 利用必填元件與 ZIP Code 格式規則，將已解析的美國街道地址紀錄分類為 pass、fail 或 unknown。
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# 依應用程式原則檢查已解析紀錄
+
+當應用程式在接收已解析的 <Country code="US" /> 街道地址前，需要一套明確的完整性檢查機制時，請使用此流程。本範例要求每筆紀錄各具備一個 `house_number`、`street`、`locality`、`region` 與 `postcode` 元件，接著檢查郵遞區號是否符合 <Country code="US" /> ZIP Code 格式。這些屬於本範例的應用程式規則，與郵政機構所採用的規則彼此獨立。
+
+當所有必填元件皆剛好出現一次且郵遞區號符合 ZIP Code 格式時，檢查回傳 `pass`；當必填元件皆存在但郵遞區號格式不符時，回傳 `fail`；當輸入、國家、解析證據或任一必填元件缺漏或有歧義時，回傳 `unknown`。解析出的元件本身仍可能有誤，因此 `pass` 僅代表該筆紀錄通過了此原則的存在性與格式檢查。
+
+## 前置需求
+
+<CommonPrerequisites />
+
+安裝解析器與 codex 套件。codex 套件匯出了 ZIP Code 格式檢查函式：
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+解析器與 ZIP Code 格式檢查皆不需地理編碼資料庫即可執行。套用本原則前，請務必從應用程式自有的國家欄位取得 `countryCode: "US"`；若改由郵遞區號格式反推國家，會導致原則陷入循環論證。針對其他地址類型或國家，請相應調整必填標籤與郵遞區號檢查函式。
+
+## 1. 儲存檢查原則與範例
+
+將以下完整檔案儲存為 `validate-records.ts`：
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` 會依標籤彙整所有元件值，包含巢狀節點與重複出現的標籤。當必填標籤缺漏或重複出現時，本原則一律視為 `unknown`，因為該次解析無法為該必填條件提供單一明確的值。解析器回報階段錯誤時同樣判定為 `unknown`。若載入或執行解析器過程擲出例外狀況，指令碼會直接中止，使運作失敗以錯誤形式浮現，而非偽裝為原則判定結果。
+
+## 2. 執行檢查
+
+```sh
+node validate-records.ts
+```
+
+指令碼輸出如下：
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+針對 `350 5th Ave, New York, NY 10118`，解析器回傳了全部五個必填標籤。針對 `350 5th Ave, New York, NY 1011`，解析器回傳 `postcode: "1011"`，且 `isZipCode("1011")` 回傳 `false`。針對 `350 5th Ave, New York, NY`，解析器未回傳 `postcode` 節點，因此原則將該需求判定為 `unknown`。
+
+## 3. 將結果套用至您的工作流程
+
+僅針對上述的存在性與郵遞區號格式原則採信 `pass`。將 `fail` 紀錄連同記錄的原因送往修正流程；當結果為 `unknown` 時，向來源索取缺漏欄位或人工審核解析結果。務必將原始輸入與判定結果一併保存，方便審核人員核對解析器實際讀取到的內容。
+
+語法合規的 ZIP Code 仍可能是尚未配發的號碼。至於建築物是否實際存在或可收受郵件，則須仰賴郵政與地理資料判斷。地理編碼使用獨立的地理資料，並回報其自身的候選項目與座標佐證資訊。將地理編碼佐證納入驗收原則前，請先閱讀[信心分數與限制說明](../explanation/confidence-and-limits.mdx)，並參閱[結果結構描述](../reference/schema.mdx)了解各元件標籤與 `faults` 欄位。

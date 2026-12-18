@@ -1,0 +1,159 @@
+---
+title: HTTP 介面
+description: 具版本號的 HTTP 結構描述、原生批次解析與反向地理編碼路由、現行原生地理編碼欄位，以及已發行的 libpostal 回應範例。
+role: reference
+source-of-truth: published 11.0.0 OpenAPI documents, packages/api/lib/operations and packages/api/lib/routes.ts, packages/mailwoman/lib/engine/reverse.ts, and the published 11.3.0 @mailwoman/libpostal response
+verified-with: published 11.0.0 OpenAPI snapshots, native API routes and unit tests checked 2026-12-16, and @mailwoman/libpostal v11.3.0 on Node.js v24.22.3 and Linux x64 checked 2026-11-26
+---
+
+# HTTP 介面
+
+本參考文件涵蓋原生 HTTP API 與三個相容性 API。點選結構描述連結即可檢視完整的參數與回應欄位，或向執行中的伺服器發送 `GET /openapi.json` 請求，以取得該伺服器確切的 OpenAPI 3.1 文件。
+
+| 介面           | 套件                                      | OpenAPI 3.1 文件                                                 |
+| -------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| 原生           | `@mailwoman/api`，由 `mailwoman` 提供服務 | [原生結構描述](pathname:///openapi/v11.0.0/mailwoman.json)       |
+| Nominatim 相容 | `@mailwoman/nominatim`                    | [Nominatim 結構描述](pathname:///openapi/v11.0.0/nominatim.json) |
+| Photon 相容    | `@mailwoman/photon`                       | [Photon 結構描述](pathname:///openapi/v11.0.0/photon.json)       |
+| libpostal 相容 | `@mailwoman/libpostal`                    | [libpostal 結構描述](pathname:///openapi/v11.0.0/libpostal.json) |
+
+各套件的伺服器都會在其基底 URL 下的 `GET /openapi.json` 路徑提供專屬的 OpenAPI 文件。`mailwoman serve` 的指令旗標請參閱 [CLI 指令參考](./cli.mdx)。若啟動前檢查既找不到候選資料庫，也找不到適用的 Who's On First 資料庫，`mailwoman serve` 會在開始監聽前結束執行。資料前置條件與安裝檢查請參閱[資料與語系設定](./data-and-locales.mdx)。
+
+## 原生路由
+
+原生結構描述宣告了下列操作。回應名稱對應[原生 OpenAPI 文件](pathname:///openapi/v11.0.0/mailwoman.json)中 `components.schemas` 底下的結構定義。狀態碼欄位列出除 200 以外的已宣告回應狀態碼；執行期錯誤仍可能回傳其他狀態碼。
+
+| 方法與路徑          | 請求欄位                                                         | 200 回應結構                | 其他已宣告狀態碼 |
+| ------------------- | ---------------------------------------------------------------- | --------------------------- | ---------------- |
+| `GET /parse`        | 查詢參數 `address`、`debug`、`input_mode`。                      | `StampedParseResponse`      | 400, 501         |
+| `POST /parse`       | JSON 必填 `address`；選填 `debug`、`input_mode`。                | `StampedParseResponse`      | 400, 501         |
+| `POST /parse/batch` | JSON 必填 `addresses`；選填 `debug`、`input_mode`。              | `StampedParseBatchResponse` | 400, 413, 501    |
+| `POST /geocode`     | JSON 必填 `address`；選填 `bias`、`include_tree`、`input_mode`。 | `StampedGeocodeResponse`    | 400, 429, 503    |
+| `POST /batch`       | JSON 必填 `addresses`；選填 `input_mode`。                       | `StampedBatchResponse`      | 400, 413, 503    |
+| `GET /reverse`      | 查詢參數必填 `lat`、`lon`；選填 `layers`、`limit`。              | `StampedReverseResponse`    | 400, 503         |
+| `POST /reverse`     | JSON 必填 `lat`、`lon`；選填 `layers`、`limit`。                 | `StampedReverseResponse`    | 400, 503         |
+| `POST /resolve`     | JSON 必填 `tree`；選填 `opts`。                                  | `StampedResolveResponse`    | 400, 503         |
+| `POST /format`      | JSON 必填 `components` 與 `country`；選填 `options`。            | `StampedFormatResponse`     | 400              |
+| `POST /reload`      | 未宣告請求主體。                                                 | `ReloadResponse`            | 503              |
+| `GET /health`       | 未宣告請求欄位。                                                 | `HealthResponse`            | 未列出。         |
+| `GET /metrics`      | 未宣告請求欄位。                                                 | `MetricsSnapshot`           | 未列出。         |
+
+解析回應結構包含 `input`、`components`、`tree` 與 `debug`。`GeocodeResponse` 結構定義了 `lat`、`lon`、`resolution_tier` 以及其他座標與佐證欄位。[結果結構（Schema）](./schema.mdx)說明這些欄位在各自所屬介面中的意義。`GET /health` 宣告 `status` 與 `uptime_s`。成功的健康檢查回應僅表示 HTTP 應用程式可正常回應，並不會驗證地理編碼資料是否存在。
+
+原生的 `APIError` 結構要求 `error` 為字串，且 `detail` 為字串或 `null`。OpenAPI 文件將 400 對應至無效的原生輸入、413 對應至超過設定上限的批次請求、501 對應至應用程式未設定解析方法，503 則對應至相關路由已宣告的地理編碼或定位解析方法無法使用。結構描述未針對上表中的原生操作列出 500 回應，但執行期失敗仍可能回傳其他狀態碼。
+
+### 批次解析（`POST /parse/batch`）
+
+`POST /parse/batch` 可在單一請求中解析地址字串陣列，並回傳與 `POST /batch` 封裝結構一致的有序結果。
+
+| 欄位         | 型別與預設值                                                           | 效果                                                        |
+| ------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `addresses`  | 必填字串陣列，每筆最多 1,024 個字元。                                  | 依序解析每筆輸入。空陣列回傳 `200` 與 `{ "results": [] }`。 |
+| `debug`      | 選填布林值，預設為 `false`。                                           | 設為 `true` 時，在每一筆成功的資料列附上 XML 診斷報告。     |
+| `input_mode` | 選填 `"formatted"`、`"fragmented"` 或 `"auto"`；預設為 `"formatted"`。 | 為批次中的所有資料列選取輸入模式。                          |
+
+當個別資料列為空白或解析失敗時，`results` 中的每個元素會是 `ParseResponse`（`input`、`components`、`tree`、`debug`）或 `BatchRowError`（`input`、`error`），單筆失敗僅隔離於自身位置。此路由套用與 `POST /batch` 相同的列數上限：獨立執行 `@mailwoman/api` 時預設為 `500`，在 `mailwoman serve` 下則依 `MAILWOMAN_BATCH_MAX` 設定（預設 `1,000`）；當 `addresses.length` 超過上限時回傳 `413`，未設定解析方法時則回傳 `501`。
+
+### 反向地理編碼（`GET /reverse`、`POST /reverse`）
+
+`GET /reverse` 與 `POST /reverse` 會將 WGS-84 座標解析為涵蓋該點的 Who's On First 行政階層，並由最深層至最淺層排序。
+
+| 欄位     | `GET /reverse` 查詢參數                             | `POST /reverse` JSON 欄位            | 效果                                                                                 |
+| -------- | --------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `lat`    | 必填有限十進位數，範圍 `[-90, 90]`。                | 必填數字，範圍 `[-90, 90]`。         | WGS-84 十進位度數緯度。                                                              |
+| `lon`    | 必填有限十進位數，範圍 `[-180, 180]`。              | 必填數字，範圍 `[-180, 180]`。       | WGS-84 十進位度數經度。                                                              |
+| `layers` | 選填以逗號分隔的地點類型（placetype，最多 16 項）。 | 選填最多 16 個非空地點類型字串陣列。 | 將 `hierarchy` 限縮於符合的 Who's On First 地點類型（例如 `locality` 與 `region`）。 |
+| `limit`  | 選填 `1` 至 `64` 的整數。                           | 選填 `1` 至 `64` 的整數。            | 限制回傳的階層項目數量，由最深層優先。                                               |
+
+狀態碼 `200` 回應包含 `lat`、`lon`、`containment`（`"polygon"` 或 `"approximate"`）以及 `hierarchy`（各項目包含 `id`、`name`、`placetype`、`country`、`lat`、`lon` 與 `distanceKm`）。無效或超出範圍的座標、無效的 `limit` 值，或超過 16 項的 `layers` 均會回傳 `400`。
+
+在 `mailwoman serve` 下，`/reverse` 需要包含 `place_bbox` R\*Tree 的 Who's On First 行政區資料庫（位於 `$MAILWOMAN_DATA_ROOT/db/wof/` 下的 `admin-global-priority.db`，或由 `MAILWOMAN_WOF_ADMIN_DB` 指定的路徑）。選用的多邊形輔助資料庫（位於 `$MAILWOMAN_DATA_ROOT/db/wof/` 下的 `wof-polygons.db`，或由 `MAILWOMAN_WOF_POLYGONS_DB` 指定）可啟用多邊形邊界檢查；若未安裝，所有比對結果皆回報 `containment: "approximate"`。若未安裝具備 `place_bbox` 的行政區資料庫，`GET /reverse` 與 `POST /reverse` 皆會回傳 HTTP `503`：
+
+```json
+{
+	"error": "reverse geocoder not available",
+	"detail": "/reverse requires an admin database with place_bbox (admin-global-priority.db or MAILWOMAN_WOF_ADMIN_DB)"
+}
+```
+
+### 額外的原生地理編碼欄位
+
+`POST /geocode` 亦接受範圍限定、結果類型與語法樹選項。如需完整結構描述，請向您的伺服器發送 `GET /openapi.json`。
+
+| 欄位             | 型別與預設值                                                                                                   | 效果                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`         | `{ id: 正數 Who's On First 整數, scope?: "hard" \| "soft" }` 或 `null`。預設為 `null`，`scope` 預設為 `hard`。 | `hard` 範圍僅允許該父層及其上下層行政區；`soft` 範圍則優先排序該父層及其所屬國家內的地點。若父層 ID 不存在，請求將失敗。                            |
+| `outcome_hint`   | 選填結果類型（outcome-kind）字串。                                                                             | 將符合提示的候選項目排在前面，但不移除其他項目。若輸入文字最終選出其他結果類型，回應會在建議項目（advisories）中加入 `outcome_hint_unsatisfied`。   |
+| `outcome_filter` | 選填結果類型字串陣列。                                                                                         | 僅允許符合至少一種指定類型的地點。若篩選條件沒有符合的地點，可能回傳 `outcome_filter_empty`。若提供未知類型，或提示類型遭篩選條件排除，請求將失敗。 |
+| `include_tree`   | 布林值，預設為 `false`。                                                                                       | 設為 `true` 時包含解碼後的地址樹；否則 `tree` 為 `null`。                                                                                           |
+
+[請求宣告](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/address.ts)將 `address` 限制為最多 1,024 個字元，並將 `input_mode` 預設為 `auto`。`bias` 清單預設為空，最多接受八個座標點，每個點包含緯度、經度，以及上限為 1 的選填正數權重。
+
+對應的地理編碼回應會額外附上 `support`，即符合解析後國家與輸入書寫系統的[支援目標](./support.mdx)；若查詢落在已宣告的支援目標之外，則為 `null`。`POST /batch` 會在每一筆成功的地理編碼列中加入相同欄位，而錯誤列則保留其 `input` 與 `error` 欄位。[批次請求宣告](https://github.com/sister-software/mailwoman/blob/v11.5.0/packages/api/lib/operations/geocode/batch.ts)會維持與輸入相同的結果順序，其 `input_mode` 預設為 `formatted`。獨立 API 的預設上限為 500 筆地址；`mailwoman serve` 另提供 `MAILWOMAN_BATCH_MAX` 設定，預設為 1,000 筆。超過上限的請求會回傳 413。
+
+當對應的結果類型請求無法使用時，此路由會回傳 400，並附帶 `error: "unknown_outcome"`、`"hint_outside_filter"`、`"missing_outcome_tables"` 或 `"outcome_vocabulary_unavailable"`，錯誤中的 `detail` 則提供具體原因。在尚未建置結果類型資料表的舊版資料上，結果類型請求可能會被拒絕，但一般地理編碼仍可正常運作。
+
+當未設定地理資料或地理編碼引擎時，`POST /geocode` 會回傳 HTTP `503`：
+
+```json
+{
+	"method": "POST",
+	"path": "/geocode",
+	"contentType": "application/json",
+	"body": { "address": "1600 Pennsylvania Avenue NW, Washington, DC 20500" }
+}
+```
+
+```json
+{
+	"status": 503,
+	"contentType": "application/json",
+	"body": {
+		"error": "geocoder not available",
+		"detail": "install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	}
+}
+```
+
+[啟動 Mailwoman HTTP 伺服器](../tutorials/run-a-server.mdx)示範在安裝資料後啟動伺服器所回傳的實際回應。
+
+## 相容性路由
+
+已發行的相容性文件宣告了下列路由。「關鍵輸入」欄位標示用於選擇操作的參數；每個連結的結構描述皆列出完整的選填參數與回應欄位；「已宣告狀態碼」欄位則包含 200 及該路由宣告的其他狀態碼。
+
+| 介面      | 方法與路徑     | 關鍵輸入                    | 200 回應                                          | 已宣告狀態碼       |
+| --------- | -------------- | --------------------------- | ------------------------------------------------- | ------------------ |
+| Nominatim | `GET /search`  | `q` 或結構化地點查詢欄位。  | Nominatim 結果陣列或指定格式。                    | 200, 500, 501      |
+| Nominatim | `GET /reverse` | `lat`、`lon`。              | 單一結果或 `null`。                               | 200, 400, 500, 501 |
+| Nominatim | `GET /lookup`  | `osm_ids`。                 | Nominatim 結果陣列。                              | 200, 500, 501      |
+| Nominatim | `GET /status`  | 無。                        | `NominatimStatus`。                               | 200, 500           |
+| Photon    | `GET /api`     | `q`。                       | `PhotonResponse` 圖徵集合（feature collection）。 | 200, 400, 500, 501 |
+| Photon    | `GET /reverse` | `lat`、`lon`。              | `PhotonResponse` 圖徵集合。                       | 200, 400, 500, 501 |
+| libpostal | `GET /parse`   | `query` 或 `address`。      | 有序元件陣列。                                    | 200, 400, 500      |
+| libpostal | `POST /parse`  | JSON `query` 或 `address`。 | 有序元件陣列。                                    | 200, 400, 500      |
+| libpostal | `GET /expand`  | `address`。                 | `ExpandResponse`。                                | 200, 400, 500, 501 |
+| libpostal | `POST /expand` | JSON `address`。            | `ExpandResponse`。                                | 200, 400, 500, 501 |
+
+每份相容性文件亦宣告 `GET /` 為狀態碼 200 的 HTML 說明頁。在這些快照中，Nominatim 與 libpostal 的錯誤結構要求包含 `error` 字串；Photon 的已宣告錯誤回應則使用包含必填 `type`、`features` 與 `message` 欄位的圖徵集合。各套件的路由處理程式會透過專屬的請求轉接器讀取相容性查詢參數，因此 OpenAPI 參數清單僅描述文件化介面，未必涵蓋處理程式實際可能接受的所有拼寫變體。
+
+### libpostal 解析回應範例
+
+於連接埠 7805 啟動 `@mailwoman/libpostal`（無須地理資料庫，詳見[相容性指南](../guides/use-a-compatible-http-client.mdx)），並發送解析請求：
+
+```sh
+curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d '{"query":"781 Franklin Ave Crown Heights Brooklyn NYC NY 11216 USA"}'
+```
+
+```json
+[
+	{ "label": "house_number", "value": "781" },
+	{ "label": "road", "value": "Franklin Ave Heights" },
+	{ "label": "city", "value": "Crown" },
+	{ "label": "city", "value": "Brooklyn NYC" },
+	{ "label": "state", "value": "NY" },
+	{ "label": "postcode", "value": "11216" },
+	{ "label": "country", "value": "USA" }
+]
+```
+
+此回應包含兩筆 `city` 項目。若用戶端原本預期每個標籤僅對應單一值，請在切換基底 URL 之前先妥善處理該陣列。相容性指南亦涵蓋地址展開（expansion）路由。

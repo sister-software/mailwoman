@@ -1,0 +1,53 @@
+---
+title: 檢視地理編碼結果的佐證資訊
+description: 檢視已儲存的結果、確認其資料與模型版本，並將授權或資料更正問題轉交適當窗口。
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# 檢視地理編碼結果的佐證資訊
+
+記錄回應中的座標佐證欄位、支撐該結果的已安裝資料，以及尚未釐清的授權問題。
+
+## 前置需求
+
+- 將完整的 `GeocodeResult` 儲存為 `result.json`，並一併保存原始查詢、命令或 API 請求，以及任何定位解析器追蹤紀錄。分享前請先檢查是否含有私人地址。
+- 使用當初產生該結果的同一套安裝環境與資料根目錄。已發佈登錄清單中列出的資料包，未必已安裝於此環境中。
+- 記錄該次請求當下的套件、模型權重與資料版本。日後重新安裝可能會選取不同的檔案版本。
+
+## 1. 讀取選定座標的佐證欄位
+
+在已儲存的回應中檢視 `lat`、`lon`、`resolution_tier`、`epistemic_status`、`coordinate_source`、`uncertainty_m`、`candidates` 與 `derivation`。請完整保留 `null` 值：`coordinate_source` 為 `null` 表示此回應未對選定座標提供資料列層級的來源戳記，並不代表資料缺失或未經授權；`derivation` 為 `null` 則表示呼叫端未針對該次投影提供定位解析器追蹤接收器（trace sink）。
+
+請參閱[結果結構描述](../reference/schema.mdx#geocode-result-and-provenance)解讀各欄位意義，並將原始輸入與選定座標和可辨識參考資料的預期結果進行比對。若回應採用的座標並未遵循所有解析出的元件，請檢查 `unfollowed_components`。
+
+## 2. 記錄已安裝的成品識別資訊
+
+在該次請求所使用的資料根目錄下執行以下指令：
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+保存指令輸出與結束狀態碼。`data status` 會回報已選取的資料包檔案，`doctor --verbose` 則會回報解析出的資料根目錄與資料庫設定。若指令無法檢查資料根目錄，請將該失敗記錄為「未知成品識別資訊」。各資料包的查詢語法與結束碼請參閱[檢查安裝狀態](../reference/data-and-locales.mdx#check-an-installation)。
+
+## 3. 核對預期用途適用的來源條款
+
+使用或再散布資料前，請先確認已安裝成品及其來源紀錄。閱讀[已發佈資料包條款](/product/data-and-licensing#data-bundles-and-their-recorded-terms)，以及成品本身的清單（如有提供）。將發布單位、來源版本日期、署名要求、授權條款表示式，以及尚未釐清的元件層級權利分項記錄，並請資料負責人或法務審查人員判斷這些條款是否允許預期用途。資料列上的 `coordinate_source` 本身並非授權許可。
+
+若安裝環境包含權重套件，請執行 `mailwoman license attribution` 並保存其輸出。該指令回報的是已安裝套件來源證明檔案中的署名資訊，並不會檢查下載至資料根目錄的參考資料庫。若安裝了 OpenStreetMap 地址點圖層，請結合圖層清單與步驟 2 的 `doctor --verbose` 輸出，分別記錄該查詢資料庫的來源、授權條款與署名要求。[OpenStreetMap 署名聲明](/product/data-and-licensing#openstreetmap-attribution)說明了使用該圖層的服務所涉及的公開署名事項。
+
+## 4. 附上可公開的證據提交更正回報
+
+若結果與可辨識來源相互衝突，請依循[回報解析或地理編碼問題](./report-a-problem.mdx)辦理，提供確切輸入、預期與觀測的座標或元件、第一個可見差異、套件與資料版本，以及預期結果的參考來源。公開回報前請移除私人地址資料；若涉及可利用的安全性漏洞，請使用私密安全性回報管道。
+
+## 審查完成檢查
+
+完整的檢視紀錄應包含原始輸入、回應內容、執行環境與模型識別資訊、已安裝成品識別資訊（或明確標記為未知）、預期結果的參考來源，以及權利決策負責人。即使回應未選出座標或缺乏來源戳記，只要將這些欄位如實保留為 `null`，依然是有效的檢視紀錄。完整的地理編碼範例請參閱[對地址檔案進行地理編碼](../tutorials/geocode-a-file.mdx)。
+
+## 限制
+
+單筆回應並未包含從每個上游發佈來源到每個候選項目的完整追溯鏈，已安裝成品與其條款仍須個別檢視。上述指令無法證明來源資料的時效性、座標精準度，或使用受限資料的合法權限；提出這類主張前，請向資料負責人申請針對特定成品的審查。

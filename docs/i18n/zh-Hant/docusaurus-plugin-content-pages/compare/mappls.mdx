@@ -1,0 +1,218 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman 對比 Mappls (MapmyIndia)
+description: 比較 Mailwoman 與 Mappls (MapmyIndia) Search 及 Geocoding API、Mappls Pin 與 DIGIPIN 整合在客製報價、快取限制、開放資料儲存及離線本機解析上的差異。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Mappls"
+	title="Mappls (MapmyIndia) 對比 Mailwoman"
+	subtitle="Mappls (MapmyIndia) 維護專有的印度門戶級與鄉村測繪資料、6 碼 Mappls Pin 以及車載導航 SDK。團隊選擇 Mailwoman，是為了在 Node.js 或瀏覽器中離線解析地址、以確定性演算法解碼印度郵政 DIGIPIN 代碼、永久儲存開放資料座標，並享有公開透明的固定費率授權。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較功能差異 ↓", to: "#compare", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "正式環境 API 定價",
+			competitorLabel: "Mappls",
+			competitorValue: "客製專案報價",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "座標儲存權",
+			competitorLabel: "Mappls",
+			competitorValue: "禁止擷取資料",
+			mailwomanValue: "永久儲存",
+		},
+		{
+			label: "印度郵政 DIGIPIN",
+			competitorLabel: "Mappls",
+			competitorValue: "託管 API / SDK",
+			mailwomanValue: "內建離線編解碼",
+		},
+		{
+			label: "獨立地址解析器",
+			competitorLabel: "Mappls",
+			competitorValue: "無",
+			mailwomanValue: "22 MB 本機模型",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "比較總覽" },
+		{ id: "why-switch", label: "團隊轉換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Mappls (MapmyIndia)"
+	competitorPoints={[
+		"您需要涵蓋印度城鄉的專有門戶級、建物與村落測繪資料，或 6 碼 Mappls Pin 短碼。",
+		"您需要嵌入式印度車載導航、360 度 RealView 街景影像或 Mappls 行動地圖 SDK。",
+		"您的團隊已準備簽署企業級 API 授權合約，並遵循 Mappls 的署名與反資料擷取條款。",
+	]}
+	mailwomanPoints={[
+		"您希望享有公開透明的固定費率自架定價（免費 AGPL 或每月 $250 商業授權），而非超出入門額度後改採企業客製報價。",
+		"您需要依開放資料授權將座標永久存入 Postgres、Snowflake 或 CRM，不受反規避計費之快取條款限制。",
+		"您需要在自有 VPC、容器或瀏覽器分頁中運作 22 MB 離線神經網路解析器與確定性印度郵政 DIGIPIN 解碼，零客戶 PII 外流。",
+		"您需要涵蓋 215+ 個地區的單一全球地址解析器，並透過自帶 SQLite 圖層（BYOD）掛載私有的印度配送或據點資料表。",
+	]}
+/>
+
+## 比較總覽 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Mappls"
+	caption="Mappls (MapmyIndia) 對比 Mailwoman 比較表"
+	groups={[
+		{
+			title: "印度覆蓋率與數位地址編碼",
+			rows: [
+				{
+					topic: "印度地址精細度",
+					competitor: {
+						value: "✓ 專有門戶級與村落資料",
+						detail: "C.E. Info Systems 維護印度專有的門戶級、地標與村落測繪資料，並同時提供涵蓋 238 個國家的全球 API。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "城市目標深度＋DIGIPIN / OSM / BYOD",
+						detail:
+							"Mailwoman 目前登錄的 `IN`（`en-Latn`）支援目標為 `locality`（城市／區域）深度，並可搭配選用 OpenStreetMap 與客戶私有 BYOD SQLite 圖層。",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Mappls Pin 對比 DIGIPIN / DHRUVA",
+					competitor: {
+						value: "專有 6 碼 Pin＋DIGIPIN SDK",
+						detail:
+							"依據與印度郵政部簽署的合作備忘錄，將 MapmyIndia 專有的 6 碼 Mappls Pin 與印度郵政 10 碼 DIGIPIN 網格結合。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 離線開放 DIGIPIN 編解碼器",
+						detail:
+							"離線編碼與解碼印度郵政開放的 10 碼 DIGIPIN（約 3.8 公尺網格，DHRUVA 底層座標基礎），零供應商綁定且零遠端呼叫。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "定價、儲存權與執行環境",
+			rows: [
+				{
+					topic: "定價透明度",
+					competitor: {
+						value: "免費開發者層級，正式環境採客製報價",
+						detail: "可透過 Mappls Console 取得入門存取權；正式環境每千次請求定價並未公開，須簽訂業務合約。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或固定 $250/月",
+						detail:
+							"符合資格的企業年繳 $2,400（折合每月 $200）即享不限查詢量，大型組織另簽企業合約；主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "儲存、擷取與快取規範",
+					competitor: {
+						value: "✕ 禁止自動化擷取資料",
+						detail: "Mappls 服務條款禁止未經書面同意自動化蒐集、複製或擷取 Mappls 產品中的資料。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 永久儲存開放資料座標",
+						detail: "可無限期保存自開放國家地址名錄與選用 OpenStreetMap 比對出的座標，並為每筆紀錄保留資料來源證明。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "離線解析與 PII 邊界",
+					competitor: {
+						value: "雲端 API 端點",
+						detail: "每筆地址查詢皆傳送至 `apis.mappls.com`；無獨立瀏覽器 WebAssembly 解析器或離線雜訊過濾器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 本機 Node.js、容器或 WASM",
+						detail: "以 22 MB 模型於本機解析雜亂的印度與國際字串，具備 92.75% 非地址棄權率且零客戶 PII 外流。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="Mappls 如何處理內嵌 DIGIPIN 代碼的印度地址？"
+	intro="當一筆包含地標、次區域、6 碼 PIN 郵遞區號與印度郵政 DIGIPIN 的班加羅爾地址進入您的管線時，看看兩者在執行環境與授權上的差異："
+	input="Flat 402, Prestige Shantiniketan, Whitefield Main Rd, Bengaluru, Karnataka 560048 4P3-JK8-52C9"
+	competitorName="Mappls"
+	chips={[
+		{ tag: "unit", text: "Flat 402" },
+		{ tag: "venue", text: "Prestige Shantiniketan" },
+		{ tag: "street", text: "Whitefield Main Rd" },
+		{ tag: "locality", text: "Bengaluru" },
+		{ tag: "region", text: "Karnataka" },
+		{ tag: "postcode", text: "560048" },
+	]}
+	competitorOutcome="遠端 API 呼叫 · 客製授權條款"
+	competitorMeta="依企業合約定價將原始客戶文字傳送至 Mappls 雲端端點，並限制不得以回應結果建立持久化座標庫。"
+	mailwomanOutcome="本機解析並解碼 DIGIPIN · 永久儲存"
+	mailwomanMeta="在 WebAssembly 或 Node.js 內於本機切分戶號、建物、街道、城市、邦別與 PIN 碼，離線將 10 碼 DIGIPIN 解碼至約 3.8 公尺精度，並比對開放或 BYOD 圖層且永久保存結果。"
+/>
+
+## 團隊搭配或從 Mappls 轉換的原因 \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "採用開放 DIGIPIN，避免專有短碼綁定",
+			body: "Mappls Pin 歸屬於 C.E. Info Systems，必須呼叫 Mappls API 才能解析。印度郵政開放的 10 碼 DIGIPIN 規格是公開座標網格，Mailwoman 可於離線環境以確定性演算法完成編解碼，零網路呼叫與授權費。",
+		},
+		{
+			title: "永久儲存座標並掛載私有印度資料集",
+			body: "當您的資料倉儲、保險系統或物流 ERP 需要無限期留存地理編碼座標——或比對您自有驗證過的投遞點資料表——Mailwoman 可永久保存開放座標，並透過 BYOD 掛載私有 CSV 或 SQLite 資料集。",
+		},
+		{
+			title: "公開透明的定價，免去冗長專案議價流程",
+			body: "Mappls 並未公開正式環境的每千次請求費率。Mailwoman 公開提供 AGPL-3.0-only 自架與每月固定 $250 商業授權（年繳 $2,400），涵蓋 215+ 個地區的不限次本機解析與地理編碼。",
+		},
+		{
+			title: "在本機預先解析並過濾雜亂輸入字串",
+			body: "即使團隊仍保留 Mappls 進行專有鄉村測繪查詢，也可先在瀏覽器或 Node.js 中執行 Mailwoman，於本機拆分地標、戶號與 PIN 碼並對非地址文字棄權，避免浪費遠端 API 配額。",
+		},
+	]}
+/>
+
+參閱 [Mappls API 與 SDK](https://about.mappls.com/api/)、[Mappls Search 與 Geocoding](https://about.mappls.com/api/search-and-geocoding/)、[Mappls Pin](https://about.mappls.com/mappls-pin/) 與 [Mappls 服務條款](https://about.mappls.com/about/terms-conditions)。
+
+<CompareCTA
+	heading="以固定成本於本機解析印度地址與 DIGIPIN 代碼"
+	lead="在 Node.js、容器或瀏覽器 WebAssembly 中運行 22 MB 全球神經網路解析器與離線 DIGIPIN 編解碼器，享開放資料永久儲存權。"
+	links={[
+		{ label: "Ola Maps 對比 Mailwoman", to: "/compare/ola-maps" },
+		{ label: "地址驗證 API（印度與東南亞）", to: "/compare/address-validation-apis#india-sea" },
+		{ label: "自帶地址資料（BYOD）", to: "/guides/bring-your-own-address-data" },
+	]}
+/>

@@ -1,0 +1,236 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs NextBillion.ai
+description: 從僅限報價定價、標準條款 30 天快取上限、開源可檢視性與本機解析等面向，比較 Mailwoman 與 NextBillion.ai Places、Geocoding 及地端部署企業平台。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="NextBillion.ai"
+	title="NextBillion.ai vs Mailwoman"
+	subtitle="NextBillion.ai 為東南亞與全球車隊及物流營運商打造客製化企業路徑規劃、私有道路編輯器與量身訂製的 Places／Geocoding 平台。當團隊需要公開的固定月費自架授權、開源 AGPL 程式碼、22 MB 瀏覽器／Node 地址解析器，以及無須簽訂 Bespoke 企業合約即可永久儲存開放資料座標時，會選擇 Mailwoman。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較功能規格 ↓", to: "#compare", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "定價模式",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "僅限專案報價",
+			mailwomanValue: "AGPL 或 $250/月",
+		},
+		{
+			label: "標準條款快取限制",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "30 天快取上限",
+			mailwomanValue: "永久儲存",
+		},
+		{
+			label: "地端部署取得方式",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "僅限 Bespoke 方案",
+			mailwomanValue: "自助 npm / Docker",
+		},
+		{
+			label: "瀏覽器 WASM 解析器",
+			competitorLabel: "NextBillion.ai",
+			competitorValue: "無",
+			mailwomanValue: "內建 22 MB 模型",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="NextBillion.ai"
+	competitorPoints={[
+		"您的核心需求是具備 500 種以上限制條件的車隊路徑最佳化、自訂卡車／機車行車設定、管理私有道路限制的 Road Editor App，或是司機端導航 SDK。",
+		"您需要專屬解決方案工程師協助匯入私有車隊遙測資料，並在客製化企業合約下訓練專屬 ETA 或地圖比對模型。",
+		"您偏好由商業廠商代管單一租戶私有雲，或為您維運客製化地端路徑規劃與地圖叢集。",
+	]}
+	mailwomanPoints={[
+		"您的核心問題是地址解析、表單收件驗證、重複紀錄比對與地理編碼，且希望採用公開自助定價（每月 $250 或免費 AGPL），而非等待企業業務報價。",
+		"您希望開箱即支援自架與離線隔離部署（npm 套件、無狀態容器、Cloudflare Worker 或低於 1 GB RAM 的瀏覽器 WASM），無須升級至 Bespoke 合約等級。",
+		"您需要永久儲存地理編碼座標，且不受標準條款 30 天快取上限或客製化主服務協議（MSA）附約的拘束。",
+		"您希望能夠檢視開源程式碼、驗證 CycloneDX 資料來源出處，並自行透過 BYOD SQLite 掛載私有配送點 CSV 資料表。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="NextBillion.ai"
+	caption="NextBillion.ai 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "定價、授權與部署",
+			rows: [
+				{
+					topic: "定價透明度",
+					competitor: {
+						value: "客製化／僅限報價",
+						detail:
+							"全部三種方案（Basic、Advanced 與 Bespoke Route Planning）皆須業務報價，依 API 呼叫次數、資產數或任務數計費。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或公開牌價 $250/月",
+						detail:
+							"符合資格的團隊可自助購買商業授權（年繳 $2,400，折合每月 $200），更大型組織另提供企業版合約。主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自架與地端部署",
+					competitor: {
+						value: "僅限 Bespoke 企業方案",
+						detail: "標準提供多租戶雲端服務；私有雲與地端部署（On-Premise）僅開放給最高等級的 Bespoke 合約客戶。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 所有方案預設支援",
+						detail:
+							"所有使用者（包含 AGPL 與每月 $250 商業授權團隊）皆可在低於 1 GB RAM 的 Node.js、Docker（`--network none`）或瀏覽器 WebAssembly 中於本機執行。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "標準儲存與快取條款",
+					competitor: {
+						value: "✕ 30 天快取上限（標準服務條款）",
+						detail:
+							"NextBillion.ai 服務條款禁止將服務內容儲存、保留或快取超過 30 天，除非透過另行議約的企業合約修改條款。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 開放資料永久儲存",
+						detail: "可永久保存來自開放國家地址名錄與選用 OpenStreetMap 的比對座標，並完整附帶逐筆來源出處。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "地址解析能力與自訂資料",
+			rows: [
+				{
+					topic: "自訂私有興趣點與配送資料",
+					competitor: {
+						value: "✓ Multi-Geocode 與自訂地圖",
+						detail:
+							"企業客戶可透過 Multi-Geocode API 管理自訂興趣點（POI），並透過 NextBillion.ai 的 Road Editor App 編輯私有道路。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 自助式 BYOD SQLite 圖層",
+						detail: "自行將私有配送紀錄或倉儲據點 CSV 資料表編譯為獨立封裝的本機 SQLite 圖層，不會與開放資料集混雜。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "獨立解析器與雜訊棄權判定",
+					competitor: {
+						value: "API 優先的地理編碼套件",
+						detail:
+							"提供 Forward、Reverse、Structured、Batch 與 Multi-Geocode HTTP API；沒有獨立的 22 MB 瀏覽器／Node 神經網路解析器。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 離線神經網路解析器",
+						detail:
+							"在進行任何地理編碼查詢前，即先於本機擷取橫跨 215+ 個地區的結構化地址元件，並具備 92.75% 非地址棄權判定率。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "路徑規劃與車隊最佳化",
+					competitor: {
+						value: "✓ 完整企業級路徑規劃套件",
+						detail: "核心專注於多據點路徑最佳化、高達 5,000×5,000 的距離矩陣、司機派工與客製化 ETA 模型。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "可搭配 OSRM / Valhalla / NextBillion",
+						detail: "Mailwoman 專注於地址解析、驗證與地理編碼；您可將輸出座標與任何開源或商業路徑規劃引擎搭配使用。",
+						tone: "neutral",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="NextBillion.ai 如何處理雜亂的東南亞結帳地址輸入？"
+	intro="當包含建物名稱、道路、巷弄（`Soi`）、分區與郵遞區號的曼谷配送地址進入結帳表單時，請比較企業雲端地理編碼器與本機解析的差異："
+	input="Empire Tower, 1 South Sathorn Rd, Soi Narathiwat 1, Yannawa, Sathorn, Bangkok 10120"
+	competitorName="NextBillion.ai"
+	chips={[
+		{ tag: "venue", text: "Empire Tower" },
+		{ tag: "house_number", text: "1" },
+		{ tag: "street", text: "South Sathorn Rd" },
+		{ tag: "dependent_street", text: "Soi Narathiwat 1" },
+		{ tag: "neighborhood", text: "Yannawa" },
+		{ tag: "district", text: "Sathorn" },
+		{ tag: "locality", text: "Bangkok" },
+		{ tag: "postcode", text: "10120" },
+	]}
+	competitorOutcome="客製化企業 API · 服務條款 30 天快取"
+	competitorMeta="正式環境地理編碼或地端部署須另行洽談企業合約，且標準服務條款設有 30 天快取上限。"
+	mailwomanOutcome="於 WASM 本機解析 · BYOD SQLite"
+	mailwomanMeta="以 22 MB 模型離線擷取場所、門牌、街道、巷弄、分區、行政區、城市與郵遞區號，並比對開放資料集或您自有的私有配送紀錄 SQLite 圖層，支援永久儲存。"
+/>
+
+## 為什麼團隊選擇搭配或從 NextBillion.ai 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "第一天即可自架部署，無須 Bespoke 企業合約",
+			body: "NextBillion.ai 僅對 Bespoke 方案提供私有雲與地端部署。使用 Mailwoman 時，任何團隊皆可透過 `npm install mailwoman` 或在離線隔離 VPC 內部署唯讀 SQLite 容器，依 AGPL 或每月 $250 商業授權於數分鐘內啟用。",
+		},
+		{
+			title: "將地址解析與車隊路徑最佳化解耦",
+			body: "若您已經使用 OSRM、Valhalla 或 NextBillion.ai 進行派車路徑規劃，您無須為了結帳表單解析、客戶資料表去重或批次地理編碼而支付企業級定位平台的高額倍數費用。",
+		},
+		{
+			title: "預設永久儲存座標，無須客製化 MSA 例外條款",
+			body: "NextBillion.ai 的標準服務條款將回應快取限制在 30 天內。Mailwoman 針對開放資料集與您自有的 BYOD 資料表進行解析，讓您的資料倉儲預設即可永久保留座標。",
+		},
+		{
+			title: "將私有配送紀錄編譯為封裝式本機 SQLite 圖層",
+			body: "無須將機密的配送歷史紀錄上傳至第三方雲端，您可以直接在本機以 Mailwoman 建置私有 BYOD 圖層，並與開放名錄並列查詢，達成零 PII 外流。",
+		},
+	]}
+/>
+
+參閱 [NextBillion.ai 定價](https://nextbillion.ai/pricing)、[NextBillion.ai 地端部署說明](https://nextbillion.ai/on-premise-deployment)、[NextBillion.ai 技術文件](https://docs.nextbillion.ai/) 與 [NextBillion.ai 服務條款](https://nextbillion.ai/terms-of-service)。
+
+<CompareCTA
+	heading="自主掌控地址解析器與地理編碼器，擺脫企業綁定"
+	lead="以透明公開的授權條款，部署自架解析、BYOD 私有配送資料表與永久開放資料地理編碼。"
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "自備地址資料（BYOD）", to: "/guides/bring-your-own-address-data" },
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+	]}
+/>

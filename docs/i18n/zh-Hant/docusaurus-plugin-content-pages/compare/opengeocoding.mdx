@@ -1,0 +1,230 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OpenGeocoding
+description: 從自架記憶體佔用（低於 1 GB vs 約 6.3 GiB）、22 MB 瀏覽器／Node 神經網路解析器 vs C 版 libpostal、OSI AGPL vs PolyForm Shield、託管定價與無縫相容協定等面向，比較 Mailwoman 與 OpenGeocoding。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenGeocoding"
+	title="OpenGeocoding vs Mailwoman"
+	subtitle="OpenGeocoding 提供平價的託管開放資料 API（每月 $0–$99，最高涵蓋 150 萬點數），底層採用搭配 C 版 libpostal 的原始碼公開 Rust 引擎。團隊選擇 Mailwoman 是為了無須 libpostal 即可在 Node.js 與瀏覽器 WebAssembly 中進行處理程序內解析、免 Kubernetes 的低於 1 GB 自架部署、OSI AGPL 授權，以及突破每月 150 萬次查詢後的無上限本機吞吐量。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月費用 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "自架服務記憶體佔用",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "約 6.3 GiB Pod",
+			mailwomanValue: "< 1 GB",
+		},
+		{
+			label: "地址解析器",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "C 版 libpostal（約 2 GB）",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+		{
+			label: "軟體授權",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "PolyForm Shield",
+			mailwomanValue: "AGPL / 商業授權",
+		},
+		{
+			label: "瀏覽器與邊緣環境支援",
+			competitorLabel: "OpenGeocoding",
+			competitorValue: "僅限伺服器 / K8s",
+			mailwomanValue: "瀏覽器與 Workers",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "cost", label: "費用試算表" },
+		{ id: "why-switch", label: "團隊選擇 Mailwoman 的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenGeocoding"
+	competitorPoints={[
+		"您需要低價託管 API（5 萬次／月 $0、30 萬次／月 $29、150 萬次／月 $99），享有開放資料永久儲存且零自架維運工作。",
+		"您在每秒 50 次請求（req/s）以下需要原生 gRPC 或免費自動完成按鍵（僅於擷取結果時計費），且可接受將地址傳送至歐盟託管服務商。",
+		"您已經在維運 Kubernetes，希望在遵守 PolyForm Shield 競業禁止條款的前提下，於每個 6 GiB Pod 上獲得高多核心 Rust 吞吐量。",
+	]}
+	mailwomanPoints={[
+		"您需要在 Node.js、Cloudflare Workers 或瀏覽器 WebAssembly 中使用 22 MB 神經網路地址解析器，且不想引入 C 版 libpostal（約 2 GB 模型）或 Kubernetes 叢集。",
+		"您需要經 OSI 核可的開源授權（AGPL-3.0-only，收錄於 Interoperable Europe 與 openCode.de），而非原始碼公開的競業禁止授權（PolyForm Shield）。",
+		"您的流量超過每月 150 萬次查詢或 50 req/s，或是客戶地址不得離開您的 VPC、離線隔離網路或瀏覽器分頁。",
+		"您需要內建非地址雜訊棄權判定（92.75%）、無縫相容的 Nominatim／Photon／libpostal 伺服器，或自助式私有 BYOD SQLite 圖層。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenGeocoding"
+	caption="OpenGeocoding 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "定價與部署",
+			rows: [
+				{
+					topic: "託管 API 定價",
+					competitor: {
+						value: "$0（5 萬）· $29（30 萬）· $99（150 萬）",
+						detail: "額度用罄即硬性停止不收超額費；速率限制為 2 / 10 / 50 req/s；超過每月 150 萬次須洽詢企業報價。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月固定 $250",
+						detail: "自架部署不限查詢次數且無每秒速率上限；主機託管費用另計。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自架資源佔用",
+					competitor: {
+						value: "約 6.3 GiB RSS · 16 GB 索引＋libpostal",
+						detail: "搭配 C 版 libpostal 模型（約 2 GB）的 Rust 伺服器執行檔；Helm chart 預設每個 Pod 請求 6 GiB RAM。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "< 1 GB RAM · npm install",
+						detail: "單一 Node.js 處理程序讀取預先建置的 SQLite 圖層，或以瀏覽器 WebAssembly 進行免資料庫解析。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "軟體授權",
+					competitor: {
+						value: "PolyForm Shield 1.0.0",
+						detail: "原始碼公開的競業禁止授權（非 OSI 開源授權，且永不轉為開源）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ AGPL-3.0-only 或商業授權",
+						detail: "經 OSI 核可的開源授權（收錄於 Interoperable Europe 與 openCode.de），並提供公開商業授權條款。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析、資料與相容性",
+			rows: [
+				{
+					topic: "獨立解析器與棄權判定",
+					competitor: {
+						value: "封裝 C 版 libpostal",
+						detail:
+							"沒有獨立的 npm／瀏覽器 SDK、無字元偏移位置區段，也無非地址棄權類別（零比對查詢仍會消耗 1 點額度）。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 22 MB 神經網路解析器",
+						detail: "可於 Node.js 與瀏覽器中執行，輸出精確字元偏移區段、查詢類型分類，並具備 92.75% 非地址棄權判定率。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料分離與 BYOD",
+					competitor: {
+						value: "合併式 ODbL 衍生索引",
+						detail: "將 OSM、Overture、OpenAddresses 與 GeoNames 合併為單一 ODbL 索引；自訂資料須透過企業方案處理。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "獨立 SQLite 圖層＋自助式 BYOD",
+						detail:
+							"以國家地址名錄優先於選用的 OpenStreetMap 圖層；可於本機自行建置私有 CSV 或 OS AddressBase SQLite 圖層。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "無縫相容開源 API",
+					competitor: {
+						value: "自有 JSON / gRPC / MCP 結構",
+						detail: "須將既有 Nominatim、Photon 或 libpostal 用戶端請求進行格式轉換。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 無縫相容 Nominatim、Photon 與 libpostal",
+						detail: "除原生 TypeScript、CLI、OGC 與 MCP 介面外，亦隨附相容 HTTP 伺服器。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 [OpenGeocoding 的公開託管方案](https://opengeocoding.com/pricing)（Free 5 萬次、Starter $29 含 30 萬次、Growth $99 含 150 萬次，以上須洽詢企業報價）與 Mailwoman 的固定費率自架授權進行比較。在每月低於 150 萬次託管查詢時，OpenGeocoding 更便宜且簡便；但當用量超過每月 150 萬次、要求零 PII 外流，或需要本機瀏覽器／Node 解析時，Mailwoman 則更具優勢。
+
+<PricingCalculator providerIDs={["opengeocoding"]} defaultRequests={2000000} compact />
+
+<AddressDiff
+	heading="兩套引擎如何處理輸入欄位中的非地址文字？"
+	intro="當客戶在地址欄輸入配送備註而非地址時，C 版 libpostal 管線缺乏棄權類別，而託管點數 API 仍會為零比對查詢扣除一點額度："
+	input="please leave package with front desk"
+	competitorName="OpenGeocoding"
+	chips={[]}
+	competitorOutcome="送入 C 版 libpostal · 消耗 1 點額度"
+	competitorMeta="封裝 C 版 libpostal（無棄權類別），且每一次 HTTP 2xx 查詢皆會扣除 1 點額度，即使查無結果亦然。"
+	mailwomanOutcome="於本機棄權判定為 non_address"
+	mailwomanMeta="在進行任何資料庫查詢前，即以 22 MB 模型（Node.js 或瀏覽器 WebAssembly）離線將該字串歸類為 non_address。"
+/>
+
+## 為什麼團隊選擇 Mailwoman 而非 OpenGeocoding \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "免去 C 版 libpostal，直接在瀏覽器與邊緣節點解析",
+			body: "OpenGeocoding 在約 6.3 GiB 的伺服器處理程序中封裝 C 版 libpostal（約 2 GB 模型）。Mailwoman 的 22 MB 神經網路解析器可直接執行於瀏覽器 WebAssembly、Cloudflare Workers 與輕量 Node.js 容器中，並回傳精確的字元偏移位置。",
+		},
+		{
+			title: "採用 OSI 開源授權，而非原始碼公開的競業禁止條款",
+			body: "PolyForm Shield 1.0.0 限制任何與 OpenGeocoding 或其服務競爭的產品（即便為免費產品），且永不轉為開源。Mailwoman 採用經 OSI 核可的 AGPL-3.0-only 授權並附帶公開商業授權路徑。",
+		},
+		{
+			title: "輕鬆突破每月 150 萬次查詢與 50 req/s，零限流中斷",
+			body: "OpenGeocoding 在每月額度耗盡時會以 HTTP 429 暫停所有操作（含自動完成），超過每月 150 萬次則轉入企業報價。本機運行的 Mailwoman 處理批次補齊與流量尖峰時僅受限於您的自有硬體。",
+		},
+		{
+			title: "全球聚落覆蓋率與自助式 BYOD 地址名錄",
+			body: "Mailwoman 可解析橫跨 248 個國家與地區的 92.90% 全球聚落、支援空間編碼（Plus Codes、H3、geohash），並讓您於本機自行掛載私有 CSV 或 OS AddressBase Core SQLite 資料表，無須等待廠商代為建置。",
+		},
+	]}
+/>
+
+參閱 [OpenGeocoding 定價](https://opengeocoding.com/pricing)、[OpenGeocoding 條款](https://opengeocoding.com/legal/terms) 與 [OpenGeocoding 儲存庫](https://github.com/Mokto/opengeocoding)。
+
+<CompareCTA
+	heading="在您的自有架構中運行 22 MB 解析器與低於 1 GB 的地理編碼器"
+	lead="透過 npm 安裝、於 Node.js 或瀏覽器 WebAssembly 離線執行，並以 OSI 開源或固定費率商業授權突破每月點數上限。"
+	links={[
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+		{ label: "C libpostal vs Mailwoman", to: "/compare/libpostal" },
+		{ label: "完整定價試算表", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

@@ -1,0 +1,48 @@
+---
+title: 社群準則
+description: 如何回報錯誤、提出變更建議、貢獻程式碼或資料，以及參與 Mailwoman 專案社群空間。
+---
+
+# 社群準則
+
+最後更新日期：2026 年 12 月 1 日。
+
+Mailwoman 由 Sister Software 與其貢獻者以公開方式開發。本準則說明如何在專案的各個管道中回報問題、貢獻程式碼或資料，以及進行有建設性的討論與參與。
+
+## 專案工作進行地點
+
+- **主要儲存庫與議題追蹤器：** [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
+- **官方歐盟鏡像站：** [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman)
+- **一般洽詢、授權事宜與私密回報：** [hello@sister.software](mailto:hello@sister.software)
+
+## 錯誤回報與功能建議
+
+請使用 [GitHub 議題表單](https://github.com/sister-software/mailwoman/issues/new/choose) 提交可重現的錯誤回報與功能提案。
+
+- 請附上確切的輸入地址、預期結果、實際觀察結果、第一個可見的差異點，以及所安裝的套件與資料版本。[回報解析或地理編碼問題](/guides/report-a-problem)說明了擷取追蹤紀錄的步驟。
+- 請勿在公開議題張貼私人客戶地址、個人資料或憑證。如果唯一能重現問題的案例包含私密資料，請將追蹤紀錄保留於本機，並寄信至 [hello@sister.software](mailto:hello@sister.software) 安排私密回報。
+- 凡大於小型錯誤修正或文件勘誤的變更，請先開啟議題討論，待確認範圍與設計後再著手實作。
+
+## 程式碼、模型與資料貢獻
+
+Mailwoman 採 `AGPL-3.0-only` 與 `LicenseRef-Commercial` 雙重授權（詳見[授權條款](/license)）。
+
+- **貢獻條款：** 提交拉取請求（pull request）或修補程式即表示您聲明符合開發者原創聲明（Developer Certificate of Origin，DCO 1.1），並授予 Sister Software 在 AGPL 與商業條款下提供本專案所需的授權權利，而您仍保有該貢獻的著作權。完整條款請參閱 [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md)。若貴機構需要簽署企業貢獻者授權合約（CLA），請寄信至 [hello@sister.software](mailto:hello@sister.software)。
+- **模型與評估工作：** 針對訓練資料、模型架構或解碼器行為的變更，必須符合 [CONTRIBUTING_MODEL_WORK.mdx](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx) 所列的評估與發行判定要求。
+- **資料來源與擷取流程：** 新增地理或地址資料來源的提案必須遵循[資料擷取準則](/data-extraction-guidelines)，包括授權驗證與個人資料審查。
+
+## 行為規範與管理
+
+本專案空間旨在建置、評估與維護地址處理軟體。所有參與者應遵守以下規範：
+
+- 保持技術討論直接、具體，並以可重現的證據為基礎。請針對程式碼、量測數據與設計提出批評，而非針對個人。
+- 尊重維護者與其他貢獻者的時間：先搜尋現有議題、保持討論切題，並遵循儲存庫範本。
+- 禁止騷擾、人身攻擊、歧視性言論、垃圾訊息，以及未經明確許可公開他人的私密資訊。
+
+對於違反上述標準的留言、議題或拉取請求，維護者得予以編輯、關閉、移除或拒絕，並得限制屢犯者存取專案空間。若需私下回報行為違規事件，請寄信至 [hello@sister.software](mailto:hello@sister.software)。本儲存庫亦於 [CODE_OF_CONDUCT.md](https://github.com/sister-software/mailwoman/blob/main/CODE_OF_CONDUCT.md) 保存完整的 Contributor Covenant 2.1 參考文本。
+
+## 安全回報與下架管道
+
+- **安全漏洞：** 請依 [SECURITY.md](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md) 私下寄信至 [hello@sister.software](mailto:hello@sister.software)，附上影響範圍、重現步驟與受影響版本。切勿在公開議題揭露漏洞利用細節。
+- **著作權侵權通知：** 請依[著作權下架](/copyright-takedown)程序寄信至 [dmca@sister.software](mailto:dmca@sister.software)。
+- **資料集或紀錄移除請求：** 請依[資料下架](/data-takedown)程序寄信至 [takedown@sister.software](mailto:takedown@sister.software)。

@@ -1,0 +1,48 @@
+---
+title: 重複地址比對
+description: 正規化雜亂地址紀錄、分群候選配對並為相符程度評分，同時嚴格保留公寓戶號與單位區隔。
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="重複地址比對"
+	title="精準去除重複顧客紀錄，絕不誤合併隔壁鄰居"
+	lead="把兩戶不同公寓合併成同一筆顧客檔案是嚴重的合規災難——可能導致把甲住戶的帳單、保單或醫療通知寄給乙住戶；但放任重複紀錄不處理，又會浪費行銷預算並扭曲分析數據。Mailwoman 依據結構化元件比對地址，讓常見縮寫正確配對，而不同戶號絕不互相碰撞。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "紀錄比對指南", to: "/guides/match-records" },
+		{ label: "CRM 與 MDM 資料擴充", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## 為什麼 Levenshtein 與 Trigram 模糊比對不適用於地址
+
+字串相似度演算法將每個字元一視同仁。對模糊字串指標而言，`Apt 4A` 與 `Apt 4B` 高達 97% 相同——寬鬆的門檻會悄悄合併兩戶不同家庭；反觀 `350 5th Ave Ste 4B` 與 `350 Fifth Avenue #4B` 相差九個字元，嚴格門檻又會漏掉顯而易見的重複紀錄。
+
+Mailwoman 在評分前會先將兩段字串解析為具明確型別的欄位（`house_number`、`street`、`unit`、`locality`、`postcode`）：
+
+| 紀錄 A                                      | 紀錄 B                                   | 元件感知比對結果                                                     |
+| ------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | 門牌號碼、正規化街道、戶號、城市與郵遞區號全面相符，判定為同一地址。 |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | 不同的 `unit` 值（`4A` 與 `4B`）將兩戶住家嚴格區隔，絕不誤併。       |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | 完整保留原始來源文字與用途註記，確保會計稽核脈絡不受破壞。           |
+
+## 在無平方級耗時與 API 帳單的情況下去重數百萬筆資料列
+
+將 500 萬筆顧客資料倉儲送進按量計費的擴充 API，每次重新整理都得花費數萬美元，且合約還限制您永久保存正規化後的鍵值。Mailwoman 直接於您自有的資料倉儲或 ETL 作業內運作，單筆處理費用為零：
+
+1. **正規化同時保留原始欄位：** 清理大小寫、街道縮寫與標點符號，並完整保存原始字串與字元偏移對照表（[地址正規化指南](/guides/normalize-input)）。
+2. **先分群再評分：** 依據正規化後的郵遞區號、街道或城市將候選配對分群，讓數百萬筆紀錄在數分鐘內完成比對，避免平方級兩兩比對的效能瓶頸。
+3. **區分自動合併與人工審核：** 使用您自有的標註樣本，分別校準自動合併與人工複核的信心門檻（[比對並去除重複地址紀錄](/guides/match-records)）。
+
+<FeatureCTA
+	heading="為顧客資料表精準去重，同時守護每一戶的獨立性"
+	lead="以固定成本在自有資料管線中完成數百萬筆地址配對的正規化、分群與評分，並永久保存結果。"
+	links={[
+		{ label: "紀錄比對指南", to: "/guides/match-records" },
+		{ label: "CRM 與 MDM 資料擴充", to: "/features/crm-mdm-enrichment" },
+		{ label: "德州名錄整合研究", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

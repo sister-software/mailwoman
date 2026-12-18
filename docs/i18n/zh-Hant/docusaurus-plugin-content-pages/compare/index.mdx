@@ -1,0 +1,67 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: 地理編碼器比較
+description: 從定價、結果儲存權、部署方式與準確度面向，將 Mailwoman 與 Google Maps、Amazon Location、Mapbox、Smarty、Postcoder、Loqate、Lob、Radar、OpenGeocoding、HERE、Geoapify、Geocodio、MapTiler、Geocode Earth、OpenCage、TomTom、Azure Maps、LocationIQ、Mappls、Ola Maps、GrabMaps、NextBillion.ai、OneMap、Nominatim、Pelias、libpostal 及 Photon 進行比較。
+---
+
+import { AllSelfHostedAccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import { CompareCTA, CompareHub, CompareHero } from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="overview"
+	competitorName="總覽"
+	title="將 Mailwoman 與其他地理編碼器進行比較"
+	subtitle="Mailwoman 可在您自有的應用程式、瀏覽器分頁或伺服器內解析雜亂的地址並查詢座標。請在下方選擇任一服務商，比較每月帳單、座標儲存權、記憶體佔用量與準確度。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月帳單 ↓", to: "#cost-comparison", variant: "secondary" },
+		{ label: "自架方案詳細比較 →", to: "/compare/self-hosted", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "每月 100 萬次查詢帳單",
+			competitorLabel: "Google Maps",
+			competitorValue: "$3,550/月",
+			mailwomanValue: "$250/月",
+		},
+		{ label: "全球資料 RAM 用量", competitorLabel: "Pelias", competitorValue: "75 GB", mailwomanValue: "< 1 GB" },
+		{
+			label: "全球索引建置時間",
+			competitorLabel: "Nominatim",
+			competitorValue: "1–3 天",
+			mailwomanValue: "0 分鐘",
+		},
+		{ label: "商家名稱＋地址準確度", competitorLabel: "Photon", competitorValue: "26%", mailwomanValue: "96%" },
+	]}
+/>
+
+## 選擇要比較的地理編碼器 \{#providers\}
+
+可依 SaaS API 或自架引擎篩選，或開啟[自架引擎比較總覽](/compare/self-hosted)，在同一畫面並排比較 Nominatim、Pelias、Photon 與 Mailwoman。
+
+<CompareHub />
+
+## 自架引擎準確度一覽 \{#self-hosted-summary\}
+
+<AllSelfHostedAccuracyChart />
+
+想檢視完整的各國數據或主機託管適配圖表？請參閱[自架引擎總覽](/compare/self-hosted)或[基準測試附錄](/evidence/comparisons)。
+
+## 比較每月 API 帳單 \{#cost-comparison\}
+
+選擇每月的查詢次數，比較按量計費的 SaaS 地理編碼方案與 Mailwoman 固定費率商業授權之間的費用差異。
+
+<PricingCalculator />
+
+<CompareCTA
+	heading="以固定費率自架方案取代按量計費的地理編碼 API"
+	lead="在瀏覽器 WebAssembly 或 Node.js 中解析自由格式地址、永久儲存開放資料座標，並將每一筆客戶地址完整保留在您的網路邊界內。"
+	links={[
+		{ label: "選擇自架地理編碼器", to: "/compare/self-hosted" },
+		{ label: "檢視定價與授權條款", to: "/pricing" },
+		{ label: "資料來源與寬鬆授權模式", to: "/product/data-and-licensing" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

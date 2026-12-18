@@ -1,0 +1,251 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OpenCage
+description: 從本機隱私保護、獨立地址解析、國家地址名錄與固定費率授權等面向，比較 Mailwoman 與 OpenCage Geocoding API 及 Geosearch。
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OpenCage"
+	title="OpenCage vs Mailwoman"
+	subtitle="OpenCage 與 Mailwoman 同樣支持永久座標儲存，但以託管開放資料 API 的形式提供服務。Mailwoman 將執行環境移入您自有的 Node.js 應用程式、瀏覽器分頁或 VPC 中——讓零客戶 PII 流出您的架構、以官方國家地址名錄優先於 OpenStreetMap，並讓高流量批次作業維持固定定價。"
+	actions={[
+		{ label: "購買商業授權", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "比較每月費用 ↓", to: "#cost", variant: "secondary" },
+		{ label: "依 AGPL 免費開始使用", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "客戶 PII 去向",
+			competitorLabel: "OpenCage",
+			competitorValue: "外部 API",
+			mailwomanValue: "保留於本機",
+		},
+		{
+			label: "每月 100 萬次查詢",
+			competitorLabel: "OpenCage",
+			competitorValue: "$500/月",
+			mailwomanValue: "$250/月",
+		},
+		{
+			label: "資料模型",
+			competitorLabel: "OpenCage",
+			competitorValue: "以 OpenStreetMap 為主",
+			mailwomanValue: "國家名錄優先＋OSM",
+		},
+		{
+			label: "獨立解析器",
+			competitorLabel: "OpenCage",
+			competitorValue: "未包含",
+			mailwomanValue: "Node 與瀏覽器",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "項目比較" },
+		{ id: "cost", label: "費用試算表" },
+		{ id: "why-switch", label: "團隊切換的原因" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OpenCage"
+	competitorPoints={[
+		"您需要免自架基礎設施的託管開放資料 API，並享有永久儲存權與寬鬆的每日軟性上限。",
+		"您的流量落在 X-Small（$50/月，每日 1 萬次）或 Small（$125/月，每日 3 萬次）方案範圍內。",
+		"將客戶地址傳送至外部 SaaS API 並標示 OpenStreetMap 署名符合您的法務規範。",
+	]}
+	mailwomanPoints={[
+		"客戶地址不得經由公開網際網路傳送至第三方廠商（醫療照護、金融服務、公部門）。",
+		"您希望將官方國家地址名錄與選用的 OpenStreetMap 圖層獨立管理，或掛載私有的內部 CSV／SQLite 地址資料表。",
+		"您需要離線瀏覽器或 Node.js 解析、結帳表單驗證與資料去重，且不想消耗 API 配額。",
+		"您的每月用量超過 90 萬次呼叫（此時 OpenCage 會升至每月 $500–$1,000），或需要定期執行大型批次作業。",
+	]}
+/>
+
+## 項目比較 \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OpenCage"
+	caption="OpenCage 與 Mailwoman 比較"
+	groups={[
+		{
+			title: "費用與查詢量",
+			rows: [
+				{
+					topic: "定價模式",
+					competitor: {
+						value: "每月 $50–$1,000 每日額度方案",
+						detail: "XS $50（1 萬次／日）、S $125（3 萬次／日）、M $500（12.5 萬次／日）、L $1,000（30 萬次／日）。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "免費（AGPL）或每月固定 $250",
+						detail: "年繳 $2,400 的商業授權即可於本機不限查詢量使用。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "突發批次作業",
+					competitor: {
+						value: "軟性上限／大量額度包",
+						detail: "持續性的高用量須升級較高訂閱方案或加購一次性大量額度包。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ 零額外費用",
+						detail: "可在自有硬體上隨時重新地理編碼數百萬筆資料倉儲紀錄，無須升級方案。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "隱私與資料權利",
+			rows: [
+				{
+					topic: "查詢執行位置",
+					competitor: {
+						value: "託管 HTTP API",
+						detail: "每一次查詢與 Geosearch 按鍵輸入都會傳送至 OpenCage 雲端。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本機（Node、瀏覽器、VPC）",
+						detail: "零第三方資料傳輸；可於離線隔離環境或用戶端 WebAssembly 中運行。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "座標儲存",
+					competitor: {
+						value: "✓ 可永久儲存",
+						detail: "允許永久快取與儲存，公開顯示時須標示開放資料署名。",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ 可永久儲存",
+						detail: "依所安裝的開放資料授權條款永久儲存，並將國家地址名錄與選用的 OpenStreetMap 圖層分離管理。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "資料來源與自訂資料表",
+					competitor: {
+						value: "OpenStreetMap 與開放地名錄",
+						detail: "適用 OpenStreetMap ODbL 署名規範；無法查詢私有地址資料表。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "國家名錄＋BYOD＋選用 OpenStreetMap",
+						detail: "涵蓋美國、法國、澳洲、紐西蘭、日本、台灣等官方名錄，以及私有 CSV／SQLite 圖層。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "解析與自動完成",
+			rows: [
+				{
+					topic: "獨立解析器",
+					competitor: {
+						value: "✕ 僅隨遠端回應提供",
+						detail: "地址欄位僅能透過呼叫託管地理編碼 API 取得。",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 內建且免資料庫",
+						detail: "在 Node.js 或瀏覽器中於本機擷取結構化地址元件。",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "自動完成",
+					competitor: {
+						value: "Geosearch JS 外掛",
+						detail: "由 OpenCage 託管搜尋 API 支援的前端元件。",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "本機整合式自動完成",
+						detail: "於本機即時搜尋地點、郵遞區號、街道、地址與地標。",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## 互動式成本比較 \{#cost\}
+
+將 [OpenCage 的公開月繳方案](https://opencagedata.com/pricing)與 Mailwoman 的固定費率商業授權進行比較：
+
+<PricingCalculator providerIDs={["opencage"]} compact />
+
+<AddressDiff
+	heading="OpenCage 在本機解析與資料駐留方面的表現如何？"
+	intro="兩套工具皆允許永久儲存座標，因此實務上最主要的差異在於客戶地址的執行位置，以及是否具備離線解析器："
+	input="10 Downing Street, Westminster, London SW1A 2AA"
+	competitorName="OpenCage"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Downing Street" },
+		{ tag: "suburb", text: "Westminster" },
+		{ tag: "locality", text: "London" },
+		{ tag: "postcode", text: "SW1A 2AA" },
+	]}
+	competitorOutcome="可永久儲存 · 須遠端呼叫"
+	competitorMeta="允許在開放資料署名下永久儲存結果，但每一次查詢與自動完成按鍵都會傳送至 OpenCage 託管 API，且不提供本機解析器。"
+	competitorTone="neutral"
+	mailwomanOutcome="於本機完成解析與定位"
+	mailwomanMeta="在毫秒內零網路呼叫完成解析，並直接從唯讀 SQLite 本機定位——優先採用國家名錄並支援私有地址圖層。"
+/>
+
+## 為什麼團隊從 OpenCage 切換至 Mailwoman \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "零 PII 離開您的基礎設施",
+			body: "雖然 OpenCage 不會販售客戶資料，但每一次查詢與 Geosearch 按鍵輸入仍須經過公開網際網路。將 Mailwoman 執行於您的 VPC 或直接部署於瀏覽器內，即可徹底消除第三方地址傳輸。",
+		},
+		{
+			title: "以官方國家地址名錄優先於 OpenStreetMap",
+			body: "OpenCage 高度依賴 OpenStreetMap，而各國的屋頂級覆蓋率落差極大。Mailwoman 將 26 國的官方國家名錄置於獨立 SQLite 圖層並優先查詢，讓 OpenStreetMap 屋頂補充圖層嚴格保持選用。",
+		},
+		{
+			title: "無須呼叫 API 即可完成解析、驗證與去重",
+			body: "在毫秒內於本機將結帳文字拆分為結構化欄位、於送出前驗證郵遞區號格式，或為 CRM 資料表去重，完全不消耗每日 API 配額。",
+		},
+		{
+			title: "大型批次作業與成長型應用的固定費率定價",
+			body: "一旦流量跨越每日 3 萬次請求（約每月 90 萬次），OpenCage 費用會躍升至每月 $500–$1,000。Mailwoman 僅需不到 1 GB RAM 即可在單一每月固定 $250 授權下運行全球資料。",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="將客戶地址完整保留在您的 VPC 內"
+	lead="以固定成本在本機解析、驗證並地理編碼，優先採用官方國家名錄搭配選用 OpenStreetMap，零對外 API 呼叫。"
+	links={[
+		{ label: "完整定價試算表", to: "/pricing#monthly-cost-calculator" },
+		{ label: "資料來源與寬鬆授權", to: "/product/data-and-licensing" },
+		{ label: "在本機安裝 Mailwoman", to: "/start" },
+	]}
+/>

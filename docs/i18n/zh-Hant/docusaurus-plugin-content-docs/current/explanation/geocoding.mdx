@@ -1,0 +1,31 @@
+---
+title: 為什麼地理編碼座標有精度層級
+description: 說明地點身分、可用地理紀錄與座標選取機制如何決定一個座標點所代表的涵義。
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/resolver/lib/street/tier.ts, packages/resolver-wof-sqlite/lib/lookup/reverse.ts
+verified-with: published mailwoman and @mailwoman/resolver-wof-sqlite v11.0.0 source, inspected 2026-11-24. Geographic output awaits a versioned data run
+---
+
+# 為什麼地理編碼座標有精度層級
+
+為什麼 Mailwoman 可以針對完整的街道地址回傳座標，卻沒有定位到該棟建築物？解析器會辨識出街道、門牌號碼與城市等文字，接著地理編碼器會以這些元件搜尋地理紀錄。它可能找到一個地址點、一個街道上的推估點，或者只找到代表整個郵遞區號或行政區的座標點。`resolution_tier` 會明確指出所選座標是由哪一種紀錄提供的。
+
+## 定位解析器會先辨識地點，再選取座標點
+
+即使沒有地理資料庫，解析器也能將 `New York` 標記為 `locality`。定位解析器則會詢問已安裝的地點索引，找出具有該名稱的所有城市紀錄，並可運用呼叫端提供的國家、郵遞區號、上層地點或鄰近偏好來縮小範圍並排序候選者。名稱比對可能成功識別出城市，但街道與建築物仍維持未解析狀態。[解析運作說明](./parsing.mdx)描述了更早階段的標籤判斷。
+
+定位解析器會將地點身分與候選清單附加到解析樹上，接著地理編碼擷取器會從已解析的證據中選出一個座標。候選者的排序分數是用來比較該回答中的可能地點，而非量測距離實際目的地的遠近。[Mailwoman 如何排序地點、地標與場所](./ranking.mdx)解釋了為何空間一致性、人口與 QRank 顯著度決定了跨圖層的排序。[資料與語系參考](../reference/data-and-locales.mdx)列出了已發佈的地理資料包；資料包列於清單中，並不代表它已安裝於本機，也不代表其中必有該筆輸入地址的資料列。
+
+## 所選紀錄決定精度層級
+
+結果擷取器會優先採用比對到的地址點。若沒有合適的地址點，系統會退而使用門牌號碼內插點、街道座標點，或已解析的郵遞區號與行政區地點；比對到的場所（venue）也能提供座標點。因此，一筆已解析出 `house_number` 的地址，在沒有更精細的紀錄符合時，仍可能回傳 `admin` 或 `postcode` 座標。結果中仍會保留已解析的文字，而 `resolution_tier` 則說明該座標的精度層級。
+
+地址點來自已登錄的資料列；內插法是依街道門牌區間計算位置；街道或地點座標點則代表較大範圍。當選中的地址點或內插資料列記錄了來源與發佈版本時，回傳的 `coordinate_source` 會標明該筆資料列；已發佈的地標分支也能標記場所來源。當所選層級或資料列未提供來源戳記時，此欄位可能為 `null`。`epistemic_status` 則獨立於精度層級之外，說明所選證據支持哪一類主張。[結果結構描述](../reference/schema.mdx#geocode-result-and-provenance)定義了這些欄位及其出現條件。
+
+所選機制可能會回報 `uncertainty_m`，即以公尺為單位的半徑；`null` 代表未回報半徑。半徑數值很小或小數位數很多，並不代表該筆輸入具有相應的實測精準度。要確立精準度，必須針對明確的資料安裝版本與輸入母體，與獨立已知的位置進行比對。
+
+## 座標無法證明什麼
+
+逆向地理編碼從呼叫端提供的座標出發。已發佈的逆向定位解析器會搜尋行政區邊界框（bounding box），並在具備多邊形資料時進行多邊形檢查。若沒有多邊形能確認所屬地點，它可能會回傳近似的最近質心結果。回報的包含關係（containment）僅描述所提供座標點與現有行政幾何圖形之間的關係，無法證明該點標示了一棟建築物或一個可投遞地址。[逆向地理編碼指南](../guides/reverse-geocode.mdx)示範了呼叫端流程與回傳的包含關係欄位。
+
+端對端正向查詢請參閱[對地址檔案進行地理編碼](../tutorials/geocode-a-file.mdx)，資料包可用性請參閱[目前產品限制](/product/limits-and-status)，關於如何綜合判讀層級、來源、候選清單與未解析狀態，請參閱[信賴度與歧義](./confidence-and-limits.mdx)。
