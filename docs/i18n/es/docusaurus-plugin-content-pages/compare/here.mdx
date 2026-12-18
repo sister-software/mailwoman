@@ -1,0 +1,245 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs HERE Geocoding and Search
+description: Compara Mailwoman con HERE Geocoding and Search API en límites de caché de coordenadas de 30 días, recargos por almacenamiento permanente, análisis independiente, privacidad local y licencia de tarifa plana.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="HERE"
+	title="HERE Geocoding & Search vs Mailwoman"
+	subtitle="HERE ofrece mapas comerciales de automoción, rutas para camiones y búsqueda de POIs con un cupo mensual de 30,000 transacciones en el Base Plan. Los equipos migran a Mailwoman para almacenar coordenadas geocodificadas de forma permanente sin planes empresariales Permanent Storage, mantener los datos personales de clientes dentro de su propia VPC y analizar en local direcciones desordenadas de una sola línea."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar costes de HERE ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis bajo AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Almacenamiento estándar de coordenadas",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "Caché de 30 días",
+			mailwomanValue: "Guarda siempre",
+		},
+		{
+			label: "Tras la cancelación",
+			competitorLabel: "Condiciones HERE",
+			competitorValue: "Cesar en 30 días",
+			mailwomanValue: "Conserva siempre",
+		},
+		{
+			label: "Con 1M consultas/mes",
+			competitorLabel: "HERE Base Plan",
+			competitorValue: "~$854/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Analizador independiente",
+			competitorLabel: "HERE",
+			competitorValue: "Ninguno",
+			mailwomanValue: "22 MB WASM / Node",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué migran los equipos" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="HERE Geocoding & Search"
+	competitorPoints={[
+		"Dependes de los mapas comerciales de automoción de HERE, cálculo de rutas con atributos para camiones, telemática de flotas o búsqueda comercial enriquecida de POIs en un solo contrato.",
+		"Tus consultas son pantallas transitorias de navegación o despacho que se mantienen dentro de las 30,000 transacciones mensuales gratuitas o nunca persisten coordenadas más allá de 30 días.",
+		"Prefieres una API de localización gestionada en la nube antes que alojar capas SQLite locales.",
+	]}
+	mailwomanPoints={[
+		"Almacenas coordenadas geocodificadas de forma permanente en Postgres, Snowflake o un CRM y quieres evitar el límite de caché de 30 días de HERE y el recargo empresarial del Permanent Storage Plan.",
+		"Quieres conservar para siempre las coordenadas ya geocodificadas incluso si cambias de proveedor más adelante, sin cláusula de cese a los 30 días tras la baja.",
+		"Las direcciones de clientes no pueden salir de tu VPC, nube soberana europea o pestaña del navegador.",
+		"Necesitas un analizador neuronal independiente de 22 MB para cadenas de entrada desordenadas, apartamentos, apartados postales y abstención en texto que no es dirección.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="HERE"
+	caption="Comparativa entre HERE Geocoding & Search y Mailwoman"
+	groups={[
+		{
+			title: "Precios y retención de coordenadas",
+			rows: [
+				{
+					topic: "Modelo de precios",
+					competitor: {
+						value: "30K gratis, luego ~$0.88/1K Geocoding",
+						detail:
+							"HERE Base Plan factura Geocoding en torno a $0.88–$1.00/1K y Discover/Search más alto (~$2.00–$2.92/1K); el almacenamiento permanente exige un plan empresarial.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes tarifa plana",
+						detail:
+							"Consultas locales ilimitadas de análisis, geocodificación, búsqueda inversa y autocompletado. El alojamiento es aparte.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Almacenamiento de coordenadas",
+					competitor: {
+						value: "✕ Límite de caché de 30 días (Base Plan)",
+						detail:
+							"Las condiciones estándar de HERE prohíben cachear resultados más allá de 30 días (salvo retención estricta de auditoría) salvo que contrates un Permanent Storage Plan con sobrecoste.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Almacenamiento permanente",
+						detail:
+							"Conserva coordenadas para siempre bajo licencias de datos abiertos, con registros nacionales separados de las capas opcionales de OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Derechos tras la cancelación",
+					competitor: {
+						value: "✕ Cesar uso en 30 días",
+						detail:
+							"Las condiciones de HERE Platform exigen dejar de utilizar materiales de HERE en un plazo de 30 días tras finalizar el contrato.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Sin purga tras la baja",
+						detail:
+							"Las coordenadas resueltas desde registros abiertos siguen siendo tuyas de forma permanente sin obligación de borrado.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Entorno de ejecución, privacidad y análisis",
+			rows: [
+				{
+					topic: "Dónde se ejecutan las consultas",
+					competitor: {
+						value: "API en la nube de HERE",
+						detail: "Cada consulta y cada pulsación de autosugerencia viaja a los endpoints de HERE.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Local (Node, navegador, edge, air-gap)",
+						detail:
+							"Se ejecuta dentro de tu propio contenedor, Cloudflare Worker o pestaña del navegador en menos de 1 GB de RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analizador independiente y rechazo de basura",
+					competitor: {
+						value: "✕ Solo API remota",
+						detail:
+							"Sin analizador sin conexión; las entradas mal formadas o que no son direcciones siguen llegando a endpoints remotos.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Modelo global integrado de 22 MB",
+						detail:
+							"Extrae componentes estructurados sin conexión y se abstiene en el 92.75% de texto que no es dirección antes de consultar.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Registros privados y procedencia",
+					competitor: {
+						value: "Conjunto de datos comercial propietario",
+						detail:
+							"No permite montar capas locales privadas CSV/SQLite ni inspeccionar SBOMs de conjuntos de datos abiertos.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ SQLite BYOD + procedencia",
+						detail:
+							"Informa del registro de origen exacto en cada coordenada y admite capas privadas de clientes o de OS AddressBase.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara el precio de referencia de Geocoding en HERE Base Plan (`30,000` gratis/mes y luego `~$0.88/1K`, antes de cualquier recargo empresarial de Permanent Storage Plan o suplementos de Search/Autosuggest) frente a la licencia autoalojada de tarifa plana de Mailwoman.
+
+<PricingCalculator providerIDs={["here-geocoding"]} compact />
+
+<AddressDiff
+	heading="¿Cómo gestiona HERE las direcciones europeas almacenadas de clientes?"
+	intro="Cuando una cadena logística europea o un CRM guarda coordenadas resueltas para reutilizarlas en despacho y analítica, compara la regla estándar de caché de 30 días de HERE frente a la resolución local en registros abiertos:"
+	input="10 Rue de Rivoli, 75004 Paris, France"
+	competitorName="HERE Base Plan"
+	chips={[
+		{ tag: "house_number", text: "10" },
+		{ tag: "street", text: "Rue de Rivoli" },
+		{ tag: "postcode", text: "75004" },
+		{ tag: "locality", text: "Paris" },
+		{ tag: "country", text: "France" },
+	]}
+	competitorOutcome="Límite de caché de 30 días · API en la nube"
+	competitorMeta="Prohíbe almacenar coordenadas más allá de 30 días en los planes estándar y exige licencias empresariales Permanent Storage para conservar los registros resueltos."
+	mailwomanOutcome="Analizado y resuelto en local · Guarda siempre"
+	mailwomanMeta="Resuelve en local contra la Base Adresse Nationale oficial de Francia (Licence Ouverte 2.0) en menos de 1 GB de RAM para que las coordenadas permanezcan para siempre en tu base de datos."
+/>
+
+## Por qué los equipos migran desde HERE \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Almacena coordenadas de forma permanente sin recargos empresariales",
+			body: "Las condiciones estándar de HERE limitan el caché a 30 días y exigen cesar el uso de materiales de HERE a los 30 días de rescindir el contrato. Mailwoman resuelve contra registros nacionales abiertos para que geocodifiques una vez y conserves las coordenadas para siempre.",
+		},
+		{
+			title: "Sustituye facturas por transacción de Geocoding y Search por tarifa plana",
+			body: "Las tarifas por uso de Geocoding (~$0.88–$1.00/1K) y de Autosuggest/Discover (~$2.00–$2.92/1K) crecen linealmente con el tráfico y los reprocesos nocturnos. Mailwoman mantiene la licencia de software plana a cualquier volumen de consultas.",
+		},
+		{
+			title: "Mantén las direcciones sensibles dentro de tu propia VPC o navegador",
+			body: "Equipos sanitarios, aseguradoras, flotas y sector público ejecutan Mailwoman dentro de VPCs privadas o contenedores aislados sin llamadas salientes a proveedores y con claves Ed25519 sin conexión.",
+		},
+		{
+			title: "Combina libremente con MapLibre, OSRM o Valhalla",
+			body: "Mailwoman no impone ninguna dependencia de mapa base ni de motor de rutas. Combina el análisis local y la geocodificación a nivel de edificio con MapLibre GL, Protomaps y motores de rutas de código abierto bajo tus propias condiciones.",
+		},
+	]}
+/>
+
+Revisa los [precios de HERE Technologies](https://www.here.com/get-started/pricing) y las [condiciones legales de HERE Platform](https://legal.here.com/).
+
+<CompareCTA
+	heading="Conserva coordenadas geocodificadas de forma permanente sin dependencia de la nube"
+	lead="Ejecuta análisis local de direcciones y geocodificación sobre registros abiertos en menos de 1 GB de RAM con tarifa plana, o empieza gratis bajo AGPL."
+	links={[
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "TomTom vs Mailwoman", to: "/compare/tomtom" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>

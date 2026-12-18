@@ -1,0 +1,48 @@
+---
+title: Detección de direcciones duplicadas
+description: Normaliza registros de direcciones desordenados, agrupa pares candidatos por bloques y puntúa coincidencias preservando los números de apartamento y la distinción entre unidades.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Detección de direcciones duplicadas"
+	title="Deduplica registros de clientes sin fusionar a los vecinos de al lado"
+	lead="Fusionar dos apartamentos distintos en un mismo perfil de cliente es una pesadilla de cumplimiento: envía la factura, la póliza o el informe médico de un inquilino a otro. Dejar duplicados sin fusionar desperdicia presupuesto de marketing y estropea la analítica. Mailwoman compara direcciones por componentes estructurados para que las abreviaturas coincidan y los números de unidad distintos nunca colisionen."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guía de emparejamiento de registros", to: "/guides/match-records" },
+		{ label: "Enriquecimiento CRM y MDM", to: "/features/crm-mdm-enrichment" },
+	]}
+/>
+
+## Por qué el emparejamiento por Levenshtein y trigramas falla con direcciones
+
+La similitud de cadenas trata cada carácter por igual. Para una métrica difusa de texto, `Apt 4A` y `Apt 4B` son un 97% idénticos, de modo que un umbral agresivo fusiona en silencio dos hogares distintos. Mientras tanto, `350 5th Ave Ste 4B` y `350 Fifth Avenue #4B` difieren en nueve caracteres, así que un umbral estricto pasa por alto el duplicado evidente.
+
+Mailwoman analiza ambas cadenas en campos tipados (`house_number`, `street`, `unit`, `locality`, `postcode`) antes de puntuarlas:
+
+| Registro A                                  | Registro B                               | Resultado según componentes                                                                                    |
+| ------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `350 5th Ave, Suite 4B, New York, NY 10118` | `350 Fifth Avenue #4B New York 10118`    | Coincide en número de portal, calle normalizada, unidad, ciudad y código postal.                               |
+| `350 5th Ave Apt 4A, New York, NY 10118`    | `350 5th Ave Apt 4B, New York, NY 10118` | Los valores distintos de `unit` (`4A` frente a `4B`) mantienen estrictamente separados ambos hogares.          |
+| `1200 Main St (Billing), Austin TX 78701`   | `1200 Main St (Warehouse), Austin TX`    | Conserva el texto de origen original y las anotaciones de rol para mantener intactas las auditorías contables. |
+
+## Deduplica millones de filas sin tiempos cuadráticos ni facturas de API
+
+Pasar un data warehouse de clientes de 5 millones de filas por una API de enriquecimiento medida por uso cuesta decenas de miles de dólares en cada actualización y restringe el almacenamiento permanente de las claves normalizadas. Mailwoman se ejecuta dentro de tu propio almacén de datos o trabajo ETL sin tarifa por fila:
+
+1. **Normaliza sin destruir las columnas originales:** Limpia mayúsculas, abreviaturas de vías y puntuación conservando la cadena original y el mapa de desplazamientos de caracteres ([normalizar entradas](/guides/normalize-input)).
+2. **Bloquea antes de puntuar:** Agrupa los pares candidatos por código postal, calle o localidad normalizados para que millones de registros se resuelvan en minutos en lugar de mediante comparaciones cuadráticas.
+3. **Separa la fusión automática de la revisión humana:** Calibra umbrales distintos de fusión automática y revisión manual sobre tu propia muestra etiquetada ([emparejar registros](/guides/match-records)).
+
+<FeatureCTA
+	heading="Deduplica tablas de clientes sin fusionar unidades vecinas"
+	lead="Normaliza, agrupa por bloques y puntúa millones de pares de direcciones dentro de tu propia canalización con coste fijo y almacenamiento permanente."
+	links={[
+		{ label: "Guía de emparejamiento de registros", to: "/guides/match-records" },
+		{ label: "CRM y enriquecimiento MDM", to: "/features/crm-mdm-enrichment" },
+		{ label: "Estudio de vinculación de registros de Texas", to: "pathname:///research/provider-registry-meets-usf" },
+	]}
+/>

@@ -1,0 +1,47 @@
+---
+title: Retirada de datos
+description: Cómo solicitar la eliminación de registros o conjuntos de datos específicos de los lotes de datos de referencia y corpus mantenidos por Sister Software.
+---
+
+# Retirada de datos
+
+Última actualización: 1 de diciembre de 2026.
+
+Sister Software está operada por **Nirrius LLC**, una sociedad de responsabilidad limitada de Delaware.
+
+Esta página explica cómo una persona, organización o editor de conjuntos de datos puede solicitar la eliminación de registros específicos o conjuntos de datos de origen de los lotes de datos geográficos de referencia alojados por Sister Software (`public.mailwoman.post`), de los corpus de entrenamiento que mantenemos o de los artefactos de datos publicados. Para reclamaciones por infracción de derechos de autor conforme a la DMCA, utilice la página de [Retirada por derechos de autor](/copyright-takedown) (`dmca@sister.software`).
+
+## Cómo enviar una solicitud de eliminación de datos
+
+Envíe su solicitud por correo electrónico a [takedown@sister.software](mailto:takedown@sister.software) con los siguientes detalles:
+
+1. **Datos del solicitante:** Su nombre completo, organización (si actúa en nombre de una empresa, organismo público o editor de datos) y dirección de correo electrónico de contacto.
+2. **Artefacto afectado:** El lote, la fuente del corpus o el archivo específico afectado, como el identificador del lote y la versión obtenidos con `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), un identificador de fuente procedente de `PROVENANCE.json` o de la lista de materiales de datos CycloneDX, o la URL en `mailwoman.post`.
+3. **Registros específicos:** Información exacta que identifique los registros afectados, como la cadena de dirección, las coordenadas, el identificador de lugar, el identificador de fila de origen o la URL del conjunto de datos.
+4. **Motivo de la solicitud:** Una explicación del motivo por el que se solicita la eliminación (por ejemplo, datos personales de una persona física, información de ubicación sensible o inexacta, una publicación oficial retirada o una restricción de licencia en la fuente original), junto con cualquier referencia o notificación de respaldo.
+
+Podemos solicitar una verificación razonable de identidad o de autorización antes de tramitar una solicitud.
+
+## Cómo gestionamos las solicitudes
+
+Revisamos de buena fe las solicitudes autenticadas y actuamos conforme a la legislación aplicable y a nuestras reglas de admisión de fuentes. También nos reservamos el derecho de eliminar o suprimir datos de forma proactiva cuando detectemos registros inexactos, con licencia inadecuada o fuera de alcance.
+
+Cuando la eliminación proceda, Sister Software puede adoptar las siguientes medidas en los sistemas que controlamos:
+
+- Eliminar o suprimir los registros afectados en los lotes de datos de referencia alojados en `public.mailwoman.post` o retirar el artefacto del lote afectado.
+- Eliminar los registros afectados o la fuente de los corpus de entrenamiento que conservamos.
+- Registrar la fuente como rechazada o excluida en `packages/corpus/data/address-source-register.json` para que las futuras compilaciones de corpus y ejecuciones de entrenamiento la omitan.
+
+## Límites técnicos y operativos
+
+La arquitectura de Mailwoman separa nuestra distribución alojada de los operadores independientes y de los editores originales:
+
+- **Instalaciones autoalojadas:** Mailwoman se ejecuta en la infraestructura propia de cada operador. No podemos inspeccionar, modificar ni purgar copias de lotes o software que terceros ya hayan descargado.
+- **Pesos de modelos preentrenados publicados:** No podemos eliminar un registro individual de pesos de modelos congelados que ya se hayan publicado. Cuando una fuente queda excluida, la eliminamos de los corpus que conservamos y la omitimos en futuras ejecuciones de entrenamiento.
+- **Editores originales:** Los lotes de datos de referencia compilan conjuntos de datos abiertos publicados por terceros, incluidos OpenStreetMap, Who's On First, GeoNames, Overture Maps, Base Adresse Nationale, U.S. National Address Database, OpenAddresses y Census TIGER. La eliminación en la copia alojada por Sister Software deja intacta la base de datos del editor original. Póngase en contacto directamente con el editor original si desea modificar o eliminar el registro en su origen.
+
+## Políticas relacionadas
+
+- Para reclamaciones por derechos de autor conforme a la DMCA, consulte [Retirada por derechos de autor](/copyright-takedown) (`dmca@sister.software`).
+- Para consultar nuestras reglas sobre adquisición de fuentes, elección de licencias y exclusión de personas físicas, consulte [Directrices de extracción de datos](/data-extraction-guidelines) y [Política de privacidad](/privacy).
+- Para consultar las licencias de los conjuntos de datos originales y los enlaces a los editores, consulte [Datos y licencias](/product/data-and-licensing).

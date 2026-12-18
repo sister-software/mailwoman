@@ -1,0 +1,223 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs OneMap (Singapore Land Authority)
+description: Compara Mailwoman con OneMap Singapore en datos oficiales de bloques HDB y códigos postales de 6 dígitos, límite gratuito de 250 llamadas/min, rotación de tokens cada 3 días, alcance exclusivo de Singapur y análisis local global.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="OneMap"
+	title="OneMap (Singapur) vs Mailwoman"
+	subtitle="OneMap es el servicio gratuito oficial de mapas y geocodificación de Singapur operado por la Singapore Land Authority (SLA), con datos de referencia oficiales para bloques HDB, edificios y códigos postales de seis dígitos. Los equipos combinan o migran a Mailwoman cuando atienden usuarios fuera de Singapur, superan el límite de 250 llamadas/minuto de OneMap, quieren evitar la rotación de tokens cada tres días o necesitan análisis sin conexión en navegador y Node.js."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar capacidades ↓", to: "#compare", variant: "secondary" },
+		{ label: "Empezar gratis con AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Cobertura por país",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "Solo Singapur",
+			mailwomanValue: "215+ regiones",
+		},
+		{
+			label: "Coste de API",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "Gratis (auth por token)",
+			mailwomanValue: "AGPL o $250/mes",
+		},
+		{
+			label: "Límite de rendimiento",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "250 llamadas/min",
+			mailwomanValue: "Local sin límite",
+		},
+		{
+			label: "Autenticación y modo offline",
+			competitorLabel: "OneMap (SLA)",
+			competitorValue: "Token 3 días · Nube",
+			mailwomanValue: "Sin token · Offline",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "why-switch", label: "Cuándo combinar o migrar" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="OneMap (Singapore Land Authority)"
+	competitorPoints={[
+		"Tu aplicación opera estrictamente dentro de Singapur y necesita coordenadas oficiales de la SLA para edificios, bloques HDB, estaciones de MRT y códigos postales de seis dígitos (WGS84 y SVY21) sin coste de API.",
+		"Tu tráfico encaja cómodamente dentro de la cuota estándar de 250 llamadas/minuto de OneMap (o has obtenido un límite superior de la SLA).",
+		"También utilizas el enrutamiento de transporte público de Singapur, los polígonos de áreas de planificación o las capas temáticas gubernamentales de OneMap.",
+	]}
+	mailwomanPoints={[
+		"Tus clientes envían o se registran en Singapur y en mercados vecinos de APAC o del resto del mundo (Malasia, Indonesia, India, UE, EE. UU.) y quieres una única pila de direcciones para 215+ regiones.",
+		"Ejecutas importaciones por lotes de alto caudal, deduplicación de CRM o análisis de formularios que superan las 250 llamadas/minuto o no pueden depender de renovaciones externas de credenciales cada tres días.",
+		"Necesitas un analizador neuronal independiente de 22 MB en WebAssembly de navegador o Node.js para extraer sin conexión unidades de Singapur (`#08-12`), bloques (`Blk 123`), edificios y códigos postales de seis dígitos.",
+		"Normativas sanitarias, bancarias o del sector público exigen cero salida de datos personales fuera de tu VPC o entorno aislado.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="OneMap (SLA)"
+	caption="Comparativa entre OneMap (Singapore Land Authority) y Mailwoman"
+	groups={[
+		{
+			title: "Cobertura y precisión en Singapur",
+			rows: [
+				{
+					topic: "Datos de referencia en Singapur",
+					competitor: {
+						value: "✓ Autoridad oficial de la SLA",
+						detail:
+							"Mantenido directamente por la Singapore Land Authority con bloques HDB oficiales, nombres de edificios, calles y todos los códigos postales de seis dígitos en WGS84 y SVY21.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Capas abiertas (OSM / WOF) o BYOD",
+						detail:
+							"Singapur aún no tiene un objetivo de soporte registrado en `targets.json` de Mailwoman; Mailwoman analiza direcciones de Singapur en local y resuelve con Who's On First, OpenStreetMap opcional o conjuntos SQLite BYOD del cliente.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "Alcance regional y global",
+					competitor: {
+						value: "✕ Solo Singapur (`SG`)",
+						detail:
+							"No devuelve resultados para Malasia, Indonesia, India ni ninguna dirección fuera de Singapur; las aplicaciones multipaís deben integrar un segundo geocodificador.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ 215+ regiones en un solo motor",
+						detail:
+							"Un único modelo global de 22 MB y un geocodificador SQLite de menos de 1 GB tratan direcciones de APAC, Europa y Norteamérica de manera uniforme.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Autenticación, cuotas y ejecución",
+			rows: [
+				{
+					topic: "Coste y licencias",
+					competitor: {
+						value: "✓ Gratuito (uso comercial y no comercial)",
+						detail:
+							"Gratuito bajo los Términos de Uso de la SLA, el OneMap Developer Agreement y la Singapore Open Data Licence con atribución obligatoria.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes fijos",
+						detail:
+							"Código abierto AGPL-3.0-only o licencia comercial de $250/mes ($2,400/año) para despliegues propietarios a cualquier volumen.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Autenticación y límites de tasa",
+					competitor: {
+						value: "Token cada 3 días · 250 llamadas/min",
+						detail:
+							"Requiere registrar una cuenta, renovar credenciales en `/api/auth/post/getToken` cada tres días y mantenerse dentro de 250 peticiones/minuto salvo excepción de la SLA.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Sin tokens · Velocidad de CPU local",
+						detail:
+							"Sin tareas programadas externas para renovar tokens, sin límites gubernamentales compartidos y con verificación sin conexión de claves comerciales Ed25519.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Análisis estructurado y frontera de PII",
+					competitor: {
+						value: "Endpoint de búsqueda alojado",
+						detail:
+							"`GET /api/common/elastic/search` exige llamadas HTTPS en directo a servidores de la SLA y devuelve coincidencias de búsqueda en lugar de un analizador local de componentes o un módulo WASM de navegador.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Analizador local de 22 MB (cero salida)",
+						detail:
+							"Separa bloque, calle, unidad (`#12-04`), edificio y código postal de seis dígitos sin conexión en Node.js o pestañas del navegador con 92.75% de abstención en texto que no es una dirección.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+<AddressDiff
+	heading="¿Cómo se compara OneMap en formularios de una línea con unidad en Singapur y envíos internacionales?"
+	intro="Cuando un cliente introduce una dirección HDB completa de Singapur con número de bloque y notación de planta-unidad (`#08-214`) en un formulario multipaís, compara la consulta alojada de OneMap con el análisis local:"
+	input="Blk 418 Bedok North Ave 2 #08-214 Singapore 460418"
+	competitorName="OneMap (SLA)"
+	chips={[
+		{ tag: "house_number", text: "Blk 418" },
+		{ tag: "street", text: "Bedok North Ave 2" },
+		{ tag: "unit", text: "#08-214" },
+		{ tag: "locality", text: "Singapore" },
+		{ tag: "postcode", text: "460418" },
+	]}
+	competitorOutcome="Edificio oficial SG · Límite 250/min"
+	competitorMeta="Resuelve la coordenada oficial de edificio de la SLA para `460418` por HTTPS con un token bearer de tres días, pero rechaza direcciones fuera de Singapur y no se ejecuta sin conexión en el navegador."
+	mailwomanOutcome="Analizada en local en WASM · Alcance global"
+	mailwomanMeta="Extrae bloque, calle, unidad `#08-214`, ciudad y código postal sin conexión en milisegundos sin llamadas de red, lista para resolverse en local en 215+ regiones o delegar códigos postales de seis dígitos de `SG` a OneMap."
+/>
+
+## Cuándo combinar OneMap con Mailwoman o migrar \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Coloca Mailwoman delante de OneMap en aplicaciones APAC",
+			body: "En aplicaciones regionales con sede en Singapur que operan en Malasia, Indonesia, Tailandia, India y otros mercados, analiza primero cada entrada de formulario en local con Mailwoman. Resuelve en local las direcciones globales y llama a OneMap solo para comprobaciones oficiales de edificios en Singapur.",
+		},
+		{
+			title: "Elimina los cuellos de botella de 250 llamadas/minuto y la renovación cada 3 días",
+			body: "Geocodificar por lotes 100,000 filas de clientes a 250 llamadas/minuto tarda casi siete horas y se interrumpe si falla una renovación de `getToken` de tres días. Mailwoman procesa lotes en local a velocidad de CPU sin tokens de sesión externos.",
+		},
+		{
+			title: "Extrae la estructura de unidad y bloque de Singapur en el navegador",
+			body: "Las direcciones de Singapur agrupan números de bloque (`Blk`), nombres de edificios y cadenas `#planta-unidad` en una sola línea. El analizador WebAssembly de 22 MB de Mailwoman valida la estructura y extrae los números de unidad en el cliente antes de enviar el formulario.",
+		},
+		{
+			title: "Mantén los datos personales de banca, sanidad y sector público dentro de tu VPC",
+			body: "Cuando el cumplimiento interno prohíbe transmitir direcciones de clientes a endpoints externos, Mailwoman se ejecuta completamente sin conexión dentro de tu contenedor o VPC y admite capas SQLite privadas BYOD.",
+		},
+	]}
+/>
+
+Consulta la [documentación de la API de OneMap](https://www.onemap.gov.sg/apidocs/) y los [Términos de Uso de OneMap](https://www.onemap.gov.sg/legal/termsofuse.html).
+
+<CompareCTA
+	heading="Combina el análisis local global con precisión regional"
+	lead="Analiza direcciones de Singapur e internacionales sin conexión en Node.js o WebAssembly de navegador, sin rotación de tokens ni techos por minuto."
+	links={[
+		{ label: "GrabMaps vs Mailwoman", to: "/compare/grabmaps" },
+		{ label: "Google Maps vs Mailwoman (cobertura APAC)", to: "/compare/google-geocoding-api#apac-coverage" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>

@@ -1,0 +1,236 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Smarty (SmartyStreets)
+description: Compara Mailwoman con Smarty US Address Verification, Rooftop Geocoding e International Verification en cláusulas de borrado ligadas a suscripción, productos separados, privacidad local y límites de USPS CASS.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Smarty"
+	title="Smarty vs Mailwoman"
+	subtitle="Smarty es una API en la nube habitual para equipos estadounidenses que necesitan comprobaciones postales USPS CASS/DPV, indicadores residenciales RDI o enriquecimiento inmobiliario con SmartyKey. Los equipos migran a Mailwoman para dejar de pagar suscripciones separadas por verificación, geocodificación de edificios, autocompletado y consultas internacionales, y para almacenar coordenadas de forma permanente sin una cláusula de borrado a 30 días."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar costes de Smarty ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis con AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Verificación EE. UU. a 170K/mes",
+			competitorLabel: "Smarty solo EE. UU.",
+			competitorValue: "$485/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Coordenadas de edificio al cancelar",
+			competitorLabel: "Smarty estándar",
+			competitorValue: "Borrar en 30 días",
+			mailwomanValue: "Conservar para siempre",
+		},
+		{
+			label: "Empaquetado de productos",
+			competitorLabel: "Smarty",
+			competitorValue: "4+ SKU separados",
+			mailwomanValue: "1 licencia unificada",
+		},
+		{
+			label: "USPS CASS / DPV",
+			competitorLabel: "Smarty",
+			competitorValue: "Certificado",
+			mailwomanValue: "Sin CASS/DPV",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué los equipos migran" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Smarty"
+	competitorPoints={[
+		"Envías correo físico en Estados Unidos y necesitas certificación USPS CASS, verificación DPV de existencia de buzón, actualizaciones LACSLink/SuiteLink o indicadores RDI de envío comercial frente a residencial.",
+		"Dependes de la US Master Address List de Smarty (`SmartyKey`) y de sus atributos comerciales de catastro estadounidense.",
+		"Tu volumen mensual se mantiene por debajo de 25K consultas solo en Estados Unidos y prefieres una API en la nube sin infraestructura propia.",
+	]}
+	mailwomanPoints={[
+		"Quieres almacenar coordenadas de edificios de forma permanente en Postgres o Snowflake sin contratar un Perpetual Retention Right adicional ni firmar un certificado de destrucción en 40 días al cancelar.",
+		"Tu volumen supera las 85K consultas/mes o abarca verificación, geocodificación de edificios, autocompletado y direcciones internacionales en varios SKU de Smarty.",
+		"Políticas sanitarias, aseguradoras, fintech o soberanas prohíben enviar direcciones de clientes a una API externa con 120 días de retención de registros por defecto.",
+		"Quieres analizar, deduplicar y descartar texto que no es dirección en local (92.75% de abstención) para enviar a Smarty CASS únicamente direcciones postales únicas y estructuralmente válidas.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Smarty"
+	caption="Comparativa entre Smarty y Mailwoman"
+	groups={[
+		{
+			title: "Precios y empaquetado de productos",
+			rows: [
+				{
+					topic: "Planes de verificación en EE. UU.",
+					competitor: {
+						value: "$380/mes (85K) · $485/mes (170K)",
+						detail:
+							"Los topes publicados llegan hasta 170K/mes (presupuesto por encima); agotar el cupo devuelve HTTP 402 Payment Required.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes fijos",
+						detail:
+							"Consultas locales ilimitadas a cualquier volumen para direcciones de EE. UU. y globales. El alojamiento es independiente.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "SKU de edificios, autocompletado e internacional",
+					competitor: {
+						value: "Se facturan como suscripciones separadas",
+						detail:
+							"US Rooftop Geocoding (desde $125/mes), US Autocomplete Pro, International Verification (desde $95/mes) e International Geocoding (desde $128/mes) tienen planes independientes.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Una plataforma unificada",
+						detail:
+							"Analizador global de 22 MB, WebAssembly en navegador, autocompletado local y 26 registros nacionales más OpenStreetMap bajo una sola licencia plana.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Retención, privacidad y alcance de USPS",
+			rows: [
+				{
+					topic: "Retención de coordenadas de edificio al cancelar",
+					competitor: {
+						value: "✕ Borrar en 30 días + certificado firmado",
+						detail:
+							"Las condiciones High-Accuracy Geocode Data de Smarty exigen borrar todas las copias en 30 días y entregar un certificado de destrucción firmado por un directivo en 40 días, salvo compra de un Perpetual Retention Right.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Almacenamiento permanente incluido",
+						detail:
+							"Conserva de forma permanente las coordenadas geocodificadas de registros nacionales abiertos y OpenStreetMap sin purga tras cancelar.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "USPS CASS / DPV / RDI",
+					competitor: {
+						value: "✓ Datos certificados por USPS",
+						detail:
+							"Verifica puntos de entrega activos en EE. UU., desocupación, LACSLink, SuiteLink y clasificación RDI residencial frente a comercial.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✕ No es un validador CASS/DPV",
+						detail:
+							"Mailwoman realiza análisis neuronal, validación estructural, deduplicación y geocodificación de edificios, no certificación postal de buzones USPS.",
+						tone: "neutral",
+					},
+				},
+				{
+					topic: "PII de clientes y retención de registros",
+					competitor: {
+						value: "API en la nube (registros 120 días por defecto)",
+						detail:
+							"Las entradas limpiadas permanecen en los servidores de Smarty hasta 120 días salvo configuración de Enhanced Data Privacy.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Cero salida de PII (VPC / navegador)",
+						detail:
+							"Funciona en local en Node.js, contenedores `--network none` o WebAssembly de navegador sin tráfico saliente.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara los planes publicados de Smarty US Address Verification (de 1K a 170K/mes, con presupuestos a medida por encima de 170K) junto con otras API de validación frente a la licencia plana de Mailwoman.
+
+<PricingCalculator
+	providerIDs={["smarty-us-verification", "google-address-validation"]}
+	defaultRequests={170000}
+	compact
+/>
+
+<AddressDiff
+	heading="¿Cómo gestiona Smarty el análisis de unidades y el almacenamiento de coordenadas de edificio?"
+	intro="Comprueba qué ocurre cuando un cliente pega el número de apartamento delante de la calle en un flujo que necesita tanto campos estructurados como coordenadas de edificio almacenadas:"
+	input="Apt 4B 350 5th Ave New York NY 10118"
+	competitorName="Smarty"
+	chips={[
+		{ tag: "unit", text: "Apt 4B" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="SKU separados de US Verify + Rooftop"
+	competitorMeta="Consume por separado los cupos mensuales de verificación y de coordenadas de edificio, registra la entrada en servidores de Smarty y restringe la retención de geocodificaciones de alta precisión tras cancelar."
+	mailwomanOutcome="Analizada y geocodificada en local · Permanente"
+	mailwomanMeta="Analiza en WebAssembly de navegador o Node.js sin llamadas de API, resuelve en local frente a la US National Address Database y conserva las coordenadas de forma permanente."
+/>
+
+## Por qué los equipos migran desde Smarty o colocan Mailwoman delante \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Conserva tu base de datos geocodificada para siempre sin certificados de borrado",
+			body: "Las condiciones de geocodificación de alta precisión de Smarty prohíben conservar coordenadas de edificio tras la cancelación salvo compra aparte de un Perpetual Retention Right, exigiendo el borrado en 30 días y un certificado firmado por un directivo en 40 días. Mailwoman resuelve sobre registros nacionales abiertos que puedes almacenar de forma permanente.",
+		},
+		{
+			title: "Unifica cuatro suscripciones separadas de Smarty en una sola licencia de $250/mes",
+			body: "Contratar US Verification ($380–$485/mes entre 85K y 170K), US Rooftop Geocoding, US Autocomplete Pro e International Verification suma rápido, y alcanzar un tope devuelve HTTP 402. Mailwoman agrupa análisis global, autocompletado y geocodificación local en una sola licencia plana.",
+		},
+		{
+			title: "Pre-filtra entradas sucias antes de pagar por USPS CASS",
+			body: "Si tu flujo postal realmente exige los indicadores USPS DPV o RDI de Smarty, coloca Mailwoman delante. Mailwoman analiza el texto desordenado del formulario, deduplica repeticiones y descarta texto que no es dirección en local (92.75% de abstención) para que pagues a Smarty solo por direcciones postales únicas y limpias.",
+		},
+		{
+			title: "Mantén los datos personales de sanidad, seguros y fintech dentro de tu VPC",
+			body: "Ninguna dirección de cliente sale de tu infraestructura, eliminando los 120 días de retención de registros en servidores externos y las revisiones de subencargados terceros.",
+		},
+	]}
+/>
+
+Consulta los [precios de Smarty US Address Verification](https://www.smarty.com/pricing/us-address-verification) y las [condiciones de Smarty High-Accuracy Geocode Data](https://www.smarty.com/legal/product-terms-high-accuracy-geocode-data).
+
+<CompareCTA
+	heading="Analiza, deduplica y geocodifica en local a coste fijo"
+	lead="Ejecuta Mailwoman en Node.js, WebAssembly de navegador o un contenedor sin conexión con almacenamiento permanente de coordenadas y sin límites mensuales de consultas."
+	links={[
+		{ label: "Todas las API de validación de direcciones comparadas", to: "/compare/address-validation-apis" },
+		{ label: "Comercio electrónico y validación de formularios", to: "/features/ecommerce-checkout" },
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

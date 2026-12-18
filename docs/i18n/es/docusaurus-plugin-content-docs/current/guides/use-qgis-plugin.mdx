@@ -1,0 +1,91 @@
+---
+title: Geocodificar, analizar e inspeccionar direcciones en QGIS
+description: Instala el complemento de QGIS Mailwoman Address Geocoder, deja que QGIS gestione un servidor local de Mailwoman en el puerto 9895 o conéctate al servidor de tu equipo, y ejecuta consultas interactivas o algoritmos de procesamiento por lotes.
+role: guide
+verified-with: "github.com/mailwoman/qgis v2.1.0 and mailwoman v13.0.0, checked 2026-12-18"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Geocodificar, analizar e inspeccionar direcciones en QGIS
+
+Conecta QGIS 3.34 hasta 4.x a un servidor local de Mailwoman gestionado por QGIS o a la API HTTP de Mailwoman de tu equipo para inspección interactiva de direcciones, geocodificación inversa al hacer clic en el mapa, búsqueda en la barra de localización y procesamiento por lotes en flujo de geocodificación, análisis, formateo y geocodificación inversa.
+
+El complemento **Mailwoman Address Geocoder** ([`github.com/mailwoman/qgis`](https://github.com/mailwoman/qgis), publicado en el [Repositorio de complementos de QGIS](https://plugins.qgis.org/plugins/mailwoman/)) es un cliente HTTP puro y lanzador de procesos externos con licencia `GPL-2.0-or-later`. No contiene código del motor de Mailwoman, no requiere paquetes Python adicionales dentro de QGIS y funciona tanto en Qt5 (QGIS 3.34–3.44) como en Qt6 (QGIS 4.x).
+
+## Requisitos previos
+
+- QGIS `3.34` o superior (incluido QGIS 4.x).
+- Para el servidor local gestionado predeterminado: <NodeRequirement /> con `mailwoman` instalado globalmente (`npm install -g mailwoman`), o `npx` disponible en tu equipo.
+- Para un despliegue compartido o remoto: la URL HTTPS (y credenciales opcionales) del servidor de Mailwoman de tu equipo.
+
+## 1. Instalar la CLI de Mailwoman (modo local)
+
+Instala la CLI `mailwoman` una sola vez para que QGIS pueda iniciar y detener el servidor local automáticamente sin abrir una ventana de terminal:
+
+```sh
+npm install -g mailwoman
+```
+
+Si omites la instalación global y ya tienes Node.js (`npx`), el complemento recurre automáticamente a `npx --yes mailwoman`.
+
+## 2. Instalar el complemento de QGIS
+
+Instala **Mailwoman Address Geocoder** por una de estas dos vías:
+
+- **Repositorio de complementos de QGIS:** Abre **Plugins -> Manage and Install Plugins -> All**, busca **Mailwoman Address Geocoder** y haz clic en **Install Plugin**.
+- **ZIP de publicación:** Descarga `mailwoman-2.1.0.zip` desde [GitHub Releases](https://github.com/mailwoman/qgis/releases) y abre **Plugins -> Manage and Install Plugins -> Install from ZIP**.
+
+Tras la instalación, QGIS añade la barra de herramientas **Mailwoman** con dos iconos diferenciados —el sello magenta de Mailwoman (**Search & Inspect Panel**) y el icono de retícula con chincheta (**Reverse Geocode on Map Click**)— junto con el menú **Plugins -> Mailwoman**, el filtro `mw` de la barra de localización y el grupo **Mailwoman -> Addresses** de la caja de herramientas de procesos.
+
+En el modo predeterminado **Local server (managed automatically by QGIS)**, el complemento detecta tu ejecutable `mailwoman` o `npx` (incluidas las rutas de `nvm`, `volta`, `fnm`, Homebrew y npm en Windows), lanza `mailwoman serve --host 127.0.0.1 --port 9895 --cpus 1` en segundo plano, adopta cualquier servidor que ya se esté ejecutando en el puerto `9895` sin interrumpirlo y detiene los procesos iniciados por QGIS al cerrar QGIS.
+
+## 3. Configurar el modo local o remoto
+
+Abre **Settings -> Options -> Mailwoman** (o **Plugins -> Mailwoman -> Mailwoman Settings…**) y selecciona uno de los dos modos:
+
+- **Local server (managed automatically by QGIS):** Inicia, detiene o reinicia el servidor local, cambia el puerto (`9895` por defecto), activa o desactiva el inicio automático con QGIS, elige un directorio `MAILWOMAN_DATA_ROOT` o una ruta de binario de CLI opcional, haz clic en **Install Places Data** para descargar paquetes de nomenclátor (gazetteer) e inspecciona el panel plegable **Server Log**.
+- **Remote or externally managed server:** Introduce la **Server URL** de tu servidor, selecciona un perfil de **QGIS Authentication** gestionado por `QgsAuthManager` (`APIHeader`, `OAuth2` o configuración de token) o un **Bearer Token** alternativo y haz clic en **Test Connection**.
+
+Despliega **Advanced: Batching & Concurrency** cuando necesites ajustar el tamaño de lote (`1–500`, por defecto `100`), los workers concurrentes (`1–8`, por defecto `4`) o el tiempo de espera de solicitud (`30 s`).
+
+El análisis de direcciones (`POST /parse`, `POST /parse/batch`) y el formateo postal (`POST /format`) funcionan de inmediato sin descargar datos. Haz clic en **Install Places Data** en el aviso del panel acoplable o en Settings (o ejecuta `mailwoman data pull places`) para habilitar la geocodificación directa local y la consulta inversa.
+
+## 4. Usar las herramientas interactivas de mapa
+
+El complemento instala tres herramientas interactivas para exploración directa:
+
+- **Search & Inspect Panel** (icono del sello magenta en la barra de herramientas): Muestra una franja de estado del servidor en tiempo real con controles de un clic para **Start / Stop**, **Install Places Data** y **Settings…**. Introduce una dirección para ejecutar **Geocode** o **Parse Only** de forma asíncrona, activa **Bias to map center**, elige el perfil `functional` o `legal`, selecciona una preferencia de ubicación de coordenada (`auto`, `rooftop`, `entrance`, `parcel`, `access`), haz **Zoom & Pin** en el lienzo, pulsa **Add to Pins Layer** (añade el punto a una capa temporal en memoria WGS 84 `Mailwoman Pins`), **Copy Coordinates** o **Copy Formatted** mediante `POST /format`.
+- **Reverse Geocode on Map Click** (icono de retícula con chincheta en la barra de herramientas): Activa la herramienta y haz clic en cualquier punto del lienzo del mapa. El complemento transforma el punto seleccionado desde el SRC del proyecto a WGS 84 (`EPSG:4326`), llama a `GET /reverse`, coloca un marcador temporal y abre la pestaña **Reverse Inspect** con la jerarquía administrativa completa y un botón **Add Point to Pins Layer**.
+- **Locator Bar (`Ctrl+K`)**: Escribe `mw ` seguido de una dirección o nombre de lugar. Los resultados consultan `GET /v1/autocomplete` cuando el servidor lo ofrece y recurren automáticamente a `POST /geocode`. Al elegir un resultado, el complemento transforma el punto al SRC del proyecto, centra y acerca el lienzo y coloca un marcador.
+
+## 5. Ejecutar algoritmos de procesamiento por lotes
+
+Abre **Processing Toolbox -> Mailwoman -> Addresses** (o abre cualquier diálogo desde **Plugins -> Mailwoman**). Los cuatro algoritmos transmiten entidades en fragmentos acotados con solicitudes HTTP keep-alive concurrentes y una caché de deduplicación LRU en memoria:
+
+| Algoritmo                             | Endpoint            | Geometría de salida y columnas principales añadidas                                                                                                                                                                                                                   |
+| ------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Geocode addresses**                 | `POST /batch`       | Puntos WGS 84 (`EPSG:4326`). Añade `mw_status`, `mw_lat`, `mw_lon`, componentes analizados, `mw_resolution_tier`, `mw_epistemic_status`, `mw_source`, `mw_credit` y `mw_error`.                                                                                       |
+| **Parse addresses into components**   | `POST /parse/batch` | Conserva la geometría y el SRC de entrada. Añade `mw_house_number`, `mw_street`, `mw_unit`, `mw_locality`, `mw_region`, `mw_postcode`, `mw_country`, `mw_other` y `mw_error`.                                                                                         |
+| **Reverse geocode points**            | `GET /reverse`      | Transforma cualquier SRC de puntos a WGS 84 en tránsito conservando el SRC de salida. Añade `mw_wof_id`, `mw_place_name`, `mw_placetype`, `mw_neighbourhood`, `mw_locality`, `mw_county`, `mw_region`, `mw_country`, `mw_containment`, `mw_distance_km` y `mw_error`. |
+| **Format and canonicalize addresses** | `POST /format`      | Conserva la geometría y el SRC de entrada. Empareja automáticamente las columnas `mw_*` y escribe `mw_formatted`, `mw_canonical_key` y `mw_error`.                                                                                                                    |
+
+Dos opciones avanzadas facilitan los flujos de control de calidad y el Diseñador de modelos:
+
+- **Expresiones de geocodificación y columnas de control de calidad:** Pasa una única columna (`"address"`) o una expresión de QGIS (`concat("street", ', ', "city", ' ', "postcode")`). Activa **Include provenance & QA columns** para emitir también `mw_dependent_locality`, `mw_placement`, `mw_kind`, `mw_altitude_m`, `mw_admin_coherence`, `mw_corroboration_status`, `mw_corroboration_m` y `mw_support_depth`.
+- **Filtros de capa inversa:** Configura **WOF placetypes** (por ejemplo `locality,region,country`) y **Maximum hierarchy levels** en Advanced Parameters para acotar los resultados de geocodificación inversa.
+
+## Errores frecuentes y soluciones
+
+- **Mailwoman CLI not found:** Instala Node.js 24+ y ejecuta `npm install -g mailwoman`, selecciona tu binario `mailwoman` / `npx` en **Settings -> Options -> Mailwoman** o cambia a **Remote or externally managed server**.
+- **Connection refused on `http://127.0.0.1:9895`:** Haz clic en **Start** en el panel de Mailwoman (o en **Settings -> Options -> Mailwoman**) y despliega **Show Server Log** si el arranque falla.
+- **HTTP 403 (`origin not allowed`):** `api.mailwoman.post` está restringido a la demostración de mapa en navegador y rechaza clientes de escritorio. Usa el modo local gestionado en el puerto `9895` o apunta el modo remoto al servidor de Mailwoman de tu equipo.
+- **HTTP 503 (`geocoder not available` o `reverse geocoder not available`):** El servidor arrancó sin paquetes de datos geográficos. Haz clic en **Install Places Data** en el panel o en Settings (o ejecuta `mailwoman data pull places`). Los algoritmos **Parse** y **Format** funcionan sin paquetes de datos.
+- **Atribución en `mw_credit`:** Las filas resueltas a partir de datos derivados de OpenStreetMap rellenan `mw_credit` con el aviso de atribución obligatorio de OpenStreetMap para que las composiciones de mapa y las exportaciones conserven la atribución.
+
+## Relacionado
+
+- [Referencia HTTP](../reference/http.mdx) para todos los campos de solicitud y respuesta llamados por el complemento.
+- [Geocodificar registros por lotes](./batch-geocode.mdx) para geocodificación CSV por línea de comandos fuera de QGIS.
+- [Geocodificación inversa de una coordenada](./reverse-geocode.mdx) para la semántica de contención y los filtros de `placetype` de `GET /reverse`.
+- [Datos y configuraciones regionales](../reference/data-and-locales.mdx) para elegir paquetes descargables de nomenclátor (gazetteer) y puntos de dirección.

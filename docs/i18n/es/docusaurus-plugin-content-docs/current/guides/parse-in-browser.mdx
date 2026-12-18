@@ -1,0 +1,124 @@
+---
+title: Analizar una dirección en el navegador
+description: Divide entradas desordenadas de un solo campo en formularios y procesos de compra en campos estructurados de dirección dentro de la pestaña del navegador, sin llamadas a API ni costes por pulsación.
+role: guide
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
+verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
+---
+
+import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
+
+# Analizar una dirección en el navegador
+
+Analiza direcciones de clientes directamente en la pestaña del navegador para convertir formularios de pago de una sola línea, etiquetas de envío pegadas y campos de CRM en datos estructurados, sin peticiones a API, sin cobros por pulsación y sin que salgan datos personales del dispositivo del usuario.
+
+Mailwoman descarga un único modelo global de ~22 MB una vez por caché del navegador y lo ejecuta dentro de un núcleo Rust WebAssembly de 84 KB. El analizador extrae campos estructurados (`house_number`, `street`, `unit`, `locality`, `region`, `postcode`), mientras que la geocodificación directa es un paso independiente.
+
+## Requisitos previos
+
+- <NodeRequirement /> (se utiliza solo durante la compilación; el navegador ejecuta el paquete generado).
+- Un <ECMAScriptModuleProject />.
+
+Instala los paquetes de navegador y Vite:
+
+```sh npm2yarn
+npm install @mailwoman/core @mailwoman/neural vite
+```
+
+## 1. Añadir la página y el analizador
+
+Crea `index.html` en la raíz del proyecto:
+
+```html
+<!doctype html>
+<html lang="en">
+	<meta charset="utf-8" />
+	<title>Mailwoman browser parse</title>
+	<pre id="result">Loading model…</pre>
+	<script type="module" src="/main.ts"></script>
+</html>
+```
+
+Crea `main.ts` junto a `index.html`. Este ejemplo carga los activos del modelo publicados por HTTPS, analiza una dirección postal con número de apartamento, imprime los componentes estructurados y libera el modelo al terminar:
+
+```ts
+import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
+import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
+
+const result = document.querySelector<HTMLPreElement>("#result")
+
+if (!result) throw new Error("The page has no #result element")
+
+try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
+	const { classifier, diagnostics, release } = await loadNeuralClassifierFromURLs({
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
+		country: "US",
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
+	})
+
+	const tree = await classifier.parse("350 5th Ave Apt 4B, New York, NY 10118")
+
+	result.textContent = JSON.stringify(
+		{
+			backend: diagnostics?.backend,
+			components: decodeAsJSON(tree),
+		},
+		null,
+		2
+	)
+
+	await release()
+} catch (error) {
+	result.textContent = String(error)
+}
+```
+
+## 2. Compilar y verificar la salida
+
+Compila y previsualiza localmente:
+
+```sh
+npx vite build
+npx vite preview --host 127.0.0.1
+```
+
+La página de previsualización imprime la salida JSON estructurada:
+
+```json
+{
+	"backend": "neural-wasm-simd",
+	"components": {
+		"region": "NY",
+		"locality": "New York",
+		"postcode": "10118",
+		"street": "5th",
+		"unit": "Apt 4B",
+		"house_number": "350",
+		"street_suffix": "Ave"
+	}
+}
+```
+
+`diagnostics.backend` informa `"neural-wasm-simd"` en navegadores modernos compatibles con SIMD y recurre automáticamente a `"neural-wasm-scalar"` en motores más antiguos. `decodeAsJSON` devuelve un objeto plano para autocompletar formularios. Consulta el [esquema de resultados](../reference/schema.mdx) cuando necesites intervalos de caracteres o componentes repetidos.
+
+## 3. Preparar formularios de compra para producción
+
+Antes de publicar el análisis en el navegador para tráfico real, aplica tres prácticas de producción:
+
+1. **Mantén el análisis fuera del hilo principal:** En formularios interactivos donde los usuarios escriben carácter a carácter, instala `@mailwoman/browser-runtime` y usa `ParserWorkerClient` de `@mailwoman/browser-runtime/parser-worker/client` para que la carga del modelo y la inferencia se ejecuten dentro de un Web Worker en lugar de bloquear la entrada de la interfaz.
+2. **Aloja activos inmutables en tu propio origen o CDN:** Replica `model.mwn1`, `model-card.json` y los léxicos binarios correspondientes bajo una ruta versionada con cabeceras de larga duración `Cache-Control: public, max-age=31536000, immutable`. Las visitas repetidas analizan de inmediato desde la caché del navegador sin peticiones de red.
+3. **Reutiliza un único clasificador cargado por sesión:** Llama a `loadNeuralClassifierFromURLs` una vez al montar la vista de pago (o al recibir foco el primer campo), reutiliza `classifier.parse()` entre ediciones y llama a `release()` únicamente al desmontar.
+
+## Siguientes pasos
+
+- [Entorno de ejecución en navegador y artefactos binarios](../reference/browser-runtime.mdx) documenta los formatos `MWN1`/`GLX1`/`PCB1`, el consumo de memoria y las lecturas por rangos de SQLite en el navegador.
+- [Datos y configuraciones regionales](../reference/data-and-locales.mdx) explica qué datos geográficos añadir cuando también necesites coordenadas.
+- [Comercio electrónico y captura en formularios](/features/ecommerce-checkout) resume las ventajas y compensaciones de coste y privacidad del análisis en el navegador.

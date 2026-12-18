@@ -1,0 +1,101 @@
+---
+title: Dirigir registros de apartados postales a revisión de correo
+description: Identifica un análisis de apartado postal y mantén la admisión de correo separada del uso de coordenadas de edificios.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/codex/lib/component.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Dirigir registros de apartados postales a revisión de correo
+
+Usa esta guía cuando un flujo de admisión de direcciones postales de <Country code="US" /> necesita separar los registros de apartados postales de los registros destinados a un flujo basado en coordenadas de edificios. Al terminar, el script envía un apartado postal completo a revisión de correo, solicita los campos de lugar faltantes en un apartado postal incompleto y dirige los demás tipos de dirección a su propia ruta de admisión. Cualquier fallo del analizador pasa a revisión técnica. Estas son decisiones de la aplicación; determinar si el apartado existe y admite entregas corresponde al servicio postal.
+
+## Requisitos previos
+
+<CommonPrerequisites />
+
+Instala el analizador:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+El ejemplo utiliza el modelo en inglés y no lee ninguna base de datos geográfica. Guarda el siguiente script completo como `route-po-box.ts`.
+
+## Analizar y aplicar una regla de admisión de correo
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+const required = ["po_box", "locality", "region", "postcode"] as const
+
+await using parser = await createParser()
+
+for (const input of ["PO Box 1234, Springfield, IL 62701", "PO Box 1234", "350 5th Ave, New York, NY 10118"]) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	const route = result.faults.length
+		? "review-stage-fault"
+		: result.kind.kind !== "po_box"
+			? "other-address-flow"
+			: missing.length
+				? "request-more-input"
+				: "mailing-address-review"
+
+	console.log(
+		`${input}\nkind: ${result.kind.kind}, route: ${route}, missing: ${route === "request-more-input" ? missing.join(", ") : "none"}`
+	)
+
+	if (result.faults.length) {
+		console.error(`parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	console.table(flattenTreeNodes(result.tree), ["tag", "value", "start", "end"])
+}
+```
+
+`decodeAsJSON` devuelve un valor por etiqueta para comprobar los campos obligatorios. `flattenTreeNodes` enumera los componentes devueltos en el orden del texto original, y `console.table` imprime la etiqueta, el valor y los desplazamientos de cada uno. La regla envía un fallo de etapa a revisión técnica e imprime el fallo antes de examinar el tipo de consulta. Envía cualquier tipo distinto de apartado postal al flujo ordinario de direcciones. Para el tipo `po_box`, exige los componentes `po_box`, `locality`, `region` y `postcode` antes de colocar un registro en la cola de revisión de correo de esta aplicación. La ausencia de cualquier campo dispara una solicitud de datos adicionales. La aplicación aporta el contexto de admisión postal de <Country code="US" />, de manera independiente de la configuración regional del analizador.
+
+Ejecuta `node route-po-box.ts`. Salida de ejemplo:
+
+```text
+PO Box 1234, Springfield, IL 62701
+kind: po_box, route: mailing-address-review, missing: none
+┌─────────┬────────────┬───────────────┬───────┬─────┐
+│ (index) │ tag        │ value         │ start │ end │
+├─────────┼────────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box'   │ 'PO Box 1234' │ 0     │ 11  │
+│ 1       │ 'locality' │ 'Springfield' │ 13    │ 24  │
+│ 2       │ 'region'   │ 'IL'          │ 26    │ 28  │
+│ 3       │ 'postcode' │ '62701'       │ 29    │ 34  │
+└─────────┴────────────┴───────────────┴───────┴─────┘
+PO Box 1234
+kind: po_box, route: request-more-input, missing: locality, region, postcode
+┌─────────┬──────────┬───────────────┬───────┬─────┐
+│ (index) │ tag      │ value         │ start │ end │
+├─────────┼──────────┼───────────────┼───────┼─────┤
+│ 0       │ 'po_box' │ 'PO Box 1234' │ 0     │ 11  │
+└─────────┴──────────┴───────────────┴───────┴─────┘
+350 5th Ave, New York, NY 10118
+kind: structured_address, route: other-address-flow, missing: none
+┌─────────┬─────────────────┬────────────┬───────┬─────┐
+│ (index) │ tag             │ value      │ start │ end │
+├─────────┼─────────────────┼────────────┼───────┼─────┤
+│ 0       │ 'house_number'  │ '350'      │ 0     │ 3   │
+│ 1       │ 'street'        │ '5th'      │ 4     │ 7   │
+│ 2       │ 'street_suffix' │ 'Ave'      │ 8     │ 11  │
+│ 3       │ 'locality'      │ 'New York' │ 13    │ 21  │
+│ 4       │ 'region'        │ 'NY'       │ 23    │ 25  │
+│ 5       │ 'postcode'      │ '10118'    │ 26    │ 31  │
+└─────────┴─────────────────┴────────────┴───────┴─────┘
+```
+
+Para `PO Box 1234, Springfield, IL 62701`, el analizador devolvió el tipo `po_box` y un componente `po_box` con el valor `PO Box 1234`. El primer registro contiene los cuatro componentes que exige esta admisión, por lo que la aplicación lo dirige a revisión de direcciones postales. Para `PO Box 1234`, el análisis incluye el componente del apartado pero carece de los tres campos de lugar, así que la aplicación solicita más información. El registro `350 5th Ave, New York, NY 10118` tiene tipo `structured_address`, por lo que sigue el flujo ordinario de direcciones. El estado de entrega y la ubicación de edificio permanecen desconocidos para estos registros.
+
+Envía `mailing-address-review` a un revisor que pueda comprobar el número de apartado y los requisitos de entrega. Pide al remitente los campos indicados en `request-more-input`. Envía `other-address-flow` a la admisión de direcciones con calle e investiga `review-stage-fault` antes de tomar una decisión de envío postal. [La guía de validación de registros](./validate-records.mdx) ofrece un ejemplo de política para direcciones con calle.
+
+El script no realiza ninguna llamada de geocodificación. Una coordenada devuelta para una ciudad o una oficina de correos necesita su propia evidencia de fuente y precisión antes de cualquier uso de ubicación, y ni un análisis de apartado postal ni una coordenada gruesa de lugar constituyen un destino de edificio. Cuando necesites una coordenada, instala y verifica primero un [paquete de datos geográficos](../reference/data-and-locales.mdx) e inspecciona después `resolution_tier`, `epistemic_status` y la procedencia de la coordenada en el [esquema de resultados](../reference/schema.mdx). La [explicación de confianza y límites](../explanation/confidence-and-limits.mdx) explica por qué una puntuación del analizador no responde ni a la cuestión de la coordenada ni a la de la entregabilidad.

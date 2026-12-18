@@ -1,0 +1,31 @@
+---
+title: Qué puede establecer un resultado de dirección
+description: Por qué la procedencia del resultado, los derechos sobre los datos y las comprobaciones independientes de precisión responden preguntas distintas.
+role: explanation
+source-of-truth: packages/mailwoman/lib/geocode/result.ts, packages/mailwoman/lib/data/published/bundles.ts, docs/articles/reference/schema.mdx
+verified-with: published mailwoman v11.0.0 source and repository rights records, inspected 2026-11-25. Geographic output awaits a versioned data run
+---
+
+# Qué puede establecer un resultado de dirección
+
+¿Demuestra un resultado de geocodificación que su coordenada es precisa y que su fuente puede usarse para un fin determinado? El resultado identifica lo que Mailwoman seleccionó y puede incluir un sello de origen procedente de la fila coincidente. La precisión requiere una comparación independiente. El permiso depende de las condiciones del conjunto de datos y del uso previsto.
+
+## El resultado registra una afirmación seleccionada
+
+Un `house_number` analizado registra texto presente en la entrada. El campo `resolution_tier` del geocodificador identifica la evidencia utilizada para la coordenada seleccionada. El punto puede representar un punto de dirección, una calle, un código postal o un lugar más amplio. `epistemic_status` describe qué respalda la evidencia de la coordenada. El nivel y el estado responden preguntas distintas: cómo se produjo el punto y qué afirmación permite su evidencia. [Por qué una coordenada de geocodificación tiene un nivel de precisión](./geocoding.mdx) explica esa selección.
+
+Para una fila con sello de punto de dirección o de interpolación, `coordinate_source` copia el campo `source` de la fila y, cuando existe, `release`. Un resultado de monumento puede registrar una fuente de sitio de interés con `release: null`. Otras rutas pueden devolver `null`. El sello informa lo que registró la fila seleccionada. No reconstruye cada transformación previa en la fuente original. El [esquema de resultados](../reference/schema.mdx#geocode-result-and-provenance) define cuándo aparece cada campo.
+
+El [registro de paquetes](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/data/published/bundles.ts) publicado enumera registros de fuentes y derechos. El `layer_manifest` de un artefacto instalado puede registrar la fecha de su fuente, su identidad de compilación, su atribución y su expresión de licencia. La declaración del paquete no identifica el archivo instalado en una ejecución concreta. [Datos y configuraciones regionales](../reference/data-and-locales.mdx) describe los datos instalados que el operador debe comprobar.
+
+## Los derechos y el control requieren sus propios registros
+
+El sello de origen no otorga permiso para utilizar los datos. La página de [datos y licencias](/product/data-and-licensing) recoge las condiciones de los editores y las cuestiones abiertas de los paquetes publicados. Una revisión legal debe considerar el artefacto exacto y el uso previsto. Un registro de licencia no mide la precisión de las coordenadas.
+
+El titular de los datos también decide si sus registros pueden recuperarse, usarse para entrenamiento, conservarse o divulgarse. Un operador que ejecuta Mailwoman en su propio entorno controla su despliegue y sus archivos locales. Ese despliegue no crea permiso de un colaborador para cualquier uso de los datos importados. Esos permisos requieren acuerdos y controles operativos más allá de los campos del resultado.
+
+## La precisión requiere una comprobación independiente
+
+Una afirmación de precisión necesita una dirección o coordenada esperada de una fuente identificada, la entrada exacta, las versiones del entorno de ejecución y del modelo, la instantánea de datos seleccionada, la salida observada y una regla de aceptación. [Qué respalda una afirmación sobre la calidad del modelo](./data-and-model-quality.mdx) explica la evidencia separada para la calidad del análisis.
+
+La [guía de revisión de procedencia](../guides/review-geocode-evidence.mdx) muestra cómo inspeccionar el resultado y las condiciones asociadas. La [guía para informar un problema](../guides/report-a-problem.mdx) registra la entrada, el resultado esperado, el resultado observado y la primera discrepancia visible cuando falla una comprobación independiente.

@@ -1,0 +1,140 @@
+---
+title: Añadir autocompletado de nombres de lugar
+description: Ejecuta un endpoint de sugerencias de nombres de lugar y comprueba qué eventos de escritura envían peticiones.
+role: guide
+source-of-truth: packages/resolver-wof-sqlite/lib/fst.ts, packages/mailwoman/lib/autocomplete/core.ts, packages/mailwoman/cli/native/commands/autocomplete.ts
+verified-with: published @mailwoman/resolver-wof-sqlite and @mailwoman/neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Añadir autocompletado de nombres de lugar
+
+Usa el transductor de estados finitos (FST) incluido en `@mailwoman/neural-weights-en-us` para sugerir **nombres de lugar** mientras alguien escribe. Funciona sin una base de datos geográfica. Cada sugerencia es un nombre de lugar junto con su identificador de Who's On First. Las coordenadas, las direcciones de calle y la evidencia de entrega proceden de otras fuentes. Esta guía inicia un endpoint JSON local y lo comprueba con una secuencia fija de eventos de escritura.
+
+## Requisitos previos
+
+<CommonPrerequisites />
+
+Instala los dos paquetes que utiliza el ejemplo:
+
+```sh npm2yarn
+npm install @mailwoman/resolver-wof-sqlite @mailwoman/neural-weights-en-us
+```
+
+Comprueba que `node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin` existe en este proyecto antes de iniciar el servidor. La ruta es relativa al directorio del proyecto. La [referencia de datos y configuraciones regionales](../reference/data-and-locales.mdx) distingue este índice de nombres de lugar de las bases de datos geográficas necesarias para resolver coordenadas.
+
+El puerto 3000 de tu equipo debe estar libre para el endpoint local.
+
+## 1. Iniciar un endpoint de sugerencias
+
+Guarda este código como `autocomplete-server.ts`. Carga el FST una sola vez y sirve `GET /suggest?q=...` en tu equipo. Mantén este proceso en ejecución mientras compruebas el endpoint en el paso siguiente.
+
+```ts
+import { createServer } from "node:http"
+import { readFile } from "node:fs/promises"
+import { autocomplete, deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
+
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+const fst = deserializeFST(await readFile("node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin"))
+
+const server = createServer((request, response) => {
+	const url = new URL(request.url ?? "/", "http://localhost")
+
+	if (url.pathname !== "/suggest") {
+		response.writeHead(404).end()
+
+		return
+	}
+
+	const query = url.searchParams.get("q")?.trim() ?? ""
+
+	const entries: Suggestion[] =
+		query.length < 3
+			? []
+			: autocomplete(fst, query, { maxSuggestions: 2, dedupeByName: true }).suggestions.map(
+					({ name, placetype, wofID }) => ({ name, placetype, wofID })
+				)
+
+	response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ entries }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+	console.log("Serving suggestions at http://127.0.0.1:3000/suggest")
+})
+```
+
+Ejecuta `node autocomplete-server.ts` en la primera terminal. El servidor imprime:
+
+```text
+Serving suggestions at http://127.0.0.1:3000/suggest
+```
+
+## 2. Comprobar entradas tecleadas
+
+Guarda este archivo como `autocomplete-check.ts` en el mismo proyecto. Envía siete eventos de entrada al endpoint en ejecución. El cliente omite entradas con menos de tres caracteres tras recortar espacios y suprime un evento cuando recortar espacios produce la misma consulta que la petición anterior. Estas reglas las decide la aplicación.
+
+```ts
+interface Suggestion {
+	name: string
+	placetype: string
+	wofID: number
+}
+
+let requests = 0
+let lastQuery = ""
+
+for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) {
+	const query = input.trim()
+
+	if (query.length < 3) {
+		console.log(`${JSON.stringify(input)}: skipped (short)`)
+
+		continue
+	}
+
+	if (query === lastQuery) {
+		console.log(`${JSON.stringify(input)}: skipped (unchanged)`)
+
+		continue
+	}
+
+	lastQuery = query
+	const response = await fetch(`http://127.0.0.1:3000/suggest?q=${encodeURIComponent(query)}`)
+
+	requests++
+
+	if (!response.ok) throw new Error(`HTTP ${response.status}`)
+	const data = (await response.json()) as { entries: Suggestion[] }
+
+	console.log(
+		`${JSON.stringify(input)}: ${data.entries.map(({ name, placetype }) => `${name} (${placetype})`).join("; ")}`
+	)
+}
+
+console.log(`HTTP requests: ${requests} of 7 input events`)
+```
+
+Ejecuta `node autocomplete-check.ts` en una segunda terminal mientras el servidor está en marcha. En la ejecución de ejemplo, el cliente imprimió:
+
+```text
+"s": skipped (short)
+"sa": skipped (short)
+"san": San Antonio (locality); San Diego (locality)
+"san ": skipped (unchanged)
+"san f": San Francisco (locality); San Fernando (locality)
+"san fr": San Francisco (locality); San Francisco Township (localadmin)
+"san franc": San Francisco (locality); San Francisco Township (localadmin)
+HTTP requests: 4 of 7 input events
+```
+
+Cuatro de los siete eventos de entrada enviaron peticiones HTTP: `san`, `san f`, `san fr` y `san franc`. Los dos primeros quedaron por debajo de la regla de tres caracteres de este ejemplo, y `san ` quedó recortado a la consulta `san`, que ya se había solicitado. El servidor también comprueba consultas cortas, de modo que una petición directa recibe la misma regla de longitud que el cliente. `dedupeByName: true` conserva una sola entrada por nombre mostrado. Cambia el segundo resultado de `san franc` respecto al valor predeterminado de la CLI. El ejemplo de la CLI en la [página de capacidades](/product/capabilities#place-name-autocomplete) mantiene desactivada la deduplicación.
+
+El endpoint sigue disponible después de la comprobación del cliente. Detenlo con Ctrl+C cuando termines. En una aplicación, envía el valor actual del campo de búsqueda a `/suggest` aplicando las mismas comprobaciones de recorte, longitud y consulta sin cambios. Sirve el endpoint desde el mismo origen de la aplicación cuando una página de navegador lo invoque. Muestra las entradas `entries` devueltas como sugerencias de nombres de lugar seleccionables y conserva cada `wofID` como su identificador de lugar. El ejemplo mide el número de peticiones para una secuencia fija de escritura. Mide la latencia de respuesta en tu anfitrión y con tu mezcla real de entradas antes de elegir un retardo de debounce.
+
+El FST devuelve nombres ordenados del nomenclátor (gazetteer) y un `wofID` para cada sugerencia. Consulta [geocodificación](/explanation/geocoding) para conocer la búsqueda separada que suministra una coordenada y [confianza y límites](/explanation/confidence-and-limits) para los límites de la evidencia.

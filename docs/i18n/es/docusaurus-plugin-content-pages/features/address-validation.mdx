@@ -1,0 +1,50 @@
+---
+title: Validación de entrada de direcciones
+description: Detecta números de portal omitidos, códigos postales de otro país, apartados postales y texto sobrante de notas de entrega antes de que los pedidos erróneos lleguen al almacén o consuman créditos de API de validación de pago.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+
+<FeatureHero
+	eyebrow="Calidad de datos"
+	title="Detén las direcciones incorrectas antes de que provoquen entregas fallidas y limpieza manual"
+	lead="Cada número de apartamento omitido, campo de ciudad intercambiado o apartado postal introducido en un formulario de mensajería acaba en un paquete devuelto, un ticket de soporte o créditos de validación desperdiciados. Mailwoman comprueba la estructura de la dirección y los formatos de código postal por país en local y en milisegundos, sin tarifas de API por consulta."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guía de validación", to: "/guides/validate-records" },
+		{ label: "Explorar formatos por país", to: "/addresses" },
+	]}
+/>
+
+## Detecta los cuatro errores que arruinan la logística
+
+Una cadena de cinco dígitos como `10118` es válida en Estados Unidos, Alemania y Francia, mientras que una instrucción de entrega pegada en un campo de dirección engaña a las expresiones regulares ingenuas. Mailwoman analiza primero la cadena completa, aplica reglas de código postal específicas de cada país en más de 50 formatos nacionales citados y le indica a tu formulario exactamente qué falla mientras el cliente sigue en la página.
+
+| Error de entrada                                 | Cómo lo detecta Mailwoman                                                                                        |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Número de portal o unidad ausente                | Inspecciona los intervalos analizados de `house_number` y `unit` y solicita el dato que falta.                   |
+| Formato de código postal incorrecto para el país | Valida el `postcode` analizado frente a las reglas postales del país de destino.                                 |
+| Apartado postal en un campo de mensajería        | Marca `po_box` explícitamente para que las agencias de transporte urgente nunca envíen a un apartado de correos. |
+| Notas de entrega o texto basura                  | Se abstiene en el 92.75% del texto que no es una dirección en lugar de dejar entrar basura en tu CRM.            |
+
+## Deja de pagar entre $10 y $41 por cada 1,000 llamadas para atrapar erratas
+
+Los validadores postales dedicados como Smarty, Loqate y Lob cobran tarifas elevadas por consulta porque incluyen comprobaciones de entregabilidad en buzón de USPS CASS/DPV o Royal Mail PAF. Sin embargo, la mayoría de los equipos queman gran parte de esos créditos de pago en pulsaciones desordenadas, importaciones repetidas, números de portal omitidos y texto que ni siquiera es una dirección.
+
+Mailwoman no es un servicio de punto de entrega USPS CASS/DPV ni Royal Mail PAF, y esa distinción hace que tu presupuesto gane por partida doble:
+
+- **Cuando no necesitas certificación para descuentos postales:** Sustituye por completo las facturas de validación de $10–$41 por cada 1,000 llamadas por análisis estructural local, comprobación de sintaxis de códigos postales y emparejamiento a nivel de parcela/edificio bajo una licencia fija de $250/mes (o gratis bajo AGPL).
+- **Cuando tu transportista sigue exigiendo USPS DPV:** Coloca Mailwoman delante de tu validador de pago para analizar, deduplicar y rechazar en local las entradas rotas o que no son direcciones, enviando aguas abajo solo direcciones de envío únicas y estructuralmente válidas.
+
+Consulta [Smarty, Loqate, Melissa y Lob frente a Mailwoman](/compare/address-validation-apis) para ver el desglose exacto de costes, o sigue la guía [Validar registros](/guides/validate-records) para integrar reglas de entrada en tu flujo de datos.
+
+<FeatureCTA
+	heading="Deja de gastar $10–$41 por cada 1,000 llamadas en errores básicos de entrada"
+	lead="Analiza, comprueba formatos de códigos postales por país y rechaza texto que no sea una dirección en local antes de que los registros defectuosos lleguen al almacén o a validadores de pago."
+	links={[
+		{ label: "Comparativa de API de validación de direcciones", to: "/compare/address-validation-apis" },
+		{ label: "Explorar formatos de código postal por país", to: "/addresses" },
+		{ label: "Guía para validar registros", to: "/guides/validate-records" },
+	]}
+/>

@@ -1,0 +1,231 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Amazon Location Service
+description: Compara Mailwoman con AWS Amazon Location Service Places Geocode (Core y Stored) en tarifas de almacenamiento de coordenadas, portabilidad multicloud, residencia de datos personales y análisis independiente de direcciones.
+---
+
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Amazon Location"
+	title="Amazon Location Service vs Mailwoman"
+	subtitle="Amazon Location Service encaja con equipos que permanecen dentro de AWS IAM y quieren datos gestionados de HERE o Grab sin ficheros locales. Los equipos migran a Mailwoman para eliminar las tarifas de $4/1K por resultados almacenados, ejecutar fuera de AWS o en redes aisladas y analizar en local direcciones desordenadas de una sola línea."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Calcular ahorro en AWS ↓", to: "#cost", variant: "secondary" },
+		{ label: "Empezar gratis bajo AGPL", to: "/start", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Con 1M consultas almacenadas/mes",
+			competitorLabel: "Amazon Stored",
+			competitorValue: "$4,000/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Almacenamiento en nivel Core",
+			competitorLabel: "Amazon Core",
+			competitorValue: "Prohibido",
+			mailwomanValue: "Guarda siempre",
+		},
+		{
+			label: "Nube y ejecución sin conexión",
+			competitorLabel: "Amazon Location",
+			competitorValue: "API en nube AWS",
+			mailwomanValue: "Cualquier host / navegador",
+		},
+		{
+			label: "Analizador independiente",
+			competitorLabel: "Amazon Location",
+			competitorValue: "Ninguno",
+			mailwomanValue: "22 MB integrado",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "why-switch", label: "Por qué migran los equipos" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Amazon Location Service"
+	competitorPoints={[
+		"Tu carga de trabajo se ejecuta estrictamente en AWS y quieres facturación consolidada de AWS con políticas IAM y datos comerciales gestionados de GrabMaps (Sudeste Asiático) o HERE.",
+		"Necesitas cálculo de rutas paso a paso gestionado, geocercas y rastreadores de dispositivos dentro de una única superficie API de AWS.",
+		"Tu volumen de geocodificación almacenada sigue siendo lo bastante bajo como para que $4/1K llamadas cueste menos que una licencia de tarifa plana.",
+	]}
+	mailwomanPoints={[
+		"Almacenas coordenadas geocodificadas en Postgres, Snowflake o un CRM y quieres evitar el salto de 8x de Amazon Location desde Core ($0.50/1K) a Stored ($4/1K).",
+		"Ejecutas en varias nubes, centros de datos locales, Cloudflare Workers o redes soberanas aisladas (air-gap).",
+		"Necesitas un analizador neuronal de direcciones independiente que se ejecute en Node.js o WebAssembly en el navegador sin llamadas a APIs.",
+		"Necesitas procedencia a nivel de origen, tablas privadas personalizadas de direcciones (BYOD) o registros nacionales oficiales separados de las capas opcionales de OpenStreetMap.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Amazon Location"
+	caption="Comparativa entre Amazon Location Service y Mailwoman"
+	groups={[
+		{
+			title: "Coste y niveles de almacenamiento",
+			rows: [
+				{
+					topic: "Consultas temporales (Core)",
+					competitor: {
+						value: "$0.50/1K (sin almacenamiento)",
+						detail:
+							"El nivel Core prohíbe almacenar coordenadas o resultados derivados más allá de la visualización transitoria.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes tarifa plana",
+						detail:
+							"Consultas locales ilimitadas a cualquier volumen. Los costes de alojamiento y datos son independientes.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Almacenamiento permanente (Stored)",
+					competitor: {
+						value: "$4.00/1K ($4,000/mes con 1M)",
+						detail: "Guardar resultados en tu propia base de datos exige el SKU Stored, a 8x el precio de Core.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Guarda para siempre por $250/mes",
+						detail:
+							"Almacena coordenadas de forma permanente bajo licencias de datos abiertos sin tarifa de almacenamiento por registro.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Entorno de ejecución, privacidad y portabilidad",
+			rows: [
+				{
+					topic: "Perímetro de despliegue",
+					competitor: {
+						value: "Solo regiones AWS",
+						detail: "Requiere credenciales de AWS y llamadas salientes a los endpoints de Amazon Location.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Cualquier nube, navegador o air-gap",
+						detail:
+							"Se ejecuta en Node.js, Docker, Cloudflare Workers o WebAssembly en el navegador con menos de 1 GB de RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Análisis independiente y rechazo de basura",
+					competitor: {
+						value: "✕ Solo API remota",
+						detail: "Cada cadena mal formada o nota de entrega consume una solicitud API facturada.",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Modelo global local de 22 MB",
+						detail:
+							"Extrae componentes sin conexión y se abstiene en el 92.75% de texto que no es dirección antes de consultar.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Capas privadas de direcciones y auditoría",
+					competitor: {
+						value: "Caja negra de proveedor comercial",
+						detail:
+							"No permite montar tablas CSV privadas de clientes ni inspeccionar la procedencia de datos abiertos por fila.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ SQLite BYOD + procedencia",
+						detail:
+							"Monta registros privados de clientes junto con conjuntos de datos nacionales con marca de origen en cada resultado.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara las tarifas de lista Core (sin almacenamiento) y Stored ($4/1K) de Amazon Location Service frente a la licencia de tarifa plana de Mailwoman para cualquier volumen mensual.
+
+<PricingCalculator providerIDs={["amazon-location-stored", "amazon-location-core"]} compact />
+
+<AddressDiff
+	heading="¿Cómo gestiona Amazon Location las direcciones comerciales almacenadas?"
+	intro="Cuando un registro logístico con nombre de empresa inicial y despacho entra en tu ERP, almacenar la coordenada resultante dispara un salto de 8x en el SKU:"
+	input="Acme Logistics, 1400 Market St Ste 210, Philadelphia, PA 19102"
+	competitorName="Amazon Location"
+	chips={[
+		{ tag: "venue", text: "Acme Logistics" },
+		{ tag: "house_number", text: "1400" },
+		{ tag: "street", text: "Market St" },
+		{ tag: "unit", text: "Ste 210" },
+		{ tag: "locality", text: "Philadelphia" },
+		{ tag: "region", text: "PA" },
+		{ tag: "postcode", text: "19102" },
+	]}
+	competitorOutcome="Llamada Stored facturada ($4/1K) para guardar"
+	competitorMeta="Guardar la coordenada en tu ERP o CRM requiere el nivel de API Stored y transmite registros sin procesar de clientes a los endpoints de AWS."
+	mailwomanOutcome="Analizado y geocodificado en local · Guarda siempre"
+	mailwomanMeta="Separa en local el nombre inicial de la empresa y el despacho, consulta la United States National Address Database dentro de tu propia VPC y guarda la coordenada de forma permanente."
+/>
+
+## Por qué los equipos migran desde Amazon Location Service \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Elimina la penalización de 8x por almacenamiento permanente",
+			body: "La tarifa titular de $0.50/1K de Amazon Location Core parece barata hasta que guardas una coordenada en una base de datos, lo que activa la tarifa Stored de $4.00/1K ($4,000/mes con 1M registros). Mailwoman te permite almacenar todas las coordenadas resueltas de forma permanente con una única licencia de $250/mes.",
+		},
+		{
+			title: "Ejecuta en cualquier entorno sin dependencia de AWS",
+			body: "Mailwoman funciona como paquete npm, contenedor sin estado sobre SQLite de solo lectura, Cloudflare Worker o módulo WebAssembly en el navegador. Mantén el mismo motor de direcciones en AWS, GCP, Azure, nubes soberanas europeas y portátiles de desarrollo.",
+		},
+		{
+			title: "Analiza formularios desordenados y filtra basura antes de geocodificar",
+			body: "En lugar de pagar a un endpoint en la nube para que falle con notas de entrega o importaciones mal formadas, Mailwoman analiza texto de una sola línea en local, señala campos ausentes en el navegador y se abstiene en entradas que no son direcciones.",
+		},
+		{
+			title: "Incorpora tus propios registros de direcciones",
+			body: "Los operadores de telecomunicaciones, suministros y logística suelen disponer de tablas privadas de emplazamientos o registros nacionales bajo licencia. Mailwoman genera capas SQLite privadas cerradas sin mezclarlas con los conjuntos de datos abiertos.",
+		},
+	]}
+/>
+
+Revisa los [precios de Amazon Location Service](https://aws.amazon.com/location/pricing/) y la [documentación de GrabMaps en Amazon Location](https://docs.aws.amazon.com/location/latest/developerguide/GrabMaps.html). Para las particularidades de proveedores de datos en el Sudeste Asiático (`ap-southeast-1` y `ap-southeast-5`), lee [GrabMaps vs Mailwoman](/compare/grabmaps).
+
+<CompareCTA
+	heading="Almacena coordenadas geocodificadas sin pagar el nivel Stored 8x"
+	lead="Ejecuta el análisis y la geocodificación de direcciones en local dentro de tu propia arquitectura sin dependencia de nube ni recargo de almacenamiento por registro."
+	links={[
+		{ label: "GrabMaps vs Mailwoman (AWS APAC)", to: "/compare/grabmaps" },
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Seguridad y soberanía de datos", to: "/features/security-and-sovereignty" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>

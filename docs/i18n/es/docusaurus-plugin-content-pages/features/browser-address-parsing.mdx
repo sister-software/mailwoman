@@ -1,0 +1,50 @@
+---
+title: Análisis de direcciones en el navegador
+description: Analiza y estructura direcciones de clientes directamente dentro de la pestaña del navegador con WebAssembly, sin claves de API y sin viajes de ida y vuelta al servidor.
+---
+
+import { FeatureCTA } from "@site/src/components/FeaturePage/FeatureCTA"
+import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
+import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPlayground"
+
+<FeatureHero
+	eyebrow="Análisis de direcciones en el navegador"
+	title="Análisis instantáneo en el checkout sin filtrar claves de API ni pagar por pulsación"
+	lead="Los scripts de autocompletado alojados facturan por cada sesión, añaden 150 ms de latencia de red a los formularios móviles, exponen claves de API del navegador a scrapers y envían direcciones de clientes sin enviar a un tercero. Mailwoman ejecuta su analizador SIMD en WebAssembly compilado desde Rust dentro de un Web Worker directamente desde tu propia CDN."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", primary: true },
+		{ label: "Guía de configuración en el navegador", to: "/guides/parse-in-browser" },
+		{ label: "Añadir autocompletado de lugares", to: "/guides/add-autocomplete" },
+	]}
+/>
+
+## Ejecuta el analizador WebAssembly en esta pestaña
+
+<ParserPlayground
+	compact
+	heading="Cero viajes de ida y vuelta al servidor dentro del navegador"
+	lead="Haz clic en Ejecutar en directo en el navegador (WASM) para cargar el modelo empaquetado una sola vez desde almacenamiento estático y ejecutar la inferencia en local en tu CPU."
+/>
+
+## Los tres problemas ocultos de los widgets alojados de direcciones en el navegador
+
+1. **La facturación por pulsación convierte los picos de marketing en facturas sorpresa.** Una página de destino viral, un bot que rastrea tu checkout o un comprador que borra dos veces disparan sesiones de autocompletado de pago incluso cuando el visitante nunca completa la compra. Servir recursos estáticos de WASM y el modelo desde tu propia CDN mantiene en cero el coste marginal de análisis independientemente del tráfico.
+2. **Las claves de API en el lado del cliente son un incidente de seguridad recurrente.** Los tokens de navegador deben restringirse por referrer, rotarse y monitorizarse frente al robo de cuota. Mailwoman no necesita ninguna clave de API porque no existe ningún endpoint SaaS externo contra el que autenticarse.
+3. **Los datos personales sin enviar se filtran antes de que el usuario pulse enviar.** Los widgets alojados habituales transmiten a un proveedor externo cada carácter que escribe un posible cliente antes siquiera de que acepte tu formulario. Un Web Worker local mantiene los borradores de direcciones dentro de la pestaña del navegador hasta que el usuario envía el formulario.
+
+## Analiza en local con cada pulsación, geocodifica una vez al enviar
+
+Los formularios necesitan retroalimentación estructurada de inmediato y coordenadas únicamente tras el envío. Ejecuta el analizador WebAssembly dentro del navegador para separar líneas pegadas, solicitar un número de apartamento omitido y comprobar la estructura del código postal con cero latencia de red. Una vez enviado el formulario, resuelve las coordenadas en tu propio backend con [geocodificación autoalojada](/features/self-hosted-geocoding).
+
+- **Despliegue estático:** [Analizar en el navegador](/guides/parse-in-browser) cubre la preparación de recursos inmutables, el arranque del Web Worker y las cabeceras de caché de larga duración.
+- **Sugerencias locales:** [Añadir autocompletado](/guides/add-autocomplete) combina el análisis en el cliente con sugerencias locales de topónimos.
+
+<FeatureCTA
+	heading="Despliega análisis sin coste por pulsación directamente desde tu CDN"
+	lead="Mantén los borradores de direcciones dentro de la pestaña del navegador, elimina claves de API expuestas en el cliente y ejecuta la inferencia en local con WebAssembly SIMD."
+	links={[
+		{ label: "Guía: analizar en el navegador", to: "/guides/parse-in-browser" },
+		{ label: "Entrada en checkout de comercio electrónico", to: "/features/ecommerce-checkout" },
+		{ label: "Comparar precios", to: "/pricing#monthly-cost-calculator" },
+	]}
+/>

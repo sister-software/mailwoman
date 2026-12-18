@@ -1,0 +1,132 @@
+---
+title: Licencia
+description: Mailwoman se ofrece bajo AGPL-3.0-only o con licencia comercial de pago. Esta página explica qué exige cada rama, cómo proporcionar una licencia y cómo configurar, verificar y mantener actualizada una clave.
+---
+
+import { BundleObligationsList, BundleRightsTable } from "#components/DataBundles/DataBundles"
+import { BuyLicense } from "#components/License/BuyLicense"
+import { ScheduleCallButton } from "#components/ScheduleCall/ScheduleCallButton"
+
+# Licencia
+
+Mailwoman tiene licencia dual: **AGPL-3.0-only**, o **LicenseRef-Commercial** mediante un acuerdo de pago. Ambas ramas se ofrecen para cada versión, y la rama aplicable a una instalación es aquella para la que pueda presentar una clave. El licenciante es Nirrius LLC, que opera bajo el nombre comercial Sister Software. La oferta abarca el código y los artefactos de modelo cuya autoría corresponde a Teffen Ellis y las contribuciones licenciadas a su favor, en la medida en que el licenciante posea o controle los derechos sobre ellos. Los componentes de terceros distribuidos con Mailwoman y los datos de referencia que descargues siguen regidos por las condiciones de quien los haya publicado, y ninguna rama de esta oferta modifica dichas condiciones. Las dos secciones siguientes, sobre los datos de referencia y sobre lo que ya contiene un paquete preentrenado, indican dónde consultarlas.
+
+## La rama de código abierto
+
+Bajo la AGPL se aplican tres obligaciones. Debes conservar los avisos de derechos de autor (atribución). Una copia modificada permanece bajo la misma licencia (compartir igual). Y si otras personas utilizan tu copia modificada a través de una red, tienen derecho a recibir su código fuente correspondiente (la oferta del código fuente, sección 13). `mailwoman doctor` muestra estas tres obligaciones por su nombre para la instalación en la que se ejecuta.
+
+Sin una clave de licencia, cada comando `mailwoman` termina con un aviso de dos líneas en stderr que indica la rama. Cada respuesta HTTP de la API nativa y de los servidores compatibles incluye un encabezado `Server` que nombra la rama y un encabezado `Link: rel="license"` que apunta a esta página. Las respuestas JSON incluyen lo mismo dentro de un objeto `engine`. El aviso deja constancia de qué rama aplica. Todos los comandos se ejecutan igual con o sin clave, con una excepción: `mailwoman data pull` rechaza un lote con licencia a menos que una clave válida habilite el nivel de ese lote. La AGPL concede esos derechos directamente, por lo que ejercerlos no requiere ninguna clave.
+
+## La rama comercial
+
+Una licencia comercial te permite utilizar la plataforma Mailwoman y ejecutar nuestros modelos preentrenados en productos propietarios y servicios alojados sin los requisitos de compartir igual y de oferta del código fuente de la AGPL respecto del código y los artefactos de modelo cubiertos por tu acuerdo. El acuerdo que aceptas en el proceso de compra es el [acuerdo de licencia comercial](/license/terms/commercial-2027-01), publicado en su propia dirección y nunca editado tras su publicación. Su concesión cubre el uso de la plataforma y la inferencia con nuestros modelos preentrenados; su sección 1a limita el nivel comercial de autoservicio a empresas con menos de 250 empleados y menos de $10 millones en ingresos anuales, y su sección 2a excluye la pila comercial de entrenamiento. Una suscripción adquirida bajo una versión anterior ([`commercial-2026-12`](/license/terms/commercial-2026-12), [`commercial-2026-11`](/license/terms/commercial-2026-11) o [`commercial-2026-10`](/license/terms/commercial-2026-10)) conserva esa versión. Ese es el acuerdo vinculante y es el documento que debes leer para conocer tus obligaciones y tus derechos. Esta página y las [condiciones del servicio](/terms-of-service) del sitio describen el sitio web y el catálogo, y ninguna de ellas sustituye ninguna cláusula del acuerdo que aceptaste. Lo que cubre cada nivel, así como los niveles empresarial y OEM, se encuentra en la [página de precios](/pricing).
+
+[`COMMERCIAL-LICENSE.md`](https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md) en el repositorio es una plantilla de referencia, y su propio aviso inicial indica que no es autoejecutable y que no concede ningún derecho por sí sola. Contiene las diez secciones del acuerdo publicado en el mismo orden, además de la sección 2a que excluye la pila comercial de entrenamiento, la sección 4a sobre conjuntos de datos de terceros y la sección 4b sobre datos suministrados por el licenciatario e indemnización (en correspondencia con `commercial-2027-01`, dejando el límite de elegibilidad del nivel de autoservicio de la sección 1a al acuerdo de compra). Cuatro de las diez secciones difieren en el fondo respecto de los acuerdos de compra publicados: la plantilla define al licenciatario de forma genérica donde el acuerdo publicado identifica la entidad indicada en la compra, la plantilla deja abiertas las tarifas y la duración donde el acuerdo publicado especifica el precio de la suscripción y la mecánica del período de clave, y la renuncia de atribución del acuerdo publicado excluye también la atribución debida por los conjuntos de datos que descargue el licenciatario. Las secciones 2 y 3 difieren en unas pocas palabras, y la sección 9 se titula «Governing Law» en la plantilla y «Applicable Law» en el acuerdo publicado. Lee la versión publicada para cualquier compra realizada bajo ella. La plantilla es el punto de partida de un acuerdo negociado.
+
+### Entrenamiento de modelos y uso continuado
+
+Ofrecemos condiciones comerciales para la pila de entrenamiento de Mailwoman bajo un acuerdo independiente por escrito, firmado como hoja de pedido que incorpora el [acuerdo comercial de entrenamiento](/license/terms/commercial-training-2026-12) (versión anterior: [`commercial-training-2026-11`](/license/terms/commercial-training-2026-11)). El proceso de compra de autoservicio nunca lo vende. [Contáctanos para conocer las condiciones y precios de entrenamiento](mailto:hello@sister.software?subject=Mailwoman%20training%20licensing). El acuerdo de entrenamiento establece tus derechos para usar y distribuir los modelos resultantes durante la vigencia, así como la concesión de despliegue posterior a la vigencia que una hoja de pedido puede añadir para el uso continuado tras finalizar el acuerdo.
+
+Bajo un acuerdo de entrenamiento emitimos una concesión de entrenamiento (_training grant_): una credencial firmada con su propio identificador de concesión, versión de acuerdo y fecha de caducidad. Una clave de licencia de plataforma, incluso una cuyo alcance sea `all`, no concede permiso de entrenamiento. El entrenador comercial verifica la concesión antes de cada inicio, reintento y reanudación, y cada modelo que exporta sale con un manifiesto de procedencia que vincula los bytes del modelo con la ejecución y la concesión que lo produjeron. Un manifiesto registra cómo se fabricó un modelo y sigue siendo verificable después de que caduque la concesión. Nunca constituye una concesión por sí mismo.
+
+Si entrenas o ajustas un modelo bajo la AGPL, la AGPL sigue aplicándose al código de entrenamiento y a cualquier artefacto de modelo resultante que reúna los requisitos de obra cubierta. La sección 2 de la [AGPL](https://www.gnu.org/licenses/agpl-3.0.html) hace que la cobertura de la salida dependa de lo que dicha salida contenga.
+
+Cuando finaliza tu suscripción a la plataforma, los derechos comerciales del acuerdo de compra terminan cuando caduca tu última clave. Por ejemplo, si ajustas un modelo de Mailwoman mientras estás suscrito, el uso continuado del modelo ajustado exige cumplir la AGPL si el modelo es una obra cubierta y no cuentas con una concesión independiente que autorice el uso continuado.
+
+### Qué no cubre la concesión comercial
+
+La sección 2 del acuerdo limita la concesión al código y a los artefactos de modelo que el licenciante tiene autoridad para licenciar: aquellos cuya autoría corresponde a Teffen Ellis y las contribuciones licenciadas a su favor. No se extiende a los componentes de terceros distribuidos con Mailwoman. Esos componentes permanecen bajo sus propias licencias, y cualquier obligación de atribución o de compartir igual asociada a ellos sigue aplicándose. Una licencia comercial no renuncia a ellas ni las relicencia. [`THIRD_PARTY_NOTICES.md`](https://github.com/sister-software/mailwoman/blob/main/THIRD_PARTY_NOTICES.md) enumera los componentes que distribuimos y las condiciones aplicables a cada uno. Los datos de referencia que un operador descarga por separado se rigen por las condiciones de quien los haya publicado, y la sección siguiente detalla cuáles son esas condiciones para cada lote que alojamos.
+
+## Datos de referencia que descargas
+
+El resolvedor necesita un nomenclátor geográfico, y ningún paquete de npm incluye uno. Se publican cuatro lotes para descarga (`candidate`, `poi`, `fr` y `us`), y cada uno contiene filas publicadas por un tercero. Cada copia queda sujeta a las condiciones de ese editor:
+
+<BundleRightsTable />
+
+La tabla anterior se genera a partir del registro de lotes del paquete `mailwoman` en lugar de escribirse manualmente aquí. `mailwoman data bom` escribe el mismo registro como un documento CycloneDX 1.5 con un componente `data` por artefacto, en `docs/static/sbom/mailwoman-data-<version>.cdx.json`, y cada componente indica si su expresión de licencia proviene del propio `layer_manifest` del artefacto o de este registro.
+
+Lo que cada lote te obliga a hacer y lo que nadie ha establecido sobre él:
+
+<BundleObligationsList />
+
+Ningún comando descarga un lote automáticamente por ti. `mailwoman serve` y `mailwoman geocode` sin nomenclátor imprimen el comando que debes ejecutar y se detienen. La descarga se produce cuando ejecutas `mailwoman data pull <bundle>`, y ese comando imprime los editores de cada lote, sus condiciones, lo que te obliga a hacer y lo que nadie ha establecido sobre él antes de transferir un solo byte. `mailwoman data --list` imprime la descripción de cada lote, la cantidad de archivos, el tamaño y el destino, y no indica condiciones. Dos rutas distintas a este comando realizan descargas sin aviso previo: una página que ejecuta el motor en el navegador carga sus recursos de modelo y base de datos desde `public.mailwoman.post` al iniciarse, y una superficie cartográfica carga fuentes y sprites desde el mismo origen.
+
+Una clave comercial no cubre nada de esto. Cada editor mencionado arriba queda fuera de tu acuerdo con nosotros, y sus condiciones de atribución y de compartir igual se te aplican en cualquier rama en la que operes. [Datos y licencias](/product/data-and-licensing) detalla las condiciones registradas de las fuentes originales, [Directrices de extracción de datos](/data-extraction-guidelines) explica cómo se adquieren y admiten las fuentes, y [Retirada de datos](/data-takedown) y [Retirada por derechos de autor](/copyright-takedown) describen cómo enviar solicitudes de eliminación o notificaciones de infracción.
+
+## Lo que ya contiene un paquete preentrenado
+
+Las entradas de un modelo quedan fijadas cuando se entrena. Instalar `@mailwoman/neural-weights-en-us` sin un solo lote aun así te proporciona artefactos construidos a partir de las fuentes que ese paquete registra, y omitir una descarga en tiempo de ejecución los deja intactos. Para usar entradas distintas, instala un paquete diferente.
+
+Cada paquete de pesos publicado incluye dos archivos generados dentro de su tarball. `LICENSE.md` indica las condiciones anteriores. `PROVENANCE.json` registra cada artefacto que incluye con su resumen criptográfico o `unrecorded`, las fuentes que su ficha de modelo atribuye con la licencia que cada una indica, el paquete base a través del cual decodifica una capa adicional de solo datos junto con las propias fuentes de esa base, y las cuestiones que el registro deja abiertas. Léelo como un registro de lo que contiene la ficha del modelo: un paquete que no registra ninguna atribución es un paquete cuya ficha no registra ninguna. Esa es una afirmación distinta a decir que un paquete carece de entradas atribuibles. Ninguno de los dos archivos afirma que un artefacto esté autorizado para un uso concreto.
+
+Para la instalación que tienes delante:
+
+```sh
+mailwoman license attribution
+```
+
+Lee el archivo `PROVENANCE.json` de cada paquete de pesos presente en `node_modules` e imprime las fuentes, el linaje heredado y lo que cada registro deja sin resolver. Indica también lo que no cubre: los datos de referencia que descargaste por separado y si una entrada registrada constituye la totalidad de lo que esa fuente exige.
+
+### Adquirir una licencia
+
+<BuyLicense />
+
+Para condiciones empresariales, puestos o un acuerdo negociado, reserva una llamada técnica de alcance o [escríbenos sobre una licencia](mailto:hello@sister.software?subject=Mailwoman%20licensing).
+
+<p>
+	<ScheduleCallButton className="button button--primary" label="Programar una llamada" />
+</p>
+
+## Obtener una clave por declaración o evaluación \{#get-a-key-by-declaration-or-evaluation\}
+
+Tres vías emiten una clave. Cada una la escribe en `$MAILWOMAN_CONFIG_ROOT/license/key` junto con su secreto de renovación. La vía de compra está arriba. Las otras dos permanecen en la rama de código abierto: la clave habilita los niveles de pago, la oferta del código fuente sigue aplicándose y el aviso lo indica. Si tu instalación carece de `mailwoman license declare`, `mailwoman license evaluate` o `mailwoman setup`, actualiza el paquete `mailwoman`.
+
+**Declara** un uso de código abierto, sin ánimo de lucro, académico o estudiantil. Un proyecto de código abierto proporciona su URL pública de código fuente y recibe la clave en la respuesta. Las demás modalidades proporcionan una organización y una dirección de correo asociada a ella, y la clave llega por correo electrónico mientras el comando espera.
+
+```sh
+mailwoman license declare --intent open-source --name "Your project" --project https://github.com/you/project
+mailwoman license declare --intent academic --name "Dr You" --organization "Your University" --email you@example.edu
+```
+
+Una clave de código abierto o sin ánimo de lucro caduca en la siguiente fecha de referencia trimestral situada al menos once semanas después de su emisión. Las fechas de referencia son el 11 de marzo, el 10 de junio, el 10 de septiembre y el 11 de diciembre. Desde 28 días antes de esa fecha, `mailwoman license refresh` vuelve a emitir la clave, y el aviso muestra la cuenta regresiva de días. Una clave académica o estudiantil dura un año. Una clave caducada deja funcionando todos los artefactos ya guardados en disco y detiene nuevas descargas de lotes con licencia hasta que se vuelva a emitir.
+
+**Evalúa** durante treinta días con una dirección de correo electrónico. Cada dirección recibe una sola evaluación y la clave no se vuelve a emitir. Después, declara o compra.
+
+```sh
+mailwoman license evaluate --name "Your team" --email you@example.com
+```
+
+`mailwoman setup` ejecuta el primer análisis, lista los niveles para los países que indiques con su tamaño y si cada uno es gratuito o con licencia, y ofrece estas vías. Una geocodificación que un nivel adicional habría resuelto con mayor precisión indica el nivel y el comando `mailwoman data pull` que lo descarga.
+
+## Configurar y verificar una clave
+
+Una clave es un token firmado que se verifica sin conexión frente a las claves públicas incluidas en cada versión.
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.…"
+
+mailwoman license verify --online
+mailwoman doctor
+```
+
+`license verify` devuelve `valid`, `expired`, `unknown_key` o `invalid`, y con `--online` también indica si `mailwoman.post` sigue listando el identificador de clave como activo y, en el caso de una licencia de autoservicio, si la licencia sigue vigente. `doctor` informa la rama aplicable y las obligaciones que impone esa rama. Con una clave válida, el aviso permanece en silencio y `engine.license` muestra `LicenseRef-Commercial`.
+
+## Mantener la clave actualizada
+
+Una licencia de autoservicio se renueva junto con su suscripción, y cada renovación emite una nueva clave cuya fecha es el final del período pagado más 14 días. La página de compra y el primer correo electrónico contienen un secreto de renovación. Adopta la clave una sola vez:
+
+```sh
+mailwoman license adopt "mwl1.…" --secret "<refresh secret>"
+```
+
+Eso guarda la clave en `$MAILWOMAN_CONFIG_ROOT/license/key`, que mailwoman lee cuando `MAILWOMAN_LICENSE_KEY` no está definida, y el secreto en `refresh.json` junto a ella con permisos exclusivos para el propietario. Tras una renovación, obtén la clave actual:
+
+```sh
+mailwoman license refresh
+```
+
+`license verify --online` y `mailwoman doctor` informan el estado en línea de la licencia en una sola palabra: `active`, `lapsed`, `revoked`, `unknown` o `unreachable`.
+
+## Reembolsos y disputas
+
+Un reembolso completo o una disputa de pago marca la licencia como `revoked` en línea de inmediato. La clave que tienes sigue verificándose sin conexión hasta su fecha de vencimiento: es una declaración firmada sobre un período que estaba pagado cuando se firmó, y revocarla anticipadamente rompería la instalación de un cliente cuya disputa se resuelva posteriormente a su favor. Una disputa resuelta a tu favor devuelve la licencia al estado de su suscripción. Las comprobaciones en línea son el mecanismo por el cual una revocación llega a una instalación antes de la fecha de vencimiento de la clave.

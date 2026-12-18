@@ -1,0 +1,31 @@
+---
+title: Límites y cobertura
+description: Distingue entre paquetes base gratuitos, registros nacionales de direcciones con licencia, capas superpuestas de OpenStreetMap y cobertura evaluada de direcciones.
+---
+
+import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
+
+# Límites y cobertura
+
+El analizador neuronal global integrado de 22 MB etiqueta texto de direcciones en más de 215 regiones (alfabetos latino y CJK) sin necesidad de base de datos geográfica. Para resolver coordenadas, instala datos SQLite locales que cubran la geografía y el nivel de precisión que requiere tu aplicación.
+
+La [ficha del modelo](https://github.com/sister-software/mailwoman/blob/v12.7.0/packages/neural-weights-en-us/model-card.json) identifica los pesos publicados del analizador.
+
+## Capas de datos publicadas {/* #downloadable-data-in-the-published-registry */}
+
+| Nivel de capa                                                                  | Qué contiene                                                                                                                                                                                                                    | Acceso                                                                                   |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Paquetes base (`candidate`, `poi`, `fr`, `us`)                                 | Candidatos globales de lugares y códigos postales, POI de Norteamérica y Francia (<Countries codes="US CA MX FR" />), edificios de France BAN y rangos de calles de US TIGER/Line.                                              | Descarga pública gratuita mediante `mailwoman data`                                      |
+| Registros nacionales de direcciones (26 países)                                | Capas permisivas (cero ODbL) de edificios y calles construidas a partir de registros nacionales de direcciones, incluidos US NAD, France BAN, Australia, Nueva Zelanda, Noruega, Japón, España, Italia y 18 países adicionales. | Declaración AGPL elegible, evaluación de 30 días o clave comercial                       |
+| Capas superpuestas de OpenStreetMap (calles globales + 5 países con edificios) | Red global de calles OSM (`60.3M` calles) más capas OSM de edificios para <Countries codes="DE GB ID PK VN" /> bajo atribución ODbL.                                                                                            | Predeterminado en Hosted Earth, o compilación local mediante recetas de `mailwoman data` |
+| Capas privadas BYOD (`custom-address-points`, `os-addressbase`)                | Capas CSV selladas de clientes o registros con licencia (como Ordnance Survey AddressBase Core) compilados en local sin mezcla con ODbL.                                                                                        | Compilación local ([guía BYOD](/guides/bring-your-own-address-data))                     |
+
+Ejecuta `mailwoman data --list` para ver los paquetes disponibles y sus tamaños de descarga. Ejecuta `mailwoman data status` y `mailwoman doctor` para verificar los archivos **instalados en tu máquina**. Consulta [datos y configuraciones regionales](/reference/data-and-locales) y las [condiciones de las fuentes](/product/data-and-licensing) para cada capa.
+
+## Declaraciones de soporte regional y evaluación
+
+La [referencia de soporte](/reference/support) identifica el país, el idioma de entrada, el alfabeto y el componente más profundo cubierto por cada objetivo de soporte automatizado.
+
+<SupportMatrix />
+
+La precisión de coordenadas se mide por separado. Los [registros de benchmarks](/evidence/benchmarks), la [declaración de alcance](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) y el [registro de evaluaciones](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) identifican los modelos, entradas y datos utilizados. Cada resultado mide la precisión únicamente sobre la población evaluada.

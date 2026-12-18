@@ -1,0 +1,111 @@
+---
+title: Comprobar registros analizados frente a una política de aplicación
+description: Clasifica registros analizados de direcciones postales de Estados Unidos como pass, fail o unknown usando componentes obligatorios y el formato de código ZIP.
+role: guide
+verified-with: published mailwoman and @mailwoman/codex v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Comprobar registros analizados frente a una política de aplicación
+
+Utiliza este procedimiento cuando una aplicación necesite una comprobación declarada de completitud antes de aceptar una dirección postal analizada de <Country code="US" />. El ejemplo exige un componente `house_number`, `street`, `locality`, `region` y `postcode`. Después comprueba el formato de código ZIP de <Country code="US" /> del código postal. Son requisitos de aplicación definidos para este ejemplo, independientes de las reglas que aplica el servicio postal.
+
+La comprobación devuelve `pass` cuando todos los componentes obligatorios aparecen una sola vez y el código postal tiene formato de código ZIP. Devuelve `fail` cuando esos componentes aparecen pero el código postal tiene un formato incorrecto. Devuelve `unknown` cuando falta o es ambigua la entrada, el país, la evidencia de análisis o un componente obligatorio. Un componente analizado puede ser erróneo, de modo que `pass` establece únicamente que superó las comprobaciones de presencia y formato de esta política.
+
+## Requisitos previos
+
+<CommonPrerequisites />
+
+Instala el analizador y el paquete codex. El paquete codex exporta la comprobación de formato de código ZIP:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/codex
+```
+
+El analizador y la comprobación de formato de código ZIP se ejecutan sin una base de datos de geocodificación. Toma `countryCode: "US"` del campo de país propio de tu aplicación antes de aplicar esta política, porque inferir el país a partir del formato del código postal volvería circular la política. Adapta las etiquetas obligatorias y la comprobación de código postal para otros tipos de dirección o países.
+
+## 1. Guardar la política y los ejemplos
+
+Guarda este archivo completo como `validate-records.ts`:
+
+```ts
+import { isZipCode } from "@mailwoman/codex/us"
+import { createParser, groupTuplesByTag, type Parser } from "mailwoman"
+
+interface AddressRecord {
+	id: string
+	raw: string | null
+	countryCode: string | null
+}
+
+interface PolicyResult {
+	status: "pass" | "fail" | "unknown"
+	reason: string
+}
+
+const required = ["house_number", "street", "locality", "region", "postcode"]
+
+async function check(parser: Parser, record: AddressRecord): Promise<PolicyResult> {
+	if (record.countryCode !== "US")
+		return { status: "unknown", reason: "US policy requires an established US country code" }
+
+	if (typeof record.raw !== "string" || record.raw.trim() === "") {
+		return { status: "unknown", reason: "address input is missing" }
+	}
+
+	const result = await parser.parse(record.raw, { locale: "en-US" })
+
+	if (result.faults.length) return { status: "unknown", reason: "parser reported a stage fault" }
+	const components = groupTuplesByTag(result.tree)
+	const missing = required.filter((tag) => (components.get(tag)?.length ?? 0) !== 1)
+
+	if (missing.length) {
+		return { status: "unknown", reason: `required component is missing or repeated: ${missing.join(", ")}` }
+	}
+
+	const [postcode] = components.get("postcode") ?? []
+
+	if (!isZipCode(postcode)) return { status: "fail", reason: `postcode ${postcode} fails US ZIP Code shape` }
+
+	return { status: "pass", reason: "required components are present and postcode has US ZIP Code shape" }
+}
+
+const records: AddressRecord[] = [
+	{ id: "complete", raw: "350 5th Ave, New York, NY 10118", countryCode: "US" },
+	{ id: "bad-shape", raw: "350 5th Ave, New York, NY 1011", countryCode: "US" },
+	{ id: "no-postcode", raw: "350 5th Ave, New York, NY", countryCode: "US" },
+]
+
+await using parser = await createParser()
+
+for (const record of records) {
+	const { status, reason } = await check(parser, record)
+
+	console.log(`${record.id}: ${status} — ${reason}`)
+}
+```
+
+`groupTuplesByTag` recopila cada valor bajo su etiqueta, incluidos los nodos anidados y las etiquetas repetidas. La política trata una etiqueta obligatoria ausente o repetida como `unknown`, porque el análisis no contiene entonces un único valor para ese requisito. Un fallo de etapa del analizador también produce `unknown`. Una excepción al cargar o ejecutar el analizador detiene el script, de modo que un fallo operativo aparece como error en lugar de un resultado de política.
+
+## 2. Ejecutar la comprobación
+
+```sh
+node validate-records.ts
+```
+
+El script imprime esta salida:
+
+```text
+complete: pass — required components are present and postcode has US ZIP Code shape
+bad-shape: fail — postcode 1011 fails US ZIP Code shape
+no-postcode: unknown — required component is missing or repeated: postcode
+```
+
+El analizador devolvió las cinco etiquetas obligatorias para `350 5th Ave, New York, NY 10118`. Devolvió `postcode: "1011"` para `350 5th Ave, New York, NY 1011`, y `isZipCode("1011")` devolvió `false`. No devolvió ningún nodo `postcode` para `350 5th Ave, New York, NY`, por lo que la política informó ese requisito como `unknown`.
+
+## 3. Aplicar el resultado a tu flujo de trabajo
+
+Acepta `pass` únicamente para la política declarada de presencia y formato de código postal. Envía `fail` a corrección junto con el motivo registrado. Solicita el campo faltante o revisa el análisis cuando el resultado sea `unknown`. Conserva la entrada original junto con el resultado para que un revisor pueda comprobar qué leyó el analizador.
+
+Un código ZIP puede tener una sintaxis válida y seguir sin estar asignado. Si un edificio existe o recibe correo es una cuestión que corresponde a los datos postales y geográficos. Una geocodificación utiliza datos geográficos independientes e informa su propia evidencia de candidatos y coordenadas. Lee [confianza y límites](../explanation/confidence-and-limits.mdx) antes de añadir evidencia de geocodificación a una política de aceptación, y consulta el [esquema de resultados](../reference/schema.mdx) para inspeccionar etiquetas de componentes y `faults`.

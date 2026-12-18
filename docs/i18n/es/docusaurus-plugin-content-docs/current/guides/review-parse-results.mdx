@@ -1,0 +1,124 @@
+---
+title: Dirigir resultados de análisis a revisión
+description: Aplica una regla explícita de admisión por fila e inspecciona sus decisiones frente a ejemplos etiquetados.
+role: guide
+source-of-truth: packages/mailwoman/lib/engine/parser.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/types.ts
+verified-with: published mailwoman v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-25
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Dirigir resultados de análisis a revisión
+
+Utiliza este procedimiento cuando una admisión de direcciones postales de <Country code="US" /> necesite una regla coherente para enviar la salida del analizador a una cola de revisión. Al terminar, el script marca como `ready` las filas con un análisis completo de dirección postal para un paso de validación posterior, y marca el resto para revisión. Define primero qué necesita tu flujo de trabajo posterior. Este ejemplo exige un tipo `structured_address`, un arreglo `faults` vacío y nodos etiquetados como `house_number`, `street`, `locality`, `region` y `postcode`. Determinar si la dirección existe o recibe correo requiere evidencia postal o geográfica más allá de esta regla.
+
+## Requisitos previos
+
+<CommonPrerequisites />
+
+Empieza instalando los paquetes necesarios:
+
+```sh npm2yarn
+npm install mailwoman
+```
+
+Las siete etiquetas del script siguiente son decisiones ilustrativas de aplicación establecidas antes de evaluar esta regla. Las tres primeras cadenas completas de dirección postal están etiquetadas como `ready`. El apartado postal, la intersección, la unidad aislada y la fila con una cadena de región no admitida están etiquetadas como `review`. Estas etiquetas describen el enrutamiento deseado para esta admisión, y no el dictamen de una autoridad postal ni una ubicación verificada. El ejemplo no lee ninguna base de datos geográfica.
+
+## Aplicar la regla por fila
+
+Guarda el siguiente archivo como `review-parses.ts`:
+
+```ts
+import { createParser, decodeAsJSON, flattenTreeNodes } from "mailwoman"
+
+type Route = "ready" | "review"
+
+const examples: Array<[id: string, expected: Route, input: string]> = [
+	["A1", "ready", "1600 Pennsylvania Avenue NW, Washington, DC 20500"],
+	["A2", "ready", "350 5th Ave, New York, NY 10118"],
+	["A3", "ready", "11 W 53rd St, New York, NY 10019"],
+	["R1", "review", "PO Box 1234, Springfield, IL 62701"],
+	["R2", "review", "5th and Main"],
+	["R3", "review", "Suite 400"],
+	["R4", "review", "42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000"],
+]
+
+const required = ["house_number", "street", "locality", "region", "postcode"] as const
+const rows = []
+let readyCorrect = 0
+let reviewCorrect = 0
+
+await using parser = await createParser()
+
+for (const [id, expected, input] of examples) {
+	const result = await parser.parse(input)
+	const components = decodeAsJSON(result.tree)
+	const missing = required.filter((tag) => !components[tag])
+
+	if (result.faults.length) {
+		console.error(`${id}: parser faults: ${JSON.stringify(result.faults)}`)
+	}
+
+	const route: Route =
+		result.faults.length || result.kind.kind !== "structured_address" || missing.length ? "review" : "ready"
+
+	const [weakest] = flattenTreeNodes(result.tree).toSorted((a, b) => a.confidence - b.confidence)
+
+	if (expected === "ready" && route === "ready") {
+		readyCorrect++
+	}
+
+	if (expected === "review" && route === "review") {
+		reviewCorrect++
+	}
+
+	rows.push({
+		id,
+		expected,
+		route,
+		kind: result.kind.kind,
+		missing: missing.join(", "),
+		weakest: weakest ? `${weakest.tag} ${weakest.confidence.toFixed(3)}` : "",
+	})
+}
+
+console.table(rows)
+
+const readyTotal = examples.filter((example) => example[1] === "ready").length
+const reviewTotal = examples.filter((example) => example[1] === "review").length
+
+console.log(`Labeled ready routed ready: ${readyCorrect}/${readyTotal}`)
+console.log(`Labeled review routed review: ${reviewCorrect}/${reviewTotal}`)
+```
+
+La regla comprueba el tipo y las etiquetas de componentes en todo el árbol. Imprime la puntuación más baja de los nodos devueltos con fines de diagnóstico. El enrutamiento depende del tipo, las etiquetas y los fallos. Un fallo de etapa envía la fila a revisión, incluso cuando el árbol todavía contiene nodos.
+
+## Inspeccionar las decisiones
+
+Ejecuta `node review-parses.ts`. Salida de ejemplo:
+
+```text
+┌─────────┬──────┬──────────┬──────────┬──────────────────────┬────────────────────────────────────────────────────┬────────────────────────────┐
+│ (index) │ id   │ expected │ route    │ kind                 │ missing                                            │ weakest                    │
+├─────────┼──────┼──────────┼──────────┼──────────────────────┼────────────────────────────────────────────────────┼────────────────────────────┤
+│ 0       │ 'A1' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'street_suffix 0.819'      │
+│ 1       │ 'A2' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.910'           │
+│ 2       │ 'A3' │ 'ready'  │ 'ready'  │ 'structured_address' │ ''                                                 │ 'postcode 0.911'           │
+│ 3       │ 'R1' │ 'review' │ 'review' │ 'po_box'             │ 'house_number, street'                             │ 'postcode 0.910'           │
+│ 4       │ 'R2' │ 'review' │ 'review' │ 'intersection'       │ 'house_number, street, locality, region, postcode' │ 'venue 0.696'              │
+│ 5       │ 'R3' │ 'review' │ 'review' │ 'landmark'           │ 'house_number, street, locality, region, postcode' │ 'unit 0.012'               │
+│ 6       │ 'R4' │ 'review' │ 'review' │ 'structured_address' │ 'region'                                           │ 'dependent_locality 0.681' │
+└─────────┴──────┴──────────┴──────────┴──────────────────────┴────────────────────────────────────────────────────┴────────────────────────────┘
+Labeled ready routed ready: 3/3
+Labeled review routed review: 4/4
+```
+
+La regla envió las tres filas etiquetadas como `ready` a la validación posterior y las cuatro filas etiquetadas como `review` a revisión. Se trata de un resultado ejecutado sobre siete cadenas de ejemplo seleccionadas, sin estimación de precisión en producción ni umbral de confianza. Para `42 Nonexistent Ln, Zzyzx Falls, ZZ, 00000`, el motivo observado es la ausencia de la etiqueta `region`. El analizador lee el texto y deja para una comprobación posterior la cuestión de si esa dirección existe.
+
+## Usar cada ruta
+
+Envía las filas `ready` con su entrada original y un campo de país <Country code="US" /> establecido por la aplicación a la [política de validación de registros](./validate-records.mdx). El script de ejemplo no guarda un campo de país, así que añade uno a tu registro de admisión antes de conectar ambos procedimientos. En una fila `review`, inspecciona primero `faults`. Investiga cualquier fallo de etapa antes de utilizar los componentes devueltos. Si el tipo es `po_box` o `intersection`, utiliza la admisión correspondiente de [apartados postales](./handle-po-boxes.mdx) o [intersecciones](./handle-intersections.mdx). Pide al remitente el componente que falte cuando el tipo sea `structured_address`, como en `R4`. Conserva la entrada y el tipo observado, las etiquetas faltantes y los fallos junto al registro de revisión. La columna `weakest` es información de diagnóstico; no selecciona una ruta en esta regla.
+
+La puntuación más baja de nodo de la fila de apartado postal es `0.910`, el mismo valor redondeado que la fila lista `A2`. Un umbral elegido a partir de estas siete puntuaciones mezclaría distintos tipos de consulta y orígenes de puntuación. Una puntuación sin procesar no es una probabilidad. [Cómo interpretar las puntuaciones](../explanation/confidence-and-limits.mdx) explica la diferencia. Evalúa cualquier política basada en puntuaciones sobre un conjunto etiquetado independiente que sea representativo de las direcciones de tus usuarios.
+
+Para la admisión en producción, etiqueta registros que cubran tus fuentes reales de entrada antes de evaluar esta regla. Cuenta las decisiones erróneas de `ready` y las revisiones innecesarias con sus denominadores, inspecciona las entradas exactas que fallaron y modifica después la condición que causó cada error. El [esquema de resultados](../reference/schema.mdx) define los campos de tipo, fallo, etiqueta y puntuación utilizados aquí.

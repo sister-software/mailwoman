@@ -1,0 +1,72 @@
+---
+title: Normalizar una dirección antes del análisis directo
+description: Limpia una entrada sin procesar con el normalizador publicado y conserva las posiciones de origen cuando cambia la longitud de la cadena.
+role: guide
+source-of-truth: packages/normalize/lib/compute.ts, packages/normalize/lib/types.ts, packages/neural/lib/classifier.ts
+verified-with: published @mailwoman/normalize, neural, neural-weights-en-us v11.3.0 on Node.js v24.22.3 and Linux x64, checked 2026-11-24
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Normalizar una dirección antes del análisis directo
+
+Sigue este procedimiento cuando tu aplicación llama directamente a `NeuralAddressClassifier.parse` y debe conservar el texto original del llamador. El clasificador analiza la cadena exacta que le pasas. Ejecuta primero el normalizador determinista cuando tu entrada tenga espacios adicionales o signos de puntuación irregulares, y guarda sus campos `raw` y `offsetMap` junto al resultado del análisis. El [tutorial de primer análisis](../start.mdx) muestra la canalización completa del entorno de ejecución, que ejecuta el normalizador por sí misma.
+
+## Requisitos previos
+
+<CommonPrerequisites />
+
+Instala los paquetes utilizados en este ejemplo:
+
+```sh npm2yarn
+npm install @mailwoman/normalize @mailwoman/neural @mailwoman/neural-weights-en-us
+```
+
+El ejemplo utiliza el modelo en inglés y no lee ninguna base de datos geográfica. Guarda el siguiente bloque de código como `normalize-address.ts`.
+
+## Normalizar, conservar el mapa de origen y analizar
+
+```ts
+import { normalize } from "@mailwoman/normalize"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
+
+const raw = "  350   5th Ave,New York, NY 10118  "
+const result = normalize(raw)
+const wanted = "5th Ave"
+const start = result.normalized.indexOf(wanted)
+
+if (start === -1) throw new Error("The normalized text is missing the expected street substring")
+const end = start + wanted.length
+const rawStart = result.offsetMap[start]
+const rawEnd = result.offsetMap[end - 1] + 1
+
+if (result.offsetMap.length !== result.normalized.length) throw new Error("Offset map length differs")
+
+console.log("raw:", JSON.stringify(result.raw))
+console.log("normalized:", JSON.stringify(result.normalized))
+console.log("transforms:", JSON.stringify(result.transforms))
+console.log("normalized street:", JSON.stringify(result.normalized.slice(start, end)), `[${start},${end})`)
+console.log("raw street:", JSON.stringify(result.raw.slice(rawStart, rawEnd)), `[${rawStart},${rawEnd})`)
+
+const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+const tree = await classifier.parse(result.normalized)
+
+console.log("parser text:", JSON.stringify(tree.raw))
+```
+
+Ejecuta `node normalize-address.ts`. Para esta entrada, el ejemplo imprimió:
+
+```text
+raw: "  350   5th Ave,New York, NY 10118  "
+normalized: "350 5th Ave, New York, NY 10118"
+transforms: [{"kind":"nfc","changed":false},{"kind":"space_after_comma","inserted":1},{"kind":"collapse_whitespace","runs":3}]
+normalized street: "5th Ave" [4,11)
+raw street: "5th Ave" [8,15)
+parser text: "350 5th Ave, New York, NY 10118"
+```
+
+`normalize` insertó un espacio tras la primera coma y contrajo tres secuencias de espacios en blanco. Su array `transforms` también registra la pasada NFC con `changed: false`. En el campo `normalized` devuelto, `5th Ave` ocupa `[4,11)` y `result.normalized.slice(4, 11)` es `"5th Ave"`. El campo `raw` devuelto conserva la entrada exacta. En él, `5th Ave` ocupa `[8,15)` y `result.raw.slice(8, 15)` también es `"5th Ave"`. `offsetMap` asigna cada posición de carácter normalizado a una posición de origen. En esta ejecución, `offsetMap[4]` es 8 y `offsetMap[10]` es 14. Las posiciones normalizadas y originales difieren porque la entrada contiene espacios iniciales y repetidos.
+
+Conserva ambas cadenas y el mapa cuando guardes el análisis. El rango de un nodo del analizador pertenece al texto de `tree.raw`, así que comprueba ese campo antes de relacionar el nodo con una posición de la etapa de normalización. El mapeo de extremos anterior se cumple para la subcadena sin cambios `5th Ave`. Una expansión de abreviatura puede asignar varios caracteres de salida a un solo carácter de origen. En ese caso, el cálculo de extremos podría recuperar solo una parte de la subcadena original. Cuando tu aplicación no pueda reconstruir el rango original exacto, registra su rango de origen como desconocido y conserva la entrada original para revisión.
+
+La normalización prepara el texto para el análisis. Consulta el [esquema de resultados](../reference/schema.mdx) para los rangos del análisis y la [explicación de confianza y límites](../explanation/confidence-and-limits.mdx) para saber qué puede respaldar la puntuación de un nodo.

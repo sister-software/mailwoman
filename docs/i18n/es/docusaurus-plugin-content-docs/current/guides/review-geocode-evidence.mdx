@@ -1,0 +1,53 @@
+---
+title: Revisar la evidencia de un resultado de geocodificación
+description: Inspecciona un resultado guardado, identifica sus versiones de datos y modelo, y dirige las consultas de derechos o correcciones.
+role: guide
+audience: developers and data stewards
+prerequisites: A saved GeocodeResult and access to the installation that produced it
+verified-with: published mailwoman v11.0.0 schema and repository source inspected 2026-11-18. Artifact-specific output awaits a versioned data rebuild
+---
+
+# Revisar la evidencia de un resultado de geocodificación
+
+Registra la evidencia de coordenadas de la respuesta, los datos instalados que la respaldan y las cuestiones de derechos que siguen abiertas.
+
+## Requisitos previos
+
+- Guarda el `GeocodeResult` completo como `result.json`. Conserva juntas la consulta original, el comando o la solicitud de API y cualquier traza del resolvedor. Revisa que no contengan direcciones privadas antes de compartirlos.
+- Utiliza la misma instalación y el mismo directorio raíz de datos que produjeron el resultado. Un paquete listado en el registro publicado puede estar ausente en esta instalación.
+- Registra las versiones de los paquetes, los pesos y los datos en el momento de la solicitud. Una instalación posterior puede seleccionar archivos distintos.
+
+## 1. Leer la evidencia de la coordenada seleccionada
+
+Inspecciona `lat`, `lon`, `resolution_tier`, `epistemic_status`, `coordinate_source`, `uncertainty_m`, `candidates` y `derivation` en la respuesta guardada. Conserva los valores nulos. Un `coordinate_source` nulo significa que esta respuesta no proporciona ninguna marca de origen de fila para la coordenada seleccionada. No identifica una fuente ausente ni sin licencia. Un `derivation` nulo significa que el llamador no suministró ningún receptor de traza del resolvedor para esa proyección.
+
+Consulta el [esquema de resultados](../reference/schema.mdx#geocode-result-and-provenance) para interpretar cada campo. Compara la entrada original y la coordenada seleccionada con el resultado esperado a partir de una referencia identificada. Revisa `unfollowed_components` cuando la respuesta utilizó una coordenada que no siguió todos los componentes analizados.
+
+## 2. Registrar las identidades de los artefactos instalados
+
+Ejecuta estos comandos con el directorio raíz de datos empleado en la solicitud:
+
+```sh
+mailwoman data status
+mailwoman doctor --verbose
+```
+
+Guarda la salida y los códigos de salida de los comandos. `data status` informa los archivos seleccionados del paquete; `doctor --verbose` informa el directorio raíz de datos resuelto y la configuración de la base de datos. Si un comando no puede inspeccionar el directorio raíz de datos, registra ese fallo como una identidad de artefacto desconocida. Consulta [Comprobar una instalación](../reference/data-and-locales.mdx#check-an-installation) para conocer la sintaxis por paquete y los códigos de salida.
+
+## 3. Comprobar los términos de origen para el uso previsto
+
+Identifica el artefacto instalado y sus registros de origen antes de utilizar o redistribuir sus datos. Lee los [términos publicados de los paquetes](/product/data-and-licensing#data-bundles-and-their-recorded-terms) y el propio manifiesto del artefacto cuando esté disponible. Registra por separado el editor, la edición de la fuente, la atribución, la expresión de licencia y los derechos sin resolver a nivel de componente. Pide al propietario de los datos o al revisor legal que decida si esos términos permiten el uso previsto. El campo `coordinate_source` de una fila no constituye una concesión de licencia.
+
+Si la instalación incluye un paquete de pesos, ejecuta `mailwoman license attribution` y guarda su salida. Informa de la atribución registrada en los archivos de procedencia de los paquetes instalados. No inspecciona las bases de datos de referencia descargadas en el directorio raíz de datos. Para una capa instalada de puntos de dirección de OpenStreetMap, utiliza el manifiesto de la capa y la salida de `doctor --verbose` del paso 2 para registrar por separado el origen, la licencia y el crédito de la base de datos de consulta. El [aviso de atribución de OpenStreetMap](/product/data-and-licensing#openstreetmap-attribution) identifica la cuestión del crédito público para un servicio que utilice esa capa.
+
+## 4. Presentar una corrección con la evidencia que puedas compartir
+
+Si el resultado entra en conflicto con una fuente identificada, sigue [informar de un problema de análisis o geocodificación](./report-a-problem.mdx). Incluye la entrada exacta, las coordenadas o componentes esperados y observados, la primera discrepancia visible, las versiones de los paquetes y datos, y la fuente utilizada para la expectativa. Elimina cualquier dato de direcciones privadas de un informe público. Utiliza la vía privada de seguridad para una vulnerabilidad explotable.
+
+## Verificar
+
+El registro de revisión contiene la entrada original, la respuesta, la identidad del entorno de ejecución y del modelo, la identidad del artefacto instalado o un valor desconocido explícito, una fuente para el resultado esperado y un responsable de la decisión sobre derechos. Una respuesta sin coordenada seleccionada ni marca de origen sigue siendo un registro de revisión válido con esos valores marcados como nulos. Consulta [Geocodificar un archivo de direcciones](../tutorials/geocode-a-file.mdx) para ver ejemplos completos de geocodificación.
+
+## Límites
+
+La respuesta no contiene una cadena completa desde cada publicación de origen hasta cada candidato. Un artefacto instalado y sus términos requieren una inspección independiente. Los comandos anteriores no demuestran la actualidad de las fuentes, la precisión de las coordenadas ni el permiso para usar datos restringidos. Solicita al propietario de los datos una revisión específica del artefacto antes de hacer ese tipo de afirmaciones.

@@ -1,0 +1,262 @@
+---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
+title: Mailwoman vs Geocode Earth
+description: Compara Mailwoman con Geocode Earth en planes mensuales de solicitudes, límites de velocidad, despliegue local, precisión y cobertura de registros nacionales.
+---
+
+import { AccuracyChart } from "@site/src/components/Comparison/Charts.tsx"
+import {
+	AddressDiff,
+	CompareCTA,
+	CompareHero,
+	CompareNav,
+	ComparisonMatrix,
+	ReasonGrid,
+	VerdictSplit,
+} from "@site/src/components/Comparison/Comparison.tsx"
+import { PricingCalculator } from "@site/src/components/PricingCalculator/PricingCalculator.tsx"
+
+<CompareHero
+	category="hosted"
+	competitorName="Geocode Earth"
+	title="Geocode Earth vs Mailwoman"
+	subtitle="Geocode Earth es Pelias gestionado con condiciones justas de almacenamiento de datos abiertos y sin servidores que mantener. Mailwoman traslada la ejecución dentro de tu propia aplicación, eliminando planes mensuales por volumen y límites de velocidad al tiempo que ofrece mayor precisión y registros nacionales por delante de OpenStreetMap."
+	actions={[
+		{ label: "Comprar licencia comercial", to: "/pricing#purchase-a-license", variant: "primary" },
+		{ label: "Comparar coste mensual ↓", to: "#cost", variant: "secondary" },
+		{ label: "Análisis a fondo de Pelias →", to: "/compare/pelias-and-libpostal", variant: "secondary" },
+	]}
+	stats={[
+		{
+			label: "Con 1M consultas/mes",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "$500/mes",
+			mailwomanValue: "$250/mes",
+		},
+		{
+			label: "Límite de rendimiento",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "10–20 req/s",
+			mailwomanValue: "Sin límite",
+		},
+		{
+			label: "Precisión global en calles",
+			competitorLabel: "Motor Pelias",
+			competitorValue: "71%",
+			mailwomanValue: "96%",
+		},
+		{
+			label: "Modelo de datos",
+			competitorLabel: "Geocode Earth",
+			competitorValue: "Índice ODbL combinado",
+			mailwomanValue: "Registros primero + OSM",
+		},
+	]}
+/>
+
+<CompareNav
+	sections={[
+		{ id: "compare", label: "Cómo se comparan" },
+		{ id: "cost", label: "Calculadora de costes" },
+		{ id: "accuracy", label: "Precisión del motor subyacente" },
+		{ id: "why-switch", label: "Por qué migran los equipos" },
+	]}
+/>
+
+<VerdictSplit
+	competitorName="Geocode Earth"
+	competitorPoints={[
+		"Quieres búsqueda y autocompletado con Pelias gestionado desde hoy mismo sin trabajo de autoalojamiento.",
+		"Tu volumen mensual encaja en Lite (150K llamadas, $100/mes) o Basic (400K llamadas, $200/mes) a 10 req/s.",
+		"La atribución de OpenStreetMap y el comportamiento de Pelias alojado ya cubren tus necesidades.",
+	]}
+	mailwomanPoints={[
+		"Tu tráfico supera las 400K consultas/mes (donde Geocode Earth pasa a $500/mes) o tiene picos por encima de 10–20 req/s.",
+		"Las direcciones de clientes deben permanecer dentro de tu VPC, edge Worker o pestaña del navegador sin llamadas salientes a APIs.",
+		"Quieres registros nacionales oficiales de direcciones separados de las capas opcionales de OpenStreetMap, más tablas privadas personalizadas de direcciones.",
+		"Necesitas análisis independiente en navegador o Node y mayor precisión con nombres de comercios desordenados, direcciones de Asia Oriental y texto basura.",
+	]}
+/>
+
+## Cómo se comparan \{#compare\}
+
+<ComparisonMatrix
+	competitorName="Geocode Earth"
+	caption="Comparativa entre Geocode Earth y Mailwoman"
+	groups={[
+		{
+			title: "Coste y rendimiento",
+			rows: [
+				{
+					topic: "Modelo de precios",
+					competitor: {
+						value: "Planes $100–$500/mes",
+						detail: "Lite $100 (150K), Basic $200 (400K), Advanced $500 (2M) y luego presupuestos a medida.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Gratis (AGPL) o $250/mes tarifa plana",
+						detail: "Licencia comercial anual de $2,400/año sin límites de solicitudes.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Límites de velocidad",
+					competitor: {
+						value: "Topes de 10–20 req/s",
+						detail: "Los planes estándar limitan el rendimiento a 10 req/s (Lite/Basic) o 20 req/s (Advanced).",
+						tone: "caution",
+					},
+					mailwoman: {
+						value: "✓ Limitado solo por el hardware",
+						detail: "Escala horizontalmente con ficheros SQLite de solo lectura y sin techos artificiales de QPS.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Derechos de datos y almacenamiento",
+			rows: [
+				{
+					topic: "Almacenamiento de coordenadas",
+					competitor: {
+						value: "✓ Almacenamiento permanente",
+						detail: "Requiere atribución de datos abiertos; sin dependencia de mapa base.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "✓ Almacenamiento permanente",
+						detail:
+							"Regido por los paquetes de datos abiertos instalados, con los registros nacionales separados de las capas opcionales de OpenStreetMap.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Licencias de datos",
+					competitor: {
+						value: "Se aplica OpenStreetMap ODbL",
+						detail: "Combina Who's On First, OpenAddresses, GeoNames y OpenStreetMap.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "Registros nacionales primero, OSM opcional",
+						detail:
+							"Separa registros nacionales permisivos de las capas opcionales de OpenStreetMap compiladas en local, más tablas privadas BYOD.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+		{
+			title: "Entorno de ejecución y análisis",
+			rows: [
+				{
+					topic: "Despliegue",
+					competitor: {
+						value: "API SaaS gestionada",
+						detail: "Operada por los mantenedores de Pelias sin tareas de operación local.",
+						tone: "positive",
+					},
+					mailwoman: {
+						value: "Local (Node, navegador, edge)",
+						detail:
+							"Se ejecuta dentro de tu servicio Node.js, pestaña del navegador o Cloudflare Worker en menos de 1 GB de RAM.",
+						tone: "positive",
+					},
+				},
+				{
+					topic: "Analizador independiente",
+					competitor: {
+						value: "Pelias / libpostal alojado",
+						detail: "Se ejecuta solo dentro de la API remota; sin analizador independiente para el navegador.",
+						tone: "neutral",
+					},
+					mailwoman: {
+						value: "✓ Analizador neuronal local",
+						detail:
+							"Analiza entradas desordenadas en Node.js o navegadores y se abstiene en texto que no es dirección.",
+						tone: "positive",
+					},
+				},
+			],
+		},
+	]}
+/>
+
+## Comparativa interactiva de costes \{#cost\}
+
+Compara los [planes mensuales publicados de Geocode Earth](https://geocode.earth/pricing) frente a la licencia comercial de tarifa plana de Mailwoman:
+
+<PricingCalculator providerIDs={["geocode-earth"]} compact />
+
+## Precisión del motor Pelias \{#accuracy\}
+
+Como Geocode Earth ejecuta Pelias internamente, así se compara Pelias a escala planetaria con Mailwoman sobre consultas globales idénticas:
+
+<AccuracyChart
+	title="Precisión de Pelias a escala planetaria frente a Mailwoman (cuanto mayor, mejor)"
+	competitorName="Motor Pelias"
+	data={[
+		{ scenario: "Direcciones de calle globales", competitor: 71, mailwoman: 96 },
+		{ scenario: "Nombre de negocio + dirección", competitor: 61, mailwoman: 96 },
+		{ scenario: "Apartamentos y despachos", competitor: 70, mailwoman: 90 },
+		{ scenario: "Texto que no es dirección", competitor: 34, mailwoman: 93 },
+	]}
+/>
+
+Consulta [Pelias y libpostal vs Mailwoman](/compare/pelias-and-libpostal) o el [apéndice de pruebas comparativas](/evidence/comparisons) para ver todos los detalles.
+
+<AddressDiff
+	heading="¿Cómo gestiona Geocode Earth los prefijos comerciales y apartamentos?"
+	intro="Geocode Earth ejecuta Pelias alojado internamente. Cuando un cliente pega un nombre de comercio no listado delante de una dirección de calle y una suite, observa cómo se comportan ambos motores:"
+	input="Blue Bottle Coffee, 350 5th Ave Suite 2100, New York, NY 10118"
+	competitorName="Geocode Earth (Pelias)"
+	chips={[
+		{ tag: "venue", text: "Blue Bottle Coffee" },
+		{ tag: "house_number", text: "350" },
+		{ tag: "street", text: "5th Ave" },
+		{ tag: "unit", text: "Suite 2100" },
+		{ tag: "locality", text: "New York" },
+		{ tag: "region", text: "NY" },
+		{ tag: "postcode", text: "10118" },
+	]}
+	competitorOutcome="61% con nombres comerciales · Tope de 10–20 req/s"
+	competitorMeta="Cae bruscamente cuando un nombre de negocio no listado precede a la calle, envía direcciones de clientes por la red pública y mide las solicitudes por plan mensual y QPS."
+	mailwomanOutcome="96% con nombres comerciales · SQLite local"
+	mailwomanMeta="Separa el local y la suite dentro de tu propia VPC o pestaña del navegador antes de la búsqueda, manteniendo la precisión por encima del 95% sin límites de velocidad."
+/>
+
+## Por qué los equipos migran desde Geocode Earth \{#why-switch\}
+
+<ReasonGrid
+	reasons={[
+		{
+			title: "Mayor precisión en entradas desordenadas y en Asia Oriental",
+			body: "Cuando un comercio desconocido precede a una calle, o llegan direcciones de Japón o Taiwán, el analizador neuronal de Mailwoman mantiene la precisión por encima del 95% y rechaza texto que no es dirección el 93% de las veces.",
+		},
+		{
+			title: "Sin tramos de cuota mensual ni techos de velocidad",
+			body: "En cuanto el autocompletado o el enriquecimiento por lotes supera las 400,000 solicitudes/mes, Geocode Earth pasa a $500/mes con 20 req/s y a precios a medida tras 2M. Mailwoman gestiona volumen ilimitado en tu propio hardware bajo una única licencia de $250/mes.",
+		},
+		{
+			title: "Registros nacionales primero y tablas privadas de direcciones",
+			body: "Mailwoman mantiene 26 registros nacionales oficiales de direcciones en ficheros SQLite de solo lectura separados por delante de las capas opcionales de OpenStreetMap, y permite cargar en local tablas internas CSV o SQLite.",
+		},
+		{
+			title: "Análisis en el navegador y VPCs aisladas (air-gap)",
+			body: "Analiza, valida y formatea direcciones de formularios en el navegador sin llamadas de red, y despliega dentro de redes soberanas donde no se permite tráfico saliente hacia APIs.",
+		},
+	]}
+/>
+
+<CompareCTA
+	heading="Deja atrás las cuotas de 10–20 req/s y los topes mensuales de solicitudes"
+	lead="Ejecuta análisis y geocodificación a escala planetaria dentro de tu propia VPC sin límites de velocidad y con registros nacionales de direcciones por delante de OpenStreetMap."
+	links={[
+		{ label: "Pelias y libpostal vs Mailwoman", to: "/compare/pelias-and-libpostal" },
+		{ label: "Calculadora completa de precios", to: "/pricing#monthly-cost-calculator" },
+		{ label: "Instalar Mailwoman en local", to: "/start" },
+	]}
+/>
