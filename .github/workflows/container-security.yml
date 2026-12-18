@@ -1,0 +1,94 @@
+# Weekly vulnerability scan of published Mailwoman container images and tracked CycloneDX VEX files.
+#
+# Scans both `ghcr.io/sister-software/mailwoman:latest` (slim) and `:distroless` for CRITICAL and HIGH
+# (CVSS v3 >= 7.0) vulnerabilities, uploads SARIF to GitHub Security, and verifies tracked VEX JSON files.
+
+name: Container security scan
+
+on:
+  schedule:
+    - cron: "15 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+jobs:
+  scan-images:
+    name: Trivy container scan and VEX check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate tracked CycloneDX VEX documents
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const dir = "docker/vex";
+            for (const entry of fs.readdirSync(dir)) {
+              if (!entry.endsWith(".vex.json")) continue;
+              const full = path.join(dir, entry);
+              const doc = JSON.parse(fs.readFileSync(full, "utf8"));
+              if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
+                throw new Error("Invalid CycloneDX VEX document: " + full);
+              }
+              for (const v of doc.vulnerabilities) {
+                if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
+                  throw new Error("Incomplete VEX entry in " + full + ": " + JSON.stringify(v));
+                }
+              }
+              console.log("OK:", full);
+            }
+          '
+
+      - name: Scan latest slim image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:latest
+          format: sarif
+          output: trivy-latest.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Upload latest slim SARIF
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-latest.sarif
+          category: container-weekly-slim
+
+      - name: Check whether distroless tag exists
+        id: check-distroless
+        run: |
+          if docker manifest inspect "${IMAGE_NAME}:distroless" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Scan distroless image with Trivy (CVSS >= 7.0)
+        if: steps.check-distroless.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:distroless
+          format: sarif
+          output: trivy-distroless.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Upload distroless SARIF
+        if: steps.check-distroless.outputs.exists == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-distroless.sarif
+          category: container-weekly-distroless

@@ -13,7 +13,7 @@ Each release publishes an image tagged with its version and moves `latest` to it
 
 ## Prerequisites
 
-- Podman or Docker on `linux/amd64`. The image is published for that platform only, because the `onnxruntime-node` dependency ships prebuilt glibc x64 binaries.
+- Podman or Docker on `linux/amd64` or `linux/arm64`. Both platforms are published in the multi-arch OCI index, using Mailwoman's native Rust N-API neural runner with a WebAssembly SIMD fallback.
 - A data root populated with `mailwoman data pull`. [Install, check, roll back and prune local data](./operate-data.mdx) covers the pull.
 
 ## 1. Pull the data
@@ -33,14 +33,17 @@ npx mailwoman data pull us --only dc --data-root ./mailwoman-data
 podman pull ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
-The image runs as the unprivileged `node` user, reads its data from `/data`, and serves both the Mailwoman HTTP endpoints and OGC API routes on port 9895.
+The default image (`:{{release.version}}` / `:latest`) runs on `node:24-slim` as the unprivileged `node` user (UID `1000`), reads its data from `/data`, and serves both the Mailwoman HTTP endpoints and OGC API routes on port 9895.
+
+For environments that disallow shells or package managers in runtime containers, pull the opt-in distroless tag (`:{{release.version}}-distroless` / `:distroless`). The distroless image runs as UID `65532` with `/nodejs/bin/node` as its entrypoint, so drop-in command overrides omit the leading `node` and mounted data directories must be readable by UID `65532`.
 
 ## 3. Run the container with read-only data
 
-Mount the data root read-only at `/data`:
+Mount the data root read-only at `/data` with a read-only root filesystem, dropped Linux capabilities, and an ephemeral `/tmp` mount:
 
 ```sh
 podman run -d --name mailwoman -p 127.0.0.1:9895:9895 \
+	--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
 	-v "$PWD/mailwoman-data":/data:ro \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
@@ -80,9 +83,22 @@ curl -s -X POST http://127.0.0.1:9895/geocode -H "content-type: application/json
 
 With DC address data mounted, the response reports `"resolution_tier":"address_point"` with a populated `coordinate_source`. A 503 means the server found no gazetteer under `/data`. A result at the `admin` tier for an address your data covers means the server didn't read the address points. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) shows complete responses.
 
-The image declares a `HEALTHCHECK`. After a 60-second start period, the health check requests `/health` every 30 seconds and marks the container unhealthy after 3 failed requests. An orchestrator that ignores image health checks, such as Kubernetes, needs the same check defined as a probe.
+The image declares a `HEALTHCHECK`. After a 60-second start period, the health check requests `/health` every 30 seconds and marks the container unhealthy after 3 failed requests. Because the published OCI manifest preserves multi-arch attestations, Podman ignores embedded `HEALTHCHECK` metadata. Pass `--health-cmd` on `podman run` or use the explicit `healthcheck:` block in `docker/docker-compose.yml`. Orchestrators such as Kubernetes require the same `/health` endpoint configured as readiness and liveness probes.
 
-## 5. Size the container
+## 5. Verify signatures and mirror for air-gapped networks
+
+Every published multi-arch index and platform digest is signed with Cosign keyless OIDC and includes BuildKit SLSA provenance (`mode=max`) and SPDX SBOM attestations:
+
+```sh
+cosign verify \
+	--certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+	--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+To copy an image together with its signatures and OCI attestations into a private or air-gapped registry, mirror by digest with `oras copy --recursive` or `skopeo copy --all --preserve-digests`.
+
+## 6. Size the container
 
 Expect roughly 400–600 MB of baseline memory per worker for the loaded model and indexes, and budget headroom for concurrent requests under your own load. Data files are read from the mount rather than copied, so disk use inside the container stays at the image size.
 

@@ -14,11 +14,16 @@
 # resolver DBs are volume-mounted read-only at $MAILWOMAN_DATA_ROOT (=/data): `-v <host-data>:/data:ro`.
 # Parse works with no volume; geocode lights up when /data holds a gazetteer.
 #
-# Multi-arch capable — @mailwoman/neural ships prebuilt Rust N-API addons for linux x64 and arm64
-# (both glibc and musl) with an embedded WebAssembly SIMD fallback, so no ONNX Runtime or libgomp1 is required.
+# Multi-arch (linux/amd64 and linux/arm64) — @mailwoman/neural ships prebuilt Rust N-API addons for linux
+# x64 and arm64 (glibc and musl) with an embedded WebAssembly SIMD fallback, so no ONNX Runtime or libgomp1
+# is required.
+#
+# Targets:
+#   - runtime (default, last stage): node:24.22.3-slim, UID 1000 (`node`), CMD ["node", "server.ts"]
+#   - runtime-distroless (opt-in):   gcr.io/distroless/nodejs24-debian13:nonroot, UID 65532, CMD ["server.ts"]
 
 # ---- install stage: resolve + fetch the published npm packages ----
-FROM node:24.22.3-slim AS install
+FROM docker.io/library/node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS install
 
 ARG MAILWOMAN_VERSION=latest
 
@@ -30,10 +35,45 @@ COPY docker/package.json ./package.json
 # moves all @mailwoman/* packages in lockstep, so one version names a consistent set.
 RUN node -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8')); for (const name of Object.keys(manifest.dependencies)) manifest.dependencies[name] = process.env.MAILWOMAN_VERSION; fs.writeFileSync('package.json', JSON.stringify(manifest, null, 2))" \
 	&& npm install --omit=dev --no-audit --no-fund --ignore-scripts --loglevel=error \
-	&& npm cache clean --force
+	&& npm cache clean --force \
+	&& mkdir -p /data-empty
 
-# ---- runtime stage ----
-FROM node:24.22.3-slim AS runtime
+# ---- opt-in distroless runtime stage (no shell, no package manager, UID 65532) ----
+# Build with: docker build --target runtime-distroless ...
+# Distroless sets ENTRYPOINT ["/nodejs/bin/node"], so CMD passes script paths without a leading `node`.
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime-distroless
+
+ENV NODE_ENV=production \
+	MAILWOMAN_DATA_ROOT=/data
+
+WORKDIR /app
+
+COPY --from=install --chown=65532:65532 /app/node_modules ./node_modules
+COPY --from=install --chown=65532:65532 /app/package.json ./package.json
+COPY --chown=65532:65532 docker/server.ts ./server.ts
+COPY --from=install --chown=65532:65532 /data-empty /data
+
+VOLUME ["/data"]
+
+USER 65532:65532
+
+EXPOSE 9895
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+	CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:9895/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+LABEL org.opencontainers.image.title="mailwoman" \
+	org.opencontainers.image.description="Mailwoman postal-address parser + geocoder (distroless variant) — unified HTTP and OGC API (parse, geocode, batch, format, OGC API Common/Features/Search/DGGS). Weights baked in; gazetteer volume-mounted at /data." \
+	org.opencontainers.image.source="https://github.com/sister-software/mailwoman" \
+	org.opencontainers.image.url="https://mailwoman.post" \
+	org.opencontainers.image.documentation="https://mailwoman.post/docs" \
+	org.opencontainers.image.licenses="AGPL-3.0-only OR LicenseRef-Commercial" \
+	org.opencontainers.image.vendor="Sister Software"
+
+CMD ["server.ts"]
+
+# ---- default slim runtime stage (kept last so `docker build .` preserves existing CMD overrides) ----
+FROM docker.io/library/node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS runtime
 
 ENV NODE_ENV=production \
 	MAILWOMAN_DATA_ROOT=/data
