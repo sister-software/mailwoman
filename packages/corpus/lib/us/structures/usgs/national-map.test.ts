@@ -9,7 +9,7 @@
 import { copyFileTo, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { getPOICategory } from "@mailwoman/poi-taxonomy/lookup"
-import { PathBuilder } from "path-ts"
+import type { PathBuilder } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 
@@ -28,7 +28,7 @@ const scratch = useScratchDir("usgs-national-map-structures")
 const fixture = workspacePath("corpus", "fixtures", "usgov-usgs-structures", "sample.geojsonl")
 
 async function layOutFetch(): Promise<PathBuilder> {
-	const root = PathBuilder.from(scratch.path("sources"))
+	const root = scratch.path("sources")
 
 	await copyFileTo(fixture, root(USGOV_USGS_STRUCTURES_ADAPTER_ID, USGS_STRUCTURES_FILENAME))
 
@@ -85,8 +85,6 @@ describe("usgsNationalMapStructures", () => {
 	})
 
 	it("refuses to read a source directory with no record of its fetch", async () => {
-		await expect(usgsNationalMapStructures.read(PathBuilder.from(scratch.path("empty")))).rejects.toThrow(
-			/holds no MANIFEST\.json/
-		)
+		await expect(usgsNationalMapStructures.read(scratch.path("empty"))).rejects.toThrow(/holds no MANIFEST\.json/)
 	})
 })

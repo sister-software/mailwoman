@@ -10,6 +10,7 @@ import type { CreateRule } from "@oxlint/plugins"
 import type { AstNode } from "@sister.software/oxlint-config/plugin-types"
 
 import { reflowRule } from "./config/oxlint/comment-reflow/rule.ts"
+import { noRedundantPathBuilderFromRule } from "./config/oxlint/redundant-path-builder-from/rule.ts"
 import { serialImportsRule } from "./config/oxlint/serial-imports/rule.ts"
 import { HELPER_HOMES, type HelperHome } from "./oxlint.helper-homes.ts"
 
@@ -1017,6 +1018,7 @@ export const localRules: Record<string, Rule> = {
 	"no-import-meta-dirname-walk": noImportMetaDirnameWalkRule,
 	"no-import-meta-resolve": noImportMetaResolveRule,
 	"no-raw-git-spawn": noRawGitSpawnRule,
+	"no-redundant-path-builder-from": noRedundantPathBuilderFromRule,
 	"no-relative-dynamic-import": noRelativeDynamicImportRule,
 	"no-sync-fs-in-async": noSyncFSInAsyncRule,
 	"prefer-home": preferHomeRule,

@@ -28,7 +28,7 @@ import { removeEmptyDirectory, removePathIfPresent, writeLocalJSONFileAtomically
 import type { ActiveSelection, ArtifactID, LayerInstallationID } from "@mailwoman/core/layers"
 import { hostName } from "@mailwoman/core/utils/system"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { PathBuilder, type PathBuilderLike, resolvePath } from "path-ts"
+import { type PathBuilderLike, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import { catalogPaths, LayerCatalog, readActiveSelection, readInstallations } from "#data/catalog"
@@ -525,7 +525,7 @@ export async function executePrune(
 
 	for (const installation of await readInstallations(plan.dataRoot)) {
 		if (installation.artifacts.every((artifact) => gone.has(artifactKey(installation.id, artifact.artifactID)))) {
-			await removePathIfPresent(PathBuilder.from(paths.installations)(`${installation.id}.json`))
+			await removePathIfPresent(paths.installations(`${installation.id}.json`))
 		}
 	}
 

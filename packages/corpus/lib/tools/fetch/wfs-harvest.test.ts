@@ -5,7 +5,7 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { appendLocalTextFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { PathBuilder, type PathBuilderLike } from "path-ts"
+import type { PathBuilderLike } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -156,7 +156,7 @@ describe("harvestPagedWFS", () => {
 		expect(manifest.pages).toHaveLength(3)
 		expect(manifest.sha256).not.toBeNull()
 
-		const written = await readLocalTextFile(PathBuilder.from(scratch.path)("address.jsonl"))
+		const written = await readLocalTextFile(scratch.path("address.jsonl"))
 
 		expect(written).toBe("feature-0\nfeature-1\nfeature-2\nfeature-3\nfeature-4\n")
 
@@ -190,7 +190,7 @@ describe("harvestPagedWFS", () => {
 		const service = fakeService({ total: 3, header: "HEAD\n", footer: "TAIL\n" })
 
 		const manifest = await harvestPagedWFS(harvestOptions(scratch.path, service, { filename: "address.gml" }))
-		const written = await readLocalTextFile(PathBuilder.from(scratch.path)("address.gml"))
+		const written = await readLocalTextFile(scratch.path("address.gml"))
 
 		expect(written).toBe("HEAD\nfeature-0\nfeature-1\nfeature-2\nTAIL\n")
 		expect(manifest.header_bytes).toBe(5)
@@ -236,14 +236,14 @@ describe("harvestPagedWFS", () => {
 		expect(manifest.complete).toBe(true)
 		expect(manifest.features_written).toBe(5)
 
-		const written = await readLocalTextFile(PathBuilder.from(scratch.path)("address.jsonl"))
+		const written = await readLocalTextFile(scratch.path("address.jsonl"))
 
 		expect(written).toBe("feature-0\nfeature-1\nfeature-2\nfeature-3\nfeature-4\n")
 	})
 
 	it("cuts a partial append back to the last page boundary before resuming", async () => {
 		await using scratch = await temporaryDirectory("mailwoman-wfs-harvest-")
-		const dataPath = PathBuilder.from(scratch.path)("address.jsonl")
+		const dataPath = scratch.path("address.jsonl")
 
 		await harvestPagedWFS(harvestOptions(scratch.path, fakeService({ total: 5 }), { maxPages: 2 }))
 
@@ -292,7 +292,7 @@ describe("harvestPagedWFS", () => {
 
 	it("harvests again from an empty file when a complete harvest's bytes changed at their recorded size", async () => {
 		await using scratch = await temporaryDirectory("mailwoman-wfs-harvest-")
-		const dataPath = PathBuilder.from(scratch.path)("address.gml")
+		const dataPath = scratch.path("address.gml")
 		const counted = { featureCount: { count: 4, because: "the service reported numberMatched" } }
 
 		await harvestPagedWFS(
@@ -327,7 +327,7 @@ describe("harvestPagedWFS", () => {
 		expect(second.asked).toEqual([0, 4])
 		expect(manifest.pages).toHaveLength(1)
 
-		await expect(readLocalTextFile(PathBuilder.from(scratch.path)("address.jsonl"))).resolves.toBe(
+		await expect(readLocalTextFile(scratch.path("address.jsonl"))).resolves.toBe(
 			"feature-0\nfeature-1\nfeature-2\nfeature-3\n"
 		)
 	})
@@ -355,7 +355,7 @@ describe("readCurrentHarvest", () => {
 		await using scratch = await temporaryDirectory("mailwoman-wfs-harvest-")
 
 		await harvestPagedWFS(harvestOptions(scratch.path, fakeService({ total: 5 })))
-		await appendLocalTextFile("feature-5\n", PathBuilder.from(scratch.path)("address.jsonl"))
+		await appendLocalTextFile("feature-5\n", scratch.path("address.jsonl"))
 
 		const current = await readCurrentHarvest({
 			outputDir: scratch.path,

@@ -24,7 +24,6 @@ import { runProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { sleep } from "@mailwoman/core/utils/sleep"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
-import { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { $private } from "#env"
@@ -222,7 +221,7 @@ async function stageHRTBinary(): Promise<void> {
 
 async function stageWOFInputs(): Promise<void> {
 	const r2 = rcloneEnv()
-	const wofDir = PathBuilder.from(dataRootPath("db", "wof", "hrt"))
+	const wofDir = dataRootPath("db", "wof", "hrt")
 
 	for (const name of ["borders.json", "places.csv", "wof-wikidata.csv"]) {
 		await execChecked("rclone", ["copyto", wofDir(name).toString(), `:s3:mailwoman-tiles/inputs/wof-hrt/${name}`], r2)

@@ -75,10 +75,10 @@ export async function buildNatureArchive(options: {
 	const centerLon = (west + east) / 2
 	const centerLat = (south + north) / 2
 
-	const canopyTIFF = PathBuilder.from(work, "canopy.tif")
-	const worldCoverTIFF = PathBuilder.from(work, "worldcover.tif")
-	const treetopsParquet = PathBuilder.from(work, "treetops.parquet")
-	const worldCoverParquet = PathBuilder.from(work, "worldcover.parquet")
+	const canopyTIFF = work("canopy.tif")
+	const worldCoverTIFF = work("worldcover.tif")
+	const treetopsParquet = work("treetops.parquet")
+	const worldCoverParquet = work("worldcover.parquet")
 
 	await Promise.all([
 		fetchCOGWindowToGeoTIFF({

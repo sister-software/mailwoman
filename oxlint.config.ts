@@ -376,6 +376,7 @@ export default {
 		"mailwoman/no-import-meta-dirname-walk": "error",
 		"mailwoman/no-import-meta-resolve": "error",
 		"mailwoman/no-raw-git-spawn": "error",
+		"mailwoman/no-redundant-path-builder-from": "error",
 		"mailwoman/no-relative-dynamic-import": "error",
 		"mailwoman/no-serial-dynamic-imports": "error",
 		"mailwoman/no-sync-fs-in-async": "error",

@@ -6,7 +6,6 @@ import { stubFetchingBodies } from "@mailwoman/core/api/test-transport"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { streamMarkupElements } from "@mailwoman/core/html/elements"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -132,7 +131,7 @@ describe("harvestEMUiAPL", () => {
 		expect(manifest.footer).toBe("</wfs:FeatureCollection>\n")
 		expect(manifest.pages[0]?.retrieved_at).toBe("2026-10-02T16:25:34")
 
-		const written = await readLocalTextFile(PathBuilder.from(scratch.path)(PL_EMUIA_HARVEST_FILE))
+		const written = await readLocalTextFile(scratch.path(PL_EMUIA_HARVEST_FILE))
 
 		// One declaration and one root element for the whole harvest rather than one per page.
 		expect(written.match(/<\?xml/gu)).toHaveLength(1)
@@ -240,7 +239,7 @@ describe("fetchEMUiAPL", () => {
 	it("resumes at the page after the last one on disk, then makes no request when complete", async () => {
 		await using scratch = await temporaryDirectory("mailwoman-emuia-fetch-")
 
-		const outRoot = PathBuilder.from(scratch.path)
+		const outRoot = scratch.path
 		const first = stubClient([capabilities(), hits(1000), gmlPage(0, 10), gmlPage(1000, 1), gmlPage(0, 2)])
 		const started = await fetchEMUiAPL({ outRoot, client: first, pageSize: 2, maxPages: 1 })
 

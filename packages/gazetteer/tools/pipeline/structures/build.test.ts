@@ -19,7 +19,6 @@ import {
 } from "@mailwoman/corpus/structures/source"
 import { POILookup, type POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { PathBuilder } from "path-ts"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { buildStructureLayer } from "#tools/pipeline/structures/build"
@@ -107,7 +106,7 @@ describe("buildStructureLayer", () => {
 
 		const result = await buildStructureLayer({
 			sources: [MAPPING_AGENCY, POSTAL_OPERATOR],
-			sourcesRoot: PathBuilder.from(scratch.path("sources")),
+			sourcesRoot: scratch.path("sources"),
 			out,
 			buildSHA: "deadbeef",
 			createdAt: "2026-11-11T00:00:00Z",
@@ -162,7 +161,7 @@ describe("buildStructureLayer", () => {
 
 		await buildStructureLayer({
 			sources: [MAPPING_AGENCY],
-			sourcesRoot: PathBuilder.from(scratch.path("sources")),
+			sourcesRoot: scratch.path("sources"),
 			out,
 			buildSHA: "deadbeef",
 		})
@@ -212,7 +211,7 @@ describe("buildStructureLayer", () => {
 		await expect(
 			buildStructureLayer({
 				sources: [unknown],
-				sourcesRoot: PathBuilder.from(scratch.path("sources")),
+				sourcesRoot: scratch.path("sources"),
 				out: scratch.path("structures.db"),
 				buildSHA: "deadbeef",
 			})
@@ -237,7 +236,7 @@ describe("buildStructureLayer", () => {
 
 		await buildStructureLayer({
 			sources: [MAPPING_AGENCY, shareAlike],
-			sourcesRoot: PathBuilder.from(scratch.path("sources")),
+			sourcesRoot: scratch.path("sources"),
 			out,
 			buildSHA: "deadbeef",
 		})
@@ -270,7 +269,7 @@ describe("buildStructureLayer", () => {
 
 		await buildStructureLayer({
 			sources: [MAPPING_AGENCY, krDomestic],
-			sourcesRoot: PathBuilder.from(scratch.path("sources")),
+			sourcesRoot: scratch.path("sources"),
 			out,
 			buildSHA: "deadbeef",
 		})
@@ -284,7 +283,7 @@ describe("buildStructureLayer", () => {
 		await expect(
 			buildStructureLayer({
 				sources: [],
-				sourcesRoot: PathBuilder.from(scratch.path("sources")),
+				sourcesRoot: scratch.path("sources"),
 				out: scratch.path("structures.db"),
 				buildSHA: "deadbeef",
 			})
