@@ -1,0 +1,203 @@
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/lang-English-334155?style=flat-square" alt="English"></a>
+  <a href="./README.de.md"><img src="https://img.shields.io/badge/lang-Deutsch-334155?style=flat-square" alt="Deutsch"></a>
+  <a href="./README.es.md"><img src="https://img.shields.io/badge/lang-Espa%C3%B1ol-334155?style=flat-square" alt="Español"></a>
+  <a href="./README.fr.md"><img src="https://img.shields.io/badge/lang-Fran%C3%A7ais-334155?style=flat-square" alt="Français"></a>
+  <a href="./README.it.md"><img src="https://img.shields.io/badge/lang-Italiano-334155?style=flat-square" alt="Italiano"></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-334155?style=flat-square" alt="Português (Brasil)"></a>
+  <a href="./README.ar.md"><img src="https://img.shields.io/badge/lang-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-1d40bc?style=flat-square" alt="العربية"></a>
+  <a href="./README.zh-Hans.md"><img src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="简体中文"></a>
+  <a href="./README.zh-Hant.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="繁體中文"></a>
+  <a href="./README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-334155?style=flat-square" alt="日本語"></a>
+  <a href="./README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-334155?style=flat-square" alt="한국어"></a>
+</p>
+
+<div dir="rtl">
+
+# mailwoman
+
+حلّل العناوين البريدية غير المنظمة إلى مكونات مهيكلة وحوّلها إلى إحداثيات — بالكامل دون اتصال بالإنترنت، ومع احتمالات معايرة.
+
+يتوفر Mailwoman عبر أمر `npm install` واحد يضم أداة سطر الأوامر (CLI)، ومكتبة TypeScript، والنموذج العصبي المدمج لـ en-US.
+
+## البدء السريع
+
+```sh
+npx mailwoman parse "1600 Amphitheatre Parkway, Mountain View, CA 94043"
+```
+
+```sh
+npm install mailwoman
+```
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const { tree } = await parser.parse("1600 Amphitheatre Parkway, Mountain View, CA 94043")
+console.log(decodeAsJSON(tree))
+// {
+//   house_number: "1600",
+//   street: "Amphitheatre",
+//   street_suffix: "Parkway",
+//   locality: "Mountain View",
+//   region: "CA",
+//   postcode: "94043"
+// }
+```
+
+يتطلب Node.js 24+ (`^24.22.3 || >=26.13.1`).
+
+## آلية العمل
+
+يقسّم Mailwoman فهم العناوين إلى نصفين واضحين:
+
+- **مُرمّز عصبي مدمج يتعلم القواعد النحوية.** ينفّذ محوّل (transformer) يضم نحو 30 مليون معلمة تصنيف رموز BIO عبر مخطط بريدي من 33 تسمية. وهو غير توليدي وحتمي وسريع على المعالج المركزي (CPU).
+- **معجم جغرافي محلي يعرف الجغرافيا.** تحلّ قاعدة بيانات SQLite من Who's On First مع تتبع مصدر البيانات المكونات المحلّلة إلى أماكن حقيقية وإحداثيات.
+
+تصل المعرفة الجغرافية عند الاستدلال بوصفها مرتكزات إدخال مرنة — فهي توجّه التصنيف دون تجاوز النموذج. وتسجّل كل عقدة محلّلة احتمالاً معايرًا بدلاً من درجة خام.
+
+## سطر الأوامر (CLI)
+
+```sh
+# Parse an address
+mailwoman parse "123 Main St, Springfield, IL 62701"
+
+# Parse with an explicit locale
+mailwoman parse "10 Rue de la Paix, 75002 Paris" --locale fr-FR
+
+# Pull the worldwide places gazetteer and geocode locally
+mailwoman data pull places
+mailwoman geocode "1600 Amphitheatre Pkwy, Mountain View, CA 94043"
+
+# List administrative places in a bounding box
+mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
+
+# Search points of interest near an anchor place
+mailwoman poi "Chinese restaurants in London"
+
+# Deduplicate records across datasets
+mailwoman registry --sources config.json --out entities.geojson
+
+# Inspect your local install and see one-command fixes
+mailwoman doctor
+```
+
+## واجهة برمجة المكتبة
+
+تحمّل الدالة `createParser` نموذج en-US مرة واحدة وتبقيه جاهزًا عبر الاستدعاءات المتتالية. حرّر الموارد تلقائيًا باستخدام `await using`، أو احتفظ بنسخة واحدة داخل خادم طويل العمر واستدعِ `await parser[Symbol.asyncDispose]()` عند الإيقاف.
+
+```ts
+import { createParser, decodeAsJSON, decodeAsTuples } from "mailwoman"
+
+await using parser = await createParser({
+	locale: "en-US",
+	caseNormalization: "title-case",
+})
+
+const result = await parser.parse("350 5th Ave, New York, NY 10118", {
+	locale: "en-US",
+	placerCountryUse: "filter",
+})
+
+const json = decodeAsJSON(result.tree)
+const tuples = decodeAsTuples(result.tree)
+
+for (const root of result.tree.roots) {
+	console.log(`${root.tag}: "${root.value}" (${root.confidence.toFixed(2)})`)
+}
+```
+
+يعيد كل استدعاء كائن `PipelineResult` يحتوي على:
+
+- `tree` — شجرة `AddressTree` هرمية مع درجة ثقة معايرة لكل عقدة
+- `kind` — نوع الاستعلام المكتشف (`structured_address`، و`postcode_only`، و`locality_only`، …) ودرجة الثقة
+- `locale` — الإعداد المحلي المكتشف أو المحدَّد
+- `queryShape` — القيم المسبقة البنيوية للمدخل
+- `timing` — تفصيل الزمن الفعلي لكل مرحلة
+
+## الترميز الجغرافي للعناوين والطبقات المكانية
+
+حمّل المعجم الجغرافي العالمي عبر `mailwoman data pull places`، أو ثبّت حزمًا اختيارية لنماذج وطبقات إضافية:
+
+```sh
+# Coordinate resolution (`mailwoman geocode` and `--resolve`)
+npm install @mailwoman/resolver-wof-sqlite
+
+# Additional locale weights (for example French)
+npm install @mailwoman/neural-weights-fr-fr
+```
+
+برمجيًا، اجمع بين `WOFSQLitePlaceLookup` (من `@mailwoman/resolver-wof-sqlite`) و`createWOFResolver` (من `@mailwoman/resolver`) ومرّر المحلّل إلى `createRuntimePipeline` من `mailwoman/engine/runtime-pipeline`. عندها تحتوي الجذور المحلولة في `result.tree` على `placeID` وإحداثيات.
+
+عندما لا تتطابق أي طبقة لنقاط العناوين أو الاستيفاء على مستوى الشوارع، تتبع عملية الحل تدرجًا إداريًا للإحداثيات مضبوطًا وفق جغرافية كل بلد:
+
+```text
+GB unit / NL PC6 / CA urban LDU   →   postcode, locality, dependent_locality, region, country
+Germany                            →   postcode, locality, dependent_locality, region, country
+all other countries                →   locality, dependent_locality, postcode, region, country
+```
+
+لنشر المتصفح وبيئات Worker، راجع [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime) للاستدلال عبر WASM SIMD (`model.mwn1`) وتشغيل Parser Web Worker خارج الخيط الرئيسي.
+
+## تجميع نقاط الاهتمام (POI)
+
+رتّب المدن أو المناطق أو البلدان من `poi-rollups.db` و`admin-global-priority.db` باستخدام `mailwoman/poi/aggregate`:
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const result = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		limit: 10,
+	},
+	{ rollupsDB, adminDB }
+)
+```
+
+## حزم المنظومة
+
+تتوفر كل مرحلة من مراحل خط المعالجة وكل سطح تشغيل كحزمة مستقلة. وتربط حزمة `mailwoman` الحزمة الأساسية جاهزة للاستخدام المباشر.
+
+| الحزمة                                                                                             | الدور                                                                    |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`mailwoman`](https://www.npmjs.com/package/mailwoman)                                             | أداة CLI الجامعة ومكتبة `createParser`                                   |
+| [`create-mailwoman`](https://www.npmjs.com/package/create-mailwoman)                               | منشئ مشاريع لسير عمل المتصفح وDocker والوكيل وإزالة التكرار وBYOD        |
+| [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core)                                 | الأنواع الأساسية ومنسق خط المعالجة ومفكك الترميز والقواميس                 |
+| [`@mailwoman/mtf`](https://www.npmjs.com/package/@mailwoman/mtf)                                   | مقسّم رموز فرعية لإطار Multilingual Token Framework مُجمَّع من Rust إلى WASM  |
+| [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural)                             | بيئة تشغيل الاستدلال العصبي (ONNX Runtime في Node وWASM SIMD في المتصفحات) |
+| [`@mailwoman/neural-weights-en-us`](https://www.npmjs.com/package/@mailwoman/neural-weights-en-us) | أوزان نموذج en-US المدمجة والمعاير                                       |
+| [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex)                               | الجداول البريدية المرجعية وقواعد الدول وتنسيق العناوين                   |
+| [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime)           | محمّل إصدارات المتصفح وعميل المحلّل عبر Web Worker والحزم غير المتصلة      |
+| [`@mailwoman/api`](https://www.npmjs.com/package/@mailwoman/api)                                   | واجهة HTTP + OGC موحّدة (Common وFeatures وSearch وDGGS) + OpenAPI 3.1    |
+| [`@mailwoman/mcp`](https://www.npmjs.com/package/@mailwoman/mcp)                                   | خادم MCP محلي لوكلاء الذكاء الاصطناعي                                      |
+| [`@mailwoman/nominatim`](https://www.npmjs.com/package/@mailwoman/nominatim)                       | واجهة HTTP بديلة مباشرة متوافقة مع Nominatim                             |
+| [`@mailwoman/photon`](https://www.npmjs.com/package/@mailwoman/photon)                             | واجهة HTTP بديلة مباشرة للإكمال التلقائي متوافقة مع Photon                |
+| [`@mailwoman/libpostal`](https://www.npmjs.com/package/@mailwoman/libpostal)                       | واجهة HTTP بديلة مباشرة للتحليل والتوسيع متوافقة مع libpostal            |
+| [`@mailwoman/maplibre-geocoder`](https://www.npmjs.com/package/@mailwoman/maplibre-geocoder)       | عنصر تحكم للترميز الجغرافي في MapLibre GL JS دون React ومحول HTTP        |
+| [`@mailwoman/react`](https://www.npmjs.com/package/@mailwoman/react)                               | مكونات استكشاف لـ React وخطافات دون واجهة مرئية                          |
+| [`@mailwoman/entity-resolution`](https://www.npmjs.com/package/@mailwoman/entity-resolution)       | إزالة تكرار العناوين ومطابقة السجلات عبر مجموعات البيانات                 |
+
+## التوثيق
+
+- [التوثيق والأدلة](https://mailwoman.post)
+- [نظرة عامة على المنتج](https://mailwoman.post/product)
+- [مستودع GitHub](https://github.com/sister-software/mailwoman)
+
+## الترخيص
+
+مرخّص بترخيص مزدوج بموجب `AGPL-3.0-only OR LicenseRef-Commercial`. يُعفي الترخيص التجاري من التزامات مشاركة الشيفرة المصدرية الخاصة بـ AGPL — راجع [mailwoman.post/license](https://mailwoman.post/license).
+
+</div>

@@ -1,0 +1,199 @@
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/lang-English-334155?style=flat-square" alt="English"></a>
+  <a href="./README.de.md"><img src="https://img.shields.io/badge/lang-Deutsch-334155?style=flat-square" alt="Deutsch"></a>
+  <a href="./README.es.md"><img src="https://img.shields.io/badge/lang-Espa%C3%B1ol-334155?style=flat-square" alt="Español"></a>
+  <a href="./README.fr.md"><img src="https://img.shields.io/badge/lang-Fran%C3%A7ais-334155?style=flat-square" alt="Français"></a>
+  <a href="./README.it.md"><img src="https://img.shields.io/badge/lang-Italiano-334155?style=flat-square" alt="Italiano"></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-334155?style=flat-square" alt="Português (Brasil)"></a>
+  <a href="./README.ar.md"><img src="https://img.shields.io/badge/lang-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-334155?style=flat-square" alt="العربية"></a>
+  <a href="./README.zh-Hans.md"><img src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="简体中文"></a>
+  <a href="./README.zh-Hant.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-334155?style=flat-square" alt="繁體中文"></a>
+  <a href="./README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-1d40bc?style=flat-square" alt="日本語"></a>
+  <a href="./README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-334155?style=flat-square" alt="한국어"></a>
+</p>
+
+# mailwoman
+
+不揃いな郵便住所を構造化されたコンポーネントへ解析し、座標へ解決します — 完全オフラインで、キャリブレーション済みの確率付きです。
+
+Mailwoman は 1 回の `npm install` で CLI、TypeScript ライブラリ、同梱の en-US ニューラルモデルを提供します。
+
+## クイックスタート
+
+```sh
+npx mailwoman parse "1600 Amphitheatre Parkway, Mountain View, CA 94043"
+```
+
+```sh
+npm install mailwoman
+```
+
+```ts
+import { createParser, decodeAsJSON } from "mailwoman"
+
+await using parser = await createParser()
+
+const { tree } = await parser.parse("1600 Amphitheatre Parkway, Mountain View, CA 94043")
+console.log(decodeAsJSON(tree))
+// {
+//   house_number: "1600",
+//   street: "Amphitheatre",
+//   street_suffix: "Parkway",
+//   locality: "Mountain View",
+//   region: "CA",
+//   postcode: "94043"
+// }
+```
+
+Node.js 24 以上（`^24.22.3 || >=26.13.1`）が必要です。
+
+## 仕組み
+
+Mailwoman は住所理解を 2 つの明確な役割に分割しています：
+
+- **コンパクトなニューラルエンコーダが文法を学習します。** 約 3,000 万パラメータの Transformer が 33 ラベルの郵便スキーマ上で BIO トークン分類を実行します。非生成型かつ決定的で、CPU 上で高速に動作します。
+- **ローカル地名辞書が地理を把握します。** 来歴を追跡する Who's On First の SQLite データベースが、解析済みコンポーネントを実在の場所と座標に解決します。
+
+地理知識は推論時にソフトな入力アンカーとして渡され、モデルを上書きすることなく分類を導きます。解析された各ノードには生のスコアではなく、キャリブレーション済みの確率が記録されます。
+
+## CLI
+
+```sh
+# Parse an address
+mailwoman parse "123 Main St, Springfield, IL 62701"
+
+# Parse with an explicit locale
+mailwoman parse "10 Rue de la Paix, 75002 Paris" --locale fr-FR
+
+# Pull the worldwide places gazetteer and geocode locally
+mailwoman data pull places
+mailwoman geocode "1600 Amphitheatre Pkwy, Mountain View, CA 94043"
+
+# List administrative places in a bounding box
+mailwoman places --bbox=-0.2,51.45,0.05,51.55 --depth locality --format text
+
+# Search points of interest near an anchor place
+mailwoman poi "Chinese restaurants in London"
+
+# Deduplicate records across datasets
+mailwoman registry --sources config.json --out entities.geojson
+
+# Inspect your local install and see one-command fixes
+mailwoman doctor
+```
+
+## ライブラリ API
+
+`createParser` は en-US モデルを一度だけ読み込み、呼び出し間でウォーム状態を維持します。`await using` で自動的に解放するか、常駐サーバーで単一インスタンスを保持してシャットダウン時に `await parser[Symbol.asyncDispose]()` を呼び出してください。
+
+```ts
+import { createParser, decodeAsJSON, decodeAsTuples } from "mailwoman"
+
+await using parser = await createParser({
+	locale: "en-US",
+	caseNormalization: "title-case",
+})
+
+const result = await parser.parse("350 5th Ave, New York, NY 10118", {
+	locale: "en-US",
+	placerCountryUse: "filter",
+})
+
+const json = decodeAsJSON(result.tree)
+const tuples = decodeAsTuples(result.tree)
+
+for (const root of result.tree.roots) {
+	console.log(`${root.tag}: "${root.value}" (${root.confidence.toFixed(2)})`)
+}
+```
+
+各呼び出しは以下を含む `PipelineResult` を返します：
+
+- `tree` — 各ノードにキャリブレーション済み信頼度を持つ階層型 `AddressTree`
+- `kind` — 検出されたクエリ種別（`structured_address`、`postcode_only`、`locality_only` など）と信頼度
+- `locale` — 検出または明示されたロケール
+- `queryShape` — 構造的な入力事前分布
+- `timing` — ステージごとの実時間内訳
+
+## 住所のジオコーディングと空間レイヤー
+
+`mailwoman data pull places` で世界の地名辞書を取得するか、追加のモデルやレイヤー向けにオプションパッケージをインストールします：
+
+```sh
+# Coordinate resolution (`mailwoman geocode` and `--resolve`)
+npm install @mailwoman/resolver-wof-sqlite
+
+# Additional locale weights (for example French)
+npm install @mailwoman/neural-weights-fr-fr
+```
+
+プログラムからは、`WOFSQLitePlaceLookup`（`@mailwoman/resolver-wof-sqlite`）と `createWOFResolver`（`@mailwoman/resolver`）を組み合わせ、そのリゾルバを `mailwoman/engine/runtime-pipeline` の `createRuntimePipeline` に渡します。解決された `result.tree` のルートには `placeID` と座標が格納されます。
+
+住所ポイント層や道路補間層に一致しない場合、解決処理は各国の地理に合わせて調整された行政座標ラダーを順にたどります：
+
+```text
+GB unit / NL PC6 / CA urban LDU   →   postcode, locality, dependent_locality, region, country
+Germany                            →   postcode, locality, dependent_locality, region, country
+all other countries                →   locality, dependent_locality, postcode, region, country
+```
+
+ブラウザおよび Worker 環境へのデプロイについては、WASM SIMD 推論（`model.mwn1`）とオフメインスレッドの Parser Web Worker を提供する [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime) を参照してください。
+
+## POI（スポット情報）の集計
+
+`mailwoman/poi/aggregate` を使用して、`poi-rollups.db` と `admin-global-priority.db` から都市・地域・国をランキングできます：
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const result = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		limit: 10,
+	},
+	{ rollupsDB, adminDB }
+)
+```
+
+## エコシステムパッケージ
+
+パイプラインの各ステージおよびランタイムサーフェスは個別のパッケージとして提供されます。`mailwoman` はコアスタックをすぐに使える状態で統合します。
+
+| パッケージ                                                                                         | 役割                                                                                    |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`mailwoman`](https://www.npmjs.com/package/mailwoman)                                             | 統合 CLI と `createParser` ライブラリ                                                   |
+| [`create-mailwoman`](https://www.npmjs.com/package/create-mailwoman)                               | ブラウザ、Docker、プロキシ、重複排除、BYOD ワークフロー向けプロジェクトスキャフォールド |
+| [`@mailwoman/core`](https://www.npmjs.com/package/@mailwoman/core)                                 | コア型定義、パイプラインコーディネータ、デコーダ、辞書                                  |
+| [`@mailwoman/mtf`](https://www.npmjs.com/package/@mailwoman/mtf)                                   | Rust から WASM にコンパイルされた Multilingual Token Framework サブワードトークナイザ   |
+| [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural)                             | ニューラル推論ランタイム（Node では ONNX Runtime、ブラウザでは WASM SIMD）              |
+| [`@mailwoman/neural-weights-en-us`](https://www.npmjs.com/package/@mailwoman/neural-weights-en-us) | 同梱の en-US モデル重みおよびキャリブレータ                                             |
+| [`@mailwoman/codex`](https://www.npmjs.com/package/@mailwoman/codex)                               | 郵便リファレンステーブル、国別ルール、住所フォーマット                                  |
+| [`@mailwoman/browser-runtime`](https://www.npmjs.com/package/@mailwoman/browser-runtime)           | ブラウザリリースローダー、Web Worker パーサークライアント、オフラインパック             |
+| [`@mailwoman/api`](https://www.npmjs.com/package/@mailwoman/api)                                   | 統合 HTTP + OGC API（Common、Features、Search、DGGS）+ OpenAPI 3.1                      |
+| [`@mailwoman/mcp`](https://www.npmjs.com/package/@mailwoman/mcp)                                   | AI エージェント向けローカル MCP サーバー                                                |
+| [`@mailwoman/nominatim`](https://www.npmjs.com/package/@mailwoman/nominatim)                       | Nominatim 互換のドロップイン HTTP API                                                   |
+| [`@mailwoman/photon`](https://www.npmjs.com/package/@mailwoman/photon)                             | Photon 互換のドロップイン自動補完 HTTP API                                              |
+| [`@mailwoman/libpostal`](https://www.npmjs.com/package/@mailwoman/libpostal)                       | libpostal 互換のドロップイン解析・展開 HTTP API                                         |
+| [`@mailwoman/maplibre-geocoder`](https://www.npmjs.com/package/@mailwoman/maplibre-geocoder)       | React 不要の MapLibre GL JS ジオコーダーコントロールおよび HTTP アダプター              |
+| [`@mailwoman/react`](https://www.npmjs.com/package/@mailwoman/react)                               | React エクスプローラーコンポーネントとヘッドレスフック                                  |
+| [`@mailwoman/entity-resolution`](https://www.npmjs.com/package/@mailwoman/entity-resolution)       | データセット横断の住所重複排除およびレコード照合                                        |
+
+## ドキュメント
+
+- [ドキュメントとガイド](https://mailwoman.post)
+- [製品概要](https://mailwoman.post/product)
+- [GitHub リポジトリ](https://github.com/sister-software/mailwoman)
+
+## ライセンス
+
+`AGPL-3.0-only OR LicenseRef-Commercial` のデュアルライセンスで提供されます。商用ライセンスでは AGPL のソースコード公開義務が免除されます — 詳細は [mailwoman.post/license](https://mailwoman.post/license) を参照してください。
