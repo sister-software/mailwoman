@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/activity-lexicon",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Reviewed, locale-scoped surface phrases that map what people search for to structured activity concepts.",
 	"keywords": [
 		"activity-lexicon",

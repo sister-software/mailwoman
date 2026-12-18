@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/dictionaries",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Bundled libpostal dictionaries, Google libaddressinput country metadata, and curated address reference tables with path resolvers.",
 	"keywords": [
 		"address",

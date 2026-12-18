@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/ancestrie",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Zero-dependency, browser-safe completion trie over an ancestry graph sealed into a single static binary artifact.",
 	"keywords": [
 		"ancestry",

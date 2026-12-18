@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/address-id",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Turn a normalized, geocoded address into a stable, parseable primary key for deterministic joins and deduplication.",
 	"keywords": [
 		"address-id",

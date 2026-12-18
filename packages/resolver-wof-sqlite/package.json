@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/resolver-wof-sqlite",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "SQLite Who's On First place lookup, FST matcher, polygon store, and address-point reader for Node.js.",
 	"keywords": [
 		"fts5",

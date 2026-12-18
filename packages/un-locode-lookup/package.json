@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/un-locode-lookup",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Offline lookup mapping places and coordinates to UN/LOCODE trade and transport location codes in SQLite.",
 	"keywords": [
 		"annotations",

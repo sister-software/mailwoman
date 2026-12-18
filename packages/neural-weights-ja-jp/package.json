@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-ja-jp",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Japanese (ja-JP) autocomplete data overlay for Mailwoman CJK neural address-parser weights.",
 	"keywords": [
 		"address-parser",

@@ -4,8 +4,8 @@ name: Mailwoman
 url: https://github.com/sister-software/mailwoman/
 landingURL: https://mailwoman.post
 roadmap: https://mailwoman.post/product/limits-and-status
-softwareVersion: "12.7.0"
-releaseDate: "2026-12-16"
+softwareVersion: "13.0.0"
+releaseDate: "2026-12-18"
 logo: logo.svg
 
 platforms:

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/phrase-grouper",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Structural phrase boundary detection that groups address inputs into candidate street, locality, postcode, and venue spans.",
 	"keywords": [
 		"address-parser",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-en-nz",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "New Zealand English (en-NZ) suburb placetype pairs and evidence lexicons overlay for Mailwoman neural weights.",
 	"keywords": [
 		"address-parser",

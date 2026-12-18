@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/dossier",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "As-of building opportunity dossiers combining sourced property claims, layer readings, serviceability checks, and cited Markdown reports.",
 	"keywords": [
 		"building",

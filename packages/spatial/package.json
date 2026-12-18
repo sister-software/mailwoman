@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/spatial",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Geospatial utilities for great-circle distance, H3 indexing, Spatial ID v1.2 voxels, DIGIPIN, Plus Codes, and GeoJSON.",
 	"keywords": [
 		"digipin",

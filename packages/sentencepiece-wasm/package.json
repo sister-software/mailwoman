@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/sentencepiece-wasm",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Google SentencePiece v0.2.2 compiled to WebAssembly with native UTF-8 byte offsets and zero runtime dependencies.",
 	"keywords": [
 		"mailwoman",

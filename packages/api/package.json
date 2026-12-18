@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/api",
-	"version": "12.7.0",
+	"version": "13.0.0",
 	"description": "Unified HTTP and OGC API (Common, Features, Search, DGGS) for Mailwoman parsing, geocoding, batching, reverse lookup, and OpenAPI 3.1.",
 	"keywords": [
 		"address-parser",
