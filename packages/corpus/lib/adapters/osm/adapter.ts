@@ -16,6 +16,7 @@ import { COUNTRY_LOOKUP } from "@mailwoman/codex/country"
 import { Alpha3ToCountryRecord, CountryISO2 } from "@mailwoman/codex/country/codes"
 import { countryDisplayNames, enumerateCountryDisplayNames } from "@mailwoman/codex/country/display-names"
 import { countriesDeclaredBy, hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
+import { IN_HISTORICAL_STATE_ALIASES, IN_STATE_ABBREVIATIONS } from "@mailwoman/codex/in/state"
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
@@ -83,7 +84,10 @@ export function withTrailingCountry(
 
 	if (draw >= OSM_TRAILING_COUNTRY_SHARE || !name || components.country) return { raw, components }
 
-	return { raw: `${raw}, ${name}`, components: { ...components, country: name } }
+	return {
+		raw: `${raw}, ${name}`,
+		components: { ...components, country: name },
+	}
 }
 
 /**
@@ -231,7 +235,11 @@ function countryForOSMRow(
 		const fromPoint = osmCountryCode(countryForPoint(row.lat, row.lon))
 
 		if (fromPoint) {
-			return { country: fromPoint, source: OSMCountrySource.Point, unrecognizedTag: false }
+			return {
+				country: fromPoint,
+				source: OSMCountrySource.Point,
+				unrecognizedTag: false,
+			}
 		}
 	}
 
@@ -241,13 +249,25 @@ function countryForOSMRow(
 		const fromTag = osmCountryCode(rawTag)
 
 		if (fromTag) {
-			return { country: fromTag, source: OSMCountrySource.Tag, unrecognizedTag: false }
+			return {
+				country: fromTag,
+				source: OSMCountrySource.Tag,
+				unrecognizedTag: false,
+			}
 		}
 
-		return { country: fallback, source: OSMCountrySource.Extract, unrecognizedTag: true }
+		return {
+			country: fallback,
+			source: OSMCountrySource.Extract,
+			unrecognizedTag: true,
+		}
 	}
 
-	return { country: fallback, source: OSMCountrySource.Extract, unrecognizedTag: false }
+	return {
+		country: fallback,
+		source: OSMCountrySource.Extract,
+		unrecognizedTag: false,
+	}
 }
 
 const MAX_STREET_WORDS = 8
@@ -329,7 +349,10 @@ export function isStreetName(value: string): boolean {
  * Split an `addr:city` carrying a neighborhood ahead of the city (`Mirpur 10, Dhaka` →
  * locality `Dhaka`, head `Mirpur 10`); a value without a comma is only the locality.
  */
-export function splitCityValue(value: string): { locality: string; head: string | null } {
+export function splitCityValue(value: string): {
+	locality: string
+	head: string | null
+} {
 	const parts = extractDelimited(value)
 
 	if (parts.length < 2) {
@@ -337,6 +360,29 @@ export function splitCityValue(value: string): { locality: string; head: string 
 	}
 
 	return { locality: parts.at(-1)!, head: parts.slice(0, -1).join(", ") }
+}
+
+const IN_CITY_STATE_NAMES = new Set(["delhi", "chandigarh", "puducherry", "pondicherry"])
+
+/**
+ * Lowercased names of Indian states and non-city union territories used to catch OSM `addr:city`
+ * entries such as `Kozhikode, Kerala` or `Karnataka` where a state was written in the city tag.
+ */
+const IN_NON_CITY_STATE_NAMES = new Set<string>([
+	...Object.values(IN_STATE_ABBREVIATIONS).map((name) => name.toLowerCase()),
+	...Object.keys(IN_HISTORICAL_STATE_ALIASES)
+		.filter((name) => name.length > 2)
+		.map((name) => name.toLowerCase()),
+	"dadra and nagar haveli",
+	"daman and diu",
+])
+
+for (const cityState of IN_CITY_STATE_NAMES) {
+	IN_NON_CITY_STATE_NAMES.delete(cityState)
+}
+
+function isINNonCityStateName(value: string): boolean {
+	return IN_NON_CITY_STATE_NAMES.has(value.trim().toLowerCase())
 }
 
 const PLACEHOLDERS = new Set(["n/a", "na", "none", "-", "nil"])
@@ -430,8 +476,29 @@ export function componentsForOSMRow(
 
 	const city = clean(row.city)
 	const split = city ? splitCityValue(city) : null
+	let cityHead: string | null | undefined = split?.head
+	let cityRegion: string | null = null
 
-	if (split) {
+	// country-branch: OSM India mappers write `addr:city="Kozhikode, Kerala"` or `"Karnataka"`.
+	if (split && country === "IN" && isINNonCityStateName(split.locality)) {
+		cityRegion = split.locality
+
+		if (split.head) {
+			const nested = splitCityValue(split.head)
+
+			components.locality = nested.locality
+			cityHead = nested.head
+		} else {
+			cityHead = null
+
+			const boundary = clean(row.boundary_locality)
+
+			if (boundary) {
+				components.locality = boundary
+				countDropped(tally, "kept:locality-from-boundary")
+			}
+		}
+	} else if (split) {
 		components.locality = split.locality
 	} else {
 		// The containing boundary's name stands in only where the mapper tagged no city,
@@ -461,7 +528,7 @@ export function componentsForOSMRow(
 		row.subdistrict,
 		districtContainsLocality ? null : row.district,
 		row.place,
-		split?.head,
+		cityHead,
 		row.boundary_dependent_locality,
 	]
 		.map((value) => clean(value))
@@ -477,7 +544,7 @@ export function componentsForOSMRow(
 		components.dependent_locality = dependent
 	}
 
-	const province = clean(row.province)
+	const province = clean(row.province) ?? cityRegion
 
 	if (province && (!components.locality || !sameName(province, components.locality))) {
 		components.region = province
@@ -579,7 +646,9 @@ export function createOSMAdapter(options: OSMAdapterOptions = {}): CorpusAdapter
 
 				if (!components) continue
 
-				const rendered = formatCorpusRow(components, rowCountry, { singleLine: true })
+				const rendered = formatCorpusRow(components, rowCountry, {
+					singleLine: true,
+				})
 
 				if (!rendered) {
 					countDropped(opts, "row:render-failed")

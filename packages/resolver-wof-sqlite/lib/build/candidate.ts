@@ -469,8 +469,11 @@ const DEDICATED_NATIONAL_POSTCODE_DB = /^postalcode-([a-z]{2})-(?!overture\b).+\
 const GEONAMES_MULTI_COUNTRY_POSTCODE_DB = /^postalcode-geonames-(?:tail|intl)\.db$/iu
 
 /**
- * Stages every postcode extract in order, superseding matching countries inside the multi-country
- * GeoNames tail/intl extracts whenever an earlier dedicated single-country extract supplied them.
+ * Stages every postcode extract in order.
+ *
+ * Supersedes matching `(country, postcode)` pairs inside multi-country GeoNames extracts
+ * when an earlier national extract supplied them, while keeping GeoNames fallback
+ * rows for codes the national extract omitted.
  */
 function stagePostcodeExtracts(ctx: {
 	out: DatabaseClient<CandidateDatabase>
@@ -484,7 +487,7 @@ function stagePostcodeExtracts(ctx: {
 	let primaries = 0
 	let aliases = 0
 	const seenPostcodeIDs = new Map<number, string>()
-	const supersededTailCountries = new Set<string>()
+	const supersededTailCodes = new Map<string, Set<string>>()
 
 	for (const pcDB of ctx.postcodes) {
 		const fileName = PathBuilder.from(pcDB).basename()
@@ -499,7 +502,7 @@ function stagePostcodeExtracts(ctx: {
 			stageRow: ctx.stageRow,
 			adminIDs: ctx.adminIDs,
 			seenPostcodeIDs,
-			...(isGeoNamesTail && supersededTailCountries.size ? { skipCountries: supersededTailCountries } : {}),
+			...(isGeoNamesTail && supersededTailCodes.size ? { skipCodesByCountry: supersededTailCodes } : {}),
 			progress: ctx.progress,
 		})
 
@@ -507,9 +510,19 @@ function stagePostcodeExtracts(ctx: {
 
 		if (dedicatedMatch) {
 			const dedicatedCountry = dedicatedMatch[1]!.toUpperCase()
+			const emittedCodes = staged.stagedCodesByCountry.get(dedicatedCountry)
 
-			if (staged.stagedCountries.has(dedicatedCountry)) {
-				supersededTailCountries.add(dedicatedCountry)
+			if (emittedCodes?.size) {
+				let target = supersededTailCodes.get(dedicatedCountry)
+
+				if (!target) {
+					target = new Set<string>()
+					supersededTailCodes.set(dedicatedCountry, target)
+				}
+
+				for (const code of emittedCodes) {
+					target.add(code)
+				}
 			}
 		}
 
@@ -567,134 +580,152 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		return id
 	}
 
-	let importance: ReturnType<typeof loadImportanceIndex> | null = null
-
-	if (opts.importance) {
-		progress("importance", `loading place_importance from ${opts.importance}`)
-		importance = loadImportanceIndex(opts.importance, { populationEstimates: opts.populationEstimates === true })
-
-		progress(
-			"importance",
-			`${importance.stats.places.toLocaleString()} scored places in ${importance.stats.keys.toLocaleString()} (name, country, placetype) groups` +
-				(importance.stats.unkeyable ? `; ${importance.stats.unkeyable.toLocaleString()} unkeyable names skipped` : "") +
-				(typeof importance.stats.estimates === "number"
-					? `; ${importance.stats.estimates.toLocaleString()} population estimates to rank unmeasured places by`
-					: "")
-		)
-	} else if (opts.populationEstimates) {
-		throw new Error("buildCandidateTable: populationEstimates reads the importance database; pass importance too")
-	} else {
-		progress("importance", "no score source given — `importance` will be NULL on every row")
-	}
-
-	progress("region", "loading region ancestry")
-	const { regionOf, multiRegion, repaired: repairedRegions } = loadRegionAncestry(src)
-
-	progress(
-		"region",
-		`${regionOf.size.toLocaleString()} places carry a region` +
-			(multiRegion ? ` (${multiRegion.toLocaleString()} carry more than one; stamped with the lowest id)` : "") +
-			(repairedRegions ? `; ${repairedRegions.toLocaleString()} repaired from conflated intermediate parents` : "")
-	)
-
 	const insStage = kdb.prepare(`INSERT INTO cand_stage VALUES (${CANDIDATE_COLUMNS.map(() => "?").join(", ")})`)
-
-	progress("primaries", "indexing place names")
 	const attrs = new Map<number, PlaceAttrs>()
 	let nPrim = 0
-	kdb.exec("BEGIN")
+	let importanceScored: number | null
+	let importanceFiltered: number | null
+	let populationEstimated: number | null
 
-	for (const r of src
-		.prepare(
-			`SELECT s.id AS id, s.name AS name, s.placetype AS placetype, s.country AS country,
+	// Scope `importance` (~2.1M entries) and `regionOf` (~6.8M entries) to the primaries pass
+	// so both maps are eligible for GC before alias explosion and ancestor sidecar construction.
+	{
+		let importance: ReturnType<typeof loadImportanceIndex> | null = null
+
+		if (opts.importance) {
+			progress("importance", `loading place_importance from ${opts.importance}`)
+
+			importance = loadImportanceIndex(opts.importance, {
+				populationEstimates: opts.populationEstimates === true,
+			})
+
+			progress(
+				"importance",
+				`${importance.stats.places.toLocaleString()} scored places in ${importance.stats.keys.toLocaleString()} (name, country, placetype) groups` +
+					(importance.stats.unkeyable
+						? `; ${importance.stats.unkeyable.toLocaleString()} unkeyable names skipped`
+						: "") +
+					(typeof importance.stats.estimates === "number"
+						? `; ${importance.stats.estimates.toLocaleString()} population estimates to rank unmeasured places by`
+						: "")
+			)
+		} else if (opts.populationEstimates) {
+			throw new Error("buildCandidateTable: populationEstimates reads the importance database; pass importance too")
+		} else {
+			progress("importance", "no score source given — `importance` will be NULL on every row")
+		}
+
+		progress("region", "loading region ancestry")
+		const { regionOf, multiRegion, repaired: repairedRegions } = loadRegionAncestry(src)
+
+		progress(
+			"region",
+			`${regionOf.size.toLocaleString()} places carry a region` +
+				(multiRegion ? ` (${multiRegion.toLocaleString()} carry more than one; stamped with the lowest id)` : "") +
+				(repairedRegions ? `; ${repairedRegions.toLocaleString()} repaired from conflated intermediate parents` : "")
+		)
+
+		progress("primaries", "indexing place names")
+		kdb.exec("BEGIN")
+
+		for (const r of src
+			.prepare(
+				`SELECT s.id AS id, s.name AS name, s.placetype AS placetype, s.country AS country,
 				s.latitude AS lat, s.longitude AS lon,
 				s.min_latitude AS mnlat, s.min_longitude AS mnlon, s.max_latitude AS mxlat, s.max_longitude AS mxlon,
 				pp.population AS pop
 			 FROM spr s LEFT JOIN place_population pp ON pp.id = s.id
 			 WHERE s.is_current != 0 AND s.is_deprecated = 0`
-		)
-		.iterate()) {
-		const sid = Number(r.id)
-		const cid = ccID(r.country as string | null)
-		const ptid = ptID(r.placetype as string | null)
-		const rid = regionOf.get(sid) ?? 0
+			)
+			.iterate()) {
+			const sid = Number(r.id)
+			const cid = ccID(r.country as string | null)
+			const ptid = ptID(r.placetype as string | null)
+			const rid = regionOf.get(sid) ?? 0
 
-		const wofPop = r.pop === null || !r.pop ? null : Number(r.pop)
+			const wofPop = r.pop === null || !r.pop ? null : Number(r.pop)
 
-		const pop =
-			POPULATION_CORRECTIONS[sid]?.population ??
-			(wofPop === null && r.placetype === "country" ? (COUNTRY_POPULATION[String(r.country ?? "")] ?? null) : wofPop)
+			const pop =
+				POPULATION_CORRECTIONS[sid]?.population ??
+				(wofPop === null && r.placetype === "country" ? (COUNTRY_POPULATION[String(r.country ?? "")] ?? null) : wofPop)
 
-		const neg = -Math.log10((pop ?? importance?.estimatedPopulation(sid) ?? 0) + 1)
-		const name = repairCandidateMojibake(String(r.name ?? ""))
-		const pkey = normalizeLocalityForKey(name)
-		const lat = r.lat as number
-		const lon = r.lon as number
+			const neg = -Math.log10((pop ?? importance?.estimatedPopulation(sid) ?? 0) + 1)
+			const name = repairCandidateMojibake(String(r.name ?? ""))
+			const pkey = normalizeLocalityForKey(name)
+			const lat = r.lat as number
+			const lon = r.lon as number
 
-		const a: PlaceAttrs = {
-			cid,
-			rid,
-			ptid,
-			name,
-			lat,
-			lon,
-			mnLat: r.mnlat as number,
-			mnLon: r.mnlon as number,
-			mxLat: r.mxlat as number,
-			mxLon: r.mxlon as number,
-			pop,
-			neg,
-			pkey,
-			imp:
-				importance?.find(
-					name,
-					r.country as string | null,
-					r.placetype as string | null,
-					lat,
-					lon,
-					isOverturePartID(sid)
-				) ?? null,
-		}
-
-		attrs.set(sid, a)
-
-		if (pkey) {
-			insStage.run(
-				pkey,
+			const a: PlaceAttrs = {
 				cid,
 				rid,
 				ptid,
-				neg,
-				sid,
 				name,
-				a.lat,
-				a.lon,
-				a.mnLat,
-				a.mnLon,
-				a.mxLat,
-				a.mxLon,
+				lat,
+				lon,
+				mnLat: r.mnlat as number,
+				mnLon: r.mnlon as number,
+				mxLat: r.mxlat as number,
+				mxLon: r.mxlon as number,
 				pop,
-				1,
-				a.imp,
-				null,
-				detectNameScript(name),
-				NameKind.Preferred,
-				isOverturePartID(sid) ? EpistemicStatus.Observed : EpistemicStatus.Designated
-			)
+				neg,
+				pkey,
+				imp:
+					importance?.find(
+						name,
+						r.country as string | null,
+						r.placetype as string | null,
+						lat,
+						lon,
+						isOverturePartID(sid)
+					) ?? null,
+			}
 
-			nPrim++
+			attrs.set(sid, a)
+
+			if (pkey) {
+				insStage.run(
+					pkey,
+					cid,
+					rid,
+					ptid,
+					neg,
+					sid,
+					name,
+					a.lat,
+					a.lon,
+					a.mnLat,
+					a.mnLon,
+					a.mxLat,
+					a.mxLon,
+					pop,
+					1,
+					a.imp,
+					null,
+					detectNameScript(name),
+					NameKind.Preferred,
+					isOverturePartID(sid) ? EpistemicStatus.Observed : EpistemicStatus.Designated
+				)
+
+				nPrim++
+			}
 		}
-	}
 
-	kdb.exec("COMMIT")
-	progress("primaries", `${nPrim.toLocaleString()} primaries; ${attrs.size.toLocaleString()} places`)
+		kdb.exec("COMMIT")
+		progress("primaries", `${nPrim.toLocaleString()} primaries; ${attrs.size.toLocaleString()} places`)
 
-	if (importance) {
-		progress(
-			"importance",
-			`${importance.matched.toLocaleString()} places scored; ` +
-				`${importance.refused.toLocaleString()} refused (nearest same-name place > ${IMPORTANCE_JOIN_RADIUS_KM} km away)`
-		)
+		importanceScored = importance ? importance.matched : null
+		importanceFiltered = importance ? importance.refused : null
+		populationEstimated = typeof importance?.stats.estimates === "number" ? importance.estimated : null
+
+		if (importance) {
+			progress(
+				"importance",
+				`${importance.matched.toLocaleString()} places scored; ` +
+					`${importance.refused.toLocaleString()} refused (nearest same-name place > ${IMPORTANCE_JOIN_RADIUS_KM} km away)`
+			)
+		}
+
+		regionOf.clear()
 	}
 
 	const stageRow = (k: string, a: PlaceAttrs, sid: number, isPrimary: number, meta?: StageRowNameMeta): void => {
@@ -722,7 +753,14 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		)
 	}
 
-	stageDerivedNamesAndSupplements({ attrs, ccodes, ptID, stageRow, kdb, progress })
+	stageDerivedNamesAndSupplements({
+		attrs,
+		ccodes,
+		ptID,
+		stageRow,
+		kdb,
+		progress,
+	})
 
 	progress("aliases", "exploding alias bags")
 
@@ -778,6 +816,8 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		ccodes,
 		progress,
 	})
+
+	keyCounts.clear()
 
 	stampNameVariants({ src, out: kdb, attrs, progress })
 
@@ -854,7 +894,14 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 	}
 
 	const outcomes: CandidateOutcomeResult | null = opts.outcomes
-		? await stageCandidateOutcomes({ src, out: kdb, attrs, ptcodes, inputs: opts.outcomes, progress })
+		? await stageCandidateOutcomes({
+				src,
+				out: kdb,
+				attrs,
+				ptcodes,
+				inputs: opts.outcomes,
+				progress,
+			})
 		: null
 
 	const { nConcordances, nSitelinks } = await stageCandidateConcordancesAndSitelinks(src, kdb, attrs, opts, progress)
@@ -920,9 +967,9 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		secondaryCountyPlaces: sidecar.secondaryCountyPlaces,
 		secondaryCountyRows: sidecar.secondaryCountyRows,
 		...roles,
-		importanceScored: importance ? importance.matched : null,
-		importanceFiltered: importance ? importance.refused : null,
-		populationEstimated: typeof importance?.stats.estimates === "number" ? importance.estimated : null,
+		importanceScored,
+		importanceFiltered,
+		populationEstimated,
 		overtureMatches: twins ? twins.matches : null,
 		overtureTwinRowsDropped: twins ? twins.rowsDropped : null,
 		outcomes,
@@ -1030,7 +1077,9 @@ async function populateCandidateSitelinks(
 	const sitelinksMap = new Map<string, number>()
 
 	if (opts.landmarksDBPath && (await pathExists(opts.landmarksDBPath))) {
-		using ldb = new DatabaseClient<LandmarkDatabase>(opts.landmarksDBPath, { readOnly: true })
+		using ldb = new DatabaseClient<LandmarkDatabase>(opts.landmarksDBPath, {
+			readOnly: true,
+		})
 
 		if (hasTable(ldb, "landmark_name")) {
 			for (const r of ldb

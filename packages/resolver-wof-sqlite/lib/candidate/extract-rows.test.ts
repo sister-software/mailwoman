@@ -135,8 +135,27 @@ describe("country-superseding postcode staging in buildCandidateTable", () => {
 		])
 
 		createPostcodeExtract(geonamesTailPath, [
-			{ id: geoNamesINID, name: "560092", country: "IN", lat: 13.2257, lon: 77.575 },
-			{ id: geoNamesSGID, name: "018956", country: "SG", lat: 1.2834, lon: 103.8607 },
+			{
+				id: geoNamesINID,
+				name: "560092",
+				country: "IN",
+				lat: 13.2257,
+				lon: 77.575,
+			},
+			{
+				id: geoNamesINID + 1,
+				name: "201301",
+				country: "IN",
+				lat: 28.57,
+				lon: 77.32,
+			},
+			{
+				id: geoNamesSGID,
+				name: "018956",
+				country: "SG",
+				lat: 1.2834,
+				lon: 103.8607,
+			},
 		])
 
 		await buildCandidateTable({
@@ -145,19 +164,38 @@ describe("country-superseding postcode staging in buildCandidateTable", () => {
 			postcodes: [indiaPostPath, geonamesTailPath],
 		})
 
-		using out = new DatabaseClient<CandidateDatabase>(candidatePath, { readOnly: true })
+		using out = new DatabaseClient<CandidateDatabase>(candidatePath, {
+			readOnly: true,
+		})
 
 		const inRows = out
 			.prepare(
 				"SELECT c.spr_id, c.latitude, c.longitude, c.min_lat, c.max_lat FROM candidate c JOIN country_codes cc ON cc.id = c.country_id WHERE c.name_key = '560092' AND cc.code = 'IN'"
 			)
-			.all() as Array<{ spr_id: number; latitude: number; longitude: number; min_lat: number; max_lat: number }>
+			.all() as Array<{
+			spr_id: number
+			latitude: number
+			longitude: number
+			min_lat: number
+			max_lat: number
+		}>
 
 		expect(inRows).toHaveLength(1)
 		expect(inRows[0]!.spr_id).toBe(indiaPostID)
 		expect(inRows[0]!.latitude).toBeCloseTo(13.0521, 4)
 		expect(inRows[0]!.min_lat).toBeCloseTo(12.9498, 4)
 		expect(inRows[0]!.max_lat).toBeCloseTo(13.0569, 4)
+
+		// Codes omitted by postalcode-in-indiapost.db (e.g. rejected corrupted offices) still fall back to GeoNames.
+		const fallbackRows = out
+			.prepare(
+				"SELECT c.spr_id, c.latitude, c.longitude FROM candidate c JOIN country_codes cc ON cc.id = c.country_id WHERE c.name_key = '201301' AND cc.code = 'IN'"
+			)
+			.all() as Array<{ spr_id: number; latitude: number; longitude: number }>
+
+		expect(fallbackRows).toHaveLength(1)
+		expect(fallbackRows[0]!.spr_id).toBe(geoNamesINID + 1)
+		expect(fallbackRows[0]!.latitude).toBeCloseTo(28.57, 4)
 
 		const sgRows = out
 			.prepare(
