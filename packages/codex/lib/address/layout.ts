@@ -204,6 +204,18 @@ ${either(
 )}`
 
 /**
+ * The comma-separated number-first street line without a trailing unit slot.
+ *
+ * A country layout uses this when `${unit}` prints above the venue or street,
+ * as India Post's UPU description prints `Flat 408` above `Tagore Road Hostel`.
+ */
+export const numberFirstCommaStreetNoUnit: AddressLayout = addr`${poBoxLine}
+${either(
+	addr`${SLOTS.intersection_a} & ${SLOTS.intersection_b}`,
+	addr`${SLOTS.house_number}, ${SLOTS.street_prefix} ${SLOTS.street_prefix_particle} ${SLOTS.street} ${SLOTS.street_suffix}`
+)}`
+
+/**
  * The street line with the number after the name, used by German-order systems and Italy.
  */
 export const numberLastStreet: AddressLayout = addr`${poBoxLine}

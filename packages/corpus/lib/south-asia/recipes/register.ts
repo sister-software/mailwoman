@@ -2,30 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * `pk-register` and `bd-register` recipes for typed Pakistan and Bangladesh forms.
+ * Typed South Asia register recipes (`pk-register`, `bd-register`, `in-register`).
  *
  * They read the OpenStreetMap corpus JSONL that the `osm` adapter reads.
  *
- * The adapter writes country templates (`4 38th Street, DHA Phase 6, Karachi`, `24 Road 104, Dhaka - 1207`).
- * These two recipes emit three typed registers:
+ * The adapter writes country templates (`4 38th Street, DHA Phase 6, Karachi`).
+ * These three recipes emit three typed registers:
  *
- * - premise lines (`House 4, Street 25, F-7/2, Islamabad`, `Plot # 96 Street 4, H-8/1, Islamabad`,
- *   `shop # 6 Montgomery Rd, Lahore`, `Building No 69 Khayaban-e-Iqbal, Lahore`,
- *   `House 34, Road 4, Sector 9, Uttara, Dhaka 1230`) with an untagged designator ahead of the house number
- * - scheme-first lines in Pakistan (`Phase 6 Muslim Commercial Street 2, Karachi`,
- *   `Sector H 12 Street 25, Islamabad`), where a phase, sector, scheme, or block precedes the street
- * - plain lines with a trailing postcode and no dash (`58 Kalabagan 1st Ln, Dhaka 1205`)
+ * - premise lines with an untagged designator ahead of the house number
+ *   (`House 4, Street 25, F-7/2, Islamabad`, `House 34, Road 4, Sector 9, Uttara, Dhaka 1230`,
+ *   `Door No. 32/1, 2nd Main Road, Jayanagar, Bengaluru, Karnataka 560082`)
+ * - scheme-first lines in Pakistan and India (`Phase 6 Muslim Commercial Street 2, Karachi`,
+ *   `Sector H 12 Street 25, Islamabad`, `Sector 14, MG Road, Gurugram, Haryana 122001`),
+ *   where a phase, sector, scheme, or block precedes the street
+ * - plain lines with a trailing postcode and no dash (`58 Kalabagan 1st Ln, Dhaka 1205`), plus
+ *   India's written (`Bengaluru, Karnataka 560092`) and postal (`Bengaluru 560092, Karnataka`) tails
  *
  * Islamabad's sector grid (`F-7/2`, `H-8/1`, `G-12/3`, `Sector H 12`) is the
  * one synthesized dependent-locality family.
  * An Islamabad row without a scheme draws one from that grid.
  *
  * Every other value comes from the row itself through `componentsForOSMRow`.
- * Thirty percent of emitted rows include a trailing country name through
- * `withTrailingCountry`, matching the `osm` adapter.
+ * Thirty percent of emitted rows include a trailing country name through `withTrailingCountry`.
  *
  * ODbL: the rows inherit OpenStreetMap's share-alike license.
  * A corpus build run under `LicensePolicy.ShareAlikeFree` refuses them.
+ *
+ * This recipe stays separate from permissive India sources (`overture-places-in`).
  *
  * Run: mailwoman corpus recipe pk-register --input <osm-pk.corpus.jsonl> --count N --seed S
  */
@@ -79,6 +82,13 @@ const P_SCHEME_FIRST_SPACE_SEP = 0.75
  */
 const P_STRIP_DHA_PREFIX = 0.5
 
+/**
+ * Cumulative style thresholds for India locality-state-PIN tails
+ * (`Bengaluru, Karnataka 560092`, `Bengaluru 560092, Karnataka`, and `Bengaluru, Karnataka - 560092`).
+ */
+const P_IN_WRITTEN_TAIL = 0.55
+const P_IN_POSTAL_TAIL = 0.85
+
 const ISLAMABAD_SECTOR_CODE = /^[EFGHI]-?\d{1,2}\/[1-4]$/iu
 const DHA_PHASE_PREFIX = /^DHA\s+(Phase\s+\d+[A-Za-z]?)$/iu
 
@@ -93,6 +103,9 @@ interface SouthAsiaRegisterProfile {
 	pSchemeFirst: number
 	pSpaceAfterNumber: number
 	supportsSchemeFirst: boolean
+	includesRegionTail: boolean
+	includesUnitPrefix: boolean
+	commaInPlain: boolean
 }
 
 const PK_DESIGNATORS: readonly WeightedChoice<string>[] = [
@@ -111,6 +124,16 @@ const BD_DESIGNATORS: readonly WeightedChoice<string>[] = [
 	{ value: "Holding", weight: 0.15 },
 ]
 
+const IN_DESIGNATORS: readonly WeightedChoice<string>[] = [
+	{ value: "House", weight: 0.28 },
+	{ value: "Plot", weight: 0.24 },
+	{ value: "Flat", weight: 0.16 },
+	{ value: "Shop", weight: 0.12 },
+	{ value: "Door", weight: 0.1 },
+	{ value: "Office", weight: 0.05 },
+	{ value: "Building", weight: 0.05 },
+]
+
 const REGISTER_PROFILES: Record<SouthAsiaCountry, SouthAsiaRegisterProfile> = {
 	PK: {
 		designators: PK_DESIGNATORS,
@@ -118,6 +141,9 @@ const REGISTER_PROFILES: Record<SouthAsiaCountry, SouthAsiaRegisterProfile> = {
 		pSchemeFirst: 0.2,
 		pSpaceAfterNumber: 0.5,
 		supportsSchemeFirst: true,
+		includesRegionTail: false,
+		includesUnitPrefix: false,
+		commaInPlain: false,
 	},
 	BD: {
 		designators: BD_DESIGNATORS,
@@ -125,6 +151,19 @@ const REGISTER_PROFILES: Record<SouthAsiaCountry, SouthAsiaRegisterProfile> = {
 		pSchemeFirst: 0,
 		pSpaceAfterNumber: 0.25,
 		supportsSchemeFirst: false,
+		includesRegionTail: false,
+		includesUnitPrefix: false,
+		commaInPlain: false,
+	},
+	IN: {
+		designators: IN_DESIGNATORS,
+		pHouse: 0.45,
+		pSchemeFirst: 0.15,
+		pSpaceAfterNumber: 0.35,
+		supportsSchemeFirst: true,
+		includesRegionTail: true,
+		includesUnitPrefix: true,
+		commaInPlain: true,
 	},
 }
 
@@ -145,7 +184,7 @@ const VILLA_CONNECTORS: readonly WeightedChoice<string>[] = [
 	{ value: " # ", weight: 0.05 },
 ]
 
-export type SouthAsiaCountry = "PK" | "BD"
+export type SouthAsiaCountry = "PK" | "BD" | "IN"
 
 export type SouthAsiaRegister = "house" | "plain" | "scheme-first"
 
@@ -208,6 +247,41 @@ function formatLeadingScheme(dependent: string, random: () => number): string {
 	return random() < P_LOWERCASE_SCHEME ? base.toLowerCase() : base
 }
 
+function formatSouthAsiaTail(
+	locality: string,
+	region: string | undefined,
+	postcode: string | undefined,
+	profile: SouthAsiaRegisterProfile,
+	random: () => number
+): { tail: string; tailComponents: Record<string, string> } {
+	if (!profile.includesRegionTail) {
+		return {
+			tail: postcode ? `${locality} ${postcode}` : locality,
+			tailComponents: postcode ? { postcode } : {},
+		}
+	}
+
+	if (region && postcode) {
+		const roll = random()
+
+		// oxlint-disable-next-line mailwoman/prefer-home -- South Asia typed-register recipe draws across India's written, postal, and hyphenated state-PIN tails rather than one canonical layout
+		const writtenTail = `${locality}, ${region} ${postcode}`
+		const postalTail = `${locality} ${postcode}, ${region}`
+		// oxlint-disable-next-line mailwoman/prefer-home -- South Asia typed-register recipe draws across India's written, postal, and hyphenated state-PIN tails rather than one canonical layout
+		const hyphenTail = `${locality}, ${region} - ${postcode}`
+
+		const tail = roll < P_IN_WRITTEN_TAIL ? writtenTail : roll < P_IN_POSTAL_TAIL ? postalTail : hyphenTail
+
+		return { tail, tailComponents: { region, postcode } }
+	}
+
+	if (region) return { tail: `${locality}, ${region}`, tailComponents: { region } }
+
+	if (postcode) return { tail: `${locality} ${postcode}`, tailComponents: { postcode } }
+
+	return { tail: locality, tailComponents: {} }
+}
+
 /**
  * Render one register line from the adapter's components.
  *
@@ -219,7 +293,7 @@ export function renderSouthAsiaRegister(
 	register?: SouthAsiaRegister,
 	country?: SouthAsiaCountry
 ): SouthAsiaRendering | null {
-	const { house_number: number, street, locality, postcode } = components
+	const { house_number: number, street, locality, postcode, region, unit } = components
 
 	if (!street || !locality) return null
 
@@ -251,7 +325,9 @@ export function renderSouthAsiaRegister(
 		}
 	}
 
-	const tail = postcode ? `${locality} ${postcode}` : locality
+	const { tail, tailComponents } = formatSouthAsiaTail(locality, region, postcode, profile, random)
+	const unitValue = profile.includesUnitPrefix && unit && unit !== number ? unit : undefined
+	const unitPrefix = unitValue ? `${unitValue}, ` : ""
 
 	if (chosen === "scheme-first") {
 		const schemeRaw = dependent ?? (isIslamabad ? drawIslamabadLeadingSector(random) : null)
@@ -259,15 +335,18 @@ export function renderSouthAsiaRegister(
 		if (!schemeRaw) return null
 
 		const scheme = formatLeadingScheme(schemeRaw, random)
-		const out: Record<string, string> = { dependent_locality: scheme, street, locality }
 
-		if (postcode) {
-			out.postcode = postcode
+		const out: Record<string, string> = {
+			...(unitValue ? { unit: unitValue } : {}),
+			dependent_locality: scheme,
+			street,
+			locality,
+			...tailComponents,
 		}
 
 		const sep = random() < P_SCHEME_FIRST_SPACE_SEP ? " " : ", "
 
-		return { raw: `${scheme}${sep}${street}, ${tail}`, components: out, register: "scheme-first" }
+		return { raw: `${unitPrefix}${scheme}${sep}${street}, ${tail}`, components: out, register: "scheme-first" }
 	}
 
 	if (!number) return null
@@ -276,14 +355,13 @@ export function renderSouthAsiaRegister(
 		dependent = drawIslamabadSector(random)
 	}
 
-	const out: Record<string, string> = { house_number: number, street, locality }
-
-	if (postcode) {
-		out.postcode = postcode
-	}
-
-	if (dependent) {
-		out.dependent_locality = dependent
+	const out: Record<string, string> = {
+		...(unitValue ? { unit: unitValue } : {}),
+		house_number: number,
+		street,
+		locality,
+		...tailComponents,
+		...(dependent ? { dependent_locality: dependent } : {}),
 	}
 
 	const sectorWithoutComma =
@@ -295,10 +373,16 @@ export function renderSouthAsiaRegister(
 		const prefix = formatPremisePrefix(profile, random)
 		const afterNumber = random() < profile.pSpaceAfterNumber ? " " : ", "
 
-		return { raw: `${prefix}${number}${afterNumber}${middle}, ${tail}`, components: out, register: "house" }
+		return {
+			raw: `${unitPrefix}${prefix}${number}${afterNumber}${middle}, ${tail}`,
+			components: out,
+			register: "house",
+		}
 	}
 
-	return { raw: `${number} ${middle}, ${tail}`, components: out, register: "plain" }
+	const plainSep = profile.commaInPlain && random() >= profile.pSpaceAfterNumber ? ", " : " "
+
+	return { raw: `${unitPrefix}${number}${plainSep}${middle}, ${tail}`, components: out, register: "plain" }
 }
 
 function makeRecipe(name: string, country: SouthAsiaCountry, locale: string, description: string): CorpusRecipe {
@@ -423,4 +507,16 @@ export const bdRegisterRecipe: CorpusRecipe = makeRecipe(
 	"BD",
 	"en-BD",
 	"Bangladesh typed registers over the OpenStreetMap rows: premise designator lines and plain lines with trailing postcode and country"
+)
+
+/**
+ * India: `Door No. 32/1, 2nd Main Road, Jayanagar, Bengaluru, Karnataka 560082`,
+ * `Flat 408, 239/240/275, Bellary Rd, Yelahanka, Bengaluru 560092, Karnataka`,
+ * and `Sector 14, MG Road, Gurugram, Haryana 122001`.
+ */
+export const inRegisterRecipe: CorpusRecipe = makeRecipe(
+	"in-register",
+	"IN",
+	"en-IN",
+	"India typed registers over the OpenStreetMap rows: premise designator lines (House, Plot, Flat, Shop, Door, Office, Building), unit prefixes, scheme-first lines, and state-PIN tails with trailing country"
 )

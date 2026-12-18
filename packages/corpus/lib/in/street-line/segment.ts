@@ -12,14 +12,14 @@
  * Its examples are `4, Amrita Shergill Road`, `32/1, 2nd Main Road / 8th Block / Jayanagar`
  * and `Flat 408, Tagore Road Hostel / Tagore Road`.
  *
- * {@linkcode segmentINStreetLine} labels a line only where every part it keeps has one reading:
- * the premise number, a building name before the street, the street, and one sub-locality after it.
- * Door, floor and shop designators and landmark phrases (`Near`, `Opp.`) are left out.
+ * {@linkcode segmentINStreetLine} labels a line only where each part has one reading.
+ * It keeps unit designators, premise numbers, buildings, streets, and up to three sub-localities.
  *
- * The IN layout has no slot that prints them where the line wrote them.
+ * Landmark phrases (`Near`, `Opp.`) are left out.
  * Any other part refuses the line.
  */
 
+import { resolveINCityAlias, resolveINStateName } from "@mailwoman/codex/in"
 import { foldName as fold } from "@mailwoman/codex/names/normalize"
 
 /**
@@ -55,6 +55,10 @@ const THOROUGHFARE_WORDS: ReadonlySet<string> = new Set([
 	"marg",
 	"main",
 	"salai",
+	"sarani",
+	"rasta",
+	"vidhi",
+	"veedhi",
 	"gali",
 	"galli",
 ])
@@ -112,7 +116,7 @@ const NUMBERED_HIGHWAY = /^(?:NH|SH)[\s-]?\d+[A-Z]?$/i
  * Group 1 is the number without the label.
  */
 const PREMISE_NUMBER =
-	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|house\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:\s?[/-]\s?[0-9A-Za-z]{1,6}){0,2})$/i
+	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|house\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:\s?[/-]\s?[0-9A-Za-z]{1,6}){0,3})$/i
 
 /**
  * A street part that opens with its premise number: `No 14 Muthuvelapa Street`, `318 DB Road`.
@@ -121,13 +125,15 @@ const PREMISE_NUMBER =
  * A number followed by a measure belongs to the street's name (`100 Ft. Road`), so it isn't split off.
  */
 const NUMBER_THEN_STREET =
-	/^(?:(?:no|door\s*no|plot\s*no|h\.?\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:[/-][0-9A-Za-z]{1,6})?)\s+(?!(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b)(\S.*)$/i
+	/^(?:(?:no|door\s*no|d\.?\s*no|plot\s*no|h\.?\s*no|#)\.?\s*)?(\d+[A-Za-z]?(?:[/-][0-9A-Za-z]{1,6}){0,3})\s+(?!(?:ft|feet|km|kms|mtrs?|met(?:er|re)s?)\b)(\S.*)$/i
 
 /**
- * A door, floor, shop or flat designator: `Ground Floor`, `1st Floor`, `Gr Flr`, `Shop No 70`, `Flat 408`.
+ * A floor, shop, flat, suite or mall-unit designator.
+ *
+ * Examples: `Ground Floor`, `1st Floor`, `Gr Flr`, `Shop No 70`, `Flat 408`, `UG-K06`.
  */
 const DESIGNATOR =
-	/^(?:(?:ground|gr\.?|grd\.?|upper|lower|first|second|third|fourth|fifth|top|\d+(?:st|nd|rd|th)?)\s*(?:floor|flr)\b|(?:shop|flat|office|unit|suite|room|stall|apartment|apt|door)\b)/i
+	/^(?:(?:ground|gr\.?|grd\.?|upper|lower|first|second|third|fourth|fifth|top|\d+(?:st|nd|rd|th)?)\s*(?:floor|flr)\b|(?:shop|flat|office|unit|suite|room|stall|apartment|apt)\b|(?:UG|LG|GF|FF|SF|TF|B[1-3])-[A-Z]?\d+[A-Z]?$)/i
 
 /**
  * A landmark phrase.
@@ -150,7 +156,16 @@ const LANDMARK_INSIDE = /\s(?:opp|opposite|near|nr|behind|beside)\.?\s/i
  * The IN layout has no slot for them, so a line that holds one is refused.
  */
 const SUB_PROVINCE =
-	/\b(?:dist|distt|district|sub-district|taluk|taluka|tehsil|tahsil|hobli|mandal|block|post|p\.?\s?o)\b\.?/i
+	/\b(?:dist|distt|district|sub-district|taluk|taluka|tehsil|tahsil|hobli|mandal|upazila|thana|mouza|block|post|p\.?\s?o)\b\.?/i
+
+/**
+ * An urban planning division (`8th Block`, `Sector 14`, `Phase 2`, `Stage 1`, `Block B`, `A-Block`).
+ *
+ * Urban planning blocks are sub-localities or building divisions rather than rural administrative
+ * Community Development blocks (`Anekal Block`), so {@link isINSubProvince} keeps them.
+ */
+const PLANNING_SUB_LOCALITY =
+	/^(?:(?:sector|phase|stage|block|pocket|zone|ward)\s+[0-9A-Za-z-]+|\d+(?:st|nd|rd|th)\s+(?:block|stage|phase|sector)|[A-Z](?:-\d+)?\s*-?\s*block)$/iu
 
 /**
  * A census sub-district numbered in Roman numerals, `Purulia-II`.
@@ -158,12 +173,23 @@ const SUB_PROVINCE =
 const NUMBERED_SUB_DISTRICT = /[\s-](?:I|II|III|IV|V|VI)$/u
 
 /**
- * Whether a value is a district, taluk, tehsil, hobli, mandal or post office,
+ * Whether a value is a district, taluk, tehsil, hobli, mandal, upazila, thana, mouza or post office,
  * or a census sub-district numbered in Roman numerals, rather than a locality or a street.
  */
 export function isINSubProvince(value: string): boolean {
-	return SUB_PROVINCE.test(value) || NUMBERED_SUB_DISTRICT.test(value.trim())
+	const trimmed = value.trim()
+
+	if (PLANNING_SUB_LOCALITY.test(trimmed)) return false
+
+	return SUB_PROVINCE.test(trimmed) || NUMBERED_SUB_DISTRICT.test(trimmed)
 }
+
+/**
+ * Maximum count of stacked sub-locality parts accepted after a street.
+ *
+ * Example: `Indra Nagar, Park View Layout, Byatarayanapura`.
+ */
+const MAX_SUB_LOCALITY_PARTS = 3
 
 /**
  * A sub-locality as a line writes it after the street: a name of letters, at least three of them, with
@@ -236,6 +262,12 @@ export type INStreetLineRefusal = (typeof INStreetLineRefusal)[keyof typeof INSt
  * The parts of an Indian street line, labeled.
  */
 export interface INStreetLineParts {
+	/**
+	 * A unit, flat, shop or floor designator ahead of the building or street.
+	 *
+	 * Examples: `Flat 408`, `1st Floor`, `UG-K06`.
+	 */
+	unit?: string
 	house_number?: string
 	/**
 	 * A building or complex name written before the street, as `Tagore Road Hostel` is in the UPU description.
@@ -244,7 +276,7 @@ export interface INStreetLineParts {
 	street: string
 	dependent_locality?: string
 	/**
-	 * The count of designator and landmark parts left out.
+	 * The count of landmark parts left out.
 	 */
 	omitted: number
 }
@@ -289,6 +321,48 @@ function isINBuilding(part: string): boolean {
 	return words.length >= MIN_NAME_WORDS && BUILDING_WORDS.has(words.at(-1)!) && !/\d/u.test(part)
 }
 
+function isINSubLocalityPart(part: string): boolean {
+	return SUB_LOCALITY.test(part) || PLANNING_SUB_LOCALITY.test(part)
+}
+
+function buildEchoSet(context: INStreetLineContext): Set<string> {
+	const echoes = new Set<string>()
+
+	for (const value of [context.locality, context.region]) {
+		const trimmed = value?.trim()
+
+		if (!trimmed) continue
+
+		echoes.add(fold(trimmed))
+
+		const cityCanonical = resolveINCityAlias(trimmed)
+
+		if (cityCanonical) {
+			echoes.add(fold(cityCanonical))
+		}
+
+		const stateCanonical = resolveINStateName(trimmed)
+
+		if (stateCanonical) {
+			echoes.add(fold(stateCanonical))
+		}
+	}
+
+	return echoes
+}
+
+function isEchoPart(part: string, echoes: ReadonlySet<string>): boolean {
+	if (echoes.has(fold(part))) return true
+
+	const cityCanonical = resolveINCityAlias(part)
+
+	if (cityCanonical && echoes.has(fold(cityCanonical))) return true
+
+	const stateCanonical = resolveINStateName(part)
+
+	return stateCanonical !== null && echoes.has(fold(stateCanonical))
+}
+
 /**
  * Label the parts of an Indian street line, or return the reason it can't be labeled.
  */
@@ -296,15 +370,13 @@ export function segmentINStreetLine(
 	line: string,
 	context: INStreetLineContext = {}
 ): INStreetLineParts | { refused: INStreetLineRefusal } {
-	const echoes = new Set(
-		[context.locality, context.region].filter((value) => value?.trim()).map((value) => fold(value!))
-	)
+	const echoes = buildEchoSet(context)
 
 	const parts = line
 		.replaceAll(/\s+/gu, " ")
 		.split(/\s*,\s*/u)
 		.map((part) => part.trim().replace(/[.;:-]+$/u, ""))
-		.filter((part) => part.length > 0 && !echoes.has(fold(part)))
+		.filter((part) => part.length > 0 && !isEchoPart(part, echoes))
 
 	if (!parts.length) return { refused: INStreetLineRefusal.Empty }
 
@@ -317,11 +389,14 @@ export function segmentINStreetLine(
 	}
 
 	let omitted = 0
+	const units: string[] = []
 	const kept: string[] = []
 
 	for (const part of parts) {
-		if (DESIGNATOR.test(part) || LANDMARK.test(part)) {
+		if (LANDMARK.test(part)) {
 			omitted++
+		} else if (!PREMISE_NUMBER.test(part) && DESIGNATOR.test(part)) {
+			units.push(part)
 		} else {
 			kept.push(part)
 		}
@@ -356,15 +431,16 @@ export function segmentINStreetLine(
 		return { refused: INStreetLineRefusal.PremiseUnread }
 	}
 
-	if (after.length > 1 || (after.length === 1 && !SUB_LOCALITY.test(after[0]!))) {
+	if (after.length > MAX_SUB_LOCALITY_PARTS || after.some((part) => !isINSubLocalityPart(part))) {
 		return { refused: INStreetLineRefusal.SubLocalityUnread }
 	}
 
 	return {
+		...(units.length ? { unit: units.join(", ") } : {}),
 		...(houseNumber ? { house_number: houseNumber.replaceAll(/\s+/gu, "") } : {}),
 		...(before.length ? { venue: before[0]! } : {}),
 		street,
-		...(after.length ? { dependent_locality: after[0]! } : {}),
+		...(after.length ? { dependent_locality: after.join(", ") } : {}),
 		omitted,
 	}
 }

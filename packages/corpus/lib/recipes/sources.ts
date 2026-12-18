@@ -155,6 +155,11 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 		["pk-register", "south-asia/recipes/register.ts"],
 		["bd-register", "south-asia/recipes/register.ts"],
 		[
+			"in-register",
+			"south-asia/recipes/register.ts",
+			"India typed registers over the OpenStreetMap IN rows (premise designators, unit prefixes, scheme-first lines, and state-PIN orders). The retired spelling never reached a corpus.",
+		],
+		[
 			"vn-register",
 			"vn/recipes/register.ts",
 			"Vietnam typed registers over the OpenStreetMap VN rows (premise designators, commaless lowercase, street-only). The retired spelling never reached a corpus.",

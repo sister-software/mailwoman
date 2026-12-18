@@ -21,16 +21,31 @@ describe("segmentINStreetLine", () => {
 		})
 	})
 
-	it("reads a building before the street and leaves designators and landmarks out", () => {
+	it("preserves unit designators and leaves landmark phrases out", () => {
 		expect(segmentINStreetLine("Flat 408, Tagore Road Hostel, Tagore Road")).toEqual({
+			unit: "Flat 408",
 			venue: "Tagore Road Hostel",
 			street: "Tagore Road",
-			omitted: 1,
+			omitted: 0,
 		})
 
 		expect(
 			segmentINStreetLine("No. 484/2, 1st Floor, Rithvi Tower, Perundurai - Chennimalai Rd., Near LIC Office")
-		).toEqual({ house_number: "484/2", venue: "Rithvi Tower", street: "Perundurai - Chennimalai Rd", omitted: 2 })
+		).toEqual({
+			unit: "1st Floor",
+			house_number: "484/2",
+			venue: "Rithvi Tower",
+			street: "Perundurai - Chennimalai Rd",
+			omitted: 1,
+		})
+
+		expect(segmentINStreetLine("UG-K06, Orion Mall, Dr Rajkumar Rd, Malleshwaram")).toEqual({
+			unit: "UG-K06",
+			venue: "Orion Mall",
+			street: "Dr Rajkumar Rd",
+			dependent_locality: "Malleshwaram",
+			omitted: 0,
+		})
 	})
 
 	it("takes the number a street part opens with, but not a measure or an ordinal in the name", () => {
@@ -46,10 +61,51 @@ describe("segmentINStreetLine", () => {
 		})
 	})
 
-	it("drops parts that repeat the locality or the state", () => {
+	it("drops parts that repeat the locality, renamed city aliases, or state abbreviations", () => {
 		expect(
 			segmentINStreetLine("Hospital Road, Kozhikode, Kerala", { locality: "Kozhikode", region: "Kerala" })
 		).toEqual({ street: "Hospital Road", omitted: 0 })
+
+		expect(
+			segmentINStreetLine("12, MG Road, Indiranagar, Bangalore, KA", {
+				locality: "Bengaluru",
+				region: "Karnataka",
+			})
+		).toEqual({
+			house_number: "12",
+			street: "MG Road",
+			dependent_locality: "Indiranagar",
+			omitted: 0,
+		})
+	})
+
+	it("reads multi-slash premise numbers and up to three stacked planning and sub-locality parts", () => {
+		expect(segmentINStreetLine("32/1, 2nd Main Road, 8th Block, Jayanagar")).toEqual({
+			house_number: "32/1",
+			street: "2nd Main Road",
+			dependent_locality: "8th Block, Jayanagar",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("Bellary Rd, Indra Nagar, Park View Layout, Byatarayanapura")).toEqual({
+			street: "Bellary Rd",
+			dependent_locality: "Indra Nagar, Park View Layout, Byatarayanapura",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("239/240/275, Bellary Rd, Yelahanka")).toEqual({
+			house_number: "239/240/275",
+			street: "Bellary Rd",
+			dependent_locality: "Yelahanka",
+			omitted: 0,
+		})
+
+		expect(segmentINStreetLine("D.No. 1-2-3/4, Park Sarani, Sector 14, Phase 2")).toEqual({
+			house_number: "1-2-3/4",
+			street: "Park Sarani",
+			dependent_locality: "Sector 14, Phase 2",
+			omitted: 0,
+		})
 	})
 
 	it("refuses a line no one reading labels", () => {
@@ -99,9 +155,13 @@ describe("segmentINStreetLine", () => {
 })
 
 describe("isINSubProvince", () => {
-	it("holds census sub-districts and district designators, and no locality", () => {
+	it("holds census sub-districts and district designators, and no urban planning blocks or localities", () => {
 		expect(isINSubProvince("Thiruvallur Sub-District")).toBe(true)
 		expect(isINSubProvince("Purulia-II")).toBe(true)
+		expect(isINSubProvince("Savar Upazila")).toBe(true)
+		expect(isINSubProvince("Anekal Block")).toBe(true)
+		expect(isINSubProvince("8th Block")).toBe(false)
+		expect(isINSubProvince("Block B")).toBe(false)
 		expect(isINSubProvince("Coimbatore")).toBe(false)
 	})
 })
