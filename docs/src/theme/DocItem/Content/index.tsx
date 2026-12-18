@@ -8,7 +8,7 @@
 
 import Link from "@docusaurus/Link"
 import { useDoc } from "@docusaurus/plugin-content-docs/client"
-import Translate from "@docusaurus/Translate"
+import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import Content from "@theme-original/DocItem/Content"
 import type { Props } from "@theme/DocItem/Content"
@@ -17,20 +17,24 @@ import type { ReactNode } from "react"
 
 import styles from "./styles.module.css"
 
-/**
- * Labels for recognized document statuses.
- * Other values are ignored.
- */
-const STATUS_LABELS: Record<string, string> = {
-	"active-decision": "Active decision",
-	superseded: "Superseded",
-}
+function getStatusCopy(status: string): { label: string; tagline?: string } | null {
+	if (status === "active-decision") {
+		return {
+			label: translate({ id: "docRecord.status.activeDecision", message: "Active decision" }),
+			tagline: translate({
+				id: "docRecord.tagline.activeDecision",
+				message: "An open design decision — current until a successor supersedes it.",
+			}),
+		}
+	}
 
-/**
- * Extra text shown after a status label.
- */
-const STATUS_TAGLINES: Record<string, string> = {
-	"active-decision": "An open design decision — current until a successor supersedes it.",
+	if (status === "superseded") {
+		return {
+			label: translate({ id: "docRecord.status.superseded", message: "Superseded" }),
+		}
+	}
+
+	return null
 }
 
 function DocRecordChrome(): ReactNode {
@@ -39,19 +43,24 @@ function DocRecordChrome(): ReactNode {
 	// The record-class fields are site-specific pass-throughs, so they're read as `unknown` and narrowed.
 	const status: unknown = (frontMatter as Record<string, unknown>).status
 
-	if (typeof status !== "string" || !(status in STATUS_LABELS)) return null
+	if (typeof status !== "string") return null
+
+	const copy = getStatusCopy(status)
+
+	if (!copy) return null
 
 	const supersededBy: unknown = (frontMatter as Record<string, unknown>)["superseded-by"]
-	const tagline = STATUS_TAGLINES[status]
 
 	return (
 		<aside className={clsx("alert", "alert--info", styles.recordChrome)} role="note">
-			<strong>{STATUS_LABELS[status]}.</strong>
-			{tagline ? <> {tagline}</> : null}
+			<strong>{copy.label}.</strong>
+			{copy.tagline ? <> {copy.tagline}</> : null}
 			{typeof supersededBy === "string" && supersededBy ? (
 				<>
 					{" "}
-					Superseded by <Link to={supersededBy}>{supersededBy}</Link>.
+					<Translate id="docRecord.supersededBy" values={{ link: <Link to={supersededBy}>{supersededBy}</Link> }}>
+						{"Superseded by {link}."}
+					</Translate>
 				</>
 			) : null}
 		</aside>

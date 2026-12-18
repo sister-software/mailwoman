@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import Link from "@docusaurus/Link"
+import Translate, { translate } from "@docusaurus/Translate"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import Heading from "@theme/Heading"
 import clsx from "clsx"
@@ -106,11 +107,15 @@ function mergeAnimatedChips(
 }
 
 function formatTagLabel(tag: string): string {
-	return TAG_LABELS[tag] ?? tag.replaceAll("_", " ")
+	const fallback = TAG_LABELS[tag] ?? tag.replaceAll("_", " ")
+
+	return translate({ id: `playground.tag.${tag}`, message: fallback })
 }
 
 function formatKindLabel(kind: string): string {
-	return KIND_LABELS[kind] ?? kind.replaceAll("_", " ")
+	const fallback = KIND_LABELS[kind] ?? kind.replaceAll("_", " ")
+
+	return translate({ id: `playground.kind.${kind}`, message: fallback })
 }
 
 function formatElapsed(ms: number): string {
@@ -166,11 +171,27 @@ function HighlightedJSON({ kind, chips }: { kind: string; chips: readonly Playgr
  * Precomputed chips render immediately for six presets with zero network calls.
  * Each keystroke parses live inside the browser tab via WebAssembly SIMD.
  */
-export function ParserPlayground({
-	heading = "Try the address parser right in your browser",
-	lead = "Click an example below or type any messy address. Live runs download the 22 MB global model once and execute entirely inside this browser tab with zero API calls.",
-	compact = false,
-}: ParserPlaygroundProps): ReactNode {
+export function ParserPlayground({ heading, lead, compact = false }: ParserPlaygroundProps): ReactNode {
+	const resolvedHeading =
+		heading ??
+		translate({
+			id: "playground.heading",
+			message: "Try the address parser right in your browser",
+		})
+
+	const resolvedLead =
+		lead ??
+		translate({
+			id: "playground.lead",
+			message:
+				"Click an example below or type any messy address. Live runs download the 22 MB global model once and execute entirely inside this browser tab with zero API calls.",
+		})
+
+	const loadingModelLabel = translate({
+		id: "playground.loadingModel",
+		message: "Loading 22 MB global model…",
+	})
+
 	const inputID = useId()
 	const initialPreset = PLAYGROUND_PRESETS[0]
 
@@ -248,7 +269,7 @@ export function ParserPlayground({
 			if (coldStart) {
 				setMode("loading")
 				setIsDownloading(true)
-				setProgressMessage("Loading 22 MB global model…")
+				setProgressMessage(loadingModelLabel)
 				setProgressFraction(null)
 			}
 
@@ -282,13 +303,20 @@ export function ParserPlayground({
 					return
 				}
 
-				const detail = error instanceof Error ? error.message : "Could not initialize the browser parser."
+				const detail =
+					error instanceof Error
+						? error.message
+						: translate({
+								id: "playground.initError",
+								message: "Could not initialize the browser parser.",
+							})
+
 				setErrorMessage(detail)
 				setIsDownloading(false)
 				setMode("error")
 			}
 		},
-		[transitionChips]
+		[loadingModelLabel, transitionChips]
 	)
 
 	const scheduleLiveParse = useCallback(
@@ -353,13 +381,17 @@ export function ParserPlayground({
 			<div className={styles.header}>
 				<div>
 					<Heading as="h2" className={styles.heading}>
-						{heading}
+						{resolvedHeading}
 					</Heading>
-					<p className={styles.lead}>{lead}</p>
+					<p className={styles.lead}>{resolvedLead}</p>
 				</div>
 			</div>
 
-			<div className={styles.presets} role="group" aria-label="Sample addresses">
+			<div
+				className={styles.presets}
+				role="group"
+				aria-label={translate({ id: "playground.presetsLabel", message: "Sample addresses" })}
+			>
 				{PLAYGROUND_PRESETS.map((preset) => (
 					<button
 						key={preset.id}
@@ -367,14 +399,14 @@ export function ParserPlayground({
 						className={clsx(styles.presetBtn, activePresetID === preset.id && styles.presetBtnActive)}
 						onClick={() => handleSelectPreset(preset)}
 					>
-						{preset.label}
+						{translate({ id: `playground.preset.${preset.id}`, message: preset.label })}
 					</button>
 				))}
 			</div>
 
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<label htmlFor={inputID} className={styles.srOnly}>
-					Address to parse locally in WebAssembly
+					<Translate id="playground.inputLabel">Address to parse locally in WebAssembly</Translate>
 				</label>
 				<input
 					id={inputID}
@@ -387,12 +419,19 @@ export function ParserPlayground({
 						setActivePresetID(null)
 						scheduleLiveParse(next)
 					}}
-					placeholder="Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…"
+					placeholder={translate({
+						id: "playground.inputPlaceholder",
+						message: "Paste or type any free-form address (US, UK, German, Japanese, PO box, or junk)…",
+					})}
 					autoComplete="off"
 					spellCheck={false}
 				/>
 				<button type="submit" className={clsx("button button--primary", styles.runBtn)} disabled={isDownloading}>
-					{isDownloading ? "Loading…" : isEngineLoaded() ? "Parse locally" : "Run live in browser (WASM)"}
+					{isDownloading
+						? translate({ id: "playground.buttonLoading", message: "Loading…" })
+						: isEngineLoaded()
+							? translate({ id: "playground.buttonParseLocally", message: "Parse locally" })
+							: translate({ id: "playground.buttonRunWasm", message: "Run live in browser (WASM)" })}
 				</button>
 			</form>
 
@@ -403,7 +442,7 @@ export function ParserPlayground({
 				<div className={styles.progressRevealInner}>
 					<div className={styles.progressBarWrap} role="status" aria-live="polite">
 						<div className={styles.progressMeta}>
-							<span>{progressMessage || "Loading 22 MB global model…"}</span>
+							<span>{progressMessage || loadingModelLabel}</span>
 							{progressPercent != null && <span>{progressPercent}%</span>}
 						</div>
 						<div className={styles.progressTrack}>
@@ -418,22 +457,34 @@ export function ParserPlayground({
 
 			{errorMessage != null && (
 				<p className={styles.errorBanner} role="alert">
-					Could not load the browser model ({errorMessage}). You can still run the parser locally via{" "}
-					<code>npx mailwoman parse</code>.
+					<Translate
+						id="playground.errorBanner"
+						values={{
+							detail: errorMessage,
+							command: <code>npx mailwoman parse</code>,
+						}}
+					>
+						{"Could not load the browser model ({detail}). You can still run the parser locally via {command}."}
+					</Translate>
 				</p>
 			)}
 
 			<div className={styles.outputGrid}>
 				<div className={styles.chipsPanel}>
 					<div className={styles.panelHead}>
-						<span className={styles.panelLabel}>Extracted components</span>
+						<span className={styles.panelLabel}>
+							<Translate id="playground.extractedComponents">Extracted components</Translate>
+						</span>
 						<span className={clsx(styles.kindPill, kind === "non_address" && styles.kindPillAbstain)}>
 							{formatKindLabel(kind)}
 						</span>
 					</div>
 
 					{animatedChips.length ? (
-						<ul className={styles.chipList} aria-label="Parsed address fields">
+						<ul
+							className={styles.chipList}
+							aria-label={translate({ id: "playground.parsedFieldsLabel", message: "Parsed address fields" })}
+						>
 							{animatedChips.map((chip) => (
 								<li
 									key={chip.key}
@@ -451,8 +502,10 @@ export function ParserPlayground({
 						</ul>
 					) : (
 						<p className={styles.emptyChips}>
-							No postal address components emitted. Mailwoman abstains rather than forcing non-address text into a
-							street or city field.
+							<Translate id="playground.emptyChips">
+								No postal address components emitted. Mailwoman abstains rather than forcing non-address text into a
+								street or city field.
+							</Translate>
 						</p>
 					)}
 
@@ -460,25 +513,41 @@ export function ParserPlayground({
 						{mode === "live" && liveMeta ? (
 							<>
 								<span className={clsx(styles.badge, styles.badgeLive)}>
-									WASM live · {formatElapsed(liveMeta.elapsedMs)}
+									{translate(
+										{ id: "playground.badgeLive", message: "WASM live · {elapsed}" },
+										{ elapsed: formatElapsed(liveMeta.elapsedMs) }
+									)}
 								</span>
-								<span className={styles.badge}>0 network requests</span>
+								<span className={styles.badge}>
+									<Translate id="playground.badgeZeroNetwork">0 network requests</Translate>
+								</span>
 							</>
 						) : isDownloading ? (
 							<span className={clsx(styles.badge, styles.badgeLoading)}>
-								{progressPercent != null ? `Downloading model (${progressPercent}%)` : "Loading WASM…"}
+								{progressPercent != null
+									? translate(
+											{ id: "playground.badgeDownloading", message: "Downloading model ({percent}%)" },
+											{ percent: String(progressPercent) }
+										)
+									: translate({ id: "playground.badgeLoadingWasm", message: "Loading WASM…" })}
 							</span>
 						) : (
-							<span className={styles.badge}>Preset preview · Type to run in browser</span>
+							<span className={styles.badge}>
+								<Translate id="playground.badgePreview">Preset preview · Type to run in browser</Translate>
+							</span>
 						)}
 					</div>
 				</div>
 
 				<div className={styles.jsonPanel}>
 					<div className={styles.panelHead}>
-						<span className={styles.panelLabel}>Structured output</span>
+						<span className={styles.panelLabel}>
+							<Translate id="playground.structuredOutput">Structured output</Translate>
+						</span>
 						<span className={styles.panelHint}>
-							{liveMeta ? `v${liveMeta.version.replace(/^v/i, "")} · ${liveMeta.backend}` : "JSON shape"}
+							{liveMeta
+								? `v${liveMeta.version.replace(/^v/i, "")} · ${liveMeta.backend}`
+								: translate({ id: "playground.jsonShape", message: "JSON shape" })}
 						</span>
 					</div>
 					<HighlightedJSON kind={kind} chips={chips} />
@@ -487,11 +556,19 @@ export function ParserPlayground({
 
 			<div className={styles.footer}>
 				<p className={styles.footerText}>
-					Need coordinates too? Pair the browser parser with local SQLite geocoding or try worldwide rooftop search on{" "}
-					<Link to="https://earth.mailwoman.post/">Earth</Link>.
+					<Translate
+						id="playground.footerText"
+						values={{
+							earthLink: <Link to="https://earth.mailwoman.post/">Earth</Link>,
+						}}
+					>
+						{
+							"Need coordinates too? Pair the browser parser with local SQLite geocoding or try worldwide rooftop search on {earthLink}."
+						}
+					</Translate>
 				</p>
 				<Link to="/guides/parse-in-browser" className={styles.footerLink}>
-					Browser setup guide →
+					<Translate id="playground.footerLink">Browser setup guide →</Translate>
 				</Link>
 			</div>
 		</div>

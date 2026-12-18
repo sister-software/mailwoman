@@ -49,7 +49,7 @@ function walkFiles(dir: string): string[] {
 }
 
 function placeholders(text: string): string[] {
-	return [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]!).toSorted()
+	return [...new Set([...text.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((match) => match[1]!))].toSorted()
 }
 
 function parseCatalogJSON<T>(filePath: string): T {

@@ -29,10 +29,18 @@ describe("@mailwoman/react i18n catalogs", () => {
 		}
 	})
 
-	test("resolveMailwomanLocale matches exact tags, language subtags, and falls back to en", () => {
+	test("resolveMailwomanLocale matches exact tags, regional/script tags, and falls back to en", () => {
+		expect(MAILWOMAN_UI_LOCALES).toHaveLength(11)
 		expect(resolveMailwomanLocale("de-DE")).toBe("de")
 		expect(resolveMailwomanLocale(["fr-CA", "en-US"])).toBe("fr")
 		expect(resolveMailwomanLocale(["ja-JP"])).toBe("ja")
+		expect(resolveMailwomanLocale("zh-TW")).toBe("zh-Hant")
+		expect(resolveMailwomanLocale("zh-HK")).toBe("zh-Hant")
+		expect(resolveMailwomanLocale("zh-CN")).toBe("zh-Hans")
+		expect(resolveMailwomanLocale("pt")).toBe("pt-BR")
+		expect(resolveMailwomanLocale("ar-SA")).toBe("ar")
+		expect(resolveMailwomanLocale("ko-KR")).toBe("ko")
+		expect(resolveMailwomanLocale("it-CH")).toBe("it")
 		expect(resolveMailwomanLocale(["xx-YY"])).toBe("en")
 		expect(resolveMailwomanLocale(null)).toBe("en")
 	})

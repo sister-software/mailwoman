@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import Link from "@docusaurus/Link"
+import Translate, { translate } from "@docusaurus/Translate"
 import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
 import type { ReactNode } from "react"
 
@@ -20,6 +21,8 @@ export interface FeatureCTAProps {
  * Renders the bottom conversion panel for `/features/*` pages with purchase, call, and AGPL links.
  */
 export function FeatureCTA({ heading, lead, primaryAction = "buy", links }: FeatureCTAProps): ReactNode {
+	const scheduleLabel = translate({ id: "featureCta.scheduleCall", message: "Schedule Call" })
+
 	return (
 		<section className={styles.cta}>
 			<h2 className={styles.ctaTitle}>{heading}</h2>
@@ -27,21 +30,25 @@ export function FeatureCTA({ heading, lead, primaryAction = "buy", links }: Feat
 			<div className={styles.actions}>
 				{primaryAction === "schedule" ? (
 					<>
-						<ScheduleCallButton className="button button--primary" label="Schedule Call" />
+						<ScheduleCallButton className="button button--primary" label={scheduleLabel} />
 						<Link className="button button--secondary" to="/pricing#purchase-a-license">
-							Buy commercial license — {PRICE_MONTHLY}/mo
+							<Translate id="featureCta.buyLicense" values={{ price: PRICE_MONTHLY }}>
+								{"Buy commercial license — {price}/mo"}
+							</Translate>
 						</Link>
 					</>
 				) : (
 					<>
 						<Link className="button button--primary" to="/pricing#purchase-a-license">
-							Buy commercial license — {PRICE_MONTHLY}/mo
+							<Translate id="featureCta.buyLicense" values={{ price: PRICE_MONTHLY }}>
+								{"Buy commercial license — {price}/mo"}
+							</Translate>
 						</Link>
-						<ScheduleCallButton className="button button--secondary" label="Schedule Call" />
+						<ScheduleCallButton className="button button--secondary" label={scheduleLabel} />
 					</>
 				)}
 				<Link className="button button--secondary" to="/start">
-					Start free under AGPL
+					<Translate id="featureCta.startFree">Start free under AGPL</Translate>
 				</Link>
 			</div>
 			{links?.length ? (

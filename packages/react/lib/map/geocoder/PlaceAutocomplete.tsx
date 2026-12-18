@@ -8,6 +8,7 @@
 import type { ReactNode } from "react"
 
 import { cx } from "#common/cx"
+import { useMailwomanI18n } from "#i18n"
 import type { Suggestion } from "#map/types"
 
 /**
@@ -48,13 +49,17 @@ export function PlaceAutocomplete({
 	onHover,
 	listboxID,
 	optionID,
-	caption = "Did you mean:",
+	caption,
 }: PlaceAutocompleteProps): ReactNode {
+	const { t } = useMailwomanI18n()
+
 	if (!suggestions.length) return null
 
+	const resolvedCaption = caption ?? t("geocoder.didYouMean")
+
 	return (
-		<div className="mw-demo-suggest" id={listboxID} role="listbox" aria-label="Place suggestions">
-			<span className="mw-demo-suggest__label">{caption}</span>
+		<div className="mw-demo-suggest" id={listboxID} role="listbox" aria-label={t("geocoder.suggestionsLabel")}>
+			<span className="mw-demo-suggest__label">{resolvedCaption}</span>
 			{suggestions.map((s, i) => (
 				<button
 					key={`${s.id ?? s.value}-${i}`}

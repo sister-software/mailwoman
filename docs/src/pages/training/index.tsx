@@ -9,6 +9,7 @@
  */
 
 import BrowserOnly from "@docusaurus/BrowserOnly"
+import Translate, { translate } from "@docusaurus/Translate"
 import Layout from "@theme/Layout"
 import React from "react"
 
@@ -22,20 +23,37 @@ const TrainingPage: React.FC = () => {
 
 	return (
 		<Layout
-			title="Training"
-			description="Interactive training metrics dashboard for the Mailwoman neural address parser."
+			title={translate({ id: "training.title", message: "Training" })}
+			description={translate({
+				id: "training.description",
+				message: "Interactive training metrics dashboard for the Mailwoman neural address parser.",
+			})}
 		>
 			<main className={styles.trainingRoot}>
 				<header className={styles.header}>
-					<h1>Training metrics</h1>
+					<h1>
+						<Translate id="training.heading">Training metrics</Translate>
+					</h1>
 					<p>
-						Live training loss, validation F1, and per-component metrics pulled from the Trackio API. Select runs and
-						metrics to compare training progress.
+						<Translate id="training.lead">
+							Live training loss, validation F1, and per-component metrics pulled from the Trackio API. Select runs and
+							metrics to compare training progress.
+						</Translate>
 					</p>
 				</header>
-				<BrowserOnly fallback={<p>Loading training charts…</p>}>{() => <TrainingCharts />}</BrowserOnly>
+				<BrowserOnly
+					fallback={
+						<p>
+							<Translate id="training.loading">Loading training charts…</Translate>
+						</p>
+					}
+				>
+					{() => <TrainingCharts />}
+				</BrowserOnly>
 				<footer className={styles.buildFooter}>
-					Build {buildCommit} · {buildTimeDisplay}
+					<Translate id="training.buildFooter" values={{ commit: buildCommit, time: buildTimeDisplay }}>
+						{"Build {commit} · {time}"}
+					</Translate>
 				</footer>
 			</main>
 		</Layout>

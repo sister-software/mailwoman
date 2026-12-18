@@ -8,6 +8,7 @@
  */
 
 import Link from "@docusaurus/Link"
+import Translate, { translate } from "@docusaurus/Translate"
 import {
 	BILLING_PORTAL_URL,
 	PAYMENT_LINK_MONTHLY,
@@ -34,9 +35,10 @@ interface PlanProps {
 	 */
 	note?: string
 	renewal: string
+	cta: string
 }
 
-const Plan: React.FC<PlanProps> = ({ href, name, price, basis, note, renewal }) => (
+const Plan: React.FC<PlanProps> = ({ href, name, price, basis, note, renewal, cta }) => (
 	<a className={styles.plan} href={href}>
 		<strong className={styles.planName}>{name}</strong>
 
@@ -48,7 +50,7 @@ const Plan: React.FC<PlanProps> = ({ href, name, price, basis, note, renewal }) 
 		<span className={styles.planRenewal}>{renewal}</span>
 
 		<span aria-hidden="true" className={styles.planCTA}>
-			Purchase {name.toLowerCase()} →
+			{cta}
 		</span>
 	</a>
 )
@@ -59,29 +61,62 @@ export const BuyLicense: React.FC = () => {
 			<div className={styles.plans}>
 				<Plan
 					href={PAYMENT_LINK_MONTHLY}
-					name="Monthly"
+					name={translate({ id: "buyLicense.monthly.name", message: "Monthly" })}
 					price={PRICE_MONTHLY}
-					basis="per month, per legal entity"
-					renewal="Renews every month; the key follows the paid period plus 14 days."
+					basis={translate({ id: "buyLicense.monthly.basis", message: "per month, per legal entity" })}
+					renewal={translate({
+						id: "buyLicense.monthly.renewal",
+						message: "Renews every month; the key follows the paid period plus 14 days.",
+					})}
+					cta={translate({ id: "buyLicense.monthly.cta", message: "Purchase monthly →" })}
 				/>
 
 				<Plan
 					href={PAYMENT_LINK_YEARLY}
-					name="Yearly"
+					name={translate({ id: "buyLicense.yearly.name", message: "Yearly" })}
 					price={PRICE_YEARLY}
-					basis="per year, per legal entity"
-					note={`Works out to ${PRICE_YEARLY_PER_MONTH} a month.`}
-					renewal="Renews every year; one key for the year plus 14 days."
+					basis={translate({ id: "buyLicense.yearly.basis", message: "per year, per legal entity" })}
+					note={translate(
+						{ id: "buyLicense.yearly.note", message: "Works out to {rate} a month." },
+						{ rate: PRICE_YEARLY_PER_MONTH }
+					)}
+					renewal={translate({
+						id: "buyLicense.yearly.renewal",
+						message: "Renews every year; one key for the year plus 14 days.",
+					})}
+					cta={translate({ id: "buyLicense.yearly.cta", message: "Purchase yearly →" })}
 				/>
 			</div>
 			<p className={styles.fine}>
-				Available to companies with fewer than 250 employees and less than $10 million in annual revenue. Checkout asks
-				for the licensee's legal name and your acceptance of the <Link to={TERMS_PATH}>commercial agreement</Link>.
-				After payment you land on a page that shows your key and a refresh secret, and the same key arrives by email.
+				<Translate
+					id="buyLicense.fine"
+					values={{
+						agreementLink: (
+							<Link to={TERMS_PATH}>
+								<Translate id="buyLicense.agreementLink">commercial agreement</Translate>
+							</Link>
+						),
+					}}
+				>
+					{
+						"Available to companies with fewer than 250 employees and less than $10 million in annual revenue. Checkout asks for the licensee's legal name and your acceptance of the {agreementLink}. After payment you land on a page that shows your key and a refresh secret, and the same key arrives by email."
+					}
+				</Translate>
 				{BILLING_PORTAL_URL ? (
 					<>
 						{" "}
-						Change the card, the plan, or cancel at <a href={BILLING_PORTAL_URL}>the billing portal</a>.
+						<Translate
+							id="buyLicense.billingPortal"
+							values={{
+								portalLink: (
+									<a href={BILLING_PORTAL_URL}>
+										<Translate id="buyLicense.portalLink">the billing portal</Translate>
+									</a>
+								),
+							}}
+						>
+							{"Change the card, the plan, or cancel at {portalLink}."}
+						</Translate>
 					</>
 				) : null}
 			</p>

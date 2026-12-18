@@ -6,9 +6,15 @@ import { expect, test } from "@playwright/test"
 const EXPECTED_LOCALE_LINKS = [
 	{ lang: "en", href: "/" },
 	{ lang: "de", href: "/de/" },
-	{ lang: "fr", href: "/fr/" },
 	{ lang: "es", href: "/es/" },
+	{ lang: "fr", href: "/fr/" },
+	{ lang: "it", href: "/it/" },
+	{ lang: "pt-BR", href: "/pt-BR/" },
+	{ lang: "ar", href: "/ar/" },
+	{ lang: "zh-Hans", href: "/zh-Hans/" },
+	{ lang: "zh-Hant", href: "/zh-Hant/" },
 	{ lang: "ja", href: "/ja/" },
+	{ lang: "ko", href: "/ko/" },
 ] as const
 
 async function hasBuiltLocale(
@@ -25,7 +31,7 @@ async function hasBuiltLocale(
 	return new RegExp(`<html[^>]+lang=["']?${expectedLang}\\b`).test(html)
 }
 
-test("desktop language dropdown links to every configured locale base URL", async ({ page }) => {
+test("desktop language dropdown links to all 11 locales in reader-sorted localized format", async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 })
 	await page.goto("/")
 
@@ -36,6 +42,15 @@ test("desktop language dropdown links to every configured locale base URL", asyn
 		const link = dropdown.locator(`a[lang="${lang}"]`)
 		await expect(link).toHaveAttribute("href", href)
 	}
+
+	const orderedLangs = await dropdown
+		.locator("a[lang]")
+		.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("lang")))
+
+	expect(orderedLangs[0]).toBe("en")
+	expect(orderedLangs.slice(-4)).toEqual(["zh-Hans", "zh-Hant", "ja", "ko"])
+	await expect(dropdown.locator('a[lang="ja"]')).toContainText("日本語 (Japanese)")
+	await expect(dropdown.locator('a[lang="ko"]')).toContainText("한국어 (Korean)")
 })
 
 test("mobile language switcher opens in the drawer and navigates across locales", async ({ page }) => {
@@ -67,13 +82,14 @@ test("mobile language switcher opens in the drawer and navigates across locales"
 		const englishLink = sidebar.locator('a[lang="en"]')
 		await expect(englishLink).toBeVisible()
 		await expect(englishLink).toHaveAttribute("href", "/")
+		await expect(englishLink).toContainText("English (英語)")
 		await englishLink.click()
 		await expect(page).toHaveURL(/\/$/)
 		await expect(page.locator("html")).toHaveAttribute("lang", "en")
 	}
 })
 
-test("Japanese pages keep monospace code font and render a compact single-line mobile locale banner", async ({
+test("Japanese pages localize chrome, keep monospace code font, and render a compact single-line mobile banner", async ({
 	browser,
 }) => {
 	const context = await browser.newContext({
@@ -104,6 +120,9 @@ test("Japanese pages keep monospace code font and render a compact single-line m
 		const heroAddress = page.locator('[class*="heroIn_"]')
 		await expect(heroAddress).toHaveAttribute("title", "〒150-0043 東京都渋谷区道玄坂1丁目")
 		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("Shibuya")
+
+		// Interactive playground copy is localized rather than English fallback text.
+		await expect(page.locator("#parser-playground")).not.toContainText("Try the address parser right in your browser")
 
 		// The locale suggestion banner keeps the switch link on the left and a single-line Dismiss button on the right.
 		const banner = page.getByRole("region", { name: /This page is also available in English/i })
@@ -136,7 +155,7 @@ test("Japanese pages keep monospace code font and render a compact single-line m
 		await dismissButton.click()
 		await expect(banner).toHaveCount(0)
 
-		// Verify Japanese prose uses CJK sans stack while code blocks load and render Fira Code monospace.
+		// Verify Japanese prose uses CJK sans stack while code blocks preserve Fira Code monospace.
 		const bodyFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
 		expect(bodyFont).toContain("Hiragino Sans")
 
@@ -162,4 +181,76 @@ test("Japanese pages keep monospace code font and render a compact single-line m
 	} finally {
 		await context.close()
 	}
+})
+
+test("Arabic pages render RTL with zero negative letter-spacing, LTR code blocks, and no overflow", async ({
+	page,
+}) => {
+	if (!(await hasBuiltLocale(page, "/ar/", "ar"))) {
+		test.skip(true, "Arabic locale build is not present in docs/build")
+
+		return
+	}
+
+	for (const viewport of [
+		{ width: 1440, height: 900 },
+		{ width: 390, height: 844 },
+	]) {
+		await page.setViewportSize(viewport)
+		await page.goto("/ar/")
+		await page.evaluate(() => document.fonts.ready)
+
+		await expect(page.locator("html")).toHaveAttribute("lang", "ar")
+		await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
+		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("مكتبة الإسكندرية")
+
+		const headingLetterSpacing = await page
+			.locator("h1")
+			.first()
+			.evaluate((el) => getComputedStyle(el).letterSpacing)
+
+		expect(headingLetterSpacing === "0px" || headingLetterSpacing === "normal").toBe(true)
+
+		const codeBlock = page.locator("pre code").first()
+		await codeBlock.scrollIntoViewIfNeeded()
+
+		const codeStyle = await codeBlock.evaluate((el) => {
+			const style = getComputedStyle(el)
+
+			return { fontFamily: style.fontFamily, direction: style.direction }
+		})
+
+		expect(codeStyle.fontFamily).toContain("Fira Code")
+		expect(codeStyle.direction).toBe("ltr")
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+	}
+})
+
+test("Korean pages apply keep-all word breaking and start on the Korean hero stop", async ({ page }) => {
+	if (!(await hasBuiltLocale(page, "/ko/", "ko"))) {
+		test.skip(true, "Korean locale build is not present in docs/build")
+
+		return
+	}
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await page.goto("/ko/")
+	await page.evaluate(() => document.fonts.ready)
+
+	await expect(page.locator("html")).toHaveAttribute("lang", "ko")
+	await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("경복궁")
+
+	const wordBreak = await page
+		.locator("main p")
+		.first()
+		.evaluate((el) => getComputedStyle(el).wordBreak)
+
+	expect(wordBreak).toBe("keep-all")
+
+	const codeFont = await page
+		.locator("pre code")
+		.first()
+		.evaluate((el) => getComputedStyle(el).fontFamily)
+
+	expect(codeFont).toContain("Fira Code")
 })

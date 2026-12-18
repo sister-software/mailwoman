@@ -4,6 +4,7 @@
 import "#shared/maplibre/worker/index"
 import BrowserOnly from "@docusaurus/BrowserOnly"
 import { useColorMode } from "@docusaurus/theme-common"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { type CarmenGeoJSONFeature, MailwomanGeocoderControl, type MapLibreMapLike } from "@mailwoman/maplibre-geocoder"
 
 import "@mailwoman/maplibre-geocoder/styles.css"
@@ -57,6 +58,11 @@ function supportsWebGL(): boolean {
 
 function MapLibreGeocoderCanvas(): ReactNode {
 	const { colorMode } = useColorMode()
+
+	const {
+		i18n: { currentLocale },
+	} = useDocusaurusContext()
+
 	const mapContainerRef = useRef<HTMLDivElement | null>(null)
 	const fallbackMountRef = useRef<HTMLDivElement | null>(null)
 	const mapRef = useRef<maplibregl.Map | null>(null)
@@ -111,13 +117,13 @@ function MapLibreGeocoderCanvas(): ReactNode {
 		try {
 			map.setStyle(
 				backend === "live"
-					? createDocsBasemapStyle({ lang: "en", colorMode, variant: "guide" })
+					? createDocsBasemapStyle({ lang: currentLocale, colorMode, variant: "guide" })
 					: createMinimalFallbackStyle(colorMode)
 			)
 		} catch {
 			// Ignore style transitions while map is tearing down.
 		}
-	}, [colorMode, backend])
+	}, [colorMode, backend, currentLocale])
 
 	// Mount or rebuild MailwomanGeocoderControl whenever the selected backend changes.
 	useEffect(() => {
@@ -142,6 +148,7 @@ function MapLibreGeocoderCanvas(): ReactNode {
 					: "Try New York, Downing, Paris, Tokyo, Sydney, Berlin…",
 			debounceMs: 80,
 			minLength: 2,
+			locale: currentLocale,
 			maplibre: maplibregl,
 			onResult(feature) {
 				setSelected(feature)
@@ -187,7 +194,7 @@ function MapLibreGeocoderCanvas(): ReactNode {
 		}
 
 		return undefined
-	}, [backend, webglUnavailable])
+	}, [backend, currentLocale, webglUnavailable])
 
 	const runPreset = (query: string) => {
 		void controlRef.current?.query(query)

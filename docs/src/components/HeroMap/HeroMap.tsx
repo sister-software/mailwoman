@@ -7,6 +7,7 @@
 
 import "#shared/maplibre/worker/index"
 import { useColorMode } from "@docusaurus/theme-common"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Map, Marker, type MapRef } from "react-map-gl/maplibre"
 
@@ -39,8 +40,17 @@ export default function HeroMap({
 	const [settledStop, setSettledStop] = useState(stop)
 	const { colorMode } = useColorMode()
 
+	const {
+		i18n: { currentLocale, localeConfigs },
+	} = useDocusaurusContext()
+
+	const isRTL = localeConfigs[currentLocale]?.direction === "rtl"
+
 	// Keep the style identity constant across tour stops so MapLibre retains its tile cache.
-	const mapStyle = useMemo(() => createDocsBasemapStyle({ colorMode, variant: "hero" }), [colorMode])
+	const mapStyle = useMemo(
+		() => createDocsBasemapStyle({ lang: currentLocale, colorMode, variant: "hero" }),
+		[colorMode, currentLocale]
+	)
 
 	const [initialLon, initialLat] = stop.coordinates
 
@@ -54,10 +64,12 @@ export default function HeroMap({
 
 		const [longitude, latitude] = stop.coordinates
 
+		const offset = Math.round(map.getContainer().clientWidth * 0.45)
+
 		const camera = {
 			center: [longitude, latitude] as [number, number],
 			zoom: stop.zoom,
-			padding: { left: Math.round(map.getContainer().clientWidth * 0.45), right: 0, top: 0, bottom: 0 },
+			padding: isRTL ? { left: 0, right: offset, top: 0, bottom: 0 } : { left: offset, right: 0, top: 0, bottom: 0 },
 		}
 
 		if (reducedMotion) {
@@ -88,7 +100,7 @@ export default function HeroMap({
 			cancelled = true
 			mapInstance.off("moveend", onArrive)
 		}
-	}, [stop, reducedMotion])
+	}, [stop, reducedMotion, isRTL])
 
 	const markerStop = reducedMotion ? stop : settledStop
 
@@ -123,7 +135,9 @@ export default function HeroMap({
 				longitude: initialLon,
 				latitude: initialLat,
 				zoom: stop.zoom,
-				padding: { left: Math.round(globalThis.innerWidth * 0.45), right: 0, top: 0, bottom: 0 },
+				padding: isRTL
+					? { left: 0, right: Math.round(globalThis.innerWidth * 0.45), top: 0, bottom: 0 }
+					: { left: Math.round(globalThis.innerWidth * 0.45), right: 0, top: 0, bottom: 0 },
 			}}
 			maxTileCacheZoomLevels={16}
 			fadeDuration={0}

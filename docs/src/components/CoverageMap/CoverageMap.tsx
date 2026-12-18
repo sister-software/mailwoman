@@ -4,7 +4,8 @@
 import "#shared/maplibre/worker/index"
 import Link from "@docusaurus/Link"
 import { useColorMode } from "@docusaurus/theme-common"
-import Translate from "@docusaurus/Translate"
+import Translate, { translate } from "@docusaurus/Translate"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { MapControlButton, MapControlGroup, MapControlStack, OverlayLayers } from "@mailwoman/react/map"
 import clsx from "clsx"
 import type { MapLayerMouseEvent } from "maplibre-gl"
@@ -28,10 +29,17 @@ import type { CoverageMode } from "./modes.ts"
 
 import styles from "./styles.module.css"
 
-const PARSER_LABELS: Readonly<Record<string, string>> = {
-	familiar: "High parsing accuracy",
-	thin: "Supported parsing",
-	unfamiliar: "General model parsing",
+function formatParserLabel(familiarity: string): string {
+	switch (familiarity) {
+		case "familiar":
+			return translate({ id: "coverageMap.parser.familiar", message: "High parsing accuracy" })
+		case "thin":
+			return translate({ id: "coverageMap.parser.thin", message: "Supported parsing" })
+		case "unfamiliar":
+			return translate({ id: "coverageMap.parser.unfamiliar", message: "General model parsing" })
+		default:
+			return familiarity
+	}
 }
 
 function summarizeInspection(inspection: FeatureInspection, mode: CoverageMode): string {
@@ -39,30 +47,75 @@ function summarizeInspection(inspection: FeatureInspection, mode: CoverageMode):
 
 	if (mode === "osm") {
 		if (inspection.hasPermissiveRooftop) {
-			parts.push("Exact building lookup via national address register")
+			parts.push(
+				translate({
+					id: "coverageMap.inspect.osm.national",
+					message: "Exact building lookup via national address register",
+				})
+			)
 		} else if (inspection.hasOSMRooftop) {
-			parts.push("Exact building lookup via OpenStreetMap")
+			parts.push(
+				translate({
+					id: "coverageMap.inspect.osm.rooftop",
+					message: "Exact building lookup via OpenStreetMap",
+				})
+			)
 		} else if (inspection.lookupLevel === "Street level") {
-			parts.push("Street-level lookup via OpenStreetMap")
+			parts.push(
+				translate({
+					id: "coverageMap.inspect.osm.street",
+					message: "Street-level lookup via OpenStreetMap",
+				})
+			)
 		} else if (inspection.lookupLevel) {
-			parts.push(`${inspection.lookupLevel} lookup`)
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.levelLookup", message: "{level} lookup" },
+					{ level: inspection.lookupLevel }
+				)
+			)
 		}
 	} else if (mode === "permissive") {
 		if (inspection.rooftopPct != null && inspection.rooftopPct > 0) {
-			parts.push(`${Math.round(inspection.rooftopPct)}% exact building coverage`)
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.rooftop", message: "{pct}% exact building coverage" },
+					{ pct: String(Math.round(inspection.rooftopPct)) }
+				)
+			)
 		} else if (inspection.streetPct != null && inspection.streetPct > 0) {
-			parts.push(`${Math.round(inspection.streetPct)}% street coverage`)
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.street", message: "{pct}% street coverage" },
+					{ pct: String(Math.round(inspection.streetPct)) }
+				)
+			)
 		} else if (inspection.postcodePct != null && inspection.postcodePct > 0) {
-			parts.push(`${Math.round(inspection.postcodePct)}% postal area coverage`)
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.postcode", message: "{pct}% postal area coverage" },
+					{ pct: String(Math.round(inspection.postcodePct)) }
+				)
+			)
 		} else if (inspection.lookupLevel) {
-			parts.push(`${inspection.lookupLevel} in open-data-only mode`)
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.level", message: "{level} in open-data-only mode" },
+					{ level: inspection.lookupLevel }
+				)
+			)
 		}
 	}
 
 	if (inspection.parserFamiliarity) {
-		parts.push(PARSER_LABELS[inspection.parserFamiliarity] ?? inspection.parserFamiliarity)
+		parts.push(formatParserLabel(inspection.parserFamiliarity))
 	} else {
-		parts.push("Global address parser works with no map database")
+		parts.push(
+			translate({
+				id: "coverageMap.inspect.noDatabase",
+				message: "Global address parser works with no map database",
+			})
+		)
 	}
 
 	return parts.join(" · ")
@@ -85,6 +138,11 @@ export default function CoverageMap({
 	const hoverFrameRef = useRef<number | null>(null)
 	const hasMountedCameraRef = useRef(false)
 	const { colorMode } = useColorMode()
+
+	const {
+		i18n: { currentLocale },
+	} = useDocusaurusContext()
+
 	const [zoom, setZoom] = useState(WORLD_VIEW.zoom)
 	const [ready, setReady] = useState(false)
 	const [unavailable, setUnavailable] = useState(false)
@@ -92,7 +150,10 @@ export default function CoverageMap({
 	const [hovered, setHovered] = useState<FeatureInspection | null>(null)
 	const [lockedInspection, setLockedInspection] = useState<FeatureInspection | null>(null)
 
-	const mapStyle = useMemo(() => createDocsBasemapStyle({ lang: "en", colorMode, variant: "choropleth" }), [colorMode])
+	const mapStyle = useMemo(
+		() => createDocsBasemapStyle({ lang: currentLocale, colorMode, variant: "choropleth" }),
+		[colorMode, currentLocale]
+	)
 
 	const beforeID = useMemo(() => firstSymbolLayerID(mapStyle), [mapStyle])
 
@@ -159,9 +220,9 @@ export default function CoverageMap({
 				return null
 			}
 
-			return inspectRenderedFeature(top.properties, mode)
+			return inspectRenderedFeature(top.properties, mode, currentLocale)
 		},
-		[interactiveLayerIDs, mode]
+		[currentLocale, interactiveLayerIDs, mode]
 	)
 
 	const handleMouseMove = useCallback(
@@ -298,17 +359,30 @@ export default function CoverageMap({
 					<OverlayLayers overlays={overlays} beforeID={beforeID} />
 				</Map>
 
-				<MapControlStack side="right" label="Coverage map controls" className={styles.controls}>
+				<MapControlStack
+					side="right"
+					label={translate({ id: "coverageMap.controlsLabel", message: "Coverage map controls" })}
+					className={styles.controls}
+				>
 					<MapControlGroup>
-						<MapControlButton label="Zoom in" onPress={() => handleZoom(1)}>
+						<MapControlButton
+							label={translate({ id: "coverageMap.zoomIn", message: "Zoom in" })}
+							onPress={() => handleZoom(1)}
+						>
 							+
 						</MapControlButton>
-						<MapControlButton label="Zoom out" onPress={() => handleZoom(-1)}>
+						<MapControlButton
+							label={translate({ id: "coverageMap.zoomOut", message: "Zoom out" })}
+							onPress={() => handleZoom(-1)}
+						>
 							−
 						</MapControlButton>
 					</MapControlGroup>
 					<MapControlGroup>
-						<MapControlButton label="Reset world view" onPress={handleReset}>
+						<MapControlButton
+							label={translate({ id: "coverageMap.resetWorld", message: "Reset world view" })}
+							onPress={handleReset}
+						>
 							↺
 						</MapControlButton>
 					</MapControlGroup>
@@ -348,7 +422,7 @@ export default function CoverageMap({
 				)}
 				{selectedCountry && (
 					<button type="button" className={styles.clearSelection} onClick={handleReset}>
-						Reset view
+						<Translate id="coverageMap.resetView">Reset view</Translate>
 					</button>
 				)}
 			</div>

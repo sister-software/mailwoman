@@ -1,0 +1,38 @@
+{
+	"title": {
+		"message": "Mailwoman",
+		"description": "The title in the navbar"
+	},
+	"logo.alt": {
+		"message": "Mailwoman 〒 도장 로고",
+		"description": "The alt text of navbar logo"
+	},
+	"item.label.Features": {
+		"message": "기능",
+		"description": "Navbar item with label Features"
+	},
+	"item.label.Compare": {
+		"message": "비교",
+		"description": "Navbar item with label Compare"
+	},
+	"item.label.Developers": {
+		"message": "개발자",
+		"description": "Navbar item with label Developers"
+	},
+	"item.label.Resources": {
+		"message": "리소스",
+		"description": "Navbar item with label Resources"
+	},
+	"item.label.Pricing": {
+		"message": "요금제",
+		"description": "Navbar item with label Pricing"
+	},
+	"item.label.Try the geocoder": {
+		"message": "지오코더 체험하기",
+		"description": "Navbar item with label Try the geocoder"
+	},
+	"item.label.GitHub": {
+		"message": "GitHub",
+		"description": "Navbar item with label GitHub"
+	}
+}

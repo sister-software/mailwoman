@@ -8,7 +8,7 @@
  */
 
 import Link from "@docusaurus/Link"
-import Translate from "@docusaurus/Translate"
+import Translate, { translate } from "@docusaurus/Translate"
 import type { IssuedClaim } from "@mailwoman/license-worker/claim-interface"
 import {
 	CLAIM_INTERVAL_MS,
@@ -27,10 +27,11 @@ import styles from "./styles.module.css"
 
 const CopyButton: React.FC<{ text: string; label: string }> = ({ text, label }) => {
 	const { copied, copy } = useClipboard()
+	const copiedText = translate({ id: "license.issued.copied", message: "✓ Copied" })
 
 	return (
 		<button type="button" className={styles.copyButton} onClick={() => void copy(text)} title={label}>
-			{copied ? "✓ Copied" : label}
+			{copied ? copiedText : label}
 		</button>
 	)
 }
@@ -49,62 +50,121 @@ const Issued: React.FC<{ claim: IssuedClaim }> = ({ claim }) => {
 	return (
 		<>
 			<dl className={styles.facts}>
-				<dt>Licensee</dt>
+				<dt>
+					<Translate id="license.issued.field.licensee">Licensee</Translate>
+				</dt>
 				<dd>{claim.licensee}</dd>
-				<dt>Scope</dt>
-				<dd>all packages</dd>
-				<dt>Issued</dt>
+				<dt>
+					<Translate id="license.issued.field.scope">Scope</Translate>
+				</dt>
+				<dd>
+					<Translate id="license.issued.scopeAll">all packages</Translate>
+				</dd>
+				<dt>
+					<Translate id="license.issued.field.issued">Issued</Translate>
+				</dt>
 				<dd>{claim.issued}</dd>
-				<dt>Valid until</dt>
-				<dd>{claim.expires} (UTC, inclusive)</dd>
-				<dt>License id</dt>
+				<dt>
+					<Translate id="license.issued.field.validUntil">Valid until</Translate>
+				</dt>
+				<dd>
+					<Translate id="license.issued.validUntilValue" values={{ expires: claim.expires }}>
+						{"{expires} (UTC, inclusive)"}
+					</Translate>
+				</dd>
+				<dt>
+					<Translate id="license.issued.field.licenseId">License id</Translate>
+				</dt>
 				<dd>
 					<code>{claim.lid}</code>
 				</dd>
 			</dl>
 
-			<h2>Your key</h2>
+			<h2>
+				<Translate id="license.issued.yourKey">Your key</Translate>
+			</h2>
 			<pre className={styles.token}>{claim.token}</pre>
 			<div className={styles.copyRow}>
-				<CopyButton text={claim.token} label="Copy key" />
-				<CopyButton text={envFragment} label="Copy as .env line" />
+				<CopyButton text={claim.token} label={translate({ id: "license.issued.copyKey", message: "Copy key" })} />
+				<CopyButton
+					text={envFragment}
+					label={translate({ id: "license.issued.copyEnv", message: "Copy as .env line" })}
+				/>
 			</div>
 
 			{claim.refresh_secret ? (
 				<div className={styles.secret}>
-					<h2>Your refresh secret</h2>
+					<h2>
+						<Translate id="license.issued.yourSecret">Your refresh secret</Translate>
+					</h2>
 					<p>
-						<strong>Shown once.</strong> Keep it with the key; it is what fetches your renewals.
+						<strong>
+							<Translate id="license.issued.shownOnce">Shown once.</Translate>
+						</strong>{" "}
+						<Translate id="license.issued.keepSecret">
+							Keep it with the key; it is what fetches your renewals.
+						</Translate>
 					</p>
 					<pre className={styles.token}>{claim.refresh_secret}</pre>
 					<div className={styles.copyRow}>
-						<CopyButton text={claim.refresh_secret} label="Copy secret" />
+						<CopyButton
+							text={claim.refresh_secret}
+							label={translate({ id: "license.issued.copySecret", message: "Copy secret" })}
+						/>
 					</div>
 				</div>
 			) : (
 				<p>
-					The refresh secret was shown when this page first loaded, and is in your first email. It is not shown again.
+					<Translate id="license.issued.secretAlreadyShown">
+						The refresh secret was shown when this page first loaded, and is in your first email. It is not shown again.
+					</Translate>
 				</p>
 			)}
 
-			<h2>Install it</h2>
-			<p>On each machine that runs mailwoman, adopt the key once and check it:</p>
+			<h2>
+				<Translate id="license.issued.installHeading">Install it</Translate>
+			</h2>
+			<p>
+				<Translate id="license.issued.installLead">
+					On each machine that runs mailwoman, adopt the key once and check it:
+				</Translate>
+			</p>
 			<pre className={styles.token}>
 				{adopt}
 				{"\n"}
 				mailwoman license verify --online
 			</pre>
 			<div className={styles.copyRow}>
-				<CopyButton text={`${adopt}\nmailwoman license verify --online`} label="Copy commands" />
+				<CopyButton
+					text={`${adopt}\nmailwoman license verify --online`}
+					label={translate({ id: "license.issued.copyCommands", message: "Copy commands" })}
+				/>
 			</div>
 			<p>
-				Or set <code>{envFragment.split("=")[0]}</code> in the environment. After a renewal,{" "}
-				<code>mailwoman license refresh</code> fetches the current key.
+				<Translate
+					id="license.issued.envHint"
+					values={{
+						envVar: <code>{envFragment.split("=")[0]}</code>,
+						refreshCmd: <code>mailwoman license refresh</code>,
+					}}
+				>
+					{"Or set {envVar} in the environment. After a renewal, {refreshCmd} fetches the current key."}
+				</Translate>
 			</p>
 
 			<p>
-				The same key is in your email. Change the card, the plan, or cancel at{" "}
-				<a href={BILLING_PORTAL_URL}>the billing portal</a>.
+				<Translate
+					id="license.issued.billingPortal"
+					values={{
+						portalLink: (
+							<a href={BILLING_PORTAL_URL}>
+								<Translate id="license.issued.portalLink">the billing portal</Translate>
+							</a>
+						),
+					}}
+				>
+					{"The same key is in your email. Change the card, the plan, or cancel at {portalLink}."}
+				</Translate>
 			</p>
 		</>
 	)
@@ -113,29 +173,54 @@ const Issued: React.FC<{ claim: IssuedClaim }> = ({ claim }) => {
 const Phase: React.FC<{ state: ClaimState; sessionID: string }> = ({ state, sessionID }) => {
 	switch (state.phase) {
 		case "polling":
-			return <p>Confirming your payment with Stripe… This takes a few seconds; the page updates on its own.</p>
+			return (
+				<p>
+					<Translate id="license.issued.polling">
+						Confirming your payment with Stripe… This takes a few seconds; the page updates on its own.
+					</Translate>
+				</p>
+			)
 		case "issued":
 			return <Issued claim={state.claim} />
 		case "waiting_too_long":
 			return (
 				<p>
-					Your payment is recorded but the key is not ready yet. It arrives by email on its own. If it has not arrived
-					within an hour, write to {supportLink(`License not issued for ${sessionID}`)} with your session id{" "}
-					<code>{sessionID}</code>.
+					<Translate
+						id="license.issued.waitingTooLong"
+						values={{
+							support: supportLink(`License not issued for ${sessionID}`),
+							sessionID: <code>{sessionID}</code>,
+						}}
+					>
+						{
+							"Your payment is recorded but the key is not ready yet. It arrives by email on its own. If it has not arrived within an hour, write to {support} with your session id {sessionID}."
+						}
+					</Translate>
 				</p>
 			)
 		case "revoked":
-			return <p>This license has been revoked. Write to {supportLink(`Revoked license ${sessionID}`)}.</p>
+			return (
+				<p>
+					<Translate id="license.issued.revoked" values={{ support: supportLink(`Revoked license ${sessionID}`) }}>
+						{"This license has been revoked. Write to {support}."}
+					</Translate>
+				</p>
+			)
 		case "not_found":
 			return (
 				<p>
-					Stripe does not know this session. Use the link Stripe sent you, or write to{" "}
-					{supportLink(`Unknown session ${sessionID}`)}.
+					<Translate id="license.issued.notFound" values={{ support: supportLink(`Unknown session ${sessionID}`) }}>
+						{"Stripe does not know this session. Use the link Stripe sent you, or write to {support}."}
+					</Translate>
 				</p>
 			)
 		default:
 			return (
-				<p>The license service did not answer. The key arrives by email on its own; reload this page to try again.</p>
+				<p>
+					<Translate id="license.issued.serviceUnavailable">
+						The license service did not answer. The key arrives by email on its own; reload this page to try again.
+					</Translate>
+				</p>
 			)
 	}
 }

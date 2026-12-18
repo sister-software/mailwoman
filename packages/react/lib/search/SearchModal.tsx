@@ -29,7 +29,7 @@ import {
 } from "react"
 
 import { useDebouncedValue } from "#common/useDebouncedValue"
-import { type MailwomanUIMessages, useMailwomanI18n } from "#i18n"
+import { type MailwomanUIMessageKey, type MailwomanUIMessages, useMailwomanI18n } from "#i18n"
 
 import { queryTokens } from "./tokens.ts"
 import type { SearchHit, SearchResponse } from "./types.ts"
@@ -78,7 +78,6 @@ const DEBOUNCE_MS = 150
  */
 const LOADING_ANNOUNCE_MS = 300
 const MAX_QUERY_LENGTH = 200
-const DEFAULT_CATEGORY = "Documentation"
 const RECENT_LIMIT = 5
 
 /**
@@ -88,18 +87,23 @@ export function hitHref(hit: Pick<SearchHit, "url" | "anchor">): string {
 	return hit.anchor === "" ? hit.url : `${hit.url}#${hit.anchor}`
 }
 
-function statusText(status: Status): string {
-	if (status.kind === "failed") return "Search is unavailable. Try again in a moment."
+function statusText(
+	status: Status,
+	t: (key: MailwomanUIMessageKey, values?: Record<string, string | number>) => string
+): string {
+	if (status.kind === "failed") return t("search.statusFailed")
 
-	if (status.kind === "loading") return "Loading the search index…"
+	if (status.kind === "loading") return t("search.statusLoading")
 
 	if (status.kind === "idle") return ""
 
 	const { response } = status
 
-	if (!response.hits.length) return `No results for “${response.query}”.`
+	if (!response.hits.length) return t("search.noResults", { query: response.query })
 
-	return response.hits.length === 1 ? "1 result." : `${response.hits.length} results.`
+	return response.hits.length === 1
+		? t("search.statusOneResult")
+		: t("search.statusCount", { count: response.hits.length })
 }
 
 /**
@@ -299,12 +303,14 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey, mess
 	// The announcement reports a slow request while the last results stay on screen.
 	const announced: Status = loading && debounced !== "" ? { kind: "loading" } : status
 
+	const defaultCategory = t("search.defaultCategory")
+
 	const groups = useMemo(() => {
 		const hits = response?.hits ?? []
 		const byCategory = new Map<string, SearchHit[]>()
 
 		for (const hit of hits) {
-			const category = hit.hierarchy[0] ?? DEFAULT_CATEGORY
+			const category = hit.hierarchy[0] ?? defaultCategory
 
 			byCategory.set(category, [...(byCategory.get(category) ?? []), hit])
 		}
@@ -325,7 +331,7 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey, mess
 		}
 
 		return result
-	}, [response])
+	}, [response, defaultCategory])
 
 	// An empty field lists the recent hits as the options, so the arrow keys and Enter reach them.
 	const showRecent = trimmed === "" && recent.length > 0
@@ -569,7 +575,7 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey, mess
 
 			<footer className="mw-search__footer">
 				<p aria-live="polite" className="mw-search__status">
-					{statusText(announced)}
+					{statusText(announced, t)}
 				</p>
 				<ul className="mw-search__hints" aria-label={t("search.shortcutsLabel")}>
 					<li>

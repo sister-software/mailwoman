@@ -11,6 +11,7 @@
 import { useLocation } from "@docusaurus/router"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
+import { getBestMatchLocale } from "@mailwoman/core/locale/display"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
 import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
 import { type ReactNode, useSyncExternalStore } from "react"
@@ -66,8 +67,7 @@ function resolveSuggestedLocale(
 	if (preferredHeader === "ssr" || preferredHeader === "dismissed" || !preferredHeader) return null
 
 	for (const raw of preferredHeader.split(",")) {
-		const tag = raw.trim().toLowerCase()
-		const candidate = locales.find((loc) => loc.toLowerCase() === tag || loc.toLowerCase() === tag.split("-")[0])
+		const candidate = getBestMatchLocale(raw, locales, defaultLocale)
 
 		if (!candidate) continue
 
@@ -83,7 +83,7 @@ function resolveSuggestedLocale(
 
 export function LocaleSuggestionBanner(): ReactNode {
 	const {
-		i18n: { currentLocale, defaultLocale, locales },
+		i18n: { currentLocale, defaultLocale, locales, localeConfigs },
 	} = useDocusaurusContext()
 
 	const { pathname } = useLocation()
@@ -121,8 +121,10 @@ export function LocaleSuggestionBanner(): ReactNode {
 		}
 	}
 
+	const suggestedDir = localeConfigs[suggestedLocale]?.direction ?? "ltr"
+
 	return (
-		<aside className={styles.banner} lang={suggestedLocale} role="region" aria-label={copy.prompt}>
+		<aside className={styles.banner} lang={suggestedLocale} dir={suggestedDir} role="region" aria-label={copy.prompt}>
 			<a className={styles.bannerLink} href={targetHref}>
 				{copy.action}
 			</a>

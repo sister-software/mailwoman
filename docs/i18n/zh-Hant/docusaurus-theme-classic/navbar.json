@@ -1,0 +1,38 @@
+{
+	"title": {
+		"message": "Mailwoman",
+		"description": "The title in the navbar"
+	},
+	"logo.alt": {
+		"message": "Mailwoman 〒 印章標誌",
+		"description": "The alt text of navbar logo"
+	},
+	"item.label.Features": {
+		"message": "功能",
+		"description": "Navbar item with label Features"
+	},
+	"item.label.Compare": {
+		"message": "比較",
+		"description": "Navbar item with label Compare"
+	},
+	"item.label.Developers": {
+		"message": "開發者",
+		"description": "Navbar item with label Developers"
+	},
+	"item.label.Resources": {
+		"message": "資源",
+		"description": "Navbar item with label Resources"
+	},
+	"item.label.Pricing": {
+		"message": "定價",
+		"description": "Navbar item with label Pricing"
+	},
+	"item.label.Try the geocoder": {
+		"message": "試用地理編碼器",
+		"description": "Navbar item with label Try the geocoder"
+	},
+	"item.label.GitHub": {
+		"message": "GitHub",
+		"description": "Navbar item with label GitHub"
+	}
+}

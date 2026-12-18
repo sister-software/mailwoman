@@ -8,9 +8,11 @@
  */
 
 import Link from "@docusaurus/Link"
+import Translate, { translate } from "@docusaurus/Translate"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { PRICE_MONTHLY, shopPlan } from "@mailwoman/license/product/plans"
 import clsx from "clsx"
-import { useId, useState, type ReactNode } from "react"
+import { useId, useMemo, useState, type ReactNode } from "react"
 
 import { useAnimateOnceInView } from "../../hooks/in-view.ts"
 import { monthlyCost, oldestReading, ProviderRates, type ProviderRate } from "./rates.ts"
@@ -44,9 +46,13 @@ const toRequests = (step: number) => {
 const toStep = (requests: number) =>
 	Math.round(((Math.log10(Math.max(requests, 1)) - MIN_EXPONENT) / (MAX_EXPONENT - MIN_EXPONENT)) * STEPS)
 
-const count = new Intl.NumberFormat("en-US")
-const compactCount = new Intl.NumberFormat("en-US", { notation: "compact" })
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+function createFormatters(locale: string) {
+	return {
+		count: new Intl.NumberFormat(locale),
+		compactCount: new Intl.NumberFormat(locale, { notation: "compact" }),
+		dollars: new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
+	}
+}
 
 export interface PricingCalculatorProps {
 	/**
@@ -83,20 +89,29 @@ export function PricingSources({
 }): ReactNode {
 	return (
 		<div className={styles.standaloneSources}>
-			<ul className={styles.sources} aria-label="Pricing sources">
+			<ul
+				className={styles.sources}
+				aria-label={translate({ id: "pricingCalc.sourcesLabel", message: "Pricing sources" })}
+			>
 				{rates.map((rate) => (
 					<li key={rate.id} id={`${anchorID}-${rate.id}`}>
 						<span aria-hidden="true">† </span>
 						<a href={rate.sourceURL} rel="noopener">
 							{rate.provider} · {rate.product}
 						</a>
-						{` — list rate, read ${rate.retrievedOn}.`}
+						{translate(
+							{ id: "pricingCalc.listRateRead", message: " — list rate, read {date}." },
+							{ date: rate.retrievedOn }
+						)}
 					</li>
 				))}
 			</ul>
 			<p className={styles.fine}>
-				Estimates use the cited list prices (oldest source: {oldestReading(rates)}). Credits, taxes, and negotiated
-				rates are excluded.
+				<Translate id="pricingCalc.fine" values={{ date: oldestReading(rates) }}>
+					{
+						"Estimates use the cited list prices (oldest source: {date}). Credits, taxes, and negotiated rates are excluded."
+					}
+				</Translate>
 			</p>
 		</div>
 	)
@@ -117,6 +132,11 @@ export const PricingCalculator = ({
 	hideSources = false,
 	sourcesAnchorID,
 }: PricingCalculatorProps = {}): ReactNode => {
+	const {
+		i18n: { currentLocale },
+	} = useDocusaurusContext()
+
+	const { count, compactCount, dollars } = useMemo(() => createFormatters(currentLocale), [currentLocale])
 	const [requests, setRequests] = useState(defaultRequests)
 	const [view, setView] = useState<CalculatorView>("geocoding")
 	// The handle retains its raw position because distinct positions can round to the same request count.
@@ -181,9 +201,13 @@ export const PricingCalculator = ({
 			<div className={styles.controls}>
 				<div className={styles.controlsHeader}>
 					<label htmlFor={inputID} className={styles.label}>
-						Monthly address lookups
+						<Translate id="pricingCalc.monthlyLookups">Monthly address lookups</Translate>
 					</label>
-					<div className={styles.presets} role="group" aria-label="Common monthly lookup volumes">
+					<div
+						className={styles.presets}
+						role="group"
+						aria-label={translate({ id: "pricingCalc.presetsLabel", message: "Common monthly lookup volumes" })}
+					>
 						{VOLUME_PRESETS.map((preset) => (
 							<button
 								key={preset}
@@ -212,8 +236,14 @@ export const PricingCalculator = ({
 				/>
 				<input
 					id={rangeID}
-					aria-label="Monthly address lookups, logarithmic scale"
-					aria-valuetext={`${count.format(requests)} addresses per month`}
+					aria-label={translate({
+						id: "pricingCalc.rangeLabel",
+						message: "Monthly address lookups, logarithmic scale",
+					})}
+					aria-valuetext={translate(
+						{ id: "pricingCalc.rangeValueText", message: "{count} addresses per month" },
+						{ count: count.format(requests) }
+					)}
 					className={styles.range}
 					type="range"
 					list={`${rangeID}-markers`}
@@ -240,7 +270,11 @@ export const PricingCalculator = ({
 					))}
 				</div>
 				{providerIDs == null && (
-					<div className={styles.viewTabs} role="tablist" aria-label="Filter provider category">
+					<div
+						className={styles.viewTabs}
+						role="tablist"
+						aria-label={translate({ id: "pricingCalc.filterCategory", message: "Filter provider category" })}
+					>
 						{VIEW_TABS.map((tab) => (
 							<button
 								key={tab.id}
@@ -250,7 +284,7 @@ export const PricingCalculator = ({
 								className={clsx(styles.viewTab, view === tab.id && styles.viewTabActive)}
 								onClick={() => setView(tab.id)}
 							>
-								{tab.label}
+								{translate({ id: `pricingCalc.tab.${tab.id}`, message: tab.label })}
 							</button>
 						))}
 					</div>
@@ -260,12 +294,14 @@ export const PricingCalculator = ({
 			<table className={styles.table}>
 				<thead>
 					<tr>
-						<th scope="col">Provider</th>
+						<th scope="col">
+							<Translate id="pricingCalc.col.provider">Provider</Translate>
+						</th>
 						<th scope="col" className={styles.barCol}>
-							Relative monthly bill
+							<Translate id="pricingCalc.col.relativeBill">Relative monthly bill</Translate>
 						</th>
 						<th scope="col" className={styles.amount}>
-							Monthly cost (USD)
+							<Translate id="pricingCalc.col.monthlyCost">Monthly cost (USD)</Translate>
 						</th>
 					</tr>
 				</thead>
@@ -278,7 +314,7 @@ export const PricingCalculator = ({
 									<span className={styles.attrPill}>{rate.storageBadge}</span>
 									{!compact && rate.comparePath != null && (
 										<Link to={rate.comparePath} className={styles.compareLink}>
-											Compare →
+											<Translate id="pricingCalc.compareLink">Compare →</Translate>
 										</Link>
 									)}
 								</span>
@@ -288,8 +324,14 @@ export const PricingCalculator = ({
 										<a
 											href={`#${sourcesID}-${rate.id}`}
 											className={styles.sourceMarker}
-											aria-label={`Pricing source for ${rate.provider}, ${rate.product}`}
-											title={`List rate, read ${rate.retrievedOn}`}
+											aria-label={translate(
+												{ id: "pricingCalc.sourceAriaLabel", message: "Pricing source for {provider}, {product}" },
+												{ provider: rate.provider, product: rate.product }
+											)}
+											title={translate(
+												{ id: "pricingCalc.sourceTitle", message: "List rate, read {date}" },
+												{ date: rate.retrievedOn }
+											)}
 										>
 											†
 										</a>
@@ -302,7 +344,9 @@ export const PricingCalculator = ({
 										<div className={styles.barFill} style={{ width: barWidth(cost) }} />
 									</div>
 								) : (
-									<span className={styles.quoteDash}>Custom tier</span>
+									<span className={styles.quoteDash}>
+										<Translate id="pricingCalc.customTier">Custom tier</Translate>
+									</span>
 								)}
 							</td>
 							<td className={styles.amount}>
@@ -311,7 +355,9 @@ export const PricingCalculator = ({
 										{dollars.format(cost)}
 									</span>
 								) : (
-									<span className={styles.quoteText}>Quote on request</span>
+									<span className={styles.quoteText}>
+										<Translate id="pricingCalc.quoteOnRequest">Quote on request</Translate>
+									</span>
 								)}
 							</td>
 						</tr>
@@ -322,11 +368,15 @@ export const PricingCalculator = ({
 						<th scope="row">
 							<span className={styles.providerRow}>
 								<span className={styles.provider}>Mailwoman</span>
-								<span className={styles.attrPillOurs}>Permanent storage · Local PII · Neural parser</span>
+								<span className={styles.attrPillOurs}>
+									<Translate id="pricingCalc.mailwomanBadge">Permanent storage · Local PII · Neural parser</Translate>
+								</span>
 							</span>
 							<span className={styles.product}>
-								Commercial license, unlimited lookups (&lt; 250 employees &amp; &lt; $10M revenue; excludes hosting
-								&amp; data)
+								<Translate id="pricingCalc.mailwomanProduct">
+									Commercial license, unlimited lookups (&lt; 250 employees &amp; &lt; $10M revenue; excludes hosting
+									&amp; data)
+								</Translate>
 							</span>
 						</th>
 						<td className={styles.barCol}>
@@ -348,54 +398,67 @@ export const PricingCalculator = ({
 					{typeof headlineRow.monthlySavings === "number" && headlineRow.monthlySavings > 0 ? (
 						<>
 							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month vs. {headlineRow.rate.provider}
+								<Translate
+									id="pricingCalc.summary.vsProvider"
+									values={{ lookups: count.format(requests), provider: headlineRow.rate.provider }}
+								>
+									{"At {lookups} lookups/month vs. {provider}"}
+								</Translate>
 							</span>
 							<strong className={styles.summaryFigure}>
-								Save {dollars.format(headlineRow.monthlySavings)}/mo ({dollars.format(headlineRow.monthlySavings * 12)}
-								/yr)
+								<Translate
+									id="pricingCalc.summary.save"
+									values={{
+										monthly: dollars.format(headlineRow.monthlySavings),
+										yearly: dollars.format(headlineRow.monthlySavings * 12),
+									}}
+								>
+									{"Save {monthly}/mo ({yearly}/yr)"}
+								</Translate>
 							</strong>
 						</>
 					) : headlineRow.cost == null ? (
 						<>
 							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} requires a custom sales quote
+								<Translate
+									id="pricingCalc.summary.quoteRequired"
+									values={{ lookups: count.format(requests), provider: headlineRow.rate.provider }}
+								>
+									{"At {lookups} lookups/month, {provider} requires a custom sales quote"}
+								</Translate>
 							</span>
-							<strong className={styles.summaryFigure}>Mailwoman stays {PRICE_MONTHLY}/mo</strong>
+							<strong className={styles.summaryFigure}>
+								<Translate id="pricingCalc.summary.staysFlat" values={{ price: PRICE_MONTHLY }}>
+									{"Mailwoman stays {price}/mo"}
+								</Translate>
+							</strong>
 						</>
 					) : (
 						<>
 							<span className={styles.summaryLabel}>
-								At {count.format(requests)} lookups/month, {headlineRow.rate.provider} lists at{" "}
-								{dollars.format(headlineRow.cost)}/mo (with {headlineRow.rate.storageBadge.toLowerCase()})
+								<Translate
+									id="pricingCalc.summary.listsAt"
+									values={{
+										lookups: count.format(requests),
+										provider: headlineRow.rate.provider,
+										cost: dollars.format(headlineRow.cost),
+										badge: headlineRow.rate.storageBadge.toLowerCase(),
+									}}
+								>
+									{"At {lookups} lookups/month, {provider} lists at {cost}/mo (with {badge})"}
+								</Translate>
 							</span>
 							<strong className={styles.summaryFigure}>
-								Mailwoman is Free (AGPL) or {PRICE_MONTHLY}/mo · permanent storage &amp; local VPC/browser runtime
+								<Translate id="pricingCalc.summary.freeOrFlat" values={{ price: PRICE_MONTHLY }}>
+									{"Mailwoman is Free (AGPL) or {price}/mo · permanent storage & local VPC/browser runtime"}
+								</Translate>
 							</strong>
 						</>
 					)}
 				</div>
 			)}
 
-			{!hideSources && (
-				<>
-					<ul className={styles.sources} aria-label="Pricing sources">
-						{visibleRates.map((rate) => (
-							<li key={rate.id} id={`${sourcesID}-${rate.id}`}>
-								<span aria-hidden="true">† </span>
-								<a href={rate.sourceURL} rel="noopener">
-									{rate.provider} · {rate.product}
-								</a>
-								{` — list rate, read ${rate.retrievedOn}.`}
-							</li>
-						))}
-					</ul>
-
-					<p className={styles.fine}>
-						Estimates use the cited list prices (oldest source: {oldestReading(visibleRates)}). Credits, taxes, and
-						negotiated rates are excluded.
-					</p>
-				</>
-			)}
+			{!hideSources && <PricingSources rates={visibleRates} anchorID={sourcesID} />}
 		</div>
 	)
 }

@@ -3,6 +3,7 @@
 
 import "#shared/maplibre/worker/index"
 import { useColorMode } from "@docusaurus/theme-common"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { CoverageSequentialRamp } from "@mailwoman/cartographer/coverage"
 import {
 	createJurisdictionSource,
@@ -57,11 +58,20 @@ export default function CountryGuidesMap({
 	const mapRef = useRef<MapRef>(null)
 	const hoverFrameRef = useRef<number | null>(null)
 	const { colorMode } = useColorMode()
+
+	const {
+		i18n: { currentLocale },
+	} = useDocusaurusContext()
+
 	const [unavailable, setUnavailable] = useState(false)
 	const [hoveredGuide, setHoveredGuide] = useState<CountryGuideSummary | null>(null)
 
 	const byCode = useMemo(() => new Map(countries.map((country) => [country.code, country])), [countries])
-	const mapStyle = useMemo(() => createDocsBasemapStyle({ lang: "en", colorMode, variant: "choropleth" }), [colorMode])
+
+	const mapStyle = useMemo(
+		() => createDocsBasemapStyle({ lang: currentLocale, colorMode, variant: "choropleth" }),
+		[colorMode, currentLocale]
+	)
 
 	const beforeID = useMemo(() => firstSymbolLayerID(mapStyle), [mapStyle])
 

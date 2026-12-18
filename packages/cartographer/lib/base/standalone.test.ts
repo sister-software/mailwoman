@@ -5,7 +5,13 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, it } from "vitest"
 
-import { BASEMAP_STYLE_NAMES, createBasemapStyle, createNativeBasemapStyle, isBasemapLanguage } from "#base/standalone"
+import {
+	BASEMAP_STYLE_NAMES,
+	createBasemapStyle,
+	createNativeBasemapStyle,
+	isBasemapLanguage,
+	normalizeBasemapLanguage,
+} from "#base/standalone"
 import { MailwomanBaseTileSetID } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL } from "#styles/assets"
 
@@ -40,13 +46,35 @@ describe("createBasemapStyle", () => {
 		expect(createBasemapStyle({ tileJSON, style: "mailwoman-dark" }).sprite).toMatch(/\/sprites\/v4\/dark$/)
 	})
 
-	it("labels in the requested language and refuses a malformed tag", () => {
+	it("labels in the requested language, normalizes regional tags, and refuses a malformed tag", () => {
 		const labels = stringifyJSON(createBasemapStyle({ tileJSON, lang: "ja" }).layers)
+		const ptLabels = stringifyJSON(createBasemapStyle({ tileJSON, lang: "pt-BR" }).layers)
+		const zhHansLabels = stringifyJSON(createBasemapStyle({ tileJSON, lang: "zh-Hans" }).layers)
 
 		expect(labels).toContain("name:ja")
+		expect(ptLabels).toContain("name:pt")
+		expect(ptLabels).not.toContain("name:pt-BR")
+		expect(zhHansLabels).toContain("name:zh-Hans")
 		expect(isBasemapLanguage("zh-Hans")).toBe(true)
 		expect(isBasemapLanguage("en;drop")).toBe(false)
 		expect(() => createBasemapStyle({ tileJSON, lang: "EN" })).toThrow(/invalid language tag/)
+	})
+})
+
+describe("normalizeBasemapLanguage", () => {
+	it("maps regional tags to Protomaps tile languages and preserves Han script variants", () => {
+		expect(normalizeBasemapLanguage(undefined)).toBe("en")
+		expect(normalizeBasemapLanguage("")).toBe("en")
+		expect(normalizeBasemapLanguage("pt-BR")).toBe("pt")
+		expect(normalizeBasemapLanguage("zh-Hans")).toBe("zh-Hans")
+		expect(normalizeBasemapLanguage("zh-Hant")).toBe("zh-Hant")
+		expect(normalizeBasemapLanguage("zh-CN")).toBe("zh-Hans")
+		expect(normalizeBasemapLanguage("zh-TW")).toBe("zh-Hant")
+		expect(normalizeBasemapLanguage("zh")).toBe("zh-Hans")
+		expect(normalizeBasemapLanguage("ar-SA")).toBe("ar")
+		expect(normalizeBasemapLanguage("ko-KR")).toBe("ko")
+		expect(normalizeBasemapLanguage("it-CH")).toBe("it")
+		expect(normalizeBasemapLanguage("xx-YY")).toBe("en")
 	})
 })
 
@@ -77,4 +105,42 @@ describe("createNativeBasemapStyle hero variant", () => {
 			})
 		}
 	)
+
+	it("prefers name:<lang> with local and English fallbacks when lang is supplied", () => {
+		const ptSpec = createNativeBasemapStyle({
+			tiles: tileJSON.tiles,
+			colorMode: "light",
+			variant: "hero",
+			lang: "pt-BR",
+		})
+
+		expect(validateStyleMin(ptSpec)).toEqual([])
+
+		const placeLayer = ptSpec.layers.find((layer) => layer.id === "places_locality")
+
+		expect(placeLayer?.type === "symbol" ? placeLayer.layout?.["text-field"] : null).toEqual([
+			"coalesce",
+			["get", "name:pt"],
+			["get", "name"],
+			["get", "name:en"],
+		])
+
+		const zhSpec = createNativeBasemapStyle({
+			tiles: tileJSON.tiles,
+			colorMode: "dark",
+			variant: "hero",
+			lang: "zh-Hant",
+		})
+
+		expect(validateStyleMin(zhSpec)).toEqual([])
+
+		const countryLayer = zhSpec.layers.find((layer) => layer.id === "places_country")
+
+		expect(countryLayer?.type === "symbol" ? countryLayer.layout?.["text-field"] : null).toEqual([
+			"coalesce",
+			["get", "name:zh-Hant"],
+			["get", "name"],
+			["get", "name:en"],
+		])
+	})
 })
