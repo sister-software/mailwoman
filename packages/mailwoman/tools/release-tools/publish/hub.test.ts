@@ -111,6 +111,62 @@ describe("planHFModelRepoFiles", () => {
 			"postcode-prefix-us.bin",
 			"pair-index-us.bin",
 		])
+	})
+
+	it("includes localized sibling README.*.md files beside the primary README.md", async () => {
+		await using dir = await temporaryDirectory("mw-hf-hub-i18n-")
+		const model = dir.path("model.onnx")
+		const card = dir.path("model-card.json")
+		const readme = dir.path("README.md")
+		const readmeDe = dir.path("README.de.md")
+		const readmeJa = dir.path("README.ja.md")
+
+		await Promise.all([
+			writeLocalTextFile("onnx-bytes", model),
+			writeLocalJSONFile({ version: "12.0.0", encoder: "byte-stem" }, card),
+			writeLocalTextFile("# Model Card\n", readme),
+			writeLocalTextFile("# Modellkarte\n", readmeDe),
+			writeLocalTextFile("# モデルカード\n", readmeJa),
+		])
+
+		const plan = await planHFModelRepoFiles({
+			version: "12.0.0",
+			locale: "en-us",
+			repoID: "sister-software/mailwoman-en-us",
+			model: model.toString(),
+			modelCard: card.toString(),
+			readme: readme.toString(),
+		})
+
+		expect(plan.files.map((file) => file.remoteName)).toEqual([
+			"model.onnx",
+			"model-card.json",
+			"README.md",
+			"README.de.md",
+			"README.ja.md",
+		])
+	})
+
+	it("builds upload args matching the planned delete pattern", async () => {
+		await using dir = await temporaryDirectory("mw-hf-hub-args-")
+		const model = dir.path("model.onnx")
+		const card = dir.path("model-card.json")
+		const readme = dir.path("README.md")
+
+		await Promise.all([
+			writeLocalTextFile("onnx-bytes", model),
+			writeLocalJSONFile({ version: "12.0.0", encoder: "byte-stem" }, card),
+			writeLocalTextFile("# Model Card\n", readme),
+		])
+
+		const plan = await planHFModelRepoFiles({
+			version: "12.0.0",
+			locale: "en-us",
+			repoID: "sister-software/mailwoman-en-us",
+			model: model.toString(),
+			modelCard: card.toString(),
+			readme: readme.toString(),
+		})
 
 		expect(buildHFUploadArgs(plan, "/tmp/stage")).toEqual([
 			"upload",

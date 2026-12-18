@@ -146,18 +146,6 @@ function findFrontmatterEndOffset(text: string): number | null {
 	return null
 }
 
-async function hasAnyLocalizedREADME(directory: string): Promise<boolean> {
-	for (const spec of README_LOCALE_SPECS) {
-		if (spec.isDefault) continue
-
-		if (await pathExists(resolvePath(directory, spec.file))) {
-			return true
-		}
-	}
-
-	return false
-}
-
 async function checkREADMESet(
 	repoRoot: string,
 	relativeDirectory: string,
@@ -260,8 +248,8 @@ async function checkPublishedPackageManifest(repoRoot: string, workspaceDirector
 /**
  * The `readme-i18n` repository check.
  *
- * Checks the repository root unconditionally.
- * Checks each published workspace and Hugging Face card that ships localized READMEs.
+ * Checks the repository root, every published workspace in `.release-it.json`,
+ * and every Hugging Face card directory under `hf-publish/` unconditionally.
  */
 export const readmeI18nCheck: RepoCheck = {
 	id: "readme-i18n",
@@ -285,10 +273,6 @@ export const readmeI18nCheck: RepoCheck = {
 			const publishedWorkspaces = releaseConfig.plugins?.["@release-it-plugins/workspaces"]?.workspaces ?? []
 
 			for (const workspaceDirectory of publishedWorkspaces) {
-				const absoluteDirectory = resolvePath(repoRoot, workspaceDirectory)
-
-				if (!(await hasAnyLocalizedREADME(absoluteDirectory))) continue
-
 				diagnostics.push(
 					...(await checkREADMESet(repoRoot, workspaceDirectory, {
 						useGitHubBlobOnEnglish: true,
@@ -307,9 +291,6 @@ export const readmeI18nCheck: RepoCheck = {
 
 			for (const absoluteREADME of hfREADMEs) {
 				const cardDirectory = dirname(relative(repoRoot, absoluteREADME))
-				const absoluteDirectory = resolvePath(repoRoot, cardDirectory)
-
-				if (!(await hasAnyLocalizedREADME(absoluteDirectory))) continue
 
 				diagnostics.push(
 					...(await checkREADMESet(repoRoot, cardDirectory, {
