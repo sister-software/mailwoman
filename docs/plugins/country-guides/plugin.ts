@@ -8,11 +8,21 @@
  */
 
 import type { LoadContext, Plugin } from "@docusaurus/types"
-import { normalizeUrl } from "@docusaurus/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 
 import type { CountryGuidesBuildOutput } from "./types.ts"
+
+function joinBaseURL(baseURL: string, ...segments: string[]): string {
+	const prefix = baseURL.replace(/\/+$/, "")
+
+	const tail = segments
+		.map((part) => part.replaceAll(/^\/+|\/+$/g, ""))
+		.filter(Boolean)
+		.join("/")
+
+	return tail ? `${prefix}/${tail}` : `${prefix || ""}/`
+}
 
 /**
  * Node's native loader resolves workspace `#` imports without jiti loader drift.
@@ -49,7 +59,7 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 			)
 
 			addRoute({
-				path: normalizeUrl([context.baseUrl, "addresses"]),
+				path: joinBaseURL(context.baseUrl, "addresses"),
 				component: resolvePath(context.siteDir, "src/components/CountryGuides/CountryIndexPage.tsx").toString(),
 				exact: true,
 				modules: {
@@ -61,7 +71,7 @@ export default function countryGuidesPlugin(context: LoadContext): Plugin<Countr
 				const countryPath = await createData(`country-${country.slug}.json`, stringifyJSON(country))
 
 				addRoute({
-					path: normalizeUrl([context.baseUrl, "addresses", country.slug]),
+					path: joinBaseURL(context.baseUrl, "addresses", country.slug),
 					component: resolvePath(context.siteDir, "src/components/CountryGuides/CountryDetailPage.tsx").toString(),
 					exact: true,
 					modules: {

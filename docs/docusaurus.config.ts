@@ -61,8 +61,10 @@ const buildTimeDisplay = (() => {
 	return `${Y}-${M}-${D} ${h}:${m} UTC`
 })()
 
+// country-branch: Docusaurus sets DOCUSAURUS_CURRENT_LOCALE per UI language build, defaulting to English.
 // oxlint-disable-next-line sister-software/no-process-globals -- Docusaurus injects DOCUSAURUS_CURRENT_LOCALE per locale build.
 const currentLocale = process.env.DOCUSAURUS_CURRENT_LOCALE ?? "en"
+// country-branch: English glossary auto-linking applies exclusively to English docs pages.
 const isDefaultLocale = currentLocale === "en"
 
 // Docusaurus loads this file as CommonJS through jiti, so `__dirname` is the docs workspace.

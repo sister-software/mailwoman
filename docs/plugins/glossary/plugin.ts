@@ -30,7 +30,6 @@
  */
 
 import type { LoadContext, Plugin } from "@docusaurus/types"
-import { normalizeUrl } from "@docusaurus/utils"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type {
@@ -191,7 +190,7 @@ export default function mailwomanGlossaryPlugin(context: LoadContext, options: M
 	const { noAutoLink = [], ...baseOptions } = options
 	const base = baseGlossaryPlugin(context, baseOptions as BaseGlossaryPluginOptions) as Plugin
 	const { routePath: rawRoutePath = "/glossary" } = options
-	const routePath = normalizeUrl([context.baseUrl, rawRoutePath])
+	const routePath = `${context.baseUrl.replace(/\/+$/, "")}/${rawRoutePath.replace(/^\/+/, "")}`
 	const tagsPath = resolvePath(context.siteDir, "tags.yml")
 
 	// Computed in contentLoaded, consumed in allContentLoaded (lifecycle order guarantees this).
