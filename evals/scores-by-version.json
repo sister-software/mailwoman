@@ -1860,6 +1860,48 @@
 				}
 			},
 			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.4.0-bytestem-global-v094-s42/eval-v900-base-int8]"
+		},
+		{
+			"run_id": "v9-5-0-bytestem-global-v095-20261219",
+			"model_version": "13.1.0",
+			"model_path": "@mailwoman/neural-weights-en-us@13.1.0",
+			"corpus_version": "v0.9.5-compact",
+			"corpus_sha256": "see the shipped model-card corpus_version (practiced-shape pointer, not a digest)",
+			"tokenizer_md5": "5a1759ca2a384ab7fe1ac2166399106c",
+			"eval_set_version": "promotion-eval battery (v9.0.0-base): golden v0.1.2 + real-OOD + arena perturb",
+			"eval_set_sha256": "per-file, see data/eval/external",
+			"trained_at": "2026-12-19",
+			"hardware": "NVIDIA A100-SXM4-40GB (Modal cloud)",
+			"training_steps": 84500,
+			"training_wall_clock_seconds": 0,
+			"metrics": {
+				"us": {
+					"postcode": 98.2,
+					"country_homograph": 96.2,
+					"micro": 89.7,
+					"locality": 90.2,
+					"region": 92.4,
+					"street": 79.5,
+					"street_prefix": 100,
+					"street_suffix": 100,
+					"unit": 100,
+					"po_box_real": 100,
+					"intersection_real": 100
+				},
+				"fr": {
+					"postcode": 99.9,
+					"house_number": 99.7,
+					"region": 89.8,
+					"cedex_real": 100
+				},
+				"de": {
+					"native_locality_anchor_on": 91.6
+				},
+				"arena": {
+					"perturb": 88
+				}
+			},
+			"notes": "[graded_artifact=weights-cache; check=v9.0.0-base; out-dir=/mnt/mw/runs/v9.5.0-bytestem-global-v095-s42/eval-v900-base-int8]"
 		}
 	]
 }

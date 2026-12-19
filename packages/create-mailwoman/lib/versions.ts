@@ -14,7 +14,7 @@ import { resolve } from "node:path"
 /**
  * Published global neural model version used by browser asset staging scripts.
  */
-export const DEFAULT_MODEL_VERSION = "12.6.0"
+export const DEFAULT_MODEL_VERSION = "13.1.0"
 
 /**
  * Third-party devDependency floors kept aligned with the tested monorepo toolchain.

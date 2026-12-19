@@ -5,7 +5,7 @@
 		{ "country": "US", "input": "ja-Jpan", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "FR", "input": "fr-Latn", "embeddedNameScripts": [], "depth": "address-point" },
 		{ "country": "GB", "input": "en-Latn", "embeddedNameScripts": [], "depth": "locality" },
-		{ "country": "IN", "input": "en-Latn", "embeddedNameScripts": [], "depth": "locality" },
+		{ "country": "IN", "input": "en-Latn", "embeddedNameScripts": [], "depth": "street" },
 		{ "country": "NZ", "input": "en-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "DE", "input": "de-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "ES", "input": "es-Latn", "embeddedNameScripts": [], "depth": "locality" },

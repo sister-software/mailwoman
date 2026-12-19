@@ -49,9 +49,9 @@ metrics:
   <a href="./README.ko.md"><img src="https://mailwoman.post/img/badges/lang-ko-inactive.svg" alt="한국어"></a>
 </p>
 
-# Mailwoman — Neural Address Parser (v12.6.0)
+# Mailwoman — Neural Address Parser (v13.1.0)
 
-Mailwoman is a calibrated, retrieval-augmented postal-address parser that runs in Node.js via `onnxruntime-node` and in browsers and Cloudflare Workers via Mailwoman's Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`). Release `v12.6.0` (`v9.4.0-bytestem-global-v094-s42`, seed 42, step 80,000) is the unified global multi-scale byte-CNN stem model trained across Latin, Cyrillic, Arabic, Indic, and all seven CJK corpora (Japan, South Korea, Taiwan, and China), extending `v0.9.3-compact` with rebuilt South Asian register extracts (`rendered-pk-register` and `rendered-bd-register`), new `rendered-vn-register`, and `fragment-street-locality` across 35 countries while keeping the 2-dim route-designator channel (`route.rca1`), CC0 QRank soft-target outcome supervision, `street-type-lexicon-v4.json`, and postcode anchor binaries for `de-de`, `es-es`, and `it-it`. It ships on npm as `@mailwoman/neural-weights-en-us@12.6.0` (the base global weights graph shared across Mailwoman's locale overlays).
+Mailwoman is a calibrated, retrieval-augmented postal-address parser that runs in Node.js via `onnxruntime-node` and in browsers and Cloudflare Workers via Mailwoman's Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`). Release `v13.1.0` (`v9.5.0-bytestem-global-v095-s42`, seed 42, step 84,500) is the unified global multi-scale byte-CNN stem model trained across Latin, Cyrillic, Arabic, Indic, and all seven CJK corpora (Japan, South Korea, Taiwan, and China), extending `v0.9.4-compact` with `overture-places-in` (815,497 rows), `rendered-in-register` (23,612 rows), and rebuilt `osm-in` (57,169 rows) to lift India epoch draws 16.1x while keeping the 2-dim route-designator channel (`route.rca1`), CC0 QRank soft-target outcome supervision, `street-type-lexicon-v4.json`, and postcode anchor binaries for `de-de`, `es-es`, and `it-it`. It ships on npm as `@mailwoman/neural-weights-en-us@13.1.0` (the base global weights graph shared across Mailwoman's locale overlays).
 
 - **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman
 - **Full geocoder and map**: https://earth.mailwoman.post
@@ -103,17 +103,17 @@ The loader reads `crf-transitions.json`, `semi-crf-transitions.json`, `anchor-le
 
 | Field           | Value                                                                                                                                                                                                                                        |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Release version | `12.6.0` (`v9.4.0-bytestem-global-v094-s42`, seed 42, step 80,000)                                                                                                                                                                           |
+| Release version | `13.1.0` (`v9.5.0-bytestem-global-v095-s42`, seed 42, step 84,500)                                                                                                                                                                           |
 | Architecture    | Multi-scale byte-CNN stem (window 32, max length 128) + 8-layer RoPE/RelPos encoder (`h=512`, `8H`, `ffn=1536`) + layer-2 10-family SMEAR LoRA+FiLM conditioning + 2-dim route-designator channel (`route.rca1`)                             |
 | Output heads    | 49-tag unified BIO head, joint linear-chain CRF (`crf-transitions.json`, default Viterbi decoder), semi-Markov span head (`semi-crf-transitions.json`, opt-in), 58-system address-system head, and CC0 QRank-supervised 6-class outcome head |
 | Tokenizer       | None required (`encoder: "byte-stem"` over UTF-8 code-unit windows)                                                                                                                                                                          |
 | Quantization    | ONNX int8 dynamic, opset 17                                                                                                                                                                                                                  |
 | Int8 size       | 22,989,408 bytes (21.9 MiB)                                                                                                                                                                                                                  |
 | FP32 size       | 90,623,521 bytes (86.4 MiB)                                                                                                                                                                                                                  |
-| Int8 MD5        | `6ee0bf2f1be5ced46854522a35051d41`                                                                                                                                                                                                           |
-| Int8 SHA-256    | `fa1ed5327e8ebee8a9c2eacc171dd259570cd9d88b8baeabd09ce26bf4d9e54e`                                                                                                                                                                           |
-| Training corpus | `v0.9.4-compact` (66,612,660 rows across 203 sources, 194 sources and 247 admitted countries drawn in epoch 0), 80,000 steps at batch 512, cosine schedule, trained from scratch                                                             |
-| Provenance      | Run `mwrun_88596073f409adcce86edc52`, provenance `mwprov_f8578f98f7556153f456a6ee` (parent fp32 `mwprov_570fabbfa37f2bfec8148f63`), grant `mtg_88553b5da439d4f8dc6c584a`                                                                     |
+| Int8 MD5        | `b57ed04a6ad1ad2e3c5d240a986e01a7`                                                                                                                                                                                                           |
+| Int8 SHA-256    | `003cf2429eed56047308085b3baf49484d4340e958afb9117a80e65bf7c86de3`                                                                                                                                                                           |
+| Training corpus | `v0.9.5-compact` (67,449,807 rows across 205 sources, 196 sources and 247 admitted countries drawn in epoch 0), 84,500 steps at batch 512, cosine schedule, trained from scratch                                                             |
+| Provenance      | Run `mwrun_b4ee0eae73ac154482cb6acc`, provenance `mwprov_cc0e9d6f80915ae6731602fe` (parent fp32 `mwprov_2bb95f4d85165420cc5c4702`), grant `mtg_88553b5da439d4f8dc6c584a`                                                                     |
 
 ## Label set
 
@@ -123,44 +123,44 @@ The model emits 49 BIO labels (`O` plus `B-`/`I-` across 24 components):
 
 ## Evaluation
 
-All measurements below evaluate shipped `12.6.0` (int8) against published `12.2.0` (int8 byte-stem).
+All measurements below evaluate shipped `13.1.0` (int8) against published `13.0.0` (`v9.4.0` int8 byte-stem).
 
-### Release requirements v24 confirmation set (20,464 verified-unseen rows)
+### Release requirements v25 confirmation set (20,574 verified-unseen rows)
 
-- Lean 4 `mw-verify-verdict` certificate verified (`outcome: pass`, 17 of 17 checks pass, 0 fail, with 10 known-overlap rows excluded)
-- Equal-country exact parse across the nine objective countries (8,623 verified-unseen rows): **98.07%** (vs 98.07% in 12.2.0, −0.00 pp, 95% Bonferroni CI [−0.39, +0.39], `pass`)
-- Geocode outcome (8,623 verified-unseen rows): **85.95%** (vs 86.06% in 12.2.0, −0.11 pp, 95% Bonferroni CI [−0.42, +0.19], `pass`)
-- Overall exact parse across all 20,464 verified-unseen confirmation rows: **99.19%** (20,299 / 20,464 vs 99.22% / 20,304 in 12.2.0, 19 fixed and 24 broken)
+- Lean 4 `mw-verify-verdict` certificate verified (`outcome: pass`, 17 of 17 checks pass, 0 fail, with 26 known-overlap rows excluded)
+- Equal-country exact parse across the nine objective countries (8,975 verified-unseen rows): **98.60%** (vs 89.70% in 13.0.0, +8.91 pp, 95% Bonferroni CI [+8.44, +9.38], `pass`)
+- Geocode outcome (8,975 verified-unseen rows): **84.88%** (vs 79.39% in 13.0.0, +5.49 pp, 95% Bonferroni CI [+4.84, +6.13], `pass`)
+- Overall exact parse across all 20,574 verified-unseen confirmation rows: **99.29%** (vs 95.49% in 13.0.0, +3.80 pp, 800 fixed and 19 broken)
 
-| Check / Country              | 12.2.0 → 12.6.0 |  Rows |
+| Check / Country              | 13.0.0 → 13.1.0 |  Rows |
 | ---------------------------- | --------------: | ----: |
-| United States (`country-US`) |   96.5% → 96.5% | 1,000 |
-| Italy (`country-IT`)         |   98.5% → 98.6% | 1,000 |
-| India (`country-IN`)         |   92.4% → 93.2% |   632 |
-| Spain (`country-ES`)         |   95.6% → 94.7% | 1,000 |
-| France (`country-FR`)        |   99.9% → 99.9% | 1,000 |
-| Germany (`country-DE`)       |   99.9% → 99.9% | 1,000 |
-| GB / AU                      | 100.0% → 100.0% | 2,000 |
-| New Zealand (`country-NZ`)   |   99.8% → 99.8% |   991 |
-| PO Box / CEDEX               | 99.90% → 99.90% | 4,000 |
-| Venue + Unit                 | 99.60% → 99.49% | 1,762 |
-| Country Token                | 99.96% → 99.94% | 5,079 |
-| Postal Unit                  | 99.90% → 100.0% |   956 |
+| United States (`country-US`) |   96.8% → 96.7% | 1,000 |
+| Italy (`country-IT`)         |   98.6% → 98.4% | 1,000 |
+| India (`country-IN`, NHP)    |   16.6% → 97.0% |   978 |
+| Spain (`country-ES`)         |   95.9% → 95.9% | 1,000 |
+| France (`country-FR`)        |   99.7% → 99.7% | 1,000 |
+| Germany (`country-DE`)       |   99.8% → 99.8% | 1,000 |
+| GB (`country-GB`)            |   99.9% → 99.9% | 1,000 |
+| AU / NZ                      | 100.0% → 100.0% | 1,997 |
+| PO Box / CEDEX               | 99.85% → 99.80% | 4,000 |
+| Venue + Unit                 | 99.49% → 99.31% | 1,749 |
+| Country Token                | 99.94% → 99.98% | 4,850 |
+| Postal Unit                  | 99.90% → 99.90% |   956 |
 
 ### Promotion battery (`v9.0.0-base`) and companion batteries
 
-- Floors passed: **18 of 18** (`fr.postcode` **99.9%** vs 98.8% floor, `us.micro` **90.0%**, `us.postcode` **98.1%**, `us.locality` **91.0%**, `us.region` **93.4%**, `us.street` **79.4%**)
+- Floors passed: **18 of 18** (`fr.postcode` **99.9%** vs 98.8% floor, `us.micro` **89.7%**, `us.postcode` **98.2%**, `us.locality` **90.2%**, `us.region` **92.4%**, `us.street` **79.5%**, `de.native_locality` **91.6%**)
 - Perturbed messy-address benchmark (`arena.perturb`, 403 rows): **88.0%**
 - French bare-street intact (`fr.bare_street_intact`): **100.0%**
-- Famous places benchmark ([`sister-software/mailwoman-famous-places`](https://huggingface.co/datasets/sister-software/mailwoman-famous-places), 760 queries): **743 / 760** (97.76%, +2 fixes on `Eldgjá` and `Астана`, 0 regressions)
-- Paired regression gauntlet (`1,341` cases): **1,117 / 1,341** (`1,023 / 1,085` counted and `94` tracked, net **+6** over `12.2.0`'s `1,111 / 1,341`)
-- Paired Option 2 target panels (`PK`, `VN`, `BD`, `S8_street_no_hn`, `n = 1,958`): `<= 100 m` **53.06% → 55.06%** (`+70 / −31`), `<= 1 km` **74.16% → 77.17%** (`+98 / −39`; `PK` Tier A1 `+5.50 pp`, `S8_street_no_hn` `+4.29 pp`), `<= 5 km` **82.38% → 84.32%**
+- Famous places benchmark ([`sister-software/mailwoman-famous-places`](https://huggingface.co/datasets/sister-software/mailwoman-famous-places), 760 queries): **743 / 760** (97.76%, 0 regressions)
+- Paired regression gauntlet (`1,107` counted cases): **1,046 / 1,107** counted (`13` fixed including `in-contrast-sector-street`, `12` broken, net **+1** over `13.0.0`'s `1,045 / 1,107`; `88` tracked newly-pass)
+- India open-data NHP hospital benchmark (`n = 947`, bare `countryScope: "none"`): `mailwoman-plus-osm` `<= 1 km` **28.19%** (`267`), `<= 5 km` **72.44%** (`686`), `<= 25 km` **95.99%** (`909`), `0` empty, median `2.12 km`; `mailwoman-permissive` (zero OSM) `<= 1 km` **21.54%** (`204`), `<= 5 km` **69.17%** (`655`), `<= 25 km` **96.09%** (`910`), `0` empty, median `2.70 km`
 
 ## Known limitations
 
-- **Reported v24 confirmation losses against 12.2.0 (all inside registered thresholds)**: `country-ES` exact parse moves from 95.60% to 94.70% (led by `es-navarra` 96.88% to 94.06% with 9 breaks and 0 fixes; `ES` geocode rose from 92.60% to 92.70%), `IN` unhinted geocode moves from 80.54% to 79.11% (−1.42 pp across 632 rows, while hinted `IN` exact parse rose from 92.41% to 93.20%), `venue_unit` moves from 99.60% to 99.49% (3 fixed / 5 broken across 1,762 rows), and `country_token` moves from 99.96% to 99.94% (0 fixed / 1 break across 5,079 rows).
+- **Reported v25 confirmation losses against 13.0.0 (all inside registered thresholds)**: `country-IT` exact parse moves from 98.60% to 98.40% (0 fixed / 2 broken across 1,000 rows; `IT` geocode 98.50% to 98.40%), `venue_unit` moves from 99.49% to 99.31% (1 fixed / 4 broken across 1,749 rows), `country-US` moves from 96.80% to 96.70% (0 fixed / 1 broken across 1,000 rows), `po_box_cedex` moves from 99.85% to 99.80% (3 fixed / 5 broken across 2,500 `invented-po-box-cedex` rows), and `FR` geocode moves from 95.30% to 95.20% (FR exact parse flat at 99.70%).
 - **Bare street names and city-region homographs**: short, context-free strings such as `Unter den Linden` or `Zurich, Switzerland` can swap `street`/`locality`/`region` labels.
-- **Chinese, Japanese, and Korean addresses**: `12.6.0` parses native JP, KR, TW, and CN addresses directly on the unified `byte-stem` graph without requiring `@mailwoman/neural-weights-cjk`.
+- **Chinese, Japanese, and Korean addresses**: `13.1.0` parses native JP, KR, TW, and CN addresses directly on the unified `byte-stem` graph without requiring `@mailwoman/neural-weights-cjk`.
 
 ## Files
 
@@ -181,7 +181,7 @@ All measurements below evaluate shipped `12.6.0` (int8) against published `12.2.
 
 ## Training data and ODbL 1.0 offer
 
-The training corpus `v0.9.4-compact` combines open national address registers, OpenAddresses subsets, BAN (Licence Ouverte 2.0), OS Open Names (OGL-UK-3.0), TIGER/Line (US public domain), Who's On First, Overture Maps, Japanese/Korean/Taiwanese public address and business registers (`overture-jp`, `houjin-jp`, `juso-kr`, `localdata-kr`, `overture-tw`, `gcis-tw`), Chinese organizational unit patterns (`coarse-placer-cn-units`), rebuilt South and Southeast Asian register extracts (`rendered-pk-register`, `rendered-bd-register`, `rendered-vn-register`), `fragment-street-locality` across 35 countries, and OpenStreetMap extracts. Full per-source attributions appear in [`LICENSE`](./LICENSE) and [`PROVENANCE.json`](./PROVENANCE.json).
+The training corpus `v0.9.5-compact` combines open national address registers, OpenAddresses subsets, BAN (Licence Ouverte 2.0), OS Open Names (OGL-UK-3.0), TIGER/Line (US public domain), Who's On First, Overture Maps (including `overture-places-in` across India), Japanese/Korean/Taiwanese public address and business registers (`overture-jp`, `houjin-jp`, `juso-kr`, `localdata-kr`, `overture-tw`, `gcis-tw`), Chinese organizational unit patterns (`coarse-placer-cn-units`), South and Southeast Asian register extracts (`rendered-in-register`, `rendered-pk-register`, `rendered-bd-register`, `rendered-vn-register`), `fragment-street-locality` across 35 countries, and OpenStreetMap extracts. Full per-source attributions appear in [`LICENSE`](./LICENSE) and [`PROVENANCE.json`](./PROVENANCE.json).
 
 - **OpenStreetMap attribution**: © OpenStreetMap contributors, licensed under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **ODbL 1.0 section 4.6(a) offer**: the OpenStreetMap-derived training extracts are published in machine-readable Parquet form at [`sister-software/mailwoman-osm-training-extract`](https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract).
@@ -202,7 +202,7 @@ Third-party training data attributions and ODbL obligations remain governed by t
   title = {Mailwoman: Neural Address Parser},
   author = {Ellis, Teffen and contributors},
   year = {2026},
-  version = {12.6.0},
+  version = {13.1.0},
   url = {https://github.com/sister-software/mailwoman},
   license = {AGPL-3.0-only OR LicenseRef-Commercial}
 }

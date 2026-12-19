@@ -1,0 +1,249 @@
+{
+	"schemaVersion": 4,
+	"specVersion": "25",
+	"rationale": "Registered v25 specification against published model 13.0.0 (v9.4.0-bytestem-global-v094-s42 seed 42 step 80,000 on corpus v0.9.4-compact, sha256 fa1ed5327e8ebee8a9c2eacc171dd259570cd9d88b8baeabd09ce26bf4d9e54e, md5 6ee0bf2f1be5ced46854522a35051d41) registering candidate v9.5.0-bytestem-global-v095-s42 seed 42 step 84,500 (run mwrun_b4ee0eae73ac154482cb6acc, provenance mwprov_cc0e9d6f80915ae6731602fe, corpus v0.9.5-compact, int8, md5 b57ed04a6ad1ad2e3c5d240a986e01a7, sha256 003cf2429eed56047308085b3baf49484d4340e958afb9117a80e65bf7c86de3). All 17 checks, thresholds, scorer revision (24d48aec5c), served-locale-package inference rule, and 95% Bonferroni group-clustered statistics are v24's unchanged. Five fresh confirmation collections hold 20,574 verified_unseen rows of 20,600 (26 known_overlap: 3 group overlaps in NZ, 22 text overlaps in IN NHP against v0.9.4-compact, and 1 text overlap in capabilities) audited against both v0.9.4-compact and v0.9.5-compact with --match-text and --match-address, replacing heldout-confirm-v0.8.24-in-unseen with heldout-confirm-v0.9.5-in-nhp (978 verified_unseen rows in 978 independent groups from India's choice-reserved NHP Hospital Directory).",
+	"requirements": [
+		{
+			"id": "country-US",
+			"kind": "country",
+			"country": "US",
+			"reason": "Shipped en-us graph: rooftop geocoding, the demo default, postcode-us.bin and pair-index-us.bin. Exact parse of house number, street with the corpus affix split, locality, region and ZIP on three rows in five.",
+			"minimum": 0.6,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-FR",
+			"kind": "country",
+			"country": "FR",
+			"reason": "Shipped fr-fr overlay: rooftop geocoding over BAN and the lieu-dit pair index. Number, street, postcode and locality exact on nine rows in ten.",
+			"minimum": 0.9,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-GB",
+			"kind": "country",
+			"country": "GB",
+			"reason": "Shipped en-gb overlay: postcode-gb.bin, the GB pair index and county-as-region rows. Number, street, locality and postcode exact on four rows in five.",
+			"minimum": 0.8,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-DE",
+			"kind": "country",
+			"country": "DE",
+			"reason": "Shipped de-de overlay with the Ortsteil pair index. Street, number, PLZ and locality exact in either order on seventeen rows in twenty.",
+			"minimum": 0.85,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-IN",
+			"kind": "country",
+			"country": "IN",
+			"reason": "Shipped en-in overlay with the area-line pair index. Area line, locality and PIN exact on half the OSM-style rows.",
+			"minimum": 0.5,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-ES",
+			"kind": "country",
+			"country": "ES",
+			"reason": "Shipped es-es overlay with a pair index; tier-2 claim. Register rows exact on four in five.",
+			"minimum": 0.8,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-IT",
+			"kind": "country",
+			"country": "IT",
+			"reason": "Shipped it-it overlay with a pair index; tier-2 claim. Register rows exact on four in five.",
+			"minimum": 0.8,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-AU",
+			"kind": "country",
+			"country": "AU",
+			"reason": "Shipped en-au overlay, GNAF-trained; tier-2 claim. Register rows exact on four in five.",
+			"minimum": 0.8,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "country-NZ",
+			"kind": "country",
+			"country": "NZ",
+			"reason": "Shipped en-nz overlay with the LINZ pair index. Register rows exact on four in five.",
+			"minimum": 0.8,
+			"select": {
+				"kinds": ["address"]
+			}
+		},
+		{
+			"id": "po_box_cedex",
+			"kind": "capability",
+			"task": "Reading a PO Box, locked bag or CEDEX designator as one component beside an intact locality line",
+			"metric": "exact_parse",
+			"reason": "Closed-vocabulary slot behind the former us.po_box_real and fr.cedex_real floors.",
+			"minimum": 0.85,
+			"maxLoss": 0.05,
+			"maxLossReason": "A closed-vocabulary slot that moves 5 pp has lost a surface form; the country minima would absorb a loss this size.",
+			"select": {
+				"kinds": ["address"],
+				"sources": ["invented-po-box-cedex", "invented-postal-guideline"]
+			}
+		},
+		{
+			"id": "venue_unit",
+			"kind": "capability",
+			"task": "Recovering a venue name and its unit designator ahead of the street line",
+			"metric": "exact_parse",
+			"reason": "The former us.unit_real floor (n=34) on the one held-out source with a controlled unit span (1,936 rows).",
+			"minimum": 0.85,
+			"select": {
+				"kinds": ["address"],
+				"sources": ["spliced-sub-venue"]
+			}
+		},
+		{
+			"id": "country_token",
+			"kind": "capability",
+			"task": "A trailing country name tagged country rather than absorbed into the locality",
+			"metric": "exact_parse",
+			"reason": "The former us.country_homograph_f1 floor (n=54) protected the country slot; the homograph confound stays a diagnostic.",
+			"minimum": 0.85,
+			"select": {
+				"kinds": ["address"],
+				"sources": ["spliced-country"]
+			}
+		},
+		{
+			"id": "postal_unit",
+			"kind": "capability",
+			"task": "Reading a flat, unit, floor, staircase or building designator with its identifier as one unit component, in the line position the postal operator's guideline gives it",
+			"metric": "exact_parse",
+			"reason": "Issue #2764: cited operator rules for FR (SP 8855 lines 2 and 3), GB (PAF Sub Building Name), IT (scala, piano, interno on line 3), AU (FLAT/UNIT TYPE table) and NZ (ADV358 Unit Type), with only designators no training recipe draws. A row whose expected spans hold a venue is left out: the FR named complexes (RESIDENCE, LOTISSEMENT), labeled venue since recipe fix 48fca721dd, carry no unit span, so they don't test this task.",
+			"minimum": 0.9,
+			"maxLoss": 0.01,
+			"maxLossReason": "Against published 12.1.0 at 99.79% (954/956), maxLoss 0 with a 17-way Bonferroni half-width of ±0.44 pp required scoring 100.23% (above 100%) to clear lower >= 0. On 2026-12-03 the operator paired a 0.90 absolute minimum with a 0.01 non-inferiority bound matching geocode, which rejects any regression of at least 1 pp while allowing parity or improvement at ceiling to pass.",
+			"select": {
+				"kinds": ["address"],
+				"sources": ["invented-postal-unit-guideline"],
+				"withoutTags": ["venue"]
+			}
+		},
+		{
+			"id": "geocode",
+			"kind": "geocode",
+			"task": "Resolving an ordinary address to the components and admin places its answer key gives, on the geocode path production runs",
+			"metric": "geocode_outcome",
+			"reason": "A change that acts only in the resolver, such as countyDesignatorFallback, leaves every exact-parse outcome equal, so no other check can judge it (lane Y, docs/records/evals/2026-11-17-county-fallback-and-arabic-fold.md). The outcome is heldout/per/geocode-outcome's: the resolved components and every written locality, dependent locality, subregion, region and country placed at its tag.",
+			"countries": ["US", "FR", "GB", "DE", "IN", "ES", "IT", "AU", "NZ"],
+			"select": {
+				"kinds": ["address"]
+			},
+			"maxLoss": 0.01,
+			"maxLossReason": "The objective enforces a -0.50 pp non-inferiority bound on the equal-country exact-parse rate (minimumImprovement -0.005). The geocode outcome is bounded at one point of the same equal-country rate. A model change reads the comparative rows, so the bound inherits the objective's width; a resolver change, with one model in both arms, reads every recorded class and its bound decides at one point.",
+			"sameModelAdmitted": ["verified_unseen", "unseen_by_candidate", "known_overlap"]
+		}
+	],
+	"objective": {
+		"countries": ["US", "FR", "GB", "DE", "IN", "ES", "IT", "AU", "NZ"],
+		"select": {
+			"kinds": ["address"]
+		},
+		"minimumImprovement": -0.005
+	},
+	"identities": {
+		"dataset": [
+			{
+				"id": "heldout-confirm-v0.9.5@806bc48ab4810eb2",
+				"sha256": "390f6eeebb3f4c4e1b825085a056e174023ad836da95c9a668ec3f0a47ccd278"
+			},
+			{
+				"id": "heldout-confirm-v0.9.5-us@e51161a15c851d4a",
+				"sha256": "470e39d592f29f18c595cf2ecd50527aa6e635564e8ed97e251e6886435386c3"
+			},
+			{
+				"id": "heldout-confirm-v0.9.5-in-nhp@98692663e7541816",
+				"sha256": "5ccf3d35e80757f5fd7bce12072a4e438728a1eb9804709bd48ce99a6af18549"
+			},
+			{
+				"id": "heldout-confirm-v0.9.5-capabilities@31bd9fb5cb20e33f",
+				"sha256": "feb009abf4df8373f4465f86f45de2c2e4a1d58d6fcd2873dd1accf457b524d0"
+			},
+			{
+				"id": "heldout-confirm-v0.9.5-probes@303f99bfdffe65ae",
+				"sha256": "7efe4d40b368bab21a25940b325eb7fce4b50dd96348f58c8d3ee2a3c13e4c50"
+			}
+		],
+		"scorer": {
+			"id": "packages/mailwoman/tools/eval-harness/score/exact-parse.ts",
+			"revision": "24d48aec5c"
+		},
+		"inference": {
+			"description": "HELDOUT_INFERENCE_RULE in heldout/per/country.ts (served-locale-package): each row is parsed by the shipped Latin locale package for its country (release.config.json locales), falling back to en-us, with the row's country as localeHint; a package whose loader reports an unfed required channel is refused. The verdict records the rule and the rows each package parsed.",
+			"options": {
+				"postcodeRepair": true,
+				"localeHint": "row.country",
+				"weightsLocale": "served-locale-package"
+			}
+		},
+		"published": {
+			"description": "@mailwoman/neural-weights-en-us 13.0.0 model.onnx: v9.4.0-bytestem-global-v094-s42 seed 42 step 80,000, run mwrun_88596073f409adcce86edc52, provenance mwprov_f8578f98f7556153f456a6ee, on corpus v0.9.4-compact (int8, md5 6ee0bf2f1be5ced46854522a35051d41)",
+			"sha256": "fa1ed5327e8ebee8a9c2eacc171dd259570cd9d88b8baeabd09ce26bf4d9e54e"
+		},
+		"candidate": {
+			"description": "@mailwoman/neural-weights-en-us candidate model.onnx: v9.5.0-bytestem-global-v095-s42 seed 42 step 84,500, run mwrun_b4ee0eae73ac154482cb6acc, provenance mwprov_cc0e9d6f80915ae6731602fe, on corpus v0.9.5-compact (int8, md5 b57ed04a6ad1ad2e3c5d240a986e01a7)",
+			"sha256": "003cf2429eed56047308085b3baf49484d4340e958afb9117a80e65bf7c86de3"
+		}
+	},
+	"statistics": {
+		"confidenceLevel": 0.95,
+		"multipleComparison": "bonferroni",
+		"samplingUnit": "group",
+		"rowsIndependent": false,
+		"groupingAssumption": "A row's independent unit is its group within its country: base_source_id when derived, else source_id. Rows are not declared independent, so a check that reads an ungrouped row is insufficient evidence. Limitation: structure shared across groups (one source's conventions, one place's many addresses) is not modelled. The dataset quota counts groups, not rows, against 1,000 per country.",
+		"requiredPrecision": 0.08
+	},
+	"provenance": {
+		"admitted": {
+			"minimum": ["verified_unseen", "unseen_by_candidate"],
+			"comparative": ["verified_unseen"]
+		}
+	},
+	"evaluations": {
+		"development": {
+			"ids": [
+				"heldout-dev-v0.8.18@771811f7a5a8e4da",
+				"heldout-dev-v0.8.19-probes-r2@dd560a53b897dbca",
+				"heldout-dev-v0.8.21@7f9dcfb6572d4bf9"
+			],
+			"description": "v13's development collections, unchanged: heldout-dev-v0.8.18 v4, heldout-dev-v0.8.19-probes-r2 v2 and heldout-dev-v0.8.21, with the paths and sha256 values v13 records. evaluation-groups.v0.8.21.json sent every group of the three to test in corpus v0.8.21-retention-overlay, the corpus 11.2.0 trained on, and evaluation-groups.v0.8.22.json keeps them in test and adds the NAD address key of every frozen NAD row (#3125). 11.2.0 trained on the US rows of heldout-dev-v0.8.21 that a re-ingested NAD record repeats, so those rows stay known_overlap for every comparison against it; the record gives the counts. Used for recipe, checkpoint and seed selection."
+		},
+		"confirmation": {
+			"ids": [
+				"heldout-confirm-v0.9.5@806bc48ab4810eb2",
+				"heldout-confirm-v0.9.5-us@e51161a15c851d4a",
+				"heldout-confirm-v0.9.5-in-nhp@98692663e7541816",
+				"heldout-confirm-v0.9.5-capabilities@31bd9fb5cb20e33f",
+				"heldout-confirm-v0.9.5-probes@303f99bfdffe65ae"
+			],
+			"description": "Rows that neither 13.0.0 (corpus v0.9.4-compact) nor candidate v9.5.0 (corpus v0.9.5-compact) trains on, all five newly drawn and unread. heldout-confirm-v0.9.5 holds 7,000 address rows across AU, DE, ES, FR, GB, IT, and NZ (6,997 verified_unseen, 3 group overlaps); heldout-confirm-v0.9.5-us holds 1,000 US usgov-nppes address rows in 1,000 groups (1,000 verified_unseen); heldout-confirm-v0.9.5-in-nhp holds 1,000 urban Indian institutional hospital rows across 24 states from choice-reserved in-nhp-hospital-directory (978 verified_unseen in 978 independent groups, 22 text overlaps); heldout-confirm-v0.9.5-capabilities holds 6,600 rows across spliced-sub-venue and spliced-country (6,599 verified_unseen, 1 text overlap); heldout-confirm-v0.9.5-probes holds 5,000 rows excluding all prior probe sets and both corpora (5,000 verified_unseen). Total: 20,574 verified_unseen of 20,600 rows."
+		}
+	}
+}
