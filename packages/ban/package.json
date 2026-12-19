@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/ban",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Base Adresse Nationale (France) rooftop address-point provider and database builder for Mailwoman geocoding.",
 	"keywords": [
 		"address-point",

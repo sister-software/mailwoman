@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/mcp",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Local Model Context Protocol (MCP) server giving AI agents offline Mailwoman address parsing, geocoding, POI search, and spatial queries.",
 	"keywords": [
 		"address-parser",

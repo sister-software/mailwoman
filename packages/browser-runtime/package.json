@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/browser-runtime",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Browser-safe Mailwoman release loader, Web Worker parser client, and SHA-256 verified offline country packs powered by WASM SIMD.",
 	"keywords": [
 		"address-parser",

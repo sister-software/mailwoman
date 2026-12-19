@@ -1,6 +1,6 @@
 {
 	"name": "create-mailwoman",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Scaffold a ready-to-run Mailwoman project for browser parsing, Docker APIs, drop-in proxies, CRM deduplication, or private address layers.",
 	"keywords": [
 		"address-parser",

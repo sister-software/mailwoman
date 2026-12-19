@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-cjk",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Base character-level neural address-parser weights for Mailwoman covering Japanese, Korean, and Chinese scripts.",
 	"keywords": [
 		"address-parser",

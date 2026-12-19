@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/entity-resolution",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Geocode-first entity resolution pipeline that ingests, blocks, scores, clusters, and exports canonical records as GeoJSON.",
 	"keywords": [
 		"deduplication",

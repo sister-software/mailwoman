@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-en-in",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Indian English (en-IN) placetype pairs and evidence lexicons overlay for Mailwoman neural address-parser weights.",
 	"keywords": [
 		"address-parser",

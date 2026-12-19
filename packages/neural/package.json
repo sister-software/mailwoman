@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Neural address classifier with ONNX Runtime for Node and a Rust WebAssembly SIMD kernel for browsers and Workers.",
 	"keywords": [
 		"address-parser",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/variant-aliases",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Locale-scoped regional alias lookup for amenity and brand search queries.",
 	"keywords": [
 		"aliases",

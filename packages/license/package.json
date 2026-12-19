@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/license",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Evaluate third-party geospatial data rights, SPDX obligations, and Mailwoman product license tokens and entitlements.",
 	"keywords": [
 		"compliance",

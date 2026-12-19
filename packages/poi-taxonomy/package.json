@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/poi-taxonomy",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Point-of-interest category taxonomy, Overture mappings, multilingual phrase lexicon, and brand lookup for Node and browsers.",
 	"keywords": [
 		"brands",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/evidence",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Typed evidence records, epistemic statuses, coverage-backed exclusions, and Zod schemas for geographic claims.",
 	"keywords": [
 		"epistemic-status",

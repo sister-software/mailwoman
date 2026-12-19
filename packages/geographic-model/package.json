@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/geographic-model",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Provenance-backed geographic concepts, affordance relations, and deterministic compiled lookup artifacts.",
 	"keywords": [
 		"affordance",

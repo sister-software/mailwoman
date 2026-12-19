@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/match",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Geocode-first probabilistic record matching primitives: spatial blocking, Fellegi-Sunter scoring, EM estimation, and clustering.",
 	"keywords": [
 		"deduplication",

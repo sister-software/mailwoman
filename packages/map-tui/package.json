@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/map-tui",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Interactive terminal vector-tile map browser and braille MapFrame renderer for PMTiles archives.",
 	"keywords": [
 		"braille",

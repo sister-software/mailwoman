@@ -1,6 +1,6 @@
 {
 	"name": "mailwoman",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Offline postal-address parser, geocoder, and POI search CLI and library powered by calibrated neural models.",
 	"keywords": [
 		"address-parser",

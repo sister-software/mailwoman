@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/codex",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Per-country postal address formatter, layout validator, canonical match keys, and postal reference tables.",
 	"keywords": [
 		"address-formatting",

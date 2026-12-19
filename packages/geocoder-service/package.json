@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/geocoder-service",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Connectivity-aware geocoder router balancing remote APIs with in-browser fallback, plus code-only Ordnance Survey Data Hub clients.",
 	"keywords": [
 		"fallback",

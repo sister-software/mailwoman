@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/zoning",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Irish Generalised Zoning Types (MyPlan.ie) spatial layer builder and H3-indexed SQLite reader.",
 	"keywords": [
 		"geospatial",
