@@ -13,6 +13,8 @@ import { isDirectory, isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { relative, resolvePath } from "path-ts"
 
+import { localeSitemapIndexXML } from "./sitemap.ts"
+
 /**
  * TSX routes whose copy lives in `i18n/<locale>/code.json` rather than localized Markdown files.
  */
@@ -36,6 +38,7 @@ const ROOT_ONLY_STATIC_ENTRIES = [
 	"_headers",
 	"_redirects",
 	"funding.json",
+	"robots.txt",
 ] as const
 
 /**
@@ -57,7 +60,7 @@ function fileToRoute(relativeFile: string): string {
 	return `/${normalized}`
 }
 
-async function collectTranslatedRoutes(siteDir: string, locale: string): Promise<string[]> {
+export async function collectTranslatedRoutes(siteDir: string, locale: string): Promise<string[]> {
 	const routes = new Set<string>()
 	const codePath = resolvePath(siteDir, "i18n", locale, "code.json")
 
@@ -128,7 +131,14 @@ export default function i18nManifestPlugin(context: LoadContext): Plugin<I18nMan
 		},
 
 		async postBuild({ outDir }) {
-			if (currentLocale === defaultLocale) return
+			if (currentLocale === defaultLocale) {
+				await writeLocalTextFile(
+					localeSitemapIndexXML(context.siteConfig.url, defaultLocale, context.siteConfig.i18n.locales),
+					resolvePath(outDir, "sitemap-index.xml")
+				)
+
+				return
+			}
 
 			for (const entry of ROOT_ONLY_STATIC_ENTRIES) {
 				await removePathIfPresent(resolvePath(outDir, entry))
