@@ -16,9 +16,14 @@
  *   Skipped automatically in remote-smoke mode (`MAILWOMAN_DEMO_URL` set).
  */
 
+import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { runFile } from "@mailwoman/core/scripting/process"
+import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { expect, test } from "@playwright/test"
+import { findAll, getAttributeValue, textContent } from "domutils"
+import { parseDocument } from "htmlparser2"
 import { resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
@@ -55,6 +60,94 @@ const CHECK_OUT_DIR = resolvePath(DOCS_ROOT, "build-check")
  */
 const PROBLEM_MARKERS = [/\[ERROR\]/, /\[WARNING\]/, /Broken link/i, /Error: /]
 
+async function assertMachineReadablePublishing(): Promise<void> {
+	for (const route of ["index", "start", "pricing", "addresses/gb"]) {
+		const html = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, `${route}.html`))
+		const document = parseDocument(html)
+
+		const meta = (key: string) =>
+			findAll(
+				(element) =>
+					element.name === "meta" &&
+					(getAttributeValue(element, "property") === key || getAttributeValue(element, "name") === key),
+				document.children
+			).map((element) => getAttributeValue(element, "content"))
+
+		const expectedURL = `https://mailwoman.post/${route === "index" ? "" : route}`
+
+		expect(meta("og:image"), route).toEqual(["https://mailwoman.post/img/social-card.jpg"])
+		expect(meta("og:url"), route).toEqual([expectedURL])
+		expect(meta("twitter:card"), route).toEqual(["summary_large_image"])
+
+		const canonical = findAll(
+			(element) => element.name === "link" && getAttributeValue(element, "rel") === "canonical",
+			document.children
+		)
+
+		expect(
+			canonical.map((element) => getAttributeValue(element, "href")),
+			route
+		).toEqual([expectedURL])
+
+		const types = findAll(
+			(element) => element.name === "script" && getAttributeValue(element, "type") === "application/ld+json",
+			document.children
+		).flatMap((element) => {
+			const node = parseJSONStrict<{ "@type"?: string; "@graph"?: { "@type"?: string }[] }>(textContent(element))
+
+			return (node["@graph"] ?? [node]).map((entry) => entry["@type"])
+		})
+
+		expect(types, route).toEqual(
+			expect.arrayContaining(["WebSite", "Organization", "SoftwareApplication", "SoftwareSourceCode"])
+		)
+
+		if (route === "start" || route === "addresses/gb") {
+			expect(types, route).toContain("TechArticle")
+		}
+
+		if (route === "pricing") {
+			expect(types, route).toContain("Offer")
+		}
+	}
+
+	const robots = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "robots.txt"))
+	const sitemap = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "sitemap-index.xml"))
+	const index = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "llms.txt"))
+	const fullText = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "llms-full.txt"))
+	const start = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "start.md"))
+	const country = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "addresses/gb.md"))
+	const pricing = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "pricing.md"))
+
+	expect(robots).toContain("Sitemap: https://mailwoman.post/sitemap-index.xml")
+	expect(sitemap).toContain("https://mailwoman.post/sitemap.xml")
+	expect(sitemap).toContain("https://mailwoman.post/de/sitemap.xml")
+	expect(index).toContain("https://mailwoman.post/start.md")
+	expect(index).toContain("https://mailwoman.post/addresses/gb.md")
+	expect(fullText.startsWith(index)).toBe(true)
+	expect(start).toContain('import { createParser, decodeAsOutline } from "mailwoman"')
+	expect(start).toContain("```ts")
+	expect(start).toContain("**npm**")
+	expect(start).not.toContain("Copy code to clipboard")
+	expect(start).not.toMatch(/^Copy$/m)
+	expect(start).not.toContain("Direct link to")
+	expect(start).not.toContain("The process of decomposing a free-text postal address string")
+	expect(country).toContain("What Mailwoman can look up")
+	expect(country).toContain("Further reading")
+	expect(pricing).toContain("Open source")
+	expect(pricing).toContain("Commercial")
+	expect(fullText).toContain("What Mailwoman can look up")
+	expect(isFileSync(resolvePath(CHECK_OUT_DIR, "license/issued.md"))).toBe(false)
+
+	const germanIndex = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "de/llms.txt"))
+	const germanFullText = await readLocalTextFile(resolvePath(CHECK_OUT_DIR, "de/llms-full.txt"))
+
+	expect(germanIndex).toContain("https://mailwoman.post/de/start.md")
+	expect(germanFullText.startsWith(germanIndex)).toBe(true)
+	expect(isFileSync(resolvePath(CHECK_OUT_DIR, "de/start.md"))).toBe(true)
+	expect(isFileSync(resolvePath(CHECK_OUT_DIR, "de/addresses/gb.md"))).toBe(false)
+}
+
 test.describe("docs build", () => {
 	// A cold production build is minutes rather than seconds — the project-level
 	// timeout (see config) covers it.
@@ -90,5 +183,6 @@ test.describe("docs build", () => {
 
 		expect(failed, `docusaurus build exited non-zero:\n${stderr}`).toBe(false)
 		expect(offending, `build emitted warnings/errors:\n${offending.join("\n")}`).toEqual([])
+		await assertMachineReadablePublishing()
 	})
 })

@@ -34,6 +34,20 @@ yarn build
 
 This command generates static content into the `build` directory and can be served using any static contents hosting service.
 
+## Machine-readable documentation
+
+The build converts rendered pages to Markdown with `@signalwire/docusaurus-plugin-llms-txt`.
+`/llms.txt` indexes the published pages, `/llms-full.txt` bundles their contents, and each page has a `.md` counterpart (`/start.md`, for example).
+The homepage uses `/index.md`. Localized builds produce their own Markdown and indexes without exporting untranslated English fallbacks.
+The build also emits `/sitemap-index.xml` to discover the locale-specific sitemaps.
+
+The Markdown files are static assets. To negotiate them at the original page URL, configure a Cloudflare URL Rewrite Rule after the static assets are deployed.
+Match only public documentation routes that have a Markdown counterpart, and use the `Accept` request header to select Markdown.
+Handle the root and locale roots separately (`/index.md` and `/<locale>/index.md`).
+Set `Vary: Accept` on both representations, and verify cache separation before enabling the rule publicly.
+Check a normal HTML request, a Markdown request, and another normal HTML request to the same page, including cached responses.
+The repository doesn't change the Cloudflare zone configuration.
+
 ## Deployment
 
 Deploy with SSH:

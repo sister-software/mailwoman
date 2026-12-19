@@ -12,6 +12,7 @@
 
 import Head from "@docusaurus/Head"
 import { useLocation } from "@docusaurus/router"
+import { PageMetadata, useThemeConfig } from "@docusaurus/theme-common"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
@@ -32,6 +33,8 @@ export default function SiteMetadata(): ReactNode {
 		siteConfig: { url, title },
 		i18n: { currentLocale, defaultLocale, locales, localeConfigs },
 	} = useDocusaurusContext()
+
+	const { image: defaultImage, metadata } = useThemeConfig()
 
 	const { pathname } = useLocation()
 
@@ -55,29 +58,40 @@ export default function SiteMetadata(): ReactNode {
 	)
 
 	return (
-		<Head>
-			<html lang={htmlLang} dir={dir} />
-			<meta property="og:locale" content={ogLocale} />
-			<meta property="og:site_name" content={title} />
-			<link rel="canonical" href={canonicalHref} />
-			{!isTranslated ? <meta name="robots" content="noindex, follow" /> : null}
-			{availableLocales.map((locale) => {
-				const hrefLang = localeConfigs[locale]?.htmlLang ?? locale
+		<>
+			{defaultImage ? <PageMetadata image={defaultImage} /> : null}
+			<Head>
+				<html lang={htmlLang} dir={dir} />
+				<meta name="twitter:card" content="summary_large_image" />
+				<meta property="og:type" content="website" />
+				<meta property="og:url" content={canonicalHref} />
+				<meta property="og:locale" content={ogLocale} />
+				<meta property="og:site_name" content={title} />
+				<link rel="canonical" href={canonicalHref} />
+				{!isTranslated ? <meta name="robots" content="noindex, follow" /> : null}
+				{availableLocales.map((locale) => {
+					const hrefLang = localeConfigs[locale]?.htmlLang ?? locale
 
-				return (
-					<link
-						key={locale}
-						rel="alternate"
-						hrefLang={hrefLang}
-						href={localizedURL(origin, locale, defaultLocale, canonicalPath)}
-					/>
-				)
-			})}
-			<link
-				rel="alternate"
-				hrefLang="x-default"
-				href={localizedURL(origin, defaultLocale, defaultLocale, canonicalPath)}
-			/>
-		</Head>
+					return (
+						<link
+							key={locale}
+							rel="alternate"
+							hrefLang={hrefLang}
+							href={localizedURL(origin, locale, defaultLocale, canonicalPath)}
+						/>
+					)
+				})}
+				<link
+					rel="alternate"
+					hrefLang="x-default"
+					href={localizedURL(origin, defaultLocale, defaultLocale, canonicalPath)}
+				/>
+			</Head>
+			<Head>
+				{metadata.map((metadatum, index) => (
+					<meta key={index} {...metadatum} />
+				))}
+			</Head>
+		</>
 	)
 }
