@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/locale-hint",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Fast, dictionary-free locale detection for address queries from script composition and postcode formats.",
 	"keywords": [
 		"address-parser",

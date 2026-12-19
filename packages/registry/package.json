@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/registry",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Typed, tree-shakeable registries for ISO 3166, IATA, BCP 47, ISO 15924, ISO 639, country groupings, and a WebAssembly batch classifier.",
 	"keywords": [
 		"airport-codes",

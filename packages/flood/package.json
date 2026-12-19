@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/flood",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Environment Agency Flood Map for Planning (England) spatial layer builder and H3-indexed SQLite reader.",
 	"keywords": [
 		"england",

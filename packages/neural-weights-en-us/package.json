@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-en-us",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Base neural address-parser weights for Mailwoman covering US English (en-US) and Latin-script locales.",
 	"keywords": [
 		"address-parser",

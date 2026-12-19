@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/resolver-wof-wasm",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Browser Who's On First place resolver backed by sqlite-wasm with multiplexed HTTP byte-range queries.",
 	"keywords": [
 		"browser-geocoding",

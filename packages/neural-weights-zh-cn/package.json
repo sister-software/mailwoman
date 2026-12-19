@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-zh-cn",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Simplified Chinese (zh-CN) autocomplete data overlay for Mailwoman CJK neural address-parser weights.",
 	"keywords": [
 		"address-parser",

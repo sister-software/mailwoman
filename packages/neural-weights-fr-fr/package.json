@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-fr-fr",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "French (fr-FR) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
 	"keywords": [
 		"address-parser",

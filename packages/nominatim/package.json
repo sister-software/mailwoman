@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/nominatim",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Nominatim-compatible forward and reverse geocoding HTTP API over Mailwoman — zero PostgreSQL or osm2pgsql setup.",
 	"keywords": [
 		"geocoder",

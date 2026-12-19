@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-de-de",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "German (de-DE) postcode anchors, placetype pairs, and autocomplete data overlay for Mailwoman neural weights.",
 	"keywords": [
 		"address-parser",

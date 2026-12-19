@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/postcode",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "International postcode syntax validation, span detection, completion checks, and compact binary postcode lookup readers.",
 	"keywords": [
 		"address-validation",

@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/logger",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Structured Pino-backed and browser/workerd-safe logging for Mailwoman, including an Ink-compatible transport sink.",
 	"keywords": [
 		"cloudflare-workers",

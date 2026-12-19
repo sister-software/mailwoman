@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/neural-weights-en-au",
-	"version": "13.0.0",
+	"version": "13.1.0",
 	"description": "Australian English (en-AU) locale overlay and evidence lexicons for Mailwoman neural address-parser weights.",
 	"keywords": [
 		"address-parser",
