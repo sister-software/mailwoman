@@ -44,13 +44,13 @@ struct ExpectedSpan {
 }
 
 fn load_fixture() -> ParityFixture {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parity-v940.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parity-v950.json");
     let raw = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
     serde_json::from_str(&raw).unwrap_or_else(|e| panic!("failed to parse {}: {e}", path.display()))
 }
 
-fn locate_v940_model_dir() -> Option<PathBuf> {
+fn locate_shipped_model_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("MAILWOMAN_PARSE_TEST_MODEL_DIR") {
         let p = PathBuf::from(dir);
         if p.join("model.mwn1").is_file() {
@@ -78,7 +78,7 @@ fn locate_v940_model_dir() -> Option<PathBuf> {
 #[test]
 fn frozen_fixture_offline_stages_match_ts() {
     let fixture = load_fixture();
-    assert_eq!(fixture.model_version, "12.6.0");
+    assert_eq!(fixture.model_version, "13.1.0");
     assert!(
         fixture.cases.len() >= 20,
         "expected at least 20 parity cases, found {}",
@@ -152,20 +152,20 @@ fn frozen_fixture_offline_stages_match_ts() {
     }
 }
 
-/// Live end-to-end parity test against staged `v9.4.0` `model.mwn1` weights.
+/// Live end-to-end parity test against staged `v9.5.0` `model.mwn1` weights.
 ///
 /// Runs automatically when `MAILWOMAN_PARSE_TEST_MODEL_DIR`, `MAILWOMAN_WEIGHTS_OVERLAY_ROOT`,
 /// or `MAILWOMAN_DATA_ROOT` points to a directory containing `model.mwn1`. Set
 /// `MAILWOMAN_PARSE_REQUIRE_LIVE_PARITY=1` to fail if `model.mwn1` is unavailable.
 #[test]
-fn v940_full_model_bit_identical_parity_against_ts() {
-    let Some(model_dir) = locate_v940_model_dir() else {
+fn shipped_full_model_bit_identical_parity_against_ts() {
+    let Some(model_dir) = locate_shipped_model_dir() else {
         if std::env::var("MAILWOMAN_PARSE_REQUIRE_LIVE_PARITY").as_deref() == Ok("1") {
-            panic!("MAILWOMAN_PARSE_REQUIRE_LIVE_PARITY=1 but no v9.4.0 model.mwn1 directory was found");
+            panic!("MAILWOMAN_PARSE_REQUIRE_LIVE_PARITY=1 but no v9.5.0 model.mwn1 directory was found");
         }
         eprintln!(
-			"skipping live v9.4.0 parity test (set MAILWOMAN_PARSE_TEST_MODEL_DIR to a directory with model.mwn1)"
-		);
+            "skipping live v9.5.0 parity test (set MAILWOMAN_PARSE_TEST_MODEL_DIR to a directory with model.mwn1)"
+        );
         return;
     };
 
