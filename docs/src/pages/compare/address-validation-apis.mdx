@@ -49,7 +49,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 			label: "Free-form junk refusal",
 			competitorLabel: "Rule validators",
 			competitorValue: "Billed failure",
-			mailwomanValue: "92.75% local abstain",
+			mailwomanValue: "90.50% local abstain",
 		},
 	]}
 />
@@ -111,7 +111,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 					mailwoman: {
 						value: "✓ Unlimited local neural parser",
 						detail:
-							"Parses messy storefronts, apartments, PO boxes, intersections, and CJK strings locally with 92.75% non-address abstention.",
+							"Parses messy storefronts, apartments, PO boxes, intersections, and CJK strings locally with 90.50% non-address abstention.",
 						tone: "positive",
 					},
 				},
@@ -187,7 +187,7 @@ Because India Post doesn't publish a Western-style street-level PAF, Indian e-co
 - **Delhivery Maps (`GeoNaksha LLM`)** parses, corrects, and geocodes informal landmark-heavy Indian addresses against **4 billion+ completed deliveries across 18,800+ PIN codes** (`3M+` daily deliveries) and adds a Visit Verification API confirming whether Delhivery has physically delivered to an address within a given window (custom enterprise pricing).
 - **Shiprocket Sense** combines Indian NLP address parsing and quality scoring with carrier-network **Return-to-Origin risk prediction**, flagging incomplete, vague, or high-risk Cash-on-Delivery orders before dispatch (custom enterprise pricing).
 
-Those platforms predict **whether a courier can find and complete a COD delivery**. That task differs from both USPS CASS/PAF mailbox certification and Mailwoman's local engine. Mailwoman's registered `IN` (`en-Latn`) support target is currently at **`locality` depth** (paired with deterministic offline India Post DIGIPIN decoding to `~3.8 m`, optional OpenStreetMap, and BYOD SQLite for private delivery-point tables). Use Mailwoman locally to parse unstructured Indian and Southeast Asian checkout text, filter junk, and mount your own historical delivery table at flat cost—and pair it with a carrier return-to-origin API or regional specialist when you need courier-network delivery history. See our dedicated regional comparisons for [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [NextBillion.ai](/compare/nextbillion), and [OneMap (Singapore)](/compare/onemap).
+Those platforms predict **whether a courier can find and complete a COD delivery**. That task differs from both USPS CASS/PAF mailbox certification and Mailwoman's local engine. Mailwoman's registered `IN` (`en-Latn`) support target is at **`street` depth** (`v13.1.0`, paired with `19,035` verified India Post PINs, deterministic offline DIGIPIN decoding to `~3.8 m`, optional OpenStreetMap, and BYOD SQLite for private delivery-point tables). Use Mailwoman locally to parse unstructured Indian and Southeast Asian checkout text, filter junk, and mount your own historical delivery table at flat cost—and pair it with a carrier return-to-origin API or regional specialist when you need courier-network delivery history. See our dedicated regional comparisons for [Mappls (MapmyIndia)](/compare/mappls), [Ola Maps](/compare/ola-maps), [GrabMaps](/compare/grabmaps), [NextBillion.ai](/compare/nextbillion), and [OneMap (Singapore)](/compare/onemap).
 
 ## Interactive cost comparison {/* #cost */}
 
@@ -234,7 +234,7 @@ Compare published list rates for Smarty US Address Verification, Postcoder UK PA
 		},
 		{
 			title: "Use Mailwoman as a local pre-filter before CASS/DPV",
-			body: "If you genuinely require USPS DPV mail deliverability on final shipping labels, parse, deduplicate, and reject non-address junk locally (92.75% non-address abstention) with Mailwoman first so you only pay downstream validators for unique, structurally complete mail-bound addresses.",
+			body: "If you genuinely require USPS DPV mail deliverability on final shipping labels, parse, deduplicate, and reject non-address junk locally (90.50% non-address abstention) with Mailwoman first so you only pay downstream validators for unique, structurally complete mail-bound addresses.",
 		},
 		{
 			title: "Keep regulated customer addresses inside your VPC",
