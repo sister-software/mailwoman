@@ -44,7 +44,7 @@ const fixturePath = resolvePackagePath(
 	"mailwoman-parse",
 	"tests",
 	"fixtures",
-	"parity-v940.json"
+	"parity-v950.json"
 )
 
 const fixture = await readLocalJSONFile<ParityFixture>(fixturePath)
@@ -63,10 +63,10 @@ function classifier(): Promise<NeuralAddressClassifier> {
 describe("mailwoman-parse cross-runtime parity fixture", () => {
 	it("covers at least 20 multi-script reference addresses", () => {
 		expect(fixture.cases.length).toBeGreaterThanOrEqual(20)
-		expect(fixture.model_version).toBe("12.6.0")
+		expect(fixture.model_version).toBe("13.1.0")
 	})
 
-	describe.skipIf(!assets)("pinned TypeScript NeuralAddressClassifier parity against v9.4.0 fixture", () => {
+	describe.skipIf(!assets)("pinned TypeScript NeuralAddressClassifier parity against v9.5.0 fixture", () => {
 		it.each(fixture.cases)("matches frozen token tags and spans on $id", async (entry) => {
 			const cls = await classifier()
 
