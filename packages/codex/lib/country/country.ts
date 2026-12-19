@@ -109,13 +109,12 @@ export const COUNTRY_LOOKUP: ReadonlyMap<string, string> = (() => {
 		}
 	}
 
-	// ISO base: canonical name + alpha-2 + alpha-3.
+	// ISO base: canonical name and alpha-3.
+	// Uncurated alpha-2 codes stay out of `COUNTRY_LOOKUP` because `isCountryToken` feeds
+	// decode-time venue-head priors and `reconcileAdminPair` checks `matchCountry` on regions.
+	// Callers that need every ISO 3166-1 alpha-2 code use `resolveCountryISO2`.
 	for (const [name, code] of Object.entries(CountryISO2)) {
 		put(name, code as string)
-	}
-
-	for (const [code] of Object.entries(CountryISO2)) {
-		put(code, code as string)
 	}
 
 	// Alpha-3 to alpha-2, e.g. "USA" -> "US".
@@ -189,6 +188,35 @@ export function matchCountry(token: string | null): CountryMatch | null {
 	if (!iso2) return null
 
 	return { iso2, canonical: ISO2_TO_NAME.get(iso2), matched: token.trim() }
+}
+
+/**
+ * Resolves a country name, surface form, alpha-3, or any ISO 3166-1 alpha-2
+ * code to its upper-case alpha-2 code.
+ *
+ * Unlike {@link matchCountry}, this accepts all 249 ISO 3166-1 alpha-2 codes via
+ * {@link ISO2_TO_NAME} without expanding {@link COUNTRY_LOOKUP} for decode-time priors.
+ *
+ * @public
+ */
+export function resolveCountryISO2(token: string | null): string | null {
+	if (!token || typeof token !== "string") return null
+
+	const trimmed = token.trim()
+
+	if (!trimmed) return null
+
+	const direct = probeCountry(trimmed)
+
+	if (direct) return direct
+
+	if (/^[A-Za-z]{2}$/u.test(trimmed)) {
+		const upper = trimmed.toUpperCase()
+
+		if (ISO2_TO_NAME.has(upper)) return upper
+	}
+
+	return null
 }
 
 /**

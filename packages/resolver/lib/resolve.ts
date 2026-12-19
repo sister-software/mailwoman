@@ -15,7 +15,6 @@ import {
 	hardCountryOf,
 	landmarkPlaceID,
 	ScopeStrength,
-	type ResolveNodeTrace,
 	type ResolvedPlace,
 	type ResolveOpts,
 	type Resolver,
@@ -57,7 +56,13 @@ import {
 	stampPostcodeCountryScope,
 } from "#postcode/country-coherence"
 import { applyPostcodeShapeCoherence } from "#postcode/shape-coherence"
-import { applyCountryCode, applyExplicitCountryScope, readRegionCodeAsCountry } from "#resolve/country-code"
+import {
+	applyCountryCode,
+	applyExplicitCountryScope,
+	maybeCountryDisplayNameFallback,
+	readRegionCodeAsCountry,
+	retagTrailingCountryLocality,
+} from "#resolve/country-code"
 import { applyLandmark } from "#resolve/landmark"
 import {
 	agreesWithParent,
@@ -74,11 +79,11 @@ import {
 	applySpanRescore,
 	applyStreetResolutionTiers,
 	createNodeTraceRecorder,
-	DIAGNOSTIC_BANDS,
 	firstPostcodeValue,
 	lookupLimitFor,
 	maybeMemoizeBackend,
 	NOOP_TRACE_RECORDER,
+	probeOtherBands,
 	SUBREGION_CANDIDATES_PER_LOOKUP,
 	type LookupPick,
 	type NodeTraceRecorder,
@@ -156,7 +161,7 @@ class WOFResolver implements Resolver {
 	countriesForName?: Resolver["countriesForName"]
 
 	async resolveTree(parsed: AddressTree, callerOpts: ResolveOpts = {}): Promise<AddressTree> {
-		const tree = readRegionCodeAsCountry(parsed)
+		const tree = await retagTrailingCountryLocality(readRegionCodeAsCountry(parsed), this.#backend)
 
 		// Every on/off switch resolves against the one defaults table, so the reads below are plain truthiness.
 		const opts: ResolvedOpts = { ...callerOpts, ...resolveSwitches(callerOpts) }
@@ -335,8 +340,9 @@ class WOFResolver implements Resolver {
 				newRoots,
 				tree.raw,
 				this.#backend,
-				// A hard parent's country filters the probes as a caller's default country does.
-				state.parentPlace && state.defaultCountry ? { ...opts, defaultCountry: state.defaultCountry } : opts,
+				// A caller-sourced scope (caller default, parent place, explicit country node, or postcode coherence)
+				// filters span-rescore probes so an unresolved country code cannot escape abroad.
+				state.defaultCountry?.source === "caller" ? { ...opts, defaultCountry: state.defaultCountry } : opts,
 				!state.defaultCountry && softScopeRetrieves(state) ? state.softCountry!.country : null
 			)
 		}
@@ -464,39 +470,6 @@ class WOFResolver implements Resolver {
 		}
 
 		return decorated
-	}
-
-	/**
-	 * Find other admin bands that match the same value.
-	 * Keeps country scope and clears parent scope.
-	 */
-	async #probeOtherBands(
-		query: Parameters<ResolverBackend["findPlace"]>[0],
-		probed: string
-	): Promise<NonNullable<ResolveNodeTrace["reachableIn"]>> {
-		const found: NonNullable<ResolveNodeTrace["reachableIn"]> = []
-
-		for (const band of DIAGNOSTIC_BANDS) {
-			if (band === probed) continue
-
-			try {
-				const hits = await this.#backend.findPlace({
-					...query,
-					placetype: band,
-					parentID: undefined,
-					parentQualifierID: undefined,
-				})
-
-				if (hits.length) {
-					found.push({ placetype: band, n: hits.length })
-				}
-			} catch {
-				// Skip bands the backend cannot query.
-				continue
-			}
-		}
-
-		return found
 	}
 
 	/**
@@ -836,6 +809,7 @@ class WOFResolver implements Resolver {
 			try {
 				candidates = await this.#backend.findPlace(query)
 				rec.stage("initial", candidates)
+				candidates = await maybeCountryDisplayNameFallback(this.#backend, node, query, placetype, candidates, rec)
 
 				// Surface backend region-scope fallback as a trace check.
 				if (candidates[0]?.regionScopeMiss) {
@@ -869,7 +843,7 @@ class WOFResolver implements Resolver {
 
 				// Optional diagnostics: record other bands that can resolve this value.
 				if (!candidates.length && state.diagnoseUnreachable) {
-					rec.reachable(await this.#probeOtherBands(query, placetype))
+					rec.reachable(await probeOtherBands(this.#backend, query, placetype))
 				}
 			} catch (error) {
 				// A refused outcome request is the caller's error, and the walk can't answer past it.

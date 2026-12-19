@@ -36,6 +36,35 @@ This appendix records the full December 2026 Option 2 global benchmark (`v12.5.0
 
 Mailwoman also ships Nominatim-, Photon-, and libpostal-compatible HTTP servers (`@mailwoman/nominatim`, `@mailwoman/photon`, `@mailwoman/libpostal`). Read [point a compatible client at Mailwoman](/guides/use-a-compatible-http-client) to check field coverage before switching.
 
+## SIGSPATIAL 2026 MESSY STREETS Gold Tier
+
+The [18 December 2026 MESSY STREETS Gold Tier report](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-18-messy-streets-gold.md) evaluates `mailwoman@13.0.0` (model `12.6.0`, gazetteer `candidate-global-2026-12-18a.db`, `8` workers, bare hintless top-1 `countryScope: "none"`) on the pinned ACM SIGSPATIAL 2026 MESSY STREETS Gold Tier dataset (`EdGaere/MessyStreets@4a015b2da2bb`, `3,000` observations across `959` distinct verbatim Web Data Commons Schema.org addresses, `gold.jsonl` SHA-256 `0cd96c9651e8`). All cells report `mean ± 2 SEM` over the `10` runs of `100` observations per resolution, matching upstream `error_bars.py`.
+
+Baseline rows for external engines come verbatim from `artifact/data/expected/table4.json` in the upstream June 2026 release rather than live December 2026 re-queries. Rows marked `(ext)` were measured in the upstream artifact and omitted from the four-page camera-ready Table 4.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="SIGSPATIAL 2026 MESSY STREETS Gold Tier comparison" tabIndex="0">
+
+| Engine                   | CRR (%)        | GH1 ±2500 km (%) | GH4 ±20 km (%) | GH6 ±0.6 km (%) |
+| ------------------------ | -------------- | ---------------- | -------------- | --------------- |
+| Google Maps API v3       | 100.0 ± 0.0    | 100.0 ± 0.0      | 98.6 ± 0.7     | 88.3 ± 2.0      |
+| MapQuest API             | 100.0 ± 0.0    | 98.5 ± 0.5       | 97.1 ± 0.5     | 84.0 ± 1.5      |
+| ArcGIS API               | 99.8 ± 0.3     | 99.8 ± 0.3       | 97.9 ± 1.3     | 85.3 ± 2.8      |
+| **mailwoman-plus-osm**   | **99.8 ± 0.3** | **99.2 ± 0.3**   | **92.6 ± 1.3** | **69.6 ± 3.2**  |
+| Geoapify API (ext)       | 99.7 ± 0.4     | 99.2 ± 0.5       | 96.3 ± 1.2     | 79.1 ± 3.7      |
+| **mailwoman-permissive** | **99.7 ± 0.3** | **99.1 ± 0.4**   | **90.8 ± 2.2** | **63.8 ± 3.2**  |
+| Here API v7 (ext)        | 99.1 ± 0.6     | 99.0 ± 0.5       | 97.6 ± 0.5     | 85.1 ± 2.0      |
+| Mapbox API (ext)         | 99.1 ± 0.5     | 98.6 ± 0.7       | 95.1 ± 1.5     | 81.0 ± 2.9      |
+| OpenCage API             | 98.4 ± 1.0     | 97.4 ± 1.0       | 90.2 ± 1.8     | 68.2 ± 2.9      |
+| Azure Maps API (ext)     | 97.2 ± 0.8     | 97.1 ± 0.9       | 94.8 ± 1.5     | 81.3 ± 3.7      |
+| Pelias API               | 96.6 ± 1.8     | 94.1 ± 2.5       | 85.9 ± 3.3     | 67.8 ± 4.4      |
+| TomTom API (ext)         | 94.0 ± 1.3     | 93.9 ± 1.4       | 91.8 ± 1.7     | 79.4 ± 3.6      |
+| Komoot Photon API        | 88.1 ± 1.0     | 88.0 ± 1.1       | 84.9 ± 1.1     | 62.8 ± 2.5      |
+| Nominatim API            | 68.2 ± 4.3     | 68.2 ± 4.3       | 66.6 ± 4.7     | 55.6 ± 3.6      |
+
+</div>
+
+Across the `959` distinct inputs, `mailwoman-plus-osm` resolves `957` (`2` abstained), lands `58.9%` within `100 m`, `80.9%` within `1 km`, `92.0%` within `5 km`, and `97.2%` within `25 km` (`54 m` median error, `3.50 km` p90, `21.9 s` / `43.8 qps` across `8` workers). `mailwoman-permissive` resolves `956` (`3` abstained), lands `53.1%` within `100 m`, `75.6%` within `1 km`, `89.9%` within `5 km`, and `96.8%` within `25 km` (`73 m` median error, `4.71 km` p90, `21.4 s` / `44.7 qps`).
+
 ## December 2026 Option 2 global benchmark (`v12.5.0`, `32,000` queries)
 
 The [December 2026 Option 2 global benchmark report](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-09-v12-5-0-option2-global-benchmark.md) compares five full-planet geocoder configurations using identical bare, hintless top-1 queries (`countryScope: "none"`). It replaces the earlier `v12.4.0` `n = 4` to `n = 8` per-country tables with powered samples (`n = 150` to `n = 1,275` across `31` rooftop countries), separates `shared_national_register` from `independent_or_osm_only`, separates rooftops, civic POIs, and settlements, and reports exact `95%` Wilson confidence intervals and Holm-Bonferroni adjusted `p`-values. Google's Geocoding API wasn't measured.

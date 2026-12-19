@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { matchCountry, matchSubdivision, matchSubdivisionsAnywhere } from "@mailwoman/codex/country"
+import { matchSubdivision, matchSubdivisionsAnywhere, resolveCountryISO2 } from "@mailwoman/codex/country"
 import { collectNodes, POSTCODE_SHAPE_EXCLUDED_KEY, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import { acceptPostcode, statesPostcodeSyntax } from "@mailwoman/postcode/country-formats"
 
@@ -48,9 +48,12 @@ function collectSiblingCountries(roots: readonly AddressNode[]): Set<string> {
 
 	for (const n of walkNodes(roots)) {
 		if (n.tag === "country") {
-			const matched = matchCountry(n.value)
+			const iso2 =
+				(typeof n.metadata?.["trailing_country_retagged"] === "string"
+					? n.metadata["trailing_country_retagged"]
+					: null) ?? resolveCountryISO2(n.value)
 
-			if (!matched) {
+			if (!iso2) {
 				// A constituent country such as `England` tagged `country` still fixes its sovereign state.
 				const sub = matchSubdivision(n.value)
 
@@ -62,7 +65,7 @@ function collectSiblingCountries(roots: readonly AddressNode[]): Set<string> {
 			}
 
 			// The match's ISO code is the country, even where it spells a US state abbreviation (`IN`, `DE`, `CA`).
-			const country = matched.iso2.toUpperCase()
+			const country = iso2.toUpperCase()
 
 			if (statesSyntax(country)) {
 				out.add(country)

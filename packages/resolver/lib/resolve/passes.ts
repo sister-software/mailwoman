@@ -89,6 +89,38 @@ export const DIAGNOSTIC_BANDS: readonly string[] = Object.entries(PLACETYPE_SPEC
 	.map(([placetype]) => placetype)
 
 /**
+ * Probes other admin bands that match the same value, keeping country scope and clearing parent scope.
+ */
+export async function probeOtherBands(
+	backend: ResolverBackend,
+	query: Parameters<ResolverBackend["findPlace"]>[0],
+	probed: string
+): Promise<NonNullable<ResolveNodeTrace["reachableIn"]>> {
+	const found: NonNullable<ResolveNodeTrace["reachableIn"]> = []
+
+	for (const band of DIAGNOSTIC_BANDS) {
+		if (band === probed) continue
+
+		try {
+			const hits = await backend.findPlace({
+				...query,
+				placetype: band,
+				parentID: undefined,
+				parentQualifierID: undefined,
+			})
+
+			if (hits.length) {
+				found.push({ placetype: band, n: hits.length })
+			}
+		} catch {
+			continue
+		}
+	}
+
+	return found
+}
+
+/**
  * Collects the trace for one placetype lookup and emits it as a `ResolveNodeTrace`;
  * the walk always calls one and uses {@link NOOP_TRACE_RECORDER} when no trace
  * sink is set, so the hot path has no per-event branches.

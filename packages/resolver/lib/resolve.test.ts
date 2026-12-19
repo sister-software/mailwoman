@@ -2034,4 +2034,100 @@ describe("multilingual and worldwide recovery passes (#3779)", () => {
 
 		expect(brusselsOut.roots[0]!.placeID).toBe("wof:85681713")
 	})
+
+	test("resolves ISO-2 country nodes via display-name fallback and keeps span-rescore inside the explicit country", async () => {
+		const spain: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_633_129,
+			name: "Spain",
+			placetype: "country",
+			country: "ES",
+			lat: 40.2279,
+			lon: -3.6476,
+			score: 7.7,
+			exactMatch: true,
+		}
+
+		const czechEs: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 1_125_880_109,
+			name: "ES",
+			placetype: "locality",
+			country: "CZ",
+			lat: 49.4346,
+			lon: 15.0013,
+			score: 2,
+			exactMatch: true,
+		}
+
+		const russia: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_632_685,
+			name: "Russia",
+			placetype: "country",
+			country: "RU",
+			lat: 61.5,
+			lon: 97.5,
+			score: 8.1,
+			exactMatch: true,
+		}
+
+		const ukAsRuAlias: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_633_159,
+			name: "RU",
+			placetype: "country",
+			country: "GB",
+			lat: 54,
+			lon: -2,
+			score: 7.8,
+			exactMatch: true,
+		}
+
+		const esResolver = createWOFResolver(new FakeResolverBackend([spain, czechEs]))
+
+		const esOut = await esResolver.resolveTree(
+			tree("Carrer de la Ciutat de Granada Barcelona 8005 ES", [
+				node("street", "Carrer de la Ciutat de Granada Barcelona", 0, 40, [node("house_number", "8005", 41, 45)]),
+				node("country", "ES", 46, 48),
+			])
+		)
+
+		const esCountry = esOut.roots.find((r) => r.tag === "country")!
+
+		expect(esCountry.placeID).toBe("wof:85633129")
+		expect(esCountry.metadata?.["resolver_country"]).toBe("ES")
+		expect(esOut.roots.some((r) => r.metadata?.["resolver_country"] === "CZ")).toBe(false)
+
+		const ruResolver = createWOFResolver(new FakeResolverBackend([russia, ukAsRuAlias]))
+
+		const ruOut = await ruResolver.resolveTree(
+			tree("улица Колесанова 11 Иваново 153008 RU", [node("country", "RU", 35, 37)])
+		)
+
+		expect(ruOut.roots[0]!.placeID).toBe("wof:85632685")
+		expect(ruOut.roots[0]!.metadata?.["resolver_country"]).toBe("RU")
+
+		// An unrelated or unknown country name under a caller's default country scope
+		// must never spoof that default country.
+		const us: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_633_793,
+			name: "United States",
+			placetype: "country",
+			country: "US",
+			lat: 39.8,
+			lon: -98.6,
+			score: 9,
+			exactMatch: true,
+		}
+
+		const spoofResolver = createWOFResolver(new FakeResolverBackend([us]))
+
+		const spoofOut = await spoofResolver.resolveTree(tree("Narnia", [node("country", "Narnia", 0, 6)]), {
+			defaultCountry: { country: "US", source: "caller" },
+		})
+
+		expect(spoofOut.roots[0]!.placeID).toBeUndefined()
+	})
 })

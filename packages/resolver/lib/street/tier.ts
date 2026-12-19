@@ -42,6 +42,8 @@ import {
 	collectStreetCentroidLocalities,
 	primaryLocalityForAddressPoint,
 	probeAdjacentStreetTail,
+	probeTrimmedStreetCentroidTail,
+	probeTrimmedStreetTailLocality,
 	recoverAddressPointFromUnresolvedLocality,
 	recoverStreetCentroidFromUnresolvedLocality,
 } from "#street/locality-recovery"
@@ -236,6 +238,26 @@ export async function applyAddressPoint(
 				localities,
 				placeIDs,
 				near,
+				region: effectiveRegion,
+				subregion,
+				...queryPositionOpts,
+			})
+
+			if (hit) {
+				matchedPair = pair.streetPair
+				street = pair.target
+				houseNumber = pair.houseNumber
+
+				break
+			}
+		}
+	}
+
+	if (!hit && !isBlockAddress && postcode && !localityNode?.placeID) {
+		for (const pair of lookupPairs) {
+			hit = await probeTrimmedStreetTailLocality(lookup, pair, {
+				unit,
+				postcode,
 				region: effectiveRegion,
 				subregion,
 				...queryPositionOpts,
@@ -820,6 +842,10 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 				locality: baseCity,
 			})
 		}
+	}
+
+	if (!hit && streetNode && postcode && !candidateLocalities.length) {
+		hit = await probeTrimmedStreetCentroidTail(lookup, street, postcode)
 	}
 
 	let streetTranscription: TranscriptionCandidate | null = null

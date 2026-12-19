@@ -77,6 +77,27 @@ function isEcho(code: string, rendered: string | null): boolean {
 	return !rendered || rendered === code
 }
 
+const FORMATTER_CACHE = new Map<string, readonly Intl.DisplayNames[]>()
+
+function formattersForLocale(locale: string): readonly Intl.DisplayNames[] {
+	const cached = FORMATTER_CACHE.get(locale)
+
+	if (cached) return cached
+
+	const built = DISPLAY_NAME_STYLES.map((style) => {
+		try {
+			return new Intl.DisplayNames([locale], { type: "region", style })
+		} catch {
+			// The runtime doesn't support this locale.
+			return null
+		}
+	}).filter((f): f is Intl.DisplayNames => f !== null)
+
+	FORMATTER_CACHE.set(locale, built)
+
+	return built
+}
+
 /**
  * Yields each distinct name for every code from AA to ZZ that ICU recognizes.
  *
@@ -86,14 +107,7 @@ export function* enumerateCountryDisplayNames(
 	locales: readonly string[] = DISPLAY_NAME_LOCALES
 ): Generator<CountryDisplayName> {
 	const formatters = locales.flatMap((locale) =>
-		DISPLAY_NAME_STYLES.map((style) => {
-			try {
-				return { locale, formatter: new Intl.DisplayNames([locale], { type: "region", style }) }
-			} catch {
-				// The runtime doesn't support this locale.
-				return null
-			}
-		}).filter((f) => f !== null)
+		formattersForLocale(locale).map((formatter) => ({ locale, formatter }))
 	)
 
 	for (let a = ASCII_A; a <= ASCII_Z; a++) {
@@ -122,8 +136,29 @@ export function* enumerateCountryDisplayNames(
 /**
  * Returns every listed name for one country.
  */
-export function countryDisplayNames(iso2: string, locales?: readonly string[]): string[] {
-	const upper = iso2.toUpperCase()
+export function countryDisplayNames(iso2: string, locales: readonly string[] = DISPLAY_NAME_LOCALES): string[] {
+	const upper = iso2.trim().toUpperCase()
 
-	return [...enumerateCountryDisplayNames(locales)].filter((n) => n.iso2 === upper).map((n) => n.name)
+	if (!/^[A-Z]{2}$/u.test(upper)) return []
+
+	const out: string[] = []
+	const seen = new Set<string>()
+
+	for (const locale of locales) {
+		for (const formatter of formattersForLocale(locale)) {
+			let rendered: string | null
+
+			try {
+				rendered = formatter.of(upper) ?? null
+			} catch {
+				continue
+			}
+
+			if (isEcho(upper, rendered) || seen.has(rendered!)) continue
+			seen.add(rendered!)
+			out.push(rendered!)
+		}
+	}
+
+	return out
 }

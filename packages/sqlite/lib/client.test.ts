@@ -3,6 +3,8 @@
 
 import { DatabaseSync } from "node:sqlite"
 
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { DatabaseClient } from "#client"
@@ -52,5 +54,33 @@ describe("DatabaseClient construction", () => {
 		await createFixtureTable(db)
 
 		await expect(db.selectFrom("fixture").selectAll().execute()).resolves.toEqual([])
+	})
+
+	it("applies a default busy timeout to file-backed read-only handles while honoring explicit overrides", async () => {
+		await using dir = await temporaryDirectory("sqlite-client-timeout-")
+		const dbPath = resolvePath(dir.path, "fixture.db")
+
+		{
+			using writer = new DatabaseClient<FixtureDatabase>(dbPath)
+
+			writer.exec("PRAGMA journal_mode = WAL")
+			await createFixtureTable(writer)
+			await writer.insertInto("fixture").values({ id: 7 }).execute()
+		}
+
+		{
+			using reader = new DatabaseClient<FixtureDatabase>(dbPath, { readOnly: true })
+			const row = reader.prepare("PRAGMA busy_timeout").get() as { timeout: number } | undefined
+
+			expect(row?.timeout).toBeGreaterThan(0)
+			await expect(reader.selectFrom("fixture").selectAll().execute()).resolves.toEqual([{ id: 7 }])
+		}
+
+		{
+			using immediateReader = new DatabaseClient<FixtureDatabase>(dbPath, { readOnly: true, timeout: 0 })
+			const row = immediateReader.prepare("PRAGMA busy_timeout").get() as { timeout: number } | undefined
+
+			expect(row?.timeout).toBe(0)
+		}
 	})
 })

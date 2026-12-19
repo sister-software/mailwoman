@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import {
 	type AddressPointHit,
@@ -9,6 +10,8 @@ import {
 	sprIDFromPlaceID,
 	type StreetCentroidHit,
 } from "@mailwoman/core/resolver"
+
+import { foldName } from "#fold-name"
 
 function firstNodeOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
 	for (const node of walkNodes(roots)) {
@@ -483,4 +486,171 @@ export async function probeAdjacentStreetTail(
 		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
 		...(scope.includePositions ? { includePositions: true } : {}),
 	})
+}
+
+const MAX_TRAILING_LOCALITY_TOKENS = 3
+const MIN_STREET_HEAD_TOKENS = 2
+const MIN_LOCALITY_NORM_MATCH_LENGTH = 3
+
+const DIRECTIONAL_WORDS: ReadonlySet<string> = new Set(["nord", "sud", "est", "ouest", "norte", "sur", "este", "oeste"])
+
+function isDirectionalOrNumericToken(token: string): boolean {
+	const cleaned = token.replaceAll(/[.,]/g, "")
+
+	if (!cleaned || /^\d+$/u.test(cleaned)) return true
+
+	return isStreetDirectionalToken(cleaned) || DIRECTIONAL_WORDS.has(cleaned.toLowerCase())
+}
+
+/**
+ * Splits a street span that may have absorbed a trailing city name into `(street, locality)`
+ * candidates, preferring an explicit comma boundary before trimming 1–3 trailing tokens.
+ */
+function splitTrailingLocalityCandidates(surface: string): Array<{ street: string; locality: string }> {
+	const trimmed = surface.trim()
+
+	if (!trimmed) return []
+
+	const out: Array<{ street: string; locality: string }> = []
+	const seen = new Set<string>()
+
+	const push = (street: string, locality: string) => {
+		const cleanStreet = street.replace(/[,;\s]+$/u, "").trim()
+		const cleanLocality = locality.replaceAll(/^[,;\s]+|[,;\s]+$/gu, "").trim()
+
+		if (!cleanStreet || cleanLocality.length < 2 || !/\p{L}/u.test(cleanLocality)) return
+
+		const tailWords = cleanLocality.split(/\s+/u)
+
+		if (tailWords.every(isDirectionalOrNumericToken)) return
+
+		const key = `${cleanStreet.toLowerCase()}\0${cleanLocality.toLowerCase()}`
+
+		if (seen.has(key)) return
+
+		seen.add(key)
+		out.push({ street: cleanStreet, locality: cleanLocality })
+	}
+
+	const comma = trimmed.lastIndexOf(",")
+
+	if (comma > 0) {
+		const head = trimmed.slice(0, comma).trim()
+		const tail = trimmed.slice(comma + 1).trim()
+
+		if (head.split(/\s+/u).length >= MIN_STREET_HEAD_TOKENS) {
+			push(head, tail)
+		}
+	}
+
+	const tokens = trimmed.split(/\s+/u)
+
+	if (tokens.length >= MIN_STREET_HEAD_TOKENS + 1) {
+		const maxTrim = Math.min(MAX_TRAILING_LOCALITY_TOKENS, tokens.length - MIN_STREET_HEAD_TOKENS)
+
+		for (let trimCount = 1; trimCount <= maxTrim; trimCount++) {
+			push(tokens.slice(0, -trimCount).join(" "), tokens.slice(-trimCount).join(" "))
+		}
+	}
+
+	return out
+}
+
+function localityTailMatchesNorm(tail: string, localityNorm: string | null | undefined): boolean {
+	const foldedTail = foldName(tail)
+	const foldedNorm = localityNorm ? foldName(localityNorm) : ""
+
+	if (foldedTail.length < MIN_LOCALITY_NORM_MATCH_LENGTH || !foldedNorm) return false
+
+	return foldedNorm === foldedTail || foldedNorm.startsWith(`${foldedTail} `) || foldedNorm.endsWith(` ${foldedTail}`)
+}
+
+/**
+ * Retries a missed address-point lookup under an explicit postcode when no resolved locality
+ * exists in the tree, testing whether 1–3 trailing tokens of the street name are the glued city.
+ *
+ * Accepts a hit only when the register's own `(postcode, locality, street, number)` matches,
+ * or when a postcode-scoped hit's stored `localityNorm` corroborates the trimmed tail
+ * (such as `Machecoul` inside merged commune `machecoul saint meme`).
+ */
+export async function probeTrimmedStreetTailLocality(
+	lookup: AddressPointLookup,
+	pair: { surface: string; numberSurface: string },
+	scope: {
+		unit: string | undefined
+		postcode: string | undefined
+		region: string | null
+		subregion: string | undefined
+		positionPreference?: AddressPositionPreference
+		includePositions?: boolean
+	}
+): Promise<AddressPointHit | null> {
+	if (!scope.postcode) return null
+
+	const candidates = splitTrailingLocalityCandidates(pair.surface)
+
+	if (!candidates.length) return null
+
+	const positionOpts = {
+		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
+		...(scope.includePositions ? { includePositions: true } : {}),
+	}
+
+	for (const { street, locality } of candidates) {
+		const hit = await lookup.find({
+			street,
+			number: pair.numberSurface,
+			...(scope.unit ? { unit: scope.unit } : {}),
+			postcode: scope.postcode,
+			locality,
+			region: scope.region,
+			subregion: scope.subregion ?? null,
+			bbox: null,
+			...positionOpts,
+		})
+
+		if (hit) return hit
+	}
+
+	for (const { street, locality } of candidates) {
+		const hit = await lookup.find({
+			street,
+			number: pair.numberSurface,
+			...(scope.unit ? { unit: scope.unit } : {}),
+			postcode: scope.postcode,
+			locality: null,
+			region: scope.region,
+			subregion: scope.subregion ?? null,
+			bbox: null,
+			...positionOpts,
+		})
+
+		if (hit && localityTailMatchesNorm(locality, hit.localityNorm)) return hit
+	}
+
+	return null
+}
+
+/**
+ * Retries a missed street-centroid lookup under an explicit postcode when no locality node
+ * exists in the tree, requiring an exact `(postcode, locality, street)` match in the register.
+ */
+export async function probeTrimmedStreetCentroidTail(
+	lookup: AddressPointLookup,
+	street: string,
+	postcode: string
+): Promise<StreetCentroidHit | null> {
+	if (!lookup.findStreetCentroid) return null
+
+	for (const candidate of splitTrailingLocalityCandidates(street)) {
+		const hit = await lookup.findStreetCentroid({
+			street: candidate.street,
+			postcode,
+			locality: candidate.locality,
+		})
+
+		if (hit) return hit
+	}
+
+	return null
 }

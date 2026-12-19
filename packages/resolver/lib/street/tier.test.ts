@@ -1880,4 +1880,128 @@ describe("placement, opt-in positions, and source_snapshot_date forwarding", () 
 
 		expect(streetMeta["source_snapshot_date"]).toBe("2023-09-01")
 	})
+
+	test("recovers exact address points and street centroids when a trailing city name is glued to the street under a postcode", async () => {
+		// Exact 4-way join: (postcode, locality, street, number).
+		const pantinRoots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "du Général Leclerc Pantin",
+				start: 11,
+				end: 36,
+				confidence: 0.85,
+				children: [
+					{ tag: "house_number", value: "100", start: 0, end: 3, confidence: 0.96, children: [] },
+					{ tag: "street_prefix", value: "Avenue", start: 4, end: 10, confidence: 0.74, children: [] },
+				],
+			},
+			{ tag: "postcode", value: "93500", start: 37, end: 42, confidence: 0.96, children: [] },
+		]
+
+		await applyAddressPoint(pantinRoots, {
+			find: (q) =>
+				q.postcode === "93500" &&
+				q.locality === "Pantin" &&
+				q.street === "Avenue du Général Leclerc" &&
+				q.number === "100"
+					? {
+							lat: 48.89735,
+							lon: 2.40484,
+							source: "ban:fr",
+							release: "2026-10",
+							localityNorm: "pantin",
+							postcode: "93500",
+						}
+					: null,
+		})
+
+		expect(pantinRoots[0]!.metadata?.["resolution_tier"]).toBe("address_point")
+
+		// Merged commune fallback: `Machecoul` matches `localityNorm: "machecoul saint meme"`.
+		const machecoulRoots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "des Halles Machecoul",
+				start: 9,
+				end: 29,
+				confidence: 0.85,
+				children: [
+					{ tag: "house_number", value: "14", start: 0, end: 2, confidence: 0.96, children: [] },
+					{ tag: "street_prefix", value: "Place", start: 3, end: 8, confidence: 0.74, children: [] },
+				],
+			},
+			{ tag: "postcode", value: "44270", start: 30, end: 35, confidence: 0.96, children: [] },
+		]
+
+		await applyAddressPoint(machecoulRoots, {
+			find: (q) =>
+				q.postcode === "44270" && q.locality == null && q.street === "Place des Halles" && q.number === "14"
+					? {
+							lat: 46.99238,
+							lon: -1.81907,
+							source: "ban:fr",
+							release: "2026-10",
+							localityNorm: "machecoul saint meme",
+							postcode: "44270",
+						}
+					: null,
+		})
+
+		expect(machecoulRoots[0]!.metadata?.["resolution_tier"]).toBe("address_point")
+
+		// Directional suffix `Sud` must never be stripped even if the shorter street exists under the postcode.
+		const directionalRoots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "du Général Leclerc Sud",
+				start: 11,
+				end: 33,
+				confidence: 0.85,
+				children: [
+					{ tag: "house_number", value: "100", start: 0, end: 3, confidence: 0.96, children: [] },
+					{ tag: "street_prefix", value: "Avenue", start: 4, end: 10, confidence: 0.74, children: [] },
+				],
+			},
+			{ tag: "postcode", value: "93500", start: 34, end: 39, confidence: 0.96, children: [] },
+		]
+
+		await applyAddressPoint(directionalRoots, {
+			find: (q) =>
+				q.postcode === "93500" && q.street === "Avenue du Général Leclerc" && q.number === "100"
+					? {
+							lat: 48.89735,
+							lon: 2.40484,
+							source: "ban:fr",
+							release: "2026-10",
+							localityNorm: "pantin",
+							postcode: "93500",
+						}
+					: null,
+		})
+
+		expect(directionalRoots[0]!.metadata?.["resolution_tier"]).toBeUndefined()
+
+		// Street centroid recovery for unnumbered `Boulevard Vauban Lille 59000`.
+		const lilleRoots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "Vauban Lille",
+				start: 10,
+				end: 22,
+				confidence: 0.85,
+				children: [{ tag: "street_prefix", value: "Boulevard", start: 0, end: 9, confidence: 0.8, children: [] }],
+			},
+			{ tag: "postcode", value: "59000", start: 23, end: 28, confidence: 0.96, children: [] },
+		]
+
+		await applyAddressPointStreetCentroid(lilleRoots, {
+			find: () => null,
+			findStreetCentroid: (q) =>
+				q.postcode === "59000" && q.locality === "Lille" && q.street === "Boulevard Vauban"
+					? { lat: 50.6301, lon: 3.044, uncertaintyM: 120, source: "ban:fr", release: "2026-10" }
+					: null,
+		})
+
+		expect(lilleRoots[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
 })

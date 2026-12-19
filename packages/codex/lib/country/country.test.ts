@@ -13,6 +13,7 @@ import {
 	isAlpha2CodeShape,
 	isCountryToken,
 	matchCountry,
+	resolveCountryISO2,
 } from "#country"
 
 test("matchCountry: resolves alpha-2, alpha-3, and name (case-insensitive) to the iso2", () => {
@@ -153,4 +154,17 @@ test("matchCountry recognizes Mongolian, Kyrgyz, Uzbek, and Ethiopian endonyms",
 	expect(matchCountry("Кыргызстан")).toEqual({ iso2: "KG", canonical: "Kyrgyzstan", matched: "Кыргызстан" })
 	expect(matchCountry("O'zbekiston")).toEqual({ iso2: "UZ", canonical: "Uzbekistan", matched: "O'zbekiston" })
 	expect(matchCountry("ኢትዮጵያ")).toEqual({ iso2: "ET", canonical: "Ethiopia", matched: "ኢትዮጵያ" })
+})
+
+test("resolveCountryISO2 resolves all 249 ISO alpha-2 codes without expanding isCountryToken", () => {
+	expect(resolveCountryISO2("RU")).toBe("RU")
+	expect(resolveCountryISO2("se")).toBe("SE")
+	expect(resolveCountryISO2("CZ")).toBe("CZ")
+	expect(resolveCountryISO2("PL")).toBe("PL")
+	expect(resolveCountryISO2("TH")).toBe("TH")
+	expect(resolveCountryISO2("FRA")).toBe("FR")
+	expect(resolveCountryISO2("Colômbia")).toBe("CO")
+	expect(resolveCountryISO2("XX")).toBeNull()
+	expect(resolveCountryISO2("ZZ")).toBeNull()
+	expect(isCountryToken("RU")).toBe(false)
 })

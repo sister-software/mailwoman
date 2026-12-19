@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
+import { matchCountry, matchSubdivision, resolveCountryISO2 } from "@mailwoman/codex/country"
 import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode } from "@mailwoman/core/decoder"
@@ -179,7 +179,10 @@ export async function applyAdminCoherence(
 	): Promise<void> => {
 		const nodeCountry =
 			node.tag === "country" && node.value.trim()
-				? ((node.metadata?.["resolver_country"] as string | undefined) ?? matchCountry(node.value)?.iso2 ?? null)
+				? ((node.metadata?.["resolver_country"] as string | undefined) ??
+					(node.metadata?.["trailing_country_retagged"] as string | undefined) ??
+					resolveCountryISO2(node.value) ??
+					null)
 				: null
 
 		const countryHere = nodeCountry ?? countryAncestor
@@ -603,7 +606,10 @@ async function reconcileExplicitCountry(
 ): Promise<void> {
 	// A span tagged `country` may hold a constituent country such as `England`.
 	// That's a subdivision of GB rather than a sovereign state, and it still fixes the country.
-	const matchedISO2 = matchCountry(countryNode.value)?.iso2 ?? matchSubdivision(countryNode.value)?.country
+	const matchedISO2 =
+		(countryNode.metadata?.["trailing_country_retagged"] as string | undefined) ??
+		resolveCountryISO2(countryNode.value) ??
+		matchSubdivision(countryNode.value)?.country
 
 	if (!matchedISO2) return
 

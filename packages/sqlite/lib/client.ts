@@ -25,6 +25,8 @@ import type { SqliteDialectConfig } from "#dialect/config"
  */
 export type RawStatements = Pick<DatabaseClient, "exec" | "prepare" | "function" | "destroy"> & Disposable
 
+const DEFAULT_BUSY_TIMEOUT_MS = 5000
+
 /**
  * A SQLite client for one database file: a Kysely query builder over `node:sqlite`,
  * plus the two raw statements Kysely cannot express.
@@ -53,8 +55,14 @@ export class DatabaseClient<DB = Database> extends Kysely<DB> implements Disposa
 		if (typeof source === "string" || source instanceof PathBuilder) {
 			const location = source.toString()
 			const options = optionsOrConfig as DatabaseSyncOptions | undefined
+
+			// node:sqlite defaults `timeout` to 0 ms, so concurrent worker threads opening a
+			// cold WAL-mode file fail immediately with `SQLITE_BUSY` during WAL-index recovery.
+			const resolvedOptions: DatabaseSyncOptions | undefined =
+				location !== ":memory:" && options?.timeout == null ? { ...options, timeout: DEFAULT_BUSY_TIMEOUT_MS } : options
+
 			// node:sqlite checks the argument count rather than the value: `new DatabaseSync(path, undefined)` throws.
-			const openArgs: [string, DatabaseSyncOptions?] = options ? [location, options] : [location]
+			const openArgs: [string, DatabaseSyncOptions?] = resolvedOptions ? [location, resolvedOptions] : [location]
 
 			database = new DatabaseSync(...openArgs)
 			kyselyConfig = config ?? null
