@@ -73,7 +73,7 @@ import { PricingCalculator } from "@site/src/components/PricingCalculator/Pricin
 		"You want to store rooftop coordinates permanently in Postgres or Snowflake without purchasing a separate Perpetual Retention Right or signing a 40-day destruction certificate on cancel.",
 		"Your volume exceeds 85K lookups/month or spans verification, rooftop geocoding, autocomplete, and international addresses across multiple Smarty SKUs.",
 		"Healthcare, insurance, fintech, or sovereign policies prohibit sending customer addresses to a vendor API with 120-day default server log retention.",
-		"You want to parse, deduplicate, and reject non-address junk locally (92.75% non-address abstention) so you only send unique, structurally valid mail-bound addresses to Smarty CASS.",
+		"You want to parse, deduplicate, and reject non-address junk locally (90.50% non-address abstention) so you only send unique, structurally valid mail-bound addresses to Smarty CASS.",
 	]}
 />
 
@@ -213,7 +213,7 @@ Compare Smarty's published US Address Verification tiers (1K to 170K/month, with
 		},
 		{
 			title: "Pre-filter dirty inputs before paying for USPS CASS",
-			body: "If your shipping workflow genuinely requires Smarty's USPS DPV or RDI flags, run Mailwoman in front of it. Mailwoman parses messy checkout text, deduplicates repeats, and rejects non-address junk locally (92.75% abstention) so you pay Smarty only for unique, clean mail-bound addresses.",
+			body: "If your shipping workflow genuinely requires Smarty's USPS DPV or RDI flags, run Mailwoman in front of it. Mailwoman parses messy checkout text, deduplicates repeats, and rejects non-address junk locally (90.50% abstention) so you pay Smarty only for unique, clean mail-bound addresses.",
 		},
 		{
 			title: "Keep healthcare, insurance, and fintech PII inside your VPC",

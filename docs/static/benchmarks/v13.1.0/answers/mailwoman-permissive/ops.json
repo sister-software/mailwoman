@@ -1,0 +1,63 @@
+{
+	"engine": "mailwoman-permissive",
+	"git_sha": {},
+	"package_version": "13.1.0",
+	"model_version": "13.1.0",
+	"mode": "permissive",
+	"workers": 8,
+	"batch_size": 32,
+	"total_queries": 32000,
+	"ok": 31459,
+	"abstained": 541,
+	"errors": 0,
+	"wall_s": 383.055,
+	"qps": 83.54,
+	"loaded_layers": {
+		"mode": "permissive",
+		"wof_candidate": "/mnt/mw/db/wof/candidate-global-2026-12-18a.db"
+	},
+	"per_panel": {
+		"tier-a1-rooftop.jsonl": {
+			"queries": 10465,
+			"ok": 10457,
+			"abstained": 8,
+			"errors": 0,
+			"wall_s": 121.259,
+			"qps": 86.3
+		},
+		"tier-a2-perturbations.jsonl": {
+			"queries": 6000,
+			"ok": 5990,
+			"abstained": 10,
+			"errors": 0,
+			"wall_s": 62.712,
+			"qps": 95.68
+		},
+		"tier-b-worldwide.jsonl": {
+			"queries": 13276,
+			"ok": 13227,
+			"abstained": 49,
+			"errors": 0,
+			"wall_s": 176.314,
+			"qps": 75.3
+		},
+		"tier-c-gauntlet-external.jsonl": {
+			"queries": 1659,
+			"ok": 1593,
+			"abstained": 66,
+			"errors": 0,
+			"wall_s": 13.326,
+			"qps": 124.5
+		},
+		"tier-d-abstention-esoteric.jsonl": {
+			"queries": 600,
+			"ok": 192,
+			"abstained": 408,
+			"errors": 0,
+			"wall_s": 9.19,
+			"qps": 65.29
+		}
+	},
+	"started_at": "2026-12-19T23:09:04.389Z",
+	"completed_at": "2026-12-19T23:15:27.446Z"
+}
