@@ -3,7 +3,7 @@
 
 import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "@mailwoman/browser-runtime/classify"
 import type { ArtifactIntegrityTable } from "@mailwoman/browser-runtime/integrity"
-import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
+import { API_CLIENT_DEFAULTS, APIClient, isSuccessStatus } from "@mailwoman/core/api"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { tempRootPath } from "@mailwoman/core/data-root"
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
@@ -217,7 +217,11 @@ async function run(cmd: string, args: string[]): Promise<void> {
 	await runProcess(cmd, args, { env: childEnv(), stdin: "inherit", stdout: "inherit", stderr: "inherit" })
 }
 
-const hfClient = new APIClient({ displayName: "publish-hf", retry: true })
+const hfClient = new APIClient({
+	displayName: "publish-hf",
+	retry: true,
+	axios: { timeout: API_CLIENT_DEFAULTS.requestTimeoutMs },
+})
 
 async function checkRemoteFileExists(url: string) {
 	try {

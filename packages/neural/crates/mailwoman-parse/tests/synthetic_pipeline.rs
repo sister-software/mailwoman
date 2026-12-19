@@ -366,8 +366,14 @@ fn synthetic_v940_dir_loads_all_seven_channels_and_parses_concurrently() {
     assert!(artifacts.street_type_lexicon_path.is_some());
     assert!(artifacts.locality_surface_lexicon_path.is_some());
 
+    let card_json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(tmp.join("model-card.json")).unwrap())
+            .unwrap();
+    let expected_version = card_json["version"].as_str();
+
     let parser = Arc::new(Parser::from_artifacts(&artifacts).unwrap());
-    assert_eq!(parser.model_version(), Some("12.6.0"));
+    assert!(expected_version.is_some());
+    assert_eq!(parser.model_version(), expected_version);
     assert_eq!(parser.labels().len(), 49);
 
     // Empty and whitespace inputs return cleanly without error.

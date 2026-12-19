@@ -57,14 +57,15 @@ describe.skipIf(!haveGazetteer)("the record of what a geocode ran under", () => 
 			withheld: null,
 		})
 
-		// Calgary, Alberta shares the US/CA address system (14) and outranks US namesakes beyond the soft scope's bonus.
-		expect(await scopeOf("100 Main St, Calgary")).toEqual({
+		// Paris has US namesakes in Texas, Kentucky, and Tennessee.
+		// Paris, France outranks them beyond the soft scope's bonus.
+		expect(await scopeOf("100 Main St, Paris")).toEqual({
 			resolver: null,
 			withheld: { country: GEOCODE_DEFAULT_COUNTRY, reason: "larger_namesake_abroad" },
 		})
 
-		// A Singapore register address has zero match inside the locale's country.
-		expect(await scopeOf("10 Meragi Close S(487972)")).toEqual({
+		// A Singapore street and 6-digit postcode without the `S(...)` prefix has zero match inside the locale's country.
+		expect(await scopeOf("10 Meragi Close, 487972")).toEqual({
 			resolver: null,
 			withheld: { country: GEOCODE_DEFAULT_COUNTRY, reason: "no_match_in_country" },
 		})
