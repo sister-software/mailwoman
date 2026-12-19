@@ -5,7 +5,7 @@
  *   Writes `data/normalized/iso3166-1.json`, `data/normalized/iata-airports.json`,
  *   `data/normalized/language-subtags.json` and `data/manifests/coverage.json` from the pinned sources.
  *
- *   Usage: `node packages/registry/tools/normalize.run.ts`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/normalize.run.ts`
  *
  *   The run refuses a source file whose digest differs from `data/manifests/sources.lock.json`.
  */
@@ -16,15 +16,22 @@ import { workspacePath, workspacePathBuilder } from "@mailwoman/core/paths"
 import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
-import { readSourceLock } from "#sdk/fetch"
-import { type GroupingDefinitions, pinnedSourceFile, type SourceID, SOURCES } from "#sdk/sources"
-import { formatGroupings, normalizeGroupings } from "#tools/groupings"
-import { normalizeSubtags, SUBTAG_TYPES } from "#tools/language-subtags"
-import { formatNormalized, normalizeFromLock, type SPARQLResults, sourceDefinition } from "#tools/normalize"
+import { readSourceLock } from "#tools/dev-tools/registry/fetch"
+import { formatGroupings, normalizeGroupings } from "#tools/dev-tools/registry/groupings"
+import { normalizeSubtags, SUBTAG_TYPES } from "#tools/dev-tools/registry/language-subtags"
+import {
+	formatNormalized,
+	normalizeFromLock,
+	type SPARQLResults,
+	sourceDefinition,
+} from "#tools/dev-tools/registry/normalize"
+import { type GroupingDefinitions, pinnedSourceFile, type SourceID, SOURCES } from "#tools/dev-tools/registry/sources"
 
 const lock = await readSourceLock()
 
-if (!lock) throw new Error("no sources.lock.json; run packages/registry/sdk/fetch.run.ts --repin first")
+if (!lock) {
+	throw new Error("no sources.lock.json; run packages/mailwoman/tools/dev-tools/registry/fetch.run.ts --repin first")
+}
 
 const { countries, airports, coverage } = await normalizeFromLock(lock)
 const data = workspacePathBuilder("registry", "data")

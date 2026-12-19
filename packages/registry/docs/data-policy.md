@@ -37,8 +37,8 @@ own words, so the source stays unpinned and the compiler reads the two elected s
 
 ## What the open profile holds
 
-The coverage declaration is `data/manifests/coverage.json`, written by `tools/normalize.run.ts` from the
-pinned bytes. At the pinned publication:
+The coverage declaration is `data/manifests/coverage.json`, written by
+`packages/mailwoman/tools/dev-tools/registry/normalize.run.ts` from the pinned bytes. At the pinned publication:
 
 - `iso3166-1-alpha2`, `iso3166-1-alpha3`, `iso3166-1-numeric`: 249 officially assigned entries, plus 4
   entries whose state has ended (`AN`, `DD`, `PC`, `SU`) kept with status `formerly-used`. The status is
@@ -73,13 +73,13 @@ than hides: OurAirports lists `XK`, `XP` and `ZZ`, which are not ISO codes, and 
 
 ## How a source update moves through the repository
 
-1. `node packages/registry/sdk/fetch.run.ts --repin` downloads the sources into
+1. `node packages/mailwoman/tools/dev-tools/registry/fetch.run.ts --repin` downloads the sources into
    `$MAILWOMAN_CACHE_ROOT/sources/registry/` and rewrites the lock. Without `--repin`, a changed
    publication fails the run.
-2. `node packages/registry/tools/normalize.run.ts` rewrites `data/normalized/*.json` and
+2. `node packages/mailwoman/tools/dev-tools/registry/normalize.run.ts` rewrites `data/normalized/*.json` and
    `data/manifests/coverage.json`. The normalized files hold one record per line so the diff reads by
    record.
-3. `node packages/registry/tools/generate.run.ts` compiles the artifacts with `crates/registry-build`,
+3. `node packages/mailwoman/tools/dev-tools/registry/generate.run.ts` compiles the artifacts with `crates/registry-build`,
    rewrites `lib/artifacts/*.ts` and `data/manifests/artifacts.json`, and recompiles the fixture profile.
 4. `git diff --stat packages/registry/data` is the semantic diff: added, removed and changed records,
    and the coverage counts that moved. The collision count in `country-airport-collision`'s header

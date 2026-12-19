@@ -22,7 +22,7 @@ import {
 	type SourceLockEntry,
 	pinnedSourceFile,
 	SOURCES,
-} from "#sdk/sources"
+} from "#tools/dev-tools/registry/sources"
 
 /**
  * The lock the build reads.
@@ -88,7 +88,7 @@ export async function retrieveRegistrySource(source: SourceDefinition, client: A
 /**
  * Creates the client the downloads share: three attempts, a two-minute idle timeout, text bodies.
  */
-export function createRegistrySourceClient(): APIClient {
+function createRegistrySourceClient(): APIClient {
 	return new APIClient({
 		displayName: "registry sources",
 		retry: { maxAttempts: 3 },

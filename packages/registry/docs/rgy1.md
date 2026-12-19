@@ -43,7 +43,7 @@ nested object's keys in byte order. Numbers are integers. Strings are UTF-8 with
 only. The writer produces this form by serializing a `serde_json::Map`, which is a `BTreeMap`.
 
 The header stores no wall-clock time, host path or hash of the artifact itself. The artifact's SHA-256
-lives in `data/manifests/artifacts.json`, written by `tools/generate.run.ts` after the bytes exist.
+lives in `data/manifests/artifacts.json`, written by `packages/mailwoman/tools/dev-tools/registry/generate.run.ts` after the bytes exist.
 
 Fields every artifact stores:
 
@@ -103,7 +103,7 @@ and is absent from every table.
 
 ## Section kinds
 
-`definitions/sections.json` is the single definition of the kinds; `tools/generate-sections.run.ts`
+`definitions/sections.json` is the single definition of the kinds. `packages/mailwoman/tools/dev-tools/registry/generate-sections.run.ts`
 writes `lib/rgy1/sections.generated.ts` and `crates/registry-core/src/sections.rs` from it.
 
 | Id  | Kind               | Width      | Count                | Aux                      | Payload                                                              |

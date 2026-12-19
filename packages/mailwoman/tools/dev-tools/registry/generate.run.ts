@@ -11,7 +11,7 @@
  *   The fixture profile under `test/fixtures/` is compiled too, into `test/fixtures/artifacts/*.rgy1`,
  *   so the committed fixtures stay equal to the compiler's output.
  *
- *   Usage: `node packages/registry/tools/generate.run.ts [--check]`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/generate.run.ts [--check]`
  *
  *   `--check` compiles without writing and exits non-zero when a generated module or manifest differs.
  */
@@ -26,9 +26,14 @@ import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 
-import { artifactModulePath } from "#tools/artifact-path"
-import { formatGroupings, type NormalizedGroupings } from "#tools/groupings"
-import { type NormalizedSubtags, SUBTAG_TABLES, type SubtagTable, subtagTableRows } from "#tools/language-subtags"
+import { artifactModulePath } from "#tools/dev-tools/registry/artifact-path"
+import { formatGroupings, type NormalizedGroupings } from "#tools/dev-tools/registry/groupings"
+import {
+	type NormalizedSubtags,
+	SUBTAG_TABLES,
+	type SubtagTable,
+	subtagTableRows,
+} from "#tools/dev-tools/registry/language-subtags"
 
 const { values } = parseArguments({ options: { check: { type: "boolean", default: false } } })
 const registry = (...segments: string[]): string => workspacePath("registry", ...segments)

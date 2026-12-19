@@ -180,6 +180,17 @@ const config = {
 			to: { path: "^packages/sqlite/" },
 		},
 		{
+			name: "no-registry-library-to-core",
+			comment:
+				"`@mailwoman/registry` is a zero-dependency leaf package that both `@mailwoman/core` and " +
+				"`@mailwoman/codex` may depend on without creating a cycle. Its library (`packages/registry/lib/`) " +
+				"must stay free of `@mailwoman/core` and `@mailwoman/codex` imports; build and acquisition tooling " +
+				"lives in `packages/mailwoman/tools/dev-tools/registry/`.",
+			severity: "error",
+			from: { path: "^packages/registry/lib/", pathNot: "[.]test[.]tsx?$" },
+			to: { path: "^packages/(?:core|codex)/" },
+		},
+		{
 			name: "no-core-utility-to-core-service",
 			comment:
 				"Core holds two roles in one package. Its utility subpaths (`fs`, `module`, `utils`, `strings`, `values`, " +

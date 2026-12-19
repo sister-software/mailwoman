@@ -76,8 +76,6 @@
 		{ "path": "./packages/entity-resolution" },
 		{ "path": "./packages/entity-resolution/tools" },
 		{ "path": "./packages/registry" },
-		{ "path": "./packages/registry/sdk" },
-		{ "path": "./packages/registry/tools" },
 		{ "path": "./packages/recognizer" },
 		{ "path": "./packages/recognizer/tools" },
 		{ "path": "./packages/filer" },

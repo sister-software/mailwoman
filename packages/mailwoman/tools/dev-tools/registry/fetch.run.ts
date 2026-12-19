@@ -5,7 +5,7 @@
  *   Downloads the open profile's sources into `$MAILWOMAN_CACHE_ROOT/sources/registry/`
  *   and checks them against `data/manifests/sources.lock.json`.
  *
- *   Usage: `node packages/registry/sdk/fetch.run.ts [--repin] [--only <source-id>]...`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/fetch.run.ts [--repin] [--only <source-id>]...`
  *
  *   `--repin` rewrites the lock from the downloaded bytes.
  *   Without it, a changed publication fails the run.
@@ -15,8 +15,8 @@
 
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 
-import { retrieveRegistrySources } from "#sdk/fetch"
-import { SOURCE_IDS, type SourceID } from "#sdk/sources"
+import { retrieveRegistrySources } from "#tools/dev-tools/registry/fetch"
+import { SOURCE_IDS, type SourceID } from "#tools/dev-tools/registry/sources"
 
 const { values } = parseArguments({
 	options: {

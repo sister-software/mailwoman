@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { CountryRecord } from "@mailwoman/registry/types"
 import { describe, expect, it } from "vitest"
 
-import type { GroupingDefinitions } from "#sdk/sources"
-import { normalizeGroupings, readIMFAdvanced, statedDate } from "#tools/groupings"
-import type { SPARQLResults } from "#tools/normalize"
-import type { CountryRecord } from "#types"
+import { normalizeGroupings, readIMFAdvanced, statedDate } from "#tools/dev-tools/registry/groupings"
+import type { SPARQLResults } from "#tools/dev-tools/registry/normalize"
+import type { GroupingDefinitions } from "#tools/dev-tools/registry/sources"
 
 const ENTITY = "http://www.wikidata.org/entity/"
 

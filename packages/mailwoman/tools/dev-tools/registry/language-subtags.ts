@@ -14,8 +14,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
-
-import { type SubtagRow, SubtagType } from "#types"
+import { type SubtagRow, SubtagType } from "@mailwoman/registry/types"
 
 /**
  * The subtag types in the order the normalized file sorts them.

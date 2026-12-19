@@ -180,7 +180,7 @@ describe("ensureMessyStreetsDataset", () => {
 			cacheDir: scratch.path("cache"),
 			baseURL: "https://example.test",
 			fetchConcurrency: 4,
-			client: fakeClient as never,
+			client: fakeClient,
 		})
 
 		expect(first.cacheHit).toBe(false)
@@ -197,7 +197,7 @@ describe("ensureMessyStreetsDataset", () => {
 		const second = await ensureMessyStreetsDataset({
 			cacheDir: scratch.path("cache"),
 			baseURL: "https://example.test",
-			client: fakeClient as never,
+			client: fakeClient,
 		})
 
 		expect(second.cacheHit).toBe(true)
@@ -209,7 +209,7 @@ describe("ensureMessyStreetsDataset", () => {
 		const third = await ensureMessyStreetsDataset({
 			cacheDir: scratch.path("cache"),
 			baseURL: "https://example.test",
-			client: fakeClient as never,
+			client: fakeClient,
 		})
 
 		expect(third.cacheHit).toBe(false)

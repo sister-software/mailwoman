@@ -40,8 +40,6 @@
 		"lib/**/*.ts",
 		"lib/artifacts/**/*.fixture.json",
 		"out/artifacts/**/*.fixture.json",
-		"sdk/**/*.ts",
-		"tools/**/*.ts",
 		"data/manifests/*.json",
 		"data/normalized/*.json",
 		"definitions/*.json",
@@ -51,25 +49,8 @@
 		"!**/*.test.tsx"
 	],
 	"type": "module",
-	"sideEffects": [
-		"./sdk/**/*.run.ts",
-		"./sdk/sources.ts",
-		"./out/sdk/sources.js",
-		"./tools/**/*.run.ts",
-		"./out/sdk/**/*.run.js",
-		"./out/tools/**/*.run.js"
-	],
+	"sideEffects": false,
 	"imports": {
-		"#sdk/*": {
-			"types": "./out/sdk/*.d.ts",
-			"node": "./sdk/*.ts",
-			"default": "./out/sdk/*.js"
-		},
-		"#tools/*": {
-			"types": "./out/tools/*.d.ts",
-			"node": "./tools/*.ts",
-			"default": "./out/tools/*.js"
-		},
 		"#*": {
 			"types": "./out/*.d.ts",
 			"node": "./lib/*.ts",
@@ -85,16 +66,6 @@
 			"node": "./lib/index.ts",
 			"default": "./out/index.js"
 		},
-		"./sdk/*": {
-			"types": "./out/sdk/*.d.ts",
-			"node": "./sdk/*.ts",
-			"default": "./out/sdk/*.js"
-		},
-		"./tools/*": {
-			"types": "./out/tools/*.d.ts",
-			"node": "./tools/*.ts",
-			"default": "./out/tools/*.js"
-		},
 		"./*": {
 			"types": "./out/*.d.ts",
 			"node": "./lib/*.ts",
@@ -104,12 +75,7 @@
 	"publishConfig": {
 		"access": "public"
 	},
-	"dependencies": {
-		"@mailwoman/core": "workspace:*",
-		"path-ts": "^2.5.0"
-	},
 	"devDependencies": {
-		"@types/node": "^26.6.11",
-		"esbuild": "0.28.2"
+		"@types/node": "^26.6.11"
 	}
 }

@@ -11,7 +11,7 @@
  *   With `--check`, the tool builds without writing and exits non-zero
  *   when a build's SHA-256 differs from the committed binary's.
  *
- *   Usage: `node packages/registry/tools/build-wasm.run.ts [--check]`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/build-wasm.run.ts [--check]`
  */
 
 import { sha256File } from "@mailwoman/core/crypto/hash"

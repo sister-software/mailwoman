@@ -17,8 +17,8 @@ import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { TextSpliterator } from "spliterator"
 
-import { pinnedSourceFile, type SourceDefinition, type SourceLock, SOURCES } from "#sdk/sources"
-import type { GroupingReport } from "#tools/groupings"
+import type { GroupingReport } from "#tools/dev-tools/registry/groupings"
+import { pinnedSourceFile, type SourceDefinition, type SourceLock, SOURCES } from "#tools/dev-tools/registry/sources"
 
 /**
  * One ISO 3166-1 entry.

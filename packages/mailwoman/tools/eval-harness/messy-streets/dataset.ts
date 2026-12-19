@@ -195,9 +195,15 @@ export interface EnsureMessyStreetsDatasetOptions {
 	 */
 	refresh?: boolean
 	/**
-	 * Custom `APIClient` instance for tests.
+	 * Custom HTTP client for tests.
 	 */
-	client?: APIClient
+	client?: {
+		fetch<T = unknown>(config: {
+			url: string
+			responseType?: "text" | "json" | "arraybuffer"
+			cache?: false
+		}): Promise<{ data: T }>
+	}
 }
 
 interface RawUpstreamRow {

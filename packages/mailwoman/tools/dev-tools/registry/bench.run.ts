@@ -14,7 +14,7 @@
  *   Startup: module import, artifact decode and validation, wasm compile and instantiate, first query.
  *   Every result is consumed so the work is kept.
  *
- *   Usage: `node packages/registry/tools/bench.run.ts [--json]`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/bench.run.ts [--json]`
  *
  *   The numbers describe one host and one run.
  *   The report records the host, Node and the artifact digests beside them.
@@ -26,8 +26,7 @@ import { workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { cpuCount, cpuModel, totalMemoryBytes } from "@mailwoman/core/utils/system"
 import { prettyJSON } from "@mailwoman/core/values/json"
-
-import { decode3, KEY_SPACE_3 } from "#key"
+import { decode3, KEY_SPACE_3 } from "@mailwoman/registry/key"
 
 const { values } = parseArguments({ options: { json: { type: "boolean", default: false } } })
 
@@ -66,10 +65,10 @@ const importStart = process.hrtime.bigint()
 
 const [{ collisionMembership, isCountryAirportCollision }, { alpha3Membership }, { airportMembership }, wasm] =
 	await Promise.all([
-		import("#overlap/country-airport"),
-		import("#iso3166/alpha3"),
-		import("#iata/airports/validate"),
-		import("#wasm"),
+		import("@mailwoman/registry/overlap/country-airport"),
+		import("@mailwoman/registry/iso3166/alpha3"),
+		import("@mailwoman/registry/iata/airports/validate"),
+		import("@mailwoman/registry/wasm"),
 	])
 
 const importNs = nanoseconds(importStart)

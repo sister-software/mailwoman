@@ -214,8 +214,8 @@ export function countriesDeclaredBy<Source extends string>(
  * as `SU` and a publisher's own code such as the World Bank's `JG`.
  * `CountryISO2` holds neither, so those members are returned in `outside` rather than dropped.
  *
- * Codex takes the members as an argument because `@mailwoman/registry` depends
- * on `@mailwoman/core`, which depends on codex.
+ * Codex takes the members as an argument rather than importing `@mailwoman/registry/groupings` directly.
+ * That keeps browser bundles that load `codex/country/sets` from retaining the 282 KB groupings artifact.
  */
 export function countriesOfGrouping<Grouping extends string, At extends string>(
 	grouping: Grouping,

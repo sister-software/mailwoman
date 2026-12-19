@@ -137,9 +137,10 @@ decode and validation of the three bitsets costs 0.6 ms.
 
 The collision bitset's payload is 2,197 bytes. The 3,056-byte artifact adds the envelope, a 798-byte
 header and padding. Each artifact ships as its own module holding its bytes as base64 (4/3 of the size),
-so a bundle retains the artifacts its imports reach and no other; `tools/bundle-fixtures.integration.test.ts`
-checks the country-only, collision-only, interpretation, wasm and type-only consumers. The wasm binaries
-are 27,702 bytes (scalar) and 27,622 bytes (simd).
+so a bundle retains the artifacts its imports reach and no other.
+`packages/mailwoman/tools/dev-tools/registry/bundle-fixtures.integration.test.ts` checks the country-only,
+collision-only, interpretation, wasm and type-only consumers. The wasm binaries are 27,702 bytes (scalar)
+and 27,622 bytes (simd).
 
 Allocation: after the first call, a TypeScript predicate probe reads the table in place with no new object.
 Once its two staging buffers fit the batch, `classifyManyInto` reuses them on every call. `classify(strings)`

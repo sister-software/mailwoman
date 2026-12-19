@@ -18,10 +18,17 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import type {
+	CountryRecord,
+	GroupingRecord,
+	MemberCodeStatus,
+	MembershipRole,
+	MembershipRow,
+	StatedDate,
+} from "@mailwoman/registry/types"
 
-import type { GroupingDefinitions } from "#sdk/sources"
-import { readOurAirportsContinents, type SPARQLResults } from "#tools/normalize"
-import type { CountryRecord, GroupingRecord, MemberCodeStatus, MembershipRole, MembershipRow, StatedDate } from "#types"
+import { readOurAirportsContinents, type SPARQLResults } from "#tools/dev-tools/registry/normalize"
+import type { GroupingDefinitions } from "#tools/dev-tools/registry/sources"
 
 /**
  * The version of the rules below.

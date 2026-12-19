@@ -4,7 +4,7 @@
 /**
  *   Writes the section-kind constants TypeScript and Rust share from `definitions/sections.json`.
  *
- *   Usage: `node packages/registry/tools/generate-sections.run.ts [--check]`
+ *   Usage: `node packages/mailwoman/tools/dev-tools/registry/generate-sections.run.ts [--check]`
  *
  *   `--check` exits non-zero when either generated file differs from what the definition produces.
  */

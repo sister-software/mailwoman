@@ -3,7 +3,12 @@
 
 import { describe, expect, it } from "vitest"
 
-import { compareCountryLists, normalizeAirports, normalizeCountries, splitQuotedCSVLine } from "#tools/normalize"
+import {
+	compareCountryLists,
+	normalizeAirports,
+	normalizeCountries,
+	splitQuotedCSVLine,
+} from "#tools/dev-tools/registry/normalize"
 
 const binding = (item: string, label: string, alpha2: string, alpha3: string, numeric: string, dissolved?: string) => ({
 	item: { type: "uri", value: `http://www.wikidata.org/entity/${item}` },
