@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import Head from "@docusaurus/Head"
 import Link from "@docusaurus/Link"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import Layout from "@theme/Layout"
 import React from "react"
 
 import type { CountryGuide, PostcodePatternEntry } from "#country-guides-plugin"
 
 import { renderInlineCode } from "../../shared/inline-code.tsx"
+import { buildBreadcrumbListSchema, buildTechArticleSchema, schemaGraph, siteURL } from "../../shared/seo.ts"
+import { StructuredData } from "../StructuredData/StructuredData.tsx"
 import { AddressInteractiveTools } from "./AddressInteractiveTools.tsx"
 
 import styles from "./styles.module.css"
@@ -69,30 +70,29 @@ export interface CountryDetailPageProps {
 }
 
 export default function CountryDetailPage({ country, postcodePatterns }: CountryDetailPageProps): React.JSX.Element {
-	const pageTitle = `${country.name} address format`
-	const canonicalURL = `https://mailwoman.post/addresses/${country.slug}`
+	const {
+		siteConfig: { url },
+	} = useDocusaurusContext()
 
-	const structuredData = stringifyJSON({
-		"@context": "https://schema.org",
-		"@graph": [
-			{
-				"@type": "BreadcrumbList",
-				itemListElement: [
-					{ "@type": "ListItem", position: 1, name: "Home", item: "https://mailwoman.post" },
-					{ "@type": "ListItem", position: 2, name: "Addresses by country", item: "https://mailwoman.post/addresses" },
-					{ "@type": "ListItem", position: 3, name: country.name, item: canonicalURL },
-				],
-			},
-			{
-				"@type": "TechArticle",
-				headline: pageTitle,
-				description: country.summary,
-				url: canonicalURL,
-				publisher: { "@id": "https://sister.software/#organization" },
-				about: { "@type": "Country", name: country.name },
-			},
-		],
-	})
+	const pageTitle = `${country.name} address format`
+	const pagePath = `/addresses/${country.slug}`
+
+	const structuredData = schemaGraph(
+		buildBreadcrumbListSchema(
+			[
+				{ name: "Home", path: "" },
+				{ name: "Addresses by country", path: "/addresses" },
+				{ name: country.name, path: pagePath },
+			],
+			url
+		),
+		buildTechArticleSchema({
+			url: siteURL(pagePath, url),
+			headline: pageTitle,
+			description: country.summary,
+			about: { "@type": "Country", name: country.name },
+		})
+	)
 
 	const sources = [country.citation]
 
@@ -102,9 +102,7 @@ export default function CountryDetailPage({ country, postcodePatterns }: Country
 
 	return (
 		<Layout title={pageTitle} description={country.summary}>
-			<Head>
-				<script type="application/ld+json">{structuredData}</script>
-			</Head>
+			<StructuredData data={structuredData} />
 			<main className={`container ${styles.page}`}>
 				<article>
 					<div className={styles.guideIntro}>

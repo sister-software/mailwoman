@@ -16,16 +16,13 @@ import { PageMetadata, useThemeConfig } from "@docusaurus/theme-common"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { usePluginData } from "@docusaurus/useGlobalData"
 import type { I18nManifestGlobalData } from "@site/plugins/i18n-manifest/plugin.ts"
-import { buildLocalePathname, stripLocalePrefix } from "@site/src/shared/locale-path.ts"
+import { stripLocalePrefix } from "@site/src/shared/locale-path.ts"
+import { localizedSiteURL } from "@site/src/shared/seo.ts"
 import type { ReactNode } from "react"
 
 const OG_LOCALE_OVERRIDES: Readonly<Record<string, string>> = {
 	"zh-Hans": "zh_CN",
 	"zh-Hant": "zh_TW",
-}
-
-function localizedURL(origin: string, locale: string, defaultLocale: string, canonicalPath: string): string {
-	return `${origin}${buildLocalePathname(locale, defaultLocale, canonicalPath)}`
 }
 
 export default function SiteMetadata(): ReactNode {
@@ -39,7 +36,6 @@ export default function SiteMetadata(): ReactNode {
 	const { pathname } = useLocation()
 
 	const manifest = usePluginData("mailwoman-i18n-manifest") as I18nManifestGlobalData | undefined
-	const origin = url.replace(/\/+$/, "")
 	const canonicalPath = stripLocalePrefix(pathname, currentLocale, defaultLocale)
 	const translatedMap = manifest?.translatedRoutesByLocale ?? {}
 
@@ -50,8 +46,8 @@ export default function SiteMetadata(): ReactNode {
 	const dir = localeConfigs[currentLocale]?.direction ?? "ltr"
 
 	const canonicalHref = isTranslated
-		? localizedURL(origin, currentLocale, defaultLocale, canonicalPath)
-		: localizedURL(origin, defaultLocale, defaultLocale, canonicalPath)
+		? localizedSiteURL(url, currentLocale, defaultLocale, canonicalPath)
+		: localizedSiteURL(url, defaultLocale, defaultLocale, canonicalPath)
 
 	const availableLocales = locales.filter(
 		(locale) => locale === defaultLocale || (translatedMap[locale] ?? []).includes(canonicalPath)
@@ -77,14 +73,14 @@ export default function SiteMetadata(): ReactNode {
 							key={locale}
 							rel="alternate"
 							hrefLang={hrefLang}
-							href={localizedURL(origin, locale, defaultLocale, canonicalPath)}
+							href={localizedSiteURL(url, locale, defaultLocale, canonicalPath)}
 						/>
 					)
 				})}
 				<link
 					rel="alternate"
 					hrefLang="x-default"
-					href={localizedURL(origin, defaultLocale, defaultLocale, canonicalPath)}
+					href={localizedSiteURL(url, defaultLocale, defaultLocale, canonicalPath)}
 				/>
 			</Head>
 			<Head>

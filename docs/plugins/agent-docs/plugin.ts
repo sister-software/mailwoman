@@ -8,6 +8,7 @@ import signalwirePlugin from "@signalwire/docusaurus-plugin-llms-txt"
 import { resolvePath } from "path-ts"
 
 import { stripLocalePrefix } from "../../src/shared/locale-path.ts"
+import { normalizeOrigin, siteURL } from "../../src/shared/seo.ts"
 import { collectTranslatedRoutes } from "../i18n-manifest/plugin.ts"
 import { absoluteMarkdownIndexLinks } from "./index-links.ts"
 import rehypeAgentContent from "./rehype.ts"
@@ -75,7 +76,7 @@ export default function agentDocsPlugin(context: LoadContext): Plugin<void> {
 				optionalLinks: [
 					{
 						title: "Mailwoman OpenAPI specification",
-						url: "https://mailwoman.post/openapi/mailwoman.json",
+						url: siteURL("/openapi/mailwoman.json", context.siteConfig.url),
 						description: "HTTP API endpoints, parameters, and response schemas.",
 					},
 				],
@@ -90,7 +91,7 @@ export default function agentDocsPlugin(context: LoadContext): Plugin<void> {
 			const fullPath = resolvePath(args.outDir, "llms-full.txt")
 			const index = await readLocalTextFile(indexPath)
 			const full = await readLocalTextFile(fullPath)
-			const absoluteIndex = absoluteMarkdownIndexLinks(index, context.siteConfig.url.replace(/\/+$/, ""), localePrefix)
+			const absoluteIndex = absoluteMarkdownIndexLinks(index, normalizeOrigin(context.siteConfig.url), localePrefix)
 
 			if (!full.startsWith(index)) throw new Error("SignalWire's full Markdown bundle does not start with its index")
 

@@ -6,7 +6,6 @@ import remarkPluginNPM2Yarn from "@docusaurus/remark-plugin-npm2yarn"
 import type { Config } from "@docusaurus/types"
 import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { gitSync } from "@mailwoman/core/repo/git"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { dirname, normalize, resolvePath } from "path-ts"
 import { themes as prismThemes } from "prism-react-renderer"
 
@@ -19,6 +18,7 @@ import glossaryRemarkPlugin from "#plugins/glossary/remark"
 import { createSidebarMegaMenu } from "#plugins/navbar-menus"
 // Substitutes `{{release.version}}` in code with the synced release version (see plugins/release-version/remark.ts).
 import remarkReleaseVersion from "#plugins/release-version/remark"
+import { buildSiteStructuredData, MAILWOMAN_ME_LINKS, serializeJSONLD, SITE_ORIGIN } from "#shared/seo"
 
 /**
  * Surfaces the glossary auto-linker must never link, whatever term claims them.
@@ -190,95 +190,19 @@ const config: Config = {
 				crossorigin: "anonymous",
 			},
 		},
-		{
+		...MAILWOMAN_ME_LINKS.map((href) => ({
 			tagName: "link",
 			attributes: {
 				rel: "me",
-				href: "https://github.com/sister-software/mailwoman",
+				href,
 			},
-		},
-		{
-			tagName: "link",
-			attributes: {
-				rel: "me",
-				href: "https://gitlab.opencode.de/sister-software/mailwoman",
-			},
-		},
-		{
-			tagName: "link",
-			attributes: {
-				rel: "me",
-				href: "https://huggingface.co/sister-software",
-			},
-		},
-		{
-			tagName: "link",
-			attributes: {
-				rel: "me",
-				href: "https://www.npmjs.com/package/mailwoman",
-			},
-		},
+		})),
 		{
 			tagName: "script",
 			attributes: {
 				type: "application/ld+json",
 			},
-			innerHTML: stringifyJSON({
-				"@context": "https://schema.org",
-				"@graph": [
-					{
-						"@type": "Organization",
-						"@id": "https://sister.software/#organization",
-						name: "Sister Software",
-						legalName: "Nirrius LLC",
-						url: "https://sister.software",
-						email: "mailto:hello@sister.software",
-						sameAs: [
-							"https://github.com/sister-software",
-							"https://gitlab.opencode.de/sister-software",
-							"https://huggingface.co/sister-software",
-						],
-					},
-					{
-						"@type": "WebSite",
-						"@id": "https://mailwoman.post/#website",
-						name: "Mailwoman",
-						url: "https://mailwoman.post/",
-						publisher: { "@id": "https://sister.software/#organization" },
-						about: { "@id": "https://mailwoman.post/#software" },
-					},
-					{
-						"@type": "SoftwareApplication",
-						"@id": "https://mailwoman.post/#software",
-						name: "Mailwoman",
-						url: "https://mailwoman.post",
-						applicationCategory: "DeveloperApplication",
-						operatingSystem: "Linux, macOS, Windows, Web",
-						description: "Open-source, self-hosted multilingual postal address parsing and geocoding software.",
-						image: "https://mailwoman.post/img/social-card.jpg",
-						license: "https://mailwoman.post/license",
-						publisher: { "@id": "https://sister.software/#organization" },
-						sameAs: [
-							"https://github.com/sister-software/mailwoman",
-							"https://gitlab.opencode.de/sister-software/mailwoman",
-							"https://www.npmjs.com/package/mailwoman",
-							"https://huggingface.co/sister-software",
-							"https://wiki.openstreetmap.org/wiki/Mailwoman",
-							"https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman",
-						],
-					},
-					{
-						"@type": "SoftwareSourceCode",
-						"@id": "https://mailwoman.post/#source-code",
-						name: "Mailwoman source code",
-						codeRepository: "https://github.com/sister-software/mailwoman",
-						programmingLanguage: ["TypeScript", "Rust"],
-						license: "https://mailwoman.post/license",
-						author: { "@id": "https://sister.software/#organization" },
-						targetProduct: { "@id": "https://mailwoman.post/#software" },
-					},
-				],
-			}),
+			innerHTML: serializeJSONLD(buildSiteStructuredData()),
 		},
 	],
 
@@ -294,7 +218,7 @@ const config: Config = {
 		},
 	},
 
-	url: "https://mailwoman.post",
+	url: SITE_ORIGIN,
 	baseUrl: "/",
 	trailingSlash: false,
 

@@ -43,14 +43,14 @@
 
 .mw-glass-surface,
 .navbar::before,
-.ss-megamenu-panel > .ss-megamenu-grid {
+.mw-megamenu-surface {
 	background: var(--mw-glass-surface-color, var(--ss-color-background-raised));
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
 	.mw-glass-surface,
 	.navbar::before,
-	.ss-megamenu-panel > .ss-megamenu-grid {
+	.mw-megamenu-surface {
 		background: color-mix(
 			in srgb,
 			var(--mw-glass-surface-color, var(--ss-color-background-raised)) var(--mw-glass-opacity),
@@ -64,7 +64,7 @@
 @media (prefers-reduced-transparency: reduce) {
 	.mw-glass-surface,
 	.navbar::before,
-	.ss-megamenu-panel > .ss-megamenu-grid {
+	.mw-megamenu-surface {
 		background: var(--mw-glass-surface-color, var(--ss-color-background-raised));
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
@@ -78,35 +78,6 @@
 
 .glossary-term-wrapper a {
 	border-bottom-color: var(--ss-color-edge);
-}
-
-.ss-megamenu-panel .ss-megamenu-heading {
-	flex-direction: column;
-	align-items: flex-start;
-	gap: var(--ss-spacing-2);
-}
-
-.ss-megamenu-panel .ss-megamenu-rail {
-	padding-inline: 0;
-}
-
-.ss-megamenu-rail .ss-megamenu-rail-item,
-.ss-megamenu-rail .ss-megamenu-rail-item:hover {
-	width: fit-content;
-	max-width: 100%;
-	font-weight: 500;
-	background: none;
-	box-shadow: none;
-}
-
-/* Paint the whole row without making its empty gutter a section-switching target. */
-.ss-megamenu-rail li:has(> .ss-megamenu-rail-item:hover) {
-	background: var(--ss-color-hover-overlay);
-}
-
-.ss-megamenu-rail li:has(> .ss-megamenu-rail-item--current) {
-	background: var(--ss-color-key);
-	box-shadow: inset 3px 0 0 var(--ss-color-selected);
 }
 
 .ss-navbar-categories .navbar__item.navbar__link {
@@ -123,77 +94,325 @@
 	color: var(--ss-link-color);
 }
 
-.ss-megamenu-rail .ss-megamenu-footer {
-	max-inline-size: 100%;
-	white-space: normal;
+/* Lock page scrolling while a desktop mega-menu modal is open without shifting layout width. */
+html:has(dialog.mw-megamenu-dialog[open]) {
+	overflow: hidden;
+	padding-inline-end: var(--mw-scroll-lock-gutter, 0px);
 }
 
-.mw-feature-menu .ss-megamenu-featured > .ss-megamenu-eyebrow {
-	display: none;
+dialog.mw-megamenu-dialog {
+	position: fixed;
+	inset: var(--mw-megamenu-top, var(--ss-navbar-full-height, var(--ifm-navbar-height))) 0 auto 0;
+	width: auto;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0 var(--ss-page-gutter);
+	border: 0;
+	background: transparent;
+	color: var(--ss-color-content);
+	overflow: visible;
 }
 
-@media (width >= 997px) {
-	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail) {
-		grid-template-columns: 15rem minmax(0, 1fr) minmax(13rem, 17rem);
+/* Top-layer backdrop leaves the sticky navbar un-dimmed and covers the rest of the viewport at any scroll offset. */
+dialog.mw-megamenu-dialog::backdrop {
+	background: linear-gradient(
+		to bottom,
+		transparent 0,
+		transparent var(--mw-megamenu-top, var(--ss-navbar-full-height, var(--ifm-navbar-height))),
+		rgb(0 0 0 / 0.35) var(--mw-megamenu-top, var(--ss-navbar-full-height, var(--ifm-navbar-height))),
+		rgb(0 0 0 / 0.35) 100%
+	);
+}
+
+.mw-megamenu-surface {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	max-width: var(--ss-layout-page-max);
+	max-height: calc(
+		100dvh - var(--mw-megamenu-top, var(--ss-navbar-full-height, var(--ifm-navbar-height))) - var(--ss-spacing-6)
+	);
+	margin-inline: auto;
+	border: var(--ss-border-width-global) solid var(--ss-color-edge);
+	border-top: 0;
+	border-radius: 0 0 8px 8px;
+	box-shadow: var(--ss-shadow-window, var(--ss-shadow-utility));
+	color: var(--ss-color-content);
+	overflow: hidden;
+}
+
+.mw-megamenu-main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.mw-megamenu-header {
+	display: flex;
+	align-items: stretch;
+	justify-content: space-between;
+	gap: var(--ss-spacing-4);
+	padding-inline: var(--ss-spacing-6);
+	border-bottom: var(--ss-border-width-global) solid var(--ss-color-rule);
+	flex-shrink: 0;
+}
+
+.mw-megamenu-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: var(--ss-spacing-6);
+	min-width: 0;
+}
+
+.mw-megamenu-tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	padding: var(--ss-spacing-4) 0;
+	border: 0;
+	background: none;
+	color: var(--ss-color-content-secondary);
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: var(--ss-font-weight-semibold);
+	cursor: pointer;
+	transition: color var(--ss-motion-duration-fast, 120ms) ease;
+}
+
+.mw-megamenu-tab:hover {
+	color: var(--ss-color-content);
+}
+
+.mw-megamenu-tab:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: -2px;
+	border-radius: 4px;
+}
+
+.mw-megamenu-tab--active {
+	color: var(--ss-color-content);
+}
+
+.mw-megamenu-tab--active::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	bottom: calc(-1 * var(--ss-border-width-global));
+	height: 3px;
+	background: var(--ss-color-primary);
+}
+
+.mw-megamenu-single-title {
+	margin: 0;
+	padding: var(--ss-spacing-4) 0;
+	font-family: var(--font-display);
+	font-size: 1.125rem;
+	font-weight: var(--ss-font-weight-semibold);
+}
+
+.mw-megamenu-header-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--ss-spacing-4);
+	flex-shrink: 0;
+}
+
+.mw-megamenu-footer-link {
+	color: var(--ss-link-color);
+	font-size: 0.875rem;
+	font-weight: var(--ss-font-weight-medium);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.mw-megamenu-footer-link:hover {
+	color: var(--ss-link-hover-color);
+	text-decoration: underline;
+}
+
+.mw-megamenu-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: var(--ss-border-width-global) solid transparent;
+	border-radius: var(--ss-radius-global);
+	background: transparent;
+	color: var(--ss-color-content-secondary);
+	font-size: 1.25rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.mw-megamenu-close:hover {
+	background: var(--ss-color-hover-overlay);
+	color: var(--ss-color-content);
+}
+
+.mw-megamenu-close:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.mw-megamenu-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: var(--ss-spacing-6);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.mw-megamenu-description {
+	margin: 0 0 var(--ss-spacing-4);
+	font-size: 0.9375rem;
+	color: var(--ss-color-content-secondary);
+}
+
+.mw-megamenu-links {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--ss-spacing-3) var(--ss-spacing-8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mw-megamenu-item {
+	position: relative;
+	padding: var(--ss-spacing-2) var(--ss-spacing-3);
+	margin-inline: calc(-1 * var(--ss-spacing-3));
+	border-radius: 6px;
+	transition: background-color var(--ss-motion-duration-fast, 120ms) ease;
+}
+
+.mw-megamenu-item:hover {
+	background: var(--ss-color-hover-overlay);
+}
+
+.mw-megamenu-item-link {
+	display: inline-block;
+	color: var(--ss-color-content);
+	font-size: 0.9375rem;
+	font-weight: var(--ss-font-weight-semibold);
+	text-decoration: none;
+}
+
+.mw-megamenu-item-link::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.mw-megamenu-item-link:focus-visible {
+	outline: 2px solid var(--ss-color-focus-ring);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+.mw-megamenu-item-desc {
+	margin: 0.2rem 0 0;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--ss-color-content-secondary);
+}
+
+.mw-megamenu-subsections {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--ss-spacing-6) var(--ss-spacing-8);
+}
+
+.mw-megamenu-subsection-title {
+	margin: 0 0 var(--ss-spacing-2);
+	font-size: 0.75rem;
+	font-weight: var(--ss-font-weight-semibold);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--ss-color-content-secondary);
+}
+
+.mw-megamenu-subsection-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ss-spacing-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mw-megamenu-subsection-list a {
+	display: inline-block;
+	padding: 0.2rem 0;
+	color: var(--ss-color-content);
+	font-size: 0.9375rem;
+	font-weight: var(--ss-font-weight-medium);
+	text-decoration: none;
+}
+
+.mw-megamenu-subsection-list a:hover {
+	color: var(--ss-link-hover-color);
+	text-decoration: underline;
+}
+
+.mw-megamenu-subsection-list p {
+	margin: 0.15rem 0 0;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--ss-color-content-secondary);
+}
+
+.mw-megamenu-featured {
+	padding: var(--ss-spacing-6);
+	background: var(--ss-color-background-surface);
+	border-inline-start: var(--ss-border-width-global) solid var(--ss-color-rule);
+}
+
+@media (width >= 1201px) {
+	.mw-megamenu-surface--featured {
+		grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
 	}
 
-	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail):not(:has(.ss-megamenu-featured)) {
-		grid-template-columns: 15rem minmax(0, 1fr);
+	.mw-megamenu-links--three-col,
+	.mw-megamenu-subsections {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 
 @media (997px <= width <= 1200px) {
-	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail),
-	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail):not(:has(.ss-megamenu-featured)) {
-		grid-template-columns: 13rem minmax(0, 1fr);
+	.mw-megamenu-surface--featured {
+		grid-template-rows: minmax(0, 1fr) auto;
 	}
 
-	.mw-feature-menu .ss-megamenu-featured {
+	.mw-megamenu-surface .mw-megamenu-featured {
 		display: block;
-		grid-column: 1 / -1;
-		padding: var(--ss-spacing-4);
+		padding: var(--ss-spacing-4) var(--ss-spacing-6);
 		border-inline-start: 0;
 		border-top: var(--ss-border-width-global) solid var(--ss-color-rule);
 	}
 
-	.mw-feature-menu .ss-megamenu-card {
+	.mw-megamenu-featured .ss-megamenu-card {
 		display: grid;
 		grid-template-columns: 8rem minmax(0, 1fr);
 		column-gap: var(--ss-spacing-4);
 		padding: var(--ss-spacing-3);
 	}
 
-	.mw-feature-menu .ss-megamenu-card img {
+	.mw-megamenu-featured .ss-megamenu-card img {
 		grid-row: 1 / 4;
 		align-self: center;
 		border: 0;
 	}
 
-	.mw-feature-menu .ss-megamenu-card > strong,
-	.mw-feature-menu .ss-megamenu-card > span {
+	.mw-megamenu-featured .ss-megamenu-card > strong,
+	.mw-megamenu-featured .ss-megamenu-card > span {
 		padding: 0;
 	}
-}
-
-/* The shared theme reserves columns for optional menu sections.
-   A menu with neither a section rail nor a featured card needs only its content column. */
-@media (width >= 997px) {
-	.ss-megamenu-panel > .ss-megamenu-grid:not(:has(.ss-megamenu-rail, .ss-megamenu-featured)) {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* The shared theme hides featured cards at this width, so menus without a rail use the full width. */
-@media (997px <= width <= 1200px) {
-	.ss-megamenu-panel > .ss-megamenu-grid:not(:has(.ss-megamenu-rail)) {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* Keep the mega-menu backdrop inside the remaining viewport height so full-viewport
-   routes like `/addresses` do not grow a scrollbar or blank gap below the map. */
-.navbar .ss-megamenu-backdrop {
-	height: calc(100svh - var(--ss-navbar-full-height, var(--ifm-navbar-height)));
 }
 
 /* Navbar call to action (docusaurus.config.ts's `className: "navbar__cta"`): the one primary key in the bar, so the
