@@ -14,14 +14,14 @@ A plausible parse of one address shows what Mailwoman returned for that input. I
 
 Mailwoman lists address input languages in [publiccode.yml](https://github.com/sister-software/mailwoman/blob/main/publiccode.yml). The [support targets](https://github.com/sister-software/mailwoman/blob/main/packages/codex/lib/support/targets.json) cover English, Dutch, French, German, Italian, Japanese, Norwegian Bokmål, Polish, Portuguese, Spanish and Swedish. Each target specifies the country, input language, script and deepest address component that Mailwoman tests. For example, the Japanese target covers addresses in the United States through the locality.
 
-The catalogue also includes languages represented in training sources for model `v9.4.0`. An example can be as short as a street name. Inclusion alone tells you little about accuracy on a complete address.
+The catalogue also includes languages represented in training sources for model `v9.4.0`. An example can be as short as a street name. Inclusion in the training corpus doesn't establish accuracy on a complete address.
 
 - The [fragment recipe](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/build.ts) uses [street and locality samples](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/fragment-assay/sources.ts) in Croatian, Czech, Danish, Finnish, Slovak and Slovenian. The [venue recipe](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/lib/recipes/sub-venue.ts) includes Catalan.
 - National registers supply Azerbaijani (`opendata-az`), Estonian (`ads`), Faroese (`adressur-fo`), Latvian (`lv-varis`) and Romanian (`ro-retea-scolara`).
 - OpenStreetMap sources include Belarusian and Russian district names (`osm-by`, `osm-ru`) and Urdu addresses (`osm-pk`). The Vietnamese recipe (`rendered-vn-register`) adds ward, district and street forms.
 - The [training configuration](https://github.com/sister-software/mailwoman/blob/main/packages/corpus/data/training-configs/v9.4.0-bytestem-global-v094-s42.yaml) includes Simplified Chinese unit patterns (`coarse-placer-cn-units`), Traditional Chinese addresses from Taiwan (`gcis-tw`, `overture-tw`) and Korean addresses (`juso-kr`, `localdata-kr`).
 
-The training manifest counts examples by source. A single source can contain several languages, so those counts cannot tell us how many examples the model saw in each language. The catalogue omits languages inferred only from a country code or a shared script.
+The training manifest counts examples by source. A single source can contain several languages, so those counts cannot show the exact number of examples the model saw in each language. The catalogue omits languages inferred only from a country code or a shared script.
 
 ## Where the training examples came from
 
