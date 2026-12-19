@@ -8,12 +8,15 @@
 
 ## Measured Conformance Result (Observed)
 
-| Metric      | Full data root | Synthetic CI fixture (`--fixture`) |
-| ----------- | -------------: | ---------------------------------: |
-| Total tests |            211 |                                211 |
-| Passed      |            165 |                                160 |
-| Failed      |          **0** |                              **0** |
-| Skipped     |             46 |                                 51 |
+| Metric      | Local full data root (`1.9`) | Local CI fixture (`1.9`, `--fixture`) | OGC-hosted `cite.ogc.org/te2/` (`1.8`, `s0001`) | OGC-hosted `cite.ogc.org/teamengine/` (`1.6`, `s0001`) |
+| ----------- | ---------------------------: | ------------------------------------: | ----------------------------------------------: | -----------------------------------------------------: |
+| Total tests |                          211 |                                   211 |                                             211 |                                                    211 |
+| Passed      |                          165 |                                   160 |                                             165 |                                                    163 |
+| Failed      |                        **0** |                                 **0** |                                           **0** |                                                      2 |
+| Skipped     |                           46 |                                    51 |                                              46 |                                                     46 |
+
+- **OGC-hosted `1.8` run (`2026-12-19T22:35:22Z` – `22:35:32Z`, `9.76 s`):** Suite `OGC_OGC API - Features_1.0_1.8` (`ets-ogcapi-features-1.0-1.8`), session `s0001`, subject `https://ogc.mailwoman.post/` (`mailwoman serve --serve-items --base-url https://ogc.mailwoman.post`, all 8 collections). Passed `165 / 165` executed tests (`0` failures, `46` skips).
+- **OGC-hosted `1.6` run (`2026-12-19T18:55Z`):** Suite `ets-ogcapi-features-1.0-1.6`, session `s0001`, subject `https://ogc.mailwoman.post/`. Both failures (`POINT (-179.26 66.96)` in `postcodes` and `POINT (-179.112862 66.316486)` in `places` inside antimeridian bbox `177.0,65.0,-177.0,70.0`) are false positives from upstream `opengeospatial/ets-ogcapi-features10#247`, fixed in PR `#253` (commit `b736185d63`, released in `1.7`+ and verified in the `1.8` and `1.9` runs above).
 
 ### Complete accounting of all 46 skipped tests
 
