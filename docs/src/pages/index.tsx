@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import "@mailwoman/react/styles.css"
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
@@ -15,7 +16,6 @@ import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
 import { HeroAddressRibbon } from "../components/HeroMap/HeroAddressRibbon.tsx"
 import { useHeroDemoSequence } from "../components/HeroMap/sequence.ts"
 import { initialTourStopIndex } from "../components/HeroMap/tour.ts"
-import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
 import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
 import { useSiteConfig } from "../hooks/site.ts"
@@ -46,7 +46,10 @@ function HomepageHeader(): ReactNode {
 	const {
 		stop: heroExample,
 		phase,
-		typedText,
+		placeIndex,
+		cameraSettled,
+		venueLabelVisible,
+		typedCount,
 		onCameraSettled,
 	} = useHeroDemoSequence({
 		defaultIndex,
@@ -63,6 +66,9 @@ function HomepageHeader(): ReactNode {
 						<HeroMap
 							stop={heroExample}
 							phase={phase}
+							placeIndex={placeIndex}
+							cameraSettled={cameraSettled}
+							venueLabelVisible={venueLabelVisible}
 							reducedMotion={reducedMotion}
 							onReady={handleMapReady}
 							onCameraSettled={onCameraSettled}
@@ -87,34 +93,11 @@ function HomepageHeader(): ReactNode {
 						</Translate>
 					</p>
 
-					<HeroSearch
-						action="https://earth.mailwoman.post/"
-						placeholder={heroExample.query}
-						classes={{
-							form: styles.heroSearch,
-							input: styles.heroInput,
-							submit: clsx("button button--primary", styles.heroSubmit),
-							label: styles.visuallyHidden,
-						}}
-					/>
-					<p className={styles.heroNext}>
-						<Translate
-							id="home.hero.next"
-							values={{
-								playgroundLink: (
-									<a href="#parser-playground">
-										<Translate id="home.hero.playgroundLink">test the browser parser below ↓</Translate>
-									</a>
-								),
-							}}
-						>
-							{"Geocode opens Earth, or {playgroundLink}"}
-						</Translate>
-					</p>
 					<HeroAddressRibbon
 						stop={heroExample}
 						phase={phase}
-						typedText={typedText}
+						placeIndex={placeIndex}
+						typedCount={typedCount}
 						reducedMotion={reducedMotion}
 						classes={{
 							figure: styles.heroResult,

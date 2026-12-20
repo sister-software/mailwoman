@@ -35,13 +35,13 @@ describe("collectCountryTileURLs", () => {
 })
 
 describe("collectDescentTileURLs", () => {
-	it("covers the z15 landing grids and intermediate descent pyramid without fetching land texture above z11", () => {
+	it("covers the padded z15 landing grids, intermediate places, and descent pyramid without land texture above z11", () => {
 		const urls = collectDescentTileURLs(TourStops[0])
 
 		expect(new Set(urls).size).toBe(urls.length)
-		expect(urls.filter((url) => url.includes("/planet-2026-12-16-geography/15/"))).toHaveLength(9)
-		expect(urls.filter((url) => url.includes("/planet-2026-12-16-streets/15/"))).toHaveLength(9)
-		expect(urls.filter((url) => url.includes("/planet-2026-12-buildings/15/"))).toHaveLength(9)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-geography/15/"))).toHaveLength(15)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-streets/15/"))).toHaveLength(15)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-buildings/15/"))).toHaveLength(15)
 		expect(urls.some((url) => url.includes("/land-texture.v1/10/"))).toBe(true)
 		expect(urls.some((url) => url.includes("/land-texture.v1/12/"))).toBe(false)
 	})

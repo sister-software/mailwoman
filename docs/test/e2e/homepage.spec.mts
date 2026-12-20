@@ -19,6 +19,7 @@ for (const width of [1440, 997, 390]) {
 		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText(TourStops[0].landmark)
 		await expect(page.locator('[class*="heroOut_"]')).toContainText("40.7484, -73.9857")
 		await expect(page.locator('[class*="heroRecorded_"]')).toHaveCount(0)
+		await expect(page.locator("#hero-query")).toHaveCount(0)
 
 		for (const span of TourStops[0].spans) {
 			await expect(ribbon).toContainText(span.tag)
@@ -28,7 +29,7 @@ for (const width of [1440, 997, 390]) {
 	})
 }
 
-test("hero demo cycles through typing, parsed spans, and coordinates on mobile without loading map tiles", async ({
+test("hero demo cycles through typing, parsed spans, containing places, and coordinates on mobile without loading map tiles", async ({
 	page,
 }) => {
 	const tileRequests: string[] = []
@@ -47,7 +48,9 @@ test("hero demo cycles through typing, parsed spans, and coordinates on mobile w
 	await expect(demo).toHaveAttribute("data-phase", /^(country|typing)$/)
 	await expect(demo).toHaveAttribute("data-phase", "parsed", { timeout: 6000 })
 	await expect(page.getByTestId("hero-address-ribbon")).toContainText("house_number")
-	await expect(demo).toHaveAttribute("data-phase", "resolved", { timeout: 6000 })
+	await expect(demo).toHaveAttribute("data-phase", "place", { timeout: 6000 })
+	await expect(demo).toContainText("New York")
+	await expect(demo).toHaveAttribute("data-phase", "resolved", { timeout: 8000 })
 	await expect(page.locator('[class*="heroOut_"]')).toContainText("40.7484, -73.9857")
 	expect(tileRequests).toEqual([])
 })

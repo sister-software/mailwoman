@@ -17,7 +17,8 @@ import {
 } from "../../shared/maplibre/basemap.ts"
 import type { TourStop } from "./tour.ts"
 
-const LANDING_OFFSETS = [-1, 0, 1] as const
+const LANDING_X_OFFSETS = [-2, -1, 0, 1, 2] as const
+const LANDING_Y_OFFSETS = [-1, 0, 1] as const
 const QUAD_OFFSETS = [0, 1] as const
 const DESCENT_ZOOMS = [14, 12, 10, 8, 6] as const
 const OVERVIEW_Z1_WIDTH = 2
@@ -111,10 +112,21 @@ export function collectDescentTileURLs(stop: TourStop): string[] {
 	const centerY = Math.floor(landingY)
 
 	for (const template of [HERO_GEOGRAPHY_TILE_TEMPLATE, HERO_STREETS_TILE_TEMPLATE, HERO_BUILDINGS_TILE_TEMPLATE]) {
-		for (const dx of LANDING_OFFSETS) {
-			for (const dy of LANDING_OFFSETS) {
+		for (const dx of LANDING_X_OFFSETS) {
+			for (const dy of LANDING_Y_OFFSETS) {
 				addTile(urls, template, landingZoom, centerX + dx, centerY + dy)
 			}
+		}
+	}
+
+	for (const place of stop.places) {
+		const placeZoom = Math.max(0, Math.min(Math.round(place.zoom), PLANET_MAX_ZOOM))
+
+		addCenteredQuad(urls, HERO_GEOGRAPHY_TILE_TEMPLATE, placeZoom, place.center[0], place.center[1])
+		addCenteredQuad(urls, HERO_STREETS_TILE_TEMPLATE, placeZoom, place.center[0], place.center[1])
+
+		if (placeZoom <= HERO_LAND_TEXTURE_MAX_ZOOM) {
+			addCenteredQuad(urls, HERO_LAND_TEXTURE_TILE_TEMPLATE, placeZoom, place.center[0], place.center[1])
 		}
 	}
 

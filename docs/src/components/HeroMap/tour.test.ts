@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest"
 
+import rawGeometries from "./geometries.json" with { type: "json" }
 import { initialTourStopIndex, TourStops } from "./tour.ts"
+
+const geometries = rawGeometries as Readonly<Record<string, unknown>>
 
 describe("initialTourStopIndex", () => {
 	it("selects a locale-matched default hero address for all 11 docs languages", () => {
@@ -28,11 +31,25 @@ describe("initialTourStopIndex", () => {
 })
 
 describe("TourStops", () => {
-	it("defines valid country framing and non-overlapping in-bounds parse spans for every stop", () => {
+	it("defines valid country framing, intermediate places, geometries, and non-overlapping parse spans for every stop", () => {
 		for (const stop of TourStops) {
 			expect(stop.country.length).toBeGreaterThan(0)
 			expect(stop.countryZoom).toBeGreaterThan(0)
 			expect(stop.countryZoom).toBeLessThan(stop.zoom)
+			expect(geometries).toHaveProperty(stop.countryGeometry)
+			expect(geometries).toHaveProperty(stop.footprintGeometry)
+			expect(stop.places.length).toBeGreaterThan(0)
+
+			let prevZoom: number = stop.countryZoom
+
+			for (const place of stop.places) {
+				expect(place.name.length).toBeGreaterThan(0)
+				expect(place.zoom).toBeGreaterThan(prevZoom)
+				expect(place.zoom).toBeLessThan(stop.zoom)
+				expect(geometries).toHaveProperty(place.geometry)
+				prevZoom = place.zoom
+			}
+
 			expect(stop.spans.length).toBeGreaterThan(0)
 
 			let cursor = 0

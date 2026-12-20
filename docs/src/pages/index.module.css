@@ -63,50 +63,7 @@
 .heroSubtitle {
 	font-size: 1.1rem;
 	line-height: 1.5;
-	margin-bottom: 1.5rem;
-}
-
-.heroSearch {
-	display: flex;
-	gap: 0.5rem;
-}
-
-/* A bare button { color: inherit } reset outranks Infima's layered .button, so the key sets its own. */
-.heroSubmit {
-	color: var(--ifm-button-color);
-}
-
-.heroNext {
-	margin: 0.75rem 0 0;
-	font-size: 0.9rem;
-}
-
-.heroNext a {
-	display: inline-block;
-}
-
-.visuallyHidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-.heroInput {
-	flex: 1;
-	min-width: 0;
-	padding: 0.6rem 0.75rem;
-	font: inherit;
-	border: 2px solid var(--ss-color-key-edge);
-	background: var(--ss-color-background-raised);
-	color: var(--ss-color-content);
-}
-
-.heroInput:focus-visible {
-	outline: 2px solid var(--ss-color-focus-ring);
-	outline-offset: 2px;
+	margin-bottom: 0;
 }
 
 .heroResult {
@@ -515,14 +472,6 @@
 	.heroIn {
 		flex: none;
 		width: 100%;
-	}
-
-	.heroSearch {
-		flex-wrap: wrap;
-	}
-
-	.heroInput {
-		flex-basis: 100%;
 	}
 
 	.benefitRow,

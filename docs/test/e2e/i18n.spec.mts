@@ -119,7 +119,7 @@ test("Japanese pages localize chrome, keep monospace code font, and render a com
 		// The Japanese homepage starts on the Shibuya hero example rather than the English default.
 		const heroAddress = page.locator('[class*="heroIn_"]')
 		await expect(heroAddress).toHaveAttribute("title", "〒150-0043 東京都渋谷区道玄坂1丁目")
-		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("Shibuya")
+		await expect(page.locator("figure[data-landmark]")).toHaveAttribute("data-landmark", "Shibuya")
 
 		// Interactive playground copy is localized rather than English fallback text.
 		await expect(page.locator("#parser-playground")).not.toContainText("Try the address parser right in your browser")
@@ -202,7 +202,7 @@ test("Arabic pages render RTL with zero negative letter-spacing, LTR code blocks
 
 		await expect(page.locator("html")).toHaveAttribute("lang", "ar")
 		await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
-		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("مكتبة الإسكندرية")
+		await expect(page.locator("figure[data-landmark]")).toHaveAttribute("data-landmark", "مكتبة الإسكندرية")
 
 		const headingLetterSpacing = await page
 			.locator("h1")
@@ -238,7 +238,7 @@ test("Korean pages apply keep-all word breaking and start on the Korean hero sto
 	await page.evaluate(() => document.fonts.ready)
 
 	await expect(page.locator("html")).toHaveAttribute("lang", "ko")
-	await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText("경복궁")
+	await expect(page.locator("figure[data-landmark]")).toHaveAttribute("data-landmark", "경복궁")
 
 	const wordBreak = await page
 		.locator("main p")

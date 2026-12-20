@@ -6,8 +6,8 @@
  */
 
 .demo {
-	margin: 1.35rem 0 0;
-	padding-top: 1rem;
+	margin: 1.5rem 0 0;
+	padding-top: 1.1rem;
 	border-top: 1px solid var(--ss-color-rule);
 }
 
@@ -17,59 +17,71 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 0.75rem;
+	min-height: 1.5rem;
 }
 
 .place {
 	display: inline-flex;
 	align-items: baseline;
-	gap: 0.4rem;
 	min-width: 0;
 	overflow: hidden;
 }
 
-.country {
-	flex-shrink: 0;
-	font-size: 0.72rem;
-	font-weight: var(--ss-font-weight-semibold, 600);
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--ss-color-content-secondary);
+.resolvedTitle {
+	animation: heroFadeIn 260ms ease-out both;
+}
+
+.breadcrumbs {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	align-items: baseline;
+	gap: 0.35rem;
+	min-width: 0;
+	overflow: hidden;
 	white-space: nowrap;
 }
 
-.separator {
-	flex-shrink: 0;
+.crumb {
+	font-size: 0.78rem;
+	font-weight: var(--ss-font-weight-semibold, 600);
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
 	color: var(--ss-color-content-secondary);
-	opacity: 0.6;
+	transition: color 220ms ease;
+	animation: heroFadeIn 220ms ease-out both;
 }
 
-.landmarkName {
-	transition: opacity 220ms ease;
+.crumbActive {
+	color: var(--ss-color-content);
 }
 
-.landmarkPending {
-	opacity: 0.6;
+.crumbSep {
+	color: var(--ss-color-content-secondary);
+	opacity: 0.55;
+	font-size: 0.8rem;
 }
 
 .statusSlot {
 	display: inline-flex;
 	align-items: center;
 	min-height: 1.25rem;
+	flex-shrink: 0;
 }
 
-.stageText {
+.countBadge {
 	font-family: var(--ifm-font-family-monospace);
 	font-size: 0.75rem;
 	font-weight: var(--ss-font-weight-normal, 400);
 	color: var(--ss-color-content-secondary);
 	white-space: nowrap;
+	animation: heroFadeIn 260ms ease-out 200ms both;
 }
 
 .coordsResolved {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
-	animation: heroFadeIn 240ms ease-out both;
+	animation: heroFadeIn 260ms ease-out both;
 }
 
 .pinDot {
@@ -85,13 +97,13 @@
 .frame {
 	display: flex;
 	align-items: center;
-	margin-top: 0.55rem;
-	padding: 0.65rem 0.75rem;
-	min-height: 5.5rem;
+	margin-top: 0.6rem;
+	padding: 0.75rem 0.85rem;
+	min-height: 5.75rem;
 	border: 1px solid var(--ss-color-edge);
 	border-radius: var(--ss-radius-global, 4px);
 	background: var(--ss-color-background-raised);
-	transition: border-color 220ms ease;
+	transition: border-color 240ms ease;
 }
 
 .frameParsed {
@@ -99,21 +111,30 @@
 }
 
 .track {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	row-gap: 0.55rem;
+	width: 100%;
+	min-width: 0;
 	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.875rem;
+	font-size: 0.9rem;
 	line-height: 1.45;
 	color: var(--ss-color-content);
 }
 
-.typingLine {
-	display: inline;
-	min-height: 1.45em;
+.trackTyping {
+	display: block;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+}
+
+.trackParsed {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	row-gap: 0.6rem;
+}
+
+.inlinePiece {
+	display: inline;
+	white-space: pre-wrap;
 }
 
 .caret {
@@ -139,18 +160,30 @@
 	flex-direction: column;
 	align-items: center;
 	max-width: 100%;
-	padding-inline: 0.12rem;
+	padding-inline: 0.14rem;
 }
 
 .segmentText {
 	display: inline-block;
 	max-width: 100%;
-	padding: 0.1rem 0.25rem;
+	padding: 0.1rem 0.28rem;
 	border-bottom: 2px solid transparent;
 	border-radius: 2px 2px 0 0;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	animation: heroHighlightIn 220ms ease-out var(--hero-stagger, 0ms) both;
+	transition:
+		box-shadow 220ms ease,
+		filter 220ms ease;
+	animation: heroHighlightIn 260ms ease-out calc(160ms + var(--hero-stagger, 0ms)) both;
+}
+
+.segmentFocused .segmentText {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--mw-color-magenta) 55%, transparent);
+}
+
+.segmentFocused .tag {
+	color: var(--ss-color-content);
+	font-weight: var(--ss-font-weight-semibold, 600);
 }
 
 .tier_high .segmentText {
@@ -173,7 +206,8 @@
 	width: 1px;
 	height: 5px;
 	background: var(--ss-color-edge);
-	animation: heroTagIn 200ms ease-out calc(var(--hero-stagger, 0ms) + 70ms) both;
+	transform-origin: top center;
+	animation: heroTickGrow 200ms ease-out calc(240ms + var(--hero-stagger, 0ms)) both;
 }
 
 .tag {
@@ -183,7 +217,8 @@
 	letter-spacing: 0.02em;
 	color: var(--ss-color-content-secondary);
 	white-space: nowrap;
-	animation: heroTagIn 220ms ease-out calc(var(--hero-stagger, 0ms) + 90ms) both;
+	transition: color 200ms ease;
+	animation: heroTagIn 240ms ease-out calc(260ms + var(--hero-stagger, 0ms)) both;
 }
 
 @keyframes heroCaretBlink {
@@ -217,6 +252,18 @@
 	}
 }
 
+@keyframes heroTickGrow {
+	from {
+		opacity: 0;
+		transform: scaleY(0);
+	}
+
+	to {
+		opacity: 1;
+		transform: scaleY(1);
+	}
+}
+
 @keyframes heroTagIn {
 	from {
 		opacity: 0;
@@ -236,22 +283,28 @@
 		gap: 0.25rem;
 	}
 
-	.place {
+	.place,
+	.breadcrumbs {
 		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.frame {
 		min-height: 7.4rem;
-		padding: 0.6rem 0.65rem;
+		padding: 0.65rem 0.7rem;
 	}
 
 	.track {
-		font-size: 0.82rem;
+		font-size: 0.84rem;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.caret,
+	.resolvedTitle,
+	.crumb,
+	.countBadge,
 	.coordsResolved,
 	.segmentText,
 	.tick,
@@ -259,8 +312,10 @@
 		animation: none;
 	}
 
-	.landmarkName,
-	.frame {
+	.crumb,
+	.frame,
+	.segmentText,
+	.tag {
 		transition: none;
 	}
 }
