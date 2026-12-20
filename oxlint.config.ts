@@ -216,7 +216,6 @@ export default {
 				"packages/mailwoman/lib/geocode/batch/worker.ts",
 				"packages/mailwoman/lib/test-fixtures/fake-geocode-worker.js",
 				"packages/mailwoman/lib/test-kit/fixture-registry.ts",
-				"docs/static/examples/mailwoman-server.mjs",
 				"docs/plugins/runtime-assets/workspace/resolution.ts",
 				"packages/map-tui/lib/tile-source.test.ts",
 				"packages/neural/lib/web/browser-slo.integration.test.ts",

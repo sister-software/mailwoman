@@ -9,7 +9,8 @@
 import type { ComponentTag } from "@mailwoman/codex/component"
 
 import { isBareTreeOf } from "#decoder/tree/shape"
-import type { AddressNode, AddressTree } from "#decoder/types"
+import { walkNodes } from "#decoder/tree/walk"
+import type { AddressTree } from "#decoder/types"
 import { deriveFocusHints, focusToBounds } from "#pipeline/focus"
 import type { PipelineResult } from "#pipeline/result"
 import {
@@ -29,12 +30,12 @@ import {
 } from "#pipeline/types"
 import type {
 	AddressClassifier,
-	NormalizedInputLite,
-	CaseNormalization,
 	AnchorRegionLookupLike,
+	CaseNormalization,
 	FSTMatcherLike,
 	InputMode,
 	LocaleHint,
+	NormalizedInputLite,
 	PhraseProposal,
 	PipelineOpts,
 	PlacetypePairSelection,
@@ -65,6 +66,11 @@ export const COARSE_PLACER_ANCHOR_WEIGHT = 1
  * The placer needs at least this confidence to turn its country prior into a hard filter.
  */
 const HARD_PLACE_COUNTRY_MIN_CONF = 0.9
+
+const CHAR_TAB = 9
+const CHAR_LF = 10
+const CHAR_CR = 13
+const CHAR_SPACE = 32
 
 // country-branch: the fallback for an artifact without a coverage manifest.
 // The coverage manifest is the planetary source and takes precedence whenever it is present.
@@ -125,6 +131,51 @@ function isPostcodeFormatHit(hit: { format: string }): boolean {
 	return isPostcodeFormat(hit.format)
 }
 
+function isInlineSpace(code: number): boolean {
+	return code === CHAR_SPACE || code === CHAR_TAB
+}
+
+/**
+ * Replaces every line break and its adjacent spaces or tabs with `", "` in one linear pass.
+ */
+function replaceLineBreaksWithComma(text: string): string {
+	const len = text.length
+	let out = ""
+	let chunkStart = 0
+	let i = 0
+
+	while (i < len) {
+		const code = text.charCodeAt(i)
+
+		if (code !== CHAR_LF && code !== CHAR_CR) {
+			i += 1
+
+			continue
+		}
+
+		let chunkEnd = i
+
+		while (chunkEnd > chunkStart && isInlineSpace(text.charCodeAt(chunkEnd - 1))) {
+			chunkEnd -= 1
+		}
+
+		out += text.slice(chunkStart, chunkEnd)
+		out += ", "
+
+		// Consume `\r\n` as a single break.
+		// Otherwise consume the single `\r` or `\n`.
+		i += code === CHAR_CR && i + 1 < len && text.charCodeAt(i + 1) === CHAR_LF ? 2 : 1
+
+		while (i < len && isInlineSpace(text.charCodeAt(i))) {
+			i += 1
+		}
+
+		chunkStart = i
+	}
+
+	return chunkStart === 0 ? text : out + text.slice(chunkStart)
+}
+
 /**
  * Returns the input unchanged.
  * The pipeline uses it when no normalizer is configured.
@@ -142,9 +193,13 @@ function identityNormalize(raw: string, opts?: { locale?: string }): NormalizedI
  * the tree, so the rewrite moves none of them.
  */
 export function rewriteLineBreaks(input: NormalizedInputLite, mode: "keep" | "comma"): NormalizedInputLite {
-	if (mode === "keep" || !/[\r\n]/.test(input.normalized)) return input
+	if (mode === "keep") return input
 
-	return { ...input, normalized: input.normalized.replaceAll(/[ \t]*(?:\r\n|[\r\n])[ \t]*/g, ", ") }
+	const text = input.normalized
+
+	if (!text.includes("\n") && !text.includes("\r")) return input
+
+	return { ...input, normalized: replaceLineBreaksWithComma(text) }
 }
 
 /**
@@ -223,7 +278,7 @@ function canShortCircuit(kind: QueryKindResult, shape: QueryShapeLite, opts?: Pi
  */
 function buildFastPathTree(text: string, kind: QueryKindResult, shape: QueryShapeLite): AddressTree {
 	if (kind.kind === "postcode_only") {
-		const hit = shape.knownFormats.find((f) => isPostcodeFormat(f.format))
+		const hit = shape.knownFormats.find(isPostcodeFormatHit)
 
 		if (hit) {
 			return {
@@ -266,6 +321,67 @@ function buildFastPathTree(text: string, kind: QueryKindResult, shape: QueryShap
 }
 
 /**
+ * Runs the coarse country placer when configured and merges its country prior into `opts`
+ * unless the caller already supplied an `anchorPosterior`.
+ */
+async function applyCoarsePlacer<FaultStage extends string>(
+	text: string,
+	stages: RuntimePipelineStages,
+	opts: PipelineOpts | undefined,
+	context: RequestContext<StageRecord, FaultStage | PipelineFaultStage>
+): Promise<{ opts: PipelineOpts | undefined; applied: boolean }> {
+	const placeCountry = stages.placeCountry
+
+	if (!placeCountry) return { opts, applied: false }
+
+	const placed = await runStage(
+		{ id: StageID.PlaceCountry, run: (value: string) => placeCountry(value) },
+		text,
+		context
+	)
+
+	if (!placed.country || placed.country === "OTHER" || opts?.resolveOpts?.anchorPosterior) {
+		return { opts, applied: false }
+	}
+
+	const hardCountry = hardCountryFor(
+		{ country: placed.country, confidence: placed.confidence },
+		opts?.resolveOpts ?? {},
+		{ safelist: opts?.hardCountrySafelist ?? stages.resolver?.artifactCoverage?.hardCountrySafelist ?? null }
+	)
+
+	return {
+		applied: true,
+		opts: {
+			...opts,
+			resolveOpts: {
+				...opts?.resolveOpts,
+				// The resolver uses the placer's full posterior when available.
+				// Otherwise it uses a one-hot argmax.
+				anchorPosterior: placed.posterior ?? { [placed.country]: placed.confidence },
+				anchorWeight: opts?.resolveOpts?.anchorWeight ?? COARSE_PLACER_ANCHOR_WEIGHT,
+				...(hardCountry ? { hardCountry } : {}),
+			},
+		},
+	}
+}
+
+/**
+ * Returns the caller's locale hint or the country derived from the viewport focus.
+ */
+function resolveLocaleHint(stages: RuntimePipelineStages, opts?: PipelineOpts): string | null {
+	if (opts?.localeHint) return opts.localeHint
+
+	const focus = opts?.focus
+
+	if (!focus || !stages.resolveFocusCountries) return null
+
+	if (focus.hintPolicy !== "dominant" && focus.hintPolicy !== "each") return null
+
+	return deriveFocusHints(focus, stages.resolveFocusCountries(focusToBounds(focus)), opts.localeHint).localeHint
+}
+
+/**
  * Runs the configured stages in order and returns the decoded tree with per-stage timings and faults.
  *
  * Each stage runs through {@linkcode runStage}, which times it and checks the abort signal before it.
@@ -284,7 +400,6 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 	})
 ): Promise<PipelineResult<FaultStage | PipelineFaultStage>> {
 	const { timing, faults } = context
-
 	const normalize = stages.normalize ?? identityNormalize
 	const computeQueryShape = stages.computeQueryShape ?? emptyQueryShape
 	const detectLocale = stages.detectLocale ?? defaultDetectLocale
@@ -299,43 +414,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 		context
 	)
 
-	// The coarse placer adds a country prior unless the caller already supplied one.
-	let effectiveOpts = opts
-	let placerAnchorApplied = false
-
-	if (stages.placeCountry) {
-		const placeCountry = stages.placeCountry
-
-		const placed = await runStage(
-			{ id: StageID.PlaceCountry, run: (text: string) => placeCountry(text) },
-			normalized.normalized,
-			context
-		)
-
-		if (placed.country && placed.country !== "OTHER" && !opts?.resolveOpts?.anchorPosterior) {
-			const hardCountry = hardCountryFor(
-				{ country: placed.country, confidence: placed.confidence },
-				opts?.resolveOpts ?? {},
-				{
-					safelist: opts?.hardCountrySafelist ?? stages.resolver?.artifactCoverage?.hardCountrySafelist ?? null,
-				}
-			)
-
-			placerAnchorApplied = true
-
-			effectiveOpts = {
-				...opts,
-				resolveOpts: {
-					...opts?.resolveOpts,
-					// The resolver uses the placer's full posterior when available.
-					// Otherwise it uses a one-hot argmax.
-					anchorPosterior: placed.posterior ?? { [placed.country]: placed.confidence },
-					anchorWeight: opts?.resolveOpts?.anchorWeight ?? COARSE_PLACER_ANCHOR_WEIGHT,
-					...(hardCountry ? { hardCountry } : {}),
-				},
-			}
-		}
-	}
+	const placer = await applyCoarsePlacer(normalized.normalized, stages, opts, context)
 
 	const queryShape = await runStage(
 		{ id: StageID.QueryShape, run: (input: NormalizedInputLite) => computeQueryShape(input) },
@@ -359,6 +438,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 	)
 
 	const intentMarkers: QueryIntentMarker[] = [...(kind.intentMarkers ?? [])]
+	const base = { input: raw, normalized, queryShape, locale, kind, timing, faults, intentMarkers }
 
 	// A POI-shaped query goes to the intent stage first.
 	// A null result falls through to parsing.
@@ -366,7 +446,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 		const poiIntent = stages.poiIntent
 
 		const poiOutcome = await runStage(
-			{ id: StageID.POIIntent, run: (input: NormalizedInputLite) => poiIntent(input, locale, effectiveOpts) },
+			{ id: StageID.POIIntent, run: (input: NormalizedInputLite) => poiIntent(input, locale, placer.opts) },
 			normalized,
 			context
 		)
@@ -375,20 +455,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 			const emptyTree: AddressTree = { raw: normalized.normalized, roots: [] }
 			const tree = poiOutcome.type === "intent" ? (poiOutcome.intent.anchor?.tree ?? emptyTree) : emptyTree
 
-			return {
-				input: raw,
-				normalized,
-				queryShape,
-				locale,
-				kind,
-				phraseProposals: [],
-				tree,
-				poiIntent: poiOutcome,
-				timing,
-				faults,
-				intentMarkers,
-				path: "poi",
-			}
+			return { ...base, phraseProposals: [], tree, poiIntent: poiOutcome, path: "poi" }
 		}
 	}
 
@@ -396,68 +463,42 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 		let tree = buildFastPathTree(normalized.normalized, kind, queryShape)
 
 		if (stages.resolver) {
-			tree = await runStage(resolveStage(stages.resolver, effectiveOpts), tree, context)
+			tree = await runStage(resolveStage(stages.resolver, placer.opts), tree, context)
 		}
 
-		return {
-			input: raw,
-			normalized,
-			queryShape,
-			locale,
-			kind,
-			phraseProposals: [],
-			tree,
-			timing,
-			poiIntent: null,
-			faults,
-			intentMarkers,
-			path: "fast-path",
-		}
+		return { ...base, phraseProposals: [], tree, poiIntent: null, path: "fast-path" }
 	}
 
-	let phraseProposals: PhraseProposal[] = []
+	const groupPhrases = stages.groupPhrases
 
-	if (stages.groupPhrases) {
-		const groupPhrases = stages.groupPhrases
+	const phraseProposals = groupPhrases
+		? await runStage(
+				{
+					id: StageID.PhraseGrouper,
+					run: (input: NormalizedInputLite) => groupPhrases(input, queryShape, locale),
+					recover: (): PhraseProposal[] => [],
+				},
+				normalized,
+				context
+			)
+		: []
 
-		phraseProposals = await runStage(
-			{
-				id: StageID.PhraseGrouper,
-				run: (input: NormalizedInputLite) => groupPhrases(input, queryShape, locale),
-				recover: (): PhraseProposal[] => [],
-			},
-			normalized,
-			context
-		)
-	}
-
-	let tree: AddressTree = { raw: normalized.normalized, roots: [] }
-
-	if (stages.classifier) {
-		const focusHint =
-			!opts?.localeHint &&
-			opts?.focus &&
-			(opts.focus.hintPolicy === "dominant" || opts.focus.hintPolicy === "each") &&
-			stages.resolveFocusCountries
-				? deriveFocusHints(opts.focus, stages.resolveFocusCountries(focusToBounds(opts.focus)), opts.localeHint)
-						.localeHint
-				: null
-
-		tree = await runStage(
-			classifyStage(stages.classifier, queryShape, {
-				fst: stages.fst ?? null,
-				caseNormalization: opts?.caseNormalization ?? DEFAULT_CASE_NORMALIZATION,
-				placetypePair: opts?.placetypePair ?? "inherit",
-				streetMorphology: stages.streetMorphology ?? null,
-				anchorRegions: stages.anchorRegions ?? null,
-				venueHead: stages.venueHead?.(locale) ?? null,
-				inputMode: deriveInputMode(opts?.inputMode ?? "auto", kind.kind),
-				localeHint: opts?.localeHint ?? focusHint,
-			}),
-			normalized.normalized,
-			context
-		)
-	}
+	let tree: AddressTree = stages.classifier
+		? await runStage(
+				classifyStage(stages.classifier, queryShape, {
+					fst: stages.fst ?? null,
+					caseNormalization: opts?.caseNormalization ?? DEFAULT_CASE_NORMALIZATION,
+					placetypePair: opts?.placetypePair ?? "inherit",
+					streetMorphology: stages.streetMorphology ?? null,
+					anchorRegions: stages.anchorRegions ?? null,
+					venueHead: stages.venueHead?.(locale) ?? null,
+					inputMode: deriveInputMode(opts?.inputMode ?? "auto", kind.kind),
+					localeHint: resolveLocaleHint(stages, opts),
+				}),
+				normalized.normalized,
+				context
+			)
+		: { raw: normalized.normalized, roots: [] }
 
 	if (phraseProposals.length) {
 		tree = await runStage(
@@ -472,27 +513,12 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 
 	if (stages.resolver) {
 		// A bare locality or postcode query resolves without the placer's prior.
-		if (placerAnchorApplied && (isBareLocalityTree(tree) || isBarePostcodeTree(tree))) {
-			effectiveOpts = opts
-		}
+		const resolveOpts = placer.applied && (isBareLocalityTree(tree) || isBarePostcodeTree(tree)) ? opts : placer.opts
 
-		tree = await runStage(resolveStage(stages.resolver, effectiveOpts), tree, context)
+		tree = await runStage(resolveStage(stages.resolver, resolveOpts), tree, context)
 	}
 
-	return {
-		input: raw,
-		normalized,
-		queryShape,
-		locale,
-		kind,
-		phraseProposals,
-		tree,
-		timing,
-		poiIntent: null,
-		faults,
-		intentMarkers,
-		path: "full",
-	}
+	return { ...base, phraseProposals, tree, poiIntent: null, path: "full" }
 }
 
 /**
@@ -604,36 +630,19 @@ export function grouperAudit(tree: AddressTree, proposals: PhraseProposal[], tex
 	if (!proposals.length) return tree
 
 	const roots = [...tree.roots]
-
-	const allNodes: Array<{ start: number; end: number }> = []
-
-	const collectNodes = (nodes: typeof roots): void => {
-		for (const n of nodes) {
-			allNodes.push({ start: n.start, end: n.end })
-
-			if (n.children) {
-				collectNodes(n.children as typeof roots)
-			}
-		}
-	}
-
-	collectNodes(roots)
+	const coveredSpans = [...walkNodes(roots)]
 
 	for (const proposal of proposals) {
-		const phraseTag = PHRASE_KIND_TO_TAG.get(proposal.kindHypothesis)
+		const tag = PHRASE_KIND_TO_TAG.get(proposal.kindHypothesis)
 
-		if (!phraseTag) continue
+		if (!tag) continue
 
 		const pStart = proposal.span.start
 		const pEnd = pStart + proposal.span.body.length
 
-		const covered = allNodes.some((node) => node.start < pEnd && pStart < node.end)
+		if (coveredSpans.some((span) => span.start < pEnd && pStart < span.end)) continue
 
-		if (covered) continue
-
-		const tag = phraseTag
-
-		const provisionalNode: AddressNode = {
+		roots.push({
 			tag,
 			value: text.slice(pStart, pEnd),
 			start: pStart,
@@ -642,9 +651,7 @@ export function grouperAudit(tree: AddressTree, proposals: PhraseProposal[], tex
 			children: [],
 			source: "grouper-audit",
 			sourceID: `grouper:${proposal.kindHypothesis}`,
-		}
-
-		roots.push(provisionalNode)
+		})
 	}
 
 	roots.sort((a, b) => a.start - b.start)

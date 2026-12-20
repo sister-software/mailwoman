@@ -26,8 +26,7 @@ on:
     tags: ["**"]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 # Runs queue in order. A cancelled run could leave a tag unpushed until the next push to main.
 concurrency:
@@ -35,35 +34,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  mirror:
+  mirror-gitlab:
     if: github.repository == 'sister-software/mailwoman'
+    name: mirror (gitlab.com)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: gitlab.com
-            host: gitlab.com
-            username: GirlBossRush
-            secret: GITLAB_MIRROR_TOKEN
-          - name: openCode
-            host: gitlab.opencode.de
-            username: oauth2
-            secret: OPENCODE_MIRROR_TOKEN
-    name: mirror (${{ matrix.name }})
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The full history and every tag, so the first push can send everything GitLab lacks.
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Push main and tags to ${{ matrix.host }}
+      - name: Push main and tags to gitlab.com
         env:
-          MIRROR_TOKEN: ${{ secrets[matrix.secret] }}
-          MIRROR_HOST: ${{ matrix.host }}
-          MIRROR_USERNAME: ${{ matrix.username }}
+          MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          MIRROR_HOST: gitlab.com
+          MIRROR_USERNAME: GirlBossRush
         run: |
           set -euo pipefail
           # A token pasted into the secrets form can keep the line break that followed it, and a
@@ -71,6 +60,33 @@ jobs:
           token="$(printf '%s' "$MIRROR_TOKEN" | tr -d '\r\n')"
           # GitHub masks the secret as stored. The stripped value is a different string, so it
           # gets its own mask before anything can print it.
+          echo "::add-mask::${token}"
+          git push \
+            "https://${MIRROR_USERNAME}:${token}@${MIRROR_HOST}/sister-software/mailwoman.git" \
+            "+refs/remotes/origin/main:refs/heads/main" \
+            "refs/tags/*:refs/tags/*"
+
+  mirror-opencode:
+    if: github.repository == 'sister-software/mailwoman'
+    name: mirror (openCode)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push main and tags to gitlab.opencode.de
+        env:
+          MIRROR_TOKEN: ${{ secrets.OPENCODE_MIRROR_TOKEN }}
+          MIRROR_HOST: gitlab.opencode.de
+          MIRROR_USERNAME: oauth2
+        run: |
+          set -euo pipefail
+          token="$(printf '%s' "$MIRROR_TOKEN" | tr -d '\r\n')"
           echo "::add-mask::${token}"
           git push \
             "https://${MIRROR_USERNAME}:${token}@${MIRROR_HOST}/sister-software/mailwoman.git" \

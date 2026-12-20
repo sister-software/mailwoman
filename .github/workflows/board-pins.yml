@@ -30,6 +30,8 @@ on:
     # Daily, off-peak for the lab fleet (UTC).
     - cron: "17 4 * * *"
 
+permissions: {}
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   ONNXRUNTIME_NODE_INSTALL: skip

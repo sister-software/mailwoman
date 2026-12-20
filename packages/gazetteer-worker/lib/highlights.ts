@@ -67,6 +67,18 @@ const MAX_QUERY_LENGTH = 80
  */
 const MIN_TOPIC_LENGTH = 3
 
+const CDATA_OPEN = "<![CDATA["
+const CDATA_CLOSE = "]]>"
+
+const NAMED_XML_ENTITIES: Readonly<Record<string, string>> = {
+	amp: "&",
+	apos: "'",
+	gt: ">",
+	lt: "<",
+	nbsp: " ",
+	quot: '"',
+}
+
 /**
  * Validates the `region` query parameter, defaulting to `"world"`.
  */
@@ -76,44 +88,119 @@ export function parseHighlightsRegion(raw: string | null): HighlightsRegion {
 	return Object.hasOwn(REGION_FEEDS, value) ? (value as HighlightsRegion) : "world"
 }
 
-function decodeXMLEntities(text: string): string {
-	return text
-		.replaceAll(/<!\[CDATA\[([\s\S]*?)\]\]>/gu, "$1")
-		.replaceAll(/<[^>]+>/gu, " ")
-		.replaceAll("&amp;", "&")
-		.replaceAll("&lt;", "<")
-		.replaceAll("&gt;", ">")
-		.replaceAll("&quot;", '"')
-		.replaceAll("&apos;", "'")
-		.replaceAll("&#39;", "'")
-		.replaceAll(/&#(\d+);/gu, (_, code: string) => {
-			const n = Number(code)
+/**
+ * Unwraps every XML `<![CDATA[...]]>` section in linear time.
+ */
+function unwrapCDATA(raw: string): string {
+	if (!raw.includes(CDATA_OPEN)) return raw
 
-			return Number.isSafeInteger(n) && n > 0 && n <= 0x10_ff_ff ? String.fromCodePoint(n) : ""
-		})
-		.replaceAll(/&#x([0-9a-f]+);/giu, (_, hex: string) => {
-			const n = Number.parseInt(hex, 16)
+	let out = ""
+	let cursor = 0
 
-			return Number.isSafeInteger(n) && n > 0 && n <= 0x10_ff_ff ? String.fromCodePoint(n) : ""
-		})
-		.replaceAll(/\s+/gu, " ")
-		.trim()
+	while (cursor < raw.length) {
+		const start = raw.indexOf(CDATA_OPEN, cursor)
+
+		if (start === -1) {
+			out += raw.slice(cursor)
+
+			break
+		}
+
+		out += raw.slice(cursor, start)
+		const bodyStart = start + CDATA_OPEN.length
+		const end = raw.indexOf(CDATA_CLOSE, bodyStart)
+
+		if (end === -1) {
+			out += raw.slice(bodyStart)
+
+			break
+		}
+
+		out += raw.slice(bodyStart, end)
+		cursor = end + CDATA_CLOSE.length
+	}
+
+	return out
 }
 
-function readTag(block: string, tag: string): string | null {
+/**
+ * Decodes XML character references in one pass so `&amp;lt;` stays `&lt;`.
+ */
+function decodeXMLEntitiesSinglePass(text: string): string {
+	if (!text.includes("&")) return text
+
+	return text.replaceAll(
+		/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/giu,
+		(match, dec: string | undefined, hex: string | undefined, named: string | undefined) => {
+			if (named != null) {
+				return NAMED_XML_ENTITIES[named.toLowerCase()] ?? match
+			}
+
+			const codePoint = dec != null ? Number(dec) : Number.parseInt(hex ?? "", 16)
+
+			return Number.isSafeInteger(codePoint) && codePoint > 0 && codePoint <= 0x10_ff_ff
+				? String.fromCodePoint(codePoint)
+				: ""
+		}
+	)
+}
+
+/**
+ * Strips HTML markup using Cloudflare's native streaming `HTMLRewriter` parser instead of a
+ * tag-stripping regex, removing `<script>` and `<style>` bodies and keeping only text nodes.
+ */
+async function stripHTMLWithRewriter(html: string): Promise<string> {
+	if (!html.includes("<")) return html
+
+	const rewritten = new HTMLRewriter()
+		.on("*", {
+			element(element) {
+				if (element.tagName === "script" || element.tagName === "style") {
+					element.remove()
+
+					return
+				}
+
+				element.before(" ")
+				element.after(" ")
+				element.removeAndKeepContent()
+			},
+		})
+		.onDocument({
+			comments(comment) {
+				comment.remove()
+			},
+		})
+		.transform(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }))
+
+	return rewritten.text()
+}
+
+async function sanitizeFeedText(raw: string): Promise<string> {
+	const unwrapped = unwrapCDATA(raw)
+	const stripped = await stripHTMLWithRewriter(unwrapped)
+
+	return decodeXMLEntitiesSinglePass(stripped).replaceAll(/\s+/gu, " ").trim()
+}
+
+async function readTag(block: string, tag: string): Promise<string | null> {
 	const match = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "iu").exec(block)
 
-	return match?.[1] ? decodeXMLEntities(match[1]) : null
+	if (!match?.[1]) return null
+
+	const text = await sanitizeFeedText(match[1])
+
+	return text || null
 }
 
-function readFeedLink(block: string): string | null {
-	const textLink = readTag(block, "link")
+async function readFeedLink(block: string): Promise<string | null> {
+	const textLink = await readTag(block, "link")
 
 	if (textLink) return textLink
 
 	const hrefMatch = /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\/?>/iu.exec(block)
 
-	return hrefMatch?.[1] ? decodeXMLEntities(hrefMatch[1]) : null
+	return hrefMatch?.[1] ? decodeXMLEntitiesSinglePass(hrefMatch[1]).trim() : null
 }
 
 function normalizeHTTPURL(raw: string | null): string | null {
@@ -139,7 +226,7 @@ function normalizeTimestamp(raw: string | null): string | null {
 /**
  * Extracts normalized headline items from an RSS 2.0 or Atom XML document.
  */
-function parseFeedXML(xml: string, source: string, topic: string | null): NewsHighlight[] {
+async function parseFeedXML(xml: string, source: string, topic: string | null): Promise<NewsHighlight[]> {
 	const blocks = xml.matchAll(/<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/giu)
 	const items: NewsHighlight[] = []
 
@@ -147,8 +234,8 @@ function parseFeedXML(xml: string, source: string, topic: string | null): NewsHi
 		if (items.length >= 10) break
 
 		const block = match[1] ?? ""
-		const rawTitle = readTag(block, "title")
-		const url = normalizeHTTPURL(readFeedLink(block))
+		const rawTitle = await readTag(block, "title")
+		const url = normalizeHTTPURL(await readFeedLink(block))
 
 		if (!rawTitle || !url || (topic && !` ${normalizeHeadline(rawTitle)} `.includes(topic))) continue
 
@@ -156,7 +243,7 @@ function parseFeedXML(xml: string, source: string, topic: string | null): NewsHi
 			rawTitle.length > MAX_TITLE_LENGTH ? `${rawTitle.slice(0, MAX_TITLE_LENGTH - 1).trimEnd()}…` : rawTitle
 
 		const publishedAt = normalizeTimestamp(
-			readTag(block, "pubDate") ?? readTag(block, "updated") ?? readTag(block, "published")
+			(await readTag(block, "pubDate")) ?? (await readTag(block, "updated")) ?? (await readTag(block, "published"))
 		)
 
 		items.push({ title, source, url, publishedAt })
