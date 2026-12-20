@@ -35,6 +35,7 @@ import {
 	isVoieShaped,
 	pushCandidate,
 	pushThoroughfare,
+	stripCommaSecondaryUnit,
 	type ThoroughfareCandidate,
 	trimTrailingLocalityAfterRoadSuffix,
 } from "#street/centroid-scope"
@@ -121,6 +122,42 @@ export interface ApplyAddressPointOptions {
 	includePositions?: boolean
 }
 
+interface AddressPointLookupPair {
+	target: AddressNode
+	surface: string
+	numberSurface: string
+	houseNumber: AddressNode
+	streetPair: StreetNumberPair | null
+}
+
+async function probeCommaSecondaryUnitPairs(
+	lookup: AddressPointLookup,
+	lookupPairs: readonly AddressPointLookupPair[],
+	scope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number">
+): Promise<{ pair: AddressPointLookupPair; hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>> } | null> {
+	for (const pair of lookupPairs) {
+		const strippedStreet = stripCommaSecondaryUnit(pair.surface)
+		const strippedNumber = stripCommaSecondaryUnit(pair.numberSurface)
+
+		if (!strippedStreet && !strippedNumber) continue
+
+		const cleanedUnit = scope.unit ?? strippedNumber?.unit ?? strippedStreet?.unit
+
+		const hit = await lookup.find({
+			...scope,
+			street: strippedStreet?.base ?? pair.surface,
+			number: strippedNumber?.base ?? pair.numberSurface,
+			...(cleanedUnit ? { unit: cleanedUnit } : {}),
+		})
+
+		if (hit) {
+			return { pair, hit }
+		}
+	}
+
+	return null
+}
+
 /**
  * Stamps the street with an exact address-point coordinate from the first street
  * and number pair the lookup finds.
@@ -202,21 +239,25 @@ export async function applyAddressPoint(
 	let hit: Awaited<ReturnType<AddressPointLookup["find"]>> = null
 	let streetTranscription: TranscriptionCandidate | null = null
 
+	const baseScope: Omit<Parameters<AddressPointLookup["find"]>[0], "street" | "number"> = {
+		...(unit ? { unit } : {}),
+		postcode: postcode ?? null,
+		locality: primaryLocality,
+		...(localities.length ? { localities } : {}),
+		...(placeIDs.length ? { placeIDs } : {}),
+		...(near ? { near } : {}),
+		region: effectiveRegion,
+		subregion: subregion ?? null,
+		bbox,
+		...(extent ? { extent } : {}),
+		...queryPositionOpts,
+	}
+
 	for (const pair of lookupPairs) {
 		hit = await lookup.find({
+			...baseScope,
 			street: pair.surface,
 			number: pair.numberSurface,
-			...(unit ? { unit } : {}),
-			postcode: postcode ?? null,
-			locality: primaryLocality,
-			...(localities.length ? { localities } : {}),
-			...(placeIDs.length ? { placeIDs } : {}),
-			...(near ? { near } : {}),
-			region: effectiveRegion,
-			subregion: subregion ?? null,
-			bbox,
-			...(extent ? { extent } : {}),
-			...queryPositionOpts,
 		})
 
 		if (hit) {
@@ -225,6 +266,19 @@ export async function applyAddressPoint(
 			houseNumber = pair.houseNumber
 
 			break
+		}
+	}
+
+	// Retry when a secondary unit was glued onto `street` or `house_number` after a comma
+	// (such as `539, Piso 3B`, `130, Depto 4`, or `Avenue du 11 Novembre 1918, Bât B App 4`).
+	if (!hit && !isBlockAddress) {
+		const cleaned = await probeCommaSecondaryUnitPairs(lookup, lookupPairs, baseScope)
+
+		if (cleaned) {
+			hit = cleaned.hit
+			matchedPair = cleaned.pair.streetPair
+			street = cleaned.pair.target
+			houseNumber = cleaned.pair.houseNumber
 		}
 	}
 
@@ -586,8 +640,15 @@ export function applyStreetCentroid(
 			}
 		}
 
-		// Retry comma sub-segments and suffix-trimmed prefixes when the full street surface misses.
+		// Retry comma sub-segments, stripped secondary-unit tails, and suffix-trimmed prefixes
+		// when the full street surface misses.
 		for (const { node, assembled, cleaned } of prepared) {
+			const strippedUnit = stripCommaSecondaryUnit(cleaned)
+
+			if (strippedUnit) {
+				pushThoroughfare(thoroughfares, strippedUnit.base, node, CAP)
+			}
+
 			for (const sub of extractCommaRoadSubsegments(assembled)) {
 				pushThoroughfare(thoroughfares, sub, node, CAP)
 			}

@@ -585,6 +585,16 @@ describe("StreetTableCentroidLookup", () => {
 
 		expect(unincorporatedHit).toMatchObject({ lat: 38.11, lon: -122.25, matchScope: "near" })
 
+		// A point-only locality resolves a local street indexed under an Overture or containing-city polygon within 5 km.
+		const localPolygonHit = lookup.find({
+			street: "Main St",
+			places: [vallejoPointOnlyID],
+			near: { lat: 38.175, lon: -122.254 },
+			extent: null,
+		})
+
+		expect(localPolygonHit).toMatchObject({ lat: 38.18032, lon: -122.25349, matchScope: "near" })
+
 		// A crossing assigned to American Canyon doesn't answer for Vallejo.
 		expect(
 			lookup.findCrossings({
