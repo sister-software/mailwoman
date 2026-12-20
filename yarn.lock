@@ -6567,6 +6567,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@luma.gl/core@npm:^10.0.6":
+  version: 10.0.6
+  resolution: "@luma.gl/core@npm:10.0.6"
+  dependencies:
+    "@luma.gl/shaders": "npm:10.0.6"
+    "@math.gl/core": "npm:^5.0.6"
+    "@types/offscreencanvas": "npm:^2019.7.3"
+    "@webgpu/types": "npm:^0.1.69"
+    probe.gl: "npm:^5.0.0"
+  checksum: 10/c747f19f9812daadb60860b2d678952a49b1dc124e3956e905f3be7816b457cd8502aa2e87718f3d6fec51a26c4a5023534b17f15be7efcf1546b3ea1a5af64b
+  languageName: node
+  linkType: hard
+
 "@luma.gl/core@npm:^9.4.2":
   version: 9.4.2
   resolution: "@luma.gl/core@npm:9.4.2"
@@ -6625,6 +6638,15 @@ __metadata:
     "@luma.gl/shadertools": ~9.4.0
     "@luma.gl/webgpu": ~9.4.0
   checksum: 10/b3016b70fe348446a54757fca7291ac6a065a8861c730f84f40783aba8f95aab062af5ed8cb4fd578cefbba099110fe6398e84b716fd33b04aee14db12cda078
+  languageName: node
+  linkType: hard
+
+"@luma.gl/shaders@npm:10.0.6":
+  version: 10.0.6
+  resolution: "@luma.gl/shaders@npm:10.0.6"
+  dependencies:
+    "@math.gl/core": "npm:^5.0.6"
+  checksum: 10/612951039593f814a8a3bc49a58297f526697e4d88a9f8ff0768b36bc90310414077f15f27a6c8710a2e15ee68f18a018a22d2fa2bdeda40751bce32ee597e73
   languageName: node
   linkType: hard
 
@@ -7061,7 +7083,7 @@ __metadata:
     "@deck.gl/mesh-layers": "npm:^9.4.2"
     "@loaders.gl/3d-tiles": "npm:^4.5.5"
     "@loaders.gl/core": "npm:^4.5.5"
-    "@luma.gl/core": "npm:^9.4.2"
+    "@luma.gl/core": "npm:^10.0.6"
     "@luma.gl/engine": "npm:^9.4.2"
     "@luma.gl/shadertools": "npm:^9.4.2"
     "@mailwoman/api": "workspace:*"
@@ -8442,6 +8464,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@math.gl/core@npm:^5.0.6":
+  version: 5.0.7
+  resolution: "@math.gl/core@npm:5.0.7"
+  dependencies:
+    "@math.gl/tasks": "npm:5.0.7"
+  peerDependencies:
+    apache-arrow: ">=17.0.0"
+  peerDependenciesMeta:
+    apache-arrow:
+      optional: true
+  checksum: 10/c0de6de4e93b0bdda086c6ad73beafe504a53cd291ac5465b72390f3143bad6bae848aef10d8429be181ab6ff1f4a01a13c884f6802435374591a5b11bd0bba8
+  languageName: node
+  linkType: hard
+
 "@math.gl/culling@npm:^4.1.0":
   version: 4.1.0
   resolution: "@math.gl/culling@npm:4.1.0"
@@ -8495,6 +8531,13 @@ __metadata:
   version: 4.1.0
   resolution: "@math.gl/sun@npm:4.1.0"
   checksum: 10/7af974887e82a84c6ca2c3bc79e44e51d4f2b6588bd0f67ea6948f1821ee941362ce19e2da38e93253729793b7a741d1a64b067ec6044542dc60e33a86bdfa2c
+  languageName: node
+  linkType: hard
+
+"@math.gl/tasks@npm:5.0.7":
+  version: 5.0.7
+  resolution: "@math.gl/tasks@npm:5.0.7"
+  checksum: 10/4389b605625a8422803c478419a8470735a2d836897973b977b6bf41f9529a20bf3019651bf7674eaaa86a9e49788f94a84107fac9b8d1a2fcc4b55202e824f0
   languageName: node
   linkType: hard
 
@@ -14103,6 +14146,13 @@ __metadata:
     "@webassemblyjs/ast": "npm:1.14.1"
     "@xtuc/long": "npm:4.2.2"
   checksum: 10/cef09aad2fcd291bfcf9efdae2ea1e961a1ba0f925d1d9dcdd8c746d32fbaf431b6d26a0241699c0e39f82139018aa720b4ceb84ac6f4c78f13072747480db69
+  languageName: node
+  linkType: hard
+
+"@webgpu/types@npm:^0.1.69":
+  version: 0.1.74
+  resolution: "@webgpu/types@npm:0.1.74"
+  checksum: 10/f927a5a7be39719d0fe1ee564fc1961a7063bac2170da18c01a9e775390ee027bc6b3cb2424a68fd0bf52329072a7458ad3d28d4e029ef19ffe59495065bc821
   languageName: node
   linkType: hard
 
@@ -27278,6 +27328,13 @@ __metadata:
   version: 1.30.0
   resolution: "prismjs@npm:1.30.0"
   checksum: 10/6b48a2439a82e5c6882f48ebc1564c3890e16463ba17ac10c3ad4f62d98dea5b5c915b172b63b83023a70ad4f5d7be3e8a60304420db34a161fae69dd4e3e2da
+  languageName: node
+  linkType: hard
+
+"probe.gl@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "probe.gl@npm:5.0.0"
+  checksum: 10/ee3b7fe12b38cfb935210afce5c16c61248b1935709f2ec33fb8c8e50adc0f81d3964bb61b208e01ce0e3d80686862ea433ac06c6d1f6e0eca2f65ac057acac1
   languageName: node
   linkType: hard
 
