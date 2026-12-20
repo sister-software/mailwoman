@@ -140,7 +140,7 @@ extend-ignore-re = [
 	'''Generalised Zoning(?: Types)?|generalised-zoning-types|Standardised Zoning Objective''',
 	'''District Centre|Neighbourhood Centre|Centre-Val de Loire''',
 	'''Church of the Holy Sepulchre''',
-	'''Viet Nam|Valles Marineris''',
+	'''Vi[eệ]t Nam|Valles Marineris''',
 	'''Courrier d'Entreprise''',
 	# A quoted SentencePiece piece, which carries the `▁` word marker and is tokenizer output rather than a word.
 	'''"▁[^"]*"''',
