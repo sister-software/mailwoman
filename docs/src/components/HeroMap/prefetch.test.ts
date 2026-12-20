@@ -3,45 +3,47 @@
 
 import { describe, expect, it, vi } from "vitest"
 
-import { collectFlightTileURLs, collectOverviewTileURLs, prefetchTileURLs } from "./prefetch.ts"
+import {
+	collectCountryTileURLs,
+	collectDescentTileURLs,
+	collectOverviewTileURLs,
+	prefetchTileURLs,
+} from "./prefetch.ts"
 import { TourStops } from "./tour.ts"
 
 describe("collectOverviewTileURLs", () => {
-	it("collects unique z0, z1, and northern/mid-latitude z2 overview tiles", () => {
+	it("collects unique z0, z1, and northern/mid-latitude z2 tiles across geography, streets, and land texture", () => {
 		const urls = collectOverviewTileURLs()
 
-		expect(urls).toContain("https://tiles.mailwoman.post/planet.v4/0/0/0.mvt")
-		expect(urls).toContain("https://tiles.mailwoman.post/planet.v4/1/0/0.mvt")
-		expect(urls).toContain("https://tiles.mailwoman.post/planet.v4/2/3/1.mvt")
+		expect(urls).toContain("https://tiles.mailwoman.post/planet-2026-12-16-geography/0/0/0.mvt")
+		expect(urls).toContain("https://tiles.mailwoman.post/planet-2026-12-16-streets/1/0/0.mvt")
+		expect(urls).toContain("https://tiles.mailwoman.post/land-texture.v1/2/3/1.webp")
 		expect(new Set(urls).size).toBe(urls.length)
-		expect(urls).toHaveLength(17)
+		expect(urls).toHaveLength(17 * 3)
 	})
 })
 
-describe("collectFlightTileURLs", () => {
-	it("covers destination z15 landing grid, descent pyramid, cruise midpoint, and departure ascent", () => {
-		const urls = collectFlightTileURLs(TourStops[0], TourStops[1])
+describe("collectCountryTileURLs", () => {
+	it("covers a centered quad at the stop's country zoom for geography, streets, and land texture", () => {
+		const urls = collectCountryTileURLs(TourStops[0])
 
 		expect(new Set(urls).size).toBe(urls.length)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-geography/3/"))).toHaveLength(4)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-streets/3/"))).toHaveLength(4)
+		expect(urls.filter((url) => url.includes("/land-texture.v1/3/"))).toHaveLength(4)
+	})
+})
 
-		const zooms = new Set(
-			urls.map((url) => {
-				const match = /planet\.v4\/(\d+)\//.exec(url)
+describe("collectDescentTileURLs", () => {
+	it("covers the z15 landing grids and intermediate descent pyramid without fetching land texture above z11", () => {
+		const urls = collectDescentTileURLs(TourStops[0])
 
-				return Number(match?.[1])
-			})
-		)
-
-		expect(zooms.has(15)).toBe(true)
-		expect(zooms.has(14)).toBe(true)
-		expect(zooms.has(12)).toBe(true)
-		expect(zooms.has(8)).toBe(true)
-		expect(zooms.has(4)).toBe(true)
-		expect(zooms.has(3)).toBe(true)
-
-		// Nine z15 tiles around Paris.
-		const z15 = urls.filter((url) => url.includes("/planet.v4/15/"))
-		expect(z15).toHaveLength(9)
+		expect(new Set(urls).size).toBe(urls.length)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-geography/15/"))).toHaveLength(9)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-16-streets/15/"))).toHaveLength(9)
+		expect(urls.filter((url) => url.includes("/planet-2026-12-buildings/15/"))).toHaveLength(9)
+		expect(urls.some((url) => url.includes("/land-texture.v1/10/"))).toBe(true)
+		expect(urls.some((url) => url.includes("/land-texture.v1/12/"))).toBe(false)
 	})
 })
 
@@ -61,8 +63,8 @@ describe("prefetchTileURLs", () => {
 		const cache = new Set<string>()
 
 		const urls = [
-			"https://tiles.mailwoman.post/planet.v4/0/0/0.mvt",
-			"https://tiles.mailwoman.post/planet.v4/1/0/0.mvt",
+			"https://tiles.mailwoman.post/planet-2026-12-16-geography/0/0/0.mvt",
+			"https://tiles.mailwoman.post/planet-2026-12-16-geography/1/0/0.mvt",
 		]
 
 		await prefetchTileURLs(urls, { fetchFn, cache })
@@ -81,7 +83,7 @@ describe("prefetchTileURLs", () => {
 		})
 
 		const cache = new Set<string>()
-		const url = "https://tiles.mailwoman.post/planet.v4/0/0/0.mvt"
+		const url = "https://tiles.mailwoman.post/planet-2026-12-16-geography/0/0/0.mvt"
 
 		await prefetchTileURLs([url], { fetchFn, cache })
 

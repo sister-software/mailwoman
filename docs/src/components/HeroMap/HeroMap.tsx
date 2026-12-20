@@ -2,43 +2,54 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * The home page map marks the result Earth recorded for the example address.
+ * The home page map frames each stop's country while the address types and parses,
+ * then flies down to the resolved rooftop coordinate.
  */
 
 import "#shared/maplibre/worker/index"
-import { useColorMode } from "@docusaurus/theme-common"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
+import { MailwomanBaseTileSetID } from "@mailwoman/cartographer/base/theme"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Map, Marker, type MapRef } from "react-map-gl/maplibre"
 
-import { BASEMAP_SOURCE_ID, createDocsBasemapStyle } from "../../shared/maplibre/basemap.ts"
+import { createHeroBasemapStyle } from "../../shared/maplibre/basemap.ts"
 import { CompactAttributionControl } from "../../shared/maplibre/CompactAttributionControl.tsx"
 
 import "../../shared/maplibre/minimal.module.css"
-import { collectFlightTileURLs, collectOverviewTileURLs, prefetchTileURLs } from "./prefetch.ts"
+import {
+	collectCountryTileURLs,
+	collectDescentTileURLs,
+	collectOverviewTileURLs,
+	prefetchTileURLs,
+} from "./prefetch.ts"
+import type { HeroDemoPhase } from "./sequence.ts"
 import { TourStops, type TourStop } from "./tour.ts"
 
 import styles from "./styles.module.css"
 
-const FLY_DURATION_MS = 2800
-const FLY_CURVE = 1.35
-const PREFETCH_DELAY_MS = 400
+const COUNTRY_FLY_DURATION_MS = 2100
+const COUNTRY_FLY_CURVE = 1.3
+const ZOOM_EASE_DURATION_MS = 1800
+const DESCENT_PREFETCH_DELAY_MS = 250
+const NEXT_COUNTRY_PREFETCH_DELAY_MS = 900
 
 export default function HeroMap({
 	stop,
+	phase,
 	reducedMotion,
 	onReady,
+	onCameraSettled,
 }: {
 	stop: TourStop
+	phase: HeroDemoPhase
 	reducedMotion: boolean
 	onReady: () => void
+	onCameraSettled: (settledPhase: "country" | "zooming") => void
 }): ReactNode {
 	const mapRef = useRef<MapRef>(null)
 	const readyRef = useRef(false)
-	const prevStopQueryRef = useRef(stop.query)
+	const lastCameraKeyRef = useRef<string>(`${stop.query}:${reducedMotion ? "zooming" : "country"}`)
 	const [ready, setReady] = useState(false)
-	const [settledStop, setSettledStop] = useState(stop)
-	const { colorMode } = useColorMode()
 
 	const {
 		i18n: { currentLocale, localeConfigs },
@@ -47,67 +58,121 @@ export default function HeroMap({
 	const isRTL = localeConfigs[currentLocale]?.direction === "rtl"
 
 	// Keep the style identity constant across tour stops so MapLibre retains its tile cache.
-	const mapStyle = useMemo(
-		() => createDocsBasemapStyle({ lang: currentLocale, colorMode, variant: "hero" }),
-		[colorMode, currentLocale]
-	)
+	const mapStyle = useMemo(() => createHeroBasemapStyle(currentLocale), [currentLocale])
 
-	const [initialLon, initialLat] = stop.coordinates
+	const initialTarget = reducedMotion
+		? { center: stop.coordinates, zoom: stop.zoom }
+		: { center: stop.countryCenter, zoom: stop.countryZoom }
+
+	const [initialLon, initialLat] = initialTarget.center
 
 	useEffect(() => {
-		if (prevStopQueryRef.current === stop.query) return
-		prevStopQueryRef.current = stop.query
-
 		const map = mapRef.current
 
 		if (!map) return
 
-		const [longitude, latitude] = stop.coordinates
-
-		const offset = Math.round(map.getContainer().clientWidth * 0.45)
-
-		const camera = {
-			center: [longitude, latitude] as [number, number],
-			zoom: stop.zoom,
-			padding: isRTL ? { left: 0, right: offset, top: 0, bottom: 0 } : { left: offset, right: 0, top: 0, bottom: 0 },
-		}
-
 		if (reducedMotion) {
-			map.jumpTo(camera)
+			const reducedKey = `${stop.query}:zooming`
+
+			if (lastCameraKeyRef.current === reducedKey) return
+			lastCameraKeyRef.current = reducedKey
+
+			const offset = Math.round(map.getContainer().clientWidth * 0.45)
+
+			map.jumpTo({
+				center: [stop.coordinates[0], stop.coordinates[1]],
+				zoom: stop.zoom,
+				padding: isRTL ? { left: 0, right: offset, top: 0, bottom: 0 } : { left: offset, right: 0, top: 0, bottom: 0 },
+			})
 
 			return
 		}
 
+		if (phase !== "country" && phase !== "zooming") return
+
+		const cameraKey = `${stop.query}:${phase}`
+
+		if (lastCameraKeyRef.current === cameraKey) return
+		lastCameraKeyRef.current = cameraKey
+
+		const offset = Math.round(map.getContainer().clientWidth * 0.45)
+
+		const padding = isRTL
+			? { left: 0, right: offset, top: 0, bottom: 0 }
+			: { left: offset, right: 0, top: 0, bottom: 0 }
+
 		let cancelled = false
 		const mapInstance = map.getMap()
 
-		const onArrive = () => {
+		const finishMove = () => {
 			if (cancelled) return
 
-			setSettledStop(stop)
+			onCameraSettled(phase)
 		}
 
-		map.flyTo({
-			...camera,
-			duration: FLY_DURATION_MS,
-			curve: FLY_CURVE,
-			essential: true,
-		})
+		const onMoveEnd = () => {
+			if (cancelled) return
 
-		mapInstance.once("moveend", onArrive)
+			if (mapInstance.areTilesLoaded()) {
+				finishMove()
+
+				return
+			}
+
+			mapInstance.once("idle", finishMove)
+		}
+
+		if (phase === "country") {
+			map.flyTo({
+				center: [stop.countryCenter[0], stop.countryCenter[1]],
+				zoom: stop.countryZoom,
+				padding,
+				duration: COUNTRY_FLY_DURATION_MS,
+				curve: COUNTRY_FLY_CURVE,
+				essential: true,
+			})
+		} else {
+			map.easeTo({
+				center: [stop.coordinates[0], stop.coordinates[1]],
+				zoom: stop.zoom,
+				padding,
+				duration: ZOOM_EASE_DURATION_MS,
+				essential: true,
+			})
+		}
+
+		mapInstance.once("moveend", onMoveEnd)
 
 		return () => {
 			cancelled = true
-			mapInstance.off("moveend", onArrive)
+			mapInstance.off("moveend", onMoveEnd)
+			mapInstance.off("idle", finishMove)
 		}
-	}, [stop, reducedMotion, isRTL])
+	}, [stop, phase, reducedMotion, isRTL, onCameraSettled])
 
-	const markerStop = reducedMotion ? stop : settledStop
-
+	// Warm the active stop's street landing tiles while framing the country, typing, and parsing.
 	useEffect(() => {
 		if (!ready || reducedMotion) return
 
-		const currentIndex = TourStops.findIndex((candidate) => candidate.query === markerStop.query)
+		const controller = new AbortController()
+
+		const timer = globalThis.setTimeout(() => {
+			void prefetchTileURLs(collectDescentTileURLs(stop), { signal: controller.signal })
+		}, DESCENT_PREFETCH_DELAY_MS)
+
+		return () => {
+			globalThis.clearTimeout(timer)
+			controller.abort()
+		}
+	}, [ready, stop, reducedMotion])
+
+	const isResolved = phase === "resolved"
+
+	// Warm the next stop's country overview tiles during the resolved hold.
+	useEffect(() => {
+		if (!ready || reducedMotion || !isResolved) return
+
+		const currentIndex = TourStops.findIndex((candidate) => candidate.query === stop.query)
 
 		if (currentIndex === -1) return
 
@@ -115,17 +180,18 @@ export default function HeroMap({
 		const controller = new AbortController()
 
 		const timer = globalThis.setTimeout(() => {
-			const urls = [...collectOverviewTileURLs(), ...collectFlightTileURLs(markerStop, nextStop)]
+			const urls = [...collectOverviewTileURLs(), ...collectCountryTileURLs(nextStop)]
 			void prefetchTileURLs(urls, { signal: controller.signal })
-		}, PREFETCH_DELAY_MS)
+		}, NEXT_COUNTRY_PREFETCH_DELAY_MS)
 
 		return () => {
 			globalThis.clearTimeout(timer)
 			controller.abort()
 		}
-	}, [ready, markerStop, reducedMotion])
+	}, [ready, stop, isResolved, reducedMotion])
 
-	const [markerLon, markerLat] = markerStop.coordinates
+	const showMarker = reducedMotion || phase === "resolved"
+	const [markerLon, markerLat] = stop.coordinates
 
 	return (
 		<Map
@@ -134,7 +200,7 @@ export default function HeroMap({
 			initialViewState={{
 				longitude: initialLon,
 				latitude: initialLat,
-				zoom: stop.zoom,
+				zoom: initialTarget.zoom,
 				padding: isRTL
 					? { left: 0, right: Math.round(globalThis.innerWidth * 0.45), top: 0, bottom: 0 }
 					: { left: Math.round(globalThis.innerWidth * 0.45), right: 0, top: 0, bottom: 0 },
@@ -144,7 +210,7 @@ export default function HeroMap({
 			onIdle={(event) => {
 				if (readyRef.current) return
 
-				if (event.target.queryRenderedFeatures().some((feature) => feature.source === BASEMAP_SOURCE_ID)) {
+				if (event.target.queryRenderedFeatures().some((feature) => feature.source === MailwomanBaseTileSetID)) {
 					readyRef.current = true
 					setReady(true)
 					onReady()
@@ -155,9 +221,11 @@ export default function HeroMap({
 			style={{ position: "absolute", inset: 0 }}
 		>
 			<CompactAttributionControl />
-			<Marker key={markerStop.query} longitude={markerLon} latitude={markerLat} anchor="center">
-				<span className={styles.marker} aria-hidden="true" />
-			</Marker>
+			{showMarker ? (
+				<Marker key={stop.query} longitude={markerLon} latitude={markerLat} anchor="center">
+					<span className={styles.marker} aria-hidden="true" />
+				</Marker>
+			) : null}
 		</Map>
 	)
 }

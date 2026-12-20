@@ -2,99 +2,82 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Computes and warms the browser HTTP cache for the hero map's intercontinental flights.
+ * Computes and warms the browser HTTP cache for the hero map's country overviews and street descents.
  */
 
 import { pointToTileFraction } from "@mailwoman/cartographer/tiles/coords"
 
-import { PLANET_MAX_ZOOM, PLANET_TILE_TEMPLATE } from "../../shared/maplibre/basemap.ts"
+import {
+	HERO_BUILDINGS_TILE_TEMPLATE,
+	HERO_GEOGRAPHY_TILE_TEMPLATE,
+	HERO_LAND_TEXTURE_MAX_ZOOM,
+	HERO_LAND_TEXTURE_TILE_TEMPLATE,
+	HERO_STREETS_TILE_TEMPLATE,
+	PLANET_MAX_ZOOM,
+} from "../../shared/maplibre/basemap.ts"
 import type { TourStop } from "./tour.ts"
 
 const LANDING_OFFSETS = [-1, 0, 1] as const
 const QUAD_OFFSETS = [0, 1] as const
-const DESCENT_ZOOMS = [14, 13, 12, 10, 8, 6, 4] as const
-const ASCENT_QUAD_ZOOM = 12
-const ASCENT_SINGLE_ZOOMS = [8, 4] as const
-const CRUISE_ZOOM = 3
+const DESCENT_ZOOMS = [14, 12, 10, 8, 6] as const
 const OVERVIEW_Z1_WIDTH = 2
 const OVERVIEW_Z2_WIDTH = 4
 const OVERVIEW_Z2_MAX_Y = 2
-const HALF_LONGITUDE_SPAN = 180
-const FULL_LONGITUDE_SPAN = 360
 const HTTP_OK = 200
 const PREFETCH_CONCURRENCY = 6
 
 const prefetchedTileURLs = new Set<string>()
 
-function formatTileURL(zoom: number, x: number, y: number): string | null {
+function formatTileURL(template: string, zoom: number, x: number, y: number): string | null {
 	const scale = 2 ** zoom
 
 	if (y < 0 || y >= scale) return null
 
 	const wrappedX = ((x % scale) + scale) % scale
 
-	return PLANET_TILE_TEMPLATE.replace("{z}", String(zoom)).replace("{x}", String(wrappedX)).replace("{y}", String(y))
+	return template.replace("{z}", String(zoom)).replace("{x}", String(wrappedX)).replace("{y}", String(y))
 }
 
-function addTile(urls: Set<string>, zoom: number, x: number, y: number): void {
-	const url = formatTileURL(zoom, x, y)
+function addTile(urls: Set<string>, template: string, zoom: number, x: number, y: number): void {
+	const url = formatTileURL(template, zoom, x, y)
 
 	if (url != null) {
 		urls.add(url)
 	}
 }
 
-function addCenteredQuad(urls: Set<string>, zoom: number, longitude: number, latitude: number): void {
+function addCenteredQuad(urls: Set<string>, template: string, zoom: number, longitude: number, latitude: number): void {
 	const [, fx, fy] = pointToTileFraction(zoom, longitude, latitude)
 	const baseX = Math.floor(fx - 0.5)
 	const baseY = Math.floor(fy - 0.5)
 
 	for (const dx of QUAD_OFFSETS) {
 		for (const dy of QUAD_OFFSETS) {
-			addTile(urls, zoom, baseX + dx, baseY + dy)
+			addTile(urls, template, zoom, baseX + dx, baseY + dy)
 		}
 	}
-}
-
-function shortestMidpoint(from: readonly [number, number], to: readonly [number, number]): readonly [number, number] {
-	const [lon1, lat1] = from
-	const [lon2, lat2] = to
-	let deltaLon = lon2 - lon1
-
-	if (deltaLon > HALF_LONGITUDE_SPAN) {
-		deltaLon -= FULL_LONGITUDE_SPAN
-	} else if (deltaLon < -HALF_LONGITUDE_SPAN) {
-		deltaLon += FULL_LONGITUDE_SPAN
-	}
-
-	let midLon = lon1 + deltaLon / 2
-
-	if (midLon > HALF_LONGITUDE_SPAN) {
-		midLon -= FULL_LONGITUDE_SPAN
-	} else if (midLon < -HALF_LONGITUDE_SPAN) {
-		midLon += FULL_LONGITUDE_SPAN
-	}
-
-	return [midLon, (lat1 + lat2) / 2]
 }
 
 /**
- * Lists the low-zoom global overview tiles (z0 through z2) crossed during intercontinental flights.
+ * Lists the low-zoom global overview tiles (z0 through z2) crossed between country views.
  */
 export function collectOverviewTileURLs(): string[] {
 	const urls = new Set<string>()
+	const templates = [HERO_GEOGRAPHY_TILE_TEMPLATE, HERO_STREETS_TILE_TEMPLATE, HERO_LAND_TEXTURE_TILE_TEMPLATE]
 
-	addTile(urls, 0, 0, 0)
+	for (const template of templates) {
+		addTile(urls, template, 0, 0, 0)
 
-	for (let x = 0; x < OVERVIEW_Z1_WIDTH; x++) {
-		for (let y = 0; y < OVERVIEW_Z1_WIDTH; y++) {
-			addTile(urls, 1, x, y)
+		for (let x = 0; x < OVERVIEW_Z1_WIDTH; x++) {
+			for (let y = 0; y < OVERVIEW_Z1_WIDTH; y++) {
+				addTile(urls, template, 1, x, y)
+			}
 		}
-	}
 
-	for (let x = 0; x < OVERVIEW_Z2_WIDTH; x++) {
-		for (let y = 0; y <= OVERVIEW_Z2_MAX_Y; y++) {
-			addTile(urls, 2, x, y)
+		for (let x = 0; x < OVERVIEW_Z2_WIDTH; x++) {
+			for (let y = 0; y <= OVERVIEW_Z2_MAX_Y; y++) {
+				addTile(urls, template, 2, x, y)
+			}
 		}
 	}
 
@@ -102,40 +85,50 @@ export function collectOverviewTileURLs(): string[] {
 }
 
 /**
- * Lists vector tiles along a flight from `fromStop` to `toStop`.
- *
- * Covers the landing grid, descent pyramid, midpoint cruise tiles, and ascent tiles.
+ * Lists vector and biome-raster tiles framing a stop's country overview camera.
  */
-export function collectFlightTileURLs(fromStop: TourStop, toStop: TourStop): string[] {
+export function collectCountryTileURLs(stop: TourStop): string[] {
 	const urls = new Set<string>()
-	const [fromLon, fromLat] = fromStop.coordinates
-	const [toLon, toLat] = toStop.coordinates
-	const landingZoom = Math.min(toStop.zoom, PLANET_MAX_ZOOM)
-	const [, landingX, landingY] = pointToTileFraction(landingZoom, toLon, toLat)
+	const [longitude, latitude] = stop.countryCenter
+	const countryZoom = Math.max(0, Math.min(Math.round(stop.countryZoom), HERO_LAND_TEXTURE_MAX_ZOOM))
+
+	for (const template of [HERO_GEOGRAPHY_TILE_TEMPLATE, HERO_STREETS_TILE_TEMPLATE, HERO_LAND_TEXTURE_TILE_TEMPLATE]) {
+		addCenteredQuad(urls, template, countryZoom, longitude, latitude)
+	}
+
+	return [...urls]
+}
+
+/**
+ * Lists vector and biome-raster tiles along the descent from a stop's country overview to its rooftop point.
+ */
+export function collectDescentTileURLs(stop: TourStop): string[] {
+	const urls = new Set<string>()
+	const [longitude, latitude] = stop.coordinates
+	const landingZoom = Math.min(stop.zoom, PLANET_MAX_ZOOM)
+	const [, landingX, landingY] = pointToTileFraction(landingZoom, longitude, latitude)
 	const centerX = Math.floor(landingX)
 	const centerY = Math.floor(landingY)
 
-	for (const dx of LANDING_OFFSETS) {
-		for (const dy of LANDING_OFFSETS) {
-			addTile(urls, landingZoom, centerX + dx, centerY + dy)
+	for (const template of [HERO_GEOGRAPHY_TILE_TEMPLATE, HERO_STREETS_TILE_TEMPLATE, HERO_BUILDINGS_TILE_TEMPLATE]) {
+		for (const dx of LANDING_OFFSETS) {
+			for (const dy of LANDING_OFFSETS) {
+				addTile(urls, template, landingZoom, centerX + dx, centerY + dy)
+			}
 		}
 	}
 
+	const minDescentZoom = Math.ceil(stop.countryZoom)
+
 	for (const zoom of DESCENT_ZOOMS) {
-		addCenteredQuad(urls, zoom, toLon, toLat)
-	}
+		if (zoom <= minDescentZoom) continue
 
-	const [, destCruiseX, destCruiseY] = pointToTileFraction(CRUISE_ZOOM, toLon, toLat)
-	addTile(urls, CRUISE_ZOOM, Math.floor(destCruiseX), Math.floor(destCruiseY))
+		addCenteredQuad(urls, HERO_GEOGRAPHY_TILE_TEMPLATE, zoom, longitude, latitude)
+		addCenteredQuad(urls, HERO_STREETS_TILE_TEMPLATE, zoom, longitude, latitude)
 
-	const [midLon, midLat] = shortestMidpoint(fromStop.coordinates, toStop.coordinates)
-	addCenteredQuad(urls, CRUISE_ZOOM, midLon, midLat)
-
-	addCenteredQuad(urls, ASCENT_QUAD_ZOOM, fromLon, fromLat)
-
-	for (const zoom of ASCENT_SINGLE_ZOOMS) {
-		const [, fx, fy] = pointToTileFraction(zoom, fromLon, fromLat)
-		addTile(urls, zoom, Math.floor(fx), Math.floor(fy))
+		if (zoom <= HERO_LAND_TEXTURE_MAX_ZOOM) {
+			addCenteredQuad(urls, HERO_LAND_TEXTURE_TILE_TEMPLATE, zoom, longitude, latitude)
+		}
 	}
 
 	return [...urls]

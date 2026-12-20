@@ -6,41 +6,51 @@ import { expect, test } from "@playwright/test"
 import { TourStops } from "../../src/components/HeroMap/tour.ts"
 
 for (const width of [1440, 997, 390]) {
-	test(`hero addresses truncate without resizing the card at ${width}px`, async ({ page }) => {
+	test(`hero demo renders parsed spans and coordinates without overflow at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 })
 		await page.emulateMedia({ reducedMotion: "reduce" })
 		await page.goto("/")
 		await page.evaluate(() => document.fonts.ready)
 
-		const card = page.locator('[class*="heroPanel_"]')
 		const address = page.locator('[class*="heroIn_"]')
+		const ribbon = page.getByTestId("hero-address-ribbon")
+
 		await expect(address).toHaveAttribute("title", TourStops[0].query)
+		await expect(page.locator('[class*="heroLandmarkName_"]')).toHaveText(TourStops[0].landmark)
+		await expect(page.locator('[class*="heroOut_"]')).toContainText("40.7484, -73.9857")
 		await expect(page.locator('[class*="heroRecorded_"]')).toHaveCount(0)
-		const initial = await card.boundingBox()
-		expect(initial).not.toBeNull()
 
-		// Exercise the layout independently of remote map tiles and the tour timer.
-		for (const stop of TourStops) {
-			await address.evaluate((element, query) => {
-				element.textContent = query
-			}, stop.query)
-
-			const bounds = await card.boundingBox()
-			expect(bounds?.width).toBe(initial?.width)
-			expect(bounds?.height).toBe(initial?.height)
-
-			expect(
-				await address.evaluate((element) => {
-					const style = getComputedStyle(element)
-
-					return [style.whiteSpace, style.overflowX, style.textOverflow]
-				})
-			).toEqual(["nowrap", "hidden", "ellipsis"])
+		for (const span of TourStops[0].spans) {
+			await expect(ribbon).toContainText(span.tag)
 		}
 
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 	})
 }
+
+test("hero demo cycles through typing, parsed spans, and coordinates on mobile without loading map tiles", async ({
+	page,
+}) => {
+	const tileRequests: string[] = []
+
+	page.on("request", (request) => {
+		if (request.url().startsWith("https://tiles.mailwoman.post/")) {
+			tileRequests.push(request.url())
+		}
+	})
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await page.goto("/")
+	await page.evaluate(() => document.fonts.ready)
+
+	const demo = page.locator("figure[data-phase]")
+	await expect(demo).toHaveAttribute("data-phase", /^(country|typing)$/)
+	await expect(demo).toHaveAttribute("data-phase", "parsed", { timeout: 6000 })
+	await expect(page.getByTestId("hero-address-ribbon")).toContainText("house_number")
+	await expect(demo).toHaveAttribute("data-phase", "resolved", { timeout: 6000 })
+	await expect(page.locator('[class*="heroOut_"]')).toContainText("40.7484, -73.9857")
+	expect(tileRequests).toEqual([])
+})
 
 test("coverage section switches modes and region presets, omits the table, and handles offline tiles", async ({
 	page,
