@@ -45,6 +45,8 @@ interface TargetSmokeResult {
 	image: string
 	sizeBytes: number
 	uid: string
+	arbitraryUID: string
+	arbitraryUIDParseOK: boolean
 	hasOnnxruntimeNode: boolean
 	nativeBindingsCount: number
 	wasmCount: number
@@ -421,6 +423,69 @@ async function probeTarget(
 		throw new Error(`[${variant}] offline parse failed: ${stringifyJSON(inventory)}`)
 	}
 
+	// OpenShift assigns a high random UID in group 0 (for example 1000620000:0).
+	// Rootless Podman maps 65,536 UIDs by default and rejects higher UIDs on volume lchown.
+	// Podman exercises the same non-owner POSIX path using UID 49999 in group 0.
+	const arbitraryUID = runtime === "docker" ? "1000620000" : "49999"
+	const arbitraryUser = `${arbitraryUID}:0`
+
+	log(`[container-smoke:${variant}] probing arbitrary non-root UID (${arbitraryUser}) under hardened flags…`)
+
+	const arbitraryUIDScript = `
+		const fs = require("node:fs");
+		fs.accessSync("/app/server.ts", fs.constants.R_OK);
+		fs.accessSync("/app/package.json", fs.constants.R_OK);
+		const uid = process.getuid ? String(process.getuid()) : "unknown";
+		const gid = process.getgid ? String(process.getgid()) : "unknown";
+		import("mailwoman").then(async ({ createParser, decodeAsJSON }) => {
+			const parser = await createParser();
+			const result = await parser.parse(${stringifyJSON(SAMPLE_ADDRESS)});
+			const components = decodeAsJSON(result.tree);
+			await parser[Symbol.asyncDispose]?.();
+			console.log(JSON.stringify({ uid, gid, postcode: components.postcode, locality: components.locality }));
+		}).catch((err) => { console.error(err); process.exit(1); });
+	`
+
+	const arbitraryUIDRun = await runProcess(runtime, [
+		"run",
+		"--rm",
+		"--user",
+		arbitraryUser,
+		"--network",
+		"none",
+		"--read-only",
+		"--tmpfs",
+		"/tmp",
+		"--cap-drop",
+		"ALL",
+		"--security-opt",
+		"no-new-privileges",
+		image,
+		...nodePrefix,
+		"-e",
+		arbitraryUIDScript,
+	])
+
+	const arbitraryOut = arbitraryUIDRun.stdout.trim()
+	const arbitraryNewline = arbitraryOut.lastIndexOf("\n")
+	const arbitraryLastLine = arbitraryNewline === -1 ? arbitraryOut : arbitraryOut.slice(arbitraryNewline + 1)
+
+	const arbitraryResult = parseJSONStrict<{
+		uid: string
+		gid: string
+		postcode: string | null
+		locality: string | null
+	}>(arbitraryLastLine)
+
+	if (
+		arbitraryResult.uid !== arbitraryUID ||
+		arbitraryResult.gid !== "0" ||
+		arbitraryResult.postcode !== "10118" ||
+		arbitraryResult.locality?.toLowerCase() !== "new york"
+	) {
+		throw new Error(`[${variant}] arbitrary UID (${arbitraryUser}) probe failed: ${stringifyJSON(arbitraryResult)}`)
+	}
+
 	const parsePort = basePort
 	const parseName = `mw-smoke-${variant}-parse-${Date.now()}`
 
@@ -585,6 +650,8 @@ async function probeTarget(
 		image,
 		sizeBytes,
 		uid: inventory.uid,
+		arbitraryUID: arbitraryResult.uid,
+		arbitraryUIDParseOK: true,
 		hasOnnxruntimeNode: inventory.hasOrt,
 		nativeBindingsCount: inventory.nativeBindings,
 		wasmCount: inventory.wasm,
@@ -642,7 +709,8 @@ export async function smokeContainer(options: SmokeContainerOptions): Promise<Sm
 	for (const target of targets) {
 		options.log(
 			`[container-smoke] ${target.variant}: size=${Math.round(target.sizeBytes / 1024 / 1024)}MB uid=${target.uid} ` +
-				`health=${target.coldHealthMs}ms parse=${target.firstParseMs}ms sigterm=${target.sigtermExitCode} ogc=${target.ogcSearchFeatures}`
+				`arbitraryUID=${target.arbitraryUID} health=${target.coldHealthMs}ms parse=${target.firstParseMs}ms ` +
+				`sigterm=${target.sigtermExitCode} ogc=${target.ogcSearchFeatures}`
 		)
 	}
 

@@ -1,0 +1,47 @@
+{
+	"$schema": "https://cyclonedx.org/schema/bom-1.6.schema.json",
+	"bomFormat": "CycloneDX",
+	"specVersion": "1.6",
+	"version": 1,
+	"metadata": {
+		"timestamp": "2026-12-19T23:59:00Z",
+		"authors": [
+			{
+				"name": "Sister Software Security"
+			}
+		],
+		"component": {
+			"type": "container",
+			"name": "ghcr.io/sister-software/mailwoman",
+			"version": "13.1.0-distroless",
+			"purl": "pkg:oci/mailwoman@13.1.0-distroless?repository_url=ghcr.io/sister-software/mailwoman"
+		},
+		"properties": [
+			{
+				"name": "mailwoman:image-digest",
+				"value": "sha256:e907199deb22af1120145584ab10665261573e132b2a794c9c8b112daf2361c3"
+			},
+			{
+				"name": "mailwoman:trivy-run-id",
+				"value": "50543356842"
+			},
+			{
+				"name": "mailwoman:trivy-critical-high-count",
+				"value": "0"
+			},
+			{
+				"name": "mailwoman:reviewer",
+				"value": "sister-software-security"
+			},
+			{
+				"name": "mailwoman:reviewed-at",
+				"value": "2026-12-19"
+			},
+			{
+				"name": "mailwoman:reassess-on",
+				"value": "base-image-bump-or-upstream-advisory-update"
+			}
+		]
+	},
+	"vulnerabilities": []
+}

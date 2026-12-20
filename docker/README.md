@@ -159,12 +159,21 @@ MAILWOMAN_DATA_HOST=/path/to/mailwoman-data docker compose -f docker/docker-comp
 ## Supply-chain verification and air-gap mirroring
 
 Published indexes and per-platform digests are signed with Cosign keyless OIDC and include BuildKit SLSA
-provenance (`mode=max`), SPDX SBOM attestations, and optional CycloneDX VEX attestations (`docker/vex/`).
+provenance (`mode=max`), inline SPDX SBOM attestations, signed CycloneDX SBOM attestations
+(`https://cyclonedx.org/bom`), and signed CycloneDX 1.6 VEX attestations (`https://cyclonedx.org/vex`).
+Base-image digests in `Dockerfile` are refreshed weekly through Dependabot (`package-ecosystem: "docker"`),
+and `.github/workflows/container-security.yml` scans `:latest` and `:distroless` weekly with Trivy.
 
-Verify signatures and attestations by digest:
+Verify signatures, CycloneDX SBOM, and CycloneDX VEX attestations by digest:
 
 ```sh
 cosign verify \
+  --certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  ghcr.io/sister-software/mailwoman@sha256:<digest>
+
+cosign verify-attestation \
+  --type https://cyclonedx.org/bom \
   --certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   ghcr.io/sister-software/mailwoman@sha256:<digest>
@@ -190,10 +199,43 @@ skopeo copy --all --preserve-digests \
   docker://registry.internal.example/mailwoman:<version>
 ```
 
+## Resource baselines and SGCI hardening metadata
+
+Both variants declare OCI resource baseline labels matching the Secure Government Container Initiative
+(`container.gov.de`) hardening checklist:
+
+| Label                                                 | Declared value | Observed baseline (`13.1.0-distroless`, Podman `linux/amd64`)                                                   |
+| ----------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `org.opencontainers.image.resource.cpu`               | `1000m`        | ~`1.24` vCPU cold-start burst (~2 s), near-zero idle, single-request parse < 1 vCPU                             |
+| `org.opencontainers.image.resource.memory`            | `1Gi`          | `463.4 MB` live server RSS (`509 MiB` peak) parse-only with neural weights, plus headroom for SQLite page cache |
+| `org.opencontainers.image.resource.ephemeral-storage` | `128Mi`        | Transient `/tmp` tmpfs usage only for Node.js and SQLite scratch under `--read-only`, with no writes elsewhere  |
+
+All application files under `/app` and `/data` are built world-readable (`0755` directories, `0644` files)
+so either variant starts under arbitrary non-root UIDs in group `0` (for example OpenShift's
+`--user 1000620000:0` or rootless Podman's `--user 49999:0`, which stays inside the default 65,536-entry
+`/etc/subuid` range):
+
+```sh
+docker run --rm -p 9895:9895 \
+  --user 1000620000:0 \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+  ghcr.io/sister-software/mailwoman:distroless
+```
+
+To verify SGCI (`container.gov.de`) prerequisites locally before a release, run:
+
+```sh
+yarn mwops release smoke-container --vex-only
+yarn mwops release smoke-container --json
+```
+
+`docker/vex/` documents the CycloneDX 1.6 VEX triage policy and `container.gov.de` license-scope notes.
+
 ## Image facts
 
 - Both variants publish for `linux/amd64` and `linux/arm64` using `@mailwoman/neural`'s Rust N-API addons
   and embedded WebAssembly SIMD fallback (no `onnxruntime-node` or `libgomp1` required).
 - The default slim variant runs as UID `1000` (`node`); the opt-in distroless variant runs as UID `65532` (`nonroot`).
-- Both variants run without errors under `--read-only --tmpfs /tmp --cap-drop ALL --network none` (parse-only) or with `/data:ro`.
+- Both variants run without errors under `--read-only --tmpfs /tmp --cap-drop ALL --network none` (parse-only),
+  under arbitrary non-root UIDs in group `0`, or with `/data:ro`.
 - The weights (`@mailwoman/neural-weights-en-us`) are included in the image, and the gazetteer is mounted as a volume.

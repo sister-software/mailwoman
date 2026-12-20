@@ -13,6 +13,8 @@ const targetResultSchema = z.object({
 	image: z.string(),
 	sizeBytes: z.number(),
 	uid: z.string(),
+	arbitraryUID: z.string(),
+	arbitraryUIDParseOK: z.boolean(),
 	hasOnnxruntimeNode: z.boolean(),
 	nativeBindingsCount: z.number(),
 	wasmCount: z.number(),

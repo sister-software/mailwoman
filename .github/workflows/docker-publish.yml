@@ -9,8 +9,9 @@
 # image with the release version. The `:latest` and `:distroless` moving tags are skipped for prereleases.
 #
 # Every published index and per-platform digest receives BuildKit SLSA provenance (`mode=max`),
-# SPDX SBOM attestations, keyless Cosign OIDC signatures, Trivy CVSS >= 7.0 scanning, and optional
-# CycloneDX VEX attestations when `docker/vex/<version>.vex.json` exists.
+# inline SPDX SBOM attestations, keyless Cosign OIDC signatures, Trivy CVSS >= 7.0 SARIF scans,
+# signed CycloneDX SBOM attestations (`https://cyclonedx.org/bom`), and signed CycloneDX 1.6 VEX
+# attestations (`https://cyclonedx.org/vex`) from tracked `docker/vex/` files or a Trivy baseline.
 
 name: Docker publish
 
@@ -67,30 +68,51 @@ jobs:
             exit 1
           fi
           echo "value=$value" >> "$GITHUB_OUTPUT"
-          if [ -f "docker/vex/${value}.vex.json" ]; then
-            echo "vex_file=docker/vex/${value}.vex.json" >> "$GITHUB_OUTPUT"
-          else
-            echo "vex_file=" >> "$GITHUB_OUTPUT"
-          fi
-          echo "Resolved image version: $value"
 
-      - name: Validate release VEX document if present
-        if: steps.version.outputs.vex_file != ''
+          resolve_vex() {
+            local variant="$1"
+            if [ -f "docker/vex/${value}-${variant}.vex.json" ]; then
+              echo "docker/vex/${value}-${variant}.vex.json"
+            elif [ -f "docker/vex/${value}.vex.json" ]; then
+              echo "docker/vex/${value}.vex.json"
+            else
+              echo ""
+            fi
+          }
+
+          slim_vex="$(resolve_vex slim)"
+          distroless_vex="$(resolve_vex distroless)"
+          echo "slim_vex_file=${slim_vex}" >> "$GITHUB_OUTPUT"
+          echo "distroless_vex_file=${distroless_vex}" >> "$GITHUB_OUTPUT"
+          echo "Resolved image version: $value (slim VEX: ${slim_vex:-generated}, distroless VEX: ${distroless_vex:-generated})"
+
+      - name: Validate tracked release VEX documents if present
+        if: steps.version.outputs.slim_vex_file != '' || steps.version.outputs.distroless_vex_file != ''
         env:
-          VEX_FILE: ${{ steps.version.outputs.vex_file }}
+          SLIM_VEX_FILE: ${{ steps.version.outputs.slim_vex_file }}
+          DISTROLESS_VEX_FILE: ${{ steps.version.outputs.distroless_vex_file }}
         run: |
           node -e '
             const fs = require("node:fs");
-            const doc = JSON.parse(fs.readFileSync(process.env.VEX_FILE, "utf8"));
-            if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
-              throw new Error("Invalid CycloneDX VEX document: " + process.env.VEX_FILE);
-            }
-            for (const v of doc.vulnerabilities) {
-              if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
-                throw new Error("Incomplete VEX vulnerability entry: " + JSON.stringify(v));
+            const files = [...new Set([process.env.SLIM_VEX_FILE, process.env.DISTROLESS_VEX_FILE].filter(Boolean))];
+            for (const file of files) {
+              const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+              if (doc.bomFormat !== "CycloneDX" || !Array.isArray(doc.vulnerabilities)) {
+                throw new Error("Invalid CycloneDX VEX document: " + file);
               }
+              if (typeof doc.metadata?.component?.purl !== "string" || doc.metadata.component.purl.trim() === "") {
+                throw new Error("Missing metadata.component.purl in VEX document: " + file);
+              }
+              for (const v of doc.vulnerabilities) {
+                if (!v.id || !v.analysis?.state || !v.analysis?.detail) {
+                  throw new Error("Incomplete VEX vulnerability entry in " + file + ": " + JSON.stringify(v));
+                }
+                if (v.analysis.state === "not_affected" && !v.analysis.justification) {
+                  throw new Error("Missing not_affected justification in " + file + ": " + v.id);
+                }
+              }
+              console.log("Validated CycloneDX VEX:", file, "entries:", doc.vulnerabilities.length);
             }
-            console.log("Validated CycloneDX VEX:", process.env.VEX_FILE, "entries:", doc.vulnerabilities.length);
           '
 
       - name: Set up QEMU
@@ -181,21 +203,147 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Sign image indexes and per-platform digests with Cosign keyless OIDC
+      - name: Scan slim image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
+          format: sarif
+          output: trivy-slim.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - name: Scan distroless image with Trivy (CVSS >= 7.0)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
+          format: sarif
+          output: trivy-distroless.sarif
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOM for slim image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
+          format: cyclonedx
+          output: sbom-slim.cdx.json
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOM for distroless image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
+          format: cyclonedx
+          output: sbom-distroless.cdx.json
+          exit-code: "0"
+
+      - name: Prepare CycloneDX SBOM and VEX predicates
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
+          DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
+          SLIM_VEX_FILE: ${{ steps.version.outputs.slim_vex_file }}
+          DISTROLESS_VEX_FILE: ${{ steps.version.outputs.distroless_vex_file }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            for (const sbomFile of ["sbom-slim.cdx.json", "sbom-distroless.cdx.json"]) {
+              const sbom = JSON.parse(fs.readFileSync(sbomFile, "utf8"));
+              if (sbom.bomFormat !== "CycloneDX" || !Array.isArray(sbom.components) || sbom.components.length === 0) {
+                throw new Error("Invalid or empty CycloneDX SBOM: " + sbomFile);
+              }
+              console.log("Validated CycloneDX SBOM:", sbomFile, "components:", sbom.components.length);
+            }
+
+            const buildBaselineVEX = (variant, digest, sarifPath) => {
+              const sarif = JSON.parse(fs.readFileSync(sarifPath, "utf8"));
+              const run = sarif.runs?.[0] ?? {};
+              const rules = new Map((run.tool?.driver?.rules ?? []).map((r) => [r.id, r]));
+              const tag = variant === "distroless" ? `${process.env.VERSION}-distroless` : process.env.VERSION;
+              const purl = `pkg:oci/mailwoman@${tag}?repository_url=${process.env.IMAGE_NAME}`;
+              const seen = new Map();
+
+              for (const res of run.results ?? []) {
+                const msg = res.message?.text ?? "";
+                const sevMatch = msg.match(/Severity:\s*(CRITICAL|HIGH)/i);
+                const rule = rules.get(res.ruleId);
+                const score = Number(rule?.properties?.["security-severity"] ?? "0");
+                let severity = sevMatch?.[1]?.toLowerCase() ?? "";
+                if (!severity && score >= 9.0) severity = "critical";
+                else if (!severity && score >= 7.0) severity = "high";
+                if (severity !== "critical" && severity !== "high") continue;
+                if (!res.ruleId || seen.has(res.ruleId)) continue;
+
+                const now = new Date().toISOString();
+                seen.set(res.ruleId, {
+                  id: res.ruleId,
+                  ratings: [{ method: "CVSSv3", severity }],
+                  analysis: {
+                    state: "in_triage",
+                    firstIssued: now,
+                    lastUpdated: now,
+                    detail: "Detected by Trivy during release build; awaiting maintainer triage in docker/vex/.",
+                  },
+                  affects: [{ ref: purl }],
+                });
+              }
+
+              return {
+                $schema: "https://cyclonedx.org/schema/bom-1.6.schema.json",
+                bomFormat: "CycloneDX",
+                specVersion: "1.6",
+                version: 1,
+                metadata: {
+                  timestamp: new Date().toISOString(),
+                  authors: [{ name: "Sister Software Security" }],
+                  component: {
+                    type: "container",
+                    name: process.env.IMAGE_NAME,
+                    version: tag,
+                    purl,
+                  },
+                  properties: [
+                    { name: "mailwoman:image-digest", value: digest },
+                    { name: "mailwoman:vex-source", value: "trivy-release-baseline" },
+                  ],
+                },
+                vulnerabilities: [...seen.values()],
+              };
+            };
+
+            const prepareVariant = (variant, trackedFile, digest, sarifPath, outPath) => {
+              if (trackedFile) {
+                fs.copyFileSync(trackedFile, outPath);
+                console.log(`Using tracked VEX for ${variant}: ${trackedFile} -> ${outPath}`);
+                return;
+              }
+              const doc = buildBaselineVEX(variant, digest, sarifPath);
+              fs.writeFileSync(outPath, JSON.stringify(doc, null, 2) + "\n");
+              console.log(`Generated baseline VEX for ${variant}: ${outPath} (entries: ${doc.vulnerabilities.length})`);
+            };
+
+            prepareVariant("slim", process.env.SLIM_VEX_FILE, process.env.SLIM_DIGEST, "trivy-slim.sarif", "vex-slim.json");
+            prepareVariant("distroless", process.env.DISTROLESS_VEX_FILE, process.env.DISTROLESS_DIGEST, "trivy-distroless.sarif", "vex-distroless.json");
+          '
+
+      - name: Sign and attest image indexes and per-platform digests with Cosign keyless OIDC
         env:
           SLIM_DIGEST: ${{ steps.build-slim.outputs.digest }}
           DISTROLESS_DIGEST: ${{ steps.build-distroless.outputs.digest }}
-          VEX_FILE: ${{ steps.version.outputs.vex_file }}
         run: |
           set -euo pipefail
           sign_tree() {
             local index_digest="$1"
+            local sbom_file="$2"
+            local vex_file="$3"
             local index_ref="${IMAGE_NAME}@${index_digest}"
-            echo "Signing index ${index_ref}"
+            echo "Signing and attesting index ${index_ref}"
             cosign sign --yes "${index_ref}"
-            if [ -n "${VEX_FILE}" ]; then
-              cosign attest --yes --type https://cyclonedx.org/vex --predicate "${VEX_FILE}" "${index_ref}"
-            fi
+            cosign attest --yes --type https://cyclonedx.org/bom --predicate "${sbom_file}" "${index_ref}"
+            cosign attest --yes --type https://cyclonedx.org/vex --predicate "${vex_file}" "${index_ref}"
 
             mapfile -t platform_digests < <(
               docker buildx imagetools inspect --raw "${index_ref}" | node -e '
@@ -211,34 +359,15 @@ jobs:
 
             for pdigest in "${platform_digests[@]}"; do
               local pref="${IMAGE_NAME}@${pdigest}"
-              echo "Signing platform manifest ${pref}"
+              echo "Signing and attesting platform manifest ${pref}"
               cosign sign --yes "${pref}"
-              if [ -n "${VEX_FILE}" ]; then
-                cosign attest --yes --type https://cyclonedx.org/vex --predicate "${VEX_FILE}" "${pref}"
-              fi
+              cosign attest --yes --type https://cyclonedx.org/bom --predicate "${sbom_file}" "${pref}"
+              cosign attest --yes --type https://cyclonedx.org/vex --predicate "${vex_file}" "${pref}"
             done
           }
 
-          sign_tree "${SLIM_DIGEST}"
-          sign_tree "${DISTROLESS_DIGEST}"
-
-      - name: Scan slim image with Trivy (CVSS >= 7.0)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-slim.outputs.digest }}
-          format: sarif
-          output: trivy-slim.sarif
-          severity: CRITICAL,HIGH
-          exit-code: "0"
-
-      - name: Scan distroless image with Trivy (CVSS >= 7.0)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ env.IMAGE_NAME }}@${{ steps.build-distroless.outputs.digest }}
-          format: sarif
-          output: trivy-distroless.sarif
-          severity: CRITICAL,HIGH
-          exit-code: "0"
+          sign_tree "${SLIM_DIGEST}" "sbom-slim.cdx.json" "vex-slim.json"
+          sign_tree "${DISTROLESS_DIGEST}" "sbom-distroless.cdx.json" "vex-distroless.json"
 
       - name: Upload Trivy SARIF reports
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
@@ -284,4 +413,8 @@ jobs:
             digest-manifest.json
             trivy-slim.sarif
             trivy-distroless.sarif
+            sbom-slim.cdx.json
+            sbom-distroless.cdx.json
+            vex-slim.json
+            vex-distroless.json
           retention-days: 30

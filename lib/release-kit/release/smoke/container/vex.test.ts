@@ -13,6 +13,25 @@ describe("container-vex", () => {
 		const files = await validateTrackedVEXDirectory(repoRootPath("docker", "vex"))
 
 		expect(files.some((file) => file.endsWith("template.vex.json"))).toBe(true)
+		expect(files.some((file) => file.endsWith("13.1.0-distroless.vex.json"))).toBe(true)
+	})
+
+	test("accepts zero-vulnerability CycloneDX 1.6 VEX documents", async () => {
+		await using dir = await temporaryDirectory("vex-empty-test-")
+
+		await writeLocalJSONFile(
+			{
+				bomFormat: "CycloneDX",
+				specVersion: "1.6",
+				metadata: { component: { purl: "pkg:oci/mailwoman@13.1.0-distroless" } },
+				vulnerabilities: [],
+			},
+			dir.path("clean.vex.json")
+		)
+
+		const files = await validateTrackedVEXDirectory(dir.path)
+
+		expect(files).toHaveLength(1)
 	})
 
 	test("rejects not_affected entries without justification or reviewer metadata", async () => {
