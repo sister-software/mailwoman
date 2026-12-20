@@ -17,13 +17,19 @@ import type { Map as MapLibreMap, MapGeoJSONFeature } from "maplibre-gl"
 
 import { mercatorWorld } from "../mercator-world.ts"
 import { queryCachedRoadsFeatures, resolveRoadsSourceID, type RoadsQueryMap } from "../roads-source-cache.ts"
-import { classifyTreeInstance, TREE_ARCHETYPE_COUNT, type TreeLeafType } from "./archetypes.ts"
+import {
+	classifyHabitatFoliage,
+	classifyTreeInstance,
+	type FoliageHabitatKind,
+	type TreeLeafType,
+} from "./archetypes.ts"
+import { FOLIAGE_ARCHETYPE_COUNT } from "./foliage-pack.ts"
 import {
 	FOREST_BUILDING_CANOPY_SEARCH_METERS,
 	FOREST_PAVED_CLEARANCE_METERS,
 	FOREST_ROAD_CLEARANCE_METERS,
-	FOREST_WATER_CLEARANCE_METERS,
 	scatterForestTreesForTile,
+	scatterHabitatPointsForTile,
 } from "./forest-scatter.ts"
 import {
 	buildTilePolygonGrid,
@@ -61,6 +67,18 @@ const TREE_CANOPY_WALL_BUFFER_METERS = 0.6
 const MIN_CLIPPED_TREE_CROWN_METERS = 3
 const CHM_TREE_PAVED_CLEARANCE_METERS = 0.5
 const EXPLICIT_TREE_ROAD_CLEARANCE_METERS = 0.6
+const WATER_PROXIMITY_METERS = 16
+const MANGROVE_CELL_METERS = 13
+const MANGROVE_MAX_PER_TILE = 1600
+const WETLAND_REED_CELL_METERS = 14
+const WETLAND_REED_OCCUPANCY = 0.34
+const WETLAND_REED_MAX_PER_TILE = 550
+const SCRUB_CELL_METERS = 15
+const SCRUB_OCCUPANCY = 0.38
+const SCRUB_MAX_PER_TILE = 600
+const UNDERSTORY_FERN_CELL_METERS = 24
+const UNDERSTORY_FERN_OCCUPANCY = 0.16
+const UNDERSTORY_FERN_MAX_PER_TILE = 200
 
 const PAVED_LANDUSE_KINDS = [
 	"pedestrian",
@@ -126,6 +144,9 @@ interface TreePointFeature {
 interface TreeSourceContext {
 	readonly roadMask: RoadCarriagewayMask
 	readonly forestPolygons: readonly IndexedPolygon[]
+	readonly mangrovePolygons: readonly IndexedPolygon[]
+	readonly wetlandPolygons: readonly IndexedPolygon[]
+	readonly scrubPolygons: readonly IndexedPolygon[]
 	readonly waterPolygons: readonly IndexedPolygon[]
 	readonly buildingPolygons: readonly IndexedPolygon[]
 	readonly pavedPolygons: readonly IndexedPolygon[]
@@ -182,6 +203,9 @@ function queryTreeSourceContext(map: TreeSourceQueryMap, treeSourceID: string | 
 		: []
 
 	const natureForests = natureLandcover.filter((feature) => feature.properties["kind"] === "forest")
+	const natureMangroves = natureLandcover.filter((feature) => feature.properties["kind"] === "mangrove")
+	const natureWetlands = natureLandcover.filter((feature) => feature.properties["kind"] === "wetland")
+	const natureScrub = natureLandcover.filter((feature) => feature.properties["kind"] === "scrub")
 
 	const landuseForests =
 		!natureLandcover.length && streetsSource
@@ -226,6 +250,9 @@ function queryTreeSourceContext(map: TreeSourceQueryMap, treeSourceID: string | 
 	return {
 		roadMask,
 		forestPolygons: indexPolygons(natureLandcover.length ? natureForests : landuseForests),
+		mangrovePolygons: indexPolygons(natureMangroves),
+		wetlandPolygons: indexPolygons(natureWetlands),
+		scrubPolygons: indexPolygons(natureScrub),
 		waterPolygons: indexPolygons(waterFeatures),
 		buildingPolygons: indexPolygons(buildingFeatures),
 		pavedPolygons: indexPolygons(pavedFeatures),
@@ -248,9 +275,24 @@ function addStagedTree(
 		readonly recordCoord: boolean
 		readonly isForest: boolean
 		readonly preserveMeasuredSize?: boolean
+		readonly nearWater?: boolean
 	}
 ): void {
-	const { key, tx, ty, lon, lat, height, crown, leafType, recordCoord, isForest, preserveMeasuredSize = false } = input
+	const {
+		key,
+		tx,
+		ty,
+		lon,
+		lat,
+		height,
+		crown,
+		leafType,
+		recordCoord,
+		isForest,
+		preserveMeasuredSize = false,
+		nearWater = false,
+	} = input
+
 	const [mx, my] = mercatorWorld(lon, lat)
 	const lx = (mx * TREE_TILE_SCALE - tx) * TREE_TILE_EXTENT
 	const ly = (my * TREE_TILE_SCALE - ty) * TREE_TILE_EXTENT
@@ -262,7 +304,7 @@ function addStagedTree(
 		bucket = {
 			seen: new Set<number>(),
 			coords: [],
-			archetypes: Array.from({ length: TREE_ARCHETYPE_COUNT }, () => []),
+			archetypes: Array.from({ length: FOLIAGE_ARCHETYPE_COUNT }, () => []),
 		}
 
 		buckets.set(key, bucket)
@@ -275,7 +317,7 @@ function addStagedTree(
 		bucket.coords.push([lon, lat])
 	}
 
-	const cls = classifyTreeInstance(lon, lat, height, crown, leafType, isForest, preserveMeasuredSize)
+	const cls = classifyTreeInstance(lon, lat, height, crown, leafType, isForest, preserveMeasuredSize, nearWater)
 	const finalHeight = height * cls.heightScale
 	const finalCrown = crown * cls.crownScale
 	const jitter = ((dedupKey * 2_654_435_761) >>> 24) / 255
@@ -291,6 +333,55 @@ function addStagedTree(
 		paletteIndex: cls.paletteIndex,
 		shadeJitter: cls.shadeJitter,
 		lean,
+		priority,
+	})
+}
+
+function addStagedHabitatFoliage(
+	buckets: Map<number, StagedTileBucket>,
+	input: {
+		readonly key: number
+		readonly tx: number
+		readonly ty: number
+		readonly lon: number
+		readonly lat: number
+		readonly habitat: FoliageHabitatKind
+	}
+): void {
+	const { key, tx, ty, lon, lat, habitat } = input
+	const [mx, my] = mercatorWorld(lon, lat)
+	const lx = (mx * TREE_TILE_SCALE - tx) * TREE_TILE_EXTENT
+	const ly = (my * TREE_TILE_SCALE - ty) * TREE_TILE_EXTENT
+	const dedupKey = Math.round(lx) * TREE_TILE_EXTENT + Math.round(ly)
+
+	let bucket = buckets.get(key)
+
+	if (!bucket) {
+		bucket = {
+			seen: new Set<number>(),
+			coords: [],
+			archetypes: Array.from({ length: FOLIAGE_ARCHETYPE_COUNT }, () => []),
+		}
+
+		buckets.set(key, bucket)
+	}
+
+	if (bucket.seen.has(dedupKey)) return
+	bucket.seen.add(dedupKey)
+
+	const cls = classifyHabitatFoliage(habitat, lon, lat)
+	const jitter = ((dedupKey * 2_654_435_761) >>> 24) / 255
+	const priority = cls.height + cls.crown * 0.4 + jitter
+
+	bucket.archetypes[cls.archetype]!.push({
+		lx,
+		ly,
+		crown: cls.crown,
+		height: cls.height,
+		yaw: cls.yawRadians,
+		paletteIndex: cls.paletteIndex,
+		shadeJitter: cls.shadeJitter,
+		lean: 0,
 		priority,
 	})
 }
@@ -348,10 +439,14 @@ export function stageTreeTile(
 	const tileFeatures = treeFeaturesByTile.get(key)
 	const bounds = tileBoundsWGS84(TREE_TILE_ZOOM, tx, ty)
 	const forestGrid = buildTilePolygonGrid(context.forestPolygons, bounds)
+	const mangroveGrid = buildTilePolygonGrid(context.mangrovePolygons, bounds)
+	const wetlandGrid = buildTilePolygonGrid(context.wetlandPolygons, bounds)
+	const scrubGrid = buildTilePolygonGrid(context.scrubPolygons, bounds)
+	const hasHabitats = mangroveGrid.count + wetlandGrid.count + scrubGrid.count > 0
 
-	if (!tileFeatures?.length && !forestGrid.count) return undefined
+	if (!tileFeatures?.length && !forestGrid.count && !hasHabitats) return undefined
 
-	const waterGrid = buildTilePolygonGrid(context.waterPolygons, bounds, FOREST_WATER_CLEARANCE_METERS)
+	const waterGrid = buildTilePolygonGrid(context.waterPolygons, bounds, WATER_PROXIMITY_METERS)
 	const buildingSearchMeters = Math.max(EXPLICIT_BUILDING_CANOPY_SEARCH_METERS, FOREST_BUILDING_CANOPY_SEARCH_METERS)
 	const buildingGrid = buildTilePolygonGrid(context.buildingPolygons, bounds, buildingSearchMeters)
 	const tileRoadMask = filterRoadMaskForBounds(context.roadMask, bounds, FOREST_ROAD_CLEARANCE_METERS)
@@ -398,6 +493,7 @@ export function stageTreeTile(
 				rawLeaf === "needleleaved" ? "needleleaved" : rawLeaf === "broadleaved" ? "broadleaved" : null
 
 			const isForest = isChm && queryTilePolygonGrid(forestGrid, lon, lat)
+			const nearWater = queryTilePolygonGrid(waterGrid, lon, lat, WATER_PROXIMITY_METERS)
 
 			addStagedTree(buckets, {
 				key,
@@ -411,17 +507,17 @@ export function stageTreeTile(
 				recordCoord: true,
 				isForest,
 				preserveMeasuredSize: isChm,
+				nearWater,
 			})
 		}
 	}
 
-	if (forestGrid.count) {
-		const scatterPavedGrid = buildTilePolygonGrid(
-			context.scatterExclusionPolygons,
-			bounds,
-			FOREST_PAVED_CLEARANCE_METERS
-		)
+	const scatterPavedGrid =
+		forestGrid.count || hasHabitats
+			? buildTilePolygonGrid(context.scatterExclusionPolygons, bounds, FOREST_PAVED_CLEARANCE_METERS)
+			: null
 
+	if (forestGrid.count && scatterPavedGrid) {
 		const chmCoverageGrid = buildTilePolygonGrid(context.chmCoveragePolygons, bounds)
 		const existingCoords = buckets.get(key)?.coords ?? []
 
@@ -447,6 +543,8 @@ export function stageTreeTile(
 		})
 
 		for (const tree of scattered) {
+			const nearWater = queryTilePolygonGrid(waterGrid, tree.lon, tree.lat, WATER_PROXIMITY_METERS)
+
 			addStagedTree(buckets, {
 				key,
 				tx,
@@ -458,7 +556,97 @@ export function stageTreeTile(
 				leafType: null,
 				recordCoord: false,
 				isForest: true,
+				nearWater,
 			})
+		}
+
+		// Scatter subtle understory ferns inside forest tiles.
+		const ferns = scatterHabitatPointsForTile({
+			tx,
+			ty,
+			zoom: TREE_TILE_ZOOM,
+			seedSalt: 0x1f_3d,
+			cellMeters: UNDERSTORY_FERN_CELL_METERS,
+			occupancy: UNDERSTORY_FERN_OCCUPANCY,
+			maxPoints: UNDERSTORY_FERN_MAX_PER_TILE,
+			excludeWater: true,
+			habitatGrid: forestGrid,
+			waterGrid,
+			buildingGrid,
+			pavedGrid: scatterPavedGrid,
+			tileRoadMask,
+		})
+
+		for (const pt of ferns) {
+			addStagedHabitatFoliage(buckets, { key, tx, ty, lon: pt.lon, lat: pt.lat, habitat: "understory" })
+		}
+	}
+
+	if (hasHabitats && scatterPavedGrid) {
+		const habitatSpecs: ReadonlyArray<{
+			readonly habitat: FoliageHabitatKind
+			readonly grid: ReturnType<typeof buildTilePolygonGrid>
+			readonly seedSalt: number
+			readonly cellMeters: number
+			readonly occupancy: number
+			readonly maxPoints: number
+			readonly excludeWater: boolean
+			readonly waterClearanceMeters?: number
+		}> = [
+			{
+				habitat: "mangrove",
+				grid: mangroveGrid,
+				seedSalt: 0x2b_71,
+				cellMeters: MANGROVE_CELL_METERS,
+				occupancy: 0.94,
+				maxPoints: MANGROVE_MAX_PER_TILE,
+				excludeWater: true,
+				waterClearanceMeters: 0,
+			},
+			{
+				habitat: "wetland",
+				grid: wetlandGrid,
+				seedSalt: 0x3c_97,
+				cellMeters: WETLAND_REED_CELL_METERS,
+				occupancy: WETLAND_REED_OCCUPANCY,
+				maxPoints: WETLAND_REED_MAX_PER_TILE,
+				excludeWater: true,
+				waterClearanceMeters: 0,
+			},
+			{
+				habitat: "scrub",
+				grid: scrubGrid,
+				seedSalt: 0x4d_b3,
+				cellMeters: SCRUB_CELL_METERS,
+				occupancy: SCRUB_OCCUPANCY,
+				maxPoints: SCRUB_MAX_PER_TILE,
+				excludeWater: true,
+			},
+		]
+
+		for (const spec of habitatSpecs) {
+			if (!spec.grid.count) continue
+
+			const points = scatterHabitatPointsForTile({
+				tx,
+				ty,
+				zoom: TREE_TILE_ZOOM,
+				seedSalt: spec.seedSalt,
+				cellMeters: spec.cellMeters,
+				occupancy: spec.occupancy,
+				maxPoints: spec.maxPoints,
+				excludeWater: spec.excludeWater,
+				...(spec.waterClearanceMeters != null ? { waterClearanceMeters: spec.waterClearanceMeters } : {}),
+				habitatGrid: spec.grid,
+				waterGrid,
+				buildingGrid,
+				pavedGrid: scatterPavedGrid,
+				tileRoadMask,
+			})
+
+			for (const pt of points) {
+				addStagedHabitatFoliage(buckets, { key, tx, ty, lon: pt.lon, lat: pt.lat, habitat: spec.habitat })
+			}
 		}
 	}
 

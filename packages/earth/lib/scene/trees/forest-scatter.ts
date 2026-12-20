@@ -203,6 +203,104 @@ function isNearExistingTree(
 }
 
 /**
+ * One procedurally scattered habitat foliage item (mangrove, reed, shrub, tussock, or understory fern).
+ */
+export interface ScatteredHabitatPoint {
+	readonly lon: number
+	readonly lat: number
+}
+
+/**
+ * Generates deterministic non-forest habitat foliage coordinates inside one z15 tile (`tx`, `ty`).
+ *
+ * Uses a jittered grid with golden-ratio stride, occupancy thinning, and full road/building/paved exclusion.
+ */
+export function scatterHabitatPointsForTile(params: {
+	readonly tx: number
+	readonly ty: number
+	readonly zoom: number
+	readonly seedSalt: number
+	readonly cellMeters: number
+	readonly occupancy: number
+	readonly maxPoints: number
+	readonly excludeWater: boolean
+	readonly waterClearanceMeters?: number
+	readonly habitatGrid: TilePolygonGrid
+	readonly waterGrid: TilePolygonGrid
+	readonly buildingGrid: TilePolygonGrid
+	readonly pavedGrid: TilePolygonGrid
+	readonly tileRoadMask: RoadCarriagewayMask
+}): ScatteredHabitatPoint[] {
+	const {
+		tx,
+		ty,
+		zoom,
+		seedSalt,
+		cellMeters,
+		occupancy,
+		maxPoints,
+		excludeWater,
+		waterClearanceMeters = FOREST_WATER_CLEARANCE_METERS,
+		habitatGrid,
+		waterGrid,
+		buildingGrid,
+		pavedGrid,
+		tileRoadMask,
+	} = params
+
+	if (!habitatGrid.count) return []
+
+	const [west, south, east, north] = tileBoundsWGS84(zoom, tx, ty)
+	const { metersPerDegLat, metersPerDegLon } = metersPerDegreeAt((south + north) * 0.5)
+
+	const cols = Math.max(
+		4,
+		Math.min(MAX_GRID_CELLS_PER_AXIS, Math.round(((east - west) * metersPerDegLon) / cellMeters))
+	)
+
+	const rows = Math.max(
+		4,
+		Math.min(MAX_GRID_CELLS_PER_AXIS, Math.round(((north - south) * metersPerDegLat) / cellMeters))
+	)
+
+	const stepLon = (east - west) / cols
+	const stepLat = (north - south) / rows
+	const totalCells = cols * rows
+	const stride = coprimeGoldenStride(totalCells)
+	const start = hashGridCell(tx ^ seedSalt, ty + seedSalt, 0, 0) % totalCells
+	const out: ScatteredHabitatPoint[] = []
+
+	for (let step = 0; step < totalCells && out.length < maxPoints; step++) {
+		const cell = (start + step * stride) % totalCells
+		const gy = Math.floor(cell / cols)
+		const gx = cell - gy * cols
+		const h = hashGridCell(tx ^ seedSalt, ty + seedSalt, gx, gy)
+		const uOcc = ((h >>> 16) & 0xff) / 255
+
+		if (uOcc > occupancy) continue
+
+		const jx = 0.14 + ((h & 0xff) / 255) * 0.72
+		const jy = 0.14 + (((h >>> 8) & 0xff) / 255) * 0.72
+		const lon = west + (gx + jx) * stepLon
+		const lat = south + (gy + jy) * stepLat
+
+		if (!queryTilePolygonGrid(habitatGrid, lon, lat)) continue
+
+		if (excludeWater && queryTilePolygonGrid(waterGrid, lon, lat, waterClearanceMeters)) continue
+
+		if (queryTilePolygonGrid(buildingGrid, lon, lat, FOREST_BUILDING_CLEARANCE_METERS)) continue
+
+		if (queryTilePolygonGrid(pavedGrid, lon, lat, FOREST_PAVED_CLEARANCE_METERS)) continue
+
+		if (isPointOnRoadCarriageway(tileRoadMask, lon, lat, FOREST_ROAD_CLEARANCE_METERS)) continue
+
+		out.push({ lon, lat })
+	}
+
+	return out
+}
+
+/**
  * Generates deterministic forest canopy trees inside one z15 tile (`tx`, `ty`).
  *
  * Clips to `forestPolygons` and excludes water, buildings, paved areas, and corridors.

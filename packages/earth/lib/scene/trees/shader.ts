@@ -77,7 +77,8 @@ void main() {
 
 	float crownM = a_inst_pos_scale.z;
 	float heightM = a_inst_pos_scale.w;
-	bool isTrunk = !isShadow && a_color.a < 0.5;
+	bool isTrunk = !isShadow && a_color.a < 0.35;
+	bool isTintedFoliage = !isShadow && a_color.a >= 0.75;
 	// Keep rendered canopy diameter aligned with staged building-cleared crown dimensions.
 	float canopyCrownM = crownM;
 	// Collapse trunks to zero height and radius at flat pitch while lowering canopies intact toward the ground.
@@ -99,7 +100,7 @@ void main() {
 	float shadeJitter = a_inst_style.z;
 	v_base_color = isShadow
 		? a_color.rgb
-		: (a_color.a > 0.5
+		: (isTintedFoliage
 			? a_color.rgb * u_palette[palIdx] * shadeJitter
 			: a_color.rgb * mix(1.0, shadeJitter, 0.35));
 	v_normal = worldNormal;
@@ -151,7 +152,7 @@ void main() {
 	}
 	if (v_is_shadow > 0.5) discard;
 	screenDoorCrossfade(v_opacity, u_detail_invert != 0);
-	vec3 n = normalize(v_normal);
+	vec3 n = normalize(gl_FrontFacing ? v_normal : -v_normal);
 	// Warm NW sunlight and cool periwinkle-sky hemisphere fill shared with the compact building layer.
 	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
 	float wrapDiffuse = max((dot(n, sunDir) + 0.5) / 1.5, 0.0);

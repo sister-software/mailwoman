@@ -1,132 +1,204 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { describe, expect, test } from "vitest"
 
+import { classifyHabitatFoliage, classifyTreeInstance, TREE_FOLIAGE_PALETTE } from "#scene/trees/archetypes"
 import {
-	buildTreeArchetypes,
-	classifyTreeInstance,
-	TREE_ARCHETYPE_COUNT,
-	TREE_FOLIAGE_PALETTE,
-	TREE_VERTEX_STRIDE,
-} from "#scene/trees/archetypes"
+	decodeFoliagePack,
+	encodeFoliagePack,
+	FOLIAGE_ARCHETYPE_COUNT,
+	FOLIAGE_ARCHETYPE_SLUGS,
+	FOLIAGE_VERTEX_STRIDE,
+	FoliageArchetypeID,
+	FoliageMaterialCode,
+} from "#scene/trees/foliage-pack"
 
-const VERTEX_FLOATS = TREE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
+const VERTEX_FLOATS = FOLIAGE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
 
-describe("tree archetypes", () => {
-	const archetypes = buildTreeArchetypes()
+const CONIFER_ARCHETYPE_IDS = new Set<FoliageArchetypeID>([
+	FoliageArchetypeID.Cypress,
+	FoliageArchetypeID.DrylandEvergreen,
+	FoliageArchetypeID.Larch,
+	FoliageArchetypeID.OpenPine,
+	FoliageArchetypeID.Spruce,
+])
 
-	test("builds eight archetypes with paired low- and high-detail smooth-shaded geometry", () => {
-		expect(archetypes).toHaveLength(TREE_ARCHETYPE_COUNT)
+const PALM_ARCHETYPE_IDS = new Set<FoliageArchetypeID>([FoliageArchetypeID.FanPalm, FoliageArchetypeID.FeatherPalm])
+
+describe("MWF1 designer foliage pack and 24-archetype routing", () => {
+	test("decodes all 24 baked foliage models grounded at z=0 with valid bounds, masks, and shadows", async () => {
+		const bytes = await readLocalBuffer(resolvePackagePath("@mailwoman/earth", "public", "foliage", "pack.bin"))
+		const archetypes = decodeFoliagePack(bytes)
+
+		expect(archetypes).toHaveLength(FOLIAGE_ARCHETYPE_COUNT)
 
 		for (let i = 0; i < archetypes.length; i++) {
-			const pair = archetypes[i]!
-			expect(pair.id).toBe(i)
-			expect(pair.low.triangleCount).toBeGreaterThanOrEqual(20)
-			expect(pair.low.triangleCount).toBeLessThanOrEqual(45)
-			expect(pair.high.triangleCount).toBeGreaterThan(pair.low.triangleCount)
-			expect(pair.high.triangleCount).toBeLessThanOrEqual(220)
-			expect(pair.low.vertices.length % VERTEX_FLOATS).toBe(0)
-			expect(pair.high.vertices.length % VERTEX_FLOATS).toBe(0)
-			expect(pair.low.shadowIndexCount).toBeGreaterThan(0)
-			expect(pair.low.bodyIndexOffset).toBe(pair.low.shadowIndexCount)
-			expect(pair.low.shadowIndexCount + pair.low.bodyIndexCount).toBe(pair.low.indices.length)
-			expect(pair.high.shadowIndexCount).toBeGreaterThan(0)
-			expect(pair.high.bodyIndexOffset).toBe(pair.high.shadowIndexCount)
-			expect(pair.high.shadowIndexCount + pair.high.bodyIndexCount).toBe(pair.high.indices.length)
-		}
-	})
+			const entry = archetypes[i]!
+			const geom = entry.geometry
+			expect(entry.id).toBe(i)
+			expect(entry.slug).toBe(FOLIAGE_ARCHETYPE_SLUGS[i])
+			expect(entry.naturalAspect).toBeGreaterThan(0.15)
+			expect(entry.naturalAspect).toBeLessThan(3.5)
+			expect(geom.vertices.length % VERTEX_FLOATS).toBe(0)
+			expect(geom.bodyIndexCount).toBeGreaterThanOrEqual(150)
+			expect(geom.bodyIndexCount).toBeLessThanOrEqual(500)
+			expect(geom.shadowIndexCount).toBeGreaterThan(0)
+			expect(geom.bodyIndexOffset).toBe(geom.shadowIndexCount)
+			expect(geom.shadowIndexCount + geom.bodyIndexCount).toBe(geom.indices.length)
 
-	test("every detail mesh stands on ground z=0, reaches near z=1, and separates trunk, crown, and shadow masks", () => {
-		for (const pair of archetypes) {
-			for (const geom of [pair.low, pair.high]) {
-				let minZ = Infinity
-				let maxZ = -Infinity
-				let trunkVertices = 0
-				let crownVertices = 0
-				let shadowVertices = 0
+			let minZ = Infinity
+			let maxZ = -Infinity
+			let foliageVertices = 0
+			let shadowVertices = 0
+			let trunkVertices = 0
 
-				for (let i = 0; i < geom.vertices.length; i += VERTEX_FLOATS) {
-					const z = geom.vertices[i + 2]!
-					const mask = geom.vertices[i + 9]!
-					minZ = Math.min(minZ, z)
-					maxZ = Math.max(maxZ, z)
+			for (let v = 0; v < geom.vertices.length; v += VERTEX_FLOATS) {
+				const z = geom.vertices[v + 2]!
+				const mask = geom.vertices[v + 9]!
+				minZ = Math.min(minZ, z)
+				maxZ = Math.max(maxZ, z)
 
-					if (mask >= 1.5) {
-						shadowVertices++
-					} else if (mask < 0.5) {
-						trunkVertices++
-					} else {
-						crownVertices++
-					}
+				if (mask >= 1.5) {
+					shadowVertices++
+				} else if (mask < 0.35) {
+					trunkVertices++
+				} else {
+					foliageVertices++
 				}
+			}
 
-				expect(minZ).toBeCloseTo(0, 4)
-				expect(maxZ).toBeGreaterThanOrEqual(0.95)
-				expect(maxZ).toBeLessThanOrEqual(1.05)
+			expect(minZ).toBeCloseTo(0, 3)
+			expect(maxZ).toBeGreaterThanOrEqual(0.98)
+			expect(maxZ).toBeLessThanOrEqual(1.02)
+			expect(foliageVertices).toBeGreaterThan(0)
+			expect(shadowVertices).toBeGreaterThan(0)
+
+			if (entry.hasTrunk) {
 				expect(trunkVertices).toBeGreaterThan(0)
-				expect(crownVertices).toBeGreaterThan(0)
-				expect(shadowVertices).toBeGreaterThan(0)
 			}
 		}
 	})
 
-	test("classifyTreeInstance keeps untagged temperate parks broadleaf while routing explicit and boreal conifers", () => {
+	test("round-trips MWF1 encoding and decoding with quantized precision", () => {
+		const synthetic = FOLIAGE_ARCHETYPE_SLUGS.map((_, i) => ({
+			id: i as FoliageArchetypeID,
+			vertices: [
+				{ px: 0, py: 0, pz: 0, nx: 0, ny: 0, nz: 1, material: FoliageMaterialCode.TrunkBrown, ao: 0.9 },
+				{ px: 0.4, py: 0, pz: 1, nx: 0, ny: 1, nz: 0, material: FoliageMaterialCode.FoliagePalette, ao: 1 },
+				{
+					px: -0.4,
+					py: 0.2,
+					pz: 0.6,
+					nx: -1,
+					ny: 0,
+					nz: 0,
+					material: FoliageMaterialCode.FoliageVioletAccent,
+					ao: 0.85,
+				},
+			],
+			indices: [0, 1, 2],
+			naturalAspect: 0.8,
+			shadowRadius: 0.4,
+			hasTrunk: true,
+		}))
+
+		const encoded = encodeFoliagePack(synthetic)
+		const decoded = decodeFoliagePack(encoded)
+
+		expect(decoded).toHaveLength(FOLIAGE_ARCHETYPE_COUNT)
+		expect(decoded[0]!.naturalAspect).toBeCloseTo(0.8, 4)
+		expect(decoded[0]!.geometry.bodyIndexCount).toBe(3)
+	})
+
+	test("keeps untagged temperate parks broadleaf while routing conifers, boreal, eucalypt, and water willows", () => {
 		const coniferSeen = new Set<number>()
 		const broadleafSeen = new Set<number>()
 		let borealConifers = 0
+		let waterWillows = 0
+		let sydneyEucalypts = 0
 
 		for (let i = 0; i < 60; i++) {
 			const lon = -73.97 + i * 0.00017
 			const lat = 40.66 + (i % 7) * 0.00013
 			const evergreen = classifyTreeInstance(lon, lat, 14, 6, "needleleaved")
-			expect([6, 7]).toContain(evergreen.archetype)
-			expect(evergreen.paletteIndex).toBeGreaterThanOrEqual(6)
+			expect(CONIFER_ARCHETYPE_IDS.has(evergreen.archetype)).toBe(true)
 			expect(evergreen.paletteIndex).toBeLessThan(TREE_FOLIAGE_PALETTE.length)
 			coniferSeen.add(evergreen.archetype)
 
 			// Tall untagged canopy trees at New York latitude (40.66° N) stay strictly broadleaf.
 			const brooklynCanopy = classifyTreeInstance(lon, lat, 22, 9, null)
-			expect([0, 1, 2, 3, 4]).toContain(brooklynCanopy.archetype)
-			expect(brooklynCanopy.paletteIndex).toBeGreaterThanOrEqual(0)
-			expect(brooklynCanopy.paletteIndex).toBeLessThan(5)
+			expect(CONIFER_ARCHETYPE_IDS.has(brooklynCanopy.archetype)).toBe(false)
+			expect(PALM_ARCHETYPE_IDS.has(brooklynCanopy.archetype)).toBe(false)
 			broadleafSeen.add(brooklynCanopy.archetype)
+
+			if (
+				classifyTreeInstance(lon, lat, 12, 8, null, false, false, true).archetype ===
+				FoliageArchetypeID.WeepingBroadleaf
+			) {
+				waterWillows++
+			}
 
 			// Untagged boreal forest (60° N) receives a conifer majority.
 			const boreal = classifyTreeInstance(lon, 60.2 + (i % 7) * 0.001, 18, 6, null)
 
-			if (boreal.archetype >= 6) {
+			if (CONIFER_ARCHETYPE_IDS.has(boreal.archetype)) {
 				borealConifers++
+			}
+
+			if (
+				classifyTreeInstance(151.21 + i * 0.0003, -33.86 + (i % 5) * 0.0002, 16, 9, null).archetype ===
+				FoliageArchetypeID.OpenEucalypt
+			) {
+				sydneyEucalypts++
 			}
 		}
 
-		expect(coniferSeen.size).toBe(2)
-		expect(broadleafSeen.size).toBeGreaterThanOrEqual(4)
-		expect(borealConifers).toBeGreaterThan(25)
+		expect(coniferSeen.size).toBeGreaterThanOrEqual(3)
+		expect(broadleafSeen.size).toBeGreaterThanOrEqual(3)
+		expect(borealConifers).toBeGreaterThan(30)
+		expect(waterWillows).toBeGreaterThan(10)
+		expect(sydneyEucalypts).toBeGreaterThan(20)
 	})
 
-	test("preserves CHM-measured 8 m x 5 m dimensions and lowers Maui palm share inside forest polygons", () => {
+	test("preserves CHM-measured dimensions, lowers Maui forest palm share, and routes all habitat kinds", () => {
 		const chmMeasured = classifyTreeInstance(-73.968, 40.663, 8, 5, null, false, true)
 		expect(chmMeasured.heightScale).toBe(1)
-		expect(chmMeasured.crownScale).toBe(1)
 
 		let forestPalms = 0
 		let streetPalms = 0
+		let emergents = 0
 
 		for (let i = 0; i < 200; i++) {
 			const lon = -156.25 + (i % 20) * 0.0011
 			const lat = 20.82 + Math.floor(i / 20) * 0.0013
+			const forestCls = classifyTreeInstance(lon, lat, 24, 14, null, true, true)
 
-			if (classifyTreeInstance(lon, lat, 16, 7, null, true, true).archetype === 5) {
+			if (PALM_ARCHETYPE_IDS.has(forestCls.archetype)) {
 				forestPalms++
 			}
 
-			if (classifyTreeInstance(lon, lat, 16, 7, null, false, true).archetype === 5) {
+			if (forestCls.archetype === FoliageArchetypeID.RainforestEmergent) {
+				emergents++
+			}
+
+			if (PALM_ARCHETYPE_IDS.has(classifyTreeInstance(lon, lat, 16, 7, null, false, true).archetype)) {
 				streetPalms++
 			}
 		}
 
 		expect(forestPalms).toBeLessThan(streetPalms)
-		expect(forestPalms).toBeLessThan(24)
+		expect(forestPalms).toBeLessThan(26)
+		expect(emergents).toBeGreaterThan(25)
+
+		expect(classifyHabitatFoliage("mangrove", -80.93, 25.32).archetype).toBe(FoliageArchetypeID.Mangrove)
+
+		expect([FoliageArchetypeID.ReedClump, FoliageArchetypeID.TallBunchgrass]).toContain(
+			classifyHabitatFoliage("wetland", -80.93, 25.32).archetype
+		)
+
+		expect(classifyHabitatFoliage("understory", -122.19, 46.24).archetype).toBe(FoliageArchetypeID.Fern)
 	})
 })
