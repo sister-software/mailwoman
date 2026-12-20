@@ -8,6 +8,7 @@ description: Compare Nominatim, Pelias, Photon, and Mailwoman on full-planet RAM
 import {
 	AllSelfHostedAccuracyChart,
 	ComparisonBarChart,
+	FullPlanetMemoryChart,
 	HostingFitGrid,
 } from "@site/src/components/Comparison/Charts.tsx"
 import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Comparison/Comparison.tsx"
@@ -16,11 +17,11 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 	category="self-hosted"
 	competitorName="Self-hosted engines"
 	title="Choosing a self-hosted geocoder"
-	subtitle="Self-hosting keeps customer addresses inside your own network, but most open-source geocoders demand giant database servers and days of index builds. Mailwoman starts parsing in 60 seconds, runs full-planet retrieval in under a gigabyte of RAM, and ships prebuilt SQLite files with zero index builds."
+	subtitle="Self-hosting keeps customer addresses inside your own network, though traditional open-source geocoders require large database servers and multi-day index builds. Mailwoman runs address parsing immediately after npm install, serves full-planet lookups in under 1 GB of RAM, and reads prebuilt SQLite files with no import step."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", variant: "primary" },
-		{ label: "Memory & cloud fit ↓", to: "#memory", variant: "secondary" },
-		{ label: "Index build time ↓", to: "#setup-time", variant: "secondary" },
+		{ label: "Memory and hardware ↓", to: "#memory", variant: "secondary" },
+		{ label: "Setup time ↓", to: "#setup-time", variant: "secondary" },
 	]}
 	stats={[
 		{ label: "Full-planet RAM", competitorLabel: "Nominatim", competitorValue: "128 GB+", mailwomanValue: "< 1 GB" },
@@ -37,59 +38,27 @@ import { CompareCTA, CompareHero, CompareNav } from "@site/src/components/Compar
 
 <CompareNav
 	sections={[
-		{ id: "memory", label: "Memory & cloud fit" },
+		{ id: "memory", label: "Memory and hardware" },
 		{ id: "setup-time", label: "Index build time" },
 		{ id: "accuracy", label: "Real-world accuracy" },
 		{ id: "deep-dives", label: "Engine guides" },
 	]}
 />
 
-## Memory footprint, cloud compute TCO, and where each engine fits {/* #memory */}
+## Memory footprint and hosting requirements {/* #memory */}
 
-Memory decides where a self-hosted geocoder can run—and what it costs every month even when the software is open source. A full-planet Nominatim (`128 GB+` RAM) or Pelias (`75 GB` RAM) cluster runs `$500–$1,000+/month` in cloud instances before engineering time. Mailwoman reads immutable SQLite files directly in under `1 GB` of RAM, so hosting runs on a modest `$6–$24/month` container (sized with disk for the countries you mount), and the 22 MB address parser runs inside a browser tab.
+Memory determines both where a self-hosted geocoder can run and what it costs each month even when the software itself is open source. A full-planet Nominatim (`128 GB+` RAM) or Pelias (`75 GB` RAM) deployment requires `$500–$1,000+/month` in cloud compute before engineering overhead. Mailwoman reads immutable SQLite files directly in under `1 GB` of RAM, fitting on a `$6–$24/month` container sized with disk for the countries you mount, while the 22 MB address parser runs in Node.js or directly inside a browser tab.
 
-<ComparisonBarChart
-	title="Full-planet RAM required (lower is better)"
-	subtitle="Measured warm memory for Pelias, Photon, and Mailwoman; official full-planet minimum for Nominatim."
-	unit="GB"
-	domainMax={135}
-	data={[
-		{
-			engine: "Nominatim",
-			value: 128,
-			label: "128 GB+ RAM",
-			note: "Requires 128 GB+ RAM and 1 TB+ NVMe for PostgreSQL planet imports.",
-		},
-		{
-			engine: "Pelias",
-			value: 75.3,
-			label: "75 GB RAM",
-			note: "Six containers and an Elasticsearch cluster (~437 GB disk).",
-		},
-		{
-			engine: "Photon",
-			value: 2.8,
-			label: "2.8 GB RAM",
-			note: "Single Java and OpenSearch container (~89 GB disk).",
-		},
-		{
-			engine: "Mailwoman",
-			value: 0.8,
-			label: "0.8 GB RAM",
-			note: "Single Node.js process over read-only SQLite files.",
-			isMailwoman: true,
-		},
-	]}
-/>
+<FullPlanetMemoryChart />
 
 <HostingFitGrid />
 
-## Zero index builds — parse in 60 seconds {/* #setup-time */}
+## Setup time and index builds {/* #setup-time */}
 
-Most self-hosted planet geocoders require provisioning a beefy host, downloading raw OpenStreetMap extracts, and waiting days for database importers to finish. Mailwoman installs via `npm` so the neural parser is live in under a minute, and geocoding opens prebuilt read-only SQLite country or planet files with zero import or indexing step.
+Traditional planet-scale geocoders require provisioning high-memory hosts, downloading raw OpenStreetMap extracts, and running multi-day database imports. Run `npm install mailwoman` to start parsing immediately, and mount prebuilt read-only SQLite country or planet files with no local import or indexing step.
 
 <ComparisonBarChart
-	title="Planet import & index build time (lower is better)"
+	title="Planet import and index build time (lower is better)"
 	subtitle="Wall-clock database import and indexing time after source downloads, excluding hardware procurement."
 	unit="hrs"
 	domainMax={52}
@@ -110,7 +79,7 @@ Most self-hosted planet geocoders require provisioning a beefy host, downloading
 			engine: "Mailwoman",
 			value: 0,
 			label: "0 min build",
-			note: "Parse immediately after npm install; mount prebuilt SQLite bundles with zero database import.",
+			note: "Parse immediately after npm install; mount prebuilt SQLite bundles with no database import.",
 			isMailwoman: true,
 		},
 	]}
@@ -118,7 +87,7 @@ Most self-hosted planet geocoders require provisioning a beefy host, downloading
 
 ## Real-world address accuracy {/* #accuracy */}
 
-Clean addresses are easy. Real users paste business names in front of streets, add apartment numbers, skip commas, or type non-address text into search boxes. Mailwoman parses those strings with an embedded neural model before looking up coordinates, backed by national address registers across 26 countries plus optional OpenStreetMap layers.
+Production inputs regularly include business names ahead of streets, apartment or suite numbers, missing commas, or non-address text typed into search fields. Mailwoman parses each string with an embedded neural model before resolving coordinates against national address registers across 26 countries and optional OpenStreetMap layers.
 
 <AllSelfHostedAccuracyChart />
 

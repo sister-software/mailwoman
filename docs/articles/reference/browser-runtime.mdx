@@ -1,6 +1,6 @@
 ---
 title: Browser runtime and binary artifacts
-description: Reference for Mailwoman's Rust WebAssembly SIMD kernel, binary MWN1 weights, GLX1/PCB1 lookup tables, Web Worker execution, and HTTP range SQLite reads.
+description: Static assets, memory footprint, Web Worker setup, and HTTP range reads for running Mailwoman in a browser.
 role: reference
 source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts
 verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd.wasm (85,608 B), Vite 8.4.0, and Chromium 159.0.8154.6 (Playwright), checked 2026-12-05"
@@ -8,44 +8,43 @@ verified-with: "@mailwoman/neural and @mailwoman/core v12.2.0, neural-infer-simd
 
 # Browser runtime and binary artifacts
 
-This reference documents the binary formats, memory profile, and worker architecture behind browser parsing (`@mailwoman/neural` and `@mailwoman/browser-runtime`) and browser-side SQLite range lookups (`@mailwoman/resolver-wof-wasm`). For a step-by-step setup, see [Parse an address in a browser](../guides/parse-in-browser.mdx).
+Mailwoman parses addresses inside the browser with a Rust WebAssembly module and static model files served from your own host or CDN—no server round trips and no ONNX Runtime Web dependency. If you also need client-side geocoding, the browser can query remote SQLite databases over HTTP byte ranges without downloading an entire file.
 
-## Rust WebAssembly inference kernel
+For a walkthrough of wiring this up in Vite, see [Parse an address in a browser](../guides/parse-in-browser.mdx).
 
-`WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) executes Mailwoman's 16-byte-aligned int8 `model.mwn1` weights directly in WebAssembly with no ONNX Runtime Web dependency.
+## Static assets and memory budget
 
-| Asset / metric           | Observed measurement (v12.2.0 build) | Notes                                                                                    |
-| ------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `neural-infer-simd.wasm` | `83.6 KB` (`85,608 B`)               | Default kernel on `wasm32-simd128` browsers (`diagnostics.backend: "neural-wasm-simd"`). |
-| `neural-infer.wasm`      | `80.3 KB`                            | Automatic scalar fallback (`diagnostics.backend: "neural-wasm-scalar"`).                 |
-| `model.mwn1` weights     | `21.78 MiB`                          | Unified global byte-stem int8 parser weights.                                            |
-| WASM linear memory peak  | `25.31 MiB`                          | Fixed allocation with zero linear memory growth during inference.                        |
+Host the model weights and optional lookup tables alongside each other on static storage. At runtime, the browser loader derives lookup-table paths from the model URL and model card, preferring binary tables over JSON whenever binary lexicons are enabled.
 
-Both WASM binaries ship inside `@mailwoman/neural`. Bundlers such as Vite can emit the binary as a hashed static asset via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` and pass its URL through `wasmRunner.wasmURL`.
+| Asset                                              | Typical size (v12.2.0) | Required | Purpose                                                                              |
+| -------------------------------------------------- | ---------------------- | -------- | ------------------------------------------------------------------------------------ |
+| WebAssembly SIMD kernel (`neural-infer-simd.wasm`) | 83.6 KB                | Yes      | Default inference engine on browsers with SIMD support (scalar fallback is 80.3 KB). |
+| Global parser weights (`model.mwn1`)               | 21.78 MiB              | Yes      | Quantized int8 global address parser weights.                                        |
+| Locality lexicon (`GLX1` `.bin`)                   | 10.23 MiB              | Optional | Compact locality and surface table loaded directly without JSON parsing spikes.      |
+| Decoder FST (`PSM1` `.bin`)                        | 12.51 MiB              | Optional | Gazetteer prior table mapped directly into memory.                                   |
+| Postcode prefixes (`PCB1` `.bin`)                  | 126.1 KiB              | Optional | Binary-search postcode and sector prefix table.                                      |
 
-## Compact binary lookup tables
+Peak WebAssembly linear memory during inference is fixed at 25.31 MiB and doesn't grow across parses.
 
-Keep supporting lexicons beside `model.mwn1` on your static host or CDN. `loadNeuralClassifierFromURLs` derives lexicon URLs from `modelURL` and `model-card.json`, probing binary `.bin` files before JSON fallbacks when `preferBinaryLexicons: true` is set.
+## Inference kernel and bundler setup
 
-| Format | Example artifact                  | Observed size | Purpose                                                                 |
-| ------ | --------------------------------- | ------------- | ----------------------------------------------------------------------- |
-| `GLX1` | `locality-surface-lexicon-v7.bin` | `10.23 MiB`   | Binary locality and surface lexicon with zero `JSON.parse` memory peak. |
-| `PSM1` | `fst-en-US-slim.bin`              | `12.51 MiB`   | Slim v7 decoder FST with zero auxiliary JS heap allocation.             |
-| `PCB1` | `postcode-gb-sectors.bin`         | `126.1 KiB`   | Binary-search postcode and sector prefix tables.                        |
+Both WebAssembly binaries ship inside `@mailwoman/neural`. On modern browsers with SIMD support, `WebNeuralWASMRunner` selects the SIMD kernel and reports `neural-wasm-simd` in diagnostics. On older environments it falls back automatically to the scalar build (`neural-wasm-scalar`).
 
-## Off-main-thread Web Worker execution
+When using Vite or another static bundler, emit the WebAssembly binary as a hashed asset URL (for example via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url`) and pass that URL to `wasmRunner.wasmURL`.
 
-Applications using `@mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient` in `@mailwoman/browser-runtime/parser-worker/client`) run tokenization, WASM inference, FST priors, and tracing inside a dedicated Web Worker so typing in checkout forms stays responsive on the main thread.
+## Main-thread responsiveness and Web Workers
 
-## Multiplexed browser SQLite range reads
+Use `@mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient`) to run tokenization, WebAssembly inference, and prior scoring inside a dedicated Web Worker. The worker keeps inference off the main thread so shoppers type into checkout and search forms without lag.
 
-For browser-side geographic lookups without downloading a full database, `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) multiplexes open `.db` files through one shared `@sqlite.org/sqlite-wasm` Web Worker backed by a `64 MiB` chunk LRU cache.
+## Browser SQLite lookups over HTTP ranges
 
-- When the host sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, a nested `fetch-helper.js` worker reads HTTP byte ranges asynchronously through `SharedArrayBuffer` and `Atomics`.
-- Without cross-origin isolation headers, the worker falls back to synchronous XHR range reads.
+To resolve coordinates in the browser without shipping a multi-gigabyte database upfront, `openRangeDatabase` from `@mailwoman/resolver-wof-wasm/httpvfs/database` routes SQLite queries through one shared Web Worker backed by a 64 MiB chunk cache.
+
+- **With cross-origin isolation headers** (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`): a nested fetch helper issues asynchronous HTTP range requests using `SharedArrayBuffer` and `Atomics`.
+- **Without cross-origin isolation headers:** the worker falls back automatically to synchronous XHR range reads.
 
 ## Related
 
-- [Parse an address in a browser](../guides/parse-in-browser.mdx) for step-by-step Vite integration.
-- [Packages and runtime](./packages-and-runtime.mdx) for Node.js package boundaries and environment variables.
-- [Data and locales](./data-and-locales.mdx) for downloadable geographic bundles.
+- [Parse an address in a browser](../guides/parse-in-browser.mdx) — Vite setup and checkout integration walkthrough.
+- [Packages and runtime](./packages-and-runtime.mdx) — Node.js packages and environment variables.
+- [Data and locales](./data-and-locales.mdx) — downloadable geographic databases and locale overlays.

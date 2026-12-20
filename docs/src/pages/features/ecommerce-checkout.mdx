@@ -26,12 +26,12 @@ import { ParserPlayground } from "@site/src/components/ParserPlayground/ParserPl
 	lead="Click Storefront + apt, UK postcode, PO box, or Delivery note—or paste a messy customer address to see instant field extraction."
 />
 
-## Stop bleeding margin on checkout APIs and returned parcels
+## Control checkout validation costs and keep shopper input local
 
-- **Zero meter shock on traffic spikes:** Hosted autocomplete and checkout capture APIs charge $10–$41+ per 1,000 lookups (and $17/1K on Google Address Validation). A flash sale or bot spike turns straight into an unplanned API bill. Mailwoman serves static WebAssembly assets from your own CDN for a flat $250/month commercial license (or free AGPL).
+- **Predictable costs during traffic spikes:** Hosted autocomplete and checkout capture APIs charge $10–$41+ per 1,000 lookups (and $17/1K on Google Address Validation). A flash sale or bot spike turns straight into an unplanned API bill. Mailwoman serves static WebAssembly assets from your own CDN for a flat $250/month commercial license (or free AGPL).
 - **Catch missing units and PO boxes before payment clears:** Separate `house_number`, `street`, `unit`, and `postcode` on the client so you can prompt for a missing flat number or block courier-restricted `po_box` entries before the shipping label prints.
-- **Stop paying CASS/DPV credits on typos and retries:** Mailwoman isn't a USPS CASS/DPV or Royal Mail PAF delivery-point service. When your carrier still requires final USPS DPV certification, run Mailwoman in the browser first to clean, structure, and filter junk—sending only valid, submitted orders to your paid validator.
-- **Keep draft shopper data off third-party ad networks:** Unsubmitted checkout keystrokes never leave the shopper's browser tab, and there's no client-side API key for scrapers to steal.
+- **Filter typos locally before paid CASS/DPV calls:** Mailwoman isn't a USPS CASS/DPV or Royal Mail PAF delivery-point service. When your carrier still requires final USPS DPV certification, run Mailwoman in the browser first to clean, structure, and filter junk—sending only valid, submitted orders to your paid validator.
+- **Keep draft shopper data off third-party networks:** Unsubmitted checkout keystrokes stay inside the shopper's browser tab, with no client-side API key exposed to scrapers.
 
 To migrate a high-volume storefront off metered checkout APIs, compare costs in [Smarty, Loqate, Melissa & Lob vs Mailwoman](/compare/address-validation-apis) or read [Parse in the browser](/guides/parse-in-browser).
 

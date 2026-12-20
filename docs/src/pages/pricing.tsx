@@ -285,12 +285,12 @@ export default function Pricing(): ReactNode {
 				<div className={clsx("container", styles.heroInner)}>
 					<div>
 						<Heading as="h1" className={styles.heroTitle}>
-							<Translate id="pricing.hero.title">Flat licensing. Zero per-address fees.</Translate>
+							<Translate id="pricing.hero.title">Flat-rate licensing for any address volume</Translate>
 						</Heading>
 						<p className={styles.heroLead}>
 							<Translate id="pricing.hero.lead" values={{ price: PRICE_MONTHLY }}>
 								{
-									"Self-host Mailwoman under the AGPL or a flat {price}/month commercial license. Run ten thousand or ten million lookups on your own infrastructure without API meter creep."
+									"Run Mailwoman under the AGPL or a flat {price}/month commercial license. Process ten thousand or ten million lookups on your own infrastructure with predictable costs."
 								}
 							</Translate>
 						</p>

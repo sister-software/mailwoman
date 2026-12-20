@@ -241,6 +241,13 @@ export function createHeroBasemapStyle(lang = "en"): StyleSpecification {
 }
 
 /**
+ * Returns the first boundary layer ID so choropleth fills draw beneath map borders.
+ */
+export function firstBoundaryLayerID(style: StyleSpecification): string | undefined {
+	return style.layers.find((layer) => layer.type === "line" && layer.id.startsWith("boundaries_"))?.id
+}
+
+/**
  * Returns the first symbol layer ID in a style so choropleth fills can insert beneath map labels.
  */
 export function firstSymbolLayerID(style: StyleSpecification): string | undefined {

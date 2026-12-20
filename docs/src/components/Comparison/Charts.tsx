@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Recharts vertical column charts for geocoder comparison pages.
+ * Charts and operational comparison grids for geocoder comparison pages and the homepage.
  */
 
 import clsx from "clsx"
-import { useMemo, type ReactNode } from "react"
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { useMemo, type CSSProperties, type ReactNode } from "react"
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts"
 
 import { useAnimateOnceInView } from "../../hooks/in-view.ts"
 
@@ -21,7 +21,8 @@ const PHOTON_COLOR = "var(--mw-chart-photon)"
 
 const BAR_ANIMATION_MS = 650
 const VERTICAL_CHART_HEIGHT = 360
-const SINGLE_METRIC_CHART_HEIGHT = 310
+const SINGLE_METRIC_CHART_HEIGHT = 320
+const COMPACT_METRIC_CHART_HEIGHT = 270
 const MAX_COLUMN_WIDTH = 72
 const MAX_GROUPED_BAR_WIDTH = 36
 const MAX_TICK_LINE_LENGTH = 16
@@ -70,7 +71,7 @@ function renderSingleLineBarLabel({ x = 0, y = 0, width = 0, value }: BarLabelPr
 	return (
 		<text
 			x={Number(x) + Number(width) / 2}
-			y={Number(y) - 10}
+			y={Number(y) - 14}
 			textAnchor="middle"
 			fill="currentColor"
 			fontSize={12}
@@ -87,9 +88,9 @@ function WrappedXAxisTick({ x = 0, y = 0, payload }: TickProps): ReactNode {
 
 	return (
 		<g transform={`translate(${Number(x)},${Number(y)})`}>
-			<text x={0} y={0} dy={14} textAnchor="middle" fill="currentColor" fontSize={12}>
+			<text x={0} y={0} dy={18} textAnchor="middle" fill="currentColor" fontSize={12}>
 				{lines.map((line, index) => (
-					<tspan key={line} x={0} dy={index === 0 ? 0 : 15}>
+					<tspan key={line} x={0} dy={index === 0 ? 0 : 16}>
 						{line}
 					</tspan>
 				))}
@@ -110,6 +111,53 @@ function engineBarColor(entry: MetricChartDatum): string {
 	if (lower.includes("photon")) return PHOTON_COLOR
 
 	return COMPETITOR_COLOR
+}
+
+/**
+ * Shared full-planet RAM comparison dataset reused on `/compare/self-hosted` and the homepage.
+ */
+export const FULL_PLANET_MEMORY_DATA: readonly MetricChartDatum[] = [
+	{
+		engine: "Nominatim",
+		value: 128,
+		label: "128 GB+ RAM",
+		note: "Requires 128 GB+ RAM and 1 TB+ NVMe for PostgreSQL planet imports.",
+	},
+	{
+		engine: "Pelias",
+		value: 75.3,
+		label: "75 GB RAM",
+		note: "Six containers and an Elasticsearch cluster (~437 GB disk).",
+	},
+	{
+		engine: "Photon",
+		value: 2.8,
+		label: "2.8 GB RAM",
+		note: "Single Java and OpenSearch container (~89 GB disk).",
+	},
+	{
+		engine: "Mailwoman",
+		value: 0.8,
+		label: "0.8 GB RAM",
+		note: "Single Node.js process over read-only SQLite files.",
+		isMailwoman: true,
+	},
+]
+
+/**
+ * Full-planet warm RAM comparison chart shared by `/compare/self-hosted` and the homepage.
+ */
+export function FullPlanetMemoryChart({ compact = false }: { compact?: boolean } = {}): ReactNode {
+	return (
+		<ComparisonBarChart
+			compact={compact}
+			title="Full-planet RAM required (lower is better)"
+			subtitle="Measured warm memory for Pelias, Photon, and Mailwoman; official full-planet minimum for Nominatim."
+			unit="GB"
+			domainMax={135}
+			data={FULL_PLANET_MEMORY_DATA}
+		/>
+	)
 }
 
 // ── Accuracy grouped vertical column chart ───────────────────────────────
@@ -159,17 +207,18 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 					<BarChart
 						data={chartData}
 						accessibilityLayer
-						barGap={4}
-						barCategoryGap="22%"
-						margin={{ top: 26, right: 16, left: 4, bottom: 28 }}
+						barGap={6}
+						barCategoryGap="24%"
+						margin={{ top: 38, right: 20, left: 10, bottom: 24 }}
 					>
 						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
 							dataKey="scenario"
 							stroke="currentColor"
+							axisLine={{ stroke: "var(--ss-color-rule)" }}
 							tickLine={false}
 							interval={0}
-							height={54}
+							height={60}
 							tick={<WrappedXAxisTick />}
 						/>
 						<YAxis
@@ -178,17 +227,11 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 							ticks={[0, 25, 50, 75, 100]}
 							tickFormatter={(value) => `${value}%`}
 							stroke="currentColor"
+							axisLine={false}
+							tickLine={false}
+							tickMargin={10}
 							fontSize={12}
-							width={44}
-						/>
-						<Tooltip
-							formatter={(value) => `${Math.round(Number(value))}%`}
-							contentStyle={{
-								background: "var(--ss-color-background-raised)",
-								border: "1px solid var(--ss-color-edge)",
-								borderRadius: "6px",
-								color: "var(--ss-color-content)",
-							}}
+							width={52}
 						/>
 						<Bar
 							dataKey="competitor"
@@ -204,6 +247,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 								<LabelList
 									dataKey="competitor"
 									position="top"
+									offset={10}
 									formatter={(value) => `${Math.round(Number(value))}%`}
 									fill="currentColor"
 									fontSize={12}
@@ -224,6 +268,7 @@ export function AccuracyChart({ title, subtitle, competitorName, data }: Accurac
 								<LabelList
 									dataKey="mailwoman"
 									position="top"
+									offset={10}
 									formatter={(value) => `${Math.round(Number(value))}%`}
 									fill={MAILWOMAN_COLOR}
 									fontSize={12}
@@ -254,13 +299,24 @@ export interface ComparisonBarChartProps {
 	unit: string
 	data: readonly MetricChartDatum[]
 	domainMax?: number
+	/**
+	 * Compact layout for skimming on landing pages without the detailed note row.
+	 */
+	compact?: boolean
 }
 
 /**
  * Single-series vertical Recharts column chart for memory, setup time, or latency,
  * placing competitors before Mailwoman so the smallest column lands last.
  */
-export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: ComparisonBarChartProps): ReactNode {
+export function ComparisonBarChart({
+	title,
+	subtitle,
+	unit,
+	data,
+	domainMax,
+	compact = false,
+}: ComparisonBarChartProps): ReactNode {
 	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
 
 	const chartData = useMemo(
@@ -269,28 +325,34 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 	)
 
 	const maxVal = domainMax ?? Math.max(...data.map((row) => row.value))
+	const showNotes = !compact && data.some((row) => row.note != null)
 
 	return (
-		<figure className={styles.chartFigure}>
+		<figure className={clsx(styles.chartFigure, compact && styles.chartFigureCompact)}>
 			<figcaption className={styles.chartCaption}>
 				<strong className={styles.chartTitle}>{title}</strong>
 				{subtitle != null && <p className={styles.chartSubtitle}>{subtitle}</p>}
 			</figcaption>
-			<div ref={ref} className={styles.chartPlot} style={{ height: SINGLE_METRIC_CHART_HEIGHT }}>
+			<div
+				ref={ref}
+				className={styles.chartPlot}
+				style={{ height: compact ? COMPACT_METRIC_CHART_HEIGHT : SINGLE_METRIC_CHART_HEIGHT }}
+			>
 				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
 					<BarChart
 						data={chartData}
 						accessibilityLayer
 						barCategoryGap="32%"
-						margin={{ top: 34, right: 16, left: 8, bottom: 12 }}
+						margin={{ top: 42, right: 20, left: 12, bottom: 16 }}
 					>
 						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
 						<XAxis
 							dataKey="engine"
 							stroke="currentColor"
+							axisLine={{ stroke: "var(--ss-color-rule)" }}
 							tickLine={false}
 							interval={0}
-							height={46}
+							height={54}
 							tick={<WrappedXAxisTick />}
 						/>
 						<YAxis
@@ -298,21 +360,11 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 							domain={[0, maxVal]}
 							tickFormatter={(value) => `${value} ${unit}`}
 							stroke="currentColor"
+							axisLine={false}
+							tickLine={false}
+							tickMargin={10}
 							fontSize={12}
-							width={64}
-						/>
-						<Tooltip
-							formatter={(_value, _name, item) => {
-								const payload = item?.payload as MetricChartDatum | undefined
-
-								return payload?.label ?? ""
-							}}
-							contentStyle={{
-								background: "var(--ss-color-background-raised)",
-								border: "1px solid var(--ss-color-edge)",
-								borderRadius: "6px",
-								color: "var(--ss-color-content)",
-							}}
+							width={78}
 						/>
 						<Bar
 							dataKey="value"
@@ -331,65 +383,82 @@ export function ComparisonBarChart({ title, subtitle, unit, data, domainMax }: C
 					</BarChart>
 				</ResponsiveContainer>
 			</div>
-			{data.some((row) => row.note != null) && (
-				<dl className={styles.chartNotes}>
-					{data.map((row) =>
-						row.note != null ? (
-							<div key={row.engine} className={styles.chartNoteRow}>
-								<dt className={row.isMailwoman ? styles.chartNoteOurs : undefined}>{row.engine}</dt>
-								<dd>{row.note}</dd>
-							</div>
-						) : null
-					)}
+			{showNotes && (
+				<dl className={styles.chartNotes} style={{ "--chart-columns": data.length } as CSSProperties}>
+					{data.map((row) => (
+						<div key={row.engine} className={styles.chartNoteRow}>
+							<dt className={row.isMailwoman ? styles.chartNoteOurs : undefined}>
+								<span
+									className={styles.chartNoteSwatch}
+									style={{ backgroundColor: engineBarColor(row) }}
+									aria-hidden="true"
+								/>
+								{row.engine}
+							</dt>
+							<dd>{row.note ?? ""}</dd>
+						</div>
+					))}
 				</dl>
 			)}
 		</figure>
 	)
 }
 
-// ── Hosting & cloud-fit grid ─────────────────────────────────────────────
+// ── Hosting & operational requirements grid ──────────────────────────────
 
-export interface HostingTierRow {
-	environment: string
-	specs: string
+interface HostingRequirementRow {
+	requirement: string
+	detail: string
 	nominatim: string
 	pelias: string
 	photon: string
 	mailwoman: string
+	highlightMailwoman?: boolean
 }
 
-const HOSTING_TIERS: readonly HostingTierRow[] = [
+const HOSTING_REQUIREMENTS: readonly HostingRequirementRow[] = [
 	{
-		environment: "Browser tab or Cloudflare Worker",
-		specs: "Client-side parsing or edge compute",
-		nominatim: "✕",
-		pelias: "✕",
-		photon: "✕",
-		mailwoman: "✓ Fits",
+		requirement: "Full-planet RAM",
+		detail: "Warm memory for worldwide geocoding",
+		nominatim: "128 GB+",
+		pelias: "75 GB",
+		photon: "2.8 GB",
+		mailwoman: "< 1 GB",
+		highlightMailwoman: true,
 	},
 	{
-		environment: "Entry VM ($6–$12/mo)",
-		specs: "1–2 GB RAM (DigitalOcean Droplet, AWS t3.small)",
-		nominatim: "✕",
-		pelias: "✕",
-		photon: "✕",
-		mailwoman: "✓ Fits (< 1 GB RAM)",
+		requirement: "Typical cloud host",
+		detail: "Monthly compute for one planet node",
+		nominatim: "$500–$1,000+/mo",
+		pelias: "$400–$800/mo",
+		photon: "$24–$48/mo",
+		mailwoman: "$6–$24/mo",
+		highlightMailwoman: true,
 	},
 	{
-		environment: "Mid-size VM ($24–$48/mo)",
-		specs: "4–8 GB RAM (AWS t3.medium, standard container)",
-		nominatim: "✕",
-		pelias: "✕",
-		photon: "✓ Full planet",
-		mailwoman: "✓ Full planet",
+		requirement: "Runtime architecture",
+		detail: "Processes and storage engine to operate",
+		nominatim: "PostgreSQL + 1 TB+ NVMe",
+		pelias: "6 containers + Elasticsearch",
+		photon: "Single JVM + OpenSearch",
+		mailwoman: "1 Node.js process + read-only SQLite",
 	},
 	{
-		environment: "Dedicated cluster ($500+/mo)",
-		specs: "128 GB RAM, 1 TB NVMe (AWS r7i.4xlarge+)",
-		nominatim: "✓ Full planet",
-		pelias: "✓ Full planet",
-		photon: "✓ Full planet",
-		mailwoman: "✓ Overkill",
+		requirement: "Initial planet setup",
+		detail: "Index build work after downloading data",
+		nominatim: "24–72+ hours import",
+		pelias: "18–48+ hours import",
+		photon: "Prebuilt index download",
+		mailwoman: "0 min build (prebuilt SQLite)",
+	},
+	{
+		requirement: "Browser-tab parsing",
+		detail: "Client-side address parsing without a server",
+		nominatim: "Not supported",
+		pelias: "Not supported",
+		photon: "Not supported",
+		mailwoman: "Supported (22 MB WebAssembly)",
+		highlightMailwoman: true,
 	},
 ]
 
@@ -402,17 +471,21 @@ export interface HostingFitGridProps {
 }
 
 /**
- * Boxless CSS Grid showing which hosting tiers and cloud instances can run a full-planet geocoder.
+ * Compares hardware, setup, and runtime requirements across self-hosted geocoders.
  */
 export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactNode {
 	if (competitor != null) {
 		const competitorLabel = competitor === "nominatim" ? "Nominatim" : competitor === "pelias" ? "Pelias" : "Photon"
 
 		return (
-			<div className={styles.fitGrid} role="table" aria-label={`Where ${competitorLabel} and Mailwoman can run`}>
+			<div
+				className={styles.fitGrid}
+				role="table"
+				aria-label={`Infrastructure requirements for ${competitorLabel} and Mailwoman`}
+			>
 				<div className={clsx(styles.fitRow, styles.fitHead)} role="row">
 					<div className={styles.fitEnvCol} role="columnheader">
-						Where you want to run
+						Requirement
 					</div>
 					<div className={styles.fitCell} role="columnheader">
 						{competitorLabel}
@@ -421,20 +494,20 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 						Mailwoman
 					</div>
 				</div>
-				{HOSTING_TIERS.map((tier) => {
-					const compVal = tier[competitor]
+				{HOSTING_REQUIREMENTS.map((row) => {
+					const compVal = row[competitor]
 
 					return (
-						<div key={tier.environment} className={styles.fitRow} role="row">
+						<div key={row.requirement} className={styles.fitRow} role="row">
 							<div className={styles.fitEnvCol} role="rowheader">
-								<strong>{tier.environment}</strong>
-								<span>{tier.specs}</span>
+								<strong>{row.requirement}</strong>
+								<span>{row.detail}</span>
 							</div>
 							<div className={styles.fitCell} role="cell" data-label={competitorLabel}>
-								<span className={compVal.startsWith("✓") ? styles.fitYes : styles.fitNo}>{compVal}</span>
+								<span className={compVal === "Not supported" ? styles.fitNo : styles.fitYes}>{compVal}</span>
 							</div>
 							<div className={clsx(styles.fitCell, styles.fitCellOurs)} role="cell" data-label="Mailwoman">
-								<span className={styles.fitYesOurs}>{tier.mailwoman}</span>
+								<span className={row.highlightMailwoman ? styles.fitYesOurs : styles.fitYes}>{row.mailwoman}</span>
 							</div>
 						</div>
 					)
@@ -444,10 +517,10 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 	}
 
 	return (
-		<div className={styles.fitGridAll} role="table" aria-label="Where each self-hosted geocoder can run">
+		<div className={styles.fitGridAll} role="table" aria-label="Infrastructure requirements across self-hosted engines">
 			<div className={clsx(styles.fitRowAll, styles.fitHead)} role="row">
 				<div className={styles.fitEnvCol} role="columnheader">
-					Where you want to run
+					Requirement
 				</div>
 				<div className={styles.fitCell} role="columnheader">
 					Nominatim
@@ -462,23 +535,23 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 					Mailwoman
 				</div>
 			</div>
-			{HOSTING_TIERS.map((tier) => (
-				<div key={tier.environment} className={styles.fitRowAll} role="row">
+			{HOSTING_REQUIREMENTS.map((row) => (
+				<div key={row.requirement} className={styles.fitRowAll} role="row">
 					<div className={styles.fitEnvCol} role="rowheader">
-						<strong>{tier.environment}</strong>
-						<span>{tier.specs}</span>
+						<strong>{row.requirement}</strong>
+						<span>{row.detail}</span>
 					</div>
 					<div className={styles.fitCell} role="cell" data-label="Nominatim">
-						<span className={tier.nominatim.startsWith("✓") ? styles.fitYes : styles.fitNo}>{tier.nominatim}</span>
+						<span className={row.nominatim === "Not supported" ? styles.fitNo : styles.fitYes}>{row.nominatim}</span>
 					</div>
 					<div className={styles.fitCell} role="cell" data-label="Pelias">
-						<span className={tier.pelias.startsWith("✓") ? styles.fitYes : styles.fitNo}>{tier.pelias}</span>
+						<span className={row.pelias === "Not supported" ? styles.fitNo : styles.fitYes}>{row.pelias}</span>
 					</div>
 					<div className={styles.fitCell} role="cell" data-label="Photon">
-						<span className={tier.photon.startsWith("✓") ? styles.fitYes : styles.fitNo}>{tier.photon}</span>
+						<span className={row.photon === "Not supported" ? styles.fitNo : styles.fitYes}>{row.photon}</span>
 					</div>
 					<div className={clsx(styles.fitCell, styles.fitCellOurs)} role="cell" data-label="Mailwoman">
-						<span className={styles.fitYesOurs}>{tier.mailwoman}</span>
+						<span className={row.highlightMailwoman ? styles.fitYesOurs : styles.fitYes}>{row.mailwoman}</span>
 					</div>
 				</div>
 			))}
@@ -486,152 +559,98 @@ export function HostingFitGrid({ competitor }: HostingFitGridProps = {}): ReactN
 	)
 }
 
-// ── Multi-engine vertical accuracy chart for /compare/self-hosted ────────
+// ── Multi-engine accuracy small-multiples grid ───────────────────────────
 
-export interface AllEnginesAccuracyDatum {
-	scenario: string
-	nominatim: number
-	pelias: number
-	photon: number
-	mailwoman: number
+interface AccuracyScenarioCard {
+	title: string
+	description: string
+	scores: readonly { engine: string; value: number; color: string; isMailwoman?: boolean }[]
 }
 
-const ALL_ENGINES_ACCURACY: readonly AllEnginesAccuracyDatum[] = [
-	{ scenario: "National-register streets", nominatim: 62, pelias: 72, photon: 69, mailwoman: 97 },
-	{ scenario: "Business name + address", nominatim: 0, pelias: 49, photon: 26, mailwoman: 94 },
-	{ scenario: "Apartments & suites", nominatim: 0, pelias: 65, photon: 58, mailwoman: 90 },
-	{ scenario: "Non-address junk", nominatim: 60, pelias: 30, photon: 42, mailwoman: 92 },
+const ALL_ENGINES_SCENARIOS: readonly AccuracyScenarioCard[] = [
+	{
+		title: "Standard street addresses",
+		description: "Complete postal addresses resolved against national registers and OpenStreetMap.",
+		scores: [
+			{ engine: "Nominatim", value: 62, color: NOMINATIM_COLOR },
+			{ engine: "Pelias", value: 72, color: PELIAS_COLOR },
+			{ engine: "Photon", value: 69, color: PHOTON_COLOR },
+			{ engine: "Mailwoman", value: 97, color: MAILWOMAN_COLOR, isMailwoman: true },
+		],
+	},
+	{
+		title: "Business name before street",
+		description: "Storefront or organization name pasted ahead of the street line.",
+		scores: [
+			{ engine: "Nominatim", value: 0, color: NOMINATIM_COLOR },
+			{ engine: "Pelias", value: 49, color: PELIAS_COLOR },
+			{ engine: "Photon", value: 26, color: PHOTON_COLOR },
+			{ engine: "Mailwoman", value: 94, color: MAILWOMAN_COLOR, isMailwoman: true },
+		],
+	},
+	{
+		title: "Apartments and unit numbers",
+		description: "Multi-unit and suite addresses matched without losing building precision.",
+		scores: [
+			{ engine: "Nominatim", value: 0, color: NOMINATIM_COLOR },
+			{ engine: "Pelias", value: 65, color: PELIAS_COLOR },
+			{ engine: "Photon", value: 58, color: PHOTON_COLOR },
+			{ engine: "Mailwoman", value: 90, color: MAILWOMAN_COLOR, isMailwoman: true },
+		],
+	},
+	{
+		title: "Non-address input abstention",
+		description: "Delivery notes and free text correctly rejected instead of returning a false coordinate.",
+		scores: [
+			{ engine: "Nominatim", value: 60, color: NOMINATIM_COLOR },
+			{ engine: "Pelias", value: 30, color: PELIAS_COLOR },
+			{ engine: "Photon", value: 42, color: PHOTON_COLOR },
+			{ engine: "Mailwoman", value: 92, color: MAILWOMAN_COLOR, isMailwoman: true },
+		],
+	},
 ]
 
 /**
- * Four-engine grouped vertical accuracy chart for the `/compare/self-hosted` overview page.
+ * Small-multiples horizontal bar grid comparing four self-hosted engines across real-world query categories.
  */
 export function AllSelfHostedAccuracyChart(): ReactNode {
-	const { ref, hasEntered, isAnimating } = useAnimateOnceInView(BAR_ANIMATION_MS)
-
-	const chartData = useMemo(
-		() =>
-			ALL_ENGINES_ACCURACY.map((row) =>
-				hasEntered ? { ...row } : { scenario: row.scenario, nominatim: 0, pelias: 0, photon: 0, mailwoman: 0 }
-			),
-		[hasEntered]
-	)
+	const { ref, hasEntered } = useAnimateOnceInView(BAR_ANIMATION_MS)
 
 	return (
-		<figure className={styles.chartFigure}>
+		<figure ref={ref} className={styles.chartFigure}>
 			<figcaption className={styles.chartCaption}>
-				<strong className={styles.chartTitle}>Real-world address accuracy across all four engines</strong>
+				<strong className={styles.chartTitle}>Accuracy across four real-world query categories</strong>
 				<p className={styles.chartSubtitle}>
-					Higher is better. Each engine ran the exact same queries with no country hint.
+					Share of queries handled correctly with no country hint. Higher percentages are better.
 				</p>
 			</figcaption>
-			<div className={styles.chartLegend} aria-hidden="true">
-				<span className={styles.legendItem}>
-					<span className={styles.swatchNom} />
-					Nominatim
-				</span>
-				<span className={styles.legendItem}>
-					<span className={styles.swatchPelias} />
-					Pelias
-				</span>
-				<span className={styles.legendItem}>
-					<span className={styles.swatchPhoton} />
-					Photon
-				</span>
-				<span className={styles.legendItem}>
-					<span className={styles.swatchOurs} />
-					Mailwoman
-				</span>
-			</div>
-			<div ref={ref} className={styles.chartPlot} style={{ height: VERTICAL_CHART_HEIGHT }}>
-				<ResponsiveContainer width="100%" height="100%" minWidth={0}>
-					<BarChart
-						data={chartData}
-						accessibilityLayer
-						barGap={4}
-						barCategoryGap="20%"
-						margin={{ top: 26, right: 16, left: 4, bottom: 20 }}
-					>
-						<CartesianGrid vertical={false} stroke="var(--ss-color-rule)" />
-						<XAxis
-							dataKey="scenario"
-							stroke="currentColor"
-							tickLine={false}
-							interval={0}
-							height={54}
-							tick={<WrappedXAxisTick />}
-						/>
-						<YAxis
-							type="number"
-							domain={[0, 100]}
-							ticks={[0, 25, 50, 75, 100]}
-							tickFormatter={(value) => `${value}%`}
-							stroke="currentColor"
-							fontSize={12}
-							width={44}
-						/>
-						<Tooltip
-							formatter={(value) => `${Math.round(Number(value))}%`}
-							contentStyle={{
-								background: "var(--ss-color-background-raised)",
-								border: "1px solid var(--ss-color-edge)",
-								borderRadius: "6px",
-								color: "var(--ss-color-content)",
-							}}
-						/>
-						<Bar
-							dataKey="nominatim"
-							name="Nominatim"
-							fill={NOMINATIM_COLOR}
-							radius={[4, 4, 0, 0]}
-							maxBarSize={MAX_GROUPED_BAR_WIDTH}
-							isAnimationActive={isAnimating}
-							animationDuration={BAR_ANIMATION_MS}
-							animationEasing="ease-out"
-						/>
-						<Bar
-							dataKey="pelias"
-							name="Pelias"
-							fill={PELIAS_COLOR}
-							radius={[4, 4, 0, 0]}
-							maxBarSize={MAX_GROUPED_BAR_WIDTH}
-							isAnimationActive={isAnimating}
-							animationDuration={BAR_ANIMATION_MS}
-							animationEasing="ease-out"
-						/>
-						<Bar
-							dataKey="photon"
-							name="Photon"
-							fill={PHOTON_COLOR}
-							radius={[4, 4, 0, 0]}
-							maxBarSize={MAX_GROUPED_BAR_WIDTH}
-							isAnimationActive={isAnimating}
-							animationDuration={BAR_ANIMATION_MS}
-							animationEasing="ease-out"
-						/>
-						<Bar
-							dataKey="mailwoman"
-							name="Mailwoman"
-							fill={MAILWOMAN_COLOR}
-							radius={[4, 4, 0, 0]}
-							maxBarSize={MAX_GROUPED_BAR_WIDTH}
-							isAnimationActive={isAnimating}
-							animationDuration={BAR_ANIMATION_MS}
-							animationEasing="ease-out"
-						>
-							{hasEntered && (
-								<LabelList
-									dataKey="mailwoman"
-									position="top"
-									formatter={(value) => `${Math.round(Number(value))}%`}
-									fill={MAILWOMAN_COLOR}
-									fontSize={12}
-									fontWeight={600}
-								/>
-							)}
-						</Bar>
-					</BarChart>
-				</ResponsiveContainer>
+			<div className={styles.scenarioGrid}>
+				{ALL_ENGINES_SCENARIOS.map((scenario) => (
+					<section key={scenario.title} className={styles.scenarioCard} aria-label={scenario.title}>
+						<h3 className={styles.scenarioTitle}>{scenario.title}</h3>
+						<p className={styles.scenarioDesc}>{scenario.description}</p>
+						<ul className={styles.scenarioBars}>
+							{scenario.scores.map((row) => (
+								<li
+									key={row.engine}
+									className={clsx(styles.scenarioBarRow, row.isMailwoman && styles.scenarioBarRowOurs)}
+								>
+									<span className={styles.scenarioEngine}>{row.engine}</span>
+									<span className={styles.scenarioTrack} aria-hidden="true">
+										<span
+											className={styles.scenarioFill}
+											style={{
+												width: hasEntered ? `${Math.max(row.value, row.value > 0 ? 3 : 0)}%` : "0%",
+												backgroundColor: row.color,
+											}}
+										/>
+									</span>
+									<span className={styles.scenarioPct}>{row.value}%</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
 			</div>
 		</figure>
 	)

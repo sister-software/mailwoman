@@ -8,8 +8,8 @@ import { FeatureHero } from "@site/src/components/FeaturePage/FeatureHero"
 
 <FeatureHero
 	eyebrow="Data quality"
-	title="Stop broken addresses before they trigger failed deliveries and manual cleanup"
-	lead="Every missing apartment number, swapped city field, or PO box entered into a courier form turns into a returned parcel, a support ticket, or wasted validation credits. Mailwoman checks address structure and country postcode formats locally in milliseconds—with zero per-check API fees."
+	title="Validate address structure and postcodes at intake"
+	lead="Missing apartment numbers, swapped city fields, and PO boxes entered into courier forms lead to failed deliveries and wasted carrier validation calls. Mailwoman parses address structure and checks country postcode formats locally in milliseconds with no per-check API fees."
 	actions={[
 		{ label: "Buy commercial license", to: "/pricing#purchase-a-license", primary: true },
 		{ label: "Validation guide", to: "/guides/validate-records" },
@@ -28,7 +28,7 @@ A five-digit string like `10118` is valid in the United States, Germany, and Fra
 | PO Box entered in courier field  | Flags `po_box` explicitly so express couriers never dispatch to a post office box. |
 | Delivery notes or junk text      | Abstains on 92.75% of non-address text instead of letting garbage into your CRM.   |
 
-## Stop paying $10–$41 per 1,000 calls to catch typos
+## Reduce paid carrier validation spend by filtering locally
 
 Dedicated postal validators like Smarty, Loqate, and Lob charge steep per-lookup fees because they bundle USPS CASS/DPV or Royal Mail PAF mailbox-deliverability checks. Yet most teams burn the majority of those paid credits on messy keystrokes, repeat imports, missing house numbers, and non-address junk.
 
@@ -40,7 +40,7 @@ Mailwoman isn't a USPS CASS/DPV or Royal Mail PAF delivery-point service—and t
 See [Smarty, Loqate, Melissa & Lob vs Mailwoman](/compare/address-validation-apis) for the exact cost breakdown, or follow [Validate records](/guides/validate-records) to wire intake rules into your pipeline.
 
 <FeatureCTA
-	heading="Stop spending $10–$41 per 1,000 calls on basic intake errors"
+	heading="Filter intake errors locally before calling paid validators"
 	lead="Parse, check country postcode formats, and reject non-address junk locally before broken records reach fulfillment or paid carrier validators."
 	links={[
 		{ label: "Address validation APIs compared", to: "/compare/address-validation-apis" },

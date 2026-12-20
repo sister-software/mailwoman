@@ -12,7 +12,7 @@ import type { MapLayerMouseEvent } from "maplibre-gl"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Map, type MapRef } from "react-map-gl/maplibre"
 
-import { createDocsBasemapStyle, firstSymbolLayerID } from "../../shared/maplibre/basemap.ts"
+import { createDocsBasemapStyle, firstBoundaryLayerID, firstSymbolLayerID } from "../../shared/maplibre/basemap.ts"
 import { CompactAttributionControl } from "../../shared/maplibre/CompactAttributionControl.tsx"
 
 import "../../shared/maplibre/minimal.module.css"
@@ -46,25 +46,39 @@ function summarizeInspection(inspection: FeatureInspection, mode: CoverageMode):
 	const parts: string[] = []
 
 	if (mode === "osm") {
-		if (inspection.hasPermissiveRooftop) {
-			parts.push(
-				translate({
-					id: "coverageMap.inspect.osm.national",
-					message: "Exact building lookup via national address register",
-				})
-			)
-		} else if (inspection.hasOSMRooftop) {
+		if (inspection.hasOSMRooftop && !inspection.hasPermissiveRooftop) {
 			parts.push(
 				translate({
 					id: "coverageMap.inspect.osm.rooftop",
 					message: "Exact building lookup via OpenStreetMap",
 				})
 			)
-		} else if (inspection.lookupLevel === "Street level") {
+		} else if (inspection.rooftopPct != null && inspection.rooftopPct > 0) {
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.rooftop", message: "{pct}% exact building coverage" },
+					{ pct: String(Math.round(inspection.rooftopPct)) }
+				)
+			)
+		} else if (inspection.streetPct != null && inspection.streetPct > 0) {
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.street", message: "{pct}% street coverage" },
+					{ pct: String(Math.round(inspection.streetPct)) }
+				)
+			)
+		} else if (inspection.postcodePct != null && inspection.postcodePct > 0) {
+			parts.push(
+				translate(
+					{ id: "coverageMap.inspect.permissive.postcode", message: "{pct}% postal area coverage" },
+					{ pct: String(Math.round(inspection.postcodePct)) }
+				)
+			)
+		} else if (inspection.hasPermissiveRooftop) {
 			parts.push(
 				translate({
-					id: "coverageMap.inspect.osm.street",
-					message: "Street-level lookup via OpenStreetMap",
+					id: "coverageMap.inspect.osm.national",
+					message: "Exact building lookup via national address register",
 				})
 			)
 		} else if (inspection.lookupLevel) {
@@ -155,7 +169,7 @@ export default function CoverageMap({
 		[colorMode, currentLocale]
 	)
 
-	const beforeID = useMemo(() => firstSymbolLayerID(mapStyle), [mapStyle])
+	const beforeID = useMemo(() => firstBoundaryLayerID(mapStyle) ?? firstSymbolLayerID(mapStyle), [mapStyle])
 
 	const overlays = useMemo(
 		() => buildCoverageOverlays({ mode, colorMode, zoom, selectedCountry }),

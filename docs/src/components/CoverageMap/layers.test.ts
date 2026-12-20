@@ -50,25 +50,26 @@ describe("CoverageMap layers", () => {
 		expect(fineInParsing?.visible).toBe(false)
 	})
 
-	test("provides plain-English legends and interactive layers for every mode in both themes", () => {
+	test("provides aligned four-tier legends for lookup modes and interactive layers in both themes", () => {
 		for (const mode of COVERAGE_MODES) {
 			for (const colorMode of ["light", "dark"] as const) {
 				const legend = getCoverageLegend(mode.id, colorMode)
-				expect(legend.entries.length).toBeGreaterThanOrEqual(3)
+				const expectedMinEntries = mode.id === "parsing" ? 3 : 4
+				expect(legend.entries).toHaveLength(expectedMinEntries)
 				expect(legend.entries.some((entry) => /gazetteer|centroid/i.test(entry.label))).toBe(false)
 				expect(getInteractiveLayerIDs(mode.id, WORLD_VIEW.zoom).length).toBeGreaterThan(0)
 			}
 		}
 	})
 
-	test("inspects OSM rooftop countries and permissive percentages cleanly", () => {
+	test("inspects OSM rooftop countries, regional subdivisions, and permissive percentages cleanly", () => {
 		const germany = inspectRenderedFeature(
 			{
 				iso2: "DE",
+				kind: "country",
 				name: "Germany",
-				parser_familiarity: "familiar",
-				rooftop_layer: false,
-				draws: 18_500_000,
+				tier: "postcode",
+				postcode_pct: 84,
 			},
 			"osm"
 		)
@@ -77,9 +78,26 @@ describe("CoverageMap layers", () => {
 		expect(germany?.hasOSMRooftop).toBe(true)
 		expect(germany?.lookupLevel).toBe("Exact building")
 
+		const newHampshire = inspectRenderedFeature(
+			{
+				iso2: "US",
+				kind: "region",
+				name: "New Hampshire",
+				tier: "street",
+				street_pct: 92,
+			},
+			"osm",
+			"en"
+		)
+
+		expect(newHampshire?.name).toBe("New Hampshire, United States")
+		expect(newHampshire?.lookupLevel).toBe("Street level")
+		expect(newHampshire?.streetPct).toBe(92)
+
 		const latvia = inspectRenderedFeature(
 			{
 				iso2: "LV",
+				kind: "country",
 				name: "Latvia",
 				tier: "postcode",
 				rooftop_pct: 41,
