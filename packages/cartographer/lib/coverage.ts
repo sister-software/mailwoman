@@ -17,7 +17,7 @@ import type {
 	LineLayerSpecification,
 	VectorSourceSpecification,
 } from "@maplibre/maplibre-gl-style-spec"
-import { interpolateYlGnBu } from "d3-scale-chromatic"
+import { interpolatePurples } from "d3-scale-chromatic"
 
 import type { JurisdictionLegend } from "#jurisdictions"
 import { TileSetSourceID } from "#styles/sources"
@@ -53,23 +53,24 @@ export const CoveragePalette = {
 } as const
 
 /**
- * Sequential `d3-scale-chromatic` coverage ramp sampled for light and dark maps.
+ * Colorblind-safe, luminance-monotonic sequential coverage ramp (`Purples`) sampled for light and dark maps.
  *
- * Higher precision maps to deeper indigo-blue in light mode and bright mint-teal in dark mode.
+ * Uses a single-hue monotonic lightness progression so all four precision tiers stay distinct under
+ * deuteranopia, protanopia, tritanopia, and grayscale, and contrast with the blue ocean basemap.
  */
 export const CoverageSequentialRamp = {
 	light: {
-		rooftop: interpolateYlGnBu(0.86),
-		street: interpolateYlGnBu(0.6),
-		postcode: interpolateYlGnBu(0.36),
-		admin: interpolateYlGnBu(0.16),
-		neutral: "#dfe4ee",
+		rooftop: interpolatePurples(0.95),
+		street: interpolatePurples(0.74),
+		postcode: interpolatePurples(0.5),
+		admin: interpolatePurples(0.24),
+		neutral: "#e4e6ed",
 	},
 	dark: {
-		rooftop: interpolateYlGnBu(0.2),
-		street: interpolateYlGnBu(0.45),
-		postcode: interpolateYlGnBu(0.68),
-		admin: interpolateYlGnBu(0.86),
+		rooftop: interpolatePurples(0.2),
+		street: interpolatePurples(0.45),
+		postcode: interpolatePurples(0.68),
+		admin: interpolatePurples(0.88),
 		neutral: "#252b40",
 	},
 } as const

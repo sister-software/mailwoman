@@ -41,11 +41,11 @@ export interface RegionPreset {
 }
 
 /**
- * Quick-focus presets so visitors can inspect world coverage or jump straight to regional detail.
+ * Quick-focus presets so visitors can inspect world coverage or jump straight to state and regional detail.
  */
 export const REGION_PRESETS: readonly RegionPreset[] = [
 	{ id: "world", label: "World", longitude: 10, latitude: 24, zoom: 1.75 },
-	{ id: "na", label: "North America", longitude: -96, latitude: 40, zoom: 3.3 },
-	{ id: "eu", label: "Europe", longitude: 11, latitude: 50, zoom: 4.1 },
-	{ id: "apac", label: "Asia-Pacific", longitude: 122, latitude: 18, zoom: 3.1 },
+	{ id: "na", label: "North America", longitude: -96, latitude: 40, zoom: 4.05 },
+	{ id: "eu", label: "Europe", longitude: 11, latitude: 50, zoom: 4.15 },
+	{ id: "apac", label: "Asia-Pacific", longitude: 122, latitude: 20, zoom: 3.6 },
 ] as const

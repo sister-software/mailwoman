@@ -6,12 +6,12 @@ import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
-import CodeBlock from "@theme/CodeBlock"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react"
 
+import { ComparisonBarChart, FULL_PLANET_MEMORY_DATA } from "../components/Comparison/Charts.tsx"
 import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
 import { HeroAddressRibbon } from "../components/HeroMap/HeroAddressRibbon.tsx"
 import { useHeroDemoSequence } from "../components/HeroMap/sequence.ts"
@@ -19,7 +19,6 @@ import { initialTourStopIndex } from "../components/HeroMap/tour.ts"
 import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
 import { useSiteConfig } from "../hooks/site.ts"
-import { useCodeSnippet } from "../hooks/snippet.ts"
 
 import styles from "./index.module.css"
 
@@ -84,12 +83,13 @@ function HomepageHeader(): ReactNode {
 			<div className={clsx("container", styles.heroInner)}>
 				<div className={clsx(styles.heroPanel, "mw-glass-surface")}>
 					<Heading as="h1" className={styles.heroTitle}>
-						<Translate id="home.hero.title">Parse addresses. Find places. Run it yourself.</Translate>
+						<Translate id="home.hero.title">Self-hosted address parsing and geocoding</Translate>
 					</Heading>
 					<p className={styles.heroSubtitle}>
 						<Translate id="home.hero.subtitle">
-							Install Mailwoman from npm with a single 22 MB global neural parser built in. Add local geographic data
-							when you need coordinates. Run both in your own application or server.
+							Install Mailwoman from npm to parse international addresses with a bundled 22 MB neural model, and add
+							local SQLite geographic data when you need coordinates—running inside your own application, browser, or
+							server.
 						</Translate>
 					</p>
 
@@ -107,57 +107,18 @@ function HomepageHeader(): ReactNode {
 							address: styles.heroIn,
 						}}
 					/>
+
+					<div className={styles.heroActions}>
+						<Link className="button button--primary" to="/start">
+							<Translate id="home.hero.getStarted">Get started</Translate>
+						</Link>
+						<Link className="button button--secondary" to="/product">
+							<Translate id="home.hero.learnMore">Learn more</Translate>
+						</Link>
+					</div>
 				</div>
 			</div>
 		</header>
-	)
-}
-
-function proofPoints(): readonly { value: string; label: string; to: string }[] {
-	return [
-		{
-			value: "95.58%",
-			label: translate({ id: "home.proof.rooftopAccuracy", message: "Rooftop accuracy (50 m)" }),
-			to: "/evidence/benchmarks",
-		},
-		{
-			value: "< 1 GB",
-			label: translate({ id: "home.proof.ramFootprint", message: "Full-planet RAM footprint" }),
-			to: "/compare/self-hosted",
-		},
-		{
-			value: "92.75%",
-			label: translate({ id: "home.proof.abstention", message: "Non-address abstention" }),
-			to: "/features/address-validation",
-		},
-		{
-			value: "Lean 4",
-			label: translate({ id: "home.proof.leanVerdicts", message: "Machine-checked release verdicts" }),
-			to: "/explanation/trust-and-evidence",
-		},
-		{
-			value: "EU OSS",
-			label: translate({ id: "home.proof.euOSS", message: "Interoperable Europe & openCode.de" }),
-			to: "/features/security-and-sovereignty",
-		},
-	]
-}
-
-function ProofStrip(): ReactNode {
-	return (
-		<section
-			className={styles.proofStrip}
-			aria-label={translate({ id: "home.proof.ariaLabel", message: "Benchmarks and verification" })}
-		>
-			<div className={clsx("container", styles.proofGrid)}>
-				{proofPoints().map((item) => (
-					<Link key={item.to} to={item.to} className={styles.proofItem}>
-						<strong className={styles.proofValue}>{item.value}</strong>
-						<span className={styles.proofLabel}>{item.label}</span>
-					</Link>
-				))}
-			</div>
-		</section>
 	)
 }
 
@@ -170,11 +131,11 @@ function Benefits(): ReactNode {
 			<div className={clsx("container", styles.benefitRow)}>
 				<div>
 					<h2>
-						<Translate id="home.benefits.storeForever.title">Store every coordinate forever</Translate>
+						<Translate id="home.benefits.storeForever.title">Store matched coordinates permanently</Translate>
 					</h2>
 					<p>
 						<Translate id="home.benefits.storeForever.body">
-							Keep matched coordinates permanently in Postgres, Snowflake, or BigQuery without Google's 30-day cache
+							Keep geocoded coordinates permanently in Postgres, Snowflake, or BigQuery without Google's 30-day cache
 							expiry or Amazon Location's 8x storage surcharge.
 						</Translate>
 					</p>
@@ -187,19 +148,19 @@ function Benefits(): ReactNode {
 					</h2>
 					<p>
 						<Translate id="home.benefits.flatPrice.body">
-							No per-lookup or per-keystroke fees at 100K or 100M addresses. Full-planet hosting fits on a $6–$24/month
-							container, or run free under AGPL.
+							Avoid per-lookup and per-keystroke fees whether you process 100K or 100M addresses. Full-planet hosting
+							fits on a $6–$24/month container, or run free under AGPL.
 						</Translate>
 					</p>
 				</div>
 				<div>
 					<h2>
-						<Translate id="home.benefits.zeroPII.title">Zero PII leaves your network</Translate>
+						<Translate id="home.benefits.zeroPII.title">Keep customer addresses on your network</Translate>
 					</h2>
 					<p>
 						<Translate id="home.benefits.zeroPII.body">
 							Run the 22 MB global parser and read-only SQLite geocoder inside your VPC, air-gapped containers, or
-							browser WebAssembly with zero third-party subprocessors.
+							browser WebAssembly without sending records to third-party subprocessors.
 						</Translate>
 					</p>
 				</div>
@@ -208,50 +169,37 @@ function Benefits(): ReactNode {
 	)
 }
 
-function HowItWorks(): ReactNode {
+function MemoryFootprint(): ReactNode {
 	return (
 		<section className={clsx("container", styles.section)}>
 			<Heading as="h2" className={styles.sectionHeading}>
-				<Translate id="home.howItWorks.heading">How a lookup works</Translate>
+				<Translate id="home.memory.heading">Full-planet geocoding in under 1 GB of RAM</Translate>
 			</Heading>
-			<ol className={styles.steps}>
-				<li>
-					<h3>
-						<Translate id="home.howItWorks.parse.title">Parse</Translate>
-					</h3>
-					<p>
-						<Translate id="home.howItWorks.parse.body">
-							The parser labels parts of the address text and returns their positions in the normalized text. The
-							published model runs in Node.js or a browser.
-						</Translate>
-					</p>
-					<code>"apt 4b 350 5th ave" → unit · house_number · street</code>
-				</li>
-				<li>
-					<h3>
-						<Translate id="home.howItWorks.resolve.title">Resolve</Translate>
-					</h3>
-					<p>
-						<Translate id="home.howItWorks.resolve.body">
-							With local geographic data installed, the geocoder uses the parsed text to select a place or coordinate
-							where the data supports one.
-						</Translate>
-					</p>
-					<code>parsed text + local geographic data → place or coordinate</code>
-				</li>
-				<li>
-					<h3>
-						<Translate id="home.howItWorks.check.title">Check the result</Translate>
-					</h3>
-					<p>
-						<Translate id="home.howItWorks.check.body">
-							Inspect the returned resolution tier and provenance fields before using a coordinate. A city or region
-							result gives that place's representative point.
-						</Translate>
-					</p>
-					<code>resolution tier · source · coordinate</code>
-				</li>
-			</ol>
+			<p className={styles.sectionLead}>
+				<Translate id="home.memory.lead">
+					Traditional self-hosted geocoders require dedicated PostgreSQL or Elasticsearch clusters and multi-day planet
+					imports. Mailwoman reads prebuilt SQLite files directly from disk, lowering both compute spend and operational
+					overhead.
+				</Translate>
+			</p>
+			<div className={styles.memoryCard}>
+				<ComparisonBarChart
+					compact
+					title={translate({ id: "home.memory.chartTitle", message: "Full-planet RAM required (lower is better)" })}
+					subtitle={translate({
+						id: "home.memory.chartSubtitle",
+						message: "Measured warm memory for Pelias, Photon, and Mailwoman; official planet minimum for Nominatim.",
+					})}
+					unit="GB"
+					domainMax={135}
+					data={FULL_PLANET_MEMORY_DATA}
+				/>
+			</div>
+			<p className={styles.cardLinks}>
+				<Link to="/compare/self-hosted#memory">
+					<Translate id="home.memory.cta">Compare hosting requirements, setup time, and accuracy →</Translate>
+				</Link>
+			</p>
 		</section>
 	)
 }
@@ -264,8 +212,8 @@ function Coverage(): ReactNode {
 			</Heading>
 			<p className={styles.sectionLead}>
 				<Translate id="home.coverage.lead">
-					Mailwoman parses addresses anywhere in the world with no database required. Lookup precision depends on local
-					map data—OpenStreetMap is included by default, with optional zero-ODbL national registers.
+					Mailwoman parses addresses worldwide with no database required. Lookup precision depends on local map
+					data—OpenStreetMap is included by default, with optional permissively licensed national registers.
 				</Translate>
 			</p>
 			<CoverageSection />
@@ -288,7 +236,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.browserParsing.title", message: "Parse in the browser" }),
 			body: translate({
 				id: "home.features.browserParsing.body",
-				message: "Run the WebAssembly parser inside the user's tab with zero API calls or keys.",
+				message: "Run the WebAssembly parser inside the user's tab with no API calls or exposed keys.",
 			}),
 		},
 		{
@@ -325,7 +273,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 		},
 		{
 			to: "/features/security-and-sovereignty",
-			title: translate({ id: "home.features.sovereignty.title", message: "Deploy with zero PII egress" }),
+			title: translate({ id: "home.features.sovereignty.title", message: "Deploy inside private networks" }),
 			body: translate({
 				id: "home.features.sovereignty.body",
 				message: "Run offline inside air-gapped VPCs with Ed25519 keys, CycloneDX SBOMs, and obligation controls.",
@@ -372,13 +320,13 @@ function PricingTeaser(): ReactNode {
 				<div>
 					<Heading as="h2" className={styles.teaserTitle}>
 						<Translate id="home.pricingTeaser.title" values={{ price: PRICE_MONTHLY }}>
-							{"Free under the AGPL. Commercial licensing is {price} a month."}
+							{"Free under the AGPL, or {price}/month for a commercial license."}
 						</Translate>
 					</Heading>
 					<p>
 						<Translate id="home.pricingTeaser.body">
 							No seat or per-address charge for eligible companies. Full-planet hosting typically runs on a $6–$24/month
-							container; licensed data bundles are available under a free 30-day evaluation key.
+							container, and licensed data bundles are available under a free 30-day evaluation key.
 						</Translate>
 					</p>
 				</div>
@@ -468,46 +416,77 @@ function FeaturedWork(): ReactNode {
 	)
 }
 
-function QuickStart(): ReactNode {
-	const homeSnippet = useCodeSnippet("home")
+function documentationDestinations(): readonly { to: string; title: string; body: string }[] {
+	return [
+		{
+			to: "/start",
+			title: translate({ id: "home.docs.start.title", message: "Parse your first address" }),
+			body: translate({
+				id: "home.docs.start.body",
+				message: "Install Mailwoman from npm and inspect structured components and offsets in Node.js.",
+			}),
+		},
+		{
+			to: "/tutorials/geocode-a-file",
+			title: translate({ id: "home.docs.geocodeFile.title", message: "Geocode a file" }),
+			body: translate({
+				id: "home.docs.geocodeFile.body",
+				message: "Pull local geographic data bundles and resolve CSV rows with precision tiers and source receipts.",
+			}),
+		},
+		{
+			to: "/tutorials/run-a-server",
+			title: translate({ id: "home.docs.server.title", message: "Run the HTTP server" }),
+			body: translate({
+				id: "home.docs.server.body",
+				message: "Serve native, OGC, Nominatim, Photon, and libpostal-compatible endpoints on your own host.",
+			}),
+		},
+		{
+			to: "/guides/parse-in-browser",
+			title: translate({ id: "home.docs.browser.title", message: "Parse in a browser" }),
+			body: translate({
+				id: "home.docs.browser.body",
+				message: "Bundle the WebAssembly SIMD parser inside a Web Worker with Vite or static CDN assets.",
+			}),
+		},
+		{
+			to: "/reference/library",
+			title: translate({ id: "home.docs.library.title", message: "Node library API" }),
+			body: translate({
+				id: "home.docs.library.body",
+				message: "TypeScript and JavaScript interfaces for parsing, pipeline configuration, and batch geocoding.",
+			}),
+		},
+		{
+			to: "/reference/cli",
+			title: translate({ id: "home.docs.cli.title", message: "CLI command reference" }),
+			body: translate({
+				id: "home.docs.cli.body",
+				message: "Commands, options, and exit statuses for local data management, servers, and register QA.",
+			}),
+		},
+	]
+}
 
+function DocumentationLinks(): ReactNode {
 	return (
-		<section className={styles.codeSection}>
-			<div className="container">
-				<Heading as="h2">
-					<Translate id="home.quickStart.heading">Quick start</Translate>
-				</Heading>
-				<div className={clsx("row", styles.codeRow)}>
-					<div className="col col--6">
-						<h4>JavaScript &amp; TypeScript</h4>
-						<CodeBlock language="bash">npm install mailwoman</CodeBlock>
-						<CodeBlock language="ts">{homeSnippet}</CodeBlock>
-					</div>
-					<div className="col col--6">
-						<h4>
-							<Translate id="home.quickStart.resultHeading">Result</Translate>
-						</h4>
-						<CodeBlock language="text">{`normalized: Apt 4B 350 5TH Ave New York NY 10118
-region [28, 30): "NY"
-  locality [19, 27): "New York"
-    street [11, 14): "5TH"
-      unit [0, 6): "Apt 4B"
-      house_number [7, 10): "350"
-      street_suffix [15, 18): "Ave"
-    postcode [31, 36): "10118"`}</CodeBlock>
-						<p>
-							<Translate id="home.quickStart.explanation">
-								Each line gives a label, its position in the normalized text, and its value. The first-parse tutorial
-								explains how to read the spans. Geocoding needs a separate geographic data layer.
-							</Translate>
-						</p>
-						<p>
-							<Link to="/start">
-								<Translate id="home.quickStart.cta">Run the first parse</Translate>
-							</Link>
-						</p>
-					</div>
-				</div>
+		<section className={clsx("container", styles.section)}>
+			<Heading as="h2" className={styles.sectionHeading}>
+				<Translate id="home.docs.heading">Documentation and guides</Translate>
+			</Heading>
+			<p className={styles.sectionLead}>
+				<Translate id="home.docs.lead">
+					Explore step-by-step tutorials, integration guides, and API references when you are ready to build.
+				</Translate>
+			</p>
+			<div className={styles.docsGrid}>
+				{documentationDestinations().map((item) => (
+					<Link key={item.to} to={item.to} className={styles.docCard}>
+						<strong>{item.title}</strong>
+						<span>{item.body}</span>
+					</Link>
+				))}
 			</div>
 		</section>
 	)
@@ -530,7 +509,6 @@ export default function Home(): ReactNode {
 		>
 			<HomepageHeader />
 			<main>
-				<ProofStrip />
 				<section
 					id="parser-playground"
 					className={clsx("container", styles.section)}
@@ -542,10 +520,10 @@ export default function Home(): ReactNode {
 					<ParserPlayground />
 				</section>
 				<Benefits />
+				<MemoryFootprint />
 				<SolutionFinder />
 				<Coverage />
-				<HowItWorks />
-				<QuickStart />
+				<DocumentationLinks />
 				<FeaturedWork />
 				<PricingTeaser />
 			</main>

@@ -104,54 +104,14 @@
 	white-space: nowrap;
 }
 
-.proofStrip {
-	background: var(--ss-color-background-surface);
-	border-bottom: 1px solid var(--ss-color-rule);
-}
-
-.proofGrid {
-	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 0.75rem;
-	padding-block: 1.1rem;
-}
-
-.proofItem {
+.heroActions {
 	display: flex;
-	flex-direction: column;
-	gap: 0.15rem;
-	padding: 0.45rem 0.65rem;
-	border-radius: var(--ss-radius-global, 4px);
-	text-decoration: none;
-	color: inherit;
-	transition: background-color 0.15s ease;
-}
-
-.proofItem:hover,
-.proofItem:focus-visible {
-	text-decoration: none;
-	color: inherit;
-	background: var(--ss-color-hover-overlay);
-}
-
-.proofValue {
-	font-size: 1.15rem;
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-	color: var(--ss-link-color);
-	line-height: 1.2;
-}
-
-.proofLabel {
-	font-size: 0.82rem;
-	line-height: 1.3;
-	color: var(--ss-color-content-secondary);
-}
-
-@media screen and (max-width: 996px) {
-	.proofGrid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1.35rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--ss-color-rule);
 }
 
 .benefits {
@@ -186,43 +146,62 @@
 }
 
 .sectionLead {
-	max-width: 42rem;
+	max-width: 44rem;
 	margin-top: -0.75rem;
 	margin-bottom: 1.5rem;
 	color: var(--ifm-color-emphasis-800);
 }
 
-.steps {
+.memoryCard {
+	padding: 1.5rem 1.5rem 1rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 10px;
+	background: var(--ss-color-background-surface);
+	margin-bottom: 1rem;
+}
+
+.docsGrid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 2rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	counter-reset: step;
+	gap: 1rem;
+	margin-bottom: 2.5rem;
 }
 
-.steps li {
+.docCard {
 	display: flex;
 	flex-direction: column;
-	counter-increment: step;
+	gap: 0.35rem;
+	padding: 1.15rem 1.25rem;
+	border: 1px solid var(--ss-color-rule);
+	border-radius: 8px;
+	background: var(--ss-color-background-raised);
+	color: inherit;
+	text-decoration: none;
+	transition:
+		border-color 120ms ease,
+		background-color 120ms ease;
 }
 
-.steps h3::before {
-	content: counter(step) ". ";
-	color: var(--ss-color-selected);
+.docCard:hover {
+	color: inherit;
+	text-decoration: none;
+	border-color: var(--ss-color-selected);
+	background: var(--ss-color-background-surface);
 }
 
-.steps p {
+.docCard strong {
+	font-size: 0.98rem;
+	color: var(--ifm-heading-color);
+}
+
+.docCard:hover strong {
+	color: var(--ss-link-color);
+}
+
+.docCard span {
+	font-size: 0.88rem;
+	line-height: 1.45;
 	color: var(--ifm-color-emphasis-800);
-}
-
-.steps code {
-	margin-top: auto;
-	padding: var(--ss-spacing-2) var(--ss-spacing-3);
-	border-radius: calc(var(--ss-radius-tag) * 2);
-	font-size: 0.78rem;
-	font-weight: var(--ss-font-weight-semibold);
 }
 
 .solutionSection {
@@ -444,7 +423,7 @@
 		font-size: 2rem;
 	}
 
-	.steps {
+	.docsGrid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
@@ -475,7 +454,7 @@
 	}
 
 	.benefitRow,
-	.steps,
+	.docsGrid,
 	.solutions {
 		grid-template-columns: 1fr;
 	}

@@ -53,7 +53,7 @@ describe("generate-cli-reference", () => {
 
 			Check whether this machine can run mailwoman, and what each missing component costs you. The checks cover the runtime first (node, ONNX), then the model weights, then the optional data layers that geocoding needs. A missing data layer is reported without failing the command. Each missing component and each failing core check prints a fix line. The report ends with the license that applies: the branch of mailwoman's license for this installation, and the obligations that each attached layer's recorded license imposes (attribution, share-alike, source offer).
 
-			\`\`\`
+			\`\`\`sh
 			mailwoman doctor [options]
 			\`\`\`
 
@@ -70,24 +70,24 @@ describe("generate-cli-reference", () => {
 
 			Install published data bundles (interactive picker when run with no arguments on a terminal)
 
-			\`\`\`
+			\`\`\`sh
 			mailwoman data pull [options] [bundle...]
 			\`\`\`
 
-			| Argument      | Required | Description                                                                                |
-			| ------------- | -------- | ------------------------------------------------------------------------------------------ |
-			| \`[bundle...]\` | No       | Bundle name(s) to pull: places, poi, fr, us (omit on a terminal for interactive selection) |
+			**Arguments**
 
-			| Flag                      | Type     | Default | Description                                                                                                                                                                                                                                       |
-			| ------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-			| \`--dry-run\`               | boolean  | \`false\` | Print the installation plan without network access or data writes                                                                                                                                                                                 |
-			| \`--only [only]\`           | string   | —       | Only pull artifacts whose path or state slug matches this substring (e.g. --only nh)                                                                                                                                                              |
-			| \`--force\`                 | boolean  | \`false\` | Re-download even when a local copy already appears present                                                                                                                                                                                        |
-			| \`--data-root [data-root]\` | string   | —       | Override the data root directory ($MAILWOMAN_DATA_ROOT or built-in default)                                                                                                                                                                       |
-			| \`--host [host]\`           | string   | —       | Mirror or private-registry base URL serving the same object keys (default: public bucket)                                                                                                                                                         |
-			| \`--policy [policy...]\`    | string[] | —       | Data-license policy: standard, strict, or comma-separated rules (no-share-alike / no-data-residency / no-confidentiality / no-deletion-on-termination / no-third-party-software-restriction / no-unresolved). Repeatable ($MAILWOMAN_DATA_POLICY) |
-			| \`--terms\`                 | boolean  | \`false\` | Print each bundle's full license terms, conditions, and open rights questions                                                                                                                                                                     |
-			| \`--json\`                  | boolean  | \`false\` | Emit the plan, problems, and per-artifact outcomes as JSON                                                                                                                                                                                        |"
+			- \`[bundle...]\` (optional) — Bundle name(s) to pull: places, poi, fr, us (omit on a terminal for interactive selection)
+
+			| Flag          | Type     | Default | Description                                                                                                                                                                                                                                       |
+			| ------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+			| \`--dry-run\`   | boolean  | \`false\` | Print the installation plan without network access or data writes                                                                                                                                                                                 |
+			| \`--only\`      | string   | —       | Only pull artifacts whose path or state slug matches this substring (e.g. --only nh)                                                                                                                                                              |
+			| \`--force\`     | boolean  | \`false\` | Re-download even when a local copy already appears present                                                                                                                                                                                        |
+			| \`--data-root\` | string   | —       | Override the data root directory ($MAILWOMAN_DATA_ROOT or built-in default)                                                                                                                                                                       |
+			| \`--host\`      | string   | —       | Mirror or private-registry base URL serving the same object keys (default: public bucket)                                                                                                                                                         |
+			| \`--policy\`    | string[] | —       | Data-license policy: standard, strict, or comma-separated rules (no-share-alike / no-data-residency / no-confidentiality / no-deletion-on-termination / no-third-party-software-restriction / no-unresolved). Repeatable ($MAILWOMAN_DATA_POLICY) |
+			| \`--terms\`     | boolean  | \`false\` | Print each bundle's full license terms, conditions, and open rights questions                                                                                                                                                                     |
+			| \`--json\`      | boolean  | \`false\` | Emit the plan, problems, and per-artifact outcomes as JSON                                                                                                                                                                                        |"
 		`)
 	})
 
