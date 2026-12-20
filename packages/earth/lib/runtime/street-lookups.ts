@@ -259,7 +259,7 @@ export async function openStreetLookups(
  * Collects written and resolved canonical locality names from `resolvedRoots`,
  * deduplicated case-insensitively so aliases such as `nyc` also probe `New York`.
  */
-export function collectResolvedLocalities(resolvedRoots: readonly AddressNode[]): string[] {
+export function localityNamesOfTree(resolvedRoots: readonly AddressNode[]): string[] {
 	const localities: string[] = []
 	const seen = new Set<string>()
 
@@ -288,7 +288,7 @@ export function collectResolvedLocalities(resolvedRoots: readonly AddressNode[])
  * Resolves an ISO 3166-2 subdivision from a resolved place's region ancestor
  * when the address omits an explicit region token.
  */
-export async function resolvePlaceAncestorSubdivision(
+export async function ancestorSubdivisionOfPlaces(
 	wofLookup: unknown,
 	country: string | null,
 	places: ReadonlyArray<{ id: number }>

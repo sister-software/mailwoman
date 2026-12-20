@@ -936,7 +936,7 @@ export class AddressKeyLookup {
 	): Promise<AddressKeyAnswer | null> {
 		const scope = {
 			postcode: addressPostcodeKey(this.#country, query.postcode),
-			localityKeys: (query.localities ?? []).map((l) => normalizeLocalityForKey(l)).filter(Boolean),
+			localityKeys: (query.localities ?? []).map((l) => normalizeLocalityForKey(l)).filter((key) => key.length > 0),
 			placeIDs: (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0),
 			subregion: query.subregion?.trim() ? normalizeLocalityForKey(query.subregion) : "",
 		}
