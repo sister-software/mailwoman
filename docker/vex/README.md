@@ -1,10 +1,20 @@
 # Container VEX Triage Files (`docker/vex/`)
 
-This directory holds optional, human-reviewed CycloneDX 1.6 VEX documents (`<version>.vex.json`) attached to `ghcr.io/sister-software/mailwoman` digests by `.github/workflows/docker-publish.yml` under predicate type `https://cyclonedx.org/vex`.
+This directory holds human-reviewed CycloneDX 1.6 VEX documents attached to `ghcr.io/sister-software/mailwoman` digests by `.github/workflows/docker-publish.yml` under predicate type `https://cyclonedx.org/vex`.
+
+## File resolution and automatic baseline
+
+For each release version `<version>`, `.github/workflows/docker-publish.yml` resolves a VEX document per variant in this order:
+
+1. Variant-specific file: `docker/vex/<version>-distroless.vex.json` or `docker/vex/<version>-slim.vex.json`.
+2. Shared release file: `docker/vex/<version>.vex.json`.
+3. Generated release baseline: when neither tracked file exists, the workflow synthesizes a CycloneDX 1.6 VEX document from that variant's Trivy `CRITICAL`/`HIGH` scan. If Trivy observes `0` `CRITICAL`/`HIGH` CVEs, the generated document contains `"vulnerabilities": []`. If Trivy observes any `CRITICAL`/`HIGH` CVEs, each finding is emitted with `analysis.state: "in_triage"` so no vulnerability is ever auto-suppressed while the mandatory `https://cyclonedx.org/vex` predicate remains attached to every published digest.
+
+A tracked file with `"vulnerabilities": []` (such as `13.1.0-distroless.vex.json`) records a human-reviewed zero-`CRITICAL`/zero-`HIGH` scan result for that variant.
 
 ## Policy
 
-- No vulnerability is auto-suppressed. Every entry in a release `<version>.vex.json` file is reviewed by a maintainer before merge.
+- No vulnerability is auto-suppressed. Every triage entry in a tracked `<version>.vex.json` or `<version>-<variant>.vex.json` file is reviewed by a maintainer before merge.
 - Use JSON (`*.vex.json`), never YAML. `template.vex.json` defines the required schema.
 - Each entry in `vulnerabilities[]` must declare:
   - `id`: CVE or GHSA identifier.
@@ -23,9 +33,15 @@ Validate all tracked VEX files locally or in CI with:
 yarn mwops release smoke-container --vex-only
 ```
 
-Verify an attached VEX attestation against a published digest with Cosign:
+Verify attached CycloneDX SBOM and VEX attestations against a published digest with Cosign:
 
 ```sh
+cosign verify-attestation \
+  --type https://cyclonedx.org/bom \
+  --certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  ghcr.io/sister-software/mailwoman@sha256:<digest>
+
 cosign verify-attestation \
   --type https://cyclonedx.org/vex \
   --certificate-identity-regexp "^https://github\.com/sister-software/mailwoman/\.github/workflows/docker-publish\.yml@" \

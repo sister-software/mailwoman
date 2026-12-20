@@ -36,7 +36,8 @@ COPY docker/package.json ./package.json
 RUN node -e "const fs = require('node:fs'); const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8')); for (const name of Object.keys(manifest.dependencies)) manifest.dependencies[name] = process.env.MAILWOMAN_VERSION; fs.writeFileSync('package.json', JSON.stringify(manifest, null, 2))" \
 	&& npm install --omit=dev --no-audit --no-fund --ignore-scripts --loglevel=error \
 	&& npm cache clean --force \
-	&& mkdir -p /data-empty
+	&& mkdir -p /data-empty \
+	&& chmod -R a+rX /app /data-empty
 
 # ---- opt-in distroless runtime stage (no shell, no package manager, UID 65532) ----
 # Build with: docker build --target runtime-distroless ...
@@ -50,7 +51,7 @@ WORKDIR /app
 
 COPY --from=install --chown=65532:65532 /app/node_modules ./node_modules
 COPY --from=install --chown=65532:65532 /app/package.json ./package.json
-COPY --chown=65532:65532 docker/server.ts ./server.ts
+COPY --chown=65532:65532 --chmod=0644 docker/server.ts ./server.ts
 COPY --from=install --chown=65532:65532 /data-empty /data
 
 VOLUME ["/data"]
@@ -68,7 +69,10 @@ LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.url="https://mailwoman.post" \
 	org.opencontainers.image.documentation="https://mailwoman.post/docs" \
 	org.opencontainers.image.licenses="AGPL-3.0-only OR LicenseRef-Commercial" \
-	org.opencontainers.image.vendor="Sister Software"
+	org.opencontainers.image.vendor="Sister Software" \
+	org.opencontainers.image.resource.cpu="1000m" \
+	org.opencontainers.image.resource.memory="1Gi" \
+	org.opencontainers.image.resource.ephemeral-storage="128Mi"
 
 CMD ["server.ts"]
 
@@ -83,10 +87,10 @@ WORKDIR /app
 COPY --from=install --chown=node:node /app/node_modules ./node_modules
 COPY --from=install --chown=node:node /app/package.json ./package.json
 # Node 24 strips the types of a .ts file outside node_modules, so the entrypoint runs as source.
-COPY --chown=node:node docker/server.ts ./server.ts
+COPY --chown=node:node --chmod=0644 docker/server.ts ./server.ts
 
 # Gazetteer / resolver DBs mount here read-only. Empty (the default) → the server boots parse-only.
-RUN mkdir -p /data && chown node:node /data
+RUN mkdir -p /data && chown node:node /data && chmod 0755 /data
 VOLUME ["/data"]
 
 # node:24-slim ships an unprivileged `node` user (uid 1000) — run as it, never root.
@@ -105,7 +109,10 @@ LABEL org.opencontainers.image.title="mailwoman" \
 	org.opencontainers.image.url="https://mailwoman.post" \
 	org.opencontainers.image.documentation="https://mailwoman.post/docs" \
 	org.opencontainers.image.licenses="AGPL-3.0-only OR LicenseRef-Commercial" \
-	org.opencontainers.image.vendor="Sister Software"
+	org.opencontainers.image.vendor="Sister Software" \
+	org.opencontainers.image.resource.cpu="1000m" \
+	org.opencontainers.image.resource.memory="1Gi" \
+	org.opencontainers.image.resource.ephemeral-storage="128Mi"
 
 # Default: the unified HTTP and OGC API. Drop-in servers are also installed — override CMD to run one instead:
 #   node node_modules/@mailwoman/nominatim/out/cli/main.js   (Nominatim-compatible /search /reverse, port 8080)
