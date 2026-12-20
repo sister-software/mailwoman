@@ -2111,4 +2111,157 @@ describe("placement, opt-in positions, and source_snapshot_date forwarding", () 
 		expect(capturedQuery!.bbox).toEqual(wardBounds)
 		expect(capturedQuery!.near).toEqual({ lat: 20.83, lon: 106.72 })
 	})
+
+	test("retries address-point lookup after stripping a comma-separated secondary unit from house_number or street", async () => {
+		const mxQueries: Array<{ street: string; number: string; unit?: string }> = []
+
+		const mxRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Gomez Palacio",
+				start: 27,
+				end: 40,
+				confidence: 0.99,
+				children: [
+					{
+						tag: "street",
+						value: "Calle 21",
+						start: 0,
+						end: 8,
+						confidence: 0.99,
+						children: [
+							{ tag: "house_number", value: "539, Piso 3B", start: 9, end: 21, confidence: 0.95, children: [] },
+						],
+					},
+					{ tag: "postcode", value: "35010", start: 22, end: 27, confidence: 0.99, children: [] },
+				],
+			},
+		]
+
+		await applyAddressPoint(mxRoots, {
+			find: (q) => {
+				mxQueries.push({ street: q.street, number: q.number, ...(q.unit ? { unit: q.unit } : {}) })
+
+				return q.street === "Calle 21" && q.number === "539"
+					? {
+							lat: 25.584,
+							lon: -103.488,
+							source: "inegi:mx",
+							release: "2026-10",
+							localityNorm: "gomez palacio",
+							postcode: "35010",
+						}
+					: null
+			},
+		})
+
+		expect(mxQueries).toEqual([
+			{ street: "Calle 21", number: "539, Piso 3B" },
+			{ street: "Calle 21", number: "539", unit: "Piso 3B" },
+		])
+
+		expect(streetOf(mxRoots).metadata?.["resolution_tier"]).toBe("address_point")
+
+		const frQueries: Array<{ street: string; number: string; unit?: string }> = []
+
+		const frRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Gramat",
+				start: 51,
+				end: 57,
+				confidence: 0.99,
+				children: [
+					{
+						tag: "street",
+						value: "Avenue du 11 Novembre 1918, Bât B App 4",
+						start: 3,
+						end: 42,
+						confidence: 0.99,
+						children: [{ tag: "house_number", value: "12", start: 0, end: 2, confidence: 0.99, children: [] }],
+					},
+					{ tag: "postcode", value: "46500", start: 44, end: 49, confidence: 0.99, children: [] },
+				],
+			},
+		]
+
+		await applyAddressPoint(frRoots, {
+			find: (q) => {
+				frQueries.push({ street: q.street, number: q.number, ...(q.unit ? { unit: q.unit } : {}) })
+
+				return q.street === "Avenue du 11 Novembre 1918" && q.number === "12"
+					? {
+							lat: 44.781,
+							lon: 1.725,
+							source: "ban:fr",
+							release: "2026-10",
+							localityNorm: "gramat",
+							postcode: "46500",
+						}
+					: null
+			},
+		})
+
+		expect(frQueries).toEqual([
+			{ street: "Avenue du 11 Novembre 1918, Bât B App 4", number: "12" },
+			{ street: "Avenue du 11 Novembre 1918", number: "12", unit: "Bât B App 4" },
+		])
+
+		expect(streetOf(frRoots).metadata?.["resolution_tier"]).toBe("address_point")
+	})
+
+	test("inherits co-located polygon twin placeIDs and extent for point-only localities in applyStreetCentroid", () => {
+		const kharkivBox = { minLat: 49.888, maxLat: 50.096, minLon: 36.13, maxLon: 36.4 }
+		const seenQueries: Array<{ places?: readonly number[]; extent?: unknown }> = []
+
+		const roots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Kharkiv",
+				start: 19,
+				end: 26,
+				confidence: 0.99,
+				placeID: "wof:1125888989",
+				lat: 49.98081,
+				lon: 36.25272,
+				metadata: { resolver_country: "UA" },
+				alternatives: [
+					{
+						id: 101_752_963,
+						name: "Харків",
+						placetype: "locality",
+						country: "UA",
+						lat: 49.98081,
+						lon: 36.25272,
+						bbox: kharkivBox,
+						score: 0.95,
+						exactMatch: true,
+						population: 1_430_885,
+						importance: null,
+						ancestors: [],
+					},
+				],
+				children: [{ tag: "street", value: "проспект Слави", start: 0, end: 14, confidence: 0.99, children: [] }],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"проспект Слави, 3, Kharkiv, Ukraine",
+			() => ({
+				find: (q) => {
+					seenQueries.push({ places: q.places, extent: q.extent })
+
+					return q.places?.includes(101_752_963)
+						? { lat: 49.9837, lon: 36.1568, uncertaintyM: 120, source: "osm:planet", release: "2026-10-26" }
+						: null
+				},
+			}),
+			["ua"]
+		)
+
+		expect(seenQueries[0]?.places).toEqual([1_125_888_989, 101_752_963])
+		expect(seenQueries[0]?.extent).toEqual(kharkivBox)
+		expect(streetOf(roots).metadata?.["resolution_tier"]).toBe("street")
+	})
 })

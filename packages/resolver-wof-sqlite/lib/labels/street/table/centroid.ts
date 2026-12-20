@@ -36,6 +36,17 @@ import {
 import { hasTable } from "#sqlite-utils"
 
 const NEAR_SEARCH_RADIUS_M = 15_000
+
+/**
+ * Maximum distance in kilometers for a `near` fallback to accept a street that appears
+ * in `street_place` under another place ID when the resolved place is point-only.
+ *
+ * Point-only WOF and GeoNames localities lack polygons and never hold rows in
+ * `street_place`, so their streets live under Overture or containing-city polygon
+ * IDs within local town distance, while neighboring municipalities farther away
+ * (such as American Canyon at 8.45 km from Vallejo) stay rejected.
+ */
+const POINT_ONLY_ASSIGNED_STREET_MAX_KM = 5
 const MIN_STREET_UNCERTAINTY_M = 50
 const CROSSING_UNCERTAINTY_M = 25
 
@@ -310,8 +321,6 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 				let bestDist = Number.POSITIVE_INFINITY
 
 				for (const row of rows) {
-					if (disjointPlaceStreetIDs?.has(row.id)) continue
-
 					const pt = closestPointInFlatList(row.points, query.near)
 
 					if (!pt) continue
@@ -321,6 +330,8 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 					if (query.extent && !latLonBoundsContain(query.extent, pt.lat, pt.lon)) continue
 
 					const dist = haversine(query.near.lat, query.near.lon, pt.lat, pt.lon)
+
+					if (disjointPlaceStreetIDs?.has(row.id) && dist > POINT_ONLY_ASSIGNED_STREET_MAX_KM) continue
 
 					if (dist < bestDist) {
 						bestDist = dist

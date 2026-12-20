@@ -4,9 +4,10 @@
 import { isFrenchStreetWord } from "@mailwoman/codex/fr"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import { type ResolvedPlace, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { TextSpliterator } from "spliterator"
 
 import { resolvedExtent } from "#street/block"
@@ -89,6 +90,102 @@ export function isRoadSuffixShaped(s: string): boolean {
 	if (tokens.length < MIN_ROAD_SEGMENT_TOKENS) return false
 
 	return UNAMBIGUOUS_ROAD_SUFFIXES.has(tokens.at(-1)!)
+}
+
+/**
+ * Matches a comma-separated secondary-unit clause at the end of a street
+ * or house-number span (for example `Piso 3B`, `Depto 4`, `Apto 204`, `Bât B App 4`,
+ * `Étage 3`, `2º Esq`, `Piano 2`, `Int. 4`, `Wohnung 4`, `m. 12`, or `3 hoog`).
+ */
+const TRAILING_COMMA_SECONDARY_UNIT_RE =
+	/^(?:(?:bâtiment|batiment|bât|bat|app(?:t|artement)?|étage|etage|esc(?:alier|alera)?|porte|piso|depto|departamento|apto|apartamento|piano|int(?:erno|erior)?|scala|wohnung|whg|zimmer|apt|apartment|suite|ste|unit|floor|fl|flat|room|rm|bldg|building)\b\.?(?:\s+[\p{L}\p{N}#./-]+){1,5}|\d+[ºª°]\s*(?:esq|izq|dcha|der|drcha|ext|int)\b\.?(?:\s+[\p{L}\p{N}#./-]+){0,3}|m\.?\s*\d[\p{L}\p{N}-]*|\d+\s+hoog)$/iu
+
+/**
+ * Splits a trailing comma-separated secondary-unit clause off a street or house-number span.
+ *
+ * Returns `null` when the span holds no comma or its trailing segment doesn't
+ * match a secondary-unit designator.
+ */
+export function stripCommaSecondaryUnit(value: string): { base: string; unit: string } | null {
+	const comma = value.lastIndexOf(",")
+
+	if (comma <= 0) return null
+
+	const base = value.slice(0, comma).trim()
+	const tail = value.slice(comma + 1).trim()
+
+	if (!base || !tail || !TRAILING_COMMA_SECONDARY_UNIT_RE.test(tail)) return null
+
+	return { base, unit: tail }
+}
+
+const CO_LOCATED_TWIN_MAX_KM = 5
+const POINT_EXTENT_DEGREES = 0.0001
+
+const SETTLEMENT_ANCESTOR_PLACETYPES: ReadonlySet<string> = new Set(["locality", "borough", "municipality"])
+
+const TWIN_PLACE_PLACETYPES: ReadonlySet<string> = new Set([
+	"locality",
+	"borough",
+	"municipality",
+	"neighbourhood",
+	"macrohood",
+	"localadmin",
+])
+
+function collectCoLocatedPolygonTwins(node: AddressNode, finePlaceIDs: number[]): LatLonBounds | null {
+	if (node.lat == null || node.lon == null || nonZeroExtent(node) !== null) return null
+
+	const alternatives = node.alternatives as readonly ResolvedPlace[] | undefined
+
+	if (!alternatives?.length) return null
+
+	const nodeCountry = (node.metadata?.["resolver_country"] as string | undefined)?.trim().toLowerCase() ?? null
+	let inheritedExtent: LatLonBounds | null = null
+
+	for (const alt of alternatives) {
+		if (!alt || typeof alt !== "object") continue
+
+		if (!TWIN_PLACE_PLACETYPES.has(alt.placetype)) continue
+
+		if (nodeCountry && alt.country && alt.country.toLowerCase() !== nodeCountry) continue
+
+		const box = alt.bbox
+
+		if (!box || (box.maxLat - box.minLat <= POINT_EXTENT_DEGREES && box.maxLon - box.minLon <= POINT_EXTENT_DEGREES)) {
+			continue
+		}
+
+		const nearTwin =
+			latLonBoundsContain(box, node.lat, node.lon) ||
+			haversine(node.lat, node.lon, alt.lat, alt.lon) <= CO_LOCATED_TWIN_MAX_KM
+
+		if (!nearTwin) continue
+
+		const altID = typeof alt.id === "number" ? alt.id : sprIDFromPlaceID(String(alt.id))
+
+		if (altID != null && !finePlaceIDs.includes(altID)) {
+			finePlaceIDs.push(altID)
+		}
+
+		inheritedExtent ??= box
+	}
+
+	return inheritedExtent
+}
+
+function collectSettlementAncestorIDs(node: AddressNode, finePlaceIDs: number[]): void {
+	const ancestors = node.metadata?.["ancestors"]
+
+	if (!Array.isArray(ancestors)) return
+
+	for (const ancestor of ancestors as Array<{ id?: unknown; placetype?: unknown }>) {
+		if (typeof ancestor?.placetype !== "string" || !SETTLEMENT_ANCESTOR_PLACETYPES.has(ancestor.placetype)) continue
+
+		if (typeof ancestor.id === "number" && Number.isSafeInteger(ancestor.id) && !finePlaceIDs.includes(ancestor.id)) {
+			finePlaceIDs.push(ancestor.id)
+		}
+	}
 }
 
 /**
@@ -245,6 +342,7 @@ export function collectStreetCentroidScope(roots: readonly AddressNode[]): Stree
 	let postcodeAnchor: AddressNode | null = null
 	let dependentLocalityAnchor: AddressNode | null = null
 	let localityAnchor: AddressNode | null = null
+	let localityTwinExtent: LatLonBounds | null = null
 	let regionAnchor: AddressNode | null = null
 
 	for (const n of walkNodes(roots)) {
@@ -298,6 +396,16 @@ export function collectStreetCentroidScope(roots: readonly AddressNode[]): Stree
 				if (!targetIDs.includes(sprID)) {
 					targetIDs.push(sprID)
 				}
+			}
+
+			if (n.tag === "dependent_locality" || n.tag === "locality") {
+				const twinExtent = collectCoLocatedPolygonTwins(n, finePlaceIDs)
+
+				if (twinExtent && n.tag === "locality") {
+					localityTwinExtent ??= twinExtent
+				}
+
+				collectSettlementAncestorIDs(n, finePlaceIDs)
 			}
 
 			if (n.lat != null && n.lon != null) {
@@ -368,7 +476,7 @@ export function collectStreetCentroidScope(roots: readonly AddressNode[]): Stree
 		? dependentExtent
 		: postcodeAnchor
 			? postcodeExtent
-			: (dependentExtent ?? resolvedExtent(localityAnchor))
+			: (dependentExtent ?? resolvedExtent(localityAnchor) ?? localityTwinExtent)
 
 	return {
 		alreadyResolved: false,
