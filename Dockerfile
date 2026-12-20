@@ -23,7 +23,7 @@
 #   - runtime-distroless (opt-in):   gcr.io/distroless/nodejs24-debian13:nonroot, UID 65532, CMD ["server.ts"]
 
 # ---- install stage: resolve + fetch the published npm packages ----
-FROM docker.io/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS install
+FROM docker.io/library/node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS install
 
 ARG MAILWOMAN_VERSION=latest
 
@@ -77,7 +77,7 @@ LABEL org.opencontainers.image.title="mailwoman" \
 CMD ["server.ts"]
 
 # ---- default slim runtime stage (kept last so `docker build .` preserves existing CMD overrides) ----
-FROM docker.io/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS runtime
+FROM docker.io/library/node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
 
 ENV NODE_ENV=production \
 	MAILWOMAN_DATA_ROOT=/data
