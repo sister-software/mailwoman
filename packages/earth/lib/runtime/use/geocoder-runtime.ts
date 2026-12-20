@@ -81,9 +81,11 @@ import {
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import {
+	collectResolvedLocalities,
 	loadAddressLayerManifest,
 	OPEN_STREET_EXTRACT_LIMIT,
 	openStreetLookups,
+	resolvePlaceAncestorSubdivision,
 	type StreetLookups,
 } from "#runtime/street-lookups"
 import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
@@ -543,7 +545,9 @@ function useLocalGeocoderCore({
 			// resolved subdivision or point, with no country or state list in code.
 			// Countries without a published address-layer manifest read the street table instead.
 			const { places, country, postcodePoint: statedPostcodePoint } = statedStreetScope(resolvedRoots)
-			const subdivision = subdivisionOfResolvedTree(resolvedRoots)
+
+			const subdivision =
+				subdivisionOfResolvedTree(resolvedRoots) ?? (await resolvePlaceAncestorSubdivision(wofLookup, country, places))
 
 			const resolvedLocalityNode = [...walkNodes([...resolvedRoots])].find(
 				(n) => n.tag === "locality" && n.lat != null && n.lon != null
@@ -567,9 +571,7 @@ function useLocalGeocoderCore({
 						})
 					: null
 
-			const localities = nodes
-				.filter((n) => (n.tag === "dependent_locality" || n.tag === "locality") && String(n.value ?? "").trim())
-				.map((n) => String(n.value).trim())
+			const localities = collectResolvedLocalities(resolvedRoots)
 
 			const resolvedPoint =
 				places[0] ??

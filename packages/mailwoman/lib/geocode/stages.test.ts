@@ -305,4 +305,87 @@ describe("rooftopResolveStage whole-country regionDatabases fallback", () => {
 
 		expect(seenLookups).toEqual([undefined, italyLookup])
 	})
+
+	it("attaches a state address-point database on pass 2 from a locality's region ancestor when region is omitted", async () => {
+		const seenLookups: Array<AddressPointLookup | undefined> = []
+
+		const nyLookup: AddressPointLookup = {
+			find: () => ({
+				lat: 40.7483768,
+				lon: -73.984854,
+				source: "usgov-nad",
+				release: "2026-11-21",
+				localityNorm: "new york",
+				postcode: "10001",
+			}),
+		}
+
+		const nycTree: AddressTree = {
+			raw: "350 5th ave, nyc",
+			roots: [
+				{
+					tag: "locality",
+					value: "nyc",
+					start: 13,
+					end: 16,
+					confidence: 1,
+					children: [
+						{
+							tag: "street",
+							value: "5th",
+							start: 4,
+							end: 7,
+							confidence: 1,
+							children: [
+								{ tag: "house_number", value: "350", start: 0, end: 3, confidence: 1, children: [] },
+								{ tag: "street_suffix", value: "ave", start: 8, end: 11, confidence: 1, children: [] },
+							],
+						},
+					],
+				},
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				seenLookups.push(opts?.addressPoints)
+
+				return {
+					...tree,
+					roots: tree.roots.map((node) => ({
+						...node,
+						placeID: "wof:85977539",
+						lat: 40.68295,
+						lon: -73.9708,
+						metadata: {
+							resolver_country: "US",
+							resolver_name: "New York",
+							ancestors: [{ id: 85_688_543, placetype: "region", name: "New York" }],
+						},
+					})),
+				}
+			},
+		}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts: {},
+			preResolveCountry: null,
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			regionDatabases: (region) => (region === "US-NY" ? { addressPoints: nyLookup } : {}),
+			streetHints: [],
+		})
+
+		await runStage(stage, nycTree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(seenLookups).toEqual([undefined, nyLookup])
+	})
 })

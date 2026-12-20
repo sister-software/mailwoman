@@ -14,10 +14,12 @@ import {
 } from "@mailwoman/browser-runtime/manifest"
 import { addressLayerFileURL, interpolationFileURL } from "@mailwoman/browser-runtime/resources"
 import { allKeyed } from "@mailwoman/core/async/promises"
+import { type AddressNode, walkNodes } from "@mailwoman/core/decoder"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
-import type {
-	AddressLayerManifestLike,
-	AddressLayerRegionEntry,
+import {
+	type AddressLayerManifestLike,
+	type AddressLayerRegionEntry,
+	subdivisionFromRegionName,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import type { CountryLayerIndex } from "@mailwoman/resolver-wof-sqlite/country-index"
 import {
@@ -251,4 +253,59 @@ export async function openStreetLookups(
 			interpDB?.close?.()
 		},
 	}
+}
+
+/**
+ * Collects written and resolved canonical locality names from `resolvedRoots`,
+ * deduplicated case-insensitively so aliases such as `nyc` also probe `New York`.
+ */
+export function collectResolvedLocalities(resolvedRoots: readonly AddressNode[]): string[] {
+	const localities: string[] = []
+	const seen = new Set<string>()
+
+	for (const node of walkNodes([...resolvedRoots])) {
+		if (node.tag !== "dependent_locality" && node.tag !== "locality") continue
+
+		for (const candidate of [
+			String(node.value ?? "").trim(),
+			typeof node.metadata?.["resolver_name"] === "string" ? node.metadata["resolver_name"].trim() : "",
+		]) {
+			if (!candidate) continue
+
+			const key = candidate.toLowerCase()
+
+			if (!seen.has(key)) {
+				seen.add(key)
+				localities.push(candidate)
+			}
+		}
+	}
+
+	return localities
+}
+
+/**
+ * Resolves an ISO 3166-2 subdivision from a resolved place's region ancestor
+ * when the address omits an explicit region token.
+ */
+export async function resolvePlaceAncestorSubdivision(
+	wofLookup: unknown,
+	country: string | null,
+	places: ReadonlyArray<{ id: number }>
+): Promise<string | null> {
+	const regionLookup = wofLookup as { regionNameForPlace?: (sprID: number) => Promise<string | null> }
+
+	if (!country || !places.length || typeof regionLookup.regionNameForPlace !== "function") return null
+
+	for (const place of places) {
+		const regionName = await regionLookup.regionNameForPlace(place.id).catch(() => null)
+
+		if (!regionName) continue
+
+		const derived = subdivisionFromRegionName(country, regionName)
+
+		if (derived) return derived
+	}
+
+	return null
 }

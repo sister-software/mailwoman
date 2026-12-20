@@ -79,12 +79,28 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 
 			const value = node.value.trim()
 
-			if (tag !== "municipality" && value && !seenLocalities.has(value)) {
-				seenLocalities.add(value)
-				localities.push(value)
+			if (tag !== "municipality" && value) {
+				const valueKey = value.toLowerCase()
 
-				if (tag === "dependent_locality") {
-					dependentLocalities.push(value)
+				if (!seenLocalities.has(valueKey)) {
+					seenLocalities.add(valueKey)
+					localities.push(value)
+
+					if (tag === "dependent_locality") {
+						dependentLocalities.push(value)
+					}
+				}
+
+				const resolvedName =
+					typeof node.metadata?.["resolver_name"] === "string" ? node.metadata["resolver_name"].trim() : ""
+
+				if (resolvedName) {
+					const resolvedKey = resolvedName.toLowerCase()
+
+					if (!seenLocalities.has(resolvedKey)) {
+						seenLocalities.add(resolvedKey)
+						localities.push(resolvedName)
+					}
 				}
 			}
 

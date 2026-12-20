@@ -748,6 +748,107 @@ export function rooftopResolveStage(
 		run: (parsed) => resolver.resolveTree(parsed, opts),
 	}
 
+	const preparePassTwo = (
+		tree: AddressTree,
+		resolved: AddressTree,
+		scopeCountry: string,
+		firstSource: AddressPointSource | null,
+		addressPoints: AddressPointLookup | null,
+		regionMatchesScope: boolean,
+		ancestorSubdivision: string | null
+	): { changed: NonNullable<RooftopSelectionRecord["second"]>["changed"]; source: AddressPointSource | null } => {
+		const { hasStreetNumber, hasBlockNumber, hasUnresolvedLocality, hasAddressTarget } = passTwoAddressTarget(
+			tree,
+			resolved,
+			scopeCountry
+		)
+
+		const ancestorDatabases =
+			hasAddressTarget && ancestorSubdivision ? (inputs.regionDatabases?.(ancestorSubdivision) ?? null) : null
+
+		const homeRegionLookup = regionMatchesScope ? regionAddressPoints : (ancestorDatabases?.addressPoints ?? null)
+		const scoped = hasAddressTarget ? rooftopFor(scopeCountry, homeRegionLookup) : null
+		const countryChanged = scopeCountry.toLowerCase() !== preResolveCountry
+		const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
+		let secondSource: AddressPointSource | null = firstSource
+
+		// A street-tier centroid stamped by `opts.addressPoints` came from the foreign lookup.
+		// Any street hit without a dedicated street-centroid provider came from it as well.
+		const foreignAddressPointStreetHit =
+			addressPoints != null &&
+			(hasResolvedAddressPointStreetCentroid(resolved) ||
+				(opts.streetCentroids == null && opts.fallbackStreetCentroids == null && hasResolvedTier(resolved, "street")))
+
+		const foreignAddressPointHit =
+			addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
+
+		if (
+			shouldAttachScopedAddressPoints(scoped, resolved, {
+				hasStreetNumber,
+				hasBlockNumber,
+				hasUnresolvedLocality,
+				foreignAddressPointStreetHit,
+			})
+		) {
+			opts.addressPoints = scoped!.lookup
+			secondSource = scoped!.source
+			changed.push("address-points")
+		} else if (addressPoints != null && countryChanged) {
+			delete opts.addressPoints
+			secondSource = null
+
+			if (foreignAddressPointHit) {
+				changed.push("address-points")
+			}
+		}
+
+		if (opts.interpolation && regionCountry && regionCountry !== scopeCountry.toLowerCase()) {
+			delete opts.interpolation
+
+			if (hasResolvedTier(resolved, "interpolated")) {
+				changed.push("interpolation")
+			}
+		}
+
+		if (hasStreetNumber && (!hasResolvedAddressPoint(resolved) || changed.includes("address-points"))) {
+			// When a national address-point lookup already triggers a second resolve, keep OSM
+			// interpolation lazy so a national rooftop hit avoids opening the OSM database.
+			const probeAbsent = !changed.includes("address-points") || scoped?.source !== "national"
+
+			const scopedInterpolation =
+				ancestorDatabases?.interpolation ?? inputs.interpolationForCountry?.(scopeCountry, probeAbsent)
+
+			if (scopedInterpolation && opts.interpolation !== scopedInterpolation) {
+				opts.interpolation = scopedInterpolation
+
+				if (probeAbsent && !changed.includes("interpolation")) {
+					changed.push("interpolation")
+				}
+			} else if (!scopedInterpolation && opts.interpolation && countryChanged) {
+				delete opts.interpolation
+
+				if (hasResolvedTier(resolved, "interpolated") && !changed.includes("interpolation")) {
+					changed.push("interpolation")
+				}
+			}
+		}
+
+		const scopedMap = placetypeMapForCountry(scopeCountry)
+
+		if (scopedMap !== opts.placetypeMap) {
+			opts.placetypeMap = scopedMap
+			changed.push("placetype-map")
+		}
+
+		// The street tier checks resolved countries ahead of pre-resolve hints on pass one.
+		// A hint update without another input change skips a second resolve.
+		if ((opts.streetCentroids || opts.fallbackStreetCentroids) && !streetHints.includes(scopeCountry.toLowerCase())) {
+			opts.streetCountryHints = [scopeCountry.toLowerCase(), ...streetHints]
+		}
+
+		return { changed, source: secondSource }
+	}
+
 	return {
 		id: GeocodeStageID.RooftopSelection,
 		async run(tree, context) {
@@ -763,105 +864,34 @@ export function rooftopResolveStage(
 			let resolved = await runStage(resolveStage, tree, context)
 			let second: RooftopSelectionRecord["second"] = null
 
-			// The resolved country differs from the one the databases were picked for.
+			// Re-run when the resolved country changed or a locality's region ancestor opens a state database.
 			const scopeCountry = resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved)
 			const regionMatchesScope = regionAddressPoints != null && regionCountry === scopeCountry?.toLowerCase()
 			const regionServedFirst = regionMatchesScope && rooftop == null
 
-			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) {
-				const { hasStreetNumber, hasBlockNumber, hasUnresolvedLocality, hasAddressTarget } = passTwoAddressTarget(
+			const ancestorSubdivision =
+				!regionMatchesScope && scopeCountry ? resolvedAncestorSubdivision(resolved, scopeCountry) : null
+
+			const needsSubdivisionPassTwo =
+				ancestorSubdivision != null && inputs.regionDatabases != null && !hasResolvedAddressPoint(resolved)
+
+			if (
+				scopeCountry &&
+				((scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) || needsSubdivisionPassTwo)
+			) {
+				const plan = preparePassTwo(
 					tree,
 					resolved,
-					scopeCountry
+					scopeCountry,
+					firstSource,
+					addressPoints,
+					regionMatchesScope,
+					ancestorSubdivision
 				)
 
-				const scoped = hasAddressTarget
-					? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null)
-					: null
-
-				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
-				let secondSource: AddressPointSource | null = firstSource
-
-				// A street-tier centroid stamped by `opts.addressPoints` came from the foreign lookup.
-				// Any street hit without a dedicated street-centroid provider came from it as well.
-				const foreignAddressPointStreetHit =
-					addressPoints != null &&
-					(hasResolvedAddressPointStreetCentroid(resolved) ||
-						(opts.streetCentroids == null &&
-							opts.fallbackStreetCentroids == null &&
-							hasResolvedTier(resolved, "street")))
-
-				const foreignAddressPointHit =
-					addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
-
-				if (
-					shouldAttachScopedAddressPoints(scoped, resolved, {
-						hasStreetNumber,
-						hasBlockNumber,
-						hasUnresolvedLocality,
-						foreignAddressPointStreetHit,
-					})
-				) {
-					opts.addressPoints = scoped!.lookup
-					secondSource = scoped!.source
-					changed.push("address-points")
-				} else if (addressPoints != null) {
-					delete opts.addressPoints
-					secondSource = null
-
-					if (foreignAddressPointHit) {
-						changed.push("address-points")
-					}
-				}
-
-				if (opts.interpolation && regionCountry && regionCountry !== scopeCountry.toLowerCase()) {
-					delete opts.interpolation
-
-					if (hasResolvedTier(resolved, "interpolated")) {
-						changed.push("interpolation")
-					}
-				}
-
-				if (hasStreetNumber && (!hasResolvedAddressPoint(resolved) || changed.includes("address-points"))) {
-					// When a national address-point lookup already triggers a second resolve, keep OSM
-					// interpolation lazy so a national rooftop hit avoids opening the OSM database.
-					const probeAbsent = !changed.includes("address-points") || scoped?.source !== "national"
-					const scopedInterpolation = inputs.interpolationForCountry?.(scopeCountry, probeAbsent)
-
-					if (scopedInterpolation && opts.interpolation !== scopedInterpolation) {
-						opts.interpolation = scopedInterpolation
-
-						if (probeAbsent && !changed.includes("interpolation")) {
-							changed.push("interpolation")
-						}
-					} else if (!scopedInterpolation && opts.interpolation) {
-						delete opts.interpolation
-
-						if (hasResolvedTier(resolved, "interpolated") && !changed.includes("interpolation")) {
-							changed.push("interpolation")
-						}
-					}
-				}
-
-				const scopedMap = placetypeMapForCountry(scopeCountry)
-
-				if (scopedMap !== opts.placetypeMap) {
-					opts.placetypeMap = scopedMap
-					changed.push("placetype-map")
-				}
-
-				// The street tier checks resolved countries ahead of pre-resolve hints on pass one.
-				// A hint update without another input change skips a second resolve.
-				if (
-					(opts.streetCentroids || opts.fallbackStreetCentroids) &&
-					!streetHints.includes(scopeCountry.toLowerCase())
-				) {
-					opts.streetCountryHints = [scopeCountry.toLowerCase(), ...streetHints]
-				}
-
-				if (changed.length) {
+				if (plan.changed.length) {
 					resolved = await runStage(resolveStage, tree, context)
-					second = { country: scopeCountry, source: secondSource, changed }
+					second = { country: scopeCountry, source: plan.source, changed: plan.changed }
 				}
 			}
 

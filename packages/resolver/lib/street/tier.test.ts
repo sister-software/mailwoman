@@ -2004,4 +2004,55 @@ describe("placement, opt-in positions, and source_snapshot_date forwarding", () 
 
 		expect(lilleRoots[0]!.metadata?.["resolution_tier"]).toBe("street")
 	})
+
+	test("passes resolved canonical locality name alongside written alias in localities", async () => {
+		const seenLocalities: Array<readonly string[] | undefined> = []
+
+		const nycRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "nyc",
+				start: 13,
+				end: 16,
+				confidence: 0.99,
+				placeID: "wof:85977539",
+				lat: 40.68295,
+				lon: -73.9708,
+				metadata: { resolver_country: "US", resolver_name: "New York" },
+				children: [
+					{
+						tag: "street",
+						value: "5th",
+						start: 4,
+						end: 7,
+						confidence: 0.99,
+						children: [
+							{ tag: "house_number", value: "350", start: 0, end: 3, confidence: 0.99, children: [] },
+							{ tag: "street_suffix", value: "ave", start: 8, end: 11, confidence: 0.99, children: [] },
+						],
+					},
+				],
+			},
+		]
+
+		await applyAddressPoint(nycRoots, {
+			find: (q) => {
+				seenLocalities.push(q.localities)
+
+				return q.localities?.includes("New York")
+					? {
+							lat: 40.7483768,
+							lon: -73.984854,
+							source: "usgov-nad",
+							release: "2026-11-21",
+							localityNorm: "new york",
+							postcode: "10001",
+						}
+					: null
+			},
+		})
+
+		expect(seenLocalities[0]).toEqual(["nyc", "New York"])
+		expect(streetOf(nycRoots).metadata?.["resolution_tier"]).toBe("address_point")
+	})
 })

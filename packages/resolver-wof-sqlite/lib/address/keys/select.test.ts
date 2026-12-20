@@ -8,6 +8,7 @@ import {
 	type AddressLayerManifestLike,
 	parseAddressLayerManifest,
 	selectAddressLayerRegion,
+	subdivisionFromRegionName,
 	subdivisionOfResolvedTree,
 } from "#address/keys/select"
 
@@ -111,5 +112,28 @@ describe("subdivisionOfResolvedTree", () => {
 
 		expect(subdivisionOfResolvedTree([wiNode])).toBe("US-WI")
 		expect(subdivisionOfResolvedTree([itMilan])).toBeNull()
+	})
+
+	it("derives the subdivision from a resolved locality's region ancestor when no region node is written", () => {
+		const nycNode: AddressNode = {
+			tag: "locality",
+			value: "nyc",
+			start: 0,
+			end: 3,
+			confidence: 1,
+			children: [],
+			metadata: {
+				resolver_country: "US",
+				resolver_name: "New York",
+				ancestors: [
+					{ id: 85_688_543, placetype: "region", name: "New York" },
+					{ id: 85_633_793, placetype: "country", name: "United States" },
+				],
+			},
+		}
+
+		expect(subdivisionOfResolvedTree([nycNode])).toBe("US-NY")
+		expect(subdivisionFromRegionName("US", "New York")).toBe("US-NY")
+		expect(subdivisionFromRegionName("US", "Not A State")).toBeNull()
 	})
 })
