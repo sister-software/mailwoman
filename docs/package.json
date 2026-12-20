@@ -70,7 +70,6 @@
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/license-worker": "workspace:*",
 		"@mailwoman/maplibre-geocoder": "workspace:*",
-		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/react": "workspace:^",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
