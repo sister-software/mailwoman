@@ -1,0 +1,39 @@
+---
+title: Deployments
+description: Choose how to embed or run Mailwoman in your application, server framework, container, or browser.
+role: landing
+audience: Developers integrating Mailwoman into an application, server, or browser workflow
+slug: /deployments
+---
+
+# Deployments
+
+Mailwoman runs in the process or container you already operate, with no external geocoding service required. Choose the pattern that matches how your application is built.
+
+## Choose a deployment pattern
+
+| Your stack or goal                                    | Recommended approach                                                                          | Guide                                                                        |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Hono, Bun, Deno, Next.js, or SvelteKit app            | Mount `@mailwoman/api` (`createMailwomanAPI`) over one `createServeEngine` instance           | [Embed in Hono and Web-Standard servers](./embed-in-hono.mdx)                |
+| Fastify 5 app                                         | Register the `@mailwoman/fastify` plugin for routes, OpenAPI schemas, and `fastify.mailwoman` | [Embed in Fastify](./embed-in-fastify.mdx)                                   |
+| Express or custom Node.js HTTP server                 | Mount `@mailwoman/api` via `getRequestListener(api.fetch)` or share one `createServeEngine`   | [Embed in Express and Node HTTP](./embed-in-express.mdx)                     |
+| Shared HTTP and OGC service, or non-Node backends     | Run `ghcr.io/sister-software/mailwoman` (slim or distroless) with a read-only `/data` mount   | [Deploy the server in a container](../guides/deploy.mdx)                     |
+| Standalone local or VM server with multi-core workers | Run `npx mailwoman serve` against a local `$MAILWOMAN_DATA_ROOT`                              | [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx)               |
+| Checkout forms or client-side apps (zero API calls)   | Run `@mailwoman/browser-runtime` (`ParserWorkerClient`) with WebAssembly SIMD in a Web Worker | [Parse in the browser](../guides/parse-in-browser.mdx)                       |
+| Air-gapped or data-residency-regulated environments   | Enforce `MAILWOMAN_DATA_POLICY`, offline Ed25519 licenses, and zero-egress container flags    | [Deploy a sovereign in-country stack](../guides/sovereign-in-country.mdx)    |
+| New repository from scratch                           | Generate a working starter with `npm create mailwoman`                                        | [Scaffold a project with create-mailwoman](../guides/scaffold-a-project.mdx) |
+
+## Two rules every server deployment shares
+
+1. **Initialize once at boot and dispose on shutdown.** The neural weights and local SQLite indexes take a few seconds to load and roughly 400–600 MB of memory per worker process. Create a single `createServeEngine`, `createParser`, or Fastify plugin registration at startup, reuse it across every request, and close it via `Symbol.asyncDispose` (or Fastify's `onClose` hook) on `SIGTERM` and `SIGINT`.
+2. **Separate parsing from geographic data.** Address parsing needs only the installed npm weights (`@mailwoman/neural-weights-en-us`). Forward geocoding, batch geocoding, and reverse geocoding need local geographic databases pulled with `mailwoman data pull` under `$MAILWOMAN_DATA_ROOT` (or explicit database paths). When no gazetteer is present, `createServeEngine` still boots for `/parse` and `/parse/batch` while geocoding endpoints return `503`.
+
+## Connect other tools, databases, and languages
+
+If you're connecting Mailwoman to an existing map control, database, GIS desktop, or non-JavaScript service rather than embedding a Node.js server, use the integration guides:
+
+- [Use the Python and Rust HTTP clients](../guides/use-python-and-rust-clients.mdx) for typed `mailwoman-client` packages and starter templates.
+- [Use a compatible HTTP client](../guides/use-a-compatible-http-client.mdx) to point existing Nominatim, Photon, or libpostal clients at Mailwoman.
+- [Add a MapLibre geocoder control](../guides/maplibre-geocoder.mdx) and [Add autocomplete](../guides/add-autocomplete.mdx) for interactive search UIs.
+- [Parse addresses in DuckDB Spatial and GeoParquet](../guides/duckdb-spatial.mdx), [Parse and geocode in PostgreSQL and PostGIS](../guides/postgis-enrichment.mdx), and [Geocode, parse, and inspect in QGIS](../guides/use-qgis-plugin.mdx) for SQL and GIS workflows.
+- [Use the MCP integration](../guides/use-mcp.mdx) for local AI agent tool access.

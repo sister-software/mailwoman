@@ -1,0 +1,186 @@
+---
+title: Embed Mailwoman in Hono and Web-Standard servers
+description: Mount Mailwoman's HTTP and OGC API inside a Hono application, run it with serveNode, or adapt its Fetch handler for Next.js, SvelteKit, Bun, and Deno.
+role: guide
+verified-with: "mailwoman, @mailwoman/api, and @mailwoman/api-kit v13.1.0, checked 2026-12-20"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Embed Mailwoman in Hono and Web-Standard servers
+
+`@mailwoman/api` exports `createMailwomanAPI`, which returns a standard Hono (`OpenAPIHono`) application exposing Mailwoman's native routes, OpenAPI 3.1 document, and optional OGC API routes. This is the same application that `mailwoman serve` and the published container image run, so embedding it gives your server identical validation, status codes, and response envelopes without running a separate sidecar process.
+
+## Prerequisites
+
+- <NodeRequirement />.
+- An existing Hono, Next.js (Node.js runtime), SvelteKit, Bun, or Deno project.
+- Optional: local geographic databases pulled with `mailwoman data pull places` if you need `/geocode`, `/batch`, or `/reverse`. Without local data, `/parse`, `/parse/batch`, `/format`, and `/health` still work from the bundled model weights.
+
+Install `mailwoman` and `@mailwoman/api`, plus `@mailwoman/api-kit` if you want Mailwoman's Node.js listener helper:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/api @mailwoman/api-kit hono
+```
+
+## 1. Create the shared engine once at startup
+
+`createServeEngine` from `mailwoman/engine/api` loads the neural weights and opens any databases found under `$MAILWOMAN_DATA_ROOT` (or `$MAILWOMAN_CANDIDATE_DB` / `$MAILWOMAN_WOF_DB`) once at process boot. Build a reusable module so your routes share one loaded model and SQLite pool:
+
+```ts
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import { createServeEngine } from "mailwoman/engine/api"
+import { createStatelessOGCEngine } from "mailwoman/engine/ogc"
+
+export async function createGeoApp() {
+	const serveEngine = await createServeEngine({ countryScope: "none" })
+	const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
+
+	const api = createMailwomanAPI(
+		{
+			health,
+			...(parse ? { parse } : {}),
+			...(parseBatch ? { parseBatch } : {}),
+			...(geocode ? { geocode } : {}),
+			...(batch ? { batch } : {}),
+			...(reverse ? { reverse } : {}),
+		},
+		{
+			// Disable built-in CORS when your outer Hono app or reverse proxy manages CORS headers.
+			cors: false,
+			docInfo: MAILWOMAN_API_DOC_INFO,
+			ogc: {
+				engine: serveEngine.ogc?.engine ?? createStatelessOGCEngine(),
+				serveItems: serveEngine.ogc?.serveItems ?? false,
+			},
+		}
+	)
+
+	return { api, serveEngine }
+}
+```
+
+Inspect `serveEngine.preflight.ok` at startup if your service should refuse to boot without a gazetteer. When `serveEngine.preflight.ok` is `false`, `geocode`, `batch`, and `reverse` are omitted from `serveEngine.engine`, and `@mailwoman/api` answers `503` on those routes while keeping `/parse`, `/parse/batch`, and `/format` active.
+
+## 2. Mount inside an existing Hono application
+
+Attach the Mailwoman Hono app under a route prefix with `app.route`, placing authentication or rate-limiting middleware ahead of it:
+
+```ts
+import { serveNode } from "@mailwoman/api-kit"
+import { Hono } from "hono"
+
+import { createGeoApp } from "./geo-app.ts"
+
+const { api, serveEngine } = await createGeoApp()
+const app = new Hono()
+
+app.use("/geo/*", async (_c, next) => {
+	// Place your own authentication or tenant checks here.
+	await next()
+})
+
+app.route("/geo", api)
+
+const handle = await serveNode({
+	fetch: app.fetch,
+	port: 8080,
+	hostname: "127.0.0.1",
+})
+
+let draining = false
+
+function shutdown(): void {
+	if (draining) return
+	draining = true
+
+	void handle[Symbol.asyncDispose]().then(() => serveEngine[Symbol.asyncDispose]())
+}
+
+process.on("SIGINT", shutdown)
+process.on("SIGTERM", shutdown)
+```
+
+Verify the mounted endpoints:
+
+```sh
+curl -s http://127.0.0.1:8080/geo/health
+curl -s -X POST http://127.0.0.1:8080/geo/parse \
+  -H "content-type: application/json" \
+  -d '{"address":"350 5th Ave, New York, NY 10118"}'
+```
+
+## 3. Use `api.fetch` in Next.js, SvelteKit, Bun, or Deno
+
+Because `createMailwomanAPI` returns a Web-Standard Fetch handler (`(request: Request) => Response | Promise<Response>`), you can delegate directly from any framework that runs on a Node-compatible runtime with filesystem access to the weights and SQLite databases.
+
+### Next.js App Router (Node.js runtime)
+
+Pin the route handler to `runtime = "nodejs"` and cache the startup promise on `globalThis` so development hot reloads reuse one engine instead of reloading weights on every edit:
+
+```ts
+import { Hono } from "hono"
+
+import { createGeoApp } from "@/lib/geo-app"
+
+/**
+ * Pins the Next.js route handler to the Node.js runtime so local weights and SQLite files can be read.
+ */
+export const runtime = "nodejs"
+
+const globalForMailwoman = globalThis as typeof globalThis & {
+	__mailwomanApp?: Promise<Hono>
+}
+
+function getApp(): Promise<Hono> {
+	globalForMailwoman.__mailwomanApp ??= createGeoApp().then(({ api }) =>
+		new Hono().basePath("/api/geo").route("/", api)
+	)
+
+	return globalForMailwoman.__mailwomanApp
+}
+
+async function handle(request: Request): Promise<Response> {
+	const app = await getApp()
+
+	return app.fetch(request)
+}
+
+export function GET(request: Request): Promise<Response> {
+	return handle(request)
+}
+
+export function POST(request: Request): Promise<Response> {
+	return handle(request)
+}
+```
+
+Save this handler at `app/api/geo/[[...route]]/route.ts` to expose `/api/geo/parse`, `/api/geo/geocode`, `/api/geo/batch`, `/api/geo/reverse`, `/api/geo/format`, `/api/geo/health`, and `/api/geo/openapi.json`.
+
+### Bun, Deno, or SvelteKit
+
+- **Bun:** export `export default { port: 8080, fetch: app.fetch }` from your server entrypoint.
+- **Deno:** pass `app.fetch` to `Deno.serve({ port: 8080 }, app.fetch)`.
+- **SvelteKit:** forward requests from a `+server.ts` catch-all route using `const mounted = new Hono().basePath("/api/geo").route("/", api)` and `return mounted.fetch(event.request)`.
+
+Serverless and edge isolates without local disk access (such as Cloudflare Workers) can't open multi-gigabyte local SQLite files directly. For edge or browser-hosted serving, use the WebAssembly SIMD runtime and HTTP range reader documented in [Browser runtime and binary artifacts](../reference/browser-runtime.mdx).
+
+## Options reference
+
+Pass a second options object to `createMailwomanAPI(engine, options)`:
+
+| Option           | Default     | Effect                                                                                                 |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `cors`           | `true`      | Sends `Access-Control-Allow-Origin: *` and handles preflights. Set `false` behind a host app or proxy. |
+| `bodyLimitBytes` | `2 MiB`     | Caps JSON request body size.                                                                           |
+| `batchMax`       | `500`       | Maximum rows accepted by `POST /batch` and `POST /parse/batch` (excess returns `413`).                 |
+| `docInfo`        | `undefined` | Mounts `GET /openapi.json` when set (pass `MAILWOMAN_API_DOC_INFO` for standard metadata).             |
+| `ogc`            | `undefined` | Mounts OGC API Common, Features, Search, and DGGS routes alongside native routes.                      |
+| `osmProtection`  | Enabled     | Per-key rate limit, daily quota, and batch exclusion for OpenStreetMap-sourced results.                |
+
+## Related
+
+- [HTTP API reference](../reference/http.mdx) — full request and response schemas for every native and OGC route.
+- [Embed Mailwoman in Fastify](./embed-in-fastify.mdx) — dedicated Fastify 5 plugin with `fastify.mailwoman` decorator.
+- [Embed Mailwoman in Express and Node HTTP](./embed-in-express.mdx) — Express middleware and direct handler patterns.
+- [Deploy the server in a container](../guides/deploy.mdx) — run the published `ghcr.io/sister-software/mailwoman` image instead of embedding.

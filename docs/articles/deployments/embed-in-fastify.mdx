@@ -1,0 +1,191 @@
+---
+title: Embed Mailwoman in Fastify
+description: Register @mailwoman/fastify in a Fastify 5 application to mount address parsing, geocoding, and POI routes alongside a typed fastify.mailwoman decorator.
+role: guide
+verified-with: "@mailwoman/fastify v13.1.0 and fastify v5, checked 2026-12-20"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Embed Mailwoman in Fastify
+
+`@mailwoman/fastify` is a Fastify 5 plugin that mounts Mailwoman's Zod-validated `/parse`, `/geocode`, `/poi`, and `/health` routes under a prefix of your choice and decorates your Fastify instance with a typed `fastify.mailwoman` API for calling the same engine inside custom handlers.
+
+The plugin initializes its weights and database handles lazily on the first request and disposes of them automatically inside Fastify's `onClose` hook.
+
+## Prerequisites
+
+- <NodeRequirement /> and Fastify 5 (`fastify >= 5`).
+- Optional: local geographic databases pulled with `mailwoman data pull places` if you want coordinates from `/geocode` or `app.mailwoman.geocode`.
+
+Install the plugin alongside Fastify:
+
+```sh npm2yarn
+npm install @mailwoman/fastify fastify
+```
+
+## 1. Register the plugin
+
+Pass a route `prefix` and the path to your candidate gazetteer (`candidateDatabasePath`). If you omit both `candidateDatabasePath` and `resolveDatabasePath`, the plugin runs weights-only: `/parse` works offline and `/geocode` returns parsed components with `lat` and `lon` set to `null`.
+
+```ts
+import mailwomanFastify from "@mailwoman/fastify"
+import Fastify from "fastify"
+
+const app = Fastify({ logger: true })
+
+await app.register(mailwomanFastify, {
+	prefix: "/geo",
+	candidateDatabasePath: "/data/wof/candidate.db",
+})
+
+await app.listen({ port: 8080, host: "127.0.0.1" })
+```
+
+Send a parse or geocode request to the mounted routes:
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/geo/parse \
+  -H "content-type: application/json" \
+  -d '{"address":"350 5th Ave, New York, NY 10118"}'
+
+curl -s -X POST http://127.0.0.1:8080/geo/geocode \
+  -H "content-type: application/json" \
+  -d '{"address":"350 5th Ave, New York, NY 10118"}'
+```
+
+## 2. Call `fastify.mailwoman` in custom routes
+
+The plugin decorates the Fastify instance with `app.mailwoman`, so your own business routes can parse, geocode, or run POI queries without making internal HTTP hops:
+
+```ts
+app.post<{ Body: { shippingAddress: string; country?: string } }>("/orders/validate", async (request, reply) => {
+	const raw = request.body.shippingAddress?.trim()
+
+	if (!raw) return reply.code(400).send({ error: "shippingAddress is required" })
+
+	const geocoded = await app.mailwoman.geocode(
+		raw,
+		request.body.country ? { defaultCountry: request.body.country } : undefined
+	)
+
+	return {
+		components: geocoded.components,
+		coordinates: geocoded.lat != null && geocoded.lon != null ? { lat: geocoded.lat, lon: geocoded.lon } : null,
+		resolutionTier: geocoded.resolution_tier,
+	}
+})
+```
+
+Available decorator methods:
+
+- `app.mailwoman.parse(text, opts?)` — returns `{ input, components, tree, debug, path }`.
+- `app.mailwoman.geocode(text, opts?)` — returns `GeocodeResult`; accepts per-request `inputMode`, `defaultCountry`, `hardCountry`, `bias`, `parentPlace`, `outcomeHint`, and `outcomeFilter`.
+- `app.mailwoman.poi(query, opts?)` — returns `POISearchResponse`; throws `POINotConfiguredError` unless `poiDatabasePath` was passed at registration.
+
+## 3. Publish OpenAPI docs with `@fastify/swagger`
+
+`@mailwoman/fastify` compiles its route schemas using `fastify-type-provider-zod` inside its own encapsulated plugin scope so it doesn't disturb your host application's validator or serializer compilers. Register `@fastify/swagger` with `jsonSchemaTransform` from `fastify-type-provider-zod` before `@mailwoman/fastify` to include `/parse`, `/geocode`, `/poi`, and `/health` in your generated OpenAPI specification:
+
+```ts
+import swagger from "@fastify/swagger"
+import mailwomanFastify from "@mailwoman/fastify"
+import Fastify from "fastify"
+import { jsonSchemaTransform } from "fastify-type-provider-zod"
+
+const app = Fastify()
+
+await app.register(swagger, {
+	openapi: {
+		info: { title: "Orders API", version: "1.0.0" },
+	},
+	transform: jsonSchemaTransform,
+})
+
+await app.register(mailwomanFastify, {
+	prefix: "/geo",
+	candidateDatabasePath: "/data/wof/candidate.db",
+})
+
+await app.ready()
+const spec = app.swagger()
+
+console.log(Object.keys(spec.paths ?? {}))
+```
+
+## 4. Test Fastify routes without loading weights
+
+Pass a stub `pipeline` option when registering the plugin in unit tests so `app.inject()` exercises your routes, authentication hooks, and schema validation in milliseconds without loading neural weights or SQLite databases:
+
+```ts
+import mailwomanFastify, { type InjectedPipeline } from "@mailwoman/fastify"
+import Fastify from "fastify"
+
+const fakePipeline: InjectedPipeline = async (raw) => ({
+	input: raw,
+	normalized: { raw, normalized: raw, appliedLocale: "en-US" },
+	queryShape: {
+		knownFormats: [],
+		segments: null,
+		characterClass: null,
+		scripts: null,
+		tokenClasses: null,
+		totalLength: raw.length,
+	},
+	locale: { locale: "en-US", confidence: 1, alternatives: [], script: [], evidence: null, source: "caller" },
+	kind: { kind: "structured_address", confidence: 1, alternatives: [], intentMarkers: null },
+	phraseProposals: [],
+	tree: {
+		raw,
+		roots: [{ tag: "postcode", value: "10118", start: 0, end: 5, confidence: 0.99, children: [] }],
+	},
+	poiIntent: null,
+	timing: {},
+	faults: [],
+	intentMarkers: [],
+	path: "full",
+})
+
+const app = Fastify()
+
+await app.register(mailwomanFastify, { prefix: "/geo", pipeline: fakePipeline })
+
+const response = await app.inject({
+	method: "POST",
+	url: "/geo/parse",
+	payload: { address: "10118" },
+})
+
+console.log(response.statusCode, response.json())
+```
+
+When you pass `pipeline`, you own its lifecycle and `@mailwoman/fastify` doesn't dispose of it on shutdown.
+
+## Routes and options
+
+### Mounted routes
+
+| Route           | Body or query              | Response                                                                     |
+| --------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `POST /parse`   | `{ address, input_mode? }` | Parsed components and tree (`debug` is `null`).                              |
+| `GET /parse`    | `?address=`                | Same as `POST /parse`.                                                       |
+| `POST /geocode` | `{ address, input_mode? }` | `GeocodeResult` with coordinate, resolution tier, hierarchy, and candidates. |
+| `POST /poi`     | `{ query }`                | POI intent and results (`501` when `poiDatabasePath` is unset).              |
+| `GET /health`   | None                       | `{ status, uptime_s, version }`.                                             |
+
+### Plugin options
+
+| Option                  | Type               | Purpose                                                                                                     |
+| ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `candidateDatabasePath` | `string`           | Path to `candidate.db`. Enables full geocode sessions across installed layers under `$MAILWOMAN_DATA_ROOT`. |
+| `resolveDatabasePath`   | `string`           | WOF admin database fallback when no candidate gazetteer resolves.                                           |
+| `poiDatabasePath`       | `string`           | Path to `poi.db`. Enables `POST /poi` and `app.mailwoman.poi`.                                              |
+| `locale`                | `string`           | Pin a weights locale for this registration (register twice under separate prefixes for multiple locales).   |
+| `prefix`                | `string`           | Route prefix such as `"/geo"`.                                                                              |
+| `pipeline`              | `InjectedPipeline` | Pre-built parse function or test double. Skips weight and gazetteer loading.                                |
+
+## Related
+
+- [Deployments overview](./index.mdx) — compare framework plugins, containers, and browser execution.
+- [Embed Mailwoman in Hono and Web-Standard servers](./embed-in-hono.mdx) — mount the full HTTP and OGC API app via `@mailwoman/api`.
+- [HTTP API reference](../reference/http.mdx) — complete field-by-field request and response schemas.
