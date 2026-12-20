@@ -5,7 +5,8 @@ import { tileUnitMeters } from "@mailwoman/cartographer/tiles/coords"
 import { describe, expect, test } from "vitest"
 
 import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
-import { buildTreeArchetypes, classifyTreeInstance, TREE_ARCHETYPE_COUNT } from "#scene/trees/archetypes"
+import { classifyTreeInstance } from "#scene/trees/archetypes"
+import { FoliageArchetypeID } from "#scene/trees/foliage-pack"
 import { scatterForestTreesForTile } from "#scene/trees/forest-scatter"
 import { buildTilePolygonGrid, indexPolygons, nearestPolygonEdgeDistanceMeters } from "#scene/trees/polygon-mask"
 import { buildRoadCarriagewayMask, isPointOnRoadCarriageway } from "#scene/trees/road-mask"
@@ -66,13 +67,18 @@ describe("tileUnitMeters", () => {
 })
 
 describe("tree species classification, road masking, and forest scatter", () => {
-	test("builds all 8 archetypes and never turns explicitly broadleaved trees into conifers at 51.5°N", () => {
-		expect(buildTreeArchetypes()).toHaveLength(TREE_ARCHETYPE_COUNT)
+	test("never turns explicitly broadleaved trees into conifers at 51.5°N", () => {
+		const conifers = new Set<number>([
+			FoliageArchetypeID.Cypress,
+			FoliageArchetypeID.DrylandEvergreen,
+			FoliageArchetypeID.Larch,
+			FoliageArchetypeID.OpenPine,
+			FoliageArchetypeID.Spruce,
+		])
 
 		for (let i = 0; i < 40; i++) {
 			const cls = classifyTreeInstance(-0.106 + i * 0.0003, 51.528 + i * 0.0002, 8, 5, "broadleaved")
-			// Conifer archetypes are indices 6 and 7.
-			expect(cls.archetype).toBeLessThan(6)
+			expect(conifers.has(cls.archetype)).toBe(false)
 		}
 	})
 

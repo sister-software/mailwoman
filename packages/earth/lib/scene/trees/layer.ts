@@ -28,13 +28,8 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
 import { highPitchTreeHorizonMeters } from "../horizon-haze/pitch.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
-import {
-	buildTreeArchetypes,
-	TREE_FOLIAGE_PALETTE,
-	TREE_VERTEX_STRIDE,
-	type TreeArchetypePair,
-	type TreeDetailGeometry,
-} from "./archetypes.ts"
+import { TREE_FOLIAGE_PALETTE, TREE_VERTEX_STRIDE, type FoliageMeshGeometry } from "./archetypes.ts"
+import { type DecodedFoliageArchetype, decodeFoliagePack, FOLIAGE_PACK_URL } from "./foliage-pack.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
 import {
 	prepareTreeStageSnapshot,
@@ -94,7 +89,7 @@ const TRUNK_COLLAPSE_MIN_PITCH = 8
  */
 const TRUNK_COLLAPSE_FULL_PITCH = 34
 
-interface UploadedDetailMesh {
+interface UploadedFoliageMesh {
 	vbo: WebGLBuffer
 	ibo: WebGLBuffer
 	shadowIndexCount: number
@@ -103,18 +98,35 @@ interface UploadedDetailMesh {
 	bodyTriangleCount: number
 }
 
-interface UploadedArchetype {
-	low: UploadedDetailMesh
-	high: UploadedDetailMesh
-}
-
 interface TileArchetypeBatch {
 	archetype: number
 	instanceBuffer: WebGLBuffer
-	lowVAO: WebGLVertexArrayObject
-	highVAO: WebGLVertexArrayObject
+	vao: WebGLVertexArrayObject
+	vaoReady: boolean
 	count: number
 	bytes: number
+}
+
+let cachedFoliagePackPromise: Promise<readonly DecodedFoliageArchetype[]> | null = null
+
+function loadFoliagePack(): Promise<readonly DecodedFoliageArchetype[]> {
+	if (!cachedFoliagePackPromise) {
+		cachedFoliagePackPromise = fetch(FOLIAGE_PACK_URL)
+			.then(async (response) => {
+				if (!response.ok) {
+					throw new Error(`Failed to fetch foliage pack (${response.status})`)
+				}
+
+				return decodeFoliagePack(await response.arrayBuffer())
+			})
+			.catch((error: unknown) => {
+				cachedFoliagePackPromise = null
+
+				throw error
+			})
+	}
+
+	return cachedFoliagePackPromise
 }
 
 const TILE_FADE_IN_MS = 250
@@ -174,8 +186,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		detailHighWeight: 0,
 	}
 
-	#archetypePairs: readonly TreeArchetypePair[] = buildTreeArchetypes()
-	#meshes: UploadedArchetype[] = []
+	#meshes: UploadedFoliageMesh[] = []
+	#packRequested = false
+	#removed = false
 	#map: MapLibreMap | null = null
 	#gl: WebGL2RenderingContext | null = null
 	#variant = ""
@@ -202,11 +215,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
-
-		this.#meshes = this.#archetypePairs.map((pair) => ({
-			low: this.#uploadStaticMesh(gl, pair.low),
-			high: this.#uploadStaticMesh(gl, pair.high),
-		}))
+		this.#removed = false
+		this.#packRequested = false
 
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
@@ -215,10 +225,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		map.on("idle", this.#onIdle)
 		;(globalThis as { __mailwomanTrees3d?: InstancedTreesStats }).__mailwomanTrees3d = this.stats
 		this.#hideExtrudedTreeLayers(map)
+
+		if (map.getZoom() >= TREE_MIN_ZOOM - 0.5) {
+			this.#ensureFoliagePack()
+		}
+
 		this.#scheduleSync()
 	}
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
+		this.#removed = true
 		cancelAnimationFrame(this.#syncFrame)
 		map.off("sourcedata", this.#onSourceData)
 		map.off("styledata", this.#onStyleData)
@@ -242,10 +258,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		this.#clearTiles(gl)
 
 		for (const mesh of this.#meshes) {
-			gl.deleteBuffer(mesh.low.vbo)
-			gl.deleteBuffer(mesh.low.ibo)
-			gl.deleteBuffer(mesh.high.vbo)
-			gl.deleteBuffer(mesh.high.ibo)
+			gl.deleteBuffer(mesh.vbo)
+			gl.deleteBuffer(mesh.ibo)
 		}
 
 		this.#meshes = []
@@ -259,7 +273,40 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		this.#gl = null
 	}
 
-	#uploadStaticMesh(gl: WebGL2RenderingContext, geom: TreeDetailGeometry): UploadedDetailMesh {
+	#ensureFoliagePack(): void {
+		if (this.#packRequested || this.#meshes.length) return
+
+		this.#packRequested = true
+
+		void loadFoliagePack()
+			.then((archetypes) => {
+				if (this.#removed || !this.#gl || !this.#map) return
+
+				this.#meshes = archetypes.map((entry) => this.#uploadStaticMesh(this.#gl!, entry.geometry))
+				this.#rebuildAllVAOs(this.#gl)
+				this.#map.triggerRepaint()
+			})
+			.catch(() => {
+				this.#packRequested = false
+			})
+	}
+
+	#rebuildAllVAOs(gl: WebGL2RenderingContext): void {
+		const program = this.#program
+
+		if (!program || !this.#meshes.length) return
+
+		for (const tile of this.#tiles.values()) {
+			for (const batch of tile.batches) {
+				gl.deleteVertexArray(batch.vao)
+				const mesh = this.#meshes[batch.archetype]!
+				batch.vao = this.#createBatchVAO(gl, program, mesh, batch.instanceBuffer)
+				batch.vaoReady = true
+			}
+		}
+	}
+
+	#uploadStaticMesh(gl: WebGL2RenderingContext, geom: FoliageMeshGeometry): UploadedFoliageMesh {
 		const vbo = gl.createBuffer()!
 		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
 		gl.bufferData(gl.ARRAY_BUFFER, geom.vertices, gl.STATIC_DRAW)
@@ -281,7 +328,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#createBatchVAO(
 		gl: WebGL2RenderingContext,
 		program: TreeProgram,
-		mesh: UploadedDetailMesh,
+		mesh: UploadedFoliageMesh,
 		instanceBuffer: WebGLBuffer
 	): WebGLVertexArrayObject {
 		const vao = gl.createVertexArray()!
@@ -340,17 +387,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const program = linkTreeProgram(gl, prelude + TREE_VERTEX_SHADER, TREE_FRAGMENT_SHADER)
 		this.#program = program
 		this.#variant = shaderData.variantName
-
-		// Rebuild VAOs against the new program's attribute locations while keeping static instance buffers intact.
-		for (const tile of this.#tiles.values()) {
-			for (const batch of tile.batches) {
-				gl.deleteVertexArray(batch.lowVAO)
-				gl.deleteVertexArray(batch.highVAO)
-				const mesh = this.#meshes[batch.archetype]!
-				batch.lowVAO = this.#createBatchVAO(gl, program, mesh.low, batch.instanceBuffer)
-				batch.highVAO = this.#createBatchVAO(gl, program, mesh.high, batch.instanceBuffer)
-			}
-		}
+		this.#rebuildAllVAOs(gl)
 	}
 
 	#resolveSourceID(map: MapLibreMap): string | null {
@@ -679,16 +716,16 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer)
 			gl.bufferData(gl.ARRAY_BUFFER, packed, gl.STATIC_DRAW)
 
-			const mesh = this.#meshes[archetype]!
+			const mesh = this.#meshes[archetype]
 			const program = this.#program
-			const lowVAO = program ? this.#createBatchVAO(gl, program, mesh.low, instanceBuffer) : gl.createVertexArray()!
-			const highVAO = program ? this.#createBatchVAO(gl, program, mesh.high, instanceBuffer) : gl.createVertexArray()!
+			const vaoReady = Boolean(program && mesh)
+			const vao = vaoReady ? this.#createBatchVAO(gl, program!, mesh!, instanceBuffer) : gl.createVertexArray()!
 
 			batches.push({
 				archetype,
 				instanceBuffer,
-				lowVAO,
-				highVAO,
+				vao,
+				vaoReady,
 				count: list.length,
 				bytes: packed.byteLength,
 			})
@@ -718,8 +755,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 	#releaseTile(gl: WebGL2RenderingContext, tile: ResidentTreeTile): void {
 		for (const batch of tile.batches) {
-			gl.deleteVertexArray(batch.lowVAO)
-			gl.deleteVertexArray(batch.highVAO)
+			gl.deleteVertexArray(batch.vao)
 			gl.deleteBuffer(batch.instanceBuffer)
 		}
 
@@ -768,22 +804,17 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (!state.visible) return
 
+		this.#ensureFoliagePack()
+
+		if (!this.#meshes.length) return
+
 		this.#frame++
 		const hadProgram = this.#program !== null
 		this.#ensureProgram(gl, args.shaderData)
 		const program = this.#program!
 
-		// If tiles uploaded before the first render created the shader program, rebuild their VAOs now.
 		if (!hadProgram && this.#tiles.size) {
-			for (const tile of this.#tiles.values()) {
-				for (const batch of tile.batches) {
-					gl.deleteVertexArray(batch.lowVAO)
-					gl.deleteVertexArray(batch.highVAO)
-					const mesh = this.#meshes[batch.archetype]!
-					batch.lowVAO = this.#createBatchVAO(gl, program, mesh.low, batch.instanceBuffer)
-					batch.highVAO = this.#createBatchVAO(gl, program, mesh.high, batch.instanceBuffer)
-				}
-			}
+			this.#rebuildAllVAOs(gl)
 		}
 
 		const visible = this.#visibleTiles()
@@ -882,8 +913,9 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 					anyTileFading = true
 				}
 
-				const lowOpacity = state.lowWeight * tileFade
-				const highOpacity = state.highWeight * tileFade
+				const opacity = state.globalOpacity * tileFade
+
+				if (opacity <= MIN_DRAW_OPACITY) continue
 
 				this.#mainMatrix.set(data.mainMatrix)
 				this.#fallbackMatrix.set(data.fallbackMatrix)
@@ -898,53 +930,31 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 				const camTileX = (cam.x * TREE_TILE_SCALE - (x + wrap * TREE_TILE_SCALE)) * TREE_TILE_EXTENT
 				const camTileY = (cam.y * TREE_TILE_SCALE - y) * TREE_TILE_EXTENT
 				gl.uniform3f(uniform("u_camera_tile"), camTileX, camTileY, cam.altitudeMeters)
+				gl.uniform1f(uniform("u_detail_opacity"), opacity)
+				gl.uniform1i(uniform("u_detail_invert"), 0)
 
 				for (const batch of tile.batches) {
+					if (!batch.vaoReady) continue
+
 					const activeCount = Math.min(batch.count, Math.max(1, Math.ceil(batch.count * state.density)))
 					const mesh = this.#meshes[batch.archetype]!
 					gl.uniform1f(uniform("u_total_instances"), batch.count)
+					gl.bindVertexArray(batch.vao)
 
-					if (lowOpacity > MIN_DRAW_OPACITY) {
-						gl.uniform1f(uniform("u_detail_opacity"), lowOpacity)
-						gl.uniform1i(uniform("u_detail_invert"), 0)
-						gl.bindVertexArray(batch.lowVAO)
-
-						if (shadowPass) {
-							gl.drawElementsInstanced(gl.TRIANGLES, mesh.low.shadowIndexCount, gl.UNSIGNED_SHORT, 0, activeCount)
-						} else {
-							gl.drawElementsInstanced(
-								gl.TRIANGLES,
-								mesh.low.bodyIndexCount,
-								gl.UNSIGNED_SHORT,
-								mesh.low.bodyIndexOffsetBytes,
-								activeCount
-							)
-
-							trianglesDrawn += activeCount * mesh.low.bodyTriangleCount
+					if (shadowPass) {
+						if (mesh.shadowIndexCount > 0) {
+							gl.drawElementsInstanced(gl.TRIANGLES, mesh.shadowIndexCount, gl.UNSIGNED_SHORT, 0, activeCount)
 						}
-					}
+					} else {
+						gl.drawElementsInstanced(
+							gl.TRIANGLES,
+							mesh.bodyIndexCount,
+							gl.UNSIGNED_SHORT,
+							mesh.bodyIndexOffsetBytes,
+							activeCount
+						)
 
-					if (highOpacity > MIN_DRAW_OPACITY) {
-						gl.uniform1f(uniform("u_detail_opacity"), highOpacity)
-						gl.uniform1i(uniform("u_detail_invert"), 1)
-						gl.bindVertexArray(batch.highVAO)
-
-						if (shadowPass) {
-							gl.drawElementsInstanced(gl.TRIANGLES, mesh.high.shadowIndexCount, gl.UNSIGNED_SHORT, 0, activeCount)
-						} else {
-							gl.drawElementsInstanced(
-								gl.TRIANGLES,
-								mesh.high.bodyIndexCount,
-								gl.UNSIGNED_SHORT,
-								mesh.high.bodyIndexOffsetBytes,
-								activeCount
-							)
-
-							trianglesDrawn += activeCount * mesh.high.bodyTriangleCount
-						}
-					}
-
-					if (!shadowPass) {
+						trianglesDrawn += activeCount * mesh.bodyTriangleCount
 						treesDrawn += activeCount
 					}
 				}
