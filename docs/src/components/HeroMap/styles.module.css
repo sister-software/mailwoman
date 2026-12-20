@@ -2,23 +2,54 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * The hero map's landmark drop-pin marker.
+ * The hero map's landmark drop-pin marker and scaled target venue label.
  */
+
+.markerAnchor {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
 
 .marker {
 	display: block;
-	width: 18px;
-	height: 18px;
+	width: 16px;
+	height: 16px;
 	border-radius: 50%;
 	background: var(--mw-color-magenta);
 	border: 3px solid var(--ss-color-white);
 	box-shadow: 0 0 0 2px var(--mw-color-navy);
-	animation: drop 600ms ease-out;
+	animation: drop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.venueLabel {
+	position: absolute;
+	inset-inline-start: 24px;
+	top: 50%;
+	padding: 0.25rem 0.6rem;
+	border: 1.5px solid var(--mw-color-navy);
+	border-radius: var(--ss-radius-global, 4px);
+	background: color-mix(in srgb, var(--ss-color-white) 95%, transparent);
+	color: var(--mw-color-navy);
+	font-family: var(--ss-font-family-display, var(--ifm-font-family-base));
+	font-size: 0.92rem;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	box-shadow: 0 4px 14px rgb(10 18 42 / 0.22);
+	transform-origin: left center;
+	transform: translateY(-50%) scale(1);
+	animation: venueScaleIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:global([dir="rtl"]) .venueLabel {
+	transform-origin: right center;
 }
 
 @keyframes drop {
 	from {
-		transform: scale(2.5);
+		transform: scale(2.1);
 		opacity: 0;
 	}
 
@@ -28,8 +59,21 @@
 	}
 }
 
+@keyframes venueScaleIn {
+	from {
+		opacity: 0;
+		transform: translateY(-50%) scale(0.68);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(-50%) scale(1);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.marker {
+	.marker,
+	.venueLabel {
 		animation: none;
 	}
 }

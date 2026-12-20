@@ -13,9 +13,10 @@ import {
 	normalizeBasemapLanguage,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
+import { OceanPalette } from "@mailwoman/cartographer/base/ocean"
 import { HillshadeTileSetID } from "@mailwoman/cartographer/base/terrain"
-import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
-import type { StyleSpecification } from "maplibre-gl"
+import { GuideMapLight, GuideMapPalette, GuideMapSky } from "@mailwoman/cartographer/base/theme"
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl"
 
 /**
  * Vector source ID for the hosted Protomaps planet basemap used by documentation maps.
@@ -99,9 +100,67 @@ export function createDocsBasemapStyle({
 	})
 }
 
+const HERO_EXCLUDED_SOURCE_LAYERS = new Set(["pois", "facilities"])
+
 /**
- * Builds Earth's default split-tileset Mercator style for the homepage hero map,
- * omitting DEM terrain hillshade and 3D building/tree extrusions.
+ * Replaces a zoom-driven `interpolate` text-size expression with its middle stop's value
+ * so labels stay at a steady size during animated dives instead of expanding and contracting.
+ */
+function stabilizeZoomExpression(value: unknown): unknown {
+	if (!Array.isArray(value) || value[0] !== "interpolate") return value
+
+	const input = value[2]
+
+	if (!Array.isArray(input) || input[0] !== "zoom") return value
+
+	const stopCount = Math.floor((value.length - 3) / 2)
+
+	if (stopCount <= 0) return value
+
+	const midStop = Math.floor(stopCount / 2)
+
+	return value[3 + midStop * 2 + 1]
+}
+
+function adaptHeroLayer(layer: LayerSpecification): LayerSpecification {
+	if (layer.type === "background") {
+		return {
+			...layer,
+			paint: {
+				...layer.paint,
+				"background-color": ["interpolate", ["linear"], ["zoom"], 6.5, OceanPalette.abyss, 7.5, GuideMapPalette.ground],
+			},
+		}
+	}
+
+	if (layer.type === "symbol") {
+		const layout = layer.layout ? { ...layer.layout } : undefined
+
+		if (layout && "text-size" in layout) {
+			layout["text-size"] = stabilizeZoomExpression(layout["text-size"]) as (typeof layout)["text-size"]
+		}
+
+		if (layout && "text-letter-spacing" in layout) {
+			layout["text-letter-spacing"] = stabilizeZoomExpression(
+				layout["text-letter-spacing"]
+			) as (typeof layout)["text-letter-spacing"]
+		}
+
+		return {
+			...layer,
+			...(layout ? { layout } : {}),
+		}
+	}
+
+	return layer
+}
+
+/**
+ * Builds Earth's default split-tileset Mercator style for the homepage hero map.
+ *
+ * Omits DEM terrain hillshade, 3D extrusions, and non-target POI/venue labels.
+ * Transitions the unloaded-tile background to warm ground above z7 and freezes symbol
+ * text sizes so labels fade in without growing or contracting during dives.
  */
 export function createHeroBasemapStyle(lang = "en"): StyleSpecification {
 	const style = new StyleSpecificationComposer({
@@ -151,21 +210,29 @@ export function createHeroBasemapStyle(lang = "en"): StyleSpecification {
 		},
 	}).toJSON()
 
-	const layers = style.layers.filter((layer) => {
-		if (layer.type === "fill-extrusion") return false
+	const layers = style.layers
+		.filter((layer) => {
+			if (layer.type === "fill-extrusion") return false
 
-		if ("source" in layer) {
-			if (layer.source === HillshadeTileSetID || layer.source === MailwomanTreesTileSetID) return false
+			if (layer.id.startsWith("pois") || layer.id === "address_label") return false
 
-			if ("source-layer" in layer) {
-				const available = HERO_VECTOR_SOURCE_LAYERS.get(layer.source)
+			if ("source" in layer) {
+				if (layer.source === HillshadeTileSetID || layer.source === MailwomanTreesTileSetID) return false
 
-				if (available && !available.has(String(layer["source-layer"]))) return false
+				if ("source-layer" in layer) {
+					const sourceLayer = String(layer["source-layer"])
+
+					if (HERO_EXCLUDED_SOURCE_LAYERS.has(sourceLayer)) return false
+
+					const available = HERO_VECTOR_SOURCE_LAYERS.get(layer.source)
+
+					if (available && !available.has(sourceLayer)) return false
+				}
 			}
-		}
 
-		return true
-	})
+			return true
+		})
+		.map(adaptHeroLayer)
 
 	return {
 		...style,
