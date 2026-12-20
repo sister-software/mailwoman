@@ -387,26 +387,16 @@ export class AddressKeyLookup {
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale)
 
-		// Step 1: exact / existing streetKeyVariants (zero extra queries on exact hits).
-		for (let i = 0; i < variants.length; i++) {
-			const street = variants[i]!
+		const numberForms = [...houseNumberForms(number, this.#locale)]
 
-			if (!street) continue
+		const nonEmptyVariants = variants
+			.map((street, index) => ({ street, streetMatch: (index === 0 ? "written" : "respelled") as StreetMatchKind }))
+			.filter((entry) => entry.street.length > 0)
 
-			for (const form of houseNumberForms(number, this.#locale)) {
-				const answer = await this.#ladder(query, street, form.number)
+		// Step 1 probes each scope level across all street variants before dropping to a coarser level.
+		const stepOne = await this.#stepOneLadder(query, nonEmptyVariants, numberForms)
 
-				if (answer) {
-					return {
-						...answer,
-						matchedNumber: form.number,
-						numberMatch: form.match,
-						matchedStreet: street,
-						streetMatch: i === 0 ? "written" : "respelled",
-					}
-				}
-			}
-		}
+		if (stepOne) return stepOne
 
 		const canon = canonicalStreetKey(query.street, surfaceLocale)
 
@@ -939,53 +929,82 @@ export class AddressKeyLookup {
 		return null
 	}
 
-	async #ladder(
+	async #stepOneLadder(
 		query: AddressKeyQuery,
-		street: string,
-		number: string
-	): Promise<{ level: AddressKeyLevel; hits: AddressKeyHit[] } | null> {
-		const postcode = addressPostcodeKey(this.#country, query.postcode)
-
-		if (postcode) {
-			const hits = await this.#scoped("key_postcode", AddressKeyLevel.Postcode, postcode, street, number)
-
-			if (hits.length) return { level: AddressKeyLevel.Postcode, hits }
+		variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
+		numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>
+	): Promise<AddressKeyAnswer | null> {
+		const scope = {
+			postcode: addressPostcodeKey(this.#country, query.postcode),
+			localityKeys: (query.localities ?? []).map((l) => normalizeLocalityForKey(l)).filter((key) => key.length > 0),
+			placeIDs: (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0),
+			subregion: query.subregion?.trim() ? normalizeLocalityForKey(query.subregion) : "",
 		}
 
-		for (const locality of query.localities ?? []) {
-			const key = normalizeLocalityForKey(locality)
+		const hasPlace = scope.placeIDs.length > 0 && (await this.#optionalTables()).has("key_place")
 
-			if (!key) continue
-			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number)
+		const levels: AddressKeyLevel[] = [
+			...(scope.postcode ? [AddressKeyLevel.Postcode] : []),
+			...(scope.localityKeys.length ? [AddressKeyLevel.Locality] : []),
+			...(hasPlace ? [AddressKeyLevel.Place] : []),
+			...(scope.subregion ? [AddressKeyLevel.Subregion] : []),
+			AddressKeyLevel.Region,
+		]
 
-			if (hits.length) return { level: AddressKeyLevel.Locality, hits }
-		}
+		for (const level of levels) {
+			for (const { street, streetMatch } of variants) {
+				for (const form of numberForms) {
+					const hits = await this.#probeLevel(level, street, form.number, scope)
 
-		if (query.placeIDs?.length) {
-			const tables = await this.#optionalTables()
-
-			if (tables.has("key_place")) {
-				for (const wofID of query.placeIDs) {
-					if (!Number.isSafeInteger(wofID) || wofID <= 0) continue
-
-					const rows = await this.#runner.query<KeyRow>(
-						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
-						[wofID, street, number]
-					)
-
-					if (rows.length) {
-						return { level: AddressKeyLevel.Place, hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)) }
+					if (hits.length) {
+						return {
+							level,
+							hits,
+							matchedNumber: form.number,
+							numberMatch: form.match,
+							matchedStreet: street,
+							streetMatch,
+						}
 					}
 				}
 			}
 		}
 
-		const subregion = query.subregion?.trim() ? normalizeLocalityForKey(query.subregion) : ""
+		return null
+	}
 
-		if (subregion) {
-			const hits = await this.#scoped("key_subregion", AddressKeyLevel.Subregion, subregion, street, number)
+	async #probeLevel(
+		level: AddressKeyLevel,
+		street: string,
+		number: string,
+		scope: { postcode: string | null; localityKeys: readonly string[]; placeIDs: readonly number[]; subregion: string }
+	): Promise<AddressKeyHit[]> {
+		if (level === AddressKeyLevel.Postcode) return this.#scoped("key_postcode", level, scope.postcode!, street, number)
 
-			if (hits.length) return { level: AddressKeyLevel.Subregion, hits }
+		if (level === AddressKeyLevel.Subregion)
+			return this.#scoped("key_subregion", level, scope.subregion, street, number)
+
+		if (level === AddressKeyLevel.Locality) {
+			for (const key of scope.localityKeys) {
+				const hits = await this.#scoped("key_locality", level, key, street, number)
+
+				if (hits.length) return hits
+			}
+
+			return []
+		}
+
+		if (level === AddressKeyLevel.Place) {
+			for (const wofID of scope.placeIDs) {
+				const rows = await this.#runner.query<KeyRow>(
+					`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
+					[wofID, street, number]
+				)
+
+				if (rows.length) return rows.map((row) => toHit(row, level))
+			}
+
+			return []
 		}
 
 		const rows = await this.#runner.query<KeyRow>(
@@ -993,9 +1012,7 @@ export class AddressKeyLookup {
 			[street, number]
 		)
 
-		return rows.length
-			? { level: AddressKeyLevel.Region, hits: rows.map((row) => toHit(row, AddressKeyLevel.Region)) }
-			: null
+		return rows.map((row) => toHit(row, level))
 	}
 
 	async #scoped(

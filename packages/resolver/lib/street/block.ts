@@ -47,12 +47,30 @@ export function firstNonEmptyOfTag(roots: readonly AddressNode[], tag: AddressNo
 }
 
 /**
+ * Returns the first node with `tag` whose trimmed value is non-empty
+ * and that resolved to coordinates, or `null`.
+ */
+function firstResolvedOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
+	for (const node of walkNodes(roots)) {
+		if (node.tag === tag && node.value.trim() && node.lat != null && node.lon != null) return node
+	}
+
+	return null
+}
+
+/**
  * Collects locality, postcode, administrative hierarchy, and bounding-box scope
  * from a parsed tree for {@link applyAddressPoint}.
  */
 export function collectAddressPointScope(roots: readonly AddressNode[], isBlockAddress: boolean): AddressPointScope {
 	const localityNode = firstNonEmptyOfTag(roots, "locality")
-	const spatialLocalityNode = localityNode ?? (isBlockAddress ? firstNonEmptyOfTag(roots, "municipality") : null)
+	const baseSpatialNode = localityNode ?? (isBlockAddress ? firstNonEmptyOfTag(roots, "municipality") : null)
+
+	const spatialLocalityNode =
+		baseSpatialNode?.lat != null && baseSpatialNode.lon != null
+			? baseSpatialNode
+			: (firstResolvedOfTag(roots, "dependent_locality") ?? baseSpatialNode)
+
 	const locality = localityNode?.value.trim()
 	const postcode = firstNonEmptyOfTag(roots, "postcode")?.value.trim()
 
@@ -79,12 +97,28 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 
 			const value = node.value.trim()
 
-			if (tag !== "municipality" && value && !seenLocalities.has(value)) {
-				seenLocalities.add(value)
-				localities.push(value)
+			if (tag !== "municipality" && value) {
+				const valueKey = value.toLowerCase()
 
-				if (tag === "dependent_locality") {
-					dependentLocalities.push(value)
+				if (!seenLocalities.has(valueKey)) {
+					seenLocalities.add(valueKey)
+					localities.push(value)
+
+					if (tag === "dependent_locality") {
+						dependentLocalities.push(value)
+					}
+				}
+
+				const resolvedName =
+					typeof node.metadata?.["resolver_name"] === "string" ? node.metadata["resolver_name"].trim() : ""
+
+				if (resolvedName) {
+					const resolvedKey = resolvedName.toLowerCase()
+
+					if (!seenLocalities.has(resolvedKey)) {
+						seenLocalities.add(resolvedKey)
+						localities.push(resolvedName)
+					}
 				}
 			}
 

@@ -154,6 +154,9 @@ test("matchCountry recognizes Mongolian, Kyrgyz, Uzbek, and Ethiopian endonyms",
 	expect(matchCountry("Кыргызстан")).toEqual({ iso2: "KG", canonical: "Kyrgyzstan", matched: "Кыргызстан" })
 	expect(matchCountry("O'zbekiston")).toEqual({ iso2: "UZ", canonical: "Uzbekistan", matched: "O'zbekiston" })
 	expect(matchCountry("ኢትዮጵያ")).toEqual({ iso2: "ET", canonical: "Ethiopia", matched: "ኢትዮጵያ" })
+	expect(matchCountry("Vietnam")?.iso2).toBe("VN")
+	expect(matchCountry("Việt Nam")?.iso2).toBe("VN")
+	expect(resolveCountryISO2("Vietnam")).toBe("VN")
 })
 
 test("resolveCountryISO2 resolves all 249 ISO alpha-2 codes without expanding isCountryToken", () => {

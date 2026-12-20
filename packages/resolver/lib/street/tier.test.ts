@@ -2004,4 +2004,111 @@ describe("placement, opt-in positions, and source_snapshot_date forwarding", () 
 
 		expect(lilleRoots[0]!.metadata?.["resolution_tier"]).toBe("street")
 	})
+
+	test("passes resolved canonical locality name alongside written alias in localities", async () => {
+		const seenLocalities: Array<readonly string[] | undefined> = []
+
+		const nycRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "nyc",
+				start: 13,
+				end: 16,
+				confidence: 0.99,
+				placeID: "wof:85977539",
+				lat: 40.68295,
+				lon: -73.9708,
+				metadata: { resolver_country: "US", resolver_name: "New York" },
+				children: [
+					{
+						tag: "street",
+						value: "5th",
+						start: 4,
+						end: 7,
+						confidence: 0.99,
+						children: [
+							{ tag: "house_number", value: "350", start: 0, end: 3, confidence: 0.99, children: [] },
+							{ tag: "street_suffix", value: "ave", start: 8, end: 11, confidence: 0.99, children: [] },
+						],
+					},
+				],
+			},
+		]
+
+		await applyAddressPoint(nycRoots, {
+			find: (q) => {
+				seenLocalities.push(q.localities)
+
+				return q.localities?.includes("New York")
+					? {
+							lat: 40.7483768,
+							lon: -73.984854,
+							source: "usgov-nad",
+							release: "2026-11-21",
+							localityNorm: "new york",
+							postcode: "10001",
+						}
+					: null
+			},
+		})
+
+		expect(seenLocalities[0]).toEqual(["nyc", "New York"])
+		expect(streetOf(nycRoots).metadata?.["resolution_tier"]).toBe("address_point")
+	})
+
+	test("falls back spatial bbox and extent to a resolved dependent_locality when locality is unresolved or absent", async () => {
+		const wardBounds = { minLat: 20.8, maxLat: 20.86, minLon: 106.68, maxLon: 106.76 }
+		let capturedQuery: Parameters<AddressPointLookup["find"]>[0] | null = null
+
+		const roots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "Cát Bi",
+				start: 4,
+				end: 10,
+				confidence: 0.9,
+				children: [{ tag: "house_number", value: "309", start: 0, end: 3, confidence: 0.95, children: [] }],
+			},
+			{
+				tag: "dependent_locality",
+				value: "Phường Hải An",
+				start: 12,
+				end: 25,
+				confidence: 0.9,
+				lat: 20.83,
+				lon: 106.72,
+				placeID: "wof:123456",
+				metadata: { resolver_bbox: wardBounds },
+				children: [],
+			},
+			{
+				tag: "locality",
+				value: "Thành phố Hải Phòng",
+				start: 27,
+				end: 46,
+				confidence: 0.9,
+				children: [],
+			},
+		]
+
+		await applyAddressPoint(roots, {
+			find: (q) => {
+				capturedQuery = q
+
+				return {
+					lat: 20.829,
+					lon: 106.715,
+					source: "osm:vn",
+					release: "2026-12",
+					localityNorm: null,
+					postcode: null,
+				}
+			},
+		})
+
+		expect(capturedQuery).not.toBeNull()
+		expect(capturedQuery!.extent).toEqual(wardBounds)
+		expect(capturedQuery!.bbox).toEqual(wardBounds)
+		expect(capturedQuery!.near).toEqual({ lat: 20.83, lon: 106.72 })
+	})
 })

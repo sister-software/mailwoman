@@ -80,4 +80,24 @@ describe("applyExplicitCountryCoherence", () => {
 		expect(seen).toEqual(["Beirut:LB"])
 		expect(locality.placeID).toBe("wof:2")
 	})
+
+	it("re-picks a sibling root dependent_locality using a top-level country root", async () => {
+		const xining = place({ id: 102_027_001, name: "Xining", country: "CN", lat: 36.62, lon: 101.77 })
+		const tayNinh = place({ id: 890_441_781, name: "Tây Ninh", country: "VN", lat: 11.31, lon: 106.1 })
+		const dependent = resolvedNode("dependent_locality", "Tây Ninh", xining)
+
+		const country: AddressNode = {
+			tag: "country",
+			value: "Vietnam",
+			start: 10,
+			end: 17,
+			confidence: 0.99,
+			children: [],
+		}
+
+		await applyExplicitCountryCoherence([dependent, country], countryBackend(tayNinh))
+
+		expect(dependent.placeID).toBe("wof:890441781")
+		expect(dependent.metadata?.["explicit_country_repicked"]).toBe(true)
+	})
 })

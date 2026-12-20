@@ -107,12 +107,27 @@ export function parseAddressLayerManifest(raw: unknown): AddressLayerManifestLik
 }
 
 /**
- * Returns the ISO 3166-2 code, such as `US-MI`, of the region a parsed or resolved tree states, or `null`.
+ * Resolves an ISO 3166-2 subdivision code (such as `US-NY`) from a country code
+ * and a region name or code (such as `New York` or `NY`), or `null` when unmatched.
+ */
+export function subdivisionFromRegionName(country: string, regionName: string): string | null {
+	const cc = country.trim().toUpperCase()
+	const token = regionName.trim()
+
+	if (!cc || !token) return null
+
+	const match = matchSubdivisionIn(cc, token)
+
+	return match ? `${match.country}-${match.code}` : null
+}
+
+/**
+ * Returns the ISO 3166-2 code (such as `US-MI`) of a tree's region, or `null`.
  *
- * The region's written value is read first and its resolved name second,
- * as a code (`MI`) or name (`Michigan`).
- * A tree placed in a country is read against only that country's subdivisions,
- * so Italy's `MI` and Spain's `CA` answer `null` in place of a United States state.
+ * Reads the region's written value first and its resolved name second.
+ * Without a `region` node, matches a locality's region ancestor in that country.
+ *
+ * A placed country limits lookup to its subdivisions, so Italy's `MI` answers `null`.
  *
  * A tree with no resolved country is read against every subdivision table in codex.
  */
@@ -147,6 +162,24 @@ export function subdivisionOfResolvedTree(roots: readonly AddressNode[]): string
 		// A two-letter value is a code, and a code no table holds is the tree's answer.
 		// The resolved name is read only for a value that isn't a code.
 		if (/^[A-Za-z]{2}$/u.test(token)) return null
+	}
+
+	if (!regionValue && resolvedCountry) {
+		for (const node of walkNodes([...roots])) {
+			if (node.tag !== "locality" && node.tag !== "dependent_locality") continue
+
+			const ancestors = node.metadata?.["ancestors"]
+
+			if (!Array.isArray(ancestors)) continue
+
+			for (const ancestor of ancestors as ReadonlyArray<{ placetype?: unknown; name?: unknown }>) {
+				if (ancestor?.placetype !== "region" || typeof ancestor.name !== "string") continue
+
+				const derived = subdivisionFromRegionName(resolvedCountry, ancestor.name)
+
+				if (derived) return derived
+			}
+		}
 	}
 
 	return null

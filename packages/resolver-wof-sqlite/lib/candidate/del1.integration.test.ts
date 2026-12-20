@@ -55,12 +55,18 @@ function buildAdminFixture(path: PathBuilderLike): void {
 		INSERT INTO spr VALUES (31, 'Philadelphia', 'locality', 'US', 39.95, -75.16, 39.85, -75.28, 40.14, -74.95, 1, 0);
 
 		-- Fuzzy-guard fixtures: a 3-char alias ('zxc') must not fuzzy-match a 7-char keyboard mash ('zxcvbnm'),
-		-- and an unpopulated hamlet ('Alpfahrt') must not fuzzy-match an unscoped non-place token ('Ausfahrt').
+		-- an unpopulated hamlet ('Alpfahrt') must not fuzzy-match an unscoped non-place token ('Ausfahrt'),
+		-- a 4-char alias ('Tota') must not fuzzy-match a 6-char English word ('totals'),
+		-- and a 3-syllable Korean exonym ('소하그') must not fuzzy-match a multi-word Korean phrase ('소하고 싶습니다').
 		INSERT INTO spr VALUES (32, 'Bangsund', 'locality', 'NO', 64.39, 11.39, 64.38, 11.38, 64.4, 11.4, 1, 0);
 		INSERT INTO spr VALUES (33, 'Alpfahrt', 'locality', 'AT', 47.2, 11.4, 47.19, 11.39, 47.21, 11.41, 1, 0);
+		INSERT INTO spr VALUES (34, 'Farmington', 'locality', 'US', 36.73, -108.21, 36.7, -108.25, 36.76, -108.16, 1, 0);
+		INSERT INTO spr VALUES (35, 'Sohag', 'locality', 'EG', 26.56, 31.69, 26.52, 31.65, 26.6, 31.73, 1, 0);
 
 		INSERT INTO place_search VALUES (16, 'Yuzivka');
 		INSERT INTO place_search VALUES (32, 'zxc');
+		INSERT INTO place_search VALUES (34, 'Tota');
+		INSERT INTO place_search VALUES (35, '소하그');
 
 		INSERT INTO place_population VALUES (1, 67871925);
 		INSERT INTO place_population VALUES (2, 38965193);
@@ -80,6 +86,8 @@ function buildAdminFixture(path: PathBuilderLike): void {
 		INSERT INTO place_population VALUES (31, 400);
 		INSERT INTO place_population VALUES (32, 850);
 		INSERT INTO place_population VALUES (33, 0);
+		INSERT INTO place_population VALUES (34, 46237);
+		INSERT INTO place_population VALUES (35, 209419);
 	`)
 }
 
@@ -293,5 +301,10 @@ describe("candidate_del1 prominent-place SymSpell 1-delete index", () => {
 		const prominentAlias = await lk.findPlace({ text: "Yuziv", placetype: "locality" })
 		expect(prominentAlias[0]?.name).toBe("Albuquerque")
 		expect(prominentAlias[0]?.exactMatch).toBe(false)
+
+		// Jaro-Winkler prefix inflation mustn't match a 6-char word to a 4-char alias (levenshtein 0.667 < 0.70)
+		// or a multi-word Korean phrase to a 3-syllable exonym (levenshtein 0.353 < 0.70).
+		await expect(lk.findPlace({ text: "totals", placetype: "locality" })).resolves.toHaveLength(0)
+		await expect(lk.findPlace({ text: "소하고 싶습니다", placetype: "locality" })).resolves.toHaveLength(0)
 	})
 })

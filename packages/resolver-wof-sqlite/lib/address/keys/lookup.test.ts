@@ -940,4 +940,65 @@ describe("AddressKeyLookup", () => {
 		expect(hit?.matchedStatus).toBeUndefined()
 		expect(hit?.currentStreet).toBeUndefined()
 	})
+
+	it("prefers a respelled street in key_postcode or key_locality over an unscoped key_region hit", async () => {
+		await using dir = await temporaryDirectory("address-lookup-level-outer-")
+		const lookupPath = dir.path("lookup.db")
+
+		{
+			using db = new DatabaseClient<AddressLookupDatabase>(lookupPath)
+
+			for (const table of ADDRESS_SCOPED_KEY_TABLES) {
+				await createAddressScopedKeyTable(db, table)
+			}
+
+			await createAddressPlaceKeyTable(db)
+			await createAddressRegionKeyTable(db)
+
+			// NYC stores numbered avenues as cardinals (`5 avenue`) under postcode `10118` and locality `new york`.
+			db.prepare(
+				"INSERT INTO key_postcode (scope, street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+			).run("10118", "5 avenue", "350", 1, 40.7483768, -73.984854, 1)
+
+			db.prepare(
+				"INSERT INTO key_locality (scope, street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+			).run("new york", "5 avenue", "350", 2, 40.7483768, -73.984854, 1)
+
+			// Upstate NY towns store ordinal `5th avenue` in `key_region`.
+			db.prepare(
+				"INSERT INTO key_region (street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?)"
+			).run("5th avenue", "350", 3, 42.7654, -73.6772, 1)
+		}
+
+		using ro = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(ro), { country: "US" })
+
+		const byPostcode = await lookup.find({
+			street: "5th Ave",
+			number: "350",
+			postcode: "10118",
+			localities: ["New York"],
+		})
+
+		expect(byPostcode).toMatchObject({
+			level: "postcode",
+			hits: [{ addressID: 1, lat: 40.7483768, lon: -73.984854 }],
+			matchedStreet: "5 avenue",
+			streetMatch: "respelled",
+		})
+
+		const byLocality = await lookup.find({
+			street: "5th Ave",
+			number: "350",
+			postcode: null,
+			localities: ["Nyc", "New York"],
+		})
+
+		expect(byLocality).toMatchObject({
+			level: "locality",
+			hits: [{ addressID: 2, lat: 40.7483768, lon: -73.984854 }],
+			matchedStreet: "5 avenue",
+			streetMatch: "respelled",
+		})
+	})
 })

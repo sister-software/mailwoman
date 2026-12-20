@@ -17,6 +17,7 @@ import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "@mailwoman/browser-runt
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
 import { ConsoleLogger } from "@mailwoman/logger"
+import { subdivisionFromRegionName } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -268,14 +269,37 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 * and OpenStreetMap rooftop layers in `OSM_PLACES_BUCKET`, honoring `sourceOrder`.
 	 */
 	async findAddressPoint(query: AddressPointWorkerQuery): Promise<AddressPointWorkerHit | null> {
-		const reader = await gazetteerScope(this.env).resolve(GazetteerServices.addressPoints)
+		const scope = gazetteerScope(this.env)
+		const reader = await scope.resolve(GazetteerServices.addressPoints)
+
+		let subdivision = query.subdivision ?? null
+
+		if (!subdivision && query.country && query.placeIDs?.length) {
+			const candidateLookup = await scope.resolve(GazetteerServices.candidateLookup).catch(() => null)
+
+			if (candidateLookup) {
+				for (const placeID of query.placeIDs) {
+					const regionName = await candidateLookup.regionNameForPlace(placeID).catch(() => null)
+
+					if (!regionName) continue
+
+					const derived = subdivisionFromRegionName(query.country, regionName)
+
+					if (derived) {
+						subdivision = derived
+
+						break
+					}
+				}
+			}
+		}
 
 		const sourceOrder = resolveDefaultSourceOrder({
 			explicit: query.sourceOrder,
 			env: this.env.MAILWOMAN_SOURCE_ORDER,
 		})
 
-		return reader.find({ ...query, sourceOrder })
+		return reader.find({ ...query, ...(subdivision ? { subdivision } : {}), sourceOrder })
 	}
 
 	/**

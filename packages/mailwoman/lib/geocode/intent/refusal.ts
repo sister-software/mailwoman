@@ -15,7 +15,7 @@ const REFUSAL_KINDS: ReadonlySet<string> = new Set(["poi_query", "poi_category",
  * carrying no street, locality, postcode, or country anchor.
  */
 const UNANCHORED_FRAGMENT_RE =
-	/^(?:(?:p\.?\s*o\.?\s*box|post\s+office\s+box)(?:\s+[#a-z0-9-]+)?|(?:suite|ste|apt|apartment|unit|room|rm|floor|fl|bldg|building|wing|box|gate|terminal|entrance|sortie|ausgang|ausfahrt)\s+[#a-z0-9-]{1,8}|(?:north|south|east|west)\s+(?:gate|entrance)|entrance|sortie|ausgang|ausfahrt)$/iu
+	/^(?:(?:p\.?\s*o\.?\s*box|post\s+office\s+box)(?:\s+[#a-z0-9-]+)?|(?:suite|ste|apt|apartment|unit|room|rm|floor|fl|bldg|building|wing|box|gate|terminal|entrance|sortie|ausgang|ausfahrt)\s+[#a-z0-9-]{1,8}|(?:flat|locker)\s+(?:#?\d[a-z0-9-]{0,7}|[a-z])|mezzanine(?:\s+(?:north|south|east|west|#?\d[a-z0-9-]{0,7}|[a-z]))?|interno\s+[#a-z0-9-]{1,8}(?:\s+scala\s+[#a-z0-9-]{1,8})?|(?:north|south|east|west)\s+(?:gate|entrance)(?:\s+only)?|entrance|sortie|ausgang|ausfahrt)$/iu
 
 /**
  * Bare form or programming sentinel strings such as `null`, `undefined`, `N/A`, `TBD`,
@@ -30,9 +30,22 @@ const PLACEHOLDER_SENTINEL_RE =
 const ZERO_ONLY_NUMERIC_RE = /^-?0+(?:[\s-]0+)*$/u
 
 /**
- * Non-postal numeric strings: 16-digit payment card groups and currency amounts.
+ * Non-postal numeric strings: 16-digit payment card groups and currency amounts
+ * (with optional trailing 3-letter ISO currency code).
  */
-const NON_POSTAL_NUMERIC_RE = /^(?:\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}|[$€£¥]\s*\d[\d,]*(?:\.\d{1,2})?)$/u
+const NON_POSTAL_NUMERIC_RE =
+	/^(?:\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}|[$€£¥]\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+[A-Z]{3})?)$/u
+
+/**
+ * Bare network URLs (`http://`, `https://`, `ftp://`) with no whitespace or accompanying address.
+ */
+const BARE_URL_RE = /^(?:https?|ftp):\/\/\S+$/iu
+
+/**
+ * Structured software vulnerability identifiers (`CVE-YYYY-NNNN...`), whose trailing
+ * numeric segment otherwise collides with 4–5 digit postal codes.
+ */
+const CVE_IDENTIFIER_RE = /^cve-\d{4}-\d{4,}$/iu
 
 /**
  * Classic QWERTY keyboard-row mash tokens.
@@ -95,6 +108,18 @@ const NON_ADDRESS_RULES: readonly NonAddressRule[] = [
 		mechanism: "non_address:non_postal_numeric",
 		message: "The input matches a non-postal numeric format (payment card or currency amount).",
 		matches: (trimmed) => NON_POSTAL_NUMERIC_RE.test(trimmed),
+	},
+	{
+		reason: "bare_url",
+		mechanism: "non_address:bare_url",
+		message: "The input is a bare URL rather than a postal address.",
+		matches: (trimmed) => BARE_URL_RE.test(trimmed),
+	},
+	{
+		reason: "structured_identifier",
+		mechanism: "non_address:structured_identifier",
+		message: "The input is a structured software identifier rather than a postal address.",
+		matches: (trimmed) => CVE_IDENTIFIER_RE.test(trimmed),
 	},
 	{
 		reason: "keyboard_mash",

@@ -91,6 +91,34 @@ describe("browser WOFCandidateTableLookup postal-city side-index (#741)", () => 
 		owning.close()
 		expect(closeSpy).toHaveBeenCalledTimes(1)
 	})
+
+	test("regionNameForPlace returns the region ancestor name when candidate_ancestor is present", async () => {
+		const db = makeDB(false)
+
+		db.exec(
+			`INSERT INTO placetype_codes (id, placetype) VALUES (2, 'region');
+			 CREATE TABLE candidate_ancestor (
+			   spr_id INTEGER NOT NULL,
+			   depth INTEGER NOT NULL,
+			   parent_spr_id INTEGER NOT NULL,
+			   parent_placetype_id INTEGER NOT NULL,
+			   parent_name TEXT NOT NULL,
+			   parent_name_key TEXT NOT NULL,
+			   PRIMARY KEY (spr_id, depth)
+			 );
+			 INSERT INTO candidate_ancestor (spr_id, depth, parent_spr_id, parent_placetype_id, parent_name, parent_name_key)
+			 VALUES (85977539, 1, 85688543, 2, 'New York', 'new york');`
+		)
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		expect(await lk.regionNameForPlace(85_977_539)).toBe("New York")
+		expect(await lk.regionNameForPlace(99_999_999)).toBeNull()
+
+		const withoutAncestors = new WOFCandidateTableLookup(stubRangeDatabase(makeDB(false)))
+
+		expect(await withoutAncestors.regionNameForPlace(85_977_539)).toBeNull()
+	})
 })
 
 describe("makeRangePolygonLookup", () => {

@@ -85,6 +85,8 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 
 	readonly #postalCityPresent = memoizeResettable(() => tableExists(this.#database, "postal_city_candidate"))
 
+	readonly #candidateAncestorPresent = memoizeResettable(() => tableExists(this.#database, "candidate_ancestor"))
+
 	readonly #optionalColumns = memoizeResettable(async (): Promise<string> => {
 		const rows = await this.#database.query<{ name: string }>("SELECT name FROM pragma_table_info('candidate')")
 		const present = new Set(rows.map((row) => row.name))
@@ -131,6 +133,30 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		await this.#database.query("SELECT spr_id FROM candidate WHERE name_key = ? ORDER BY neg_rank ASC LIMIT 3", [
 			"springfield",
 		])
+	}
+
+	/**
+	 * Returns the primary region ancestor name (such as `"New York"`) for `sprID`
+	 * from `candidate_ancestor`, or `null` when unavailable.
+	 */
+	async regionNameForPlace(sprID: number): Promise<string | null> {
+		if (!Number.isSafeInteger(sprID) || sprID <= 0) return null
+
+		if (!(await this.#candidateAncestorPresent())) return null
+
+		const { placetypeToID } = await this.#codeMaps()
+		const regionPlacetypeID = placetypeToID.get("region")
+
+		if (typeof regionPlacetypeID !== "number") return null
+
+		const [row] = await this.#database.query<{ parent_name: string }>(
+			"SELECT parent_name FROM candidate_ancestor WHERE spr_id = ? AND parent_placetype_id = ? ORDER BY depth ASC LIMIT 1",
+			[sprID, regionPlacetypeID]
+		)
+
+		const name = typeof row?.parent_name === "string" ? row.parent_name.trim() : ""
+
+		return name || null
 	}
 
 	async findPlace(query: Parameters<MailwomanLookupLike["findPlace"]>[0]) {
