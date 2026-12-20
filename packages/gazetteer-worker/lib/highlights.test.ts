@@ -116,4 +116,21 @@ describe("highlights feed parser", () => {
 		expect(result.regionLabel).toBe("Hawaii")
 		expect(result.items.map((item) => item.title)).toEqual(["Ferry service resumes in Hawaiʻi"])
 	})
+
+	test("strips embedded HTML markup via HTMLRewriter and decodes XML entities in a single pass", async () => {
+		const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <item>
+    <title><![CDATA[<script>alert(1)</script><b>Nordic</b> &amp;lt;ferry&amp;gt; &#39;opens&#39;]]></title>
+    <link>https://example.org/news/html-sanitized</link>
+  </item>
+</channel></rss>`
+
+		const fakeFetch: typeof fetch = async () => new Response(xml, { status: 200 })
+
+		const result = await fetchHighlights({ region: "world" }, fakeFetch)
+
+		expect(result.items).toHaveLength(1)
+		expect(result.items[0]?.title).toBe("Nordic &lt;ferry&gt; 'opens'")
+	})
 })

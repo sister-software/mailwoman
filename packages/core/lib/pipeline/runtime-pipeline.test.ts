@@ -9,6 +9,7 @@ import {
 	hardCountryFor,
 	isBareLocalityTree,
 	NUMBERED_MORPHOLOGY_OPTS,
+	rewriteLineBreaks,
 	runPipeline,
 } from "#pipeline/runtime-pipeline"
 import { createRequestContext } from "#pipeline/stage"
@@ -323,6 +324,33 @@ describe("runPipeline — stage composition", () => {
 		await runPipeline(input, { classifier: kept })
 
 		expect(kept.parse).toHaveBeenCalledWith(input, expect.anything())
+	})
+
+	it("rewriteLineBreaks handles CRLF, LF, CR, surrounding spaces, and long whitespace runs in linear time", () => {
+		const singleLine: NormalizedInputLite = { raw: "1 Main St", normalized: "1 Main St", appliedLocale: null }
+
+		expect(rewriteLineBreaks(singleLine, "comma")).toBe(singleLine)
+		expect(rewriteLineBreaks({ raw: "a\nb", normalized: "a\nb", appliedLocale: null }, "keep").normalized).toBe("a\nb")
+
+		expect(
+			rewriteLineBreaks(
+				{ raw: "a \t\r\n\t b\r\nc \n \n d", normalized: "a \t\r\n\t b\r\nc \n \n d", appliedLocale: null },
+				"comma"
+			).normalized
+		).toBe("a, b, c, , d")
+
+		expect(
+			rewriteLineBreaks({ raw: "  \n  a  \r  ", normalized: "  \n  a  \r  ", appliedLocale: null }, "comma").normalized
+		).toBe(", a, ")
+
+		// Regression test for polynomial ReDoS when a newline precedes a long run of horizontal whitespace.
+		const padding = " \t".repeat(50_000)
+		const adversarial = `line1\n${padding}tail`
+		const started = performance.now()
+		const rewritten = rewriteLineBreaks({ raw: adversarial, normalized: adversarial, appliedLocale: null }, "comma")
+
+		expect(rewritten.normalized).toBe("line1, tail")
+		expect(performance.now() - started).toBeLessThan(200)
 	})
 
 	it("threads an explicit PipelineOpts.inputMode to classifier.parse (Decision A)", async () => {

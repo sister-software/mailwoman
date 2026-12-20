@@ -148,11 +148,20 @@ describe("bash-write-guard: a node script under a shell timeout", () => {
 		["a timed wait script", `timeout 570 node packages/mailwoman/tools/dev-tools/wait.run.ts`],
 		["a timed script with a kill-after flag", `timeout -k 5 60 node x.ts`],
 		["a timed script behind an assignment", `FOO=1 timeout 60 node x.ts`],
+		["a timed script behind env assignment", `env FOO=1 timeout 60 node x.ts`],
 		["a timed script by absolute path", `/usr/bin/timeout 60 /usr/bin/node x.ts`],
 		["a timed script behind a directory change", `cd packages/core && timeout 60 node x.ts`],
 	])("refuses %s", (_label, command) => {
 		expect(refusalFor(command)).not.toBeNull()
 		expect(guidanceFor(command)).toContain("run_in_background")
+	})
+
+	it("evaluates pathological wrapper prefixes in linear time without backtracking", () => {
+		const adversarial = `${"-/env\t".repeat(40)}node x.ts`
+		const started = performance.now()
+
+		refusalFor(adversarial)
+		expect(performance.now() - started).toBeLessThan(200)
 	})
 
 	it.each([

@@ -323,12 +323,13 @@ function targetsExternalGitHubOrg(segment: string): boolean {
 /**
  * Forms of an admitted command that the guard refuses.
  *
- * Each pattern is tested against that command's own segment.
+ * Each rule matches a shell wrapper (`wrapper`) or a regex tested against the segment (`pattern`).
  * A rule without `guidance` uses {@link buildDefaultGuidance}.
  */
 const REFUSED_SPELLINGS: ReadonlyArray<{
 	head: string
-	pattern: RegExp
+	wrapper?: string
+	pattern?: RegExp
 	unless?: (segment: string) => boolean
 	because: string
 	guidance?: string | ((tools: CommandGuidanceTools) => string)
@@ -344,17 +345,15 @@ const REFUSED_SPELLINGS: ReadonlyArray<{
 	},
 	{
 		head: "modal",
-		// The head skips the `timeout` wrapper, but the segment still starts with it.
 		// Every timed Modal command is refused, because the expiry kills the client.
-		pattern: /^\s*timeout\b/u,
+		wrapper: "timeout",
 		because: "a shell `timeout` kills the `modal` client when it expires, which cancels whatever it was running",
 		guidance: DETACHED_LAUNCH_GUIDANCE,
 	},
 	{
 		head: "node",
-		// The head skips assignments and wrappers, but the segment still holds them.
-		// A `timeout` anywhere in that prefix runs the script under a shell deadline.
-		pattern: /^\s*(?:(?:[A-Za-z_]\w*=\S*|(?:\S*\/)?(?:env|nohup|command|time)|-\S*|\d\S*)\s+)*(?:\S*\/)?timeout\s/u,
+		// A `timeout` wrapper anywhere in the command prefix runs the script under a shell deadline.
+		wrapper: "timeout",
 		because:
 			"a shell `timeout` around `node` kills the script at the deadline without letting it report or clean up, and a wait script under it blocks the session for the whole deadline",
 		guidance: buildNodeTimeoutGuidance,
@@ -481,12 +480,12 @@ function withoutQuotedText(command: string): string {
 }
 
 /**
- * Returns each command in the text with its head word, after unwrapping wrappers and dropping grammar.
+ * Returns each command in the text with its head word and stripped wrappers.
  *
  * A command substitution becomes a command of its own.
  */
-function commandSegments(stripped: string): Array<{ head: string; segment: string }> {
-	const found: Array<{ head: string; segment: string }> = []
+function commandSegments(stripped: string): Array<{ head: string; segment: string; wrappers: readonly string[] }> {
+	const found: Array<{ head: string; segment: string; wrappers: readonly string[] }> = []
 
 	const expanded = stripped
 		// A braced expansion stays glued to its word, so `FOO=${home}/data` remains one assignment.
@@ -520,10 +519,20 @@ function commandSegments(stripped: string): Array<{ head: string; segment: strin
 		}
 
 		// A wrapper runs the command that follows its own arguments.
+		const wrappers: string[] = []
+
 		while (words.length && WRAPPERS.has(words[0]!.replace(/^.*\//u, ""))) {
+			const wrapper = words[0]!.replace(/^.*\//u, "")
+
+			const isWrapperWord =
+				wrapper === "env"
+					? (word: string) => WRAPPER_ARGUMENT.test(word) || /^[A-Za-z_][A-Za-z0-9_]*=/u.test(word)
+					: (word: string) => WRAPPER_ARGUMENT.test(word)
+
+			wrappers.push(wrapper)
 			words = words.slice(1)
 
-			while (words.length && WRAPPER_ARGUMENT.test(words[0]!)) {
+			while (words.length && isWrapperWord(words[0]!)) {
 				words = words.slice(1)
 			}
 		}
@@ -532,7 +541,7 @@ function commandSegments(stripped: string): Array<{ head: string; segment: strin
 
 		if (!head || head.startsWith("-") || head.startsWith(">") || head.startsWith("<")) continue
 
-		found.push({ head: head.replace(/^.*\//u, ""), segment })
+		found.push({ head: head.replace(/^.*\//u, ""), segment, wrappers })
 	}
 
 	return found
@@ -655,11 +664,15 @@ export function judgeCommand(
 		if (INLINE_WRITE.test(command)) return refuse("This inline script reaches the filesystem.", tools)
 	}
 
-	for (const { head, segment } of segments) {
+	for (const { head, segment, wrappers } of segments) {
 		if (head === "cd") continue
 
-		for (const { head: refusedHead, pattern, unless, because, guidance } of REFUSED_SPELLINGS) {
-			if (head === refusedHead && pattern.test(segment) && !unless?.(segment)) {
+		for (const { head: refusedHead, wrapper, pattern, unless, because, guidance } of REFUSED_SPELLINGS) {
+			if (head !== refusedHead) continue
+
+			const matched = (wrapper != null && wrappers.includes(wrapper)) || (pattern != null && pattern.test(segment))
+
+			if (matched && !unless?.(segment)) {
 				const resolvedGuidance = typeof guidance === "function" ? guidance(tools) : guidance
 
 				return refuse(`${because}.`, tools, resolvedGuidance)

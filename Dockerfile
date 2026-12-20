@@ -19,11 +19,11 @@
 # is required.
 #
 # Targets:
-#   - runtime (default, last stage): node:24.22.3-slim, UID 1000 (`node`), CMD ["node", "server.ts"]
+#   - runtime (default, last stage): node:24.22.3-trixie-slim, UID 1000 (`node`), CMD ["node", "server.ts"]
 #   - runtime-distroless (opt-in):   gcr.io/distroless/nodejs24-debian13:nonroot, UID 65532, CMD ["server.ts"]
 
 # ---- install stage: resolve + fetch the published npm packages ----
-FROM docker.io/library/node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS install
+FROM docker.io/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS install
 
 ARG MAILWOMAN_VERSION=latest
 
@@ -77,7 +77,7 @@ LABEL org.opencontainers.image.title="mailwoman" \
 CMD ["server.ts"]
 
 # ---- default slim runtime stage (kept last so `docker build .` preserves existing CMD overrides) ----
-FROM docker.io/library/node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS runtime
+FROM docker.io/library/node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS runtime
 
 ENV NODE_ENV=production \
 	MAILWOMAN_DATA_ROOT=/data
@@ -89,8 +89,13 @@ COPY --from=install --chown=node:node /app/package.json ./package.json
 # Node 24 strips the types of a .ts file outside node_modules, so the entrypoint runs as source.
 COPY --chown=node:node --chmod=0644 docker/server.ts ./server.ts
 
-# Gazetteer / resolver DBs mount here read-only. Empty (the default) → the server boots parse-only.
-RUN mkdir -p /data && chown node:node /data && chmod 0755 /data
+# Strip unused bundled package managers (npm/corepack/yarn) from the runtime layer so their
+# transitive libraries do not ship in the image, and prepare the read-only mount point for /data.
+# Empty (the default) → the server boots parse-only.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+		/usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+		/opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+	&& mkdir -p /data && chown node:node /data && chmod 0755 /data
 VOLUME ["/data"]
 
 # node:24-slim ships an unprivileged `node` user (uid 1000) — run as it, never root.
