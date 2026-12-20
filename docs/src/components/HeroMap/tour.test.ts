@@ -26,3 +26,25 @@ describe("initialTourStopIndex", () => {
 		expect(initialTourStopIndex("sv-SE")).toBe(0)
 	})
 })
+
+describe("TourStops", () => {
+	it("defines valid country framing and non-overlapping in-bounds parse spans for every stop", () => {
+		for (const stop of TourStops) {
+			expect(stop.country.length).toBeGreaterThan(0)
+			expect(stop.countryZoom).toBeGreaterThan(0)
+			expect(stop.countryZoom).toBeLessThan(stop.zoom)
+			expect(stop.spans.length).toBeGreaterThan(0)
+
+			let cursor = 0
+
+			for (const span of stop.spans) {
+				expect(span.start).toBeGreaterThanOrEqual(cursor)
+				expect(span.end).toBeGreaterThan(span.start)
+				expect(span.end).toBeLessThanOrEqual(stop.query.length)
+				expect(span.confidence).toBeGreaterThanOrEqual(0)
+				expect(span.confidence).toBeLessThanOrEqual(1)
+				cursor = span.end
+			}
+		}
+	})
+})

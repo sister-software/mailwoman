@@ -9,10 +9,12 @@ import CodeBlock from "@theme/CodeBlock"
 import Heading from "@theme/Heading"
 import Layout from "@theme/Layout"
 import clsx from "clsx"
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react"
 
 import { CoverageSection } from "../components/CoverageMap/CoverageSection.tsx"
-import { initialTourStopIndex, TourStops } from "../components/HeroMap/tour.ts"
+import { HeroAddressRibbon } from "../components/HeroMap/HeroAddressRibbon.tsx"
+import { useHeroDemoSequence } from "../components/HeroMap/sequence.ts"
+import { initialTourStopIndex } from "../components/HeroMap/tour.ts"
 import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
 import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
@@ -38,26 +40,33 @@ function HomepageHeader(): ReactNode {
 	const defaultIndex = initialTourStopIndex(currentLocale)
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
 	const [mapReady, setMapReady] = useState(false)
-	const [index, setIndex] = useState(defaultIndex)
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
-	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[defaultIndex]!
+	const handleMapReady = useCallback(() => setMapReady(true), [])
 
-	useEffect(() => {
-		if (!showMap || !mapReady || reducedMotion) return
-
-		const timer = globalThis.setInterval(() => setIndex((current) => (current + 1) % TourStops.length), 7000)
-
-		return () => globalThis.clearInterval(timer)
-	}, [mapReady, reducedMotion, showMap])
-
-	const [longitude, latitude] = heroExample.coordinates
+	const {
+		stop: heroExample,
+		phase,
+		typedText,
+		onCameraSettled,
+	} = useHeroDemoSequence({
+		defaultIndex,
+		showMap,
+		mapReady,
+		reducedMotion,
+	})
 
 	return (
 		<header className={clsx(styles.hero, showMap && mapReady && styles.heroMapReady)}>
 			{showMap && (
 				<div className={clsx(styles.heroMap, mapReady && styles.mapVisible)}>
 					<Suspense fallback={null}>
-						<HeroMap stop={heroExample} reducedMotion={reducedMotion} onReady={() => setMapReady(true)} />
+						<HeroMap
+							stop={heroExample}
+							phase={phase}
+							reducedMotion={reducedMotion}
+							onReady={handleMapReady}
+							onCameraSettled={onCameraSettled}
+						/>
 					</Suspense>
 				</div>
 			)}
@@ -102,19 +111,19 @@ function HomepageHeader(): ReactNode {
 							{"Geocode opens Earth, or {playgroundLink}"}
 						</Translate>
 					</p>
-					<figure className={styles.heroResult}>
-						<figcaption className={styles.heroLandmark}>
-							<span className={styles.heroLandmarkName}>{heroExample.landmark}</span>
-							<span className={styles.heroOut}>
-								{latitude.toFixed(4)}, {longitude.toFixed(4)}
-							</span>
-						</figcaption>
-						<p className={styles.heroTransform}>
-							<span className={styles.heroIn} lang={heroExample.lang} title={heroExample.query}>
-								{heroExample.query}
-							</span>
-						</p>
-					</figure>
+					<HeroAddressRibbon
+						stop={heroExample}
+						phase={phase}
+						typedText={typedText}
+						reducedMotion={reducedMotion}
+						classes={{
+							figure: styles.heroResult,
+							landmark: styles.heroLandmark,
+							landmarkName: styles.heroLandmarkName,
+							coords: styles.heroOut,
+							address: styles.heroIn,
+						}}
+					/>
 				</div>
 			</div>
 		</header>

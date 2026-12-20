@@ -110,7 +110,7 @@
 }
 
 .heroResult {
-	margin: 1.5rem 0 0;
+	margin: 1.35rem 0 0;
 	padding-top: 1rem;
 	border-top: 1px solid var(--ss-color-rule);
 }
@@ -132,26 +132,9 @@
 	color: var(--ss-color-content);
 }
 
-.heroTransform {
-	display: flex;
-	flex-wrap: nowrap;
-	align-items: baseline;
-	margin: 0.5rem 0 0;
-	padding: 0.6rem 0.75rem;
-	border-radius: var(--ss-radius-tag);
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.85rem;
-	background: var(--ifm-pre-background);
-	color: var(--ifm-pre-color);
-}
-
 .heroIn {
-	flex: 1 1 auto;
 	width: 100%;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .heroOut {
