@@ -6687,7 +6687,7 @@ __metadata:
     "@hono/zod-openapi": "npm:^1.6.4"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/logger": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
@@ -6701,7 +6701,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/logger": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     vite: "npm:^8.4.2"
     vitest: "npm:^5.1.2"
     wrangler: "npm:^4.172.1"
@@ -6720,7 +6720,7 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     path-ts: "npm:^2.5.0"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -7353,7 +7353,7 @@ __metadata:
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/neural-weights-en-us": "workspace:*"
     "@mailwoman/normalize": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     mailwoman: "workspace:*"
     zod: "npm:^4.6.7"
   bin:
@@ -7375,7 +7375,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     aws4fetch: "npm:^1.0.20"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     kysely: "npm:^0.29.9"
     kysely-d1: "npm:^0.4.0"
     react: "npm:^19.3.1"
@@ -7665,7 +7665,7 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@mailwoman/timezone-lookup": "workspace:*"
     "@mailwoman/un-locode-lookup": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
@@ -7787,7 +7787,7 @@ __metadata:
     "@mailwoman/resolver": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     mailwoman: "workspace:*"
     zod: "npm:^4.6.7"
   bin:
@@ -8110,7 +8110,7 @@ __metadata:
     "@mailwoman/api-worker": "workspace:*"
     "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/core": "workspace:*"
-    hono: "npm:^4.13.24"
+    hono: "npm:^5.0.3"
     pmtiles: "npm:^4.5.0"
     wrangler: "npm:^4.172.1"
   languageName: unknown
@@ -20594,10 +20594,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hono@npm:^4.11.4, hono@npm:^4.13.24":
+"hono@npm:^4.11.4":
   version: 4.13.27
   resolution: "hono@npm:4.13.27"
   checksum: 10/189acb042d6d5330084ee3248498345a4931f22fc1b3614ede6f6d3c59bead36e001d4514cad9161f439dcf2609f80eee2a79452c0bb0310c402564d8d3e1577
+  languageName: node
+  linkType: hard
+
+"hono@npm:^5.0.3":
+  version: 5.0.3
+  resolution: "hono@npm:5.0.3"
+  checksum: 10/88ff87a71215ca6ae8ed89a1bae48f719fa2ac7b65159cf8eac7ad03abcadca9e1e96043ba95ff09da639d26ebdf222b8c999da22849334f02d89710f16b66b7
   languageName: node
   linkType: hard
 

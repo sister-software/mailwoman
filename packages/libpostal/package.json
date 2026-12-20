@@ -77,7 +77,7 @@
 		"@mailwoman/neural": "workspace:*",
 		"@mailwoman/neural-weights-en-us": "workspace:*",
 		"@mailwoman/normalize": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.3",
 		"mailwoman": "workspace:*",
 		"zod": "^4.6.7"
 	}

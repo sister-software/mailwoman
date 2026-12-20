@@ -96,7 +96,7 @@
 		"@mailwoman/sqlite": "workspace:*",
 		"@mailwoman/timezone-lookup": "workspace:*",
 		"@mailwoman/un-locode-lookup": "workspace:*",
-		"hono": "^4.13.24",
+		"hono": "^5.0.3",
 		"mailwoman": "workspace:*",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
