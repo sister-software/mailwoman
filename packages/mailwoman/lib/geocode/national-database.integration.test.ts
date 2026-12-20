@@ -734,7 +734,11 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 			nationalDatabases: (c) => (c === "nz" ? { addressPoints: nzLookup } : {}),
 		})
 
-		expect(seenUSProtected).toHaveLength(1)
+		// Pass 2 opens the resolved `US-ME` state database from Hampden's Maine ancestor.
+		// Cross-country corroboration never switches to NZ.
+		expect(seenUSProtected).toHaveLength(2)
+		expect(seenUSProtected[1]?.addressPoints).toBe(usMeLookup)
+		expect(seenUSProtected.every((opts) => opts.defaultCountry == null)).toBe(true)
 		expect(usMeLookup.find).toHaveBeenCalled()
 		expect(nzLookup.find).not.toHaveBeenCalled()
 		expect(usResult.lat).toBeCloseTo(44.760824, 5)
