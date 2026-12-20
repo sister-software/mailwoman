@@ -10,6 +10,7 @@ import {
 	openLocationCodeGridCodec,
 	SPATIAL_GRID_CODECS,
 	spatialIDGridCodec,
+	SpatialGridShapeType,
 	SpatialGridSystem,
 } from "#grid"
 
@@ -40,9 +41,18 @@ describe("SpatialGridCodec contract", () => {
 		expect(descriptor.system).toBe(SpatialGridSystem.H3)
 		expect(descriptor.specVersion).toBe("h3-v4")
 		expect(descriptor.resolution).toBe(7)
+		expect(descriptor.shapeType).toBe(SpatialGridShapeType.Hexagon)
+		expect(descriptor.areaMetersSquare).toBeGreaterThan(4_000_000)
+		expect(descriptor.areaMetersSquare).toBeLessThan(7_000_000)
 		expect(descriptor.center).toHaveLength(2)
 		expect(descriptor.altitudeBoundsM).toBeUndefined()
 		expect(descriptor.uncertaintyM).toBeGreaterThan(1000)
+
+		// H3 base cell 4 at resolution 0 is a pentagon.
+		const pentagon = h3GridCodec.decode("8009fffffffffff")
+
+		expect(pentagon.shapeType).toBe(SpatialGridShapeType.Pentagon)
+		expect(pentagon.areaMetersSquare).toBeGreaterThan(2_000_000_000_000)
 
 		const [west, south, east, north] = descriptor.bbox
 
@@ -87,6 +97,9 @@ describe("SpatialGridCodec contract", () => {
 		expect(desc10.system).toBe(SpatialGridSystem.OpenLocationCode)
 		expect(desc10.specVersion).toBe("olc-v1")
 		expect(desc10.resolution).toBe(10)
+		expect(desc10.shapeType).toBe(SpatialGridShapeType.Rectangle)
+		expect(desc10.areaMetersSquare).toBeGreaterThan(100)
+		expect(desc10.areaMetersSquare).toBeLessThan(200)
 		expect(desc10.center[0]).toBeCloseTo(8.5249375, 5)
 		expect(desc10.center[1]).toBeCloseTo(47.3655625, 5)
 		expect(desc10.altitudeBoundsM).toBeUndefined()
@@ -124,6 +137,9 @@ describe("SpatialGridCodec contract", () => {
 		expect(descriptor.system).toBe(SpatialGridSystem.DIGIPIN)
 		expect(descriptor.specVersion).toBe("digipin-v1")
 		expect(descriptor.resolution).toBe(10)
+		expect(descriptor.shapeType).toBe(SpatialGridShapeType.Rectangle)
+		expect(descriptor.areaMetersSquare).toBeGreaterThan(10)
+		expect(descriptor.areaMetersSquare).toBeLessThan(20)
 		expect(descriptor.center[0]).toBeCloseTo(77.21303, 4)
 		expect(descriptor.center[1]).toBeCloseTo(28.62279, 4)
 		expect(descriptor.altitudeBoundsM).toBeUndefined()
@@ -151,6 +167,8 @@ describe("SpatialGridCodec contract", () => {
 		expect(descriptor.system).toBe(SpatialGridSystem.SpatialID)
 		expect(descriptor.specVersion).toBe("ipa-ouranos-v1.2")
 		expect(descriptor.resolution).toBe(20)
+		expect(descriptor.shapeType).toBe(SpatialGridShapeType.Prism)
+		expect(descriptor.areaMetersSquare).toBeUndefined()
 		expect(descriptor.center).toHaveLength(3)
 		expect(descriptor.altitudeBoundsM).toEqual([0, 32])
 		expect(descriptor.center[2]).toBe(16)

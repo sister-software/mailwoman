@@ -12,19 +12,22 @@
 
 import type { Validated } from "@mailwoman/recognizer/types"
 import {
+	cellArea,
 	cellToBoundary,
 	cellToChildren,
 	cellToLatLng,
 	cellToParent,
 	getResolution,
+	isPentagon,
 	latLngToCell,
+	UNITS,
 	type H3Cell,
 } from "@sister.software/h3"
 
 import { isValidLatitude, isValidLongitude } from "#coordinate/bounds"
 import { cellBounds, cellRadiusMeters } from "#coordinate/cell"
 import { DIGIPIN_CELL_DEGREES, getDIGIPIN, getLatLngFromDIGIPIN, validateDIGIPINCoordinates } from "#digipin"
-import { centralAngle, EARTH_RADII } from "#distance"
+import { centralAngle, ConversionFactor, EARTH_RADII } from "#distance"
 import { H3_MAX_RESOLUTION, isH3Cell } from "#h3/cell"
 import { decodePlusCode, encodePlusCode, type PlusCodeLength } from "#open-location-code"
 import { recognizePointQuery } from "#point/reading"
@@ -59,6 +62,25 @@ export const SpatialGridSystem = {
 export type SpatialGridSystem = (typeof SpatialGridSystem)[keyof typeof SpatialGridSystem]
 
 /**
+ * Geometric shape classifications returned by {@link SpatialGridCodec.decode}.
+ *
+ * @public
+ */
+export const SpatialGridShapeType = {
+	Hexagon: "hexagon",
+	Pentagon: "pentagon",
+	Rectangle: "rectangle",
+	Prism: "prism",
+} as const
+
+/**
+ * Union of zone shape types returned by {@link SpatialGridCodec.decode}.
+ *
+ * @public
+ */
+export type SpatialGridShapeType = (typeof SpatialGridShapeType)[keyof typeof SpatialGridShapeType]
+
+/**
  * WGS 84 horizontal bounding box `[west, south, east, north]` in decimal degrees.
  *
  * @public
@@ -88,6 +110,10 @@ export interface SpatialGridDescriptor {
 	 */
 	readonly resolution: number
 	/**
+	 * Geometric shape type of the zone (`"hexagon"`, `"pentagon"`, `"rectangle"`, or `"prism"`).
+	 */
+	readonly shapeType: SpatialGridShapeType
+	/**
 	 * Zone center in GeoJSON coordinate order: `[longitude, latitude]` for 2D grids
 	 * or `[longitude, latitude, altitudeM]` for 3D volumetric grids.
 	 */
@@ -100,6 +126,10 @@ export interface SpatialGridDescriptor {
 	 * Horizontal circumradius from the center to the farthest boundary vertex, in meters (minimum 1).
 	 */
 	readonly uncertaintyM: number
+	/**
+	 * Surface area of a 2D zone in square meters, omitted for 3D volumetric voxels.
+	 */
+	readonly areaMetersSquare?: number
 	/**
 	 * Vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid.
 	 * Present for 3D volumetric grids and omitted for 2D grids.
@@ -206,6 +236,14 @@ function bboxPolygonRing([west, south, east, north]: SpatialGridBBox): readonly 
 		[west, north],
 		[west, south],
 	]
+}
+
+function sphericalBBoxAreaMetersSquare([west, south, east, north]: SpatialGridBBox): number {
+	const dLon = (east - west) * ConversionFactor.DegreesToRadians
+	const sinNorth = Math.sin(north * ConversionFactor.DegreesToRadians)
+	const sinSouth = Math.sin(south * ConversionFactor.DegreesToRadians)
+
+	return EARTH_RADII.meters * EARTH_RADII.meters * Math.abs(dLon * (sinNorth - sinSouth))
 }
 
 function normalizeH3Cell(input: string): H3Cell {
@@ -321,9 +359,11 @@ export const h3GridCodec: SpatialGridCodec = {
 			system: SpatialGridSystem.H3,
 			specVersion: "h3-v4",
 			resolution,
+			shapeType: isPentagon(cell) ? SpatialGridShapeType.Pentagon : SpatialGridShapeType.Hexagon,
 			center: [lon, lat],
 			bbox,
 			uncertaintyM: Math.max(1, Math.round(maxRadiusM)),
+			areaMetersSquare: cellArea(cell, UNITS.m2),
 		}
 	},
 
@@ -391,14 +431,18 @@ export const openLocationCodeGridCodec: SpatialGridCodec = {
 		const bounds = cellBounds(cell)
 		const resolution = code.replace("+", "").length
 
+		const bbox: SpatialGridBBox = [bounds.minLon, bounds.minLat, bounds.maxLon, bounds.maxLat]
+
 		return {
 			id: code,
 			system: SpatialGridSystem.OpenLocationCode,
 			specVersion: "olc-v1",
 			resolution,
+			shapeType: SpatialGridShapeType.Rectangle,
 			center: [cell.lon, cell.lat],
-			bbox: [bounds.minLon, bounds.minLat, bounds.maxLon, bounds.maxLat],
+			bbox,
 			uncertaintyM: cellRadiusMeters(cell),
+			areaMetersSquare: sphericalBBoxAreaMetersSquare(bbox),
 		}
 	},
 
@@ -469,19 +513,23 @@ export const digipinGridCodec: SpatialGridCodec = {
 		const [lon, lat] = getLatLngFromDIGIPIN(code)
 		const half = DIGIPIN_CELL_DEGREES / 2
 
+		const bbox: SpatialGridBBox = [lon - half, lat - half, lon + half, lat + half]
+
 		return {
 			id: code,
 			system: SpatialGridSystem.DIGIPIN,
 			specVersion: "digipin-v1",
 			resolution: 10,
+			shapeType: SpatialGridShapeType.Rectangle,
 			center: [lon, lat],
-			bbox: [lon - half, lat - half, lon + half, lat + half],
+			bbox,
 			uncertaintyM: cellRadiusMeters({
 				lat,
 				lon,
 				latSpanDeg: DIGIPIN_CELL_DEGREES,
 				lonSpanDeg: DIGIPIN_CELL_DEGREES,
 			}),
+			areaMetersSquare: sphericalBBoxAreaMetersSquare(bbox),
 		}
 	},
 
@@ -546,6 +594,7 @@ export const spatialIDGridCodec: SpatialGridCodec = {
 			system: SpatialGridSystem.SpatialID,
 			specVersion: "ipa-ouranos-v1.2",
 			resolution: decoded.z,
+			shapeType: SpatialGridShapeType.Prism,
 			center: decoded.center,
 			bbox: decoded.bbox,
 			uncertaintyM: decoded.uncertaintyM,

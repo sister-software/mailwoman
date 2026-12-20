@@ -73,7 +73,7 @@ export type OGCLinkRelation = (typeof OGCLinkRelation)[keyof typeof OGCLinkRelat
 
 const COMMON_PART_1 = "http://www.opengis.net/spec/ogcapi-common-1/1.0/conf"
 
-const COMMON_PART_2 = "http://www.opengis.net/spec/ogcapi-common-2/1.0/conf"
+const COMMON_PART_2 = "https://www.opengis.net/spec/ogcapi-common-2/1.0/conf"
 
 const FEATURES_PART_1 = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf"
 
@@ -89,6 +89,9 @@ const FEATURES_PART_1 = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf"
  * - `oas30`: an OpenAPI 3.0 document as `service-desc` and its HTML form as `service-doc`.
  * - `collections` (Common Part 2): `GET /collections` linked from the landing page as `data`,
  *   `GET /collections/{collectionId}` for every listed id, each with `self` and `alternate` links.
+ * - `json` (Common Part 2): `/collections` and `/collections/{collectionId}` as `application/json`.
+ * - `html` (Common Part 2): `/collections` and `/collections/{collectionId}` as HTML5,
+ *   carrying every link as an `<a>`.
  * - Features Part 1 `core`: `GET /collections/{collectionId}/items` with `limit`,
  *   `bbox` and `datetime`, and `GET /collections/{collectionId}/items/{featureId}`,
  *   for each collection whose description lists an `items` link.
@@ -103,6 +106,8 @@ export const OGCConformanceClass = {
 	HTML: `${COMMON_PART_1}/html`,
 	OAS30: `${COMMON_PART_1}/oas30`,
 	Collections: `${COMMON_PART_2}/collections`,
+	CollectionsJSON: `${COMMON_PART_2}/json`,
+	CollectionsHTML: `${COMMON_PART_2}/html`,
 	FeaturesCore: `${FEATURES_PART_1}/core`,
 	FeaturesGeoJSON: `${FEATURES_PART_1}/geojson`,
 	FeaturesHTML: `${FEATURES_PART_1}/html`,

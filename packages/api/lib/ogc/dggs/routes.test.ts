@@ -16,7 +16,9 @@ import {
 	type DGGSH3LayerSummary,
 	type DGGSH3LayerSummaryReader,
 	KR_GRID3D_DGGRS_ID,
+	OGC_CRS84,
 	OGCCollectionID,
+	OGC_DGGRS_CATALOG,
 	OGCDGGRSID,
 	OGCDGGRSDefinitionSchema,
 	OGCDGGRSListResponseSchema,
@@ -72,6 +74,14 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 		const landing = (await (await app.request("/")).json()) as OGCLandingPage
 		const dggsLink = landing.links.find((link) => link.rel === OGCDGGSLinkRelation.DGGRSList)
 
+		expect(OGCDGGSLinkRelation.DGGRSList).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs-list")
+		expect(OGCDGGSLinkRelation.DGGRS).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs")
+		expect(OGCDGGSLinkRelation.DGGRSDefinition).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs-definition")
+		expect(OGCDGGSLinkRelation.ZoneInfo).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-info")
+		expect(OGCDGGSLinkRelation.Dataset).toBe("https://www.opengis.net/def/rel/ogc/1.0/dataset")
+		expect(OGCDGGSLinkRelation.Parent).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-parent")
+		expect(OGCDGGSLinkRelation.Child).toBe("https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-child")
+
 		expect(dggsLink).toBeDefined()
 		expect(dggsLink?.href).toBe("https://ogc.example.org/dggs?f=json")
 
@@ -82,12 +92,44 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 
 		expect(() => OGCDGGRSListResponseSchema.parse(listBody)).not.toThrow()
 
+		expect(listBody.links).toContainEqual({
+			rel: OGCDGGSLinkRelation.Dataset,
+			href: "https://ogc.example.org/?f=json",
+			type: OGCMediaType.JSON,
+			title: "Landing page",
+		})
+
 		expect(listBody.dggrs.map((entry) => entry.id)).toEqual([
 			OGCDGGRSID.H3,
 			OGCDGGRSID.SpatialID,
 			OGCDGGRSID.PlusCodes,
 			OGCDGGRSID.DIGIPIN,
 		])
+
+		for (const item of listBody.dggrs) {
+			const catalogEntry = OGC_DGGRS_CATALOG[item.id as OGCDGGRSID]
+
+			expect(item.links, `${item.id} self link`).toContainEqual({
+				rel: OGCLinkRelation.Self,
+				href: `https://ogc.example.org/dggs/${item.id}?f=json`,
+				type: OGCMediaType.JSON,
+				title: catalogEntry.title,
+			})
+
+			expect(item.links, `${item.id} alternate link`).toContainEqual({
+				rel: OGCLinkRelation.Alternate,
+				href: `https://ogc.example.org/dggs/${item.id}?f=html`,
+				type: OGCMediaType.HTML,
+				title: `${catalogEntry.title} as HTML`,
+			})
+
+			expect(item.links, `${item.id} dggrs-definition link`).toContainEqual({
+				rel: OGCDGGSLinkRelation.DGGRSDefinition,
+				href: catalogEntry.specLinks[0]!.href,
+				type: OGCMediaType.HTML,
+				title: catalogEntry.specLinks[0]!.title,
+			})
+		}
 
 		expect(listBody.notes?.[0]).toContain(KR_GRID3D_DGGRS_ID)
 
@@ -118,6 +160,14 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 			expect(body.id).toBe(id)
 			expect(body.resolutions.length).toBeGreaterThan(0)
 			expect(body.maxRefinementLevel).toBeGreaterThanOrEqual(body.minRefinementLevel)
+
+			expect(body.links, `${id} dataset link`).toContainEqual({
+				rel: OGCDGGSLinkRelation.Dataset,
+				href: "https://ogc.example.org/?f=json",
+				type: OGCMediaType.JSON,
+				title: "Landing page",
+			})
+
 			expect(body.links.some((link) => link.rel === OGCDGGSLinkRelation.DGGRSDefinition)).toBe(true)
 			expect(body.links.some((link) => link.rel === OGCDGGSLinkRelation.DescribedBy)).toBe(true)
 
@@ -157,16 +207,45 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 
 		expect(() => OGCDGGSZoneFeatureSchema.parse(spatialZone)).not.toThrow()
 		expect(spatialZone.geometry.type).toBe("Polygon")
+		expect(spatialZone.properties.zoneID).toBe("20/0/931389/412906")
+		expect(spatialZone.properties.level).toBe(20)
+		expect(spatialZone.properties.crs).toBe(OGC_CRS84)
+		expect(spatialZone.properties.centroid).toEqual(spatialZone.properties.center)
+		expect(spatialZone.properties.shapeType).toBe("prism")
+		expect(spatialZone.properties.areaMetersSquare).toBeUndefined()
 		expect(spatialZone.properties.center).toHaveLength(3)
 		expect(spatialZone.properties.center[2]).toBe(16)
 		expect(spatialZone.properties.altitude_bounds_m).toEqual([0, 32])
 		expect(spatialZone.properties.parent_zone_id).toBe("19/0/465694/206453")
 		expect(spatialZone.properties.child_count).toBe(8)
+		expect(spatialZone.links.filter((link) => link.rel === OGCDGGSLinkRelation.Parent)).toHaveLength(1)
 		expect(spatialZone.links.filter((link) => link.rel === OGCDGGSLinkRelation.Child)).toHaveLength(8)
+
+		// H3 hexagon and pentagon shapes with exact areaMetersSquare.
+		const h3Hex = (await (await app.request("/dggs/h3/zones/87390d509ffffff")).json()) as OGCDGGSZoneFeature
+
+		expect(h3Hex.properties.zoneID).toBe("87390d509ffffff")
+		expect(h3Hex.properties.level).toBe(7)
+		expect(h3Hex.properties.crs).toBe(OGC_CRS84)
+		expect(h3Hex.properties.centroid).toEqual(h3Hex.properties.center)
+		expect(h3Hex.properties.shapeType).toBe("hexagon")
+		expect(h3Hex.properties.areaMetersSquare).toBeGreaterThan(4_000_000)
+
+		const h3Pent = (await (await app.request("/dggs/h3/zones/8009fffffffffff")).json()) as OGCDGGSZoneFeature
+
+		expect(h3Pent.properties.zoneID).toBe("8009fffffffffff")
+		expect(h3Pent.properties.level).toBe(0)
+		expect(h3Pent.properties.shapeType).toBe("pentagon")
+		expect(h3Pent.properties.areaMetersSquare).toBeGreaterThan(2_000_000_000_000)
 
 		// Plus Codes 10-digit -> 20 children, 11-digit -> parent.
 		const plus10 = (await (await app.request("/dggs/plus-codes/zones/8FVC9G8F+6X")).json()) as OGCDGGSZoneFeature
 
+		expect(plus10.properties.zoneID).toBe("8FVC9G8F+6X")
+		expect(plus10.properties.level).toBe(10)
+		expect(plus10.properties.crs).toBe(OGC_CRS84)
+		expect(plus10.properties.shapeType).toBe("rectangle")
+		expect(plus10.properties.areaMetersSquare).toBeGreaterThan(100)
 		expect(plus10.properties.child_count).toBe(20)
 		expect(plus10.properties.parent_zone_id).toBeNull()
 
@@ -179,6 +258,11 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 		const digipin = (await (await app.request("/dggs/digipin/zones/39J-49L-L8T4")).json()) as OGCDGGSZoneFeature
 
 		expect(digipin.id).toBe("39J49LL8T4")
+		expect(digipin.properties.zoneID).toBe("39J49LL8T4")
+		expect(digipin.properties.level).toBe(10)
+		expect(digipin.properties.crs).toBe(OGC_CRS84)
+		expect(digipin.properties.shapeType).toBe("rectangle")
+		expect(digipin.properties.areaMetersSquare).toBeGreaterThan(10)
 		expect(digipin.properties.hierarchy_semantics).toBe(DGGSHierarchySemantics.SingleLevel)
 		expect(digipin.properties.parent_zone_id).toBeNull()
 
@@ -349,5 +433,17 @@ describe("OGC API - DGGS Part 1 surface (default-on)", () => {
 		expect(Object.keys(v31.paths ?? {})).toEqual(
 			expect.arrayContaining(["/dggs", "/dggs/{dggrsId}", "/dggs/{dggrsId}/zones/{zoneId}"])
 		)
+
+		expect(Object.keys(v30.paths ?? {})).not.toContain("/robots.txt")
+		expect(Object.keys(v31.paths ?? {})).not.toContain("/robots.txt")
+	})
+
+	test("GET /robots.txt discourages crawling DGGS zone resources (/rec/core/robots-txt)", async () => {
+		const app = createOGCApp(baseEngine, { baseURL: "https://ogc.example.org/" })
+		const res = await app.request("/robots.txt")
+
+		expect(res.status).toBe(200)
+		expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8")
+		expect(await res.text()).toBe("User-agent: *\nDisallow: */dggs/*/zones/*\n")
 	})
 })

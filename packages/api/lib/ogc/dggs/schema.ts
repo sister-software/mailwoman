@@ -40,12 +40,13 @@ export type OGCDGGSConformanceClass = (typeof OGCDGGSConformanceClass)[keyof typ
  * @public
  */
 export const OGCDGGSLinkRelation = {
-	DGGRSList: "http://www.opengis.net/def/rel/ogc/1.0/dggrs-list",
-	DGGRS: "http://www.opengis.net/def/rel/ogc/1.0/dggrs",
-	DGGRSDefinition: "http://www.opengis.net/def/rel/ogc/1.0/dggrs-definition",
-	ZoneInfo: "http://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-info",
-	Parent: "parent",
-	Child: "child",
+	DGGRSList: "https://www.opengis.net/def/rel/ogc/1.0/dggrs-list",
+	DGGRS: "https://www.opengis.net/def/rel/ogc/1.0/dggrs",
+	DGGRSDefinition: "https://www.opengis.net/def/rel/ogc/1.0/dggrs-definition",
+	ZoneInfo: "https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-info",
+	Dataset: "https://www.opengis.net/def/rel/ogc/1.0/dataset",
+	Parent: "https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-parent",
+	Child: "https://www.opengis.net/def/rel/ogc/1.0/dggrs-zone-child",
 	DescribedBy: "describedby",
 } as const
 
@@ -318,11 +319,29 @@ export const OGCDGGSZonePropertiesSchema = z
 	.object({
 		dggrs_id: z.string(),
 		zone_id: z.string(),
+		zoneID: z.string().openapi({
+			description: "Canonical zone identifier, per OGC API - DGGS Part 1 (`/rec/core/zone-info`).",
+		}),
 		system: z.string(),
 		spec_version: z.string(),
 		resolution: z.number().int(),
+		level: z.number().int().openapi({
+			description: "Refinement level of the zone, per OGC API - DGGS Part 1 (`/rec/core/zone-info`).",
+		}),
+		crs: z.string().openapi({
+			description: "Coordinate reference system URI for `geometry`, `centroid`, and `bbox`.",
+		}),
 		center: z.array(z.number()).openapi({
 			description: "Zone center in GeoJSON order `[lon, lat]` (2D) or `[lon, lat, altitude_m]` (3D).",
+		}),
+		centroid: z.array(z.number()).openapi({
+			description: "Zone centroid in GeoJSON order `[lon, lat]` (2D) or `[lon, lat, altitude_m]` (3D).",
+		}),
+		shapeType: z.string().openapi({
+			description: "Geometric shape type of the zone (for example, `hexagon`, `pentagon`, `rectangle`, or `prism`).",
+		}),
+		areaMetersSquare: z.number().optional().openapi({
+			description: "Surface area of a 2D zone in square meters. Omitted for 3D volumetric grids.",
 		}),
 		horizontal_uncertainty_m: z.number(),
 		altitude_bounds_m: z.array(z.number()).optional().openapi({

@@ -133,10 +133,18 @@ export function dggsZoneHTML(zone: OGCDGGSZoneFeature): string {
 	const rows: Array<[string, string]> = [
 		["dggrs_id", props.dggrs_id],
 		["zone_id", props.zone_id],
+		["zoneID", props.zoneID],
 		["system", props.system],
 		["spec_version", props.spec_version],
 		["resolution", String(props.resolution)],
+		["level", String(props.level)],
+		["crs", props.crs],
+		["shapeType", props.shapeType],
+		...(typeof props.areaMetersSquare === "number"
+			? ([["areaMetersSquare", String(props.areaMetersSquare)]] as Array<[string, string]>)
+			: []),
 		["center", stringifyJSON(props.center)],
+		["centroid", stringifyJSON(props.centroid)],
 		["bbox", stringifyJSON(zone.bbox)],
 		["horizontal_uncertainty_m", String(props.horizontal_uncertainty_m)],
 		...(props.altitude_bounds_m
