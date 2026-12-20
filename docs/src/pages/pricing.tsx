@@ -9,10 +9,9 @@
  * Every figure comes from the shop constants or `rates.ts`.
  */
 
-import Head from "@docusaurus/Head"
 import Link from "@docusaurus/Link"
 import Translate, { translate } from "@docusaurus/Translate"
-import { stringifyJSON } from "@mailwoman/core/values/json"
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext"
 import { TERMS_PATH } from "@mailwoman/license/product/agreement"
 import { PRICE_MONTHLY, PRICE_YEARLY, PRICE_YEARLY_PER_MONTH, SHOP_PLANS } from "@mailwoman/license/product/plans"
 import Heading from "@theme/Heading"
@@ -24,6 +23,8 @@ import { COMPETITORS } from "../components/Comparison/competitors.ts"
 import { BuyLicense } from "../components/License/BuyLicense.tsx"
 import { PricingCalculator, PricingSources } from "../components/PricingCalculator/PricingCalculator.tsx"
 import { ScheduleCallButton } from "../components/ScheduleCall/ScheduleCallButton.tsx"
+import { StructuredData } from "../components/StructuredData/StructuredData.tsx"
+import { buildSoftwareOffersGraph } from "../shared/seo.ts"
 
 import styles from "./pricing.module.css"
 
@@ -248,46 +249,24 @@ function includedRows(): readonly (readonly [string, string, string, string])[] 
 }
 
 export default function Pricing(): ReactNode {
-	const pricingURL = "https://mailwoman.post/pricing"
-	const software = { "@id": "https://mailwoman.post/#software" }
-	const seller = { "@id": "https://sister.software/#organization" }
+	const {
+		siteConfig: { url },
+	} = useDocusaurusContext()
 
-	const offers = [
-		{
-			"@type": "Offer",
-			"@id": `${pricingURL}#agpl`,
-			name: "AGPL-licensed software",
-			url: pricingURL,
-			price: 0,
-			priceCurrency: "USD",
-			itemOffered: software,
-			seller,
-		},
-		...SHOP_PLANS.map((plan) => ({
-			"@type": "Offer",
-			"@id": `${pricingURL}#${plan.code}`,
-			name: `Commercial license per ${plan.interval}`,
-			url: pricingURL,
-			price: plan.unitAmount / 100,
-			priceCurrency: plan.currency.toUpperCase(),
-			priceSpecification: {
-				"@type": "UnitPriceSpecification",
+	const structuredData = buildSoftwareOffersGraph(
+		"/pricing",
+		[
+			{ fragment: "agpl", name: "AGPL-licensed software", price: 0, currency: "USD" },
+			...SHOP_PLANS.map((plan) => ({
+				fragment: plan.code,
+				name: `Commercial license per ${plan.interval}`,
 				price: plan.unitAmount / 100,
-				priceCurrency: plan.currency.toUpperCase(),
+				currency: plan.currency,
 				unitText: plan.interval,
-			},
-			itemOffered: software,
-			seller,
-		})),
-	]
-
-	const structuredData = stringifyJSON({
-		"@context": "https://schema.org",
-		"@graph": [
-			{ ...software, "@type": "SoftwareApplication", offers: offers.map((offer) => ({ "@id": offer["@id"] })) },
-			...offers,
+			})),
 		],
-	})
+		url
+	)
 
 	return (
 		<Layout
@@ -301,9 +280,7 @@ export default function Pricing(): ReactNode {
 				{ price: PRICE_MONTHLY }
 			)}
 		>
-			<Head>
-				<script type="application/ld+json">{structuredData}</script>
-			</Head>
+			<StructuredData data={structuredData} />
 			<header className={styles.hero}>
 				<div className={clsx("container", styles.heroInner)}>
 					<div>

@@ -13,6 +13,7 @@ import { isDirectory, isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { relative, resolvePath } from "path-ts"
 
+import { normalizeOrigin } from "../../src/shared/seo.ts"
 import { localeSitemapIndexXML } from "./sitemap.ts"
 
 /**
@@ -90,7 +91,7 @@ export async function collectTranslatedRoutes(siteDir: string, locale: string): 
 }
 
 function filterSitemapXML(xml: string, siteURL: string, locale: string, translated: ReadonlySet<string>): string {
-	const origin = siteURL.replace(/\/+$/, "")
+	const origin = normalizeOrigin(siteURL)
 	const localePrefix = `${origin}/${locale}`
 
 	return xml.replaceAll(/<url>[\s\S]*?<\/url>/g, (block) => {
