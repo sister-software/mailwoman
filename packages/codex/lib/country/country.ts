@@ -50,6 +50,7 @@ export const COUNTRY_SURFACE_FORMS = {
 	KG: ["Kyrgyzstan", "Кыргызстан", "Кыргыз Республикасы", "KG", "KGZ"],
 	UZ: ["Uzbekistan", "O'zbekiston", "Oʻzbekiston", "Ўзбекистон", "Узбекистан", "UZ", "UZB"],
 	ET: ["Ethiopia", "ኢትዮጵያ", "ET", "ETH"],
+	VN: ["Vietnam", "Việt Nam", "Viet Nam", "VN", "VNM"],
 } as const satisfies Partial<Record<CountryISO2, readonly string[]>>
 
 export type CountrySurfaceISO2 = keyof typeof COUNTRY_SURFACE_FORMS

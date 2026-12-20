@@ -578,6 +578,8 @@ export async function applyExplicitCountryCoherence(
 	backend: ResolverBackend
 ): Promise<void> {
 	const postcode = firstPostcodeValue(roots)
+	const countryRoots = roots.filter((r) => r.tag === "country" && r.value.trim())
+	const rootCountry = countryRoots.length === 1 ? countryRoots[0]! : null
 
 	const visit = async (node: AddressNode, countryToken: AddressNode | null, regionAbove: boolean): Promise<void> => {
 		const countryHere = node.tag === "country" && node.value.trim() ? node : countryToken
@@ -594,7 +596,7 @@ export async function applyExplicitCountryCoherence(
 	}
 
 	for (const root of roots) {
-		await visit(root, null, false)
+		await visit(root, rootCountry, false)
 	}
 }
 

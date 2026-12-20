@@ -1220,6 +1220,18 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 		})
 
 		expect(centroidWithPostcode?.lat).toBeCloseTo(35.992, 5)
+
+		// When `locality` holds only the subregion (`つくばみらい市`) alongside `region` + `subregion`,
+		// findStreetCentroid must still compose `region + subregion` (`茨城県つくばみらい市`).
+		const centroidWithSubregionLocality = jpLookup.findStreetCentroid({
+			street: "西楢戸",
+			locality: "つくばみらい市",
+			region: "茨城県",
+			subregion: "つくばみらい市",
+		})
+
+		expect(centroidWithSubregionLocality?.lat).toBeCloseTo(35.992, 5)
+		expect(centroidWithSubregionLocality?.lon).toBeCloseTo(140.012, 5)
 	})
 
 	it("resolves Italian slash sub-numbers, alternate localities, and subregion fallback without overriding a primary locality hit (#3803)", async () => {

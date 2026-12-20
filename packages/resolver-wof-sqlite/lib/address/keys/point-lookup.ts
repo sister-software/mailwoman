@@ -33,7 +33,8 @@ import {
 	rankAddressKeyHits,
 	type RankedAddressResult,
 } from "#address/keys/ranking"
-import { normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
+import { streetLocaleForCountry } from "#labels/street/locale"
+import { normalizeLocalityForKey, normalizeStreetForKey, streetKeyRulesOf } from "#labels/street/normalize"
 
 /**
  * Either an already-open `detail.db` statement runner or a lazy opener invoked only when
@@ -95,7 +96,15 @@ export interface AddressPrefixQuery {
 	limit?: number
 }
 
-function collectQueryLocalities(query: Parameters<AddressPointLookup["find"]>[0]): string[] {
+function collectQueryLocalities(
+	query: {
+		locality?: string | null
+		localities?: readonly string[]
+		region?: string | null
+		subregion?: string | null
+	},
+	country: string
+): string[] {
 	const result: string[] = []
 	const seen = new Set<string>()
 
@@ -106,6 +115,24 @@ function collectQueryLocalities(query: Parameters<AddressPointLookup["find"]>[0]
 
 		seen.add(trimmed)
 		result.push(trimmed)
+	}
+
+	if (streetKeyRulesOf(streetLocaleForCountry(country)).localityFromRegionAndSubregion) {
+		const loc = query.locality?.trim() || null
+		const reg = query.region?.trim() || null
+		const sub = query.subregion?.trim() || null
+
+		if (loc && sub && !loc.endsWith(sub)) {
+			push(`${loc}${sub}`)
+		}
+
+		if (reg && sub && !reg.endsWith(sub)) {
+			push(`${reg}${sub}`)
+		}
+
+		if (reg && loc && !loc.startsWith(reg)) {
+			push(`${reg}${loc}`)
+		}
 	}
 
 	push(query.locality)
@@ -500,7 +527,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 * row marked, or `null` when no eligible row answers.
 	 */
 	async findRanked(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressKeyPointRankedAnswer | null> {
-		const localities = collectQueryLocalities(query)
+		const localities = collectQueryLocalities(query, this.#country)
 		const near = resolveNearPoint(query)
 
 		const answer = await this.#lookup.find({
@@ -635,12 +662,14 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		street: string
 		postcode?: string
 		locality?: string
+		region?: string | null
+		subregion?: string | null
 		placeIDs?: readonly number[]
 	}): Promise<StreetCentroidHit | null> {
 		const hit = await this.#lookup.findStreet({
 			street: query.street,
 			postcode: query.postcode ?? null,
-			localities: query.locality ? [query.locality] : [],
+			localities: collectQueryLocalities(query, this.#country),
 			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 		})
 

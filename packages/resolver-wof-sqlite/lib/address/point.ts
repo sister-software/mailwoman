@@ -1016,42 +1016,43 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		if (!this.#centroidByPostcode || !this.#centroidByPostcodeLocality || !this.#centroidByLocality) return null
 
 		const postcodeRaw = query.postcode?.trim() || null
-		const explicitLocality = query.locality?.trim() || null
-		const regionRaw = query.region?.trim() || null
-		const subregionRaw = query.subregion?.trim() || null
+		const scoped = this.#scopeQuery(query)
+		const explicitLocality = scoped.locality?.trim() || null
 
-		const composedLocality =
-			this.#rules.localityFromRegionAndSubregion && !explicitLocality && regionRaw && subregionRaw
-				? `${regionRaw}${subregionRaw}`
-				: null
+		const localityKeys: NameKey[] = scoped.localityKeys?.length
+			? [...scoped.localityKeys]
+			: explicitLocality
+				? [this.#localityKey(explicitLocality)]
+				: []
 
-		const localityRaw = explicitLocality ?? composedLocality
-
-		if (!postcodeRaw && !localityRaw) return null
+		if (!postcodeRaw && !localityKeys.length) return null
 
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale)
-		const localityKey = localityRaw ? this.#localityKey(localityRaw) : null
 
 		for (const streetNorm of variants) {
 			let aggregate: StreetCentroidAggregateRow | null = null
 
 			if (postcodeRaw) {
 				for (const postcode of postcodeProbeForms(postcodeRaw, this.#locale)) {
-					const byBoth = localityKey ? this.#centroidByPostcodeLocality(postcode, localityKey, streetNorm) : null
+					for (const localityKey of localityKeys) {
+						const byBoth = this.#centroidByPostcodeLocality(postcode, localityKey, streetNorm)
 
-					if (byBoth && byBoth.n > 0) {
-						aggregate = byBoth
+						if (byBoth && byBoth.n > 0) {
+							aggregate = byBoth
 
-						break
+							break
+						}
 					}
+
+					if (aggregate) break
 
 					const byPC = this.#centroidByPostcode(postcode, streetNorm)
 
 					if (
 						byPC &&
 						byPC.n > 0 &&
-						(!localityKey ||
+						(!localityKeys.length ||
 							this.#localityKeys === "abbreviated" ||
 							(this.#localityLevel === "finest" && byPC.places <= 1))
 					) {
@@ -1062,11 +1063,15 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				}
 			}
 
-			if (!aggregate && localityKey) {
-				const byLoc = this.#centroidByLocality(localityKey, streetNorm)
+			if (!aggregate && localityKeys.length) {
+				for (const localityKey of localityKeys) {
+					const byLoc = this.#centroidByLocality(localityKey, streetNorm)
 
-				if (byLoc && byLoc.n > 0 && (!postcodeRaw || byLoc.with_postcode === 0)) {
-					aggregate = byLoc
+					if (byLoc && byLoc.n > 0 && (!postcodeRaw || byLoc.with_postcode === 0)) {
+						aggregate = byLoc
+
+						break
+					}
 				}
 			}
 

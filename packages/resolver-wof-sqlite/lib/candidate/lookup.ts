@@ -100,6 +100,17 @@ const DEL1_MAX_MATCHED_KEYS = 128
 
 const WORD_FUZZY_MIN = 0.85
 
+/**
+ * Minimum normalized edit similarity (`1 - editDist / maxLen`) for an FTS fuzzy hit.
+ *
+ * Jaro-Winkler inflates shared-prefix pairs of very different lengths
+ * (for example, an 8-syllable Korean phrase matching a 3-syllable city name,
+ * or a 6-character word matching a 4-character exonym with 2 trailing deletions).
+ * An edit-similarity floor of 0.70 allows 1-edit typos from 4 characters
+ * and 2-edit typos from 7 characters while blocking prefix hijacks.
+ */
+const FTS_FUZZY_MIN_LEVENSHTEIN = 0.7
+
 const FTS_FUZZY_MAX_LENGTH_DELTA = 2
 
 const FTS_FUZZY_MIN_KEY_LENGTH = 4
@@ -911,8 +922,17 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 										wordCount(nk) !== 1 ||
 										Math.abs(nameKey.length - nk.length) <= FTS_FUZZY_MAX_LENGTH_DELTA)
 							)
-							.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
-							.filter((h) => h.s >= WORD_FUZZY_MIN && (hasCountryEvidence || h.nk[0] === nameKey[0]))
+							.map((nk) => ({
+								nk,
+								s: wordFuzzySimilarity(nameKey, nk),
+								lv: levenshteinSimilarity(nameKey, nk),
+							}))
+							.filter(
+								(h) =>
+									h.s >= WORD_FUZZY_MIN &&
+									h.lv >= FTS_FUZZY_MIN_LEVENSHTEIN &&
+									(hasCountryEvidence || h.nk[0] === nameKey[0])
+							)
 							// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
 							.sort((a, b) => b.s - a.s)
 
