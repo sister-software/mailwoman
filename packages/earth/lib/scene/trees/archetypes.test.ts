@@ -5,22 +5,18 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { describe, expect, test } from "vitest"
 
-import {
-	classifyHabitatFoliage,
-	classifyTreeInstance,
-	TREE_ARCHETYPE_COUNT,
-	TREE_FOLIAGE_PALETTE,
-	TREE_VERTEX_STRIDE,
-} from "#scene/trees/archetypes"
+import { classifyHabitatFoliage, classifyTreeInstance, TREE_FOLIAGE_PALETTE } from "#scene/trees/archetypes"
 import {
 	decodeFoliagePack,
 	encodeFoliagePack,
+	FOLIAGE_ARCHETYPE_COUNT,
 	FOLIAGE_ARCHETYPE_SLUGS,
+	FOLIAGE_VERTEX_STRIDE,
 	FoliageArchetypeID,
 	FoliageMaterialCode,
 } from "#scene/trees/foliage-pack"
 
-const VERTEX_FLOATS = TREE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
+const VERTEX_FLOATS = FOLIAGE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
 
 const CONIFER_ARCHETYPE_IDS = new Set<FoliageArchetypeID>([
 	FoliageArchetypeID.Cypress,
@@ -37,7 +33,7 @@ describe("MWF1 designer foliage pack and 24-archetype routing", () => {
 		const bytes = await readLocalBuffer(resolvePackagePath("@mailwoman/earth", "public", "foliage", "pack.bin"))
 		const archetypes = decodeFoliagePack(bytes)
 
-		expect(archetypes).toHaveLength(TREE_ARCHETYPE_COUNT)
+		expect(archetypes).toHaveLength(FOLIAGE_ARCHETYPE_COUNT)
 
 		for (let i = 0; i < archetypes.length; i++) {
 			const entry = archetypes[i]!
@@ -112,7 +108,7 @@ describe("MWF1 designer foliage pack and 24-archetype routing", () => {
 		const encoded = encodeFoliagePack(synthetic)
 		const decoded = decodeFoliagePack(encoded)
 
-		expect(decoded).toHaveLength(TREE_ARCHETYPE_COUNT)
+		expect(decoded).toHaveLength(FOLIAGE_ARCHETYPE_COUNT)
 		expect(decoded[0]!.naturalAspect).toBeCloseTo(0.8, 4)
 		expect(decoded[0]!.geometry.bodyIndexCount).toBe(3)
 	})

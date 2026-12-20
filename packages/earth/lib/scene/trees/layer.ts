@@ -28,8 +28,14 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
 import { highPitchTreeHorizonMeters } from "../horizon-haze/pitch.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
-import { TREE_FOLIAGE_PALETTE, TREE_VERTEX_STRIDE, type FoliageMeshGeometry } from "./archetypes.ts"
-import { type DecodedFoliageArchetype, decodeFoliagePack, FOLIAGE_PACK_URL } from "./foliage-pack.ts"
+import { TREE_FOLIAGE_PALETTE } from "./archetypes.ts"
+import {
+	type DecodedFoliageArchetype,
+	decodeFoliagePack,
+	FOLIAGE_PACK_URL,
+	FOLIAGE_VERTEX_STRIDE,
+	type FoliageMeshGeometry,
+} from "./foliage-pack.ts"
 import { linkTreeProgram, TREE_FRAGMENT_SHADER, TREE_VERTEX_SHADER } from "./shader.ts"
 import {
 	prepareTreeStageSnapshot,
@@ -341,17 +347,17 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (pos >= 0) {
 			gl.enableVertexAttribArray(pos)
-			gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, TREE_VERTEX_STRIDE, 0)
+			gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, FOLIAGE_VERTEX_STRIDE, 0)
 		}
 
 		if (norm >= 0) {
 			gl.enableVertexAttribArray(norm)
-			gl.vertexAttribPointer(norm, 3, gl.FLOAT, false, TREE_VERTEX_STRIDE, 12)
+			gl.vertexAttribPointer(norm, 3, gl.FLOAT, false, FOLIAGE_VERTEX_STRIDE, 12)
 		}
 
 		if (col >= 0) {
 			gl.enableVertexAttribArray(col)
-			gl.vertexAttribPointer(col, 4, gl.FLOAT, false, TREE_VERTEX_STRIDE, 24)
+			gl.vertexAttribPointer(col, 4, gl.FLOAT, false, FOLIAGE_VERTEX_STRIDE, 24)
 		}
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer)

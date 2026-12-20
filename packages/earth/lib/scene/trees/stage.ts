@@ -21,9 +21,9 @@ import {
 	classifyHabitatFoliage,
 	classifyTreeInstance,
 	type FoliageHabitatKind,
-	TREE_ARCHETYPE_COUNT,
 	type TreeLeafType,
 } from "./archetypes.ts"
+import { FOLIAGE_ARCHETYPE_COUNT } from "./foliage-pack.ts"
 import {
 	FOREST_BUILDING_CANOPY_SEARCH_METERS,
 	FOREST_PAVED_CLEARANCE_METERS,
@@ -304,7 +304,7 @@ function addStagedTree(
 		bucket = {
 			seen: new Set<number>(),
 			coords: [],
-			archetypes: Array.from({ length: TREE_ARCHETYPE_COUNT }, () => []),
+			archetypes: Array.from({ length: FOLIAGE_ARCHETYPE_COUNT }, () => []),
 		}
 
 		buckets.set(key, bucket)
@@ -360,7 +360,7 @@ function addStagedHabitatFoliage(
 		bucket = {
 			seen: new Set<number>(),
 			coords: [],
-			archetypes: Array.from({ length: TREE_ARCHETYPE_COUNT }, () => []),
+			archetypes: Array.from({ length: FOLIAGE_ARCHETYPE_COUNT }, () => []),
 		}
 
 		buckets.set(key, bucket)

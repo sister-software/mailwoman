@@ -12,13 +12,6 @@ import { hexToLinearRGB } from "@mailwoman/cartographer/styles/color"
 
 import { FoliageArchetypeID } from "./foliage-pack.ts"
 
-export {
-	FOLIAGE_ARCHETYPE_COUNT as TREE_ARCHETYPE_COUNT,
-	FOLIAGE_VERTEX_STRIDE as TREE_VERTEX_STRIDE,
-	type FoliageArchetypeID,
-	type FoliageMeshGeometry,
-} from "./foliage-pack.ts"
-
 /**
  * Tri-state OSM `leaf_type` value preserved so explicit `broadleaved` trees never turn into conifers.
  */
