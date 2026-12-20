@@ -1111,6 +1111,12 @@ describe("unified createMailwomanAPI with OGC mounted", () => {
 		expect((await unified.request("/dggs/h3/zones/87390d509ffffff")).status).toBe(200)
 		expect((await unified.request(`/search?${DAM_1_QUERY}`)).status).toBe(200)
 
+		const robotsRes = await unified.request("/robots.txt")
+
+		expect(robotsRes.status).toBe(200)
+		expect(robotsRes.headers.get("content-type")).toBe("text/plain; charset=utf-8")
+		expect(await robotsRes.text()).toBe("User-agent: *\nDisallow: */dggs/*/zones/*\n")
+
 		const api30 = (await (await unified.request("/api")).json()) as {
 			openapi: string
 			paths: Record<string, unknown>
@@ -1185,6 +1191,7 @@ const PROBES: Record<string, () => Promise<void>> = {
 		expect(contentTypeOf(html)).toContain(OGCMediaType.HTML)
 	},
 	[OGCConformanceClass.Collections]: async () => {
+		expect(OGCConformanceClass.Collections).toBe("https://www.opengis.net/spec/ogcapi-common-2/1.0/conf/collections")
 		const landing = await landingPage()
 		const data = landing.links.find((link) => link.rel === OGCLinkRelation.OGCData)
 
@@ -1209,6 +1216,30 @@ const PROBES: Record<string, () => Promise<void>> = {
 				OGCLinkRelation.Self,
 				OGCLinkRelation.Alternate,
 			])
+		}
+	},
+	[OGCConformanceClass.CollectionsJSON]: async () => {
+		expect(OGCConformanceClass.CollectionsJSON).toBe("https://www.opengis.net/spec/ogcapi-common-2/1.0/conf/json")
+
+		for (const path of ["/collections?f=json", "/collections/places?f=json"]) {
+			const response = await app.request(path)
+
+			expect(response.status, path).toBe(200)
+			expect(contentTypeOf(response), path).toContain(OGCMediaType.JSON)
+			await response.json()
+		}
+	},
+	[OGCConformanceClass.CollectionsHTML]: async () => {
+		expect(OGCConformanceClass.CollectionsHTML).toBe("https://www.opengis.net/spec/ogcapi-common-2/1.0/conf/html")
+
+		for (const path of ["/collections?f=html", "/collections/places?f=html"]) {
+			const response = await app.request(path)
+			const html = await response.text()
+
+			expect(response.status, path).toBe(200)
+			expect(contentTypeOf(response), path).toContain(OGCMediaType.HTML)
+			expect(html.startsWith("<!doctype html>"), path).toBe(true)
+			expect(html, path).toContain('rel="self"')
 		}
 	},
 	[OGCConformanceClass.FeaturesCore]: async () => {

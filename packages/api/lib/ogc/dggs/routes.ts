@@ -163,6 +163,8 @@ const dggsZoneRoute = createRoute({
 	},
 })
 
+const DGGS_ROBOTS_TXT = "User-agent: *\nDisallow: */dggs/*/zones/*\n"
+
 /**
  * Builds the `GET /dggs` response payload.
  *
@@ -170,29 +172,51 @@ const dggsZoneRoute = createRoute({
  */
 export function buildDGGRSList(base: string, format: OGCFormat): OGCDGGRSListResponse {
 	return {
-		links: selfLinks(base, "dggs", format, "Discrete Global Grid Reference Systems"),
-		dggrs: OGC_DGGRS_LIST.map((entry) => ({
-			id: entry.id,
-			title: entry.title,
-			description: entry.description,
-			spec_version: entry.codec.specVersion,
-			dimensions: entry.codec.dimensions,
-			uri: entry.uri,
-			links: [
-				{
-					href: hrefOf(base, dggrsPath(entry.id), OGCFormat.JSON),
-					rel: OGCDGGSLinkRelation.DGGRS,
-					type: OGCMediaType.JSON,
-					title: entry.title,
-				},
-				{
-					href: hrefOf(base, dggrsPath(entry.id), OGCFormat.HTML),
-					rel: OGCDGGSLinkRelation.DGGRS,
-					type: OGCMediaType.HTML,
-					title: `${entry.title} as HTML`,
-				},
-			],
-		})),
+		links: [
+			...selfLinks(base, "dggs", format, "Discrete Global Grid Reference Systems"),
+			{
+				href: hrefOf(base, "", OGCFormat.JSON),
+				rel: OGCDGGSLinkRelation.Dataset,
+				type: OGCMediaType.JSON,
+				title: "Landing page",
+			},
+		],
+		dggrs: OGC_DGGRS_LIST.map((entry) => {
+			const [primarySpec] = entry.specLinks
+
+			return {
+				id: entry.id,
+				title: entry.title,
+				description: entry.description,
+				spec_version: entry.codec.specVersion,
+				dimensions: entry.codec.dimensions,
+				uri: entry.uri,
+				links: [
+					{
+						href: hrefOf(base, dggrsPath(entry.id), OGCFormat.JSON),
+						rel: OGCLinkRelation.Self,
+						type: OGCMediaType.JSON,
+						title: entry.title,
+					},
+					{
+						href: hrefOf(base, dggrsPath(entry.id), OGCFormat.HTML),
+						rel: OGCLinkRelation.Alternate,
+						type: OGCMediaType.HTML,
+						title: `${entry.title} as HTML`,
+					},
+					...(primarySpec
+						? [
+								{
+									href: primarySpec.href,
+									rel: OGCDGGSLinkRelation.DGGRSDefinition,
+									type: OGCMediaType.HTML,
+									title: primarySpec.title,
+								},
+							]
+						: []),
+				],
+			}
+		}),
 		notes: [KR_GRID3D_DEFERRED_NOTE],
 	}
 }
@@ -241,6 +265,12 @@ export function buildDGGRSDefinition(base: string, entry: OGCDGGRSCatalogEntry, 
 		notes: [...entry.notes],
 		links: [
 			...selfLinks(base, dggrsPath(entry.id), format, entry.title),
+			{
+				href: hrefOf(base, "", OGCFormat.JSON),
+				rel: OGCDGGSLinkRelation.Dataset,
+				type: OGCMediaType.JSON,
+				title: "Landing page",
+			},
 			{
 				href: hrefOf(base, "dggs", OGCFormat.JSON),
 				rel: OGCDGGSLinkRelation.DGGRSList,
@@ -378,10 +408,16 @@ export function buildDGGSZoneFeature(
 		properties: {
 			dggrs_id: entry.id,
 			zone_id: descriptor.id,
+			zoneID: descriptor.id,
 			system: descriptor.system,
 			spec_version: descriptor.specVersion,
 			resolution: descriptor.resolution,
+			level: descriptor.resolution,
+			crs: OGC_CRS84,
 			center: [...descriptor.center],
+			centroid: [...descriptor.center],
+			shapeType: descriptor.shapeType,
+			...(typeof descriptor.areaMetersSquare === "number" ? { areaMetersSquare: descriptor.areaMetersSquare } : {}),
 			horizontal_uncertainty_m: descriptor.uncertaintyM,
 			...(descriptor.altitudeBoundsM != null ? { altitude_bounds_m: [...descriptor.altitudeBoundsM] } : {}),
 			hierarchy_semantics: entry.hierarchySemantics,
@@ -421,12 +457,14 @@ export function dggsLandingLinks(base: string): OGCLink[] {
 }
 
 /**
- * Registers `/dggs`, `/dggs/{dggrsId}`, and `/dggs/{dggrsId}/zones/{zoneId}` on `app`.
+ * Registers `/dggs`, `/dggs/{dggrsId}`, `/dggs/{dggrsId}/zones/{zoneId}`, and `/robots.txt` on `app`.
  *
  * @public
  */
 export function registerDGGSRoutes(app: OpenAPIHono, options: OGCDGGSRouteOptions): void {
 	const { baseOf, knownLayers = [], layerReader } = options
+
+	app.get("/robots.txt", (c) => c.body(DGGS_ROBOTS_TXT, 200, { "Content-Type": "text/plain; charset=utf-8" }))
 
 	app.openapi(dggsListRoute, (c) => {
 		const format = negotiateFormat(c, c.req.valid("query").f)
