@@ -26,7 +26,7 @@ export type AddressPointRecordRow = Partial<
 /**
  * Normalizes a secondary unit string for case- and whitespace-insensitive comparison.
  */
-export function normalizeUnitKey(unit: string | null | undefined): string | null {
+export function foldAddressPointUnit(unit: string | null | undefined): string | null {
 	const trimmed = unit?.trim().toLowerCase().replaceAll(/\s+/g, " ")
 
 	return trimmed || null
@@ -35,7 +35,7 @@ export function normalizeUnitKey(unit: string | null | undefined): string | null
 /**
  * Parses a JSON-encoded map of external publisher IDs, returning `null` when absent or empty.
  */
-export function parseExternalIDs(raw: string | null | undefined): Record<string, string> | null {
+function parseExternalIDs(raw: string | null | undefined): Record<string, string> | null {
 	if (!raw) return null
 
 	const parsed = tryParsingJSON<unknown>(raw)
@@ -56,7 +56,9 @@ export function parseExternalIDs(raw: string | null | undefined): Record<string,
 /**
  * Reads the SPDX license expression from `layer_manifest` when the table and column exist.
  */
-export function readManifestLicense<DB extends AddressPointDatabase>(db: DatabaseClient<DB>): string | null {
+export function readAddressPointManifestLicense<DB extends AddressPointDatabase>(
+	db: DatabaseClient<DB>
+): string | null {
 	if (!hasTable(db, "layer_manifest") || !hasColumn(db, "layer_manifest", "license")) return null
 
 	const row = db.prepare("SELECT license FROM layer_manifest LIMIT 1").get() as { license?: unknown } | undefined
@@ -130,8 +132,8 @@ export function buildFlatAddressPointHit(params: {
 
 	if (includeRecord) {
 		const recRow = readRecordRow?.(row.rowid) ?? null
-		const statedUnitKey = normalizeUnitKey(statedUnit)
-		const unitMatched = statedUnitKey != null ? normalizeUnitKey(recRow?.unit) === statedUnitKey : undefined
+		const statedUnitKey = foldAddressPointUnit(statedUnit)
+		const unitMatched = statedUnitKey != null ? foldAddressPointUnit(recRow?.unit) === statedUnitKey : undefined
 		const certified = recRow?.certified === 1 ? true : recRow?.certified === 0 ? false : undefined
 
 		const record: AddressPointRecord = {

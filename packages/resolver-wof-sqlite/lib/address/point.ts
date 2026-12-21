@@ -18,9 +18,9 @@ import { type HouseNumberForm, houseNumberForms } from "#address/number-forms"
 import {
 	type AddressPointRecordRow,
 	buildFlatAddressPointHit,
-	normalizeUnitKey,
+	foldAddressPointUnit,
 	prepareRecordLookup,
-	readManifestLicense,
+	readAddressPointManifestLicense,
 } from "#address/point/record"
 import type { AddressPointDatabase, AddressPointTable } from "#address/point/schema"
 import {
@@ -243,7 +243,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		this.#localityKeys = opts.localityKeys ?? this.#rules.localityKeys
 		this.#localityLevel = opts.localityLevel ?? "place"
 		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
-		this.#manifestLicense = readManifestLicense(this.#db)
+		this.#manifestLicense = readAddressPointManifestLicense(this.#db)
 
 		// An extract without an `address_point` table, such as an interrupted build, makes every lookup miss.
 		if (hasTable(this.#db, "address_point")) {
@@ -597,7 +597,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 		for (const form of houseNumberForms(number, this.#locale)) {
 			const probeQuery = this.#withBaseFallbackUnit(query, number, form)
-			const unitKey = normalizeUnitKey(probeQuery.unit)
+			const unitKey = foldAddressPointUnit(probeQuery.unit)
 
 			if (probeQuery.postcode) {
 				for (const postcode of postcodeProbeForms(probeQuery.postcode, this.#locale)) {
@@ -641,7 +641,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		if (!query.postcode) return null
 
 		const localityKeys = query.localityKeys ?? (query.locality ? [this.#localityKey(query.locality)] : [])
-		const unitKey = normalizeUnitKey(query.unit)
+		const unitKey = foldAddressPointUnit(query.unit)
 		let heldBack: AddressPointRow | null = null
 
 		for (const postcode of postcodeProbeForms(query.postcode, this.#locale)) {
@@ -686,7 +686,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 		if (!localityKeys.length) return null
 
-		const unitKey = normalizeUnitKey(query.unit)
+		const unitKey = foldAddressPointUnit(query.unit)
 
 		for (const localityKey of localityKeys) {
 			const candidate =
@@ -751,7 +751,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		let row: AddressPointRow | null = null
 		// A postcode row stored under a different locality waits until the probe for the query's own locality misses.
 		let heldBack: AddressPointRow | null = null
-		const unitKey = normalizeUnitKey(query.unit)
+		const unitKey = foldAddressPointUnit(query.unit)
 		const localityKeys = query.localityKeys ?? (query.locality ? [this.#localityKey(query.locality)] : [])
 
 		if (query.postcode) {
@@ -840,8 +840,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 				eligible.sort((left, right) => {
 					if (unitKey) {
-						const leftMatches = Number(normalizeUnitKey(left.unit) === unitKey)
-						const rightMatches = Number(normalizeUnitKey(right.unit) === unitKey)
+						const leftMatches = Number(foldAddressPointUnit(left.unit) === unitKey)
+						const rightMatches = Number(foldAddressPointUnit(right.unit) === unitKey)
 
 						if (leftMatches !== rightMatches) return rightMatches - leftMatches
 					}
