@@ -90,6 +90,13 @@ const RuntimeEnvSchema = z.object({
 				"used when a call or CLI flag omits `sourceOrder`. Takes precedence over config-file `sourceOrder`.",
 			examples: ["registers-first", "osm-first", "osm-first-strict"],
 		}),
+	MAILWOMAN_LOG_REDACT: blankAsAbsent(z.enum(["1", "true", "0", "false"]).optional()).meta({
+		title: "Redact server warning logs",
+		description:
+			"Set to `1` or `true` to fingerprint street names and client IP addresses in `mailwoman serve` " +
+			"OSM enumeration warnings so structured server logs never emit plaintext street or IP values.",
+		examples: ["1", "true"],
+	}),
 })
 
 const EvaluationEnvSchema = z.object({

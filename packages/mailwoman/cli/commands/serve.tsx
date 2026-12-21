@@ -486,11 +486,14 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 			// server's `express.json({ limit: "2mb" })`.
 			const engineStamp = await resolveEngineStamp()
 
+			const redactLogs = $public.MAILWOMAN_LOG_REDACT === "1" || $public.MAILWOMAN_LOG_REDACT === "true"
+
 			const app = createMailwomanAPI(engine, {
 				batchMax: Math.max(1, $public.MAILWOMAN_BATCH_MAX),
 				cors,
 				engine: engineStamp.stamp,
 				docInfo: MAILWOMAN_API_DOC_INFO,
+				...(redactLogs ? { osmProtection: { enumeration: { redact: true } } } : {}),
 				...(serveEngine.ogc
 					? {
 							ogc: {

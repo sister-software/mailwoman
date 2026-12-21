@@ -65,6 +65,7 @@ podman run -d --name mailwoman-api \
 	-e MAILWOMAN_DATA_ROOT=/data \
 	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
 	-e MAILWOMAN_DATA_POLICY="no-share-alike,no-data-residency" \
+	-e MAILWOMAN_LOG_REDACT="1" \
 	ghcr.io/sister-software/mailwoman:{{release.version}}
 ```
 
@@ -94,6 +95,7 @@ To arrange multi-year offline Ed25519 keys, air-gapped bundle delivery, or a sov
 
 ## Related
 
+- [Prepare a security and HIPAA procurement review](./security-and-hipaa-procurement.mdx) for HIPAA non-Business-Associate boundaries, redacted logging, and supply-chain verification commands.
 - [Security & data sovereignty](/features/security-and-sovereignty) for buyer and compliance overview.
 - [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for private customer CSV layers.
 - [CLI reference](../reference/cli.mdx) for every `mailwoman license`, `mailwoman doctor`, and `mailwoman serve` option.

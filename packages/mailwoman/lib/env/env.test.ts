@@ -69,3 +69,14 @@ describe("blank env values are treated as absent", () => {
 		})
 	}
 })
+
+describe("MAILWOMAN_LOG_REDACT parsing", () => {
+	test("treats blank as absent, accepts 1/true/0/false, and rejects invalid values", () => {
+		expect(PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "" }).MAILWOMAN_LOG_REDACT).toBeUndefined()
+		expect(PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "1" }).MAILWOMAN_LOG_REDACT).toBe("1")
+		expect(PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "true" }).MAILWOMAN_LOG_REDACT).toBe("true")
+		expect(PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "0" }).MAILWOMAN_LOG_REDACT).toBe("0")
+		expect(PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "false" }).MAILWOMAN_LOG_REDACT).toBe("false")
+		expect(() => PublicMailwomanEnvSchema.parse({ MAILWOMAN_LOG_REDACT: "yes" })).toThrow(/invalid/i)
+	})
+})

@@ -375,6 +375,7 @@ const sidebars: SidebarsConfig = {
 				"guides/deploy",
 				"guides/parse-in-browser",
 				"guides/sovereign-in-country",
+				"guides/security-and-hipaa-procurement",
 				"guides/scaffold-a-project",
 			],
 		},

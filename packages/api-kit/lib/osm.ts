@@ -467,6 +467,15 @@ export interface OSMEnumerationDetectorOptions {
 	 * Defaults to writing the structured JSON event with `console.warn`.
 	 */
 	onFlag?: (event: OSMEnumerationEvent) => void
+	/**
+	 * Fingerprint `street` and raw `clientKey` values in emitted enumeration events.
+	 *
+	 * Structured warning logs then contain no plaintext street names or client IP addresses.
+	 * Auth-header and API-key fingerprints (`auth:` and `key:`) stay unchanged.
+	 *
+	 * @defaultValue `false`
+	 */
+	redact?: boolean
 }
 
 /**
@@ -532,6 +541,18 @@ function defaultLogEnumerationFlag(event: OSMEnumerationEvent): void {
 	ConsoleLogger.prefix("osm").warn(stringifyJSON(event))
 }
 
+function redactEnumerationClientKey(clientKey: string): string {
+	if (clientKey.startsWith("auth:") || clientKey.startsWith("key:")) {
+		return clientKey
+	}
+
+	if (clientKey.startsWith("ip:")) {
+		return `ip:redacted:${fingerprintSecret(clientKey.slice(3))}`
+	}
+
+	return `client:redacted:${fingerprintSecret(clientKey)}`
+}
+
 /**
  * Create a bounded per-key detector that logs and flags sequential house-number enumeration on OSM results.
  *
@@ -551,6 +572,7 @@ export function createOSMEnumerationDetector(options: OSMEnumerationDetectorOpti
 
 	const now = options.now ?? Date.now
 	const onFlag = options.onFlag ?? defaultLogEnumerationFlag
+	const redact = options.redact === true
 
 	assertPositiveInteger(windowMs, "windowMs")
 	assertPositiveInteger(sequentialThreshold, "sequentialThreshold")
@@ -660,9 +682,9 @@ export function createOSMEnumerationDetector(options: OSMEnumerationDetectorOpti
 			const event: OSMEnumerationEvent = {
 				event: "osm_enumeration_suspected",
 				reason,
-				clientKey,
+				clientKey: redact ? redactEnumerationClientKey(clientKey) : clientKey,
 				country,
-				street,
+				street: redact ? `redacted:${fingerprintSecret(street)}` : street,
 				distinctHouseNumbers: distinctCount,
 				sequentialRunLength: runLength,
 				windowMs,
