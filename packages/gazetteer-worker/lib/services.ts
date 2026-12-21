@@ -34,7 +34,7 @@ import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
 import { createR2AddressPointCache, type R2AddressPointCache, R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"
 import { type POIMetadataCache, RangePOILookup } from "#poi"
-import { workerRefusesShareAlike } from "#policy"
+import { isShareAlikeDeclined } from "#policy"
 import {
 	openR2Database,
 	R2DatabaseCache,
@@ -380,7 +380,7 @@ function buildGazetteerScope(env: GazetteerWorkerEnv, cache: GazetteerIsolateCac
 
 	scope.define(GazetteerServices.addressPoints, {
 		build: () => {
-			const refuseShareAlike = workerRefusesShareAlike(env)
+			const refuseShareAlike = isShareAlikeDeclined(env)
 
 			return new R2AddressPointReader(env.PUBLIC_BUCKET, {
 				...(refuseShareAlike ? {} : { osmBucket: env.OSM_PLACES_BUCKET }),

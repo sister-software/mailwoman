@@ -59,7 +59,7 @@ import { answerAutocompleteRoute, buildQuantizedAutocompleteCacheURL, runWorkerA
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
-import { assertWorkerSourceOrderAllowed, parseWorkerDataPolicy, workerRefusesShareAlike } from "#policy"
+import { assertWorkerSourceOrderAllowed, parseWorkerDataPolicy, isShareAlikeDeclined } from "#policy"
 import {
 	candidateDatabaseKey,
 	GazetteerServices,
@@ -324,7 +324,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 * and `MAILWOMAN_DATA_POLICY` refuses share-alike (`no-share-alike` or `strict`).
 	 */
 	async findLandmarks(name: string, source: LandmarkSource): Promise<LandmarkHit[]> {
-		const refuseShareAlike = workerRefusesShareAlike(this.env)
+		const refuseShareAlike = isShareAlikeDeclined(this.env)
 
 		if (source === LandmarkSource.OpenStreetMap && refuseShareAlike) {
 			return []
@@ -386,7 +386,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 * @throws When `MAILWOMAN_DATA_POLICY` refuses share-alike (`no-share-alike` or `strict`).
 	 */
 	async findPOIs(query: POIRouteQuery): Promise<POIRouteResponse> {
-		if (workerRefusesShareAlike(this.env)) {
+		if (isShareAlikeDeclined(this.env)) {
 			throw new Error("MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0); OpenStreetMap POI layer cannot be read.")
 		}
 
@@ -541,7 +541,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			})
 		}
 
-		if (source === LandmarkSource.OpenStreetMap && workerRefusesShareAlike(this.env)) {
+		if (source === LandmarkSource.OpenStreetMap && isShareAlikeDeclined(this.env)) {
 			return Response.json(
 				{ error: "MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0)" },
 				{ status: 403, headers: CROSS_ORIGIN }
@@ -571,7 +571,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	async #findStreetsInternal(query: StreetTableQuery & StreetSourceOptions) {
-		const refuseShareAlike = workerRefusesShareAlike(this.env)
+		const refuseShareAlike = isShareAlikeDeclined(this.env)
 
 		const sourceOrder = resolveDefaultSourceOrder({
 			explicit: query.sourceOrder,
@@ -600,7 +600,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	async #findCrossingsInternal(query: CrossingTableQuery & StreetSourceOptions) {
-		const refuseShareAlike = workerRefusesShareAlike(this.env)
+		const refuseShareAlike = isShareAlikeDeclined(this.env)
 
 		const sourceOrder = resolveDefaultSourceOrder({
 			explicit: query.sourceOrder,
@@ -657,7 +657,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				return refuse("sourceOrder must be registers-first, osm-first, or osm-first-strict.")
 			}
 
-			if (isOSMFirstOrder(parsed) && workerRefusesShareAlike(this.env)) {
+			if (isOSMFirstOrder(parsed) && isShareAlikeDeclined(this.env)) {
 				return Response.json(
 					{ error: "MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0)" },
 					{ status: 403, headers: CROSS_ORIGIN }
@@ -767,7 +767,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			return refuse("country must be a two-letter ISO 3166-1 alpha-2 code.")
 		}
 
-		if (workerRefusesShareAlike(this.env)) {
+		if (isShareAlikeDeclined(this.env)) {
 			return Response.json(
 				{ error: "MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0)" },
 				{ status: 403, headers: CROSS_ORIGIN }

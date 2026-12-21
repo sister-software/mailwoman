@@ -28,7 +28,7 @@ export function parseWorkerDataPolicy(env: Pick<GazetteerWorkerEnv, "MAILWOMAN_D
  *
  * @throws When `MAILWOMAN_DATA_POLICY` contains an unrecognized token.
  */
-export function workerRefusesShareAlike(env: Pick<GazetteerWorkerEnv, "MAILWOMAN_DATA_POLICY">): boolean {
+export function isShareAlikeDeclined(env: Pick<GazetteerWorkerEnv, "MAILWOMAN_DATA_POLICY">): boolean {
 	return refusesShareAlike(parseWorkerDataPolicy(env))
 }
 
@@ -40,7 +40,7 @@ export function assertWorkerSourceOrderAllowed(
 	sourceOrder: SourceOrder,
 	env: Pick<GazetteerWorkerEnv, "MAILWOMAN_DATA_POLICY">
 ): void {
-	if (isOSMFirstOrder(sourceOrder) && workerRefusesShareAlike(env)) {
+	if (isOSMFirstOrder(sourceOrder) && isShareAlikeDeclined(env)) {
 		throw new Error(
 			`MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0), which conflicts with sourceOrder "${sourceOrder}". ` +
 				`Use "${SOURCE_ORDER.RegistersFirst}" or update MAILWOMAN_DATA_POLICY.`

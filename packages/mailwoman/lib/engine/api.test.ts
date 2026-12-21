@@ -20,6 +20,10 @@ import { ClassifierService } from "#services/classifier"
 import { ParsePriorsService } from "#services/parse-priors"
 import { ResolverModuleService } from "#services/resolver-module"
 
+function testStub<T>(value: unknown): T {
+	return value as T
+}
+
 const fixtures = new AsyncDisposableStack()
 
 afterAll(() => fixtures.disposeAsync())
@@ -49,7 +53,7 @@ describe("POST /batch -> session.geocode excludeOSMSources upstream suppression"
 
 		const osmPOISearch = vi.fn(() => [
 			{
-				name: "Brandenburg Gate",
+				name: "Brandenburger Tor",
 				categoryID: "monument",
 				brandWikidata: null,
 				latitude: 52.5163,
@@ -132,20 +136,20 @@ describe("POST /batch -> session.geocode excludeOSMSources upstream suppression"
 
 		parent.define(ClassifierService, {
 			build: () =>
-				({
+				testStub({
 					primary: classifier,
 					forInput: async () => classifier,
 					[Symbol.asyncDispose]: async () => {},
-				}) as never,
+				}),
 		})
 
 		parent.define(ResolverModuleService, {
-			build: () => ({}) as never,
+			build: async () => import("@mailwoman/resolver-wof-sqlite"),
 		})
 
 		parent.define(ParsePriorsService, {
 			build: () =>
-				({
+				testStub({
 					priors: {
 						fst: null,
 						streetMorphology: null,
@@ -154,11 +158,11 @@ describe("POST /batch -> session.geocode excludeOSMSources upstream suppression"
 						venueHeadOptsFor: () => undefined,
 					},
 					artifacts: {},
-				}) as never,
+				}),
 		})
 
 		parent.define(GenerationServices.lookup, {
-			build: () => stubBackend as never,
+			build: () => testStub(stubBackend),
 		})
 
 		parent.define(GenerationServices.capitals, { build: () => null })
@@ -169,19 +173,19 @@ describe("POST /batch -> session.geocode excludeOSMSources upstream suppression"
 		parent.define(GenerationServices.explicitInterpolation, { build: () => null })
 
 		parent.define(GenerationServices.regionDatabases, {
-			build: () => ({ for: () => ({}), layerDatabases: () => [], [Symbol.dispose]: () => {} }) as never,
+			build: () => testStub({ for: () => ({}), layerDatabases: () => [], [Symbol.dispose]: () => {} }),
 		})
 
 		parent.define(GenerationServices.osm, {
 			build: () =>
-				({
+				testStub({
 					for: () => ({
 						addressPoints: { find: osmAddressFind },
 						streetCentroids: { find: osmStreetFind },
 					}),
 					unreadExtracts: [],
 					[Symbol.dispose]: () => {},
-				}) as never,
+				}),
 		})
 
 		parent.define(GenerationServices.forkEntity, {

@@ -31,7 +31,7 @@ import {
 	SOURCE_ORDER,
 } from "mailwoman/geocode/options/source-order"
 
-import { assertWorkerSourceOrderAllowed, workerRefusesShareAlike } from "#policy"
+import { assertWorkerSourceOrderAllowed, isShareAlikeDeclined } from "#policy"
 import {
 	GazetteerServices,
 	type GazetteerWorkerEnv,
@@ -159,7 +159,7 @@ export async function runWorkerAutocomplete(
 	options: AutocompleteQueryOptions = {}
 ): Promise<{ suggestions: AutocompleteSuggestion[]; usesOSM: boolean }> {
 	const scope = gazetteerScope(env)
-	const refuseODbL = workerRefusesShareAlike(env)
+	const refuseODbL = isShareAlikeDeclined(env)
 	const parsedExplicit = options.sourceOrder ? parseSourceOrder(options.sourceOrder) : null
 
 	const sourceOrder = resolveDefaultSourceOrder({
@@ -539,7 +539,7 @@ export async function answerAutocompleteRoute(
 	let refuseShareAlike: boolean
 
 	try {
-		refuseShareAlike = workerRefusesShareAlike(env)
+		refuseShareAlike = isShareAlikeDeclined(env)
 	} catch (error) {
 		ConsoleLogger.prefix("autocomplete").error({ err: error }, "Invalid MAILWOMAN_DATA_POLICY configuration")
 
