@@ -145,7 +145,7 @@ export function maxHitSpreadKm(hits: readonly AddressKeyHit[]): number {
 	return maxSpread
 }
 
-export function minHitDistanceKm(hits: readonly AddressKeyHit[], near: { lat: number; lon: number }): number {
+export function nearestHitKm(hits: readonly AddressKeyHit[], near: { lat: number; lon: number }): number {
 	let best = Number.POSITIVE_INFINITY
 
 	for (const hit of hits) {

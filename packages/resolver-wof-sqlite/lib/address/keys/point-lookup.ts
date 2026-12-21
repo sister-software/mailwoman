@@ -36,7 +36,7 @@ import {
 	evaluateNeighborSuburbHits,
 	localityKeysAgree,
 	maxHitSpreadKm,
-	minHitDistanceKm,
+	nearestHitKm,
 	NEIGHBOR_SUBURB_EXPAND_CAP,
 	NEIGHBOR_SUBURB_MAX_DISTANCE_KM,
 	NEIGHBOR_SUBURB_MAX_SPREAD_KM,
@@ -539,7 +539,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (mismatchedLocHits.length && maxHitSpreadKm(mismatchedLocHits) <= NEIGHBOR_SUBURB_MAX_SPREAD_KM) {
 			const nearbyToPostcode = postcodeHits.some(
-				(pcHit) => minHitDistanceKm(mismatchedLocHits, pcHit) <= POSTCODE_CONFLICT_NEARBY_KM
+				(pcHit) => nearestHitKm(mismatchedLocHits, pcHit) <= POSTCODE_CONFLICT_NEARBY_KM
 			)
 
 			if (anyOneEditMismatch || nearbyToPostcode) {
@@ -680,7 +680,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		} else if (
 			answer.level === AddressKeyLevel.Postcode &&
 			localities.length &&
-			(answer.hits.length > 1 || (near != null && minHitDistanceKm(answer.hits, near) > POSTCODE_LOCALITY_CHECK_KM))
+			(answer.hits.length > 1 || (near != null && nearestHitKm(answer.hits, near) > POSTCODE_LOCALITY_CHECK_KM))
 		) {
 			const resolved = await this.#resolvePostcodeLocalityConflict(
 				statedPostcode,
