@@ -91,11 +91,12 @@ function nonDirectionalUnitValue(
 }
 
 /**
- * Optional placement-ranking and multi-position output controls for {@linkcode applyAddressPoint}.
+ * Placement-ranking, multi-position, and canonical-record options for {@linkcode applyAddressPoint}.
  */
 export interface ApplyAddressPointOptions {
 	positionPreference?: AddressPositionPreference | null
 	includePositions?: boolean
+	includeRecord?: boolean
 }
 
 interface AddressPointLookupPair {
@@ -153,11 +154,13 @@ export async function applyAddressPoint(
 	options?: ApplyAddressPointOptions
 ): Promise<void> {
 	const includePositions = Boolean(options?.includePositions)
+	const includeRecord = Boolean(options?.includeRecord)
 	const positionPreference = options?.positionPreference ?? null
 
 	const queryPositionOpts = {
 		...(positionPreference ? { positionPreference } : {}),
 		...(includePositions ? { includePositions: true } : {}),
+		...(includeRecord ? { includeRecord: true } : {}),
 	}
 
 	const streetPairs = streetNumberPairs(roots)
@@ -190,7 +193,7 @@ export async function applyAddressPoint(
 			...(postcode ? { postcode } : {}),
 			...(region ? { region } : {}),
 			...queryPositionOpts,
-			formatMetadata: (hit) => addressPointMetadataOf(hit, false, includePositions),
+			formatMetadata: (hit) => addressPointMetadataOf(hit, false, includePositions, includeRecord),
 		})
 
 		return
@@ -425,7 +428,7 @@ export async function applyAddressPoint(
 
 	street.metadata = {
 		...street.metadata,
-		address_point: addressPointMetadataOf(hit, isBlockAddress, includePositions),
+		address_point: addressPointMetadataOf(hit, isBlockAddress, includePositions, includeRecord),
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
 		...(streetTranscription ? { street_transcription: streetTranscription } : {}),

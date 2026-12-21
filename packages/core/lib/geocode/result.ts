@@ -9,6 +9,7 @@
  */
 
 import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/annotations/geo"
+import { POSTAL_STANDARDS, STANDARDIZATION_ISSUE_CODES } from "@mailwoman/codex/address/standardize"
 import {
 	DerivationProjectionSchema,
 	EpistemicStatusSchema,
@@ -793,6 +794,224 @@ export const FieldCorrectionSchema = z
 export type FieldCorrection = z.infer<typeof FieldCorrectionSchema>
 
 /**
+ * Action verdict emitted by a standardized address projection.
+ *
+ * - `ACCEPT`: input components are valid and retained, with at most postal formatting applied.
+ * - `CONFIRM`: candidate standardization is suggested without automatic mutation.
+ * - `FIX`: evidenced register or gazetteer correction or enrichment was applied.
+ * - `ABSTAIN`: insufficient evidence to standardize beyond formatting the raw input.
+ *
+ * @public
+ */
+export const STANDARDIZATION_ACTIONS = ["ACCEPT", "CONFIRM", "FIX", "ABSTAIN"] as const
+
+/**
+ * Constants for {@link STANDARDIZATION_ACTIONS}.
+ *
+ * @public
+ */
+export const StandardizationAction = {
+	Accept: "ACCEPT",
+	Confirm: "CONFIRM",
+	Fix: "FIX",
+	Abstain: "ABSTAIN",
+} as const
+
+/**
+ * One of the {@link STANDARDIZATION_ACTIONS} values.
+ *
+ * @public
+ */
+export type StandardizationAction = (typeof STANDARDIZATION_ACTIONS)[number]
+
+/**
+ * Zod schema for {@link StandardizationAction}.
+ *
+ * @public
+ */
+export const StandardizationActionSchema = z.enum(STANDARDIZATION_ACTIONS).meta({
+	id: "StandardizationAction",
+	description: "Action verdict for a standardized address projection: ACCEPT, CONFIRM, FIX, or ABSTAIN.",
+})
+
+/**
+ * Evidence tier backing a standardized address projection.
+ *
+ * @public
+ */
+export const STANDARDIZATION_BASES = ["address_point", "street", "admin", "input_only"] as const
+
+/**
+ * One of the {@link STANDARDIZATION_BASES} values.
+ *
+ * @public
+ */
+export type StandardizationBasis = (typeof STANDARDIZATION_BASES)[number]
+
+/**
+ * Zod schema for {@link StandardizationBasis}.
+ *
+ * @public
+ */
+export const StandardizationBasisSchema = z.enum(STANDARDIZATION_BASES).meta({
+	id: "StandardizationBasis",
+	description: "Evidence tier backing a standardized address projection.",
+})
+
+/**
+ * Per-field provenance classification inside a standardized address projection.
+ *
+ * - `verified`: field matched and was confirmed by the backing register or gazetteer.
+ * - `corrected`: field was semantically corrected from the backing register or gazetteer.
+ * - `enriched`: field was absent from input and supplied by the backing register or gazetteer.
+ * - `formatted`: field retains the caller's value with postal-profile formatting only.
+ * - `input`: field was preserved verbatim from the caller's input without external verification.
+ * - `unverified`: field was stated by the caller and couldn't be verified by the backing record.
+ *
+ * @public
+ */
+export const FIELD_PROVENANCE_KINDS = ["verified", "corrected", "enriched", "formatted", "input", "unverified"] as const
+
+/**
+ * One of the {@link FIELD_PROVENANCE_KINDS} values.
+ *
+ * @public
+ */
+export type FieldProvenanceKind = (typeof FIELD_PROVENANCE_KINDS)[number]
+
+/**
+ * Zod schema for {@link FieldProvenanceKind}.
+ *
+ * @public
+ */
+export const FieldProvenanceKindSchema = z.enum(FIELD_PROVENANCE_KINDS).meta({
+	id: "FieldProvenanceKind",
+	description:
+		"Per-field provenance distinguishing verified, corrected, enriched, formatted, input, and unverified fields.",
+})
+
+/**
+ * One postal-profile formatting rewrite applied by `@mailwoman/codex` `standardizeComponents()`,
+ * kept separate from register-backed semantic edits in `corrections[]`.
+ *
+ * @public
+ */
+export const FormattingChangeSchema = z
+	.object({
+		field: ComponentTagSchema,
+		from: z.string(),
+		to: z.string(),
+		reason: z.string(),
+	})
+	.meta({
+		id: "FormattingChange",
+		description:
+			"Postal-profile formatting change from standardizeComponents, kept separate from semantic corrections.",
+	})
+
+export type FormattingChange = z.infer<typeof FormattingChangeSchema>
+
+/**
+ * Diagnostic codes emitted on a standardized address projection.
+ *
+ * Combines postal-profile constraint codes with projection safety diagnostics.
+ *
+ * @public
+ */
+export const STANDARDIZED_PROJECTION_ISSUE_CODES = [
+	...STANDARDIZATION_ISSUE_CODES,
+	"unverified_unit",
+	"house_number_suffix_unverified",
+	"source_text_disagreement",
+	"osm_standardization_disallowed",
+] as const
+
+/**
+ * One of the {@link STANDARDIZED_PROJECTION_ISSUE_CODES} values.
+ *
+ * @public
+ */
+export type StandardizedProjectionIssueCode = (typeof STANDARDIZED_PROJECTION_ISSUE_CODES)[number]
+
+/**
+ * One constraint violation or diagnostic recorded on a standardized address projection.
+ *
+ * @public
+ */
+export const StandardizedProjectionIssueSchema = z
+	.object({
+		code: z.enum(STANDARDIZED_PROJECTION_ISSUE_CODES),
+		message: z.string(),
+		field: ComponentTagSchema.optional(),
+		line: z.number().int().positive().optional(),
+		maxLength: z.number().int().positive().optional(),
+		actualLength: z.number().int().positive().optional(),
+		maxLines: z.number().int().positive().optional(),
+		actualLines: z.number().int().positive().optional(),
+	})
+	.meta({
+		id: "StandardizedProjectionIssue",
+		description: "Constraint violation or projection diagnostic recorded during address standardization.",
+	})
+
+export type StandardizedProjectionIssue = z.infer<typeof StandardizedProjectionIssueSchema>
+
+/**
+ * Provenance metadata for the backing register or gazetteer record behind a standardized projection.
+ *
+ * @public
+ */
+export const StandardizedRecordSourceSchema = z
+	.object({
+		source: z.string(),
+		license: z.string().nullable(),
+		obligations: z.array(GeocodeLicenseObligationSchema),
+		authority: z.string().nullable().optional(),
+		release: z.string().nullable().optional(),
+		source_record_id: z.string().nullable().optional(),
+		admin_code: z.string().nullable().optional(),
+		external_ids: z.record(z.string(), z.string()).nullable().optional(),
+		status: AddressLifecycleStatusSchema.nullable().optional(),
+		superseded_by: z.string().nullable().optional(),
+	})
+	.meta({
+		id: "StandardizedRecordSource",
+		description: "Provenance metadata for the backing record that supported standardization.",
+	})
+
+export type StandardizedRecordSource = z.infer<typeof StandardizedRecordSourceSchema>
+
+/**
+ * Opt-in canonicalized and postal-standardized address projection.
+ *
+ * Keeps top-level parsed fields verbatim and separates formatting from register edits.
+ *
+ * @public
+ */
+export const StandardizedAddressProjectionSchema = z
+	.object({
+		action: StandardizationActionSchema,
+		basis: StandardizationBasisSchema,
+		components: z.partialRecord(ComponentTagSchema, z.string()),
+		formatted: z.string(),
+		single_line: z.string(),
+		lines: z.array(z.string()),
+		standard: z.enum(POSTAL_STANDARDS),
+		field_provenance: z.partialRecord(ComponentTagSchema, FieldProvenanceKindSchema),
+		corrections: z.array(FieldCorrectionSchema),
+		formatting_changes: z.array(FormattingChangeSchema),
+		issues: z.array(StandardizedProjectionIssueSchema),
+		source_text_disagreement: z.boolean(),
+		record_source: StandardizedRecordSourceSchema.nullable(),
+	})
+	.meta({
+		id: "StandardizedAddressProjection",
+		description: "Opt-in canonicalized and postal-standardized address projection with provenance and diffs.",
+	})
+
+export type StandardizedAddressProjection = z.infer<typeof StandardizedAddressProjectionSchema>
+
+/**
  * The input rewrite whose retry produced the returned answer.
  */
 export const InputRewriteSchema = z
@@ -1193,6 +1412,15 @@ export const GeocodeResultSchema = z
 		 * Absent when no diagnostic is configured.
 		 */
 		diagnostics: GeocodeDiagnosticsSchema.optional(),
+
+		/**
+		 * Additive canonicalized and postal-standardized address projection with per-field
+		 * provenance, semantic corrections, formatting changes, and action semantics.
+		 *
+		 * Absent unless `include_standardized` is enabled.
+		 * Top-level parsed fields remain verbatim regardless of this block.
+		 */
+		standardized: StandardizedAddressProjectionSchema.optional(),
 	})
 	.meta({ id: "GeocodeResult", description: "One geocoded input: its coordinate, tier, components and evidence." })
 

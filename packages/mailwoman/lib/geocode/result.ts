@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
+import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import { decodeAsJSON, slotNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
 	type AddressPosition,
@@ -47,6 +48,7 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { adminCoherenceField } from "#geocode/result/admin-coherence"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
 import { assembleHierarchy, type HierarchySourceNode, lineageAnchorNode } from "#geocode/result/hierarchy-lineage"
+import { attachStandardizedProjection } from "#geocode/result/standardized"
 import { collectUnfollowedComponents } from "#geocode/result/unfollowed"
 import { capitalPromotionOf, postcodeCountryScopeOf, variantAliasExemptionOf } from "#geocode/tree-reads"
 import { assembleStreetName } from "#street/name-assembly"
@@ -728,13 +730,27 @@ function landmarkEntityOf(
 }
 
 /**
+ * Optional standardized projection controls for {@link extractGeocodeResult}.
+ */
+export interface ExtractGeocodeResultOptions {
+	includeStandardized?: boolean
+	postalStandard?: PostalStandard
+	allowOSMStandardization?: boolean
+	country?: string | null
+}
+
+/**
  * Projects a resolved address tree into a geocode result.
  *
  * The coordinate comes from the most precise tier present, in the order address point,
  * interpolated point, street crossing, exact unit-grade postcode, street centroid, and admin ladder.
  * An admin-ladder coordinate taken from the postcode node reports the `postcode` tier.
  */
-export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeResult {
+export function extractGeocodeResult(
+	input: string,
+	tree: AddressTree,
+	options?: ExtractGeocodeResultOptions
+): GeocodeResult {
 	const projected = decodeAsJSON(tree, { includeDropped: true })
 	const { dropped, ...components } = projected
 
@@ -917,6 +933,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		authoritative: null,
 		...variantEvidenceFieldsOf(primaryNode, streetNode),
 	}
+
+	attachStandardizedProjection(extracted, tree, options)
 
 	return extracted
 }

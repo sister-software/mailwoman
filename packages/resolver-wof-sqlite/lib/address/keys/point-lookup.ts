@@ -45,6 +45,13 @@ import {
 	resolveNearPoint,
 	toAddressHitDetail,
 } from "#address/keys/point-lookup/neighbor-suburb"
+import {
+	buildAddressPointRecord,
+	probeDetailOptionalColumns,
+	queryDetailRowsForIDs,
+	readLayerSources,
+	readLayerVersionProvenance,
+} from "#address/keys/point-lookup/record"
 import { addressPostcodeKey, isPostcodeOneEdit } from "#address/keys/postcode"
 import {
 	type AddressHitDetail,
@@ -143,51 +150,9 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 * The `source` table, read once.
 	 * A failed read is retried by the next lookup.
 	 */
-	readonly #sources = memoizeResettable(() =>
-		this.#runner
-			.query<{
-				source_id: number
-				name: string
-				authority: string | null
-				has_external_ids?: number | null
-			}>("SELECT * FROM source", [])
-			.then(
-				(rows) =>
-					new Map<number, AddressSourceInfo>(
-						rows.map((row) => [
-							Number(row.source_id),
-							{
-								sourceID: Number(row.source_id),
-								name: String(row.name),
-								authority: row.authority == null ? null : String(row.authority),
-								...(Number(row.has_external_ids ?? 0) === 1 ? { hasExternalIDs: true } : {}),
-							},
-						])
-					)
-			)
-	)
+	readonly #sources = memoizeResettable(() => readLayerSources(this.#runner))
 
-	/**
-	 * The layer release version and optional snapshot date from `layer_manifest`, read once.
-	 * A failed read is retried by the next lookup.
-	 */
-	readonly #manifestProvenance = memoizeResettable(() =>
-		this.#runner
-			.query<{ version?: unknown; source_snapshot_date?: unknown }>("SELECT * FROM layer_manifest LIMIT 1", [])
-			.then((rows) => {
-				const row = rows[0]
-				const version = typeof row?.version === "string" && row.version.trim() ? row.version.trim() : null
-
-				if (!version) throw new Error("lookup.db holds no layer_manifest version")
-
-				const rawSnapshotDate = row?.source_snapshot_date
-
-				const sourceSnapshotDate =
-					typeof rawSnapshotDate === "string" && rawSnapshotDate.trim() ? rawSnapshotDate.trim() : null
-
-				return { release: version, sourceSnapshotDate }
-			})
-	)
+	readonly #manifestProvenance = memoizeResettable(() => readLayerVersionProvenance(this.#runner))
 
 	/**
 	 * Lazily resolves the `detail.db` runner on first need, caching the opened handle.
@@ -202,61 +167,19 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		return this.#detailSource
 	})
 
-	/**
-	 * Checks once per opened `detail.db` handle whether optional `external_ids` and `certified`
-	 * columns exist so legacy sealed `detail.db` artifacts keep answering without throwing.
-	 */
-	readonly #detailOptionalColumns = memoizeResettable(
-		async (): Promise<{ externalIDs: boolean; certified: boolean }> => {
-			const detail = await this.#openDetail()
-
-			if (!detail) return { externalIDs: false, certified: false }
-
-			const rows = await detail.query<{ name: string }>("SELECT name FROM pragma_table_info('address')", [])
-			const names = new Set(rows.map((row) => String(row.name)))
-
-			return {
-				externalIDs: names.has("external_ids"),
-				certified: names.has("certified"),
-			}
-		}
-	)
+	readonly #detailOptionalColumns = memoizeResettable(async () => probeDetailOptionalColumns(await this.#openDetail()))
 
 	async #queryDetailRows(
 		detail: AddressStatementRunner,
 		addressIDs: readonly number[],
-		includeScopeFields: boolean
+		includeScopeFields: boolean,
+		includeRecord = false
 	): Promise<RawDetailRow[]> {
 		if (!addressIDs.length) return []
 
 		const optionalCols = await this.#detailOptionalColumns()
 
-		const columns = [
-			"address_id",
-			"source_record_id",
-			"unit",
-			"placement",
-			"names",
-			...(includeScopeFields ? ["postcode"] : []),
-			...(optionalCols.externalIDs ? ["external_ids"] : []),
-			...(optionalCols.certified ? ["certified"] : []),
-		].join(", ")
-
-		const results: RawDetailRow[] = []
-
-		for (let offset = 0; offset < addressIDs.length; offset += DETAIL_ID_BATCH_SIZE) {
-			const batch = addressIDs.slice(offset, offset + DETAIL_ID_BATCH_SIZE)
-			const placeholders = batch.map(() => "?").join(", ")
-
-			const rows = await detail.query<RawDetailRow>(
-				`SELECT ${columns} FROM address WHERE address_id IN (${placeholders})`,
-				batch
-			)
-
-			results.push(...rows)
-		}
-
-		return results
+		return queryDetailRowsForIDs(detail, addressIDs, optionalCols, includeScopeFields, includeRecord)
 	}
 
 	constructor(runner: AddressStatementRunner, options: AddressKeyPointLookupOptions) {
@@ -276,7 +199,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 * and no locality, paired with the detail rows read for ranking.
 	 */
 	async #unscopedRows(
-		candidates: readonly AddressKeyHit[]
+		candidates: readonly AddressKeyHit[],
+		includeRecord = false
 	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
 		if (!candidates.length) return { hits: [], details: new Map() }
 
@@ -287,7 +211,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		const rows = await this.#queryDetailRows(
 			detail,
 			candidates.map((candidate) => candidate.addressID),
-			true
+			true,
+			includeRecord
 		)
 
 		const rowByID = new Map(rows.map((row) => [Number(row.address_id), row]))
@@ -318,11 +243,12 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 */
 	async #unscopedInside(
 		hits: readonly AddressKeyHit[],
-		bounds: LatLonBounds
+		bounds: LatLonBounds,
+		includeRecord = false
 	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
 		const inside = hits.filter((candidate) => latLonBoundsContain(bounds, candidate.lat, candidate.lon))
 
-		return this.#unscopedRows(inside)
+		return this.#unscopedRows(inside, includeRecord)
 	}
 
 	/**
@@ -337,14 +263,15 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		extent: LatLonBounds,
 		near: { lat: number; lon: number },
 		localities: readonly string[],
-		placeIDs: readonly number[] | undefined
+		placeIDs: readonly number[] | undefined,
+		includeRecord = false
 	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
 		const edgeCandidates = hits.filter(
 			(candidate) => distanceToBoundsKm(extent, candidate.lat, candidate.lon) <= EXTENT_EDGE_BUFFER_KM
 		)
 
 		if (edgeCandidates.length) {
-			const edgeScoped = await this.#unscopedRows(edgeCandidates)
+			const edgeScoped = await this.#unscopedRows(edgeCandidates, includeRecord)
 
 			if (edgeScoped.hits.length && maxHitSpreadKm(edgeScoped.hits) <= MAX_UNSCOPED_CLUSTER_SPREAD_KM) {
 				return edgeScoped
@@ -366,7 +293,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (hasScoped) return { hits: [], details: new Map() }
 
-		const nearbyScoped = await this.#unscopedRows(nearbyCandidates)
+		const nearbyScoped = await this.#unscopedRows(nearbyCandidates, includeRecord)
 
 		if (!nearbyScoped.hits.length || maxHitSpreadKm(nearbyScoped.hits) > MAX_UNSCOPED_CLUSTER_SPREAD_KM) {
 			return { hits: [], details: new Map() }
@@ -383,7 +310,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	async #readDetails(
 		hits: readonly AddressKeyHit[],
 		forceDetail = false,
-		includeScopeFields = false
+		includeScopeFields = false,
+		includeRecord = false
 	): Promise<Map<number, AddressHitDetail>> {
 		if (!forceDetail && hits.length <= 1) return new Map()
 
@@ -396,7 +324,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		const rows = await this.#queryDetailRows(
 			detail,
 			hits.map((hit) => hit.addressID),
-			includeScopeFields
+			includeScopeFields,
+			includeRecord
 		)
 
 		return new Map(rows.map((row) => [Number(row.address_id), toAddressHitDetail(row)]))
@@ -438,7 +367,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		matchedStreet: string,
 		matchedNumber: string,
 		postcodeHits: readonly AddressKeyHit[],
-		rowCap: number
+		rowCap: number,
+		includeRecord = false
 	): Promise<{
 		level: AddressKeyLevel
 		hits: readonly AddressKeyHit[]
@@ -452,7 +382,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		const rows = await this.#queryDetailRows(
 			detail,
 			postcodeHits.map((hit) => hit.addressID),
-			false
+			false,
+			includeRecord
 		)
 
 		const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
@@ -499,7 +430,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		const locRows = await this.#queryDetailRows(
 			detail,
 			localityHits.map((hit) => hit.addressID),
-			true
+			true,
+			includeRecord
 		)
 
 		const queriedPostcodeKey = addressPostcodeKey(this.#country, queryPostcode)
@@ -590,8 +522,14 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		let neighborSuburb = false
 		let neighborSuburbDistanceKm: number | undefined
 
+		const includeRecord = Boolean(query.includeRecord)
+
 		const forceDetail = Boolean(
-			query.includePositions || query.positionPreference != null || requestedUnit != null || anySourceHasExternalIDs
+			query.includePositions ||
+			query.positionPreference != null ||
+			requestedUnit != null ||
+			anySourceHasExternalIDs ||
+			includeRecord
 		)
 
 		if (answer.level === AddressKeyLevel.Region) {
@@ -599,13 +537,20 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			if (!bounds) return null
 
-			const scoped = await this.#unscopedInside(answer.hits, bounds)
+			const scoped = await this.#unscopedInside(answer.hits, bounds, includeRecord)
 
 			if (scoped.hits.length) {
 				eligibleHits = scoped.hits
 				details = scoped.details
 			} else if (!statedPostcode && query.extent && near) {
-				const expanded = await this.#unscopedNearExtent(answer.hits, query.extent, near, localities, query.placeIDs)
+				const expanded = await this.#unscopedNearExtent(
+					answer.hits,
+					query.extent,
+					near,
+					localities,
+					query.placeIDs,
+					includeRecord
+				)
 
 				if (expanded.hits.length) {
 					eligibleHits = expanded.hits
@@ -618,7 +563,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 							(hit) => distanceToBoundsKm(query.extent!, hit.lat, hit.lon) <= NEIGHBOR_SUBURB_MAX_DISTANCE_KM
 						)
 
-						const nearbyDetails = await this.#readDetails(nearbyCandidates, true, true)
+						const nearbyDetails = await this.#readDetails(nearbyCandidates, true, true, includeRecord)
 
 						const recovered = evaluateNeighborSuburbHits(nearbyCandidates, nearbyDetails, query.extent, null, true)
 
@@ -648,7 +593,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			if (!subregionHits) return null
 
-			const subregionDetails = await this.#readDetails(subregionHits, true, true)
+			const subregionDetails = await this.#readDetails(subregionHits, true, true, includeRecord)
 			const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
 
 			const compatible: AddressKeyHit[] = []
@@ -688,7 +633,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				answer.matchedStreet,
 				answer.matchedNumber,
 				answer.hits,
-				effectiveCap
+				effectiveCap,
+				includeRecord
 			)
 
 			if (resolved) {
@@ -701,7 +647,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				}
 			} else {
 				eligibleHits = answer.hits
-				details = await this.#readDetails(answer.hits, forceDetail)
+				details = await this.#readDetails(answer.hits, forceDetail, false, includeRecord)
 			}
 		} else {
 			const readScopeForMissedPostcode = Boolean(statedPostcode && answer.level !== AddressKeyLevel.Postcode)
@@ -711,7 +657,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			details = await this.#readDetails(
 				answer.hits,
 				forceDetail || readScopeForMissedPostcode,
-				readScopeForMissedPostcode
+				readScopeForMissedPostcode,
+				includeRecord
 			)
 		}
 
@@ -734,7 +681,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			if (expandedHits.length > eligibleHits.length) {
 				eligibleHits = expandedHits
-				details = await this.#readDetails(expandedHits, true, Boolean(statedPostcode))
+				details = await this.#readDetails(expandedHits, true, Boolean(statedPostcode), includeRecord)
 			}
 		}
 
@@ -808,6 +755,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			chosen: candidate.chosen,
 		}))
 
+		const includeRecord = Boolean(query.includeRecord)
 		const hasExternalIDs = Boolean(chosen.hasExternalIDs || chosen.externalIDs)
 		const sourceRecordID = hasExternalIDs && chosen.sourceRecordID ? chosen.sourceRecordID : null
 		const certified = chosen.certified === 1 ? true : chosen.certified === 0 ? false : undefined
@@ -816,8 +764,14 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			ranked.level === AddressKeyLevel.Postcode
 				? ranked.postcodeMatch === "edit1"
 					? (ranked.recoveredPostcode ?? null)
-					: (query.postcode?.trim() ?? null)
+					: includeRecord
+						? (chosen.postcode ?? query.postcode?.trim() ?? null)
+						: (query.postcode?.trim() ?? null)
 				: (ranked.recoveredPostcode ?? null)
+
+		const record = includeRecord
+			? buildAddressPointRecord(chosen, candidates, ranked.matchedNumber, postcode, this.#country)
+			: undefined
 
 		return {
 			lat: chosen.hit.lat,
@@ -827,7 +781,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(ranked.sourceSnapshotDate ? { sourceSnapshotDate: ranked.sourceSnapshotDate } : {}),
 			...(chosen.placementClass != null ? { placement: chosen.placementClass } : {}),
 			...(chosen.placement != null ? { rawPlacement: chosen.placement } : {}),
-			localityNorm: hasExternalIDs || ranked.neighborSuburb ? (chosen.localityNorm ?? null) : null,
+			localityNorm: includeRecord || hasExternalIDs || ranked.neighborSuburb ? (chosen.localityNorm ?? null) : null,
 			postcode,
 			matchedNumber: ranked.matchedNumber,
 			numberMatch: ranked.numberMatch,
@@ -842,6 +796,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(ranked.postcodeMatch != null ? { postcodeMatch: ranked.postcodeMatch } : {}),
 			...(ranked.neighborSuburb ? { neighborSuburb: true } : {}),
 			...(ranked.neighborSuburbDistanceKm != null ? { neighborSuburbDistanceKm: ranked.neighborSuburbDistanceKm } : {}),
+			...(record ? { record } : {}),
 			candidates: projectedCandidates,
 			sourceDisagreementM,
 		}
@@ -983,23 +938,18 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		if (query.near && out.length > 1) {
 			const near = query.near
 
-			out.sort((a, b) => {
-				const aExactNum = a.number.toLowerCase() === numberKey ? 0 : 1
-				const bExactNum = b.number.toLowerCase() === numberKey ? 0 : 1
-
-				if (aExactNum !== bExactNum) return aExactNum - bExactNum
-
-				return haversine(near.lat, near.lon, a.lat, a.lon) - haversine(near.lat, near.lon, b.lat, b.lon)
-			})
+			out.sort(
+				(a, b) =>
+					(a.number.toLowerCase() === numberKey ? 0 : 1) - (b.number.toLowerCase() === numberKey ? 0 : 1) ||
+					haversine(near.lat, near.lon, a.lat, a.lon) - haversine(near.lat, near.lon, b.lat, b.lon)
+			)
 		} else {
-			out.sort((a, b) => {
-				const aExactNum = a.number.toLowerCase() === numberKey ? 0 : 1
-				const bExactNum = b.number.toLowerCase() === numberKey ? 0 : 1
-
-				if (aExactNum !== bExactNum) return aExactNum - bExactNum
-
-				return a.street.localeCompare(b.street) || a.number.localeCompare(b.number)
-			})
+			out.sort(
+				(a, b) =>
+					(a.number.toLowerCase() === numberKey ? 0 : 1) - (b.number.toLowerCase() === numberKey ? 0 : 1) ||
+					a.street.localeCompare(b.street) ||
+					a.number.localeCompare(b.number)
+			)
 		}
 
 		return out.slice(0, limit)
@@ -1012,4 +962,3 @@ const POSTCODE_LOCALITY_CHECK_KM = 2
 const EXTENT_EDGE_BUFFER_KM = 2
 const UNINDEXED_PLACE_RADIUS_KM = 15
 const MAX_UNSCOPED_CLUSTER_SPREAD_KM = 2
-const DETAIL_ID_BATCH_SIZE = 500

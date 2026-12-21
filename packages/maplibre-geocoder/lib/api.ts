@@ -99,6 +99,9 @@ export interface MailwomanGeocodeOptions {
 	includePositions?: boolean
 	positionPreference?: GeocodeRequest["position_preference"]
 	profile?: GeocodeRequest["profile"]
+	includeStandardized?: boolean
+	postalStandard?: GeocodeRequest["postal_standard"]
+	allowOSMStandardization?: boolean
 	onStage?: (stage: number) => void
 	signal?: AbortSignal
 }
@@ -174,6 +177,7 @@ export interface MailwomanFeatureMetadata {
 	hierarchy?: ReverseResponse["hierarchy"] | GeocodeResponse["hierarchy"]
 	place_id?: string | number | null
 	score?: number | null
+	standardized?: GeocodeResponse["standardized"] | null
 }
 
 /**
@@ -550,6 +554,7 @@ export function geocodeResponseToCarmenFeatures(
 					...(response.tree ? { tree: response.tree } : {}),
 					...(response.engine ? { engine: response.engine } : {}),
 					...(response.attribution ? { attribution: response.attribution } : {}),
+					...(response.standardized ? { standardized: response.standardized } : {}),
 				},
 			},
 		})
@@ -646,6 +651,13 @@ export function createMailwomanAPIClient(options: MailwomanAPIClientOptions): Ma
 					? { position_preference: requestOptions.positionPreference }
 					: {}),
 				...(requestOptions.profile != null ? { profile: requestOptions.profile } : {}),
+				...(requestOptions.includeStandardized != null
+					? { include_standardized: requestOptions.includeStandardized }
+					: {}),
+				...(requestOptions.postalStandard != null ? { postal_standard: requestOptions.postalStandard } : {}),
+				...(requestOptions.allowOSMStandardization != null
+					? { allow_osm_standardization: requestOptions.allowOSMStandardization }
+					: {}),
 			}
 
 			const response = await requestJSON<StampedGeocodeResponse>(fetchFn, joinRoute(apiURL, "/geocode"), "/geocode", {

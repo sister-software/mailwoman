@@ -9,6 +9,8 @@
  *   `format` needs no engine method, because the routes wire it in-package from `@mailwoman/codex`.
  */
 
+import type { ComponentDict } from "@mailwoman/codex/address/render"
+import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeProfile } from "@mailwoman/core/geocode"
 import type { InputModeSelection } from "@mailwoman/core/pipeline"
@@ -21,6 +23,7 @@ import type { ParseBatchResponse } from "#operations/parse/batch"
 import type { ReloadResponse } from "#operations/reload-data"
 import type { ResolveResponse } from "#operations/resolve-tree"
 import type { ReverseResponse } from "#operations/reverse/point"
+import type { EngineStandardizeResponse } from "#operations/standardize-address"
 
 /**
  * The `/health` data block the engine contributes (model card, data-root inventory).
@@ -95,6 +98,18 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 	 */
 	allowOSMStandardization?: boolean
 	/**
+	 * Whether to attach the additive `standardized` projection onto the response.
+	 */
+	includeStandardized?: boolean
+	/**
+	 * Postal standardization profile used when `includeStandardized` is enabled.
+	 */
+	postalStandard?: PostalStandard
+	/**
+	 * Suppress OpenStreetMap lookups upstream (used by `POST /standardize` when OSM standardization is disabled).
+	 */
+	excludeOSMSources?: boolean
+	/**
 	 * The request's signal.
 	 * The server aborts it when it gives up on the request.
 	 *
@@ -137,6 +152,24 @@ export interface ReverseInit {
 }
 
 /**
+ * Input payload for {@link MailwomanAPIEngine.standardize}.
+ */
+export interface StandardizeInput {
+	address?: string
+	components?: ComponentDict
+	country?: string
+}
+
+/**
+ * Per-call options for {@link MailwomanAPIEngine.standardize}.
+ */
+export interface StandardizeInit extends Pick<ParseInit, "inputMode"> {
+	postalStandard: PostalStandard
+	allowOSMStandardization: boolean
+	signal?: AbortSignal
+}
+
+/**
  * Geocode one address.
  */
 export type GeocodeCallback = (address: string, opts: GeocodeInit) => Promise<EngineGeocodeResponse>
@@ -151,6 +184,7 @@ export interface MailwomanAPIEngine {
 	parse?(address: string, opts: ParseInit): Promise<ParseResponse>
 	parseBatch?(addresses: string[], opts: ParseInit): Promise<ParseBatchResponse>
 	geocode?: GeocodeCallback
+	standardize?(input: StandardizeInput, opts: StandardizeInit): Promise<EngineStandardizeResponse>
 	batch?(addresses: string[], opts: BatchInit): Promise<EngineBatchResponse>
 	reverse?(lat: number, lon: number, opts: ReverseInit): Promise<ReverseResponse>
 	resolveTree?(tree: AddressTree, opts: Record<string, unknown>): Promise<ResolveResponse>

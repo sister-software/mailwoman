@@ -506,7 +506,7 @@ const ChildThread: CommandComponent<typeof spec> = ({ options: { port, host, bas
 			})
 
 			const routes = [
-				...(serveEngine.engine.geocode ? ["/geocode", "/batch"] : []),
+				...(serveEngine.engine.geocode ? ["/geocode", "/standardize", "/batch"] : []),
 				...(serveEngine.engine.parse ? ["/parse"] : []),
 				...(serveEngine.engine.reverse ? ["/reverse"] : []),
 				...(serveEngine.ogc ? ["/search", "/collections", "/dggs"] : []),

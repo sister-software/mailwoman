@@ -19,6 +19,7 @@ import type { ReleaseInfo, ReleasesManifest } from "@mailwoman/browser-runtime/m
 import { fetchReleasesManifest } from "@mailwoman/browser-runtime/manifest"
 import { postcodeFallbackKeys } from "@mailwoman/browser-runtime/postcode-fallback"
 import type { ParseTraceLike } from "@mailwoman/browser-runtime/types"
+import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import { startEarly } from "@mailwoman/core/async/promises"
@@ -80,6 +81,11 @@ import {
 } from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
+import {
+	buildStreetResolutionCandidate,
+	buildTableStreetCandidates,
+	projectLocalStandardized,
+} from "#runtime/project-standardized"
 import {
 	ancestorSubdivisionOfPlaces,
 	loadAddressLayerManifest,
@@ -398,7 +404,12 @@ function useLocalGeocoderCore({
 		async (
 			input: string,
 			bias: MapBias | null,
-			hooks: { onStage: (stage: number) => void; target?: PlaceTarget | null }
+			hooks: {
+				onStage: (stage: number) => void
+				target?: PlaceTarget | null
+				includeStandardized?: boolean
+				postalStandard?: PostalStandard
+			}
 		): Promise<ParseResult> => {
 			if (hooks.target) {
 				hooks.onStage(0)
@@ -614,6 +625,7 @@ function useLocalGeocoderCore({
 											bbox: localityBbox,
 											near: resolvedPoint,
 											extent: localityExtent,
+											...(hooks.includeStandardized ? { includeRecord: true } : {}),
 										},
 										street.situs,
 										street.interp ?? null,
@@ -734,17 +746,11 @@ function useLocalGeocoderCore({
 			// `tier` + `uncertaintyM` ride on the candidate so the result panel renders the precision row
 			// instead of a `WOF id 0`, and the map render reads them back through `extrasRef`.
 			if (streetResolution) {
-				const streetCandidate: ResolvedPlaceView & { tier: StreetResolution["tier"]; uncertaintyM: number } = {
-					id: 0,
-					name: `${String(houseNumberNode!.value)} ${streetValue}`,
-					placetype: streetResolution.tier,
-					lat: streetResolution.lat,
-					lon: streetResolution.lon,
-					score: 1,
-					bbox: null,
-					tier: streetResolution.tier,
-					uncertaintyM: streetResolution.uncertaintyM,
-				}
+				const streetCandidate = buildStreetResolutionCandidate(
+					String(houseNumberNode!.value),
+					streetValue,
+					streetResolution
+				)
 
 				extrasRef.current.set(streetCandidate, {
 					bbox: null,
@@ -763,24 +769,12 @@ function useLocalGeocoderCore({
 				// Each other street that could match follows it in the candidate list.
 				const houseNumber = houseNumberNode?.value ? `${String(houseNumberNode.value)} ` : ""
 
-				const streetCandidates = [
-					{ ...tableAnswer, name: `${houseNumber}${tableAnswer.name}` },
-					...tableAnswer.alternatives.slice(0, STREET_ALTERNATIVE_LIMIT),
-				].map(({ name, lat, lon, meters }, index) => {
-					const uncertaintyM = Math.max(STREET_MIN_RADIUS_METERS, meters / 2)
-
-					const candidate: ResolvedPlaceView = {
-						id: 0,
-						name,
-						placetype: "street",
-						lat,
-						lon,
-						score: index ? 0 : 1,
-						bbox: null,
-						tier: null,
-						uncertaintyM,
-					}
-
+				const streetCandidates = buildTableStreetCandidates(
+					houseNumber,
+					tableAnswer,
+					STREET_ALTERNATIVE_LIMIT,
+					STREET_MIN_RADIUS_METERS
+				).map(({ candidate, uncertaintyM }) => {
 					extrasRef.current.set(candidate, { bbox: null, tier: null, uncertaintyM })
 
 					return candidate
@@ -793,6 +787,13 @@ function useLocalGeocoderCore({
 			// ahead of the admin matches, after a street-level coordinate.
 			candidates.splice(streetResolution || crossingAnswer || tableAnswer ? 1 : 0, 0, ...(await underseaPlaces()))
 
+			const standardized = hooks.includeStandardized
+				? projectLocalStandardized(input, resolvedRoots, streetResolution, {
+						...(hooks.postalStandard ? { postalStandard: hooks.postalStandard } : {}),
+						...(country ? { country } : {}),
+					})
+				: undefined
+
 			return {
 				input,
 				tree,
@@ -804,6 +805,7 @@ function useLocalGeocoderCore({
 				fstActive,
 				fstProvenance,
 				timing: { ...timing, resolve: tResolve - tBeforeResolve },
+				...(standardized !== undefined ? { standardized } : {}),
 			}
 		},
 		[

@@ -25,7 +25,7 @@ import {
 	normalizeStreetForKey,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
 import { HTTPVFSInterpolator, resolveStreet } from "#httpvfs/street"
 import { registerOpenDatabases, stubRangeDatabase, trackDatabase } from "#test/range-database-stub"
@@ -331,6 +331,84 @@ describe("AddressKeyPointLookup Node vs browser RangeDatabase parity", () => {
 			unitMatched: true,
 			certified: true,
 		})
+	})
+
+	test("keeps zero detail.db opens on default single-hit resolveStreet and matches Node record parity when includeRecord is true", async () => {
+		await using dir = await temporaryDirectory("address-key-record-parity-")
+
+		await buildAddressLayer({
+			records: stream([
+				fixtureRecord("15860", "Northeast ONE MICROSOFT Way", "98052", "Redmond", 47.640115, -122.128886, {
+					source: "usgov-nad",
+					sourceRecordID: "NAD-1197343",
+					placement: "Structure - Rooftop",
+					authority: "co.king.wa.us",
+				}),
+			]),
+			sources: new Map([["usgov-nad", { license: "LicenseRef-USGov-Public-Domain", authority: "co.king.wa.us" }]]),
+			manifest: {
+				name: "addresses-us-wa",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "LicenseRef-USGov-Public-Domain",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using nodeLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using nodeDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+		using browserLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using browserDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+
+		const browserDetailOpenSpy = vi.fn(async () => stubRangeDatabase(browserDetailDB))
+
+		const nodeReader = new AddressKeyPointLookup(localAddressStatementRunner(nodeLookupDB), {
+			country: "US",
+			detail: localAddressStatementRunner(nodeDetailDB),
+		})
+
+		const browserReader = new AddressKeyPointLookup(stubRangeDatabase(browserLookupDB), {
+			country: "US",
+			detail: browserDetailOpenSpy,
+		})
+
+		// Default resolveStreet leaves includeRecord unset -> zero detail.db opens.
+		const defaultRes = await resolveStreet(
+			{ street: "NE ONE MICROSOFT WAY", houseNumber: "15860", locality: "Redmond" },
+			browserReader,
+			null
+		)
+
+		expect(defaultRes?.tier).toBe("address_point")
+		expect(defaultRes?.record).toBeUndefined()
+		expect(browserDetailOpenSpy).toHaveBeenCalledTimes(0)
+
+		// With includeRecord: true, browser RangeDatabase matches Node DatabaseClient record byte-for-byte.
+		const nodeHit = await nodeReader.find({
+			street: "NE ONE MICROWSOFT",
+			number: "15860",
+			locality: "Redmond",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		const browserRes = await resolveStreet(
+			{ street: "NE ONE MICROWSOFT", houseNumber: "15860", locality: "Redmond", includeRecord: true },
+			browserReader,
+			null
+		)
+
+		expect(browserDetailOpenSpy).toHaveBeenCalledTimes(1)
+		expect(browserRes?.record).toEqual(nodeHit?.record)
+		expect(browserRes?.streetMatch).toBe("fuzzy-edit1")
 	})
 })
 

@@ -14,7 +14,12 @@
  */
 
 import { US_UNIT_DESIGNATOR_LOOKUP } from "@mailwoman/codex/us/unit/designator"
-import { AddressPlacement, type AddressPositionPreference } from "@mailwoman/core/resolver"
+import {
+	type AddressLifecycleStatus,
+	AddressPlacement,
+	type AddressPointRecordName,
+	type AddressPositionPreference,
+} from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { AddressKeyHit } from "#address/keys/lookup"
@@ -25,6 +30,7 @@ import type { AddressKeyHit } from "#address/keys/lookup"
 export interface AddressSourceInfo {
 	sourceID: number
 	name: string
+	license?: string | null
 	authority: string | null
 	/**
 	 * `true` when this source stores `external_ids` or customer `source_record_id` values
@@ -35,7 +41,7 @@ export interface AddressSourceInfo {
 
 /**
  * Per-record detail columns read from `detail.db` when ranking multiple hits under one key,
- * resolving a unit-scoped query, or projecting external identifiers.
+ * resolving a unit-scoped query, projecting external identifiers, or reading full records.
  */
 export interface AddressHitDetail {
 	addressID: number
@@ -47,6 +53,17 @@ export interface AddressHitDetail {
 	localityNorm?: string | null
 	postcode?: string | null
 	localityKeys?: readonly string[]
+	streetRaw?: string | null
+	number?: string | null
+	names?: readonly AddressPointRecordName[]
+	locality?: string | null
+	dependentLocality?: string | null
+	region?: string | null
+	subregion?: string | null
+	adminCode?: string | null
+	authority?: string | null
+	status?: AddressLifecycleStatus | null
+	supersededBy?: string | null
 }
 
 /**
@@ -55,6 +72,7 @@ export interface AddressHitDetail {
 export interface RankedAddressCandidate {
 	hit: AddressKeyHit
 	source: string
+	license?: string | null
 	authority: string | null
 	unit: string | null
 	/**
@@ -83,6 +101,16 @@ export interface RankedAddressCandidate {
 	localityNorm?: string | null
 	postcode?: string | null
 	hasExternalIDs?: boolean
+	streetRaw?: string | null
+	number?: string | null
+	names?: readonly AddressPointRecordName[]
+	locality?: string | null
+	dependentLocality?: string | null
+	region?: string | null
+	subregion?: string | null
+	adminCode?: string | null
+	status?: AddressLifecycleStatus | null
+	supersededBy?: string | null
 }
 
 /**
@@ -357,6 +385,17 @@ export function rankAddressKeyHits(
 			certified: detail?.certified ?? null,
 			localityNorm: detail?.localityNorm ?? null,
 			postcode: detail?.postcode ?? null,
+			streetRaw: detail?.streetRaw ?? null,
+			number: detail?.number ?? null,
+			names: detail?.names,
+			locality: detail?.locality ?? null,
+			dependentLocality: detail?.dependentLocality ?? null,
+			region: detail?.region ?? null,
+			subregion: detail?.subregion ?? null,
+			adminCode: detail?.adminCode ?? null,
+			detailAuthority: detail?.authority ?? null,
+			status: detail?.status ?? null,
+			supersededBy: detail?.supersededBy ?? null,
 		}
 	})
 
@@ -376,7 +415,8 @@ export function rankAddressKeyHits(
 	const candidates: RankedAddressCandidate[] = entries.map((entry, index) => ({
 		hit: entry.hit,
 		source: entry.sourceInfo.name,
-		authority: entry.sourceInfo.authority,
+		...(entry.sourceInfo.license != null ? { license: entry.sourceInfo.license } : {}),
+		authority: entry.detailAuthority ?? entry.sourceInfo.authority,
 		unit: entry.unit,
 		placement: entry.placement,
 		placementClass: entry.placementClass,
@@ -389,6 +429,16 @@ export function rankAddressKeyHits(
 		...(entry.localityNorm ? { localityNorm: entry.localityNorm } : {}),
 		...(entry.postcode ? { postcode: entry.postcode } : {}),
 		...(entry.sourceInfo.hasExternalIDs ? { hasExternalIDs: true } : {}),
+		...(entry.streetRaw != null ? { streetRaw: entry.streetRaw } : {}),
+		...(entry.number != null ? { number: entry.number } : {}),
+		...(entry.names ? { names: entry.names } : {}),
+		...(entry.locality != null ? { locality: entry.locality } : {}),
+		...(entry.dependentLocality != null ? { dependentLocality: entry.dependentLocality } : {}),
+		...(entry.region != null ? { region: entry.region } : {}),
+		...(entry.subregion != null ? { subregion: entry.subregion } : {}),
+		...(entry.adminCode != null ? { adminCode: entry.adminCode } : {}),
+		...(entry.status != null ? { status: entry.status } : {}),
+		...(entry.supersededBy != null ? { supersededBy: entry.supersededBy } : {}),
 	}))
 
 	const chosen = candidates[0]!

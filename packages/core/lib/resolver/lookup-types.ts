@@ -140,6 +140,101 @@ export interface AddressPointCandidate {
 }
 
 /**
+ * One administrative place name stored in `detail.db`'s `names` JSON array.
+ *
+ * @public
+ */
+export interface AddressPointRecordName {
+	level: string
+	form: string
+	value: string
+}
+
+/**
+ * Full canonical address record read from `detail.db` when `includeRecord: true`.
+ *
+ * Keeps the register's raw street, number, unit, postcode, preferred postal locality,
+ * full `names` list, administrative code, authority, provenance, and optional lifecycle metadata.
+ *
+ * @public
+ */
+export interface AddressPointRecord {
+	/**
+	 * Publisher raw street name (`detail.db.street_raw`).
+	 */
+	streetRaw: string
+	/**
+	 * Publisher stored house number (`detail.db.number`).
+	 */
+	number: string
+	/**
+	 * Publisher stored secondary unit (`detail.db.unit`), or `null` when absent.
+	 */
+	unit: string | null
+	/**
+	 * Publisher stored postcode (`detail.db.postcode`), or `null` when absent.
+	 */
+	postcode: string | null
+	/**
+	 * Preferred locality name (`postal` > `bare` > `written`), or `null` when absent.
+	 */
+	locality: string | null
+	/**
+	 * Preferred dependent locality name selected from `names`, or `null` when absent.
+	 */
+	dependentLocality?: string | null
+	/**
+	 * Preferred region name selected from `names`, or `null` when absent.
+	 */
+	region?: string | null
+	/**
+	 * Preferred subregion name selected from `names`, or `null` when absent.
+	 */
+	subregion?: string | null
+	/**
+	 * Every place name stored in `detail.db.names` (`[{ level, form, value }]`).
+	 */
+	names: readonly AddressPointRecordName[]
+	/**
+	 * Publisher administrative code (`detail.db.admin_code`), or `null` when absent.
+	 */
+	adminCode: string | null
+	/**
+	 * Publisher authority (`detail.db.authority` or `source.authority`), or `null` when absent.
+	 */
+	authority: string | null
+	/**
+	 * Wire source identifier of the chosen row (for example `usgov-nad` or `ban:fr`).
+	 */
+	source: string
+	/**
+	 * License expression recorded in `lookup.db.source`, or `null` when unrecorded.
+	 */
+	license: string | null
+	/**
+	 * Publisher canonical record identifier (`detail.db.source_record_id`).
+	 */
+	sourceRecordID: string
+	/**
+	 * Structured publisher external identifiers (`detail.db.external_ids`), or `null` when absent.
+	 */
+	externalIDs?: Readonly<Record<string, string>> | null
+	/**
+	 * Optional ISO 19160-1 lifecycle status (`detail.db.status`).
+	 */
+	status?: AddressLifecycleStatus | null
+	/**
+	 * Optional superseding canonical street or record identifier (`detail.db.superseded_by`).
+	 */
+	supersededBy?: string | null
+	/**
+	 * True when multiple sources or alternate record forms under the same key disagree
+	 * meaningfully on `street_raw`, `postcode`, or postal locality text.
+	 */
+	sourceTextDisagreement?: boolean
+}
+
+/**
  * One exact address-point hit, a real situs coordinate for `(street, number)`
  * within a postcode or locality scope.
  *
@@ -253,6 +348,12 @@ export interface AddressPointHit {
 	 * recovered adjacent-suburb hit when {@link neighborSuburb} is `true`.
 	 */
 	neighborSuburbDistanceKm?: number
+	/**
+	 * Full canonical register record read from `detail.db` when the caller sets `includeRecord: true`.
+	 *
+	 * Omitted on default lookups so single-hit queries perform zero `detail.db` reads.
+	 */
+	record?: AddressPointRecord
 }
 
 /**
@@ -324,6 +425,12 @@ export interface AddressPointLookup {
 		 * Requests per-candidate detail (`placement`, `unit`, `authority`) on single-hit keys.
 		 */
 		includePositions?: boolean
+		/**
+		 * Reads canonical `detail.db` columns in one query and populates {@link AddressPointHit.record}.
+		 *
+		 * Omitted or `false` keeps default single-hit lookups at zero `detail.db` reads.
+		 */
+		includeRecord?: boolean
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
 
 	/**

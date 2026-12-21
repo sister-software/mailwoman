@@ -40,6 +40,11 @@ import {
 	type GeocodeSessionOptions,
 	type GeocodeSessionOptionsInput,
 } from "#geocode/options"
+import {
+	buildStandardizedProjection,
+	buildTreeFromComponents,
+	renderComponentInput,
+} from "#geocode/result/standardized"
 import { createGeocodeProcessScope, createGeocodeSession } from "#geocode/session"
 import { GeocodeSessionSlot } from "#geocode/session/slot"
 import { ClassifierService } from "#services/classifier"
@@ -354,10 +359,54 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
 				...(init.profile ? { profile: init.profile } : {}),
 				...(init.allowOSMStandardization ? { allowOSMStandardization: true } : {}),
+				...(init.includeStandardized ? { includeStandardized: true } : {}),
+				...(init.postalStandard ? { postalStandard: init.postalStandard } : {}),
+				...(init.excludeOSMSources ? { excludeOSMSources: true } : {}),
 				...(init.signal ? { signal: init.signal } : {}),
 			})
 
 			return { ...result, tree: init.includeTree ? tree : null }
+		})
+
+	const standardize: MailwomanAPIEngine["standardize"] = (input, init) =>
+		slot.run(async (session) => {
+			const trimmedAddress = input.address?.trim() ?? ""
+			const hasComponents = Boolean(input.components && Object.keys(input.components).length > 0)
+
+			const rawInput = trimmedAddress || (hasComponents ? renderComponentInput(input.components!, input.country) : "")
+
+			const parsedTree =
+				!trimmedAddress && hasComponents ? buildTreeFromComponents(input.components!, rawInput) : undefined
+
+			const { result, tree } = await session.geocode(rawInput, {
+				inputMode: init.inputMode,
+				...(input.country ? { defaultCountry: input.country } : {}),
+				...(parsedTree ? { parsedTree } : {}),
+				includeStandardized: true,
+				postalStandard: init.postalStandard,
+				allowOSMStandardization: init.allowOSMStandardization,
+				excludeOSMSources: !init.allowOSMStandardization,
+				...(init.signal ? { signal: init.signal } : {}),
+			})
+
+			const standardized =
+				result.standardized ??
+				buildStandardizedProjection(result, tree, {
+					standard: init.postalStandard,
+					allowOSMStandardization: init.allowOSMStandardization,
+					...(input.country ? { country: input.country } : {}),
+				})
+
+			return {
+				...standardized,
+				input: rawInput,
+				parsed_components: result.components,
+				countryCode: result.countryCode,
+				lat: result.lat,
+				lon: result.lon,
+				resolution_tier: result.resolution_tier,
+				epistemic_status: result.epistemic_status,
+			}
 		})
 
 	// Sequential because `onnxruntime-node`'s `session.run()` blocks the JS thread
@@ -448,7 +497,17 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 	}
 
 	return {
-		engine: { parse, parseBatch, geocode, batch, ...(reverse ? { reverse } : {}), resolveTree, reload, health },
+		engine: {
+			parse,
+			parseBatch,
+			geocode,
+			standardize,
+			batch,
+			...(reverse ? { reverse } : {}),
+			resolveTree,
+			reload,
+			health,
+		},
 		ogc,
 		sessionOptions: options,
 		warnings: [],

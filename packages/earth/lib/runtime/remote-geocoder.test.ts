@@ -106,6 +106,53 @@ describe("remoteGeocode", () => {
 			RemoteGeocoderError
 		)
 	})
+
+	it("forwards include_standardized and postal_standard and surfaces response.standardized on ParseResult", async () => {
+		const requests: Array<{ url: string; body: unknown }> = []
+
+		const standardized = {
+			action: "ACCEPT" as const,
+			basis: "admin" as const,
+			components: { locality: "SPRINGFIELD" },
+			formatted: "SPRINGFIELD",
+			single_line: "SPRINGFIELD",
+			lines: ["SPRINGFIELD"],
+			standard: "usps-pub28" as const,
+			field_provenance: { locality: "verified" as const },
+			corrections: [],
+			formatting_changes: [],
+			issues: [],
+			source_text_disagreement: false,
+			record_source: { source: "whosonfirst", license: "CC0-1.0", obligations: [] },
+		}
+
+		vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
+			requests.push({ url: url.toString(), body: tryParsingJSON(String(init.body)) })
+
+			return Response.json(springfield({ standardized }))
+		})
+
+		const { result } = await remoteGeocode(API, "Springfield", [], {
+			onStage: () => {},
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		})
+
+		expect(requests).toEqual([
+			{
+				url: "https://api.test/geocode",
+				body: {
+					address: "Springfield",
+					bias: [],
+					include_tree: true,
+					include_standardized: true,
+					postal_standard: "usps-pub28",
+				},
+			},
+		])
+
+		expect(result.standardized).toEqual(standardized)
+	})
 })
 
 describe("candidatesFromGeocode", () => {

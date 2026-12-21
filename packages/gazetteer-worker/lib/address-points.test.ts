@@ -102,6 +102,60 @@ beforeAll(async () => {
 })
 
 describe("GazetteerWorker.findAddressPoint over R2Database", () => {
+	test("performs zero detail.db R2 requests on default single-hit lookups and populates record parity when includeRecord is true", async () => {
+		const expected = parseJSONStrict<unknown[]>(env.ADDRESS_EXPECTED_JSON)
+
+		const statsBefore = await exports.default.readAddressPointDetailStats()
+
+		expect(statsBefore).toEqual({ openedDatabases: 0, requests: 0, bytes: 0 })
+
+		const defaultSingle = await exports.default.findAddressPoint({
+			country: "US",
+			subdivision: "US-WI",
+			street: "Blanchard Street",
+			number: "6840",
+			locality: "Wauwatosa",
+			near: { lat: 43.05, lon: -88 },
+			bbox: null,
+		})
+
+		expect(defaultSingle?.lat).toBeCloseTo(43.0508, 4)
+		expect(defaultSingle?.record).toBeUndefined()
+
+		// Zero detail.db opens, zero R2 range requests, zero bytes read on default single-hit lookup.
+		const statsAfterDefault = await exports.default.readAddressPointDetailStats()
+
+		expect(statsAfterDefault).toEqual({ openedDatabases: 0, requests: 0, bytes: 0 })
+
+		// With includeRecord: true, opens detail.db and returns the exact canonical record matching Node.
+		const withRecord = await exports.default.findAddressPoint({
+			country: "US",
+			subdivision: "US-WI",
+			street: "Blanchard Street",
+			number: "6840",
+			locality: "Wauwatosa",
+			near: { lat: 43.05, lon: -88 },
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(withRecord).toEqual(expected[5])
+
+		expect(withRecord?.record).toMatchObject({
+			streetRaw: "Blanchard St",
+			number: "6840",
+			locality: "Wauwatosa",
+			source: "usgov-nad",
+			sourceTextDisagreement: false,
+		})
+
+		const statsAfterRecord = await exports.default.readAddressPointDetailStats()
+
+		expect(statsAfterRecord.openedDatabases).toBeGreaterThanOrEqual(1)
+		expect(statsAfterRecord.requests).toBeGreaterThanOrEqual(1)
+		expect(statsAfterRecord.bytes).toBeGreaterThan(0)
+	})
+
 	test("answers identically to Node DatabaseClient on the same address-layer fixture", async () => {
 		const expected = parseJSONStrict<unknown[]>(env.ADDRESS_EXPECTED_JSON)
 

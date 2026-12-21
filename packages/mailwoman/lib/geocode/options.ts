@@ -8,6 +8,7 @@
  *   The session's option type, the geocode command's flag defaults and its config file all read it.
  */
 
+import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { AddressPositionPreferenceSchema } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
@@ -290,6 +291,18 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * Whether to attach ranked address-point `positions[]` candidates onto each `GeocodeResult`.
 	 */
 	includePositions: z.boolean().default(false),
+
+	/**
+	 * Whether to attach the additive `standardized` projection onto each `GeocodeResult`.
+	 *
+	 * Off by default so single-hit lookups perform zero `detail.db` reads.
+	 */
+	includeStandardized: z.boolean().default(false),
+
+	/**
+	 * Postal standardization profile used when `includeStandardized` is enabled.
+	 */
+	postalStandard: z.enum(POSTAL_STANDARDS).optional(),
 })
 
 /**

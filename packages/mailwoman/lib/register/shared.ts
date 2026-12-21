@@ -7,7 +7,7 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { readLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
-import type { AddressLifecycleStatus } from "@mailwoman/core/resolver"
+import type { AddressLifecycleStatus, AddressPointRecordName } from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -30,15 +30,6 @@ export function isWithinWGS84Bounds(lat: number, lon: number): boolean {
 }
 
 /**
- * One parsed place-name entry from `detail.db`'s `address.names` JSON array.
- */
-export interface RegisterNameEntry {
-	level: string
-	form: string
-	value: string
-}
-
-/**
  * One normalized row read from `detail.db`'s `address` table.
  */
 export interface RegisterDetailRow {
@@ -51,7 +42,7 @@ export interface RegisterDetailRow {
 	streetRaw: string
 	postcode: string | null
 	namesRaw: string
-	names: RegisterNameEntry[]
+	names: AddressPointRecordName[]
 	adminCode: string | null
 	lat: number
 	lon: number
@@ -74,14 +65,14 @@ export interface ReadRegisterDetailResult {
 /**
  * Parses `address.names` JSON into normalized name entries.
  */
-export function parseRegisterNames(raw: string | null | undefined): RegisterNameEntry[] {
+export function parseRegisterNames(raw: string | null | undefined): AddressPointRecordName[] {
 	if (!raw) return []
 
 	const parsed = tryParsingJSON<unknown>(raw)
 
 	if (!Array.isArray(parsed)) return []
 
-	const entries: RegisterNameEntry[] = []
+	const entries: AddressPointRecordName[] = []
 
 	for (const item of parsed) {
 		if (!item || typeof item !== "object") continue
@@ -102,7 +93,7 @@ export function parseRegisterNames(raw: string | null | undefined): RegisterName
 /**
  * Picks the primary locality display name from a record's parsed `names` array.
  */
-export function extractPrimaryLocality(names: readonly RegisterNameEntry[]): string | null {
+export function extractPrimaryLocality(names: readonly AddressPointRecordName[]): string | null {
 	const writtenLocality = names.find((entry) => entry.level === "locality" && entry.form === "written")
 
 	if (writtenLocality) return writtenLocality.value

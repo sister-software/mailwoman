@@ -13,6 +13,8 @@
  *   A renderer that needs a value it cannot see shows absence rather than a default.
  */
 
+import type { StandardizedAddressProjection } from "#geocode/result"
+
 export interface ParsedComponent {
 	tag: string
 	value: unknown
@@ -113,4 +115,8 @@ export interface ParseResult {
 	candidates: ResolvedPlaceView[]
 	fstActive: boolean
 	fstProvenance: FSTProvenance | null
+	/**
+	 * Optional standardized address projection when requested from the hosted API or local runtime.
+	 */
+	standardized?: StandardizedAddressProjection | null
 }

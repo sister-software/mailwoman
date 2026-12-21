@@ -772,11 +772,138 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 
 		expect(redmondExact.resolution_tier).toBe("address_point")
 		expect(redmondExact.lat).toBeCloseTo(47.640115, 5)
+		expect(redmondExact.standardized).toBeUndefined()
 
 		expect(redmondExact.matched_key).toMatchObject({
 			matchedStreet: "northeast one microsoft way",
 			streetMatch: "written",
 		})
+
+		// Verify canonical record, USPS Pub 28 formatting, and corrections diff on all 4 Redmond cases.
+		const redmondStandardizedCases = [
+			{
+				input: "15860 NE ONE MICROSOFT WAY\nREDMUND WA",
+				expectedStreetMatch: "written",
+				expectedStreetCorrection: null,
+			},
+			{
+				input: "15860 NE ONE MICROWSOFT WAY\nREDMUND WA",
+				expectedStreetMatch: "fuzzy-edit1",
+				expectedStreetCorrection: {
+					field: "street",
+					from: "NE One Microwsoft Way",
+					to: "NE ONE MICROSOFT WAY",
+					kind: "semantic",
+					reason: "street_fuzzy_edit1",
+				},
+			},
+			{
+				input: "15860 NE ONE MICROSOFT\nREDMUND WA",
+				expectedStreetMatch: "bare-core",
+				expectedStreetCorrection: {
+					field: "street",
+					from: "NE One Microsoft",
+					to: "NE ONE MICROSOFT WAY",
+					kind: "semantic",
+					reason: "street_bare_core",
+				},
+			},
+			{
+				input: "15860 NE ONE MICROWSOFT\nREDMUND WA",
+				expectedStreetMatch: "fuzzy-edit1",
+				expectedStreetCorrection: {
+					field: "street",
+					from: "NE One Microwsoft",
+					to: "NE ONE MICROSOFT WAY",
+					kind: "semantic",
+					reason: "street_fuzzy_edit1",
+				},
+			},
+		] as const
+
+		for (const redmondCase of redmondStandardizedCases) {
+			const geocoded = GeocodeResultSchema.parse(
+				await geocodeAddress(redmondCase.input, {
+					classifier,
+					resolver,
+					databases: () => ({ addressPoints }),
+					placeCountry: "none",
+					includeStandardized: true,
+					postalStandard: "usps-pub28",
+				})
+			)
+
+			// 1. Top-level parsed fields remain verbatim.
+			expect(geocoded.locality).toBe("Redmund")
+			expect(geocoded.postcode).toBeNull()
+			expect(geocoded.resolution_tier).toBe("address_point")
+			expect(geocoded.matched_key?.streetMatch).toBe(redmondCase.expectedStreetMatch)
+
+			const std = geocoded.standardized!
+
+			// 2. Canonical matched record assertions (separate from formatting and diff).
+			expect(std.action).toBe("FIX")
+			expect(std.basis).toBe("address_point")
+			expect(std.source_text_disagreement).toBe(false)
+
+			expect(std.record_source).toMatchObject({
+				source: "usgov-nad",
+				license: "CC0-1.0",
+				obligations: [],
+				source_record_id: "nad-US-WA-98052-northeast one microsoft way-15860",
+			})
+
+			// 3. Formatted USPS Pub 28 envelope assertions (separate from record and diff).
+			expect(std.standard).toBe("usps-pub28")
+			expect(std.formatted).toBe("15860 NE ONE MICROSOFT WAY\nREDMOND WA  98052")
+			expect(std.lines).toEqual(["15860 NE ONE MICROSOFT WAY", "REDMOND WA  98052"])
+			expect(std.single_line).toBe("15860 NE ONE MICROSOFT WAY REDMOND WA  98052")
+
+			expect(std.components).toMatchObject({
+				house_number: "15860",
+				street: "NE ONE MICROSOFT WAY",
+				locality: "REDMOND",
+				region: "WA",
+				postcode: "98052",
+			})
+
+			// 4. Per-field corrections[] diff assertions (separate from record and formatted output).
+			const expectedCorrections = [
+				...(redmondCase.expectedStreetCorrection ? [redmondCase.expectedStreetCorrection] : []),
+				{
+					field: "locality",
+					from: "Redmund",
+					to: "REDMOND",
+					kind: "semantic",
+					reason: "register_locality_correction",
+				},
+				{
+					field: "postcode",
+					from: null,
+					to: "98052",
+					kind: "enrichment",
+					reason: "register_postcode_enrichment",
+				},
+			]
+
+			expect(std.corrections).toHaveLength(expectedCorrections.length)
+
+			for (const expectedDiff of expectedCorrections) {
+				expect(std.corrections).toContainEqual(
+					expect.objectContaining({
+						...expectedDiff,
+						source: "usgov-nad",
+						license: "CC0-1.0",
+						obligations: [],
+					})
+				)
+			}
+
+			expect(std.field_provenance.locality).toBe("corrected")
+			expect(std.field_provenance.postcode).toBe("enriched")
+			expect(std.field_provenance.house_number).toBe("verified")
+			expect(std.field_provenance.street).toBe(redmondCase.expectedStreetCorrection ? "corrected" : "verified")
+		}
 
 		const redmondTypo = GeocodeResultSchema.parse(await run("15860 NE ONE MICROWSOFT WAY\nREDMUND WA"))
 

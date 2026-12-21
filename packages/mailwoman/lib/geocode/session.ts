@@ -8,6 +8,7 @@
  *   The CLI, the API server and the evaluation tools geocode through this one session.
  */
 
+import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
@@ -54,6 +55,7 @@ import {
 	readShapeExposureIndex,
 	SHAPE_EXPOSURE_INDEX_FILENAME,
 } from "#geocode/result/shape-exposure"
+import { buildStandardizedProjection } from "#geocode/result/standardized"
 import { localeToCountry, resolverDefaultCountry, scopedDefaultCountry } from "#geocode/scope/country"
 import type { CountryScopeDecision } from "#geocode/scope/inferred"
 import {
@@ -227,6 +229,21 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Whether to attach ranked address-point `positions` candidates for this request.
 	 */
 	includePositions?: boolean
+
+	/**
+	 * Whether to attach the additive `standardized` address projection for this request.
+	 */
+	includeStandardized?: boolean
+
+	/**
+	 * Postal standardization profile applied when `includeStandardized` is enabled.
+	 */
+	postalStandard?: PostalStandard
+
+	/**
+	 * Optional pre-parsed address tree (used when standardizing a caller-supplied component dictionary).
+	 */
+	parsedTree?: AddressTree
 
 	/**
 	 * Response profile (`"functional"` by default).
@@ -602,7 +619,10 @@ export async function createGeocodeSession(
 		request.signal?.throwIfAborted()
 
 		const startedAt = performance.now()
-		const direct = resolveDirectPointQuery(input, request.profile ? { profile: request.profile } : undefined)
+
+		const direct = request.parsedTree
+			? null
+			: resolveDirectPointQuery(input, request.profile ? { profile: request.profile } : undefined)
 
 		if (direct) {
 			const emptyTree: AddressTree = { raw: input, roots: [] }
@@ -614,6 +634,17 @@ export async function createGeocodeSession(
 					index: shapeExposureIndex,
 					servedModel: routed.primary.modelIdentity ?? null,
 					defaultCountry: scopedDefaultCountry(scopeOptions, false),
+				})
+			}
+
+			const includeStandardizedDirect = request.includeStandardized ?? options.includeStandardized
+
+			if (includeStandardizedDirect) {
+				const postalStandardDirect = request.postalStandard ?? options.postalStandard
+
+				direct.standardized = buildStandardizedProjection(direct, emptyTree, {
+					...(postalStandardDirect ? { standard: postalStandardDirect } : {}),
+					...(request.defaultCountry ? { country: request.defaultCountry } : {}),
 				})
 			}
 
@@ -674,18 +705,20 @@ export async function createGeocodeSession(
 
 		let capturedShape: QueryShape | null = null
 
-		const parsedTree = await parseForGeocode(
-			input,
-			options.profile
-				? {
-						...requestParseDeps,
-						onQueryShape: (shape) => {
-							capturedShape = shape
-						},
-					}
-				: requestParseDeps,
-			context
-		)
+		const parsedTree =
+			request.parsedTree ??
+			(await parseForGeocode(
+				input,
+				options.profile
+					? {
+							...requestParseDeps,
+							onQueryShape: (shape) => {
+								capturedShape = shape
+							},
+						}
+					: requestParseDeps,
+				context
+			))
 
 		const parsedAt = performance.now()
 
@@ -704,6 +737,8 @@ export async function createGeocodeSession(
 		const parentPlace = request.parentPlace ?? options.parentPlace
 		const positionPreference = request.positionPreference ?? options.positionPreference
 		const includePositions = request.includePositions ?? options.includePositions
+		const includeStandardized = request.includeStandardized ?? options.includeStandardized
+		const postalStandard = request.postalStandard ?? options.postalStandard
 		const excludeOSM = request.excludeOSMSources === true
 
 		const allowOSMStandardization = excludeOSM
@@ -774,6 +809,8 @@ export async function createGeocodeSession(
 				...(shapeExposureEnabled ? { shapeExposureIndex, includeShapeExposure: true } : {}),
 				...(positionPreference ? { positionPreference } : {}),
 				...(includePositions ? { includePositions: true } : {}),
+				...(includeStandardized ? { includeStandardized: true } : {}),
+				...(postalStandard ? { postalStandard } : {}),
 				...(request.profile ? { profile: request.profile } : {}),
 
 				...outcomeDepsOf(request, options),

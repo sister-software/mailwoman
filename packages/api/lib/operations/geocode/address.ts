@@ -3,6 +3,7 @@
 
 import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
+import { POSTAL_STANDARDS } from "@mailwoman/codex/address/standardize"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
 import {
 	AddressPositionPreferenceSchema,
@@ -123,6 +124,18 @@ export const GeocodeRequestSchema = z
 		 * and `MAILWOMAN_DATA_POLICY=strict`, and is excluded from default `POST /batch`.
 		 */
 		allow_osm_standardization: z.boolean().default(false),
+		/**
+		 * Attach the additive `standardized` projection with canonical register fields,
+		 * postal formatting, provenance, and field corrections onto the response.
+		 *
+		 * Defaults to `false` so single-hit lookups perform zero `detail.db` reads.
+		 */
+		include_standardized: z.boolean().default(false),
+		/**
+		 * Postal standardization profile (`national`, `usps-pub28`, `afnor-nf-z-10-011`, `din-5008`, `upu-s42`)
+		 * applied when `include_standardized` is true.
+		 */
+		postal_standard: z.enum(POSTAL_STANDARDS).optional(),
 	})
 	.meta({ id: "GeocodeRequest" })
 
