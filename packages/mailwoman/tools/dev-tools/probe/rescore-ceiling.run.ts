@@ -29,10 +29,11 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { percentile } from "@mailwoman/core/math/stats"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
+
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 
 // Loose scan: unknown flags are tolerated.
 const { values: rawValues } = parseArguments({
@@ -45,7 +46,7 @@ const values = rawValues as { model?: string; n?: string }
 const TOK = dataRootPath("models", "tokenizer", "v0.6.0-a0", "tokenizer.model")
 const CARD = "packages/neural-weights-en-us/model-card.json"
 const ANCHOR = dataRootPath("anchor", "pilot-anchor-lookup.json")
-const WOF = wofDatabasePath("admin-global-priority.db")
+const CANDIDATE_DB = conventionCandidateDBPath()
 const MODEL = values["model"] || "out/v191/model.onnx"
 const N = Number(values["n"] || "150")
 
@@ -62,13 +63,13 @@ const LOCALES: [string, string][] = [
 async function main() {
 	const {
 		scorer: { createScorer },
-		resolverWofSqlite: { WOFSQLitePlaceLookup },
+		resolverWofSqlite: { WOFCandidateTableLookup },
 	} = await allKeyed({
 		scorer: import("@mailwoman/neural/classifier/scorer"),
 		resolverWofSqlite: import("@mailwoman/resolver-wof-sqlite"),
 	})
 
-	using lookup = new WOFSQLitePlaceLookup({ databasePath: resolvePath(WOF) })
+	using lookup = new WOFCandidateTableLookup({ databasePath: resolvePath(CANDIDATE_DB) })
 	const resolver = createWOFResolver(lookup)
 
 	const model = await createScorer({

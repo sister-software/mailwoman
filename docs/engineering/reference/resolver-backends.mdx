@@ -1,19 +1,19 @@
 ---
 title: Resolver backends
-description: The FTS and candidate-table gazetteer backends, how one is selected, and how to compare them.
+description: The candidate-table gazetteer backend (`WOFCandidateTableLookup`), how it is selected, and historical FTS comparison records.
 ---
 
-Mailwoman resolves places through one of two SQLite backends. They rank differently and contain
-different rows. The backend and the country policy are separate settings: `--country-scope` sets the
-policy (see [Country scope](#country-scope)).
+Mailwoman resolves places through `WOFCandidateTableLookup` over `candidate.db`. The legacy
+`WOFSQLitePlaceLookup` (FTS5) backend was retired in `#4070`. The backend and the country policy are
+separate settings: `--country-scope` sets the policy (see [Country scope](#country-scope)).
 
-|             | `WOFSQLitePlaceLookup` (FTS)               | `WOFCandidateTableLookup` (candidate)     |
-| ----------- | ------------------------------------------ | ----------------------------------------- |
-| Index       | FTS5 over the admin distribution           | byte-range candidate table, clustered     |
-| Order       | bm25 + exact-match tiering                 | population-first, country-agnostic        |
-| Postcodes   | none in the admin distribution             | 3.66 M rows                               |
-| Exonyms     | literal string match only                  | `name_key` aliases (`Munich` → `München`) |
-| Selected by | fallback when no candidate.db is reachable | **the default** — see below               |
+|             | `WOFCandidateTableLookup` (candidate)     | `WOFSQLitePlaceLookup` (retired FTS) |
+| ----------- | ----------------------------------------- | ------------------------------------ |
+| Index       | byte-range candidate table, clustered     | FTS5 over the admin distribution     |
+| Order       | population-first, country-agnostic        | bm25 + exact-match tiering           |
+| Postcodes   | 3.66 M rows                               | none in the admin distribution       |
+| Exonyms     | `name_key` aliases (`Munich` → `München`) | literal string match only            |
+| Selected by | **required** — see below                  | retired (`#4070`)                    |
 
 ## Selection
 
@@ -21,12 +21,11 @@ policy (see [Country scope](#country-scope)).
 
 1. an explicit option (`--candidate-db`),
 2. `$MAILWOMAN_CANDIDATE_DB`,
-3. the convention path `<data-root>/db/wof/candidate.db`.
+3. the active selection,
+4. the convention path `<data-root>/db/wof/candidate.db`.
 
 Each source is used only if the file exists on disk. `none` in either the explicit option or the env
-variable pins the FTS backend.
-
-The convention-path fallback makes the candidate table the default.
+variable disables automatic candidate resolution and causes `createResolverBackend` to fail closed.
 
 ## Country scope
 
@@ -129,28 +128,13 @@ mailwoman eval oa-resolver \
   [--candidate-db <path>]
 ```
 
-## What the candidate backend doesn't implement
+## Retirement of the legacy FTS backend
 
-`WOFCandidateTableLookup` implements `findPlace` and `close`. It omits the optional
-`ResolverBackend.ancestors()` method. The published `candidate.db` holds a
-`candidate_ancestor` table that the Earth Gazette explorer reads, but the lookup doesn't answer
-`ancestors()` from it. On the candidate backend, `includeAncestors` (default off) therefore leaves
-`metadata.ancestors` unset. The Nominatim and Photon drop-ins therefore cannot expose the
-containment lineage.
-
-**Before FTS can be retired**, complete these steps in order:
-
-1. Implement `ancestors()` on `WOFCandidateTableLookup` over `candidate_ancestor`. Until then, the
-   drop-ins cannot serve ancestry from the candidate backend.
-2. Port the remaining FTS-only paths: the NL postcode retry ladder, the `near`/`maxDistanceKm` hard
-   filters, and the Geographic Rule Engine conventions.
-3. Remove the last hard pin. `packages/mailwoman/cli/commands/registry/run.tsx` constructs `WOFSQLitePlaceLookup` directly
-   on purpose, so that migrated evals reproduce the retired scripts' numbers. It needs an explicit
-   flag before the class is removed.
-
-The pin, ~16 test suites, and every `MAILWOMAN_CANDIDATE_DB=none` caller depend on completing these steps before removing FTS.
-Those callers would lose all resolution instead of falling
-back.
+`WOFCandidateTableLookup` implements `findPlace`, `ancestors` (over `candidate_ancestor`),
+`postal_city_candidate` alias probing, and SymSpell `candidate_del1` typo recovery. The legacy
+`WOFSQLitePlaceLookup` (FTS5) backend, `ranking/name-score.ts`, `lookup/extracts.ts`, standalone
+`WOFPostalCityAliasLookup`, and `mailwoman gazetteer build fts` were retired in `#4070`. Forward
+place resolution now requires `candidate.db`.
 
 ## Resolver scores
 

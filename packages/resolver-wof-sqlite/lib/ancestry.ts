@@ -6,7 +6,7 @@
  *   containment chain joined with `spr` for canonical names and centroids,
  *   ordered nearest-first with the deepest placetype first and the country last.
  *
- *   The reverse geocoder and `WOFSQLitePlaceLookup.ancestors()` share this walk.
+ *   The reverse geocoder and other admin-DB readers share this walk.
  *   Placetype specificity lives here in `PLACETYPE_DEPTH`, a single TypeScript map that extends
  *   below `localadmin` so locality, borough, neighborhood and microhood rank correctly.
  *
@@ -62,7 +62,6 @@ export interface AncestorPlaceRow {
  *
  * @returns `[]` when the place has no recorded ancestry.
  * Not memoized here.
- * `WOFSQLitePlaceLookup` keeps its own per-id cache.
  */
 export function ancestorLineage<DB>(db: DatabaseClient<DB>, id: number, schemaName = "main"): AncestorPlaceRow[] {
 	const rows = allRows<AncestorPlaceRow>(

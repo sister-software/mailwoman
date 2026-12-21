@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { oneEditDistance } from "@mailwoman/match/comparators"
 import { describe, expect, test } from "vitest"
 
-import { CANDIDATE_DEL1_MAX_LENGTH, del1Keys, firstCodePoint, isWithinOneEdit } from "#candidate/del1/keys"
+import { CANDIDATE_DEL1_MAX_LENGTH, del1Keys, firstCodePoint } from "#candidate/del1/keys"
 
 function sharesDel1Key(query: string, target: string): boolean {
 	const indexSet = new Set(del1Keys(target))
@@ -24,7 +25,7 @@ describe("del1Keys and SymSpell 1-delete intersection theorem", () => {
 				for (let i = 0; i < chars.length; i++) {
 					const deleted = chars.slice(0, i).join("") + chars.slice(i + 1).join("")
 					expect(sharesDel1Key(deleted, target), `del(${target}, ${i}) -> ${deleted}`).toBe(true)
-					expect(isWithinOneEdit(deleted, target), `edit1(${deleted}, ${target})`).toBe(true)
+					expect(oneEditDistance(deleted, target) <= 1, `edit1(${deleted}, ${target})`).toBe(true)
 				}
 			}
 
@@ -32,7 +33,7 @@ describe("del1Keys and SymSpell 1-delete intersection theorem", () => {
 			for (let i = 0; i <= chars.length; i++) {
 				const inserted = chars.slice(0, i).join("") + "x" + chars.slice(i).join("")
 				expect(sharesDel1Key(inserted, target), `ins(${target}, ${i}) -> ${inserted}`).toBe(true)
-				expect(isWithinOneEdit(inserted, target), `edit1(${inserted}, ${target})`).toBe(true)
+				expect(oneEditDistance(inserted, target) <= 1, `edit1(${inserted}, ${target})`).toBe(true)
 			}
 
 			// 1-substitution
@@ -40,7 +41,7 @@ describe("del1Keys and SymSpell 1-delete intersection theorem", () => {
 				const subChar = chars[i] === "z" ? "q" : "z"
 				const substituted = chars.slice(0, i).join("") + subChar + chars.slice(i + 1).join("")
 				expect(sharesDel1Key(substituted, target), `sub(${target}, ${i}) -> ${substituted}`).toBe(true)
-				expect(isWithinOneEdit(substituted, target), `edit1(${substituted}, ${target})`).toBe(true)
+				expect(oneEditDistance(substituted, target) <= 1, `edit1(${substituted}, ${target})`).toBe(true)
 			}
 
 			// 1-adjacent-transposition
@@ -50,7 +51,7 @@ describe("del1Keys and SymSpell 1-delete intersection theorem", () => {
 				const transposed = chars.slice(0, i).join("") + chars[i + 1] + chars[i] + chars.slice(i + 2).join("")
 
 				expect(sharesDel1Key(transposed, target), `trans(${target}, ${i}) -> ${transposed}`).toBe(true)
-				expect(isWithinOneEdit(transposed, target), `edit1(${transposed}, ${target})`).toBe(true)
+				expect(oneEditDistance(transposed, target) <= 1, `edit1(${transposed}, ${target})`).toBe(true)
 			}
 		}
 	})
@@ -79,32 +80,10 @@ describe("del1Keys and SymSpell 1-delete intersection theorem", () => {
 		expect(firstCodePoint("\u{1F30D}bc")).toBe("\u{1F30D}")
 		expect(firstCodePoint("")).toBe("")
 	})
-})
 
-describe("isWithinOneEdit", () => {
-	test("accepts identical strings and all single-edit operations including adjacent transposition", () => {
-		expect(isWithinOneEdit("paris", "paris")).toBe(true)
-		expect(isWithinOneEdit("loyn", "lyon")).toBe(true)
-		expect(isWithinOneEdit("rmoe", "rome")).toBe(true)
-		expect(isWithinOneEdit("pari", "paris")).toBe(true)
-		expect(isWithinOneEdit("pariss", "paris")).toBe(true)
-		expect(isWithinOneEdit("paxis", "paris")).toBe(true)
-		expect(isWithinOneEdit("parsi", "paris")).toBe(true)
-		expect(isWithinOneEdit("aucklnad", "auckland")).toBe(true)
-		expect(isWithinOneEdit(`sacr${"emento"}`, "sacramento")).toBe(true)
-	})
-
-	test("rejects distance-2 pairs even when they share a 1-deletion key", () => {
+	test("distance-2 pairs that share a 1-deletion key are rejected by oneEditDistance", () => {
 		// "abcd" and "acde" both contain "acd" in del1, but edit distance is 2 (delete b, insert e).
 		expect(sharesDel1Key("abcd", "acde")).toBe(true)
-		expect(isWithinOneEdit("abcd", "acde")).toBe(false)
-
-		// Non-adjacent transposition is 2 edits.
-		expect(isWithinOneEdit("abcd", "cbad")).toBe(false)
-		// Two substitutions.
-		expect(isWithinOneEdit("paris", "pxrxz")).toBe(false)
-		// Length difference of 2.
-		expect(isWithinOneEdit("paris", "par")).toBe(false)
-		expect(isWithinOneEdit("paris", "parisss")).toBe(false)
+		expect(oneEditDistance("abcd", "acde")).toBe(2)
 	})
 })

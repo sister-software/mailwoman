@@ -8,12 +8,12 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import type { Resolver } from "@mailwoman/core/resolver"
 
-import { createResolverBackend, resolvePOIResolverPaths } from "#engine/resolver-backend"
+import { createResolverBackend, resolveCandidateDBPath } from "#engine/resolver-backend"
 
 /**
  * The gazetteer backend an anchor resolver reads.
  */
-export type POIAnchorBackend = "candidate" | "wof-fts"
+export type POIAnchorBackend = "candidate"
 
 /**
  * An open anchor resolver.
@@ -23,8 +23,6 @@ export interface POIAnchorResolver extends Disposable {
 	resolver: Resolver
 	/**
 	 * The backend that was built.
-	 *
-	 * `createResolverBackend` chooses it, so the caller's options don't state it.
 	 */
 	backend: POIAnchorBackend
 }
@@ -32,7 +30,7 @@ export interface POIAnchorResolver extends Disposable {
 /**
  * Why {@linkcode openPOIAnchorResolver} opened no resolver.
  *
- * - `unconfigured`: no candidate gazetteer and no WOF admin database resolved.
+ * - `unconfigured`: no candidate gazetteer resolved.
  * - `unavailable`: `@mailwoman/resolver-wof-sqlite` didn't load, or the backend failed to open.
  */
 export type POIAnchorResolverAbsence = "unconfigured" | "unavailable"
@@ -40,10 +38,8 @@ export type POIAnchorResolverAbsence = "unconfigured" | "unavailable"
 /**
  * Opens the resolver for a POI query's anchor, such as `Springfield IL` in `hospital near Springfield IL`.
  *
- * The candidate gazetteer answers when one resolves: `candidateDB`, then
- * `$MAILWOMAN_CANDIDATE_DB`, then the active selection's, then the conventional path.
- * Otherwise the WOF admin databases answer: `resolveDB`, else the active selection's
- * extracts, else the conventional set, each kept when it exists.
+ * The candidate gazetteer answers from `candidateDB`, then `$MAILWOMAN_CANDIDATE_DB`,
+ * then the active selection, then the conventional path.
  *
  * An anchor is resolved from its parsed tree and never geocoded, so this builds
  * the gazetteer backend with zero geocode session.
@@ -56,9 +52,9 @@ export async function openPOIAnchorResolver(options: {
 	candidateDB?: string
 	resolveDB?: string
 }): Promise<POIAnchorResolver | POIAnchorResolverAbsence> {
-	const { candidateDB, wofPaths } = await resolvePOIResolverPaths(options)
+	const candidateDB = await resolveCandidateDBPath(options.candidateDB)
 
-	if (!candidateDB && !wofPaths.length) return "unconfigured"
+	if (!candidateDB) return "unconfigured"
 
 	try {
 		const {
@@ -69,11 +65,11 @@ export async function openPOIAnchorResolver(options: {
 			resolver: import("@mailwoman/resolver"),
 		})
 
-		const lookup = await createResolverBackend(mod, { candidateDB: options.candidateDB, wofPaths })
+		const lookup = await createResolverBackend(mod, { candidateDB })
 
 		return {
 			resolver: createWOFResolver(lookup),
-			backend: lookup instanceof mod.WOFCandidateTableLookup ? "candidate" : "wof-fts",
+			backend: "candidate",
 			[Symbol.dispose]: () => lookup[Symbol.dispose](),
 		}
 	} catch {

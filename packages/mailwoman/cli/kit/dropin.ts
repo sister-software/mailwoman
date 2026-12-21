@@ -120,12 +120,11 @@ async function resolveGazetteerOrExit(candidateDBFlag: string | null): Promise<G
 	const wofPaths = await existingWOFDatabasePaths()
 
 	// Candidate gazetteer = worldwide resolution (population-first ranking + global coverage +
-	// the FTS5-trigram typo fallback). --candidate-db, else $MAILWOMAN_CANDIDATE_DB,
+	// the del1/FTS5-trigram typo fallback). --candidate-db, else $MAILWOMAN_CANDIDATE_DB,
 	// else the `<data-root>/db/wof/candidate.db` convention path.
-	// Absent → the admin FTS databases.
 	const candidateDB = await resolveCandidateDBPath(candidateDBFlag)
 
-	if (!candidateDB && !wofPaths.length) {
+	if (!candidateDB) {
 		fail(
 			buildNoGazetteerMessage({
 				dataRoot: dataRootPath(),
@@ -219,10 +218,8 @@ export function corsBannerLine(cors: boolean): string {
  */
 export function gazetteerBannerLines({ adminDBPath, candidateDB }: GazetteerPaths): string[] {
 	return [
-		`  wof: ${adminDBPath ?? "(none found — set MAILWOMAN_WOF_DB)"}`,
-		candidateDB
-			? `  resolver: candidate gazetteer (worldwide) — ${candidateDB}`
-			: `  resolver: admin-only (US-optimized) — point --candidate-db / $MAILWOMAN_CANDIDATE_DB at a candidate gazetteer for worldwide`,
+		`  wof (reverse): ${adminDBPath ?? "(none found — optional; set MAILWOMAN_WOF_DB for reverse geocoding)"}`,
+		`  resolver: candidate gazetteer (worldwide) — ${candidateDB ?? "(none found)"}`,
 	]
 }
 

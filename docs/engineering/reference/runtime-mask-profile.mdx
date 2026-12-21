@@ -135,7 +135,7 @@ On 2026-12-05, the operator approved Phase 2 with a 16 MiB V8 heap budget, keepi
 
 ### Purity and key boundaries
 
-Both SQLite lookup implementations in `@mailwoman/resolver-wof-sqlite` (`WOFCandidateTableLookup.findPlace` and `WOFSQLitePlaceLookup.findPlace`) depend only on their `query` argument and the fixed read-only database handles and construction-time configuration of that lookup instance. Neither reads wall-clock time, randomness, or mutable external state during a lookup.
+`WOFCandidateTableLookup.findPlace` in `@mailwoman/resolver-wof-sqlite` depends only on its `query` argument and the fixed read-only database handle and construction-time configuration of that lookup instance. It reads no wall-clock time, randomness, or mutable external state during a lookup.
 
 - **Full-query key**: `serializeFindPlaceQuery(query)` serializes every defined field of the query with `canonicalJSON` from `@mailwoman/core/values/json`. Object property order doesn't affect the key, while any difference in field values, types, array order, or optional fields produces a distinct key.
 - **Second-occurrence admission**: following Lucene's `UsageTrackingQueryCachingPolicy`, a query's first occurrence records only its key in a bounded history window (`DEFAULT_RESOLVER_CACHE_MAX_HISTORY = 16,384`). A second occurrence while the key remains in that window promotes the result into the LRU cache (`DEFAULT_RESOLVER_CACHE_MAX_ENTRIES = 2,048`), evicting the least recently used cached entry when full. One-off lookups therefore never evict cached entries.

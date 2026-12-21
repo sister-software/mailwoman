@@ -38,7 +38,7 @@ export function errorResponse<S extends ContentfulStatusCode>(
 }
 
 const GEOCODER_UNAVAILABLE_DETAIL =
-	"install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	"install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_CANDIDATE_DB)"
 
 /**
  * The "engine method absent" 503, for the engine method the route needed.

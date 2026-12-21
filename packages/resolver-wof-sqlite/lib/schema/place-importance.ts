@@ -201,33 +201,6 @@ export const IMPORTANCE_SPLIT_SOURCES = {
 export type ImportanceSplitSource = (typeof IMPORTANCE_SPLIT_SOURCES)[keyof typeof IMPORTANCE_SPLIT_SOURCES]
 
 /**
- * Returns the `select` term and `left join` that add `encyclopedic` to name-lookup results
- * for `schemaName`, degrading to `NULL` and no join when the column is absent.
- *
- * It probes for the column rather than the table, because a pre-split table's
- * `importance` mixes Wikipedia and population scores.
- * Cache the result per extract, since it runs a `PRAGMA` and lookups are per keystroke.
- */
-export function encyclopedicClauses<DB>(db: DatabaseClient<DB>, schemaName: string): { select: string; join: string } {
-	let present: boolean
-
-	try {
-		const rows = allRows<{ name: string }>(db.prepare(`PRAGMA ${schemaName}.table_info(place_importance)`))
-
-		present = rows.some((r) => r.name === "encyclopedic")
-	} catch {
-		present = false
-	}
-
-	if (!present) return { select: "NULL AS encyclopedic", join: "" }
-
-	return {
-		select: "place_importance.encyclopedic AS encyclopedic",
-		join: `LEFT JOIN ${schemaName}.place_importance ON place_importance.id = spr.id`,
-	}
-}
-
-/**
  * Sets the relative tolerance within which {@link splitLegacyImportance} treats
  * a value as lying on the population curve.
  */

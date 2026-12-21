@@ -28,9 +28,9 @@ Pair `createWOFResolver` with any `ResolverBackend`, such as [`@mailwoman/resolv
 
 ```ts
 import { createWOFResolver } from "@mailwoman/resolver"
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using backend = new WOFSQLitePlaceLookup({ databasePath: "/path/to/admin.db" })
+using backend = new WOFCandidateTableLookup({ databasePath: "/path/to/candidate.db" })
 const resolver = createWOFResolver(backend)
 
 const resolved = await resolver.resolveTree(tree)

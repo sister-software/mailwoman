@@ -45,7 +45,6 @@ export const spec = {
 		cascade: booleanOption("Grade coordinate cascade"),
 		"data-root": { type: "string", description: "Database root" },
 		"candidate-db": { type: "string", description: "Candidate backend" },
-		"postal-city-alias-db": { type: "string", description: "Postal-city alias database" },
 		assembled: booleanOption("Add assembled arms"),
 		"admin-fst": { type: "string", description: "Per-locale FST" },
 		"place-country": booleanOption("Enable coarse placer"),

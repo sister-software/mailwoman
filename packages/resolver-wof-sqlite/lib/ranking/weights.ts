@@ -178,10 +178,7 @@ export const DEFAULT_WEIGHTS: RankingWeights = {
  * A magnitude never represents its own absence.
  * The coordinate-first locality path consumes this fraction directly. {@link populationBoostTerm} scales it.
  */
-export function populationScaleTerm(
-	population: number | null,
-	weights: Pick<RankingWeights, "populationScaleLog10">
-): number {
+function populationScaleTerm(population: number | null, weights: Pick<RankingWeights, "populationScaleLog10">): number {
 	if (population == null || population <= 0 || weights.populationScaleLog10 <= 0) return 0
 
 	return Math.min(1, Math.log10(1 + population) / weights.populationScaleLog10)

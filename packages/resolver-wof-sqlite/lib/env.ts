@@ -17,7 +17,7 @@ import { z } from "zod"
 export const PublicWOFSQLiteEnvSchema = z.object({
 	MAILWOMAN_WOF_DB: z.string().optional().meta({
 		title: "Who's On First database",
-		description: "Path to a full Who's On First SQLite distribution used by the search resolver backend.",
+		description: "Path to a Who's On First SQLite admin distribution used for reverse geocoding and tooling.",
 	}),
 	MAILWOMAN_WOF_ADMIN_DB: z.string().optional().meta({
 		title: "Who's On First admin database",
@@ -29,11 +29,7 @@ export const PublicWOFSQLiteEnvSchema = z.object({
 	}),
 	MAILWOMAN_CANDIDATE_DB: z.string().optional().meta({
 		title: "Candidate database",
-		description: "Path to candidate.db; set to `none` to pin the full-distribution search backend.",
-	}),
-	MAILWOMAN_POSTAL_CITY_ALIAS_DB: z.string().optional().meta({
-		title: "Postal city alias database",
-		description: "Path to postal-city alias data used for alias-aware resolution of U.S. mailing addresses.",
+		description: "Path to candidate.db; set to `none` to disable automatic candidate database resolution.",
 	}),
 	MAILWOMAN_DEV_MODEL: z.string().optional().meta({
 		title: "Development model",

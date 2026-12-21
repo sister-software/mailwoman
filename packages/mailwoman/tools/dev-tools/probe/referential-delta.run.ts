@@ -52,7 +52,7 @@ import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-import { existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { resolveCandidateDBPath } from "#engine/resolver-backend"
 import { loadHardCaseBoard } from "#tools/eval-harness/board/hard-case"
 
 const { values } = parseArguments({ options: { board: { type: "string" } } })
@@ -128,15 +128,15 @@ const preSplitKey = (a: PlaceCandidate, b: PlaceCandidate): number =>
  */
 const postSplitKey = (a: PlaceCandidate, b: PlaceCandidate): number => compareReferential(a, b) || b.score - a.score
 
-const wofPaths = await existingWOFDatabasePaths()
+const candidatePath = await resolveCandidateDBPath()
 
 console.log(`### 2. Live query replay\n`)
 
-if (!wofPaths.length) {
-	console.log(`- no WOF databases found — replay skipped\n`)
+if (!candidatePath) {
+	console.log(`- no candidate.db found — replay skipped\n`)
 } else {
-	const { WOFSQLitePlaceLookup } = await import("@mailwoman/resolver-wof-sqlite")
-	using lookup = new WOFSQLitePlaceLookup({ databasePath: wofPaths })
+	const { WOFCandidateTableLookup } = await import("@mailwoman/resolver-wof-sqlite")
+	using lookup = new WOFCandidateTableLookup({ databasePath: candidatePath })
 	const board = await loadHardCaseBoard(values.board)
 
 	// Board inputs and their probe surfaces: the input is what a user types,

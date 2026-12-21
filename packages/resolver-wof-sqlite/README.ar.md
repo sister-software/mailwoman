@@ -29,11 +29,10 @@ npm install @mailwoman/resolver-wof-sqlite
 ## البدء السريع
 
 ```ts
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: "/path/to/whosonfirst-data-admin-us-latest.db",
-	buildFTS: true,
+using lookup = new WOFCandidateTableLookup({
+	databasePath: "/path/to/candidate.db",
 })
 
 const candidates = await lookup.findPlace({
@@ -47,15 +46,11 @@ for (const place of candidates) {
 }
 ```
 
-## التوجيه متعدد قواعد البيانات والمرشحات الجغرافية
+## المرشحات الجغرافية وتصحيح الأخطاء الإملائية
 
-مرّر مصفوفة من مسارات قواعد البيانات لإرفاق قواعد البيانات الإدارية والبريدية على اتصال واحد. تُوجَّه الاستعلامات تلقائياً حسب نوع المكان اعتماداً على أسماء المخططات المشتقة (`admin_*` و`postalcode_*`)، أو يمكنك تعيين إدخالات `schemaName` و`placetypes` صراحةً.
+يحلّ `WOFCandidateTableLookup` الأماكن الإدارية والأسماء البديلة والرموز البريدية من ملف `candidate.db` واحد، مع تصحيح الأخطاء الإملائية عبر `candidate_del1` والترشيح الاختياري عبر `near` و`bbox`.
 
 ```ts
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: ["/data/whosonfirst-data-admin-us-latest.db", "/data/whosonfirst-data-postalcode-us-latest.db"],
-})
-
 const near = await lookup.findPlace({
 	text: "Springfield",
 	placetype: "locality",
@@ -63,22 +58,17 @@ const near = await lookup.findPlace({
 })
 ```
 
-صفِّ النتائج باستخدام `near` لتعزيز الترتيب حسب المسافة مع حد نصف قطر اختياري، أو مرّر `bbox` لتقاطع مربعات الإحاطة R*Tree. تطابق الرموز العادية عبارات، بينما يُنفّذ وجود `*` في النهاية بحث بادئة في FTS5 (مثل `"902*"`).
+## بناء فهرس `place_bbox` للترميز الجغرافي العكسي
 
-## بناء فهرس FTS5
-
-لا تتضمّن توزيعات SQLite الأصلية من Who's On First فهرس FTS5. أنشئ `place_search` و`place_bbox` مرة واحدة باستخدام `mailwoman gazetteer build fts <path>` أو برمجياً:
+لا تتضمّن توزيعات SQLite الأصلية من Who's On First فهرس R*Tree لـ `place_bbox`. يُنشئ الأمر `mailwoman gazetteer build admin` هذه الفهارس تلقائياً، أو يمكنك بناؤها برمجياً:
 
 ```ts
-import { DatabaseSync } from "node:sqlite"
-
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-using db = new DatabaseSync("/path/to/wof.db")
+using db = new DatabaseClient("/path/to/admin-global-priority.db")
 const { created, indexedRows } = buildPlaceSearchFTS(db)
 ```
-
-يتحقّق `WOFSQLitePlaceLookup` عند الإنشاء من أن كل قاعدة بيانات تحتوي على جدول `spr` تحتوي أيضاً على جدول `place_search` واسم مخطط قابل للتوجيه، فيفشل مبكراً بدلاً من إعادة نتائج فارغة بصمت.
 
 ## قدرات إضافية
 
@@ -92,7 +82,7 @@ const { created, indexedRows } = buildPlaceSearchFTS(db)
 | `@mailwoman/resolver-wof-sqlite/fst`                       | قارئ ومُسلسِل FST v7 للإكمال التلقائي دون اتصال وأولويات المفكّك                |
 | `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup` | قارئ غير متزامن لنقاط العناوين بالمفاتيح مشترك بين Node والمتصفحات وWorkers |
 
-يمتلك كل كائن `WOFSQLitePlaceLookup` اتصال `node:sqlite` تسلسلياً واحداً. للخوادم المتزامنة، أنشئ كائن بحث واحداً لكل worker أو خانة في التجمع (pool).
+يمتلك كل كائن `WOFCandidateTableLookup` اتصال `node:sqlite` تسلسلياً واحداً. للخوادم المتزامنة، أنشئ كائن بحث واحداً لكل worker أو خانة في التجمع (pool).
 
 ## إسناد البيانات
 

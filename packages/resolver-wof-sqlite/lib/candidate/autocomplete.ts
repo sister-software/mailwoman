@@ -16,9 +16,10 @@ import {
 	REGION_AND_COARSER_PLACETYPES,
 	SUB_LOCALITY_PLACETYPES,
 } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import { oneEditDistance } from "@mailwoman/match/comparators"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { del1Keys, isWithinOneEdit } from "#candidate/del1/keys"
+import { del1Keys } from "#candidate/del1/keys"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
 
 /**
@@ -391,7 +392,7 @@ export class CandidateDatabaseAutocomplete {
 
 				const matchingKeys = delRows
 					.map((entry) => entry.name_key)
-					.filter((candidateKey) => candidateKey !== key && isWithinOneEdit(key, candidateKey))
+					.filter((candidateKey) => candidateKey !== key && oneEditDistance(key, candidateKey) <= 1)
 
 				if (matchingKeys.length) {
 					const keyPlaceholders = matchingKeys.map(() => "?").join(", ")

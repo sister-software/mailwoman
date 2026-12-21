@@ -13,7 +13,7 @@
 // ci-runner: mailwoman-data
 
 import Fastify from "fastify"
-import { existingWOFDatabasePaths } from "mailwoman/engine/resolver-backend"
+import { resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import { NODE_LAYER_CONTRIBUTIONS } from "mailwoman/services/entry/node"
 import { serverParityDataPresent, serverParityDifferences } from "mailwoman/tools/eval-harness/test-kit/server-parity"
 import { describe, expect, it, vi } from "vitest"
@@ -29,10 +29,10 @@ describe.skipIf(!(await serverParityDataPresent()))("The Fastify plugin's geocod
 	it(
 		"answers every sampled gauntlet case as the session does",
 		async () => {
-			const [resolveDatabasePath] = await existingWOFDatabasePaths()
+			const candidateDatabasePath = await resolveCandidateDBPath()
 			const app = Fastify()
 
-			await app.register(mailwomanFastify, { resolveDatabasePath })
+			await app.register(mailwomanFastify, candidateDatabasePath ? { candidateDatabasePath } : {})
 			await app.ready()
 
 			// The plugin composes every layer `mailwoman geocode` composes, so it is compared with a session over them.

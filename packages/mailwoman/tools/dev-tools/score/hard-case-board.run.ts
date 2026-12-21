@@ -22,7 +22,7 @@ import { ServiceRegistry } from "async-init"
 import type { PathBuilder } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
-import { createResolverBackend, existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { createResolverBackend } from "#engine/resolver-backend"
 import { createRuntimePipeline, registerRuntimePipelineServices } from "#engine/runtime-pipeline"
 import { type HardCase, loadHardCaseBoard } from "#tools/eval-harness/board/hard-case"
 import { collectResolved, mostSpecific, type Resolved } from "#tools/eval-harness/oa/resolver/tree-hits"
@@ -55,16 +55,12 @@ const locales = [...new Set(board.map((c) => c.locale))].toSorted()
 console.error(`[board] ${board.length} rows, locales=[${locales.join(", ")}]`)
 
 const resolverMod = await import("@mailwoman/resolver-wof-sqlite")
-const wofPaths = await existingWOFDatabasePaths()
-
-if (!wofPaths.length)
-	throw new Error("no WOF databases found — this board grades the RESOLVED place, so it needs the gazetteer")
 
 // An evaluation arm, built by hand on purpose: it isolates the gazetteer FST.
 // One resolver and one classifier per locale serve every arm, and only the FST file differs between arms.
 // A geocode session loads the FST its selection lists and takes no FST as an input,
 // so it can't vary that one file.
-const resolver = createWOFResolver(await createResolverBackend(resolverMod, { wofPaths }))
+const resolver = createWOFResolver(await createResolverBackend(resolverMod, {}))
 
 const classifiers = new Map<string, Awaited<ReturnType<typeof NeuralAddressClassifier.loadFromWeights>>>()
 

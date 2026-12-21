@@ -87,7 +87,6 @@ hierarchyAncestorsInAnyBranch(5, branches) // Map { 1 => "country", 2 => "region
 | `mailwoman gazetteer inspect sync`    | 在配置的根目录下克隆或更新 Who's On First 数据仓库。                   |
 | `mailwoman gazetteer build admin`     | 导入 WOF、Overture 与 GeoNames 行政数据，并进行丰富、建立索引和验证。  |
 | `mailwoman gazetteer build candidate` | 基于行政图层与补充图层构建候选数据库。                                 |
-| `mailwoman gazetteer build fts`       | 构建 SQLite 全文搜索索引。                                             |
 | `mailwoman gazetteer build fst`       | 构建紧凑的 FST v7 有限状态名称索引（完整格式与仅限解码器的精简格式）。 |
 | `mailwoman gazetteer verify`          | 依据清单与结构检查验证已构建的地名录数据库。                           |
 

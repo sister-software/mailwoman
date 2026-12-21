@@ -41,6 +41,7 @@
  */
 
 import { CountryISO2 } from "@mailwoman/codex/country/codes"
+import { allKeyed } from "@mailwoman/core/async/promises"
 import { flattenTreeNodes } from "@mailwoman/core/decoder"
 import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
@@ -54,7 +55,6 @@ import { ONNXRunner } from "@mailwoman/neural/onnx-runner"
 import { groupPhrases } from "@mailwoman/phrase-grouper"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
 import { deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -149,7 +149,14 @@ export async function demoCascadeSmoke(
 	// The cascade leg is dev-only (it needs a local wof-hot.db), so the dependency
 	// loads only when the leg runs.
 	// In a clean install without the package the leg fails here, loudly, with the import in the message.
-	const { runCascade } = await import("@mailwoman/resolver-wof-wasm/browser-cascade")
+	const {
+		wasm: { loadSlimWOFDatabase, WOFWasmPlaceLookup },
+		cascade: { runCascade },
+	} = await allKeyed({
+		wasm: import("@mailwoman/resolver-wof-wasm"),
+		cascade: import("@mailwoman/resolver-wof-wasm/browser-cascade"),
+	})
+
 	const STAGE = PathBuilder.from(options.stageDir || wofHotStageDir())
 	const DB = options.db || resolveWOFHotDB(STAGE)
 	const MODEL = options.model || STAGE("model.onnx")
@@ -239,7 +246,8 @@ export async function demoCascadeSmoke(
 	})
 
 	const fst = deserializeFST(await readLocalBuffer(FST))
-	const lookup = new WOFSQLitePlaceLookup({ databasePath: DB })
+	const { db } = await loadSlimWOFDatabase({ source: await readLocalBuffer(DB) })
+	const lookup = new WOFWasmPlaceLookup({ db })
 
 	const results: RowResult[] = []
 

@@ -60,12 +60,10 @@ import { readPinnedOutcomeSpec } from "#whosonfirst/outcomes/read"
  * The canonical postcode-database set (filenames under `<data-root>/db/wof/`);
  * missing databases are skipped rather than fatal.
  *
- * Every member is spelled `postalcode-` because that's a routing interface: `deriveSchemaName`
- * turns the filename into the attached SQL schema name and `pickExtractsForPlacetype`
- * tests it against the placetype, so a database stored as `postcode-<cc>.db` builds fine
- * and is then unreachable to `findPlace({ placetype: "postalcode" })`.
+ * Every member is spelled `postalcode-` so the candidate-table builder
+ * and build tooling recognize it as a postcode `spr` database.
  * The `postcode-locality-<cc>.db` family holds a `postcode_locality` relation table
- * and no `spr`, so it is never routed as a place database.
+ * and no `spr`, so it is kept distinct from the place databases.
  *
  * `postalcode-ni-osm.db` is ODbL and is never published, so on every machine but the one
  * that built it the `pathExists` filter in {@link resolvePostcodeDatabases} removes it.

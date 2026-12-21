@@ -75,7 +75,7 @@ export interface WOFReverseGeocoderOpts {
 	 * Path to the admin gazetteer DB (e.g. `admin-global-priority.db`).
 	 *
 	 * It must include `spr`, `ancestors`, and the package-built `place_bbox`
-	 * R*Tree (`mailwoman gazetteer build fts`).
+	 * R*Tree (`mailwoman gazetteer build admin`).
 	 *
 	 * Mutually exclusive with `adminDatabase`.
 	 */
@@ -251,8 +251,8 @@ export class WOFReverseGeocoder implements Disposable {
 			}
 
 			throw new Error(
-				`WOFReverseGeocoder: the admin DB has no \`${PLACE_BBOX_TABLE}\` R*Tree. Build it with ` +
-					"`mailwoman gazetteer build fts <path-to-wof.db>` (see resolver-wof-sqlite/README.md)."
+				`WOFReverseGeocoder: the admin DB has no \`${PLACE_BBOX_TABLE}\` R*Tree. Rebuild the admin database with ` +
+					"`mailwoman gazetteer build admin` or `buildPlaceSearchFTS(db)`."
 			)
 		}
 

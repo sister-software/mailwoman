@@ -131,7 +131,7 @@ async function placesCommand(parsed: ParsedCommand): Promise<number> {
 	if (!adminDBPath) {
 		throw new CLIError(
 			"places needs an admin DB path. Set $MAILWOMAN_WOF_ADMIN_DB or pass --admin-db <path>. " +
-				"Build one with `mailwoman gazetteer build admin` followed by `mailwoman gazetteer build fts`."
+				"Build one with `mailwoman gazetteer build admin`."
 		)
 	}
 

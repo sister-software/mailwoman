@@ -11,21 +11,17 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import {
-	addressPointDatabasePath,
-	interpolationDatabasePath,
-	wofDatabasePath,
-} from "@mailwoman/resolver-wof-sqlite/paths"
+import { addressPointDatabasePath, interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, test, vi } from "vitest"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 import { mailwomanCLIPath } from "#package/metadata"
 import { withCLISpawnLockAsync } from "#test-kit/cli-spawn-lock"
 
 const CLI_PATH = await mailwomanCLIPath()
 
-const DEFAULT_WOF_PATH = wofDatabasePath("admin-global-priority.db")
-const wofPath = $public.MAILWOMAN_WOF_DB ?? DEFAULT_WOF_PATH
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
 
 const TX_ADDRESS_POINTS_DB = addressPointDatabasePath("address-points-us-tx.db")
 const TX_INTERPOLATION_DB = interpolationDatabasePath("interpolation-us-tx.db")
@@ -47,7 +43,7 @@ const CLI_TEST_TIMEOUT_MS = 120_000
  */
 vi.setConfig({ testTimeout: CLI_TEST_TIMEOUT_MS })
 
-const hasWOFDB = await pathExists(wofPath)
+const hasCandidateDB = await pathExists(candidatePath)
 const hasCLICompiled = await pathExists(CLI_PATH)
 const hasTxAddressPoints = await pathExists(TX_ADDRESS_POINTS_DB)
 const hasTxInterpolation = await pathExists(TX_INTERPOLATION_DB)
@@ -132,7 +128,7 @@ describe("geocode argument validation", () => {
 		).rejects.toThrow(/Command failed/)
 	})
 
-	test("missing WOF DB exits 1 with a descriptive error (empty data root — the default database set no longer exists)", async () => {
+	test("missing candidate DB exits 1 with a descriptive error (empty data root)", async () => {
 		if (!hasCLICompiled) {
 			console.warn("Skipping: CLI not compiled at", CLI_PATH)
 
@@ -148,9 +144,8 @@ describe("geocode argument validation", () => {
 			await withCLISpawnLockAsync(() =>
 				runFile(process.execPath, [CLI_PATH, "geocode", "123 Main St, Anytown, TX 78000"], {
 					encoding: "utf8",
-					// Unset the env var and point the data root at an empty dir so the error interface
-					// is reached, since a default database set would otherwise be auto-attached.
-					env: childEnv({ MAILWOMAN_WOF_DB: null, MAILWOMAN_DATA_ROOT: emptyDataRoot }),
+					// Unset the env var and point the data root at an empty dir so the error interface is reached.
+					env: childEnv({ MAILWOMAN_CANDIDATE_DB: null, MAILWOMAN_WOF_DB: null, MAILWOMAN_DATA_ROOT: emptyDataRoot }),
 					timeout: CLI_SPAWN_TIMEOUT_MS,
 				})
 			)
@@ -162,14 +157,14 @@ describe("geocode argument validation", () => {
 		}
 
 		expect(threw).toBe(true)
-		expect(output).toMatch(/MAILWOMAN_WOF_DB|resolve-db|wof/i)
+		expect(output).toMatch(/MAILWOMAN_CANDIDATE_DB|candidate-db|candidate\.db/i)
 	})
 })
 
 const hasTxDatabases = hasTxAddressPoints && hasTxInterpolation
 
-describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
-	`geocode integration — ${wofPath} + TX databases`,
+describe.skipIf(!hasCLICompiled || !hasCandidateDB || !hasTxDatabases)(
+	`geocode integration — ${candidatePath} + TX databases`,
 	() => {
 		const TX_ADDRESS = "2929 Flower Hill Drive, Round Rock, TX 78664"
 
@@ -194,7 +189,7 @@ describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
 							CLI_PATH,
 							"geocode",
 							TX_ADDRESS,
-							`--resolve-db=${wofPath}`,
+							`--candidate-db=${candidatePath}`,
 							`--address-points-db=${TX_ADDRESS_POINTS_DB}`,
 							`--interpolation-db=${TX_INTERPOLATION_DB}`,
 							...flags,
@@ -217,7 +212,7 @@ describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
 						CLI_PATH,
 						"geocode",
 						TX_ADDRESS,
-						`--resolve-db=${wofPath}`,
+						`--candidate-db=${candidatePath}`,
 						`--address-points-db=${TX_ADDRESS_POINTS_DB}`,
 						`--interpolation-db=${TX_INTERPOLATION_DB}`,
 					],
@@ -258,7 +253,7 @@ describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
 
 		test("--format=json stdout is machine-parseable even with >80-col lines (Ink wrap regression)", async () => {
 			const { stdout } = await withCLISpawnLockAsync(() =>
-				runFile(process.execPath, [CLI_PATH, "geocode", "Toledo Ohio", `--resolve-db=${wofPath}`], {
+				runFile(process.execPath, [CLI_PATH, "geocode", "Toledo Ohio", `--candidate-db=${candidatePath}`], {
 					encoding: "utf8",
 					timeout: 60_000,
 				})
@@ -331,10 +326,10 @@ describe.skipIf(!hasCLICompiled || !hasWOFDB || !hasTxDatabases)(
 	}
 )
 
-describe.skipIf(!hasCLICompiled || !hasWOFDB)(`geocode admin-only degradation — ${wofPath}`, () => {
+describe.skipIf(!hasCLICompiled || !hasCandidateDB)(`geocode admin-only degradation — ${candidatePath}`, () => {
 	test("geocodes to admin centroid when no databases provided", async () => {
 		const { stdout } = await withCLISpawnLockAsync(() =>
-			runFile(process.execPath, [CLI_PATH, "geocode", "Round Rock, TX", `--resolve-db=${wofPath}`], {
+			runFile(process.execPath, [CLI_PATH, "geocode", "Round Rock, TX", `--candidate-db=${candidatePath}`], {
 				encoding: "utf8",
 				timeout: 60_000,
 			})

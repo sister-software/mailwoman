@@ -38,7 +38,7 @@ beforeEach(() => {
  * see `routes.ts`'s `GEOCODER_UNAVAILABLE_DETAIL`.
  */
 const GEOCODER_UNAVAILABLE_DETAIL =
-	"install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_WOF_DB / MAILWOMAN_CANDIDATE_DB)"
+	"install @mailwoman/neural + @mailwoman/resolver-wof-sqlite and provide gazetteer data (MAILWOMAN_CANDIDATE_DB)"
 
 function fixtureParseResponse(address: string, debug?: boolean): ParseResponse {
 	return {

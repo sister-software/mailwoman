@@ -27,11 +27,10 @@ Erfordert Node.js 22 oder neuer für das eingebaute `node:sqlite`.
 ## Schnellstart
 
 ```ts
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: "/path/to/whosonfirst-data-admin-us-latest.db",
-	buildFTS: true,
+using lookup = new WOFCandidateTableLookup({
+	databasePath: "/path/to/candidate.db",
 })
 
 const candidates = await lookup.findPlace({
@@ -45,15 +44,11 @@ for (const place of candidates) {
 }
 ```
 
-## Multi-Datenbank-Routing und geografische Filter
+## Geografische Filter und Tippfehler-Wiederherstellung
 
-Übergeben Sie ein Array von Datenbankpfaden, um administrative und postalische Datenbanken über eine einzige Verbindung einzubinden. Abfragen werden anhand abgeleiteter Schemanamen (`admin_*`, `postalcode_*`) automatisch nach Placetype geroutet, oder Sie vergeben explizite `schemaName`- und `placetypes`-Einträge.
+`WOFCandidateTableLookup` beantwortet Verwaltungseinheiten, Exonyme, Postal-City-Aliase und Postleitzahlen aus einer einzigen `candidate.db`-Datei mit `candidate_del1`-Tippfehler-Wiederherstellung und optionaler `near`-/ `bbox`-Filterung.
 
 ```ts
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: ["/data/whosonfirst-data-admin-us-latest.db", "/data/whosonfirst-data-postalcode-us-latest.db"],
-})
-
 const near = await lookup.findPlace({
 	text: "Springfield",
 	placetype: "locality",
@@ -61,22 +56,17 @@ const near = await lookup.findPlace({
 })
 ```
 
-Filtern Sie Ergebnisse mit `near` für Entfernungsgewichtung und optionale Radiusgrenzen, oder übergeben Sie `bbox` für R*Tree-Bounding-Box-Schnittmengen. Einfache Suchtokens matchen Phrasen, und ein nachgestelltes `*` führt eine FTS5-Präfixsuche aus (etwa `"902*"`).
+## `place_bbox`-Index für Reverse Geocoding erstellen
 
-## FTS5-Index erstellen
-
-Upstream-SQLite-Distributionen von Who's On First enthalten keinen FTS5-Index. Erstellen Sie `place_search` und `place_bbox` einmalig mit `mailwoman gazetteer build fts <path>` oder programmatisch:
+Upstream-SQLite-Distributionen von Who's On First enthalten keinen `place_bbox`-R*Tree-Index. `mailwoman gazetteer build admin` erstellt diese Indizes automatisch, oder Sie erstellen sie programmatisch:
 
 ```ts
-import { DatabaseSync } from "node:sqlite"
-
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-using db = new DatabaseSync("/path/to/wof.db")
+using db = new DatabaseClient("/path/to/admin-global-priority.db")
 const { created, indexedRows } = buildPlaceSearchFTS(db)
 ```
-
-`WOFSQLitePlaceLookup` prüft bereits bei der Instanziierung, dass jede Datenbank mit einer `spr`-Tabelle auch eine `place_search`-Tabelle und einen routbaren Schemanamen besitzt, und schlägt frühzeitig fehl, statt stillschweigend leere Ergebnisse zurückzugeben.
 
 ## Weitere Funktionen
 
@@ -90,7 +80,7 @@ const { created, indexedRows } = buildPlaceSearchFTS(db)
 | `@mailwoman/resolver-wof-sqlite/fst`                       | FST-v7-Reader und -Serializer für Offline-Autovervollständigung und Decoder-Priors |
 | `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup` | Asynchroner geschlüsselter Adresspunkt-Reader für Node, Browser und Worker         |
 
-Jede Instanz von `WOFSQLitePlaceLookup` besitzt eine serialisierte `node:sqlite`-Verbindung. Erstellen Sie für nebenläufige Server eine Lookup-Instanz pro Worker oder Pool-Slot.
+Jede Instanz von `WOFCandidateTableLookup` besitzt eine serialisierte `node:sqlite`-Verbindung. Erstellen Sie für nebenläufige Server eine Lookup-Instanz pro Worker oder Pool-Slot.
 
 ## Datenquellenangabe
 

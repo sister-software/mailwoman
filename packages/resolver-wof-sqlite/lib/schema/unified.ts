@@ -3,14 +3,11 @@
 
 /**
  * Schema for the unified WOF SQLite database built from cloned WOF GeoJSON
- * repos (`scripts/build-unified-wof.ts`).
+ * repos (`mailwoman gazetteer build admin`).
  *
- * The table and column names match the resolver's expectations (`lookup.ts`)
- * so `WOFSQLitePlaceLookup` works unchanged.
- * The `ancestors` table table is what lookup.ts's parent-constraint subquery
- * reads (see `populateAncestors`).
+ * The `ancestors` table supports reverse geocoding and candidate-table builds (see `populateAncestors`).
  *
- * The `place_search` FTS5 and `place_bbox` R*Tree tables are built separately by `build-fts` (fts.ts).
+ * `buildPlaceSearchFTS` (`fts.ts`) builds the `place_search` FTS5 and `place_bbox` R*Tree tables.
  */
 
 import type { DatabaseClient } from "@mailwoman/sqlite/client"

@@ -6,8 +6,7 @@
  *
  * The lookup filters on text, placetype, limit, country alongside a bounding box, then re-ranks the
  * BM25 pool by exact-name tier and population weight using the shared helpers the Node resolver uses.
- * The slim artifact's `parent_id` chain is incomplete, so this lookup lacks
- * `WOFSQLitePlaceLookup`'s parentID descendant filter.
+ * The slim artifact's `parent_id` chain is incomplete, so this lookup lacks a descendant filter.
  * It also lacks the near-proximity boost.
  *
  * Internally this is a thin facade over the OO1 DB returned by `loadSlimWOFDatabase`.
@@ -206,7 +205,7 @@ export class WOFWasmPlaceLookup implements PlaceLookup {
 				// On a legacy bag with boundaries lost, it falls back to padded containment
 				// conditioned on "no strictly exact candidate", so interior fragments
 				// ("York" inside "New York City") cannot be false-promoted.
-				// Mirrors the Node resolver's alias tier (`WOFSQLitePlaceLookup.#exactMatchIDs`).
+				// Mirrors the alias-tier exact match over the normalized alias bag.
 				const aliasExact = aliasBagExactMatch(row.alt_names, normQuery, anyStrictExact)
 				const exactTier = strictExact(row) || aliasExact ? 0 : 1
 
@@ -227,8 +226,8 @@ export class WOFWasmPlaceLookup implements PlaceLookup {
 				lat: row.latitude,
 				lon: row.longitude,
 				parent_id: row.parent_id ?? null,
-				// Surface the exact-match tier so a downstream country re-rank can keep the
-				// country pin from crossing it, in parity with `WOFSQLitePlaceLookup`.
+				// Surface the exact-match tier so a downstream country re-rank keeps
+				// the country pin from crossing it.
 				// See ResolvedPlace.exactMatch.
 				exactMatch: exactTier === 0,
 				bbox:

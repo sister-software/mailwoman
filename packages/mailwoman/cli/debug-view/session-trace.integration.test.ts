@@ -15,15 +15,14 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, test } from "vitest"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 import { createGeocodeSessionOptions, createGeocodeSession } from "#geocode"
 
-const DEFAULT_WOF_PATH = wofDatabasePath("admin-global-priority.db")
-const wofPath = $public.MAILWOMAN_WOF_DB ?? DEFAULT_WOF_PATH
-const hasWOFDB = await pathExists(wofPath)
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
+const hasCandidateDB = await pathExists(candidatePath)
 
 const hasWeights = await (async () => {
 	try {
@@ -38,7 +37,7 @@ const hasWeights = await (async () => {
 const ADDRESS = "3215 SE Clinton St, Portland OR"
 const TEST_TIMEOUT_MS = 120_000
 
-describe.skipIf(!(hasWOFDB && hasWeights))("geocode session tracing", () => {
+describe.skipIf(!(hasCandidateDB && hasWeights))("geocode session tracing", () => {
 	test(
 		"records the decode that produced the tree, and resolves the same answer as an untraced session",
 		async () => {

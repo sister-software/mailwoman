@@ -19,9 +19,9 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import { type AddressTree, decodeAsJSON } from "@mailwoman/core/decoder"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { resolvePath } from "path-ts"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { loadGoldenRows } from "#tools/dev-tools/probe/two-model"
 
 const { values: rawValues } = parseArguments({
@@ -40,7 +40,7 @@ const values = rawValues as { base?: string; cand?: string; "default-country"?: 
 const TOK = dataRootPath("models", "tokenizer", "v0.6.0-a0", "tokenizer.model")
 const CARD = "packages/neural-weights-en-us/model-card.json"
 const ANCHOR = dataRootPath("anchor", "pilot-anchor-lookup.json")
-const WOF = wofDatabasePath("admin-global-priority.db")
+const CANDIDATE_DB = conventionCandidateDBPath()
 
 async function main() {
 	const n = Number(values["n"] || "30")
@@ -53,7 +53,7 @@ async function main() {
 
 	const {
 		scorer: { createScorer },
-		resolverWofSqlite: { WOFSQLitePlaceLookup },
+		resolverWofSqlite: { WOFCandidateTableLookup },
 	} = await allKeyed({
 		scorer: import("@mailwoman/neural/classifier/scorer"),
 		resolverWofSqlite: import("@mailwoman/resolver-wof-sqlite"),
@@ -71,7 +71,7 @@ async function main() {
 
 	const base = await mk(values["base"] || "")
 	const cand = await mk(values["cand"] || "")
-	const resolver = createWOFResolver(new WOFSQLitePlaceLookup({ databasePath: resolvePath(WOF) }))
+	const resolver = createWOFResolver(new WOFCandidateTableLookup({ databasePath: resolvePath(CANDIDATE_DB) }))
 	const opts = { defaultCountry: { country: cc, source: "caller" as const } }
 
 	const didResolve = async (tree: AddressTree): Promise<boolean> => {

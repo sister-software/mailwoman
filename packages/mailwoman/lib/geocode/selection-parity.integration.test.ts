@@ -27,7 +27,7 @@ import {
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFReverseGeocoder } from "@mailwoman/resolver-wof-sqlite"
 import {
 	ADDRESS_POINT_COLUMNS,
 	type AddressPointDatabase,
@@ -706,19 +706,19 @@ describe("the WOF extract set on the active selection, against the conventional 
 			await Promise.all(legacyPaths.map((path) => sha256File(path)))
 		)
 
-		using before = new WOFSQLitePlaceLookup({ databasePath: legacyPaths })
-		using after = new WOFSQLitePlaceLookup({ databasePath: selectedPaths })
+		using before = new WOFReverseGeocoder({ adminDBPath: legacyPaths[0]! })
+		using after = new WOFReverseGeocoder({ adminDBPath: selectedPaths[0]! })
 
 		const queries = [
-			{ text: "Springfield", placetype: "locality" },
-			{ text: "Paris", placetype: "locality" },
-			{ text: "62701", placetype: "postalcode" },
-			{ text: "62702", placetype: "postalcode" },
-			{ text: "Nowhere", placetype: "locality" },
+			[39.8, -89.65],
+			[48.85, 2.34],
+			[0, 0],
 		] as const
 
-		const answers = async (lookup: WOFSQLitePlaceLookup) =>
-			Promise.all(queries.map(async (query) => (await lookup.findPlace({ ...query })).map((place) => place.id)))
+		const answers = async (geocoder: WOFReverseGeocoder) =>
+			Promise.all(
+				queries.map(async ([lat, lon]) => (await geocoder.reverseGeocode(lat, lon)).hierarchy.map((place) => place.id))
+			)
 
 		const was = await answers(before)
 		const now = await answers(after)
@@ -731,7 +731,7 @@ describe("the WOF extract set on the active selection, against the conventional 
 			)
 		).toEqual([])
 
-		expect(now.filter((ids) => ids.length)).toHaveLength(3)
+		expect(now.filter((ids) => ids.length)).toHaveLength(2)
 	})
 })
 

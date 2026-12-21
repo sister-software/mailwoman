@@ -2,15 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Geographic Rule Engine convention model: the pure `mergeConventions`/`resolveConvention`
- * engine and live `findPlace` dispatch through an injected convention.
+ * Geographic Rule Engine convention model: the pure `mergeConventions` and `resolveConvention` engine.
  */
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { type Convention, mergeConventions, resolveConvention, SeedConventionSource, WORLD_DEFAULT } from "#convention"
-import { WOFSQLitePlaceLookup } from "#lookup"
-import type { WOFDatabase } from "#schema"
 
 describe("convention engine — merge + resolve", () => {
 	it("replaces candidateStrategies wholesale (a convention names its full list, never appends)", () => {
@@ -54,60 +50,5 @@ describe("convention engine — merge + resolve", () => {
 		const src = new SeedConventionSource({ 42: { candidateStrategies: ["x"] } })
 		expect(src.get(42)).toEqual({ candidateStrategies: ["x"] })
 		expect(src.get(99)).toBeNull()
-	})
-})
-
-function buildDB(): DatabaseClient<WOFDatabase> {
-	const db = DatabaseClient.temp<WOFDatabase>()
-
-	db.exec(`
-		CREATE TABLE spr (id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
-			latitude REAL, longitude REAL, min_latitude REAL, max_latitude REAL, min_longitude REAL, max_longitude REAL,
-			is_current INTEGER, is_deprecated INTEGER);
-		CREATE TABLE names (rowid INTEGER PRIMARY KEY AUTOINCREMENT, id INTEGER NOT NULL, language TEXT, name TEXT NOT NULL);
-		CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER);
-		CREATE TABLE postcode_locality (postcode TEXT, country TEXT, locality_id INTEGER, locality_name TEXT,
-			aliases TEXT, distance_km REAL, is_containing INTEGER);
-	`)
-
-	const spr = db.prepare(
-		`INSERT INTO spr (id,parent_id,name,placetype,country,latitude,longitude,min_latitude,max_latitude,min_longitude,max_longitude,is_current,is_deprecated)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,-1,0)`
-	)
-
-	// id 90 is the DE country polygon (the convention key); 3 is the small Saxon town "Plauen".
-	spr.run(90, 0, "Germany", "country", "DE", 51, 10, 47, 55, 6, 15)
-	spr.run(3, 90, "Plauen", "locality", "DE", 50.49, 12.14, 50.4, 50.6, 12, 12.3)
-	db.prepare(`INSERT INTO postcode_locality VALUES (?,?,?,?,?,?,?)`).run("08523", "DE", 3, "Plauen", "", 0, 1)
-
-	return db
-}
-
-describe("convention engine — live dispatch", () => {
-	let db: DatabaseClient<WOFDatabase>
-
-	beforeEach(() => {
-		db = buildDB()
-	})
-
-	afterEach(() => {
-		// The `using lookup` declaration in each test disposes the database.
-	})
-
-	it("default (empty source) → coordinate-first recovers the postcode's town from a typo", async () => {
-		using lookup = new WOFSQLitePlaceLookup({ database: db, buildFTS: true })
-		const r = await lookup.findPlace({ text: "Plaun", placetype: "locality", postcode: "08523", country: "DE" })
-		expect(r[0]?.name).toBe("Plauen")
-	})
-
-	it("an injected country convention that drops postcode_area_resolution reroutes dispatch", async () => {
-		using lookup = new WOFSQLitePlaceLookup({
-			database: db,
-			buildFTS: true,
-			conventions: { 90: { candidateStrategies: ["fallback_fuzzy_name_match"] } },
-		})
-
-		const r = await lookup.findPlace({ text: "Plaun", placetype: "locality", postcode: "08523", country: "DE" })
-		expect(r[0]?.name).not.toBe("Plauen")
 	})
 })

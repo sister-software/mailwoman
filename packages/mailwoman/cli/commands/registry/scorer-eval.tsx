@@ -46,7 +46,7 @@ export const spec = {
 	positionals: [{ name: "kind", required: true, choices: kinds, description: "Evaluation kind" }],
 	options: {
 		sources: stringOption("Record-matcher sources directory"),
-		wof: stringOption("WOF admin SQLite path"),
+		"candidate-db": stringOption("Candidate gazetteer SQLite path"),
 		"data-root": stringOption("Per-state database root"),
 		"out-md": stringOption("Markdown report path"),
 		state: stringOption("State filter"),
@@ -153,10 +153,9 @@ const EVALUATORS = {
 		// The worker pool only loads when requested.
 		const geocodeStream: EvalGeocodeStream = (records, opts) =>
 			(async function* () {
-				const { stream, dataRoot, wofPaths } = await allKeyed({
+				const { stream, dataRoot } = await allKeyed({
 					stream: import("#geocode/batch/stream"),
 					dataRoot: import("@mailwoman/core/data-root"),
-					wofPaths: import("@mailwoman/resolver-wof-sqlite/paths"),
 				})
 
 				yield* stream.geocodeStream(records, {
@@ -164,7 +163,7 @@ const EVALUATORS = {
 					geocode: {
 						dataRoot: options.dataRoot || dataRoot.dataRootPath().toString(),
 						session: {
-							resolveDB: options.wof || wofPaths.wofDatabasePath("admin-global-priority.db").toString(),
+							...(options.candidateDB ? { candidateDB: options.candidateDB } : {}),
 							// country-branch: NPPES is the United States' provider register,
 							// so every row is a US address.
 							// The register's own country field would replace it.
@@ -250,7 +249,7 @@ async function runKind(kind: Kind, options: Options): Promise<string> {
 	const { evalGeocoderFactory } = await import("#commands/registry/run")
 
 	const createGeocoder = evalGeocoderFactory({
-		wof: options.wof,
+		candidateDB: options.candidateDB,
 		dataRoot: options.dataRoot,
 		modelPath: options.model,
 		tokenizerPath: options.tokenizer,

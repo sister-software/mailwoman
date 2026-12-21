@@ -6,7 +6,6 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { isMemoizedResolverBackend } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, test } from "vitest"
 
 import { createServeEngine } from "#engine/api"
@@ -22,9 +21,8 @@ async function stackAvailable(): Promise<boolean> {
 		if (!hasWeights) return false
 
 		const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
-		const wofPath = $public.MAILWOMAN_WOF_DB ?? wofDatabasePath("admin-global-priority.db")
 
-		return (await pathExists(candidatePath)) || (await pathExists(wofPath))
+		return await pathExists(candidatePath)
 	} catch {
 		return false
 	}

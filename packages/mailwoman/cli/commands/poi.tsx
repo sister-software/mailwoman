@@ -93,10 +93,9 @@ async function tryLoadResolver(options: Options): Promise<POIAnchorResolver | nu
 
 	if (opened === "unconfigured") {
 		console.error(
-			"note: no WOF resolver configured — anchor localities ('near Springfield IL') will not resolve to " +
-				"coordinates, so --db category/brand queries will abstain anchor_required. Set $MAILWOMAN_WOF_DB " +
-				"(or $MAILWOMAN_CANDIDATE_DB) or pass --resolve-db/--candidate-db. Build one with " +
-				"`mailwoman gazetteer build admin` + `mailwoman gazetteer build fts`."
+			"note: no candidate gazetteer configured — anchor localities ('near Springfield IL') will not resolve to " +
+				"coordinates, so --db category/brand queries will abstain anchor_required. Run " +
+				"`mailwoman data pull places`, set $MAILWOMAN_CANDIDATE_DB, or pass --candidate-db."
 		)
 
 		return null

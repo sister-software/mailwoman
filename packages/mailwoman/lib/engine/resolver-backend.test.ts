@@ -12,7 +12,12 @@ import { PathBuilder } from "path-ts"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { BUNDLES } from "#data/published/bundles"
-import { buildNoGazetteerMessage, conventionCandidateDBPath, resolveCandidateDBPath } from "#engine/resolver-backend"
+import {
+	buildNoGazetteerMessage,
+	conventionCandidateDBPath,
+	createResolverBackend,
+	resolveCandidateDBPath,
+} from "#engine/resolver-backend"
 
 // This source file is a guaranteed-existing absolute path for the existsSync checks.
 const THIS_FILE = import.meta.filename
@@ -39,7 +44,7 @@ test("resolveCandidateDBPath: returns an explicit/env path only when it exists o
 	await expect(resolveCandidateDBPath()).resolves.toBeNull() // env path missing
 })
 
-test("resolveCandidateDBPath: falls back to the convention path under the data root, and 'none' pins the FTS backend", async () => {
+test("resolveCandidateDBPath: falls back to the convention path under the data root, and 'none' disables candidate resolution", async () => {
 	// The fallback is what makes the candidate table the default backend, so the path
 	// it reaches has to be the one `data pull candidate` writes.
 	const root = resolvePackagePath("mailwoman", "lib", "test-fixtures", "candidate-root")
@@ -52,11 +57,21 @@ test("resolveCandidateDBPath: falls back to the convention path under the data r
 
 	await expect(resolveCandidateDBPath(THIS_FILE)).resolves.toBe(THIS_FILE)
 
-	// `none` must beat the convention path, or there's no way back to the FTS backend
-	// on a machine that's pulled the gazetteer.
+	// `none` beats the convention path and returns null so callers can force an absent candidate gazetteer.
 	await expect(resolveCandidateDBPath("none")).resolves.toBeNull()
 	setEnv("MAILWOMAN_CANDIDATE_DB", "none")
 	await expect(resolveCandidateDBPath()).resolves.toBeNull()
+})
+
+test("createResolverBackend: requires candidate.db and throws a descriptive CommandError when absent", async () => {
+	setEnv("MAILWOMAN_DATA_ROOT", "/no/such/root")
+	setEnv("MAILWOMAN_CANDIDATE_DB", undefined)
+
+	const mod = await import("@mailwoman/resolver-wof-sqlite")
+
+	await expect(createResolverBackend(mod, { dataRoot: "/no/such/root" })).rejects.toThrow(
+		/candidate\.db.*mailwoman data pull places/u
+	)
 })
 
 test("resolveCandidateDBPath: an explicit data root does not depend on MAILWOMAN_DATA_ROOT", async () => {

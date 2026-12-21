@@ -16,7 +16,7 @@ import type { SourceRecord } from "@mailwoman/entity-resolution"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, it } from "vitest"
 
-import { existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { resolveCandidateDBPath } from "#engine/resolver-backend"
 import { geocodeStream } from "#geocode/batch/stream"
 
 /**
@@ -28,7 +28,7 @@ describe.skipIf(!(await pathExists(wofDatabasePath("candidate.db"))))("geocodeSt
 	it(
 		"geocodes a record through the worker's geocode session",
 		async () => {
-			const [wofDBPath] = await existingWOFDatabasePaths()
+			const candidateDB = await resolveCandidateDBPath()
 
 			const record: SourceRecord = {
 				id: "0",
@@ -48,7 +48,7 @@ describe.skipIf(!(await pathExists(wofDatabasePath("candidate.db"))))("geocodeSt
 				mapping: { address: ["addr"] },
 				geocode: {
 					dataRoot: dataRootPath().toString(),
-					session: { resolveDB: wofDBPath ?? "", locale: "en-US", defaultCountry: "US" },
+					session: { ...(candidateDB ? { candidateDB } : {}), locale: "en-US", defaultCountry: "US" },
 				},
 				concurrency: 1,
 			})) {

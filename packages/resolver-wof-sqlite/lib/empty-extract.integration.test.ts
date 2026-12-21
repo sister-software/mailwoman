@@ -10,7 +10,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { AddressPointSqliteLookup, AddressPointInterpolator } from "#address"
+import { AddressPointSqliteLookup } from "#address"
 import type { AddressPointDatabase } from "#address"
 import { streetLocaleForCountry, type StreetSegmentDatabase } from "#labels/street"
 import { StreetInterpolator } from "#labels/street/interpolation"
@@ -52,14 +52,6 @@ describe("empty/tableless extract degrades gracefully (#568)", () => {
 			() => (interp = new StreetInterpolator({ database: DatabaseClient.temp<StreetSegmentDatabase>() }))
 		).not.toThrow()
 
-		expect(interp!.find(query)).toBeNull()
-	})
-
-	it("AddressPointInterpolator: missing address_point table → defers to fallback (null with none)", () => {
-		const db = DatabaseClient.temp<AddressPointDatabase>()
-		db.exec("CREATE TABLE unrelated (x)")
-		let interp: AddressPointInterpolator | null = null
-		expect(() => (interp = new AddressPointInterpolator({ database: db }))).not.toThrow()
 		expect(interp!.find(query)).toBeNull()
 	})
 })

@@ -14,7 +14,7 @@
 
 # @mailwoman/resolver-wof-sqlite
 
-A fast SQLite [Who's On First](https://whosonfirst.org/) gazetteer backend for Node.js. It resolves place queries with FTS5, R*Tree bounding boxes, and candidate tables, and includes FST v7 place matchers, polygon containment, reverse geocoding, and keyed address-point readers.
+A fast SQLite [Who's On First](https://whosonfirst.org/) gazetteer backend for Node.js. It resolves place queries over pre-built candidate tables (`candidate.db`), and includes FST v7 place matchers, polygon containment, reverse geocoding, and keyed address-point readers.
 
 ## Install
 
@@ -27,11 +27,10 @@ Requires Node.js 22 or newer for built-in `node:sqlite`.
 ## Quick start
 
 ```ts
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: "/path/to/whosonfirst-data-admin-us-latest.db",
-	buildFTS: true,
+using lookup = new WOFCandidateTableLookup({
+	databasePath: "/path/to/candidate.db",
 })
 
 const candidates = await lookup.findPlace({
@@ -45,15 +44,11 @@ for (const place of candidates) {
 }
 ```
 
-## Multi-database routing and geographic filters
+## Geographic filters and typo recovery
 
-Pass an array of database paths to attach administrative and postal databases on one connection. Queries route automatically by placetype based on derived schema names (`admin_*`, `postalcode_*`), or you can assign explicit `schemaName` and `placetypes` entries.
+`WOFCandidateTableLookup` answers administrative places, exonyms, postal-city aliases, and postcodes from a single `candidate.db` file with clustered `name_key` probes, SymSpell 1-delete (`candidate_del1`) typo recovery, and optional `near` / `bias` / `bbox` filtering.
 
 ```ts
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: ["/data/whosonfirst-data-admin-us-latest.db", "/data/whosonfirst-data-postalcode-us-latest.db"],
-})
-
 const near = await lookup.findPlace({
 	text: "Springfield",
 	placetype: "locality",
@@ -61,28 +56,23 @@ const near = await lookup.findPlace({
 })
 ```
 
-Filter results with `near` for distance boosting and optional radius cutoffs, or pass `bbox` for R*Tree bounding-box intersection. Bare query tokens match phrases, and a trailing `*` runs an FTS5 prefix search (such as `"902*"`).
+## Build `place_bbox` for reverse geocoding
 
-## Build the FTS5 index
-
-Upstream Who's On First SQLite distributions omit an FTS5 index. Build `place_search` and `place_bbox` once with `mailwoman gazetteer build fts <path>` or programmatically:
+Upstream Who's On First SQLite distributions omit the `place_bbox` R*Tree index required by `WOFReverseGeocoder` and `placesIntersecting`. `mailwoman gazetteer build admin` creates these indexes automatically, or you can build them programmatically:
 
 ```ts
-import { DatabaseSync } from "node:sqlite"
-
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-using db = new DatabaseSync("/path/to/wof.db")
+using db = new DatabaseClient("/path/to/admin-global-priority.db")
 const { created, indexedRows } = buildPlaceSearchFTS(db)
 ```
-
-`WOFSQLitePlaceLookup` checks on construction that any database carrying an `spr` table also has a `place_search` table and a routable schema name, failing early instead of returning silent empty results.
 
 ## Additional capabilities
 
 | Export / subpath                                           | Role                                                                       |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `WOFCandidateTableLookup`                                  | Single-probe lookup over pre-built candidate tables                        |
+| `WOFCandidateTableLookup`                                  | Single-probe lookup over pre-built candidate tables (`candidate.db`)       |
 | `WOFReverseGeocoder`                                       | Point-in-polygon and bounding-box reverse geocoding                        |
 | `WOFPolygonStore` (`./polygon-store`)                      | Cached GeoJSON polygon geometry lookups and `containsPoint`                |
 | `placesIntersecting` (`./extent`)                          | Bounding-box and polygon extent intersection with coverage shares          |
@@ -90,7 +80,7 @@ const { created, indexedRows } = buildPlaceSearchFTS(db)
 | `@mailwoman/resolver-wof-sqlite/fst`                       | FST v7 reader and serializer for offline autocomplete and decoder priors   |
 | `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup` | Async keyed address-point reader shared across Node, browsers, and Workers |
 
-Each `WOFSQLitePlaceLookup` owns one serialized `node:sqlite` connection. For concurrent servers, create one lookup per worker or pool slot.
+Each `WOFCandidateTableLookup` owns one serialized `node:sqlite` connection. For concurrent servers, create one lookup per worker or pool slot.
 
 ## Data attribution
 

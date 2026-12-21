@@ -9,7 +9,7 @@
  *   The executor is called synchronously, so the adapter calls `WOFReverseGeocoder.reverseGeocodeSync`.
  *
  *   `@mailwoman/resolver-wof-sqlite` is an optional peer, and the admin gazetteer
- *   with its `place_bbox` R*Tree (`mailwoman gazetteer build fts`) is a build
+ *   with its `place_bbox` R*Tree (`mailwoman gazetteer build admin`) is a build
  *   artifact of several gigabytes that may be absent.
  *   Either gap yields `null`, and POI results then have no `ancestry` key.
  *

@@ -135,7 +135,7 @@ npm install @mailwoman/resolver-wof-sqlite
 npm install @mailwoman/neural-weights-fr-fr
 ```
 
-Programaticamente, combine `WOFSQLitePlaceLookup` (de `@mailwoman/resolver-wof-sqlite`) com `createWOFResolver` (de `@mailwoman/resolver`) e passe o resolver para `createRuntimePipeline` de `mailwoman/engine/runtime-pipeline`. As raízes resolvidas em `result.tree` passam então a conter `placeID` e coordenadas.
+Programaticamente, combine `WOFCandidateTableLookup` (de `@mailwoman/resolver-wof-sqlite`) com `createWOFResolver` (de `@mailwoman/resolver`) e passe o resolver para `createRuntimePipeline` de `mailwoman/engine/runtime-pipeline`. As raízes resolvidas em `result.tree` passam então a conter `placeID` e coordenadas.
 
 Quando nenhuma camada de pontos de endereço ou de interpolação de ruas corresponde, a resolução percorre uma escada administrativa de coordenadas ajustada à geografia de cada país:
 

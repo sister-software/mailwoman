@@ -26,7 +26,6 @@ import {
 	loadClassifierTolerant,
 	type ParsedCommandComponent,
 	reportToStderr,
-	requireCommandWOFPath,
 	useCommandTask,
 	writeRawStdout,
 } from "#cli-kit"
@@ -99,8 +98,9 @@ export const spec = {
 			validate: (v: string) => POLICY_SPEC_RE.test(v),
 			description: "Repeatable component policy override, <component>=<neural_only|both>",
 		},
-		resolve: { type: "boolean", default: false, description: "Resolve parsed nodes against WOF" },
-		"resolve-db": { type: "string", description: "WOF SQLite distribution" },
+		resolve: { type: "boolean", default: false, description: "Resolve parsed nodes against candidate.db" },
+		"candidate-db": { type: "string", description: "Candidate gazetteer database" },
+		"resolve-db": { type: "string", description: "WOF SQLite distribution for FST prior" },
 		"street-evidence-rerank": { type: "boolean", default: true, description: "Rerank street from atlas evidence" },
 		candidates: { type: "number", validate: boundedInteger(20), description: "Alternative resolutions per node" },
 		benchmark: { type: "number", validate: boundedInteger(10_000), description: "Benchmark iteration count" },
@@ -122,6 +122,7 @@ interface ParseOptions {
 	tokenizer?: string
 	policy?: string[]
 	resolve: boolean
+	candidateDB?: string
 	resolveDB?: string
 	streetEvidenceRerank: boolean
 	candidates?: number
@@ -281,7 +282,7 @@ async function resolveWithCandidates(
 async function withResolver<T>(options: ParseOptions, fn: (resolver: Resolver) => Promise<T>): Promise<T> {
 	const {
 		resolver: { createWOFResolver },
-		resolverBackend: { createResolverBackend, resolveCandidateDBPath },
+		resolverBackend: { createResolverBackend },
 	} = await allKeyed({ resolver: import("@mailwoman/resolver"), resolverBackend: import("#engine/resolver-backend") })
 
 	// `@mailwoman/resolver-wof-sqlite` is an optional peer, so it loads only when a resolver is needed.
@@ -300,9 +301,8 @@ async function withResolver<T>(options: ParseOptions, fn: (resolver: Resolver) =
 	// gazetteer backend with zero session.
 	// A geocode session would also load the routed classifier and every data layer to hand back this one
 	// lookup: 3.1 s and 472 MB against 0.5 s and 176 MB for the backend, one run each on the lab host.
-	// A configured candidate database needs no WOF admin path.
 	const lookup = await createResolverBackend(mod, {
-		wofPaths: (await resolveCandidateDBPath()) ? "" : await requireCommandWOFPath(options),
+		candidateDB: options.candidateDB,
 	})
 
 	try {

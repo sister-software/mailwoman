@@ -58,9 +58,10 @@ import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { JSONSpliterator, TextSpliterator } from "spliterator"
+import { JSONSpliterator } from "spliterator"
+
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 
 // Loose scan parity with the retired local argv helpers: unknown flags tolerated.
 /**
@@ -78,13 +79,13 @@ const { values: rawValues } = parseArguments({
 		"address-points": { type: "string" },
 		alpha: { type: "string" },
 		"cal-frac": { type: "string" },
+		"candidate-db": { type: "string" },
 		holdout: { type: "string" },
 		interpolation: { type: "string" },
 		model: { type: "string" },
 		"model-card": { type: "string" },
 		seed: { type: "string" },
 		tokenizer: { type: "string" },
-		wof: { type: "string" },
 	},
 	allowPositionals: true,
 })
@@ -94,6 +95,7 @@ const values = rawValues as {
 	"address-points"?: string
 	alpha?: string
 	"cal-frac"?: string
+	"candidate-db"?: string
 	holdout?: string
 	interpolation?: string
 	model?: string
@@ -204,7 +206,7 @@ async function buildCascade(paths: {
 	modelPath: string
 	tokenizerPath: string
 	modelCardPath: string
-	wofPaths: string[]
+	candidateDB: string
 	addressPointsDB: string
 	interpolationDB: string
 }) {
@@ -227,12 +229,10 @@ async function buildCascade(paths: {
 
 	const neural = new NeuralAddressClassifier({ tokenizer, runner, labels: modelCard.labels })
 
-	const { WOFSQLitePlaceLookup, AddressPointSqliteLookup, StreetInterpolator } =
+	const { WOFCandidateTableLookup, AddressPointSqliteLookup, StreetInterpolator } =
 		await import("@mailwoman/resolver-wof-sqlite")
 
-	const backend = new WOFSQLitePlaceLookup({
-		databasePath: paths.wofPaths.length === 1 ? paths.wofPaths[0]! : paths.wofPaths,
-	})
+	const backend = new WOFCandidateTableLookup({ databasePath: paths.candidateDB })
 
 	return {
 		neural,
@@ -251,10 +251,7 @@ async function main(): Promise<void> {
 	const tokenizerPath = values["tokenizer"] || "packages/neural-weights-en-us/tokenizer.model"
 	const modelCardPath = values["model-card"] || "packages/neural-weights-en-us/model-card.json"
 
-	const wofPaths = TextSpliterator.from(
-		values["wof"] || `${wofDatabasePath("admin-global-priority.db")},${wofDatabasePath("postcode-locality-intl.db")}`,
-		{ delimiter: "," }
-	).toArray()
+	const candidateDB = values["candidate-db"] || conventionCandidateDBPath()
 
 	const calFrac = Number(values["cal-frac"] || "0.5")
 	const alpha = Number(values["alpha"] || "0.9") // target coverage level
@@ -270,7 +267,7 @@ async function main(): Promise<void> {
 		modelPath,
 		tokenizerPath,
 		modelCardPath,
-		wofPaths,
+		candidateDB,
 		addressPointsDB,
 		interpolationDB,
 	})

@@ -15,7 +15,7 @@ import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { Resolver } from "@mailwoman/core/resolver"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { wofDatabasePath, wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
+import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
 import { resolveDefaultPolygonsDatabasePath } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import { createParser, type Parser } from "mailwoman/engine/parser"
@@ -127,17 +127,9 @@ export const loadCore = memoizeResettable(
 		classifier: ScriptRoutedClassifier<NeuralAddressClassifier>
 		resolver: Resolver
 	}> => {
-		const wofPaths: string[] = []
-
-		for (const extractPath of wofExtractPaths()) {
-			if (await pathExists(extractPath)) {
-				wofPaths.push(extractPath)
-			}
-		}
-
 		const candidateDB = await resolveCandidateDBPath()
 
-		if (!candidateDB && !wofPaths.length) {
+		if (!candidateDB) {
 			throw new Error(
 				`${buildNoGazetteerMessage({
 					dataRoot: dataRootPath(),
@@ -149,7 +141,7 @@ export const loadCore = memoizeResettable(
 		let session: GeocodeSession
 
 		try {
-			session = await createDropInGeocodeSession(MCP_LAYERS, candidateDB ? { candidateDB } : {})
+			session = await createDropInGeocodeSession(MCP_LAYERS, { candidateDB })
 		} catch (error) {
 			throw new Error(
 				`✗ ${error instanceof Error ? error.message : String(error)}\n\n` +

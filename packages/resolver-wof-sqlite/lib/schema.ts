@@ -43,7 +43,7 @@ export interface PlaceSearchTable {
  * for modern Who's On First and `is_current = 1` for the legacy Mapzen era.
  * Only `is_current = 0` means "not current".
  *
- * Filters in `lookup.ts` and `fts.ts` use `is_current != 0 and is_deprecated = 0`.
+ * Filters in `fts.ts` and the candidate builder use `is_current != 0 and is_deprecated = 0`.
  *
  * Lat/lon live directly on this row, so centroid resolution needs no GeoJSON extraction.
  * `min_*` and `max_*` form a bounding box if callers want one.
@@ -201,8 +201,6 @@ export interface ConcordancesTable {
  * The full schema we hand to `Kysely<WOFDatabase>` / `new DatabaseClient<WOFDatabase>(...)`.
  *
  * Tables not listed here will fail type-checked queries, by design.
- * The reader ({@link WOFSQLitePlaceLookup}) already consumes this.
- *
  * The build and augment writers adopt it so a column rename is a compile error on both sides.
  */
 export interface WOFDatabase {

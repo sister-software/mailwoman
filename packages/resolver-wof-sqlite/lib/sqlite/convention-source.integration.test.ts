@@ -3,12 +3,11 @@
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
 /**
- * Tests for `SqliteConventionSource` and the convention-asset auto-detect wiring.
+ * Tests for `SqliteConventionSource`.
  */
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { WOFSQLitePlaceLookup } from "#lookup"
 import type { WOFDatabase } from "#schema"
 import { SqliteConventionSource } from "#sqlite/convention-source"
 
@@ -71,44 +70,5 @@ describe("SqliteConventionSource", () => {
 		src.get(90)
 		expect(spy).toHaveBeenCalledTimes(1)
 		spy.mockRestore()
-	})
-})
-
-describe("convention-asset auto-detect → dispatch", () => {
-	it("with no address_convention rows for the country, the coord-first path still recovers the town", async () => {
-		using lookup = new WOFSQLitePlaceLookup({ database: buildDB(), buildFTS: true })
-		const r = await lookup.findPlace({ text: "Plaun", placetype: "locality", postcode: "08523", country: "DE" })
-		expect(r[0]?.name).toBe("Plauen")
-	})
-
-	it("an attached convention asset that drops postcode_area_resolution reroutes dispatch", async () => {
-		// The convention asset lives in the same (main) schema.
-		// The lookup auto-detects address_convention and queries it by the DE country WOF id (90).
-		// The absence of postcode_area_resolution means the typo no longer recovers Plauen,
-		// showing the asset drives findPlace without an opts.conventions injection.
-		using lookup = new WOFSQLitePlaceLookup({
-			database: buildDB([{ wof_id: 90, convention: { candidateStrategies: ["fallback_fuzzy_name_match"] } }]),
-			buildFTS: true,
-		})
-
-		const r = await lookup.findPlace({ text: "Plaun", placetype: "locality", postcode: "08523", country: "DE" })
-		expect(r[0]?.name).not.toBe("Plauen")
-	})
-
-	it("warns loudly (once) on a convention that names an unknown strategy, then continues", async () => {
-		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-
-		using lookup = new WOFSQLitePlaceLookup({
-			database: buildDB([
-				{ wof_id: 90, convention: { candidateStrategies: ["does_not_exist", "fallback_fuzzy_name_match"] } },
-			]),
-			buildFTS: true,
-		})
-
-		await lookup.findPlace({ text: "Plauen", placetype: "locality", country: "DE" })
-		await lookup.findPlace({ text: "Plauen", placetype: "locality", country: "DE" })
-		expect(warn).toHaveBeenCalledTimes(1) // once per name rather than once per query
-		expect(warn.mock.calls[0]![0]).toContain("does_not_exist")
-		warn.mockRestore()
 	})
 })
