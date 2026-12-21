@@ -58,5 +58,6 @@ export function del1Keys(text: string, maxLength = CANDIDATE_DEL1_MAX_LENGTH): s
 		seen.add(chars.slice(0, i).join("") + chars.slice(i + 1).join(""))
 	}
 
-	return [...seen]
+	// Lexicographical order keeps batched `WHERE del_key IN (...)` probes ascending on the B-tree.
+	return [...seen].toSorted()
 }

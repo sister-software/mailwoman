@@ -7,6 +7,7 @@ import type { CandidateAncestorsDatabase } from "#candidate/ancestors/schema"
 import type { CapitalTable } from "#candidate/capital-schema"
 import type { CandidateDel1Table } from "#candidate/del1"
 import type { CandidatePrefixTable } from "#candidate/prefix"
+import type { CandidateSkelTable } from "#candidate/skel"
 import type { NameKey } from "#labels/street/normalize"
 import type { OutcomeDatabase } from "#outcome/schema"
 import type { OvertureWOFMatchTable } from "#schema/overture-match"
@@ -162,9 +163,13 @@ export interface CandidateDatabase extends CandidateAncestorsDatabase, OutcomeDa
 	 */
 	candidate_sitelinks: CandidateSitelinksTable
 	/**
-	 * SymSpell 1-delete fuzzy index over prominent primary `name_key` values.
+	 * SymSpell 1-delete fuzzy index over prominent primary and exonym `name_key` values.
 	 */
 	candidate_del1: CandidateDel1Table
+	/**
+	 * Multilingual phonetic/orthographic skeleton index over prominent `name_key` values.
+	 */
+	candidate_skel: CandidateSkelTable
 	/**
 	 * Pre-ranked 2–4 code-point prefix autocomplete table ordered by `(prefix, neg_rank, spr_id)`.
 	 */

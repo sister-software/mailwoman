@@ -32,10 +32,13 @@ import {
 	isDuplicateAddress,
 	isNearbyDuplicateAddress,
 } from "#address/duplicate"
+import { populateLookupStreetIndexes } from "#address/keys/build/street-indexes"
 import { addressPostcodeKey } from "#address/keys/postcode"
 import {
 	ADDRESS_SCOPED_KEY_TABLES,
 	ADDRESS_STREET_ALIAS_TABLES,
+	ADDRESS_STREET_CORE_TABLES,
+	ADDRESS_STREET_SKEL_TABLES,
 	ADDRESS_STREET_TABLES,
 	type AddressDetailDatabase,
 	type AddressLookupDatabase,
@@ -45,16 +48,13 @@ import {
 	createAddressScopedKeyTable,
 	createAddressSourceTable,
 	createAddressStreetAliasTable,
+	createAddressStreetCoreTable,
+	createAddressStreetSkelTable,
 	createAddressStreetTable,
 } from "#address/keys/schema"
 import type { AddressRecord } from "#address/record"
 import { addressPointStacksSQL } from "#address/stack"
-import {
-	canonicalStreetKey,
-	STREET_KEY_VERSION,
-	STREET_KEY_VERSION_TRANSFORMATION_PREFIX,
-} from "#labels/street/canonical"
-import { streetLocaleForCountry } from "#labels/street/locale"
+import { STREET_KEY_VERSION, STREET_KEY_VERSION_TRANSFORMATION_PREFIX } from "#labels/street/canonical"
 
 /**
  * The SQLite page size of both files.
@@ -783,14 +783,21 @@ async function writeLookup(
 		createTables: async (db) => {
 			db.exec(`PRAGMA page_size = ${ADDRESS_LAYER_PAGE_SIZE}`)
 			db.exec(threads)
-			await createLayerManifestTable(db)
-			await createLayerCoverageTable(db)
-			await createAddressSourceTable(db)
 
-			for (const table of ADDRESS_SCOPED_KEY_TABLES) {
-				await createAddressScopedKeyTable(db, table)
+			// Create the hottest lookup B-trees first so their root pages sit in chunk 0 (pages 2..7).
+			// Cold HTTP/R2 range opens always fetch chunk 0 with sqlite_master.
+			await createAddressScopedKeyTable(db, "key_postcode")
+			await createAddressScopedKeyTable(db, "key_locality")
+
+			for (const table of ADDRESS_STREET_CORE_TABLES) {
+				await createAddressStreetCoreTable(db, table)
 			}
 
+			for (const table of ADDRESS_STREET_SKEL_TABLES) {
+				await createAddressStreetSkelTable(db, table)
+			}
+
+			await createAddressScopedKeyTable(db, "key_subregion")
 			await createAddressPlaceKeyTable(db)
 			await createAddressRegionKeyTable(db)
 
@@ -801,17 +808,13 @@ async function writeLookup(
 			for (const table of ADDRESS_STREET_ALIAS_TABLES) {
 				await createAddressStreetAliasTable(db, table)
 			}
+
+			await createLayerManifestTable(db)
+			await createLayerCoverageTable(db)
+			await createAddressSourceTable(db)
 		},
 		ingest: async (db) => {
 			db.exec(`ATTACH DATABASE '${stagingPath.replaceAll("'", "''")}' AS staged`)
-
-			db.function("canonical_street_key", { deterministic: true }, (streetRaw: unknown, country: unknown): string => {
-				if (typeof streetRaw !== "string" || !streetRaw) return ""
-
-				const locale = streetLocaleForCountry(typeof country === "string" ? country : "")
-
-				return canonicalStreetKey(streetRaw, locale).key
-			})
 
 			const insertSource = db.prepare("INSERT INTO source VALUES (?, ?, ?, ?, ?, ?)")
 
@@ -865,40 +868,7 @@ async function writeLookup(
 				)
 			}
 
-			for (const [table, level] of [
-				["street_alias_postcode", "key_postcode"],
-				["street_alias_locality", "key_locality"],
-			] as const) {
-				db.exec(
-					`INSERT OR IGNORE INTO ${table} (scope, street_canon, street, status, superseded_by)
-					 SELECT scope, street_canon, street, status, superseded_by FROM (
-					   SELECT scope, canonical_street_key(street_raw, country) AS street_canon, street, status, superseded_by
-					   FROM (
-					     SELECT DISTINCT s.scope, s.street, a.street_raw, a.country, a.status, a.superseded_by
-					     FROM staged.stage s JOIN staged.address a USING (address_id)
-					     WHERE s.level = '${level}'
-					   )
-					 )
-					 WHERE street_canon != ''
-					 ORDER BY scope, street_canon, street`
-				)
-
-				db.exec(
-					`INSERT OR IGNORE INTO ${table} (scope, street_canon, street, status, superseded_by)
-					 SELECT scope, street_canon, street, status, superseded_by FROM (
-					   SELECT scope, canonical_street_key(alias_raw, country) AS street_canon, street, status, superseded_by
-					   FROM (
-					     SELECT DISTINCT s.scope, s.street, sa.alias_raw, a.country, sa.status, sa.superseded_by
-					     FROM staged.stage s
-					     JOIN staged.address a USING (address_id)
-					     JOIN staged.stage_alias sa USING (address_id)
-					     WHERE s.level = '${level}'
-					   )
-					 )
-					 WHERE street_canon != ''
-					 ORDER BY scope, street_canon, street`
-				)
-			}
+			populateLookupStreetIndexes(db)
 
 			if (certifiedCoverage) {
 				computedCertifiedCells = computeCertifiedCoverageCells(db)

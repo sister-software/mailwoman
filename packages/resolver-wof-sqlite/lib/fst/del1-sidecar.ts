@@ -2,31 +2,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Compact binary 1-delete token sidecar (`FD1\0` v1) for decode-time FST fuzzy lookup.
+ * Compact binary 1-delete token sidecar (`FD1\0` v2, with v1 read compatibility).
  *
- *   `FST\0` v6 hashes whole normalized tokens, so a character edit-distance walk
- *   doesn't run against the trie directly.
- *   This sidecar indexes distinct normalized non-numeric tokens from high-referential
- *   FST entries into a sorted table of 32-bit FNV-1a 1-deletion hash buckets.
+ * Indexes normalized non-numeric tokens into 32-bit FNV-1a 1-delete and skeleton buckets.
  *
- *   Because every candidate token retrieved from a bucket is verified with exact code-point
- *   Damerau-Levenshtein distance `<= 1`, a rare hash collision never produces a false
- *   positive, and omitting delete-key strings from disk keeps the sidecar around 0.6
- *   MiB for `fst-en-us.bin` and under 100 KiB for `fst-street-morphology.bin`.
- *
- *   Binary layout (little-endian, platform-free):
- *   - Header (32 bytes): magic `FD1\0`, version u16 (1), flags u16 (bit 0 = u16 postings),
- *     tokenCount u32, tokenStringBytes u32, bucketCount u32, postingCount u32,
- *     minTokenLength u16, maxTokenLength u16, maxBucketSize u16, reserved u16.
- *   - Token string table: `(tokenCount + 1)` u32 offsets (final sentinel) followed by UTF-8 bytes.
- *   - Delete-bucket hashes: `bucketCount` u32 FNV-1a hashes sorted strictly ascending.
- *   - Delete-bucket counts: `bucketCount` u8 posting counts (`1..maxBucketSize`).
- *   - Postings: `postingCount` u16 token IDs when flag bit 0 is set, else u32 token IDs.
+ * In v2, offset, slot, and bucket arrays sit on aligned boundaries for zero-copy views.
+ * `BinaryFSTDel1Lookup` binds views in O(1) without string decoding or prefix sums.
  */
 
+import { isEligibleSkeleton, placeSkeleton } from "@mailwoman/codex/names/skeleton"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 
+import {
+	align4Bytes,
+	buildExactTokenSlots,
+	DEL1_FLAG_HAS_SKELETONS,
+	DEL1_FLAG_U16_OFFSETS,
+	DEL1_FLAG_U16_POSTINGS,
+	EMPTY_SLOT,
+	EMPTY_U16_SLOT,
+	MAX_U16_TOKEN_COUNT,
+	parseSidecarHeader,
+	parseSidecarV1Sections,
+	parseSidecarV2Sections,
+	writeBucketSection,
+} from "#fst/del1-sidecar/codec"
 import { FSTMatcher } from "#fst/matcher"
 import type { FSTContinuation, PlaceEntry } from "#fst/types"
 
@@ -38,27 +39,20 @@ import type { FSTContinuation, PlaceEntry } from "#fst/types"
 export const DEL1_MAGIC_BYTES: readonly number[] = [0x46, 0x44, 0x31, 0x00]
 
 /**
- * Binary format version written and accepted by this module.
+ * Binary format version written by {@link buildFSTDel1Sidecar}.
  *
  * @public
  */
-export const DEL1_FORMAT_VERSION = 1
+export const DEL1_FORMAT_VERSION = 2
 
 /**
- * Fixed binary header size in bytes.
+ * Fixed v2 binary header size in bytes.
  *
  * @public
  */
-export const DEL1_HEADER_SIZE = 32
+export const DEL1_HEADER_SIZE = 48
 
-/**
- * Header flag bit 0: postings store u16 token IDs because `tokenCount <= 65,535`.
- */
-const DEL1_FLAG_U16_POSTINGS = 1
-
-const MAX_U16_TOKEN_COUNT = 0xff_ff
 const MAX_U8_BUCKET_SIZE = 0xff
-const EMPTY_SLOT = -1
 
 /**
  * Default minimum referential score for indexing an FST token.
@@ -82,7 +76,7 @@ export const DEFAULT_DEL1_MIN_TOKEN_LENGTH = 5
 export const DEFAULT_DEL1_MAX_TOKEN_LENGTH = 40
 
 /**
- * Default maximum number of canonical token IDs retained per 1-delete hash bucket.
+ * Default maximum number of canonical token IDs retained per 1-delete or skeleton hash bucket.
  *
  * @public
  */
@@ -105,7 +99,7 @@ export interface FSTGraphSource {
 }
 
 /**
- * Options controlling which FST tokens enter a 1-delete sidecar.
+ * Options controlling which FST tokens and sections enter a 1-delete sidecar.
  *
  * @public
  */
@@ -129,13 +123,20 @@ export interface BuildFSTDel1SidecarOpts {
 	 */
 	maxTokenLength?: number
 	/**
-	 * Maximum number of canonical token IDs stored per 1-delete hash bucket (clamped to `1..255`).
+	 * Maximum number of canonical token IDs stored per hash bucket (clamped to `1..255`).
 	 *
 	 * Higher-referential tokens are retained first when a bucket reaches the cap.
 	 *
 	 * @defaultValue `16`
 	 */
 	maxBucketSize?: number
+	/**
+	 * When `true`, appends pre-serialized multilingual skeleton buckets for multi-edit phonetic
+	 * and orthographic token recovery via {@link BinaryFSTDel1Lookup.lookupSkeletonToken}.
+	 *
+	 * @defaultValue `false`
+	 */
+	includeSkeletons?: boolean
 }
 
 /**
@@ -147,6 +148,8 @@ export interface FSTDel1SidecarStats {
 	tokenCount: number
 	bucketCount: number
 	postingCount: number
+	skelBucketCount: number
+	skelPostingCount: number
 	byteLength: number
 	minTokenLength: number
 	maxTokenLength: number
@@ -184,20 +187,6 @@ function isEligibleToken(token: string, minLength: number, maxLength: number): b
 	return cpLength >= minLength && cpLength <= maxLength
 }
 
-function tableCapacity(count: number): number {
-	let capacity = 16
-
-	while (capacity < count * 2) {
-		capacity *= 2
-	}
-
-	return capacity
-}
-
-/**
- * Computes the maximum referential score reachable from each state in `source`
- * and collects distinct eligible tokens with their highest reachable referential score.
- */
 function collectEligibleTokens(
 	source: FSTGraphSource,
 	minReferential: number,
@@ -306,40 +295,22 @@ function collectEligibleTokens(
 	return tokens
 }
 
-/**
- * Builds and serializes a compact `FD1\0` v1 1-delete token sidecar from an FST matcher.
- *
- * @public
- */
-export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1SidecarOpts = {}): BuiltFSTDel1Sidecar {
-	const minReferential = opts.minReferential ?? DEFAULT_DEL1_MIN_REFERENTIAL
-	const minTokenLength = Math.max(2, Math.floor(opts.minTokenLength ?? DEFAULT_DEL1_MIN_TOKEN_LENGTH))
-	const maxTokenLength = Math.max(minTokenLength, Math.floor(opts.maxTokenLength ?? DEFAULT_DEL1_MAX_TOKEN_LENGTH))
-
-	const maxBucketSize = Math.min(
-		MAX_U8_BUCKET_SIZE,
-		Math.max(1, Math.floor(opts.maxBucketSize ?? DEFAULT_DEL1_MAX_BUCKET_SIZE))
-	)
-
-	const tokenScores = collectEligibleTokens(source, minReferential, minTokenLength, maxTokenLength)
-
-	// Sort tokens by descending referential score (tie-break lexicographically) so lower token IDs
-	// represent higher-referential places and bucket caps retain the most prominent tokens first.
-	const sortedTokens = [...tokenScores.entries()]
-		.toSorted(([tokA, refA], [tokB, refB]) => {
-			if (refB !== refA) return refB - refA
-
-			return tokA < tokB ? -1 : tokA > tokB ? 1 : 0
-		})
-		.map(([token]) => token)
-
+function indexTokenBuckets(
+	sortedTokens: readonly string[],
+	maxBucketSize: number,
+	includeSkeletons: boolean
+): {
+	bucketsByHash: Map<number, number[]>
+	skelBucketsByHash: Map<number, number[]> | null
+} {
 	const bucketsByHash = new Map<number, number[]>()
+	const skelBucketsByHash = includeSkeletons ? new Map<number, number[]>() : null
 
 	for (let tokenID = 0; tokenID < sortedTokens.length; tokenID++) {
-		const cps = [...sortedTokens[tokenID]!]
+		const token = sortedTokens[tokenID]!
+		const cps = [...token]
 
 		for (let i = 0; i < cps.length; i++) {
-			// Adjacent identical code points produce the same deletion key.
 			if (i > 0 && cps[i] === cps[i - 1]) continue
 
 			const delKey = cps.slice(0, i).join("") + cps.slice(i + 1).join("")
@@ -353,36 +324,132 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 				bucket.push(tokenID)
 			}
 		}
+
+		if (skelBucketsByHash) {
+			const skel = placeSkeleton(token)
+
+			if (isEligibleSkeleton(skel)) {
+				const skelHash = hashFNV1a(skel) >>> 0
+				let skelBucket = skelBucketsByHash.get(skelHash)
+
+				if (!skelBucket) {
+					skelBucket = [tokenID]
+					skelBucketsByHash.set(skelHash, skelBucket)
+				} else if (skelBucket.at(-1) !== tokenID && skelBucket.length < maxBucketSize) {
+					skelBucket.push(tokenID)
+				}
+			}
+		}
 	}
 
-	const sortedHashes = [...bucketsByHash.keys()].toSorted((a, b) => a - b)
-	const encoder = new TextEncoder()
-	const encodedTokens = sortedTokens.map((token) => encoder.encode(token))
+	return { bucketsByHash, skelBucketsByHash }
+}
 
-	let tokenStringBytes = 0
+function writeTokenOffsetsAndStrings(
+	bytes: Uint8Array,
+	view: DataView,
+	encodedTokens: readonly Uint8Array[],
+	tokenOffsetsStart: number,
+	tokenStringsStart: number,
+	usesU16Offsets: boolean
+): void {
+	let pos = tokenOffsetsStart
+	let strOffset = 0
 
 	for (const encoded of encodedTokens) {
-		tokenStringBytes += encoded.byteLength
+		if (usesU16Offsets) {
+			view.setUint16(pos, strOffset, true)
+			pos += 2
+		} else {
+			view.setUint32(pos, strOffset, true)
+			pos += 4
+		}
+
+		strOffset += encoded.byteLength
 	}
 
-	let postingCount = 0
-
-	for (const hash of sortedHashes) {
-		postingCount += bucketsByHash.get(hash)!.length
+	if (usesU16Offsets) {
+		view.setUint16(pos, strOffset, true)
+	} else {
+		view.setUint32(pos, strOffset, true)
 	}
+
+	pos = tokenStringsStart
+
+	for (const encoded of encodedTokens) {
+		bytes.set(encoded, pos)
+		pos += encoded.byteLength
+	}
+}
+
+/**
+ * Builds and serializes a compact zero-copy `FD1\0` v2 1-delete token sidecar from an FST matcher,
+ * with pre-serialized `postingOffsets`, `exactTokenSlots`, and optional multilingual skeleton buckets.
+ *
+ * @public
+ */
+export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1SidecarOpts = {}): BuiltFSTDel1Sidecar {
+	const minReferential = opts.minReferential ?? DEFAULT_DEL1_MIN_REFERENTIAL
+	const minTokenLength = Math.max(2, Math.floor(opts.minTokenLength ?? DEFAULT_DEL1_MIN_TOKEN_LENGTH))
+	const maxTokenLength = Math.max(minTokenLength, Math.floor(opts.maxTokenLength ?? DEFAULT_DEL1_MAX_TOKEN_LENGTH))
+	const includeSkeletons = Boolean(opts.includeSkeletons)
+
+	const maxBucketSize = Math.min(
+		MAX_U8_BUCKET_SIZE,
+		Math.max(1, Math.floor(opts.maxBucketSize ?? DEFAULT_DEL1_MAX_BUCKET_SIZE))
+	)
+
+	const tokenScores = collectEligibleTokens(source, minReferential, minTokenLength, maxTokenLength)
+
+	const sortedTokens = [...tokenScores.entries()]
+		.toSorted(([tokA, refA], [tokB, refB]) => (refB !== refA ? refB - refA : tokA < tokB ? -1 : tokA > tokB ? 1 : 0))
+		.map(([token]) => token)
+
+	const { bucketsByHash, skelBucketsByHash } = indexTokenBuckets(sortedTokens, maxBucketSize, includeSkeletons)
+	const sortedHashes = [...bucketsByHash.keys()].toSorted((a, b) => a - b)
+	const sortedSkelHashes = skelBucketsByHash ? [...skelBucketsByHash.keys()].toSorted((a, b) => a - b) : []
+
+	const encoder = new TextEncoder()
+	const encodedTokens = sortedTokens.map((token) => encoder.encode(token))
+	const tokenStringBytes = encodedTokens.reduce((sum, encoded) => sum + encoded.byteLength, 0)
+	const postingCount = sortedHashes.reduce((sum, hash) => sum + bucketsByHash.get(hash)!.length, 0)
+
+	const skelPostingCount = skelBucketsByHash
+		? sortedSkelHashes.reduce((sum, hash) => sum + skelBucketsByHash.get(hash)!.length, 0)
+		: 0
 
 	const tokenCount = sortedTokens.length
 	const bucketCount = sortedHashes.length
+	const skelBucketCount = sortedSkelHashes.length
+	const exactTokenSlots = buildExactTokenSlots(sortedTokens)
+	const exactSlotCount = exactTokenSlots.length
 	const usesU16Postings = tokenCount <= MAX_U16_TOKEN_COUNT
+
+	const usesU16Offsets =
+		tokenCount < MAX_U16_TOKEN_COUNT &&
+		tokenStringBytes <= MAX_U16_TOKEN_COUNT &&
+		postingCount <= MAX_U16_TOKEN_COUNT &&
+		skelPostingCount <= MAX_U16_TOKEN_COUNT
+
+	const offsetEntrySize = usesU16Offsets ? 2 : 4
 	const postingEntrySize = usesU16Postings ? 2 : 4
 
-	const tokenOffsetsBytes = (tokenCount + 1) * 4
-	const bucketHashesBytes = bucketCount * 4
-	const bucketCountsBytes = bucketCount
-	const postingsBytes = postingCount * postingEntrySize
+	const tokenOffsetsStart = DEL1_HEADER_SIZE
+	const tokenStringsStart = tokenOffsetsStart + (tokenCount + 1) * offsetEntrySize
+	const exactSlotsStart = align4Bytes(tokenStringsStart + tokenStringBytes)
+	const bucketHashesStart = align4Bytes(exactSlotsStart + exactSlotCount * offsetEntrySize)
+	const postingOffsetsStart = bucketHashesStart + bucketCount * 4
+	const postingsStart = align4Bytes(postingOffsetsStart + (bucketCount + 1) * offsetEntrySize)
+	const postingsEnd = postingsStart + postingCount * postingEntrySize
 
-	const totalBytes =
-		DEL1_HEADER_SIZE + tokenOffsetsBytes + tokenStringBytes + bucketHashesBytes + bucketCountsBytes + postingsBytes
+	const skelHashesStart = includeSkeletons ? align4Bytes(postingsEnd) : postingsEnd
+	const skelPostingOffsetsStart = includeSkeletons ? skelHashesStart + skelBucketCount * 4 : postingsEnd
+
+	const skelPostingsStart = includeSkeletons
+		? align4Bytes(skelPostingOffsetsStart + (skelBucketCount + 1) * offsetEntrySize)
+		: postingsEnd
+
+	const totalBytes = includeSkeletons ? skelPostingsStart + skelPostingCount * postingEntrySize : postingsEnd
 
 	const bytes = new Uint8Array(totalBytes)
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -391,8 +458,13 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 		bytes[i] = DEL1_MAGIC_BYTES[i]!
 	}
 
+	const flags =
+		(usesU16Postings ? DEL1_FLAG_U16_POSTINGS : 0) |
+		(includeSkeletons ? DEL1_FLAG_HAS_SKELETONS : 0) |
+		(usesU16Offsets ? DEL1_FLAG_U16_OFFSETS : 0)
+
 	view.setUint16(4, DEL1_FORMAT_VERSION, true)
-	view.setUint16(6, usesU16Postings ? DEL1_FLAG_U16_POSTINGS : 0, true)
+	view.setUint16(6, flags, true)
 	view.setUint32(8, tokenCount, true)
 	view.setUint32(12, tokenStringBytes, true)
 	view.setUint32(16, bucketCount, true)
@@ -401,44 +473,45 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 	view.setUint16(26, maxTokenLength, true)
 	view.setUint16(28, maxBucketSize, true)
 	view.setUint16(30, 0, true)
+	view.setUint32(32, exactSlotCount, true)
+	view.setUint32(36, skelBucketCount, true)
+	view.setUint32(40, skelPostingCount, true)
+	view.setUint32(44, 0, true)
 
-	let pos = DEL1_HEADER_SIZE
-	let strOffset = 0
+	writeTokenOffsetsAndStrings(bytes, view, encodedTokens, tokenOffsetsStart, tokenStringsStart, usesU16Offsets)
 
-	for (const encoded of encodedTokens) {
-		view.setUint32(pos, strOffset, true)
-		pos += 4
-		strOffset += encoded.byteLength
-	}
+	for (let i = 0; i < exactSlotCount; i++) {
+		const slotVal = exactTokenSlots[i]!
 
-	view.setUint32(pos, strOffset, true)
-	pos += 4
-
-	for (const encoded of encodedTokens) {
-		bytes.set(encoded, pos)
-		pos += encoded.byteLength
-	}
-
-	for (const hash of sortedHashes) {
-		view.setUint32(pos, hash, true)
-		pos += 4
-	}
-
-	for (const hash of sortedHashes) {
-		bytes[pos] = bucketsByHash.get(hash)!.length
-		pos += 1
-	}
-
-	for (const hash of sortedHashes) {
-		for (const tokenID of bucketsByHash.get(hash)!) {
-			if (usesU16Postings) {
-				view.setUint16(pos, tokenID, true)
-				pos += 2
-			} else {
-				view.setUint32(pos, tokenID, true)
-				pos += 4
-			}
+		if (usesU16Offsets) {
+			view.setUint16(exactSlotsStart + i * 2, slotVal === EMPTY_SLOT ? EMPTY_U16_SLOT : slotVal, true)
+		} else {
+			view.setInt32(exactSlotsStart + i * 4, slotVal, true)
 		}
+	}
+
+	writeBucketSection(
+		view,
+		sortedHashes,
+		bucketsByHash,
+		bucketHashesStart,
+		postingOffsetsStart,
+		postingsStart,
+		usesU16Offsets,
+		usesU16Postings
+	)
+
+	if (includeSkeletons && skelBucketsByHash) {
+		writeBucketSection(
+			view,
+			sortedSkelHashes,
+			skelBucketsByHash,
+			skelHashesStart,
+			skelPostingOffsetsStart,
+			skelPostingsStart,
+			usesU16Offsets,
+			usesU16Postings
+		)
 	}
 
 	return {
@@ -447,6 +520,8 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 			tokenCount,
 			bucketCount,
 			postingCount,
+			skelBucketCount,
+			skelPostingCount,
 			byteLength: bytes.byteLength,
 			minTokenLength,
 			maxTokenLength,
@@ -456,15 +531,20 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 }
 
 /**
- * Reads an `FD1\0` v1 1-delete sidecar binary in place using typed arrays and `DataView`,
- * returning canonical indexed tokens within Damerau-Levenshtein distance `<= 1` in microseconds.
+ * Reads an `FD1\0` v2 (or legacy v1) 1-delete sidecar binary in place using zero-copy
+ * typed-array views on aligned buffers, returning canonical indexed tokens within
+ * Damerau-Levenshtein distance `<= 1` or matching multilingual skeleton in microseconds.
  *
  * @public
  */
 export class BinaryFSTDel1Lookup {
+	readonly version: number
 	readonly tokenCount: number
 	readonly bucketCount: number
 	readonly postingCount: number
+	readonly hasSkeletons: boolean
+	readonly skelBucketCount: number
+	readonly skelPostingCount: number
 	readonly minTokenLength: number
 	readonly maxTokenLength: number
 	readonly maxBucketSize: number
@@ -474,115 +554,52 @@ export class BinaryFSTDel1Lookup {
 	readonly #view: DataView
 	readonly #decoder = new TextDecoder("utf-8")
 	readonly #usesU16Postings: boolean
+	readonly #emptySlot: number
 	readonly #tokenStringsStart: number
 	readonly #postingsStart: number
-	readonly #tokenOffsets: Uint32Array
+	readonly #skelPostingsStart: number
+	readonly #tokenOffsets: Uint16Array | Uint32Array
 	readonly #bucketHashes: Uint32Array
-	readonly #postingOffsets: Uint32Array
-	readonly #exactTokenSlots: Int32Array
+	readonly #postingOffsets: Uint16Array | Uint32Array
+	readonly #exactTokenSlots: Uint16Array | Int32Array
+	readonly #skelBucketHashes: Uint32Array
+	readonly #skelPostingOffsets: Uint16Array | Uint32Array
 
 	constructor(input: ArrayBuffer | Uint8Array) {
 		const bytes = input instanceof ArrayBuffer ? new Uint8Array(input) : input
 		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+		const header = parseSidecarHeader(bytes, view)
 
-		if (bytes.byteLength < DEL1_HEADER_SIZE) {
-			throw new Error("FST del1 sidecar buffer too small for header")
-		}
+		const sections =
+			header.version === DEL1_FORMAT_VERSION
+				? parseSidecarV2Sections(bytes, view, header)
+				: parseSidecarV1Sections(bytes, view, header, this.#decoder)
 
-		if (DEL1_MAGIC_BYTES.some((byte, index) => bytes[index] !== byte)) {
-			throw new Error("FST del1 sidecar magic mismatch")
-		}
-
-		const version = view.getUint16(4, true)
-
-		if (version !== DEL1_FORMAT_VERSION) {
-			throw new Error(`FST del1 sidecar version ${version} unsupported (expected ${DEL1_FORMAT_VERSION})`)
-		}
-
-		const flags = view.getUint16(6, true)
-		const usesU16Postings = (flags & DEL1_FLAG_U16_POSTINGS) === DEL1_FLAG_U16_POSTINGS
-		const tokenCount = view.getUint32(8, true)
-		const tokenStringBytes = view.getUint32(12, true)
-		const bucketCount = view.getUint32(16, true)
-		const postingCount = view.getUint32(20, true)
-		const minTokenLength = view.getUint16(24, true)
-		const maxTokenLength = view.getUint16(26, true)
-		const maxBucketSize = view.getUint16(28, true)
-
-		const tokenOffsetsStart = DEL1_HEADER_SIZE
-		const tokenStringsStart = tokenOffsetsStart + (tokenCount + 1) * 4
-		const bucketHashesStart = tokenStringsStart + tokenStringBytes
-		const bucketCountsStart = bucketHashesStart + bucketCount * 4
-		const postingsStart = bucketCountsStart + bucketCount
-		const postingEntrySize = usesU16Postings ? 2 : 4
-		const expectedBytes = postingsStart + postingCount * postingEntrySize
-
-		if (bytes.byteLength < expectedBytes) {
-			throw new Error(`FST del1 sidecar truncated: expected ${expectedBytes} bytes, got ${bytes.byteLength}`)
-		}
-
-		const tokenOffsets = new Uint32Array(tokenCount + 1)
-
-		for (let i = 0; i <= tokenCount; i++) {
-			tokenOffsets[i] = view.getUint32(tokenOffsetsStart + i * 4, true)
-		}
-
-		if (tokenOffsets[tokenCount] !== tokenStringBytes) {
-			throw new Error(
-				`FST del1 sidecar string table sentinel mismatch: ${tokenOffsets[tokenCount]} !== ${tokenStringBytes}`
-			)
-		}
-
-		const bucketHashes = new Uint32Array(bucketCount)
-
-		for (let i = 0; i < bucketCount; i++) {
-			bucketHashes[i] = view.getUint32(bucketHashesStart + i * 4, true)
-		}
-
-		const postingOffsets = new Uint32Array(bucketCount + 1)
-		let running = 0
-
-		for (let i = 0; i < bucketCount; i++) {
-			postingOffsets[i] = running
-			running += bytes[bucketCountsStart + i]!
-		}
-
-		postingOffsets[bucketCount] = running
-
-		if (running !== postingCount) {
-			throw new Error(`FST del1 sidecar posting count mismatch: sum ${running} !== header ${postingCount}`)
-		}
-
-		this.tokenCount = tokenCount
-		this.bucketCount = bucketCount
-		this.postingCount = postingCount
-		this.minTokenLength = minTokenLength
-		this.maxTokenLength = maxTokenLength
-		this.maxBucketSize = maxBucketSize
+		this.version = header.version
+		this.tokenCount = header.tokenCount
+		this.bucketCount = header.bucketCount
+		this.postingCount = header.postingCount
+		this.hasSkeletons = sections.hasSkeletons
+		this.skelBucketCount = sections.skelBucketCount
+		this.skelPostingCount = sections.skelPostingCount
+		this.minTokenLength = header.minTokenLength
+		this.maxTokenLength = header.maxTokenLength
+		this.maxBucketSize = header.maxBucketSize
 		this.byteLength = bytes.byteLength
 
 		this.#bytes = bytes
 		this.#view = view
-		this.#usesU16Postings = usesU16Postings
-		this.#tokenStringsStart = tokenStringsStart
-		this.#postingsStart = postingsStart
-		this.#tokenOffsets = tokenOffsets
-		this.#bucketHashes = bucketHashes
-		this.#postingOffsets = postingOffsets
-		this.#exactTokenSlots = new Int32Array(tableCapacity(tokenCount)).fill(EMPTY_SLOT)
-
-		const mask = this.#exactTokenSlots.length - 1
-
-		for (let tokenID = 0; tokenID < tokenCount; tokenID++) {
-			const token = this.#tokenAt(tokenID)
-			let slot = hashFNV1a(token) & mask
-
-			while (this.#exactTokenSlots[slot] !== EMPTY_SLOT) {
-				slot = (slot + 1) & mask
-			}
-
-			this.#exactTokenSlots[slot] = tokenID
-		}
+		this.#usesU16Postings = header.usesU16Postings
+		this.#emptySlot = sections.emptySlot
+		this.#tokenStringsStart = sections.tokenStringsStart
+		this.#postingsStart = sections.postingsStart
+		this.#skelPostingsStart = sections.skelPostingsStart
+		this.#tokenOffsets = sections.tokenOffsets
+		this.#bucketHashes = sections.bucketHashes
+		this.#postingOffsets = sections.postingOffsets
+		this.#exactTokenSlots = sections.exactTokenSlots
+		this.#skelBucketHashes = sections.skelBucketHashes
+		this.#skelPostingOffsets = sections.skelPostingOffsets
 	}
 
 	/**
@@ -620,7 +637,6 @@ export class BinaryFSTDel1Lookup {
 			}
 		}
 
-		// Exact token hit (distance 0) and 1-deletion query hit (`query` equals a 1-deletion of canonical).
 		const exactID = this.#findExactToken(query)
 
 		if (exactID !== EMPTY_SLOT) {
@@ -629,10 +645,6 @@ export class BinaryFSTDel1Lookup {
 
 		this.#visitBucket(hashFNV1a(query) >>> 0, checkCandidate)
 
-		// Probe every unique 1-deletion of `query` against:
-		// 1. Exact canonical tokens (recovers 1-insertion queries such as `aucklland` -> `auckland`).
-		// 2. Delete-key buckets (recovers 1-substitution and adjacent transposition
-		//    such as `aucklnad` -> `auckland`).
 		for (let i = 0; i < cps.length; i++) {
 			if (i > 0 && cps[i] === cps[i - 1]) continue
 
@@ -659,6 +671,43 @@ export class BinaryFSTDel1Lookup {
 		return sortedIDs.map((id) => this.#tokenAt(id))
 	}
 
+	/**
+	 * Returns indexed tokens sharing the multilingual {@link placeSkeleton} of `query`.
+	 *
+	 * Returns `[]` when skeleton buckets are absent or `query` doesn't yield an eligible skeleton.
+	 */
+	lookupSkeletonToken(query: string): string[] {
+		if (!this.hasSkeletons || this.skelBucketCount === 0 || !query || DIGIT_RE.test(query) || !LETTER_RE.test(query)) {
+			return []
+		}
+
+		const skel = placeSkeleton(query)
+
+		if (!isEligibleSkeleton(skel)) return []
+
+		const bucketIdx = this.#findHashIn(this.#skelBucketHashes, hashFNV1a(skel) >>> 0)
+
+		if (bucketIdx < 0) return []
+
+		const start = this.#skelPostingOffsets[bucketIdx]!
+		const end = this.#skelPostingOffsets[bucketIdx + 1]!
+		const results: string[] = []
+
+		for (let i = start; i < end; i++) {
+			const tokenID = this.#usesU16Postings
+				? this.#view.getUint16(this.#skelPostingsStart + i * 2, true)
+				: this.#view.getUint32(this.#skelPostingsStart + i * 4, true)
+
+			const candidate = this.#tokenAt(tokenID)
+
+			if (placeSkeleton(candidate) === skel) {
+				results.push(candidate)
+			}
+		}
+
+		return results
+	}
+
 	#tokenAt(tokenID: number): string {
 		const start = this.#tokenStringsStart + this.#tokenOffsets[tokenID]!
 		const end = this.#tokenStringsStart + this.#tokenOffsets[tokenID + 1]!
@@ -667,7 +716,7 @@ export class BinaryFSTDel1Lookup {
 	}
 
 	#findExactToken(token: string): number {
-		if (this.tokenCount === 0) return EMPTY_SLOT
+		if (this.tokenCount === 0 || !this.#exactTokenSlots.length) return EMPTY_SLOT
 
 		const mask = this.#exactTokenSlots.length - 1
 		let slot = hashFNV1a(token) & mask
@@ -675,7 +724,7 @@ export class BinaryFSTDel1Lookup {
 		for (;;) {
 			const tokenID = this.#exactTokenSlots[slot]!
 
-			if (tokenID === EMPTY_SLOT) return EMPTY_SLOT
+			if (tokenID === this.#emptySlot) return EMPTY_SLOT
 
 			if (this.#tokenAt(tokenID) === token) return tokenID
 			slot = (slot + 1) & mask
@@ -683,7 +732,7 @@ export class BinaryFSTDel1Lookup {
 	}
 
 	#visitBucket(hash: number, visitor: (tokenID: number) => void): void {
-		const bucketIdx = this.#findBucket(hash)
+		const bucketIdx = this.#findHashIn(this.#bucketHashes, hash)
 
 		if (bucketIdx < 0) return
 
@@ -701,13 +750,13 @@ export class BinaryFSTDel1Lookup {
 		}
 	}
 
-	#findBucket(targetHash: number): number {
+	#findHashIn(hashes: Uint32Array, targetHash: number): number {
 		let lo = 0
-		let hi = this.bucketCount - 1
+		let hi = hashes.length - 1
 
 		while (lo <= hi) {
 			const mid = (lo + hi) >>> 1
-			const hash = this.#bucketHashes[mid]!
+			const hash = hashes[mid]!
 
 			if (hash === targetHash) return mid
 

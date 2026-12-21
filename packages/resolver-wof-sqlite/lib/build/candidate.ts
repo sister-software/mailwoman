@@ -24,7 +24,8 @@ import { createCandidateDel1 } from "#candidate/del1"
 import { stageExtractRows } from "#candidate/extract-rows"
 import { createCandidateFTS } from "#candidate/fts"
 import { IMPORTANCE_JOIN_RADIUS_KM, loadImportanceIndex } from "#candidate/importance"
-import { applyCandidateKeyFold, type CandidateKeyFold } from "#candidate/key-fold"
+import { applyCandidateKeyFold } from "#candidate/key-fold"
+import type { CandidateKeyFold } from "#candidate/key-fold/apply"
 import { repairCandidateMojibake } from "#candidate/mojibake"
 import { stageMongolianLatinVariants } from "#candidate/mongolian-variants"
 import { GLOSS_KEY_THRESHOLD, stampNameRoles } from "#candidate/name-roles"
@@ -46,6 +47,7 @@ import {
 	type CandidateDatabase,
 	POSTCODE_PLACETYPE,
 } from "#candidate/schema"
+import { createCandidateSkel } from "#candidate/skel"
 import { stampNameVariants } from "#candidate/variant-stamp"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
 import type { LandmarkDatabase } from "#landmark"
@@ -991,6 +993,10 @@ async function buildCandidateIndexes(
 	progress("del1", "building prominent-place SymSpell 1-delete fuzzy index")
 	const del1 = await createCandidateDel1(kdb)
 	progress("del1", `${del1.keys.toLocaleString()} keys, ${del1.rows.toLocaleString()} rows`)
+
+	progress("skel", "building multilingual place-skeleton index")
+	const skel = await createCandidateSkel(kdb)
+	progress("skel", `${skel.keys.toLocaleString()} keys, ${skel.rows.toLocaleString()} rows`)
 
 	progress("prefix", "building ranked 2–4 char autocomplete prefix index")
 	const prefix = await createCandidatePrefix(kdb)

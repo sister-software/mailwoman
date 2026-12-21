@@ -69,6 +69,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
+		"@mailwoman/match": "workspace:*",
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",

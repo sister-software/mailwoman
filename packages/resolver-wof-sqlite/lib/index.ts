@@ -36,6 +36,8 @@ export type {
 
 export { createCandidateDel1, type CandidateDel1Result, type CandidateDel1Table } from "#candidate/del1"
 export { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
+export { createCandidateSkel, type CandidateSkelResult, type CandidateSkelTable } from "#candidate/skel"
+export { CANDIDATE_SKEL_TABLE } from "#candidate/skel/keys"
 
 export { CANDIDATE_FTS_TABLE, createCandidateFTS } from "#candidate/fts"
 

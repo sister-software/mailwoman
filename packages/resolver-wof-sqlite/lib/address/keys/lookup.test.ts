@@ -17,7 +17,7 @@ import {
 	createAddressScopedKeyTable,
 } from "#address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "#address/record"
-import { FUZZY_SCOPE_ROW_LIMIT } from "#labels/street/canonical"
+import { FUZZY_SCOPE_ROW_LIMIT, PIGEONHOLE_RANGE_ROW_CAP } from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	canonicalizeRouteKey,
@@ -1215,5 +1215,244 @@ describe("AddressKeyLookup", () => {
 		).toBeNull()
 
 		expect(await lookup.findStreet({ street: "0000 Main", postcode: "53299" })).toBeNull()
+	})
+
+	it("scales Pigeonhole fuzzy recovery past 1,500 streets for position-0, middle, end, and midpoint-transposition typos", async () => {
+		const records: AddressRecord[] = [record("12345", "Westheimer Rd", "77057", "Houston", 29.738)]
+
+		for (let i = 0; i < 2000; i++) {
+			const slug = `alpha${String(i).padStart(4, "0")}b`
+
+			records.push(record("10", `${slug} Rd`, "77057", "Houston", 29.7 + i * 0.00001))
+		}
+
+		const { dir, db, lookup } = await lookupOver(records)
+
+		await using _dir = dir
+		using _db = db
+
+		for (const typo of ["Xestheimer Rd", "Westhaimer Rd", "Westheimez Rd", "Westehimer Rd"]) {
+			expect(await lookup.find({ street: typo, number: "12345", localities: ["Houston"] }), typo).toMatchObject({
+				level: "locality",
+				hits: [{ lat: 29.738 }],
+				matchedStreet: "westheimer road",
+				streetMatch: "fuzzy-edit1",
+			})
+		}
+	})
+
+	it("resolves all four Redmond dev cases past the 1,500-street ceiling via Pigeonhole street_core_locality", async () => {
+		const records: AddressRecord[] = [record("15860", "NE One Microsoft Way", "98052", "Redmond", 47.640115)]
+
+		for (let i = 0; i < 1600; i++) {
+			const slug = `redway${String(i).padStart(4, "0")}`
+
+			records.push(record("100", `NE ${slug} Ave`, "98052", "Redmond", 47.6 + i * 0.00001))
+		}
+
+		const { dir, db, lookup } = await lookupOver(records)
+
+		await using _dir = dir
+		using _db = db
+
+		expect(
+			await lookup.find({ street: "NE ONE MICROSOFT WAY", number: "15860", localities: ["Redmond"] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 47.640115 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "written",
+		})
+
+		expect(
+			await lookup.find({ street: "NE ONE MICROWSOFT WAY", number: "15860", localities: ["Redmond"] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 47.640115 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1",
+		})
+
+		expect(await lookup.find({ street: "NE ONE MICROSOFT", number: "15860", localities: ["Redmond"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 47.640115 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "bare-core",
+		})
+
+		expect(await lookup.find({ street: "NE ONE MICROWSOFT", number: "15860", localities: ["Redmond"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 47.640115 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1",
+		})
+	})
+
+	it("abstains on high-collision prefixes and when an alternative street sits immediately beyond the row cap", async () => {
+		const records: AddressRecord[] = [
+			// Target edit-1 match sits at the start of the `northfield` prefix range.
+			record("500", "Northfield Aaaaa Rd", "77001", "Houston", 29.76),
+		]
+
+		// Fill `PIGEONHOLE_RANGE_ROW_CAP` colliding streets sharing the same forward prefix `northfield `.
+		for (let i = 1; i <= PIGEONHOLE_RANGE_ROW_CAP; i++) {
+			const tag = String(i).padStart(4, "0")
+
+			records.push(record("1", `Northfield B${tag} Rd`, "77001", "Houston", 29.76 + i * 0.00001))
+		}
+
+		// Place an alternative edit-1 street with the exact same house number right past the row cap.
+		records.push(record("500", "Northfield Aaaab Rd", "77001", "Houston", 29.79))
+
+		const { dir, db, lookup } = await lookupOver(records)
+
+		await using _dir = dir
+		using _db = db
+
+		// Forward prefix `northfield ` exceeds `PIGEONHOLE_RANGE_ROW_CAP`, so lookup must abstain
+		// rather than falsely claiming uniqueness from a truncated candidate list.
+		expect(
+			await lookup.find({ street: "Northfield Aaaac Rd", number: "500", postcode: "77001", localities: ["Houston"] })
+		).toBeNull()
+
+		// Even with only one matching house number in the scope, a truncated prefix range still abstains.
+		expect(
+			await lookup.find({ street: "Northfield Aaaaz Rd", number: "500", postcode: "77001", localities: ["Houston"] })
+		).toBeNull()
+	})
+
+	it("preserves legacy v1/v2 lookup.db compatibility when street_core_* and street_skel_* tables are absent", async () => {
+		await using dir = await temporaryDirectory("address-lookup-v2-compat-")
+		const lookupPath = dir.path("lookup.db")
+
+		{
+			using db = new DatabaseClient<AddressLookupDatabase>(lookupPath)
+
+			for (const table of ADDRESS_SCOPED_KEY_TABLES) {
+				await createAddressScopedKeyTable(db, table)
+			}
+
+			await createAddressPlaceKeyTable(db)
+			await createAddressRegionKeyTable(db)
+
+			db.exec(
+				"CREATE TABLE street_alias_postcode (scope TEXT NOT NULL, street_canon TEXT NOT NULL, street TEXT NOT NULL, status TEXT, superseded_by TEXT, PRIMARY KEY (scope, street_canon, street)) WITHOUT ROWID"
+			)
+
+			db.prepare(
+				"INSERT INTO key_postcode (scope, street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+			).run("98052", "northeast one microsoft way", "15860", 1, 47.6401, -122.1289, 1)
+
+			db.prepare("INSERT INTO street_alias_postcode (scope, street_canon, street) VALUES (?, ?, ?)").run(
+				"98052",
+				"way northeast one microsoft",
+				"northeast one microsoft way"
+			)
+		}
+
+		using ro = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(ro), { country: "US" })
+
+		expect(await lookup.find({ street: "NE One Microwsoft", number: "15860", postcode: "98052" })).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 47.6401 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1",
+		})
+	})
+
+	it("recovers multi-edit multilingual street variants through street_skel_* across DE, FR, ES, PL, NO, IN, JP, KO, and AR", async () => {
+		const buildCountry = async (country: string, streetRaw: string, postcode: string, locality: string) => {
+			const locale = streetLocaleForCountry(country)
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, locale)
+			const dir = await temporaryDirectory(`address-lookup-skel-${country.toLowerCase()}-`)
+
+			await buildAddressLayer({
+				records: stream([
+					{
+						source: `fixture:${country.toLowerCase()}`,
+						sourceRecordID: `${country}-1`,
+						country,
+						subdivision: null,
+						number: "10",
+						unit: null,
+						streetRaw,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode,
+						names: [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: locality,
+								key: normalizeLocalityForKey(locality),
+							},
+						],
+						adminCode: null,
+						lat: 10.5,
+						lon: 20.5,
+						placement: null,
+						authority: null,
+					},
+				]),
+				sources: new Map([[`fixture:${country.toLowerCase()}`, { license: "CC0-1.0", authority: null }]]),
+				manifest: {
+					name: `addresses-${country.toLowerCase()}`,
+					version: "test",
+					tier: LayerTier.Shipped,
+					license: "CC0-1.0",
+					attribution: null,
+					source: "fixture",
+					sourceVintage: "test",
+					buildCmd: "vitest",
+					buildSHA: "0000000",
+					freshnessPolicy: LayerFreshnessPolicy.Sealed,
+					createdAt: "2026-12-21T00:00:00Z",
+				},
+				lookupPath: dir.path("lookup.db"),
+				detailPath: dir.path("detail.db"),
+			})
+
+			const db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+
+			return { dir, db, lookup: new AddressKeyLookup(localAddressStatementRunner(db), { country }) }
+		}
+
+		const cases: ReadonlyArray<{
+			country: string
+			stored: string
+			query: string
+			postcode: string
+			locality: string
+		}> = [
+			{ country: "DE", stored: "Kurfürstendamm", query: "Kurfuerstendamm", postcode: "10719", locality: "Berlin" },
+			{ country: "FR", stored: "Rue Saint-Philippe", query: "Rue St Filipe", postcode: "75008", locality: "Paris" },
+			{ country: "ES", stored: "Calle de Sevilla", query: "Calle Sebiya", postcode: "28014", locality: "Madrid" },
+			{ country: "PL", stored: "ul. Żwirki", query: "ul. Rzwirki", postcode: "02-092", locality: "Warszawa" },
+			{ country: "NO", stored: "Abelværvegen", query: "Abelvarvegen", postcode: "7950", locality: "Abelvær" },
+			{ country: "IN", stored: "Chandni Chowk Road", query: "Chandni Chauk Rd", postcode: "110006", locality: "Delhi" },
+			{ country: "JP", stored: "霞が関一丁目", query: "霞ヶ関一丁目", postcode: "1000013", locality: "千代田区" },
+			{ country: "KO", stored: "개포로", query: "게포로", postcode: "06324", locality: "서울" },
+			{ country: "SA", stored: "شارع الإسماعيلية", query: "شارع الاسماعيليه", postcode: "11564", locality: "الرياض" },
+		]
+
+		for (const item of cases) {
+			const { dir, db, lookup } = await buildCountry(item.country, item.stored, item.postcode, item.locality)
+
+			await using _dir = dir
+			using _db = db
+
+			const hit = await lookup.find({
+				street: item.query,
+				number: "10",
+				postcode: item.postcode,
+				localities: [item.locality],
+			})
+
+			expect(hit, `${item.country}: ${item.query} -> ${item.stored}`).toMatchObject({
+				level: "postcode",
+				hits: [{ lat: 10.5, lon: 20.5 }],
+			})
+		}
 	})
 })

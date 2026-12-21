@@ -6,6 +6,7 @@ import {
 	stripLeadingHouseNumberDesignator,
 } from "@mailwoman/codex/labels/house-number/designator"
 import { HOUSE_NUMBER_REPETITION_INDEXES } from "@mailwoman/codex/labels/house-number/repetition"
+import { foldArabicPersian } from "@mailwoman/codex/names/script-folds"
 import { AbbreviationToDirectional, US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import type { Tagged } from "type-fest"
 
@@ -649,23 +650,17 @@ export function withoutApostropheLikeMarks(key: NameKey): NameKey {
 }
 
 /**
- * The tatweel (U+0640), the short-vowel and shadda marks (U+064B–U+065F) and the superscript
- * alef (U+0670), with the hamza and madda that NFKD splits off `أ`, `إ`, `آ`, `ؤ` and `ئ`.
- */
-const ARABIC_MARKS = /\u0640|[\u064B-\u065F\u0670]/gu
-
-/**
- * The key with the Arabic letters that writers interchange folded together, so `الاسماعيليه`
- * and `الإسماعيلية`, or `الوادى الجديد` and `الوادي الجديد`, meet at one key.
+ * The key with the Arabic and Persian letters that writers interchange folded together, so `الاسماعيليه`
+ * and `الإسماعيلية`, `الوادى الجديد` and `الوادي الجديد`, or `کابل` and `كابل` meet at one key.
  *
- * It removes {@link ARABIC_MARKS}, which leaves a hamza-carrying alef as a bare `ا`,
- * and writes `ى` (alef maqsura) as `ي` (yeh) and `ة` (taa marbuta) as `ه` (heh).
+ * Delegates to {@link foldArabicPersian}, which removes tatweel, vowel marks, and hamza/madda
+ * combining marks, writes `ٱ` as `ا`, `ى`/`ی`/`ے` as `ي`, `ة`/`ە`/`ہ` as `ه`, and `ک` as `ك`.
  * {@link normalizeLocalityForKey} doesn't apply it, so the columns keyed by that fold are unchanged.
  * A candidate build applies it to `name_key` only under the `arabic-letter-variants` key fold
  * (`#candidate/key-fold`), which the artifact records so its reader folds query keys too.
  */
 export function withArabicLetterVariantsFolded(key: NameKey): NameKey {
-	return key.normalize("NFKD").replaceAll(ARABIC_MARKS, "").replaceAll("ى", "ي").replaceAll("ة", "ه") as NameKey
+	return foldArabicPersian(key) as NameKey
 }
 
 /**

@@ -4,7 +4,8 @@
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
-import { applyCandidateKeyFold, CandidateKeyFold, candidateQueryKeyFold } from "#candidate/key-fold"
+import { applyCandidateKeyFold, candidateQueryKeyFold } from "#candidate/key-fold"
+import { CandidateKeyFold } from "#candidate/key-fold/apply"
 import { type CandidateDatabase, createCandidateTable } from "#candidate/schema"
 import { type NameKey, normalizeLocalityForKey } from "#labels/street/normalize"
 

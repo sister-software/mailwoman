@@ -5,11 +5,17 @@ import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql, type Kysely } from "kysely"
 
 import { CANDIDATE_DEL1_TABLE, del1Keys } from "#candidate/del1/keys"
+import { hasColumn } from "#sqlite-utils"
 
 /**
- * Minimum population for sub-region administrative and locality places in {@link CANDIDATE_DEL1_TABLE}.
+ * Minimum population for primary sub-region places in {@link CANDIDATE_DEL1_TABLE}.
  */
-const CANDIDATE_DEL1_MIN_POPULATION = 5000
+export const CANDIDATE_DEL1_MIN_POPULATION = 5000
+
+/**
+ * Minimum population for prominent non-primary exonyms and variants indexed in {@link CANDIDATE_DEL1_TABLE}.
+ */
+export const CANDIDATE_DEL1_EXONYM_MIN_POPULATION = 50_000
 
 const UNCONDITIONAL_PLACETYPES = ["country", "region", "macroregion"] as const
 
@@ -53,7 +59,8 @@ async function createCandidateDel1Table<DB>(db: Kysely<DB>): Promise<void> {
  * Build (or rebuild) {@link CANDIDATE_DEL1_TABLE} from the materialized `candidate` table.
  *
  * Indexes distinct primary `name_key` values for countries, regions, macroregions,
- * and counties, macrocounties, localities, boroughs, and localadmins with population >= 5,000.
+ * and counties, macrocounties, localities, boroughs, and localadmins with population >= 5,000,
+ * plus prominent non-primary exonyms/variants with population >= 50,000.
  * Call after `candidate` is materialized and any key folds have run.
  */
 export async function createCandidateDel1<DB>(db: DatabaseClient<DB>): Promise<CandidateDel1Result> {
@@ -62,15 +69,29 @@ export async function createCandidateDel1<DB>(db: DatabaseClient<DB>): Promise<C
 
 	const unconditionalList = UNCONDITIONAL_PLACETYPES.map((p) => `'${p}'`).join(", ")
 	const populatedList = POPULATED_PLACETYPES.map((p) => `'${p}'`).join(", ")
+	const allPlacetypesList = [...UNCONDITIONAL_PLACETYPES, ...POPULATED_PLACETYPES].map((p) => `'${p}'`).join(", ")
+
+	const hasNameRole = hasColumn(db, "candidate", "name_role")
+	const hasNameKind = hasColumn(db, "candidate", "name_kind")
+
+	const exonymGuard = [
+		...(hasNameRole ? ["(c.name_role IS NULL OR c.name_role NOT IN ('abbr', 'gloss'))"] : []),
+		...(hasNameKind ? ["(c.name_kind IS NULL OR c.name_kind != 'brand')"] : []),
+	]
+
+	const exonymClause =
+		`(c.is_primary = 0 AND c.population >= ? AND pc.placetype IN (${allPlacetypesList})` +
+		`${exonymGuard.length ? ` AND ${exonymGuard.join(" AND ")}` : ""})`
 
 	const selectProminent = db.prepare(
 		"SELECT DISTINCT c.name_key " +
 			"FROM candidate c " +
 			"JOIN placetype_codes pc ON pc.id = c.placetype_id " +
 			"WHERE c.name_key IS NOT NULL " +
-			"AND c.is_primary = 1 " +
-			`AND (pc.placetype IN (${unconditionalList}) ` +
-			`OR (pc.placetype IN (${populatedList}) AND c.population >= ?))`
+			"AND (" +
+			`(c.is_primary = 1 AND (pc.placetype IN (${unconditionalList}) OR (pc.placetype IN (${populatedList}) AND c.population >= ?))) ` +
+			`OR ${exonymClause}` +
+			")"
 	)
 
 	const insertRow = db.prepare(`INSERT OR IGNORE INTO ${CANDIDATE_DEL1_TABLE} (del_key, name_key) VALUES (?, ?)`)
@@ -81,7 +102,10 @@ export async function createCandidateDel1<DB>(db: DatabaseClient<DB>): Promise<C
 	db.exec("BEGIN")
 
 	try {
-		for (const row of selectProminent.iterate(CANDIDATE_DEL1_MIN_POPULATION) as Iterable<{ name_key: string }>) {
+		for (const row of selectProminent.iterate(
+			CANDIDATE_DEL1_MIN_POPULATION,
+			CANDIDATE_DEL1_EXONYM_MIN_POPULATION
+		) as Iterable<{ name_key: string }>) {
 			const nameKey = String(row.name_key)
 			const deletes = del1Keys(nameKey)
 

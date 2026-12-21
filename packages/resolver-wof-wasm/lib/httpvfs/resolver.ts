@@ -6,8 +6,29 @@ import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { isSyntheticPostcodeID, populationScoreUnmeasured, referentialFromPopulation } from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
+import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
+import { weightedEditSimilarity } from "@mailwoman/match/weighted-edit"
+import {
+	CANDIDATE_DEL1_MAX_LENGTH,
+	CANDIDATE_DEL1_TABLE,
+	del1Keys,
+	firstCodePoint,
+} from "@mailwoman/resolver-wof-sqlite/candidate/del1/keys"
+import {
+	CANDIDATE_KEY_FOLD_TABLE,
+	composeCandidateKeyFold,
+} from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
 import type { CandidateTable } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
-import { normalizeLocalityForKey, stripLocalityQualifier } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import {
+	CANDIDATE_SKEL_MAX_MATCHED_KEYS,
+	CANDIDATE_SKEL_TABLE,
+	candidateSkelKey,
+} from "@mailwoman/resolver-wof-sqlite/candidate/skel/keys"
+import {
+	type NameKey,
+	normalizeLocalityForKey,
+	stripLocalityQualifier,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	rankByPrimaryPreference,
 	type RankedRow,
@@ -40,6 +61,8 @@ const CANDIDATE_PROBE_COLUMNS =
 
 const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role"] as const
 
+const DEL1_MAX_MATCHED_KEYS = 128
+
 interface CandidateCodeMaps {
 	countryToID: Map<string, number>
 	idToCountry: Map<number, string>
@@ -55,12 +78,16 @@ interface Conditions {
 	parameters: SQLValue[]
 }
 
+function candidateWordSimilarity(a: string, b: string): number {
+	return Math.max(jaroWinkler(a, b), levenshteinSimilarity(a, b), weightedEditSimilarity(a, b))
+}
+
 /**
- * Implements the browser place lookup over the byte-range candidate table,
- * resolving each query with one B-tree probe on `name_key` and no FTS or join.
+ * Implements the browser and Cloudflare Worker place lookup over the byte-range candidate table.
  *
- * Keys must be normalized with {@link normalizeLocalityForKey}, the same function the build uses.
- * A parsed region's bbox filters the locality probe by candidate centroid.
+ * Resolves exact queries in one B-tree probe on `name_key`, applies recorded `candidate_key_fold`
+ * rules, and falls back to sorted `candidate_del1` and `candidate_skel` batches on true misses.
+ * Older `candidate.db` files lacking those tables skip the missing fallback tables without throwing.
  */
 export class WOFCandidateTableLookup implements MailwomanLookupLike {
 	readonly #database: RangeDatabase
@@ -86,6 +113,22 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 	readonly #postalCityPresent = memoizeResettable(() => tableExists(this.#database, "postal_city_candidate"))
 
 	readonly #candidateAncestorPresent = memoizeResettable(() => tableExists(this.#database, "candidate_ancestor"))
+
+	readonly #del1Present = memoizeResettable(() => tableExists(this.#database, CANDIDATE_DEL1_TABLE))
+
+	readonly #skelPresent = memoizeResettable(() => tableExists(this.#database, CANDIDATE_SKEL_TABLE))
+
+	readonly #queryKeyFold = memoizeResettable(async (): Promise<(key: NameKey) => NameKey> => {
+		if (!(await tableExists(this.#database, CANDIDATE_KEY_FOLD_TABLE))) {
+			return (key) => key
+		}
+
+		const rows = await this.#database.query<{ fold: string }>(
+			`SELECT fold FROM ${CANDIDATE_KEY_FOLD_TABLE} ORDER BY fold`
+		)
+
+		return composeCandidateKeyFold(rows.map((row) => String(row.fold)))
+	})
 
 	readonly #optionalColumns = memoizeResettable(async (): Promise<string> => {
 		const rows = await this.#database.query<{ name: string }>("SELECT name FROM pragma_table_info('candidate')")
@@ -124,11 +167,10 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 	})
 
 	/**
-	 * Fetches the code tables, the column list and a representative candidate probe
-	 * during idle time, before the first real lookup.
+	 * Fetches code tables, key folds, column metadata, and one probe during idle time.
 	 */
 	async warmUp(): Promise<void> {
-		await Promise.all([this.#codeMaps(), this.#optionalColumns(), this.#postalCityPresent()])
+		await Promise.all([this.#codeMaps(), this.#optionalColumns(), this.#postalCityPresent(), this.#queryKeyFold()])
 
 		await this.#database.query("SELECT spr_id FROM candidate WHERE name_key = ? ORDER BY neg_rank ASC LIMIT 3", [
 			"springfield",
@@ -159,17 +201,94 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		return name || null
 	}
 
+	async #del1MatchedNameKeys(
+		nameKey: NameKey,
+		hasCountryEvidence: boolean,
+		queryKeyFold: (key: NameKey) => NameKey
+	): Promise<string[]> {
+		const queryDelKeys = del1Keys(nameKey, CANDIDATE_DEL1_MAX_LENGTH + 1)
+
+		if (!queryDelKeys.length) return []
+
+		const placeholders = queryDelKeys.map(() => "?").join(", ")
+
+		const hits = await this.#database.query<{ name_key: string }>(
+			`SELECT DISTINCT name_key FROM ${CANDIDATE_DEL1_TABLE} WHERE del_key IN (${placeholders})`,
+			queryDelKeys
+		)
+
+		const queryFirst = firstCodePoint(nameKey)
+		const matched = new Set<string>()
+
+		for (const hit of hits) {
+			const nk = queryKeyFold(String(hit.name_key) as NameKey)
+
+			if (nk === nameKey || matched.has(nk)) continue
+
+			if (oneEditDistance(nameKey, nk) > 1) continue
+
+			if (!hasCountryEvidence && firstCodePoint(nk) !== queryFirst) continue
+
+			matched.add(nk)
+		}
+
+		const keys = [...matched]
+
+		if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
+
+		return keys
+			.map((nk) => ({ nk, s: candidateWordSimilarity(nameKey, nk) }))
+			.toSorted((left, right) => right.s - left.s)
+			.slice(0, DEL1_MAX_MATCHED_KEYS)
+			.map((entry) => entry.nk)
+	}
+
+	async #skelMatchedNameKeys(nameKey: NameKey, queryKeyFold: (key: NameKey) => NameKey): Promise<string[]> {
+		const skel = candidateSkelKey(nameKey)
+
+		if (!skel) return []
+
+		const hits = await this.#database.query<{ name_key: string }>(
+			`SELECT name_key FROM ${CANDIDATE_SKEL_TABLE} WHERE name_skel = ? LIMIT ${CANDIDATE_SKEL_MAX_MATCHED_KEYS + 1}`,
+			[skel]
+		)
+
+		if (hits.length > CANDIDATE_SKEL_MAX_MATCHED_KEYS) return []
+
+		const matched = new Set<string>()
+
+		for (const hit of hits) {
+			const nk = queryKeyFold(String(hit.name_key) as NameKey)
+
+			if (nk === nameKey || matched.has(nk)) continue
+			matched.add(nk)
+		}
+
+		return [...matched]
+			.map((nk) => ({ nk, s: weightedEditSimilarity(nameKey, nk) }))
+			.toSorted((left, right) => right.s - left.s)
+			.map((entry) => entry.nk)
+	}
+
 	async findPlace(query: Parameters<MailwomanLookupLike["findPlace"]>[0]) {
-		const text = (query.text ?? "").trim()
+		let text = (query.text ?? "").trim()
 
 		if (!text) return []
-		const nameKey = normalizeLocalityForKey(text)
-
-		if (!nameKey) return []
 
 		const requestedPlacetypes = query.placetype
 			? (Array.isArray(query.placetype) ? query.placetype : [query.placetype]).filter(isPresent)
 			: []
+
+		const wantsPostcode = requestedPlacetypes.includes("postalcode")
+
+		if (wantsPostcode) {
+			text = text.replaceAll(/\s+/g, "")
+		}
+
+		const queryKeyFold = await this.#queryKeyFold()
+		const nameKey = queryKeyFold(normalizeLocalityForKey(text))
+
+		if (!nameKey) return []
 
 		const wantsLocality =
 			requestedPlacetypes.length === 0 || expandPlacetypeFilter(requestedPlacetypes).includes("locality")
@@ -227,11 +346,12 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			filters.parameters.push(Number(minLat), Number(maxLat), Number(minLon), Number(maxLon))
 		}
 
-		const sql =
-			`SELECT ${CANDIDATE_PROBE_COLUMNS}${await this.#optionalColumns()} FROM candidate ` +
-			`WHERE ${["name_key = ?", ...filters.sql].join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+		const optionalCols = await this.#optionalColumns()
+		const selectPrefix = `SELECT ${CANDIDATE_PROBE_COLUMNS}${optionalCols} FROM candidate WHERE `
 
 		const probe = async (key: string): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+			const sql = `${selectPrefix}${["name_key = ?", ...filters.sql].join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+
 			const fetched = await this.#database.query<CandidateProbeRow>(sql, [
 				key,
 				...filters.parameters,
@@ -241,13 +361,73 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 			return rankByPrimaryPreference(fetched, limit, undefined, idToPlacetype)
 		}
 
+		const probeKeys = async (keys: readonly string[]): Promise<Array<RankedRow<CandidateProbeRow>>> => {
+			if (!keys.length) return []
+
+			if (keys.length === 1) return probe(keys[0]!)
+
+			const placeholders = keys.map(() => "?").join(", ")
+			const sql = `${selectPrefix}${[`name_key IN (${placeholders})`, ...filters.sql].join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+
+			const fetched = await this.#database.query<CandidateProbeRow>(sql, [
+				...keys,
+				...filters.parameters,
+				Math.max(limit, RERANK_FETCH),
+			])
+
+			const bySPR = new Map<number, CandidateProbeRow>()
+
+			for (const row of fetched) {
+				const sprID = Number(row.spr_id)
+				const prev = bySPR.get(sprID)
+
+				if (!prev || (prev.is_primary !== 1 && row.is_primary === 1)) {
+					bySPR.set(sprID, row)
+				}
+			}
+
+			return rankByPrimaryPreference([...bySPR.values()], limit, undefined, idToPlacetype)
+		}
+
 		let rows = await probe(nameKey)
 
 		if (!rows.length) {
-			const strippedKey = normalizeLocalityForKey(stripLocalityQualifier(text))
+			const strippedKey = queryKeyFold(normalizeLocalityForKey(stripLocalityQualifier(text)))
 
 			if (strippedKey && strippedKey !== nameKey) {
-				rows = await probe(strippedKey)
+				rows = (await probe(strippedKey)).filter((row) => row.is_primary === 1)
+			}
+		}
+
+		// Typo-tolerant and skeleton fallback for true name misses only, skipping postcodes.
+		if (!rows.length && !wantsPostcode) {
+			const [hasDel1, hasSkel] = await Promise.all([this.#del1Present(), this.#skelPresent()])
+
+			if (hasDel1 || hasSkel) {
+				const existing = await this.#database.query<{ found: number }>(
+					"SELECT 1 AS found FROM candidate WHERE name_key = ? LIMIT 1",
+					[nameKey]
+				)
+
+				if (!existing.length) {
+					const hasCountryEvidence = Boolean(query.country || query.bbox)
+
+					if (hasDel1) {
+						const matchedKeys = await this.#del1MatchedNameKeys(nameKey, hasCountryEvidence, queryKeyFold)
+
+						if (matchedKeys.length) {
+							rows = (await probeKeys(matchedKeys)).map((row) => ({ ...row, fuzzy: true }))
+						}
+					}
+
+					if (!rows.length && hasSkel) {
+						const skelKeys = await this.#skelMatchedNameKeys(nameKey, queryKeyFold)
+
+						if (skelKeys.length) {
+							rows = (await probeKeys(skelKeys)).map((row) => ({ ...row, fuzzy: true }))
+						}
+					}
+				}
 			}
 		}
 
@@ -270,7 +450,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 					: {}),
 				prominence: -Number(row.effectiveNegRank),
 
-				exactMatch: !row.demoted,
+				exactMatch: !row.demoted && !row.fuzzy,
 
 				...(typeof row.population === "number" && row.population > 0
 					? { population: row.population, referential: referentialFromPopulation(row.population) }

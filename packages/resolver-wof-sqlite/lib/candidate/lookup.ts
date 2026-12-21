@@ -11,7 +11,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
 import { allRows } from "@mailwoman/core/utils"
-import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
+import { levenshteinSimilarity } from "@mailwoman/match/comparators"
 import { partitionByContainment } from "@mailwoman/resolver"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
@@ -24,9 +24,10 @@ import {
 	type IntervalLabel,
 } from "#candidate/ancestors/schema"
 import { readGazetteerCoverageManifest } from "#candidate/coverage-manifest"
-import { CANDIDATE_DEL1_MAX_LENGTH, CANDIDATE_DEL1_TABLE, del1Keys, firstCodePoint } from "#candidate/del1/keys"
+import { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
+import { matchDel1NameKeys, matchSkeletonNameKeys, wordFuzzySimilarity } from "#candidate/lookup/fuzzy"
 import {
 	CANDIDATE_SITELINKS_TABLE,
 	type CandidateDatabase,
@@ -34,6 +35,7 @@ import {
 	type CountryCodeTable,
 	type PlacetypeCodeTable,
 } from "#candidate/schema"
+import { CANDIDATE_SKEL_MAX_MATCHED_KEYS, CANDIDATE_SKEL_TABLE } from "#candidate/skel/keys"
 import {
 	POSTAL_CITY_CANDIDATE_TABLE,
 	type PostalCityCandidateTable,
@@ -90,8 +92,6 @@ interface ContainmentOptions {
 
 const FUZZY_FETCH = 40
 
-const DEL1_MAX_MATCHED_KEYS = 128
-
 const WORD_FUZZY_MIN = 0.85
 
 /**
@@ -112,10 +112,6 @@ const FTS_FUZZY_MIN_KEY_LENGTH = 4
 const FTS_FUZZY_UNSCOPED_MIN_POP = 5000
 
 const FTS_UNCONDITIONAL_PLACETYPES: ReadonlySet<string> = new Set(["country", "region", "macroregion"])
-
-function wordFuzzySimilarity(a: string, b: string): number {
-	return Math.max(jaroWinkler(a, b), levenshteinSimilarity(a, b))
-}
 
 /**
  * The number of words in a folded name key.
@@ -160,6 +156,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 	readonly #hasDel1Table: boolean
 	readonly #del1Probes = new Map<number, ReturnType<DatabaseClient["prepare"]>>()
+	readonly #skelProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	readonly #ftsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	/**
 	 * Prepared unfiltered `name_key` existence probe, so fuzzy fallback runs only for true name misses.
@@ -227,13 +224,19 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		this.#hasDel1Table = hasTable(this.database, CANDIDATE_DEL1_TABLE)
 
+		if (hasTable(this.database, CANDIDATE_SKEL_TABLE)) {
+			this.#skelProbe = this.database.prepare(
+				`SELECT name_key FROM ${CANDIDATE_SKEL_TABLE} WHERE name_skel = ? LIMIT ${CANDIDATE_SKEL_MAX_MATCHED_KEYS + 1}`
+			)
+		}
+
 		if (hasTable(this.database, CANDIDATE_FTS_TABLE)) {
 			this.#ftsProbe = this.database.prepare(
 				`SELECT name_key FROM ${CANDIDATE_FTS_TABLE} WHERE ${CANDIDATE_FTS_TABLE} MATCH ? ORDER BY bm25(${CANDIDATE_FTS_TABLE}) LIMIT ?`
 			)
 		}
 
-		if (this.#hasDel1Table || this.#ftsProbe) {
+		if (this.#hasDel1Table || this.#skelProbe || this.#ftsProbe) {
 			this.#nameKeyExistsProbe = this.database.prepare("SELECT 1 FROM candidate WHERE name_key = ? LIMIT 1")
 		}
 
@@ -587,50 +590,13 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	#del1MatchedNameKeys(nameKey: NameKey, hasCountryEvidence: boolean): string[] {
 		if (!this.#hasDel1Table) return []
 
-		const queryDelKeys = del1Keys(nameKey, CANDIDATE_DEL1_MAX_LENGTH + 1)
+		return matchDel1NameKeys(this.database, this.#del1Probes, this.#queryKeyFold, nameKey, hasCountryEvidence)
+	}
 
-		if (!queryDelKeys.length) return []
+	#skelMatchedNameKeys(nameKey: NameKey): string[] {
+		if (!this.#skelProbe) return []
 
-		let stmt = this.#del1Probes.get(queryDelKeys.length)
-
-		if (!stmt) {
-			const placeholders = queryDelKeys.map(() => "?").join(",")
-
-			stmt = this.database.prepare(
-				`SELECT DISTINCT name_key FROM ${CANDIDATE_DEL1_TABLE} WHERE del_key IN (${placeholders})`
-			)
-
-			this.#del1Probes.set(queryDelKeys.length, stmt)
-		}
-
-		const hits = allRows<{ name_key: string }>(stmt, ...queryDelKeys)
-		const queryFirst = firstCodePoint(nameKey)
-		const matched = new Set<string>()
-
-		for (const hit of hits) {
-			const nk = this.#queryKeyFold(String(hit.name_key) as NameKey)
-
-			if (nk === nameKey || matched.has(nk)) continue
-
-			if (oneEditDistance(nameKey, nk) > 1) continue
-
-			if (!hasCountryEvidence && firstCodePoint(nk) !== queryFirst) continue
-
-			matched.add(nk)
-		}
-
-		const keys = [...matched]
-
-		if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
-
-		return (
-			keys
-				.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
-				// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array on a hot path
-				.sort((a, b) => b.s - a.s)
-				.slice(0, DEL1_MAX_MATCHED_KEYS)
-				.map((h) => h.nk)
-		)
+		return matchSkeletonNameKeys(this.#skelProbe, this.#queryKeyFold, nameKey)
 	}
 
 	/**
@@ -887,7 +853,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				!query.exactOnly &&
 				!wantsPostcode &&
 				!(query.fuzzyCountry && !query.country && typeof fuzzyCountryID !== "number") &&
-				(this.#hasDel1Table || this.#ftsProbe != null) &&
+				(this.#hasDel1Table || this.#skelProbe != null || this.#ftsProbe != null) &&
 				this.#nameKeyExistsProbe != null &&
 				!this.#nameKeyExistsProbe.get(nameKey)
 			) {
@@ -896,6 +862,14 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 					if (matchedKeys.length) {
 						rows = probeKeys(matchedKeys, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true }))
+					}
+				}
+
+				if (!rows.length && this.#skelProbe) {
+					const skelKeys = this.#skelMatchedNameKeys(nameKey)
+
+					if (skelKeys.length) {
+						rows = probeKeys(skelKeys, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true }))
 					}
 				}
 
