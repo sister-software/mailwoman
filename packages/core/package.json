@@ -367,11 +367,6 @@
 			"node": "./lib/errors/schema.ts",
 			"default": "./out/errors/schema.js"
 		},
-		"./network/routing": {
-			"types": "./out/network/routing.d.ts",
-			"node": "./lib/network/routing.ts",
-			"default": "./out/network/routing.js"
-		},
 		"./network/*": {
 			"types": "./out/network/*.d.ts",
 			"node": "./lib/network/*.ts",

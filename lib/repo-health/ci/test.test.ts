@@ -70,6 +70,10 @@ describe("coverageArguments", () => {
 			"--coverage.reportsDirectory=coverage-unit-fast",
 			"--coverage.include=packages/*/lib/**/*.ts",
 			"--coverage.exclude=**/*.test.ts",
+			"--coverage.exclude=**/tools/**",
+			"--coverage.exclude=packages/react/**",
+			"--coverage.exclude=packages/license-worker/**",
+			"--coverage.exclude=packages/gazetteer-worker/**",
 		])
 	})
 })
