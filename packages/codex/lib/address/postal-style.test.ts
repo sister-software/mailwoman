@@ -52,17 +52,49 @@ describe("the postal form", () => {
 		expect(formatAddress(row, "US", { postal: true, singleLine: true })).toMatch(/DC {2}20500-0003$/)
 	})
 
-	it("renders a country with no recorded style in its ordinary form, with the caller's casing", () => {
+	it("applies purely stylistic FR, DE, GB, and CA postal rules while preserving substring invariants", () => {
 		const paris = { house_number: "10", street: "Rue de la Paix", locality: "Paris", postcode: "75002" }
+		const munich = { house_number: "12", street: "Hauptstraße", locality: "München", postcode: "80331" }
+		const london = { house_number: "49", street: "London Rd.", locality: "London", postcode: "ec1y 8sy" }
 
-		expect(postalStyleForCountry("FR")).toBeNull()
+		const montreal = {
+			house_number: "123",
+			street: "Main St.",
+			locality: "Montreal",
+			region: "QC",
+			postcode: "H3Z 2Y7",
+		}
 
-		expect(formatAddress(paris, "FR", { postal: true, singleLine: true })).toBe(
-			formatAddress(paris, "FR", { singleLine: true })
+		expect(formatAddress(paris, "FR", { postal: true })).toBe("10 RUE DE LA PAIX\n75002 PARIS")
+		expect(formatAddress(munich, "DE", { postal: true })).toBe("Hauptstraße 12\n80331 München")
+		expect(formatAddress(london, "GB", { postal: true })).toBe("49 London Rd\nLONDON\nEC1Y 8SY")
+		expect(formatAddress(montreal, "CA", { postal: true })).toBe("123 MAIN ST\nMONTREAL QC  H3Z 2Y7")
+
+		for (const [country, components] of [
+			["FR", paris],
+			["DE", munich],
+			["GB", london],
+			["CA", montreal],
+		] as const) {
+			const row = formatAddressRow(components, country, { postal: true, singleLine: true })!
+
+			for (const value of Object.values(row.components)) {
+				expect(row.raw, country).toContain(value)
+			}
+		}
+	})
+
+	it("renders a country with no recorded style in its ordinary form, with the caller's casing", () => {
+		const rome = { house_number: "10", street: "Via del Corso", locality: "Roma", region: "RM", postcode: "00186" }
+
+		expect(postalStyleForCountry("IT")).toBeNull()
+
+		expect(formatAddress(rome, "IT", { postal: true, singleLine: true })).toBe(
+			formatAddress(rome, "IT", { singleLine: true })
 		)
 
-		expect(formatAddress(paris, "FR", { casing: "upper", singleLine: true })).toBe(
-			formatAddress(paris, "FR", { singleLine: true }).toUpperCase()
+		expect(formatAddress(rome, "IT", { casing: "upper", singleLine: true })).toBe(
+			formatAddress(rome, "IT", { singleLine: true }).toUpperCase()
 		)
 	})
 
