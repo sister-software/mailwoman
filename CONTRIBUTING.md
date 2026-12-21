@@ -14,6 +14,13 @@ first — model work has its own required checks and discipline.
 For anything larger than a typo or an obvious bug fix, open an issue first so we
 can agree on the approach before you spend the time.
 
+## Good first issues
+
+New and casual contributors can start with open tasks labeled
+[`good first issue`](https://github.com/sister-software/mailwoman/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+or [`help wanted`](https://github.com/sister-software/mailwoman/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+Each labeled issue describes a self-contained scope, the relevant files, and how to test the change.
+
 ## Contribution terms (DCO + dual license)
 
 Mailwoman is dual-licensed under **AGPL-3.0-only** and a separate **commercial
@@ -190,6 +197,38 @@ TypeScript packages, or `cargo test` suites for Rust crates). Every bug fix must
 regression test that fails without the fix and passes with it. Pull requests that omit
 required tests are held until tests are added or the pull request explains why automated
 testing cannot cover the change.
+
+## Code review standards
+
+Every change enters `main` through a pull request with automated checks (`Test`, `Docs`,
+and `CodeQL`) and an explicit review against the criteria below. Review feedback is
+recorded on the pull request thread and resolved before merge.
+
+Reviewers check five areas:
+
+1. **Correctness and explicit failure modes.** Changes preserve documented invariants,
+   report unreadable or partial inputs explicitly, and avoid converting missing data into
+   silent defaults.
+2. **Security and trust boundaries.** Changes respect the trust boundaries and CWE
+   controls in [`ASSURANCE_CASE.md`](./ASSURANCE_CASE.md), including path and SQL
+   parameterization, license and provenance boundaries, and hardened defaults with no
+   committed secrets.
+3. **Tests and verification.** New functionality includes automated tests, bug fixes
+   include regression tests per the [test policy](#test-policy), and test claims cite
+   executed commands rather than assumptions.
+4. **Model and evaluation discipline.** Default-on model or decoder changes require a
+   `pass` release verdict under
+   [`docs/engineering/CONTRIBUTING_MODEL_WORK.mdx`](./docs/engineering/CONTRIBUTING_MODEL_WORK.mdx).
+   New thresholds are measured on the full relevant population after fixing the underlying
+   cause rather than fitted only to failing examples.
+5. **Licenses, documentation, and style.** New source files include SPDX copyright and
+   license headers, contributions comply with the [DCO and dual-license terms](#contribution-terms-dco--dual-license),
+   public behavior changes update documentation, and `yarn lint` and `yarn typecheck`
+   report zero errors.
+
+A pull request is acceptable to merge once all required CI checks pass, every review
+finding is resolved (or tracked in a follow-up issue by explicit maintainer agreement),
+and the branch is up to date with `main`.
 
 ## Commits and pull requests
 

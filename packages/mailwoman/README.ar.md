@@ -16,6 +16,14 @@
 
 # mailwoman
 
+<p dir="ltr">
+  <a href="https://www.npmjs.com/package/mailwoman"><img alt="npm version" src="https://img.shields.io/npm/v/mailwoman?color=ff00b0&label=npm"></a>
+  <a href="https://github.com/sister-software/mailwoman/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/sister-software/mailwoman/test.yml?branch=main&label=tests"></a>
+  <a href="https://www.bestpractices.dev/projects/13577"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/13577/badge"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/mailwoman?color=663399">
+  <img alt="node version" src="https://img.shields.io/node/v/mailwoman?color=339933">
+</p>
+
 حلّل العناوين البريدية غير المنظمة إلى مكونات مهيكلة وحوّلها إلى إحداثيات — بالكامل دون اتصال بالإنترنت، ومع احتمالات معايرة.
 
 يتوفر Mailwoman عبر أمر `npm install` واحد يضم أداة سطر الأوامر (CLI)، ومكتبة TypeScript، والنموذج العصبي المدمج لـ en-US.
