@@ -84,7 +84,11 @@ function foldedNameMatches(left: string | null | undefined, right: string | null
 	return Boolean(a && b && (a === b || a.includes(b) || b.includes(a)))
 }
 
-function postcodesAgree(country: string, left: string | null | undefined, right: string | null | undefined): boolean {
+function rankerPostcodesAgree(
+	country: string,
+	left: string | null | undefined,
+	right: string | null | undefined
+): boolean {
 	if (!left || !right) return false
 
 	const a = addressPostcodeKey(country, left) || foldKeyText(left).replaceAll(" ", "")
@@ -130,7 +134,7 @@ function candidateMatchesGold(
 	if (
 		cand.placetype === "postalcode" &&
 		expectedPostcode &&
-		postcodesAgree(item.country, cand.name, expectedPostcode)
+		rankerPostcodesAgree(item.country, cand.name, expectedPostcode)
 	) {
 		return withinPlaceRadius
 	}
@@ -139,7 +143,7 @@ function candidateMatchesGold(
 		return true
 	}
 
-	if (expectedPostcode && postcodesAgree(item.country, cand.name, expectedPostcode) && withinPlaceRadius) {
+	if (expectedPostcode && rankerPostcodesAgree(item.country, cand.name, expectedPostcode) && withinPlaceRadius) {
 		return true
 	}
 
@@ -220,7 +224,7 @@ export function extractCandidateListExample(
 
 		const postcodeAgreement =
 			queryPostcode != null && cand.placetype === "postalcode"
-				? postcodesAgree(runtimeCountryScope ?? "", cand.name, queryPostcode)
+				? rankerPostcodesAgree(runtimeCountryScope ?? "", cand.name, queryPostcode)
 				: null
 
 		return {

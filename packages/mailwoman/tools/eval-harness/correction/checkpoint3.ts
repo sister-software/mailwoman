@@ -186,7 +186,7 @@ export interface Checkpoint3Receipt {
 	}
 	readonly deterministic: Checkpoint3ArmSummary
 	readonly learned: Checkpoint3ArmSummary
-	readonly fixPrecisionGatePassed: boolean
+	readonly fixPrecisionCheckPassed: boolean
 	readonly cleanErrorByScript: readonly PerScriptCleanErrorBound[]
 	readonly cleanErrorOverallVerdict: Checkpoint3Verdict
 	readonly hardNegative: Checkpoint3HardNegativeSummary
@@ -281,7 +281,7 @@ export function clopperPearsonUpperBound(k: number, n: number, alpha = 0.05): nu
 	return 0.5 * (lo + hi)
 }
 
-function summarizeArm(
+function summarizeCheckpoint3Arm(
 	rows: readonly Checkpoint3PairedQueryResult[],
 	arm: "deterministic" | "learned"
 ): Checkpoint3ArmSummary {
@@ -511,8 +511,8 @@ export function evaluateCheckpoint3(input: {
 	readonly minFixPrecision?: number
 }): Checkpoint3Receipt {
 	const minFixPrecision = input.minFixPrecision ?? CHECKPOINT3_MIN_FIX_PRECISION
-	const deterministic = summarizeArm(input.pairedResults, "deterministic")
-	const learned = summarizeArm(input.pairedResults, "learned")
+	const deterministic = summarizeCheckpoint3Arm(input.pairedResults, "deterministic")
+	const learned = summarizeCheckpoint3Arm(input.pairedResults, "learned")
 
 	const cleanErrorByScript = evaluateCleanErrorBoundsByScript(input.pairedResults, {
 		...(input.minCleanClustersPerScript != null ? { minClusters: input.minCleanClustersPerScript } : {}),
@@ -542,7 +542,7 @@ export function evaluateCheckpoint3(input: {
 		t.rabitqBlobReads === 0 &&
 		t.detailDBReads === 0
 
-	const fixPrecisionGatePassed =
+	const fixPrecisionCheckPassed =
 		learned.fixCount > 0 && learned.fixPrecision != null && learned.fixPrecision >= minFixPrecision
 
 	const reasons: string[] = []
@@ -558,7 +558,7 @@ export function evaluateCheckpoint3(input: {
 		}
 	}
 
-	if (!fixPrecisionGatePassed) {
+	if (!fixPrecisionCheckPassed) {
 		if (learned.fixCount === 0) {
 			downgrade(Checkpoint3Verdict.InsufficientEvidence, "Zero automatic FIX decisions emitted by learned pipeline.")
 		} else {
@@ -579,7 +579,7 @@ export function evaluateCheckpoint3(input: {
 
 		downgrade(
 			cleanErrorOverallVerdict,
-			`Clean erroneous semantic edit gate: ${flagged.join(", ") || "no clean scripts"}.`
+			`Clean erroneous semantic edit check: ${flagged.join(", ") || "no clean scripts"}.`
 		)
 	}
 
@@ -607,7 +607,7 @@ export function evaluateCheckpoint3(input: {
 		artifactTuple: input.artifactTuple,
 		deterministic,
 		learned,
-		fixPrecisionGatePassed,
+		fixPrecisionCheckPassed,
 		cleanErrorByScript,
 		cleanErrorOverallVerdict,
 		hardNegative,

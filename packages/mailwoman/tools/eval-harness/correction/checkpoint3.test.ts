@@ -210,7 +210,7 @@ describe("correction/checkpoint3 confirmation evaluator", () => {
 		})
 
 		expect(passReceipt.verdict).toBe(Checkpoint3Verdict.Pass)
-		expect(passReceipt.fixPrecisionGatePassed).toBe(true)
+		expect(passReceipt.fixPrecisionCheckPassed).toBe(true)
 		expect(passReceipt.learned.fixPrecision).toBeCloseTo(89 / 90, 5)
 		expect(passReceipt.learned.confirmCount).toBe(10)
 		expect(passReceipt.exactPath.zeroOverheadVerified).toBe(true)

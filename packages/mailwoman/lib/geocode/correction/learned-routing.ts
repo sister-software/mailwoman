@@ -291,7 +291,10 @@ function extractCanonicalDirectional(streetOrDir: string | null | undefined): st
 
 	if (direct) return direct.toLowerCase().replaceAll(" ", "")
 
-	const tokens = trimmed.replaceAll(/[.,]/gu, " ").split(/\s+/u).filter(Boolean)
+	const tokens = trimmed
+		.replaceAll(/[.,]/gu, " ")
+		.split(/\s+/u)
+		.filter((token) => token.length > 0)
 
 	if (!tokens.length) return null
 
