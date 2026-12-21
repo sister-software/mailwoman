@@ -145,7 +145,7 @@ export class RaBitQHeaderMismatchError extends Error {
 /**
  * Rounds `value` upward to the next 16-byte alignment boundary.
  */
-export function align16(value: number): number {
+export function alignRaBitQ16(value: number): number {
 	return (value + 15) & ~15
 }
 
@@ -210,7 +210,7 @@ export function encodeRaBitQHeader(header: Omit<RaBitQHeader, "magic" | "formatV
 	const metadataBytes =
 		8 + encoderBytes.byteLength + normalizerBytes.byteLength + rotationBytes.byteLength + snapshotBytes.byteLength
 
-	const headerByteLength = align16(RABITQ_FIXED_HEADER_BYTES + metadataBytes)
+	const headerByteLength = alignRaBitQ16(RABITQ_FIXED_HEADER_BYTES + metadataBytes)
 	const bytes = new Uint8Array(new ArrayBuffer(headerByteLength))
 	const view = new DataView(bytes.buffer)
 

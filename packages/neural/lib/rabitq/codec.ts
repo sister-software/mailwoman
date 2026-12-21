@@ -9,7 +9,7 @@
  */
 
 import {
-	align16,
+	alignRaBitQ16,
 	assertRaBitQHeaderMatches,
 	assertValidBitDepth,
 	encodeRaBitQHeader,
@@ -316,11 +316,11 @@ export function buildRaBitQIndex(opts: BuildRaBitQIndexOpts): Uint8Array<ArrayBu
 
 	const bytesPerCode = raBitQCodeBytesPerRecord(dim, bitDepth)
 	const centroidOffset = headerByteLength
-	const recordIDsOffset = align16(centroidOffset + dim * 4)
-	const centroidDotsOffset = align16(recordIDsOffset + recordCount * 4)
-	const factorsOffset = align16(centroidDotsOffset + recordCount * 4)
-	const codesOffset = align16(factorsOffset + recordCount * 4)
-	const totalBytes = align16(codesOffset + recordCount * bytesPerCode)
+	const recordIDsOffset = alignRaBitQ16(centroidOffset + dim * 4)
+	const centroidDotsOffset = alignRaBitQ16(recordIDsOffset + recordCount * 4)
+	const factorsOffset = alignRaBitQ16(centroidDotsOffset + recordCount * 4)
+	const codesOffset = alignRaBitQ16(factorsOffset + recordCount * 4)
+	const totalBytes = alignRaBitQ16(codesOffset + recordCount * bytesPerCode)
 
 	const out = new Uint8Array(new ArrayBuffer(totalBytes))
 	const view = new DataView(out.buffer)
@@ -452,10 +452,10 @@ export function openRaBitQIndex(
 	const { dim, recordCount, bitDepth, headerByteLength } = header
 	const bytesPerCode = raBitQCodeBytesPerRecord(dim, bitDepth)
 	const centroidOffset = headerByteLength
-	const recordIDsOffset = align16(centroidOffset + dim * 4)
-	const centroidDotsOffset = align16(recordIDsOffset + recordCount * 4)
-	const factorsOffset = align16(centroidDotsOffset + recordCount * 4)
-	const codesOffset = align16(factorsOffset + recordCount * 4)
+	const recordIDsOffset = alignRaBitQ16(centroidOffset + dim * 4)
+	const centroidDotsOffset = alignRaBitQ16(recordIDsOffset + recordCount * 4)
+	const factorsOffset = alignRaBitQ16(centroidDotsOffset + recordCount * 4)
+	const codesOffset = alignRaBitQ16(factorsOffset + recordCount * 4)
 	const requiredBytes = codesOffset + recordCount * bytesPerCode
 
 	if (bytes.byteLength < requiredBytes) {

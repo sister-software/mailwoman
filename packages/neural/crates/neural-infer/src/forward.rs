@@ -849,8 +849,7 @@ pub fn forward(
     // (`classifier`, direct `corruption`, `span_scorer`, and bottleneck `corruption`).
     let want_classifier = model.classifier_w.is_some() && model.classifier_b.is_some();
     let want_span = cfg.has_flag(flags::SPAN_SCORER) && (output_mask & output_mask::SPAN) != 0;
-    let want_corruption =
-        cfg.has_corruption_head() && (output_mask & output_mask::CORRUPTION) != 0;
+    let want_corruption = cfg.has_corruption_head() && (output_mask & output_mask::CORRUPTION) != 0;
 
     let mut h_final_scale = 0.0f32;
     let mut h_quantized = false;

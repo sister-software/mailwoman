@@ -41,7 +41,8 @@ pub mod output_mask {
     pub const SPAN: u32 = 1 << 4;
     pub const CORRUPTION: u32 = 1 << 5;
     pub const EMBEDDING: u32 = 1 << 6;
-    pub const ALL: u32 = LOCALE | ADDRESS_SYSTEM | OUTCOME | GRAMMAR | SPAN | CORRUPTION | EMBEDDING;
+    pub const ALL: u32 =
+        LOCALE | ADDRESS_SYSTEM | OUTCOME | GRAMMAR | SPAN | CORRUPTION | EMBEDDING;
 }
 
 /// Error codes returned by `mw_error_code`.
@@ -903,8 +904,8 @@ mod tests {
         fn push_f32(&mut self, id: u32, index: u32, len: usize, constant: Option<f32>) {
             let mut bytes = Vec::with_capacity(len * 4);
             for _ in 0..len {
-                let v = constant
-                    .unwrap_or_else(|| ((self.next_u32() % 21) as i32 - 10) as f32 * 0.01);
+                let v =
+                    constant.unwrap_or_else(|| ((self.next_u32() % 21) as i32 - 10) as f32 * 0.01);
                 bytes.extend_from_slice(&v.to_le_bytes());
             }
             self.tensors.push(SyntheticTensor {
@@ -988,7 +989,13 @@ mod tests {
         }
 
         if spec.include_embedding_proj && spec.embedding_dim > 0 {
-            b.push_i8(tensor_id::EMBEDDING_PROJ_WEIGHT, 0, spec.embedding_dim, h, 0);
+            b.push_i8(
+                tensor_id::EMBEDDING_PROJ_WEIGHT,
+                0,
+                spec.embedding_dim,
+                h,
+                0,
+            );
             b.push_f32(tensor_id::EMBEDDING_PROJ_BIAS, 0, spec.embedding_dim, None);
         }
 
