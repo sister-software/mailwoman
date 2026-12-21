@@ -10,13 +10,21 @@ import {
 	isOpenStreetMapSource,
 	SourceCorroborationSchema,
 } from "@mailwoman/core/geocode"
-import { createLayerManifestTable, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
 import {
 	EMPTY_PLACE_FIELDS,
 	type ResolvedPlace,
 	type ResolverBackend,
 	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
 	crossingKeys,
 	STREET_TABLE_DDL,
@@ -502,5 +510,355 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(mountainView.lon).toBeCloseTo(-122.0840625, 5)
 		expect(mountainView.unit).toBe("Apt 4B")
 		expect(mountainView.components.unit).toBe("Apt 4B")
+	})
+
+	it("recovers omitted suffixes and directionals across Redmond, Wauwatosa, and Washington DC dev cases with ML disabled", async () => {
+		const span = (raw: string, tag: AddressNode["tag"], value: string, children: AddressNode[] = []): AddressNode => {
+			const start = Math.max(raw.toLowerCase().indexOf(value.toLowerCase()), 0)
+
+			return node({
+				tag,
+				value,
+				start,
+				end: start + value.length,
+				children,
+			})
+		}
+
+		const buildTree = (
+			raw: string,
+			parts: {
+				number: string
+				prefix?: string
+				street: string
+				suffix?: string
+				locality: string
+				region: string
+				postcode?: string
+			}
+		): AddressTree => ({
+			raw,
+			roots: [
+				span(raw, "street", parts.street, [
+					span(raw, "house_number", parts.number),
+					...(parts.prefix ? [span(raw, "street_prefix", parts.prefix)] : []),
+					...(parts.suffix ? [span(raw, "street_suffix", parts.suffix)] : []),
+				]),
+				span(raw, "locality", parts.locality),
+				span(raw, "region", parts.region),
+				...(parts.postcode ? [span(raw, "postcode", parts.postcode)] : []),
+			],
+		})
+
+		const trees: Record<string, AddressTree> = {
+			"15860 NE ONE MICROSOFT WAY\nREDMUND WA": buildTree("15860 NE ONE MICROSOFT WAY\nREDMUND WA", {
+				number: "15860",
+				prefix: "NE",
+				street: "One Microsoft",
+				suffix: "Way",
+				locality: "Redmund",
+				region: "WA",
+			}),
+			"15860 NE ONE MICROWSOFT WAY\nREDMUND WA": buildTree("15860 NE ONE MICROWSOFT WAY\nREDMUND WA", {
+				number: "15860",
+				prefix: "NE",
+				street: "One Microwsoft",
+				suffix: "Way",
+				locality: "Redmund",
+				region: "WA",
+			}),
+			"15860 NE ONE MICROSOFT\nREDMUND WA": buildTree("15860 NE ONE MICROSOFT\nREDMUND WA", {
+				number: "15860",
+				prefix: "NE",
+				street: "One Microsoft",
+				locality: "Redmund",
+				region: "WA",
+			}),
+			"15860 NE ONE MICROWSOFT\nREDMUND WA": buildTree("15860 NE ONE MICROWSOFT\nREDMUND WA", {
+				number: "15860",
+				prefix: "NE",
+				street: "One Microwsoft",
+				locality: "Redmund",
+				region: "WA",
+			}),
+			"15800 One Microsoft Way, Redmond, WA 98052": buildTree("15800 One Microsoft Way, Redmond, WA 98052", {
+				number: "15800",
+				street: "One Microsoft",
+				suffix: "Way",
+				locality: "Redmond",
+				region: "WA",
+				postcode: "98052",
+			}),
+			"6840 Blanchard, Wauwatosa, WI 53213": buildTree("6840 Blanchard, Wauwatosa, WI 53213", {
+				number: "6840",
+				street: "Blanchard",
+				locality: "Wauwatosa",
+				region: "WI",
+				postcode: "53213",
+			}),
+			"1600 Pennsylvania Ave, Washington, DC 20500": buildTree("1600 Pennsylvania Ave, Washington, DC 20500", {
+				number: "1600",
+				street: "Pennsylvania",
+				suffix: "Ave",
+				locality: "Washington",
+				region: "DC",
+				postcode: "20500",
+			}),
+			"1600 Pennsylvania Ave, Washington, DC": buildTree("1600 Pennsylvania Ave, Washington, DC", {
+				number: "1600",
+				street: "Pennsylvania",
+				suffix: "Ave",
+				locality: "Washington",
+				region: "DC",
+			}),
+		}
+
+		const classifier = {
+			parse: async (text: string): Promise<AddressTree> => {
+				const matched = trees[text]
+
+				if (!matched) throw new Error(`unexpected parse input: ${text}`)
+
+				return structuredClone(matched)
+			},
+		}
+
+		const makeRecord = (
+			number: string,
+			streetRaw: string,
+			postcode: string,
+			locality: string,
+			subdivision: string,
+			lat: number,
+			lon: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKey(streetRaw)
+
+			return {
+				source: "usgov-nad",
+				sourceRecordID: `nad-${subdivision}-${postcode}-${streetKey}-${number}`,
+				country: "US",
+				subdivision,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+				],
+				adminCode: null,
+				lat,
+				lon,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("geocode-stage2-recovery-")
+
+		async function* rows() {
+			yield makeRecord("15860", "NE One Microsoft Way", "98052", "Redmond", "US-WA", 47.640115, -122.128886)
+			yield makeRecord("15800", "NE One Microsoft Way", "98052", "Redmond", "US-WA", 47.640861, -122.129668)
+			yield makeRecord("6840", "Blanchard St", "53213", "Wauwatosa", "US-WI", 43.0512, -87.9978)
+			yield makeRecord("1600", "Pennsylvania Ave NW", "20500", "Washington", "US-DC", 38.897676, -77.03653)
+			yield makeRecord("1600", "Pennsylvania Ave SE", "20003", "Washington", "US-DC", 38.88012, -76.98221)
+		}
+
+		await buildAddressLayer({
+			records: rows(),
+			sources: new Map([["usgov-nad", { license: "CC0-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-us-dev",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using addressPoints = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		const places: ResolvedPlace[] = [
+			makePlace({
+				id: 85_688_623,
+				name: "WA",
+				placetype: "region",
+				lat: 47.4,
+				lon: -120.5,
+				country: "US",
+			}),
+			makePlace({
+				id: 101_729_803,
+				name: "Redmond",
+				placetype: "locality",
+				lat: 47.674,
+				lon: -122.1215,
+				country: "US",
+			}),
+			makePlace({
+				id: 85_688_517,
+				name: "WI",
+				placetype: "region",
+				lat: 44.5,
+				lon: -89.5,
+				country: "US",
+			}),
+			makePlace({
+				id: 101_731_535,
+				name: "Wauwatosa",
+				placetype: "locality",
+				lat: 43.0495,
+				lon: -88.0076,
+				country: "US",
+			}),
+			makePlace({
+				id: 85_688_741,
+				name: "DC",
+				placetype: "region",
+				lat: 38.9072,
+				lon: -77.0369,
+				country: "US",
+			}),
+			makePlace({
+				id: 85_931_779,
+				name: "Washington",
+				placetype: "locality",
+				lat: 38.9072,
+				lon: -77.0369,
+				country: "US",
+			}),
+		]
+
+		const resolver = createWOFResolver({
+			findPlace: async (query) => {
+				const needle = query.text.trim().toLowerCase()
+				const mapped = needle === "redmund" ? "redmond" : needle
+				const types = query.placetype ? (Array.isArray(query.placetype) ? query.placetype : [query.placetype]) : null
+
+				return places.filter(
+					(place) =>
+						place.name.toLowerCase() === mapped &&
+						(!types || types.includes(place.placetype)) &&
+						(!query.country || place.country?.toUpperCase() === query.country.toUpperCase())
+				)
+			},
+		})
+
+		const run = (input: string) =>
+			geocodeAddress(input, {
+				classifier,
+				resolver,
+				databases: () => ({ addressPoints }),
+				placeCountry: "none",
+			})
+
+		// All four Redmond newline dev cases with ML disabled.
+		const redmondExact = GeocodeResultSchema.parse(await run("15860 NE ONE MICROSOFT WAY\nREDMUND WA"))
+
+		expect(redmondExact.resolution_tier).toBe("address_point")
+		expect(redmondExact.lat).toBeCloseTo(47.640115, 5)
+
+		expect(redmondExact.matched_key).toMatchObject({
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "written",
+		})
+
+		const redmondTypo = GeocodeResultSchema.parse(await run("15860 NE ONE MICROWSOFT WAY\nREDMUND WA"))
+
+		expect(redmondTypo.resolution_tier).toBe("address_point")
+		expect(redmondTypo.lat).toBeCloseTo(47.640115, 5)
+
+		expect(redmondTypo.matched_key).toMatchObject({
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1",
+		})
+
+		expect(redmondTypo.unfollowed_components).toEqual([
+			{ tag: "street", value: "NE One Microwsoft Way", reason: "street_fuzzy_edit1" },
+		])
+
+		const redmondOmittedSuffix = GeocodeResultSchema.parse(await run("15860 NE ONE MICROSOFT\nREDMUND WA"))
+
+		expect(redmondOmittedSuffix.resolution_tier).toBe("address_point")
+		expect(redmondOmittedSuffix.lat).toBeCloseTo(47.640115, 5)
+
+		expect(redmondOmittedSuffix.matched_key).toMatchObject({
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "bare-core",
+		})
+
+		expect(redmondOmittedSuffix.unfollowed_components).toEqual([
+			{ tag: "street", value: "NE One Microsoft", reason: "street_bare_core" },
+		])
+
+		const redmondTypoOmittedSuffix = GeocodeResultSchema.parse(await run("15860 NE ONE MICROWSOFT\nREDMUND WA"))
+
+		expect(redmondTypoOmittedSuffix.resolution_tier).toBe("address_point")
+		expect(redmondTypoOmittedSuffix.lat).toBeCloseTo(47.640115, 5)
+
+		expect(redmondTypoOmittedSuffix.matched_key).toMatchObject({
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "fuzzy-edit1",
+		})
+
+		// Omitted directional with postcode confirmation.
+		const redmondOmittedDir = GeocodeResultSchema.parse(await run("15800 One Microsoft Way, Redmond, WA 98052"))
+
+		expect(redmondOmittedDir.resolution_tier).toBe("address_point")
+		expect(redmondOmittedDir.lat).toBeCloseTo(47.640861, 5)
+
+		expect(redmondOmittedDir.matched_key).toMatchObject({
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "directional-relaxed",
+		})
+
+		expect(redmondOmittedDir.unfollowed_components).toEqual([
+			{ tag: "street", value: "One Microsoft Way", reason: "street_directional_relaxed" },
+		])
+
+		// Omitted suffix in Wauwatosa postcode scope.
+		const wauwatosa = GeocodeResultSchema.parse(await run("6840 Blanchard, Wauwatosa, WI 53213"))
+
+		expect(wauwatosa.resolution_tier).toBe("address_point")
+		expect(wauwatosa.lat).toBeCloseTo(43.0512, 4)
+
+		expect(wauwatosa.matched_key).toMatchObject({
+			matchedStreet: "blanchard street",
+			streetMatch: "bare-core",
+		})
+
+		expect(wauwatosa.unfollowed_components).toEqual([{ tag: "street", value: "Blanchard", reason: "street_bare_core" }])
+
+		// DC with postcode recovers NW uniquely.
+		// DC without postcode abstains from address_point.
+		const dcWithPostcode = GeocodeResultSchema.parse(await run("1600 Pennsylvania Ave, Washington, DC 20500"))
+
+		expect(dcWithPostcode.resolution_tier).toBe("address_point")
+		expect(dcWithPostcode.lat).toBeCloseTo(38.897676, 5)
+
+		expect(dcWithPostcode.matched_key).toMatchObject({
+			matchedStreet: "pennsylvania avenue northwest",
+			streetMatch: "directional-relaxed",
+		})
+
+		const dcWithoutPostcode = GeocodeResultSchema.parse(await run("1600 Pennsylvania Ave, Washington, DC"))
+
+		expect(dcWithoutPostcode.resolution_tier).toBe("admin")
+		expect(dcWithoutPostcode.matched_key).toBeUndefined()
 	})
 })

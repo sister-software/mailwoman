@@ -394,8 +394,10 @@ export type AuthoritativeAssertion = z.infer<typeof AuthoritativeAssertionSchema
  * - `house_number_base_fallback`: the address-point lookup missed every
  *   spelling of the written house number and answered from the base number,
  *   so the coordinate belongs to a neighboring or parent number.
- * - `street_directional_relaxed`: the interpolation lookup missed every written street key and
- *   answered from the unique street in the postcode that differs by a leading or trailing directional.
+ * - `street_directional_relaxed`: the address-point, interpolation, or street lookup missed
+ *   every written street key and answered from a scoped street differing by a directional.
+ * - `street_bare_core`: the address-point or street lookup matched a thoroughfare-less
+ *   query core against a unique scoped street with a thoroughfare type.
  * - `street_fuzzy_edit1`: the address-point lookup missed exact and canonical-alias keys
  *   and answered from the unique street in the postcode or locality scope within one
  *   character edit of the query street core, confirmed by the house number.
@@ -408,6 +410,7 @@ export const UnfollowedComponentSchema = z.object({
 		"rooftop_outside_locality",
 		"house_number_base_fallback",
 		"street_directional_relaxed",
+		"street_bare_core",
 		"street_fuzzy_edit1",
 	]),
 	/**

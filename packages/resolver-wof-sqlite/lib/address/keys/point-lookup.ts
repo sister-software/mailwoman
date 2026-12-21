@@ -749,6 +749,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			source,
 			release: manifest.release,
 			...(manifest.sourceSnapshotDate ? { sourceSnapshotDate: manifest.sourceSnapshotDate } : {}),
+			matchedStreet: hit.matchedStreet,
+			...(hit.streetMatch != null ? { streetMatch: hit.streetMatch } : {}),
 		}
 	}
 

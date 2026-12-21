@@ -11,6 +11,7 @@ import {
 	normalizeStreetForKey,
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,
+	splitStreetEdgeDirectionals,
 	streetKeyVariants,
 	streetLocaleForSurface,
 	stripLocalityQualifier,
@@ -422,5 +423,51 @@ describe("streetKeyVariants interior USPS abbreviation expansion", () => {
 	it("does not expand interior honorific abbreviations (st, dr, mt)", () => {
 		expect(usVariants("Mt St Helens Way")).not.toContain("mt street helens way")
 		expect(usVariants("Rev Dr King Blvd")).not.toContain("rev drive king boulevard")
+	})
+})
+
+describe("streetKeyVariants two-token trailing directionals and splitStreetEdgeDirectionals", () => {
+	it("probes expanded and abbreviated trailing directionals on two-token proper-name streets", () => {
+		expect(usVariants("Broadway E")).toEqual(["broadway e", "broadway east"])
+		expect(usVariants("Broadway East")).toEqual(["broadway east", "broadway e"])
+		expect(usVariants("Broadway NE")).toEqual(["broadway ne", "broadway northeast"])
+		expect(usVariants("Broadway Northeast")).toEqual(["broadway northeast", "broadway ne"])
+
+		expect(usVariants("Broadway North East")).toEqual(
+			expect.arrayContaining(["broadway north east", "broadway northeast", "broadway ne"])
+		)
+	})
+
+	it("leaves type-led lettered avenues, county routes, and directional-led names untouched", () => {
+		expect(usVariants("Avenue E")).toEqual(["avenue e"])
+		expect(usVariants("Ave E")).toEqual(["ave e"])
+		expect(usVariants("CR E")).not.toContain("cr east")
+		expect(usVariants("North E")).toEqual(["north e"])
+	})
+
+	it("splits leading and trailing directionals while preserving at least one base token", () => {
+		expect(splitStreetEdgeDirectionals("north main street")).toEqual({
+			base: "main street",
+			leading: "north",
+			trailing: null,
+		})
+
+		expect(splitStreetEdgeDirectionals("pennsylvania avenue northwest")).toEqual({
+			base: "pennsylvania avenue",
+			leading: null,
+			trailing: "northwest",
+		})
+
+		expect(splitStreetEdgeDirectionals("one microsoft way")).toEqual({
+			base: "one microsoft way",
+			leading: null,
+			trailing: null,
+		})
+
+		expect(splitStreetEdgeDirectionals("north")).toEqual({
+			base: "north",
+			leading: null,
+			trailing: null,
+		})
 	})
 })

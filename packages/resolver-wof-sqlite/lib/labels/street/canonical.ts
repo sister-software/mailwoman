@@ -22,6 +22,7 @@ import { oneEditDistance } from "@mailwoman/match/comparators"
 import {
 	normalizeStreetForKey,
 	normalizeStreetForKeyLocale,
+	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	streetLocaleForSurface,
 	type StreetLocale,
@@ -63,6 +64,26 @@ export const FUZZY_SCOPE_ROW_LIMIT = 1500
  * Below 5 characters a single edit collides with unrelated street names.
  */
 export const MIN_FUZZY_CORE_LENGTH = 5
+
+/**
+ * Minimum character length of the proper-name core required before exact bare-core recovery activates.
+ */
+export const MIN_BARE_CORE_LENGTH = 2
+
+/**
+ * Candidate streets returned by {@link findBareCoreStreets} for a thoroughfare-less query core.
+ */
+export interface BareCoreStreetMatches {
+	/**
+	 * Distinct `street_norm` candidates whose canonical core equals `queryCanon.core` verbatim.
+	 */
+	exact: string[]
+	/**
+	 * Distinct `street_norm` candidates whose canonical core matches after stripping a compatible
+	 * English edge directional (never overriding an explicit directional with a different one).
+	 */
+	directionalRelaxed: string[]
+}
 
 /**
  * Structured canonical street key derived from a raw street name and street locale.
@@ -512,6 +533,91 @@ export function parseCanonicalStreetKey(streetCanon: string): CanonicalStreetKey
 	}
 
 	return { key: trimmed, thoroughfareClass: null, core: trimmed }
+}
+
+/**
+ * Filters a scope scan of `street_canon` and `street_norm` rows to the distinct
+ * `street_norm` candidates whose proper-name core equals `queryCanon.core`.
+ *
+ * When `allowEdgeDirectionalStrip` is set, compatible English edge directionals also qualify.
+ * Runs only when `queryCanon.thoroughfareClass === null`.
+ *
+ * Abstains whenever `scopeRows.length > rowLimit` because a truncated scan cannot prove uniqueness.
+ */
+export function findBareCoreStreets(
+	queryCanon: CanonicalStreetKey,
+	scopeRows: readonly ScopedStreetAliasRow[],
+	options?: {
+		allowEdgeDirectionalStrip?: boolean
+		rowLimit?: number
+	}
+): BareCoreStreetMatches {
+	const empty: BareCoreStreetMatches = { exact: [], directionalRelaxed: [] }
+
+	if (queryCanon.thoroughfareClass !== null) return empty
+
+	const qCore = queryCanon.core
+
+	if (qCore.length < MIN_BARE_CORE_LENGTH) return empty
+
+	const limit = options?.rowLimit ?? FUZZY_SCOPE_ROW_LIMIT
+
+	// A truncated candidate scan cannot prove uniqueness.
+	if (scopeRows.length > limit) return empty
+
+	const allowDirStrip = Boolean(options?.allowEdgeDirectionalStrip)
+	const qSplit = allowDirStrip ? splitStreetEdgeDirectionals(qCore) : null
+	const qHasBothDirs = Boolean(qSplit?.leading && qSplit?.trailing)
+	const qDir = qSplit ? (qSplit.leading ?? qSplit.trailing) : null
+
+	const exact = new Set<string>()
+	const swappedSameDir = new Set<string>()
+	const bareOrAddedDir = new Set<string>()
+	let hasConflictingDirectional = false
+
+	for (const row of scopeRows) {
+		const cand = parseCanonicalStreetKey(row.street_canon)
+
+		if (cand.core === qCore) {
+			exact.add(row.street_norm)
+
+			continue
+		}
+
+		if (!allowDirStrip || !qSplit || qHasBothDirs || qSplit.base.length < MIN_BARE_CORE_LENGTH) continue
+
+		const cSplit = splitStreetEdgeDirectionals(cand.core)
+
+		if (cSplit.leading && cSplit.trailing) continue
+
+		if (cSplit.base !== qSplit.base) continue
+
+		const cDir = cSplit.leading ?? cSplit.trailing
+
+		if (qDir !== null && cDir !== null && qDir !== cDir) {
+			hasConflictingDirectional = true
+
+			continue
+		}
+
+		if (qDir !== null && cDir === qDir) {
+			swappedSameDir.add(row.street_norm)
+		} else {
+			bareOrAddedDir.add(row.street_norm)
+		}
+	}
+
+	// When the caller stated a directional, skip the bare base if a conflicting directional exists in scope.
+	const directionalRelaxed =
+		qDir !== null
+			? swappedSameDir.size
+				? [...swappedSameDir]
+				: hasConflictingDirectional
+					? []
+					: [...bareOrAddedDir]
+			: [...bareOrAddedDir]
+
+	return { exact: [...exact], directionalRelaxed }
 }
 
 /**

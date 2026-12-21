@@ -17,6 +17,7 @@ import {
 	createAddressScopedKeyTable,
 } from "#address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "#address/record"
+import { FUZZY_SCOPE_ROW_LIMIT } from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	canonicalizeRouteKey,
@@ -1000,5 +1001,219 @@ describe("AddressKeyLookup", () => {
 			matchedStreet: "5 avenue",
 			streetMatch: "respelled",
 		})
+	})
+
+	it("runs scoped directional and bare-core recovery before falling back to a distant key_region row", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			// Unrelated same-state town storing a bare street key `blanchard` in `key_region`.
+			record("6840", "Blanchard", "54901", "Oshkosh", 44.02),
+			record("15800", "NE One Microsoft Way", "98052", "Redmond", 47.6409),
+			// Unrelated same-state town storing un-directioned `one microsoft way` in `key_region`.
+			record("15800", "One Microsoft Way", "99201", "Spokane", 47.658),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		expect(
+			await lookup.find({ street: "Blanchard", number: "6840", postcode: "53213", localities: ["Wauwatosa"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 43.051 }],
+			matchedStreet: "blanchard street",
+			streetMatch: "bare-core",
+		})
+
+		expect(
+			await lookup.find({ street: "One Microsoft Way", number: "15800", postcode: "98052", localities: ["Redmond"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 47.6409 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "directional-relaxed",
+		})
+	})
+
+	it("recovers omitted directionals in postcode and unique locality scopes, abstains in multi-quadrant DC without postcode, and refuses opposite directionals", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("15800", "NE One Microsoft Way", "98052", "Redmond", 47.6409),
+			record("15900", "SE One Microsoft Way", "98052", "Redmond", 47.631),
+			record("1600", "Pennsylvania Ave NW", "20500", "Washington", 38.8977),
+			record("1600", "Pennsylvania Ave SE", "20003", "Washington", 38.8801),
+			record("100", "S Main St", "62701", "Springfield", 39.798),
+			record("521", "Main St", "89049", "Tonopah", 38.072),
+			record("200", "N Oak St", "53202", "Milwaukee", 43.04),
+			record("200", "S Oak St", "53202", "Milwaukee", 43.03),
+			record("412", "Broadway East", "98102", "Seattle", 47.622),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// Omitted directional with postcode-only unique house-number confirmation across two directional streets in 98052.
+		expect(
+			await lookup.find({ street: "One Microsoft Way", number: "15800", postcode: "98052", localities: ["Redmond"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 47.6409 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "directional-relaxed",
+		})
+
+		// DC with postcode disambiguates uniquely to NW.
+		expect(
+			await lookup.find({ street: "Pennsylvania Ave", number: "1600", postcode: "20500", localities: ["Washington"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 38.8977 }],
+			matchedStreet: "pennsylvania avenue northwest",
+			streetMatch: "directional-relaxed",
+		})
+
+		// DC without postcode has both NW and SE in locality scope and must abstain.
+		expect(await lookup.find({ street: "Pennsylvania Ave", number: "1600", localities: ["Washington"] })).toBeNull()
+
+		// Explicit opposite directional N must never match S.
+		expect(
+			await lookup.find({ street: "N Main St", number: "100", postcode: "62701", localities: ["Springfield"] })
+		).toBeNull()
+
+		// Explicit directional matches un-directioned sole street in scope.
+		expect(
+			await lookup.find({ street: "N Main St", number: "521", postcode: "89049", localities: ["Tonopah"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 38.072 }],
+			matchedStreet: "main street",
+			streetMatch: "directional-relaxed",
+		})
+
+		// Explicit same directional swapped between prefix and suffix resolves even in multi-quadrant locality.
+		expect(
+			await lookup.find({ street: "NW Pennsylvania Ave", number: "1600", localities: ["Washington"] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 38.8977 }],
+			matchedStreet: "pennsylvania avenue northwest",
+			streetMatch: "directional-relaxed",
+		})
+
+		// Ambiguous house-number collision across directionals inside one postcode abstains.
+		expect(
+			await lookup.find({ street: "Oak St", number: "200", postcode: "53202", localities: ["Milwaukee"] })
+		).toBeNull()
+
+		// Two-token trailing directional abbreviation matches stored full directional.
+		expect(
+			await lookup.find({ street: "Broadway E", number: "412", postcode: "98102", localities: ["Seattle"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 47.622 }],
+			matchedStreet: "broadway east",
+			streetMatch: "respelled",
+		})
+
+		// Single-candidate directional recovery in findStreet() obeys the same uniqueness and non-override rules.
+		expect(await lookup.findStreet({ street: "Pennsylvania Ave", postcode: "20500" })).toMatchObject({
+			level: "postcode",
+			matchedStreet: "pennsylvania avenue northwest",
+			streetMatch: "directional-relaxed",
+		})
+
+		expect(await lookup.findStreet({ street: "Pennsylvania Ave", localities: ["Washington"] })).toBeNull()
+		expect(await lookup.findStreet({ street: "N Main St", postcode: "62701" })).toBeNull()
+		expect(await lookup.findStreet({ street: "One Microsoft Way", postcode: "98052" })).toBeNull()
+	})
+
+	it("recovers omitted suffixes via bare-core matching, abstains on multi-suffix collisions, and supports single-candidate findStreet()", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			record("6840", "Blanchard St", "53213", "Wauwatosa", 43.051),
+			record("15860", "NE One Microsoft Way", "98052", "Redmond", 47.6401),
+			record("100", "Main St", "53214", "West Allis", 43.01),
+			record("100", "Main Ave", "53214", "West Allis", 43.02),
+			record("200", "Main St", "53214", "West Allis", 43.015),
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		// Exact omitted suffix with unique house number in postcode scope.
+		expect(
+			await lookup.find({ street: "Blanchard", number: "6840", postcode: "53213", localities: ["Wauwatosa"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 43.051 }],
+			matchedStreet: "blanchard street",
+			streetMatch: "bare-core",
+		})
+
+		// Omitted suffix with leading directional in locality scope (`15860 NE ONE MICROSOFT` in Redmond).
+		expect(
+			await lookup.find({ street: "NE ONE MICROSOFT", number: "15860", localities: ["Redmund", "Redmond"] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 47.6401 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "bare-core",
+		})
+
+		// Omitted both suffix and directional in postcode scope.
+		expect(await lookup.find({ street: "One Microsoft", number: "15860", postcode: "98052" })).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 47.6401 }],
+			matchedStreet: "northeast one microsoft way",
+			streetMatch: "bare-core",
+		})
+
+		// Multi-suffix collision where both Main St and Main Ave hold house number 100 abstains.
+		expect(
+			await lookup.find({ street: "Main", number: "100", postcode: "53214", localities: ["West Allis"] })
+		).toBeNull()
+
+		// Multi-suffix group where only Main St holds house number 200 confirms uniquely.
+		expect(
+			await lookup.find({ street: "Main", number: "200", postcode: "53214", localities: ["West Allis"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 43.015 }],
+			matchedStreet: "main street",
+			streetMatch: "bare-core",
+		})
+
+		// Single-candidate bare-core recovery in findStreet() succeeds for Blanchard and abstains for Main.
+		expect(await lookup.findStreet({ street: "Blanchard", postcode: "53213" })).toMatchObject({
+			level: "postcode",
+			matchedStreet: "blanchard street",
+			streetMatch: "bare-core",
+		})
+
+		expect(await lookup.findStreet({ street: "Main", postcode: "53214" })).toBeNull()
+	})
+
+	it("abstains on bare-core recovery when the scoped candidate scan hits the row cap", async () => {
+		const records: AddressRecord[] = [
+			// Target street sits at the start of the scope scan, while a colliding suffix sits past the row cap.
+			record("100", "0000 Main St", "53299", "Megacity", 43.1),
+		]
+
+		for (let i = 1; i < FUZZY_SCOPE_ROW_LIMIT; i++) {
+			const tag = String(i).padStart(4, "0")
+
+			records.push(record("1", `${tag} Filler St`, "53299", "Megacity", 43.1 + i * 0.00001))
+		}
+
+		records.push(record("100", "0000 Main Ave", "53299", "Megacity", 43.2))
+
+		const { dir, db, lookup } = await lookupOver(records)
+
+		await using _dir = dir
+		using _db = db
+
+		expect(
+			await lookup.find({ street: "0000 Main", number: "100", postcode: "53299", localities: ["Megacity"] })
+		).toBeNull()
+
+		expect(await lookup.findStreet({ street: "0000 Main", postcode: "53299" })).toBeNull()
 	})
 })

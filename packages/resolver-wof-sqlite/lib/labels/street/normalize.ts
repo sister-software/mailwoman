@@ -10,6 +10,7 @@ import { AbbreviationToDirectional, US_STREET_SUFFIX_LOOKUP } from "@mailwoman/c
 import type { Tagged } from "type-fest"
 
 import { addressPostcodeKey } from "#address/keys/postcode"
+import { appendTwoTokenDirectionalVariants, INTERIOR_FEATURE_CANONICALS } from "#labels/street/normalize/variants"
 
 /**
  * A place name folded by {@link normalizeLocalityForKey}, minted only by calling the fold.
@@ -797,6 +798,39 @@ const KEY_DIRECTIONALS: readonly string[] = [
 	...new Set([...AbbreviationToDirectional.values()].map((name) => name.toLowerCase().replaceAll(" ", ""))),
 ]
 
+const KEY_DIRECTIONAL_SET: ReadonlySet<string> = new Set(KEY_DIRECTIONALS)
+
+/**
+ * Splits a normalized street key or canonical core into its leading directional,
+ * trailing directional, and remaining inner base tokens.
+ *
+ * Strips an edge directional only while at least one token remains in `base`.
+ */
+export function splitStreetEdgeDirectionals(key: string): {
+	base: string
+	leading: string | null
+	trailing: string | null
+} {
+	const tokens = key.split(" ").filter((token) => token.length > 0)
+
+	if (tokens.length < 2) {
+		return { base: tokens.join(" "), leading: null, trailing: null }
+	}
+
+	let leading: string | null = null
+	let trailing: string | null = null
+
+	if (tokens.length >= 2 && KEY_DIRECTIONAL_SET.has(tokens[0]!)) {
+		leading = tokens.shift()!
+	}
+
+	if (tokens.length >= 2 && KEY_DIRECTIONAL_SET.has(tokens.at(-1)!)) {
+		trailing = tokens.pop()!
+	}
+
+	return { base: tokens.join(" "), leading, trailing }
+}
+
 /**
  * The keys a street key could be stored under if its writer and the register disagree
  * on one directional: the key's base name without a leading or trailing directional,
@@ -807,19 +841,10 @@ const KEY_DIRECTIONALS: readonly string[] = [
  * so `northwest highway` never relaxes to `highway`.
  */
 export function directionalRelaxedKeys(key: StreetKey): StreetKey[] {
-	const words = key.split(" ")
-
-	if (words.length && KEY_DIRECTIONALS.includes(words[0]!)) {
-		words.shift()
-	}
-
-	if (words.length && KEY_DIRECTIONALS.includes(words.at(-1)!)) {
-		words.pop()
-	}
+	const { base } = splitStreetEdgeDirectionals(key)
+	const words = base ? base.split(" ") : []
 
 	if (words.length < 2) return []
-
-	const base = words.join(" ")
 
 	const forms = [
 		base,
@@ -828,88 +853,6 @@ export function directionalRelaxedKeys(key: StreetKey): StreetKey[] {
 
 	return forms.filter((form) => form !== key) as StreetKey[]
 }
-
-/**
- * Canonical USPS topographic and natural-feature words that appear abbreviated mid-street before a
- * thoroughfare suffix (`Little Crk Xing` → `little creek crossing`, `Oak Rdg Rd` → `oak ridge road`).
- *
- * This restriction to feature words keeps doubled road-suffix tails
- * (`Saint Pauls PL St` → `saint pauls place`) unchanged.
- */
-const INTERIOR_FEATURE_CANONICALS: ReadonlySet<string> = new Set([
-	"beach",
-	"bluff",
-	"bluffs",
-	"branch",
-	"brook",
-	"brooks",
-	"burg",
-	"canyon",
-	"cliff",
-	"cliffs",
-	"cove",
-	"coves",
-	"creek",
-	"crest",
-	"dale",
-	"falls",
-	"field",
-	"fields",
-	"ford",
-	"fords",
-	"forest",
-	"fork",
-	"forks",
-	"glen",
-	"glens",
-	"grove",
-	"groves",
-	"harbor",
-	"harbors",
-	"haven",
-	"hill",
-	"hills",
-	"hollow",
-	"island",
-	"islands",
-	"knoll",
-	"knolls",
-	"lake",
-	"lakes",
-	"meadow",
-	"meadows",
-	"mill",
-	"mills",
-	"mountain",
-	"mountains",
-	"orchard",
-	"pine",
-	"pines",
-	"plain",
-	"plains",
-	"point",
-	"points",
-	"prairie",
-	"ranch",
-	"rapids",
-	"ridge",
-	"ridges",
-	"river",
-	"shoal",
-	"shoals",
-	"shore",
-	"shores",
-	"spring",
-	"springs",
-	"stream",
-	"summit",
-	"valley",
-	"valleys",
-	"view",
-	"views",
-	"well",
-	"wells",
-])
 
 const LEADING_NUMBERED_STREET_ABBREV: ReadonlyMap<string, string> = new Map([
 	["st", "street"],
@@ -987,6 +930,9 @@ export function streetKeyVariants(street: string, locale: StreetLocale): StreetK
 	if (!rules.englishRespellings) return variants
 
 	const tokens = primary.split(" ")
+
+	appendTwoTokenDirectionalVariants(tokens, variants)
+
 	const last = tokens.at(-1)
 	const secondLast = tokens.at(-2)
 
