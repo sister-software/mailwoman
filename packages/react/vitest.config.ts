@@ -21,12 +21,64 @@
  *   so it can't flake if a future Chromium drops software GL — see `map/canvas/MapCanvas.test.tsx`.
  */
 
+import { isFile } from "@mailwoman/core/fs/readers/stat"
 import react from "@vitejs/plugin-react"
 import { playwright } from "@vitest/browser-playwright"
+import { resolvePath } from "path-ts"
+import type { Plugin } from "vite"
 import { configDefaults, defineConfig } from "vitest/config"
 
+const here = import.meta.dirname
+const packagePrefix = "@mailwoman/react/"
+
+async function resolveSourceCandidate(base: string): Promise<string | null> {
+	for (const candidate of [base, `${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`]) {
+		if (await isFile(candidate)) return candidate
+	}
+
+	return null
+}
+
+/**
+ * Resolves `@mailwoman/react` exports and local `#*` imports to source files.
+ *
+ * Browser mode resolves package exports through `default` (`./out/*.js`).
+ * V8 browser coverage then records 0% against `lib/`.
+ *
+ * This plugin restricts `#*` resolution to importers inside `packages/react`.
+ */
+function resolvePackageSource(): Plugin {
+	const packageRoot = `${here}/`
+
+	return {
+		name: "mailwoman-react-source",
+		enforce: "pre",
+		async resolveId(source, importer) {
+			if (source === "@mailwoman/react") {
+				return resolvePath(here, "lib/index.ts")
+			}
+
+			if (source.startsWith(packagePrefix)) {
+				const subpath = source.slice(packagePrefix.length)
+
+				return resolveSourceCandidate(resolvePath(here, "lib", subpath))
+			}
+
+			if (source.startsWith("#") && importer?.startsWith(packageRoot)) {
+				if (source.startsWith("#test/")) {
+					return resolveSourceCandidate(resolvePath(here, "test", source.slice("#test/".length)))
+				}
+
+				return resolveSourceCandidate(resolvePath(here, "lib", source.slice(1)))
+			}
+
+			return null
+		},
+	}
+}
+
 export default defineConfig({
-	plugins: [react()],
+	plugins: [resolvePackageSource(), react()],
 	test: {
 		// On CI, emit a JUnit report so per-test durations and retries are uploadable as an artifact.
 		reporters: process.env["CI"] ? ["default", ["junit", { outputFile: "test-results/junit.xml" }]] : ["default"], // oxlint-disable-line sister-software/no-process-globals -- Vitest loads this config outside the module graph
