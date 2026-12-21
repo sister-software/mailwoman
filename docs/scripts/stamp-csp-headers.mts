@@ -14,7 +14,7 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { Parser } from "htmlparser2"
-import { relative, resolvePath } from "path-ts"
+import { type PathBuilderLike, relative, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 /**
@@ -111,7 +111,7 @@ export interface BuildScriptHashes {
 /**
  * Collects unique inline script SHA-256 tokens across all HTML files in a built site directory.
  */
-export async function collectBuildScriptHashes(buildDir: string): Promise<BuildScriptHashes> {
+export async function collectBuildScriptHashes(buildDir: PathBuilderLike): Promise<BuildScriptHashes> {
 	const htmlFiles = await sortedGlob(buildDir, "**/*.html")
 	const siteHashes = new Set<string>()
 	const mapsHashes = new Set<string>()
@@ -184,7 +184,10 @@ export function renderCSPHeaders(
 /**
  * Stamps SHA-256 inline script hashes from `<buildDir>` into `<buildDir>/_headers`.
  */
-export async function stampCSPHeaders(buildDir: string, templatePath?: string): Promise<BuildScriptHashes> {
+export async function stampCSPHeaders(
+	buildDir: PathBuilderLike,
+	templatePath?: PathBuilderLike
+): Promise<BuildScriptHashes> {
 	const headersPath = resolvePath(buildDir, "_headers")
 	const template = await readLocalTextFile(templatePath ?? headersPath)
 	const hashes = await collectBuildScriptHashes(buildDir)
