@@ -358,6 +358,11 @@ impl Parser {
     ) -> Result<Self> {
         let aligned = AlignedModel::from_bytes(model_bytes)?;
         let cfg = &aligned.model.config;
+        if cfg.num_labels == 0 || aligned.model.classifier_w.is_none() {
+            return Err(Error::ModelCard(
+                "MWN1 model has no BIO classifier head".into(),
+            ));
+        }
         if cfg.num_labels > card.labels.len() {
             return Err(Error::ModelCard(format!(
                 "MWN1 emits {} labels but model-card.json lists only {}",

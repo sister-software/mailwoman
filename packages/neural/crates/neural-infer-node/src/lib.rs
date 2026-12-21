@@ -141,6 +141,9 @@ pub struct NativeEngineMeta {
     pub num_grammar_families: u32,
     pub max_span: u32,
     pub span_types: u32,
+    pub embedding_dim: u32,
+    pub num_corruption_classes: u32,
+    pub corruption_bottleneck_dim: u32,
     pub channel_dims: Vec<u32>,
     pub scratch_bytes: u32,
 }
@@ -160,6 +163,8 @@ pub struct NativeInferOutput {
     pub outcome_logits: Option<Float32Array>,
     pub grammar_logits: Option<Float32Array>,
     pub span_scores: Option<Float32Array>,
+    pub embedding: Option<Float32Array>,
+    pub corruption_logits: Option<Float32Array>,
 }
 
 struct OwnedChannel {
@@ -175,6 +180,8 @@ pub struct RawOutput {
     outcome_logits: Option<Vec<f32>>,
     grammar_logits: Option<Vec<f32>>,
     span_scores: Option<Vec<f32>>,
+    embedding: Option<Vec<f32>>,
+    corruption_logits: Option<Vec<f32>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -253,7 +260,11 @@ fn run_forward(
         out_mask,
     )?;
 
-    let logits = scratch.logits[..seq_len * cfg.num_labels].to_vec();
+    let logits = if cfg.num_labels > 0 {
+        scratch.logits[..seq_len * cfg.num_labels].to_vec()
+    } else {
+        Vec::new()
+    };
     let locale_logits = if cfg.has_flag(flags::LOCALE_HEAD)
         && cfg.num_locales > 0
         && (out_mask & output_mask::LOCALE) != 0
@@ -295,6 +306,17 @@ fn run_forward(
     } else {
         None
     };
+    let embedding = if cfg.has_embedding() && (out_mask & output_mask::EMBEDDING) != 0 {
+        Some(scratch.embedding[..cfg.effective_embedding_dim()].to_vec())
+    } else {
+        None
+    };
+    let corruption_logits =
+        if cfg.has_corruption_head() && (out_mask & output_mask::CORRUPTION) != 0 {
+            Some(scratch.corruption_logits[..seq_len * cfg.num_corruption_classes].to_vec())
+        } else {
+            None
+        };
 
     Ok(RawOutput {
         logits,
@@ -303,6 +325,8 @@ fn run_forward(
         outcome_logits,
         grammar_logits,
         span_scores,
+        embedding,
+        corruption_logits,
     })
 }
 
@@ -314,6 +338,8 @@ fn into_js_output(out: RawOutput) -> NativeInferOutput {
         outcome_logits: out.outcome_logits.map(Float32Array::new),
         grammar_logits: out.grammar_logits.map(Float32Array::new),
         span_scores: out.span_scores.map(Float32Array::new),
+        embedding: out.embedding.map(Float32Array::new),
+        corruption_logits: out.corruption_logits.map(Float32Array::new),
     }
 }
 
@@ -397,6 +423,9 @@ pub fn create_engine(model_bytes: Buffer) -> Result<NativeEngineMeta> {
         num_grammar_families: cfg.num_grammar_families as u32,
         max_span: cfg.max_span as u32,
         span_types: cfg.span_types as u32,
+        embedding_dim: cfg.effective_embedding_dim() as u32,
+        num_corruption_classes: cfg.num_corruption_classes as u32,
+        corruption_bottleneck_dim: cfg.corruption_bottleneck_dim as u32,
         channel_dims: cfg.channel_dims.iter().map(|&d| d as u32).collect(),
         scratch_bytes: engine.scratch_bytes as u32,
     };

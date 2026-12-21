@@ -30,6 +30,7 @@ export * from "#onnx-runner"
 export * from "#pair/index/resolver"
 export * from "#channels/soft-features"
 export * from "#input/tokenizer"
+export * from "#rabitq"
 // `./placetype-pair-prior.ts` is reached only through the classifier's decode,
 // so callers need the option shape and not the module.
 // A `type` re-export is fully erased.

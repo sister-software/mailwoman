@@ -30,4 +30,5 @@ export {
 } from "#decode/viterbi"
 
 export type { ViterbiInput, ViterbiResult } from "#decode/viterbi"
+export * from "#rabitq"
 export * from "#weights"

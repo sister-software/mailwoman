@@ -682,7 +682,13 @@ pub fn forward(
     let want_outcome =
         cfg.has_flag(flags::OUTCOME_HEAD) && (output_mask & output_mask::OUTCOME) != 0;
     let has_outcome_attn = want_outcome && cfg.has_flag(flags::OUTCOME_ATTN_POOL);
-    let need_mean = has_locale || want_addr_sys || (want_outcome && !has_outcome_attn);
+    let want_embedding = cfg.has_embedding() && (output_mask & output_mask::EMBEDDING) != 0;
+    let need_mean =
+        has_locale || want_addr_sys || (want_outcome && !has_outcome_attn) || want_embedding;
+    let need_pooled_q = has_locale
+        || want_addr_sys
+        || (want_outcome && !has_outcome_attn)
+        || (want_embedding && model.embedding_proj_w.is_some());
 
     let mut pooled_scale = 0.0f32;
     if need_mean {
@@ -693,8 +699,37 @@ pub fn forward(
             e,
             &mut scratch.pooled,
         );
-        pooled_scale =
-            dynamic_quantize_centered_i16(&scratch.pooled[..e], &mut scratch.pooled_q_i16);
+        if need_pooled_q {
+            pooled_scale =
+                dynamic_quantize_centered_i16(&scratch.pooled[..e], &mut scratch.pooled_q_i16);
+        }
+    }
+
+    if want_embedding {
+        let emb_dim = cfg.effective_embedding_dim();
+        if let (Some(pw), Some(pb)) = (&model.embedding_proj_w, &model.embedding_proj_b) {
+            linear_qint8_prequant(
+                &scratch.pooled_q_i16,
+                slice_i8(buf, pw),
+                slice_f32(buf, pb),
+                pooled_scale * pw.scale,
+                1,
+                e,
+                emb_dim,
+                &mut scratch.embedding,
+            );
+        } else {
+            scratch.embedding[..emb_dim].copy_from_slice(&scratch.pooled[..emb_dim]);
+        }
+        if cfg.has_flag(flags::EMBEDDING_L2_NORM) {
+            let norm_sq = dot_f32(&scratch.embedding[..emb_dim], &scratch.embedding[..emb_dim]);
+            if norm_sq > 1e-24 {
+                let inv_norm = 1.0f32 / norm_sq.sqrt();
+                for x in scratch.embedding[..emb_dim].iter_mut() {
+                    *x *= inv_norm;
+                }
+            }
+        }
     }
 
     if want_addr_sys {
@@ -810,22 +845,51 @@ pub fn forward(
         }
     }
 
-    // 8. Quantize `h` (post-locale-FiLM) once and feed `classifier` + `span_scorer`.
-    let h_final_scale =
-        dynamic_quantize_centered_i16(&scratch.h[..seq_len * e], &mut scratch.q_i16);
-    linear_qint8_prequant(
-        &scratch.q_i16,
-        slice_i8(buf, &model.classifier_w),
-        slice_f32(buf, &model.classifier_b),
-        h_final_scale * model.classifier_w.scale,
-        seq_len,
-        e,
-        cfg.num_labels,
-        &mut scratch.logits,
-    );
+    // 8. Quantize `h` (post-locale-FiLM) once and feed optional token-level heads
+    // (`classifier`, direct `corruption`, `span_scorer`, and bottleneck `corruption`).
+    let want_classifier = model.classifier_w.is_some() && model.classifier_b.is_some();
+    let want_span = cfg.has_flag(flags::SPAN_SCORER) && (output_mask & output_mask::SPAN) != 0;
+    let want_corruption = cfg.has_corruption_head() && (output_mask & output_mask::CORRUPTION) != 0;
+
+    let mut h_final_scale = 0.0f32;
+    let mut h_quantized = false;
+    if want_classifier || want_span || want_corruption {
+        h_final_scale =
+            dynamic_quantize_centered_i16(&scratch.h[..seq_len * e], &mut scratch.q_i16);
+        h_quantized = true;
+    }
+
+    if let (Some(cw), Some(cb)) = (&model.classifier_w, &model.classifier_b) {
+        linear_qint8_prequant(
+            &scratch.q_i16,
+            slice_i8(buf, cw),
+            slice_f32(buf, cb),
+            h_final_scale * cw.scale,
+            seq_len,
+            e,
+            cfg.num_labels,
+            &mut scratch.logits,
+        );
+    }
+
+    // Direct `hidden_size -> num_corruption_classes` head reuses `scratch.q_i16` with zero extra quantization.
+    if want_corruption && cfg.corruption_bottleneck_dim == 0 {
+        let chw = model.corruption_head_w.as_ref().unwrap();
+        let chb = model.corruption_head_b.as_ref().unwrap();
+        linear_qint8_prequant(
+            &scratch.q_i16,
+            slice_i8(buf, chw),
+            slice_f32(buf, chb),
+            h_final_scale * chw.scale,
+            seq_len,
+            e,
+            cfg.num_corruption_classes,
+            &mut scratch.corruption_logits,
+        );
+    }
 
     // 9. Semi-Markov span scorer: `type_out(tanh(start_proj(h)[i] + end_proj(h)[i + l]))`.
-    if cfg.has_flag(flags::SPAN_SCORER) && (output_mask & output_mask::SPAN) != 0 {
+    if want_span {
         let d = cfg.span_dim;
         let max_span = cfg.max_span;
         let types = cfg.span_types;
@@ -876,6 +940,7 @@ pub fn forward(
 
         let tanh_scale =
             dynamic_quantize_centered_i16(&scratch.wide_buf[..total_spans * d], &mut scratch.q_i16);
+        h_quantized = false;
         let tw = model.span_type_w.as_ref().unwrap();
         let tb = model.span_type_b.as_ref().unwrap();
         linear_qint8_prequant(
@@ -887,6 +952,42 @@ pub fn forward(
             d,
             types,
             &mut scratch.span_scores,
+        );
+    }
+
+    // 10. Optional 2-layer GELU bottleneck corruption head (`hidden -> bottleneck -> classes`).
+    if want_corruption && cfg.corruption_bottleneck_dim > 0 {
+        if !h_quantized {
+            h_final_scale =
+                dynamic_quantize_centered_i16(&scratch.h[..seq_len * e], &mut scratch.q_i16);
+        }
+        let b_dim = cfg.corruption_bottleneck_dim;
+        let bw = model.corruption_bottleneck_w.as_ref().unwrap();
+        let bb = model.corruption_bottleneck_b.as_ref().unwrap();
+        linear_qint8_prequant(
+            &scratch.q_i16,
+            slice_i8(buf, bw),
+            slice_f32(buf, bb),
+            h_final_scale * bw.scale,
+            seq_len,
+            e,
+            b_dim,
+            &mut scratch.aux_buf,
+        );
+        gelu_inplace(&mut scratch.aux_buf[..seq_len * b_dim]);
+        let b_scale =
+            dynamic_quantize_centered_i16(&scratch.aux_buf[..seq_len * b_dim], &mut scratch.q_i16);
+        let chw = model.corruption_head_w.as_ref().unwrap();
+        let chb = model.corruption_head_b.as_ref().unwrap();
+        linear_qint8_prequant(
+            &scratch.q_i16,
+            slice_i8(buf, chw),
+            slice_f32(buf, chb),
+            b_scale * chw.scale,
+            seq_len,
+            b_dim,
+            cfg.num_corruption_classes,
+            &mut scratch.corruption_logits,
         );
     }
 

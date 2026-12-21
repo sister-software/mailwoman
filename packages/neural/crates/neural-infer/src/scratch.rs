@@ -36,13 +36,15 @@ pub struct Scratchpad {
     pub span_starts: Vec<f32>,
     pub span_ends: Vec<f32>,
 
-    // Output buffers (read by host JS or native caller after `mw_infer`).
+    // Output buffers (read by host JS or native caller after `mw_infer` / `mw_embed`).
     pub logits: Vec<f32>,
     pub locale_logits: Vec<f32>,
     pub address_system_logits: Vec<f32>,
     pub outcome_logits: Vec<f32>,
     pub grammar_logits: Vec<f32>,
     pub span_scores: Vec<f32>,
+    pub embedding: Vec<f32>,
+    pub corruption_logits: Vec<f32>,
 }
 
 impl Scratchpad {
@@ -73,13 +75,22 @@ impl Scratchpad {
         } else {
             0
         };
+        let corruption_bottleneck_flat = if config.has_corruption_head() {
+            s * config.corruption_bottleneck_dim
+        } else {
+            0
+        };
         let wide_len = (s * (3 * h)).max(s * inter).max(span_flat);
-        let aux_len = (s * h).max(s * stem_w).max(s * max_ch_dim);
+        let aux_len = (s * h)
+            .max(s * stem_w)
+            .max(s * max_ch_dim)
+            .max(corruption_bottleneck_flat);
         let q_i16_len = (s * h)
             .max(s * inter)
             .max(s * stem_w)
             .max(s * max_ch_dim)
-            .max(span_flat);
+            .max(span_flat)
+            .max(corruption_bottleneck_flat);
 
         let has_smear = config.has_flag(flags::GRAMMAR_SMEAR);
         let g = if has_smear {
@@ -151,6 +162,15 @@ impl Scratchpad {
             ],
             grammar_logits: vec![0.0; g],
             span_scores: vec![0.0; span_out],
+            embedding: vec![0.0; config.effective_embedding_dim()],
+            corruption_logits: vec![
+                0.0;
+                if config.has_corruption_head() {
+                    s * config.num_corruption_classes
+                } else {
+                    0
+                }
+            ],
         }
     }
 
@@ -181,7 +201,9 @@ impl Scratchpad {
             + self.address_system_logits.len()
             + self.outcome_logits.len()
             + self.grammar_logits.len()
-            + self.span_scores.len())
+            + self.span_scores.len()
+            + self.embedding.len()
+            + self.corruption_logits.len())
             * 4;
         total += (self.q_i16.len()
             + self.byte_emb_i16.len()

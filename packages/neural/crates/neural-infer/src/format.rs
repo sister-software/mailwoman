@@ -37,6 +37,9 @@ pub mod flags {
     pub const LOCALE_HINT: u32 = 1 << 6;
     pub const OUTCOME_HINT: u32 = 1 << 7;
     pub const SPAN_SCORER: u32 = 1 << 8;
+    pub const EMBEDDING_HEAD: u32 = 1 << 9;
+    pub const EMBEDDING_L2_NORM: u32 = 1 << 10;
+    pub const CORRUPTION_HEAD: u32 = 1 << 11;
 }
 
 /// Element storage type of a tensor payload.
@@ -126,6 +129,12 @@ pub mod tensor_id {
     pub const SPAN_END_PROJ_BIAS: u32 = 67;
     pub const SPAN_TYPE_OUT_WEIGHT: u32 = 68;
     pub const SPAN_TYPE_OUT_BIAS: u32 = 69;
+    pub const EMBEDDING_PROJ_WEIGHT: u32 = 70;
+    pub const EMBEDDING_PROJ_BIAS: u32 = 71;
+    pub const CORRUPTION_BOTTLENECK_WEIGHT: u32 = 72;
+    pub const CORRUPTION_BOTTLENECK_BIAS: u32 = 73;
+    pub const CORRUPTION_HEAD_WEIGHT: u32 = 74;
+    pub const CORRUPTION_HEAD_BIAS: u32 = 75;
 }
 
 /// Model architecture dimensions parsed from the `MWN1` header.
@@ -160,11 +169,36 @@ pub struct ModelConfig {
     pub max_span: usize,
     pub span_types: usize,
     pub layer_norm_eps: f32,
+    pub embedding_dim: usize,
+    pub num_corruption_classes: usize,
+    pub corruption_bottleneck_dim: usize,
 }
 
 impl ModelConfig {
     pub const fn has_flag(&self, flag: u32) -> bool {
         (self.flags & flag) != 0
+    }
+
+    pub const fn has_classifier(&self) -> bool {
+        self.num_labels > 0
+    }
+
+    pub const fn has_embedding(&self) -> bool {
+        self.has_flag(flags::EMBEDDING_HEAD) || self.num_labels == 0
+    }
+
+    pub const fn effective_embedding_dim(&self) -> usize {
+        if !self.has_embedding() {
+            0
+        } else if self.embedding_dim > 0 {
+            self.embedding_dim
+        } else {
+            self.hidden_size
+        }
+    }
+
+    pub const fn has_corruption_head(&self) -> bool {
+        self.has_flag(flags::CORRUPTION_HEAD) && self.num_corruption_classes > 0
     }
 
     pub fn stem_concat_width(&self) -> usize {
@@ -252,14 +286,20 @@ pub struct ParsedModel {
     pub locale_head_b: Option<TensorDesc>,
     pub locale_film_w: Option<TensorDesc>,
     pub locale_film_b: Option<TensorDesc>,
-    pub classifier_w: TensorDesc,
-    pub classifier_b: TensorDesc,
+    pub classifier_w: Option<TensorDesc>,
+    pub classifier_b: Option<TensorDesc>,
     pub span_start_w: Option<TensorDesc>,
     pub span_start_b: Option<TensorDesc>,
     pub span_end_w: Option<TensorDesc>,
     pub span_end_b: Option<TensorDesc>,
     pub span_type_w: Option<TensorDesc>,
     pub span_type_b: Option<TensorDesc>,
+    pub embedding_proj_w: Option<TensorDesc>,
+    pub embedding_proj_b: Option<TensorDesc>,
+    pub corruption_bottleneck_w: Option<TensorDesc>,
+    pub corruption_bottleneck_b: Option<TensorDesc>,
+    pub corruption_head_w: Option<TensorDesc>,
+    pub corruption_head_b: Option<TensorDesc>,
 }
 
 fn read_u32(buf: &[u8], off: usize) -> u32 {
@@ -361,6 +401,9 @@ impl ParsedModel {
         let span_types = w(46) as usize;
         let layer_norm_eps = wf(47);
         let tensor_count = w(48) as usize;
+        let embedding_dim = w(49) as usize;
+        let num_corruption_classes = w(50) as usize;
+        let corruption_bottleneck_dim = w(51) as usize;
 
         let dir_end = HEADER_AND_CONFIG_BYTES + tensor_count * TENSOR_ENTRY_BYTES;
         if dir_end > header_bytes {
@@ -442,6 +485,9 @@ impl ParsedModel {
             max_span,
             span_types,
             layer_norm_eps,
+            embedding_dim,
+            num_corruption_classes,
+            corruption_bottleneck_dim,
         };
 
         let find = |id: u32,
@@ -718,13 +764,38 @@ impl ParsedModel {
                 (None, None, None, None)
             };
 
-        let classifier_w = find(
-            tensor_id::CLASSIFIER_WEIGHT,
-            0,
-            DType::I8,
-            config.num_labels * h,
-        )?;
-        let classifier_b = find(tensor_id::CLASSIFIER_BIAS, 0, DType::F32, config.num_labels)?;
+        let has_entry = |id: u32, index: usize| -> bool {
+            entries
+                .iter()
+                .any(|e| e.id == id && e.index == index as u32)
+        };
+
+        let (classifier_w, classifier_b) = if config.num_labels > 0 {
+            (
+                Some(find(
+                    tensor_id::CLASSIFIER_WEIGHT,
+                    0,
+                    DType::I8,
+                    config.num_labels * h,
+                )?),
+                Some(find(
+                    tensor_id::CLASSIFIER_BIAS,
+                    0,
+                    DType::F32,
+                    config.num_labels,
+                )?),
+            )
+        } else {
+            if has_entry(tensor_id::CLASSIFIER_WEIGHT, 0)
+                || has_entry(tensor_id::CLASSIFIER_BIAS, 0)
+            {
+                return Err(
+                    "classifier tensors present in MWN1 directory while num_labels is 0"
+                        .to_string(),
+                );
+            }
+            (None, None)
+        };
 
         let (span_start_w, span_start_b, span_end_w, span_end_b, span_type_w, span_type_b) =
             if config.has_flag(flags::SPAN_SCORER) {
@@ -749,6 +820,135 @@ impl ParsedModel {
             } else {
                 (None, None, None, None, None, None)
             };
+
+        let has_emb_proj_w = has_entry(tensor_id::EMBEDDING_PROJ_WEIGHT, 0);
+        let has_emb_proj_b = has_entry(tensor_id::EMBEDDING_PROJ_BIAS, 0);
+        if has_emb_proj_w != has_emb_proj_b {
+            return Err(
+                "incomplete embedding projection head: weight and bias must both be present"
+                    .to_string(),
+            );
+        }
+        if config.has_flag(flags::EMBEDDING_L2_NORM) && !config.has_embedding() {
+            return Err(
+                "EMBEDDING_L2_NORM flag requires EMBEDDING_HEAD or an encoder-only model"
+                    .to_string(),
+            );
+        }
+        let (embedding_proj_w, embedding_proj_b) = if has_emb_proj_w {
+            if !config.has_embedding() {
+                return Err(
+                    "embedding projection tensors present without EMBEDDING_HEAD flag".to_string(),
+                );
+            }
+            if config.embedding_dim == 0 {
+                return Err(
+                    "embedding projection tensors require non-zero embedding_dim".to_string(),
+                );
+            }
+            (
+                Some(find(
+                    tensor_id::EMBEDDING_PROJ_WEIGHT,
+                    0,
+                    DType::I8,
+                    config.embedding_dim * h,
+                )?),
+                Some(find(
+                    tensor_id::EMBEDDING_PROJ_BIAS,
+                    0,
+                    DType::F32,
+                    config.embedding_dim,
+                )?),
+            )
+        } else {
+            if config.embedding_dim > 0 {
+                if !config.has_embedding() {
+                    return Err(
+                        "non-zero embedding_dim declared without EMBEDDING_HEAD flag".to_string(),
+                    );
+                }
+                if config.embedding_dim != h {
+                    return Err(format!(
+                        "embedding_dim {} differs from hidden_size {h} without embedding projection tensors",
+                        config.embedding_dim
+                    ));
+                }
+            }
+            (None, None)
+        };
+
+        let (
+            corruption_bottleneck_w,
+            corruption_bottleneck_b,
+            corruption_head_w,
+            corruption_head_b,
+        ) = if config.has_flag(flags::CORRUPTION_HEAD) {
+            let classes = config.num_corruption_classes;
+            if classes == 0 {
+                return Err("CORRUPTION_HEAD flag requires num_corruption_classes > 0".to_string());
+            }
+            let b_dim = config.corruption_bottleneck_dim;
+            if b_dim > 0 {
+                (
+                    Some(find(
+                        tensor_id::CORRUPTION_BOTTLENECK_WEIGHT,
+                        0,
+                        DType::I8,
+                        b_dim * h,
+                    )?),
+                    Some(find(
+                        tensor_id::CORRUPTION_BOTTLENECK_BIAS,
+                        0,
+                        DType::F32,
+                        b_dim,
+                    )?),
+                    Some(find(
+                        tensor_id::CORRUPTION_HEAD_WEIGHT,
+                        0,
+                        DType::I8,
+                        classes * b_dim,
+                    )?),
+                    Some(find(
+                        tensor_id::CORRUPTION_HEAD_BIAS,
+                        0,
+                        DType::F32,
+                        classes,
+                    )?),
+                )
+            } else {
+                if has_entry(tensor_id::CORRUPTION_BOTTLENECK_WEIGHT, 0)
+                    || has_entry(tensor_id::CORRUPTION_BOTTLENECK_BIAS, 0)
+                {
+                    return Err(
+                        "corruption bottleneck tensors present while corruption_bottleneck_dim is 0"
+                            .to_string(),
+                    );
+                }
+                (
+                    None,
+                    None,
+                    Some(find(
+                        tensor_id::CORRUPTION_HEAD_WEIGHT,
+                        0,
+                        DType::I8,
+                        classes * h,
+                    )?),
+                    Some(find(
+                        tensor_id::CORRUPTION_HEAD_BIAS,
+                        0,
+                        DType::F32,
+                        classes,
+                    )?),
+                )
+            }
+        } else {
+            if config.num_corruption_classes > 0 || config.corruption_bottleneck_dim > 0 {
+                return Err(
+                    "corruption head dimensions declared without CORRUPTION_HEAD flag".to_string(),
+                );
+            }
+            (None, None, None, None)
+        };
 
         Ok(Self {
             config,
@@ -787,6 +987,12 @@ impl ParsedModel {
             span_end_b,
             span_type_w,
             span_type_b,
+            embedding_proj_w,
+            embedding_proj_b,
+            corruption_bottleneck_w,
+            corruption_bottleneck_b,
+            corruption_head_w,
+            corruption_head_b,
         })
     }
 }
