@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
+import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { CORRUPTION_CLASSES, CorruptionClass, isCorruptionErrorClass } from "@mailwoman/neural/mwn1/corruption"
@@ -275,5 +276,80 @@ describe("frozen-backbone CORRUPTION head trainer", () => {
 		expect(result.attached.weightBytes).toBe(32 * 12)
 		expect(result.attached.biasBytes).toBe(12 * 4)
 		expect(result.attached.directoryBytes).toBe(96)
+	})
+
+	test("train-corruption-head.run.ts parses integer CLI flags in (name, value) order", async () => {
+		await using scratch = await temporaryDirectory("corruption-head-cli-")
+		const splitsDir = scratch.path("splits").toString()
+		const basePath = scratch.path("base.mwn1").toString()
+		const outPath = scratch.path("out.mwn1").toString()
+		const metaPath = scratch.path("meta.json").toString()
+
+		const script = workspacePath(
+			"mailwoman",
+			"tools",
+			"training",
+			"span-embed",
+			"train-corruption-head.run.ts"
+		).toString()
+
+		await writeLocalFile(buildSyntheticParserMWN1(32, 606), basePath)
+
+		const trainRows = [
+			makeEvalCase({ caseID: "tr:1", input: "123 Main St Seattle WA 98101", category: CorrectionCategory.Clean }),
+			makeEvalCase({ caseID: "tr:2", input: "456 Oak Ave Redmond WA 98052", category: CorrectionCategory.Clean }),
+		]
+
+		await writeLocalTextFile(
+			`${trainRows.map((r) => stringifyJSON(r)).join("\n")}\n`,
+			resolvePath(splitsDir, "train.jsonl")
+		)
+
+		await writeLocalTextFile("", resolvePath(splitsDir, "dev.jsonl"))
+		await writeLocalTextFile("", resolvePath(splitsDir, "calibration.jsonl"))
+		await writeLocalTextFile("", resolvePath(splitsDir, "confirm.jsonl"))
+
+		await runFile(process.execPath, [
+			script,
+			"--base-mwn1",
+			basePath,
+			"--out-mwn1",
+			outPath,
+			"--out-meta",
+			metaPath,
+			"--splits-dir",
+			splitsDir,
+			"--bottleneck-dim",
+			"0",
+			"--epochs",
+			"2",
+			"--max-cases",
+			"2",
+			"--seed",
+			"7",
+		])
+
+		const meta = await readLocalJSONFile<{ bottleneckDim: number; metrics: { epochs: number } }>(metaPath)
+
+		expect(meta.bottleneckDim).toBe(0)
+		expect(meta.metrics.epochs).toBe(2)
+
+		const badError = await runFile(process.execPath, [
+			script,
+			"--base-mwn1",
+			basePath,
+			"--out-mwn1",
+			outPath,
+			"--splits-dir",
+			splitsDir,
+			"--epochs",
+			"nope",
+		]).then(
+			() => null,
+			(error: unknown) => error
+		)
+
+		expect(isProcessError(badError)).toBe(true)
+		expect(isProcessError(badError) ? badError.stderr : "").toContain("--epochs must be an integer, got nope")
 	})
 })

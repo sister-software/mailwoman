@@ -73,11 +73,11 @@ const manifest = await buildZeroODbLSpanPairs({
 	keyedLayerPaths,
 	outPairsPath: resolvePath(outDir, "pairs.jsonl"),
 	outManifestPath: resolvePath(outDir, "MANIFEST.json"),
-	seed: integerArgument(values.seed, "--seed"),
-	maxWOFPairs: integerArgument(values["max-wof"], "--max-wof"),
-	maxPairsPerKeyedLayer: integerArgument(values["max-keyed"], "--max-keyed"),
-	maxCorrectionTrainPairs: integerArgument(values["max-correction-train"], "--max-correction-train"),
-	maxHardNegatives: integerArgument(values["max-hard-negatives"], "--max-hard-negatives"),
+	seed: integerArgument("seed", values.seed),
+	maxWOFPairs: integerArgument("max-wof", values["max-wof"]),
+	maxPairsPerKeyedLayer: integerArgument("max-keyed", values["max-keyed"]),
+	maxCorrectionTrainPairs: integerArgument("max-correction-train", values["max-correction-train"]),
+	maxHardNegatives: integerArgument("max-hard-negatives", values["max-hard-negatives"]),
 })
 
 console.log(

@@ -4,6 +4,7 @@
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { repoRootPath } from "@mailwoman/core/paths"
+import type { Resolver } from "@mailwoman/core/resolver"
 import { trainGBT } from "@mailwoman/match/gbt"
 import { buildRaBitQIndex, createRaBitQRotation, type RaBitQExpectedBinding } from "@mailwoman/neural/rabitq"
 import {
@@ -16,8 +17,10 @@ import {
 import { build } from "esbuild"
 import { describe, expect, it, vi } from "vitest"
 
+import { geocodeAddress, type GeocodeClassifier } from "#geocode"
 import {
 	CORRUPTION_HEAD_CLASSES,
+	createLearnedRoutingTelemetry,
 	evaluateCorruptionRouting,
 	isExactDeterministicMatch,
 	runLearnedCorrectionRouting,
@@ -437,5 +440,236 @@ describe("geocode/correction/learned-routing safety invariants", () => {
 
 		expect(bundled.errors).toEqual([])
 		expect(bundled.outputFiles[0]?.contents.byteLength ?? 0).toBeGreaterThan(0)
+	})
+
+	it("keeps exactPathShortCircuited false when a multi-pass geocode retry runs a non-exact pass before an exact pass", async () => {
+		const classifier: GeocodeClassifier = {
+			parse: async (text) => {
+				if (text.startsWith("130Baird")) {
+					return {
+						raw: text,
+						roots: [
+							{
+								tag: "street",
+								value: "130Baird Street",
+								start: 0,
+								end: 15,
+								confidence: 0.9,
+								children: [],
+							},
+							{
+								tag: "locality",
+								value: "Redmond",
+								start: 17,
+								end: 24,
+								confidence: 0.99,
+								children: [],
+							},
+							{
+								tag: "region",
+								value: "WA",
+								start: 26,
+								end: 28,
+								confidence: 0.99,
+								children: [],
+							},
+							{
+								tag: "postcode",
+								value: "98052",
+								start: 29,
+								end: 34,
+								confidence: 0.99,
+								children: [],
+							},
+						],
+					}
+				}
+
+				return {
+					raw: text,
+					roots: [
+						{
+							tag: "house_number",
+							value: "130",
+							start: 0,
+							end: 3,
+							confidence: 0.99,
+							children: [],
+						},
+						{
+							tag: "street",
+							value: "Baird Street",
+							start: 4,
+							end: 16,
+							confidence: 0.99,
+							children: [],
+						},
+						{
+							tag: "locality",
+							value: "Redmond",
+							start: 18,
+							end: 25,
+							confidence: 0.99,
+							children: [],
+						},
+						{
+							tag: "region",
+							value: "WA",
+							start: 27,
+							end: 29,
+							confidence: 0.99,
+							children: [],
+						},
+						{
+							tag: "postcode",
+							value: "98052",
+							start: 30,
+							end: 35,
+							confidence: 0.99,
+							children: [],
+						},
+					],
+				}
+			},
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree) => {
+				const hasHouseNumber = tree.roots.some((root) => root.tag === "house_number")
+
+				if (!hasHouseNumber) {
+					return {
+						raw: tree.raw,
+						roots: tree.roots.map((root) =>
+							root.tag === "locality"
+								? {
+										...root,
+										lat: 47.674,
+										lon: -122.1215,
+										placeID: "wof:101729803",
+										metadata: {
+											resolver_name: "Redmond",
+											resolver_country: "US",
+											resolver_fuzzy_match: true,
+										},
+									}
+								: root
+						),
+					}
+				}
+
+				return {
+					raw: tree.raw,
+					roots: tree.roots.map((root) => {
+						if (root.tag === "street") {
+							return {
+								...root,
+								lat: 47.640115,
+								lon: -122.128886,
+								metadata: {
+									resolution_tier: "address_point",
+									address_point: {
+										lat: 47.640115,
+										lon: -122.128886,
+										source: "usgov-nad",
+										release: "2026-12-21",
+										street_match: "written",
+										number_match: "written",
+										postcode_match: "exact",
+									},
+								},
+							}
+						}
+
+						if (root.tag === "locality") {
+							return {
+								...root,
+								lat: 47.674,
+								lon: -122.1215,
+								placeID: "wof:101729803",
+								metadata: {
+									resolver_name: "Redmond",
+									resolver_country: "US",
+								},
+							}
+						}
+
+						return root
+					}),
+				}
+			},
+		}
+
+		const embedSpy = vi.fn(async () => new Float32Array(16))
+		const blobSpy = vi.fn(async () => null)
+		const telemetry = createLearnedRoutingTelemetry()
+
+		const geocoded = await geocodeAddress("130Baird Street, Redmond, WA 98052", {
+			classifier,
+			resolver,
+			placeCountry: "none",
+			learnedRanker: true,
+			neuralSpanRetrieval: true,
+			learnedRankerArtifact: makeRankerArtifact(),
+			spanEmbedRetriever: {
+				embedSpan: embedSpy,
+				loadScopeBlob: blobSpy,
+			},
+			learnedRoutingTelemetry: telemetry,
+		})
+
+		expect(geocoded.input_rewrite?.kind).toBe("glued_house_number")
+		expect(geocoded.resolution_tier).toBe("address_point")
+		expect(telemetry.gbdtRankerCalls).toBe(1)
+		expect(telemetry.spanEmbedCalls).toBe(1)
+		expect(telemetry.rabitqBlobReads).toBe(1)
+		expect(telemetry.exactPathShortCircuited).toBe(false)
+	})
+
+	it("keeps exactPathShortCircuited false across direct shared-telemetry calls in either pass order", async () => {
+		const exactResult = makeResult()
+		const exactTree = makeExactTree()
+		const nonExactResult = makeResult({ lat: null, lon: null, resolution_tier: "admin", matched_key: undefined })
+		const nonExactTree: AddressTree = { raw: nonExactResult.input, roots: [] }
+		const artifact = makeRankerArtifact()
+
+		// Order 1: non-exact pass followed by exact pass on shared telemetry.
+		const nonExactThenExact = createLearnedRoutingTelemetry()
+
+		await runLearnedCorrectionRouting(nonExactResult, nonExactTree, {
+			learnedRanker: true,
+			learnedRankerArtifact: artifact,
+			telemetry: nonExactThenExact,
+		})
+
+		await runLearnedCorrectionRouting(exactResult, exactTree, {
+			learnedRanker: true,
+			learnedRankerArtifact: artifact,
+			telemetry: nonExactThenExact,
+		})
+
+		expect(nonExactThenExact.gbdtRankerCalls).toBe(1)
+		expect(nonExactThenExact.exactPathShortCircuited).toBe(false)
+
+		// Order 2: exact pass followed by non-exact pass on shared telemetry.
+		const exactThenNonExact = createLearnedRoutingTelemetry()
+
+		await runLearnedCorrectionRouting(exactResult, exactTree, {
+			learnedRanker: true,
+			learnedRankerArtifact: artifact,
+			telemetry: exactThenNonExact,
+		})
+
+		expect(exactThenNonExact.exactPathShortCircuited).toBe(true)
+
+		await runLearnedCorrectionRouting(nonExactResult, nonExactTree, {
+			learnedRanker: true,
+			learnedRankerArtifact: artifact,
+			telemetry: exactThenNonExact,
+		})
+
+		expect(exactThenNonExact.gbdtRankerCalls).toBe(1)
+		expect(exactThenNonExact.exactPathShortCircuited).toBe(false)
 	})
 })

@@ -38,7 +38,7 @@ if (!values.model || !values.candidates || !values.out) {
 }
 
 const SUPPORTED_RABITQ_BIT_DEPTHS = new Set<number>([1, 2, 4])
-const rawBitDepth = integerArgument(values["bit-depth"], "--bit-depth")
+const rawBitDepth = integerArgument("bit-depth", values["bit-depth"])
 
 if (!SUPPORTED_RABITQ_BIT_DEPTHS.has(rawBitDepth)) {
 	throw new Error(`--bit-depth must be 1, 2, or 4; got ${rawBitDepth}`)
@@ -54,7 +54,7 @@ const built = await buildSpanEmbedRaBitQIndex({
 	mwn1Bytes,
 	candidates,
 	bitDepth: rawBitDepth as RaBitQBitDepth,
-	k: integerArgument(values.k, "--k"),
+	k: integerArgument("k", values.k),
 	...(values["rotation-seed"] ? { rotationSeed: values["rotation-seed"] } : {}),
 	...(values["encoder-version"] ? { encoderVersion: values["encoder-version"] } : {}),
 })

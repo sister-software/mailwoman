@@ -56,7 +56,7 @@ import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recogniz
 
 import type { PlaceCountryFn } from "#default/placer"
 import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
-import { finalizeLearned, type LearnedDeps } from "#geocode/correction/learned-routing"
+import { finalizeLearned, withScopedLearnedTelemetry, type LearnedDeps } from "#geocode/correction/learned-routing"
 import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { nonAddressRefusalMarkers, thingQueryRefusalMarkers } from "#geocode/intent/refusal"
@@ -600,17 +600,16 @@ export async function geocodeAddress(
 
 	const rewritten = rewriteGluedHouseNumber(input)
 
-	if (!rewritten) {
-		return geocodeAddressResolved(input, deps, context)
-	}
+	if (!rewritten) return geocodeAddressResolved(input, withScopedLearnedTelemetry(deps), context)
 
-	const { parsedTree: _ignoredTree, resolveTraceSink, ...retryBaseDeps } = deps
+	const { parsedTree, resolveTraceSink, ...retryBaseDeps } = withScopedLearnedTelemetry(deps)
 	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
 	const first = await geocodeAddressResolved(
 		input,
 		{
-			...deps,
+			...retryBaseDeps,
+			...(parsedTree ? { parsedTree } : {}),
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstTrace.push(record) } : {}),
 		},
 		context

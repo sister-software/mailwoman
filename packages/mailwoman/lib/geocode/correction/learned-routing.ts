@@ -694,6 +694,75 @@ async function retrieveSpanCandidates(
 	return retrieved
 }
 
+function hasLearnedRoutingCalls(telemetry: LearnedRoutingTelemetry): boolean {
+	return (
+		telemetry.gbdtRankerCalls > 0 ||
+		telemetry.spanEmbedCalls > 0 ||
+		telemetry.rabitqBlobReads > 0 ||
+		telemetry.detailDBReads > 0
+	)
+}
+
+/**
+ * Creates a zero-initialized telemetry record for one learned-routing pass.
+ */
+export function createLearnedRoutingTelemetry(): LearnedRoutingTelemetry {
+	return {
+		exactPathShortCircuited: false,
+		gbdtRankerCalls: 0,
+		spanEmbedCalls: 0,
+		rabitqBlobReads: 0,
+		detailDBReads: 0,
+		degradedFromRaBitQError: false,
+		privacyBypassedSharedCache: false,
+		hardInvariantBlocks: 0,
+	}
+}
+
+const REQUEST_TELEMETRY_SCOPES = new WeakMap<
+	LearnedRoutingTelemetry,
+	{ readonly target: LearnedRoutingTelemetry; hasPriorPass: boolean }
+>()
+
+/**
+ * Wraps `deps.learnedRoutingTelemetry` so every pass of one geocode request merges per-pass results.
+ */
+export function withScopedLearnedTelemetry<T extends LearnedDeps>(deps: T): T {
+	if (!deps.learnedRoutingTelemetry) return deps
+
+	const handle = createLearnedRoutingTelemetry()
+
+	REQUEST_TELEMETRY_SCOPES.set(handle, { target: deps.learnedRoutingTelemetry, hasPriorPass: false })
+
+	return { ...deps, learnedRoutingTelemetry: handle }
+}
+
+/**
+ * Merges one geocode pass's telemetry into the request-level accumulator.
+ *
+ * `exactPathShortCircuited` stays `true` only when every pass short-circuited
+ * and the accumulated request executed zero learned-routing calls.
+ */
+function mergeLearnedRoutingTelemetry(
+	target: LearnedRoutingTelemetry,
+	pass: LearnedRoutingTelemetry,
+	hasPriorPass: boolean
+): void {
+	target.gbdtRankerCalls += pass.gbdtRankerCalls
+	target.spanEmbedCalls += pass.spanEmbedCalls
+	target.rabitqBlobReads += pass.rabitqBlobReads
+	target.detailDBReads += pass.detailDBReads
+	target.hardInvariantBlocks += pass.hardInvariantBlocks
+	target.degradedFromRaBitQError ||= pass.degradedFromRaBitQError
+	target.privacyBypassedSharedCache ||= pass.privacyBypassedSharedCache
+
+	const zeroCallsAcrossRequest = !hasLearnedRoutingCalls(target)
+
+	target.exactPathShortCircuited = hasPriorPass
+		? target.exactPathShortCircuited && pass.exactPathShortCircuited && zeroCallsAcrossRequest
+		: pass.exactPathShortCircuited && zeroCallsAcrossRequest
+}
+
 /**
  * Executes opt-in learned correction routing (`CORRUPTION`, `span-embed.mwn1` + `RBQ1`, GBDT).
  *
@@ -706,16 +775,7 @@ export async function runLearnedCorrectionRouting(
 	tree: AddressTree,
 	options: LearnedCorrectionRoutingOptions = {}
 ): Promise<LearnedCorrectionRoutingOutcome> {
-	const telemetry: LearnedRoutingTelemetry = options.telemetry ?? {
-		exactPathShortCircuited: false,
-		gbdtRankerCalls: 0,
-		spanEmbedCalls: 0,
-		rabitqBlobReads: 0,
-		detailDBReads: 0,
-		degradedFromRaBitQError: false,
-		privacyBypassedSharedCache: false,
-		hardInvariantBlocks: 0,
-	}
+	const telemetry: LearnedRoutingTelemetry = options.telemetry ?? createLearnedRoutingTelemetry()
 
 	const diagnostics: LearnedRoutingDiagnostic[] = []
 
@@ -756,7 +816,8 @@ export async function runLearnedCorrectionRouting(
 
 	// Invariant 1: zero extra learned calls on deterministic exact matches.
 	if (isExactDeterministicMatch(result, tree, corruptionVerdict)) {
-		telemetry.exactPathShortCircuited = true
+		// Report exact-path short-circuit only when the request has made zero learned calls.
+		telemetry.exactPathShortCircuited = !hasLearnedRoutingCalls(telemetry)
 
 		emit({
 			code: "exact_path_skipped",
@@ -773,6 +834,8 @@ export async function runLearnedCorrectionRouting(
 			telemetry,
 		}
 	}
+
+	telemetry.exactPathShortCircuited = false
 
 	const privateOrBYOD = isPrivateOrBYODContext(result, options)
 
@@ -967,7 +1030,20 @@ export async function finalizeLearned(
 	},
 	deps: LearnedDeps & Parameters<typeof attachStandardizedProjection>[2]
 ): Promise<void> {
-	const learnedRankerAction = await applyOptInLearnedCorrection(result, resolved, switches, deps)
+	const scope = deps.learnedRoutingTelemetry ? REQUEST_TELEMETRY_SCOPES.get(deps.learnedRoutingTelemetry) : undefined
+	const passTelemetry = scope ? createLearnedRoutingTelemetry() : undefined
+
+	const learnedRankerAction = await applyOptInLearnedCorrection(
+		result,
+		resolved,
+		switches,
+		passTelemetry ? { ...deps, learnedRoutingTelemetry: passTelemetry } : deps
+	)
+
+	if (scope && passTelemetry) {
+		mergeLearnedRoutingTelemetry(scope.target, passTelemetry, scope.hasPriorPass)
+		scope.hasPriorPass = true
+	}
 
 	attachStandardizedProjection(result, resolved, { ...deps, allowOSMStandardization: switches.allowOSMStandardization })
 	applyLearnedStandardizationCap(result, learnedRankerAction)

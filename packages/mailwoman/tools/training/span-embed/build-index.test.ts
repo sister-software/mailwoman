@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { workspacePath } from "@mailwoman/core/paths"
+import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	MWN1DType,
 	MWN1Flag,
@@ -178,5 +182,65 @@ describe("span-embed RBQ1 index builder", () => {
 		expect(() =>
 			openRaBitQIndex(built.blob, { ...built.expectedBinding, encoderVersion: "span-embed:wrong" }, built.rotation)
 		).toThrow(RaBitQHeaderMismatchError)
+	})
+
+	test("build-index.run.ts parses integer CLI flags in (name, value) order", async () => {
+		await using scratch = await temporaryDirectory("span-embed-index-cli-")
+		const modelPath = scratch.path("span-embed.mwn1").toString()
+		const candidatesPath = scratch.path("candidates.jsonl").toString()
+		const outPath = scratch.path("index.rbq1").toString()
+		const reportPath = scratch.path("report.json").toString()
+		const script = workspacePath("mailwoman", "tools", "training", "span-embed", "build-index.run.ts").toString()
+
+		await writeLocalFile(buildSyntheticSpanEmbedMWN1(16, 1234), modelPath)
+
+		const candidates = [
+			{ recordID: 101, text: "Kurfürstendamm Berlin" },
+			{ recordID: 102, text: "One Microsoft Way Redmond WA" },
+			{ recordID: 103, text: "Tokyo Japan" },
+		]
+
+		await writeLocalTextFile(`${candidates.map((row) => stringifyJSON(row)).join("\n")}\n`, candidatesPath)
+
+		await runFile(process.execPath, [
+			script,
+			"--model",
+			modelPath,
+			"--candidates",
+			candidatesPath,
+			"--out",
+			outPath,
+			"--report",
+			reportPath,
+			"--bit-depth",
+			"2",
+			"--k",
+			"2",
+		])
+
+		const report = await readLocalJSONFile<{ bitDepth: number; comparison: { k: number } }>(reportPath)
+
+		expect(report.bitDepth).toBe(2)
+		expect(report.comparison.k).toBe(2)
+
+		const badError = await runFile(process.execPath, [
+			script,
+			"--model",
+			modelPath,
+			"--candidates",
+			candidatesPath,
+			"--out",
+			outPath,
+			"--bit-depth",
+			"2",
+			"--k",
+			"nope",
+		]).then(
+			() => null,
+			(error: unknown) => error
+		)
+
+		expect(isProcessError(badError)).toBe(true)
+		expect(isProcessError(badError) ? badError.stderr : "").toContain("--k must be an integer, got nope")
 	})
 })

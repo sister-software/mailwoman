@@ -95,7 +95,74 @@ interface ExclusionSplitRow {
 const OSM_OR_ODBL_SOURCE_RE =
 	/(?:^|[-_:/])(?:osm|openstreetmap|odbl)(?:$|[-_:/])|^rendered-(?:in|pk|bd|vn)-register$|^spliced-sub-venue$|^coarse-placer-cn-units$/iu
 
+const OSM_OR_ODBL_ROW_ORIGIN_RE =
+	/(?:^|[^a-z0-9])(?:osm|openstreetmap|odbl|rendered-(?:in|pk|bd|vn)-register|spliced-sub-venue|coarse-placer-cn-units)(?:$|[^a-z0-9])/iu
+
 const PRIVATE_OR_BYOD_RE = /(?:^|[-_:/])(?:private|byod|customer|custom-entity-aliases)(?:$|[-_:/])/iu
+
+/**
+ * Row-level origin fields checked for OSM, OpenStreetMap, or ODbL provenance.
+ */
+export interface ZeroODbLRowOriginInput {
+	readonly entityGroupID?: string | null
+	readonly linkedAliasGroupIDs?: readonly string[] | null
+	readonly sourceRecordID?: string | null
+	readonly notes?: string | null
+	readonly acceptableRecordIDs?: readonly string[] | null
+}
+
+/**
+ * Refusal detail naming the row-level field that matched an OSM or ODbL origin.
+ */
+export interface RowOriginRefusal {
+	readonly field: keyof ZeroODbLRowOriginInput
+	readonly value: string
+	readonly reason: string
+}
+
+/**
+ * Checks row-level origin fields for OSM, OpenStreetMap, or ODbL provenance.
+ *
+ * Returns `null` when every inspected field is free of OSM and ODbL markers.
+ */
+export function checkZeroODbLRowOrigin(row: ZeroODbLRowOriginInput): RowOriginRefusal | null {
+	const scalarFields: ReadonlyArray<readonly [keyof ZeroODbLRowOriginInput, string | null | undefined]> = [
+		["entityGroupID", row.entityGroupID],
+		["sourceRecordID", row.sourceRecordID],
+		["notes", row.notes],
+	]
+
+	for (const [field, raw] of scalarFields) {
+		if (raw != null && OSM_OR_ODBL_ROW_ORIGIN_RE.test(raw)) {
+			return {
+				field,
+				value: raw,
+				reason: `OSM/ODbL row origin in ${field} ("${raw}") is forbidden in zero-ODbL span-embed training`,
+			}
+		}
+	}
+
+	const arrayFields: ReadonlyArray<readonly [keyof ZeroODbLRowOriginInput, readonly string[] | null | undefined]> = [
+		["linkedAliasGroupIDs", row.linkedAliasGroupIDs],
+		["acceptableRecordIDs", row.acceptableRecordIDs],
+	]
+
+	for (const [field, values] of arrayFields) {
+		if (!values) continue
+
+		for (const value of values) {
+			if (OSM_OR_ODBL_ROW_ORIGIN_RE.test(value)) {
+				return {
+					field,
+					value,
+					reason: `OSM/ODbL row origin in ${field} ("${value}") is forbidden in zero-ODbL span-embed training`,
+				}
+			}
+		}
+	}
+
+	return null
+}
 
 /**
  * Checks whether a source is admissible into the zero-ODbL `span-embed` training set.
