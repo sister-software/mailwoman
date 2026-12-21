@@ -124,7 +124,7 @@ test("Japanese pages localize chrome, keep monospace code font, and render a com
 		await expect(page.locator("figure[data-landmark]")).toHaveAttribute("data-landmark", "Shibuya")
 
 		// Interactive playground copy is localized rather than English fallback text.
-		await expect(page.locator("#parser-playground")).not.toContainText("Try the address parser right in your browser")
+		await expect(page.locator("#parser-playground")).not.toContainText("Test the address parser in your browser")
 
 		// The locale suggestion banner keeps the switch link on the left and a single-line Dismiss button on the right.
 		const banner = page.getByRole("region", { name: /This page is also available in English/i })

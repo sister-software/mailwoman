@@ -176,7 +176,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 		heading ??
 		translate({
 			id: "playground.heading",
-			message: "Try the address parser right in your browser",
+			message: "Test the address parser in your browser",
 		})
 
 	const resolvedLead =
@@ -184,12 +184,12 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 		translate({
 			id: "playground.lead",
 			message:
-				"Click an example below or type any messy address. Live runs download the 22 MB global model once and execute entirely inside this browser tab with zero API calls.",
+				"Choose an example or enter any address. Live runs load the 22 MB offline engine once and run inside your browser tab with no external calls.",
 		})
 
 	const loadingModelLabel = translate({
 		id: "playground.loadingModel",
-		message: "Loading 22 MB global model…",
+		message: "Loading 22 MB offline engine…",
 	})
 
 	const inputID = useId()
@@ -406,7 +406,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<label htmlFor={inputID} className={styles.srOnly}>
-					<Translate id="playground.inputLabel">Address to parse locally in WebAssembly</Translate>
+					<Translate id="playground.inputLabel">Address to parse locally in your browser</Translate>
 				</label>
 				<input
 					id={inputID}
@@ -431,7 +431,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 						? translate({ id: "playground.buttonLoading", message: "Loading…" })
 						: isEngineLoaded()
 							? translate({ id: "playground.buttonParseLocally", message: "Parse locally" })
-							: translate({ id: "playground.buttonRunWasm", message: "Run live in browser (WASM)" })}
+							: translate({ id: "playground.buttonRunWasm", message: "Run live in browser" })}
 				</button>
 			</form>
 
@@ -529,7 +529,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 											{ id: "playground.badgeDownloading", message: "Downloading model ({percent}%)" },
 											{ percent: String(progressPercent) }
 										)
-									: translate({ id: "playground.badgeLoadingWasm", message: "Loading WASM…" })}
+									: translate({ id: "playground.badgeLoadingWasm", message: "Loading engine…" })}
 							</span>
 						) : (
 							<span className={styles.badge}>
@@ -563,7 +563,7 @@ export function ParserPlayground({ heading, lead, compact = false }: ParserPlayg
 						}}
 					>
 						{
-							"Need coordinates too? Pair the browser parser with local SQLite geocoding or try worldwide rooftop search on {earthLink}."
+							"Need coordinates too? Pair the browser parser with offline geocoding or try worldwide rooftop search on {earthLink}."
 						}
 					</Translate>
 				</p>
