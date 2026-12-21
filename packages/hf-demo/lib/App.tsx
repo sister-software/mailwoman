@@ -13,6 +13,7 @@ import { buildParsePayload } from "@mailwoman/react/pipeline/copy"
 import { TimingPanel } from "@mailwoman/react/pipeline/TimingPanel"
 import { TreeView } from "@mailwoman/react/pipeline/TreeView"
 import { useParsePipeline } from "@mailwoman/react/pipeline/useParsePipeline"
+import { ViterbiTrellis } from "@mailwoman/react/pipeline/ViterbiTrellis"
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react"
 
 import { buildModelVersions, DEMO_PRESETS, type ModelSelection } from "./hub-loader.ts"
@@ -41,7 +42,7 @@ export function App(): ReactNode {
 
 	const statusID = useId()
 	const [selection, setSelection] = useState<ModelSelection>("auto")
-	const { runtime, activeModel } = useHFParseRuntime(selection)
+	const { runtime, activeModel, activeTrace } = useHFParseRuntime(selection)
 	const modelVersions = useMemo(() => buildModelVersions(activeModel?.version ?? null), [activeModel?.version])
 
 	const pipeline = useParsePipeline({
@@ -161,6 +162,15 @@ export function App(): ReactNode {
 								{result.kindResult ? <KindBadge kindResult={result.kindResult} /> : null}
 								<ComponentTable nodes={result.nodes} />
 								{result.timing ? <TimingPanel timing={result.timing} /> : null}
+
+								{activeTrace && activeTrace.text === result.input ? (
+									<details className="hf-demo-details" open>
+										<summary>How Mailwoman decoded this address</summary>
+										<div className="hf-demo-trellis">
+											<ViterbiTrellis trace={activeTrace} />
+										</div>
+									</details>
+								) : null}
 
 								{hasTree ? (
 									<details className="hf-demo-details">

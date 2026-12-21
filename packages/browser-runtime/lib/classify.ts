@@ -21,7 +21,7 @@ import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/cl
 import type { KnownFormatHitView } from "@mailwoman/core/pipeline/types"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
-import type { FSTMatcherLike, MailwomanClassifierLike } from "#types"
+import type { FSTMatcherLike, MailwomanClassifierLike, ParseTraceLike } from "#types"
 
 /**
  * Project the cascade's hits onto the package's {@link ResolvedPlaceView},
@@ -276,4 +276,25 @@ export async function runClassifyStage(
 		knownFormats: queryShape.knownFormats,
 		timing: { shape: tShape - tStart, classify: tClassify - tShape },
 	}
+}
+
+/**
+ * Runs the classifier's `traceParse` hook with the same query-shape and FST priors used by
+ * {@link runClassifyStage}, returning `null` when the loaded classifier omits trace support.
+ */
+export async function runTraceStage(
+	input: string,
+	deps: Pick<ClassifyStageDeps, "classifier" | "fst">
+): Promise<ParseTraceLike | null> {
+	const traceParse = deps.classifier.traceParse
+
+	if (!traceParse) return null
+
+	const { computeQueryShape } = await import("@mailwoman/postcode/recognizer/query-shape")
+	const queryShape = computeQueryShape(input)
+
+	return (traceParse as (text: string, opts?: Record<string, unknown>) => Promise<ParseTraceLike>)(input, {
+		queryShape,
+		...(deps.fst ? { fst: deps.fst } : {}),
+	})
 }

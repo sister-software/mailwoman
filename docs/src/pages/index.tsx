@@ -17,6 +17,7 @@ import { HeroAddressRibbon } from "../components/HeroMap/HeroAddressRibbon.tsx"
 import { useHeroDemoSequence } from "../components/HeroMap/sequence.ts"
 import { initialTourStopIndex } from "../components/HeroMap/tour.ts"
 import { ParserPlayground } from "../components/ParserPlayground/ParserPlayground.tsx"
+import { ViterbiExplorer } from "../components/ViterbiExplorer/ViterbiExplorer.tsx"
 import { useMediaQuery } from "../hooks/media-query.ts"
 import { useSiteConfig } from "../hooks/site.ts"
 
@@ -87,9 +88,8 @@ function HomepageHeader(): ReactNode {
 					</Heading>
 					<p className={styles.heroSubtitle}>
 						<Translate id="home.hero.subtitle">
-							Install Mailwoman from npm to parse international addresses with a bundled 22 MB neural model, and add
-							local SQLite geographic data when you need coordinates—running inside your own application, browser, or
-							server.
+							Turn messy international addresses into structured fields and verified coordinates. Run inside your own
+							application, browser, or server with no per-lookup fees.
 						</Translate>
 					</p>
 
@@ -159,8 +159,8 @@ function Benefits(): ReactNode {
 					</h2>
 					<p>
 						<Translate id="home.benefits.zeroPII.body">
-							Run the 22 MB global parser and read-only SQLite geocoder inside your VPC, air-gapped containers, or
-							browser WebAssembly without sending records to third-party subprocessors.
+							Run the 22 MB parser and offline geocoder inside your private cloud, local servers, or browser. Customer
+							records never leave your network.
 						</Translate>
 					</p>
 				</div>
@@ -177,9 +177,8 @@ function MemoryFootprint(): ReactNode {
 			</Heading>
 			<p className={styles.sectionLead}>
 				<Translate id="home.memory.lead">
-					Traditional self-hosted geocoders require dedicated PostgreSQL or Elasticsearch clusters and multi-day planet
-					imports. Mailwoman reads prebuilt SQLite files directly from disk, lowering both compute spend and operational
-					overhead.
+					Most self-hosted geocoders require large search clusters and multi-day imports. Mailwoman reads compact
+					offline map files directly from disk, lowering hosting cost and setup time.
 				</Translate>
 			</p>
 			<div className={styles.memoryCard}>
@@ -212,8 +211,8 @@ function Coverage(): ReactNode {
 			</Heading>
 			<p className={styles.sectionLead}>
 				<Translate id="home.coverage.lead">
-					Mailwoman parses addresses worldwide with no database required. Lookup precision depends on local map
-					data—OpenStreetMap is included by default, with optional permissively licensed national registers.
+					Mailwoman parses addresses worldwide with no database required. Coordinate accuracy depends on local map
+					data—OpenStreetMap is included by default, with optional official government address lists.
 				</Translate>
 			</p>
 			<CoverageSection />
@@ -228,7 +227,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.formParsing.title", message: "Parse form entries" }),
 			body: translate({
 				id: "home.features.formParsing.body",
-				message: "Extract units, streets, cities, and postcodes from pasted single-line addresses.",
+				message: "Extract units, streets, cities, and postcodes from single-line addresses.",
 			}),
 		},
 		{
@@ -236,7 +235,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.browserParsing.title", message: "Parse in the browser" }),
 			body: translate({
 				id: "home.features.browserParsing.body",
-				message: "Run the WebAssembly parser inside the user's tab with no API calls or exposed keys.",
+				message: "Run directly inside your user's browser with no API calls or exposed keys.",
 			}),
 		},
 		{
@@ -244,7 +243,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.validation.title", message: "Validate address intake" }),
 			body: translate({
 				id: "home.features.validation.body",
-				message: "Check required components and country postcode patterns against your rules.",
+				message: "Check required fields and country postcode formats against your rules.",
 			}),
 		},
 		{
@@ -252,7 +251,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.dedup.title", message: "Match duplicate records" }),
 			body: translate({
 				id: "home.features.dedup.body",
-				message: "Normalize, block, and score address pairs without merging different apartments.",
+				message: "Identify duplicate customer addresses without merging different apartments.",
 			}),
 		},
 		{
@@ -260,7 +259,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.batch.title", message: "Geocode files in bulk" }),
 			body: translate({
 				id: "home.features.batch.body",
-				message: "Resolve millions of rows locally with per-row precision tiers and no metered fees.",
+				message: "Resolve millions of rows locally with per-row accuracy labels and no metered fees.",
 			}),
 		},
 		{
@@ -276,7 +275,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.sovereignty.title", message: "Deploy inside private networks" }),
 			body: translate({
 				id: "home.features.sovereignty.body",
-				message: "Run offline inside air-gapped VPCs with Ed25519 keys, CycloneDX SBOMs, and obligation controls.",
+				message: "Run offline inside private clouds with signed releases and full audit trails.",
 			}),
 		},
 		{
@@ -284,7 +283,7 @@ function featureWorkflows(): readonly { to: string; title: string; body: string 
 			title: translate({ id: "home.features.telecom.title", message: "Plan fiber & MDU builds" }),
 			body: translate({
 				id: "home.features.telecom.body",
-				message: "Separate building entrances from rooftops, audit premise dossiers, and layer FCC BDC or Ofcom data.",
+				message: "Separate building entrances from rooftops and layer official telecom address datasets.",
 			}),
 		},
 	]
@@ -362,14 +361,14 @@ function FeaturedWork(): ReactNode {
 					<div className="col col--6">
 						<Heading as="h3" className={styles.featuredTitle}>
 							<Translate id="home.featured.texas.title">
-								Entity resolution across three government registries without a shared key
+								Match organizations across three government lists with no shared ID
 							</Translate>
 						</Heading>
 						<p className={styles.featuredBody}>
 							<Translate id="home.featured.texas.body">
-								Three public datasets — a national provider registry, an FCC funding file, and a state licensing list —
-								share zero common identifiers. Mailwoman normalized and geocoded each address locally so every matching
-								organization resolved onto one map without transmitting sensitive records to an external API.
+								Three public lists—a national provider directory, an FCC funding file, and a state licensing list—share
+								zero common identifiers. Mailwoman cleaned and geocoded every address locally so matching organizations
+								resolved onto one map without sending records to an external API.
 							</Translate>
 						</p>
 						<p className={styles.cardLinks}>
@@ -386,9 +385,9 @@ function FeaturedWork(): ReactNode {
 						</Heading>
 						<p className={styles.featuredBody}>
 							<Translate id="home.featured.ny.body">
-								Every rooftop result carries its source dataset, release vintage, and coordinate placement class—shown
-								here separating the federal National Address Database across New York State from OpenAddresses in New
-								York City. Regulated teams keep an audit trail for every latitude and longitude stored in production.
+								Every rooftop result carries its source dataset, publication date, and pin accuracy—shown here
+								separating the federal National Address Database across New York State from OpenAddresses in New York
+								City. Regulated teams keep a clear audit trail for every stored coordinate.
 							</Translate>
 						</p>
 						<p className={styles.cardLinks}>
@@ -423,7 +422,7 @@ function documentationDestinations(): readonly { to: string; title: string; body
 			title: translate({ id: "home.docs.start.title", message: "Parse your first address" }),
 			body: translate({
 				id: "home.docs.start.body",
-				message: "Install Mailwoman from npm and inspect structured components and offsets in Node.js.",
+				message: "Install Mailwoman from npm and extract structured address fields in Node.js.",
 			}),
 		},
 		{
@@ -431,7 +430,7 @@ function documentationDestinations(): readonly { to: string; title: string; body
 			title: translate({ id: "home.docs.geocodeFile.title", message: "Geocode a file" }),
 			body: translate({
 				id: "home.docs.geocodeFile.body",
-				message: "Pull local geographic data bundles and resolve CSV rows with precision tiers and source receipts.",
+				message: "Download local map bundles and geocode CSV files with accuracy labels and source receipts.",
 			}),
 		},
 		{
@@ -447,7 +446,7 @@ function documentationDestinations(): readonly { to: string; title: string; body
 			title: translate({ id: "home.docs.browser.title", message: "Parse in a browser" }),
 			body: translate({
 				id: "home.docs.browser.body",
-				message: "Bundle the WebAssembly SIMD parser inside a Web Worker with Vite or static CDN assets.",
+				message: "Bundle the offline browser parser inside a Web Worker with Vite or static hosting.",
 			}),
 		},
 		{
@@ -463,7 +462,7 @@ function documentationDestinations(): readonly { to: string; title: string; body
 			title: translate({ id: "home.docs.cli.title", message: "CLI command reference" }),
 			body: translate({
 				id: "home.docs.cli.body",
-				message: "Commands, options, and exit statuses for local data management, servers, and register QA.",
+				message: "Commands, options, and exit codes for local map bundles, servers, and address data checks.",
 			}),
 		},
 	]
@@ -492,6 +491,23 @@ function DocumentationLinks(): ReactNode {
 	)
 }
 
+function HowItWorks(): ReactNode {
+	return (
+		<section className={clsx("container", styles.section)}>
+			<Heading as="h2" className={styles.sectionHeading}>
+				<Translate id="home.howItWorks.heading">How a lookup works</Translate>
+			</Heading>
+			<p className={styles.sectionLead}>
+				<Translate id="home.howItWorks.lead">
+					Most geocoders split addresses with word-by-word rules and rely on keyword search. Mailwoman reads the entire
+					address together so multi-word names stay intact and coordinates match the right place.
+				</Translate>
+			</p>
+			<ViterbiExplorer />
+		</section>
+	)
+}
+
 /**
  * Renders the documentation site's home page.
  */
@@ -509,6 +525,7 @@ export default function Home(): ReactNode {
 		>
 			<HomepageHeader />
 			<main>
+				<HowItWorks />
 				<section
 					id="parser-playground"
 					className={clsx("container", styles.section)}

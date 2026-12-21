@@ -9,6 +9,7 @@
  */
 
 import type { ReleaseAssets } from "@mailwoman/browser-runtime/load-assets"
+import type { ViterbiTrellisTrace } from "@mailwoman/react/pipeline/viterbi/engine"
 
 import type { PlaygroundChip } from "./presets.ts"
 
@@ -33,12 +34,24 @@ interface LoadedEngine {
 
 let enginePromise: Promise<LoadedEngine> | null = null
 let cachedEngine: LoadedEngine | null = null
+const engineLoadedListeners = new Set<() => void>()
 
 /**
  * Returns whether the browser WASM parser is already warm in memory.
  */
 export function isEngineLoaded(): boolean {
 	return cachedEngine != null
+}
+
+/**
+ * Subscribes to be notified as soon as the browser WASM model finishes loading.
+ */
+export function onEngineLoaded(listener: () => void): () => void {
+	engineLoadedListeners.add(listener)
+
+	return () => {
+		engineLoadedListeners.delete(listener)
+	}
 }
 
 /**
@@ -107,6 +120,10 @@ export async function ensureLiveParser(callbacks: LoadProgressCallbacks): Promis
 
 		cachedEngine = loaded
 
+		for (const listener of engineLoadedListeners) {
+			listener()
+		}
+
 		return loaded
 	})()
 
@@ -151,4 +168,20 @@ export async function parseInBrowser(input: string, callbacks: LoadProgressCallb
 		version: engine.version,
 		backend: engine.backend,
 	}
+}
+
+/**
+ * Runs a full trace parse inside the browser tab so the Viterbi trellis can inspect live scores.
+ */
+export async function traceInBrowser(
+	input: string,
+	callbacks: LoadProgressCallbacks = { onMessage: () => {}, onFraction: () => {} }
+): Promise<ViterbiTrellisTrace | null> {
+	const engine = await ensureLiveParser(callbacks)
+	const { runTraceStage } = await import("@mailwoman/browser-runtime/classify")
+
+	return runTraceStage(input, {
+		classifier: engine.assets.classifier,
+		fst: engine.assets.fstMatcher,
+	})
 }

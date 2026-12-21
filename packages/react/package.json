@@ -232,6 +232,16 @@
 			"node": "./lib/pipeline/TreeView.tsx",
 			"default": "./out/pipeline/TreeView.js"
 		},
+		"./pipeline/ViterbiTrellis": {
+			"types": "./out/pipeline/ViterbiTrellis.d.ts",
+			"node": "./lib/pipeline/ViterbiTrellis.tsx",
+			"default": "./out/pipeline/ViterbiTrellis.js"
+		},
+		"./pipeline/viterbi/VerticalDecodeFlow": {
+			"types": "./out/pipeline/viterbi/VerticalDecodeFlow.d.ts",
+			"node": "./lib/pipeline/viterbi/VerticalDecodeFlow.tsx",
+			"default": "./out/pipeline/viterbi/VerticalDecodeFlow.js"
+		},
 		"./map/geocoder/VersionPicker": {
 			"types": "./out/map/geocoder/VersionPicker.d.ts",
 			"node": "./lib/map/geocoder/VersionPicker.tsx",

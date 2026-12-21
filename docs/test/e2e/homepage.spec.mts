@@ -86,7 +86,50 @@ test("coverage section switches modes and region presets, omits the table, and h
 	await europeButton.click()
 	await expect(europeButton).toHaveAttribute("aria-pressed", "true")
 
-	await expect(page.locator("table")).toHaveCount(0)
+	const coverageSection = page.locator("section", { has: heading })
+	await expect(coverageSection.locator("table")).toHaveCount(0)
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+	expect(pageErrors).toEqual([])
+})
+
+test("how a lookup works compares a typical geocoder against Mailwoman and opens technical view", async ({ page }) => {
+	const pageErrors: Error[] = []
+	page.on("pageerror", (error) => pageErrors.push(error))
+	await page.route("https://tiles.mailwoman.post/**", (route) => route.abort())
+	await page.route("https://public.mailwoman.post/**", (route) => route.abort())
+
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.emulateMedia({ reducedMotion: "reduce" })
+	await page.goto("/")
+
+	const heading = page.getByRole("heading", { name: "How a lookup works" })
+	await heading.scrollIntoViewIfNeeded()
+	await expect(heading).toBeVisible()
+
+	const section = page.locator("section", { has: heading })
+	const comparison = section.getByTestId("lookup-comparison")
+	await expect(comparison.getByRole("heading", { name: "Word-by-word rules" })).toBeVisible()
+	await expect(comparison.getByRole("heading", { name: "Whole-address lookup" })).toBeVisible()
+
+	// Default preset displays the chosen reading and verified coordinates.
+	await expect(comparison.getByText("Chosen", { exact: true })).toBeVisible()
+	await expect(comparison.getByText("City + State", { exact: true })).toBeVisible()
+	await expect(comparison.getByText("27.7676, -82.6403")).toBeVisible()
+
+	// Switch to the comma-free German street preset and verify coordinate and vertical flow update.
+	await comparison.getByRole("button", { name: "German street" }).click()
+	await expect(comparison.getByText("52.5269, 13.5975")).toBeVisible()
+	await expect(comparison.getByRole("img", { name: /Vertical decode flow for Straußstraße 27/ })).toBeVisible()
+
+	// Expand the opt-in technical view and verify the DP transition table renders.
+	await comparison.getByRole("button", { name: "Technical view" }).click()
+	await expect(comparison.getByTestId("viterbi-trellis").locator("table")).toHaveCount(1)
+
+	// Narrow mobile viewports hide the competitor column to keep focus on Mailwoman.
+	await page.setViewportSize({ width: 390, height: 844 })
+	await expect(comparison.getByRole("heading", { name: "Word-by-word rules" })).toBeHidden()
+	await expect(comparison.getByRole("heading", { name: "Whole-address lookup" })).toBeVisible()
+
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 	expect(pageErrors).toEqual([])
 })

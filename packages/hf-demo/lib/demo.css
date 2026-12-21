@@ -261,6 +261,10 @@
 		color: var(--ss-link-color);
 	}
 
+	.hf-demo-trellis {
+		padding-block: var(--ss-spacing-3);
+	}
+
 	.hf-demo-json {
 		margin: 0 0 var(--ss-spacing-3);
 		padding: var(--ss-spacing-3);

@@ -6,10 +6,11 @@
  *   and {@link runClassifyStage}.
  */
 
-import { parseStageLabelsFor, runClassifyStage } from "@mailwoman/browser-runtime/classify"
+import { parseStageLabelsFor, runClassifyStage, runTraceStage } from "@mailwoman/browser-runtime/classify"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
 import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
 import type { PipelineLoadingState, PipelineRuntime } from "@mailwoman/react/pipeline/types"
+import type { ViterbiTrellisTrace } from "@mailwoman/react/pipeline/viterbi/engine"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import {
@@ -32,6 +33,7 @@ interface ActiveModelInfo {
 interface HFParseRuntimeHandle {
 	runtime: PipelineRuntime
 	activeModel: ActiveModelInfo | null
+	activeTrace: ViterbiTrellisTrace | null
 }
 
 interface LoadState {
@@ -105,6 +107,7 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 	}))
 
 	const [activeModel, setActiveModel] = useState<ActiveModelInfo | null>(null)
+	const [activeTrace, setActiveTrace] = useState<ViterbiTrellisTrace | null>(null)
 
 	useEffect(() => {
 		let cancelled = false
@@ -198,6 +201,17 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 				backend: bundle.loaded.diagnostics?.backend ?? "wasm",
 			})
 
+			try {
+				const trace = await runTraceStage(input, {
+					classifier: bundle.loaded.classifier,
+					fst: bundle.fst,
+				})
+
+				setActiveTrace(trace)
+			} catch {
+				setActiveTrace(null)
+			}
+
 			return {
 				input,
 				tree: stage.tree,
@@ -230,5 +244,5 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 		[ready, runParse, loading, errorMessage, retryLoad]
 	)
 
-	return { runtime, activeModel }
+	return { runtime, activeModel, activeTrace }
 }
