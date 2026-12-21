@@ -920,7 +920,40 @@ jobs:
 
       - name: Test react (browser mode)
         if: needs.scope.outputs.react == 'true'
-        run: yarn workspace @mailwoman/react test:browser
+        run: |
+          if [ "${{ needs.scope.outputs.full }}" = "true" ]; then
+            yarn workspace @mailwoman/react test:browser \
+              --coverage --coverage.provider=v8 --coverage.reporter=json --coverage.reporter=text-summary \
+              --coverage.reportsDirectory=coverage-react-browser \
+              --coverage.include='lib/**/*.{ts,tsx}' \
+              --coverage.exclude='**/*.test.{ts,tsx}' \
+              --coverage.exclude='**/*.stories.{ts,tsx}'
+          else
+            yarn workspace @mailwoman/react test:browser
+          fi
+
+      - name: Test react (Node pure modules)
+        if: needs.scope.outputs.react == 'true'
+        run: |
+          if [ "${{ needs.scope.outputs.full }}" = "true" ]; then
+            yarn workspace @mailwoman/react test:node \
+              --coverage --coverage.provider=v8 --coverage.reporter=json --coverage.reporter=text-summary \
+              --coverage.reportsDirectory=coverage-react-node \
+              --coverage.include='lib/**/*.{ts,tsx}' \
+              --coverage.exclude='**/*.test.{ts,tsx}' \
+              --coverage.exclude='**/*.stories.{ts,tsx}'
+          else
+            yarn workspace @mailwoman/react test:node
+          fi
+
+      - name: Upload coverage (react)
+        if: always() && needs.scope.outputs.full == 'true' && needs.scope.outputs.react == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-react
+          path: packages/react/coverage-react-*/coverage-final.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # The planetary smoke test builds and runs once per body.
       - name: Moon smoke
@@ -1235,6 +1268,13 @@ jobs:
         if: ${{ needs.data-fleet.outputs.up == 'true' }}
         run: echo "Every selected suite passed. See the scope job summary for suites that didn't run."
 
+      - name: Checkout publish manifest for coverage grouping
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .release-it.json
+          sparse-checkout-cone-mode: false
+
       - name: Download full-run coverage artifacts
         if: always() && needs.scope.outputs.full == 'true'
         continue-on-error: true
@@ -1243,7 +1283,7 @@ jobs:
           pattern: coverage-*
           path: coverage-artifacts
 
-      - name: Summarize merged statement coverage
+      - name: Summarize merged V8 coverage
         if: always() && needs.scope.outputs.full == 'true'
         run: |
           node --input-type=module <<'JS'
@@ -1265,6 +1305,9 @@ jobs:
             const idx = normalized.indexOf('/packages/');
             return idx >= 0 ? normalized.substring(idx + 1) : normalized;
           }
+
+          const releaseConfig = JSON.parse(readFileSync('.release-it.json', 'utf8'));
+          const published = new Set(releaseConfig.plugins['@release-it-plugins/workspaces'].workspaces);
 
           const files = findCoverageFiles('coverage-artifacts');
           if (!files.length) {
@@ -1301,47 +1344,78 @@ jobs:
             }
           }
 
-          let sCov = 0, sTot = 0, fCov = 0, fTot = 0, bCov = 0, bTot = 0;
+          const totals = {
+            all: { files: 0, sCov: 0, sTot: 0, fCov: 0, fTot: 0, bCov: 0, bTot: 0 },
+            published: { files: 0, sCov: 0, sTot: 0, fCov: 0, fTot: 0, bCov: 0, bTot: 0 },
+          };
           const byPkg = new Map();
           for (const [rel, acc] of merged.entries()) {
             const [rootDir, pkgDir] = rel.split('/');
             const pkg = pkgDir ? `${rootDir}/${pkgDir}` : rel;
-            if (!byPkg.has(pkg)) byPkg.set(pkg, { sCov: 0, sTot: 0 });
+            const isPub = published.has(pkg);
+            if (!byPkg.has(pkg)) byPkg.set(pkg, { pub: isPub, sCov: 0, sTot: 0, bCov: 0, bTot: 0 });
             const p = byPkg.get(pkg);
+            totals.all.files++;
+            if (isPub) totals.published.files++;
             for (const count of acc.s.values()) {
-              sTot++;
+              totals.all.sTot++;
               p.sTot++;
-              if (count > 0) { sCov++; p.sCov++; }
+              if (isPub) totals.published.sTot++;
+              if (count > 0) {
+                totals.all.sCov++;
+                p.sCov++;
+                if (isPub) totals.published.sCov++;
+              }
             }
             for (const count of acc.f.values()) {
-              fTot++;
-              if (count > 0) fCov++;
+              totals.all.fTot++;
+              if (isPub) totals.published.fTot++;
+              if (count > 0) {
+                totals.all.fCov++;
+                if (isPub) totals.published.fCov++;
+              }
             }
             for (const counts of acc.b.values()) {
               for (const count of counts) {
-                bTot++;
-                if (count > 0) bCov++;
+                totals.all.bTot++;
+                p.bTot++;
+                if (isPub) totals.published.bTot++;
+                if (count > 0) {
+                  totals.all.bCov++;
+                  p.bCov++;
+                  if (isPub) totals.published.bCov++;
+                }
               }
             }
           }
 
-          const pct = (c, t) => t ? `${((100 * c) / t).toFixed(2)}%` : 'n/a';
+          const pct = (c, t) => (t ? `${((100 * c) / t).toFixed(2)}%` : 'n/a');
           const summary = [
-            `## Merged V8 coverage (${files.length} leg report(s), ${merged.size} files)`,
+            `## Merged V8 coverage (${files.length} leg report(s))`,
+            '',
+            `### Published npm packages (${totals.published.files} files)`,
             '',
             '| Metric | Covered | Total | Coverage |',
             '| --- | ---: | ---: | ---: |',
-            `| Statements | ${sCov} | ${sTot} | ${pct(sCov, sTot)} |`,
-            `| Branches | ${bCov} | ${bTot} | ${pct(bCov, bTot)} |`,
-            `| Functions | ${fCov} | ${fTot} | ${pct(fCov, fTot)} |`,
+            `| Statements | ${totals.published.sCov} | ${totals.published.sTot} | ${pct(totals.published.sCov, totals.published.sTot)} |`,
+            `| Branches | ${totals.published.bCov} | ${totals.published.bTot} | ${pct(totals.published.bCov, totals.published.bTot)} |`,
+            `| Functions | ${totals.published.fCov} | ${totals.published.fTot} | ${pct(totals.published.fCov, totals.published.fTot)} |`,
             '',
-            '<details><summary>Per-package statement coverage</summary>',
+            `### All measured workspaces (${totals.all.files} files)`,
             '',
-            '| Package | Covered | Total | Coverage |',
+            '| Metric | Covered | Total | Coverage |',
             '| --- | ---: | ---: | ---: |',
+            `| Statements | ${totals.all.sCov} | ${totals.all.sTot} | ${pct(totals.all.sCov, totals.all.sTot)} |`,
+            `| Branches | ${totals.all.bCov} | ${totals.all.bTot} | ${pct(totals.all.bCov, totals.all.bTot)} |`,
+            `| Functions | ${totals.all.fCov} | ${totals.all.fTot} | ${pct(totals.all.fCov, totals.all.fTot)} |`,
+            '',
+            '<details><summary>Per-package statement and branch coverage</summary>',
+            '',
+            '| Package | Scope | Statements | Branches |',
+            '| --- | --- | ---: | ---: |',
             ...[...byPkg.entries()]
               .sort((a, b) => (a[1].sTot ? a[1].sCov / a[1].sTot : 1) - (b[1].sTot ? b[1].sCov / b[1].sTot : 1))
-              .map(([pkg, p]) => `| \`${pkg}\` | ${p.sCov} | ${p.sTot} | ${pct(p.sCov, p.sTot)} |`),
+              .map(([pkg, p]) => `| \`${pkg}\` | ${p.pub ? 'published' : 'private'} | ${pct(p.sCov, p.sTot)} (${p.sCov}/${p.sTot}) | ${pct(p.bCov, p.bTot)} (${p.bCov}/${p.bTot}) |`),
             '',
             '</details>',
             '',

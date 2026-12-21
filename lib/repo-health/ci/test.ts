@@ -99,6 +99,9 @@ export function unrunTests(report: unknown): string[] {
 
 /**
  * Vitest V8 coverage flags for a CI leg when a report directory is set.
+ *
+ * Excludes `tools/` subtrees nested under `lib/` uniformly across workspaces.
+ * Also excludes workspaces whose tests run in dedicated browser or Workers jobs.
  */
 export function coverageArguments(directory: string | undefined): string[] {
 	if (!directory) return []
@@ -111,6 +114,10 @@ export function coverageArguments(directory: string | undefined): string[] {
 		`--coverage.reportsDirectory=${directory}`,
 		"--coverage.include=packages/*/lib/**/*.ts",
 		"--coverage.exclude=**/*.test.ts",
+		"--coverage.exclude=**/tools/**",
+		"--coverage.exclude=packages/react/**",
+		"--coverage.exclude=packages/license-worker/**",
+		"--coverage.exclude=packages/gazetteer-worker/**",
 	]
 }
 
