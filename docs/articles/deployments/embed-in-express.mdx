@@ -1,0 +1,196 @@
+---
+title: Embed Mailwoman in Express and Node HTTP
+description: Mount Mailwoman's validated HTTP and OGC API inside Express with getRequestListener, or share one createServeEngine or createParser instance inside custom Node.js handlers.
+role: guide
+verified-with: "mailwoman, @mailwoman/api, and @hono/node-server v13.1.0, checked 2026-12-20"
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Embed Mailwoman in Express and Node HTTP
+
+You can integrate Mailwoman into an Express or plain `node:http` application in two ways: mount the full Zod-validated `@mailwoman/api` router as Express middleware, or call `createServeEngine` (or `createParser`) directly from your own route handlers. Both patterns load the model weights and databases once at startup and close them on shutdown.
+
+## Prerequisites
+
+- <NodeRequirement />.
+- Optional: local geographic databases pulled with `mailwoman data pull places` if you need geocoding, batch geocoding, or reverse lookup.
+
+## Option A: Mount `@mailwoman/api` as Express middleware
+
+Attach `@mailwoman/api` to give your Express server `/parse`, `/parse/batch`, `/geocode`, `/batch`, `/reverse`, `/format`, `/health`, `/openapi.json`, and OGC API routes without maintaining hand-rolled request validation or error formatting.
+
+Install `mailwoman`, `@mailwoman/api`, and `@hono/node-server` alongside Express:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/api @hono/node-server express
+```
+
+Bridge `@mailwoman/api`'s Fetch handler into Express with `getRequestListener`:
+
+```ts
+import { getRequestListener } from "@hono/node-server"
+import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"
+import express from "express"
+import { createServeEngine } from "mailwoman/engine/api"
+
+const serveEngine = await createServeEngine({ countryScope: "none" })
+const { parse, parseBatch, geocode, batch, reverse, health } = serveEngine.engine
+
+const mailwomanAPI = createMailwomanAPI(
+	{
+		health,
+		...(parse ? { parse } : {}),
+		...(parseBatch ? { parseBatch } : {}),
+		...(geocode ? { geocode } : {}),
+		...(batch ? { batch } : {}),
+		...(reverse ? { reverse } : {}),
+	},
+	{
+		cors: false,
+		docInfo: MAILWOMAN_API_DOC_INFO,
+	}
+)
+
+const app = express()
+
+// Mount Mailwoman BEFORE `express.json()` so the request stream stays unread for `getRequestListener`.
+// Express strips the `/geo` prefix from `req.url`, so `/geo/geocode` reaches `/geocode` directly.
+app.use("/geo", getRequestListener(mailwomanAPI.fetch))
+
+app.use(express.json())
+
+app.get("/status", (_req, res) => {
+	res.json({ ok: true, geocoderReady: serveEngine.preflight.ok })
+})
+
+const server = app.listen(8080, "127.0.0.1")
+
+let draining = false
+
+function shutdown(): void {
+	if (draining) return
+	draining = true
+
+	server.close(() => {
+		void serveEngine[Symbol.asyncDispose]()
+	})
+}
+
+process.on("SIGINT", shutdown)
+process.on("SIGTERM", shutdown)
+```
+
+Place `app.use("/geo", getRequestListener(mailwomanAPI.fetch))` **before** `app.use(express.json())`. If `express.json()` runs first on `/geo/*`, it consumes the underlying HTTP body stream and `@mailwoman/api` sees an empty request body on `POST` routes. You can still place non-body-reading middleware (such as authentication, logging, or rate limiting) ahead of `/geo`.
+
+## Option B: Call Mailwoman directly inside Express or `node:http` handlers
+
+When your application exposes its own domain-specific endpoints instead of Mailwoman's standard HTTP routes, hold one engine instance for the lifetime of the process and call it inside your handlers.
+
+### Parse and geocode with `createServeEngine`
+
+Install `mailwoman`:
+
+```sh npm2yarn
+npm install mailwoman express
+```
+
+Wire one shared engine at startup and map missing inputs (`400`), unmounted gazetteer data (`503`), and unexpected failures (`500`, logged server-side without exposing internal error messages to clients):
+
+```ts
+import express from "express"
+import { createServeEngine } from "mailwoman/engine/api"
+
+const serveEngine = await createServeEngine({ countryScope: "none" })
+const app = express()
+
+app.use(express.json())
+
+app.post("/addresses/normalize", async (req, res) => {
+	const address = typeof req.body?.address === "string" ? req.body.address.trim() : ""
+
+	if (!address) {
+		res.status(400).json({ error: "address is required" })
+
+		return
+	}
+
+	if (!serveEngine.engine.parse) {
+		res.status(501).json({ error: "parser weights are not installed" })
+
+		return
+	}
+
+	try {
+		const parsed = await serveEngine.engine.parse(address, { inputMode: "auto", debug: false })
+
+		res.json(parsed)
+	} catch (error) {
+		console.error("[mailwoman] parse failed", error)
+
+		res.status(500).json({ error: "internal server error" })
+	}
+})
+
+app.post("/addresses/locate", async (req, res) => {
+	const address = typeof req.body?.address === "string" ? req.body.address.trim() : ""
+
+	if (!address) {
+		res.status(400).json({ error: "address is required" })
+
+		return
+	}
+
+	if (!serveEngine.engine.geocode) {
+		res.status(503).json({ error: "no gazetteer data is mounted at $MAILWOMAN_DATA_ROOT" })
+
+		return
+	}
+
+	try {
+		const geocoded = await serveEngine.engine.geocode(address, { includeTree: false })
+
+		res.json(geocoded)
+	} catch (error) {
+		console.error("[mailwoman] geocode failed", error)
+
+		res.status(500).json({ error: "internal server error" })
+	}
+})
+
+const server = app.listen(8080, "127.0.0.1")
+
+process.on("SIGTERM", () => {
+	server.close(() => {
+		void serveEngine[Symbol.asyncDispose]()
+	})
+})
+```
+
+### Parse-only services with `createParser`
+
+If a Node.js service only needs structured components and never opens geographic databases, `createParser` from the root `mailwoman` package avoids gazetteer discovery altogether:
+
+```ts
+import { createParser, decodeAsTuples } from "mailwoman"
+
+const parser = await createParser()
+
+export async function parseCustomerAddress(raw: string) {
+	const { tree } = await parser.parse(raw)
+
+	return {
+		components: decodeAsTuples(tree),
+		tree,
+	}
+}
+```
+
+Dispose of `parser` with `await parser[Symbol.asyncDispose]()` when your server shuts down. Never call `createParser()` or `createServeEngine()` inside a request handler. Each call allocates a fresh neural model session and multiplies memory usage.
+
+## Related
+
+- [Deployments overview](./index.mdx) — compare framework embedding, standalone servers, containers, and browser execution.
+- [Embed Mailwoman in Hono and Web-Standard servers](./embed-in-hono.mdx) — native Hono mounting and Next.js / Bun / Deno setups.
+- [Embed Mailwoman in Fastify](./embed-in-fastify.mdx) — first-class Fastify 5 plugin and `fastify.mailwoman` decorator.
+- [Library API reference](../reference/library.mdx) — options for `createParser`, `createGeocodeSession`, and pipeline tuning.

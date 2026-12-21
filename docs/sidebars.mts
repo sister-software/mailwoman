@@ -366,6 +366,20 @@ const sidebars: SidebarsConfig = {
 		},
 		{
 			type: "category",
+			label: "Deployments",
+			link: { type: "doc", id: "deployments/index" },
+			items: [
+				"deployments/embed-in-hono",
+				"deployments/embed-in-fastify",
+				"deployments/embed-in-express",
+				"guides/deploy",
+				"guides/parse-in-browser",
+				"guides/sovereign-in-country",
+				"guides/scaffold-a-project",
+			],
+		},
+		{
+			type: "category",
 			label: "How-to guides",
 			link: { type: "doc", id: "guides/index" },
 			items: [
@@ -410,10 +424,8 @@ const sidebars: SidebarsConfig = {
 				},
 				{
 					type: "category",
-					label: "Connect and deploy",
+					label: "Integrations",
 					items: [
-						"guides/scaffold-a-project",
-						"guides/parse-in-browser",
 						"guides/add-autocomplete",
 						"guides/maplibre-geocoder",
 						"guides/use-qgis-plugin",
@@ -423,8 +435,6 @@ const sidebars: SidebarsConfig = {
 						"guides/install-coding-skill",
 						"guides/duckdb-spatial",
 						"guides/postgis-enrichment",
-						"guides/deploy",
-						"guides/sovereign-in-country",
 					],
 				},
 				{
