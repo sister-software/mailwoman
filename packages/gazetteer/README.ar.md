@@ -89,7 +89,6 @@ hierarchyAncestorsInAnyBranch(5, branches) // Map { 1 => "country", 2 => "region
 | `mailwoman gazetteer inspect sync`    | استنساخ مستودعات بيانات Who's On First أو تحديثها تحت الجذر المُعدّ.                                  |
 | `mailwoman gazetteer build admin`     | استيعاب البيانات الإدارية من WOF وOverture وGeoNames وإثراؤها وفهرستها والتحقق منها.                 |
 | `mailwoman gazetteer build candidate` | بناء قاعدة بيانات المرشحين من الطبقات الإدارية والتكميلية.                                           |
-| `mailwoman gazetteer build fts`       | بناء فهارس البحث النصي الكامل في SQLite.                                                            |
 | `mailwoman gazetteer build fst`       | بناء فهارس أسماء مدمجة بأوتوماتا محدودة الحالات FST v7 (الصيغتان الكاملة والمختصرة لفك التشفير فقط). |
 | `mailwoman gazetteer verify`          | التحقق من قاعدة بيانات معجم جغرافي مبنية وفق فحوصات البيان والبنية.                                 |
 

@@ -98,7 +98,7 @@ async function main(): Promise<void> {
 	// `--normalize false` turns input normalization off, a switch a geocode session doesn't take.
 	const classifier = await NeuralAddressClassifier.loadFromWeights({ locale })
 	const mod = await import("@mailwoman/resolver-wof-sqlite")
-	const lookup = await createResolverBackend(mod, { dataRoot: dataRootPath(), wofPaths: [] })
+	const lookup = await createResolverBackend(mod, { dataRoot: dataRootPath() })
 	const resolver = instrumented(createWOFResolver(lookup), traceRows > 0)
 	const placeCountry = (await loadBundledPlaceCountry()) ?? "none"
 

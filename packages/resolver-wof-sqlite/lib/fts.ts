@@ -268,10 +268,3 @@ export function placeSearchFTSExists<DB>(db: DatabaseClient<DB>): boolean {
 export function placeBboxExists<DB>(db: DatabaseClient<DB>): boolean {
 	return tableExists(db, PLACE_BBOX_TABLE)
 }
-
-/**
- * Returns whether the connected database has the `place_population` table.
- */
-export function placePopulationExists<DB>(db: DatabaseClient<DB>): boolean {
-	return tableExists(db, PLACE_POPULATION_TABLE)
-}

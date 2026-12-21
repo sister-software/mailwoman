@@ -15,7 +15,6 @@ export type {
 	WOFDatabase,
 } from "#schema"
 
-export { WOFSQLitePlaceLookup, type WOFSQLitePlaceLookupOpts } from "#lookup"
 export { type RankingWeights } from "#ranking/weights"
 
 export {
@@ -77,12 +76,6 @@ export type {
 	StreetScopeIndexHandle,
 	StreetScopeIndexTable,
 } from "#address/point/schema"
-
-export {
-	WOFPostalCityAliasLookup,
-	type PostalCityAlias,
-	type WOFPostalCityAliasLookupOpts,
-} from "#labels/locality/postal-city/alias/lookup"
 
 export type { PostalCityAliasDatabase, PostalCityAliasTable } from "#labels/locality/postal-city/alias/schema"
 
@@ -158,7 +151,6 @@ export {
 	type WOFReverseGeocoderOpts,
 } from "#lookup/reverse"
 
-export { AddressPointInterpolator } from "#address/point/interpolation"
 export { AddressPointSqliteLookup } from "#address/point"
 export { isAddressLayerLookupDatabase, openAddressLayerLookup } from "#address/keys/open"
 export { readLatestAddressLayerManifest, readLatestAddressLayerManifests } from "#address/keys/layout"
@@ -179,11 +171,3 @@ export {
 	type InterpolationMethod,
 	type InterpolationQuery,
 } from "#labels/street/interpolation"
-
-export {
-	deriveSchemaName,
-	pickExtractForPlacetype,
-	resolveExtracts,
-	type ResolvedExtract,
-	type ExtractConfig,
-} from "#lookup/extracts"

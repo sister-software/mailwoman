@@ -25,6 +25,7 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
+import { oneEditDistance } from "@mailwoman/match/comparators"
 
 import { FSTMatcher } from "#fst/matcher"
 import type { FSTContinuation, PlaceEntry } from "#fst/types"
@@ -191,66 +192,6 @@ function tableCapacity(count: number): number {
 	}
 
 	return capacity
-}
-
-/**
- * Checks whether two code-point arrays have Damerau-Levenshtein distance `<= 1`
- * (identity, 1 deletion, 1 insertion, 1 substitution, or 1 adjacent transposition).
- */
-function isWithinOneEditCodePoints(a: readonly string[], b: readonly string[]): boolean {
-	const la = a.length
-	const lb = b.length
-
-	if (Math.abs(la - lb) > 1) return false
-
-	const minLen = Math.min(la, lb)
-	let i = 0
-
-	while (i < minLen && a[i] === b[i]) {
-		i++
-	}
-
-	if (i === minLen) return true
-
-	if (la === lb) {
-		// Single substitution at position `i`.
-		let subMatches = true
-
-		for (let j = i + 1; j < la; j++) {
-			if (a[j] !== b[j]) {
-				subMatches = false
-
-				break
-			}
-		}
-
-		if (subMatches) return true
-
-		// Single adjacent transposition at `(i, i + 1)`.
-		if (i + 1 < la && a[i] === b[i + 1] && a[i + 1] === b[i]) {
-			for (let j = i + 2; j < la; j++) {
-				if (a[j] !== b[j]) return false
-			}
-
-			return true
-		}
-
-		return false
-	}
-
-	if (la > lb) {
-		for (let j = i; j < lb; j++) {
-			if (a[j + 1] !== b[j]) return false
-		}
-
-		return true
-	}
-
-	for (let j = i; j < la; j++) {
-		if (a[j] !== b[j + 1]) return false
-	}
-
-	return true
 }
 
 /**
@@ -674,7 +615,7 @@ export class BinaryFSTDel1Lookup {
 		const checkCandidate = (tokenID: number): void => {
 			if (matched.has(tokenID)) return
 
-			if (isWithinOneEditCodePoints(cps, [...this.#tokenAt(tokenID)])) {
+			if (oneEditDistance(query, this.#tokenAt(tokenID)) <= 1) {
 				matched.add(tokenID)
 			}
 		}

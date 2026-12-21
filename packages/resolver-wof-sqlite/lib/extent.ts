@@ -325,8 +325,8 @@ export function placesIntersecting(
 
 	if (!tables.hasPlaceBBox) {
 		throw new Error(
-			`placesIntersecting: the admin DB has no \`${PLACE_BBOX_TABLE}\` R*Tree. Build it with ` +
-				"`mailwoman gazetteer build fts <path-to-wof.db>`."
+			`placesIntersecting: the admin DB has no \`${PLACE_BBOX_TABLE}\` R*Tree. Rebuild the admin database with ` +
+				"`mailwoman gazetteer build admin` or `buildPlaceSearchFTS(db)`."
 		)
 	}
 

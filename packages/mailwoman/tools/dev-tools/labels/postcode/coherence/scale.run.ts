@@ -12,10 +12,10 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { findPostcodeCountryScope } from "@mailwoman/resolver"
-import { WOFCandidateTableLookup, WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { JSONSpliterator } from "spliterator"
 
-import { conventionCandidateDBPath, existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 
 interface Pair {
 	postcode: string
@@ -68,12 +68,12 @@ const { positionals } = parseArguments({
 	allowPositionals: true,
 })
 
-const [panelName, backendName, limitArg] = positionals
+const [panelName, limitArg] = positionals
 
 const panel = panelName ? PANELS[panelName] : null
 
-if (!panel || (backendName !== "fts" && backendName !== "candidate")) {
-	throw new Error("usage: postcode-coherence-scale.run.ts <us|fr|gb> <fts|candidate> [limit]")
+if (!panel) {
+	throw new Error("usage: postcode-coherence-scale.run.ts <us|fr|gb> [limit]")
 }
 
 const limit = limitArg ? Number(limitArg) : Infinity
@@ -90,23 +90,13 @@ function rootsFor(pair: Pair): AddressNode[] {
 }
 
 async function makeBackend(): Promise<ResolverBackend> {
-	if (backendName === "candidate") {
-		const path = conventionCandidateDBPath()
+	const path = conventionCandidateDBPath()
 
-		if (!(await pathExists(path))) throw new Error(`candidate gazetteer not found at ${path}`)
+	if (!(await pathExists(path))) throw new Error(`candidate gazetteer not found at ${path}`)
 
-		console.error(`[probe] candidate-table backend: ${path}`)
+	console.error(`[probe] candidate-table backend: ${path}`)
 
-		return new WOFCandidateTableLookup({ databasePath: path })
-	}
-
-	// The production database set exactly as `wofExtractPaths()` orders it: the FTS leg measures what a
-	// default-on mechanism would see in production, rather than what a hand-picked list shows.
-	const paths = await existingWOFDatabasePaths()
-
-	console.error(`[probe] FTS backend over ${paths.length} databases: ${paths.join(", ")}`)
-
-	return new WOFSQLitePlaceLookup({ databasePath: paths })
+	return new WOFCandidateTableLookup({ databasePath: path })
 }
 
 const backend = await makeBackend()
@@ -160,7 +150,7 @@ const regime = await leg(IMPOSSIBLE_DEFAULT)
 const coherentDefault = regime.rescued
 const fellThrough = pairs.length - coherentDefault
 
-console.log(`\n### ${panelName!.toUpperCase()} panel · ${backendName} backend · n=${pairs.length}\n`)
+console.log(`\n### ${panelName!.toUpperCase()} panel · candidate backend · n=${pairs.length}\n`)
 console.log(`| leg | default | fell through | overrides | rescued | false positives |`)
 console.log(`| --- | --- | ---: | ---: | ---: | ---: |`)
 console.log(

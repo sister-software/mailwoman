@@ -47,17 +47,9 @@ import {
 	type ServiceToken,
 } from "async-init"
 
-import type { LayerCatalog } from "#data/catalog"
 import { holdActiveSelection } from "#data/install/retention"
 import { loadBundledPlaceCountry, PlaceCountryService } from "#default/placer"
-import {
-	createResolverBackend,
-	existingWOFDatabasePaths,
-	loadCapitalIndex,
-	resolveCandidateDBPath,
-	resolveWOFDatabasePaths,
-} from "#engine/resolver-backend"
-import { $public } from "#env"
+import { createResolverBackend, loadCapitalIndex, resolveCandidateDBPath } from "#engine/resolver-backend"
 import type { GeocodeDeps } from "#geocode/core"
 import {
 	firstCoveringSource,
@@ -95,7 +87,6 @@ type OSMRegionDatabases = Awaited<ReturnType<typeof openOSMRegionDatabases>>
 export const GenerationServices = {
 	selection: createToken<ActiveSelection>("selection"),
 	candidateDB: createToken<string | null>("candidate-db"),
-	wofPaths: createToken<string[]>("wof-paths"),
 	lookup: createToken<ResolverBackend>("resolver-backend"),
 	capitals: createToken<Awaited<ReturnType<typeof loadCapitalIndex>>>("capitals"),
 	formerDivisions: createToken<FormerDivisionLookup | null>("former-divisions"),
@@ -124,25 +115,6 @@ export function registerProcessServices(
 ): void {
 	registerClassifierService(registry, options)
 	registerResolverModuleService(registry)
-}
-
-async function resolveWOFPath(
-	options: Pick<GeocodeSessionOptions, "dataRoot" | "resolveDB">,
-	catalog: LayerCatalog
-): Promise<string[]> {
-	// A pinned list (`--resolve-db` or `$MAILWOMAN_WOF_DB`) is read as given.
-	// Otherwise the active selection's WOF extracts, else the conventional set.
-	const pinned = options.resolveDB || $public.MAILWOMAN_WOF_DB ? resolveWOFDatabasePaths(options.resolveDB) : null
-	const paths = await existingWOFDatabasePaths(pinned, options.dataRoot, catalog)
-
-	if (!paths.length) {
-		throw new CommandError(
-			`geocode found no resolver database under ${options.dataRoot}. Run \`mailwoman data pull places\`, ` +
-				"set $MAILWOMAN_DATA_ROOT, or pass --candidate-db / --resolve-db."
-		)
-	}
-
-	return paths
 }
 
 /**
@@ -255,24 +227,24 @@ export function registerDataServices(
 		build: ({ selection }) => resolveCandidateDBPath(options.candidateDB, options.dataRoot, selection.catalog),
 	})
 
-	defineUnlessProvided(registry, S.wofPaths, {
-		needs: { candidateDB: S.candidateDB, selection: S.selection },
-		build: ({ candidateDB, selection }) => (candidateDB ? [] : resolveWOFPath(options, selection.catalog)),
-	})
-
 	defineUnlessProvided(registry, S.lookup, {
 		needs: {
 			mod: ResolverModuleService,
 			candidateDB: S.candidateDB,
-			wofPaths: S.wofPaths,
 			selection: S.selection,
 		},
-		build: async ({ mod, candidateDB, wofPaths, selection }) => {
+		build: async ({ mod, candidateDB, selection }) => {
+			if (!candidateDB) {
+				throw new CommandError(
+					`geocode found no candidate gazetteer (candidate.db) under ${options.dataRoot}. Run \`mailwoman data pull places\`, ` +
+						"set $MAILWOMAN_DATA_ROOT or $MAILWOMAN_CANDIDATE_DB, or pass --candidate-db."
+				)
+			}
+
 			const backend = await createResolverBackend(mod, {
 				candidateDB,
 				catalog: selection.catalog,
 				dataRoot: options.dataRoot,
-				wofPaths,
 			})
 
 			return options.resolverCache ? memoizeResolverBackend(backend, options.resolverCacheOptions) : backend

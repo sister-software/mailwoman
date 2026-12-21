@@ -23,7 +23,6 @@ import { isPresent } from "@mailwoman/core/values/objects"
 import type { ColumnMapping, EntityGeoData, GeocodeAddress, SourceRecord } from "@mailwoman/entity-resolution"
 import type { EvalGeocoder, EvalGeocoderFactory } from "@mailwoman/entity-resolution/tools/eval-geocoder"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
 import { Text } from "ink"
 
@@ -35,6 +34,7 @@ import {
 	type ParsedCommandComponent,
 	useCommandTask,
 } from "#cli-kit"
+import { resolveCandidateDBPath } from "#engine/resolver-backend"
 import { resolverDefaultCountry } from "#geocode/scope/country"
 
 /**
@@ -156,15 +156,16 @@ async function buildGeocoder(options: Options): Promise<{ geocodeAddress: Geocod
 }
 
 /**
- * Command-level wiring for the record-matcher tool geocoder (`--wof`/`--data-root`/`--locale` + model swaps).
+ * Command-level wiring for the record-matcher tool geocoder
+ * (`--candidate-db`, `--data-root`, `--locale`, and model swaps).
  */
 export interface EvalGeocoderFlags {
 	/**
-	 * WOF admin SQLite path.
+	 * Candidate gazetteer SQLite path.
 	 *
-	 * @defaultValue `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db`
+	 * @defaultValue `$MAILWOMAN_DATA_ROOT/db/wof/candidate.db`
 	 */
-	wof?: string
+	candidateDB?: string
 	/**
 	 * Per-state database root.
 	 *
@@ -188,13 +189,12 @@ export interface EvalGeocoderFlags {
 }
 
 /**
- * Build the {@link EvalGeocoderFactory} the `@mailwoman/entity-resolution/tools`
- * record-matcher tools take, pinned to a plain `WOFSQLitePlaceLookup`,
- * `defaultCountry: { country: "US", source: "caller" }`, `placeCountry: "none"`,
- * and `postcodeRepair: true` so migrated evals reproduce the retired scripts' numbers.
+ * Builds the {@link EvalGeocoderFactory} for `@mailwoman/entity-resolution/tools`.
  *
- * It is an evaluation arm, built by hand on purpose: it isolates the record matcher's
- * scores from every change to the engine a geocode session composes.
+ * It pins `WOFCandidateTableLookup`, `defaultCountry: { country: "US", source: "caller" }`,
+ * `placeCountry: "none"`, and `postcodeRepair: true`.
+ *
+ * It is an evaluation arm built by hand so record-matcher scores stay isolated from engine changes.
  */
 export function evalGeocoderFactory(flags: EvalGeocoderFlags): EvalGeocoderFactory {
 	return async (init): Promise<EvalGeocoder> => {
@@ -215,8 +215,15 @@ export function evalGeocoderFactory(flags: EvalGeocoderFlags): EvalGeocoderFacto
 			import("#geocode/layers/regions"),
 		])
 
-		const wof = flags.wof || wofDatabasePath("admin-global-priority.db")
 		const dataRoot = flags.dataRoot || dataRootPath()
+		const candidateDB = await resolveCandidateDBPath(flags.candidateDB, dataRoot)
+
+		if (!candidateDB) {
+			throw new CommandError(
+				`No candidate gazetteer (candidate.db) found under ${dataRoot}. Run \`mailwoman data pull places\`, ` +
+					"set $MAILWOMAN_CANDIDATE_DB, or pass --candidate-db."
+			)
+		}
 
 		const classifier = await NeuralAddressClassifier.loadFromWeights({
 			locale: flags.locale || DEFAULT_WEIGHTS_LOCALE,
@@ -226,7 +233,7 @@ export function evalGeocoderFactory(flags: EvalGeocoderFlags): EvalGeocoderFacto
 		})
 
 		const mod = await import("@mailwoman/resolver-wof-sqlite")
-		const lookup = new mod.WOFSQLitePlaceLookup({ databasePath: wof })
+		const lookup = new mod.WOFCandidateTableLookup({ databasePath: candidateDB })
 		const resolver = createWOFResolver(lookup)
 		const regionDatabaseProvider = await createRegionDatabaseProvider(mod, dataRoot)
 

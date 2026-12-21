@@ -87,7 +87,6 @@ Die Build-Pipelines unter `@mailwoman/gazetteer/tools/*` werden über die [`mail
 | `mailwoman gazetteer inspect sync`    | Who's On First-Daten-Repositories unter dem konfigurierten Stammverzeichnis klonen oder aktualisieren.   |
 | `mailwoman gazetteer build admin`     | Verwaltungsdaten aus WOF, Overture und GeoNames einlesen, anreichern, indizieren und überprüfen.         |
 | `mailwoman gazetteer build candidate` | Die Kandidaten-Datenbank aus Verwaltungs- und Ergänzungsebenen erstellen.                                |
-| `mailwoman gazetteer build fts`       | SQLite-Volltextsuchindizes erstellen.                                                                    |
 | `mailwoman gazetteer build fst`       | Kompakte FST-v7-Endliche-Automaten-Namensindizes (vollständiges und schlankes Decoder-Format) erstellen. |
 | `mailwoman gazetteer verify`          | Eine erstellte Gazetteer-Datenbank anhand von Manifest- und Strukturprüfungen verifizieren.              |
 

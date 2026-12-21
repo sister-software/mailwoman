@@ -280,7 +280,7 @@ const deps: MCPToolDeps = {
 		if (!adminPath) {
 			throw new Error(
 				"mailwoman_places_in_bbox: no admin gazetteer database found. Pass `admin_database_path` or place " +
-					"`admin-global-priority.db` under `$MAILWOMAN_DATA_ROOT/db/wof/` (built with `mailwoman gazetteer build admin` and `mailwoman gazetteer build fts`)."
+					"`admin-global-priority.db` under `$MAILWOMAN_DATA_ROOT/db/wof/` (built with `mailwoman gazetteer build admin`)."
 			)
 		}
 

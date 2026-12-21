@@ -51,7 +51,9 @@ export interface OAResolverEvalOptions {
 	 */
 	assembled?: boolean
 	/**
-	 * Swap the FTS backend for the byte-range candidate-table lookup (demo parity).
+	 * Candidate gazetteer SQLite path (`candidate.db`).
+	 *
+	 * @defaultValue `$MAILWOMAN_DATA_ROOT/db/wof/candidate.db`
 	 */
 	candidateDB?: string
 	/**
@@ -139,10 +141,6 @@ export interface OAResolverEvalOptions {
 	 * Unrestricted hard-filter measurement (full in-map safelist).
 	 */
 	placeCountryHardAll?: boolean
-	/**
-	 * Opt-in postal-city alias scorer on the FTS path.
-	 */
-	postalCityAliasDB?: string
 	/**
 	 * Add the `neural+anchor` row (coordinate from the postcode anchor centroid).
 	 */

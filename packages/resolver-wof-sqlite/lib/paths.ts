@@ -75,11 +75,10 @@ export const uprnDatabasePath: PathBuilder = databaseRootPath(dataRootPath())("u
 export const nsulDatabasePath: PathBuilder = databaseRootPath(dataRootPath())("nsul")
 
 /**
- * Default WOF extracts for FTS when `--wof-db` isn't provided.
+ * Default Who's On First SQLite extracts under `dataRoot`.
  *
- * Includes the global admin-priority extract plus postcode extracts.
- * The routing in `pickExtractForPlacetype` sends each postcode query to the
- * extract that claims that country.
+ * Includes the global admin-priority extract plus postcode extracts used for
+ * candidate-table builds, reverse geocoding, and inspection tooling.
  *
  * All paths are under `dataRoot`.
  * It defaults to `$MAILWOMAN_DATA_ROOT`, and callers may pass `--data-root`.
@@ -119,8 +118,7 @@ export interface WOFExtractPaths {
 	 */
 	postalcodeGeonamesTail: string
 	/**
-	 * The international postcode extract (FR/DE/ES/IT/NL and the other countries
-	 * routed here by `pickExtractForPlacetype`).
+	 * The international postcode extract (FR/DE/ES/IT/NL and other countries).
 	 */
 	postalcodeIntl: string
 	/**

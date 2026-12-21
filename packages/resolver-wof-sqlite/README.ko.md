@@ -27,11 +27,10 @@ npm install @mailwoman/resolver-wof-sqlite
 ## 빠른 시작
 
 ```ts
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: "/path/to/whosonfirst-data-admin-us-latest.db",
-	buildFTS: true,
+using lookup = new WOFCandidateTableLookup({
+	databasePath: "/path/to/candidate.db",
 })
 
 const candidates = await lookup.findPlace({
@@ -45,15 +44,11 @@ for (const place of candidates) {
 }
 ```
 
-## 다중 데이터베이스 라우팅 및 지리 필터
+## 지리 필터 및 오타 복구
 
-데이터베이스 경로 배열을 전달해 행정 데이터베이스와 우편 데이터베이스를 하나의 연결에 연결할 수 있습니다. 쿼리는 파생된 스키마 이름(`admin_*`, `postalcode_*`)을 기준으로 placetype에 따라 자동 라우팅되며, `schemaName`과 `placetypes` 항목을 명시적으로 지정할 수도 있습니다.
+`WOFCandidateTableLookup`은 단일 `candidate.db` 파일에서 행정 지명, 외래 지명, 우편 도시 별칭 및 우편번호를 조회하며 `candidate_del1` 오타 복구와 선택적 `near`/`bbox` 필터링을 제공합니다.
 
 ```ts
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: ["/data/whosonfirst-data-admin-us-latest.db", "/data/whosonfirst-data-postalcode-us-latest.db"],
-})
-
 const near = await lookup.findPlace({
 	text: "Springfield",
 	placetype: "locality",
@@ -61,22 +56,17 @@ const near = await lookup.findPlace({
 })
 ```
 
-거리 가중치와 선택적 반경 제한을 위해 `near`로 결과를 필터링하거나, R*Tree 경계 상자 교차 검색을 위해 `bbox`를 전달할 수 있습니다. 일반 쿼리 토큰은 구문 일치를 수행하며, 끝에 `*`를 붙이면 FTS5 접두사 검색(예: `"902*"`)을 실행합니다.
+## 역지오코딩용 `place_bbox` 인덱스 구축
 
-## FTS5 인덱스 구축
-
-원본 Who's On First SQLite 배포본에는 FTS5 인덱스가 포함되어 있지 않습니다. `mailwoman gazetteer build fts <path>` 또는 코드를 통해 `place_search`와 `place_bbox`를 한 번 구축하세요:
+원본 Who's On First SQLite 배포본에는 `place_bbox` R*Tree 인덱스가 포함되어 있지 않습니다. `mailwoman gazetteer build admin`이 이를 자동으로 생성하며, 코드를 통해 직접 구축할 수도 있습니다:
 
 ```ts
-import { DatabaseSync } from "node:sqlite"
-
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-using db = new DatabaseSync("/path/to/wof.db")
+using db = new DatabaseClient("/path/to/admin-global-priority.db")
 const { created, indexedRows } = buildPlaceSearchFTS(db)
 ```
-
-`WOFSQLitePlaceLookup`은 생성 시 `spr` 테이블을 가진 모든 데이터베이스에 `place_search` 테이블과 라우팅 가능한 스키마 이름이 함께 존재하는지 확인하며, 조용히 빈 결과를 반환하는 대신 즉시 오류를 발생시킵니다.
 
 ## 추가 기능
 
@@ -90,7 +80,7 @@ const { created, indexedRows } = buildPlaceSearchFTS(db)
 | `@mailwoman/resolver-wof-sqlite/fst`                       | 오프라인 자동 완성과 디코더 사전 확률을 위한 FST v7 리더 및 직렬화기 |
 | `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup` | Node, 브라우저, Worker에서 공유되는 비동기 키 기반 주소 지점 리더    |
 
-각 `WOFSQLitePlaceLookup`은 직렬화된 `node:sqlite` 연결 하나를 소유합니다. 동시 처리 서버에서는 워커나 풀 슬롯마다 하나의 조회 인스턴스를 생성하세요.
+각 `WOFCandidateTableLookup`은 직렬화된 `node:sqlite` 연결 하나를 소유합니다. 동시 처리 서버에서는 워커나 풀 슬롯마다 하나의 조회 인스턴스를 생성하세요.
 
 ## 데이터 출처 표기
 

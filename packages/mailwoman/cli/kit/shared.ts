@@ -9,7 +9,6 @@
 import { formatAsCountryISO2, type CountryISO2 } from "@mailwoman/codex/country"
 import { formatAsUSStateAbbreviation, type USStateAbbreviation } from "@mailwoman/codex/us"
 // Subpath imports from core keep each command's dependency graph small.
-import { errorMessage } from "@mailwoman/core/errors/schema"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError, formatCommandError } from "@mailwoman/core/scripting/command"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
@@ -393,21 +392,5 @@ export async function loadClassifierTolerant(
 		)
 
 		return null
-	}
-}
-
-/**
- * Returns the WOF admin database path a command reads, from its `--resolve-db` value or `$MAILWOMAN_WOF_DB`.
- *
- * A missing path becomes a {@linkcode CommandError} with the resolver's message.
- * The CLI prints a `CommandError` as guidance rather than as a stack.
- */
-export async function requireCommandWOFPath(options: { resolveDB?: string }): Promise<string> {
-	const { requireWOFPath } = await import("#engine/resolver-backend")
-
-	try {
-		return await requireWOFPath(options.resolveDB)
-	} catch (error) {
-		throw new CommandError(errorMessage(error), { cause: error })
 	}
 }

@@ -6,19 +6,18 @@ import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { describe, expect, test } from "vitest"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 import { mailwomanCLIPath } from "#package/metadata"
 
 const cliBin = await mailwomanCLIPath()
 
-const DEFAULT_WOF_PATH = wofDatabasePath("whosonfirst-data-admin-us-latest.db")
-const wofPath = $public.MAILWOMAN_WOF_DB ?? DEFAULT_WOF_PATH.toString()
-const hasWOFDB = await pathExists(wofPath)
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
+const hasCandidateDB = await pathExists(candidatePath)
 // oxlint-disable-next-line vitest/valid-title, vitest/valid-describe-callback -- an aliased describe. the title and callback arrive where it is invoked
-const describeIfWOF = describe.skipIf(!hasWOFDB)
+const describeIfCandidate = describe.skipIf(!hasCandidateDB)
 
 describe("npx mailwoman parse --resolve error paths", { timeout: 30_000 }, () => {
 	test("--resolve with no gazetteer at all exits non-zero with a clear message", async () => {
@@ -27,17 +26,17 @@ describe("npx mailwoman parse --resolve error paths", { timeout: 30_000 }, () =>
 				env: childEnv({ MAILWOMAN_WOF_DB: "", MAILWOMAN_CANDIDATE_DB: "none" }),
 			})
 		).rejects.toMatchObject({
-			stdout: expect.stringMatching(/No WOF database configured/),
+			stdout: expect.stringMatching(/No candidate gazetteer/),
 		})
 	})
 })
 
-describeIfWOF(`npx mailwoman parse --neural --resolve against ${wofPath}`, () => {
+describeIfCandidate(`npx mailwoman parse --neural --resolve against ${candidatePath}`, () => {
 	test("emits resolver-decorated XML for a known US locality", async () => {
 		const result = await runFile(
 			"node",
 			[cliBin, "parse", "--neural", "--resolve", "--format", "xml", "Springfield, Illinois"],
-			{ env: childEnv({ MAILWOMAN_WOF_DB: wofPath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
+			{ env: childEnv({ MAILWOMAN_CANDIDATE_DB: candidatePath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
 		)
 
 		expect(result.stdout).toContain("<address raw=")
@@ -48,11 +47,21 @@ describeIfWOF(`npx mailwoman parse --neural --resolve against ${wofPath}`, () =>
 		expect(result.stdout).toMatch(/lon="-?\d+\.\d+"/)
 	}, 60_000)
 
-	test("respects --resolve-db explicit path override (matches env default)", async () => {
+	test("respects --candidate-db explicit path override (matches env default)", async () => {
 		const result = await runFile(
 			"node",
-			[cliBin, "parse", "--neural", "--resolve", "--resolve-db", wofPath, "--format", "xml", "Springfield, Illinois"],
-			{ env: childEnv({ NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
+			[
+				cliBin,
+				"parse",
+				"--neural",
+				"--resolve",
+				"--candidate-db",
+				candidatePath,
+				"--format",
+				"xml",
+				"Springfield, Illinois",
+			],
+			{ env: childEnv({ MAILWOMAN_CANDIDATE_DB: "none", NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
 		)
 
 		expect(result.stdout).toContain("<address raw=")
@@ -75,7 +84,7 @@ describeIfWOF(`npx mailwoman parse --neural --resolve against ${wofPath}`, () =>
 		const result = await runFile(
 			"node",
 			[cliBin, "parse", "--resolve", "--candidates", "5", "--format", "xml", "Springfield, Illinois"],
-			{ env: childEnv({ MAILWOMAN_WOF_DB: wofPath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
+			{ env: childEnv({ MAILWOMAN_CANDIDATE_DB: candidatePath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
 		)
 
 		expect(result.stdout).toContain("<address raw=")
@@ -89,7 +98,7 @@ describeIfWOF(`npx mailwoman parse --neural --resolve against ${wofPath}`, () =>
 		const result = await runFile(
 			"node",
 			[cliBin, "parse", "--resolve", "--candidates", "3", "--format", "json", "Springfield, Illinois"],
-			{ env: childEnv({ MAILWOMAN_WOF_DB: wofPath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
+			{ env: childEnv({ MAILWOMAN_CANDIDATE_DB: candidatePath, NODE_NO_WARNINGS: "1" }), maxBuffer: 4 * 1024 * 1024 }
 		)
 
 		const tree = parseJSONStrict<Record<string, unknown>>(stripAnsiSpinner(result.stdout))
@@ -113,7 +122,7 @@ describeIfWOF(`npx mailwoman parse --neural --resolve against ${wofPath}`, () =>
 
 	test("without --candidates, JSON stays libpostal-flat (no tree shape leak)", async () => {
 		const result = await runFile("node", [cliBin, "parse", "--resolve", "--format", "json", "Springfield"], {
-			env: childEnv({ MAILWOMAN_WOF_DB: wofPath, NODE_NO_WARNINGS: "1" }),
+			env: childEnv({ MAILWOMAN_CANDIDATE_DB: candidatePath, NODE_NO_WARNINGS: "1" }),
 			maxBuffer: 4 * 1024 * 1024,
 		})
 

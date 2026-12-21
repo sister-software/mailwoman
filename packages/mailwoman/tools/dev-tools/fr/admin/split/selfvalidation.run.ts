@@ -41,6 +41,7 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { collectResolved, mostSpecific } from "#tools/eval-harness/oa/resolver/tree-hits"
 import { v0RecordToTree } from "#tools/eval-harness/parity/v0-tree-adapter"
 /**
@@ -49,14 +50,20 @@ import { v0RecordToTree } from "#tools/eval-harness/parity/v0-tree-adapter"
 const MIN_COLLISION_REDUCTION = 5
 
 const { values: rawValues } = parseArguments({
-	options: { db: { type: "string" }, n: { type: "string" }, out: { type: "string" } },
+	options: {
+		"candidate-db": { type: "string" },
+		db: { type: "string" },
+		n: { type: "string" },
+		out: { type: "string" },
+	},
 	allowPositionals: true,
 })
 
 // Typed view: strict:false loosens TS inference, but declared options always parse to their schema type.
-const values = rawValues as { db?: string; n?: string; out?: string }
+const values = rawValues as { "candidate-db"?: string; db?: string; n?: string; out?: string }
 
 const DB = resolvePath(values["db"] || wofDatabasePath("admin-global-priority.db"))
+const CANDIDATE_DB = resolvePath(values["candidate-db"] || conventionCandidateDBPath())
 /**
  * Per stratum.
  */
@@ -96,8 +103,8 @@ const shuffled = [...rows].toSorted((a, b) => ((a.id * 2_654_435_761) % 1e9) - (
 const collision = shuffled.filter((r) => r.collisionCount > 1).slice(0, N)
 const unique = shuffled.filter((r) => r.collisionCount === 1).slice(0, N)
 
-const { WOFSQLitePlaceLookup } = await import("@mailwoman/resolver-wof-sqlite")
-using backend = new WOFSQLitePlaceLookup({ databasePath: DB })
+const { WOFCandidateTableLookup } = await import("@mailwoman/resolver-wof-sqlite")
+using backend = new WOFCandidateTableLookup({ databasePath: CANDIDATE_DB })
 const resolver = createWOFResolver(backend)
 const resolveOpts = { defaultCountry: { country: "FR", source: "caller" as const } }
 

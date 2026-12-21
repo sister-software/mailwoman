@@ -108,10 +108,10 @@ describe("Loud weights fallback — weights ABSENT (non-interactive / piped stdi
 		expect(result["input"]).toBe(ADDRESS)
 	}, 30_000)
 
-	test("--resolve (no WOF DB): the previously-SILENT path emits the weights warning to stderr", async () => {
+	test("--resolve (no candidate DB): the previously-SILENT path emits the weights warning to stderr", async () => {
 		const { stderr } = await runCLI(
 			["parse", "--locale", ABSENT_LOCALE, "--resolve", ADDRESS],
-			absentEnv({ MAILWOMAN_WOF_DB: "" })
+			absentEnv({ MAILWOMAN_WOF_DB: "", MAILWOMAN_CANDIDATE_DB: "none" })
 		)
 
 		expect(stderr).toContain("neural weights not found")
@@ -188,15 +188,14 @@ describe("— the interactive/declined degraded banner is unchanged (check)", ()
 	}, 30_000)
 })
 
-const DEFAULT_WOF_PATH = wofDatabasePath("whosonfirst-data-admin-us-latest.db")
-const wofPath = $public.MAILWOMAN_WOF_DB || DEFAULT_WOF_PATH.toString()
-const hasWOFDB = await pathExists(wofPath)
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB || wofDatabasePath("candidate.db").toString()
+const hasCandidateDB = await pathExists(candidatePath)
 
-describe.skipIf(!hasWOFDB)("Loud weights fallback — --resolve degraded end-to-end (WOF DB present)", () => {
+describe.skipIf(!hasCandidateDB)("Loud weights fallback — --resolve degraded end-to-end (candidate DB present)", () => {
 	test("missing weights + --resolve: warns on stderr, resolver-decorated output on stdout, exit 0", async () => {
 		const { stdout, stderr, code } = await runCLI(
-			["parse", "--locale", ABSENT_LOCALE, "--resolve", "--resolve-db", wofPath, ADDRESS],
-			absentEnv({ MAILWOMAN_WOF_DB: wofPath })
+			["parse", "--locale", ABSENT_LOCALE, "--resolve", "--candidate-db", candidatePath, ADDRESS],
+			absentEnv({ MAILWOMAN_CANDIDATE_DB: candidatePath })
 		)
 
 		expect(code).toBe(0)

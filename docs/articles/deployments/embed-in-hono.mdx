@@ -25,7 +25,7 @@ npm install mailwoman @mailwoman/api @mailwoman/api-kit hono
 
 ## 1. Create the shared engine once at startup
 
-`createServeEngine` from `mailwoman/engine/api` loads the neural weights and opens any databases found under `$MAILWOMAN_DATA_ROOT` (or `$MAILWOMAN_CANDIDATE_DB` / `$MAILWOMAN_WOF_DB`) once at process boot. Build a reusable module so your routes share one loaded model and SQLite pool:
+`createServeEngine` from `mailwoman/engine/api` loads the neural weights and opens the candidate gazetteer (`candidate.db`) and optional data layers found under `$MAILWOMAN_DATA_ROOT` (or `$MAILWOMAN_CANDIDATE_DB`) once at process boot. Build a reusable module so your routes share one loaded model and SQLite pool:
 
 ```ts
 import { createMailwomanAPI, MAILWOMAN_API_DOC_INFO } from "@mailwoman/api"

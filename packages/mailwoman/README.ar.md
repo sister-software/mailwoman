@@ -137,7 +137,7 @@ npm install @mailwoman/resolver-wof-sqlite
 npm install @mailwoman/neural-weights-fr-fr
 ```
 
-برمجيًا، اجمع بين `WOFSQLitePlaceLookup` (من `@mailwoman/resolver-wof-sqlite`) و`createWOFResolver` (من `@mailwoman/resolver`) ومرّر المحلّل إلى `createRuntimePipeline` من `mailwoman/engine/runtime-pipeline`. عندها تحتوي الجذور المحلولة في `result.tree` على `placeID` وإحداثيات.
+برمجيًا، اجمع بين `WOFCandidateTableLookup` (من `@mailwoman/resolver-wof-sqlite`) و`createWOFResolver` (من `@mailwoman/resolver`) ومرّر المحلّل إلى `createRuntimePipeline` من `mailwoman/engine/runtime-pipeline`. عندها تحتوي الجذور المحلولة في `result.tree` على `placeID` وإحداثيات.
 
 عندما لا تتطابق أي طبقة لنقاط العناوين أو الاستيفاء على مستوى الشوارع، تتبع عملية الحل تدرجًا إداريًا للإحداثيات مضبوطًا وفق جغرافية كل بلد:
 

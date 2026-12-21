@@ -11,7 +11,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
 import { allRows } from "@mailwoman/core/utils"
-import { jaroWinkler, levenshteinSimilarity } from "@mailwoman/match/comparators"
+import { jaroWinkler, levenshteinSimilarity, oneEditDistance } from "@mailwoman/match/comparators"
 import { partitionByContainment } from "@mailwoman/resolver"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
@@ -24,13 +24,7 @@ import {
 	type IntervalLabel,
 } from "#candidate/ancestors/schema"
 import { readGazetteerCoverageManifest } from "#candidate/coverage-manifest"
-import {
-	CANDIDATE_DEL1_MAX_LENGTH,
-	CANDIDATE_DEL1_TABLE,
-	del1Keys,
-	firstCodePoint,
-	isWithinOneEdit,
-} from "#candidate/del1/keys"
+import { CANDIDATE_DEL1_MAX_LENGTH, CANDIDATE_DEL1_TABLE, del1Keys, firstCodePoint } from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
 import {
@@ -618,7 +612,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			if (nk === nameKey || matched.has(nk)) continue
 
-			if (!isWithinOneEdit(nameKey, nk)) continue
+			if (oneEditDistance(nameKey, nk) > 1) continue
 
 			if (!hasCountryEvidence && firstCodePoint(nk) !== queryFirst) continue
 

@@ -100,14 +100,14 @@ after the battery rather than as a side effect of a build.
 command (#1493); `fst-global-priority.bin` is retired (RELEASING.md), so the freshness check in step 5
 names only artifacts a command can regenerate.
 
-### 4. Build the `place_bbox` R*Tree and FTS index, plus the polygon sidecar
+### 4. Build the polygon sidecar
 
-After building or swapping `admin-global-priority.db` and `candidate.db`, build the `place_bbox` R*Tree
-(used by `WOFReverseGeocoder`, `placesIntersecting`, and `mailwoman_places_in_bbox`) and rebuild the
-`wof-polygons.db` sidecar so its `layer_manifest` stamps the live admin and candidate MD5s:
+`mailwoman gazetteer build admin` builds the `place_bbox` R*Tree (used by `WOFReverseGeocoder`,
+`placesIntersecting`, and `mailwoman_places_in_bbox`). After building or swapping
+`admin-global-priority.db` and `candidate.db`, rebuild the `wof-polygons.db` sidecar so its
+`layer_manifest` stamps the live admin and candidate MD5s:
 
 ```sh
-node packages/mailwoman/out/cli/main.js gazetteer build fts $MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db
 node packages/mailwoman/out/cli/main.js gazetteer build polygons \
   --admin $MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db \
   --candidate $MAILWOMAN_DATA_ROOT/db/wof/candidate.db \

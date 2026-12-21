@@ -320,9 +320,8 @@ export interface AddressPointLookup {
  * `uncertaintyM` states the estimate's radius in meters.
  *
  * A structural mirror of `InterpolatedHit` in `resolver-wof-sqlite/labels/street/interpolation.ts`.
- * Keep this a subset of that shape so the concrete `StreetInterpolator`
- * and `AddressPointInterpolator` satisfy {@link InterpolationLookup} with no adapter,
- * following the {@link AddressPointHit} precedent.
+ * Keep this a subset of that shape so `StreetInterpolator` satisfies {@link InterpolationLookup}
+ * with no adapter, following {@link AddressPointHit}.
  */
 export interface InterpolatedPointHit {
 	lat: number

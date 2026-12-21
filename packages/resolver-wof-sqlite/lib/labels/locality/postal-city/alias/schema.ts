@@ -3,8 +3,8 @@
 
 /**
  *   Typed schema for the postal-city alias table (`postal-city-alias-<cc>.db`,
- *   built by `scripts/build-postal-city-alias.ts`) — the one declaration of the columns
- *   shared by the builder and the reader ({@link WOFPostalCityAliasLookup}).
+ *   built by `mailwoman gazetteer postal alias`) — the one declaration of the columns
+ *   shared by the alias builder and the `postal_city_candidate` builder.
  *
  *   Like {@link CandidateTable}, the interface is a Kysely `Database` interface plus the table
  *   DDL as a string, so a column rename in the builder is a compile error in the reader.

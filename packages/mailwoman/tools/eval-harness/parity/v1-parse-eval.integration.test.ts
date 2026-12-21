@@ -24,13 +24,13 @@ import { resolveWeights } from "@mailwoman/neural/weights"
 import { normalize } from "@mailwoman/normalize"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver, finestResolvedCoordinate, isImplausibleResolution } from "@mailwoman/resolver"
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { v0RecordToTree } from "#tools/eval-harness/parity/v0-tree-adapter"
 
 /**
@@ -76,10 +76,9 @@ interface ParityFixture {
 const STREET_TAGS = ["street_prefix", "street", "street_prefix_particle", "street_suffix"]
 
 /**
- * WOF databases the parity fixtures resolve against.
+ * Candidate gazetteer database the parity fixtures resolve against.
  */
-const ADMIN_DB = wofDatabasePath("admin-global-priority.db")
-const POSTCODE_DB = wofDatabasePath("postcode-locality-intl.db")
+const CANDIDATE_DB = conventionCandidateDBPath()
 
 const fold = (s: string) => s.toLowerCase().replaceAll(/\s+/g, " ").trim()
 
@@ -94,7 +93,7 @@ async function weightsPresent(): Promise<boolean> {
 	}
 }
 
-const gazetteerPresent = async () => (await pathExists(ADMIN_DB)) && (await pathExists(POSTCODE_DB))
+const gazetteerPresent = async () => pathExists(CANDIDATE_DB)
 
 /**
  * Assemble the folded value of `tags` from a parsed tree, in document order.
@@ -138,7 +137,7 @@ describe.skipIf(!(await weightsPresent()) || !(await gazetteerPresent()))(
 		test("neural resolution is coordinate-safe and the garbage tail is bounded by the plausibility guard", async () => {
 			const rulesGolden = await loadRulesGolden()
 			const neural = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
-			using backend = new WOFSQLitePlaceLookup({ databasePath: [resolvePath(ADMIN_DB), resolvePath(POSTCODE_DB)] })
+			using backend = new WOFCandidateTableLookup({ databasePath: resolvePath(CANDIDATE_DB) })
 			const resolver = createWOFResolver(backend)
 
 			const fixtures = await JSONSpliterator.fromAsync<ParityFixture>(

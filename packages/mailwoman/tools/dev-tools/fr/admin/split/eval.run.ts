@@ -30,11 +30,10 @@ import { mean } from "@mailwoman/core/utils"
 import { prettyJSON } from "@mailwoman/core/values/json"
 import { parseWordConsistencyEnv } from "@mailwoman/neural"
 import { stripCombiningMarks } from "@mailwoman/normalize"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { PathBuilder } from "path-ts"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 import { collectResolved, type Resolved } from "#tools/eval-harness/oa/resolver/tree-hits"
 
@@ -46,6 +45,7 @@ const MAX_REGION_CODE_LENGTH = 4
 const { values: args } = parseArguments({
 	options: {
 		"anchor-lookup": { type: "string" },
+		"candidate-db": { type: "string" },
 		"default-country": { type: "string" },
 		"dump-rows": { type: "string" },
 		golden: { type: "string" },
@@ -54,7 +54,6 @@ const { values: args } = parseArguments({
 		"model-card": { type: "string" },
 		out: { type: "string" },
 		tokenizer: { type: "string" },
-		"wof-db": { type: "string" },
 		// Tri-state pins.
 		// The positive flag pins a behavior on.
 		// The `--no-*`/inverse flag pins it off.
@@ -161,12 +160,9 @@ const FR_CENTROID = { lat: 46.6, lon: 2.5 }
 async function main() {
 	const goldenPath = args["golden"] || tempRootPath("reg", "fr-admin-split-golden.jsonl")
 	const label = args["label"] || "model"
-	// Comma-separated multi-extract support: postcodeConsistency needs a resolvable postcode node.
-	// That requires a postalcode extract alongside the admin DB.
-	const wofDBArg = PathBuilder.from(args["wof-db"] || wofDatabasePath("admin-global-priority.db"))
-	const wofDB = wofDBArg.includes(",") ? wofDBArg.split(",") : wofDBArg
+	const candidateDB = args["candidate-db"] || conventionCandidateDBPath()
 
-	const [{ WOFSQLitePlaceLookup }, { createScorer }, { createWOFResolver }, { loadBundledPlaceCountry }] =
+	const [{ WOFCandidateTableLookup }, { createScorer }, { createWOFResolver }, { loadBundledPlaceCountry }] =
 		await Promise.all([
 			import("@mailwoman/resolver-wof-sqlite"),
 			import("@mailwoman/neural/classifier/scorer"),
@@ -192,11 +188,7 @@ async function main() {
 	const pin = (on: keyof typeof args, off: keyof typeof args): "on" | "off" | "library-default" =>
 		args[on] === true ? "on" : args[off] === true ? "off" : "library-default"
 
-	const officialNameExact = args["official-name-exact"] === true
-
-	const resolver = createWOFResolver(
-		new WOFSQLitePlaceLookup({ databasePath: wofDB }, officialNameExact ? { officialNameExact } : null)
-	)
+	const resolver = createWOFResolver(new WOFCandidateTableLookup({ databasePath: candidateDB }))
 
 	const normalizeCasePin = pin("normalize-case", "raw-case")
 	// `--default-country none` = unscoped resolution (no country prior at all).

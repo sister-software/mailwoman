@@ -64,9 +64,7 @@ import {
 /**
  * ISO-3166-1 alpha-2 stamped on every row.
  *
- * Northern Ireland is part of the United Kingdom.
- * `pickExtractForPlacetype` routes on country, so the postcode area (`BT`) must include
- * the distinction between Northern Ireland and Great Britain.
+ * Northern Ireland is part of the United Kingdom, so its postcode area (`BT`) uses `GB`.
  */
 const COUNTRY = "GB"
 

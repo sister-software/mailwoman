@@ -87,7 +87,6 @@ hierarchyAncestorsInAnyBranch(5, branches) // Map { 1 => "country", 2 => "region
 | `mailwoman gazetteer inspect sync`    | 설정된 루트 아래에 Who's On First 데이터 저장소를 복제하거나 갱신합니다.            |
 | `mailwoman gazetteer build admin`     | WOF, Overture 및 GeoNames 행정 데이터를 수집, 보강, 색인화하고 검증합니다.          |
 | `mailwoman gazetteer build candidate` | 행정 및 보조 레이어로부터 후보 데이터베이스를 구축합니다.                           |
-| `mailwoman gazetteer build fts`       | SQLite 전문 검색 색인을 구축합니다.                                                 |
 | `mailwoman gazetteer build fst`       | 간결한 FST v7 유한 상태 이름 색인(전체 형식 및 디코더 전용 경량 형식)을 구축합니다. |
 | `mailwoman gazetteer verify`          | 구축된 지명 사전 데이터베이스를 매니페스트 및 구조 검사로 검증합니다.               |
 

@@ -10,6 +10,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { ScorerOverrides } from "@mailwoman/neural/classifier/scorer"
 import { createWOFResolver } from "@mailwoman/resolver"
 
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { buildLocalityMatcher } from "#tools/eval-harness/oa/resolver/admin-match"
 import type { OAResolverEvalOptions } from "#tools/eval-harness/oa/resolver/options"
 import type { LookupCensus } from "#tools/eval-harness/oa/resolver/profile"
@@ -85,43 +86,20 @@ export async function buildParseRig(
 		reportError('[scorer] anchor channel ABLATED (--anchor-off → overrides.anchor="off", #887 declared ablation)')
 	}
 
-	// `--candidate-db <candidate.db>` swaps the FTS backend for the byte-range
-	// candidate-table lookup (the same backend + ranking the browser demo uses).
-	// This is the "CLI matches demo" check: run the eval both ways and confirm US
-	// locality/coord don't regress before defaulting the CLI to it.
-	const candidateDB = options.candidateDB || ""
-	// `--postal-city-alias-db <db>` attaches the opt-in postal-city alias scorer on the
-	// FTS path: a user-typed postal city resolves to its geographic locality.
-	// Run the eval with and without to measure the difference.
-	// No-op on the candidate backend (it folds aliases at build time).
-	const postalCityAliasDB = options.postalCityAliasDB || ""
+	const candidateDB = options.candidateDB || conventionCandidateDBPath()
 
-	const { WOFSQLitePlaceLookup, WOFCandidateTableLookup, WOFPostalCityAliasLookup } =
-		await import("@mailwoman/resolver-wof-sqlite")
+	const { WOFCandidateTableLookup } = await import("@mailwoman/resolver-wof-sqlite")
 
-	const postalCityAliases = postalCityAliasDB ? new WOFPostalCityAliasLookup({ databasePath: postalCityAliasDB }) : null
+	const backend = new WOFCandidateTableLookup({ databasePath: candidateDB })
 
-	const backend = candidateDB
-		? new WOFCandidateTableLookup({ databasePath: candidateDB })
-		: new WOFSQLitePlaceLookup({
-				databasePath: wofPaths.length === 1 ? wofPaths[0]! : wofPaths,
-				postalCityAliases,
-			})
-
-	if (candidateDB) {
-		reportError(`[backend] candidate-table lookup over ${candidateDB} (demo-parity ranking)`)
-	}
-
-	if (postalCityAliases) {
-		reportError(`[backend] postal-city alias scorer enabled (#475): ${postalCityAliasDB}`)
-	}
+	reportError(`[backend] candidate-table lookup over ${candidateDB}`)
 
 	// Under `profileJSON`, count the gazetteer queries each row costs
 	// and the queries that repeat an earlier key.
 	// These counts distinguish a high call rate from repeated queries.
 	// The two patterns require different fixes.
 	// The proxy binds every method to the real backend.
-	// `WOFSQLitePlaceLookup` holds private fields.
+	// `WOFCandidateTableLookup` holds private fields.
 	// Its methods cannot read them when called with the proxy as `this`.
 	const lookupCensus: LookupCensus | null = options.profileJSON || "" ? { calls: 0, keys: new Set<string>() } : null
 	const lookupMemo = (options.lookupMemo ?? false) ? new Map<string, Promise<unknown>>() : null

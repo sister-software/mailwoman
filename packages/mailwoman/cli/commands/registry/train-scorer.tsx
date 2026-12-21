@@ -42,7 +42,7 @@ export const spec = {
 		out: { type: "string", description: "Output module" },
 		locale: { type: "string", default: "en-US", description: "Weights locale" },
 		date: { type: "string", description: "Date of model fitting" },
-		wof: { type: "string", description: "WOF database" },
+		"candidate-db": { type: "string", description: "Candidate gazetteer database" },
 		"data-root": { type: "string", description: "Per-state database root" },
 	},
 } as const satisfies CommandSpec
@@ -61,7 +61,7 @@ async function runVariant(variant: Variant, options: Options): Promise<{ out: st
 	const { evalGeocoderFactory } = await import("#commands/registry/run")
 
 	const createGeocoder = evalGeocoderFactory({
-		wof: options.wof,
+		candidateDB: options.candidateDB,
 		dataRoot: options.dataRoot,
 		locale: options.locale,
 	})

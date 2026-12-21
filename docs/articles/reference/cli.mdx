@@ -221,17 +221,17 @@ mailwoman parse [options] <address...>
 
 - `<address...>` (required) — Formatted postal address
 
-| Flag                | Type                                    | Default | Description                      |
-| ------------------- | --------------------------------------- | ------- | -------------------------------- |
-| `--debug`           | boolean                                 | `false` | Enable verbose output            |
-| `--input-mode`      | `fragmented` \| `formatted`             | —       | Input register                   |
-| `--locale`          | string                                  | `en-US` | BCP-47 locale                    |
-| `--default-country` | string                                  | —       | Resolver country scope           |
-| `--format`          | `json` \| `tuple` \| `xml` \| `outline` | `json`  | Output projection                |
-| `--resolve`         | boolean                                 | `false` | Resolve parsed nodes against WOF |
+| Flag                | Type                                    | Default | Description                               |
+| ------------------- | --------------------------------------- | ------- | ----------------------------------------- |
+| `--debug`           | boolean                                 | `false` | Enable verbose output                     |
+| `--input-mode`      | `fragmented` \| `formatted`             | —       | Input register                            |
+| `--locale`          | string                                  | `en-US` | BCP-47 locale                             |
+| `--default-country` | string                                  | —       | Resolver country scope                    |
+| `--format`          | `json` \| `tuple` \| `xml` \| `outline` | `json`  | Output projection                         |
+| `--resolve`         | boolean                                 | `false` | Resolve parsed nodes against candidate.db |
 
 <details>
-<summary>Additional and advanced flags (12)</summary>
+<summary>Additional and advanced flags (13)</summary>
 
 | Flag                          | Type                         | Default | Description                                                                       |
 | ----------------------------- | ---------------------------- | ------- | --------------------------------------------------------------------------------- |
@@ -243,7 +243,8 @@ mailwoman parse [options] <address...>
 | `--model`                     | string                       | —       | Explicit model path                                                               |
 | `--tokenizer`                 | string                       | —       | Explicit tokenizer path                                                           |
 | `--policy`                    | string[]                     | —       | Repeatable component policy override, &lt;component&gt;=&lt;neural_only\|both&gt; |
-| `--resolve-db`                | string                       | —       | WOF SQLite distribution                                                           |
+| `--candidate-db`              | string                       | —       | Candidate gazetteer database                                                      |
+| `--resolve-db`                | string                       | —       | WOF SQLite distribution for FST prior                                             |
 | `--no-street-evidence-rerank` | boolean                      | `true`  | Rerank street from atlas evidence                                                 |
 | `--candidates`                | number                       | —       | Alternative resolutions per node                                                  |
 | `--benchmark`                 | number                       | —       | Benchmark iteration count                                                         |
@@ -734,7 +735,7 @@ mailwoman registry scorer-eval [options] <kind>
 | Flag                    | Type    | Default | Description                      |
 | ----------------------- | ------- | ------- | -------------------------------- |
 | `--sources`             | string  | —       | Record-matcher sources directory |
-| `--wof`                 | string  | —       | WOF admin SQLite path            |
+| `--candidate-db`        | string  | —       | Candidate gazetteer SQLite path  |
 | `--data-root`           | string  | —       | Per-state database root          |
 | `--out-md`              | string  | —       | Markdown report path             |
 | `--state`               | string  | —       | State filter                     |
@@ -778,19 +779,19 @@ mailwoman registry train-scorer [options] <variant>
 <details>
 <summary>Show all 11 flags</summary>
 
-| Flag              | Type   | Default | Description             |
-| ----------------- | ------ | ------- | ----------------------- |
-| `--sources`       | string | —       | Record-matcher sources  |
-| `--state`         | string | —       | State filter            |
-| `--npis`          | number | —       | NPIs sampled            |
-| `--cap`           | number | —       | Facility cap            |
-| `--cost`          | number | —       | Negative-class weight   |
-| `--precision-bar` | number | —       | Held-out precision bar  |
-| `--out`           | string | —       | Output module           |
-| `--locale`        | string | `en-US` | Weights locale          |
-| `--date`          | string | —       | Date of model fitting   |
-| `--wof`           | string | —       | WOF database            |
-| `--data-root`     | string | —       | Per-state database root |
+| Flag              | Type   | Default | Description                  |
+| ----------------- | ------ | ------- | ---------------------------- |
+| `--sources`       | string | —       | Record-matcher sources       |
+| `--state`         | string | —       | State filter                 |
+| `--npis`          | number | —       | NPIs sampled                 |
+| `--cap`           | number | —       | Facility cap                 |
+| `--cost`          | number | —       | Negative-class weight        |
+| `--precision-bar` | number | —       | Held-out precision bar       |
+| `--out`           | string | —       | Output module                |
+| `--locale`        | string | `en-US` | Weights locale               |
+| `--date`          | string | —       | Date of model fitting        |
+| `--candidate-db`  | string | —       | Candidate gazetteer database |
+| `--data-root`     | string | —       | Per-state database root      |
 
 </details>
 
@@ -835,7 +836,7 @@ Two commands intentionally exit `0` when optional assets are absent:
 
 ## Repository build and training groups
 
-The CLI defines 171 additional commands across 14 internal groups for building datasets and training models from repository inputs.
+The CLI defines 170 additional commands across 14 internal groups for building datasets and training models from repository inputs.
 
 | Group                 | Commands | Purpose                                                                               |
 | --------------------- | -------- | ------------------------------------------------------------------------------------- |
@@ -844,7 +845,7 @@ The CLI defines 171 additional commands across 14 internal groups for building d
 | `mailwoman dev`       | 13       | Repository maintenance: source generation, fixture capture, lint passes.              |
 | `mailwoman eval`      | 27       | Runs the evaluations that decide whether a model ships.                               |
 | `mailwoman filer`     | 2        | Record-linkage evaluation over regulatory filings.                                    |
-| `mailwoman gazetteer` | 71       | Builds every gazetteer artifact, including the candidate and admin databases.         |
+| `mailwoman gazetteer` | 70       | Builds every gazetteer artifact, including the candidate and admin databases.         |
 | `mailwoman gnaf`      | 1        | Assembles the Australian G-NAF address register.                                      |
 | `mailwoman placer`    | 5        | Trains and evaluates the coarse country placer.                                       |
 | `mailwoman release`   | 4        | Stages model weights for a release and admin-merges a pull request behind its guards. |

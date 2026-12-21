@@ -85,8 +85,9 @@ Options:
   \-\-tokenizer <string>             Explicit tokenizer path
   \-\-policy <string>                Repeatable component policy override,
                                    <component>=<neural_only|both>
-  \-\-resolve                        Resolve parsed nodes against WOF
-  \-\-resolve\-db <string>            WOF SQLite distribution
+  \-\-resolve                        Resolve parsed nodes against candidate.db
+  \-\-candidate\-db <string>          Candidate gazetteer database
+  \-\-resolve\-db <string>            WOF SQLite distribution for FST prior
   \-\-[no\-]street\-evidence\-rerank    Rerank street from atlas evidence (default: true)
   \-\-candidates <number>            Alternative resolutions per node
   \-\-benchmark <number>             Benchmark iteration count

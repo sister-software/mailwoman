@@ -43,10 +43,8 @@ export interface ESPostcodeCentroidsOptions {
 	/**
 	 * Output database path.
 	 *
-	 * The filename must start with `postalcode-`.
-	 * `deriveSchemaName` turns the filename into the attached schema name.
-	 *
-	 * `pickExtractsForPlacetype` routes queries by matching that name against the `postalcode` placetype.
+	 * The filename starts with `postalcode-` so the candidate-table builder
+	 * recognizes it as a postcode `spr` database.
 	 *
 	 * @defaultValue `$MAILWOMAN_DATA_ROOT/db/wof/postalcode-<cc>-overture.db`
 	 */

@@ -10,7 +10,6 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { workspacePath } from "@mailwoman/core/paths"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { runStaticDebug } from "mailwoman/debug-view/command"
 import { mapPaneCellSize } from "mailwoman/debug-view/DebugFrame"
 import { describe, expect, test } from "vitest"
@@ -18,6 +17,7 @@ import { describe, expect, test } from "vitest"
 import { spec } from "#cli/native/commands/geocode"
 import { resolveGeocodeCommandOptions } from "#cli/native/commands/geocode/options"
 import { parseCommand } from "#cli/native/spec"
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 
 /**
@@ -25,9 +25,8 @@ import { $public } from "#env"
  */
 const commandOptions = (...flags: string[]) => resolveGeocodeCommandOptions(parseCommand(spec, flags))
 
-const DEFAULT_WOF_PATH = wofDatabasePath("admin-global-priority.db")
-const wofPath = $public.MAILWOMAN_WOF_DB ?? DEFAULT_WOF_PATH
-const hasWOFDB = await pathExists(wofPath)
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
+const hasCandidateDB = await pathExists(candidatePath)
 
 const hasWeights = await (async () => {
 	try {
@@ -42,14 +41,14 @@ const hasWeights = await (async () => {
 const TILES_PATH = workspacePath("map-tui", "test", "fixtures", "portland.pmtiles")
 const hasTiles = await pathExists(TILES_PATH)
 
-const canRun = hasWOFDB && hasWeights && hasTiles
+const canRun = hasCandidateDB && hasWeights && hasTiles
 
 if (!canRun) {
 	console.warn(
 		"Skipping mailwoman geocode --debug static smoke: " +
 			[
 				!hasWeights && "no resolvable neural weights (@mailwoman/neural-weights-en-us)",
-				!hasWOFDB && `no WOF admin SQLite at ${wofPath} (set $MAILWOMAN_WOF_DB)`,
+				!hasCandidateDB && `no candidate gazetteer SQLite at ${candidatePath} (set $MAILWOMAN_CANDIDATE_DB)`,
 				!hasTiles && `no fixture PMTiles archive at ${TILES_PATH}`,
 			]
 				.filter((reason) => reason !== false)

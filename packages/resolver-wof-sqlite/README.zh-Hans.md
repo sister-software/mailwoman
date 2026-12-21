@@ -27,11 +27,10 @@ npm install @mailwoman/resolver-wof-sqlite
 ## 快速开始
 
 ```ts
-import { WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: "/path/to/whosonfirst-data-admin-us-latest.db",
-	buildFTS: true,
+using lookup = new WOFCandidateTableLookup({
+	databasePath: "/path/to/candidate.db",
 })
 
 const candidates = await lookup.findPlace({
@@ -45,15 +44,11 @@ for (const place of candidates) {
 }
 ```
 
-## 多数据库路由与地理过滤
+## 地理过滤与拼写纠错
 
-传入数据库路径数组即可在单个连接上挂载行政区划与邮编数据库。查询会根据推导出的 schema 名称（`admin_*`、`postalcode_*`）按地点类型自动路由，也可以显式指定 `schemaName` 与 `placetypes` 条目。
+`WOFCandidateTableLookup` 通过单个 `candidate.db` 文件解析行政区划、外文地名、邮政城市别名与邮编，支持 `candidate_del1` 拼写纠错以及可选的 `near` 与 `bbox` 过滤。
 
 ```ts
-using lookup = new WOFSQLitePlaceLookup({
-	databasePath: ["/data/whosonfirst-data-admin-us-latest.db", "/data/whosonfirst-data-postalcode-us-latest.db"],
-})
-
 const near = await lookup.findPlace({
 	text: "Springfield",
 	placetype: "locality",
@@ -61,22 +56,17 @@ const near = await lookup.findPlace({
 })
 ```
 
-使用 `near` 按距离加权并设置可选半径上限来筛选结果，或传入 `bbox` 进行 R*Tree 边界框相交查询。普通查询词元按短语匹配，末尾带 `*` 则执行 FTS5 前缀搜索（例如 `"902*"`）。
+## 为逆地理编码构建 `place_bbox` 索引
 
-## 构建 FTS5 索引
-
-上游 Who's On First SQLite 发行包不包含 FTS5 索引。可使用 `mailwoman gazetteer build fts <path>` 或通过代码一次性构建 `place_search` 与 `place_bbox`：
+上游 Who's On First SQLite 发行包不包含 `place_bbox` R*Tree 索引。`mailwoman gazetteer build admin` 会自动创建这些索引，也可以通过代码构建：
 
 ```ts
-import { DatabaseSync } from "node:sqlite"
-
 import { buildPlaceSearchFTS } from "@mailwoman/resolver-wof-sqlite/fts"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-using db = new DatabaseSync("/path/to/wof.db")
+using db = new DatabaseClient("/path/to/admin-global-priority.db")
 const { created, indexedRows } = buildPlaceSearchFTS(db)
 ```
-
-`WOFSQLitePlaceLookup` 会在构造时检查每个包含 `spr` 表的数据库是否也具备 `place_search` 表和可路由的 schema 名称，提前报错而不是静默返回空结果。
 
 ## 更多功能
 
@@ -90,7 +80,7 @@ const { created, indexedRows } = buildPlaceSearchFTS(db)
 | `@mailwoman/resolver-wof-sqlite/fst`                       | 用于离线自动补全和解码器先验的 FST v7 读取器与序列化器 |
 | `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup` | 跨 Node、浏览器和 Worker 共享的异步按键地址点读取器    |
 
-每个 `WOFSQLitePlaceLookup` 实例拥有一条串行化的 `node:sqlite` 连接。对于并发服务端，请为每个 Worker 或连接池槽位创建一个实例。
+每个 `WOFCandidateTableLookup` 实例拥有一条串行化的 `node:sqlite` 连接。对于并发服务端，请为每个 Worker 或连接池槽位创建一个实例。
 
 ## 数据署名
 

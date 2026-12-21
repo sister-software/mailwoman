@@ -14,13 +14,9 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
+import { CommandError } from "@mailwoman/core/scripting/command"
 import { createLogger } from "@mailwoman/logger"
-import type {
-	PlaceLookup,
-	WOFCandidateTableLookup,
-	WOFPostalCityAliasLookup,
-	WOFSQLitePlaceLookup,
-} from "@mailwoman/resolver-wof-sqlite"
+import type { PlaceLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import { readCapitalPoints } from "@mailwoman/resolver-wof-sqlite/candidate/capital-schema"
 import { CapitalIndex, type CapitalPoint } from "@mailwoman/resolver-wof-sqlite/candidate/capitals"
 import { wofDatabaseRoot, wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -44,7 +40,7 @@ export function conventionCandidateDBPath(dataRoot: PathBuilderLike = dataRootPa
  * then the candidate the active selection names, then the default path.
  *
  * An explicit or environment path that doesn't exist yields `null` without trying the default path.
- * The value `none` selects the FTS backend.
+ * The value `none` disables candidate database resolution and yields `null`.
  *
  * A data root without `active.json` resolves as it did before the selection existed.
  *
@@ -91,20 +87,7 @@ export function resolveWOFDatabasePaths(explicit?: string, dataRoot: PathBuilder
 }
 
 /**
- * Resolves the postal-city alias database path from an explicit option,
- * then `$MAILWOMAN_POSTAL_CITY_ALIAS_DB`.
- *
- * It returns `null` when neither is set or the file is missing.
- * Only the FTS backend uses this database, because the candidate backend folds aliases in at build time.
- */
-export async function resolvePostalCityAliasDBPath(explicit?: string): Promise<string | null> {
-	const p = explicit ?? $public.MAILWOMAN_POSTAL_CITY_ALIAS_DB
-
-	return p && (await pathExists(p)) ? p : null
-}
-
-/**
- * Builds the preflight message that servers print when no candidate or WOF gazetteer is present.
+ * Builds the preflight message that servers print when no candidate gazetteer is present.
  */
 export function buildNoGazetteerMessage(opts: {
 	dataRoot: PathBuilder
@@ -120,70 +103,55 @@ export function buildNoGazetteerMessage(opts: {
 		: "    $MAILWOMAN_CANDIDATE_DB                         (custom places database)"
 
 	return [
-		"✗ No gazetteer data found — geocoding requires a local places database.",
+		"✗ No gazetteer data found — geocoding requires a local places database (candidate.db).",
 		"",
 		`  Quickest setup (worldwide place resolution${sizeHint}):`,
 		"    mailwoman data pull places",
 		"",
 		`  Installs into ${opts.dataRoot} and activates automatically — then re-run.`,
 		"",
-		"  Or point at an existing database:",
+		"  Or point at an existing candidate database:",
 		candidatePointer,
-		"    $MAILWOMAN_WOF_DB                               (Who's On First SQLite extract)",
 		"",
 		`  Docs: https://mailwoman.post${opts.docsPath}`,
 	].join("\n")
 }
 
 interface ResolverLookupModule {
-	WOFSQLitePlaceLookup: typeof WOFSQLitePlaceLookup
 	WOFCandidateTableLookup: typeof WOFCandidateTableLookup
-	WOFPostalCityAliasLookup: typeof WOFPostalCityAliasLookup
 }
 
 /**
- * Creates the place lookup.
+ * Creates the place lookup backed by `candidate.db` (`WOFCandidateTableLookup`).
  *
- * It uses the candidate-table backend when a candidate gazetteer resolves.
- * and the FTS backend over `wofPaths` otherwise.
- * The FTS backend gets the postal-city alias scorer when an alias database exists.
- *
- * Both backends read a place's ancestry by id, so the return type declares `ancestors`.
+ * Throws {@link CommandError} when no candidate gazetteer resolves.
  */
 export async function createResolverBackend(
 	mod: ResolverLookupModule,
 	opts: {
 		candidateDB?: string | null
 		dataRoot?: PathBuilderLike
-		wofPaths: string | string[]
-		postalCityAliasDB?: string
 		/**
 		 * The snapshot of the active selection the caller already read,
 		 * so the backend resolves from its generation.
 		 */
 		catalog?: LayerCatalog
-	}
+	} = {}
 ): Promise<PlaceLookup & Pick<ResolverBackend, "ancestors">> {
 	const candidate = await resolveCandidateDBPath(opts.candidateDB, opts.dataRoot, opts.catalog)
 
-	if (candidate) {
-		createLogger({ name: "resolver" }).debug(`candidate-table backend: ${candidate}`)
+	if (!candidate) {
+		const root = opts.dataRoot ?? dataRootPath()
 
-		return new mod.WOFCandidateTableLookup({ databasePath: candidate })
+		throw new CommandError(
+			`No candidate gazetteer (candidate.db) found under ${root}. Run \`mailwoman data pull places\`, ` +
+				"set $MAILWOMAN_DATA_ROOT or $MAILWOMAN_CANDIDATE_DB, or pass --candidate-db."
+		)
 	}
 
-	const wp = opts.wofPaths
-	const aliasDB = await resolvePostalCityAliasDBPath(opts.postalCityAliasDB)
-	const postalCityAliases = aliasDB ? new mod.WOFPostalCityAliasLookup({ databasePath: aliasDB }) : null
+	createLogger({ name: "resolver" }).debug(`candidate-table backend: ${candidate}`)
 
-	if (postalCityAliases) {
-		createLogger({ name: "resolver" }).debug(`postal-city alias scorer enabled: ${aliasDB}`)
-	}
-
-	return new mod.WOFSQLitePlaceLookup({
-		databasePath: Array.isArray(wp) && wp.length === 1 ? wp[0]! : wp,
-		postalCityAliases,
-	})
+	return new mod.WOFCandidateTableLookup({ databasePath: candidate })
 }
 
 /**
@@ -295,41 +263,4 @@ export async function existingWOFDatabasePaths(
 	}
 
 	return existing
-}
-
-/**
- * Selects the resolver databases for POI lookups.
- *
- * It returns the candidate gazetteer when one resolves.
- * Otherwise it returns the existing WOF databases from `resolveDB` or the default set.
- */
-export async function resolvePOIResolverPaths(options: {
-	candidateDB?: string
-	resolveDB?: string
-}): Promise<{ candidateDB: string | null; wofPaths: string[] }> {
-	const candidateDB = await resolveCandidateDBPath(options.candidateDB)
-
-	if (candidateDB) return { candidateDB, wofPaths: [] }
-
-	const explicit = options.resolveDB ? extractDelimited(options.resolveDB) : null
-
-	return { candidateDB, wofPaths: await existingWOFDatabasePaths(explicit) }
-}
-
-/**
- * Returns the admin FTS database path from the explicit flag or `$MAILWOMAN_WOF_DB`.
- *
- * @throws When neither is set.
- * The message includes the build command.
- */
-export async function requireWOFPath(explicit?: string): Promise<string> {
-	const resolved = explicit ?? $public.MAILWOMAN_WOF_DB
-
-	if (!resolved) {
-		throw new Error(
-			"No WOF database configured. Pass --resolve-db or set $MAILWOMAN_WOF_DB (build one with `mailwoman gazetteer build fts`)."
-		)
-	}
-
-	return resolved
 }

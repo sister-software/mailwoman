@@ -100,6 +100,47 @@ describe("oneEditDistance", () => {
 		expect(oneEditDistance("abcd", "dcba")).toBe(2)
 		expect(oneEditDistance("ab", "abcd")).toBe(2)
 		expect(oneEditDistance("cabestreros", "cabstrerox")).toBe(2)
+		expect(oneEditDistance("abcd", "acde")).toBe(2)
+	})
+
+	it("handles Latin diacritics, CJK, and Cyrillic code points", () => {
+		expect(oneEditDistance("münchen", "münchen")).toBe(0)
+		expect(oneEditDistance("münchen", "munchen")).toBe(1)
+		expect(oneEditDistance("café", "cafe")).toBe(1)
+		expect(oneEditDistance("montréal", "montraél")).toBe(1)
+		expect(oneEditDistance("montréal", "montrael")).toBe(2)
+		expect(oneEditDistance("münchen", "münchn")).toBe(1)
+		expect(oneEditDistance("münchen", "munchne")).toBe(2)
+
+		expect(oneEditDistance("東京都", "東京都")).toBe(0)
+		expect(oneEditDistance("東京都", "東京")).toBe(1)
+		expect(oneEditDistance("東京", "京東")).toBe(1)
+		expect(oneEditDistance("大阪府", "大坂府")).toBe(1)
+		expect(oneEditDistance("上海市", "北京市")).toBe(2)
+
+		expect(oneEditDistance("москва", "москва")).toBe(0)
+		expect(oneEditDistance("москва", "москв")).toBe(1)
+		expect(oneEditDistance("москва", "мсоква")).toBe(1)
+		expect(oneEditDistance("москва", "москвы")).toBe(1)
+		expect(oneEditDistance("москва", "минск")).toBe(2)
+	})
+
+	it("counts astral and emoji code points as single characters rather than UTF-16 surrogate pairs", () => {
+		expect(oneEditDistance("a\u{1F30D}bc", "a\u{1F30D}bc")).toBe(0)
+		expect(oneEditDistance("", "\u{1F30D}")).toBe(1)
+		expect(oneEditDistance("\u{1F30D}", "")).toBe(1)
+		expect(oneEditDistance("a\u{1F30D}bc", "abc")).toBe(1)
+		expect(oneEditDistance("abc", "a\u{1F30D}bc")).toBe(1)
+		expect(oneEditDistance("a\u{1F30D}bc", "a\u{1F30E}bc")).toBe(1)
+		expect(oneEditDistance("\u{1F30D}", "a")).toBe(1)
+		expect(oneEditDistance("a\u{1F30D}bc", "ab\u{1F30D}c")).toBe(1)
+		expect(oneEditDistance("\u{1F30D}\u{1F30E}", "\u{1F30E}\u{1F30D}")).toBe(1)
+		expect(oneEditDistance("\u{20000}\u{20001}", "\u{20001}\u{20000}")).toBe(1)
+		expect(oneEditDistance("a\u{20000}b", "ab")).toBe(1)
+
+		expect(oneEditDistance("a\u{1F30D}bc", "a\u{1F30E}bd")).toBe(2)
+		expect(oneEditDistance("\u{1F30D}\u{1F30E}\u{1F30F}", "\u{1F30D}")).toBe(2)
+		expect(oneEditDistance("\u{1F30D}a\u{1F30E}", "\u{1F30E}a\u{1F30D}")).toBe(2)
 	})
 })
 

@@ -23,20 +23,18 @@
  *   so a country with no codex address system can never be proposed at any row count.
  *   The probe therefore walks exactly those systems, one real pair each.
  *
- *   Run from the repo
- *   root: `node packages/mailwoman/tools/dev-tools/labels/postcode/coherence/coverage.run.ts <fts|candidate>`
+ *   Run from the repository root: `node packages/mailwoman/tools/dev-tools/labels/postcode/coherence/coverage.run.ts`
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
-import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { candidateSystemsForPostcode } from "@mailwoman/postcode/systems"
 import { findPostcodeCountryScope } from "@mailwoman/resolver"
-import { WOFCandidateTableLookup, WOFSQLitePlaceLookup } from "@mailwoman/resolver-wof-sqlite"
+import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
-import { conventionCandidateDBPath, existingWOFDatabasePaths } from "#engine/resolver-backend"
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 
 /**
  * One real pair per codex system, a postcode that exists and the locality it belongs to.
@@ -58,31 +56,14 @@ const PROBES: ReadonlyArray<{ system: string; country: string; postcode: string;
 	{ system: "nz", country: "NZ", postcode: "6011", locality: "Wellington" },
 ]
 
-const { positionals } = parseArguments({
-	options: {},
-	allowPositionals: true,
-})
-
-const [backendName] = positionals
-
-if (backendName !== "fts" && backendName !== "candidate") {
-	throw new Error("usage: postcode-coherence-coverage.run.ts <fts|candidate>")
-}
-
 const candidatePath = conventionCandidateDBPath()
-
-const wofPaths: string[] = backendName === "fts" ? await existingWOFDatabasePaths() : []
-
-const backend: ResolverBackend =
-	backendName === "candidate"
-		? new WOFCandidateTableLookup({ databasePath: candidatePath })
-		: new WOFSQLitePlaceLookup({ databasePath: wofPaths })
+const backend: ResolverBackend = new WOFCandidateTableLookup({ databasePath: candidatePath })
 
 // #region 1. Row counts
 
 const rows = new Map<string, number>()
 
-if (backendName === "candidate") {
+{
 	using db = new DatabaseClient<CandidateDatabase>(candidatePath, { readOnly: true })
 
 	for (const r of db
@@ -97,24 +78,13 @@ if (backendName === "candidate") {
 		.all() as { country: string; n: number }[]) {
 		rows.set((r.country ?? "").toUpperCase(), r.n)
 	}
-} else {
-	for (const path of wofPaths) {
-		using db = new DatabaseClient<CandidateDatabase>(path, { readOnly: true })
-
-		for (const r of db
-			.prepare("SELECT country, COUNT(*) AS n FROM spr WHERE placetype = 'postalcode' GROUP BY country")
-			.all() as { country: string; n: number }[]) {
-			const c = (r.country ?? "").toUpperCase()
-			rows.set(c, (rows.get(c) ?? 0) + r.n)
-		}
-	}
 }
 
 // #endregion
 
 // #region 2. Live reachability, through the pass's own lookups
 
-console.log(`\n### ${backendName} backend · ${backendName === "fts" ? wofPaths.length : 1} source(s)`)
+console.log(`\n### candidate backend · 1 source`)
 console.log(`\n| system | country | postcode rows | postcode resolves | exact locality | pair coherent |`)
 console.log(`| --- | --- | ---: | --- | --- | --- |`)
 

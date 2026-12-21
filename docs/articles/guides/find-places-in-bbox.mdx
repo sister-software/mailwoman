@@ -21,7 +21,7 @@ Install the packages:
 npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
 ```
 
-This operation reads an admin gazetteer with a `place_bbox` R*Tree index (`admin-global-priority.db`, built with `mailwoman gazetteer build admin` followed by `mailwoman gazetteer build fts`) and an optional Who's On First polygon sidecar (`wof-polygons.db` or `wof-polygons-*.db`):
+This operation reads an admin gazetteer with a `place_bbox` R*Tree index (`admin-global-priority.db`, built with `mailwoman gazetteer build admin`) and an optional Who's On First polygon sidecar (`wof-polygons.db` or `wof-polygons-*.db`):
 
 ```sh
 export MAILWOMAN_WOF_ADMIN_DB="$HOME/mailwoman-data/db/wof/admin-global-priority.db"

@@ -119,16 +119,69 @@ export function levenshteinSimilarity(a: string, b: string): number {
 	return 1 - levenshteinDistance(a, b) / longest
 }
 
-/**
- * Computes whether two strings are equal (`0`), within one restricted Damerau-Levenshtein
- * edit (`1`), or at least two edits apart (`2`).
- *
- * Counts a single substitution, insertion, deletion, or adjacent character transposition as one edit.
- * Runs in linear time without allocating intermediate DP buffers.
- */
-export function oneEditDistance(a: string, b: string): 0 | 1 | 2 {
-	if (a === b) return 0
+function hasSurrogate(text: string): boolean {
+	for (let i = 0; i < text.length; i++) {
+		const code = text.charCodeAt(i)
 
+		if (code >= 0xd8_00 && code <= 0xdf_ff) return true
+	}
+
+	return false
+}
+
+function oneEditDistanceCodeUnits(a: string, b: string): 0 | 1 | 2 {
+	const lenDiff = Math.abs(a.length - b.length)
+
+	if (lenDiff > 1) return 2
+
+	if (lenDiff === 0) {
+		let firstMismatch = -1
+		let secondMismatch = -1
+
+		for (let i = 0; i < a.length; i++) {
+			if (a.charCodeAt(i) === b.charCodeAt(i)) continue
+
+			if (firstMismatch === -1) {
+				firstMismatch = i
+			} else if (secondMismatch === -1) {
+				secondMismatch = i
+			} else {
+				return 2
+			}
+		}
+
+		if (secondMismatch === -1) return 1
+
+		return secondMismatch === firstMismatch + 1 &&
+			a.charCodeAt(firstMismatch) === b.charCodeAt(secondMismatch) &&
+			a.charCodeAt(secondMismatch) === b.charCodeAt(firstMismatch)
+			? 1
+			: 2
+	}
+
+	const [shorter, longer] = a.length < b.length ? [a, b] : [b, a]
+	let i = 0
+	let j = 0
+	let edits = 0
+
+	while (i < shorter.length && j < longer.length) {
+		if (shorter.charCodeAt(i) === longer.charCodeAt(j)) {
+			i++
+
+			j++
+		} else {
+			edits++
+
+			j++
+
+			if (edits > 1) return 2
+		}
+	}
+
+	return 1
+}
+
+function oneEditDistanceCodePoints(a: readonly string[], b: readonly string[]): 0 | 1 | 2 {
 	const lenDiff = Math.abs(a.length - b.length)
 
 	if (lenDiff > 1) return 2
@@ -178,6 +231,26 @@ export function oneEditDistance(a: string, b: string): 0 | 1 | 2 {
 	}
 
 	return 1
+}
+
+/**
+ * Computes whether two strings are equal (`0`), within one restricted Damerau-Levenshtein
+ * edit (`1`), or at least two edits apart (`2`) over Unicode code points.
+ *
+ * Counts a single substitution, insertion, deletion, or adjacent code-point transposition as one edit.
+ * Strings without UTF-16 surrogates (including ASCII and BMP text) run on a zero-allocation fast path.
+ */
+export function oneEditDistance(a: string, b: string): 0 | 1 | 2 {
+	if (a === b) return 0
+
+	// One Unicode code point occupies at most two UTF-16 code units.
+	if (Math.abs(a.length - b.length) > 2) return 2
+
+	if (!hasSurrogate(a) && !hasSurrogate(b)) {
+		return oneEditDistanceCodeUnits(a, b)
+	}
+
+	return oneEditDistanceCodePoints(Array.from(a), Array.from(b))
 }
 
 /**

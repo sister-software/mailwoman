@@ -87,7 +87,6 @@ hierarchyAncestorsInAnyBranch(5, branches) // Map { 1 => "country", 2 => "region
 | `mailwoman gazetteer inspect sync`    | 設定されたルート配下に Who's On First データリポジトリをクローンまたは更新します。                   |
 | `mailwoman gazetteer build admin`     | WOF、Overture、GeoNames の行政データを取り込み、拡充・インデックス化・検証します。                   |
 | `mailwoman gazetteer build candidate` | 行政レイヤーおよび補助レイヤーから候補データベースを構築します。                                     |
-| `mailwoman gazetteer build fts`       | SQLite 全文検索インデックスを構築します。                                                            |
 | `mailwoman gazetteer build fst`       | コンパクトな FST v7 有限状態名称インデックス（フル形式およびデコーダー専用スリム形式）を構築します。 |
 | `mailwoman gazetteer verify`          | 構築済みの地名辞典データベースをマニフェストおよび構造チェックで検証します。                         |
 

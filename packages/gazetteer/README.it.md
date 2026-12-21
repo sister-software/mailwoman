@@ -87,7 +87,6 @@ Le pipeline di compilazione in `@mailwoman/gazetteer/tools/*` sono esposte trami
 | `mailwoman gazetteer inspect sync`    | Clona o aggiorna i repository di dati Who's On First nella radice configurata.                                                |
 | `mailwoman gazetteer build admin`     | Acquisisce i dati amministrativi WOF, Overture e GeoNames, li arricchisce, li indicizza e li verifica.                        |
 | `mailwoman gazetteer build candidate` | Costruisce il database dei candidati dai livelli amministrativi e supplementari.                                              |
-| `mailwoman gazetteer build fts`       | Costruisce gli indici di ricerca full-text SQLite.                                                                            |
 | `mailwoman gazetteer build fst`       | Costruisce indici compatti dei nomi con automi a stati finiti FST v7 (formati completo e ridotto per il solo decodificatore). |
 | `mailwoman gazetteer verify`          | Verifica un database di dizionario geografico costruito tramite controlli di manifest e strutturali.                          |
 

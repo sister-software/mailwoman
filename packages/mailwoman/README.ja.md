@@ -135,7 +135,7 @@ npm install @mailwoman/resolver-wof-sqlite
 npm install @mailwoman/neural-weights-fr-fr
 ```
 
-プログラムからは、`WOFSQLitePlaceLookup`（`@mailwoman/resolver-wof-sqlite`）と `createWOFResolver`（`@mailwoman/resolver`）を組み合わせ、そのリゾルバを `mailwoman/engine/runtime-pipeline` の `createRuntimePipeline` に渡します。解決された `result.tree` のルートには `placeID` と座標が格納されます。
+プログラムからは、`WOFCandidateTableLookup`（`@mailwoman/resolver-wof-sqlite`）と `createWOFResolver`（`@mailwoman/resolver`）を組み合わせ、そのリゾルバを `mailwoman/engine/runtime-pipeline` の `createRuntimePipeline` に渡します。解決された `result.tree` のルートには `placeID` と座標が格納されます。
 
 住所ポイント層や道路補間層に一致しない場合、解決処理は各国の地理に合わせて調整された行政座標ラダーを順にたどります：
 

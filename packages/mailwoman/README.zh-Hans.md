@@ -135,7 +135,7 @@ npm install @mailwoman/resolver-wof-sqlite
 npm install @mailwoman/neural-weights-fr-fr
 ```
 
-在代码中，可将 `WOFSQLitePlaceLookup`（来自 `@mailwoman/resolver-wof-sqlite`）与 `createWOFResolver`（来自 `@mailwoman/resolver`）配对，再将该解析器传入 `mailwoman/engine/runtime-pipeline` 中的 `createRuntimePipeline`。完成解析后，`result.tree` 的根节点将包含 `placeID` 和坐标。
+在代码中，可将 `WOFCandidateTableLookup`（来自 `@mailwoman/resolver-wof-sqlite`）与 `createWOFResolver`（来自 `@mailwoman/resolver`）配对，再将该解析器传入 `mailwoman/engine/runtime-pipeline` 中的 `createRuntimePipeline`。完成解析后，`result.tree` 的根节点将包含 `placeID` 和坐标。
 
 当没有命中地址点图层或街道插值图层时，解析过程会按各国家/地区地理特征调优后的行政坐标阶梯逐级回退：
 

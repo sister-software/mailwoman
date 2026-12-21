@@ -77,11 +77,10 @@ docker run --rm -v "$(pwd)/mailwoman-data:/data" \
 
 ### Read-only mounts and Podman healthchecks
 
-Both backends open SQLite read-only, so `:ro` works for either. The recommended backend is the
+The server opens SQLite databases read-only, so `:ro` works. Forward place resolution requires the
 **candidate** gazetteer (`MAILWOMAN_CANDIDATE_DB` / `wof/candidate.db`), which is worldwide and ranked
-by population. The FTS admin backend (`MAILWOMAN_WOF_DB`) opens writable only when a caller
-explicitly requests an FTS index build (`buildFTS`), and the server never does that. Two further
-issues can affect a mount:
+by population. Optional WOF admin databases (`MAILWOMAN_WOF_DB`) supply reverse geocoding and bbox
+place browsing when present. Two further issues can affect a mount:
 
 - If `wof/candidate.db` is a **symlink**, set `MAILWOMAN_CANDIDATE_DB` to the real file path inside the
   container (e.g. `/data/wof/candidate-global-1026.db`). A symlink that points at an absolute host

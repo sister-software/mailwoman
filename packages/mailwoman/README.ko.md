@@ -135,7 +135,7 @@ npm install @mailwoman/resolver-wof-sqlite
 npm install @mailwoman/neural-weights-fr-fr
 ```
 
-프로그래밍 방식으로는 `@mailwoman/resolver-wof-sqlite`의 `WOFSQLitePlaceLookup`과 `@mailwoman/resolver`의 `createWOFResolver`를 조합한 뒤, 이 리졸버를 `mailwoman/engine/runtime-pipeline`의 `createRuntimePipeline`에 전달합니다. 그러면 해석된 `result.tree` 루트에 `placeID`와 좌표가 채워집니다.
+프로그래밍 방식으로는 `@mailwoman/resolver-wof-sqlite`의 `WOFCandidateTableLookup`과 `@mailwoman/resolver`의 `createWOFResolver`를 조합한 뒤, 이 리졸버를 `mailwoman/engine/runtime-pipeline`의 `createRuntimePipeline`에 전달합니다. 그러면 해석된 `result.tree` 루트에 `placeID`와 좌표가 채워집니다.
 
 주소 포인트나 도로 보간 레이어가 일치하지 않으면 각 국가의 지리적 특성에 맞게 조정된 행정 좌표 단계를 따라 해석합니다.
 

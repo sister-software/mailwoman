@@ -18,16 +18,17 @@ import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import { addressPointDatabasePath, wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { addressPointDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { beforeAll, beforeEach, describe, expect, test } from "vitest"
 
 import { createServeEngine } from "#engine/api"
+import { conventionCandidateDBPath } from "#engine/resolver-backend"
 import { $public } from "#env"
 import { GEOCODE_SESSION_DEFAULTS } from "#geocode/options"
 
-const wofPath = $public.MAILWOMAN_WOF_DB ?? wofDatabasePath("admin-global-priority.db")
+const candidatePath = $public.MAILWOMAN_CANDIDATE_DB ?? conventionCandidateDBPath()
 const txSitus = addressPointDatabasePath("address-points-us-tx.db")
-const hasStack = (await pathExists(wofPath)) && (await pathExists(txSitus))
+const hasStack = (await pathExists(candidatePath)) && (await pathExists(txSitus))
 // oxlint-disable-next-line vitest/valid-title, vitest/valid-describe-callback -- an aliased describe. the title and callback arrive where it is invoked
 const describeIfStack = describe.skipIf(!hasStack)
 

@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Tests for the FTS5 sanitizer.
- *   It is driven through real `findPlace` calls.
+ *   Tests for the FTS5 sanitizer, driven directly against an in-memory `place_search` FTS5 index.
  */
 
+import { allRows } from "@mailwoman/core/utils"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 
-import { WOFSQLitePlaceLookup } from "#lookup"
+import { buildPlaceSearchFTS } from "#fts"
+import { sanitizeFTSQuery } from "#fts/query"
+import type { WOFPlacetype } from "#lookup/types"
 import type { WOFDatabase } from "#schema"
 
 function buildFixtureDB(): DatabaseClient<WOFDatabase> {
@@ -34,28 +36,47 @@ function buildFixtureDB(): DatabaseClient<WOFDatabase> {
 		INSERT INTO spr VALUES (8, NULL, 'Penne-d''Agenais', 'locality', 'FR', 44.39, 0.87, 44.37, 44.41, 0.85, 0.89, -1, 0);
 	`)
 
+	buildPlaceSearchFTS(db)
+
 	return db
 }
 
-let lookup: WOFSQLitePlaceLookup
+let db: DatabaseClient<WOFDatabase>
+
+function search(text: string, placetype: WOFPlacetype): Array<{ name: string }> {
+	const ftsQuery = sanitizeFTSQuery(text, { fuseTokens: placetype === "postalcode" })
+
+	if (!ftsQuery) return []
+
+	return allRows<{ name: string }>(
+		db.prepare(`
+			SELECT spr.name
+			FROM place_search
+			JOIN spr ON spr.id = place_search.wof_id
+			WHERE place_search MATCH ? AND spr.placetype = ?
+		`),
+		ftsQuery,
+		placetype
+	)
+}
 
 beforeEach(() => {
-	lookup = new WOFSQLitePlaceLookup({ database: buildFixtureDB(), buildFTS: true })
+	db = buildFixtureDB()
 })
 
 afterEach(() => {
-	lookup[Symbol.dispose]()
+	db.destroy()
 })
 
 describe("sanitizeFTSQuery — trailing-* prefix support", () => {
-	test("exact-match (no trailing *) still works (phrase)", async () => {
-		const r = await lookup.findPlace({ text: "62701", placetype: "postalcode" })
+	test("exact-match (no trailing *) still works (phrase)", () => {
+		const r = search("62701", "postalcode")
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("62701")
 	})
 
-	test("trailing * returns all postcodes starting with the prefix", async () => {
-		const r = await lookup.findPlace({ text: "627*", placetype: "postalcode", limit: 10 })
+	test("trailing * returns all postcodes starting with the prefix", () => {
+		const r = search("627*", "postalcode")
 		const names = new Set(r.map((c) => c.name))
 		expect(names).toContain("62701")
 		expect(names).toContain("62702")
@@ -63,67 +84,67 @@ describe("sanitizeFTSQuery — trailing-* prefix support", () => {
 		expect(names).not.toContain("90210")
 	})
 
-	test("longer prefix narrows the result set", async () => {
-		const r627 = await lookup.findPlace({ text: "627*", placetype: "postalcode", limit: 10 })
-		const r6270 = await lookup.findPlace({ text: "6270*", placetype: "postalcode", limit: 10 })
+	test("longer prefix narrows the result set", () => {
+		const r627 = search("627*", "postalcode")
+		const r6270 = search("6270*", "postalcode")
 		expect(r627.length).toBeGreaterThan(r6270.length)
 		expect(r6270.length).toBeGreaterThan(0)
 	})
 
-	test("prefix that matches nothing returns empty", async () => {
-		await expect(lookup.findPlace({ text: "999*", placetype: "postalcode" })).resolves.toEqual([])
+	test("prefix that matches nothing returns empty", () => {
+		expect(search("999*", "postalcode")).toEqual([])
 	})
 
-	test('phrase + prefix in one query (mixed): `Pari* TX` is `Pari* AND "TX"`', async () => {
-		const r = await lookup.findPlace({ text: "Pari* TX", placetype: "locality" })
+	test('phrase + prefix in one query (mixed): `Pari* TX` is `Pari* AND "TX"`', () => {
+		const r = search("Pari* TX", "locality")
 		expect(r).toEqual([])
-		const justPrefix = await lookup.findPlace({ text: "Pari*", placetype: "locality" })
+		const justPrefix = search("Pari*", "locality")
 		expect(justPrefix).toHaveLength(1)
 		expect(justPrefix[0]?.name).toBe("Paris")
 	})
 })
 
 describe("sanitizeFTSQuery — punctuation stripping (existing behavior, regression backstop)", () => {
-	test("apostrophes are stripped — `St. (Petersburg)` becomes two phrases AND-joined", async () => {
-		const r = await lookup.findPlace({ text: "St. (Petersburg)", placetype: "locality" })
+	test("apostrophes are stripped — `St. (Petersburg)` becomes two phrases AND-joined", () => {
+		const r = search("St. (Petersburg)", "locality")
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("St. Petersburg")
 	})
 
-	test("lone `*` is dropped (no body — no tokens emitted)", async () => {
-		await expect(lookup.findPlace({ text: "*", placetype: "postalcode" })).resolves.toEqual([])
+	test("lone `*` is dropped (no body — no tokens emitted)", () => {
+		expect(search("*", "postalcode")).toEqual([])
 	})
 
-	test("`62*70*` strips embedded * and keeps trailing → prefix `6270*`", async () => {
-		const r = await lookup.findPlace({ text: "62*70*", placetype: "postalcode", limit: 10 })
+	test("`62*70*` strips embedded * and keeps trailing → prefix `6270*`", () => {
+		const r = search("62*70*", "postalcode")
 		expect(r.map((c) => c.name).toSorted()).toEqual(["62701", "62702"])
 	})
 })
 
 describe("sanitizeFTSQuery — intra-token punctuation SPLITS for non-postcode queries (#945)", () => {
-	test("hyphenated locality resolves — `Thiron-Gardais` reaches the FTS as two terms", async () => {
-		const r = await lookup.findPlace({ text: "Thiron-Gardais", placetype: "locality" })
+	test("hyphenated locality resolves — `Thiron-Gardais` reaches the FTS as two terms", () => {
+		const r = search("Thiron-Gardais", "locality")
 
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("Thiron-Gardais")
 	})
 
-	test("apostrophe + hyphen combined — `Penne-d'Agenais` resolves", async () => {
-		const r = await lookup.findPlace({ text: "Penne-d'Agenais", placetype: "locality" })
+	test("apostrophe + hyphen combined — `Penne-d'Agenais` resolves", () => {
+		const r = search("Penne-d'Agenais", "locality")
 
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("Penne-d'Agenais")
 	})
 
-	test("trailing `*` applies to the final split part — `Thiron-Gard*` prefix-matches", async () => {
-		const r = await lookup.findPlace({ text: "Thiron-Gard*", placetype: "locality" })
+	test("trailing `*` applies to the final split part — `Thiron-Gard*` prefix-matches", () => {
+		const r = search("Thiron-Gard*", "locality")
 
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("Thiron-Gardais")
 	})
 
-	test("postcode-typed queries KEEP the #920 fused name-law shape", async () => {
-		const r = await lookup.findPlace({ text: "62-701", placetype: "postalcode" })
+	test("postcode-typed queries KEEP the #920 fused name-law shape", () => {
+		const r = search("62-701", "postalcode")
 
 		expect(r).toHaveLength(1)
 		expect(r[0]?.name).toBe("62701")

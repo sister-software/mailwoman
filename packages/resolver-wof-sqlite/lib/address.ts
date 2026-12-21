@@ -2,5 +2,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 export * from "#address/point"
-export * from "#address/point/interpolation"
 export * from "#address/point/schema"
