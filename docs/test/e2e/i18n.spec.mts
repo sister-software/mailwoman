@@ -56,6 +56,7 @@ test("desktop language dropdown links to all 11 locales in reader-sorted localiz
 test("mobile language switcher opens in the drawer and navigates across locales", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto("/")
+	await expect(page.locator("html")).toHaveAttribute("data-has-hydrated", "true")
 
 	await page.locator(".navbar__toggle").click()
 	const sidebar = page.locator(".navbar-sidebar")
@@ -75,6 +76,7 @@ test("mobile language switcher opens in the drawer and navigates across locales"
 		await sidebar.locator('a[lang="ja"]').click()
 		await expect(page).toHaveURL(/\/ja\/?$/)
 		await expect(page.locator("html")).toHaveAttribute("lang", "ja")
+		await expect(page.locator("html")).toHaveAttribute("data-has-hydrated", "true")
 
 		await page.locator(".navbar__toggle").click()
 		await expect(sidebar).toBeVisible()
