@@ -7,7 +7,11 @@ import {
 	OSM_BATCH_EXCLUDED_ERROR,
 	resultUsesOSMSource,
 } from "@mailwoman/api-kit"
-import type { GeocodeResult, StandardizedAddressProjection } from "@mailwoman/core/geocode"
+import {
+	type GeocodeResult,
+	type StandardizedAddressProjection,
+	StandardizedAddressProjectionSchema,
+} from "@mailwoman/core/geocode"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { LicenseObligation } from "@mailwoman/license/obligations"
 import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
@@ -332,7 +336,7 @@ describe("POST /standardize and POST /geocode standardized projection", () => {
 		expect(defaultBody["corrections"]).toEqual([])
 		expect(defaultBody["record_source"]).toBeNull()
 		expect(defaultBody["attribution"]).toBeUndefined()
-		expect(resultUsesOSMSource({ standardized: defaultBody as unknown as StandardizedAddressProjection })).toBe(false)
+		expect(resultUsesOSMSource({ standardized: StandardizedAddressProjectionSchema.parse(defaultBody) })).toBe(false)
 
 		// 2. allow_osm_standardization: true under MAILWOMAN_DATA_POLICY=strict returns 403.
 		const refusedRes = await strictApp.request("/standardize", {

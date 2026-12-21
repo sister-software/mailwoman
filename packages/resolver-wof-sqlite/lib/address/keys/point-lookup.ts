@@ -50,7 +50,7 @@ import {
 	probeDetailOptionalColumns,
 	queryDetailRowsForIDs,
 	readLayerSources,
-	readManifestProvenance,
+	readLayerVersionProvenance,
 } from "#address/keys/point-lookup/record"
 import { addressPostcodeKey, isPostcodeOneEdit } from "#address/keys/postcode"
 import {
@@ -152,7 +152,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 */
 	readonly #sources = memoizeResettable(() => readLayerSources(this.#runner))
 
-	readonly #manifestProvenance = memoizeResettable(() => readManifestProvenance(this.#runner))
+	readonly #manifestProvenance = memoizeResettable(() => readLayerVersionProvenance(this.#runner))
 
 	/**
 	 * Lazily resolves the `detail.db` runner on first need, caching the opened handle.

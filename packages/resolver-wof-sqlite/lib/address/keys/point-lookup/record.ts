@@ -207,7 +207,7 @@ export async function readLayerSources(runner: AddressStatementRunner): Promise<
 /**
  * Reads the release version and optional snapshot date from `layer_manifest`.
  */
-export async function readManifestProvenance(
+export async function readLayerVersionProvenance(
 	runner: AddressStatementRunner
 ): Promise<{ release: string; sourceSnapshotDate: string | null }> {
 	const rows = await runner.query<{ version?: unknown; source_snapshot_date?: unknown }>(

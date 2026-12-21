@@ -233,7 +233,7 @@ function fieldsSemanticallyDiffer(
 		case "street": {
 			if (apMeta?.current_street) return true
 
-			const locale = streetLocaleForCountry(country || "US")
+			const locale = streetLocaleForCountry(country)
 			const leftKey = normalizeStreetForKeyLocale(inputValue, locale)
 			const rightKey = normalizeStreetForKeyLocale(canonicalValue, locale)
 
@@ -256,8 +256,8 @@ function fieldsSemanticallyDiffer(
 		}
 
 		case "postcode": {
-			const leftKey = addressPostcodeKey(country || "US", inputValue)
-			const rightKey = addressPostcodeKey(country || "US", canonicalValue)
+			const leftKey = addressPostcodeKey(country, inputValue)
+			const rightKey = addressPostcodeKey(country, canonicalValue)
 
 			if (leftKey && rightKey) return leftKey !== rightKey
 
@@ -488,7 +488,6 @@ function applyBackingEvidence(
 	result: GeocodeResult,
 	inputDict: ComponentDict,
 	basis: StandardizationBasis,
-	country: string,
 	apMeta: AddressPointMetadataView | null,
 	apRecord: AddressPointRecord | null,
 	sourceTextDisagreement: boolean
@@ -559,7 +558,7 @@ function applyBackingEvidence(
 			canonicalDict.locality = resolvedLocalityName
 		}
 
-		if (apRecord.dependentLocality?.trim() && (inputDict.dependent_locality || country === "PR")) {
+		if (apRecord.dependentLocality?.trim() && inputDict.dependent_locality) {
 			canonicalDict.dependent_locality = apRecord.dependentLocality.trim()
 		}
 
@@ -772,7 +771,7 @@ export function buildStandardizedProjection(
 	const sourceTextDisagreement = Boolean(apRecord?.sourceTextDisagreement)
 
 	const { canonicalDict, projectionIssues, houseNumberBaseFallback, unitUnverified, unitVerified } =
-		applyBackingEvidence(result, inputDict, basis, country, apMeta, apRecord, sourceTextDisagreement)
+		applyBackingEvidence(result, inputDict, basis, apMeta, apRecord, sourceTextDisagreement)
 
 	const stdInput = runStandardization(inputDict, country, requestedStandard)
 	const stdCanonical = runStandardization(canonicalDict, country, requestedStandard)
@@ -949,7 +948,12 @@ export function validateStandardizationPolicy(allowOSMStandardization: boolean, 
  * @public
  */
 export function renderComponentInput(components: ComponentDict, country?: string | null): string {
-	const formatted = formatAddress(components, country?.trim().toUpperCase() || "US", { singleLine: false }).trim()
+	const code = country?.trim().toUpperCase() ?? ""
+	const formatted = code ? formatAddress(components, code, { singleLine: false }).trim() : ""
 
-	return formatted || Object.values(components).filter(Boolean).join(" ")
+	if (formatted) return formatted
+
+	return Object.values(components)
+		.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+		.join(" ")
 }
