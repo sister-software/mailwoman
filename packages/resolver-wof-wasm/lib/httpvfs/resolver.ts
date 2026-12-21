@@ -451,6 +451,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 				prominence: -Number(row.effectiveNegRank),
 
 				exactMatch: !row.demoted && !row.fuzzy,
+				...(row.fuzzy ? { fuzzyMatch: true as const } : {}),
 
 				...(typeof row.population === "number" && row.population > 0
 					? { population: row.population, referential: referentialFromPopulation(row.population) }

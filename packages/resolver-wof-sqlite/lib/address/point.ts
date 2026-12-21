@@ -7,7 +7,6 @@
 
 import type { AddressPointHit, AddressPointLookup, StreetCentroidHit, StreetMatchKind } from "@mailwoman/core/resolver"
 import { allRows } from "@mailwoman/core/utils"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -16,6 +15,13 @@ import { gridDisk, latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
 import { type HouseNumberForm, houseNumberForms } from "#address/number-forms"
+import {
+	type AddressPointRecordRow,
+	buildFlatAddressPointHit,
+	normalizeUnitKey,
+	prepareRecordLookup,
+	readManifestLicense,
+} from "#address/point/record"
 import type { AddressPointDatabase, AddressPointTable } from "#address/point/schema"
 import {
 	collectAlternateLocalities,
@@ -47,7 +53,9 @@ import { hasTable, layerSnapshotDate, prepareAll, type PreparedAll, prepareGet, 
 type AddressPointRow = Pick<
 	AddressPointTable,
 	"lat" | "lon" | "source" | "release" | "locality_norm" | "postcode" | "source_record_id" | "external_ids"
->
+> & {
+	rowid: number
+}
 
 /**
  * Row shape read by the bounding-box fallback.
@@ -62,31 +70,7 @@ type AddressPointBboxRow = AddressPointRow & Pick<AddressPointTable, "unit">
  * Optional external-ID columns (`source_record_id`, `external_ids`) are appended
  * at open time when present in the database schema.
  */
-const SELECT_COLS = "lat, lon, source, release, locality_norm, postcode"
-
-function parseExternalIDs(raw: string | null | undefined): Record<string, string> | null {
-	if (!raw) return null
-
-	const parsed = tryParsingJSON<unknown>(raw)
-
-	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
-
-	const entries: Array<[string, string]> = []
-
-	for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-		if (typeof value === "string" && value.trim()) {
-			entries.push([key, value.trim()])
-		}
-	}
-
-	return entries.length ? Object.fromEntries(entries) : null
-}
-
-function normalizeUnitKey(unit: string | null | undefined): string | null {
-	const trimmed = unit?.trim().toLowerCase().replaceAll(/\s+/g, " ")
-
-	return trimmed || null
-}
+const SELECT_COLS = "rowid, lat, lon, source, release, locality_norm, postcode"
 
 /**
  * Maximum number of candidate rows fetched inside one bounding-box probe
@@ -155,6 +139,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	readonly #localityKeys: "full" | "abbreviated"
 	readonly #localityLevel: "place" | "finest"
 	readonly #sourceSnapshotDate: string | null
+	readonly #manifestLicense: string | null
+	readonly #recordByRowID: PreparedGet<[rowid: number], AddressPointRecordRow> | undefined
 	readonly #byPostcode: PreparedGet<[postcode: string, street: StreetKey, number: string], AddressPointRow> | undefined
 	readonly #byPostcodeUnit:
 		| PreparedGet<[postcode: string, street: StreetKey, number: string, unit: string], AddressPointRow>
@@ -257,9 +243,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		this.#localityKeys = opts.localityKeys ?? this.#rules.localityKeys
 		this.#localityLevel = opts.localityLevel ?? "place"
 		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
+		this.#manifestLicense = readManifestLicense(this.#db)
 
 		// An extract without an `address_point` table, such as an interrupted build, makes every lookup miss.
 		if (hasTable(this.#db, "address_point")) {
+			this.#recordByRowID = prepareRecordLookup(this.#db)
+
 			const selectCols = [
 				SELECT_COLS,
 				...(hasColumn(this.#db, "address_point", "source_record_id") ? ["source_record_id"] : []),
@@ -367,6 +356,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		near?: { lat: number; lon: number } | null
 		bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+		includeRecord?: boolean
 	}): AddressPointHit | null {
 		if (!this.#byPostcode || !this.#byLocality || !this.#byBbox) return null
 		const number = normalizeHouseNumberForKey(query.number, this.#locale)
@@ -479,24 +469,18 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 		if (!found) return null
 
-		const sourceRecordID = found.row.source_record_id?.trim() || null
-		const externalIDs = parseExternalIDs(found.row.external_ids)
-
-		return {
-			lat: found.row.lat,
-			lon: found.row.lon,
-			source: found.row.source,
-			release: found.row.release,
-			...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
-			localityNorm: found.row.locality_norm || null,
-			postcode: found.row.postcode || null,
+		return buildFlatAddressPointHit({
+			row: found.row,
 			matchedNumber: found.form.number,
 			numberMatch: found.form.match,
 			matchedStreet: found.matchedStreet,
 			streetMatch: found.streetMatch,
-			...(sourceRecordID ? { sourceRecordID } : {}),
-			...(externalIDs ? { externalIDs } : {}),
-		}
+			sourceSnapshotDate: this.#sourceSnapshotDate,
+			manifestLicense: this.#manifestLicense,
+			statedUnit: query.unit,
+			includeRecord: query.includeRecord === true,
+			readRecordRow: this.#recordByRowID,
+		})
 	}
 
 	#scopeQuery<

@@ -65,6 +65,12 @@ export interface PlaceCandidate {
 	exactMatch: boolean | null
 
 	/**
+	 * True when the candidate came from typo-tolerant fuzzy fallback (`del1`, `skel`, or `fts`)
+	 * rather than an exact primary or alias key match.
+	 */
+	fuzzyMatch?: true | null
+
+	/**
 	 * The population term plus the best proximity-bias term.
 	 *
 	 * The exact tier sorts by this value instead of population when the query has `near` or `bias`.

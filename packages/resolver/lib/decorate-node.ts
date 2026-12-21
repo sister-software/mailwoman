@@ -91,6 +91,8 @@ export const PICK_METADATA_KEYS = [
 	"resolver_matched_alias",
 	"resolver_name_role",
 	"resolver_name_match",
+	"resolver_exact_match",
+	"resolver_fuzzy_match",
 	"resolver_bbox",
 	"postcode_city_mismatch",
 	"resolution_quality",
@@ -150,6 +152,8 @@ export function placeOfNode(node: AddressNode): ResolvedPlace | null {
 		...(meta["resolver_matched_alias"] ? { matchedAlias: true as const } : {}),
 		...(typeof meta["resolver_name_role"] === "string" ? { nameRole: meta["resolver_name_role"] } : {}),
 		...(meta["resolver_name_match"] != null ? { match: meta["resolver_name_match"] as NameMatch } : {}),
+		...(typeof meta["resolver_exact_match"] === "boolean" ? { exactMatch: meta["resolver_exact_match"] } : {}),
+		...(meta["resolver_fuzzy_match"] ? { fuzzyMatch: true as const } : {}),
 	}
 }
 
@@ -263,6 +267,14 @@ export function decorateNode(
 
 	if (resolved.match) {
 		node.metadata["resolver_name_match"] = resolved.match
+	}
+
+	if (typeof resolved.exactMatch === "boolean") {
+		node.metadata["resolver_exact_match"] = resolved.exactMatch
+	}
+
+	if (resolved.fuzzyMatch) {
+		node.metadata["resolver_fuzzy_match"] = true
 	}
 
 	// A point-only row stores its coordinate as both corners, and a row stored

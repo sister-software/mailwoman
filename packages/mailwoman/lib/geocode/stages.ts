@@ -704,11 +704,12 @@ export function rooftopResolveStage(
 			if (homeRegionLookup) return { lookup: homeRegionLookup, source: "region" }
 
 			if (!slug) return null
+
+			if (countryRegionLookup) return { lookup: countryRegionLookup, source: "region" }
+
 			const national = inputs.nationalDatabases?.(slug)?.addressPoints
 
 			if (national) return { lookup: national, source: "national" }
-
-			if (countryRegionLookup) return { lookup: countryRegionLookup, source: "region" }
 
 			const osm = inputs.osmDatabases?.(slug)?.addressPoints
 
@@ -716,7 +717,7 @@ export function rooftopResolveStage(
 		}
 
 		const nationalLookup = slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null
-		const registerLookup = homeRegionLookup ?? nationalLookup ?? countryRegionLookup
+		const registerLookup = homeRegionLookup ?? countryRegionLookup ?? nationalLookup
 		const osmLookup = slug ? (inputs.osmDatabases?.(slug)?.addressPoints ?? null) : null
 
 		if (!registerLookup && !osmLookup) return null
@@ -731,13 +732,11 @@ export function rooftopResolveStage(
 		const source: AddressPointSource =
 			isOSMFirstOrder(sourceOrder) && osmLookup
 				? "osm"
-				: homeRegionLookup
+				: homeRegionLookup || countryRegionLookup
 					? "region"
 					: nationalLookup
 						? "national"
-						: countryRegionLookup
-							? "region"
-							: "osm"
+						: "osm"
 
 		return { lookup, source }
 	}

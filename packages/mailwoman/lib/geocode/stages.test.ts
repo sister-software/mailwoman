@@ -388,4 +388,67 @@ describe("rooftopResolveStage whole-country regionDatabases fallback", () => {
 
 		expect(seenLookups).toEqual([undefined, nyLookup])
 	})
+
+	it("prefers whole-country keyed regionDatabases ahead of legacy flat nationalDatabases for FR and NO", async () => {
+		const seenLookups: Array<AddressPointLookup | undefined> = []
+
+		const keyedFR: AddressPointLookup = {
+			find: () => ({
+				lat: 48.8566,
+				lon: 2.3522,
+				source: "ban:fr",
+				release: "2026-11-17",
+				localityNorm: "paris",
+				postcode: "75004",
+			}),
+		}
+
+		const legacyFlatFR: AddressPointLookup = {
+			find: () => ({
+				lat: 48.8566,
+				lon: 2.3522,
+				source: "ban:fr",
+				release: "2026-09-06",
+				localityNorm: "paris",
+				postcode: "75004",
+			}),
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				seenLookups.push(opts?.addressPoints)
+
+				return {
+					...tree,
+					roots: tree.roots.map((node) =>
+						node.tag === "locality"
+							? { ...node, lat: 48.8566, lon: 2.3522, metadata: { resolver_country: "FR" } }
+							: node
+					),
+				}
+			},
+		}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts: {},
+			preResolveCountry: "fr",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			regionDatabases: (key) => (key === "FR" ? { addressPoints: keyedFR } : {}),
+			nationalDatabases: (slug) => (slug === "fr" ? { addressPoints: legacyFlatFR } : {}),
+			streetHints: [],
+		})
+
+		await runStage(stage, sampleStreetTree(), {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(seenLookups).toEqual([keyedFR])
+	})
 })
