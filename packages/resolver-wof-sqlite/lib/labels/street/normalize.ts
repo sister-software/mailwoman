@@ -229,7 +229,29 @@ const ID_STREET_ABBREV = new Map<string, string>([
 ])
 
 const FRENCH_LEAD_TYPE =
-	/^(?:rue|ruelle|av|ave|avenue|boul|bd|boulevard|ch|che|chemin|all[ée]e|imp|impasse|mont[ée]e|c[ôo]te|pl|place|prom|promenade|rang|rte|route|autoroute|carr[eé]|croissant|terrasse|sentier)(?=[\s.-]|$)/i
+	/^(?:rue|ruelle|av|ave|avenue|boul|bd|bld|bvd|boulevard|ch|che|chemin|chauss[ée]e|ch[ée]e|all[ée]es?|imp|impasse|mont[ée]e|c[ôo]te|pl|place|prom|promenade|rang|rte|route|autoroute|carr[eé]|croissant|terrasse|sentier|quai|cours|espl|esplanade|faubourg|fbg|fg|passage|psg|rond-point|voie|dr[èe]ve|clos|cit[ée])(?=[\s.-]|$)/iu
+
+const ITALIAN_LEAD_TYPE =
+	/^(?:via|viale|v\.?le|vicolo|vic|vlo|piazza|p\.?zza|pza|piazzale|p\.?le|piazzetta|corso|c\.?so|largo|lgo|strada|salita|discesa|contrada|lungolago|passaggio|sentiero|borgo|campo|localit[àa]|frazione)(?=[\s.-]|$)/iu
+
+const GERMAN_SURFACE_PATTERN =
+	/(?:^(?:stra(?:ß|ss)e|platz)(?=[\s.-]|$)|(?:stra(?:ß|ss)e|str\.?|platz|gasse|chaussee|ufer|steig|stieg|pfad|damm|twiete|ring|allee|weg|hof)$)/iu
+
+const GERMAN_DISTINCT_SURFACE_PATTERN =
+	/(?:^(?:stra(?:ß|ss)e|platz)(?=[\s.-]|$)|(?:stra(?:ß|ss)e|platz|gasse|chaussee|ufer|steig|stieg|pfad|damm|twiete|allee)$)/iu
+
+const DUTCH_SURFACE_PATTERN =
+	/(?:straat|laan|plein|steenweg|dreef|gracht|singel|kade|steeg|baan|pad|str\.?|weg|ring|hof|gang)$/iu
+
+const INDIC_LEAD_TYPE = /^(?:gali|galli|kucha|katra)(?=[\s.-]|$)/iu
+
+/**
+ * One ordered surface-routing rule pairing a street-name pattern with the target street locale.
+ */
+export interface SurfaceRouteRule {
+	pattern: RegExp
+	locale: string
+}
 
 /**
  * The rules one street locale builds and probes keys under.
@@ -242,12 +264,12 @@ export interface StreetKeyRules {
 	 */
 	streetKey: (street: string) => StreetKey
 	/**
-	 * The streets keyed under another locale's rules: a street whose surface matches
-	 * `pattern` is keyed under the row that `locale` spells.
+	 * Ordered surface-routing rules that send matching streets to another locale's rules.
 	 *
-	 * `null` keys every street under this row.
+	 * The first rule whose `pattern` matches the trimmed street surface wins.
+	 * An empty list keys every street under this row.
 	 */
-	surfaceRoute: { pattern: RegExp; locale: string } | null
+	surfaceRoute: readonly SurfaceRouteRule[]
 	/**
 	 * Whether a reader also probes the English respellings of a street: a doubled type word, a numbered
 	 * street with and without its ordinal suffix, `Saint` for `St`, and a numbered route's designators.
@@ -284,7 +306,7 @@ export interface StreetKeyRules {
 	/**
 	 * Street-type morphology used by `canonicalStreetKey` when classifying thoroughfare types.
 	 */
-	canonicalMorphology: "leading" | "trailing-english" | "germanic-fused" | "han"
+	canonicalMorphology: "leading" | "trailing-english" | "germanic-fused" | "nordic-fused" | "han"
 	/**
 	 * Whether a reader probes Kanji-numeral chōme spellings (`3丁目` → `三丁目`) and space-collapsed forms.
 	 */
@@ -389,7 +411,7 @@ const SLASH_HOUSE_NUMBER_BASE = /^(\d+[a-z]?)\/(?:\d+[a-z]?|[a-z]+\d*)$/
  */
 const SHARED_KEY_RULES: StreetKeyRules = {
 	streetKey: (street) => wordStreetKey(street),
-	surfaceRoute: null,
+	surfaceRoute: [],
 	englishRespellings: false,
 	localityKey: normalizeLocalityForKey,
 	localityKeys: "full",
@@ -409,11 +431,12 @@ const SHARED_KEY_RULES: StreetKeyRules = {
  *
  * A spelling is therefore renamed only with its artifacts rebuilt.
  *
- * - `es`, `fr`, `de`, `it`, `nl`, `pl` and `id` are ISO 639-1 language codes.
+ * - `es`, `fr`, `de`, `it`, `nl`, `pl`, `pt`, `no`, `sv`, and `id` are ISO 639-1 language codes.
  * - `vn` is Vietnamese, spelled with the country's code where the language's is `vi`.
  * - `zh` is Han script, and the one database under it is the Taiwanese register's.
  * - `ja` is Japanese, keeping `wordStreetKey` and `normalizeLocalityForKey` compatible with
  *   built `address-points-jp.db` keys while composing `prefecture` and `municipality`.
+ * - `be`, `ch`, and `in` route multilingual street surfaces in Belgium, Switzerland, and India.
  * - `en` and `us` build the same street key.
  *   `us` is the row of a database built without the surface route and with abbreviated
  *   locality keys, as the United States databases are.
@@ -432,7 +455,34 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		...SHARED_KEY_RULES,
 		streetKey: normalizeStreetForKey,
 		// The route reads the surface and never the province, so a bilingual Canadian extract keys each street one way.
-		surfaceRoute: { pattern: FRENCH_LEAD_TYPE, locale: "fr" },
+		surfaceRoute: [{ pattern: FRENCH_LEAD_TYPE, locale: "fr" }],
+		englishRespellings: true,
+		canonicalMorphology: "trailing-english",
+	},
+	be: {
+		...SHARED_KEY_RULES,
+		surfaceRoute: [
+			{ pattern: FRENCH_LEAD_TYPE, locale: "fr" },
+			{ pattern: GERMAN_DISTINCT_SURFACE_PATTERN, locale: "de" },
+			{ pattern: DUTCH_SURFACE_PATTERN, locale: "nl" },
+		],
+		canonicalMorphology: "germanic-fused",
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
+	ch: {
+		...SHARED_KEY_RULES,
+		surfaceRoute: [
+			{ pattern: ITALIAN_LEAD_TYPE, locale: "it" },
+			{ pattern: FRENCH_LEAD_TYPE, locale: "fr" },
+			{ pattern: GERMAN_SURFACE_PATTERN, locale: "de" },
+		],
+		canonicalMorphology: "germanic-fused",
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
+	in: {
+		...SHARED_KEY_RULES,
+		streetKey: normalizeStreetForKey,
+		surfaceRoute: [{ pattern: INDIC_LEAD_TYPE, locale: "und" }],
 		englishRespellings: true,
 		canonicalMorphology: "trailing-english",
 	},
@@ -472,6 +522,20 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 					words.shift()
 				}
 			}),
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
+	pt: {
+		...SHARED_KEY_RULES,
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
+	no: {
+		...SHARED_KEY_RULES,
+		canonicalMorphology: "nordic-fused",
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
+	sv: {
+		...SHARED_KEY_RULES,
+		canonicalMorphology: "nordic-fused",
 		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
 	},
 	vn: {
@@ -620,13 +684,21 @@ export function normalizeHouseNumberForKey(number: string, locale: StreetLocale)
 }
 
 /**
- * The locale a street's key is built under: the one `base`'s surface route sends the street to,
- * or `base` when the row has no route or the street doesn't match it.
+ * The locale a street's key is built under: the first rule in `base`'s `surfaceRoute`
+ * whose pattern matches `street`, or `base` when no rule matches.
  */
 export function streetLocaleForSurface(street: string, base: StreetLocale): StreetLocale {
-	const route = streetKeyRulesOf(base).surfaceRoute
+	const trimmed = street.trim()
 
-	return route?.pattern.test(street.trimStart()) ? parseStreetLocale(route.locale) : base
+	if (!trimmed) return base
+
+	for (const route of streetKeyRulesOf(base).surfaceRoute) {
+		if (route.pattern.test(trimmed)) {
+			return parseStreetLocale(route.locale)
+		}
+	}
+
+	return base
 }
 
 /**

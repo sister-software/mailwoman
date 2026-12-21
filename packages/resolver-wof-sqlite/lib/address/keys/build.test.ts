@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier, readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
+import {
+	LayerFreshnessPolicy,
+	LayerTier,
+	manifestTransformationValue,
+	readLayerCoverage,
+	readLayerManifest,
+} from "@mailwoman/core/layers"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -13,6 +19,7 @@ import { ADDRESS_LAYER_COVERAGE_RESOLUTION, type AddressLayerManifest, buildAddr
 import { addressPostcodeKey } from "#address/keys/postcode"
 import type { AddressDetailDatabase, AddressLookupDatabase } from "#address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "#address/record"
+import { STREET_KEY_VERSION, STREET_KEY_VERSION_TRANSFORMATION_PREFIX } from "#labels/street/canonical"
 import { canonicalizeRouteKey, normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
 
 function record(overrides: Partial<AddressRecord> & Pick<AddressRecord, "number" | "streetRaw">): AddressRecord {
@@ -153,6 +160,10 @@ describe("buildAddressLayer", () => {
 			name: "addresses-us-wi",
 			sourceRecords: { "usgov-nad": 2, "openaddresses:us/wi/statewide": 1 },
 		})
+
+		expect(manifestTransformationValue(manifest.transformations, STREET_KEY_VERSION_TRANSFORMATION_PREFIX)).toBe(
+			String(STREET_KEY_VERSION)
+		)
 
 		const cell = shortCellToInt(latLngToCell(43.07, -87.88, ADDRESS_LAYER_COVERAGE_RESOLUTION))
 

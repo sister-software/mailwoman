@@ -24,47 +24,30 @@ import { componentAtIndexSQL } from "#parquet/span-sql"
 import { baseManifestFiles, localManifestFilePath } from "#tools/overlay/manifest"
 
 /**
- * Route and thoroughfare words disallowed in a US `street_prefix` span.
- * Supplements {@link thoroughfareClassOf} (locale `"us"`).
+ * Route and non-thoroughfare words disallowed in a US `street_prefix` span.
+ *
+ * Supplements {@link thoroughfareClassOf} (locale `"us"`), which already covers thoroughfare
+ * types such as `drive`, `trail`, `way`, `loop`, `turnpike`, and `interstate`.
  *
  * Under USPS Publication 28 and `SCHEMA.mdx`, a US `street_prefix` holds only a pre-directional
  * or positional pre-modifier (`N`, `SW`, `North`, `Upper`, `Old`).
  * Numbered-route words and thoroughfare types belong inside `street` or `street_suffix`.
+ *
+ * @public
  */
 export const US_STREET_PREFIX_DISALLOWED_WORDS: ReadonlySet<string> = new Set([
 	"alternate",
 	"alt",
 	"bus",
 	"business",
-	"byp",
-	"bypass",
-	"calle",
-	"corte",
 	"county",
-	"dr",
-	"drive",
 	"farm",
 	"fm",
-	"interstate",
-	"loop",
 	"market",
-	"paseo",
-	"piazza",
-	"placita",
-	"plaza",
 	"ranch",
 	"rm",
-	"spur",
-	"sr",
 	"state",
-	"tpke",
-	"trace",
-	"trail",
-	"trl",
-	"turnpike",
 	"us",
-	"via",
-	"way",
 ])
 
 /**

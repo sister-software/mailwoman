@@ -28,6 +28,29 @@ import {
 } from "#labels/street/normalize"
 
 /**
+ * Schema version of {@link canonicalStreetKey}'s `street_canon` output.
+ *
+ * Version `1` covered the initial 9 thoroughfare classes (with `lane` and `court` pooled in `alley`)
+ * and 14 Germanic fused suffixes.
+ * Version `2` expands the English, European, Nordic, and Indic thoroughfare classes,
+ * splits `lane` and `court` out of `alley`, expands Germanic fused suffixes, adds Nordic
+ * fused-suffix splitting, and adds multilingual surface routing for `BE`, `CH`, `CA`, and `IN`.
+ *
+ * Keyed address-layer builders stamp `street_key_version:${STREET_KEY_VERSION}` into
+ * `layer_manifest.transformations` so readers and rebuild pipelines detect key-version mismatches.
+ *
+ * @public
+ */
+export const STREET_KEY_VERSION = 2 as const
+
+/**
+ * Transformation stamp prefix written into `layer_manifest.transformations` for canonical street keys.
+ *
+ * @public
+ */
+export const STREET_KEY_VERSION_TRANSFORMATION_PREFIX = "street_key_version:" as const
+
+/**
  * Maximum distinct streets in one postcode or locality scope that scoped 1-edit fuzzy lookup scans.
  *
  * Scopes above this cap abstain so lookups remain sub-millisecond.
@@ -80,21 +103,175 @@ const DIRECTIONAL_WORDS: ReadonlySet<string> = new Set(
  * so standalone type words aren't reduced to empty cores.
  */
 const DE_NL_FUSED_SUFFIXES: ReadonlyArray<readonly [suffix: string, cls: ThoroughfareClass]> = [
+	["steenweg", "road"],
+	["chaussee", "road"],
 	["strasse", "way"],
 	["straat", "way"],
+	["gracht", "promenade"],
+	["singel", "promenade"],
+	["twiete", "alley"],
 	["platz", "square"],
 	["plein", "square"],
 	["gasse", "alley"],
 	["steeg", "alley"],
 	["allee", "avenue"],
-	["laan", "avenue"],
-	["gracht", "promenade"],
-	["singel", "promenade"],
-	["kade", "promenade"],
 	["dreef", "road"],
+	["steig", "alley"],
+	["stieg", "alley"],
+	["laan", "avenue"],
+	["kade", "promenade"],
+	["ring", "roundabout"],
+	["damm", "promenade"],
+	["ufer", "promenade"],
+	["pfad", "alley"],
+	["baan", "road"],
+	["gang", "alley"],
 	["weg", "road"],
 	["str", "way"],
+	["hof", "court"],
+	["pad", "alley"],
 ]
+
+/**
+ * Fused Norwegian, Swedish, and Danish street-type suffixes, longest first,
+ * paired with their thoroughfare class.
+ *
+ * Input tokens are already folded by {@link canonicalFoldTokens} (`å`/`ä` → `a`, `ö`/`ø` → `o`, `æ` → `ae`).
+ */
+const NORDIC_FUSED_SUFFIXES: ReadonlyArray<readonly [suffix: string, cls: ThoroughfareClass]> = [
+	["boulevarden", "boulevard"],
+	["esplanaden", "promenade"],
+	["promenaden", "promenade"],
+	["motorvegen", "highway"],
+	["motorveien", "highway"],
+	["motorvagen", "highway"],
+	["motorvejen", "highway"],
+	["landsvagen", "road"],
+	["landevejen", "road"],
+	["terrassen", "promenade"],
+	["boulevard", "boulevard"],
+	["ringvegen", "roundabout"],
+	["ringveien", "roundabout"],
+	["ringvagen", "roundabout"],
+	["ringvejen", "roundabout"],
+	["esplanad", "promenade"],
+	["promenad", "promenade"],
+	["motorveg", "highway"],
+	["motorvei", "highway"],
+	["motorvag", "highway"],
+	["motorvej", "highway"],
+	["landsvag", "road"],
+	["landevej", "road"],
+	["terrasse", "promenade"],
+	["plassen", "square"],
+	["platsen", "square"],
+	["pladsen", "square"],
+	["bryggen", "promenade"],
+	["stranden", "promenade"],
+	["granden", "alley"],
+	["svingen", "roundabout"],
+	["stredet", "way"],
+	["straede", "way"],
+	["straket", "way"],
+	["brauten", "road"],
+	["sloyfen", "roundabout"],
+	["slingan", "roundabout"],
+	["stubben", "alley"],
+	["ringveg", "roundabout"],
+	["ringvei", "roundabout"],
+	["ringvag", "roundabout"],
+	["ringvej", "roundabout"],
+	["alleen", "avenue"],
+	["bakken", "road"],
+	["brygga", "promenade"],
+	["brygge", "promenade"],
+	["stranda", "promenade"],
+	["strand", "promenade"],
+	["torget", "square"],
+	["torvet", "square"],
+	["smuget", "alley"],
+	["ringen", "roundabout"],
+	["gangen", "alley"],
+	["stigen", "trail"],
+	["kroken", "roundabout"],
+	["sloyfa", "roundabout"],
+	["sloyfe", "roundabout"],
+	["slinga", "roundabout"],
+	["brauta", "road"],
+	["strede", "way"],
+	["gatan", "way"],
+	["gaten", "way"],
+	["gaden", "way"],
+	["vegen", "road"],
+	["veien", "road"],
+	["vagen", "road"],
+	["vejen", "road"],
+	["plass", "square"],
+	["plats", "square"],
+	["plads", "square"],
+	["stien", "trail"],
+	["allen", "avenue"],
+	["grand", "alley"],
+	["bakke", "road"],
+	["braut", "road"],
+	["sving", "roundabout"],
+	["tunet", "court"],
+	["leden", "road"],
+	["kajen", "promenade"],
+	["faret", "trail"],
+	["gutua", "lane"],
+	["strak", "way"],
+	["gata", "way"],
+	["gate", "way"],
+	["gade", "way"],
+	["torg", "square"],
+	["torv", "square"],
+	["alle", "avenue"],
+	["smug", "alley"],
+	["ring", "roundabout"],
+	["gang", "alley"],
+	["stig", "trail"],
+	["krok", "roundabout"],
+	["kaia", "promenade"],
+	["veg", "road"],
+	["vei", "road"],
+	["vag", "road"],
+	["vej", "road"],
+	["sti", "trail"],
+	["tun", "court"],
+	["kai", "promenade"],
+	["kaj", "promenade"],
+]
+
+const ENGLISH_ROUTE_TYPE_WORDS: ReadonlySet<string> = new Set([
+	"highway",
+	"hwy",
+	"road",
+	"rd",
+	"route",
+	"rte",
+	"interstate",
+	"turnpike",
+	"tpke",
+	"parkway",
+	"pkwy",
+	"freeway",
+	"fwy",
+	"expressway",
+	"expy",
+	"motorway",
+	"mtwy",
+	"cth",
+	"sth",
+	"ush",
+	"cr",
+	"sr",
+])
+
+const ENGLISH_COUNTY_PREFIXES: ReadonlySet<string> = new Set(["county", "cty"])
+const ENGLISH_COUNTY_ROUTE_ABBREVS: ReadonlySet<string> = new Set(["cth", "cr"])
+const NUMERIC_ROUTE_DESIGNATOR = /^\d+[a-z]?(?:[/-]\d+[a-z]?)*$/u
+const LETTER_ROUTE_DESIGNATOR = /^[a-z]{1,2}$/u
 
 const MIN_FUSED_STEM_LENGTH = 3
 
@@ -126,6 +303,9 @@ function canonicalFoldTokens(streetRaw: string): string[] {
 		.replaceAll("ł", "l")
 		.replaceAll("đ", "d")
 		.replaceAll("ð", "d")
+		.replaceAll("ø", "o")
+		.replaceAll("æ", "ae")
+		.replaceAll("œ", "oe")
 		.replaceAll(/['’‘`ʻʼ/.,-]+/gu, " ")
 		.replaceAll(/\s+/gu, " ")
 		.trim()
@@ -162,6 +342,37 @@ function canonicalFromTrailingEnglish(streetRaw: string, locale: StreetLocale): 
 				return { key: `${cls} ${core}`, thoroughfareClass: cls, core }
 			}
 		}
+
+		// Check numbered or lettered routes where the thoroughfare type precedes the route designator
+		// (`State Highway 35`, `US Highway 18`, `County Road K`, `County Road A North`, `CTH CW`).
+		const routeTypeIdx = typeIdx - 1
+
+		if (routeTypeIdx >= 0) {
+			const routeTypeToken = tokens[routeTypeIdx]!
+			const designator = tokens[typeIdx]!
+
+			const isLetterCountyRoute =
+				LETTER_ROUTE_DESIGNATOR.test(designator) &&
+				(ENGLISH_COUNTY_ROUTE_ABBREVS.has(routeTypeToken) ||
+					(routeTypeIdx >= 1 && ENGLISH_COUNTY_PREFIXES.has(tokens[routeTypeIdx - 1]!)))
+
+			if (
+				ENGLISH_ROUTE_TYPE_WORDS.has(routeTypeToken) &&
+				(NUMERIC_ROUTE_DESIGNATOR.test(designator) || isLetterCountyRoute)
+			) {
+				const routeClass = thoroughfareClassOf(routeTypeToken, locale)
+
+				if (routeClass) {
+					const remaining = tokens.filter((_, idx) => idx !== routeTypeIdx)
+
+					if (remaining.length) {
+						const core = remaining.join(" ")
+
+						return { key: `${routeClass} ${core}`, thoroughfareClass: routeClass, core }
+					}
+				}
+			}
+		}
 	}
 
 	const core = tokens.join(" ")
@@ -169,7 +380,11 @@ function canonicalFromTrailingEnglish(streetRaw: string, locale: StreetLocale): 
 	return { key: core, thoroughfareClass: null, core }
 }
 
-function canonicalFromGermanic(streetRaw: string, locale: StreetLocale): CanonicalStreetKey {
+function canonicalFromFused(
+	streetRaw: string,
+	locale: StreetLocale,
+	fusedSuffixes: ReadonlyArray<readonly [suffix: string, cls: ThoroughfareClass]>
+): CanonicalStreetKey {
 	const tokens = canonicalFoldTokens(streetRaw)
 
 	if (!tokens.length) return { key: "", thoroughfareClass: null, core: "" }
@@ -184,7 +399,7 @@ function canonicalFromGermanic(streetRaw: string, locale: StreetLocale): Canonic
 			return { key: `${leadClass} ${core}`, thoroughfareClass: leadClass, core }
 		}
 
-		// Standalone trailing type (`Teschener Weg`).
+		// Standalone trailing type (`Teschener Weg`, `Niels Brandtzægs veg`).
 		const tailClass = thoroughfareClassOf(tokens.at(-1)!, locale)
 
 		if (tailClass) {
@@ -194,10 +409,10 @@ function canonicalFromGermanic(streetRaw: string, locale: StreetLocale): Canonic
 		}
 	}
 
-	// Fused compound suffix (`Hauptstraße`, `Krankenhausstr.`, `Kalverstraat`).
+	// Fused compound suffix (`Hauptstraße`, `Kurfürstendamm`, `Kalverstraat`, `Abelværvegen`, `Drottninggatan`).
 	const last = tokens.at(-1)!
 
-	for (const [suffix, cls] of DE_NL_FUSED_SUFFIXES) {
+	for (const [suffix, cls] of fusedSuffixes) {
 		if (last.endsWith(suffix) && last.length - suffix.length >= MIN_FUSED_STEM_LENGTH) {
 			const stem = last.slice(0, -suffix.length)
 			const coreTokens = [...tokens.slice(0, -1), stem]
@@ -239,7 +454,11 @@ export function canonicalStreetKey(streetRaw: string, locale: StreetLocale): Can
 	}
 
 	if (canonicalMorphology === "germanic-fused") {
-		return canonicalFromGermanic(streetRaw, effectiveLocale)
+		return canonicalFromFused(streetRaw, effectiveLocale, DE_NL_FUSED_SUFFIXES)
+	}
+
+	if (canonicalMorphology === "nordic-fused") {
+		return canonicalFromFused(streetRaw, effectiveLocale, NORDIC_FUSED_SUFFIXES)
 	}
 
 	const tokens = canonicalFoldTokens(streetRaw)

@@ -8,6 +8,7 @@ import {
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
 	parseCanonicalStreetKey,
+	STREET_KEY_VERSION,
 } from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 
@@ -17,6 +18,12 @@ const IT = streetLocaleForCountry("IT")
 const US = streetLocaleForCountry("US")
 const DE = streetLocaleForCountry("DE")
 const NL = streetLocaleForCountry("NL")
+const PT = streetLocaleForCountry("PT")
+const NO = streetLocaleForCountry("NO")
+const SE = streetLocaleForCountry("SE")
+const BE = streetLocaleForCountry("BE")
+const CH = streetLocaleForCountry("CH")
+const IN = streetLocaleForCountry("IN")
 
 describe("canonicalStreetKey", () => {
 	it("canonicalizes Spanish and Catalan co-official types, connectors, and apostrophes to identical keys", () => {
@@ -154,6 +161,180 @@ describe("canonicalStreetKey", () => {
 			key: "way kalver",
 			thoroughfareClass: "way",
 			core: "kalver",
+		})
+
+		expect(canonicalStreetKey("northeast one microsoft way", US)).toEqual({
+			key: "way northeast one microsoft",
+			thoroughfareClass: "way",
+			core: "northeast one microsoft",
+		})
+
+		expect(canonicalStreetKey("Oak Lane", US)).toEqual({
+			key: "lane oak",
+			thoroughfareClass: "lane",
+			core: "oak",
+		})
+
+		expect(canonicalStreetKey("Oak Court", US)).toEqual({
+			key: "court oak",
+			thoroughfareClass: "court",
+			core: "oak",
+		})
+
+		expect(canonicalStreetKey("Oak Drive", US)).toEqual({
+			key: "drive oak",
+			thoroughfareClass: "drive",
+			core: "oak",
+		})
+
+		expect(canonicalStreetKey("Pine Place", US)).toEqual({
+			key: "place pine",
+			thoroughfareClass: "place",
+			core: "pine",
+		})
+
+		expect(canonicalStreetKey("Sugar Loaf Trail", US)).toEqual({
+			key: "trail sugar loaf",
+			thoroughfareClass: "trail",
+			core: "sugar loaf",
+		})
+
+		expect(canonicalStreetKey("State Highway 35", US)).toEqual({
+			key: "highway state 35",
+			thoroughfareClass: "highway",
+			core: "state 35",
+		})
+
+		expect(canonicalStreetKey("County Road K", US)).toEqual({
+			key: "road county k",
+			thoroughfareClass: "road",
+			core: "county k",
+		})
+	})
+
+	it("splits expanded Germanic/Dutch fused suffixes and Nordic fused suffixes", () => {
+		expect(STREET_KEY_VERSION).toBe(2)
+
+		expect(canonicalStreetKey("Kurfürstendamm", DE)).toEqual({
+			key: "promenade kurfursten",
+			thoroughfareClass: "promenade",
+			core: "kurfursten",
+		})
+
+		expect(canonicalStreetKey("Hohenzollernring", DE)).toEqual({
+			key: "roundabout hohenzollern",
+			thoroughfareClass: "roundabout",
+			core: "hohenzollern",
+		})
+
+		expect(canonicalStreetKey("Maybachufer", DE)).toEqual({
+			key: "promenade maybach",
+			thoroughfareClass: "promenade",
+			core: "maybach",
+		})
+
+		expect(canonicalStreetKey("Birkenpfad", DE)).toEqual({
+			key: "alley birken",
+			thoroughfareClass: "alley",
+			core: "birken",
+		})
+
+		expect(canonicalStreetKey("Dr. Hans-Böckler-Straße", DE)).toEqual({
+			key: "way dr hans bockler",
+			thoroughfareClass: "way",
+			core: "dr hans bockler",
+		})
+
+		expect(canonicalStreetKey("Brusselsesteenweg", NL)).toEqual({
+			key: "road brusselse",
+			thoroughfareClass: "road",
+			core: "brusselse",
+		})
+
+		expect(canonicalStreetKey("Lindenhof", DE)).toEqual({
+			key: "court linden",
+			thoroughfareClass: "court",
+			core: "linden",
+		})
+
+		expect(canonicalStreetKey("Abelværvegen", NO)).toEqual({
+			key: "road abelvaer",
+			thoroughfareClass: "road",
+			core: "abelvaer",
+		})
+
+		expect(canonicalStreetKey("Karl Johans gate", NO)).toEqual({
+			key: "way karl johans",
+			thoroughfareClass: "way",
+			core: "karl johans",
+		})
+
+		expect(canonicalStreetKey("Drottninggatan", SE)).toEqual({
+			key: "way drottning",
+			thoroughfareClass: "way",
+			core: "drottning",
+		})
+
+		expect(canonicalStreetKey("Sveavägen", SE)).toEqual({
+			key: "road svea",
+			thoroughfareClass: "road",
+			core: "svea",
+		})
+
+		expect(canonicalStreetKey("Stortorvet", NO)).toEqual({
+			key: "square stor",
+			thoroughfareClass: "square",
+			core: "stor",
+		})
+	})
+
+	it("routes Portuguese and multilingual BE, CH, and IN street surfaces to their matching rules", () => {
+		expect(canonicalStreetKey("Pc. da República", PT)).toEqual({
+			key: "square republica",
+			thoroughfareClass: "square",
+			core: "republica",
+		})
+
+		expect(canonicalStreetKey("Rue de la Loi", BE)).toEqual({
+			key: "way loi",
+			thoroughfareClass: "way",
+			core: "loi",
+		})
+
+		expect(canonicalStreetKey("Brusselsesteenweg", BE)).toEqual({
+			key: "road brusselse",
+			thoroughfareClass: "road",
+			core: "brusselse",
+		})
+
+		expect(canonicalStreetKey("Bahnhofstrasse", CH)).toEqual({
+			key: "way bahnhof",
+			thoroughfareClass: "way",
+			core: "bahnhof",
+		})
+
+		expect(canonicalStreetKey("Rue du Rhône", CH)).toEqual({
+			key: "way rhone",
+			thoroughfareClass: "way",
+			core: "rhone",
+		})
+
+		expect(canonicalStreetKey("Via Nassa", CH)).toEqual({
+			key: "way nassa",
+			thoroughfareClass: "way",
+			core: "nassa",
+		})
+
+		expect(canonicalStreetKey("Mahatma Gandhi Marg", IN)).toEqual({
+			key: "road mahatma gandhi",
+			thoroughfareClass: "road",
+			core: "mahatma gandhi",
+		})
+
+		expect(canonicalStreetKey("Gali Paranthe Wali", IN)).toEqual({
+			key: "alley paranthe wali",
+			thoroughfareClass: "alley",
+			core: "paranthe wali",
 		})
 	})
 })

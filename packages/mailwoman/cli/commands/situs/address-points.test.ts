@@ -446,12 +446,12 @@ describe("surface-routed street indexing parity", () => {
 		).toMatchObject({ lat: 47.345, lon: -79.412 })
 	})
 
-	test("indexes Brazilian Portuguese streets under BR und and resolves abbreviated queries via street_scope_index", async () => {
+	test("indexes Brazilian Portuguese streets under BR pt and resolves abbreviated queries via street_scope_index", async () => {
 		await using scratch = await temporaryDirectory("situs-br-surface-")
 		const dbPath = scratch.path("address-points-br.db")
 		const brLocale = streetLocaleForCountry("BR")
 
-		expect(brLocale).toBe("und")
+		expect(brLocale).toBe("pt")
 
 		{
 			using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)

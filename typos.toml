@@ -675,9 +675,9 @@ extend-glob = ["publiccode.yml"]
 check-file = false
 
 [type.thoroughfare-terms]
-# Spanish street-type abbreviation `cll` (`calle`) and Dutch thoroughfare word `singel`.
-extend-glob = ["thoroughfare-classes.ts", "canonical.ts"]
-extend-words = { cll = "cll", singel = "singel" }
+# Multilingual thoroughfare abbreviations and words: ES `cll`, NL `singel`, Nordic `alle`, Indic `chawk`, and USPS `bypas`.
+extend-glob = ["thoroughfare-classes.ts", "canonical.ts", "normalize.ts"]
+extend-words = { cll = "cll", singel = "singel", alle = "alle", chawk = "chawk", bypas = "bypas" }
 
 [type.overture-publishers]
 # Upstream Overture address publisher names: Portugal's Instituto Nacional de Estatística (INE)

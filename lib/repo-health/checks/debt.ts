@@ -474,6 +474,22 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 		"packages/codex/lib/gb/designators.ts",
 		"an airport gate is a numbered unit an address states: `Gate 12, Terminal 2, Manchester Airport`",
 	],
+	[
+		"packages/codex/lib/labels/street/thoroughfare-classes.ts",
+		"Norwegian street type `gate` (street) in the thoroughfare classification table",
+	],
+	[
+		"packages/codex/lib/labels/street/thoroughfare-classes.test.ts",
+		"unit test covering the Norwegian street type `gate` (street)",
+	],
+	[
+		"packages/resolver-wof-sqlite/lib/labels/street/canonical.ts",
+		"Norwegian fused street-type suffix `gate` (street) in Nordic canonical street-key splitting",
+	],
+	[
+		"packages/resolver-wof-sqlite/lib/labels/street/canonical.test.ts",
+		"unit test covering Norwegian street names with `gate` (street), such as `Karl Johans gate`",
+	],
 	["packages/codex/lib/designators/tables.test.ts", "the test quotes that board address verbatim"],
 	[
 		"packages/mailwoman/tools/eval-harness/famous-places/",
