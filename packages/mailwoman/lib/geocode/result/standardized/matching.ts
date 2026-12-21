@@ -10,6 +10,7 @@ import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { type PostalStandard, standardizeComponents } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { POSTCODE_PREFIX_RECORDS } from "@mailwoman/codex/labels/postcode/documented-forms"
+import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type {
 	FieldCorrection,
@@ -24,14 +25,17 @@ import type {
 	PostcodeMatchKind,
 	StreetMatchKind,
 } from "@mailwoman/core/resolver"
+import { oneEditDistance } from "@mailwoman/match/comparators"
 import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
 import { canonicalStreetKey } from "@mailwoman/resolver-wof-sqlite/labels/street/canonical"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import {
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
+	splitStreetEdgeDirectionals,
 	streetKeyRulesOf,
 	streetKeyVariants,
+	streetLocaleForSurface,
 	stripArrondissement,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 
@@ -83,7 +87,60 @@ const FALLBACK_ORDERED_TAGS: ReadonlySet<ComponentTag> = new Set([
 const MIN_BARE_MUNICIPAL_LENGTH = 3
 
 const MUNICIPAL_LEADING_FORM = /^(?:city|town|village|borough|township|municipality|commune)\s+(?:of|de|d')\s+/u
-const MUNICIPAL_TRAILING_FORM = /\s+(?:city|town|village|borough|township|municipality)$/u
+const MUNICIPAL_TRAILING_FORM = /\s+(?:city|town|village|borough|township|municipality|pagasts|pag|novads|nov)$/u
+
+const MIN_ADMIN_FUZZY_TYPO_LENGTH = 5
+const MAX_POSTCODE_PREFIX_STRIP_PASSES = 4
+const STREET_PAREN_QUALIFIER_RE = /\s*\([A-Za-z0-9.\s/-]{1,8}\)\s*$/u
+
+const REPETITION_ABBREV_MAP: Readonly<Record<string, string>> = {
+	b: "bis",
+	bis: "bis",
+	t: "ter",
+	ter: "ter",
+	q: "quater",
+	quater: "quater",
+	c: "quinquies",
+	quinquies: "quinquies",
+}
+
+function foldLocalityEquivalenceKey(raw: string): string {
+	// Expand `St.Valentin` / `St-Valentin` / `Ste-Marie` / `Sankt Valentin` / `pag.` before key folding.
+	const preExpanded = foldLatinNonNFKD(raw)
+		.replaceAll(/(^|[\s-])ste\.?(?=[\s-]|\p{L})/giu, "$1sainte ")
+		.replaceAll(/(^|[\s-])st\.?(?=[\s-]|\p{L})/giu, "$1saint ")
+		.replaceAll(/\bsankt\b/giu, "saint")
+		.replaceAll(/\bpag\.?(?=$|[\s,])/giu, "pagasts")
+		.replaceAll(/\bnov\.?(?=$|[\s,])/giu, "novads")
+		.replaceAll(/[-/]+/gu, " ")
+
+	const base = normalizeLocalityForKey(preExpanded)
+
+	return base.replaceAll("oe", "o").replaceAll("ae", "a").replaceAll("ue", "u").replaceAll("aa", "a")
+}
+
+function stripTrailingRegionOrSlashQualifier(inputKey: string, canonicalKey: string): boolean {
+	if (!canonicalKey || canonicalKey.length < MIN_BARE_MUNICIPAL_LENGTH) return false
+
+	if (!inputKey.startsWith(`${canonicalKey} `)) return false
+
+	const remainder = inputKey.slice(canonicalKey.length + 1).trim()
+	const remainderTokens = remainder.split(" ").filter((token) => token.length > 0)
+
+	// Allow 1–2 trailing region, state, or parish tokens parsed inside a locality span.
+	return remainderTokens.length >= 1 && remainderTokens.length <= 2
+}
+
+function normalizeHouseNumberRepetitionForDiff(raw: string): string {
+	const cleaned = raw.trim().toLowerCase().replaceAll(/\s+/gu, " ")
+	const match = /^(\d+)\s*([a-z]+)$/u.exec(cleaned)
+
+	if (!match) return cleaned
+
+	const expanded = REPETITION_ABBREV_MAP[match[2]!]
+
+	return expanded ? `${match[1]} ${expanded}` : cleaned
+}
 
 /**
  * Formats populated components into fallback lines when a country has no postal layout
@@ -240,6 +297,8 @@ export function localityMatchesRecordNames(
 	const rules = streetKeyRulesOf(streetLocaleForCountry(country))
 	const inputBase = rules.arrondissementAtBaseCity ? stripArrondissement(inputKey) : inputKey
 	const inputBare = bareMunicipalKey(inputBase)
+	const inputEq = foldLocalityEquivalenceKey(inputLocality)
+	const inputEqBare = bareMunicipalKey(inputEq)
 
 	const candidates: string[] = []
 
@@ -263,9 +322,66 @@ export function localityMatchesRecordNames(
 		if (candidateKey === inputKey || candidateBase === inputBase) return true
 
 		if (bareMunicipalKey(candidateBase) === inputBare) return true
+
+		const candidateEq = foldLocalityEquivalenceKey(candidate)
+		const candidateEqBare = bareMunicipalKey(candidateEq)
+
+		if (candidateEq && (candidateEq === inputEq || candidateEqBare === inputEqBare)) return true
+
+		if (stripTrailingRegionOrSlashQualifier(inputEq, candidateEq)) return true
 	}
 
 	return false
+}
+
+/**
+ * Reports whether a locality change from `inputLocality` to `canonicalLocality` has explicit
+ * typo/fuzzy recovery evidence strong enough to authorize `FIX` rather than `CONFIRM`.
+ *
+ * Address-point matches allow 1-edit typos (such as `Redmund` -> `Redmond`) or corroborated fuzzy hits.
+ * Admin-only matches require an explicit `resolver_fuzzy_match`, a corroborating region or postcode
+ * qualifier, minimum length, and a single-edit difference so unindexed villages suggest `CONFIRM`.
+ */
+export function isEvidencedLocalityTypo(
+	inputLocality: string,
+	canonicalLocality: string,
+	basis: StandardizationBasis,
+	tree: AddressTree,
+	result: GeocodeResult
+): boolean {
+	const left = foldLocalityEquivalenceKey(inputLocality)
+	const right = foldLocalityEquivalenceKey(canonicalLocality)
+
+	if (!left || !right || left === right) return false
+
+	const editDist = oneEditDistance(left, right)
+
+	if (basis === "address_point") {
+		if (editDist === 1 && Math.min(left.length, right.length) >= MIN_ADMIN_FUZZY_TYPO_LENGTH) {
+			return true
+		}
+
+		return localityWasRecoveredByFuzzy(tree, result) && editDist <= 1
+	}
+
+	if (!localityWasRecoveredByFuzzy(tree, result)) return false
+
+	if (editDist !== 1 || Math.min(left.length, right.length) < MIN_ADMIN_FUZZY_TYPO_LENGTH) {
+		return false
+	}
+
+	const hasCorroboratingQualifier = Boolean(
+		result.region?.trim() ||
+		result.postcode?.trim() ||
+		result.hierarchy.some(
+			(entry) =>
+				(entry.tag === "region" || entry.tag === "postcode") &&
+				entry.in_winner_lineage !== false &&
+				Boolean(entry.name.trim() || entry.value.trim())
+		)
+	)
+
+	return hasCorroboratingQualifier
 }
 
 /**
@@ -304,37 +420,61 @@ function normalizePostcodeForSemanticDiff(country: string, raw: string): string 
 	const upperCountry = country.trim().toUpperCase()
 	let value = raw.trim().toUpperCase()
 
-	const documented = POSTCODE_PREFIX_RECORDS[upperCountry]
+	// Strip documented, ISO, canton (`SG 9630`, `VD 1260`), and repeated prefixes (`L-L - 1142`, `FI-FI-95300`).
+	for (let pass = 0; pass < MAX_POSTCODE_PREFIX_STRIP_PASSES; pass++) {
+		const before = value
+		const documented = POSTCODE_PREFIX_RECORDS[upperCountry]
 
-	if (documented) {
-		for (const form of documented.forms) {
-			const prefix = form.prefix.trim().toUpperCase()
+		if (documented) {
+			for (const form of documented.forms) {
+				const prefix = form.prefix.trim().toUpperCase()
 
-			if (prefix && value.startsWith(prefix)) {
-				value = value.slice(prefix.length).trim()
+				if (prefix && value.startsWith(prefix)) {
+					value = value.slice(prefix.length).trim()
 
-				break
+					break
+				}
 			}
 		}
+
+		if (upperCountry.length === 2) {
+			const isoPrefix = new RegExp(`^${upperCountry}(?:\\s*-\\s*|\\s+)(?=[0-9A-Z])`, "u")
+
+			value = value.replace(isoPrefix, "").trim()
+		}
+
+		value = value.replace(/^[A-Z]{1,2}\s*-\s*(?=[0-9A-Z])/u, "").trim()
+
+		// country-branch: Swiss addresses may include a two-letter canton prefix before four digits.
+		// Replace this branch with a codex table when other canton-prefixed countries are added.
+		if (upperCountry === "CH") {
+			value = value.replace(/^[A-Z]{2}\s+(?=\d{4}\b)/u, "").trim()
+		}
+
+		if (value === before) break
 	}
-
-	if (upperCountry.length === 2) {
-		const isoPrefix = new RegExp(`^${upperCountry}(?:-|\\s+)(?=[0-9A-Z])`, "u")
-
-		value = value.replace(isoPrefix, "")
-	}
-
-	value = value.replace(/^[A-Z]{1,2}-(?=\d)/u, "")
 
 	const keyed = addressPostcodeKey(upperCountry, value) ?? value
 
 	return keyed.replaceAll(/[\s-]+/gu, "")
 }
 
+function isDirectionalReorderOnly(leftKey: string, rightKey: string): boolean {
+	const leftSplit = splitStreetEdgeDirectionals(leftKey)
+	const rightSplit = splitStreetEdgeDirectionals(rightKey)
+
+	if (!leftSplit.base || leftSplit.base !== rightSplit.base) return false
+
+	const leftDirs = [leftSplit.leading, leftSplit.trailing].filter((d): d is string => d != null).toSorted()
+	const rightDirs = [rightSplit.leading, rightSplit.trailing].filter((d): d is string => d != null).toSorted()
+
+	return leftDirs.length > 0 && leftDirs.length === rightDirs.length && leftDirs.every((d, i) => d === rightDirs[i])
+}
+
 /**
  * Reports whether `inputValue` and `canonicalValue` differ semantically for `field`.
  *
- * Separates register edits from casing, spacing, prefix, and abbreviation diffs.
+ * Separates register edits from casing, spacing, prefix, diacritic/ligature, and abbreviation diffs.
  */
 export function fieldsSemanticallyDiffer(
 	field: ComponentTag,
@@ -349,31 +489,52 @@ export function fieldsSemanticallyDiffer(
 		case "street": {
 			if (apMeta?.current_street) return true
 
-			if (
-				apMeta?.street_match === "fuzzy-edit1" ||
-				apMeta?.street_match === "bare-core" ||
-				apMeta?.street_match === "directional-relaxed"
-			) {
-				return true
-			}
-
-			const locale = streetLocaleForCountry(country)
-			const leftKey = normalizeStreetForKeyLocale(inputValue, locale)
-			const rightKey = normalizeStreetForKeyLocale(canonicalValue, locale)
+			const baseLocale = streetLocaleForCountry(country)
+			const cleanInput = foldLatinNonNFKD(inputValue).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+			const cleanCanon = foldLatinNonNFKD(canonicalValue).replace(STREET_PAREN_QUALIFIER_RE, "").trim()
+			const leftLocale = streetLocaleForSurface(cleanInput, baseLocale)
+			const rightLocale = streetLocaleForSurface(cleanCanon, baseLocale)
+			const leftKey = normalizeStreetForKeyLocale(cleanInput, leftLocale)
+			const rightKey = normalizeStreetForKeyLocale(cleanCanon, rightLocale)
 
 			if (leftKey && rightKey && leftKey === rightKey) return false
 
-			if (apMeta?.street_match === "respelled") {
-				const leftVariants = new Set(streetKeyVariants(inputValue, locale))
+			if (apMeta?.street_match === "directional-relaxed") {
+				if (leftKey && rightKey && isDirectionalReorderOnly(leftKey, rightKey)) {
+					return false
+				}
 
-				if (streetKeyVariants(canonicalValue, locale).some((variant) => leftVariants.has(variant))) {
+				return true
+			}
+
+			if (apMeta?.street_match === "fuzzy-edit1" || apMeta?.street_match === "bare-core") {
+				// Check bilingual surface-order equivalence (e.g. `Saint-Laurent Boulevard` vs `boul. Saint-Laurent`).
+				const leftCanon = canonicalStreetKey(cleanInput, leftLocale)
+				const rightCanon = canonicalStreetKey(cleanCanon, rightLocale)
+
+				if (
+					leftCanon.core &&
+					leftCanon.core === rightCanon.core &&
+					leftCanon.thoroughfareClass != null &&
+					leftCanon.thoroughfareClass === rightCanon.thoroughfareClass
+				) {
+					return false
+				}
+
+				return true
+			}
+
+			if (apMeta?.street_match === "respelled") {
+				const leftVariants = new Set(streetKeyVariants(cleanInput, leftLocale))
+
+				if (streetKeyVariants(cleanCanon, rightLocale).some((variant) => leftVariants.has(variant))) {
 					return false
 				}
 			}
 
 			if (apMeta?.street_match === "canonical-alias") {
-				const leftCanon = canonicalStreetKey(inputValue, locale).key
-				const rightCanon = canonicalStreetKey(canonicalValue, locale).key
+				const leftCanon = canonicalStreetKey(cleanInput, leftLocale).key
+				const rightCanon = canonicalStreetKey(cleanCanon, rightLocale).key
 
 				if (leftCanon && rightCanon && leftCanon === rightCanon) return false
 
@@ -385,17 +546,36 @@ export function fieldsSemanticallyDiffer(
 
 		case "locality":
 		case "dependent_locality": {
-			const leftKey = normalizeLocalityForKey(inputValue)
-			const rightKey = normalizeLocalityForKey(canonicalValue)
+			const leftKey = foldLocalityEquivalenceKey(inputValue)
+			const rightKey = foldLocalityEquivalenceKey(canonicalValue)
 
-			return leftKey !== rightKey
+			if (leftKey === rightKey) return false
+
+			if (bareMunicipalKey(leftKey) === bareMunicipalKey(rightKey)) return false
+
+			if (stripTrailingRegionOrSlashQualifier(leftKey, rightKey)) return false
+
+			return true
 		}
 
 		case "postcode": {
 			const leftKey = normalizePostcodeForSemanticDiff(country, inputValue)
 			const rightKey = normalizePostcodeForSemanticDiff(country, canonicalValue)
 
-			if (leftKey && rightKey) return leftKey !== rightKey
+			if (leftKey && rightKey) {
+				if (leftKey === rightKey) return false
+
+				// Ignore trailing parsed locality token attached to a matching numeric postcode (e.g., `8624 Mo` vs `8624`).
+				if (
+					/^\d{4,6}$/u.test(rightKey) &&
+					leftKey.startsWith(rightKey) &&
+					/^[A-Z]+$/u.test(leftKey.slice(rightKey.length))
+				) {
+					return false
+				}
+
+				return true
+			}
 
 			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
 		}
@@ -406,7 +586,8 @@ export function fieldsSemanticallyDiffer(
 
 		case "house_number":
 			return (
-				apMeta?.number_match === "respelled" && inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
+				apMeta?.number_match === "respelled" &&
+				normalizeHouseNumberRepetitionForDiff(inputValue) !== normalizeHouseNumberRepetitionForDiff(canonicalValue)
 			)
 
 		default:

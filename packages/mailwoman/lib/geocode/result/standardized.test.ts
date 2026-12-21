@@ -762,4 +762,278 @@ describe("buildStandardizedProjection", () => {
 		expect(fiResult.standardized?.record_source?.license).toBe("CC-BY-4.0")
 		expect(fiResult.standardized?.corrections).toEqual([])
 	})
+
+	it("treats ligatures, diacritics, parish/saint abbreviations, canton prefixes, and directional reorders as formatting rather than semantic edits", () => {
+		// Swiss canton prefix (`SG 9630` vs `9630`).
+		const chRecord: AddressPointRecord = {
+			streetRaw: "Lindenhofstrasse",
+			number: "8a",
+			unit: null,
+			postcode: "9630",
+			locality: "Wattwil",
+			names: [{ level: "locality", form: "written", value: "Wattwil" }],
+			adminCode: null,
+			authority: null,
+			source: "overture:ch",
+			license: "CC0-1.0",
+			sourceRecordID: "CH-1",
+			sourceTextDisagreement: false,
+		}
+
+		const chTree = makeResolvedTree({
+			raw: "8a Lindenhofstrasse, Wattwil, SG 9630",
+			houseNumber: "8a",
+			street: "Lindenhofstrasse",
+			locality: "Wattwil",
+			postcode: "SG 9630",
+			country: "CH",
+			apMeta: {
+				lat: 47.3,
+				lon: 9.08,
+				source: "overture:ch",
+				release: "2026-12-21",
+				matched_number: "8a",
+				number_match: "written",
+				matched_street: "lindenhofstrasse",
+				street_match: "written",
+				record: chRecord,
+			},
+		})
+
+		expect(extractGeocodeResult(chTree.raw, chTree, { includeStandardized: true }).standardized?.action).toBe("ACCEPT")
+
+		// Canadian French surface-routed street (`Boulevard De Gaulle` vs `boul. De Gaulle`).
+		const caRecord: AddressPointRecord = {
+			streetRaw: "boul. De Gaulle",
+			number: "270",
+			unit: null,
+			postcode: "J6K 4X7",
+			locality: "Châteauguay",
+			names: [{ level: "locality", form: "written", value: "Châteauguay" }],
+			adminCode: null,
+			authority: null,
+			source: "overture:ca",
+			license: "CC0-1.0",
+			sourceRecordID: "CA-1",
+			sourceTextDisagreement: false,
+		}
+
+		const caTree = makeResolvedTree({
+			raw: "270 Boulevard De Gaulle, Châteauguay, J6K4X7",
+			houseNumber: "270",
+			street: "Boulevard De Gaulle",
+			locality: "Châteauguay",
+			postcode: "J6K4X7",
+			country: "CA",
+			apMeta: {
+				lat: 45.36,
+				lon: -73.75,
+				source: "overture:ca",
+				release: "2026-12-21",
+				matched_number: "270",
+				number_match: "written",
+				matched_street: "boulevard de gaulle",
+				street_match: "written",
+				record: caRecord,
+			},
+		})
+
+		expect(extractGeocodeResult(caTree.raw, caTree, { includeStandardized: true }).standardized?.action).toBe("ACCEPT")
+
+		// Prefix vs suffix directional reorder (`W 11th St` vs `11th St W`).
+		const dirRecord: AddressPointRecord = {
+			streetRaw: "11TH ST W",
+			number: "1113",
+			unit: null,
+			postcode: "58237",
+			locality: "GRAFTON",
+			region: "ND",
+			names: [{ level: "locality", form: "postal", value: "GRAFTON" }],
+			adminCode: null,
+			authority: null,
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "ND-1",
+			sourceTextDisagreement: false,
+		}
+
+		const dirTree = makeResolvedTree({
+			raw: "1113 W 11th St, Grafton, ND 58237",
+			houseNumber: "1113",
+			street: "W 11th St",
+			locality: "Grafton",
+			region: "ND",
+			postcode: "58237",
+			country: "US",
+			apMeta: {
+				lat: 48.41,
+				lon: -97.41,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "1113",
+				number_match: "written",
+				matched_street: "11th street west",
+				street_match: "directional-relaxed",
+				record: dirRecord,
+			},
+		})
+
+		const dirStd = extractGeocodeResult(dirTree.raw, dirTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		}).standardized!
+
+		expect(dirStd.action).toBe("ACCEPT")
+		expect(dirStd.corrections).toEqual([])
+
+		// Latvian parish abbreviation (`Ķekavas pag.` vs `Ķekavas pagasts`) and Nordic `oe`/`ø` (`Snaroeya` vs `SNARØYA`).
+		const noRecord: AddressPointRecord = {
+			streetRaw: "Furstveien",
+			number: "5A",
+			unit: null,
+			postcode: "1367",
+			locality: "SNARØYA",
+			names: [{ level: "locality", form: "written", value: "SNARØYA" }],
+			adminCode: null,
+			authority: null,
+			source: "kartverket",
+			license: "CC-BY-4.0",
+			sourceRecordID: "NO-1",
+			sourceTextDisagreement: false,
+		}
+
+		const noTree = makeResolvedTree({
+			raw: "Furstveien 5A, 1367 Snaroeya",
+			houseNumber: "5A",
+			street: "Furstveien",
+			locality: "Snaroeya",
+			postcode: "1367",
+			country: "NO",
+			apMeta: {
+				lat: 59.88,
+				lon: 10.61,
+				source: "kartverket",
+				release: "2026-12-21",
+				matched_number: "5a",
+				number_match: "written",
+				matched_street: "furstveien",
+				street_match: "written",
+				record: noRecord,
+			},
+		})
+
+		expect(extractGeocodeResult(noTree.raw, noTree, { includeStandardized: true }).standardized?.action).toBe("ACCEPT")
+
+		// French repetition index abbreviation (`42 t` vs `42 TER`) in Réunion (`RE`).
+		const reRecord: AddressPointRecord = {
+			streetRaw: "Rue des Remparts",
+			number: "42 ter",
+			unit: null,
+			postcode: "97438",
+			locality: "Sainte-Marie",
+			names: [{ level: "locality", form: "written", value: "Sainte-Marie" }],
+			adminCode: null,
+			authority: null,
+			source: "ban:re",
+			license: "etalab-2.0",
+			sourceRecordID: "BAN-RE-1",
+			sourceTextDisagreement: false,
+		}
+
+		const reTree = makeResolvedTree({
+			raw: "42 t Rue des Remparts, 97438 Ste-Marie",
+			houseNumber: "42 t",
+			street: "Rue des Remparts",
+			locality: "Ste-Marie",
+			postcode: "97438",
+			country: "RE",
+			apMeta: {
+				lat: -20.89,
+				lon: 55.55,
+				source: "ban:re",
+				release: "2026-12-21",
+				matched_number: "42 ter",
+				number_match: "respelled",
+				matched_street: "rue des remparts",
+				street_match: "written",
+				record: reRecord,
+			},
+		})
+
+		expect(extractGeocodeResult(reTree.raw, reTree, { includeStandardized: true }).standardized?.action).toBe("ACCEPT")
+	})
+
+	it("emits CONFIRM rather than FIX when a clean input disagrees with a register or admin fuzzy hit without typo evidence", () => {
+		// Uncorroborated postal-city vs municipal-town disagreement (`Plainfield` vs `CALAIS`) emits CONFIRM.
+		const vtRecord: AddressPointRecord = {
+			streetRaw: "Lightening Ridge Rd",
+			number: "321",
+			unit: null,
+			postcode: "05667",
+			locality: "CALAIS",
+			region: "VT",
+			names: [{ level: "locality", form: "written", value: "CALAIS" }],
+			adminCode: null,
+			authority: null,
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "VT-1",
+			sourceTextDisagreement: false,
+		}
+
+		const vtTree = makeResolvedTree({
+			raw: "321 Lightening Ridge Rd, Plainfield, VT 05667",
+			houseNumber: "321",
+			street: "Lightening Ridge Rd",
+			locality: "Plainfield",
+			region: "VT",
+			postcode: "05667",
+			country: "US",
+			apMeta: {
+				lat: 44.36,
+				lon: -72.45,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "321",
+				number_match: "written",
+				matched_street: "lightening ridge road",
+				street_match: "written",
+				record: vtRecord,
+			},
+		})
+
+		expect(
+			extractGeocodeResult(vtTree.raw, vtTree, { includeStandardized: true, postalStandard: "usps-pub28" }).standardized
+				?.action
+		).toBe("CONFIRM")
+
+		// Uncorroborated admin fuzzy match (`Sankoye` -> `Tankoye` with no region qualifier) emits CONFIRM.
+		const adminFuzzyTree: AddressTree = {
+			raw: "Sankoye, Senegal",
+			roots: [
+				{
+					tag: "locality",
+					value: "Sankoye",
+					start: 0,
+					end: 7,
+					confidence: 0.99,
+					lat: 12.6,
+					lon: -15.5,
+					placeID: "wof:1",
+					sourceID: "locality:1",
+					children: [],
+					metadata: {
+						resolver_name: "Tankoye",
+						resolver_country: "SN",
+						resolver_exact_match: false,
+						resolver_fuzzy_match: true,
+					},
+				},
+			],
+		}
+
+		expect(
+			extractGeocodeResult(adminFuzzyTree.raw, adminFuzzyTree, { includeStandardized: true }).standardized?.action
+		).toBe("CONFIRM")
+	})
 })

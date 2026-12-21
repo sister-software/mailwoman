@@ -7982,6 +7982,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/evidence": "workspace:*"
     "@mailwoman/gazetteer": "workspace:*"
+    "@mailwoman/match": "workspace:*"
     "@mailwoman/postcode": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/registry": "workspace:*"

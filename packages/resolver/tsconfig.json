@@ -15,6 +15,7 @@
 		{ "path": "../spatial" },
 		{ "path": "../codex" },
 		{ "path": "../evidence" },
+		{ "path": "../match" },
 		{ "path": "../registry" }
 	],
 	"include": ["./lib/**/*"],

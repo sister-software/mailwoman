@@ -56,6 +56,7 @@ import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recogniz
 
 import type { PlaceCountryFn } from "#default/placer"
 import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
+import { finalizeLearned, type LearnedDeps } from "#geocode/correction/learned-routing"
 import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { nonAddressRefusalMarkers, thingQueryRefusalMarkers } from "#geocode/intent/refusal"
@@ -102,10 +103,10 @@ import type { POIExecutorLookup } from "#poi/executor"
 import type { InterpCalibrationTable } from "#street/interp-calibration"
 import { applyStreetMissFallback } from "#street/miss-fallback"
 
-type PositionResolveOpts = Pick<ResolveOpts, "positionPreference" | "includePositions">
+type PositionOpts = Pick<ResolveOpts, "positionPreference" | "includePositions">
 
 // Spatial layers are passed as one route bundle.
-export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwitches>, PositionResolveOpts {
+export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwitches>, PositionOpts, LearnedDeps {
 	/**
 	 * Customer-local private entity-alias lookup (`custom-entity-aliases`), consulted first.
 	 */
@@ -1210,7 +1211,7 @@ async function geocodeAddressOnce(
 		})
 	}
 
-	attachStandardizedProjection(result, resolved, { ...deps, allowOSMStandardization: switches.allowOSMStandardization })
+	await finalizeLearned(result, resolved, switches, deps)
 
 	return { result: trace.attach(result), streetFromNear: hasNearOnlyStreetTier(resolved) }
 }

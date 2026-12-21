@@ -1,0 +1,180 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Trains the calibrated GBDT candidate ranker on `train.jsonl` and calibrates on `calibration.jsonl`.
+ *
+ * Evaluates on `dev.jsonl` and writes `$MAILWOMAN_DATA_ROOT/models/correction-ranker-v1.json`.
+ * Refuses `confirm.jsonl` unconditionally.
+ */
+
+import { sha256File } from "@mailwoman/core/crypto/hash"
+import { dataRootPath } from "@mailwoman/core/data-root"
+import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
+import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { PathBuilder } from "path-ts"
+import { JSONSpliterator, parallelMapWorkers } from "spliterator"
+
+import { defaultCorrectionSplitDir } from "#tools/eval-harness/correction/freeze"
+import { loadHeadroomTruthSidecars } from "#tools/eval-harness/correction/headroom/sidecars"
+import { assertNotConfirmSplitPath } from "#tools/eval-harness/correction/headroom/types"
+import type { CandidateListExample } from "#tools/eval-harness/correction/ranker/features"
+import {
+	DEFAULT_RANKER_GBT_OPTS,
+	evaluateRankerOnExamples,
+	trainAndCalibrateRanker,
+} from "#tools/eval-harness/correction/ranker/train"
+import type { RankerExtractWorkerData, RankerExtractWorkItem } from "#tools/eval-harness/correction/ranker/worker"
+import { type CorrectionEvalCase, CorrectionEvalCaseSchema } from "#tools/eval-harness/correction/schema"
+
+const WORKER_URL = new URL(import.meta.url.endsWith(".ts") ? "./worker.ts" : "./worker.js", import.meta.url)
+
+const { values } = parseArguments({
+	options: {
+		"data-root": { type: "string", description: "Override $MAILWOMAN_DATA_ROOT" },
+		train: { type: "string", description: "Path to train.jsonl" },
+		calibration: { type: "string", description: "Path to calibration.jsonl" },
+		dev: { type: "string", description: "Path to dev.jsonl" },
+		out: { type: "string", description: "Output path for correction-ranker-v1.json" },
+		receipt: { type: "string", description: "Output path for training/calibration/dev receipt JSON" },
+		workers: { type: "string", default: "12", description: "Worker threads for candidate extraction" },
+		rounds: { type: "string", default: String(DEFAULT_RANKER_GBT_OPTS.rounds), description: "GBDT boosting rounds" },
+		depth: { type: "string", default: String(DEFAULT_RANKER_GBT_OPTS.depth), description: "GBDT tree depth" },
+		"train-limit": { type: "string", description: "Optional cap on train rows" },
+		"cal-limit": { type: "string", description: "Optional cap on calibration rows" },
+		"dev-limit": { type: "string", description: "Optional cap on dev rows" },
+	},
+})
+
+const dataRoot = values["data-root"] != null ? PathBuilder.from(values["data-root"]) : dataRootPath()
+const splitDir = defaultCorrectionSplitDir(dataRoot)
+const trainPath = values.train != null ? PathBuilder.from(values.train) : splitDir("train.jsonl")
+const calPath = values.calibration != null ? PathBuilder.from(values.calibration) : splitDir("calibration.jsonl")
+const devPath = values.dev != null ? PathBuilder.from(values.dev) : splitDir("dev.jsonl")
+const outPath = values.out != null ? PathBuilder.from(values.out) : dataRoot("models", "correction-ranker-v1.json")
+
+const receiptPath =
+	values.receipt != null ? PathBuilder.from(values.receipt) : dataRoot("audits", "stage6b-gbdt-ranker-dev-receipt.json")
+
+assertNotConfirmSplitPath(trainPath)
+assertNotConfirmSplitPath(calPath)
+assertNotConfirmSplitPath(devPath)
+
+const workers = Math.max(1, Number(values.workers))
+const rounds = Math.max(1, Number(values.rounds))
+const depth = Math.max(1, Number(values.depth))
+
+async function extractSplitExamples(
+	label: string,
+	path: PathBuilder,
+	limitStr: string | undefined
+): Promise<{ examples: CandidateListExample[]; sha256: string }> {
+	const sha256 = await sha256File(path)
+	const raw = await Array.fromAsync(JSONSpliterator.fromAsync<unknown>(path))
+	const parsed: CorrectionEvalCase[] = raw.map((row) => CorrectionEvalCaseSchema.parse(row))
+	const limit = limitStr != null ? Math.max(1, Number(limitStr)) : null
+	const cases = limit != null ? parsed.slice(0, limit) : parsed
+
+	console.error(`[${label}] Loading sidecars for ${cases.length} cases from ${path.toString()}…`)
+
+	const sidecars = await loadHeadroomTruthSidecars(cases, { dataRoot })
+
+	const workItems: RankerExtractWorkItem[] = cases.map((evalCase) => ({
+		evalCase,
+		truth: sidecars.truthByCaseID.get(evalCase.caseID)!,
+	}))
+
+	const workerData: RankerExtractWorkerData = { dataRoot: dataRoot.toString() }
+	const byID = new Map<string, CandidateListExample>()
+	const started = performance.now()
+
+	for await (const example of parallelMapWorkers<RankerExtractWorkItem, CandidateListExample>(workItems, {
+		worker: WORKER_URL,
+		concurrency: workers,
+		batchSize: 16,
+		workerData,
+	})) {
+		byID.set(example.caseID, example)
+
+		if (byID.size % 2000 === 0 || byID.size === workItems.length) {
+			const elapsed = (performance.now() - started) / 1000
+			const qps = elapsed > 0 ? byID.size / elapsed : 0
+
+			console.error(`  [${label}] ${byID.size} / ${workItems.length} (${qps.toFixed(1)} qps)`)
+		}
+	}
+
+	return {
+		examples: cases.map((c) => byID.get(c.caseID)!),
+		sha256,
+	}
+}
+
+const [trainSplit, calSplit, devSplit] = [
+	await extractSplitExamples("train", trainPath, values["train-limit"]),
+	await extractSplitExamples("calibration", calPath, values["cal-limit"]),
+	await extractSplitExamples("dev", devPath, values["dev-limit"]),
+]
+
+console.error(`Training GBDT ranker (rounds=${rounds}, depth=${depth}) on ${trainSplit.examples.length} train queries…`)
+
+const { artifact, calibrationReport, trainStats } = trainAndCalibrateRanker(trainSplit.examples, calSplit.examples, {
+	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
+	trainSplitSHA256: trainSplit.sha256,
+	calibrationSplitSHA256: calSplit.sha256,
+})
+
+const artifactBytes = Buffer.byteLength(stringifyJSON(artifact), "utf8")
+
+await writeLocalJSONFileAtomically(artifact, outPath)
+
+console.error(`Wrote calibrated GBDT ranker artifact (${artifactBytes} bytes) to ${outPath.toString()}`)
+
+const devEval = evaluateRankerOnExamples(artifact, devSplit.examples)
+
+const receipt = {
+	artifactPath: outPath.toString(),
+	artifactBytes,
+	gbtOpts: { ...DEFAULT_RANKER_GBT_OPTS, rounds, depth },
+	trainStats,
+	calibration: {
+		queryCount: calibrationReport.calibrationQueryCount,
+		fixThreshold: calibrationReport.fixThreshold,
+		confirmThreshold: calibrationReport.confirmThreshold,
+		targetFixPrecision: calibrationReport.targetFixPrecision,
+		achievedFixPrecision: calibrationReport.achievedFixPrecision,
+		rawECE: calibrationReport.rawECE,
+		calibratedECE: calibrationReport.calibratedECE,
+		rawBrier: calibrationReport.rawBrier,
+		calibratedBrier: calibrationReport.calibratedBrier,
+		precisionCoverageCurve: calibrationReport.precisionCoverageCurve,
+		perScript: calibrationReport.perScript,
+	},
+	devEval,
+}
+
+await writeLocalJSONFileAtomically(receipt, receiptPath)
+
+console.error(`Wrote ranker training/calibration/dev receipt to ${receiptPath.toString()}`)
+
+const pct = (v: number | null) => (v == null ? "n/a" : `${(v * 100).toFixed(2)}%`)
+
+console.log(`Artifact: ${outPath.toString()} (${artifactBytes} bytes)`)
+console.log(
+	`Calibration (N=${calibrationReport.calibrationQueryCount}): ` +
+		`ECE ${calibrationReport.rawECE.toFixed(4)} -> ${calibrationReport.calibratedECE.toFixed(4)}, ` +
+		`Brier ${calibrationReport.rawBrier.toFixed(4)} -> ${calibrationReport.calibratedBrier.toFixed(4)}, ` +
+		`fixThreshold=${calibrationReport.fixThreshold} (prec=${pct(calibrationReport.achievedFixPrecision)}), ` +
+		`confirmThreshold=${calibrationReport.confirmThreshold}`
+)
+console.log(
+	`Dev Eval (N=${devEval.totalQueries}): ` +
+		`det R@1=${pct(devEval.deterministicRecallAt1)}, ` +
+		`GBDT R@1=${pct(devEval.learnedRecallAt1Unconstrained)}, ` +
+		`R@K ceiling=${pct(devEval.topKRecallCeiling)}, ` +
+		`FIX=${devEval.fixCount} (prec=${pct(devEval.fixPrecision)}, cov=${pct(devEval.fixCoverage)}), ` +
+		`CONFIRM=${devEval.confirmCount} (prec=${pct(devEval.confirmPrecision)}), ` +
+		`ABSTAIN=${devEval.abstainCount}, ` +
+		`missingGoldAbstain=${pct(devEval.missingGoldAbstentionRate)}`
+)

@@ -69,6 +69,10 @@ const KEYS_WITHOUT_FLAG: Record<string, string> = {
 	weightsCacheRoot: "File-only: the command has no flag for a staged weights cache.",
 	trace: "Program-only: `--debug` turns tracing on for its own session.",
 	diagnoseUnreachable: "Program-only: it acts only under a trace.",
+	learnedRanker: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
+	neuralSpanRetrieval: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
+	corruptionHeadRouting: "Program-only: opt-in experimental switch awaiting Checkpoint 3 before CLI exposure.",
+	learnedRankerArtifactPath: "Program-only: opt-in ranker artifact path awaiting Checkpoint 3 before CLI exposure.",
 }
 
 const flags = Object.keys(spec.options)

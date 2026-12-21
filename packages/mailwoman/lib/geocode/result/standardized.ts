@@ -32,6 +32,7 @@ import {
 	type AddressPointMetadataView,
 	correctionReasonFor,
 	fieldsSemanticallyDiffer,
+	isEvidencedLocalityTypo,
 	localityMatchesRecordNames,
 	localityWasRecoveredByFuzzy,
 	runStandardization,
@@ -628,12 +629,28 @@ export function buildStandardizedProjection(
 		)
 	)
 
+	// Uncorroborated register or admin disagreements emit `CONFIRM` rather than auto-mutating with `FIX`.
+	const hasUncorroboratedDisagreement = corrections.some((corr) => {
+		if (corr.kind !== "semantic" || corr.from == null || corr.to == null) return false
+
+		if (corr.field === "locality" || corr.field === "dependent_locality") {
+			return !isEvidencedLocalityTypo(corr.from, corr.to, basis, tree, result)
+		}
+
+		if (corr.field === "postcode") {
+			return apMeta?.postcode_match !== "edit1" && apMeta?.postcode_match !== "unfollowed"
+		}
+
+		return false
+	})
+
 	const needsConfirm =
 		sourceTextDisagreement ||
 		unitUnverified ||
 		houseNumberBaseFallback ||
 		Boolean(apMeta?.neighbor_suburb) ||
 		hasUnfollowedConflict ||
+		hasUncorroboratedDisagreement ||
 		(statedStreetPremise && basis !== "address_point")
 
 	const action: StandardizationAction = needsConfirm

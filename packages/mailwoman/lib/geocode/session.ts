@@ -10,6 +10,7 @@
 
 import type { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { AddressTree } from "@mailwoman/core/decoder"
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
@@ -39,11 +40,21 @@ import { ConsoleLogger } from "@mailwoman/logger"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
+import {
+	validateLearnedRankerArtifact,
+	type LearnedCandidateRankerArtifact,
+} from "@mailwoman/resolver/ranking/learned-ranker"
 import { ServiceRegistry } from "async-init"
 import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type GeocodeDeps } from "#geocode/core"
+import type {
+	LearnedRoutingDiagnostic,
+	LearnedRoutingTelemetry,
+	LearnedSpanRetriever,
+	SharedRetrievalCache,
+} from "#geocode/correction/learned-routing"
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
@@ -266,6 +277,51 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Forced to `false` when `excludeOSMSources` is true.
 	 */
 	allowOSMStandardization?: boolean
+
+	/**
+	 * Opt-in per-request override enabling the calibrated GBDT candidate ranker.
+	 */
+	learnedRanker?: boolean
+
+	/**
+	 * Opt-in per-request override enabling `span-embed.mwn1` + `RBQ1` RaBitQ retrieval.
+	 */
+	neuralSpanRetrieval?: boolean
+
+	/**
+	 * Opt-in per-request override enabling `CORRUPTION` head routing.
+	 */
+	corruptionHeadRouting?: boolean
+
+	/**
+	 * Preloaded calibrated GBDT ranker artifact override for this request.
+	 */
+	learnedRankerArtifact?: LearnedCandidateRankerArtifact | null
+
+	/**
+	 * Preloaded multi-handle `span-embed.mwn1` + `RBQ1` retriever override for this request.
+	 */
+	spanEmbedRetriever?: LearnedSpanRetriever | null
+
+	/**
+	 * Optional shared retrieval cache override for this request.
+	 */
+	sharedRetrievalCache?: SharedRetrievalCache | null
+
+	/**
+	 * Marks this request as private or BYOD so it never enters shared caches, logs, or training/mining sinks.
+	 */
+	isPrivateOrBYODQuery?: boolean
+
+	/**
+	 * Optional diagnostic callback for opt-in learned routing degradation warnings and telemetry.
+	 */
+	onLearnedRoutingDiagnostic?: (diagnostic: LearnedRoutingDiagnostic) => void
+
+	/**
+	 * Optional counter object tracking learned routing calls for zero-overhead verification.
+	 */
+	learnedRoutingTelemetry?: LearnedRoutingTelemetry
 
 	/**
 	 * Cancels the request.
@@ -586,6 +642,20 @@ export async function createGeocodeSession(
 		}
 	}
 
+	let learnedRankerArtifact: LearnedCandidateRankerArtifact | null = options.learnedRankerArtifact ?? null
+
+	if (!learnedRankerArtifact && options.learnedRankerArtifactPath) {
+		try {
+			const rawArtifact = await readLocalJSONFile<unknown>(options.learnedRankerArtifactPath)
+
+			learnedRankerArtifact = validateLearnedRankerArtifact(rawArtifact)
+		} catch (error) {
+			await registry[Symbol.asyncDispose]().catch(() => {})
+
+			throw error
+		}
+	}
+
 	const databases: RegionDatabaseResolver =
 		explicitAddressPoints || explicitInterpolation
 			? (subdivision) => {
@@ -796,6 +866,23 @@ export async function createGeocodeSession(
 				sourceOrder: excludeOSM ? SOURCE_ORDER.RegistersFirst : options.sourceOrder,
 				corroborateSources: excludeOSM ? false : options.corroborateSources,
 				allowOSMStandardization,
+				learnedRanker: request.learnedRanker ?? options.learnedRanker,
+				neuralSpanRetrieval: request.neuralSpanRetrieval ?? options.neuralSpanRetrieval,
+				corruptionHeadRouting: request.corruptionHeadRouting ?? options.corruptionHeadRouting,
+				...((request.learnedRankerArtifact ?? learnedRankerArtifact) != null
+					? { learnedRankerArtifact: request.learnedRankerArtifact ?? learnedRankerArtifact }
+					: {}),
+				...((request.spanEmbedRetriever ?? options.spanEmbedRetriever) != null
+					? { spanEmbedRetriever: request.spanEmbedRetriever ?? options.spanEmbedRetriever }
+					: {}),
+				...((request.sharedRetrievalCache ?? options.sharedRetrievalCache) != null
+					? { sharedRetrievalCache: request.sharedRetrievalCache ?? options.sharedRetrievalCache }
+					: {}),
+				...(request.isPrivateOrBYODQuery === true ? { isPrivateOrBYODQuery: true } : {}),
+				...(request.onLearnedRoutingDiagnostic
+					? { onLearnedRoutingDiagnostic: request.onLearnedRoutingDiagnostic }
+					: {}),
+				...(request.learnedRoutingTelemetry ? { learnedRoutingTelemetry: request.learnedRoutingTelemetry } : {}),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 
