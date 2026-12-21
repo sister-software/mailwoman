@@ -13,6 +13,7 @@
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
 	"references": [
 		{ "path": "../core" },
+		{ "path": "../license" },
 		{ "path": "../logger" },
 		{ "path": "../resolver-wof-sqlite" },
 		{ "path": "../resolver-wof-wasm" },

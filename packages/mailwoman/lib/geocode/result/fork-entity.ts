@@ -6,24 +6,22 @@
  */
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { SourceCorroboration } from "@mailwoman/core/geocode"
+import type { GeocodeEntity, SourceCorroboration } from "@mailwoman/core/geocode"
 import type { DefaultCountry, ResolvedPlace } from "@mailwoman/core/resolver"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
-import { isCorroborationEnabled, osmPOICoordinateSource, selectVenueSourceMatch } from "#geocode/result/corroboration"
+import type { SourceOrder } from "#geocode/options/source-order"
 import {
 	adminConsumedInput,
-	applyMatchedEntity,
 	type EntityProbeMatch,
 	type ForkEntityAnswerTarget,
 	type ForkEntityHit,
-	hasHighPrecisionRegisterAnchor,
 	isBareForeignScriptAdminAnswer,
 	isLandmarkPOICategory,
+	selectAndApplyEntityTier,
 } from "#geocode/result/fork-entity/answer"
 import { collapseSingleComplex } from "#geocode/result/fork-entity/match-helpers"
 import {
@@ -190,6 +188,10 @@ function hitOf(row: POIHit, venueRaw: string): ForkEntityHit {
 		country: row.country,
 		confidence: row.confidence,
 		...(row.match ? { match: row.match } : {}),
+		...(row.source != null ? { source: row.source } : {}),
+		...(row.license != null ? { license: row.license } : {}),
+		brandWikidata: row.brandWikidata ?? null,
+		sourceRecordID: row.gersID ?? null,
 	}
 }
 
@@ -786,12 +788,13 @@ function probeEntityWithLookup(
 export function applyEntityTiers(
 	result: ForkEntityAnswerTarget & {
 		resolution_tier: string | null
-		entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+		entity: GeocodeEntity | null
 	},
 	markers: readonly { code: string }[],
 	parseInput: string,
 	resolvedRoots: readonly AddressNode[],
 	deps: {
+		privatePOILookup?: ForkEntityProbeOpts["lookup"]
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		osmPOILookup?: ForkEntityProbeOpts["lookup"]
 		sourceOrder?: SourceOrder
@@ -812,73 +815,17 @@ export function applyEntityTiers(
 		kind?: string
 	}
 ): void {
-	const overtureLookup = deps.poiLookup
-	const osmLookup = deps.osmPOILookup
-
-	if (!overtureLookup && !osmLookup) return
-
-	const sourceOrder = deps.sourceOrder ?? SOURCE_ORDER.RegistersFirst
-	const osmFirst = isOSMFirstOrder(sourceOrder)
-	const corroborate = isCorroborationEnabled({ sourceOrder, corroborateSources: deps.corroborateSources ?? false })
-
-	const protectRegisterAnchor = !osmFirst && hasHighPrecisionRegisterAnchor(result, resolvedRoots)
-
-	if (!corroborate) {
-		const overtureMatch = overtureLookup
-			? probeEntityWithLookup(overtureLookup, result, markers, parseInput, resolvedRoots, deps)
-			: null
-
-		if (overtureMatch) {
-			applyMatchedEntity(result, overtureMatch, resolvedRoots, null)
-
-			return
-		}
-
-		const osmMatch = osmLookup
-			? probeEntityWithLookup(osmLookup, result, markers, parseInput, resolvedRoots, deps)
-			: null
-
-		if (osmMatch && !(protectRegisterAnchor && osmMatch.mode === "near")) {
-			applyMatchedEntity(
-				result,
-				osmMatch,
-				resolvedRoots,
-				osmPOICoordinateSource(osmMatch.entity.country, osmLookup?.release ?? null)
-			)
-		}
-
-		return
-	}
-
-	const probe = (lookup: ForkEntityProbeOpts["lookup"] | undefined) =>
-		lookup ? probeEntityWithLookup(lookup, result, markers, parseInput, resolvedRoots, deps) : null
-
-	const osmMatch = osmFirst ? probe(osmLookup) : null
-	const overtureMatch = probe(overtureLookup)
-	const resolvedOSMMatch = osmFirst ? osmMatch : probe(osmLookup)
-
-	const usableOSMMatch =
-		resolvedOSMMatch && !(protectRegisterAnchor && !overtureMatch && resolvedOSMMatch.mode === "near")
-			? resolvedOSMMatch
-			: null
-
-	if (!overtureMatch && !usableOSMMatch) return
-
-	const selection = selectVenueSourceMatch({
-		overtureMatch,
-		osmMatch: usableOSMMatch,
-		sourceOrder,
-		overtureRelease: overtureLookup?.release ?? null,
-		osmRelease: osmLookup?.release ?? null,
-		...(deps.onCorroboration ? { onCorroboration: deps.onCorroboration } : {}),
-	})
-
-	applyMatchedEntity(
+	selectAndApplyEntityTier({
 		result,
-		selection.winnerIsOSM ? usableOSMMatch! : overtureMatch!,
 		resolvedRoots,
-		selection.coordinateSource
-	)
+		...(deps.privatePOILookup ? { privateLookup: deps.privatePOILookup } : {}),
+		...(deps.poiLookup ? { overtureLookup: deps.poiLookup } : {}),
+		...(deps.osmPOILookup ? { osmLookup: deps.osmPOILookup } : {}),
+		...(deps.sourceOrder ? { sourceOrder: deps.sourceOrder } : {}),
+		...(deps.corroborateSources != null ? { corroborateSources: deps.corroborateSources } : {}),
+		...(deps.onCorroboration ? { onCorroboration: deps.onCorroboration } : {}),
+		probe: (lookup) => probeEntityWithLookup(lookup, result, markers, parseInput, resolvedRoots, deps),
+	})
 }
 
 /**

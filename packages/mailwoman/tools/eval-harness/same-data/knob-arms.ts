@@ -69,6 +69,7 @@ const KNOB_OPTION_KINDS = {
 	outcome: null,
 	traceSink: null,
 	diagnoseUnreachable: "boolean",
+	allowOSMStandardization: "boolean",
 } as const satisfies Record<keyof Required<ResolveOpts>, KnobOptionKind>
 
 /**

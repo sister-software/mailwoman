@@ -9,7 +9,7 @@
  */
 
 import { RESOLVE_SWITCH_DEFAULTS } from "@mailwoman/core/resolver"
-import { ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
+import { assertOSMStandardizationAccepted, ObligationRefusal, parseDataPolicy } from "@mailwoman/license/refusals"
 
 import { $public } from "#env"
 import {
@@ -88,6 +88,13 @@ export interface GeocodeSwitches {
 	 * When `false` under `"registers-first"`, zero extra database reads run.
 	 */
 	corroborateSources: boolean
+	/**
+	 * Opt-in switch allowing OpenStreetMap-assisted field standardization.
+	 *
+	 * Defaults to `false` and is excluded from default `POST /batch`.
+	 * Refused under `MAILWOMAN_DATA_POLICY=no-share-alike` and `strict`.
+	 */
+	allowOSMStandardization: boolean
 }
 
 /**
@@ -114,6 +121,7 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	venueWholeNameWithStreetGeneric: false,
 	sourceOrder: SOURCE_ORDER.RegistersFirst,
 	corroborateSources: false,
+	allowOSMStandardization: false,
 }
 
 /**
@@ -141,6 +149,48 @@ export function assertSourceOrderObligationsAccepted(
 }
 
 /**
+ * Refuses `allowOSMStandardization: true` when `MAILWOMAN_DATA_POLICY` declines `share-alike`.
+ */
+export function assertOSMStandardizationObligationsAccepted(
+	allowOSMStandardization: boolean,
+	policyRaw: string | null | undefined = $public.MAILWOMAN_DATA_POLICY
+): void {
+	assertOSMStandardizationAccepted(allowOSMStandardization, policyRaw)
+}
+
+/**
+ * Strips OpenStreetMap lookup providers when `excludeOSMSources` is true.
+ * Forces register-only, non-corroborated execution.
+ */
+export function applyOSMSourceSuppression<
+	T extends {
+		excludeOSMSources?: boolean
+		osmDatabases?: unknown
+		osmStreetTable?: unknown
+		osmInterpolation?: unknown
+		osmPOILookup?: unknown
+		osmPlaces?: unknown
+		sourceOrder?: SourceOrder
+		corroborateSources?: boolean
+		allowOSMStandardization?: boolean
+	},
+>(deps: T): T {
+	if (deps.excludeOSMSources !== true) return deps
+
+	return {
+		...deps,
+		osmDatabases: undefined,
+		osmStreetTable: undefined,
+		osmInterpolation: undefined,
+		osmPOILookup: undefined,
+		osmPlaces: undefined,
+		sourceOrder: SOURCE_ORDER.RegistersFirst,
+		corroborateSources: false,
+		allowOSMStandardization: false,
+	}
+}
+
+/**
  * Fills each unset switch from {@link GEOCODE_SWITCH_DEFAULTS}, reading `MAILWOMAN_SOURCE_ORDER`
  * and optional `config.sourceOrder` when `deps.sourceOrder` is omitted.
  */
@@ -155,7 +205,10 @@ export function geocodeSwitches(
 		fallback: GEOCODE_SWITCH_DEFAULTS.sourceOrder,
 	})
 
+	const allowOSMStandardization = deps.allowOSMStandardization ?? GEOCODE_SWITCH_DEFAULTS.allowOSMStandardization
+
 	assertSourceOrderObligationsAccepted(sourceOrder)
+	assertOSMStandardizationObligationsAccepted(allowOSMStandardization)
 
 	return {
 		diagnoseUnreachable: deps.diagnoseUnreachable ?? GEOCODE_SWITCH_DEFAULTS.diagnoseUnreachable,
@@ -171,5 +224,6 @@ export function geocodeSwitches(
 			deps.venueWholeNameWithStreetGeneric ?? GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric,
 		sourceOrder,
 		corroborateSources: deps.corroborateSources ?? GEOCODE_SWITCH_DEFAULTS.corroborateSources,
+		allowOSMStandardization,
 	}
 }

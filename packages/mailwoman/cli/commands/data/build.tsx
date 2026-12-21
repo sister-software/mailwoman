@@ -62,17 +62,18 @@ export const spec = {
 		},
 		input: {
 			type: "string",
-			description: "Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase)",
+			description:
+				"Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase, custom-entity-aliases)",
 		},
 		"column-map": {
 			type: "string",
 			description:
-				"Path to a JSON column-mapping file for custom-address-points (or to override os-addressbase columns)",
+				"Path to a JSON column-mapping file for custom-address-points or custom-entity-aliases (or to override os-addressbase columns)",
 		},
 		license: {
 			type: "string",
 			description:
-				"SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points, LicenseRef-OrdnanceSurvey-Customer for os-addressbase)",
+				"SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points and custom-entity-aliases, LicenseRef-OrdnanceSurvey-Customer for os-addressbase)",
 		},
 		"source-id": {
 			type: "string",
@@ -147,6 +148,15 @@ async function loadRecipe(
 
 		return {
 			recipe: createOSAddressBaseRecipe(),
+			builderSHA: `mailwoman@${mailwomanVersion}`,
+		}
+	}
+
+	if (name === BuildRecipeName.CustomEntityAliases) {
+		const { createCustomEntityAliasesRecipe } = await import("#data/build/entity-aliases")
+
+		return {
+			recipe: createCustomEntityAliasesRecipe(),
 			builderSHA: `mailwoman@${mailwomanVersion}`,
 		}
 	}

@@ -61,6 +61,22 @@ export const LicenseObligation = {
 export type LicenseObligation = (typeof LicenseObligation)[keyof typeof LicenseObligation]
 
 /**
+ * Every recorded obligation class, in declaration order.
+ */
+export const LICENSE_OBLIGATIONS = [
+	LicenseObligation.Attribution,
+	LicenseObligation.ShareAlike,
+	LicenseObligation.SourceOffer,
+	LicenseObligation.UseRestriction,
+	LicenseObligation.NoticePassThrough,
+	LicenseObligation.Indemnity,
+	LicenseObligation.DataResidency,
+	LicenseObligation.Confidentiality,
+	LicenseObligation.DeletionOnTermination,
+	LicenseObligation.ThirdPartySoftwareRestriction,
+] as const
+
+/**
  * The known obligations of each SPDX identifier.
  *
  * An empty list means the license has no obligations.
@@ -235,6 +251,10 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 			LicenseObligation.UseRestriction,
 		],
 	],
+	// Customer-owned private BYOD layers (`custom-address-points`, `custom-entity-aliases`).
+	// The operator owns or holds private rights to these rows.
+	// They impose zero external open-data obligations.
+	["LicenseRef-Customer-Private", []],
 	// `LicenseRef-US-Mixed`, the US address layer, is deliberately absent.
 	// Its sources owe different obligations, and the build admits only those the register lets it
 	// serve. docs/engineering/reference/layer-interface.mdx counts them by basis and obligation class.

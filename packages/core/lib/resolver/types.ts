@@ -774,6 +774,13 @@ export interface ResolveOpts {
 	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
 	 */
 	diagnoseUnreachable?: boolean
+	/**
+	 * Opt-in switch for OpenStreetMap-assisted field standardization.
+	 *
+	 * Defaults to `false`, is refused under `MAILWOMAN_DATA_POLICY=no-share-alike`
+	 * and `MAILWOMAN_DATA_POLICY=strict`, and is excluded from default `POST /batch`.
+	 */
+	allowOSMStandardization?: boolean
 }
 
 /**

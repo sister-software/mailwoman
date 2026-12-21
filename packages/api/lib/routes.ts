@@ -23,6 +23,8 @@ import {
 	recordOSMEvent,
 	recordTimed,
 	resolveClientKey,
+	resultHasCorrectionOSMSource,
+	resultHasEntityOSMSource,
 	resultHasPrimaryOSMSource,
 	resultHasSecondaryOSMSource,
 	resultOSMRelease,
@@ -44,6 +46,7 @@ import {
 import type { ComponentTag } from "@mailwoman/codex/component"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
+import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 
 import type { MailwomanAPIEngine, ReverseInit } from "#engine"
 import { MAX_REVERSE_LAYERS, MAX_REVERSE_LIMIT } from "#input-limits"
@@ -281,6 +284,7 @@ export function registerMailwomanAPIRoutes(
 				include_positions,
 				position_preference,
 				profile,
+				allow_osm_standardization,
 			} = c.req.valid("json")
 
 			const trimmed = address.trim()
@@ -299,6 +303,7 @@ export function registerMailwomanAPIRoutes(
 					...(include_positions ? { includePositions: true } : {}),
 					...(position_preference ? { positionPreference: position_preference } : {}),
 					...(profile !== "functional" ? { profile } : {}),
+					...(allow_osm_standardization ? { allowOSMStandardization: true } : {}),
 					signal: c.req.raw.signal,
 				})
 				.then((result) => {
@@ -360,6 +365,10 @@ export function registerMailwomanAPIRoutes(
 						return c.json({ error: error.code, detail: error.message }, 400)
 					}
 
+					if (error instanceof OSMStandardizationRefusedError) {
+						return c.json({ error: "osm_standardization_refused", detail: error.message }, 403)
+					}
+
 					throw error
 				})
 		},
@@ -393,6 +402,7 @@ export function registerMailwomanAPIRoutes(
 				const batch = await engine.batch(addresses, {
 					inputMode: input_mode,
 					excludeOSMSources: excludeOSMFromBatch,
+					...(excludeOSMFromBatch ? { allowOSMStandardization: false } : {}),
 				})
 
 				recordTimed(performance.now() - t0, "batch")
@@ -404,7 +414,7 @@ export function registerMailwomanAPIRoutes(
 					if ("error" in row) return row
 
 					if (excludeOSMFromBatch) {
-						if (resultHasPrimaryOSMSource(row)) {
+						if (resultHasPrimaryOSMSource(row) || resultHasEntityOSMSource(row) || resultHasCorrectionOSMSource(row)) {
 							recordOSMEvent("batch_excluded")
 
 							return { input: row.input, error: OSM_BATCH_EXCLUDED_ERROR }

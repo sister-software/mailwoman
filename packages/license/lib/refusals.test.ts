@@ -3,7 +3,14 @@
 
 import { describe, expect, it } from "vitest"
 
-import { obligationFindings, ObligationRefusal, parseDataPolicy } from "#refusals"
+import {
+	assertOSMStandardizationAccepted,
+	obligationFindings,
+	ObligationRefusal,
+	OSMStandardizationRefusedError,
+	parseDataPolicy,
+	refusesShareAlike,
+} from "#refusals"
 
 describe("parseDataPolicy", () => {
 	it("expands standard to no refusals and strict to every refusal class", () => {
@@ -134,5 +141,28 @@ describe("obligationFindings", () => {
 
 	it("finds no identifier when no class is refused", () => {
 		expect(obligationFindings("ODbL-1.0", [])).toEqual([])
+	})
+
+	it("recognizes LicenseRef-Customer-Private with zero obligations under strict policy", () => {
+		expect(obligationFindings("LicenseRef-Customer-Private", parseDataPolicy("strict"))).toEqual([])
+	})
+})
+
+describe("assertOSMStandardizationAccepted", () => {
+	it("permits false under every policy and permits true when share-alike is not refused", () => {
+		expect(refusesShareAlike(parseDataPolicy("standard"))).toBe(false)
+		expect(refusesShareAlike(parseDataPolicy("no-share-alike"))).toBe(true)
+		expect(refusesShareAlike(parseDataPolicy("strict"))).toBe(true)
+
+		expect(() => assertOSMStandardizationAccepted(false, "no-share-alike")).not.toThrow()
+		expect(() => assertOSMStandardizationAccepted(false, "strict")).not.toThrow()
+		expect(() => assertOSMStandardizationAccepted(true, undefined)).not.toThrow()
+		expect(() => assertOSMStandardizationAccepted(true, "standard")).not.toThrow()
+		expect(() => assertOSMStandardizationAccepted(true, "no-unresolved")).not.toThrow()
+	})
+
+	it("refuses allowOSMStandardization=true under no-share-alike and strict", () => {
+		expect(() => assertOSMStandardizationAccepted(true, "no-share-alike")).toThrow(OSMStandardizationRefusedError)
+		expect(() => assertOSMStandardizationAccepted(true, "strict")).toThrow(OSMStandardizationRefusedError)
 	})
 })

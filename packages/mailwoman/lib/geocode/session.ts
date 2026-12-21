@@ -46,6 +46,8 @@ import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type G
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
+import { SOURCE_ORDER } from "#geocode/options/source-order"
+import { assertOSMStandardizationObligationsAccepted } from "#geocode/options/switches"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
 import {
 	attachShapeExposureDiagnostic,
@@ -233,6 +235,20 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * and emit `epistemic_status: "unresolved"`.
 	 */
 	profile?: GeocodeProfile
+
+	/**
+	 * Suppresses OpenStreetMap lookups upstream so excluded OSM layers receive zero calls.
+	 */
+	excludeOSMSources?: boolean
+
+	/**
+	 * Opt-in switch allowing OpenStreetMap-assisted field standardization for this request.
+	 *
+	 * Defaults to the session's `allowOSMStandardization` (`false`).
+	 * Refused under `MAILWOMAN_DATA_POLICY=no-share-alike` and `strict`.
+	 * Forced to `false` when `excludeOSMSources` is true.
+	 */
+	allowOSMStandardization?: boolean
 
 	/**
 	 * Cancels the request.
@@ -688,6 +704,20 @@ export async function createGeocodeSession(
 		const parentPlace = request.parentPlace ?? options.parentPlace
 		const positionPreference = request.positionPreference ?? options.positionPreference
 		const includePositions = request.includePositions ?? options.includePositions
+		const excludeOSM = request.excludeOSMSources === true
+
+		const allowOSMStandardization = excludeOSM
+			? false
+			: (request.allowOSMStandardization ?? options.allowOSMStandardization)
+
+		assertOSMStandardizationObligationsAccepted(allowOSMStandardization)
+
+		const {
+			osmPOILookup: _excludedOSMPOI,
+			osmStreetTable: _excludedOSMStreets,
+			osmPlaces: _excludedOSMPlaces,
+			...nonOSMForkEntityDeps
+		} = forkEntityDeps
 
 		const result = await geocodeAddress(
 			input,
@@ -703,7 +733,8 @@ export async function createGeocodeSession(
 				resolver,
 				databases,
 				nationalDatabases,
-				...(osmProvider ? { osmDatabases: osmProvider.for } : {}),
+				...(osmProvider && !excludeOSM ? { osmDatabases: osmProvider.for } : {}),
+				...(excludeOSM ? { excludeOSMSources: true } : {}),
 				parsedTree,
 				...(requestBias.length ? { bias: requestBias } : {}),
 				...(countryScope ? { defaultCountry: countryScope } : {}),
@@ -724,11 +755,12 @@ export async function createGeocodeSession(
 				placeCountry: placeCountry ?? "none",
 
 				classifyKind: poiKindClassifier,
-				...forkEntityDeps,
+				...(excludeOSM ? nonOSMForkEntityDeps : forkEntityDeps),
 
 				venueWholeNameWithStreetGeneric: options.venueWholeNameWithStreetGeneric,
-				sourceOrder: options.sourceOrder,
-				corroborateSources: options.corroborateSources,
+				sourceOrder: excludeOSM ? SOURCE_ORDER.RegistersFirst : options.sourceOrder,
+				corroborateSources: excludeOSM ? false : options.corroborateSources,
+				allowOSMStandardization,
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 

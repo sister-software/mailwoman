@@ -28,6 +28,14 @@ export interface POIExecutorLookup {
 	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
 	 */
 	readonly release?: string | null
+	/**
+	 * Layer manifest `source` identifier recorded on the answering POI database, when present.
+	 */
+	readonly source?: string | null
+	/**
+	 * Layer manifest SPDX or `LicenseRef-` expression recorded on the answering POI database.
+	 */
+	readonly license?: string | null
 }
 
 /**

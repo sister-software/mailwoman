@@ -116,6 +116,13 @@ export const GeocodeRequestSchema = z
 		 * Under `legal`, bare spatial grid references withhold coordinates.
 		 */
 		profile: GeocodeProfileSchema.default(GeocodeProfile.Functional),
+		/**
+		 * Opt-in flag enabling OpenStreetMap-assisted field standardization.
+		 *
+		 * Defaults to `false`, is refused under `MAILWOMAN_DATA_POLICY=no-share-alike`
+		 * and `MAILWOMAN_DATA_POLICY=strict`, and is excluded from default `POST /batch`.
+		 */
+		allow_osm_standardization: z.boolean().default(false),
 	})
 	.meta({ id: "GeocodeRequest" })
 
@@ -171,6 +178,9 @@ const GeocodeAddress = {
 		200: StampedGeocodeResponseSchema,
 		400: APIErrorSchema.meta({
 			description: "`address` is required, or the request's outcome fields were refused.",
+		}),
+		403: APIErrorSchema.meta({
+			description: "OpenStreetMap-assisted field standardization was refused by the active MAILWOMAN_DATA_POLICY.",
 		}),
 		429: APIErrorSchema.meta({
 			description: "Per-key rate limit or daily quota for OpenStreetMap-sourced results exceeded.",

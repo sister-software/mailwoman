@@ -39,6 +39,27 @@ export function hasBrandColumn(describeRows: readonly DescribeColumn[]): boolean
 }
 
 /**
+ * SQL expressions extracting Overture `brand.wikidata` and `brand.names.primary`
+ * when the release schema includes the `brand` struct column.
+ */
+export function chooseBrandExpressions(describeRows: readonly DescribeColumn[]): {
+	wikidataExpr: string
+	nameExpr: string
+} {
+	if (!hasBrandColumn(describeRows)) {
+		return {
+			wikidataExpr: "CAST(NULL AS VARCHAR) AS brand_wikidata",
+			nameExpr: "CAST(NULL AS VARCHAR) AS brand_name",
+		}
+	}
+
+	return {
+		wikidataExpr: "brand.wikidata AS brand_wikidata",
+		nameExpr: "NULLIF(TRIM(brand.names.primary), '') AS brand_name",
+	}
+}
+
+/**
  * The expression pair {@link chooseCountryExpression} resolves — one for the `where`, one for the `select`.
  */
 export interface CountryExpression {
@@ -262,7 +283,7 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 		`category column: ${categoryColumn}; brand: ${hasBrand ? "present" : "absent"}; country: ${countryExpression.filterExpr}`
 	)
 
-	const brandExprs = hasBrand ? "brand.wikidata AS brand_wikidata" : "CAST(NULL AS VARCHAR) AS brand_wikidata"
+	const brandExpressions = chooseBrandExpressions(describeRows)
 
 	const countryParquet: Record<string, string> = {}
 
@@ -277,7 +298,8 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 					id AS gers_id,
 					names.primary AS name,
 					${categoryColumn} AS category,
-					${brandExprs},
+					${brandExpressions.wikidataExpr},
+					${brandExpressions.nameExpr},
 					confidence,
 					ST_X(geometry) AS lon,
 					ST_Y(geometry) AS lat,

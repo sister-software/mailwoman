@@ -37,6 +37,7 @@
 		"@mailwoman/ancestrie": "workspace:*",
 		"@mailwoman/browser-runtime": "workspace:*",
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/license": "workspace:*",
 		"@mailwoman/logger": "workspace:*",
 		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",

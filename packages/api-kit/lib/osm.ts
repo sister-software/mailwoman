@@ -10,8 +10,14 @@
  *   enumeration tracking, and OSM attribution headers.
  */
 
-import { type GeocodeResult, isOpenStreetMapSource, OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
+import {
+	type FieldCorrection,
+	type GeocodeResult,
+	isOpenStreetMapSource,
+	OPENSTREETMAP_CREDIT,
+} from "@mailwoman/core/geocode"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { ConsoleLogger } from "@mailwoman/logger"
 import type { Context } from "hono"
 import { z } from "zod"
@@ -80,10 +86,47 @@ export type OSMSourceBearingResult = Readonly<
 	Partial<
 		Pick<
 			GeocodeResult,
-			"coordinate_source" | "corroboration" | "countryCode" | "house_number" | "street" | "components"
+			"coordinate_source" | "corroboration" | "entity" | "countryCode" | "house_number" | "street" | "components"
 		>
-	>
+	> & {
+		corrections?: readonly FieldCorrection[] | null
+		standardized?: {
+			corrections?: readonly FieldCorrection[] | null
+			record_source?: {
+				source?: string | null
+				license?: string | null
+				obligations?: readonly string[] | null
+			} | null
+		} | null
+	}
 >
+
+function provenanceEntryUsesOSMOrShareAlike(
+	entry:
+		| {
+				source?: string | null
+				license?: string | null
+				obligations?: readonly string[] | null
+		  }
+		| null
+		| undefined
+): boolean {
+	if (!entry) return false
+
+	if (isOpenStreetMapSource(entry.source)) return true
+
+	if (entry.obligations?.includes(LicenseObligation.ShareAlike)) return true
+
+	if (
+		typeof entry.license === "string" &&
+		entry.license.trim().length &&
+		summarizeLicense(entry.license).obligations.includes(LicenseObligation.ShareAlike)
+	) {
+		return true
+	}
+
+	return false
+}
 
 /**
  * Whether the primary coordinate of `result` comes from an `openstreetmap:` source.
@@ -107,10 +150,43 @@ export function resultHasSecondaryOSMSource(result: OSMSourceBearingResult | nul
 }
 
 /**
- * Whether `result` uses OpenStreetMap data either as its primary coordinate or in its corroboration record.
+ * Whether `result.entity` comes from an OpenStreetMap or share-alike source.
+ */
+export function resultHasEntityOSMSource(result: OSMSourceBearingResult | null | undefined): boolean {
+	if (!result) return false
+
+	return provenanceEntryUsesOSMOrShareAlike(result.entity)
+}
+
+/**
+ * Whether any field correction in `result.corrections` or `result.standardized`
+ * comes from an OpenStreetMap or share-alike source.
+ */
+export function resultHasCorrectionOSMSource(result: OSMSourceBearingResult | null | undefined): boolean {
+	if (!result) return false
+
+	if (result.corrections?.some((entry) => provenanceEntryUsesOSMOrShareAlike(entry))) {
+		return true
+	}
+
+	if (result.standardized?.corrections?.some((entry) => provenanceEntryUsesOSMOrShareAlike(entry))) {
+		return true
+	}
+
+	return provenanceEntryUsesOSMOrShareAlike(result.standardized?.record_source)
+}
+
+/**
+ * Whether `result` uses OpenStreetMap or share-alike data in its primary coordinate,
+ * corroboration record, matched entity, or field corrections.
  */
 export function resultUsesOSMSource(result: OSMSourceBearingResult | null | undefined): boolean {
-	return resultHasPrimaryOSMSource(result) || resultHasSecondaryOSMSource(result)
+	return (
+		resultHasPrimaryOSMSource(result) ||
+		resultHasSecondaryOSMSource(result) ||
+		resultHasEntityOSMSource(result) ||
+		resultHasCorrectionOSMSource(result)
+	)
 }
 
 /**

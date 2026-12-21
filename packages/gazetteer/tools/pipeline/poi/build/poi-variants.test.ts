@@ -89,6 +89,11 @@ describe("Overture POI language-tagged variants in poi.db", () => {
 			categoryID: "chinese_restaurant",
 			confidence: 0.96,
 			country: "GB",
+			source: "overture-places",
+			license: "CDLA-Permissive-2.0",
+			obligations: ["attribution"],
+			brand_wikidata: null,
+			source_record_id: "gers-golden-dragon-london",
 			match: {
 				kind: NameKind.Variant,
 				attestation: EpistemicStatus.Observed,

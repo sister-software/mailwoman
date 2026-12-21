@@ -120,6 +120,47 @@ export function parseDataPolicy(values: string | readonly string[] | null | unde
 }
 
 /**
+ * Whether `refuse` declines licenses carrying share-alike obligations (such as `ODbL-1.0`).
+ *
+ * @public
+ */
+export function refusesShareAlike(refuse: readonly ObligationRefusal[]): boolean {
+	return refuse.includes(ObligationRefusal.ShareAlike)
+}
+
+/**
+ * Thrown when a caller enables OpenStreetMap-assisted field standardization while
+ * `MAILWOMAN_DATA_POLICY` refuses share-alike obligations (`no-share-alike` or `strict`).
+ *
+ * @public
+ */
+export class OSMStandardizationRefusedError extends Error {
+	constructor(
+		message = "MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0), which conflicts with allowOSMStandardization: true. Keep allowOSMStandardization false or update MAILWOMAN_DATA_POLICY."
+	) {
+		super(message)
+		this.name = "OSMStandardizationRefusedError"
+	}
+}
+
+/**
+ * Throws {@link OSMStandardizationRefusedError} when `allowOSMStandardization` is true
+ * and `policyRaw` declines share-alike obligations (`no-share-alike` or `strict`).
+ *
+ * @public
+ */
+export function assertOSMStandardizationAccepted(
+	allowOSMStandardization: boolean,
+	policyRaw?: string | readonly string[] | null
+): void {
+	if (!allowOSMStandardization) return
+
+	if (refusesShareAlike(parseDataPolicy(policyRaw))) {
+		throw new OSMStandardizationRefusedError()
+	}
+}
+
+/**
  * One identifier in an expression with a refused class.
  */
 export interface ObligationFinding {

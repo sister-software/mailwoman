@@ -20,6 +20,7 @@ import { z } from "zod"
 import { $public } from "#env"
 import { resolveDefaultSourceOrder, SOURCE_ORDERS } from "#geocode/options/source-order"
 import {
+	assertOSMStandardizationObligationsAccepted,
 	assertSourceOrderObligationsAccepted,
 	type BooleanGeocodeSwitch,
 	GEOCODE_SWITCH_DEFAULTS,
@@ -212,6 +213,14 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * Whether to probe OpenStreetMap alongside registers and attach `corroboration` under `registers-first`.
 	 */
 	corroborateSources: switchOption("corroborateSources"),
+
+	/**
+	 * Whether to allow OpenStreetMap-assisted field standardization.
+	 *
+	 * Defaults to `false` and is excluded from default `POST /batch`.
+	 * Refused under `MAILWOMAN_DATA_POLICY=no-share-alike` and `strict`.
+	 */
+	allowOSMStandardization: switchOption("allowOSMStandardization"),
 
 	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.
@@ -407,6 +416,7 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 	})
 
 	assertSourceOrderObligationsAccepted(sourceOrder)
+	assertOSMStandardizationObligationsAccepted(parsed.allowOSMStandardization)
 
 	return {
 		...parsed,

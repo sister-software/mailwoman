@@ -209,6 +209,10 @@ export interface POIBrandSourceLayer {
 	 * The layer manifest's `sourceVintage`, e.g. an Overture release string.
 	 */
 	sourceVintage: string
+	/**
+	 * The layer manifest's SPDX or `LicenseRef-` license expression, e.g. `CDLA-Permissive-2.0`.
+	 */
+	license?: string
 }
 
 /**

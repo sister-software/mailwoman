@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OSMStandardizationRefusedError } from "@mailwoman/license/refusals"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { SOURCE_ORDER } from "#geocode/options/source-order"
 import {
+	assertOSMStandardizationObligationsAccepted,
 	assertSourceOrderObligationsAccepted,
 	GEOCODE_SWITCH_DEFAULTS,
 	geocodeSwitches,
@@ -70,5 +72,23 @@ describe("geocodeSwitches sourceOrder precedence and share-alike boundary", () =
 		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirst, "no-unresolved")).not.toThrow()
 		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirstStrict, "no-unresolved")).not.toThrow()
 		expect(() => assertSourceOrderObligationsAccepted(SOURCE_ORDER.OSMFirst, "standard")).not.toThrow()
+	})
+
+	it("defaults allowOSMStandardization to false and refuses opt-in under no-share-alike and strict", () => {
+		expect(GEOCODE_SWITCH_DEFAULTS.allowOSMStandardization).toBe(false)
+		expect(geocodeSwitches({}).allowOSMStandardization).toBe(false)
+		expect(geocodeSwitches({ allowOSMStandardization: true }).allowOSMStandardization).toBe(true)
+
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "no-share-alike")
+		expect(geocodeSwitches({}).allowOSMStandardization).toBe(false)
+		expect(() => geocodeSwitches({ allowOSMStandardization: true })).toThrow(OSMStandardizationRefusedError)
+
+		vi.stubEnv("MAILWOMAN_DATA_POLICY", "strict")
+		expect(geocodeSwitches({}).allowOSMStandardization).toBe(false)
+		expect(() => geocodeSwitches({ allowOSMStandardization: true })).toThrow(OSMStandardizationRefusedError)
+
+		expect(() => assertOSMStandardizationObligationsAccepted(true, "standard")).not.toThrow()
+		expect(() => assertOSMStandardizationObligationsAccepted(true, "no-unresolved")).not.toThrow()
+		expect(() => assertOSMStandardizationObligationsAccepted(false, "strict")).not.toThrow()
 	})
 })

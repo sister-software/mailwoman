@@ -31,6 +31,7 @@ import {
 	SOURCE_ORDER,
 } from "mailwoman/geocode/options/source-order"
 
+import { assertWorkerSourceOrderAllowed, isShareAlikeDeclined } from "#policy"
 import {
 	GazetteerServices,
 	type GazetteerWorkerEnv,
@@ -55,12 +56,6 @@ const CANDIDATE_GAZETTEER_LICENSE = {
 	attribution: "Who's On First and GeoNames",
 	license: "CC0-1.0 / CC-BY-4.0",
 } as const
-
-function refusesShareAlike(env: GazetteerWorkerEnv): boolean {
-	const tokens = (env.MAILWOMAN_DATA_POLICY?.toLowerCase() ?? "").split(",").map((part) => part.trim())
-
-	return tokens.includes("strict") || tokens.includes("no-share-alike")
-}
 
 function readNearPoint(url: URL): { lat: number; lon: number } | undefined | null {
 	const near = url.searchParams.get("near")
@@ -164,13 +159,15 @@ export async function runWorkerAutocomplete(
 	options: AutocompleteQueryOptions = {}
 ): Promise<{ suggestions: AutocompleteSuggestion[]; usesOSM: boolean }> {
 	const scope = gazetteerScope(env)
-	const refuseODbL = refusesShareAlike(env)
+	const refuseODbL = isShareAlikeDeclined(env)
 	const parsedExplicit = options.sourceOrder ? parseSourceOrder(options.sourceOrder) : null
 
 	const sourceOrder = resolveDefaultSourceOrder({
 		explicit: parsedExplicit ?? undefined,
 		env: env.MAILWOMAN_SOURCE_ORDER,
 	})
+
+	assertWorkerSourceOrderAllowed(sourceOrder, env)
 
 	const candidateLookup = await scope.resolve(GazetteerServices.candidateAutocomplete)
 
@@ -537,6 +534,44 @@ export async function answerAutocompleteRoute(
 
 	if (rawSourceOrder !== null && !parseSourceOrder(rawSourceOrder)) {
 		return refuse("sourceOrder must be registers-first, osm-first, or osm-first-strict.")
+	}
+
+	let refuseShareAlike: boolean
+
+	try {
+		refuseShareAlike = isShareAlikeDeclined(env)
+	} catch (error) {
+		ConsoleLogger.prefix("autocomplete").error({ err: error }, "Invalid MAILWOMAN_DATA_POLICY configuration")
+
+		return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_DATA_POLICY configuration.", {
+			status: 500,
+			headers: headers.crossOrigin,
+		})
+	}
+
+	if (refuseShareAlike) {
+		const parsedExplicitOrder = rawSourceOrder ? parseSourceOrder(rawSourceOrder) : null
+
+		if (parsedExplicitOrder && isOSMFirstOrder(parsedExplicitOrder)) {
+			return Response.json(
+				{ error: "MAILWOMAN_DATA_POLICY refuses share-alike (ODbL-1.0)" },
+				{ status: 403, headers: headers.crossOrigin }
+			)
+		}
+
+		try {
+			const effectiveOrder = resolveDefaultSourceOrder({
+				explicit: parsedExplicitOrder ?? undefined,
+				env: env.MAILWOMAN_SOURCE_ORDER,
+			})
+
+			assertWorkerSourceOrderAllowed(effectiveOrder, env)
+		} catch (error) {
+			return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_SOURCE_ORDER configuration.", {
+				status: 500,
+				headers: headers.crossOrigin,
+			})
+		}
 	}
 
 	try {

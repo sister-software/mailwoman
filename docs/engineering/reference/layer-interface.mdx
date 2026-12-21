@@ -484,6 +484,7 @@ unrecognized on every machine that opens it.
 | `LicenseRef-GEBCO-Operator-Election`   | the IHO-IOC GEBCO Gazetteer of Undersea Feature Names, used under the operator's own election of 2026-11-02 (#2896)                                                                          | attribution                  |
 | `LicenseRef-OurAirports-Public-Domain` | OurAirports' data dumps. Its data page releases them "to the Public Domain" without naming an instrument. It asks for credit and states that credit isn't required                           | none                         |
 | `LicenseRef-Open-GNAF-EULA-2016`       | Geoscape Australia's Open Geo-coded National Address File (G-NAF) End User License Agreement (26 February 2016): CC BY 4.0 text with the §2(a)(2) mail-list verification use restriction     | attribution, use_restriction |
+| `LicenseRef-Customer-Private`          | customer-owned local BYOD layers (`custom-address-points`, `custom-entity-aliases`, `tier: "private"`), imposing zero external open-data obligations                                         | none                         |
 
 `LicenseRef-GEBCO-Operator-Election` records an election made without a written grant. GEBCO and NOAA NCEI
 publish the gazetteer with a citation request and state no restriction. GEBCO's disclaimer excludes only
@@ -745,3 +746,28 @@ in the browser `releases.json`), operators run `mailwoman release verify <planet
 Once verification exits `0`, flipping `OSM_RELEASE` swaps all OpenStreetMap-derived Worker and browser
 consumers together. The bucket retains `previousPlanetDate` readable for one full release cycle
 (`retentionCount = 1`) so in-flight range sessions finish without torn pages before older dates are pruned.
+
+## Collective Database isolation for entity and correction layers
+
+Permissive registers, Overture Places (`poi.db`, `CDLA-Permissive-2.0`), Wikidata (`CC0-1.0`), and
+private customer BYOD layers (`custom-address-points` and `custom-entity-aliases`, `tier: "private"`,
+`LicenseRef-Customer-Private`) stay physically separate from build-local OpenStreetMap layers
+(`ODbL-1.0`). Four runtime and repository checks preserve that boundary:
+
+1. **Upstream `excludeOSMSources` suppression on `POST /batch`.** `createServeEngine` forwards
+   `excludeOSMSources` from `POST /batch` into `session.geocode`, suppressing OpenStreetMap rooftop,
+   street, interpolation, POI, and place-name lookups upstream so excluded OSM layers receive zero
+   calls. The route also inspects `entity` and `corrections[]` through `resultUsesOSMSource` in
+   `@mailwoman/api-kit`.
+2. **Uniform `MAILWOMAN_DATA_POLICY` enforcement in `@mailwoman/gazetteer-worker`.** Every HTTP route
+   and RPC method that touches `OSM_PLACES_BUCKET` (`findAddressPoint`, `findLandmarks`, `findStreets`,
+   `findCrossings`, `findPOIs`, and `autocomplete`) evaluates `parseDataPolicy(env.MAILWOMAN_DATA_POLICY)`
+   so `no-share-alike` and `strict` perform zero reads from `OSM_PLACES_BUCKET`.
+3. **Opt-in `allowOSMStandardization`.** OpenStreetMap-assisted field standardization defaults to
+   `false`, throws `OSMStandardizationRefusedError` (HTTP `403` on `POST /geocode`) when enabled under
+   `no-share-alike` or `strict`, and stays disabled on default `POST /batch`.
+4. **Automated Collective Database artifact check (`collective-database-artifacts`).** The repository
+   health check in `lib/repo-health/checks/collective-database-artifacts.ts` inspects committed shipped
+   brand, taxonomy, venue-head, and alias tables (including `packages/poi-taxonomy/data/brands.json`)
+   and fails whenever any shipped artifact records a `share_alike` obligation or references an
+   OpenStreetMap input.
