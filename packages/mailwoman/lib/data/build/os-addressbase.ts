@@ -226,7 +226,7 @@ export function createOSAddressBaseRecipe(): BuildRecipe {
 			outputs.push({
 				country,
 				role: ServingRole.AddressPoints,
-				fileName: `address-points-${country.toLowerCase()}.db`,
+				fileName: "lookup.db",
 				inputs: inputKeys,
 				policy: { ...OS_ADDRESSBASE_POLICY },
 				scope: { countries: [country], subdivisions: null },
@@ -268,7 +268,8 @@ export function createOSAddressBaseRecipe(): BuildRecipe {
 				const cc = output.country.toLowerCase()
 				const locale = streetLocaleForCountry(cc)
 				const release = csvInput.release ?? isoDate(new Date(options.createdAt))
-				const path = resolvePath(options.directory, output.fileName)
+				const layerDir = resolvePath(options.directory, `os-addressbase-${cc}`)
+				const path = resolvePath(layerDir, output.fileName)
 
 				options.onProgress?.(
 					`building ${output.country} AddressBase Core address points from ${csvInput.input.fileName}`
@@ -297,7 +298,7 @@ export function createOSAddressBaseRecipe(): BuildRecipe {
 							: "mapped docs.os.uk AddressBase Core CSV header (UPRN, USRN, TOID, STREET_NAME, BUILDING_NUMBER/BUILDING_NAME, SUB_BUILDING, TOWN_NAME/POST_TOWN/LOCALITY, POSTCODE, LATITUDE, LONGITUDE)",
 						`normalized streets with ${STREET_KEY_NORMALIZATION.algorithm} ${STREET_KEY_NORMALIZATION.version} (${locale})`,
 					],
-					output: path,
+					output: layerDir,
 					...(options.signal ? { signal: options.signal } : {}),
 					...(options.onProgress ? { log: options.onProgress } : {}),
 				})

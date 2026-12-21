@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { isFileSync, pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
@@ -9,15 +9,23 @@ import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { AddressKeyPointLookup } from "#address/keys/point-lookup"
 
+function resolveLookupFile(path: PathBuilderLike): string {
+	const candidate = resolvePath(path, "lookup.db")
+
+	return isFileSync(candidate) ? candidate : path.toString()
+}
+
 /**
- * Opens one region's local `lookup.db`, and lazily opens the `detail.db` beside it
- * when needed, as the resolver's address-point tier, closing every open file on dispose.
+ * Opens one region's local `lookup.db` (or a directory containing `lookup.db`).
+ *
+ * Lazily opens the sibling `detail.db` when needed, and closes every open file on dispose.
  *
  * @param country The ISO 3166-1 alpha-2 code of the country the file covers.
  */
 export function openAddressLayerLookup(lookupPath: PathBuilderLike, country: string): AddressPointLookup & Disposable {
-	const db = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
-	const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+	const resolvedLookupPath = resolveLookupFile(lookupPath)
+	const db = new DatabaseClient<unknown>(resolvedLookupPath, { readOnly: true })
+	const detailPath = resolvePath(dirname(resolvedLookupPath), "detail.db")
 	let detailDB: DatabaseClient<unknown> | null = null
 
 	const lookup = new AddressKeyPointLookup(localAddressStatementRunner(db), {
@@ -42,11 +50,16 @@ export function openAddressLayerLookup(lookupPath: PathBuilderLike, country: str
 }
 
 /**
- * Reports whether the SQLite database at `dbPath` uses the per-level keyed
- * address-layer schema (`key_postcode`).
+ * Reports whether `dbPath` uses the per-level keyed address-layer schema (`key_postcode`).
+ *
+ * Accepts either a SQLite file path or a directory containing `lookup.db`.
  */
 export function isAddressLayerLookupDatabase(dbPath: PathBuilderLike): boolean {
-	using db = new DatabaseClient<unknown>(dbPath, { readOnly: true })
+	const resolvedLookupPath = resolveLookupFile(dbPath)
+
+	if (!isFileSync(resolvedLookupPath)) return false
+
+	using db = new DatabaseClient<unknown>(resolvedLookupPath, { readOnly: true })
 
 	const row = db
 		.prepare("SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = 'key_postcode' LIMIT 1")

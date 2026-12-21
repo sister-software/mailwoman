@@ -166,7 +166,7 @@ export function createCustomAddressPointsRecipe(): BuildRecipe {
 			outputs.push({
 				country,
 				role: ServingRole.AddressPoints,
-				fileName: `address-points-${country.toLowerCase()}.db`,
+				fileName: "lookup.db",
 				inputs: inputKeys,
 				policy: { ...CUSTOM_ADDRESS_POINTS_POLICY },
 				scope: { countries: [country], subdivisions: null },
@@ -207,7 +207,8 @@ export function createCustomAddressPointsRecipe(): BuildRecipe {
 				const locale = streetLocaleForCountry(cc)
 				const source = buildPlan.request.sourceID?.trim() || `custom:${cc}`
 				const release = csvInput.release ?? isoDate(new Date(options.createdAt))
-				const path = resolvePath(options.directory, output.fileName)
+				const layerDir = resolvePath(options.directory, `custom-address-points-${cc}`)
+				const path = resolvePath(layerDir, output.fileName)
 
 				options.onProgress?.(`building ${output.country} address points from ${csvInput.input.fileName}`)
 
@@ -231,7 +232,7 @@ export function createCustomAddressPointsRecipe(): BuildRecipe {
 						`mapped CSV columns with ${mapInput.input.fileName} (sha256 ${mapInput.sha256.slice(0, 12)})`,
 						`normalized streets with ${STREET_KEY_NORMALIZATION.algorithm} ${STREET_KEY_NORMALIZATION.version} (${locale})`,
 					],
-					output: path,
+					output: layerDir,
 					...(options.signal ? { signal: options.signal } : {}),
 					...(options.onProgress ? { log: options.onProgress } : {}),
 				})

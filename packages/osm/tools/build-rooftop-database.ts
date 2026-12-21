@@ -35,7 +35,7 @@ import {
 	scriptBuildCommand,
 } from "@mailwoman/core/layers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
-import { resolvePath } from "path-ts"
+import { basename, resolvePath } from "path-ts"
 
 import { osmLicenseNotice } from "#license"
 import { osmDatabasePath } from "#paths"
@@ -92,7 +92,11 @@ if (!createdAt || !Number.isFinite(Date.parse(createdAt)) || new Date(createdAt)
 
 if (!buildSHA) throw new Error("required: --build-sha <git-sha>")
 
-const output = resolvePath(values.out || osmDatabasePath(`address-points-${country}-${slug}.db`))
+const output = resolvePath(
+	values.out || osmDatabasePath("address", slug === country ? country : `${country}-${slug}`, "lookup.db")
+)
+
+const lookupOutput = basename(output) === "lookup.db" ? output : resolvePath(output, "lookup.db")
 const recover = Boolean(values.recover)
 const recoverRadiusKm = Number(values["recover-radius-m"] ?? "30") / 1000
 
@@ -134,13 +138,13 @@ if (values["release-manifest"]) {
 	}
 
 	const planetSHA256 = values["planet-sha256"] || provenance.sourceSHA256
-	const fileStat = await statPath(output)
-	const outputSHA256 = await sha256File(output)
+	const fileStat = await statPath(lookupOutput)
+	const outputSHA256 = await sha256File(lookupOutput)
 	const upperCountry = country.toUpperCase()
 
 	const artifactPath = osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Address, {
 		country,
-		name: slug === country ? `address-points-${country}.db` : `address-points-${country}-${slug}.db`,
+		name: slug === country ? "lookup.db" : `${slug}/lookup.db`,
 	})
 
 	await recordOSMPlanetArtifact(resolvePath(values["release-manifest"]), {

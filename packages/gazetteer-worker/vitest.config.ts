@@ -207,17 +207,22 @@ async function buildAddressLayerFixture(): Promise<{
 		locality: string | null,
 		lat: number,
 		lon: number,
-		overrides: Partial<Pick<AddressRecord, "source" | "placement" | "authority">> = {}
+		overrides: Partial<
+			Pick<
+				AddressRecord,
+				"source" | "placement" | "authority" | "unit" | "externalIDs" | "certified" | "sourceRecordID"
+			>
+		> = {}
 	): AddressRecord => {
 		const streetKey = normalizeStreetForKey(streetRaw)
 
 		return {
 			source: overrides.source ?? "usgov-nad",
-			sourceRecordID: `${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}`,
+			sourceRecordID: overrides.sourceRecordID ?? `${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}`,
 			country: "US",
 			subdivision: "US-WI",
 			number,
-			unit: null,
+			unit: overrides.unit ?? null,
 			streetRaw,
 			streetKey,
 			routeKey: canonicalizeRouteKey(streetKey),
@@ -237,6 +242,8 @@ async function buildAddressLayerFixture(): Promise<{
 			lon,
 			placement: overrides.placement ?? null,
 			authority: overrides.authority ?? null,
+			...(overrides.externalIDs ? { externalIDs: overrides.externalIDs } : {}),
+			...(overrides.certified != null ? { certified: overrides.certified } : {}),
 		}
 	}
 
@@ -247,6 +254,37 @@ async function buildAddressLayerFixture(): Promise<{
 	await using directory = await temporaryDirectory("gazetteer-worker-address-layer-")
 	const lookupPath = directory.path("lookup.db")
 	const detailPath = directory.path("detail.db")
+
+	/**
+	 * Number of sub-units inserted into the synthetic MDU tower fixture (well past `rowCap = 8`).
+	 */
+	const MDU_FIXTURE_UNIT_COUNT = 220
+
+	const mduRecords: AddressRecord[] = []
+
+	for (let unitNum = 1; unitNum <= MDU_FIXTURE_UNIT_COUNT; unitNum++) {
+		mduRecords.push(
+			makeRecord("700", "Tower Ave", "54304", "Green Bay", 44.51 + unitNum * 0.00001, -88.05, {
+				source: "os-addressbase:us",
+				sourceRecordID: `UPRN-${unitNum}`,
+				unit: `Apt ${unitNum}`,
+				placement: "Structure - Rooftop",
+				externalIDs: { uprn: `UPRN-${unitNum}`, usrn: "USRN-700", toid: `TOID-${unitNum}` },
+				certified: 1,
+			})
+		)
+	}
+
+	mduRecords.push(
+		makeRecord("700", "Tower Ave", "54304", "Green Bay", 44.51, -88.05, {
+			source: "os-addressbase:us",
+			sourceRecordID: "UPRN-BASE",
+			unit: null,
+			placement: "Structure - Rooftop",
+			externalIDs: { uprn: "UPRN-BASE", usrn: "USRN-700", toid: "TOID-BASE" },
+			certified: 1,
+		})
+	)
 
 	await buildAddressLayer({
 		records: stream([
@@ -260,10 +298,12 @@ async function buildAddressLayerFixture(): Promise<{
 				placement: "Parcel",
 			}),
 			makeRecord("6840", "Blanchard St", null, "Wauwatosa", 43.0508, -88.001),
+			...mduRecords,
 		]),
 		sources: new Map([
 			["usgov-nad", { license: "public-domain", authority: "co.brown.wi.us" }],
 			["overture:OpenAddresses/WI", { license: "CC-BY-4.0", authority: null }],
+			["os-addressbase:us", { license: "CC0-1.0", authority: "Test Register" }],
 		]),
 		manifest: {
 			name: "addresses-us-wi",
@@ -310,6 +350,20 @@ async function buildAddressLayerFixture(): Promise<{
 			number: "6840",
 			locality: "Wauwatosa",
 			near: { lat: 43.05, lon: -88 },
+			bbox: null,
+		},
+		{
+			street: "Tower Avenue",
+			number: "700",
+			unit: "Apt 205",
+			postcode: "54304",
+			bbox: null,
+		},
+		{
+			street: "Tower Avenue",
+			number: "700",
+			unit: "Apt 999",
+			postcode: "54304",
 			bbox: null,
 		},
 	] as const

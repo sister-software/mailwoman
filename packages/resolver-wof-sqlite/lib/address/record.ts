@@ -190,4 +190,14 @@ export interface AddressRecord {
 	 * Written into `street_alias_*` during address-layer builds.
 	 */
 	streetAliases?: readonly AddressStreetAlias[]
+	/**
+	 * Optional structured publisher external identifiers (such as `{ uprn, usrn, toid }`),
+	 * serialized as canonical JSON in `detail.db.external_ids`.
+	 */
+	externalIDs?: Readonly<Record<string, string>> | null
+	/**
+	 * Optional publisher certification flag (`1` certified, `0` uncertified, `null` unstated),
+	 * stored in `detail.db.certified` (for example French BAN's `certification_commune`).
+	 */
+	certified?: number | null
 }

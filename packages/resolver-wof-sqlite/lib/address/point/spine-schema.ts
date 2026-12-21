@@ -68,6 +68,10 @@ export const EXTERNAL_ID_SPINE_ADDRESS_POINT_COLUMNS = [
 
 /**
  * Create the legacy-compatible domain table plus the H3 spine and the layer-interface tables.
+ *
+ * Retained for legacy flat spine-schema tests until Stage 3 retires `AddressPointSqliteLookup`.
+ *
+ * @public
  */
 export async function createSpineAddressPointTables(db: Kysely<SpineAddressPointDatabase>): Promise<void> {
 	await createAddressPointTable(db)

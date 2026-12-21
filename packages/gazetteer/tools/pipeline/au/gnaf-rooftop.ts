@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Build `address-points/address-points-au.db` — the AU rooftop database from
- *   Geoscape G-NAF, on the shared situs schema + H3 spine + `street_scope_index`,
- *   served by `NationalRegisterDatabaseProvider` outside the OpenStreetMap directory.
+ *   Builds Australia's keyed G-NAF rooftop address layer under `address-points/address-points-au/`.
+ *
+ *   Writes `lookup.db` and `detail.db` for `NationalRegisterDatabaseProvider` outside the OSM tree.
  *
  *   G-NAF is Australia's authoritative national address register
  *   (~16M principal addresses including rural LOT numbering), published under the Open G-NAF
@@ -32,30 +32,17 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
-import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
-import {
-	createSpineAddressPointIndexes,
-	createSpineAddressPointTables,
-	ADDRESS_POINT_H3_RESOLUTION,
-	SPINE_ADDRESS_POINT_COLUMNS,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
-	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { shortCellToInt } from "@mailwoman/spatial"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
-import { latLngToCell } from "@sister.software/h3"
-import { nationalAddressPointsPath } from "mailwoman/geocode/layers/national-overture"
-import { dirname, PathBuilder } from "path-ts"
+import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import { basename, dirname, PathBuilder, resolvePath } from "path-ts"
 import { TextSpliterator, titleCase } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
@@ -90,9 +77,9 @@ export interface GNAFRooftopOptions {
 	 */
 	standardDir?: string
 	/**
-	 * Output database path.
+	 * Output directory (or explicit `lookup.db` path).
 	 *
-	 * @defaultValue `<data-root>/db/address-points/address-points-au.db` (the national address-points home).
+	 * @defaultValue `<data-root>/db/address-points/address-points-au` (the national address-points home).
 	 */
 	out?: string
 	/**
@@ -173,7 +160,11 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 		options.standardDir ?? dataRootPath("gnaf", "may26", "extracted", "G-NAF", "G-NAF MAY 2026", "Standard")
 	)
 
-	const out = options.out ?? nationalAddressPointsPath(dataRootPath(), "au")
+	const defaultDir = addressPointDatabaseRoot(dataRootPath())("address-points-au").toString()
+	const targetOut = options.out ? resolvePath(options.out) : defaultDir
+
+	const lookupPath = basename(targetOut) === "lookup.db" ? targetOut : resolvePath(targetOut, "lookup.db")
+	const detailPath = resolvePath(dirname(lookupPath), "detail.db")
 	const log = options.log ?? (() => {})
 
 	if (!new Date(options.createdAt).toISOString() || new Date(options.createdAt).toISOString() !== options.createdAt) {
@@ -192,16 +183,8 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 		throw new Error(`no G-NAF state files under ${standardDir}`)
 	}
 
-	await makeDirectories(dirname(out))
-
-	const tmp = `${out}.tmp-${process.pid}`
-
-	if (await pathExists(tmp)) {
-		await removePath(tmp)
-	}
-
 	const counts: GNAFRooftopResult = {
-		out: out.toString(),
+		out: lookupPath,
 		written: 0,
 		retired: 0,
 		alias: 0,
@@ -210,19 +193,9 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 		noStreet: 0,
 	}
 
-	{
-		using kdb = new DatabaseClient<SpineAddressPointDatabase>(tmp)
+	const source = `${GNAF_SOURCE_NAME}:au`
 
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
-
-		await createSpineAddressPointTables(kdb)
-
-		const insert = kdb.prepare(
-			`INSERT INTO address_point VALUES (${SPINE_ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-		)
-
-		const BATCH = 50_000
-
+	async function* streamGNAFRecords(): AsyncGenerator<AddressRecord> {
 		for (const state of states) {
 			const p = (family: string) => standardDir(`${state}_${family}_psv.psv`)
 
@@ -249,8 +222,6 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 			)
 
 			let read: ((line: string) => Record<string, string>) | null = null
-
-			kdb.exec("BEGIN")
 
 			for await (const line of TextSpliterator.fromAsync(p("ADDRESS_DETAIL"))) {
 				if (!line) continue
@@ -297,7 +268,8 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 					continue
 				}
 
-				const geo = geocodes.get(r["ADDRESS_DETAIL_PID"] ?? "")
+				const pid = r["ADDRESS_DETAIL_PID"] ?? ""
+				const geo = geocodes.get(pid)
 
 				if (!geo) {
 					counts.noGeocode++
@@ -305,9 +277,9 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 					continue
 				}
 
-				const streetNorm = normalizeStreetForKeyLocale(streetRaw, GNAF_STREET_LOCALE)
+				const streetKey = normalizeStreetForKeyLocale(streetRaw, GNAF_STREET_LOCALE)
 
-				if (!streetNorm) {
+				if (!streetKey) {
 					counts.noStreet++
 
 					continue
@@ -321,68 +293,62 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 
 				const locality = localities.get(r["LOCALITY_PID"] ?? "")
 				const [lon, lat] = geo
-				const h3Cell = shortCellToInt(latLngToCell(lat, lon, ADDRESS_POINT_H3_RESOLUTION))
+				const names = collectAddressNames()
 
-				insert.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
-					number,
-					unit || null,
-					r["POSTCODE"]?.trim() || null,
-					locality ? normalizeLocalityForKey(locality) : null,
-					streetRaw,
-					lat,
-					lon,
-					"gnaf:au",
-					release,
-					null,
-					null,
-					h3Cell
-				)
+				names.add("locality", AddressNameForm.Written, locality)
+				names.add("region", AddressNameForm.Written, state)
 
 				counts.written++
 
-				if (counts.written % BATCH === 0) {
-					kdb.exec("COMMIT")
-					kdb.exec("BEGIN")
+				if (counts.written % 1_000_000 === 0) {
+					log(`[gnaf]   ${counts.written.toLocaleString()} staged…`)
+				}
 
-					if (counts.written % 1_000_000 === 0) {
-						log(`[gnaf]   ${counts.written.toLocaleString()} written…`)
-					}
+				yield {
+					source,
+					sourceRecordID: pid || `${state}:${counts.written}`,
+					country: "AU",
+					subdivision: `AU-${state}`,
+					number,
+					unit: unit || null,
+					streetRaw,
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: r["POSTCODE"]?.trim() || null,
+					names: names.names,
+					adminCode: null,
+					lat,
+					lon,
+					placement: null,
+					authority: "Geoscape Australia",
 				}
 			}
-
-			kdb.exec("COMMIT")
 		}
+	}
 
-		log(`[gnaf] indexing…`)
+	const sources = new Map<string, AddressSourceTerms>([
+		[source, { license: GNAF_LICENSE, authority: "Geoscape Australia" }],
+	])
 
-		await createStreetScopeIndex(kdb, GNAF_STREET_LOCALE, { country: "AU" })
-		await createAddressPointIndexes(kdb)
-		await createSpineAddressPointIndexes(kdb)
-
-		await writeLayerManifest(kdb, {
+	await buildAddressLayer({
+		records: streamGNAFRecords(),
+		sources,
+		manifest: {
 			name: "gnaf-address-points-au",
 			version: release,
-			schemaVersion: 1,
 			tier: LayerTier.BuildLocal,
 			license: GNAF_LICENSE,
 			attribution: GNAF_ATTRIBUTION,
-			source: `${GNAF_SOURCE_NAME}:au`,
+			source,
 			sourceVintage: release,
 			buildCmd: "mailwoman gazetteer build gnaf-rooftop",
 			buildSHA: options.buildSHA,
 			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: { h3: { column: "h3_cell", resolution: ADDRESS_POINT_H3_RESOLUTION } },
 			createdAt: options.createdAt,
-			sourceRecords: null,
-		})
-
-		kdb.exec("ANALYZE")
-	}
-
-	await swapDatabaseIntoPlace(tmp, out)
-	await sealDatabase(out)
+		},
+		lookupPath,
+		detailPath,
+	})
 
 	return counts
 }

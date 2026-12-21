@@ -11,13 +11,19 @@
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import {
-	ADDRESS_LIFECYCLE_STATUSES,
-	AddressLifecycleStatus,
-	type NumberMatchKind,
-	type StreetMatchKind,
-} from "@mailwoman/core/resolver"
+import type { AddressLifecycleStatus, NumberMatchKind, StreetMatchKind } from "@mailwoman/core/resolver"
 
+import {
+	type AliasLifecycleColumns,
+	aliasLifecycleMetadata,
+	aliasSelectList,
+	type KeyRow,
+	orderActiveAliasesFirst,
+	premiseDesignatorPrefixesFor,
+	probeLeadingLetterSuffix,
+	probePremiseDesignatorNumbersInScope,
+	toKeyHit,
+} from "#address/keys/lookup/probes"
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
 import {
@@ -32,7 +38,6 @@ import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	normalizeHouseNumberForKey,
 	normalizeLocalityForKey,
-	streetKeyRulesOf,
 	type StreetLocale,
 	streetKeyVariants,
 	streetLocaleForSurface,
@@ -93,11 +98,28 @@ export interface AddressStreetHit {
 }
 
 /**
+ * Default maximum number of rows one key level returns when no unit is requested.
+ */
+export const DEFAULT_ADDRESS_KEY_ROW_CAP = 8
+
+/**
+ * Row cap applied when a query requests a specific unit or expands a saturated multi-unit key,
+ * so 200+ unit residential towers are never truncated by the default `rowCap = 8`.
+ */
+export const MDU_ADDRESS_KEY_ROW_CAP = 4096
+
+/**
  * What a parse resolved, in the encoder's terms.
  */
 export interface AddressKeyQuery {
 	street: string
 	number: string
+	/**
+	 * Optional sub-unit requested by the caller.
+	 *
+	 * When non-empty, probes use {@link MDU_ADDRESS_KEY_ROW_CAP} to avoid truncating large buildings.
+	 */
+	unit?: string | null
 	postcode?: string | null
 	/**
 	 * Every locality and dependent-locality name the parse states, in the order the reader tries them.
@@ -111,7 +133,8 @@ export interface AddressKeyQuery {
 }
 
 /**
- * The rows the first answering level returned, at most {@link AddressKeyLookupOptions.rowCap}, with the level.
+ * The rows the first answering level returned, at most {@link AddressKeyLookupOptions.rowCap}
+ * (or {@link MDU_ADDRESS_KEY_ROW_CAP} for unit-scoped queries), with the level.
  *
  * Several rows mean namesake points under one key: two sources for one address,
  * or one street and number repeated within the scope.
@@ -120,6 +143,10 @@ export interface AddressKeyQuery {
 export interface AddressKeyAnswer {
 	level: AddressKeyLevel
 	hits: AddressKeyHit[]
+	/**
+	 * Scope value (`postcode`, locality, decimal `wof_id`, or subregion), or `null` for `region`.
+	 */
+	scopeValue?: string | null
 	/**
 	 * The stored house-number key that answered.
 	 */
@@ -160,17 +187,6 @@ export interface AddressKeyLookupOptions {
 	rowCap?: number
 }
 
-interface KeyRow {
-	lat: number
-	lon: number
-	address_id: number
-	source_id: number
-}
-
-interface PrefixedKeyRow extends KeyRow {
-	number: string
-}
-
 interface StreetRow {
 	lat: number
 	lon: number
@@ -179,11 +195,6 @@ interface StreetRow {
 	min_lon: number
 	max_lon: number
 	points: number
-}
-
-interface AliasLifecycleColumns {
-	status: boolean
-	supersededBy: boolean
 }
 
 interface StreetAliasRow {
@@ -198,55 +209,6 @@ interface FuzzyStreetAliasRow extends ScopedStreetAliasRow {
 	superseded_by?: unknown
 }
 
-function normalizeLifecycleStatus(value: unknown): AddressLifecycleStatus | null {
-	return typeof value === "string" && (ADDRESS_LIFECYCLE_STATUSES as readonly string[]).includes(value)
-		? (value as AddressLifecycleStatus)
-		: null
-}
-
-function isRetiredOrHistorical(status: AddressLifecycleStatus | null): boolean {
-	return status === AddressLifecycleStatus.Retired || status === AddressLifecycleStatus.Historical
-}
-
-function aliasLifecycleMetadata(row: {
-	street: string
-	status?: unknown
-	superseded_by?: unknown
-}): Pick<AddressKeyAnswer, "matchedStatus" | "currentStreet"> {
-	const status = normalizeLifecycleStatus(row.status)
-
-	if (!isRetiredOrHistorical(status)) return {}
-
-	const superseded = typeof row.superseded_by === "string" && row.superseded_by.trim() ? row.superseded_by.trim() : null
-
-	return {
-		matchedStatus: status!,
-		currentStreet: superseded ?? row.street,
-	}
-}
-
-function orderActiveAliasesFirst<Row extends { status?: unknown }>(rows: readonly Row[]): Row[] {
-	const active: Row[] = []
-	const inactive: Row[] = []
-
-	for (const row of rows) {
-		if (isRetiredOrHistorical(normalizeLifecycleStatus(row.status))) {
-			inactive.push(row)
-		} else {
-			active.push(row)
-		}
-	}
-
-	return [...active, ...inactive]
-}
-
-function aliasSelectList(base: string, columns: AliasLifecycleColumns | undefined): string {
-	const statusCol = columns?.status ? ", status" : ""
-	const supersededCol = columns?.supersededBy ? ", superseded_by" : ""
-
-	return `${base}${statusCol}${supersededCol}`
-}
-
 const SELECT_SCOPED = (table: string, cap: number) =>
 	`SELECT lat, lon, address_id, source_id FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`
 
@@ -254,67 +216,6 @@ const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_pl
 	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
 const PARENTHETICAL_ALIAS_LIMIT = 16
-const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
-const DIGITS_ONLY = /^\d+$/u
-const PREMISE_DESIGNATOR_NUMBER = /^(?=.*\d)[a-z0-9]{1,8}(?:[/-][a-z0-9]{1,4})?$/u
-
-/**
- * English premise designator prefixes stored verbatim in OSM `addr:housenumber`
- * (`house 11`, `plot # 13/a`, `plot 5h`, `shop # 6`, `building no 69`, `villa 28`, `office no1`).
- *
- * Probed strictly within postcode, locality, or place scope after exact, alias, and fuzzy steps miss,
- * and accepted only when every matched row in that scope shares one stored `number` key.
- */
-const ENGLISH_PREMISE_DESIGNATOR_PREFIXES = [
-	"house ",
-	"house # ",
-	"house no ",
-	"house no. ",
-	"house#",
-	"plot ",
-	"plot # ",
-	"plot no ",
-	"plot no. ",
-	"plot#",
-	"shop ",
-	"shop # ",
-	"shop no ",
-	"shop no. ",
-	"shop#",
-	"villa ",
-	"building ",
-	"building no ",
-	"building no. ",
-	"building # ",
-	"office ",
-	"office # ",
-	"office no ",
-	"office no. ",
-	"office no",
-] as const
-
-const VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES = [
-	"số ",
-	"số nhà ",
-	"nhà ",
-	"lô ",
-	"lo ",
-	"sn ",
-	"kiot ",
-	"kiốt ",
-	"tổ ",
-	"khu ",
-] as const
-
-const LOCALE_PREMISE_DESIGNATOR_PREFIXES: Readonly<Record<string, readonly string[]>> = {
-	vn: VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES,
-}
-
-function premiseDesignatorPrefixesFor(locale: StreetLocale): readonly string[] | null {
-	if (streetKeyRulesOf(locale).englishRespellings) return ENGLISH_PREMISE_DESIGNATOR_PREFIXES
-
-	return LOCALE_PREMISE_DESIGNATOR_PREFIXES[locale] ?? null
-}
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -373,7 +274,14 @@ export class AddressKeyLookup {
 		this.#runner = runner
 		this.#country = options.country.toUpperCase()
 		this.#locale = streetLocaleForCountry(options.country)
-		this.#cap = options.rowCap ?? 8
+		this.#cap = options.rowCap ?? DEFAULT_ADDRESS_KEY_ROW_CAP
+	}
+
+	/**
+	 * The default per-level row cap configured on this reader.
+	 */
+	get rowCap(): number {
+		return this.#cap
 	}
 
 	/**
@@ -384,6 +292,7 @@ export class AddressKeyLookup {
 
 		if (!number) return null
 
+		const effectiveCap = query.unit?.trim() ? Math.max(this.#cap, MDU_ADDRESS_KEY_ROW_CAP) : this.#cap
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale)
 
@@ -394,7 +303,7 @@ export class AddressKeyLookup {
 			.filter((entry) => entry.street.length > 0)
 
 		// Step 1 probes each scope level across all street variants before dropping to a coarser level.
-		const stepOne = await this.#stepOneLadder(query, nonEmptyVariants, numberForms)
+		const stepOne = await this.#stepOneLadder(query, nonEmptyVariants, numberForms, effectiveCap)
 
 		if (stepOne) return stepOne
 
@@ -428,7 +337,14 @@ export class AddressKeyLookup {
 
 				if (tried.has(street)) continue
 
-				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
+				const hit = await this.#probeScopedNumberForms(
+					scope.keyTable,
+					scope.level,
+					scope.value,
+					street,
+					number,
+					effectiveCap
+				)
 
 				if (hit) {
 					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias", ...aliasLifecycleMetadata(aliasRow) }
@@ -445,7 +361,14 @@ export class AddressKeyLookup {
 
 				if (tried.has(street) || !hasTrailingParentheticalDisambiguator(streetCanon, canon.key)) continue
 
-				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
+				const hit = await this.#probeScopedNumberForms(
+					scope.keyTable,
+					scope.level,
+					scope.value,
+					street,
+					number,
+					effectiveCap
+				)
 
 				if (hit) {
 					return {
@@ -493,7 +416,14 @@ export class AddressKeyLookup {
 				let confirmedCount = 0
 
 				for (const candidate of candidates) {
-					const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, candidate, number)
+					const hit = await this.#probeScopedNumberForms(
+						scope.keyTable,
+						scope.level,
+						scope.value,
+						candidate,
+						number,
+						effectiveCap
+					)
 
 					if (!hit) continue
 
@@ -527,13 +457,15 @@ export class AddressKeyLookup {
 		// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
 		// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`, or `56 e St-5` to `st-5` and `56 e`),
 		// strictly within postcode, locality, or place scope.
-		const suffixAnswer = await this.#probeLeadingLetterSuffix(
+		const suffixAnswer = await probeLeadingLetterSuffix(
+			this.#runner,
 			scopes,
 			validPlaceIDs,
 			tables,
 			query.street,
 			number,
-			surfaceLocale
+			surfaceLocale,
+			effectiveCap
 		)
 
 		if (suffixAnswer) return suffixAnswer
@@ -541,20 +473,67 @@ export class AddressKeyLookup {
 		// Step 5: for layers with literal premise designator prefixes
 		// (`house 11`, `plot # 13/a`, `shop # 6`, `building no 69`, `số 6`, `lô 1`, `nhà 28`),
 		// probe prefixed forms strictly in scope and accept only one stored key per scope.
-		const premisePrefixes = PREMISE_DESIGNATOR_NUMBER.test(number) ? premiseDesignatorPrefixesFor(this.#locale) : null
+		const premisePrefixes = premiseDesignatorPrefixesFor(this.#locale, number)
 
 		if (premisePrefixes) {
-			return this.#probePremiseDesignatorNumbersInScope(
+			return probePremiseDesignatorNumbersInScope(
+				this.#runner,
 				scopes,
 				validPlaceIDs,
 				tables,
 				variants,
 				number,
-				premisePrefixes
+				premisePrefixes,
+				effectiveCap
 			)
 		}
 
 		return null
+	}
+
+	/**
+	 * Fetches up to `rowCap` rows for an already-identified `(level, scopeValue, street, number)` key.
+	 *
+	 * Used when an initial base-building lookup saturates `rowCap` with sub-unit rows of an MDU tower.
+	 */
+	async findByExactKey(
+		level: AddressKeyLevel,
+		scopeValue: string | null,
+		street: string,
+		number: string,
+		rowCap = MDU_ADDRESS_KEY_ROW_CAP
+	): Promise<AddressKeyHit[]> {
+		if (level === AddressKeyLevel.Postcode && scopeValue) {
+			return this.#scoped("key_postcode", level, scopeValue, street, number, rowCap)
+		}
+
+		if (level === AddressKeyLevel.Locality && scopeValue) {
+			return this.#scoped("key_locality", level, scopeValue, street, number, rowCap)
+		}
+
+		if (level === AddressKeyLevel.Subregion && scopeValue) {
+			return this.#scoped("key_subregion", level, scopeValue, street, number, rowCap)
+		}
+
+		if (level === AddressKeyLevel.Place && scopeValue) {
+			const wofID = Number(scopeValue)
+
+			if (!Number.isSafeInteger(wofID) || wofID <= 0) return []
+
+			const rows = await this.#runner.query<KeyRow>(
+				`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${rowCap}`,
+				[wofID, street, number]
+			)
+
+			return rows.map((row) => toKeyHit(row, level))
+		}
+
+		const rows = await this.#runner.query<KeyRow>(
+			`SELECT lat, lon, address_id, source_id FROM key_region WHERE street = ? AND number = ? LIMIT ${rowCap}`,
+			[street, number]
+		)
+
+		return rows.map((row) => toKeyHit(row, AddressKeyLevel.Region))
 	}
 
 	/**
@@ -601,151 +580,23 @@ export class AddressKeyLookup {
 	 * Used by {@link AddressKeyPointLookup} when a multi-municipality postcode hit
 	 * explicitly contradicts the queried locality in `detail.db`.
 	 */
-	async findInLocalities(localities: readonly string[], street: string, number: string): Promise<AddressKeyHit[]> {
+	async findInLocalities(
+		localities: readonly string[],
+		street: string,
+		number: string,
+		rowCap = this.#cap
+	): Promise<AddressKeyHit[]> {
 		for (const locality of localities) {
 			const key = normalizeLocalityForKey(locality)
 
 			if (!key) continue
 
-			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number)
+			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number, rowCap)
 
 			if (hits.length) return hits
 		}
 
 		return []
-	}
-
-	async #probeLeadingLetterSuffix(
-		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
-		placeIDs: readonly number[],
-		tables: ReadonlySet<string>,
-		rawStreet: string,
-		number: string,
-		surfaceLocale: StreetLocale
-	): Promise<AddressKeyAnswer | null> {
-		if (!DIGITS_ONLY.test(number)) return null
-
-		const match = LEADING_LETTER_SUFFIX_STREET.exec(rawStreet.trim())
-
-		if (!match?.[1] || !match[2]) return null
-
-		const letter = match[1].toLowerCase()
-		const suffixedNumbers = [`${number}${letter}`, `${number} ${letter}`]
-		const strippedVariants = streetKeyVariants(match[2], surfaceLocale)
-
-		for (const street of strippedVariants) {
-			if (!street) continue
-
-			for (const suffixedNumber of suffixedNumbers) {
-				for (const scope of scopes) {
-					const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, suffixedNumber)
-
-					if (hits.length) {
-						return {
-							level: scope.level,
-							hits,
-							matchedNumber: suffixedNumber,
-							numberMatch: "respelled",
-							matchedStreet: street,
-							streetMatch: "respelled",
-						}
-					}
-				}
-
-				if (placeIDs.length && tables.has("key_place")) {
-					for (const wofID of placeIDs) {
-						const rows = await this.#runner.query<KeyRow>(
-							`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
-							[wofID, street, suffixedNumber]
-						)
-
-						if (rows.length) {
-							return {
-								level: AddressKeyLevel.Place,
-								hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)),
-								matchedNumber: suffixedNumber,
-								numberMatch: "respelled",
-								matchedStreet: street,
-								streetMatch: "respelled",
-							}
-						}
-					}
-				}
-			}
-		}
-
-		return null
-	}
-
-	async #probePremiseDesignatorNumbersInScope(
-		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
-		placeIDs: readonly number[],
-		tables: ReadonlySet<string>,
-		variants: readonly string[],
-		number: string,
-		prefixes: readonly string[]
-	): Promise<AddressKeyAnswer | null> {
-		const candidates = prefixes.map((prefix) => `${prefix}${number}`)
-		const placeholders = candidates.map(() => "?").join(", ")
-		const rowLimit = Math.max(this.#cap * 2, 16)
-
-		const pickUnique = (
-			rows: readonly PrefixedKeyRow[],
-			level: AddressKeyLevel,
-			street: string,
-			streetMatch: StreetMatchKind
-		): AddressKeyAnswer | null => {
-			if (!rows.length) return null
-
-			const matchedNumber = rows[0]!.number
-
-			for (const row of rows) {
-				if (row.number !== matchedNumber) return null
-			}
-
-			return {
-				level,
-				hits: rows.slice(0, this.#cap).map((row) => toHit(row, level)),
-				matchedNumber,
-				numberMatch: "respelled",
-				matchedStreet: street,
-				streetMatch,
-			}
-		}
-
-		for (let i = 0; i < variants.length; i++) {
-			const street = variants[i]!
-
-			if (!street) continue
-
-			const streetMatch: StreetMatchKind = i === 0 ? "written" : "respelled"
-
-			for (const scope of scopes) {
-				const rows = await this.#runner.query<PrefixedKeyRow>(
-					`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
-					[scope.value, street, ...candidates]
-				)
-
-				if (rows.length) {
-					return pickUnique(rows, scope.level, street, streetMatch)
-				}
-			}
-
-			if (placeIDs.length && tables.has("key_place")) {
-				for (const wofID of placeIDs) {
-					const rows = await this.#runner.query<PrefixedKeyRow>(
-						`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
-						[wofID, street, ...candidates]
-					)
-
-					if (rows.length) {
-						return pickUnique(rows, AddressKeyLevel.Place, street, streetMatch)
-					}
-				}
-			}
-		}
-
-		return null
 	}
 
 	/**
@@ -916,13 +767,14 @@ export class AddressKeyLookup {
 		level: AddressKeyLevel,
 		scope: string,
 		street: string,
-		number: string
+		number: string,
+		cap: number
 	): Promise<Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> | null> {
 		for (const form of houseNumberForms(number, this.#locale)) {
-			const hits = await this.#scoped(table, level, scope, street, form.number)
+			const hits = await this.#scoped(table, level, scope, street, form.number, cap)
 
 			if (hits.length) {
-				return { level, hits, matchedNumber: form.number, numberMatch: form.match }
+				return { level, scopeValue: scope, hits, matchedNumber: form.number, numberMatch: form.match }
 			}
 		}
 
@@ -932,7 +784,8 @@ export class AddressKeyLookup {
 	async #stepOneLadder(
 		query: AddressKeyQuery,
 		variants: ReadonlyArray<{ street: string; streetMatch: StreetMatchKind }>,
-		numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>
+		numberForms: ReadonlyArray<{ number: string; match: AddressKeyAnswer["numberMatch"] }>,
+		cap: number
 	): Promise<AddressKeyAnswer | null> {
 		const scope = {
 			postcode: addressPostcodeKey(this.#country, query.postcode),
@@ -954,12 +807,13 @@ export class AddressKeyLookup {
 		for (const level of levels) {
 			for (const { street, streetMatch } of variants) {
 				for (const form of numberForms) {
-					const hits = await this.#probeLevel(level, street, form.number, scope)
+					const probed = await this.#probeLevel(level, street, form.number, scope, cap)
 
-					if (hits.length) {
+					if (probed.hits.length) {
 						return {
 							level,
-							hits,
+							scopeValue: probed.scopeValue,
+							hits: probed.hits,
 							matchedNumber: form.number,
 							numberMatch: form.match,
 							matchedStreet: street,
@@ -977,42 +831,52 @@ export class AddressKeyLookup {
 		level: AddressKeyLevel,
 		street: string,
 		number: string,
-		scope: { postcode: string | null; localityKeys: readonly string[]; placeIDs: readonly number[]; subregion: string }
-	): Promise<AddressKeyHit[]> {
-		if (level === AddressKeyLevel.Postcode) return this.#scoped("key_postcode", level, scope.postcode!, street, number)
+		scope: { postcode: string | null; localityKeys: readonly string[]; placeIDs: readonly number[]; subregion: string },
+		cap: number
+	): Promise<{ hits: AddressKeyHit[]; scopeValue: string | null }> {
+		if (level === AddressKeyLevel.Postcode) {
+			return {
+				hits: await this.#scoped("key_postcode", level, scope.postcode!, street, number, cap),
+				scopeValue: scope.postcode!,
+			}
+		}
 
-		if (level === AddressKeyLevel.Subregion)
-			return this.#scoped("key_subregion", level, scope.subregion, street, number)
+		if (level === AddressKeyLevel.Subregion) {
+			return {
+				hits: await this.#scoped("key_subregion", level, scope.subregion, street, number, cap),
+				scopeValue: scope.subregion,
+			}
+		}
 
 		if (level === AddressKeyLevel.Locality) {
 			for (const key of scope.localityKeys) {
-				const hits = await this.#scoped("key_locality", level, key, street, number)
+				const hits = await this.#scoped("key_locality", level, key, street, number, cap)
 
-				if (hits.length) return hits
+				if (hits.length) return { hits, scopeValue: key }
 			}
 
-			return []
+			return { hits: [], scopeValue: null }
 		}
 
 		if (level === AddressKeyLevel.Place) {
 			for (const wofID of scope.placeIDs) {
 				const rows = await this.#runner.query<KeyRow>(
-					`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
+					`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
 					[wofID, street, number]
 				)
 
-				if (rows.length) return rows.map((row) => toHit(row, level))
+				if (rows.length) return { hits: rows.map((row) => toKeyHit(row, level)), scopeValue: String(wofID) }
 			}
 
-			return []
+			return { hits: [], scopeValue: null }
 		}
 
 		const rows = await this.#runner.query<KeyRow>(
-			`SELECT lat, lon, address_id, source_id FROM key_region WHERE street = ? AND number = ? LIMIT ${this.#cap}`,
+			`SELECT lat, lon, address_id, source_id FROM key_region WHERE street = ? AND number = ? LIMIT ${cap}`,
 			[street, number]
 		)
 
-		return rows.map((row) => toHit(row, level))
+		return { hits: rows.map((row) => toKeyHit(row, level)), scopeValue: null }
 	}
 
 	async #scoped(
@@ -1020,21 +884,12 @@ export class AddressKeyLookup {
 		level: AddressKeyLevel,
 		scope: string,
 		street: string,
-		number: string
+		number: string,
+		cap = this.#cap
 	): Promise<AddressKeyHit[]> {
-		const rows = await this.#runner.query<KeyRow>(SELECT_SCOPED(table, this.#cap), [scope, street, number])
+		const rows = await this.#runner.query<KeyRow>(SELECT_SCOPED(table, cap), [scope, street, number])
 
-		return rows.map((row) => toHit(row, level))
-	}
-}
-
-function toHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
-	return {
-		lat: Number(row.lat),
-		lon: Number(row.lon),
-		addressID: Number(row.address_id),
-		sourceID: Number(row.source_id),
-		level,
+		return rows.map((row) => toKeyHit(row, level))
 	}
 }
 

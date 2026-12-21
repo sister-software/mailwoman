@@ -6,13 +6,17 @@
  */
 
 import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import {
+	AddressPointSqliteLookup,
+	isAddressLayerLookupDatabase,
+	openAddressLayerLookup,
+} from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
-import { basename, type PathBuilderLike } from "path-ts"
+import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
@@ -424,23 +428,32 @@ export function licenseForOvertureCountry(countryCode: string): string {
 }
 
 /**
- * Returns the path of a country's national address-point database under `db/address-points/`.
+ * Returns the keyed `lookup.db` path for a country's national address layer.
  *
- * The provider treats a missing file as no rooftop tier, so a path anywhere
- * else would hide an existing database.
+ * Points to `db/address-points/address-points-<cc>/lookup.db`.
+ */
+export function nationalAddressLayerPath(dataRoot: PathBuilderLike, countryCode: string): string {
+	return addressPointDatabaseRoot(dataRoot)(`address-points-${countryCode.toLowerCase()}`, "lookup.db").toString()
+}
+
+/**
+ * Returns the legacy flat path of a country's national address-point database under `db/address-points/`.
+ *
+ * Retained for reading pre-existing un-rebuilt flat `.db` files until Stage 3 rebuilds them.
  */
 export function nationalAddressPointsPath(dataRoot: PathBuilderLike, countryCode: string): string {
 	return addressPointDatabaseRoot(dataRoot)(`address-points-${countryCode.toLowerCase()}.db`).toString()
 }
 
 const NATIONAL_ADDRESS_POINTS_FILENAME = /^address-points-([a-z]{2})\.db$/u
+const KEYED_NATIONAL_ADDRESS_DIRNAME = /^address-points-([a-z]{2})$/u
 const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 
 /**
  * Opens and caches national Overture rooftop lookups by country.
  *
- * Discovers every `address-points-<cc>.db` file on disk and every country-scoped
- * national address-point entry in the active selection.
+ * Discovers keyed `address-points-<cc>/lookup.db` layers first, falling back to legacy flat
+ * `address-points-<cc>.db` files and country-scoped national address-point entries in the active selection.
  * Keys each country under {@link streetLocaleForCountry}.
  *
  * Use {@link OvertureNationalDatabaseProvider.create}, because `for` answers
@@ -451,11 +464,10 @@ const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<string, RegionDatabases> {
 	readonly #dataRoot: PathBuilderLike
 	readonly #cache = new Map<string, RegionDatabases>()
-	readonly #onDisk = new Set<string>()
 	/**
-	 * Per-country paths the active selection lists, read in place of the conventional path.
+	 * Resolved on-disk path per lowercase country code {@linkcode warm} verified.
 	 */
-	readonly #selected = new Map<string, string>()
+	readonly #resolvedPaths = new Map<string, string>()
 	readonly #catalog: LayerCatalog | undefined
 	#warmPromise?: Promise<void>
 
@@ -478,10 +490,6 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 
 	readonly warm = (): Promise<void> => (this.#warmPromise ??= this.#probe())
 
-	#path(cc: string): string {
-		return this.#selected.get(cc) ?? nationalAddressPointsPath(this.#dataRoot, cc)
-	}
-
 	async #probe(): Promise<void> {
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
 		const countries = new Set<string>()
@@ -499,6 +507,14 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 		const root = addressPointDatabaseRoot(this.#dataRoot)
 
 		if (await pathExists(root)) {
+			for (const entry of await sortedGlob(root, "address-points-*/lookup.db")) {
+				const match = KEYED_NATIONAL_ADDRESS_DIRNAME.exec(basename(dirname(entry.toString())))
+
+				if (match?.[1]) {
+					countries.add(match[1])
+				}
+			}
+
 			for (const entry of await sortedGlob(root, "address-points-*.db")) {
 				const match = NATIONAL_ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
 
@@ -518,14 +534,20 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 				isNationalAddressPointArtifact
 			)
 
-			if (selected) {
-				this.#selected.set(cc, selected)
-			}
+			const candidates = selected
+				? [selected]
+				: [nationalAddressLayerPath(this.#dataRoot, cc), nationalAddressPointsPath(this.#dataRoot, cc)]
 
-			const path = this.#path(cc)
+			for (const candidate of candidates) {
+				if (!(await pathExists(candidate))) continue
 
-			if (await pathExists(path)) {
-				this.#onDisk.add(path)
+				const resolved = (await isDirectory(candidate)) ? resolvePath(candidate, "lookup.db") : candidate
+
+				if (await pathExists(resolved)) {
+					this.#resolvedPaths.set(cc, resolved)
+
+					break
+				}
 			}
 		}
 	}
@@ -543,16 +565,17 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 		const entry: RegionDatabases = {}
 
 		if (COUNTRY_CODE_PATTERN.test(cc)) {
-			const path = this.#path(cc)
+			const path = this.#resolvedPaths.get(cc)
 
-			if (this.#onDisk.has(path)) {
-				// National registers can store the postal district or municipal name in `locality_norm`,
-				// which differs from a village or neighborhood name written on the address line
-				// (for example Danish `4050 Onsved` stored under `skibby` or `8700 Lund` under `horsens`).
-				entry.addressPoints = new AddressPointSqliteLookup(path, {
-					streetLocale: streetLocaleForCountry(cc),
-					localityLevel: "finest",
-				})
+			if (path) {
+				// Keyed address layers open through `openAddressLayerLookup`.
+				// Legacy flat registers fall back to `AddressPointSqliteLookup` until Stage 3.
+				entry.addressPoints = isAddressLayerLookupDatabase(path)
+					? openAddressLayerLookup(path, cc)
+					: new AddressPointSqliteLookup(path, {
+							streetLocale: streetLocaleForCountry(cc),
+							localityLevel: "finest",
+						})
 			}
 		}
 

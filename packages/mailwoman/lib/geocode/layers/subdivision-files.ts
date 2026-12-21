@@ -19,6 +19,7 @@ import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { AddressPointLookup, InterpolationLookup } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
+import { isAddressLayerLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import {
 	type InterpolationLayerManifest,
 	parseInterpolationIndex,
@@ -26,7 +27,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
 import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
-import { basename, resolvePath, type PathBuilderLike } from "path-ts"
+import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { type DatabaseFamily, readReleaseManifest, resolveDatabasePath } from "#data/catalog/release"
@@ -36,6 +37,8 @@ const SUBDIVISION_FILENAME_PATTERNS: Record<DatabaseFamily, RegExp> = {
 	"address-points": /^address-points-([a-z]{2})-([a-z0-9]+)(?:-.+)?\.db$/u,
 	interpolation: /^interpolation-([a-z]{2})-([a-z0-9]+)(?:-.+)?\.db$/u,
 }
+
+const KEYED_SUBDIVISION_DIRNAME_PATTERN = /^address-points-([a-z]{2})-([a-z0-9]+)$/u
 
 function resolveLocalInterpolationAssetPath(dataRoot: PathBuilderLike, relativePath: string): string {
 	const normalized = relativePath.replace(/^\/+/u, "")
@@ -70,11 +73,27 @@ async function locateSubdivisionPaths(
 		}
 	}
 
-	// 2. Conventional directory scan (`db/<family>/<family>-<cc>-<sub>(-<version>)?.db`).
+	// 2. Keyed subdivision directories (`db/address-points/address-points-<cc>-<sub>/lookup.db`),
+	// preferred ahead of legacy flat files when no active catalog selection overrides them.
 	const directory =
 		family === "address-points" ? addressPointDatabaseRoot(dataRoot) : interpolationDatabaseRoot(dataRoot)
 
+	const keyedSubdivisions = new Map<string, string>()
+
 	if (await isDirectory(directory)) {
+		if (family === "address-points") {
+			for (const lookupPath of await sortedGlob(directory, "address-points-*-*/lookup.db")) {
+				const match = KEYED_SUBDIVISION_DIRNAME_PATTERN.exec(basename(dirname(lookupPath)))
+
+				if (match?.[1] && match[2]) {
+					const subdivision = `${match[1].toUpperCase()}-${match[2].toUpperCase()}`
+
+					subdivisions.add(subdivision)
+					keyedSubdivisions.set(subdivision, lookupPath)
+				}
+			}
+		}
+
 		const pattern = SUBDIVISION_FILENAME_PATTERNS[family]
 
 		for (const filePath of await sortedGlob(directory, `${family}-*-*.db`)) {
@@ -87,6 +106,23 @@ async function locateSubdivisionPaths(
 	}
 
 	for (const subdivision of [...subdivisions].toSorted(compareByScalarValue)) {
+		const country = subdivision.slice(0, 2)
+		const selected = await catalog.firstPath(family, { country, subdivision })
+
+		if (selected) {
+			paths.set(subdivision, selected)
+
+			continue
+		}
+
+		const keyed = keyedSubdivisions.get(subdivision)
+
+		if (keyed) {
+			paths.set(subdivision, keyed)
+
+			continue
+		}
+
 		const resolved = await resolveDatabasePath(dataRoot, family, subdivision, manifest, catalog)
 
 		if (resolved) {
@@ -168,7 +204,7 @@ async function locateManifestInterpolationPaths(dataRoot: string): Promise<Map<s
  * @throws From `locate`, when the selection or a selected artifact exists and can't be read.
  */
 export function subdivisionFileSources(
-	factory: Pick<RegionDatabaseFactory, "AddressPointSqliteLookup" | "StreetInterpolator">,
+	factory: Pick<RegionDatabaseFactory, "AddressPointSqliteLookup" | "StreetInterpolator" | "openAddressLayerLookup">,
 	dataRoot: PathBuilderLike,
 	catalog?: LayerCatalog
 ): RegionFileSource[] {
@@ -187,7 +223,10 @@ export function subdivisionFileSources(
 
 					files.set(subdivision, {
 						path,
-						open: () => new factory.AddressPointSqliteLookup(path, { streetLocale: streetLocaleForCountry(country) }),
+						open: () =>
+							factory.openAddressLayerLookup && (basename(path) === "lookup.db" || isAddressLayerLookupDatabase(path))
+								? factory.openAddressLayerLookup(path, country)
+								: new factory.AddressPointSqliteLookup(path, { streetLocale: streetLocaleForCountry(country) }),
 					})
 				}
 

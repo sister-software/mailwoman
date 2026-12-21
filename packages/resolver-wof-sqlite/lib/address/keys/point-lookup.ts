@@ -16,7 +16,7 @@ import type {
 	StreetCentroidHit,
 	StreetMatchKind,
 } from "@mailwoman/core/resolver"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict, tryParsingJSON } from "@mailwoman/core/values/json"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -25,6 +25,8 @@ import {
 	AddressKeyLevel,
 	AddressKeyLookup,
 	type AddressStatementRunner,
+	DEFAULT_ADDRESS_KEY_ROW_CAP,
+	MDU_ADDRESS_KEY_ROW_CAP,
 } from "#address/keys/lookup"
 import { addressPostcodeKey } from "#address/keys/postcode"
 import {
@@ -186,10 +188,12 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	 */
 	readonly #sources = memoizeResettable(() =>
 		this.#runner
-			.query<{ source_id: number; name: string; authority: string | null }>(
-				"SELECT source_id, name, authority FROM source",
-				[]
-			)
+			.query<{
+				source_id: number
+				name: string
+				authority: string | null
+				has_external_ids?: number | null
+			}>("SELECT * FROM source", [])
 			.then(
 				(rows) =>
 					new Map<number, AddressSourceInfo>(
@@ -199,6 +203,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 								sourceID: Number(row.source_id),
 								name: String(row.name),
 								authority: row.authority == null ? null : String(row.authority),
+								...(Number(row.has_external_ids ?? 0) === 1 ? { hasExternalIDs: true } : {}),
 							},
 						])
 					)
@@ -240,6 +245,63 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		return this.#detailSource
 	})
 
+	/**
+	 * Checks once per opened `detail.db` handle whether optional `external_ids` and `certified`
+	 * columns exist so legacy sealed `detail.db` artifacts keep answering without throwing.
+	 */
+	readonly #detailOptionalColumns = memoizeResettable(
+		async (): Promise<{ externalIDs: boolean; certified: boolean }> => {
+			const detail = await this.#openDetail()
+
+			if (!detail) return { externalIDs: false, certified: false }
+
+			const rows = await detail.query<{ name: string }>("SELECT name FROM pragma_table_info('address')", [])
+			const names = new Set(rows.map((row) => String(row.name)))
+
+			return {
+				externalIDs: names.has("external_ids"),
+				certified: names.has("certified"),
+			}
+		}
+	)
+
+	async #queryDetailRows(
+		detail: AddressStatementRunner,
+		addressIDs: readonly number[],
+		includeScopeFields: boolean
+	): Promise<RawDetailRow[]> {
+		if (!addressIDs.length) return []
+
+		const optionalCols = await this.#detailOptionalColumns()
+
+		const columns = [
+			"address_id",
+			"source_record_id",
+			"unit",
+			"placement",
+			"names",
+			...(includeScopeFields ? ["postcode"] : []),
+			...(optionalCols.externalIDs ? ["external_ids"] : []),
+			...(optionalCols.certified ? ["certified"] : []),
+		].join(", ")
+
+		const results: RawDetailRow[] = []
+
+		for (let offset = 0; offset < addressIDs.length; offset += DETAIL_ID_BATCH_SIZE) {
+			const batch = addressIDs.slice(offset, offset + DETAIL_ID_BATCH_SIZE)
+			const placeholders = batch.map(() => "?").join(", ")
+
+			const rows = await detail.query<RawDetailRow>(
+				`SELECT ${columns} FROM address WHERE address_id IN (${placeholders})`,
+				batch
+			)
+
+			results.push(...rows)
+		}
+
+		return results
+	}
+
 	constructor(runner: AddressStatementRunner, options: AddressKeyPointLookupOptions) {
 		this.#country = options.country.toUpperCase()
 		this.#runner = runner
@@ -265,17 +327,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!detail) return { hits: [], details: new Map() }
 
-		const placeholders = candidates.map(() => "?").join(", ")
-
-		const rows = await detail.query<{
-			address_id: number
-			postcode: string | null
-			names: string
-			unit: string | null
-			placement: string | null
-		}>(
-			`SELECT address_id, postcode, names, unit, placement FROM address WHERE address_id IN (${placeholders})`,
-			candidates.map((candidate) => candidate.addressID)
+		const rows = await this.#queryDetailRows(
+			detail,
+			candidates.map((candidate) => candidate.addressID),
+			true
 		)
 
 		const rowByID = new Map(rows.map((row) => [Number(row.address_id), row]))
@@ -293,12 +348,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			if (!row.postcode && !statesLocality) {
 				eligible.push(candidate)
-
-				details.set(candidate.addressID, {
-					addressID: candidate.addressID,
-					unit: row.unit == null ? null : String(row.unit),
-					placement: row.placement == null ? null : String(row.placement),
-				})
+				details.set(candidate.addressID, toAddressHitDetail(row))
 			}
 		}
 
@@ -369,11 +419,9 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	}
 
 	/**
-	 * Reads `unit` and `placement` from `detail.db` in one query for multi-hit keys.
+	 * Reads per-hit details from `detail.db` in chunked queries.
 	 *
-	 * Reads `detail.db` for a single hit only when `forceDetail` is true.
-	 *
-	 * Default single-hit matches skip `detail.db` so browser reads end at `lookup.db`.
+	 * Default single-hit matches on sources without external IDs skip `detail.db`.
 	 */
 	async #readDetails(hits: readonly AddressKeyHit[], forceDetail = false): Promise<Map<number, AddressHitDetail>> {
 		if (!forceDetail && hits.length <= 1) return new Map()
@@ -384,23 +432,13 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!detail) return new Map()
 
-		const placeholders = hits.map(() => "?").join(", ")
-
-		const rows = await detail.query<{ address_id: number; unit: string | null; placement: string | null }>(
-			`SELECT address_id, unit, placement FROM address WHERE address_id IN (${placeholders})`,
-			hits.map((hit) => hit.addressID)
+		const rows = await this.#queryDetailRows(
+			detail,
+			hits.map((hit) => hit.addressID),
+			false
 		)
 
-		return new Map(
-			rows.map((row) => [
-				Number(row.address_id),
-				{
-					addressID: Number(row.address_id),
-					unit: row.unit == null ? null : String(row.unit),
-					placement: row.placement == null ? null : String(row.placement),
-				},
-			])
-		)
+		return new Map(rows.map((row) => [Number(row.address_id), toAddressHitDetail(row)]))
 	}
 
 	/**
@@ -413,7 +451,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		localities: readonly string[],
 		matchedStreet: string,
 		matchedNumber: string,
-		postcodeHits: readonly AddressKeyHit[]
+		postcodeHits: readonly AddressKeyHit[],
+		rowCap: number
 	): Promise<{
 		level: AddressKeyLevel
 		hits: readonly AddressKeyHit[]
@@ -423,16 +462,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!detail) return null
 
-		const placeholders = postcodeHits.map(() => "?").join(", ")
-
-		const rows = await detail.query<{
-			address_id: number
-			names: string
-			unit: string | null
-			placement: string | null
-		}>(
-			`SELECT address_id, names, unit, placement FROM address WHERE address_id IN (${placeholders})`,
-			postcodeHits.map((hit) => hit.addressID)
+		const rows = await this.#queryDetailRows(
+			detail,
+			postcodeHits.map((hit) => hit.addressID),
+			false
 		)
 
 		const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
@@ -443,11 +476,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		let anyCompatible = false
 
 		for (const row of rows) {
-			reusedDetails.set(Number(row.address_id), {
-				addressID: Number(row.address_id),
-				unit: row.unit == null ? null : String(row.unit),
-				placement: row.placement == null ? null : String(row.placement),
-			})
+			reusedDetails.set(Number(row.address_id), toAddressHitDetail(row))
 
 			const localityNames = parseJSONStrict<Array<{ level: string; value?: string }>>(row.names).filter(
 				(name) => name.level === "locality" || name.level === "dependent_locality"
@@ -474,22 +503,16 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
 		}
 
-		const localityHits = await this.#lookup.findInLocalities(localities, matchedStreet, matchedNumber)
+		const localityHits = await this.#lookup.findInLocalities(localities, matchedStreet, matchedNumber, rowCap)
 
 		if (!localityHits.length) {
 			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
 		}
 
-		const locPlaceholders = localityHits.map(() => "?").join(", ")
-
-		const locRows = await detail.query<{
-			address_id: number
-			postcode: string | null
-			unit: string | null
-			placement: string | null
-		}>(
-			`SELECT address_id, postcode, unit, placement FROM address WHERE address_id IN (${locPlaceholders})`,
-			localityHits.map((hit) => hit.addressID)
+		const locRows = await this.#queryDetailRows(
+			detail,
+			localityHits.map((hit) => hit.addressID),
+			true
 		)
 
 		const queriedPostcodeKey = addressPostcodeKey(this.#country, queryPostcode)
@@ -507,12 +530,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			if (rowPostcodeKey && queriedPostcodeKey && rowPostcodeKey !== queriedPostcodeKey) continue
 
 			compatibleLocHits.push(hit)
-
-			locDetails.set(hit.addressID, {
-				addressID: hit.addressID,
-				unit: row.unit == null ? null : String(row.unit),
-				placement: row.placement == null ? null : String(row.placement),
-			})
+			locDetails.set(hit.addressID, toAddressHitDetail(row))
 		}
 
 		if (compatibleLocHits.length) {
@@ -529,10 +547,15 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	async findRanked(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressKeyPointRankedAnswer | null> {
 		const localities = collectQueryLocalities(query, this.#country)
 		const near = resolveNearPoint(query)
+		const requestedUnit = query.unit?.trim() ? query.unit.trim() : null
+
+		const effectiveCap =
+			requestedUnit != null ? Math.max(this.#lookup.rowCap, MDU_ADDRESS_KEY_ROW_CAP) : this.#lookup.rowCap
 
 		const answer = await this.#lookup.find({
 			street: query.street,
 			number: query.number,
+			...(requestedUnit != null ? { unit: requestedUnit } : {}),
 			postcode: query.postcode ?? null,
 			localities,
 			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
@@ -541,11 +564,16 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!answer) return null
 
+		const [sources, manifest] = await Promise.all([this.#sources(), this.#manifestProvenance()])
+		const anySourceHasExternalIDs = answer.hits.some((hit) => sources.get(hit.sourceID)?.hasExternalIDs === true)
+
 		let level = answer.level
 		let eligibleHits: readonly AddressKeyHit[]
 		let details: Map<number, AddressHitDetail>
 
-		const forceDetail = Boolean(query.includePositions || query.positionPreference != null)
+		const forceDetail = Boolean(
+			query.includePositions || query.positionPreference != null || requestedUnit != null || anySourceHasExternalIDs
+		)
 
 		if (answer.level === AddressKeyLevel.Region) {
 			const bounds = query.extent ?? query.bbox
@@ -576,7 +604,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				localities,
 				answer.matchedStreet,
 				answer.matchedNumber,
-				answer.hits
+				answer.hits,
+				effectiveCap
 			)
 
 			if (resolved) {
@@ -592,9 +621,30 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			details = await this.#readDetails(answer.hits, forceDetail)
 		}
 
-		if (!eligibleHits.length) return null
+		// When a base-building query (no unit stated) hits `rowCap` and every fetched row is a sub-unit
+		// of an MDU tower, expand once to locate a base-building row (`unit IS NULL`) past `rowCap`.
+		if (
+			requestedUnit == null &&
+			level !== AddressKeyLevel.Region &&
+			eligibleHits.length >= this.#lookup.rowCap &&
+			details.size &&
+			eligibleHits.every((hit) => Boolean(details.get(hit.addressID)?.unit?.trim()))
+		) {
+			const expandedHits = await this.#lookup.findByExactKey(
+				level,
+				answer.scopeValue ?? null,
+				answer.matchedStreet,
+				answer.matchedNumber,
+				MDU_ADDRESS_KEY_ROW_CAP
+			)
 
-		const [sources, manifest] = await Promise.all([this.#sources(), this.#manifestProvenance()])
+			if (expandedHits.length > eligibleHits.length) {
+				eligibleHits = expandedHits
+				details = await this.#readDetails(expandedHits, true)
+			}
+		}
+
+		if (!eligibleHits.length) return null
 
 		const ranked = rankAddressKeyHits(eligibleHits, {
 			sources,
@@ -602,6 +652,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			near,
 			...(this.#sourceRank ? { sourceRank: this.#sourceRank } : {}),
 			...(query.positionPreference ? { positionPreference: query.positionPreference } : {}),
+			...(requestedUnit != null ? { requestedUnit } : {}),
 		})
 
 		return {
@@ -624,8 +675,9 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		if (!ranked) return null
 
 		const { chosen, candidates, sourceDisagreementM } = ranked
+		const candidateLimit = Math.max(this.#lookup.rowCap, DEFAULT_ADDRESS_KEY_ROW_CAP)
 
-		const projectedCandidates: AddressPointCandidate[] = candidates.map((candidate) => ({
+		const projectedCandidates: AddressPointCandidate[] = candidates.slice(0, candidateLimit).map((candidate) => ({
 			lat: candidate.hit.lat,
 			lon: candidate.hit.lon,
 			source: candidate.source,
@@ -637,6 +689,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			chosen: candidate.chosen,
 		}))
 
+		const hasExternalIDs = Boolean(chosen.hasExternalIDs || chosen.externalIDs)
+		const sourceRecordID = hasExternalIDs && chosen.sourceRecordID ? chosen.sourceRecordID : null
+		const certified = chosen.certified === 1 ? true : chosen.certified === 0 ? false : undefined
+
 		return {
 			lat: chosen.hit.lat,
 			lon: chosen.hit.lon,
@@ -645,12 +701,16 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			...(ranked.sourceSnapshotDate ? { sourceSnapshotDate: ranked.sourceSnapshotDate } : {}),
 			...(chosen.placementClass != null ? { placement: chosen.placementClass } : {}),
 			...(chosen.placement != null ? { rawPlacement: chosen.placement } : {}),
-			localityNorm: null,
+			localityNorm: hasExternalIDs ? (chosen.localityNorm ?? null) : null,
 			postcode: ranked.level === AddressKeyLevel.Postcode ? (query.postcode?.trim() ?? null) : null,
 			matchedNumber: ranked.matchedNumber,
 			numberMatch: ranked.numberMatch,
 			matchedStreet: ranked.matchedStreet,
 			streetMatch: ranked.streetMatch,
+			...(sourceRecordID ? { sourceRecordID } : {}),
+			...(chosen.externalIDs ? { externalIDs: chosen.externalIDs } : {}),
+			...(ranked.unitMatched != null ? { unitMatched: ranked.unitMatched } : {}),
+			...(certified != null ? { certified } : {}),
 			...(ranked.matchedStatus != null ? { matchedStatus: ranked.matchedStatus } : {}),
 			...(ranked.currentStreet != null ? { currentStreet: ranked.currentStreet } : {}),
 			candidates: projectedCandidates,
@@ -820,6 +880,73 @@ const POSTCODE_LOCALITY_CHECK_KM = 2
 const EXTENT_EDGE_BUFFER_KM = 2
 const UNINDEXED_PLACE_RADIUS_KM = 15
 const MAX_UNSCOPED_CLUSTER_SPREAD_KM = 2
+const DETAIL_ID_BATCH_SIZE = 500
+
+interface RawDetailRow {
+	address_id: number
+	source_record_id?: string | null
+	unit: string | null
+	placement: string | null
+	names: string
+	postcode?: string | null
+	external_ids?: string | null
+	certified?: number | null
+}
+
+function parseExternalIDsJSON(raw: string | null | undefined): Record<string, string> | null {
+	if (!raw) return null
+
+	const parsed = tryParsingJSON<unknown>(raw)
+
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
+
+	const entries: Array<[string, string]> = []
+
+	for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+		if (typeof value === "string" && value.trim()) {
+			entries.push([key, value.trim()])
+		}
+	}
+
+	return entries.length ? Object.fromEntries(entries) : null
+}
+
+function firstLocalityNormFromNames(rawNames: string | null | undefined): string | null {
+	if (!rawNames) return null
+
+	const parsed = tryParsingJSON<Array<{ level?: string; value?: string }>>(rawNames)
+
+	if (!Array.isArray(parsed)) return null
+
+	for (const entry of parsed) {
+		if ((entry.level === "locality" || entry.level === "dependent_locality") && typeof entry.value === "string") {
+			const normalized = normalizeLocalityForKey(entry.value)
+
+			if (normalized) return normalized
+		}
+	}
+
+	return null
+}
+
+function toAddressHitDetail(row: RawDetailRow): AddressHitDetail {
+	const sourceRecordID =
+		typeof row.source_record_id === "string" && row.source_record_id.trim() ? row.source_record_id.trim() : null
+
+	const externalIDs = parseExternalIDsJSON(row.external_ids)
+	const certified = row.certified === 1 || row.certified === 0 ? row.certified : null
+	const localityNorm = firstLocalityNormFromNames(row.names)
+
+	return {
+		addressID: Number(row.address_id),
+		unit: row.unit == null ? null : String(row.unit),
+		placement: row.placement == null ? null : String(row.placement),
+		...(sourceRecordID ? { sourceRecordID } : {}),
+		...(externalIDs ? { externalIDs } : {}),
+		...(certified != null ? { certified } : {}),
+		...(localityNorm ? { localityNorm } : {}),
+	}
+}
 
 function distanceToBoundsKm(bounds: LatLonBounds, lat: number, lon: number): number {
 	const clampedLat = Math.min(Math.max(lat, bounds.minLat), bounds.maxLat)

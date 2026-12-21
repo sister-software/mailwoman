@@ -7,10 +7,21 @@
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { SeededRandom } from "@mailwoman/core/math/random"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { type AddressPointDatabase, createAddressPointTable } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
-import type { NameKey, RouteKey, StreetKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	type NameKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKeyLocale,
+	type RouteKey,
+	type StreetKey,
+	streetLocaleForCountry,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
@@ -99,5 +110,81 @@ describe("sampleAddressPoints", async () => {
 		const path = scratch.path("absent.db").toString()
 
 		await expect(sampleAddressPoints(path, 1, new SeededRandom(0))).rejects.toThrow(path)
+	})
+
+	it("samples keyed detail.db directories and filters by source through sibling lookup.db", async () => {
+		await using scratch = await temporaryDirectory("mailwoman-keyed-sample-")
+		const layerDir = scratch.path("fr")
+		const frLocale = streetLocaleForCountry("FR")
+
+		const records: AddressRecord[] = Array.from({ length: 20 }, (_, index) => {
+			const i = index + 1
+			const streetRaw = `Rue Example ${i}`
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, frLocale)
+
+			return {
+				source: i % 2 === 0 ? "b" : "a",
+				sourceRecordID: `fr-${i}`,
+				country: "FR",
+				subdivision: null,
+				number: String(i),
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: `750${String(i).padStart(2, "0")}`,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Paris",
+						key: normalizeLocalityForKey("Paris"),
+					},
+				],
+				adminCode: null,
+				lat: 48.85 + i * 0.001,
+				lon: 2.35 + i * 0.001,
+				placement: null,
+				authority: null,
+			}
+		})
+
+		await buildAddressLayer({
+			records: (async function* () {
+				yield* records
+			})(),
+			sources: new Map([
+				["a", { license: "CC0-1.0", authority: null }],
+				["b", { license: "CC0-1.0", authority: null }],
+			]),
+			manifest: {
+				name: "sample-fr",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "2026-12-21",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: layerDir("lookup.db"),
+			detailPath: layerDir("detail.db"),
+		})
+
+		const sampledAll = await sampleAddressPoints(layerDir, 5, new SeededRandom(7))
+
+		expect(sampledAll).toHaveLength(5)
+		expect(sampledAll[0]![3]).toBe("paris")
+
+		const sampledSourceA = await sampleAddressPoints(layerDir, 5, new SeededRandom(7), {
+			sources: new Set(["a"]),
+		})
+
+		expect(sampledSourceA).toHaveLength(5)
+		// Source "a" rows have odd numbers.
+		expect(sampledSourceA.every(([, num]) => Number(num) % 2 === 1)).toBe(true)
 	})
 })

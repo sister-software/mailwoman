@@ -2,44 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Build one country's OSM rooftop address-point database from a Geofabrik `.osm.pbf` extract
- *   on the shared situs schema (`@mailwoman/resolver-wof-sqlite/address/point/spine-schema`).
+ *   Builds one country's keyed OSM address layer (`lookup.db` and `detail.db`) via `buildAddressLayer`.
  *
- *   The existing `AddressPointSqliteLookup` reads it with zero changes.
- *
- *   The output is an OpenStreetMap Derivative Database under ODbL 1.0.
+ *   Reads a Geofabrik `.osm.pbf` extract and produces an OpenStreetMap Derivative Database under ODbL 1.0.
  *   Its rows record `source = openstreetmap:<cc>`.
  *
- *   The build records the extract's URL and SHA-256 in the database's `layer_manifest`.
+ *   The build records the extract's URL and SHA-256 in `lookup.db`'s `layer_manifest`.
  *   `README.md` states the licensing boundary.
  *
  *   `build-rooftop-database.ts` runs this from the command line, and the
  *   `osm-address-points` recipe runs it for `mailwoman data build`.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { writeLayerManifest } from "@mailwoman/core/layers"
-import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
-import {
-	ADDRESS_POINT_H3_RESOLUTION,
-	createSpineAddressPointIndexes,
-	createSpineAddressPointTables,
-	SPINE_ADDRESS_POINT_COLUMNS,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
-	normalizeLocalityForKey,
+	normalizeHouseNumberForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { shortCellToInt } from "@mailwoman/spatial"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
-import { latLngToCell } from "@sister.software/h3"
-import { dirname } from "path-ts"
+import { basename, dirname, resolvePath } from "path-ts"
 
+import { OSM_LICENSE } from "#license"
 import { extractAddrPoints } from "#sdk/extract"
 import { assertExtractProvenance, type ExtractProvenance } from "#sdk/extract/receipt"
 import { buildStreetRecoveryIndex } from "#sdk/street/recovery"
@@ -62,7 +47,7 @@ export interface RooftopBuildOptions {
 	buildSHA: string
 	buildCmd: string
 	/**
-	 * The database path the build swaps its result into.
+	 * Output directory (writing `<output>/lookup.db` + `<output>/detail.db`) or direct `lookup.db` path.
 	 */
 	output: string
 	provenance: ExtractProvenance
@@ -90,7 +75,7 @@ export interface RooftopBuildCounts {
 	 */
 	total: number
 	/**
-	 * Points kept, each written as one row per street-name form.
+	 * Points kept, each written as one record per street-name form.
 	 */
 	written: number
 	recovered: number
@@ -106,8 +91,21 @@ export interface RooftopBuildCounts {
 	outside: number
 }
 
+function resolveRooftopOutputPaths(output: string): { lookupPath: string; detailPath: string } {
+	const resolved = resolvePath(output)
+
+	if (basename(resolved) === "lookup.db") {
+		return { lookupPath: resolved, detailPath: resolvePath(dirname(resolved), "detail.db") }
+	}
+
+	return {
+		lookupPath: resolvePath(resolved, "lookup.db"),
+		detailPath: resolvePath(resolved, "detail.db"),
+	}
+}
+
 /**
- * Build the database, swap it into {@link RooftopBuildOptions.output} and seal it.
+ * Build the keyed `lookup.db` + `detail.db` address layer, swap both into place, and seal them.
  *
  * @throws When the extract cannot be read, the country has no street locale, or `signal` aborts.
  * The output path keeps whatever it held before.
@@ -115,6 +113,7 @@ export interface RooftopBuildCounts {
 export async function buildRooftopDatabase(options: RooftopBuildOptions): Promise<RooftopBuildCounts> {
 	const log = options.log ?? (() => {})
 	const locale = streetLocaleForOSMCountry(options.country)
+	const countryUpper = options.country.trim().toUpperCase()
 
 	const transformations = rooftopTransformations({
 		recover: options.recover,
@@ -126,7 +125,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 	// or malformed metadata fails immediately instead of after an hour-long extract pass.
 	assertExtractProvenance(options.provenance, `osm-address-points-${options.country}-${options.slug}`)
 
-	const manifest = osmAddressPointLayerManifest({
+	const fullManifest = osmAddressPointLayerManifest({
 		country: options.country,
 		slug: options.slug,
 		release: options.release,
@@ -137,6 +136,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 		transformations,
 	})
 
+	const { schemaVersion: _sv, spineKeys: _sk, sourceRecords: _sr, ...layerManifest } = fullManifest
 	const source = `openstreetmap:${options.country}`
 	const recoverSource = `${source}#recovered`
 	const recoveryIndex = options.recover ? await buildStreetRecoveryIndex(options.pbf) : null
@@ -147,13 +147,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 		)
 	}
 
-	const tmp = `${options.output}.tmp-${process.pid}`
-
-	await makeDirectories(dirname(options.output))
-
-	if (await pathExists(tmp)) {
-		await removePath(tmp)
-	}
+	const { lookupPath, detailPath } = resolveRooftopOutputPaths(options.output)
 
 	const counts: RooftopBuildCounts = {
 		total: 0,
@@ -165,21 +159,9 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 		outside: 0,
 	}
 
-	try {
-		using kdb = new DatabaseClient<SpineAddressPointDatabase>(tmp)
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
-		await createSpineAddressPointTables(kdb)
+	log(`building keyed ${options.country}/${options.slug} rooftop layer from ${options.pbf}`)
 
-		const insert = kdb.prepare(
-			`INSERT INTO address_point VALUES (${SPINE_ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-		)
-
-		const BATCH = 50_000
-
-		log(`building ${options.country}/${options.slug} rooftop extract from ${options.pbf}`)
-
-		kdb.exec("BEGIN")
-
+	async function* streamOSMRecords(): AsyncGenerator<AddressRecord> {
 		for await (const rec of extractAddrPoints(options.pbf)) {
 			options.signal?.throwIfAborted()
 
@@ -226,7 +208,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 				),
 			]
 
-			const number = rec.housenumber.trim().toLowerCase()
+			const number = rec.housenumber.trim() ? normalizeHouseNumberForKey(rec.housenumber, locale) : ""
 
 			if (!streetNorms.length || !number) {
 				counts.noStreet++
@@ -234,31 +216,38 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 				continue
 			}
 
-			const h3Cell = shortCellToInt(latLngToCell(rec.lat, rec.lon, ADDRESS_POINT_H3_RESOLUTION))
-			const locality = rec.suburb ?? rec.city
+			const names = collectAddressNames()
 
-			// A bilingual street gets one row per language form, keyed on that form,
+			names.add("dependent_locality", AddressNameForm.Written, rec.suburb)
+			names.add("locality", AddressNameForm.Written, rec.city)
+
+			const postcode = rec.postcode?.trim() || null
+			const baseRecordID = `osm:${options.country}:${counts.total}`
+
+			// A bilingual street emits one record per language form, keyed on that form,
 			// so a query in either language reaches the same rooftop.
-			// `street_raw` keeps the mapped value on every row.
-			for (const streetNorm of streetNorms) {
-				// Positional, in SPINE_ADDRESS_POINT_COLUMNS order: the shared address columns, then h3_cell.
-				insert.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
+			// `streetRaw` keeps the mapped value on every record.
+			for (let i = 0; i < streetNorms.length; i++) {
+				const streetKey = streetNorms[i]!
+
+				yield {
+					source: rowSource,
+					sourceRecordID: streetNorms.length > 1 ? `${baseRecordID}#${i}` : baseRecordID,
+					country: countryUpper,
+					subdivision: null,
 					number,
-					null,
-					rec.postcode?.trim() || null,
-					locality ? normalizeLocalityForKey(locality) : null,
-					street,
-					rec.lat,
-					rec.lon,
-					rowSource,
-					options.release,
-					// OSM states no commune key and no certification flag.
-					null,
-					null,
-					h3Cell
-				)
+					unit: null,
+					streetRaw: street,
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode,
+					names: names.names,
+					adminCode: null,
+					lat: rec.lat,
+					lon: rec.lon,
+					placement: null,
+					authority: "OpenStreetMap contributors",
+				}
 			}
 
 			if (streetNorms.length > 1) {
@@ -267,36 +256,24 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 
 			counts.written++
 
-			if (counts.written % BATCH === 0) {
-				kdb.exec("COMMIT")
-				kdb.exec("BEGIN")
-
-				if (counts.written % 500_000 === 0) {
-					log(`  ${counts.written.toLocaleString()} written…`)
-				}
+			if (counts.written % 500_000 === 0) {
+				log(`  ${counts.written.toLocaleString()} staged…`)
 			}
 		}
-
-		kdb.exec("COMMIT")
-
-		log("indexing…")
-
-		await createAddressPointIndexes(kdb)
-		await createSpineAddressPointIndexes(kdb)
-		await createStreetScopeIndex(kdb, locale, { country: options.country })
-
-		await writeLayerManifest(kdb, manifest)
-
-		kdb.exec("ANALYZE")
-	} catch (error) {
-		await removePath(tmp).catch(() => {})
-
-		throw error
 	}
 
-	// Build on a copy and swap the freshly built extract into place only after the build completes.
-	await swapDatabaseIntoPlace(tmp, options.output)
-	await sealDatabase(options.output)
+	const sources = new Map<string, AddressSourceTerms>([
+		[source, { license: OSM_LICENSE, authority: "OpenStreetMap contributors" }],
+		[recoverSource, { license: OSM_LICENSE, authority: "OpenStreetMap contributors" }],
+	])
+
+	await buildAddressLayer({
+		records: streamOSMRecords(),
+		sources,
+		manifest: layerManifest,
+		lookupPath,
+		detailPath,
+	})
 
 	return counts
 }

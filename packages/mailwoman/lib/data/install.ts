@@ -57,7 +57,7 @@ import {
 	sealDatabase,
 	swapDatabaseIntoPlace,
 } from "@mailwoman/sqlite/sealed/db"
-import { basename, type PathBuilderLike, relative, resolvePath } from "path-ts"
+import { basename, dirname, type PathBuilderLike, relative, resolvePath } from "path-ts"
 
 import { catalogPaths, readInstalledManifest, replaceActiveSelection, writeInstallation } from "#data/catalog"
 import { probeManifest } from "#data/catalog/inventory"
@@ -270,7 +270,8 @@ interface ExecuteOptions {
 async function holdsIdenticalArtifact(
 	destination: PathBuilderLike,
 	fileName: string,
-	manifest: ArtifactManifest
+	manifest: ArtifactManifest,
+	hasDetailSibling: boolean
 ): Promise<boolean> {
 	// An unreadable manifest isn't reused.
 	// The caller then replaces the directory with the staged copy and its manifest.
@@ -282,11 +283,15 @@ async function holdsIdenticalArtifact(
 
 	if (!(await tryStat(path))) return false
 
+	if (hasDetailSibling && !(await tryStat(resolvePath(destination.toString(), "detail.db")))) return false
+
 	return artifactIDFromSHA256(await sha256File(path)) === manifest.id
 }
 
 /**
  * Move a validated artifact, its manifest and its receipt into `db/<role>/<hex>/` with one directory rename.
+ *
+ * When a keyed layer stages `detail.db` beside `lookup.db`, both move into the artifact directory.
  *
  * An installed copy there whose bytes hash to `manifest.id` is kept, and the staged copy is discarded.
  * Any other directory there, such as one whose file was corrupted in place, is replaced by the staged copy.
@@ -307,6 +312,9 @@ export async function placeArtifact(
 	const destination = paths.artifactDirectory(manifest.role, manifest.id)
 	const finalPath = destination(fileName).toString()
 
+	const stagedDetailPath = basename(stagedPath) !== "detail.db" ? resolvePath(dirname(stagedPath), "detail.db") : null
+	const hasDetailSibling = stagedDetailPath != null && Boolean(await tryStat(stagedDetailPath))
+
 	// A placement killed between its two renames left the installed directory at
 	// `.replaced-<pid>` and the slot empty.
 	// The install lock admits one installer per data root, so every sibling of an
@@ -316,8 +324,12 @@ export async function placeArtifact(
 
 	const existing = await tryStat(destination)
 
-	if (existing && (await holdsIdenticalArtifact(destination, fileName, manifest))) {
+	if (existing && (await holdsIdenticalArtifact(destination, fileName, manifest, hasDetailSibling))) {
 		await removePathIfPresent(stagedPath)
+
+		if (hasDetailSibling && stagedDetailPath) {
+			await removePathIfPresent(stagedDetailPath)
+		}
 
 		return finalPath
 	}
@@ -327,6 +339,11 @@ export async function placeArtifact(
 	await removePathIfPresent(staging)
 	await makeDirectories(staging)
 	await movePath(stagedPath, resolvePath(staging, fileName))
+
+	if (hasDetailSibling && stagedDetailPath) {
+		await movePath(stagedDetailPath, resolvePath(staging, "detail.db"))
+	}
+
 	await writeLocalJSONFileAtomically(manifest, resolvePath(staging, "manifest.json"))
 	await writeLocalJSONFileAtomically(receipt, resolvePath(staging, "receipt.json"))
 

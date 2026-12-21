@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, LayerTier, readLayerCoverage } from "@mailwoman/core/layers"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { latLngToCell } from "@sister.software/h3"
 import { describe, expect, it, vi } from "vitest"
 
-import { buildAddressLayer } from "#address/keys/build"
+import { ADDRESS_LAYER_COVERAGE_RESOLUTION, buildAddressLayer } from "#address/keys/build"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { openAddressLayerLookup } from "#address/keys/open"
 import { AddressKeyPointLookup } from "#address/keys/point-lookup"
@@ -800,6 +802,293 @@ describe("openAddressLayerLookup", () => {
 			streetMatch: "canonical-alias",
 			matchedStatus: "historical",
 			currentStreet: "Avenue de la Liberté",
+		})
+	})
+
+	it("locates specific units in 220-unit MDU buildings past rowCap = 8 and never verifies missing units on base-building fallback", async () => {
+		await using dir = await temporaryDirectory("address-point-mdu-220-")
+
+		const mduRecords: AddressRecord[] = []
+
+		for (let unitNum = 1; unitNum <= 220; unitNum++) {
+			mduRecords.push({
+				...record("500", "53211", "Milwaukee", 43.07 + unitNum * 0.00001, `Apt ${unitNum}`, {
+					source: "usgov-nad",
+					placement: "Structure - Rooftop",
+				}),
+				sourceRecordID: `mdu-unit-${unitNum}`,
+				externalIDs: { unit_id: `U-${unitNum}` },
+			})
+		}
+
+		// Base building sits at address_id 221, far past rowCap = 8.
+		mduRecords.push({
+			...record("500", "53211", "Milwaukee", 43.07, null, {
+				source: "usgov-nad",
+				placement: "Structure - Rooftop",
+			}),
+			sourceRecordID: "mdu-base",
+			externalIDs: { building_id: "BLDG-500" },
+		})
+
+		// Single-row base-only house with no units at all.
+		mduRecords.push(record("502", "53211", "Milwaukee", 43.08, null, { source: "usgov-nad" }))
+
+		await buildAddressLayer({
+			records: stream(mduRecords),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: "co.milwaukee.wi.us" }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		// Exact unit past rowCap = 8 is located with unitMatched: true and exact external_ids.
+		const hit205 = await lookup.find({
+			street: "Main St",
+			number: "500",
+			unit: "Apt 205",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(hit205).toMatchObject({
+			lat: 43.07 + 205 * 0.00001,
+			sourceRecordID: "mdu-unit-205",
+			externalIDs: { unit_id: "U-205" },
+			unitMatched: true,
+		})
+
+		// Equivalent unit designator spelling ("#205") locates the same unit.
+		const hitHash205 = await lookup.find({
+			street: "Main St",
+			number: "500",
+			unit: "#205",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(hitHash205).toMatchObject({
+			sourceRecordID: "mdu-unit-205",
+			unitMatched: true,
+		})
+
+		// A conflicting unit designator ("Floor 205") doesn't match "Apt 205" and falls back to the base building.
+		const hitFloor205 = await lookup.find({
+			street: "Main St",
+			number: "500",
+			unit: "Floor 205",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(hitFloor205).toMatchObject({
+			lat: 43.07,
+			sourceRecordID: "mdu-base",
+			externalIDs: { building_id: "BLDG-500" },
+			unitMatched: false,
+		})
+
+		// Missing unit ("Apt 999") falls back to base building and marks unitMatched: false.
+		const hitMissing = await lookup.find({
+			street: "Main St",
+			number: "500",
+			unit: "Apt 999",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(hitMissing).toMatchObject({
+			lat: 43.07,
+			sourceRecordID: "mdu-base",
+			externalIDs: { building_id: "BLDG-500" },
+			unitMatched: false,
+		})
+
+		// Single-row base-only house queried with a missing unit never falsely verifies the unit.
+		const singleHouseMissingUnit = await lookup.find({
+			street: "Main St",
+			number: "502",
+			unit: "Apt 999",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(singleHouseMissingUnit).toMatchObject({
+			lat: 43.08,
+			unitMatched: false,
+		})
+
+		// Query without a unit expands past rowCap = 8 when the first 8 rows are sub-units, finding the base building.
+		const baseNoUnit = await lookup.find({
+			street: "Main St",
+			number: "500",
+			postcode: "53211",
+			bbox: null,
+		})
+
+		expect(baseNoUnit).toMatchObject({
+			lat: 43.07,
+			sourceRecordID: "mdu-base",
+			externalIDs: { building_id: "BLDG-500" },
+		})
+
+		expect(baseNoUnit?.unitMatched).toBeUndefined()
+	})
+
+	it("round-trips external_ids (UPRN/USRN/TOID) and BAN certified/designated coverage through build.ts -> detail.db -> AddressPointHit", async () => {
+		await using dir = await temporaryDirectory("address-point-extids-certified-")
+		const gbLocale = streetLocaleForCountry("GB")
+		const gbStreetKey = normalizeStreetForKeyLocale("Fictional Way", gbLocale)
+
+		await buildAddressLayer({
+			records: stream([
+				{
+					source: "os-addressbase:gb",
+					sourceRecordID: "100099900001",
+					country: "GB",
+					subdivision: null,
+					number: "42",
+					unit: "Flat 1",
+					streetRaw: "Fictional Way",
+					streetKey: gbStreetKey,
+					routeKey: canonicalizeRouteKey(gbStreetKey),
+					postcode: "SW1A 9ZZ",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "Testminster",
+							key: normalizeLocalityForKey("Testminster"),
+						},
+					],
+					adminCode: "E09000999",
+					lat: 51.50111,
+					lon: -0.14111,
+					placement: "rooftop",
+					authority: null,
+					externalIDs: {
+						uprn: "100099900001",
+						usrn: "99000421",
+						toid: "osgb1000009990001",
+					},
+					certified: 1,
+				},
+				{
+					source: "os-addressbase:gb",
+					sourceRecordID: "100099900002",
+					country: "GB",
+					subdivision: null,
+					number: "43",
+					unit: null,
+					streetRaw: "Fictional Way",
+					streetKey: gbStreetKey,
+					routeKey: canonicalizeRouteKey(gbStreetKey),
+					postcode: "SW1A 9ZZ",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "Testminster",
+							key: normalizeLocalityForKey("Testminster"),
+						},
+					],
+					adminCode: "E09000998",
+					lat: 51.65,
+					lon: -0.25,
+					placement: "rooftop",
+					authority: null,
+					externalIDs: {
+						uprn: "100099900002",
+						usrn: "99000422",
+						toid: "osgb1000009990002",
+					},
+					certified: 0,
+				},
+			]),
+			sources: new Map([["os-addressbase:gb", { license: "LicenseRef-OrdnanceSurvey-Customer", authority: null }]]),
+			manifest: {
+				name: "os-addressbase-gb",
+				version: "2026-12-21",
+				tier: LayerTier.Private,
+				license: "LicenseRef-OrdnanceSurvey-Customer",
+				attribution: null,
+				source: "os-addressbase:gb",
+				sourceVintage: "2026-12-21",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+			certifiedCoverage: true,
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "GB")
+
+		const certifiedHit = await lookup.find({
+			street: "Fictional Way",
+			number: "42",
+			unit: "Flat 1",
+			postcode: "SW1A 9ZZ",
+			bbox: null,
+		})
+
+		expect(certifiedHit).toMatchObject({
+			source: "os-addressbase:gb",
+			sourceRecordID: "100099900001",
+			externalIDs: {
+				uprn: "100099900001",
+				usrn: "99000421",
+				toid: "osgb1000009990001",
+			},
+			localityNorm: "testminster",
+			unitMatched: true,
+			certified: true,
+		})
+
+		const uncertifiedHit = await lookup.find({
+			street: "Fictional Way",
+			number: "43",
+			postcode: "SW1A 9ZZ",
+			bbox: null,
+		})
+
+		expect(uncertifiedHit).toMatchObject({
+			sourceRecordID: "100099900002",
+			externalIDs: {
+				uprn: "100099900002",
+				usrn: "99000422",
+				toid: "osgb1000009990002",
+			},
+			certified: false,
+		})
+
+		// Verify lookup.db layer_coverage classifies certified commune cells as `designated`
+		// and uncertified commune cells as `source_present`.
+		using lookupDB = new DatabaseClient<never>(dir.path("lookup.db"), { readOnly: true })
+		const certifiedCell = shortCellToInt(latLngToCell(51.50111, -0.14111, ADDRESS_LAYER_COVERAGE_RESOLUTION))
+		const uncertifiedCell = shortCellToInt(latLngToCell(51.65, -0.25, ADDRESS_LAYER_COVERAGE_RESOLUTION))
+
+		expect(await readLayerCoverage(lookupDB, certifiedCell)).toMatchObject({ basis: "designated", observedRows: 1 })
+
+		expect(await readLayerCoverage(lookupDB, uncertifiedCell)).toMatchObject({
+			basis: "source_present",
+			observedRows: 1,
 		})
 	})
 })

@@ -199,4 +199,46 @@ describe("rankAddressKeyHits", () => {
 		expect(unrecorded.chosen.placement).toBeNull()
 		expect(unrecorded.chosen.placementClass).toBeNull()
 	})
+
+	it("matches equivalent unit spellings while refusing mismatched designators and never verifying missing units", () => {
+		const sources = new Map<number, AddressSourceInfo>([[1, { sourceID: 1, name: "usgov-nad", authority: null }]])
+
+		const rankUnit = (requestedUnit: string, storedUnit: string | null) =>
+			rankAddressKeyHits([hit(1, 1, 43.0701)], {
+				sources,
+				details: new Map([[1, { addressID: 1, unit: storedUnit, placement: "Structure - Rooftop" }]]),
+				requestedUnit,
+			}).unitMatched
+
+		expect(rankUnit("Apt 205", "APT 205")).toBe(true)
+		expect(rankUnit("Apt 205", "205")).toBe(true)
+		expect(rankUnit("#205", "Apt 205")).toBe(true)
+		expect(rankUnit("Unit 205", "Apartment 205")).toBe(true)
+		expect(rankUnit("Suite 4B", "STE 4B")).toBe(true)
+		expect(rankUnit("Flat 2", "Flat 2")).toBe(true)
+		expect(rankUnit("Floor 2", "Apt 2")).toBe(false)
+		expect(rankUnit("Apt 205", null)).toBe(false)
+		expect(rankUnit("Apt 205", "Apt 206")).toBe(false)
+
+		const details = new Map<number, AddressHitDetail>([
+			[1, { addressID: 1, unit: "Apt 1", placement: "Structure - Rooftop" }],
+			[2, { addressID: 2, unit: "Apt 205", placement: "Structure - Rooftop" }],
+			[3, { addressID: 3, unit: null, placement: "Structure - Rooftop" }],
+		])
+
+		const hits = [hit(1, 1, 43.0701), hit(2, 1, 43.0702), hit(3, 1, 43.07)]
+
+		const exactUnit = rankAddressKeyHits(hits, { sources, details, requestedUnit: "Apt 205" })
+
+		expect(exactUnit.chosen.hit.addressID).toBe(2)
+		expect(exactUnit.unitMatched).toBe(true)
+		expect(exactUnit.chosen.unitMatched).toBe(true)
+
+		// Missing unit falls back to base building (unit = null) and explicitly reports unitMatched = false.
+		const missingUnit = rankAddressKeyHits(hits, { sources, details, requestedUnit: "Apt 999" })
+
+		expect(missingUnit.chosen.hit.addressID).toBe(3)
+		expect(missingUnit.unitMatched).toBe(false)
+		expect(missingUnit.chosen.unitMatched).toBe(false)
+	})
 })

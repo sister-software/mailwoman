@@ -5,9 +5,9 @@ import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { LayerTier, readLayerManifest, refusalsForPublication, type layerschemadatabase } from "@mailwoman/core/layers"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { buildCSVAddressPointsDatabase, parseCustomAddressPointsColumnMap } from "#data/build/csv-database"
@@ -48,10 +48,11 @@ describe("parseCustomAddressPointsColumnMap", () => {
 })
 
 describe("buildCSVAddressPointsDatabase", () => {
-	it("streams quoted commas, multiline fields, UTF-8 BOM, unit preference, and external IDs into SQLite", async () => {
+	it("streams quoted commas, multiline fields, UTF-8 BOM, unit preference, and external IDs into keyed lookup.db and detail.db", async () => {
 		const dir = fixtures.use(await temporaryDirectory("byod-csv-db-"))
 		const csvPath = dir.path("synthetic-fr.csv").toString()
-		const dbPath = dir.path("address-points-fr.db").toString()
+		const layerDir = dir.path("address-points-fr").toString()
+		const lookupPath = resolvePath(layerDir, "lookup.db")
 
 		// 100% synthetic fictional French addresses with quoted commas, multiline notes, and BOM.
 		const csvText = [
@@ -91,7 +92,7 @@ describe("buildCSVAddressPointsDatabase", () => {
 			sourceFilename: "synthetic-fr.csv",
 			sourceSnapshotDate: "2026-12-09",
 			transformations: ["mapped synthetic CSV columns"],
-			output: dbPath,
+			output: layerDir,
 		})
 
 		expect(counts).toEqual({
@@ -101,12 +102,9 @@ describe("buildCSVAddressPointsDatabase", () => {
 			missingAddress: 1,
 		})
 
-		using lookup = new AddressPointSqliteLookup(dbPath, {
-			streetLocale: streetLocaleForCountry("FR"),
-			localityLevel: "finest",
-		})
+		using lookup = openAddressLayerLookup(layerDir, "FR")
 
-		const hitUnit2 = lookup.find({
+		const hitUnit2 = await lookup.find({
 			street: "Rue de la Fiction, Nord",
 			number: "12",
 			unit: "Appt 2",
@@ -121,10 +119,11 @@ describe("buildCSVAddressPointsDatabase", () => {
 			source: "acme-synthetic:fr",
 			sourceRecordID: "SYN-FR-002",
 			externalIDs: { customer_ref: "EXT-102" },
+			unitMatched: true,
 		})
 
 		// A query with no unit falls back to a matching rooftop row at the building.
-		const hitDefault = lookup.find({
+		const hitDefault = await lookup.find({
 			street: "Rue de la Fiction, Nord",
 			number: "12",
 			postcode: "75099",
@@ -133,8 +132,8 @@ describe("buildCSVAddressPointsDatabase", () => {
 
 		expect(hitDefault?.sourceRecordID).toBe("SYN-FR-001")
 
-		// Verify the sealed database records a private layer_manifest that refuses publication.
-		using db = new DatabaseClient<layerschemadatabase>(dbPath, { readOnly: true })
+		// Verify the sealed lookup database records a private layer_manifest that refuses publication.
+		using db = new DatabaseClient<layerschemadatabase>(lookupPath, { readOnly: true })
 		const manifest = await readLayerManifest(db)
 
 		expect(manifest).toMatchObject({

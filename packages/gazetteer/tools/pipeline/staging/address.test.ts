@@ -5,8 +5,7 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import { STAGING_MANIFEST_FILE } from "@mailwoman/osm/tools/staging/manifest"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
 import { describe, expect, it } from "vitest"
 
 import { buildAddressPointsFromStaging } from "#tools/pipeline/staging/address"
@@ -107,12 +106,9 @@ describe("buildAddressPointsFromStaging", () => {
 		expect(result.countries).toHaveLength(1)
 		expect(result.countries[0]!.country).toBe("LU")
 
-		using lookup = new AddressPointSqliteLookup(result.countries[0]!.out, {
-			streetLocale: streetLocaleForCountry("lu"),
-			localityLevel: "finest",
-		})
+		using lookup = openAddressLayerLookup(result.countries[0]!.out, "lu")
 
-		expect(lookup.find({ street: "Grand-Rue", number: "7", postcode: "1661", bbox: null })).toMatchObject({
+		expect(await lookup.find({ street: "Grand-Rue", number: "7", postcode: "1661", bbox: null })).toMatchObject({
 			source: "openstreetmap:lu#recovered",
 		})
 	})

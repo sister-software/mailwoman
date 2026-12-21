@@ -96,7 +96,7 @@ describe("custom-address-points recipe", () => {
 			admit: (manifest, path) => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.ShareAlike]),
 		})
 
-		const hit = provider.for("FR").addressPoints?.find({
+		const hit = await provider.for("FR").addressPoints?.find({
 			street: "Av de la Synthese",
 			number: "27",
 			postcode: "69099",
