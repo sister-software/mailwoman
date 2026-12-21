@@ -25,7 +25,8 @@ import {
 	type AddressCasing,
 	type PostalStyle,
 } from "#address/postal-style"
-import { joinRendering, renderAddress, type ComponentDict } from "#address/render"
+import { joinRendering, renderAddress, type AddressRendering, type ComponentDict } from "#address/render"
+import { standardizeComponents, type PostalStandard } from "#address/standardize"
 import { COMPONENT_TAGS, type ComponentTag } from "#component"
 
 /**
@@ -90,8 +91,19 @@ export interface FormatAddressOptions {
 	 *
 	 * See {@linkcode postalStyleForCountry}.
 	 * A country with no recorded style renders in its ordinary form, with `casing` still applied.
+	 *
+	 * Component tokens aren't rewritten when `standard` is omitted.
 	 */
 	postal?: boolean
+
+	/**
+	 * Apply a token-rewriting postal standardization profile
+	 * (`national`, `usps-pub28`, `afnor-nf-z-10-011`, `din-5008`, or `upu-s42`) before rendering.
+	 *
+	 * See {@linkcode standardizeComponents} for structured changes, constraint issues,
+	 * envelope lines, and UPU S42 element projection.
+	 */
+	standard?: PostalStandard
 
 	/**
 	 * The case to print in: `"upper"`, `"lower"`, or `null` to keep the case the components were given in.
@@ -287,6 +299,34 @@ export function formatAddressRow(
 	country: string,
 	opts: FormatAddressOptions = {}
 ): AddressRow | null {
+	if (opts.standard) {
+		const standardized = standardizeComponents(components, country, {
+			standard: opts.standard,
+			script: opts.script,
+			singleLine: opts.singleLine,
+			separator: opts.separator,
+		})
+
+		if (!standardized.formatted) return null
+
+		const placed: ComponentDict = {}
+
+		for (const tag of standardized.placed) {
+			const value = standardized.components[tag]
+
+			if (value) {
+				placed[tag] = value
+			}
+		}
+
+		return {
+			raw: standardized.formatted,
+			components: placed,
+			unplaced: standardized.unplaced,
+			script: standardized.script,
+		}
+	}
+
 	// An explicit `script` overrides both derived checks.
 	// A dictionary with no letters identifies no register.
 	// The function also avoids an order that would drop a component in this country.
@@ -306,35 +346,56 @@ export function formatAddressRow(
 
 	if (!rendering.placed.length) return null
 
-	const raw = joinRendering(rendering, separatorFor(country, script, opts), softSeparatorFor(opts))
+	const style = opts.postal ? postalStyleForCountry(country) : null
+
+	const effectiveRendering =
+		style?.uppercaseTags?.length && opts.casing === undefined
+			? uppercaseTaggedPieces(rendering, style.uppercaseTags)
+			: rendering
+
+	const raw = joinRendering(effectiveRendering, separatorFor(country, script, opts), softSeparatorFor(opts))
 
 	if (!raw) return null
 
 	const placed: ComponentDict = {}
 
-	for (const tag of rendering.placed) {
+	for (const tag of effectiveRendering.placed) {
 		// A slot with a fallback renders text the components lack, so its value is the text it printed.
-		const value = components[tag] || rendering.pieces.find((piece) => piece.tag === tag)?.text
+		const value = components[tag] || effectiveRendering.pieces.find((piece) => piece.tag === tag)?.text
 
 		if (value) {
-			placed[tag] = value
+			placed[tag] = style?.uppercaseTags?.includes(tag) && opts.casing === undefined ? value.toUpperCase() : value
 		}
 	}
 
 	// A postcode printed with its layout's prefix (`FO-600`, `HR-10000`), or with a repeated
 	// code written once (`LT-LT-06321` as `LT-06321`), is labeled as written.
-	const writtenPostcode = rendering.pieces.find((piece) => piece.tag === "postcode")?.text
+	const writtenPostcode = effectiveRendering.pieces.find((piece) => piece.tag === "postcode")?.text
 
 	if (writtenPostcode && placed.postcode && writtenPostcode !== placed.postcode.trim()) {
 		placed.postcode = writtenPostcode
 	}
 
-	const style = opts.postal ? postalStyleForCountry(country) : null
 	const casing = opts.casing !== undefined ? opts.casing : (style?.casing ?? null)
 
-	if (!style && !casing) return { raw, components: placed, unplaced: rendering.unplaced, script }
+	if (!style && !casing) return { raw, components: placed, unplaced: effectiveRendering.unplaced, script }
 
-	return { ...restyle(raw, placed, style, casing), unplaced: rendering.unplaced, script }
+	return { ...restyle(raw, placed, style, casing), unplaced: effectiveRendering.unplaced, script }
+}
+
+/**
+ * Returns a rendering whose pieces tagged with any member of `tags` are uppercased,
+ * leaving other pieces and connectors unchanged.
+ */
+function uppercaseTaggedPieces(rendering: AddressRendering, tags: readonly ComponentTag[]): AddressRendering {
+	const target = new Set<ComponentTag>(tags)
+
+	return {
+		...rendering,
+		pieces: rendering.pieces.map((piece) =>
+			piece.tag !== null && target.has(piece.tag) ? { ...piece, text: piece.text.toUpperCase() } : piece
+		),
+	}
 }
 
 /**

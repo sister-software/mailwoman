@@ -91,6 +91,7 @@ const READ_FROM = {
 
 const {
 	attention,
+	cedex,
 	po_box,
 	unit,
 	venue,
@@ -294,13 +295,14 @@ ${numberFirstStreet}
 ${locality}, ${region} ${postcode}
 ${country}`,
 
-	// %O%n%N%n%A%n%Z %C, with La Poste's lines from its UPU description: the delivery point
-	// (`Apartment 2`) above the street and the P.O. box (`BP 40122`) below it.
+	// %O%n%N%n%A%n%Z %C %X, with La Poste's lines from its UPU description: the delivery point
+	// (`Apartment 2`) above the street, the P.O. box (`BP 40122`) below it, and optional `CEDEX`
+	// at the end of the postcode and locality line (AFNOR NF Z 10-011 / La Poste SP 8855).
 	FR: addr`${venue}
 ${attention}
 ${withPoBoxBelow(unitLineNumberFirstStreet)}
 ${dependent_locality}
-${postcode} ${locality}
+${postcode} ${locality} ${cedex}
 ${country}`,
 
 	// %N%n%O%n%A%n%C%n%Z — the postcode takes its own line down the page and a space on one line.

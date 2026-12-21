@@ -16,6 +16,20 @@ export {
 	type AddressSystemConventions,
 } from "#address/system/conventions"
 
+export {
+	isPostalStandard,
+	POSTAL_STANDARDS,
+	PostalStandard,
+	resolvePostalStandard,
+	STANDARDIZATION_ISSUE_CODES,
+	StandardizationIssueCode,
+	standardizeComponents,
+	type StandardizationChange,
+	type StandardizationIssue,
+	type StandardizeComponentsOptions,
+	type StandardizedAddress,
+} from "#address/standardize"
+
 export * from "#labels/street/abbreviations"
 export * from "#component"
 export * from "#names/normalize"

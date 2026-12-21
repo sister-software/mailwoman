@@ -606,10 +606,121 @@ test("POST /format: round-trips components into a formatted string + a non-empty
 	})
 
 	expect(res.status).toBe(200)
-	const body = (await res.json()) as { formatted: string; canonicalKey: string }
+
+	const body = (await res.json()) as {
+		formatted: string
+		canonicalKey: string
+		lines: string[]
+		standard?: string
+		issues?: unknown[]
+		s42Elements?: Record<string, string>
+	}
+
 	// The formatter template owns the exact rendering — only pin the required substring.
 	expect(body.formatted).toContain("1600")
 	expect(body.canonicalKey.length).toBeGreaterThan(0)
+	expect(body.lines).toEqual(["1600"])
+	expect(body.standard).toBeUndefined()
+	expect(body.issues).toBeUndefined()
+	expect(body.s42Elements).toBeUndefined()
+})
+
+test("POST /format: exposes additive lines, standard, issues, and s42Elements across postal profiles", async () => {
+	const app = createMailwomanAPI({})
+
+	const post = (payload: object) =>
+		app.request("/format", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON(payload),
+		})
+
+	const uspsRes = await post({
+		components: {
+			house_number: "1600",
+			street: "Pennsylvania Avenue Northwest",
+			unit: "#4",
+			locality: "Washington",
+			region: "District of Columbia",
+			postcode: "205000003",
+		},
+		country: "US",
+		standard: "usps-pub28",
+	})
+
+	expect(uspsRes.status).toBe(200)
+
+	const uspsBody = (await uspsRes.json()) as {
+		formatted: string
+		lines: string[]
+		standard: string
+		issues: unknown[]
+		s42Elements?: Record<string, string>
+	}
+
+	expect(uspsBody.formatted).toBe("1600 PENNSYLVANIA AVE NW # 4\nWASHINGTON DC  20500-0003")
+	expect(uspsBody.lines).toEqual(["1600 PENNSYLVANIA AVE NW # 4", "WASHINGTON DC  20500-0003"])
+	expect(uspsBody.standard).toBe("usps-pub28")
+	expect(uspsBody.issues).toEqual([])
+	expect(uspsBody.s42Elements).toBeUndefined()
+
+	const afnorRes = await post({
+		components: {
+			house_number: "1234",
+			street: "Avenue Extrêmementlonguenomderueimpossibleréduire",
+			locality: "Paris",
+			postcode: "75002",
+			cedex: "CEDEX 02",
+		},
+		country: "FR",
+		standard: "afnor-nf-z-10-011",
+	})
+
+	expect(afnorRes.status).toBe(200)
+
+	const afnorBody = (await afnorRes.json()) as {
+		lines: string[]
+		standard: string
+		issues: Array<{ code: string; line?: number }>
+	}
+
+	expect(afnorBody.standard).toBe("afnor-nf-z-10-011")
+	expect(afnorBody.lines).toEqual(["1234 AV EXTREMEMENTLONGUENOMDERUEIMPOSSIBLEREDUIRE", "75002 PARIS CEDEX 02"])
+	expect(afnorBody.issues).toEqual([expect.objectContaining({ code: "line_length_exceeded", line: 1 })])
+
+	const s42Res = await post({
+		components: {
+			house_number: "12",
+			street: "Main",
+			street_suffix: "Road",
+			locality: "Springfield",
+			postcode: "102 00",
+		},
+		country: "CZ",
+		options: { standard: "upu-s42" },
+	})
+
+	expect(s42Res.status).toBe(200)
+
+	const s42Body = (await s42Res.json()) as {
+		standard: string
+		lines: string[]
+		issues: unknown[]
+		s42Elements: Record<string, string>
+	}
+
+	expect(s42Body.standard).toBe("upu-s42")
+	expect(s42Body.issues).toEqual([])
+	expect(s42Body.s42Elements["U40.35.00.00"]).toBe("Springfield")
+	expect(s42Body.s42Elements["U40.13.00.00"]).toBe("102 00")
+
+	const badRes = await post({
+		components: { locality: "Paris" },
+		country: "FR",
+		options: { standard: "not-a-standard" },
+	})
+
+	expect(badRes.status).toBe(400)
 })
 
 // A postcode the client sends with a prefix prints as sent, and the layout's prefix
