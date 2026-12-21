@@ -20,6 +20,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
+import { regionSubdivisionOfTree } from "#geocode/layers/regions"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { createGeocodeSession } from "#geocode/session"
 import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
@@ -117,86 +118,25 @@ function firstExpected(components: ExpectedComponents | null, key: string): stri
 	return trimmed.length ? trimmed : null
 }
 
-function resolveLookupSubdivisionKey(country: string, region: string | null): string | null {
-	const upperCC = country.toUpperCase()
-
-	if (lookupDBPathBySubdivision[upperCC] != null) return upperCC
-
-	if (upperCC === "US" && region) {
-		const cleaned = region.trim().toUpperCase()
-
-		if (/^[A-Z]{2}$/u.test(cleaned) && lookupDBPathBySubdivision[`US-${cleaned}`] != null) {
-			return `US-${cleaned}`
-		}
-	}
-
-	return null
-}
-
-const US_STATE_ABBR_BY_NAME: Record<string, string> = {
-	alabama: "AL",
-	alaska: "AK",
-	arizona: "AZ",
-	arkansas: "AR",
-	california: "CA",
-	colorado: "CO",
-	connecticut: "CT",
-	delaware: "DE",
-	"district of columbia": "DC",
-	florida: "FL",
-	georgia: "GA",
-	hawaii: "HI",
-	idaho: "ID",
-	illinois: "IL",
-	indiana: "IN",
-	iowa: "IA",
-	kansas: "KS",
-	kentucky: "KY",
-	louisiana: "LA",
-	maine: "ME",
-	maryland: "MD",
-	massachusetts: "MA",
-	michigan: "MI",
-	minnesota: "MN",
-	mississippi: "MS",
-	missouri: "MO",
-	montana: "MT",
-	nebraska: "NE",
-	nevada: "NV",
-	"new hampshire": "NH",
-	"new jersey": "NJ",
-	"new mexico": "NM",
-	"new york": "NY",
-	"north carolina": "NC",
-	"north dakota": "ND",
-	ohio: "OH",
-	oklahoma: "OK",
-	oregon: "OR",
-	pennsylvania: "PA",
-	"rhode island": "RI",
-	"south carolina": "SC",
-	"south dakota": "SD",
-	tennessee: "TN",
-	texas: "TX",
-	utah: "UT",
-	vermont: "VT",
-	virginia: "VA",
-	washington: "WA",
-	"west virginia": "WV",
-	wisconsin: "WI",
-	wyoming: "WY",
-}
-
 function inferSubdivisionForCase(
 	evalCase: CorrectionEvalCase,
+	treeSubdivision: string | null,
 	observedRegion: string | null,
 	observedHierarchy: ReadonlyArray<{ tag: string; name: string; value: string }>
 ): string | null {
 	const cc = evalCase.country.toUpperCase()
 
-	if (lookupDBPathBySubdivision[cc] != null) return cc
+	if (lookupDBPathBySubdivision[cc] != null) {
+		return cc
+	}
 
-	if (cc !== "US") return null
+	if (treeSubdivision != null) {
+		const upperSub = treeSubdivision.toUpperCase()
+
+		if (lookupDBPathBySubdivision[upperSub] != null) {
+			return upperSub
+		}
+	}
 
 	const candidates = [
 		firstExpected(evalCase.expectedComponents, "region"),
@@ -205,16 +145,15 @@ function inferSubdivisionForCase(
 	]
 
 	for (const raw of candidates) {
-		if (!raw) continue
+		if (!raw) {
+			continue
+		}
 
-		const direct = resolveLookupSubdivisionKey("US", raw)
+		const cleaned = raw.trim().toUpperCase()
+		const prefixed = `${cc}-${cleaned}`
 
-		if (direct) return direct
-
-		const abbr = US_STATE_ABBR_BY_NAME[raw.trim().toLowerCase()]
-
-		if (abbr && lookupDBPathBySubdivision[`US-${abbr}`] != null) {
-			return `US-${abbr}`
+		if (lookupDBPathBySubdivision[prefixed] != null) {
+			return prefixed
 		}
 	}
 
@@ -393,7 +332,12 @@ export async function handleItem(work: HeadroomWorkItem): Promise<HeadroomCaseCl
 
 	// Enrich live atlas/address-layer reachability for coordinate-truth and missed street/scope rows.
 	if (enrichedTruth.allowedAddressLayerInstalled) {
-		const subdivisionKey = inferSubdivisionForCase(evalCase, obs.region, obs.hierarchy)
+		const subdivisionKey = inferSubdivisionForCase(
+			evalCase,
+			regionSubdivisionOfTree(run.tree),
+			obs.region,
+			obs.hierarchy
+		)
 
 		if (subdivisionKey != null) {
 			if (
