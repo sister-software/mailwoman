@@ -3,13 +3,14 @@
 
 /**
  *   Verifies that `buildGNAFRooftopDatabase` stamps `LicenseRef-Open-GNAF-EULA-2016`, populates
- *   `street_scope_index`, and writes to `db/address-points/address-points-au.db` by default.
+ *   keyed `street_locality` and `street_postcode` tables, and resolves synthetic AU addresses.
  */
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { LayerManifestState, probeLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { GNAF_ATTRIBUTION, GNAF_LICENSE } from "@mailwoman/corpus/au/adapters/gnaf/source"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, describe, expect, it } from "vitest"
 
@@ -58,10 +59,10 @@ async function writeSyntheticGNAFStandardDir(): Promise<string> {
 }
 
 describe("buildGNAFRooftopDatabase", () => {
-	it("stamps LicenseRef-Open-GNAF-EULA-2016 and populates street_scope_index", async () => {
+	it("stamps LicenseRef-Open-GNAF-EULA-2016 and populates keyed lookup tables", async () => {
 		const standardDir = await writeSyntheticGNAFStandardDir()
 		const outDir = fixtures.use(await temporaryDirectory("gnaf-out-")).path
-		const out = outDir("db", "address-points", "address-points-au.db").toString()
+		const out = outDir("db", "address-points", "address-points-au").toString()
 
 		const result = await buildGNAFRooftopDatabase({
 			standardDir,
@@ -75,8 +76,9 @@ describe("buildGNAFRooftopDatabase", () => {
 		expect(result.written).toBe(2)
 		expect(result.retired).toBe(1)
 		expect(result.alias).toBe(1)
+		expect(result.out).toBe(outDir("db", "address-points", "address-points-au", "lookup.db").toString())
 
-		using db = new DatabaseClient<layerschemadatabase>(out, { readOnly: true })
+		using db = new DatabaseClient<layerschemadatabase>(result.out, { readOnly: true })
 		const manifest = await probeLayerManifest(db)
 
 		expect(manifest.state).toBe(LayerManifestState.Present)
@@ -88,15 +90,34 @@ describe("buildGNAFRooftopDatabase", () => {
 			expect(manifest.manifest.source).toBe("gnaf:au")
 		}
 
-		const scopes = db
-			.prepare("SELECT scope_kind, scope, street_norm FROM street_scope_index ORDER BY scope_kind, scope, street_norm")
-			.all()
+		const localityStreets = db.prepare("SELECT scope, street FROM street_locality ORDER BY scope, street").all()
 
-		expect(scopes).toEqual([
-			{ scope_kind: "locality", scope: "amaroo", street_norm: "wenlock street" },
-			{ scope_kind: "locality", scope: "city", street_norm: "northbourne avenue north" },
-			{ scope_kind: "postcode", scope: "2601", street_norm: "northbourne avenue north" },
-			{ scope_kind: "postcode", scope: "2914", street_norm: "wenlock street" },
+		expect(localityStreets).toEqual([
+			{ scope: "amaroo", street: "wenlock street" },
+			{ scope: "city", street: "northbourne avenue north" },
 		])
+
+		const postcodeStreets = db.prepare("SELECT scope, street FROM street_postcode ORDER BY scope, street").all()
+
+		expect(postcodeStreets).toEqual([
+			{ scope: "2601", street: "northbourne avenue north" },
+			{ scope: "2914", street: "wenlock street" },
+		])
+
+		using lookup = openAddressLayerLookup(out, "AU")
+
+		expect(
+			await lookup.find({
+				street: "Wenlock St",
+				number: "6",
+				postcode: "2914",
+				locality: "Amaroo",
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: -35.16709003,
+			lon: 149.13066859,
+			source: "gnaf:au",
+		})
 	})
 })

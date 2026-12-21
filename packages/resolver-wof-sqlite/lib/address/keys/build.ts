@@ -12,11 +12,12 @@
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { readFilesystemSpace, statPath } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers"
-import { sourcePresentCoverageCells } from "@mailwoman/core/layers"
+import { type CoverageCell, sourcePresentCoverageCells } from "@mailwoman/core/layers"
 import { type LayerManifest, writeLayerCoverage, writeLayerManifest } from "@mailwoman/core/layers/manifest"
 import { createLayerCoverageTable, createLayerManifestTable } from "@mailwoman/core/layers/schema"
 import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { canonicalJSON, parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { CoverageBasis } from "@mailwoman/evidence"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
@@ -132,6 +133,11 @@ export interface AddressLayerReadCheck {
 export interface AddressSourceTerms {
 	license: string | null
 	authority: string | null
+	/**
+	 * When `true`, marks this source with `has_external_ids = 1` in `lookup.db.source`
+	 * so single-hit lookups read `detail.db` to project `sourceRecordID` and `externalIDs`.
+	 */
+	projectRecordIDs?: boolean
 }
 
 export interface BuildAddressLayerOptions {
@@ -194,6 +200,13 @@ export interface BuildAddressLayerOptions {
 	 * Without it every source's record is kept.
 	 */
 	duplicates?: AddressDuplicateRule
+	/**
+	 * Computes `layer_coverage` from per-`admin_code` certification flags (`detail.db.certified`).
+	 *
+	 * A cell is marked `designated` only when every point's `admin_code` is fully certified.
+	 * French BAN builds enable this so `lookup.db` matches BAN's street-centroid coverage.
+	 */
+	certifiedCoverage?: boolean
 }
 
 /**
@@ -301,7 +314,8 @@ export async function buildAddressLayer(options: BuildAddressLayerOptions): Prom
 			options.sources,
 			options.manifest,
 			options.checks ?? [],
-			threads
+			threads,
+			Boolean(options.certifiedCoverage)
 		)
 
 		await writeDetail(options.detailPath, stagingPath, summary, threads)
@@ -356,7 +370,7 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 
 	const stage = db.prepare("INSERT INTO stage VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 	const stageAlias = db.prepare("INSERT INTO stage_alias VALUES (?, ?, ?, ?)")
-	const detail = db.prepare("INSERT INTO address VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+	const detail = db.prepare("INSERT INTO address VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 	const sourceIDs = new Map<string, number>()
 
 	const keys: Record<StagedLevel, number> = {
@@ -446,6 +460,20 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 
 		coverage.set(cell, (coverage.get(cell) ?? 0) + 1)
 
+		const externalIDEntries: Array<[string, string]> = []
+
+		if (record.externalIDs) {
+			for (const [key, value] of Object.entries(record.externalIDs)) {
+				const trimmed = value?.trim()
+
+				if (key.trim() && trimmed) {
+					externalIDEntries.push([key.trim(), trimmed])
+				}
+			}
+		}
+
+		const externalIDsJSON = externalIDEntries.length ? canonicalJSON(Object.fromEntries(externalIDEntries)) : null
+
 		detail.run(
 			addressID,
 			sourceID,
@@ -462,7 +490,9 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 			record.placement,
 			record.authority,
 			record.status ?? null,
-			record.supersededBy ?? null
+			record.supersededBy ?? null,
+			externalIDsJSON,
+			record.certified ?? null
 		)
 
 		if (record.streetAliases?.length) {
@@ -697,6 +727,45 @@ function markDuplicates(
 	db.exec("DROP TABLE stack")
 }
 
+function computeCertifiedCoverageCells(db: DatabaseClient<AddressLookupDatabase>): CoverageCell[] {
+	const wholeAdminCodes = new Set<string>()
+
+	for (const row of db
+		.prepare(
+			"SELECT admin_code, MIN(COALESCE(certified, -1)) AS minimum FROM staged.address " +
+				"WHERE admin_code IS NOT NULL GROUP BY admin_code"
+		)
+		.iterate() as Iterable<{ admin_code: string; minimum: number }>) {
+		if (row.minimum === 1) {
+			wholeAdminCodes.add(row.admin_code)
+		}
+	}
+
+	const cells = new Map<number, { observedRows: number; allWhole: boolean }>()
+
+	for (const row of db.prepare("SELECT lat, lon, admin_code FROM staged.address").iterate() as Iterable<{
+		lat: number
+		lon: number
+		admin_code: string | null
+	}>) {
+		const h3Cell = shortCellToInt(latLngToCell(row.lat, row.lon, ADDRESS_LAYER_COVERAGE_RESOLUTION))
+		const entry = cells.get(h3Cell) ?? { observedRows: 0, allWhole: true }
+
+		entry.observedRows++
+		entry.allWhole &&= row.admin_code !== null && wholeAdminCodes.has(row.admin_code)
+		cells.set(h3Cell, entry)
+	}
+
+	return [...cells]
+		.map(([h3Cell, entry]) => ({
+			h3Cell,
+			completeness: 1,
+			basis: entry.allWhole ? CoverageBasis.Designated : CoverageBasis.SourcePresent,
+			observedRows: entry.observedRows,
+		}))
+		.toSorted((left, right) => left.h3Cell - right.h3Cell)
+}
+
 async function writeLookup(
 	lookupPath: PathBuilderLike,
 	stagingPath: string,
@@ -704,8 +773,11 @@ async function writeLookup(
 	terms: ReadonlyMap<string, AddressSourceTerms>,
 	manifest: AddressLayerManifest,
 	checks: readonly AddressLayerReadCheck[],
-	threads: string
+	threads: string,
+	certifiedCoverage: boolean
 ): Promise<void> {
+	let computedCertifiedCells: CoverageCell[] | null = null
+
 	await buildSealedArtifact<AddressLookupDatabase, true, void>({
 		out: lookupPath,
 		createTables: async (db) => {
@@ -741,7 +813,15 @@ async function writeLookup(
 				return canonicalStreetKey(streetRaw, locale).key
 			})
 
-			const insertSource = db.prepare("INSERT INTO source VALUES (?, ?, ?, ?, ?)")
+			const insertSource = db.prepare("INSERT INTO source VALUES (?, ?, ?, ?, ?, ?)")
+
+			const sourcesWithExternalIDs = new Set<number>(
+				(
+					db.prepare("SELECT DISTINCT source_id FROM staged.address WHERE external_ids IS NOT NULL").all() as Array<{
+						source_id: number
+					}>
+				).map((row) => Number(row.source_id))
+			)
 
 			const ids = db.prepare("SELECT name, source_id FROM staged.source_ids ORDER BY source_id").all() as Array<{
 				name: string
@@ -750,8 +830,9 @@ async function writeLookup(
 
 			for (const { name, source_id } of ids) {
 				const term = terms.get(name)!
+				const hasExternalIDs = term.projectRecordIDs || sourcesWithExternalIDs.has(source_id) ? 1 : 0
 
-				insertSource.run(source_id, name, term.license, term.authority, summary.sources[name] ?? 0)
+				insertSource.run(source_id, name, term.license, term.authority, summary.sources[name] ?? 0, hasExternalIDs)
 			}
 
 			// A record's locality and dependent-locality names can share a key,
@@ -819,6 +900,10 @@ async function writeLookup(
 				)
 			}
 
+			if (certifiedCoverage) {
+				computedCertifiedCells = computeCertifiedCoverageCells(db)
+			}
+
 			db.exec("DETACH DATABASE staged")
 
 			return true
@@ -858,7 +943,7 @@ async function writeLookup(
 				throw new Error(`lookup.db misses ${unanswered.length} of ${checks.length} checked reads: ${listed.join("; ")}`)
 			}
 
-			await writeLayerCoverage(db, sourcePresentCoverageCells(summary.coverage))
+			await writeLayerCoverage(db, computedCertifiedCells ?? sourcePresentCoverageCells(summary.coverage))
 
 			const streetKeyVersionStamp = `${STREET_KEY_VERSION_TRANSFORMATION_PREFIX}${STREET_KEY_VERSION}`
 			const existingTransformations = manifest.transformations ?? []

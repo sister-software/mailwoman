@@ -15,7 +15,7 @@
 import { banDatabaseRoot } from "@mailwoman/ban/paths"
 import { banExtractCountryFor } from "@mailwoman/ban/street-locale"
 import { sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
 	probeLayerManifest,
@@ -31,12 +31,17 @@ import type {
 } from "@mailwoman/core/resolver"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
-import { AddressPointSqliteLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import {
+	AddressPointSqliteLookup,
+	isAddressLayerLookupDatabase,
+	openAddressLayerLookup,
+	StreetCentroidSqliteLookup,
+} from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
-import { basename, resolvePathBuilder, type PathBuilderLike } from "path-ts"
+import { basename, dirname, resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
@@ -45,6 +50,7 @@ import { isNationalAddressPointArtifact, isNationalStreetArtifact } from "#geoco
 
 const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 const ADDRESS_POINTS_FILENAME = /^address-points-([a-z]{2})\.db$/u
+const KEYED_ADDRESS_POINTS_DIRNAME = /^address-points-([a-z]{2})$/u
 const STREET_CENTROIDS_FILENAME = /^street-centroids-([a-z]{2})\.db$/u
 
 type RegisterAdmission = (manifest: LayerManifest, path: string) => void
@@ -140,9 +146,13 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 	}
 
 	async #verifyDatabase(
-		path: string,
+		rawPath: string,
 		options: { defaultLocalityLevel: "place" | "finest"; requiredTable?: string }
 	): Promise<{ file: ResolvedRegisterFile; countries: readonly string[] | null } | null> {
+		if (!(await pathExists(rawPath))) return null
+
+		const path = (await isDirectory(rawPath)) ? resolvePath(rawPath, "lookup.db") : rawPath
+
 		if (!(await pathExists(path))) return null
 
 		using db = new DatabaseClient<layerschemadatabase>(path, { readOnly: true })
@@ -234,10 +244,23 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 			}
 		}
 
-		// 2. Conventional national register directory `db/ban/` (rooftop points and street centroids).
+		// 2. Conventional national register directory `db/ban/` (keyed `address-points-<cc>/lookup.db`
+		// preferred ahead of legacy flat `address-points-<cc>.db`, plus street centroids).
 		const banRoot = banDatabaseRoot(this.#dataRoot)
 
 		if (await pathExists(banRoot)) {
+			for (const entry of await sortedGlob(banRoot, "address-points-*/lookup.db")) {
+				const match = KEYED_ADDRESS_POINTS_DIRNAME.exec(basename(dirname(entry.toString())))
+
+				if (!match?.[1] || this.#resolved.get(match[1])?.addressPoints) continue
+
+				const verified = await this.#verifyDatabase(entry.toString(), { defaultLocalityLevel: "place" })
+
+				if (verified) {
+					this.#record(match[1], "addressPoints", verified.file, verified.countries)
+				}
+			}
+
 			for (const entry of await sortedGlob(banRoot, "address-points-*.db")) {
 				const match = ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
 
@@ -266,10 +289,23 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 			}
 		}
 
-		// 3. Conventional national register / Overture directory `db/address-points/`.
+		// 3. Conventional national register / Overture directory `db/address-points/`
+		// (keyed `address-points-<cc>/lookup.db` preferred ahead of legacy flat `address-points-<cc>.db`).
 		const addressPointsRoot = addressPointDatabaseRoot(this.#dataRoot)
 
 		if (await pathExists(addressPointsRoot)) {
+			for (const entry of await sortedGlob(addressPointsRoot, "address-points-*/lookup.db")) {
+				const match = KEYED_ADDRESS_POINTS_DIRNAME.exec(basename(dirname(entry.toString())))
+
+				if (!match?.[1] || this.#resolved.get(match[1])?.addressPoints) continue
+
+				const verified = await this.#verifyDatabase(entry.toString(), { defaultLocalityLevel: "finest" })
+
+				if (verified) {
+					this.#record(match[1], "addressPoints", verified.file, verified.countries)
+				}
+			}
+
 			for (const entry of await sortedGlob(addressPointsRoot, "address-points-*.db")) {
 				const match = ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
 
@@ -317,10 +353,12 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 			const streetLocale = streetLocaleForCountry(cc)
 
 			if (target.addressPoints) {
-				entry.addressPoints = new AddressPointSqliteLookup(target.addressPoints.path, {
-					streetLocale,
-					localityLevel: target.addressPoints.localityLevel,
-				})
+				entry.addressPoints = isAddressLayerLookupDatabase(target.addressPoints.path)
+					? openAddressLayerLookup(target.addressPoints.path, cc)
+					: new AddressPointSqliteLookup(target.addressPoints.path, {
+							streetLocale,
+							localityLevel: target.addressPoints.localityLevel,
+						})
 			}
 
 			if (target.streetCentroids) {

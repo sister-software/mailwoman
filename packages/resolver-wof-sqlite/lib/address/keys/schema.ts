@@ -39,6 +39,11 @@ export interface AddressSourceTable {
 	 * The address points the file holds from this source.
 	 */
 	records: number
+	/**
+	 * `1` when this source projects `source_record_id` or `external_ids` from `detail.db`
+	 * onto single-hit `AddressPointHit` answers, or `0` / `null` when absent.
+	 */
+	has_external_ids?: number | null
 }
 
 /**
@@ -176,6 +181,16 @@ export interface AddressDetailTable {
 	 * Optional canonical street or record identifier that superseded this record, or `null` when active.
 	 */
 	superseded_by?: string | null
+	/**
+	 * Optional JSON-encoded structured publisher external identifiers
+	 * (such as `{"toid":"...","uprn":"...","usrn":"..."}`), or `null` when absent.
+	 */
+	external_ids?: string | null
+	/**
+	 * Optional publisher certification flag (`1` certified, `0` uncertified, or `null` unstated),
+	 * such as French BAN's `certification_commune`.
+	 */
+	certified?: number | null
 }
 
 /**
@@ -196,6 +211,7 @@ export async function createAddressSourceTable(db: Kysely<AddressLookupDatabase>
 		.addColumn("license", "text")
 		.addColumn("authority", "text")
 		.addColumn("records", "integer", (c) => c.notNull())
+		.addColumn("has_external_ids", "integer")
 		.execute()
 }
 
@@ -322,5 +338,7 @@ export async function createAddressDetailTable(db: Kysely<AddressDetailDatabase>
 		.addColumn("authority", "text")
 		.addColumn("status", "text")
 		.addColumn("superseded_by", "text")
+		.addColumn("external_ids", "text")
+		.addColumn("certified", "integer")
 		.execute()
 }

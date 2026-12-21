@@ -204,6 +204,19 @@ export interface AddressPointHit {
 	 */
 	externalIDs?: Readonly<Record<string, string>> | null
 	/**
+	 * When the query stated a unit, whether the chosen row's stored unit matched it.
+	 *
+	 * `true` indicates a matching unit record answered; `false` indicates fallback to a
+	 * base-building or sibling row without verifying the missing unit.
+	 * Omitted when the query stated no unit.
+	 */
+	unitMatched?: boolean
+	/**
+	 * Publisher certification flag read from `detail.db` (`true` for `1`, `false` for `0`),
+	 * omitted when absent or unread.
+	 */
+	certified?: boolean
+	/**
 	 * Lifecycle status of the matched street alias when the lookup resolved through
 	 * a `retired` or `historical` alias.
 	 */

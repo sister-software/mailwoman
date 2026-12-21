@@ -104,7 +104,7 @@ export async function buildAddressPointsFromStaging(
 		options.signal?.throwIfAborted()
 
 		const countryStart = Date.now()
-		const output = outRoot(`address-points-${partition.country}-${partition.country}.db`)
+		const output = outRoot(partition.country)
 		const roadFiles = roadsByCountry.get(partition.country) ?? []
 
 		const counts = await writeStagingAddressPointsDatabase({
@@ -127,7 +127,7 @@ export async function buildAddressPointsFromStaging(
 
 		results.push({
 			...counts,
-			out: output.toString(),
+			out: counts.lookupPath,
 			wallClockMS: Date.now() - countryStart,
 		})
 	}

@@ -2,44 +2,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * OpenStreetMap address-point SQLite consumer over enriched `kind=address` and `kind=road` staging rows.
+ * OpenStreetMap keyed address-layer consumer over enriched `kind=address` and `kind=road` staging rows.
  *
- * Applies France-style nearest-highway street recovery globally for rows lacking `addr:street`,
- * tags recovered rows as `openstreetmap:<cc>#recovered`, preserves explicit `addr:interpolation` ways
- * and pre-assigned `wof_ids`, and writes `layer_manifest` plus measured res-6 `layer_coverage`.
+ * Writes `lookup.db` and `detail.db` with global nearest-highway street recovery.
+ * Tags recovered rows as `openstreetmap:<cc>#recovered` and writes `wof_ids` into `key_place`.
  */
 
-import { pathExists, readFileSize } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { sourcePresentCoverageCells, writeLayerCoverage, writeLayerManifest } from "@mailwoman/core/layers"
-import { stringifyJSON } from "@mailwoman/core/values/json"
-import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
-import {
-	ADDRESS_POINT_H3_RESOLUTION,
-	createSpineAddressPointIndexes,
-	createSpineAddressPointTables,
-	SPINE_ADDRESS_POINT_COLUMNS,
-	type SpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { readFileSize } from "@mailwoman/core/fs/readers/stat"
+import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
-	normalizeLocalityForKey,
+	normalizeHouseNumberForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
-import { cellToParent, latLngToCell } from "@sister.software/h3"
-import { type Kysely, sql } from "kysely"
-import { dirname, type PathBuilderLike } from "path-ts"
+import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
+import { OSM_LICENSE } from "#license"
 import { assertExtractProvenance, type ExtractProvenance } from "#sdk/extract/receipt"
 import { StreetRecoveryIndex } from "#sdk/street/recovery"
 import { osmAddressPointLayerManifest, rooftopTransformations } from "#tools/layer-manifest"
-import { STAGING_COVERAGE_H3_RESOLUTION, type StagingAddressRow, type StagingRoadRow } from "#tools/staging/types"
+import type { StagingAddressRow, StagingRoadRow } from "#tools/staging/types"
 import { streetNameForms } from "#tools/street-names"
 
 /**
@@ -49,41 +35,6 @@ import { streetNameForms } from "#tools/street-names"
 export const DEFAULT_STAGING_RECOVERY_RADIUS_KM = 0.03
 
 const DENSIFY_KM = 0.02
-
-/**
- * Explicit `addr:interpolation` way preserved beside rooftop address points.
- */
-export interface AddressInterpolationTable {
-	element_type: string
-	element_id: number
-	interpolation: string
-	street_norm: string | null
-	street_raw: string | null
-	postcode: string | null
-	locality_norm: string | null
-	lat: number
-	lon: number
-	h3_cell: number
-	wof_ids_json: string
-	source: string
-	release: string
-}
-
-/**
- * Pre-assigned Who's On First place link for an address-point row.
- */
-export interface AddressPointPlaceTable {
-	address_rowid: number
-	place_id: number
-}
-
-/**
- * Extended spine address-point database schema written by the staging consumer.
- */
-export interface StagingAddressPointDatabase extends SpineAddressPointDatabase {
-	address_interpolation: AddressInterpolationTable
-	address_point_place: AddressPointPlaceTable
-}
 
 /**
  * Options for {@link writeStagingAddressPointsDatabase}.
@@ -124,6 +75,9 @@ export interface BuildStagingAddressPointsOptions {
 	 * Upstream staging transformations prepended ahead of the consumer's steps.
 	 */
 	upstreamTransformations?: readonly string[]
+	/**
+	 * Output directory (writing `<output>/lookup.db` + `<output>/detail.db`) or direct `lookup.db` path.
+	 */
 	output: PathBuilderLike
 	signal?: AbortSignal
 	log?: (line: string) => void
@@ -144,6 +98,8 @@ export interface StagingAddressBuildCounts {
 	wofLinks: number
 	coverageCells: number
 	bytes: number
+	lookupPath: string
+	detailPath: string
 }
 
 function addDensifiedSegment(
@@ -199,34 +155,6 @@ export async function buildStreetRecoveryIndexFromRoads(
 	return index
 }
 
-async function createCompanionAddressTables(db: Kysely<StagingAddressPointDatabase>): Promise<void> {
-	await db.schema
-		.createTable("address_interpolation")
-		.addColumn("element_type", "text", (column) => column.notNull())
-		.addColumn("element_id", "integer", (column) => column.notNull())
-		.addColumn("interpolation", "text", (column) => column.notNull())
-		.addColumn("street_norm", "text")
-		.addColumn("street_raw", "text")
-		.addColumn("postcode", "text")
-		.addColumn("locality_norm", "text")
-		.addColumn("lat", "real", (column) => column.notNull())
-		.addColumn("lon", "real", (column) => column.notNull())
-		.addColumn("h3_cell", "integer", (column) => column.notNull())
-		.addColumn("wof_ids_json", "text", (column) => column.notNull())
-		.addColumn("source", "text", (column) => column.notNull())
-		.addColumn("release", "text", (column) => column.notNull())
-		.addPrimaryKeyConstraint("address_interpolation_pk", ["element_type", "element_id"])
-		.execute()
-
-	await db.schema
-		.createTable("address_point_place")
-		.addColumn("address_rowid", "integer", (column) => column.notNull())
-		.addColumn("place_id", "integer", (column) => column.notNull())
-		.addPrimaryKeyConstraint("address_point_place_pk", ["address_rowid", "place_id"])
-		.modifyEnd(sql`without rowid`)
-		.execute()
-}
-
 function mergeTransformations(upstream: readonly string[] | undefined, local: readonly string[]): string[] {
 	const seen = new Set<string>()
 	const merged: string[] = []
@@ -243,24 +171,37 @@ function mergeTransformations(upstream: readonly string[] | undefined, local: re
 	return merged
 }
 
+function resolveStagingOutputPaths(output: PathBuilderLike): { lookupPath: string; detailPath: string } {
+	const resolved = resolvePath(output)
+
+	if (basename(resolved) === "lookup.db") {
+		return { lookupPath: resolved, detailPath: resolvePath(dirname(resolved), "detail.db") }
+	}
+
+	return {
+		lookupPath: resolvePath(resolved, "lookup.db"),
+		detailPath: resolvePath(resolved, "detail.db"),
+	}
+}
+
 /**
- * Builds and seals one country's OpenStreetMap address-point database from enriched staging rows.
+ * Builds and seals one country's keyed OpenStreetMap address layer from enriched staging rows.
  */
 export async function writeStagingAddressPointsDatabase(
 	options: BuildStagingAddressPointsOptions
 ): Promise<StagingAddressBuildCounts> {
 	const log = options.log ?? (() => {})
 	const country = options.country.trim().toLowerCase()
+	const countryUpper = country.toUpperCase()
 	const slug = options.slug?.trim().toLowerCase() || country
 	const recover = options.recover ?? true
 	const recoverRadiusKm = options.recoverRadiusKm ?? DEFAULT_STAGING_RECOVERY_RADIUS_KM
 	const locale = streetLocaleForCountry(country)
-	const outputPath = String(options.output)
+	const { lookupPath, detailPath } = resolveStagingOutputPaths(options.output)
 
 	const localSteps = [
 		...rooftopTransformations({ recover, recoverRadiusKm }),
-		"preserve explicit addr:interpolation ways in address_interpolation",
-		"preserve pre-assigned wof_ids in address_point_place",
+		"preserve pre-assigned wof_ids in key_place",
 		"compute res-6 layer_coverage from kept address rows",
 	]
 
@@ -268,7 +209,7 @@ export async function writeStagingAddressPointsDatabase(
 
 	assertExtractProvenance(options.provenance, `osm-address-points-${country}-${slug}`)
 
-	const manifest = osmAddressPointLayerManifest({
+	const fullManifest = osmAddressPointLayerManifest({
 		country,
 		slug,
 		release: options.release,
@@ -279,6 +220,7 @@ export async function writeStagingAddressPointsDatabase(
 		transformations,
 	})
 
+	const { schemaVersion: _sv, spineKeys: _sk, sourceRecords: _sr, ...layerManifest } = fullManifest
 	const source = `openstreetmap:${country}`
 	const recoverSource = `${source}#recovered`
 	const recoveryIndex = recover && options.roads ? await buildStreetRecoveryIndexFromRoads(options.roads) : null
@@ -290,16 +232,8 @@ export async function writeStagingAddressPointsDatabase(
 		)
 	}
 
-	const tmp = `${outputPath}.tmp-${process.pid}`
-
-	await makeDirectories(dirname(outputPath))
-
-	if (await pathExists(tmp)) {
-		await removePath(tmp)
-	}
-
 	const counts: StagingAddressBuildCounts = {
-		country: country.toUpperCase(),
+		country: countryUpper,
 		total: 0,
 		written: 0,
 		recovered: 0,
@@ -310,35 +244,11 @@ export async function writeStagingAddressPointsDatabase(
 		wofLinks: 0,
 		coverageCells: 0,
 		bytes: 0,
+		lookupPath,
+		detailPath,
 	}
 
-	const coverage = new Map<number, number>()
-
-	try {
-		using kdb = new DatabaseClient<StagingAddressPointDatabase>(tmp)
-
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
-
-		await createSpineAddressPointTables(kdb)
-		await createCompanionAddressTables(kdb)
-
-		const insertPoint = kdb.prepare(
-			`INSERT INTO address_point VALUES (${SPINE_ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-		)
-
-		const insertPlace = kdb.prepare("INSERT OR IGNORE INTO address_point_place (address_rowid, place_id) VALUES (?, ?)")
-
-		const insertInterpolation = kdb.prepare(
-			"INSERT OR REPLACE INTO address_interpolation " +
-				"(element_type, element_id, interpolation, street_norm, street_raw, postcode, locality_norm, lat, lon, h3_cell, wof_ids_json, source, release) " +
-				"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-		)
-
-		const BATCH = 50_000
-		let pendingInBatch = 0
-
-		kdb.exec("BEGIN")
-
+	async function* streamStagingRecords(): AsyncGenerator<AddressRecord> {
 		for await (const rec of options.addresses) {
 			options.signal?.throwIfAborted()
 
@@ -350,12 +260,14 @@ export async function writeStagingAddressPointsDatabase(
 				continue
 			}
 
-			const fullCell = latLngToCell(rec.lat, rec.lon, ADDRESS_POINT_H3_RESOLUTION)
-			const h3Cell = shortCellToInt(fullCell)
-			const coverageCell = shortCellToInt(cellToParent(fullCell, STAGING_COVERAGE_H3_RESOLUTION))
-			const locality = rec.suburb ?? rec.city
-			const localityNorm = locality ? normalizeLocalityForKey(locality) : null
-			const postcode = rec.postcode?.trim() || null
+			if (rec.interpolation) {
+				counts.interpolations++
+			}
+
+			const rawNumber = rec.housenumber?.trim() ?? ""
+			const number = rawNumber ? normalizeHouseNumberForKey(rawNumber, locale) : ""
+
+			if (!number) continue
 
 			let street = rec.street?.trim() || null
 			let rowSource = source
@@ -381,41 +293,6 @@ export async function writeStagingAddressPointsDatabase(
 					]
 				: []
 
-			if (rec.interpolation) {
-				insertInterpolation.run(
-					rec.elementType,
-					rec.elementID,
-					rec.interpolation.trim(),
-					streetNorms[0] ?? null,
-					street,
-					postcode,
-					localityNorm,
-					rec.lat,
-					rec.lon,
-					h3Cell,
-					stringifyJSON(rec.wofIDs),
-					rowSource,
-					options.release
-				)
-
-				counts.interpolations++
-				coverage.set(coverageCell, (coverage.get(coverageCell) ?? 0) + 1)
-
-				pendingInBatch++
-			}
-
-			const number = rec.housenumber?.trim().toLowerCase() ?? ""
-
-			if (!number) {
-				if (pendingInBatch >= BATCH) {
-					kdb.exec("COMMIT")
-					kdb.exec("BEGIN")
-					pendingInBatch = 0
-				}
-
-				continue
-			}
-
 			if (!street || !streetNorms.length) {
 				counts.noStreet++
 
@@ -426,32 +303,43 @@ export async function writeStagingAddressPointsDatabase(
 				counts.recovered++
 			}
 
-			const unit = rec.unit?.trim() || null
+			const names = collectAddressNames()
 
-			for (const streetNorm of streetNorms) {
-				const runResult = insertPoint.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
+			names.add("dependent_locality", AddressNameForm.Written, rec.suburb)
+			names.add("dependent_locality", AddressNameForm.Written, rec.subdistrict)
+			names.add("locality", AddressNameForm.Written, rec.city)
+			names.add("subregion", AddressNameForm.Written, rec.district)
+			names.add("region", AddressNameForm.Written, rec.province)
+			names.add("region", AddressNameForm.Written, rec.state)
+
+			const unit = rec.unit?.trim() || null
+			const postcode = rec.postcode?.trim() || null
+			const baseRecordID = `${rec.elementType}/${rec.elementID}`
+			const placement = rec.isBuilding ? "rooftop" : null
+
+			for (let i = 0; i < streetNorms.length; i++) {
+				const streetKey = streetNorms[i]!
+
+				counts.wofLinks += rec.wofIDs.length
+
+				yield {
+					source: rowSource,
+					sourceRecordID: streetNorms.length > 1 ? `${baseRecordID}#${i}` : baseRecordID,
+					country: countryUpper,
+					subdivision: null,
 					number,
 					unit,
+					streetRaw: street,
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
 					postcode,
-					localityNorm,
-					street,
-					rec.lat,
-					rec.lon,
-					rowSource,
-					options.release,
-					null,
-					null,
-					h3Cell
-				)
-
-				const addressRowID = Number(runResult.lastInsertRowid)
-
-				for (const wofID of rec.wofIDs) {
-					insertPlace.run(addressRowID, wofID)
-
-					counts.wofLinks++
+					names: names.names,
+					placeIDs: rec.wofIDs,
+					adminCode: null,
+					lat: rec.lat,
+					lon: rec.lon,
+					placement,
+					authority: "OpenStreetMap contributors",
 				}
 			}
 
@@ -460,44 +348,24 @@ export async function writeStagingAddressPointsDatabase(
 			}
 
 			counts.written++
-			coverage.set(coverageCell, (coverage.get(coverageCell) ?? 0) + 1)
-
-			pendingInBatch++
-
-			if (pendingInBatch >= BATCH) {
-				kdb.exec("COMMIT")
-				kdb.exec("BEGIN")
-				pendingInBatch = 0
-			}
 		}
-
-		kdb.exec("COMMIT")
-
-		await createAddressPointIndexes(kdb)
-		await createSpineAddressPointIndexes(kdb)
-		await createStreetScopeIndex(kdb, locale, { country })
-		await kdb.schema.createIndex("idx_ap_interp_street").on("address_interpolation").column("street_norm").execute()
-		await kdb.schema.createIndex("idx_ap_place_id").on("address_point_place").column("place_id").execute()
-
-		await writeLayerManifest(kdb, manifest)
-
-		const cells = sourcePresentCoverageCells(coverage)
-
-		await writeLayerCoverage(kdb, cells)
-
-		counts.coverageCells = cells.length
-
-		kdb.exec("ANALYZE")
-	} catch (error) {
-		await removePath(tmp).catch(() => {})
-
-		throw error
 	}
 
-	await swapDatabaseIntoPlace(tmp, outputPath)
-	await sealDatabase(outputPath)
+	const sources = new Map<string, AddressSourceTerms>([
+		[source, { license: OSM_LICENSE, authority: "OpenStreetMap contributors" }],
+		[recoverSource, { license: OSM_LICENSE, authority: "OpenStreetMap contributors" }],
+	])
 
-	counts.bytes = await readFileSize(outputPath)
+	const summary = await buildAddressLayer({
+		records: streamStagingRecords(),
+		sources,
+		manifest: layerManifest,
+		lookupPath,
+		detailPath,
+	})
+
+	counts.coverageCells = summary.coverage.size
+	counts.bytes = (await readFileSize(lookupPath)) + (await readFileSize(detailPath))
 
 	return counts
 }

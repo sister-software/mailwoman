@@ -9,12 +9,12 @@
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { EXCLUDE_SHARE_ALIKE_SOURCES, EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
 import type { LayerSourceExclusion } from "@mailwoman/license/admission"
-import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
+import type { AddressSourceTerms } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import type { AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import { basename, dirname, resolvePath } from "path-ts"
 
 import {
@@ -362,13 +362,11 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		const {
 			client: { DatabaseClient },
 			dataRoot: { dataRootPath, snapshotSourcePath },
-			paths: { addressPointDatabasePath },
-			db: { sealDatabase, swapDatabaseIntoPlace },
+			paths: { addressPointDatabaseRoot },
 		} = await allKeyed({
 			client: import("@mailwoman/sqlite/client"),
 			dataRoot: import("@mailwoman/core/data-root"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
-			db: import("@mailwoman/sqlite/sealed/db"),
 		})
 
 		const OA_MODE = Boolean(options.oaCSV)
@@ -407,26 +405,31 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		const SCOPE = COUNTRY ?? STATE
 
-		const { licenseForOvertureCountry, nationalAddressPointsPath, streetLocaleForOvertureCountry } =
+		const { licenseForOvertureCountry, nationalAddressLayerPath, streetLocaleForOvertureCountry } =
 			await import("#geocode/layers/national-overture")
 
-		const finalOut = resolvePath(
+		const rawOut = resolvePath(
 			options.out ??
 				(COUNTRY
-					? nationalAddressPointsPath(dataRootPath(), COUNTRY)
-					: addressPointDatabasePath(`address-points-us-${STATE.toLowerCase()}.db`))
+					? nationalAddressLayerPath(dataRootPath(), COUNTRY)
+					: addressPointDatabaseRoot(dataRootPath())(`address-points-us-${STATE.toLowerCase()}`, "lookup.db"))
 		)
 
-		// Both imports are dynamic so the published CLI doesn't require these optional dependencies.
-		let pointSchema: typeof import("@mailwoman/resolver-wof-sqlite/address")
+		const lookupPath = basename(rawOut) === "lookup.db" ? rawOut : resolvePath(rawOut, "lookup.db")
+		const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+
+		// Dynamic imports keep optional build dependencies out of the default CLI startup graph.
+		let keysBuild: typeof import("@mailwoman/resolver-wof-sqlite/address/keys/build")
+		let addressRecord: typeof import("@mailwoman/resolver-wof-sqlite/address/record")
 		let streetNormalize: typeof import("@mailwoman/resolver-wof-sqlite/labels/street")
 
 		try {
-			pointSchema = await import("@mailwoman/resolver-wof-sqlite/address")
+			keysBuild = await import("@mailwoman/resolver-wof-sqlite/address/keys/build")
+			addressRecord = await import("@mailwoman/resolver-wof-sqlite/address/record")
 			streetNormalize = await import("@mailwoman/resolver-wof-sqlite/labels/street")
 		} catch {
 			throw new CommandError(
-				"situs address-points requires `@mailwoman/resolver-wof-sqlite` to be installed (the shared address-point schema + normalizer)."
+				"situs address-points requires `@mailwoman/resolver-wof-sqlite` to be installed (the shared address-layer builder + normalizer)."
 			)
 		}
 
@@ -440,13 +443,12 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			)
 		}
 
-		const { ADDRESS_POINT_COLUMNS, createAddressPointTable, createAddressPointIndexes, createStreetScopeIndex } =
-			pointSchema
+		const { buildAddressLayer } = keysBuild
+		const { AddressNameForm, collectAddressNames } = addressRecord
 
 		const {
 			canonicalizeRouteKey,
 			normalizeHouseNumberForKey,
-			normalizeLocalityForKeyLocale,
 			normalizeStreetForKeyLocale,
 			streetLocaleForCountry,
 			streetLocaleForSurface,
@@ -454,8 +456,6 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		// A build keys with the locale its provider reads with, and a build without
 		// a country is a United States state build.
-		// An unregistered country throws here, before any file is written,
-		// instead of keying with the wrong rules.
 		const { streetLocale, levelsProjection } = COUNTRY
 			? {
 					streetLocale: streetLocaleForOvertureCountry(COUNTRY),
@@ -465,13 +465,6 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		// An empty allow-list keeps every dataset.
 		const allowedDatasets: Set<string> = new Set(extractDelimited(options.licenseFilter).map((d) => d.toLowerCase()))
-
-		await makeDirectories(dirname(finalOut))
-		const tmpOut = `${finalOut}.building-${process.pid}.db`
-
-		for (const sfx of ["", "-wal", "-shm"]) {
-			await removePathIfPresent(tmpOut + sfx)
-		}
 
 		const instance = await DuckDBInstance.create()
 		const duck = await instance.connect()
@@ -486,17 +479,6 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			? `AND lower(sources[1].dataset) IN (${[...allowedDatasets].map((d) => `'${d}'`).join(", ")})`
 			: ""
 
-		const kdb = new DatabaseClient<AddressPointDatabase>(tmpOut)
-		// The DDL and column order come from the shared schema so this writer cannot drift from the reader.
-		kdb.exec("PRAGMA journal_mode = WAL;")
-
-		await createAddressPointTable(kdb)
-
-		const insert = kdb.prepare(
-			`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")})
-					 VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-		)
-
 		// These counts cover every row DuckDB returns, before the JavaScript-side drops.
 		const datasetCounts = new Map<string, number>()
 		let kept = 0
@@ -505,6 +487,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		let excluded: readonly LayerSourceExclusion[] = []
 		let admittedUnread: readonly LayerSourceExclusion[] = []
 		let oaCSVList = ""
+		let oaMembers: string[] = []
 
 		if (OA_MODE) {
 			// An OpenAddresses CSV run is admitted by its register decisions, as the US address layer admits it.
@@ -521,10 +504,12 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 				options.excludeUnreadSources ?? EXCLUDE_UNREAD_SOURCES
 			)
 
-			oaCSVList = extractDelimited(options.oaCSV)
-				.filter((p) => admitter.admits(`openaddresses:${openAddressesMemberOf(p)}`))
-				.map((p) => `'${p}'`)
-				.join(", ")
+			const admittedPaths = extractDelimited(options.oaCSV).filter((p) =>
+				admitter.admits(`openaddresses:${openAddressesMemberOf(p)}`)
+			)
+
+			oaMembers = [...new Set(admittedPaths.map((p) => openAddressesMemberOf(p)))]
+			oaCSVList = admittedPaths.map((p) => `'${p}'`).join(", ")
 
 			excluded = admitter.excluded
 			admittedUnread = admitter.admittedUnread
@@ -539,8 +524,33 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		// A row's wire source id, and the vintage its `source_release` column and the manifest record.
 		const sourceIDOf = (dataset: string) => (OA_MODE ? `openaddresses:${dataset}` : `overture:${dataset}`)
 		const sourceVintage = OA_MODE ? "openaddresses-latest" : options.release
+		const overtureLicense = COUNTRY ? licenseForOvertureCountry(COUNTRY) : "CDLA-Permissive-2.0"
 
 		const bboxFilter = bbox ? `AND lon BETWEEN ${bbox[0]} AND ${bbox[2]} AND lat BETWEEN ${bbox[1]} AND ${bbox[3]}` : ""
+
+		const sourceTerms = new Map<string, AddressSourceTerms>()
+
+		if (OA_MODE) {
+			for (const member of oaMembers) {
+				sourceTerms.set(sourceIDOf(member), { license: null, authority: null })
+			}
+		} else {
+			const distinctDatasets = await duck.runAndReadAll(`
+				SELECT DISTINCT coalesce(sources[1].dataset, 'unknown') AS dataset
+				FROM read_parquet('${PARQUET!}')
+				WHERE country = '${COUNTRY!}'
+					AND nullif(trim(street), '') IS NOT NULL
+					AND nullif(trim(number), '') IS NOT NULL
+					${bboxFilter}
+					${datasetFilter}
+			`)
+
+			for (const row of distinctDatasets.getRowObjects() as Array<{ dataset: unknown }>) {
+				const dataset = String(row.dataset ?? "unknown")
+
+				sourceTerms.set(sourceIDOf(dataset), { license: overtureLicense, authority: null })
+			}
+		}
 
 		const streamSQL = OA_MODE
 			? `SELECT
@@ -564,83 +574,128 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 							${bboxFilter}
 							${datasetFilter}`
 
-		// The scan streams one DataChunk at a time because large national files overflow
-		// the V8 heap when the whole result is materialized.
-		const stream = await duck.stream(streamSQL)
-		// A streamed DataChunk has no column names, so the names come from the result.
-		const colNames = stream.columnNames()
-		kdb.exec("BEGIN")
+		// country-branch: `--state` is the US OpenAddresses state-build mode; `--country` handles all other countries.
+		const countryUpper = COUNTRY ?? "US"
+		const subdivision = COUNTRY ? null : `US-${STATE}`
 
-		for (let chunk = await stream.fetchChunk(); chunk && chunk.rowCount > 0; chunk = await stream.fetchChunk()) {
-			const rows = chunk.getRowObjects(colNames) as Record<string, unknown>[]
+		async function* streamAddressRecords(): AsyncGenerator<AddressRecord> {
+			// The scan streams one DataChunk at a time because large national files overflow
+			// the V8 heap when the whole result is materialized.
+			const stream = await duck.stream(streamSQL)
+			const colNames = stream.columnNames()
 
-			for (const r of rows) {
-				totalReturned++
-				// An OpenAddresses row is counted and stored under its run, `us/hi/honolulu`, read from its file's path.
-				const dataset = OA_MODE ? openAddressesMemberOf(String(r.dataset)) : String(r.dataset ?? "unknown")
+			for (let chunk = await stream.fetchChunk(); chunk && chunk.rowCount > 0; chunk = await stream.fetchChunk()) {
+				const rows = chunk.getRowObjects(colNames) as Record<string, unknown>[]
 
-				datasetCounts.set(dataset, (datasetCounts.get(dataset) ?? 0) + 1)
+				for (const r of rows) {
+					totalReturned++
+					const dataset = OA_MODE ? openAddressesMemberOf(String(r.dataset)) : String(r.dataset ?? "unknown")
 
-				const streetRaw = String(r.street)
+					datasetCounts.set(dataset, (datasetCounts.get(dataset) ?? 0) + 1)
 
-				// Match `AddressPointSqliteLookup.find` in `point.ts`, which routes
-				// each street surface before normalizing so bilingual extracts
-				// (such as Canada's French streets under `en`) index and query under one key.
-				const streetNorm = normalizeStreetForKeyLocale(streetRaw, streetLocaleForSurface(streetRaw, streetLocale))
+					const streetRaw = String(r.street)
+					const streetKey = normalizeStreetForKeyLocale(streetRaw, streetLocaleForSurface(streetRaw, streetLocale))
 
-				if (!streetNorm) continue
-				const lat = Number(r.lat)
-				const lon = Number(r.lon)
+					if (!streetKey) continue
 
-				// OpenAddresses rows can have empty coordinates.
-				if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
+					const lat = Number(r.lat)
+					const lon = Number(r.lon)
 
-				const locality = r.locality ? normalizeLocalityForKeyLocale(String(r.locality), streetLocale) : null
-				const number = normalizeHouseNumberForKey(String(r.number), streetLocale)
+					if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
 
-				if (!number) continue
+					const number = normalizeHouseNumberForKey(String(r.number), streetLocale)
 
-				insert.run(
-					streetNorm,
-					canonicalizeRouteKey(streetNorm),
-					number,
-					r.unit ? String(r.unit).trim().toLowerCase() : null,
-					r.postcode ? String(r.postcode).trim() : null,
-					locality,
-					streetRaw,
-					lat,
-					lon,
-					sourceIDOf(dataset),
-					sourceVintage,
-					// National builds populate `admin_code` only when the country's projection
-					// maps a register code, such as Taiwan's 村里.
-					r.admin_code ? String(r.admin_code) : null,
-					null
-				)
+					if (!number) continue
 
-				kept++
+					const names = collectAddressNames()
+
+					if (r.locality) {
+						names.add("locality", AddressNameForm.Written, String(r.locality))
+					}
+
+					const source = sourceIDOf(dataset)
+
+					if (!sourceTerms.has(source)) {
+						sourceTerms.set(source, { license: OA_MODE ? null : overtureLicense, authority: null })
+					}
+
+					kept++
+
+					yield {
+						source,
+						sourceRecordID: `${SCOPE.toLowerCase()}:${totalReturned}`,
+						country: countryUpper,
+						subdivision,
+						number,
+						unit: r.unit ? String(r.unit).trim().toLowerCase() : null,
+						streetRaw,
+						streetKey,
+						routeKey: canonicalizeRouteKey(streetKey),
+						postcode: r.postcode ? String(r.postcode).trim() : null,
+						names: names.names,
+						adminCode: r.admin_code ? String(r.admin_code) : null,
+						lat,
+						lon,
+						placement: null,
+						authority: null,
+					}
+				}
 			}
 		}
 
-		kdb.exec("COMMIT")
+		const {
+			stampManifest: { buildSHA },
+			layers: { LayerFreshnessPolicy, LayerTier },
+			paths: { repoRootPath },
+		} = await allKeyed({
+			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
+			layers: import("@mailwoman/core/layers"),
+			paths: import("@mailwoman/core/paths"),
+		})
+
+		const preliminaryTerms = await manifestTerms({
+			openAddresses: OA_MODE,
+			overtureLicense,
+			counts: [...sourceTerms.keys()].map((id) => [id.replace(/^(?:openaddresses|overture):/u, ""), 1]),
+			allowedDatasets,
+			sourceIDOf,
+		})
+
+		await buildAddressLayer({
+			records: streamAddressRecords(),
+			sources: sourceTerms,
+			manifest: {
+				name: COUNTRY ? `address-points-${COUNTRY.toLowerCase()}` : `address-points-us-${STATE.toLowerCase()}`,
+				version: sourceVintage,
+				tier: LayerTier.BuildLocal,
+				license: preliminaryTerms.license,
+				attribution: preliminaryTerms.attribution,
+				source: preliminaryTerms.source,
+				sourceVintage,
+				buildCmd: "mailwoman situs address-points",
+				buildSHA: buildSHA(repoRootPath()),
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: new Date().toISOString(),
+			},
+			lookupPath,
+			detailPath,
+		})
 
 		console.error(`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET!)}`)
 
-		await createAddressPointIndexes(kdb).then(() =>
-			createStreetScopeIndex(kdb, streetLocale, COUNTRY ? { country: COUNTRY } : undefined)
-		)
+		using lookupDB = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
 
-		kdb.exec("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")
-
-		const stats = kdb
+		const stats = lookupDB
 			.prepare(
-				"SELECT count(*) AS n, count(DISTINCT street_norm) AS streets, count(DISTINCT postcode) AS postcodes FROM address_point"
+				"SELECT (SELECT count(*) FROM key_region) AS n, " +
+					"(SELECT count(DISTINCT street) FROM key_region) AS streets, " +
+					"(SELECT count(DISTINCT scope) FROM key_postcode) AS postcodes"
 			)
 			.get() as Record<string, number>
 
 		// The summary always includes provenance so operators can audit database licenses.
 		const lines: string[] = [
-			`${kept} points → ${finalOut}`,
+			`${kept} points → ${lookupPath}`,
 			`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET!)}`,
 			`distinct streets: ${stats.streets} · postcodes: ${stats.postcodes}`,
 			`provenance (${SCOPE}, ${OA_MODE ? "OpenAddresses latest runs" : `release ${options.release}`}):`,
@@ -679,43 +734,6 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 				`license-filter: ${[...allowedDatasets].join(", ")} → kept ${keptCount.toLocaleString()} / dropped ${droppedCount.toLocaleString()} (of ${totalUnfiltered.toLocaleString()} total parquet rows for ${SCOPE})`
 			)
 		}
-
-		await kdb.destroy()
-
-		// The manifest is stamped on the temp file because the swap is the moment the database goes live.
-		const {
-			stampManifest: { buildSHA, stampLayerManifest },
-			layers: { LayerFreshnessPolicy, LayerTier },
-			paths: { repoRootPath },
-		} = await allKeyed({
-			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
-			layers: import("@mailwoman/core/layers"),
-			paths: import("@mailwoman/core/paths"),
-		})
-
-		await stampLayerManifest(tmpOut, {
-			name: COUNTRY ? `address-points-${COUNTRY.toLowerCase()}` : `address-points-us-${STATE.toLowerCase()}`,
-			version: sourceVintage,
-			schemaVersion: 1,
-			tier: LayerTier.BuildLocal,
-			...(await manifestTerms({
-				openAddresses: OA_MODE,
-				overtureLicense: COUNTRY ? licenseForOvertureCountry(COUNTRY) : "CDLA-Permissive-2.0",
-				counts: sortedDatasets,
-				allowedDatasets,
-				sourceIDOf,
-			})),
-			sourceVintage,
-			buildCmd: "mailwoman situs address-points",
-			buildSHA: buildSHA(repoRootPath()),
-			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: { street: { column: "street_norm" } },
-			createdAt: new Date().toISOString(),
-		})
-
-		// A published database is a read-only artifact, so the build seals it before it goes live.
-		await sealDatabase(tmpOut)
-		await swapDatabaseIntoPlace(tmpOut, finalOut)
 
 		return lines
 	})

@@ -184,6 +184,22 @@ export interface StreetResolution {
 	 * Maximum cross-source distance in meters when multiple sources answered the same key.
 	 */
 	sourceDisagreementM?: number | null
+	/**
+	 * Publisher canonical record identifier (for example UK `UPRN`) when stored by the layer.
+	 */
+	sourceRecordID?: string | null
+	/**
+	 * Structured publisher external identifiers (for example `{ uprn, usrn, toid }`) when stored.
+	 */
+	externalIDs?: Readonly<Record<string, string>> | null
+	/**
+	 * When a unit was queried, whether the chosen row's stored unit matched it.
+	 */
+	unitMatched?: boolean
+	/**
+	 * Publisher certification flag (`true` / `false`) when present on `detail.db`.
+	 */
+	certified?: boolean
 }
 
 /**
@@ -192,6 +208,7 @@ export interface StreetResolution {
 export interface StreetResolveQuery {
 	street: string | null
 	houseNumber: string | null
+	unit?: string | null
 	postcode?: string | null
 	locality?: string | null
 	localities?: readonly string[]
@@ -239,6 +256,7 @@ export async function resolveStreet(
 		const hit = await situs.find({
 			street: st,
 			number: num,
+			...(query.unit ? { unit: query.unit } : {}),
 			postcode: query.postcode ?? null,
 			locality: query.locality ?? null,
 			...(query.localities?.length ? { localities: query.localities } : {}),
@@ -257,6 +275,10 @@ export async function resolveStreet(
 				uncertaintyM: 10,
 				source: hit.source,
 				...(hit.sourceDisagreementM !== undefined ? { sourceDisagreementM: hit.sourceDisagreementM } : {}),
+				...(hit.sourceRecordID ? { sourceRecordID: hit.sourceRecordID } : {}),
+				...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { externalIDs: hit.externalIDs } : {}),
+				...(hit.unitMatched !== undefined ? { unitMatched: hit.unitMatched } : {}),
+				...(hit.certified !== undefined ? { certified: hit.certified } : {}),
 			}
 		}
 
@@ -265,6 +287,7 @@ export async function resolveStreet(
 				const candidate = await situs.find({
 					street: st,
 					number: num,
+					...(query.unit ? { unit: query.unit } : {}),
 					postcode: query.postcode ?? null,
 					locality: ancestorName,
 					...(query.region ? { region: query.region } : {}),
@@ -287,6 +310,12 @@ export async function resolveStreet(
 						...(candidate.sourceDisagreementM !== undefined
 							? { sourceDisagreementM: candidate.sourceDisagreementM }
 							: {}),
+						...(candidate.sourceRecordID ? { sourceRecordID: candidate.sourceRecordID } : {}),
+						...(candidate.externalIDs && Object.keys(candidate.externalIDs).length
+							? { externalIDs: candidate.externalIDs }
+							: {}),
+						...(candidate.unitMatched !== undefined ? { unitMatched: candidate.unitMatched } : {}),
+						...(candidate.certified !== undefined ? { certified: candidate.certified } : {}),
 					}
 				}
 			}

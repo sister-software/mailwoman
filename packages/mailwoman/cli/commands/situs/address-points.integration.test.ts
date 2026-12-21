@@ -13,6 +13,7 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readLayerManifest } from "@mailwoman/core/layers"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
 import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { isSealed } from "@mailwoman/sqlite/sealed/db"
 import { describe, expect, test, vi } from "vitest"
@@ -28,7 +29,7 @@ describe("mailwoman situs address-points --oa-csv", () => {
 	test("records the run's publisher and the mixed identifier, counts the run's rows, and seals the database", async () => {
 		await using directory = await temporaryDirectory("mw-situs-oa-")
 		const csv = directory.path("us__hi__honolulu.csv")
-		const out = directory.path("address-points-us-hi.db")
+		const out = directory.path("address-points-us-hi")
 
 		await writeLocalTextFile(
 			[
@@ -47,10 +48,14 @@ describe("mailwoman situs address-points --oa-csv", () => {
 			)
 		)
 
-		expect(run.stdout).toContain("openaddresses:us/hi/honolulu")
-		await expect(isSealed(out)).resolves.toBe(true)
+		const lookupPath = out("lookup.db")
+		const detailPath = out("detail.db")
 
-		using db = await openBuiltClient(out)
+		expect(run.stdout).toContain("openaddresses:us/hi/honolulu")
+		await expect(isSealed(lookupPath)).resolves.toBe(true)
+		await expect(isSealed(detailPath)).resolves.toBe(true)
+
+		using db = await openBuiltClient(lookupPath)
 		const manifest = await readLayerManifest(db)
 
 		expect(manifest).toMatchObject({
@@ -62,6 +67,22 @@ describe("mailwoman situs address-points --oa-csv", () => {
 
 		expect(manifest.attribution).toBe("City & County of Honolulu GIS, Hawaii (openaddresses:us/hi/honolulu)")
 		expect(manifest.attribution).not.toContain("Overture")
+
+		using lookup = openAddressLayerLookup(out, "US")
+
+		expect(
+			await lookup.find({
+				street: "King St",
+				number: "1",
+				postcode: "96813",
+				locality: "Honolulu",
+				bbox: null,
+			})
+		).toMatchObject({
+			lat: 21.3069,
+			lon: -157.8583,
+			source: "openaddresses:us/hi/honolulu",
+		})
 	})
 
 	test("refuses --state without --oa-csv because the Overture US path is retired", async () => {

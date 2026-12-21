@@ -3,14 +3,14 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite"
+import type { AddressLookupDatabase } from "@mailwoman/resolver-wof-sqlite/address/keys/schema"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { cellToParent, latLngToCell } from "@sister.software/h3"
 import { describe, expect, it } from "vitest"
 
-import { writeStagingAddressPointsDatabase, type StagingAddressPointDatabase } from "#tools/staging/address"
+import { writeStagingAddressPointsDatabase } from "#tools/staging/address"
 import type { StagingAddressRow, StagingRoadRow } from "#tools/staging/types"
 
 async function* streamOf<T>(items: readonly T[]): AsyncGenerator<T> {
@@ -25,9 +25,9 @@ const PROVENANCE = {
 }
 
 describe("writeStagingAddressPointsDatabase", () => {
-	it("recovers streetless buildings from road staging, preserves addr:interpolation and wof_ids, and writes manifest + coverage", async () => {
+	it("recovers streetless buildings from road staging, indexes wof_ids in key_place, and writes manifest + coverage", async () => {
 		await using dir = await temporaryDirectory("staging-addr-")
-		const output = dir.path("address-points-lu-lu.db")
+		const output = dir.path("lu")
 
 		const roads: StagingRoadRow[] = [
 			{
@@ -175,20 +175,17 @@ describe("writeStagingAddressPointsDatabase", () => {
 		expect(counts.coverageCells).toBeGreaterThan(0)
 		expect(counts.bytes).toBeGreaterThan(0)
 
-		using lookup = new AddressPointSqliteLookup(output, {
-			streetLocale: streetLocaleForCountry("lu"),
-			localityLevel: "finest",
-		})
+		using lookup = openAddressLayerLookup(counts.lookupPath, "lu")
 
-		const direct = lookup.find({ street: "Avenue de la Liberté", number: "10", postcode: "1930", bbox: null })
+		const direct = await lookup.find({ street: "Avenue de la Liberté", number: "10", postcode: "1930", bbox: null })
 
 		expect(direct).toMatchObject({ source: "openstreetmap:lu", lat: 49.6002, lon: 6.1301 })
 
-		const recovered = lookup.find({ street: "Rue de la Gare", number: "14", postcode: "1610", bbox: null })
+		const recovered = await lookup.find({ street: "Rue de la Gare", number: "14", postcode: "1610", bbox: null })
 
 		expect(recovered).toMatchObject({ source: "openstreetmap:lu#recovered", lat: 49.6005, lon: 6.13005 })
 
-		using db = new DatabaseClient<StagingAddressPointDatabase>(output, { readOnly: true })
+		using db = new DatabaseClient<AddressLookupDatabase>(counts.lookupPath, { readOnly: true })
 
 		const manifest = await readLayerManifest(db)
 
@@ -204,10 +201,10 @@ describe("writeStagingAddressPointsDatabase", () => {
 		const cell = shortCellToInt(cellToParent(latLngToCell(49.6002, 6.1301, 9), 6))
 		const cov = await readLayerCoverage(db, cell)
 
-		expect(cov).toMatchObject({ h3Cell: cell, basis: "source_present", observedRows: 3 })
+		expect(cov).toMatchObject({ h3Cell: cell, basis: "source_present", observedRows: 2 })
 
-		const interpRows = db.prepare("SELECT interpolation, street_raw FROM address_interpolation").all()
+		const keyPlaceRows = await db.selectFrom("key_place").select(["wof_id", "number"]).orderBy("wof_id").execute()
 
-		expect(interpRows).toEqual([{ interpolation: "even", street_raw: "Rue de la Gare" }])
+		expect(keyPlaceRows).toHaveLength(3)
 	})
 })

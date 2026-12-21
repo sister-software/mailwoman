@@ -181,21 +181,22 @@ describe("data build osm-address-points", () => {
 		using provider = (await openOSMRegionDatabases(root))!
 
 		expect(
-			provider
+			await provider
 				.for("de")
 				.addressPoints?.find({ street: "Unter den Linden", number: "77", postcode: "10117", bbox: null })
 		).toMatchObject({ lat: 52.5163, source: "openstreetmap:de" })
 
 		expect(
-			provider.for("nl").addressPoints?.find({ street: "Dam", number: "1", postcode: "1012JS", bbox: null })
+			await provider.for("nl").addressPoints?.find({ street: "Dam", number: "1", postcode: "1012JS", bbox: null })
 		).toMatchObject({
 			lat: 52.3731,
 		})
 
 		// The Belgian point lies outside both outlines and was written to neither.
 		expect(
-			provider.for("de").addressPoints?.find({ street: "Grand-Place", number: "1", postcode: "1000", bbox: null }) ??
-				null
+			(await provider
+				.for("de")
+				.addressPoints?.find({ street: "Grand-Place", number: "1", postcode: "1000", bbox: null })) ?? null
 		).toBeNull()
 	})
 

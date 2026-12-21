@@ -72,13 +72,17 @@ function fixtureRecord(
 	locality: string | null,
 	lat: number,
 	lon: number,
-	overrides: Partial<Pick<AddressRecord, "source" | "placement" | "authority" | "unit">> = {}
+	overrides: Partial<
+		Pick<AddressRecord, "source" | "placement" | "authority" | "unit" | "externalIDs" | "certified" | "sourceRecordID">
+	> = {}
 ): AddressRecord {
 	const streetKey = normalizeStreetForKey(streetRaw)
 
 	return {
 		source: overrides.source ?? "usgov-nad",
-		sourceRecordID: `${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}-${overrides.unit ?? "base"}`,
+		sourceRecordID:
+			overrides.sourceRecordID ??
+			`${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}-${overrides.unit ?? "base"}`,
 		country: "US",
 		subdivision: "US-WI",
 		number,
@@ -95,6 +99,8 @@ function fixtureRecord(
 		lon,
 		placement: overrides.placement ?? null,
 		authority: overrides.authority ?? null,
+		...(overrides.externalIDs ? { externalIDs: overrides.externalIDs } : {}),
+		...(overrides.certified != null ? { certified: overrides.certified } : {}),
 	}
 }
 
@@ -205,6 +211,126 @@ describe("AddressKeyPointLookup Node vs browser RangeDatabase parity", () => {
 		expect(await browserReader.findStreetCentroid(centroidQuery)).toEqual(
 			await nodeReader.findStreetCentroid(centroidQuery)
 		)
+	})
+
+	test("maintains Node vs browser RangeDatabase parity on 220-unit MDU lookups, external_ids, and certified flags", async () => {
+		await using dir = await temporaryDirectory("address-key-mdu-parity-")
+
+		const mduRecords: AddressRecord[] = []
+
+		for (let i = 1; i <= 220; i++) {
+			mduRecords.push(
+				fixtureRecord("700", "Tower Ave", "54304", "Green Bay", 44.51 + i * 0.00001, -88.05, {
+					source: "os-addressbase:us",
+					sourceRecordID: `UPRN-${i}`,
+					unit: `Apt ${i}`,
+					placement: "Structure - Rooftop",
+					externalIDs: { uprn: `UPRN-${i}`, usrn: "USRN-700", toid: `TOID-${i}` },
+					certified: 1,
+				})
+			)
+		}
+
+		mduRecords.push(
+			fixtureRecord("700", "Tower Ave", "54304", "Green Bay", 44.51, -88.05, {
+				source: "os-addressbase:us",
+				sourceRecordID: "UPRN-BASE",
+				unit: null,
+				placement: "Structure - Rooftop",
+				externalIDs: { uprn: "UPRN-BASE", usrn: "USRN-700", toid: "TOID-BASE" },
+				certified: 1,
+			})
+		)
+
+		await buildAddressLayer({
+			records: stream(mduRecords),
+			sources: new Map([["os-addressbase:us", { license: "CC0-1.0", authority: "Test Register" }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-21",
+				tier: LayerTier.Private,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "os-addressbase:us",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using nodeLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using nodeDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+		using browserLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using browserDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+
+		const nodeReader = new AddressKeyPointLookup(localAddressStatementRunner(nodeLookupDB), {
+			country: "US",
+			detail: localAddressStatementRunner(nodeDetailDB),
+		})
+
+		const browserReader = new AddressKeyPointLookup(stubRangeDatabase(browserLookupDB), {
+			country: "US",
+			detail: async () => stubRangeDatabase(browserDetailDB),
+		})
+
+		const unit205Query = {
+			street: "Tower Avenue",
+			number: "700",
+			unit: "Apt 205",
+			postcode: "54304",
+			bbox: null,
+		}
+
+		const node205 = await nodeReader.find(unit205Query)
+		const browser205 = await browserReader.find(unit205Query)
+
+		expect(browser205).toEqual(node205)
+
+		expect(browser205).toMatchObject({
+			sourceRecordID: "UPRN-205",
+			externalIDs: { uprn: "UPRN-205", usrn: "USRN-700", toid: "TOID-205" },
+			unitMatched: true,
+			certified: true,
+		})
+
+		const missingUnitQuery = {
+			street: "Tower Avenue",
+			number: "700",
+			unit: "Apt 999",
+			postcode: "54304",
+			bbox: null,
+		}
+
+		const nodeMissing = await nodeReader.find(missingUnitQuery)
+		const browserMissing = await browserReader.find(missingUnitQuery)
+
+		expect(browserMissing).toEqual(nodeMissing)
+
+		expect(browserMissing).toMatchObject({
+			sourceRecordID: "UPRN-BASE",
+			externalIDs: { uprn: "UPRN-BASE", usrn: "USRN-700", toid: "TOID-BASE" },
+			unitMatched: false,
+			certified: true,
+		})
+
+		// resolveStreet forwards unit, externalIDs, sourceRecordID, unitMatched, and certified over RangeDatabase.
+		const streetRes = await resolveStreet(
+			{ street: "Tower Avenue", houseNumber: "700", unit: "Apt 205", postcode: "54304" },
+			browserReader,
+			null
+		)
+
+		expect(streetRes).toMatchObject({
+			tier: "address_point",
+			sourceRecordID: "UPRN-205",
+			externalIDs: { uprn: "UPRN-205", usrn: "USRN-700", toid: "TOID-205" },
+			unitMatched: true,
+			certified: true,
+		})
 	})
 })
 

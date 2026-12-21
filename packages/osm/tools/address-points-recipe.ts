@@ -214,7 +214,7 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 			outputs.push({
 				country,
 				role: ServingRole.AddressPoints,
-				fileName: `address-points-${country.toLowerCase()}.db`,
+				fileName: "lookup.db",
 				inputs: keys,
 				policy: { ...OSM_ADDRESS_POINTS_POLICY },
 				scope: { countries: [country], subdivisions: null },
@@ -278,7 +278,8 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 				}
 
 				const country = output.country.toLowerCase()
-				const path = resolvePath(options.directory, output.fileName)
+				const layerDir = resolvePath(options.directory, `osm-address-points-${country}`)
+				const path = resolvePath(layerDir, output.fileName)
 
 				options.onProgress?.(
 					`building ${output.country} from ${data.input.name}${clip ? `, clipped to ${clip.input.name}` : ""}`
@@ -292,7 +293,7 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 					createdAt: options.createdAt,
 					buildSHA: options.builderSHA,
 					buildCmd: `mailwoman data build ${BuildRecipeName.OSMAddressPoints} --countries ${output.country}`,
-					output: path,
+					output: layerDir,
 					provenance: {
 						filename: data.input.fileName,
 						sourceURL: data.url,

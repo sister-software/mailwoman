@@ -13,6 +13,7 @@
  *   5. Lower `address_id` as a deterministic tie-break across Node, browser, and Worker runtimes.
  */
 
+import { US_UNIT_DESIGNATOR_LOOKUP } from "@mailwoman/codex/us/unit/designator"
 import { AddressPlacement, type AddressPositionPreference } from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -25,15 +26,25 @@ export interface AddressSourceInfo {
 	sourceID: number
 	name: string
 	authority: string | null
+	/**
+	 * `true` when this source stores `external_ids` or customer `source_record_id` values
+	 * that should be projected from `detail.db` even on single-hit matches.
+	 */
+	hasExternalIDs?: boolean
 }
 
 /**
- * Per-record detail columns read from `detail.db` when ranking multiple hits under one key.
+ * Per-record detail columns read from `detail.db` when ranking multiple hits under one key,
+ * resolving a unit-scoped query, or projecting external identifiers.
  */
 export interface AddressHitDetail {
 	addressID: number
 	unit: string | null
 	placement: string | null
+	sourceRecordID?: string | null
+	externalIDs?: Readonly<Record<string, string>> | null
+	certified?: number | null
+	localityNorm?: string | null
 }
 
 /**
@@ -60,6 +71,15 @@ export interface RankedAddressCandidate {
 	 * True for the single winning candidate selected by the ranking policy.
 	 */
 	chosen: boolean
+	/**
+	 * Whether this candidate's stored unit matched `requestedUnit`, when a unit was queried.
+	 */
+	unitMatched?: boolean
+	sourceRecordID?: string | null
+	externalIDs?: Readonly<Record<string, string>> | null
+	certified?: number | null
+	localityNorm?: string | null
+	hasExternalIDs?: boolean
 }
 
 /**
@@ -73,6 +93,10 @@ export interface RankedAddressResult {
 	 * different source, or `null` when fewer than two distinct sources answered.
 	 */
 	sourceDisagreementM: number | null
+	/**
+	 * When `requestedUnit` was non-empty, whether the chosen candidate's stored unit matched it.
+	 */
+	unitMatched?: boolean
 }
 
 /**
@@ -92,6 +116,15 @@ export interface RankAddressKeyHitsOptions {
 	 * while preserving deterministic tie-breaks.
 	 */
 	positionPreference?: AddressPositionPreference | null
+	/**
+	 * Optional sub-unit requested by the caller, such as `"Apt 200"`.
+	 *
+	 * Rows matching the requested unit rank ahead of base-building rows.
+	 * Base-building rows rank ahead of non-matching units.
+	 *
+	 * A base-building fallback never sets `unitMatched` to `true`.
+	 */
+	requestedUnit?: string | null
 }
 
 const MUNICIPAL_OA_PATTERN = /(?:^|\/)(?:city_of_|town_of_|village_of_|city|town|incorporated)/iu
@@ -186,6 +219,85 @@ export function placementRankOf(
 	return kind === positionPreference ? 0 : base + 1
 }
 
+const GENERIC_UNIT_DESIGNATORS = new Set(["unit", "no", "num", "number", "nr", "#"])
+
+const EXTRA_UNIT_DESIGNATORS = new Map<string, string>([
+	["appt", "APARTMENT"],
+	["appartement", "APARTMENT"],
+	["ap", "APARTMENT"],
+	["whg", "APARTMENT"],
+	["wohnung", "APARTMENT"],
+	["flat", "FLAT"],
+	["flt", "FLAT"],
+])
+
+function normalizeUnitSurface(raw: string | null | undefined): string {
+	return (raw ?? "")
+		.trim()
+		.toLowerCase()
+		.replaceAll(/\s+/gu, " ")
+		.replace(/^#\s*/u, "# ")
+		.replaceAll(/\s+/gu, " ")
+		.trim()
+}
+
+function parseUnitDesignatorAndValue(normalized: string): { designator: string | null; value: string } {
+	if (!normalized) return { designator: null, value: "" }
+
+	if (normalized.startsWith("# ")) {
+		return { designator: null, value: normalized.slice(2).trim() }
+	}
+
+	const tokens = normalized.split(" ")
+
+	if (tokens.length < 2) {
+		return { designator: null, value: normalized }
+	}
+
+	const firstClean = tokens[0]!.replace(/\.+$/u, "")
+
+	const rest = tokens.slice(1).join(" ").replace(/^#\s*/u, "").trim()
+
+	if (!rest) return { designator: null, value: normalized }
+
+	if (GENERIC_UNIT_DESIGNATORS.has(firstClean)) {
+		return { designator: null, value: rest }
+	}
+
+	const canonical = EXTRA_UNIT_DESIGNATORS.get(firstClean) ?? US_UNIT_DESIGNATOR_LOOKUP.get(firstClean) ?? null
+
+	if (canonical) {
+		return { designator: canonical, value: rest }
+	}
+
+	return { designator: null, value: normalized }
+}
+
+/**
+ * Reports whether a caller's requested unit matches a record's stored `detail.db.unit`.
+ *
+ * Matches normalized text and equivalent designator spellings such as `"Apt 200"` and `"#200"`.
+ * Refuses mismatched designator classes such as `"Floor 2"` against `"Apt 2"`.
+ * Returns `false` when the stored unit is `null` or empty.
+ */
+function unitsMatch(requestedUnit: string, storedUnit: string | null | undefined): boolean {
+	const leftNorm = normalizeUnitSurface(requestedUnit)
+	const rightNorm = normalizeUnitSurface(storedUnit)
+
+	if (!leftNorm || !rightNorm) return false
+
+	if (leftNorm === rightNorm) return true
+
+	const left = parseUnitDesignatorAndValue(leftNorm)
+	const right = parseUnitDesignatorAndValue(rightNorm)
+
+	if (!left.value || left.value !== right.value) return false
+
+	if (left.designator == null || right.designator == null) return true
+
+	return left.designator === right.designator
+}
+
 /**
  * Ranks every candidate hit returned by one key level and marks the winning candidate.
  *
@@ -200,6 +312,7 @@ export function rankAddressKeyHits(
 	}
 
 	const rankSource = options.sourceRank ?? publisherRankOf
+	const requestedUnit = options.requestedUnit?.trim() ? options.requestedUnit.trim() : null
 
 	const entries = hits.map((hit) => {
 		const sourceInfo = options.sources.get(hit.sourceID)
@@ -213,6 +326,11 @@ export function rankAddressKeyHits(
 		const placement = detail?.placement?.trim() ? detail.placement.trim() : null
 		const placementClass = placement != null ? classifyPlacement(placement) : null
 		const positionPreference = options.positionPreference ?? null
+		const matchedUnit = requestedUnit != null ? unitsMatch(requestedUnit, unit) : false
+
+		// When a unit is requested: matching unit (0) > base building without unit (1) > other unit (2).
+		// When no unit is requested: base building without unit (0) > sub-unit (1).
+		const unitRank = requestedUnit != null ? (matchedUnit ? 0 : unit === null ? 1 : 2) : unit !== null ? 1 : 0
 
 		const distanceM = options.near
 			? Math.round(haversine(hit.lat, hit.lon, options.near.lat, options.near.lon, "meters") * 100) / 100
@@ -221,7 +339,8 @@ export function rankAddressKeyHits(
 		return {
 			hit,
 			sourceInfo,
-			hasUnit: unit !== null ? 1 : 0,
+			unitRank,
+			matchedUnit,
 			preferenceMismatch: positionPreference ? (placementClass === positionPreference ? 0 : 1) : 0,
 			sourceRank: rankSource(sourceInfo),
 			hasAuthority: sourceInfo.authority?.trim() ? 0 : 1,
@@ -230,12 +349,16 @@ export function rankAddressKeyHits(
 			placement,
 			placementClass,
 			distanceM,
+			sourceRecordID: detail?.sourceRecordID ?? null,
+			externalIDs: detail?.externalIDs ?? null,
+			certified: detail?.certified ?? null,
+			localityNorm: detail?.localityNorm ?? null,
 		}
 	})
 
 	entries.sort((left, right) => {
 		return (
-			left.hasUnit - right.hasUnit ||
+			left.unitRank - right.unitRank ||
 			left.preferenceMismatch - right.preferenceMismatch ||
 			left.sourceRank - right.sourceRank ||
 			left.hasAuthority - right.hasAuthority ||
@@ -255,6 +378,12 @@ export function rankAddressKeyHits(
 		placementClass: entry.placementClass,
 		distanceM: entry.distanceM,
 		chosen: index === 0,
+		...(requestedUnit != null ? { unitMatched: entry.matchedUnit } : {}),
+		...(entry.sourceRecordID ? { sourceRecordID: entry.sourceRecordID } : {}),
+		...(entry.externalIDs ? { externalIDs: entry.externalIDs } : {}),
+		...(entry.certified != null ? { certified: entry.certified } : {}),
+		...(entry.localityNorm ? { localityNorm: entry.localityNorm } : {}),
+		...(entry.sourceInfo.hasExternalIDs ? { hasExternalIDs: true } : {}),
 	}))
 
 	const chosen = candidates[0]!
@@ -271,5 +400,10 @@ export function rankAddressKeyHits(
 		sourceDisagreementM = sourceDisagreementM === null ? gapM : Math.max(sourceDisagreementM, gapM)
 	}
 
-	return { chosen, candidates, sourceDisagreementM }
+	return {
+		chosen,
+		candidates,
+		sourceDisagreementM,
+		...(requestedUnit != null ? { unitMatched: Boolean(chosen.unitMatched) } : {}),
+	}
 }

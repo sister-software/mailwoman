@@ -1,0 +1,300 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Alias lifecycle helpers and fallback key-probe routines used by {@link AddressKeyLookup}.
+ */
+
+import { ADDRESS_LIFECYCLE_STATUSES, AddressLifecycleStatus, type StreetMatchKind } from "@mailwoman/core/resolver"
+
+import type { AddressKeyAnswer, AddressKeyHit, AddressKeyLevel, AddressStatementRunner } from "#address/keys/lookup"
+import { streetKeyRulesOf, type StreetLocale, streetKeyVariants } from "#labels/street/normalize"
+
+export interface AliasLifecycleColumns {
+	status: boolean
+	supersededBy: boolean
+}
+
+export interface KeyRow {
+	lat: number
+	lon: number
+	address_id: number
+	source_id: number
+}
+
+interface PrefixedKeyRow extends KeyRow {
+	number: string
+}
+
+export interface ScopedProbeTarget {
+	level: AddressKeyLevel
+	keyTable: "key_postcode" | "key_locality"
+	value: string
+}
+
+const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
+const DIGITS_ONLY = /^\d+$/u
+const PREMISE_DESIGNATOR_NUMBER = /^(?=.*\d)[a-z0-9]{1,8}(?:[/-][a-z0-9]{1,4})?$/u
+
+/**
+ * English premise designator prefixes stored verbatim in OSM `addr:housenumber`
+ * (`house 11`, `plot # 13/a`, `plot 5h`, `shop # 6`, `building no 69`, `villa 28`, `office no1`).
+ *
+ * Probed strictly within postcode, locality, or place scope after exact, alias, and fuzzy steps miss.
+ * Accepted only when every matched row in that scope shares one stored `number` key.
+ */
+const ENGLISH_PREMISE_DESIGNATOR_PREFIXES = [
+	"house ",
+	"house # ",
+	"house no ",
+	"house no. ",
+	"house#",
+	"plot ",
+	"plot # ",
+	"plot no ",
+	"plot no. ",
+	"plot#",
+	"shop ",
+	"shop # ",
+	"shop no ",
+	"shop no. ",
+	"shop#",
+	"villa ",
+	"building ",
+	"building no ",
+	"building no. ",
+	"building # ",
+	"office ",
+	"office # ",
+	"office no ",
+	"office no. ",
+	"office no",
+] as const
+
+const VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES = [
+	"số ",
+	"số nhà ",
+	"nhà ",
+	"lô ",
+	"lo ",
+	"sn ",
+	"kiot ",
+	"kiốt ",
+	"tổ ",
+	"khu ",
+] as const
+
+const LOCALE_PREMISE_DESIGNATOR_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+	vn: VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES,
+}
+
+export function normalizeLifecycleStatus(value: unknown): AddressLifecycleStatus | null {
+	return typeof value === "string" && (ADDRESS_LIFECYCLE_STATUSES as readonly string[]).includes(value)
+		? (value as AddressLifecycleStatus)
+		: null
+}
+
+export function isRetiredOrHistorical(status: AddressLifecycleStatus | null): boolean {
+	return status === AddressLifecycleStatus.Retired || status === AddressLifecycleStatus.Historical
+}
+
+export function aliasLifecycleMetadata(row: {
+	street: string
+	status?: unknown
+	superseded_by?: unknown
+}): Pick<AddressKeyAnswer, "matchedStatus" | "currentStreet"> {
+	const status = normalizeLifecycleStatus(row.status)
+
+	if (!isRetiredOrHistorical(status)) return {}
+
+	const superseded = typeof row.superseded_by === "string" && row.superseded_by.trim() ? row.superseded_by.trim() : null
+
+	return {
+		matchedStatus: status!,
+		currentStreet: superseded ?? row.street,
+	}
+}
+
+export function orderActiveAliasesFirst<Row extends { status?: unknown }>(rows: readonly Row[]): Row[] {
+	const active: Row[] = []
+	const inactive: Row[] = []
+
+	for (const row of rows) {
+		if (isRetiredOrHistorical(normalizeLifecycleStatus(row.status))) {
+			inactive.push(row)
+		} else {
+			active.push(row)
+		}
+	}
+
+	return [...active, ...inactive]
+}
+
+export function aliasSelectList(base: string, columns: AliasLifecycleColumns | undefined): string {
+	const statusCol = columns?.status ? ", status" : ""
+	const supersededCol = columns?.supersededBy ? ", superseded_by" : ""
+
+	return `${base}${statusCol}${supersededCol}`
+}
+
+export function toKeyHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
+	return {
+		lat: Number(row.lat),
+		lon: Number(row.lon),
+		addressID: Number(row.address_id),
+		sourceID: Number(row.source_id),
+		level,
+	}
+}
+
+export function premiseDesignatorPrefixesFor(locale: StreetLocale, number: string): readonly string[] | null {
+	if (!PREMISE_DESIGNATOR_NUMBER.test(number)) return null
+
+	if (streetKeyRulesOf(locale).englishRespellings) return ENGLISH_PREMISE_DESIGNATOR_PREFIXES
+
+	return LOCALE_PREMISE_DESIGNATOR_PREFIXES[locale] ?? null
+}
+
+export async function probeLeadingLetterSuffix(
+	runner: AddressStatementRunner,
+	scopes: readonly ScopedProbeTarget[],
+	placeIDs: readonly number[],
+	tables: ReadonlySet<string>,
+	rawStreet: string,
+	number: string,
+	surfaceLocale: StreetLocale,
+	cap: number
+): Promise<AddressKeyAnswer | null> {
+	if (!DIGITS_ONLY.test(number)) return null
+
+	const match = LEADING_LETTER_SUFFIX_STREET.exec(rawStreet.trim())
+
+	if (!match?.[1] || !match[2]) return null
+
+	const letter = match[1].toLowerCase()
+	const suffixedNumbers = [`${number}${letter}`, `${number} ${letter}`]
+	const strippedVariants = streetKeyVariants(match[2], surfaceLocale)
+
+	for (const street of strippedVariants) {
+		if (!street) continue
+
+		for (const suffixedNumber of suffixedNumbers) {
+			for (const scope of scopes) {
+				const rows = await runner.query<KeyRow>(
+					`SELECT lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`,
+					[scope.value, street, suffixedNumber]
+				)
+
+				if (rows.length) {
+					return {
+						level: scope.level,
+						scopeValue: scope.value,
+						hits: rows.map((row) => toKeyHit(row, scope.level)),
+						matchedNumber: suffixedNumber,
+						numberMatch: "respelled",
+						matchedStreet: street,
+						streetMatch: "respelled",
+					}
+				}
+			}
+
+			if (placeIDs.length && tables.has("key_place")) {
+				for (const wofID of placeIDs) {
+					const rows = await runner.query<KeyRow>(
+						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${cap}`,
+						[wofID, street, suffixedNumber]
+					)
+
+					if (rows.length) {
+						return {
+							level: "place",
+							scopeValue: String(wofID),
+							hits: rows.map((row) => toKeyHit(row, "place")),
+							matchedNumber: suffixedNumber,
+							numberMatch: "respelled",
+							matchedStreet: street,
+							streetMatch: "respelled",
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return null
+}
+
+export async function probePremiseDesignatorNumbersInScope(
+	runner: AddressStatementRunner,
+	scopes: readonly ScopedProbeTarget[],
+	placeIDs: readonly number[],
+	tables: ReadonlySet<string>,
+	variants: readonly string[],
+	number: string,
+	prefixes: readonly string[],
+	cap: number
+): Promise<AddressKeyAnswer | null> {
+	const candidates = prefixes.map((prefix) => `${prefix}${number}`)
+	const placeholders = candidates.map(() => "?").join(", ")
+	const rowLimit = Math.max(cap * 2, 16)
+
+	const pickUnique = (
+		rows: readonly PrefixedKeyRow[],
+		level: AddressKeyLevel,
+		scopeValue: string,
+		street: string,
+		streetMatch: StreetMatchKind
+	): AddressKeyAnswer | null => {
+		if (!rows.length) return null
+
+		const matchedNumber = rows[0]!.number
+
+		for (const row of rows) {
+			if (row.number !== matchedNumber) return null
+		}
+
+		return {
+			level,
+			scopeValue,
+			hits: rows.slice(0, cap).map((row) => toKeyHit(row, level)),
+			matchedNumber,
+			numberMatch: "respelled",
+			matchedStreet: street,
+			streetMatch,
+		}
+	}
+
+	for (let i = 0; i < variants.length; i++) {
+		const street = variants[i]!
+
+		if (!street) continue
+
+		const streetMatch: StreetMatchKind = i === 0 ? "written" : "respelled"
+
+		for (const scope of scopes) {
+			const rows = await runner.query<PrefixedKeyRow>(
+				`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
+				[scope.value, street, ...candidates]
+			)
+
+			if (rows.length) {
+				return pickUnique(rows, scope.level, scope.value, street, streetMatch)
+			}
+		}
+
+		if (placeIDs.length && tables.has("key_place")) {
+			for (const wofID of placeIDs) {
+				const rows = await runner.query<PrefixedKeyRow>(
+					`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
+					[wofID, street, ...candidates]
+				)
+
+				if (rows.length) {
+					return pickUnique(rows, "place", String(wofID), street, streetMatch)
+				}
+			}
+		}
+	}
+
+	return null
+}

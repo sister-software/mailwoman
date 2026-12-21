@@ -20,13 +20,20 @@ import {
 	createStreetScopeIndex,
 	type AddressPointDatabase,
 } from "@mailwoman/resolver-wof-sqlite/address"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm } from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKeyLocale,
+	streetLocaleForCountry,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { dirname } from "path-ts"
+import { dirname, resolvePath } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
-import { nationalAddressPointsPath } from "#geocode/layers/national-overture"
+import { nationalAddressLayerPath, nationalAddressPointsPath } from "#geocode/layers/national-overture"
 import { NationalRegisterDatabaseProvider, openNationalRegisterDatabases } from "#geocode/layers/registers"
 
 const fixtures = new AsyncDisposableStack()
@@ -170,5 +177,81 @@ describe("NationalRegisterDatabaseProvider", () => {
 				admit: (manifest, path) => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.ShareAlike]),
 			})
 		).rejects.toThrow(/MAILWOMAN_DATA_POLICY is set/u)
+	})
+
+	it("prefers keyed db/address-points/address-points-au/lookup.db ahead of legacy flat address-points-au.db", async () => {
+		const root = fixtures.use(await temporaryDirectory("national-registers-keyed-au-")).path
+		const lookupPath = nationalAddressLayerPath(root, "au")
+		const detailPath = resolvePath(dirname(lookupPath), "detail.db")
+		const streetKey = normalizeStreetForKeyLocale("Bunda Street", streetLocaleForCountry("AU"))
+
+		// Write both a legacy flat file and a keyed layer at slightly distinct coordinates.
+		await writeAUFixture(root.toString())
+
+		await buildAddressLayer({
+			records: (async function* () {
+				yield {
+					source: "gnaf:au",
+					sourceRecordID: "GAACT714845933",
+					country: "AU",
+					subdivision: "AU-ACT",
+					number: "125",
+					unit: "83",
+					streetRaw: "Bunda Street",
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: "2601",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: "City",
+							key: normalizeLocalityForKey("City"),
+						},
+					],
+					adminCode: null,
+					lat: -35.2781,
+					lon: 149.1329,
+					placement: "rooftop",
+					authority: "Geoscape Australia",
+				}
+			})(),
+			sources: new Map([["gnaf:au", { license: GNAF_LICENSE, authority: "Geoscape Australia" }]]),
+			manifest: {
+				name: "gnaf-address-points-au",
+				version: "may26-gda2020",
+				tier: LayerTier.BuildLocal,
+				license: GNAF_LICENSE,
+				attribution: GNAF_ATTRIBUTION,
+				source: `${GNAF_SOURCE_NAME}:au`,
+				sourceVintage: "may26-gda2020",
+				sourceURL: "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+				buildCmd: "mailwoman gazetteer build gnaf-rooftop",
+				buildSHA: "0000000000000000000000000000000000000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-21T00:00:00.000Z",
+			},
+			lookupPath,
+			detailPath,
+		})
+
+		const provider = fixtures.use(await openNationalRegisterDatabases(root))
+
+		const hit = await provider.for("AU").addressPoints?.find({
+			street: "Bunda St",
+			number: "125",
+			unit: "83",
+			postcode: "2601",
+			bbox: null,
+		})
+
+		expect(hit).toMatchObject({
+			lat: -35.2781,
+			lon: 149.1329,
+			source: "gnaf:au",
+			unitMatched: true,
+		})
+
+		expect(provider.layerDatabases("au")[0]?.path).toBe(lookupPath)
 	})
 })

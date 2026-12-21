@@ -134,6 +134,24 @@ describe("GazetteerWorker.findAddressPoint over R2Database", () => {
 				near: { lat: 43.05, lon: -88 },
 				bbox: null,
 			},
+			{
+				country: "US",
+				subdivision: "US-WI",
+				street: "Tower Avenue",
+				number: "700",
+				unit: "Apt 205",
+				postcode: "54304",
+				bbox: null,
+			},
+			{
+				country: "US",
+				subdivision: "US-WI",
+				street: "Tower Avenue",
+				number: "700",
+				unit: "Apt 999",
+				postcode: "54304",
+				bbox: null,
+			},
 		]
 
 		for (let i = 0; i < queries.length; i++) {
@@ -141,6 +159,24 @@ describe("GazetteerWorker.findAddressPoint over R2Database", () => {
 
 			expect(actual).toEqual(expected[i])
 		}
+
+		const exactUnit = await exports.default.findAddressPoint(queries[3]!)
+
+		expect(exactUnit).toMatchObject({
+			sourceRecordID: "UPRN-205",
+			externalIDs: { uprn: "UPRN-205", usrn: "USRN-700", toid: "TOID-205" },
+			unitMatched: true,
+			certified: true,
+		})
+
+		const missingUnit = await exports.default.findAddressPoint(queries[4]!)
+
+		expect(missingUnit).toMatchObject({
+			sourceRecordID: "UPRN-BASE",
+			externalIDs: { uprn: "UPRN-BASE", usrn: "USRN-700", toid: "TOID-BASE" },
+			unitMatched: false,
+			certified: true,
+		})
 
 		// Returns null for an uncovered region or country with no manifest.
 		await expect(

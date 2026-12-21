@@ -9,7 +9,7 @@
  *   so customer private layers remain isolated from share-alike refusals and from OpenStreetMap layers.
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	type ArtifactManifest,
 	BuildRecipeName,
@@ -21,10 +21,14 @@ import {
 } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
 import { parseDataPolicy } from "@mailwoman/license/refusals"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import {
+	AddressPointSqliteLookup,
+	isAddressLayerLookupDatabase,
+	openAddressLayerLookup,
+} from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
+import { resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
@@ -97,13 +101,17 @@ export class CustomerAddressPointDatabaseProvider implements RegionDatabaseProvi
 		}
 
 		for (const cc of [...countries].toSorted()) {
-			const selected = await catalog.firstPath(
+			const rawSelected = await catalog.firstPath(
 				ServingRole.AddressPoints,
 				{ country: cc.toUpperCase(), subdivision: null },
 				isCustomerBuiltArtifact
 			)
 
-			if (!selected || !(await pathExists(selected))) continue
+			if (!rawSelected || !(await pathExists(rawSelected))) continue
+
+			const selected = (await isDirectory(rawSelected)) ? resolvePath(rawSelected, "lookup.db") : rawSelected
+
+			if (!(await pathExists(selected))) continue
 
 			if (this.#admit) {
 				using db = new DatabaseClient<layerschemadatabase>(selected, { readOnly: true })
@@ -137,10 +145,12 @@ export class CustomerAddressPointDatabaseProvider implements RegionDatabaseProvi
 		const path = this.#selected.get(cc)
 
 		if (path) {
-			entry.addressPoints = new AddressPointSqliteLookup(path, {
-				streetLocale: streetLocaleForCountry(cc),
-				localityLevel: "finest",
-			})
+			entry.addressPoints = isAddressLayerLookupDatabase(path)
+				? openAddressLayerLookup(path, cc)
+				: new AddressPointSqliteLookup(path, {
+						streetLocale: streetLocaleForCountry(cc),
+						localityLevel: "finest",
+					})
 		}
 
 		this.#cache.set(cc, entry)

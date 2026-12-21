@@ -2,39 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Streams a customer-supplied CSV file into Mailwoman's SQLite address-point schema with
- *   H3 spine, street-scope index, external record IDs, and a private `layer_manifest`.
+ *   Streams a customer-supplied CSV file into Mailwoman's keyed address-layer directory
+ *   (`lookup.db` + `detail.db`) with external record IDs and a private `layer_manifest`.
  *
  *   Zero remote files are fetched and zero external binaries are required.
  */
 
 import { headerColumnIndex } from "@mailwoman/core/fs/delimited"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
-import { LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
-import { canonicalJSON } from "@mailwoman/core/values/json"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { assertAdmissibleLicenseExpression } from "@mailwoman/license/obligations"
-import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
-import {
-	ADDRESS_POINT_H3_RESOLUTION,
-	createExternalIDSpineAddressPointTables,
-	createSpineAddressPointIndexes,
-	EXTERNAL_ID_SPINE_ADDRESS_POINT_COLUMNS,
-	type ExternalIDSpineAddressPointDatabase,
-} from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { type AddressSourceTerms, buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { AddressNameForm, type AddressRecord, collectAddressNames } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
 	normalizeHouseNumberForKey,
-	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
 	streetLocaleForCountry,
 	streetLocaleForSurface,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
-import { shortCellToInt } from "@mailwoman/spatial"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
-import { latLngToCell } from "@sister.software/h3"
-import { dirname } from "path-ts"
+import { basename, dirname, resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { z } from "zod"
 
@@ -268,6 +254,7 @@ interface ResolvedCSVColumns {
 	lonCols: number[]
 	unitCols: number[]
 	localityCols: number[]
+	regionCols: number[]
 	postcodeCols: number[]
 	sourceRecordIDCols: number[]
 	adminCodeCols: number[]
@@ -319,7 +306,7 @@ function resolveCSVColumns(
 		missing,
 	})
 
-	resolveSelectorIndices("region", options.columnMap.region, headerIndex, {
+	const regionCols = resolveSelectorIndices("region", options.columnMap.region, headerIndex, {
 		required: false,
 		strictOptional,
 		missing,
@@ -380,6 +367,7 @@ function resolveCSVColumns(
 		lonCols,
 		unitCols,
 		localityCols,
+		regionCols,
 		postcodeCols,
 		sourceRecordIDCols,
 		adminCodeCols,
@@ -388,8 +376,29 @@ function resolveCSVColumns(
 }
 
 /**
- * Stream a customer CSV file into a sealed SQLite `address_point` database
- * with external IDs and `layer_manifest`.
+ * Resolves `<output>` to the keyed `(lookupPath, detailPath)` pair.
+ *
+ * Accepts either a layer directory (`<name>` -> `<name>/lookup.db` + `<name>/detail.db`)
+ * or a direct `<name>/lookup.db` file path.
+ */
+function resolveKeyedCSVOutputPaths(output: string): { lookupPath: string; detailPath: string } {
+	if (basename(output) === "lookup.db") {
+		return {
+			lookupPath: output,
+			detailPath: resolvePath(dirname(output), "detail.db"),
+		}
+	}
+
+	return {
+		lookupPath: resolvePath(output, "lookup.db"),
+		detailPath: resolvePath(output, "detail.db"),
+	}
+}
+
+/**
+ * Streams a customer CSV file into a sealed keyed address layer (`lookup.db` and `detail.db`).
+ *
+ * Writes external IDs and a private `layer_manifest`.
  *
  * @throws When the license is inadmissible, the CSV is empty, mapped columns are
  * missing from the header, or `options.signal` aborts.
@@ -400,17 +409,12 @@ export async function buildCSVAddressPointsDatabase(
 ): Promise<CSVAddressPointsBuildCounts> {
 	const log = options.log ?? (() => {})
 	const country = options.country.trim().toLowerCase()
+	const countryUpper = country.toUpperCase()
 	const locale = streetLocaleForCountry(country)
 
 	assertAdmissibleLicenseExpression(options.license, `${options.layerName} license`)
 
-	const tmp = `${options.output}.tmp-${process.pid}`
-
-	await makeDirectories(dirname(options.output))
-
-	if (await pathExists(tmp)) {
-		await removePath(tmp)
-	}
+	const { lookupPath, detailPath } = resolveKeyedCSVOutputPaths(options.output)
 
 	const counts: CSVAddressPointsBuildCounts = {
 		total: 0,
@@ -419,21 +423,19 @@ export async function buildCSVAddressPointsDatabase(
 		missingAddress: 0,
 	}
 
-	try {
-		using kdb = new DatabaseClient<ExternalIDSpineAddressPointDatabase>(tmp)
-		kdb.exec("PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA cache_size=-2000000;")
-		await createExternalIDSpineAddressPointTables(kdb)
+	log(`building ${options.layerName} (${countryUpper}) from ${options.csvPath}`)
 
-		const insert = kdb.prepare(
-			`INSERT INTO address_point VALUES (${EXTERNAL_ID_SPINE_ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
-		)
+	const projectRecordIDs = Boolean(
+		options.columnMap.source_record_id ||
+		(options.columnMap.external_ids && Object.keys(options.columnMap.external_ids).length > 0)
+	)
 
-		const BATCH = 50_000
+	const sources = new Map<string, AddressSourceTerms>([
+		[options.source, { license: options.license, authority: null, projectRecordIDs }],
+	])
+
+	async function* streamCSVRecords(): AsyncGenerator<AddressRecord> {
 		let resolvedCols: ResolvedCSVColumns | null = null
-
-		log(`building ${options.layerName} (${country.toUpperCase()}) from ${options.csvPath}`)
-
-		kdb.exec("BEGIN")
 
 		for await (const rawRow of CSVSpliterator.fromAsync<string[]>(options.csvPath, { header: false })) {
 			options.signal?.throwIfAborted()
@@ -466,10 +468,10 @@ export async function buildCSVAddressPointsDatabase(
 				continue
 			}
 
-			const streetNorm = normalizeStreetForKeyLocale(streetRaw, streetLocaleForSurface(streetRaw, locale))
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, streetLocaleForSurface(streetRaw, locale))
 			const number = normalizeHouseNumberForKey(numberRaw, locale)
 
-			if (!streetNorm || !number) {
+			if (!streetKey || !number) {
 				counts.missingAddress++
 
 				continue
@@ -479,9 +481,14 @@ export async function buildCSVAddressPointsDatabase(
 			const postcodeRaw = pickCell(rawRow, resolvedCols.postcodeCols)
 			const postcode = postcodeRaw ? postcodeRaw.toUpperCase() : null
 			const localityRaw = pickCell(rawRow, resolvedCols.localityCols)
-			const localityNorm = localityRaw ? normalizeLocalityForKey(localityRaw) || null : null
+			const regionRaw = pickCell(rawRow, resolvedCols.regionCols)
 			const adminCode = pickCell(rawRow, resolvedCols.adminCodeCols)
-			const sourceRecordID = pickCell(rawRow, resolvedCols.sourceRecordIDCols)
+			const sourceRecordID = pickCell(rawRow, resolvedCols.sourceRecordIDCols) ?? `row-${counts.total}`
+
+			const names = collectAddressNames()
+
+			names.add("locality", AddressNameForm.Written, localityRaw)
+			names.add("region", AddressNameForm.Written, regionRaw)
 
 			const externalIDEntries: Array<[string, string]> = []
 
@@ -493,52 +500,42 @@ export async function buildCSVAddressPointsDatabase(
 				}
 			}
 
-			const externalIDsJSON = externalIDEntries.length ? canonicalJSON(Object.fromEntries(externalIDEntries)) : null
-			const h3Cell = shortCellToInt(latLngToCell(lat, lon, ADDRESS_POINT_H3_RESOLUTION))
-
-			insert.run(
-				streetNorm,
-				canonicalizeRouteKey(streetNorm),
-				number,
-				unit,
-				postcode,
-				localityNorm,
-				streetRaw,
-				lat,
-				lon,
-				options.source,
-				options.release,
-				adminCode,
-				null,
-				h3Cell,
-				sourceRecordID,
-				externalIDsJSON
-			)
+			const externalIDs = externalIDEntries.length ? Object.fromEntries(externalIDEntries) : null
 
 			counts.written++
 
-			if (counts.written % BATCH === 0) {
-				kdb.exec("COMMIT")
-				kdb.exec("BEGIN")
+			yield {
+				source: options.source,
+				sourceRecordID,
+				country: countryUpper,
+				subdivision: null,
+				number,
+				unit,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: names.names,
+				adminCode,
+				lat,
+				lon,
+				placement: null,
+				authority: null,
+				...(externalIDs ? { externalIDs } : {}),
 			}
 		}
-
-		kdb.exec("COMMIT")
 
 		if (!resolvedCols) {
 			throw new Error(`${options.csvPath}: CSV file is empty and contains no header row`)
 		}
+	}
 
-		log("indexing…")
-
-		await createAddressPointIndexes(kdb)
-		await createSpineAddressPointIndexes(kdb)
-		await createStreetScopeIndex(kdb, locale, { country })
-
-		await writeLayerManifest(kdb, {
+	await buildAddressLayer({
+		records: streamCSVRecords(),
+		sources,
+		manifest: {
 			name: options.layerName,
 			version: options.release,
-			schemaVersion: 1,
 			tier: LayerTier.Private,
 			license: options.license,
 			attribution: options.attribution,
@@ -547,28 +544,16 @@ export async function buildCSVAddressPointsDatabase(
 			buildCmd: options.buildCmd,
 			buildSHA: options.buildSHA,
 			freshnessPolicy: LayerFreshnessPolicy.Sealed,
-			spineKeys: {
-				h3: { column: "h3_cell", resolution: ADDRESS_POINT_H3_RESOLUTION },
-				street: { column: "street_norm" },
-			},
 			createdAt: options.createdAt,
-			sourceRecords: { [options.source]: counts.total },
 			sourceURL: null,
 			sourceSHA256: options.sourceSHA256,
 			sourceFilename: options.sourceFilename,
 			sourceSnapshotDate: options.sourceSnapshotDate,
 			transformations: options.transformations,
-		})
-
-		kdb.exec("ANALYZE")
-	} catch (error) {
-		await removePath(tmp).catch(() => {})
-
-		throw error
-	}
-
-	await swapDatabaseIntoPlace(tmp, options.output)
-	await sealDatabase(options.output)
+		},
+		lookupPath,
+		detailPath,
+	})
 
 	return counts
 }

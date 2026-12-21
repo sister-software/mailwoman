@@ -217,7 +217,6 @@ export default {
 				"docs/plugins/runtime-assets/workspace/resolution.ts",
 				"packages/map-tui/lib/tile-source.test.ts",
 				"packages/neural/lib/web/browser-slo.integration.test.ts",
-				"packages/resolver-wof-sqlite/lib/lookup-readonly-open.integration.test.ts",
 				"packages/tiger/tools/serve-range.ts",
 				// The GET client checks address ranges with `node:net`, its test starts a `node:http` server,
 				// and the probe's fixture server is a `node:http` server started as a child process.

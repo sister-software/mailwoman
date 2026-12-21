@@ -597,11 +597,14 @@ function useLocalGeocoderCore({
 						try {
 							const street = await ensureStreetLookups(country, selectedRegion)
 
+							const unitNode = [...walkNodes([...resolvedRoots])].find((n) => n.tag === "unit" && n.value.trim())
+
 							streetResolution = street
 								? await resolveStreet(
 										{
 											street: streetValue,
 											houseNumber: String(houseNumberNode.value),
+											unit: unitNode?.value ? String(unitNode.value) : null,
 											postcode: postcodeNode?.value ? String(postcodeNode.value) : null,
 											locality: localityNode?.value ? String(localityNode.value) : null,
 											localities,
