@@ -4,7 +4,6 @@
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { ScriptPowerStatus } from "#tools/eval-harness/correction/audit"
@@ -44,7 +43,7 @@ function makeCase(
 describe("correction/freeze", () => {
 	it("freezes splits with SHA-256 checksums, verifies cleanly, and rejects tampered files", async () => {
 		await using temp = await temporaryDirectory("correction-freeze-")
-		const outDir = PathBuilder.from(temp.path)("splits")
+		const outDir = temp.path("splits")
 
 		const cases: CorrectionEvalCase[] = [
 			makeCase({
@@ -116,7 +115,7 @@ describe("correction/freeze", () => {
 		await expect(
 			freezeCorrectionSplits({
 				cases: [makeCase({ caseID: "dup:1", input: "1 Main St" }), makeCase({ caseID: "dup:1", input: "2 Main St" })],
-				outDir: PathBuilder.from(temp.path)("splits"),
+				outDir: temp.path("splits"),
 				verifyAtlas: false,
 			})
 		).rejects.toThrow(/duplicate correction evaluation caseID/u)

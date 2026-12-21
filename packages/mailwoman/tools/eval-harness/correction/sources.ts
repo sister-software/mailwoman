@@ -23,8 +23,8 @@ import {
 	CorrectionCategory,
 	type CorrectionEvalCase,
 	type ExpectedComponents,
-	extractWOFEntityID,
 	FieldChangeKind,
+	parseWOFRecordKey,
 	RealCorrectionSplit,
 	TrainingExposureStatus,
 } from "#tools/eval-harness/correction/schema"
@@ -32,15 +32,13 @@ import {
 	isForeignScriptForCountry,
 	type LoadedSourceSummary,
 	loadRepoEvalCases,
-	normalizeCountryCode,
+	resolveCorrectionCountryISO2,
 } from "#tools/eval-harness/correction/sources/repo"
 import type { GauntletDatabase } from "#tools/eval-harness/gauntlet/schema"
 import { readHeldoutDatasetRows } from "#tools/eval-harness/heldout/dataset/manifest"
 import type { OverlapProvenanceFile } from "#tools/eval-harness/heldout/dataset/overlap"
 import { heldoutRowID, type HeldoutRow } from "#tools/eval-harness/heldout/per/country"
 import { MESSY_STREETS_COMMIT, readMessyStreetsGoldRows } from "#tools/eval-harness/messy-streets/dataset"
-
-export type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources/repo"
 
 /**
  * Result of loading all configured local evaluation sources.
@@ -134,7 +132,7 @@ async function loadMessyStreetsCases(dataRoot: PathBuilder): Promise<{
 
 		if (!input.length) continue
 
-		const country = normalizeCountryCode(row.country)
+		const country = resolveCorrectionCountryISO2(row.country)
 		const script = classifyAddressScript(input)
 		const linkedAliasGroupIDs: string[] = []
 
@@ -268,13 +266,13 @@ async function loadGauntletRegressionCases(dataRoot: PathBuilder): Promise<{
 
 		if (!input.length) continue
 
-		const country = normalizeCountryCode(row.country)
+		const country = resolveCorrectionCountryISO2(row.country)
 		const script = classifyAddressScript(input)
 
 		const parsedComponents =
 			row.expect_components != null ? tryParsingJSON<ExpectedComponents>(row.expect_components) : null
 
-		const wofID = extractWOFEntityID(row.expect_place_id)
+		const wofID = parseWOFRecordKey(row.expect_place_id)
 		const entityGroupID = wofID ?? `gauntlet:${row.id}`
 		const acceptableRecordIDs = row.expect_place_id != null ? [row.expect_place_id] : []
 
@@ -377,7 +375,7 @@ async function loadGoldenV013Cases(dataRoot: PathBuilder): Promise<{
 
 			if (!input.length) continue
 
-			const country = normalizeCountryCode(row.country)
+			const country = resolveCorrectionCountryISO2(row.country)
 			const script = classifyAddressScript(input)
 			const components = row.components ?? null
 
@@ -515,7 +513,7 @@ async function loadStructureHeldoutV2Cases(dataRoot: PathBuilder): Promise<{
 		const country = countryFromStructureRow(row)
 		const script = classifyAddressScript(input)
 		const category = classifyStructureCategory(klass, country, script)
-		const wofID = extractWOFEntityID(row.source)
+		const wofID = parseWOFRecordKey(row.source)
 		const entityGroupID = wofID ?? `structure-heldout-v2:${localID}`
 		const linkedAliasGroupIDs: string[] = []
 
@@ -648,12 +646,12 @@ async function loadHeldoutCollectionCases(
 		if (!input.length) continue
 
 		const rowID = heldoutRowID(row)
-		const country = normalizeCountryCode(row.country)
+		const country = resolveCorrectionCountryISO2(row.country)
 		const script = classifyAddressScript(input)
 		const components = spansToComponents(row)
 		const groupBase = row.group || row.source_id || rowID
 		const entityGroupID = canonicalEntityGroupFromCorpusID(row.source, groupBase)
-		const wofID = extractWOFEntityID(groupBase) ?? extractWOFEntityID(entityGroupID)
+		const wofID = parseWOFRecordKey(groupBase) ?? parseWOFRecordKey(entityGroupID)
 
 		const linkedAliasGroupIDs: string[] = []
 

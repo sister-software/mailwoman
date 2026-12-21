@@ -365,9 +365,9 @@ export function canonicalCorrectionAddressKey(input: {
 }
 
 /**
- * Extracts a canonical WOF numeric entity key (`wof:<id>`) from a source or group string when present.
+ * Extracts a canonical WOF numeric record key (`wof:<id>`) from a source or group string when present.
  */
-export function extractWOFEntityID(value: string | null | undefined): string | null {
+export function parseWOFRecordKey(value: string | null | undefined): string | null {
 	if (value == null) return null
 
 	const trimmed = value.trim()
@@ -387,7 +387,7 @@ export function extractWOFEntityID(value: string | null | undefined): string | n
  * Normalizes a corpus group identifier by stripping augmentation and render suffixes.
  */
 export function canonicalEntityGroupFromCorpusID(source: string, groupOrSourceID: string): string {
-	const wofID = extractWOFEntityID(groupOrSourceID)
+	const wofID = parseWOFRecordKey(groupOrSourceID)
 
 	if (wofID != null) return wofID
 

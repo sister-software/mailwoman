@@ -21,7 +21,7 @@ import {
 	AtlasSearchableStatus,
 	CorrectionCategory,
 	type CorrectionEvalCase,
-	extractWOFEntityID,
+	parseWOFRecordKey,
 } from "#tools/eval-harness/correction/schema"
 
 interface CandidateIntervalTable {
@@ -60,7 +60,7 @@ function extractCaseWOFNumericID(item: CorrectionEvalCase): number | null {
 	const candidates = [...item.acceptableRecordIDs, item.entityGroupID, ...item.linkedAliasGroupIDs]
 
 	for (const candidate of candidates) {
-		const wof = extractWOFEntityID(candidate)
+		const wof = parseWOFRecordKey(candidate)
 
 		if (wof != null) {
 			const numeric = Number(wof.slice("wof:".length))

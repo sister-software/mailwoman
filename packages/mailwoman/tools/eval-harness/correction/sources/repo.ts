@@ -76,7 +76,7 @@ export function isForeignScriptForCountry(country: string, script: string): bool
 /**
  * Resolves a country name or code to an uppercase ISO-3166 alpha-2 code, or `"ZZ"`.
  */
-export function normalizeCountryCode(raw: string | null | undefined): string {
+export function resolveCorrectionCountryISO2(raw: string | null | undefined): string {
 	if (raw == null) return "ZZ"
 
 	const trimmed = raw.trim()
@@ -229,7 +229,7 @@ async function loadMultiScriptSeed(repoRoot: PathBuilder): Promise<{
 
 		if (!input.length) continue
 
-		const country = normalizeCountryCode(row.country)
+		const country = resolveCorrectionCountryISO2(row.country)
 		const script = classifyAddressScript(input)
 
 		cases.push({
@@ -390,7 +390,7 @@ async function loadExternalSyntheticStress(repoRoot: PathBuilder): Promise<{
 			if (!input.length) continue
 
 			const components = row.components ?? null
-			const country = typeof components?.country === "string" ? normalizeCountryCode(components.country) : "ZZ"
+			const country = typeof components?.country === "string" ? resolveCorrectionCountryISO2(components.country) : "ZZ"
 			const script = classifyAddressScript(input)
 
 			cases.push({
@@ -437,7 +437,7 @@ export async function loadRepoEvalCases(repoRoot: PathBuilder): Promise<{
 	cases: CorrectionEvalCase[]
 	summaries: LoadedSourceSummary[]
 }> {
-	const japanISO2 = normalizeCountryCode("Japan")
+	const japanISO2 = resolveCorrectionCountryISO2("Japan")
 
 	const [jp, multiScript, falsehoods, stress] = await Promise.all([
 		loadJPOvertureGold(repoRoot, japanISO2),

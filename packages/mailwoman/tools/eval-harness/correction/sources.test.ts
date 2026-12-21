@@ -3,7 +3,6 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { CorrectionCategory } from "#tools/eval-harness/correction/schema"
@@ -13,8 +12,8 @@ import { MESSY_STREETS_COMMIT } from "#tools/eval-harness/messy-streets/dataset"
 describe("correction/sources", () => {
 	it("normalizes mixed real and synthetic sources and reports absent files explicitly", async () => {
 		await using temp = await temporaryDirectory("correction-sources-")
-		const dataRoot = PathBuilder.from(temp.path)("data-root")
-		const repoRoot = PathBuilder.from(temp.path)("repo-root")
+		const dataRoot = temp.path("data-root")
+		const repoRoot = temp.path("repo-root")
 
 		await writeLocalJSONLFile(
 			[

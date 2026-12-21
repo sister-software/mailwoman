@@ -4,7 +4,6 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import { verifyAtlasSearchability } from "#tools/eval-harness/correction/atlas"
@@ -51,7 +50,7 @@ interface TestCandidateDB {
 describe("correction/atlas", () => {
 	it("verifies WOF candidate.db presence without guessing unverified records as absent", async () => {
 		await using temp = await temporaryDirectory("correction-atlas-")
-		const dataRoot = PathBuilder.from(temp.path)
+		const dataRoot = temp.path
 		const wofDir = dataRoot("db", "wof")
 		const candidateDBPath = wofDir("candidate.db")
 

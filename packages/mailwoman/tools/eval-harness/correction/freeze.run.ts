@@ -24,7 +24,8 @@ import {
 } from "#tools/eval-harness/correction/freeze"
 import { DEFAULT_SPLIT_RATIOS, type SplitRatios } from "#tools/eval-harness/correction/grouping"
 import { ALL_CORRECTION_SPLITS, type CorrectionEvalCase } from "#tools/eval-harness/correction/schema"
-import { loadLocalCorrectionSources, type LoadedSourceSummary } from "#tools/eval-harness/correction/sources"
+import { loadLocalCorrectionSources } from "#tools/eval-harness/correction/sources"
+import type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources/repo"
 
 const { values } = parseArguments({
 	options: {

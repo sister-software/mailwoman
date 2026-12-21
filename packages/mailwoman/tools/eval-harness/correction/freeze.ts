@@ -44,7 +44,7 @@ import {
 	type RealCorrectionSplit,
 	type TrainingExposureStatus,
 } from "#tools/eval-harness/correction/schema"
-import type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources"
+import type { LoadedSourceSummary } from "#tools/eval-harness/correction/sources/repo"
 
 /**
  * Default seed used when freezing correction evaluation splits.

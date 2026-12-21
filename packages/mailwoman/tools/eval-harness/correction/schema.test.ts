@@ -10,8 +10,8 @@ import {
 	classifyAddressScript,
 	CorrectionCategory,
 	CorrectionEvalCaseSchema,
-	extractWOFEntityID,
 	foldCorrectionInputText,
+	parseWOFRecordKey,
 	TrainingExposureStatus,
 } from "#tools/eval-harness/correction/schema"
 
@@ -75,10 +75,10 @@ describe("correction/schema", () => {
 	})
 
 	it("extracts canonical WOF entity IDs and strips corpus augmentation suffixes", () => {
-		expect(extractWOFEntityID("wof-admin-1192972287-name-srp-x-preferred-self+double-space")).toBe("wof:1192972287")
-		expect(extractWOFEntityID("wof-postalcode-554890721#v2")).toBe("wof:554890721")
-		expect(extractWOFEntityID("wof:85679195")).toBe("wof:85679195")
-		expect(extractWOFEntityID("ban-23165_0020_00007")).toBeNull()
+		expect(parseWOFRecordKey("wof-admin-1192972287-name-srp-x-preferred-self+double-space")).toBe("wof:1192972287")
+		expect(parseWOFRecordKey("wof-postalcode-554890721#v2")).toBe("wof:554890721")
+		expect(parseWOFRecordKey("wof:85679195")).toBe("wof:85679195")
+		expect(parseWOFRecordKey("ban-23165_0020_00007")).toBeNull()
 
 		expect(
 			canonicalEntityGroupFromCorpusID("wof-admin", "wof-admin-1192972287-name-ara-x-preferred-with-country")
