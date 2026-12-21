@@ -27,6 +27,7 @@ import {
 import {
 	type AdmittedPairSourceSummary,
 	assertAdmissibleZeroODbLSource,
+	checkZeroODbLRowOrigin,
 	type CorrectionSplitExclusionFilter,
 	loadCorrectionSplitExclusionFilter,
 	type RefusedPairSourceSummary,
@@ -133,6 +134,12 @@ export function assertZeroSpanPairOverlap(
 ): void {
 	for (const pair of pairs) {
 		assertAdmissibleZeroODbLSource({ source: pair.source, license: pair.license })
+
+		const groupOriginRefusal = checkZeroODbLRowOrigin({ entityGroupID: pair.groupID })
+
+		if (groupOriginRefusal != null) {
+			throw new Error(`zero-ODbL admission refused: ${groupOriginRefusal.reason}`)
+		}
 
 		if (filter.excludedGroups.has(pair.groupID)) {
 			throw new Error(`split-isolation violation: emitted pair ${pair.pairID} groupID ${pair.groupID} is held out`)

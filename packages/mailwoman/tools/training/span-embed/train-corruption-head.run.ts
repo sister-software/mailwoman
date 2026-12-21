@@ -54,10 +54,10 @@ const result = await trainFrozenBackboneCorruptionHead({
 	baseMWN1Bytes,
 	modelCardPath,
 	splitsDir,
-	bottleneckDim: integerArgument(values["bottleneck-dim"], "--bottleneck-dim"),
-	epochs: integerArgument(values.epochs, "--epochs"),
-	maxCases: integerArgument(values["max-cases"], "--max-cases"),
-	seed: integerArgument(values.seed, "--seed"),
+	bottleneckDim: integerArgument("bottleneck-dim", values["bottleneck-dim"]),
+	epochs: integerArgument("epochs", values.epochs),
+	maxCases: integerArgument("max-cases", values["max-cases"]),
+	seed: integerArgument("seed", values.seed),
 })
 
 const outMWN1Path = resolvePath(values["out-mwn1"])

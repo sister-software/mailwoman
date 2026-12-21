@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { writeLocalFile, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
+import { workspacePath } from "@mailwoman/core/paths"
+import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { readMWN1 } from "@mailwoman/neural/mwn1/corruption"
 import { MWN1Flag } from "@mailwoman/neural/mwn1/format"
@@ -282,5 +284,56 @@ describe("span-embed Modal launcher", () => {
 		expect(parsed.config.embeddingDim).toBe(8)
 		expect(parsed.config.flags & MWN1Flag.EmbeddingHead).toBe(MWN1Flag.EmbeddingHead)
 		expect(parsed.config.flags & MWN1Flag.EmbeddingL2Norm).toBe(MWN1Flag.EmbeddingL2Norm)
+	})
+
+	test("launch.run.ts parses integer CLI flags in (name, value) order", async () => {
+		await using scratch = await temporaryDirectory("span-embed-launch-cli-")
+		const configPath = scratch.path("config.json").toString()
+		const dataRoot = scratch.path("data-root").toString()
+		const script = workspacePath("mailwoman", "tools", "training", "span-embed", "launch.run.ts").toString()
+
+		const cfg = defaultSpanEmbedConfig({
+			pairsPath: "/mnt/data/span-embed/pairs.jsonl",
+			outputDir: "/mnt/data/span-embed/cli-test",
+			maxSteps: 1000,
+		})
+
+		await writeLocalJSONFile(cfg, configPath)
+
+		const env = {
+			MAILWOMAN_DATA_ROOT: dataRoot,
+			PATH: "/usr/bin:/bin",
+		}
+
+		const { stdout } = await runFile(
+			process.execPath,
+			[
+				script,
+				"start",
+				"--config",
+				configPath,
+				"--open-source",
+				"--dry-run",
+				"--threads",
+				"2",
+				"--timeout-seconds",
+				"3600",
+			],
+			{ env }
+		)
+
+		expect(stdout).toContain("run key:")
+
+		const badError = await runFile(
+			process.execPath,
+			[script, "start", "--config", configPath, "--open-source", "--dry-run", "--threads", "nope"],
+			{ env }
+		).then(
+			() => null,
+			(error: unknown) => error
+		)
+
+		expect(isProcessError(badError)).toBe(true)
+		expect(isProcessError(badError) ? badError.stderr : "").toContain("--threads must be an integer, got nope")
 	})
 })

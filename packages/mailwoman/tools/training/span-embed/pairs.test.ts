@@ -1,18 +1,22 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { workspacePath } from "@mailwoman/core/paths"
+import { isProcessError, runFile } from "@mailwoman/core/scripting/process"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 
-import { buildZeroODbLSpanPairs } from "#tools/training/span-embed/pairs"
+import { buildZeroODbLSpanPairs, type SpanEmbedPairsManifest } from "#tools/training/span-embed/pairs"
 import type { CandidateDBSchema, KeyedLookupSchema } from "#tools/training/span-embed/pairs/extract"
 import {
 	assertAdmissibleZeroODbLSource,
+	checkZeroODbLRowOrigin,
 	checkZeroODbLSourceAdmission,
 	type SpanEmbedPairRecord,
 } from "#tools/training/span-embed/pairs/policy"
@@ -367,5 +371,174 @@ describe("zero-ODbL span-embed pair builder", () => {
 			expect(pair.positive).not.toContain("Heldout Dev")
 			expect(pair.source).not.toContain("osm")
 		}
+	})
+
+	test("excludes train.jsonl rows whose row-level origin fields carry OSM or OpenStreetMap provenance", async () => {
+		expect(checkZeroODbLRowOrigin({ entityGroupID: "osm-way-123" })?.field).toBe("entityGroupID")
+
+		expect(checkZeroODbLRowOrigin({ linkedAliasGroupIDs: ["corpus-group:osm:node/456"] })?.field).toBe(
+			"linkedAliasGroupIDs"
+		)
+
+		expect(checkZeroODbLRowOrigin({ sourceRecordID: "osm-node-789" })?.field).toBe("sourceRecordID")
+
+		expect(checkZeroODbLRowOrigin({ notes: "dataset=heldout-dev-v0.8.18.v4@1; origin=OpenStreetMap" })?.field).toBe(
+			"notes"
+		)
+
+		expect(checkZeroODbLRowOrigin({ acceptableRecordIDs: ["osm:way:555"] })?.field).toBe("acceptableRecordIDs")
+		expect(checkZeroODbLRowOrigin({ entityGroupID: "wof:101729803", notes: "origin=usgov-nad; Cosmos Ave" })).toBeNull()
+
+		await using scratch = await temporaryDirectory("span-embed-row-origin-")
+		const splitsDir = scratch.path("splits").toString()
+		const outPairs = scratch.path("pairs.jsonl").toString()
+		const outManifest = scratch.path("MANIFEST.json").toString()
+
+		await writeSplitFixture(splitsDir, "dev", [])
+		await writeSplitFixture(splitsDir, "calibration", [])
+		await writeSplitFixture(splitsDir, "confirm", [])
+
+		const baseTrainRow = {
+			source: "heldout-dev-v0.8.18.v4",
+			country: "DE",
+			script: "Latin",
+			category: "clean",
+			linkedAliasGroupIDs: [] as string[],
+			acceptableRecordIDs: [] as string[],
+			expectAbstain: false,
+			acceptableFieldChanges: [],
+			addressKey: null,
+			atlas_searchable: "unverified",
+			atlasEvidence: null,
+			trainingExposure: "unseen",
+			trainingExposureEvidence: null,
+			notes: null as string | null,
+		}
+
+		await writeSplitFixture(splitsDir, "train", [
+			{
+				...baseTrainRow,
+				caseID: "heldout:clean-1",
+				input: "100 Cosmos Ave, Redmond, WA 98052",
+				country: "US",
+				entityGroupID: "wof:101729803",
+				expectedComponents: { house_number: "100", street: "Cosmos Ave", locality: "Redmond", postcode: "98052" },
+				notes: "dataset=heldout-dev-v0.8.18.v4@1; origin=usgov-nad",
+			},
+			{
+				...baseTrainRow,
+				caseID: "heldout:osm-entity",
+				input: "Friedrichstrasse 10, Berlin",
+				entityGroupID: "osm-way-123",
+				expectedComponents: { house_number: "10", street: "Friedrichstrasse", locality: "Berlin" },
+			},
+			{
+				...baseTrainRow,
+				caseID: "heldout:osm-alias",
+				input: "Torstrasse 20, Berlin",
+				entityGroupID: "heldout-group-alias",
+				linkedAliasGroupIDs: ["corpus-group:osm:way/456"],
+				expectedComponents: { house_number: "20", street: "Torstrasse", locality: "Berlin" },
+			},
+			{
+				...baseTrainRow,
+				caseID: "heldout:osm-record",
+				input: "Unter den Linden 30, Berlin",
+				entityGroupID: "heldout-group-record",
+				sourceRecordID: "osm-node-789",
+				expectedComponents: { house_number: "30", street: "Unter den Linden", locality: "Berlin" },
+			},
+			{
+				...baseTrainRow,
+				caseID: "heldout:osm-notes",
+				input: "Kurfuerstendamm 40, Berlin",
+				entityGroupID: "heldout-group-notes",
+				notes: "dataset=heldout-dev-v0.8.18.v4@1; origin=OpenStreetMap",
+				expectedComponents: { house_number: "40", street: "Kurfuerstendamm", locality: "Berlin" },
+			},
+			{
+				...baseTrainRow,
+				caseID: "heldout:osm-acceptable",
+				input: "Oranienstrasse 50, Berlin",
+				entityGroupID: "heldout-group-acceptable",
+				acceptableRecordIDs: ["osm:way:999"],
+				expectedComponents: { house_number: "50", street: "Oranienstrasse", locality: "Berlin" },
+			},
+		])
+
+		const manifest = await buildZeroODbLSpanPairs({
+			splitsDir,
+			candidateDBPath: null,
+			keyedLayerPaths: [],
+			outPairsPath: outPairs,
+			outManifestPath: outManifest,
+			seed: 42,
+			maxCorrectionTrainPairs: 20,
+			maxHardNegatives: 3,
+		})
+
+		const emitted = await Array.fromAsync(JSONSpliterator.fromAsync<SpanEmbedPairRecord>(outPairs))
+
+		expect(emitted).toHaveLength(1)
+		expect(emitted[0]?.groupID).toBe("wof:101729803")
+		expect(emitted[0]?.negatives).toEqual([])
+		expect(manifest.refusedSources.some((r) => r.source === "heldout-dev-v0.8.18.v4#entityGroupID")).toBe(true)
+		expect(manifest.refusedSources.some((r) => r.source === "heldout-dev-v0.8.18.v4#linkedAliasGroupIDs")).toBe(true)
+		expect(manifest.refusedSources.some((r) => r.source === "heldout-dev-v0.8.18.v4#sourceRecordID")).toBe(true)
+		expect(manifest.refusedSources.some((r) => r.source === "heldout-dev-v0.8.18.v4#notes")).toBe(true)
+		expect(manifest.refusedSources.some((r) => r.source === "heldout-dev-v0.8.18.v4#acceptableRecordIDs")).toBe(true)
+	})
+
+	test("pairs.run.ts parses integer CLI flags in (name, value) order", async () => {
+		await using scratch = await temporaryDirectory("span-embed-pairs-cli-")
+		const splitsDir = scratch.path("splits").toString()
+		const outDir = scratch.path("out").toString()
+		const script = workspacePath("mailwoman", "tools", "training", "span-embed", "pairs.run.ts").toString()
+
+		await writeSplitFixture(splitsDir, "dev", [])
+		await writeSplitFixture(splitsDir, "calibration", [])
+		await writeSplitFixture(splitsDir, "confirm", [])
+		await writeSplitFixture(splitsDir, "train", [])
+
+		await runFile(process.execPath, [
+			script,
+			"--out-dir",
+			outDir,
+			"--splits-dir",
+			splitsDir,
+			"--no-wof",
+			"--seed",
+			"7",
+			"--max-wof",
+			"10",
+			"--max-keyed",
+			"5",
+			"--max-correction-train",
+			"5",
+			"--max-hard-negatives",
+			"2",
+		])
+
+		const manifest = await readLocalJSONFile<SpanEmbedPairsManifest>(resolvePath(outDir, "MANIFEST.json"))
+
+		expect(manifest.seed).toBe(7)
+		expect(manifest.totals.pairs).toBe(0)
+
+		const badError = await runFile(process.execPath, [
+			script,
+			"--out-dir",
+			outDir,
+			"--splits-dir",
+			splitsDir,
+			"--no-wof",
+			"--seed",
+			"nope",
+		]).then(
+			() => null,
+			(error: unknown) => error
+		)
+
+		expect(isProcessError(badError)).toBe(true)
+		expect(isProcessError(badError) ? badError.stderr : "").toContain("--seed must be an integer, got nope")
 	})
 })

@@ -21,6 +21,7 @@ import {
 } from "#tools/eval-harness/correction/schema"
 import {
 	type AdmittedPairSourceSummary,
+	checkZeroODbLRowOrigin,
 	checkZeroODbLSourceAdmission,
 	type CorrectionSplitExclusionFilter,
 	isExcludedBySplitFilter,
@@ -625,7 +626,9 @@ export async function extractCorrectionTrainPairs(opts: {
 	const refusedSeen = new Map<string, RefusedPairSourceSummary>()
 	let droppedByExclusion = 0
 
-	for await (const item of JSONSpliterator.fromAsync<CorrectionEvalCase>(opts.trainPath.toString())) {
+	for await (const item of JSONSpliterator.fromAsync<CorrectionEvalCase & { readonly sourceRecordID?: string | null }>(
+		opts.trainPath.toString()
+	)) {
 		const refusal = checkZeroODbLSourceAdmission({
 			source: item.source,
 			license: "CC0-1.0",
@@ -639,6 +642,29 @@ export async function extractCorrectionTrainPairs(opts: {
 					license: null,
 					tier: null,
 					reason: refusal,
+				})
+			}
+
+			continue
+		}
+
+		const originRefusal = checkZeroODbLRowOrigin({
+			entityGroupID: item.entityGroupID,
+			linkedAliasGroupIDs: item.linkedAliasGroupIDs,
+			sourceRecordID: item.sourceRecordID,
+			notes: item.notes,
+			acceptableRecordIDs: item.acceptableRecordIDs,
+		})
+
+		if (originRefusal != null) {
+			const refusalKey = `${item.source}#${originRefusal.field}`
+
+			if (!refusedSeen.has(refusalKey)) {
+				refusedSeen.set(refusalKey, {
+					source: refusalKey,
+					license: null,
+					tier: null,
+					reason: originRefusal.reason,
 				})
 			}
 

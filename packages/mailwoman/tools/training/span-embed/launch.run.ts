@@ -161,8 +161,8 @@ switch (command) {
 			{
 				device,
 				mount: settings.MAILWOMAN_VOLUME_MOUNT,
-				threads: integerArgument(values.threads, "--threads"),
-				timeoutSeconds: integerArgument(values["timeout-seconds"], "--timeout-seconds"),
+				threads: integerArgument("threads", values.threads),
+				timeoutSeconds: integerArgument("timeout-seconds", values["timeout-seconds"]),
 				maxCostUSD,
 				dryRun: values["dry-run"],
 				license: values.commercial ? TrainerLicense.Commercial : TrainerLicense.OpenSource,
