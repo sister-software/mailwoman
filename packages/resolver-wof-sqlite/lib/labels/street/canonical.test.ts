@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest"
 
 import {
 	canonicalStreetKey,
+	findBareCoreStreets,
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
 	parseCanonicalStreetKey,
@@ -379,5 +380,100 @@ describe("parseCanonicalStreetKey and findFuzzyEdit1Streets", () => {
 		}))
 
 		expect(findFuzzyEdit1Streets(longQ, megaScope)).toEqual([])
+	})
+})
+
+describe("findBareCoreStreets", () => {
+	it("matches exact bare cores when the query omitted a thoroughfare class", () => {
+		const blanchard = canonicalStreetKey("Blanchard", US)
+		const microsoft = canonicalStreetKey("NE ONE MICROSOFT", US)
+
+		const rows = [
+			{ street_canon: "way blanchard", street_norm: "blanchard street" },
+			{ street_canon: "way northeast one microsoft", street_norm: "northeast one microsoft way" },
+		]
+
+		expect(findBareCoreStreets(blanchard, rows, { allowEdgeDirectionalStrip: true })).toEqual({
+			exact: ["blanchard street"],
+			directionalRelaxed: [],
+		})
+
+		expect(findBareCoreStreets(microsoft, rows, { allowEdgeDirectionalStrip: true })).toEqual({
+			exact: ["northeast one microsoft way"],
+			directionalRelaxed: [],
+		})
+
+		// Queries that already state a thoroughfare class never enter bare-core matching.
+		expect(findBareCoreStreets(canonicalStreetKey("Blanchard Ave", US), rows)).toEqual({
+			exact: [],
+			directionalRelaxed: [],
+		})
+	})
+
+	it("matches compatible edge-directional-stripped English cores and refuses conflicting directionals", () => {
+		const omittedDir = canonicalStreetKey("One Microsoft", US)
+		const swappedDir = canonicalStreetKey("NE One Microsoft", US)
+		const explicitNorth = canonicalStreetKey("N Main", US)
+
+		expect(
+			findBareCoreStreets(
+				omittedDir,
+				[{ street_canon: "way northeast one microsoft", street_norm: "northeast one microsoft way" }],
+				{ allowEdgeDirectionalStrip: true }
+			)
+		).toEqual({
+			exact: [],
+			directionalRelaxed: ["northeast one microsoft way"],
+		})
+
+		expect(
+			findBareCoreStreets(
+				swappedDir,
+				[{ street_canon: "way one microsoft northeast", street_norm: "one microsoft way northeast" }],
+				{ allowEdgeDirectionalStrip: true }
+			)
+		).toEqual({
+			exact: [],
+			directionalRelaxed: ["one microsoft way northeast"],
+		})
+
+		// Explicit N never matches S.
+		expect(
+			findBareCoreStreets(explicitNorth, [{ street_canon: "way south main", street_norm: "south main street" }], {
+				allowEdgeDirectionalStrip: true,
+			})
+		).toEqual({
+			exact: [],
+			directionalRelaxed: [],
+		})
+
+		// Explicit N doesn't fall back to bare Main St when conflicting S Main St shares the scope.
+		expect(
+			findBareCoreStreets(
+				explicitNorth,
+				[
+					{ street_canon: "way main", street_norm: "main street" },
+					{ street_canon: "way south main", street_norm: "south main street" },
+				],
+				{ allowEdgeDirectionalStrip: true }
+			)
+		).toEqual({
+			exact: [],
+			directionalRelaxed: [],
+		})
+	})
+
+	it("abstains when the candidate scan exceeds the row limit", () => {
+		const query = canonicalStreetKey("Main", US)
+
+		const truncated = Array.from({ length: FUZZY_SCOPE_ROW_LIMIT + 1 }, (_, i) => ({
+			street_canon: i === 0 ? "way main" : i === FUZZY_SCOPE_ROW_LIMIT ? "avenue main" : `way filler${i}`,
+			street_norm: i === 0 ? "main street" : i === FUZZY_SCOPE_ROW_LIMIT ? "main avenue" : `filler${i} street`,
+		}))
+
+		expect(findBareCoreStreets(query, truncated, { allowEdgeDirectionalStrip: true })).toEqual({
+			exact: [],
+			directionalRelaxed: [],
+		})
 	})
 })

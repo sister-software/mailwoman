@@ -959,6 +959,8 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 			source: hit.source,
 			release: hit.release,
 			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
+			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
 		},
 		resolution_tier: "street",
 		street_centroid_from_address_points: true,

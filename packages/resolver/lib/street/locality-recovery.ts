@@ -314,6 +314,8 @@ export async function recoverStreetCentroidFromUnresolvedLocality(
 				source: recovered.source,
 				release: recovered.release,
 				...(recovered.sourceSnapshotDate ? { source_snapshot_date: recovered.sourceSnapshotDate } : {}),
+				...(recovered.matchedStreet != null ? { matched_street: recovered.matchedStreet } : {}),
+				...(recovered.streetMatch != null ? { street_match: recovered.streetMatch } : {}),
 			},
 			resolution_tier: "street",
 			street_centroid_from_address_points: true,

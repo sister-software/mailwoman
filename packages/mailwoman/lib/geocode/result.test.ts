@@ -626,6 +626,129 @@ describe("matched_key provenance and unfollowed_components (#3511, #3509)", () =
 			{ tag: "street", value: "Rue des Lyonnais", reason: "street_fuzzy_edit1" },
 		])
 	})
+
+	it("flags directional-relaxed and bare-core address-point matches in unfollowed_components", async () => {
+		const dirTree = tonopahTree()
+
+		await applyAddressPoint(
+			dirTree.roots,
+			lookupAnswering({
+				lat: 38.072,
+				lon: -117.237,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				localityNorm: "tonopah",
+				postcode: "89049",
+				matchedNumber: "521",
+				numberMatch: "written",
+				matchedStreet: "main street",
+				streetMatch: "directional-relaxed",
+			})
+		)
+
+		const dirResult = GeocodeResultSchema.parse(extractGeocodeResult(dirTree.raw, dirTree))
+
+		expect(dirResult.resolution_tier).toBe("address_point")
+
+		expect(dirResult.matched_key).toEqual({
+			matchedNumber: "521",
+			numberMatch: "written",
+			matchedStreet: "main street",
+			streetMatch: "directional-relaxed",
+		})
+
+		expect(dirResult.unfollowed_components).toEqual([
+			{ tag: "street", value: "N Main St", reason: "street_directional_relaxed" },
+		])
+
+		const bareTree = parisTree()
+
+		await applyAddressPoint(
+			bareTree.roots,
+			lookupAnswering({
+				lat: 48.838023,
+				lon: 2.347122,
+				source: "ban:fr",
+				release: "2026-12-21",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "written",
+				matchedStreet: "rue des lyonnais",
+				streetMatch: "bare-core",
+			})
+		)
+
+		const bareResult = GeocodeResultSchema.parse(extractGeocodeResult(bareTree.raw, bareTree))
+
+		expect(bareResult.resolution_tier).toBe("address_point")
+
+		expect(bareResult.matched_key).toEqual({
+			matchedNumber: "3 b",
+			numberMatch: "written",
+			matchedStreet: "rue des lyonnais",
+			streetMatch: "bare-core",
+		})
+
+		expect(bareResult.unfollowed_components).toEqual([
+			{ tag: "street", value: "Rue des Lyonnais", reason: "street_bare_core" },
+		])
+	})
+
+	it("projects street_match and unfollowed_components for bare-core street centroids", () => {
+		const tree: AddressTree = {
+			raw: "Blanchard, Wauwatosa, WI 53213",
+			roots: [
+				{
+					tag: "street",
+					value: "Blanchard",
+					start: 0,
+					end: 9,
+					confidence: 1,
+					children: [],
+					metadata: {
+						resolution_tier: "street",
+						uncertainty_m: 120,
+						street_centroid: {
+							lat: 43.051,
+							lon: -87.99,
+							source: "usgov-nad",
+							release: "2026-12-21",
+							matched_street: "blanchard street",
+							street_match: "bare-core",
+						},
+					},
+				},
+				{
+					tag: "locality",
+					value: "Wauwatosa",
+					start: 11,
+					end: 20,
+					confidence: 1,
+					children: [],
+					lat: 43.05,
+					lon: -88.01,
+					placeID: "wof:1",
+				},
+				{
+					tag: "postcode",
+					value: "53213",
+					start: 25,
+					end: 30,
+					confidence: 1,
+					children: [],
+					lat: 43.05,
+					lon: -88.01,
+				},
+			],
+		}
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("street")
+		expect(result.matched_key).toEqual({ matchedStreet: "blanchard street", streetMatch: "bare-core" })
+		expect(result.unfollowed_components).toEqual([{ tag: "street", value: "Blanchard", reason: "street_bare_core" }])
+	})
 })
 
 describe("unit-grade postcode vs un-interpolated street centroid ranking (#3512, #3515)", () => {

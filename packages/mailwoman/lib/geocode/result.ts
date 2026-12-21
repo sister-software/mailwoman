@@ -206,16 +206,14 @@ function unfollowedKeyMatches(
 		}
 	}
 
-	if (tier === "address_point" && matchedKey?.streetMatch === "fuzzy-edit1" && street) {
-		items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
-	}
-
-	if (tier === "interpolated" && matchedKey?.streetMatch === "directional-relaxed" && street) {
-		items.push({ tag: "street", value: street, reason: "street_directional_relaxed" })
-	}
-
-	if (tier === "interpolated" && matchedKey?.streetMatch === "fuzzy-edit1" && street) {
-		items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
+	if ((tier === "address_point" || tier === "interpolated" || tier === "street") && street) {
+		if (matchedKey?.streetMatch === "directional-relaxed") {
+			items.push({ tag: "street", value: street, reason: "street_directional_relaxed" })
+		} else if (matchedKey?.streetMatch === "bare-core") {
+			items.push({ tag: "street", value: street, reason: "street_bare_core" })
+		} else if (matchedKey?.streetMatch === "fuzzy-edit1") {
+			items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
+		}
 	}
 
 	return items
@@ -698,7 +696,7 @@ function selectStreetTierCoordinate(
 			positions: null,
 			answeringBasis: null,
 			coordinateSource: coordinateSourceOf(sc),
-			matchedKey: null,
+			matchedKey: matchedStreetKeyOf(sc),
 		}
 	}
 

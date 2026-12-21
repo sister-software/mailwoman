@@ -8,7 +8,12 @@
 import { ADDRESS_LIFECYCLE_STATUSES, AddressLifecycleStatus, type StreetMatchKind } from "@mailwoman/core/resolver"
 
 import type { AddressKeyAnswer, AddressKeyHit, AddressKeyLevel, AddressStatementRunner } from "#address/keys/lookup"
-import { streetKeyRulesOf, type StreetLocale, streetKeyVariants } from "#labels/street/normalize"
+import {
+	splitStreetEdgeDirectionals,
+	streetKeyRulesOf,
+	type StreetLocale,
+	streetKeyVariants,
+} from "#labels/street/normalize"
 
 export interface AliasLifecycleColumns {
 	status: boolean
@@ -30,6 +35,61 @@ export interface ScopedProbeTarget {
 	level: AddressKeyLevel
 	keyTable: "key_postcode" | "key_locality"
 	value: string
+}
+
+/**
+ * Outcome of filtering directional-relaxed street candidates present in one scope.
+ */
+export type DirectionalSelection =
+	| { kind: "single"; street: string }
+	| { kind: "confirm-postcode"; streets: readonly string[] }
+	| { kind: "none" }
+
+/**
+ * Selects eligible directional-relaxed candidates from the streets present in a scope.
+ *
+ * - Never overrides an explicit directional with a different directional.
+ * - Accepts a swapped leading or trailing instance of the same directional.
+ * - Accepts the un-directioned base only when it is the sole relaxed candidate in scope.
+ * - When the query omitted a directional, accepts one street in any scope, or multiple streets
+ *   when `allowMultiHouseConfirm` is enabled in postcode scope.
+ */
+export function selectDirectionalRelaxedCandidates(
+	queryKey: string,
+	presentStreets: readonly string[],
+	options: { allowMultiHouseConfirm: boolean }
+): DirectionalSelection {
+	if (!presentStreets.length) return { kind: "none" }
+
+	const qSplit = splitStreetEdgeDirectionals(queryKey)
+	const qHasBoth = qSplit.leading !== null && qSplit.trailing !== null
+	const qDir = qSplit.leading ?? qSplit.trailing
+
+	if (qHasBoth) return { kind: "none" }
+
+	if (qDir !== null) {
+		const swapped = qSplit.leading ? `${qSplit.base} ${qSplit.leading}` : `${qSplit.trailing} ${qSplit.base}`
+
+		if (presentStreets.includes(swapped)) {
+			return { kind: "single", street: swapped }
+		}
+
+		if (presentStreets.length === 1 && presentStreets[0] === qSplit.base) {
+			return { kind: "single", street: qSplit.base }
+		}
+
+		return { kind: "none" }
+	}
+
+	if (presentStreets.length === 1) {
+		return { kind: "single", street: presentStreets[0]! }
+	}
+
+	if (options.allowMultiHouseConfirm) {
+		return { kind: "confirm-postcode", streets: presentStreets }
+	}
+
+	return { kind: "none" }
 }
 
 const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
