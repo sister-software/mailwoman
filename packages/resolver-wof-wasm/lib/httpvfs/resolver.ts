@@ -22,7 +22,7 @@ import type { CandidateTable } from "@mailwoman/resolver-wof-sqlite/candidate/sc
 import {
 	CANDIDATE_SKEL_MAX_MATCHED_KEYS,
 	CANDIDATE_SKEL_TABLE,
-	candidatePlaceSkeleton,
+	candidateSkelKey,
 } from "@mailwoman/resolver-wof-sqlite/candidate/skel/keys"
 import {
 	type NameKey,
@@ -78,7 +78,7 @@ interface Conditions {
 	parameters: SQLValue[]
 }
 
-function wordFuzzySimilarity(a: string, b: string): number {
+function candidateWordSimilarity(a: string, b: string): number {
 	return Math.max(jaroWinkler(a, b), levenshteinSimilarity(a, b), weightedEditSimilarity(a, b))
 }
 
@@ -237,14 +237,14 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 		if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
 
 		return keys
-			.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
+			.map((nk) => ({ nk, s: candidateWordSimilarity(nameKey, nk) }))
 			.toSorted((left, right) => right.s - left.s)
 			.slice(0, DEL1_MAX_MATCHED_KEYS)
 			.map((entry) => entry.nk)
 	}
 
 	async #skelMatchedNameKeys(nameKey: NameKey, queryKeyFold: (key: NameKey) => NameKey): Promise<string[]> {
-		const skel = candidatePlaceSkeleton(nameKey)
+		const skel = candidateSkelKey(nameKey)
 
 		if (!skel) return []
 

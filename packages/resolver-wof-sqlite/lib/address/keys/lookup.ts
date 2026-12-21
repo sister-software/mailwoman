@@ -35,7 +35,7 @@ import {
 	probeCanonicalAliasInScopes,
 	probeDirectionalRelaxedInScopes,
 	probePigeonholeEdit1InScope,
-	probeStreetSkeletonInScope,
+	probeStreetSkelInScope,
 	type StreetAggregateRow,
 } from "#address/keys/lookup/recovery"
 import { addressPostcodeKey } from "#address/keys/postcode"
@@ -480,7 +480,7 @@ export class AddressKeyLookup {
 				for (const scope of scopes) {
 					if (!tables.has(scope.skelTable)) continue
 
-					const skelResult = await probeStreetSkeletonInScope(this.#runner, {
+					const skelResult = await probeStreetSkelInScope(this.#runner, {
 						scope,
 						canon,
 						surfaceLocale,

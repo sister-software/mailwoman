@@ -15,7 +15,7 @@ import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 
 import {
-	align4,
+	align4Bytes,
 	buildExactTokenSlots,
 	DEL1_FLAG_HAS_SKELETONS,
 	DEL1_FLAG_U16_OFFSETS,
@@ -26,7 +26,7 @@ import {
 	parseSidecarHeader,
 	parseSidecarV1Sections,
 	parseSidecarV2Sections,
-	writeHashBucketSection,
+	writeBucketSection,
 } from "#fst/del1-sidecar/codec"
 import { FSTMatcher } from "#fst/matcher"
 import type { FSTContinuation, PlaceEntry } from "#fst/types"
@@ -436,17 +436,17 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 
 	const tokenOffsetsStart = DEL1_HEADER_SIZE
 	const tokenStringsStart = tokenOffsetsStart + (tokenCount + 1) * offsetEntrySize
-	const exactSlotsStart = align4(tokenStringsStart + tokenStringBytes)
-	const bucketHashesStart = align4(exactSlotsStart + exactSlotCount * offsetEntrySize)
+	const exactSlotsStart = align4Bytes(tokenStringsStart + tokenStringBytes)
+	const bucketHashesStart = align4Bytes(exactSlotsStart + exactSlotCount * offsetEntrySize)
 	const postingOffsetsStart = bucketHashesStart + bucketCount * 4
-	const postingsStart = align4(postingOffsetsStart + (bucketCount + 1) * offsetEntrySize)
+	const postingsStart = align4Bytes(postingOffsetsStart + (bucketCount + 1) * offsetEntrySize)
 	const postingsEnd = postingsStart + postingCount * postingEntrySize
 
-	const skelHashesStart = includeSkeletons ? align4(postingsEnd) : postingsEnd
+	const skelHashesStart = includeSkeletons ? align4Bytes(postingsEnd) : postingsEnd
 	const skelPostingOffsetsStart = includeSkeletons ? skelHashesStart + skelBucketCount * 4 : postingsEnd
 
 	const skelPostingsStart = includeSkeletons
-		? align4(skelPostingOffsetsStart + (skelBucketCount + 1) * offsetEntrySize)
+		? align4Bytes(skelPostingOffsetsStart + (skelBucketCount + 1) * offsetEntrySize)
 		: postingsEnd
 
 	const totalBytes = includeSkeletons ? skelPostingsStart + skelPostingCount * postingEntrySize : postingsEnd
@@ -490,7 +490,7 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 		}
 	}
 
-	writeHashBucketSection(
+	writeBucketSection(
 		view,
 		sortedHashes,
 		bucketsByHash,
@@ -502,7 +502,7 @@ export function buildFSTDel1Sidecar(source: FSTGraphSource, opts: BuildFSTDel1Si
 	)
 
 	if (includeSkeletons && skelBucketsByHash) {
-		writeHashBucketSection(
+		writeBucketSection(
 			view,
 			sortedSkelHashes,
 			skelBucketsByHash,

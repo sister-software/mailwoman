@@ -12,7 +12,7 @@ import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { CANDIDATE_DEL1_MAX_LENGTH, CANDIDATE_DEL1_TABLE, del1Keys, firstCodePoint } from "#candidate/del1/keys"
 import type { CandidateDatabase } from "#candidate/schema"
-import { CANDIDATE_SKEL_MAX_MATCHED_KEYS, candidatePlaceSkeleton } from "#candidate/skel/keys"
+import { CANDIDATE_SKEL_MAX_MATCHED_KEYS, candidateSkelKey } from "#candidate/skel/keys"
 import type { NameKey } from "#labels/street/normalize"
 
 const DEL1_MAX_MATCHED_KEYS = 128
@@ -83,7 +83,7 @@ export function matchSkeletonNameKeys(
 	queryKeyFold: (key: NameKey) => NameKey,
 	nameKey: NameKey
 ): string[] {
-	const skel = candidatePlaceSkeleton(nameKey)
+	const skel = candidateSkelKey(nameKey)
 
 	if (!skel) return []
 

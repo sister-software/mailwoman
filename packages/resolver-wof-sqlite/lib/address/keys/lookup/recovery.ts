@@ -429,7 +429,7 @@ export async function probePigeonholeEdit1InScope(
  *
  * Abstains (`status: "truncated"`) if the bucket hits `rowCap` or multiple streets match.
  */
-export async function probeStreetSkeletonInScope(
+export async function probeStreetSkelInScope(
 	runner: AddressStatementRunner,
 	options: StreetSkeletonProbeOptions
 ): Promise<ScopedRecoveryOutcome> {

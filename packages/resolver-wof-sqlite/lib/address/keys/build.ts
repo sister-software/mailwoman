@@ -49,7 +49,7 @@ import {
 	createAddressSourceTable,
 	createAddressStreetAliasTable,
 	createAddressStreetCoreTable,
-	createAddressStreetSkeletonTable,
+	createAddressStreetSkelTable,
 	createAddressStreetTable,
 } from "#address/keys/schema"
 import type { AddressRecord } from "#address/record"
@@ -794,7 +794,7 @@ async function writeLookup(
 			}
 
 			for (const table of ADDRESS_STREET_SKEL_TABLES) {
-				await createAddressStreetSkeletonTable(db, table)
+				await createAddressStreetSkelTable(db, table)
 			}
 
 			await createAddressScopedKeyTable(db, "key_subregion")

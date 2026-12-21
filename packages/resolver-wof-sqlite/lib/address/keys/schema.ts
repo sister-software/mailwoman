@@ -385,7 +385,7 @@ export async function createAddressStreetCoreTable(
 /**
  * Creates one multilingual street skeleton table, clustered on `(scope, skel_key, street_canon, street)`.
  */
-export async function createAddressStreetSkeletonTable(
+export async function createAddressStreetSkelTable(
 	db: Kysely<AddressLookupDatabase>,
 	table: AddressStreetSkelTableName
 ): Promise<void> {

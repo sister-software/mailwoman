@@ -27,7 +27,7 @@ const HAS_LETTER_RE = /\p{L}/u
  *
  * Returns `null` when `nameKey` holds no letters or yields a short skeleton.
  */
-export function candidatePlaceSkeleton(nameKey: string): string | null {
+export function candidateSkelKey(nameKey: string): string | null {
 	if (!HAS_LETTER_RE.test(nameKey)) return null
 
 	const skel = placeSkeleton(nameKey)

@@ -75,7 +75,7 @@ export interface ParsedSidecarSections {
 	skelPostingOffsets: Uint16Array | Uint32Array
 }
 
-export function align4(offset: number): number {
+export function align4Bytes(offset: number): number {
 	return (offset + 3) & ~3
 }
 
@@ -149,7 +149,7 @@ function readInt32View(bytes: Uint8Array, view: DataView, byteOffset: number, le
 	return copy
 }
 
-export function writeHashBucketSection(
+export function writeBucketSection(
 	view: DataView,
 	sortedHashes: readonly number[],
 	bucketsByHash: ReadonlyMap<number, readonly number[]>,
@@ -281,17 +281,17 @@ export function parseSidecarV2Sections(
 	const postingEntrySize = usesU16Postings ? 2 : 4
 	const tokenOffsetsStart = FD1_V2_HEADER_SIZE
 	const tokenStringsStart = tokenOffsetsStart + (tokenCount + 1) * offsetEntrySize
-	const exactSlotsStart = align4(tokenStringsStart + tokenStringBytes)
-	const bucketHashesStart = align4(exactSlotsStart + exactSlotCount * offsetEntrySize)
+	const exactSlotsStart = align4Bytes(tokenStringsStart + tokenStringBytes)
+	const bucketHashesStart = align4Bytes(exactSlotsStart + exactSlotCount * offsetEntrySize)
 	const postingOffsetsStart = bucketHashesStart + bucketCount * 4
-	const postingsStart = align4(postingOffsetsStart + (bucketCount + 1) * offsetEntrySize)
+	const postingsStart = align4Bytes(postingOffsetsStart + (bucketCount + 1) * offsetEntrySize)
 	const postingsEnd = postingsStart + postingCount * postingEntrySize
 
-	const skelHashesStart = hasSkeletons ? align4(postingsEnd) : postingsEnd
+	const skelHashesStart = hasSkeletons ? align4Bytes(postingsEnd) : postingsEnd
 	const skelPostingOffsetsStart = hasSkeletons ? skelHashesStart + skelBucketCount * 4 : postingsEnd
 
 	const skelPostingsStart = hasSkeletons
-		? align4(skelPostingOffsetsStart + (skelBucketCount + 1) * offsetEntrySize)
+		? align4Bytes(skelPostingOffsetsStart + (skelBucketCount + 1) * offsetEntrySize)
 		: postingsEnd
 
 	const expectedBytes = hasSkeletons ? skelPostingsStart + skelPostingCount * postingEntrySize : postingsEnd

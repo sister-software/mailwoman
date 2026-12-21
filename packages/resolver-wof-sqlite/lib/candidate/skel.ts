@@ -5,7 +5,7 @@ import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sql, type Kysely } from "kysely"
 
 import { CANDIDATE_DEL1_EXONYM_MIN_POPULATION, CANDIDATE_DEL1_MIN_POPULATION } from "#candidate/del1"
-import { CANDIDATE_SKEL_TABLE, candidatePlaceSkeleton } from "#candidate/skel/keys"
+import { CANDIDATE_SKEL_TABLE, candidateSkelKey } from "#candidate/skel/keys"
 import { hasColumn } from "#sqlite-utils"
 
 const UNCONDITIONAL_PLACETYPES = ["country", "region", "macroregion"] as const
@@ -96,7 +96,7 @@ export async function createCandidateSkel<DB>(db: DatabaseClient<DB>): Promise<C
 			CANDIDATE_DEL1_EXONYM_MIN_POPULATION
 		) as Iterable<{ name_key: string }>) {
 			const nameKey = String(row.name_key)
-			const skel = candidatePlaceSkeleton(nameKey)
+			const skel = candidateSkelKey(nameKey)
 
 			if (!skel) continue
 
