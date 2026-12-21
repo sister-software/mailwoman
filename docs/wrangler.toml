@@ -2,15 +2,12 @@
 #
 # Uses `[assets]` with no `main` Worker script: unlimited free static requests and bandwidth,
 # zero Worker invocation billing, 20,000-file Free cap, and 25 MiB per-file limit.
-#
-# Cutover checklist (requires operator confirmation):
-#   1. Confirm DNS routing for `mailwoman.post` and `mailwoman.sister.software` in the Cloudflare dashboard.
-#   2. Attach custom domain `mailwoman.post` to this Worker (`mailwoman-docs`) and keep `mailwoman.sister.software` redirecting to `mailwoman.post`.
-#   3. Remove `@docusaurus/plugin-client-redirects` from `docs/docusaurus.config.ts` so static HTML meta-refresh stubs do not shadow `static/_redirects`.
-#   4. Switch `.github/workflows/docs-build.yml` deploy job from GitHub Pages to `wrangler deploy --config docs/wrangler.toml`.
+# `.github/workflows/docs-build.yml` builds all locales on the lab runners, stamps inline script
+# SHA-256 hashes into `build/_headers`, and deploys this file from `ubuntu-latest`.
 
 name = "mailwoman-docs"
 compatibility_date = "2026-12-18"
+routes = [{ pattern = "mailwoman.post", custom_domain = true }]
 
 [assets]
 directory = "./build"
