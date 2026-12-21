@@ -34,6 +34,7 @@ import { LicensePolicy, licenseVerdict } from "@mailwoman/license/policy"
 // would evaluate the resolver's module graph on that path.
 import type { BuildCandidateResult } from "@mailwoman/resolver-wof-sqlite/build/candidate"
 import type { CapitalPoint } from "@mailwoman/resolver-wof-sqlite/candidate/capitals"
+import type { CandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
 import type { CandidateOutcomeInputs } from "@mailwoman/resolver-wof-sqlite/candidate/outcomes"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { ResolvedImportance } from "@mailwoman/resolver-wof-sqlite/schema/importance-source"
@@ -258,6 +259,13 @@ export interface BuildOptions {
 	 * @defaultValue `<data-root>/db/wof/wof-polygons.db` or latest `wof-polygons-world*.db` when present.
 	 */
 	boundariesDB?: PathBuilderLike | false
+	/**
+	 * Key folds applied to `candidate.name_key` and recorded in `candidate_key_fold`.
+	 * Readers apply the recorded folds to query keys.
+	 *
+	 * @defaultValue `[CandidateKeyFold.ArabicLetterVariants]`
+	 */
+	keyFolds?: readonly CandidateKeyFold[]
 	onProgress?: (phase: string, message: string) => void
 }
 
@@ -311,7 +319,11 @@ function buildLocalRefusalMessage(refusing: readonly InputTerms[]): string {
 export async function buildCandidate(
 	options: BuildOptions
 ): Promise<BuildCandidateResult & { phaseSeconds: PhaseTiming[] }> {
-	const { buildCandidateTable } = await import("@mailwoman/resolver-wof-sqlite/build/candidate")
+	const [{ buildCandidateTable }, { CandidateKeyFold }] = await Promise.all([
+		import("@mailwoman/resolver-wof-sqlite/build/candidate"),
+		import("@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"),
+	])
+
 	const clock = createPhaseClock()
 
 	// Every progress line also marks its phase on the clock.
@@ -474,6 +486,7 @@ export async function buildCandidate(
 			...(importance ? { importance: importance.path } : {}),
 			...(opts.populationEstimates ? { populationEstimates: true } : {}),
 			...(capitals?.length ? { capitals } : {}),
+			keyFolds: opts.keyFolds ?? [CandidateKeyFold.ArabicLetterVariants],
 			onProgress: opts.onProgress,
 		})
 

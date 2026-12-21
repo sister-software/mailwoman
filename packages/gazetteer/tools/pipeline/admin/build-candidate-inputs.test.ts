@@ -14,6 +14,8 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { CANDIDATE_KEY_FOLD_TABLE, CandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
+import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
@@ -168,4 +170,63 @@ test("buildCandidate with excludeShareAlikeInputs drops ODbL postcode databases 
 
 	expect(message).not.toMatch(/permits no publication/)
 	expect(phases).toContainEqual("input-terms: excluding 1 share-alike database(s): postalcode-ni-osm (ODbL-1.0)")
+})
+
+function buildMinimalArabicAdminDB(path: PathBuilder): void {
+	using db = new DatabaseClient<WOFDatabase>(path)
+
+	db.exec(`
+		CREATE TABLE spr (
+			id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
+			latitude REAL, longitude REAL,
+			min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+			is_current INTEGER, is_deprecated INTEGER
+		);
+		CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER NOT NULL DEFAULT 0);
+		CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+		CREATE TABLE place_abbr (id INTEGER PRIMARY KEY, abbr TEXT);
+		CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+		CREATE TABLE layer_manifest (name TEXT PRIMARY KEY, version TEXT NOT NULL, tier TEXT, license TEXT);
+
+		INSERT INTO layer_manifest VALUES ('admin-fixture', '2026-12-21', 'build-local', 'CC0-1.0');
+		INSERT INTO spr VALUES (100, 'Egypt', 'country', 'EG', 26.8, 30.8, 22.0, 24.7, 31.7, 36.9, -1, 0);
+		INSERT INTO spr VALUES (200, 'القاهرة', 'locality', 'EG', 30.04, 31.24, 29.9, 31.1, 30.2, 31.4, -1, 0);
+		INSERT INTO place_population VALUES (100, 109000000);
+		INSERT INTO place_population VALUES (200, 9540000);
+		INSERT INTO ancestors VALUES (200, 100, 'country');
+	`)
+}
+
+test("buildCandidate passes ArabicLetterVariants key fold by default and writes candidate_key_fold", async () => {
+	const adminDB = root.path("admin-arabic.db")
+	const out = root.path("candidate-arabic.db")
+
+	buildMinimalArabicAdminDB(adminDB)
+
+	await buildCandidate({
+		adminDB,
+		out,
+		postcodeDatabases: [],
+		localityDatabases: [],
+		importanceDB: false,
+		outcomesReposRoot: false,
+		landmarksDB: false,
+		boundariesDB: false,
+	})
+
+	using db = new DatabaseClient<CandidateDatabase>(out, { readOnly: true })
+
+	const folds = (db.prepare(`SELECT fold FROM ${CANDIDATE_KEY_FOLD_TABLE}`).all() as { fold: string }[]).map(
+		(row) => row.fold
+	)
+
+	expect(folds).toEqual([CandidateKeyFold.ArabicLetterVariants])
+
+	const keys = (db.prepare("SELECT name_key FROM candidate WHERE spr_id = 200").all() as { name_key: string }[]).map(
+		(row) => row.name_key
+	)
+
+	// Arabic letter ة folds to ه under ArabicLetterVariants.
+	expect(keys).toContain("القاهره")
+	expect(keys).not.toContain("القاهرة")
 })

@@ -1,0 +1,717 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { LicenseObligation } from "@mailwoman/license/obligations"
+import { describe, expect, it } from "vitest"
+
+import { classifyHeadroomCase } from "#tools/eval-harness/correction/headroom"
+import { summarizeHeadroomAudit, summarizeHeadroomSubset } from "#tools/eval-harness/correction/headroom/summary"
+import {
+	assertNotConfirmSplitPath,
+	classifyScriptDirection,
+	GroundTruthKind,
+	type HeadroomCaseTruth,
+	type HeadroomGeocodeObservation,
+	HeadroomOutcome,
+	ScriptDirection,
+} from "#tools/eval-harness/correction/headroom/types"
+import {
+	AtlasSearchableStatus,
+	CorrectionCategory,
+	type CorrectionEvalCase,
+	FieldChangeKind,
+	TrainingExposureStatus,
+} from "#tools/eval-harness/correction/schema"
+
+function makeEvalCase(
+	overrides: Partial<CorrectionEvalCase> & Pick<CorrectionEvalCase, "caseID" | "input">
+): CorrectionEvalCase {
+	return {
+		source: "headroom-fixture",
+		country: "US",
+		script: "Latin",
+		category: CorrectionCategory.Clean,
+		entityGroupID: `ent:${overrides.caseID}`,
+		linkedAliasGroupIDs: [],
+		acceptableRecordIDs: [],
+		expectAbstain: false,
+		acceptableFieldChanges: [],
+		expectedComponents: null,
+		addressKey: null,
+		atlas_searchable: AtlasSearchableStatus.Unverified,
+		atlasEvidence: null,
+		trainingExposure: TrainingExposureStatus.Unknown,
+		trainingExposureEvidence: null,
+		pinnedSplit: null,
+		notes: null,
+		...overrides,
+	}
+}
+
+function makeTruth(overrides: Partial<HeadroomCaseTruth> = {}): HeadroomCaseTruth {
+	return {
+		wofRecord: null,
+		truthLat: null,
+		truthLon: null,
+		truthGeohash10: null,
+		coordinateToleranceM: null,
+		expectTier: null,
+		expectPlaceName: null,
+		defaultCountry: null,
+		allowedAddressLayerInstalled: false,
+		nearbyAddressRecordFound: null,
+		expectedScopeInCandidateDB: null,
+		...overrides,
+	}
+}
+
+function makeObs(overrides: Partial<HeadroomGeocodeObservation> = {}): HeadroomGeocodeObservation {
+	return {
+		lat: 47.674,
+		lon: -122.1215,
+		countryCode: "US",
+		resolution_tier: "admin",
+		epistemic_status: "designated",
+		coordinate_source: null,
+		hierarchy: [
+			{
+				tag: "locality",
+				value: "Redmond",
+				name: "Redmond",
+				placeID: "wof:101730401",
+				in_winner_lineage: true,
+			},
+		],
+		candidates: [
+			{
+				name: "Redmond",
+				tag: "locality",
+				placetype: "locality",
+				lat: 47.674,
+				lon: -122.1215,
+				countryCode: "US",
+				placeID: "wof:101730401",
+			},
+		],
+		positions: null,
+		unfollowed_components: null,
+		components: { locality: "Redmond", region: "WA" },
+		street: null,
+		house_number: null,
+		postcode: null,
+		locality: "Redmond",
+		region: "WA",
+		standardized: {
+			action: "ACCEPT",
+			basis: "admin",
+			formatted: "REDMOND WA",
+			single_line: "REDMOND WA",
+			components: { locality: "REDMOND", region: "WA" },
+			corrections: [],
+			record_source: {
+				source: "whosonfirst",
+				license: "CC0-1.0",
+				obligations: [],
+			},
+		},
+		latencyMs: 5,
+		...overrides,
+	}
+}
+
+describe("correction/headroom", () => {
+	it("refuses confirm.jsonl by default and allows dev.jsonl or explicit override", () => {
+		expect(() => assertNotConfirmSplitPath("/mnt/mw/eval/correction-splits/v1/confirm.jsonl")).toThrow(
+			/Refusing to read single-use confirmation split/u
+		)
+
+		expect(() => assertNotConfirmSplitPath("CONFIRM.JSONL")).toThrow(/confirm/iu)
+
+		expect(() => assertNotConfirmSplitPath("/mnt/mw/eval/correction-splits/v1/dev.jsonl")).not.toThrow()
+
+		expect(() =>
+			assertNotConfirmSplitPath("/mnt/mw/eval/correction-splits/v1/confirm.jsonl", { allowConfirm: true })
+		).not.toThrow()
+	})
+
+	it("classifies RTL and LTR script directions", () => {
+		expect(classifyScriptDirection("Arabic")).toBe(ScriptDirection.RTL)
+		expect(classifyScriptDirection("Hebrew")).toBe(ScriptDirection.RTL)
+		expect(classifyScriptDirection("Latin")).toBe(ScriptDirection.LTR)
+		expect(classifyScriptDirection("Cyrillic")).toBe(ScriptDirection.LTR)
+		expect(classifyScriptDirection("Han")).toBe(ScriptDirection.LTR)
+	})
+
+	it("classifies every first-failure bucket on WOF record cases", () => {
+		const baseCase = makeEvalCase({
+			caseID: "wof-case",
+			input: "Lagonda, Pennsylvania",
+			country: "US",
+			acceptableRecordIDs: ["wof:420540023"],
+			atlas_searchable: AtlasSearchableStatus.Searchable,
+		})
+
+		const presentTruth = makeTruth({
+			wofRecord: {
+				wofID: 420_540_023,
+				present: true,
+				country: "US",
+				placetype: "locality",
+				name: "Lagonda",
+				lat: 40.15,
+				lon: -80.25,
+			},
+		})
+
+		// 1. pass
+		const passRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				hierarchy: [
+					{ tag: "locality", value: "Lagonda", name: "Lagonda", placeID: "wof:420540023", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "Lagonda",
+						tag: "locality",
+						placetype: "locality",
+						lat: 40.15,
+						lon: -80.25,
+						countryCode: "US",
+						placeID: "wof:420540023",
+					},
+				],
+			}),
+			presentTruth
+		)
+
+		expect(passRes.outcome).toBe(HeadroomOutcome.Pass)
+		expect(passRes.top1Hit).toBe(true)
+		expect(passRes.topKHit).toBe(true)
+		expect(passRes.groundTruthKind).toBe(GroundTruthKind.WOFRecord)
+
+		// 2. missing_record (verified absent from candidate.db)
+		const missingRecordRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({ lat: null, lon: null, candidates: [], hierarchy: [] }),
+			makeTruth({
+				wofRecord: {
+					wofID: 420_540_023,
+					present: false,
+					country: "US",
+					placetype: "locality",
+					name: null,
+					lat: null,
+					lon: null,
+				},
+			})
+		)
+
+		expect(missingRecordRes.outcome).toBe(HeadroomOutcome.MissingRecord)
+		expect(missingRecordRes.top1Hit).toBe(false)
+		expect(missingRecordRes.topKHit).toBe(false)
+
+		// 3. wrong_scope (resolved CO instead of US, acceptable not surfaced in scope)
+		const wrongScopeRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				countryCode: "CO",
+				hierarchy: [
+					{
+						tag: "locality",
+						value: "Pensilvania",
+						name: "Pensilvania",
+						placeID: "wof:421179487",
+						in_winner_lineage: true,
+					},
+				],
+				candidates: [
+					{
+						name: "Pensilvania",
+						tag: "locality",
+						placetype: "locality",
+						lat: 5.38,
+						lon: -75.16,
+						countryCode: "CO",
+						placeID: "wof:421179487",
+					},
+				],
+			}),
+			presentTruth
+		)
+
+		expect(wrongScopeRes.outcome).toBe(HeadroomOutcome.WrongScope)
+		expect(wrongScopeRes.top1Hit).toBe(false)
+		expect(wrongScopeRes.topKHit).toBe(false)
+
+		// 4. missing_top_k_candidate (resolved right country US, reachable record absent from top-K)
+		const missingTopKRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				countryCode: "US",
+				hierarchy: [
+					{
+						tag: "region",
+						value: "Pennsylvania",
+						name: "Pennsylvania",
+						placeID: "wof:85688481",
+						in_winner_lineage: true,
+					},
+				],
+				candidates: [
+					{
+						name: "Pennsylvania",
+						tag: "region",
+						placetype: "region",
+						lat: 40.9,
+						lon: -77.8,
+						countryCode: "US",
+						placeID: "wof:85688481",
+					},
+				],
+			}),
+			presentTruth
+		)
+
+		expect(missingTopKRes.outcome).toBe(HeadroomOutcome.MissingTopKCandidate)
+		expect(missingTopKRes.top1Hit).toBe(false)
+		expect(missingTopKRes.topKHit).toBe(false)
+
+		// 5. ranking_error (acceptable record is in top-K, yet top-1 selected another)
+		const rankingErrRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				countryCode: "US",
+				hierarchy: [
+					{ tag: "locality", value: "Lagonda", name: "Lagonda OH", placeID: "wof:999999", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "Lagonda OH",
+						tag: "locality",
+						placetype: "locality",
+						lat: 39.9,
+						lon: -83.8,
+						countryCode: "US",
+						placeID: "wof:999999",
+					},
+					{
+						name: "Lagonda",
+						tag: "locality",
+						placetype: "locality",
+						lat: 40.15,
+						lon: -80.25,
+						countryCode: "US",
+						placeID: "wof:420540023",
+					},
+				],
+			}),
+			presentTruth
+		)
+
+		expect(rankingErrRes.outcome).toBe(HeadroomOutcome.RankingError)
+		expect(rankingErrRes.top1Hit).toBe(false)
+		expect(rankingErrRes.topKHit).toBe(true)
+
+		// 6. abstention (acceptable record surfaced in candidates yet geocoder returned null coordinate)
+		const abstentionRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				lat: null,
+				lon: null,
+				epistemic_status: "unresolved",
+				hierarchy: [],
+				candidates: [
+					{
+						name: "Lagonda",
+						tag: "locality",
+						placetype: "locality",
+						lat: 40.15,
+						lon: -80.25,
+						countryCode: "US",
+						placeID: "wof:420540023",
+					},
+				],
+			}),
+			presentTruth
+		)
+
+		expect(abstentionRes.outcome).toBe(HeadroomOutcome.Abstention)
+		expect(abstentionRes.top1Hit).toBe(false)
+		expect(abstentionRes.topKHit).toBe(true)
+
+		// 7. incorrect_field_projection (matched top-1 record, yet leaked OSM share-alike or corrupted clean input)
+		const osmLeakRes = classifyHeadroomCase(
+			baseCase,
+			makeObs({
+				hierarchy: [
+					{ tag: "locality", value: "Lagonda", name: "Lagonda", placeID: "wof:420540023", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "Lagonda",
+						tag: "locality",
+						placetype: "locality",
+						lat: 40.15,
+						lon: -80.25,
+						countryCode: "US",
+						placeID: "wof:420540023",
+					},
+				],
+				standardized: {
+					action: "ACCEPT",
+					basis: "admin",
+					formatted: "LAGONDA PA",
+					single_line: "LAGONDA PA",
+					components: { locality: "LAGONDA" },
+					corrections: [],
+					record_source: {
+						source: "openstreetmap:us",
+						license: "ODbL-1.0",
+						obligations: [LicenseObligation.ShareAlike],
+					},
+				},
+			}),
+			presentTruth,
+			{ enforceNoShareAlike: true }
+		)
+
+		expect(osmLeakRes.outcome).toBe(HeadroomOutcome.IncorrectFieldProjection)
+		expect(osmLeakRes.projectionIssueCode).toBe("osm_share_alike_leak")
+		expect(osmLeakRes.top1Hit).toBe(true)
+		expect(osmLeakRes.topKHit).toBe(true)
+	})
+
+	it("classifies coordinate-truth cases using tolerance and nearby address-layer reachability", () => {
+		const messyCase = makeEvalCase({
+			caseID: "messy-streets:1",
+			source: "messy-streets",
+			input: "15860 NE One Microwsoft, Redmond WA",
+			country: "US",
+			category: CorrectionCategory.MixedError,
+		})
+
+		// Pass within 100 m
+		const closeRes = classifyHeadroomCase(
+			messyCase,
+			makeObs({ lat: 47.6421, lon: -122.1369, resolution_tier: "address_point" }),
+			makeTruth({
+				truthLat: 47.642,
+				truthLon: -122.1369,
+				coordinateToleranceM: 100,
+				allowedAddressLayerInstalled: true,
+				nearbyAddressRecordFound: true,
+			})
+		)
+
+		expect(closeRes.outcome).toBe(HeadroomOutcome.Pass)
+		expect(closeRes.within100m).toBe(true)
+		expect(closeRes.within1km).toBe(true)
+
+		// In-scope (>100 m, <25 km) miss where a 220 m address record is present in the loaded layer.
+		const reachableMiss = classifyHeadroomCase(
+			messyCase,
+			makeObs({ lat: 47.674, lon: -122.1215, resolution_tier: "admin" }),
+			makeTruth({
+				truthLat: 47.642,
+				truthLon: -122.1369,
+				coordinateToleranceM: 100,
+				allowedAddressLayerInstalled: true,
+				nearbyAddressRecordFound: true,
+			})
+		)
+
+		expect(reachableMiss.outcome).toBe(HeadroomOutcome.MissingTopKCandidate)
+		expect(reachableMiss.within100m).toBe(false)
+
+		// In-scope miss where no address record exists within 220 m in the loaded layer.
+		const absentMiss = classifyHeadroomCase(
+			messyCase,
+			makeObs({ lat: 47.674, lon: -122.1215, resolution_tier: "admin" }),
+			makeTruth({
+				truthLat: 47.642,
+				truthLon: -122.1369,
+				coordinateToleranceM: 100,
+				allowedAddressLayerInstalled: true,
+				nearbyAddressRecordFound: false,
+			})
+		)
+
+		expect(absentMiss.outcome).toBe(HeadroomOutcome.MissingRecord)
+
+		// Missing required repair on a conflict case -> incorrect_field_projection
+		const conflictCase = makeEvalCase({
+			caseID: "conflict:1",
+			input: "EH1 1AA London",
+			country: "GB",
+			category: CorrectionCategory.MixedError,
+			expectedComponents: { locality: "London", postcode: "EH1 1AA" },
+			acceptableFieldChanges: [{ field: "postcode", from: null, to: null, kind: FieldChangeKind.PostcodeRepair }],
+		})
+
+		const conflictRes = classifyHeadroomCase(
+			conflictCase,
+			makeObs({
+				countryCode: "GB",
+				locality: "London",
+				postcode: "EH1 1AA",
+				hierarchy: [
+					{ tag: "locality", value: "London", name: "London", placeID: "wof:101750367", in_winner_lineage: true },
+				],
+				candidates: [
+					{
+						name: "London",
+						tag: "locality",
+						placetype: "locality",
+						lat: 51.5,
+						lon: -0.1,
+						countryCode: "GB",
+						placeID: "wof:101750367",
+					},
+				],
+			}),
+			makeTruth()
+		)
+
+		expect(conflictRes.outcome).toBe(HeadroomOutcome.IncorrectFieldProjection)
+		expect(conflictRes.projectionIssueCode).toBe("missing_required_postcode_repair")
+
+		// Coordinate within tolerance but below expected address_point tier in an uncovered country.
+		const gbTierMiss = classifyHeadroomCase(
+			makeEvalCase({
+				caseID: "gauntlet:gb-tier-miss",
+				source: "gauntlet-regression",
+				input: "10 Downing Street, London SW1A 2AA",
+				country: "GB",
+			}),
+			makeObs({
+				countryCode: "GB",
+				lat: 51.5034,
+				lon: -0.1276,
+				resolution_tier: "postcode",
+				candidates: [
+					{
+						name: "SW1A 2AA",
+						tag: "postcode",
+						placetype: "postalcode",
+						lat: 51.5034,
+						lon: -0.1276,
+						countryCode: "GB",
+						placeID: "codepoint:1",
+					},
+				],
+			}),
+			makeTruth({
+				truthLat: 51.5034,
+				truthLon: -0.1276,
+				coordinateToleranceM: 2000,
+				expectTier: "address_point",
+				allowedAddressLayerInstalled: false,
+			})
+		)
+
+		expect(gbTierMiss.outcome).toBe(HeadroomOutcome.MissingRecord)
+		expect(gbTierMiss.topKHit).toBe(false)
+
+		// Grid reference tier with empty standardized postal lines still passes
+		const gridRefPass = classifyHeadroomCase(
+			makeEvalCase({
+				caseID: "gauntlet:grid-ref",
+				source: "gauntlet-regression",
+				input: "zfxy:20/-2/931389/412906",
+				country: "JP",
+			}),
+			makeObs({
+				countryCode: null,
+				lat: 35.68,
+				lon: 139.76,
+				resolution_tier: "spatial_id",
+				candidates: [],
+				hierarchy: [],
+				standardized: {
+					action: "ABSTAIN",
+					basis: "input_only",
+					formatted: "",
+					single_line: "",
+					components: {},
+					corrections: [],
+					record_source: null,
+				},
+			}),
+			makeTruth({
+				truthLat: 35.68,
+				truthLon: 139.76,
+				coordinateToleranceM: 100,
+			})
+		)
+
+		expect(gridRefPass.outcome).toBe(HeadroomOutcome.Pass)
+	})
+
+	it("computes Recall@1, Recall@K, and Recall@K - Recall@1 headroom on identical denominators", () => {
+		const presentTruth = makeTruth({
+			wofRecord: { wofID: 1, present: true, country: "US", placetype: "locality", name: "A", lat: 40, lon: -80 },
+		})
+
+		const absentTruth = makeTruth({
+			wofRecord: { wofID: 2, present: false, country: "US", placetype: "locality", name: null, lat: null, lon: null },
+		})
+
+		const rows = [
+			// 2 passes (top1=true, topK=true)
+			classifyHeadroomCase(
+				makeEvalCase({ caseID: "c1", input: "A", acceptableRecordIDs: ["wof:1"] }),
+				makeObs({
+					hierarchy: [{ tag: "locality", value: "A", name: "A", placeID: "wof:1", in_winner_lineage: true }],
+					candidates: [
+						{
+							name: "A",
+							tag: "locality",
+							placetype: "locality",
+							lat: 40,
+							lon: -80,
+							countryCode: "US",
+							placeID: "wof:1",
+						},
+					],
+				}),
+				presentTruth
+			),
+			classifyHeadroomCase(
+				makeEvalCase({ caseID: "c2", input: "A2", acceptableRecordIDs: ["wof:1"] }),
+				makeObs({
+					hierarchy: [{ tag: "locality", value: "A", name: "A", placeID: "wof:1", in_winner_lineage: true }],
+					candidates: [
+						{
+							name: "A",
+							tag: "locality",
+							placetype: "locality",
+							lat: 40,
+							lon: -80,
+							countryCode: "US",
+							placeID: "wof:1",
+						},
+					],
+				}),
+				presentTruth
+			),
+			// 1 ranking_error (top1=false, topK=true)
+			classifyHeadroomCase(
+				makeEvalCase({
+					caseID: "c3",
+					input: "A3",
+					category: CorrectionCategory.MixedError,
+					acceptableRecordIDs: ["wof:1"],
+				}),
+				makeObs({
+					hierarchy: [{ tag: "locality", value: "B", name: "B", placeID: "wof:9", in_winner_lineage: true }],
+					candidates: [
+						{
+							name: "B",
+							tag: "locality",
+							placetype: "locality",
+							lat: 41,
+							lon: -81,
+							countryCode: "US",
+							placeID: "wof:9",
+						},
+						{
+							name: "A",
+							tag: "locality",
+							placetype: "locality",
+							lat: 40,
+							lon: -80,
+							countryCode: "US",
+							placeID: "wof:1",
+						},
+					],
+				}),
+				presentTruth
+			),
+			// 1 missing_top_k_candidate (top1=false, topK=false)
+			classifyHeadroomCase(
+				makeEvalCase({
+					caseID: "c4",
+					input: "A4",
+					script: "Arabic",
+					category: CorrectionCategory.Transliterated,
+					acceptableRecordIDs: ["wof:1"],
+				}),
+				makeObs({
+					hierarchy: [{ tag: "locality", value: "B", name: "B", placeID: "wof:9", in_winner_lineage: true }],
+					candidates: [
+						{
+							name: "B",
+							tag: "locality",
+							placetype: "locality",
+							lat: 41,
+							lon: -81,
+							countryCode: "US",
+							placeID: "wof:9",
+						},
+					],
+				}),
+				presentTruth
+			),
+			// 1 wrong_scope (excluded from routedQueries, included in eligibleQueries)
+			classifyHeadroomCase(
+				makeEvalCase({ caseID: "c5", input: "A5", country: "US", acceptableRecordIDs: ["wof:1"] }),
+				makeObs({
+					countryCode: "CA",
+					hierarchy: [{ tag: "locality", value: "C", name: "C", placeID: "wof:8", in_winner_lineage: true }],
+					candidates: [
+						{
+							name: "C",
+							tag: "locality",
+							placetype: "locality",
+							lat: 45,
+							lon: -75,
+							countryCode: "CA",
+							placeID: "wof:8",
+						},
+					],
+				}),
+				presentTruth
+			),
+			// 1 missing_record (excluded from eligibleQueries and routedQueries)
+			classifyHeadroomCase(
+				makeEvalCase({ caseID: "c6", input: "Missing", acceptableRecordIDs: ["wof:2"] }),
+				makeObs({ lat: null, lon: null, hierarchy: [], candidates: [] }),
+				absentTruth
+			),
+		]
+
+		const subset = summarizeHeadroomSubset(rows)
+
+		expect(subset.totalQueries).toBe(6)
+		expect(subset.eligibleQueries).toBe(5)
+		expect(subset.routedQueries).toBe(4)
+
+		// Shared denominators for Recall@1 vs Recall@K
+		expect(subset.recall.overTotal.denominator).toBe(6)
+		expect(subset.recall.overTotal.top1Hits).toBe(2)
+		expect(subset.recall.overTotal.topKHits).toBe(3)
+		expect(subset.recall.overTotal.headroomCount).toBe(1)
+		expect(subset.recall.overTotal.headroom).toBeCloseTo(1 / 6, 10)
+
+		expect(subset.recall.overEligible.denominator).toBe(5)
+		expect(subset.recall.overEligible.recallAt1).toBeCloseTo(2 / 5, 10)
+		expect(subset.recall.overEligible.recallAtK).toBeCloseTo(3 / 5, 10)
+		expect(subset.recall.overEligible.headroom).toBeCloseTo(1 / 5, 10)
+
+		expect(subset.recall.overRouted.denominator).toBe(4)
+		expect(subset.recall.overRouted.recallAt1).toBeCloseTo(2 / 4, 10)
+		expect(subset.recall.overRouted.recallAtK).toBeCloseTo(3 / 4, 10)
+		expect(subset.recall.overRouted.headroom).toBeCloseTo(1 / 4, 10)
+
+		// Audit summary splits LTR vs RTL and clean vs messy
+		const audit = summarizeHeadroomAudit(rows)
+
+		expect(audit.byScriptDirection.RTL.totalQueries).toBe(1)
+		expect(audit.byScriptDirection.LTR.totalQueries).toBe(5)
+		expect(audit.cleanVsMessy.clean.totalQueries).toBe(4)
+		expect(audit.cleanVsMessy.messyAndError.totalQueries).toBe(2)
+		expect(audit.failureExamples.ranking_error).toHaveLength(1)
+		expect(audit.failureExamples.missing_top_k_candidate).toHaveLength(1)
+	})
+})
