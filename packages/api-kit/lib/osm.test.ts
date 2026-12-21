@@ -290,4 +290,37 @@ describe("createOSMEnumerationDetector", () => {
 			warn.mockRestore()
 		}
 	})
+
+	test("redacts plaintext street names and IP client keys when redact is enabled", () => {
+		const events: OSMEnumerationEvent[] = []
+
+		const detector = createOSMEnumerationDetector({
+			sequentialThreshold: 3,
+			distinctThreshold: 10,
+			redact: true,
+			onFlag: (event) => events.push(event),
+		})
+
+		detector.observe("ip:203.0.113.42", { countryCode: "US", street: "Elm Street", house_number: "1" })
+		detector.observe("ip:203.0.113.42", { countryCode: "US", street: "Elm Street", house_number: "2" })
+		const ipHit = detector.observe("ip:203.0.113.42", { countryCode: "US", street: "Elm Street", house_number: "3" })
+
+		expect(ipHit.flagged).toBe(true)
+		expect(ipHit.event?.street).toMatch(/^redacted:[0-9a-f]{16}$/)
+		expect(ipHit.event?.street).not.toContain("elm")
+		expect(ipHit.event?.clientKey).toMatch(/^ip:redacted:[0-9a-f]{16}$/)
+		expect(ipHit.event?.clientKey).not.toContain("203.0.113.42")
+
+		// Already-fingerprinted auth keys pass through unchanged while street names remain redacted.
+		const authKey = "auth:0123456789abcdef"
+
+		detector.observe(authKey, { countryCode: "US", street: "Elm Street", house_number: "10" })
+		detector.observe(authKey, { countryCode: "US", street: "Elm Street", house_number: "11" })
+		const authHit = detector.observe(authKey, { countryCode: "US", street: "Elm Street", house_number: "12" })
+
+		expect(authHit.flagged).toBe(true)
+		expect(authHit.event?.clientKey).toBe(authKey)
+		expect(authHit.event?.street).toBe(ipHit.event?.street)
+		expect(events).toHaveLength(2)
+	})
 })
