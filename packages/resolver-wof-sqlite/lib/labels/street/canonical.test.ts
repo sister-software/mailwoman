@@ -9,6 +9,11 @@ import {
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
 	parseCanonicalStreetKey,
+	pigeonholeCorePrefixes,
+	pigeonholePrefixLength,
+	prefixUpperBound,
+	readStreetKeyVersion,
+	reverseCodePoints,
 	STREET_KEY_VERSION,
 } from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
@@ -214,7 +219,10 @@ describe("canonicalStreetKey", () => {
 	})
 
 	it("splits expanded Germanic/Dutch fused suffixes and Nordic fused suffixes", () => {
-		expect(STREET_KEY_VERSION).toBe(2)
+		expect(STREET_KEY_VERSION).toBe(3)
+		expect(readStreetKeyVersion(["street_key_version:3"])).toBe(3)
+		expect(readStreetKeyVersion(["street_key_version:2"])).toBe(2)
+		expect(readStreetKeyVersion(undefined)).toBeNull()
 
 		expect(canonicalStreetKey("Kurfürstendamm", DE)).toEqual({
 			key: "promenade kurfursten",
@@ -475,5 +483,69 @@ describe("findBareCoreStreets", () => {
 			exact: [],
 			directionalRelaxed: [],
 		})
+	})
+})
+
+describe("Pigeonhole core prefix theorem", () => {
+	it("covers every substitution, insertion, deletion, and adjacent transposition including midpoint swaps for L >= 5", () => {
+		const cores = ["mainx", "cabestreros", "westheimer", "northeast one microsoft", "kurfursten"]
+
+		const matchesBounds = (target: string, query: string): boolean => {
+			const bounds = pigeonholeCorePrefixes(query)
+
+			if (!bounds) return false
+
+			const revTarget = reverseCodePoints(target)
+
+			const inForward = target >= bounds.forwardPrefix && (bounds.forwardUpper === null || target < bounds.forwardUpper)
+
+			const inReverse =
+				revTarget >= bounds.reversePrefix && (bounds.reverseUpper === null || revTarget < bounds.reverseUpper)
+
+			return inForward || inReverse
+		}
+
+		for (const target of cores) {
+			const chars = Array.from(target)
+
+			expect(pigeonholePrefixLength(chars.length) * 2).toBeLessThan(chars.length)
+
+			// Substitutions at every position (including 0, middle, end).
+			for (let i = 0; i < chars.length; i++) {
+				const sub = chars[i] === "z" ? "q" : "z"
+				const query = chars.slice(0, i).join("") + sub + chars.slice(i + 1).join("")
+
+				expect(matchesBounds(target, query), `sub(${target}, ${i})`).toBe(true)
+			}
+
+			// Insertions at every position.
+			for (let i = 0; i <= chars.length; i++) {
+				const query = chars.slice(0, i).join("") + "x" + chars.slice(i).join("")
+
+				expect(matchesBounds(target, query), `ins(${target}, ${i})`).toBe(true)
+			}
+
+			// Deletions when query remains >= 5 chars.
+			if (chars.length >= 6) {
+				for (let i = 0; i < chars.length; i++) {
+					const query = chars.slice(0, i).join("") + chars.slice(i + 1).join("")
+
+					expect(matchesBounds(target, query), `del(${target}, ${i})`).toBe(true)
+				}
+			}
+
+			// Adjacent transpositions at every position, including midpoint swaps.
+			for (let i = 0; i + 1 < chars.length; i++) {
+				if (chars[i] === chars[i + 1]) continue
+
+				const query = chars.slice(0, i).join("") + chars[i + 1] + chars[i] + chars.slice(i + 2).join("")
+
+				expect(matchesBounds(target, query), `trans(${target}, ${i})`).toBe(true)
+			}
+		}
+
+		expect(pigeonholeCorePrefixes("abcd")).toBeNull()
+		expect(prefixUpperBound("bag")).toBe("bah")
+		expect(reverseCodePoints("a\u{1F30D}bc")).toBe("cb\u{1F30D}a")
 	})
 })

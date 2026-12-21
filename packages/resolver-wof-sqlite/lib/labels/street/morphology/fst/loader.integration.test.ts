@@ -107,7 +107,7 @@ describe("loadStreetMorphologyFST", () => {
 		expect(loaded.matcher.query("rue").accepting.length).toBeGreaterThan(0)
 	})
 
-	it("builds and loads an optional sibling FD1 sidecar under 100 KiB without breaking sidecar-less artifacts", async () => {
+	it("builds and loads an optional sibling FD1 v2 sidecar under 128 KiB without breaking sidecar-less artifacts", async () => {
 		const withoutSidecar = await loadStreetMorphologyFST({ artifactPath })
 		expect(withoutSidecar.del1Sidecar).toBeNull()
 
@@ -117,7 +117,7 @@ describe("loadStreetMorphologyFST", () => {
 		})
 
 		expect(builtWithSidecar.del1Sidecar).toBeDefined()
-		expect(builtWithSidecar.del1Sidecar!.bytes.byteLength).toBeLessThan(102_400)
+		expect(builtWithSidecar.del1Sidecar!.bytes.byteLength).toBeLessThan(131_072)
 
 		const lookup = new BinaryFSTDel1Lookup(builtWithSidecar.del1Sidecar!.bytes)
 		expect(lookup.lookupFuzzyToken("aveneu")).toContain("avenue")

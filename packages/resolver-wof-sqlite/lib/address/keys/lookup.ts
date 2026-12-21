@@ -31,19 +31,23 @@ import {
 	findSingleDirectionalStreet,
 	type FuzzyStreetAliasRow,
 	loadBoundedScopeRows,
+	probeBareCoreInScope,
+	probeCanonicalAliasInScopes,
 	probeDirectionalRelaxedInScopes,
+	probePigeonholeEdit1InScope,
+	probeStreetSkeletonInScope,
 	type StreetAggregateRow,
 } from "#address/keys/lookup/recovery"
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
 import {
 	canonicalStreetKey,
-	findBareCoreStreets,
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
-	hasTrailingParentheticalDisambiguator,
 	MIN_BARE_CORE_LENGTH,
 	MIN_FUZZY_CORE_LENGTH,
+	PIGEONHOLE_RANGE_ROW_CAP,
+	STREET_SKEL_ROW_CAP,
 } from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
@@ -202,6 +206,18 @@ export interface AddressKeyLookupOptions {
 	 * @defaultValue 8
 	 */
 	rowCap?: number
+	/**
+	 * Maximum rows one Pigeonhole prefix range scan reads from `street_core_*` before abstaining.
+	 *
+	 * @defaultValue {@link PIGEONHOLE_RANGE_ROW_CAP}
+	 */
+	fuzzyRangeRowCap?: number
+	/**
+	 * Maximum rows one skeleton bucket lookup reads from `street_skel_*` before abstaining.
+	 *
+	 * @defaultValue {@link STREET_SKEL_ROW_CAP}
+	 */
+	skeletonRowCap?: number
 }
 
 interface StreetAliasRow {
@@ -217,8 +233,6 @@ const SELECT_SCOPED = (table: string, cap: number) =>
 const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
 	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
-const PARENTHETICAL_ALIAS_LIMIT = 16
-
 /**
  * Finds address points by the most precise level a parse states: postcode,
  * then each locality name, then the subregion, then the file's whole region.
@@ -232,15 +246,18 @@ export class AddressKeyLookup {
 	readonly #country: string
 	readonly #locale: StreetLocale
 	readonly #cap: number
+	readonly #fuzzyRangeRowCap: number
+	readonly #skeletonRowCap: number
 
 	/**
-	 * Checks once (lazily, on the first exact miss) which alias and street-aggregate
-	 * tables exist in `lookup.db`, so legacy files built without `street_alias_*` keep
-	 * answering without throwing and exact Step 1 hits issue zero extra queries.
+	 * Checks once (lazily, on the first exact miss) which alias, Pigeonhole core, skeleton,
+	 * and street-aggregate tables exist in `lookup.db`, so legacy files built without
+	 * `street_alias_*`, `street_core_*`, or `street_skel_*` keep answering without throwing
+	 * and exact Step 1 hits issue zero extra queries.
 	 */
 	readonly #optionalTables = memoizeResettable(async (): Promise<ReadonlySet<string>> => {
 		const rows = await this.#runner.query<{ name: string }>(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('key_place', 'street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality', 'street_place')",
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('key_place', 'street_alias_postcode', 'street_alias_locality', 'street_core_postcode', 'street_core_locality', 'street_skel_postcode', 'street_skel_locality', 'street_postcode', 'street_locality', 'street_place')",
 			[]
 		)
 
@@ -248,8 +265,7 @@ export class AddressKeyLookup {
 	})
 
 	/**
-	 * Checks once per open handle whether each `street_alias_*` table defines the
-	 * optional ISO 19160-1 `status` and `superseded_by` columns.
+	 * Checks once per open handle for optional `status` and `superseded_by` columns.
 	 *
 	 * Sealed legacy databases without those columns keep answering unchanged.
 	 */
@@ -257,7 +273,14 @@ export class AddressKeyLookup {
 		const tables = await this.#optionalTables()
 		const columnsByTable = new Map<string, AliasLifecycleColumns>()
 
-		for (const table of ["street_alias_postcode", "street_alias_locality"] as const) {
+		for (const table of [
+			"street_alias_postcode",
+			"street_alias_locality",
+			"street_core_postcode",
+			"street_core_locality",
+			"street_skel_postcode",
+			"street_skel_locality",
+		] as const) {
 			if (!tables.has(table)) continue
 
 			const rows = await this.#runner.query<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`, [])
@@ -277,6 +300,8 @@ export class AddressKeyLookup {
 		this.#country = options.country.toUpperCase()
 		this.#locale = streetLocaleForCountry(options.country)
 		this.#cap = options.rowCap ?? DEFAULT_ADDRESS_KEY_ROW_CAP
+		this.#fuzzyRangeRowCap = options.fuzzyRangeRowCap ?? PIGEONHOLE_RANGE_ROW_CAP
+		this.#skeletonRowCap = options.skeletonRowCap ?? STREET_SKEL_ROW_CAP
 	}
 
 	/**
@@ -322,76 +347,23 @@ export class AddressKeyLookup {
 			const probeNumberForms = this.#probeScopedNumberForms.bind(this)
 			const getAliasColumns = () => this.#aliasColumns()
 
-			// Step 2: canonical-alias via one B-tree seek on `street_alias_postcode` / `street_alias_locality`,
-			// followed by a bounded prefix range seek for trailing parenthetical section disambiguators.
+			// Step 2 probes canonical aliases and trailing parenthetical disambiguators.
 			if (canon.key) {
-				for (const scope of scopes) {
-					if (!tables.has(scope.aliasTable)) continue
+				const aliasAnswer = await probeCanonicalAliasInScopes(this.#runner, {
+					scopes,
+					tables,
+					canon,
+					tried,
+					number,
+					cap: effectiveCap,
+					getAliasColumns,
+					probeNumberForms,
+				})
 
-					const aliasColumns = await this.#aliasColumns()
-					const scopeAliasCols = aliasColumns.get(scope.aliasTable)
-
-					const aliasRows = await this.#runner.query<StreetAliasRow>(
-						`SELECT ${aliasSelectList("street", scopeAliasCols)} FROM ${scope.aliasTable} WHERE scope = ? AND street_canon = ?`,
-						[scope.value, canon.key]
-					)
-
-					for (const aliasRow of orderActiveAliasesFirst(aliasRows)) {
-						const { street } = aliasRow
-
-						if (tried.has(street)) continue
-
-						const hit = await this.#probeScopedNumberForms(
-							scope.keyTable,
-							scope.level,
-							scope.value,
-							street,
-							number,
-							effectiveCap
-						)
-
-						if (hit) {
-							return {
-								...hit,
-								matchedStreet: street,
-								streetMatch: "canonical-alias",
-								...aliasLifecycleMetadata(aliasRow),
-							}
-						}
-					}
-
-					const parentheticalRows = await this.#runner.query<StreetAliasRow & { street_canon: string }>(
-						`SELECT ${aliasSelectList("street_canon, street", scopeAliasCols)} FROM ${scope.aliasTable} WHERE scope = ? AND street_canon >= ? AND street_canon < ? LIMIT ${PARENTHETICAL_ALIAS_LIMIT}`,
-						[scope.value, `${canon.key} (`, `${canon.key} )`]
-					)
-
-					for (const parentheticalRow of orderActiveAliasesFirst(parentheticalRows)) {
-						const { street_canon: streetCanon, street } = parentheticalRow
-
-						if (tried.has(street) || !hasTrailingParentheticalDisambiguator(streetCanon, canon.key)) continue
-
-						const hit = await this.#probeScopedNumberForms(
-							scope.keyTable,
-							scope.level,
-							scope.value,
-							street,
-							number,
-							effectiveCap
-						)
-
-						if (hit) {
-							return {
-								...hit,
-								matchedStreet: street,
-								streetMatch: "canonical-alias",
-								...aliasLifecycleMetadata(parentheticalRow),
-							}
-						}
-					}
-				}
+				if (aliasAnswer) return aliasAnswer
 			}
 
-			// Step 2a probes relaxed directional keys in one batched query per scope.
+			// Step 2a probes relaxed directional keys via `street_core_*` or `street_*`.
 			// It requires one street in scope, or one confirmed house number inside a postcode.
 			if (rules.englishRespellings && scopes.length) {
 				const directionalOutcome = await probeDirectionalRelaxedInScopes(
@@ -399,6 +371,7 @@ export class AddressKeyLookup {
 					scopes,
 					tables,
 					nonEmptyVariants.map((entry) => entry.street),
+					surfaceLocale,
 					number,
 					effectiveCap,
 					probeNumberForms
@@ -409,7 +382,7 @@ export class AddressKeyLookup {
 				if (directionalOutcome.status === "ambiguous") return null
 			}
 
-			// Share one bounded scope scan across Step 2b (exact bare-core) and Step 3 (`fuzzy-edit1`).
+			// Share one bounded legacy scope scan across Step 2b and Step 3 when `street_core_*` is absent.
 			const scopeRowsCache = new Map<string, FuzzyStreetAliasRow[] | null>()
 
 			const loadScopeRows = async (scope: AliasScopeTarget): Promise<FuzzyStreetAliasRow[] | null> => {
@@ -426,66 +399,57 @@ export class AddressKeyLookup {
 				return loaded
 			}
 
-			// Step 2b recovers thoroughfare-less street cores when the scope scan fits under the cap.
-			// It confirms the house number across every candidate and abstains unless one confirms.
+			// Step 2b recovers thoroughfare-less street cores via `street_core_*` when present
+			// or the legacy bounded scope scan otherwise, abstaining on ambiguity or truncation.
 			if (canon.key && canon.thoroughfareClass === null && canon.core.length >= MIN_BARE_CORE_LENGTH) {
 				const allowEdgeDirStrip = rules.canonicalMorphology === "trailing-english"
 				const qSplit = allowEdgeDirStrip ? splitStreetEdgeDirectionals(canon.core) : null
 				const queryOmittedDirectional = !qSplit || (qSplit.leading === null && qSplit.trailing === null)
 
 				for (const scope of scopes) {
-					const scopeRows = await loadScopeRows(scope)
-
-					if (!scopeRows || scopeRows.length > FUZZY_SCOPE_ROW_LIMIT) continue
-
-					const bareCore = findBareCoreStreets(canon, scopeRows, {
-						allowEdgeDirectionalStrip: allowEdgeDirStrip,
+					const bareOutcome = await probeBareCoreInScope(this.#runner, {
+						scope,
+						tables,
+						canon,
+						allowEdgeDirStrip,
+						queryOmittedDirectional,
+						number,
+						cap: effectiveCap,
+						loadLegacyScopeRows: loadScopeRows,
+						getAliasColumns,
+						probeNumberForms,
+						rowCap: this.#fuzzyRangeRowCap,
 					})
 
-					if (bareCore.exact.length) {
-						const exactResult = await confirmUniqueCandidateInScope(
-							scope,
-							bareCore.exact,
-							scopeRows,
-							number,
-							effectiveCap,
-							"bare-core",
-							probeNumberForms
-						)
+					if (bareOutcome.status === "hit") return bareOutcome.answer
 
-						if (exactResult.status === "hit") return exactResult.answer
-
-						if (exactResult.status === "ambiguous") return null
-					}
-
-					if (bareCore.directionalRelaxed.length) {
-						const allowMultiInScope =
-							scope.level === AddressKeyLevel.Postcode ||
-							!queryOmittedDirectional ||
-							bareCore.directionalRelaxed.length === 1
-
-						if (!allowMultiInScope) continue
-
-						const relaxedResult = await confirmUniqueCandidateInScope(
-							scope,
-							bareCore.directionalRelaxed,
-							scopeRows,
-							number,
-							effectiveCap,
-							"bare-core",
-							probeNumberForms
-						)
-
-						if (relaxedResult.status === "hit") return relaxedResult.answer
-
-						if (relaxedResult.status === "ambiguous") return null
-					}
+					if (bareOutcome.status === "ambiguous" || bareOutcome.status === "truncated") return null
 				}
 			}
 
-			// Step 3: scoped 1-edit fuzzy recovery, unique confirmed street only.
-			if (canon.key && canon.core.length >= MIN_FUZZY_CORE_LENGTH) {
+			// Step 3: scoped 1-edit fuzzy recovery via Pigeonhole `street_core_*` range probes
+			// (falling back to the bounded legacy scan on older layers), unique confirmed street only.
+			if (canon.key && [...canon.core].length >= MIN_FUZZY_CORE_LENGTH) {
 				for (const scope of scopes) {
+					if (tables.has(scope.coreTable)) {
+						const pigeonholeResult = await probePigeonholeEdit1InScope(this.#runner, {
+							scope,
+							canon,
+							surfaceLocale,
+							number,
+							cap: effectiveCap,
+							getAliasColumns,
+							probeNumberForms,
+							rowCap: this.#fuzzyRangeRowCap,
+						})
+
+						if (pigeonholeResult.status === "hit") return pigeonholeResult.answer
+
+						if (pigeonholeResult.status === "ambiguous" || pigeonholeResult.status === "truncated") return null
+
+						continue
+					}
+
 					const scopeRows = await loadScopeRows(scope)
 
 					if (!scopeRows || scopeRows.length > FUZZY_SCOPE_ROW_LIMIT) continue
@@ -508,6 +472,29 @@ export class AddressKeyLookup {
 					if (fuzzyResult.status === "hit") return fuzzyResult.answer
 
 					if (fuzzyResult.status === "ambiguous") return null
+				}
+			}
+
+			// Step 3b: multilingual skeleton fallback via `street_skel_*`, abstaining on ambiguity or truncation.
+			if (canon.key && canon.core) {
+				for (const scope of scopes) {
+					if (!tables.has(scope.skelTable)) continue
+
+					const skelResult = await probeStreetSkeletonInScope(this.#runner, {
+						scope,
+						canon,
+						surfaceLocale,
+						tried,
+						number,
+						cap: effectiveCap,
+						getAliasColumns,
+						probeNumberForms,
+						rowCap: this.#skeletonRowCap,
+					})
+
+					if (skelResult.status === "hit") return skelResult.answer
+
+					if (skelResult.status === "ambiguous" || skelResult.status === "truncated") return null
 				}
 			}
 
@@ -800,9 +787,14 @@ export class AddressKeyLookup {
 			}
 
 			if (canon.key && canon.thoroughfareClass === null && canon.core.length >= MIN_BARE_CORE_LENGTH) {
+				const coreTable = level === AddressKeyLevel.Postcode ? "street_core_postcode" : "street_core_locality"
+				const skelTable = level === AddressKeyLevel.Postcode ? "street_skel_postcode" : "street_skel_locality"
+
 				const bareCoreOutcome = await findSingleBareCoreStreet(this.#runner, {
 					streetTable,
 					aliasTable,
+					coreTable,
+					skelTable,
 					level,
 					scope,
 					canon,
@@ -830,6 +822,8 @@ export class AddressKeyLookup {
 				level: AddressKeyLevel.Postcode,
 				keyTable: "key_postcode",
 				aliasTable: "street_alias_postcode",
+				coreTable: "street_core_postcode",
+				skelTable: "street_skel_postcode",
 				streetTable: "street_postcode",
 				value: postcode,
 			})
@@ -844,6 +838,8 @@ export class AddressKeyLookup {
 				level: AddressKeyLevel.Locality,
 				keyTable: "key_locality",
 				aliasTable: "street_alias_locality",
+				coreTable: "street_core_locality",
+				skelTable: "street_skel_locality",
 				streetTable: "street_locality",
 				value: key,
 			})

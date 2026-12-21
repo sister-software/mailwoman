@@ -11,35 +11,15 @@
 
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 
+import {
+	CANDIDATE_KEY_FOLD_SPECS,
+	CANDIDATE_KEY_FOLD_TABLE,
+	type CandidateKeyFold,
+	composeCandidateKeyFold,
+} from "#candidate/key-fold/apply"
 import type { CandidateDatabase } from "#candidate/schema"
-import { type NameKey, withArabicLetterVariantsFolded } from "#labels/street/normalize"
+import type { NameKey } from "#labels/street/normalize"
 import { hasTable } from "#sqlite-utils"
-
-/**
- * The table that lists the folds applied to the artifact's `name_key` column, one row per fold.
- * An artifact without it applies none.
- */
-export const CANDIDATE_KEY_FOLD_TABLE = "candidate_key_fold"
-
-/**
- * The folds a candidate build can apply on top of `normalizeLocalityForKey`.
- */
-export const CandidateKeyFold = {
-	/**
-	 * {@link withArabicLetterVariantsFolded}: hamza, madda and vowel marks dropped,
-	 * `ى` written `ي`, `ة` written `ه`.
-	 */
-	ArabicLetterVariants: "arabic-letter-variants",
-} as const
-
-export type CandidateKeyFold = (typeof CandidateKeyFold)[keyof typeof CandidateKeyFold]
-
-/**
- * The key function of each fold, and the GLOB that selects the keys it can change.
- */
-const FOLDS: Readonly<Record<CandidateKeyFold, { fold: (key: NameKey) => NameKey; glob: string }>> = {
-	[CandidateKeyFold.ArabicLetterVariants]: { fold: withArabicLetterVariantsFolded, glob: "*[؀-ۿ]*" },
-}
 
 /**
  * The counts {@link applyCandidateKeyFold} reports.
@@ -66,7 +46,7 @@ export async function applyCandidateKeyFold(
 	db: DatabaseClient<CandidateDatabase>,
 	foldName: CandidateKeyFold
 ): Promise<CandidateKeyFoldResult> {
-	const { fold, glob } = FOLDS[foldName]
+	const { fold, glob } = CANDIDATE_KEY_FOLD_SPECS[foldName]
 	const sqlName = `mw_key_fold_${foldName.replaceAll("-", "_")}`
 
 	db.function(sqlName, { deterministic: true }, (key) => fold(String(key) as NameKey))
@@ -111,21 +91,5 @@ export function candidateQueryKeyFold(db: DatabaseClient<CandidateDatabase>): (k
 		db.prepare(`SELECT fold FROM ${CANDIDATE_KEY_FOLD_TABLE} ORDER BY fold`).all() as { fold: string }[]
 	).map((row) => row.fold)
 
-	const folds = names.map((name) => {
-		const known = FOLDS[name as CandidateKeyFold]
-
-		if (!known) throw new Error(`candidate.db records the key fold ${name}, which this reader doesn't implement`)
-
-		return known.fold
-	})
-
-	return (key) => {
-		let folded = key
-
-		for (const fold of folds) {
-			folded = fold(folded)
-		}
-
-		return folded
-	}
+	return composeCandidateKeyFold(names)
 }

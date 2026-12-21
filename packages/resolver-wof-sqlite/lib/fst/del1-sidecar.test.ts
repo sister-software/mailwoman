@@ -201,4 +201,135 @@ describe("del1-sidecar", () => {
 			"/mnt/mw/db/wof/fst-street-morphology.del1.bin"
 		)
 	})
+
+	test("serializes optional v2 skeleton buckets and recovers multi-edit phonetic and orthographic tokens", () => {
+		const matcher = buildTestMatcher([
+			{ tokens: ["münchen"], place: makePlace(1, "München", 0.92) },
+			{ tokens: ["københavn"], place: makePlace(2, "København", 0.9) },
+			{ tokens: ["düsseldorf"], place: makePlace(3, "Düsseldorf", 0.86) },
+			{ tokens: ["霞が関"], place: makePlace(4, "霞が関", 0.8) },
+			{ tokens: ["الإسماعيلية"], place: makePlace(5, "الإسماعيلية", 0.82) },
+		])
+
+		const { bytes, stats } = buildFSTDel1Sidecar(matcher, { minTokenLength: 3, includeSkeletons: true })
+		const lookup = new BinaryFSTDel1Lookup(bytes)
+
+		expect(lookup.version).toBe(2)
+		expect(lookup.hasSkeletons).toBe(true)
+		expect(stats.skelBucketCount).toBeGreaterThan(0)
+		expect(stats.skelPostingCount).toBeGreaterThan(0)
+
+		expect(lookup.lookupSkeletonToken("muenchen")).toEqual(["münchen"])
+		expect(lookup.lookupSkeletonToken("koebenhavn")).toEqual(["københavn"])
+		expect(lookup.lookupSkeletonToken("duesseldorf")).toEqual(["düsseldorf"])
+		expect(lookup.lookupSkeletonToken("霞ヶ関")).toEqual(["霞が関"])
+		expect(lookup.lookupSkeletonToken("الاسماعيليه")).toEqual(["الإسماعيلية"])
+		// 1-delete lookup still remains strictly DL <= 1.
+		expect(lookup.lookupFuzzyToken("duesseldorf")).toEqual([])
+	})
+
+	test("loads v2 zero-copy sidecar with 2,000 tokens in under 5 ms and rejects invalid exactSlotCount", () => {
+		const alphabet = "abcdefghijklmnopqrstuvwxyz"
+
+		const alphaTag = (n: number): string => {
+			let v = n
+			let s = ""
+
+			for (let d = 0; d < 4; d++) {
+				s = alphabet[v % 26]! + s
+				v = Math.floor(v / 26)
+			}
+
+			return `place${s}`
+		}
+
+		const entries: Array<{ tokens: string[]; place: PlaceEntry }> = []
+
+		for (let i = 0; i < 2000; i++) {
+			const token = alphaTag(i)
+
+			entries.push({ tokens: [token], place: makePlace(i + 1, token, 0.5) })
+		}
+
+		const matcher = buildTestMatcher(entries)
+		const { bytes } = buildFSTDel1Sidecar(matcher, { includeSkeletons: true })
+
+		const start = performance.now()
+		const lookup = new BinaryFSTDel1Lookup(bytes)
+		const elapsedMs = performance.now() - start
+
+		expect(lookup.tokenCount).toBe(2000)
+		expect(lookup.hasToken(alphaTag(42))).toBe(true)
+		expect(elapsedMs).toBeLessThan(5)
+
+		const badSlots = bytes.slice()
+		new DataView(badSlots.buffer).setUint32(32, 300, true) // not a power of 2
+		expect(() => new BinaryFSTDel1Lookup(badSlots)).toThrow(/exactSlotCount/i)
+	})
+
+	test("reads legacy v1 FD1 sidecar buffers cleanly", () => {
+		// Construct a minimal valid v1 FD1 buffer containing one token ("paris") and its 5 delete hashes.
+		const token = "paris"
+		const tokenBytes = new TextEncoder().encode(token)
+
+		// Compute the 5 distinct 1-delete FNV-1a hashes sorted ascending.
+		const fnv1a = (str: string): number => {
+			let hash = 0x81_1c_9d_c5
+
+			for (let i = 0; i < str.length; i++) {
+				hash ^= str.charCodeAt(i)
+				hash = Math.imul(hash, 0x01_00_01_93)
+			}
+
+			return hash >>> 0
+		}
+
+		const delHashes = Array.from({ length: token.length }, (_, i) => token.slice(0, i) + token.slice(i + 1))
+			.map(fnv1a)
+			.toSorted((a, b) => a - b)
+
+		const totalBytes = 32 + 8 + tokenBytes.byteLength + delHashes.length * 4 + delHashes.length + delHashes.length * 2
+		const buf = new Uint8Array(totalBytes)
+		const view = new DataView(buf.buffer)
+
+		buf.set(DEL1_MAGIC_BYTES, 0)
+		view.setUint16(4, 1, true) // version 1
+		view.setUint16(6, 1, true) // u16 postings
+		view.setUint32(8, 1, true) // tokenCount
+		view.setUint32(12, tokenBytes.byteLength, true)
+		view.setUint32(16, delHashes.length, true) // bucketCount
+		view.setUint32(20, delHashes.length, true) // postingCount
+		view.setUint16(24, 5, true)
+		view.setUint16(26, 40, true)
+		view.setUint16(28, 16, true)
+
+		let pos = 32
+		view.setUint32(pos, 0, true)
+		pos += 4
+		view.setUint32(pos, tokenBytes.byteLength, true)
+		pos += 4
+		buf.set(tokenBytes, pos)
+		pos += tokenBytes.byteLength
+
+		for (const hash of delHashes) {
+			view.setUint32(pos, hash, true)
+			pos += 4
+		}
+
+		buf.fill(1, pos, pos + delHashes.length)
+		pos += delHashes.length
+
+		for (const _hash of delHashes) {
+			view.setUint16(pos, 0, true)
+			pos += 2
+		}
+
+		const lookup = new BinaryFSTDel1Lookup(buf)
+
+		expect(lookup.version).toBe(1)
+		expect(lookup.hasSkeletons).toBe(false)
+		expect(lookup.hasToken("paris")).toBe(true)
+		expect(lookup.lookupFuzzyToken("parsi")).toEqual(["paris"])
+		expect(lookup.lookupSkeletonToken("paris")).toEqual([])
+	})
 })

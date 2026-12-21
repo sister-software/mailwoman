@@ -7,7 +7,12 @@
  */
 
 import { OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { createCandidateDel1 } from "@mailwoman/resolver-wof-sqlite/candidate/del1"
+import { applyCandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold"
+import { CandidateKeyFold } from "@mailwoman/resolver-wof-sqlite/candidate/key-fold/apply"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { createCandidateSkel } from "@mailwoman/resolver-wof-sqlite/candidate/skel"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test, vi } from "vitest"
 
@@ -128,5 +133,74 @@ describe("makeRangePolygonLookup", () => {
 
 		expect(await lookup.get(OVERTURE_POSTAL_ID_BASE + 1)).toBeNull()
 		expect(query).not.toHaveBeenCalled()
+	})
+})
+
+describe("browser/Worker WOFCandidateTableLookup key folds, del1, and skeleton parity", () => {
+	test("recovers Redmund WA, Arabic/Persian folds, prominent exonyms, and multilingual skeletons identically to Node", async () => {
+		const db = trackDatabase(DatabaseClient.temp<CandidateDatabase>())
+
+		db.exec(`
+			CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT);
+			INSERT INTO country_codes VALUES (1, 'US'), (2, 'DE'), (3, 'DK'), (4, 'EG'), (5, 'JP'), (6, 'AF');
+			CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT);
+			INSERT INTO placetype_codes VALUES (1, 'locality');
+			CREATE TABLE candidate (
+				name_key TEXT NOT NULL, country_id INTEGER NOT NULL, region_id INTEGER NOT NULL,
+				placetype_id INTEGER NOT NULL, neg_rank REAL NOT NULL, spr_id INTEGER NOT NULL,
+				name TEXT, latitude REAL, longitude REAL, min_lat REAL, min_lon REAL, max_lat REAL, max_lon REAL,
+				population INTEGER, is_primary INTEGER,
+				PRIMARY KEY (name_key, country_id, region_id, placetype_id, neg_rank, spr_id)
+			) WITHOUT ROWID;
+		`)
+
+		const insert = db.prepare(
+			"INSERT INTO candidate (name_key, country_id, region_id, placetype_id, neg_rank, spr_id, name, latitude, longitude, population, is_primary) " +
+				"VALUES (?, ?, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
+		)
+
+		insert.run(normalizeLocalityForKey("Redmond"), 1, -4.86, 101_729_803, "Redmond", 47.674, -122.1215, 73_256, 1)
+		insert.run(normalizeLocalityForKey("Munich"), 2, -6.17, 101_748_779, "Munich", 48.1351, 11.582, 1_488_202, 1)
+		insert.run(normalizeLocalityForKey("München"), 2, -6.17, 101_748_779, "Munich", 48.1351, 11.582, 1_488_202, 0)
+		insert.run(normalizeLocalityForKey("København"), 3, -5.8, 101_748_001, "København", 55.6761, 12.5683, 638_117, 1)
+		insert.run(normalizeLocalityForKey("الإسماعيلية"), 4, -5.6, 101_800_001, "الإسماعيلية", 30.5965, 32.2715, 400_000, 1)
+		insert.run(normalizeLocalityForKey("霞が関"), 5, -5, 101_900_001, "霞が関", 35.675, 139.751, 100_000, 1)
+		insert.run(normalizeLocalityForKey("کابل"), 6, -6.6, 101_910_001, "کابل", 34.5553, 69.2075, 4_000_000, 1)
+
+		await applyCandidateKeyFold(db, CandidateKeyFold.ArabicLetterVariants)
+		await createCandidateDel1(db)
+		await createCandidateSkel(db)
+
+		const lk = new WOFCandidateTableLookup(stubRangeDatabase(db))
+
+		const redmund = await lk.findPlace({
+			text: "Redmund",
+			placetype: "locality",
+			country: "US",
+			bbox: { minLat: 45.54, maxLat: 49, minLon: -124.85, maxLon: -116.91 },
+		})
+
+		expect(redmund[0]?.name).toBe("Redmond")
+		expect(redmund[0]?.exactMatch).toBe(false)
+
+		const ismailia = await lk.findPlace({ text: "الاسماعيليه", placetype: "locality", country: "EG" })
+		expect(ismailia[0]?.name).toBe("الإسماعيلية")
+		expect(ismailia[0]?.exactMatch).toBe(true)
+
+		const kabul = await lk.findPlace({ text: "كابل", placetype: "locality", country: "AF" })
+		expect(kabul[0]?.name).toBe("کابل")
+		expect(kabul[0]?.exactMatch).toBe(true)
+
+		const muenchen = await lk.findPlace({ text: "Muenchen", placetype: "locality", country: "DE" })
+		expect(muenchen[0]?.name).toBe("Munich")
+		expect(muenchen[0]?.exactMatch).toBe(false)
+
+		const koebenhavn = await lk.findPlace({ text: "Koebenhavn", placetype: "locality", country: "DK" })
+		expect(koebenhavn[0]?.name).toBe("København")
+		expect(koebenhavn[0]?.exactMatch).toBe(false)
+
+		const kasumi = await lk.findPlace({ text: "霞ヶ関", placetype: "locality", country: "JP" })
+		expect(kasumi[0]?.name).toBe("霞が関")
+		expect(kasumi[0]?.exactMatch).toBe(false)
 	})
 })

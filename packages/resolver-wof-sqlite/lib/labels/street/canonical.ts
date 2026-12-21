@@ -16,6 +16,7 @@ import {
 	type ThoroughfareClass,
 	thoroughfareClassOf,
 } from "@mailwoman/codex/labels/street/thoroughfare-classes"
+import { foldLatinNonNFKD } from "@mailwoman/codex/names/script-folds"
 import { AbbreviationToDirectional } from "@mailwoman/codex/us"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 
@@ -29,20 +30,16 @@ import {
 } from "#labels/street/normalize"
 
 /**
- * Schema version of {@link canonicalStreetKey}'s `street_canon` output.
+ * Schema version of {@link canonicalStreetKey}'s `street_canon` and index output.
  *
- * Version `1` covered the initial 9 thoroughfare classes (with `lane` and `court` pooled in `alley`)
- * and 14 Germanic fused suffixes.
- * Version `2` expands the English, European, Nordic, and Indic thoroughfare classes,
- * splits `lane` and `court` out of `alley`, expands Germanic fused suffixes, adds Nordic
- * fused-suffix splitting, and adds multilingual surface routing for `BE`, `CH`, `CA`, and `IN`.
+ * Version `1` covered 9 classes, and version `2` added European, Nordic, and Indic classes.
+ * Version `3` adds `street_core_*`, `street_skel_*`, and non-NFKD Latin folding.
  *
- * Keyed address-layer builders stamp `street_key_version:${STREET_KEY_VERSION}` into
- * `layer_manifest.transformations` so readers and rebuild pipelines detect key-version mismatches.
+ * Builders stamp `street_key_version:${STREET_KEY_VERSION}` into `layer_manifest`.
  *
  * @public
  */
-export const STREET_KEY_VERSION = 2 as const
+export const STREET_KEY_VERSION = 3 as const
 
 /**
  * Transformation stamp prefix written into `layer_manifest.transformations` for canonical street keys.
@@ -52,11 +49,46 @@ export const STREET_KEY_VERSION = 2 as const
 export const STREET_KEY_VERSION_TRANSFORMATION_PREFIX = "street_key_version:" as const
 
 /**
- * Maximum distinct streets in one postcode or locality scope that scoped 1-edit fuzzy lookup scans.
+ * Parses the integer street-key schema version from `layer_manifest.transformations`,
+ * returning `null` when the manifest predates versioned street keys.
  *
- * Scopes above this cap abstain so lookups remain sub-millisecond.
+ * @public
+ */
+export function readStreetKeyVersion(transformations: readonly string[] | undefined): number | null {
+	if (!transformations) return null
+
+	for (const entry of transformations) {
+		if (!entry.startsWith(STREET_KEY_VERSION_TRANSFORMATION_PREFIX)) continue
+
+		const parsed = Number.parseInt(entry.slice(STREET_KEY_VERSION_TRANSFORMATION_PREFIX.length), 10)
+
+		if (Number.isSafeInteger(parsed) && parsed > 0) return parsed
+	}
+
+	return null
+}
+
+/**
+ * Maximum streets scanned by legacy linear 1-edit lookup when `street_core_*` is absent.
  */
 export const FUZZY_SCOPE_ROW_LIMIT = 1500
+
+/**
+ * Maximum rows one Pigeonhole prefix range scan reads from `street_core_*` before abstaining.
+ *
+ * Any range probe that returns more than this cap is treated as truncated and abstains,
+ * because a truncated candidate list cannot prove uniqueness.
+ *
+ * @public
+ */
+export const PIGEONHOLE_RANGE_ROW_CAP = 256
+
+/**
+ * Maximum rows one skeleton bucket lookup reads from `street_skel_*` before abstaining.
+ *
+ * @public
+ */
+export const STREET_SKEL_ROW_CAP = 128
 
 /**
  * Minimum character length of the proper-name core required before 1-edit fuzzy recovery activates.
@@ -314,19 +346,14 @@ const MIN_TOKENS_FOR_TWO_WORD_LEAD_TYPE = 3
  * so elisions such as `d'Enric` tokenize as `["d", "enric"]`.
  */
 function canonicalFoldTokens(streetRaw: string): string[] {
-	const cleaned = streetRaw
-		// Normalize Spanish `P.º` before stripping periods so it stays `po` (`paseo`) rather than `p o`.
-		.replaceAll(/([pP])\.º/gu, "$1o")
+	const cleaned = foldLatinNonNFKD(
+		streetRaw
+			// Normalize Spanish `P.º` before stripping periods so it stays `po` (`paseo`) rather than `p o`.
+			.replaceAll(/([pP])\.º/gu, "$1o")
+	)
 		.normalize("NFKD")
 		.replaceAll(/[\u0300-\u036F]/gu, "")
 		.toLowerCase()
-		.replaceAll("ß", "ss")
-		.replaceAll("ł", "l")
-		.replaceAll("đ", "d")
-		.replaceAll("ð", "d")
-		.replaceAll("ø", "o")
-		.replaceAll("æ", "ae")
-		.replaceAll("œ", "oe")
 		.replaceAll(/['’‘`ʻʼ/.,-]+/gu, " ")
 		.replaceAll(/\s+/gu, " ")
 		.trim()
@@ -669,4 +696,92 @@ export function hasTrailingParentheticalDisambiguator(streetCanon: string, baseC
 	const inner = streetCanon.slice(prefix.length, -1).trim()
 
 	return inner.length > 0 && !inner.includes("(") && !inner.includes(")")
+}
+
+const MAX_UNICODE_CODE_POINT = 0x10_ff_ff
+const SURROGATE_START = 0xd8_00
+const SURROGATE_AFTER_END = 0xe0_00
+
+/**
+ * Reverses `text` by Unicode code points without splitting surrogate pairs.
+ *
+ * Used for `rev_flag = 1` keys in `street_core_postcode` and `street_core_locality`.
+ *
+ * @public
+ */
+export function reverseCodePoints(text: string): string {
+	return Array.from(text).toReversed().join("")
+}
+
+/**
+ * Computes the Pigeonhole prefix length `floor((L - 1) / 2)` for `coreLength` code points.
+ *
+ * Because `2k < L`, every 1-edit Damerau-Levenshtein operation leaves either the first `k`
+ * or the last `k` code points untouched, including midpoint transpositions.
+ *
+ * @public
+ */
+export function pigeonholePrefixLength(coreLength: number): number {
+	return Math.floor((coreLength - 1) / 2)
+}
+
+/**
+ * Computes the exclusive UTF-8 scalar-value upper bound for `col >= prefix AND col < upper`.
+ *
+ * Returns `null` when every code point in `prefix` equals `U+10FFFF`.
+ *
+ * @public
+ */
+export function prefixUpperBound(prefix: string): string | null {
+	const chars = Array.from(prefix)
+
+	for (let i = chars.length - 1; i >= 0; i--) {
+		const cp = chars[i]!.codePointAt(0)!
+
+		if (cp < MAX_UNICODE_CODE_POINT) {
+			const next = cp + 1 === SURROGATE_START ? SURROGATE_AFTER_END : cp + 1
+
+			return chars.slice(0, i).join("") + String.fromCodePoint(next)
+		}
+	}
+
+	return null
+}
+
+/**
+ * Forward and reverse Pigeonhole prefix range bounds for querying `street_core_*` on `core`.
+ */
+export interface PigeonholePrefixBounds {
+	forwardPrefix: string
+	forwardUpper: string | null
+	reversePrefix: string
+	reverseUpper: string | null
+}
+
+/**
+ * Computes forward (`rev_flag = 0`) and reverse (`rev_flag = 1`) prefix bounds for `core`.
+ *
+ * Returns `null` when `core` has fewer than {@link MIN_FUZZY_CORE_LENGTH} code points.
+ *
+ * @public
+ */
+export function pigeonholeCorePrefixes(core: string): PigeonholePrefixBounds | null {
+	const chars = Array.from(core)
+
+	if (chars.length < MIN_FUZZY_CORE_LENGTH) return null
+
+	const k = pigeonholePrefixLength(chars.length)
+	const forwardPrefix = chars.slice(0, k).join("")
+
+	const reversePrefix = chars
+		.slice(chars.length - k)
+		.toReversed()
+		.join("")
+
+	return {
+		forwardPrefix,
+		forwardUpper: prefixUpperBound(forwardPrefix),
+		reversePrefix,
+		reverseUpper: prefixUpperBound(reversePrefix),
+	}
 }

@@ -108,6 +108,34 @@ export interface AddressStreetAliasTable {
 }
 
 /**
+ * One Pigeonhole forward/reverse core row under one scope (`rev_flag = 0` forward, `1` reversed),
+ * clustered on `(scope, rev_flag, core_key, street_canon, street)` for bounded 1-edit range probes.
+ */
+export interface AddressStreetCoreTable {
+	scope: string
+	rev_flag: number
+	core_key: string
+	street_canon: string
+	street: string
+	status?: AddressLifecycleStatus | null
+	superseded_by?: string | null
+}
+
+/**
+ * One multilingual street skeleton row under one scope.
+ *
+ * Maps a phonetic or orthographic skeleton of the proper-name core to `(street_canon, street)`.
+ */
+export interface AddressStreetSkeletonTable {
+	scope: string
+	skel_key: string
+	street_canon: string
+	street: string
+	status?: AddressLifecycleStatus | null
+	superseded_by?: string | null
+}
+
+/**
  * The `lookup.db` schema, for `new DatabaseClient<AddressLookupDatabase>(...)`,
  * with the layer interface's `layer_manifest` and `layer_coverage` tables.
  */
@@ -123,6 +151,10 @@ export interface AddressLookupDatabase extends layerschemadatabase {
 	street_place: AddressStreetTable
 	street_alias_postcode: AddressStreetAliasTable
 	street_alias_locality: AddressStreetAliasTable
+	street_core_postcode: AddressStreetCoreTable
+	street_core_locality: AddressStreetCoreTable
+	street_skel_postcode: AddressStreetSkeletonTable
+	street_skel_locality: AddressStreetSkeletonTable
 }
 
 /**
@@ -148,6 +180,21 @@ export type AddressStreetTableName = (typeof ADDRESS_STREET_TABLES)[number]
 export const ADDRESS_STREET_ALIAS_TABLES = ["street_alias_postcode", "street_alias_locality"] as const
 
 export type AddressStreetAliasTableName = (typeof ADDRESS_STREET_ALIAS_TABLES)[number]
+
+/**
+ * The Pigeonhole forward/reverse core tables, one per scoped level used for bare-core
+ * and bounded `fuzzy-edit1` range probes past 1,500 streets.
+ */
+export const ADDRESS_STREET_CORE_TABLES = ["street_core_postcode", "street_core_locality"] as const
+
+export type AddressStreetCoreTableName = (typeof ADDRESS_STREET_CORE_TABLES)[number]
+
+/**
+ * The multilingual street skeleton tables, one per scoped level used for phonetic/orthographic fallback.
+ */
+export const ADDRESS_STREET_SKEL_TABLES = ["street_skel_postcode", "street_skel_locality"] as const
+
+export type AddressStreetSkelTableName = (typeof ADDRESS_STREET_SKEL_TABLES)[number]
 
 /**
  * One address point's full record, kept apart from the lookup file.
@@ -310,6 +357,47 @@ export async function createAddressStreetAliasTable(
 		.addColumn("status", "text")
 		.addColumn("superseded_by", "text")
 		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "street_canon", "street"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
+
+/**
+ * Creates one Pigeonhole core table, clustered on `(scope, rev_flag, core_key, street_canon, street)`.
+ */
+export async function createAddressStreetCoreTable(
+	db: Kysely<AddressLookupDatabase>,
+	table: AddressStreetCoreTableName
+): Promise<void> {
+	await db.schema
+		.createTable(table)
+		.addColumn("scope", "text", (c) => c.notNull())
+		.addColumn("rev_flag", "integer", (c) => c.notNull())
+		.addColumn("core_key", "text", (c) => c.notNull())
+		.addColumn("street_canon", "text", (c) => c.notNull())
+		.addColumn("street", "text", (c) => c.notNull())
+		.addColumn("status", "text")
+		.addColumn("superseded_by", "text")
+		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "rev_flag", "core_key", "street_canon", "street"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
+
+/**
+ * Creates one multilingual street skeleton table, clustered on `(scope, skel_key, street_canon, street)`.
+ */
+export async function createAddressStreetSkeletonTable(
+	db: Kysely<AddressLookupDatabase>,
+	table: AddressStreetSkelTableName
+): Promise<void> {
+	await db.schema
+		.createTable(table)
+		.addColumn("scope", "text", (c) => c.notNull())
+		.addColumn("skel_key", "text", (c) => c.notNull())
+		.addColumn("street_canon", "text", (c) => c.notNull())
+		.addColumn("street", "text", (c) => c.notNull())
+		.addColumn("status", "text")
+		.addColumn("superseded_by", "text")
+		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "skel_key", "street_canon", "street"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
 }

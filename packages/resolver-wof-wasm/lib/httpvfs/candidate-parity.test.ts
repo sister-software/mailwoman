@@ -72,13 +72,60 @@ describe.skipIf(!present)("Node↔browser candidate parity over the real artifac
 		expect(browserHits[0]?.exactMatch).toBe(true)
 	})
 
-	// A misspelling holds no exact row, so only Node's fuzzy tier can answer it.
-	test("'Philadelpia' — the one structural divergence: Node's fuzzy tier answers, the browser abstains", async () => {
+	// Both Node and browser/Worker now read `candidate_del1` and recover misspellings identically.
+	test("'Philadelpia' — both readers recover Philadelphia through candidate_del1 with exactMatch: false", async () => {
 		const nodeHits = await node!.findPlace({ text: "Philadelpia", placetype: "locality", limit: 5 })
 		const browserHits = await browser!.findPlace({ text: "Philadelpia", placetype: "locality", limit: 5 })
 
 		expect(nodeHits.length).toBeGreaterThan(0)
-		expect(nodeHits.every((h) => h.exactMatch !== true)).toBe(true)
-		expect(browserHits).toEqual([])
+		expect(browserHits.length).toBeGreaterThan(0)
+		expect(Number(browserHits[0]?.id)).toBe(Number(nodeHits[0]?.id))
+		expect(browserHits[0]?.exactMatch).toBe(false)
+		expect(nodeHits[0]?.exactMatch).toBe(false)
+	})
+
+	test("'Redmund' in WA — both readers recover Redmond, WA identically", async () => {
+		const waBbox = { minLat: 45.54, maxLat: 49, minLon: -124.85, maxLon: -116.91 }
+
+		const nodeHits = await node!.findPlace({
+			text: "Redmund",
+			placetype: "locality",
+			country: "US",
+			bbox: waBbox,
+			limit: 5,
+		})
+
+		const browserHits = await browser!.findPlace({
+			text: "Redmund",
+			placetype: "locality",
+			country: "US",
+			bbox: waBbox,
+			limit: 5,
+		})
+
+		expect(nodeHits[0]?.name).toBe("Redmond")
+		expect(browserHits[0]?.name).toBe("Redmond")
+		expect(Number(browserHits[0]?.id)).toBe(Number(nodeHits[0]?.id))
+		expect(browserHits[0]?.exactMatch).toBe(false)
+		expect(nodeHits[0]?.exactMatch).toBe(false)
+	})
+
+	test("Arabic letter-variant folds resolve identically through Node and browser/Worker when candidate_key_fold is present", async () => {
+		const hasFold = raw!
+			.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'candidate_key_fold' LIMIT 1")
+			.get()
+
+		if (!hasFold) return
+
+		for (const query of ["الإسماعيلية", "الاسماعيليه", "الوادى الجديد", "الوادي الجديد"]) {
+			const nodeHits = await node!.findPlace({ text: query, limit: 5 })
+			const browserHits = await browser!.findPlace({ text: query, limit: 5 })
+
+			expect(browserHits, query).toHaveLength(nodeHits.length)
+
+			if (nodeHits.length) {
+				expect(Number(browserHits[0]?.id), query).toBe(Number(nodeHits[0]?.id))
+			}
+		}
 	})
 })
