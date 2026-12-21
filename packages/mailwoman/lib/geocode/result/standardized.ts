@@ -9,7 +9,7 @@
 
 import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
-import { PostalStandard, standardizeComponents } from "@mailwoman/codex/address/standardize"
+import { PostalStandard } from "@mailwoman/codex/address/standardize"
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
@@ -24,21 +24,18 @@ import {
 	type StandardizedProjectionIssue,
 	type StandardizedRecordSource,
 } from "@mailwoman/core/geocode"
-import type {
-	AddressLifecycleStatus,
-	AddressPointRecord,
-	NumberMatchKind,
-	PostcodeMatchKind,
-	StreetMatchKind,
-} from "@mailwoman/core/resolver"
+import type { AddressPointRecord } from "@mailwoman/core/resolver"
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import { assertOSMStandardizationAccepted } from "@mailwoman/license/refusals"
-import { addressPostcodeKey } from "@mailwoman/resolver-wof-sqlite/address/keys/postcode"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
+
 import {
-	normalizeLocalityForKey,
-	normalizeStreetForKeyLocale,
-} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+	type AddressPointMetadataView,
+	correctionReasonFor,
+	fieldsSemanticallyDiffer,
+	localityMatchesRecordNames,
+	localityWasRecoveredByFuzzy,
+	runStandardization,
+} from "#geocode/result/standardized/matching"
 
 /**
  * Options controlling {@link buildStandardizedProjection}.
@@ -64,17 +61,6 @@ export interface StandardizedProjectionOptions {
 	 * Optional ISO 3166-1 alpha-2 country hint used when the resolved result lacks `countryCode`.
 	 */
 	country?: string | null
-}
-
-interface AddressPointMetadataView {
-	record?: AddressPointRecord
-	number_match?: NumberMatchKind
-	street_match?: StreetMatchKind
-	unit_matched?: boolean
-	postcode_match?: PostcodeMatchKind
-	neighbor_suburb?: boolean
-	matched_status?: AddressLifecycleStatus
-	current_street?: string
 }
 
 const STREET_SUBPART_TAGS: ReadonlySet<ComponentTag> = new Set([
@@ -146,190 +132,6 @@ function buildInputComponentDict(result: GeocodeResult, collapseStreetParts: boo
 	}
 
 	return dict
-}
-
-function fallbackFormatComponents(components: ComponentDict): {
-	lines: string[]
-	formatted: string
-	singleLine: string
-} {
-	const line1 = [
-		components.house_number,
-		components.street_prefix,
-		components.street_prefix_particle,
-		components.street,
-		components.street_suffix,
-		components.unit,
-	]
-		.filter((part): part is string => Boolean(part?.trim()))
-		.join(" ")
-
-	const line2 = [components.dependent_locality, components.locality, components.region, components.postcode]
-		.filter((part): part is string => Boolean(part?.trim()))
-		.join(" ")
-
-	const lines = [components.venue, line1, line2, components.country].filter((line): line is string =>
-		Boolean(line?.trim())
-	)
-
-	return {
-		lines,
-		formatted: lines.join("\n"),
-		singleLine: lines.join(" "),
-	}
-}
-
-function runStandardization(
-	components: ComponentDict,
-	country: string,
-	standard: PostalStandard
-): {
-	components: ComponentDict
-	lines: string[]
-	formatted: string
-	singleLine: string
-	resolvedStandard: PostalStandard
-	changes: readonly { field: ComponentTag; before: string; after: string; reason: string }[]
-	issues: StandardizedProjectionIssue[]
-} {
-	if (!country) {
-		const fallback = fallbackFormatComponents(components)
-
-		return {
-			components: { ...components },
-			lines: fallback.lines,
-			formatted: fallback.formatted,
-			singleLine: fallback.singleLine,
-			resolvedStandard: standard,
-			changes: [],
-			issues: [],
-		}
-	}
-
-	const multi = standardizeComponents(components, country, { standard })
-	const single = standardizeComponents(components, country, { standard, singleLine: true })
-
-	return {
-		components: multi.components,
-		lines: [...multi.lines],
-		formatted: multi.formatted,
-		singleLine: single.formatted,
-		resolvedStandard: multi.resolvedStandard,
-		changes: multi.changes,
-		issues: multi.issues.map((issue) => ({ ...issue })),
-	}
-}
-
-function fieldsSemanticallyDiffer(
-	field: ComponentTag,
-	inputValue: string,
-	canonicalValue: string,
-	country: string,
-	apMeta: AddressPointMetadataView | null
-): boolean {
-	if (inputValue === canonicalValue) return false
-
-	switch (field) {
-		case "street": {
-			if (apMeta?.current_street) return true
-
-			const locale = streetLocaleForCountry(country)
-			const leftKey = normalizeStreetForKeyLocale(inputValue, locale)
-			const rightKey = normalizeStreetForKeyLocale(canonicalValue, locale)
-
-			if (leftKey && rightKey && leftKey !== rightKey) return true
-
-			return (
-				apMeta?.street_match === "fuzzy-edit1" ||
-				apMeta?.street_match === "bare-core" ||
-				apMeta?.street_match === "directional-relaxed" ||
-				apMeta?.street_match === "canonical-alias"
-			)
-		}
-
-		case "locality":
-		case "dependent_locality": {
-			const leftKey = normalizeLocalityForKey(inputValue)
-			const rightKey = normalizeLocalityForKey(canonicalValue)
-
-			return leftKey !== rightKey
-		}
-
-		case "postcode": {
-			const leftKey = addressPostcodeKey(country, inputValue)
-			const rightKey = addressPostcodeKey(country, canonicalValue)
-
-			if (leftKey && rightKey) return leftKey !== rightKey
-
-			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
-		}
-
-		case "region":
-		case "country":
-			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
-
-		case "house_number":
-			return (
-				apMeta?.number_match === "respelled" && inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
-			)
-
-		default:
-			return inputValue.trim().toLowerCase() !== canonicalValue.trim().toLowerCase()
-	}
-}
-
-function correctionReasonFor(
-	field: ComponentTag,
-	wasAbsent: boolean,
-	basis: StandardizationBasis,
-	apMeta: AddressPointMetadataView | null
-): { kind: FieldCorrection["kind"]; reason: string } {
-	if (wasAbsent) {
-		return {
-			kind: "enrichment",
-			reason: basis === "address_point" ? `register_${field}_enrichment` : `${basis}_${field}_enrichment`,
-		}
-	}
-
-	if (field === "street") {
-		if (apMeta?.current_street) {
-			return { kind: "alias", reason: "street_alias_superseded" }
-		}
-
-		if (apMeta?.street_match === "fuzzy-edit1") return { kind: "semantic", reason: "street_fuzzy_edit1" }
-
-		if (apMeta?.street_match === "bare-core") return { kind: "semantic", reason: "street_bare_core" }
-
-		if (apMeta?.street_match === "directional-relaxed")
-			return { kind: "semantic", reason: "street_directional_relaxed" }
-
-		if (apMeta?.street_match === "canonical-alias") return { kind: "semantic", reason: "street_canonical_alias" }
-
-		return { kind: "semantic", reason: "register_street_correction" }
-	}
-
-	if (field === "postcode") {
-		if (apMeta?.postcode_match === "edit1") return { kind: "semantic", reason: "postcode_edit1_recovered" }
-
-		if (apMeta?.postcode_match === "unfollowed") return { kind: "semantic", reason: "postcode_unfollowed" }
-
-		return { kind: "semantic", reason: "register_postcode_correction" }
-	}
-
-	if (field === "locality" || field === "dependent_locality") {
-		if (apMeta?.neighbor_suburb) return { kind: "semantic", reason: "locality_neighbor_suburb" }
-
-		return {
-			kind: "semantic",
-			reason: basis === "address_point" ? "register_locality_correction" : "gazetteer_locality_correction",
-		}
-	}
-
-	if (field === "house_number" && apMeta?.number_match === "respelled") {
-		return { kind: "semantic", reason: "house_number_respelled" }
-	}
-
-	return { kind: "semantic", reason: `${basis}_${field}_correction` }
 }
 
 function buildInputOnlyProjection(
@@ -486,11 +288,13 @@ interface CanonicalEvidenceState {
 
 function applyBackingEvidence(
 	result: GeocodeResult,
+	tree: AddressTree,
 	inputDict: ComponentDict,
 	basis: StandardizationBasis,
 	apMeta: AddressPointMetadataView | null,
 	apRecord: AddressPointRecord | null,
-	sourceTextDisagreement: boolean
+	sourceTextDisagreement: boolean,
+	country: string
 ): CanonicalEvidenceState {
 	const canonicalDict: ComponentDict = { ...inputDict }
 	const projectionIssues: StandardizedProjectionIssue[] = []
@@ -534,11 +338,11 @@ function applyBackingEvidence(
 		const statedUnit = result.unit?.trim() || inputDict.unit?.trim() || null
 
 		if (statedUnit) {
+			canonicalDict.unit = statedUnit
+
 			if (apMeta?.unit_matched === true) {
-				canonicalDict.unit = apRecord.unit?.trim() || statedUnit
 				unitVerified = true
 			} else {
-				canonicalDict.unit = statedUnit
 				unitUnverified = true
 
 				projectionIssues.push({
@@ -550,11 +354,23 @@ function applyBackingEvidence(
 		}
 
 		const resolvedLocalityName =
-			apRecord.locality?.trim() ||
 			result.hierarchy.find((entry) => entry.tag === "locality" && entry.in_winner_lineage !== false)?.name?.trim() ||
 			null
 
-		if (resolvedLocalityName) {
+		if (!inputDict.locality) {
+			const enrichedLocality = apRecord.locality?.trim() || resolvedLocalityName
+
+			if (enrichedLocality) {
+				canonicalDict.locality = enrichedLocality
+			}
+		} else if (apRecord.locality?.trim()) {
+			const matchesRecord =
+				!apMeta?.neighbor_suburb && localityMatchesRecordNames(inputDict.locality, apRecord, country)
+
+			if (!matchesRecord) {
+				canonicalDict.locality = apRecord.locality.trim()
+			}
+		} else if (resolvedLocalityName && localityWasRecoveredByFuzzy(tree, result)) {
 			canonicalDict.locality = resolvedLocalityName
 		}
 
@@ -574,7 +390,7 @@ function applyBackingEvidence(
 			(entry) => entry.tag === "locality" && entry.in_winner_lineage !== false && entry.name.trim()
 		)
 
-		if (resolvedLocality && inputDict.locality) {
+		if (resolvedLocality && inputDict.locality && localityWasRecoveredByFuzzy(tree, result)) {
 			canonicalDict.locality = resolvedLocality.name.trim()
 		}
 	}
@@ -771,10 +587,22 @@ export function buildStandardizedProjection(
 	const sourceTextDisagreement = Boolean(apRecord?.sourceTextDisagreement)
 
 	const { canonicalDict, projectionIssues, houseNumberBaseFallback, unitUnverified, unitVerified } =
-		applyBackingEvidence(result, inputDict, basis, apMeta, apRecord, sourceTextDisagreement)
+		applyBackingEvidence(result, tree, inputDict, basis, apMeta, apRecord, sourceTextDisagreement, country)
 
 	const stdInput = runStandardization(inputDict, country, requestedStandard)
 	const stdCanonical = runStandardization(canonicalDict, country, requestedStandard)
+
+	const fallbackLabel = !stdCanonical.formatted.trim()
+		? result.hierarchy
+				.find((entry) => entry.in_winner_lineage !== false && (entry.value.trim() || entry.name.trim()))
+				?.value.trim() ||
+			result.hierarchy.find((entry) => entry.in_winner_lineage !== false && entry.name.trim())?.name.trim() ||
+			result.input.trim()
+		: ""
+
+	const finalLines = stdCanonical.lines.length ? stdCanonical.lines : fallbackLabel ? [fallbackLabel] : []
+	const finalFormatted = stdCanonical.formatted.trim() ? stdCanonical.formatted : fallbackLabel
+	const finalSingleLine = stdCanonical.singleLine.trim() ? stdCanonical.singleLine : fallbackLabel
 
 	const { corrections, formattingChanges, provenance } = diffStandardizedFields({
 		result,
@@ -818,9 +646,9 @@ export function buildStandardizedProjection(
 		action,
 		basis,
 		components: stdCanonical.components,
-		formatted: stdCanonical.formatted,
-		single_line: stdCanonical.singleLine,
-		lines: stdCanonical.lines,
+		formatted: finalFormatted,
+		single_line: finalSingleLine,
+		lines: finalLines,
 		standard: stdCanonical.resolvedStandard,
 		field_provenance: provenance,
 		corrections,

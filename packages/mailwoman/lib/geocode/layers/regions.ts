@@ -12,6 +12,7 @@
  *   The address layer's manifests are the source for every country that has one.
  */
 
+import { banExtractCountryFor } from "@mailwoman/ban/street-locale"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type {
@@ -209,13 +210,27 @@ export class SubdivisionDatabaseProvider implements RegionDatabaseProvider<strin
 		return [...new Set([...this.#addressPoints.keys(), ...this.#interpolation.keys()])].toSorted()
 	}
 
+	#resolveKey(subdivision: string): string {
+		const key = subdivision.toUpperCase()
+
+		if (this.#addressPoints.has(key) || this.#interpolation.has(key)) return key
+
+		if (key.length === 2) {
+			const banCountry = banExtractCountryFor(key)?.toUpperCase()
+
+			if (banCountry && this.#addressPoints.has(banCountry)) return banCountry
+		}
+
+		return key
+	}
+
 	/**
 	 * The files `for(subdivision)` reads.
 	 *
 	 * The files record no source this package can locate, so each file's location table is empty.
 	 */
 	readonly layerDatabases = (subdivision: string): RegionLayerDatabase[] => {
-		const key = subdivision.toUpperCase()
+		const key = this.#resolveKey(subdivision)
 		const addressPoints = this.#addressPoints.get(key)
 		const interpolation = this.#interpolation.get(key)
 
@@ -228,7 +243,7 @@ export class SubdivisionDatabaseProvider implements RegionDatabaseProvider<strin
 	readonly for: RegionDatabaseResolver = (subdivision) => {
 		if (!subdivision) return {}
 
-		const key = subdivision.toUpperCase()
+		const key = this.#resolveKey(subdivision)
 		let entry = this.#cache.get(key)
 
 		if (!entry) {

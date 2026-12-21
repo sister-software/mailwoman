@@ -495,4 +495,271 @@ describe("buildStandardizedProjection", () => {
 		expect(prefix.start).toBeLessThan(street.start)
 		expect(street.start).toBeLessThan(suffix.start)
 	})
+
+	it("preserves exact native-script and exonym locality names on admin hits without emitting semantic corrections", () => {
+		const cases = [
+			{ raw: "عمان", locality: "عمان", resolvedName: "Amman", country: "JO", placeID: "wof:421200421" },
+			{ raw: "Brugia", locality: "Brugia", resolvedName: "Brugge", country: "BE", placeID: "wof:101748097" },
+			{
+				raw: "ואדי אל-פארעה",
+				locality: "ואדי אל-פארעה",
+				resolvedName: "Wadi al Far'a",
+				country: "PS",
+				placeID: "wof:101921275",
+			},
+		] as const
+
+		for (const item of cases) {
+			const tree: AddressTree = {
+				raw: item.raw,
+				roots: [
+					{
+						tag: "locality",
+						value: item.locality,
+						start: 0,
+						end: item.locality.length,
+						confidence: 0.99,
+						lat: 31.95,
+						lon: 35.93,
+						placeID: item.placeID,
+						sourceID: `locality:${item.placeID.slice(4)}`,
+						children: [],
+						metadata: {
+							resolver_name: item.resolvedName,
+							resolver_country: item.country,
+							resolver_matched_alias: true,
+							resolver_exact_match: true,
+						},
+					},
+				],
+			}
+
+			const result = extractGeocodeResult(item.raw, tree, { includeStandardized: true })
+			const std = result.standardized!
+
+			expect(std.action, item.raw).toBe("ACCEPT")
+			expect(std.basis, item.raw).toBe("admin")
+			expect(std.components.locality, item.raw).toBe(item.locality)
+			expect(std.formatted, item.raw).toBe(item.locality)
+			expect(std.corrections, item.raw).toEqual([])
+			expect(std.field_provenance.locality, item.raw).toBe("verified")
+		}
+	})
+
+	it("emits FIX and a semantic locality correction on genuine admin-tier fuzzy typo recovery", () => {
+		const raw = "Redmund, WA"
+
+		const tree: AddressTree = {
+			raw,
+			roots: [
+				{
+					tag: "locality",
+					value: "Redmund",
+					start: 0,
+					end: 7,
+					confidence: 0.98,
+					lat: 47.674,
+					lon: -122.1215,
+					placeID: "wof:101729803",
+					sourceID: "locality:101729803",
+					children: [],
+					metadata: {
+						resolver_name: "Redmond",
+						resolver_country: "US",
+						resolver_exact_match: false,
+						resolver_fuzzy_match: true,
+					},
+				},
+				{
+					tag: "region",
+					value: "WA",
+					start: 9,
+					end: 11,
+					confidence: 0.99,
+					lat: 47.4,
+					lon: -120.5,
+					placeID: "wof:85688623",
+					sourceID: "region:85688623",
+					children: [],
+					metadata: {
+						resolver_name: "Washington",
+						resolver_country: "US",
+					},
+				},
+			],
+		}
+
+		const result = extractGeocodeResult(raw, tree, { includeStandardized: true, postalStandard: "usps-pub28" })
+		const std = result.standardized!
+
+		expect(std.action).toBe("FIX")
+		expect(std.basis).toBe("admin")
+		expect(std.components.locality).toBe("REDMOND")
+
+		expect(std.corrections).toContainEqual(
+			expect.objectContaining({
+				field: "locality",
+				from: "Redmund",
+				to: "REDMOND",
+				kind: "semantic",
+				reason: "gazetteer_locality_correction",
+			})
+		)
+	})
+
+	it("formats region-only, parish-only, and unknown-country admin matches into non-empty standardized output", () => {
+		const cases = [
+			{ raw: "أبرشية  سانديس", tag: "region" as const, resolvedName: "Sandys", country: "BM", placeID: "wof:85669377" },
+			{
+				raw: "سینٹ پال پیرش، ڈومینیکا",
+				tag: "region" as const,
+				resolvedName: "Saint Paul",
+				country: "DM",
+				placeID: "wof:85670527",
+			},
+			{
+				raw: "سۇغد ۋىلايىتى",
+				tag: "region" as const,
+				resolvedName: "Leninabad",
+				country: "TJ",
+				placeID: "wof:85678913",
+			},
+			{ raw: "بمبور", tag: "locality" as const, resolvedName: "Pampore", country: "XX", placeID: "wof:1125917077" },
+		]
+
+		for (const item of cases) {
+			const tree: AddressTree = {
+				raw: item.raw,
+				roots: [
+					{
+						tag: item.tag,
+						value: item.raw,
+						start: 0,
+						end: item.raw.length,
+						confidence: 0.99,
+						lat: 32.3,
+						lon: -64.86,
+						placeID: item.placeID,
+						sourceID: `${item.tag}:${item.placeID.slice(4)}`,
+						children: [],
+						metadata: {
+							resolver_name: item.resolvedName,
+							resolver_country: item.country,
+							resolver_matched_alias: true,
+							resolver_exact_match: true,
+						},
+					},
+				],
+			}
+
+			const result = extractGeocodeResult(item.raw, tree, { includeStandardized: true })
+			const std = result.standardized!
+
+			expect(std.action, item.raw).toBe("ACCEPT")
+			expect(std.basis, item.raw).toBe("admin")
+			expect(std.formatted.trim().length, item.raw).toBeGreaterThan(0)
+			expect(std.single_line.trim().length, item.raw).toBeGreaterThan(0)
+			expect(std.lines.length, item.raw).toBeGreaterThan(0)
+			expect(std.corrections, item.raw).toEqual([])
+		}
+	})
+
+	it("preserves valid alternate record names, matched unit designators, and international postcode prefixes without semantic edits", () => {
+		const nyRecord: AddressPointRecord = {
+			streetRaw: "Mall Drive",
+			number: "74",
+			unit: "UNIT 103",
+			postcode: "11725",
+			locality: "Smithtown",
+			region: "NY",
+			names: [
+				{ level: "locality", form: "written", value: "Smithtown" },
+				{ level: "locality", form: "written", value: "Commack" },
+				{ level: "region", form: "written", value: "NY" },
+			],
+			adminCode: null,
+			authority: "co.suffolk.ny.us",
+			source: "usgov-nad",
+			license: "LicenseRef-USGov-Public-Domain",
+			sourceRecordID: "NAD-74-MALL",
+			sourceTextDisagreement: false,
+		}
+
+		const nyTree = makeResolvedTree({
+			raw: "74 Mall Drive Ste 103, Commack, NY 11725",
+			houseNumber: "74",
+			street: "Mall Drive",
+			unit: "Ste 103",
+			locality: "Commack",
+			region: "NY",
+			postcode: "11725",
+			country: "US",
+			apMeta: {
+				lat: 40.84,
+				lon: -73.29,
+				source: "usgov-nad",
+				release: "2026-12-21",
+				matched_number: "74",
+				number_match: "written",
+				matched_street: "mall drive",
+				street_match: "written",
+				unit_matched: true,
+				record: nyRecord,
+			},
+		})
+
+		const nyResult = extractGeocodeResult("74 Mall Drive Ste 103, Commack, NY 11725", nyTree, {
+			includeStandardized: true,
+			postalStandard: "usps-pub28",
+		})
+
+		expect(nyResult.standardized?.action).toBe("ACCEPT")
+		expect(nyResult.standardized?.components.locality).toBe("COMMACK")
+		expect(nyResult.standardized?.components.unit).toBe("STE 103")
+		expect(nyResult.standardized?.corrections).toEqual([])
+
+		// Flat non-US register record with international postcode prefix ("FI-00100" vs "00100") and null record locality.
+		const fiRecord: AddressPointRecord = {
+			streetRaw: "Malminkatu",
+			number: "34",
+			unit: null,
+			postcode: "00100",
+			locality: null,
+			names: [],
+			adminCode: null,
+			authority: null,
+			source: "overture:fi/countrywide-fi",
+			license: "CC-BY-4.0",
+			sourceRecordID: "",
+			sourceTextDisagreement: false,
+		}
+
+		const fiTree = makeResolvedTree({
+			raw: "Malminkatu 34, FI-00100 Helsinki",
+			houseNumber: "34",
+			street: "Malminkatu",
+			locality: "Helsinki",
+			postcode: "FI-00100",
+			country: "FI",
+			apMeta: {
+				lat: 60.168,
+				lon: 24.931,
+				source: "overture:fi/countrywide-fi",
+				release: "2026-11-18.0",
+				matched_number: "34",
+				number_match: "written",
+				matched_street: "malminkatu",
+				street_match: "written",
+				record: fiRecord,
+			},
+		})
+
+		const fiResult = extractGeocodeResult("Malminkatu 34, FI-00100 Helsinki", fiTree, { includeStandardized: true })
+
+		expect(fiResult.standardized?.action).toBe("ACCEPT")
+		expect(fiResult.standardized?.basis).toBe("address_point")
+		expect(fiResult.standardized?.record_source?.source).toBe("overture:fi/countrywide-fi")
+		expect(fiResult.standardized?.record_source?.license).toBe("CC-BY-4.0")
+		expect(fiResult.standardized?.corrections).toEqual([])
+	})
 })

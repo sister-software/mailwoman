@@ -113,6 +113,11 @@ export interface ResolvedPlace {
 	 */
 	exactMatch: boolean | null
 	/**
+	 * True when the candidate was recovered via typo-tolerant fuzzy fallback
+	 * (`del1`, `skel`, or `fts`) rather than an exact primary or alias key match.
+	 */
+	fuzzyMatch?: true | null
+	/**
 	 * Optional postcode/locality mismatch marker.
 	 */
 	mismatch?: boolean | null

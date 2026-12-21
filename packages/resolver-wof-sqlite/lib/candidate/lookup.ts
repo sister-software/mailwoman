@@ -1034,6 +1034,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			prominence: -Number(row.effectiveNegRank),
 
 			exactMatch: !row.demoted && !row.fuzzy,
+			...(row.fuzzy ? { fuzzyMatch: true as const } : {}),
 
 			regionScopeMiss: regionScopeMiss ? true : null,
 

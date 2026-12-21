@@ -197,4 +197,30 @@ describe("SubdivisionDatabaseProvider over the address layer", () => {
 		expect(olderTexas.closed).toBe(true)
 		expect(older.closed).toBe(false)
 	})
+
+	it("routes French overseas departments to the shared FR whole-country address layer handle", async () => {
+		const root = await dataRootWith(["fr"])
+		let openCount = 0
+
+		const countingFactory: AddressLayerFactory = {
+			openAddressLayerLookup: (path, country) => {
+				openCount++
+
+				return openedLookup(path, country)
+			},
+			readLatestAddressLayerManifests: async () => [manifestOf("FR", [{ region: "fr", subdivision: null }])],
+		}
+
+		using provider = await SubdivisionDatabaseProvider.create([addressLayerSource(countingFactory, root)])
+
+		const frLookup = provider.for("FR").addressPoints
+		const mqLookup = provider.for("MQ").addressPoints
+		const gpLookup = provider.for("GP").addressPoints
+
+		expect(frLookup).toMatchObject({ country: "FR" })
+		expect(mqLookup).toBe(frLookup)
+		expect(gpLookup).toBe(frLookup)
+		expect(openCount).toBe(1)
+		expect(provider.layerDatabases("RE")).toEqual(provider.layerDatabases("FR"))
+	})
 })

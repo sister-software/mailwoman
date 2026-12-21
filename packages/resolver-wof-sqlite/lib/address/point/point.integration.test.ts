@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"
@@ -1460,5 +1461,126 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 		})
 
 		expect(contradictingPostcode).toBeNull()
+	})
+
+	it("omits record by default and populates canonical AddressPointHit.record and unitMatched when includeRecord is true", async () => {
+		const dir = fixtures.use(await temporaryDirectory("ap-flat-record-")).path
+		const dbPath = dir("address-points-nl.db")
+
+		using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+
+		await createAddressPointTable(kdb)
+		kdb.exec("CREATE INDEX idx_ap_postcode ON address_point (postcode, street_norm, number)")
+		kdb.exec("CREATE INDEX idx_ap_locality ON address_point (locality_norm, street_norm, number)")
+
+		const insert = kdb.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
+
+		insert.run(
+			"waterhoekseweg",
+			"waterhoekseweg",
+			"3",
+			null,
+			"4524KV",
+			"sluis",
+			"Waterhoekseweg",
+			51.2958838,
+			3.3819966,
+			"overture:OpenAddresses/NGR",
+			"2026-05-20.0",
+			"1714",
+			1
+		)
+
+		insert.run(
+			"waterhoekseweg",
+			"waterhoekseweg",
+			"3",
+			"A",
+			"4524KV",
+			"sluis",
+			"Waterhoekseweg",
+			51.29589,
+			3.38199,
+			"overture:OpenAddresses/NGR",
+			"2026-05-20.0",
+			"1714",
+			1
+		)
+
+		await createLayerManifestTable(kdb)
+
+		await writeLayerManifest(kdb, {
+			name: "address-points-nl",
+			version: "2026-05-20.0",
+			schemaVersion: 1,
+			tier: LayerTier.BuildLocal,
+			license: "CC0-1.0",
+			attribution: "Overture addresses (OpenAddresses/NGR)",
+			source: "overture-addresses",
+			sourceVintage: "2026-05-20.0",
+			buildCmd: "mailwoman situs address-points",
+			buildSHA: "0000000000000000000000000000000000000000",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			spineKeys: { street: { column: "street_norm" } },
+			createdAt: "2026-12-21T00:00:00.000Z",
+			sourceRecords: null,
+		})
+
+		using nlLookup = new AddressPointSqliteLookup(dbPath, { streetLocale: streetLocaleForCountry("NL") })
+
+		// Default lookup omits record and unitMatched.
+		const defaultHit = nlLookup.find({
+			street: "Waterhoekseweg",
+			number: "3",
+			postcode: "4524 KV",
+			locality: "Sluis",
+			bbox: null,
+		})
+
+		expect(defaultHit?.source).toBe("overture:OpenAddresses/NGR")
+		expect(defaultHit?.record).toBeUndefined()
+
+		// Explicit includeRecord: true populates canonical record and license from layer_manifest.
+		const recordHit = nlLookup.find({
+			street: "Waterhoekseweg",
+			number: "3",
+			unit: "A",
+			postcode: "4524 KV",
+			locality: "Sluis",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(recordHit?.unitMatched).toBe(true)
+		expect(recordHit?.certified).toBe(true)
+
+		expect(recordHit?.record).toEqual({
+			streetRaw: "Waterhoekseweg",
+			number: "3",
+			unit: "A",
+			postcode: "4524KV",
+			locality: null,
+			names: [],
+			adminCode: "1714",
+			authority: null,
+			source: "overture:OpenAddresses/NGR",
+			license: "CC0-1.0",
+			sourceRecordID: "",
+			sourceTextDisagreement: false,
+		})
+
+		// Missing unit falls back to base row with unitMatched: false.
+		const unverifiedUnitHit = nlLookup.find({
+			street: "Waterhoekseweg",
+			number: "3",
+			unit: "Z99",
+			postcode: "4524 KV",
+			locality: "Sluis",
+			bbox: null,
+			includeRecord: true,
+		})
+
+		expect(unverifiedUnitHit?.unitMatched).toBe(false)
+		expect(unverifiedUnitHit?.record?.unit).toBeNull()
 	})
 })
