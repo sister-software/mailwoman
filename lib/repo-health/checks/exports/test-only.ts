@@ -47,7 +47,7 @@ const IMPORTER_GLOBS = ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.mjs", "*.j
 /**
  * Generated or vendored trees whose imports describe no source of ours.
  */
-const IMPORTER_EXCLUDED_PREFIXES = ["docs/build/", "docs/.docusaurus/", "packages/sentencepiece-wasm/"]
+const IMPORTER_EXCLUDED_PREFIXES = ["docs/build/", "docs/.docusaurus/"]
 
 /**
  * A Vitest or Playwright file.

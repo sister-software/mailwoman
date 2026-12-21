@@ -12,7 +12,7 @@
  *   Cargo builds it on first use under the `tools` profile.
  *
  *   `spm_train` is built from the google/sentencepiece tag that the runtime uses.
- *   It follows `sentencepiece-wasm.run.ts` without Emscripten.
+ *   It builds the native binary without Emscripten.
  *
  *   The checkout and build live under the cache root, outside the repository.
  */

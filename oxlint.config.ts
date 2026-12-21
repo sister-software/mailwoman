@@ -76,8 +76,6 @@ const config = createOxlintConfig({
 		// Python virtual environments can contain third-party JavaScript.
 		"**/.venv/**",
 		"**/*.egg-info/**",
-		// sentencepiece-wasm/build.sh generates this file with Emscripten.
-		"packages/sentencepiece-wasm/sentencepiece.mjs",
 		// Starter template files contain `{{PLACEHOLDER}}` tokens rendered by `create-mailwoman` at scaffold time.
 		"packages/create-mailwoman/templates/**",
 	],

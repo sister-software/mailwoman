@@ -67,7 +67,6 @@
 				"packages/resolver-wof-sqlite",
 				"packages/resolver-wof-wasm",
 				"packages/mtf",
-				"packages/sentencepiece-wasm",
 				"packages/soil",
 				"packages/spatial",
 				"packages/sqlite",

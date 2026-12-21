@@ -15,6 +15,8 @@ fn main() {
 	println!("cargo:rerun-if-changed=csrc/optim.cpp");
 	println!("cargo:rerun-if-changed=csrc/graph.cpp");
 	println!("cargo:rerun-if-changed=../../Cargo.lock");
+	println!("cargo:rerun-if-env-changed={UBSAN_VARIABLE}");
+	let ubsan = std::env::var(UBSAN_VARIABLE).as_deref() == Ok("1");
 	println!("cargo:rustc-env=TRAINER_TCH_VERSION={}", locked_version("tch"));
 	let lib =
 		PathBuf::from(std::env::var("DEP_TCH_LIBTORCH_LIB").expect("torch-sys reports the libtorch library directory"));
@@ -35,6 +37,11 @@ fn main() {
 			.flag("-std=c++17")
 			.flag("-D_GLIBCXX_USE_CXX11_ABI=1")
 			.flag("-DGLOG_USE_GLOG_EXPORT");
+		if ubsan {
+			build
+				.flag("-fsanitize=undefined")
+				.flag("-fno-sanitize-recover=undefined");
+		}
 		build
 	};
 	shim()
@@ -42,6 +49,9 @@ fn main() {
 		.file("csrc/runtime.cpp")
 		.file("csrc/optim.cpp")
 		.compile("trainer_autocast");
+	if ubsan {
+		println!("cargo:rustc-link-lib=ubsan");
+	}
 	// `csrc/graph.cpp` wraps `at::cuda::CUDAGraph`, which `libtorch_cuda.so` defines and the CUDA headers declare. A
 	// CPU libtorch ships the headers' libtorch half but no `libtorch_cuda.so`, so the file is compiled only against a
 	// CUDA libtorch, and `trainer_cuda_graph` tells `src/cuda_graph.rs` the symbols exist.
@@ -102,6 +112,9 @@ fn cuda_runtime_library(lib: &std::path::Path, includes: &[PathBuf]) -> PathBuf 
 	}
 	panic!("the linked libtorch is a CUDA build, but none of {dirs:?} holds a libcudart shared library")
 }
+
+/// Set to `1` to compile the C++ shims with UndefinedBehaviorSanitizer.
+const UBSAN_VARIABLE: &str = "TRAINER_UBSAN";
 
 /// The variable that names the CUDA header directories, separated by `:`.
 const CUDA_INCLUDE_VARIABLE: &str = "TRAINER_CUDA_INCLUDE";

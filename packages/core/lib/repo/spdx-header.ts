@@ -39,8 +39,6 @@ export const SPDX_HEADER_EXEMPT_PATHS: readonly (string | RegExp)[] = [
 	".yarn/",
 	// The Vale fixtures assert alerts by line.
 	"config/vale/fixtures/",
-	// Emscripten writes this loader; `build.sh` regenerates it.
-	"packages/sentencepiece-wasm/sentencepiece.mjs",
 	// A docs page prints the whole text of a snippet file to its reader.
 	/^docs\/.+\.snippet\.(?:ts|mts|tsx)$/,
 ]

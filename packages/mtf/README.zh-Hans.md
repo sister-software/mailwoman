@@ -60,7 +60,6 @@ console.log(pieces, model.decode(ids))
 ## 相关链接
 
 - [`@mailwoman/neural`](https://www.npmjs.com/package/@mailwoman/neural) — 由 `@mailwoman/mtf` 驱动的神经分类器运行时
-- [`@mailwoman/sentencepiece-wasm`](https://www.npmjs.com/package/@mailwoman/sentencepiece-wasm) — Google SentencePiece C++ WebAssembly 构建版本
 - [Mailwoman 文档](https://mailwoman.post)
 
 ## 许可证

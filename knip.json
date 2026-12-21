@@ -7,7 +7,6 @@
 		"config/vale/fixtures/**",
 		"packages/mailwoman/cli/commands/**/*.tsx",
 		"packages/create-mailwoman/templates/**",
-		"packages/sentencepiece-wasm/sentencepiece.mjs",
 		"packages/*/out/**"
 	],
 	"ignoreBinaries": ["lake", "ogr2ogr", "rg", "script", "uv", "uvx", "wrangler"],

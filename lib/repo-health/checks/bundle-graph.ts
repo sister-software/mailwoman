@@ -88,11 +88,6 @@ const NEURAL_DYNAMIC_IMPORTS: readonly AllowedDynamicImport[] = [
 		builtin: "node:fs/promises",
 		reason: "loadFromFile is Node-only; the import runs only when it is called",
 	},
-	{
-		file: /sentencepiece-wasm\/sentencepiece\.mjs$/u,
-		builtin: "node:module",
-		reason: "the emscripten preamble's Node branch, behind its own environment check",
-	},
 ]
 
 const browserRow = (entry: string, extra: Partial<BundleRow> = {}): BundleRow => ({

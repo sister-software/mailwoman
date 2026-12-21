@@ -5,12 +5,6 @@
 	"minLines": 12,
 	"minTokens": 80,
 	"formats": ["typescript", "tsx"],
-	"ignore": [
-		"**/out/**",
-		"docs/build/**",
-		"packages/sentencepiece-wasm/sentencepiece.mjs",
-		"packages/entity-resolution/lib/models/**",
-		"**/*.d.ts"
-	],
+	"ignore": ["**/out/**", "docs/build/**", "packages/entity-resolution/lib/models/**", "**/*.d.ts"],
 	"path": ["packages"]
 }

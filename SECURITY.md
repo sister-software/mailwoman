@@ -35,3 +35,10 @@ libaddressinput, Who's On First, GeoNames — see
 malicious local data file you supplied yourself. The model is a statistical
 parser. A wrong parse is a quality bug rather than a security bug. Please file those
 as normal issues.
+
+## Security requirements and assurance case
+
+See [`ASSURANCE_CASE.md`](./ASSURANCE_CASE.md) for Mailwoman's security
+requirements (what users can and cannot expect), threat model, trust boundaries,
+applied secure design principles, and implementation mitigations. See
+[`GOVERNANCE.md`](./GOVERNANCE.md) for maintainer roles and access continuity.

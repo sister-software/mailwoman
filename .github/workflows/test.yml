@@ -392,11 +392,13 @@ jobs:
           unzip -q "$RUNNER_TEMP/libtorch.zip" -d "$RUNNER_TEMP"
 
       # MKL reads `MKL_CBWR` when libtorch loads, before the F1 test can set it, so the step sets it here.
+      # `TRAINER_UBSAN=1` compiles the `trainer-model` C++ shims with UndefinedBehaviorSanitizer.
       - name: Test the Rust trainer crates
         env:
           LIBTORCH: ${{ runner.temp }}/libtorch
           LD_LIBRARY_PATH: ${{ runner.temp }}/libtorch/lib
           MKL_CBWR: AVX2
+          TRAINER_UBSAN: "1"
         run: |
           cargo test -p trainer-model -p trainer-loop -p trainer-cli --locked
           cargo test -p trainer-cli --features commercial --locked
@@ -543,7 +545,17 @@ jobs:
         env:
           TEST_FILES: ${{ needs.scope.outputs.fast_files }}
           FULL_SCOPE: ${{ needs.scope.outputs.full }}
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-fast' || '' }}
         run: yarn mwops ci-test fast
+
+      - name: Upload coverage (fast)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-fast
+          path: coverage-unit-fast/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
 
       # Uploaded on success too: the per-test durations and retried tests are the flake/slowness record.
       - name: Upload test results
@@ -628,7 +640,17 @@ jobs:
         env:
           TEST_FILES: ${{ needs.scope.outputs.slow_hosted_files }}
           CI_TEST_REFUSE_SKIPS: "true"
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-hosted' || '' }}
         run: yarn mwops ci-test slow
+
+      - name: Upload coverage (slow, hosted)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-slow-hosted
+          path: coverage-unit-slow-hosted/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload test results
         if: always()
@@ -719,6 +741,7 @@ jobs:
         env:
           TEST_FILES: ${{ needs.scope.outputs.fast_data_files }}
           CI_TEST_MAX_WORKERS: "4"
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-fast' || '' }}
         run: yarn mwops ci-test fast
 
       - name: Test (slow)
@@ -733,7 +756,17 @@ jobs:
           # The runner empties runner.temp at the start and end of each job. The databases and FSTs
           # are read through the job-scoped data-root overlay.
           MAILWOMAN_WEIGHTS_OVERLAY_ROOT: ${{ runner.temp }}/dev-weights
+          CI_TEST_COVERAGE_DIR: ${{ needs.scope.outputs.full == 'true' && 'coverage-unit-slow-slow' || '' }}
         run: yarn mwops ci-test slow
+
+      - name: Upload coverage (data runner)
+        if: always() && needs.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit-slow
+          path: coverage-unit-slow-*/coverage-final.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload test results
         if: always()
@@ -1201,3 +1234,121 @@ jobs:
       - name: Selected jobs passed
         if: ${{ needs.data-fleet.outputs.up == 'true' }}
         run: echo "Every selected suite passed. See the scope job summary for suites that didn't run."
+
+      - name: Download full-run coverage artifacts
+        if: always() && needs.scope.outputs.full == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: coverage-artifacts
+
+      - name: Summarize merged statement coverage
+        if: always() && needs.scope.outputs.full == 'true'
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readdirSync, readFileSync, appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          function findCoverageFiles(dir, out = []) {
+            if (!existsSync(dir)) return out;
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+              const full = join(dir, entry.name);
+              if (entry.isDirectory()) findCoverageFiles(full, out);
+              else if (entry.name === 'coverage-final.json') out.push(full);
+            }
+            return out;
+          }
+
+          function relativePackagePath(filePath) {
+            const normalized = filePath.replaceAll('\\', '/');
+            const idx = normalized.indexOf('/packages/');
+            return idx >= 0 ? normalized.substring(idx + 1) : normalized;
+          }
+
+          const files = findCoverageFiles('coverage-artifacts');
+          if (!files.length) {
+            console.log('No coverage-final.json artifacts found.');
+            process.exit(0);
+          }
+
+          const merged = new Map();
+          for (const file of files) {
+            const data = JSON.parse(readFileSync(file, 'utf8'));
+            for (const [rawPath, entry] of Object.entries(data)) {
+              const rel = relativePackagePath(entry.path ?? rawPath);
+              if (!merged.has(rel)) {
+                merged.set(rel, { s: new Map(), f: new Map(), b: new Map() });
+              }
+              const acc = merged.get(rel);
+              for (const [id, count] of Object.entries(entry.s ?? {})) {
+                const loc = entry.statementMap?.[id];
+                const key = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                acc.s.set(key, (acc.s.get(key) ?? 0) + count);
+              }
+              for (const [id, count] of Object.entries(entry.f ?? {})) {
+                const loc = entry.fnMap?.[id]?.decl ?? entry.fnMap?.[id]?.loc;
+                const key = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                acc.f.set(key, (acc.f.get(key) ?? 0) + count);
+              }
+              for (const [id, counts] of Object.entries(entry.b ?? {})) {
+                const loc = entry.branchMap?.[id]?.loc;
+                const base = loc ? `${loc.start.line}:${loc.start.column}-${loc.end.line}:${loc.end.column}` : id;
+                const prev = acc.b.get(base) ?? [];
+                const next = counts.map((c, i) => (prev[i] ?? 0) + c);
+                acc.b.set(base, next);
+              }
+            }
+          }
+
+          let sCov = 0, sTot = 0, fCov = 0, fTot = 0, bCov = 0, bTot = 0;
+          const byPkg = new Map();
+          for (const [rel, acc] of merged.entries()) {
+            const [rootDir, pkgDir] = rel.split('/');
+            const pkg = pkgDir ? `${rootDir}/${pkgDir}` : rel;
+            if (!byPkg.has(pkg)) byPkg.set(pkg, { sCov: 0, sTot: 0 });
+            const p = byPkg.get(pkg);
+            for (const count of acc.s.values()) {
+              sTot++;
+              p.sTot++;
+              if (count > 0) { sCov++; p.sCov++; }
+            }
+            for (const count of acc.f.values()) {
+              fTot++;
+              if (count > 0) fCov++;
+            }
+            for (const counts of acc.b.values()) {
+              for (const count of counts) {
+                bTot++;
+                if (count > 0) bCov++;
+              }
+            }
+          }
+
+          const pct = (c, t) => t ? `${((100 * c) / t).toFixed(2)}%` : 'n/a';
+          const summary = [
+            `## Merged V8 coverage (${files.length} leg report(s), ${merged.size} files)`,
+            '',
+            '| Metric | Covered | Total | Coverage |',
+            '| --- | ---: | ---: | ---: |',
+            `| Statements | ${sCov} | ${sTot} | ${pct(sCov, sTot)} |`,
+            `| Branches | ${bCov} | ${bTot} | ${pct(bCov, bTot)} |`,
+            `| Functions | ${fCov} | ${fTot} | ${pct(fCov, fTot)} |`,
+            '',
+            '<details><summary>Per-package statement coverage</summary>',
+            '',
+            '| Package | Covered | Total | Coverage |',
+            '| --- | ---: | ---: | ---: |',
+            ...[...byPkg.entries()]
+              .sort((a, b) => (a[1].sTot ? a[1].sCov / a[1].sTot : 1) - (b[1].sTot ? b[1].sCov / b[1].sTot : 1))
+              .map(([pkg, p]) => `| \`${pkg}\` | ${p.sCov} | ${p.sTot} | ${pct(p.sCov, p.sTot)} |`),
+            '',
+            '</details>',
+            '',
+          ].join('\n');
+
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+          }
+          JS
