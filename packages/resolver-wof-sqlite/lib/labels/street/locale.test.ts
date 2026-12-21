@@ -20,16 +20,40 @@ describe("streetLocaleForCountry", () => {
 		expect(streetLocaleForCountry("GB")).toBe("en")
 		expect(streetLocaleForCountry("fr")).toBe("fr")
 		expect(streetLocaleForCountry("DE")).toBe("de")
+		expect(streetLocaleForCountry("PT")).toBe("pt")
+		expect(streetLocaleForCountry("BR")).toBe("pt")
+		expect(streetLocaleForCountry("NO")).toBe("no")
+		expect(streetLocaleForCountry("SE")).toBe("sv")
 		expect(streetLocaleForCountry("VN")).toBe("vn")
 		expect(streetLocaleForCountry("TW")).toBe("zh")
 		expect(streetLocaleForCountry("JP")).toBe("ja")
 		expect(streetLocaleForCountry("PK")).toBe("en")
 	})
 
-	it("keeps Canada under en, and folds another country of several rules languages under und", () => {
-		expect(streetLocaleForCountry("CA")).toBe("en")
-		expect(streetLocaleForCountry("BE")).toBe("und")
-		expect(streetLocaleForCountry("CH")).toBe("und")
+	it("routes multilingual BE, CH, CA, and IN surfaces across their official languages", () => {
+		const be = streetLocaleForCountry("BE")
+		const ch = streetLocaleForCountry("CH")
+		const ca = streetLocaleForCountry("CA")
+		const india = streetLocaleForCountry("IN")
+
+		expect(be).toBe("be")
+		expect(ch).toBe("ch")
+		expect(ca).toBe("en")
+		expect(india).toBe("in")
+
+		expect(streetLocaleForSurface("Rue de la Loi", be)).toBe("fr")
+		expect(streetLocaleForSurface("Brusselsesteenweg", be)).toBe("nl")
+		expect(streetLocaleForSurface("Bahnhofstraße", be)).toBe("de")
+
+		expect(streetLocaleForSurface("Bahnhofstrasse", ch)).toBe("de")
+		expect(streetLocaleForSurface("Rue du Rhône", ch)).toBe("fr")
+		expect(streetLocaleForSurface("Via Nassa", ch)).toBe("it")
+
+		expect(streetLocaleForSurface("Rue Sainte-Catherine", ca)).toBe("fr")
+		expect(streetLocaleForSurface("Fifth Avenue", ca)).toBe("en")
+
+		expect(streetLocaleForSurface("Gali Paranthe Wali", india)).toBe("und")
+		expect(streetLocaleForSurface("Ch. Charan Singh Marg", india)).toBe("in")
 	})
 
 	it("folds the United States under us, which keys a street like en and skips the French surface route", () => {
@@ -47,9 +71,7 @@ describe("streetLocaleForCountry", () => {
 		expect(() => parseStreetLocale("gb")).toThrow(/"gb" is no street locale/)
 
 		for (const locale of STREET_LOCALES) {
-			const route = streetKeyRulesOf(locale).surfaceRoute
-
-			if (route) {
+			for (const route of streetKeyRulesOf(locale).surfaceRoute) {
 				expect(STREET_LOCALES).toContain(route.locale)
 			}
 		}
@@ -62,7 +84,7 @@ describe("streetLocaleForCountry", () => {
 			expect(locales.has(streetLocaleForCountry(country))).toBe(true)
 		}
 
-		expect(streetLocaleForCountry("SE")).toBe("und")
+		expect(streetLocaleForCountry("KR")).toBe("und")
 	})
 
 	it("keeps Japanese keys compatible with pre-built NFKD rows while probing Kanji chōme variants", () => {
@@ -84,8 +106,9 @@ describe("streetLocaleForCountry", () => {
 	})
 
 	it("folds an und street with the shared fold alone", () => {
-		const und = streetLocaleForCountry("BE")
+		const und = streetLocaleForCountry("KR")
 
+		expect(und).toBe("und")
 		expect(normalizeStreetForKeyLocale("Rue de la Loi", und)).toBe("rue de la loi")
 		expect(normalizeStreetForKeyLocale("Bahnhofstraße", und)).toBe("bahnhofstrasse")
 	})

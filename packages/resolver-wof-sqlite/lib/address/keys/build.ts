@@ -48,7 +48,11 @@ import {
 } from "#address/keys/schema"
 import type { AddressRecord } from "#address/record"
 import { addressPointStacksSQL } from "#address/stack"
-import { canonicalStreetKey } from "#labels/street/canonical"
+import {
+	canonicalStreetKey,
+	STREET_KEY_VERSION,
+	STREET_KEY_VERSION_TRANSFORMATION_PREFIX,
+} from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 
 /**
@@ -856,11 +860,21 @@ async function writeLookup(
 
 			await writeLayerCoverage(db, sourcePresentCoverageCells(summary.coverage))
 
+			const streetKeyVersionStamp = `${STREET_KEY_VERSION_TRANSFORMATION_PREFIX}${STREET_KEY_VERSION}`
+			const existingTransformations = manifest.transformations ?? []
+
+			const transformations = existingTransformations.some((entry) =>
+				entry.startsWith(STREET_KEY_VERSION_TRANSFORMATION_PREFIX)
+			)
+				? existingTransformations
+				: [...existingTransformations, streetKeyVersionStamp]
+
 			await writeLayerManifest(db, {
 				...manifest,
 				schemaVersion: 1,
 				spineKeys: { h3: { column: "layer_coverage.h3_cell", resolution: ADDRESS_LAYER_COVERAGE_RESOLUTION } },
 				sourceRecords: summary.sources,
+				transformations,
 			})
 		},
 	})

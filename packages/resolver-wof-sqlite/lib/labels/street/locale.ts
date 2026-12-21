@@ -32,6 +32,9 @@ const STREET_LOCALE_BY_LANGUAGE = streetLocaleTable([
 	["it", "it"],
 	["nl", "nl"],
 	["pl", "pl"],
+	["pt", "pt"],
+	["no", "no"],
+	["sv", "sv"],
 	["vi", "vn"],
 	["id", "id"],
 	["zh", "zh"],
@@ -48,16 +51,18 @@ const UNDETERMINED_STREET_LOCALE = parseStreetLocale("und")
  *
  * Each row records how that country's databases were keyed, since a built database records no street locale.
  *
- * Canada's official languages span two locales.
- * Its OSM extract folds under `en`, and `streetLocaleForSurface` routes a street
- * that opens with a French type word to `fr`.
+ * Belgium (`be`), Canada (`en`), Switzerland (`ch`), and India (`in`) route each street
+ * surface through an ordered `surfaceRoute` list so every official language's rules apply.
  *
  * The United States' state databases and address layer fold under `us`.
  * Their builders key every street under the English fold, so the reader leaves a
  * street such as `Promenade Blvd` to that fold too.
  */
 const STREET_LOCALE_EXCEPTIONS = streetLocaleTable([
+	["BE", "be"],
 	["CA", "en"],
+	["CH", "ch"],
+	["IN", "in"],
 	["US", "us"],
 ])
 

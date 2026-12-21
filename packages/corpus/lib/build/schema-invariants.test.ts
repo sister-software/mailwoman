@@ -5,11 +5,16 @@
  * @file Unit tests for {@linkcode findDisallowedUSStreetPrefixToken} and {@linkcode auditCorpusSchemaInvariants}.
  */
 
+import { thoroughfareClassOf } from "@mailwoman/codex/labels/street/thoroughfare-classes"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { auditCorpusSchemaInvariants, findDisallowedUSStreetPrefixToken } from "#build/schema-invariants"
+import {
+	auditCorpusSchemaInvariants,
+	findDisallowedUSStreetPrefixToken,
+	US_STREET_PREFIX_DISALLOWED_WORDS,
+} from "#build/schema-invariants"
 import type { ParquetRow } from "#parquet/schema"
 import { writeParquetFile } from "#parquet/writers"
 
@@ -141,6 +146,15 @@ describe("findDisallowedUSStreetPrefixToken", () => {
 		["C.R.", "cr"],
 	])("rejects US street_prefix %j on offending token %j", (prefix, expectedToken) => {
 		expect(findDisallowedUSStreetPrefixToken(prefix)).toBe(expectedToken)
+	})
+
+	it("keeps US_STREET_PREFIX_DISALLOWED_WORDS deduplicated against thoroughfareClassOf", () => {
+		for (const word of US_STREET_PREFIX_DISALLOWED_WORDS) {
+			expect(
+				thoroughfareClassOf(word, "us"),
+				`"${word}" is already classified by thoroughfareClassOf(..., "us")`
+			).toBeNull()
+		}
 	})
 })
 
