@@ -15,7 +15,7 @@ import {
 	NameMatchSchema,
 	TranscriptionCandidateSchema,
 } from "@mailwoman/evidence"
-import { LicenseObligationSchema } from "@mailwoman/license/obligations"
+import { LICENSE_OBLIGATIONS } from "@mailwoman/license/obligations"
 import { z } from "zod"
 
 import { DroppedSpanSchema } from "#decoder/serialize/json"
@@ -665,6 +665,10 @@ export function isOpenStreetMapSource(source: string | null | undefined): boolea
 	return typeof source === "string" && (source === "openstreetmap" || source.startsWith("openstreetmap:"))
 }
 
+const GeocodeLicenseObligationSchema = z
+	.enum(LICENSE_OBLIGATIONS)
+	.meta({ id: "LicenseObligation", description: "A recorded license obligation class." })
+
 /**
  * The poi.db or entity-alias record that supplied a `venue`-tier coordinate.
  */
@@ -686,7 +690,7 @@ export const GeocodeEntitySchema = z.object({
 	/**
 	 * Recorded license obligation classes for {@link license}.
 	 */
-	obligations: z.array(LicenseObligationSchema).optional(),
+	obligations: z.array(GeocodeLicenseObligationSchema).optional(),
 	/**
 	 * Wikidata QID of the entity's chain brand (for example `Q38076`), when recorded.
 	 */
@@ -762,7 +766,7 @@ export const FieldCorrectionSchema = z
 		/**
 		 * Recorded license obligation classes for {@link license}.
 		 */
-		obligations: z.array(LicenseObligationSchema),
+		obligations: z.array(GeocodeLicenseObligationSchema),
 		/**
 		 * Wikidata brand QID when an entity or brand catalog contributed the change.
 		 */

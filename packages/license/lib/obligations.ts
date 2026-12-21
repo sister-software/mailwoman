@@ -6,8 +6,6 @@
  *   The summary is a debugging aid and gives no legal advice.
  */
 
-import { z } from "zod"
-
 import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } from "#expression"
 
 /**
@@ -77,13 +75,6 @@ export const LICENSE_OBLIGATIONS = [
 	LicenseObligation.DeletionOnTermination,
 	LicenseObligation.ThirdPartySoftwareRestriction,
 ] as const
-
-/**
- * Zod schema for {@link LicenseObligation}.
- */
-export const LicenseObligationSchema = z
-	.enum(LICENSE_OBLIGATIONS)
-	.meta({ id: "LicenseObligation", description: "A recorded license obligation class." })
 
 /**
  * The known obligations of each SPDX identifier.
