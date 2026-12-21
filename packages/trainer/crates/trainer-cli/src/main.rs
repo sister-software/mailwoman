@@ -22,6 +22,7 @@ use trainer_loop::supervised::TrainOptions;
 
 const USAGE: &str = "usage:
   trainer train <resolved.json> [--set section.key=value]... [--resume <dir>|auto] [--threads N] [--device cpu|cuda]
+  trainer train-embed <config.json> [--threads N] [--device cpu|cuda] [--max-steps N]
   trainer authorize
   trainer device [--device cpu|cuda]
   trainer convert-checkpoint <python-checkpoint-dir> [--out <dir>]
@@ -171,6 +172,43 @@ fn run(args: &[String]) -> Result<bool, String> {
 				record.verifications.len()
 			);
 			trainer_loop::supervised::train(&run, &opts).map_err(err)?;
+			Ok(true)
+		}
+		Some("train-embed") => {
+			// Verify the commercial grant before initializing CUDA, reading pairs, or writing files.
+			let (grant, now) = match authorize::authorize() {
+				Ok(admitted) => admitted,
+				Err(refused) => refuse(&refused),
+			};
+			let signer = record::check_embed_provenance_signer(authorize::Branch::compiled())?;
+			check_device(args)?;
+			let path = PathBuf::from(args.get(1).ok_or(USAGE)?);
+			let mut cfg = trainer_loop::span_embed::SpanEmbedRunConfig::read(&path).map_err(err)?;
+			if let Some(steps) = parsed_option::<usize>(args, "--max-steps")? {
+				cfg.train.max_steps = steps;
+			}
+			cfg.checked().map_err(err)?;
+			let output_dir = PathBuf::from(&cfg.train.output_dir);
+			let manifest_path = cfg.data.manifest_path.as_deref().map(PathBuf::from);
+			let rec = record::prepare_embed(&output_dir, &path, manifest_path.as_deref(), grant.as_ref(), now)?;
+			println!(
+				"[license] {} run {} ({} verification events)",
+				rec.license_branch,
+				rec.run_id,
+				rec.verifications.len()
+			);
+			let chosen_device = match expected_device(args).as_deref() {
+				Some("cpu") => tch::Device::Cpu,
+				_ => trainer_loop::supervised::device(),
+			};
+			let summary = trainer_loop::span_embed::train_embed(&cfg, chosen_device).map_err(err)?;
+			let prov_path = record::write_embed_provenance(
+				&summary.final_checkpoint_dir,
+				&rec,
+				signer.as_ref(),
+				product_license::time::now_ms(),
+			)?;
+			println!("[provenance] {}", prov_path.display());
 			Ok(true)
 		}
 		Some("convert-checkpoint") => {

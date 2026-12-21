@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { resolvePath } from "path-ts"
+import { JSONSpliterator } from "spliterator"
+import { describe, expect, test } from "vitest"
+
+import { buildZeroODbLSpanPairs } from "#tools/training/span-embed/pairs"
+import type { CandidateDBSchema, KeyedLookupSchema } from "#tools/training/span-embed/pairs/extract"
+import {
+	assertAdmissibleZeroODbLSource,
+	checkZeroODbLSourceAdmission,
+	type SpanEmbedPairRecord,
+} from "#tools/training/span-embed/pairs/policy"
+
+async function writeSplitFixture(
+	splitsDir: string,
+	split: "train" | "dev" | "calibration" | "confirm",
+	rows: readonly Record<string, unknown>[]
+): Promise<void> {
+	const text = rows.map((row) => stringifyJSON(row)).join("\n")
+
+	await writeLocalTextFile(text ? `${text}\n` : "", resolvePath(splitsDir, `${split}.jsonl`))
+}
+
+async function createCandidateDBFixture(path: string): Promise<void> {
+	using db = new DatabaseClient<CandidateDBSchema>(path)
+
+	await db.schema
+		.createTable("country_codes")
+		.addColumn("id", "integer", (col) => col.primaryKey())
+		.addColumn("code", "text")
+		.execute()
+
+	await db.schema
+		.createTable("placetype_codes")
+		.addColumn("id", "integer", (col) => col.primaryKey())
+		.addColumn("placetype", "text")
+		.execute()
+
+	await db.schema
+		.createTable("candidate")
+		.addColumn("spr_id", "integer")
+		.addColumn("name", "text")
+		.addColumn("name_key", "text")
+		.addColumn("country_id", "integer")
+		.addColumn("placetype_id", "integer")
+		.addColumn("is_primary", "integer")
+		.addColumn("population", "integer")
+		.addColumn("name_kind", "text")
+		.addColumn("name_attestation", "text")
+		.execute()
+
+	await db
+		.insertInto("country_codes")
+		.values([
+			{ id: 1, code: "DE" },
+			{ id: 2, code: "RU" },
+		])
+		.execute()
+
+	await db
+		.insertInto("placetype_codes")
+		.values([{ id: 4, placetype: "locality" }])
+		.execute()
+
+	await db
+		.insertInto("candidate")
+		.values([
+			{
+				spr_id: 1001,
+				name: "Munich",
+				name_key: "munich",
+				country_id: 1,
+				placetype_id: 4,
+				is_primary: 1,
+				population: 1_500_000,
+				name_kind: "preferred",
+				name_attestation: "designated",
+			},
+			{
+				spr_id: 1001,
+				name: "München",
+				name_key: "munchen",
+				country_id: 1,
+				placetype_id: 4,
+				is_primary: 0,
+				population: 1_500_000,
+				name_kind: "exonym",
+				name_attestation: "observed",
+			},
+			{
+				spr_id: 1002,
+				name: "Hamburg",
+				name_key: "hamburg",
+				country_id: 1,
+				placetype_id: 4,
+				is_primary: 1,
+				population: 1_800_000,
+				name_kind: "preferred",
+				name_attestation: "designated",
+			},
+			{
+				spr_id: 1002,
+				name: "Hansestadt Hamburg",
+				name_key: "hansestadt hamburg",
+				country_id: 1,
+				placetype_id: 4,
+				is_primary: 0,
+				population: 1_800_000,
+				name_kind: "variant",
+				name_attestation: "observed",
+			},
+			{
+				spr_id: 9999,
+				name: "Moscow",
+				name_key: "moscow",
+				country_id: 2,
+				placetype_id: 4,
+				is_primary: 1,
+				population: 12_000_000,
+				name_kind: "preferred",
+				name_attestation: "designated",
+			},
+			{
+				spr_id: 9999,
+				name: "Москва",
+				name_key: "москва",
+				country_id: 2,
+				placetype_id: 4,
+				is_primary: 0,
+				population: 12_000_000,
+				name_kind: "exonym",
+				name_attestation: "observed",
+			},
+		])
+		.execute()
+}
+
+async function createKeyedLookupFixture(
+	path: string,
+	opts: { name: string; tier: string; license: string; source: string; streets: Array<[string, string, number]> }
+): Promise<void> {
+	using db = new DatabaseClient<KeyedLookupSchema>(path)
+
+	await db.schema
+		.createTable("layer_manifest")
+		.addColumn("name", "text")
+		.addColumn("tier", "text")
+		.addColumn("license", "text")
+		.addColumn("source", "text")
+		.execute()
+
+	await db.schema
+		.createTable("source")
+		.addColumn("source_id", "integer")
+		.addColumn("name", "text")
+		.addColumn("license", "text")
+		.addColumn("authority", "text")
+		.addColumn("records", "integer")
+		.execute()
+
+	await db.schema
+		.createTable("street_postcode")
+		.addColumn("scope", "text")
+		.addColumn("street", "text")
+		.addColumn("points", "integer")
+		.execute()
+
+	await db
+		.insertInto("layer_manifest")
+		.values([{ name: opts.name, tier: opts.tier, license: opts.license, source: opts.source }])
+		.execute()
+
+	await db
+		.insertInto("source")
+		.values([{ source_id: 1, name: opts.source, license: opts.license, authority: "National", records: 100 }])
+		.execute()
+
+	await db
+		.insertInto("street_postcode")
+		.values(opts.streets.map(([scope, street, points]) => ({ scope, street, points })))
+		.execute()
+}
+
+describe("zero-ODbL span-embed pair builder", () => {
+	test("refuses ODbL, share-alike, OSM, private, and BYOD sources", () => {
+		expect(checkZeroODbLSourceAdmission({ source: "usgov-nad", license: "LicenseRef-USGov-Public-Domain" })).toBeNull()
+		expect(checkZeroODbLSourceAdmission({ source: "matrikkelen:no", license: "CC-BY-4.0", tier: "shipped" })).toBeNull()
+		expect(() => assertAdmissibleZeroODbLSource({ source: "osm-de", license: "ODbL-1.0" })).toThrow(/OSM\/ODbL/)
+
+		expect(() => assertAdmissibleZeroODbLSource({ source: "cc-sa-layer", license: "CC-BY-SA-4.0" })).toThrow(
+			/share-alike|ShareAlike/i
+		)
+
+		expect(() =>
+			assertAdmissibleZeroODbLSource({ source: "custom-entity-aliases", license: "CC0-1.0", tier: "private" })
+		).toThrow(/private or BYOD/)
+
+		expect(() => assertAdmissibleZeroODbLSource({ source: "byod-acme", license: "CC0-1.0" })).toThrow(/private or BYOD/)
+		expect(() => assertAdmissibleZeroODbLSource({ source: "unlicensed", license: "" })).toThrow(/no declared license/)
+	})
+
+	test("enforces strict dev/calibration/confirm exclusion and refuses ODbL keyed layers", async () => {
+		await using scratch = await temporaryDirectory("span-embed-pairs-")
+		const splitsDir = scratch.path("splits").toString()
+		const candidateDB = scratch.path("candidate.db").toString()
+		const permissiveLayer = scratch.path("us-lookup.db").toString()
+		const odblLayer = scratch.path("osm-lookup.db").toString()
+		const outPairs = scratch.path("pairs.jsonl").toString()
+		const outManifest = scratch.path("MANIFEST.json").toString()
+
+		await writeSplitFixture(splitsDir, "dev", [
+			{
+				caseID: "dev:1",
+				source: "golden-us",
+				input: "999 Heldout Dev Blvd 98052",
+				country: "US",
+				script: "Latin",
+				category: "clean",
+				entityGroupID: "dev-group-1",
+				linkedAliasGroupIDs: ["dev-alias-1"],
+				addressKey: "addr:us|98052||heldout dev blvd||",
+			},
+		])
+
+		await writeSplitFixture(splitsDir, "calibration", [
+			{
+				caseID: "cal:1",
+				source: "golden-us",
+				input: "Oak Avenue 98052",
+				country: "US",
+				script: "Latin",
+				category: "clean",
+				entityGroupID: "cal-group-1",
+				linkedAliasGroupIDs: [],
+				addressKey: "addr:us|98052||oak avenue||",
+			},
+		])
+
+		await writeSplitFixture(splitsDir, "confirm", [
+			{
+				caseID: "confirm:1",
+				source: "golden-ru",
+				input: "Москва",
+				country: "RU",
+				script: "Cyrillic",
+				category: "transliterated",
+				entityGroupID: "wof:9999",
+				linkedAliasGroupIDs: [],
+				addressKey: "place:ru||moscow|",
+				// Target fields intentionally present to confirm they're never read or emitted.
+				acceptableRecordIDs: ["SECRET_CONFIRM_TARGET_ID"],
+			},
+		])
+
+		await writeSplitFixture(splitsDir, "train", [
+			{
+				caseID: "train:1",
+				source: "golden-us",
+				input: "15860 NE One Microwsoft Way Redmond WA 98052",
+				country: "US",
+				script: "Latin",
+				category: "mixed_error",
+				entityGroupID: "train-group-1",
+				linkedAliasGroupIDs: [],
+				acceptableRecordIDs: ["us:1"],
+				expectAbstain: false,
+				acceptableFieldChanges: [],
+				expectedComponents: {
+					house_number: "15860",
+					street_prefix: "NE",
+					street: "One Microsoft",
+					street_suffix: "Way",
+					locality: "Redmond",
+					region: "WA",
+					postcode: "98052",
+				},
+				addressKey: "addr:us|98052|redmond|ne one microsoft way|15860|",
+				atlas_searchable: "searchable",
+				atlasEvidence: null,
+				trainingExposure: "unseen",
+				trainingExposureEvidence: null,
+				notes: null,
+			},
+			{
+				caseID: "train:osm",
+				source: "osm-de",
+				input: "Alexanderplatz 1, Berlin",
+				country: "DE",
+				script: "Latin",
+				category: "clean",
+				entityGroupID: "train-osm-1",
+				linkedAliasGroupIDs: [],
+				acceptableRecordIDs: [],
+				expectAbstain: false,
+				acceptableFieldChanges: [],
+				expectedComponents: { street: "Alexanderplatz", locality: "Berlin" },
+				addressKey: null,
+				atlas_searchable: "unverified",
+				atlasEvidence: null,
+				trainingExposure: "unseen",
+				trainingExposureEvidence: null,
+				notes: null,
+			},
+		])
+
+		await createCandidateDBFixture(candidateDB)
+
+		await createKeyedLookupFixture(permissiveLayer, {
+			name: "addresses-us",
+			tier: "shipped",
+			license: "LicenseRef-USGov-Public-Domain",
+			source: "usgov-nad",
+			streets: [
+				["98052", "Oak St", 50],
+				["98052", "5th Ave", 40],
+				["98052", "Elm Dr", 30],
+				["98052", "Heldout Dev Blvd", 25],
+			],
+		})
+
+		await createKeyedLookupFixture(odblLayer, {
+			name: "addresses-osm",
+			tier: "build-local",
+			license: "ODbL-1.0",
+			source: "osm-addresses",
+			streets: [["10115", "Torstrasse", 50]],
+		})
+
+		const manifest = await buildZeroODbLSpanPairs({
+			splitsDir,
+			candidateDBPath: candidateDB,
+			keyedLayerPaths: [
+				{ country: "US", lookupDBPath: permissiveLayer },
+				{ country: "DE", lookupDBPath: odblLayer },
+			],
+			outPairsPath: outPairs,
+			outManifestPath: outManifest,
+			seed: 42,
+			maxWOFPairs: 20,
+			maxPairsPerKeyedLayer: 20,
+			maxCorrectionTrainPairs: 20,
+			maxHardNegatives: 3,
+		})
+
+		expect(manifest.lineage).toBe("zero-odbl")
+		expect(manifest.splitIsolation.postEmissionOverlapCount).toBe(0)
+		expect(manifest.splitIsolation.droppedByExclusionCount).toBeGreaterThanOrEqual(2)
+		expect(manifest.totals.pairs).toBeGreaterThan(0)
+		expect(manifest.totals.hardNegatives).toBeGreaterThan(0)
+		expect(manifest.refusedSources.some((r) => r.source === "osm-addresses")).toBe(true)
+		expect(manifest.refusedSources.some((r) => r.source === "osm-de")).toBe(true)
+		expect(manifest.admittedSources.every((a) => !a.source.includes("osm"))).toBe(true)
+
+		const emitted = await Array.fromAsync(JSONSpliterator.fromAsync<SpanEmbedPairRecord>(outPairs))
+
+		for (const pair of emitted) {
+			expect(pair.groupID).not.toBe("wof:9999")
+			expect(pair.query).not.toContain("Москва")
+			expect(pair.positive).not.toContain("Moscow")
+			expect(pair.query).not.toContain("Heldout Dev")
+			expect(pair.positive).not.toContain("Heldout Dev")
+			expect(pair.source).not.toContain("osm")
+		}
+	})
+})

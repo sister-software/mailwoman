@@ -32,10 +32,12 @@ pub mod layers;
 pub mod multi_tensor;
 pub mod runtime;
 pub mod span;
+pub mod span_embed;
 pub mod store;
 
 pub use config::{EncoderSpec, SchemaDefaults};
 pub use encoder::{CoarseEncoder, EncoderInputs, EncoderOutput};
+pub use span_embed::{SpanEmbedEncoder, SpanEmbedSpec};
 pub use store::Store;
 
 /// A model failure, with the message that names what could not be built, read or computed.
